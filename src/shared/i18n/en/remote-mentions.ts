@@ -5,7 +5,13 @@ export const remoteMentions = {
   filter: 'Filter',
   tabs: { all: 'All', sessions: 'Sessions', tickets: 'Tickets', files: 'Files' },
   recent: 'Recently used',
-  kinds: { session: 'Session', ticket: 'Ticket', feature: 'Feature', epic: 'Epic', file: 'File' },
+  kinds: { session: 'Session', ticket: 'Ticket', feature: 'Feature', epic: 'Epic', file: 'File', view: 'View' },
+  view: {
+    pick: 'My view',
+    filtered: (page: string, by: string): string => `${page}, filtered by ${by}`,
+    draft: 'Draft',
+    foreign: 'another project'
+  },
   closed: 'closed',
   more: (group: string): string => `All ${group.toLowerCase()}`,
   cut: (count: number): string => `First ${count} results`,

@@ -78,6 +78,7 @@ export function directory(
   const finder = fileFinder(sources.mentions.files)
   const mentions = remoteMentions({
     ...{ places: sources.mentions, finder, idOf, now },
+    projectRoot: (id) => projects.projectOf(id)?.path,
     collect: async () => (await remote.collect()).values()
   })
   sources.shared?.(() => (current() ? { messageWaits: waiting.any } : undefined))

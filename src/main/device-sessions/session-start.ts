@@ -12,7 +12,6 @@ import { offers, runProfile, type RemoteChoice } from '../../shared/remote/offer
 import { attachmentsOf } from '../../shared/remote/images'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { NativeOrigin } from '../../shared/sessions/native-branch'
-import type { MinimapItem } from '../../shared/sessions/minimap-item'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReason } from '../../shared/sessions/native-values'
@@ -34,6 +33,9 @@ type StartPlace =
   | { kind: 'main' }
   | { kind: 'new-worktree'; idea?: NativeIdea }
   | { kind: 'existing'; alone?: boolean; find: PullStart['find'] }
+
+/** Die gefundenen Einträge aus Minimap und die Ansicht am Handy. */
+type Items = Extract<Mentioned, { value: object }>['value']['items']
 
 /** Die erste Nachricht; `origins`: die Chats, aus denen sie abzweigt oder die sie zusammenführt (remote-control/67). */
 export interface FirstMessage {
@@ -181,7 +183,7 @@ export function sessionStarter({
   /** Öffnet den Chat und schickt den Auftrag. Nimmt ihn niemand an, bleibt auch kein leerer Chat. */
   async function launch(
     input: SessionStart,
-    { value: prompt, origins = [], items }: FirstMessage & { items: MinimapItem[] },
+    { value: prompt, origins = [], items }: FirstMessage & { items: Items },
     instance: NativeSnapshot['providerId'],
     key: string | undefined,
     valid: () => boolean,
@@ -265,7 +267,7 @@ export function sessionStarter({
   /** Nach der Wahl des Anbieters den Arbeitsordner bestimmen und auch bei einem Fehler den neuen Branch nennen. */
   async function launchAt(
     input: SessionStart,
-    first: FirstMessage & { items: MinimapItem[] },
+    first: FirstMessage & { items: Items },
     instance: NativeSnapshot['providerId'],
     owner: Connection,
     stopped: () => RemoteStartRefusal | undefined,

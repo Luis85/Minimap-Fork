@@ -24,6 +24,7 @@ import { useLastChat } from './use-last-chat'
 import { useLastPlace } from './use-last-place'
 import { useNewSession } from './use-new-session'
 import { useOpened } from './use-opened'
+import { provideOwnView } from './use-own-view'
 import { useProjectGate } from './use-project-gate'
 import { providePage } from './use-page'
 import { provideProjects } from './use-projects'
@@ -381,6 +382,7 @@ export function providePhone(panes: Readonly<Ref<HTMLElement | null>>, over: Ove
   const { phone, frame } = createPhone(panes, over)
   provide(phoneKey, phone)
   provideOpening(phone.navigation.openReference)
+  provideOwnView(phone)
   return { ...frame, phone }
 }
 

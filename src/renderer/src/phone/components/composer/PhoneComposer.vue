@@ -207,10 +207,12 @@ onMounted(() => {
       :pastes="pastes"
       :picks="picks"
       :finds="!!images?.mentions.scope"
+      :sees="!!images?.mentions.sees"
       :reason="reason"
       @paste="pasteNow"
       @pick="pickNow"
       @find="find(true)"
+      @see="(closeMenu(), images?.mentions.see?.())"
       @close="closeMenu"
     />
     <MentionSheet

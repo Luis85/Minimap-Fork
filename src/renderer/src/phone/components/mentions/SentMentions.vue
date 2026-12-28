@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Die Einträge aus Minimap an einer eigenen Nachricht (remote-control/246). Ein Tipp öffnet, wofür es hier eine Ansicht gibt. */
 import type { SentMention } from '../../mentions-store'
+import { useOwnView } from '../../composables/use-own-view'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import MentionIcon from './MentionIcon.vue'
@@ -13,8 +14,12 @@ const props = defineProps<{
 const t = useRemoteText()
 const { navigation, sessions } = usePhone()
 
-function wayTo({ kind, id }: SentMention): (() => void) | undefined {
-  if (!props.recorded || id === undefined || kind === 'file') return undefined
+const own = useOwnView()
+
+function wayTo({ kind, id, view }: SentMention): (() => void) | undefined {
+  if (!props.recorded) return undefined
+  if (kind === 'view') return view && own?.wayTo(view)
+  if (id === undefined || kind === 'file') return undefined
   if (kind !== 'session') return () => navigation.openLink({ kind, id })
   const row = sessions.rows.value?.find((one) => one.id === id)
   return row && (() => navigation.openSession(row))

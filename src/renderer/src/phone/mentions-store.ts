@@ -6,6 +6,7 @@ import {
   type RemoteMention,
   type RemoteMentionRef
 } from '../../../shared/remote/mentions'
+import type { ViewPlace } from '../../../shared/sessions/minimap-view'
 
 /** `gone`: Der Rechner fand ihn beim Senden nicht mehr. */
 export type Mention = RemoteMention & { gone?: true | undefined }
@@ -19,7 +20,7 @@ export type MentionStore = Map<string, HeldMentions>
 export const scopeKey = (scope: FindScope): string => ('session' in scope ? scope.session : scope.project)
 
 /** Einer an einer eigenen Nachricht im Verlauf, unterwegs oder wartend; ohne `id` lässt er sich nicht öffnen. */
-export type SentMention = Omit<Mention, 'id'> & { id?: string | undefined }
+export type SentMention = Omit<Mention, 'id' | 'view'> & { id?: string | undefined; view?: ViewPlace | undefined }
 
 /** Hängt einen an die Nachricht dieses Eingabefelds, wenn er dort noch fehlt; was in einem anderen Projekt gewählt war, geht. */
 export function attach(store: MentionStore, place: string, scope: FindScope, one: RemoteMention): void {

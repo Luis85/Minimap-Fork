@@ -15,7 +15,7 @@ import {
   type RemoteView
 } from '../../../../shared/remote'
 import type { RemoteFile } from '../../../../shared/remote/images'
-import type { RemoteMention, RemoteMentionRef } from '../../../../shared/remote/mentions'
+import { refOf, type RemoteMention, type RemoteMentionRef } from '../../../../shared/remote/mentions'
 import type { Answer } from './client'
 import { settled } from './outcome'
 
@@ -85,7 +85,7 @@ function delivered(answer: Answer): Delivery {
 export interface Attached {
   images: readonly string[]
   files: readonly RemoteFile[]
-  /** Einträge aus Minimap; zum Rechner geht nur ihre Kennung. */
+  /** Einträge aus Minimap; zum Rechner geht nur ihre Kennung, von der Ansicht (291) die Stelle. */
   mentions: readonly RemoteMention[]
 }
 export const nothingAttached: Attached = { images: [], files: [], mentions: [] }
@@ -113,7 +113,7 @@ export async function sendPrompt(
     ...{ ...target, request, prompt: text },
     ...(images.length && { images }),
     ...(files.length && { files }),
-    ...(mentions.length && { mentions: mentions.map(({ kind, id }) => ({ kind, id })) })
+    ...(mentions.length && { mentions: mentions.map(refOf) })
   }
   const answer = await settled(send, remotePaths.prompt, order, LOST_TRIES)
   const missing = 'text' in answer && answer.status === 409 ? refusalIn(answer.text)?.missing : undefined

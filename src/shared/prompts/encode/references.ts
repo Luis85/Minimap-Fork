@@ -24,8 +24,8 @@ export function wireReferences(
   })
 }
 
-/** Zitat und Prüfzeile tragen ihren Inhalt selbst; ein Skill und ein Eintrag aus Minimap brauchen keinen. */
-const COMPLETE: ReadonlySet<string> = new Set(['quote', 'review-line', 'skill', 'minimap-item'])
+/** Zitat und Prüfzeile tragen ihren Inhalt selbst; ein Skill und ein Eintrag oder eine Ansicht aus Minimap brauchen keinen. */
+const COMPLETE: ReadonlySet<string> = new Set(['quote', 'review-line', 'skill', 'minimap-item', 'minimap-view'])
 
 /** Ob ein Verweis ohne den Inhalt kommt, den er braucht. */
 export function lacksContent(references: readonly WireReference[], contents: readonly Content[] | undefined): boolean {

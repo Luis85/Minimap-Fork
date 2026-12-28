@@ -5,6 +5,8 @@ export const nativeReferences = {
   search: { files: 'Dateien suchen', skills: 'Skills suchen' },
   /** Ein Eintrag aus Minimap, vom Handy angehängt. */
   items: { session: 'Session', ticket: 'Ticket', feature: 'Feature', epic: 'Epic', file: 'Datei' },
+  /** Was der Nutzer am Handy sah, als er schrieb (remote-control/291). */
+  view: 'Ansicht am Handy',
   files: 'Dateien',
   skills: 'Skills',
   add: 'Datei hinzufügen',

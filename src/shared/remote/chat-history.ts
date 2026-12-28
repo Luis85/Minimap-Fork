@@ -8,13 +8,22 @@ import type { PromptTextOf } from '../prompts/text-of'
 import type { HistoryEntry } from '../session'
 import { imageNameOf } from '../sessions/native-context'
 import type { MinimapItem } from '../sessions/minimap-item'
+import type { MinimapView } from '../sessions/minimap-view'
 import { toolTarget } from '../sessions/tool-target'
 import type { WokenBy } from '../sessions/woken-by'
 import { withoutFullPaths } from './history-page'
 
-/** Ein Anhang oder ein Eintrag aus Minimap; andere Arten schickt das Handy nicht. */
-type Reference = MinimapItem | { readonly kind: string; readonly name?: string }
+/** Ein Anhang, ein Eintrag aus Minimap oder die Ansicht am Handy; andere Arten schickt das Handy nicht. */
+type Reference = MinimapItem | MinimapView | { readonly kind: string; readonly name?: string }
 const isItem = (ref: Reference): ref is MinimapItem => ref.kind === 'minimap-item'
+const isView = (ref: Reference): ref is MinimapView => ref.kind === 'minimap-view'
+/** Wie der Verlauf sie zeigt; von der Ansicht nur die Stelle, kein Ordner. */
+function mentionOf(ref: Reference) {
+  if (isItem(ref)) return { kind: ref.item, id: ref.id, title: ref.title }
+  if (!isView(ref)) return undefined
+  const { kind: _kind, device: _device, seenAt: _at, project: _project, otherProject: _other, title, ...view } = ref
+  return { kind: 'view' as const, title, view }
+}
 
 interface Turn {
   prompt: string
@@ -80,7 +89,7 @@ function turnRows(
       ? [ref.name]
       : []
   )
-  const mentions = references.filter(isItem).map(({ item, id, title }) => ({ kind: item, id, title }))
+  const mentions = references.flatMap((ref) => mentionOf(ref) ?? [])
   rows.push({
     kind: 'message',
     role: 'user',
