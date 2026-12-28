@@ -237,7 +237,8 @@ describe('gemeinsame Dokumente', () => {
     expect((await one.call('dokument', '--name', 'PLAN.md', '--text', 'Meins')).err).toContain('gehört leitung')
     expect((await lead.call('dokument', '--name', 'PLAN.md', '--text', 'Erst Lager')).code).toBe(0)
     const script = join(git(one.cwd, 'rev-parse', '--absolute-git-dir'), 'kanal.mjs')
-    expect((await run(one.cwd, script, 'dokument', '--name', 'PLAN.md')).out).toBe('Erst Lager\n\n')
+    expect((await run(one.cwd, script, 'dokument', '--name', 'PLAN.md')).out).toContain('│ Erst Lager\n')
+    expect((await run(one.cwd, script, 'dokument', '--name', 'PLAN.md', '--roh')).out).toBe('Erst Lager\n')
     expect((await run(one.cwd, script, 'dokument')).out).toContain('- IDEEN.md (alle): Verbesserungen.')
     expect((await run(one.cwd, script, 'dokument', '--name', 'X.md')).err).toContain('PLAN.md, IDEEN.md')
     expect(JSON.parse((await run(one.cwd, script, 'rollen')).out)).toMatchObject({ rollen: roles, dokumente })
@@ -255,6 +256,14 @@ describe('gemeinsame Dokumente', () => {
     expect((await one.call('dokument', '--name', 'IDEEN.md', '--text', 'Weg')).err).toContain('--anhaengen')
   })
 
+  it('hält ein Dokument mit Besitzer beim Anhängen in seiner Grenze', async () => {
+    await setUpWithFiles()
+    const lead = await enter('leitung')
+    await lead.call('dokument', '--name', 'PLAN.md', '--text', 'x'.repeat(39_000))
+    const more = await lead.call('dokument', '--name', 'PLAN.md', '--anhaengen', '--text', 'y'.repeat(2000))
+    expect(more).toMatchObject({ code: 2, err: expect.stringContaining('voll') })
+  })
+
   it('erneuert beim Erweitern die Aufträge, aber kein Dokument mit Inhalt', async () => {
     await setUpWithFiles()
     const folder = join(root, 'dateien')
@@ -265,6 +274,9 @@ describe('gemeinsame Dokumente', () => {
     git(join(root, 'leitung'), 'fetch', '-q', repo, BRANCH)
     const show = (path: string) => git(join(root, 'leitung'), 'show', `FETCH_HEAD:kanal/${path}`)
     expect([show('dokumente/IDEEN.md'), show('auftraege/codex-1.md')]).toEqual(['# Ideen', 'Bau den Bon.'])
+    writeFileSync(join(root, 'rollen.json'), JSON.stringify({ vorhaben: 'Umbau Kasse', rollen: roles }))
+    const without = await run(join(root, 'leitung'), SCRIPT, 'erweitern', ...target)
+    expect(without).toMatchObject({ code: 2, err: expect.stringContaining('PLAN.md, IDEEN.md') })
   })
 
   it('lehnt ein Dokument ohne bekannten Besitzer und private Angaben ab', async () => {

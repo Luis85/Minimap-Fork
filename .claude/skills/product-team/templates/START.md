@@ -4,12 +4,13 @@ Du bist **{{name}}** (Rolle `{{rolle}}`) in einem Team aus mehreren Sessions. Vo
 
 ```sh
 G="$(git rev-parse --absolute-git-dir)"
-git fetch {{repo}} {{branch}} &&
-  git cat-file blob {{befehl}} > "$G/kanal.mjs" &&
-  git cat-file blob {{brief}} > "$G/auftrag.md" &&
-  node "$G/kanal.mjs" anmelden --rolle {{rolle}} --repo {{repo}} --branch {{branch}} &&
+git fetch '{{repo}}' '{{branch}}' &&
+  git cat-file blob {{befehl}} > "$G/kanal.neu" &&
+  git cat-file blob {{brief}} > "$G/auftrag.neu" &&
+  mv -f "$G/kanal.neu" "$G/kanal.mjs" && mv -f "$G/auftrag.neu" "$G/auftrag.md" &&
+  node "$G/kanal.mjs" anmelden --rolle {{rolle}} --repo '{{repo}}' --branch '{{branch}}' &&
   cat "$G/auftrag.md" ||
-  { rm -f "$G/kanal.mjs" "$G/auftrag.md"; echo "Nicht angemeldet."; }
+  { rm -f "$G/kanal.neu" "$G/auftrag.neu"; echo "Nicht angemeldet."; }
 ```
 
 Die langen Nummern legen Befehl und Auftrag auf die geprüfte Fassung fest. Das braucht nur Node und git und lässt Arbeitsordner und Branch in Ruhe. Schlägt es fehl, zeig dem Nutzer die Meldung und such keinen Umweg.
