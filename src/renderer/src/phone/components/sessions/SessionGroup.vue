@@ -8,7 +8,7 @@ import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useRowDrag } from '../../composables/use-row-drag'
 import { pullNumber } from '../../pulls/pull-words'
-import { groupSpot, type ChatGroup } from '../../sessions/session-groups'
+import { groupSpot, type ChatGroup, type RowPart } from '../../sessions/session-groups'
 import type { RemoteRow } from '../../../../../shared/remote'
 import { branchRows, SHOWN_BRANCHES, type ChatTree } from '../../sessions/tree'
 import GroupTitle from '../ui/GroupTitle.vue'
@@ -36,6 +36,7 @@ const emit = defineEmits<{
   hold: [on: boolean]
   move: [from: number, to: number]
   step: [from: number, by: -1 | 1]
+  show: [row: RemoteRow, part: RowPart]
 }>()
 const { navigation, opened, groups } = usePhone()
 const { selected } = opened
@@ -143,12 +144,13 @@ function fold({ root }: ChatTree): void {
             >{{ tree.members.length - 1 }}</UButton
           >
           <RowMenu
-            v-if="device.control"
+            :row="tree.root"
             :tree="tree"
             :grouping="grouping"
             :ways="waysAt(at)"
             @favor="$emit('favor', tree)"
             @step="$emit('step', at, $event)"
+            @show="$emit('show', tree.root, $event)"
           />
         </div>
         <ul
@@ -156,14 +158,21 @@ function fold({ root }: ChatTree): void {
           class="mt-0 mr-0 mb-2 ml-5 list-none border-0 border-l-2 border-solid border-accented p-0 pl-1"
           :aria-label="t.tree.under(tree.root.title)"
         >
-          <li v-for="{ row, origin, depth } in branches(tree)" :key="row.id" :class="{ 'pl-4': depth > 1 }">
+          <li
+            v-for="{ row, origin, depth } in branches(tree)"
+            :key="row.id"
+            class="flex items-center"
+            :class="{ 'pl-4': depth > 1 }"
+          >
             <SessionRow
+              class="flex-1"
               :row="row"
               :origin="origin.title"
               :without="without(row, true)"
               :selected="row.id === selected"
               @open="navigation.go({ tab: 'chats', session: row })"
             />
+            <RowMenu :row="row" @show="$emit('show', row, $event)" />
           </li>
           <li v-if="folds(tree)">
             <UButton

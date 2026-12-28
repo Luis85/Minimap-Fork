@@ -17,7 +17,7 @@ import { useReturnRow } from '../../composables/use-view-focus'
 import SheetFact from '../ui/SheetFact.vue'
 import SheetGroup from '../ui/SheetGroup.vue'
 import SheetTabs from '../ui/SheetTabs.vue'
-import type { DoingsPlace } from '../../sessions/doings'
+import type { DoingsPlace, FactsTab } from '../../sessions/doings'
 import ChatDoings from './ChatDoings.vue'
 import ChatLinks from './ChatLinks.vue'
 import ChatPages from './ChatPages.vue'
@@ -42,6 +42,7 @@ const props = defineProps<{
   creatable: boolean
   subscriptions: number
   ways: readonly DoingsPlace[]
+  first?: FactsTab | undefined
 }>()
 const emit = defineEmits<{ open: [pull: RemotePull]; create: []; show: [place: DoingsPlace] }>()
 const t = useRemoteText()
@@ -112,11 +113,10 @@ const facts = computed(() =>
     messages.value
   )
 )
-type Tab = keyof typeof t.value.about.tabs
 /** Von einer Seite unter „Verlauf“ geht es dorthin zurück, sonst beginnt das Blatt mit dem Stand. */
-const tab = ref<Tab>(useReturnRow()?.startsWith('made ') ? 'history' : 'state')
+const tab = ref<FactsTab>(props.first ?? (useReturnRow()?.startsWith('made ') ? 'history' : 'state'))
 const past = computed(() => !!(facts.value.usage || about.value?.activity || about.value?.pages?.length))
-const tabs = computed((): Tab[] => (past.value ? ['state', 'history', 'setup'] : ['state', 'setup']))
+const tabs = computed((): FactsTab[] => (past.value ? ['state', 'history', 'setup'] : ['state', 'setup']))
 const panel = useId()
 const place = useTemplateRef('place')
 /** Jeder Reiter beginnt oben. */

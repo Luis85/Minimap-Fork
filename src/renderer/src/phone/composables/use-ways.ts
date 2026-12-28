@@ -96,6 +96,8 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     const { ticket, link } = route.value
     go({ ...origin(), session: row, map: true }, undefined, !!(ticket || link))
   }
+  /** Ein anderer Chat der offenen Mindmap wird aktiv; der Fokus bleibt auf seinem Knoten. */
+  const activate = (row: RemoteRow): void => move({ ...route.value, session: row })
   /** Zurück zum Pull Request oder Ticket, von dem aus sie aufging, sonst in ihren Chat. */
   function closeMap(): void {
     const { session } = route.value
@@ -168,6 +170,7 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     closeSession,
     openNext,
     openMap,
+    activate,
     closeMap,
     suggestStart,
     openInbox,

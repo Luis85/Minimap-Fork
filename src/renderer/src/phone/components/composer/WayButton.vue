@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Der Weg zwischen Chat und Mindmap, neben dem Plus (remote-control/307): in beiden Feldern an derselben Stelle. */
+/** Ein Knopf im Eingabefeld, der woandershin führt: neben dem Plus zwischen Chat und Mindmap (remote-control/307), davor „Abzweigen“ (308). */
 import type { Component } from 'vue'
 
 defineProps<{ icon: Component; label: string }>()

@@ -105,7 +105,7 @@ const fields: Record<string, [action: string, enter: () => Promise<VueWrapper>]>
     }
   ],
   Mindmap: [
-    'Abzweigen',
+    'Senden',
     async () => {
       computer.add({ id: 'a', title: 'A', projectId: ID, nth: 1 }, { writable: true })
       computer.add({ id: 'b', title: 'B', projectId: ID, nth: 2, origins: [{ session: 'a' }] }, { writable: true })

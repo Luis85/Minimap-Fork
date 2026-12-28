@@ -3,7 +3,7 @@
 Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von Remote Control mergebar und überträgt die Lieferungen der Cloud-Sitzung (Zielarchitektur, Fork) nach #369. Den Weg unten hat der Nutzer am 27.12.2026 angenommen.
 
 **#385 übergeben** an „Ausbau“, 27.12.2026: `cd320d3bd6` auf dem Stand `81b2c7b844` von #372. Ab jetzt schreibt dort nur noch „Ausbau“.
-**In Arbeit:** nichts bei der Integration. #369 steckt in #357 (`767f0cf2c9`, grün) und in #372 (`473760af1e`, CI läuft).
+**In Arbeit:** nichts bei der Integration. #369 steckt in #357 (`767f0cf2c9`) und #372 (`473760af1e`), beide grün. Als Nächstes: die nächste Cloud-Lieferung für #369.
 **Bezugspunkt:** #369 auf `144f46ff5b333f9e1a54f25d7b4f67e176004d70` (28.12.2026), enthält `main` bis `6d46a03022`, die Testreparatur und die Lieferung vom 28.12. Als Entwurf grün.
 **Übertragspause:** beendet am 27.12.2026.
 
@@ -31,7 +31,7 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 | #369 | Cloud, `pr-369/uebertrag` | `144f46ff5b` (Ja des Nutzers, 28.12.2026) | keine. Neue Lieferungen müssen auf `144f46ff5b` aufbauen. Mit #372 30 Dateien im Konflikt, mit #357 keine |
 | #386 | Cloud, `pr-386/uebertrag` | `223eac8ce7` | keine. #386 steht jetzt auf `0ae34077b9`; neue Lieferungen müssen darauf aufbauen |
 
-**Keine Einzelübertragung nach #369** (Absprache der Projektleitung mit der Cloud, 28.12.2026): Der Board-Teil von `f6e16728a0` kommt mit #369, der Akten-Teil und `a1c8d6292c` (154) kommen mit #372. Nach jedem Übertrag und jeder eigenen Änderung an #369 oder #357 nennt die Integration hier den Commit, die Projektleitung meldet ihn der Cloud.
+**Keine Einzelübertragung nach #369** (Absprache der Projektleitung mit der Cloud, 28.12.2026): Der Board-Teil von `f6e16728a0` kommt mit #369, der Akten-Teil kommt mit #372. `a1c8d6292c` (154) kommt nun doch mit der nächsten Cloud-Lieferung (Projektleitung, 13:59 Uhr). Nach jedem Übertrag und jeder eigenen Änderung an #369 oder #357 nennt die Integration hier den Commit, die Projektleitung meldet ihn der Cloud.
 
 ## Nach dem Umhängen (an Projektleitung und Ausbau)
 

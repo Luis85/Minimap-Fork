@@ -6,6 +6,13 @@ export const remoteTree = {
   /** Der Knopf im Kopf; er steht nur da, wenn es mehrere sind. */
   show: (chats: number): string => `Mindmap: ${chats} Chats`,
   toChat: (title: string): string => `Zurück zum Chat: ${title}`,
+  openChat: (title: string): string => `Chat öffnen: ${title}`,
+  /** Am Feld der Mindmap, wenn die Session gerade nichts annimmt. */
+  toOpen: 'Chat öffnen',
+  /** Am Feld der Mindmap, wenn es den gewählten Chat nicht mehr gibt. */
+  other: 'Anderer Chat',
+  /** Am gewählten Knoten: Dorthin geht, was man schreibt; noch ein Tipp öffnet ihn. */
+  active: 'Gewählt, noch einmal tippen öffnet den Chat',
   choose: 'Mindmap wählen',
   of: (title: string): string => `Zweig von „${title}“`,
   under: (title: string): string => `Zweige unter „${title}“`,

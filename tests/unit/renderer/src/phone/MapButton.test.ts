@@ -67,7 +67,7 @@ it('steht im Eingabefeld des Chats erst da, wenn sein Gespräch mehrere Chats ha
   expect(page.find('[data-slot=node]').exists()).toBe(false)
 })
 
-it('füllt den Verlauf beim Hin und Her nicht, und jedes Feld behält seinen Text', async () => {
+it('füllt den Verlauf beim Hin und Her nicht, und beide Felder teilen sich den Entwurf', async () => {
   chat('a', 'Export')
   chat('b', 'Format', 'a')
   const page = await pairedPage()
@@ -76,11 +76,11 @@ it('füllt den Verlauf beim Hin und Her nicht, und jedes Feld behält seinen Tex
   await field(page).setValue('Für den Chat')
   const before = history.length
   await cross(page)
-  await field(page).setValue('Für den Zweig')
-  await cross(page)
   expect(field(page).element.value).toBe('Für den Chat')
+  await field(page).setValue('Von der Karte')
   await cross(page)
-  expect(field(page).element.value).toBe('Für den Zweig')
+  expect(field(page).element.value).toBe('Von der Karte')
+  await cross(page)
   await cross(page)
   expect(history.length).toBeLessThanOrEqual(before + 1)
   await back(page)

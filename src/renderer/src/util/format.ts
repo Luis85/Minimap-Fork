@@ -72,27 +72,28 @@ function dayWord(then: Date, today: Date, locale: string, relative: Intl.Relativ
 
 const clockFormats = new Map<string, Intl.DateTimeFormat>()
 
-/**
- * Beginn und Ende eines Zeitraums, kurz (Q80): die Uhrzeit, davor der Tag
- * (`formatWhen`), wenn es nicht heute war; das Ende mit Tag nur, wenn es an
- * einem anderen Tag als der Beginn liegt. „gestern 17:40“ und „18:55“.
- */
-export function formatSpan(start: number, end: number, now = Date.now()): { start: string; end: string } {
+/** Ein Zeitpunkt, kurz: die Uhrzeit, davor der Tag, wenn es nicht heute war. „14:05“, „gestern 17:40“, „4. Dez. 9:12“. */
+export function formatMoment(value: number, now = Date.now()): string {
   const locale = currentLocale()
   let clock = clockFormats.get(locale)
   if (!clock) {
     clock = new Intl.DateTimeFormat(locale, { timeStyle: 'short' })
     clockFormats.set(locale, clock)
   }
-  const relative = relativeFormat(locale)
+  const then = new Date(value)
   const today = new Date(now)
-  const at = (value: Date): string => {
-    const time = clock.format(value)
-    return sameDay(value, today) ? time : `${dayWord(value, today, locale, relative)} ${time}`
-  }
-  const from = new Date(start)
-  const to = new Date(end)
-  return { start: at(from), end: sameDay(from, to) ? clock.format(to) : at(to) }
+  const time = clock.format(then)
+  return sameDay(then, today) ? time : `${dayWord(then, today, locale, relativeFormat(locale))} ${time}`
+}
+
+/**
+ * Beginn und Ende eines Zeitraums, kurz (Q80): die Uhrzeit, davor der Tag
+ * (`formatWhen`), wenn es nicht heute war; das Ende mit Tag nur, wenn es an
+ * einem anderen Tag als der Beginn liegt. „gestern 17:40“ und „18:55“.
+ */
+export function formatSpan(start: number, end: number, now = Date.now()): { start: string; end: string } {
+  const sameDate = sameDay(new Date(start), new Date(end))
+  return { start: formatMoment(start, now), end: formatMoment(end, sameDate ? end : now) }
 }
 
 /**

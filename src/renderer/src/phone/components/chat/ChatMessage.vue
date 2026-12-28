@@ -5,6 +5,7 @@ import type { SentMention } from '../../mentions-store'
 import { useRemoteText } from '../../composables/use-remote-text'
 import CopyAnswer from './CopyAnswer.vue'
 import MessageText from './MessageText.vue'
+import MessageTime from './MessageTime.vue'
 import SentImage from './SentImage.vue'
 import SentMentions from '../mentions/SentMentions.vue'
 import PageText from '../pages/PageText.vue'
@@ -12,6 +13,8 @@ import PageText from '../pages/PageText.vue'
 defineProps<{
   text: string
   author?: string | undefined
+  /** Wann der Agent sie bekam oder begann; ohne steht nichts da. */
+  at?: number | undefined
   /** Eine weitere Antwort desselben Agenten: Der Name ist nur noch vorgelesen. */
   follows?: boolean
   /** Der Agent schreibt noch daran; kopieren lässt sie sich erst danach. */
@@ -44,7 +47,10 @@ const t = useRemoteText()
 
 <template>
   <div class="message" :class="{ own: !author, follows, pending, waits }">
-    <h2 class="author" :class="{ 'visually-hidden': !author || follows }">{{ author ?? t.you }}</h2>
+    <div class="head" :class="{ 'visually-hidden': !author || follows }">
+      <h2 class="author">{{ author ?? t.you }}</h2>
+      <MessageTime v-if="author && at !== undefined" :at="at" :spoken="follows" />
+    </div>
     <div v-if="author" class="body">
       <CopyAnswer v-if="!closes && !grows" class="beside" :text="text" bare />
       <!-- Der Platz des Knopfs bleibt, wächst sie noch oder ist sie das Ergebnis: Sonst bräche ihr Text neu um. -->
@@ -70,7 +76,9 @@ const t = useRemoteText()
       ><FileText :size="14" aria-hidden="true" />{{ name }}</span
     >
     <SentMentions v-if="mentions?.length" :mentions="mentions" :recorded="recorded" />
-    <div v-if="!author" class="under"><slot name="state" /><CopyAnswer :text="text" bare /></div>
+    <div v-if="!author" class="under">
+      <slot name="state" /><MessageTime v-if="at !== undefined" :at="at" /><CopyAnswer :text="text" bare />
+    </div>
     <div v-if="author && closes" class="more"><CopyAnswer :text="text" /><slot /></div>
   </div>
 </template>
@@ -88,10 +96,21 @@ const t = useRemoteText()
 }
 
 .message .author {
+  overflow: hidden;
+  min-width: 0;
   margin: 0;
   color: var(--muted);
   font-size: var(--text-s);
   font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Wird es eng, kürzt sich der Name, nicht die Zeit. */
+.head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
 }
 
 /* Fingerbreit neben der ersten Zeile; der Rand nimmt der Nachricht die zusätzliche Höhe wieder. */
