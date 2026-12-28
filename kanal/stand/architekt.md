@@ -1,1 +1,1 @@
-(2026-12-28 10:43 UTC) Soll/Ist-Bilder: Remote Control, Sessions (C4) und neu das Session-Objekt (Zweck, Erzeuger und Verbraucher, ER-Modell, Ereignisse), gelesen an 8d256c92b6. Als Nächstes, was der Nutzer wählt. Nichts hält mich auf.
+(2026-12-28 11:11 UTC) Zielbild der Sessions mit dem Nutzer durchgesprochen (17 Beschlüsse, davon zwölf neu) und auf der Seite festgehalten. Bereit für einen ADR-Entwurf. Als Nächstes, was der Nutzer wählt.
