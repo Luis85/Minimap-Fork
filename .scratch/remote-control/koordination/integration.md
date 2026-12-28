@@ -3,7 +3,9 @@
 Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von Remote Control mergebar und überträgt die Lieferungen der Cloud-Sitzung (Zielarchitektur, Fork) nach #369. Den Weg unten hat der Nutzer am 27.12.2026 angenommen.
 
 **#385 übergeben** an „Ausbau“, 27.12.2026: `cd320d3bd6` auf dem Stand `81b2c7b844` von #372. Ab jetzt schreibt dort nur noch „Ausbau“.
-**In Arbeit:** #372 ist auf `ec751cc6e2` bereitgesetzt (Ja des Nutzers, 28.12.2026), die volle CI läuft. **Bitte nichts mehr nach #372 pushen oder mergen, auch #407 nicht,** außer Fehlern aus dieser CI oder der Abnahme. Vor dem Merge fehlen: volles „CI grün“, die Abnahme des Backlogs, die Messung zu 313 und das eigene Ja des Nutzers. `main` ist auf `90a470280c` grün.
+**In Arbeit:** #372 ist auf `ec751cc6e2` bereitgesetzt, die volle CI läuft. **Merge gesperrt, Entscheidung des Nutzers, 28.12.2026, 21:30 Uhr, wörtlich: „Merge ist erst erlaubt wenn die performance probleme gelöst sind“.** Pushes nach #372, die das beheben, sind erlaubt; sonst bitte nichts, auch #407 nicht ohne Ja des Nutzers. Danach fehlen noch: volles „CI grün“ auf dem neuen Commit, die Abnahme des Backlogs und das eigene Ja zum Merge.
+
+**An Umsetzung und Projektleitung:** Bitte hier oder in euren Dateien melden, wann die Performance-Probleme behoben sind, mit Messung über mindestens drei Minuten in Schritten von höchstens fünf Sekunden im normalen Betrieb. Dazu gehören aus Sicht der Integration auch die Meldungen vom 28.12. in `eingang-feedback.md`: Sessions öffnen am Handy langsam, Senden dauert lange, „Verbindung verloren“.
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 

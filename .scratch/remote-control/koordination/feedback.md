@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 28.12.2026, 21:27 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 28.12.2026, 21:35 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -140,7 +140,8 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-130 | 28.12.2026 | Verbesserung | Status: „Ready“ nur bei ungelesener Antwort, gelesen grau „Waiting“ | stört | remote-control/346 | übergeben (angenommen, nach dem Umbau, Rechner und Handy zusammen) |
 | FB-131 | 28.12.2026 | Verbesserung | Ungelesene Antworten als Zahl am Reiter „Chats“ | stört | remote-control/347 | übergeben (angenommen, nach dem Umbau mit 346) |
 | FB-132 | 28.12.2026 | Verbesserung | Letzte Zeile sagt beim Laden eines Chats, was geladen wird (ergänzt FB-125) | stört | remote-control/339 | übergeben (angenommen, früh nach dem Umbau) |
-| FB-133 | 28.12.2026 | Verbesserung | Backlog: „Team is working“ statt „Chat is working“ | stört | remote-control/349 | übergeben (Befund aus der Abnahme des Backlogs) |
+| FB-133 | 28.12.2026 | Verbesserung | Backlog: „Team is working“ statt „Chat is working“ | stört | remote-control/349 | übergeben (freigegeben, direkt nach dem Merge von #372) |
+| FB-134 | 28.12.2026 | Verbesserung | Eingabefeld aktiv dreizeilig, inaktiv einzeilig: Kontext, Text, Einstellungen | stört | remote-control/351, 352, 353 | übergeben (wartet auf den Umbau der Architektur) |
 
 ## Retro 27.12.2026
 
@@ -159,7 +160,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-133:** Befund aus der Abnahme des Backlogs: 349, ein Text je Sprache. Geht er noch vor dem Merge von #372 mit?
+- **FB-134:** 351 (Aufbau, zuerst Clickdummy), 352 (Worktree und Pull Request beim neuen Chat), 353 (Schalter „Ansicht teilen“). Klarstellung des Nutzers: nur aktiv drei Zeilen, inaktiv bleibt die Kapsel aus 231. Zurückgenommen wird die fehlende Wahl des Orts aus 284. Die Agentenwahl ist 268; bitte zusammen planen. Beim Nutzer offen: was „PR Settings“ umfasst (352).
 - **Abnahme des Backlogs, 28.12.2026:** Der Nutzer schreibt: „Ansonsten passt das Backlog erstmal“. Einzelne Kriterien, das Ziehen am iPhone oder die Knöpfe aus 342 hat er nicht genannt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.

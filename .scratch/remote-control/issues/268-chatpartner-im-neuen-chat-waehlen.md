@@ -54,3 +54,4 @@ Der Nutzer am 27.12.2026: „Wenn ich einen neuen chat starten möchte, brauche 
 - 27.12.2026, Projektleitung: Bleibt hier und wartet. Eine Auswahl, die noch keinen Agenten starten kann, nützt nichts; der Start mit der Rolle eines Agenten gehört ins Epic „Minimap Agenten“ (#395). Sobald es diesen Weg am Rechner gibt, kommt hier die Bedienung am Handy dazu.
 - 27.12.2026, Entscheidung des Nutzers: Ein anderer Agent als Minimap beginnt einen normalen Chat, in dem er mit seiner Rolle arbeitet, keine Unterhaltung der Inbox.
 - 27.12.2026, Projektleitung: Mit Zusage des Nutzers an #395 weitergegeben (Kommentar dort).
+- 28.12.2026, Feedback: FB-134: Die Auswahl steht als Erstes in der ersten Zeile des aktiven Eingabefelds (351), im offenen Chat nur als Anzeige.
