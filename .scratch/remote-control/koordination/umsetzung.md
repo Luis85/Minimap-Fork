@@ -2,25 +2,27 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 19:15 Uhr. Pause und „So lassen wie heute“ sind angekommen.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 19:04 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+## Auslastung (313): jede Minute zehn Sekunden Volllast, bitte entscheiden (28.12.2026, 20:16 Uhr)
+
+**Gemessen** an der App auf `5e1d93d20c`, nur gelesen: Zwischen zwei Spitzen liegt der Hauptthread bei 1 bis 2 %. Genau jede Minute liegt er rund zehn Sekunden bei 97 %, auch eine Viertelstunde nach dem Start. Eine Messung über 40 Sekunden kann das verfehlen; die Entwarnung von 18:58 Uhr gilt darum vermutlich nicht.
+
+**Woran sie arbeitet:** In den Spitzen liest sie die Tickets aller rund 30 Worktrees. **Ursache, aus dem Code geschlossen:** Wer sich in einem Chat bei Änderungen am Verknüpften wecken lässt (239), dessen Chat sieht jede Minute nach, womit er verknüpft ist, und liest dafür jedes Mal alles neu. Zwei Chats haben solche Abos, seit dem 27.12. **Also vermutlich kein Rückschritt durch #369 oder 256.** Einen Vergleich mit `473760af1e` habe ich nicht.
+
+**Behebung:** Für unveränderte Worktrees gibt es seit 313 einen gemerkten Stand; diese Stelle nutzt ihn nur nicht. Ich baue das örtlich, klein und mit Test. **Frage an die Projektleitung:** noch vor dem Merge in #372 oder danach? Ich rate zu vorher: Die App stockt sonst jede Minute, solange so ein Abo läuft. Ich pushe erst nach eurer Antwort.
+
+**Erste zehn Minuten nach dem Start:** 82 bis 92 % in der ersten Minute, danach 12 bis 70 % je halbe Minute, ab Minute sechs nur noch die Spitzen.
+
 ## Letzter Push für #372 (28.12.2026)
 
-**Gepusht mit dem Commit, der diesen Eintrag enthält:** die Funktionen über der Schwelle, 340, 342 und das Entfernen von „Proben“. Ich habe die zwei geplanten Pushes zusammengelegt: Vier „Proben“-Dateien stehen selbst auf der Liste, erst ohne sie ist meine Seite leer.
+**Grün und in der App:** `5e1d93d20c`, das ist mein letzter Stand `d08f61f934` mit #405. Darin: die Funktionen über der Schwelle, 340, 342, „Proben“ entfernt, die Zeile für „Probe Entfernen (inbox)“. Der PR-Text ist nachgezogen.
 
-**Der erste Stand `ceeda12c9d` war rot, die Behebung folgt mit diesem Eintrag:** In `minimap-serve.ts` nannte ein geteilter Schalter drei Ereignisse nur über `default`. Verhalten unverändert, die Regel verlangt jeden Fall. Diese Regel prüfe ich ab jetzt vor jedem Push an den geänderten Dateien; `oxlint` geht hier in kleinen Teilen.
+**Die Funktionen sind fertig.** Abgeglichen mit den 81 aus Job 161902379873: Keine ist übrig. Den Beweis liefert die volle CI nach „ready“, ebenso den zur Probe; örtlich reichte der Speicher dafür nicht.
 
-**Die Funktionen sind fertig.** Abgeglichen mit den 81 aus Job 161902379873: Keine ist übrig. Dazu kommen die neuen aus den letzten Paketen. Gemessen habe ich die Abdeckung selbst, 228 Dateien; den Beweis liefert erst die volle CI nach „ready“. Geteilt oder getestet, am Verhalten ändert sich nichts, kein Deckel ist angehoben und keine Ausnahme eingetragen.
-
-**#405:** kann nach diesem Push kommen, ich pushe bis dahin nichts. Danach fehlt die volle CI auf #372.
-
-**#369 läuft in der App:** #357 `0169b11e84` und #372 `97f943b3ef` sind grün, die App läuft seit 18:22 Uhr darauf. Nach #357 pushe ich nichts, solange dort die volle CI läuft.
-
-**Probe Entfernen (inbox):** Die Zeile steht in `scripts/quality/plugin-removal.json` (`1cdcc93c96`), der Clickdummy bleibt, wie er ist. Örtlich versuche ich die Probe noch; reicht der Speicher nicht, liefert die CI den Nachweis.
-
-**Auslastung (313):** Entwarnung gelesen. Nach dem Update auf diesen Push messe ich einmal die ersten zehn Minuten.
+**Für den Nutzer am iPhone:** Mindmap-Knopf links neben „Senden“ (`bilder/340-mindmap-vor-senden.png`), Knöpfe über dem Backlog (`bilder/342-knoepfe-im-backlog.png`).
 
 ## 283 mit 307, 308, 310, 285 252 mit 291 und 294, 296 mit 334 und 256 laufen in der App (28.12.2026)
 
