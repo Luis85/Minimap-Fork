@@ -49,7 +49,7 @@ export function composeWorkPhase(
       images.rootsChanged()
       late.get('sessions').schedulePush()
     },
-    occupied: nativeOccupancy(platform, () => late.get('sessions'), terminals, profile.workflows)
+    occupied: nativeOccupancy(platform, () => late.get('sessions'), terminals, profile.workflows, core.sessionRegister)
   })
   const { git } = own(gitService)
   const { usageFolders } = providers
@@ -142,7 +142,7 @@ export function composeWorkPhase(
     autopilot,
     claudeStatus,
     sessionCommands: catalogSessionCommands({
-      dependencies: sessionStart,
+      dependencies: { ...sessionStart, directTerminalFor: session.directTerminalFor },
       terminalAllowed: policy.terminal,
       needsApproval: (root) => git.worktrees.needsApproval(root),
       stop: (id) => stopRunning(actions.stop, id),

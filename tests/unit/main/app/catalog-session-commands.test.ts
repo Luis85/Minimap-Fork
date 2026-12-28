@@ -8,6 +8,7 @@ import { wid } from '@tests/fakes/connection'
 import { codex, ownAgent } from '../agent-api/access-register.testutil'
 import { expect, it, vi, onTestFinished } from 'vitest'
 import { parse } from 'valibot'
+import { directAliases } from '@src/main/app/direct-aliases'
 import { catalogSessionCommands } from '@src/main/app/catalog-session-commands'
 import { createSessionRegister } from '@src/main/sessions'
 import { createSessionOwnership } from '@src/main/providers'
@@ -54,10 +55,18 @@ function setup(mode: 'complete' | 'wait' = 'complete', blocked = false) {
   const terminal = {
     strategy: 'direct' as const,
     availability: async () => ({ value: { models: [] } }),
-    launch: async (_path: string, _options: unknown, prompt?: string) => ({
-      value: { file: 'demo', args: ['--', prompt ?? ''], env: { A: 'B' }, startMarker: null }
+    launch: async (_path: string, _options: unknown, prompt?: string, env?: Readonly<Record<string, string>>) => ({
+      value: { file: 'demo', args: ['--', prompt ?? ''], env: { A: 'B', ...env }, startMarker: null }
     })
   }
+  const insert = vi.fn(() => true as const)
+  const aliases = directAliases({ load: () => ({ value: [] }), insert }, ownership)
+  const sessions = {
+    snapshotKnownIds: async () => new Set([sid('alt')]),
+    discoverStartedSession: async () => sid('gespraech'),
+    resumeCommand: vi.fn()
+  }
+  const gemini = { ...terminal, sessions }
   const accountStop = vi.fn<() => 'account-off' | undefined>()
   const native = testSessions(nativeAppData(), provider, folders, undefined, undefined, ownership, [], {
     sessionRegister: book,
@@ -81,6 +90,8 @@ function setup(mode: 'complete' | 'wait' = 'complete', blocked = false) {
     stop,
     dependencies: {
       ...base,
+      directTerminalFor: (id) =>
+        id === 'gemini' ? { ...sessions, startCommand: vi.fn(), bind: aliases.forInstance(id).bind } : undefined,
       platform: { id: 'linux' },
       terminals,
       files: memoryFiles({ README: 'hi' }),
@@ -101,7 +112,11 @@ function setup(mode: 'complete' | 'wait' = 'complete', blocked = false) {
         instanceId,
         native: provider,
         terminal:
-          instanceId === 'claude' ? { strategy: 'background', jobs: vi.fn() as never, availability: vi.fn() } : terminal
+          instanceId === 'claude'
+            ? { strategy: 'background', jobs: vi.fn() as never, availability: vi.fn() }
+            : instanceId === 'gemini'
+              ? gemini
+              : terminal
       })
     },
     rename: {} as Parameters<typeof catalogSessionCommands>[0]['rename'],
@@ -124,6 +139,7 @@ function setup(mode: 'complete' | 'wait' = 'complete', blocked = false) {
   return {
     folders,
     ownership,
+    insert,
     direct,
     terminalAllowed,
     ptys,
@@ -221,6 +237,32 @@ it('startet ohne Fenster eine direkte PTY, sperrt den Ordner bis zum Prozessende
   expect(pty.exited).toBe(true)
   expect(book.get(id)?.lifecycle).toBe('ended')
   expect(await direct()).toMatchObject({ ok: true })
+})
+
+it('bindet das erste Gemini-Gespräch an die lokale Kennung und sperrt beide für weitere Schreiber', async () => {
+  const { direct, ptys, insert, ownership } = setup()
+  const reply = await direct({ provider: 'gemini' })
+  if ('reason' in reply) throw Error(reply.reason)
+  const { session } = parse(sessionsStart.output, reply.value)
+  ptys.last().output('Bereit')
+  const conversation = sid('gespraech')
+  await vi.waitFor(() => expect(insert).toHaveBeenCalledWith(session, { instanceId: 'gemini', conversation }))
+  expect(ownership.sameSession(session, conversation)).toBe(true)
+  expect(ownership.reserve(conversation, 'direct')).toBeUndefined()
+})
+
+it('übergibt Gemini den Worktree wie beim Start aus dem Dialog', async () => {
+  const { direct, ptys } = setup()
+  for (const place of [{ worktree: { base: 'main', short: 'demo' } }, { pullRequest: 'pr1' }]) {
+    expect(await direct({ provider: 'gemini', ...place })).toMatchObject({ ok: true })
+    expect(ptys.last().request.env).toMatchObject({
+      A: 'B',
+      MINIMAP_WORKTREE: 'tree',
+      MINIMAP_WORKTREE_BRANCH: '',
+      MINIMAP_WORKTREE_BASE: ''
+    })
+    ptys.last().exit()
+  }
 })
 
 function directGate({ book, commands }: ReturnType<typeof setup>) {

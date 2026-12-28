@@ -8,7 +8,13 @@ import type { DialogHost } from '../ports/host-dialog'
 import { runningShells, type Quit } from '../quit'
 import { messages } from '../../shared/i18n/current'
 import type { ClosePermission, WindowRegistry } from '../ports/window-registry'
-import { createNativeSessions, type SessionEventSource, type Sessions } from '../sessions'
+import {
+  createNativeSessions,
+  unlistedDirectWriter,
+  type SessionRegister,
+  type SessionEventSource,
+  type Sessions
+} from '../sessions'
 import type { ProviderPolicy, SessionOwnership } from '../providers'
 import type { registeredChat } from './provider-registry'
 import type { WindowProfile } from '../ports/window-profile'
@@ -204,12 +210,17 @@ export function nativeOccupancy(
   sessions: () => Pick<Sessions, 'environmentSessions'>,
   terminals: Pick<ReturnType<typeof createTerminals>, 'isStartingIn' | 'isResuming' | 'isStopping'>,
   /** Mit den Läufen: ihr Journal belegt, welche Session ein Lauf gestartet und abgeschlossen hat. */
-  workflows?: WorkflowProfile
+  workflows?: WorkflowProfile,
+  book?: SessionRegister
 ) {
   const platform = typeof host === 'string' ? host : pathPlatformFor(host.id)
   return async (root: AbsolutePath) => {
     const active = await sessions().environmentSessions(root, { fresh: true })
+    const listed = new Set(
+      active.filter((item) => item.location === 'app' && item.status !== 'ended').map((item) => item.id)
+    )
     return (path: string, owner?: CheckoutWriter) => {
+      if (book && unlistedDirectWriter(book, root, path, platform, listed)) return 'blocked' as const
       // Der manuelle Terminalstart hat bereits beginStart durchlaufen.
       const starting = (owner?.kind !== 'terminal' || !!owner.reuse) && terminals.isStartingIn(path)
       const rows = active.map((item) => ({
