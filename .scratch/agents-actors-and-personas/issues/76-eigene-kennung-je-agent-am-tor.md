@@ -18,7 +18,7 @@ Heute: `SESSION_AGENT_ID` in `src/shared/agent-api/caller-tokens.ts`; `minimapAg
 
 - [ ] Ein Lauf eines Agenten bekommt ein Token mit seiner Kennung; ein Zugriff, der einem Agenten erteilt ist, gilt nicht für einen anderen.
   - Prüfung: critical · Test mit zwei Agenten in einer Umgebung · manual
-- [ ] Der mitgelieferte Agent trägt die Kennung `assistant` und den Anzeigenamen „Minimap“ und erbt keine Erteilung von `minimap` (E89).
+- [ ] Der mitgelieferte Agent trägt die Kennung `assistant` und den Anzeigenamen „Minimap-Agent“ (E380) und erbt keine Erteilung von `minimap` (E89).
   - Prüfung: critical · Test: Erteilung für `minimap`, Aufruf als `assistant` wird abgewiesen · manual
 - [ ] Sessions ohne Agenten laufen unverändert unter `minimap`.
   - Prüfung: standard · Bestehende Tests der Tokens je Session laufen · manual

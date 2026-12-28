@@ -134,7 +134,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  AU["Auslöser: Composer, Workflow, Autopilot, Inbox"] --> PR["Prompt-Modul"] --> HL["Harness-Laufzeit (geplant)"]
+  AU["Auslöser: Composer, Workflow, Autopilot, Inbox"] --> PR["Prompt-Modul"] --> HL["Harness-Laufzeit"]
   HL --> AB["Agent-Backend: claude -p, codex app-server"]
   HL --> MB["Modell-Backend: API-Schlüssel (geplant), Ollama"]
   AB --> CA["Aufrufkatalog"] --> SD["Startdienst und Port AgentCli"] --> P["Agentenprogramme"]
@@ -180,7 +180,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   CL["Clients"] -->|"sessions.*"| SK["Session-Kern (im Bau)"]
-  HL["Harness-Laufzeit (geplant)"] --> SK
+  HL["Harness-Laufzeit"] --> SK
   TE["Terminals"] --> SK
   SK --> EK["Ereigniskatalog und Journal"]
 ```
