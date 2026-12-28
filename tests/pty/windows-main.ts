@@ -1,14 +1,16 @@
 import { app, utilityProcess, type UtilityProcess } from 'electron'
-import { writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { runCase } from './conformance'
+import { fetchAsksNobody } from './git-input'
 import { windowsCases } from './windows-cases'
 import { windowsDriver } from './windows-driver'
 import { windowsPty, jobObjectAddon } from '../../src/main/adapters/node-pty/win32/pty'
 import type { PtyRequest } from '../../src/main/adapters/node-pty/win32/host'
 import type { PtyPort } from '../../src/main/ports/pty'
+import { platform } from '../../src/main/adapters/platform'
 
 const node = process.argv[3]!
 const addon = jobObjectAddon({ packaged: false, bundled: (...parts) => join(process.cwd(), ...parts) })
@@ -53,6 +55,13 @@ async function adapter() {
   return current
 }
 
+/** Mit dem Git, das auch die App nähme. Vitest entfernt den Ordner mit dem Testprofil. */
+async function gitInput() {
+  const command = await platform.gitTerminal()
+  if (!command) throw new Error('Kein Git für das Terminal gefunden')
+  await fetchAsksNobody(mkdtempSync(join(import.meta.dirname, '..', 'minimap git ')), command, await adapter())
+}
+
 async function run() {
   // Ein unabhängiger Testdienst außerhalb aller Terminal-Jobs, ohne Claude.
   const service = spawn(node, ['-e', 'process.stdin.resume()'], {
@@ -68,6 +77,11 @@ async function run() {
       const result = join(import.meta.dirname, '..', id)
       try {
         rawKills.length = 0
+        if ('scenario' in test) {
+          await gitInput()
+          writeFileSync(result, 'ok')
+          continue
+        }
         const driver = windowsDriver(node, await adapter(), rawKills, shutdown, () => {
           if (!helper?.kill()) throw new Error('Der Test konnte den Helfer nicht beenden')
         })

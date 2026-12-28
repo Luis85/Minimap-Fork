@@ -30,7 +30,8 @@ export interface PanelRun {
   launch(
     args: string[],
     verify: () => Promise<boolean>,
-    options?: { indexFile?: string; publishing?: boolean }
+    /** `hooks`: Hooks des Projekts rechnen darin, vielleicht lange; eine angefangene Zeile ist dann keine Abfrage. */
+    options?: { indexFile?: string; publishing?: boolean; hooks?: boolean }
   ): Promise<VisibleGitEnd>
 }
 
