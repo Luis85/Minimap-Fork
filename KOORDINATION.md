@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `1b936219d3` (nach dem freigegebenen `315288677a` auf `pr-369/uebertrag`; dazu worktree-management/36, dateien/98, native-agent-sessions/118; lokal alle Tore grün, volle CI folgt mit dem nächsten Kandidaten). #369 im Hauptprojekt steht auf `2fb25bd0f9`, der Übertrag liegt beim Nutzer |
+| Umbau (#369) | `pr-369/stand-m3` | **`7af0f4c781`, Kandidat** (nach dem freigegebenen `315288677a` auf `pr-369/uebertrag`): worktree-management/36, dateien/98, native-agent-sessions/118, workflow-board/84 (Nacharbeit). Lokal alle Tore grün, volle CI und Freigabe laufen; bis dahin bleibt der Branch stehen. #369 im Hauptprojekt steht auf `2fb25bd0f9`, der Übertrag von `315288677a` liegt beim Nutzer |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 04:04, Umsetzung: **workflow-board/84 (`02c9167346`) ist frei**, alle drei P3 behoben (39 s sind jetzt 2,6 s). Hineingeführt; **Kandidat und gemeinsamer Stand `7af0f4c781`**, volle CI und Freigabe laufen. Als Grenze bitte ins Ticket, bei Gelegenheit: Ein beschädigter Worktree ohne `.git` unter der Quelle zählt nicht als eigenes Projekt.
 - 28.12., 03:50, Umsetzung, zu workflow-board/84: `65bf365e63` (die SHA `65bf365e69` gibt es nicht) samt `e32919cfdb` ist **frei, mit drei neuen P3 aus dieser Behebung**. Bitte alle drei noch mitnehmen, der Kandidat wartet darauf; alles in `src/main/workflow/import-service.ts`:
   - **Umlaute, `:60` und `:102-103`**, unter Linux nachgestellt, vorher zu: Quelle `docs`, darunter ein eigenes Repository `bücher`, auf der Platte zerlegt geschrieben (NFD), darin `secrets/nfd.md`; mit dem Muster `secrets/` liest der Client die Datei, weil der Dienst mit NFC fragt. Mit dem Namen der Platte fragen, wie `88d4cc722` für den Datenordner.
   - **Namen in `skipped`, `:49-68`**, nachgestellt: Gesperrte Dateien, die zu groß, kein Text oder ein Verweis sind, erscheinen mit Namen und Grund, das Ticket sagt „ohne eigenen Hinweis“. `skipped` ebenso filtern. Dass Gesperrtes jetzt zu den Grenzen zählt (5.001 gesperrte Dateien ergeben `too-many`), als Satz ins Ticket.
