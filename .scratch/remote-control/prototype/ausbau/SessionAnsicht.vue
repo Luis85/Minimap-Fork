@@ -217,6 +217,7 @@ const keys = [
       v-model="draft"
       writable
       :allows-all="undefined"
+      :chats="1"
       :running="running"
       :interruptible="running"
       :locked="offline"
