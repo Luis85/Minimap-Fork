@@ -20,7 +20,6 @@ Fertiges wartet auf die Prüfung vor dem Push (Nr. 4 und 6). Nach der ersten Mes
 | --- | --- | --- | --- | --- | --- |
 | 1 | macOS wird im Fork nicht geprüft, GitHub gibt uns keinen Rechner. | Jeder Übertrag geht ohne macOS-Beleg hinaus. | Zugang zu einem Mac oder feste Läufe im Hauptprojekt je Meilenstein. | produkt, leitung | vorgeschlagen |
 | 5 | Rund 1.145 Tickets stehen auf `main` in der Prüfspalte, Ziel der Roadmap unter 200. | Niemand sieht mehr, was wirklich fertig ist. | Belegte Tickets gebündelt vorlegen statt einzeln. Schließen bleibt beim Nutzer. | produkt | vorgeschlagen |
-| 2 | Der Product Manager sieht vom Hauptprojekt nur Git, nicht Status, CI und Labels der Pull Requests. | Lageberichte bleiben unvollständig. | Dieser Session Lesezugriff auf das Hauptprojekt geben. | produkt | vorgeschlagen |
 | 3 | Es bauen nur noch zwei Sessions, für Claude ist kein Kontingent mehr eingeplant. | Fertige Gestaltung und Tickets warten auf einen freien Schreiber. | Nach dem Zurücksetzen am 1. Januar entscheiden, ob ein Claude Worker wieder mitbaut. | leitung | vorgeschlagen |
 | 12 | Es fehlen Rückmeldungen von Anwendern. | Die Reihenfolge der Arbeit an der Oberfläche beruht auf Einschätzung. | Zehn Minuten, in denen der Nutzer zeigt, was ihn stört. | ux | vorgeschlagen |
 | 13 | Feste Fristen in Regeltests reißen auf langsamen Rechnern. | sessions/76: 19 von 1580 Regeltests scheiterten nur an der Frist. | Ein zuschaltbarer Faktor nur für lokale Läufe, die CI behält ihre Fristen. Die Leitung hält das für unbedenklich. Der Nutzer entscheidet, weil es eine Prüfung lokal nachsichtiger macht. Vorher zeigen Nr. 4 und 6, ob es den Faktor noch braucht. | codex-1 | vorgeschlagen |
@@ -41,3 +40,4 @@ Fertiges wartet auf die Prüfung vor dem Push (Nr. 4 und 6). Nach der ersten Mes
 | --- | --- | --- |
 | 9 | Windows läuft in der CI des Forks bei jedem Kandidaten mit, vor dem Übertrag. | Ja, laut Leitung: Fehler unter Windows fallen seitdem vor dem Übertrag auf. |
 | 10 | Alle Sessions reden über einen gemeinsamen Kanal. | Noch offen. Fragen werden laut Leitung meist in Minuten beantwortet. |
+| 2 | Der Product Manager liest Pull Requests, CI und Issues des Hauptprojekts direkt, vom Nutzer am 28.12. erlaubt (gemeldet von produkt). | Noch offen: beim nächsten Lagebericht nachsehen. |
