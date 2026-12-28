@@ -93,14 +93,16 @@ async function currentPage() {
   }>('node:async_hooks')
   const current = new AsyncLocalStorage()
   const later = globalThis.setTimeout
-  const timers = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((work: () => void, ms?: number) => {
+  // Kein Spion: Den stellt Vitest nach der Datei noch einmal zurück, hier auf die falsche Uhr, und die nächste Datei im selben
+  // Worker wartete darauf vergeblich.
+  globalThis.setTimeout = ((work: () => void, ms?: number) => {
     const page = current.getStore()
     return later(
       AsyncLocalStorage.bind(() => void (page?.isEnded || work())),
       ms
     )
-  }) as typeof setTimeout)
-  return { current, restore: () => timers.mockRestore() }
+  }) as typeof setTimeout
+  return { current, restore: () => void (globalThis.setTimeout = later) }
 }
 
 /** Der echte Bestand hinter einer Leitung, die zögert und Antworten verliert; er arbeitet Anfragen der Reihe nach ab. */
