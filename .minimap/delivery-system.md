@@ -1,5 +1,5 @@
 ---
-version: "1.0"
+version: "1.1"
 ---
 
 # Delivery System
@@ -38,6 +38,16 @@ Am 28. Dezember 2026 zwischen Product Owner, Delivery Manager und Agile Coach ab
 - Jede Version nennt unter „Verlauf“, was neu ist und was beim Umstieg zu tun ist. Ohne diese beiden Angaben gibt es keine Version.
 
 ## Verlauf
+
+### 1.1 · 28. Dezember 2026
+
+- **Kanal:** `warten` weckt nur noch bei Frage, Auftrag, Antwort und Lieferung. Infos liegen beim nächsten Lesen gesammelt bereit.
+- **Version:** Kanal und Aufträge nennen sie. Benutzt eine Session einen anderen Kanal-Befehl als den auf dem Branch, sagt `lesen` das. `prompt` gibt den Startprompt nur noch aus dem Skill und nur geprüft aus.
+- **Windows:** Der Kanal-Befehl bricht nicht mehr ab, wenn zwei Befehle im selben Klon zugleich dasselbe Git-Objekt holen.
+- **Tickets:** `slice-tickets` fragt bei einem abgelösten Weg, was dabei verloren gehen könnte.
+- **Cloud-Sessions:** Rauchtest im Browser und Bilder vom Clickdummy laufen nach Anleitung.
+
+**Umstieg:** Ein Projekt muss nichts tun. Ein laufendes Team arbeitet unverändert weiter. Für den neuen Kanal führt sein Delivery Manager `erweitern` aus (nach `product-team`: `erneuern`), danach gibt der Nutzer jeder Session den neuen Startprompt, und zwar genau die Ausgabe dieses Befehls. Vorhaben, Namen und Aufgaben der Rollen dürfen dabei nur noch eine Zeile Text ohne Backticks sein, höchstens 500 Zeichen. Alle Sessions gleich nacheinander: Wer noch die alten Regeln kennt, schickt Eiliges als Info, und die weckt neue Sessions nicht.
 
 ### 1.0 · 28. Dezember 2026
 

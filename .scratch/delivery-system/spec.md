@@ -25,7 +25,7 @@ Der Kern der operativen Arbeit mit Minimap. Was dazugehört und welche Version g
 
 ## Inkremente
 
-Die Buchstaben sind Namen, die Reihenfolge steht unter der Tabelle. A bis C gehören zusammen in Version 1.1: Sie ändern dieselben Dateien und brauchen einen Schreiber, dafür bekommen die laufenden Sessions nur einmal einen neuen Startprompt.
+Die Buchstaben sind Namen, die Reihenfolge steht unter der Tabelle. D, A und B bilden Version 1.1. A und B ändern dieselben Dateien; zusammen brauchen die laufenden Sessions nur einmal einen neuen Startprompt. C folgt mit der nächsten Version.
 
 | | Inkrement | Nutzen | Tickets | Wartet auf |
 | --- | --- | --- | --- | --- |
