@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 95: Dateien ohne Fenster: Ordnerwächter und Vorschau hängen an der Umgebung
 
 **What to build:** Der Ordnerwächter und das Beobachten einer Datei für die Vorschau hängen an der Umgebung und an einem Abonnenten statt an einem Fenster, damit die Gruppen des Bereichs sie ohne Fenster rufen können.
@@ -16,15 +20,26 @@ Bindung laut [Tabelle](../../architecture/research/einordnung/a-dateien.md), Abs
 
 ## Abnahmekriterien
 
-- [ ] Der Ordnerwächter (`src/main/explorer/watch.ts`) beobachtet einen Ordner je Abonnent. Die Route `explorer.showFolders` bildet die Menge der aufgeklappten Ordner eines Fensters auf solche Abonnements ab; Vertrag und Oberfläche bleiben unverändert.
+- [x] Der Ordnerwächter (`src/main/explorer/watch.ts`) beobachtet einen Ordner je Abonnent. Die Route `explorer.showFolders` bildet die Menge der aufgeklappten Ordner eines Fensters auf solche Abonnements ab; Vertrag und Oberfläche bleiben unverändert.
   - Prüfung: standard · Unit-Test des Wächters ohne Fenster; die bestehenden Tests der Route laufen · manual
-- [ ] Zwei Abonnenten desselben Ordners teilen sich einen Wächter des Ports `file-watcher`; nach dem letzten Abmelden hält der Kern keinen.
+  - Beleg: test · `tests/unit/main/explorer/file-watching.test.ts` (ohne Fenster) und `watch.test.ts` (die Fälle des Fensters, unverändert) grün; Vertrag und Oberfläche sind nicht geändert · 9b4e4598
+- [x] Zwei Abonnenten desselben Ordners teilen sich einen Wächter des Ports `file-watcher`; nach dem letzten Abmelden hält der Kern keinen.
   - Prüfung: standard · Unit-Test mit dem Fake des Ports: Zahl der Wächter bei zwei Abonnenten und nach dem Abmelden · manual
-- [ ] Inhalt und Änderungen einer Datei liefert der Dienst (`src/main/explorer/preview-watch.ts`) zu einem Pfad je Abonnent, ohne Feld. Die Vorschau eines Feldes (`slot`) abonniert ihn, auch aus den Routen von Git und Workflow, die `showPreview` rufen.
+  - Beleg: test · `tests/unit/main/explorer/file-watching.test.ts` („zwei Abonnenten teilen sich einen Wächter“) grün · 9b4e4598
+- [x] Inhalt und Änderungen einer Datei liefert der Dienst (`src/main/explorer/preview-watch.ts`) zu einem Pfad je Abonnent, ohne Feld. Die Vorschau eines Feldes (`slot`) abonniert ihn, auch aus den Routen von Git und Workflow, die `showPreview` rufen.
   - Prüfung: standard · Unit-Test des Dienstes ohne `slot`; die bestehenden Tests der drei Routen laufen · manual
-- [ ] Schließt die Umgebung, enden ihre Wächter und Beobachtungen; ohne Fenster bleibt nichts davon zurück.
+  - Beleg: test · `tests/unit/main/explorer/file-watching.test.ts` („ohne ein Feld“), `preview-watch.platform.test.ts`, `tests/unit/main/app/ticket-copy.test.ts` und `worktree-file.test.ts` grün · 9b4e4598
+- [x] Schließt die Umgebung, enden ihre Wächter und Beobachtungen; ohne Fenster bleibt nichts davon zurück.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster: Umgebung öffnen, Ordner und Datei beobachten, Umgebung schließen, kein Wächter bleibt · manual
-- [ ] Im Fenster verhalten sich Explorer und Vorschau wie vorher.
+  - Beleg: test · `tests/unit/main/app/serve-core.file-watching.test.ts` grün: Kern ohne Fenster mit zwei Ordnern; schließt einer, bleibt darin kein Wächter, der andere läuft weiter · 9b4e4598
+- [x] Im Fenster verhalten sich Explorer und Vorschau wie vorher.
   - Prüfung: standard · Bestehende Unit-Tests laufen; die betroffenen E2E-Journeys · manual
+  - Beleg: test · bisherige Unit-Tests von Explorer, Vorschau und Routen grün; E2E `--files=04` unter Linux: 17 von 17 · 9b4e4598
 
 ## Comments
+
+- 2026-12-28, gebaut in `9b4e4598` auf git/11: Dienst `fileWatching` je Umgebung (Port `src/main/ports/file-watching.ts`). Explorer und Vorschau des Fensters abonnieren ihn.
+  - **Über das Ticket hinaus:** Folgt jemand anderes als der Besitzer einem Ordner, fehlt in der Liste jeder Eintrag, der in Minimaps Datenordner liegt oder als Verweis dorthin führt (agenten-zugriff/65). Ohne den Filter stand der Name eines solchen Verweises darin. Probe: `tests/unit/main/app/data-folder/services.platform.test.ts`, je Art von Aufrufer und in beiden Reihenfolgen.
+  - Einer Datei sieht jeder Abonnent mit eigenem Zeitgeber nach; geteilt wird nur der Wächter eines Ordners, wie das Ticket es verlangt.
+  - Zeigt ein Feld eine Datei aus einem Worktree, hängt das Abonnement an dessen Ordner und endet mit dem Feld oder dem Fenster, wie bisher.
+- Nicht geprüft: Windows, macOS, laufende App.
