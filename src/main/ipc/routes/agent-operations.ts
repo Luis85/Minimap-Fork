@@ -10,6 +10,7 @@
  */
 import * as v from 'valibot'
 import type { AgentApiReason, AgentCall, AgentStream } from '../../../shared/agent-api/define-operation'
+import type { SessionStartInput } from '../../../shared/agent-api/operations/manage-sessions'
 import type { Owner } from '../../../shared/agent-api/caller'
 import { type AbsolutePath, sessionIdFrom } from '../../../shared/brands'
 import type { shell } from '../../../shared/contract/shell'
@@ -402,7 +403,7 @@ type WindowStart = NonNullable<Parameters<AgentOperationParts['gate']['answer']>
 async function windowTerminalAnswer(
   parts: AgentOperationParts,
   sender: WindowConnection,
-  input: { provider: string; prompt: string; directory: string },
+  input: { provider: string; prompt: string; directory: string; worktree?: SessionStartInput['worktree'] },
   signal: AbortSignal,
   launch: WindowStart
 ) {
