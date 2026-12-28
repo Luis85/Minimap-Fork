@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 2567fcdb45d0672f8263c46b993fc0b7c8d7ef1f72e40b07478655841d71cd3f
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 328aeca79365857e96ce743882e5fd863d104b4b83c171575aaa219f42f3b37d
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11422,7 +11422,9 @@ const reviewSignals = object({
 	requested: boolean(),
 	changesRequested: boolean(),
 	unresolved: pipe(number$1(), safeInteger(), minValue(0)),
-	partial: boolean()
+	partial: boolean(),
+	/** Ob er mit seiner Basis im Konflikt steht; fehlt, solange die Plattform es nicht weiß. */
+	conflict: exactOptional(boolean())
 });
 const prPlatformSchema = object({
 	kind: picklist(["github", "azure-devops"]),
@@ -11761,10 +11763,16 @@ const remoteProblems = picklist([
 	"offline",
 	"unavailable",
 	"stale",
-	"differs",
 	"switched-off",
 	...prSourceReasons
 ]);
+/** Was der Branch auf dem Rechner anders hat als bei der Plattform; gezeigt wird immer ihr Stand (remote-control/312). */
+const prApartSchema = object({
+	/** Commits, die nur auf dem Rechner liegen. */
+	ahead: count,
+	/** Die Plattform führt den Stand nicht mehr, auf dem der Rechner noch steht. */
+	rewritten: exactOptional(literal(true))
+});
 const prInspectionSchema = object({
 	head: string(),
 	base: string(),
@@ -11795,7 +11803,8 @@ const prInspectionSchema = object({
 	files: exactOptional(array(prFileSchema)),
 	runs: exactOptional(array(prRunSchema)),
 	messages: exactOptional(array(prMessageSchema)),
-	/** Warum nur der lokale Vergleich da ist; `differs`: Auf der Plattform steht ein anderer Stand. */
+	apart: exactOptional(prApartSchema),
+	/** Warum nur der lokale Vergleich da ist. */
 	remoteProblem: exactOptional(remoteProblems)
 });
 const short = pipe(string(), nonEmpty(), maxLength(512));

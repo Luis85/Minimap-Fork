@@ -10,7 +10,7 @@ import { remoteGroups } from './remote-groups'
 import { remoteLinks } from './remote-links'
 import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
-import { remotePullRow } from './remote-pull-row'
+import { remotePulls } from './remote-pulls'
 import { remoteRefused } from './remote-refused'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
@@ -324,8 +324,8 @@ export const remote = {
     empty: `${sessionStart.reasons.empty}.`,
     'too-large': `${sessionStart.reasons['too-large']}.`,
     'no-history': `${sessionStart.reasons['no-history']}.`,
-    'no-pull': 'Pull Request nicht mehr verfügbar.',
-    'no-worktree': 'Pull Request ohne Worktree.',
+    'no-pull': 'Diese Arbeit ist nicht mehr verfügbar.',
+    'no-worktree': 'Zu dieser Arbeit gibt es keinen Worktree.',
     handed: 'Der Autopilot ist inzwischen weiter.',
     diverged: 'Der Worktree lässt sich nicht auf den Stand von GitHub bringen.',
     'no-item': 'Ein angehängter Eintrag ist nicht mehr da.',
@@ -346,7 +346,7 @@ export const remote = {
     /** Warum Übergabe oder Zurücknehmen nicht ging (`HandoverRefusal`). */
     problem: {
       busy: 'Der Agent arbeitet noch.',
-      missing: 'Dieser Pull Request ist nicht mehr verfügbar.',
+      missing: 'Diese Arbeit ist nicht mehr verfügbar.',
       open: 'Fragen offen oder keine Tickets.',
       started: 'Ein Rechner hat schon angefangen.',
       fork: 'Der Branch liegt in einem Fork.',
@@ -357,91 +357,5 @@ export const remote = {
       uncertain: 'Unbestätigt.'
     }
   },
-  /** Pull Requests auf dem Handy (remote-control/12); Stufen und Reiter stehen im Katalog der Pull Requests. */
-  pulls: {
-    /** Wie ein PR im Backlog steht (`pull-list.ts`). */
-    lanes: {
-      question: 'Braucht dich',
-      running: 'Autopilot arbeitet',
-      queued: 'Wartet auf Autopilot',
-      review: 'Zur Prüfung',
-      open: 'Offen'
-    },
-    /** Über dem Backlog (`PullFilters.vue`). */
-    filter: {
-      name: 'Filter und Sortierung',
-      lane: 'Status',
-      stage: 'Stufe',
-      ci: 'CI',
-      sort: 'Sortierung',
-      clear: 'Filter zurücksetzen'
-    },
-    sorts: { status: 'Nach Status', newest: 'Zuletzt geändert', oldest: 'Am längsten unverändert' },
-    row: remotePullRow,
-    /** Davor steht „Backlog“, dahinter das Alter. */
-    synced: 'Abgeglichen',
-    built: ({ built, total }: { built: number; total: number }): string => `${built} von ${total} Tickets gebaut`,
-    one: 'Pull Request',
-    // Sessions zu einem Pull Request (remote-control/13).
-    sessions: 'Sessions',
-    noWorktree: 'Keiner',
-    unlinked: 'Session gestartet, aber nicht mit dem Pull Request verknüpft.',
-    empty: 'Keine Pull Requests in den offenen Projekten',
-    unread: 'Pull Requests nicht lesbar',
-    oneUnread: 'Pull Request nicht lesbar',
-    worktree: 'Worktree',
-    gone: 'Dieser Pull Request ist nicht mehr verfügbar.',
-    neverSynced: 'Noch nicht abgeglichen',
-    noServer: 'Nur auf diesem Rechner',
-    fetchFailed: 'Git-Server nicht erreichbar',
-    branches: 'Branches ohne Pull Request',
-    distance: ({ ahead, behind }: { ahead: number; behind: number }): string => `${ahead} voraus, ${behind} zurück`,
-    ci: { passed: 'CI grün', failed: 'CI rot', pending: 'CI läuft' },
-    blocked: 'Blockiert',
-    blockedBy: (refs: string): string => `Blockiert durch ${refs}`,
-    check: {
-      passed: 'Bestanden',
-      failed: 'Fehlgeschlagen',
-      running: 'Läuft',
-      skipped: 'Übersprungen',
-      cancelled: 'Abgebrochen',
-      unknown: 'Unbekannt'
-    },
-    tickets: 'Tickets',
-    ticketUnread: 'Nicht lesbar',
-    details: 'Details',
-    branch: 'Branch',
-    commits: (count: number, more: boolean): string =>
-      count === 1 ? '1 Commit' : `${count}${more ? '+' : ''} Commits`,
-    files: (count: number): string => (count === 1 ? '1 Datei' : `${count} Dateien`),
-    cut: 'Gekürzt',
-    /** Warum an einer Datei Zeilen fehlen (`PrFileView.gap`); `same`: Es gibt keine, etwa beim Umbenennen. */
-    gap: { none: 'Ohne Diff', cut: 'Diff gekürzt', large: 'Diff zu groß', same: 'Ohne geänderte Zeilen' },
-    newest: (shown: number, total: number): string => `Die jüngsten ${shown} von ${total}`,
-    first: (shown: number, total: number): string => `Die ersten ${shown} von ${total}`,
-    failedChecks: (count: number): string =>
-      count === 1 ? '1 Prüfung fehlgeschlagen' : `${count} Prüfungen fehlgeschlagen`,
-    /** Vorschlag für die erste Nachricht; der Nutzer sieht und ändert ihn vor dem Senden. */
-    /** Legt `fixChecks` in das Eingabefeld, ohne zu senden. */
-    suggestFix: 'Auftrag vorschlagen',
-    fixChecks: (names: string): string => `Behebe die fehlgeschlagenen Prüfungen: ${names}`,
-    noChecks: 'Keine Prüfungen',
-    noComments: 'Keine Kommentare',
-    noDiff: 'Kein Diff verfügbar',
-    notRead: 'Kein Stand der Plattform',
-    without: (parts: string[], reason: string): string =>
-      parts.length ? `Ohne ${new Intl.ListFormat('de').format(parts)}: ${reason}` : reason,
-    /** Warum Angaben fehlen (`PrView.problem`). */
-    problem: {
-      limited: 'GitHub-Limit erreicht',
-      offline: 'Plattform nicht erreichbar',
-      'signed-out': 'Nicht angemeldet',
-      unavailable: 'Nicht verfügbar',
-      stale: 'Stand veraltet',
-      missing: 'Branch auf dem Rechner nicht gefunden',
-      conflict: 'Angaben auf dem Rechner widersprechen sich',
-      busy: 'Eine andere Aktion läuft',
-      unsupported: 'Repository nicht unterstützt'
-    }
-  }
+  pulls: remotePulls
 }

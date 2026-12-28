@@ -64,7 +64,7 @@ function setup() {
     handover: () => undefined,
     renewed: async () => undefined,
     handToAutopilot: async (_target, work) => work(),
-    worked: async () => false,
+    chatsOn: async () => new Map(),
     remote,
     nameOf: phoneNames('schluessel'),
     current,

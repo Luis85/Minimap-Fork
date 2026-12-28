@@ -86,7 +86,7 @@ describe('Liste', () => {
     expect(titles(page)).toEqual(['Neu', 'CSV-Export'])
     const [first, second] = page.findAll('[data-slot=row]').map((row) => row.text())
     expect(first).toMatch(/Neu.*vor 1 Min.*Blockiert durch #9/s)
-    expect(second).toMatch(/^CSV-Export\s*#12\s*Design$/)
+    expect(second).toMatch(/^CSV-Export\s*#12\s*Design\s*Prüfungen laufen$/)
     expect(page.get('[data-slot=sync]').text()).toBe('Abgeglichen vor 5 Min.')
     expect(computer.reads.filter((path) => path.startsWith('/pull/'))).toEqual([])
   })
@@ -137,7 +137,7 @@ describe('Liste', () => {
     // Zur Wahl steht nur, was vorkommt.
     const stages = page.get('select[aria-label="Stufe"]').findAll('option')
     expect(stages.map((item) => item.text())).toEqual(['Alle', 'Design'])
-    await pick('CI', 'passed')
+    await pick('Prüfungen', 'passed')
     await pick('Sortierung', 'oldest')
     expect(titles(page)).toEqual(['Suche', 'Import'])
     expect(page.find('.master h2').exists()).toBe(false)
@@ -186,12 +186,12 @@ describe('Liste', () => {
     const lists = () => computer.reads.filter((path) => path === '/pulls').length
     const before = lists()
     await page.get('.back').trigger('click')
-    expect(page.get('[data-slot=row-note]').text()).toBe('CI ist rot')
+    expect(page.get('[data-slot=row-note]').text()).toBe('Prüfung fehlgeschlagen')
     expect(lists()).toBe(before)
     // Der Rechner nennt weiter seinen älteren Stand.
     await settle(61_000)
     expect(lists()).toBeGreaterThan(before)
-    expect(page.get('[data-slot=row-note]').text()).toBe('CI ist rot')
+    expect(page.get('[data-slot=row-note]').text()).toBe('Prüfung fehlgeschlagen')
     computer.pulls.projects[0] = { name: 'minimap', syncedMs: 0 }
     await settle(61_000)
     expect(page.find('[data-slot=row-note]').exists()).toBe(false)
@@ -203,10 +203,10 @@ describe('Liste', () => {
     const page = await pairedPage()
     await click(page, 'Backlog')
     expect(page.text()).toContain('Eine andere Aktion läuft')
-    expect(page.text()).not.toContain('Keine Pull Requests')
+    expect(page.text()).not.toContain('Keine Arbeit')
     computer.pulls.projects[0] = { name: 'minimap', syncedMs: 0 }
     await settle(16_000)
-    expect(page.text()).toContain('Keine Pull Requests in den offenen Projekten')
+    expect(page.text()).toContain('Keine Arbeit in den offenen Projekten')
   })
 
   it('gleicht auf Knopfdruck ab und zeigt danach den neuen Stand', async () => {
@@ -234,7 +234,7 @@ describe('Liste', () => {
     await click(page, 'Backlog')
     expect(page.get('fetchedMs' in state ? '[data-slot=sync]' : '[data-slot=sync-problems]').text()).toBe(words)
     expect(page.find('[aria-label="Abgleichen"]').exists()).toBe(true)
-    expect(page.text()).toContain('Keine Pull Requests')
+    expect(page.text()).toContain('Keine Arbeit')
     expect(page.find('[data-slot=branches]').exists()).toBe(false)
   })
 
@@ -251,7 +251,7 @@ describe('Liste', () => {
     await click(page, 'Backlog')
     const group = page.get('[data-slot=branches]')
     expect(group.attributes('open')).toBeUndefined()
-    expect(group.get('summary').text()).toBe('Branches ohne Pull Request · 2')
+    expect(group.get('summary').text()).toBe('Weitere Branches · 2')
     expect(group.findAll('[data-slot=branch]').map((name) => name.text())).toEqual(['neu', 'alt'])
     expect(group.get('li').text()).toMatch(/2 voraus, 7 zurück.*vor 1 Min/)
   })
@@ -279,7 +279,7 @@ describe('Pull Request', () => {
     expect(page.find('[role="tabpanel"] a[href]').exists()).toBe(false)
     expect(page.find('[role="tabpanel"] img').exists()).toBe(false)
     // Frisch gelesene Prüfungen gehen dem Stand der Liste vor.
-    expect(page.get('[data-slot=pull-state]').text()).toContain('CI rot')
+    expect(page.get('[data-slot=pull-state]').text()).toContain('Prüfung fehlgeschlagen')
   })
 
   it('zeigt Dateien mit Diff und nennt fehlende und gekürzte', async () => {
@@ -348,7 +348,7 @@ describe('Pull Request', () => {
     const page = await openPull()
     await settle(SURE_MS)
     expect(page.find('[data-slot=pull-tabs]').exists()).toBe(false)
-    expect(page.text()).toContain('Dieser Pull Request ist nicht mehr verfügbar.')
+    expect(page.text()).toContain('Diese Arbeit ist nicht mehr verfügbar.')
   })
 
   it('lädt nach einem Verbindungsabriss auf schmalem Schirm von selbst weiter', async () => {
@@ -457,7 +457,7 @@ describe('Navigation über alle Bereiche', () => {
     const page = await openPull()
     const list = page.get('[role="tablist"]')
     const stops = () => list.findAll('[tabindex="0"]').map((tab) => tab.text())
-    expect(list.attributes('aria-label')).toBe('Pull Request')
+    expect(list.attributes('aria-label')).toBe('Arbeit')
     expect(stops()).toEqual(['Übersicht'])
     await list.trigger('keydown', { key: 'ArrowRight' })
     expect(stops()).toEqual(['Änderungen'])

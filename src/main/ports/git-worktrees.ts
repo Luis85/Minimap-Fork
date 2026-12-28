@@ -114,8 +114,10 @@ export interface GitWorktrees {
   reserveShellFolder(cwd: string): Disposable | undefined
   reserveWorktreeShell(path: string): Promise<Disposable | undefined>
   linkedFolders(root: string): Promise<string[]>
-  /** Die Arbeitsordner der Sessions der Umgebung haben sich geändert: Die Beobachter sehen gleich nach. */
-  sessionsChanged(environmentPath: string): void
+  /** An den Sessions in diesen Ordnern hat sich etwas geändert (ohne Angabe: überall): Die Beobachter sehen gleich nach. */
+  sessionsChanged(environmentPath: string, folders?: readonly string[]): void
+  /** In diesem Worktree hat sich etwas getan, etwa an einem Ticket: Der nächste Blick fragt dort nach dem Status. */
+  touched(environmentPath: string, path: string): void
   noteUsed(environmentPath: string, path: string): void
   /** Die zuletzt gemeldeten Worktrees je Umgebung, für Board und Autopilot. */
   viewsOf(environmentPath: string): readonly ViewWithChanges[]

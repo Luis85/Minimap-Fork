@@ -92,12 +92,19 @@ const wakes = computed((): Entry[] => {
   ]
 })
 const groups = computed((): { title?: string; entries: Entry[] }[] => {
-  const { pulls, rename, tree, menu } = t.value
+  const { linked, rename, tree, menu } = t.value
   const refused = cut.value
   const { pull, others, branches } = props
   const chat: Entry[] = [
     ...(pull !== undefined
-      ? [{ key: 'pull', title: `${pulls.one} ${pull}`.trim(), icon: GitPullRequest, run: () => emit('pull') }]
+      ? [
+          {
+            key: 'pull',
+            title: `${linked.kinds['pull-request']} ${pull}`.trim(),
+            icon: GitPullRequest,
+            run: () => emit('pull')
+          }
+        ]
       : []),
     ...(native.value ? [{ key: 'name', title: rename, icon: Pencil, refused, run: lead('name') }] : []),
     ...(others !== undefined ? [{ key: 'map', title: tree.open(others), icon: Network, run: () => emit('map') }] : [])

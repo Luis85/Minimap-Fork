@@ -10,7 +10,7 @@ import { remoteGroups } from './remote-groups'
 import { remoteLinks } from './remote-links'
 import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
-import { remotePullRow } from './remote-pull-row'
+import { remotePulls } from './remote-pulls'
 import { remoteRefused } from './remote-refused'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
@@ -307,8 +307,8 @@ export const remote = {
     empty: `${sessionStart.reasons.empty}.`,
     'too-large': `${sessionStart.reasons['too-large']}.`,
     'no-history': `${sessionStart.reasons['no-history']}.`,
-    'no-pull': 'Pull request no longer available.',
-    'no-worktree': 'Pull request without a worktree.',
+    'no-pull': 'This work is no longer available.',
+    'no-worktree': 'There is no worktree for this work.',
     handed: 'Autopilot has moved on.',
     diverged: 'The worktree cannot be brought up to date with GitHub.',
     'no-item': 'An attached item is no longer there.',
@@ -329,7 +329,7 @@ export const remote = {
     /** Warum Übergabe oder Zurücknehmen nicht ging (`HandoverRefusal`). */
     problem: {
       busy: 'The agent is still working.',
-      missing: 'This pull request is no longer available.',
+      missing: 'This work is no longer available.',
       open: 'Questions open or no tickets.',
       started: 'A computer has already started.',
       fork: 'The branch is in a fork.',
@@ -340,76 +340,5 @@ export const remote = {
       uncertain: 'Unconfirmed.'
     }
   },
-  pulls: {
-    lanes: {
-      question: 'Needs you',
-      running: 'Autopilot working',
-      queued: 'Waiting for Autopilot',
-      review: 'For review',
-      open: 'Open'
-    },
-    /** Über dem Backlog (`PullFilters.vue`). */
-    filter: { name: 'Filter and sort', lane: 'Status', stage: 'Stage', ci: 'CI', sort: 'Sort', clear: 'Clear filters' },
-    sorts: { status: 'By status', newest: 'Recently updated', oldest: 'Least recently updated' },
-    row: remotePullRow,
-    synced: 'Synced',
-    built: ({ built, total }: { built: number; total: number }): string => `${built} of ${total} tickets built`,
-    one: 'Pull request',
-    sessions: 'Sessions',
-    noWorktree: 'None',
-    unlinked: 'Session started but not linked to the pull request.',
-    empty: 'No pull requests in the open projects',
-    unread: 'Pull requests could not be read',
-    oneUnread: 'Pull request not readable',
-    worktree: 'Worktree',
-    gone: 'This pull request is no longer available.',
-    neverSynced: 'Not synced yet',
-    noServer: 'On this computer only',
-    fetchFailed: 'Git server unreachable',
-    branches: 'Branches without pull request',
-    distance: ({ ahead, behind }: { ahead: number; behind: number }): string => `${ahead} ahead, ${behind} behind`,
-    ci: { passed: 'CI passed', failed: 'CI failed', pending: 'CI running' },
-    blocked: 'Blocked',
-    blockedBy: (refs: string): string => `Blocked by ${refs}`,
-    check: {
-      passed: 'Passed',
-      failed: 'Failed',
-      running: 'Running',
-      skipped: 'Skipped',
-      cancelled: 'Cancelled',
-      unknown: 'Unknown'
-    },
-    tickets: 'Tickets',
-    ticketUnread: 'Not readable',
-    details: 'Details',
-    branch: 'Branch',
-    commits: (count: number, more: boolean): string =>
-      count === 1 ? '1 commit' : `${count}${more ? '+' : ''} commits`,
-    files: (count: number): string => (count === 1 ? '1 file' : `${count} files`),
-    cut: 'Shortened',
-    gap: { none: 'No diff', cut: 'Diff shortened', large: 'Diff too large', same: 'No changed lines' },
-    newest: (shown: number, total: number): string => `Latest ${shown} of ${total}`,
-    first: (shown: number, total: number): string => `First ${shown} of ${total}`,
-    failedChecks: (count: number): string => (count === 1 ? '1 check failed' : `${count} checks failed`),
-    /** Legt `fixChecks` in das Eingabefeld, ohne zu senden. */
-    suggestFix: 'Suggest a prompt',
-    fixChecks: (names: string): string => `Fix the failed checks: ${names}`,
-    noChecks: 'No checks',
-    noComments: 'No comments',
-    noDiff: 'No diff available',
-    notRead: 'Nothing read from the platform',
-    without: (parts: string[], reason: string): string =>
-      parts.length ? `Without ${new Intl.ListFormat('en').format(parts)}: ${reason}` : reason,
-    problem: {
-      limited: 'GitHub limit reached',
-      offline: 'Platform not reachable',
-      'signed-out': 'Not signed in',
-      unavailable: 'Unavailable',
-      stale: 'Out of date',
-      missing: 'Branch not found on the PC',
-      conflict: 'Conflicting records on the PC',
-      busy: 'Another action is running',
-      unsupported: 'Repository not supported'
-    }
-  }
+  pulls: remotePulls
 }

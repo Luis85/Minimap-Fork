@@ -17,6 +17,7 @@ import { sameContentOf, squashPathsOf } from '../../shared/git/worktree-squash'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { GitCli } from '../ports/git-cli'
 import type { WorktreeFiles } from '../ports/git-files'
+import type { StatusMemory, WorktreeStatus } from './worktree-status'
 import type { WorktreeMemory } from './worktree-memory'
 
 /** Ein Blick, der nichts zeigt: Der Ordner ist nicht der Hauptordner des Repos. */
@@ -61,11 +62,7 @@ export async function listOf(
  * Konflikte, auch neue Dateien) und ihre Pfade relativ zum Worktree.
  * `null` bei einem Fehler, nie „keine“.
  */
-async function statusIn(
-  folder: string,
-  cli: GitCli,
-  purpose?: 'removal'
-): Promise<{ changes: number; paths: string[] } | null> {
+async function statusIn(folder: string, cli: GitCli, purpose?: 'removal'): Promise<WorktreeStatus> {
   const run = await cli.status(folder, purpose)
   if ('reason' in run || run.exitCode !== 0) return null
   const counts = parseCheckoutStatus(run.stdout)
@@ -205,6 +202,8 @@ export interface StateInputs {
   cli: GitCli
   memory: Pick<WorktreeMemory, 'recall' | 'rememberCommits'>
   cache: AheadCache
+  /** Der Beobachter fragt nur bei einem Anlass; ohne Angabe immer frisch. */
+  statuses?: Pick<StatusMemory, 'of'>
 }
 
 /**
@@ -216,13 +215,14 @@ export async function stateOf(
   entry: WorktreeEntry,
   folder: boolean,
   base: string | null,
-  { environmentPath, main, cli, memory, cache, purpose }: StateInputs
+  { environmentPath, main, cli, memory, cache, purpose, statuses }: StateInputs
 ): Promise<{ state: WorktreeState | null; changed: string[] | null }> {
   if (!folder) return { state: { kind: 'missing' }, changed: null }
   const baseHead = base === main?.branch ? (main?.head ?? null) : null
   // Unabhängig voneinander: `status` im Worktree, `rev-list` im Hauptordner.
+  const ask = () => statusIn(entry.path, cli, purpose)
   const [status, ahead] = await Promise.all([
-    statusIn(entry.path, cli, purpose),
+    statuses ? statuses.of(entry, ask) : ask(),
     aheadOf(environmentPath, entry, { name: base, head: baseHead }, cli, cache)
   ])
   const gained = typeof ahead === 'number' && ahead > 0

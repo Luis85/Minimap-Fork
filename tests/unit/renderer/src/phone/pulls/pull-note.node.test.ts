@@ -16,10 +16,10 @@ it('nennt nichts, wenn nichts Besonderes ist, auch nicht laufende oder grüne CI
 /** Jeder Fall mit allem, was in der Folge nach ihm kommt: Der erste gewinnt. */
 const all: [string, Partial<Pull>][] = [
   ['Wartet auf deine Antwort', { handover: 'question', ci: 'failed', blocked: true, damage: 'copies' }],
-  ['CI ist rot', { ci: 'failed', conflict: true, blocked: true, blockers: ['#9'], damage: 'copies' }],
-  ['Konflikt mit der Basis', { conflict: true, blocked: true, damage: 'copies' }],
+  ['Prüfung fehlgeschlagen', { ci: 'failed', conflict: true, blocked: true, blockers: ['#9'], damage: 'copies' }],
+  ['Konflikt lösen', { conflict: true, blocked: true, damage: 'copies' }],
   ['Bereit zur Prüfung', { stage: 'in-review', ci: 'passed', conflict: false, damage: 'copies' }],
-  ['Bereit zum Merge', { stage: 'in-review', ci: 'passed', conflict: false, draft: false }],
+  ['Fertig zum Übernehmen', { stage: 'in-review', ci: 'passed', conflict: false, draft: false }],
   ['Blockiert durch #9, #10', { blocked: true, blockers: ['#9', '#10'], handover: 'running', damage: 'copies' }],
   ['Blockiert', { blocked: true, handover: 'queued', chat: 'running' }],
   ['Autopilot arbeitet', { handover: 'running', chat: 'running', damage: 'copies' }],

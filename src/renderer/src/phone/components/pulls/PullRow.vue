@@ -1,16 +1,18 @@
 <script setup lang="ts">
 /**
- * Eine Zeile des Backlogs: Status und Titel, darunter Nummer, Stufe und letzte Aktivität. Eine dritte Zeile steht nur da,
- * wenn es etwas Besonderes gibt, und nennt genau eines (remote-control/315). Alles Weitere steht im geöffneten.
+ * Eine Zeile des Backlogs: Status und Titel, darunter Nummer, Stufe, das Zeichen für den Stand der Prüfungen (328) und
+ * die letzte Aktivität. Eine dritte Zeile steht nur da, wenn es etwas Besonderes gibt, und nennt genau eines
+ * (remote-control/315). Alles Weitere steht im geöffneten.
  */
 import { computed } from 'vue'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { pullNote } from '../../pulls/pull-note'
-import { pullNumber, pullStatus } from '../../pulls/pull-words'
+import { ciLook, pullNumber, pullStatus } from '../../pulls/pull-words'
 import AgeWord from '../ui/AgeWord.vue'
 import RowButton from '../ui/RowButton.vue'
+import StateWord from '../ui/StateWord.vue'
 import PullStatus from './PullStatus.vue'
 import StageBadge from './StageBadge.vue'
 
@@ -31,6 +33,7 @@ const tones = { yours: 'text-warning', broken: 'text-error', quiet: 'text-muted'
     <span v-if="named" class="min-w-0 truncate">{{ pull.project }}</span>
     <span class="flex-none">{{ pullNumber(pull) ?? t.pulls.row.noNumber }}</span>
     <StageBadge v-if="pull.stage" :stage="pull.stage" />
+    <StateWord v-if="pull.ci" mark :look="ciLook(pull.ci)" :text="t.pulls.ci[pull.ci]" />
     <AgeWord v-if="pull.quietMs !== undefined" class="min-w-0 truncate" :ms="pull.quietMs" />
     <template v-if="note" #note>
       <span data-slot="row-note" class="mt-0.5 flex items-start gap-1.5 text-sm" :class="tones[note.tone]"
