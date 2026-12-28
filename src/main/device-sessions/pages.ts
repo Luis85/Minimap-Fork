@@ -3,18 +3,16 @@
  * kennt nur die Fähigkeit `agent-pages`. Das Handy bekommt keine Pfade des Rechners, und ein Verweis öffnet nur, was es
  * im Projekt der Seite gibt.
  */
-import { childEntry, ROOT_ENTRY, type AbsolutePath, type SessionId } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { PageGlance } from '../../shared/capabilities/agent-pages'
-import type { ReportFrame } from '../../shared/interactions/quick/report'
-import { linksIn, type ReportLink } from '../../shared/interactions/report-links'
+import { linksIn } from '../../shared/interactions/report-links'
 import type { RemotePageRow } from '../../shared/remote/page-row'
-import type { RemotePageDone, RemotePageLink, RemotePageTicket } from '../../shared/remote/pages'
-import type { RemotePull } from '../../shared/remote/pulls'
-import { ISSUE_FILE } from '../../shared/workflow/markdown'
+import type { RemotePageDone, RemotePageTicket } from '../../shared/remote/pages'
 import type { Disposable } from '../ports/disposable'
 import type { RemotePageRead, RemotePages } from '../ports/remote-control'
 import { readDocument } from './documents'
 import type { projectIds } from './phone-ids'
+import type { ProjectReferences } from './references'
 import type { AgentPages, RemoteSources } from './sources'
 import type { remoteSessions } from './visible-sessions'
 
@@ -25,8 +23,7 @@ interface PagesParts {
   events: RemoteSources['events']
   remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects' | 'isOpen'>
   projects: Pick<ReturnType<typeof projectIds>, 'idOf' | 'projectOf'>
-  /** Die Pull Requests, die das Backlog dieses Projekts kennt. */
-  pullsIn: (project: Pick<Project, 'path' | 'name'>) => Promise<ReadonlyMap<string, RemotePull>>
+  references: ProjectReferences
   /** Die Chats, die mit diesem Ticket verknüpft sind, wie das Handy sie kennt; `ticket`: Bereich und Nummer wie in der Datei. */
   linkedTo: (root: AbsolutePath, ticket: string) => Promise<string[]>
   /** Ob die Freigabe noch läuft. */
@@ -44,7 +41,17 @@ const PAGE_EVENTS: readonly string[] = [
   ...['environment.opened', 'environment.closed']
 ]
 
-export function remotePages({ source, files, events, remote, projects, pullsIn, linkedTo, current, now }: PagesParts) {
+export function remotePages({
+  source,
+  files,
+  events,
+  remote,
+  projects,
+  references,
+  linkedTo,
+  current,
+  now
+}: PagesParts) {
   const rowOf = ({ id, title, purpose, changedAt, revised }: PageGlance, project: string): RemotePageRow => ({
     ...{ id, title, purpose, project },
     changedMs: Math.max(0, now() - changedAt),
@@ -87,45 +94,13 @@ export function remotePages({ source, files, events, remote, projects, pullsIn, 
     return undefined
   }
 
-  /** Die Datei eines Tickets, zuerst im Arbeitsordner des Laufs, der die Seite anlegte, dann im Projekt. */
-  async function ticketAt(folders: Iterable<AbsolutePath>, { area, number }: { area: string; number: string }) {
-    const folder = childEntry(ROOT_ENTRY, '.scratch', area, 'issues')
-    if (!folder) return undefined
-    for (const root of folders) {
-      const entries = await files.list(root, folder)
-      const file = ('reason' in entries ? [] : entries).find(
-        ({ name, kind }) => kind === 'file' && ISSUE_FILE.test(name) && Number.parseInt(name) === Number(number)
-      )
-      const entry = file && childEntry(folder, file.name)
-      if (entry) return { root, entry, ticket: `${area}/${number}`, id: `${area}/${file.name.split('-')[0]}` }
-    }
-    return undefined
-  }
-
-  /** Was es davon im Projekt gibt; alles andere bleibt Text. */
-  async function linksOf(report: ReportFrame, project: Project, folder: AbsolutePath) {
-    const named = [...linksIn(report)]
-    const pulls = named.some(([, link]) => 'pull' in link) ? [...(await pullsIn(project)).values()] : []
-    const folders = new Set([folder, project.path])
-    const targetOf = async (link: ReportLink): Promise<RemotePageLink | undefined> => {
-      if ('pull' in link) {
-        const pull = pulls.find(({ number }) => number === link.pull)
-        return pull && { kind: 'pull', pull }
-      }
-      const found = await ticketAt(folders, link)
-      return found && { kind: 'ticket', ticket: found.ticket }
-    }
-    const links = await Promise.all(named.map(async ([text, link]) => [text, await targetOf(link)] as const))
-    return Object.fromEntries(links.flatMap(([text, link]) => (link ? [[text, link]] : [])))
-  }
-
   return {
     list,
     async read(id: string): Promise<RemotePageRead | undefined> {
       const found = await find(id)
       if (!found || 'reason' in found) return found
       const { project, page, folder, report, drawn } = found
-      const links = report ? await linksOf(report, project, folder) : {}
+      const links = report ? await references.linksOf(linksIn(report), project, new Set([folder, project.path])) : {}
       // Die Verweise zu suchen dauert: Danach muss das Projekt noch offen sein.
       if (!current() || !remote.isOpen(project.path)) return undefined
       return { row: rowOf(page, project.name), ...(report && { report }), ...(drawn && { drawn }), links }
@@ -145,8 +120,12 @@ export function remotePages({ source, files, events, remote, projects, pullsIn, 
       const found = await find(id)
       if (!found || 'reason' in found || !found.report) return undefined
       const { project, folder, report } = found
-      const link = [...linksIn(report).values()].find((one) => 'area' in one && `${one.area}/${one.number}` === ticket)
-      const file = link && 'area' in link && (await ticketAt(new Set([folder, project.path]), link))
+      const [area, number] = ticket.split('/')
+      const named = [...linksIn(report).values()].some(
+        (one) => !('pull' in one) && one.area === area && Number(one.number) === Number(number)
+      )
+      const folders = new Set([folder, project.path])
+      const file = named && area && number && (await references.ticketAt(folders, { area, number }))
       const read = file && (await readDocument(files, file, ticket))
       if (!read) return undefined
       const sessions = await linkedTo(project.path, file.id).catch(() => [])

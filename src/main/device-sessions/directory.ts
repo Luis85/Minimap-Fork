@@ -3,7 +3,7 @@
  * laufen die Teile zusammen; jede Eingabe prüft neu, ob das Projekt der Session noch ein Fenster hat.
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import type { RemoteAction, RemoteHistory, RemoteReceipt, RemoteView } from '../../shared/remote'
+import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
 import { continuable } from '../../shared/remote/rows'
 import type { DeviceMessage, DeviceOrder, DeviceWriter } from '../ports/device-orders'
 import type { Disposable } from '../ports/disposable'
@@ -14,6 +14,7 @@ import type { IdeaPublisher } from './idea-publisher'
 import { remoteAbouts } from './about'
 import { remoteAgents } from './agents'
 import { linkedChats } from './chat-links'
+import { chatReferences } from './chat-references'
 import { connectedChats } from './connected'
 import { chatPublisher } from './chat-publisher'
 import { remoteIdeas } from './ideas'
@@ -35,13 +36,13 @@ import { chatWork } from './chat-work'
 import { pullLinks } from './pull-links'
 import { pullSessionAccess } from './pull-sessions'
 import { projectSwitcher } from './projects'
-import { withSessions } from './mentioned-sessions'
-import { withPages } from './page-cards'
+import { decoratedHistory } from './decorated-history'
 import { remotePages } from './pages'
 import { remotePulls } from './pulls'
 import { createPullBackend } from './pull-backend'
 import { terminalService } from './screen'
 import { remoteReading } from './reading'
+import { projectReferences } from './references'
 import { sessionRows } from './rows'
 import type { NativeItem, RemoteSources } from './sources'
 import { remoteStarts } from './starts'
@@ -155,18 +156,17 @@ export function directory(
     ...{ sessions, remote, projects, favorites, groups, order, waiting, pullsOf, chatAt, writable, current, now },
     ids: { idOf, knownId, keepOnly }
   })
+  const references = projectReferences({
+    ...{ files: sources.files, repositoryOf: sources.repositoryOf },
+    ...{ pullsIn: pulls.rowsIn, now }
+  })
   const pages = remotePages({
     ...{ source: sources.agentPages, files: sources.files, events: sources.events },
-    ...{ remote, projects, pullsIn: pulls.rowsIn, current, now },
+    ...{ remote, projects, references, current, now },
     linkedTo: async (root, ticket) => chatsOf(root, await sources.links.places.ticketSessions(root, ticket))
   })
-  /** Der Verlauf mit den Karten der Berichte, die der Agent dieses Chats anlegte (143). */
-  async function carded(target: RemoteTarget, history: RemoteHistory): Promise<RemoteHistory> {
-    const item = target.open ? chatAt(target) : undefined
-    const shown = withSessions(history, ({ id }) => knownId({ kind: 'native', id }) ?? knownId({ id }))
-    if (!item) return shown
-    return withPages(shown, item, await pages.ofChat(target.environment, target.session.id), sources.promptText)
-  }
+  const named = chatReferences({ references, links, sessions, sources })
+  const carded = decoratedHistory({ chatAt, knownId, pages, named, text: sources.promptText })
   const pullSessions = pullSessionAccess({
     sources,
     sessions,
@@ -359,7 +359,7 @@ export function directory(
       created: () => void pulls.sync()
     }),
     abouts: remoteAbouts({
-      ...{ sources, targetOf, chatAt, chatsOf, links, sessions, current, now },
+      ...{ sources, targetOf, chatAt, chatsOf, links, sessions, current, now, named: named.ticket },
       pagesOf: async ({ environment, session }) =>
         (await pages.ofChat(environment, session.id)).map(({ page }) => page),
       workOf

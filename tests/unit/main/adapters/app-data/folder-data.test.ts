@@ -65,7 +65,7 @@ function fillProfile({ profile, data }: Stores, root: AbsolutePath, name: string
     typeof extensions.grant
   >[1])
   worktrees.save(root, { [`${folderKey(root, platform)}.worktrees/ast`]: { portBase: 4000 } })
-  worktrees.approve(root, ['npm install'])
+  worktrees.saveApprovals(root, [['npm install']])
   studio.assignments.assign(root, 'prototyp', sid(`studio-${name}`))
   studio.selectRule(root, { gap: 4, revision: 1, definition: 'x' })
   studio.remember(sid(`tool-${name}`), { key: 'a', environment: root, root })

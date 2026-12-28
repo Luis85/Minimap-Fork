@@ -25,6 +25,7 @@ import { chatRows } from '../../chat/chat-rows'
 import { branchesIn, turnAt } from '../../chat/chat-tree'
 import { marksIn, pagesIn } from '../../chat/chat-pages'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
+import { provideReferences } from '../../composables/use-references'
 import { useRemoteText } from '../../composables/use-remote-text'
 import BranchOff from './BranchOff.vue'
 import BranchRows from './BranchRows.vue'
@@ -70,6 +71,7 @@ defineEmits<{
 }>()
 const t = useRemoteText()
 const messages = useMessages()
+provideReferences(computed(() => props.history?.links ?? {}))
 const author = computed(() => providerShortName(props.provider, messages.value.providerSettings) || t.value.agent)
 const entries = computed(() => props.history?.entries ?? [])
 const request = computed(() => (props.asked ? undefined : waitingRequest(props.view, entries.value)))
@@ -170,11 +172,13 @@ const afterwards = computed(() => {
         :sent="pictured.get(row.key)"
         :files="row.entry.files"
         :mentions="row.entry.mentions"
+        :place="row.key"
         recorded
       />
       <ChatMessage
         v-else
         :text="row.entry.text"
+        :place="row.key"
         :author="author"
         :follows="!row.leads"
         :grows="row.key === growing"

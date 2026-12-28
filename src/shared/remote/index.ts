@@ -6,6 +6,7 @@
 import { MAX_ORIGINS } from '../sessions/native-branch'
 import * as v from 'valibot'
 import { remoteDraft } from './draft'
+import { remotePageLinks } from './page-link'
 import { remotePageRow } from './page-row'
 import { remoteFiles, remoteImages } from './images'
 import { missingRef, type FindScope, remoteMention, remoteMentionRefs } from './mentions'
@@ -346,6 +347,8 @@ export const remoteHistory = v.object({
   pages: v.optional(v.array(v.object({ at: v.number(), page: remotePageRow }))),
   /** Was sein Agent in einem Auftrag anlegte oder änderte (remote-control/254); der Auftrag endet nach dem Eintrag `at`. */
   made: v.optional(v.array(v.object({ at: v.number(), pages: v.array(remotePageRow) }))),
+  /** Welche Verweise auf Tickets und Pull Requests im Text der Nachrichten antippbar sind (remote-control/275). */
+  links: v.optional(remotePageLinks),
   /** Nachrichten, deren Bilder der Rechner noch zeigen kann (remote-control/227): der Eintrag und sein Auftrag. */
   pictures: v.optional(v.array(v.object({ at: v.number(), turn: v.string() }))),
   /** Am Ende des Verlaufs: die Kennungen der letzten Aufträge, die darin stehen (remote-control/207). */

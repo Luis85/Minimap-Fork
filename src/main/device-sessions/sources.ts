@@ -203,6 +203,8 @@ export interface RemoteSources {
   openProject(path: AbsolutePath): Promise<void>
   /** Der ausgecheckte Branch eines Ordners; ohne Git oder ohne Branch nichts. */
   branchOf?: ((cwd: string) => Promise<string | undefined>) | undefined
+  /** Die Webadresse des Repositorys, aus dem ein Projekt stammt (275); ohne `origin` nichts. */
+  repositoryOf?: ((root: AbsolutePath) => Promise<string | undefined>) | undefined
   /** Das Kontingent des Kontos, mit dem ein Chat läuft (remote-control/221); fehlt es, ist keines bekannt. */
   quota?: ChatQuota | undefined
   permitted(root: string, cwd: string, model?: string, instanceId?: string): boolean

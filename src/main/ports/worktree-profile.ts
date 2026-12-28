@@ -31,6 +31,8 @@ export interface Remembered {
 export interface WorktreeProfile {
   load(): Record<string, Record<string, Remembered>> | undefined
   save(root: string, value: Record<string, Remembered>): boolean
-  commands(root: string): string[] | undefined | 'unavailable'
-  approve(root: string, commands: readonly string[] | undefined): boolean
+  /** Die zugelassenen Befehlslisten eines Ordners, die zuletzt erlaubte zuerst (remote-control/156). */
+  approvals(root: string): string[][] | 'unavailable'
+  /** Ersetzt sie; ohne eine geht der Eintrag. */
+  saveApprovals(root: string, lists: readonly (readonly string[])[]): boolean
 }

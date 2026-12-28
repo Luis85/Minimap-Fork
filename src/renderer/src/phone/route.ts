@@ -54,6 +54,8 @@ export interface Route {
   page?: RemotePageRow
   /** Die Zeile, zu der es von `page` zurückgeht; ohne sie seine eigene. */
   pageFrom?: string
+  /** Die Stelle im Chat, von der aus `pull` oder `link` aufging; „Zurück“ setzt den Fokus wieder dorthin. */
+  spot?: string
   /** Über `page` ein Ticket, das er nennt: Bereich und Nummer. */
   ticket?: string
   /** Über `session` das Ticket, Feature oder Epic, das sie verknüpft hat (remote-control/238). */
