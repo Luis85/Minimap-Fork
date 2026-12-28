@@ -7,18 +7,21 @@
  * `failed` und hat nichts geschrieben; sonst schreibt er zu Ende.
  *
  * Wer nicht der Besitzer ist, importiert nur aus der Umgebung und ihren Worktrees (workflow-board/84). Gelesen wird dann
- * der aufgelöste Ordner, den der Dienst geprüft hat, bei jedem Aufruf neu, und ohne das, was in Minimaps Datenordner liegt.
+ * der aufgelöste Ordner, den der Dienst geprüft hat, bei jedem Aufruf neu, und ohne das, was in Minimaps Datenordner oder im
+ * Git-Ordner liegt (E330).
  * Gehalten wird für ihn nichts: Er hat keinen Dialog, der die Quelle beim Schließen freigibt, und rechnete sonst noch mit
  * altem Text, lange nachdem sich die Dateien geändert haben.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { isOwner } from '../../shared/agent-api/caller'
 import type { Refused } from '../../shared/file-problem'
+import { outsideGitFolder } from '../../shared/git/explore'
 import { processLanguage } from '../../shared/i18n/current'
 import { containsPath, samePath, type PathPlatform } from '../../shared/path-containment'
 import { createStateSource } from '../page/state-source'
 import { agentView } from '../ports/data-folder'
 import type { ServiceViewer, SharedService } from '../ports/environment-services'
+import type { MarkdownSource } from '../ports/markdown-source'
 import type { ImportProgress, RequirementsImport } from '../ports/requirements-import'
 import type { Board } from './board'
 import { createHeldSources } from './import-sources'
@@ -38,6 +41,30 @@ const outside: Outside = { reason: 'outside-scope' }
 interface Placed {
   source: string
   closed?: ((entry: string) => boolean) | undefined
+  /** Enthält die gelesene Datei Zugangsdaten? Erst danach gefragt: Ein gesperrter Ordner kann Ausnahmen haben. */
+  isSecret?: ((entry: string) => Promise<boolean>) | undefined
+}
+
+/** Nach so vielen Dateien auf einmal sieht der Dienst auf der Festplatte nach. */
+const PARALLEL = 16
+
+/** Die Quelle ohne den Inhalt der Dateien, die `isSecret` nennt. */
+function withoutSecrets(source: MarkdownSource, isSecret: Placed['isSecret']): MarkdownSource {
+  if (!isSecret) return source
+  return {
+    ...source,
+    async readMarkdown(...args) {
+      const read = await source.readMarkdown(...args)
+      if ('reason' in read) return read
+      const files = []
+      for (let start = 0; start < read.files.length; start += PARALLEL) {
+        const batch = read.files.slice(start, start + PARALLEL)
+        const secret = await Promise.all(batch.map(({ path }) => isSecret(path)))
+        files.push(...batch.filter((_file, at) => !secret[at]))
+      }
+      return { ...read, files }
+    }
+  }
 }
 
 /** Ergibt den Dienst je Umgebung. */
@@ -51,18 +78,24 @@ export function createRequirementsImports(
    */
   const writing = new Set<AbsolutePath>()
 
-  /** Liegt der Ordner, aufgelöst, in der Umgebung oder einem ihrer Worktrees und nicht in Minimaps Datenordner? */
+  /** Liegt der Ordner, aufgelöst, in der Umgebung oder einem ihrer Worktrees und weder im Git- noch in Minimaps Datenordner? */
   async function inside(environment: AbsolutePath, viewer: ServiceViewer, source: string): Promise<Placed | Outside> {
     const { dataFolder } = parts.files
     const real = await markdownSource.realFolder(source)
     if (real === undefined || (await dataFolder?.closed(real, viewer))) return outside
     const roots = [environment, ...(await parts.worktreesOf(environment))]
     const realRoots = await Promise.all(roots.map((root) => markdownSource.realFolder(root)))
-    if (!realRoots.some((root) => root !== undefined && containsPath(root, real, pathPlatform))) return outside
-    if (!dataFolder) return { source: real }
-    // Auch eine Datei der Liste „Dateien mit Zugangsdaten“ liest nur der Besitzer ein (agenten-zugriff/73).
-    const [hidden, isListed] = [await dataFolder.closedUnder(real, viewer), dataFolder.credentialNames(viewer)]
-    return { source: real, closed: (entry) => hidden(entry) || isListed(`${real}/${entry}`) }
+    const projects = realRoots
+      .filter((root) => root !== undefined)
+      .filter((root) => containsPath(root, real, pathPlatform))
+    if (!projects.some((root) => outsideGitFolder(real.slice(root.length)))) return outside
+    const hidden = await dataFolder?.closedUnder(real, viewer)
+    return {
+      source: real,
+      closed: (entry) => !outsideGitFolder(entry) || hidden?.(entry) === true,
+      // Auch eine Datei der Liste „Dateien mit Zugangsdaten“ liest nur der Besitzer ein (agenten-zugriff/73).
+      isSecret: dataFolder && ((entry) => dataFolder.credentials(`${real}/${entry}`, viewer, { projects }))
+    }
   }
 
   return (environment) => {
@@ -82,7 +115,10 @@ export function createRequirementsImports(
       function from<Answer>(source: string, run: (ref: Ref) => Promise<Answer>): Promise<Answer | Outside> {
         const read = (at: Placed) => ({
           ...{ holder, source: at.source },
-          read: () => openImportSource(seen, environment, at.source, pathPlatform, at.closed)
+          read: () => {
+            const reading = { ...seen, markdownSource: withoutSecrets(markdownSource, at.isSecret) }
+            return openImportSource(reading, environment, at.source, pathPlatform, at.closed)
+          }
         })
         if (isOwner(viewer)) return run(read({ source }))
         return inside(environment, viewer, source).then<Answer | Outside>((at) => ('reason' in at ? at : run(read(at))))
