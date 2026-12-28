@@ -3,7 +3,7 @@
 Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von Remote Control mergebar und überträgt die Lieferungen der Cloud-Sitzung (Zielarchitektur, Fork) nach #369. Den Weg unten hat der Nutzer am 27.12.2026 angenommen.
 
 **#385 übergeben** an „Ausbau“, 27.12.2026: `cd320d3bd6` auf dem Stand `81b2c7b844` von #372. Ab jetzt schreibt dort nur noch „Ausbau“.
-**In Arbeit:** #357 ist in `main` (Merge-Commit `90a470280c`, Ja des Nutzers, 28.12.2026, 19:28 Uhr). Als Nächstes #405 prüfen und dem Nutzer vorlegen, dann #372.
+**In Arbeit:** #357 ist in `main` (`90a470280c`, 28.12.2026). #405 wurde um 19:33 Uhr über GitHub in #372 gemergt (`5e1d93d20c`, nicht durch die Integration); vorher volles „CI grün“ auf `4febcbc155`. Als Nächstes fragt die Integration den Nutzer, ob sie #372 bereitsetzen darf.
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
@@ -66,12 +66,6 @@ Reihenfolge der Projektleitung gelesen. Jeder Schritt braucht ein eigenes Ja des
 ## An die Umsetzung: #372 ist auf `b5fe7dccba` rot, echter Fehler (28.12.2026, 17:25 Uhr)
 
 Drei Unit-Tests vergleichen ganze Listen, in denen jetzt ein Eintrag mehr steht, vermutlich die neue Einstellung aus 256: `tests/unit/main/settings/settings.test.ts`, `tests/unit/shared/plugins/interactions.test.ts`, `tests/unit/renderer/src/extensions/core-entries.node.test.ts`. Neustarten hilft nicht. Auch Teil 1/2 ist rot: `FAIL   node  tests/unit/shared/settings.test.ts > Liste der Einstellungen (app-rahmen/50) > Vorgaben: alles aus, ohne Wahl, Board, Sprache des Systems, Angebot der Einrichtung an`
-
-## An die Umsetzung: #372 ist auf `ceeda12c9d` rot, echter Fehler (28.12.2026, 19:15 Uhr)
-
-oxlint in der Schnellprüfung: `src/main/app/minimap-serve.ts:89:11`, `Switch is not exhaustive`, es fehlen `access-answered`, `access-asked` und `access-closed`. Neustarten hilft nicht; Unit- und E2E-Tests liefen deshalb noch nicht.
-
-„Probe Entfernen (inbox)“ in #357: durch `1cdcc93c96` und die Antwort der Projektleitung (19:04 Uhr) erledigt.
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
