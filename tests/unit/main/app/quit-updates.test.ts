@@ -97,3 +97,14 @@ it('startet bei gescheitertem ausdrücklichem Neustart die alte Version mit Grun
   await vi.waitFor(() => expect(app.quitted()).toBe(true))
   expect(recovery).toHaveBeenCalledWith('checksum')
 })
+
+it('lässt nur eine Neustartabfrage gleichzeitig zu und gibt sie nach Abbruch wieder frei', async () => {
+  const { port, service, flow } = setup()
+  await service.check()
+  port.windowsProcesses.mockResolvedValue(['minimap.exe'])
+  const message = vi.fn(async () => 0)
+  await Promise.all([restartUpdate(service,{message},flow),restartUpdate(service,{message},flow)])
+  expect(message).toHaveBeenCalledOnce()
+  await restartUpdate(service,{message},flow)
+  expect(message).toHaveBeenCalledTimes(2)
+})
