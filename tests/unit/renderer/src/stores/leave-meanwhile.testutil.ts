@@ -39,7 +39,8 @@ export function edited(path: string, slow = false) {
     },
     /** Und beim Aufbau, wenn der Tab zurückkommt: Ein neuer Wächter nimmt den gehaltenen Entwurf auf. */
     remount(): ReturnType<typeof typedFile> {
-      const again = typedFile(path, w.editing.takeParked(path)!.draft)
+      // Die Felder haben eigene Wächter, schreiben aber dieselbe Datei.
+      const again = typedFile(path, w.editing.takeParked(path)!.draft, typed)
       w.editing.register(pane, again.guard)
       return again
     }

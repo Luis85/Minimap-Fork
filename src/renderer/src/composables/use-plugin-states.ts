@@ -24,7 +24,7 @@ interface PluginStates {
   /** Die Erweiterungen, die laufen. */
   running: ComputedRef<ReadonlySet<string>>
   /** Schaltet eine Erweiterung an oder aus, ohne Neustart. */
-  setEnabled(id: string, on: boolean): void
+  setEnabled(id: string, on: boolean, round?: number): void
 }
 
 export function usePluginStates(): PluginStates {
@@ -34,6 +34,6 @@ export function usePluginStates(): PluginStates {
     states: computed(() => register.states),
     failures: computed(() => new Map([...register.viewFailures, ...failed.failures])),
     running: computed(() => register.running),
-    setEnabled: (id, on) => register.setEnabled(id, on)
+    setEnabled: (id, on, round) => register.setEnabled(id, on, round)
   }
 }

@@ -103,7 +103,7 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
   /** Ginge der Plan ohne Rückfrage und ohne Sichern? Die Wächter selbst laufen dabei nicht. */
   function staysQuiet(before: Frame, planned: Frame, quiet: QuietSwitch): boolean {
     if (guards.pageGuarded() || asksViews(before, planned, false)) return false
-    return !guards.hasUnsaved(leavingPlan(before, planned)) && quiet.mayShow(viewOf(planned))
+    return !guards.hasUnsaved(leavingPlan(before, planned, guards)) && quiet.mayShow(viewOf(planned))
   }
 
   /** Übernimmt den Plan. */
@@ -165,7 +165,7 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
   function leavePanes(plan: Plan): Promise<boolean> {
     const before = frameNow()
     const planned = plan.from(before)
-    const leaving = leavingPlan(before, planned)
+    const leaving = leavingPlan(before, planned, guards)
     // Prüfung und Wechsel gehören in denselben Schritt. Sonst kann „Zurück“ inzwischen einem anderen Tab gelten.
     if (guards.hasUnsaved(leaving)) return besideViews(plan)
     plan.accept(before, planned)
@@ -210,7 +210,7 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
   async function leaveWorkspace(plan: Plan): Promise<boolean> {
     const before = frameNow()
     const after = plan.from(before)
-    if (guards.hasUnsaved(leavingPlan(before, after))) return besideViews(plan)
+    if (guards.hasUnsaved(leavingPlan(before, after, guards))) return besideViews(plan)
     plan.accept(before, after)
     return true
   }

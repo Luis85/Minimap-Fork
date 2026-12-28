@@ -326,7 +326,7 @@ export function routeAll(
         prompts: parts.prompts,
         skillWrites: parts.projectWrites
       }),
-      routeSettings(router, parts.settings, registry),
+      routeSettings(router, parts.settings, registry, switchOff),
       routeImports(router, parts.imports, registry, scopeOf, system.dialog),
       routeMcpEndpoint(router, parts.mcpEndpoint),
       routeAgentAccess(router, parts.agentAccess, operations),

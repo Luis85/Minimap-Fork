@@ -132,5 +132,8 @@ export function createParkedDrafts(guards: Map<PaneId, EditGuard>, whenever: Lea
     return false
   }
 
-  return { park, take, adopt, prune, stale }
+  /** Auch wenn die neue Ansicht selbst antwortet, hält der alte Texteditor noch einen eigenen Entwurf. */
+  const holds = (guard: EditGuard): boolean => parked.get(guard.path)?.guard === guard
+
+  return { park, take, adopt, prune, stale, holds }
 }

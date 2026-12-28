@@ -5,6 +5,8 @@
  * `canvas.save` wie bisher, persönlich über `whiteboard-library.save`. Beide prüfen den gelesenen Stand.
  */
 import { defineStore } from 'pinia'
+import { effectScope, watch } from 'vue'
+import type { PaneId } from '../../../shared/pane'
 import { api } from '../app/api'
 import {
   createDocumentRegistry,
@@ -22,6 +24,13 @@ type CanvasDocument = ReturnType<typeof createCanvasDocument>
 
 type Stop = (how?: Release) => void
 
+/** Die Feldanmeldung einer abgehängten Canvas. Beim Umzug hat eine neu sichtbare Ansicht Vorrang. */
+export interface DetachedField {
+  held(pane: PaneId): PaneId | undefined
+  register(pane: PaneId): boolean
+  unregister(pane: PaneId): void
+}
+
 interface Views {
   count: number
   stop?: Stop
@@ -38,6 +47,46 @@ export const useCanvasDocumentsStore = defineStore('canvas-documents', () => {
 
   // Auch eine Ansicht im Aufbau hält das Dokument schon. Nur der letzte Abbau muss den Fensterschutz übergeben.
   const views = new WeakMap<CanvasDocument, Views>()
+
+  // Bis zur Übernahme zählt auch ein abgehängtes Feld als Ansicht. Es bringt bereits einen Fensterwächter mit.
+  const detached = new Map<PaneId, () => void>()
+  const scope = effectScope()
+
+  /** Eine Sicherung darf auch aus einer zweiten Ansicht kommen. Das Schließen zählt im selben Schritt wie der Tab. */
+  function park(
+    pane: PaneId,
+    field: DetachedField,
+    move: (next: PaneId) => void,
+    unsaved: () => boolean,
+    done: (left: boolean) => void
+  ) {
+    const watching = scope.run(() => effectScope())!
+    function end(left = false) {
+      if (!watching.active) return
+      watching.stop()
+      if (detached.get(pane) === end) detached.delete(pane)
+      field.unregister(pane)
+      done(left)
+    }
+    function follow(next: PaneId | undefined) {
+      if (next === undefined) return end(true)
+      if (next !== pane) {
+        field.unregister(pane)
+        detached.delete(pane)
+        move(next)
+        pane = next
+        if (detached.has(pane) || !field.register(pane)) return end()
+      }
+      detached.set(pane, end)
+    }
+    watching.run(() => {
+      watch(unsaved, (open) => {
+        if (!open) end()
+      })
+      watch(() => field.held(pane), follow, { immediate: true, flush: 'sync' })
+    })
+    return end
+  }
 
   /** Der Wächter der letzten Ansicht bleibt bis zur Sicherung oder bis eine neue das Dokument übernimmt. */
   function show(canvas: CanvasDocument) {
@@ -57,7 +106,7 @@ export const useCanvasDocumentsStore = defineStore('canvas-documents', () => {
       owners.stop = stop
       return stop
     }
-    return { hide, dropped: owners.dropped, dismissed: owners.dismissed }
+    return { hide, park, dropped: owners.dropped, dismissed: owners.dismissed }
   }
 
   function saveOf({ scope, path }: CanvasSource): Parameters<typeof createCanvasDocument>[0]['save'] {
@@ -86,5 +135,10 @@ export const useCanvasDocumentsStore = defineStore('canvas-documents', () => {
     return true
   }
 
-  return { acquire, settle, show }
+  /** Erst beim Anmelden übernimmt das neue Feld, auch wenn sein Aufbau vor dem Abbau des alten begonnen hat. */
+  function take(pane: PaneId): void {
+    detached.get(pane)?.()
+  }
+
+  return { acquire, settle, show, take }
 })

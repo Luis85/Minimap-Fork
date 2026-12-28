@@ -24,14 +24,22 @@ export interface NavigationGuards {
   /** Was in den Feldern ungespeichert ist, je Wächter mit seinem Stand. */
   unsaved(panes: readonly PaneId[]): UnsavedState
   /** `asking` läuft, bevor eine Rückfrage steht. */
-  prepare(panes: readonly PaneId[], current: () => boolean, asking?: () => void): Promise<GuardDecision[] | undefined>
+  prepare(
+    panes: readonly PaneId[],
+    current: () => boolean,
+    asking?: () => void,
+    checkFiles?: CheckFiles
+  ): Promise<GuardDecision[] | undefined>
   /** Fragt die Wächter und Dateien, ohne ihre Antworten schon auszuführen. */
-  decide(panes: readonly PaneId[], asking?: () => void): Promise<GuardDecision[] | undefined>
+  decide(panes: readonly PaneId[], asking?: () => void, checkFiles?: CheckFiles): Promise<GuardDecision[] | undefined>
   /** Die Rückfragen der Ansichten aus dem Register (oberflaechen-architektur/23). */
   views: ViewLeaving
   /** Der Weg brach ab: Ein „Verwerfen“, das ein Wächter sich schon gemerkt hat, gilt nicht mehr. */
   stayed(): void
 }
+
+/** Merkt die Dateien, nach denen wirklich gefragt wird. Gehen noch alle mit diesem Wechsel? */
+export type CheckFiles = (paths: readonly string[]) => boolean
 
 /** Was die alten Seitenwächter gesagt haben und wozu. */
 export interface PageAnswer {
@@ -65,12 +73,34 @@ export function sameFrame(a: Frame, b: Frame): boolean {
 }
 
 /**
- * Die Felder, die ein Plan verlassen: deren Inhalt danach in keinem Tab des Fensters mehr steht, montiert oder nicht,
- * etwa beim Schließen eines Tabs (app-rahmen/93). Ein Wechsel des Tabs verlässt nichts und fragt nie (Entscheidung 21):
- * Ein Feld, das dabei abgehängt wird, behält seinen Entwurf (`editing.park`).
+ * Die Felder, deren Inhalt nach dem Wechsel in keinem Tab mehr steht, montiert oder nicht (app-rahmen/93).
+ * Eine geparkte Datei kann schon umgezogen sein, während ihr Wächter noch unter dem leeren Feld steht. Bleiben
+ * Feld und Datei erhalten, geht ihr Entwurf nicht mit. Schließt der Weg das alte Feld, prüft er den Wächter
+ * weiterhin, bis das neue Feld ihn abgelöst hat.
  */
-export function leavingPlan(before: Frame, planned: Frame): PaneId[] {
-  return leavingOf(heldLayoutsOf(before), heldLayoutsOf(planned))
+export function leavingPlan(before: Frame, planned: Frame, guards: Pick<NavigationGuards, 'unsaved'>): PaneId[] {
+  if (before.tabs.list === planned.tabs.list && before.tabs.front !== planned.tabs.front) return []
+  const from = heldLayoutsOf(before)
+  const to = heldLayoutsOf(planned)
+  const leaving = leavingOf(from, to)
+  if (!leaving.length) return leaving
+  const empty = new Set(
+    from
+      .flatMap(panesIn)
+      .filter(({ content }) => !content)
+      .map(({ id }) => id)
+  )
+  if (!empty.size) return leaving
+
+  const kept = to.flatMap(panesIn)
+  const stillEmpty = new Set(kept.filter(({ id, content }) => empty.has(id) && !content).map(({ id }) => id))
+  const files = new Set(kept.flatMap(({ content }) => (content?.kind === 'file' ? [content.path] : [])))
+  return leaving.filter((pane) => {
+    if (!stillEmpty.has(pane)) return true
+    // Erst ein weiter gehaltener Pfad nimmt das Feld aus der Prüfung. Nach dem Speichern ist es wieder sauber.
+    const drafts = guards.unsaved([pane])
+    return !drafts.length || drafts.some(([source]) => typeof source !== 'string' || !files.has(source))
+  })
 }
 
 /** Was vorn bleibt, darf während des Wechsels weiter bearbeitet werden, etwa beim Schließen eines Tabs dahinter. */
@@ -102,7 +132,7 @@ interface PlanHost {
 function planNow({ frameNow, guards }: PlanHost, plan: Plan) {
   const planned = (): Frame => plan.from(frameNow())
   const holds = (frame: Frame, held: HeldContent): boolean => heldOf(frame).some((one) => sameHeld(one, held))
-  const leaving = (): PaneId[] => leavingPlan(frameNow(), planned())
+  const leaving = (): PaneId[] => leavingPlan(frameNow(), planned(), guards)
   const wanted = (): boolean =>
     plan.valid?.() !== false && (plan.tab === undefined || plan.tab === frontTab(frameNow().tabs)?.id)
   function paneStays(pane: PaneId): boolean {
@@ -142,10 +172,28 @@ export async function leaveWithViews(
   let page = plan.page
   /** Die Felder, nach denen die alten Wächter gefragt haben. */
   let asked: readonly PaneId[] = []
+  // Eine Datei kann erst während einer anderen Frage schmutzig werden. Ihr bisheriges Feld kann schon
+  // leer sein, obwohl der neue Halter den geparkten Entwurf erst noch übernimmt.
+  const askedFiles = new Set<string>()
+
+  function filesLeave(): boolean {
+    return (
+      !askedFiles.size ||
+      // Ein gemerkter Platz für eine fehlende Datei hat noch keinen Editor.
+      !heldLayoutsOf(now.planned())
+        .flatMap(panesIn)
+        .some(({ content }) => content?.kind === 'file' && askedFiles.has(content.path))
+    )
+  }
 
   function current(): boolean {
     if (revoked || (plan.workspace && !sameFrame(start, frameNow()))) return false
-    return now.stands(page, asked)
+    return now.stands(page, asked) && filesLeave()
+  }
+
+  function checkFiles(paths: readonly string[]): boolean {
+    for (const path of paths) askedFiles.add(path)
+    return current()
   }
 
   /** Fragt die Seitenwächter, wenn ihre Antwort noch fehlt; `false`: Einer sagt Nein. */
@@ -161,7 +209,9 @@ export async function leaveWithViews(
     const leaving = now.leaving()
     asked = leaving.filter((pane) => guards.hasUnsaved([pane]))
     if (!asked.length) return []
-    return plan.workspace ? guards.prepare(leaving, current, asking) : guards.decide(leaving, asking)
+    return plan.workspace
+      ? guards.prepare(leaving, current, asking, checkFiles)
+      : guards.decide(leaving, asking, checkFiles)
   }
 
   return leave({

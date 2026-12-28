@@ -86,7 +86,10 @@ export function useExtensionList(): ExtensionList {
       if (on && failures.value.has(id)) setEnabled(id, false)
       if (on) return setEnabled(id, true)
       // Erst nach den Antworten aller Fenster und nur, solange sie noch läuft.
-      if ((await api.app.mayDisablePlugin({ id })) && running.value.has(id)) setEnabled(id, false)
+      const answer = await api.app.mayDisablePlugin({ id })
+      if (!answer || !running.value.has(id)) return
+      if (answer === true) setEnabled(id, false)
+      else setEnabled(id, false, answer.round)
     },
     setting(id, key, value) {
       if (users.list.some((one) => one.id === id)) return void users.setSetting(id, key, value)

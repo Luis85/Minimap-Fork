@@ -120,9 +120,16 @@ export const useSettingsStore = defineStore('settings', () => {
     pending.clear()
   }
 
-  /** Setzt eine Einstellung sofort hier und merkt sie im Hauptprozess, für alle Fenster. */
-  function set<K extends WindowSettingKey>(key: K, value: SettingValue<K>): void {
+  /**
+   * Setzt eine Einstellung sofort hier und merkt sie im Hauptprozess, für alle Fenster. Beim Abschalten mit
+   * Vorbehalt gilt erst die Meldung des Hauptprozesses: Ein anderes Fenster kann noch widersprechen.
+   */
+  function set<K extends WindowSettingKey>(key: K, value: SettingValue<K>, round?: number): void {
     const change = { key, value } as WindowSettingChange
+    if (round !== undefined) {
+      if (change.key === 'pluginSwitches') api.settings.set({ ...change, round })
+      return
+    }
     take(change)
     api.settings.set(change)
   }

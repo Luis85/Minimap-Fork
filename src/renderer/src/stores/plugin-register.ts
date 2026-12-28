@@ -71,10 +71,12 @@ export const usePluginRegisterStore = defineStore('plugin-register', () => {
      * Schaltet eine Erweiterung an oder aus, ohne Neustart: Kern wie Nutzer über `pluginSwitches`. Schreibt immer
      * ausdrücklich `'on'` oder `'off'`; ohne Eintrag gälte wieder die Vorgabe (erweiterungen/37).
      */
-    setEnabled(id: string, on: boolean): void {
+    setEnabled(id: string, on: boolean, round?: number): void {
       // Eine feste hat keinen Schalter (architecture/130).
       if (register.value.plugins.some((plugin) => plugin.id === id && plugin.switch === 'fixed')) return
-      settings.set('pluginSwitches', { ...settings.values.pluginSwitches, [id]: on ? 'on' : 'off' })
+      const value = { ...settings.values.pluginSwitches, [id]: on ? ('on' as const) : ('off' as const) }
+      if (!on && round !== undefined) settings.set('pluginSwitches', value, round)
+      else settings.set('pluginSwitches', value)
     }
   }
 })

@@ -275,6 +275,33 @@ describe.each(HOW)('Der Weg nach dem Sichern einer Datei, %s', (how) => {
     }
   )
 
+  it.each(['save', 'discard'])(
+    'zieht die Datei in ein neues Feld um, gilt „%s“ im alten Tab nicht für ihren neuen Halter',
+    async (choice) => {
+      const path = 'Plan.md'
+      await w.view.navigate({ type: 'open-tab', content: file(path) })
+      const before = w.viewTabs.paneOfFile(path)!
+      const old = typedFile(path, 'Entwurf')
+      w.editing.register(before, old.guard)
+      const closing = closeFront()
+      await settle()
+      expect(w.editing.asking).toBeDefined()
+      await w.viewTabs.openWorkspaceTab('w1', single('p1', file(path)))
+      const after = w.viewTabs.paneOfFile(path)!
+      expect(after).toBeDefined()
+      expect(after).not.toBe(before)
+      expect(w.editing.park(before, old.guard, () => w.viewTabs.paneOfFile(path) !== undefined)).toBe(true)
+      const next = typedFile(path, w.editing.takeParked(path)!.draft, old)
+      w.editing.register(after, next.guard)
+      await w.answer(choice)
+      expect(await closing).toBe(false)
+      expect(w.viewTabs.paneOfFile(path)).toBe(after)
+      expect(next.guard.isDirty()).toBe(true)
+      expect(next.text).toBe('Entwurf')
+      expect([old.disk, old.discarded, next.discarded]).toEqual(['', [], []])
+    }
+  )
+
   it('zieht die Datei währenddessen in einen anderen Tab um, bleibt ihre Sicherung', async () => {
     await w.view.navigate({ type: 'workspace-tab', layout: single('p1', file('a.md')) })
     await w.view.navigate({ type: 'split', edge: 'right', content: file('b.md') })

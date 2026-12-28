@@ -77,8 +77,17 @@ export function draftView(type: string, spec: Partial<PluginView> = {}, log: str
 }
 
 /** Eine offene Datei im Editor, in der man weitertippen kann: ungespeichert, solange `text` nicht `disk` ist. */
-export function typedFile(path: string, text = '') {
-  const file = { text, disk: '', discarded: [] as string[] }
+export function typedFile(path: string, text = '', storage = { disk: '' }) {
+  const file = {
+    text,
+    get disk() {
+      return storage.disk
+    },
+    set disk(value: string) {
+      storage.disk = value
+    },
+    discarded: [] as string[]
+  }
   const save = async (): Promise<boolean> => ((file.disk = file.text), true)
   const guard: EditGuard = {
     path,

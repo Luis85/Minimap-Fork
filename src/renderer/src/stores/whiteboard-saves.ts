@@ -4,12 +4,13 @@
  * anderen, denn während des Schreibens kann weitergezeichnet werden.
  */
 import { defineStore } from 'pinia'
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
 import { rebased, type Board } from '../../../shared/whiteboard/board'
 import type { SavedWhiteboard, WhiteboardReason } from '../../../shared/whiteboard/saved'
 import { withinLimits } from '../../../shared/whiteboard/schema'
 import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
+import { unsavedOf } from '../frame/leave-answers'
 import { whiteboardReasonText } from '../whiteboard/file-texts'
 import { isUnsaved } from '../whiteboard/page-file'
 import { useEditingStore } from './editing'
@@ -19,7 +20,16 @@ import { BLANK_PAGE, useWhiteboardStore, type Drawing } from './whiteboard'
 interface Attempt {
   /** Speichert, was gerade ungespeichert ist; `true`: Es steht in der Datei. */
   run: () => Promise<boolean>
+  /** Ein wartender Auftrag, der gar nicht mehr schreibt, meldet denselben Fehler wie sein Vorgänger. */
+  source: symbol
   result: Promise<boolean>
+}
+
+interface WindowCheck {
+  revoke: () => void
+  surfaceChecked: boolean
+  /** Pro Zeichnung der letzte Auftrag dieser Prüfung. Nach dem Ende widerruft ein neuer Auftrag die Zustimmung. */
+  pending: Map<Drawing, Attempt> | undefined
 }
 
 /** Wohin geschrieben wird, wie der Vertrag es annimmt. */
@@ -53,8 +63,18 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
   const environments = useEnvironmentStore()
   const running = new Map<Drawing, Attempt>()
 
+  // Schließt der Nutzer den Namensdialog, endet dessen Auftrag sofort. Das Anlegen der Datei läuft weiter,
+  // auch wenn danach die Fläche schließt oder der letzte Strich zurückgenommen wird.
+  const creating = new Set<Promise<WhiteboardReason | undefined>>()
+  function write(drawing: Drawing, target: Target): Promise<WhiteboardReason | undefined> {
+    const operation = writeBoard(drawing, target)
+    if (target.kind !== 'new') return operation
+    creating.add(operation)
+    return operation.finally(() => creating.delete(operation))
+  }
+
   /** Schreibt die Zeichnung, wie sie jetzt ist. `undefined`: Sie steht in der Datei; sonst merkt sie sich den Grund. */
-  async function write(drawing: Drawing, target: Target): Promise<WhiteboardReason | undefined> {
+  async function writeBoard(drawing: Drawing, target: Target): Promise<WhiteboardReason | undefined> {
     const { board } = drawing
     if (!board) return undefined
     const stillHere = environments.staysHere()
@@ -77,23 +97,48 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     return write(drawing, base ? { ...target, base: plain(base) } : target)
   }
 
+  /** Auch ein Fehler vor unserer eigenen Frage gehört zum laufenden Fensterschluss. */
+  let collecting: Map<Drawing, Attempt> | undefined
+  function beginWindow(): () => void {
+    leaving = undefined
+    const pending = new Map(running)
+    collecting = pending
+    return () => {
+      if (collecting === pending) collecting = undefined
+    }
+  }
+
   /** Jede Prüfung gilt nur bis zur nächsten Eingabe, die sie nicht mehr berücksichtigt. */
-  let leaving: { revoke: () => void; surfaceChecked: boolean; savesChecked: boolean } | undefined
+  let leaving: WindowCheck | undefined
+  // Lädt das Whiteboard erst nach dem Ja des Fensters, hat es noch keinen eigenen Widerruf.
+  // Der Rahmen beobachtet bis zur nächsten Frage auch die Eingaben neu angemeldeter Bereiche.
+  const unaskedChange = ref(false)
   function withdraw(): void {
-    leaving?.revoke()
+    if (leaving) leaving.revoke()
+    else unaskedChange.value = true
     leaving = undefined
   }
 
   /** Läuft für diese Zeichnung schon eines, folgt `run` darauf und schreibt, was seitdem dazukam. */
   function save(drawing: Drawing, run: Attempt['run']): Promise<boolean> {
     // Auf eine Wiederholung nach einem Fehler wartet das Fenster noch selbst.
-    if (leaving?.savesChecked) withdraw()
+    const pending = leaving?.pending
+    if (!pending) withdraw()
     const before = running.get(drawing)
-    const result = (before ? before.result.then((saved) => saved && run()) : run()).finally(() => {
+    const following = before
+      ? before.result.then((saved) => {
+          if (saved) return run()
+          attempt.source = before.source
+          return false
+        })
+      : run()
+    const result = following.finally(() => {
       if (running.get(drawing) === attempt) running.delete(drawing)
     })
-    const attempt: Attempt = { run, result }
+    const attempt: Attempt = { run, result, source: Symbol() }
     running.set(drawing, attempt)
+    const tracked = pending ?? collecting
+    tracked?.set(drawing, attempt)
     return result
   }
 
@@ -127,15 +172,6 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     return true
   }
 
-  /** Scheitert, was beim Schließen des Fensters noch läuft, entscheidet der Nutzer. */
-  async function finishRunning(): Promise<boolean> {
-    for (let next = [...running][0]; next; next = [...running][0]) {
-      const [drawing, { run, result }] = next
-      if (!(await result) && !(await confirm(drawing, run))) return false
-    }
-    return true
-  }
-
   /** Nur die gezeigte Fläche hat ein offenes Notizfeld oder eine Frage vor dem Schließen. */
   let surface: { confirmLeave: () => Promise<boolean>; commitNote: () => void } | undefined
   function askBeforeLeaving(confirmLeave: () => Promise<boolean>, commitNote: () => void): () => void {
@@ -146,22 +182,72 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     }
   }
 
-  // Beim Schließen des Fensters. Wer nach der Zustimmung weiterzeichnet, widerruft sie.
-  editing.addLeaveCheck(
-    async (invalidate, acknowledge) => {
-      // Die Fläche übernimmt die offene Notiz sofort. Was danach im Textfeld entsteht, fehlt in der Zeichnung.
-      const current = { revoke: invalidate, surfaceChecked: false, savesChecked: false }
-      leaving = current
+  /**
+   * Nur die fehlgeschlagene Sicherung wiederholen. Weitere Striche auf einer Seite bleiben flüchtig (Entscheidung 8).
+   * Ein inzwischen neuer Auftrag hat seine eigene Antwort.
+   */
+  async function retry(current: WindowCheck, drawing: Drawing, run: Attempt['run']): Promise<boolean> {
+    const now = store.today(drawing)
+    if (!isUnsaved(now)) return true
+    const choice = await ask(now.problem ?? now.loadProblem)
+    if (leaving !== current) return false
+    if (choice !== 'save') return choice === 'discard'
+    return current.pending?.has(drawing) || save(drawing, run)
+  }
+
+  /**
+   * Während eine Zeichnung noch schreibt oder die Fläche fragt, können andere Aufträge schon aus `running`
+   * verschwinden. Darum behält jede Fensterfrage ihre eigenen Aufträge bis zur Entscheidung über deren Ergebnis.
+   */
+  async function checkWindow(revoke: () => void, acknowledge: () => void): Promise<boolean> {
+    const pending = collecting
+    if (!pending) return false
+    collecting = undefined
+    const current: WindowCheck = { revoke, surfaceChecked: false, pending }
+    unaskedChange.value = false
+    leaving = current
+    try {
       acknowledge()
+      // Die Fläche entscheidet über die gezeigte Skizze. Während die Datei entsteht, kann sie selbst schon
+      // „Verwerfen“ hören und schließen. Ein neuer Auftrag derselben Zeichnung zählt dann wieder für sich.
+      const visible = () => (surface && store.blank ? store.drawingOf(BLANK_PAGE) : undefined)
+      const shown = visible()
+      const before = shown && pending.get(shown)
+      // Die neue Datei bestimmt mit, ob die Zeichnung der offenen Fläche noch ungespeichert ist.
+      for (const operation of creating) await operation
+      const asked = visible()
       if (surface && !(await surface.confirmLeave())) return false
+      // Während die alte Skizze noch schrieb, kann das Öffnen einer anderen fertig geworden sein.
+      // Deren neue Striche waren nicht Teil der Frage.
+      const now = visible()
+      if (now && now !== asked && isUnsaved(now)) return false
       current.surfaceChecked = true
-      if (!(await finishRunning())) return false
-      current.savesChecked = true
-      return leaving === current
-    },
+
+      // Vor dem Warten herausnehmen. Ein neuer Versuch derselben Zeichnung reiht sich dann hinten ein.
+      for (const [drawing, attempt] of pending) {
+        pending.delete(drawing)
+        if ((await attempt.result) || pending.has(drawing)) continue
+        // Erst nach dem Warten steht fest, ob die Fläche diesen Fehler schon gezeigt hat.
+        if (drawing === shown && before && attempt.source === before.source) continue
+        if (!(await retry(current, drawing, attempt.run))) return false
+      }
+      // Auch während der Fragen kann ein Namensdialog geschlossen worden sein.
+      for (const operation of creating) await operation
+      return leaving === current && !pending.size
+    } finally {
+      current.pending = undefined
+    }
+  }
+
+  editing.addLeaveCheck(
+    checkWindow,
     // Ist das Whiteboard aus, hat der Nutzer über die gezeigte Zeichnung schon entschieden.
-    () => running.size > 0 || (!!surface && store.everyDrawing().some(isUnsaved)),
-    'revokes'
+    (observingWindow) =>
+      observingWindow
+        ? unaskedChange.value
+        : creating.size > 0 || running.size > 0 || (!!surface && store.everyDrawing().some(isUnsaved)),
+    () => unsavedOf(store, () => unaskedChange.value),
+    beginWindow
   )
   /**
    * Vor dem Neuladen des Fensters (erweiterungen/96, E273), auch mit ausgeschaltetem Whiteboard: Zeichnungen auf Seiten
@@ -192,12 +278,16 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     })
     return choice === 'discard'
   })
+  // „Rückgängig“ kann erst mit der Schreibantwort ungespeichert werden. Zeichnung und Dateistand zusammen
+  // beobachten, damit weder das Öffnen einer Datei noch ein unveränderter verworfener Stand widerruft.
   watch(
-    () => store.boardOf(BLANK_PAGE),
     () => {
-      if (leaving?.surfaceChecked) withdraw()
+      const blank = store.drawingOf(BLANK_PAGE)
+      return blank && isUnsaved(blank) ? blank.board : undefined
     },
-    { flush: 'sync' }
+    (unsaved) => {
+      if (unsaved && (!leaving || leaving.surfaceChecked)) withdraw()
+    }
   )
 
   watch(

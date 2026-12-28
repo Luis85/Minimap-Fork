@@ -1,5 +1,6 @@
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+import { deferred } from '@tests/support/deferred'
 import type { WhiteboardSave } from '@src/shared/whiteboard/saved'
 import { board, entry, page, withFiles } from './WhiteboardHost.testutil'
 
@@ -170,6 +171,74 @@ describe('Whiteboard: laufendes Speichern', () => {
     expect(problem()).toBe(true)
   })
 
+  it.each(['Rückgängig', 'Verwerfen', 'Verwerfen während der Fensterfrage'])(
+    'nach Schließen des Namensdialogs und „%s“ wartet das Fenster weiter auf die Datei',
+    async (choice) => {
+      const slow = slowSaves()
+      const host = await withFiles({}, { save: slow.save })
+      host.store.openBlank()
+      await host.settle()
+      await host.drag([0, 0], [75, 75])
+      await host.press('s', save)
+      await host.wrapper.get('dialog form').trigger('submit')
+      expect(slow.requests).toHaveLength(1)
+      const early = choice === 'Verwerfen während der Fensterfrage' ? host.leaveWindow() : undefined
+      await host.settle()
+      await host.wrapper.get('dialog button.close').trigger('click')
+      await host.settle()
+      if (choice === 'Rückgängig') {
+        await host.press('z', save)
+        expect(host.strokes()).toHaveLength(0)
+      } else {
+        await host.button('Whiteboard schließen').trigger('click')
+        await host.settle()
+        await host.answer('discard')
+        expect(host.store.shown).toBe(false)
+        host.wrapper.unmount()
+      }
+      host.api.emit('app.unsavedQuestion', 7)
+      expect(host.api.app.answerUnsaved).toHaveBeenCalledWith({ requestId: 7, unsaved: true })
+      const allowed = early ?? host.leaveWindow()
+      await host.settle()
+      expect(allowed()).toEqual([])
+      expect(host.editing.asking).toBeUndefined()
+      await slow.finish(early ? { reason: 'no-space' } : entry('Skizze'))
+      // „Rückgängig“ hat den Strich auf der Fläche entfernt, in der Datei steht er noch.
+      if (choice === 'Rückgängig') {
+        expect(host.word()).toBe('Nicht gespeichert')
+        await host.answer('cancel')
+      }
+      expect(allowed()).toEqual([choice !== 'Rückgängig'])
+      expect(slow.requests).toHaveLength(1)
+    }
+  )
+
+  it.each([true, false])(
+    '„Rückgängig“ nach Verwerfen im Fenster, die neue Datei entsteht erst danach: %s',
+    async (written) => {
+      const slow = slowSaves()
+      const host = await withFiles({}, { save: slow.save })
+      host.store.openBlank()
+      await host.settle()
+      await host.drag([0, 0], [60, 60])
+      await host.press('s', save)
+      const allowed = host.leaveWindow()
+      await host.settle()
+      await host.wrapper.get('dialog form').trigger('submit')
+      expect(slow.requests[0]?.board.strokes).toHaveLength(1)
+      await host.wrapper.get('dialog button.close').trigger('click')
+      await host.settle()
+      await host.answer('discard')
+      await host.press('z', save)
+      expect(host.strokes()).toHaveLength(0)
+      expect(allowed()).toEqual([])
+      await slow.finish(written ? entry('Skizze') : { reason: 'no-space' })
+      expect(host.store.drawingOf('blank')?.saved?.board.strokes.length).toBe(written ? 1 : undefined)
+      expect(host.editing.asking).toBeUndefined()
+      expect(allowed()).toEqual([!written])
+    }
+  )
+
   it('eine späte Antwort landet nicht auf einem neuen leeren Whiteboard', async () => {
     const slow = slowSaves()
     const { store, drag, press, wrapper, word } = await withFiles({}, { save: slow.save })
@@ -188,6 +257,46 @@ describe('Whiteboard: laufendes Speichern', () => {
 })
 
 describe('Whiteboard: weitere Eingaben beim Schließen des Fensters', () => {
+  it.each([true, false])(
+    'beim Bildwechsel gilt die Antwort zur ersten Skizze nur ohne neue Eingabe auf der zweiten (Eingabe %s)',
+    async (edit) => {
+      const first = { file: entry('Erste'), board: board('a') }
+      const second = { file: entry('Zweite'), board: board('b') }
+      const reading = deferred<typeof second>()
+      const slow = slowSaves()
+      const host = await withFiles(
+        { first, second },
+        {
+          open: ({ path }: { path: string }) => (path === first.file.path ? Promise.resolve(first) : reading.promise),
+          save: slow.save
+        }
+      )
+      await host.pick('Erste')
+      await host.drag([0, 0], [30, 30])
+      await host.pick('Zweite')
+      await host.answer('discard')
+      await host.press('s', save)
+      await host.settle()
+      expect(slow.requests[0]?.target).toMatchObject({ kind: 'file', path: first.file.path })
+      const allowed = host.leaveWindow()
+      await host.settle()
+      expect(allowed()).toEqual([])
+      reading.resolve(second)
+      await host.settle()
+      expect(host.name()).toBe('Zweite')
+      if (edit) await host.drag([0, 0], [70, 70])
+      await slow.finish(entry('Erste', { version: 'v2' }))
+      expect(allowed()).toEqual([!edit])
+      expect(host.word()).toBe(edit ? 'Nicht gespeichert' : 'Gespeichert')
+      if (edit) {
+        const next = host.leaveWindow()
+        await host.settle()
+        await host.answer('cancel')
+        expect(next()).toEqual([false])
+      }
+    }
+  )
+
   async function typeNote({ surface, wrapper }: Awaited<ReturnType<typeof withFiles>>, text: string) {
     await surface.trigger('dblclick', { clientX: 5, clientY: 5 })
     await flushPromises()

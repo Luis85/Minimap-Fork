@@ -4,6 +4,7 @@ import type { PaneId } from '../../../shared/pane'
 import { api } from '../app/api'
 import { canvasSlots } from '../frame/pane-slots'
 import { isOwnUpdate } from '../preview/file-view'
+import { useCanvasDocumentsStore, type DetachedField } from '../stores/canvas-documents'
 import { useLeaveGuardsStore } from '../stores/leave-guards'
 import type { createCanvasDocument } from './use-canvas-document'
 import type { useCanvasLeave } from './use-canvas-leave'
@@ -22,45 +23,62 @@ interface CanvasSync {
 /** Hauptprozess und Wächter fürs Verlassen; ohne Angabe die App-API und der Store `leave-guards`. */
 interface CanvasSyncServices {
   canvas: Pick<typeof api.canvas, 'onUpdate' | 'onFiles' | 'show'>
-  guards: Pick<ReturnType<typeof useLeaveGuardsStore>, 'registerLeaveGuard' | 'unregisterLeaveGuard'>
+  guards: Pick<ReturnType<typeof useLeaveGuardsStore>, 'registerLeaveGuard' | 'unregisterLeaveGuard'> &
+    Partial<Pick<ReturnType<typeof useLeaveGuardsStore>, 'heldFilePane'>>
 }
 
 /**
  * Die Verbindung einer Canvas zum Hauptprozess und zum Feld (infrastructure/24): `start` meldet den
  * Wächter für das Verlassen an, folgt Stand und Dateien dieser Canvas in diesem Feld, nimmt den
  * Slot und lässt die Datei beobachten. Vor dem Entladen des Fensters sichert sie, was geht.
- * `stop` meldet alles ab und schließt die Canvas; die Beobachtung endet nur, wenn diese Ansicht
- * den Slot noch hält, nicht die einer neuen Ansicht desselben Feldes (`pane-slots.ts`).
+ * `stop` beendet nur die eigene Beobachtung (`pane-slots.ts`). Ein abgehängtes Feld bleibt bis
+ * zur Sicherung, zum Schließen oder bis zum Neuaufbau über denselben Wächter geschützt.
  */
 export function useCanvasSync(
   { pane, path, canvas, files, sendWatched, leave }: CanvasSync,
   services: CanvasSyncServices = { canvas: api.canvas, guards: useLeaveGuardsStore() }
 ) {
   const { guards } = services
+  const { take } = useCanvasDocumentsStore()
   const unsubscribe: (() => void)[] = []
   useDomEvent('window', 'beforeunload', leave.onUnload)
 
+  const field: DetachedField = {
+    held: (id) => guards.heldFilePane?.(id, path),
+    register(id) {
+      if (canvasSlots.current(id)) return false
+      guards.registerLeaveGuard(id, leave.confirmLeave, leave.hasUnsaved, leave.prepareLeave)
+      return true
+    },
+    unregister: (id) => guards.unregisterLeaveGuard(id, leave.confirmLeave)
+  }
+
+  const ownsSlot = () => canvasSlots.current(pane)?.owner === leave.confirmLeave
+
   function start(): void {
+    take(pane)
     guards.registerLeaveGuard(pane, leave.confirmLeave, leave.hasUnsaved, leave.prepareLeave)
+    canvasSlots.claim(pane, leave.confirmLeave, leave.takeDiscard)
     unsubscribe.push(
       services.canvas.onUpdate((update) => {
         // Kann noch zur vorigen Canvas gehören oder zu einem anderen Feld.
-        if (isOwnUpdate(update, { pane, path })) canvas.receive(update.state)
+        if (ownsSlot() && isOwnUpdate(update, { pane, path })) canvas.receive(update.state)
       }),
       services.canvas.onFiles((update) => {
-        if (update.slot !== pane) return
+        if (!ownsSlot() || update.slot !== pane) return
         files.value = { ...files.value, ...update.files }
       })
     )
-    canvasSlots.claim(pane, leave.confirmLeave, leave.takeDiscard)
     services.canvas.show({ slot: pane, path })
     sendWatched(true)
   }
 
   function stop(): void {
-    guards.unregisterLeaveGuard(pane, leave.confirmLeave)
     for (const off of unsubscribe.splice(0)) off()
-    if (canvasSlots.release(pane, leave.confirmLeave)) services.canvas.show({ slot: pane })
+    const owner = canvasSlots.release(pane, leave.confirmLeave)
+    if (owner) services.canvas.show({ slot: pane })
+    if (owner && field.held(pane) !== undefined) return leave.close(field)
+    field.unregister(pane)
     leave.close()
   }
 

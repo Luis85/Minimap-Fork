@@ -244,6 +244,28 @@ describe('Was an den Hauptprozess geht', () => {
 })
 
 describe('Mehrere Fragen zugleich', () => {
+  it('meldet den Widerruf der jüngsten Zustimmung einmal an die Bereiche des Fensters', async () => {
+    const stays = vi.fn()
+    editing.onStay(stays)
+    await request(1)
+    const previous = a.hold()
+    const reply = a.held()
+    await request(2)
+    await request(3)
+    reply([])
+    await settle()
+    expect(answers()).toEqual([1, 2, 3].map((requestId) => ({ requestId, allowed: true })))
+    previous.revoke()
+    expect(stays).not.toHaveBeenCalled()
+    a.hold().revoke()
+    a.hold().revoke()
+    expect(stays).toHaveBeenCalledTimes(1)
+    expect(answers().slice(-2)).toEqual([
+      { requestId: 2, allowed: false },
+      { requestId: 3, allowed: false }
+    ])
+  })
+
   it('fragt der Hauptprozess zweimal, gibt es eine Rückfrage und für beide dieselbe Antwort', async () => {
     const reply = a.held()
     await request(1)

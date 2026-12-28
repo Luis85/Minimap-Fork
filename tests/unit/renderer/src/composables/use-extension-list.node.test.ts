@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fakeApi } from '../../../api-module'
-import type { FakeApi } from '../../../fake-api'
+import { fakeApi, useFakeApi } from '../../../api-module'
+import { createFakeApi, type FakeApi } from '../../../fake-api'
 import { useExtensionList } from '@src/renderer/src/composables/use-extension-list'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { contract } from '@src/shared/contract'
@@ -31,6 +31,26 @@ beforeEach(() => {
 })
 
 describe('useExtensionList: Einstellungen einer Erweiterung speichern (erweiterungen/07, Q18)', () => {
+  it('mit einer offenen Runde gilt erst die bestätigte Wahl aus dem Hauptprozess (Rahmen 23)', async ({
+    onTestFinished
+  }) => {
+    const windowApi = useFakeApi(createFakeApi())
+    onTestFinished(() => {
+      useFakeApi(api)
+    })
+    const settings = useSettingsStore()
+    settings.follow()
+    await settings.initialRead()
+    windowApi.answer(contract.app.mayDisablePlugin, () => ({ round: 7 }))
+    const list = useExtensionList()
+    await list.toggle('probe', false)
+    const value = { probe: 'off' as const }
+    expect(windowApi.settings.set).toHaveBeenLastCalledWith({ key: 'pluginSwitches', value, round: 7 })
+    expect(settings.values.pluginSwitches.probe).toBeUndefined()
+    windowApi.emit('settings.changed', { key: 'pluginSwitches', value })
+    expect(settings.values.pluginSwitches).toEqual(value)
+  })
+
   it('zeigt das Feld mit der Vorgabe und speichert einen gültigen Wert app-weit', () => {
     const list = useExtensionList()
     expect(list.entries.value[0]?.settings).toEqual([
