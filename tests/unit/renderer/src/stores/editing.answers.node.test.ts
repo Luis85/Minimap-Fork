@@ -145,3 +145,21 @@ it('ein geparkter Entwurf ohne Tab ist nach dem Wiederöffnen keine Antwort auf 
   expect(another.discarded).toEqual([])
   expect(editing.takeParked('a.md')).toBeUndefined()
 })
+
+it('nach der Übergabe schreibt nur der jetzige Wächter der Datei', async () => {
+  const file = typedFile('a.md', 'Eins')
+  const former = vi.fn(file.guard.save)
+  const current = vi.fn(file.guard.save)
+  editing.park('p1', { ...file.guard, save: former }, () => true)
+  const question = editing.askLeave('all', { window: true })
+  await settle()
+  expect(editing.takeParked('a.md')?.draft).toBe('Eins')
+  editing.register('p1', { ...file.guard, save: current })
+  editing.asking!.resolve('save')
+  const answers = await question
+  expect(file.disk).toBe('')
+  expect(await answers?.[0]?.save?.()).toBe(true)
+  expect(former).not.toHaveBeenCalled()
+  expect(current).toHaveBeenCalledOnce()
+  expect(file.disk).toBe('Eins')
+})

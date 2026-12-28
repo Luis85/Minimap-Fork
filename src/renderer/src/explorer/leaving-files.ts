@@ -69,6 +69,13 @@ function pathCounter() {
 }
 type SinceNow = ReturnType<ReturnType<typeof pathCounter>['sinceNow']>
 
+/** Die Antwort und die Fassungen der genannten Dateien, gemeinsam beim Klick festgehalten. */
+interface Reply {
+  choice: UnsavedChoice
+  files: ReturnType<typeof fileAnswer>[]
+  discarded: SinceNow
+}
+
 export function createLeavingFiles(host: LeavingFilesHost) {
   const { guards, dirtyIn } = host
   const limited = <T>(work: Promise<T>): Promise<T | 'late'> => withinLeave(work, host.asking)
@@ -105,15 +112,15 @@ export function createLeavingFiles(host: LeavingFilesHost) {
     const open = files.map(({ guard }) => guard)
     const decided = decisions.sinceNow()
     const needed = (): boolean => open.every(({ path }) => isOpen(path) && !decided.has(path))
-    let answer: { choice: UnsavedChoice; files: ReturnType<typeof fileAnswer>[] } | undefined
+    let answer: Reply | undefined
     onAsk?.()
     await host.ask(open, needed, (choice) => {
       const clicked = files.map((file) => fileAnswer({ pane: file.pane, guard: holder(file) ?? file.guard }))
-      answer = { choice, files: clicked }
       settle(
         clicked.map(({ guard }) => guard),
         choice
       )
+      answer = { choice, files: clicked, discarded: discards.sinceNow() }
     })
     if (answer) return answer
     const waiting = open.filter(({ path }) => decided.has(path))
@@ -146,18 +153,32 @@ export function createLeavingFiles(host: LeavingFilesHost) {
   /** Ohne den Wächter, den die Frage sah, wechselt der Workspace nicht. */
   const isHeld = ({ pane, guard }: DirtyFile): boolean => guards.get(pane) === guard && !host.stale(guard)
 
+  /** Beim Schließen kann ein anderer Tab die Datei übernehmen, beim Workspace-Wechsel gilt der frühere Plan. */
+  function maySave(file: DirtyFile, current?: () => boolean): EditGuard | undefined {
+    if (!current) return holder(file)
+    return current() && isHeld(file) ? file.guard : undefined
+  }
+
+  /** Andere Wege warten auf die Bestätigung desselben Wächters, auch beim Abbruch durch die Frist. */
+  async function saveHeld(guard: EditGuard): Promise<boolean | 'late'> {
+    const checking = limited(guard.autoSave())
+    settling.set(guard, checking)
+    try {
+      return await checking
+    } finally {
+      if (settling.get(guard) === checking) settling.delete(guard)
+    }
+  }
+
   /** Auch beim Nachsichern gelten die Frist, die Zahl der Versuche und „Verwerfen“ auf einem anderen Weg. */
   async function silent(file: DirtyFile, discarded: SinceNow, current?: () => boolean): Promise<boolean | 'late'> {
     for (let round = 0; round < SILENT_ROUNDS; round++) {
-      const now = holder(file)
-      if (!now || (current && (!current() || now !== file.guard))) return false
+      const now = maySave(file, current)
+      if (!now) return false
       if (!now.isDirty()) return true
       if (!automatic(now) || discarded.has(now.path)) return false
       const before = fileState(now)
-      const checking = limited(now.autoSave())
-      settling.set(now, checking)
-      const saved = await checking
-      if (settling.get(now) === checking) settling.delete(now)
+      const saved = await saveHeld(now)
       if (saved === 'late') return saved
       const after = holder(file)
       if (!after || !after.isDirty()) return true
@@ -205,27 +226,36 @@ export function createLeavingFiles(host: LeavingFilesHost) {
     }
   }
 
+  /** Das automatische Sichern endet spätestens nach drei Runden je Datei. Danach fragt der Weg. */
+  async function saveOpen(files: readonly DirtyFile[], discarded: SinceNow) {
+    const saved = new Set<string>()
+    for (const file of files) {
+      const result = await silent(file, discarded)
+      if (result === 'late') break
+      if (result) saved.add(file.guard.path)
+    }
+    return saved
+  }
+
+  /** Gilt eine Antwort schon beim Zurückkehren aus dem Dialog nicht mehr, wirkt keine davon. */
+  function decide({ choice, files, discarded }: Reply, how: LeaveHow, current?: () => boolean) {
+    if (choice === 'cancel' || files.some((file) => !unchanged(file, holder(file) ?? file.guard))) return undefined
+    const path = actions(discarded, how, current)
+    return Promise.all(files.map((file) => fileDecision(file, choice, path)))
+  }
+
   /** Erst still sichern, sonst eine Frage für alle offenen Dateien. Noch keine Wirkung einer Nutzerwahl. */
   async function askLeave(panes: PaneScope, how: LeaveHow = {}): Promise<GuardDecision[] | undefined> {
     const discarded = discards.sinceNow()
     const dirty = () => dirtyIn(panes, how.except)
-    const saved = new Set<string>()
-    if ((await savesSettled(dirty())) && host.autoSave()) {
-      for (const file of dirty()) {
-        const result = await silent(file, discarded)
-        if (result === 'late') break
-        if (result) saved.add(file.guard.path)
-      }
-    }
+    const ready = (await savesSettled(dirty())) && host.autoSave()
+    const saved = ready ? await saveOpen(dirty(), discarded) : new Set<string>()
     for (;;) {
       const open = dirty().filter(({ guard }) => !saved.has(guard.path) || !automatic(guard))
       if (!open.length) return []
       const answer = await askAbout(open, how.onAsk)
       if (answer === 'overtaken') continue
-      const { choice, files } = answer
-      if (choice === 'cancel' || files.some((file) => !unchanged(file, holder(file) ?? file.guard))) return undefined
-      const path = actions(discards.sinceNow(), how)
-      return Promise.all(files.map((file) => fileDecision(file, choice, path)))
+      return decide(answer, how)
     }
   }
 
@@ -241,12 +271,12 @@ export function createLeavingFiles(host: LeavingFilesHost) {
       async save() {
         const saved = await silent(file, discarded, current)
         if (saved !== 'late') return saved
-        if (!current() || !isHeld(file)) return false
+        if (!maySave(file, current)) return false
         const answer = await askAbout([file], how.onAsk)
         if (answer === 'overtaken') return isHeld(file) && !file.guard.isDirty()
-        if (answer.choice === 'cancel') return false
-        discarded.renew(file.guard.path)
-        next = await fileDecision(answer.files[0]!, answer.choice, actions(discarded, how, current))
+        if (!maySave(file, current)) return false
+        next = (await decide(answer, how, current))?.[0]
+        if (!next) return false
         return next.save ? next.save() : true
       },
       get of() {
@@ -276,14 +306,8 @@ export function createLeavingFiles(host: LeavingFilesHost) {
       if (!current() || !open.every(isHeld)) return undefined
       const decisions = quiet.map((file) => automaticDecision(file, discarded, current, how))
       if (!answer) return decisions
-      const { choice, files } = answer
-      if (choice === 'cancel' || files.some((file) => !unchanged(file, file.guard))) return undefined
-      const path = actions(discarded, how, current)
-      for (const file of files) {
-        discarded.renew(file.guard.path)
-        decisions.push(await fileDecision(file, choice, path))
-      }
-      return decisions
+      const chosen = await decide(answer, how, current)
+      return chosen && [...decisions, ...chosen]
     }
     return undefined
   }
