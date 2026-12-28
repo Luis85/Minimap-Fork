@@ -278,7 +278,7 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
       backend?.strategy === 'direct'
         ? reserveDirectStart(parts, root, input, backend, signal, attended, failure)
         : undefined
-    if (direct && 'reason' in direct) return direct
+    if (direct?.reason !== undefined) return direct
     try {
       const prompt = await promptOf(root, input)
       if ('reason' in prompt) return prompt
