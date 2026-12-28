@@ -188,6 +188,52 @@ describe('reden', () => {
     await lead.send('codex-1', 'frage', 'Wie weit')
     expect(await waiting).toMatchObject({ code: 0, out: expect.stringContaining('Text zu Wie weit') })
   })
+
+  it('eine Info allein weckt nicht und bleibt ungelesen; mit der nächsten Frage kommt beides', async () => {
+    await setUp()
+    const lead = await enter('leitung')
+    const one = await enter('codex-1')
+    const short = ['--minuten', '0.02', '--takt', '0.2']
+    await lead.send('codex-1', 'info', 'Regal steht')
+    await lead.send('alle', 'info', 'Kasse steht')
+    const idle = await one.call('warten', ...short)
+    expect(idle).toMatchObject({ code: 3, err: '', out: expect.stringContaining('Ungelesene Infos: 2') })
+    expect(idle.out).not.toContain('Regal steht')
+
+    const waiting = one.call('warten', '--minuten', '1', '--takt', '0.2')
+    await lead.send('codex-1', 'frage', 'Wie weit')
+    const woken = await waiting
+    expect(woken).toMatchObject({ code: 0, out: expect.stringContaining('Text zu Regal steht') })
+    expect(woken.out).toContain('Text zu Wie weit')
+    expect(await one.call('warten', ...short)).toMatchObject({ code: 3, out: 'Nichts Neues.\n' })
+  })
+
+  it('nach einem Warten nur mit Infos zeigt lesen sie; mit --alles weckt auch eine Info', async () => {
+    await setUp()
+    const lead = await enter('leitung')
+    const one = await enter('codex-1')
+    await lead.send('codex-1', 'info', 'Regal steht')
+    expect((await one.call('warten', '--minuten', '0')).code).toBe(3)
+    expect((await one.call('lesen')).out).toContain('Text zu Regal steht')
+    await lead.send('codex-1', 'info', 'Kasse steht')
+    const woken = await one.call('warten', '--minuten', '0', '--alles')
+    expect(woken).toMatchObject({ code: 0, out: expect.stringContaining('Text zu Kasse steht') })
+  })
+
+  it('Frage, Auftrag, Antwort und Lieferung wecken', async () => {
+    await setUp()
+    const lead = await enter('leitung')
+    const one = await enter('codex-1')
+    const now = ['--minuten', '0']
+    const asked = idOf((await one.send('leitung', 'frage', 'Welches Holz')).out)
+    expect((await lead.call('warten', ...now)).out).toContain('Text zu Welches Holz')
+    await lead.send('codex-1', 'antwort', 'Buche', '--zu', asked)
+    expect((await one.call('warten', ...now)).out).toContain('Text zu Buche')
+    const task = idOf((await lead.send('codex-1', 'auftrag', 'Lager bauen')).out)
+    expect((await one.call('warten', ...now)).out).toContain('Text zu Lager bauen')
+    await one.send('leitung', 'lieferung', 'Lager fertig', '--zu', task)
+    expect((await lead.call('warten', ...now)).out).toContain('Text zu Lager fertig')
+  })
 })
 
 describe('Version des Delivery Systems', () => {

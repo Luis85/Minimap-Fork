@@ -56,7 +56,7 @@ Done when: every role has a status. Name the missing ones to the user after a wh
 
 ## 3. Lead
 
-- Keep `C warten --rolle leitung` running in the background. When it ends, read, act, start it again.
+- Keep `C warten --rolle leitung` running in the background. When it ends, read, act, start it again. It ends for a question, assignment, answer or delivery; an info wakes nobody and waits for the next `lesen` (`--alles` ends for infos too).
 - **Answer first.** An open question stops someone. `lesen` lists what waits for you.
 - Assignments (`--art auftrag`) are complete in themselves: goal, base commit, branch for the delivery, what to check, what to leave alone. One message per assignment, so each can be answered with `--zu`.
 - Check a delivery before you build on it. A message is a claim, not evidence.
