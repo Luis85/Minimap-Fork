@@ -6,7 +6,7 @@
  * ein Entwurf über fremde Änderungen hinweg je Eintrag richtig verankert.
  */
 import { changeBase, type EntryChange } from '../../../shared/work-contexts/entries'
-import type { WorkContext } from '../../../shared/work-contexts/model'
+import type { WorkContext, WorkContextUpdate } from '../../../shared/work-contexts/model'
 
 export interface LocalDraft {
   id: string
@@ -76,6 +76,17 @@ function after(
 export interface Outcome {
   revision: number
   conflicts: ReadonlySet<string | null>
+}
+
+/** Auch nach einer Wiederholung zählt die Revision des eigenen Vorgangs und der damalige Konflikt (121). */
+export function outcomeOf(update: WorkContextUpdate): Outcome {
+  const { operationRevision, operationConflicts } = update
+  const revision = operationRevision ?? update.revision
+  const conflicts =
+    operationRevision === undefined
+      ? update.conflicts.filter((item) => item.revision === revision).map(({ entryId }) => entryId)
+      : operationConflicts
+  return { revision, conflicts: new Set(conflicts) }
 }
 
 /**
