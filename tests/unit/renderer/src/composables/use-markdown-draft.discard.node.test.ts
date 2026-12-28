@@ -164,6 +164,78 @@ it('schützt eine gleichlautende fremde Revision auch bei zwei Eingaben im selbe
   current().detach()
 })
 
+it('nach „Neu laden“ und Wiederherstellen gilt das frühere Verwerfen nicht für den gleichlautenden Entwurf', async () => {
+  const { current, stored, api, showAgain } = await discardWhileSaving(true)
+  current().detach()
+  await tick()
+  const draft = { text: 'ZWEI', baseText: 'Anders', baseHash: 'h3' }
+  await api.preview.writeMarkdownDraft({ path, expected: null, draft })
+  const foreign = stored()
+  expect(foreign).toMatchObject(draft)
+  await showAgain(text('Anders', 'h3'))
+  expect(current().model.notice.value).toBe('changed')
+  expect(current().draft.offer.value).toEqual(foreign)
+  current().reloadFromDisk()
+  await tick()
+  expect(current().draft.canRestore.value).toBe(true)
+  current().draft.restore()
+  await tick()
+  expect(current().model.draft.value).toBe('ZWEI')
+  expect(current().guard.canAutoSave()).toBe(true)
+  expect(current().guard.snapshot()).not.toHaveProperty('discarded')
+  current().detach()
+  await tick()
+  expect(stored()).toEqual(foreign)
+})
+
+async function askBeforeQuit() {
+  const view = await setup()
+  view.edits.follow()
+  view.current().input('ZWEI')
+  await tick()
+  view.api.emit('app.leaveRequested', 17)
+  await tick()
+  return view
+}
+
+it('lehnt das Beenden ab, wenn der Nutzer gleich nach dem Klick auf „Verwerfen“ dasselbe tippt', async () => {
+  const { current, stored, edits, api } = await askBeforeQuit()
+  edits.asking!.resolve('discard')
+  current().input('ZWEI')
+  await tick()
+  expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 17, allowed: false })
+  expect(current().guard.canAutoSave()).toBe(true)
+  current().detach()
+  await tick()
+  expect(stored()).toMatchObject({ text: 'ZWEI', baseText: 'x', baseHash: 'h1' })
+})
+
+it.each([
+  { name: 'im selben Feld', park: false },
+  { name: 'nach einem Tabwechsel', park: true }
+])('widerruft beim Warten auf weitere Fenster das Verwerfen nach gleicher Eingabe $name', async ({ park }) => {
+  const { current, stored, edits, api, showAgain } = await askBeforeQuit()
+  edits.asking!.resolve('discard')
+  await tick()
+  const original = stored()
+  if (park) {
+    current().detach()
+    await showAgain()
+  }
+  expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({
+    requestId: 17,
+    allowed: true,
+    drafts: [{ path, revision: original!.revision }]
+  })
+  current().input('ZWEI')
+  expect(api.app.answerLeave).toHaveBeenLastCalledWith({ requestId: 17, allowed: false })
+  current().detach()
+  await showAgain()
+  expect(current().guard.canAutoSave()).toBe(true)
+  expect(stored()).toMatchObject({ text: 'ZWEI', baseText: 'x', baseHash: 'h1' })
+  current().detach()
+})
+
 it('behält beim abgebrochenen Beenden die nur zum Verwerfen vorgemerkte Sicherung', async () => {
   const { current, stored, edits, showAgain } = await setup()
   current().input('ZWEI')

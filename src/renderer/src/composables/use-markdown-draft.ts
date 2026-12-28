@@ -109,7 +109,8 @@ export function useMarkdownDraft(
     // Bei einer Rücknahme während des Schreibens kann die Sicherung noch auf dem alten Grundstand beruhen.
     // Erst wenn dessen Hash noch stimmt, ist der gleiche Text auch auf der Platte bestätigt.
     const text = saved.text === saved.baseText ? undefined : saved.baseText
-    model.restore({ draft: saved.text, base: { hash: saved.baseHash, text } })
+    // Die Wahl gilt dieser Sicherung. Ein früheres „Verwerfen“ kann denselben Wortlaut betroffen haben.
+    session.restore({ draft: saved.text, base: { hash: saved.baseHash, text } })
     // Der vorhandene Konfliktweg prüft den letzten Stand, auch bei Löschen und Umbenennen.
     model.accept(preview.value)
     session.autoSaveChanged(editing.autoSave)

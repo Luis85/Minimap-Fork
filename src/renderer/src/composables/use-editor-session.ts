@@ -53,10 +53,12 @@ export function createEditorSession(options: EditorSessionOptions) {
 
   /** Die Ansicht ist weg; ihr Wächter kann noch gelten (`parked-drafts.ts`), von selbst sichert er nicht mehr. */
   let disposed = false
+  // Beim Einhängen setzt das Modell zuerst den Grundstand. Das allein ist noch keine Eingabe.
+  const hasInput = shallowRef(false)
   // „Verwerfen“ stoppt sofort die Automatik. Solange der Wechsel noch scheitern kann, bleibt die Sicherung
   // erhalten. Die nächste Eingabe hebt beides auf, auch wenn sie wieder denselben Text ergibt (dateien/101).
-  const discard = shallowRef<{ text: string; state: NonNullable<HeldDraft['discarded']> }>()
-  const discarded = computed(() => (discard.value?.text === model.draft.value ? discard.value.state : undefined))
+  const discard = shallowRef<{ text: string; state: NonNullable<HeldDraft['discarded']>; input: symbol }>()
+  const discarded = computed(() => (discard.value?.text === model.draft.value ? discard.value : undefined))
 
   function schedule(): void {
     if (model.readyForAutoSave() && !discarded.value) autoSaver.touch()
@@ -82,6 +84,7 @@ export function createEditorSession(options: EditorSessionOptions) {
     path: options.path,
     name: options.name,
     isDirty: () => model.dirty.value,
+    hasInput: () => hasInput.value,
     // Auch beim Schließen sichert den verworfenen Text niemand still: Der Weg fragt nach ihm.
     canAutoSave: () => model.canAutoSave() && !discarded.value,
     save: () => {
@@ -94,14 +97,18 @@ export function createEditorSession(options: EditorSessionOptions) {
     },
     withdraw(what) {
       orders.withdraw(what)
-      if (what === 'all' && !discarded.value) discard.value = { text: model.draft.value, state: 'pending' }
+      if (what === 'all' && !discarded.value)
+        discard.value = { text: model.draft.value, state: 'pending', input: Symbol() }
       // Die Datei bleibt offen: Für „Automatisch speichern“ zählt die offene Eingabe wieder.
       if (what === 'leave' && !disposed) schedule()
       else autoSaver.cancel()
     },
     snapshot() {
       const held = model.snapshot()
-      if (held && discarded.value) held.discarded = discarded.value
+      if (held && discarded.value) {
+        held.discarded = discarded.value.state
+        held.discardedInput = discarded.value.input
+      }
       return held?.pending ? { ...held, pending: { ...held.pending, withdraw: orders.withdraw } } : held
     }
   }
@@ -110,20 +117,26 @@ export function createEditorSession(options: EditorSessionOptions) {
     model,
     guard,
     saveNow,
-    draftDiscarded: computed(() => discarded.value === 'confirmed'),
+    draftDiscarded: computed(() => discarded.value?.state === 'confirmed'),
     confirmDiscard(): void {
-      if (discarded.value === 'pending') discard.value = { text: model.draft.value, state: 'confirmed' }
+      if (discarded.value?.state === 'pending') discard.value = { ...discarded.value, state: 'confirmed' }
     },
     /** Nimmt den Entwurf eines anderen Feldes auf, samt dessen noch offenen Schreibaufträgen. */
     restore(held: HeldDraft): void {
       orders.follow(held.pending?.withdraw)
+      discard.value = held.discarded && {
+        text: held.draft,
+        state: held.discarded,
+        input: held.discardedInput ?? Symbol()
+      }
       model.restore(held)
-      discard.value = held.discarded && { text: held.draft, state: held.discarded }
+      hasInput.value = true
     },
     /** Der Nutzer tippt: Der Text im Editor ist neu, die Frist beginnt. */
     input(text: string): void {
       discard.value = undefined
       model.input(text)
+      hasInput.value = true
       schedule()
     },
     /** „Neu laden“. */

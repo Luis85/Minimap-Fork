@@ -16,6 +16,8 @@ export interface EditGuard {
   name: string
   /** Es gibt ungespeicherte Änderungen. */
   isDirty(): boolean
+  /** Im neuen Feld wurde bereits getippt oder ein Entwurf vollständig übernommen. */
+  hasInput?: () => boolean
   /** Die Automatik wartet bei einem Konflikt, einem Schreibfehler zu diesem Entwurf und nach dessen „Verwerfen“. */
   canAutoSave(): boolean
   /**
@@ -48,6 +50,8 @@ export interface HeldDraft {
   failure?: string
   /** „Verwerfen“ stoppt die Automatik ab der Antwort. Erst nach der Bestätigung entfällt die lokale Sicherung. */
   discarded?: 'pending' | 'confirmed'
+  /** Bleibt beim Feldwechsel gleich. Die nächste Eingabe hebt das Verwerfen auch bei gleichem Wortlaut auf. */
+  discardedInput?: symbol
   /** Nur beim Feldwechsel im selben Fenster. Das neue Feld wartet vor dem nächsten Schreiben auf den neuen Stand. */
   pending?: { text: string; done: Promise<WriteReceipt>; withdraw?: Withdraw }
 }
