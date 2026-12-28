@@ -1,5 +1,5 @@
+/** Öffnet Shells im gewählten Ordner und führt den direkten Agentenstart über sessions.start (sessions/76). */
 import { askForTerminal, type AgentOperationParts } from './agent-operations'
-/** Anfragen des Bereichs Shell: „Neues Terminal“ (terminal/42) und „Terminal hier öffnen“ (terminal/46). */
 import { shell } from '../../../shared/contract/shell'
 import { ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../../shared/path-containment'
@@ -14,7 +14,7 @@ import type { Terminals } from '../../terminal'
 import type { GitWorktrees } from '../../ports/git'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
-import { startDirect, type DirectParts } from './start-direct'
+import { startDirect, type DirectParts } from '../../sessions'
 
 export interface ShellDependencies {
   gate?: AgentOperationParts['gate']

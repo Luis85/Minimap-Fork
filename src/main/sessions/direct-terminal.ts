@@ -1,3 +1,4 @@
+/** Startet die direkte Agenten-CLI im Terminal der Umgebung und reserviert ihren Arbeitsordner (sessions/76). */
 import { gitFolder } from '../../shared/git/worktrees'
 import { sameFolder } from '../../shared/path-containment'
 import type { Disposable } from '../ports/disposable'
