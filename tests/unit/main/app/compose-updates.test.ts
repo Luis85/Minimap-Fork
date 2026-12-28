@@ -23,7 +23,7 @@ it('erzeugt selbst im installierten Paket für minimap serve keinen Updater', as
   }
 })
 
-it.each(['will-quit', 'session-end'])('Installation bei %s im echten Ablauf der App', async (event) => {
+it.each(['will-quit', 'session-end'] as const)('Installation bei %s im echten Ablauf der App', async (event) => {
   const { shell, emit, registered } = packaged()
   const updater = fakeUpdater()
   updater.install.mockImplementation(async () => {
@@ -36,7 +36,8 @@ it.each(['will-quit', 'session-end'])('Installation bei %s im echten Ablauf der 
     expect(updater.download).toHaveBeenCalledOnce()
     const quit = { preventDefault: vi.fn() }
     if (event === 'will-quit') emit('before-quit', quit)
-    emit(event, quit)
+    if (event === 'session-end') emit(event)
+    else emit(event, quit)
     await settle()
     expect(registered().ipc).toBe(0)
     if (event === 'session-end') expect(updater.install).not.toHaveBeenCalled()
