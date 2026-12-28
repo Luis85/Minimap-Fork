@@ -1,30 +1,43 @@
 # Improvement Backlog
 
-Wie wir besser arbeiten: Ablauf, Skills, Mittel, Werkzeuge. Führt der Agile Coach (`coach`), auch aus den Einträgen in [VERBESSERUNGEN.md](../../VERBESSERUNGEN.md). Die Umsetzung verantwortet der Delivery Manager (`leitung`) und plant sie mit dem Nutzer. Stand ist: vorgeschlagen, geplant, in Arbeit, hilft, verworfen.
+Wie wir besser arbeiten: Ablauf, Skills, Mittel, Werkzeuge. Geführt vom Agile Coach (`coach`), vom Nutzer am 28.12. bestätigt. Die Umsetzung verantwortet der Delivery Manager (`leitung`) und plant sie mit dem Nutzer. Beobachtungen sammeln alle weiter in [VERBESSERUNGEN.md](../../VERBESSERUNGEN.md) oder schicken sie an `coach`.
 
-Erste Fassung vom 28.12., angelegt von der Leitung für den Coach. Zahlen stammen aus den Meldungen der genannten Rollen und sind nicht nachgemessen.
+Stand ist: vorgeschlagen, geplant, in Arbeit, hilft, verworfen. Zahlen sind von den genannten Rollen gemeldet und nicht nachgemessen, wenn nichts anderes dabeisteht. Keine Verbesserung lockert eine Prüfregel. Nummern bleiben, neue Punkte kommen hinten dran.
+
+## Der größte Engpass
+
+Fertiges wartet auf die Prüfung vor dem Push (Nr. 4 und 6). Darum gehen diese beiden vor, dazu Nr. 11. Empfehlung des Coachs, die Planung machen Leitung und Nutzer.
+
+| Nr. | Was stört | Beleg | Verbesserung | Woran wir sehen, ob es hilft | Verantwortlich | Stand |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4 | Die Prüfung vor dem Push dauert zu lange. | Codex 2: 9668 s für einen Lauf über 5472 Dateien. Codex 1: 1058 s für Teil 1 von 9 von ESLint, 6043 s für oxlint. | a) ESLint nur für die eigene Änderung (`--basis`), gilt seit 28.12. b) Der Bericht nennt die Dauer je Schritt. c) Erst mit diesen Zahlen über oxlint entscheiden: Es prüft auch mit `--basis` das ganze Projekt (im Quelltext nachgesehen). | Dauer der nächsten drei Lieferungen mit `--basis`, verglichen mit 9668 s. Nachsehen nach der dritten. | leitung | a) in Arbeit, b) und c) vorgeschlagen |
+| 6 | Schwere Läufe nebeneinander bremsen einen Rechner aus. | Zwei Tests der Leitung liefen am 28.12. ins Leere, allein danach grün. Abbrüche am Speicher bei Umsetzung und Leitung (26.12.). | Je Rechner nur ein schwerer Lauf zugleich, volle Läufe in der CI des Forks. | Keine neuen Abbrüche am Speicher und keine roten Tests, die allein grün sind. Nachsehen zusammen mit Nr. 4. | leitung | in Arbeit |
+| 11 | Von 13 Vereinbarungen in VERBESSERUNGEN.md ist nur bei einer belegt, dass sie hilft. | Spalte „Hilft es?“, gezählt am 28.12. | Der Coach geht sie durch und schlägt je Eintrag vor: behalten, zusammenlegen oder streichen. | Jede Vereinbarung hat ein Urteil, und es sind weniger. | coach | geplant |
 
 ## Braucht den Nutzer
 
-| Nr. | Was stört oder fehlt | Was es kostet (belegt) | Vorschlag | Von | Stand |
+| Nr. | Was stört oder fehlt | Was es kostet | Vorschlag | Von | Stand |
 | --- | --- | --- | --- | --- | --- |
 | 1 | macOS wird im Fork nicht geprüft, GitHub gibt uns keinen Rechner. | Jeder Übertrag geht ohne macOS-Beleg hinaus. | Zugang zu einem Mac oder feste Läufe im Hauptprojekt je Meilenstein. | produkt, leitung | vorgeschlagen |
+| 5 | Rund 1.145 Tickets stehen auf `main` in der Prüfspalte, Ziel der Roadmap unter 200. | Niemand sieht mehr, was wirklich fertig ist. | Belegte Tickets gebündelt vorlegen statt einzeln. Schließen bleibt beim Nutzer. | produkt | vorgeschlagen |
 | 2 | Der Product Manager sieht vom Hauptprojekt nur Git, nicht Status, CI und Labels der Pull Requests. | Lageberichte bleiben unvollständig. | Dieser Session Lesezugriff auf das Hauptprojekt geben. | produkt | vorgeschlagen |
 | 3 | Es bauen nur noch zwei Sessions, für Claude ist kein Kontingent mehr eingeplant. | Fertige Gestaltung und Tickets warten auf einen freien Schreiber. | Nach dem Zurücksetzen am 1. Januar entscheiden, ob ein Claude Worker wieder mitbaut. | leitung | vorgeschlagen |
+| 12 | Es fehlen Rückmeldungen von Anwendern. | Die Reihenfolge der Arbeit an der Oberfläche beruht auf Einschätzung. | Zehn Minuten, in denen der Nutzer zeigt, was ihn stört. | ux | vorgeschlagen |
+| 13 | Feste Fristen in Regeltests reißen auf langsamen Rechnern. | sessions/76: 19 von 1580 Regeltests scheiterten nur an der Frist. | Ein zuschaltbarer Faktor nur für lokale Läufe, die CI behält ihre Fristen. Die Leitung hält das für unbedenklich. Der Nutzer entscheidet, weil es eine Prüfung lokal nachsichtiger macht. Vorher zeigen Nr. 4 und 6, ob es den Faktor noch braucht. | codex-1 | vorgeschlagen |
 
-## Setzt das Team um
+## Setzt das Team um, nach dem Engpass
 
-| Nr. | Was stört oder fehlt | Was es kostet (belegt) | Vorschlag | Von | Stand |
+| Nr. | Was stört oder fehlt | Was es kostet | Vorschlag | Von | Stand |
 | --- | --- | --- | --- | --- | --- |
-| 4 | Die Prüfung vor dem Push dauert zu lange. | Codex 2: 9668 s für einen Lauf; Codex 1: 1058 s allein für Teil 1 von 9 von ESLint. | Seit 28.12. prüft `check:push -- --basis=<Commit>` nur die eigene Änderung. Als Nächstes die Ursache messen und Schweres der CI überlassen. Die Regeln bleiben. | produkt, codex-1, codex-2 | in Arbeit |
-| 5 | Rund 1.145 Tickets stehen auf `main` in der Prüfspalte (Zahl vom Product Manager). | Niemand sieht mehr, was wirklich fertig ist. | Belegte Tickets gebündelt vorlegen statt einzeln. Schließen bleibt beim Nutzer. | produkt | vorgeschlagen |
-| 6 | Schwere Läufe nebeneinander bringen einen Rechner zum Stillstand. | Zuletzt am 28.12. bei der Leitung: zwei Tests liefen zwei Minuten ins Leere, allein danach grün. | Volle Läufe in der CI des Forks starten, lokal nur einen schweren Lauf zugleich. | alle | in Arbeit |
+| 14 | Beim Umschalten auf einen neuen Weg kann etwas verloren gehen, das der alte konnte. | agents/77: Projektagenten verlören Rolle, Modell und Rechte. Fiel vor der Übernahme auf. | Festes Kriterium im Ticket: Was konnte der alte Weg, kann es der neue auch? | architekt | vorgeschlagen |
+| 15 | Der Stand des Umbaus wird von Hand gezählt. | Die Zahlen altern schnell. | Ein lesender Befehl zählt Starts am Tor vorbei, Schreiber ins Register und Fensteraufrufe ohne Operation. | architekt | vorgeschlagen |
 | 7 | Startet der Kern nicht, wartet jeder der 24 Fälle ohne Fenster einzeln 30 s. | 12,7 Minuten für einen einzigen Fehler. | Die Datei bricht nach dem ersten Fehlschlag ab und sagt es. Ticket fehlt noch. | Übertrag | vorgeschlagen |
+| 16 | Das Playwright des Projekts findet in der Cloud seinen Browser nicht. | Suchzeit beim Clickdummy. | Den Pfad `/opt/pw-browsers/chromium` in die Anleitung zum Clickdummy schreiben. | ux | vorgeschlagen |
 | 8 | Das Team lässt sich nicht auf Knopfdruck wieder aufbauen. | Heute für jede Session ein Auftrag von Hand. | Skill `product-team`. | Nutzer | in Arbeit |
 
 ## Erledigt
 
 | Nr. | Was wir geändert haben | Hat es geholfen? |
 | --- | --- | --- |
-| 9 | Windows läuft in der CI des Forks bei jedem Kandidaten mit, vor dem Übertrag. | Ja: Fehler unter Windows fallen seitdem vor dem Übertrag auf. |
-| 10 | Alle Sessions reden über einen gemeinsamen Kanal. | Fragen werden meist in Minuten beantwortet, noch zu beobachten. |
+| 9 | Windows läuft in der CI des Forks bei jedem Kandidaten mit, vor dem Übertrag. | Ja, laut Leitung: Fehler unter Windows fallen seitdem vor dem Übertrag auf. |
+| 10 | Alle Sessions reden über einen gemeinsamen Kanal. | Noch offen. Fragen werden laut Leitung meist in Minuten beantwortet. |
