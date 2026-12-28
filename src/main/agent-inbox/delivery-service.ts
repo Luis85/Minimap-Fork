@@ -138,6 +138,10 @@ class EnvironmentDelivery {
     return this.current?.runningCount() ?? 0
   }
 
+  runningKeys(): readonly symbol[] {
+    return this.current?.runningKeys() ?? []
+  }
+
   async ownsSession(id: SessionId): Promise<boolean> {
     await this.engine
     return this.journal?.sessionIds.has(id) ?? false
@@ -319,6 +323,8 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
       for (const environment of environments.values()) count += environment.runningCount()
       return count
     },
+    /** Die laufenden Züge aller offenen Ordner, nur für die Rückfrage beim Abschalten. */
+    runningKeys: () => [...environments.values()].flatMap((environment) => environment.runningKeys()),
     subscribe,
     /** Der Weg zu einem Abo aus dem Ordner eines Fensters; gerade gesperrt, holt er es von selbst nach. */
     follow: follows.follow,

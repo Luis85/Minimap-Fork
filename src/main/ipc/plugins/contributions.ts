@@ -27,10 +27,23 @@ import type { PullRequestFacts } from '../../ports/pull-request-facts'
 import type { WorkflowDecisions } from '../../ports/workflow-decisions'
 import type { AutopilotTemplatesOf } from '../../../shared/workflows/autopilot-template'
 
-/** Was eine Erweiterung zu Diensten des Kerns beiträgt; jedes Feld ist frei. */
+/** Ein Beitrag zur Abschaltfrage. Nur der Satz geht ins Fenster, die Kennungen bleiben im Hauptprozess. */
+export interface SwitchOffWork {
+  readonly text: string
+  readonly source: symbol
+  readonly keys: readonly (symbol | string)[]
+}
+
+/** Der Zähler bleibt aufrufbar wie bisher. Beim Abschalten fragt der Host die einzelnen Arbeiten ab. */
+export interface WorkCount {
+  (): number
+  keys?(): readonly (symbol | string)[]
+}
+
+/** Was eine Erweiterung zu Diensten des Kerns beiträgt. Die Pflichten der Kern-Erweiterungen prüft `Contributes`. */
 export interface MainContributions {
   /** Arbeit, nach der das Beenden fragt und ohne die es still beendet (Inbox: laufende Züge). */
-  running?(): number
+  running?: WorkCount
   /**
    * Der Satz der Rückfrage beim Beenden, was von `count` laufender Arbeit mit der App endet, aus dem eigenen Katalog
    * (Inbox: „2 Inbox-Turns werden beendet.“). Der Kern zeigt ihn, ohne die Erweiterung zu kennen (erweiterungen/08).
@@ -41,7 +54,7 @@ export interface MainContributions {
    * Beim Beenden fragt der Kern schon nach diesen Sessions; zählte sie `running`, stünden sie dort zweimal. Der Satz
    * kommt ebenso aus `closing`.
    */
-  switchOffWork?(): number
+  switchOffWork?: WorkCount
   /** Hält die App, wenn alle Fenster zu sind (Inbox: Zustellung im Hintergrund). */
   keepsAlive?(): boolean
   /** Sessions der Erweiterung: Die Liste der Sessions zeigt sie nicht (Inbox: ihre Züge). */
@@ -81,6 +94,7 @@ export interface MainContributions {
 
 /** Was eine Erweiterung im Behälter angemeldet hat, und je offenem Ordner, was ihr `environmentOpened` oder `windowOpened` hält. */
 interface Entry {
+  readonly source: symbol
   readonly id: string
   readonly contributions: MainContributions
   readonly opened: Map<OpenRoot, Disposable>
@@ -126,9 +140,19 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
     count > 0 && one.closing ? [one.closing(count)] : []
   /** Was beim Beenden endet. */
   const workOf = (one: MainContributions): string[] => sentence(one, one.running?.() ?? 0)
-  /** Was beim Abschalten endet: dazu, wonach nur das Abschalten fragt. */
-  const switchOffWorkOf = (one: MainContributions): string[] =>
-    sentence(one, (one.running?.() ?? 0) + (one.switchOffWork?.() ?? 0))
+  /** Satz und Kennungen gehören zum selben Stand. Eine erneute Anmeldung ist eine andere Quelle. */
+  function switchOffSnapshotOf(id: string): readonly SwitchOffWork[] {
+    const work: SwitchOffWork[] = []
+    for (const { id: key, source, contributions: one } of all) {
+      if (key !== id || !one.closing) continue
+      const keys = one.running?.keys?.() ?? one.switchOffWork?.keys?.()
+      const count = keys?.length ?? (one.running?.() ?? 0) + (one.switchOffWork?.() ?? 0)
+      if (!count) continue
+      const text = one.closing(count)
+      work.push({ text, source, keys: keys ? [...keys] : [text] })
+    }
+    return work
+  }
   return {
     /** Die Operationen der Agenten-API aus den laufenden Erweiterungen (agenten-zugriff/24). */
     operations: createContributedOperations(),
@@ -138,7 +162,7 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
      */
     add(id: string, contributions: MainContributions): Disposable {
       // Nicht kopiert: Die Beiträge einer Erweiterung vor ihrem Start lesen erst beim Fragen (erweiterungen/19).
-      const entry: Entry = { id, contributions, opened: new Map() }
+      const entry: Entry = { id, source: Symbol(), contributions, opened: new Map() }
       all.add(entry)
       for (const root of roots) open(entry, root)
       return {
@@ -152,8 +176,8 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
     /** Je Erweiterung mit laufender Arbeit ihr Satz für die Rückfrage beim Beenden. */
     runningWork: (): readonly string[] => each().flatMap(workOf),
     /** Die laufende Arbeit einer Erweiterung, für die Rückfrage vor dem Abschalten (erweiterungen/08). */
-    runningWorkOf: (id: string): readonly string[] =>
-      [...all].flatMap((entry) => (entry.id === id ? switchOffWorkOf(entry.contributions) : [])),
+    runningWorkOf: (id: string): readonly string[] => switchOffSnapshotOf(id).map(({ text }) => text),
+    switchOffSnapshotOf,
     keepsAlive: (): boolean => each().some((one) => one.keepsAlive?.() === true),
     async ownSessions(): Promise<ReadonlySet<SessionId>> {
       const sets = await Promise.all(each().map((one) => one.ownSessions?.() ?? none))
@@ -206,6 +230,7 @@ export type CoreContributions = Pick<
   | 'add'
   | 'operations'
   | 'runningWorkOf'
+  | 'switchOffSnapshotOf'
   | 'ownSessions'
   | 'handoverInbox'
   | 'workflowDecisions'

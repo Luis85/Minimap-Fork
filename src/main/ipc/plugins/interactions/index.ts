@@ -328,6 +328,7 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
     // Vor dem Abschalten fragen, solange eine Session die Werkzeuge hat (wie die Inbox mit ihren Turns); nicht beim
     // Beenden: Dort fragt der Kern schon nach den laufenden Sessions selbst.
     switchOffWork: ({ provided }) => provided.agentRuns.live(),
+    switchOffKeys: ({ provided }) => provided.agentRuns.liveKeys(),
     closing: (_own, count) => messages().interactions.closing(count)
   }
 })

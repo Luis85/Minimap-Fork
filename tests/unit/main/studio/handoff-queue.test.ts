@@ -472,4 +472,19 @@ describe('Auftrag anlegen und zustellen (Q10, N5, S5, S8)', () => {
     expect(await readFile(handoffFile(world.env), 'utf8')).toContain(words.resultHint)
     expect(queue.of(world.env)[0]?.via).toEqual({ kind: 'file', reason: 'not-studio-started' })
   })
+
+  it('der Auftrag behält seine Kennung bis zum Zurückhalten, erneutes Senden bekommt eine neue', async () => {
+    world.listed[kunde] = running
+    const queue = make()
+    const sending = queue.send(world.env, await request(), kunde)
+    const keys = queue.runningKeys()
+    expect(keys).toHaveLength(1)
+    await sending
+    expect(queue.runningKeys()).toEqual(keys)
+    queue.hold(world.env, handoff)
+    expect(queue.runningKeys()).toEqual([])
+    await queue.deliver(world.env, handoff)
+    expect(queue.runningKeys()).toHaveLength(1)
+    expect(queue.runningKeys()).not.toEqual(keys)
+  })
 })

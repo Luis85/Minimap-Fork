@@ -16,6 +16,7 @@
  * eine Antwort vor dem Start (`idle`), wenn er eine nennt, die nur liest und nichts startet; sonst startet die Frage
  * ihn; startet er nicht, die neutrale Antwort.
  */
+import type { CorePlugins } from '../../../shared/plugins'
 import { Failed } from '../../../shared/failure'
 import type { Entry } from '../../../shared/contract/define'
 import { serviceContributions } from './service-contributions'
@@ -24,7 +25,7 @@ import { capabilities, type ImplOf, type MainCapabilityName } from '../../../sha
 import type { CapabilitySpec } from '../../../shared/capabilities/define'
 import type { Disposable } from '../../ports/disposable'
 import type { AppRouter } from '../sender'
-import type { MainContributions } from './contributions'
+import type { MainContributions, WorkCount } from './contributions'
 
 type Handler = (input: unknown, sender: never) => unknown
 
@@ -89,13 +90,23 @@ type Contribution<O, C> = C extends (...args: infer A) => infer R
   ? { bivariant(own: O, ...args: A): R }['bivariant']
   : { bivariant(own: O): C | undefined }['bivariant']
 
-/**
- * Die Beiträge eines Haupt-Teils als Satz von Funktionen mit `own` als erstem Argument (erweiterungen/19): Welche er
- * bietet, steht ohne Code fest.
- */
-export type Contributes<O> = {
+type ContributionsOf<O> = {
   readonly [K in keyof MainContributions]?: Contribution<O, NonNullable<MainContributions[K]>>
+} & {
+  /** Je laufender Arbeit aus `running` und `switchOffWork` eine Kennung, je neuem Versuch eine neue. */
+  readonly switchOffKeys?: Contribution<O, NonNullable<WorkCount['keys']>>
 }
+
+type WorkOf<O> =
+  | { readonly running?: never; readonly switchOffWork?: never }
+  | Required<Pick<ContributionsOf<O>, 'switchOffKeys' | 'closing'>>
+
+/**
+ * Die Beiträge eines Haupt-Teils mit `own` als erstem Argument (erweiterungen/19). Wer in der Kernliste Arbeit
+ * meldet, muss sie benennen und die laufenden Aufträge auch bei gleichem Wortlaut unterscheiden können.
+ */
+export type Contributes<O, Id extends string = string> = ContributionsOf<O> &
+  (Id extends CorePlugins[number]['id'] ? WorkOf<O> : unknown)
 
 /** Antworten eines Teils vor seinem Start, ohne ihn zu starten (die Startseite fragt die Sessions jedes Ordners). */
 export interface IdleContributions {
@@ -179,7 +190,7 @@ export function lazyContributions<O>(
   activate: () => O | undefined,
   idle: IdleContributions = {}
 ): MainContributions {
-  const { running, closing, keepsAlive, tray, trayArrived } = contributes
+  const { running, switchOffKeys, closing, keepsAlive, tray, trayArrived } = contributes
   const { ownSessions, environmentOpened, windowOpened } = contributes
   const none: ReadonlySet<SessionId> = new Set()
   const facade: MainContributions = {}
@@ -210,5 +221,8 @@ export function lazyContributions<O>(
     facade.windowOpened = (root) =>
       ifStarted(activate(), (own) => windowOpened(own, root), { dispose: () => undefined })
   serviceContributions(contributes, started, activate, facade)
+  // Die Kennungen gehören zur Zählung und umfassen auch Arbeit, die nur beim Abschalten endet.
+  const count = facade.running ?? facade.switchOffWork
+  if (count && switchOffKeys) count.keys = () => ifStarted(started(), switchOffKeys, [])
   return facade
 }

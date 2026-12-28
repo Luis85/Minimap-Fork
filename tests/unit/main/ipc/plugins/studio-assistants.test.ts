@@ -30,6 +30,10 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeLocalToolHost } from '@tests/fakes/local-tool-host'
 import { routeHarness } from '@tests/support/route-harness'
 import { deferred } from '@tests/support/deferred'
+import * as v from 'valibot'
+import { app } from '@src/shared/contract/app'
+import { createTurns } from '@src/main/ipc/plugins/studio-assistants/turns'
+import { createSwitchOff } from '@src/main/ipc/plugins/switch-off'
 
 const environment = absolutePath('/projekt')
 const env = { path: environment, name: 'Projekt' }
@@ -168,4 +172,76 @@ describe('Assistenten des Studios am Schalter (erweiterungen/31)', () => {
     expect(await result).toEqual({ reason: 'cancelled' })
     expect(work()).toEqual([])
   })
+})
+
+it('Teilaufgaben mit demselben Abbruch haben getrennte Kennungen', () => {
+  const turns = createTurns()
+  const stop = new AbortController()
+  const done = turns.track(stop)
+  const first = turns.keys()
+  expect(first).toHaveLength(1)
+  done()
+  turns.track(stop)
+  expect(turns.keys()).toHaveLength(1)
+  expect(turns.keys()).not.toEqual(first)
+  turns.dispose()
+})
+
+it('beim Speichern beginnt ein neuer Zug desselben Interviews und hält das Abschalten des Studios auf', async () => {
+  const { call, contributions, guests, turn, work } = started()
+  expect(contributions.switchOffSnapshotOf('studio-assistants')).toEqual([])
+  expect(guests.register).not.toHaveBeenCalled()
+  await call(interviews.save, { environment, state, revision: 0 }, page)
+  const ask = () => call(interviews.ask, { environment, id, revision: 1 }, page)
+  const first = ask()
+  await turn.started
+  const before = work()
+  const next = pausedProvider()
+  const scopes = createConnectionScopes(vi.fn())
+  const sender = fakePage(21)
+  const save = deferred<number>()
+  const askSwitchOff = vi.fn(async () => true)
+  const { mayDisable, panesAnswered } = createSwitchOff({
+    contributions,
+    scopes,
+    registry: { environmentPages: () => [{ page: sender, environment: env }], focusPage: vi.fn() },
+    dialog: { message: vi.fn() },
+    quit: { askSwitchOff }
+  })
+  const steps: string[] = []
+  sender.send.mockImplementation((_channel, value) => {
+    const { requestId, step } = v.parse(app.pluginLeaving.value, value)
+    if (!step) throw new Error('Schritt fehlt')
+    steps.push(step.kind)
+    if (step.kind === 'ask') panesAnswered(requestId, true, sender, 'prepared')
+    if (step.kind === 'save') save.resolve(requestId)
+  })
+  try {
+    const result = mayDisable('design-studio', sender)
+    const request = await Promise.race([save.promise, result])
+    if (typeof request !== 'number') throw new Error('Speicherauftrag fehlt')
+    turn.finish()
+    await first
+    turn.provider.turns.startTurn = next.provider.turns.startTurn
+    const second = ask()
+    const signal = await Promise.race([next.started, second])
+    if (!(signal instanceof AbortSignal)) throw new Error('Zweiter Interviewzug fehlt')
+    expect(work()).toEqual(before)
+    panesAnswered(request, true, sender)
+    await expect(result).resolves.toBe(false)
+    expect(steps).toEqual(['ask', 'save', 'abort'])
+    expect(askSwitchOff).toHaveBeenCalledExactlyOnceWith(
+      sender,
+      messages().studio.title,
+      [`${messages().studioAssistants.title} · ${messages().studioAssistants.closing(1)}`],
+      expect.anything()
+    )
+    expect(signal.aborted).toBe(false)
+    next.finish()
+    await second
+  } finally {
+    turn.finish()
+    next.finish()
+    scopes.dispose()
+  }
 })
