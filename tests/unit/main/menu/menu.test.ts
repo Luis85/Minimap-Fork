@@ -364,32 +364,42 @@ describe('installMenu', () => {
 })
 
 describe('Updates im Menü (updates/04)', () => {
-  function withUpdates(state: UpdateState) {
+  function withUpdates(state: UpdateState, unpacked = false) {
     const { parts, native, settings } = menuParts()
     const message = vi.fn<MenuParts['host']['dialog']['message']>().mockResolvedValue(0)
-    const displayState = vi.fn(async () => state)
+    const snapshot = vi.fn(() => state)
     const check = vi.fn<(manual?: boolean) => Promise<UpdateState>>().mockResolvedValue(state)
     const menu = installMenu({
       ...parts,
       claudeCalls: { run: vi.fn().mockRejectedValue(new Error()) },
       host: { ...parts.host, dialog: { ...parts.host.dialog, message } },
-      updates: { state: () => state, check, displayState }
+      updates: { state: () => state, check, snapshot, unpacked }
     })
     const actions = native.menus.setAppMenu.mock.calls[0]![0] as MenuActions
     const run = (id: Parameters<MenuActions['run']>[1], checked = false) => actions.run({ page: null, checked }, id)
-    return { parts, native, settings, message, check, menu, run, displayState }
+    return { parts, native, settings, message, check, menu, run, snapshot }
   }
 
-  it('liest den aktuellen Aufschub vor dem Öffnen von Über neu', async () => {
-    const { displayState, run, message, menu } = withUpdates({ status: 'idle', checked: false })
-    displayState.mockResolvedValue({
+  it('zeigt den letzten Messwert in Über und bei der Suche ohne Wartezeit', async () => {
+    const { snapshot, run, message, menu, check } = withUpdates({
       status: 'ready',
       release: { version: '2.0.0', notes: '', url: '', date: '', mode: 'download' },
       deferred: 'busy'
     })
     run('about')
+    run('check-updates')
+    await vi.waitFor(() => expect(message).toHaveBeenCalledTimes(2))
+    expect(snapshot).toHaveBeenCalledTimes(2)
+    expect(check).not.toHaveBeenCalled()
+    for (const [, options] of message.mock.calls) expect(options.detail ?? options.message).toContain('liefen noch')
+    menu.dispose()
+  })
+
+  it('erklärt in Über, warum die entpackte Linux-Fassung keine Updates erhält', async () => {
+    const { run, message, menu } = withUpdates({ status: 'off' }, true)
+    run('about')
     await vi.waitFor(() => expect(message).toHaveBeenCalledOnce())
-    expect(message.mock.calls[0]![1].detail).toContain('liefen noch')
+    expect(message.mock.calls[0]![1].detail).toContain('Updates: aus (kein AppImage)')
     menu.dispose()
   })
 

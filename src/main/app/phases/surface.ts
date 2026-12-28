@@ -81,8 +81,21 @@ export function composeSurface(
       steps: () => {
         const steps = lifecycle.quitSteps()
         // Nach dem Abbau der Dienste, solange das System noch eine Abmeldung melden kann.
-        if (!hosted.restarting() && updates.state().status === 'ready')
+        if (!hosted.restarting() && updates.state().status === 'ready') {
+          // Ab will-quit fehlt das letzte Browserfenster. Auch während der vorherigen Schritte
+          // darf eine Abmeldeanfrage nicht verloren gehen. Der Empfänger lebt bis dispose.
+          if (platform.id === 'win32') {
+            if (!shell.watchSessionEnd) return steps
+            const cancel = () => updates.sessionEnd(true)
+            try {
+              own(shell.watchSessionEnd('win32', cancel, cancel))
+            } catch (error) {
+              log.error('updates.sessionEnd', error)
+              return steps
+            }
+          }
           steps.splice(-1, 0, { name: 'updates.install', limitMs: 20_000, run: updates.finish })
+        }
         return steps
       },
       openEnvironments: opener.openEnvironments,

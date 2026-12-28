@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Bereits auf der Startseite verfügbar. Die Knöpfe der Umgebung belegen erst später die drei Plätze. */
-import { computed, defineAsyncComponent, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import type { Environment } from '../../../../shared/environment'
 import { altAlone } from '../../terminal/alt-alone'
 import { api } from '../../app/api'
@@ -25,6 +25,12 @@ const searchTitle = computed(() => t.value.search.openTitle(keyLabel(commandKeys
 /** Unter macOS steht das Menü in der Menüleiste des Systems, links die Ampel. */
 const mac = api.host.id === 'darwin'
 const menuButton = useTemplateRef('menuButton')
+const searchButton = useTemplateRef('searchButton')
+
+/** Beim erneuten Prüfen verschwindet der Auslöser. Die Suche bleibt auch auf der Startseite erreichbar. */
+function focusAfterRetry() {
+  void nextTick(() => searchButton.value?.focus())
+}
 /** Ein Fenster ohne Fokus nimmt seine Titelzeile zurück. */
 const active = ref(true)
 
@@ -97,7 +103,7 @@ if (!mac) {
       <slot name="side" />
     </div>
     <slot />
-    <UpdateEntry v-if="updates.visible" :inert="drawerOpen" :class="{ alone: !environment }" />
+    <UpdateEntry v-if="updates.visible" @retry="focusAfterRetry" :inert="drawerOpen" :class="{ alone: !environment }" />
     <!-- Das Whiteboard (app-whiteboards/02), auch auf der Startseite. Der Fokus bleibt beim Klick, wo er ist. -->
     <button
       type="button"
@@ -130,6 +136,7 @@ if (!mac) {
     <!-- Die Suche (suche/02): direkt vor der rechten Seitenleiste, auch auf der Startseite. -->
     <button
       type="button"
+      ref="searchButton"
       class="bar-button app-search-toggle"
       :class="{ alone: !environment }"
       :aria-label="t.search.open"

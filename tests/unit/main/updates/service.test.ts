@@ -185,3 +185,27 @@ it('liefert sofort den bekannten Stand und reicht eine gemeinsame Prozessmessung
   held.resolve(['minimap.exe'])
   await vi.waitFor(() => expect(changed).toHaveBeenLastCalledWith({ status: 'ready', release, deferred: 'busy' }))
 })
+
+it('prüft beim Einschalten der Vorabversionen sofort, wenn die Automatik an ist', async () => {
+  const { service, port, prereleases, automatic } = setup()
+  prereleases.mockReturnValue(true)
+  automatic.mockReturnValue(false)
+  service.channelChanged()
+  expect(port.check).not.toHaveBeenCalled()
+  automatic.mockReturnValue(true)
+  service.channelChanged()
+  expect(port.check).toHaveBeenCalledExactlyOnceWith(true)
+  await service.check()
+})
+
+it('holt den Kanalwechsel nach einer laufenden Prüfung der stabilen Version nach', async () => {
+  const { service, port, prereleases } = setup()
+  const first = deferred<{ value: null }>()
+  port.check.mockReturnValueOnce(first.promise)
+  const result = service.check()
+  prereleases.mockReturnValue(true)
+  service.channelChanged()
+  first.resolve({ value: null })
+  await result
+  await vi.waitFor(() => expect(port.check.mock.calls).toEqual([[false], [true]]))
+})

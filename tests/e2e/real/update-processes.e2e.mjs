@@ -6,7 +6,7 @@ import { cp, mkdir, readFile, rename, rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { basename, dirname, join, resolve } from 'node:path'
 import { definedEnvironment } from '../support/app-process.mjs'
-import { e2eRoot, expect, restartApp, test } from '../support/harness.mjs'
+import { e2eRoot, expect, page, restartApp, test } from '../support/harness.mjs'
 
 const bin = join(e2eRoot, 'update-bin')
 const program = join(bin, 'Minimap.exe')
@@ -56,8 +56,8 @@ test(
   'Minimap beenden › Windows unterscheidet den eigenen Absturzmelder vom Agentenserver',
   { tag: '@nur-windows' },
   async () => {
-    // Drei Neustarts, davon zwei mit PowerShell in will-quit und einer nach der Terminal-Session aus start.e2e.
-    test.setTimeout(120_000)
+    // Vier Neustarts, davon drei mit PowerShell in will-quit.
+    test.setTimeout(150_000)
     const electron = String(createRequire(import.meta.url)('electron'))
     await rm(bin, { recursive: true, force: true, maxRetries: 5 })
     await rm(report, { force: true })
@@ -78,13 +78,21 @@ test(
       try {
         const pid = transport.pid
         expect(pid).toBeGreaterThan(0)
-        await restartApp()
+        await restartApp({ args: [...measuring.args, '--measure-update-logoff'] })
         await client.ping()
         expect(transport.pid).toBe(pid)
         await verify(['Minimap.exe'])
       } finally {
         await client.close()
       }
+    })
+    await test.step('Abmeldung beim Prüfen verhindert die Installation und der Wartehinweis schließt sich', async () => {
+      const file = join(e2eRoot, 'profile', 'update-logoff.json')
+      await rm(file, { force: true })
+      await expect(page().locator('.update-entry')).toContainText('0.2.0')
+      await restartApp()
+      expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ queried: true, stopped: true, closed: true })
+      await rm(file)
     })
     await rm(bin, { recursive: true, force: true, maxRetries: 5 })
   }

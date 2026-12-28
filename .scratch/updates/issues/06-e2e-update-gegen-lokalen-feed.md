@@ -37,3 +37,15 @@ Die Windows-Probe trennt zwei Aufrufe. Claude nutzt den stdio-Server der Hauptan
 - [ ] Beim ersten Start der bisherigen Fassung erscheint genau einmal ein Hinweis mit Link zur Release-Seite. Weiteres Vorgehen in [08](08-abbruch-nach-installer-uebergabe.md).
 
 Die Messwerte der echten Pakete stehen bis zum Lauf auf den CI-Rechnern aus.
+
+- [ ] Bei laufendem Windows-Installer vor dem Austausch die bisherige Fassung öffnen. Profil und Versionshinweis prüfen. Der Test-Installer beendet sich anschließend kontrolliert.
+- [ ] Am echten Windows-Fenster beim Beenden die Abmeldeanfrage während der Prozessmessung zustellen. Es darf keine Installation folgen. Den sichtbaren Wartehinweis und sein selbstständiges Schließen nachweisen. Nur das eigene Testfenster empfängt die Nachricht, der Rechner bleibt an.
+- [ ] In den Details den Ausschnitt aus dem GitHub-Atom-Eintrag der Beta 9 als gerenderte Liste mit Hervorhebung und verlinktem Code prüfen.
+- [ ] Unter Linux in den abgesicherten Start wechseln und wieder zurück. Alle drei Prozesse müssen dieselbe AppImage-Datei starten und denselben gespeicherten Profilwert lesen.
+- [ ] Die Installation beim normalen Beenden unter Linux mit anschließendem Start des neuen AppImage prüfen.
+
+### Stand der Messung am 28.12.2026
+
+Im Fork-Lauf 52378707218 auf dem Stand von `cc055bbff6` baute Linux die Pakete. Der lokale Bau stellte keine Anfrage, die Release-Fassung fand und lud das Update und wies das nachträglich entfernte Paket ab. Bis zum Ende der dreiminütigen Wartezeit meldete sich keine neue Instanz. Unter Windows fehlte schon vor dem Installieren der Registry-Zweig für die Deinstallation. Die Wiederholung mit den Korrekturen steht aus.
+
+Die Probe liest einen zuvor gespeicherten Wert im vorgegebenen Testprofil. Ob die App selbst das richtige Standardprofil wählt, bleibt offen. Der Windows-Test der Stufe `real` prüft den nativen Wartehinweis und die Abmeldeanfrage während der Messung mit einem ersetzten Installer. Eine echte Abmeldung während der Installation bleibt offen. Der frühe Start während des Wartens des Installers prüft nur die Zeit vor dem Austausch. Ein Abbruch danach gehört zu 08. Die HTML-Notizen stammen aus dem veröffentlichten Atom-Eintrag, den echten GitHub-Anbieter prüft erst 07.

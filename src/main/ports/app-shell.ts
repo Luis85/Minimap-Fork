@@ -132,8 +132,8 @@ export interface AppShell<IpcEvent extends IpcEventLike = IpcEventLike> {
   showInDock(shown: boolean): void
   info(): AppShellInfo
   whenReady(): Promise<void>
-  /** Nur für den Kern ohne Fenster, nach „bereit“. */
-  watchSessionEnd?(system: 'win32' | 'linux', end: (event?: QuitEvent) => void): Disposable
+  /** Für den Kern ohne Fenster und das Beenden nach dem Schließen des letzten Fensters. */
+  watchSessionEnd?(system: 'win32' | 'linux', end: (event?: QuitEvent) => void, query?: () => void): Disposable
   isReady(): boolean
   readonly ipc: RouterIpc<IpcEvent>
   /**

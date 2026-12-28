@@ -47,7 +47,8 @@ export interface MenuParts {
   menus: MenuHost
   updates?: {
     state(): UpdateState
-    displayState(): Promise<UpdateState>
+    snapshot(): UpdateState
+    unpacked: boolean
     check(manual?: boolean): Promise<UpdateState>
   }
   platform: HostPlatform
@@ -181,7 +182,7 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
     checking = true
     try {
       while (!disposed) {
-        const state = await updates.check(true)
+        const state = updates.state().status === 'ready' ? updates.snapshot() : await updates.check(true)
         if (disposed || state.status === 'off') return
         const text = messages()
         const message = updateStatus(state, text)
@@ -214,7 +215,9 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
       return null
     })
     const text = messages().dialogs.about
-    const status = updateStatus((await updates?.displayState()) ?? { status: 'off' }, messages())
+    const status = updates?.unpacked
+      ? messages().dialogs.updates.unpacked
+      : updateStatus(updates?.snapshot() ?? { status: 'off' }, messages())
     await dialog.message(page, {
       kind: 'info',
       message: text.message,

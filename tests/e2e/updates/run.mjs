@@ -1,13 +1,24 @@
 // Nur auf dem frischen CI-Rechner. Die Paketprobe nutzt die echten Installer und ihren Cache.
 import assert from 'node:assert/strict'
-import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { once } from 'node:events'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { basename, delimiter, dirname, join } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { parse } from 'yaml'
 import { workFolders, seedSmokeProfile, fakeClaude } from '../../../scripts/lib/smoke.mjs'
-import { minimapUninstall, quietUninstall, uninstallEntries } from '../../../scripts/lib/win-install.mjs'
+import { queriedMinimap, quietUninstall } from '../../../scripts/lib/win-install.mjs'
+import { cleanup, preserveEvidence } from './evidence.mjs'
 import { startFeed } from './feed.mjs'
 import { buildPackages } from './packages.mjs'
 import { withPackageCli } from './package-cli.mjs'
@@ -17,7 +28,7 @@ assert.ok(process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMEN
 assert.ok(windows || process.platform === 'linux')
 function entry() {
   const path = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall'
-  return minimapUninstall(uninstallEntries(execFileSync('reg', ['query', path, '/s'], { encoding: 'utf8' })))
+  return queriedMinimap(spawnSync('reg', ['query', path, '/s'], { encoding: 'utf8' }))
 }
 if (windows) assert.equal(entry(), undefined)
 const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'updates-')))
@@ -52,7 +63,12 @@ const signal = (name) =>
   waitFor(name, () => existsSync(join(folder, name)) && readFileSync(join(folder, name), 'utf8').length > 0)
 
 function install(file) {
-  if (!windows) return { exe: file, remove: async () => {} }
+  if (!windows) {
+    // Ein Update darf die installierte Kopie ersetzen. Das Original dient nur zum Vergleich.
+    const exe = join(mkdtempSync(join(folder, 'installed-')), basename(file))
+    copyFileSync(file, exe)
+    return { exe, remove: async () => {} }
+  }
   execFileSync(file, ['/S'])
   const uninstall = quietUninstall(entry())
   if ('problem' in uninstall) throw new Error(uninstall.problem)
@@ -70,7 +86,7 @@ function alive(pid) {
     process.kill(pid, 0)
     return true
   } catch (error) {
-    if (error.code !== 'ESRCH') throw error
+    if (!(error instanceof Error && 'code' in error && error.code === 'ESRCH')) throw error
     return false
   }
 }
@@ -83,10 +99,18 @@ async function ended(child) {
 async function launch(exe, action, probe) {
   const child = spawn(exe, [], { env: { ...env, TEST_UPDATE_ACTION: action }, stdio: 'inherit' })
   try {
+    await once(child, 'spawn')
     await probe(child)
     await ended(child)
-  } finally {
-    if (child.exitCode === null && child.signalCode === null) child.kill()
+  } catch (error) {
+    // Auch nach einer Übergabe können eine neue oder die wiederhergestellte Fassung laufen.
+    // Nur die Wegwerfpakete dieser Probe lesen diesen Auftrag aus ihrem eigenen Ordner.
+    await cleanup(() => writeFileSync(join(folder, 'stop-apps'), 'ok'))
+    await cleanup(async () => {
+      await pause(750)
+      if (child.exitCode === null && child.signalCode === null) child.kill()
+    })
+    throw error
   }
 }
 
@@ -95,7 +119,7 @@ async function run(file, probe) {
   try {
     await launch(installed.exe, 'restart', (child) => probe(installed.exe, child))
   } finally {
-    await installed.remove()
+    await cleanup(installed.remove)
   }
 }
 
@@ -106,7 +130,8 @@ const read = (name) => readFileSync(join(folder, name), 'utf8')
 function withdraw(resources, file) {
   const { updaterCacheDirName } = parse(readFileSync(join(resources, 'app-update.yml'), 'utf8'))
   assert.match(updaterCacheDirName, /^[a-zA-Z0-9_-]+$/)
-  const base = windows ? env.LOCALAPPDATA : env.XDG_CACHE_HOME || join(homedir(), '.cache')
+  const base = windows ? process.env.LOCALAPPDATA : process.env.XDG_CACHE_HOME || join(homedir(), '.cache')
+  assert.ok(base)
   const pending = join(base, updaterCacheDirName, 'pending')
   const info = JSON.parse(readFileSync(join(pending, 'update-info.json'), 'utf8'))
   assert.equal(info.fileName, basename(file))
@@ -163,14 +188,57 @@ async function abortedInstaller(exe) {
   )
 }
 
+// Der Installer steht unmittelbar vor dem Austausch. Ein früher Start sieht noch das alte
+// Paket. Er darf weder die Installation erneut anstoßen noch Profildaten verlieren.
+async function duringInstallation(exe) {
+  for (const name of ['abort-ready', 'abort-install']) rmSync(join(folder, name))
+  await launch(exe, 'abort', async () => {
+    await signal('abort-ready')
+    writeFileSync(join(folder, 'hold-installer'), 'ok')
+    writeFileSync(join(folder, 'abort-install'), 'ok')
+    await signal('installer-running')
+  })
+  try {
+    await launch(exe, 'during-install', () => signal('during-install'))
+    assert.equal(read('during-install'), '0.1.1')
+    assert.ok(existsSync(join(folder, 'installer-running')))
+  } finally {
+    await cleanup(() => writeFileSync(join(folder, 'stop-installer'), 'ok'))
+    await cleanup(() => signal('installer-ended'))
+  }
+  assert.equal(entry()?.values.DisplayVersion, '0.1.1')
+  console.log('Start bei laufendem Installer vor dem Austausch zeigt den Versionshinweis.')
+}
+
+async function safeMode(file) {
+  const { exe } = install(file)
+  await launch(exe, 'safe-mode', async (child) => {
+    const pids = new Set()
+    for (const name of ['safe-start', 'safe-entered', 'safe-returned']) {
+      await signal(name)
+      const { image, pid } = JSON.parse(read(name))
+      assert.equal(image, exe)
+      assert.ok(Number.isSafeInteger(pid) && pid > 0 && !pids.has(pid))
+      if (!pids.size) assert.equal(pid, child.pid)
+      pids.add(pid)
+      await waitFor('Ende des Prozesses nach ' + name, () => !alive(pid))
+    }
+  })
+  console.log('AppImage im abgesicherten Start und wieder im normalen Modus geöffnet.')
+}
+
 async function failures(packages) {
   const installed = install(packages.old)
   try {
     writeFileSync(join(profile, 'probe.txt'), project)
+    if (!windows) await safeMode(packages.old)
     await rejectedInstallation(installed.exe, packages.new)
-    if (windows) await abortedInstaller(installed.exe)
+    if (windows) {
+      await abortedInstaller(installed.exe)
+      await duringInstallation(installed.exe)
+    }
   } finally {
-    await installed.remove()
+    await cleanup(installed.remove)
   }
 }
 
@@ -190,6 +258,8 @@ function isolated(name) {
 async function expectDeferral(child, action, pid) {
   writeFileSync(join(folder, action + '-quit'), 'ok')
   await ended(child)
+  // NSIS läuft versetzt zur App an. Den Helfer während dieser Frist offenhalten.
+  await pause(5000)
   assert.ok(alive(pid), 'Der Installer hat den laufenden Prozess beendet')
   assert.equal(entry()?.values.DisplayVersion, '0.1.1')
 }
@@ -209,13 +279,15 @@ async function deferredInstallation(packages) {
       try {
         await expectDeferral(child, 'defer', agent.pid)
       } finally {
-        await agent.stop()
+        await cleanup(agent.stop)
       }
     })
     const before = feed.manifests()
+    const downloads = feed.downloads()
     await launch(exe, 'recheck', async () => {
       await signal('recheck-ready')
       assert.ok(feed.manifests() > before, 'Der Neustart muss den Feed erneut prüfen')
+      assert.equal(feed.downloads(), downloads, 'Die erneute Prüfung darf das Paket nicht neu laden')
       writeFileSync(join(folder, 'recheck-quit'), 'ok')
     })
     await waitFor('NSIS-Installation beim Beenden', () => entry()?.values.DisplayVersion === packages.target)
@@ -223,16 +295,24 @@ async function deferredInstallation(packages) {
     assert.equal(readFileSync(join(folder, 'normal-updated'), 'utf8'), packages.target)
     console.log('Aufschub mit Paket-CLI und mit MCP-Server einzeln bestätigt, danach Installation beim Beenden.')
   } finally {
-    await installed.remove()
+    await cleanup(installed.remove)
   }
 }
 
-let gate
+function downloadGate() {
+  let resolve = () => {}
+  const promise = new Promise((done) => {
+    resolve = () => done(undefined)
+  })
+  return { resolve, promise }
+}
+/** @type {{current?: ReturnType<typeof downloadGate>}} */
+const gate = {}
 const feed = await startFeed(async () => {
-  if (gate) await gate.promise
+  await gate.current?.promise
 })
 try {
-  const packages = buildPackages({ folder, project, profile, url: feed.url })
+  const packages = await buildPackages({ folder, project, profile, url: feed.url })
   const next = dirname(packages.new)
   feed.serve(next, true)
   await run(packages.local, () => signal('local'))
@@ -245,45 +325,80 @@ try {
   feed.serve(next, false)
   await failures(packages)
   feed.serve(next, true)
-  const before = feed.manifests()
-  await run(packages.old, async (exe, child) => {
-    await signal('checksum')
-    assert.ok(feed.manifests() > before)
-    feed.serve(next, false, true)
-    writeFileSync(join(folder, 'interrupt'), 'ok')
-    await signal('interrupted')
-    assert.ok(feed.interruptions() > 0, 'Der Abbruch muss Nutzdaten des Pakets betreffen')
-    gate = Promise.withResolvers()
-    feed.serve(next, false)
-    writeFileSync(join(folder, 'retry'), 'ok')
-    await signal('loading')
-    gate.resolve()
-    await signal('ready')
-    const agent = windows ? await claudeServer(exe) : undefined
-    try {
-      writeFileSync(join(folder, 'install'), 'ok')
-      await signal('confirmed')
-      await ended(child)
-      const old = Number(readFileSync(join(folder, 'original'), 'utf8'))
-      assert.ok(Number.isSafeInteger(old) && old > 0)
-      await waitFor('Ende des alten Hauptprozesses', () => !alive(old))
-      await signal('arrived')
-      const pid = Number(readFileSync(join(folder, 'arrived'), 'utf8'))
-      assert.ok(Number.isSafeInteger(pid) && pid > 0 && pid !== old && alive(pid))
-      writeFileSync(join(folder, 'old-ended'), 'ok')
-      await signal('updated')
-      assert.equal(readFileSync(join(folder, 'updated'), 'utf8'), packages.target)
-      await waitFor('Ende der aktualisierten App', () => !alive(pid))
-    } finally {
-      await agent?.stop()
-    }
-  })
+  await checksumAndRetry(packages, next)
   console.log('Update über die Rückfrage installiert. Neue Version in „Über Minimap“ bestätigt.')
   if (windows) await deferredInstallation(packages)
+  else await normalAppImage(packages)
+} catch (error) {
+  await cleanup(() => preserveEvidence(folder, profile))
+  throw error
 } finally {
-  gate?.resolve()
-  await feed.close()
-  rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 })
+  gate.current?.resolve()
+  await cleanup(() => feed.close())
+  await cleanup(() => rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 }))
+}
+
+async function normalAppImage(packages) {
+  const { exe } = install(packages.old)
+  await launch(exe, 'normal', async () => {
+    await signal('normal-ready')
+    writeFileSync(join(folder, 'normal-quit'), 'ok')
+  })
+  const updated = join(dirname(exe), basename(packages.new))
+  assert.ok(!existsSync(exe) && existsSync(updated), 'Das neue AppImage muss die alte Fassung ersetzen')
+  await launch(updated, 'normal-result', () => signal('normal-updated'))
+  assert.equal(read('normal-updated'), packages.target)
+}
+
+async function checksumAndRetry(packages, next) {
+  const installed = install(packages.old)
+  const { exe } = installed
+  const before = feed.manifests()
+  try {
+    await launch(exe, 'checksum', () => signal('checksum'))
+    assert.ok(feed.manifests() > before)
+    if (windows) {
+      await pause(5000)
+      assert.equal(entry()?.values.DisplayVersion, '0.1.1')
+    } else {
+      execFileSync('cmp', ['--', packages.old, exe])
+      assert.ok(!existsSync(join(dirname(exe), basename(packages.new))))
+    }
+    await launch(exe, 'retry', async (child) => {
+      await signal('retry-started')
+      assert.equal(read('retry-started'), '0.1.1')
+      feed.serve(next, false, true)
+      writeFileSync(join(folder, 'interrupt'), 'ok')
+      await signal('interrupted')
+      assert.ok(feed.interruptions() > 0, 'Der Abbruch muss Nutzdaten des Pakets betreffen')
+      gate.current = downloadGate()
+      feed.serve(next, false)
+      writeFileSync(join(folder, 'retry'), 'ok')
+      await signal('loading')
+      gate.current.resolve()
+      await signal('ready')
+      const agent = windows ? await claudeServer(exe) : undefined
+      try {
+        writeFileSync(join(folder, 'install'), 'ok')
+        await signal('confirmed')
+        await ended(child)
+        const old = Number(readFileSync(join(folder, 'original'), 'utf8'))
+        assert.ok(Number.isSafeInteger(old) && old > 0)
+        await waitFor('Ende des alten Hauptprozesses', () => !alive(old))
+        await signal('arrived')
+        const pid = Number(readFileSync(join(folder, 'arrived'), 'utf8'))
+        assert.ok(Number.isSafeInteger(pid) && pid > 0 && pid !== old && alive(pid))
+        writeFileSync(join(folder, 'old-ended'), 'ok')
+        await signal('updated')
+        assert.equal(readFileSync(join(folder, 'updated'), 'utf8'), packages.target)
+        await waitFor('Ende der aktualisierten App', () => !alive(pid))
+      } finally {
+        if (agent) await cleanup(agent.stop)
+      }
+    })
+  } finally {
+    await cleanup(installed.remove)
+  }
 }
 
 /** Das nachgebildete Claude hält beim Anhängen den echten Server minimap über stdio offen. */
@@ -297,12 +412,14 @@ async function claudeServer(exe) {
     answer += data
   })
   try {
+    await once(session, 'spawn')
     await waitFor(
       'Claude mit MCP-Server minimap',
       () => answer.includes('Rauchzeichen') && /MCP verbunden \d+\r?\n/.test(answer)
     )
     assert.equal(session.exitCode, null)
-    const pid = Number(/MCP verbunden (\d+)/.exec(answer)[1])
+    const pid = Number(/MCP verbunden (\d+)/.exec(answer)?.[1])
+    assert.ok(Number.isSafeInteger(pid) && pid > 0)
     assert.ok(alive(pid))
     return {
       pid,

@@ -145,7 +145,16 @@ export function updateService({ updater, recovery, automatic, prereleases, chang
     requestRestart,
     restarting: () => restart,
     windowsProcesses: () => updater?.windowsProcesses(),
-    channelChanged: discardPrerelease,
+    channelChanged() {
+      if (!prereleases()) discardPrerelease()
+      else if (automatic()) {
+        if (!running) void check(false)
+        else
+          void running.then(() => {
+            if (prereleases() && automatic() && !stopped && state.status !== 'ready') void check(false)
+          })
+      }
+    },
     sessionEnd(value: boolean) {
       ending = value
     },

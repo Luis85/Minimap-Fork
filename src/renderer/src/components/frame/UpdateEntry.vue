@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useUpdatesStore } from '../../stores/updates'
 
 defineOptions({ inheritAttrs: false })
+const emit = defineEmits<{ retry: [] }>()
+const entry = useTemplateRef('entry')
 const UpdateDetails = defineAsyncComponent(() => import('../dialogs/UpdateDetails.vue'))
 const updates = useUpdatesStore()
 const t = useMessages()
@@ -12,6 +14,18 @@ async function showDetails() {
   await updates.refresh()
   open.value = updates.visible
 }
+async function close() {
+  open.value = false
+  await nextTick()
+  if (document.activeElement === document.body) entry.value?.focus()
+}
+
+function retry() {
+  open.value = false
+  emit('retry')
+  void updates.check()
+}
+
 watch(
   () => updates.visible,
   (visible) => {
@@ -29,6 +43,7 @@ const label = computed(() => {
 <template>
   <button
     v-if="updates.visible"
+    ref="entry"
     v-bind="$attrs"
     type="button"
     class="button quiet update-entry"
@@ -38,7 +53,7 @@ const label = computed(() => {
   >
     {{ label }}
   </button>
-  <Teleport to="body"><UpdateDetails v-if="open && updates.visible" @close="open = false" /></Teleport>
+  <UpdateDetails v-if="open && updates.visible" @close="close" @retry="retry" />
 </template>
 <style scoped>
 .update-entry {

@@ -27,6 +27,10 @@ function installedVersion(read: () => unknown) {
   return undefined
 }
 
+export function releaseBuild(read = installedMetadata) {
+  return installedVersion(read) !== undefined
+}
+
 function writable(path: string) {
   try {
     accessSync(path, constants.W_OK | constants.X_OK)

@@ -56,14 +56,14 @@ it.each([['minimap-inbox.exe'], [undefined]])(
     await service.check()
     port.windowsProcesses.mockResolvedValue(name ? [name] : undefined)
     const message = vi.fn(async () => 0)
-    await restartUpdate(service, { message }, flow)
+    await restartUpdate(service, { message }, () => flow)()
     expect(message).toHaveBeenCalledWith(
       null,
       expect.objectContaining({ detail: expect.stringContaining(name ?? ''), cancelId: 0 })
     )
     expect(service.restarting()).toBe(false)
     message.mockResolvedValue(1)
-    await restartUpdate(service, { message }, flow)
+    await restartUpdate(service, { message }, () => flow)()
     await vi.waitFor(() => expect(app.quitted()).toBe(true))
     expect(port.install).toHaveBeenCalledWith(true, expect.any(Function))
   }
@@ -96,4 +96,16 @@ it('startet bei gescheitertem ausdrücklichem Neustart die alte Version mit Grun
   service.requestRestart(flow.request)
   await vi.waitFor(() => expect(app.quitted()).toBe(true))
   expect(recovery).toHaveBeenCalledWith('checksum')
+})
+
+it('lässt nur eine Neustartabfrage gleichzeitig zu und gibt sie nach Abbruch wieder frei', async () => {
+  const { port, service, flow } = setup()
+  await service.check()
+  port.windowsProcesses.mockResolvedValue(['minimap.exe'])
+  const message = vi.fn(async () => 0)
+  const restart = restartUpdate(service, { message }, () => flow)
+  await Promise.all([restart(), restart()])
+  expect(message).toHaveBeenCalledOnce()
+  await restart()
+  expect(message).toHaveBeenCalledTimes(2)
 })

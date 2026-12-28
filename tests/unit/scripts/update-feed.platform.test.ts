@@ -59,8 +59,14 @@ describe('Lokaler Update-Feed', () => {
         expect(data.sha512).not.toBe(sha512)
         expect(data.files[0].sha512).toBe(data.sha512)
         expect(Buffer.from(data.sha512, 'base64')).toHaveLength(64)
+        if (platform === 'linux') {
+          const map = await fetch(feed.url + name, { headers: { range: 'bytes=-6' } })
+          expect(Buffer.from(await map.arrayBuffer())).toEqual(bytes.subarray(1))
+        }
+        expect(feed.downloads()).toBe(0)
         const download = await fetch(feed.url + name)
         expect(Buffer.from(await download.arrayBuffer())).toEqual(bytes)
+        expect(feed.downloads()).toBe(1)
         expect(readFileSync(join(target, manifest), 'utf8')).toBe(raw)
         feed.serve(target, false)
         expect(await (await fetch(feed.url + manifest)).text()).toBe(raw)
@@ -88,11 +94,14 @@ describe('Lokaler Update-Feed', () => {
         expect(response.headers.get('content-length')).toBe(String(end - start + 1))
         expect(Buffer.from(await response.arrayBuffer())).toEqual(bytes.subarray(start, end + 1))
       }
+      expect(feed.downloads()).toBe(0)
+      expect(Buffer.from(await (await get('bytes=0-0')).arrayBuffer())).toEqual(bytes.subarray(0, 1))
       for (const range of ['7-', '5-2', '-0', '0-1,4-6']) {
         const response = await get('bytes=' + range)
         expect(response.status).toBe(416)
         expect(response.headers.get('content-range')).toBe('bytes */7')
       }
+      expect(feed.downloads()).toBe(1)
     } finally {
       await feed.close()
     }
@@ -112,6 +121,7 @@ describe('Lokaler Update-Feed', () => {
       feed.serve(linux.target, false)
       expect((await fetch(feed.url + win.name)).status).toBe(404)
       expect(feed.requests()).toBe(5)
+      expect(feed.downloads()).toBe(0)
     } finally {
       await feed.close()
     }
@@ -127,8 +137,10 @@ it('trennt eine begonnene Paketübertragung und erlaubt eine vollständige Wiede
     expect(feed.manifests()).toBe(1)
     await expect(fetch(feed.url + name).then((response) => response.arrayBuffer())).rejects.toThrow()
     expect(feed.interruptions()).toBe(1)
+    expect(feed.downloads()).toBe(1)
     feed.serve(target, false)
     expect(Buffer.from(await (await fetch(feed.url + name)).arrayBuffer())).toEqual(bytes)
+    expect(feed.downloads()).toBe(2)
   } finally {
     await feed.close()
   }

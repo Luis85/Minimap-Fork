@@ -13,6 +13,8 @@ export const dialogs: DialogsMessages = {
     crashFolderFailed: 'Could not open the crash reports folder.'
   },
   updates: {
+    preparing: 'Preparing to restart…',
+    restartFailed: 'Could not request a restart.',
     waiting:
       'Before installing the update, Minimap is checking for programs still running from the installation folder.',
     missed: 'Update not installed',
@@ -26,6 +28,7 @@ export const dialogs: DialogsMessages = {
     download: 'Download on GitHub',
     nextQuit:
       'Minimap will install the update when you next quit, once no other programs are running from the installation folder.',
+    unpacked: 'off (not an AppImage)',
     off: 'off (local build)',
     cached: (reason) =>
       reason ? `Update downloaded, not yet verified: ${reason}` : 'Update downloaded, not yet verified',

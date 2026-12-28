@@ -13,10 +13,14 @@ function routes(folder, broken) {
       .map((entry) => entry.name)
   )
   const paths = new Map()
-  function add(name) {
+  function add(name, blockMapSize) {
     if (!files.has(name)) throw new Error(`Update-Datei fehlt: ${name}`)
     const path = join(folder, name)
-    paths.set('/' + name, { path, size: statSync(path).size })
+    const size = statSync(path).size
+    // Im AppImage folgen auf die Nutzdaten die Blockmap und vier Bytes mit ihrer Länge.
+    const trailer = name.endsWith('.AppImage') && blockMapSize ? blockMapSize + 4 : 0
+    const payloadSize = name.endsWith('.blockmap') ? 0 : size - trailer
+    paths.set('/' + name, { path, size, payloadSize })
   }
   for (const [feed, suffix] of Object.entries({ 'latest.yml': '.exe', 'latest-linux.yml': '.AppImage' })) {
     if (!files.has(feed)) continue
@@ -27,13 +31,13 @@ function routes(folder, broken) {
         ? (value.startsWith('A') ? 'B' : 'A') + value.slice(1)
         : value
     )
-    for (const { url } of data.files) {
+    for (const { url, blockMapSize } of data.files) {
       if (!url.endsWith(suffix)) throw new Error(`Falsches Paket in ${feed}`)
-      add(url)
+      add(url, blockMapSize)
       if (suffix === '.exe') add(url + '.blockmap')
     }
     const bytes = broken ? Buffer.from(stringify(data)) : raw
-    paths.set('/' + feed, { bytes, size: bytes.length })
+    paths.set('/' + feed, { bytes, size: bytes.length, payloadSize: 0 })
   }
   if (!paths.size) throw new Error('Kein Update-Manifest gefunden')
   return paths
@@ -51,6 +55,7 @@ function rangeOf(header, size) {
 
 export async function startFeed(beforePackage = async () => {}) {
   let count = 0
+  let downloads = 0
   let interruptions = 0
   let manifests = 0
   let interrupt = false
@@ -75,6 +80,8 @@ export async function startFeed(beforePackage = async () => {}) {
       return
     }
     const { start, end } = range
+    const download = request.method === 'GET' && start < file.payloadSize
+    if (download) downloads++
     if (request.headers.range) {
       response.statusCode = 206
       response.setHeader('Content-Range', `bytes ${start}-${end}/${file.size}`)
@@ -85,7 +92,7 @@ export async function startFeed(beforePackage = async () => {}) {
     else if (file.bytes) {
       manifests++
       response.end(file.bytes.subarray(start, end + 1))
-    } else if (interrupt && !file.path.endsWith('.blockmap') && end > start) {
+    } else if (interrupt && download && end > start) {
       // Keine vollständige Antwort, auch beim Rückfall auf den ganzen Installer.
       // Die echte Länge bleibt angekündigt. Erst nach den ersten Nutzdaten die Verbindung trennen.
       const source = createReadStream(file.path, { start, end: start + Math.min(65535, Math.floor((end - start) / 2)) })
@@ -113,6 +120,7 @@ export async function startFeed(beforePackage = async () => {}) {
       paths = routes(folder, broken)
     },
     requests: () => count,
+    downloads: () => downloads,
     manifests: () => manifests,
     interruptions: () => interruptions,
     async close() {

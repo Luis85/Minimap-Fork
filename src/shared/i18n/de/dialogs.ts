@@ -13,6 +13,8 @@ export const dialogs = {
     crashFolderFailed: 'Der Ordner der Absturzberichte ließ sich nicht öffnen.'
   },
   updates: {
+    preparing: 'Neustart wird vorbereitet …',
+    restartFailed: 'Der Neustart konnte nicht angefordert werden.',
     waiting: 'Minimap prüft vor der Installation, ob noch Programme aus dem Installationsordner laufen.',
     missed: 'Update nicht installiert',
     missedDetail: (version: string) =>
@@ -25,6 +27,7 @@ export const dialogs = {
     download: 'Auf GitHub herunterladen',
     nextQuit:
       'Minimap installiert das Update beim nächsten Beenden, sobald kein anderes Programm aus dem Installationsordner mehr läuft.',
+    unpacked: 'aus (kein AppImage)',
     off: 'aus (lokaler Build)',
     cached: (reason?: string) =>
       reason ? `Update geladen, noch nicht geprüft: ${reason}` : 'Update geladen, noch nicht geprüft',

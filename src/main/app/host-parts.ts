@@ -48,7 +48,7 @@ import { coreConnectionIpc } from '../adapters/electron/core-connection'
 import { electronHostSpawn, extensionHostIpc } from '../adapters/electron/extension-host-port'
 import { relaunchApp } from '../adapters/electron/relaunch'
 import { ownUpdateProcesses, updateWait } from '../adapters/electron/update-processes'
-import { createUpdater } from '../adapters/electron-updater'
+import { createUpdater, releaseBuild } from '../adapters/electron-updater'
 import { electronBrowserHost } from '../adapters/electron/browser-host'
 import { createSourcePolicy } from '../adapters/electron/guest-policy'
 import { createDenyProxy } from '../adapters/electron/guest-proxy'
@@ -158,6 +158,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
+    releaseBuild,
     updateWait,
     updater: (folder, report) => createUpdater(platform.id, undefined, ownUpdateProcesses, folder, report),
     recoverUpdate: () => relaunchApp(process.argv.includes(SAFE_MODE_SWITCH), platform.id),
