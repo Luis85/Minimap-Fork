@@ -1,6 +1,6 @@
 /**
  * Die eine Besonderheit, die ein Pull Request in der Liste nennt (remote-control/315). Die Folge ist die Regel: Was dich
- * braucht, geht allem vor.
+ * braucht, geht allem vor, auch wenn es zugeklappt darunter steht (317).
  */
 import { Bot, CircleAlert, CircleCheck, Clock, Lock } from '@lucide/vue'
 import type { PullRequestsMessages } from '../../../../shared/i18n/de/pull-requests'
@@ -23,17 +23,23 @@ const ready: ReadonlySet<string> = new Set(['review', 'merge'])
 
 export function pullNote(
   pull: Noted,
-  words: PullRequestsMessages,
-  { row, lanes, blocked, blockedBy }: RemoteText['pulls']
+  messages: PullRequestsMessages,
+  { row, blocked, blockedBy }: RemoteText['pulls'],
+  /** Wie viele unter ihm dich brauchen, solange er zugeklappt ist. */
+  below = 0
 ): PullNote | undefined {
   const waits = pullWaits(pull)
+  if (below) {
+    const words = [waits && row.waits[waits], row.waitsBelow(below)]
+    return { text: words.filter(Boolean).join(' · '), icon: CircleAlert, tone: 'yours' }
+  }
   if (waits) return { text: row.waits[waits], icon: ready.has(waits) ? CircleCheck : CircleAlert, tone: 'yours' }
   if (pull.blocked)
     return { text: pull.blockers.length ? blockedBy(pull.blockers.join(', ')) : blocked, icon: Lock, tone: 'quiet' }
-  if (pull.handover === 'running') return { text: lanes.running, icon: Bot, tone: 'quiet' }
+  if (pull.handover === 'running') return { text: row.autopilot.running, icon: Bot, tone: 'quiet' }
   if (pull.chat === 'running') return { text: row.chat, icon: Clock, tone: 'quiet' }
-  if (pull.handover === 'queued') return { text: lanes.queued, icon: Clock, tone: 'quiet' }
+  if (pull.handover === 'queued') return { text: row.autopilot.queued, icon: Clock, tone: 'quiet' }
   // Eine beschädigte Akte hält niemanden auf, sonst nennt sie in der Liste aber nichts.
-  const text = damageWord(pull, words)
+  const text = damageWord(pull, messages)
   return text ? { text, icon: CircleAlert, tone: 'broken' } : undefined
 }

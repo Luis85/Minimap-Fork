@@ -12,24 +12,21 @@ export const remotePulls = {
     closed: 'Geschlossen',
     unknown: 'Unbekannt'
   },
-  /** Wie ein PR im Backlog steht (`pull-list.ts`). */
-  lanes: {
-    question: 'Braucht dich',
-    running: 'Autopilot arbeitet',
-    queued: 'Wartet auf Autopilot',
-    review: 'Zur Prüfung',
-    open: 'Offen'
-  },
   /** Über dem Backlog (`PullFilters.vue`). */
   filter: {
     name: 'Filter und Sortierung',
-    lane: 'Status',
-    stage: 'Stufe',
-    ci: 'Prüfungen',
     sort: 'Sortierung',
+    waiting: 'Braucht dich',
+    stage: 'Stufe',
     clear: 'Filter zurücksetzen'
   },
-  sorts: { status: 'Nach Status', newest: 'Zuletzt geändert', oldest: 'Am längsten unverändert' },
+  /** `short` steht im Knopf, `name` in der Auswahl. */
+  sorts: {
+    activity: { name: 'Letzte Aktivität', short: 'Aktivität' },
+    own: { name: 'Meine Reihenfolge', short: 'Eigene' }
+  },
+  foldAll: 'Alles zuklappen',
+  unfold: 'Wieder aufklappen',
   /** In einer Zeile des Backlogs: ohne Nummer, und warum einer auf dich wartet (`pull-note.ts`). */
   row: {
     noNumber: 'Ohne Nummer',
@@ -41,7 +38,13 @@ export const remotePulls = {
       review: 'Bereit zur Prüfung',
       merge: 'Fertig zum Übernehmen'
     },
-    chat: 'Chat arbeitet'
+    chat: 'Chat arbeitet',
+    autopilot: { running: 'Autopilot arbeitet', queued: 'Wartet auf Autopilot' },
+    below: (count: number): string => `${count} darunter`,
+    /** An einer zugeklappten Zeile. */
+    waitsBelow: (count: number): string =>
+      count === 1 ? '1 darunter braucht dich' : `${count} darunter brauchen dich`,
+    above: (title: string): string => `Unter ${title}`
   },
   /** Davor steht „Backlog“, dahinter das Alter. */
   synced: 'Abgeglichen',
@@ -59,8 +62,6 @@ export const remotePulls = {
   neverSynced: 'Noch nicht abgeglichen',
   noServer: 'Nur auf diesem Rechner',
   fetchFailed: 'Git-Server nicht erreichbar',
-  branches: 'Weitere Branches',
-  distance: ({ ahead, behind }: { ahead: number; behind: number }): string => `${ahead} voraus, ${behind} zurück`,
   ci: { passed: 'Prüfungen bestanden', failed: 'Prüfung fehlgeschlagen', pending: 'Prüfungen laufen' },
   blocked: 'Blockiert',
   blockedBy: (refs: string): string => `Blockiert durch ${refs}`,

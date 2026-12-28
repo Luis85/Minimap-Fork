@@ -91,65 +91,45 @@ describe('Liste', () => {
     expect(computer.reads.filter((path) => path.startsWith('/pull/'))).toEqual([])
   })
 
-  it('ordnet nach Geschehen, ohne die Zahl der Tickets, und behält das Projekt auf dem Weg in einen und zurück', async () => {
+  it('zeigt alle in einer Liste, ohne Gruppen, und behält das Projekt auf dem Weg in einen und zurück', async () => {
     csv()
     computer.addPull({ id: 'b', title: 'Import', handover: 'running', progress: { built: 2, total: 5 }, quietMs: 9 })
-    computer.addPull({ id: 'c', title: 'Suche', handover: 'question' })
+    computer.addPull({ id: 'c', title: 'Suche', handover: 'question', quietMs: 90 })
     computer.addPull({ id: 'f', title: 'Kasse', project: 'shop' })
-    computer.addPull({ id: 'd', title: 'Druck', handover: 'queued' })
-    computer.addPull({ id: 'e', title: 'Hilfe', review: true })
     const page = await pairedPage()
     await openTab(page, 'Backlog')
-    expect(page.findAll('.master h2').map((group) => group.text())).toEqual([
-      'Braucht dich · 1',
-      'Autopilot arbeitet · 1',
-      'Wartet auf Autopilot · 1',
-      'Zur Prüfung · 1',
-      'Offen · 1'
-    ])
-    expect(titles(page)).toEqual(['Suche', 'Import', 'Druck', 'Hilfe', 'CSV-Export'])
+    expect(page.find('.master h2').exists()).toBe(false)
+    expect(titles(page)).toEqual(['Import', 'Suche', 'CSV-Export'])
     expect(page.get('.master').text()).not.toContain('Tickets')
     computer.pullViews.set('a', { row: computer.pulls.rows[0]!, view: local })
     await page.findAll('[data-slot=row]').at(-1)!.trigger('click')
     await settle()
     await page.get('.back').trigger('click')
     await settle()
-    expect(titles(page)).toEqual(['Suche', 'Import', 'Druck', 'Hilfe', 'CSV-Export'])
+    expect(titles(page)).toEqual(['Import', 'Suche', 'CSV-Export'])
   })
 
-  it('filtert nach Status und CI, sortiert als eine Liste und behält beides über die anderen Reiter', async () => {
+  it('sortiert nach Aktivität oder eigener Reihenfolge und bietet nur Stufen an, die vorkommen', async () => {
     csv()
-    computer.addPull({ id: 'b', title: 'Import', handover: 'running', ci: 'passed', quietMs: 9 })
-    computer.addPull({ id: 'c', title: 'Suche', handover: 'question', ci: 'passed', quietMs: 90_000_000 })
+    computer.addPull({ id: 'b', title: 'Import', place: 1, quietMs: 9 })
+    computer.addPull({ id: 'c', title: 'Suche', place: 0, quietMs: 90 })
     const page = await pairedPage()
     await openTab(page, 'Backlog')
-    const pick = async (name: string, value: string) => {
-      await page.get(`.master select[aria-label="${name}"]`).setValue(value)
-      await settle()
-    }
-    const options = page.get('select[aria-label="Status"]').findAll('option')
-    expect(options.map((item) => item.text())).toEqual([
-      'Alle',
-      'Braucht dich · 1',
-      'Autopilot arbeitet · 1',
-      'Offen · 1'
-    ])
-    // Zur Wahl steht nur, was vorkommt.
-    const stages = page.get('select[aria-label="Stufe"]').findAll('option')
-    expect(stages.map((item) => item.text())).toEqual(['Alle', 'Design'])
-    await pick('Prüfungen', 'passed')
-    await pick('Sortierung', 'oldest')
-    expect(titles(page)).toEqual(['Suche', 'Import'])
-    expect(page.find('.master h2').exists()).toBe(false)
-    expect(page.get('[data-slot=row-note]').text()).toBe('Wartet auf deine Antwort')
+    const options = (name: string) =>
+      page
+        .get(`.master select[aria-label="${name}"]`)
+        .findAll('option')
+        .map((item) => item.text())
+    expect(options('Sortierung')).toEqual(['Letzte Aktivität', 'Meine Reihenfolge'])
+    expect(options('Stufe')).toEqual(['Alle', 'Design'])
+    // Zwischen „Arbeit“ und „Features“ wechselt erst, wer Features hat (325).
+    expect(page.findAll('.master select')).toHaveLength(2)
+    expect(titles(page)).toEqual(['Import', 'Suche', 'CSV-Export'])
+    await page.get('.master select[aria-label="Sortierung"]').setValue('own')
+    expect(titles(page)).toEqual(['CSV-Export', 'Suche', 'Import'])
     await openTab(page, 'Chats')
     await openTab(page, 'Backlog')
-    expect(titles(page)).toEqual(['Suche', 'Import'])
-    await pick('Status', 'open')
-    expect(page.get('.master').text()).toContain('Keine Treffer')
-    await click(page, 'Filter zurücksetzen')
-    expect(titles(page)).toEqual(['Suche', 'Import', 'CSV-Export'])
-    expect(page.find('[aria-label="Filter zurücksetzen"]').exists()).toBe(false)
+    expect(titles(page)).toEqual(['CSV-Export', 'Suche', 'Import'])
   })
 
   it('beginnt im Kopf eine Idee und führt zurück in die Liste', async () => {
@@ -235,25 +215,6 @@ describe('Liste', () => {
     expect(page.get('fetchedMs' in state ? '[data-slot=sync]' : '[data-slot=sync-problems]').text()).toBe(words)
     expect(page.find('[aria-label="Abgleichen"]').exists()).toBe(true)
     expect(page.text()).toContain('Keine Arbeit')
-    expect(page.find('[data-slot=branches]').exists()).toBe(false)
-  })
-
-  it('nennt eingeklappt die Branches ohne Pull Request des gewählten Projekts, die jüngsten zuerst', async () => {
-    csv()
-    computer.addPull({ id: 'b', title: 'Import', project: 'shop' })
-    const branch = { project: 'minimap', ahead: 2, behind: 7 }
-    computer.pulls.branches.push(
-      { ...branch, name: 'alt', quietMs: 3 * 60_000 },
-      { ...branch, name: 'fremd', project: 'shop', quietMs: 2 * 60_000 },
-      { ...branch, name: 'neu', quietMs: 60_000 }
-    )
-    const page = await pairedPage()
-    await click(page, 'Backlog')
-    const group = page.get('[data-slot=branches]')
-    expect(group.attributes('open')).toBeUndefined()
-    expect(group.get('summary').text()).toBe('Weitere Branches · 2')
-    expect(group.findAll('[data-slot=branch]').map((name) => name.text())).toEqual(['neu', 'alt'])
-    expect(group.get('li').text()).toMatch(/2 voraus, 7 zurück.*vor 1 Min/)
   })
 
   it('sieht mehrmals je Minute selbst nach, aber nur solange der Reiter offen ist', async () => {

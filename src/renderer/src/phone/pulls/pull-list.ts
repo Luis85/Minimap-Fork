@@ -1,66 +1,41 @@
 /**
- * Was das Backlog zeigt und in welcher Folge (remote-control/19, 48): erst die Filter, dann die Sortierung. Hier steht
- * die ganze Regel: Wer die Liste anders ordnen will, ändert nur diese Datei.
+ * Was das Backlog zeigt (remote-control/19, 48, 317): ein Baum in der gewählten Folge (`tree-list.ts`), mit dem Schalter
+ * oder einer Stufe eine flache Liste. Wer die Liste anders ordnen will, ändert nur diese beiden Dateien.
  */
-import { pullNeedsYou, type RemoteBranch, type RemotePull, type RemotePullList } from '../../../../shared/remote/pulls'
-
-export const lanes = ['question', 'running', 'queued', 'review', 'open'] as const
-export type Lane = (typeof lanes)[number]
-
-/** `status`: in Gruppen nach Geschehen. Sonst eine Liste nach der letzten Änderung, die jüngste oder die älteste zuerst. */
-export const pullSorts = ['status', 'newest', 'oldest'] as const
-type PullSort = (typeof pullSorts)[number]
+import { pullNeedsYou, type RemotePull, type RemotePullList } from '../../../../shared/remote/pulls'
+import { treeRows, type TreeFolds, type TreeRow, type TreeSort } from '../tree-list'
 
 /** Was außer dem Projekt gilt; was fehlt, schränkt nicht ein. */
 export interface PullFilter {
   /** Nur, was auf dich wartet, das älteste zuerst. */
   waiting?: true | undefined
-  lane?: Lane | undefined
   stage?: NonNullable<RemotePull['stage']> | undefined
-  ci?: NonNullable<RemotePull['ci']> | undefined
-  sort: PullSort
+  sort: TreeSort
+  folds: TreeFolds
 }
-export const noFilter = (): PullFilter => ({ sort: 'status' })
-/** Ohne Status, Stufe und CI; Sortierung und Schalter bleiben. */
-export const unfiltered = ({ sort, waiting }: PullFilter): PullFilter => ({ sort, waiting })
-export const isFiltered = ({ lane, stage, ci }: PullFilter): boolean => !!(lane || stage || ci)
+export const noFilter = (): PullFilter => ({ sort: 'activity', folds: { shut: [] } })
+/** Eine flache Liste ohne Baum. */
+export const isFlat = ({ waiting, stage }: PullFilter): boolean => !!(waiting || stage)
 
-export const laneOf = (pull: RemotePull): Lane =>
-  pullNeedsYou(pull) ? 'question' : (pull.handover ?? (pull.review ? 'review' : 'open'))
+/** Die Pull Requests des Projekts (leer: aller). */
+export const pullsIn = (rows: readonly RemotePull[], project: string): RemotePull[] =>
+  rows.filter((pull) => !project || pull.project === project)
 
-/** Die Pull Requests des Projekts (leer: aller), die der Filter lässt. Wovon keine Änderung bekannt ist, steht am Ende. */
-export function pullsIn(
-  rows: readonly RemotePull[],
-  project: string,
-  { waiting, lane, stage, ci, sort }: PullFilter = noFilter()
-): RemotePull[] {
-  const direction = waiting || sort === 'oldest' ? -1 : 1
-  const age = ({ quietMs }: RemotePull): number => (quietMs === undefined ? Number.MAX_VALUE : quietMs * direction)
-  return rows
-    .filter(
-      (pull) =>
-        (!project || pull.project === project) &&
-        (!waiting || pullNeedsYou(pull)) &&
-        (!lane || laneOf(pull) === lane) &&
-        (!stage || pull.stage === stage) &&
-        (!ci || pull.ci === ci)
-    )
-    .sort((a, b) => age(a) - age(b))
+/** Die Zeilen der Liste. Wovon keine Änderung bekannt ist, steht am Ende. */
+export function pullLines(rows: readonly RemotePull[], filter: PullFilter): TreeRow<RemotePull>[] {
+  const { waiting, stage, sort, folds } = filter
+  if (!isFlat(filter)) return treeRows(rows, sort, folds)
+  const chosen = rows
+    .filter((pull) => (!waiting || pullNeedsYou(pull)) && (!stage || pull.stage === stage))
+    .toSorted((a, b) => {
+      const ages = [a.quietMs, b.quietMs].map((age) => age ?? (waiting ? -1 : Infinity)) as [number, number]
+      const newest = ages[0] === ages[1] ? 0 : ages[0] - ages[1]
+      if (waiting) return -newest
+      return sort === 'own' ? (a.place ?? -1) - (b.place ?? -1) || newest : newest
+    })
+  return chosen.map((item) => ({ item, depth: 0, below: [], shut: false }))
 }
-
-/** Die Gruppen, in denen etwas steht, in fester Folge. */
-export const pullGroups = (rows: readonly RemotePull[]): { lane: Lane; rows: RemotePull[] }[] =>
-  lanes
-    .map((lane) => ({ lane, rows: rows.filter((pull) => laneOf(pull) === lane) }))
-    .filter((group) => group.rows.length)
 
 /** Wie alt der Abgleich ist. Git ist die Grundlage: Das Alter von GitHub zählt nur, solange noch nichts geholt ist. */
 export const syncAge = ({ fetchedMs, fetchFailed, syncedMs }: RemotePullList['projects'][number]): number | undefined =>
   fetchedMs ?? (fetchFailed ? undefined : syncedMs)
-
-/** Die Branches ohne Pull Request dieses Projekts, der jüngste Commit zuerst. */
-export function looseBranches(branches: readonly RemoteBranch[], project: string): RemoteBranch[] {
-  return branches
-    .filter((branch) => !project || branch.project === project)
-    .toSorted((a, b) => (a.quietMs ?? 0) - (b.quietMs ?? 0))
-}

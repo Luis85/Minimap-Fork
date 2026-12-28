@@ -5,7 +5,8 @@
  * (remote-control/315). Alles Weitere steht im geöffneten.
  */
 import { computed } from 'vue'
-import type { RemotePull } from '../../../../../shared/remote/pulls'
+import { CornerDownRight } from '@lucide/vue'
+import { pullNeedsYou, type RemotePull } from '../../../../../shared/remote/pulls'
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { pullNote } from '../../pulls/pull-note'
@@ -20,10 +21,15 @@ const props = defineProps<{
   pull: RemotePull
   /** Keine Überschrift nennt das Projekt. */
   named?: boolean
+  /** Was zugeklappt unter ihm steht. */
+  hidden?: RemotePull[]
+  /** In einer gefilterten Liste: unter wem er sonst steht. */
+  above?: RemotePull | undefined
 }>()
 const t = useRemoteText()
 const messages = usePrMessages()
-const note = computed(() => pullNote(props.pull, messages.value.pullRequests, t.value.pulls))
+const waitsBelow = computed(() => (props.hidden ?? []).filter(pullNeedsYou).length)
+const note = computed(() => pullNote(props.pull, messages.value.pullRequests, t.value.pulls, waitsBelow.value))
 const tones = { yours: 'text-warning', broken: 'text-error', quiet: 'text-muted' }
 </script>
 
@@ -35,8 +41,14 @@ const tones = { yours: 'text-warning', broken: 'text-error', quiet: 'text-muted'
     <StageBadge v-if="pull.stage" :stage="pull.stage" />
     <StateWord v-if="pull.ci" mark :look="ciLook(pull.ci)" :text="t.pulls.ci[pull.ci]" />
     <AgeWord v-if="pull.quietMs !== undefined" class="min-w-0 truncate" :ms="pull.quietMs" />
-    <template v-if="note" #note>
-      <span data-slot="row-note" class="mt-0.5 flex items-start gap-1.5 text-sm" :class="tones[note.tone]"
+    <span v-if="hidden?.length" class="flex-none">{{ t.pulls.row.below(hidden.length) }}</span>
+    <template v-if="note || above" #note>
+      <span v-if="above" data-slot="row-above" class="mt-0.5 flex items-center gap-1.5 text-sm text-muted"
+        ><CornerDownRight class="size-4 flex-none" aria-hidden="true" /><span class="min-w-0 truncate">{{
+          t.pulls.row.above(above.title)
+        }}</span></span
+      >
+      <span v-if="note" data-slot="row-note" class="mt-0.5 flex items-start gap-1.5 text-sm" :class="tones[note.tone]"
         ><component :is="note.icon" class="mt-0.5 size-4 flex-none" aria-hidden="true" /><span
           class="line-clamp-2 min-w-0 wrap-anywhere"
           >{{ note.text }}</span

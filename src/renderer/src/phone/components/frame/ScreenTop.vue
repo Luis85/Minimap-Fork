@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Die Titelleiste jeder Ansicht: links zurück, daneben der Name mit seinem Stand, rechts höchstens zwei Aktionen, mit
- * dem Weg zu einer Mindmap drei (274).
+ * dem Weg zu einer Mindmap (274) oder dem Zuklappen einer Liste (317) drei.
  * Beim Öffnen geht der Fokus auf den Namen.
  */
 import UButton from '@nuxt/ui/components/Button.vue'

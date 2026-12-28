@@ -9,23 +9,12 @@ export const remotePulls: typeof german = {
     closed: 'Closed',
     unknown: 'Unknown'
   },
-  lanes: {
-    question: 'Needs you',
-    running: 'Autopilot working',
-    queued: 'Waiting for Autopilot',
-    review: 'For review',
-    open: 'Open'
-  },
   /** Über dem Backlog (`PullFilters.vue`). */
-  filter: {
-    name: 'Filter and sort',
-    lane: 'Status',
-    stage: 'Stage',
-    ci: 'Checks',
-    sort: 'Sort',
-    clear: 'Clear filters'
-  },
-  sorts: { status: 'By status', newest: 'Recently updated', oldest: 'Least recently updated' },
+  filter: { name: 'Filter and sort', sort: 'Sort', waiting: 'Needs you', stage: 'Stage', clear: 'Clear filters' },
+  /** `short` steht im Knopf, `name` in der Auswahl. */
+  sorts: { activity: { name: 'Last activity', short: 'Activity' }, own: { name: 'My order', short: 'Own' } },
+  foldAll: 'Collapse all',
+  unfold: 'Expand again',
   row: {
     noNumber: 'No number',
     waits: {
@@ -35,7 +24,11 @@ export const remotePulls: typeof german = {
       review: 'Ready for review',
       merge: 'Ready to accept'
     },
-    chat: 'Chat is working'
+    chat: 'Chat is working',
+    autopilot: { running: 'Autopilot working', queued: 'Waiting for Autopilot' },
+    below: (count: number): string => `${count} below`,
+    waitsBelow: (count: number): string => (count === 1 ? '1 below needs you' : `${count} below need you`),
+    above: (title: string): string => `Under ${title}`
   },
   synced: 'Synced',
   built: ({ built, total }: { built: number; total: number }): string => `${built} of ${total} tickets built`,
@@ -51,8 +44,6 @@ export const remotePulls: typeof german = {
   neverSynced: 'Not synced yet',
   noServer: 'On this computer only',
   fetchFailed: 'Git server unreachable',
-  branches: 'Other branches',
-  distance: ({ ahead, behind }: { ahead: number; behind: number }): string => `${ahead} ahead, ${behind} behind`,
   ci: { passed: 'Checks passed', failed: 'Check failed', pending: 'Checks running' },
   blocked: 'Blocked',
   blockedBy: (refs: string): string => `Blocked by ${refs}`,

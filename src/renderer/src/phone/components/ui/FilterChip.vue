@@ -8,7 +8,8 @@ import { selectValue } from '../../composer/select-value'
 const props = defineProps<{
   label: string
   value: Value | undefined
-  options: { value: Value; name: string }[]
+  /** `short`: So heißt sie im Knopf, wenn der ganze Name dort zu lang ist. */
+  options: { value: Value; name: string; short?: string }[]
   /** Eines gilt immer, sonst das erste: Dann gibt es kein „Alle“, und solange das erste gilt, steht nur das Zeichen da. */
   always?: boolean
   /** Auch das erste steht mit Namen da. */
@@ -25,11 +26,11 @@ const pick = (event: Event): void =>
 
 <template>
   <span
-    class="relative inline-flex h-11 flex-none items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold whitespace-nowrap ring ring-inset has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-1 has-[select:focus-visible]:outline-primary [&_svg]:flex-none [&_svg]:text-muted"
+    class="relative inline-flex h-11 flex-none items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold whitespace-nowrap ring ring-inset has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-1 has-[select:focus-visible]:outline-primary [&_svg]:flex-none [&_svg]:text-muted"
     :class="chosen && !plain ? 'bg-primary/10 ring-primary/50' : 'ring-accented'"
   >
     <slot name="icon" />
-    <span v-if="named || !plain" aria-hidden="true">{{ chosen?.name ?? label }}</span>
+    <span v-if="named || !plain" aria-hidden="true">{{ chosen ? (chosen.short ?? chosen.name) : label }}</span>
     <ChevronDown :size="14" aria-hidden="true" />
     <select
       class="absolute inset-0 w-full cursor-pointer opacity-0"

@@ -1,6 +1,6 @@
-// Das Backlog nach Geschehen (remote-control/19).
+// Was das Backlog zeigt (remote-control/19, 317); der Baum selbst steht in `tree-list.node.test.ts`.
 import { expect, it } from 'vitest'
-import { noFilter, pullGroups, pullsIn, type PullFilter } from '@src/renderer/src/phone/pulls/pull-list'
+import { noFilter, pullLines, pullsIn, type PullFilter } from '@src/renderer/src/phone/pulls/pull-list'
 import type { RemotePull } from '@src/shared/remote/pulls'
 
 const pull = (id: string, part: Partial<RemotePull> = {}): RemotePull => ({
@@ -14,75 +14,34 @@ const pull = (id: string, part: Partial<RemotePull> = {}): RemotePull => ({
   blockers: [],
   ...part
 })
-const rows = [
-  pull('unbekannt'),
-  pull('alt', { quietMs: 900 }),
-  pull('neu', { quietMs: 10, project: 'shop' }),
-  pull('prüfen', { review: true }),
-  pull('wartet', { handover: 'queued', review: true }),
-  pull('arbeitet', { handover: 'running' }),
-  pull('fragt', { handover: 'question', project: 'shop' })
-]
-const shown = (project: string) =>
-  pullGroups(pullsIn(rows, project)).map(({ lane, rows: some }) => [lane, some.map(({ id }) => id)])
+const ids = (rows: RemotePull[], filter: Partial<PullFilter> = {}) =>
+  pullLines(rows, { ...noFilter(), ...filter }).map(({ item, depth }) => '-'.repeat(depth) + item.id)
 
-it('nennt die Gruppen in fester Folge, darin die jüngste Änderung zuerst und unbekannte am Ende', () => {
-  expect(shown('')).toEqual([
-    ['question', ['fragt']],
-    ['running', ['arbeitet']],
-    ['queued', ['wartet']],
-    ['review', ['prüfen']],
-    ['open', ['neu', 'alt', 'unbekannt']]
-  ])
-  expect(rows[0]!.id).toBe('unbekannt')
+it('zeigt auf Wunsch nur ein Projekt', () => {
+  const rows = [pull('a'), pull('b', { project: 'shop' })]
+  expect(pullsIn(rows, 'shop').map(({ id }) => id)).toEqual(['b'])
+  expect(pullsIn(rows, '')).toHaveLength(2)
 })
-it('stellt rote CI zu dem, was dich braucht, solange niemand daran arbeitet', () => {
-  const red = { ci: 'failed', review: true } as const
-  const groups = pullGroups([
-    pull('rot', red),
-    pull('in Arbeit', { ...red, chat: 'running' }),
-    pull('gegeben', { ...red, handover: 'running' })
-  ])
-  expect(groups.map(({ lane, rows: some }) => [lane, some.map(({ id }) => id)])).toEqual([
-    ['question', ['rot']],
-    ['running', ['gegeben']],
-    ['review', ['in Arbeit']]
-  ])
-})
-it('lässt leere Gruppen weg und zeigt auf Wunsch nur ein Projekt', () => {
-  expect(shown('shop')).toEqual([
-    ['question', ['fragt']],
-    ['open', ['neu']]
-  ])
-  expect(pullGroups([])).toEqual([])
-})
-it('filtert nach allem zugleich', () => {
-  const some = [
-    pull('a', { ci: 'failed', stage: 'in-review', quietMs: 3 }),
-    pull('b', { ci: 'failed', stage: 'design', quietMs: 2 }),
-    pull('c', { ci: 'passed', stage: 'design', quietMs: 1 })
-  ]
-  const ids = (filter: Partial<PullFilter>) => pullsIn(some, '', { ...noFilter(), ...filter }).map(({ id }) => id)
-  expect(ids({})).toEqual(['c', 'b', 'a'])
-  expect(ids({ ci: 'failed' })).toEqual(['b', 'a'])
-  expect(ids({ ci: 'failed', stage: 'design' })).toEqual(['b'])
-  expect(ids({ lane: 'question', stage: 'in-review' })).toEqual(['a'])
-})
-it('zeigt mit dem Schalter nur, was dich braucht, das am längsten Wartende zuerst', () => {
+it('zeigt mit dem Schalter nur, was dich braucht, das am längsten Wartende zuerst, ohne Baum', () => {
   const some = [
     pull('neu', { ci: 'failed', quietMs: 1 }),
     pull('ohne', { quietMs: 5 }),
     pull('unbekannt', { conflict: true }),
-    pull('alt', { handover: 'question', quietMs: 9 })
+    pull('alt', { handover: 'question', quietMs: 9, under: 'ohne' })
   ]
-  const ids = pullsIn(some, '', { ...noFilter(), waiting: true }).map(({ id }) => id)
-  expect(ids).toEqual(['alt', 'neu', 'unbekannt'])
+  expect(ids(some)).toEqual(['neu', 'ohne', '-alt', 'unbekannt'])
+  expect(ids(some, { waiting: true })).toEqual(['alt', 'neu', 'unbekannt'])
+  expect(ids(some, { waiting: true, sort: 'own' })).toEqual(['alt', 'neu', 'unbekannt'])
 })
-it('dreht die Folge um und lässt unbekanntes Alter am Ende', () => {
-  const order = (sort: PullFilter['sort']) =>
-    pullsIn(rows, '', { sort })
-      .filter(({ id }) => ['alt', 'neu', 'unbekannt'].includes(id))
-      .map(({ id }) => id)
-  expect(order('newest')).toEqual(['neu', 'alt', 'unbekannt'])
-  expect(order('oldest')).toEqual(['alt', 'neu', 'unbekannt'])
+it('zeigt eine Stufe als flache Liste in der gewählten Folge', () => {
+  const some = [
+    pull('a', { stage: 'design', quietMs: 3, place: 0 }),
+    pull('b', { stage: 'design', quietMs: 1, place: 1, under: 'a' }),
+    pull('c', { stage: 'in-review', quietMs: 2, ci: 'failed' }),
+    pull('d', { stage: 'design' })
+  ]
+  expect(ids(some, { stage: 'design' })).toEqual(['b', 'a', 'd'])
+  expect(ids(some, { stage: 'design', sort: 'own' })).toEqual(['d', 'a', 'b'])
+  expect(ids(some, { stage: 'design', waiting: true })).toEqual([])
+  expect(ids(some, { stage: 'in-review', waiting: true })).toEqual(['c'])
 })
