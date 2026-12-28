@@ -24,5 +24,9 @@ Wer als Absender dasteht, sagt K1.
   - Prüfung: critical · Test · manual
 - [ ] Die Regeln des Kanals gelten auch hier: Aufträge nur von Berechtigten, keine neuen in der Pause.
   - Prüfung: critical · Test · manual
+- [ ] Kennung und Pfad der Nachricht liegen lokal fest, bevor gepusht wird; vor jedem neuen Versuch prüft die Inbox, ob sie schon im Branch steht.
+  - Prüfung: critical · Test · manual
+- [ ] Nur der Mensch schreibt über die Inbox; ein Agent kann diese Operation nicht aufrufen.
+  - Prüfung: critical · Test · manual
 
 ## Comments

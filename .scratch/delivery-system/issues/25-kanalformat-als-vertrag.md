@@ -24,5 +24,7 @@ Plan: [Kanal in der Inbox](../specs/kanal-in-der-inbox.md)
   - Prüfung: critical · Test · manual
 - [ ] Ein Kanal ohne Nummer gilt als das Format von heute.
   - Prüfung: critical · Test · manual
+- [ ] Unbekannte Felder bleiben erhalten und werden nicht abgelehnt.
+  - Prüfung: critical · Test · manual
 
 ## Comments

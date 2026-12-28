@@ -51,13 +51,22 @@ Eine Frage des Teams an den Nutzer ist in der Inbox zu sehen und zu beantworten,
 
 Weg 1, mit einer Bedingung: Lesen und Schreiben eines Branches ohne Arbeitsordner baut die App nur **einmal**, für den Kanal und für #388. Die Freigabe bleibt getrennt: In #388 zählt jede einzelne Nachricht, im Kanal die Entscheidung, in diesen Kanal zu schreiben.
 
+## Aufbau
+
+Vom Solution Architekten gegengelesen am 28.12.2026, an `9053edfdfc`. Seine Punkte sind übernommen:
+
+- **Ein Port, eigene Ablage:** Die App liest und schreibt den Branch in einem eigenen, leeren Git-Ordner im Profil, je Verbindung einer, nie im Klon des Nutzers. Der Kanal darf in einem anderen Repository liegen. Format und Fäden lesen reine Funktionen in `src/shared`.
+- **Zweite Quelle für die Ansicht:** Nachrichten des Kanals kommen weder nach `.minimap/chats` noch in das Journal der Zustellung. Von dort starten Agenten, und dort gibt es nur einen Schreiber ([ADR 0020](../../../docs/adr/0020-ein-koordinator-je-agent-inbox.md)). So hält A7 durch den Aufbau.
+- **Agenten sehen den Kanal nicht von selbst:** nicht in Suche, MCP-Server oder Kontext, solange der Nutzer keine Rolle verbindet.
+- **Ein Abgleich im Kern,** nicht je Fenster. Er fragt nie nach Zugangsdaten.
+
 ## So passt es zusammen
 
 | Im Kanal | In der Inbox |
 | --- | --- |
 | Kanal einer Factory | Bereich mit eigenem Namen und eigener Verbindung |
 | Rolle | Teilnehmer, gekennzeichnet als „Angabe aus dem Kanal“; kein Agentenprofil, keine Rechte |
-| Faden über `zu` | Gespräch |
+| Faden über `zu` | Faden („Chat“ heißen in Minimap die Sessions) |
 | `frage` an den Nutzer | Eintrag in „Braucht dich“ |
 | `auftrag`, `lieferung`, `antwort`, `info` | Nachricht mit dieser Art, als Wort |
 | Lesezeichen einer Rolle | bleibt im Kanal; der Lesestand des Nutzers bleibt lokal |
@@ -65,9 +74,10 @@ Weg 1, mit einer Bedingung: Lesen und Schreiben eines Branches ohne Arbeitsordne
 
 ## Entscheidungen
 
-- **K1 · Wer schreibt im Namen des Nutzers?** · offen. Empfehlung: Der Nutzer bekommt eine eigene Stimme im Kanal und schreibt aus der Inbox direkt an eine Rolle. Die Session „Inbox“ bleibt als Hilfe: für unterwegs, zum Sortieren und für Teams ohne Minimap. Freigaben zum Mergen, zu Rechten und zu Geld gelten auch dann nur dort, wo sie ausgeführt werden, weil sich ein Absender im Git fälschen lässt.
-- **K2 · Weg** · Vorschlag des Product Owners: Weg 1. Er braucht einen ADR im Hauptprojekt, denn Minimap führt `git` nur für Zwecke aus, die ein ADR nennt ([0016](../../../docs/adr/0016-git-nur-fuer-worktrees.md)). Der Solution Architekt und die Session `remote-control` lesen gegen.
+- **K1 · Wer schreibt im Namen des Nutzers?** · offen. Empfehlung: Der Nutzer bekommt eine eigene Stimme im Kanal und schreibt aus der Inbox direkt an eine Rolle. Die Session „Inbox“ bleibt als Hilfe: für unterwegs, zum Sortieren und für Teams ohne Minimap. Freigaben zum Mergen, zu Rechten und zu Geld gelten auch dann nur dort, wo sie ausgeführt werden, weil sich ein Absender im Git fälschen lässt. Schreiben in den Kanal ist in der App nur dem Menschen erlaubt. Der Architekt trägt die Empfehlung mit.
+- **K2 · Weg** · Vorschlag des Product Owners: Weg 1. Er braucht einen ADR im Hauptprojekt, denn Minimap führt `git` nur für Zwecke aus, die ein ADR nennt ([0016](../../../docs/adr/0016-git-nur-fuer-worktrees.md)). Der Architekt trägt den Weg mit und schlägt einen ADR „Minimap liest und schreibt freigegebene Branches ohne Arbeitsordner“ vor, für Kanal und #388 zusammen: nur Ziele, die der Nutzer genannt hat, nie `--force`, keine Änderung an Klon oder Git-Konfiguration. Den Text liefert er, wenn es eingeplant ist; annehmen muss ihn der Nutzer.
 - **K3 · Wo steht die Einstellung?** · Vorschlag: Was für das Team gilt (Rollen, Branch, Version), steht weiter in der Teamdatei im Kanal. Was nur diesen Rechner betrifft (Abgleich, Meldungen, eigene Rolle), bleibt lokal in Minimap.
+- **K4 · Lokale Session verbinden** (erst mit Ticket 30) · offen. Vorschlag des Architekten: Der Nutzer verbindet eine Rolle mit einem bestehenden Chat und bestätigt das. Nachrichten wecken diesen Chat nur, wenn er das je Rolle einschaltet; ab Werk ist es aus.
 
 ## Schnitt
 
@@ -80,7 +90,7 @@ Weg 1, mit einer Bedingung: Lesen und Schreiben eines Branches ohne Arbeitsordne
 | 5 | [29](../issues/29-kanal-je-factory-einstellen.md) Kanal je Factory einstellen | Mehrere Factories nebeneinander, jede nach Bedarf | App |
 | 6 | [30](../issues/30-lokale-session-nimmt-teil.md) Lokale Session nimmt teil | Rollen in Minimap brauchen den Befehl nicht mehr | App |
 
-25 kann nach dem ersten Release beginnen. 26 bis 30 warten auf den Session-Kern und auf #372. 27 kommt vor der [Factory-Ansicht](../issues/16-factory-ansicht-lesen.md), sie nutzt dann dieselbe Verbindung.
+25 kann nach dem ersten Release beginnen. 26 bis 29 warten auf #372 und den Clickdummy, nicht auf den Session-Kern; der Product Manager kann sie vorziehen. Nur 30 braucht den Session-Kern. 27 kommt vor der [Factory-Ansicht](../issues/16-factory-ansicht-lesen.md), sie nutzt dann dieselbe Verbindung.
 
 ## Risiken
 

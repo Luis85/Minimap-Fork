@@ -26,5 +26,11 @@ Braucht den ADR aus K2. Lesen eines Branches ohne Arbeitsordner entsteht als gem
   - Prüfung: standard · Test · manual
 - [ ] Arbeitsordner, Index und Branch des Nutzers bleiben unverändert.
   - Prüfung: critical · Test · manual
+- [ ] Die Zustellung der Inbox sieht keine Nachricht des Kanals; weder `.minimap/chats` noch das Journal ändern sich.
+  - Prüfung: critical · Test · manual
+- [ ] Suche, MCP-Server und Kontext lokaler Agenten enthalten keinen Text aus dem Kanal.
+  - Prüfung: critical · Test · manual
+- [ ] Der Abgleich läuft einmal für alle Fenster, in einer eigenen Ablage, und fragt nie nach Zugangsdaten.
+  - Prüfung: critical · Test · manual
 
 ## Comments

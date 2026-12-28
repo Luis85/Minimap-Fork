@@ -12,7 +12,7 @@ Plan: [Kanal in der Inbox](../specs/kanal-in-der-inbox.md)
 
 **Anforderungen:** A4, A7, A11
 
-Eine Rolle hat genau eine Session. Welche Nachricht eine Session weckt, folgt den Regeln des Kanals; starten darf Minimap nur, was der Nutzer beim Einrichten erlaubt hat.
+Eine Rolle hat genau eine Session. Welche Nachricht eine Session weckt, folgt den Regeln des Kanals; starten darf Minimap nur, was der Nutzer erlaubt hat. Vorher zu entscheiden: K4. Eine Rolle ist eine Session für alle Fäden, ADR 0066 im Hauptprojekt gibt dagegen jedem Faden je Agent eine eigene.
 
 ## Abnahmekriterien
 
@@ -21,6 +21,8 @@ Eine Rolle hat genau eine Session. Welche Nachricht eine Session weckt, folgt de
 - [ ] Läuft dieselbe Rolle schon außerhalb, lehnt Minimap die Teilnahme ab und sagt es.
   - Prüfung: critical · Test · manual
 - [ ] Niemals schreiben zwei Prozesse in eine Session.
+  - Prüfung: critical · Test · manual
+- [ ] Der Nutzer verbindet die Rolle selbst mit einem Chat; Wecken ist ab Werk aus und je Rolle einschaltbar.
   - Prüfung: critical · Test · manual
 
 ## Comments
