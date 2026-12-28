@@ -1,11 +1,13 @@
 import { toLf } from '../../../shared/text-shape'
 import type { DraftReference } from '../../../shared/markdown-draft'
 import { defineStore } from 'pinia'
-import { computed, shallowReactive, shallowRef } from 'vue'
+import { computed, shallowReactive, shallowRef, watch } from 'vue'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
-import type { EditGuard, LeaveDecision } from '../explorer/edit-guard'
+import { whenever } from '../composables/use-whenever'
+import type { EditGuard } from '../explorer/edit-guard'
+import { createLeavingFiles, type DirtyFile, type UnsavedChoice } from '../explorer/leaving-files'
 import { createParkedDrafts } from '../explorer/parked-drafts'
 import { inScope, type PaneId, type PaneScope } from '../../../shared/pane'
 import { useSettingsStore } from './settings'
@@ -31,8 +33,22 @@ export interface Ask {
   resolve(id: string): void
 }
 
-/** Rückfrage „Speichern, Verwerfen, Abbrechen“. */
-type UnsavedChoice = 'save' | 'discard' | 'cancel'
+interface AskHow {
+  /** Hat sich die Frage erledigt, bevor sie an die Reihe kommt, gilt „Abbrechen“. */
+  needed?: () => boolean
+  /** Läuft mit der Antwort, noch vor der nächsten Rückfrage. */
+  answered?: (id: string) => void
+}
+
+/** Womit ein Weg fragt, der Felder verlässt. */
+interface ConfirmHow {
+  /** Nimmt das Verworfene auf, statt es gleich wegzuräumen. */
+  drafts?: DraftReference[]
+  /** Läuft, bevor eine Rückfrage kommt. */
+  beforeAsk?: () => void
+  /** Ginge der Weg jetzt noch? Sonst bleibt auch nach „Verwerfen“ alles, wie es ist. */
+  goes?: () => boolean
+}
 
 async function rememberDiscard(guard: EditGuard, drafts: DraftReference[]) {
   const revision = await guard.draftRevision?.()
@@ -49,7 +65,7 @@ export const useEditingStore = defineStore('editing', () => {
   const autoSave = computed(() => settings.values.autoSave)
   const guards = shallowReactive(new Map<PaneId, EditGuard>())
   /** Entwürfe in Feldern, deren Tab gerade hinten steht (Entscheidung 21): Ihr Wächter bleibt in `guards`. */
-  const parked = createParkedDrafts(guards)
+  const parked = createParkedDrafts(guards, whenever)
   /** Die Rückfrage, die gerade zu sehen ist. */
   const asking = shallowRef<Ask>()
   let queue: Promise<unknown> = Promise.resolve()
@@ -71,10 +87,34 @@ export const useEditingStore = defineStore('editing', () => {
 
   /** Fenster schließen, App beenden: erst die weiteren Ansichten, dann die Dateien im Editor. */
   async function confirmWindowLeave(drafts: DraftReference[], revoke: () => void, requestId: number): Promise<boolean> {
+    stopWaiting?.()
     for (const check of leaveChecks.keys())
       if (!(await check(revoke, () => api.app.checkingLeave({ requestId }), requestId === announcedReload)))
         return false
-    return confirmLeave('all', drafts)
+    // Steht die Rückfrage dieses Fensters, fragt der Hauptprozess nicht zusätzlich.
+    const allowed = await confirmLeave('all', {
+      drafts,
+      beforeAsk: () => api.app.checkingLeave({ requestId })
+    })
+    if (allowed) revokeOnInput(revoke)
+    return allowed
+  }
+
+  /** Bis das Fenster geht, fragen womöglich noch andere: Wer solange weiterschreibt, widerruft die Zustimmung. */
+  let stopWaiting: (() => void) | undefined
+  function revokeOnInput(revoke: () => void): void {
+    const known = leaving.openTexts()
+    const isNewer = (): boolean => [...leaving.openTexts()].some(([path, text]) => known.get(path) !== text)
+    const stop = watch(
+      isNewer,
+      (newer) => {
+        if (!newer) return
+        stop()
+        revoke()
+      },
+      { flush: 'sync' }
+    )
+    stopWaiting = stop
   }
 
   function register(pane: PaneId, guard: EditGuard): void {
@@ -87,16 +127,21 @@ export const useEditingStore = defineStore('editing', () => {
   }
 
   /** Eine Rückfrage nach der anderen: Zwei Dialoge zugleich gäbe es nicht. */
-  function ask(question: Omit<Ask, 'id' | 'resolve'>): Promise<string> {
+  function ask(question: Omit<Ask, 'id' | 'resolve'>, { needed, answered }: AskHow = {}): Promise<string> {
     const shown = new Promise<string>((resolve) => {
       queue = queue.then(
         () =>
           new Promise<void>((done) => {
+            if (needed && !needed()) {
+              resolve(question.cancelId)
+              return done()
+            }
             asking.value = {
               ...question,
               id: ++askCount,
               resolve(id) {
                 asking.value = undefined
+                answered?.(id)
                 resolve(id)
                 done()
               }
@@ -113,39 +158,53 @@ export const useEditingStore = defineStore('editing', () => {
     return askUnsavedWith(m().files.editing.unsaved(name))
   }
 
-  async function askUnsavedWith(message: string): Promise<UnsavedChoice> {
+  async function askUnsavedWith(message: string, how?: AskHow): Promise<UnsavedChoice> {
     const text = m().files.editing
-    return (await ask({
-      message,
-      detail: text.unsavedDetail,
-      choices: [
-        { id: 'save', label: text.save },
-        { id: 'discard', label: text.discard },
-        { id: 'cancel', label: text.cancel }
-      ],
-      cancelId: 'cancel'
-    })) as UnsavedChoice
-  }
-
-  /** Eine Rückfrage für alle diese Dateien (Entscheidung 21): eine mit ihrem Namen, mehrere zusammen. */
-  function askAllUnsaved(open: readonly EditGuard[]): Promise<UnsavedChoice> {
-    const names = open.map(({ name }) => name)
-    return names.length === 1 ? askUnsaved(names[0]!) : askUnsavedWith(m().files.editing.unsavedMany(names))
-  }
-
-  /** Die Datei ist nicht mehr, wie der Editor sie geladen hat. `true`: Überschreiben. */
-  async function askOverwrite(name: string): Promise<boolean> {
-    const text = m().files.editing
-    return (
-      (await ask({
-        message: text.changedOutside(name),
-        detail: text.changedOutsideDetail,
+    return (await ask(
+      {
+        message,
+        detail: text.unsavedDetail,
         choices: [
-          { id: 'overwrite', label: text.overwrite },
+          { id: 'save', label: text.save },
+          { id: 'discard', label: text.discard },
           { id: 'cancel', label: text.cancel }
         ],
         cancelId: 'cancel'
-      })) === 'overwrite'
+      },
+      how
+    )) as UnsavedChoice
+  }
+
+  /** Eine Rückfrage für alle diese Dateien (Entscheidung 21): eine mit ihrem Namen, mehrere zusammen. */
+  function askAllUnsaved(
+    open: readonly EditGuard[],
+    needed: () => boolean,
+    answered: (choice: UnsavedChoice) => void
+  ): Promise<UnsavedChoice> {
+    const names = open.map(({ name }) => name)
+    const { unsaved, unsavedMany } = m().files.editing
+    return askUnsavedWith(names.length === 1 ? unsaved(names[0]!) : unsavedMany(names), {
+      needed,
+      answered: (id) => answered(id as UnsavedChoice)
+    })
+  }
+
+  /** Die Datei ist nicht mehr, wie der Editor sie geladen hat. `true`: Überschreiben. `needed`: Das Schreiben gilt noch. */
+  async function askOverwrite(name: string, needed = () => true): Promise<boolean> {
+    const text = m().files.editing
+    return (
+      (await ask(
+        {
+          message: text.changedOutside(name),
+          detail: text.changedOutsideDetail,
+          choices: [
+            { id: 'overwrite', label: text.overwrite },
+            { id: 'cancel', label: text.cancel }
+          ],
+          cancelId: 'cancel'
+        },
+        { needed }
+      )) === 'overwrite'
     )
   }
 
@@ -161,7 +220,7 @@ export const useEditingStore = defineStore('editing', () => {
   const windowUnsaved = (): boolean => hasUnsaved() || [...leaveChecks.values()].some((unsaved) => unsaved())
 
   /** Die Wächter der Felder mit ungespeicherten Änderungen; was ein abgehängtes Feld nicht mehr hält, nicht. */
-  function dirtyIn(panes: PaneScope): { pane: PaneId; guard: EditGuard }[] {
+  function dirtyIn(panes: PaneScope): DirtyFile[] {
     parked.prune()
     return inScope(guards.keys(), panes).flatMap((pane) => {
       const guard = guards.get(pane)
@@ -169,62 +228,19 @@ export const useEditingStore = defineStore('editing', () => {
     })
   }
 
-  /**
-   * Prüft vor einem Weg, der die Dateien der Felder verlässt, ob das geht. Ist
-   * „Automatisch speichern“ an, speichert die App sofort und fragt nicht. Gelingt
-   * es nicht, oder ist es aus, fragt sie einmal für alle übrigen Dateien. Erst wenn
-   * entschieden ist, wird gespeichert und verworfen: Mit „Abbrechen“ bleibt
-   * alles, wie es war.
-   */
-  async function confirmLeave(panes: PaneScope = 'all', drafts?: DraftReference[]): Promise<boolean> {
-    const asking: EditGuard[] = []
-    for (const { guard } of dirtyIn(panes)) {
-      if (autoSave.value && guard.canAutoSave() && (await guard.autoSave())) continue
-      asking.push(guard)
-    }
-    if (!asking.length) return true
-    const choice = await askAllUnsaved(asking)
-    if (choice === 'cancel') return false
-    if (choice === 'save') return saveAll(asking)
-    for (const guard of asking) {
-      if (drafts) await rememberDiscard(guard, drafts)
-      else guard.discardDraft?.()
-    }
-    return true
-  }
-
-  /** Speichert eine Datei nach der anderen; `false`, sobald eine scheitert. */
-  async function saveAll(open: readonly EditGuard[]): Promise<boolean> {
-    for (const guard of open) if (!(await guard.save())) return false
-    return true
-  }
-
-  /**
-   * Sammelt die Antworten, ohne sie auszuführen: eine Rückfrage für alle Dateien, die nicht von selbst speichern,
-   * etwa beim Schließen eines Tabs (Entscheidung 21). Ein Schreibkonflikt bleibt im Editor lösbar.
-   */
-  async function prepareLeave(panes: readonly PaneId[], current: () => boolean): Promise<LeaveDecision[] | undefined> {
-    if (!current()) return undefined
-    const dirty = dirtyIn(panes)
-    const saving = (pane: PaneId, guard: EditGuard, chosen = false): LeaveDecision => ({
-      save: () => {
-        // Während der Rückfrage zu einer anderen Datei kann der automatische Versuch scheitern.
-        if (guards.get(pane) !== guard || (!chosen && !guard.canAutoSave())) return Promise.resolve(false)
-        return guard.autoSave()
-      }
-    })
-    const automatic = dirty.filter(({ guard }) => autoSave.value && guard.canAutoSave())
-    const asking = dirty.filter((entry) => !automatic.includes(entry))
-    const decisions = automatic.map(({ pane, guard }) => saving(pane, guard))
-    if (!asking.length) return decisions
-    const choice = await askAllUnsaved(asking.map(({ guard }) => guard))
-    if (choice === 'cancel' || !current() || asking.some(({ pane, guard }) => guards.get(pane) !== guard))
-      return undefined
-    for (const { pane, guard } of asking) {
-      if (choice === 'save') decisions.push(saving(pane, guard, true))
-      else if (guard.discardDraft) decisions.push({ finish: guard.discardDraft })
-    }
-    return decisions
+  /** Vor einem Weg, der die Dateien der Felder verlässt: still sichern, sonst fragen (`leaving-files.ts`). */
+  const leaving = createLeavingFiles({
+    guards,
+    dirtyIn,
+    stale: parked.stale,
+    autoSave: () => autoSave.value,
+    ask: askAllUnsaved,
+    whenever,
+    asking: () => asking.value !== undefined
+  })
+  function confirmLeave(panes: PaneScope = 'all', { drafts, ...how }: ConfirmHow = {}): Promise<boolean> {
+    const remember = drafts && ((guard: EditGuard) => rememberDiscard(guard, drafts))
+    return leaving.confirm(panes, { ...(remember && { remember }), ...how })
   }
 
   /**
@@ -303,7 +319,7 @@ export const useEditingStore = defineStore('editing', () => {
   function matchesReviewSource(path: string, source: string) {
     const text = toLf(source)
     for (const guard of guards.values()) {
-      if (guard.path !== path) continue
+      if (guard.path !== path || parked.stale(guard)) continue
       const state = guard.snapshot()
       if (state && toLf(state.draft) !== text) return false
     }
@@ -335,7 +351,7 @@ export const useEditingStore = defineStore('editing', () => {
     askOverwrite,
     hasUnsaved,
     confirmLeave,
-    prepareLeave,
+    prepareLeave: leaving.prepare,
     exportDiagram,
     saveDocumentImage,
     savePreview,

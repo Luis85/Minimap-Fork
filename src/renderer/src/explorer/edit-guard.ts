@@ -1,7 +1,11 @@
+import type { Withdraw } from './save-orders'
+
 /** Eine bestätigte Entscheidung, deren Wirkung bis zum Wechsel warten kann. */
 export interface LeaveDecision {
   save?: () => Promise<boolean>
   finish?: () => void
+  /** Der letzte Blick vor dem Wechsel, wenn alles gesichert ist: Ginge doch noch etwas verloren, bleibt alles. */
+  holds?: () => boolean
 }
 
 /** Was eine offene Datei dem Fenster für die Rückfragen verrät. */
@@ -12,12 +16,20 @@ export interface EditGuard {
   name: string
   /** Es gibt ungespeicherte Änderungen. */
   isDirty(): boolean
-  /** Die Automatik wartet bei einem Konflikt oder einem Schreibfehler zu diesem Entwurf. */
+  /** Die Automatik wartet bei einem Konflikt, einem Schreibfehler zu diesem Entwurf und nach dessen „Verwerfen“. */
   canAutoSave(): boolean
-  /** `true`: Nichts ist mehr ungespeichert. Meldungen zeigt die Datei selbst. */
+  /**
+   * `true`: Nichts ist mehr ungespeichert, auch kein Text, der während des Schreibens kam. Meldungen zeigt die Datei
+   * selbst.
+   */
   save(): Promise<boolean>
   /** Wie `save`, doch ohne Rückfrage: Hat sich die Datei geändert, bleibt es beim Hinweis. */
   autoSave(): Promise<boolean>
+  /**
+   * Der Nutzer wählte „Abbrechen“ (`leave`) oder „Verwerfen“ (`all`): Angestellte Schreibaufträge schreiben und fragen
+   * nicht mehr. Ein schon laufendes Schreiben endet, wie es endet.
+   */
+  withdraw?: Withdraw
   /** Erst beim bestätigten Verwerfen der Datei die zugehörige lokale Sicherung entfernen. */
   discardDraft?: () => void
   /** Beim Schließen gilt nur die vorgemerkte Sicherung. Ein Feldwechsel übergibt die Revision an das neue Feld. */
@@ -34,8 +46,10 @@ export interface HeldDraft {
   base: { text: string | undefined; hash: string | null }
   /** Der Schreibfehler zu genau diesem Entwurf. Die Rückkehr in den Tab ist keine neue Eingabe. */
   failure?: string
+  /** Der Nutzer hat genau diesen Text verworfen, sein Tab blieb aber offen: Von selbst sichert ihn das neue Feld nicht. */
+  discarded?: true
   /** Nur beim Feldwechsel im selben Fenster. Das neue Feld wartet vor dem nächsten Schreiben auf den neuen Stand. */
-  pending?: { text: string; done: Promise<WriteReceipt> }
+  pending?: { text: string; done: Promise<WriteReceipt>; withdraw?: Withdraw }
 }
 
 /** Die Schreibantwort des früheren Feldes, bevor es Meldungen der Dateibeobachtung auswertet. */
