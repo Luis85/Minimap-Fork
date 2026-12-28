@@ -153,7 +153,7 @@ it('liefert Auswertungen nur im eigenen Ordner, ohne Messwerte, Arbeitsordner od
     inputTokens: 0,
     outputTokens: null,
     costUSD: null,
-    interventions: ['steered' as const, 'steered' as const],
+    interventions: ['steered' as const, 'steered' as const, 'redacted' as const, 'stop-suggested' as const],
     limits: ['time' as const],
     toolOutput: 'SYNTHETIC_SECRET'
   }
@@ -178,6 +178,11 @@ it('liefert Auswertungen nur im eigenen Ordner, ohne Messwerte, Arbeitsordner od
         costUSD: 'unknown',
         steered: 'yes',
         resolved: 'no',
+        redacted: 'yes',
+        tightened: 'no',
+        answered: 'no',
+        queued: 'no',
+        stopSuggested: 'yes',
         stepLimit: 'no',
         timeLimit: 'yes',
         costLimit: 'no'

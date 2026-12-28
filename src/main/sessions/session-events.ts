@@ -51,6 +51,11 @@ export function publishEvaluation(
     costUSD: known(item.costUSD),
     steered: item.interventions.includes('steered') ? 'yes' : 'no',
     resolved: item.interventions.includes('resolved') ? 'yes' : 'no',
+    redacted: item.interventions.includes('redacted') ? 'yes' : 'no',
+    tightened: item.interventions.includes('tightened') ? 'yes' : 'no',
+    answered: item.interventions.includes('answered') ? 'yes' : 'no',
+    queued: item.interventions.includes('queued') ? 'yes' : 'no',
+    stopSuggested: item.interventions.includes('stop-suggested') ? 'yes' : 'no',
     stepLimit: item.limits.includes('steps') ? 'yes' : 'no',
     timeLimit: item.limits.includes('time') ? 'yes' : 'no',
     costLimit: item.limits.includes('cost') ? 'yes' : 'no'
