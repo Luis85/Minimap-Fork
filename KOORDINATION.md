@@ -37,6 +37,7 @@ git push <fork> HEAD:koordination                      # abgelehnt? pull --rebas
 | **Codex 2** (Cloud) | 1. Paket 02 Offene Fehler, vor allem Datenverlust · 2. Paket 04 Rahmen: Ansichten, sobald die Leitung die Grundlage nennt · 3. Inbox-Nacharbeit (agent-inbox/71 und kleine Punkte) · 4. Paket 09 Studio und Whiteboards · 5. Paket 11 Kleinere Bereiche | Pull-Request-Akten, Ticket-Köpfe, Inbox, App-Rahmen im Fenster, Studio, Whiteboards, kleinere Bereiche |
 | **Leitung** (Claude, Cloud) | verteilt, prüft jede Lieferung unabhängig, führt zusammen, beantwortet Fragen, legt dem Nutzer Entscheidungen vor | gemeinsamer Stand, Spec, diese Datei; danach testarchitektur/110 und `serve` unter Windows |
 | **Architekt** (Claude, Cloud) | zeichnet Soll/Ist je Teil der Zielarchitektur, berät Nutzer und Leitung | liest nur, ändert nichts am Code, an Tickets oder am Plan |
+| **Product Manager** (Claude, Cloud) | plant mit dem Nutzer die nächsten Prioritäten | liest nur, vergibt keine Aufträge; Änderungen der Reihenfolge kommen über die Leitung |
 | **Übertrag** (Nutzer) | holt und pusht nur | #369 im Hauptprojekt steht auf `7190728d5b`, dem erwarteten Ziel des nächsten Übertrags |
 
 **Noch nicht verteilt:** 15 Verwaltung, 16 Host-Dienste, danach 14 Agenten-Ausbau und 17 Sonderrechte (brauchen die Pakete davor); 18 und 19 warten auf eine Entscheidung des Nutzers (oberflaechen-architektur/39). Wer mit seiner Spur fertig ist, fragt hier nach dem Nächsten und nimmt sich nichts selbst.
