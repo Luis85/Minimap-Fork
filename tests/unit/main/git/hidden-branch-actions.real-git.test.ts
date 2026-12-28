@@ -3,6 +3,7 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { createGitActions } from '@src/main/git/git-actions'
+import { windowGitRuns } from '@src/main/git/window-git-runs'
 import type { GitFiles } from '@src/main/ports/git-files'
 import { absolutePath } from '@src/shared/brands'
 import type { GitAction } from '@src/shared/git/git-actions'
@@ -22,10 +23,13 @@ type World = Awaited<ReturnType<typeof hiddenWorktreeRepo>>
 
 /** Die Aktionen der Leiste in `folder`, ab Werk dem Hauptordner. */
 function bar({ repo, sources }: World, { folder = repo, files = sources.files as GitFiles } = {}) {
-  const actions = createGitActions({
-    ...{ cli: sources.cli, files, platform: sources.platform, refresh: vi.fn() },
-    visible: { pty: fakePtyPort().port, gitTerminal: async () => undefined }
-  })
+  const actions = windowGitRuns(
+    createGitActions({
+      authorize: async () => ({ dispose: () => undefined }),
+      ...{ cli: sources.cli, files, platform: sources.platform, refresh: vi.fn() },
+      visible: { pty: fakePtyPort().port, gitTerminal: async () => undefined }
+    })
+  )
   const caller = { page: 1, requestId: 1, output: vi.fn(), prompt: vi.fn() }
   return { actions, run: (action: GitAction) => actions.run(absolutePath(folder), action, caller) }
 }
