@@ -1,7 +1,9 @@
 /** Verlorene Antwort und fremde Folgeänderung am selben Arbeitsstand (native-agent-sessions/121). */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
+import { useWorkContextConflictsStore } from '@src/renderer/src/stores/work-context-conflicts'
 import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
+import { deferred } from '@tests/support/deferred'
 import { added, openWindow, saved, twoWindows } from './work-context-drafts.windows.testutil'
 
 beforeEach(() => void vi.useFakeTimers())
@@ -9,13 +11,14 @@ afterEach(() => void vi.useRealTimers())
 
 /** Fenster eins legt den Eintrag an, SQLite bestätigt ihn. Nur die Antwort geht verloren.
  * Fenster zwei hat die Änderung gesehen und bearbeitet Titel und Eintrag. */
-async function lost() {
+async function lost(saveBefore = false) {
   const world = await twoWindows()
   const { id, api, first, second, confirm } = world
   const note = added('Erste Fassung')
   const edit = (text: string) => ({ kind: 'edit', id: note.entry.id, text }) as const
   first.change(id, 1, note)
   first.rename(id, 1, 'Erster Titel')
+  if (saveBefore) expect(await first.persist(id)).toBe(true)
   api.answer(contract.workContexts.update, async (request) => {
     expect(await confirm(request)).toMatchObject({ value: { revision: 2 } })
     return { reason: 'storage' }
@@ -47,6 +50,39 @@ it('der nächste Klick bestätigt die eigene Folgeänderung als Konflikt mit der
   expect(first.drafts[id]).toBeUndefined()
 })
 
+it('der Abgleich überholt die erste Antwort, ohne fremden Text, Titel oder Listeneintrag zurückzusetzen', async () => {
+  const { id, api, second: mine, first: other, confirm, entries } = await twoWindows()
+  const contexts = useWorkContextsStore()
+  const note = added('A')
+  const edit = (text: string) => ({ kind: 'edit', id: note.entry.id, text }) as const
+  const late = deferred<void>()
+  api.answer(contract.workContexts.update, async (request) => {
+    api.answer(contract.workContexts.update, confirm)
+    const reply = await confirm(request)
+    await late.promise
+    return reply
+  })
+  mine.change(id, 1, note)
+  mine.rename(id, 1, 'A')
+  const original = mine.commit(id)
+  await vi.advanceTimersByTimeAsync(0)
+  other.change(id, 2, edit('F'))
+  other.rename(id, 2, 'F')
+  expect(await other.commit(id)).toMatchObject({ revision: 3 })
+  mine.change(id, 1, edit('K'))
+  mine.rename(id, 1, 'K')
+  const result = await mine.commit(id)
+  late.resolve()
+  await original
+  expect(result?.conflicts.map(({ proposal }) => proposal)).toEqual([
+    { kind: 'edit', text: 'K' },
+    { kind: 'rename', title: 'K' }
+  ])
+  expect(await entries()).toEqual(['F'])
+  expect(contexts.current).toMatchObject({ title: 'F', revision: 4 })
+  expect(contexts.contexts[0]).toMatchObject({ title: 'F', revision: 4 })
+})
+
 it('nach erneutem Öffnen zeigt der Abgleich die heutige Fassung ohne die Vorgangsrevision', async () => {
   const { id, api, entries } = await lost()
   const reopened = openWindow()
@@ -63,4 +99,82 @@ it('nach erneutem Öffnen zeigt der Abgleich die heutige Fassung ohne die Vorgan
   expect(contexts.contexts[0]).not.toHaveProperty('operationRevision')
   expect(await entries()).toEqual(['Fremde Fassung'])
   expect(await reopened.loadStored(id)).toEqual([])
+})
+
+it('auch nach der ersten Sicherung und Wiederöffnung gleicht der Klick denselben Vorgang ab', async () => {
+  const { first, id, api, entries } = await lost(true)
+  const original = vi.mocked(api.workContexts.update).mock.calls[0]![0]
+  expect(original.draftSaved).toBeDefined()
+  expect(first.drafts[id]?.id).toBe(original.draftId)
+  const reopened = openWindow()
+  expect(await reopened.restore(id)).toMatchObject({ id: original.draftId, operationId: original.operationId })
+  expect(await reopened.commit(id)).toMatchObject({ title: 'Fremder Titel', revision: 3, conflicts: [] })
+  const calls = vi.mocked(api.workContexts.update).mock.calls
+  expect(calls).toHaveLength(3)
+  expect(calls[2]![0].operationId).toBe(original.operationId)
+  expect(calls[2]![0].draftSaved).toBeGreaterThan(original.draftSaved!)
+  expect(await entries()).toEqual(['Fremde Fassung'])
+  expect(await reopened.loadStored(id)).toEqual([])
+})
+
+it('eine fremde Entscheidung gegen den ersten Vorschlag bleibt auch nach dem Abgleich wirksam', async () => {
+  const { id, api, first, second, confirm, entries } = await twoWindows()
+  const note = added('Anfang')
+  first.change(id, 1, note)
+  await first.commit(id)
+  const edit = (text: string) => ({ kind: 'edit', id: note.entry.id, text }) as const
+  first.change(id, 2, edit('A'))
+  first.rename(id, 2, 'A')
+  second.change(id, 2, edit('F'))
+  second.rename(id, 2, 'F')
+  await second.commit(id)
+  let resolve: string[] = []
+  api.answer(contract.workContexts.update, async (request) => {
+    const reply = await confirm(request)
+    if ('value' in reply) resolve = reply.value.conflicts.map(({ id }) => id)
+    return { reason: 'storage' }
+  })
+  expect(await first.commit(id)).toBeUndefined()
+  expect(resolve).toHaveLength(2)
+  expect(await confirm({ id, operationId: crypto.randomUUID(), base: 4, changes: [], resolve })).toMatchObject({
+    value: { title: 'F', revision: 5, conflicts: [] }
+  })
+  api.answer(contract.workContexts.update, confirm)
+  first.change(id, 5, edit('B'))
+  first.rename(id, 5, 'B')
+  const result = await first.commit(id)
+  expect(result).toMatchObject({ title: 'F', revision: 6 })
+  expect(result?.conflicts.map(({ proposal }) => proposal)).toEqual([
+    { kind: 'edit', text: 'B' },
+    { kind: 'rename', title: 'B' }
+  ])
+  expect(await entries()).toEqual(['F'])
+})
+
+it('auch eine erneut gesendete Konfliktentscheidung trägt keine Vorgangsdaten in die Liste ein', async () => {
+  const { id, api, first, second, confirm } = await twoWindows()
+  first.rename(id, 1, 'F')
+  await first.commit(id)
+  second.rename(id, 1, 'A')
+  const seen = (await second.commit(id))!
+  const conflict = seen.conflicts[0]!
+  const contexts = useWorkContextsStore()
+  const conflicts = useWorkContextConflictsStore()
+  api.answer(contract.workContexts.history, () => ({ value: [] }))
+  api.answer(contract.workContexts.revision, () => ({ reason: 'storage' }))
+  await conflicts.compare(seen)
+  api.answer(contract.workContexts.update, async (request) => {
+    await confirm(request)
+    return { reason: 'storage' }
+  })
+  expect(await conflicts.decide(seen, conflict, 'keep')).toBe('failed')
+  api.answer(contract.workContexts.update, confirm)
+  first.rename(id, 4, 'Neu')
+  await first.commit(id)
+  expect(await conflicts.decide(seen, conflict, 'keep')).toBe('done')
+  for (const shown of [contexts.current, contexts.contexts[0]]) {
+    expect(shown).toMatchObject({ title: 'Neu', revision: 5 })
+    expect(shown).not.toHaveProperty('operationRevision')
+    expect(shown).not.toHaveProperty('operationConflicts')
+  }
 })

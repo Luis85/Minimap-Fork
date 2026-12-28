@@ -114,6 +114,25 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
     expect(wrapper.get('.meta').text()).toBe('Aktiv · Bestätigt · Version 2')
   })
 
+  it.each([
+    ['operation-reused', 'Vorgang schon verwendet'],
+    ['invalid', 'Eingabe ungültig']
+  ] as const)(
+    'bei abgelehnter Bestätigung bleibt die Eingabe sichtbar als Entwurf mit Fehler %s',
+    async (reason, message) => {
+      const { wrapper, api } = await editor(a)
+      await editNotes(wrapper)
+      await textarea(wrapper).setValue('Noch offen')
+      vi.mocked(api.workContexts.update).mockResolvedValueOnce({ reason })
+      await wrapper.get('.actions .button.primary').trigger('click')
+      await flushPromises()
+      expect(textarea(wrapper).element.value).toBe('Noch offen')
+      expect(wrapper.get('.meta').text()).toContain('Entwurf gesichert')
+      expect(wrapper.get('.meta').text()).toContain(message)
+      expect(wrapper.get('.meta').text()).not.toContain('Bestätigt')
+    }
+  )
+
   it('der sichtbare Knopf bestätigt den gezeigten Text, auch wenn der Store vor dem nächsten Bild weiter ist', async () => {
     const { wrapper, api } = await editor(a)
     await editNotes(wrapper)

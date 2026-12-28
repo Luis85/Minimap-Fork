@@ -105,6 +105,8 @@ const draft = v.object({
    * Weicht er ab, sicherte inzwischen ein anderes Fenster: `stale` statt Überschreiben.
    */
   known: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  /** Die Bestätigung selbst kann die Zeile entfernt haben. Nur bei offenem Ausgang diesen Vorgang behalten (121). */
+  retry: v.optional(v.literal(true)),
   /**
    * Das vorige Sichern desselben Entwurfs, dessen Antwort noch fehlt: Steht genau das in der Zeile, ist es die eigene
    * Fassung und wird trotz abweichendem `known` überschrieben (native-agent-sessions/118).

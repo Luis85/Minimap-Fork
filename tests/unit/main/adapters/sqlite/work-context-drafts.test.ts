@@ -50,6 +50,31 @@ describe('Ein Entwurf in zwei Fenstern (P1-7, S-62)', { timeout: 30_000 }, () =>
   })
   afterEach(() => store.close())
 
+  it('die Wiederholung nach Antwortverlust belegt nur eine freie Zeile und hat einen eigenen Stand (121)', async () => {
+    const mine = draftOf(crypto.randomUUID(), 'Fenster 1')
+    const { saved } = valueOf(await store.saveDraft(projectId, id, mine))
+    const request = { ...mine, known: saved, retry: true as const }
+    valueOf(
+      await store.update(projectId, id, {
+        operationId: mine.operationId,
+        base: mine.base,
+        changes: mine.changes,
+        draftId: mine.id,
+        draftSaved: saved,
+        provenance: { origin: 'user' }
+      })
+    )
+    expect(await store.saveDraft(projectId, id, { ...request, operationId: crypto.randomUUID() })).toEqual({
+      reason: 'stale'
+    })
+    const copy = valueOf(await store.saveDraft(projectId, id, request))
+    expect(copy.saved).toBeGreaterThan(saved)
+    expect(await store.discardDraft(projectId, id, mine.id, saved)).toEqual({ reason: 'newer-draft' })
+    const other = valueOf(await store.saveDraft(projectId, id, { ...draftOf(mine.id, 'Fenster 2'), known: copy.saved }))
+    expect(await store.saveDraft(projectId, id, request)).toEqual({ reason: 'stale' })
+    expect(valueOf(await store.drafts(projectId, id))).toEqual([other])
+  })
+
   it('weist ein Sichern über einen inzwischen fremd gesicherten Entwurf ab, statt ihn zu überschreiben', async () => {
     const draftId = crypto.randomUUID()
     const first = valueOf(await store.saveDraft(projectId, id, draftOf(draftId, 'Fenster 1')))

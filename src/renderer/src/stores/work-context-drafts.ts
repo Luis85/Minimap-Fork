@@ -6,7 +6,7 @@ import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
 import { createAncestry } from '../work-contexts/ancestry'
 import { createConfirmations } from '../work-contexts/confirmations'
-import { isConfirmedIn, isIn, withChange, withTitle, type LocalDraft } from '../work-contexts/draft'
+import { isConfirmedIn, isIn, withChange, withTitle, type LocalDraft, type Outcome } from '../work-contexts/draft'
 import { localDraftOf } from '../work-contexts/editor'
 import { useDomEvent } from '../composables/use-dom-event'
 import { LEAVE_SAVE_MS } from '../explorer/leave-wait'
@@ -165,6 +165,10 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const previous = writing.get(draft.id)?.draft
     const more = {
       ...(stamp !== undefined && { known: stamp }),
+      ...(stamp !== undefined &&
+        !fallbackId &&
+        sent.get(id) === draft &&
+        !isConfirming(id) && { retry: true as const }),
       ...(previous && isFrom(draft, previous) && { pending: previous }),
       ...(fallbackId !== undefined && { fallbackId })
     }
@@ -257,16 +261,21 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     if ('reason' in reply) return refused(id, reply, draft)
     // Bei einer Wiederholung zeigt der Editor den heutigen Stand. Die nächste Änderung beruht aber
     // auf dem eigenen Vorgang, nicht auf einer inzwischen fremden Änderung (121).
-    const { operationRevision, ...value } = reply.value
-    if (sent.get(id) !== draft) return contexts.show(contexts.settle({ value }))
+    if (sent.get(id) !== draft) return contexts.show(contexts.settle(reply))
     sent.delete(id)
     // Die Bestätigung nahm die gesicherte Zeile mit; ein Rest beginnt eine neue. Steht schon Späteres darin, sichert er sie.
     if (draftSaved !== undefined) {
       known.delete(draft.id)
       unlist(id, draft.id, draftSaved)
     }
-    const context = contexts.show(contexts.settle({ value }))
-    advance(id, draft, operationRevision ?? value.revision, value.conflicts)
+    const context = contexts.show(contexts.settle(reply))
+    const { operationRevision, operationConflicts } = reply.value
+    const revision = operationRevision ?? reply.value.revision
+    const conflicts =
+      operationRevision === undefined
+        ? reply.value.conflicts.filter((item) => item.revision === revision).map(({ entryId }) => entryId)
+        : operationConflicts
+    advance(id, draft, { revision, conflicts: new Set(conflicts) })
     return context
   }
   /**
@@ -295,17 +304,16 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     return undefined
   }
   /**
-   * Hebt den Entwurf nach bestätigtem `draft` auf `revision`. Ein inzwischen übernommener anderer Entwurf
+   * Hebt den Entwurf nach bestätigtem `draft` auf die Revision des Vorgangs. Ein inzwischen übernommener anderer Entwurf
    * bleibt, wie er ist: Was in ihm fehlt, hat der Nutzer nicht entfernt.
    */
-  function advance(id: string, draft: LocalDraft, revision: number, conflicts: WorkContext['conflicts']) {
+  function advance(id: string, draft: LocalDraft, outcome: Outcome) {
     const now = drafts.value[id]
     if (!now || !isFrom(now, draft, true)) {
       void sweep(id, draft)
       return
     }
-    const conflicted = new Set(conflicts.filter((item) => item.revision === revision).map(({ entryId }) => entryId))
-    const { next, previous } = clicks.advance(id, draft, now, { revision, conflicts: conflicted })
+    const { next, previous } = clicks.advance(id, draft, now, outcome)
     if (!next) {
       drop(id)
       void sweep(id, now)

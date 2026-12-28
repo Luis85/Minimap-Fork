@@ -122,6 +122,7 @@ export interface WorkContextChange {
 
 export type DraftInput = Omit<WorkContextDraftState, 'saved'> & {
   known?: number | undefined
+  retry?: true | undefined
   pending?: Pick<WorkContextDraftState, 'title' | 'changes'> | undefined
   fallbackId?: string | undefined
 }
@@ -266,6 +267,8 @@ const draftInput = v.object({
    * Weicht er ab, sicherte inzwischen ein anderes Fenster: `stale` statt Überschreiben.
    */
   known: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  /** Wiederholung des eigenen Vorgangs, dessen Bestätigung die Zeile schon entfernt haben kann (121). */
+  retry: v.optional(v.literal(true)),
   /** Das eigene vorige Sichern ohne Antwort: Steht genau das in der Zeile, wird es überschrieben (118). */
   pending: v.optional(
     v.object({ title: v.optional(v.pipe(v.string(), v.maxLength(ENTRY_LIMITS.label))), changes: changeList })

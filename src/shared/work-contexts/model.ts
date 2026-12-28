@@ -95,10 +95,19 @@ export type WorkContext = v.InferOutput<typeof workContextSchema>
 /**
  * Nach einer Änderung erhält das Fenster den aktuellen Stand. Bei einer Wiederholung nach weiteren
  * Änderungen nennt `operationRevision` die damalige Revision als Basis für den Folgeauftrag (Ticket 121).
+ * `operationConflicts` nennt die damals nicht übernommenen Felder, auch nach einer Entscheidung (`null`: Titel).
  */
 export const workContextUpdateSchema = v.pipe(
-  v.object({ ...workContextSchema.entries, operationRevision: v.optional(revisionNumber) }),
-  v.check(({ operationRevision, revision }) => operationRevision === undefined || operationRevision < revision)
+  v.object({
+    ...workContextSchema.entries,
+    operationRevision: v.optional(revisionNumber),
+    operationConflicts: v.optional(
+      v.pipe(v.array(conflictSchema.entries.entryId), v.nonEmpty(), v.maxLength(ENTRY_LIMITS.entries + 1))
+    )
+  }),
+  v.check(({ operationRevision, operationConflicts, revision }) =>
+    operationRevision === undefined ? operationConflicts === undefined : operationRevision < revision
+  )
 )
 export type WorkContextUpdate = v.InferOutput<typeof workContextUpdateSchema>
 

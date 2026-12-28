@@ -15,7 +15,7 @@ import {
   type Provenance,
   type WorkContextDraftState
 } from '../../../shared/work-contexts/entries'
-import { revisionSchema } from '../../../shared/work-contexts/model'
+import { idSchema, revisionSchema } from '../../../shared/work-contexts/model'
 import { mergeChanges, type EntryState, type EntryWrite } from '../../../shared/work-contexts/merge'
 import { transaction } from './work-context-schema'
 import { current, entryAt, nextGeneration, read, refuse, rowOf, titleSince } from './work-context-rows'
@@ -115,6 +115,7 @@ export function create(db: DatabaseSync, request: Op<'create'>) {
 }
 
 const currentRow = v.object({ revision: v.number(), title: v.string() })
+const conflictField = v.object({ entryId: v.nullable(idSchema) })
 
 /** Je betroffenem Eintrag der Stand zu `revision`, ohne sie zur eigenen Basis der Änderung. */
 function statesOf(db: DatabaseSync, request: Op<'update'>, revision?: number) {
@@ -186,7 +187,16 @@ function confirmed(db: DatabaseSync, request: Op<'update'>, revision: number, op
   if ('reason' in result) return result
   const content = visibleContent(db, id, as, result)
   if (operationRevision === revision || (as && as.recipient.kind !== 'user')) return content
-  return { ...content, operationRevision }
+  // Ein inzwischen entschiedener Konflikt fehlt in der heutigen Ansicht. Auch damals wurde dieses
+  // Feld nicht geschrieben. Ein Vorgang ohne neue Fassung erbt keine Konflikte eines anderen Vorgangs.
+  const operationConflicts = db
+    .prepare(
+      'SELECT k.entryId FROM conflicts k JOIN revisions r ON r.contextId=k.contextId AND r.revision=k.revision ' +
+        'WHERE k.contextId=? AND k.revision=? AND r.operationId=? ORDER BY k.rowid'
+    )
+    .all(id, operationRevision, request.operationId)
+    .map((row) => rowOf(conflictField, row)?.entryId ?? null)
+  return { ...content, operationRevision, ...(operationConflicts.length && { operationConflicts }) }
 }
 
 /** `revive` (Ticket 56): Einträge, die eine Wiederherstellung aus gelöschtem Zustand zurückholt. */
@@ -230,12 +240,23 @@ export function saveDraft(db: DatabaseSync, { projectId, id, draft, at }: Op<'sa
     )
     if (!now) return refuse('not-found')
     if (highestBase(draft.base, draft.titleBase, draft.changes) > now.revision) return refuse('invalid')
-    const { known: _known, pending, fallbackId, ...stored } = draft
+    const { known, pending, fallbackId, retry, ...stored } = draft
     const owner = ownerOf(db, draft.id)
     if (owner && owner.contextId !== id) return refuse('invalid')
+    // Nach einer verlorenen Antwort kann der eigene Vorgang diese Zeile bereits beendet haben (121).
+    // Nur einen freien Platz erneut belegen. Ein älteres Verwerfen darf die neue Sicherung nicht treffen.
+    if (
+      retry &&
+      !owner &&
+      known !== undefined &&
+      known < Number.MAX_SAFE_INTEGER &&
+      !fallbackId &&
+      db.prepare('SELECT 1 FROM operations WHERE contextId=? AND operationId=?').get(id, draft.operationId)
+    )
+      return writeDraft(db, id, { ...stored, saved: Math.max(at, known + 1) })
     // Zwei Fenster überschreiben nie gegenseitig ihren Entwurf (P1-7): nur über den zuletzt gekannten Stand.
     // Oder über sein eigenes voriges Sichern, dessen Antwort es noch nicht hat.
-    const isOwn = owner?.saved === draft.known || (pending !== undefined && isStored(db, draft.id, pending))
+    const isOwn = owner?.saved === known || (pending !== undefined && isStored(db, draft.id, pending))
     const row = { isOwn, saved: owner?.saved, at }
     if (fallbackId !== undefined) return saveLast(db, id, stored, { ...row, fallbackId })
     return isOwn ? writeRow(db, id, stored, row) : refuse('stale')

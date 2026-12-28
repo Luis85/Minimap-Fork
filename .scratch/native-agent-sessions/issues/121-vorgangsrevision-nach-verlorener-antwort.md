@@ -34,3 +34,4 @@ Auf `144f46ff5b` sieht das Fenster bei der Wiederholung nur Revision 3. So kann 
 ## Comments
 
 - 28.12.2026, Codex 2. Beim Prüfen von 120 in zwei Fensterzuständen nachgestellt. Die Leitung hat die Behebung vor dateien/101 eingeordnet. Das Datenbankschema bleibt unverändert.
+- Die Folgeänderung darf auch dann keine fremde Fassung überschreiben, wenn das zweite Fenster inzwischen einen Konflikt entschieden und die eigene Fassung behalten hat. Das Wiederholen nach erneutem Öffnen gilt der identischen Eingabe, auch nach Sicherung vor dem ersten Klick. Ein danach abweichendes erneutes Anlegen bleibt bei [117](117-uebernommener-entwurf-mit-schon-angelegtem-eintrag.md).

@@ -1,7 +1,12 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { WorkContextEntry } from '../../../shared/work-contexts/entries'
-import type { WorkContext, WorkContextAccess, WorkContextSummary } from '../../../shared/work-contexts/model'
+import type {
+  WorkContext,
+  WorkContextAccess,
+  WorkContextSummary,
+  WorkContextUpdate
+} from '../../../shared/work-contexts/model'
 import type { TemplateId } from '../../../shared/work-contexts/templates'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
@@ -38,10 +43,14 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     return reply.value
   }
   /** Übernimmt einen bestätigten Stand; ein älterer als der geöffnete ersetzt ihn nicht. */
-  function show(context: WorkContext | undefined) {
-    if (!context) return undefined
+  function show(value: WorkContextUpdate | undefined) {
+    if (!value) return undefined
+    // Zur Wiederholung gehören Angaben über den Vorgang, die weder im Editor noch in der Liste stehen (121).
+    const { operationRevision: _revision, operationConflicts: _conflictsAtWrite, ...context } = value
     const open = current.value
-    if (!open || open.id !== context.id || open.revision <= context.revision) current.value = context
+    // Eine überholte Antwort darf auch die Liste nicht auf den alten Stand zurücksetzen.
+    if (open?.id === context.id && open.revision > context.revision) return context
+    current.value = context
     const { entries: _entries, conflicts: _conflicts, ...summary } = context
     const at = contexts.value.findIndex(({ id }) => id === context.id)
     const others = archivedIds.value.filter((id) => id !== context.id)
