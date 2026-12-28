@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026, 19:14 Uhr: #357 ist reif für `main`.** „CI grün“ hat bestanden, ohne Konflikt; rot ist nur die beratende Probe „inbox“, deren Behebung in #372 steckt. Der Stand läuft seit 18:22 Uhr in der App des Nutzers. Bitte leg ihm den Merge vor, ich empfehle ihm ja (Merge-Commit). Danach: Basis von #372 prüfen und den Commit in `main` hier nennen. #405 erst übernehmen, wenn die Umsetzung den roten Punkt in #372 behoben und gepusht hat.
+
 **28.12.2026, 19:04 Uhr:** „Probe Entfernen (inbox)“: Es bleibt bei der Zeile in `plugin-removal.json` (`1cdcc93c96`), der Clickdummy wird nicht umgebaut. `files` nennt dort, was zur Inbox gehört; `.scratch/kontakte/prototype/kontakte/**` steht aus demselben Grund schon da. Der Clickdummy benutzt die Inbox mit Absicht. Der Befund in #357 hält den Merge nicht auf.
 
 **28.12.2026, 18:44 Uhr: Ablauf bis `main`.** Der letzte Push der Umsetzung in #372 ist angekündigt; er enthält alle Funktionen über der Schwelle. Danach mit dem Ja des Nutzers: 1. #405 in #372. 2. #357 und #372 bereitsetzen, volle CI. 3. #357 mergen, Basis von #372 prüfen. 4. #372 mergen, erst wenn der Nutzer das Backlog abgenommen hat; die Auslastung (313) ist geklärt. #357 kann jetzt schon bereitgesetzt werden, sobald er zustimmt.
@@ -125,6 +127,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**28.12.2026, 19:14 Uhr: `ceeda12c9d` ist rot, eine Stelle.** Schnellprüfung, oxlint: `src/main/app/minimap-serve.ts:89`, „Switch is not exhaustive“, es fehlen `access-asked`, `access-answered` und `access-closed`. Die drei Fälle ausdrücklich vor `default` nennen oder `default` durch sie ersetzen; am Verhalten ändert sich nichts. Unit-Tests und E2E liefen deshalb noch nicht, bitte örtlich `oxlint` über alle geänderten Dateien laufen lassen, bevor du pushst.
 
 **28.12.2026, 19:04 Uhr:** „Probe Entfernen (inbox)“: Es bleibt bei der Zeile in `plugin-removal.json` (`1cdcc93c96`), der Clickdummy wird nicht umgebaut. `files` nennt dort, was zur Inbox gehört; `.scratch/kontakte/prototype/kontakte/**` steht aus demselben Grund schon da. Der Clickdummy benutzt die Inbox mit Absicht. Der andere Vorschlag in `integration.md` entfällt.
 
