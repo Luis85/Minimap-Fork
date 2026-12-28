@@ -123,6 +123,8 @@ interface GateParts<C extends OperationCatalog> extends DeviceParts {
   isOpen?: ((environment: AbsolutePath) => boolean) | undefined
   /** Nur im Kern aus `minimap serve`; ohne gilt jede Umgebung als offen. */
   environmentOpen?: OpensEnvironment | undefined
+  /** Führt einen Handler als benannten Vorgang aus (`MainThreadWatch.during`, remote-control/313). */
+  during?: (<T>(operation: string, run: () => T) => T) | undefined
   /** So viel hält ein Strom ungelesen; im Test klein. */
   streamBufferBytes?: number
 }
@@ -226,7 +228,7 @@ type Go<Op extends AgentOperation, Answer> = (
 export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<C>) {
   // Je Kennung der Handler ihrer Operation (`OperationHandlers`); hier zählt nur die Kennung.
   const kernel = parts.handlers as Readonly<Record<string, AnyOperationHandler | undefined>>
-  const { contributed } = parts
+  const { contributed, during = (_operation, run) => run() } = parts
   const operations: OperationCatalog = [...parts.operations, ...(contributed?.operations ?? [])]
   const views = deviceCatalog(operations, kernel)
   /** Der Handler für diese Umgebung; ohne ist die Erweiterung der Operation aus. */
@@ -339,7 +341,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const done = new AbortController()
     const answer = await whileOn(operation.id, request, async (until) => {
       const further = onwardOf(operation, request.caller, AbortSignal.any([until, done.signal]))
-      return handler.run({ ...request, ...further, signal: until, scope })
+      return during(operation.id, () => handler.run({ ...request, ...further, signal: until, scope }))
     }).finally(() => done.abort())
     if ('reason' in answer) return answer
     const value = v.safeParse(operation.output, answer.value)

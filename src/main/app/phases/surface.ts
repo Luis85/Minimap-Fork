@@ -46,7 +46,9 @@ export function composeSurface(
 
   /** Alle Anfragen der Oberfläche laufen über den Vertrag (`shared/contract`). */
   const notice = messageFailedNotice(dialog)
-  const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, notice, base.requests.run)
+  const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, notice, (id, run, channel) =>
+    base.mainThread.during(channel, () => base.requests.run(id, run))
+  )
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
   const hosted = own(
     hostOf(parts, () => late.get('quitting'), {

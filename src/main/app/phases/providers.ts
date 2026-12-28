@@ -115,11 +115,13 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
     profile.editor.writeDraft(root, { path, expected: revision, draft: null })
   })
   const quit = createQuit(leave)
-  const board = createReviewBoard(
+  const reviewBoard = createReviewBoard(
     parts,
     { reviewProfile, boardConfig, boardSessions, log, localTemplates: localTemplatesFolder({ appFiles }) },
     () => late.get('git')
   )
+  // Es liest alle Tickets aller Worktrees (remote-control/313).
+  const board = base.mainThread.named(reviewBoard, { read: 'board.read', inFiles: 'board.read' })
   // Dateien, Tickets und Sessions je offener Umgebung melden ihre Ereignisse aus dem Kern (erweiterungen/20).
   const sources = own(environmentEventSources({ watcher, files, boardConfig, events, board, log }))
   // Die Tickets der HTML-Vorschau: Die Vorschau stellt sie aus, das Schema löst sie ein, der Wächter prüft sie.

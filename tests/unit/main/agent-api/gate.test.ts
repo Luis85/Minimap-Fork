@@ -306,3 +306,18 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
     expect(Object.keys(missing)).toEqual(['demo.echo'])
   })
 })
+
+it('nennt die laufende Operation dem Wächter des Hauptthreads (remote-control/313)', async () => {
+  const { handlers, check } = setup()
+  const names: string[] = []
+  const gate = createAgentApiGate({
+    operations: EXAMPLE_OPERATIONS,
+    handlers,
+    access: { check },
+    during: (operation, run) => (names.push(operation), run())
+  })
+  expect(await gate.answer({ operation: 'demo.echo', caller: codex, input: { text: 'hi' } })).toMatchObject({
+    ok: true
+  })
+  expect(names).toEqual(['demo.echo'])
+})

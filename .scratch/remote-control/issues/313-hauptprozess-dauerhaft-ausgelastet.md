@@ -47,8 +47,9 @@ Eine Seite, deren Daten auf dem Rechner liegen, steht nach höchstens einer Seku
   - Prüfung: standard · Unit-Test
 - [ ] Die Grenze aus 128 für den Speicher gilt weiter.
   - Prüfung: standard · Messung
-- [ ] Bleibt der Hauptthread länger als eine Sekunde blockiert, steht das mit Dauer und Vorgang im Protokoll, ohne Inhalte.
+- [x] Bleibt der Hauptthread länger als eine Sekunde blockiert, steht das mit Dauer und Vorgang im Protokoll, ohne Inhalte.
   - Prüfung: standard · Unit-Test
+  - Beleg: test · tests/unit/main/diagnostics/main-thread.test.ts, dazu Router und Tor; `Entwurf grün` auf 7acea6c1a6 (#407)
 
 ## Comments
 
@@ -100,4 +101,8 @@ Eine Seite, deren Daten auf dem Rechner liegen, steht nach höchstens einer Seku
   - **Nicht ganz vergleichbar:** Geschrieben wurden nur rund 2 MB statt 2,5 GB, es arbeitete also vermutlich kaum ein Chat. Das Kriterium mit drei arbeitenden Chats ist damit nicht belegt und bleibt offen. Der Rückgang bei `git status` ist deutlich, sein Anteil an der Auslastung ist daraus nicht zu trennen.
 - 28.12.2026, Umsetzung: **Schritt 3 gepusht, erster CI-Lauf rot, behoben.** Der E2E-Fall „Im Chat interaktiv darstellen lassen“ las den Auftrag direkt aus `native-sessions.json`; er steht jetzt zuerst in `native-sessions-tail.json`. Die App war richtig, der Test las zu wenig. Alle E2E-Fälle lesen und löschen beide Dateien jetzt über `tests/e2e/support/native-chats.mjs`, und jedes Ersatzkonto hat seine eigene kleine Datei. Die Probe der Session-Migration liest die kleine Datei noch nicht; das steht in ihrer Anleitung und muss vor einer Freigabe für echte Profile dazukommen.
 - 28.12.2026, Umsetzung: **Messung nach Schritt 3** an der laufenden App (`6191da97cc`, nur von außen, fünfmal 60 s): Hauptthread 10, 13, 11, 10, 11 %, im Mittel **11 %** (nach Schritt 4: 23 %, davor: 41 %). In fünf Minuten 104 `git status`, 137 `claude agents --json`, rund 2 MB geschrieben, Speicher 0,45 bis 0,58 GB. Wie viele Chats dabei arbeiteten, ist von außen nicht zu sehen; die Kriterien mit drei arbeitenden Chats und in Ruhe (unter 5 %) bleiben offen.
+- 28.12.2026: **Protokoll bei blockiertem Hauptthread gebaut** (eigener PR). Bleibt er länger als eine Sekunde belegt, steht in `main.log` eine Zeile `main-thread.blocked` mit Dauer (`ms`), Rechenzeit (`cpuMs`) und den laufenden Vorgängen (`during`), höchstens zehn je Minute, ohne Inhalte.
+  - Benannt sind jede Anfrage der Oberfläche, jede Operation der Agenten-API (auch vom Handy), das Lesen des Boards und das Laden und Sichern der Chats. Ist `during` leer, war es Arbeit, die noch niemand benennt; die Zeile sagt dann nur, dass und wie lange.
+  - Mit echter Uhr geprüft: eine Blockade von 1,3 s ergab genau eine Zeile mit dem richtigen Vorgang. Kosten im Leerlauf rund 0,2 % eines Kerns, je Vorgang eine halbe Mikrosekunde.
+  - **Anlass, das bald in die App zu nehmen:** Am 28.12. um 19:34 Uhr, 71 Minuten nach dem Start auf `97f943b3ef`, lag der Hauptthread in vier Abschnitten von je 10 s bei 5, 68, 89 und 32 %. Nebenher liefen Git-Befehle am Rechner; wie viele Chats arbeiteten, ist von außen nicht zu sehen.
 - 28.12.2026, Umsetzung: Alle 60 s lag der Hauptthread rund zehn Sekunden bei 97 Prozent. Das Handy bricht ein Lesen nach acht Sekunden ab; der Nutzer meldete abbrechende Verbindungen und Sessions, die nicht laden, auch am Rechner. **Im Code gefunden und behoben:** Verknüpfungen eines Chats (Abos jede Minute, jedes Öffnen am Handy), Backlog und Suche am Handy lasen alle Worktrees neu; gespeicherte Sessions am Board verwarfen den gemerkten Stand aller Worktrees; dieser lief für alle zugleich ab. **Noch offen:** Dass das die ganze Spitze erklärt, zeigt erst die Messung nach dem Update.
