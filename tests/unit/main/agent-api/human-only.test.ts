@@ -21,6 +21,7 @@ import { messagesFor } from '@src/shared/i18n'
 import { counterStream } from '@tests/fakes/agent-stream'
 import { expectNoEvent, recordingEvents } from '@tests/fakes/event-sink'
 import { decisionExamples } from '@tests/support/decision-examples'
+import { skillExamples } from '@tests/support/skill-examples'
 import { codex, echo, follow, ownAgent, owner, U } from '@tests/support/agent-api-example'
 
 const HUMAN_ONLY = KERNEL_OPERATIONS.filter((operation) => traitsOf(operation).humanOnly)
@@ -33,6 +34,7 @@ const DEVICE = '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60'
 const FINGERPRINT = 'AB:'.repeat(31) + 'AB'
 const holder = { kind: 'client', clientId: 'codex-1' }
 const DECISIONS = decisionExamples({ ticket: '.scratch/a/issues/01-a.md', revision: 'a' })
+const SKILLS = skillExamples({ id: 'review', version: '1' })
 /** Passende Eingaben je Operation, dazu welche, die zu keiner passen. */
 const INPUTS: readonly unknown[] = [
   {},
@@ -47,6 +49,7 @@ const INPUTS: readonly unknown[] = [
   { action: 'write' },
   { token: 'a'.repeat(64), replace: true },
   ...Object.values(DECISIONS),
+  ...Object.values(SKILLS),
   { limit: 'viele', name: 3, environment: '/fremd' },
   undefined,
   null,
@@ -143,6 +146,7 @@ describe('das Fenster', () => {
       'workflows.revoke': { file: 'a.bpmn' },
       'workflows.save-secret': { name: 'registry', value: 'geheim' },
       'workflows.activate': { plan: { id: 'review', version: '1', file: 'Review.bpmn', permissions: [] }, values: {} },
+      ...SKILLS,
       'access.journal': {},
       'access.grant': { holder, level: 'see', duration: '1h' },
       'access.pre-grant': { holder, level: 'see' },
@@ -167,6 +171,7 @@ describe('das Fenster', () => {
     const { gate, ran } = setup()
     for (const [operation, input] of [
       ...Object.entries(DECISIONS),
+      ...Object.entries(SKILLS),
       ['workflows.grant', { right: { kind: 'interceptor', runId: 'lauf', sequence: 1, interceptor: 'wache' } }],
       ['workflows.revoke', { file: 'a.bpmn' }],
       ['workflows.save-secret', { name: 'registry', value: 'geheim' }],
