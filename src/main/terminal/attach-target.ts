@@ -7,6 +7,7 @@ export interface AttachTarget {
   environment?: import('../../shared/brands').AbsolutePath | undefined
   folderUse?: import('../ports/disposable').Disposable | undefined
   instanceId?: string | undefined
+  model?: string | undefined
   permission?: () => import('../../shared/failure').Failure | undefined
   id: SessionId
   attachId?: AttachId | undefined

@@ -352,6 +352,11 @@ describe('was sonst den Kern hält, hält ihn auch ohne claude', () => {
   const busyShell = { anyStopping: () => false, shellPrograms: async () => [{ program: { running: true } }] }
   it.each([
     ['ein Programm', { terminals: busyShell }, 'program-running'],
+    [
+      'eine direkte PTY ohne Transkript',
+      { terminals: { ...busyShell, hasDirectSessions: () => true } },
+      'session-running'
+    ],
     ['ein nativer Lauf', { nativeSessions: { ...native, runningCount: () => 1 } }, 'session-running'],
     ['Arbeit einer Erweiterung', { contributions: { running: () => 1 } }, 'work-running'],
     ['Ungespeichertes', { unsaved: async () => true }, 'unsaved-changes'],

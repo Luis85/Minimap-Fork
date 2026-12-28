@@ -106,19 +106,19 @@ describe('Ein direktes Terminal übersteht das Neuladen seines Fensters (termina
         expect.objectContaining({ data: expect.stringContaining('weiter'), connection: NEW })
       )
     )
-    app.terminals.write({ kind: 'session', sessionId }, 'y', page)
+    app.terminals.write({ kind: 'session', sessionId, connection: NEW }, 'y', page)
     expect(agent.written).toEqual(['y'])
   })
 
-  it('ein anderes Fenster bekommt das gehaltene Terminal nicht', async () => {
+  it('ein anderes Fenster derselben Umgebung übernimmt das gehaltene Terminal', async () => {
     const app = world()
     const page = fakePage(4)
     const { sessionId } = await reloadedDirect(app, page)
-    expect(await app.attach(sessionId, fakePage(5), FOREIGN)).toEqual({ ok: true, attached: false })
+    expect(await app.attach(sessionId, fakePage(5), FOREIGN)).toEqual({ ok: true, attached: true })
     expect(app.ptys.spawned).toHaveLength(1)
   })
 
-  it('ohne neue Seite innerhalb der Frist endet es wie beim Schließen', async () => {
+  it('die Frist der System-Shell beendet keine direkte PTY', async () => {
     const app = world()
     const page = fakePage(6)
     vi.useFakeTimers()
@@ -126,8 +126,9 @@ describe('Ein direktes Terminal übersteht das Neuladen seines Fensters (termina
     vi.advanceTimersByTime(RECONNECT_WITHIN_MS - 1)
     expect(agent.kills).toEqual([])
     vi.advanceTimersByTime(1)
-    expect(agent.kills).toEqual(['hangup'])
-    agent.exit({ killed: true })
+    expect(agent.kills).toEqual([])
+    expect(app.terminals.isAttached(sessionId)).toBe(true)
+    agent.exit()
     expect(app.terminals.isAttached(sessionId)).toBe(false)
   })
 })

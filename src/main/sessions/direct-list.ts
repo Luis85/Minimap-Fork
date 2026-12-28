@@ -1,0 +1,70 @@
+/** Eine CLI kann vor dem ersten Transkript laufen. Für solche PTYs liefert der Kern selbst die Zeile. */
+import type { SessionRecord } from '../../shared/sessions/session-record'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { Session } from '../../shared/session'
+import type { SessionRegister } from './session-register'
+
+export function visibleDirect(row: SessionRecord, environment?: AbsolutePath, hidden?: ReadonlySet<SessionId>) {
+  return (
+    row.kind === 'terminal' &&
+    row.holder === 'core' &&
+    !!row.backend.terminalId &&
+    (!environment || row.place.environment === environment) &&
+    !hidden?.has(row.id) &&
+    !row.backend.handles.some((handle) => hidden?.has(handle)) &&
+    (row.lifecycle === 'live' || row.lifecycle === 'detached' || row.lifecycle === 'starting')
+  )
+}
+
+export function withDirectSessions(
+  book: SessionRegister,
+  rows: Session[],
+  environment?: AbsolutePath,
+  hidden?: ReadonlySet<SessionId>
+): Session[] {
+  const active = new Map(
+    book
+      .snapshot()
+      .records.filter((row) => visibleDirect(row, environment, hidden))
+      .map((row) => [row.id, row] as const)
+  )
+  if (!active.size) return rows
+  const seen = new Set<Session['id']>()
+  const listed: Session[] = []
+  for (const item of rows) {
+    const row = active.get(book.get(item.id)?.id ?? item.id)
+    if (!row) {
+      listed.push(item)
+      continue
+    }
+    if (seen.has(row.id)) continue
+    seen.add(row.id)
+    // Ein Transkript kann vor der PTY „beendet“ melden. Die laufende PTY bleibt erreichbar.
+    listed.push({
+      ...item,
+      id: row.id,
+      archived: false,
+      status: item.status && item.status !== 'ended' ? item.status : 'running',
+      location: 'app',
+      detached: row.lifecycle === 'detached' ? true : undefined
+    })
+  }
+  const missing: Session[] = []
+  for (const row of active.values()) {
+    if (seen.has(row.id)) continue
+    missing.push({
+      id: row.id,
+      kind: 'terminal',
+      providerId: row.backend.provider,
+      cwd: row.place.cwd,
+      title: row.title || row.backend.provider,
+      archived: false,
+      lastActivity: row.updatedAt,
+      status: 'running',
+      location: 'app',
+      origin: 'app',
+      ...(row.lifecycle === 'detached' && { detached: true })
+    })
+  }
+  return [...missing, ...listed]
+}

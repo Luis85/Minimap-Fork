@@ -339,8 +339,7 @@ export function createTerminals({
     isDirectTerminal,
     hasDirectSessions: () => Object.values(state.terminals.attached).some((open) => open.direct),
     /**
-     * Das direkte Terminal der Session, das die App beim Neuladen dieses
-     * Fensters hält: Die neue Seite hängt es wieder an, ohne neuen Prozess (terminal/73).
+     * Ein Fenster derselben Umgebung kann die direkte PTY ohne neuen Prozess wieder anzeigen.
      */
     heldDirect(sessionId: SessionId, asking: WindowConnection): AttachTarget | undefined {
       const open = state.terminals.attached[sessionId]

@@ -105,6 +105,8 @@ export interface SessionList {
 export interface Session {
   /** Der frühere Prozess ist noch nicht sicher beendet. */
   unclear?: true | undefined
+  /** Die direkte PTY läuft ohne Ansicht im Kern. */
+  detached?: true | undefined
   /** Ohne Art ist es eine bestehende Terminal-Session. */
   kind?: 'native' | 'terminal' | undefined
   providerId?: string | undefined

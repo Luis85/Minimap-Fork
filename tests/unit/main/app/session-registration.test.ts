@@ -1,3 +1,7 @@
+import { storedFile } from '@src/main/adapters/app-data/call-files'
+import { APP_FILES } from '@src/main/ports/app-data'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { withDirectSessions } from '@src/main/sessions/direct-list'
 import { expect, it, vi } from 'vitest'
 import { createSessionOwnership } from '@src/main/providers'
 import { createSessionRegister } from '@src/main/sessions'
@@ -70,10 +74,9 @@ it('meldet Shell und direktes Terminal an dasselbe Register, ohne Eingabe oder G
 
 it('hält die PTY nach Fensterschluss, übergibt den Puffer und lässt nur das neue Fenster schreiben', async () => {
   const root = absolutePath('/repo')
-  const book = createSessionRegister(
-    { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
-    { error: vi.fn() }
-  )
+  const file = storedFile(memoryAppData().appData, APP_FILES.sessionRegister)
+  const open = () => createSessionRegister(file, { error: vi.fn() })
+  const book = open()
   const ptys = fakePtyPort()
   const scopes = createConnectionScopes(vi.fn())
   const first = fakePage(1),
@@ -107,6 +110,15 @@ it('hält die PTY nach Fensterschluss, übergibt den Puffer und lässt nur das n
     scopes.endScopeOf(first)
     pty.output('weiter')
     expect(book.get(id)).toMatchObject({ lifecycle: 'detached', observers: [] })
+    expect(withDirectSessions(book, [], root)).toMatchObject([{ id, location: 'app', status: 'running' }])
+    expect(withDirectSessions(book, [], absolutePath('/other'))).toEqual([])
+    expect(terminals.hasDirectSessions()).toBe(true)
+    await Promise.resolve()
+    // Ein weiterer Kern sieht nach einem Absturz nur den gespeicherten Stand, keinen Prozessnachweis.
+    const restarted = open()
+    expect(restarted.get(id)).toMatchObject({ lifecycle: 'unclear', observers: [] })
+    expect(createSessionOwnership(restarted).reserve(id, 'resume')).toBeUndefined()
+    expect(pty.written).toEqual([])
     expect(terminals.heldDirect(id, stranger)).toBeUndefined()
     expect(pty.kills).toEqual([])
     expect(pty.resized).toEqual([])
@@ -131,3 +143,39 @@ it('hält die PTY nach Fensterschluss, übergibt den Puffer und lässt nur das n
     ptys.port.shutdown()
   }
 })
+
+it.each(['open-failed', 'host-lost'] as const)(
+  'gibt den Schreiber nur bei bewiesenem Fehlstart frei (%s)',
+  async (kind) => {
+    const root = absolutePath('/repo')
+    const book = createSessionRegister(
+      { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
+      { error: vi.fn() }
+    )
+    const ownership = createSessionOwnership(book)
+    const ptys = fakePtyPort({ startedAtOnce: false })
+    const scopes = createConnectionScopes(vi.fn())
+    const command = { file: 'demo', args: [], env: {}, startMarker: null }
+    const terminals = createTerminals({
+      ownership,
+      trackSession: book.terminal,
+      scopeOf: scopes.scopeOf,
+      pty: ptys.port,
+      log: { info: vi.fn() },
+      attachSession: () => command
+    })
+    const id = sid('start')
+    try {
+      const started = terminals.startCoreDirect({ id, environment: root, cwd: root, command })
+      ptys.last().exit(kind === 'open-failed' ? { kind, error: 'Fehler' } : { kind })
+      expect(await started).toBe(false)
+      expect(book.get(id)?.lifecycle).toBe(kind === 'open-failed' ? 'ended' : 'unclear')
+      const next = ownership.reserve(id, 'resume')
+      expect(!!next).toBe(kind === 'open-failed')
+      next?.release(true)
+    } finally {
+      scopes.dispose()
+      ptys.port.shutdown()
+    }
+  }
+)

@@ -60,19 +60,26 @@ function attach(
       // Vor der Fehlermeldung: Ein anderes Fenster kann schneller gewesen sein.
       const owner = terminals.terminalOwner(sessionId)
       if (owner && owner.id !== asking.id) return false
-      // Nach dem Neuladen: Das direkte Terminal lief weiter; dieselben Regeln wie beim ersten Anhängen (terminal/73).
+      // Nur die Startdaten gehören zur PTY. Die Freigabe gilt für das jetzt fragende Fenster.
       const held = terminals.heldDirect?.(sessionId, asking)
-      if (held && environment)
-        return (
-          attachFailure(
+      if (held) {
+        const root = held.environment ?? environment?.path
+        if (!root) return notInBackground()
+        const permission = () => {
+          if (terminals.heldDirect?.(sessionId, asking) !== held) return notInBackground()
+          return attachFailure(
             dependencies.terminalAllowed,
             environmentOfAsking()?.path,
-            environment.path,
+            root,
             held.cwd,
-            undefined,
+            held.model,
             held.instanceId
-          ) ?? held
-        )
+          )
+        }
+        return permission() ?? { ...held, permission }
+      }
+      // Kein Ausweichen auf eine gleichnamige Hintergrund-Session in einem anderen Projekt.
+      if (!owner && terminals.isDirectTerminal?.(sessionId)) return notInBackground()
       if (direct) return checkDirectAttach(sessionId, asking, environment, environmentOfAsking, launch, dependencies)
       return checkBackgroundAttach(
         { sessionId, attachId, own, live, environment, launch },
@@ -111,6 +118,7 @@ function checkDirectAttach(
       id: sessionId,
       command: prepared.command,
       instanceId: prepared.instanceId,
+      model: launch?.model,
       cwd: prepared.cwd,
       permission,
       ...(prepared.discoverSessionId && { discoverSessionId: prepared.discoverSessionId })
@@ -221,7 +229,7 @@ export interface TerminalDependencies {
     | 'close'
     | 'terminalScreenReceived'
   > &
-    Partial<Pick<Terminals, 'takeDirectCommand' | 'heldDirect'>>
+    Partial<Pick<Terminals, 'takeDirectCommand' | 'heldDirect' | 'isDirectTerminal'>>
   log: Logger
 }
 
