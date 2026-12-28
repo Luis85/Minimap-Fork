@@ -163,12 +163,37 @@ async function abortedInstaller(exe) {
   )
 }
 
+// Der Installer steht unmittelbar vor dem Austausch. Ein früher Start sieht noch das alte
+// Paket. Er darf weder die Installation erneut anstoßen noch Profildaten verlieren.
+async function duringInstallation(exe) {
+  for (const name of ['abort-ready', 'abort-install']) rmSync(join(folder, name))
+  await launch(exe, 'abort', async () => {
+    await signal('abort-ready')
+    writeFileSync(join(folder, 'hold-installer'), 'ok')
+    writeFileSync(join(folder, 'abort-install'), 'ok')
+    await signal('installer-running')
+  })
+  try {
+    await launch(exe, 'during-install', () => signal('during-install'))
+    assert.equal(read('during-install'), '0.1.1')
+    assert.ok(existsSync(join(folder, 'installer-running')))
+  } finally {
+    writeFileSync(join(folder, 'stop-installer'), 'ok')
+    await signal('installer-ended')
+  }
+  assert.equal(entry()?.values.DisplayVersion, '0.1.1')
+  console.log('Start bei laufendem Installer vor dem Austausch zeigt den Versionshinweis.')
+}
+
 async function failures(packages) {
   const installed = install(packages.old)
   try {
     writeFileSync(join(profile, 'probe.txt'), project)
     await rejectedInstallation(installed.exe, packages.new)
-    if (windows) await abortedInstaller(installed.exe)
+    if (windows) {
+      await abortedInstaller(installed.exe)
+      await duringInstallation(installed.exe)
+    }
   } finally {
     await installed.remove()
   }

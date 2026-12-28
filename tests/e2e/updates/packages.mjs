@@ -18,6 +18,19 @@ function abortableInstaller(folder) {
     include,
     `
 !macro customInit
+  IfFileExists "${path}\\hold-installer" 0 checkAbort
+  Rename "${path}\\hold-installer" "${path}\\installer-running"
+  StrCpy $R0 1200
+  waitForProbe:
+    IfFileExists "${path}\\stop-installer" finishProbe
+    Sleep 100
+    IntOp $R0 $R0 - 1
+    IntCmp $R0 0 finishProbe finishProbe waitForProbe
+  finishProbe:
+  Rename "${path}\\installer-running" "${path}\\installer-ended"
+  SetErrorLevel 1
+  Quit
+  checkAbort:
   IfFileExists "${path}\\abort-installer" 0 proceedWithUpdate
   Rename "${path}\\abort-installer" "${path}\\aborted"
   SetErrorLevel 1
@@ -33,7 +46,9 @@ function abortableInstaller(folder) {
 export function buildPackages({ folder, profile, project, url }) {
   const config = parse(readFileSync('electron-builder.yml', 'utf8'))
   config.publish = { provider: 'generic', url, useMultipleRangeRequest: false }
-  config.releaseInfo = { releaseNotes: '**Testversion**' }
+  // Unveränderter Ausschnitt aus https://github.com/MichaelKayos/Minimap/releases.atom,
+  // Eintrag v0.1.0-beta.9, content nach dem XML-Lesen. Der Test selbst bleibt offline.
+  config.releaseInfo = { releaseNotes: readFileSync(join(import.meta.dirname, 'beta-9.html'), 'utf8') }
   const { main } = JSON.parse(readFileSync('package.json', 'utf8'))
   accessSync(main)
   const entry = 'out/main/update-probe.mjs'

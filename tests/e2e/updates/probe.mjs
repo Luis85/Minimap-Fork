@@ -145,11 +145,11 @@ async function oldVersion(evaluate, action) {
   assert.ok(['idle', 'cached'].includes(state.status), 'Die automatische Suche muss ausgeschaltet bleiben')
   assert.equal(await evaluate("Boolean(document.querySelector('.app-frame'))"), true)
   const warnings = () => observed.filter((options) => options.message === 'Update nicht installiert')
-  if (action === 'first-start') {
+  if (['first-start', 'during-install'].includes(action)) {
     await until('Hinweis zum abgebrochenen Update', () => warnings().length)
     assert.ok(warnings()[0].detail.includes(target))
   }
-  assert.equal(warnings().length, action === 'first-start' ? 1 : 0)
+  assert.equal(warnings().length, ['first-start', 'during-install'].includes(action) ? 1 : 0)
   signal(action, app.getVersion())
   app.exit(0)
 }
@@ -168,7 +168,7 @@ async function exercise(win) {
   const action = process.env.TEST_UPDATE_ACTION
   if (existsSync(join(folder, 'rejected')) && !existsSync(join(folder, 'returned')))
     return oldVersion(evaluate, 'returned')
-  if (action === 'first-start' || action === 'second-start') return oldVersion(evaluate, action)
+  if (['first-start', 'second-start', 'during-install'].includes(action)) return oldVersion(evaluate, action)
   if (['defer-cli', 'defer', 'recheck', 'reject', 'abort'].includes(action)) return attempt(evaluate, action)
   signal('original', String(process.pid))
   const failure = await evaluate('window.minimap.updates.check()')
@@ -201,8 +201,10 @@ async function exercise(win) {
   const page = await openReady(evaluate)
   await page("document.querySelector('.update-entry').click()")
   await until('Release-Notes', () =>
-    page("document.querySelector('.update-details strong')?.textContent==='Testversion'")
+    page("document.querySelector('.update-details li strong')?.textContent==='Windows x64:'")
   )
+  assert.equal(await page("document.querySelector('.update-details a code')?.textContent"), 'b5c6915')
+  assert.equal(await page("document.querySelector('.update-details')?.textContent.includes('<h2>')"), false)
   signal('ready')
   await until('Freigabe der Probe', () => existsSync(join(folder, 'install')))
   await startInstallation(page)

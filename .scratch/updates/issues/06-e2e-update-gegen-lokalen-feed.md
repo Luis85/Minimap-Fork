@@ -37,3 +37,7 @@ Die Windows-Probe trennt zwei Aufrufe. Claude nutzt den stdio-Server der Hauptan
 - [ ] Beim ersten Start der bisherigen Fassung erscheint genau einmal ein Hinweis mit Link zur Release-Seite. Weiteres Vorgehen in [08](08-abbruch-nach-installer-uebergabe.md).
 
 Die Messwerte der echten Pakete stehen bis zum Lauf auf den CI-Rechnern aus.
+
+- [ ] Bei laufendem Windows-Installer vor dem Austausch die bisherige Fassung öffnen. Profil und Versionshinweis prüfen. Der Test-Installer beendet sich anschließend kontrolliert.
+- [ ] Am echten Windows-Fenster beim Beenden die Abmeldeanfrage während der Prozessmessung zustellen. Es darf keine Installation folgen. Den sichtbaren Wartehinweis und sein selbstständiges Schließen nachweisen. Nur das eigene Testfenster empfängt die Nachricht, der Rechner bleibt an.
+- [ ] In den Details den Ausschnitt aus dem GitHub-Atom-Eintrag der Beta 9 als gerenderte Liste mit Hervorhebung und verlinktem Code prüfen.
