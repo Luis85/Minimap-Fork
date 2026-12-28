@@ -28,6 +28,7 @@ export function editable(p: PullRequest, action: PrAction) {
     p.title = action.title
     p.description = action.description
     p.tickets = action.tickets
+    if (action.features) p.features = [...new Set(action.features)]
   } else if (action.kind === 'stage') p.stage = action.stage
   else if (action.kind === 'assign') {
     p.assignments = [...(p.assignments ?? []), { from: p.contextId, to: action.contextId, at: Date.now() }]

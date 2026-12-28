@@ -124,6 +124,7 @@ export const pullRequests: PullRequestsMessages = {
   name: 'Title',
   description: 'Description',
   tickets: 'Ticket paths · one per line',
+  features: 'Features · one per line',
   worktree: 'Worktree',
   commits: 'Commits',
   changes: 'Changes',

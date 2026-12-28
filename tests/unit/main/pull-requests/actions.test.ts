@@ -143,6 +143,15 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     expect((await perform({ kind: 'schedule', id, tickets: [b] })).scheduledTickets).toEqual([b])
     expect((await perform({ kind: 'assign', id, contextId: null })).scheduledTickets).toEqual([])
   })
+  it('ändert die Features, ohne die Beschreibung anzufassen, und behält sie sonst (remote-control/324)', async () => {
+    const { perform } = setup()
+    const { title, description, tickets } = await perform({ kind: 'stage', id, stage: 'design' })
+    const same = { kind: 'edit', id, title, description, tickets } as const
+    const set = await perform({ ...same, features: ['kosten', 'gibt-es-nicht', 'kosten'] })
+    expect(set).toMatchObject({ features: ['kosten', 'gibt-es-nicht'], description, tickets })
+    expect((await perform({ ...same, title: 'Neu' })).features).toEqual(['kosten', 'gibt-es-nicht'])
+    expect((await perform({ ...same, features: [] })).features).toEqual([])
+  })
   it('bewahrt Entwurf, Verlauf und ausgewählte Tickets getrennt von einer neuen Stufe', async () => {
     const { perform, change } = setup()
     const tickets = ['.scratch/example/issues/01-csv.md']

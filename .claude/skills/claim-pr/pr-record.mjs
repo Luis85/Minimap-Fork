@@ -4,10 +4,11 @@
 //
 // Ohne GitHub (liest nichts von stdin):
 //   node pr-record.mjs --new --title <titel> --branch <branch> [--base <ref>] [--assignee <login>] [--worktree <pfad>]
-//                      [--stage <stufe>] [--dir <worktree>]           legt den Datensatz an, gibt den Pfad aus
+//                      [--stage <stufe>] [--features <a,b>] [--dir <worktree>]   legt den Datensatz an, gibt den Pfad aus
 //   node pr-record.mjs --set --id <id> [--stage <stufe>] [--assignee <login> | --event released]
 //                      [--contributor <login>] [--worktree <pfad>] [--dir <worktree>]   ändert ihn
 //                      [--block <verweis> [--reason <grund>] | --unblock <verweis|all>]  Blocker setzen oder lösen
+//                      [--features <a,b>]   Bereichsordner, zu denen der PR gehört; "" heißt bewusst keinem
 //   node pr-record.mjs --migrate [--dir <checkout>]                  hebt Datensätze der Fassungen 1 und 2 auf Fassung 3
 //                      endet mit 1, wenn eine beschädigte Akte übrig bleibt; eine neuere Fassung übergeht es mit 0
 // Mit GitHub (stdin: `gh pr view <pr> --json "$(node pr-record.mjs --fields)"`, mit --sync auch eine Liste):
@@ -31,6 +32,7 @@ import {
   STAGES,
   addLine,
   emptyDescription,
+  featuresFrom,
   findRecord,
   idFromBody,
   isLossy,
@@ -150,9 +152,20 @@ function checkStage() {
   if (args.stage !== undefined && !STAGES.includes(args.stage)) fail(`Unbekannte Stufe „${args.stage}“: ${STAGES.join(', ')}`)
 }
 
+/** Ohne Wert dahinter ist unklar, was gemeint ist: `""` heißt „bewusst keinem“. */
+function features() {
+  if (!argv.includes('--features')) return undefined
+  if (args.features === undefined || args.features.startsWith('--')) fail('--features braucht Namen oder ""')
+  try {
+    return featuresFrom(args.features)
+  } catch (error) {
+    return fail(error.message)
+  }
+}
+
 function options() {
   const { assignee, event, contributor, worktree, stage, block, reason, unblock } = args
-  return { now, assignee, event, contributor, worktree, stage, block, reason, unblock }
+  return { now, assignee, event, contributor, worktree, stage, features: features(), block, reason, unblock }
 }
 
 function create() {

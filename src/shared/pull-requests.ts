@@ -122,6 +122,8 @@ export const pullRequestSchema = v.object({
   endedAt: v.exactOptional(v.number()),
   blockers: v.array(v.string()),
   tickets: v.array(v.string()),
+  /** Die Namen der Bereichsordner aus der Akte; gelesen wird es über `featureFoldersOf` (`pull-request-features.ts`). */
+  features: v.exactOptional(v.array(v.string())),
   scheduledTickets: v.exactOptional(v.array(v.string())),
   favorite: v.boolean(),
   notes: v.array(noteSchema),
@@ -256,6 +258,11 @@ export function onlyLocal(problem: PrReason, local?: PrInspection): PrResult<PrI
 const short = v.pipe(v.string(), v.nonEmpty(), v.maxLength(512))
 const text = v.pipe(v.string(), v.maxLength(100000))
 const tickets = v.pipe(v.array(short), v.maxLength(2000))
+/** Der Name eines Bereichsordners, kein Pfad. */
+const feature = v.pipe(
+  short,
+  v.check((name) => !/[/\\]/.test(name) && !/^\.{1,2}$/.test(name))
+)
 const fields = {
   title: short,
   description: text,
@@ -310,7 +317,13 @@ export const prActionSchema = v.union([
     strategy: v.exactOptional(v.picklist(['squash', 'merge']))
   }),
   v.object({ kind: v.literal('assign'), id: short, contextId: v.nullable(short) }),
-  v.object({ kind: v.literal('edit'), id: short, ...fields })
+  v.object({
+    kind: v.literal('edit'),
+    id: short,
+    ...fields,
+    /** Fehlt sie, bleibt die Zuordnung, wie sie ist; leer heißt „bewusst keinem“. */
+    features: v.exactOptional(v.pipe(v.array(feature), v.maxLength(500)))
+  })
 ])
 export type PrAction = v.InferOutput<typeof prActionSchema>
 

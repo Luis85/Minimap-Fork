@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 328aeca79365857e96ce743882e5fd863d104b4b83c171575aaa219f42f3b37d
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: c4842fac4f7811bf7f3a33586968411cae89def30b287ba26157a579270996bb
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11684,8 +11684,12 @@ const pullRequestSchema = object({
 	closed: boolean(),
 	/** Zeit des Merges laut Plattform (ISO 8601); bisher nennt sie nur Azure DevOps. */
 	mergedAt: exactOptional(string()),
+	/** Wann er übernommen oder geschlossen wurde (ms seit 1970), aus dem Datensatz oder von GitHub; nur zum Anzeigen. */
+	endedAt: exactOptional(number$1()),
 	blockers: array(string()),
 	tickets: array(string()),
+	/** Die Namen der Bereichsordner aus der Akte; gelesen wird es über `featureFoldersOf` (`pull-request-features.ts`). */
+	features: exactOptional(array(string())),
 	scheduledTickets: exactOptional(array(string())),
 	favorite: boolean(),
 	notes: array(noteSchema),
@@ -11704,6 +11708,8 @@ const pullRequestSchema = object({
 	commit: exactOptional(string()),
 	/** Nur aus dem gelesenen Datensatz; im gemerkten Stand der Plattform steht es nie. */
 	damage: exactOptional(prDamageSchema),
+	/** Der Ziel-Branch laut Plattform, wenn der Datensatz einen anderen nennt; `base` bleibt, was in der Datei steht. */
+	target: exactOptional(string()),
 	/** Letzte bekannte Änderung (ms seit 1970), aus dem Datensatz oder von der Plattform. */
 	updatedAt: exactOptional(number$1())
 });
@@ -11810,6 +11816,8 @@ const prInspectionSchema = object({
 const short = pipe(string(), nonEmpty(), maxLength(512));
 const text = pipe(string(), maxLength(1e5));
 const tickets = pipe(array(short), maxLength(2e3));
+/** Der Name eines Bereichsordners, kein Pfad. */
+const feature = pipe(short, check((name) => !/[/\\]/.test(name) && !/^\.{1,2}$/.test(name)));
 const fields$1 = {
 	title: short,
 	description: text,
@@ -11924,7 +11932,9 @@ const prActionSchema = union([
 	object({
 		kind: literal("edit"),
 		id: short,
-		...fields$1
+		...fields$1,
+		/** Fehlt sie, bleibt die Zuordnung, wie sie ist; leer heißt „bewusst keinem“. */
+		features: exactOptional(pipe(array(feature), maxLength(500)))
 	})
 ]);
 
@@ -12050,6 +12060,11 @@ function ticketsIn(body) {
 	const paths = (body.match(/^## Tickets\s*$\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? "").matchAll(/(?:^|[\s(`])([\w.\-/]+\/issues\/[^\s`/]+\.md)(?=[\s)`]|$)/gm);
 	return [...new Set(Array.from(paths, (match) => match[1]))];
 }
+/** Die Features im Kopf; alles außer einer Liste von Namen gilt als nicht angegeben. */
+function featuresIn({ features }) {
+	const names = safeParse(words$1, features);
+	return names.success ? [...new Set(names.output.map((name) => name.trim()).filter(Boolean))] : void 0;
+}
 const stateOf$1 = (meta) => (meta.azure_devops ?? meta.github)?.state.toLowerCase();
 /** Nur der lokale Git-Bestand darf einen Pfad liefern. Die Datei enthält ausschließlich den Verweis. */
 function isMerged(meta) {
@@ -12126,6 +12141,8 @@ function parseRecord(source) {
 	const { body, sections } = recordTexts(parts.text);
 	const merged = isMerged(meta);
 	const updatedAt = Date.parse(meta.updated_at ?? "");
+	const endedAt = Date.parse(meta.local_merged_at || meta.github?.merged_at || meta.azure_devops?.merged_at || "");
+	const features = featuresIn(meta);
 	const item = {
 		id: meta.id,
 		title: meta.title,
@@ -12143,9 +12160,11 @@ function parseRecord(source) {
 		local: true,
 		blockers: meta.blocked_by.map((b) => b.ref),
 		tickets: ticketsIn(body),
+		...features && { features },
 		notes: [],
 		favorite: false,
 		approval: null,
+		...!Number.isNaN(endedAt) && { endedAt },
 		...!Number.isNaN(updatedAt) && { updatedAt }
 	};
 	const blockers = meta.blocked_by.map((blocker) => parse(blockerSchema, blocker));

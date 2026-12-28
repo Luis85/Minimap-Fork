@@ -24,6 +24,7 @@ import {
   sourcePlatform,
   type PrParts
 } from '../../../pull-requests'
+import { workflowConfigOf } from '../../../workflow'
 import { packageTickets, type PackageSources } from '../../routes/package-sources'
 import type { Capabilities } from '../capabilities'
 import type { CoreContext } from '../core-context'
@@ -119,7 +120,10 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           core.registry.environmentPages().find(({ environment }) => environment.path === root)?.environment.name
       })
     )
-    const features = createRecordFeatures(core)
+    const features = createRecordFeatures({
+      ...{ files: core.files, git: core.git },
+      backlogOf: async (root) => (await workflowConfigOf(core, root)).root
+    })
     const watch = createPullRequestEvents(core, context, { ...claims, told: () => streams.tell() }, features)
     const unlisten = core.settings.onSet((key) => {
       if (key === 'pullRequestsInterval') watch.retime()

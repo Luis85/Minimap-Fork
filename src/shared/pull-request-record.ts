@@ -151,6 +151,12 @@ export function ticketsIn(body: string) {
   return [...new Set(Array.from(paths, (match) => match[1]!))]
 }
 
+/** Die Features im Kopf; alles außer einer Liste von Namen gilt als nicht angegeben. */
+function featuresIn({ features }: RecordContent['meta']): string[] | undefined {
+  const names = v.safeParse(words, features)
+  return names.success ? [...new Set(names.output.map((name) => name.trim()).filter(Boolean))] : undefined
+}
+
 const stateOf = (meta: RecordContent['meta']) => (meta.azure_devops ?? meta.github)?.state.toLowerCase()
 
 /** Nur der lokale Git-Bestand darf einen Pfad liefern. Die Datei enthält ausschließlich den Verweis. */
@@ -236,6 +242,7 @@ export function parseRecord(source: string): RecordContent | undefined {
   const merged = isMerged(meta)
   const updatedAt = Date.parse(meta.updated_at ?? '')
   const endedAt = Date.parse(meta.local_merged_at || meta.github?.merged_at || meta.azure_devops?.merged_at || '')
+  const features = featuresIn(meta)
   const item: PullRequest = {
     id: meta.id,
     title: meta.title,
@@ -253,6 +260,7 @@ export function parseRecord(source: string): RecordContent | undefined {
     local: true,
     blockers: meta.blocked_by.map((b) => b.ref),
     tickets: ticketsIn(body),
+    ...(features && { features }),
     notes: [],
     favorite: false,
     approval: null,

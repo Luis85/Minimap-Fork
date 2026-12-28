@@ -127,6 +127,7 @@ export const pullRequests = {
   name: 'Titel',
   description: 'Beschreibung',
   tickets: 'Ticketpfade · einer pro Zeile',
+  features: 'Features · eines pro Zeile',
   worktree: 'Arbeitskopie',
   commits: 'Commits',
   changes: 'Änderungen',
