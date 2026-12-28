@@ -197,7 +197,7 @@ it('liest auch die Sessions des ersten Kontos im eigenen Worker, nie im Hauptthr
   const listSessions = vi.fn(async () => [row])
   accountSessionStore.mockReturnValueOnce({ listSessions })
   const { agentOf } = setup()
-  expect(await agentOf().preferences.listSessions()).toMatchObject([row])
+  expect(await agentOf().sessions.listSessions()).toMatchObject({ value: [row] })
   expect(listSessions).toHaveBeenCalledOnce()
   const [folder, , look] = accountSessionStore.mock.lastCall as Parameters<
     typeof import('@src/main/adapters/claude-data/session-thread').accountSessionStore
