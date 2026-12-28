@@ -135,6 +135,8 @@ export interface RemoteSources {
   favorites: SessionFavorites
   groups: ChatGroups
   order: ChatOrder
+  /** Die eigene Ordnung der Pull Requests. */
+  pullOrder: PullOrder
   /** Die wartenden Nachrichten, auch nach dem Ende der Freigabe (157). */
   heldMessages: HeldMessages
   phoneKey: PhoneKey

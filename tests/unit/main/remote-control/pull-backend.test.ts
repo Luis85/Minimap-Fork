@@ -65,6 +65,7 @@ function setup() {
     renewed: async () => undefined,
     handToAutopilot: async (_target, work) => work(),
     chatsOn: async () => new Map(),
+    own: sources.pullOrder,
     remote,
     nameOf: phoneNames('schluessel'),
     current,

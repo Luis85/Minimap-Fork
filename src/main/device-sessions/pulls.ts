@@ -8,9 +8,18 @@ import type { AbsolutePath } from '../../shared/brands'
 import { branchRow, pullDetails, pullRow } from '../../shared/remote/pull-rows'
 import type { PrGlance } from '../../shared/pull-request-view'
 import type { HandoverMove, HandoverRefusal } from '../../shared/pull-request-handover'
-import { pullNeedsYou, type RemoteHanded, type RemotePull, type RemotePullList } from '../../shared/remote/pulls'
+import {
+  pullNeedsYou,
+  type RemoteArranged,
+  type RemoteArrangement,
+  type RemoteHanded,
+  type RemotePull,
+  type RemotePullList
+} from '../../shared/remote/pulls'
 import { shortMemory } from '../../shared/util/short-memory'
+import { moved, openAbove } from './pull-tree'
 import { pullViews } from './pull-views'
+import type { PullOrder } from '../ports/pull-order'
 import type { RemotePulls } from '../ports/remote-control'
 import type { OpenEnvironment } from '../ports/window-registry'
 import type { PullHandover, PullViews } from './sources'
@@ -31,6 +40,8 @@ interface PullsParts {
   handToAutopilot: (target: PullTarget, work: () => Promise<RemoteHanded>) => Promise<RemoteHanded>
   /** Wie es den Chats zu den Pull Requests einer Arbeitskopie geht, nach der Kennung des Rechners. */
   chatsOn: (root: AbsolutePath) => Promise<PullChats>
+  /** Die eigene Ordnung je Projekt. */
+  own: PullOrder
   remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects' | 'isOpen'>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
@@ -71,7 +82,7 @@ const LIST_FRESH_MS = 5_000
 const GLANCE_MS = 5 * 60_000
 
 export function remotePulls(parts: PullsParts) {
-  const { source, handover, renewed, handToAutopilot, chatsOn, remote, current, nameOf, now } = parts
+  const { source, handover, renewed, handToAutopilot, chatsOn, own, remote, current, nameOf, now } = parts
   const ids = new Map<string, string>()
   const copies = new Map<AbsolutePath, Copy>()
   const readAfresh = () => ({
@@ -205,9 +216,15 @@ export function remotePulls(parts: PullsParts) {
     const known: Copy['listed'] = new Map()
     const chats: PullChats = await chatsOn(path).catch(() => new Map())
     if (!current() || !source() || !remote.isOpen(path)) return nothing()
-    const rows = items.map((glance) => {
-      const chat = chats.get(glance.id)
-      return { ...rowOf(project, { path, name }, glance, known), ...(chat && { chat }) }
+    const listedRows = new Map(items.map((one) => [one.id, rowOf(project, { path, name }, one, known)]))
+    const mine = own.of(project)
+    const places = new Map(mine.order.map((id, place) => [id, place]))
+    const rows = [...listedRows].map(([id, row]) => {
+      const chat = chats.get(id)
+      const above = openAbove(mine, id, (one) => listedRows.has(one))
+      const under = above === undefined ? undefined : listedRows.get(above)?.id
+      const place = places.get(id)
+      return { ...row, ...(chat && { chat }), ...(under && { under }), ...(place !== undefined && { place }) }
     })
     Object.assign(copyOf(path, project), { listed: known, unread: false })
     return {
@@ -300,7 +317,26 @@ export function remotePulls(parts: PullsParts) {
     return { reason: !done || done.reason === 'unavailable' ? 'github' : done.reason }
   }
 
+  /** Ändert nur die eigene Ordnung, in einem Zug: Was ein anderes Gerät inzwischen legte, zählt schon mit. */
+  function arrange({ pull, spot, seen }: RemoteArrangement, authorized: () => boolean): RemoteArranged {
+    const target = authorized() ? targetOf(pull) : undefined
+    const copy = target && copies.get(target.root)
+    if (!target || !copy) return { reason: 'gone' }
+    const known = (id: string) => copy.listed.get(id)?.pull
+    const open = new Set([...copy.listed.values()].map((one) => one.pull))
+    const at = spot.how === 'top' ? undefined : known(spot.at)
+    if (!open.has(target.pull) || (spot.how !== 'top' && at === undefined)) return { reason: 'gone' }
+    const place = spot.how === 'top' || at === undefined ? ({ how: 'top' } as const) : { how: spot.how, at }
+    const after = moved(own.of(copy.repo), target.pull, place, {
+      seen: seen.flatMap((id) => known(id) ?? []),
+      isOpen: (id) => open.has(id)
+    })
+    if (!after) return { reason: 'within' }
+    return own.save(copy.repo, after) ? {} : { reason: 'failed' }
+  }
+
   return {
+    arrange,
     handedIn,
     hand({ pull, move }: Parameters<RemotePulls['hand']>[0], authorized: () => boolean): Promise<RemoteHanded> {
       const key = pull + move

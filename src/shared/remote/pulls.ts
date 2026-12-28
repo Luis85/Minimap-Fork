@@ -6,6 +6,7 @@ import * as v from 'valibot'
 import { handoverMoves, handoverRefusals } from '../pull-request-handover'
 import { branchGlance, prGlance, prView, syncProblems } from '../pull-request-view'
 
+const uuid = v.pipe(v.string(), v.uuid())
 const ago = v.optional(v.pipe(v.number(), v.minValue(0)))
 const { updatedAt: _updatedAt, ...glance } = prGlance.entries
 
@@ -15,6 +16,10 @@ export const remotePull = v.object({
   project: v.string(),
   /** Ein Chat dazu arbeitet, oder er wartet auf dich; wartet einer von mehreren, gilt das. */
   chat: v.exactOptional(v.picklist(['running', 'waiting'])),
+  /** Unter wem er im eigenen Baum steht (remote-control/317): die Kennung eines anderen aus derselben Liste. */
+  under: v.exactOptional(v.string()),
+  /** Sein Platz in der eigenen Reihenfolge, von oben; fehlt, solange ihn niemand einordnete. */
+  place: v.exactOptional(v.number()),
   /** So lange liegt seine letzte bekannte Änderung zurück, in Millisekunden. */
   quietMs: ago
 })
@@ -98,11 +103,28 @@ export const remotePullSessions = v.object({
 export type RemotePullSessions = v.InferOutput<typeof remotePullSessions>
 
 /** Dem Autopiloten übergeben, zurücknehmen (remote-control/23) oder ihn nach einer Antwort weiterarbeiten lassen (25). */
-export const remoteHandover = v.strictObject({ pull: v.pipe(v.string(), v.uuid()), move: v.picklist(handoverMoves) })
+export const remoteHandover = v.strictObject({ pull: uuid, move: v.picklist(handoverMoves) })
 export type RemoteHandover = v.InferOutput<typeof remoteHandover>
 /** Ohne `reason` steht es auf GitHub. */
 export const remoteHanded = v.object({ reason: v.optional(v.picklist(handoverRefusals)) })
 export type RemoteHanded = v.InferOutput<typeof remoteHanded>
+
+/**
+ * Einen Pull Request im eigenen Baum an eine andere Stelle setzen. `seen`: alle, wie sie gerade dastehen, auch
+ * zugeklappte; daraus bekommt einen Platz, wer noch keinen hat. Ohne `seen` bleibt die Reihenfolge, wie sie ist.
+ */
+export const remoteArrangement = v.strictObject({
+  pull: uuid,
+  spot: v.variant('how', [
+    v.strictObject({ how: v.picklist(['before', 'after', 'into']), at: uuid }),
+    v.strictObject({ how: v.literal('top') })
+  ]),
+  seen: v.optional(v.pipe(v.array(uuid), v.maxLength(2_000)), [])
+})
+export type RemoteArrangement = v.InferOutput<typeof remoteArrangement>
+/** Ohne `reason` ist es gespeichert. `within`: Er stünde unter sich selbst, etwa weil ein anderes Gerät schneller war. */
+export const remoteArranged = v.object({ reason: v.optional(v.picklist(['gone', 'within', 'failed'])) })
+export type RemoteArranged = v.InferOutput<typeof remoteArranged>
 
 /** Mit `reason` ließ sich der Pull Request gerade nicht lesen; seine Zeile aus der Liste gilt weiter. */
 export const remotePullAnswer = v.union([remotePullView, v.object({ reason: v.picklist(['busy', 'unavailable']) })])

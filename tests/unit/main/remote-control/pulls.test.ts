@@ -8,8 +8,10 @@ import type { ImplOf } from '@src/shared/capabilities'
 import type { PrGlance, PrView } from '@src/shared/pull-request-view'
 import { remotePullAnswer, remotePullList } from '@src/shared/remote/pulls'
 import { phoneNames } from '@src/main/device-sessions/phone-ids'
+import { jsonPullOrder } from '@src/main/adapters/app-data/pull-order'
 import { remotePulls } from '@src/main/device-sessions/pulls'
 import * as v from 'valibot'
+import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeClock } from '@tests/fakes/clock'
 import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 import { pairedDevice } from '../adapters/remote-control/paired-device'
@@ -44,7 +46,7 @@ const view: PrView = {
 }
 
 /** `/shop` und seine Arbeitskopie `/shop-kopie` gehören zum selben Projekt, `/blog` steht für sich. */
-function computer() {
+function computer(appData = memoryAppData().appData) {
   const open = ['/shop', '/shop-kopie', '/blog'].map((path) => ({ name: path.slice(1), path: absolutePath(path) }))
   const state = { on: true, current: true }
   const clock = fakeClock(1_000_000)
@@ -59,12 +61,14 @@ function computer() {
   const renewed = vi.fn<Parts['renewed']>(async () => undefined)
   const handToAutopilot = vi.fn<Parts['handToAutopilot']>(async (_target, work) => work())
   const chatsOn = vi.fn<Parts['chatsOn']>(async () => new Map())
+  const own = jsonPullOrder(appData)
   const pulls = remotePulls({
     source: () => (state.on ? { list, read, refresh } : undefined),
     handover: () => (state.on ? { hand, asked } : undefined),
     renewed,
     handToAutopilot,
     chatsOn,
+    own,
     current: () => state.current,
     now: clock.now,
     nameOf: phoneNames('schluessel'),
@@ -466,5 +470,74 @@ describe('über den Server', () => {
     finish()
     expect(await waiting).toEqual({ status: 401, data: '' })
     expect((await call('/pulls')).status).toBe(401)
+  })
+})
+
+describe('eigene Ordnung (remote-control/317)', () => {
+  const yes = () => true
+  async function ordered() {
+    const { appData } = memoryAppData()
+    const one = computer(appData)
+    const ids = ['a', 'b', 'c']
+    const items = ids.map((id) => glance(id))
+    const answer = async ({ root }: { root: string }) => ({
+      value: { project: root === '/blog' ? 'blog' : 'shop', items: root === '/blog' ? [] : items, syncedAt: 400_000 }
+    })
+    one.list.mockImplementation(answer)
+    const rows = async (pulls = one.pulls) => (await pulls.list()).rows
+    const named = Object.fromEntries((await rows()).map(({ title, id }) => [title, id])) as Record<string, string>
+    const seen = ids.map((id) => named[id]!)
+    /** Je Titel, unter wem er steht und an welchem Platz. */
+    const shape = async (pulls = one.pulls) => {
+      one.clock.advance(10_000)
+      const all = await rows(pulls)
+      return all.map((row) => [row.title, all.find(({ id }) => id === row.under)?.title, row.place])
+    }
+    return { ...one, appData, answer, items, named, seen, shape }
+  }
+
+  it('steht am Rechner, gilt für jedes Gerät und jede Arbeitskopie und übersteht den Neustart', async () => {
+    const { pulls, named, seen, shape, appData, answer, open } = await ordered()
+    const before = [
+      ['a', undefined, undefined],
+      ['b', undefined, undefined],
+      ['c', undefined, undefined]
+    ]
+    expect(await shape()).toEqual(before)
+    expect(pulls.arrange({ pull: named['c']!, spot: { how: 'into', at: named['a']! }, seen }, yes)).toEqual({})
+    const after = [
+      ['a', undefined, 0],
+      ['b', undefined, 1],
+      ['c', 'a', 2]
+    ]
+    expect(await shape()).toEqual(after)
+    open.shift()
+    expect(await shape()).toEqual(after)
+    const again = computer(appData)
+    again.list.mockImplementation(answer)
+    expect(await shape(again.pulls)).toEqual(after)
+  })
+
+  it('legt auch aus zwei Aufträgen kurz nacheinander keinen Kreis', async () => {
+    const { pulls, named, shape } = await ordered()
+    const under = (pull: string, at: string) =>
+      pulls.arrange({ pull: named[pull]!, spot: { how: 'into', at: named[at]! }, seen: [] }, yes)
+    expect([under('b', 'a'), under('a', 'b')]).toEqual([{}, { reason: 'within' }])
+    expect((await shape()).map(([title, above]) => [title, above])).toEqual([
+      ['a', undefined],
+      ['b', 'a'],
+      ['c', undefined]
+    ])
+  })
+
+  it('ändert ohne Recht oder an Unbekanntem nichts', async () => {
+    const { pulls, named, shape, items } = await ordered()
+    const spot = { how: 'top' } as const
+    expect(pulls.arrange({ pull: named['b']!, spot, seen: [] }, () => false)).toEqual({ reason: 'gone' })
+    expect(pulls.arrange({ pull: 'fremd', spot, seen: [] }, yes)).toEqual({ reason: 'gone' })
+    items.splice(0, 1)
+    await shape()
+    const beside = { how: 'before', at: named['a']! } as const
+    expect(pulls.arrange({ pull: named['b']!, spot: beside, seen: [] }, yes)).toEqual({ reason: 'gone' })
   })
 })

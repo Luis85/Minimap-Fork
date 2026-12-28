@@ -23,6 +23,7 @@ import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api
 import { vi } from 'vitest'
 import { jsonChatGroups } from '@src/main/adapters/app-data/chat-groups'
 import { jsonChatOrder } from '@src/main/adapters/app-data/chat-order'
+import { jsonPullOrder } from '@src/main/adapters/app-data/pull-order'
 import { jsonHeldMessages } from '@src/main/adapters/app-data/held-messages'
 import { jsonChatWakes } from '@src/main/adapters/app-data/chat-wakes'
 import { createAgentApiGate } from '@src/main/agent-api'
@@ -181,6 +182,7 @@ export function nativeComputer({
     },
     groups: jsonChatGroups(memoryAppData().appData),
     order: jsonChatOrder(memoryAppData().appData),
+    pullOrder: jsonPullOrder(memoryAppData().appData),
     heldMessages: jsonHeldMessages(memoryAppData().appData),
     profile: 'test',
     pathPlatform: 'posix',
