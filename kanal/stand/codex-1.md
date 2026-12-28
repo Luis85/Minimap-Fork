@@ -1,1 +1,1 @@
-(2026-12-28 18:15 UTC) Koordination 46c40a4090. 04 als 52cdc6cc2f geliefert. 05 mit 18:05-Nachträgen in der Prüfung. 06 enthält jetzt zwei getrennte Windows-Proben mit MCP über die Haupt-EXE und CLI unter resources/bin/minimap.exe. Reale Messwerte noch offen.
+(2026-12-28 19:02 UTC) Koordination 18:47. Vier Windows-Regressionsfälle rot reproduziert. 242/242 grün nach Korrektur, Typen gezielt und quality:change ohne sicheren neuen Befund. Letzten Test auf echte 15 s im App-Ablauf umgestellt, Nachlauf und check:push stehen an. 06 enthält die CLI- und MCP-Proben getrennt.
