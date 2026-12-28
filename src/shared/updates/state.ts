@@ -15,21 +15,12 @@ export function transition(state: UpdateState, action: Action): UpdateState {
   switch (action.type) {
     case 'stableOnly':
       return 'release' in state && state.release.version.includes('-') ? { status: 'idle', checked: false } : state
-    case 'unverified':
-      return state.status === 'checking' ? { status: 'cached', reason: action.reason } : state
     case 'check':
-      return state.status === 'cached' ||
-        state.status === 'idle' ||
-        state.status === 'failed' ||
-        state.status === 'notice'
-        ? { status: 'checking' }
-        : state
+      return startCheck(state)
+    case 'unverified':
     case 'current':
-      return state.status === 'checking' ? { status: 'idle', checked: true } : state
     case 'found':
-      return state.status === 'checking'
-        ? { status: action.release.mode === 'notice' ? 'notice' : 'available', release: action.release }
-        : state
+      return state.status === 'checking' ? checked(action) : state
     case 'download':
       return state.status === 'available' ? { status: 'downloading', release: state.release } : state
     case 'downloaded':
@@ -45,4 +36,27 @@ export function transition(state: UpdateState, action: Action): UpdateState {
 
 function ready(release: UpdateRelease, deferred?: 'busy' | 'unknown'): UpdateState {
   return { status: 'ready', release, ...(deferred && { deferred }) }
+}
+
+function startCheck(state: UpdateState): UpdateState {
+  switch (state.status) {
+    case 'cached':
+    case 'idle':
+    case 'failed':
+    case 'notice':
+      return { status: 'checking' }
+    default:
+      return state
+  }
+}
+
+function checked(action: Extract<Action, { type: 'unverified' | 'current' | 'found' }>): UpdateState {
+  switch (action.type) {
+    case 'unverified':
+      return { status: 'cached', reason: action.reason }
+    case 'current':
+      return { status: 'idle', checked: true }
+    case 'found':
+      return { status: action.release.mode === 'notice' ? 'notice' : 'available', release: action.release }
+  }
 }
