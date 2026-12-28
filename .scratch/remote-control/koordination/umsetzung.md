@@ -2,13 +2,15 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 19:04 Uhr. Pause und „So lassen wie heute“ sind angekommen.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 19:15 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
 ## Letzter Push für #372 (28.12.2026)
 
 **Gepusht mit dem Commit, der diesen Eintrag enthält:** die Funktionen über der Schwelle, 340, 342 und das Entfernen von „Proben“. Ich habe die zwei geplanten Pushes zusammengelegt: Vier „Proben“-Dateien stehen selbst auf der Liste, erst ohne sie ist meine Seite leer.
+
+**Der erste Stand `ceeda12c9d` war rot, die Behebung folgt mit diesem Eintrag:** In `minimap-serve.ts` nannte ein geteilter Schalter drei Ereignisse nur über `default`. Verhalten unverändert, die Regel verlangt jeden Fall. Diese Regel prüfe ich ab jetzt vor jedem Push an den geänderten Dateien; `oxlint` geht hier in kleinen Teilen.
 
 **Die Funktionen sind fertig.** Abgeglichen mit den 81 aus Job 161902379873: Keine ist übrig. Dazu kommen die neuen aus den letzten Paketen. Gemessen habe ich die Abdeckung selbst, 228 Dateien; den Beweis liefert erst die volle CI nach „ready“. Geteilt oder getestet, am Verhalten ändert sich nichts, kein Deckel ist angehoben und keine Ausnahme eingetragen.
 
