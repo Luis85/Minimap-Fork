@@ -37,6 +37,8 @@ export interface Ask {
 }
 
 interface AskHow {
+  /** Beendet auch eine noch wartende Rückfrage ohne Nutzerantwort mit `cancelId`. */
+  signal?: AbortSignal | undefined
   /** Hat sich die Frage erledigt, bevor sie an die Reihe kommt, gilt „Abbrechen“. */
   needed?: () => boolean
   /** Läuft mit der Antwort, noch vor der nächsten Rückfrage. */
@@ -116,44 +118,53 @@ export const useEditingStore = defineStore('editing', () => {
 
   /** Eine Rückfrage nach der anderen: Zwei Dialoge zugleich gäbe es nicht. */
   function ask(question: Omit<Ask, 'id' | 'resolve'>, how: AskHow | (() => void) = {}): Promise<string> {
-    const { needed, answered }: AskHow = typeof how === 'function' ? { answered: how } : how
-    const shown = new Promise<string>((resolve, reject) => {
+    const { needed, answered, signal }: AskHow = typeof how === 'function' ? { answered: how } : how
+    if (signal?.aborted) return Promise.resolve(question.cancelId)
+    const shown: Promise<string> = new Promise((resolve, reject) => {
+      const number = ++askCount
+      function close() {
+        signal?.removeEventListener('abort', abort)
+        if (asking.value?.id === number) asking.value = undefined
+      }
+      function abort() {
+        close()
+        resolve(question.cancelId)
+      }
+      function choose(id: string) {
+        if (asking.value?.id !== number || signal?.aborted) return
+        signal?.removeEventListener('abort', abort)
+        try {
+          answered?.(id)
+          resolve(id)
+        } catch (error) {
+          reject(error)
+        } finally {
+          asking.value = undefined
+        }
+      }
+
+      // Der Aufrufer darf sofort abbrechen. Die nächste Frage wartet trotzdem auf alle vor dieser.
+      signal?.addEventListener('abort', abort, { once: true })
       queue = queue
-        .then(
-          () =>
-            new Promise<void>((done) => {
-              if (needed && !needed()) {
-                resolve(question.cancelId)
-                return done()
-              }
-              const number = ++askCount
-              asking.value = {
-                ...question,
-                id: number,
-                resolve(id) {
-                  if (asking.value?.id !== number) return
-                  try {
-                    answered?.(id)
-                    resolve(id)
-                  } catch (error) {
-                    reject(error)
-                  } finally {
-                    asking.value = undefined
-                    done()
-                  }
-                }
-              }
-              // Eine Rückfrage zu einem Fenster im Hintergrund soll man sehen.
-              api.app.focusWindow()
-            })
-        )
-        .catch(reject)
+        .then(() => {
+          if (signal?.aborted) return
+          if (needed && !needed()) return abort()
+          if (signal?.aborted) return
+          asking.value = { ...question, id: number, resolve: choose }
+          // Eine Rückfrage zu einem Fenster im Hintergrund soll man sehen.
+          if (asking.value?.id === number) api.app.focusWindow()
+          return shown
+        })
+        .catch((error) => {
+          close()
+          reject(error)
+        })
     })
     return shown
   }
 
-  function askUnsaved(name: string): Promise<UnsavedChoice> {
-    return askUnsavedWith(m().files.editing.unsaved(name))
+  function askUnsaved(name: string, signal?: AbortSignal): Promise<UnsavedChoice> {
+    return askUnsavedWith(m().files.editing.unsaved(name), { signal })
   }
 
   async function askUnsavedWith(message: string, how?: AskHow): Promise<UnsavedChoice> {
@@ -177,12 +188,14 @@ export const useEditingStore = defineStore('editing', () => {
   function askAllUnsaved(
     open: readonly EditGuard[],
     needed: () => boolean,
-    answered: (choice: UnsavedChoice) => void
+    answered: (choice: UnsavedChoice) => void,
+    signal?: AbortSignal
   ): Promise<UnsavedChoice> {
     const names = open.map(({ name }) => name)
     const { unsaved, unsavedMany } = m().files.editing
     return askUnsavedWith(names.length === 1 ? unsaved(names[0]!) : unsavedMany(names), {
       needed,
+      signal,
       answered: (id) => answered(id as UnsavedChoice)
     })
   }
