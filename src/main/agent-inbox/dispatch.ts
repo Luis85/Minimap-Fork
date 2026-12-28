@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { SHIPPED_AGENT_ID } from '../../shared/agent-profiles/shipped-agent'
 import type { AbsolutePath } from '../../shared/brands'
 import type { InboxSnapshot } from '../../shared/agent-inbox/model'
 import type { InboxAccess } from './access'
@@ -58,13 +59,25 @@ export function createInboxDispatch(
         ...(await resumable(resolved.value, scan, coordinator.claimProof, rows.value, policy.value, pending))
       )
     }
-    const found = sources.filter(
+    const eligible = sources.filter(
       (item) =>
         accepts(scan, item) &&
         (item.profile.provider !== 'mailbox' ||
           !ownsProfile(scan, item.profile.id) ||
           scan.profiles.includes(item.profile))
     )
+    // E250: Das Journal des Hauptordners umfasst auch die Worktrees. Die Aktivierung hier gilt nur hier.
+    const projectPost = ({ profile, message }: DispatchSource) =>
+      profile.provider !== 'mailbox' && message.from === 'human:owner'
+    const known = eligible.some(projectPost) ? await coordinator.environmentsOf(resolved.value) : undefined
+    if (known && 'reason' in known) return { reason: 'unavailable' } as const
+    const found = eligible.filter((item) => {
+      if (!known || !projectPost(item)) return true
+      const id = item.message.id
+      if ((known.value.get(id) ?? root) !== root) return false
+      // Ein später hinzugefügtes Projektprofil übernimmt keine offenen Fragen an den mitgelieferten Agenten.
+      return item.profile.id !== SHIPPED_AGENT_ID || known.assistantOrigins.get(id) === 'project'
+    })
     const checked = new Map<string, boolean>()
     for (const item of found) {
       const actor = item.profile.id
