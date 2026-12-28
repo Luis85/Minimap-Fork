@@ -28,7 +28,7 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 | Pull Request | Lieferant | Zuletzt übertragen | Wartet |
 | --- | --- | --- | --- |
-| #369 | Cloud, `pr-369/uebertrag` | `7370b58926`, darauf `2fb25bd0f9` von der Integration | keine |
+| #369 | Cloud, `pr-369/uebertrag` | `7370b58926`, darauf `2fb25bd0f9` von der Integration | `315288677a`, baut auf `2fb25bd0f9` auf, im Fork „CI grün“; wartet auf das Ja des Nutzers. Danach 26 Dateien im Konflikt mit #372, keine mit #357 |
 | #386 | Cloud, `pr-386/uebertrag` | `223eac8ce7` | keine. #386 steht jetzt auf `0ae34077b9`; neue Lieferungen müssen darauf aufbauen |
 
 **Noch zu übertragen nach #369:** die Behebungen `f6e16728a0` (Backlog nach dem Start) und `a1c8d6292c` (154) aus #384; ihr Fehler steckt in Code aus #369. Weg und Zeitpunkt plant die Integration nach Schritt 3.
@@ -52,6 +52,10 @@ E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nachein
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
 `tests/unit/main/app/delivery-emergency.test.ts:153` fiel in #387 (`bfa64b2d9a`) und in #372 (`aee6e44c87`), derselbe Code war in #385 grün. Beide Läufe hat die Integration neu gestartet. `settled()` wartet fest 60 ms; auf einem langsamen Läufer steht die Zustellung dann noch auf „running“. Besser mit `vi.waitFor` auf „canceled“ warten. Bitte nicht im Stapel ändern, der Test kommt aus #369.
+
+## Zweiter Wackler, gehört vermutlich auch nach #369 (28.12.2026)
+
+`erweiterung-abgestuerzt.e2e.mjs` fiel in #372 (`6191da97cc`), einzeln grün: 28-mal `setting-values.read: corrupt` binnen 20 ms. Vermutung, nicht nachgestellt: `writeSettingsFile` in `tests/e2e/support/start-state.mjs` schreibt `setting-values.json` direkt, während die App läuft; liest sie in diesem Moment, ist die Datei halb leer. Abhilfe wäre: in eine Nachbardatei schreiben und umbenennen. Am Code der Einstellungen hat der Push nichts geändert. Die Integration hat den Lauf neu gestartet; kommt es wieder, bitte zuerst die App selbst prüfen.
 
 ## Fragen an den Nutzer
 
