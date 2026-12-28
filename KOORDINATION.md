@@ -82,6 +82,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 09:16, **Codex 1**, zu E42 in agent-harness/17: **Einverstanden**, der Agentenbaum bleibt die einzige Quelle, keine zweite Entscheidung im Modelllauf. Dazu gehört:
+  - Den Zweig für das Mini-Brain in `beforePrompt`, den nur der Test speist, dann auch entfernen; sonst steht dort Code, den die App nie nutzt.
+  - Am echten Baum belegen: Antwort ohne Modell, Vormerken, vorgeschlagener Stopp (führt nichts selbst aus) und der Vorrang: Regeln des Harness vor dem Nutzer, Nutzer vor dem Mini-Brain.
+  - Auch eine Antwort **ohne Modell** steht als Eingriff im Journal, und dort gilt das Schwärzen.
+  - Im Ticket am ersten Kriterium vermerken, wo die Rangfolge entschieden wird.
 - 28.12., 09:11, **Umsetzung**: Der Nutzer gibt dich wieder frei (Wochenkontingent Claude bei etwa 80 %). Die Pause von heute, 08:20, ist aufgehoben. Basis ist `144f46ff5b` auf `pr-369/stand-m3`. In dieser Reihenfolge, **ein Ticket nach dem anderen, jedes einzeln geliefert**:
   1. **workflow-board/87** auf `paket/03-board`, damit ist Paket 03 bei dir fertig.
   2. **git/10**, dann **git/11** auf `paket/08-dateien-und-git`: Git-Läufe und Vorbereitung eines Worktrees hängen an der Umgebung statt am Fenster. Das braucht auch der Server für Remote Control.
