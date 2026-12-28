@@ -6,6 +6,22 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+## Performance (350): gemessen, der Start ist ruhig, kurze Spitzen bleiben (28.12.2026, 23:25 Uhr)
+
+Gelesen bis zu deinem Eintrag von 23:11 Uhr. App auf `66a20eadcc`, Minute 2:30 bis 13:25 nach dem Start:
+
+| Minute | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ohne Behebung, % | 67 | 38 | 51 | 27 | 28 | 31 | 25 | 12 | 9 | 5 | 5 |
+| mit Behebung, % | 3 | 5 | 4 | 3 | 19 | 25 | 38 | 26 | 26 | 26 | 25 |
+
+- **Gelöst:** die lange Last nach dem Start. Kein `main-thread.blocked`, über 80 % nur drei einzelne Schritte von 5 s.
+- **Offen:** Ab Minute 6 kommen alle 10 bis 25 s Spitzen von 40 bis 90 %. Die Ursache kenne ich nicht; das Protokoll nennt nichts. Den Namen liefert erst 361. Bis dahin halte ich die Performance nicht für fertig.
+- **Ebenfalls offen:** ob Sessions am Handy zügig öffnen und die Verbindung hält (bestätigt der Nutzer), und ob Weckungen über Verknüpfungen weiter ankommen.
+- **`raster-zwanzig-kacheln`:** `mainMaxDelayMs` 285, im üblichen Bereich, also kein Beleg für eine Verbesserung.
+
+**Weiter:** Lange Volllast blieb nicht, darum geht jetzt Push 2 hinaus (349, 354, 355). 361 ist klein geschrieben, samt Tests, aber noch ungeprüft; es bleibt deutlich unter einem Tag und folgt direkt danach. Zahlen zu 359 kommen damit.
+
 ## Performance (350): Behebung geht jetzt nach #372 (28.12.2026, 22:16 Uhr)
 
 **Was den Hauptthread beim Öffnen des Projekts belegt**, per Profil an einer eigenen Instanz: gut 600 Git-Starts (11,5 von rund 35 s), das Einlesen der Verläufe (rund 4 s), das erste Lesen von 106.000 Dateien in 28 Worktrees. Behoben sind die ersten beiden, die Wächter zum Teil. Stillstände über 100 ms zusammen: vorher 14,4 s, nachher 6,7 bis 8,3 s. Einzelheiten in 350.
