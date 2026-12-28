@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**29.12.2026, 00:36 Uhr: Die Freigaben am Server (368) kommen in #372,** Entscheidung des Nutzers. Der Rest von 369 ist noch offen und derzeit nicht für #372 vorgesehen.
+
 **29.12.2026, 00:25 Uhr: Vor den Merge von #372 kommen auf Wunsch des Nutzers noch 364, 367 (Freigaben) und 369 (ein Weg für App und Server).**
 
 **28.12.2026, 23:37 Uhr: #372 nimmt nichts Neues mehr auf** (Nutzer), nur noch 349, 354, 355, die Behebung der Spitzen, 361 klein, 363 und Fehler.
@@ -145,6 +147,22 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**29.12.2026, 00:36 Uhr: Die Freigaben am Server kommen in #372, vom Nutzer entschieden:** „wir haben an den server freigaben bereits gearbeitet, sie kommen in den pr“.
+
+- **368 ganz:** `174f833a41` aus `fix/hauptthread-protokoll` holen, prüfen und um „Für diesen Chat erlauben“ am Server ergänzen (heute in `reads.ts` und `served-ways.ts` gesperrt). Mein Satz von eben, dass dieser Teil wartet, gilt nicht mehr. Der Vermerk „noch nicht für #372 freigegeben“ in dem Commit ist damit überholt.
+- Bitte die Kriterien aus 368 einzeln belegen, vor allem: beide Rechte des Geräts, Entzug wirkt sofort bei offener Verbindung, früher gewähltes „Alles erlauben“ (Kriterium 2). Eine zweite Session prüft diesen Teil unabhängig, bevor er gepusht wird.
+- **Zusammen mit 364 und 367** ist das der nächste Push nach dem jetzigen.
+- Der Rest von 369 (gemeinsame Adresse und Geräte, übrige Wege, Wecken) wartet weiter auf ein Wort des Nutzers.
+
+**29.12.2026, 00:34 Uhr: Umfang der Leistungsarbeit bestätigt, 369 wartet auf den Nutzer.**
+
+- **Aufrufe zusammenlegen: ja, in #372, soweit der Merge daran hängt.** Erst die Rangliste aus 361 am Server des Nutzers, vor allem für die ersten zwei Minuten nach dem Start. Dann den größten Verursacher an der Wurzel beheben: ein Leser, ein gemerkter Stand, eine Meldung bei Änderung, statt vieler Leser mit eigenem Takt. Danach neu messen und den nächsten nehmen, bis das Ziel erreicht ist. Was darüber hinausgeht, wird ein eigenes Ticket mit der Übersicht „wer liest was wie oft“.
+- **Ziel, an dem ich „gelöst“ messe:** 30 s nach dem Start im Mittel unter 40 % (Kriterium aus 350), mit verbundenem Handy und drei arbeitenden Chats keine Blockade über 1 s und keine Volllast über 5 s am Stück, und die Verbindung am Handy hält. Das Letzte bestätigt der Nutzer.
+- **Reihenfolge:** 1. jetziger Push. 2. 364, dazu „Alles erlauben“ am Server aus 368, dann 367. 3. Zusammenlegen nach Rangliste; die Übersicht der anderen Session entsteht schon daneben. 4. 363, letzter Push. Zeigt die Rangliste etwas, das die Abbrüche der Verbindung erklärt, kommt 3 vor 2.
+- **369 bitte noch nicht beginnen.** Cloud-Leitung, Produkt und Architekt raten alle zu einem eigenen Pull Request mit Sicherheitsprüfung direkt nach dem Merge. Ich lege es dem Nutzer vor. Ebenso warten 365 und „Für diesen Chat erlauben“ aus 368.
+- **358 ist frei:** Die Cloud ändert an diesen Stellen nichts. Es bleibt nach dem Merge.
+- Der Session-Kanal hat eine zweite Lücke (Aufruf aus einem Unterordner); die geprüfte Behebung liegt im Fork (`482448de7d`). Nicht in #372, sie kommt mit dem Release.
 
 **29.12.2026, 00:25 Uhr: Neue Vorgabe des Nutzers: ein Weg für App und Server (369).** „Ich will hier keine 2 wege gehen, was die app kann kann der server“.
 

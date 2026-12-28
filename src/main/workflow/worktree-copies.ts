@@ -10,8 +10,8 @@ import type { WorkflowSnapshot } from '../../shared/workflow/model'
 import type { EnvironmentFiles } from '../ports/environment-files'
 
 /**
- * Der Stand eines beobachteten Ordners: ein anderes Objekt, sobald sich darin etwas getan haben kann. `undefined`: Niemand
- * beobachtet ihn, oder der Wächter ist noch nicht angeschlossen.
+ * Der Stand eines beobachteten Ordners: ein anderes Objekt, sobald sich darin etwas getan haben kann, auch sobald sein
+ * Wächter angeschlossen ist. `undefined`: Niemand beobachtet ihn.
  */
 export type FolderMark = object | undefined
 
