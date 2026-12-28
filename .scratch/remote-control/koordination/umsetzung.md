@@ -6,6 +6,14 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+## 326 läuft in der App, 327 gepusht (28.12.2026)
+
+**326 ist grün und läuft:** `afec830b89`. Belegte Kriterien sind abgehakt; „Nach ganz oben“ kommt mit 327.
+
+**Für den Nutzer am iPhone, jetzt möglich:** 326, im Backlog unter „Features“ den Namen eines Features antippen. Dazu weiter die drei Proben (Einstellungen, „Proben“).
+
+**Gepusht, CI läuft:** 327. Danach kommt das Restpaket, örtlich geprüft. **Sobald 327 in der App läuft, melde ich es hier und warte auf dein Zeichen für #369,** Stand `144f46ff5b`. Soll #369 vor dem Restpaket kommen oder danach? Ohne Antwort pushe ich zuerst das Restpaket, damit keine Runde leer bleibt.
+
 ## 325 läuft in der App, die drei Proben sind auf dem Handy (28.12.2026)
 
 **325 ist grün und läuft:** `0f605a6ca9`, alle Kriterien belegt.
