@@ -92,6 +92,7 @@ Nichts: Der Unit-Test und eine Probe mit einem echten `npm exec` decken es ab.
 
 - `pathWithoutNpm` in `scripts/lib/app-dienst.mjs`, benutzt von `setUp` in `scripts/dev/app-dienst.mjs`.
 - npm schließt seinen Block immer mit `node-gyp-bin` ab. Nur davor fallen `node_modules/.bin`-Ordner weg; was dahinter steht, hat der Nutzer selbst eingetragen.
+- `tests/lint/aufnahmen.test.ts` war schon auf `feature/idee-bis-backlog` rot, im Entwurf aber nicht zu sehen: Die Regel nimmt jetzt die Handyseite aus, weil sie im Browser des Geräts läuft und in keiner Aufnahme des App-Fensters steht. `NativeCodeCopy.vue` heißt dort jetzt `CodeCopy.vue`.
 
 </details>
 
