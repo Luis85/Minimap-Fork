@@ -1,22 +1,12 @@
 /** agent-harness/18: Auch wenn ein Port fehlt, verraten feste Wege und Programmnamen den Modellstart. */
 import ts from 'typescript'
 
-const route =
-  /^(?:claude\.(?:commit-suggestion|chat|sealed-review|turn|autopilot|background|background-answer)|codex\.(?:turn|chat)|antigravity\.turn)$/
+import { cliAllowed, cliMethods, modelRoute, printCall } from '../../scripts/lib/harness-policy.mjs'
+
 const executable = /(?:^|[\\/])(?:claude|codex|ollama|agy|gemini|antigravity)(?:\.(?:exe|cmd|bat))?$/i
 const adapter =
   /(?:^|\/)adapters\/(?:claude-native|claude-provider|codex|ollama|gemini-provider|electron\/codex-provider|turn-stream|platform\/claude-print-process)(?:[/.?]|$)/
 const launches = new Set(['spawn', 'spawnSync', 'execFile', 'execFileSync'])
-const methods = new Set(['start', 'run', 'prepare'])
-
-// Die Adapter führen die vorbereiteten Aufträge aus. E72: Der Hintergrundweg gehört zur CLI-Sitzung.
-const allowed = new Set([
-  'sessions/harness-commit.ts:start:claude.commit-suggestion',
-  'adapters/codex/process.ts:prepare:codex.chat',
-  'adapters/codex/agent-turns.ts:prepare:codex.turn',
-  'adapters/claude-cli/index.ts:prepare:claude.background'
-])
-
 function unwrap(node: ts.Node): ts.Node {
   if (ts.isParenthesizedExpression(node) || ts.isNonNullExpression(node)) return unwrap(node.expression)
   if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isSatisfiesExpression(node))
@@ -136,15 +126,16 @@ function launch(file: string, call: ts.CallExpression, names: Resolver) {
   const method = names.method(call.expression)
   if (!method) return
   if (method === 'runPrint' || method === 'runClaudePrint') return printAllowed(file, method) ? undefined : method
+  if (method === 'printClaude') return printCall(file, call.arguments[0]?.getText()) ? undefined : method
   if (!call.arguments.length) return
-  if (!methods.has(method) && !launches.has(method)) return
+  if (!cliMethods.has(method) && !launches.has(method)) return
   const path = names.literal(call.arguments[0]!)
   if (path) return checkPath(file, method, path)
 }
 
 function checkPath(file: string, method: string, path: string) {
   if (launches.has(method)) return executable.test(path) ? method + '(' + path + ')' : undefined
-  if (route.test(path) && !allowed.has(file + ':' + method + ':' + path)) return method + '(' + path + ')'
+  if (modelRoute(path) && !cliAllowed(file, method, path)) return method + '(' + path + ')'
 }
 
 export function cliBypasses(source: ts.SourceFile) {
