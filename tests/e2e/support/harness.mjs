@@ -131,6 +131,10 @@ async function startOnce(env, args) {
   session.launchedAt = Date.now()
   // MINIMAP_E2E_SCALE: eine andere Skalierung des Bildschirms, etwa 1.5 für die Aufnahmen (design-studio/14).
   const options = {
+    // updates/03 misst den echten Paketnamen in einer eigenen Kopie, ohne weitere Electron-Apps im Ordner.
+    ...(args.includes('--measure-update-processes')
+      ? { executablePath: join(e2eRoot, 'update-bin', 'Minimap.exe') }
+      : {}),
     args: [
       entry,
       `--user-data-dir=${profile}`,

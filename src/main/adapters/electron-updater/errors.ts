@@ -8,9 +8,10 @@ export function updateFailure(error: unknown, fallback: UpdateReason): UpdateRea
   const status = 'statusCode' in error ? error.statusCode : undefined
   if (code === 'ERR_UPDATER_NO_PUBLISHED_VERSIONS') return 'no-release'
   if (code === 'ERR_XML_MISSED_ELEMENT' && message === 'No releases in the GitHub Atom feed') return 'no-release'
-  // Nur die Fehlerkennung oder die erste Zeile, niemals den eingebetteten Release-Text.
-  const detail = code || message.split('\n', 1)[0] || ''
-  if (status === 429 || /HTTP_ERROR_429|^rate limit|^too many requests/i.test(detail)) return 'rate-limited'
+  // v7 verpackt den Fehler von /releases/latest als Feedfehler. Hinter der ersten Zeile steht auch das XML.
+  const detail = code && code !== 'ERR_UPDATER_INVALID_RELEASE_FEED' ? code : (message.split(/[\r\n]/, 1)[0] ?? '')
+  if (status === 429 || /HTTP_ERROR_429|HttpError: 429\b|\brate limit\b|\btoo many requests\b/i.test(detail))
+    return 'rate-limited'
   if (/ERR_INTERNET_DISCONNECTED|ENETUNREACH|ENETDOWN|EHOSTUNREACH/.test(detail)) return 'offline'
   if (/CHECKSUM_MISMATCH|checksum mismatch|ERR_UPDATER_NO_CHECKSUM|ERR_UPDATER_UPDATE_FILE_CHANGED/i.test(detail))
     return 'checksum'

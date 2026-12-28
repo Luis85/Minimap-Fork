@@ -159,7 +159,11 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
     updater: () => createUpdater(platform.id, undefined, ownUpdateProcesses),
-    recoverUpdate: () => relaunchApp(false),
+    recoverUpdate: () =>
+      relaunchApp(
+        process.argv.includes(SAFE_MODE_SWITCH),
+        platform.id === 'linux' ? process.env['APPIMAGE'] : undefined
+      ),
     agentPrograms: (appFiles) => agentPrograms(platform, undefined, appFiles.file('codex')),
     ...directTerminalOn(platform, mainEntry),
     ...(host === systemPlatform && quotaParts(accounts)),

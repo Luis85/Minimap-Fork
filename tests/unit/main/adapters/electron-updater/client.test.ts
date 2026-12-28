@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync, symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { cachedInstaller } from '@src/main/adapters/electron-updater/cache'
@@ -239,8 +239,42 @@ it('unterscheidet einen leeren GitHub-Feed von unvollständigen Einträgen', () 
   expect(updateFailure({ code, message: 'missing link' }, 'unknown')).toBe('invalid')
 })
 
-it('erkennt nur das eigene Programm unterhalb des AppImage-Mounts', () => {
-  const directory = join(tmpdir(), '.mount_Minimap')
-  expect(ownAppImage(directory, join(directory, 'usr', 'bin', 'minimap'))).toBe(true)
-  expect(ownAppImage(directory, join(directory + '2', 'minimap'))).toBe(false)
+it('erkennt das eigene Programm auch bei verlinktem TMPDIR und schließt fremde Ziele aus', () => {
+  const root = mkdtempSync(join(tmpdir(), 'minimap-mount-'))
+  try {
+    const actual = join(root, 'actual')
+    const directory = join(actual, '.mount_Minimap')
+    const foreign = directory + '2'
+    const link = join(root, 'tmp')
+    mkdirSync(directory, { recursive: true })
+    mkdirSync(foreign)
+    symlinkSync(actual, link, 'junction')
+    symlinkSync(foreign, join(directory, 'elsewhere'), 'junction')
+    const executable = join(directory, 'minimap')
+    writeFileSync(executable, '')
+    writeFileSync(join(foreign, 'minimap'), '')
+    expect(ownAppImage(directory, executable)).toBe(true)
+    expect(ownAppImage(join(link, '.mount_Minimap'), executable)).toBe(true)
+    expect(ownAppImage(directory, join(foreign, 'minimap'))).toBe(false)
+    expect(ownAppImage(directory, join(directory, 'elsewhere', 'minimap'))).toBe(false)
+    expect(ownAppImage(directory, join(directory, 'missing'))).toBe(false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+it.each([
+  ['Error: net::ERR_INTERNET_DISCONNECTED', 'offline'],
+  ['HttpError: 429 Too Many Requests', 'rate-limited'],
+  ['HttpError: 429', 'rate-limited'],
+  ['Error: HTTP_ERROR_429', 'rate-limited'],
+  ['SyntaxError: invalid JSON', 'invalid']
+])('erkennt bei /releases/latest nur den Fehler der ersten Zeile (%s)', (cause, reason) => {
+  const code = 'ERR_UPDATER_INVALID_RELEASE_FEED'
+  const message =
+    'Cannot parse releases feed: Error: Unable to find latest version on GitHub (https://github.com/x/y/releases/latest), ' +
+    'please ensure a production release exists: ' +
+    cause +
+    '\nXML:\n<entry>HTTP_ERROR_429 ERR_INTERNET_DISCONNECTED</entry>'
+  expect(updateFailure({ code, message }, 'unknown')).toBe(reason)
 })

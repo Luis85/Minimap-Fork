@@ -34,7 +34,7 @@ import { corePlugins } from '../../shared/plugins'
 import { switchedOff } from '../../shared/plugins/order'
 import { stoppedCommands } from '../../shared/plugins/registry'
 import { app as appContract } from '../../shared/contract/app'
-import type { Updates } from '../updates'
+import type { UpdateState } from '../../shared/updates/types'
 import { updateStatus } from '../../shared/updates/words'
 import type { Settings } from '../settings'
 import type { AppShell } from '../ports/app-shell'
@@ -45,7 +45,11 @@ import type { LocalEvents } from '../page/local-events'
 export interface MenuParts {
   /** Das native Menü (Port `MenuHost`). */
   menus: MenuHost
-  updates?: Pick<Updates, 'state' | 'check'>
+  updates?: {
+    state(): UpdateState
+    displayState(): Promise<UpdateState>
+    check(manual?: boolean): Promise<UpdateState>
+  }
   platform: HostPlatform
   /** Der Startdienst; „Über Minimap“ fragt darüber `claude --version` (`claude.sessions`, cli-aufrufe/03). */
   claudeCalls: Pick<CliCalls, 'run'>
@@ -210,7 +214,7 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
       return null
     })
     const text = messages().dialogs.about
-    const status = updateStatus(updates?.state() ?? { status: 'off' }, messages())
+    const status = updateStatus((await updates?.displayState()) ?? { status: 'off' }, messages())
     await dialog.message(page, {
       kind: 'info',
       message: text.message,
