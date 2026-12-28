@@ -47,7 +47,7 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
   - Prüfung: critical · Komponententest mit altem Stand
 - [ ] Bei 320 px bleibt der Titel auch auf der tiefsten Ebene lesbar; ab der fünften Ebene wächst der Einzug nicht weiter.
   - Prüfung: standard · Test im Browser · Nutzer
-- [ ] Der Pill-Knopf zum Wechsel zwischen „Arbeit“ und „Features“ erscheint erst mit der Ansicht „Features“ (325). Eine eigene Reiterzeile gibt es nicht.
+- [x] Der Pill-Knopf zum Wechsel zwischen „Arbeit“ und „Features“ erscheint erst mit der Ansicht „Features“ (325). Eine eigene Reiterzeile gibt es nicht.
   - Prüfung: standard · Komponententest
 - [x] Oben rechts im Kopf steht links neben Abgleichen und Idee der Symbol-Knopf „Alles zuklappen“. Danach stehen nur die obersten Einträge da; ein zweiter Tipp stellt den Stand davor wieder her. Jede Ansicht hat ihren eigenen Stand.
   - Prüfung: standard · Komponententest · Nutzer
@@ -66,3 +66,4 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 - 27.12.2026, Projektleitung: Die Änderung nach FB-118 ist freigegeben.
 - 28.12.2026, Umsetzung: Gebaut, geht zusammen mit 318 hinaus. Bild: `bilder/317-baum.png`. Die Liste (`tree-list.ts`, `TreeList.vue`) weiß nichts über Pull Requests; am Rechner liegt die Ordnung je Projekt in `pull-order.json`.
 - 28.12.2026, Umsetzung: `Entwurf grün` für `8d0fcb8532` (Lauf 52216187496), die App läuft darauf. Offen: der Titel auf der tiefsten Ebene bei 320 px und die Reihe der Knöpfe am iPhone; der Pill-Knopf kommt mit 325, der gesperrte Knopf im Kopf ist nur an Bildern geprüft.
+- 28.12.2026, Umsetzung: Der Knopf zum Wechsel zwischen „Arbeit“ und „Features“ ist mit 325 da (`0f605a6ca9`).

@@ -2,9 +2,35 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 09:34 Uhr.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 11:23 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+## 325 läuft in der App, die drei Proben sind auf dem Handy (28.12.2026)
+
+**325 ist grün und läuft:** `0f605a6ca9`, alle Kriterien belegt.
+
+**Für den Nutzer am iPhone, jetzt möglich:**
+
+- **Proben für 276, 292 und 295:** Einstellungen, Zeile „Proben“, in der App vom Homescreen. Die drei Anleitungen stehen unten im Abschnitt „324 läuft in der App“. Gebaut wird erst nach dem Ja.
+- **325:** Im Backlog wechselt der erste Knopf der Reihe zwischen „Arbeit“ und „Features“.
+
+**Gepusht, CI läuft:** 326, das geöffnete Feature. **Danach einzeln:** 327 · Reste · 283 mit 307 · 308 · 310 · 285 · 252 mit 291 · 294 · 296 Teil 2 · 256. Alle gebaut und örtlich geprüft. Nach 327 warte ich auf dein Zeichen für #369 und nehme dann den Stand aus `integration.md`.
+
+**256:** Die Vorgabe heißt jetzt „Solange es die Session gibt, offene auch danach“, am Rechner und am Handy.
+
+## 330 läuft in der App, 325 mit den Proben gepusht (28.12.2026)
+
+**330 ist grün und läuft:** `6900dcad23`, alle Kriterien belegt. Der erste Lauf war rot: Die erzeugten Typen des Erweiterungspakets fehlten im Commit. Diese Prüfung läuft jetzt örtlich vor jedem Push mit.
+
+**Für den Nutzer am iPhone, jetzt möglich:** 330, während eines Laufs eine zweite Nachricht schicken, während im selben Ordner ein anderer Chat arbeitet. Sie geht nach dem Lauf von selbst ab.
+
+**Gepusht, CI läuft:** 325 mit der Zeile „Proben“ in den Einstellungen. Die Anleitung dazu steht im nächsten Abschnitt. **Danach einzeln:** 326 · 327 · Reste · 283 mit 307 · 308 · 310 · 285 · 252 mit 291 · 294 · 296 Teil 2 · 256. #369 und #357 bleiben liegen, bis dein Zeichen kommt.
+
+**256 ist gebaut und örtlich geprüft.** Zwei Punkte für dich:
+
+- **Am Handy nur Anzeige.** Es gibt kein Recht, mit dem ein Handy Einstellungen des Rechners ändert. Das Handy zeigt die Frist und nennt den Weg: am Rechner in den Einstellungen unter „Entscheidungen“.
+- **Offene Berichte ohne Session.** Mit der Vorgabe „Solange es die Session gibt“ bleibt ein noch offener Bericht auch liegen, wenn es seine Session nicht mehr gibt. Grund: Minimap erfährt nicht sicher, ob eine Terminal-Session gelöscht ist, und löscht im Zweifel nicht. Mit 30 Tagen, 90 Tagen oder 1 Jahr fällt er weg. Soll das anders sein, bitte hier schreiben.
 
 ## 324 läuft in der App, 330 gebaut (28.12.2026)
 
