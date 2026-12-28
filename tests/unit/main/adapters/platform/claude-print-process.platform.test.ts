@@ -122,27 +122,31 @@ describe.each([{ name: 'Direkt', print: direct }, ...(windows ? [{ name: 'Window
       expect(write?.(answer)).toBe(false)
     })
 
-    it('sperrt den Schreiber bereits beim Abbruch des laufenden Prozesses', async () => {
-      let write: Write | undefined
-      const controller = new AbortController()
-      let accepted: boolean | undefined
-      const result = await print(
-        ['-e', echo],
-        {
-          ...options(controller),
-          onInput: (send) => {
-            write = send
+    it.each(['Prozess', 'Harness'])(
+      'sperrt den Schreiber bereits beim Abbruch des laufenden Prozesses (Frist: %s)',
+      async (timer) => {
+        let write: Write | undefined
+        const controller = new AbortController()
+        let accepted: boolean | undefined
+        const result = await print(
+          ['-e', echo],
+          {
+            ...options(controller),
+            ...(timer === 'Harness' && { deadline: 'harness' as const }),
+            onInput: (send) => {
+              write = send
+            }
+          },
+          () => {
+            controller.abort()
+            accepted = write?.(answer)
           }
-        },
-        () => {
-          controller.abort()
-          accepted = write?.(answer)
-        }
-      )
-      expect(result).toEqual({ reason: 'canceled' })
-      expect(accepted).toBe(false)
-      expect(write?.(null)).toBe(false)
-    })
+        )
+        expect(result).toEqual({ reason: 'canceled' })
+        expect(accepted).toBe(false)
+        expect(write?.(null)).toBe(false)
+      }
+    )
 
     it('meldet keine Eingabe für einen schon abgebrochenen Auftrag', async () => {
       const controller = new AbortController()
