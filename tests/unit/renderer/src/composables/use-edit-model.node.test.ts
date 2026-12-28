@@ -371,6 +371,39 @@ describe('Speichern', () => {
     expect(next.notice.value).toBe('changed')
   })
 
+  it('berücksichtigt eine fremde Rückkehr zum alten Text vor der Schreibantwort', async () => {
+    const write = deferred<FileSaveResult>()
+    const { model } = setup(() => write.promise)
+    model.accept(text('x', 'h1'))
+    model.draft.value = 'EINS'
+    const saved = model.save()
+    await Promise.resolve()
+    model.accept(text('EINS', 'h2'))
+    model.accept(text('x', 'h1'))
+    write.resolve({ ok: true, hash: 'h2' })
+    expect(await saved).toBe(true)
+    expect(model.draft.value).toBe('x')
+    expect(model.base.value).toEqual({ text: 'x', hash: 'h1' })
+    expect(model.dirty.value).toBe(false)
+  })
+
+  it('behält beim gescheiterten Zusammenführen die Rücknahme vor einem weiteren fremden Stand', async () => {
+    const write = deferred<FileSaveResult>()
+    const { model } = setup(() => write.promise)
+    model.accept(text('x', 'h1'))
+    model.draft.value = 'EINS'
+    model.accept(text('fremd', 'h2'))
+    const saved = model.save({ merge: { mine: 'EINS', text: 'beide', hash: 'h2' } })
+    await Promise.resolve()
+    model.draft.value = 'x'
+    model.accept(text('fremd 2', 'h3'))
+    write.resolve({ ok: false, reason: 'changed', message: 'Konflikt' })
+    expect(await saved).toBe(false)
+    expect(model.draft.value).toBe('x')
+    expect(model.dirty.value).toBe(true)
+    expect(model.notice.value).toBe('changed')
+  })
+
   it('verschwindet das * auch, wenn man die Änderung von Hand rückgängig macht', () => {
     const { model } = edited('anders')
     expect(model.dirty.value).toBe(true)
