@@ -34,5 +34,6 @@ const lanes = checkPushLanes(process.execPath, root, npmCli, changed, (file) => 
 // Auch, was wegfällt, ist so zu sehen: ohne „npm run budget“ traf die Änderung mit `--voll` den Einstieg nicht.
 const names = lanes.flat(2).map(({ name }) => name)
 console.log(`${changed.length} geänderte Dateien seit der Merge-Basis zu ${base ?? 'main'}. Läuft: ${names.join(', ')}`)
+if (!names.some((name) => name.startsWith('ESLint'))) console.log('ESLint entfällt: keine geänderte Quelldatei.')
 const small = isSmallMachine()
 process.exit(await runLanesInTerminal(small ? oneLane(lanes) : lanes, root, small && full ? SKIPPED_WHEN_SMALL : []))
