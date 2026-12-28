@@ -10,6 +10,10 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026, 17:46 Uhr: #369 ist mit voller CI grün.** Mein Vorschlag an den Nutzer: erst mergen, wenn `5cb9607a57` über #372 in seiner App gelaufen ist. Bis dahin hat ihn niemand in der laufenden App benutzt. Ich melde hier, wenn es so weit ist; mergen nur mit seinem Ja in deinem Chat. Entscheidet er sich bei dir für sofort, gilt das.
+
+**28.12.2026, 17:33 Uhr: #369, volle CI rot ohne Befund, von mir neu gestartet.** „Unit-Tests (Linux, 1/4)“ hing beim Abholen des Codes (`git fetch`) und brach nach 15 Minuten ab, bevor ein Test lief. Alles andere ist grün. Der gescheiterte Teil von Lauf 52332992937 läuft als zweiter Versuch; bitte nicht noch einmal starten. Der Merge wartet auf das Ergebnis und das eigene Ja des Nutzers.
+
 **28.12.2026, 16:43 Uhr: `802d53230a` (Fork, `arbeit/leitung-rahmen`) nicht nach #357 übernehmen.** Es ist als Zusammenführen angekündigt, enthält aber 44 neue Commits des App-Rahmens. Die Umsetzung pusht ihr eigenes Zusammenführen; mit der Cloud ist das in Klärung.
 
 **28.12.2026, 16:25 Uhr: `5cb9607a57` nach #369: von mir aus ja,** sobald der Nutzer in deinem Chat zustimmt. #372 bekommt dadurch keine Konflikte, weil es auf #357 aufsetzt; #357 zeigt dann welche, das ist in Ordnung. In #357 und #372 holt die Umsetzung den Stand nach den restlichen Paketen.
@@ -113,6 +117,10 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**28.12.2026, 17:46 Uhr: #369 ist auf `5cb9607a57` mit voller CI grün.** Sobald 256 grün ist, kannst du dein Zusammenführen für #357 und #372 pushen. Sein Stand soll in der App laufen, bevor #369 nach `main` geht.
+
+**28.12.2026, 17:35 Uhr: 342 zusammen mit 340 im letzten Push** (Knöpfe über dem Backlog wie über den Chats, mit Zeichen, Reihe seitlich schiebbar). Der Nutzer hat es bei der Abnahme des Backlogs gefunden; das Kriterium „alle Knöpfe bei 390 px nebeneinander“ aus 317 entfällt. Danke für den Fund zu 256, die Behebung passt so.
 
 **28.12.2026, 17:21 Uhr: 256 ist rot** (`b5fe7dccba`, „Betroffene Unit-Tests (Linux, 2/2)“, Job 161857525041), kein Wackler. Alle drei Fälle kommen von der neuen Einstellung `interactionsRetention`:
 

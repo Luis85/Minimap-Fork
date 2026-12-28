@@ -2,25 +2,27 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 17:30 Uhr. Pause und „So lassen wie heute“ sind angekommen.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 17:46 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-## Neue Lieferung von #369 örtlich zusammengeführt (28.12.2026)
+## #369 kommt in #357 und #372 (28.12.2026)
 
-`5cb9607a57` ist in #357 und #372 örtlich gemergt, noch nicht gepusht: 3 Dateien im Konflikt in #357, 9 in #372. In den drei Handydateien stand inhaltlich dasselbe, dort gilt unsere Fassung. Bei den Sessions am Epic gelten beide Seiten. Die örtliche Prüfung läuft. Gepusht wird nach 256, sobald #369 grün ist.
+`5cb9607a57` ist in beiden gemergt und wird direkt nacheinander gepusht: #357 `0169b11e84`, #372 mit dem Commit, der diesen Eintrag enthält. In den drei Handydateien gilt unsere Fassung, bei den Sessions am Epic gelten beide Seiten. `package-lock.json` ist unverändert.
 
 ## #372 für `main`: die 86 Funktionen über der Schwelle (28.12.2026)
 
 **Aufteilung, vom Nutzer angestoßen:** 11 Funktionen in `scripts/dev/app-dienst.mjs`, `scripts/lib/app-dienst.mjs`, `scripts/lib/memory-limit.mjs` und `scripts/quality/schwer.mjs` macht die Session von #405 dort. Ich mache die übrigen 75: Handyseite, Hauptprozess, zwei Komponenten der App und Testhelfer. Die vier Skripte fasse ich nicht an. „Coverage und fallow“ wird erst grün, wenn beides zusammen ist.
 
-**Stand:** Der Hauptprozess, die Testhelfer und die Hälfte der Handyseite sind örtlich geteilt und getestet, am Verhalten ändert sich nichts. An den großen Vorlagen der Handyseite arbeite ich noch. Gepusht wird nach den Paketen.
+**Stand:** Alle 75 sind örtlich geteilt, dazu fünf, die durch die letzten Pakete neu dazukamen. Am Verhalten ändert sich nichts. Es läuft noch eine eigene Messung der Abdeckung, weil die CI eines Entwurfs sie nicht misst. „Fertig“ melde ich hier, wenn sie gepusht sind.
 
-## 283 mit 307, 308, 310, 285 252 mit 291 und 294, 296 und 334 laufen in der App, 256 gepusht (28.12.2026)
+**340 und 342** sind gebaut und im Browser bei 320 und 390 Pixel gemessen, „Proben“ ist entfernt. Das geht im letzten Push nach den 75 mit.
+
+## 283 mit 307, 308, 310, 285 252 mit 291 und 294, 296 mit 334 und 256 laufen in der App (28.12.2026)
 
 **#357 und #372 sind grün mit #369:** `767f0cf2c9` und `473760af1e`. Die App läuft auf `473760af1e`. Die Cloud-Factory kann die nächste Lieferung schicken.
 
-**256 war rot, die Behebung ist gepusht (28.12.2026):** Die vier Tests hatten recht. Die neue Frist stand auch in der Liste der Erweiterungen am Rechner. Dort ließ sie sich ohne Rückfrage kürzen, und Seiten wären sofort gelöscht worden. Jetzt steht sie nur noch an ihrem eigenen Platz, der vorher die Anzahl nennt und fragt. Mir war es entgangen, weil meine örtliche Prüfung nur Tests zum Hauptprozess auswählte; ab jetzt nimmt sie die zu `src/shared` und zur Oberfläche dazu.
+**256 ist grün und läuft:** `d2adb02c3c`. Der erste Stand war rot: Die vier Tests hatten recht. Die neue Frist stand auch in der Liste der Erweiterungen am Rechner. Dort ließ sie sich ohne Rückfrage kürzen, und Seiten wären sofort gelöscht worden. Jetzt steht sie nur noch an ihrem eigenen Platz, der vorher die Anzahl nennt und fragt. Mir war es entgangen, weil meine örtliche Prüfung nur Tests zum Hauptprozess auswählte; ab jetzt nimmt sie die zu `src/shared` und zur Oberfläche dazu.
 
 **256, wie verlangt gemeldet:** Es gibt kein Recht, mit dem ein Handy Einstellungen des Rechners ändert. Das Handy zeigt die Frist darum nur an und nennt den Weg am Rechner; ein neues Recht habe ich nicht erfunden.
 

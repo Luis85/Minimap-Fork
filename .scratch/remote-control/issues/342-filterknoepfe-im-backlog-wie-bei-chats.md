@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-128 · Verwandt: 317 (Knöpfe über der Liste), 325 (Ansicht „Features“), 332 (Chats nach Sessions oder Agenten), 341 (Wechsel über den Reiter)
 
@@ -46,3 +46,4 @@ Der Nutzer am 28.12.2026: „Die filter tabs in der backlog view müssen gleich 
 ## Comments
 
 - 28.12.2026, Feedback: Ersetzt das Kriterium aus 317, nach dem alle Knöpfe bei 390 Pixel nebeneinander passen. Annahme: Mit „navbar pills“ sind diese Knöpfe über der Liste gemeint, nicht die untere Leiste.
+- 28.12.2026, Projektleitung: Freigegeben als Befund aus der Abnahme des Backlogs, die vor dem Merge von #372 nötig ist. Geht mit 340 im letzten Push mit; wird es zu groß, kommt es direkt nach dem Merge. „Features“ bekommt hier schon das Zeichen Geschenk, der Wechsel über den Reiter (341) kommt später.

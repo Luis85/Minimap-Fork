@@ -29,6 +29,7 @@ import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { owner, U } from '@tests/support/agent-api-example'
 import { decisionExamples } from '@tests/support/decision-examples'
+import { skillExamples } from '@tests/support/skill-examples'
 import { firstOf } from '@tests/support/stream-reader'
 import { noChats } from '@tests/fakes/own-chat'
 
@@ -211,6 +212,7 @@ const INPUTS: Readonly<Record<string, object>> = {
   'workflows.remove': DRAFT,
   'workflows.publish': { ...DRAFT, version: '1' },
   'workflows.restore': { ...DRAFT, next: 'b.bpmn', id: 'b' },
+  ...skillExamples({ id: 'review', version: '1' }),
   'workflows.import-draft': { text: '<a/>', file: 'b.bpmn', id: 'b', mappings: [] },
   'autopilots.events': {},
   'autopilots.list': {},

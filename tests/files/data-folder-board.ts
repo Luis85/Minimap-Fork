@@ -14,6 +14,7 @@ import { workflowDefaults } from '../../src/main/workflow/config-store'
 import { revisedConfig } from '../../src/main/workflow/follow'
 import { createReviewNotes } from '../../src/main/workflow'
 import { defaultImportFields } from '../../src/shared/workflow/import/mapping'
+import type { AbsolutePath } from '../../src/shared/brands'
 import { DRAFT_QUESTION, draftReply, fakeAssistant } from '../fakes/assistant-runtime'
 import { boardParts, boardPartsAt, boardServicesOver, servicesOf } from '../fakes/agent-board'
 import { codex, ownAgent } from '../support/agent-api-example'
@@ -40,10 +41,19 @@ type GateOver = (
 }
 
 export const TICKET = `.scratch/bereich/issues/01-${SECRET_NAME}.md`
-export const TICKET_TEXT = `# 01: ${SECRET_NAME}\n\n**What to build:** ${SECRET_TEXT}\n\n**Type:** task\n\n**Status:** ready-for-agent\n`
+export const TICKET_TEXT = `# 01: ${SECRET_NAME} ${SECRET_TEXT}\n\n**What to build:** ${SECRET_TEXT}\n\n**Type:** task\n\n**Status:** ready-for-agent\n`
 
 /** Dasselbe mit einem abgehakten Kriterium. */
 const CLOSABLE = `${TICKET_TEXT}\n## Abnahmekriterien\n\n- [x] a\n`
+
+/**
+ * Dieselben Dienste, nachdem der Besitzer das Board gelesen hat (agenten-zugriff/78): Ihr gemeinsames Gedächtnis kennt
+ * dann jedes Ticket, auch die gesperrten.
+ */
+async function seenByOwner(services: EnvironmentServices, environment: AbsolutePath): Promise<EnvironmentServices> {
+  await services.use('board', { caller: { kind: 'owner' }, environment }, (board) => board.read(environment))
+  return services
+}
 
 /**
  * Eine Operation des Boards. Sein Ordner ist eine Einstellung und darf auch über dem Datenordner in ihn zeigen. `inputOf` bekommt das abgelegte Ticket und seinen Stand, wie ihn der Besitzer liest.
@@ -63,7 +73,8 @@ const onBoard = (
       const { environment, files } = world
       const path = world.entry(TICKET)
       const root = path.slice(0, path.indexOf('/bereich/'))
-      const services = servicesOf(boardServicesOver(boardPartsAt(files, { root, environment })))
+      const parts = boardPartsAt(files, { root, environment })
+      const services = await seenByOwner(servicesOf(boardServicesOver(parts)), environment)
       const { dataFolder: _rule, ...raw } = files
       const read = await raw.readText(environment, path)
       const input = inputOf(path, 'version' in read ? read.version : '')
@@ -90,7 +101,7 @@ const askedOnBoard = (
     ...{ stored, callers: GATE_CALLERS },
     ...(situations && { situations }),
     async call(world, caller) {
-      const services = servicesOf(boardServicesOver(boardParts(world.files)))
+      const services = await seenByOwner(servicesOf(boardServicesOver(boardParts(world.files))), world.environment)
       const kind = caller as (typeof GATE_CALLERS)[number]
       const { answer } = await gateOver(world, { services }).answer(operation, inputOf(world), kind)
       if ('reason' in answer) return answer
@@ -129,7 +140,8 @@ const onReview = (
       const note = { kind: 'note', revision: 'r1', anchor: { kind: 'ticket' }, text: SECRET_TEXT } as const
       notes.change(environment, ticket.path, { kind: 'create', id: HANDED.id, note }, 'human')
       notes.change(environment, ticket.path, { kind: 'handoff', targets: [{ ...HANDED, version: 1 }] }, 'human')
-      const services = servicesOf(boardServicesOver({ ...parts, review: reviewSources() }))
+      const given = servicesOf(boardServicesOver({ ...parts, review: reviewSources() }))
+      const services = await seenByOwner(given, environment)
       const kind = caller as (typeof GATE_CALLERS)[number]
       const { answer } = await gateOver(world, { services }).answer(operation, inputOf(ticket, environment), kind)
       if (!found || !('value' in answer)) return answer

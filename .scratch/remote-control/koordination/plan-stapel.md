@@ -28,6 +28,7 @@ Der Nutzer hat gewählt: „Pause, Gebautes liefern“.
 - Neue Wünsche werden weiter aufgenommen und als Tickets festgehalten, aber nicht freigegeben. Wenn der Umbau steht, wird der Plan für Remote Control neu geordnet; der Entwurf des Chatbaums wird vorher gegen das neue Zielbild der Session geprüft.
 - **Für die neue Planung vorgemerkt:** 332 (Chats nach Agenten) und 333 (Gruppenchats), zusammen mit 268 und 282, nach #395; zuerst ein gemeinsamer Clickdummy.
 - **Danach früh, weil klein:** 335 (Favoriten in der Sessionwahl des Eingabefelds), 336 (Abgleich und Idee im Kopf jeder Hauptseite), 339 (Ladeanzeige am Ende des Verlaufs) und 341 (zweiter Tipp auf „Backlog“ wechselt zu „Features“). 337 (Übersicht der Hintergrundvorgänge) folgt nach 297, 338 (neues Projekt vom Handy) nach einem Entwurf zu Recht und Ordner.
+- **Kosten und Messwerte je Turn:** 343, 344, 345, nach dem Session-Kern; Clickdummy vor 344 und 345, Umzug nach `kosten`.
 
 Wo unten etwas anderes steht, gilt dieser Abschnitt.
 

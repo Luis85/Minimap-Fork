@@ -48,6 +48,7 @@ import { showHandlers, type ShowHandlerParts } from './show/handlers'
 import { viewHandlers, type ViewHandlerParts } from './view/handlers'
 import { workflowAssistantHandlers, type WorkflowAssistantHandlerParts } from './workflows/assistant-handlers'
 import { workflowReadingHandlers, type WorkflowReadingHandlerParts } from './workflows/reading-handlers'
+import { workflowSkillHandlers, type WorkflowSkillHandlerParts } from './workflows/skill-handlers'
 import { workflowWritingHandlers, type WorkflowWritingHandlerParts } from './workflows/writing-handlers'
 import { workflowRightsHandlers } from './workflows/rights-handlers'
 import type { WorkflowRunHandlerParts } from './workflows/ask-runs'
@@ -89,6 +90,7 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   WorkflowRunHandlerParts &
   WorkflowAssistantHandlerParts &
   WorkflowWritingHandlerParts &
+  WorkflowSkillHandlerParts &
   AccessHandlerParts &
   DeviceHandlerParts & {
     sessionReaders?: SessionReaders | undefined
@@ -140,6 +142,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...workflowSteerHandlers(parts),
       ...workflowAssistantHandlers(parts),
       ...workflowWritingHandlers(parts),
+      ...workflowSkillHandlers(parts),
       ...accessHandlers(parts),
       ...deviceHandlers(parts),
       ...remoteTerminalHandlers(),

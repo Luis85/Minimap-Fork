@@ -1,0 +1,35 @@
+# 08: Feedback in der App schreiben und als GitHub-Issue veröffentlichen
+
+**What to build:** „Feedback geben …“ öffnet ein Formular, in dem jemand ein Problem oder eine Idee zu Minimap beschreibt, lokal speichert und nach einer Vorschau als öffentliches Issue in `MichaelKayos/Minimap` veröffentlicht, ohne die App zu verlassen.
+
+**Type:** task
+
+**Status:** ready-for-agent
+
+Entscheidungen des Nutzers (28.12.): Ziel ist Minimap, nicht das Projekt des geöffneten Ordners. Der Zugang läuft über `gh` und das dort angemeldete Konto; eine eigene Anmeldung kommt später.
+
+Bezug: `src/main/adapters/github-cli/command.ts` (Aufruf, Gründe), `docs/howto/port-mit-adapter.md`, `dialog.md`, `profilspeicher.md`. Vorhandene Bausteine, kein neuer Entwurf, da UX pausiert. Eine Ausnahme zu PRODUCT.md („was Minimap von sich aus auf GitHub schreibt“) ist es nicht: Es schreibt nur der Klick.
+
+## Abnahmekriterien
+
+- [ ] „Feedback geben …“ steht im App-Menü und in der Befehlssuche und geht auch ohne geöffneten Ordner.
+- [ ] Das Formular hat Art (Problem oder Idee), Titel und Beschreibung; bei „Problem“ dazu ein freiwilliges Feld „Schritte zum Nachstellen“. Ohne Titel und Beschreibung lässt es sich speichern, aber nicht veröffentlichen, und der Grund steht da.
+- [ ] Jede Eingabe wird im Profil gesichert und übersteht Schließen, Neustart und Absturz. Mehrere Entwürfe sind möglich; eine Liste zeigt Titel, Datum und Stand als Wort (Entwurf, veröffentlicht, unklar). Löschen fragt nach.
+- [ ] Vor dem Veröffentlichen zeigt eine Vorschau genau den Titel und Text, der hinausgeht, dazu Repository, GitHub-Konto und den Satz, dass alle ihn lesen können. Veröffentlicht wird nur mit einem Klick dort. Kein Agent und kein Workflow kann das auslösen.
+- [ ] Von selbst fügt Minimap höchstens Version und Betriebssystem an, sichtbar in der Vorschau und abwählbar. Pfade, Projektnamen, Protokolle, Prompts und Verläufe kommen nie von selbst hinein; ein Test belegt das.
+- [ ] Nach dem Erfolg stehen Nummer und Link des Issues da und am Entwurf. Ein zweiter Klick legt kein zweites Issue an.
+- [ ] Bleibt die Antwort aus (Zeitgrenze, Netz weg, App beendet), heißt der Stand „unklar“. Minimap sendet nie von selbst neu; es sucht zuerst nach dem Issue und bietet erneutes Senden nur an, wenn es keines findet und der Nutzer klickt.
+- [ ] Fehlt `gh`, ist niemand angemeldet, fehlt das Netz oder ist die Anfragegrenze erreicht, bleibt der Entwurf unverändert, und ein Satz sagt, was fehlt und was zu tun ist. Text kopieren geht immer.
+- [ ] Der Text geht nicht über die Befehlszeile hinaus, sondern über die Eingabe von `gh`. Ein Test nutzt Umlaute, Anführungszeichen, `@name`, Zeilenumbrüche und 20 000 Zeichen.
+- [ ] Mit Tastatur bedienbar, Deutsch und Englisch, Texte nur aus dem Katalog.
+- [ ] Ein App-Test mit einem nachgebildeten `gh` geht den Weg vom Entwurf über Neustart und Vorschau bis zum Link, dazu einmal ohne Anmeldung. Kein Test legt ein echtes Issue an.
+- [ ] Der Nutzer legt mit dem gebauten Paket ein echtes Issue an, unter Linux oder Windows.
+
+**Nicht enthalten:** Anhänge und Bilder, Hilfe durch einen Agenten (#390), Handy, Anmeldung in der App, Diagnose-Export, Kommentare lesen.
+
+**Offen für den Bau:** `gh` wird nur an festen Orten gesucht. Prüft bitte, ob das für übliche Installationen unter Linux und Windows reicht; sonst sagt der Satz, wo Minimap gesucht hat.
+
+## Comments
+
+- 2026-12-28, geschnitten vom Product Manager für das erste Release, abgelegt vom Delivery Manager.
+- 2026-12-28, zu den festen Orten von `gh`, gelesen in `command.ts`: Linux sucht nur `/usr/local/bin` und `/usr/bin`, Windows nur `%ProgramFiles%\GitHub CLI`. Snap (`/snap/bin`), Linuxbrew und Scoop werden damit nicht gefunden. Der Hinweis nennt deshalb die durchsuchten Orte. Die Suche über `PATH` bleibt aus, solange der Grund im Kommentar dort gilt.

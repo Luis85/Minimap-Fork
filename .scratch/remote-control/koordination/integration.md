@@ -3,8 +3,8 @@
 Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von Remote Control mergebar und überträgt die Lieferungen der Cloud-Sitzung (Zielarchitektur, Fork) nach #369. Den Weg unten hat der Nutzer am 27.12.2026 angenommen.
 
 **#385 übergeben** an „Ausbau“, 27.12.2026: `cd320d3bd6` auf dem Stand `81b2c7b844` von #372. Ab jetzt schreibt dort nur noch „Ausbau“.
-**In Arbeit:** #369 ist auf `5cb9607a57` bereitgesetzt (Ja des Nutzers, 28.12.2026), die volle CI läuft. Bitte bis zum Ergebnis nichts nach #369 pushen. Den Merge nach `main` gibt der Nutzer einzeln frei.
-**Bezugspunkt:** #369 auf `5cb9607a575a83de3f08c45a7d1450340bc21106` (28.12.2026), enthält `main` bis `6d46a03022`. Als Entwurf grün.
+**In Arbeit:** #369 ist in `main` (Merge-Commit `fc55628566`, Ja des Nutzers, 28.12.2026, 17:48 Uhr). Die Integration wartet auf die CI von `main`.
+**Bezugspunkt:** `main` auf `fc556285660316c0d9772aef103f167f98d94164`, inhaltlich gleich `5cb9607a57`. Der Branch von #369 ist gelöscht; #357, #396, #406, #392, #394 und #395 zeigen jetzt auf `main`.
 **Übertragspause:** beendet am 27.12.2026.
 
 ## Reihenfolge
@@ -28,7 +28,7 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 | Pull Request | Lieferant | Zuletzt übertragen | Wartet |
 | --- | --- | --- | --- |
-| #369 | Cloud, `pr-369/uebertrag` | `5cb9607a57` (Ja des Nutzers, 28.12.2026) | keine. Neue Lieferungen müssen auf `5cb9607a57` aufbauen |
+| #369 | Cloud | `5cb9607a57`, in `main` | keine mehr nach #369. **An die Projektleitung:** Die Cloud braucht für den weiteren Umbau einen neuen Branch und Pull Request, auf `main` ab `fc55628566` |
 | #386 | Cloud, `pr-386/uebertrag` | `223eac8ce7` | keine. #386 steht jetzt auf `0ae34077b9`; neue Lieferungen müssen darauf aufbauen |
 
 **Keine Einzelübertragung nach #369** (Absprache der Projektleitung mit der Cloud, 28.12.2026): Der Board-Teil von `f6e16728a0` kommt mit #369, der Akten-Teil kommt mit #372. `a1c8d6292c` (154) kommt nun doch mit der nächsten Cloud-Lieferung (Projektleitung, 13:59 Uhr). Nach jedem Übertrag und jeder eigenen Änderung an #369 oder #357 nennt die Integration hier den Commit, die Projektleitung meldet ihn der Cloud.
@@ -47,8 +47,8 @@ E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nachein
 `aae51f3808` enthält `main` bis `6d46a03022`, die Cloud-Lieferung `315288677a` und die Testreparatur.
 
 - **Umsetzung: erledigt** am 28.12.2026 bis `144f46ff5b`: #357 `767f0cf2c9`, #372 `473760af1e`, nachgeprüft: beide enthalten ihre Basis ganz, ohne Konflikt. `main` weiter nirgends einzeln holen.
-- **Cloud:** Die nächste Lieferung für #369 muss auf `5cb9607a57` aufbauen.
-- **Umsetzung, neue Runde:** `5cb9607a57` in #357 (3 Dateien im Konflikt) und #372 (11 Dateien). Bitte wie zuletzt: erst #369 grün und das Zeichen der Projektleitung abwarten, beide örtlich lösen, dann beide direkt nacheinander pushen, sonst bekommt #372 keinen CI-Lauf. `a1c8d6292c` kommt hier als `8811422fc7` ein zweites Mal an.
+- **Cloud:** Keine Lieferung mehr nach #369, es ist gemergt.
+- **Umsetzung, neue Runde:** #369 ist grün und in `main`. Euer Zusammenführen auf `5cb9607a57` in #357 und #372 passt weiter; `fc55628566` ändert daran keinen Inhalt. Beide bitte direkt nacheinander pushen, sobald #372 wieder grün ist, sonst bekommt #372 keinen CI-Lauf.
 
 ## #404 „Die App übersteht Speichermangel“ (28.12.2026)
 

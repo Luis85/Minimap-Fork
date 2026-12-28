@@ -1,0 +1,93 @@
+/** App und Autopilot teilen das Profil (ADR 0059). Nur das festgestellte Ende des
+ * schreibenden Prozesses belegt den Abbruch eines fremden Einzelturns. */
+import type { SessionRecord } from '../../shared/sessions/session-record'
+import { asObject } from '../../shared/util/as-object'
+import type { TurnProcess } from '../ports/session-file'
+import type { StoredRows } from './stored-rows'
+
+function owner(value: unknown, row: SessionRecord) {
+  const group = asObject(asObject(value)[row.place.environment])
+  const pid = group[row.id]
+  if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0 || pid > 0x7fffffff) return
+  const { startedAt, stamp } = asObject(asObject(group['starts'])[row.id])
+  if (typeof startedAt !== 'number' || !Number.isFinite(startedAt) || startedAt <= 0) return { pid }
+  return { pid, start: { startedAt, stamp: typeof stamp === 'string' && stamp ? stamp : undefined } }
+}
+
+export function runningElsewhere(value: unknown, row: SessionRecord, host?: TurnProcess) {
+  if (!row.origin.singleTurn || row.lifecycle === 'ended' || !host) return false
+  const previous = owner(value, row)
+  if (!previous) return true
+  const { pid, start } = previous
+  // Die eigene PID kann nur einem anderen Register dieses Starts oder einem Vorgänger gehören.
+  if (pid === host.pid) return start?.startedAt === host.startedAt
+  if (host.exited(pid)) return false
+  const stamp = start?.stamp && host.startOf?.(pid)
+  return stamp === undefined || stamp === start?.stamp
+}
+
+/**
+ * Was in den Zuordnungen einer Umgebung stehen bleibt (sessions/102): alles zu ihren unlesbaren Zeilen und jedes Feld, das
+ * diese Fassung nicht kennt. Die Kennung eines Prozesses ohne Zeile ist dagegen nur ein Rest.
+ */
+function kept(group: Record<string, unknown>, { known, unread }: StoredRows) {
+  const readable = new Set<string>(known.keys())
+  const held = new Set<string>(unread.flatMap(({ standIn }) => standIn?.backend.handles ?? []))
+  const isKept = ([key, value]: [string, unknown]) =>
+    held.has(key) || (key !== 'starts' && !readable.has(key) && typeof value !== 'number')
+  return {
+    owners: Object.entries(group).filter(isKept),
+    starts: Object.entries(asObject(group['starts'])).filter(([id]) => held.has(id))
+  }
+}
+
+/** Alte Leser finden die PID weiterhin unmittelbar unter der Session-ID. Die ergänzenden Startzeiten
+ * verschwinden beim Entfernen eines Ordners mit dessen Zuordnungen. Fremde Stände nie neu datieren. */
+export function turnOwners(
+  previous: unknown,
+  groups: ReadonlyMap<string, StoredRows>,
+  fresh: (row: SessionRecord) => boolean,
+  host?: TurnProcess
+) {
+  const own = host && { pid: host.pid, start: { startedAt: host.startedAt, stamp: host.startOf?.(host.pid) } }
+  /** Prozess und Startzeit eines laufenden Einzelturns; eine Zuordnung in unbekannter Form sagt nur, dass es eine gibt. */
+  function ownerOf(row: SessionRecord, before: Record<string, unknown>) {
+    const found = owner(previous, row) ?? (fresh(row) ? own : undefined)
+    const start = asObject(before['starts'])[row.id]
+    return found ? { pid: found.pid, start: found.start && (start ?? found.start) } : { pid: before[row.id], start }
+  }
+  function ownersIn(root: string, rows: StoredRows) {
+    const before = asObject(asObject(previous)[root])
+    const old = kept(before, rows)
+    const active = new Map<string, unknown>(old.owners)
+    const starts = new Map<string, unknown>(old.starts)
+    for (const { row } of rows.known.values()) {
+      if (!row.origin.singleTurn || row.lifecycle === 'ended') continue
+      const { pid, start } = ownerOf(row, before)
+      if (pid === undefined) continue
+      active.set(row.id, pid)
+      if (start !== undefined) starts.set(row.id, start)
+    }
+    if (active.size)
+      return { ...Object.fromEntries(active), ...(starts.size && { starts: Object.fromEntries(starts) }) }
+  }
+  const roots = new Map<string, NonNullable<ReturnType<typeof ownersIn>>>()
+  for (const [root, rows] of groups) {
+    const active = ownersIn(root, rows)
+    if (active) roots.set(root, active)
+  }
+  return Object.fromEntries(roots)
+}
+
+/** Eine höhere lokale Folge kann bloß einen neuen Titel bezeichnen. Ein Einzelturn
+ * kann im Gegensatz zum Gespräch nie wieder aufgenommen werden. */
+export function recordedState(existing: SessionRecord | undefined, row: SessionRecord) {
+  if (!existing) return row
+  if (existing.fence > row.fence) return existing
+  if (existing.origin.singleTurn && row.origin.singleTurn) {
+    if (existing.lifecycle === 'ended' && row.lifecycle !== 'ended') return existing
+    if (existing.lifecycle !== 'ended' && row.lifecycle === 'ended' && existing.seq >= row.seq)
+      return { ...row, seq: existing.seq, title: existing.title }
+  }
+  return existing.seq > row.seq ? existing : row
+}

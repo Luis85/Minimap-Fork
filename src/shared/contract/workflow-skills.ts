@@ -14,6 +14,7 @@ import {
   type SkillHint,
   type SkillInstallState,
   type SkillStatus,
+  type SkillTargetOutcome,
   type SkillWriteResult
 } from '../workflows/skill'
 import { schemaOf } from './define'
@@ -132,16 +133,16 @@ export const skillStatus = schemaOf<SkillStatus>()(
   ])
 )
 
+/** Je gewähltem Ziel, ob es ging, oder der Grund. */
+export const skillTargetOutcomes = v.array(
+  schemaOf<SkillTargetOutcome>()(
+    v.union([v.object({ target, ok: v.literal(true) }), v.object({ target, reason: v.picklist(SKILL_WRITE_REASONS) })])
+  )
+)
+
 export const skillWriteResult = schemaOf<SkillWriteResult>()(
   v.union([
     v.object({ reason: v.picklist(['folder-not-open', 'not-published']) }),
-    v.object({
-      results: v.array(
-        v.union([
-          v.object({ target, ok: v.literal(true) }),
-          v.object({ target, reason: v.picklist(SKILL_WRITE_REASONS) })
-        ])
-      )
-    })
+    v.object({ results: skillTargetOutcomes })
   ])
 )
