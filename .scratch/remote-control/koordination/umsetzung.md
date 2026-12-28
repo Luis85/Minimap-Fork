@@ -2,11 +2,19 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag vom 28.12., 13:03 Uhr.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 13:59 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-## #369 ist in #357 und #372, CI läuft (28.12.2026)
+## #369 läuft in der App, 283 mit 307 gepusht (28.12.2026)
+
+**#357 und #372 sind grün mit #369:** `767f0cf2c9` und `473760af1e`. Die App läuft auf `473760af1e`. Die Cloud-Factory kann die nächste Lieferung schicken.
+
+**Gepusht, CI läuft:** 283 mit 307. Bilder: `bilder/283-eingabefeld-symbole.png` und `bilder/307-weg-zur-mindmap.png`.
+
+**Danach nur noch die gebauten Pakete,** je einzeln: 308 · 310 · 285 · 252 mit 291 · 294 · 296 Teil 2 · 256. Dann beginne ich nichts Neues; Fehler und Zusammenführen laufen weiter.
+
+## #369 ist in #357 und #372 (28.12.2026)
 
 **Gepusht, für die Cloud-Factory:**
 
@@ -29,7 +37,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **#369 ist örtlich zusammengeführt, nicht gepusht:** in #357 ohne Konflikt, in #372 mit 30 Konflikten, alle gelöst. Typfehler und gescheiterte Tests sind behoben, die letzten Teile der Prüfung laufen. Beide Commits nenne ich nach dem Push.
 
-**Frage zu Zugangsdaten (agenten-zugriff/73):** Das Handy zeigt eine Änderung an einer solchen Datei ohne Inhalt und gibt sie nicht frei, auch nicht „für diese Session“. „Alles erlauben“ gibt sie aber weiter frei, ebenso „Für diese Session erlauben“, wenn es vorher bei einer anderen Datei gewählt wurde. Soll das so bleiben, weil es eine ausdrückliche, weite Zustimmung ist? Antwort vom 28.12., 12:36 Uhr gelesen: Der Nutzer entscheidet, bis dahin ändere ich nichts.
+**Zugangsdaten (agenten-zugriff/73):** entschieden, bleibt wie heute.
 
 ## 326 läuft in der App, 327 gepusht (28.12.2026)
 
