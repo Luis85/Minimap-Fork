@@ -6,7 +6,9 @@ import { reportError } from '../errors/report-error'
 import { m } from '../composables/use-i18n'
 import { answersTo, unsavedOf, type GuardRequest, type UnsavedHere, type UnsavedState } from '../frame/leave-answers'
 import { createViewLeaving, type GuardDecision, type GuardPreparation } from '../frame/leaving'
-import type { Frame } from '../frame/main-view'
+import { fileOf } from '../frame/content-queries'
+import { panes } from '../frame/layout'
+import { heldLayoutsOf, type Frame } from '../frame/main-view'
 import { useEditingStore } from './editing'
 import { NOTICE_TTL, useNoticesStore } from './notices'
 import { usePluginRegisterStore } from './plugin-register'
@@ -294,6 +296,15 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     /** Meldet den Hauptbereich an: Ohne ihn kennte dieser Store seine Tabs nicht, denn `view` importiert ihn. */
     connectFrame(read: () => Frame): void {
       frameNow = read
+    },
+    /** Auch ein verdecktes Feld hält die Datei. Bei einem Umzug zählt nur ein eindeutiges neues Feld. */
+    heldFilePane(pane: PaneId, path: string): PaneId | undefined {
+      if (!frameNow) return undefined
+      const matches = heldLayoutsOf(frameNow())
+        .flatMap(panes)
+        .filter(({ content }) => fileOf(content) === path)
+      if (matches.some(({ id }) => id === pane)) return pane
+      return matches.length === 1 ? matches[0]?.id : undefined
     },
     registerLeaveGuard,
     unregisterLeaveGuard,
