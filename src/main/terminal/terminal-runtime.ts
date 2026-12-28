@@ -219,6 +219,7 @@ export function lifecyclePerformers(
         own.owner = undefined
         own.connection = undefined
         own.observe?.(undefined)
+        changed()
       }
     },
     replay({ pty, rows, connection }) {
@@ -230,6 +231,7 @@ export function lifecyclePerformers(
       own.flow.reset()
       if (rows !== undefined) own.replay.resize(rows)
       publishTerminalData(own, 'replay', own.replay.text())
+      if (own.direct) changed()
     }
   }
 }

@@ -107,7 +107,11 @@ it('hält die PTY nach Fensterschluss, übergibt den Puffer und lässt nur das n
     const pty = ptys.last()
     pty.start()
     await Promise.resolve()
+    const changed = vi.fn(() => book.get(id)?.lifecycle)
+    const listener = terminals.onAttachmentsChanged(changed)
     scopes.endScopeOf(first)
+    expect(changed).toHaveLastReturnedWith('detached')
+    changed.mockClear()
     pty.output('weiter')
     expect(book.get(id)).toMatchObject({ lifecycle: 'detached', observers: [] })
     expect(withDirectSessions(book, [], root)).toMatchObject([{ id, location: 'app', status: 'running' }])
@@ -128,6 +132,8 @@ it('hält die PTY nach Fensterschluss, übergibt den Puffer und lässt nur das n
     expect(pty.kills).toEqual([])
     expect(pty.resized).toEqual([])
     expect(await attach(next)).toEqual({ ok: true, attached: true })
+    expect(changed).toHaveLastReturnedWith('live')
+    listener.dispose()
     expect(next.send).toHaveBeenCalledWith(
       'terminal.data',
       expect.objectContaining({ phase: 'replay', data: 'weiter' })
