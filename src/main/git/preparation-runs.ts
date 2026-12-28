@@ -6,6 +6,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { PrepareAgainAnswer } from '../../shared/git/worktree-preparation'
 import type { PathPlatform } from '../../shared/path-containment'
+import { createStateSource, type StateSource } from '../page/state-source'
 import type { Disposable } from '../ports/disposable'
 import type { PrepareAgain, WorktreeActivity } from '../ports/git-worktrees'
 import { createEnvironmentRuns } from './environment-runs'
@@ -31,7 +32,7 @@ interface PreparationRequest {
 interface Preparation {
   cancel(): void
   steps: PreparationStep[]
-  listeners: Set<(step: PreparationStep) => void>
+  begun: StateSource<[step: PreparationStep]>
 }
 
 export function createPreparationRuns({ prepareAgain, activity, allowed, platform }: PreparationRunParts) {
@@ -41,8 +42,8 @@ export function createPreparationRuns({ prepareAgain, activity, allowed, platfor
     start(environment: AbsolutePath, path: string, { approved, chat }: PreparationRequest = {}) {
       const controller = new AbortController()
       const steps: PreparationStep[] = []
-      const listeners: Preparation['listeners'] = new Set()
-      const { id, ended } = runs.add(environment, { cancel: () => controller.abort(), steps, listeners })
+      const begun = createStateSource<[step: PreparationStep]>()
+      const { id, ended } = runs.add(environment, { cancel: () => controller.abort(), steps, begun })
       const permitted = (folder: string) =>
         folder === path && (allowed?.(environment, folder, chat?.providerId) ?? !chat)
       const done: Promise<PrepareAgainAnswer> = permitted(path)
@@ -50,7 +51,7 @@ export function createPreparationRuns({ prepareAgain, activity, allowed, platfor
             ...{ approved, permitted, branch: chat?.branch, signal: controller.signal },
             phase(step) {
               steps.push(step)
-              for (const listener of [...listeners]) listener(step)
+              begun.emit(step)
             }
           })
         : Promise.resolve({ ok: false, reason: 'denied' })
@@ -64,8 +65,7 @@ export function createPreparationRuns({ prepareAgain, activity, allowed, platfor
     ): (Disposable & { steps: readonly PreparationStep[] }) | undefined {
       const run = runs.of(environment, id)
       if (!run) return undefined
-      run.listeners.add(listener)
-      return { steps: [...run.steps], dispose: () => void run.listeners.delete(listener) }
+      return { steps: [...run.steps], ...run.begun.on(listener) }
     },
     cancel: (environment: AbsolutePath, id: string): void => runs.of(environment, id)?.cancel(),
     /** Die Umgebung endet, und mit ihr jede Vorbereitung darin. */
