@@ -43,13 +43,13 @@ Man sieht, was sich geändert hat und wohin es ging, und trifft beim Tippen imme
   - Prüfung: critical · Test im Browser · Nutzer
 - [ ] Ändert sich nur der Stand einer Zeile, etwa Prüfungen oder „Team arbeitet“, wechselt er weich, und ihre Höhe bleibt gleich, solange die dritte Zeile nicht dazukommt oder entfällt.
   - Prüfung: standard · Test im Browser · Nutzer
-- [ ] Während ein Finger auf der Liste liegt, sie rollt, eine Zeile gezogen wird oder ein Menü offen ist, ordnet sich nichts um. Der neue Stand kommt direkt danach.
+- [x] Während ein Finger auf der Liste liegt, sie rollt, eine Zeile gezogen wird oder ein Menü offen ist, ordnet sich nichts um. Der neue Stand kommt direkt danach.
   - Prüfung: critical · Komponententest je Fall
 - [ ] Ein Tipp trifft immer die Zeile, die beim Aufsetzen des Fingers unter ihm lag.
   - Prüfung: critical · Test im Browser
 - [ ] Die Leseposition bleibt wie heute, in „Arbeit“ und „Features“.
   - Prüfung: standard · vorhandene Tests
-- [ ] Ist der neue Stand gleich, bewegt und blinkt nichts.
+- [x] Ist der neue Stand gleich, bewegt und blinkt nichts.
   - Prüfung: standard · Komponententest
 - [ ] Ändern sich sehr viele Zeilen auf einmal, etwa nach einem Filter oder Wechsel der Ansicht, blendet die Liste als Ganzes über.
   - Prüfung: standard · Test im Browser mit 100 Zeilen, ohne Ruckeln
@@ -61,3 +61,4 @@ Man sieht, was sich geändert hat und wohin es ging, und trifft beim Tippen imme
 - 28.12.2026, Feedback: Der Nutzer will es ausdrücklich noch in diesem Inkrement. Wird das Gleiten zu groß, wäre die kleinste nützliche Fassung: Überblenden statt Springen und kein Umordnen, während der Finger auf der Liste liegt.
 - 28.12.2026, Feedback: Annahme: Die Liste ordnet sich weiter von selbst um; sie wartet nicht auf einen Knopf wie „Neuer Stand“.
 - 28.12.2026, Projektleitung: Freigegeben für #372, nach 313 und 350. Zuerst die kleinste Fassung aus dem ersten Kommentar; das Gleiten nur, wenn es klein bleibt, sonst eigenes Ticket.
+- 28.12.2026, Umsetzung: Kleinste Fassung örtlich gebaut, noch nicht gepusht. Ein neuer Stand blendet in 0,18 s über, statt zu springen. Er wartet, solange ein Finger aufliegt, die Liste rollt oder ein Menü offen ist. Geladen wird nicht öfter als bisher. Ein Tipp während des Überblendens trifft, was schon da ist. Browser ohne diese Fähigkeit zeigen den neuen Stand sofort. **Das Gleiten einzelner Zeilen ist nicht dabei:** Bei verschachtelten Zeilen und gehaltener Leseposition wird es größer; Vorschlag: eigenes Ticket. Im echten Browser ist es noch nicht geprüft; Kriterien mit „Test im Browser“ bleiben offen.

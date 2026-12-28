@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-134 · Verwandt: 231 (Kapsel in Ruhe), 52 (einzeilig bis zum Antippen), 283 (Symbole statt Wörter), 288 (Beschreibung je Ort), 340 (Mindmap und „PR erstellen“ neben „Senden“), 268 (Agent wählen), 269 (in laufende Session schreiben), 352, 353
 
@@ -39,12 +39,14 @@ Kurz danach stellte der Nutzer klar: „Der aktive composer soll dreizeilig sein
 
 ## Abnahmekriterien
 
-- [ ] Vor dem Bau zeigt ein Clickdummy neuen Chat, offenen Chat und Pull Request bei 390 und 320 Pixel, mit und ohne Tastatur; der Nutzer bestätigt ihn am Handy.
-  - Prüfung: critical · Nutzer
+- [ ] Neuer Chat, offener Chat und Pull Request liegen als Bilder bei 390 und 320 Pixel vor, aktiv und inaktiv. Einen Clickdummy will der Nutzer nicht; er prüft in der App.
+  - Prüfung: review · Bilder · Nutzer
 - [ ] Aktiv hat das Feld an jedem Ort, an dem man eine Nachricht schreibt, drei Zeilen. Nur die Textzeile wächst mit dem Text und rollt ab ihrer Höchsthöhe.
   - Prüfung: critical · Test im Browser, der misst · Nutzer
 - [ ] Inaktiv ist es eine Zeile wie heute, mit Plus, Text, Mindmap und „Senden“. Aktiv ist es, solange der Fokus im Feld oder auf einem seiner Knöpfe steht oder ein Blatt daraus offen ist, und solange Text oder Anhänge darin liegen.
   - Prüfung: critical · Komponententest je Fall · Nutzer
+- [ ] Ist „Alles erlauben“ an, zeigt auch das inaktive Feld dafür ein kleines Zeichen, ohne Wort. Fragt der Chat vorher, steht dort nichts.
+  - Prüfung: standard · Komponententest, Bilder
 - [ ] Jede Auswahl steht in der Zeile aus der Tabelle oben und in dieser Reihenfolge. Passt eine Zeile nicht, lässt sie sich seitlich schieben; „Senden“ und seine Nachbarn aus 340 bleiben immer sichtbar.
   - Prüfung: standard · Test im Browser bei 320 und 390 Pixel
 - [ ] „Backend“ öffnet ein Blatt mit Anbieter, Modell und Aufwand. Nicht verfügbare Kombinationen stehen gesperrt da, mit Grund.
@@ -66,3 +68,5 @@ Kurz danach stellte der Nutzer klar: „Der aktive composer soll dreizeilig sein
 - 28.12.2026, Feedback: Die Agentenwahl selbst kommt mit 268. Bis dahin zeigt Zeile 1 „Minimap“ ohne Auswahl.
 - 28.12.2026, Feedback: Modell oder Aufwand in einem laufenden Chat zu ändern, ist nicht enthalten und wäre ein eigenes Ticket.
 - 28.12.2026, Projektleitung: Angenommen, nach dem Umbau; gemeinsame Planung mit 268, zuerst Clickdummy.
+- 28.12.2026, Feedback: Der Nutzer: „kein clickdummy, mach die änderungen vor release“. Der Clickdummy entfällt damit. Das Zeichen für „Alles erlauben“ im inaktiven Feld ist meine Annahme, weil 356 das Wort aus dem Kopf nimmt.
+- 28.12.2026, Projektleitung: Freigegeben, ohne Clickdummy, vor dem Release 0.1.0. Eigener Pull Request nach #372; Reihenfolge 356 mit 351, 353, 352.
