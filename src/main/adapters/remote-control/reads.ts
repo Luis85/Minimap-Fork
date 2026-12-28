@@ -40,10 +40,7 @@ function changes(
 /** Die Session, wie dieses Gerät sie sehen darf. */
 function shownTo(scope: RequestScope, view: RemoteView): RemoteView {
   const { devices, token } = scope
-  const shown = viewFor(view, { control: devices.controls(token), start: devices.starts(token) })
-  // „Für diesen Chat erlauben“ nimmt der Server nicht an (`servedDecision`); die Seite bietet es dann nicht an.
-  if (scope.served && shown.requests) shown.requests = shown.requests.map(({ forSession: _, ...request }) => request)
-  return shown
+  return viewFor(view, { control: devices.controls(token), start: devices.starts(token) })
 }
 
 async function readSession(id: string, scope: RequestScope) {

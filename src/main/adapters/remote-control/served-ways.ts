@@ -5,7 +5,7 @@
  */
 import { idIn, remoteItems, remotePaths, type RemoteAction } from '../../../shared/remote'
 
-const { sessions, projects, switcher, pulls, pullFeatures, waiting, prompt, start, action, outcome } = remotePaths
+const { sessions, projects, switcher, pulls, pullFeatures, waiting, prompt, start, action, outcome, seen } = remotePaths
 const LISTS: readonly string[] = [sessions, projects, switcher, pulls, pullFeatures, waiting]
 const ITEMS: readonly string[] = [
   remoteItems.events,
@@ -20,16 +20,17 @@ const ITEMS: readonly string[] = [
   remoteItems.pullAtOnce,
   remoteItems.pullSessions
 ]
-/** `outcome` sagt einem Gerät nur, wie sein eigener Auftrag ausging, und bricht seinen eigenen Start ab; ohne ihn bliebe jeder langsame Start ungewiss. */
-const ORDERS: readonly string[] = [prompt, start, action, outcome]
+/** `outcome` sagt einem Gerät nur, wie sein eigener Auftrag ausging, und bricht seinen eigenen Start ab; ohne ihn bliebe jeder langsame Start ungewiss. `seen`: Was am Handy gelesen ist, gilt danach auch in der App (369). */
+const ORDERS: readonly string[] = [prompt, start, action, outcome, seen]
 
 /**
- * `allow-all` braucht wie in der App beide Rechte des Geräts (Entscheidung des Nutzers vom 29.12.2026, ersetzt die vom
- * 27.12.); das prüft `deviceWays`. `withdraw` und `go-on` gelten nur für die eigene wartende Nachricht; das prüft die Warteschlange an der
- * Kennung des Geräts.
+ * Freigaben gelten wie in der App (remote-control/368): `approve-session` mit dem Recht für Freigaben, `allow-all` mit
+ * beiden Rechten des Geräts; das prüft `deviceWays`. `withdraw` und `go-on` gelten nur für die eigene wartende Nachricht;
+ * das prüft die Warteschlange an der Kennung des Geräts.
  */
 const DECISIONS: readonly RemoteAction['decision'][] = [
   'approve',
+  'approve-session',
   'deny',
   'reply',
   'interrupt',

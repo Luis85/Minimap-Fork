@@ -223,7 +223,8 @@
     {
       "way": "POST /action approve-session",
       "refused": true,
-      "why": "Die Liste kennt nur die Antwort auf eine Anfrage; ein gemerktes Ja braucht einen eigenen Vertrag (E4)."
+      "why": "Die Liste kennt nur die Antwort auf eine Anfrage; ein gemerktes Ja braucht einen eigenen Vertrag (E4).",
+      "shortPath": "Vom Nutzer am 29.12.2026 für den Server freigegeben; braucht das Recht für Freigaben."
     },
     {
       "way": "POST /action allow-all",
@@ -357,7 +358,8 @@
     {
       "way": "POST /seen",
       "refused": true,
-      "why": "Der Gelesen-Stand gehört zu den Chats auf dem Rechner des Nutzers, nicht auf den kurzen Weg des Servers (E4)."
+      "why": "Der Gelesen-Stand gehört zu den Chats auf dem Rechner des Nutzers, nicht auf den kurzen Weg des Servers (E4).",
+      "shortPath": "Am Server wie in der App (Nutzer, 29.12.2026): Es betrifft nur einen Chat der gewählten Projekte."
     },
     {
       "way": "GET /pages",
