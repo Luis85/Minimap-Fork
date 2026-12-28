@@ -8,6 +8,7 @@ import { expect, it, type TestContext } from 'vitest'
 import type { GitRunEnd, GitRunOptions } from '@src/main/git/git-run'
 import { readBranches, readStashes } from '@src/main/git/git-bar'
 import type { GitAction } from '@src/shared/git/git-actions'
+import { messages } from '@src/shared/i18n/current'
 import { setup, slow } from './git-panel-fixture'
 
 async function world(ctx: TestContext) {
@@ -100,6 +101,11 @@ it(
     expect(end.instead).toEqual({ kind: 'commit', manual: true, review: action.review, message: 'Drei' })
     expect(await run(action)).toEqual({ ok: false, reason: 'cancelled', commitKept: true })
     expect(confirm).toHaveBeenCalledOnce()
+    // Der Dialog sagt, dass „Nein“ nur dem Veröffentlichen gilt.
+    expect(confirm.mock.lastCall?.[0]).toEqual({
+      ...end.question,
+      body: `${end.question.body}\n${messages().gitSync.commitStays}`
+    })
     expect(await git('log', '-1', '--format=%s')).toBe('Drei')
     expect(await remote('rev-parse', 'main')).toBe(pushed)
 

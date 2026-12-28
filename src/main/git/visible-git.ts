@@ -55,6 +55,11 @@ interface VisibleGitListeners {
    * Git fragt etwas. Höchstens einmal je Lauf; `known` ist `false`, wenn nur eine angefangene Zeile stehen blieb.
    */
   prompt(known: boolean): void
+  /**
+   * `false`: Nur eine bekannte Abfrage zählt, nie eine angefangene Zeile. Für Läufe mit Hooks ohne Fenster: Ein langsamer
+   * Hook gibt „Tests laufen ...“ aus und rechnet weiter; ihn abzubrechen ließe Git mitten im Schreiben stehen.
+   */
+  guesses?: boolean
   /** `false`: Kein Fenster zeigt den Lauf. Dann fragt Git nur im Terminal, nie über ein Programm mit eigenem Fenster. */
   attended?: boolean
 }
@@ -144,7 +149,7 @@ function watch(
     clearTimeout(quiet)
     const state = promptState(promptTail(output))
     if (state === 'prompt') prompt(true)
-    else if (state === 'partial') quiet = setTimeout(() => prompt(false), quietMs)
+    else if (state === 'partial' && listeners.guesses !== false) quiet = setTimeout(() => prompt(false), quietMs)
   })
   return new Promise((resolve) => {
     const exit = handle.onExit((ended, proof) => {

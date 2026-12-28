@@ -228,8 +228,8 @@ export function createGitActions(parts: GitActionParts) {
       committed: (head) => {
         request.made = head
       },
-      wantedInput: () => request.input === 'asked',
-      async launch(args, verify, { indexFile, publishing } = {}) {
+      wantedInput: () => request.input !== undefined,
+      async launch(args, verify, { indexFile, publishing, hooks } = {}) {
         if (!current()) return { reason: 'cancelled' }
         if (publishing !== undefined) window?.publishing?.(publishing)
         delete request.input
@@ -238,6 +238,7 @@ export function createGitActions(parts: GitActionParts) {
             if (current()) request.output.push(text)
           },
           attended: window !== undefined,
+          guesses: window !== undefined || !hooks,
           prompt: (known) => {
             if (!current()) return
             if (window) return window.prompt()
