@@ -1,1 +1,1 @@
-(2026-12-28 17:49 UTC) Koordination 1e43cf1cac. Updates 03 inkl. Crashpad 5a7665be91 geliefert, CI angefragt. Updates 04 mit neuer Anzeige 81/81 und Typen grün. Unbenutzten Export aus quality:static entfernt, Prüflauf wiederholt. 05, 06 und Release-Ablauf lokal.
+(2026-12-28 18:15 UTC) Koordination 46c40a4090. 04 als 52cdc6cc2f geliefert. 05 mit 18:05-Nachträgen in der Prüfung. 06 enthält jetzt zwei getrennte Windows-Proben mit MCP über die Haupt-EXE und CLI unter resources/bin/minimap.exe. Reale Messwerte noch offen.
