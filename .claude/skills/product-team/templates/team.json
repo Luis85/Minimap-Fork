@@ -1,0 +1,78 @@
+{
+  "thema": "produkt",
+  "vorhaben": "Weiterentwicklung des Produkts",
+  "auftrag": "WORTLAUT DES NUTZERS",
+  "repo": "https://github.com/OWNER/NAME",
+  "basis": "main",
+  "pruefen": "`npm run check:push`, nur bei Exit 0",
+  "sparsam": "Kurze Züge, gezielt lesen, nichts auf Vorrat.",
+  "grenzen": [
+    "Mergen, einen Pull Request öffnen oder bereitsetzen, veröffentlichen, Tickets schließen, Rechte, Zugänge, neue Push-Ziele, Geld und das Löschen fremder Arbeit gibt der Nutzer selbst frei, in der Session, die es ausführt.",
+    "Kein `--force`, keine umgeschriebene Geschichte, kein Push auf die Basis.",
+    "Keine Prüfregel wird gelockert und keine Erlaubnisliste verlängert, um grün zu werden.",
+    "Laufende und ungespeicherte Arbeit immer schützen.",
+    "Das Repository kann öffentlich sein: keine E-Mail-Adressen, Zugangsdaten oder Pfade vom eigenen Rechner in Commits, Nachrichten und Dokumenten."
+  ],
+  "dokumente": [
+    { "name": "KOORDINATION.md", "besitzer": "delivery-manager", "zweck": "Wer baut was, in welcher Reihenfolge, auf welchem Commit." },
+    { "name": "PRIORITAETEN.md", "besitzer": "produkt", "zweck": "Jetzt, Danach, Später, Nicht, mit Grund." },
+    { "name": "ENTSCHEIDUNGEN.md", "besitzer": "inbox", "zweck": "Was der Nutzer entschieden hat, im Wortlaut." },
+    { "name": "VERBESSERUNGEN.md", "besitzer": "alle", "zweck": "Was im Ablauf aufhält oder besser ginge. Nur anhängen." }
+  ],
+  "rollen": [
+    {
+      "id": "inbox",
+      "name": "Inbox",
+      "aufgabe": "Anlaufstelle des Nutzers: gibt seine Anliegen an die richtige Rolle, holt Antworten und seine Entscheidungen ein. Baut und entscheidet nichts.",
+      "vorlage": "inbox",
+      "start": "hier"
+    },
+    {
+      "id": "delivery-manager",
+      "name": "Delivery Manager",
+      "aufgabe": "Verteilt Aufträge, lässt Lieferungen prüfen, führt sie zusammen und hält Reihenfolge und Stand.",
+      "leitung": true,
+      "vorlage": "delivery-manager",
+      "start": "cloud",
+      "schreibt": true
+    },
+    {
+      "id": "produkt",
+      "name": "Product Manager",
+      "aufgabe": "Klärt mit dem Nutzer Nutzen und Prioritäten und macht aus einem Wunsch einen baubaren Auftrag. Ändert keinen Code.",
+      "vorlage": "produkt",
+      "start": "cloud"
+    },
+    {
+      "id": "architekt",
+      "name": "Solution Architekt",
+      "aufgabe": "Berät zu Aufbau, Risiken und Reihenfolge und zeichnet Soll und Ist. Ändert keinen Code.",
+      "vorlage": "architekt",
+      "start": "cloud"
+    },
+    {
+      "id": "ux",
+      "name": "UX Designer",
+      "aufgabe": "Entwirft und prüft Abläufe, Ansichten und Texte, baut Clickdummies. Ändert keinen Produktcode.",
+      "vorlage": "ux",
+      "start": "cloud",
+      "schreibt": true
+    },
+    {
+      "id": "umsetzung",
+      "name": "Factory Worker",
+      "aufgabe": "Baut die Tickets, die der Delivery Manager ihm schickt.",
+      "vorlage": "umsetzung",
+      "start": "cloud",
+      "schreibt": true
+    },
+    {
+      "id": "codex-1",
+      "name": "Codex 1",
+      "aufgabe": "Baut die Tickets, die der Delivery Manager ihm schickt, in Codex.",
+      "vorlage": "umsetzung",
+      "start": "prompt",
+      "schreibt": true
+    }
+  ]
+}

@@ -3,7 +3,7 @@
  * Nachricht geht verloren, und Arbeitsordner und Branch einer Session bleiben, wie sie sind.
  */
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -41,10 +41,11 @@ function run(cwd: string, script: string, ...args: string[]) {
   })
 }
 
-const setUp = (rollen: unknown = roles) => {
+const setUp = (rollen: unknown = roles, more: object = {}, ...args: string[]) => {
   const file = join(root, 'rollen.json')
-  writeFileSync(file, JSON.stringify({ vorhaben: 'Umbau Kasse', rollen }))
-  return run(join(root, 'leitung'), SCRIPT, 'einrichten', '--repo', repo, '--branch', BRANCH, '--rollen', file)
+  writeFileSync(file, JSON.stringify({ vorhaben: 'Umbau Kasse', rollen, ...more }))
+  const target = ['--repo', repo, '--branch', BRANCH, '--rollen', file]
+  return run(join(root, 'leitung'), SCRIPT, 'einrichten', ...target, ...args)
 }
 
 /** Eine Session, angemeldet wie im Prompt: mit dem Befehl vom Branch, abgelegt im Git-Ordner ihres Klons. */
@@ -181,7 +182,7 @@ describe('reden', () => {
 
 describe('ablehnen', () => {
   it.each([
-    ['einen Auftrag, der nicht von der Leitung kommt', ['codex-2', 'auftrag', 'Bau das'], 'nur die Leitung'],
+    ['einen Auftrag, der nicht von der Leitung kommt', ['codex-2', 'auftrag', 'Bau das'], 'nur die Rolle „Leitung“'],
     ['eine Frage an alle', ['alle', 'frage', 'Wer kann'], 'braucht einen Empfänger'],
     ['eine unbekannte Rolle', ['codex-9', 'info', 'Hallo'], 'Unbekannte Rolle'],
     ['eine Nachricht an sich selbst', ['codex-1', 'info', 'Merken'], 'dich selbst'],
@@ -214,4 +215,61 @@ it('der Skill nennt nur Befehle, die es gibt', () => {
   const named = [...texts.matchAll(/(?:^C|`C|"\$K") ([a-z]+)/gm)].map(([, name]) => name)
   expect(named.length).toBeGreaterThan(5)
   for (const name of named) expect(known).toContain(`  ${name}`)
+})
+
+describe('gemeinsame Dokumente', () => {
+  const dokumente = [
+    { name: 'PLAN.md', besitzer: 'leitung', zweck: 'Reihenfolge.' },
+    { name: 'IDEEN.md', besitzer: 'alle', zweck: 'Verbesserungen.' }
+  ]
+  const setUpWithFiles = () => {
+    const folder = join(root, 'dateien')
+    mkdirSync(join(folder, 'dokumente'), { recursive: true })
+    mkdirSync(join(folder, 'auftraege'))
+    writeFileSync(join(folder, 'dokumente', 'IDEEN.md'), '# Ideen\n')
+    writeFileSync(join(folder, 'auftraege', 'codex-1.md'), 'Bau das Lager.\n')
+    return setUp(roles, { dokumente }, '--dateien', folder)
+  }
+
+  it('ersetzt nur der Besitzer, lesen können alle', async () => {
+    expect(await setUpWithFiles()).toMatchObject({ code: 0, err: '' })
+    const [lead, one] = [await enter('leitung'), await enter('codex-1')]
+    expect((await one.call('dokument', '--name', 'PLAN.md', '--text', 'Meins')).err).toContain('gehört leitung')
+    expect((await lead.call('dokument', '--name', 'PLAN.md', '--text', 'Erst Lager')).code).toBe(0)
+    const script = join(git(one.cwd, 'rev-parse', '--absolute-git-dir'), 'kanal.mjs')
+    expect((await run(one.cwd, script, 'dokument', '--name', 'PLAN.md')).out).toBe('Erst Lager\n\n')
+    expect((await run(one.cwd, script, 'dokument')).out).toContain('- IDEEN.md (alle): Verbesserungen.')
+    expect((await run(one.cwd, script, 'dokument', '--name', 'X.md')).err).toContain('PLAN.md, IDEEN.md')
+    expect(JSON.parse((await run(one.cwd, script, 'rollen')).out)).toMatchObject({ rollen: roles, dokumente })
+  })
+
+  it('behält beim gleichzeitigen Anhängen jeden Eintrag', async () => {
+    await setUpWithFiles()
+    const [one, two] = [await enter('codex-1'), await enter('codex-2')]
+    const add = (session: typeof one, text: string) =>
+      session.call('dokument', '--name', 'IDEEN.md', '--anhaengen', '--text', text)
+    await Promise.all([add(one, 'Erste'), add(two, 'Zweite'), add(one, 'Dritte')])
+    git(one.cwd, 'fetch', '-q', repo, BRANCH)
+    const text = git(one.cwd, 'show', 'FETCH_HEAD:kanal/dokumente/IDEEN.md')
+    expect(text.split('\n').filter(Boolean).toSorted()).toEqual(['# Ideen', 'Dritte', 'Erste', 'Zweite'])
+    expect((await one.call('dokument', '--name', 'IDEEN.md', '--text', 'Weg')).err).toContain('--anhaengen')
+  })
+
+  it('erneuert beim Erweitern die Aufträge, aber kein Dokument mit Inhalt', async () => {
+    await setUpWithFiles()
+    const folder = join(root, 'dateien')
+    writeFileSync(join(folder, 'dokumente', 'IDEEN.md'), '# Leer\n')
+    writeFileSync(join(folder, 'auftraege', 'codex-1.md'), 'Bau den Bon.\n')
+    const target = ['--repo', repo, '--branch', BRANCH, '--rollen', join(root, 'rollen.json'), '--dateien', folder]
+    expect((await run(join(root, 'leitung'), SCRIPT, 'erweitern', ...target)).code).toBe(0)
+    git(join(root, 'leitung'), 'fetch', '-q', repo, BRANCH)
+    const show = (path: string) => git(join(root, 'leitung'), 'show', `FETCH_HEAD:kanal/${path}`)
+    expect([show('dokumente/IDEEN.md'), show('auftraege/codex-1.md')]).toEqual(['# Ideen', 'Bau den Bon.'])
+  })
+
+  it('lehnt ein Dokument ohne bekannten Besitzer und private Angaben ab', async () => {
+    expect((await setUp(roles, { dokumente: [{ ...dokumente[0], besitzer: 'gast' }] })).err).toContain('PLAN.md')
+    const path = String.raw`C:\Users\kim\laden`
+    expect((await setUp(roles, { auftrag: `Liegt in ${path}` })).err).toContain('Pfad vom eigenen Rechner')
+  })
 })
