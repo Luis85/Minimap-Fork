@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-fix-app-dienst-speichermangel-be24190"
 title: "Die App übersteht Speichermangel"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-28T00:23:56.352Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "fix/app-dienst-speichermangel"
 base: "feature/idee-bis-backlog"
 worktree: ".claude/worktrees/docs-app-dienst-speichermangel"
 created_at: "2026-12-28T00:23:56.352Z"
-updated_at: "2026-12-28T00:23:56.352Z"
-github: null
+updated_at: "2026-12-28T00:56:58.296Z"
+github:
+  number: 404
+  url: "https://github.com/MichaelKayos/Minimap/pull/404"
+  node_id: "PR_kwDOWAAyNc8AAAABauQPkw"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "2cedc8e2ff07ae1e5bfe9d39cb45fcc97b35bdf5"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 410
+  deletions: 18
+  changed_files: 12
+  commits: 4
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-28T00:56:55Z"
+  updated_at: "2026-12-28T00:56:57Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-28T00:56:58.296Z"
 ---
 
 # Die App übersteht Speichermangel
 
-`pr-fix-app-dienst-speichermangel-be24190` · noch nicht auf GitHub · Stufe: in-development
+`pr-fix-app-dienst-speichermangel-be24190` · [#404](https://github.com/MichaelKayos/Minimap/pull/404) · Stufe: in-development
 
 ## Worum es geht
 
@@ -75,5 +113,9 @@ github: null
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-fix-app-dienst-speichermangel-be24190 -->
 
 ## Kommentare
