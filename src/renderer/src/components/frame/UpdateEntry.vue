@@ -53,7 +53,7 @@ const label = computed(() => {
   >
     {{ label }}
   </button>
-  <Teleport to="body"><UpdateDetails v-if="open && updates.visible" @close="close" @retry="retry" /></Teleport>
+  <UpdateDetails v-if="open && updates.visible" @close="close" @retry="retry" />
 </template>
 <style scoped>
 .update-entry {

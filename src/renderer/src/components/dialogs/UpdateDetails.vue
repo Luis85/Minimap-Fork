@@ -40,58 +40,60 @@ async function restart() {
 }
 </script>
 <template>
-  <ModalDialog
-    class="modal-dialog update-details"
-    aria-labelledby="update-heading"
-    :busy="updates.restarting"
-    return-focus
-    @close="emit('close')"
-  >
-    <header class="dialog-heading">
-      <h1 id="update-heading">
-        {{
-          updates.state.status === 'ready'
-            ? t.dialogs.updates.entryReady(updates.state.release.version)
-            : updateStatus(updates.state, t)
-        }}
-      </h1>
-    </header>
-    <div v-if="release" class="update-body">
-      <time v-if="date" :datetime="release.date" class="muted">{{ date }}</time>
-      <MarkdownView v-if="notes" :context="{ profile: 'inbox' }" :html="notes" />
-      <a :href="release.url" rel="noreferrer" @click.prevent="api.app.openExternal({ url: release.url })">{{
-        updates.state.status === 'ready' ? t.dialogs.updates.release : t.dialogs.updates.download
-      }}</a>
-      <p v-if="updates.state.status === 'ready'">{{ deferred ?? t.dialogs.updates.nextQuit }}</p>
-    </div>
-    <p v-if="updates.restarting" role="status" class="detail">
-      {{ api.host.id === 'win32' ? t.dialogs.updates.waiting : t.dialogs.updates.preparing }}
-    </p>
-    <p v-else-if="restartFailed" role="alert" class="detail failure">{{ t.dialogs.updates.restartFailed }}</p>
-    <footer class="dialog-actions">
-      <button class="button quiet" type="button" :disabled="updates.restarting" @click="emit('close')">
-        {{ t.dialogs.updates.close }}
-      </button>
-      <button
-        v-if="updates.state.status === 'ready'"
-        type="button"
-        class="button primary"
-        :disabled="updates.restarting"
-        :aria-busy="updates.restarting"
-        @click="restart"
-      >
-        {{ updates.restarting ? t.dialogs.updates.preparing : t.dialogs.updateRestart.message }}
-      </button>
-      <button
-        v-else-if="updates.state.status === 'failed' || updates.state.status === 'cached'"
-        type="button"
-        class="button primary"
-        @click="emit('retry')"
-      >
-        {{ updates.state.status === 'cached' ? t.menu.app.checkUpdates : t.dialogs.updates.retry }}
-      </button>
-    </footer>
-  </ModalDialog>
+  <Teleport to="body">
+    <ModalDialog
+      class="modal-dialog update-details"
+      aria-labelledby="update-heading"
+      :busy="updates.restarting"
+      return-focus
+      @close="emit('close')"
+    >
+      <header class="dialog-heading">
+        <h1 id="update-heading">
+          {{
+            updates.state.status === 'ready'
+              ? t.dialogs.updates.entryReady(updates.state.release.version)
+              : updateStatus(updates.state, t)
+          }}
+        </h1>
+      </header>
+      <div v-if="release" class="update-body">
+        <time v-if="date" :datetime="release.date" class="muted">{{ date }}</time>
+        <MarkdownView v-if="notes" :context="{ profile: 'inbox' }" :html="notes" />
+        <a :href="release.url" rel="noreferrer" @click.prevent="api.app.openExternal({ url: release.url })">{{
+          updates.state.status === 'ready' ? t.dialogs.updates.release : t.dialogs.updates.download
+        }}</a>
+        <p v-if="updates.state.status === 'ready'">{{ deferred ?? t.dialogs.updates.nextQuit }}</p>
+      </div>
+      <p v-if="updates.restarting" role="status" class="detail">
+        {{ api.host.id === 'win32' ? t.dialogs.updates.waiting : t.dialogs.updates.preparing }}
+      </p>
+      <p v-else-if="restartFailed" role="alert" class="detail failure">{{ t.dialogs.updates.restartFailed }}</p>
+      <footer class="dialog-actions">
+        <button class="button quiet" type="button" :disabled="updates.restarting" @click="emit('close')">
+          {{ t.dialogs.updates.close }}
+        </button>
+        <button
+          v-if="updates.state.status === 'ready'"
+          type="button"
+          class="button primary"
+          :disabled="updates.restarting"
+          :aria-busy="updates.restarting"
+          @click="restart"
+        >
+          {{ updates.restarting ? t.dialogs.updates.preparing : t.dialogs.updateRestart.message }}
+        </button>
+        <button
+          v-else-if="updates.state.status === 'failed' || updates.state.status === 'cached'"
+          type="button"
+          class="button primary"
+          @click="emit('retry')"
+        >
+          {{ updates.state.status === 'cached' ? t.menu.app.checkUpdates : t.dialogs.updates.retry }}
+        </button>
+      </footer>
+    </ModalDialog>
+  </Teleport>
 </template>
 <style scoped>
 .update-details[open] {
