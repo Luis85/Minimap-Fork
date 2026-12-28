@@ -80,6 +80,7 @@ describe('Takt des mitgelieferten Agenten', () => {
   it('nennt für „Warum?“ nur die Schritte des Astes, der entschied, und behält sie beim Warten', () => {
     const { world } = play(cases[0]!.steps)
     expect(world.why).toEqual({
+      interventions: ['answered'],
       at: 1,
       steps: [
         { kind: 'fact', predicate: 'message-unanswered', holds: true },

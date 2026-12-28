@@ -229,19 +229,28 @@ export async function openAgentJournal(
   return {
     world: replay(entries.map((entry) => journalCopy(entry, initial))),
     async append(given, before) {
-      rememberEnvironments(given, environments)
+      const valid = checked(given)
+      if (!valid) return 'unreadable'
+      rememberEnvironments(valid, environments)
       if (!(await prepared(childEntry(own, '.gitignore')))) return 'failed'
-      const mask = resolveMask?.(environments)
-      if (mask === 'unavailable') return 'failed'
-      const entry = checked(journalCopy(given, mask))
-      if (!entry) return 'unreadable'
-      const message = entry.kind === 'tick' && entry.input.type === 'message' ? entry.input : undefined
+      const message = valid.kind === 'tick' && valid.input.type === 'message' ? valid.input : undefined
       if (message && !endsFit(before, message)) return 'full'
       let full = false
+      let unavailable = false
+      let currentMask: typeof initial
       const result = await files.update(
         root,
         file,
         (text = '') => {
+          // Nach dem Lesen und bei jedem erneuten Schreibversuch gelten die dann aktuellen Regeln.
+          const mask = resolveMask?.(environments)
+          if (mask === 'unavailable') {
+            unavailable = true
+            return undefined
+          }
+          currentMask = mask
+          const entry = mask ? checked(journalCopy(given, mask)) : valid
+          if (!entry) return undefined
           if (bytesOf(text) < COMPACT_AT) {
             if (mask === writtenMask) return text + lineOf(entry)
             // Eine weitere Arbeitskopie oder eine neue Regel kann auch frühere Zeilen betreffen.
@@ -257,10 +266,11 @@ export async function openAgentJournal(
         },
         { create: true, maxBytes }
       )
+      if (unavailable) return 'failed'
       if (full) return 'full'
       if ('reason' in result) return LASTING.includes(result.reason) ? 'unreadable' : 'failed'
       if (!result.written) return 'unreadable'
-      writtenMask = mask
+      writtenMask = currentMask
       return 'written'
     }
   }

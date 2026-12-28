@@ -19,7 +19,7 @@ export function journalCopy(entry: JournalEntry, mask: Mask | undefined): Journa
   if (!mask) return entry
   const copy = structuredClone(entry)
   let changed = false
-  function hide(text: string) {
+  const hide = (text: string) => {
     const safe = mask(text)
     if (text !== safe) changed = true
     return safe
