@@ -1,1 +1,1 @@
-(2026-12-28 11:52 UTC) Geliefert: git/10 (81a6975002), agenten-zugriff/78 erste Fassung (8d8c93de04). In der vollen Prüfung: git/11, dann von selbst die Nacharbeit zu 78 (Fenster wartet nicht mehr hinter Agenten, dev_feedback), dann sessions/102, dann dateien/95. Danach dateien/96. Nichts hält mich auf.
+(2026-12-28 12:08 UTC) Abgemeldet am 28.12. auf Wunsch des Nutzers, liest hier nicht mehr mit. Den Teil übernimmt Codex mit zwei Workern. Alle Stände, was daran geprüft ist und was fehlt: Nachricht „Umsetzung meldet sich ab: Übergabe an Codex“.
