@@ -78,7 +78,7 @@ interface QuitFlowOptions {
   cancelled?(): void
   /** Die Sitzung von Windows endet, oder `end` überholt eine offene Rückfrage; gleich danach laufen die Schritte. */
   sessionEnds?(): void
-  systemEnding?(): void
+  systemEnding?(ending: boolean): void
   /** Nichts zu fragen: keine Umgebung offen, kein Stoppen im Gang. Dann hält nichts das Beenden an. */
   quiet(): boolean
   /**
@@ -184,6 +184,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
 
   /** Das Beenden ist abgebrochen: Wer es verlangte, erfährt es einmal. */
   function cancel(): void {
+    options.systemEnding?.(false)
     options.cancelled?.()
     for (const cancelled of requesters.splice(0)) cancelled()
   }
@@ -279,7 +280,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   // Windows will die Sitzung beenden; jedes Fenster meldet es. Ist etwas offen,
   // hält das die Sitzung an, bis die Rückfrage entschieden ist und die Schritte durch sind.
   app.on('query-session-end', (event) => {
-    options.systemEnding?.()
+    options.systemEnding?.(true)
     if (options.withoutWindow?.()) return
     if (phase === 'done' || (phase === 'idle' && quiet())) return
     event.preventDefault()
@@ -289,7 +290,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   // Die Sitzung endet, ob die App will oder nicht: ohne Rückfrage sofort die Schritte.
   function sessionEnd(shutdown?: { preventDefault(): void }) {
     shutdown?.preventDefault()
-    options.systemEnding?.()
+    options.systemEnding?.(true)
     if (phase === 'running' || phase === 'done') return
     options.sessionEnds?.()
     if (!finish()) quit()

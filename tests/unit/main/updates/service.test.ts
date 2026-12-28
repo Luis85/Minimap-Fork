@@ -6,13 +6,19 @@ import { readSettings } from '@src/shared/settings'
 import { fakeUpdater, release } from '@tests/fakes/updater'
 import { fakeApp } from '../app/quit-flow.testutil'
 
-function setup(enabled = true) {
+function setup(enabled = true, cached = false) {
   const port = fakeUpdater()
   const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
   const changed = vi.fn()
   const automatic = vi.fn(() => true)
   const prereleases = vi.fn(() => false)
-  const service = updateService({ updater: enabled ? port : undefined, automatic, prereleases, changed, log })
+  const service = updateService({
+    updater: enabled ? { ...port, cached } : undefined,
+    automatic,
+    prereleases,
+    changed,
+    log
+  })
   const app = fakeApp()
   const ask = vi.fn(async () => true)
   const flow = quitFlow(app.app, {
@@ -128,3 +134,73 @@ it.each([['minimap-inbox.exe'], [undefined]])(
     expect(port.install).toHaveBeenCalledWith(true, expect.any(Function))
   }
 )
+
+it('erlaubt nach einer abgebrochenen Abmeldung wieder den Neustart', async () => {
+  const { port, service, app, flow, ask } = setup()
+  await service.check()
+  ask.mockResolvedValueOnce(false)
+  app.passes('query-session-end')
+  await vi.waitFor(() => expect(flow.isAsking()).toBe(false))
+  service.requestRestart(flow.request)
+  await vi.waitFor(() => expect(app.quitted()).toBe(true))
+  expect(port.install).toHaveBeenCalledWith(true, expect.any(Function))
+})
+
+it('verwirft eine fertige Vorabversion nach dem Wechsel auf stabile Releases', async () => {
+  const { port, service, prereleases } = setup()
+  prereleases.mockReturnValue(true)
+  port.check.mockResolvedValueOnce({ value: { ...release, version: '0.3.0-beta.1' } })
+  await service.check()
+  prereleases.mockReturnValue(false)
+  service.channelChanged()
+  await service.finish()
+  expect(port.install).not.toHaveBeenCalled()
+  expect(await service.check()).toEqual({ status: 'ready', release })
+})
+
+it('verwirft eine Vorabversion auch bei Wechsel während des Ladens', async () => {
+  const { port, service, prereleases } = setup()
+  prereleases.mockReturnValue(true)
+  port.check.mockResolvedValueOnce({ value: { ...release, version: '0.3.0-beta.1' } })
+  port.download.mockImplementationOnce(async () => {
+    prereleases.mockReturnValue(false)
+    service.channelChanged()
+    return { value: true }
+  })
+  expect(await service.check()).toEqual({ status: 'idle', checked: false })
+  await service.finish()
+  expect(port.install).not.toHaveBeenCalled()
+})
+
+it('prüft bei Automatik auch einen aufgeschobenen Download beim Start erneut', async () => {
+  const { service, port } = setup(true, true)
+  service.schedule()
+  expect(port.check).toHaveBeenCalledOnce()
+  expect(await service.check()).toEqual({ status: 'ready', release })
+  expect(port.download).toHaveBeenCalledWith(release.version)
+  service.dispose()
+})
+it('wartet ohne Automatik selbst mit Cache auf die Prüfung von Hand', async () => {
+  const { service, port, automatic } = setup(true, true)
+  automatic.mockReturnValue(false)
+  service.schedule()
+  expect(service.state()).toEqual({ status: 'cached' })
+  await service.finish()
+  expect(port.check).not.toHaveBeenCalled()
+  expect(port.install).not.toHaveBeenCalled()
+  expect(await service.check()).toEqual({ status: 'ready', release })
+})
+it('behält den ungeprüften Download offline als Hinweis', async () => {
+  const { service, port } = setup(true, true)
+  port.check.mockResolvedValue({ reason: 'offline' })
+  expect(await service.check()).toEqual({ status: 'cached', reason: 'offline' })
+  await service.finish()
+  expect(port.install).not.toHaveBeenCalled()
+})
+it('verwendet nur die neuere Version aus dem Feed', async () => {
+  const { service, port } = setup(true, true)
+  const newer = { ...release, version: '0.3.0' }
+  port.check.mockResolvedValue({ value: newer })
+  expect(await service.check()).toEqual({ status: 'ready', release: newer })
+  expect(port.download).toHaveBeenCalledWith(newer.version)
+})

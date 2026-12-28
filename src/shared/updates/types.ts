@@ -26,6 +26,7 @@ export const updateState = v.variant('status', [
   v.object({ status: v.literal('off') }),
   v.object({ status: v.literal('idle'), checked: v.boolean() }),
   v.object({ status: v.literal('checking') }),
+  v.object({ status: v.literal('cached'), reason: v.optional(reason) }),
   v.object({ status: v.literal('available'), release }),
   v.object({ status: v.literal('downloading'), release }),
   v.object({ status: v.literal('ready'), release }),

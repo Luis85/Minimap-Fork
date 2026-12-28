@@ -14,7 +14,12 @@ interface Options {
 }
 
 export function updateService({ updater, automatic, prereleases, changed, log }: Options) {
-  let state: UpdateState = updater ? { status: 'idle', checked: false } : { status: 'off' }
+  let cached = updater?.cached === true
+  let state: UpdateState = cached
+    ? { status: 'cached' }
+    : updater
+      ? { status: 'idle', checked: false }
+      : { status: 'off' }
   let running: Promise<UpdateState> | undefined
   let timer: ReturnType<typeof setInterval> | undefined
   let manual = false
@@ -25,7 +30,8 @@ export function updateService({ updater, automatic, prereleases, changed, log }:
   function send(action: Parameters<typeof transition>[1]) {
     if (stopped) return
     state = transition(state, action)
-    if (state.status === 'failed') log.warn('updates.failed', { reason: state.reason, manual })
+    if (state.status === 'cached') log.warn('updates.unverified', { reason: state.reason })
+    else if (state.status === 'failed') log.warn('updates.failed', { reason: state.reason, manual })
     else
       log.info('updates.state', { status: state.status, ...('release' in state && { version: state.release.version }) })
     changed(state)
@@ -34,15 +40,26 @@ export function updateService({ updater, automatic, prereleases, changed, log }:
   async function run(port: Updater) {
     const result = await port.check(prereleases())
     if (stopped) return
-    if ('reason' in result) return send({ type: 'failed', reason: result.reason, manual })
+    if ('reason' in result)
+      return send(
+        cached ? { type: 'unverified', reason: result.reason } : { type: 'failed', reason: result.reason, manual }
+      )
+    cached = false
     if (!result.value) return send({ type: 'current' })
     const release = result.value
     send({ type: 'found', release })
-    if (release.mode === 'notice') return
+    if (discardPrerelease() || release.mode === 'notice') return
     send({ type: 'download' })
     const downloaded = await port.download(release.version)
     if ('reason' in downloaded) send({ type: 'failed', reason: downloaded.reason, manual })
     else send({ type: 'downloaded' })
+  }
+
+  function discardPrerelease() {
+    if (prereleases() || !('release' in state) || !state.release.version.includes('-')) return false
+    restart = false
+    send({ type: 'stableOnly' })
+    return true
   }
 
   function check(byHand = true): Promise<UpdateState> {
@@ -89,11 +106,12 @@ export function updateService({ updater, automatic, prereleases, changed, log }:
     requestRestart,
     restarting: () => restart,
     windowsProcesses: () => updater?.windowsProcesses(),
-    sessionEnd() {
-      ending = true
+    channelChanged: discardPrerelease,
+    sessionEnd(value: boolean) {
+      ending = value
     },
     finish() {
-      if (!ending && updater && state.status === 'ready') return install(updater)
+      if (!ending && updater && state.status === 'ready' && !discardPrerelease()) return install(updater)
       return undefined
     },
     dispose() {

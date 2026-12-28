@@ -5,6 +5,7 @@ import * as v from 'valibot'
 import { isReleaseVersion } from '../../../shared/releases/version'
 import type { PlatformId } from '../../ports/host-platform'
 import type { Updater } from '../../ports/updater'
+import { cachedInstaller } from './cache'
 import { updateClient } from './client'
 import { windowsProcesses } from './windows-processes'
 
@@ -56,10 +57,13 @@ export function createUpdater(platform: PlatformId, read = installedMetadata): U
   if (!current) return undefined
   const mode = updateMode(platform, process.env['APPIMAGE'])
   if (!mode) return undefined
-  return updateClient({
-    current,
-    mode,
-    load: () => updaterFor(platform),
-    windowsProcesses: platform === 'win32' ? windowsProcesses : async () => []
-  })
+  return {
+    cached: platform === 'win32' && cachedInstaller(current),
+    ...updateClient({
+      current,
+      mode,
+      load: () => updaterFor(platform),
+      windowsProcesses: platform === 'win32' ? windowsProcesses : async () => []
+    })
+  }
 }

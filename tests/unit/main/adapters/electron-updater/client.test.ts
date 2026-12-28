@@ -1,3 +1,7 @@
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { cachedInstaller } from '@src/main/adapters/electron-updater/cache'
 /** Paketgrenze von updates/03, ohne Electron, Netz oder Installer. */
 import { describe, expect, it, vi } from 'vitest'
 import { createUpdater, updateMode } from '@src/main/adapters/electron-updater'
@@ -172,4 +176,24 @@ describe('Update-Paket', () => {
     expect(updateFailure({ statusCode: 503 }, 'unknown')).toBe('unreachable')
     expect(updateFailure({ code: 'ERR_STREAM_PREMATURE_CLOSE' }, 'unknown')).toBe('incomplete')
   })
+})
+
+it('erkennt nur vorhandene neuere Windows-Pakete als ungeprüft', () => {
+  const root = mkdtempSync(join(tmpdir(), 'minimap-update-'))
+  try {
+    const pending = join(root, 'minimap-updater', 'pending')
+    mkdirSync(pending, { recursive: true })
+    writeFileSync(join(root, 'app-update.yml'), 'updaterCacheDirName: minimap-updater\n')
+    const fileName = 'Minimap-Setup-0.2.0-abcdef12-x64.exe'
+    const hint = join(pending, 'update-info.json')
+    writeFileSync(hint, JSON.stringify({ fileName }))
+    expect(cachedInstaller('0.1.0', root, root)).toBe(false)
+    writeFileSync(join(pending, fileName), 'paket')
+    expect(cachedInstaller('0.1.0', root, root)).toBe(true)
+    expect(cachedInstaller('0.2.0', root, root)).toBe(false)
+    writeFileSync(hint, JSON.stringify({ fileName: '../' + fileName }))
+    expect(cachedInstaller('0.1.0', root, root)).toBe(false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })

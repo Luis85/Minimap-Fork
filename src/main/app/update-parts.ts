@@ -43,6 +43,7 @@ export function composeUpdates(
   own({
     dispose: settings.onSet((key) => {
       if (key === 'updateAutomatically') updates.schedule()
+      if (key === 'updatePrereleases') updates.channelChanged()
     })
   })
   return { ...updates, restart: () => restartUpdate(updates, dialog, late.get('quitting')) }
