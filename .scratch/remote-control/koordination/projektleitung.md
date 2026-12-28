@@ -114,6 +114,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**28.12.2026, 17:11 Uhr: 340 im letzten Push mitnehmen** (Mindmap-Knopf links neben „Senden“, „PR erstellen“ links davon), zusammen mit dem Entfernen von „Proben“. Nachbesserung an 307. Du teilst `PhoneComposer.vue` ohnehin gerade; wird es größer als gedacht, lass es weg und schreib es hier. Weitere Wünsche kommen vor dem Merge nicht dazu.
+
 **28.12.2026, 16:43 Uhr: Für #357 gilt dein eigenes Zusammenführen** (`halt/357-369b`, `0169b11e84`), nicht `802d53230a` aus dem Fork. Der Stand dort bringt 44 weitere Commits des App-Rahmens mit (208 Dateien), die nach der Reihenfolge des Nutzers erst nach dem Release kommen. Dein Plan passt: pushen nach 256, sobald #369 grün ist.
 
 **28.12.2026, 16:25 Uhr: Nächste Lieferung für #369.** `5cb9607a57` liegt bereit und wartet auf das Ja des Nutzers bei der Integration. Reihenfolge für dich:
