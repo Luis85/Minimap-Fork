@@ -1,4 +1,5 @@
 /** Welche Git-Einstellungen einen Lauf sperren (ADR 0021), mit echtem `git` und seinen Herkunftsangaben. */
+import { listedWorktrees } from '@tests/fakes/worktree-files'
 import { describe, expect, it } from 'vitest'
 import { gitWorkflow } from '@src/main/git/port-commands'
 import { realGitRepo } from './real-git'
@@ -22,7 +23,7 @@ describe('Git-Einstellungen vor einem Lauf (workflows/74)', () => {
     async (_, settings, expected) => {
       const { repo, cli, git } = await realGitRepo()
       for (const setting of settings) await git('config', ...setting)
-      expect(await gitWorkflow(cli).safe(repo)).toEqual({ value: expected })
+      expect(await gitWorkflow(cli, listedWorktrees()).safe(repo)).toEqual({ value: expected })
     },
     30000
   )

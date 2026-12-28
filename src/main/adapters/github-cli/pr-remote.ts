@@ -155,7 +155,7 @@ export async function online(
   return 'reason' in result ? onlyLocal(result.reason, local) : result
 }
 /** Der Exit-Code sagt ohne Netz, ob ein Zugang hinterlegt ist; das Token selbst verlässt `command.ts` nicht. */
-async function unreachable(gh: GitHubCall) {
+export async function unreachable(gh: GitHubCall) {
   return (await gh(['auth', 'token', '--hostname', 'github.com'])) === true ? 'offline' : 'signed-out'
 }
 export async function loginOf(gh: GitHubCall) {

@@ -31,10 +31,12 @@ import {
   readCheckout,
   readCheckoutState,
   readSettledCheckout,
+  repositoryView,
   reviewHead
 } from '../../../git'
 import type { AbsolutePath } from '../../../../shared/brands'
 import type { ReviewProfile } from '../../../ports/review-profile'
+import { agentView } from '../../../ports/data-folder'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
 import type { Git, GitWorktrees } from '../../../ports/git'
@@ -155,9 +157,10 @@ export function createGit(parts: GitServiceParts) {
       diff: (repo, input) => worktrees.reviewDiff(repo, input),
       text: (repo, input) => worktrees.reviewText(repo, input)
     },
-    workflow: gitWorkflow(cli),
+    workflow: gitWorkflow(cli, { files: gitFiles, platform }),
     nativeFolders: nativeFoldersOf(platform, worktrees, gitFiles, (root) => parts.occupied(root)),
-    inbox: gitInbox(cli)
+    inbox: gitInbox(cli),
+    view: (environment, viewer) => repositoryView(environment, { files: agentView(gitFiles, viewer), platform }, viewer)
   }
   const internals = { cli, files: gitFiles, worktrees: prepared, setupApprovals, reviews }
   // Endet mit der App: die laufenden Vorbereitungen neuer Worktrees.

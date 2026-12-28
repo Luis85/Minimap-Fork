@@ -2,12 +2,14 @@
  * `view.show` und `view.capture` neben Minimaps Datenordner (agenten-zugriff/65): Eine Fläche mit etwas daraus nennt nur
  * ihre Art, und ein Fenster damit gibt kein Bild, auch wenn es erst während der Aufnahme erscheint.
  */
+import { join } from 'node:path'
+import * as v from 'valibot'
 import { pathPlatform } from '@src/main/adapters/platform'
 import { afterEach, describe, expect, it } from 'vitest'
 import { accessFor, type AccessQuestion, type GrantLevel } from '@src/shared/agent-api/access'
 import { holderOf, type HeldCaller } from '@src/shared/agent-api/caller'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
-import type { ShownFiles, ViewSubject } from '@src/shared/agent-api/view'
+import { MAX_SHOWN_FILES, shownFilesSchema, type ShownFiles, type ViewSubject } from '@src/shared/agent-api/view'
 import { agentApiHandlers, createAgentApiGate, createContributedOperations } from '@src/main/agent-api'
 import { noServices } from '@tests/fakes/agent-board'
 import { windowlessCore } from '@tests/fakes/core-status'
@@ -38,15 +40,15 @@ interface Shown {
   subject: ViewSubject
   panes?: ViewSubject[]
   /** Was das Fenster vor und nach der Aufnahme nennt; `null`: Es antwortet nicht. */
-  answers?: (ShownFiles | null)[]
+  answers?: ((ShownFiles & { environment?: string | null }) | null)[]
   level?: GrantLevel
 }
 
 /** `root`: der Ordner des Boards; ohne lässt er sich nicht lesen. */
-async function setup(situation: Situation, shownOf: (entry: string) => Shown, root?: string) {
+async function setup(situation: Situation, shownOf: (entry: string, context: DataFolderWorld) => Shown, root?: string) {
   world = await dataFolderWorld(situation, { [FILE]: SECRET_TEXT }, { beside: { 'README.md': 'offen' } })
   const { environment, files } = world
-  const { subject, panes, answers = [CLEAR, CLEAR], level = 'control' } = shownOf(world.entry(FILE))
+  const { subject, panes, answers = [CLEAR, CLEAR], level = 'control' } = shownOf(world.entry(FILE), world)
   const windows = fakeViewWindows()
   windows.views.changed(windows.open(1, environment, { focused: true }), {
     ...{ subject, included: true },
@@ -84,7 +86,8 @@ async function setup(situation: Situation, shownOf: (entry: string) => Shown, ro
         watchShown: () => ({
           next: async (last) => {
             asked.push(last)
-            return answers[asked.length - 1] ?? undefined
+            const reply = answers[asked.length - 1]
+            return reply ? { environment, ...reply } : undefined
           }
         })
       },
@@ -155,6 +158,29 @@ describe('view.show', () => {
   it('ohne eine solche Fläche antwortet sie wie vorher', async () => {
     const { answer } = await setup('above', () => ({ subject: OPEN, panes: [OPEN] }))
     expect(await answer('view.show')).toMatchObject({ ok: true, value: { subject: OPEN, panes: [OPEN] } })
+  })
+})
+
+/** Anders als beim Datenordner darf der Name heraus, der Inhalt im Bild nicht (agenten-zugriff/73). */
+describe('Eine Fläche mit einer Datei, die Zugangsdaten enthält', () => {
+  it.each<[string, Shown]>([
+    ['Datei', { subject: { kind: 'file', entry: 'app/.env' } }],
+    ['Diff', { subject: { kind: 'diff', entry: 'app/.env', base: 'head' } }],
+    ['geteiltes Feld', { subject: OPEN, panes: [{ kind: 'file', entry: 'app/.env' }] }]
+  ])('%s: view.show nennt sie, view.capture gibt kein Bild', async (_name, shown) => {
+    const { answer, callers, shots } = await setup('beside', () => shown)
+    for (const caller of callers) {
+      expect(JSON.stringify(await answer('view.show', caller))).toContain('app/.env')
+      expect(await answer('view.capture', caller)).toEqual({ reason: 'private-files-shown' })
+    }
+    expect(shots).toEqual([])
+  })
+
+  it('erscheint sie erst während der Aufnahme, gibt es auch kein Bild; das eigene Fenster bekommt es', async () => {
+    const answers = [CLEAR, { entries: ['app/.env'], other: false }]
+    const { answer, inWindow } = await setup('beside', () => ({ subject: OPEN, answers }))
+    expect(await answer('view.capture')).toEqual({ reason: 'private-files-shown' })
+    expect(await inWindow('view.capture')).toMatchObject({ ok: true })
   })
 })
 
@@ -264,6 +290,87 @@ describe('view.capture', () => {
     await world?.dispose()
     const beside = await setup('beside', () => ({ subject: OPEN, answers: other }))
     expect(await beside.answer('view.capture')).toMatchObject({ ok: true })
+  })
+
+  it('prüft trotz freiem Arbeitsordner des Begleiters auch die Umgebung des Chats', async () => {
+    const { answer, shots } = await setup('above', (_, { root }) => ({
+      subject: OPEN,
+      answers: [{ entries: [], other: true, companionRoots: [join(root, 'anderswo')] }]
+    }))
+    expect(await answer('view.capture')).toEqual(refused)
+    expect(shots).toEqual([])
+  })
+
+  it('prüft alle Arbeitsordner auch bei einem nur kurz erschienenen Begleiter', async () => {
+    const { answer, shots, asked } = await setup('beside', (_, { root, environment }) => ({
+      subject: OPEN,
+      answers: [CLEAR, { entries: [], other: true, companionRoots: [environment, root] }]
+    }))
+    expect(await answer('view.capture')).toEqual(refused)
+    expect(shots).toEqual([1])
+    expect(asked).toEqual([false, true])
+  })
+
+  it('verweigert auch bei einem Verweis in den Datenordner nur die Aufnahme für den Agenten', async () => {
+    const { answer, inWindow, shots, asked } = await setup('beside', (_, { environment }) => ({
+      subject: OPEN,
+      answers: [{ entries: [], other: true, companionRoots: [join(environment, 'ordner')] }]
+    }))
+    expect(await answer('view.capture')).toEqual(refused)
+    expect(shots).toEqual([])
+    expect(await inWindow('view.capture')).toMatchObject({ ok: true, images: [{}] })
+    expect(asked).toEqual([false])
+  })
+
+  it.each([{ roots: null }, { roots: [] }, { roots: [''] }, { roots: ['relativ'] }])(
+    'lehnt unklare Begleiterordner ab (%j)',
+    async ({ roots }) => {
+      const { answer, shots } = await setup('beside', () => ({
+        subject: OPEN,
+        answers: [{ entries: [], other: true, companionRoots: roots }]
+      }))
+      expect(await answer('view.capture')).toEqual(refused)
+      expect(shots).toEqual([])
+    }
+  )
+
+  it('erlaubt die Aufnahme mit einem Begleiter in einem anderen freien Arbeitsordner', async () => {
+    const { answer } = await setup('beside', (_, { root }) => {
+      const shown = { entries: [], other: true, companionRoots: [join(root, 'anderswo')] }
+      return { subject: OPEN, answers: [shown, shown] }
+    })
+    expect(await answer('view.capture')).toMatchObject({ ok: true })
+  })
+
+  it.each([
+    { before: true, environment: '/fremd' },
+    { before: false, environment: '/fremd' },
+    { before: false, environment: null }
+  ])('gibt bei abweichender oder wechselnder Umgebung kein Bild aus (%j)', async ({ before, environment }) => {
+    const changed = { ...CLEAR, environment }
+    const { answer, shots, inWindow, asked } = await setup('beside', () => ({
+      subject: OPEN,
+      answers: before ? [changed] : [CLEAR, changed]
+    }))
+    expect(await answer('view.capture')).toEqual({ reason: 'capture-failed' })
+    expect(shots).toEqual(before ? [] : [1])
+    expect(await inWindow('view.capture')).toMatchObject({ ok: true, images: [{}] })
+    expect(asked).toEqual(before ? [false] : [false, true])
+  })
+
+  it('verlangt eine Umgebung oder eine ausdrückliche Unsicherheit am Eingang', () => {
+    expect(v.is(shownFilesSchema, CLEAR)).toBe(false)
+    expect(v.is(shownFilesSchema, { ...CLEAR, environment: '' })).toBe(false)
+    expect(v.is(shownFilesSchema, { ...CLEAR, environment: null })).toBe(true)
+  })
+
+  it('begrenzt auch die Liste der Arbeitsordner am Eingang', () => {
+    const companionRoots = Array.from({ length: MAX_SHOWN_FILES }, (_, i) => String(i))
+    expect(v.is(shownFilesSchema, { ...CLEAR, environment: '/repo', companionRoots })).toBe(true)
+    expect(
+      v.is(shownFilesSchema, { ...CLEAR, environment: '/repo', companionRoots: [...companionRoots, 'mehr'] })
+    ).toBe(false)
+    expect(v.is(shownFilesSchema, { ...CLEAR, environment: '/repo', companionRoots: null })).toBe(true)
   })
 
   it('antwortet das Fenster nicht, gibt es kein Bild', async () => {

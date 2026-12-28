@@ -2,7 +2,7 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { projectPlaces } from '@src/main/adapters/node-files/project-places'
 
 let base = ''
@@ -69,4 +69,54 @@ it.skipIf(process.platform === 'win32')('folgt Verknüpfungen auf den Worktree',
   worktree()
   symlinkSync(at('woanders', 'x'), at('kurz'))
   expect(projectPlaces.counterpart(at('kurz', 'web'))).toBe(at('projekt', 'web'))
+})
+
+describe('Zugehörigkeit von beiden Seiten (app-rahmen/133, E324)', () => {
+  const admin = () => at('projekt', '.git', 'worktrees', 'x')
+  /** Wie `git worktree add`: Auch der Eintrag im Git-Ordner zeigt auf den Worktree. */
+  function linked() {
+    worktree()
+    writeFileSync(path.join(admin(), 'gitdir'), `${at('woanders', 'x', '.git')}\n`)
+  }
+
+  it('nennt einen Worktree, wenn beide Seiten aufeinander zeigen, auch über eine Verknüpfung', () => {
+    linked()
+    const folderOfWorktree = at('woanders', 'x')
+    expect(projectPlaces.linkOf(folderOfWorktree)).toEqual({ kind: 'worktree', folder: folderOfWorktree, counterpart: at('projekt') }) // prettier-ignore
+    expect(projectPlaces.linkOf(at('woanders', 'x', 'web'))).toMatchObject({ counterpart: at('projekt', 'web') })
+    expect(projectPlaces.worktreesOf(at('projekt'))).toEqual([folderOfWorktree])
+    if (process.platform === 'win32') return
+    symlinkSync(folderOfWorktree, at('verknuepft'))
+    expect(projectPlaces.linkOf(at('verknuepft'))).toMatchObject({ kind: 'worktree', folder: folderOfWorktree })
+  })
+
+  it('kennt eigene Ordner, Klone und Ordner ohne Git als eigene', () => {
+    linked()
+    folder('klon', '.git')
+    folder('lose')
+    for (const own of ['projekt', 'klon', 'lose', 'fehlt'])
+      expect(projectPlaces.linkOf(at(own))).toEqual({ kind: 'own' })
+    expect(projectPlaces.worktreesOf(at('lose'))).toEqual([])
+  })
+
+  it('glaubt einem fremden Ordner nicht, der sich mit eigener `.git`-Datei als Worktree ausgibt', () => {
+    linked()
+    folder('fremd')
+    // Zeigt auf den Eintrag eines echten Worktrees: Der zeigt auf den echten zurück.
+    writeFileSync(at('fremd', '.git'), `gitdir: ${admin()}\n`)
+    expect(projectPlaces.linkOf(at('fremd'))).toEqual({ kind: 'unknown' })
+    // Bringt seinen eigenen Eintrag mit, der auf das Projekt und auf ihn selbst zeigt.
+    folder('fremd', 'eigen')
+    writeFileSync(at('fremd', 'eigen', 'commondir'), `${at('projekt', '.git')}\n`)
+    writeFileSync(at('fremd', 'eigen', 'gitdir'), `${at('fremd', '.git')}\n`)
+    writeFileSync(at('fremd', '.git'), 'gitdir: eigen\n')
+    expect(projectPlaces.linkOf(at('fremd'))).toEqual({ kind: 'unknown' })
+    expect(projectPlaces.worktreesOf(at('projekt'))).toEqual([at('woanders', 'x')])
+  })
+
+  it('kennt die Zugehörigkeit nicht, wenn der Eintrag im Hauptordner fehlt', () => {
+    worktree()
+    expect(projectPlaces.linkOf(at('woanders', 'x'))).toEqual({ kind: 'unknown' })
+    expect(projectPlaces.worktreesOf(at('projekt'))).toEqual([])
+  })
 })

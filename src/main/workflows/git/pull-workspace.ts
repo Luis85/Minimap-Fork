@@ -32,15 +32,19 @@ export async function permitted({ signal, stillAllowed }: Input) {
   return !signal?.aborted && (!stillAllowed || (await stillAllowed()))
 }
 
-/** Wo der Branch ausgecheckt ist; `undefined` ohne lesbare Liste, `null`, wenn nirgends. */
+/**
+ * Wo der Branch ausgecheckt ist; `null`, wenn nirgends. `undefined` ohne lesbare Liste, und wenn er darin fehlt, Git aber
+ * nicht jeden Worktree nannte (worktree-management/36).
+ */
 async function treeOf(parts: Sources, root: AbsolutePath, branch: string) {
   const listed = text(await parts.git.listWorktrees(root))
   const rows = listed ? parseWorktreeList(listed) : undefined
-  if (!rows) return undefined
+  if (!listed || !rows) return undefined
   const at = rows.findIndex((entry) => entry.branch === branch)
   const entry = rows[at]
+  if (!entry) return (await parts.git.listsAll(listed)) ? null : undefined
   // Git nennt den Haupt-Checkout immer zuerst.
-  return entry ? { path: entry.path, main: at === 0, usable: !entry.prunable && !entry.bare } : null
+  return { path: entry.path, main: at === 0, usable: !entry.prunable && !entry.bare }
 }
 
 /** Ohne geänderte und ohne neue Dateien; was sich nicht lesen lässt, gilt nicht als sauber. */

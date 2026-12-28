@@ -1,4 +1,5 @@
 /** Welche Freigabe ein Aufrufer im Verlauf mit Einzelheiten sieht (agent-harness/12, E278). */
+import { noCredentials } from '@tests/fakes/no-credentials'
 import { describe, expect, it, vi } from 'vitest'
 import { visibleRequest } from '@src/main/agent-api/sessions/approval'
 import { absolutePath } from '@src/shared/brands'
@@ -12,8 +13,16 @@ const owner = { kind: 'owner' as const, environment: U }
 
 describe('Freigaben mit einer Datei', () => {
   const closed = vi.fn(async (path: string) => path.startsWith('/daten'))
-  const files = { dataFolder: { closed } } as unknown as Parameters<typeof visibleRequest>[1]
+  const files = { dataFolder: { ...noCredentials, closed } } as unknown as Parameters<typeof visibleRequest>[1]
   const visible = (subject: string, more?: object) => visibleRequest(external, files, U, request(subject, more))
+
+  it('eine Datei mit Zugangsdaten bleibt samt ihrer Änderung im Fenster (agenten-zugriff/73)', async () => {
+    const credentials = async (path: string) => path === '/projekt/.env'
+    const listed = { dataFolder: { ...noCredentials, closed, credentials } } as unknown as typeof files
+    expect(await visibleRequest(external, listed, U, request('.env'))).toBe(false)
+    expect(await visibleRequest(external, listed, U, request('src/a.ts'))).toBe(true)
+    expect(await visibleRequest(owner, listed, U, request('.env'))).toBe(true)
+  })
 
   it('relativ und absolut gefragt; aus dem Datenordner bleibt sie zu', async () => {
     expect(await visible('src/a.ts')).toBe(true)

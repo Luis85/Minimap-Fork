@@ -1,7 +1,8 @@
 // Die Dateien eines Pull Requests aus beiden Formen des Diffs (remote-control/12): GitHub nennt Pfad und Patch, Git
 // schreibt Kopfzeilen.
 import { describe, expect, it } from 'vitest'
-import { changedFiles } from '@src/main/pull-requests/changed-files'
+import { changedFiles, cutDiff } from '@src/main/pull-requests/changed-files'
+import type { OpenRows } from '@src/main/ports/repository-view'
 
 const file = (path: string, added: number, removed: number, lines: number, complete = true) => ({
   path,
@@ -87,5 +88,27 @@ describe('aus Git', () => {
   })
   it('hat ohne Änderung keine Datei', () => {
     expect(changedFiles('')).toEqual([])
+  })
+})
+
+describe('cutDiff: nur offene Dateien (git/14)', () => {
+  const open: OpenRows = async (files) =>
+    files.filter(({ path, from }) => !path.startsWith('zu/') && !from?.startsWith('zu/'))
+  const part = (path: string, extra = '') => `diff --git a/${path} b/${path}\n${extra}@@ -1 +1 @@\n-alt\n+neu\n`
+
+  it('lässt die übrigen Stücke von Git unverändert und nimmt auch einen alten Namen weg', async () => {
+    const moved = 'diff --git a/zu/alt.ts b/neu.ts\nsimilarity index 90%\nrename from zu/alt.ts\nrename to neu.ts\n'
+    const diff = part('a.ts') + part('zu/b.ts') + moved + part('c.ts')
+    expect(await cutDiff({ diff }, { open, credentials: async () => [] })).toEqual({
+      diff: part('a.ts') + part('c.ts')
+    })
+  })
+  it('kürzt bei GitHub Diff und Liste gemeinsam', async () => {
+    const files = [file('a.ts', 1, 0, 2), file('zu/b.ts', 1, 0, 2), { ...file('c.ts', 0, 0, 0), from: 'zu/c.ts' }]
+    const diff = 'a.ts\n@@ -0,0 +1 @@\n+x\nzu/b.ts\n@@ -0,0 +1 @@\n+y\nc.ts'
+    expect(await cutDiff({ diff, files }, { open, credentials: async () => [] })).toEqual({
+      diff: 'a.ts\n@@ -0,0 +1 @@\n+x',
+      files: [files[0]]
+    })
   })
 })

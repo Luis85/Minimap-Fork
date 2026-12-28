@@ -134,7 +134,9 @@ export const preview = {
     reads: true,
     out: v.union([
       v.object({ data: bytes, mimeType: v.string() }),
-      v.object({ reason: v.picklist(['missing', 'not-a-file', 'outside', 'too-large', 'failed', 'type']) })
+      v.object({
+        reason: v.picklist(['missing', 'not-a-file', 'outside', 'too-large', 'credential-file', 'failed', 'type'])
+      })
     ])
   }),
   reviewNotes: request('preview.review-notes', { in: reviewPath, out: reviewList, reads: true }),

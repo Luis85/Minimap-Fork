@@ -94,8 +94,13 @@ const settingLabelsOf =
       Object.entries(manifest.settings).map(([key, spec]) => {
         const title = titled(spec.title, spec.title)(m)
         const label: SettingLabel =
-          spec.type === 'choice'
-            ? { title, options: Object.fromEntries(spec.options.map((option) => [option, option])) }
+          spec.kind === 'choice'
+            ? {
+                title,
+                options: Object.fromEntries(
+                  spec.options.map(({ value, title: name }) => [value, name ? titled(name, value)(m) : value])
+                )
+              }
             : title
         return [key, label]
       })

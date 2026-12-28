@@ -456,6 +456,11 @@ Ergebnis eines Laufs des *Autopilots*, dessen Frage niemand in der Inbox beantwo
 _Avoid_: blockiert (das ist ein offener Blocker)
 _English_: Question open
 
+**Routine**:
+Eine wiederkehrende Pflicht eines Projekts mit einem Zuständigen (`human:<id>` oder `agent:<id>`): Titel, Rhythmus (`every`, etwa `2w`), Schritte als Markdown-Checkliste und die letzte Erledigung (`last_done`, `last_done_by`), sonst kein Verlauf. Eine Datei `.minimap/routines/<id>.md`, committet mit dem Repository. Ihr Zustand steht als Wort: *fällig*, *überfällig*, *erledigt*, *pausiert*, *ungültig* (vorgeschlagen dazu *geplant*). Eine Routine läuft nie von selbst, auch nicht mit einem Agenten als Zuständigem: Eine Person hakt sie ab oder startet mit einem Klick den Workflow oder die Vorlage, die sie nennt. Das unterscheidet sie von einem Workflow mit Zeitplan-Auslöser, der ohne Menschen startet, und vom *Autopilot*, der einmalige Tickets umsetzt. Ribbon-Bereich „Routinen“ (`routines`). Spec `.scratch/routinen/spec.md`, [ADR 0043](docs/adr/0043-routinen-als-markdown-dateien-in-minimap.md). Claude Code nannte seine geplanten Aufgaben in der Cloud früher ebenfalls „Routinen“; das ist etwas anderes.
+_Avoid_: Aufgabe (allein), Zeitplan, Job, wiederkehrendes Ticket
+_English_: Routine
+
 **Verbrauch** (_English_: usage):
 Die Tokens einer Session, gelesen aus ihrem Transkript von Claude Code auf diesem Rechner, je Modell, Effort und Tag, jede Antwort einmal. Der Verbrauch ist die Grundlage der *Geschätzten Kosten*; Minimap hält ihn nur im Hauptprozess und schreibt nichts in die Transkripte.
 _Avoid_: Nutzung, Konsum
@@ -579,7 +584,7 @@ _Avoid_: Freigabe
 _English_: grant
 
 **Journal der Erteilungen** (Agenten-API):
-Was der Kern über **Erteilungen** und **Client-Tokens** festhält: jede Erteilung, Hebung, Senkung und jedes Ende, jedes Anlegen und Widerrufen, mit Zeit, Halter, Ordner, Stufe und Weg. Eine Stufe, die ohne Eintrag in der Datei der Einstellungen steht, trägt er beim Start als „außerhalb von Minimap geändert“ ein. Es macht eine erschlichene Stufe sichtbar und verhindert sie nicht. Nur der Mensch liest es, je Ordner in Einstellungen › MCP-Server unter *Journal*.
+Was der Kern über **Erteilungen** und **Client-Tokens** festhält: jede Erteilung, Hebung, Senkung und jedes Ende, jedes Anlegen und Widerrufen, mit Zeit, Halter, Ordner, Stufe und Weg, dazu je Gerät von *Remote Control* jede *Kopplung*, jedes *Recht* und jedes Entfernen, und jeden bestätigten oder selbst erneuerten Wechsel ihres Zertifikats. Eine Stufe, die ohne Eintrag in der Datei der Einstellungen steht, trägt er beim Start als „außerhalb von Minimap geändert“ ein. Es macht eine erschlichene Stufe sichtbar und verhindert sie nicht. Nur der Mensch liest es, je Ordner in Einstellungen › MCP-Server unter *Journal*.
 _Avoid_: Protokoll, Audit-Log
 _English_: journal of access grants
 
@@ -675,6 +680,15 @@ Die im Projekt adressierbare Beschreibung eines **Agenten** in der Inbox: ein Pr
 Seit ADR 0034 (M9) gehen Agentenprofile in **Minimap-Agenten** auf; bis dahin gilt dieser Eintrag für die Inbox.
 _Avoid_: Bot, Assistent; Agent als Wort für eine Session
 _English_: Agent profile
+
+**Kontakt** (Kontakte):
+Eine Person oder ein *Agent* im Adressbuch eines Projekts: eine Datei `.minimap/contacts/<id>.md` mit Frontmatter (Art, Name, Rolle, optional E-Mail, Verweis auf ein *Agentenprofil*) und einem Profiltext. Ein Kontakt beschreibt nur und gewährt keine Rechte; Adresse `human:<id>` oder die des verknüpften Profils. Plan in `.scratch/kontakte/spec.md`. Im Code `Contact`.
+_Avoid_: Benutzer, Mitglied (für die Datei)
+_English_: Contact
+
+**Ich-Kontakt** (Kontakte):
+Der *Kontakt*, der in einer Umgebung den Nutzer dieses Rechners darstellt. Die Zuordnung liegt lokal in den App-Daten, nicht im Repository; `human:owner` wird mit ihm angezeigt. Angelegt wird er auf Klick aus „Mein Profil“ in den Einstellungen.
+_English_: Own contact
 
 **Chat** (Agent Inbox):
 Ein dauerhaftes Gespräch zwischen dem Menschen und einem oder mehreren *Agenten*. Heute in der Inbox: ein Ordner `.minimap/chats/<uuid>/` mit `thread.md` und einer Datei je *Nachricht*, im Code `Thread`. Seit ADR 0034 (Q1) ist der Chat das sichtbare Gespräch mit einem **Minimap-Agenten**. Er läuft technisch in einer oder mehreren Sessions; der Inbox-Faden geht darin auf. Ein Chat ist keine Session.

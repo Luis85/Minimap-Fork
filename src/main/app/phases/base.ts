@@ -42,9 +42,14 @@ export function composeBase({ parts, shell, failure, headless, serve, late }: St
   own(logUncaught(process, log))
   const broadcast = broadcaster(() => late.get('windows').registry.pages())
 
-  const profile = parts.profile(appFiles.file, log, pathPlatformFor(parts.platform.id))
+  const paths = pathPlatformFor(parts.platform.id)
+  const profile = parts.profile(appFiles.file, log, paths)
   // Die Prompttexte (cli-aufrufe/17) in der Sprache der App: ein Dienst für die Routen und die Wege, die sie nehmen.
-  const { settings, language, prompts } = settingsParts({ profile, log, shell, parts }, () => broadcast)
+  const { settings, connectSettings, language, prompts } = settingsParts(
+    { profile, log, shell, parts, file: appFiles.file, paths },
+    () => broadcast
+  )
+  late.bind({ settings })
   // Die eine Programmsuche je Anbieter (cli-aufrufe/07) und die Abweichungen je Weg (08); jeder Start fragt sie neu.
   const { programs, callOverrides, stored } = callSettings(
     profile.calls,
@@ -99,7 +104,7 @@ export function composeBase({ parts, shell, failure, headless, serve, late }: St
       dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   return {
     ...{ local, locks, appFiles, log, requests, traces, lifecycle, own, on, broadcast },
-    ...{ profile, settings, language, prompts, programs, callOverrides, plainCalls },
+    ...{ profile, settings, connectSettings, language, prompts, programs, callOverrides, plainCalls },
     sessionDialog: systemParts.dialog,
     ...{ endpointParts, mcpEndpoint, pty, sessionTokens, offers, loggedParts, dialog },
     // Was der Hauptprozess hält, entsteht hier und wird weitergereicht (architecture/65).

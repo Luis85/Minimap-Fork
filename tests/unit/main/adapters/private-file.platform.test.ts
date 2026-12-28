@@ -22,8 +22,8 @@ afterEach(async () => {
 describe('writePrivateFile', () => {
   it('legt den Ordner an, schreibt den Inhalt und lässt keine Zwischendatei zurück', async () => {
     const file = join(root, 'neu', 'token.json')
-    expect(await writePrivateFile(file, 'eins')).toBe(true)
-    expect(await writePrivateFile(file, 'zwei')).toBe(true)
+    expect(await writePrivateFile(file, 'eins')).toEqual({ ok: true })
+    expect(await writePrivateFile(file, 'zwei')).toEqual({ ok: true })
     expect(await readFile(file, 'utf8')).toBe('zwei')
     expect(await readdir(join(root, 'neu'))).toEqual(['token.json'])
   })
@@ -35,9 +35,10 @@ describe('writePrivateFile', () => {
     expect((await stat(join(root, 'neu'))).mode & 0o777).toBe(0o700)
   })
 
-  it('scheitert ohne Ausnahme, wenn der Ordner eine Datei ist', async () => {
+  it('scheitert ohne Ausnahme, wenn der Ordner eine Datei ist, und nennt nur den Fehlercode des Systems', async () => {
     await writeFile(join(root, 'belegt'), '')
-    expect(await writePrivateFile(join(root, 'belegt', 'token.json'), 'x')).toBe(false)
+    const failed = await writePrivateFile(join(root, 'belegt', 'token.json'), 'x')
+    expect(failed).toEqual({ reason: 'write-failed', code: expect.stringMatching(/^E[A-Z]+$/) })
   })
 })
 

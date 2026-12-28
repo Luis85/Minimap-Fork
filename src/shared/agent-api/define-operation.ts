@@ -15,10 +15,11 @@
  *   Tor selbst gibt. Jeder Grund hat eine Klasse; Exitcode der CLI (`reasonClass`), Wörter und Überwachung folgen daraus.
  */
 import type * as v from 'valibot'
+import { CREDENTIAL_FILE } from '../credential-files'
 import { ACCESS_REASONS, type GrantLevel } from './access'
 
 /** Die Fassung der öffentlichen API (Hauptnummer.Nebennummer); unabhängig vom `build` der App. */
-export const AGENT_API_VERSION = '1.10'
+export const AGENT_API_VERSION = '1.13'
 
 /** Was eine Operation bewirkt; daraus folgen die Annotationen des MCP-Werkzeugs. */
 export type OperationEffect = 'read' | 'navigate' | 'write'
@@ -30,6 +31,8 @@ export type OperationEffect = 'read' | 'navigate' | 'write'
  * - die Gründe des Zugriffs (`ACCESS_REASONS`, Ticket 07).
  * - `human-only`: Nur der Mensch löst die Operation aus (`callers: 'human'`); jeder andere Aufrufer bekommt ihn, gleich
  *   mit welcher Stufe, und es entsteht keine Anfrage (agenten-zugriff/44).
+ * - `credential-file`: Die genannte Datei steht in der Liste „Dateien mit Zugangsdaten“ (agenten-zugriff/73). Jede
+ *   Operation, die Inhalt einer Projektdatei herausgibt oder ändert, gibt ihn; ihren Namen dürfen sie nennen.
  * - `app-not-running`, `api-version-mismatch`: für die CLI und die lokale Tür (Ticket 16); `server-disabled`: Der
  *   Schalter `mcpServerMinimap` ist aus, auch für laufende Sessions (Ticket 14).
  * - `extension-off`: Die Kern-Erweiterung der Operation ist aus, global oder für die Umgebung des Aufrufers (Ticket 24).
@@ -45,12 +48,15 @@ export const AGENT_API_REASONS = [
   'no-caller',
   ...ACCESS_REASONS,
   'human-only',
+  CREDENTIAL_FILE,
   'app-not-running',
   'server-disabled',
   'extension-off',
   'environment-not-open',
   'api-version-mismatch',
   'reply-too-large',
+  'no-window',
+  'rate-limited',
   'too-many-streams',
   'operation-failed'
 ] as const
@@ -75,12 +81,15 @@ const GENERAL_CLASSES: Readonly<Record<AgentApiReason, ReasonClass>> = {
     'access'
   >),
   'human-only': 'access',
+  [CREDENTIAL_FILE]: 'access',
   'app-not-running': 'app',
   'server-disabled': 'app',
   'extension-off': 'app',
   'environment-not-open': 'absent',
   'api-version-mismatch': 'app',
   'reply-too-large': 'other',
+  'no-window': 'absent',
+  'rate-limited': 'other',
   'too-many-streams': 'other',
   'operation-failed': 'other'
 }
@@ -100,6 +109,12 @@ export function reasonClass(catalog: OperationCatalog, reason: string): ReasonCl
   const tables: readonly Readonly<Record<string, ReasonClass>>[] = [GENERAL_CLASSES, ...own]
   return tables.find((table) => Object.hasOwn(table, reason))?.[reason] ?? 'other'
 }
+
+/** Der Satz zu `credential-file` für die Beschreibung einer Operation, die Dateiinhalt herausgibt (agenten-zugriff/73). */
+export const CREDENTIAL_WORDS =
+  'credential-file: this file is on the list of files with credentials that the human keeps, such as .env, a private ' +
+  'key or a folder (also one that holds the whole project); you may know its name, not its content. The human finds ' +
+  'the list in Minimap under Settings, General, Files with credentials. '
 
 /** Kennung einer Operation: Bereich und Verb, durch einen Punkt getrennt. */
 type OperationIdText = `${string}.${string}`
@@ -131,13 +146,14 @@ interface OperationBase<Id extends OperationIdText, Input extends AnySchema, Rea
    */
   readonly publishedInput?: JsonObject | ((derived: JsonObject) => JsonObject)
   /**
-   * Wer sie rufen darf; ohne Angabe jeder mit der Stufe. Beides zugleich geht nicht (E145).
+   * Wer sie rufen darf; ohne Angabe jeder mit der Stufe. Mehrere Einschränkungen zugleich gehen nicht (E145).
    * - `own-runs`: nur Läufe, die Minimap selbst führt (Token mit Lauf, agenten-zugriff/25). Andere erkannte Aufrufer
    *   sehen sie nicht und bekommen `no-access`, ohne Anfrage an den Nutzer.
    * - `human`: nur der Mensch löst sie aus, am Fenster (`owner`). Andere sehen sie nicht und bekommen `human-only`, mit
    *   jeder Stufe und ohne Anfrage (agenten-zugriff/44).
+   * - `device`: nur ein gekoppeltes Gerät am Gerätetor. Der Besitzer sieht die Operation im Katalog (agenten-zugriff/60).
    */
-  readonly callers?: 'own-runs' | 'human'
+  readonly callers?: 'own-runs' | 'human' | 'device'
   /**
    * `false`: Fehlt dem Aufrufer die Stufe, lehnt das Tor ab, ohne beim Nutzer anzufragen (E184). Nur für den Katalog
    * selbst: Sonst erführe der Nutzer nie, dass jemand Zugriff braucht.

@@ -1,11 +1,13 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { openStore, SCHEMA_STEPS } from '@src/main/adapters/sqlite/work-context-schema'
+import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { workContextClient, type WorkContextStore } from '@src/main/ports/work-context-store'
 import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-worker'
+import { SCHEMA_STEPS } from '@src/main/adapters/sqlite/work-context-schema'
 import type { CheckoutFacts } from '@src/shared/work-contexts/binding'
+import { legacyStore } from './legacy-store'
 
 vi.mock('@src/main/adapters/sqlite/work-context-worker?modulePath', () => ({ default: '' }))
 
@@ -67,98 +69,114 @@ describe('Ein Entwurf in zwei Fenstern (P1-7, S-62)', { timeout: 30_000 }, () =>
     expect(stored.map((draft) => draft.changes[0])).toEqual([expect.objectContaining({ text: 'Fenster 2' })])
   })
 
+  it('beendet beim Bestätigen und Wiederholen nur die bestätigte Fassung; eine neuere aus Fenster 2 bleibt', async () => {
+    const draftId = crypto.randomUUID()
+    const mine = draftOf(draftId, 'Fenster 1')
+    const { saved: draftSaved } = valueOf(await store.saveDraft(projectId, id, mine))
+    valueOf(await store.saveDraft(projectId, id, { ...draftOf(draftId, 'Fenster 2'), known: draftSaved }))
+    const { id: _id, ...content } = mine
+    const confirm = { ...content, provenance: { origin: 'user' as const }, draftId, draftSaved }
+    const texts = async () => valueOf(await store.drafts(projectId, id)).map(({ changes }) => changes[0])
+    // Der zweite Aufruf ist die Wiederholung nach verlorener Antwort; ohne Stand bleibt die Zeile ebenso.
+    for (const change of [confirm, confirm, { ...confirm, draftSaved: undefined }]) {
+      expect(valueOf(await store.update(projectId, id, change)).entries).toMatchObject([{ text: 'Fenster 1' }])
+      expect(await texts()).toEqual([expect.objectContaining({ text: 'Fenster 2' })])
+    }
+    // Der Vorgang mit dem Stand von Fenster 2 beendet sie.
+    const [newer] = valueOf(await store.drafts(projectId, id))
+    valueOf(await store.update(projectId, id, { ...confirm, draftSaved: newer!.saved }))
+    expect(await texts()).toEqual([])
+  })
+
   it('weist ein Sichern ab, dessen Zeile ein anderes Fenster inzwischen bestätigt oder verworfen hat', async () => {
     const draftId = crypto.randomUUID()
     const first = valueOf(await store.saveDraft(projectId, id, draftOf(draftId, 'Fenster 1')))
-    valueOf(await store.discardDraft(projectId, id, draftId))
+    valueOf(await store.discardDraft(projectId, id, draftId, first.saved))
     expect(await store.saveDraft(projectId, id, { ...draftOf(draftId, 'spät'), known: first.saved })).toEqual({
       reason: 'stale'
     })
     expect(valueOf(await store.drafts(projectId, id))).toEqual([])
   })
 
-  it('verwirft bei stehender Uhr weder eine spätere Sicherung noch eine Wiederanlage', async () => {
+  it('verwirft nur die genannte Fassung; eine neuere bleibt mit eigenem Grund, ohne Stand jede (118)', async () => {
     const draftId = crypto.randomUUID()
-    const draft = draftOf(draftId, 'Erste Fassung')
-    const first = valueOf(await store.saveDraft(projectId, id, draft))
-    const discard = (known: number | null) => store.discardDraft(projectId, id, draftId, known)
-    for (const invalid of [-1, 0.1, 2 ** 53]) expect(await discard(invalid)).toEqual({ reason: 'invalid' })
-    const later = valueOf(
-      await store.saveDraft(projectId, id, { ...draftOf(draftId, 'Fenster B'), known: first.saved })
+    const first = valueOf(await store.saveDraft(projectId, id, draftOf(draftId, 'Fenster 1')))
+    const second = valueOf(
+      await store.saveDraft(projectId, id, { ...draftOf(draftId, 'Fenster 2'), known: first.saved })
     )
-    expect(await discard(first.saved)).toEqual({ reason: 'stale' })
-    expect(valueOf(await store.drafts(projectId, id))).toEqual([later])
-    expect(await discard(later.saved)).toEqual({ value: true })
-    const again = valueOf(await store.saveDraft(projectId, id, draft))
-    expect(again.saved).toBeGreaterThan(later.saved)
-    expect(await discard(first.saved)).toEqual({ reason: 'stale' })
-    expect(await discard(null)).toEqual({ reason: 'stale' })
-    expect(await store.saveDraft(projectId, id, { ...draft, known: first.saved })).toEqual({ reason: 'stale' })
-    expect(valueOf(await store.drafts(projectId, id))).toEqual([again])
+    for (const stamp of [first.saved, undefined])
+      expect(await store.discardDraft(projectId, id, draftId, stamp)).toEqual({ reason: 'newer-draft' })
+    expect(valueOf(await store.drafts(projectId, id))).toEqual([second])
+    expect(await store.discardDraft(projectId, id, draftId, -1)).toEqual({ reason: 'invalid' })
+    // Der bekannte Stand löscht; danach fehlt der Entwurf schon und gilt als verworfen.
+    for (const stamp of [second.saved, second.saved, undefined])
+      expect(await store.discardDraft(projectId, id, draftId, stamp)).toEqual({ value: true })
+    expect(valueOf(await store.drafts(projectId, id))).toEqual([])
+  })
+
+  it('behält beim erneuten Sichern desselben Textes den Stand und überschreibt nur das eigene vorige Sichern (118)', async () => {
+    const draftId = crypto.randomUUID()
+    const save = (text: string, more: object = {}) =>
+      store.saveDraft(projectId, id, { ...draftOf(draftId, text), ...more })
+    const { saved: known } = valueOf(await save('eins'))
+    clock.now += 50
+    expect(valueOf(await save('eins', { known })).saved).toBe(known)
+    expect(valueOf(await save('eins', { known, title: 'Neu' })).saved).toBeGreaterThan(known)
+    const { changes } = draftOf(draftId, 'eins')
+    // Nur der Titel weicht ab: Das ist nicht das eigene Sichern.
+    expect(await save('zwei', { known, pending: { changes } })).toEqual({ reason: 'stale' })
+    expect(await save('zwei', { known, pending: { title: 'Neu', changes } })).toHaveProperty('value')
+    expect(valueOf(await store.drafts(projectId, id))).toMatchObject([{ changes: [{ text: 'zwei' }] }])
+  })
+
+  it('legt statt `stale` unter der Ersatz-ID an, außer der Entwurf steht schon so da oder ist bestätigt (118)', async () => {
+    const draftId = crypto.randomUUID()
+    const first = valueOf(await store.saveDraft(projectId, id, draftOf(draftId, 'eins')))
+    const last = (text: string, more: object = {}) =>
+      store.saveDraft(projectId, id, {
+        ...draftOf(draftId, text),
+        ...{ known: first.saved, fallbackId: crypto.randomUUID() },
+        ...more
+      })
+    valueOf(await store.saveDraft(projectId, id, { ...draftOf(draftId, 'zwei'), known: first.saved }))
+    expect(await last('zwei')).toEqual({ reason: 'stale' })
+    expect(await last('zwei', { title: 'Anders' })).toMatchObject({ value: { title: 'Anders' } })
+    const made = valueOf(await last('drei'))
+    expect(made.id).not.toBe(draftId)
+    // Eine vergebene Ersatz-ID überschreibt nichts.
+    expect(await last('vier', { fallbackId: made.id })).toEqual({ reason: 'stale' })
+    expect(valueOf(await store.drafts(projectId, id))).toHaveLength(3)
+    const { id: _id, ...content } = draftOf(draftId, 'fünf')
+    valueOf(await store.update(projectId, id, { ...content, title: 'Neu', provenance: { origin: 'user' } }))
+    expect(await last('fünf', { title: 'Neu' })).toEqual({ reason: 'stale' })
+    expect(await last('fünf', { title: 'Stand' })).toMatchObject({ value: { title: 'Stand' } })
+    // Der Text von vor der Basis zählt nicht als bestätigt: Der Nutzer änderte bewusst dorthin zurück.
+    expect(await last('Ziel')).toMatchObject({ value: { changes: [{ text: 'Ziel' }] } })
+    expect(await last('', { changes: [{ kind: 'remove', id: entry.id, base: 2 }] })).toHaveProperty('value')
   })
 })
 
-it.each([15, 16])(
-  'erhält Entwürfe aus Schema %i und vergibt ihre Sicherungsstände nach Wiederanlage nicht erneut',
-  { timeout: 30_000 },
-  async (version) => {
-    const directory = await mkdtemp(join(tmpdir(), 'arbeitsstand-'))
-    const path = join(directory, 'work-contexts.sqlite')
-    const projectId = crypto.randomUUID()
-    const id = crypto.randomUUID()
-    const draft = draftOf(crypto.randomUUID(), 'Vor der Anhebung')
-    const oldStamp = 2000
-    try {
-      const before = SCHEMA_STEPS.slice(0, version)
-      const old = openStore(path, before)
-      if ('reason' in old) throw new Error(old.reason)
-      try {
-        expect(old.db.prepare('PRAGMA user_version').get()).toEqual({ user_version: version })
-        old.db.prepare('INSERT INTO projects VALUES(?,?,?,?,?)').run(projectId, 'git', 'Projekt', 'Ordner', 1)
-        old.db.prepare('INSERT INTO contexts(contextId,projectId,revision,created) VALUES(?,?,1,1)').run(id, projectId)
-        if (version === 16) old.db.prepare('UPDATE contexts SET purpose=?').run('package')
-        old.db
-          .prepare(
-            "INSERT INTO revisions(contextId,revision,generation,origin,title,created) VALUES(?,1,1,'user','Stand',1)"
-          )
-          .run(id)
-        old.db
-          .prepare('INSERT INTO drafts VALUES(?,?,1,?,NULL,NULL,?,?)')
-          .run(draft.id, id, draft.operationId, JSON.stringify(draft.changes), oldStamp)
-      } finally {
-        old.db.close()
-      }
-      // Auch nach späteren Schemaerweiterungen den Schritt für die Fassung selbst prüfen.
-      const upgraded = openStore(path, SCHEMA_STEPS.slice(0, 17))
-      if ('reason' in upgraded) throw new Error(upgraded.reason)
-      try {
-        expect(upgraded.db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 17 })
-        expect(upgraded.db.prepare('SELECT lastDraftSaved FROM store').get()).toEqual({ lastDraftSaved: oldStamp })
-        expect(upgraded.db.prepare('SELECT purpose FROM contexts').get()).toEqual({
-          purpose: version === 16 ? 'package' : null
-        })
-      } finally {
-        upgraded.db.close()
-      }
-      expect(openStore(path, SCHEMA_STEPS.slice(0, 16))).toEqual({ reason: 'unsupported-version' })
-      const execute = workContextDatabase(path)
-      const current = workContextClient(
-        async (request) => execute(request),
-        () => 1000
-      )
-      try {
-        expect(valueOf(await current.drafts(projectId, id))).toEqual([{ ...draft, saved: oldStamp }])
-        valueOf(await current.discardDraft(projectId, id, draft.id, oldStamp))
-        const again = valueOf(await current.saveDraft(projectId, id, draft))
-        expect(again.saved).toBeGreaterThan(oldStamp)
-        expect(await current.discardDraft(projectId, id, draft.id, oldStamp)).toEqual({ reason: 'stale' })
-        expect(valueOf(await current.drafts(projectId, id))).toEqual([again])
-      } finally {
-        await current.close()
-      }
-      expect(openStore(path, before)).toEqual({ reason: 'unsupported-version' })
-    } finally {
-      await rm(directory, { force: true, recursive: true })
-    }
+it('liest, sichert und verwirft Entwürfe eines vorhandenen Bestands ohne neuen Schritt am Schema (118)', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'minimap-drafts-'))
+  const path = join(folder, 'bestand.db')
+  const known = { ...main, kind: 'git' as const }
+  // 18 Schritte: der Bestand vor Ticket 118. Kommt einer dazu, bleibt dieser Test bei den ersten.
+  const { projectId, id } = legacyStore(path, SCHEMA_STEPS, known, [entry])
+  const raw = new DatabaseSync(path)
+  const [draftId, changes] = [crypto.randomUUID(), [{ kind: 'edit', id: entry.id, text: 'vorhanden', base: 1 }]]
+  raw
+    .prepare('INSERT INTO drafts VALUES(?,?,1,?,NULL,NULL,?,1700)')
+    .run(draftId, id, crypto.randomUUID(), JSON.stringify(changes))
+  raw.close()
+  const execute = workContextDatabase(path)
+  const store = workContextClient(async (request) => execute(structuredClone(request)))
+  try {
+    expect(valueOf(await store.drafts(projectId, id))).toMatchObject([{ id: draftId, saved: 1700, changes }])
+    const next = valueOf(await store.saveDraft(projectId, id, { ...draftOf(draftId, 'weiter'), known: 1700 }))
+    expect(await store.discardDraft(projectId, id, draftId, 1700)).toEqual({ reason: 'newer-draft' })
+    expect(await store.discardDraft(projectId, id, draftId, next.saved)).toEqual({ value: true })
+  } finally {
+    await store.close()
+    await rm(folder, { recursive: true, force: true })
   }
-)
+})

@@ -1,59 +1,71 @@
 // Schritte nebeneinander (infrastructure/24): `npm run typecheck` und `npm run check:fast` starten ihre Teile zugleich statt
-// nacheinander. Die vier Typprüfungen sind voneinander unabhängig; nacheinander kosteten sie die Summe (gemessen 185
+// nacheinander. Die Typprüfungen sind voneinander unabhängig; nacheinander kosteten sie die Summe (gemessen 185
 // bis 300 s unter Last), nebeneinander etwa die längste (vue-tsc). Die Ausgabe eines Schritts erscheint am Stück, wenn
 // er fertig ist; scheitert einer, scheitert der Lauf.
 import { join } from 'node:path'
 import { runChild } from './run-child.mjs'
+import { PROJECTS, heapMb } from './typecheck-parts.mjs'
 
 // Inkrementell: Der Stand jeder Prüfung liegt in .tsbuildinfo/ im Arbeitsordner (je Worktree, nicht in node_modules,
 // das Worktrees oft teilen; `*.tsbuildinfo` steht in .gitignore). Gemessen unter Last: vue-tsc 102 s beim ersten Lauf,
 // 29 s danach, 47 s nach einer Änderung in einer Datei; tsc für den Hauptprozess 63 s, danach 18 s. TypeScript prüft
 // jede Datei gegen ihren Stand, ein fremder oder alter Stand kostet nur Zeit. In der CI fehlt der Ordner: Dann prüft
 // jeder Lauf alles.
+const stateFile = (name) => `.tsbuildinfo/${name}.tsbuildinfo`
+
 const check = (name, project, incremental) => [
   '--noEmit',
-  ...(incremental ? ['--incremental', '--tsBuildInfoFile', `.tsbuildinfo/${name}.tsbuildinfo`] : []),
+  ...(incremental ? ['--incremental', '--tsBuildInfoFile', stateFile(name)] : []),
   '-p',
   project
 ]
 
 /**
- * Die drei Typprüfungen der Projekte, die `src/` lesen, mit dem Node-Programm `node` und den Programmen aus
- * `root/node_modules`. Ohne `incremental` ohne Stand in .tsbuildinfo/ (die Probe „Entfernen“, erweiterungen/22).
+ * Mehr Platz für junge Objekte spart Müllsammlungen: gemessen ein Zehntel bis ein Sechstel der Dauer für kaum mehr Speicher. Ein
+ * Helfer je Prozess statt vier: Drei große Teile zugleich belegten auf vier Kernen sonst einander die Kerne.
+ */
+const V8_OPTIONS = ['--max-semi-space-size=64', '--v8-pool-size=1']
+
+/** Der Prüfer eines Teils, neben diesem Skript und nicht unter `root`: Die Probe „Entfernen“ prüft eine fremde Kopie. */
+const partChecker = join(import.meta.dirname, '..', 'quality', 'typecheck-part.mjs')
+
+/**
+ * Die Typprüfungen der drei Projekte, die `src/` lesen, Hauptprozess und Oberfläche in Teilen (testarchitektur/110, 111), mit dem
+ * Node-Programm `node` und den Programmen aus `root/node_modules`. Ohne `incremental` ohne Stand in .tsbuildinfo/ (die Probe
+ * „Entfernen“, erweiterungen/22).
  */
 export function projectChecks(node, root, { incremental }) {
   const tsc = join(root, 'node_modules', 'typescript', 'bin', 'tsc')
-  const vueTsc = join(root, 'node_modules', 'vue-tsc', 'bin', 'vue-tsc.js')
-  return [
-    // Mit dem Katalog der Operationen und seinen Tests gut 4,6 GB (gemessen mit `--extendedDiagnostics`), darum 6 GB.
-    {
-      name: 'Typen: Hauptprozess und Skripte der Tests',
-      project: 'tsconfig.node.json',
+  const parted = (project) =>
+    PROJECTS[project].parts.map(({ id, name }) => ({
+      name: `Typen: ${name}`,
+      project,
       file: node,
-      args: ['--max-old-space-size=6144', tsc, ...check('node', 'tsconfig.node.json', incremental)]
-    },
+      args: [
+        `--max-old-space-size=${heapMb(PROJECTS[project])}`,
+        ...V8_OPTIONS,
+        partChecker,
+        id,
+        ...check(id, project, incremental)
+      ]
+    }))
+  return [
+    ...parted('tsconfig.node.json'),
     {
       name: 'Typen: E2E',
       project: 'tests/e2e/tsconfig.e2e.json',
       file: node,
       args: [tsc, ...check('e2e', 'tests/e2e/tsconfig.e2e.json', incremental)]
     },
-    // vue-tsc erschöpfte unter macOS den Standard-Heap von Node 24; mit den Interaktionsseiten und den Kern-Erweiterungen
-    // aus erweiterungen/36 braucht es gut 4,5 GB (gemessen mit `--extendedDiagnostics`), darum 6 GB.
-    {
-      name: 'Typen: Oberfläche (vue-tsc)',
-      project: 'tsconfig.web.json',
-      file: node,
-      args: ['--max-old-space-size=6144', vueTsc, ...check('web', 'tsconfig.web.json', incremental)]
-    }
+    ...parted('tsconfig.web.json')
   ]
 }
 
-/** Was ein kleiner Rechner auslässt (testarchitektur/101): `vue-tsc` braucht gut 4,5 GB. */
-export const SKIPPED_WHEN_SMALL = ['Typen: Oberfläche (vue-tsc)']
+/** Was ein kleiner Rechner auslässt (testarchitektur/101): die Oberfläche, bis zu 4 GB je Teil und zusammen über zwei Minuten. */
+export const SKIPPED_WHEN_SMALL = PROJECTS['tsconfig.web.json'].parts.map(({ name }) => `Typen: ${name}`)
 
 /**
- * Die vier Typprüfungen mit dem Node-Programm `node` im Wurzelordner `root`; auf einem kleinen Rechner (`small`) ohne
+ * Alle Typprüfungen mit dem Node-Programm `node` im Wurzelordner `root`; auf einem kleinen Rechner (`small`) ohne
  * `SKIPPED_WHEN_SMALL`.
  */
 export function typecheckSteps(node, root, { small = false } = {}) {
@@ -63,6 +75,21 @@ export function typecheckSteps(node, root, { small = false } = {}) {
       .map(({ name, file, args }) => ({ name, file, args }))
       .filter(({ name }) => !small || !SKIPPED_WHEN_SMALL.includes(name)),
     { name: 'Typen: scripts/', file: node, args: [tsc, ...check('scripts', 'tsconfig.scripts.json', true)] }
+  ]
+}
+
+/**
+ * Die Typprüfungen in drei etwa gleich langen Bahnen: die beiden größten Teile der Oberfläche; der Hauptprozess; die beiden
+ * kleinen Projekte und der Rest der Oberfläche. Jede Prüfung läuft, auch wenn eine davor scheitert.
+ */
+export function typecheckLanes(node, root) {
+  const steps = typecheckSteps(node, root)
+  const of = (...ids) => ids.map((id) => steps.filter(({ args }) => args.includes(stateFile(id))))
+  const [contract, views, components, others] = PROJECTS['tsconfig.web.json'].parts.map(({ id }) => id)
+  return [
+    of(views, components),
+    of(...PROJECTS['tsconfig.node.json'].parts.map(({ id }) => id)),
+    of('e2e', 'scripts', contract, others)
   ]
 }
 
@@ -86,7 +113,11 @@ export function checkFastLanes(node, root, changed, { code = true, readers = [],
     args: [vitest, 'run', '--passWithNoTests', ...args, ...projects]
   })
   const lanes = [
-    ...(code ? typecheckSteps(node, root, { small }).map((step) => [[step]]) : []),
+    ...(code
+      ? small
+        ? [typecheckSteps(node, root, { small }).map((step) => [step])]
+        : typecheckLanes(node, root)
+      : []),
     [[{ name: 'oxlint', file: node, args: [oxlint] }]],
     [
       [tests('Vitest (betroffene Tests)', changed)],

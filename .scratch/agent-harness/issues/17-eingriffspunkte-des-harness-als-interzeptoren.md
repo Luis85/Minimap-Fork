@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 6 · Entscheidungen 26, 33, 42, 133, 153
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 6 · Entscheidungen 26, 33, 42, 133, 153, 355, 359
 
 **Anforderungen:** A8, A12, A17
 
@@ -18,10 +18,10 @@ Heute hat nur Ollama eine Schrittgrenze (`STEP_LIMIT` in `src/main/adapters/olla
 
 - [ ] Die Kette läuft in fester Rangfolge: Regeln des Harness, dann der Nutzer, zuletzt das Mini-Brain des eigenen Agenten (E42).
   - Prüfung: standard · Unit-Test der Rangfolge · manual
-- [ ] Grenzen je Lauf (Schritte, Zeit, Kosten) sind Einstellungen je Nutzer und je Ordner; es gilt der strengere Wert. Erreicht ein Lauf eine Grenze, endet er mit einem geschlossenen Grund, für jedes Backend.
-  - Prüfung: critical · Test je Grenze mit dem Fake-Anbieter; Test mit zwei Werten, der strengere gilt · manual
-- [ ] Schwärzen: Eine Liste von Mustern wirkt auf alles, was an das Modell geht, und auf Journal und Logs. Die Liste ist eine Einstellung, die Rechte trägt.
-  - Prüfung: critical · Test sucht das Muster in Prompt, Journal und Log; Test: Schreiben nur als `owner` · manual
+- [ ] Grenzen je Lauf (Schritte, Zeit, Kosten) sind Einstellungen je Nutzer und je Ordner; es gilt der strengere Wert. Erreicht ein Lauf eine Grenze, endet er mit einem geschlossenen Grund, für jedes Backend. Kann ein Backend eine gesetzte Grenze nicht einhalten, startet der Lauf nicht; der Grund nennt die Grenze (E355).
+  - Prüfung: critical · Test je Grenze mit dem Fake-Anbieter; Test mit zwei Werten, der strengere gilt; Test mit einem Backend, das keine Kosten nennt · manual
+- [ ] Schwärzen: Eine Liste von Mustern wirkt auf alles, was Minimap an das Modell übergibt, und auf Journal und Logs. Die Liste ist eine Einstellung, die Rechte trägt. Sind Muster gesetzt und liest das Programm des Herstellers selbst, sagen Einstellung und Lauf deutlich, dass sie dafür nicht gelten (E359).
+  - Prüfung: critical · Test sucht das Muster in Prompt, Journal und Log; Test: Schreiben nur als `owner`; Test des Hinweises je Backend · manual
 - [ ] Kein Interzeptor schreibt um, was das Modell gesagt hat; jeder Eingriff steht im Journal.
   - Prüfung: critical · Test: Ausgabe des Modells vor und nach der Kette gleich; Eintrag im Journal · manual
 - [ ] Grenzen werden nur enger, ein Stopp wird nur vorgeschlagen (H2, M4).

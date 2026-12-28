@@ -2,6 +2,7 @@
  * Git lesen mit echtem `git` für einen Agenten (git/08): dieselbe Datei im Datenordner nicht verfolgt, geändert,
  * vorgemerkt, umbenannt, in einem Commit und in einem Stash fehlt in jeder Antwort; die daneben steht darin.
  */
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
 import { mkdir, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
@@ -22,7 +23,14 @@ async function repository() {
   const environment = absolutePath(repo)
   const folder = join(repo, DATA)
   const sandboxes = join(folder, 'Sandboxes')
-  const rule = createDataFolder({ places: realPlaces, platform: pathPlatform, personalFiles: [], folder, sandboxes })
+  const rule = createDataFolder({
+    credentialFiles: () => CREDENTIAL_FILES,
+    places: realPlaces,
+    platform: pathPlatform,
+    personalFiles: [],
+    folder,
+    sandboxes
+  })
   const readings = gitReadings({ cli, files: { ...nodeGitFiles, dataFolder: rule }, platform: pathPlatform })
   await git('config', 'user.name', 'Ada (Probe)')
   await git('config', 'user.email', 'ada@example.invalid')
@@ -231,7 +239,13 @@ it(
     const untracked = (path: string) => agent.diff({ kind: 'untracked', path, from: null })
     expect(await untracked('neu/tief/a.txt')).toMatchObject({ ok: true, patch: expect.stringContaining('neu') })
     const none = { ok: false, reason: 'unknown' }
-    for (const path of ['.git/config', '.git/logs/HEAD', '.env', 'alt.txt', 'neu', 'verweis/config', 'datei', 'fehlt'])
+    for (const path of ['.git/config', '.git/logs/HEAD'])
+      expect(await untracked(path), path).toEqual({ ok: false, reason: 'outside-scope' })
+    // Zugangsdaten nennt der Grund, auch in einer Datei, die Git ignoriert (agenten-zugriff/73).
+    expect(await untracked('.env')).toEqual({ ok: false, reason: 'credential-file' })
+    expect(await agent.inspect({ kind: 'working', path: '.env' })).toEqual({ ok: false, reason: 'credential-file' })
+    expect(await owner.inspect({ kind: 'working', path: '.env' })).toMatchObject({ text: 'TOKEN=GEHEIM\n' })
+    for (const path of ['alt.txt', 'neu', 'verweis/config', 'datei', 'fehlt'])
       expect(await untracked(path), path).toEqual(none)
     for (const path of ['verweis/config', 'verweis/logs/HEAD', 'datei'])
       expect(await agent.inspect({ kind: 'working', path }), path).toEqual(none)
@@ -239,3 +253,22 @@ it(
     expect(await owner.diff({ kind: 'untracked', path: 'alt.txt', from: null })).toMatchObject({ ok: true })
   }
 )
+
+it('ein getrennter Git-Ordner im Arbeitsordner bleibt zu, neu und vorgemerkt', { timeout: 60_000 }, async () => {
+  const { repo, git, agent, owner } = await repository()
+  await writeFile(join(repo, 'a.txt'), 'neu\n')
+  await git('init', '-q', '--separate-git-dir', 'sep')
+  await git('remote', 'add', 'origin', 'https://ada:GEHEIM@example.invalid/x.git')
+  const path = 'sep/config'
+  const refused = { ok: false, reason: 'outside-scope' }
+  expect(await owner.inspect({ kind: 'working', path })).toMatchObject({ text: expect.stringContaining('GEHEIM') })
+  expect(await agent.inspect({ kind: 'working', path })).toEqual(refused)
+  expect(await agent.workingState()).toMatchObject({ ok: true, changes: [{ path: 'a.txt' }] })
+  expect(await agent.diff({ kind: 'untracked', path, from: null })).toEqual(refused)
+  await git('add', path)
+  expect(await owner.diff({ kind: 'staged', path, from: null })).toMatchObject({
+    patch: expect.stringContaining('GEHEIM')
+  })
+  expect(await agent.diff({ kind: 'staged', path, from: null })).toEqual(refused)
+  expect(await agent.workingState()).toMatchObject({ ok: true, changes: [{ path: 'a.txt' }] })
+})

@@ -26,7 +26,9 @@ it('die Operationen des Katalogs', () => {
     ...gitOperations,
     ...gitWorktreeOperations,
     ...gitShowOperations,
-    ...interactionOperations
+    ...interactionOperations,
+    // Ohne ihre Datei: Diese Prüfung muss auch ohne die Erweiterung übersetzen.
+    ...AGENT_OPERATIONS.filter(({ id }) => id.startsWith('pull-requests.'))
   ])
 })
 

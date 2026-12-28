@@ -1,7 +1,7 @@
 /**
  * Das Journal der Erteilungen, wenn etwas dazwischenkommt (agenten-zugriff/45): Einstellungen, die sich nicht speichern oder
  * lesen lassen, eine Umgebung in zwei Schreibweisen, ein abgebrochenes Anlegen. Im ganzen Zusammenbau, mit echter
- * `settings.json`; dazu, dass das Fenster liest, was von außerhalb kam.
+ * `folder-settings.json`, wo `agentApiAccess` seit app-rahmen/133 je Ordner liegt; dazu, dass das Fenster liest, was von außerhalb kam.
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -16,13 +16,20 @@ import { card, linesOf, started, type App } from './grant-journal.testutil'
 
 useComposeFolder()
 
-const settingsPath = () => join(run.folder, 'settings.json')
-const writeAccess = (agentApiAccess: PreGrantedAccess) =>
-  writeFileSync(settingsPath(), JSON.stringify({ agentApiAccess }))
-const storedAccess = () =>
-  (JSON.parse(readFileSync(settingsPath(), 'utf8')) as { agentApiAccess: object }).agentApiAccess
+const settingsPath = () => join(run.folder, 'folder-settings.json')
+const KEY = 'core.agentApiAccess'
+const writeAccess = (access: PreGrantedAccess) => {
+  const folders = Object.entries(access).map(([folder, byHolder]) => [folder, { [KEY]: byHolder }])
+  writeFileSync(settingsPath(), JSON.stringify(Object.fromEntries(folders)))
+}
+/** Was gespeichert ist, je Ordner; ein leerer Eintrag erteilt nichts und fehlt hier. */
+const storedAccess = () => {
+  const stored = JSON.parse(readFileSync(settingsPath(), 'utf8')) as Record<string, Record<string, object>>
+  const entries = Object.entries(stored).map(([folder, own]) => [folder, own[KEY]] as const)
+  return Object.fromEntries(entries.filter(([, byHolder]) => byHolder && Object.keys(byHolder).length > 0))
+}
 
-/** `settings.json` lässt sich nicht schreiben; der Rückweg stellt den Inhalt wieder her. */
+/** Die Datei lässt sich nicht schreiben; der Rückweg stellt den Inhalt wieder her. */
 function blockSettings(): () => void {
   const before = readFileSync(settingsPath(), 'utf8')
   rmSync(settingsPath())
@@ -38,7 +45,7 @@ const restarted = ({ stop, file, tokenFile }: App) => {
 }
 const grantsOf = async (app: App) => ((await app.call(agentAccess.list)) as { grants: object[] }).grants
 
-describe('settings.json lässt sich nicht speichern', () => {
+describe('folder-settings.json lässt sich nicht speichern', () => {
   it('eine neue Stufe gilt nicht, die Karte bleibt, und nach dem Neustart kam nichts von außerhalb', async () => {
     const app = await started()
     const { holder, key } = await app.asking()
@@ -80,7 +87,7 @@ describe('settings.json lässt sich nicht speichern', () => {
 })
 
 describe('gibt dieselbe Stufe wieder etwas, steht ihre Zeile da', () => {
-  /** Erteilt `level`; danach startet die App über einer `settings.json` mit `text`. */
+  /** Erteilt `level`; danach startet die App über einer `folder-settings.json` mit `text`. */
   async function afterUnreadable(level: string, text: string) {
     const app = await started()
     const { holder, key } = await app.tokenOfWindow()
@@ -96,7 +103,7 @@ describe('gibt dieselbe Stufe wieder etwas, steht ihre Zeile da', () => {
   it.each(['see', 'control'])(
     'nach unlesbaren Einstellungen, in denen „%s“ stand; ohne schreibbares Journal gilt sie nicht',
     async (level) => {
-      const { app, stored, preGrant } = await afterUnreadable(level, '{"agentApi')
+      const { app, stored, preGrant } = await afterUnreadable(level, '{"core.agentApi')
       app.file.failWrites = true
       await expect(preGrant()).rejects.toThrow('Journal')
       expect(await grantsOf(app)).toEqual([])
@@ -106,7 +113,7 @@ describe('gibt dieselbe Stufe wieder etwas, steht ihre Zeile da', () => {
     }
   )
 
-  it('schreibt Minimap eine neuere settings.json nicht, gilt sie nicht, und der nächste Start hält nichts für fremd', async () => {
+  it('schreibt Minimap eine neuere folder-settings.json nicht, gilt sie nicht, und der nächste Start hält nichts für fremd', async () => {
     const { app, stored, preGrant } = await afterUnreadable('see', JSON.stringify({ version: 99 }))
     const lines = await linesOf(app, () => expect(preGrant()).rejects.toThrow('nicht speichern'))
     expect(lines).toEqual([
@@ -149,13 +156,13 @@ it('ein Ende ohne schreibbares Journal heißt nach dem Neustart nicht „außerh
   ])
 })
 
-it('settings.json war beim Start nicht lesbar: nichts gilt als entfernt, und danach nichts als fremd', async () => {
+it('folder-settings.json war beim Start nicht lesbar: nichts gilt als entfernt, und danach nichts als fremd', async () => {
   const app = await started()
   const { holder } = await app.tokenOfWindow()
   await app.call(agentAccess.setPreGrant, { holder, level: 'see' })
   const honest = readFileSync(settingsPath(), 'utf8')
   app.stop()
-  writeFileSync(settingsPath(), '{"agentApi')
+  writeFileSync(settingsPath(), '{"core.agentApi')
   const broken = await started(app.file, app.tokenFile)
   expect(await grantsOf(broken)).toEqual([])
   broken.stop()
@@ -164,8 +171,8 @@ it('settings.json war beim Start nicht lesbar: nichts gilt als entfernt, und dan
   expect(app.file.entries.filter((one) => 'level' in one)).toHaveLength(1)
 })
 
-it('settings.json war bei den ersten beiden Starts nicht lesbar: Was danach von Hand dazukommt, heißt „außerhalb“', async () => {
-  writeFileSync(settingsPath(), '{"agentApi')
+it('folder-settings.json war bei den ersten beiden Starts nicht lesbar: Was danach von Hand dazukommt, heißt „außerhalb“', async () => {
+  writeFileSync(settingsPath(), '{"core.agentApi')
   const first = await started()
   first.stop()
   const app = await started(first.file, first.tokenFile)

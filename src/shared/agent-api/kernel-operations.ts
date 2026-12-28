@@ -4,9 +4,10 @@
  * `open.*`, `go.back` und `view.highlight` (agenten-zugriff/10), das ECS mit `ecs.*` (studio-ecs/33, 35),
  * „Einen Autopiloten vorschlagen“ mit `autopilots.*` (workflows/78), „Sehen, wie es dem Kern geht“ mit `core.status`
  * (agenten-zugriff/34), „Herausfinden, was Minimap kann“ mit `catalog.*` (agenten-zugriff/39), „Mit dem Board arbeiten“ mit
- * `board.*` (workflow-board/67), „Dem Board folgen“ und „Etwas am Board nachschlagen“ ebenso (workflow-board/71), „Die Prüfung eines Tickets lesen“ (workflow-board/79) und „Zur Prüfung eines Tickets schreiben“ (workflow-board/82) auch, „Ein Ticket ändern“ auch (workflow-board/72), „Ein Feature ändern“ auch (workflow-board/80), „Das Board einrichten“ auch (workflow-board/81), „Die Workflows eines Projekts lesen“ mit `workflows.*` (workflow-board/73), „Die Workflow-Läufe lesen“ (workflow-board/88) und „Entscheiden, was Workflows dürfen“ (workflow-board/89) ebenso, auch „Einen Workflow starten“ (workflow-board/90) und „Einen Workflow-Lauf steuern“ (workflow-board/91),
+ * `board.*` (workflow-board/67), „Dem Board folgen“ und „Etwas am Board nachschlagen“ ebenso (workflow-board/71), „Die Prüfung eines Tickets lesen“ (workflow-board/79) und „Zur Prüfung eines Tickets schreiben“ (workflow-board/82) auch, „Ein Ticket ändern“ auch (workflow-board/72), „Ein Feature ändern“ auch (workflow-board/80), „Das Board einrichten“ auch (workflow-board/81), „Die Workflows eines Projekts lesen“ mit `workflows.*` (workflow-board/73), „Die Workflow-Läufe lesen“ (workflow-board/88) und „Entscheiden, was Workflows dürfen“ (workflow-board/89) ebenso, auch „Einen Workflow starten“ (workflow-board/90) und „Einen Workflow-Lauf steuern“ (workflow-board/91), „Anforderungen importieren“ mit `board.*` (workflow-board/84) und „Workflows schreiben“ mit `workflows.*` (workflow-board/85), „Über Tickets entscheiden“ mit `board.*` (workflow-board/86),
  * „Sehen, wer Zugriff hat“ mit `access.journal` (agenten-zugriff/45),
- * „Entscheiden, wer Zugriff hat“ mit `access.grant`, `access.pre-grant` und `client-tokens.*` (agenten-zugriff/44). Den
+ * „Entscheiden, wer Zugriff hat“ mit `access.grant`, `access.pre-grant` und `client-tokens.*` (agenten-zugriff/44),
+ * „Gekoppelte Geräte verwalten“ mit `devices.*` (agenten-zugriff/59). Den
  * Ereignissen seines Ordners folgt ein Aufrufer mit `events.subscribe` (agenten-zugriff/42). Den Handler je Operation verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
  *
  * „Das Projekt-Kit einrichten“ mit `project-kit.*` (geteilte-domaene/11): Lesen für alle, Schreiben nur der Mensch.
@@ -29,9 +30,19 @@ import {
   nativeFolderSkills,
   nativeFolders
 } from './operations/native-preflight'
+import { remoteProjectsOperation as remoteProjects } from './operations/remote-projects'
+import { remoteScreen, remoteInput } from './operations/remote-terminal'
 import { sessionsStart, sessionsEnd, sessionsRename } from './operations/manage-sessions'
 import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from './operations/read-sessions'
 import type { AgentOperation, ReasonOf } from './define-operation'
+import {
+  boardAdoptIndependentReview,
+  boardDecideTicket,
+  boardQuickAcceptTicket,
+  boardSetFeatureAutopilot,
+  boardSetFeatureFastlane,
+  boardSetIndependentReview
+} from './operations/decide-about-tickets'
 import {
   workflowsActivate,
   workflowsGrant,
@@ -39,6 +50,13 @@ import {
   workflowsSaveSecret
 } from './operations/decide-what-workflows-may-do'
 import { accessGrant, accessPreGrant, clientTokensCreate, clientTokensRevoke } from './operations/decide-who-has-access'
+import {
+  devicesAcceptCertificate,
+  devicesActivity,
+  devicesRevoke,
+  devicesRevokeAll,
+  devicesSetRights
+} from './operations/manage-paired-devices'
 import {
   goBack,
   openFile,
@@ -55,6 +73,12 @@ import { eventsSubscribe } from './operations/follow-what-happens'
 import { coreStatus } from './operations/see-how-the-core-is'
 import { viewCapture, viewShow, viewWindows } from './operations/see-what-the-human-sees'
 import { accessJournal } from './operations/see-who-has-access'
+import {
+  boardOpenImportSource,
+  boardPreviewImport,
+  boardRunImport,
+  boardSurveyImport
+} from './operations/import-requirements'
 import {
   boardCheckFiles,
   boardCheckRoot,
@@ -129,6 +153,17 @@ import {
   workflowsSkillState,
   workflowsVersion
 } from './operations/read-the-workflows'
+import {
+  workflowsArchive,
+  workflowsCopy,
+  workflowsCreate,
+  workflowsImportDraft,
+  workflowsPublish,
+  workflowsRemove,
+  workflowsRename,
+  workflowsRestore,
+  workflowsSave
+} from './operations/write-the-workflows'
 import {
   workflowsEffectPlan,
   workflowsRunBasis,
@@ -274,6 +309,16 @@ export const KERNEL_OPERATIONS = [
   boardHandOffReviewNotes,
   boardConfirmReviewNotes,
   boardReopenConfirmedNotes,
+  boardDecideTicket,
+  boardQuickAcceptTicket,
+  boardAdoptIndependentReview,
+  boardSetFeatureAutopilot,
+  boardSetFeatureFastlane,
+  boardSetIndependentReview,
+  boardOpenImportSource,
+  boardSurveyImport,
+  boardPreviewImport,
+  boardRunImport,
   boardTicketCopy,
   boardShowTicketCopy,
   workflowsList,
@@ -309,11 +354,25 @@ export const KERNEL_OPERATIONS = [
   workflowsReconcile,
   workflowsIntercept,
   workflowsAskAssistant,
+  workflowsCreate,
+  workflowsSave,
+  workflowsCopy,
+  workflowsRename,
+  workflowsArchive,
+  workflowsRemove,
+  workflowsPublish,
+  workflowsRestore,
+  workflowsImportDraft,
   accessJournal,
   accessGrant,
   accessPreGrant,
   clientTokensCreate,
   clientTokensRevoke,
+  devicesSetRights,
+  devicesRevoke,
+  devicesRevokeAll,
+  devicesAcceptCertificate,
+  devicesActivity,
   eventsSubscribe,
   projectKitStatus,
   projectKitPreview,
@@ -337,7 +396,10 @@ export const KERNEL_OPERATIONS = [
   nativeFolderFiles,
   nativeFolderSkills,
   nativeFolders,
-  sessionsRename
+  sessionsRename,
+  remoteScreen,
+  remoteInput,
+  remoteProjects
 ] as const satisfies readonly AgentOperation[]
 
 export type KernelOperations = typeof KERNEL_OPERATIONS

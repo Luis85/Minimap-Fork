@@ -4,7 +4,10 @@
  * die Dateien gibt der Zusammenbau (Adapter `adapters/node-files/git-files.ts`).
  */
 import type { GitFacts } from '../../shared/git/git-location'
+import type { AdminFacts, SureKind } from '../../shared/git/worktree-completeness'
 import type { KnowsDataFolder } from './data-folder'
+
+export type { SureKind } from '../../shared/git/worktree-completeness'
 
 /** Der Zugriff auf die Dateien außerhalb der App. */
 export interface GitFiles extends GitFacts, KnowsDataFolder {
@@ -29,6 +32,10 @@ export interface GitFiles extends GitFacts, KnowsDataFolder {
   /** Physische Zuordnung für schreibende Git-Aktionen, beim Dateiadapter immer vorhanden. */
   realPath?: WorktreeFiles['realPath']
   directoryId?: WorktreeFiles['directoryId']
+  /** Wie `kind`, trennt aber „gibt es nicht“ von „nicht feststellbar“; beim Dateiadapter immer vorhanden. */
+  sureKind?(path: string): Promise<SureKind>
+  /** Die Namen in einem Ordner, wie bei `WorktreeFiles`; beim Dateiadapter immer vorhanden. */
+  namesIn?: WorktreeFiles['namesIn']
   /** Änderungszeit einer Datei in Millisekunden (z. B. `FETCH_HEAD`, I7); nichts, wenn sie fehlt. */
   mtime?(path: string): Promise<number | undefined>
   /** Eine Textdatei bis `maxBytes`, ohne Verknüpfung am Ende (git/06, git-integration/08). */
@@ -40,9 +47,10 @@ export interface GitFiles extends GitFacts, KnowsDataFolder {
 /**
  * Für die Worktrees einer Umgebung (worktree-management/08): dazu der echte
  * Pfad eines Ordners, ohne Verknüpfungen, damit der Ordner des Fensters und der
- * Hauptordner, den Git nennt, vergleichbar sind.
+ * Hauptordner, den Git nennt, vergleichbar sind; und was die Vollständigkeit
+ * der Liste sagt (`everyWorktreeListed`, worktree-management/36).
  */
-export interface WorktreeFiles extends Pick<GitFacts, 'kind'>, KnowsDataFolder {
+export interface WorktreeFiles extends Pick<GitFacts, 'kind'>, AdminFacts, KnowsDataFolder {
   detachModules?(path: string): Promise<boolean>
   /** Liest die vollständige neue Datei im Worktree, ohne Verweisen nach außen zu folgen. */
   readReviewFile?(
@@ -50,8 +58,6 @@ export interface WorktreeFiles extends Pick<GitFacts, 'kind'>, KnowsDataFolder {
     relative: string,
     maxBytes: number
   ): Promise<{ text: string } | { reason: 'unreadable' | 'binary' | 'too-large' }>
-  /** Der Pfad ohne Verknüpfungen; nichts, wenn es ihn nicht gibt. */
-  realPath(path: string): Promise<string | undefined>
   /** Die Identität desselben Ordners bleibt über Umbenennungen seiner Dateien erhalten. */
   directoryId(path: string): Promise<string | undefined>
   /**

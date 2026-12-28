@@ -6,12 +6,18 @@
  *
  * Verglichen wird wie im Dateisystem: an den Kennungen der Ordner (`ports/real-places.ts`), nicht an der Schreibung.
  * Nur was es noch nicht gibt, hat keine; dort zählt der Name, im Zweifel als gesperrt.
+ *
+ * Daneben steht die zweite Frage: Enthält eine Datei Zugangsdaten (agenten-zugriff/73, E331)? Welche das sind, sagt die
+ * Liste des Nutzers, bei jeder Frage neu gelesen (`credentials.ts`). Hier hat nur der Besitzer eine Ausnahme.
  */
 import { basename, dirname, join } from 'node:path'
 import { isOwner } from '../../shared/agent-api/caller'
+import type { CredentialFiles } from '../../shared/credential-files'
 import { containsPath, entryInside, samePath, type PathPlatform } from '../../shared/path-containment'
 import type { ClosedOptions, DataFolder, PathCaller } from '../ports/data-folder'
 import type { RealPlace, RealPlaces } from '../ports/real-places'
+import { credentialRule } from './credentials'
+import { namedIn } from './named'
 import { viewOf } from './view'
 
 interface DataFolderParts {
@@ -23,6 +29,8 @@ interface DataFolderParts {
   folder: string
   /** Der Ordner der Sandboxes (`SandboxPlace.root`), im Datenordner oder daneben. */
   sandboxes: string
+  /** Welche Dateien Zugangsdaten enthalten, wie es jetzt gespeichert ist; unlesbar heißt: die Vorgabe. */
+  credentialFiles(): CredentialFiles
 }
 
 /** Die Whiteboards, die nur der Nutzer sieht: Ordner, Index und Ansichten; eine Sicherung hängt ihren Namen an. */
@@ -30,6 +38,9 @@ const PERSONAL_FOLDER = 'whiteboards'
 
 /** Namen, unter denen Windows etwas anderes öffnet: ein Datenstrom, ein Punkt oder Leerzeichen am Ende. */
 const UNCLEAR_NAME = /:|[ .]$/
+
+/** Ein einzelner Name, kein Weg zu einem anderen Ordner. */
+const SINGLE_NAME = /^(?!\.{1,2}$)[^/\\]+$/
 
 /** Die letzten `count` Namen eines aufgelösten Pfads. */
 const lastNames = (path: string, count: number): string[] =>
@@ -40,10 +51,19 @@ const lastNames = (path: string, count: number): string[] =>
         .filter((name) => name !== '')
         .slice(-count)
 
-export function createDataFolder({ places, platform, folder, sandboxes, personalFiles }: DataFolderParts): DataFolder {
+export function createDataFolder({
+  places,
+  platform,
+  folder,
+  sandboxes,
+  personalFiles,
+  credentialFiles
+}: DataFolderParts): DataFolder {
   /** Ein Name, wie ihn das Dateisystem meist vergleicht; nur für Namen, zu denen es keine Kennung gibt. */
   const plain = (name: string): string =>
     platform === 'posix' ? name : (platform === 'darwin' ? name.normalize('NFC') : name).toLowerCase()
+
+  const isUnclear = (name: string): boolean => platform === 'win32' && UNCLEAR_NAME.test(name)
 
   /** Wo ein Ordner der App liegt; sobald es ihn gibt, bleibt die Antwort für diesen Lauf. */
   function settled(path: string): () => Promise<RealPlace | undefined> {
@@ -87,8 +107,7 @@ export function createDataFolder({ places, platform, folder, sandboxes, personal
     ])
     if (!place || !data) return true
     if (options.tree && within(data, place)) return true
-    if (!within(place, data))
-      return platform === 'win32' && lastNames(place.path, place.missing).some((name) => UNCLEAR_NAME.test(name))
+    if (!within(place, data)) return lastNames(place.path, place.missing).some(isUnclear)
     if (sandbox && within(place, sandbox)) return false
     const own = await ownFolder(caller, data)
     return !(own && within(place, own))
@@ -112,13 +131,44 @@ export function createDataFolder({ places, platform, folder, sandboxes, personal
     return (entry) => isIn(plain(entry), dataEntry) && !isIn(plain(entry), sandboxEntry)
   }
 
+  async function namedUnder(roots: readonly string[], caller: PathCaller): Promise<(text: string) => boolean> {
+    if (isOwner(caller)) return () => false
+    const [data, sandbox, ...under] = await Promise.all([
+      dataPlace(),
+      sandboxPlace(),
+      ...[...new Set(roots)].map((root) => places.placeOf(root))
+    ])
+    // Wie `closed`: Steht der Datenordner nicht fest, ist jeder Pfad zu.
+    if (!data) return (text) => /[\\/]/.test(text)
+    const inside = (outer: RealPlace | undefined, inner: RealPlace | undefined): string[] => {
+      const entry = outer && inner && entryInside(outer.path, inner.path, platform)
+      return entry ? [entry] : []
+    }
+    const open = [sandbox, await ownFolder(caller, data)].flatMap((place) => inside(data, place))
+    return namedIn({ full: [folder, data.path], entries: under.flatMap((root) => inside(root, data)), open }, plain)
+  }
+
   const rule: DataFolder = {
     closed,
+    ...credentialRule(places, credentialFiles),
     closedUnder,
+    namedIn: namedUnder,
     async closedInRepository(mainFolder, path, caller) {
       const full = join(mainFolder, path)
       // Git führt auch den Verweis selbst, und sein Inhalt nennt das Ziel: Beides zählt.
       return (await closed(full, caller)) || closed(full, caller, { follow: false })
+    },
+    async closedInRepositoryFolder(mainFolder, folder, caller) {
+      if (isOwner(caller)) return () => false
+      const full = join(mainFolder, folder)
+      const [under, links] = await Promise.all([closedUnder(full, caller), places.linksIn(full)])
+      const looked = (name: string): Promise<boolean> => rule.closedInRepository(full, name, caller)
+      // Den eigenen Ordner von „extensions“ kennt nur der einzelne Blick.
+      if (!links || caller.kind === 'extension-tools' || folder.split('/').some(isUnclear)) return looked
+      const linked = new Set(links.map(plain))
+      // Ein Verweis zählt auch an seinem Ziel.
+      const alone = (name: string): boolean => linked.has(plain(name)) || !SINGLE_NAME.test(name) || isUnclear(name)
+      return (name) => (alone(name) ? looked(name) : under(name))
     },
     async personalWhiteboard(path) {
       const [place, data] = await Promise.all([places.placeOf(path), dataPlace()])

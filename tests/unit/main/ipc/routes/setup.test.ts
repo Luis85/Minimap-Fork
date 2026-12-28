@@ -188,7 +188,8 @@ it('liest eine kaputte settings.json als leer', async () => {
   const route = routes()
   expect(await status(route, 'C:/Ostlicht')).toEqual({ configured: false, hintDismissed: false, offered: false })
   route.send(setup.markOffered, undefined, from('C:/Ostlicht'))
-  expect(settings()).toEqual({ version: 1, setupOffered: ['C:/Ostlicht'] })
+  // Die Marke sagt dem Umzug, dass hier Werte fehlen, die der Nutzer gewählt hatte (app-rahmen/133).
+  expect(settings()).toEqual({ version: 1, $afterCorrupt: true, setupOffered: ['C:/Ostlicht'] })
 })
 
 it('ignoriert Einträge in settings.json, die keine Ordner sind', async () => {

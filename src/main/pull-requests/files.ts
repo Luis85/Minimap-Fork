@@ -9,6 +9,7 @@ import { canRewriteYaml } from '../../shared/yaml-write'
 import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
+import type { RepositoryView } from '../ports/repository-view'
 import { identityAt } from './damaged-identity'
 import { writeRecord } from './records'
 import { unreadFile, unreadRecord, type Unread } from './unread'
@@ -78,6 +79,8 @@ interface Reading {
   catalog: Catalog
   copies: Map<string, Copy[]>
   hidden: Set<string>
+  /** Die Sicht eines anderen als des Besitzers (git/14): Ein Datensatz zählt auch an seinem Ort im Hauptordner. */
+  view?: RepositoryView | undefined
 }
 const isReadable = (copy: Copy): copy is Source => copy.version !== undefined
 
@@ -239,7 +242,7 @@ async function collect(files: Files, root: AbsolutePath, reading: Reading) {
     return
   }
   for (const file of list) {
-    if (!file.name.endsWith('.md')) continue
+    if (!file.name.endsWith('.md') || (await reading.view?.shutEntry(`${directory}/${file.name}`))) continue
     const source = await readSource(files, root, file)
     if (!source) continue
     const copy = 'item' in source ? source : { ...source.unread, root, path: childEntry(directory, file.name) }
@@ -248,7 +251,7 @@ async function collect(files: Files, root: AbsolutePath, reading: Reading) {
   }
 }
 
-export async function scan(files: Files, root: AbsolutePath, git: Git): Promise<Catalog> {
+export async function scan(files: Files, root: AbsolutePath, git: Git, view?: RepositoryView): Promise<Catalog> {
   const { branches, hidden } = await worktreesOf(root, git)
   const catalog: Catalog = {
     ...{ opened: root, records: new Map(), branches, invalid: 0 },
@@ -256,7 +259,7 @@ export async function scan(files: Files, root: AbsolutePath, git: Git): Promise<
     damaged: []
   }
   // Erst die geöffnete Arbeitskopie, dann weitere bestätigte Quellen. Keine Pfade aus den Metadaten.
-  const reading: Reading = { catalog, copies: new Map(), hidden }
+  const reading: Reading = { catalog, copies: new Map(), hidden, view }
   await collect(files, root, reading)
   const others = [...new Set(branches.values())].filter((path) => path !== root)
   for (let i = 0; i < others.length; i += 4)

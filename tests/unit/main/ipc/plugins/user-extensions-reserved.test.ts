@@ -66,7 +66,7 @@ async function started() {
   const host = createExtensionHost({
     start: () => ({ dispose: vi.fn(), onExit: vi.fn() }),
     parts: () => extensions.mainParts(),
-    disabled: () => [],
+    isOff: () => false,
     safeMode: false,
     core: () => corePlugins.map(({ id }) => id),
     notify: vi.fn(),

@@ -31,8 +31,12 @@ const props = defineProps<{
   /** Der Zustand der lokalen Tür (agenten-zugriff/16); ohne ihn fehlt die Zeile. */
   door?: AgentDoorState | undefined
   withApp: boolean
+  /** „Mit der App starten“ ist unlesbar gespeichert und gilt darum nicht. */
+  withAppUnreadable?: boolean
   port: number
   token: string | undefined
+  /** Die Datei des Tokens ist unlesbar; es gilt keiner. */
+  tokenUnreadable?: boolean
   windows: boolean
   servers: readonly McpServerRowView[]
   /** Der Name des Ordners der Umgebung; ohne ihn ist keiner offen. */
@@ -89,8 +93,10 @@ function disconnect(id: McpServerRowId): void {
       <McpEndpoint
         :endpoint="endpoint"
         :with-app="withApp"
+        :with-app-unreadable="withAppUnreadable"
         :port="port"
         :token="token"
+        :token-unreadable="tokenUnreadable"
         :connections="connections"
         :windows="windows"
         :asking="asking"

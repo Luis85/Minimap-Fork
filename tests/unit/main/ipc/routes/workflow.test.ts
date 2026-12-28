@@ -48,8 +48,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@src/main/explorer/entries', () => ({ resolveEntry: vi.fn() }))
 vi.mock('@src/main/workflow/config-store', () => ({
-  saveWorkflowConfig: vi.fn(),
-  storedWorkflowEntry: vi.fn(),
+  saveWorkflowConfig: vi.fn(() => ({})),
   workflowDefaults: vi.fn()
 }))
 vi.mock('@src/main/workflow/images', () => ({ readTicketImage: vi.fn(), ticketImageToOpen: vi.fn() }))
@@ -67,6 +66,7 @@ vi.mock('@src/main/workflow/write-sunset', () => ({ setFeatureSunset: vi.fn() })
 vi.mock('@src/main/workflow/write-ticket', () => ({ createTicket: vi.fn(), updateTicket: vi.fn() }))
 vi.mock('@src/main/workflow/repo-config', () => ({
   workflowConfigState: mocks.workflowConfigState,
+  workflowConfigWithEntry: async (...asked: unknown[]) => ({ state: await mocks.workflowConfigState(...asked) }),
   writeRepoConfig: mocks.writeRepoConfig
 }))
 vi.mock('@src/main/workflow/templates', () => ({

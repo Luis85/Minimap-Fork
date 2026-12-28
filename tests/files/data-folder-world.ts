@@ -5,6 +5,7 @@
  * Mit `open` ist alles gleich, nur liegt der Datenordner der Regel anderswo: Dieselbe Eingabe trifft dann gewöhnliche
  * Dateien und muss wirken. So belegt eine Abweisung etwas.
  */
+import { CREDENTIAL_FILES } from '../../src/shared/credential-files'
 import { lstat, mkdir, mkdtemp, readdir, readFile, readlink, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -35,6 +36,7 @@ type OtherCallers = Exclude<PathCaller['kind'], 'owner'>
 
 /** Je Art von Aufrufer außer dem Besitzer einer; eine neue Art ohne Eintrag scheitert beim Übersetzen. */
 const callers: { [Kind in OtherCallers]: (world: { data: string }) => Extract<PathCaller, { kind: string }> } = {
+  device: () => ({ kind: 'device' }),
   recipient: () => ({ kind: 'recipient' }),
   extension: () => ({ kind: 'extension' }),
   'minimap-agent': () => ({ kind: 'minimap-agent' }),
@@ -68,16 +70,28 @@ export async function linkTo(target: string, path: string): Promise<void> {
 
 /**
  * Legt `stored` (Eintrag → Inhalt) in den Datenordner und die Umgebung in Lage `situation` dazu. In der Lage `link`
- * und `beside` ist der erste Name jedes Eintrags ein Verweis, in `above` steht der Datenordner davor.
+ * und `beside` ist der erste Name jedes Eintrags ein Verweis, in `above` steht der Datenordner davor. `dataName`: sein
+ * Pfad unter dem Benutzerordner, etwa einer mit Leerzeichen wie auf macOS.
  */
 export async function dataFolderWorld(
   situation: Situation,
   stored: Readonly<Record<string, string>>,
-  { open = false, beside = {} }: { open?: boolean; beside?: Readonly<Record<string, string>> } = {}
+  {
+    open = false,
+    beside = {},
+    dataName = DATA_NAME,
+    credentials = []
+  }: {
+    open?: boolean
+    beside?: Readonly<Record<string, string>>
+    dataName?: string
+    /** Namen, die zusätzlich zur Vorgabe in der Liste der Zugangsdaten stehen (agenten-zugriff/73). */
+    credentials?: readonly string[]
+  } = {}
 ): Promise<DataFolderWorld> {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-datenordner-')))
   const home = join(root, 'home')
-  const data = join(home, DATA_NAME)
+  const data = join(home, dataName)
   const sandboxes = join(data, 'Sandboxes')
   const linked = situation === 'link' || situation === 'beside'
   const environment =
@@ -99,6 +113,7 @@ export async function dataFolderWorld(
   await write(environment, beside)
   const elsewhere = join(root, 'anderswo')
   const rule = createDataFolder({
+    credentialFiles: () => ({ ...CREDENTIAL_FILES, patterns: [...CREDENTIAL_FILES.patterns, ...credentials] }),
     places: realPlaces,
     platform: pathPlatform,
     personalFiles,
@@ -113,7 +128,7 @@ export async function dataFolderWorld(
     rule,
     files: { ...environmentFiles, dataFolder: rule },
     gitFiles: { ...nodeGitFiles, dataFolder: rule },
-    entry: (name) => entryPath(...(situation === 'above' ? [DATA_NAME] : []), name),
+    entry: (name) => entryPath(...(situation === 'above' ? dataName.split('/') : []), name),
     caller: (kind) => callers[kind]({ data }),
     dispose: () => rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })
   }

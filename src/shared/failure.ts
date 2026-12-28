@@ -74,7 +74,7 @@ const FAILURE_KINDS = [
   'elsewhere',
   /** Das Terminal der Session läuft nicht mehr. */
   'not-running',
-  /** Die Session oder ihr Ordner ist nicht mehr da. */
+  /** Die Session oder ihr Ordner ist nicht mehr da, oder das Fenster, das fragte: Dann liest es niemand. */
   'gone',
   /** Das Terminal zeigt nicht, was die App erwartet. */
   'not-ready',

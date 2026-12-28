@@ -21,9 +21,9 @@ vi.mock('@src/shared/plugins', async (original) => {
   return { corePlugins: [...corePlugins, probe] }
 })
 vi.mock('@src/shared/plugins/contracts', async (original) => {
-  const { corePluginsWithContract } = await original<typeof import('@src/shared/plugins/contracts')>()
+  const actual = await original<typeof import('@src/shared/plugins/contracts')>()
   const { operationProbe: probe } = await import('@tests/support/operation-probe')
-  return { corePluginsWithContract: [...corePluginsWithContract, probe] }
+  return { ...actual, corePluginsWithContract: [...actual.corePluginsWithContract, probe] }
 })
 vi.mock('@src/shared/plugins/messages', async (original) => {
   const actual = await original<typeof import('@src/shared/plugins/messages')>()

@@ -63,7 +63,10 @@ export const importFieldsSchema = v.object({
   sourceId: v.array(fieldName)
 })
 
-const typeTargetSchema = v.object({ level: v.picklist(importLevels), ticketType: v.optional(v.picklist(ticketTypes)) })
+export const typeTargetSchema = v.object({
+  level: v.picklist(importLevels),
+  ticketType: v.optional(v.picklist(ticketTypes))
+})
 
 /** Prüft eine Zuordnung vor dem Plan: Feldnamen ohne Leerraum außen. */
 export const importMappingSchema = v.object({
@@ -77,7 +80,7 @@ export const MAX_IMPORT_VALUES = 500
 /** So lang darf ein Typ- oder Statuswert in einer Zuordnung sein. */
 export const MAX_IMPORT_VALUE_LENGTH = 1000
 const boundedField = v.pipe(v.string(), v.minLength(1), v.maxLength(200))
-const boundedValue = v.pipe(v.string(), v.maxLength(MAX_IMPORT_VALUE_LENGTH))
+export const boundedValue = v.pipe(v.string(), v.maxLength(MAX_IMPORT_VALUE_LENGTH))
 
 /** Die Felder mit Grenzen und ohne Umformung (`importFieldsSchema` trimmt). */
 export const boundedImportFieldsSchema = v.object({

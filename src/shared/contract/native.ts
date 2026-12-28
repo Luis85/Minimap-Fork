@@ -1,4 +1,6 @@
-import { remoteInfo, remotePending, remoteSettings, remoteUnsaved } from '../remote'
+import { devicesActivity } from '../agent-api/operations/manage-paired-devices'
+import { operationRequest } from './operation-request'
+import { remoteInfo, remoteStock, remoteSettings, remoteUnsaved } from '../remote'
 import { verificationRequest, verificationOutcome } from '../sessions/native-verification'
 import * as v from 'valibot'
 import {
@@ -117,6 +119,7 @@ const draft = v.strictObject({
 export type NativeDraft = v.InferOutput<typeof draft>
 
 export const native = {
+  deviceActivity: operationRequest(devicesActivity),
   remote: request('native.remote', {
     in: remoteSettings,
     out: v.union([
@@ -124,8 +127,17 @@ export const native = {
       remoteUnsaved,
       /** `right-not-granted`: Ein Recht ließ sich nicht speichern und gilt nicht; die Freigabe läuft weiter. */
       v.strictObject({
-        ...remotePending,
-        reason: v.picklist(['certificate', 'network', 'unbuilt', 'unavailable', 'off', 'right-not-granted'])
+        ...remoteStock,
+        reason: v.picklist([
+          'certificate',
+          'certificate-changed',
+          'certificate-not-saved',
+          'network',
+          'unbuilt',
+          'unavailable',
+          'off',
+          'right-not-granted'
+        ])
       })
     ])
   }),

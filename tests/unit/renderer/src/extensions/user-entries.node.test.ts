@@ -173,6 +173,35 @@ describe('userEntries (erweiterungen/10)', () => {
     expect(values({ grenze: 0 })?.find(([key]) => key === 'grenze')).toEqual(['grenze', 3])
   })
 
+  it('zeigt Definitionen der Schicht mit vorhandenem Bedienelement; die übrigen Arten stehen nicht da (erweiterungen/52)', () => {
+    const own = { scope: 'app', title: 'label' }
+    const manifest = {
+      ...zaehler,
+      settings: {
+        an: { ...own, kind: 'toggle', default: true, rights: true, strictest: false },
+        farbe: { ...own, kind: 'color', default: '#336699' },
+        takt: { ...own, kind: 'slider', min: 1, max: 9, default: 3 },
+        art: { ...own, kind: 'choice', default: 'k', options: [{ value: 'k', title: 'openOnly' }, { value: 'l' }] },
+        token: { ...own, kind: 'secret' },
+        liste: { ...own, kind: 'list', default: [], item: { kind: 'text' } },
+        leer: { ...own, kind: 'text', nullable: true, default: null }
+      }
+    }
+    const read = readUserExtensions([{ id: 'zaehler', place: 'user', state: { kind: 'ready' }, manifest }])
+    const values = { zaehler: { farbe: '#000000', takt: 99 } }
+    const label = { en: 'Label' }
+    const options = [
+      { value: 'k', label: { en: 'Open only', de: 'Nur offene' } },
+      { value: 'l', label: { en: 'l' } }
+    ]
+    expect(userEntries(read, { disabled: [], core: [], values, language: 'de' })[0]?.settings).toEqual([
+      { key: 'an', label, kind: 'boolean', value: false },
+      { key: 'farbe', label, kind: 'text', value: '#000000' },
+      { key: 'takt', label, kind: 'number', value: 3, min: 1, max: 9 },
+      { key: 'art', label, kind: 'choice', value: 'k', options }
+    ])
+  })
+
   it('nach einer Änderung im Ordner: nicht vertraut, mit „neu“ oder „geändert“ für die Frage (erweiterungen/11)', () => {
     const hash = 'a'.repeat(64)
     const changed = readUserExtensions([

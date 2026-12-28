@@ -1,7 +1,10 @@
 // Die eine Frage nach Minimaps Datenordner (agenten-zugriff/65) gegen echte Ordner und Verweise.
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
 import { mkdir, readFile, rename, symlink, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { realPlaces } from '@src/main/adapters/node-files/real-places'
+import { pathPlatform } from '@src/main/adapters/platform'
 import { createDataFolder } from '@src/main/data-folder'
 import { APP_FILES } from '@src/main/ports/app-data'
 import type { RealPlace } from '@src/main/ports/real-places'
@@ -155,6 +158,58 @@ describe('die Funde einer Suche', () => {
   })
 })
 
+describe('viele Dateien eines Ordners im Repository', () => {
+  it.each(['above', 'inside', 'link', 'beside'] as const)('antwortet wie die einzelne Frage: %s', async (situation) => {
+    const { data, sandboxes, environment, rule, caller } = await worldOf(situation, STORED)
+    await mkdir(join(sandboxes, 'eins'), { recursive: true })
+    await mkdir(join(environment, 'src'), { recursive: true })
+    await writeFile(join(environment, 'src', 'a.ts'), 'a')
+    await linkTo(data, join(environment, 'src', 'hinein'))
+    await linkTo(environment, join(sandboxes, 'zurueck'))
+    if (!windows) await symlink(join(data, 'fehlt'), join(environment, 'src', 'leer'))
+    const names = ['a.ts', 'hinein', 'leer', 'fehlt', DATA_NAME, 'a.md', 'ablage', 'Sandboxes', 'eins', 'zurueck', '..']
+    const folders = ['', 'src', 'weg/tief', 'ablage', DATA_NAME, `${DATA_NAME}/ablage`, `${DATA_NAME}/Sandboxes`]
+    for (const kind of [...OTHER_CALLERS, 'owner' as const]) {
+      const who = kind === 'owner' ? { kind } : caller(kind)
+      for (const folder of folders) {
+        const ask = await rule.closedInRepositoryFolder(environment, folder, who)
+        for (const name of names) {
+          const single = await rule.closedInRepository(environment, `${folder}/${name}`, who)
+          expect([kind, folder, name, await ask(name)]).toEqual([kind, folder, name, single])
+        }
+      }
+    }
+  })
+
+  it('löst den Ordner einmal auf, gleich wie viele Dateien er hat', async () => {
+    const { environment, data, sandboxes } = await worldOf('above', STORED)
+    const placeOf = vi.fn(realPlaces.placeOf)
+    const linksIn = vi.fn(realPlaces.linksIn)
+    const rule = createDataFolder({
+      credentialFiles: () => CREDENTIAL_FILES,
+      ...{ places: { ...realPlaces, placeOf, linksIn }, platform: pathPlatform, personalFiles: [] },
+      ...{ folder: data, sandboxes }
+    })
+    const ask = await rule.closedInRepositoryFolder(environment, 'neu', RECIPIENT)
+    for (let at = 0; at < 20_000; at++) expect(ask(`${at}.txt`)).toBe(false)
+    // Der Ordner selbst, der Datenordner und der der Sandboxes.
+    expect(placeOf).toHaveBeenCalledTimes(3)
+    expect(linksIn).toHaveBeenCalledTimes(1)
+  })
+
+  it('fragt jeden Namen einzeln, wenn sich der Ordner nicht lesen lässt', async () => {
+    const { environment, data, sandboxes } = await worldOf('above', STORED)
+    await linkTo(data, join(environment, 'hinein'))
+    const rule = createDataFolder({
+      credentialFiles: () => CREDENTIAL_FILES,
+      ...{ places: { ...realPlaces, linksIn: async () => undefined }, platform: pathPlatform, personalFiles: [] },
+      ...{ folder: data, sandboxes }
+    })
+    const ask = await rule.closedInRepositoryFolder(environment, '', RECIPIENT)
+    expect([await ask('hinein'), await ask('a.ts')]).toEqual([true, false])
+  })
+})
+
 describe('die persönlichen Whiteboards', () => {
   it.each([
     ['whiteboards', true],
@@ -206,6 +261,7 @@ describe('die Schreibung', () => {
     const { realPlaces } = await import('@src/main/adapters/node-files/real-places')
     const { pathPlatform } = await import('@src/main/adapters/platform')
     const rule = createDataFolder({
+      credentialFiles: () => CREDENTIAL_FILES,
       personalFiles: [],
       places: realPlaces,
       platform: pathPlatform,
@@ -229,8 +285,13 @@ describe('die Schreibung', () => {
 describe('ohne Kennungen des Dateisystems', () => {
   const place = (path: string, missing = 0): RealPlace => ({ path, ids: [undefined], missing })
   const rule = createDataFolder({
+    credentialFiles: () => CREDENTIAL_FILES,
     personalFiles: [],
-    places: { placeOf: async (path) => (path.includes('unklar') ? undefined : place(path)) },
+    places: {
+      ...realPlaces,
+      placeOf: async (path) => (path.includes('unklar') ? undefined : place(path)),
+      linksIn: async () => []
+    },
     platform: 'darwin',
     folder: '/Users/a/Minimap',
     sandboxes: '/Users/a/Minimap/Sandboxes'

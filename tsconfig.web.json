@@ -7,6 +7,7 @@
   "include": [
     "src/renderer/src/**/*.ts",
     "src/renderer/src/**/*.vue",
+    "src/main/build-env.d.ts",
     "src/shared/**/*.ts",
     "tests/unit/**/*.ts",
     "tests/support/**/*.ts",
@@ -30,7 +31,10 @@
     "tests/support/board-faces.ts",
     "tests/support/board-gate.ts",
     "tests/support/board-writers.ts",
+    "tests/support/device-stock.ts",
+    "tests/support/extension-settings.ts",
     "tests/support/extension-tools-server.ts",
+    "tests/support/pull-request-world.ts",
     "tests/support/review-route.ts",
     "tests/support/review-write-examples.ts",
     "tests/support/reviewed-ticket.ts",

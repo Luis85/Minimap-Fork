@@ -4,13 +4,13 @@ import { acceptedReview } from '@src/main/git'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
 import { APP_FILES } from '@src/main/ports/app-data'
-import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
+import { routeWorkflow } from '@src/main/ipc/routes/workflow'
 import { createWorkflowReader } from '@src/main/workflow/read'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakePage } from '@tests/fakes/connection'
-import { withReviewReading } from '@tests/support/review-route'
+import { withReviewReading, type ReviewRouteParts } from '@tests/support/review-route'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakeReviewThreads, uid } from '@tests/fakes/review-threads'
 
@@ -38,7 +38,7 @@ async function interrupted() {
     ...workflowStores(appData),
     registry: { environmentOf: () => ({ path: root, name: 'Test' }) },
     board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }
-  } as unknown as WorkflowParts
+  } as unknown as ReviewRouteParts
   const route = routeHarness<Page>((router) => routeWorkflow(router, withReviewReading(parts)))
   const notesNow = async () => {
     const state = await route.call(workflow.reviewNotes, path, sender)
@@ -105,7 +105,7 @@ it('lässt eine liegengebliebene Vormerkung keine neue Rückgabe sperren', async
 
 it('nennt eine noch nicht zugestellte Frage im verknüpften Prüfchat als eigenen Grund', async () => {
   const { route, sender, notes, files } = await interrupted()
-  const parts = route.parts as WorkflowParts
+  const parts = route.parts as ReviewRouteParts
   const id = uid(2)
   // Die Zustellung der Frage blieb offen: Die Verknüpfung hält sie als `pending` (erweiterungen/27).
   const pending = { path, recipient: 'agent:tester', body: 'Frage', requestId: uid(3) }
@@ -115,7 +115,7 @@ it('nennt eine noch nicht zugestellte Frage im verknüpften Prüfchat als eigene
     sessions: async () => [],
     review: acceptedReview(parts.reviewProfile.files),
     trees: {
-      linkedFolders: async () => [],
+      everyLinkedFolder: async () => [],
       viewsOf: () => [],
       details: vi.fn(),
       reviewDiff: vi.fn(),
