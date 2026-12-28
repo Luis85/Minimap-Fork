@@ -247,3 +247,125 @@ it('ohne Abschalten geht ein doppelt angeforderter Auftrag genau einmal hinaus',
   expect(journal.of(env)).toMatchObject([{ id, state: 'sent' }])
   inactive()
 })
+
+it.each(['hold', 'discard'] as const)('%s beendet auch die laufende Vorprüfung eines wartenden Auftrags', async (action) => {
+  const { queue, send, deliver, listedNow, sessionsOf, written, beginTyping, inactive } = setup()
+  listedNow.mockResolvedValue({ status: 'running', location: 'background' })
+  expect(await send()).toEqual({ ok: true, state: 'waiting' })
+  const check = deferred<typeof recipients>()
+  sessionsOf.mockReturnValue(check.promise)
+  const sending = deliver()
+  const state = action === 'hold' ? 'held' : 'discarded'
+  expect(queue[action](env, id)).toEqual({ ok: true, state })
+  inactive()
+  listedNow.mockResolvedValue(free)
+  check.resolve(recipients)
+  expect(await sending).toEqual({ ok: true, state })
+  expect(queue.of(env)).toMatchObject([{ id, state }])
+  expect(beginTyping).not.toHaveBeenCalled()
+  expect(written).toEqual([])
+  inactive()
+})
+
+it('die alte Vorprüfung entfernt beim Aufräumen nicht den nächsten Klick', async () => {
+  const { queue, send, deliver, listedNow, sessionsOf, written, inactive } = setup()
+  listedNow.mockResolvedValue({ status: 'running', location: 'background' })
+  expect(await send()).toEqual({ ok: true, state: 'waiting' })
+  const previous = queue.runningKeys()
+  const oldCheck = deferred<typeof recipients>()
+  const newCheck = deferred<typeof recipients>()
+  sessionsOf.mockReturnValueOnce(oldCheck.promise).mockReturnValueOnce(newCheck.promise)
+  const first = deliver()
+  expect(queue.hold(env, id)).toEqual({ ok: true, state: 'held' })
+  const second = deliver()
+  const current = queue.runningKeys()
+  expect(current).toHaveLength(1)
+  expect(current).not.toEqual(previous)
+  listedNow.mockResolvedValue(free)
+  oldCheck.resolve(recipients)
+  expect(await first).toEqual({ ok: true, state: 'held' })
+  expect(queue.runningKeys()).toEqual(current)
+  expect(queue.of(env)).toMatchObject([{ id, state: 'held' }])
+  expect(written).toEqual([])
+  newCheck.resolve(recipients)
+  expect(await second).toEqual({ ok: true, state: 'sent' })
+  expect(written).toEqual([prompt, '\r'])
+  inactive()
+})
+
+it.each(['Verweis', 'Enter'] as const)('erneutes Senden vor dem %s wartet auf die vorige Eingabe', async (step) => {
+  const { queue, held, deliver, listedNow, listedAfresh, pause, changed, beginTyping, endTyping, written, inactive } = setup()
+  held()
+  const entered = deferred<void>()
+  const release = deferred<void>()
+  const wait = async () => {
+    entered.resolve()
+    await release.promise
+  }
+  if (step === 'Verweis') {
+    listedAfresh.mockImplementationOnce(async () => {
+      await wait()
+      return free
+    })
+  } else pause.mockImplementationOnce(wait)
+  const first = deliver()
+  expect(await Promise.race([entered.promise, first])).toBeUndefined()
+  const previous = queue.runningKeys()
+  expect(queue.hold(env, id)).toEqual({ ok: true, state: 'held' })
+  expect(queue.runningKeys()).toEqual([])
+
+  const waiting = deferred<void>()
+  changed.mockImplementationOnce(() => waiting.resolve())
+  const nextEntered = deferred<void>()
+  const nextCheck = deferred<ListedNow>()
+  listedAfresh.mockImplementation(() => {
+    nextEntered.resolve()
+    return nextCheck.promise
+  })
+  const second = deliver()
+  const current = queue.runningKeys()
+  expect(current).toHaveLength(1)
+  expect(current).not.toEqual(previous)
+  expect(await Promise.race([waiting.promise, second])).toBeUndefined()
+  expect(queue.of(env)).toMatchObject([{ id, state: 'waiting' }])
+  expect(beginTyping).toHaveBeenCalledOnce()
+  expect(endTyping).not.toHaveBeenCalled()
+
+  release.resolve()
+  expect(await first).toEqual({ ok: true, state: 'held' })
+  expect(await Promise.race([nextEntered.promise, second])).toBeUndefined()
+  expect(queue.runningKeys()).toEqual(current)
+  expect(endTyping).toHaveBeenCalledOnce()
+  expect(written).toEqual(step === 'Verweis' ? [] : [prompt])
+  // Nach diesem Versuch soll das automatische Nachsehen keine weitere Eingabe beginnen.
+  listedNow.mockResolvedValue({ status: 'running', location: 'background' })
+  nextCheck.resolve(free)
+  if (step === 'Verweis') {
+    expect(await second).toEqual({ ok: true, state: 'sent' })
+    expect(written).toEqual([prompt, '\r'])
+  } else {
+    // Der alte Verweis steht noch in der Eingabe. Der neue Versuch sendet ihn nicht ab.
+    expect(await second).toEqual({ ok: true, state: 'waiting' })
+    expect(queue.runningKeys()).toEqual(current)
+    expect(written).toEqual([prompt])
+    expect(queue.hold(env, id)).toEqual({ ok: true, state: 'held' })
+  }
+  expect(beginTyping).toHaveBeenCalledTimes(2)
+  expect(endTyping).toHaveBeenCalledTimes(2)
+  inactive()
+})
+
+it('nach abgeschicktem Enter führt ein erneuter Klick bei der Freigabe zu keiner zweiten Eingabe', async () => {
+  const { queue, held, deliver, endTyping, written, journal, inactive } = setup()
+  held()
+  let retry: ReturnType<typeof deliver> | undefined
+  endTyping.mockImplementationOnce(() => {
+    queue.hold(env, id)
+    retry = deliver()
+  })
+  expect(await deliver()).toEqual({ ok: true, state: 'sent' })
+  expect(await retry).toEqual({ reason: 'gone' })
+  expect(written).toEqual([prompt, '\r'])
+  expect(journal.of(env)).toMatchObject([{ id, state: 'sent' }])
+  inactive()
+})
