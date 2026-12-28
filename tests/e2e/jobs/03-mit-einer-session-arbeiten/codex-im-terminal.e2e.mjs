@@ -1,9 +1,14 @@
 // Job 03 „Mit einer Session arbeiten“, Use Case 10 (job.md). „Terminal“ steht für Codex ohne Schalter in den
 // Einstellungen zur Wahl, auf jedem System (mehrere-konten/15). Statt Codex startet der E2E-Build tests/e2e/fixtures/direct-agent.cjs mit denselben Argumenten wie die App
 // (tests/e2e/build/main.ts): Es schreibt seine Argumente als `ARGS-<base64>` und je Enter `PTY-<pid>-<n>`.
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { projectName } from '../../fixtures/fixtures.mjs'
+import { host } from '../../support/driver.mjs'
+import { openTile, terminalInput as sessionInput, terminalText, tileOf } from './ausgangslage.mjs'
 import { Key, byRole, expect, find, findAll, inPage, keys, page, test } from '../../support/harness.mjs'
 import { joinedBuffer } from '../../support/terminal-text.mjs'
-import { backToGrid } from '../../support/shared.mjs'
+import { backToGrid, expectWindows, showStartPage, startTitle } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 
 // Ein Auftrag, den eine Shell zerlegen oder auswerten würde.
@@ -21,6 +26,17 @@ const kept = () => inPage(() => window.minimap.shell.kept())
 /** Die PID des Prozesses im Terminal, aus seiner ersten Zeile. */
 const pidOf = async () => /PTY-(\d+)-0/.exec(await output())?.[1]
 
+// Die PID belegt die Antwort desselben Prozesses. Das Protokoll erfasst auch einen zweiten, nicht angezeigten Start.
+async function directStarts(since) {
+  const log = await readFile(join(await host.paths.logs(), 'main.log'), 'utf8')
+  return log
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line))
+    .filter(({ at, operation, kind }) => Date.parse(at) >= since && operation === 'terminal.start' && kind === 'direct')
+    .map(({ terminal }) => terminal)
+}
+
 async function pressEnter() {
   await terminalInput().focus()
   await keys(Key.Enter)
@@ -29,8 +45,7 @@ async function pressEnter() {
 nordlicht(({ openProject }) => {
   test.describe('Mit einer Session arbeiten › Codex im Terminal starten', () => {
     test.afterEach(async () => {
-      // Scheitert die Journey vor dem Schließen, liefe Codex weiter (es kennt kein `exit`), und das
-      // Schließen des Fensters fragte nach ihm: Der Hauptprozess schließt jedes Terminal des Fensters.
+      // Das Testprogramm kennt kein `exit`. Ein weiterhin geöffneter Shell-Tab hält sonst die PTY im Kern.
       await inPage(async () => {
         for (const { terminalId } of await window.minimap.shell.kept()) window.minimap.terminal.close({ terminalId })
       }).catch(() => undefined)
@@ -81,7 +96,7 @@ nordlicht(({ openProject }) => {
 
       await test.step('Neu laden: das Terminal steht wieder vorn, mit seiner Ausgabe', async () => {
         await page().reload()
-        // Die Tabs kommen wieder, wie sie waren (app-rahmen/95); das Terminal gehört weiter dem Fenster.
+        // Die Tabs kommen wieder, wie sie waren (app-rahmen/95); der Kern hält das Terminal.
         await expect(terminalPane()).toBeVisible()
         await expect.poll(output).toContain(`PTY-${pid}-1`)
       })
@@ -110,6 +125,55 @@ nordlicht(({ openProject }) => {
         await byRole('button', /^Terminal schließen/, byRole('dialog', / läuft noch\. Schließen\?$/)).click()
         await expect(terminalTiles()).toHaveCount(0)
         await expect.poll(kept).toEqual([])
+      })
+    })
+
+    test('Nordlicht erneut öffnen zeigt den Puffer und verbindet dasselbe Codex-Terminal', async () => {
+      const first = await openProject()
+      const since = Date.now()
+      await byRole('button', 'Mit Optionen').click()
+      await byRole('combobox', 'Anbieter', newSessionDialog()).selectOption({ label: 'Codex' })
+      await expect(byRole('combobox', 'Session-Art', newSessionDialog())).toHaveValue('terminal:codex')
+      await byRole('textbox', /^Erste Nachricht/, newSessionDialog()).fill(prompt)
+      await byRole('button', /^Starten/, newSessionDialog()).click()
+      await expect.poll(pidOf).toMatch(/^\d+$/)
+      const pid = await pidOf()
+      const [tab] = await kept()
+      expect(tab).toMatchObject({ agent: 'codex', ended: false })
+      const terminalId = tab?.terminalId
+      await pressEnter()
+      await expect.poll(output).toContain(`PTY-${pid}-1`)
+
+      await test.step('Projektfenster schließen, die Startseite bleibt offen', async () => {
+        await backToGrid()
+        await expect(terminalTiles()).toHaveCount(1)
+        await showStartPage()
+        await host.window.close(projectName)
+        await expectWindows(startTitle)
+        await expect.poll(() => first.isClosed()).toBe(true)
+      })
+
+      await test.step('Nordlicht neu öffnen, die Session ohne Fenster läuft weiter', async () => {
+        await openProject()
+        await expect(tileOf('codex')).toHaveCount(1)
+        await expect(tileOf('codex')).toContainText('läuft')
+        await expect(tileOf('codex')).toContainText('Ohne Fenster')
+        await openTile('codex').click()
+        await expect.poll(() => terminalText()).toContain(`PTY-${pid}-1`)
+      })
+
+      await test.step('Enter nach dem Puffer, derselbe Prozess zählt weiter', async () => {
+        await sessionInput().focus()
+        await keys(Key.Enter)
+        await expect.poll(() => terminalText()).toContain(`PTY-${pid}-2`)
+        await expect.poll(() => directStarts(since)).toEqual([terminalId])
+      })
+
+      await test.step('Session beenden und die Rückfrage bestätigen', async () => {
+        await backToGrid()
+        await byRole('button', 'Session beenden', tileOf('codex')).click()
+        await byRole('button', 'Beenden', byRole('alertdialog', '„codex“ beenden?')).click()
+        await expect(tileOf('codex')).toHaveCount(0)
       })
     })
   })

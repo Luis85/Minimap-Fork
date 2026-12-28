@@ -232,6 +232,15 @@ Datei: `codex-im-terminal.e2e.mjs` (übernommen von testing/58, Fall `70-codex-t
 11. Enter → derselbe Prozess zählt `PTY-<pid>-2`.
 12. „Weitere Aktionen“ › „Terminal schließen“, bestätigen → kein Terminal mehr, auch nicht im Hauptprozess.
 
+### Journey: Nordlicht erneut öffnen zeigt den Puffer und verbindet dasselbe Codex-Terminal
+
+1. Codex als Terminal starten und Enter drücken. Das Programm zählt `PTY-<pid>-1`.
+2. Ins Raster wechseln, die Startseite öffnen und das Projektfenster schließen. Die Startseite bleibt offen.
+3. Nordlicht wieder öffnen. Die Session zeigt „läuft“ und „Ohne Fenster“.
+4. Die Session öffnen. Das Terminal zeigt die bisherige Ausgabe.
+5. Enter drücken. Derselbe Prozess zählt `PTY-<pid>-2`. Das Protokoll enthält genau einen direkten PTY-Start.
+6. Im Raster „Session beenden“ wählen und bestätigen. Die Kachel verschwindet.
+
 ## 11. Mit Ollama arbeiten
 
 Datei: `mit-ollama-arbeiten.e2e.mjs` (ollama-integration/08)
