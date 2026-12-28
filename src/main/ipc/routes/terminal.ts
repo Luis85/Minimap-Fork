@@ -88,16 +88,14 @@ function checkDirectAttach(
       : undefined
   if (!root || !prepared) return notInBackground()
   const permission = () =>
-    prepared.reservation && !prepared.reservation.current()
-      ? notInBackground()
-      : attachFailure(
-          dependencies.terminalAllowed,
-          environmentOfAsking()?.path,
-          root,
-          prepared.cwd,
-          launch?.model,
-          prepared.instanceId
-        )
+    attachFailure(
+      dependencies.terminalAllowed,
+      environmentOfAsking()?.path,
+      root,
+      prepared.cwd,
+      launch?.model,
+      prepared.instanceId
+    )
   const refused = permission()
   if (refused) {
     prepared.reservation?.dispose()

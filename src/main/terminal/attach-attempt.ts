@@ -121,6 +121,8 @@ export function attachAttempt({ attempt, steps, dispatch, forget, admit, busy }:
             // Auch nach dem Warten auf das Ende der alten PTY gelten die aktuellen Regeln.
             const failure = target.context.permission?.()
             if (failure) return finish(() => resolve({ ok: false, failure }))
+            const pending = target.context.reservation
+            if (pending && !pending.current()) return finish(() => resolve(notAttached))
             const attached = admit(target.context, generation)
             if (attached) finish(() => resolve(attached))
           } catch (error) {
