@@ -47,6 +47,7 @@ export function createHandoffPreparation(live: ReadonlyMap<string, { key: symbol
         return result
       } catch (error) {
         if (disposed()) return stopped
+        if (work.decision) return { ok: true, state: work.decision }
         throw error
       } finally {
         if (preparing.get(id) === work) preparing.delete(id)

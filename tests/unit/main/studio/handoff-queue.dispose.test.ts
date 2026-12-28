@@ -369,3 +369,56 @@ it('nach abgeschicktem Enter führt ein erneuter Klick bei der Freigabe zu keine
   expect(journal.of(env)).toMatchObject([{ id, state: 'sent' }])
   inactive()
 })
+
+/** Beim Freigeben der alten Eingabe scheitert noch ihre Abfrage vor dem Verweis. */
+async function failingCheck() {
+  const test = setup()
+  test.held()
+  const entered = deferred<void>()
+  const release = deferred<void>()
+  test.listedAfresh.mockImplementationOnce(async () => {
+    entered.resolve()
+    await release.promise
+    throw new Error('Alte Abfrage')
+  })
+  const first = test.deliver()
+  expect(await Promise.race([entered.promise, first])).toBeUndefined()
+  return { ...test, first, release }
+}
+
+it.each([false, true])('erneutes Senden erbt keinen alten Fehler, eigene Abfrage scheitert = %s', async (fails) => {
+  const { queue, first, release, deliver, listedAfresh, changed, endTyping, written, inactive } = await failingCheck()
+  expect(queue.hold(env, id)).toEqual({ ok: true, state: 'held' })
+  const waiting = deferred<void>()
+  changed.mockImplementationOnce(() => waiting.resolve())
+  const error = new Error('Neue Abfrage')
+  if (fails) listedAfresh.mockRejectedValueOnce(error)
+  const second = deliver()
+  expect(await Promise.race([waiting.promise, second])).toBeUndefined()
+  expect(endTyping).not.toHaveBeenCalled()
+  const results = Promise.allSettled([first, second])
+  release.resolve()
+  const [previous, current] = await results
+  expect(previous).toEqual({ status: 'fulfilled', value: { ok: true, state: 'held' } })
+  expect(endTyping).toHaveBeenCalledTimes(2)
+  if (fails) {
+    expect(current).toEqual({ status: 'rejected', reason: error })
+    expect(written).toEqual([])
+    queue.dispose()
+  } else {
+    expect(current).toEqual({ status: 'fulfilled', value: { ok: true, state: 'sent' } })
+    expect(written).toEqual([prompt, '\r'])
+  }
+  inactive()
+})
+
+it('eine verspätete Ausnahme ändert am Verwerfen nichts', async () => {
+  const { queue, first, release, endTyping, written, inactive } = await failingCheck()
+  expect(queue.discard(env, id)).toEqual({ ok: true, state: 'discarded' })
+  release.resolve()
+  expect(await first).toEqual({ ok: true, state: 'discarded' })
+  expect(queue.of(env)).toMatchObject([{ id, state: 'discarded' }])
+  expect(endTyping).toHaveBeenCalledExactlyOnceWith(session)
+  expect(written).toEqual([])
+  inactive()
+})

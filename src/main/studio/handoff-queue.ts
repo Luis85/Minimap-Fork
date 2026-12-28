@@ -92,6 +92,7 @@ const LOOK_EVERY_MS = 150
 const POLL_MS = 1_000
 
 type Typed = 'sent' | 'wait' | 'stuck'
+type Waiting = { environment: AbsolutePath; key: symbol }
 
 /** Der Ordner des Fensters relativ zum Arbeitsordner einer Session im Worktree, mit `/` (D33). */
 const windowFrom = (cwd: string, environment: AbsolutePath): string => relative(cwd, environment).split(sep).join('/')
@@ -99,11 +100,11 @@ const windowFrom = (cwd: string, environment: AbsolutePath): string => relative(
 export function createHandoffQueue(parts: HandoffQueueParts) {
   const { journal, log } = parts
   /** Was in diesem Lauf der App wartet, nach Auftrags-ID; nur das geht von selbst hinaus (N5). */
-  const live = new Map<string, { environment: AbsolutePath; key: symbol }>()
+  const live = new Map<string, Waiting>()
   let disposed = false
   const { prepare, preparing, cancel, runningKeys } = createHandoffPreparation(live, () => disposed)
   /** Der laufende Versuch je Auftrag: Nie zwei zugleich, sonst tippte die App den Verweis zweimal. */
-  const inflight = new Map<string, Promise<boolean>>()
+  const inflight = new Map<string, { waiting: Waiting; job: Promise<boolean> }>()
   /** Was in diesem Lauf gilt, aber nicht ins Journal kam: nach Enter „Gesendet“, nie ein zweites Tippen. */
   const unsaved = new Map<string, HandoffState>()
   /** Dateien dieses Laufs, deren Eintrag im Journal scheiterte: Ein zweites „Senden“ übernimmt sie, wenn sie passen. */
@@ -192,9 +193,7 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
   }
 
   /** Versucht einen wartenden Auftrag zuzustellen. `true`: erledigt (gesendet oder nicht mehr wartend). */
-  async function attemptNow(id: string): Promise<boolean> {
-    const waiting = live.get(id)
-    if (!waiting) return true
+  async function attemptNow(id: string, waiting: Waiting): Promise<boolean> {
     const { environment } = waiting
     // Nach „Zurückhalten“ kann unter derselben ID schon ein anderer Versuch warten.
     const current = () => live.get(id) === waiting
@@ -229,19 +228,25 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
    * und danach selbst versuchen (Senden, Fortsetzen); sonst überspringen (Nachsehen).
    */
   async function attempt(id: string, join = false): Promise<boolean> {
+    const waiting = live.get(id)
+    if (!waiting) return true
     const running = inflight.get(id)
     if (running) {
       if (!join) return false
-      const waiting = live.get(id)
-      await running
+      try {
+        await running.job
+      } catch (error) {
+        // Nach erneutem Senden warten wir nur auf die Freigabe der alten Eingabe.
+        if (running.waiting === waiting) throw error
+      }
       if (live.get(id) !== waiting || inflight.has(id)) return false
     }
-    const job = attemptNow(id)
-    inflight.set(id, job)
+    const job = attemptNow(id, waiting)
+    inflight.set(id, { waiting, job })
     try {
       return await job
     } finally {
-      if (inflight.get(id) === job) inflight.delete(id)
+      if (inflight.get(id)?.job === job) inflight.delete(id)
     }
   }
 
