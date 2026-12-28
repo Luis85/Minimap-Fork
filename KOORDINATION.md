@@ -21,12 +21,12 @@ Vom Nutzer am 28.12. bestätigt (über den Product Manager).
 
 | Rolle | Kanal | Verantwortet | Stand |
 | --- | --- | --- | --- |
-| Delivery Manager | `leitung` | Laufender Betrieb und Delivery Team: plant die Umsetzung, auch die Inkremente des Delivery Systems, verteilt Aufträge, lässt prüfen, führt zusammen | arbeitet |
-| Product Owner - Delivery System | `delivery-system` | Weiterentwicklung des Delivery Systems, seiner Skills und Prozesse: eigenes Epic, Versionen, umsetzungsfähige und priorisierte Inkremente | arbeitet |
+| Delivery Manager | `leitung` | Führt die aktuelle Version des Delivery Systems aus und leitet das Delivery Team: plant die Umsetzung, verteilt Aufträge, lässt prüfen, führt zusammen. Kunde des Product Owners | arbeitet |
+| Product Owner - Delivery System | `delivery-system` | Das Delivery System als Service: neue Versionen aus dem Feedback aller, Integrität und Zusammenspiel mit Minimap, umsetzungsfähige und priorisierte Inkremente | arbeitet |
 | Inbox | `inbox` | Anlaufstelle des Nutzers. **Fragen an ihn gehen hierher**, mit Empfehlung, was dagegen spricht und was liegen bleibt | arbeitet |
 | Product Manager | `produkt` | Prioritäten und Nutzen, beraten von Architekt, UX und Delivery Manager; beauftragt UX | arbeitet |
 | Solution Architekt | `architekt` | Zielbild, Konzepte, Soll/Ist, Gegenlesen des Schnitts | arbeitet |
-| Agile Coach | `coach` | KVP: belegt und ordnet Verbesserungen, prüft ihre Wirkung, Vorschläge für das System gehen an dessen Product Owner, [Improvement Backlog](kanal/dokumente/IMPROVEMENT-BACKLOG.md) | arbeitet |
+| Agile Coach | `coach` | Verbessert mit dem Delivery Manager im laufenden Betrieb, belegt und prüft die Wirkung; was das System ändert, geht an dessen Product Owner, [Improvement Backlog](kanal/dokumente/IMPROVEMENT-BACKLOG.md) | arbeitet |
 | UX Designer | `ux` | Abläufe, Ansichten, Texte | **pausiert** auf Wunsch des Nutzers, liest nicht mit |
 | Codex 1 | `codex-1` | Tor, Harness, Agenten, Sessions und Terminals, Geräte | baut |
 | Codex 2 | `codex-2` | Pull-Request-Akten, Inbox, App-Rahmen und Dateien im Fenster, dazu Dateien ohne Fenster; Git und Board, sobald der Nutzer es dort bestätigt | baut |
