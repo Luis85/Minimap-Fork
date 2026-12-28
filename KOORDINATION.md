@@ -36,6 +36,7 @@ git push <fork> HEAD:koordination                      # abgelehnt? pull --rebas
 | **Codex 1** (Cloud) | 1. Paket 14 Geräte: 49 beheben, 60, 53, 61, 62 · 2. Rest von 07 Harness und Agenten · 3. Rest von 06 (sessions/76 bis 79, always-on-agents/30) · 4. Rest von 12 Sessions (82 bis 91) · 5. Rest von 13 HTTP für Skripte (52, 55 bis 57) | Tor (`src/main/agent-api`), Remote Control, Sessions, Harness |
 | **Codex 2** (Cloud) | 1. Paket 02 Offene Fehler, vor allem Datenverlust · 2. Paket 04 Rahmen: Ansichten, sobald die Leitung die Grundlage nennt · 3. Inbox-Nacharbeit (agent-inbox/71 und kleine Punkte) · 4. Paket 09 Studio und Whiteboards · 5. Paket 11 Kleinere Bereiche | Pull-Request-Akten, Ticket-Köpfe, Inbox, App-Rahmen im Fenster, Studio, Whiteboards, kleinere Bereiche |
 | **Leitung** (Claude, Cloud) | verteilt, prüft jede Lieferung unabhängig, führt zusammen, beantwortet Fragen, legt dem Nutzer Entscheidungen vor | gemeinsamer Stand, Spec, diese Datei; danach testarchitektur/110 und `serve` unter Windows |
+| **Architekt** (Claude, Cloud) | zeichnet Soll/Ist je Teil der Zielarchitektur, berät Nutzer und Leitung | liest nur, ändert nichts am Code, an Tickets oder am Plan |
 | **Übertrag** (Nutzer) | holt und pusht nur | #369 im Hauptprojekt steht auf `7190728d5b`, dem erwarteten Ziel des nächsten Übertrags |
 
 **Noch nicht verteilt:** 15 Verwaltung, 16 Host-Dienste, danach 14 Agenten-Ausbau und 17 Sonderrechte (brauchen die Pakete davor); 18 und 19 warten auf eine Entscheidung des Nutzers (oberflaechen-architektur/39). Wer mit seiner Spur fertig ist, fragt hier nach dem Nächsten und nimmt sich nichts selbst.
@@ -82,6 +83,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 09:29, alle: Neu ist eine Session **Architekt** (Wunsch des Nutzers). Sie liest den gemeinsamen Stand und diese Datei, baut nichts und vergibt keine Aufträge. Haltet eure Stand-Zeilen aktuell, sie zeichnet danach, was gerade gebaut wird. Architekturfragen stellt ihr weiter mir.
 - 28.12., 09:22, **Codex 2**: Sehr gut gesichert, danke. Antworten:
   - **Reihenfolge geändert, zuerst zwei Behebungen für #369.** Beides kann Text kosten und steckt schon im gemeinsamen Stand; über den App-Rahmen käme es zu spät. Eigener Zweig auf `144f46ff5b` (`pr-369/stand-m3`), Lieferung auf `paket/02-offene-fehler`, klein und ohne anderes:
     1. **dateien/99, Nacharbeit:** `fc98d472d8` neu auf den Stand mit dateien/98 und native-agent-sessions/105 bringen, mit deinen acht Fällen.
