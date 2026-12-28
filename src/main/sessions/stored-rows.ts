@@ -93,7 +93,7 @@ function enterOwn(groups: Map<string, StoredRows>, taken: ReadonlySet<SessionId>
 
 /** Die Sessions, die nach dem Speichern in der Datei stehen. Was nicht wie im Speicher dort steht, meldet `report`. */
 export function savedIds(dirty: Iterable<SessionId>, refused: readonly Refused[], report: (text: string) => void) {
-  for (const { id, saved } of refused) report(`Zeile unlesbar, ${saved ? 'als unklar' : 'nicht'} gespeichert: ${id}`)
+  for (const { id, saved } of refused) report(`${saved ? 'row-held-as-unclear' : 'row-not-saved'} ${id}`)
   const missing = new Set(refused.flatMap(({ id, saved }) => (saved ? [] : [id])))
   return Array.from(dirty).filter((id) => !missing.has(id))
 }
