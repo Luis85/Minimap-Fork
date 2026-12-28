@@ -16,18 +16,28 @@ Heute legen neun Stellen native Sessions an: über `open` oder `openLinked` in `
 
 `open`, `fork` und `openLinked` werden Helfer des Dienstes. Das Fenster ruft ihn über `sessions.start` (Art `owner`). Der leere Chat beim Öffnen bleibt bis 112 möglich, geht aber schon durch den Dienst.
 
+Den Ablauf eines Starts beschreibt der Entwurf [Session-Dienst](../../architecture/specs/session-dienst.md). Umgestellt wird je Aufrufer in einem eigenen Commit, und der alte Weg geht im selben Commit: zuerst Handy und Katalog, die schon hinter dem Tor liegen, dann das Fenster, dann die Starts aus dem Kern. Der Grund eines gescheiterten Kindes steht heute am leeren Kind (`parentLink.failure`) und geht künftig an den Aufrufer; die Teamansicht ist darauf zu prüfen.
+
 ## Abnahmekriterien
 
 - [ ] Der Dienst hat einen Weg „nativ anlegen“ mit Ordner, Anbieter und Konto, Herkunft, optionalem Verweis und optionalem Auftrag. `openBound` ruft nur noch er.
   - Prüfung: critical · Die Einträge zu nativen Starts in der Liste aus 103 sind weg; Regeltest · manual
 - [ ] Das Aufräumen steht einmal: Nimmt der Anbieter den Auftrag sicher nicht an, bleibt keine Session, kein Eintrag und kein Gespräch bei ihm. Ist der Ausgang ungewiss, bleibt die Session.
   - Prüfung: critical · Test je Aufrufer mit sicherer Ablehnung, mit Fehler nach der Übergabe und mit gescheitertem Speichern · manual
+- [ ] Der Eintrag „starting“ ist mit Ergebnis gespeichert (`commit`, 105), bevor etwas an den Anbieter geht; scheitert das, startet nichts. Neben den Zeilen steht je Lauf Prozessnummer und Startzeit, wie bei `turnOwners`, unter eigenem Schlüssel; `format` bleibt 1.
+  - Prüfung: critical · Test mit gescheitertem Speichern; Test: Beleg nach Neustart lesbar, ältere App bewahrt ihn · manual
 - [ ] Der Schreiber ist vor dem ersten `await` reserviert. Zwei gleichzeitige Starts mit derselben Anfragekennung ergeben eine Session.
   - Prüfung: critical · Test mit zwei gleichzeitigen Aufrufen je Gesicht · manual
 - [ ] Wer den Ordner teilen darf, bleibt je Aufrufer wie heute: nur eine Handlung am Fenster (`attended`).
   - Prüfung: critical · Test je Aufrufer mit belegtem Ordner · manual
-- [ ] Handy: Die Rechte des Geräts, das Profil („Nur lesen“, „Mit Freigabe“), die Prüfung kurz vor der Übergabe und der genannte Branch nach einem gescheiterten Start bleiben (E329).
+- [ ] Fenster kann, was der alte Weg konnte: Ordner teilen, Anhänge, Arbeitsstand und Blick des Fensters.
+  - Prüfung: critical · Test je Punkt, alter und neuer Weg verglichen · manual
+- [ ] Handy kann, was der alte Weg konnte: Rechte des Geräts bis kurz vor der Übergabe, Profil („Nur lesen“, „Mit Freigabe“, E329), der genannte Branch nach einem gescheiterten Start und das Wiedererkennen eines Aufrufs (`alreadyStarted`).
   - Prüfung: critical · Bestehende Tests unter `tests/unit/main/device-sessions/` laufen; Test über die Art `device` · manual
+- [ ] Katalog kann, was der alte Weg konnte: `source`, Worktree, Pull Request und das Wiedererkennen eines Aufrufs (`previous`). Das Feld aus 104 ersetzt `catalogStart`, das heute beim Ende verloren geht.
+  - Prüfung: critical · Test je Punkt über CLI und MCP, auch nach dem Ende der Session · manual
+- [ ] Starts aus dem Kern (Abzweigung, Übergabe, Unter-Session, Post, Automation, Workflow) können, was der alte Weg konnte: Verweis (`parentLink`) und gleiches Konto. Scheitert der Start, bekommt der Aufrufer den Grund, und die Teamansicht zeigt ihn weiter.
+  - Prüfung: critical · Test je Aufrufer; Test der Teamansicht · manual
 - [ ] Für den Nutzer ändert sich nichts.
   - Prüfung: standard · Betroffene E2E-Journeys · manual
 

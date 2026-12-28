@@ -18,7 +18,7 @@ Fortsetzen prüft heute, ob eine Session woanders läuft (`whereabouts` in `src/
 
 ## Abnahmekriterien
 
-- [ ] Ist das Ende des fremden Programms belegt, übernimmt Minimap sofort. Läuft es nachweislich noch, weist es ab. Lässt es sich nicht sagen, fragt es einmal und übernimmt erst nach dem Ja.
+- [ ] Ist das Ende des fremden Programms belegt, übernimmt Minimap sofort. Läuft es nachweislich noch, weist es ab; E386 erlaubt das Ja nur bei nicht belegtem Ende. Lässt es sich nicht sagen, fragt es einmal und übernimmt erst nach dem Ja.
   - Prüfung: critical · Test je Fall und Anbieter; Test: Prozessnummer inzwischen neu vergeben · manual
 - [ ] Das Ja gilt für diese Session und diesen Versuch. Es wird nicht gemerkt, und kein anderer Aufrufer als der Nutzer kann es geben, auch nicht mit `confirmed: true`.
   - Prüfung: critical · Test je Art von Aufrufer; Test eines zweiten Versuchs · manual
@@ -33,5 +33,4 @@ Fortsetzen prüft heute, ob eine Session woanders läuft (`whereabouts` in `src/
 
 ## Comments
 
-- 2026-12-28: Offen, hält den Bau nicht auf: E386 verlangt das Ja, wenn das Ende nicht belegt ist, und sagt nicht, was gilt, wenn das fremde Programm nachweislich noch läuft. Heute weist Minimap das ab (`elsewhere`), und so baut es dieses Ticket. Empfehlung: dabei bleiben.
 - 2026-12-28: Offen, hält den Bau nicht auf: ADR 0066 lässt Geräte als den Nutzer zählen, sagt aber nicht, ob er am Handy übernehmen darf. Dieses Ticket baut nur das Fenster, weil man am Handy nicht nachsehen kann, ob das Programm noch läuft.

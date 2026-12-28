@@ -26,7 +26,7 @@ ADR 0066 macht den Session-Dienst zur einzigen Stelle, die Sessions anlegt und i
 | `app/catalog-session-commands.ts` | `background`, `change`, `finish` |
 | `app/phases/providers.ts` | reicht `terminal` und `background` als `trackSession` und `sessionStarted` an `terminal/terminal-observer.ts` und `terminal/terminals.ts` |
 
-Dazu schreibt `adapters/app-data/session-links.ts` die Tabellen unter `links` in dieselbe Datei, am Register vorbei (99).
+Dazu schreibt `adapters/app-data/session-links.ts` die Tabellen unter `links` in dieselbe Datei, am Register vorbei. Bis 99 ist das der benannte zweite Schreiber der Datei.
 
 **Wer am Tor vorbei startet oder fortsetzt** (Pfade unter `src/main`):
 
@@ -47,13 +47,13 @@ Dazu schreibt `adapters/app-data/session-links.ts` die Tabellen unter `links` in
 
 ## Abnahmekriterien
 
-- [ ] Ein Regeltest unter `tests/lint/` vergleicht die Stellen im Code genau mit zwei Listen in einer eigenen Datei: Schreiber des Registers und Starts am Tor vorbei. Je Eintrag stehen Datei, Aufruf und das Ticket, das ihn abbaut.
+- [ ] Ein Regeltest unter `tests/lint/` vergleicht die Stellen im Code genau mit zwei Listen in einer eigenen Datei: Schreiber des Registers, darunter `session-links.ts` als benannter zweiter Schreiber der Datei bis 99, und Starts am Tor vorbei. Je Eintrag stehen Datei, Aufruf und das Ticket, das ihn abbaut.
   - Prüfung: critical · Probe mit einer neuen Datei je Liste: Der Test scheitert und nennt Datei und Aufruf · manual
 - [ ] Ein Eintrag, den der Code nicht mehr braucht, lässt den Test ebenfalls scheitern. So wird die Liste nur kürzer.
   - Prüfung: critical · Probe mit einem überzähligen Eintrag · manual
 - [ ] Auch ein umbenannter Import, ein weitergereichtes Register (`trackSession: sessionRegister.terminal`) und ein Aufruf über den Einstieg `src/main/sessions/index.ts` zählen.
   - Prüfung: critical · Eine Probe je Form · manual
-- [ ] Eine dritte Liste führt, wer Sessions anhält, archiviert oder löscht: die Aufrufer von `stopRunning`, `NativeConversation.close`, `archiveSession` und `deleteHistory`.
+- [ ] Eine dritte Liste führt, wer Sessions anhält, freigibt, archiviert oder löscht: die Aufrufer von `stopRunning`, `NativeConversation.close`, `confirmLost`, `archiveSession` und `deleteHistory`.
   - Prüfung: standard · Liste im Diff, Probe mit einer neuen Stelle · manual
 - [ ] `docs/architecture.md` nennt die Regel in der Tabelle der Prüfer, `src/main/sessions/CLAUDE.md` in einem Satz. Am Verhalten der App ändert sich nichts.
   - Prüfung: review · Dokumente im Diff; keine Änderung unter `src/` außer der Regeldatei · manual
