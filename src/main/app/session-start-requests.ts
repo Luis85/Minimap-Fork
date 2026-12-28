@@ -37,9 +37,9 @@ export function sessionStartRequests(
   ) => { session: SessionId; command?: string | undefined } | undefined
 ): Start {
   const running = new Map<string, Pending>()
-  return async function start(root, input, signal, by) {
+  return async function start(root, input, signal, by, attended) {
     if (signal.aborted) return unavailable
-    if (!input.request) return launch(root, input, signal, by)
+    if (!input.request) return launch(root, input, signal, by, attended)
     const key = JSON.stringify([root, input.request])
     const prefix = input.request + '.'
     const command = prefix + sha256OfText(JSON.stringify(input))
@@ -48,7 +48,7 @@ export function sessionStartRequests(
       if (current.command !== command) return conflict
       if (!current.controller.signal.aborted) return join(current, signal)
       await current.result
-      return start(root, input, signal, by)
+      return start(root, input, signal, by, attended)
     }
     const known = previous(root, (id) => id === input.request || !!id?.startsWith(prefix))
     if (known) {
@@ -56,7 +56,7 @@ export function sessionStartRequests(
       return { ok: true, value: { session: known.session } }
     }
     const controller = new AbortController()
-    const result = launch(root, { ...input, request: command }, controller.signal, by).finally(() =>
+    const result = launch(root, { ...input, request: command }, controller.signal, by, attended).finally(() =>
       running.delete(key)
     )
     const pending = { command, controller, waiting: 0, result }

@@ -14,7 +14,8 @@ export interface SessionCommands {
     root: AbsolutePath,
     input: Parameters<Start['run']>[0]['input'],
     signal: AbortSignal,
-    by?: string
+    by?: string,
+    attended?: boolean
   ): ReturnType<Start['run']>
   edit(
     root: AbsolutePath,
@@ -41,12 +42,13 @@ export function sessionCommands(parts?: SessionReaders) {
       const root = caller.environment
       if (input.source && !(await find(root, input.source))) return missing
       if (signal.aborted) return unavailable
-      if (!input.request) return parts.commands.start(root, input, signal, writerOf(caller))
+      const attended = isOwner(caller) && 'window' in caller && !!caller.window
+      if (!input.request) return parts.commands.start(root, input, signal, writerOf(caller), attended)
       const by = writerOf(caller)
       const request = createHash('sha256')
         .update(JSON.stringify([root, by, input.request]))
         .digest('hex')
-      return parts.commands.start(root, { ...input, request }, signal, by)
+      return parts.commands.start(root, { ...input, request }, signal, by, attended)
     }
   }
   async function edit({ caller, input, signal }: Parameters<Edit['run']>[0], name?: string) {

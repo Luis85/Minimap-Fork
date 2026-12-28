@@ -9,7 +9,7 @@ import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { providerId } from '../../shared/sessions/native-values'
 import type { SessionCommands } from '../agent-api'
 import type { NativeFolders } from '../ports/native-folders'
-import type { ProviderRegistry } from '../providers'
+import type { ProviderRegistry, SessionOwnership } from '../providers'
 import type { ImplOf } from '../../shared/capabilities'
 import { renameSession, type RenameDependencies } from '../rename'
 import { resolveFolder } from '../environment'
@@ -26,6 +26,7 @@ import {
 import type { Terminals } from '../terminal'
 import { reserveAutomaticFolder } from './autopilot-parts'
 import { sessionStartRequests } from './session-start-requests'
+import { reserveDirectStart } from './catalog-direct-start'
 import { localOwner } from './headless'
 
 interface Parts {
@@ -36,7 +37,8 @@ interface Parts {
   sessions: Pick<Sessions, 'sessionHistory' | 'cwdInEnvironment'>
   book: SessionRegister
   rename: RenameDependencies
-  terminals: Pick<Terminals, 'closeTerminal' | 'isDirectTerminal'>
+  ownership: SessionOwnership
+  terminals: Pick<Terminals, 'closeTerminal' | 'isDirectTerminal' | 'startCoreDirect'>
   providers: Pick<ProviderRegistry, 'resolve'>
   folders: NativeFolders
   pulls(): ImplOf<'pull-request-sessions', 'main'> | undefined
@@ -216,7 +218,6 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
       return missing
     const provider = parts.providers.resolve(input.provider)
     if (!provider) return unavailable
-    if (input.kind === 'terminal' && provider.terminal?.strategy === 'direct') return { reason: 'no-window' } as const
     if (input.kind === 'terminal' && !provider.terminal) return unavailable
     const off = native.accountStop(root, v.parse(providerId, input.provider), root)
     if (off) return { reason: off }
@@ -264,22 +265,40 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     root: AbsolutePath,
     input: SessionStartInput,
     signal: AbortSignal,
-    by?: string
+    by?: string,
+    attended = false
   ): Promise<Reply> {
     const refusal = validate(root, input)
     if (refusal) return refusal
-    const prompt = await promptOf(root, input)
-    if ('reason' in prompt) return prompt
-    const options = await optionsFor(root, input)
-    if ('reason' in options) return options
-    if (signal.aborted) return unavailable
-    const cwd = await place(root, input, signal)
-    if (cwd && typeof cwd !== 'string') return cwd
-    if (!cwd) return absentPlace(input)
-    if (signal.aborted) return unavailable
-    const result = await (input.kind === 'native' ? chat : terminal)(root, cwd, options.value, prompt.value, signal, by)
-    if ('reason' in result) return input.worktree ? { ...result, detail: { worktree: cwd } } : result
-    return registered(root, input, result.value, cwd)
+    const backend = input.kind === 'terminal' ? parts.providers.resolve(input.provider)?.terminal : undefined
+    const direct =
+      backend?.strategy === 'direct'
+        ? reserveDirectStart(parts, root, input, backend, signal, attended, failure)
+        : undefined
+    if (direct && 'reason' in direct) return direct
+    try {
+      const prompt = await promptOf(root, input)
+      if ('reason' in prompt) return prompt
+      const options = await optionsFor(root, input)
+      if ('reason' in options) return options
+      if (signal.aborted) return unavailable
+      const cwd = await place(root, input, signal)
+      if (cwd && typeof cwd !== 'string') return cwd
+      if (!cwd) return absentPlace(input)
+      if (signal.aborted) return unavailable
+      if (input.kind === 'terminal' && parts.providers.resolve(input.provider)?.terminal !== backend) return unavailable
+      const result = direct
+        ? await direct.start(
+            v.parse(absolutePathSchema, cwd),
+            prompt.value,
+            async () => input.worktree !== undefined || (await place(root, input, signal)) === cwd
+          )
+        : await (input.kind === 'native' ? chat : terminal)(root, cwd, options.value, prompt.value, signal, by)
+      if ('reason' in result) return input.worktree ? { ...result, detail: { worktree: cwd } } : result
+      return registered(root, input, result.value, cwd)
+    } finally {
+      direct?.dispose()
+    }
   }
   return {
     start: sessionStartRequests(launch, previous),

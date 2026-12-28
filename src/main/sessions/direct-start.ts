@@ -21,21 +21,11 @@ export async function launchDirect(
   if (dependencies.canLaunch && !(await dependencies.canLaunch()))
     return { failure: { kind: 'gone', message: messages().failures.common.launchDenied } }
   progress('launching')
-  const knownIds = direct.discoverStartedSession
-    ? await direct.snapshotKnownIds?.(cwd).catch(() => undefined)
-    : undefined
+  const sessionId = dependencies.createSessionId?.() ?? sessionIdFrom(globalThis.crypto.randomUUID())!
+  const discoverSessionId = await prepareDirectDiscovery(direct, cwd, sessionId, filled.prompt)
   const built = await direct.startCommand(filled, cwd, env)
   if (!built.ok) return { failure: built.failure }
   progress('discovering')
-  const sessionId = dependencies.createSessionId?.() ?? sessionIdFrom(globalThis.crypto.randomUUID())!
-  const discoverSessionId =
-    direct.discoverStartedSession && knownIds
-      ? async (output?: string) => {
-          const found = await direct.discoverStartedSession!(cwd, knownIds, filled.prompt, output)
-          if (!found || (direct.bind && !direct.bind(sessionId, found))) return undefined
-          return found
-        }
-      : undefined
   return {
     sessionId,
     cwd,
@@ -45,5 +35,22 @@ export async function launchDirect(
       instanceId: filled.providerId,
       ...(discoverSessionId && { discoverSessionId })
     }
+  }
+}
+
+/** Auch ein Start ohne Fenster muss die lokale Kennung an das richtige Transkript binden. */
+export async function prepareDirectDiscovery(
+  direct: Omit<DirectTerminalSessions, 'startCommand'>,
+  cwd: AbsolutePath,
+  sessionId: SessionId,
+  prompt?: string
+) {
+  if (!direct.discoverStartedSession) return
+  const known = await direct.snapshotKnownIds?.(cwd).catch(() => undefined)
+  if (!known) return
+  return async (output?: string) => {
+    const found = await direct.discoverStartedSession!(cwd, known, prompt, output)
+    if (!found || (direct.bind && !direct.bind(sessionId, found))) return undefined
+    return found
   }
 }

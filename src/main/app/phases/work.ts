@@ -145,6 +145,7 @@ export function composeWorkPhase(
       dependencies: sessionStart,
       needsApproval: (root) => git.worktrees.needsApproval(root),
       stop: (id) => stopRunning(actions.stop, id),
+      ownership,
       native: nativeSessions,
       sessions,
       book: core.sessionRegister,

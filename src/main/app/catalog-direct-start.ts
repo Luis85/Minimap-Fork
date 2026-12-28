@@ -1,0 +1,94 @@
+/** Reserviert den Schreiber vor der ersten Abfrage. Ab dem Spawn zählt nur noch der Prozessnachweis. */
+import { randomUUID } from 'node:crypto'
+import * as v from 'valibot'
+import type { SessionStartInput, SessionStartReason } from '../../shared/agent-api/operations/manage-sessions'
+import { sessionIdFrom, type AbsolutePath } from '../../shared/brands'
+import { providerId } from '../../shared/sessions/native-values'
+import type { NativeFolders } from '../ports/native-folders'
+import type { ProviderInstance } from '../ports/provider-instance'
+import type { ProviderRegistry, SessionOwnership } from '../providers'
+import { prepareDirectDiscovery, type NativeSessions } from '../sessions'
+import type { Terminals } from '../terminal'
+
+type Direct = Extract<ProviderInstance['terminal'], { strategy: 'direct' }>
+interface Parts {
+  providers: Pick<ProviderRegistry, 'resolve'>
+  native: Pick<NativeSessions, 'permits' | 'accountStop'>
+  terminals: Pick<Terminals, 'startCoreDirect' | 'isDirectTerminal'>
+  folders: NativeFolders
+  ownership: SessionOwnership
+}
+
+export function reserveDirectStart(
+  parts: Parts,
+  root: AbsolutePath,
+  input: SessionStartInput,
+  backend: Direct,
+  signal: AbortSignal,
+  attended: boolean,
+  failure: (reason: string) => { reason: SessionStartReason }
+) {
+  const id = sessionIdFrom(randomUUID())!
+  const lease = parts.ownership.reserve(id, 'direct')
+  if (!lease) return { reason: 'session-busy' } as const
+  let taken = false
+  let started = false
+  const instance = v.parse(providerId, input.provider)
+  return {
+    dispose() {
+      if (!taken) lease.release(true)
+    },
+    async start(path: AbsolutePath, prompt: string, verify: () => Promise<boolean>) {
+      const refusal = () => {
+        if (signal.aborted || !lease.current() || parts.providers.resolve(input.provider)?.terminal !== backend)
+          return failure('unavailable')
+        const off = parts.native.accountStop(root, instance, path)
+        if (off) return failure(off)
+        if (!parts.native.permits(root, { kind: 'terminal', instanceId: input.provider }, path))
+          return failure('permission-required')
+        return
+      }
+      const denied = refusal()
+      if (denied) return denied
+      const folder = await parts.folders.claimWriter(root, path, {
+        kind: 'direct',
+        label: id,
+        ...(attended && { attended: true as const, canShare: () => started && parts.terminals.isDirectTerminal(id) })
+      })
+      if ('reason' in folder) return failure(folder.reason)
+      try {
+        const late = refusal()
+        if (late) return late
+        const discoverSessionId = backend.sessions
+          ? await prepareDirectDiscovery(backend.sessions, path, id, prompt)
+          : undefined
+        const beforeLaunch = refusal()
+        if (beforeLaunch) return beforeLaunch
+        const built = await backend.launch(path, {}, prompt)
+        if ('reason' in built) return failure(built.reason)
+        if (built.value.startMarker !== null) return failure('unavailable')
+        if (!(await verify())) return { reason: 'no-folder' } as const
+        const last = refusal()
+        if (last) return last
+        started = await parts.terminals.startCoreDirect(
+          {
+            environment: root,
+            id,
+            cwd: path,
+            command: built.value,
+            instanceId: input.provider,
+            folderUse: folder.value,
+            discoverSessionId,
+            taken: () => {
+              taken = true
+            }
+          },
+          lease
+        )
+        return started ? { value: id } : failure('unavailable')
+      } finally {
+        if (!taken) folder.value.dispose()
+      }
+    }
+  }
+}
