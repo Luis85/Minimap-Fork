@@ -45,15 +45,18 @@ const CASES: Partial<Record<SettingKey, { strictest: unknown; yes: unknown[]; no
     strictest: CREDENTIAL_FILES,
     yes: [
       { patterns: [], exceptions: [] },
-      { patterns: ['.env.*', 'ä ?*.x', 'a'.repeat(100)], exceptions: ['*.pub'] }
+      { patterns: ['.env.*', 'ä ?*.x', 'a'.repeat(100)], exceptions: ['*.pub'] },
+      { patterns: ['secrets/', '.aws\\credentials', 'a/b'], exceptions: ['secrets/a.json'] }
     ],
     no: [
       {},
       [],
-      ...['', '*', 'a/b', 'a\\b', 'a:b', ' a', 'a.', 'a\nb', 'a'.repeat(101)].map((one) => ({
-        patterns: [one],
-        exceptions: []
-      })),
+      ...['', '*', '/a', '\\a', 'C:/a', '~/a', '../a', 'a//b', '*/', 'a:b', ' a', 'a.', 'a\nb', 'a'.repeat(101)].map(
+        (one) => ({
+          patterns: [one],
+          exceptions: []
+        })
+      ),
       { patterns: Array.from({ length: 201 }, (_, index) => `a${index}`), exceptions: [] }
     ]
   },

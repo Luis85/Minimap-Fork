@@ -4,13 +4,14 @@ import { sessionIdSchema } from '../../../shared/brands'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 import { claudeLimit } from '../provider-quota'
 import { failure } from '../turn-events'
-import { TurnOutputBase, type TurnExit, usageSchema } from '../turn-stream'
+import { TurnOutputBase, type TurnExit } from '../turn-stream'
 
 const envelope = v.object({ type: v.string(), subtype: v.optional(v.string()) })
 const init = v.object({ session_id: sessionIdSchema })
 const chunk = v.object({
   event: v.object({ delta: v.object({ type: v.literal('text_delta'), text: v.string() }) })
 })
+const count = v.optional(v.fallback(v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))), undefined))
 const finalResult = v.object({
   is_error: v.boolean(),
   session_id: sessionIdSchema,
@@ -18,7 +19,8 @@ const finalResult = v.object({
   permission_denials: v.optional(v.array(v.unknown()), []),
   errors: v.optional(v.array(v.string()), []),
   result: v.optional(v.string(), ''),
-  usage: v.optional(usageSchema)
+  usage: v.optional(v.fallback(v.optional(v.object({ input_tokens: count, output_tokens: count })), undefined)),
+  total_cost_usd: v.optional(v.fallback(v.optional(v.pipe(v.number(), v.finite(), v.minValue(0))), undefined))
 })
 type PrintResultEvent = v.InferOutput<typeof finalResult>
 
@@ -80,6 +82,7 @@ export class ClaudeTurnOutput extends TurnOutputBase<typeof envelope> {
 
   private outcome(result: TurnExit): TurnEvent {
     if (this.final && this.final.session_id !== this.session.id) return failure('invalid-result')
+    if (this.bound && this.final) this.measure(this.final)
     if (this.final?.permission_denials.length) {
       this.emit({ kind: 'permission-required' })
       return failure('permission-required')
@@ -88,11 +91,22 @@ export class ClaudeTurnOutput extends TurnOutputBase<typeof envelope> {
     return this.success()
   }
 
+  private measure({ usage, total_cost_usd: costUSD }: PrintResultEvent): void {
+    const inputTokens = usage?.input_tokens
+    const outputTokens = usage?.output_tokens
+    if (inputTokens === undefined && outputTokens === undefined && costUSD === undefined) return
+    this.emit({
+      kind: 'usage',
+      ...(inputTokens !== undefined && { inputTokens }),
+      ...(outputTokens !== undefined && { outputTokens }),
+      ...(costUSD !== undefined && { costUSD })
+    })
+  }
+
   private success(): TurnEvent {
     if (!this.bound || !this.final) return failure('invalid-result')
     const decision = v.safeParse(turnDecisionSchema, this.final.structured_output)
     if (!decision.success) return failure('invalid-result')
-    this.emitUsage(this.final.usage)
     return { kind: 'result', decision: decision.output }
   }
 

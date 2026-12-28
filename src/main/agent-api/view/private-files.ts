@@ -61,7 +61,9 @@ export function privateFiles(dataFolder: DataFolder | undefined, caller: Caller,
   }
   /** Zeigte ein Bild davon den Inhalt einer Datei mit Zugangsdaten? */
   const showsCredentials = async (environment: string, path: string): Promise<boolean> =>
-    (await dataFolder?.credentials(isAbsolute(path) ? path : join(environment, path), caller)) === true
+    (await dataFolder?.credentials(isAbsolute(path) ? path : join(environment, path), caller, {
+      projects: [environment]
+    })) === true
   const anyCredentials = async (environment: string, paths: readonly string[]): Promise<boolean> =>
     (await Promise.all(paths.map((path) => showsCredentials(environment, path)))).includes(true)
   const anyClosed = async (environment: string, paths: readonly string[]): Promise<boolean> =>

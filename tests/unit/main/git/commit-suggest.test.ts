@@ -9,7 +9,8 @@ import type { AgentCliResult } from '@src/main/ports/agent-cli'
 import type { ClaudePrintOptions } from '@src/main/ports/claude-cli'
 import type { GitFiles } from '@src/main/ports/git-files'
 import type { DataFolder } from '@src/main/ports/data-folder'
-import { CREDENTIAL_FILES, credentialMatcher } from '@src/shared/credential-files'
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
+import { credentialList } from '@src/shared/credential-list'
 import { absolutePath } from '@src/shared/brands'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 
@@ -71,7 +72,7 @@ describe('createCommitSuggest (git-integration/07)', () => {
   })
   it('gibt den Inhalt einer Datei mit Zugangsdaten nicht an das Modell, nur ihren Namen (agenten-zugriff/73)', async () => {
     let sent = ''
-    const isCredential = credentialMatcher(CREDENTIAL_FILES)
+    const isCredential = credentialList(CREDENTIAL_FILES).isListed
     const dataFolder = { credentialNames: () => isCredential } as unknown as DataFolder
     const listed = 'diff --git a/.env b/.env\nindex 1..2 100644\n--- a/.env\n+++ b/.env\n@@ -1 +1 @@\n+TOKEN=GEHEIM\n'
     const suggest = createCommitSuggest({

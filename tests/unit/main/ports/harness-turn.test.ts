@@ -71,3 +71,10 @@ it('hält die erreichte Grenze vom Ergebnis und vom Verbrauch getrennt', async (
     ['failed', { inputTokens: 2, outputTokens: 1 }, 'steps']
   ])
 })
+
+it('übernimmt nur bestätigte Einzelwerte und Kosten des Claude-Abschlusses', async () => {
+  const values = { inputTokens: 0, costUSD: 0.12 }
+  expect(await run('claude', { kind: 'usage', ...values }, done)).toStrictEqual([['exited', values]])
+  expect(await run('claude', { kind: 'usage', costUSD: 0 }, done)).toStrictEqual([['exited', { costUSD: 0 }]])
+  expect(await run('claude', { kind: 'usage' }, done)).toEqual([['failed']])
+})

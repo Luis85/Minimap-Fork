@@ -8,14 +8,15 @@
  * Nur was es noch nicht gibt, hat keine; dort zählt der Name, im Zweifel als gesperrt.
  *
  * Daneben steht die zweite Frage: Enthält eine Datei Zugangsdaten (agenten-zugriff/73, E331)? Welche das sind, sagt die
- * Liste des Nutzers, bei jeder Frage neu gelesen. Hier hat nur der Besitzer eine Ausnahme.
+ * Liste des Nutzers, bei jeder Frage neu gelesen (`credentials.ts`). Hier hat nur der Besitzer eine Ausnahme.
  */
 import { basename, dirname, join } from 'node:path'
 import { isOwner } from '../../shared/agent-api/caller'
-import { credentialMatcher, type CredentialFiles } from '../../shared/credential-files'
+import type { CredentialFiles } from '../../shared/credential-files'
 import { containsPath, entryInside, samePath, type PathPlatform } from '../../shared/path-containment'
-import type { ClosedOptions, CredentialNames, DataFolder, PathCaller } from '../ports/data-folder'
+import type { ClosedOptions, DataFolder, PathCaller } from '../ports/data-folder'
 import type { RealPlace, RealPlaces } from '../ports/real-places'
+import { credentialRule } from './credentials'
 import { namedIn } from './named'
 import { viewOf } from './view'
 
@@ -147,22 +148,9 @@ export function createDataFolder({
     return namedIn({ full: [folder, data.path], entries: under.flatMap((root) => inside(root, data)), open }, plain)
   }
 
-  const nothing: CredentialNames = () => false
-  const credentialNames = (caller: PathCaller): CredentialNames =>
-    isOwner(caller) ? nothing : credentialMatcher(credentialFiles())
-
-  async function credentials(path: string, caller: PathCaller, options: ClosedOptions = {}): Promise<boolean> {
-    const isListed = credentialNames(caller)
-    if (isListed === nothing) return false
-    if (isListed(path)) return true
-    const place = await places.placeOf(path, { follow: options.follow ?? true })
-    return place !== undefined && isListed(place.path)
-  }
-
   const rule: DataFolder = {
     closed,
-    credentials,
-    credentialNames,
+    ...credentialRule(places, credentialFiles),
     closedUnder,
     namedIn: namedUnder,
     async closedInRepository(mainFolder, path, caller) {

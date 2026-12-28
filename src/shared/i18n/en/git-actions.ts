@@ -48,6 +48,8 @@ export const gitActions: typeof German = {
     busy: 'Already running',
     missing: 'No Git',
     worktree: 'Main folder only',
+    'unreadable-worktree':
+      'A worktree could not be read. Run “git worktree repair” inside it or check its access rights.',
     failed: 'Failed',
     rejected: 'Push rejected',
     conflict: 'Conflicts',

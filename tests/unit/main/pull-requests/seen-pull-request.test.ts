@@ -2,7 +2,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { changedFiles } from '@src/main/pull-requests/changed-files'
 import { inspectionSeen, pullRequestSeen } from '@src/main/pull-requests/seen-pull-request'
-import { CREDENTIAL_FILES, credentialMatcher } from '@src/shared/credential-files'
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
+import { credentialList } from '@src/shared/credential-list'
 import type { CheckoutView, RepositoryView } from '@src/main/ports/repository-view'
 import type { PrInspection, PullRequest } from '@src/shared/pull-requests'
 import { BASE, HEAD, recorded } from '@tests/support/pull-request-records'
@@ -10,7 +11,7 @@ import { BASE, HEAD, recorded } from '@tests/support/pull-request-records'
 const SHUT = 'daten/issues/01-geheim.md'
 const OPEN = '.scratch/export/issues/01-csv.md'
 const shut = vi.fn(async (path: string) => path.startsWith('daten/') || path.startsWith('../'))
-const isCredential = credentialMatcher(CREDENTIAL_FILES)
+const isCredential = credentialList(CREDENTIAL_FILES).isListed
 const checkout: CheckoutView = {
   shut,
   open: async (files) => [...files],

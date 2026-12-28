@@ -34,6 +34,7 @@
     "tests/support/device-stock.ts",
     "tests/support/extension-settings.ts",
     "tests/support/extension-tools-server.ts",
+    "tests/support/pull-request-world.ts",
     "tests/support/review-route.ts",
     "tests/support/review-write-examples.ts",
     "tests/support/reviewed-ticket.ts",

@@ -5,7 +5,7 @@ import type { SessionRecord } from '../../shared/sessions/session-record'
 import type { SessionRegister } from './session-register'
 
 type Completion = Parameters<ReturnType<BeginTurn>>
-type Usage = Partial<NonNullable<Completion[1]>> & { costUSD?: number }
+type Usage = NonNullable<Completion[1]>
 
 const results = {
   exited: 'completed',

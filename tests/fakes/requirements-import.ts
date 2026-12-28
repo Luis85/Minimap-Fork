@@ -20,6 +20,7 @@ export function importParts(files: EnvironmentFiles, over: Partial<ImportParts> 
     markdownSource: memoryMarkdownSource({}),
     importPlanner: memoryImportPlanner(),
     pathPlatform: pathPlatformFor(process.platform),
+    worktreesOf: async () => [],
     ...over
   }
 }

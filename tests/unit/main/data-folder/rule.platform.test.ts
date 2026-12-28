@@ -187,7 +187,7 @@ describe('viele Dateien eines Ordners im Repository', () => {
     const linksIn = vi.fn(realPlaces.linksIn)
     const rule = createDataFolder({
       credentialFiles: () => CREDENTIAL_FILES,
-      ...{ places: { placeOf, linksIn }, platform: pathPlatform, personalFiles: [] },
+      ...{ places: { ...realPlaces, placeOf, linksIn }, platform: pathPlatform, personalFiles: [] },
       ...{ folder: data, sandboxes }
     })
     const ask = await rule.closedInRepositoryFolder(environment, 'neu', RECIPIENT)
@@ -287,7 +287,11 @@ describe('ohne Kennungen des Dateisystems', () => {
   const rule = createDataFolder({
     credentialFiles: () => CREDENTIAL_FILES,
     personalFiles: [],
-    places: { placeOf: async (path) => (path.includes('unklar') ? undefined : place(path)), linksIn: async () => [] },
+    places: {
+      ...realPlaces,
+      placeOf: async (path) => (path.includes('unklar') ? undefined : place(path)),
+      linksIn: async () => []
+    },
     platform: 'darwin',
     folder: '/Users/a/Minimap',
     sandboxes: '/Users/a/Minimap/Sandboxes'

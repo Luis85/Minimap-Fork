@@ -6,6 +6,7 @@
  * ein Entwurf über fremde Änderungen hinweg je Eintrag richtig verankert.
  */
 import { changeBase, type EntryChange } from '../../../shared/work-contexts/entries'
+import type { WorkContext } from '../../../shared/work-contexts/model'
 
 export interface LocalDraft {
   id: string
@@ -105,3 +106,22 @@ export function rebase(draft: LocalDraft, sent: LocalDraft, outcome: Outcome, op
 
 /** Ob es nichts mehr zu bestätigen gibt. */
 export const isEmpty = (draft: LocalDraft) => draft.changes.length === 0 && draft.title === undefined
+
+/** Text und Titel eines offenen oder gelesenen Entwurfs. */
+interface Kept {
+  title?: string | undefined
+  changes: readonly EntryChange[]
+}
+
+/** Steht alles aus `draft` genau so in der gesicherten Zeile `row`? */
+export const isIn = (draft: Kept, row: Kept): boolean =>
+  (draft.title === undefined || draft.title === row.title) &&
+  draft.changes.every((change) => row.changes.some((other) => same(other, change)))
+
+/** Steht alles aus `draft` genau so im bestätigten Inhalt? */
+export const isConfirmedIn = (draft: Kept, { title, entries }: Pick<WorkContext, 'title' | 'entries'>): boolean =>
+  (draft.title === undefined || draft.title === title) &&
+  draft.changes.every((change) => {
+    const text = entries.find((entry) => entry.id === idOf(change))?.text
+    return text === (change.kind === 'add' ? change.entry.text : change.kind === 'edit' ? change.text : undefined)
+  })
