@@ -1,14 +1,23 @@
 /** Was ein anderer als der Besitzer von einem Pull Request sieht (git/14): Nur das Gesperrte fehlt, alles Offene bleibt. */
 import { describe, expect, it, vi } from 'vitest'
+import { changedFiles } from '@src/main/pull-requests/changed-files'
 import { inspectionSeen, pullRequestSeen } from '@src/main/pull-requests/seen-pull-request'
-import type { RepositoryView } from '@src/main/ports/repository-view'
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
+import { credentialList } from '@src/shared/credential-list'
+import type { CheckoutView, RepositoryView } from '@src/main/ports/repository-view'
 import type { PrInspection, PullRequest } from '@src/shared/pull-requests'
 import { BASE, HEAD, recorded } from '@tests/support/pull-request-records'
 
 const SHUT = 'daten/issues/01-geheim.md'
 const OPEN = '.scratch/export/issues/01-csv.md'
 const shut = vi.fn(async (path: string) => path.startsWith('daten/') || path.startsWith('../'))
-const checkout = { shut, open: async <T>(files: readonly T[]) => [...files] }
+const isCredential = credentialList(CREDENTIAL_FILES).isListed
+const checkout: CheckoutView = {
+  shut,
+  open: async (files) => [...files],
+  credentials: async (files) => files.filter(({ path, from }) => isCredential(path) || isCredential(from ?? '')),
+  isCredential
+}
 const view: RepositoryView = {
   whole: false,
   ...checkout,
@@ -47,6 +56,67 @@ describe('Beschreibung und Blocker', () => {
   })
 })
 
+describe('Dateien mit Zugangsdaten (agenten-zugriff/73)', () => {
+  const token = 'TOKEN=GEHEIM'
+  const patch = (path: string, extra = '') => `diff --git a/${path} b/${path}\n${extra}@@ -0,0 +1 @@\n+${token}\n`
+  const inspected = (more: Partial<PrInspection>) =>
+    inspectionSeen(
+      { head: HEAD, base: BASE, diff: '', dirty: false, commits: [], checks: [], comments: [], ...more },
+      recorded('pr', {}).pr,
+      view
+    )
+
+  it('der Diff von Git nennt sie ohne Inhalt, auch unter ihrem alten Namen; die übrigen bleiben', async () => {
+    const moved = 'diff --git a/.env b/werte.txt\nsimilarity index 90%\nrename from .env\nrename to werte.txt\n'
+    const open = patch('src/a.ts').replace(token, 'offen')
+    const answer = await inspected({ diff: patch('app/.env') + open + moved + `@@ -1 +1 @@\n-${token}\n` })
+    expect(JSON.stringify(answer)).not.toContain('GEHEIM')
+    expect(answer.diff).toContain(open)
+    expect(answer.diff).toContain('diff --git a/app/.env b/app/.env\n')
+    expect(answer.credentialFiles).toEqual(['app/.env', 'werte.txt'])
+  })
+
+  it('ein binärer Patch bringt den Inhalt auch nicht über den Kopf mit', async () => {
+    const answer = await inspected({
+      diff: `diff --git a/ca.p12 b/ca.p12\nindex 1..2 100644\nGIT binary patch\nliteral 9\n${token}\n`
+    })
+    expect(answer).toMatchObject({
+      diff: 'diff --git a/ca.p12 b/ca.p12\nindex 1..2 100644\n',
+      credentialFiles: ['ca.p12']
+    })
+  })
+
+  it('die Liste von GitHub behält Name und Zahlen; ein Kommentar daran zitiert vielleicht und fehlt', async () => {
+    const answer = await inspected({
+      diff: `.env\n@@ -0,0 +1 @@\n+${token}\na.ts\n@@ -0,0 +1 @@\n+neu`,
+      files: [
+        { path: '.env', added: 1, removed: 0, lines: 2, complete: true },
+        { path: 'a.ts', added: 1, removed: 0, lines: 2, complete: true }
+      ],
+      messages: [{ author: 'Ada', body: `statt ${token}`, place: '.env:1' }],
+      comments: [`Ada · statt ${token}`]
+    })
+    expect(answer).toMatchObject({
+      diff: '.env\na.ts\n@@ -0,0 +1 @@\n+neu',
+      files: [
+        { path: '.env', added: 1, lines: 0, complete: false },
+        { path: 'a.ts', lines: 2 }
+      ],
+      ...{ credentialFiles: ['.env'], messages: [], comments: [] }
+    })
+    expect(changedFiles(answer.diff, answer.files).map(({ path, patch: text }) => [path, text])).toEqual([
+      ['.env', ''],
+      ['a.ts', '@@ -0,0 +1 @@\n+neu']
+    ])
+  })
+
+  it('das Zitat einer Notiz daraus fehlt, die Notiz bleibt', async () => {
+    const note = { text: 'Offen', head: HEAD, createdAt: 1, resolved: false, excerpt: `+++ b/.env · 1\n+${token}` }
+    const { notes } = await seen({ notes: [note] })
+    expect(notes).toEqual([{ text: 'Offen', head: HEAD, createdAt: 1, resolved: false }])
+  })
+})
+
 describe('Notizen', () => {
   const note = async (more: Partial<PullRequest['notes'][number]>) => {
     const { notes } = await seen({ notes: [{ text: 'Offen', head: HEAD, createdAt: 1, resolved: false, ...more }] })
@@ -55,7 +125,9 @@ describe('Notizen', () => {
 
   it.each([
     ['eine Zeile', '+++ b/src/csv.ts · 5\n+neu'],
-    ['über zwei Abschnitte', '+++ b/src/csv.ts · 4\n@@ -1 +1 @@\n-alt\n+neu\n@@ -9 +9 @@\n mitte'],
+    ['über zwei Abschnitte', '--- a/src/csv.ts\n+++ b/src/csv.ts · 4\n@@ -1 +1 @@\n-alt\n+neu\n@@ -9 +9 @@\n mitte'],
+    ['neue Datei', '--- /dev/null\n+++ b/src/csv.ts · 5\n+neu'],
+    ['umbenannte Datei, beide Namen offen', '--- a/src/alt.ts\n+++ b/src/csv.ts · 5\n-alt\n+neu'],
     ['ein Name in Anführungszeichen', '+++ "b/src/\\303\\234bung.ts" · 5\n+neu']
   ])('behält das Zitat aus einer offenen Datei: %s', async (_name, excerpt) => {
     expect(await note({ excerpt })).toMatchObject({ excerpt })
@@ -63,6 +135,11 @@ describe('Notizen', () => {
 
   it.each([
     ['gesperrte Datei', '+++ b/daten/x.md · 5\n+neu'],
+    ['alter Name in der Liste der Zugangsdaten', '--- a/.env\n+++ b/config/app.txt · 9\n-TOKEN=GEHEIM'],
+    ['alter Name gesperrt', '--- a/daten/x.md\n+++ b/src/csv.ts · 9\n+neu'],
+    ['älteres Zitat mit entfernter Zeile, vielleicht umbenannt', '+++ b/config/app.txt · 9\n-TOKEN=GEHEIM'],
+    ['älteres Zitat mit unveränderter Zeile', '+++ b/config/app.txt · 9\n TOKEN=GEHEIM'],
+    ['älteres Zitat mit einer Zeile hinter dem Abschnitt', '+++ b/config/app.txt · 9\n@@ -1 +1 @@ TOKEN=GEHEIM\n+neu'],
     ['gesperrte Datei in Anführungszeichen', '+++ "b/daten/\\303\\234.md" · 5\n+neu'],
     ['ohne Datei, wie bei einer Liste von GitHub', ' · 5\n+neu'],
     ['gelöschte Datei', '+++ /dev/null · 5\n-alt'],

@@ -27,6 +27,7 @@ export const nativeMedia = {
     type: 'Ungültiges Format',
     missing: 'Datei fehlt',
     'not-a-file': 'Keine Datei',
+    'credential-file': 'Datei mit Zugangsdaten',
     outside: 'Außerhalb der Umgebung',
     'too-large': 'Zu groß für die Vorschau',
     failed: 'Nicht lesbar'

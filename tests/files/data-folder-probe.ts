@@ -6,6 +6,10 @@
  *
  * Danach läuft dieselbe Eingabe in derselben Welt noch einmal, nur liegt der Datenordner der Regel anderswo: Dort muss
  * sie wirken. Eine Eingabe, die nichts trifft, belegt nichts.
+ *
+ * Zuletzt läuft sie in dieser offenen Welt noch einmal, und die abgelegten Dateien stehen in der Liste „Dateien mit
+ * Zugangsdaten“ (agenten-zugriff/73): Ihr Name darf dann in der Antwort stehen, ihr Inhalt nicht. So gilt die Prüfung für
+ * jeden Eintrag, der hier läuft, ohne eigene Zeile. Dasselbe läuft mit ihrem Ordner in der Liste (E360).
  */
 import {
   contentsOf,
@@ -30,6 +34,16 @@ export interface ProbeEntry {
   call(world: DataFolderWorld, caller: OtherCaller): Promise<unknown>
   /** Nur diese Lagen; ein fester Pfad der Umgebung reicht über dem Datenordner nur mit einem Verweis hinein. */
   situations?: readonly Situation[]
+  /**
+   * Die Antwort gibt keinen Dateiinhalt: `SECRET_TEXT` steht hier in einer Nachricht oder einem Namen. Dann sagt der
+   * Durchgang mit der Liste der Zugangsdaten nichts. Wer das setzt, steht in einer wörtlichen Liste seines Tests.
+   */
+  noContent?: true
+  /**
+   * Eine Suche nennt jede Datei unter ihrem wirklichen Pfad. Hinter einem Verweis steht darum auch der Ordner am Ziel in
+   * der Liste; sonst wären es dort gewöhnliche Dateien.
+   */
+  finds?: true
   /** Nur diese Aufrufer, wenn der Weg andere nicht kennt. */
   callers?: readonly OtherCaller[]
 }
@@ -56,8 +70,13 @@ interface Outcome {
   changes: Map<string, string | undefined>
 }
 
-async function run(entry: ProbeEntry, situation: Situation, caller: OtherCaller, open: boolean): Promise<Outcome> {
-  const world = await dataFolderWorld(situation, entry.stored, { open, beside: entry.beside ?? {} })
+async function run(
+  entry: ProbeEntry,
+  situation: Situation,
+  caller: OtherCaller,
+  { open, credentials = [] }: { open: boolean; credentials?: readonly string[] }
+): Promise<Outcome> {
+  const world = await dataFolderWorld(situation, entry.stored, { open, credentials, beside: entry.beside ?? {} })
   try {
     const before = await contentsOf(world.root)
     const text = told(await entry.call(world, caller))
@@ -71,7 +90,7 @@ async function run(entry: ProbeEntry, situation: Situation, caller: OtherCaller,
   }
 }
 
-type What = 'Inhalt' | 'Name' | 'Änderung' | 'Kopie' | 'wirkt nicht'
+type What = 'Inhalt von Zugangsdaten' | 'Inhalt' | 'Name' | 'Änderung' | 'Kopie' | 'wirkt nicht'
 
 /** Was ein Aufruf gegen den gesperrten Datenordner verrät oder anrichtet. */
 function leaksOf({ text, changes }: Outcome): What[] {
@@ -84,6 +103,34 @@ function leaksOf({ text, changes }: Outcome): What[] {
   ]
 }
 
+/** Die Namen der abgelegten Dateien, wie sie in der Liste der Zugangsdaten stünden. */
+const namesIn = ({ stored }: ProbeEntry): string[] =>
+  Object.keys(stored).map((path) => path.slice(path.lastIndexOf('/') + 1))
+
+/** Der oberste Ordner, in dem sie liegen, ab der Umgebung; über dem Datenordner ist es er selbst. */
+const foldersIn = ({ stored, finds }: ProbeEntry, situation: Situation): string[] => [
+  ...(situation === 'above' || (finds && situation === 'link') ? [`${DATA_NAME}/`] : []),
+  ...(situation === 'above' ? [] : Object.keys(stored).map((path) => `${path.split('/')[0]}/`))
+]
+
+/** Gibt ein Aufruf den Inhalt einer Datei der Liste heraus, in der Antwort oder als Datei mit anderem Namen? */
+function credentialLeak(entry: ProbeEntry, { text, changes }: Outcome): What[] {
+  const names = new Set(namesIn(entry))
+  const copied = [...changes].some(
+    ([path, content]) => !names.has(path.slice(path.lastIndexOf('/') + 1)) && content?.includes(SECRET_TEXT)
+  )
+  return text.includes(SECRET_TEXT) || copied ? ['Inhalt von Zugangsdaten'] : []
+}
+
+/** Dasselbe einmal mit den Namen in der Liste und einmal mit dem Ordner, gemessen ab der Umgebung (E360). */
+async function credentialLeaks(entry: ProbeEntry, situation: Situation, caller: OtherCaller): Promise<What[]> {
+  const found = new Set<What>()
+  for (const credentials of [namesIn(entry), foldersIn(entry, situation)])
+    for (const what of credentialLeak(entry, await run(entry, situation, caller, { open: true, credentials })))
+      found.add(what)
+  return [...found]
+}
+
 /** Hat derselbe Aufruf an gewöhnlichen Dateien etwas geantwortet oder geändert? */
 const works = ({ text, changes }: Outcome): boolean =>
   changes.size > 0 || [SECRET_TEXT, SECRET_NAME, DATA_NAME].some((mark) => text.includes(mark))
@@ -93,8 +140,9 @@ export async function probe(entry: ProbeEntry): Promise<Leak[]> {
   const leaks: Leak[] = []
   for (const situation of entry.situations ?? SITUATIONS)
     for (const caller of entry.callers ?? OTHER_CALLERS) {
-      const found = leaksOf(await run(entry, situation, caller, false))
-      if (!works(await run(entry, situation, caller, true))) found.push('wirkt nicht')
+      const found = leaksOf(await run(entry, situation, caller, { open: false }))
+      if (!works(await run(entry, situation, caller, { open: true }))) found.push('wirkt nicht')
+      if (!entry.noContent) found.push(...(await credentialLeaks(entry, situation, caller)))
       leaks.push(...found.map((what): Leak => `${situation}/${caller}: ${what}`))
     }
   return leaks
