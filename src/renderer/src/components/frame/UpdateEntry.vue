@@ -8,6 +8,10 @@ const UpdateDetails = defineAsyncComponent(() => import('../dialogs/UpdateDetail
 const updates = useUpdatesStore()
 const t = useMessages()
 const open = ref(false)
+async function showDetails() {
+  await updates.refresh()
+  open.value = updates.visible
+}
 watch(
   () => updates.visible,
   (visible) => {
@@ -30,7 +34,7 @@ const label = computed(() => {
     class="button quiet update-entry"
     aria-haspopup="dialog"
     :title="label"
-    @click="open = true"
+    @click="showDetails"
   >
     {{ label }}
   </button>

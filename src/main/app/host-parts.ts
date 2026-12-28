@@ -158,8 +158,12 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
-    updater: () => createUpdater(platform.id, undefined, ownUpdateProcesses),
-    recoverUpdate: () => relaunchApp(false),
+    updater: (folder) => createUpdater(platform.id, undefined, ownUpdateProcesses, folder),
+    recoverUpdate: () =>
+      relaunchApp(
+        process.argv.includes(SAFE_MODE_SWITCH),
+        platform.id === 'linux' ? process.env['APPIMAGE'] : undefined
+      ),
     agentPrograms: (appFiles) => agentPrograms(platform, undefined, appFiles.file('codex')),
     ...directTerminalOn(platform, mainEntry),
     ...(host === systemPlatform && quotaParts(accounts)),

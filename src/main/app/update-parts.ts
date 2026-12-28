@@ -45,9 +45,9 @@ export async function restartUpdate(
 
 export function composeUpdates(
   { parts, serve, late }: Pick<Start, 'parts' | 'serve' | 'late'>,
-  { appFiles, broadcast, dialog, log, own, settings }: Base
+  { appFiles, broadcast, dialog, log, own, settings, system }: Base
 ) {
-  const port = !serve && appFiles.info().packaged ? parts.updater?.() : undefined
+  const port = !serve && appFiles.info().packaged ? parts.updater?.(appFiles.file()) : undefined
   const updates = own(
     updateService({
       updater: port && withReleaseNotes(port),
@@ -68,5 +68,23 @@ export function composeUpdates(
       if (key === 'updatePrereleases') updates.channelChanged()
     })
   })
-  return { ...updates, restart: () => restartUpdate(updates, dialog, late.get('quitting')) }
+  async function notifyMissed() {
+    const version = port?.missedVersion
+    if (!version) return
+    const t = messages().dialogs.updates
+    const answer = await dialog.message(null, {
+      kind: 'warning',
+      message: t.missed,
+      detail: t.missedDetail(version),
+      buttons: [t.close, t.release],
+      defaultId: 0,
+      cancelId: 0
+    })
+    if (answer === 1) await system.shell.openUrl('https://github.com/MichaelKayos/Minimap/releases/tag/v' + version)
+  }
+  return {
+    ...updates,
+    notifyMissed: () => void notifyMissed().catch((error) => log.error('updates.notice', error)),
+    restart: () => restartUpdate(updates, dialog, late.get('quitting'))
+  }
 }

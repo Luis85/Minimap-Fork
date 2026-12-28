@@ -49,3 +49,47 @@ it.each(['will-quit', 'session-end'] as const)('Installation bei %s im echten Ab
     app.dispose()
   }
 })
+
+it('meldet den Fehler der bestätigten Installation und startet die alte Fassung wieder', async () => {
+  const { shell, spy, emit, invoke } = packaged()
+  const updater = fakeUpdater()
+  updater.install.mockResolvedValue({ reason: 'checksum' })
+  const given = parts('win32')
+  const recoverUpdate = vi.fn()
+  const app = compose({ ...given, updater: () => updater, recoverUpdate }, shell)
+  try {
+    await settle()
+    await invoke('updates.restart', { id: 1, pageId: 1 })
+    expect(spy.quit).toHaveBeenCalledOnce()
+    const quit = { preventDefault: vi.fn() }
+    emit('before-quit', quit)
+    emit('will-quit', quit)
+    await settle()
+    expect(recoverUpdate).toHaveBeenCalledOnce()
+    expect(given.system.dialog.fatal).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.stringMatching(/Prüfsumme|checksum/i)
+    )
+  } finally {
+    app.dispose()
+  }
+})
+
+it.each([0, 1])('meldet eine verfehlte Zielversion und öffnet GitHub nur auf Wunsch (%s)', async (answer) => {
+  const { shell } = packaged()
+  const given = parts('win32')
+  vi.mocked(given.system.dialog.message).mockResolvedValue(answer)
+  const open = vi.spyOn(given.system.shell, 'openUrl').mockResolvedValue(undefined)
+  const app = compose({ ...given, updater: () => ({ ...fakeUpdater(), missedVersion: '2.0.0' }) }, shell)
+  try {
+    await settle()
+    expect(given.system.dialog.message).toHaveBeenCalledWith(
+      null,
+      expect.objectContaining({ message: 'Update nicht installiert', detail: expect.stringContaining('2.0.0') })
+    )
+    if (answer === 1) expect(open).toHaveBeenCalledWith('https://github.com/MichaelKayos/Minimap/releases/tag/v2.0.0')
+    else expect(open).not.toHaveBeenCalled()
+  } finally {
+    app.dispose()
+  }
+})

@@ -367,17 +367,31 @@ describe('Updates im Menü (updates/04)', () => {
   function withUpdates(state: UpdateState) {
     const { parts, native, settings } = menuParts()
     const message = vi.fn<MenuParts['host']['dialog']['message']>().mockResolvedValue(0)
+    const displayState = vi.fn(async () => state)
     const check = vi.fn<(manual?: boolean) => Promise<UpdateState>>().mockResolvedValue(state)
     const menu = installMenu({
       ...parts,
       claudeCalls: { run: vi.fn().mockRejectedValue(new Error()) },
       host: { ...parts.host, dialog: { ...parts.host.dialog, message } },
-      updates: { state: () => state, check }
+      updates: { state: () => state, check, displayState }
     })
     const actions = native.menus.setAppMenu.mock.calls[0]![0] as MenuActions
     const run = (id: Parameters<MenuActions['run']>[1], checked = false) => actions.run({ page: null, checked }, id)
-    return { parts, native, settings, message, check, menu, run }
+    return { parts, native, settings, message, check, menu, run, displayState }
   }
+
+  it('liest den aktuellen Aufschub vor dem Öffnen von Über neu', async () => {
+    const { displayState, run, message, menu } = withUpdates({ status: 'idle', checked: false })
+    displayState.mockResolvedValue({
+      status: 'ready',
+      release: { version: '2.0.0', notes: '', url: '', date: '', mode: 'download' },
+      deferred: 'busy'
+    })
+    run('about')
+    await vi.waitFor(() => expect(message).toHaveBeenCalledOnce())
+    expect(message.mock.calls[0]![1].detail).toContain('liefen noch')
+    menu.dispose()
+  })
 
   it('meldet den lokalen Build in Über und lässt weder Prüfung noch Schalter zu', async () => {
     const { parts, message, check, menu, run } = withUpdates({ status: 'off' })

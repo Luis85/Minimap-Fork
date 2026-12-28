@@ -12,7 +12,12 @@ const inventory = `
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $files = @(Get-ChildItem -LiteralPath $env:UPDATE_INSTALL_FOLDER -Recurse -Force -File -Filter '*.exe' | Select-Object -ExpandProperty Name)
-$processes = @(Get-CimInstance Win32_Process -Property ProcessId, Name, ExecutablePath | Select-Object ProcessId, Name, ExecutablePath)
+# Nur für direkte Kinder mit möglichem Crashpad-Schalter die Befehlszeile ausgeben.
+$command = @{ Name = 'CommandLine'; Expression = {
+  if ($_.ParentProcessId -eq [uint32]$env:UPDATE_PARENT_PID -and $_.CommandLine -like '*--type=crashpad-handler*') { $_.CommandLine }
+} }
+$processes = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, Name, ExecutablePath, CommandLine |
+  Select-Object ProcessId, ParentProcessId, Name, ExecutablePath, $command)
 ConvertTo-Json -Compress -Depth 3 -InputObject @{ files = $files; processes = $processes }
 `
 const snapshot = v.object({
@@ -20,6 +25,8 @@ const snapshot = v.object({
   processes: v.array(
     v.object({
       ProcessId: v.number(),
+      ParentProcessId: v.optional(v.number()),
+      CommandLine: v.nullish(v.string()),
       Name: v.string(),
       ExecutablePath: v.nullable(v.string())
     })
@@ -37,12 +44,25 @@ function canonicalPath(path: string): string | undefined {
   }
 }
 
+/** Crashpad fehlt in getAppMetrics. Der Schalter muss ein eigenes Argument vor dem Ende der Optionen sein. */
+function crashpadHandler(command: string | null | undefined): boolean {
+  if (!command) return false
+  const args = command.match(/(?:[^\s"]|"(?:[^"\\]|\\.)*")+/g) ?? []
+  for (const arg of args.slice(1)) {
+    const option = arg.replace(/^"(.*)"$/, '$1')
+    if (option === '--') return false
+    if (option.startsWith('--type=')) return option === '--type=crashpad-handler'
+  }
+  return false
+}
+
 export function programsInPackage(
   raw: unknown,
   executable: string,
   pid: number,
   own: readonly number[] = [],
-  resolve: ResolvePath = (path) => path
+  resolve: ResolvePath = (path) => path,
+  previous: readonly number[] = []
 ): readonly string[] | undefined {
   const result = v.safeParse(snapshot, raw)
   if (!result.success) return undefined
@@ -71,7 +91,12 @@ export function programsInPackage(
     const real = resolve(path)
     if (!real) return undefined
     // Ein Agentenserver unter resources/bin heißt ebenfalls minimap.exe. Die PID allein genügt nicht.
-    if (electron.has(item.ProcessId) && real.toLowerCase() === app.toLowerCase()) continue
+    if (real.toLowerCase() === app.toLowerCase()) {
+      if (electron.has(item.ProcessId)) continue
+      // Bei inzwischen beendeten Kindern keine fremde Instanz mit neu vergebener PID ausnehmen.
+      if (item.ParentProcessId === pid && (previous.includes(item.ProcessId) || crashpadHandler(item.CommandLine)))
+        continue
+    }
     if (containsPath(root, real, 'win32')) running.add(win32.basename(real))
   }
   return [...running].sort()
@@ -87,13 +112,19 @@ export async function windowsProcesses(own: () => readonly number[]): Promise<re
       'v1.0',
       'powershell.exe'
     )
+    const before = own()
     const { stdout } = await promisify(execFile)(shell, ['-NoProfile', '-NonInteractive', '-Command', inventory], {
-      env: { ...process.env, UPDATE_INSTALL_FOLDER: win32.dirname(process.execPath) },
+      env: {
+        ...process.env,
+        UPDATE_INSTALL_FOLDER: win32.dirname(process.execPath),
+        UPDATE_PARENT_PID: String(process.pid)
+      },
       windowsHide: true,
       encoding: 'utf8',
       timeout: 5000
     })
-    return programsInPackage(JSON.parse(stdout), process.execPath, process.pid, own(), canonicalPath)
+    const after = own()
+    return programsInPackage(JSON.parse(stdout), process.execPath, process.pid, after, canonicalPath, before)
   } catch {
     return undefined
   }

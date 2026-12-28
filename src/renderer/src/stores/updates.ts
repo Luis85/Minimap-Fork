@@ -21,5 +21,11 @@ export const useUpdatesStore = defineStore('updates', () => {
       (value.status === 'failed' && value.manual)
     )
   })
-  return { state, visible, follow, check: () => api.updates.check(), restart: () => api.updates.restart() }
+  async function refresh() {
+    if (state.value.status !== 'ready') return
+    const before = state.value
+    const current = await api.updates.state()
+    if (state.value === before) state.value = current
+  }
+  return { state, visible, follow, refresh, check: () => api.updates.check(), restart: () => api.updates.restart() }
 })

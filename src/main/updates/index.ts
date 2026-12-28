@@ -38,6 +38,32 @@ export function updateService({ updater, recovery, automatic, prereleases, chang
     changed(state)
   }
 
+  let refreshing: Promise<UpdateState> | undefined
+
+  async function delayReason(port: Updater) {
+    const active = await port.windowsProcesses()
+    if (!active) return 'unknown' as const
+    return active.length ? ('busy' as const) : undefined
+  }
+
+  /** Vor der Anzeige nur die Prozesse prüfen. Der Download bleibt unverändert. */
+  function displayState(): Promise<UpdateState> {
+    if (!updater || stopped || state.status !== 'ready') return Promise.resolve(state)
+    if (refreshing) return refreshing
+    const ready = state
+    refreshing = delayReason(updater)
+      .then((deferred) => {
+        if (!stopped && state === ready && ready.deferred !== deferred) {
+          send({ type: 'downloaded', ...(deferred && { deferred }) })
+        }
+        return state
+      })
+      .finally(() => {
+        refreshing = undefined
+      })
+    return refreshing
+  }
+
   async function run(port: Updater) {
     const result = await port.check(prereleases())
     if (stopped) return
@@ -54,8 +80,7 @@ export function updateService({ updater, recovery, automatic, prereleases, chang
     const downloaded = await port.download(release.version)
     if ('reason' in downloaded) send({ type: 'failed', reason: downloaded.reason, manual })
     else {
-      const active = await port.windowsProcesses()
-      const deferred = !active ? 'unknown' : active.length ? 'busy' : undefined
+      const deferred = await delayReason(port)
       send({ type: 'downloaded', ...(deferred && { deferred }) })
     }
   }
@@ -68,7 +93,7 @@ export function updateService({ updater, recovery, automatic, prereleases, chang
   }
 
   function check(byHand = true): Promise<UpdateState> {
-    if (!updater || stopped || state.status === 'ready') return Promise.resolve(state)
+    if (!updater || stopped || state.status === 'ready') return displayState()
     if (running) {
       manual ||= byHand
       return running
@@ -108,6 +133,7 @@ export function updateService({ updater, recovery, automatic, prereleases, chang
 
   return {
     state: () => state,
+    displayState,
     check,
     schedule,
     requestRestart,

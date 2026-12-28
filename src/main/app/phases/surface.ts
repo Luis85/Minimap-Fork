@@ -175,6 +175,7 @@ export function composeSurface(
         routeRequests({ parts, base, core, window, work, router, preview, hosted, appMenu, updates })
         if (updates.state().status !== 'off' && platform.id === 'linux' && shell.watchSessionEnd)
           own(shell.watchSessionEnd(platform.id, quitting.sessionEnd))
+        updates.notifyMissed()
         updates.schedule()
       },
       menuParts: {

@@ -150,3 +150,13 @@ it('erklärt die verschobene Installation, wenn Windows keine Prozessliste liefe
   await flushPromises()
   expect((await details()).get('h1').text()).toContain('laufenden Programme')
 })
+
+it('liest die Prozesslage für den Dialog neu, ohne das Paket erneut zu laden', async () => {
+  const { details, api } = mountEntry({ status: 'ready', release, deferred: 'busy' })
+  await flushPromises()
+  api.updates.state.mockResolvedValue(ready)
+  const dialog = await details()
+  expect(api.updates.state).toHaveBeenCalledTimes(2)
+  expect(dialog.get('h1').text()).not.toContain('liefen noch')
+  expect(api.updates.check).not.toHaveBeenCalled()
+})
