@@ -2,7 +2,7 @@
  * Schreiben in den Bestand der Arbeitsstände (Ticket 50). Jede Anfrage ist eine Transaktion:
  * Vorgang, Einträge, Revision mit Herkunft, Konflikte und das Ende des bestätigten Entwurfs werden
  * zusammen dauerhaft oder gar nicht. Der Vorgang wird vor der Ausgangsrevision geprüft: Eine
- * Wiederholung nach verlorener Antwort liefert das vorhandene Ergebnis ohne neue Revision.
+ * Wiederholung nach verlorener Antwort liefert den aktuellen Stand und beim Ändern die damalige Revision.
  */
 import { createHash, randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
@@ -15,6 +15,7 @@ import {
   type Provenance,
   type WorkContextDraftState
 } from '../../../shared/work-contexts/entries'
+import { idSchema, revisionSchema } from '../../../shared/work-contexts/model'
 import { mergeChanges, type EntryState, type EntryWrite } from '../../../shared/work-contexts/merge'
 import { transaction } from './work-context-schema'
 import { current, entryAt, nextGeneration, read, refuse, rowOf, titleSince } from './work-context-rows'
@@ -35,23 +36,20 @@ function digestOf(request: Op<'create'> | Op<'update'>) {
   return createHash('sha256').update(JSON.stringify(content)).digest('hex')
 }
 
-const operationRow = v.object({ digest: v.string(), contextId: v.string() })
-/** Schon bekannt: das vorhandene Ergebnis oder `operation-reused`; sonst `undefined`. */
+const operationRow = v.object({ digest: v.string(), contextId: v.string(), revision: revisionSchema })
+/** Schon bekannt: der gespeicherte Vorgang oder `operation-reused`; sonst `undefined`. */
 function known(db: DatabaseSync, request: Op<'create'> | Op<'update'>) {
   const found = rowOf(
     operationRow,
-    db.prepare('SELECT digest,contextId FROM operations WHERE operationId=?').get(request.operationId)
+    db.prepare('SELECT digest,contextId,revision FROM operations WHERE operationId=?').get(request.operationId)
   )
   if (!found) return undefined
   const same = found.digest === digestOf(request) && (request.op === 'create' || found.contextId === request.id)
-  if (!same) return refuse('operation-reused')
-  // Auch die Wiederholung beendet den bestätigten Entwurf, falls er inzwischen erneut gesichert wurde.
-  if (request.op === 'update') dropConfirmed(db, request, found.contextId)
-  return read(db, request.projectId, found.contextId)
+  return same ? found : refuse('operation-reused')
 }
 
 /** Beendet den bestätigten Entwurf, aber nur in der bestätigten Fassung: Eine neuere aus einem zweiten Fenster bleibt. */
-function dropConfirmed(db: DatabaseSync, { draftId, draftSaved }: Op<'update'>, id: string) {
+function dropConfirmed(db: DatabaseSync, { id, draftId, draftSaved }: Op<'update'>) {
   if (draftId === undefined || draftSaved === undefined) return
   db.prepare('DELETE FROM drafts WHERE draftId=? AND contextId=? AND saved=?').run(draftId, id, draftSaved)
 }
@@ -94,7 +92,7 @@ function record(db: DatabaseSync, request: Op<'create'> | Op<'update'>, id: stri
 export function create(db: DatabaseSync, request: Op<'create'>) {
   return transaction(db, () => {
     const replay = known(db, request)
-    if (replay) return replay
+    if (replay) return 'reason' in replay ? replay : read(db, request.projectId, replay.contextId)
     // Der Vorgang legte einen inzwischen endgültig gelöschten Stand an: keine Wiederanlage (72).
     if (db.prepare('SELECT 1 FROM deleted_operations WHERE operationId=?').get(request.operationId))
       return refuse('not-found')
@@ -117,6 +115,7 @@ export function create(db: DatabaseSync, request: Op<'create'>) {
 }
 
 const currentRow = v.object({ revision: v.number(), title: v.string() })
+const conflictField = v.object({ entryId: v.nullable(idSchema) })
 
 /** Je betroffenem Eintrag der Stand zu `revision`, ohne sie zur eigenen Basis der Änderung. */
 function statesOf(db: DatabaseSync, request: Op<'update'>, revision?: number) {
@@ -176,9 +175,28 @@ function merge(
   })
 }
 
-/** Das Ergebnis, wie der Empfänger es sehen darf. */
-function shown(db: DatabaseSync, request: Op<'update'>, result: ReturnType<typeof read>) {
-  return 'reason' in result ? result : visibleContent(db, request.id, request.as, result)
+/**
+ * Auch bei Wiederholung endet nur der bestätigte Entwurf. Die nächste Eingabe des Nutzers
+ * baut auf dem bestätigten Vorgang auf, auch wenn andere inzwischen weitergeschrieben haben.
+ */
+function confirmed(db: DatabaseSync, request: Op<'update'>, revision: number, operationRevision = revision) {
+  if (operationRevision > revision) return refuse('corrupt')
+  const { projectId, id, as } = request
+  dropConfirmed(db, request)
+  const result = read(db, projectId, id)
+  if ('reason' in result) return result
+  const content = visibleContent(db, id, as, result)
+  if (operationRevision === revision || (as && as.recipient.kind !== 'user')) return content
+  // Ein inzwischen entschiedener Konflikt fehlt in der heutigen Ansicht. Auch damals wurde dieses
+  // Feld nicht geschrieben. Ein Vorgang ohne neue Fassung erbt keine Konflikte eines anderen Vorgangs.
+  const operationConflicts = db
+    .prepare(
+      'SELECT k.entryId FROM conflicts k JOIN revisions r ON r.contextId=k.contextId AND r.revision=k.revision ' +
+        'WHERE k.contextId=? AND k.revision=? AND r.operationId=? ORDER BY k.rowid'
+    )
+    .all(id, operationRevision, request.operationId)
+    .map((row) => rowOf(conflictField, row)?.entryId ?? null)
+  return { ...content, operationRevision, ...(operationConflicts.length && { operationConflicts }) }
 }
 
 /** `revive` (Ticket 56): Einträge, die eine Wiederherstellung aus gelöschtem Zustand zurückholt. */
@@ -198,7 +216,7 @@ export function updateWithin(db: DatabaseSync, request: Op<'update'>, revive: re
   const denied = guardWrite(db, request) ?? guardLifecycle(db, request)
   if (denied) return denied
   const replay = known(db, request)
-  if (replay) return shown(db, request, replay)
+  if (replay) return 'reason' in replay ? replay : confirmed(db, request, now.revision, replay.revision)
   if (highestBase(request.base, request.titleBase, request.changes) > now.revision) return refuse('invalid')
   // Entscheidungen über Konflikte (55) vor dem Zusammenführen: Eine veraltete endet nie als neuer Konflikt.
   const decisions = decisionsOf(db, request, now)
@@ -209,8 +227,7 @@ export function updateWithin(db: DatabaseSync, request: Op<'update'>, revive: re
   const revision = commitMerge(db, request, now.revision, { ...merged, changed: merged.changed || decided })
   markDecisions(db, revision, decisions)
   record(db, request, id, revision)
-  dropConfirmed(db, request, id)
-  return shown(db, request, read(db, projectId, id))
+  return confirmed(db, request, revision)
 }
 
 const revisionRow = v.object({ revision: v.number() })
@@ -223,12 +240,23 @@ export function saveDraft(db: DatabaseSync, { projectId, id, draft, at }: Op<'sa
     )
     if (!now) return refuse('not-found')
     if (highestBase(draft.base, draft.titleBase, draft.changes) > now.revision) return refuse('invalid')
-    const { known: _known, pending, fallbackId, ...stored } = draft
+    const { known, pending, fallbackId, retry, ...stored } = draft
     const owner = ownerOf(db, draft.id)
     if (owner && owner.contextId !== id) return refuse('invalid')
+    // Nach einer verlorenen Antwort kann der eigene Vorgang diese Zeile bereits beendet haben (121).
+    // Nur einen freien Platz erneut belegen. Ein älteres Verwerfen darf die neue Sicherung nicht treffen.
+    if (
+      retry &&
+      !owner &&
+      known !== undefined &&
+      known < Number.MAX_SAFE_INTEGER &&
+      !fallbackId &&
+      db.prepare('SELECT 1 FROM operations WHERE contextId=? AND operationId=?').get(id, draft.operationId)
+    )
+      return writeDraft(db, id, { ...stored, saved: Math.max(at, known + 1) })
     // Zwei Fenster überschreiben nie gegenseitig ihren Entwurf (P1-7): nur über den zuletzt gekannten Stand.
     // Oder über sein eigenes voriges Sichern, dessen Antwort es noch nicht hat.
-    const isOwn = owner?.saved === draft.known || (pending !== undefined && isStored(db, draft.id, pending))
+    const isOwn = owner?.saved === known || (pending !== undefined && isStored(db, draft.id, pending))
     const row = { isOwn, saved: owner?.saved, at }
     if (fallbackId !== undefined) return saveLast(db, id, stored, { ...row, fallbackId })
     return isOwn ? writeRow(db, id, stored, row) : refuse('stale')
