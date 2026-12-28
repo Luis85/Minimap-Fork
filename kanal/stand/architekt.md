@@ -1,1 +1,1 @@
-(2026-12-28 11:58 UTC) ADR 0066 (Zielbild der Session) ist vom Nutzer angenommen, 33 Beschlüsse. Bereit, die geschnittenen Tickets gegen das Zielbild gegenzulesen. Nächster Teil mit dem Nutzer: noch offen, Vorschlag Harness und Agenten.
+(2026-12-28 12:19 UTC) Harness und Agenten gezeichnet (Seite, Ansicht harness, gelesen an 99c7fabee6). Vier Hinweise an Leitung und Codex 1 geschickt, der wichtigste zu agents/77: Projektagenten verlieren beim Umschalten Rolle, Modell und Rechte. Warte auf den Nutzer.
