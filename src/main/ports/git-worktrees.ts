@@ -96,7 +96,7 @@ type Failed<R extends string> = { ok: false; reason: R; gitMessage?: string }
 type Details = ({ ok: true } & WorktreeDetails) | { ok: false; reason: WorktreeDetailsReason }
 
 /** Der Worktree eines Tickets aus einem frischen `git worktree list` (always-on-agents/03), oder warum nicht. */
-type TicketWorktree = string | { reason: 'worktree-missing' | 'git-unavailable' } | undefined
+type TicketWorktree = string | { reason: 'worktree-missing' | 'worktrees-unreadable' | 'git-unavailable' } | undefined
 
 export interface GitWorktrees {
   /** Die Ordner der Worktrees der Umgebung, solange ihr ein Fenster oder ein Dienst folgt, dazu gerade angelegte. */

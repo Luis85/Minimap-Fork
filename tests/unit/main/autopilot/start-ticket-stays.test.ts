@@ -100,12 +100,15 @@ describe('Fehlender Worktree-Ordner (Q77)', () => {
     expect(create).not.toHaveBeenCalled()
     expect(runClaude).not.toHaveBeenCalled()
   })
-  it('scheitert die Frage an Git, legt es auch keinen an: worktrees-unreadable (Q84)', async () => {
+  it.each([
+    ['git-unavailable', 'worktree-unavailable'],
+    ['worktrees-unreadable', 'worktrees-unreadable']
+  ] as const)('scheitert die Frage an Git (%s), legt es auch keinen an: %s (Q84)', async (asked, reason) => {
     const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
     const { deps, create } = startDependencies(runClaude)
-    deps.worktrees.ticketWorktree = vi.fn(async () => ({ reason: 'git-unavailable' as const }))
+    deps.worktrees.ticketWorktree = vi.fn(async () => ({ reason: asked }))
 
-    expect(await startTicketUnattended(deps, environment, TICKET, chosen)).toEqual({ reason: 'worktrees-unreadable' })
+    expect(await startTicketUnattended(deps, environment, TICKET, chosen)).toEqual({ reason })
     expect(create).not.toHaveBeenCalled()
     expect(runClaude).not.toHaveBeenCalled()
   })
