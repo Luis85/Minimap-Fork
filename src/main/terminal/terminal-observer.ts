@@ -31,7 +31,7 @@ export function observeTerminal(
   parts?: RuntimeParts
 ) {
   const environment = parts?.direct?.environment ?? (owner && observer.runtimeEnvironment?.(owner))
-  const registration = parts && registerTerminal(observer, parts, id)
+  const registration = parts && registerTerminal(observer, parts, id, environment)
   let outcome: 'ended' | 'unknown' | undefined
   let finish: ReturnType<RuntimeObserver> | undefined
   return {
@@ -51,18 +51,27 @@ export function observeTerminal(
 }
 
 /** Eine angehängte CLI ist nur die Ansicht einer Session des Hintergrunddienstes. */
-function registerTerminal(observer: TerminalObserver, parts: RuntimeParts, terminalId: TerminalId) {
-  if (!observer.trackSession || (!parts.direct && !parts.shellInfo)) return
-  const environment = parts.direct?.environment ?? (parts.owner && observer.runtimeEnvironment?.(parts.owner))
-  const cwd = parts.direct?.cwd ?? parts.shellInfo?.folder
-  if (!environment || !cwd) return
+function registerTerminal(
+  observer: TerminalObserver,
+  parts: RuntimeParts,
+  terminalId: TerminalId,
+  environment: AbsolutePath | undefined
+) {
+  if (!observer.trackSession || !environment) return
+  const { direct, shellInfo } = parts
+  const cwd = direct?.cwd ?? shellInfo?.folder
+  if (!cwd) return
   return observer.trackSession({
     terminalId,
     environment,
     cwd,
     owner: parts.owner?.id,
-    kind: parts.direct || parts.shellInfo?.agent ? 'terminal' : 'shell',
-    provider: parts.direct?.instanceId ?? parts.shellInfo?.agent ?? parts.shellInfo?.shell ?? 'terminal',
-    ...(parts.direct && { handle: parts.direct.id })
+    kind: direct || shellInfo?.agent ? 'terminal' : 'shell',
+    provider: terminalProvider(parts),
+    ...(direct && { handle: direct.id })
   })
+}
+
+function terminalProvider({ direct, shellInfo }: RuntimeParts) {
+  return direct?.instanceId ?? shellInfo?.agent ?? shellInfo?.shell ?? 'terminal'
 }

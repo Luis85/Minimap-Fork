@@ -68,7 +68,7 @@ const newCards = computed(() =>
 )
 const lists = computed(() =>
   pickerSessions({
-    sessions: props.sessions.filter(filters.acceptsIdentity),
+    sessions: props.sessions.filter((item) => !shells.agentTab(item.id) && filters.acceptsIdentity(item)),
     shells: shellRows.value,
     openHere: openHere.value,
     unavailable,

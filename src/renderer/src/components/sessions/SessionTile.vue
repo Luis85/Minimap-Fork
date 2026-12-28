@@ -102,8 +102,10 @@ const ending = computed(() => endingStatus(notices.stopPhaseOf(props.session.id)
 const statusText = computed(
   () =>
     ending.value?.text ??
-    (startStatusText(props.session.status, terminal.value.build, terminal.value) ||
-      inventory.statusFallback(props.session.id))
+    (props.session.unclear
+      ? t.value.status.unclearSession
+      : startStatusText(props.session.status, terminal.value.build, terminal.value) ||
+        inventory.statusFallback(props.session.id))
 )
 /** Das Model kurz (`model-name.ts`); der Tooltip nennt es ganz. */
 const modelText = computed(() => shortModel(props.session.model))

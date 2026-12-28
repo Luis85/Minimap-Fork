@@ -134,7 +134,12 @@ describe('copyIncluded', () => {
     })
     const activity = {
       sessions: { environmentSessions: async () => [] },
-      terminals: { isStartingIn: () => false, isResuming: () => false, shellFolders: () => [] },
+      terminals: {
+        isStartingIn: () => false,
+        isResuming: () => false,
+        directTerminalsIn: () => [],
+        shellFolders: () => []
+      },
       end: async () => 'ended' as const
     }
     expect(await again.run(world.environment, tree, activity, { phase: () => {} })).toMatchObject({ ok: true })

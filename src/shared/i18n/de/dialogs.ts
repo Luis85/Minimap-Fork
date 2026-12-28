@@ -60,6 +60,9 @@ export const dialogs = {
         ? 'Minimap beenden? 1 Terminal wird geschlossen.'
         : `Minimap beenden? ${count} Terminals werden geschlossen.`,
     quitButton: 'Minimap beenden',
+    directClosing: (count: number) => (count === 1 ? '1 Terminal-Session endet.' : count + ' Terminal-Sessions enden.'),
+    onlyBackground: 'Nur Hintergrund-Sessions weiterlaufen lassen',
+    keepRunning: 'Minimap weiterlaufen lassen',
     closeWindow: (count: number) =>
       count === 1
         ? 'Fenster schließen? 1 Terminal wird geschlossen.'

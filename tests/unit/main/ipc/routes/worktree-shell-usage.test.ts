@@ -147,6 +147,8 @@ function world({ startedAtOnce = true } = {}) {
       worktrees,
       shell: { openPath: async () => null },
       holds,
+      // „Vorbereiten“ kommt hier nicht vor.
+      preparations: {} as never,
       approvals: { revoke: () => false }
     })
     return {

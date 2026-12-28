@@ -2,7 +2,7 @@ import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { absolutePath, type AbsolutePath, type EntryPath } from '@src/shared/brands'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createPrepareAgain } from '@src/main/git'
+import { createPreparationRuns, createPrepareAgain } from '@src/main/git'
 import type { Worktrees } from '@src/main/git/worktree-watch'
 import { gitWindowOperations } from '@tests/support/git-operations'
 import { holdsIn, type WorktreeActivity } from '@src/main/git/worktree-holds'
@@ -18,6 +18,7 @@ import { git } from '@src/shared/contract/git'
 import { worktrees as worktreeArea } from '@src/shared/contract/worktrees'
 import type { PrepareResult } from '@src/shared/git/worktree-preparation'
 import { fakeGitCli } from '@tests/fakes/git-cli'
+import { deferred } from '@tests/support/deferred'
 import { routeHarness } from '@tests/support/route-harness'
 import { aid, sid } from '@tests/fakes/session-id'
 import { fakePage as pageWith } from '@tests/fakes/connection'
@@ -86,6 +87,7 @@ const approvals = {
 const terminals = {
   isStartingIn: vi.fn((_folder: string) => false),
   isResuming: vi.fn((_sessionId: string) => false),
+  directTerminalsIn: () => [],
   shellFolders: vi.fn((): readonly string[] => [])
 }
 /** Je Test ein eigener Zusammenbau der Wächter, wie `compose` ihn baut (architecture/99). */
@@ -118,9 +120,14 @@ function routeWith(
     lookUps: { operations, checkouts: { announceNextLook: vi.fn() }, worktrees },
     reviewProfile: jsonReviews(memoryAppData().appData),
     worktrees,
-    ...(setupAllowed ? { setupAllowed } : {}),
     shell,
     holds,
+    preparations: createPreparationRuns({
+      prepareAgain,
+      activity: holds.activity,
+      allowed: setupAllowed,
+      platform: 'posix'
+    }),
     approvals
   })
 }
@@ -401,6 +408,21 @@ describe('„Vorbereiten“ (worktree-management/20)', () => {
     await harness.call(git.cancelPreparation, { requestId: 7 }, sender)
     expect(await running).toEqual({ ok: false, reason: 'cancelled' })
     expect(worktrees.markPrepared).not.toHaveBeenCalled()
+  })
+
+  it('schließt das Fenster, läuft sie zu Ende, solange die Umgebung offen ist (git/11)', async () => {
+    const sender = pageWith(34)
+    page = sender
+    const harness = route()
+    const copied = deferred<PrepareResult>()
+    worktrees.prepare.mockImplementationOnce(() => copied.promise)
+    const running = harness.call(git.prepareWorktree, { path: '/repo.worktrees/a', requestId: 3 }, sender)
+    await vi.waitFor(() => expect(worktrees.prepare).toHaveBeenCalled())
+    const { permitted } = worktrees.prepare.mock.lastCall![3] as unknown as { permitted: (folder: string) => boolean }
+    vi.spyOn(sender, 'isClosed').mockReturnValue(true)
+    expect([permitted('/repo.worktrees/a'), permitted('/repo.worktrees/b')]).toEqual([true, false])
+    copied.resolve({ ok: true })
+    expect(await running).toEqual({ ok: true })
   })
 
   it('ohne Umgebung im Fenster und für einen fremden Pfad: `unknown`, ohne Vorbereitung', async () => {

@@ -3,6 +3,8 @@ import type { SessionRecord } from '../../shared/sessions/session-record'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Session } from '../../shared/session'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
+import { worktreeRootOf } from '../../shared/git/worktrees'
+import { pathPlatform } from '../adapters/platform'
 import type { SessionRegister } from './session-register'
 
 function coreTerminal(row: SessionRecord, environment?: AbsolutePath) {
@@ -14,25 +16,38 @@ function coreTerminal(row: SessionRecord, environment?: AbsolutePath) {
   )
 }
 
-export function visibleDirect(row: SessionRecord, environment?: AbsolutePath, hidden?: ReadonlySet<SessionId>) {
+function listedDirect(row: SessionRecord, environment?: AbsolutePath, hidden?: ReadonlySet<SessionId>) {
   return (
     coreTerminal(row, environment) &&
     !hidden?.has(row.id) &&
     !row.backend.handles.some((handle) => hidden?.has(handle)) &&
-    (row.lifecycle === 'live' || row.lifecycle === 'detached' || row.lifecycle === 'starting')
+    (row.lifecycle === 'live' ||
+      row.lifecycle === 'detached' ||
+      row.lifecycle === 'starting' ||
+      row.lifecycle === 'unclear')
   )
+}
+
+export function visibleDirect(row: SessionRecord, environment?: AbsolutePath, hidden?: ReadonlySet<SessionId>) {
+  return row.lifecycle !== 'unclear' && listedDirect(row, environment, hidden)
+}
+
+function directTitle(row: SessionRecord) {
+  const folder = row.place.cwd.split(/[\\/]/).filter(Boolean).at(-1)
+  return row.title || (folder ? row.backend.provider + ' · ' + folder : row.backend.provider)
 }
 
 export function withDirectSessions(
   book: SessionRegister,
   rows: Session[],
   environment?: AbsolutePath,
-  hidden?: ReadonlySet<SessionId>
+  hidden?: ReadonlySet<SessionId>,
+  rootsOf?: (environment: AbsolutePath) => readonly string[]
 ): Session[] {
   const active = new Map(
     book
       .snapshot()
-      .records.filter((row) => visibleDirect(row, environment, hidden))
+      .records.filter((row) => listedDirect(row, environment, hidden))
       .map((row) => [row.id, row] as const)
   )
   if (!active.size) return rows
@@ -46,6 +61,10 @@ export function withDirectSessions(
     }
     if (seen.has(row.id)) continue
     seen.add(row.id)
+    if (row.lifecycle === 'unclear') {
+      listed.push({ ...item, id: row.id, archived: false, unclear: true, location: undefined, status: undefined })
+      continue
+    }
     // Ein Transkript kann vor der PTY „beendet“ melden. Die laufende PTY bleibt erreichbar.
     listed.push({
       ...item,
@@ -64,11 +83,14 @@ export function withDirectSessions(
       kind: 'terminal',
       providerId: row.backend.provider,
       cwd: row.place.cwd,
-      title: row.title || row.backend.provider,
+      worktree:
+        worktreeRootOf(row.place.cwd, rootsOf?.(row.place.environment) ?? [], pathPlatform) ?? row.place.worktree,
+      title: directTitle(row),
       archived: false,
       lastActivity: row.updatedAt,
-      status: 'running',
-      location: 'app',
+      ...(row.lifecycle === 'unclear'
+        ? { unclear: true as const }
+        : { status: 'running' as const, location: 'app' as const }),
       origin: 'app',
       ...(row.lifecycle === 'detached' && { detached: true })
     })

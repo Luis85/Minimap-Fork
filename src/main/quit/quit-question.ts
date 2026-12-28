@@ -81,6 +81,8 @@ interface QuitReasons {
   outside: number
   /** Laufende Programme in System-Shells und direkte PTYs. Beide enden mit dem Kern. */
   shells: number
+  /** Teil der Terminalzahl, der nach dem letzten Fenster weiterlaufen kann. */
+  direct?: number
   work: readonly string[]
   native: number
   sandboxes: QuitSandbox[]
@@ -101,6 +103,13 @@ function sandboxText({ shells, work, native }: QuitReasons, count: number): Omit
     cancel: messages().dialogs.quit.cancel,
     focusCancel: true
   }
+}
+
+/** Ohne Fenster lässt „Weiterlaufen“ den Kern mitsamt den direkten PTYs am Leben. */
+function lastWindowText({ running, shells, work, native }: QuitReasons, direct: number) {
+  const text = messages().dialogs.shells
+  const prompt = questionText(running, shells - direct, [text.directClosing(direct), ...work], native)
+  return { ...prompt, keep: running ? text.onlyBackground : prompt.keep, cancel: text.keepRunning }
 }
 
 /** Die Texte der Rückfrage beim Schließen eines Fensters mit Shells, in denen ein Programm läuft. */
@@ -197,7 +206,11 @@ export function createQuitQuestion() {
       : questionText(running, shells, work, native)
     return askSomewhere(host, question, async (page) => {
       if (!page && !running && !shells && !work.length && !native) return { choice: 'keep' }
-      return { choice: await askNatively(sandboxText(reasons, running), host.dialog) }
+      const prompt =
+        reasons.direct && !host.windows.pages().length
+          ? lastWindowText(reasons, reasons.direct)
+          : sandboxText(reasons, running)
+      return { choice: await askNatively(prompt, host.dialog) }
     })
   }
 

@@ -340,6 +340,7 @@ it('erkennt die direkte PTY ohne Transkript nur für den Fensterwechsel in der e
 it.each([false, true])('meldet die direkte Codex-PTY ohne lesbares Anbieterinventar (aktiv: %s)', async (enabled) => {
   const root = absolutePath('/repo')
   const id = sid('codex-terminal')
+  const worktree = '/repo.worktrees/x'
   const book = createSessionRegister(
     { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
     { error: vi.fn() }
@@ -354,6 +355,7 @@ it.each([false, true])('meldet die direkte Codex-PTY ohne lesbares Anbieterinven
     load,
     {
       sessionRegister: book,
+      roots: [worktree],
       enabled: () => enabled,
       pluginSessions: async () => hidden
     }
@@ -363,7 +365,7 @@ it.each([false, true])('meldet die direkte Codex-PTY ohne lesbares Anbieterinven
     terminalId: 'pty',
     kind: 'terminal',
     environment: root,
-    cwd: root,
+    cwd: absolutePath(worktree + '/src'),
     owner: undefined,
     provider: 'codex'
   })
@@ -371,7 +373,7 @@ it.each([false, true])('meldet die direkte Codex-PTY ohne lesbares Anbieterinven
   const subscription = sessions.onList(root, notify)
   try {
     pty.live()
-    const direct = { id, detached: true, location: 'app', status: 'running' }
+    const direct = { id, worktree, detached: true, location: 'app', status: 'running' }
     const first = await sessions.environmentList(root)
     expect(first.unavailable).toBeFalsy()
     expect(first.sessions).toMatchObject([direct])

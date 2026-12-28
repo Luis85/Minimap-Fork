@@ -145,6 +145,40 @@ describe('Rückfrage beim Beenden (app-rahmen/27)', () => {
     quitAnswerReceived(project.sent[0]!.requestId, 'stop', project)
   })
 
+  it.each([
+    [0, 'keep'],
+    [1, 'cancel']
+  ] as const)('bietet nach dem letzten Fenster Beenden und Weiterlaufen an (%s)', async (answer, choice) => {
+    electron.nativeResponse = answer
+    await expect(askQuit({ ...nothing, shells: 2, direct: 2 }, host)).resolves.toEqual({ choice })
+    expect(electron.nativeCalls).toEqual([
+      expect.objectContaining({
+        message: '2 Terminal-Sessions enden. Minimap beenden?',
+        buttons: ['Minimap beenden', 'Minimap weiterlaufen lassen'],
+        defaultId: 1,
+        cancelId: 1
+      })
+    ])
+  })
+
+  it('unterscheidet beim letzten Fenster das Weiterlaufen des Kerns vom Weiterlaufen nur der Hintergrund-Sessions', async () => {
+    await askQuit({ ...nothing, running: 1, outside: 1, shells: 1, direct: 1 }, host)
+    expect(electron.nativeCalls).toEqual([
+      expect.objectContaining({
+        message: 'Minimap beenden? 1 Session arbeitet noch. 1 Terminal-Session endet.',
+        buttons: ['Nur Hintergrund-Sessions weiterlaufen lassen', '1 laufende beenden', 'Minimap weiterlaufen lassen'],
+        defaultId: 2,
+        cancelId: 2
+      })
+    ])
+  })
+
+  it('verwechselt ein noch ladendes Fenster nicht mit dem letzten geschlossenen Fenster', async () => {
+    electron.all = [window({ loading: true })]
+    await askQuit({ ...nothing, shells: 1, direct: 1 }, host)
+    expect(electron.nativeCalls).toEqual([expect.objectContaining({ buttons: ['Minimap beenden', 'Abbrechen'] })])
+  })
+
   it('fragt ohne bereites Fenster mit der Meldung des Systems, „weiterlaufen“ vorgewählt', async () => {
     electron.all = [window({ loading: true })]
     electron.nativeResponse = 1

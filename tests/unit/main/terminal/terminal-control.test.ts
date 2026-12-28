@@ -11,7 +11,10 @@ import { fakePage, wid } from '@tests/fakes/connection'
 /** Ein Lebenszyklus mit einer Session auf PTY 1, einem Start auf PTY 2, einer Shell auf 3 und einem Agenten auf 4. */
 const known: Lifecycle = {
   ...noTerminals,
-  attached: { s: { sessionId: sid('s'), pty: 1, owner: wid(4), started: true } },
+  attached: {
+    s: { sessionId: sid('s'), pty: 1, owner: wid(4), started: true },
+    d: { sessionId: sid('d'), pty: 5, owner: wid(4), started: true, direct: true }
+  },
   starts: { 2: { requestId: 7, owner: wid(4), started: true } },
   shells: { 3: { shellId: 'a', owner: wid(4), started: true }, 4: { shellId: 'agent-1', owner: wid(4), started: true } }
 }
@@ -67,10 +70,19 @@ describe('terminalControl', () => {
     ])
   })
 
-  it('ignoriert Eingabe, Größe und Quittung der abgelösten Ansicht im selben Fenster', () => {
+  it('terminal-flut: reicht alle zwanzig Zeichen am fenstereigenen Attach über die Terminal-ID weiter', () => {
+    const { way, lifecycle } = control('neu')
+    const terminalId = terminalIdOf(1)
+    const text = 'abcdefghijklmnopqrst'
+    for (const data of text) way.write({ terminalId }, data, owner)
+    way.write({ terminalId, connection: 'alt' }, 'x', owner)
+    expect(lifecycle).toEqual([...text].map((data) => ({ type: 'write', sessionId: sid('s'), owner: owner.id, data })))
+  })
+
+  it('ignoriert Eingabe, Größe und Quittung der abgelösten direkten Ansicht im selben Fenster', () => {
     const { way, lifecycle } = control('neu')
     for (const connection of ['alt', undefined]) {
-      const ref = { terminalId: terminalIdOf(1), connection }
+      const ref = { terminalId: terminalIdOf(5), connection }
       way.write(ref, 'x', owner)
       way.resize(ref, size, owner)
       way.ack(ref, 5, owner)

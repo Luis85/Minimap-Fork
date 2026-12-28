@@ -153,6 +153,7 @@ interface Pending {
   outside: Session[]
   rows: QuitSandbox[]
   shells: number
+  direct: number
   work: readonly string[]
   native: number
 }
@@ -162,7 +163,15 @@ async function askOnce(deps: QuitDependencies, pending: Pending): Promise<QuitRe
   const { running, outside, rows, shells, work, native } = pending
   const something = running.length || shells || work.length || native || rows.some(({ stays }) => !stays)
   if (!something) return undefined
-  const counted = { running: running.length, outside: outside.length, shells, work, native, sandboxes: rows }
+  const counted = {
+    running: running.length,
+    outside: outside.length,
+    shells,
+    ...(pending.direct && { direct: pending.direct }),
+    work,
+    native,
+    sandboxes: rows
+  }
   return deps.quitQuestion.askQuit(counted, deps)
 }
 
@@ -191,6 +200,7 @@ async function pendingOf(deps: QuitDependencies): Promise<Pending> {
     outside,
     rows,
     shells: shells + direct.size,
+    direct: direct.size,
     work: deps.runningWork?.() ?? [],
     native: deps.runningNative?.() ?? 0
   }

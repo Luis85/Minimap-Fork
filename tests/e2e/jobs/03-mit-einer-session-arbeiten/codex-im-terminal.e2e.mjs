@@ -12,6 +12,7 @@ import { backToGrid, expectWindows, showStartPage, startTitle } from '../../supp
 import { nordlicht } from '../../support/nordlicht.mjs'
 
 // Ein Auftrag, den eine Shell zerlegen oder auswerten würde.
+const directTitle = 'codex · ' + projectName
 const prompt = '--model "A B" & %PATH%'
 const newSessionDialog = () => byRole('dialog', 'Neue Session')
 // ohne Namen: Das Feld eines Terminals hat keinen zugänglichen Namen, nur seine Kopfzeile und sein Terminal.
@@ -162,10 +163,10 @@ nordlicht(({ openProject }) => {
 
       await test.step('Nordlicht neu öffnen, die Session ohne Fenster läuft weiter', async () => {
         await openProject()
-        await expect(tileOf('codex')).toHaveCount(1)
-        await expect(tileOf('codex')).toContainText('läuft')
-        await expect(tileOf('codex')).toContainText('Ohne Fenster')
-        await openTile('codex').click()
+        await expect(tileOf(directTitle)).toHaveCount(1)
+        await expect(tileOf(directTitle)).toContainText('läuft')
+        await expect(tileOf(directTitle)).toContainText('Ohne Fenster')
+        await openTile(directTitle).click()
         await expect.poll(() => terminalText()).toContain(`PTY-${pid}-1`)
       })
 
@@ -178,9 +179,9 @@ nordlicht(({ openProject }) => {
 
       await test.step('Session beenden und die Rückfrage bestätigen', async () => {
         await backToGrid()
-        await byRole('button', 'Session beenden', tileOf('codex')).click()
-        await byRole('button', 'Beenden', byRole('alertdialog', '„codex“ beenden?')).click()
-        await expect(tileOf('codex')).toHaveCount(0)
+        await byRole('button', 'Session beenden', tileOf(directTitle)).click()
+        await byRole('button', 'Beenden', byRole('alertdialog', `„${directTitle}“ beenden?`)).click()
+        await expect(tileOf(directTitle)).toHaveCount(0)
       })
     })
   })

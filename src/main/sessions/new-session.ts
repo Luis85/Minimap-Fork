@@ -380,6 +380,20 @@ async function start(
   const direct = !!dependencies.directTerminalFor?.(input.providerId)
   const tools = await startTools(dependencies, { environment: environmentPath, root, cwd, direct }, input)
   const pending = direct ? directReservation(() => !refusal()) : undefined
+  return withWriter(dependencies, cwd, tools, pending, refusal, (accepted) =>
+    launchPrepared(dependencies, filled, cwd, env, { configs: tools.configs, progress, viaTerminal, accepted })
+  )
+}
+
+/** Bis zur Übergabe an den Hintergrunddienst oder den direkten Befehl gehört die Leihe dem Start. */
+async function withWriter(
+  dependencies: NewSessionDependencies,
+  cwd: AbsolutePath,
+  tools: StartTools,
+  pending: ReturnType<typeof directReservation> | undefined,
+  refusal: () => ReturnType<typeof startRefusal>,
+  run: (accepted: ReturnType<typeof backgroundWriter>['accepted'] | undefined) => Promise<StartedOutcome>
+): Promise<StartedOutcome> {
   let reservation: ReturnType<typeof backgroundWriter> | undefined
   let bound = false
   try {
@@ -390,12 +404,7 @@ async function start(
       const late = refusal()
       if (late) return late
     }
-    const started = await launchPrepared(dependencies, filled, cwd, env, {
-      configs: tools.configs,
-      progress,
-      viaTerminal,
-      accepted: reservation?.accepted
-    })
+    const started = await run(reservation?.accepted)
     if ('failure' in started) return started
     if ('directCommand' in started) {
       const denied = refusal()

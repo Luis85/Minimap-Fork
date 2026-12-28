@@ -1,6 +1,6 @@
 ---
 name: session-channel
-description: Connects several running agent sessions (Claude, Codex, others, on any machine) through one shared channel on a Git branch - messages, questions, assignments and a status per role, set up once and joined by all with the same copy-and-paste prompt. Use for "Kommunikationskanal zwischen Sessions", "Sessions koordinieren", "gleicher Prompt für alle Sessions", "Sessions sollen miteinander reden", to join such a channel, or to add a role. Not for cutting a pull request into packages (`factory`) or for subagents of one session.
+description: Connects several running agent sessions (Claude, Codex, others, on any machine) through one shared channel on a Git branch - messages, questions, assignments and a status per role, set up once and joined by all with the same copy-and-paste prompt. Use for "Kommunikationskanal zwischen Sessions", "Sessions koordinieren", "gleicher Prompt für alle Sessions", "Sessions sollen miteinander reden", to join such a channel, or to add a role. Not for building a whole team with its roles from scratch (`product-team`), cutting a pull request into packages (`factory`) or for subagents of one session.
 ---
 
 # Session channel
@@ -65,5 +65,7 @@ Done when: every role has a status. Name the missing ones to the user after a wh
 ## 4. Change
 
 - **New role:** take `kanal/kanal.json` from the branch, add the role to its `rollen`, and run `C erweitern --repo … --branch … --rollen <file>`. It renews rules, prompt and command on the branch and refuses to drop a role. Give the prompt to the new session; tell the others with a message.
+- **A role that assigns work to another,** such as a product manager to a designer: give it `"beauftragt": ["ux"]` in the roles file. Everything else stays with the lead. A session that already runs needs the new command: give it the prompt again.
+- **Shared documents:** list them in the roles file as `"dokumente": [{ "name": "PLAN.md", "besitzer": "leitung", "zweck": "…" }]`. The owner replaces a document, one for `alle` only grows (`C dokument`; `--roh` prints it for editing). `--dateien <folder>` brings first contents (`dokumente/`) and an assignment per role (`auftraege/<role>.md`).
 - **A neighbouring team** with its own lead gets one role, held by that lead. Its sentence says that it takes no assignments here, and its prompt gets one more paragraph on what the two teams hand each other.
 - **End:** ask every role for its last status, tell the user what is still open, leave the branch in place.
