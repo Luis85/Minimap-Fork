@@ -4,9 +4,10 @@ export interface Limit {
   mb: number
 }
 type Env = Record<string, string | undefined>
-export declare function limitMb(totalBytes: number): number
+export declare function limitMb(totalBytes: number, freeBytes: number): number
 export declare function limited(file: string, args: readonly string[], limit: Limit): { file: string; args: string[] }
-export declare function goEnv(mb: number, env: Env): Env
 export declare function memoryLimit(env?: Env): Limit | undefined
 export declare function goFirst(): void
+export declare function stuckAt(mb: number): (anonBytes: number) => boolean
+export declare function watch(limit: Limit): () => boolean
 export declare function hitLimit(unit: string): boolean

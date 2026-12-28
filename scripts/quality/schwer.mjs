@@ -6,7 +6,7 @@
 // node scripts/quality/schwer.mjs check:fast scripts/quality/check-fast.mjs [<Argumente>]
 import { spawn } from 'node:child_process'
 import { NEEDS, isSmallMachine, takeTurn } from '../lib/machine-queue.mjs'
-import { goEnv, goFirst, hitLimit, limited, memoryLimit } from '../lib/memory-limit.mjs'
+import { goFirst, hitLimit, limited, memoryLimit, watch } from '../lib/memory-limit.mjs'
 
 const [name, script, ...args] = process.argv.slice(2)
 if (!name || !script || !NEEDS[name]) {
@@ -20,7 +20,8 @@ const limit = memoryLimit()
 if (limit) goFirst()
 const command = { file: process.execPath, args: [script, ...args] }
 const { file, args: all } = limit ? limited(command.file, command.args, limit) : command
-const child = spawn(file, all, { stdio: 'inherit', env: limit ? goEnv(limit.mb, process.env) : process.env })
+const child = spawn(file, all, { stdio: 'inherit' })
+const unwatch = limit && watch(limit)
 // Strg+C erreicht auch den Befehl; hier nur auf sein Ende warten, damit der Anteil so lange belegt bleibt.
 process.on('SIGINT', () => {})
 process.on('SIGTERM', () => child.kill('SIGTERM'))
@@ -29,9 +30,10 @@ child.on('error', (error) => {
   process.exit(2)
 })
 child.on('close', (code) => {
-  if (limit && hitLimit(limit.unit)) {
+  const stuck = unwatch?.()
+  if (limit && (hitLimit(limit.unit) || stuck)) {
     console.error(
-      `${name} abgebrochen: Speichermangel, mehr als ${limit.mb} MB (Grenze für kleine Rechner). Die CI prüft es.`
+      `${name} abgebrochen: Speichermangel, mehr als ${limit.mb} MB (Grenze für kleine Rechner). Was offen blieb, prüft die CI.`
     )
     process.exit(1)
   }

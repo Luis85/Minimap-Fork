@@ -2,14 +2,23 @@
 // laufenden App; ohne Grenze nahm `tsgolint` (typbasiertes oxlint) dem Rechner allen Speicher, und die App endete mit. In
 // einem eigenen Scope von systemd trifft es nur den Befehl selbst. Die Sessions der Nutzer bleiben, wie sie sind.
 import { spawnSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
-import { totalmem } from 'node:os'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { freemem, totalmem } from 'node:os'
 import { isSmallMachine } from './machine-queue.mjs'
 
 const MB = 1024 ** 2
 
-/** Der Rest bleibt der App, dem Schreibtisch und den Agenten. */
-export const limitMb = (totalBytes) => Math.floor((totalBytes * 0.6) / MB)
+/** So viel bleibt vom freien Speicher übrig, während der Befehl läuft. */
+const RESERVE_MB = 1024
+/** Weniger hilft niemandem: Dann scheitert der Befehl gleich, mit dem Grund. */
+const LEAST_MB = 1024
+
+/**
+ * Höchstens drei Fünftel des Speichers und nie mehr, als gerade frei ist: Der Rest bleibt der App, dem Schreibtisch und den
+ * Agenten. Mit festen drei Fünfteln neben der App ging dem Rechner bei `check:push` noch einmal der Speicher aus.
+ */
+export const limitMb = (totalBytes, freeBytes) =>
+  Math.max(LEAST_MB, Math.floor(Math.min((totalBytes * 0.6) / MB, freeBytes / MB - RESERVE_MB)))
 
 /**
  * Der Befehl `file` mit `args` im Scope `unit` mit höchstens `mb` Speicher. Ohne Auslagern, sonst steht der Rechner, bevor
@@ -22,12 +31,6 @@ export const limited = (file, args, { unit, mb }) => ({
     ...['--property', `MemoryMax=${mb}M`, '--property', 'MemorySwapMax=0', '--', file, ...args]
   ]
 })
-
-/**
- * Was Programme in Go (tsgolint) von der Grenze wissen müssen: Sie räumen ab drei Vierteln davon gründlicher auf, statt
- * hineinzulaufen, und zwei Kerne halten weniger zugleich im Speicher. Was gesetzt ist, geht vor.
- */
-export const goEnv = (mb, env) => ({ GOMEMLIMIT: `${Math.floor(mb * 0.75)}MiB`, GOMAXPROCS: '2', ...env })
 
 const systemctl = (...args) => spawnSync('systemctl', ['--user', ...args], { encoding: 'utf8' })
 
@@ -42,7 +45,7 @@ export function memoryLimit(env = process.env) {
   if (probe.status !== 0) return undefined
   return {
     unit: `minimap-pruefung-${process.pid}.scope`,
-    mb: Number(wanted) > 0 ? Math.floor(Number(wanted)) : limitMb(totalmem())
+    mb: Number(wanted) > 0 ? Math.floor(Number(wanted)) : limitMb(totalmem(), freemem())
   }
 }
 
@@ -52,6 +55,45 @@ export function goFirst() {
     writeFileSync('/proc/self/oom_score_adj', '1000')
   } catch {
     // Ohne diesen Vorrang gilt immer noch die Grenze.
+  }
+}
+
+const LOOK_MS = 1_000
+/** So lange darf ein Befehl die Grenze fast ausfüllen. */
+const FULL_MS = 15_000
+
+/**
+ * Ob ein Befehl an der Grenze feststeckt: `look(anon)` nimmt jede Sekunde seinen eigenen Speicher in Bytes. Bevor der
+ * Kernel abbricht, wirft er immer wieder Dateiseiten hinaus und liest sie neu; `tsgolint` stand so über 200 s.
+ */
+export function stuckAt(mb) {
+  let full = 0
+  return (anonBytes) => {
+    full = anonBytes >= mb * MB * 0.9 ? full + LOOK_MS : 0
+    return full >= FULL_MS
+  }
+}
+
+/** Beendet den Scope, sobald er feststeckt. Die Funktion, die zurückkommt, hört auf und sagt, ob es so kam. */
+export function watch({ unit, mb }) {
+  const stuck = stuckAt(mb)
+  let ended = false
+  let stat
+  const timer = setInterval(() => {
+    try {
+      stat ??= `/sys/fs/cgroup${systemctl('show', unit, '--property=ControlGroup', '--value').stdout.trim()}/memory.stat`
+      const [, anon] = /^anon (\d+)$/m.exec(readFileSync(stat, 'utf8')) ?? []
+      if (ended || !stuck(Number(anon))) return
+      ended = true
+      systemctl('kill', '--signal=SIGKILL', unit)
+    } catch {
+      // Der Scope beginnt oder endet gerade.
+      stat = undefined
+    }
+  }, LOOK_MS)
+  return () => {
+    clearInterval(timer)
+    return ended
   }
 }
 
