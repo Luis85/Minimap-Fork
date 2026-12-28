@@ -231,7 +231,7 @@ export function chatWakes({ store, sources, find, starter, waits, current, links
       const after = store.of(session)
       // Ob sie ankam, ist bei `unclear` offen: Dann geht sie wie jede Nachricht nicht von selbst noch einmal ab.
       if (after) store.save(session, settled(after, id, outcome === 'sent' || outcome === 'unclear'))
-      if (outcome === 'early') look()
+      if (outcome === 'early' || outcome === 'occupied') look()
     }
 
     const watch =

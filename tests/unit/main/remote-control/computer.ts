@@ -43,13 +43,13 @@ export function shareable({ sources: own, ...options }: NativeComputer & { sourc
     dispose: all.dispose
   }
   /** Ein leerer Chat in `/root` und sein erster Auftrag, wie aus einem Fenster. */
-  async function open(prompt = 'Test') {
+  async function open(prompt = 'Test', profile: 'read-only' | 'approval' = 'read-only') {
     const opened = await sessions.open(root, undefined, parts.provider.id)
     if ('reason' in opened) throw Error(opened.reason)
     const { sessionId } = opened.value.snapshot
     const found = sessions.find(root, sessionId)
     if ('reason' in found) throw Error(found.reason)
-    const options = { model: 'm', effort: null, profile: 'read-only' as const }
+    const options = { model: 'm', effort: null, profile }
     const draft = { sessionId, commandId: 'one', options, references: [], prompt }
     return { sessionId, start: () => startNative(found.value, draft, { current: () => true }) }
   }

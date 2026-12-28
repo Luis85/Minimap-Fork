@@ -74,3 +74,10 @@ Eine Nachricht vom Handy hat ein Mensch geschrieben und in diesen Chat geschickt
   - **Eine vom Menschen geschriebene, wartende Nachricht gilt als beaufsichtigt** und teilt den Ordner nach denselben Regeln wie „Jetzt senden“. Der Mensch hat sie für genau diesen Chat geschrieben; Rechte und Freigaben bleiben gleich.
   - **Weckungen bleiben, wie sie sind.** Autopilot, Workflows und Hintergrundaufträge bleiben unbeaufsichtigt.
   - Beides als Nachtrag in ADR 0024. Die Warteschlange am Rechner bitte prüfen: Folgt sie derselben Logik, gilt dieselbe Regel, sonst nur den Befund notieren.
+- 28.12.2026, Umsetzung: Gebaut, die CI steht aus. **Nachgestellt:** Der Test mit einem zweiten beaufsichtigten Chat im selben Ordner war vor der Behebung rot, die Ursache aus der Meldung stimmt.
+  - Eine hinterlassene Nachricht teilt den Ordner jetzt wie „Jetzt senden“, mit denselben Rechten wie bisher.
+  - Ist der Ordner auch dafür zu, steht „Wartet auf den Arbeitsordner“ da. Sie versucht es nach einer Sekunde wieder, dann in wachsendem Abstand bis 15 Sekunden. „Zurücknehmen“ geht weiter, der Chat steht auf „Arbeitet“, nicht auf „Braucht dich“.
+  - **Warteschlange am Rechner geprüft:** Sie folgte derselben Logik und hatte denselben Fehler, es gilt dieselbe Regel. Dort stehen nur Aufträge, die ein Mensch am Fenster schrieb.
+  - Weckungen, Autopilot, Workflows und Aufträge von Agenten sind unverändert.
+  - Im Protokoll steht bei jeder angehaltenen Nachricht `remote-message.held` mit dem Grund, ohne ihren Text.
+  - Entschieden im Nachtrag zu ADR 0024.
