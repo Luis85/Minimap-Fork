@@ -2,6 +2,7 @@
  * Die Ausgabe eines sichtbaren Laufs, von Beginn an und fortlaufend, ohne Fenster lesbar (git/10). Wer später kommt,
  * bekommt zuerst, was schon da war.
  */
+import { createStateSource } from '../page/state-source'
 import type { Disposable } from '../ports/disposable'
 
 /** So viele Zeichen bleiben je Lauf; darüber fällt der Anfang weg, und `from` nennt, ab wo der Text gilt. */
@@ -14,7 +15,7 @@ export interface OutputSoFar {
 }
 
 export function createRunOutput(kept = KEPT_CHARS) {
-  const listeners = new Set<(data: string) => void>()
+  const more = createStateSource<[data: string]>()
   let from = 0
   let text = ''
   return {
@@ -24,11 +25,10 @@ export function createRunOutput(kept = KEPT_CHARS) {
         from += text.length - kept
         text = text.slice(-kept)
       }
-      for (const listener of [...listeners]) listener(data)
+      more.emit(data)
     },
     follow(listener: (data: string) => void): Disposable & { output: OutputSoFar } {
-      listeners.add(listener)
-      return { output: { from, text }, dispose: () => void listeners.delete(listener) }
+      return { output: { from, text }, ...more.on(listener) }
     }
   }
 }
