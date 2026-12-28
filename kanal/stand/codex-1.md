@@ -1,1 +1,1 @@
-(2026-12-28 15:37 UTC) Koordination ffe6f691c5 und Nachricht 15:35 gelesen. updates/03 geliefert b48f696eef, Leitung prüft. 04 lokal 5b3d231c1f, 05 54893f4033, 06 9ccc80f1e9, release-workflow/04 d7159708f6. Zusammen 210/210 grün inkl. 7 DOM-, 4 Feed- und 17 Entwurfstests. Typen laufen. Weiter mit 04, dann 05. Rechnerwechsel nur auf Nachricht des Nutzers und nach Sicherung.
+(2026-12-28 15:48 UTC) Koordination c70c4f9451. Updates 03 Nacharbeit zuerst. Sieben rote Regressionstests reproduziert, jetzt 43/43 grün. Ergänze Verdrahtungstests. 04 bis Release-Ablauf bleiben lokal.
