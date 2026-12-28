@@ -26,3 +26,11 @@ Bezug: [Spezifikation](../spec.md); `tests/e2e/`, `.github/workflows/electron-e2
 ## Comments
 
 - 2026-12-28, vom Solution Architekt am Umbau-Stand gegengelesen (app-builder-lib 27.0.0-alpha.17, electron-updater 7.0.0-alpha.17), nichts gebaut. Anlass ist der Fund zum NSIS-Installer in 03.
+
+## Nach der Übergabe
+
+- [ ] Eine noch erkennbare Ablehnung startet die bisherige Fassung mit ihrem Profil erneut. Unter Linux muss dies auch nach dem Aushängen des ursprünglichen AppImage funktionieren.
+- [ ] Den Windows-Installer nach der Übergabe kontrolliert abbrechen. Installierte Version und tatsächlichen Neustart festhalten. Das bestehende Profil muss erhalten bleiben.
+- [ ] Beim ersten Start der bisherigen Fassung erscheint genau einmal ein Hinweis mit Link zur Release-Seite. Weiteres Vorgehen in [08](08-abbruch-nach-installer-uebergabe.md).
+
+Die Messwerte der echten Pakete stehen bis zum Lauf auf den CI-Rechnern aus.
