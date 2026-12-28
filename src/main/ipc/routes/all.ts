@@ -43,6 +43,7 @@ import { routeImports } from './outside-import'
 import { routeProviderSection } from './provider-routes-parts'
 import { routeRecent } from './recent'
 import { routeReleases } from './releases'
+import { routeUpdates } from './updates'
 import { setTimeout as delay } from 'node:timers/promises'
 import { routeWorkContextAreas } from './work-context-areas'
 import { routeSearch } from './search'
@@ -344,6 +345,7 @@ export function routeAll(
       routeWhiteboards(router, { whiteboards: createWhiteboardFiles({ files }), registry }),
       routeRecent(router, parts.recentItems, files, registry, log),
       routeReleases(router, parts),
+      routeUpdates(router, parts),
       ...routeWorkContextAreas(router, parts),
       routeAutopilot(router, parts.autopilot, registry, prAutomation(parts)),
       routeTerminal(router, {

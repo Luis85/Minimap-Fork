@@ -12,6 +12,14 @@ export const dialogs: DialogsMessages = {
     folderFailed: 'Could not open the diagnostics folder.',
     crashFolderFailed: 'Could not open the crash reports folder.'
   },
+  updateRestart: {
+    message: 'Restart and update',
+    processes: (names) =>
+      `The update will stop these processes in the installation folder: ${names}. Running agents may lose their connection.`,
+    unknown:
+      'Could not identify running processes. The update will stop all processes in the installation folder, including servers for running agents.',
+    cancel: 'Cancel'
+  },
   about: {
     message: 'Minimap',
     detail: (minimap, electron, claude) =>

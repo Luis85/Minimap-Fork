@@ -12,6 +12,14 @@ export const dialogs = {
     folderFailed: 'Der Diagnoseordner ließ sich nicht öffnen.',
     crashFolderFailed: 'Der Ordner der Absturzberichte ließ sich nicht öffnen.'
   },
+  updateRestart: {
+    message: 'Neu starten und aktualisieren',
+    processes: (names: string) =>
+      `Das Update beendet diese Prozesse aus dem Installationsordner: ${names}. Laufende Agenten können dadurch ihre Verbindung verlieren.`,
+    unknown:
+      'Die laufenden Prozesse lassen sich nicht bestimmen. Das Update beendet alle Prozesse aus dem Installationsordner, auch die Server laufender Agenten.',
+    cancel: 'Abbrechen'
+  },
   about: {
     message: 'Minimap',
     /** `claude`: die gefundene Version, `null`, wenn keine gefunden wurde. */

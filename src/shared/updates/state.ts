@@ -1,0 +1,33 @@
+import type { UpdateReason, UpdateRelease, UpdateState } from './types'
+
+type Action =
+  | { type: 'check' }
+  | { type: 'found'; release: UpdateRelease }
+  | { type: 'current' }
+  | { type: 'download' }
+  | { type: 'downloaded' }
+  | { type: 'failed'; reason: UpdateReason; manual: boolean }
+
+/** Ein fertiger Download bleibt bis zum Beenden erhalten. Verspätete Ergebnisse ändern nichts. */
+export function transition(state: UpdateState, action: Action): UpdateState {
+  switch (action.type) {
+    case 'check':
+      return state.status === 'idle' || state.status === 'failed' || state.status === 'notice'
+        ? { status: 'checking' }
+        : state
+    case 'current':
+      return state.status === 'checking' ? { status: 'idle', checked: true } : state
+    case 'found':
+      return state.status === 'checking'
+        ? { status: action.release.mode === 'notice' ? 'notice' : 'available', release: action.release }
+        : state
+    case 'download':
+      return state.status === 'available' ? { status: 'downloading', release: state.release } : state
+    case 'downloaded':
+      return state.status === 'downloading' ? { status: 'ready', release: state.release } : state
+    case 'failed':
+      return state.status === 'checking' || state.status === 'downloading'
+        ? { status: 'failed', reason: action.reason, manual: action.manual }
+        : state
+  }
+}

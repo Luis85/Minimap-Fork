@@ -1,0 +1,130 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { updateService } from '@src/main/updates'
+import { restartUpdate } from '@src/main/app/update-parts'
+import { quitFlow, quitTimeouts } from '@src/main/app/quit-flow'
+import { readSettings } from '@src/shared/settings'
+import { fakeUpdater, release } from '@tests/fakes/updater'
+import { fakeApp } from '../app/quit-flow.testutil'
+
+function setup(enabled = true) {
+  const port = fakeUpdater()
+  const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
+  const changed = vi.fn()
+  const automatic = vi.fn(() => true)
+  const prereleases = vi.fn(() => false)
+  const service = updateService({ updater: enabled ? port : undefined, automatic, prereleases, changed, log })
+  const app = fakeApp()
+  const ask = vi.fn(async () => true)
+  const flow = quitFlow(app.app, {
+    ...quitTimeouts,
+    ask,
+    quiet: () => false,
+    log,
+    systemEnding: service.sessionEnd,
+    steps: () => [{ name: 'updates.install', run: service.finish }]
+  })
+  return { service, port, log, changed, automatic, prereleases, app, ask, flow }
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+it('liest Häkchen und ersetzt ungültige Werte durch die Vorgaben', () => {
+  expect(readSettings({ updateAutomatically: 1, updatePrereleases: 'ja' }).values).toMatchObject({
+    updateAutomatically: true,
+    updatePrereleases: false
+  })
+  expect(readSettings({ updateAutomatically: false, updatePrereleases: true }).values).toMatchObject({
+    updateAutomatically: false,
+    updatePrereleases: true
+  })
+})
+
+it('prüft ohne Port nie, auch von Hand nicht', async () => {
+  const { service, changed } = setup(false)
+  service.schedule()
+  expect(await service.check()).toEqual({ status: 'off' })
+  expect(changed).not.toHaveBeenCalled()
+})
+
+it('prüft sofort, nach sechs Stunden und bei abgeschalteter Automatik nur von Hand', async () => {
+  vi.useFakeTimers()
+  const { service, port, automatic, prereleases } = setup()
+  port.check.mockResolvedValue({ value: null })
+  service.schedule()
+  expect(port.check).toHaveBeenCalledWith(false)
+  prereleases.mockReturnValue(true)
+  const interval = 6 * 60 * 60 * 1000
+  await vi.advanceTimersByTimeAsync(interval - 1)
+  expect(port.check).toHaveBeenCalledTimes(1)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(port.check).toHaveBeenLastCalledWith(true)
+  automatic.mockReturnValue(false)
+  service.schedule()
+  await vi.advanceTimersByTimeAsync(interval)
+  expect(port.check).toHaveBeenCalledTimes(2)
+  expect(await service.check()).toEqual({ status: 'idle', checked: true })
+  expect(port.check).toHaveBeenCalledTimes(3)
+  service.dispose()
+})
+
+it('unterscheidet stille Fehler, manuelle Wiederholung und ungültigen Download', async () => {
+  const { service, port, log } = setup()
+  port.check.mockResolvedValueOnce({ reason: 'offline' })
+  expect(await service.check(false)).toEqual({ status: 'failed', reason: 'offline', manual: false })
+  port.download.mockResolvedValueOnce({ reason: 'checksum' })
+  const first = service.check(false)
+  expect(service.check()).toBe(first)
+  expect(await first).toEqual({ status: 'failed', reason: 'checksum', manual: true })
+  expect(log.warn).toHaveBeenCalledTimes(2)
+  await service.finish()
+  expect(port.install).not.toHaveBeenCalled()
+})
+
+it('lädt im Hinweis-Modus nichts', async () => {
+  const { port, service } = setup()
+  port.check.mockResolvedValue({ value: { ...release, mode: 'notice' } })
+  expect((await service.check()).status).toBe('notice')
+  expect(port.download).not.toHaveBeenCalled()
+})
+
+it('vergisst beim Abbruch den Neustart und installiert beim nächsten Beenden still', async () => {
+  const { port, service, flow, ask, app } = setup()
+  await service.check()
+  expect(port.install).not.toHaveBeenCalled()
+  ask.mockResolvedValueOnce(false)
+  service.requestRestart(flow.request)
+  await vi.waitFor(() => expect(service.restarting()).toBe(false))
+  app.requestQuit()
+  await vi.waitFor(() => expect(app.quitted()).toBe(true))
+  expect(port.install).toHaveBeenCalledWith(false, expect.any(Function))
+})
+
+it.each(['session-end', 'query-session-end'] as const)('installiert bei %s nicht', async (event) => {
+  const { port, service, app } = setup()
+  await service.check()
+  app.passes(event)
+  await vi.waitFor(() => expect(app.quitted()).toBe(true))
+  expect(port.install).not.toHaveBeenCalled()
+})
+
+it.each([['minimap-inbox.exe'], [undefined]])(
+  'warnt vor dem Update bei laufenden oder unbekannten Prozessen (%s)',
+  async (name) => {
+    const { port, service, app, flow } = setup()
+    await service.check()
+    port.windowsProcesses.mockResolvedValue(name ? [name] : undefined)
+    const message = vi.fn(async () => 0)
+    await restartUpdate(service, { message }, flow)
+    expect(message).toHaveBeenCalledWith(
+      null,
+      expect.objectContaining({ detail: expect.stringContaining(name ?? ''), cancelId: 0 })
+    )
+    expect(service.restarting()).toBe(false)
+    message.mockResolvedValue(1)
+    await restartUpdate(service, { message }, flow)
+    await vi.waitFor(() => expect(app.quitted()).toBe(true))
+    expect(port.install).toHaveBeenCalledWith(true, expect.any(Function))
+  }
+)

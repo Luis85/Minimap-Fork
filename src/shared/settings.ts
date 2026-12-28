@@ -286,6 +286,8 @@ const CORE_SETTINGS = {
   /** Ordner, denen der Dialog „Projekt einrichten“ schon von selbst angeboten wurde. */
   setupOffered: v.optional(listOf(v.string()), (): string[] => []),
   /** `false`: Der Dialog geht nie von selbst auf (etwa in den Testprofilen der E2E-Tests). Kein Menü. */
+  updateAutomatically: v.optional(v.boolean(), true),
+  updatePrereleases: v.optional(v.boolean(), false),
   setupAutoOffer: v.optional(v.boolean(), true),
   /** Hinweise zur Kontextbelegung im nativen Chat in Prozent (M15, D41). */
   contextThresholds: v.optional(contextThresholdSchema, defaultContextThresholds),

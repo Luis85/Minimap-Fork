@@ -267,6 +267,8 @@ export const coreSettings = defineSettings({
     }
   },
   'core.claudeSafeMode': { ...off, title: 'providerSettings.claudeSafeMode' },
+  'core.updateAutomatically': { ...on, title: 'menu.app.updateAutomatically' },
+  'core.updatePrereleases': { ...off, title: 'menu.app.updatePrereleases' },
   'core.setupAutoOffer': { ...on, title: 'menu.file.setup' },
   'core.contextThresholds': {
     kind: 'list',

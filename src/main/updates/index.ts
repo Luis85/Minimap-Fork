@@ -1,0 +1,105 @@
+import type { UpdateState } from '../../shared/updates/types'
+import { transition } from '../../shared/updates/state'
+import type { Logger } from '../ports/logger'
+import type { Updater } from '../ports/updater'
+
+const SIX_HOURS = 6 * 60 * 60 * 1000
+
+interface Options {
+  updater: Updater | undefined
+  automatic(): boolean
+  prereleases(): boolean
+  changed(state: UpdateState): void
+  log: Pick<Logger, 'info' | 'warn'>
+}
+
+export function updateService({ updater, automatic, prereleases, changed, log }: Options) {
+  let state: UpdateState = updater ? { status: 'idle', checked: false } : { status: 'off' }
+  let running: Promise<UpdateState> | undefined
+  let timer: ReturnType<typeof setInterval> | undefined
+  let manual = false
+  let stopped = false
+  let ending = false
+  let restart = false
+
+  function send(action: Parameters<typeof transition>[1]) {
+    if (stopped) return
+    state = transition(state, action)
+    if (state.status === 'failed') log.warn('updates.failed', { reason: state.reason, manual })
+    else
+      log.info('updates.state', { status: state.status, ...('release' in state && { version: state.release.version }) })
+    changed(state)
+  }
+
+  async function run(port: Updater) {
+    const result = await port.check(prereleases())
+    if (stopped) return
+    if ('reason' in result) return send({ type: 'failed', reason: result.reason, manual })
+    if (!result.value) return send({ type: 'current' })
+    const release = result.value
+    send({ type: 'found', release })
+    if (release.mode === 'notice') return
+    send({ type: 'download' })
+    const downloaded = await port.download(release.version)
+    if ('reason' in downloaded) send({ type: 'failed', reason: downloaded.reason, manual })
+    else send({ type: 'downloaded' })
+  }
+
+  function check(byHand = true): Promise<UpdateState> {
+    if (!updater || stopped || state.status === 'ready') return Promise.resolve(state)
+    if (running) {
+      manual ||= byHand
+      return running
+    }
+    manual = byHand
+    send({ type: 'check' })
+    running = run(updater)
+      .then(() => state)
+      .finally(() => {
+        running = undefined
+      })
+    return running
+  }
+
+  function schedule() {
+    clearInterval(timer)
+    if (!updater || stopped || !automatic()) return
+    void check(false)
+    timer = setInterval(() => void check(false), SIX_HOURS)
+  }
+
+  function requestRestart(request: (cancelled: () => void) => void) {
+    if (stopped || ending || restart || state.status !== 'ready') return
+    restart = true
+    request(() => {
+      restart = false
+    })
+  }
+
+  async function install(port: Updater) {
+    const result = await port.install(restart, () => ending)
+    if ('reason' in result) log.warn('updates.deferred', { reason: result.reason })
+    else log.info('updates.install', { restart })
+  }
+
+  return {
+    state: () => state,
+    check,
+    schedule,
+    requestRestart,
+    restarting: () => restart,
+    windowsProcesses: () => updater?.windowsProcesses(),
+    sessionEnd() {
+      ending = true
+    },
+    finish() {
+      if (!ending && updater && state.status === 'ready') return install(updater)
+      return undefined
+    },
+    dispose() {
+      stopped = true
+      clearInterval(timer)
+    }
+  }
+}
+export type Updates = ReturnType<typeof updateService>

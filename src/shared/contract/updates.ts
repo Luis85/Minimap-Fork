@@ -1,0 +1,9 @@
+import { updateState } from '../updates/types'
+import { event, none, nothing, request } from './define'
+
+export const updates = {
+  state: request('updates.state', { in: none, out: updateState, reads: true }),
+  changed: event('updates.changed', updateState, { role: 'state' }),
+  check: request('updates.check', { in: none, out: updateState }),
+  restart: request('updates.restart', { in: none, out: nothing })
+}
