@@ -102,7 +102,17 @@ const draft = v.object({
    * Der Sicherungsstand der Zeile, den das Fenster zuletzt kannte (P1-7); ohne ihn darf es keine Zeile geben.
    * Weicht er ab, sicherte inzwischen ein anderes Fenster: `stale` statt Überschreiben.
    */
-  known: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
+  known: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  /**
+   * Das vorige Sichern desselben Entwurfs, dessen Antwort noch fehlt: Steht genau das in der Zeile, ist es die eigene
+   * Fassung und wird trotz abweichendem `known` überschrieben (native-agent-sessions/118).
+   */
+  pending: v.optional(v.object({ title: v.optional(title), changes })),
+  /**
+   * Vom Ende der Seite, die keine Antwort mehr hört: Statt `stale` steht der Entwurf danach unter dieser neuen ID, außer
+   * er steht schon genau so in der Zeile oder ist bestätigt (native-agent-sessions/118). Was daraus schon bestätigt ist, bleibt weg.
+   */
+  fallbackId: v.optional(idSchema)
 })
 
 export const workContexts = {
@@ -164,8 +174,16 @@ export const workContexts = {
     in: v.object({ id: idSchema, draft }),
     out: access<WorkContextDraftState>(draftSchema)
   }),
+  /**
+   * Verwirft den Entwurf in der Fassung `draftSaved`, die das Fenster kennt. Steht eine andere da oder fehlt die Angabe,
+   * bleibt er: `newer-draft` (native-agent-sessions/118). Ein schon fehlender gilt als verworfen.
+   */
   discardDraft: request('work-contexts.discard-draft', {
-    in: v.object({ id: idSchema, draftId: idSchema }),
+    in: v.object({
+      id: idSchema,
+      draftId: idSchema,
+      draftSaved: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
+    }),
     out: access<true>(v.literal(true))
   }),
   /** Abschnittsrechte und alle Freigaben eines Stands, auch widerrufene (Ticket 51). */

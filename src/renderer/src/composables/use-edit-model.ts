@@ -34,6 +34,15 @@ interface Base {
 
 type SaveMode = 'manual' | 'automatic' | 'retry'
 
+interface SaveHow {
+  silent?: boolean
+  merge?: MergeChoice
+  /** Gilt der Auftrag noch? Gefragt unmittelbar vor dem Schreiben und vor `confirmOverwrite` (`save-orders.ts`). */
+  holds?: () => boolean
+}
+
+const always = (): boolean => true
+
 interface MergeChoice {
   text: string
   mine: string
@@ -43,8 +52,8 @@ interface MergeChoice {
 interface EditModelOptions {
   path: string
   save(path: string, text: string, expectedHash: string | null, overwrite: boolean): Promise<FileSaveResult>
-  /** Die Datei ist nicht mehr, wie sie geladen wurde. `true`: Trotzdem überschreiben. */
-  confirmOverwrite(): Promise<boolean>
+  /** Die Datei ist nicht mehr, wie sie geladen wurde. `true`: Trotzdem überschreiben. `holds`: Der Auftrag gilt noch. */
+  confirmOverwrite(holds: () => boolean): Promise<boolean>
   /** Die Ansicht soll diesen Stand der Datei zeigen. */
   show(preview: FilePreview): void
   /**
@@ -206,14 +215,18 @@ export function createEditModel(options: EditModelOptions) {
     return notice.value === 'changed' && isEditable(remote) && remote.hash === merge.hash && draft.value === merge.mine
   }
 
-  async function write(text: string, hash: string | null, ask: boolean): Promise<FileSaveResult | undefined> {
+  async function write(
+    text: string,
+    hash: string | null,
+    ask: false | (() => boolean)
+  ): Promise<FileSaveResult | undefined> {
     const result = await options.save(options.path, text, hash, false)
     if (result.ok || result.reason !== 'changed') return result
     // Bis zur Antwort bleibt der fremde Stand offen. Ein Hinweis vor dem Ende des Schreibens
     // böte eine zweite Entscheidung über den alten Stand an und blockierte die Automatik.
     let saved = false
     try {
-      if (!ask || !(await options.confirmOverwrite())) return undefined
+      if (!ask || !ask() || !(await options.confirmOverwrite(ask))) return undefined
       // Die Entscheidung gilt auch für eine schon vor dem Speichern sichtbare Meldung.
       notice.value = undefined
       const next = await options.save(options.path, text, hash, true)
@@ -292,7 +305,8 @@ export function createEditModel(options: EditModelOptions) {
     return current
   }
 
-  async function saveNow(mode: SaveMode, merge?: MergeChoice): Promise<boolean> {
+  async function saveNow(mode: SaveMode, holds: () => boolean, merge?: MergeChoice): Promise<boolean> {
+    if (!holds()) return false
     const current = baseForSave(mode, merge)
     if (typeof current === 'boolean') return current
     const text = merge?.text ?? draft.value
@@ -300,7 +314,7 @@ export function createEditModel(options: EditModelOptions) {
     writing.value = text
     failure.value = ''
     try {
-      const result = await write(text, merge?.hash ?? current.hash, mode === 'manual' && !merge)
+      const result = await write(text, merge?.hash ?? current.hash, mode === 'manual' && !merge && holds)
       if (!result) return false
       if (!result.ok) {
         failure.value = result.message
@@ -321,16 +335,16 @@ export function createEditModel(options: EditModelOptions) {
   }
 
   /**
-   * Speichert den Text. Zwei Aufrufe laufen nacheinander. `true`: Nichts ist mehr
-   * ungespeichert. Hat sich die Datei geändert, fragt es nach, außer mit `silent`:
-   * Dann gibt es stattdessen den Hinweis.
+   * Speichert den Text. Zwei Aufrufe laufen nacheinander. `true`: Der Text des
+   * Auftrags steht in der Datei; was währenddessen dazukam, noch nicht (`dirty`). Hat sich die Datei geändert, fragt es nach, außer mit `silent`:
+   * Dann gibt es stattdessen den Hinweis. Gilt der Auftrag nicht mehr (`holds`), schreibt er nicht.
    */
-  function save({ silent = false, merge }: { silent?: boolean; merge?: MergeChoice } = {}): Promise<boolean> {
+  function save({ silent = false, merge, holds = always }: SaveHow = {}): Promise<boolean> {
     // Nach einem Fehler wartet die Automatik. Wählt der Nutzer beim Verlassen „Speichern“,
     // darf die App es ohne Überschreiben erneut versuchen. Für einen schon vor dem Fehler
     // angestellten Auftrag gilt diese Zustimmung nicht.
     const mode = silent ? (failedDraft() ? 'retry' : 'automatic') : 'manual'
-    const result = chain.then(() => saveNow(mode, merge))
+    const result = chain.then(() => saveNow(mode, holds, merge))
     chain = result.catch(() => undefined)
     return result
   }

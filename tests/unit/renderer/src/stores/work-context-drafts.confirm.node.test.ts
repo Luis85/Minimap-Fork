@@ -35,6 +35,7 @@ beforeEach(() => {
   api = fakeApi()
   setActivePinia(createPinia())
   api.answer(contract.workContexts.saveDraft, ({ draft }) => ({ value: { ...draft, saved: 5 } }))
+  api.answer(contract.workContexts.discardDraft, () => ({ value: true }))
 })
 afterEach(() => vi.useRealTimers())
 
