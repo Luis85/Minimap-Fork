@@ -2,7 +2,7 @@
 import type { Messages } from '../i18n'
 import type { UpdateReason, UpdateState } from './types'
 
-export function updateReason(reason: UpdateReason, text: Messages): string {
+function updateReason(reason: UpdateReason, text: Messages): string {
   return text.dialogs.updateFailure.reasons[reason]
 }
 
