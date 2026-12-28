@@ -63,6 +63,7 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
           '--no-color',
           '--no-ext-diff',
           '--no-textconv',
+          '--submodule=short',
           ...range,
           '--',
           ...paths
@@ -310,6 +311,7 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
           '--no-color',
           '--no-ext-diff',
           '--no-textconv',
+          '--submodule=short',
           '-M',
           range,
           '--',

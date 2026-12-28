@@ -25,8 +25,10 @@ import { mapLimited } from '../../shared/util/map-limited'
 import { createNextLooks } from './next-look'
 import { createWorktreeUse } from './worktree-use'
 import { createWorktreeMemory, type WorktreeMemory } from './worktree-memory'
+import { silentFolders } from './silent-worktrees'
 import {
   committedIn,
+  everyLinkedFolder,
   linkedFolders,
   worktreesAvailable,
   listOf,
@@ -139,8 +141,8 @@ async function readWorktrees(
   const list = await listOf(environmentPath, sources)
   if (list === undefined || list === NOT_MAIN) return list
   const paths = list.linked.map((entry) => entry.path)
-  roots(paths)
-  memory.keepOnly(environmentPath, paths)
+  const silent = await silentFolders(environmentPath, list, memory, last)
+  roots([...paths, ...(silent ?? [])])
   for (const known of [cache, committedCache])
     for (const path of known.keys()) if (!paths.includes(path)) known.delete(path)
   statuses.keepOnly(paths)
@@ -180,8 +182,13 @@ async function readWorktrees(
   // In der Reihenfolge der Liste, nicht in der, in der die Blicke fertig wurden: `sameLooks` vergleicht auch sie.
   return {
     views: looked.map(({ view }) => view),
-    changed: Object.fromEntries(looked.map(({ view, changed }) => [view.path, changed])),
-    committed: Object.fromEntries(looked.flatMap(({ view, committed }) => (committed ? [[view.path, committed]] : [])))
+    changed: Object.fromEntries([
+      // Was der vorige Blick über einen verschwiegenen Worktree wusste, bleibt für den nächsten.
+      ...(silent ?? []).map((path) => [path, last[path] ?? []] as const),
+      ...looked.map(({ view, changed }) => [view.path, changed] as const)
+    ]),
+    committed: Object.fromEntries(looked.flatMap(({ view, committed }) => (committed ? [[view.path, committed]] : []))),
+    ...(silent && { incomplete: true as const })
   }
 }
 
@@ -400,6 +407,7 @@ export function createWorktrees({ worktreeProfile, rootsChanged, ...parts }: Wor
     looked,
     viewsOf,
     hasViews,
+    viewsIncomplete,
     onViewsChanged
   } = following
   const reads = createWorktreeReads(sources, memory, rootsOf)
@@ -468,6 +476,7 @@ export function createWorktrees({ worktreeProfile, rootsChanged, ...parts }: Wor
     ...(parts.previousWriter && { previousWriter: parts.previousWriter }),
     reserveShellFolder: use.reserveShellFolder,
     linkedFolders: (root: string) => linkedFolders(root, sources),
+    everyLinkedFolder: (root: string) => everyLinkedFolder(root, sources),
     reserveWorktreeShell: use.reserveWorktreeShell,
     /** Folgt den Worktrees der Umgebung; `follower` erfährt den letzten Stand sofort und danach jede Änderung. */
     follow: (environmentPath: string, follower?: WorktreeFollower): Disposable => follow(environmentPath, follower),
@@ -497,6 +506,7 @@ export function createWorktrees({ worktreeProfile, rootsChanged, ...parts }: Wor
     adopt,
     viewsOf,
     hasViews,
+    viewsIncomplete,
     onViewsChanged,
     // Die Ansicht eines Worktrees: Listen, Inhalt eines Commits, Diff einer Datei (worktree-reads.ts).
     ...reads,

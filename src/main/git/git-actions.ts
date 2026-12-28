@@ -39,6 +39,7 @@ import type { PathPlatform } from '../../shared/path-containment'
 import type { GitCli } from '../ports/git-cli'
 import type { GitFiles } from '../ports/git-files'
 import { commitLocation } from './commit-review'
+import { worktreesSettled } from './every-worktree'
 import { runQuiet } from './quiet-actions'
 import { runVisibleGit, type VisibleGitParts, type VisibleGitRun } from './visible-git'
 
@@ -250,7 +251,7 @@ export function createGitActions(parts: GitActionParts) {
     if (isVisibleAction(action)) return visible(run, action, request)
     return localAction(action, request, run)
   }
-  function localAction(action: Exclude<GitAction, VisibleAction>, request: Request, run: PanelRun) {
+  async function localAction(action: Exclude<GitAction, VisibleAction>, request: Request, run: PanelRun) {
     if (action.kind === 'interactive-rebase')
       return runRebasePlan(run, action.edit, paths.join, (validate) =>
         quiet(run.target.root, action, request, validate)
@@ -258,6 +259,10 @@ export function createGitActions(parts: GitActionParts) {
     if (action.kind === 'resolve-file') return saveConflict(run, action.resolution)
     if (action.kind === 'revision')
       return runRevision(run, action.edit, paths.join, (validate) => quiet(run.target.root, action, request, validate))
+    // Einen verschwiegenen Worktree sähe auch Git selbst nicht (worktree-management/36).
+    const settled = await worktreesSettled(run, action, paths, parts.platform)
+    if (!request.current()) return fail('cancelled')
+    if (!settled) return fail('unreadable-worktree')
     return quiet(run.target.root, action, request, run.validate)
   }
 

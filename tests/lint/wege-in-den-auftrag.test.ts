@@ -105,6 +105,10 @@ const TEXT_WAYS: Readonly<Record<string, Way>> = {
     by: 'kein Auftrag',
     why: 'vergleicht nur die Fassung des Tickets im Worktree; den Text liest `start-files.ts`'
   },
+  'src/main/git/every-worktree.ts': {
+    by: 'kein Auftrag',
+    why: 'liest `gitdir` und `HEAD` der Worktrees im Git-Ordner, nur für ja oder nein'
+  },
   'src/main/git/rebase-plan.ts': { by: 'kein Auftrag', why: 'liest den Stand eines Rebase aus dem Git-Ordner' },
   'src/main/ipc/routes/all.ts': { by: 'kein Auftrag', why: 'reicht den Port nur weiter' },
   'src/main/ipc/routes/clipboard.ts': { by: 'kein Auftrag', why: 'liest die Zwischenablage, keine Datei' },

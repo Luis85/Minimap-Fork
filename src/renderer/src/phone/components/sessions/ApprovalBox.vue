@@ -8,7 +8,7 @@ import { Square } from '@lucide/vue'
 import type { RemoteRequest } from '../../../../../shared/remote'
 import DiffTable from '../../../components/ui/DiffTable.vue'
 import { useMessages } from '../../../composables/use-i18n'
-import { askWords } from '../../chat/ask-words'
+import { askWords, heldWords } from '../../chat/ask-words'
 import { changeSides, changeView } from '../../chat/change-view'
 import { useRemoteText } from '../../composables/use-remote-text'
 import ExactText from '../chat/ExactText.vue'
@@ -29,6 +29,7 @@ defineEmits<{ answer: [answer: Answer] }>()
 const t = useRemoteText()
 const messages = useMessages()
 const words = computed(() => askWords(props.request, t.value.approval))
+const held = computed(() => heldWords(props.request, t.value.held))
 /** Wie lange das einfache Ja gilt; bei einem Zweig, was dann geschieht. */
 const once = computed(() => {
   const { begin, forChat, forProject } = t.value.approval
@@ -72,6 +73,7 @@ onMounted(() => {
         :code="words.exact.look === 'code'"
         ><small v-if="words.exact.look === 'quote'">{{ t.approval.byAgent }}</small>{{ words.exact.text }}</ExactText
       >
+      <p v-if="held" class="held">{{ held }}</p>
       <div class="ways">
         <button
           v-for="(way, index) in ways"
@@ -124,6 +126,12 @@ h2 {
   flex: 0 1 auto;
   min-height: 62px;
   margin: 10px 14px 0;
+}
+
+.held {
+  flex: none;
+  margin: 10px 16px 0;
+  overflow-wrap: anywhere;
 }
 
 .path {

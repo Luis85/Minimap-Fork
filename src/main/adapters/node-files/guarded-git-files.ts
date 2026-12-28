@@ -45,7 +45,11 @@ async function create(path: string, from: FileHandle, mode: number): Promise<voi
 
 type Copied = 'copied' | 'no-file' | Refused
 
-/** Kopiert `from` in den Baum `root`; `replace`: über eine vorhandene Datei. Fehler des Systems gehen weiter. */
+/**
+ * Kopiert `from` in den Baum `root`; `replace`: über eine vorhandene Datei. Fehler des Systems gehen weiter. Ohne
+ * `replace` (`.worktreeinclude`) kommt auch eine `.env` mit: Der Nutzer nennt sie dort selbst, sie behält ihren Namen
+ * und bleibt darum im Worktree ebenso zu (agenten-zugriff/73).
+ */
 async function copy(door: Door, from: string, to: string, root: string, replace: boolean): Promise<Copied> {
   const tree = await realpath(root)
   const entry = relative(root, dirname(to)).split(sep).join('/')
@@ -63,12 +67,15 @@ async function copy(door: Door, from: string, to: string, root: string, replace:
       const folder = await realpath(dirname(to))
       if (!inside(tree, folder)) return outside
       const target = join(folder, basename(to))
-      return await door.near(target, (place) => put(place, file, found.mode & 0o777, replace), { writes: true })
+      return await door.near(target, (place) => put(place, file, found.mode & 0o777, replace), {
+        writes: true,
+        content: replace
+      })
     } finally {
       await file.close().catch(() => undefined)
     }
   }
-  return door.read(source, write)
+  return door.read(source, write, { content: replace })
 }
 
 async function put(place: string, from: FileHandle, mode: number, replace: boolean): Promise<Copied> {
@@ -102,12 +109,17 @@ type GuardedGitFiles = Pick<WorktreeFiles & PreparationFiles, 'copyFile' | 'copy
 /** `configLimit`: Größer ist keine Datei, die die Vorbereitung steuert. */
 export function guardedGitFiles(closed: ClosedAt, configLimit: number): GuardedGitFiles {
   const door = guardedDoor(closed)
+  /** Die Datei zählt ab dem Worktree und, liegt sie dort unter demselben Pfad, ab dem Ordner, aus dem sie kommt. */
+  function doorFor(from: string, to: string, root: string): Door {
+    const entry = join(sep, relative(root, to))
+    return from.endsWith(entry) ? door.within(root).within(from.slice(0, -entry.length)) : door.within(root)
+  }
   return {
     door,
     readConfig: (file) => textSeenAt(door, file, configLimit, { follow: true }),
     async copyFile(from, to, root): Promise<FileCopy> {
       try {
-        const done = await copy(door, from, to, root, true)
+        const done = await copy(doorFor(from, to, root), from, to, root, true)
         if (typeof done === 'object') return done.reason === 'outside' ? 'outside' : 'failed'
         return done === 'copied' ? done : 'failed'
       } catch {
@@ -116,7 +128,7 @@ export function guardedGitFiles(closed: ClosedAt, configLimit: number): GuardedG
     },
     async copyPlainFile(from, to, root = dirname(to)): Promise<PlainCopy> {
       try {
-        const done = await copy(door, from, to, root, false)
+        const done = await copy(doorFor(from, to, root), from, to, root, false)
         return done === 'copied' ? done : 'skipped'
       } catch (error) {
         // Eine Quelle, die es nicht mehr gibt, nennt auch niemand: Ihr Name kann aus einem getauschten Ordner kommen.

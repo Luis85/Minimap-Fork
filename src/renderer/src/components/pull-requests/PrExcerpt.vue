@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { excerptAt } from '../../../../shared/pull-request-excerpt'
 import { usePrMessages } from '../../composables/use-pr-messages'
 const props = defineProps<{ diff: string }>()
 const selected = defineModel<string>({ required: true })
@@ -14,13 +15,7 @@ function select(event: Event) {
     candidate.value = ''
     return
   }
-  const line = field.value.slice(0, selectionStart).split('\n').length
-  const file =
-    field.value
-      .slice(0, selectionStart)
-      .split('\n')
-      .findLast((s) => s.startsWith('+++ ')) ?? ''
-  candidate.value = (file + ' · ' + line + '\n' + field.value.slice(selectionStart, selectionEnd)).slice(0, 4000)
+  candidate.value = excerptAt(field.value, selectionStart, selectionEnd)
 }
 </script>
 <template>
