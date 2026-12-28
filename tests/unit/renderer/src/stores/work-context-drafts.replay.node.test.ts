@@ -4,7 +4,7 @@ import { contract } from '@src/shared/contract'
 import { useWorkContextConflictsStore } from '@src/renderer/src/stores/work-context-conflicts'
 import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
 import { deferred } from '@tests/support/deferred'
-import { added, openWindow, saved, twoWindows } from './work-context-drafts.windows.testutil'
+import { added, close, openWindow, saved, twoWindows } from './work-context-drafts.windows.testutil'
 
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
@@ -19,6 +19,111 @@ function delayFirst({ api, confirm }: Pick<Awaited<ReturnType<typeof twoWindows>
   })
   return late
 }
+
+/** Das zweite Fenster sichert in derselben Zeile weiter, bevor das erste seine Fassung bestätigt. */
+async function otherRow(written: boolean, lostStamp = false) {
+  const world = await twoWindows()
+  const { first, second, id, api, confirm } = world
+  if (lostStamp)
+    api.answer(contract.workContexts.saveDraft, async (request) => {
+      expect(await world.save(request)).toHaveProperty('value')
+      return { reason: 'storage' }
+    })
+  first.rename(id, 1, 'A')
+  await saved()
+  api.answer(contract.workContexts.saveDraft, world.save)
+  const original = first.drafts[id]!
+  expect(await second.restore(id)).toMatchObject({ id: original.id, title: 'A' })
+  second.rename(id, 1, 'B')
+  await saved()
+  await saved()
+  api.answer(contract.workContexts.update, async (request) => {
+    if (written) expect(await confirm(request)).toMatchObject({ value: { title: 'A', revision: 2 } })
+    return { reason: 'storage' }
+  })
+  expect(await first.commit(id)).toBeUndefined()
+  await saved()
+  api.answer(contract.workContexts.update, confirm)
+  return { ...world, original }
+}
+
+it.each(['S', 'F'])('die belegte Zeile macht aus dem bestätigten A keinen neuen Vorgang gegen %s', async (title) => {
+  const { id, first, api, confirm, original } = await otherRow(true)
+  expect(await confirm({ id, operationId: crypto.randomUUID(), base: 2, title, changes: [] })).toMatchObject({
+    value: { title, revision: 3 }
+  })
+  const reopened = openWindow()
+  expect(await reopened.restore(id)).toMatchObject({ id: original.id, title: 'B' })
+  expect(await reopened.loadStored(id)).toHaveLength(1)
+  expect(first.drafts[id]).toMatchObject({ id: original.id, operationId: original.operationId, title: 'A' })
+  expect(await first.commit(id)).toMatchObject({ title, revision: 3, conflicts: [] })
+  expect(vi.mocked(api.workContexts.update).mock.calls.at(-1)?.[0].operationId).toBe(original.operationId)
+  expect(await reopened.loadStored(id)).toMatchObject([{ id: original.id, title: 'B' }])
+})
+
+it.each([true, false])('verlorene Antwort auf das erste Sichern, Bestätigung geschrieben: %s', async (written) => {
+  const { id, first, confirm, original } = await otherRow(written, true)
+  const reopened = openWindow()
+  if (written) {
+    expect(await confirm({ id, operationId: crypto.randomUUID(), base: 2, title: 'S', changes: [] })).toMatchObject({
+      value: { title: 'S', revision: 3 }
+    })
+    expect(await reopened.loadStored(id)).toMatchObject([{ id: original.id, title: 'B' }])
+    expect(first.drafts[id]?.operationId).toBe(original.operationId)
+    expect(await first.commit(id)).toMatchObject({ title: 'S', revision: 3, conflicts: [] })
+  } else {
+    expect(await reopened.loadStored(id)).toHaveLength(2)
+    expect(first.drafts[id]?.operationId).not.toBe(original.operationId)
+    expect(await first.commit(id)).toMatchObject({ title: 'A', revision: 2 })
+  }
+  expect(await reopened.loadStored(id)).toMatchObject([{ id: original.id, title: 'B' }])
+})
+
+it('bei Fehler vor der Bestätigung wird A neben B als eigener Entwurf gesichert', async () => {
+  const { id, first, original } = await otherRow(false)
+  const reopened = openWindow()
+  expect(await reopened.restore(id)).toMatchObject({ title: 'A' })
+  expect(first.drafts[id]?.id).not.toBe(original.id)
+  expect(first.drafts[id]?.operationId).not.toBe(original.operationId)
+  expect(await reopened.loadStored(id)).toHaveLength(2)
+  expect(await reopened.commit(id)).toMatchObject({ title: 'A', revision: 2, conflicts: [] })
+  expect(await reopened.loadStored(id)).toMatchObject([{ id: original.id, title: 'B' }])
+})
+
+it.each(['verworfen', 'weitergeschrieben'])(
+  'nach Neustart und Schließen entsteht kein zweites A, wenn die Zeile inzwischen %s wurde',
+  async (decision) => {
+    const { id, api, first, confirm } = await twoWindows()
+    first.rename(id, 1, 'A')
+    await saved()
+    const original = first.drafts[id]!
+    api.answer(contract.workContexts.update, async (request) => {
+      expect(await confirm(request)).toMatchObject({ value: { title: 'A', revision: 2 } })
+      return { reason: 'storage' }
+    })
+    expect(await first.commit(id)).toBeUndefined()
+    await saved()
+    api.answer(contract.workContexts.update, confirm)
+    expect(await confirm({ id, operationId: crypto.randomUUID(), base: 2, title: 'S', changes: [] })).toMatchObject({
+      value: { title: 'S', revision: 3 }
+    })
+    const left = openWindow()
+    const right = openWindow()
+    for (const side of [left, right])
+      expect(await side.restore(id)).toMatchObject({ id: original.id, operationId: original.operationId, title: 'A' })
+    if (decision === 'verworfen') expect(await right.discard(id)).toBe(true)
+    else {
+      right.rename(id, 1, 'B')
+      await saved()
+    }
+    await close(left)
+    const reopened = openWindow()
+    const stored = await reopened.loadStored(id)
+    if (decision === 'verworfen') expect(stored).toEqual([])
+    else expect(stored).toMatchObject([{ id: original.id, title: 'B' }])
+    expect(await api.workContexts.read({ id })).toMatchObject({ value: { title: 'S', revision: 3 } })
+  }
+)
 
 /** Fenster eins legt den Eintrag an, SQLite bestätigt ihn. Nur die Antwort geht verloren.
  * Fenster zwei hat die Änderung gesehen und bearbeitet Titel und Eintrag. */
