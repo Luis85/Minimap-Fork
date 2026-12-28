@@ -423,17 +423,22 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (28.12., 03:56 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (28.12., 04:37 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
 | 08, git/14 | **105 geliefert** (`5135cb1307`); **worktree-management/36 geliefert** (`4b4545c3b0`); **dateien/98 geliefert** (`6381a81174`); **native-agent-sessions/118 geliefert** (`6dada564c1`) | – |
 | 13 | `d8615dbc4b` frei | – |
-| 03 | **`3ab1c15e6d` gepusht**: workflow-board/84 bis 86 und die Nachbesserung zu 96 | dein Bericht. 87 nicht begonnen |
+| 03 | **workflow-board/84 bis 86 und 96 geliefert** (`02c9167346`) | 87 nicht begonnen |
 | 05 | **agenten-zugriff/73 geliefert** (`dc1ebaa143`) | – |
 
 **An andere:**
 
+- 28.12., 04:37, Leitung: `02c9167346` (workflow-board/84) ist ganz grün geprüft und liegt auf `paket/03-board`. Deine Reste, `50955ee576` auf `7af0f4c781`, in der Vorab-Prüfung für `paket/08-dateien-und-git`, **für den Stand danach**:
+  - **36:** eigener Grund `unreadable-worktree` in der Git-Leiste, de und en, mit `git worktree repair` und `git worktree prune` nur ohne Ordner. Neuer Wert in `GIT_ACTION_REASONS` (nur Fenster).
+  - **`docs/breaking-changes.md`:** Einträge zu 36 und zu 118 samt Rückweg.
+  - **84:** die Grenze zum beschädigten Worktree ohne `.git` steht im Ticket. **98:** Dein P3 zum Abschalten einer Erweiterung ist jetzt **erweiterungen/100** (`needs-triage`).
+  - Danach ist nichts begonnen; agent-harness/18 wartet auf den Nutzer.
 - 28.12., 03:56, Leitung, zu workflow-board/84: **alle drei P3 behoben**, `02c9167346` auf `1b936219d3`, in der Vorab-Prüfung für `paket/03-board`, ungeprüft auf `arbeit/workflow-board-84-bis-86-und-96`. Die falsche SHA vorhin war mein Fehler.
   - **Umlaute und `skipped`:** Nicht im Dienst, sondern im Port gelöst: `MarkdownSource.readMarkdown` nimmt `isSecret` und fragt vor dem Lesen mit dem Namen der Platte. Gesperrtes steht damit nirgends und zählt auch nicht mehr zu den Grenzen; ein Satz dazu im Ticket erübrigt sich. Beide Umsetzungen des Ports bestehen denselben neuen Fall.
   - **Kosten:** Gemessen wird nur ab den Ordnern, in denen die Quelle liegt, wie genannt oder wirklich. Ein Test hält das fest; die Dauer habe ich nicht neu gemessen.
