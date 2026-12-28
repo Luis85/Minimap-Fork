@@ -517,6 +517,9 @@ async function check(page, width) {
       await back()
       await title('Lager abgleichen')
     } else if (id === 'C3=terminal') {
+      const output = role('region', 'Terminalausgabe')
+      await output.focus()
+      assert.ok(await output.evaluate((node) => document.activeElement === node))
       await tap('Enter')
       await title('Enter senden?')
       await measure('Enter bestätigen')

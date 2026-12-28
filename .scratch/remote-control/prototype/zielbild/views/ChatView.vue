@@ -307,6 +307,9 @@ const confirmEnter = ref(false)
       <pre
         v-else-if="chat.terminal"
         data-terminal
+        tabindex="0"
+        role="region"
+        aria-label="Terminalausgabe"
         class="m-3 overflow-x-auto rounded-lg border border-default bg-muted p-3 font-mono text-sm leading-6 text-default"
         >{{ chat.terminal.join('\n') }}</pre>
       <div v-else role="log" aria-label="Chatverlauf" class="messages grid gap-4 px-4 py-5">

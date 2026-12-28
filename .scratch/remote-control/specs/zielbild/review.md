@@ -637,3 +637,9 @@ Die [Produktproben](../../prototype/zielbild/check-product.mjs) ergänzen die zw
 [Prüfung wiederholen](../../prototype/zielbild/README.md#prüfen) · [Jeden Ablauf einzeln durchgehen](user-flows.md) · [Quellen für die Gestaltung](recherche.md)
 
 **Offen für die Abnahme.** Auf einem iPhone mit VoiceOver, Systemtastatur und Datei- bzw. Kameraauswahl testen. Die ersten Tipps bei n2 ohne Anleitung beobachten. Eine echte Person die Wirkung von „Für diese Session erlauben“ und „Öffentlich“ vor dem Tippen erklären lassen. Die Simulation bestätigt weder eine echte Veröffentlichung noch die Ausführung eines Befehls.
+
+### Abschlussprüfung am 28.12.2026
+
+Der vollständige Durchgang bei 320 und 390 px umfasste je 307 Messungen mit 5.532 Touch-Zielen. Die kürzeste Kante maß 44 px. Alle 14 Wege ließen sich in einem Tab durchspielen. Beim Durchgang durch das Studio blieben alle 32 bearbeiteten Seiten in der exportierten HTML-Datei erhalten.
+
+Bei Standardschrift meldete axe in 92 Aufrufen keinen Verstoß. Der zusätzliche Durchgang mit doppelter Schrift zeigte bei beiden Breiten eine per Tastatur unerreichbare Terminalausgabe. Sie hat jetzt einen eigenen Fokus und den Namen „Terminalausgabe“. Die Nachprüfung mit axe und der Tastaturtest mit Pfeil nach rechts, Enter und Abbrechen bestanden auf beiden Breiten. Die Geräteprüfung bleibt offen.
