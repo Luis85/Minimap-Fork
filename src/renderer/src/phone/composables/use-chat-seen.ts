@@ -1,6 +1,6 @@
 /** Meldet dem Rechner, bis wohin ein Chat am Handy zu sehen war (remote-control/294); damit gilt er überall als gelesen. */
 import type { Ref } from 'vue'
-import { remotePaths, type RemoteRow, type RemoteStatus, type RemoteView } from '../../../../shared/remote'
+import { remotePaths, type RemoteRow, type RemoteView } from '../../../../shared/remote'
 import type { RemoteSeen } from '../../../../shared/remote/seen'
 import { useEndSeen } from '../../composables/use-end-seen'
 import { useConnection } from './use-connection'
@@ -9,7 +9,7 @@ interface Shown {
   view: Readonly<Ref<RemoteView | undefined>>
   /** Der Stand kam in dieser Ansicht vom Rechner, nicht nur aus dem Gemerkten. */
   fresh: Readonly<Ref<boolean>>
-  status: Readonly<Ref<RemoteStatus>>
+  status: Readonly<Ref<RemoteRow['status']>>
   atEnd: Readonly<Ref<boolean>>
   /** Was über dem Verlauf liegen kann, offen sobald es einen Wert hat. */
   over: readonly Readonly<Ref<unknown>>[]
