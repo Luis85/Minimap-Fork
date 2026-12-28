@@ -19,6 +19,7 @@ function setup(mode: 'notice' | 'download' = 'download') {
   let emitError: (error: Error) => void = () => {}
   const client = {
     autoDownload: true,
+    crossOriginHeaders: null as null | ((names: string[]) => string[]),
     autoInstallEvent: 'onQuit' as const,
     autoRunAppAfterInstall: true,
     allowDowngrade: true,
@@ -196,4 +197,14 @@ it('erkennt nur vorhandene neuere Windows-Pakete als ungeprüft', () => {
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+it('konfiguriert vor der ersten Prüfung die v7-Weiterleitung ohne eigene Kopfzeilen', async () => {
+  const { port, client } = setup()
+  client.checkForUpdates.mockImplementationOnce(async () => {
+    if (!client.crossOriginHeaders) throw new Error('ERR_UPDATER_CROSS_ORIGIN_HEADERS_NOT_CONFIGURED')
+    return fresh()
+  })
+  expect(await port.check(false)).toHaveProperty('value')
+  expect(client.crossOriginHeaders?.(['x-request-id', 'x-client'])).toEqual([])
 })
