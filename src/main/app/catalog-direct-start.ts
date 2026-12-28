@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import type { SessionStartInput, SessionStartReason } from '../../shared/agent-api/operations/manage-sessions'
 import { sessionIdFrom, type AbsolutePath } from '../../shared/brands'
+import { worktreeEnvironment } from '../../shared/git/worktree-agent'
 import { providerId } from '../../shared/sessions/native-values'
 import type { NativeFolders } from '../ports/native-folders'
 import type { ProviderInstance } from '../ports/provider-instance'
@@ -12,7 +13,7 @@ import type { Terminals } from '../terminal'
 
 type Direct = Extract<ProviderInstance['terminal'], { strategy: 'direct' }>
 interface Parts {
-  dependencies: Pick<NewSessionDependencies, 'directTerminalFor'>
+  dependencies: Pick<NewSessionDependencies, 'directTerminalFor' | 'worktrees'>
   providers: Pick<ProviderRegistry, 'resolve'>
   native: Pick<NativeSessions, 'accountStop'>
   terminalAllowed: ProviderPolicy['terminal']
@@ -63,10 +64,15 @@ export function reserveDirectStart(
         // Erst der Zusammenbau bindet die Gesprächs-ID an die lokale Kennung und ihren Schreiber.
         const direct = backend.sessions && parts.dependencies.directTerminalFor?.(input.provider)
         if (backend.sessions && !direct?.bind) return failure('unavailable')
+        // Ein Start über den Session-Dialog bekommt die Variablen des Worktrees, ein Shell-Tab nur die CLI-Umgebung.
+        const env =
+          direct && (input.worktree || input.pullRequest)
+            ? worktreeEnvironment(await parts.dependencies.worktrees.agentWorktreeOf(root, path))
+            : undefined
         const discoverSessionId = direct ? await prepareDirectDiscovery(direct, path, id, prompt) : undefined
         const beforeLaunch = refusal()
         if (beforeLaunch) return beforeLaunch
-        const built = await backend.launch(path, {}, prompt)
+        const built = await backend.launch(path, {}, prompt, env)
         if ('reason' in built) return failure(built.reason)
         if (built.value.startMarker !== null) return failure('unavailable')
         if (!(await verify())) return { reason: 'no-folder' } as const

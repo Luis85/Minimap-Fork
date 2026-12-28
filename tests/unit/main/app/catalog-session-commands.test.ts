@@ -55,8 +55,8 @@ function setup(mode: 'complete' | 'wait' = 'complete', blocked = false) {
   const terminal = {
     strategy: 'direct' as const,
     availability: async () => ({ value: { models: [] } }),
-    launch: async (_path: string, _options: unknown, prompt?: string) => ({
-      value: { file: 'demo', args: ['--', prompt ?? ''], env: { A: 'B' }, startMarker: null }
+    launch: async (_path: string, _options: unknown, prompt?: string, env?: Readonly<Record<string, string>>) => ({
+      value: { file: 'demo', args: ['--', prompt ?? ''], env: { A: 'B', ...env }, startMarker: null }
     })
   }
   const insert = vi.fn(() => true as const)
@@ -249,6 +249,20 @@ it('bindet das erste Gemini-Gespräch an die lokale Kennung und sperrt beide fü
   await vi.waitFor(() => expect(insert).toHaveBeenCalledWith(session, { instanceId: 'gemini', conversation }))
   expect(ownership.sameSession(session, conversation)).toBe(true)
   expect(ownership.reserve(conversation, 'direct')).toBeUndefined()
+})
+
+it('übergibt Gemini den Worktree wie beim Start aus dem Dialog', async () => {
+  const { direct, ptys } = setup()
+  for (const place of [{ worktree: { base: 'main', short: 'demo' } }, { pullRequest: 'pr1' }]) {
+    expect(await direct({ provider: 'gemini', ...place })).toMatchObject({ ok: true })
+    expect(ptys.last().request.env).toMatchObject({
+      A: 'B',
+      MINIMAP_WORKTREE: 'tree',
+      MINIMAP_WORKTREE_BRANCH: '',
+      MINIMAP_WORKTREE_BASE: ''
+    })
+    ptys.last().exit()
+  }
 })
 
 function directGate({ book, commands }: ReturnType<typeof setup>) {
