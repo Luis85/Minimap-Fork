@@ -6,6 +6,25 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+## 316 läuft in der App, 317 mit 318 gepusht (28.12.2026)
+
+**316 ist grün und läuft:** `5727d64fa6`. Der erste Push war rot, ein echter Fehler von mir: Der Prüfchat lieferte noch die alten Namen, und mein Typlauf sah nur Tests. Er prüft jetzt auch die Quellen des Hauptprozesses, die ein geändertes Modul nutzen, und hat damit schon zwei weitere Fehler vor dem Push gefunden.
+
+**313 nach Schritt 3:** Hauptthread im Mittel 11 % (vorher 23, davor 41), fünfmal 60 Sekunden von außen gemessen. Wie viele Chats dabei arbeiteten, sehe ich nicht. Die Messung mit drei arbeitenden Chats fehlt weiter.
+
+**Gepusht, CI läuft:** 317 mit 318. Bilder: `bilder/317-baum.png`, `318-ziehen.png`, `318-menue.png`.
+
+**Weiter offen, bitte bestätigen:** Das Ordnen läuft über eine neue Geräteoperation `remote.arrange-pull` mit dem Recht „Steuern“ und ohne MCP-Werkzeug. Die feste Liste je Gerät (E200) wächst damit um einen Eintrag. So ist es gebaut und im Push enthalten.
+
+**Gebaut, wartet auf seinen Push:** 319 (`bilder/319-aufbau.png`), 320 (`320-menue-und-offen.png`), 321 (`321-erledigt.png`).
+
+**Für den Nutzer am iPhone:**
+- 316: die Wörter „Bereit zur Prüfung“ und „Fertig zum Übernehmen“.
+- 318, sobald es läuft: Ziehen mit dem Finger, auch am Rand der Liste.
+- 320, sobald es läuft: ob GitHub aus der App auf dem Startbildschirm in einem eigenen Blatt aufgeht.
+
+**Als Nächstes:** 156, 275 und 288 auf den neuen Stand ziehen, dann 324.
+
 ## Projekt-Kit behoben, Backlog-Paket gepusht, 313 Schritt 4 gebaut (28.12.2026)
 
 **Rot auf `2cf5b2d6d9`:** meine Schuld, die Vorlage des Projekt-Kits war nach 312 nicht neu gebaut. Behoben. Der Test läuft ab jetzt vor jedem Push mit.
@@ -17,14 +36,6 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 **328 läuft in der App:** `aee6e44c87` ist grün, `main` über #357 ist mit drin. Der Nutzer kann die farbigen Zeichen am iPhone ansehen.
 
 **Gepusht, CI läuft:** 313, Schritt 3, allein. Der erste Lauf war rot: Ein E2E-Fall las die Chats von Hand aus der großen Datei, das Neue steht jetzt zuerst in der kleinen daneben. Die App selbst war richtig. Fünf weitere E2E-Dateien lasen oder löschten die Datei genauso, alle nutzen jetzt einen gemeinsamen Leser.
-
-**Als Nächstes:** 316, fertig und örtlich geprüft, wartet auf Schritt 3 in der App. Bilder: `bilder/316-alle.png`, `316-an.png`, `316-320-en.png`. Bitte dabei den Kopf ansehen: Wartet anderswo etwas, fehlt bei 390 px das Alter des Abgleichs.
-
-**317 ist gebaut und örtlich geprüft:** Baum, Zuklappen, eine Knopfreihe, die bei 390 und 320 px nebeneinander passt. Gepusht wird es zusammen mit 318, daran baue ich jetzt.
-
-**Frage zu 318, ich baue bis dahin weiter:** Das Ordnen braucht einen neuen Auftrag vom Handy. Die feste Liste der Wege ohne Operation darf nur kürzer werden. Mein Vorschlag ist deshalb eine Operation am Tor mit dem Recht „Steuern“ und ohne MCP-Werkzeug, aufrufbar nur von gekoppelten Geräten wie `remote.input`: `remote.arrange-pull`. Damit wächst die feste Liste je Gerät (E200) um einen Eintrag. Passt das?
-
-**Danach:** 317 mit 318, im Wechsel mit 156, 275 und 288.
 
 ## 313 ist grün, 312 und das erste Backlog-Paket sind gebaut (27.12.2026)
 
