@@ -142,10 +142,13 @@ export async function leaveWithViews(
   let page = plan.page
   /** Die Felder, nach denen die alten Wächter gefragt haben. */
   let asked: readonly PaneId[] = []
+  // Ein gespeicherter Workspace kann dieselbe Datei in ein neues Feld übernehmen. Eine Antwort
+  // zum alten, nun leeren Feld darf die Sicherung am neuen Ort nicht verwerfen.
+  let askedContents: readonly HeldContent[] = []
 
   function current(): boolean {
     if (revoked || (plan.workspace && !sameFrame(start, frameNow()))) return false
-    return now.stands(page, asked)
+    return now.stands(page, asked) && !askedContents.some(now.stays)
   }
 
   /** Fragt die Seitenwächter, wenn ihre Antwort noch fehlt; `false`: Einer sagt Nein. */
@@ -161,6 +164,7 @@ export async function leaveWithViews(
     const leaving = now.leaving()
     asked = leaving.filter((pane) => guards.hasUnsaved([pane]))
     if (!asked.length) return []
+    askedContents = heldOf(frameNow()).filter(({ pane }) => pane !== undefined && asked.includes(pane))
     return plan.workspace ? guards.prepare(leaving, current, asking) : guards.decide(leaving, asking)
   }
 
