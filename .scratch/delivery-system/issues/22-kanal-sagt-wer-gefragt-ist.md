@@ -26,5 +26,7 @@ Herkunft: Befunde von Delivery Manager, Agile Coach und Inbox vom 28.12.2026 zu 
   - Prüfung: standard · Test · manual
 - [ ] Eine Ruhemarke aus einer früheren Pause entscheidet nicht allein, ob eine Rolle ruht; ein Test belegt es.
   - Prüfung: standard · Test · manual
+- [ ] Beantwortet der Nutzer mit eigener Stimme eine Frage, gilt sie für alle als beantwortet, auch wenn sie an die Inbox ging. Antworten er und die Inbox verschieden, gilt sichtbar seine.
+  - Prüfung: critical · Test · manual
 
 ## Comments

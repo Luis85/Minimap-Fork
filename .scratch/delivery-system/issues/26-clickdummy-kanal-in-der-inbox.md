@@ -22,5 +22,7 @@ Mit Ticket 14 abstimmen: Beide zeigen dasselbe Team. Nach K1 schreibt der Nutzer
   - Prüfung: review · Vorführung · manual
 - [ ] Der Nutzer hat den Entwurf abgenommen.
   - Prüfung: review · Wort des Nutzers · manual
+- [ ] Bei einer Antwort zu Merge, Rechten, Geld oder Push-Ziel zeigt der Entwurf, wo der Nutzer das freigibt.
+  - Prüfung: review · Vorführung · manual
 
 ## Comments

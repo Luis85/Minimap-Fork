@@ -28,5 +28,9 @@ Der Nutzer steht als eigener Absender da (K1). Dafür braucht der Kanal eine Ken
   - Prüfung: critical · Test · manual
 - [ ] Nur der Mensch schreibt über die Inbox; ein Agent kann diese Operation nicht aufrufen.
   - Prüfung: critical · Test · manual
+- [ ] Eine Antwort des Nutzers schließt die Frage in der Inbox, im Dashboard und für den Kanal-Befehl gleich.
+  - Prüfung: critical · Test gegen den Befehl des Skills · manual
+- [ ] Antwortet er auf eine Frage nach Merge, Rechten, Geld oder neuem Push-Ziel, sagt die Inbox in einem Satz, dass das keine Freigabe ist und wo er sie gibt, möglichst mit Sprung in die Session.
+  - Prüfung: critical · Test · manual
 
 ## Comments

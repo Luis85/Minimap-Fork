@@ -32,5 +32,7 @@ Braucht den ADR aus K2. Lesen eines Branches ohne Arbeitsordner entsteht als gem
   - Prüfung: critical · Test · manual
 - [ ] Der Abgleich läuft einmal für alle Fenster, in einer eigenen Ablage, und fragt nie nach Zugangsdaten.
   - Prüfung: critical · Test · manual
+- [ ] Mit 5000 Nachrichten öffnet und gleicht der Kanal ab, ohne dass das Fenster stockt; die Grenze steht als Zahl im Test.
+  - Prüfung: critical · Messung · manual
 
 ## Comments
