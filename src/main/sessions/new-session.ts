@@ -31,6 +31,7 @@ import { startTools, type StartToolParts, type StartTools } from './start-tools'
 import { launchDirect, type DirectStartOutcome } from './direct-start'
 import { startRefusal } from './start-gate'
 import { fillStartInput } from './start-context'
+import { directReservation } from './direct-reservation'
 import { backgroundWriter, type ManualWriter } from './background-writer'
 import { resolveFolder } from '../environment'
 import type { AttachId, ClaudeCli, ShellResult, StartInput } from '../ports/claude-cli'
@@ -364,7 +365,10 @@ async function start(
   const { path: root, worktree } = await place()
   const cwd = await resolveFolder(dependencies.files, root, input.folder)
   if (!cwd) {
-    return { failure: { kind: 'invalid-input', message: messages().failures.newSession.notAFolder(input.folder) } }
+    return {
+      reason: 'no-folder',
+      failure: { kind: 'invalid-input', message: messages().failures.newSession.notAFolder(input.folder) }
+    }
   }
   const refusal = () => startRefusal(dependencies, environmentPath, input, cwd)
   const refused = refusal()
@@ -375,11 +379,12 @@ async function start(
   // Studio-Werkzeug und Arbeitsstand-Zugang nur bei diesem ersten Start (design-studio/24, Ticket 69).
   const direct = !!dependencies.directTerminalFor?.(input.providerId)
   const tools = await startTools(dependencies, { environment: environmentPath, root, cwd, direct }, input)
+  const pending = direct ? directReservation(() => !refusal()) : undefined
   let reservation: ReturnType<typeof backgroundWriter> | undefined
   let bound = false
   try {
     if (dependencies.reserveManual) {
-      const lease = await dependencies.reserveManual(cwd)
+      const lease = await dependencies.reserveManual(cwd, pending?.canShare)
       if (!lease) return { failure: { kind: 'busy', message: messages().nativeChat.writer.busy } }
       reservation = backgroundWriter(dependencies, cwd, lease)
       const late = refusal()
@@ -392,7 +397,16 @@ async function start(
       accepted: reservation?.accepted
     })
     if ('failure' in started) return started
+    if ('directCommand' in started) {
+      const denied = refusal()
+      if (denied) return denied
+    }
     tools.bind(started.sessionId)
+    if (pending && reservation && 'directCommand' in started) {
+      pending.hold(reservation)
+      reservation = undefined
+      started.directCommand = { ...started.directCommand, reservation: pending }
+    }
     bound = true
     return started
   } finally {
@@ -442,7 +456,7 @@ export function startNewSession(
 ): Promise<StartSessionResult> {
   const target = worktree?.kind === 'existing' ? worktree.path : environmentPath
   const refused = startRefusal(dependencies, environmentPath, input, target)
-  if (refused) return Promise.resolve({ ok: false, ...refused })
+  if (refused) return Promise.resolve({ ok: false, failure: refused.failure })
   // Vor dem ersten `await`: Anhängen in der Umgebung und am Ort des Worktrees wartet ab jetzt.
   const done = dependencies.terminals.beginStart(
     owner,

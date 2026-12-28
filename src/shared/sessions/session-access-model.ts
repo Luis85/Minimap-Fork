@@ -195,6 +195,7 @@ export type AccessEvent =
       readonly owner: ConnectionId
       readonly connection: string
     }
+  | { readonly type: 'direct-expired'; readonly sessionId: SessionId; readonly owner: ConnectionId }
   /** Der Bereich des Fensters endet (Schließen, Absturz, Neuladen); `reload`: Es lädt neu, seine Shells bleiben (terminal/48). */
   | { readonly type: 'window-gone'; readonly owner: ConnectionId; readonly reload?: true }
 

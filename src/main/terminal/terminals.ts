@@ -107,7 +107,9 @@ export function createTerminals({
   /** Das laufende Beenden je Session. */
   const stops = new Map<string, Promise<StopSessionResult>>()
   const screens = createScreenRequests()
-  const directCommands = createDirectCommands()
+  const directCommands = createDirectCommands((sessionId, owner) =>
+    dispatch({ type: 'direct-expired', sessionId, owner })
+  )
 
   const perform = accessPerformers(runtimes, attempts, resumes, (exitedId) => changed(exitedId))
 
@@ -260,6 +262,7 @@ export function createTerminals({
     also: readonly string[] = []
   ): StartEnd {
     const start = ++lastId
+    const scope = owner.kind === 'window' ? scopeOf(owner) : undefined
     openStarts.add(start, also, pathPlatform)
     dispatch({
       type: 'start-begin',
@@ -274,7 +277,8 @@ export function createTerminals({
       if (session?.attachId) work.noteStarted(session.attachId)
       if (session && !session.direct)
         ptyParts.sessionStarted?.(session.id, environment, session.launch?.cwd ?? environment)
-      const keep = session && !owner.isClosed() && mayEnter(session.id)
+      const keep = session && (!scope || scope.alive) && !owner.isClosed() && mayEnter(session.id)
+      if (!keep) session?.directCommand?.reservation?.dispose()
       if (keep && session.directCommand) directCommands.set(session.id, owner.id, session.directCommand)
       dispatch({ type: 'start-done', start, ...(keep && { session }) })
       if (keep) endWithWindow(owner)
