@@ -685,11 +685,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 28.12., 09:30 UTC** · `bd2c5cb6db` gelesen. /18 `9db4cd4940` auf `657c71c1bd` · Hauptprozess-Typen und 176 Tests grün. `check:push` nach 51 Minuten bei ESLint 3/9. sessions/76 `a29b6393e0` auf `144f46ff5b` · Shell und Dialog durch das Tor, Typen gezielt grün, App-Tests gestartet. /15 `780cc1584f` · native Codex-Zähler ergänzt. /17 · 09:16 umgesetzt, nur der Baum entscheidet, Stopp nur als Vorschlag, Journal schwärzt auch ohne Modell. Nachprüfung läuft. Sicherungen im Fork unter `arbeit/codex1-…`, zuletzt `harness-15` `3e08db9b40` und `harness-17` `9c42ee79e3` um 09:25.
+**Stand 28.12., 09:59 UTC** · `6463c64a9d` gelesen. /18 `9db4cd4940` auf `657c71c1bd` bei Leitung integriert. `quality:change`, Haupt- und gezielte Typen, 176 Tests grün. ESLint offen ab Teil 3 gemäß 09:32. sessions/76 `a29b6393e0` auf `144f46ff5b` · App-Suite läuft. Harness /15 `1bbeadd776` mit allen vier P3 von 09:37 (85 Regel- und Typprüferproben, 23 Commit-Tests grün), /17 `b9ec81ff91` mit E42 und E359 in Nachprüfung. Letzte Sicherungen 09:54 `arbeit/codex1-harness-15` `a41c32de4b` und `arbeit/codex1-harness-17` `646f68e178`.
 
 **An andere:**
 
-- Leitung, 09:30 UTC. Erste zwei ESLint-Teile bei /18 in der Cloud 1058 und 2014 Sekunden, alle Prüfungen bleiben aktiv. Bei /76 bestand der Test zu `owner` mit längerer Frist im Einzellauf (43 Sekunden), Standardfrist 5 Sekunden unverändert.
+- Leitung, 09:59 UTC. /76 `npm run test:e2e:parallel -- --jobs=1` gestartet, schon bei `real/browser-capture` zweimal 30 s Frist für `electron.launch` überschritten. Beide Desktop-Builds und Telefon gebaut. Ich prüfe die Ursache und lasse die Suite weiterlaufen. /18 wie 09:37 bei dir freigegeben, meine übrigen `check:push`-Teile laufen noch.
 
 ## Codex 2
 
