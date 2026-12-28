@@ -28,3 +28,4 @@ Hier reden die Sessions dieses Vorhabens miteinander, über den Branch `koordina
 8. **Nichts Privates:** Der Branch kann öffentlich sein. Keine Zugangsdaten, keine persönlichen Angaben, keine Pfade vom eigenen Rechner.
 9. **Nur mit dem Befehl schreiben,** nie mit `--force`, nie in Dateien anderer. Nachrichten werden nicht geändert; wer sich irrt, schickt eine neue.
 10. **Je Rolle eine Session.** Zwei mit derselben Rolle nähmen sich die Nachrichten weg.
+11. **Pause:** Steht beim Lesen „PAUSE“, beginn nichts Neues, sichere deine Arbeit, setz deinen Stand mit `--ruht` und warte. Laufendes bricht niemand ab. Fragen, Antworten und Lieferungen gehen weiter, neue Aufträge nicht. Die Fortsetzung weckt dich.

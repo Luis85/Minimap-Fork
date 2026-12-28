@@ -10,7 +10,8 @@
     {
       "id": "inbox",
       "name": "Inbox – Delivery Team (Claude)",
-      "aufgabe": "Anlaufstelle des Nutzers: nimmt seine Anliegen an, schickt sie an die richtige Rolle und bringt Antworten zurück; sammelt Fragen der Rollen an ihn und holt seine Entscheidungen ein. Baut und entscheidet nichts."
+      "aufgabe": "Anlaufstelle des Nutzers: nimmt seine Anliegen an, schickt sie an die richtige Rolle und bringt Antworten zurück; sammelt Fragen der Rollen an ihn und holt seine Entscheidungen ein. Baut und entscheidet nichts.",
+      "anlaufstelle": true
     },
     {
       "id": "produkt",
@@ -75,5 +76,5 @@
   ],
   "repo": "https://github.com/Luis85/Minimap-Fork",
   "branch": "koordination",
-  "version": "1.1"
+  "version": "1.2"
 }
