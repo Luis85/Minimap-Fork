@@ -54,6 +54,8 @@ git push <fork> HEAD:koordination                      # abgelehnt? pull --rebas
 
 Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächstes. Alles, wovon er abhängt, geht vor; der übrige Umbau folgt danach. Je fertigem Ticket oder kleiner Gruppe früh pushen und den Commit nennen.
 
+**Stand 28.12., 09:38 UTC:** #384 ist gemergt und steckt in #372 (`feature/idee-bis-backlog`), samt dem kurzen Weg remote-control/145 bis 147 (Start ohne Fenster, Koppeln am Terminal, Auswahl der Projekte; Ausnahme E363). Den Umbau holt dort der Remote-Control-Strang selbst, in der Reihenfolge #369, #357, #372, sobald seine Projektleitung das Zeichen gibt; hier fasst #372 niemand an. Rechte je Projekt (remote-control/86 bis 89) folgen danach.
+
 **Schon im gemeinsamen Stand:** agenten-zugriff/45, 46, 47, 54, 65 und workflow-board/68 (in den Tickets fehlen nur Haken, das führt die Leitung nach). Die Nachprüfung nach E230 ist für 49, 53 und 60 bis 62 bestanden, ohne P0 und P1; sie sind frei.
 
 | Kette | Tickets in dieser Reihenfolge | Wer | Branch |
