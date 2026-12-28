@@ -55,7 +55,10 @@ async function propose(
   if (blocked) return fail(blocked)
   if ('reason' in result) return refusal(result.reason)
   if (signal.aborted) return fail('cancelled')
-  if (result.exitCode !== 0) return fail('failed')
+  if (result.exitCode !== 0) {
+    const tooOld = result.stderr.includes("unknown option '--no-session-persistence'")
+    return fail(tooOld ? 'program-incompatible' : 'failed')
+  }
   const message = cleanSuggestedMessage(collected)
   return message ? { ok: true, message } : fail('empty')
 }

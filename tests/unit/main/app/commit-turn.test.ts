@@ -206,3 +206,22 @@ it('prüft vor dem ersten Byte erneut, ob die lokalen Regeln Claude erlauben', a
   expect(register.snapshot().records).toMatchObject([{ reason: 'failed' }])
   register.dispose()
 })
+
+const unknownPersistence = "error: unknown option '--no-session-persistence'\n"
+it.each([
+  [1, unknownPersistence, { ok: false, reason: 'program-incompatible' }],
+  [2, "error: unknown option '--other'\n", { ok: false, reason: 'failed' }],
+  [1, 'usage: claude --no-session-persistence', { ok: false, reason: 'failed' }],
+  [0, unknownPersistence, { ok: true, message: 'Vorschlag' }]
+] as const)(
+  'erkennt eine alte Claude-CLI beim Vorschlag anhand von Exit-Code %i und stderr %s',
+  async (exitCode, stderr, expected) => {
+    const { run, register } = setup(async (_path, _request, _options, stdout) => {
+      stdout('Vorschlag')
+      return { exitCode, stderr }
+    })
+    expect(await run()).toEqual(expected)
+    expect(JSON.stringify(register.snapshot().records)).not.toContain(stderr.trim())
+    register.dispose()
+  }
+)
