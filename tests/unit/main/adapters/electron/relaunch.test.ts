@@ -1,10 +1,27 @@
 /** Neu starten mit oder ohne Erweiterungen (erweiterungen/12, Q23): dieselben Argumente, der Schalter je nach Wahl. */
 import { describe, expect, it, vi } from 'vitest'
 
-const relaunch = vi.hoisted(() => vi.fn())
-vi.mock('electron', () => ({ app: { relaunch } }))
+const { relaunch, once, spawn, readlink } = vi.hoisted(() => ({
+  relaunch: vi.fn(),
+  once: vi.fn((_event: string, _listener: () => void) => {}),
+  spawn: vi.fn((_shell: string, _args: string[], _options: { env: NodeJS.ProcessEnv }) => ({
+    once: vi.fn(),
+    unref: vi.fn()
+  })),
+  readlink: vi.fn()
+}))
+vi.mock('node:child_process', async (original) => ({
+  ...(await original<typeof import('node:child_process')>()),
+  spawn
+}))
+vi.mock('node:fs', async (original) => ({
+  ...(await original<typeof import('node:fs')>()),
+  readlinkSync: readlink
+}))
+vi.mock('@src/main/adapters/electron/app-shell', () => ({ electronAppShell: { info: () => ({ logs: '/tmp' }) } }))
+vi.mock('electron', () => ({ app: { relaunch, once } }))
 
-import { relaunchApp, relaunchArgs } from '@src/main/adapters/electron/relaunch'
+import { relaunchApp, relaunchArgs, scheduleAppImageRestart } from '@src/main/adapters/electron/relaunch'
 
 describe('Neustart mit oder ohne Erweiterungen (erweiterungen/12)', () => {
   it('setzt --safe-mode für den abgesicherten Start und nimmt ihn für den normalen weg', () => {
@@ -17,4 +34,40 @@ describe('Neustart mit oder ohne Erweiterungen (erweiterungen/12)', () => {
     relaunchApp(true, 'win32')
     expect(relaunch).toHaveBeenCalledWith({ args: expect.arrayContaining(['--safe-mode']) })
   })
+})
+
+it.each([
+  ['/alt.AppImage', String(process.ppid)],
+  ['/alt.AppImage (deleted)', String(process.ppid)],
+  ['/andere.AppImage', '']
+])('entfernt alte AppRun-Pfade und wartet nur auf die eigene entpackende Laufzeit (%s)', (parent, pid) => {
+  const mount = '/tmp/alte App'
+  vi.stubEnv('APPIMAGE_EXTRACT_AND_RUN', '1')
+  vi.stubEnv('APPIMAGE', '/alt.AppImage')
+  vi.stubEnv('APPDIR', mount)
+  vi.stubEnv('PATH', `${mount}:${mount}/usr/sbin:/bin:${mount}2/bin`)
+  vi.stubEnv('XDG_DATA_DIRS', `${mount}/usr/share/:/usr/share/:/usr/share/`)
+  vi.stubEnv('LD_LIBRARY_PATH', `/lib:${mount}/usr/lib`)
+  vi.stubEnv('GSETTINGS_SCHEMA_DIR', `${mount}/usr/share/glib-2.0/schemas`)
+  readlink.mockReturnValue(parent)
+  try {
+    scheduleAppImageRestart('/neu.AppImage', [])
+    once.mock.lastCall?.[1]()
+    const call = spawn.mock.lastCall
+    if (!call) throw new Error('Kein Helfer gestartet')
+    expect(call[1][4]).toBe(pid)
+    expect(call[1][7]).toBe('/neu.AppImage')
+    const { env } = call[2]
+    expect(env).toMatchObject({
+      APPIMAGE_EXTRACT_AND_RUN: '1',
+      PATH: `/bin:${mount}2/bin`,
+      XDG_DATA_DIRS: '/usr/share/',
+      LD_LIBRARY_PATH: '/lib'
+    })
+    expect(env).not.toHaveProperty('GSETTINGS_SCHEMA_DIR')
+    expect(env).not.toHaveProperty('APPDIR')
+    expect(process.env['APPDIR']).toBe(mount)
+  } finally {
+    vi.unstubAllEnvs()
+  }
 })

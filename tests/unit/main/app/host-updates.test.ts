@@ -8,7 +8,14 @@ const { app, createUpdater, spawn } = vi.hoisted(() => ({
     once: vi.fn(),
     unref: vi.fn()
   })),
-  app: { once: vi.fn(), getAppMetrics: vi.fn(), relaunch: vi.fn() },
+  app: {
+    getPath: () => '/tmp',
+    getAppPath: vi.fn(),
+    getVersion: vi.fn(),
+    once: vi.fn(),
+    getAppMetrics: vi.fn(),
+    relaunch: vi.fn()
+  },
   createUpdater: vi.fn<typeof import('@src/main/adapters/electron-updater').createUpdater>()
 }))
 vi.mock('node:child_process', async (original) => ({
@@ -32,7 +39,14 @@ const { hostParts } = await import('@src/main/app/host-parts')
 it('liefert dem Windows-Updater für jede Messung die aktuellen Electron-PIDs', () => {
   const report = vi.fn()
   hostParts(parts('win32').platform).updater?.('profil', report)
-  expect(createUpdater).toHaveBeenCalledWith('win32', undefined, expect.any(Function), 'profil', report)
+  expect(createUpdater).toHaveBeenCalledWith(
+    'win32',
+    undefined,
+    expect.any(Function),
+    'profil',
+    report,
+    expect.any(Function)
+  )
   const own = createUpdater.mock.calls[0]?.[2]
   app.getAppMetrics.mockReturnValueOnce([{ pid: 33 }, { pid: 79 }]).mockReturnValueOnce([{ pid: 33 }])
   expect(own?.()).toEqual([33, 79])
@@ -69,7 +83,7 @@ it('nimmt für Update-Rückkehr und Erweiterungsneustart dieselbe AppImage-Datei
       expect(event).toBe('quit')
       start()
     }
-    const prefix = ['-c', expect.any(String), 'sh', String(process.pid), image]
+    const prefix = ['-c', expect.any(String), 'sh', String(process.pid), '', join('/tmp', 'main.log'), '300', image]
     const options = expect.objectContaining({ cwd: directory, detached: true, stdio: 'ignore' })
     expect(spawn).toHaveBeenNthCalledWith(1, '/bin/sh', [...prefix, ...process.argv.slice(1)], options)
     expect(spawn).toHaveBeenNthCalledWith(
