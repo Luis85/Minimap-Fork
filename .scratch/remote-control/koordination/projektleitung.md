@@ -138,6 +138,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**28.12.2026, 22:46 Uhr: Vergleichswert ohne 350.** App auf `329e125769` seit 22:44:35 Uhr. Von 22:45:23 bis 22:46:28 Uhr in Schritten von 5 s: Mittel 33 %, Höchstwert 80 %. Im Protokoll steht bis dahin genau eine Zeile `main-thread.blocked`: 22:44:54 Uhr, 1102 ms, mit `whiteboard-library.library`, `pull-requests.list`, `pull-requests.personal`, `board.read`, `minimap-agents.list`. In diesem Fenster bestand die Last also aus vielen Stücken unter einer Sekunde, die das Protokoll nicht nennt. Zeigt sich das auch in den langen Strecken, reicht die Schwelle von einer Sekunde für die Suche nicht; dann bitte zusätzlich die Summe je Vorgang und Minute festhalten oder ein Profil nehmen. Mit 350 (`66a20eadcc`) bitte denselben Zeitraum nach dem Start messen.
+
 **28.12.2026, 22:23 Uhr: 358 und 359 (Senden dauert lange, FB-138).**
 
 - **359 zuerst nur messen,** sobald 350 in der App läuft, zusammen mit eurer Messung dort: vom Tipp auf „Senden“ bis zur ersten Ausgabe, je Schritt. Der Nutzer zählt langsames Senden zu den Performance-Problemen, an denen der Merge von #372 hängt. Nennt darum im Ergebnis, was davon Minimap kostet und was der Anbieter; danach lege ich ihm vor, was noch vor den Merge gehört.
