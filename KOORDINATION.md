@@ -34,7 +34,7 @@ git push <fork> HEAD:koordination                      # abgelehnt? pull --rebas
 | Spur | Pakete in dieser Reihenfolge | Eigene Bereiche |
 | --- | --- | --- |
 | **Umsetzung** (Claude, Cloud) | 1. offene Punkte: git/14, 08, 13, workflow-board/94 · 2. Rest von 05 Einstellungen, danach agenten-zugriff/73 · 3. Rest von 08 Dateien und Git · 4. Rest von 03 Board (84 bis 87) · 5. Paket 10 Arbeitsstände | Einstellungen, Git, Dateien, Pull Requests lesen, Board und Workflows im Katalog |
-| **Codex 1** (Cloud) | 1. Paket 14 Geräte: 49 beheben, 60, 53, 61, 62 · 2. Rest von 07 Harness und Agenten · 3. Rest von 06 (sessions/76 bis 79, always-on-agents/30) · 4. Rest von 12 Sessions (82 bis 91) · 5. Rest von 13 HTTP für Skripte (52, 55 bis 57) | Tor (`src/main/agent-api`), Remote Control, Sessions, Harness |
+| **Codex 1** (Cloud) | 1. Paket 14 Geräte: 49 beheben, 60, 53, 61, 62 · 2. Rest von 07 Harness und Agenten · 3. Rest von 06 (sessions/76 bis 79, always-on-agents/30) · 4. Session-Kern nach dem Zielbild (E365 bis E375, Schnitt folgt), danach erst Rest von 12 Sessions (82 bis 91) · 5. Rest von 13 HTTP für Skripte (52, 55 bis 57) | Tor (`src/main/agent-api`), Remote Control, Sessions, Harness |
 | **Codex 2** (Cloud) | 1. Paket 02 Offene Fehler, vor allem Datenverlust · 2. Paket 04 Rahmen: Ansichten, sobald die Leitung die Grundlage nennt · 3. Inbox-Nacharbeit (agent-inbox/71 und kleine Punkte) · 4. Paket 09 Studio und Whiteboards · 5. Paket 11 Kleinere Bereiche | Pull-Request-Akten, Ticket-Köpfe, Inbox, App-Rahmen im Fenster, Studio, Whiteboards, kleinere Bereiche |
 | **Leitung** (Claude, Cloud) | verteilt, prüft jede Lieferung unabhängig, führt zusammen, beantwortet Fragen, legt dem Nutzer Entscheidungen vor | gemeinsamer Stand, Spec, diese Datei; danach testarchitektur/110 und `serve` unter Windows |
 | **Architekt** (Claude, Cloud) | zeichnet Soll/Ist je Teil der Zielarchitektur, berät Nutzer und Leitung | liest nur, ändert nichts am Code, an Tickets oder am Plan |
@@ -72,7 +72,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | **`8d256c92b6`, Kandidat**: agent-harness/18, workflow-board/87, Board liest schneller, Kanal, `check:push -- --basis`. Lokal alle Tore grün, volle CI und Freigabe laufen. **#369 im Hauptprojekt steht auf `144f46ff5b`** (übertragen am 28.12.) |
+| Umbau (#369) | `pr-369/stand-m3` | **`b1abf98761`**, von Produkt, UX und Architektur frei, lokal alle Tore grün, volle CI läuft. **#369 im Hauptprojekt steht auf `144f46ff5b`** |
 | App-Rahmen (#357) | `pr-357/stand` | **`31748e9572`** (#357 aus dem Hauptprojekt `dfac27b961` samt #110, dazu der Umbau bis `657c71c1bd`; Typen voll, `quality:static`, `check:push` und alle Unit-Tests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
