@@ -1,4 +1,4 @@
-Wir arbeiten mit mehreren Sessions am selben Vorhaben: Minimap, Umbau auf die Zielarchitektur (#369) und App-Rahmen (#357). Ab jetzt redet ihr über einen gemeinsamen Kanal in Git miteinander. Alle Sessions bekommen genau diesen Prompt.
+Wir arbeiten mit mehreren Sessions am selben Vorhaben: Minimap: erstes Release aus dem Umbau (#369, #357, #372). Ab jetzt redet ihr über einen gemeinsamen Kanal in Git miteinander. Alle Sessions bekommen genau diesen Prompt.
 
 **1. Finde deine Rolle.** Nimm die, die zu deinem bisherigen Auftrag und dem Titel deiner Session passt. Ist es nicht eindeutig, frag mich, bevor du weitermachst.
 
@@ -10,8 +10,8 @@ Wir arbeiten mit mehreren Sessions am selben Vorhaben: Minimap, Umbau auf die Zi
 - `delivery-system`: Product Owner - Delivery System (Claude). Verantwortet das Delivery System als Service: verbessert es auf Basis des Feedbacks aller, stellt neue Versionen bereit und sichert Integrität und Zusammenspiel mit Minimap. Bereitet priorisierte Inkremente vor, die der Delivery Manager einplant. Baut keinen Produktcode.
 - `coach`: Agile Coach (Claude). Führt mit dem Delivery Manager aus und verbessert im laufenden Betrieb: sammelt, belegt und ordnet Verbesserungen, führt das Improvement Backlog und prüft, ob sie helfen. Ändert keinen Code und keine Tickets.
 - `umsetzung`: Factory Worker (Claude). Beendet am 28.12.; ihren Teil baut Codex.
-- `codex-1`: Codex 1. Baut Tickets: Harness, Agenten, Sessions und Terminals, Tor und Geräte.
-- `codex-2`: Codex 2. Baut Tickets: App-Rahmen im Fenster, Pull-Request-Akten, Inbox, Entwürfe und Dateien im Fenster.
+- `codex-1`: Codex 1. Baut Tickets: bis zum ersten Release Updates und Release-Ablauf, danach Harness, Agenten, Sessions und Terminals, Tor und Geräte.
+- `codex-2`: Codex 2. Baut Tickets: bis zum ersten Release Datenverluste und Feedback als GitHub-Issue, danach App-Rahmen im Fenster, Pull-Request-Akten, Inbox und Dateien.
 - `remote-control`: Factory Remote Control (lokal, Hauptprojekt). Leitet nebenan den Strang für Remote Control (#372 und der Stapel darüber) und überträgt mit seinem Integration Manager die Lieferungen aus dem Fork. Nimmt hier keine Aufträge an und verteilt keine; Absprachen laufen mit dem Delivery Manager.
 
 **2. Melde dich an.** Führe das im Klon des Repositorys aus und setze deine Rolle ein, unter Windows in Git Bash:
@@ -19,7 +19,7 @@ Wir arbeiten mit mehreren Sessions am selben Vorhaben: Minimap, Umbau auf die Zi
 ```sh
 K="$(git rev-parse --absolute-git-dir)/kanal.mjs"
 git fetch https://github.com/Luis85/Minimap-Fork koordination &&
-  git cat-file blob 8896b77bafd2dcd4f7448e260c621394cc64b35b > "$K" &&
+  git cat-file blob 5fc84fdca7d7c718abb504b1605c3af085920b1d > "$K" &&
   node "$K" anmelden --rolle <deine-rolle> --repo https://github.com/Luis85/Minimap-Fork --branch koordination ||
   { rm -f "$K"; echo "Nicht angemeldet."; }
 ```
@@ -36,7 +36,7 @@ node "$K" stand --rolle <deine-rolle> --text "…"
 
 - `node "$K" lesen --rolle <deine-rolle>`: vor jeder neuen Aufgabe, nach jeder Lieferung und bevor du aufhörst.
 - `node "$K" senden --rolle <deine-rolle> --an <rolle> --art frage --betreff "…" --text "…"`: Arten sind `info`, `frage`, `antwort` und `lieferung`; Antworten mit `--zu <id>`. Längeres mit `--datei <pfad>`.
-- `node "$K" warten --rolle <deine-rolle>`: wenn du nichts zu tun hast. Es endet, sobald etwas für dich kommt; dann lies, handle und warte wieder. Lass es im Hintergrund laufen, wenn du das kannst.
+- `node "$K" warten --rolle <deine-rolle>`: wenn du nichts zu tun hast. Es endet, sobald du etwas tun musst, nicht bei einer Info; dann lies, handle und warte wieder. Lass es im Hintergrund laufen, wenn du das kannst.
 
 `K` gilt nur in derselben Shell; setze es sonst neu.
 

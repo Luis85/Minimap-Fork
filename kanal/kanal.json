@@ -1,5 +1,5 @@
 {
-  "vorhaben": "Minimap, Umbau auf die Zielarchitektur (#369) und App-Rahmen (#357)",
+  "vorhaben": "Minimap: erstes Release aus dem Umbau (#369, #357, #372)",
   "rollen": [
     {
       "id": "leitung",
@@ -48,12 +48,12 @@
     {
       "id": "codex-1",
       "name": "Codex 1",
-      "aufgabe": "Baut Tickets: Harness, Agenten, Sessions und Terminals, Tor und Geräte."
+      "aufgabe": "Baut Tickets: bis zum ersten Release Updates und Release-Ablauf, danach Harness, Agenten, Sessions und Terminals, Tor und Geräte."
     },
     {
       "id": "codex-2",
       "name": "Codex 2",
-      "aufgabe": "Baut Tickets: App-Rahmen im Fenster, Pull-Request-Akten, Inbox, Entwürfe und Dateien im Fenster."
+      "aufgabe": "Baut Tickets: bis zum ersten Release Datenverluste und Feedback als GitHub-Issue, danach App-Rahmen im Fenster, Pull-Request-Akten, Inbox und Dateien."
     },
     {
       "id": "remote-control",
@@ -66,8 +66,14 @@
       "name": "IMPROVEMENT-BACKLOG.md",
       "besitzer": "coach",
       "zweck": "Geplante Verbesserungen an Ablauf, Skills und Werkzeugen, für den Nutzer."
+    },
+    {
+      "name": "ENTSCHEIDUNGEN.md",
+      "besitzer": "inbox",
+      "zweck": "Was der Nutzer entschieden hat, im Wortlaut."
     }
   ],
   "repo": "https://github.com/Luis85/Minimap-Fork",
-  "branch": "koordination"
+  "branch": "koordination",
+  "version": "1.1"
 }

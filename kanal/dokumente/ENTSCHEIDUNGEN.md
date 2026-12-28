@@ -1,0 +1,12 @@
+# Entscheidungen des Nutzers
+
+Geführt von `inbox`. Hier steht, was der Nutzer entschieden hat, mit Wortlaut, Datum und der Session, in der es steht. Neue Einträge oben. Wer eine Entscheidung bekommt, meldet sie `inbox`. Ein Eintrag hier ersetzt kein Ja in der Session, die mergt, überträgt, veröffentlicht oder Rechte vergibt.
+
+| Datum (UTC) | Entscheidung | Wortlaut | Session |
+| --- | --- | --- | --- |
+| 28.12., gegen 14:13 | Release- und Phasen-Entwürfe öffnet der Delivery Manager nach dem Merge im Fork. Unter Windows wartet ein Update, solange Agenten Programme von Minimap nutzen. Der eigene Schlüssel für Updates kommt später | „1,2 ja; damit warten wir noch, wir bauen jetzt erstmal das system dazu auf“ | Delivery Manager |
+| 28.12., 14:09 | Ablauf: Ist alles grün, werden alle Pull Requests gemergt. Danach ein Release-Entwurf mit Tickets und Phasenplan, je Phase ein eigener Entwurf dagegen | „ich stelle mir das ganze wie folgt vor: sobald alles grün ist werden alle PRs gemerged und es wird ein neuer draft PR für den nächsten Release geöffnet. …“ | Product Manager (von ihm gemeldet) |
+| 28.12., 14:01 | Feedback geht als öffentliches Issue an Minimap, der Zugang läuft zuerst über `gh`, macOS bleibt im ersten Release weg | „An Minimap“, „gh reicht zuerst“, „macOS weglassen“ | Inbox |
+| 28.12., gegen 14:00 | Das erste Release kommt aus dem Umbau-Stand, der weitere Umbau wartet | „ja“ | Delivery Manager, Product Manager |
+
+Alles bis dahin steht im Archiv von `KOORDINATION.md` und in den Entscheidungen E1 bis E403 im Plan Zielarchitektur.
