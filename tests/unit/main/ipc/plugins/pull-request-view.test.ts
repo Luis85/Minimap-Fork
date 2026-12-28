@@ -362,7 +362,7 @@ it('nennt Erledigtes für sich, die neuesten zuerst in Seiten, ohne GitHub und o
   const more: Record<string, string> = {}
   for (let at = 1; at <= 30; at++) {
     const record = newRecord('alt-' + at, {
-      ...{ title: 'Alt ' + at, description: '', branch: 'alt-' + at, base: 'main', tickets: [], contextId: null }
+      ...{ title: 'Alt ' + at, description: '', branch: 'alt-' + at, base: 'main', tickets: [], contextId: 'a' }
     })
     const text = writeRecord({ ...record, stage: 'in-review', closed: true, merged: true, mergedAt: day(at) })
     more[`.minimap/pull-requests/alt-${at}.md`] = text
