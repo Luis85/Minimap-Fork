@@ -32,6 +32,82 @@ it('bestätigt nach langsamem Sichern nur den gezeigten Text und Titel, die näc
   expect(await openWindow().restore(id)).toMatchObject(rest)
 })
 
+it('der erst beim zweiten Klick geänderte Titel überschreibt keinen inzwischen bestätigten fremden Titel', async () => {
+  const world = await twoWindows()
+  const { first, second, id, entries } = world
+  const answer = delaySave(world)
+  first.change(id, 1, added('Notiz'))
+  await saved()
+  const note = first.commit(id)
+  first.rename(id, 1, 'Mein Titel')
+  const title = first.commit(id)
+  second.rename(id, 1, 'Anderer Titel')
+  expect(await second.commit(id)).toMatchObject({ title: 'Anderer Titel', revision: 2 })
+  await answer()
+  await note
+  expect(await title).toMatchObject({
+    title: 'Anderer Titel',
+    conflicts: [{ proposal: { kind: 'rename', title: 'Mein Titel' } }]
+  })
+  expect(await entries()).toEqual(['Notiz'])
+})
+
+it('auch nach einem Titelkonflikt entscheidet der zweite Klick nicht über den fremden Stand', async () => {
+  const world = await twoWindows()
+  const { first, second, id } = world
+  const answer = delaySave(world)
+  first.rename(id, 1, 'Eins')
+  await saved()
+  const one = first.commit(id)
+  first.rename(id, 1, 'Zwei')
+  const two = first.commit(id)
+  first.rename(id, 1, 'Drei')
+  second.rename(id, 1, 'Fremd')
+  expect(await second.commit(id)).toMatchObject({ title: 'Fremd' })
+  await answer()
+  await one
+  const result = await two
+  expect(result?.title).toBe('Fremd')
+  expect(result?.conflicts.map(({ proposal }) => proposal)).toContainEqual({ kind: 'rename', title: 'Zwei' })
+  await saved()
+  expect(await openWindow().restore(id)).toMatchObject({ title: 'Drei', titleBase: 1 })
+})
+
+it.each([false, true])(
+  'nach fremder Bestätigung gilt der Klick der eigenen Zeile, weitere Eingabe: %s',
+  async (later) => {
+    const world = await twoWindows()
+    const { first, second, id, api } = world
+    first.rename(id, 1, 'Anfang')
+    await saved()
+    const original = (await second.restore(id))!
+    first.rename(id, 1, 'Gezeigt')
+    second.rename(id, 1, 'Fremd')
+    expect(await second.commit(id)).toMatchObject({ title: 'Fremd', revision: 2 })
+    const release = delaySave(world)
+    await saved()
+    const done = first.commit(id)
+    if (later) first.rename(id, 1, 'Danach')
+    await release()
+    expect(await done).toMatchObject({
+      title: 'Fremd',
+      conflicts: [{ proposal: { kind: 'rename', title: 'Gezeigt' } }]
+    })
+    const own = vi.mocked(api.workContexts.update).mock.calls.at(-1)![0]
+    expect(own.draftId).not.toBe(original.id)
+    expect(own.operationId).not.toBe(original.operationId)
+    if (later) {
+      expect(own).not.toHaveProperty('draftSaved')
+      expect(first.drafts[id]?.title).toBe('Danach')
+      await saved()
+      expect((await openWindow().restore(id))?.title).toBe('Danach')
+    } else {
+      expect(own.draftSaved).toBeDefined()
+      expect(await first.loadStored(id)).toEqual([])
+    }
+  }
+)
+
 it('bestätigt nach dem Verwerfen auch dann nichts, wenn schon ein anderer Entwurf offen ist', async () => {
   const world = await twoWindows()
   const { id, first, second, api, entries, texts } = world

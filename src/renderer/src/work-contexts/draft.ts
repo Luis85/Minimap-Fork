@@ -112,10 +112,12 @@ export function rebase(
     if (prior.kind === 'add' && !draft.changes.some((change) => idOf(change) === prior.entry.id))
       changes.push({ kind: 'remove', id: prior.entry.id, base: revision })
   const { title: _title, titleBase: _titleBase, ...rest } = draft
-  const titleBase = conflicts.has(null) ? (draft.titleBase ?? sent.titleBase) : revision
+  // Ein erst nach dem Klick geänderter Titel beruht weiter auf dem damals gelesenen Stand.
+  // Die Antwort kann schon den neuen Titel eines anderen Fensters enthalten.
+  const titleBase = sent.title === undefined || conflicts.has(null) ? (draft.titleBase ?? draft.base) : revision
   const title =
     draft.title !== undefined && (draft.title !== sent.title || waiting.some((step) => step.title !== draft.title))
-      ? { title: draft.title, ...(titleBase !== undefined && { titleBase }) }
+      ? { title: draft.title, titleBase }
       : {}
   return { ...rest, ...title, base: revision, operationId, changes }
 }

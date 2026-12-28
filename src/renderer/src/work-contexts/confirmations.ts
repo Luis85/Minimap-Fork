@@ -10,7 +10,7 @@ interface Choice {
   draft: LocalDraft | undefined
 }
 
-export function createConfirmations({ asRest, isFrom, isUpTo }: ReturnType<typeof createAncestry>) {
+export function createConfirmations({ asRest, asSame, isFrom, isUpTo }: ReturnType<typeof createAncestry>) {
   const waiting = new Map<string, Set<Choice>>()
 
   /** Hält die gezeigte Fassung bis zur Antwort oder bis zum Wechsel des offenen Entwurfs fest. */
@@ -31,6 +31,22 @@ export function createConfirmations({ asRest, isFrom, isUpTo }: ReturnType<typeo
   function cancel(id: string) {
     for (const choice of waiting.get(id) ?? []) choice.draft = undefined
     waiting.delete(id)
+  }
+
+  /** Nach einer fremden Sicherung gehören die offenen Klicks zur eigenen Zeile. Die zuletzt sichtbare
+   * Fassung nimmt deren Sicherungsstand mit, frühere Fassungen behalten ihre Reihenfolge davor. */
+  function fork(id: string, before: LocalDraft, own: LocalDraft) {
+    const copies = new Map([[before, own]])
+    for (const choice of waiting.get(id) ?? []) {
+      const shown = choice.draft
+      if (!shown || shown.id !== before.id || !isFrom(before, shown, true)) continue
+      if (!copies.has(shown)) {
+        const copy = { ...shown, id: own.id, operationId: crypto.randomUUID() }
+        asSame(copy, shown)
+        copies.set(shown, copy)
+      }
+      choice.draft = copies.get(shown)
+    }
   }
 
   /** Alle noch zu bestätigenden Zwischenfassungen, jede nur einmal und in der Reihenfolge der Eingaben. */
@@ -63,5 +79,5 @@ export function createConfirmations({ asRest, isFrom, isUpTo }: ReturnType<typeo
     return { next: remaining.get(now), previous }
   }
 
-  return { begin, cancel, advance }
+  return { begin, cancel, fork, advance }
 }

@@ -202,12 +202,13 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const now = drafts.value[id]
     if (!now || now.id !== draft.id) return Promise.resolve(false)
     const own = inOrder({ ...now, id: crypto.randomUUID(), operationId: crypto.randomUUID() }, now)
+    clicks.fork(id, now, own)
     drafts.value = { ...drafts.value, [id]: own }
     return save(id)
   }
 
   async function send(id: string, draft: LocalDraft, draftSaved: number | undefined) {
-    const { title, changes, base, operationId } = draft
+    const { title, titleBase, changes, base, operationId } = draft
     const change = {
       id,
       operationId,
@@ -215,7 +216,8 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
       changes,
       draftId: draft.id,
       ...(draftSaved !== undefined && { draftSaved }),
-      ...(title !== undefined && { title })
+      ...(title !== undefined && { title }),
+      ...(title !== undefined && titleBase !== undefined && titleBase !== base && { titleBase })
     }
     return api.workContexts.update(change).catch(() => ({ reason: 'storage' as const }))
   }
