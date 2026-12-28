@@ -9,7 +9,7 @@ import { contextOf, endingOf, messageVersion, runningState } from '../../shared/
 import type { NativeReason } from '../../shared/sessions/native-reason'
 import { allowsAll } from '../../shared/sessions/native-grants'
 import { chatName } from '../../shared/sessions/native-name'
-import { nativeStatus } from '../../shared/sessions/native-session'
+import { nativeStatus, openRequests } from '../../shared/sessions/native-session'
 import { archiveTree, startNative, type NativeSessions } from '../sessions'
 import type { DeviceMessage, DeviceOrder } from '../ports/device-orders'
 import type { ContextGate } from '../work-contexts'

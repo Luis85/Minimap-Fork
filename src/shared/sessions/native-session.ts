@@ -27,8 +27,8 @@ const binding = { sessionId, providerId, accountId, threadId }
 // `branch`: Minimap fragt selbst, ob der Agent mit der Aufgabe in `subject` einen Zweig beginnen darf (`native-asks.ts`).
 // `events`: ebenso, ob er diesen Chat von Ereignissen wecken lassen darf; `subject` ist das erste.
 // `automatic`: Minimap beantwortet sie gerade selbst, etwa bei „Alles erlauben“; dem Nutzer stellt sie sich nicht.
-// `files`: die betroffenen Dateien, wenn `subject` sie nicht als einen Pfad nennt, sondern samt Diffs als einen Text wie
-// bei Codex (agenten-zugriff/73). `previous`: der alte Name einer Umbenennung. Nur im Speicher: Das strenge Schema
+// `files`: die betroffenen Dateien. Codex nennt sie in `subject` samt Diffs als einen Text, aus dem sie nicht sicher zu
+// lesen sind (agenten-zugriff/73). `previous`: der alte Name einer Umbenennung. Nur im Speicher: Das strenge Schema
 // älterer Fassungen kennt das Feld nicht (`saveNative`, `display`).
 export const nativeRequest = v.strictObject({
   requestId,
