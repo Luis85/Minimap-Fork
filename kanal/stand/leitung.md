@@ -1,0 +1,1 @@
+(2026-12-28 10:01 UTC) Nächster Kandidat für #369 ist 2ce6ad56a9 auf arbeit/leitung-stand-naechster (agent-harness/18, workflow-board/87), alle Unit-Tests laufen. Gemeinsamer Stand bleibt 144f46ff5b (pr-369/stand-m3), App-Rahmen 31748e9572 (pr-357/stand). Der Übertrag von 144f46ff5b wartet auf den Nutzer.
