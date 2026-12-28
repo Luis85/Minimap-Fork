@@ -91,6 +91,7 @@ Nach dem Update der App in `main.log` nach `main-thread.blocked` suchen.
 - `src/main/diagnostics/main-thread.ts`: ein Zeitgeber alle 250 ms; kommt er zu spät, war der Thread belegt. Eine lange Lücke fast ohne Rechenzeit gilt als Ruhezustand des Rechners.
 - Namen kommen vom Router (Kanal), vom Tor der Agenten-API (Operation) und aus dem Zusammenbau (Board, Chats). Es sind nur Namen aus dem Code, keine Inhalte oder Pfade.
 - Höchstens zehn Zeilen je Minute, die nächste nennt, wie viele fehlen.
+- `NativeComposer.vue` und `SessionDock.vue`: Bedingungen aus der Vorlage geholt, ohne geänderte Anzeige. Zwei Vorlagen lagen seit remote-control/348 über der Schwelle von „Coverage und fallow“.
 
 </details>
 

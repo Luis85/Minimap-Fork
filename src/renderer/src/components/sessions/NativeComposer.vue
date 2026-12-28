@@ -4,7 +4,7 @@ import { ArrowUp, Plus, Square, AtSign } from '@lucide/vue'
 import type { NativeMail } from '../../composables/use-native-mail'
 import type { SessionId } from '../../../../shared/brands'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
-import { openRequests, type NativeSnapshot } from '../../../../shared/sessions/native-session'
+import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useNativeChatStore } from '../../stores/native-chat'
 import { useNativeDecisions } from '../../stores/native-decisions'
 import { usePluginSlotsStore } from '../../stores/plugin-slots'
@@ -91,8 +91,8 @@ const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !==
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
 /** „Interaktiv darstellen …“ der Erweiterung, nur wenn der Anbieter den Server annehmen kann (Ticket 41). */
 const interaction = computed(() => (offersInteractions(props.capabilities) ? slots.nativeChat?.composer : undefined))
-const composerTexts = useNativeComposerTexts(props.sessionId, draft, skills)
-const { messages, t, labels, texts, sendLabel, sendTitle, inputTitle } = composerTexts
+const composerTexts = useNativeComposerTexts(props, draft, skills)
+const { messages, t, labels, texts, sendLabel, send, inputTitle } = composerTexts
 const referenceInput = useNativeReferences(props, draft, field, (range) => {
   if (!allowed.value) return false
   props.mail?.open('targets', range)
@@ -118,7 +118,6 @@ function picked() {
   }
   focus()
 }
-const waiting = computed(() => !!props.snapshot && openRequests(props.snapshot).length > 0)
 const focus = () => field.value?.focus()
 watch(
   () => field.value && props.activePane && draft.review,
@@ -292,15 +291,7 @@ function leave({ currentTarget: form, relatedTarget: next }: FocusEvent) {
       >
         <Square aria-hidden="true" />
       </button>
-      <button
-        type="submit"
-        class="button send"
-        :aria-label="sendLabel"
-        :title="waits ? messages.nativeChat.loading : sendTitle"
-        :class="{ primary: !waiting || draft.mail, preview: !!draft.mail }"
-        :disabled="!sendable"
-        :aria-busy="waits || undefined"
-      >
+      <button type="submit" class="button send" :aria-label="sendLabel" v-bind="send" :disabled="!sendable">
         <span v-if="waits" class="spinner" aria-hidden="true" /><template v-else-if="draft.mail">{{
           labels.preview
         }}</template
