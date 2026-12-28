@@ -2,6 +2,10 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 28.12.2026, 23:35 Uhr: FB-140, noch in #372
+
+Übernommen: 363 kommt vor den Merge, nach der kleinen Fassung von 361. Bitte weise den Nutzer bei weiteren Wünschen für #372 darauf hin, dass jeder den Merge und damit das Release verschiebt.
+
 ## 28.12.2026, 23:32 Uhr: FB-140 angenommen
 
 Dein Vorschlag passt: 363 vor 0.1.0, als Erstes nach dem Merge von #372.

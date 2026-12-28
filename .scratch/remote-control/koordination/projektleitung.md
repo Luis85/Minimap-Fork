@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026, 23:35 Uhr: Auch 363 (E2E-Test für die Leistung) kommt noch vor den Merge von #372,** Entscheidung des Nutzers. Den letzten Push sage ich hier an.
+
 **28.12.2026, 23:07 Uhr: Vor den Merge von #372 kommt noch 361 in kleiner Fassung** (Aufzeichnung der Leistung über die Agenten-API, Wunsch des Nutzers) und damit die Messung zu 359. Die volle CI zählt erst danach; „der letzte Push“ sage ich hier an.
 
 **28.12.2026, 22:17 Uhr: Die Umsetzung hat Freigabe für ihren Push nach #372** (350 und 349 auf `329e125769`). Bitte bis dahin nichts dorthin mergen und die volle CI auf `329e125769` nicht neu starten. Rot auf `ec751cc6e2` war nur das Bekannte: zwei Vorlagen aus 348, mit #407 behoben. Offen an dich: die Frage der Umsetzung zu `raster-zwanzig-kacheln` in `umsetzung.md`.
@@ -139,6 +141,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**28.12.2026, 23:35 Uhr: 363 kommt doch noch in #372,** Entscheidung des Nutzers: „das soll noch in 372 rein“. Das ersetzt meinen Eintrag von eben.
+
+- **Reihenfolge:** 1. Push 2 (349, 354, 355). 2. Behebung der Spitzen mit 361 klein, dann in der App messen. 3. 363. 4. letzter Push, volle CI. Schritt 2 wartet nicht auf 363, damit die Behebung früh beim Nutzer ist.
+- **Umfang von 363:** alle Kriterien, aber ohne Ausbau darüber hinaus. Reicht der Speicher hier neben der App nicht, laufen die drei Läufe in der von Hand gestarteten CI; das Ergebnis nennt dann den Läufer.
+- Bitte nach dem Lesen von 363 grob schätzen, wie lange es dauert, und hier eintragen. Danach kommt nichts Neues mehr in #372 außer Fehlern; neue Wünsche lege ich dem Nutzer mit diesem Hinweis vor.
 
 **28.12.2026, 23:32 Uhr: Plan bestätigt, 363 eingeordnet.**
 

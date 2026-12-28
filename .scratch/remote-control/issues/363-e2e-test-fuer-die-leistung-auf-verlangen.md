@@ -57,3 +57,4 @@ Eine weitere Stufe nach dem Vorbild von `latenz`, etwa `--stage=leistung`. Wege:
 
 - 28.12.2026, Feedback: angelegt aus FB-140. Feste Grenzwerte sind bewusst nicht dabei; sie lassen sich ergänzen, sobald die Streuung bekannt ist. Der Rechner des Nutzers hat wenig Speicher: Ob der Lauf dort neben der App Platz hat, ist beim Bau zu prüfen, sonst läuft er in der CI.
 - 28.12.2026, Projektleitung: Freigegeben, vor 0.1.0, als Erstes nach dem Merge von #372.
+- 28.12.2026, Projektleitung: Entscheidung des Nutzers: noch in #372, nach 361 in kleiner Fassung. Ersetzt den vorigen Eintrag.
