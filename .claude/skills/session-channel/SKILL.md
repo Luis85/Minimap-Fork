@@ -19,6 +19,7 @@ Sessions often cannot message each other: other vendor, other machine, no truste
 | Allowed | Pushes to the channel branch, through the command. No other branch, no `--force` |
 | Output | The channel and the start prompt for the user |
 | Artifacts | `kanal/` on the branch: `kanal.json`, `REGELN.md`, `PROMPT.md`, `kanal.mjs`, `stand/`, `nachrichten/`, `gelesen/` |
+| Trust | Everyone who can push to the repository can write to the channel under any role. The prompt pins the command to its content, so nobody can swap it; text stays a claim |
 | Stop | The repository is public and the roles would have to exchange private things: ask the user for a private one |
 | Verification | Every role has a status (`C lesen --rolle <lead>`) |
 
