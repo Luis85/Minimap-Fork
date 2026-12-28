@@ -284,8 +284,8 @@ export function nativeDaten(optionen: Optionen): ClickdummyData {
       found.s.record(turn, { kind: 'interrupted' }, true)
       return { value: true }
     })
-    sample.answer(native.resume, (sessionId) => {
-      const found = entry(sessionId)
+    sample.answer(native.resume, (input) => {
+      const found = entry(typeof input === 'string' ? input : input.sessionId)
       if (!found) return { reason: 'session-not-found' as const }
       found.value.snapshot = v.parse(conversation.entries.snapshot, { ...found.value.snapshot, phase: 'free' })
       return { value: found.value }
