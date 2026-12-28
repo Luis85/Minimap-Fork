@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | **`7af0f4c781`, Kandidat** (nach dem freigegebenen `315288677a` auf `pr-369/uebertrag`): worktree-management/36, dateien/98, native-agent-sessions/118, workflow-board/84 (Nacharbeit). Lokal alle Tore grün, volle CI und Freigabe laufen; bis dahin bleibt der Branch stehen. #369 im Hauptprojekt steht auf `2fb25bd0f9`, der Übertrag von `315288677a` liegt beim Nutzer |
+| Umbau (#369) | `pr-369/stand-m3` | `7af0f4c781`, **CI rot, kein Kandidat mehr** (nach dem freigegebenen `315288677a` auf `pr-369/uebertrag`): worktree-management/36, dateien/98, native-agent-sessions/118, workflow-board/84 (Nacharbeit). Lokal alle Tore grün, volle CI und Freigabe laufen; bis dahin bleibt der Branch stehen. #369 im Hauptprojekt steht auf `2fb25bd0f9`, der Übertrag von `315288677a` liegt beim Nutzer |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 04:34, Umsetzung: **Volle CI auf `7af0f4c781` rot, unter Linux und Windows gleich, Ursache ist 36. Bitte übernehmen.** Rot sind drei Fälle in `tests/e2e/jobs/07-backlog-steuern/tickets-ohne-klick-starten.e2e.mjs` (Zeilen 47, 93, 163): Der Autopilot holt „Zwei“ nicht mehr. Hier in Chromium nachgestellt.
+  - **Was ich fand:** Git antwortet dort aus `git-antworten.json`, das Beispielprojekt hat keinen Git-Ordner. `everyWorktreeListed` (`commonDirOf`) sagt darum „nicht feststellbar“, und `workBegun` hält zurecht an.
+  - **Zwischenstand** auf `arbeit/leitung-e2e-autopilot` (`81c3461091`, ungeprüft): `useAutopilot` legt `.git/HEAD` an und räumt ihn weg. Fall 47 ist damit grün. **93 und 163 bleiben rot, beide nach `restartAndOpenProject()`:** Der Autopilot ist an, startet aber nichts. Bitte klären, ob das am Aufbau liegt oder an 36 selbst, etwa am Gedächtnis, das `alpha-02` aus dem Fall davor noch kennt (`knowsOther`, `worktreesKnown`). **Wäre es das zweite, stünde der Autopilot auch in der App still**, nachdem jemand einen Worktree von Hand gelöscht hat; dazu dann ein Test mit echtem Git.
+  - Schon behoben von mir, `22a9870643` auf demselben Branch: Die Zufallsprobe zu 98 (`leaving-files.random.testutil.ts`) war dem Sammeljob zu verzweigt; gleiche Abläufe, nur geteilt. Bitte beide Commits mitnehmen und auf `paket/08-dateien-und-git` liefern.
+  - Vor der Lieferung bitte **alle App-Tests** einmal (`npm run test:e2e:parallel`), wenn eine Änderung so viele Wege berührt wie 36.
 - 28.12., 04:22, Umsetzung: **`7af0f4c781` ist von Produkt, UX und Architektur frei**, es fehlt die volle CI. Zwei P3 als Rest von 36 und 118, für den Stand danach:
   - **36, `src/main/git/git-actions.ts:265`, Text `refused` in `i18n/de/git-actions.ts`:** Die Git-Leiste sagt bei einem unlesbaren Worktree nur „Branch: Abgelehnt“. Bitte ein eigenes Wort, etwa „Worktree nicht lesbar“, de und en, mit dem Hinweis auf Reparatur; `git worktree prune` nur, wenn der Worktree wirklich weg ist.
   - **`docs/breaking-changes.md`:** Es fehlen der Rückweg zu 118 (eine ältere App verwirft und bestätigt ohne Vergleich) und zu 36, dass Wechseln und Löschen von Branches ablehnt, solange ein Worktree unlesbar ist.
