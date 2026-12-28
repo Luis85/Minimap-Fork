@@ -21,8 +21,6 @@ if (windows) assert.equal(entry(), undefined)
 const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'updates-')))
 const { profile, project, bin, claudeHome } = workFolders(folder)
 seedSmokeProfile(profile, project)
-// Die Prüfung von Hand erlaubt einen eindeutigen Blick auf den ungeprüften Cache nach dem Aufschub.
-writeFileSync(join(profile, 'setting-values.json'), JSON.stringify({ version: 1, 'core.updateAutomatically': false }))
 execFileSync('git', ['init', '-q', project])
 const env = {
   ...process.env,
@@ -141,6 +139,11 @@ try {
   feed.serve(next, true)
   await run(packages.local, () => signal('local'))
   assert.equal(feed.requests(), 0)
+  // Die Prüfung von Hand erlaubt einen eindeutigen Blick auf den ungeprüften Cache nach dem Aufschub.
+  writeFileSync(
+    join(profile, 'setting-values.json'),
+    JSON.stringify({ $version: 1, 'core.updateAutomatically': false })
+  )
   await run(packages.old, async (exe, child) => {
     await signal('checksum')
     assert.ok(feed.requests() > 0)
