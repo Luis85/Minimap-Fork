@@ -19,7 +19,7 @@ export function useCrossFade(boxOf: () => HTMLElement | undefined, changing: Wat
     old.inert = true
     old.setAttribute('aria-hidden', 'true')
     Object.assign(old.style, {
-      ...{ position: 'fixed', zIndex: '1', pointerEvents: 'none', background: 'var(--base)' },
+      ...{ position: 'fixed', pointerEvents: 'none', background: 'var(--base)' },
       ...{ top: `${top}px`, left: `${left}px`, width: `${width}px`, height: `${height}px` }
     })
     last?.remove()
