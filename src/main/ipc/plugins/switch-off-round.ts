@@ -36,6 +36,7 @@ export function switchOffRound(
   let pending: { member: Participant; requestId: number } | undefined
   let permission: number | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
+  let workConfirmed: (() => boolean) | undefined
   let marked = false
   let ended = false
   let cancelWork: (() => void) | undefined
@@ -49,6 +50,7 @@ export function switchOffRound(
     if (ended || !live({ page: sender, scope: owner }) || !members.every(live)) return false
     const now = registry.environmentPages()
     return (
+      workConfirmed?.() !== false &&
       now.length === roots.size &&
       now.every(({ page, environment }) => roots.has(page.id) && roots.get(page.id) === environment?.path)
     )
@@ -135,7 +137,7 @@ export function switchOffRound(
     return true
   }
 
-  async function prepare(work: () => Promise<boolean>): Promise<boolean | { round: number }> {
+  async function prepare(work: () => Promise<false | (() => boolean)>): Promise<boolean | { round: number }> {
     try {
       if (!current()) return false
       if (!roots.has(sender.id)) owner.own(stop)
@@ -144,8 +146,12 @@ export function switchOffRound(
       const cancelled = new Promise<false>((resolve) => {
         cancelWork = () => resolve(false)
       })
-      if (ended || !(await Promise.race([work(), cancelled]))) return false
-      if (!marked) return !ended && (members.length > 0 || current())
+      if (ended) return false
+      const confirmed = await Promise.race([work(), cancelled])
+      if (!confirmed || ended) return false
+      if (!marked) return confirmed() && (members.length > 0 || current())
+      // Vor dem ersten Speichern, nach jeder Antwort und unmittelbar vor der Übernahme erneut prüfen.
+      workConfirmed = confirmed
       if (!current() || !(await askAll())) return false
       const round = members[0]?.first
       if (!round || !current()) return false
