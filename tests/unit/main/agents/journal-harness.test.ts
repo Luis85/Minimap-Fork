@@ -77,3 +77,27 @@ it('schwärzt beim Kürzen auch die Kopien aus dem noch unveränderten Weltbild'
   expect(world.chats['c1']?.messages[0]?.text).toBe('Frage geheim')
   expect(new TextDecoder().decode(files.contents().get(path))).not.toContain('geheim')
 })
+
+it('prüft die Regeln nach dem Lesen der Datei auch für bereits vorhandene Zeilen', async () => {
+  const files = memoryFiles({ [path]: old })
+  let patterns: string[] = []
+  const policy = agentJournalMask(() => ({ limits: {}, patterns }))
+  const journal = await openAgentJournal(files, ROOT, 'assistant', 'j1', 'project', policy)
+  if ('reason' in journal) throw Error(journal.reason)
+  const read = files.readText.bind(files)
+  files.readText = async (root, entry, options) => {
+    const result = await read(root, entry, options)
+    if (entry.endsWith('.jsonl')) patterns = ['geheim']
+    return result
+  }
+  expect(
+    await journal.append(
+      { kind: 'sent', at: 11, chat: 'c1', effectId: 'antwort', text: 'Antwort geheim' },
+      journal.world
+    )
+  ).toBe('written')
+  const saved = new TextDecoder().decode(files.contents().get(path))
+  expect(saved).toContain('Frage')
+  expect(saved).toContain('Antwort')
+  expect(saved).not.toContain('geheim')
+})
