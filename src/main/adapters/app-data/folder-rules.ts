@@ -86,6 +86,10 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
     fate: 'kept',
     because: 'das Register im Speicher zählt, vergisst und schreibt sie selbst (`inFolders`)'
   },
+  nativeSessionsTail: {
+    fate: 'kept',
+    because: 'das Ende von `nativeSessions`; jede vollständige Sicherung des Registers leert es'
+  },
   /** Folgt dem Verlauf: Mit der Session verschwindet beim nächsten Schreiben auch ihre Wahl. */
   nativeOwnerOptions: BY_SESSION,
 

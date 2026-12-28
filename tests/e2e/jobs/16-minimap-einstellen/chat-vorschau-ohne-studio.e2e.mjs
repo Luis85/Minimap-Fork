@@ -8,6 +8,7 @@ import { createServer } from 'node:http'
 import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, expect, page, restartApp, test } from '../../support/harness.mjs'
+import { removeNativeChats } from '../../support/native-chats.mjs'
 import { host } from '../../support/driver.mjs'
 import { openProject } from '../../support/session-tree.mjs'
 import { project } from '../../support/shared.mjs'
@@ -63,7 +64,8 @@ test.describe('Minimap einstellen › Die App-Vorschau ohne Design-Studio', () =
     await restoreAgents()
     await writeSettingsFile({ pluginSwitches: {} })
     await restartApp()
-    for (const file of ['ollama-native-sessions.json', 'ollama-layouts.json', 'ollama'])
+    await removeNativeChats('ollama-')
+    for (const file of ['ollama-layouts.json', 'ollama'])
       await rm(join(profile, file), { recursive: true, force: true })
     await rm(note, { force: true })
   })

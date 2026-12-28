@@ -1,5 +1,5 @@
 // Job 09, Use Case 10. Das Ersatzkonto läuft ausschließlich in diesem Profil.
-import { readFile, rm } from 'node:fs/promises'
+import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   byRole,
@@ -14,10 +14,10 @@ import {
   windows
 } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
+import { nativeChats, removeNativeChats } from '../../support/native-chats.mjs'
 import { openProject, showSessions } from '../../support/session-tree.mjs'
 
-const journal = join(e2eRoot, 'profile', 'mail-native-sessions.json')
-const entries = async () => JSON.parse(await readFile(journal, 'utf8')).entries
+const entries = () => nativeChats('mail-')
 const composer = () => byRole('textbox', /^(Nachricht|Message)$/)
 const chief = () => byRole('treeitem', /Chief of Staff/)
 const click = (name, within) => byRole('button', name, within).click()
@@ -66,7 +66,7 @@ async function prepare(english = false) {
 test.describe('Agenten koordinieren › Sessions aus dem Composer befragen', () => {
   test.afterEach(async () => {
     await restartApp()
-    await rm(journal, { force: true })
+    await removeNativeChats('mail-')
     await rm(join(e2eRoot, 'profile', 'mail-layouts.json'), { force: true })
   })
 

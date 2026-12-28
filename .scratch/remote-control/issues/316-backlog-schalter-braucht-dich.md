@@ -43,3 +43,8 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 - 27.12.2026, Projektleitung: Vorgezogen: Der Nutzer will das neue Backlog vor dem Chatbaum. Gebaut von der Umsetzung direkt in #372, nach 313 und 312; Etappe 2 ist keine Bedingung mehr.
 - 27.12.2026, Feedback: **Nach der Freigabe geändert** (erweitertes Konzept, FB-118): Grund 4 heißt „Fertig zum Übernehmen“, die übrigen Wörter regelt 323.
 - 27.12.2026, Projektleitung: Die Änderung nach FB-118 ist freigegeben.
+
+- 28.12.2026, Umsetzung: Gebaut auf dem Stand von 328, noch nicht gepusht (nach 313, Schritt 3).
+  - **Örtlich geprüft:** Handytests, Tests der Regel und des Rechners, Regeltests, ESLint, Struktur und die Typen der Tests sind sauber. E2E prüft die CI.
+  - **An den Bildern gefunden und behoben:** Der Schalter brach um und lief bei 320 px über den Rand des Knopfs. Er bleibt jetzt einzeilig.
+  - **Bilder:** `bilder/316-alle.png`, `bilder/316-an.png` (Schalter an) und `bilder/316-320-en.png`. Wartet anderswo etwas, fehlt bei 390 px weiterhin das Alter des Abgleichs im Kopf.

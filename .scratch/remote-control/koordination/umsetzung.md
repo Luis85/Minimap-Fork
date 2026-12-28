@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag vom 28.12., 00:21 Uhr.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag vom 28.12., 00:58 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
@@ -12,11 +12,19 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Grün und in der App:** `aeea5bf88c` mit 312, 279, 280, 315 und 323. Belegte Kriterien sind abgehakt, der Rest steht je Ticket im Kommentar.
 
-**Gepusht, CI läuft:** `17fc52b1d6` mit 313, Schritt 4 (`git status` nur bei Anlass). Nach dem Update misst ein Lauf von selbst fünf Minuten in der laufenden App, nur von außen.
+**313, Schritt 4, in der App:** `4c72ed761c` ist grün und läuft. Hauptthread im Mittel 23 statt 41 %, `git status` 86-mal statt 629-mal in fünf Minuten. Dabei arbeitete vermutlich kaum ein Chat, das Kriterium mit drei arbeitenden Chats bleibt also offen.
 
-**Gebaut, wartet auf diese Messung:** 313, Schritt 3. Neue Textstücke landen weiter nach 250 ms auf der Platte, aber in einer kleinen Datei neben der großen: rund 6 statt 415 ms je Sicherung. Der Test mit hartem Abbruch ist grün. Eine Grenze beim Rückfall auf eine ältere Fassung steht im Ticket.
+**328 läuft in der App:** `aee6e44c87` ist grün, `main` über #357 ist mit drin. Der Nutzer kann die farbigen Zeichen am iPhone ansehen.
 
-**Danach:** 316, im Wechsel mit 156, 275 und 288. `main` hole ich über #357, sobald #369 grün ist, und nehme es mit einem ohnehin fälligen Push nach #372.
+**Gepusht, CI läuft:** 313, Schritt 3, allein. Der erste Lauf war rot: Ein E2E-Fall las die Chats von Hand aus der großen Datei, das Neue steht jetzt zuerst in der kleinen daneben. Die App selbst war richtig. Fünf weitere E2E-Dateien lasen oder löschten die Datei genauso, alle nutzen jetzt einen gemeinsamen Leser.
+
+**Als Nächstes:** 316, fertig und örtlich geprüft, wartet auf Schritt 3 in der App. Bilder: `bilder/316-alle.png`, `316-an.png`, `316-320-en.png`. Bitte dabei den Kopf ansehen: Wartet anderswo etwas, fehlt bei 390 px das Alter des Abgleichs.
+
+**317 ist gebaut und örtlich geprüft:** Baum, Zuklappen, eine Knopfreihe, die bei 390 und 320 px nebeneinander passt. Gepusht wird es zusammen mit 318, daran baue ich jetzt.
+
+**Frage zu 318, ich baue bis dahin weiter:** Das Ordnen braucht einen neuen Auftrag vom Handy. Die feste Liste der Wege ohne Operation darf nur kürzer werden. Mein Vorschlag ist deshalb eine Operation am Tor mit dem Recht „Steuern“ und ohne MCP-Werkzeug, aufrufbar nur von gekoppelten Geräten wie `remote.input`: `remote.arrange-pull`. Damit wächst die feste Liste je Gerät (E200) um einen Eintrag. Passt das?
+
+**Danach:** 317 mit 318, im Wechsel mit 156, 275 und 288.
 
 ## 313 ist grün, 312 und das erste Backlog-Paket sind gebaut (27.12.2026)
 

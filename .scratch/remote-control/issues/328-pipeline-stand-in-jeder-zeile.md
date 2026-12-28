@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 328: Backlog: Farbiges Zeichen für den Stand der Prüfungen in jeder Zeile
 
 **What to build:** In der Ansicht „Arbeit“ zeigt jede Zeile mit bekannter Pipeline ein kleines farbiges Zeichen: bestanden, läuft oder fehlgeschlagen.
@@ -30,15 +34,15 @@ Das Zeichen steht in der zweiten Zeile bei Nummer, Stufe und Alter, ohne Wort: H
 
 - [ ] Jede Zeile mit bekanntem Stand zeigt genau ein Zeichen: bestanden grün, läuft blau, fehlgeschlagen rot. Das gilt auch, wenn die Arbeit blockiert ist oder jemand daran arbeitet.
   - Prüfung: standard · Komponententest je Stand · Nutzer
-- [ ] Gibt es keine Pipeline oder ist ihr Stand unbekannt, steht kein Zeichen und kein leerer Platz da.
+- [x] Gibt es keine Pipeline oder ist ihr Stand unbekannt, steht kein Zeichen und kein leerer Platz da.
   - Prüfung: standard · Komponententest
 - [ ] Die Zeichen unterscheiden sich auch in der Form und sind nicht mit Status oder Stufe zu verwechseln. Vorleser hören den Stand als Wort.
   - Prüfung: standard · Komponententest, Bild bei 390 px · Nutzer
-- [ ] Zeichen, Farben und Wörter sind dieselben wie in der geöffneten Arbeit und kommen aus einer Stelle.
+- [x] Zeichen, Farben und Wörter sind dieselben wie in der geöffneten Arbeit und kommen aus einer Stelle.
   - Prüfung: review · Durchsicht
-- [ ] Die Zeile behält ihre Höhe. Bei 320 px ist auch auf Englisch nichts abgeschnitten außer dem Alter; das Zeichen bleibt immer ganz zu sehen.
+- [x] Die Zeile behält ihre Höhe. Bei 320 px ist auch auf Englisch nichts abgeschnitten außer dem Alter; das Zeichen bleibt immer ganz zu sehen.
   - Prüfung: standard · Test im Browser
-- [ ] Ändert sich der Stand, stimmt das Zeichen nach dem nächsten Abgleich, ohne dass die Zeile springt.
+- [x] Ändert sich der Stand, stimmt das Zeichen nach dem nächsten Abgleich, ohne dass die Zeile springt.
   - Prüfung: standard · Komponententest
 - [ ] Rot allein heißt nicht „Braucht dich“: Schalter, Zahl und dritte Zeile folgen weiter nur den Regeln aus 316.
   - Prüfung: critical · Komponententest
@@ -48,3 +52,7 @@ Das Zeichen steht in der zweiten Zeile bei Nummer, Stufe und Alter, ohne Wort: H
 - 28.12.2026, Feedback: Annahmen: ein Zeichen ohne Wort in der zweiten Zeile, in jeder Sortierung und jedem Filter offener Arbeit. „Pipeline“ meint alle Prüfungen am neuesten Commit zusammen. Bei „Erledigt“ (321) steht keines.
 - 28.12.2026, Feedback: Vorschlag: klein genug für den nächsten Push des Backlogs, vor oder mit 316. Unter „Features“ (325) erscheint es von selbst, weil Arbeit dort gleich aussieht.
 - 28.12.2026, Projektleitung: Freigegeben wie vorgeschlagen, als nächster Push der Umsetzung, noch vor 313 Schritt 3 und 316.
+- 28.12.2026, Umsetzung: **Gebaut, noch nicht gepusht** (`halt/372-328`). Bilder: `bilder/328-alle.png`, `bilder/328-320-en.png`. Zeichen, Farben und Wörter kommen aus derselben Stelle wie im geöffneten Eintrag. Die Zeile ist so hoch wie vorher, bei 320 px wird nur das Alter gekürzt.
+  - Bis 316 gelten für „Braucht dich“ noch die heutigen Regeln: Eine fehlgeschlagene Prüfung, an der niemand arbeitet, steht also weiter dort. Das Zeichen ändert daran nichts.
+- 28.12.2026, Umsetzung: Gepusht, zusammen mit `main` über #357. Die CI läuft.
+- 28.12.2026, Umsetzung: CI grün auf `aee6e44c87` (Lauf 52193456807, zweiter Versuch; im ersten fiel nur der wacklige Test aus #369), läuft in der App. 1 und 3 warten auf den Blick des Nutzers am iPhone, 7 wird mit 316 abgehakt.

@@ -48,6 +48,20 @@ it('gibt der vorigen Fassung Chats zurück, die sie lesen kann, und hebt die der
   expect(readdirSync(data).toSorted()).toEqual(['native-sessions.json', 'ollama', 'settings.json'])
 })
 
+it('nimmt das neue Ende der Chats mit und entfernt eines, das die Kopie nicht kennt', () => {
+  const tail = join(data, 'native-sessions-tail.json')
+  writeFileSync(tail, 'ende')
+  const saved = copies().save(TARGET)
+  writeFileSync(tail, 'später')
+  copies().restore(TARGET, saved)
+  expect(readFileSync(tail, 'utf8')).toBe('ende')
+  rmSync(tail)
+  const without = copies().save(TARGET)
+  writeFileSync(tail, 'neu')
+  copies().restore(TARGET, without)
+  expect(existsSync(tail)).toBe(false)
+})
+
 it('überschreibt die Chats einer gescheiterten Fassung auch beim zweiten Mal nicht', () => {
   for (const text of ['eins', 'zwei']) {
     const saved = copies().save(TARGET)
