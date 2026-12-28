@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 28.12.2026, 17:31 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 28.12.2026, 18:20 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -135,7 +135,10 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-125 | 28.12.2026 | Verbesserung | Animierte Ladeanzeige als letzte Zeile, solange ein geöffneter Chat lädt | stört | remote-control/339 | übergeben (angenommen, früh nach dem Umbau) |
 | FB-126 | 28.12.2026 | Verbesserung | Eingabefeld: Mindmap-Knopf links neben „Senden“, „PR erstellen“ links davon | stört | remote-control/340 | übergeben (freigegeben, im letzten Push vor dem Merge von #372 oder danach) |
 | FB-127 | 28.12.2026 | Verbesserung | Zweiter Tipp auf „Backlog“ wechselt zwischen Arbeit und Features, Geschenk als Zeichen | stört | remote-control/341 | übergeben (angenommen, früh nach dem Umbau) |
-| FB-128 | 28.12.2026 | Verbesserung | Knöpfe über dem Backlog wie über den Chats: mit Zeichen, nicht gestaucht, Reihe schiebbar | stört | remote-control/342 | übergeben (Einordnung offen) |
+| FB-128 | 28.12.2026 | Verbesserung | Knöpfe über dem Backlog wie über den Chats: mit Zeichen, nicht gestaucht, Reihe schiebbar | stört | remote-control/342 | übergeben (Befund aus der Abnahme des Backlogs, freigegeben, geht mit 340) |
+| FB-129 | 28.12.2026 | Verbesserung | Jeden Turn mit Messwerten erfassen (ohne Prompt), Auswertung bis zum Turn, Finanz- und Projektübersicht | Idee | remote-control/343, 344, 345 | übergeben (angenommen, nach dem Umbau; Abo entschieden: a) |
+| FB-130 | 28.12.2026 | Verbesserung | Status: „Ready“ nur bei ungelesener Antwort, gelesen grau „Waiting“ | stört | remote-control/346 | übergeben (angenommen, nach dem Umbau, Rechner und Handy zusammen) |
+| FB-131 | 28.12.2026 | Verbesserung | Ungelesene Antworten als Zahl am Reiter „Chats“ | stört | remote-control/347 | übergeben (wartet auf den Umbau der Architektur) |
 
 ## Retro 27.12.2026
 
@@ -154,7 +157,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-128:** 342 bessert nach, was mit 317 und 325 in die App kam, und nimmt das Kriterium „alle Knöpfe bei 390 px nebeneinander“ zurück. Klein, nur Handyseite. Geht es wie 340 noch vor dem Merge mit, oder kommt es danach mit 341?
+- **FB-131:** 347 ist klein und nur Handyseite: `unread` ist in jeder Zeile schon da, nur die Zählung ändert sich. Passt am besten zusammen mit 346, beide nutzen denselben Gelesen-Stand.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.
