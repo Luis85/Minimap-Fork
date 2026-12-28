@@ -203,10 +203,10 @@ describe('Anlegen', () => {
 describe('Der Worktree eines Tickets', () => {
   const TICKET = '.scratch/board/issues/12-a.md'
 
-  it('verschweigt Git einen, heißt es nicht „keiner“: `git-unavailable`', async () => {
+  it('verschweigt Git einen, heißt es nicht „keiner“: `worktrees-unreadable`', async () => {
     const { repo, path, git, sources, memory, hide, show } = await hiddenWorktreeRepo('minimap/board/12-a')
     await hide()
-    expect(await ticketWorktree(repo, TICKET, sources, memory)).toEqual({ reason: 'git-unavailable' })
+    expect(await ticketWorktree(repo, TICKET, sources, memory)).toEqual({ reason: 'worktrees-unreadable' })
     await show()
     expect(await ticketWorktree(repo, TICKET, sources, memory)).toBe(path)
     // Steht der gesuchte in der Liste, zählt ein anderer verschwiegener nicht.

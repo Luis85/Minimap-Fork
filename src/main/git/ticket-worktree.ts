@@ -13,17 +13,17 @@ import { ticketLocation } from '../../shared/workflow/markdown'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { GitCli } from '../ports/git-cli'
 import type { WorktreeFiles } from '../ports/git-files'
-import { listOf } from './worktree-list'
+import { listOf, NOT_MAIN, worktreesAvailable } from './worktree-list'
 import type { WorktreeMemory } from './worktree-memory'
 
 /** Warum `ticketWorktree` keinen Ordner nennt, obwohl es einen geben kann. */
-type TicketWorktreeReason = 'worktree-missing' | 'git-unavailable'
+type TicketWorktreeReason = 'worktree-missing' | 'worktrees-unreadable' | 'git-unavailable'
 
 /** Der Ordner, ein Grund oder nichts. */
 type Found = string | { reason: TicketWorktreeReason } | undefined
 
 interface TicketSources {
-  cli: Pick<GitCli, 'listWorktrees'>
+  cli: Pick<GitCli, 'listWorktrees' | 'version' | 'head'>
   files: WorktreeFiles
   platform: PathPlatform
   now?: () => number
@@ -36,11 +36,12 @@ interface TicketSources {
  * neueste). Wann Minimap einen zuerst sah, steht im Gedächtnis wie für den
  * Reiter „Worktrees“ (`seenSince`); einer, den noch keiner sah, zählt ab jetzt.
  * `worktree-missing`: Git führt ihn, sein Ordner fehlt; der Start legt dann
- * keinen zweiten an (always-on-agents Q77). `git-unavailable`: Git sagt
- * nichts Lesbares (Fehler, unlesbare Liste, nicht der Hauptordner); das zählt
- * nie als „keiner“, damit kein zweiter Worktree entsteht und ein Fehlstart
- * nicht wegfällt (Q84); ebenso, wenn Git einen Worktree verschweigt und keiner
- * in der Liste dem Ticket gehört (worktree-management/36). `undefined`: Git
+ * keinen zweiten an (always-on-agents Q77). `git-unavailable`: Git taugt hier
+ * nicht für Worktrees (fehlt, kein Repository, nicht der Hauptordner).
+ * `worktrees-unreadable`: Es taugt, antwortete aber gerade nicht lesbar, oder es
+ * verschweigt einen Worktree und keiner in der Liste gehört dem Ticket
+ * (worktree-management/36). Beides zählt nie als „keiner“, damit kein zweiter
+ * Worktree entsteht und ein Fehlstart nicht wegfällt (Q84). `undefined`: Git
  * nennt keinen, oder der Pfad ist kein Ticket. Nie eine Ausnahme.
  */
 export async function ticketWorktree(
@@ -56,7 +57,7 @@ export async function ticketWorktree(
   if (found !== 'incomplete') return found
   // Eben kann ein anderer Start einen Worktree angelegt haben: Den nennt schon die nächste Liste.
   const again = await look()
-  return again === 'incomplete' ? { reason: 'git-unavailable' } : again
+  return again === 'incomplete' ? { reason: 'worktrees-unreadable' } : again
 }
 
 /** Ein Blick; `incomplete`: Keiner in der Liste gehört dem Ticket, aber Git nannte nicht jeden. */
@@ -67,7 +68,12 @@ async function lookFor(
   memory: Pick<WorktreeMemory, 'recall' | 'seenSince'>
 ): Promise<Found | 'incomplete'> {
   const list = await listOf(environmentPath, sources)
-  if (typeof list !== 'object') return { reason: 'git-unavailable' }
+  if (list === NOT_MAIN) return { reason: 'git-unavailable' }
+  if (!list)
+    return {
+      reason:
+        (await worktreesAvailable(environmentPath, sources)) === false ? 'git-unavailable' : 'worktrees-unreadable'
+    }
   const since = memory.seenSince(
     environmentPath,
     list.linked.map(({ path }) => path),
