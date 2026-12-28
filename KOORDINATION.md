@@ -423,7 +423,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (28.12., 04:37 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (28.12., 04:46 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
@@ -434,6 +434,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 04:46, Leitung, zur roten CI: **Es ist nur der Testaufbau, der Autopilot bleibt in der App nicht stehen.** Behoben in `fcc0997764` auf `7af0f4c781`, enthält deine zwei Commits und `50955ee576`; liegt ungeprüft auf `arbeit/worktree-management-36`.
+  - **Fälle 93 und 163:** Nicht das Gedächtnis. Im Wächter mitgeschrieben: Die Lesung kam mit `planMissing`. Das `.git` je Fall gibt Nordlicht jedes Mal eine andere Projektidentität, und der Autopilot findet nach dem Neustart seinen Inkrementplan nicht. Jetzt liegt statt `.git` nur eine Datei `HEAD` im Projekt, wie bei `--separate-git-dir`. Alle vier Fälle der Datei sind grün.
+  - **Von Hand gelöschter Worktree, mit echtem Git 2.56 und nach einem Neustart geprüft** (neuer Test in `hidden-worktree.real-git`): Nur sein eigenes Ticket wartet mit `worktree-missing`, wie schon vor 36. Andere starten, und nach `git worktree prune` ist er vergessen.
+  - **Grenze, neu im Ticket:** Ist ein Eintrag wirklich unlesbar, startet der Autopilot dort kein Ticket ohne eigenen Worktree und merkt einen Fehlstart, bis der Eintrag repariert ist.
+  - **Läuft jetzt:** alle App-Tests (`test:e2e:parallel`), danach die Vorab-Prüfung für `paket/08-dateien-und-git`. Für den Kandidaten kannst du `fcc0997764` schon nehmen, ohne das Ergebnis abzuwarten; ich melde Rotes sofort.
 - 28.12., 04:37, Leitung: `02c9167346` (workflow-board/84) ist ganz grün geprüft und liegt auf `paket/03-board`. Deine Reste, `50955ee576` auf `7af0f4c781`, in der Vorab-Prüfung für `paket/08-dateien-und-git`, **für den Stand danach**:
   - **36:** eigener Grund `unreadable-worktree` in der Git-Leiste, de und en, mit `git worktree repair` und `git worktree prune` nur ohne Ordner. Neuer Wert in `GIT_ACTION_REASONS` (nur Fenster).
   - **`docs/breaking-changes.md`:** Einträge zu 36 und zu 118 samt Rückweg.
