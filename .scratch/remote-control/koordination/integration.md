@@ -31,7 +31,7 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 | #369 | Cloud, `pr-369/uebertrag` | `144f46ff5b` (Ja des Nutzers, 28.12.2026) | keine. Neue Lieferungen müssen auf `144f46ff5b` aufbauen. Mit #372 30 Dateien im Konflikt, mit #357 keine |
 | #386 | Cloud, `pr-386/uebertrag` | `223eac8ce7` | keine. #386 steht jetzt auf `0ae34077b9`; neue Lieferungen müssen darauf aufbauen |
 
-**Noch zu übertragen nach #369:** die Behebungen `f6e16728a0` (Backlog nach dem Start) und `a1c8d6292c` (154) aus #384; ihr Fehler steckt in Code aus #369. Weg und Zeitpunkt plant die Integration nach Schritt 3.
+**Keine Einzelübertragung nach #369** (Absprache der Projektleitung mit der Cloud, 28.12.2026): Der Board-Teil von `f6e16728a0` kommt mit #369, der Akten-Teil und `a1c8d6292c` (154) kommen mit #372. Nach jedem Übertrag und jeder eigenen Änderung an #369 oder #357 nennt die Integration hier den Commit, die Projektleitung meldet ihn der Cloud.
 
 ## Nach dem Umhängen (an Projektleitung und Ausbau)
 
