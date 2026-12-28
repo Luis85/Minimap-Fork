@@ -15,6 +15,7 @@ import type { AutomationStore } from './automation-store'
 import type { SessionChoices } from './session-choices'
 import type { OpenProjects } from './app-update'
 import type { SessionFavorites } from './session-favorites'
+import type { ChatReadStore } from './chat-reads'
 import type { ChatGroups } from './chat-groups'
 import type { SessionBindings, OriginStores } from './session-origins'
 import type { Recents } from './recents'
@@ -46,6 +47,7 @@ export interface Profile {
   automations: AutomationStore
   sessionChoices: SessionChoices
   sessionFavorites: SessionFavorites
+  chatReads: ChatReadStore
   chatGroups: ChatGroups
   chatOrder: import('./chat-order').ChatOrder
   pullOrder: import('./pull-order').PullOrder

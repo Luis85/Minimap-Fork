@@ -139,11 +139,7 @@ export function directory(
       looseIn: (root) => pullSessions.looseIn(root),
       ...{ remote, chatAt, knownId, now }
     }),
-    own: sources.pullOrder,
-    remote,
-    current,
-    nameOf,
-    now
+    ...{ own: sources.pullOrder, remote, current, nameOf, now }
   })
   const workOf = chatWork({ source: () => sources.pullSessions(), pulls })
   const pullsOf = pullLinks({
@@ -153,8 +149,9 @@ export function directory(
     platform: sources.pathPlatform,
     now
   })
-  const { list, begun } = sessionRows({
+  const { list, begun, seen } = sessionRows({
     ...{ sessions, remote, projects, favorites, groups, order, waiting, pullsOf, chatAt, writable, current, now },
+    ...{ targetOf, reads: sources.reads },
     ids: { idOf, knownId, keepOnly }
   })
   const references = projectReferences({
@@ -324,7 +321,9 @@ export function directory(
         ? [item.subscribe(changed, changed), ...[publisher, waiting, wakes, pages].map((own) => own.onChanged(changed))]
         : [
             sources.list.onListed(changed),
-            ...[sessions.overview, favorites, groups, order, waiting].map((own) => own.onChanged(changed))
+            ...[sessions.overview, favorites, sources.reads, groups, order, waiting].map((own) =>
+              own.onChanged(changed)
+            )
           ]
       return { dispose: () => parts.forEach((part) => part.dispose()) }
     }
@@ -390,6 +389,7 @@ export function directory(
     targets: {
       session: (id) => (current() ? targetOf(id)?.environment.path : undefined),
       sessionId: (id) => targetOf(id)?.session.id,
+      seen,
       project: (id) => projects.projectOf(id)?.path,
       hasWindow: (root) => current() && remote.isOpen(root),
       ...{ terminal, starts, writer },

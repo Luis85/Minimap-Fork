@@ -1,4 +1,5 @@
 /** Sitzungen und Arbeitsordner des Kerns für gekoppelte Geräte: was ein Handy sieht und was der Rechner von ihm annimmt. */
+export { createChatReads } from './chat-reads'
 export type { AskForPages } from './agent-pages'
 export type { LinkOwnChat } from './chat-links'
 export { forgetMessages } from './forget-messages'

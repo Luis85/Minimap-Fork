@@ -182,6 +182,8 @@ export const remote = {
   next: (title: string): string => `Next: ${title}`,
   closedProject: 'Project not open',
   readOnly: 'Read only',
+  unseen: 'Unread',
+  unseenBelow: 'Unread branches',
   earlier: 'Load older',
   checkThere: 'Check the session on the PC',
   noRight: 'Device not enabled',

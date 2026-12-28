@@ -75,6 +75,11 @@ const { drag, press, shiftOf, swallow, quiet } = useRowDrag(useTemplateRef('list
   ready: () => props.ready()
 })
 const branches = (tree: ChatTree) => branchRows(tree, unfolded.value.has(tree.root.id) ? undefined : SHOWN_BRANCHES)
+/** Ob unter dem Chat Ungelesenes steckt, das hier gerade nicht steht. */
+function hides(tree: ChatTree): boolean {
+  const shown = new Set(branches(tree).map(({ row }) => row.id))
+  return tree.members.some(({ id, unread }) => unread && id !== tree.root.id && !shown.has(id))
+}
 const folds = ({ members }: ChatTree): boolean => members.length - 1 > SHOWN_BRANCHES
 function fold({ root }: ChatTree): void {
   const now = new Set(unfolded.value)
@@ -131,6 +136,7 @@ function fold({ root }: ChatTree): void {
             :row="tree.root"
             :without="without(tree.root)"
             :selected="tree.root.id === selected"
+            :hides="hides(tree)"
             @open="navigation.go({ tab: 'chats', session: tree.root })"
           />
           <UButton

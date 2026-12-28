@@ -55,6 +55,8 @@ export const remotePaths = {
   rank: '/rank',
   /** Welche Session das Handy gerade zeigt (`./sight`). */
   sight: '/sight',
+  /** Bis wohin ein Chat zu sehen war (`./seen`). */
+  seen: '/seen',
   /** Die Unterhaltungen lesen; was jemand darin tut, geht an dieselbe Adresse. */
   inbox: '/inbox',
   /** Ebenso die Agenten der Projekte. */
@@ -295,6 +297,8 @@ export const remoteRow = v.object({
   favorite: v.optional(v.literal(true)),
   /** Die eigene Gruppe, in der sie liegt (`RemoteGroup`). */
   group: v.optional(v.string()),
+  /** Der Agent schrieb oder fragte, seit zuletzt jemand das Ende sah (remote-control/294). */
+  unread: v.optional(v.literal(true)),
   /** Der offene Pull Request, zu dem sie gehört. */
   pull: v.optional(remotePull),
   /** Der Ordnername ihres Worktrees, nie sein Pfad; fehlt im Hauptordner (remote-control/237). */

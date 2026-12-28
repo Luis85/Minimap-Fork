@@ -5,6 +5,7 @@ import { isMcpTool, traitsOf } from '@src/shared/agent-api/define-operation'
 import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { remoteArrangePull } from '@src/shared/agent-api/operations/remote-arrange-pull'
 import { remoteRankBacklog } from '@src/shared/agent-api/operations/remote-rank-backlog'
+import { remoteMarkRead } from '@src/shared/agent-api/operations/remote-mark-read'
 import { remoteReportView } from '@src/shared/agent-api/operations/remote-report-view'
 import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
 import { remoteRefused, remoteView } from '@src/shared/remote'
@@ -19,7 +20,8 @@ it('beschränkt Terminal, offene Projekte die Ordnung der Pull Requests und die 
     remoteProjects,
     remoteArrangePull,
     remoteRankBacklog,
-    remoteReportView
+    remoteReportView,
+    remoteMarkRead
   ])
   for (const operation of [
     remoteScreen,

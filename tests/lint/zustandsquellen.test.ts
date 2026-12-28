@@ -33,6 +33,8 @@ const LISTENER_SETS: Record<string, string> = {
     'Stand der verbundenen MCP-Clients und ihrer letzten Aufrufe für die Ansicht der Server; ein Zustand, keine Tatsache.',
   'src/main/device-sessions/favorites.ts':
     'Die gemerkten Chats an die Listen der Handys und Fenster; ein Zustand in den App-Daten.',
+  'src/main/device-sessions/chat-reads.ts':
+    'Welche Chats Ungelesenes haben, an dieselben Listen; ein Zustand in den App-Daten.',
   'src/main/device-sessions/groups.ts':
     'Die eigenen Gruppen der Chats an dieselben Listen; ein Zustand in den App-Daten.',
   'src/main/device-sessions/order.ts':

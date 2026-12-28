@@ -3,6 +3,7 @@
 import { answerKey } from '../../composer/composer-places'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
+import { sessionInSight } from '../../route'
 import OpenImage from '../chat/OpenImage.vue'
 import SessionView from './SessionView.vue'
 
@@ -24,6 +25,7 @@ function leave(id: string): void {
   <SessionView
     v-if="session"
     :session="session"
+    :covered="sessionInSight(route) !== session.id"
     :rows="rows"
     :next="sessions.nextAfter(session.id)"
     :begin="starts.begin"

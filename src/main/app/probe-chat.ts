@@ -25,6 +25,7 @@ function probeDevices() {
 const nothing: Pick<
   RemoteChat,
   | 'show'
+  | 'markRead'
   | 'image'
   | 'find'
   | 'abouts'
@@ -38,6 +39,7 @@ const nothing: Pick<
   | 'works'
 > = {
   show: async () => true,
+  markRead: async () => true,
   image: async () => undefined,
   find: async () => undefined,
   abouts: { read: async () => undefined, readAtOnce: async () => undefined, linked: async () => undefined },

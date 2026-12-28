@@ -13,6 +13,8 @@ const { row = '' } = defineProps<{
   plain?: boolean
   /** Eine Überschrift über weiteren Zeilen: niedriger und leiser. */
   heading?: boolean
+  /** Kräftiger (`new`) oder feiner (`seen`) als sonst. Beide laufen gleich breit: Der Wechsel bricht keine Zeile um. */
+  tone?: 'new' | 'seen'
   /** Die Kennung, mit der die geöffnete Ansicht hierher zurückkehrt. */
   row?: string
 }>()
@@ -34,8 +36,11 @@ useRowFocus(useTemplateRef('button'), () => row)
     <span class="min-w-0 flex-1">
       <span
         data-slot="row-title"
-        class="leading-snug font-semibold"
+        class="leading-snug"
         :class="[
+          tone ? 'font-medium' : 'font-semibold',
+          tone === 'new' && 'text-highlighted [-webkit-text-stroke:0.05em]',
+          tone === 'seen' && 'text-toned',
           single ? 'block truncate' : 'line-clamp-2 wrap-anywhere',
           heading ? 'text-sm text-muted' : 'text-[15px]'
         ]"

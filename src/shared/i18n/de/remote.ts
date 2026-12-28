@@ -195,6 +195,10 @@ export const remote = {
   next: (title: string): string => `Nächste: ${title}`,
   closedProject: 'Projekt nicht geöffnet',
   readOnly: 'Nur lesen',
+  /** Ein Chat mit einer Antwort oder Frage, die noch niemand sah; nur für Vorleser, sonst sagt es der kräftige Titel. */
+  unseen: 'Ungelesen',
+  /** Ungelesenes in einem seiner Zweige, die die Liste gerade nicht zeigt. */
+  unseenBelow: 'Zweige mit Ungelesenem',
   earlier: 'Ältere laden',
   checkThere: 'Session am Rechner prüfen',
   noRight: 'Gerät nicht freigeschaltet',

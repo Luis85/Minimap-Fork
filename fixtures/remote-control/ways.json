@@ -12,6 +12,7 @@
     "pullRequests.inspect": "paired",
     "remote.projects": "paired",
     "remote.report-view": "paired",
+    "remote.mark-read": "paired",
     "remote.screen": "paired",
     "remote.input (order)": "paired",
     "sessions.answer": "control",
@@ -351,6 +352,11 @@
       "way": "POST /sight",
       "refused": true,
       "why": "Welche Session das Handy zeigt, nennt `view_show` nur neben einem Fenster; am Server gibt es keines (E4)."
+    },
+    {
+      "way": "POST /seen",
+      "refused": true,
+      "why": "Der Gelesen-Stand gehört zu den Chats auf dem Rechner des Nutzers, nicht auf den kurzen Weg des Servers (E4)."
     },
     {
       "way": "GET /pages",

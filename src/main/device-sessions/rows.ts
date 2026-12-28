@@ -3,7 +3,10 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { RemoteRow } from '../../shared/remote'
 import { inOrder, rowOf } from '../../shared/remote/rows'
 import type { OpenEnvironment } from '../ports/window-registry'
+import type { NativeEntry } from '../ports/native-history'
 import type { NativeSessions } from '../sessions'
+import type { RemoteSeen } from '../../shared/remote/seen'
+import type { ChatReads } from './chat-reads'
 import type { remoteFavorites } from './favorites'
 import type { groupAccess } from './groups'
 import type { MessageQueue } from './message-queue'
@@ -19,6 +22,8 @@ interface RowParts {
   ids: Pick<ReturnType<typeof sessionIds>, 'idOf' | 'knownId' | 'keepOnly'>
   projects: Pick<ReturnType<typeof projectIds>, 'idOf'>
   favorites: Pick<ReturnType<typeof remoteFavorites>, 'has'>
+  reads: Pick<ChatReads, 'isUnread' | 'mark'>
+  targetOf: (id: string) => RemoteTarget | undefined
   groups: Pick<ReturnType<typeof groupAccess>, 'of'>
   order: Pick<ReturnType<typeof remoteOrder>, 'placesOf'>
   waiting: Pick<MessageQueue, 'countOf' | 'statusOf'>
@@ -27,6 +32,18 @@ interface RowParts {
   writable: (target: RemoteTarget) => boolean
   current: () => boolean
   now: () => number
+}
+
+/** Der Chat hinter einer Zeile, auch wenn sein Projekt zu ist; eine Session im Terminal hat keinen. */
+function sessionEntry(
+  sessions: Pick<NativeSessions, 'relations'>,
+  { environment, session }: Pick<RemoteTarget, 'environment' | 'session'>
+): NativeEntry | undefined {
+  if (session.kind !== 'native') return undefined
+  const all = sessions.relations(environment.path)
+  return 'reason' in all
+    ? undefined
+    : all.value.find(({ conversation }) => conversation.snapshot.sessionId === session.id)
 }
 
 export function sessionRows(parts: RowParts) {
@@ -56,6 +73,12 @@ export function sessionRows(parts: RowParts) {
     return new Map('reason' in all ? [] : all.value.map((entry, at) => [entry.conversation.snapshot.sessionId, at]))
   }
   return {
+    /** Bis hierhin war der Chat an einem Gerät zu sehen; `undefined`: Es gibt ihn dort nicht. */
+    seen({ session, sequence }: RemoteSeen): boolean | undefined {
+      const target = parts.targetOf(session)
+      const chat = target && current() ? sessionEntry(sessions, target) : undefined
+      return chat && parts.reads.mark(chat, sequence)
+    },
     /** Die Zeile einer eben begonnenen Session, damit das Handy sie öffnet, ohne auf die Liste zu warten. */
     async begun(environment: OpenEnvironment, sessionId: SessionId): Promise<RemoteRow | undefined> {
       const session = sessions.overview.list(environment.path).sessions.find(({ id }) => id === sessionId)
@@ -87,11 +110,13 @@ export function sessionRows(parts: RowParts) {
       return targets.map((target) => {
         const pull = linked.get(target)
         const rank = rankOf(target.session)
+        const entry = sessionEntry(sessions, target)
         const nth = target.origins && places.get(target.environment.path)?.get(target.session.id)
         return {
           ...ownRow(target),
           ...(nth !== undefined && { nth }),
           ...(rank !== undefined && { rank }),
+          ...(entry && parts.reads.isUnread(entry) && { unread: true as const }),
           ...(pull && { pull })
         }
       })

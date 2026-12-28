@@ -38,6 +38,7 @@ import {
 } from './operations/native-preflight'
 import { remoteProjectsOperation as remoteProjects } from './operations/remote-projects'
 import { remoteArrangePull } from './operations/remote-arrange-pull'
+import { remoteMarkRead } from './operations/remote-mark-read'
 import { remoteRankBacklog } from './operations/remote-rank-backlog'
 import { remoteReportView } from './operations/remote-report-view'
 import { remoteScreen, remoteInput } from './operations/remote-terminal'
@@ -383,7 +384,8 @@ export const KERNEL_OPERATIONS = [
   remoteProjects,
   remoteArrangePull,
   remoteRankBacklog,
-  remoteReportView
+  remoteReportView,
+  remoteMarkRead
 ] as const satisfies readonly AgentOperation[]
 
 export type KernelOperations = typeof KERNEL_OPERATIONS

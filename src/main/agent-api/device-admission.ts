@@ -45,6 +45,7 @@ const rules = Object.freeze<Record<string, Rule>>({
   'remote.arrange-pull': { target: 'project', window: true, right: 'control' },
   'remote.rank-backlog': { target: 'project', window: true, right: 'control' },
   'remote.report-view': { target: 'profile', window: false, right: 'paired' },
+  'remote.mark-read': { target: 'session', window: false, right: 'paired' },
   'remote.screen': { target: 'session', window: true, right: 'paired' },
   'remote.input': { target: 'session', window: true, right: 'input' },
   'sessions.answer': { target: 'session', window: true, right: 'control' },

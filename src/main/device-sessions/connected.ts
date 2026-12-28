@@ -59,6 +59,10 @@ export function connectedChats(shared: Shared): RemoteChat {
           const reply = await connection?.call('remote.report-view', sight)
           return !!reply && !('reason' in reply)
         },
+        markRead: async (seen) => {
+          const reply = await connection?.call('remote.mark-read', seen)
+          return !!reply && !('reason' in reply)
+        },
         // Dem Autopiloten in seinem Pull Request redet niemand dazwischen; für Chats fragt das ihr Schreibweg am Tor.
         send: async (id, ...message) =>
           targets.isTerminal?.(id) && device() && (await shared.isHeld(id))

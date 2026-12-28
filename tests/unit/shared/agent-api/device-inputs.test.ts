@@ -34,6 +34,7 @@ const cases: readonly [string, 'session' | 'project' | undefined, object][] = [
   ['remote.arrange-pull', 'project', { project, pull: id, spot: { how: 'top' }, seen: [id] }],
   ['remote.rank-backlog', 'project', { project, kind: 'epic', id: 'bau', spot: { how: 'top' }, revision: 'r1' }],
   ['remote.report-view', undefined, { shown: true, session, step: 3 }],
+  ['remote.mark-read', 'session', { session, sequence: 3 }],
   ['remote.screen', 'session', { session }],
   ['remote.input', 'session', { ...message, kind: 'prompt' }],
   ['sessions.answer', 'session', { session, action: { ...run, decision: 'approve', requestId: 'A', actionId: 'B' } }],
@@ -44,8 +45,8 @@ const cases: readonly [string, 'session' | 'project' | undefined, object][] = [
 ]
 
 describe('Eingaben der Geräte am Tor (E200)', () => {
-  it('kennt genau die 20 Operationen', () => {
-    expect(Object.keys(deviceInputs)).toHaveLength(20)
+  it('kennt genau die 21 Operationen', () => {
+    expect(Object.keys(deviceInputs)).toHaveLength(21)
     expect(new Set(Object.keys(deviceInputs))).toEqual(new Set(cases.map(([name]) => name)))
   })
   it.each(cases)('%s übernimmt genau das vorgesehene Ziel', (name, target, input) => {

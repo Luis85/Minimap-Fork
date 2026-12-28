@@ -15,6 +15,7 @@ import type { DeviceRights } from '../../shared/agent-api/devices'
 import type { RemoteAbout, RemoteLinked } from '../../shared/remote/about'
 import type { LinkRef } from '../../shared/sessions/chat-links'
 import type { FindScope, RemoteFound } from '../../shared/remote/mentions'
+import type { RemoteSeen } from '../../shared/remote/seen'
 import type { RemoteSight } from '../../shared/remote/sight'
 import type { RemoteAttached, RemoteImage } from '../../shared/remote/images'
 import type {
@@ -193,6 +194,8 @@ export interface RemoteChat {
   act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
   /** Welche Session das Gerät gerade zeigt (252); ob es ankam: Ohne Kopplung nimmt das Tor nichts. */
   show(sight: RemoteSight): Promise<boolean>
+  /** Bis hierhin war ein Chat zu sehen (294); ob es ankam. */
+  markRead(seen: RemoteSeen): Promise<boolean>
   projects: RemoteProjects
   groups: RemoteGroups
   /** Was zum letzten Update der App zu sagen ist (remote-control/122); beim Entwickeln, sonst leer. */

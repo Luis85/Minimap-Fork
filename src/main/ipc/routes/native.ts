@@ -309,6 +309,12 @@ export function routeNative(
     close: (id, page) => write(page, id, (item) => item.close()),
     deleteHistory: (id, page) => within(page, (root) => sessions.deleteHistory(root, id)),
     archive: (id, page) => shelve(page, (root) => sessions.archive(root, id)),
+    seen({ sessionId, sequence }, page) {
+      const root = remote && rootOf(page)
+      const all = root ? sessions.relations(root) : missing
+      const chat = 'value' in all && all.value.find((one) => one.conversation.snapshot.sessionId === sessionId)
+      if (chat) remote?.reads.mark(chat, sequence)
+    },
     unarchive: (id, page) => shelve(page, (root) => sessions.unarchive(root, id)),
     files: (id, page) => run(page, id, (item) => item.files()),
     inventory: (id, page) => write(page, id, (item) => sessions.inventory(item)),

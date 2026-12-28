@@ -34,7 +34,7 @@ import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { worktreeHoldChecks } from './worktree-holds'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
-import { chatWorktrees, openToAgents, startOwner } from '../../device-sessions'
+import { chatWorktrees, createChatReads, openToAgents, startOwner } from '../../device-sessions'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import { scheduledChecks } from './native-automation'
@@ -273,7 +273,7 @@ export function routeAll(
           list,
           terminals,
           permitted: parts.policy?.terminal ?? (() => false),
-          favorites: parts.sessionFavorites,
+          ...{ favorites: parts.sessionFavorites, reads: createChatReads(parts.chatReads) },
           groups: parts.chatGroups,
           order: parts.chatOrder,
           pullOrder: parts.pullOrder,

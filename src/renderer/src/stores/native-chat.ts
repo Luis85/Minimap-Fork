@@ -37,6 +37,10 @@ export const useNativeChatStore = defineStore('native-chat', () => {
   function saveDraft(input: NativeDraftWrite) {
     return api.native.saveDraft(input)
   }
+  /** Bis zu diesem Ereignis war der Verlauf im Fenster zu sehen (remote-control/294). */
+  function seen(sessionId: SessionId, sequence: number) {
+    api.native.seen({ sessionId, sequence })
+  }
   function steer(input: NativeSteer) {
     return api.native.steer(input)
   }
@@ -96,6 +100,7 @@ export const useNativeChatStore = defineStore('native-chat', () => {
     resume,
     acceptLogin,
     interrupt,
+    seen,
     unsubscribe,
     saveAnswer
   }

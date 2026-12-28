@@ -48,6 +48,8 @@ export const APP_FILES = {
   epicSessions: 'epic-sessions.json',
   /** Die Favoriten unter den Sessions (remote-control/96). */
   sessionFavorites: 'session-favorites.json',
+  /** Bis wohin jeder Chat gelesen ist (remote-control/294). */
+  chatReads: 'chat-reads.json',
   /** Die eigenen Gruppen für Chats (remote-control/120). */
   chatGroups: 'chat-groups.json',
   /** Die eigene Reihenfolge der Chats (remote-control/210). */

@@ -23,6 +23,7 @@ import type { StartStep } from '../../../shared/remote/start-steps'
 import { remoteWorkOrder } from '../../../shared/remote/work'
 import { remoteArrangement, remoteHandover } from '../../../shared/remote/pulls'
 import { remoteRanking } from '../../../shared/remote/ranking'
+import { remoteSeen } from '../../../shared/remote/seen'
 import { remoteSight } from '../../../shared/remote/sight'
 import { progressOf, type Outcome, type OrderProgress } from './outcomes'
 import { mayInterrupt, reply, soon, type RequestScope } from './scope'
@@ -165,6 +166,15 @@ async function arrange(input: unknown, scope: RequestScope) {
   reply(scope, await scope.chat.pulls.arrange(order.output, authorized))
 }
 
+/** Bis wohin ein Chat am Handy zu sehen war (294): Dafür genügt die Kopplung. */
+async function markRead(input: unknown, scope: RequestScope) {
+  const seen = v.safeParse(remoteSeen, input)
+  if (!seen.success) return scope.finish(400)
+  const kept = await scope.chat.markRead(seen.output)
+  if (!scope.allowed()) return scope.finish(401)
+  scope.finish(kept ? 204 : 404)
+}
+
 /** Was das Handy gerade zeigt (252): Dafür genügt die Kopplung. */
 async function show(input: unknown, scope: RequestScope) {
   const sight = v.safeParse(remoteSight, input)
@@ -202,6 +212,7 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
   if (request.url === remotePaths.arrange) return arrange(input, scope)
   if (request.url === remotePaths.rank) return rank(input, scope)
   if (request.url === remotePaths.sight) return show(input, scope)
+  if (request.url === remotePaths.seen) return markRead(input, scope)
   if (request.url === remotePaths.outcome) return askOutcome(input, scope)
   if (request.url === remotePaths.sync) return syncPulls(scope)
   if (request.url === remotePaths.start)

@@ -56,3 +56,9 @@ Ungelesen ist eine Session, wenn der Agent seit dem letzten Ansehen etwas geschr
 - 27.12.2026, Feedback: Annahmen: Fett und fein betrifft den Titel, ohne zusätzlichen Punkt oder Zahl. Terminal-Sessions gehören nur dazu, wenn der Rechner ihre Antworten zuverlässig erkennt; sonst stehen sie wie gelesen da.
 - 27.12.2026, Feedback: Für später denkbar, vom Nutzer nicht genannt: „Als ungelesen markieren“ im Menü der Zeile (285) und beim Öffnen eine Marke, ab der es neu ist.
 - 27.12.2026, Projektleitung: Freigegeben, nach 291 und 252, vor 292, als eigener Push. Der Gelesen-Stand liegt am Rechner und gilt für alle Geräte. Die Annahmen gelten: nur der Titel ändert sich, ohne Punkt oder Zahl. Die Punkte „für später denkbar“ gehören nicht dazu.
+- 28.12.2026, Umsetzung: Gebaut, noch nicht gepusht. Bild: `bilder/294-ungelesen.png` (390 und 320 px).
+  - **Darstellung:** Ungelesene Titel sind kräftiger und heller, gelesene feiner. Beide haben dieselbe Laufweite: Bei 390 px deutsch und 320 px deutsch und englisch liegen alle Zeilen mit langen Titeln vor und nach dem Wechsel auf den Hundertstel Pixel gleich. Kontrast des feineren Titels: 12,7 zu 1.
+  - **Was zählt:** Text oder Frage des Agenten. Solange er arbeitet, zählt nur seine offene Frage; was er unterwegs schreibt, zählt mit dem Ende.
+  - **Gelesen** ist ein Chat, wenn sein Ende kurz im Bild stand (0,4 Sekunden) und nichts darüber lag. Am Rechner muss das Fenster dazu den Fokus haben, sonst gälte ein dort offener Chat als gelesen, während der Nutzer am Handy ist.
+  - **Zweige:** Zuklappen (286) gibt es noch nicht. Versteckt „n weitere Zweige“ einen ungelesenen, steht der oberste Chat kräftiger da.
+  - **Grenzen:** Sessions im Terminal stehen immer wie gelesen da. Bleibt das Fenster am Rechner mit Fokus und offenem Chat stehen, gilt Neues dort als gelesen, auch wenn niemand davorsitzt.
