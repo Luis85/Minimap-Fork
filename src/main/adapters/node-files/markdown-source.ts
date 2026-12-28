@@ -31,6 +31,7 @@ interface Walk {
   skipped: MarkdownSourceRead['skipped']
   maxFiles: number
   closed: (entry: string) => boolean
+  isSecret: (entry: string) => Promise<boolean>
 }
 
 /** Ein Pfad im Ergebnis: in NFC, gleich wie das System die Namen schreibt. */
@@ -42,6 +43,7 @@ async function entriesOf(relative: string, disk: string, state: Walk): Promise<D
     return await readdir(disk, { withFileTypes: true })
   } catch (error) {
     if (!relative) throw error
+    if (await state.isSecret(relative)) return []
     state.skipped.push({ path: composed(relative), reason: 'failed' })
     return []
   }
@@ -53,25 +55,37 @@ async function entriesOf(relative: string, disk: string, state: Walk): Promise<D
  * Ohne Verweise: `isFile` ist bei einem Verweis falsch.
  */
 function note(entry: Dirent, path: string, at: string, state: Walk): void {
-  if (!isSourceMarkdown(entry.name)) return
   if (entry.isFile()) state.found.push({ path, disk: at })
   else if (entry.isSymbolicLink()) state.skipped.push({ path, reason: 'link' })
 }
 
+/** Merkt die Markdown-Dateien eines Ordners, ohne die mit Zugangsdaten; `false`, sobald es zu viele sind. */
+async function noteAll(entries: readonly Dirent[], relative: string, disk: string, state: Walk): Promise<boolean> {
+  const inside = (name: string): string => (relative ? `${relative}/${name}` : name)
+  const named = entries.filter(({ name }) => isSourceMarkdown(name) && !state.closed(inside(name)))
+  for (let start = 0; start < named.length; start += PARALLEL) {
+    const batch = named.slice(start, start + PARALLEL)
+    const secret = await Promise.all(batch.map(({ name }) => state.isSecret(inside(name))))
+    for (const [at, entry] of batch.entries())
+      if (!secret[at]) note(entry, composed(inside(entry.name)), join(disk, entry.name), state)
+    if (state.found.length > state.maxFiles) return false
+  }
+  return true
+}
+
 /**
  * Sammelt die Markdown-Dateien unter `relative`; `false`, sobald es mehr als `maxFiles` sind. `relative` und die Frage
- * an `closed` nehmen die Namen des Systems: Linux hält NFC und NFD für zwei Namen, die Sperre auch.
+ * an `closed` und `isSecret` nehmen die Namen des Systems: Linux hält NFC und NFD für zwei Namen, die Sperre auch.
  */
 async function walk(relative: string, disk: string, state: Walk): Promise<boolean> {
-  for (const entry of await entriesOf(relative, disk, state)) {
+  const entries = await entriesOf(relative, disk, state)
+  if (!(await noteAll(entries, relative, disk, state))) return false
+  for (const entry of entries) {
     const path = relative ? `${relative}/${entry.name}` : entry.name
     if (state.closed(path)) continue
-    const at = join(disk, entry.name)
     // Ohne Verweise: `isDirectory` ist bei einem Verweis falsch.
     const folder = entry.isDirectory() && !SKIPPED_SOURCE_FOLDERS.includes(entry.name)
-    if (folder && !(await walk(path, at, state))) return false
-    note(entry, composed(path), at, state)
-    if (state.found.length > state.maxFiles) return false
+    if (folder && !(await walk(path, join(disk, entry.name), state))) return false
   }
   return true
 }
@@ -115,8 +129,13 @@ async function collect(folder: string, state: Walk): Promise<MarkdownSourceReaso
 }
 
 export const nodeMarkdownSource: MarkdownSource = {
-  async readMarkdown(folder: string, limits: MarkdownSourceLimits, closed: Walk['closed'] = () => false) {
-    const state: Walk = { found: [], skipped: [], maxFiles: limits.maxFiles, closed }
+  async readMarkdown(
+    folder: string,
+    limits: MarkdownSourceLimits,
+    closed: Walk['closed'] = () => false,
+    isSecret: Walk['isSecret'] = () => Promise.resolve(false)
+  ) {
+    const state: Walk = { found: [], skipped: [], maxFiles: limits.maxFiles, closed, isSecret }
     const refused = await collect(folder, state)
     if (refused) return { reason: refused }
     const files = await readFound(state, limits)

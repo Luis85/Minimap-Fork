@@ -61,6 +61,26 @@ export function markdownSourceConformance(name: string, create: MarkdownSourceFa
       })
     })
 
+    it('eine Datei mit Zugangsdaten wird nicht gelesen, genannt oder gezählt; gefragt wird mit dem Namen der Platte', async () => {
+      const office = 'Bu\u0308ro'
+      const setup = await create({
+        'src/a.md': 'A',
+        [`src/${office}/offen.md`]: 'O',
+        [`src/${office}/geheim.md`]: 'nein',
+        [`src/${office}/gross.md`]: 'x'.repeat(1001),
+        [`src/${office}/kein-text.md`]: new Uint8Array([0])
+      })
+      const open = ['a.md', `${office}/offen.md`]
+      const read = await setup.source.readMarkdown(setup.at('src'), { ...limits, maxFiles: 2 }, undefined, async (entry) => !open.includes(entry)) // prettier-ignore
+      expect(read).toEqual({
+        files: [
+          { path: 'B\u00fcro/offen.md', text: 'O' },
+          { path: 'a.md', text: 'A' }
+        ],
+        skipped: []
+      })
+    })
+
     it('Pfade in NFC, auch wenn das System die Namen in NFD liefert', async () => {
       const setup = await create({ ['src/Dom\u0061\u0308ne/Leser.md']: 'L' })
       const read = await setup.source.readMarkdown(setup.at('src'), limits)
