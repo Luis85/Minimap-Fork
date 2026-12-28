@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 275: Verweise auf Tickets und Pull Requests im Chat sind antippbar
 
 **What to build:** Im Chat am Handy öffnet ein Tipp das Ticket oder den Pull Request, auf den ein Text verweist, direkt in Minimap.
@@ -36,11 +40,11 @@ Der Nutzer am 27.12.2026: „links und referenzen im chat müssen klickbar sein�
 
 ## Abnahmekriterien
 
-- [ ] Die Verweise der Tabelle sind in Antworten und eigenen Nachrichten antippbar, auch in Listen, Tabellen und als kurzer Code in einer Zeile. In Codeblöcken bleibt alles Text.
+- [x] Die Verweise der Tabelle sind in Antworten und eigenen Nachrichten antippbar, auch in Listen, Tabellen und als kurzer Code in einer Zeile. In Codeblöcken bleibt alles Text.
   - Prüfung: standard · Komponententest je Form
-- [ ] Antippbar ist nur, was der Rechner im Projekt gefunden hat. Gleiche Regel wie in Berichten, eine gemeinsame Stelle im Code.
+- [x] Antippbar ist nur, was der Rechner im Projekt gefunden hat. Gleiche Regel wie in Berichten, eine gemeinsame Stelle im Code.
   - Prüfung: critical · Test am Hauptprozess: unbekannte Nummer, fremdes Projekt, fehlendes Recht
-- [ ] „Zurück“ führt an dieselbe Stelle im Chat.
+- [x] „Zurück“ führt an dieselbe Stelle im Chat.
   - Prüfung: standard · Komponententest
 - [ ] Was nicht antippbar ist, sieht nicht wie ein Link aus. Was es ist, hat eine fingerbreite Fläche und ist für Vorleser ein Link.
   - Prüfung: standard · Komponententest
@@ -53,3 +57,4 @@ Der Nutzer am 27.12.2026: „links und referenzen im chat müssen klickbar sein�
 - 27.12.2026, Feedback: Weblinks samt Probe am iPhone stehen auf Bitte der Projektleitung in 276.
 - 27.12.2026, Projektleitung: Freigegeben, nach 269.
 - 27.12.2026, Umsetzung: Gebaut (`halt/372-275`, noch nicht gepusht): Tickets und Pull Requests sind in Antworten und eigenen Nachrichten antippbar, auch in Listen, Tabellen und kurzem Code; Codeblöcke bleiben Text. Berichte und Chats nutzen dieselbe Prüfung am Rechner. „Zurück“ führt auf genau den angetippten Verweis. Am Handy öffnet sich nur ein Ticket, das der Chat nennt. **Grenze:** gilt für Chats, die Minimap führt, nicht für Terminal-Sessions. Bild: `../bilder/275-verweise-390.png` (kommt mit dem Push).
+- 28.12.2026, Umsetzung: Läuft in der App (`8bb8e89e3e`), Lauf 52231467851 ist grün. Belegt sind 1 bis 3 (`linked-html.test.ts`, `chat-references.test.ts`, `References.test.ts`). Offen: Die Fingerbreite (4) und das ruhige Wachsen (5) prüft noch kein Test, beides messe ich im Browser nach. Im ersten Lauf war ein E2E-Fall rot, weil er Verweise im Bericht noch als Knopf suchte; der Fall ist angepasst.
