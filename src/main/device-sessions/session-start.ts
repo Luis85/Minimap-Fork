@@ -62,7 +62,7 @@ interface SessionStart extends RemoteChoice {
 }
 
 type Started = { value: SessionId; unlinked?: true } | RemoteStartRefusal
-type Opened = { key: string | undefined; branch?: string; path?: AbsolutePath }
+type Opened = { key: string | undefined; branch?: string; path?: string }
 
 interface StartParts {
   sessions: NativeSessions
@@ -283,8 +283,9 @@ export function sessionStarter({
       ))
     if ('value' in result) return result
     // Der fertige Ordner blieb leer: Der nächste Versuch nimmt ihn, statt noch einen anzulegen.
-    if (watch.signal.aborted && place.path !== undefined && input.place.kind === 'new-worktree')
-      await worktrees.leave(input.root, { path: place.path, branch: place.branch }, input.place.idea)
+    const { path, branch } = place
+    if (watch.signal.aborted && path !== undefined && branch !== undefined && input.place.kind === 'new-worktree')
+      await worktrees.leave(input.root, { path, branch }, input.place.idea)
     return { ...result, ...stopped(), ...(place.branch !== undefined && { worktree: place.branch }) }
   }
 

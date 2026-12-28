@@ -216,7 +216,7 @@ export function nativeComputer({
     log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
     start: {
       account: () => 'claude',
-      worktrees: { available: async () => true, create: async () => ({ reason: 'worktree' }) }
+      worktrees: { available: async () => true, create: async () => ({ reason: 'worktree' }), leave: async () => {} }
     },
     pulls: () => undefined,
     pullSessions: () => undefined,
