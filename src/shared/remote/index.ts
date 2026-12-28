@@ -153,7 +153,12 @@ export const remoteCommand = v.strictObject({
   mentions: remoteMentionRefs
 })
 /** `seen`: der Schritt eines Starts, den das Handy schon zeigt; beginnt der nächste, kommt die Antwort sofort. */
-export const remoteOutcome = v.strictObject({ request: v.pipe(v.string(), v.uuid()), seen: v.optional(startStep) })
+export const remoteOutcome = v.strictObject({
+  request: v.pipe(v.string(), v.uuid()),
+  seen: v.optional(startStep),
+  /** Bricht den eigenen Start ab, solange der Auftrag noch nicht beim Agenten ist; danach geht er weiter. */
+  cancel: v.optional(v.literal(true))
+})
 /** Eine Uhrzeit, `HH:MM` in 24 Stunden. */
 export const wakeTime = v.pipe(v.string(), v.regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/))
 const wakeFile = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(1000))

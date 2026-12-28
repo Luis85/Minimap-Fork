@@ -51,7 +51,7 @@ export const deviceStartHandlers: OperationHandlers<typeof deviceStartOperations
       if (!permits()) return { ok: true, value: { reason: 'right' } }
       if (!authorized()) return { reason: 'access-revoked' }
       // Auch eine Ablehnung kann den Namen eines bereits angelegten Branches enthalten.
-      const value = await device.targets.starts.start(order, authorized, device.onProgress)
+      const value = await device.targets.starts.start(order, authorized, device.onProgress, device.cancelled)
       if ('reason' in value || device.caller.control) return { ok: true, value }
       return { ok: true, value: { ...value, row: withoutRequest(value.row) } }
     }

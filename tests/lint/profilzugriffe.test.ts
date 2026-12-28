@@ -25,6 +25,7 @@ const allowed: Record<string, string> = {
   'renderer/src/phone/defaults-store.ts': 'localStorage',
   'renderer/src/phone/last-store.ts': 'localStorage',
   'renderer/src/phone/target-store.ts': 'localStorage',
+  'renderer/src/phone/start-store.ts': 'localStorage',
   // … was sie vom Backlog behält (remote-control/213, 215)
   'renderer/src/phone/pulls-store.ts': 'localStorage',
   // … wie hoch seine Tastatur ist (remote-control/219)

@@ -14,7 +14,7 @@ import {
 import type { RemoteStartRefusal } from '../../../../shared/remote/start-refusal'
 import type { StartProgress } from '../../../../shared/remote/start-steps'
 import type { Answer } from './client'
-import { settled } from './outcome'
+import { resumed, settled } from './outcome'
 import { read, type Send, type Unread } from './sessions'
 
 /** `unconfirmed`: Ob die Session begann, ist offen; derselbe Aufruf klärt es. `occupied`: Ein anderer Start läuft noch. */
@@ -37,16 +37,33 @@ export async function readOffer(send: Send, project: string): Promise<RemoteOffe
   return read(remoteOffer, await patient(() => send(remoteItems.offer + project)))
 }
 
-export async function startSession(
-  send: Send,
-  order: RemoteStart,
-  onProgress?: (progress: StartProgress) => void
-): Promise<Extract<RemoteStarted, { row: unknown }> | StartProblem> {
-  const answer = await settled(send, remotePaths.start, order, 0, onProgress)
+/** So oft fragt ein Start nach einem Abriss nach, etwa wenn das Handy kurz gesperrt war. */
+const TRIES = 3
+
+type Begun = Extract<RemoteStarted, { row: unknown }> | StartProblem
+
+function begun(answer: Answer): Begun {
   const status = 'status' in answer ? answer.status : undefined
   if (status === 403) return { reason: 'right' }
   // Abgelehnt, bevor etwas begann: Die Eingabe passt nicht (mehr) zu dem, was der Rechner annimmt.
   if (status === 400) return { reason: 'changed' }
   const started = 'text' in answer && v.safeParse(v.pipe(v.string(), v.parseJson(), remoteStarted), answer.text)
   return status === 200 && started && started.success ? started.output : { reason: 'unconfirmed' }
+}
+
+export async function startSession(
+  send: Send,
+  order: RemoteStart,
+  onProgress?: (progress: StartProgress) => void
+): Promise<Begun> {
+  return begun(await settled(send, remotePaths.start, order, { tries: TRIES, onProgress }))
+}
+
+/** Wie der Start mit dieser Kennung ausgeht; er begann, bevor die Seite neu lud. */
+export async function resumeStart(
+  send: Send,
+  request: string,
+  onProgress?: (progress: StartProgress) => void
+): Promise<Begun> {
+  return begun(await resumed(send, request, { tries: TRIES, onProgress }))
 }

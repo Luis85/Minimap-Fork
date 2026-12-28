@@ -36,10 +36,10 @@ export function startClient(gate: DeviceConnection | undefined): RemoteStarts {
       })
       return { worktree, ...(shared && { shared }), providers }
     },
-    async start(input, authorized, onProgress) {
+    async start(input, authorized, onProgress, cancelled) {
       if (!gate) return { reason: 'right' }
       const order = { ...input, kind: 'native' }
-      const reply = await gate.call('sessions.start', order, { deviceCurrent: authorized, onProgress })
+      const reply = await gate.call('sessions.start', order, { deviceCurrent: authorized, onProgress, cancelled })
       if ('reason' in reply) {
         switch (reply.reason) {
           case 'outside-scope':

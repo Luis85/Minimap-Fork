@@ -14,6 +14,8 @@ export const remoteStarting = {
   label: 'Start der Session',
   steps,
   state: { waiting: 'wartet', running: 'läuft', done: 'fertig', failed: 'gescheitert' },
+  /** Der Rechner räumt nach dem Abbruch noch auf. */
+  stopping: 'Wird abgebrochen',
   slow: 'Das dauert länger als üblich. Du kannst die Ansicht verlassen.',
   /** Ein zweiter Start, solange der erste noch läuft. */
   busy: 'Ein anderer Chat beginnt gerade. Sende danach noch einmal.'

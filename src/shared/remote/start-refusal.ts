@@ -9,7 +9,7 @@ import { startStep } from './start-steps'
  * `no-pull`: Den Pull Request gibt es nicht mehr. `no-worktree`: Sein Branch liegt hier in keinem
  * Worktree und kommt aus einem Fork. `handed`: Der Pull Request ist beim Autopiloten, oder der fragt nicht mehr dasselbe.
  * `diverged`: Der Worktree lässt sich nicht auf den Stand von GitHub bringen.
- * `slow`: Ein Schritt antwortete nicht in der Zeit, die er höchstens hat.
+ * `slow`: Ein Schritt antwortete nicht in der Zeit, die er höchstens hat. `cancelled`: Das Handy brach ihn ab.
  * `empty`, `too-large`, `no-history`: Aus der Session, die der neue Chat fortsetzt, entsteht keine erste Nachricht.
  */
 export const startRefusal = v.object({
@@ -32,7 +32,8 @@ export const startRefusal = v.object({
     'diverged',
     'github',
     'no-item',
-    'slow'
+    'slow',
+    'cancelled'
   ]),
   /** Die Einträge, die mitgehen sollten und nicht mehr da sind. */
   missing: v.optional(v.array(missingRef)),

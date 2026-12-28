@@ -339,6 +339,7 @@ export const remote = {
     'no-item': 'Ein angehängter Eintrag ist nicht mehr da.',
     github: 'GitHub antwortet nicht.',
     slow: 'Ein Schritt antwortete nicht rechtzeitig.',
+    cancelled: 'Der Start ist abgebrochen.',
     occupied: remoteStarting.busy,
     unconfirmed: 'Start unbestätigt.'
   },

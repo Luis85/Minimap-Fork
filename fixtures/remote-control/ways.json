@@ -286,7 +286,7 @@
       "way": "POST /outcome",
       "refused": true,
       "why": "Der Ausgang eines Auftrags hat noch keine Kennung; Ticket 89 braucht dafür einen Vertrag (E4, E5).",
-      "shortPath": "Sagt einem Gerät nur, wie sein eigener Auftrag ausging; ohne ihn bliebe jeder langsame Start ungewiss."
+      "shortPath": "Sagt einem Gerät nur, wie sein eigener Auftrag ausging, und bricht seinen eigenen Start ab; ohne ihn bliebe jeder langsame Start ungewiss."
     },
     {
       "way": "GET /groups",

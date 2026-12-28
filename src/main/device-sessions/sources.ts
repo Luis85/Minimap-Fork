@@ -85,6 +85,8 @@ export interface ChatWorktrees {
       preparing?: () => void
     }
   ): Promise<NewChatWorktree>
+  /** Der angelegte Worktree blieb unbenutzt; der nächste Start am selben Ort nimmt ihn, solange ihn niemand anfasst. */
+  leave(root: AbsolutePath, unused: { path: string; branch: string }, idea?: NativeIdea): Promise<void>
 }
 
 /** Die Aufgabe, die ein Agent aus seinem eigenen Chat auslagert (remote-control/211). */

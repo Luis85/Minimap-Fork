@@ -82,10 +82,12 @@ async function settle(scope: RequestScope, work: Promise<Outcome>, shown: Shown 
 async function askOutcome(input: unknown, scope: RequestScope) {
   const asked = v.safeParse(remoteOutcome, input)
   if (!asked.success) return scope.finish(400)
-  const { request, seen } = asked.output
+  const { request, seen, cancel } = asked.output
   const work = scope.outcomes.find(scope.token, request)
   if (!work) return scope.finish(404)
-  return settle(scope, work, { progress: scope.outcomes.progressIn(scope.token, request), seen })
+  const progress = scope.outcomes.progressIn(scope.token, request)
+  if (cancel) progress?.cancel()
+  return settle(scope, work, { progress, seen })
 }
 
 /** Ein Auftrag, der das Recht zu starten braucht und länger dauern kann. */
@@ -93,7 +95,7 @@ async function begin<T extends object>(
   schema: v.GenericSchema<unknown, T>,
   input: unknown,
   scope: RequestScope,
-  work: (order: T, authorized: () => boolean, report: OrderProgress['report']) => Promise<object>
+  work: (order: T, authorized: () => boolean, progress: OrderProgress) => Promise<object>
 ) {
   const { allowed, devices, token, finish } = scope
   const order = v.safeParse(schema, input)
@@ -101,7 +103,7 @@ async function begin<T extends object>(
   const authorized = () => allowed() && devices.starts(token)
   if (!authorized()) return finish(403)
   const progress = progressOf()
-  const done = work(order.output, authorized, progress.report).then((value) => ({
+  const done = work(order.output, authorized, progress).then((value) => ({
     status: 200,
     data: JSON.stringify(value)
   }))
@@ -216,7 +218,7 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
   if (request.url === remotePaths.outcome) return askOutcome(input, scope)
   if (request.url === remotePaths.sync) return syncPulls(scope)
   if (request.url === remotePaths.start)
-    return begin(remoteStart, input, scope, async (order, authorized, report) => {
+    return begin(remoteStart, input, scope, async (order, authorized, { report, cancelled }) => {
       if (!attachesFew(order)) return { reason: 'changed' }
       const approves = () => servedStart(order) || (!scope.served && scope.devices.controls(scope.token))
       let step: StartStep | undefined
@@ -226,7 +228,8 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
         (progress) => {
           step = progress.running
           report(progress)
-        }
+        },
+        cancelled
       )
       return 'reason' in value && step ? { ...value, step } : value
     })

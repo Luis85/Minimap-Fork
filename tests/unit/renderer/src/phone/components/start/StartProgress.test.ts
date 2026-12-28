@@ -32,6 +32,9 @@ const at = (running: StartProgress['running'], ...steps: StartProgress['steps'])
 let computer: ReturnType<typeof fakeComputer>
 /** Lässt den Rechner auf den nächsten Aufruf antworten. */
 let next: (answer: (typeof computer.starts)[number]) => Promise<void>
+/** Was an `/start` und `/outcome` ging; `knows`: Der Rechner kennt laufende Starts an ihrer Kennung. */
+let calls: { path: string; request: string; cancel?: true }[]
+let knows: boolean
 enableAutoUnmount(afterEach)
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
@@ -41,6 +44,8 @@ beforeEach(() => {
   computer.projects.push({ id: PROJECT, name: 'minimap' })
   computer.offers.set(PROJECT, offer)
   computer.views.set('neu', { sequence: 1, status: 'running', writable: false })
+  calls = []
+  knows = false
   let waiting: (() => void) | undefined
   next = async (answer) => {
     computer.starts.push(answer)
@@ -48,14 +53,19 @@ beforeEach(() => {
     await settle()
   }
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
-    if (path === '/start') await new Promise<void>((resolve) => (waiting = resolve))
-    return computer.fetch(path, init)
+    const asks = path === '/outcome'
+    if (path === '/start' || asks) calls.push({ path, ...JSON.parse(String(init?.body)) })
+    if (asks && calls.at(-1)?.cancel) return new Response('', { status: 202 })
+    if (path !== '/start' && !(asks && knows)) return computer.fetch(path, init)
+    await new Promise<void>((resolve) => (waiting = resolve))
+    return computer.fetch('/start', init)
   })
 })
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   localStorage.clear()
+  sessionStorage.clear()
 })
 
 const shown = (page: VueWrapper) => page.findAll('.start li').map((step) => step.text())
@@ -164,4 +174,76 @@ it('lässt andere Chats bedienen und sagt bei einem zweiten Start, dass der erst
   await send(page, 'Als CSV', '.view')
   expect(page.get('.view [role="alert"]').text()).toBe('Ein anderer Chat beginnt gerade. Sende danach noch einmal.')
   expect(page.get('.view textarea').element).toHaveProperty('value', 'Als CSV')
+})
+
+const begun = () => calls.filter(({ path }) => path === '/start')
+const starting = (page: VueWrapper) => page.find('[data-starting]')
+
+it('zeigt einen Start, dessen Ansicht man verließ, in der Liste der Chats', async () => {
+  addPull()
+  const page = await pairedPage()
+  await openTab(page, 'Backlog')
+  await open(page)
+  await send(page, 'Als CSV', '.view')
+  expect(starting(page).exists()).toBe(false)
+  await page.get('.back').trigger('click')
+  await openTab(page, 'Chats')
+  await next(at('fetching', 'checking', 'fetching', 'agent'))
+  expect(starting(page).text()).toContain('Als CSV')
+  expect(starting(page).get('[role="status"]').text()).toBe('Branch wird geholt')
+  await next({ row })
+  expect(starting(page).exists()).toBe(false)
+})
+
+it('findet ihn nach dem Neuladen wieder, ohne ihn ein zweites Mal zu beginnen', async () => {
+  knows = true
+  const before = await begin('worktree')
+  await send(before)
+  await next(at('preparing', 'checking', 'folder', 'preparing', 'agent'))
+  before.unmount()
+  // iOS hat die App beendet: Vom Tab blieb nichts.
+  sessionStorage.clear()
+  const page = await pairedPage()
+  await settle()
+  const [{ request } = { request: '' }] = begun()
+  expect(calls.at(-1)).toMatchObject({ path: '/outcome', request })
+  await next(at('agent', 'checking', 'folder', 'preparing', 'agent'))
+  expect(page.get('.start .message.own').text()).toContain('Baue den Export')
+  expect(page.get('[aria-current="step"]').text()).toContain('Agent startet')
+  await next({ row })
+  expect(page.find('.start').exists()).toBe(false)
+  expect(begun()).toHaveLength(1)
+  expect(localStorage.getItem('minimap-start')).toBeNull()
+})
+
+it('fragt mit derselben Kennung, wenn der Rechner den Start nach dem Neuladen nicht mehr kennt', async () => {
+  localStorage.setItem('minimap-start', JSON.stringify({ request: PULL, form: '', prompt: 'Baue den Export' }))
+  const page = await pairedPage()
+  await openTab(page, 'Chats')
+  await settle()
+  expect(begun()).toHaveLength(0)
+  expect(page.get('textarea').element.value).toBe('Baue den Export')
+  await page.get('form').trigger('submit')
+  await settle()
+  expect(begun()).toMatchObject([{ request: PULL }])
+})
+
+it('bricht ihn ab; der Text steht wieder im Eingabefeld', async () => {
+  knows = true
+  const page = await begin('worktree')
+  await send(page)
+  await next(at('preparing', 'checking', 'folder', 'preparing', 'agent'))
+  await click(page, 'Abbrechen')
+  await settle()
+  const [{ request } = { request: '' }] = begun()
+  expect(calls).toContainEqual({ path: '/outcome', request, cancel: true })
+  expect(page.get('.start').text()).toContain('Wird abgebrochen')
+  await next({ reason: 'cancelled', step: 'preparing' })
+  expect(page.find('.start').exists()).toBe(false)
+  expect(page.find('[role="alert"]').exists()).toBe(false)
+  expect(page.get('textarea').element.value).toBe('Baue den Export')
+  await page.get('form').trigger('submit')
+  await settle()
+  expect(begun()).toHaveLength(2)
+  expect(begun()[1]!.request).not.toBe(request)
 })

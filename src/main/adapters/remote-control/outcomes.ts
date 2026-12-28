@@ -19,7 +19,11 @@ export function progressOf() {
   let latest: StartProgress | undefined
   /** Wer auf den nächsten Schritt wartet. */
   let waiting: (() => void)[] = []
+  const stopped = new AbortController()
   return {
+    /** Das Handy will den Auftrag nicht mehr. */
+    cancelled: stopped.signal,
+    cancel: () => stopped.abort(),
     latest: () => latest,
     report(progress: StartProgress): void {
       latest = progress

@@ -15,20 +15,23 @@ const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 
 const progressJson = v.pipe(v.string(), v.parseJson(), startProgress)
 
-/**
- * `tries`: So oft geht es nach einem Abriss weiter; danach bleibt offen, ob der Auftrag ankam. `onProgress` erfährt die
- * Schritte eines Starts, wenn der Rechner sie nennt.
- */
-export async function settled(
+interface Followed {
+  /** So oft geht es nach einem Abriss weiter; danach bleibt offen, ob der Auftrag ankam. */
+  tries?: number
+  /** Erfährt die Schritte eines Starts, wenn der Rechner sie nennt. */
+  onProgress?: ((progress: StartProgress) => void) | undefined
+  /** Schickt den ganzen Auftrag noch einmal, wenn der Rechner die Kennung nicht kennt. */
+  resend?: () => Promise<Answer>
+}
+
+async function follow(
   send: Send,
-  path: string,
-  order: { request: string },
-  tries = 0,
-  onProgress?: (progress: StartProgress) => void
+  request: string,
+  first: Answer,
+  { tries: left = 0, onProgress, resend }: Followed
 ): Promise<Answer> {
   let seen: StartProgress['running'] | undefined
-  let left = tries
-  let answer = await send(path, order)
+  let answer = first
   for (;;) {
     if ('reason' in answer) {
       if (left <= 0) return answer
@@ -41,7 +44,32 @@ export async function settled(
       if (progress.success) onProgress?.(progress.output)
     }
     // Mit dem gezeigten Schritt antwortet der Rechner, sobald der nächste beginnt.
-    answer = await send(remotePaths.outcome, { request: order.request, ...(seen && { seen }) })
-    if ('status' in answer && answer.status === 404) answer = await send(path, order)
+    answer = await send(remotePaths.outcome, { request, ...(seen && { seen }) })
+    if (resend && 'status' in answer && answer.status === 404) answer = await resend()
+  }
+}
+
+export async function settled(
+  send: Send,
+  path: string,
+  order: { request: string },
+  parts: Omit<Followed, 'resend'> = {}
+): Promise<Answer> {
+  const resend = () => send(path, order)
+  return follow(send, order.request, await resend(), { ...parts, resend })
+}
+
+/** Ein Auftrag von vor dem Neuladen, von dem nur die Kennung blieb; 404: Der Rechner kennt ihn nicht mehr. */
+export async function resumed(send: Send, request: string, parts: Omit<Followed, 'resend'> = {}): Promise<Answer> {
+  return follow(send, request, await send(remotePaths.outcome, { request, seen: 'checking' }), parts)
+}
+
+/** Bittet den Rechner, einen Start abzubrechen, bis er davon weiß; `wanted`: ob der Start noch läuft. */
+export async function cancelled(send: Send, request: string, wanted: () => boolean): Promise<void> {
+  while (wanted()) {
+    const answer = await send(remotePaths.outcome, { request, cancel: true })
+    // Der Auftrag selbst ist noch unterwegs, oder die Verbindung riss ab.
+    if ('status' in answer && answer.status !== 404) return
+    await pause()
   }
 }

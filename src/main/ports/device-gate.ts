@@ -45,6 +45,8 @@ export interface DeviceConnection {
       deviceCurrent?: (() => boolean) | undefined
       /** Erfährt die Schritte eines Starts. */
       onProgress?: ((progress: StartProgress) => void) | undefined
+      /** Bricht einen Start ab. */
+      cancelled?: AbortSignal | undefined
     }
   ): Promise<AgentApiAnswer>
   subscribe(

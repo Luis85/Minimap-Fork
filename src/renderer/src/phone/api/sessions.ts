@@ -115,7 +115,7 @@ export async function sendPrompt(
     ...(files.length && { files }),
     ...(mentions.length && { mentions: mentions.map(refOf) })
   }
-  const answer = await settled(send, remotePaths.prompt, order, LOST_TRIES)
+  const answer = await settled(send, remotePaths.prompt, order, { tries: LOST_TRIES })
   const missing = 'text' in answer && answer.status === 409 ? refusalIn(answer.text)?.missing : undefined
   if (missing) lost?.(missing)
   const result = delivered(answer)

@@ -63,11 +63,12 @@ export interface RemoteStarts {
   projects(): RemoteProject[] | Promise<RemoteProject[]>
   /** Ohne offenes Projekt mit dieser Kennung nichts. */
   offer(project: string): Promise<RemoteOffer | undefined>
-  /** `report` erfährt jeden Schritt; ein zweiter Aufruf mit derselben Kennung wartet nur mit. */
+  /** `report` erfährt jeden Schritt, `cancelled` bricht ihn ab; ein zweiter Aufruf mit derselben Kennung wartet nur mit. */
   start(
     input: RemoteStart,
     authorized: () => boolean,
-    report?: (progress: StartProgress) => void
+    report?: (progress: StartProgress) => void,
+    cancelled?: AbortSignal
   ): Promise<RemoteStarted>
 }
 /** Die Projektauswahl (remote-control/83). */

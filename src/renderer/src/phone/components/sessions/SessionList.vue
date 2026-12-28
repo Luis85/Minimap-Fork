@@ -18,12 +18,13 @@ import GroupDock from './GroupDock.vue'
 import OrderHint from './OrderHint.vue'
 import RowSheet from './RowSheet.vue'
 import SessionGroup from './SessionGroup.vue'
+import StartingRow from './StartingRow.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
 const { navigation, sessions, project, starts, groups: own } = usePhone()
-const { starting } = starts
+const { starting, elsewhere: begun } = starts
 const { editing } = own
 /** Fehlt, solange die erste Liste noch unterwegs ist. */
 const { rows, failed } = sessions
@@ -98,7 +99,7 @@ onUnmounted(() => own.edit(undefined))
     <ScreenContent>
       <LoadingState v-if="!rows" :failed="failed" @retry="sessions.refresh" />
       <ViewEmpty
-        v-else-if="!groups.length && !starting"
+        v-else-if="!groups.length && !starting && begun === undefined"
         :icon="MessageCircle"
         :title="t.chats.empty"
         :text="device.start ? t.chats.first : t.chats.forbidden"
@@ -107,6 +108,7 @@ onUnmounted(() => own.edit(undefined))
           t.toDevice
         }}</UButton>
       </ViewEmpty>
+      <StartingRow v-if="begun !== undefined" :text="begun" />
       <SessionGroup
         v-for="group in groups"
         :key="group.key"

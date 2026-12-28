@@ -20,7 +20,7 @@ const ITEMS: readonly string[] = [
   remoteItems.pullAtOnce,
   remoteItems.pullSessions
 ]
-/** `outcome` sagt einem Gerät nur, wie sein eigener Auftrag ausging; ohne ihn bliebe jeder langsame Start ungewiss. */
+/** `outcome` sagt einem Gerät nur, wie sein eigener Auftrag ausging, und bricht seinen eigenen Start ab; ohne ihn bliebe jeder langsame Start ungewiss. */
 const ORDERS: readonly string[] = [prompt, start, action, outcome]
 
 /** `withdraw` und `go-on` gelten nur für die eigene wartende Nachricht; das prüft die Warteschlange an der Kennung des Geräts. */

@@ -1,6 +1,6 @@
 /**
  * Verfolgt einen Start vom Handy (remote-control/296): meldet jeden Schritt und beendet den Start, wenn einer nicht
- * antwortet. Die Grenzen liegen nicht unter denen, die Git und die Einrichtung selbst haben.
+ * antwortet oder das Handy ihn abbricht. Die Grenzen liegen nicht unter denen, die Git und die Einrichtung selbst haben.
  */
 import { START_STEPS, type StartProgress, type StartStep } from '../../shared/remote/start-steps'
 
@@ -18,15 +18,22 @@ export const GRACE_MS = 5_000
 
 export type StartWatch = ReturnType<typeof startWatch>
 
-export function startWatch(first: readonly StartStep[], report: (progress: StartProgress) => void = () => {}) {
+export function startWatch(
+  first: readonly StartStep[],
+  report: (progress: StartProgress) => void = () => {},
+  cancelled?: AbortSignal
+) {
   const planned = new Set(first)
   const late = new AbortController()
+  const signal = cancelled ? AbortSignal.any([late.signal, cancelled]) : late.signal
   let timer: ReturnType<typeof setTimeout> | undefined
   return {
-    /** Bricht ab, was der überfällige Schritt noch tut. */
-    signal: late.signal,
+    /** Bricht ab, was der überfällige oder nicht mehr gewollte Schritt noch tut. */
+    signal,
+    /** Warum er abbrach. */
+    reason: () => (cancelled?.aborted && !late.signal.aborted ? ('cancelled' as const) : ('slow' as const)),
     enter(step: StartStep): void {
-      if (late.signal.aborted) return
+      if (signal.aborted) return
       clearTimeout(timer)
       timer = setTimeout(() => late.abort(), STEP_LIMIT_MS[step])
       planned.add(step)
@@ -36,7 +43,9 @@ export function startWatch(first: readonly StartStep[], report: (progress: Start
     async outcome<T>(work: Promise<T>): Promise<T | undefined> {
       let grace: ReturnType<typeof setTimeout> | undefined
       const silent = new Promise<undefined>((resolve) => {
-        late.signal.addEventListener('abort', () => (grace = setTimeout(() => resolve(undefined), GRACE_MS)))
+        const wait = () => (grace = setTimeout(() => resolve(undefined), GRACE_MS))
+        if (signal.aborted) wait()
+        else signal.addEventListener('abort', wait, { once: true })
       })
       try {
         return await Promise.race([work, silent])

@@ -10,6 +10,7 @@ export const remoteStarting: typeof german = {
     agent: 'Starting the agent'
   },
   state: { waiting: 'waiting', running: 'running', done: 'done', failed: 'failed' },
+  stopping: 'Cancelling',
   slow: 'This is taking longer than usual. You can leave this view.',
   busy: 'Another chat is starting. Send again after that.'
 }
