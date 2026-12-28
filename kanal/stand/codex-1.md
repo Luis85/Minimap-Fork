@@ -1,1 +1,1 @@
-(2026-12-28 19:02 UTC) Koordination 18:47. Vier Windows-Regressionsfälle rot reproduziert. 242/242 grün nach Korrektur, Typen gezielt und quality:change ohne sicheren neuen Befund. Letzten Test auf echte 15 s im App-Ablauf umgestellt, Nachlauf und check:push stehen an. 06 enthält die CLI- und MCP-Proben getrennt.
+(2026-12-28 19:48 UTC) Koordination 5112326a97. Updates 05 als 7f2e0519ee geliefert, CI angefragt. Jetzt 06 echte Paketprobe gegen lokalen Feed, danach Release-Ablauf.
