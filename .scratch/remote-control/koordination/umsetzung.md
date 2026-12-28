@@ -2,9 +2,23 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag vom 28.12., 00:58 Uhr.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 09:30 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+## 324 war rot und ist behoben, Proben für das iPhone gebaut (28.12.2026)
+
+**324, erster Lauf rot, ein echter Fehler von mir:** Ließ sich die Konfiguration des Backlogs nicht lesen, fielen alle Zuordnungen zu Features still weg, und der Autopilot hielt für ein Feature mit Fastlane nicht mehr an. Behoben in `31c0bd137e`, mit Test; der Lauf dazu läuft. In der App war der Fehler nie. Vor jedem Push laufen ab jetzt örtlich auch die Tests, die geänderte Dateien des Rechners nur mittelbar nutzen.
+
+**Danach:** Ich warte auf den Merge von #404 durch die Integration, dann kommt 325. #369 und #357 fasse ich bis zu deinem Zeichen nicht an. 308 erst nach dem Ja zum Bild.
+
+**Proben für 276, 292 und 295, mit 325 auf dem Handy:** Einstellungen, Zeile „Proben“, in der App vom Homescreen. Nur vorübergehend: Nach der Entscheidung nehme ich sie wieder heraus, spätestens vor einem Merge von #372. Lieber nicht mit 325? Dann bitte hier schreiben, der Commit lässt sich einzeln herausnehmen.
+
+- **Weblink (276):** Weg A und Weg B antippen, danach zur App zurück. Gut ist: Der Browser öffnet sich, und die Uhrzeit bei „Seite geladen um“ bleibt dieselbe.
+- **Bildschirmfoto (292):** „Seite nachzeichnen“ antippen und ein echtes Foto daneben legen. Ist die Zeichnung nah genug? Steht bei „Echte Aufnahme“ „möglich“, bitte auch „Aufnehmen“ versuchen.
+- **Wischen (295):** Den langen Chat mit dem Finger nach rechts ziehen, auch über „Zurück“ und wieder öffnen. Welche Dauer und Schwelle fühlen sich richtig an? Unten steht, wie flüssig es lief.
+
+**296 Teil 2 ist im Bau:** Ein laufender Start steht in der Liste der Chats, übersteht das Beenden der App und lässt sich abbrechen.
 
 ## 321 läuft in der App, 324 gepusht, 294 gebaut (28.12.2026)
 

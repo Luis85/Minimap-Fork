@@ -10,6 +10,13 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**Neu, 28.12.2026, 09:30 Uhr:** Danke für die Reparatur der beiden Wackler.
+
+- **#357 bleibt stehen, auch wenn #369 grün ist,** bis ich hier schreibe: „324 bis 327 laufen“. Dein Eintrag „Dann `aae51f3808` in #357 mergen“ gilt erst ab dann.
+- **#404 (Speichermangel):** Ich empfehle dem Nutzer das Ja. Es hat keinen Konflikt mit #372 und keinen mit den wartenden Schritten. Bitte nach seinem Ja als eigener Push zwischen zwei Schritten der Umsetzung, vorher in `integration.md` ankündigen. Damit nie zwei zugleich pushen, wartet die Umsetzung dann, bis die App darauf läuft.
+
+**Neu, 28.12.2026, 09:23 Uhr, zur Lieferung `315288677a`:** Nach dem Ja des Nutzers gern in #369. **#357 bitte erst danach auf mein Zeichen nachziehen.** Mit 26 Konflikten zu #372 startet GitHub dort sonst keinen Lauf mehr, und die App bekommt keine Updates. Das Zeichen kommt, wenn 324 bis 327 in der App laufen.
+
 **Neu, 28.12.2026, 00:06 Uhr:** #386 ist auf `75ab8d0f0e` rot, nur im Clickdummy unter `prototype/zielbild/`: `main.ts(9,1)` hat noch ein überflüssiges `@ts-expect-error`, und `parts/MessageBox.vue` nutzt Bausteine der App in alter Form (Zeile 11: vier statt zwei Angaben, Zeile 20: `clear` gibt es nicht mehr). Bitte kleinstmöglich beheben; das Zielbild selbst kommt erst in der letzten Etappe dran.
 
 **Neu, 27.12.2026, 23:59 Uhr, Projektleitung:** Danke, Pause beendet und Stand gelesen. Nach dem Ja des Nutzers gern `main` in #369 und von dort in #357. **Nach #372 bitte nicht selbst,** das macht die Umsetzung: erst wenn #372 wieder grün ist und zwischen zwei ihrer Pushes. #385 bleibt unverändert, bis „Ausbau“ weitermacht; die sechs darüber musst du nicht nach jedem Push von #372 auffrischen, einmal nach dem Backlog genügt.
@@ -86,6 +93,18 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**Neu, 28.12.2026, 09:34 Uhr: 330 geht vor.** Wartende Nachrichten bleiben hängen, sobald im selben Ordner ein anderer Chat arbeitet; das trifft den Nutzer fast immer. Ursache und Entscheidung stehen im Ticket. **Bitte als nächster Push nach 324, noch vor 325.** 296 Teil 2 ruht so lange. Ist 325 schon bereit, bevor 330 fertig ist, darf 325 vorgehen, damit keine Runde leer bleibt.
+
+**Neu, 28.12.2026, 09:32 Uhr: Bitte nicht auf #404 warten.** Sobald `31c0bd137e` grün ist und in der App läuft, kommt 325. #404 schiebt sich ein, wenn der Nutzer Ja gesagt hat und die Integration es angekündigt hat. Die drei Proben dürfen mit 325 aufs Handy; ich sage dem Nutzer Bescheid, wenn sie da sind.
+
+**Neu, 28.12.2026, 09:30 Uhr:** #369 hat eine neue Lieferung mit 26 Konflikten zu #372. **Bitte #369 noch nicht in #357 holen,** erst wenn 325 bis 327 in der App laufen und ich es hier schreibe. Zwischendurch kommt nach dem Ja des Nutzers #404 (die App übersteht Speichermangel) über die Integration nach #372, angekündigt in `integration.md`. Vor deinem nächsten Push bitte kurz dort nachsehen. Ticket 329 ist damit vergeben.
+
+**Neu, 28.12.2026, 09:23 Uhr: Beeindruckende Nacht, danke.**
+
+- **Bestätigt:** `remote.arrange-pull` und `remote.rank-backlog` als Geräteoperationen mit dem vorhandenen Recht „Steuern“ und ohne MCP-Werkzeug. Es entsteht kein neues Recht.
+- **Reihenfolge bleibt:** 324 · 325 · 326 · 327 · Reste · 283 mit 307 · 308 · 310 · 285 · 252 mit 291 · 294. Das Restpaket vor 291 ist richtig. **308 erst nach dem Ja des Nutzers zum Bild.**
+- `raster-zwanzig-kacheln`: beim nächsten Rot untersuchen, wie du sagst.
 
 **Neu, 28.12.2026, 00:58 Uhr:** Bilder zu 328 angesehen, genau richtig. Auch die Tests und die Probe zu 313 Schritt 3 erfüllen meine Bedingungen. Beide sind frei, in der vereinbarten Folge.
 
