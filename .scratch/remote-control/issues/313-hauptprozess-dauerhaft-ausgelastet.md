@@ -47,8 +47,9 @@ Eine Seite, deren Daten auf dem Rechner liegen, steht nach höchstens einer Seku
   - Prüfung: standard · Unit-Test
 - [ ] Die Grenze aus 128 für den Speicher gilt weiter.
   - Prüfung: standard · Messung
-- [ ] Bleibt der Hauptthread länger als eine Sekunde blockiert, steht das mit Dauer und Vorgang im Protokoll, ohne Inhalte.
+- [x] Bleibt der Hauptthread länger als eine Sekunde blockiert, steht das mit Dauer und Vorgang im Protokoll, ohne Inhalte.
   - Prüfung: standard · Unit-Test
+  - Beleg: test · tests/unit/main/diagnostics/main-thread.test.ts, dazu Router und Tor; `Entwurf grün` auf 7acea6c1a6 (#407)
 
 ## Comments
 
