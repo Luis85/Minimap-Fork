@@ -7,7 +7,7 @@ type Action =
   | { type: 'found'; release: UpdateRelease }
   | { type: 'current' }
   | { type: 'download' }
-  | { type: 'downloaded'; deferred?: 'busy' | 'unknown' }
+  | { type: 'downloaded' | 'processes'; deferred?: 'busy' | 'unknown' }
   | { type: 'failed'; reason: UpdateReason; manual: boolean }
 
 /** Ein fertiger Download bleibt bis zum Beenden erhalten. Verspätete Ergebnisse ändern nichts. */
@@ -33,12 +33,16 @@ export function transition(state: UpdateState, action: Action): UpdateState {
     case 'download':
       return state.status === 'available' ? { status: 'downloading', release: state.release } : state
     case 'downloaded':
-      return state.status === 'downloading' || state.status === 'ready'
-        ? { status: 'ready', release: state.release, ...(action.deferred && { deferred: action.deferred }) }
-        : state
+      return state.status === 'downloading' ? ready(state.release, action.deferred) : state
+    case 'processes':
+      return state.status === 'ready' ? ready(state.release, action.deferred) : state
     case 'failed':
       return state.status === 'checking' || state.status === 'downloading'
         ? { status: 'failed', reason: action.reason, manual: action.manual }
         : state
   }
+}
+
+function ready(release: UpdateRelease, deferred?: 'busy' | 'unknown'): UpdateState {
+  return { status: 'ready', release, ...(deferred && { deferred }) }
 }

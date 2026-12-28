@@ -268,6 +268,8 @@ it.each([
   ['HttpError: 429 Too Many Requests', 'rate-limited'],
   ['HttpError: 429', 'rate-limited'],
   ['Error: HTTP_ERROR_429', 'rate-limited'],
+  ['Error: net::ERR_NAME_NOT_RESOLVED', 'unreachable'],
+  ['Error: ECONNRESET', 'incomplete'],
   ['SyntaxError: invalid JSON', 'invalid']
 ])('erkennt bei /releases/latest nur den Fehler der ersten Zeile (%s)', (cause, reason) => {
   const code = 'ERR_UPDATER_INVALID_RELEASE_FEED'

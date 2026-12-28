@@ -1,3 +1,4 @@
+/** Stand, Änderungen und ausdrückliche Aktionen für den Update-Eintrag im Fenster. */
 import { updateState } from '../updates/types'
 import { event, none, nothing, request } from './define'
 
