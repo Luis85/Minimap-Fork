@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { isOccupied } from '../../../../shared/sessions/native-reason'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../../shared/sessions/native-values'
 import { failureHint } from '../../sessions/provider-diagnostics'
@@ -24,7 +25,7 @@ const problem = computed(() => {
   if (props.reason === 'signed-out') return text.accountChanged
   if (props.reason === 'missing-folder') return text.folderMissing
   if (props.reason === 'session-not-found' || props.reason === 'wrong-session') return text.threadMissing
-  if (props.reason === 'busy') return text.occupied
+  if (isOccupied(props.reason)) return text.occupied
   return failureHint(messages.value, props.snapshot?.providerId, props.reason) ?? props.fallback
 })
 </script>

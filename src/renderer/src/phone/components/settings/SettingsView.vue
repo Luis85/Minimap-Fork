@@ -124,8 +124,8 @@ async function ask(open: boolean): Promise<void> {
               <UButton class="justify-center" color="error" @click="leave">{{ t.signOut }}</UButton>
             </div>
           </div>
-          <UpdateNews />
           <RowButton :title="t.probe.title" @click="probing = true" />
+          <UpdateNews />
         </section>
       </div>
     </ScreenContent>

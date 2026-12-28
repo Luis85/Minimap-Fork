@@ -10,9 +10,9 @@ import { waitingMessages } from './waiting-messages'
 
 export type MessageQueue = ReturnType<typeof messageQueue>
 
-export function messageQueue({ heldMessages }: Pick<RemoteSources, 'heldMessages'>) {
+export function messageQueue({ heldMessages, log }: Pick<RemoteSources, 'heldMessages' | 'log'>) {
   const lapsed = lapsedMessages(heldMessages)
-  const waiting = waitingMessages(lapsed)
+  const waiting = waitingMessages(lapsed, log)
   return {
     /** `has` und `any` zählen nur wartende: Eine verfallene hält weder die nächste Nachricht noch ein Update auf. */
     ...waiting,

@@ -75,3 +75,4 @@ Der Nutzer am 27.12.2026: „Nachrichten die onhold sind sollen automatisch gese
   - Die Gründe „Freigabe abgelehnt“, „Freigabe offen“ und „unterbrochen“ gibt es nicht mehr.
   - Offen: am iPhone.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 2, 3, 4, 5, 6, 7 belegt. Offen: 8, 9: Nutzer.
+- 28.12.2026, Feedback: Der Nutzer meldet, dass Nachrichten weiter angehalten werden (FB-120). Ursache ist ein zweiter Chat im selben Ordner, siehe 330. Abnahme erst danach.

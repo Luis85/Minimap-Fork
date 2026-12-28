@@ -35,7 +35,6 @@ export function createRecordFeatures({ files, git, backlogOf }: Parts) {
     const before = known.get(root)
     const branches = await checkouts(root, git)
     const shared = await recordsIn(memory, root)
-    const backlog = await backlogOf(root)
 
     /** Im Worktree nur, was zu ihm gehören kann: sein Datensatz im geöffneten Ordner oder einer, den es dort nicht gibt. */
     async function featuresOf(pull: WatchedPull): Promise<readonly string[]> {
@@ -45,6 +44,9 @@ export function createRecordFeatures({ files, git, backlogOf }: Parts) {
       const others = new Set(shared.items.flatMap(({ id }) => (id === own?.id ? [] : [id])))
       const apart = tree && tree !== root ? await recordsIn(memory, tree, (id) => !others.has(id)) : undefined
       const found = apart?.items.find(fits) ?? own
+      // Nur Namen brauchen den Ordner des Backlogs: Ohne lesbare Konfiguration zählen die Tickets weiter.
+      const backlog = found?.features?.length ? await backlogOf(root).catch(() => undefined) : ''
+      if (backlog === undefined) return before?.get(pull.number) ?? []
       if (found && !apart?.unread) return featureFoldersOf(found, backlog)
       return shared.unread || apart?.unread ? (before?.get(pull.number) ?? []) : []
     }

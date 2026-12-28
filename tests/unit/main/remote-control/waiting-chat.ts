@@ -2,18 +2,22 @@
 import { vi } from 'vitest'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import type { RemoteSources } from '@src/main/device-sessions/sources'
+import type { NativeFolders } from '@src/main/ports/native-folders'
 import { startNative } from '@src/main/sessions'
 import { directDevice } from '../adapters/remote-control/paired-device'
 import { root, shared, startable } from './computer'
 
 /** Ein Chat, dessen Auftrag läuft, bei einem Anbieter, der im Lauf nichts annimmt. */
-export async function running(sources: Partial<RemoteSources> = {}) {
+export async function running(
+  sources: Partial<RemoteSources> = {},
+  { folders, profile }: { folders?: NativeFolders; profile?: 'read-only' | 'approval' } = {}
+) {
   const provider = fakeNativeProvider('wait')
   provider.capabilities = async () => ({ value: startable })
   const begin = provider.start.bind(provider)
   const start = vi.spyOn(provider, 'start')
-  const parts = await shared({ provider, sources })
-  const opened = await parts.open()
+  const parts = await shared({ provider, sources, ...(folders && { folders }) })
+  const opened = await parts.open(undefined, profile)
   await opened.start()
   const { chat, sessions, host, stock } = parts
   /** Ein weiteres gekoppeltes Gerät. */

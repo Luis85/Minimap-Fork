@@ -33,6 +33,7 @@ interface Order {
 /** Bei `busy`, `session-busy` und `wrong-run` ging nichts hinaus: Der Chat schließt den Lauf noch ab, oder ein anderer begann. */
 function outcomeOf(reason: NativeReason): WaitingOutcome {
   if (reason === 'busy' || reason === 'wrong-run' || reason === 'session-busy') return 'early'
+  if (reason === 'folder-busy') return 'occupied'
   if (reason === 'unclear') return 'unclear'
   return reason === 'unsupported' || reason === 'invalid' ? 'unsuited' : 'declined'
 }
@@ -78,7 +79,7 @@ export function startWaiting(item: NativeItem, order: Order): StartWaiting {
         ...(after !== undefined && lastRun?.result.kind === 'completed' && { after: { runId: after, sequence } })
       },
       {
-        ...{ gate, attended: after === undefined, promptText, woken },
+        ...{ gate, promptText, woken },
         ...{ current: goes, permission: goes, checkReferences: pathsAllowed, profileSource: 'device' as const }
       }
     )
