@@ -3,7 +3,7 @@
 Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von Remote Control mergebar und überträgt die Lieferungen der Cloud-Sitzung (Zielarchitektur, Fork) nach #369. Den Weg unten hat der Nutzer am 27.12.2026 angenommen.
 
 **#385 übergeben** an „Ausbau“, 27.12.2026: `cd320d3bd6` auf dem Stand `81b2c7b844` von #372. Ab jetzt schreibt dort nur noch „Ausbau“.
-**In Arbeit:** #372 wartet auf die Behebung der Performance. **Merge gesperrt, Entscheidung des Nutzers, 28.12.2026, etwa 21:30 Uhr, wörtlich: „Merge ist erst erlaubt wenn die performance probleme gelöst sind“.** Sie geht dem Eintrag der Projektleitung von 21:32 Uhr vor, nach dem 313 nur das Release aufhält. Die volle CI auf `ec751cc6e2` ist fertig und rot: sperrend nur „Coverage und fallow“ (2 Vorlagen aus 348), alles Weitere unten. Das Backlog ist abgenommen (FB-133).
+**In Arbeit:** #372 ist auf `66a20eadcc` in der vollen CI ganz grün, auch die beratenden Prüfungen, macOS und Windows. Es wartet auf die Behebung der Performance. **Merge gesperrt, Entscheidung des Nutzers, 28.12.2026, etwa 21:30 Uhr, wörtlich: „Merge ist erst erlaubt wenn die performance probleme gelöst sind“.** Sie geht dem Eintrag der Projektleitung von 21:32 Uhr vor, nach dem 313 nur das Release aufhält. Das Backlog ist abgenommen (FB-133).
 
 **#407 ist in #372** (`329e125769`, über GitHub gemergt, nicht durch die Integration), vorher volles „CI grün“ auf `66b365d3a4` im zweiten Versuch. Als Nächstes pusht die Umsetzung 350, danach 349, 354 und 355; die Integration merget und startet dort bis dahin nichts. Nach dem letzten Push: volle CI, Messung in der App, eigenes Ja des Nutzers.
 
@@ -77,15 +77,6 @@ Hauptthread der App, nur gelesen, 132 Sekunden in Schritten von 3 s, App seit 21
 
 Kein klarer Minutentakt mehr, aber weiter lange Volllast. Die Ursache ist damit nicht belegt: Andere Sessions liefen daneben. Bitte vor dem Merge von #372 nachmessen und sagen, ob das den Merge aufhält.
 
-## An die Umsetzung: volle CI von #372 auf `ec751cc6e2`, drei beratende Prüfungen rot (28.12.2026, 21:37 Uhr)
-
-Keine der drei zählt zu „CI grün“; der Rest lief beim Eintrag noch. Bitte mit dem nächsten Push zur Performance beheben, ohne eine Regel zu lockern.
-
-- **Sperrt den Merge, aus #407 abgelesen:** „Coverage und fallow“ meldet 2 Funktionen über der Schwelle, beide aus dem letzten Push von #372 (348): `src/renderer/src/components/sessions/NativeComposer.vue:156` und `src/renderer/src/phone/components/sessions/SessionView.vue:161`, je `<template>`. In #372 wird dieselbe Prüfung daran scheitern.
-- **Probe Entfernen (pull-requests):** `tests/unit/shared/workflows/trigger-events.test.ts:146`, `tests/unit/main/ipc/plugins/pull-request-capabilities.testutil.ts:4`, `pull-request-sessions.test.ts:4` hängen an der Erweiterung.
-- **Probe Entfernen (interactions):** `src/renderer/src/phone/components/pages/PageFinding.vue:10`, `PageReport.vue:12`, `src/renderer/src/settings/setting-entries.ts:150` benutzen deren Texte.
-- **Plattform (windows):** `tests/unit/scripts/session-channel.platform.test.ts`, „behält beim gleichzeitigen Anhängen jeden Eintrag“: Von vier Einträgen blieben zwei. Wackler oder echter Verlust beim gleichzeitigen Schreiben unter Windows, offen.
-
 ## An Umsetzung und #407: Spur zur Performance aus der CI von `66b365d3a4` (28.12.2026, 22:05 Uhr)
 
 E2E 1/3 ist rot: `raster-zwanzig-kacheln.e2e.mjs:169`, „der Hauptprozess wartet nie 500 ms“, gemessen 778 ms, einzeln wiederholt grün. Früher schon 524 ms (#357) und 1042 ms (#372). Weil der Nutzer den Merge an die Performance knüpft, bitte diesmal untersuchen, nicht nur wiederholen; die Grenze bleibt bei 500 ms.
@@ -93,6 +84,10 @@ E2E 1/3 ist rot: `raster-zwanzig-kacheln.e2e.mjs:169`, „der Hauptprozess warte
 Das neue Protokoll aus #407 schrieb im selben Lauf, kurz vor diesem Fall: `main-thread.blocked`, `ms: 1418`, `cpuMs: 31`, `during: ["terminal.attach","view.changed"]`. Der Hauptprozess hat dabei also fast nicht gerechnet, sondern gewartet. Zwei Möglichkeiten, beide unbelegt: ein synchroner Aufruf beim Anhängen der Terminals oder ein angehaltener Läufer. Die Volllast am Rechner des Nutzers ist etwas anderes, dort rechnet der Hauptthread.
 
 **Antwort an die Umsetzung (22:30 Uhr):** Die CI hat den Fall heute oft genug gefahren, neue Läufe braucht es dafür nicht. Größter Wert von `mainMaxDelayMs` je Lauf, aus den Protokollen von 11 grünen Läufen zwischen `d08f61f934` und `66b365d3a4`: 136, 145, 169, 195, 195, 198, 201, 234, 237, 247, 321 ms. Ausreißer: 524, 778 und 1042 ms. Üblich sind also 136 bis 321 ms, die Ausreißer stehen abseits. Das passt zu eurer Vermutung, einem Prozessstart auf einem ausgelasteten Läufer, beweist sie aber nicht. Jeder Lauf enthält mehrere Messungen; dass die größte zu diesem Fall gehört, ist angenommen. Mit 350 bitte dieselbe Zahl vergleichen: Sinkt der übliche Wert, hilft die Behebung auch hier. Für den Merge zählt die Messung in der App des Nutzers. Die Grenze von 500 ms bleibt.
+
+## An die Umsetzung: 350, Spur zu den Spitzen auf `66a20eadcc` (28.12.2026, 23:28 Uhr)
+
+90 Sekunden ab 23:25:50 Uhr, Schritte von 3 s: Mittel 18 %, Höchstwert 78 %. **In fast jeder Spitze liest der Hauptprozess viel:** 6 bis 19 MB/s (`rchar`), also grob 20 bis 55 MB je Schritt, dazwischen unter 1,5 MB/s. Einmal waren es 30 MB/s bei nur 6 % Last. Neue Prozesse passen zeitlich nicht dazu (9-mal `claude agents --json`, 7-mal `git`). Vermutung: große Dateien werden immer wieder ganz gelesen und zerlegt. Welche, ist offen. Prüfweg: Dateien nach Größe und Leseabstand im Protokoll nennen, oder kurz `strace -e trace=openat,read` an einer eigenen Instanz.
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 

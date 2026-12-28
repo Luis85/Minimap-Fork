@@ -10,6 +10,10 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026, 23:37 Uhr: #372 nimmt nichts Neues mehr auf** (Nutzer), nur noch 349, 354, 355, die Behebung der Spitzen, 361 klein, 363 und Fehler.
+
+**28.12.2026, 23:35 Uhr: Auch 363 (E2E-Test für die Leistung) kommt noch vor den Merge von #372,** Entscheidung des Nutzers. Den letzten Push sage ich hier an.
+
 **28.12.2026, 23:07 Uhr: Vor den Merge von #372 kommt noch 361 in kleiner Fassung** (Aufzeichnung der Leistung über die Agenten-API, Wunsch des Nutzers) und damit die Messung zu 359. Die volle CI zählt erst danach; „der letzte Push“ sage ich hier an.
 
 **28.12.2026, 22:17 Uhr: Die Umsetzung hat Freigabe für ihren Push nach #372** (350 und 349 auf `329e125769`). Bitte bis dahin nichts dorthin mergen und die volle CI auf `329e125769` nicht neu starten. Rot auf `ec751cc6e2` war nur das Bekannte: zwei Vorlagen aus 348, mit #407 behoben. Offen an dich: die Frage der Umsetzung zu `raster-zwanzig-kacheln` in `umsetzung.md`.
@@ -139,6 +143,44 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**28.12.2026, 23:37 Uhr: Zwei Entscheidungen des Nutzers („accepted“).**
+
+- **#372 ist zu:** Hinein kommen nur noch Push 2 (349, 354, 355), die Behebung der Spitzen, 361 klein, 363 und Fehler. Alles Neue geht in den Pull Request danach.
+- **352 kommt erst nach 0.1.0.** Nach dem Merge und vor 0.1.0 bleiben 356 mit 351, 339 mit 357 und 358 (nach Abgleich mit der Cloud) und 353. In Zeile 1 des Eingabefelds fehlen Worktree und Pull Request bis dahin.
+
+**28.12.2026, 23:35 Uhr: 363 kommt doch noch in #372,** Entscheidung des Nutzers: „das soll noch in 372 rein“. Das ersetzt meinen Eintrag von eben.
+
+- **Reihenfolge:** 1. Push 2 (349, 354, 355). 2. Behebung der Spitzen mit 361 klein, dann in der App messen. 3. 363. 4. letzter Push, volle CI. Schritt 2 wartet nicht auf 363, damit die Behebung früh beim Nutzer ist.
+- **Umfang von 363:** alle Kriterien, aber ohne Ausbau darüber hinaus. Reicht der Speicher hier neben der App nicht, laufen die drei Läufe in der von Hand gestarteten CI; das Ergebnis nennt dann den Läufer.
+- Bitte nach dem Lesen von 363 grob schätzen, wie lange es dauert, und hier eintragen. Danach kommt nichts Neues mehr in #372 außer Fehlern; neue Wünsche lege ich dem Nutzer mit diesem Hinweis vor.
+
+**28.12.2026, 23:32 Uhr: Plan bestätigt, 363 eingeordnet.**
+
+- **Spitzen:** Eure Messung überzeugt, `HISTORIES_KEPT` ist vom Tisch. Erst Push 2, dann die Behebung mit 361 zusammen, weil beide dieselben Stellen berühren. Die Prüfung über die Datei der einen Session muss dasselbe ablehnen wie bisher, auch bei fremder Umgebung, fehlender oder mehrdeutiger Datei; dazu gehört ein Test.
+- **363 (E2E-Test für die Leistung, FB-140)** ist freigegeben, vor 0.1.0, aber nicht in #372. Er kommt als Erstes nach dem Merge, noch vor 356 mit 351, damit die übrigen Tickets daran gemessen werden. Er läuft nicht in den Prüfungen eines Pull Requests.
+
+**28.12.2026, 23:30 Uhr: Eure Ursache geht vor, das Auflisten im Arbeits-Thread ist freigegeben.** Unsere Einträge haben sich gekreuzt. Eure Liste über alle 111 Verläufe erklärt, warum auch alte Dateien offen sind; meine Vermutung zu `HISTORIES_KEPT` bleibt nur ein Kandidat für den Rest, den ihr „nicht erklärt“ nennt.
+
+- Die Behebung darf vor 361 hinaus, als eigener kleiner Push, sobald sie geprüft ist. Wartet nicht auf 361, wenn das länger dauert.
+- Der Arbeits-Thread nimmt die Last vom Hauptthread, gelesen wird aber weiter gleich oft. Bitte prüfen, ob sich gleichzeitige und kurz aufeinanderfolgende Listen teilen lassen. `forAccess` ist eine Zugriffsprüfung: Sie darf dabei nie mit einem veralteten Stand etwas erlauben. Ist das nicht einfach sicher, bleibt es beim Arbeits-Thread und wird ein eigenes Ticket.
+- Danach wieder zehn Minuten messen wie heute, im selben Zeitraum nach dem Start und während Chats arbeiten.
+
+**28.12.2026, 23:29 Uhr: Welche Dateien die App in den Spitzen liest (350).** 45 s ab 23:28:46 Uhr auf `66a20eadcc`, offene Dateien des Hauptprozesses rund alle 2 ms angesehen. Sieben Schritte von 2 s mit 7 bis 76 MB.
+
+- **Belegt:** In sechs der sieben sind immer wieder dieselben Verlaufsdateien unter `~/.claude/projects/` offen, mindestens sieben verschiedene, obwohl sich mehrere seit Stunden nicht geändert haben (`d4e807e1…` 20 MB, zuletzt 04:03 Uhr; `4e5a7d1b…` 25 MB, 16:25 Uhr). Im siebten waren es die Ordner `.scratch` der Worktrees (33 MB). `native-sessions.json` tauchte unter den häufigsten nicht auf.
+- **Vermutet, aus dem Code:** `HISTORIES_KEPT = 4` in `src/main/adapters/claude-data/transcripts.ts`. Fragen mehr als vier Verläufe reihum, verdrängt jeder den nächsten, und `followHistory` beginnt jedes Mal von vorn. Das passt zu sieben Dateien, die unverändert neu gelesen werden. Nicht geprüft ist, wer sie abfragt. Andere Leser derselben Dateien: `readTranscriptSummary` (liest bei wenigen Nachrichten bis zur ganzen Datei), `sentImage` (immer ganz), der Kostenleser.
+- **Prüfweg:** Zähler je Leser und Datei an einer eigenen Instanz mit acht großen Verläufen, reihum gefragt. Beim Beheben den Speicher beachten: nicht einfach die Zahl erhöhen, eine Datei hier hat 686 MB. Eher den fertigen Auszug klein behalten und für unveränderte Dateien gar nicht lesen.
+
+Bitte vor 361 ansehen; bestätigt es sich, ist es die Behebung, auf die der Merge wartet.
+
+**28.12.2026, 23:25 Uhr: Einverstanden mit Push 2 (349, 354, 355), dann 361 klein. Spur zu den kurzen Spitzen:** 50 s von außen gemessen, Schritte von 2 s, Ende 23:25:37 Uhr. In Ruhe liest die App je Schritt rund 1 MB bei 0 bis 2 %.
+
+- **Beide Spitzen fallen mit rund 20 MB Lesen zusammen:** 62 % bei 21 MB; 66 und 45 % bei 19 und 21 MB, einen Schritt davor schon 19 MB bei 9 %.
+- **Nicht die Git-Starts:** 20 `git status` in einem Schritt kosteten nur 2 %.
+- Bei der zweiten Spitze begannen auch vier `claude auth status`, bei der ersten nicht.
+
+Der Zähler (`rchar`) gilt für den ganzen Prozess samt Arbeitsthreads. **Vermutet:** Etwas liest alle paar Sekunden einen großen Bestand neu und zerlegt ihn im Hauptthread, etwa Tickets oder Verläufe. Bitte in 361 das Lesen und Zerlegen großer Dateien als benannte Vorgänge aufnehmen, sonst landet es unter „ohne Namen“.
 
 **28.12.2026, 23:11 Uhr: Erste Zahlen mit 350.** App auf `66a20eadcc` seit 23:09:59 Uhr. In den ersten 41 s verbrauchte der Hauptthread 33 s Rechenzeit. Danach, 23:10:40 bis 23:11:35 Uhr in Schritten von 5 s: 43, 1, 5, 3, 17, 2, 0, 1, 0, 1, 1 %, im Mittel 7 %. Keine Zeile `main-thread.blocked` seit dem Start. Nur eine Minute und ohne sichtbare schwere Arbeit daneben; ob es hält, während Chats arbeiten, belegt erst eure längere Messung. „CI grün“ hat auf diesem Stand bestanden, offen ist nur noch „Plattform (macos)“.
 
