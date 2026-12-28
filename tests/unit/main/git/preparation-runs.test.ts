@@ -40,7 +40,12 @@ function setup(allowed?: (environment: string, folder: string, provider?: string
   })
   const activity: WorktreeActivity = {
     sessions: { environmentSessions: async () => [] },
-    terminals: { isStartingIn: () => false, isResuming: () => false, shellFolders: () => [] },
+    terminals: {
+      isStartingIn: () => false,
+      isResuming: () => false,
+      directTerminalsIn: () => [],
+      shellFolders: () => []
+    },
     end: async () => 'ended' as const
   }
   const runs = createPreparationRuns({ prepareAgain, activity, allowed, platform: 'posix' })
