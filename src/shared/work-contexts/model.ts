@@ -92,6 +92,16 @@ export const workContextSchema = v.object({
 })
 export type WorkContext = v.InferOutput<typeof workContextSchema>
 
+/**
+ * Nach einer Änderung erhält das Fenster den aktuellen Stand. Bei einer Wiederholung nach weiteren
+ * Änderungen nennt `operationRevision` die damalige Revision als Basis für den Folgeauftrag (Ticket 121).
+ */
+export const workContextUpdateSchema = v.pipe(
+  v.object({ ...workContextSchema.entries, operationRevision: v.optional(revisionNumber) }),
+  v.check(({ operationRevision, revision }) => operationRevision === undefined || operationRevision < revision)
+)
+export type WorkContextUpdate = v.InferOutput<typeof workContextUpdateSchema>
+
 /** Der Inhalt zu einer Revision mit ihrer Herkunft; `generation` ist die der schreibenden Transaktion. */
 export const workContextRevisionSchema = v.object({
   id,

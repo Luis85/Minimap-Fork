@@ -32,10 +32,12 @@ import {
   workContextRevisionSchema,
   workContextSchema,
   workContextSummarySchema,
+  workContextUpdateSchema,
   type WorkContext,
   type WorkContextAccess,
   type WorkContextRevision,
-  type WorkContextSummary
+  type WorkContextSummary,
+  type WorkContextUpdate
 } from '../work-contexts/model'
 import {
   sectionChangeSchema,
@@ -144,6 +146,7 @@ export const workContexts = {
   /**
    * Ändert gegen die gelesene Revision (`base`) und führt je Eintrag zusammen; Widersprüche
    * bleiben als Konflikt. Mit `draftId` und `draftSaved` entfällt der bestätigte Entwurf in derselben Transaktion.
+   * Eine Wiederholung nennt neben dem aktuellen Stand die Revision des Vorgangs, falls sie älter ist.
    */
   update: request('work-contexts.update', {
     in: v.object({
@@ -163,7 +166,7 @@ export const workContexts = {
       resolve: v.optional(conflictIds),
       reopen: v.optional(conflictIds)
     }),
-    out: one
+    out: access<WorkContextUpdate>(workContextUpdateSchema)
   }),
   drafts: request('work-contexts.drafts', {
     in: v.object({ id: idSchema }),

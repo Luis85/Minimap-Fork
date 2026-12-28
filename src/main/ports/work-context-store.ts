@@ -42,11 +42,13 @@ import {
   workContextSchema,
   workContextSummarySchema,
   workContextTitle,
+  workContextUpdateSchema,
   type UnclearCause,
   type WorkContext,
   type WorkContextReason,
   type WorkContextRevision,
-  type WorkContextSummary
+  type WorkContextSummary,
+  type WorkContextUpdate
 } from '../../shared/work-contexts/model'
 import {
   accessMethods,
@@ -157,8 +159,13 @@ export interface WorkContextStore
   revision(projectId: string, id: string, revision: number, as?: AccessScope): Promise<StoreReply<WorkContextRevision>>
   /** Alle Revisionen, älteste zuerst. */
   history(projectId: string, id: string, as?: AccessScope): Promise<StoreReply<HistoryItem[]>>
-  /** Führt je Eintrag zusammen und hängt eine neue Revision an; frühere bleiben unverändert. */
-  update(projectId: string, id: string, change: WorkContextChange, as?: AccessScope): Promise<StoreReply<WorkContext>>
+  /** Führt je Eintrag zusammen. Bei Wiederholung erfährt der Nutzer auch die damalige Revision. */
+  update(
+    projectId: string,
+    id: string,
+    change: WorkContextChange,
+    as?: AccessScope
+  ): Promise<StoreReply<WorkContextUpdate>>
   drafts(projectId: string, id: string): Promise<StoreReply<WorkContextDraftState[]>>
   /** Sichert einen Entwurf, ohne den bestätigten Inhalt zu berühren. */
   saveDraft(projectId: string, id: string, draft: DraftInput): Promise<StoreReply<WorkContextDraftState>>
@@ -359,7 +366,7 @@ export function workContextClient(
           ...withoutUndefined(output.value),
           ...withoutUndefined({ as: output.as })
         }),
-        workContextSchema
+        workContextUpdateSchema
       ),
     ...accessMethods(inContext, now),
     ...structureMethods(inContext, now),
