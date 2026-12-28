@@ -338,3 +338,36 @@ it('ein nativer Chat mit unlesbarer Zeile lässt sich weder fortsetzen noch beau
   expect(rows()).toEqual([])
   chats.dispose()
 })
+
+describe('eine Zeit mit Nachkommastellen, wie sie die Änderungszeit einer Datei hat', () => {
+  const session = { id: sid('datei'), title: 'Aus der Datei', cwd: place.cwd, status: 'ended', lastActivity: 1234.567 }
+
+  it('macht eine Session der Liste nicht unklar', async () => {
+    const { book, open, rows } = setup({})
+    const observe = (more: object) => book.project(place.environment, { ...session, ...more } as never)
+    observe({})
+    await settle()
+    expect(rows()).toMatchObject([{ id: session.id, createdAt: 1234 }])
+    // Das nächste Speichern liest die eigene Zeile wieder.
+    observe({ status: 'running' })
+    await settle()
+    expect(book.get(session.id)).toMatchObject({ lifecycle: 'live' })
+    expect(open().get(session.id)?.lifecycle).not.toBe('unclear')
+  })
+
+  it('macht auch eine schon so gespeicherte Zeile nicht unlesbar', () => {
+    const { book } = setup({ [place.environment]: [line('alt', { createdAt: 1.5, updatedAt: 2.25 })] })
+    expect(book.get(sid('alt'))).toMatchObject({ lifecycle: 'ended', createdAt: 1, updatedAt: 2 })
+  })
+})
+
+it('speichert keine Zeile, die sie selbst nicht lesen könnte, und meldet es', async () => {
+  const { file, rows } = setup({})
+  const error = vi.fn()
+  const book = createSessionRegister(file, { error })
+  const { id } = book.start({ ...input, handle: sid('kaputt') })
+  book.change(id, { createdAt: Number.NaN })
+  await settle()
+  expect(rows()).toEqual([])
+  expect(error).toHaveBeenCalledWith('sessions.register', expect.stringContaining(id))
+})

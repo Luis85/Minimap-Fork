@@ -54,9 +54,12 @@ function readGroups(previous: unknown, { deleted, recover }: Own) {
   return { groups, other }
 }
 
-function enterOwn(groups: Map<string, StoredRows>, taken: ReadonlySet<SessionId>, own: Own) {
+/** Gibt die Sessions zurück, deren Zeile diese Fassung selbst nicht lesen könnte: Sie kämen als unklar wieder und blieben gesperrt. */
+function enterOwn(groups: Map<string, StoredRows>, taken: ReadonlySet<SessionId>, own: Own): SessionId[] {
+  const refused: SessionId[] = []
   for (const id of own.dirty) {
-    const row = own.records.get(id)
+    const row = readSessionRecord(own.records.get(id))
+    if (!row && own.records.has(id)) refused.push(id)
     // Die unlesbare Zeile gilt; eine zweite zur selben Session machte sie wieder frei.
     if (!row || row.backend.handles.some((handle) => taken.has(handle))) continue
     const path = row.place.environment
@@ -66,13 +69,14 @@ function enterOwn(groups: Map<string, StoredRows>, taken: ReadonlySet<SessionId>
     group.known.set(id, { raw: existing?.raw, row: recordedState(existing?.row, row) })
     groups.set(path, group)
   }
+  return refused
 }
 
 /** Nur eigene Änderungen unter der Profilsperre eintragen. Entfernte Ordner bleiben entfernt, Unbekanntes bleibt stehen. */
 export function mergeRows(previous: unknown, own: Own) {
   const { groups, other } = readGroups(previous, own)
   const standIns = Array.from(groups.values()).flatMap(({ unread }) => unread.flatMap(({ standIn }) => standIn ?? []))
-  enterOwn(groups, new Set(standIns.flatMap(({ backend }) => backend.handles)), own)
+  const refused = enterOwn(groups, new Set(standIns.flatMap(({ backend }) => backend.handles)), own)
   const removed = excessSessions(
     Array.from(groups.values()).flatMap(({ known }) => Array.from(known.values(), ({ row }) => row))
   )
@@ -86,5 +90,5 @@ export function mergeRows(previous: unknown, own: Own) {
         ...unread.map(({ raw }) => raw)
       ]
   }
-  return { byEnvironment, groups, standIns, removed }
+  return { byEnvironment, groups, standIns, removed, refused }
 }
