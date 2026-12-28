@@ -1,10 +1,11 @@
 /**
  * Was dieses Gerät vom Backlog behält: den letzten Stand (remote-control/213), damit die Liste nach dem Neuladen sofort
- * dasteht, und wonach sie gefiltert und sortiert ist (215). Im `localStorage` neben dem Zugang; mit ihm verschwindet es.
+ * dasteht, wonach sie gefiltert und sortiert ist (215) und was zugeklappt ist (317). Im `localStorage` neben dem Zugang; mit ihm verschwindet es.
  */
 import * as v from 'valibot'
 import { remotePull, remotePullList, type RemotePullList } from '../../../shared/remote/pulls'
-import { lanes, noFilter, pullSorts, type PullFilter } from './pulls/pull-list'
+import { noFilter, type PullFilter } from './pulls/pull-list'
+import { treeSorts } from './tree-list'
 
 /** `at`: wann das Gerät die Liste bekam, nach seiner eigenen Uhr. */
 const keptPulls = v.object({ list: remotePullList, at: v.number() })
@@ -33,12 +34,17 @@ export function storePulls(value: KeptPulls): void {
 export const forgetPulls = (): void => remove(KEY)
 
 const FILTER = 'minimap-pull-filter'
+const folds = v.fallback(
+  v.object({ shut: v.array(v.string()), before: v.fallback(v.optional(v.array(v.string())), undefined) }),
+  () => ({ shut: [] })
+)
 /** Was sich nicht lesen lässt oder nicht mehr gibt, gilt wie nicht gewählt. */
 const pullFilter = v.object({
-  lane: v.fallback(v.optional(v.picklist(lanes)), undefined),
+  waiting: v.fallback(v.optional(v.literal(true)), undefined),
   stage: v.fallback(v.optional(remotePull.entries.stage.wrapped), undefined),
-  ci: v.fallback(v.optional(remotePull.entries.ci.wrapped), undefined),
-  sort: v.fallback(v.picklist(pullSorts), noFilter().sort)
+  sort: v.fallback(v.picklist(treeSorts), noFilter().sort),
+  folds,
+  stackFolds: folds
 })
 
 export function storedFilter(): PullFilter {

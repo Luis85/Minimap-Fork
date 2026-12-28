@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-Meldung: FB-117 · Verwandt: 316 („Bereit zum Merge“), 320, 312 (veralteter lokaler Stand)
+Meldung: FB-117 · Verwandt: 316 („Fertig zum Übernehmen“), 320, 312 (veralteter lokaler Stand)
 
 Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 
@@ -27,7 +27,7 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 
 - [ ] Vor dem Bau hat der Nutzer entschieden, wie es bei einem Entwurf weitergeht.
   - Prüfung: critical · Nutzer
-- [ ] Der Knopf steht nur im geöffneten Pull Request und nur bei grüner CI ohne Konflikt. Ist etwas davon unbekannt, fehlt er.
+- [ ] Der Knopf heißt „Übernehmen“ und steht nur im geöffneten Pull Request und nur bei grüner CI ohne Konflikt. Ist etwas davon unbekannt, fehlt er.
   - Prüfung: critical · Komponententest je Fall
 - [ ] Vor dem Merge steht da, was in welchen Branch geht, deutlich, wenn es nicht main ist. Erst die Bestätigung mergt.
   - Prüfung: critical · Komponententest · Nutzer
@@ -42,3 +42,4 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 
 - 27.12.2026, Feedback: Die letzten beiden Kriterien habe ich ergänzt.
 - 27.12.2026, Projektleitung: Angenommen, aber später und noch nicht freigegeben. Zuerst entscheidet der Nutzer, wie es bei einem Entwurf weitergeht; ich lege es ihm vor, wenn 320 steht.
+- 27.12.2026, Feedback: An das erweiterte Konzept angepasst (FB-118): Der Knopf heißt „Übernehmen“. Die Rückfrage nennt weiter den genauen Ziel-Branch.

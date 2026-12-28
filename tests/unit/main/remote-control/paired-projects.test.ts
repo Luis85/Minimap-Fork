@@ -188,3 +188,36 @@ it.each(['geschlossen', 'gesperrt'])(
     }
   }
 )
+
+it('ordnet Pull Requests nur mit dem Recht zu steuern, über das Tor und nur in ihrem Projekt (remote-control/318)', async () => {
+  const items = [glance(root), { ...glance(root), id: 'zweiter', title: 'Rechnung' }]
+  const { chat, shares, windows } = await shared({
+    sources: {
+      pulls: () => ({
+        list: async () => ({ value: { project: 'shop', items, syncedAt: null } }),
+        read: async () => ({ reason: 'missing' }),
+        refresh: async () => ({ value: {} })
+      })
+    }
+  })
+  const cleanups: (() => unknown)[] = [() => shares.dispose()]
+  try {
+    const { call, grant } = await pairedDevice(chat, cleanups)
+    const rows = async () => v.parse(remotePullList, JSON.parse((await call('/pulls')).data)).rows
+    const [first, second] = await rows()
+    const order = { pull: second!.id, spot: { how: 'into', at: first!.id }, seen: [first!.id, second!.id] }
+    expect((await call('/arrange', order)).status).toBe(403)
+    await grant({ control: true })
+    expect((await call('/arrange', { ...order, path: '/privat' })).status).toBe(400)
+    expect(await call('/arrange', order)).toEqual({ status: 200, data: '{}' })
+    expect(await call('/arrange', { ...order, pull: first!.id, spot: { how: 'into', at: second!.id } })).toEqual({
+      status: 200,
+      data: '{"reason":"within"}'
+    })
+    expect(await call('/arrange', { pull: second!.id, spot: { how: 'back' } })).toEqual({ status: 200, data: '{}' })
+    windows.splice(0)
+    expect(await call('/arrange', order)).toEqual({ status: 200, data: '{"reason":"gone"}' })
+  } finally {
+    for (const cleanup of cleanups.reverse()) await cleanup()
+  }
+})

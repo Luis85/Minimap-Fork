@@ -1,16 +1,19 @@
 /**
- * Pull Requests lesen, abgleichen und dem Autopiloten übergeben. Sonst ändert das Handy daran nichts, außer dass der Rechner eine
+ * Pull Requests lesen, abgleichen, ordnen und dem Autopiloten übergeben. Sonst ändert das Handy daran nichts, außer dass der Rechner eine
  * dort gestartete Session mit dem Pull Request verknüpft (`starts.ts`).
  */
 import * as v from 'valibot'
 import type { HandoverRefusal } from '../../../../shared/pull-request-handover'
 import { remoteItems, remotePaths } from '../../../../shared/remote'
 import {
+  remoteArranged,
   remoteHanded,
   remotePullAnswer,
   remotePullList,
   remotePullSessions,
   remoteWaiting,
+  type ArrangementRefusal,
+  type RemoteArrangement,
   type RemoteHandover,
   type RemotePullAnswer,
   type RemotePullList,
@@ -61,4 +64,15 @@ export async function handOver(send: Send, order: RemoteHandover): Promise<Hando
   if (status === 403) return 'missing'
   const done = 'text' in answer && v.safeParse(v.pipe(v.string(), v.parseJson(), remoteHanded), answer.text)
   return status === 200 && done && done.success ? done.output.reason : 'uncertain'
+}
+
+/** `forbidden`: Dem Gerät fehlt das Recht. `uncertain`: Ob es gespeichert ist, zeigt erst die nächste Liste. */
+export type NotArranged = ArrangementRefusal | 'forbidden' | 'uncertain'
+
+/** Setzt ihn am Rechner an eine andere Stelle; ohne Rückgabe ist es gespeichert. */
+export async function arrangePull(send: Send, order: RemoteArrangement): Promise<NotArranged | undefined> {
+  const answer = await send(remotePaths.arrange, order)
+  if ('status' in answer && answer.status === 403) return 'forbidden'
+  const done = await read(remoteArranged, answer)
+  return done.reason === 'offline' ? 'uncertain' : done.reason
 }

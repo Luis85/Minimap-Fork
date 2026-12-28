@@ -6,8 +6,8 @@
 import { lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-/** Was zu den Chats gehört, unter den App-Daten: die Ansicht (`APP_FILES.nativeSessions`) und der Kontext von Ollama. */
-const CHATS = ['native-sessions.json', 'ollama']
+/** Was zu den Chats gehört, unter den App-Daten: die Ansicht (`APP_FILES.nativeSessions`), ihr neues Ende und der Kontext von Ollama. */
+const CHATS = ['native-sessions.json', 'native-sessions-tail.json', 'ollama']
 /** So viele Kopien bleiben liegen, und ebenso viele Stände gescheiterter Fassungen. */
 export const KEPT = 3
 

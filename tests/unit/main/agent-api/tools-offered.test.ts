@@ -203,6 +203,7 @@ const WITHOUT_TOOL = [
   'sessions.rename',
   'remote.input',
   'remote.projects',
+  'remote.arrange-pull',
   'git.working-state',
   'git.history',
   'git.show-commit',

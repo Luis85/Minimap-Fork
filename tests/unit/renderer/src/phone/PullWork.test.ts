@@ -46,7 +46,7 @@ async function openPull(part: Partial<RemotePull> = {}, sessions: string[] = [])
 
 it('zeigt die Arbeit vor dem Text: Tickets mit Fortschritt, dann die Beschreibung, dann Details', async () => {
   const page = await openPull({ progress: { built: 1, total: 1 } })
-  expect(page.findAll('.view section > h2').map((item) => item.text())).toEqual(['Beschreibung', 'Tickets', 'Details'])
+  expect(page.findAll('.view section > h2').map((item) => item.text())).toEqual(['Tickets', 'Beschreibung', 'Details'])
   expect(page.get('.view [data-slot=progress]').text()).toBe('1 von 1 Tickets gebaut')
 })
 

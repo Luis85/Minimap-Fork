@@ -68,9 +68,18 @@ export function questionIn(tickets: readonly PrTicket[], config: WorkflowConfig)
   return undefined
 }
 
+/** Sagt die Plattform ein anderes Ziel als der Datensatz, gilt sie. */
+const targetOf = ({ target, base }: PullRequest): string | null => target ?? base
+
+/** Der Branch eines Forks fehlt: Er kann heißen wie einer von hier. */
+function branchesOf(pr: PullRequest): Pick<PrGlance, 'branch' | 'base'> {
+  const base = targetOf(pr)
+  return { ...(pr.branch && !pr.platform?.fork && { branch: pr.branch }), ...(base && { base }) }
+}
+
 export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: WorkflowConfig): PrGlance {
   const { platform, updatedAt } = pr
-  const ci = platform?.signals?.ci
+  const { ci, conflict } = platform?.signals ?? {}
   const handover = handoverOf(pr)
   const { progress } = progressOf(tickets, config)
   const question = handover === 'question' ? questionIn(tickets, config) : undefined
@@ -79,6 +88,7 @@ export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: 
   return {
     id: pr.id,
     ...(platform && { number: platform.number, platform: platform.kind }),
+    ...(platform?.url.startsWith('https://') && { url: platform.url }),
     title: name(pr.title),
     stage: pr.stage,
     draft: platform?.draft ?? false,
@@ -90,6 +100,8 @@ export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: 
       .slice(0, 5)
       .map(name),
     ...(ci && ci !== 'unknown' && { ci }),
+    ...(conflict !== undefined && { conflict }),
+    ...branchesOf(pr),
     ...(progress && { progress }),
     ...(handover && { handover }),
     ...(question && { question }),
@@ -230,7 +242,7 @@ export function viewOf(
   config: WorkflowConfig,
   result: PrResult<PrInspection>
 ): PrView {
-  const { assignees, branch, base, platform } = pr
+  const { assignees, branch, platform } = pr
   // Die Liste der Plattform kann den Text kürzen; ohne eigenen Datensatz gilt der volle aus den Einzelheiten.
   const full = pr.local || 'reason' in result ? undefined : result.value.description
   const description = full ?? pr.description
@@ -240,7 +252,7 @@ export function viewOf(
     author: name(platform?.author ?? ''),
     assignees: assignees.slice(0, 20).map(name),
     branch,
-    base,
+    base: targetOf(pr),
     tickets: {
       items: tickets.map((ticket) => ticketView(ticket, config)),
       total: Math.max(pr.tickets.length, tickets.length)

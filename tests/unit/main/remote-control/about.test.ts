@@ -129,6 +129,7 @@ async function aboutAfter(providerId: string, reports: readonly object[], pages:
     sources: {},
     targetOf: () => target as never,
     links: { of: async () => undefined, look: async () => undefined },
+    named: async () => undefined,
     chatsOf: () => [],
     sessions: { relations: () => ({ value: [] }) },
     pagesOf: async () => pages,

@@ -52,6 +52,7 @@ export const agentReasons: Messages['agentReasons'] = {
   gone: 'No longer available',
   closed: 'Project closed',
   unsuited: 'Input not available',
+  within: 'Already below it',
   command: 'Would run a command',
   busy: 'Busy',
   'wrong-account': 'Wrong account',

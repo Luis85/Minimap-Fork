@@ -67,6 +67,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   sessionFavorites: BY_SESSION,
   chatGroups: BY_SESSION,
   chatOrder: BY_SESSION,
+  pullOrder: { fate: 'kept', because: 'nur Kennungen von Projekten und Pull Requests, kein Ordner' },
   remoteIds: GLOBAL,
   heldMessages: BY_SESSION,
   /** Die Datei darin steht ab dem Projekt des Chats. */
@@ -85,6 +86,10 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   nativeSessions: {
     fate: 'kept',
     because: 'das Register im Speicher zählt, vergisst und schreibt sie selbst (`inFolders`)'
+  },
+  nativeSessionsTail: {
+    fate: 'kept',
+    because: 'das Ende von `nativeSessions`; jede vollständige Sicherung des Registers leert es'
   },
   /** Folgt dem Verlauf: Mit der Session verschwindet beim nächsten Schreiben auch ihre Wahl. */
   nativeOwnerOptions: BY_SESSION,

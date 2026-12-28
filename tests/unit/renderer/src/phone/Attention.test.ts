@@ -78,7 +78,7 @@ describe('Die Zahl am Reiter', () => {
     const page = await pairedPage()
     await openTab(page, 'Backlog')
     expect(page.get('nav.tabs [aria-current]').text()).toContain('2')
-    expect(page.get('.master h2').text()).toBe('Braucht dich · 1')
+    expect(page.findAll('.master button').map((button) => button.text())).toContain('Braucht dich · 1')
     expect(page.get('.master header').text()).toContain('1 weitere braucht dich')
   })
 

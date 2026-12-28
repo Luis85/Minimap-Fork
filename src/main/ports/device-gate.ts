@@ -12,7 +12,7 @@ import type { DeviceOrder, DeviceStarts, DeviceWriter } from './device-orders'
 export interface DeviceTargets {
   writer?: (id: string, current: () => boolean, order: DeviceOrder) => DeviceWriter | undefined
   starts?: DeviceStarts
-  pulls?: Pick<import('./device-pulls').DevicePulls, 'list' | 'inspect'>
+  pulls?: Pick<import('./device-pulls').DevicePulls, 'list' | 'inspect' | 'arrange'>
   sessions?: Pick<import('./remote-control').RemoteChat, 'list' | 'read' | 'earlier' | 'watch'>
   isTerminal?: (id: string) => boolean
   projects?: () =>

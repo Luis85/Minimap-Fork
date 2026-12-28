@@ -31,6 +31,7 @@ import type { PhoneKey } from '../ports/phone-key'
 import type { RemoteControl } from '../ports/remote-control'
 import type { ChatGroups } from '../ports/chat-groups'
 import type { ChatOrder } from '../ports/chat-order'
+import type { PullOrder } from '../ports/pull-order'
 import type { ServeShare } from '../ports/served-share'
 import type { SessionFavorites } from '../ports/session-favorites'
 import type { OpenEnvironment, WindowRegistry } from '../ports/window-registry'
@@ -134,6 +135,8 @@ export interface RemoteSources {
   favorites: SessionFavorites
   groups: ChatGroups
   order: ChatOrder
+  /** Die eigene Ordnung der Pull Requests. */
+  pullOrder: PullOrder
   /** Die wartenden Nachrichten, auch nach dem Ende der Freigabe (157). */
   heldMessages: HeldMessages
   phoneKey: PhoneKey

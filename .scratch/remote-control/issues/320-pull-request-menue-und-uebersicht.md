@@ -25,7 +25,7 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 
 ## Abnahmekriterien
 
-- [ ] „⋯“ bietet: Chat öffnen oder beginnen, an den Autopiloten geben oder zurücknehmen, nach ganz oben, unterordnen, herauslösen, auf GitHub ansehen. Was gerade nicht geht, fehlt; in „Nach Branches“ fehlt alles zum Ordnen. Mergen steht nicht darin.
+- [ ] „⋯“ bietet: Chat öffnen oder beginnen, an den Autopiloten geben oder zurücknehmen, nach ganz oben, unterordnen, herauslösen, auf GitHub ansehen. Was gerade nicht geht, fehlt; in „Nach Aufbau“ fehlt alles zum Ordnen. „Übernehmen“ steht nicht darin.
   - Prüfung: standard · Komponententest je Fall
 - [ ] Ein Tipp auf die Zeile öffnet den Pull Request; das Menü öffnet nur über „⋯“.
   - Prüfung: standard · Komponententest
@@ -33,7 +33,7 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
   - Prüfung: standard · Komponententest · Nutzer
 - [ ] Der volle Titel ist im Kopf zu lesen, auch wenn er dadurch höher wird. Beim Nachladen springt nichts.
   - Prüfung: standard · Test im Browser · Nutzer
-- [ ] Führt „Bereit zum Merge“ noch nicht zum Merge am Handy (322), öffnet der Knopf GitHub.
+- [ ] Führt „Fertig zum Übernehmen“ noch nicht zum Merge am Handy (322), öffnet der Knopf GitHub.
   - Prüfung: standard · Komponententest
 - [ ] Die übrigen Reiter bleiben, wie sie sind.
   - Prüfung: standard · vorhandene Tests
@@ -42,3 +42,11 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 
 - 27.12.2026, Feedback: Einträge zum Ordnen kommen erst mit 318.
 - 27.12.2026, Projektleitung: Freigegeben für Etappe 3 (#387), gebaut nach 313 und Etappe 2.
+- 27.12.2026, Projektleitung: Vorgezogen: Der Nutzer will das neue Backlog vor dem Chatbaum. Gebaut von der Umsetzung direkt in #372, nach 313 und 312; Etappe 2 ist keine Bedingung mehr.
+- 27.12.2026, Feedback: **Nach der Freigabe geändert** (erweitertes Konzept, FB-118): nur Wörter, siehe 323.
+- 27.12.2026, Projektleitung: Die Änderung nach FB-118 ist freigegeben.
+- 28.12.2026, Umsetzung: Gebaut. Bild: `bilder/320-menue-und-offen.png` (390 px deutsch, 320 px englisch).
+  - **Menü:** Chat, Autopilot, Ordnen, GitHub, in Gruppen und in derselben Form wie bei den Chats (im Clickdummy ein Blatt von unten). „Chat beginnen“ öffnet die Arbeit mit ihrem Eingabefeld, denn dort stehen Anbieter und Rechte.
+  - **Übersicht:** Bis der Rechner die Chats nennt, gilt die Zuordnung aus der Liste; so rückt nichts nach. Über- und Untergeordnete kommen aus dem eigenen Baum.
+  - **Konflikt:** Der Knopf legt einen Auftrag ins Eingabefeld und sendet nichts, wie bei roten Prüfungen.
+  - **Am iPhone ansehen:** ob GitHub aus der App auf dem Startbildschirm in einem eigenen Blatt aufgeht. ESLint verbietet hier `target="_blank"`.

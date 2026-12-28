@@ -19,6 +19,8 @@ export const prGlance = v.object({
   id: v.string(),
   /** Fehlt, solange der PR nur auf dem Rechner liegt. */
   number: v.exactOptional(count),
+  /** Seine Seite bei der Plattform. */
+  url: v.exactOptional(v.pipe(v.string(), v.startsWith('https://'))),
   /** Wo er liegt; bestimmt, wie die Nummer aussieht. Ältere Fassungen schicken es nicht. */
   platform: v.exactOptional(prPlatformSchema.entries.kind),
   title: v.string(),
@@ -29,6 +31,12 @@ export const prGlance = v.object({
   /** Worauf er wartet, etwa `#12`. Leer, wenn nur das Label ihn als blockiert nennt. */
   blockers: v.array(v.string()),
   ci: v.exactOptional(v.picklist(['failed', 'pending', 'passed'])),
+  /** Ob er mit seiner Basis im Konflikt steht; fehlt, wenn es unbekannt ist. */
+  conflict: v.exactOptional(v.boolean()),
+  /** Sein Quell-Branch; fehlt, wenn er in einem Fork liegt oder unbekannt ist. */
+  branch: v.exactOptional(v.string()),
+  /** Der Branch, in den er geht. */
+  base: v.exactOptional(v.string()),
   /** Tickets in der Prüfspalte oder geschlossen, von allen. Fehlt ohne Tickets. */
   progress: v.exactOptional(v.object({ built: count, total: count })),
   /** Wie weit der Autopilot mit ihm ist, wenn er ihm übergeben wurde. */

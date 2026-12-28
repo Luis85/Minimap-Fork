@@ -35,6 +35,8 @@ import type {
 } from '../../shared/remote/pages'
 import type { RemoteWork, RemoteWorkDone, RemoteWorkOrder } from '../../shared/remote/work'
 import type {
+  RemoteArranged,
+  RemoteArrangement,
   RemoteHanded,
   RemoteHandover,
   RemotePullAnswer,
@@ -108,7 +110,7 @@ export interface RemotePages {
   /** Ob die Chats eines Projekts welche anlegen dürfen; braucht das Recht, Freigaben zu erteilen. */
   allow(order: RemotePageOrder, authorized: () => boolean): Promise<RemotePageDone>
 }
-/** Die Pull Requests der offenen Projekte (remote-control/12). Ändern lässt sich nur die Übergabe an den Autopiloten. */
+/** Die Pull Requests der offenen Projekte (remote-control/12). Ändern lassen sich nur die Übergabe an den Autopiloten und ihre eigene Ordnung. */
 export interface RemotePulls {
   /** Ob eine Erweiterung sie anbietet; ohne sie gibt es den Bereich auf dem Handy nicht. */
   available(): boolean
@@ -125,6 +127,8 @@ export interface RemotePulls {
   sessions(id: string): Promise<RemotePullSessions | undefined>
   /** Übergabe an den Autopiloten und zurück (remote-control/23); braucht wie ein Start das Recht dazu. */
   hand(input: RemoteHandover, authorized: () => boolean): Promise<RemoteHanded>
+  /** Setzt ihn im eigenen Baum an eine andere Stelle (318); braucht das Recht zu steuern. */
+  arrange(input: RemoteArrangement, authorized: () => boolean): Promise<RemoteArranged>
 }
 /** Die Inbox der offenen Projekte (remote-control/80). Lesen darf sie jedes gekoppelte Gerät; schreiben braucht das Recht zu starten. */
 export interface RemoteInbox {

@@ -1,5 +1,5 @@
 /** Eine Geräteoperation darf nur in ihrem geprüften Projekt lesen. Die Kennungen gelten für diese Freigabe. */
-import type { RemotePullList } from '../../shared/remote/pulls'
+import type { RemoteArranged, RemoteArrangement, RemotePullList } from '../../shared/remote/pulls'
 import type { DevicePulls } from '../ports/device-pulls'
 import type { projectIds } from './phone-ids'
 import type { remotePulls } from './pulls'
@@ -35,6 +35,16 @@ export function createPullBackend(
     return { ...(details && { details }), ...(sessions && { sessions }) }
   }
 
+  async function arrange(
+    project: string,
+    order: RemoteArrangement,
+    authorized: () => boolean
+  ): Promise<RemoteArranged> {
+    const root = await projects.checked(project)
+    if (!root || !pulls.targetOf(order.pull, root.path)) return { reason: 'gone' }
+    return pulls.arrange(order, authorized)
+  }
+
   function combine(results: readonly { project: string; value: RemotePullList }[]) {
     return pulls.combine(
       results.flatMap(({ project, value }) => {
@@ -43,5 +53,5 @@ export function createPullBackend(
       })
     )
   }
-  return { list, inspect, project, combine }
+  return { list, inspect, arrange, project, combine }
 }

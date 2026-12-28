@@ -210,6 +210,7 @@ export function combine(state: ProjectState, local: PullRequest[], unread: reado
       // Azure DevOps kennt keine Zuweisungen: Die lokalen bleiben.
       assignees: linked.platform?.kind === 'azure-devops' ? p.assignees : linked.assignees,
       platform: linked.platform,
+      ...(linked.base && linked.base !== p.base && { target: linked.base }),
       merged: p.merged || linked.merged,
       closed: p.closed || linked.closed
     }

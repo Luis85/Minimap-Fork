@@ -1,50 +1,79 @@
 <script setup lang="ts">
-/** Eine Zeile der Liste: Titel, darunter Projekt, Nummer, letzte Änderung, gebaute Tickets, Zustände und die Frage des Autopiloten. */
+/**
+ * Eine Zeile des Backlogs: Status und Titel, darunter Nummer, Stufe, das Zeichen für den Stand der Prüfungen (328) und
+ * die letzte Aktivität. Eine dritte Zeile steht nur da, wenn es etwas Besonderes gibt, und nennt genau eines
+ * (remote-control/315). Alles Weitere steht im geöffneten.
+ */
 import { computed } from 'vue'
+import { CornerDownRight } from '@lucide/vue'
 import { pullNeedsYou, type RemotePull } from '../../../../../shared/remote/pulls'
 import { usePrMessages } from '../../../composables/use-pr-messages'
-import { askedQuestion } from '../../pulls/asked-question'
 import { useRemoteText } from '../../composables/use-remote-text'
-import { laneOf } from '../../pulls/pull-list'
-import { pullNumber, stateWords } from '../../pulls/pull-words'
+import { pullNote } from '../../pulls/pull-note'
+import { ciLook, pullNumber, pullStatus } from '../../pulls/pull-words'
 import AgeWord from '../ui/AgeWord.vue'
 import RowButton from '../ui/RowButton.vue'
-import { pullLooks } from '../../state-looks'
 import StateWord from '../ui/StateWord.vue'
+import PullStatus from './PullStatus.vue'
+import StageBadge from './StageBadge.vue'
 
 const props = defineProps<{
   pull: RemotePull
-  /** Keine Überschrift nennt, was mit ihm geschieht: Dann steht es in der Zeile. */
-  stated?: boolean
   /** Keine Überschrift nennt das Projekt. */
   named?: boolean
+  /** Was zugeklappt unter ihm steht. */
+  hidden?: RemotePull[]
+  /** So viele hängen beim Ziehen mit an ihm. */
+  carried?: number
+  /** In einer gefilterten Liste: unter wem er sonst steht. */
+  above?: RemotePull | undefined
+  /** Worauf er aufbaut; steht statt der letzten Aktivität da. */
+  onto?: string | undefined
 }>()
 const t = useRemoteText()
 const messages = usePrMessages()
-const question = computed(() => (props.pull.question ? askedQuestion(props.pull.question) : undefined))
-const lane = computed(() => laneOf(props.pull))
-/** Beim Autopiloten und unter „Zur Prüfung“ sagt die Gruppe schon, was die Stufe sagt. */
-const states = computed(() => {
-  const { stage, ...rest } = props.pull
-  const told = rest.handover ? stage === 'in-development' : rest.review && !pullNeedsYou(rest) && stage === 'in-review'
-  const shown = told ? { ...rest, stage: null } : props.pull
-  return stateWords(shown, messages.value.pullRequests, t.value.pulls)
-})
+const count = computed(() => (props.carried ?? 0) || (props.hidden ?? []).length)
+const waitsBelow = computed(() => (props.hidden ?? []).filter(pullNeedsYou).length)
+const note = computed(() => pullNote(props.pull, messages.value.pullRequests, t.value.pulls, waitsBelow.value))
+const tones = { yours: 'text-warning', broken: 'text-error', quiet: 'text-muted' }
 </script>
 
 <template>
-  <RowButton :title="pull.title" :row="pull.id" class="aria-[current]:bg-elevated">
-    <span class="font-semibold wrap-anywhere">{{
-      [named && pull.project, pullNumber(pull)].filter(Boolean).join(' ')
-    }}</span>
-    <AgeWord v-if="pull.quietMs !== undefined" :ms="pull.quietMs" />
-    <StateWord v-if="stated && lane !== 'open'" :look="pullLooks[lane]" :text="t.pulls.lanes[lane]" />
-    <span v-if="pull.progress" data-slot="progress">{{ t.pulls.built(pull.progress) }}</span>
-    <template v-for="{ text, look } in states" :key="text"
-      ><StateWord v-if="look" :look="look" :text="text" /><span v-else class="wrap-anywhere">{{ text }}</span></template
-    >
-    <span v-if="question" data-slot="row-asks" class="line-clamp-2 basis-full wrap-anywhere text-default">{{
-      question.subject
-    }}</span>
+  <!-- Das Ziel bleibt auch auf schmalem Schirm lesbar, dann in einer eigenen Zeile. -->
+  <RowButton
+    :title="pull.title"
+    :row="pull.id"
+    single
+    plain
+    class="aria-[current]:bg-elevated"
+    :class="{ 'max-[359px]:[&_[data-slot=row-meta]]:flex-wrap': onto }"
+  >
+    <template #mark><PullStatus :status="pullStatus(pull)" /></template>
+    <span v-if="named" class="min-w-0 truncate">{{ pull.project }}</span>
+    <span class="flex-none">{{ pullNumber(pull) ?? t.pulls.row.noNumber }}</span>
+    <StageBadge v-if="pull.stage" :stage="pull.stage" />
+    <StateWord v-if="pull.ci" mark :look="ciLook(pull.ci)" :text="t.pulls.ci[pull.ci]" />
+    <span v-if="onto" data-slot="row-onto" class="min-w-0 truncate">{{ t.pulls.row.onto(onto) }}</span>
+    <!-- Auf schmalem Schirm reicht der Platz nicht für alles: Von einem Alter bliebe nur ein Zeichen. -->
+    <AgeWord
+      v-else-if="pull.quietMs !== undefined"
+      class="min-w-0 truncate"
+      :class="count ? 'max-[439px]:hidden' : 'max-[359px]:hidden'"
+      :ms="pull.quietMs"
+    />
+    <span v-if="count" class="flex-none">{{ t.pulls.row.below(count) }}</span>
+    <template v-if="note || above" #note>
+      <span v-if="above" data-slot="row-above" class="mt-0.5 flex items-center gap-1.5 text-sm text-muted"
+        ><CornerDownRight class="size-4 flex-none" aria-hidden="true" /><span class="min-w-0 truncate">{{
+          t.pulls.row.above(above.title)
+        }}</span></span
+      >
+      <span v-if="note" data-slot="row-note" class="mt-0.5 flex items-start gap-1.5 text-sm" :class="tones[note.tone]"
+        ><component :is="note.icon" class="mt-0.5 size-4 flex-none" aria-hidden="true" /><span
+          class="line-clamp-2 min-w-0 wrap-anywhere"
+          >{{ note.text }}</span
+        ></span
+      >
+    </template>
   </RowButton>
 </template>

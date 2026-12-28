@@ -82,7 +82,7 @@ else
       profile: (file, log, paths) =>
         parts.profile(
           (...path) =>
-            isolated && ['native-sessions.json', 'layouts.json'].includes(path[0] ?? '')
+            isolated && ['native-sessions.json', 'native-sessions-tail.json', 'layouts.json'].includes(path[0] ?? '')
               ? file(isolated + path[0])
               : file(...path),
           log,

@@ -176,8 +176,8 @@ describe('Neue Session', () => {
 
   it.each([
     ['busy', 'Arbeitsordner belegt.'],
-    ['no-worktree', 'Pull Request ohne Worktree.'],
-    ['no-pull', 'Pull Request nicht mehr verfügbar.']
+    ['no-worktree', 'Zu dieser Arbeit gibt es keinen Worktree.'],
+    ['no-pull', 'Diese Arbeit ist nicht mehr verfügbar.']
   ] as const)('behält nach „%s“ Auftrag und Auswahl und nennt den Grund', async (reason, text) => {
     computer.starts.push({ reason })
     const page = await openPull()
@@ -198,7 +198,7 @@ describe('Neue Session', () => {
     const page = await openPull()
     await submit(page)
     expect(view(page).get('h1').text()).toBe('Bau den Export')
-    expect(page.get('.notice').text()).toBe('Session gestartet, aber nicht mit dem Pull Request verknüpft.')
+    expect(page.get('.notice').text()).toBe('Session gestartet, aber nicht mit der Arbeit verknüpft.')
     expect(orders()).toHaveLength(1)
   })
 })

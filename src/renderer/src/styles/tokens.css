@@ -85,6 +85,8 @@
   --stage-orchid: #e3a8d5;
   --stage-moss: #b4cb8e;
   --stage-stone: #c0b5aa;
+  /* Nur das Badge der Stufe Review am Pull Request, nie eine Spalte: Dem Blau laufender Sessions ist es zu nah. */
+  --stage-sky: #9dbdf5;
   /* Frühere Namen, bis die Komponenten die Stufen-Töne nutzen. */
   --violet: var(--stage-violet);
   --teal: var(--stage-teal);

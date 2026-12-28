@@ -3,22 +3,24 @@ import { expect, it } from 'vitest'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { isMcpTool, traitsOf } from '@src/shared/agent-api/define-operation'
 import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
+import { remoteArrangePull } from '@src/shared/agent-api/operations/remote-arrange-pull'
 import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
 import { remoteRefused, remoteView } from '@src/shared/remote'
 
 const target = { session: 's', sequence: 10 }
 const send = (input: unknown) => v.safeParse(remoteInput.input, input)
 
-it('beschränkt Terminal und offene Projekte auf Geräte und bietet sie nicht als MCP-Werkzeuge an', () => {
+it('beschränkt Terminal, offene Projekte und die Ordnung der Pull Requests auf Geräte und bietet sie nicht als MCP-Werkzeuge an', () => {
   expect(AGENT_OPERATIONS.filter((operation) => operation.callers === 'device')).toEqual([
     remoteScreen,
     remoteInput,
-    remoteProjects
+    remoteProjects,
+    remoteArrangePull
   ])
-  for (const operation of [remoteScreen, remoteInput, remoteProjects]) {
+  for (const operation of [remoteScreen, remoteInput, remoteProjects, remoteArrangePull]) {
     expect(isMcpTool(operation)).toBe(false)
     expect(traitsOf(operation).stability).toBe('experimental')
-    if (operation !== remoteProjects)
+    if (operation !== remoteProjects && operation !== remoteArrangePull)
       expect(Object.keys(operation.reasons)).toEqual(
         // Was es nur an Chats der App gibt, fehlt am Terminal.
         remoteRefused.entries.reason.options.filter(
