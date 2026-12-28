@@ -114,13 +114,15 @@ async function launch(exe, action, probe) {
   }
 }
 
-async function run(file, probe) {
+async function withInstallation(file, probe) {
   const installed = install(file)
   try {
-    await launch(installed.exe, 'restart', (child) => probe(installed.exe, child))
-  } finally {
+    await probe(installed.exe)
+  } catch (error) {
     await cleanup(installed.remove)
+    throw error
   }
+  await installed.remove()
 }
 
 const read = (name) => readFileSync(join(folder, name), 'utf8')
@@ -228,18 +230,15 @@ async function safeMode(file) {
 }
 
 async function failures(packages) {
-  const installed = install(packages.old)
-  try {
+  await withInstallation(packages.old, async (exe) => {
     writeFileSync(join(profile, 'probe.txt'), project)
     if (!windows) await safeMode(packages.old)
-    await rejectedInstallation(installed.exe, packages.new)
+    await rejectedInstallation(exe, packages.new)
     if (windows) {
-      await abortedInstaller(installed.exe)
-      await duringInstallation(installed.exe)
+      await abortedInstaller(exe)
+      await duringInstallation(exe)
     }
-  } finally {
-    await cleanup(installed.remove)
-  }
+  })
 }
 
 // Die Testprozesse sehen weder die Tür noch die Tokens des aufrufenden Rechners.
@@ -266,9 +265,7 @@ async function expectDeferral(child, action, pid) {
 
 // Alle Starts nutzen dieselbe NSIS-Installation, dasselbe Profil und denselben Cache.
 async function deferredInstallation(packages) {
-  const installed = install(packages.old)
-  const { exe } = installed
-  try {
+  await withInstallation(packages.old, async (exe) => {
     await launch(exe, 'defer-cli', async (child) => {
       await signal('defer-cli-ready')
       await withPackageCli(exe, project, isolated('cli'), (pid) => expectDeferral(child, 'defer-cli', pid))
@@ -294,9 +291,7 @@ async function deferredInstallation(packages) {
     await launch(exe, 'normal-result', () => signal('normal-updated'))
     assert.equal(readFileSync(join(folder, 'normal-updated'), 'utf8'), packages.target)
     console.log('Aufschub mit Paket-CLI und mit MCP-Server einzeln bestätigt, danach Installation beim Beenden.')
-  } finally {
-    await cleanup(installed.remove)
-  }
+  })
 }
 
 function downloadGate() {
@@ -315,7 +310,7 @@ try {
   const packages = await buildPackages({ folder, project, profile, url: feed.url })
   const next = dirname(packages.new)
   feed.serve(next, true)
-  await run(packages.local, () => signal('local'))
+  await withInstallation(packages.local, (exe) => launch(exe, 'restart', () => signal('local')))
   assert.equal(feed.requests(), 0)
   // Die Prüfung von Hand erlaubt einen eindeutigen Blick auf den ungeprüften Cache nach dem Aufschub.
   writeFileSync(
@@ -351,10 +346,8 @@ async function normalAppImage(packages) {
 }
 
 async function checksumAndRetry(packages, next) {
-  const installed = install(packages.old)
-  const { exe } = installed
-  const before = feed.manifests()
-  try {
+  await withInstallation(packages.old, async (exe) => {
+    const before = feed.manifests()
     await launch(exe, 'checksum', () => signal('checksum'))
     assert.ok(feed.manifests() > before)
     if (windows) {
@@ -382,6 +375,7 @@ async function checksumAndRetry(packages, next) {
         writeFileSync(join(folder, 'install'), 'ok')
         await signal('confirmed')
         await ended(child)
+        if (!windows) assert.ok(Number(read('slow-dispose')) >= 3900, 'Das Beenden wurde nicht verzögert')
         const old = Number(readFileSync(join(folder, 'original'), 'utf8'))
         assert.ok(Number.isSafeInteger(old) && old > 0)
         await waitFor('Ende des alten Hauptprozesses', () => !alive(old))
@@ -396,9 +390,7 @@ async function checksumAndRetry(packages, next) {
         if (agent) await cleanup(agent.stop)
       }
     })
-  } finally {
-    await cleanup(installed.remove)
-  }
+  })
 }
 
 /** Das nachgebildete Claude hält beim Anhängen den echten Server minimap über stdio offen. */

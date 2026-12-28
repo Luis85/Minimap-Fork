@@ -57,7 +57,7 @@ test(
   { tag: '@nur-windows' },
   async () => {
     // Vier Neustarts, davon drei mit PowerShell in will-quit.
-    test.setTimeout(150_000)
+    test.setTimeout(120_000)
     const electron = String(createRequire(import.meta.url)('electron'))
     await rm(bin, { recursive: true, force: true, maxRetries: 5 })
     await rm(report, { force: true })

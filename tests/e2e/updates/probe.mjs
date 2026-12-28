@@ -27,6 +27,13 @@ if (!mcp) {
       app.exit(1)
     }
   }
+  if (stage === 'new' && process.platform === 'linux' && process.env.TEST_UPDATE_ACTION !== 'normal-result') {
+    const pid = Number(readFileSync(join(folder, 'original'), 'utf8'))
+    if (!Number.isSafeInteger(pid) || pid <= 0 || existsSync('/proc/' + pid)) {
+      signal('error', 'Das neue AppImage startete vor dem Ende der alten Fassung.')
+      app.exit(1)
+    }
+  }
   signal('app-pid-' + process.pid, String(process.pid))
   // Nur dieser Testlauf kann auch die vom Installer neu gestarteten Instanzen beenden.
   setInterval(() => {
@@ -221,6 +228,25 @@ async function oldVersion(evaluate, action) {
   app.exit(0)
 }
 
+// Nach den echten Aufräumschritten den Prozess mit seiner Profilsperre weiterlaufen lassen.
+// Der Hauptprozess bleibt ansprechbar, auch für einen zu früh gestarteten Nachfolger.
+function slowShutdown() {
+  let waiting = false
+  function delay(event) {
+    if (event.defaultPrevented) return
+    event.preventDefault()
+    if (waiting) return
+    waiting = true
+    const started = performance.now()
+    setTimeout(() => {
+      app.off('will-quit', delay)
+      signal('slow-dispose', String(Math.round(performance.now() - started)))
+      app.quit()
+    }, 4000)
+  }
+  app.on('will-quit', delay)
+}
+
 async function exercise(win) {
   const evaluate = (source) => win.webContents.executeJavaScript(source)
   const state = () => evaluate('window.minimap.updates.state()')
@@ -288,6 +314,7 @@ async function exercise(win) {
   if (process.platform === 'win32') {
     assert.ok(observed.some((options) => options.detail?.toLowerCase().includes('minimap.exe')))
   }
+  if (process.platform === 'linux') slowShutdown()
   signal('confirmed')
   await page("document.querySelector('.quit-question .keep').click()")
 }
