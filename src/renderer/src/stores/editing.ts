@@ -214,6 +214,15 @@ export const useEditingStore = defineStore('editing', () => {
     })
   }
 
+  /** Die Editoren dieser Dateien, auch wenn ein geparkter Entwurf noch unter dem alten Feld angemeldet ist. */
+  function editorsOf(paths: ReadonlySet<string>, answered: ReadonlySet<PaneId>): ReadonlyMap<PaneId, string> {
+    const found = new Map<PaneId, string>()
+    for (const [pane, guard] of guards) {
+      if (paths.has(guard.path) && (!answered.has(pane) || parked.holds(guard))) found.set(pane, guard.path)
+    }
+    return found
+  }
+
   /** Ob das Fenster irgendwo Ungespeichertes hat, auch in den weiteren Ansichten. */
   function windowUnsaved(): boolean {
     if (windowLeave.unsaved()) return true
@@ -384,6 +393,7 @@ export const useEditingStore = defineStore('editing', () => {
     askUnsaved,
     askOverwrite,
     hasUnsaved,
+    editorsOf,
     unsaved,
     askLeave,
     confirmLeave,

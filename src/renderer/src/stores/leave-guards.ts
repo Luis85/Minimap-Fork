@@ -249,7 +249,8 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     panes: readonly PaneId[],
     current: () => boolean,
     onAsk?: () => void,
-    checkFiles?: CheckFiles
+    checkFiles?: CheckFiles,
+    editors?: readonly PaneId[]
   ): Promise<GuardDecision[] | undefined> {
     const decisions: GuardDecision[] = []
     const asked = guarded(panes)
@@ -261,8 +262,38 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
       if (!decision) return undefined
       decisions.push(decision)
     }
-    const files = await editing.prepareLeave(asked, current, onAsk, checkFiles)
+    const files = await editing.prepareLeave(editors ?? asked, current, onAsk, checkFiles)
     return files && [...decisions, ...files]
+  }
+
+  /**
+   * Beim Abschalten gehören die Feldwächter zum jetzigen Platz, die Editoren zum Pfad (erweiterungen/100).
+   * Zieht eine Datei vor dem Zeichnen um, steht ihr Text noch unter dem alten Feld. Dessen übrige Wächter
+   * werden dadurch nicht gefragt. Bei der Schlussprüfung zählt wieder die Zuordnung von jetzt.
+   */
+  function editorsOff(affected: readonly PaneId[]): ReadonlyMap<PaneId, string> {
+    if (!frameNow || !affected.length) return new Map()
+    const paths = heldLayoutsOf(frameNow())
+      .flatMap(panes)
+      .flatMap(({ id, content }) => (affected.includes(id) && content?.kind === 'file' ? [content.path] : []))
+    return editing.editorsOf(new Set(paths), views.answered())
+  }
+
+  function unsavedOff(affected: readonly PaneId[]): UnsavedState {
+    const editors = editorsOff(affected)
+    return [...editing.unsaved([...editors.keys()]), ...unsavedGuards(guarded(affected))]
+  }
+
+  function prepareOff(affected: readonly PaneId[], current: () => boolean, onAsk: () => void) {
+    const editors = editorsOff(affected)
+    // Ein inzwischen anders belegtes Feld darf weder eine Frage noch einen Schreibauftrag erben.
+    const valid = () => {
+      if (!current()) return false
+      const now = editorsOff(affected)
+      for (const [pane, path] of editors) if (now.get(pane) !== path) return false
+      return true
+    }
+    return prepare(affected, valid, onAsk, valid, [...editors.keys()])
   }
 
   /** Etwa ein Workspace-Wechsel, der noch auf eine Datei wartet. Seine Antwort gehört nur ihm. */
@@ -274,7 +305,8 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   /** Wozu das Abschalten einer Erweiterung hier Ja bekam; gilt, bis ihre Felder schließen. */
   const agreed = new Map<string, readonly GuardDecision[]>()
   /** Hält das Feld etwas, wozu vor dem Abschalten von `plugin` niemand geantwortet hat? Dann bleibt es offen. */
-  const unansweredOff = (plugin: string, pane: PaneId): boolean => !answersTo(agreed.get(plugin) ?? [], unsaved([pane]))
+  const unansweredOff = (plugin: string, pane: PaneId): boolean =>
+    !answersTo(agreed.get(plugin) ?? [], unsavedOff([pane]))
 
   return {
     guardPage,
@@ -285,6 +317,8 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     pageUnsaved,
     agreeOff: (plugin: string, answers: readonly GuardDecision[]): void => void agreed.set(plugin, answers),
     unansweredOff,
+    unsavedOff,
+    prepareOff,
     stayed: editing.leaveStayed,
     hasUnsaved,
     unsaved,
@@ -326,6 +360,8 @@ export function useNavigationGuards() {
     unsaved: guards.unsaved,
     decide: guards.decide,
     prepare: guards.prepare,
+    unsavedOff: guards.unsavedOff,
+    prepareOff: guards.prepareOff,
     views: guards.views,
     confirmPage: guards.confirmPage,
     preparePageOff: guards.preparePageOff,

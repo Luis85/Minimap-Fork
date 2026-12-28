@@ -396,11 +396,15 @@ export function createViewLeaving({ register, frame, fail }: LeavingParts) {
      * Der Schritt, der die vordere Seite verlässt: zum Raster. Ein fester Tab bleibt dabei stehen, und das Raster kommt in
      * den losen; ginge dort ein Entwurf, schließt stattdessen der feste.
      */
-    stepAway(): NavigationStep {
+    stepAway(hasUnsaved: (panes: readonly PaneId[]) => boolean): NavigationStep {
       const now = frame()
-      const front = now && frontTab(now.tabs)
       const grid: NavigationStep = { type: 'grid' }
-      const drafts = front?.kind === 'kept' && moving(now!, advance(now!, grid), false).length > 0
+      if (!now) return grid
+      const front = frontTab(now.tabs)
+      if (front?.kind !== 'kept') return grid
+      const next = advance(now, grid)
+      const leaving = leavingHeld(now, next).flatMap(({ pane }) => pane ?? [])
+      const drafts = moving(now, next, false).length > 0 || hasUnsaved(leaving)
       return drafts ? { type: 'close-tab', tab: front.id } : grid
     },
     /** Die Felder, für deren Inhalt eine Ansicht antwortet. */
