@@ -14,12 +14,21 @@ import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs, promisify } from 'node:util'
 import { chatCopies } from '../lib/app-dienst-chats.mjs'
-import { keepRunning, nextVersion, opensOwnFolder, sessionEnvironment, unitOf, verdictOf } from '../lib/app-dienst.mjs'
+import {
+  keepRunning,
+  nextVersion,
+  opensOwnFolder,
+  scopeRule,
+  sessionEnvironment,
+  unitOf,
+  verdictOf
+} from '../lib/app-dienst.mjs'
 
 const UNIT = 'minimap-app.service'
 const COMMAND_LIMIT_MS = 60_000
 const xdg = (name, ...fallback) => process.env[name] || join(homedir(), ...fallback)
 const unitFile = join(xdg('XDG_CONFIG_HOME', '.config'), 'systemd', 'user', UNIT)
+const scopeFolder = join(unitFile, '..', scopeRule.folder)
 const state = join(xdg('XDG_STATE_HOME', '.local', 'state'), 'minimap-app')
 const paused = join(state, 'angehalten')
 const requested = join(state, 'vorgemerkt')
@@ -65,6 +74,8 @@ function setUp() {
   const command = [process.execPath, script, 'lauf', ...branches]
   mkdirSync(join(unitFile, '..'), { recursive: true })
   writeFileSync(unitFile, unitOf({ worktree, command, path: process.env.PATH ?? '' }))
+  mkdirSync(scopeFolder, { recursive: true })
+  writeFileSync(join(scopeFolder, scopeRule.file), scopeRule.text)
   control('daemon-reload')
   control('enable', UNIT)
   say(`Eingerichtet. Beginnt mit der nächsten Anmeldung oder jetzt: systemctl --user start ${UNIT}`)
@@ -76,6 +87,7 @@ function remove() {
   if (existsSync(unitFile)) {
     control('disable', UNIT)
     rmSync(unitFile)
+    rmSync(join(scopeFolder, scopeRule.file), { force: true })
     control('daemon-reload')
   }
   // Die Kopien der Chats löscht nur der Nutzer.
@@ -245,14 +257,27 @@ async function run() {
       /** @type {NodeJS.ProcessEnv} */
       const env = { ...process.env, ...(await desktop()), PATH, MINIMAP_UPDATE_FOLDER: state }
       delete env.NODE_ENV
-      if (signal.aborted) return { ended: Promise.resolve(0), end: async () => {} }
+      if (signal.aborted) return { ended: Promise.resolve(0), end: async () => {}, starved: () => false }
       say(`Starte ${git(['rev-parse', '--short', 'HEAD']).stdout.trim()}`)
       const app = spawn('npm', ['run', 'dev'], { cwd: worktree, env, stdio: 'inherit' })
       child = app
+      /** Der Hauptprozess der App; nach ihrem Ende ist er im Prozessbaum nicht mehr zu finden. */
+      let main
+      const search = setInterval(() => {
+        try {
+          main = app.pid && appUnder(app.pid)
+        } catch {
+          // `npm` endete gerade.
+        }
+        if (main) clearInterval(search)
+      }, 1_000)
       const ended = new Promise((done) => {
         app.on('error', () => done(1))
         app.on('exit', (code) => done(code ?? 1))
-      })
+      }).finally(() => clearInterval(search))
+      // Ein Scope, den systemd wegen Speichermangels beendete, bleibt mit diesem Ergebnis stehen, bis jemand es löscht.
+      const starved = () =>
+        !!main && systemctl('show', `app-*-${main}.scope`, '--property=Result').stdout?.trim() === 'Result=oom-kill'
       async function end() {
         const running = () => app.pid !== undefined && app.exitCode === null && app.signalCode === null
         for (const name of /** @type {const} */ (['SIGTERM', 'SIGKILL'])) {
@@ -263,7 +288,7 @@ async function run() {
         // Eine zweite Fassung daneben schriebe in dieselben Sessions: Dann endet lieber der Dienst.
         if (running()) throw Error('Die App ließ sich nicht beenden')
       }
-      return { ended, end }
+      return { ended, end, starved }
     }
   })
 }

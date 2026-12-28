@@ -13,7 +13,7 @@ import { ownerOptions, type NativeEntry } from './native-store'
 import type { nativeWriter } from './native-writer'
 import type { nativeFirstMessage } from './native-first-message'
 import type { conversationAccess } from './native-access'
-import { startAllowed } from './native-recovery'
+import { claimReason, startAllowed } from './native-recovery'
 
 type Conversation = NativeEntry['conversation']
 interface Turn {
@@ -164,7 +164,7 @@ export function nativeTurns({
       const result = await startAllowed(harness, current(), draft.options)
       if ('reason' in result) return result
       const checked = await claim(draft.options.profile !== 'read-only', attended)
-      if ('reason' in checked) return checked
+      if ('reason' in checked) return { reason: claimReason(checked.reason) }
       hold(checked.value)
       if (guard && !(await guard().catch(() => false))) {
         release()

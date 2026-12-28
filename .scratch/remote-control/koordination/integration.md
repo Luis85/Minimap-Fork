@@ -3,8 +3,8 @@
 Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von Remote Control mergebar und überträgt die Lieferungen der Cloud-Sitzung (Zielarchitektur, Fork) nach #369. Den Weg unten hat der Nutzer am 27.12.2026 angenommen.
 
 **#385 übergeben** an „Ausbau“, 27.12.2026: `cd320d3bd6` auf dem Stand `81b2c7b844` von #372. Ab jetzt schreibt dort nur noch „Ausbau“.
-**In Arbeit:** Die Integration wartet auf die CI von #369 auf dem neuen Bezugspunkt. Ist sie grün, holt die Umsetzung #369 in #357, dann in #372.
-**Bezugspunkt:** #369 auf `aae51f3808efb8e5bb61b60183da3f25f3b89065` (28.12.2026), enthält `main` bis `6d46a03022`, die Lieferung `315288677a` und die Reparatur der zwei wackligen Tests. CI läuft noch.
+**In Arbeit:** Die Integration fragt den Nutzer nach der neuen Lieferung für #369. #357 bleibt auf `dfac27b961`, bis die Projektleitung das Zeichen gibt.
+**Bezugspunkt:** #369 auf `aae51f3808efb8e5bb61b60183da3f25f3b89065` (28.12.2026), enthält `main` bis `6d46a03022`, die Lieferung `315288677a` und die Reparatur der zwei wackligen Tests. Als Entwurf grün.
 **Übertragspause:** beendet am 27.12.2026.
 
 ## Reihenfolge
@@ -28,7 +28,7 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 | Pull Request | Lieferant | Zuletzt übertragen | Wartet |
 | --- | --- | --- | --- |
-| #369 | Cloud, `pr-369/uebertrag` | `315288677a` (Ja des Nutzers, 28.12.2026), darauf `aae51f3808` von der Integration (nur Tests) | keine. Neue Lieferungen müssen auf `aae51f3808` aufbauen |
+| #369 | Cloud, `pr-369/uebertrag` | `315288677a`, darauf `aae51f3808` von der Integration (nur Tests), 28.12.2026 | `144f46ff5b`, baut auf `aae51f3808` auf, im Fork „CI grün“ (macOS abgebrochen); wartet auf das Ja des Nutzers. Danach 30 Dateien im Konflikt mit #372, keine mit #357 |
 | #386 | Cloud, `pr-386/uebertrag` | `223eac8ce7` | keine. #386 steht jetzt auf `0ae34077b9`; neue Lieferungen müssen darauf aufbauen |
 
 **Noch zu übertragen nach #369:** die Behebungen `f6e16728a0` (Backlog nach dem Start) und `a1c8d6292c` (154) aus #384; ihr Fehler steckt in Code aus #369. Weg und Zeitpunkt plant die Integration nach Schritt 3.
@@ -46,14 +46,12 @@ E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nachein
 
 `aae51f3808` enthält `main` bis `6d46a03022`, die Cloud-Lieferung `315288677a` und die Testreparatur.
 
-- **Umsetzung:** Bitte erst beginnen, wenn #369 darauf grün ist; die Integration trägt es hier ein. Dann `aae51f3808` in #357 mergen (ohne Konflikt) und, wenn #357 grün ist, in #372. Dort sind es rund 26 Dateien im Konflikt. `main` nirgends einzeln holen.
+- **Umsetzung: noch nicht beginnen, Freigabe zurückgenommen** (28.12.2026, 10:25 Uhr). #357 und #372 holen #369 erst, wenn die Projektleitung schreibt, dass 325 bis 327 in der App laufen. Sonst hat #372 sofort Konflikte mit #357 und bekommt keinen CI-Lauf. Dann gilt der Bezugspunkt oben, nicht `aae51f3808` von heute. `main` nirgends einzeln holen.
 - **Cloud:** Die nächste Lieferung für #369 muss auf `aae51f3808` aufbauen.
 
 ## #404 „Die App übersteht Speichermangel“ (28.12.2026)
 
-Der Nutzer hat #404 (`52ddd40c1c`, Basis #372) der Integration gegeben. Als Entwurf grün, ohne Konflikt mit #372 (`31c0bd137e`). Ja des Nutzers am 28.12.2026: Es geht in #372 auf, sobald `31c0bd137e` grün ist.
-
-**An die Umsetzung:** Bitte nach dem grünen `31c0bd137e` erst diesen einen Merge der Integration abwarten und dann 325 darauf aufbauen. Ist 325 schon gepusht, setzt die Integration den Merge nach dessen grüner CI darauf; nichts zurücknehmen.
+**Erledigt:** #404 steckt mit `9a5db25750` in #372 (Ja des Nutzers), grün, und läuft seit 10:00 Uhr in der App.
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
