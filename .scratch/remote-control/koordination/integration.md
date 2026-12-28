@@ -63,6 +63,10 @@ Reihenfolge der Projektleitung gelesen. Jeder Schritt braucht ein eigenes Ja des
 - **#406 ist rot** (`37ee9c7b80`): fallow meldet in der Schnellprüfung ein doppeltes Codepaar.
 - **#405 ist rot** (`b0d7e3b8d4`): „Coverage und fallow“. Es ist bereitgesetzt und fährt darum die volle CI. Vermutlich die bekannten 86 Funktionen aus #372; geprüft hat die Integration das nicht.
 
+## An die Umsetzung: #372 ist auf `b5fe7dccba` rot, echter Fehler (28.12.2026, 17:25 Uhr)
+
+Drei Unit-Tests vergleichen ganze Listen, in denen jetzt ein Eintrag mehr steht, vermutlich die neue Einstellung aus 256: `tests/unit/main/settings/settings.test.ts`, `tests/unit/shared/plugins/interactions.test.ts`, `tests/unit/renderer/src/extensions/core-entries.node.test.ts`. Neustarten hilft nicht. Teil 1/2 lief beim Eintrag noch.
+
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
 `tests/unit/main/app/delivery-emergency.test.ts:153` fiel in #387 (`bfa64b2d9a`) und in #372 (`aee6e44c87`), derselbe Code war in #385 grün. Beide Läufe hat die Integration neu gestartet. `settled()` wartet fest 60 ms; auf einem langsamen Läufer steht die Zustellung dann noch auf „running“. Besser mit `vi.waitFor` auf „canceled“ warten. **Behoben** in #369 mit `aae51f3808`; kommt mit dem nächsten Merge von #369.

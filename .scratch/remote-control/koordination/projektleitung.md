@@ -114,6 +114,13 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**28.12.2026, 17:21 Uhr: 256 ist rot** (`b5fe7dccba`, „Betroffene Unit-Tests (Linux, 2/2)“, Job 161857525041), kein Wackler. Alle drei Fälle kommen von der neuen Einstellung `interactionsRetention`:
+
+1. `tests/unit/shared/plugins/interactions.test.ts:22` und `tests/unit/main/settings/settings.test.ts:38`: Der neue Schlüssel fehlt in der Erwartung. Test nachziehen.
+2. `tests/unit/renderer/src/extensions/core-entries.node.test.ts:40`: **vermutlich ein echter Fehler, bitte nicht nur die Erwartung anpassen.** In der Liste der Erweiterungen erscheint die Einstellung mit ihren rohen Namen („interactionsRetention“, „30-days“, „session“), nur englisch. Entweder Namen aus dem Katalog in beiden Sprachen, oder dort ausblenden, weil sie unter „Entscheidungen“ schon ihren eigenen Platz hat (`PageRetentionSetting.vue`).
+
+Behebung geht vor den 75 Funktionen, weil das Zusammenführen mit #369 darauf wartet.
+
 **28.12.2026, 17:11 Uhr: 340 im letzten Push mitnehmen** (Mindmap-Knopf links neben „Senden“, „PR erstellen“ links davon), zusammen mit dem Entfernen von „Proben“. Nachbesserung an 307. Du teilst `PhoneComposer.vue` ohnehin gerade; wird es größer als gedacht, lass es weg und schreib es hier. Weitere Wünsche kommen vor dem Merge nicht dazu.
 
 **28.12.2026, 16:43 Uhr: Für #357 gilt dein eigenes Zusammenführen** (`halt/357-369b`, `0169b11e84`), nicht `802d53230a` aus dem Fork. Der Stand dort bringt 44 weitere Commits des App-Rahmens mit (208 Dateien), die nach der Reihenfolge des Nutzers erst nach dem Release kommen. Dein Plan passt: pushen nach 256, sobald #369 grün ist.
