@@ -20,6 +20,7 @@ import { publishPluginEvent } from '@src/main/ipc/plugins/plugin-events'
 import { fakePage } from '@tests/fakes/connection'
 import { expectEvent, recordingEvents } from '@tests/fakes/event-sink'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
+import { fakePtyPort } from '@tests/fakes/pty'
 import { gateOfGit } from '@tests/support/git-operations'
 import { routeHarness } from '@tests/support/route-harness'
 
@@ -97,9 +98,38 @@ describe('Haupt-Teil von Git (architecture/130)', () => {
 
   it('die Wächter von Branch und Checkout und die Quelle von git.* gehören ihr und enden mit ihr', () => {
     const { owned } = setUp()
-    // Ereignisse, Beobachtung der Worktrees, Checkout, Branch (architecture/131), Ströme (git/12).
-    expect(owned).toHaveLength(5)
+    // Ereignisse, Beobachtung der Worktrees, Checkout, Branch (architecture/131), Läufe und Vorschläge (git/10), Ströme (git/12).
+    expect(owned).toHaveLength(7)
     for (const one of owned) expect(() => one.dispose()).not.toThrow()
+  })
+
+  it('schließt die Umgebung, enden Git-Läufe und Commit-Vorschläge darin (git/10)', async () => {
+    const head = 'a'.repeat(40)
+    const gitCli = fakeGitCli({
+      status: gitOutput(`# branch.oid ${head}\0# branch.head main\0`),
+      stagedDiff: gitOutput('+a')
+    })
+    const gitFiles = {
+      kind: async (entry: string) => (entry.replaceAll('\\', '/') === '/repo/.git' ? 'directory' : undefined),
+      readText: async () => undefined
+    }
+    const ptys = fakePtyPort({ onKill: (pty) => pty.exit({ code: 143 }) })
+    const gitTerminal = async () => ({ file: 'git', args: [], env: {}, name: 'git' })
+    const turn = (_folder: unknown, _prompt: unknown, signal: AbortSignal) =>
+      new Promise((resolve) => signal.addEventListener('abort', () => resolve({ ok: false, reason: 'cancelled' })))
+    const { opened, provided } = setUp({
+      ...{ gitCli, gitFiles, pty: ptys.port, platform: { id: 'linux', gitTerminal } },
+      ...{ commitTurns: () => turn, prompts: { filled: () => '' } }
+    })
+    const open = opened()
+    const repo = absolutePath('/repo')
+    const fetched = provided.runs.actions.start(repo, { kind: 'fetch' }).done
+    const suggested = provided.runs.suggestions.start(repo).done
+    await vi.waitFor(() => expect(ptys.spawned).toHaveLength(1))
+    open.dispose()
+    const cancelled = { ok: false, reason: 'cancelled' }
+    expect([await fetched, await suggested]).toEqual([cancelled, cancelled])
+    expect(ptys.last().kills).toEqual(['terminate'])
   })
 
   it('der Zusammenbau verdrahtet keine Git-Route und keinen Wächter mehr', () => {

@@ -100,5 +100,5 @@ export const claudeCase = {
         of: () => targets.background.instanceId,
         stopIn: () => undefined
       })
-    }).suggest(absolutePath('/repo'), 1, 1)
+    }).start(absolutePath('/repo')).done
 }

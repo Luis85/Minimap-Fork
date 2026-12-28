@@ -7,6 +7,7 @@ import { expect, it, vi } from 'vitest'
 import { gitCliOn } from '@src/main/adapters/git-cli/git-cli'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { createGitActions } from '@src/main/git/git-actions'
+import { windowGitRuns } from '@src/main/ipc/plugins/git/routes/window-git-runs'
 import { absolutePath } from '@src/shared/brands'
 import { fakePtyPort } from '@tests/fakes/pty'
 
@@ -29,16 +30,19 @@ it(
     const spawn = vi.fn(() => {
       throw new Error('Unerwarteter Start')
     })
-    const actions = createGitActions({
-      cli,
-      files: nodeGitFiles,
-      platform: process.platform === 'win32' ? 'win32' : 'posix',
-      visible: {
-        pty: { ...fakePtyPort().port, spawn },
-        gitTerminal: async () => ({ file: 'git', args: [], env, name: 'git' })
-      },
-      refresh: vi.fn()
-    })
+    const actions = windowGitRuns(
+      createGitActions({
+        authorize: async () => ({ dispose: () => undefined }),
+        cli,
+        files: nodeGitFiles,
+        platform: process.platform === 'win32' ? 'win32' : 'posix',
+        visible: {
+          pty: { ...fakePtyPort().port, spawn },
+          gitTerminal: async () => ({ file: 'git', args: [], env, name: 'git' })
+        },
+        refresh: vi.fn()
+      })
+    )
     for (const path of [own, other]) {
       await git(temp, 'init', '--quiet', path)
       await writeFile(join(path, 'x'), path)

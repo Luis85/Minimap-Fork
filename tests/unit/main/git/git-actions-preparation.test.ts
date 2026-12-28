@@ -3,6 +3,7 @@ import path from 'node:path'
 import { commitLocation } from '@src/main/git/commit-review'
 import { expect, it, vi } from 'vitest'
 import { createGitActions } from '@src/main/git/git-actions'
+import { windowGitRuns } from '@src/main/ipc/plugins/git/routes/window-git-runs'
 import type { GitFiles } from '@src/main/ports/git-files'
 import { absolutePath } from '@src/shared/brands'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
@@ -24,18 +25,21 @@ function setup(files: Partial<GitFiles> = {}) {
   const spawn = vi.spyOn(pty.port, 'spawn').mockImplementation(() => {
     throw new Error('Nach Abbruch darf kein Prozess starten')
   })
-  const actions = createGitActions({
-    cli,
-    files: {
-      kind: async (at) => (at === '/repo/.git' ? 'directory' : undefined),
-      readText: async () => undefined,
-      ...files
-    },
-    visible: { pty: pty.port, gitTerminal: async () => ({ file: 'git', args: [], env: {}, name: 'git' }) },
-    refresh: vi.fn(),
-    platform: 'posix',
-    paths: path.posix
-  })
+  const actions = windowGitRuns(
+    createGitActions({
+      authorize: async () => ({ dispose: () => undefined }),
+      cli,
+      files: {
+        kind: async (at) => (at === '/repo/.git' ? 'directory' : undefined),
+        readText: async () => undefined,
+        ...files
+      },
+      visible: { pty: pty.port, gitTerminal: async () => ({ file: 'git', args: [], env: {}, name: 'git' }) },
+      refresh: vi.fn(),
+      platform: 'posix',
+      paths: path.posix
+    })
+  )
   return { cli, actions, spawn, pty }
 }
 
@@ -248,19 +252,22 @@ it('P1-E: Nach dem Auflösen des Git-Programms den Checkout erneut prüfen', asy
     directoryId: async (at: string) => at + revision
   }
   const pty = fakePtyPort()
-  const actions = createGitActions({
-    cli: fakeGitCli(),
-    files,
-    visible: {
-      pty: pty.port,
-      gitTerminal: async () => {
-        revision++
-        return { file: 'git', args: [], env: {}, name: 'git' }
-      }
-    },
-    refresh: vi.fn(),
-    platform: 'posix'
-  })
+  const actions = windowGitRuns(
+    createGitActions({
+      authorize: async () => ({ dispose: () => undefined }),
+      cli: fakeGitCli(),
+      files,
+      visible: {
+        pty: pty.port,
+        gitTerminal: async () => {
+          revision++
+          return { file: 'git', args: [], env: {}, name: 'git' }
+        }
+      },
+      refresh: vi.fn(),
+      platform: 'posix'
+    })
+  )
   expect(await actions.run(root, { kind: 'fetch' }, caller)).toMatchObject({ reason: 'refused' })
   expect(pty.spawned).toEqual([])
 })
