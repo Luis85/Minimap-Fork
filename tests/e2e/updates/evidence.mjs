@@ -101,7 +101,8 @@ export async function cleanup(action) {
   try {
     await action()
   } catch (error) {
-    const reason = ['ENOENT', 'EACCES', 'EBUSY', 'EPERM', 'ENOTEMPTY'].includes(error?.code) ? error.code : 'Fehler'
+    const code = error instanceof Error && 'code' in error && typeof error.code === 'string' ? error.code : ''
+    const reason = ['ENOENT', 'EACCES', 'EBUSY', 'EPERM', 'ENOTEMPTY'].includes(code) ? code : 'Fehler'
     console.warn('Update-Probe, Aufräumen fehlgeschlagen:', reason)
   }
 }

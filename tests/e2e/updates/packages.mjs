@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { accessSync, copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { cleanup } from './evidence.mjs'
 import { parse, stringify } from 'yaml'
 import { builderArgs, packageFileName } from '../../../scripts/lib/ci-package.mjs'
 import { copyUpdateFiles } from '../../../scripts/lib/update-files.mjs'
@@ -43,7 +44,7 @@ function abortableInstaller(folder) {
 }
 
 /** Eine Kopie der Baukonfiguration im temporären Ordner. Kein Umschalter im Produkt. */
-export function buildPackages({ folder, profile, project, url }) {
+export async function buildPackages({ folder, profile, project, url }) {
   const config = parse(readFileSync('electron-builder.yml', 'utf8'))
   config.publish = { provider: 'generic', url, useMultipleRangeRequest: false }
   // Unveränderter Ausschnitt aus https://github.com/MichaelKayos/Minimap/releases.atom,
@@ -81,8 +82,8 @@ export function buildPackages({ folder, profile, project, url }) {
       rmSync(output, { recursive: true, force: true })
     }
   } finally {
-    rmSync(entry, { force: true })
-    rmSync(setup, { force: true })
+    await cleanup(() => rmSync(entry, { force: true }))
+    await cleanup(() => rmSync(setup, { force: true }))
   }
   return { ...packages, target }
 }

@@ -1,5 +1,6 @@
 // Nur auf dem frischen CI-Rechner. Die Paketprobe nutzt die echten Installer und ihren Cache.
 import assert from 'node:assert/strict'
+import { once } from 'node:events'
 import { execFileSync, spawn } from 'node:child_process'
 import {
   copyFileSync,
@@ -98,6 +99,7 @@ async function ended(child) {
 async function launch(exe, action, probe) {
   const child = spawn(exe, [], { env: { ...env, TEST_UPDATE_ACTION: action }, stdio: 'inherit' })
   try {
+    await once(child, 'spawn')
     await probe(child)
     await ended(child)
   } catch (error) {
@@ -292,7 +294,7 @@ const feed = await startFeed(async () => {
   await gate.current?.promise
 })
 try {
-  const packages = buildPackages({ folder, project, profile, url: feed.url })
+  const packages = await buildPackages({ folder, project, profile, url: feed.url })
   const next = dirname(packages.new)
   feed.serve(next, true)
   await run(packages.local, () => signal('local'))
@@ -392,6 +394,7 @@ async function claudeServer(exe) {
     answer += data
   })
   try {
+    await once(session, 'spawn')
     await waitFor(
       'Claude mit MCP-Server minimap',
       () => answer.includes('Rauchzeichen') && /MCP verbunden \d+\r?\n/.test(answer)
