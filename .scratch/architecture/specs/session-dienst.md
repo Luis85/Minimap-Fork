@@ -105,4 +105,4 @@ Je Aufrufer ist das ein Kriterium in sessions/106 und 107.
 
 ## Offen
 
-Ist die Registerdatei nicht beschreibbar, startet nach diesem Entwurf nichts mehr. Heute läuft es dann ohne Speichern weiter. Der Nutzer entscheidet; Empfehlung: nichts Neues starten, den Grund nennen, Laufendes läuft weiter. Nur sessions/105 hängt davon ab.
+Ist die Registerdatei nicht beschreibbar, startet nichts Neues, der Grund steht als Satz da, und laufende Chats arbeiten weiter (E403).

@@ -518,6 +518,7 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E400 | Löscht oder archiviert der Nutzer einen arbeitenden Chat, fragt Minimap einmal, hält ihn an und löscht oder archiviert erst dann. Lässt er sich nicht anhalten, geschieht nichts (sessions/126, sessions/115). | Nutzer, 28.12. (beim Architekten, Auswahl) | neu |
 | E401 | Startet ein Terminal ohne ersten Prompt, zählt der Start des Programms als erstes Senden (sessions/111). | Nutzer, 28.12. (beim Architekten, Auswahl) | neu |
 | E402 | Bei Ollama geht das Gespräch beim Löschen des Chats mit (sessions/126). | Nutzer, 28.12. (beim Architekten, Auswahl) | neu |
+| E403 | Der Entwurf des Session-Dienstes gilt ([session-dienst.md](session-dienst.md)). Kann Minimap einen neuen Chat nicht auf der Platte vermerken, startet er nicht, und der Grund steht als Satz da. Laufende Chats arbeiten weiter (sessions/105). | Nutzer, 28.12. (beim Architekten, „ok“) | neu |
 
 ## Schichten
 
