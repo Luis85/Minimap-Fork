@@ -1,1 +1,1 @@
-(2026-12-28 17:11 UTC) Koordination 470e0c6009. Alle 76 Regeldateien bestanden und alle vier CI-Befunde grün. Gesamt 2142/2143 vor zusätzlicher Korrektur eines verspäteten Download-Ereignisses, jetzt eigener Test und Nachlauf auf a877b0a2a1. Windows real läuft erst in der nächsten CI.
+(2026-12-28 17:49 UTC) Koordination 1e43cf1cac. Updates 03 inkl. Crashpad 5a7665be91 geliefert, CI angefragt. Updates 04 mit neuer Anzeige 81/81 und Typen grün. Unbenutzten Export aus quality:static entfernt, Prüflauf wiederholt. 05, 06 und Release-Ablauf lokal.
