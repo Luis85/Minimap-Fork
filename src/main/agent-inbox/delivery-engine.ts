@@ -11,6 +11,7 @@ import { createMigration } from './migration'
 import { createSteadyClock } from './steady-clock'
 import { DeliveryInput } from './delivery-input'
 import { deliveryProviders } from './delivery-providers'
+import { createReprojection } from './delivery-reprojection'
 import {
   liftsLimit,
   createDeliverySelection,
@@ -46,6 +47,7 @@ export class DeliveryEngine {
   private input = emptyInput
   private revision = 0
   private readonly select: ReturnType<typeof createDeliverySelection>
+  private readonly projection: ReturnType<typeof createReprojection>
   private enabled = false
   private lastThread: string | undefined
   private reportedStuck = ''
@@ -79,14 +81,9 @@ export class DeliveryEngine {
       () => runtime.elapsed?.() ?? runtime.now()
     )
     this.now = this.clock.now
-    this.select = createDeliverySelection({
-      root,
-      journal,
-      runtime,
-      input: () => this.input,
-      enabled: () => this.enabled,
-      now: this.now
-    })
+    const parts = { root, journal, runtime, input: () => this.input, enabled: () => this.enabled, now: this.now }
+    this.select = createDeliverySelection(parts)
+    this.projection = createReprojection(parts, { changed: () => this.changed(), refresh: () => this.refresh() })
     this.providers = deliveryProviders(runtime, root, () => this.changed())
     this.controls = createDeliveryControls({
       journal,
@@ -134,7 +131,7 @@ export class DeliveryEngine {
     await this.serial(async () => {
       if (!this.enabled || input !== this.input) return
       await input.reconcile(this.journal, this.runtime.uuid, this.now())
-      await this.reproject()
+      await this.projection.run()
       for (const turn of this.active.values()) {
         const revoked = rowsOf(turn).some((row) => input.revokesDelivery(row, turn.profile, this.journal))
         if (revoked) this.controls.abort(turn, 'shutdown')
@@ -142,13 +139,6 @@ export class DeliveryEngine {
       this.changed()
       await this.pump()
     })
-  }
-
-  private async reproject(managed = true): Promise<void> {
-    const { snapshot, hasCoordinated } = this.input
-    if (!managed || snapshot.checkout === undefined || !hasCoordinated) return
-    if (await this.runtime.dispatch?.reconcile(this.root, snapshot, this.journal, this.now(), this.runtime.uuid))
-      this.changed()
   }
 
   refresh(): Promise<void> {
@@ -166,6 +156,7 @@ export class DeliveryEngine {
 
   suspend(): Promise<void> {
     this.enabled = false
+    this.projection.stop()
     this.window.set(Infinity)
     this.input = emptyInput
     for (const turn of this.active.values()) this.controls.abort(turn, 'shutdown')
@@ -184,8 +175,10 @@ export class DeliveryEngine {
   }
 
   private async saveChanges(change: Parameters<DeliveryJournal['append']>[0]): Promise<DeliveryCommandResult> {
-    if (!(await this.journal.append(change))) return { reason: 'unavailable' }
+    const saved = await this.journal.append(change)
+    // Auch gescheitert ist es ein neuer Stand: Ohne ihr Journal beginnt die Zustellung nichts mehr.
     this.changed()
+    if (!saved) return { reason: 'unavailable' }
     await this.pump()
     return { ok: true }
   }
@@ -211,7 +204,7 @@ export class DeliveryEngine {
 
   private hasCapacity(): boolean {
     return (
-      this.enabled &&
+      this.select.open() &&
       this.input.checkout !== undefined &&
       this.journal.available &&
       !this.journal.settings.paused &&
@@ -233,7 +226,7 @@ export class DeliveryEngine {
       account
     })
     // Den Grund, etwa einen belegten Empfänger, kennt nur der gemeinsame Anspruch.
-    if (!reservation) return this.reproject(!!row.managed)
+    if (!reservation) return row.managed ? this.projection.run() : undefined
     const template = !bound ? await turnTemplate(this.runtime, this.root, profile) : undefined
     const reserved = rowsIn(reservation)
     if (!bound && profile.template && template === undefined) {
@@ -249,7 +242,8 @@ export class DeliveryEngine {
 
   private async canStart(rows: DeliveryRecord[], profile: AgentProfile, bound?: SessionId): Promise<boolean> {
     if (bound && (await this.runtime.sessionBusy?.(bound).catch(() => true))) return false
-    return this.select.current(rows, profile)
+    // Noch ist nichts reserviert: Nach dem Fortsetzen beginnt der Auftrag von vorn.
+    return !this.select.stopping() && this.select.current(rows, profile)
   }
 
   /** Womit das Bündel läuft, für alle Nachrichten dasselbe; spricht etwas dagegen, warten alle mit dem Grund. */
@@ -332,6 +326,8 @@ export class DeliveryEngine {
     }
     this.lastThread = row.threadId
     this.active.set(row.id, turn)
+    // Reserviert ist er schon: Er endet wie jeder abgebrochene Turn, mit seiner Quittung.
+    if (this.select.stopping()) this.controls.cancel(turn)
     this.changed()
     const expire = () => {
       if (turn.stop) return
@@ -401,7 +397,7 @@ export class DeliveryEngine {
 
   private async finish(turn: ActiveTurn, outcome: TurnOutcome, profile: AgentProfile, items: Bundle): Promise<void> {
     const session = endedSession(turn, outcome)
-    const running = this.select.running(turn)
+    const running = this.select.finishing(turn)
     if (!running) return
     const row = { ...leading(running), ...session }
     const members = running.slice(0, -1).map((member) => ({ ...member, ...session }))

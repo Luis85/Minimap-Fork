@@ -66,23 +66,26 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
       if (!((await leaveGuards.get(pane)?.()) ?? true)) return false
     return true
   }
+  /** Eine Ansicht mit Wächter, die nicht sagt, ob sie Ungespeichertes hat, wird gefragt. */
+  const mayBeUnsaved = (pane: PaneId): boolean => leaveGuards.has(pane) && (unsavedChecks.get(pane)?.() ?? true)
   // Auch Fenster schließen und App beenden fragen die Canvas, nicht nur die Wege im Hauptbereich.
-  editing.addLeaveCheck(() => mayLeave('all'))
+  editing.addLeaveCheck(
+    () => mayLeave('all'),
+    () => [...leaveGuards.keys()].some(mayBeUnsaved)
+  )
   /** Ob in einem der Felder Ungespeichertes steht: eine Datei mit Änderungen oder eine Canvas. Dann fragt `confirm`. */
   function hasUnsaved(panes: readonly PaneId[]): boolean {
     if (!panes.length) return false
-    // Eine Ansicht mit Wächter, die nicht sagt, ob sie Ungespeichertes hat, wird gefragt.
-    return (
-      editing.hasUnsaved(panes) || panes.some((pane) => leaveGuards.has(pane) && (unsavedChecks.get(pane)?.() ?? true))
-    )
+    return editing.hasUnsaved(panes) || panes.some(mayBeUnsaved)
   }
 
   /**
    * Die Felder `panes` gehen, etwa bei Zurück und Vor (app-rahmen/44): erst jede
    * Canvas, dann jede Datei mit Änderungen, einzeln. `false`: „Abbrechen“.
+   * Verworfen wird nur, wenn der Weg dann noch ginge (`goes`).
    */
-  async function confirm(panes: PaneScope): Promise<boolean> {
-    return (await mayLeave(panes)) && (await editing.confirmLeave(panes))
+  async function confirm(panes: PaneScope, goes?: () => boolean): Promise<boolean> {
+    return (await mayLeave(panes)) && (await editing.confirmLeave(panes, goes && { goes }))
   }
 
   /** Bereitet alle Abgänge vor. Die Canvas meldet eine eigene Entscheidung an. */

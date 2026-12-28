@@ -126,12 +126,12 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
     for (const system of ['linux', 'windows']) expect(e2e[system]?.with?.['screenshots'], system).toBeUndefined()
   })
 
-  it('misst Coverage nur unter Linux: in drei Teilen, die der Sammeljob für fallow zusammenführt (testarchitektur/72)', () => {
+  it('misst Coverage nur unter Linux: in vier Teilen, die der Sammeljob für fallow zusammenführt (testarchitektur/72)', () => {
     expect(runs(checks).filter(([, run]) => /npm (test|run test:(shard|merge))\b|--coverage/.test(run))).toEqual([
-      ['unit', 'npm run test:shard -- ${{ matrix.teil }}/3'],
+      ['unit', 'npm run test:shard -- ${{ matrix.teil }}/4'],
       ['coverage', 'npm run test:merge']
     ])
-    expect(checks['unit']?.strategy).toEqual({ 'fail-fast': false, matrix: { teil: [1, 2, 3] } })
+    expect(checks['unit']?.strategy).toEqual({ 'fail-fast': false, matrix: { teil: [1, 2, 3, 4] } })
     expect(runList(checks, 'coverage')).toEqual([
       'npm run test:merge',
       'npm run quality:health',
@@ -157,6 +157,7 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
       'npm run build',
       'sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0',
       'node tests/autopilot-cli/linux.mjs',
+      'npm run test:kern',
       'npm run budget',
       // Der statische Build des Piloten der Clickdummy-Werkbank (user-interface/16, 17): Bricht eine Komponente ihn, scheitert er.
       'npm run clickdummy:build -- hotkeys-anzeigen/uebersicht --app',
@@ -171,7 +172,7 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
   })
 
   it('prüft Node 26 mit Typen und Unit-Tests ohne Coverage, im Pull Request nur bei neuen Abhängigkeiten', () => {
-    expect(runList(checks, 'node26')).toEqual(['npm run typecheck', 'npx vitest run'])
+    expect(runList(checks, 'node26')).toEqual(['npm run typecheck', 'npx vitest run --shard="$TEIL/$TEILE"'])
     expect(checks['node26']?.steps.find(({ uses }) => uses === './.github/actions/setup')?.with).toEqual({
       'node-version': 26
     })

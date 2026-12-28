@@ -1,5 +1,6 @@
 /** Die laufende Freigabe: ihr Beginn und Ende, Eingaben an native Chats und die Verwaltung der Geräte. */
-import { it, expect, vi } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+import { pairOne } from '@tests/support/device-stock'
 import { shared, shareable } from './computer'
 
 /** Eine laufende Freigabe und ein Chat in `/root` mit einem Auftrag. */
@@ -22,7 +23,7 @@ it('trennt Nachrichten auch bei gleichem Stand und nimmt nach dem Ende nichts me
   const sequence = first!.sequence
   expect(await Promise.all([chat.send(id, 'Weiter', sequence), chat.send(id, 'Doppelt', sequence)])).toEqual([
     { value: true },
-    { reason: 'busy' }
+    { reason: 'changed' }
   ])
   expect((await chat.read(id))?.turns.at(-1)?.prompt).toBe('Weiter')
   expect((await chat.read(other.id))?.turns.at(-1)?.prompt).toBe('Zwei')
@@ -65,29 +66,21 @@ it('bindet Antworten an Gerät, Lauf, Anfrage und Aktion und meldet den Abschlus
   const changed = vi.fn()
   const watch = chat.watch(id, changed)
   try {
+    await vi.waitFor(() => expect(changed).toHaveBeenCalled())
+    changed.mockClear()
     expect(await chat.act(answer, () => false)).toEqual({ reason: 'gone' })
     expect(await chat.act({ ...answer, actionId: 'anders' }, () => true)).toEqual({ reason: 'changed' })
     expect(await chat.act({ ...answer, decision: 'approve' }, () => true)).toEqual({ reason: 'failed' })
     expect(await chat.act(answer, () => true)).toEqual({ value: true })
-    expect(changed).toHaveBeenCalled()
+    await vi.waitFor(() => expect(changed).toHaveBeenCalled())
     expect(await chat.act(answer, () => true)).toEqual({ reason: 'changed' })
   } finally {
     watch.dispose()
   }
 })
 
-it('verwaltet Geräte und liest auch einen neuen Chat ohne bisherigen Auftrag', async () => {
-  const { chat, shares, open, server, id } = await share()
-  const { invite, manage } = server
-  const device = crypto.randomUUID()
-  await shares.change({ enabled: true, invite: true })
-  await shares.change({ enabled: true, device, control: true })
-  expect(invite).toHaveBeenCalledOnce()
-  expect(manage).toHaveBeenLastCalledWith(device, { control: true })
-  await shares.change({ enabled: true, device, start: false })
-  expect(manage).toHaveBeenLastCalledWith(device, { start: false })
-  await shares.change({ enabled: true, device })
-  expect(manage).toHaveBeenLastCalledWith(device, undefined)
+it('liest auch einen neuen Chat ohne bisherigen Auftrag', async () => {
+  const { chat, open, id } = await share()
   await open()
   const fresh = (await chat.list()).find((row) => row.id !== id)!
   expect(await chat.read(fresh.id)).toMatchObject({ status: 'free', turns: [] })
@@ -110,4 +103,98 @@ it('beobachtet die Sessions von der Freigabe bis zu ihrem Ende, auch wenn sie ni
   await shares.change({ enabled: true })
   expect(keepWatching).toHaveBeenCalledTimes(2)
   expect(ended).toHaveBeenCalledTimes(2)
+})
+
+describe('Geräte verwalten', () => {
+  /** Eine Freigabe mit einem gekoppelten Gerät. */
+  async function withDevice(on = true) {
+    const parts = shareable()
+    await parts.stock.devices.start()
+    const token = await pairOne(parts.stock.devices)
+    if (on) await parts.shares.change({ enabled: true })
+    return { ...parts, token, device: parts.stock.devices.list()[0]!.id }
+  }
+
+  it('geht auch, während Remote Control aus ist: auflisten, Rechte ändern, entfernen', async () => {
+    const { shares, host, device, token, stock } = await withDevice(false)
+    const off = { enabled: false }
+    expect(await shares.change({ enabled: true, inspect: true })).toMatchObject({
+      reason: 'off',
+      devices: [{ id: device, name: 'iPhone', control: false, start: false }]
+    })
+    expect(await shares.change({ ...off, device, control: true })).toMatchObject({ devices: [{ control: true }] })
+    expect(stock.devices.recognize(token)).toMatchObject({ control: true })
+    expect(await shares.change({ ...off, device, control: false })).toMatchObject({ devices: [{ control: false }] })
+    expect(stock.devices.recognize(token)).toMatchObject({ control: false })
+    expect(await shares.change({ ...off, device })).toEqual({ reason: 'off' })
+    expect(stock.devices.recognize(token)).toBeUndefined()
+    // Ein zweiter Klick aus einem anderen Fenster ist kein Fehler.
+    expect(await shares.change({ ...off, device })).toEqual({ reason: 'off' })
+    expect(host).not.toHaveBeenCalled()
+  })
+
+  it('entfernt alle auch bei ausgeschalteter Freigabe', async () => {
+    const { shares, stock } = await withDevice(false)
+    expect(await shares.change({ enabled: false, forget: true })).toEqual({ reason: 'off' })
+    expect(stock.file.stored).toEqual([])
+  })
+
+  it('beendet beim Entfernen aller zuerst den Server samt offenem Code, dann gelten die Geräte nicht mehr', async () => {
+    const { shares, server, stock } = await withDevice()
+    server.dispose.mockImplementation(() => expect(stock.devices.any()).toBe(true))
+    expect(await shares.change({ enabled: false, forget: true })).toEqual({ reason: 'off' })
+    expect(server.dispose).toHaveBeenCalledExactlyOnceWith('forgotten')
+    expect(stock.devices.any()).toBe(false)
+  })
+
+  it('gleicht bei jedem Einschalten ab, bevor der Server beginnt, und nennt, was nicht gilt', async () => {
+    const { shares, host, server, stock, device } = await withDevice()
+    await shares.change({ enabled: false })
+    const foreign = crypto.randomUUID()
+    stock.file.stored = [
+      { ...stock.file.stored[0]!, control: true },
+      { ...stock.file.stored[0]!, id: foreign }
+    ]
+    host.mockImplementation(async (_chat, devices) => {
+      expect(stock.devices.notices()).toHaveLength(2)
+      expect(devices.any()).toBe(true)
+      return server
+    })
+    expect(await shares.change({ enabled: true })).toMatchObject({
+      url: expect.any(String),
+      devices: [{ id: device, control: false }],
+      notices: [
+        { kind: 'right', device },
+        { kind: 'unpaired', device: foreign }
+      ]
+    })
+    expect(host).toHaveBeenCalledTimes(2)
+  })
+
+  it('beginnt keinen Server, wenn der Nutzer während des Abgleichs wieder ausschaltet', async () => {
+    const { shares, host } = await withDevice(false)
+    const starting = shares.change({ enabled: true })
+    expect(await shares.change({ enabled: false })).toMatchObject({ reason: 'off' })
+    expect(await starting).toMatchObject({ reason: 'off' })
+    expect(host).not.toHaveBeenCalled()
+  })
+
+  it('nennt ein Recht, das sich nicht festhalten ließ, nicht gegeben und lässt die Freigabe laufen', async () => {
+    const { shares, stock, device } = await withDevice()
+    stock.breakDisk()
+    expect(await shares.change({ enabled: true, device, control: true })).toMatchObject({
+      reason: 'right-not-granted',
+      devices: [{ control: false }]
+    })
+    stock.breakDisk(false)
+    stock.file.failWrites = true
+    expect(await shares.change({ enabled: true, device, start: true })).toMatchObject({ reason: 'right-not-granted' })
+    expect(await shares.change({ enabled: true, inspect: true })).toHaveProperty('url')
+  })
+
+  it('lädt auf Klick ein weiteres Gerät ein', async () => {
+    const { shares, server } = await withDevice()
+    expect(await shares.change({ enabled: true, invite: true })).toMatchObject({ code: 'test', remembered: true })
+    expect(server.invite).toHaveBeenCalledOnce()
+  })
 })

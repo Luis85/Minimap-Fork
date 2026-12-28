@@ -1,13 +1,11 @@
+import type { NativeExtras } from './native-extras'
 import { isClaudeInstance } from '../../shared/accounts/instance'
-import type { ProjectStop } from '../../shared/cli-calls/types'
 import { createRunLogs } from './native-run-logs'
 import type { HandoffRequest } from '../../shared/sessions/native-handoff'
 import type { NativeDraftWrite } from '../../shared/sessions/native-draft'
 import { independentReview } from './independent-review'
 import { randomUUID } from 'node:crypto'
 import { is, parse } from 'valibot'
-import type { InventoryReader } from '../ports/native-inventory'
-import type { FolderFactsReader } from '../ports/native-folder-facts'
 import { folderFactsOf } from './native-folder-facts'
 import { inventoryProvider, type Inventory } from '../../shared/sessions/native-inventory'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
@@ -18,51 +16,47 @@ import { nativeAccess } from './native-access'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
-import type { NativeIndex } from '../ports/native-index'
 import type { NativeHistory } from '../ports/native-history'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
+import { availableDecisions } from './native-recovery'
+import { fileContent } from './native-context'
+import { startNative } from './start-native'
 import { nativeOverview } from './native-overview'
 import { nativeArchive } from './native-archive'
 import { nativeFolderWork } from './native-folder-work'
 import { nativeFolderCatalog } from './native-folder-catalog'
 import { nativeCheckpoints } from './native-persistence'
-import { createSessionOwnership } from '../providers'
+import type { SessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeObservers } from './native-observer'
-import type { SessionEventSource } from './session-events'
-import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { newEntry, restored, retainTimings, type NativeEntry, type NativeSeed } from './native-store'
 
 type Current = NativeEntry['conversation']
 type Registry = Map<SessionId, NativeConversation>
-/** Was nur der Zusammenbau und einzelne Tests mitgeben: Index, Inventar, Ordnerangaben (57), die Quelle `session.*`. */
-interface NativeExtras {
-  index?: NativeIndex | undefined
-  readInventory?: InventoryReader | undefined
-  readFolderFacts?: FolderFactsReader | undefined
-  sessions?: Pick<SessionEventSource, 'watchNative'> | undefined
-  /** Die Texte des Katalogs für die unabhängige Prüfung (cli-aufrufe/16). */
-  promptText?: PromptTextOf | undefined
-  /** Anbieter, die zur Laufzeit kommen und gehen: die weiteren Konten (mehrere-konten/04). */
-  laterProvider?: ((id: string) => NativeAgentProvider | undefined) | undefined
-  /** Warum das Konto im Projekt nicht gilt; nur für den Grund einer Ablehnung (mehrere-konten/19). */
-  accountStop?: ((root: string, instanceId: string, cwd?: string) => ProjectStop | undefined) | undefined
-}
-
 export function createNativeSessions(
   store: NativeHistory,
   primary: NativeAgentProvider,
   folders: NativeFolders,
-  files?: Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list'>>,
-  allows?: (root: string, use: ProviderUse, cwd?: string) => boolean,
-  ownership = createSessionOwnership(),
+  files: (Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list'>>) | undefined,
+  allows: ((root: string, use: ProviderUse, cwd?: string) => boolean) | undefined,
+  ownership: SessionOwnership,
   others: NativeAgentProvider[] = [],
-  { index, readInventory, readFolderFacts, sessions, promptText, laterProvider, accountStop }: NativeExtras = {}
+  {
+    index,
+    readInventory,
+    readFolderFacts,
+    sessions,
+    sessionRegister,
+    promptText,
+    laterProvider,
+    accountStop
+  }: NativeExtras = {}
 ) {
   const observers = nativeObservers()
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id) ?? laterProvider?.(id)
-  const { accessFor, refusalFor, accessOf, permittedOptions } = nativeAccess(allows, accountStop, () => disposed)
+  const access = nativeAccess(allows, accountStop, () => disposed, providerFor)
+  const { accessFor, refusalFor, accessOf, permittedOptions, gitAllowed } = access
   let loaded: NativeReply<Registry> | undefined
   let disposed = false
 
@@ -81,7 +75,11 @@ export function createNativeSessions(
   // bleibt er lesbar, reconnectThread verweigert eine abweichende Anbieter-ID.
   const restore = (entry: NativeEntry): NativeConversation =>
     conversationOf(
-      restored(entry),
+      entry.conversation.snapshot.phase === 'active' &&
+        entry.conversation.snapshot.pending.length &&
+        providerFor(entry.conversation.snapshot.providerId)?.recover
+        ? entry
+        : restored(entry),
       providerFor(entry.conversation.snapshot.providerId) ?? primary,
       save,
       folders,
@@ -109,12 +107,14 @@ export function createNativeSessions(
       return 'reason' in all ? all : { value: Array.from(all.value.values(), (item) => item.entry) }
     },
     save,
-    unsaved
+    unsaved,
+    sessionRegister
   )
 
   // Was der Anbieter selbst zur Session hält, geht mit ihrem Verlauf (Ollama: der volle Kontext, G10).
   const changed = (root: AbsolutePath) => overview.changed(root)
   const forgotten = (id: SessionId, item: NativeConversation) => {
+    sessionRegister?.forget(id)
     const { providerId, threadId } = item.entry.conversation.snapshot
     void providerFor(providerId)?.forget?.(id, threadId)
   }
@@ -137,20 +137,6 @@ export function createNativeSessions(
     return found?.entry.environment === root ? { value: found } : { reason: 'missing' }
   }
 
-  function gitAllowed(item: NativeConversation, writing: boolean) {
-    const { environment, cwd } = item.entry
-    const instanceId = item.snapshot.providerId
-    if (disposed || !providerFor(instanceId)) return false
-    return (
-      !allows ||
-      allows(
-        environment,
-        // Git braucht das Konto nicht: Es geht auch in einem ausgeschalteten (D20).
-        { instanceId, kind: 'native', git: true, profile: writing ? 'approval' : 'read-only', existing: true },
-        cwd
-      )
-    )
-  }
   async function inventory(item: NativeConversation): Promise<NativeReply<Inventory>> {
     const id = item.snapshot.providerId
     if (!readInventory || !is(inventoryProvider, id) || !providerFor(id)) return { reason: 'unsupported' }
@@ -375,12 +361,23 @@ export function createNativeSessions(
   }
   return {
     name: 'native.stop',
+    availableDecisions,
+    fileContent,
+    async sendTurn(
+      root: AbsolutePath,
+      draft: Parameters<typeof startNative>[1],
+      options: Parameters<typeof startNative>[2]
+    ) {
+      const found = find(root, draft.sessionId)
+      return 'reason' in found ? found : startNative(found.value, draft, options)
+    },
     observe: observers.observe,
     review: independentReview(
       providerFor,
       files,
       (root, use, cwd) => !disposed && !!allows?.(root, use, cwd),
-      promptText
+      promptText,
+      sessionRegister
     ),
     shutdown,
     stop,

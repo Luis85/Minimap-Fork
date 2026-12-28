@@ -96,10 +96,10 @@ type Failed<R extends string> = { ok: false; reason: R; gitMessage?: string }
 type Details = ({ ok: true } & WorktreeDetails) | { ok: false; reason: WorktreeDetailsReason }
 
 /** Der Worktree eines Tickets aus einem frischen `git worktree list` (always-on-agents/03), oder warum nicht. */
-type TicketWorktree = string | { reason: 'worktree-missing' | 'git-unavailable' } | undefined
+type TicketWorktree = string | { reason: 'worktree-missing' | 'worktrees-unreadable' | 'git-unavailable' } | undefined
 
 export interface GitWorktrees {
-  /** Die Ordner der Worktrees der Umgebung, solange ein Fenster sie beobachtet, dazu gerade angelegte. */
+  /** Die Ordner der Worktrees der Umgebung, solange ihr ein Fenster oder ein Dienst folgt, dazu gerade angelegte. */
   rootsOf(environmentPath: string): readonly string[]
   /** Die entfernten Worktrees der Umgebung: Ihre Sessions gehören weiter zu ihr. */
   removedOf(environmentPath: string): string[]
@@ -107,13 +107,21 @@ export interface GitWorktrees {
   reserveShellFolder(cwd: string): Disposable | undefined
   reserveWorktreeShell(path: string): Promise<Disposable | undefined>
   linkedFolders(root: string): Promise<string[]>
+  /** Jeder Worktree; `undefined`, wenn das gerade offen ist (worktree-management/36). Dann heißt Fehlen nicht „keiner“. */
+  everyLinkedFolder(root: string): Promise<string[] | undefined>
   /** Die Arbeitsordner der Sessions der Umgebung haben sich geändert: Die Beobachter sehen gleich nach. */
   sessionsChanged(environmentPath: string): void
   noteUsed(environmentPath: string, path: string): void
   /** Die zuletzt gemeldeten Worktrees je Umgebung, für Board und Autopilot. */
   viewsOf(environmentPath: string): readonly ViewWithChanges[]
   hasViews(environmentPath: string): boolean
+  /** Fehlt in `viewsOf` ein bekannter Worktree, nur weil Git nicht jeden nannte (worktree-management/36)? */
+  viewsIncomplete(environmentPath: string): boolean
   onViewsChanged(listener: (environmentPath: string) => void): Disposable
+  /** Liest und beobachtet die Worktrees der Umgebung, auch ohne Fenster, bis `dispose` (workflow-board/71). */
+  follow(environmentPath: string): Disposable
+  /** Wartet den ersten Blick ab, wenn der Umgebung jemand folgt; danach sagt `hasViews`, ob er gelang. */
+  looked(environmentPath: string): Promise<void>
   create(
     environmentPath: string,
     request: NewWorktreeRequest,

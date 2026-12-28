@@ -9,6 +9,8 @@
  */
 import { addedFilePatch, BINARY_PATCH, cappedPatch, MAX_DIFF_LINES, MAX_PATCH_BYTES } from '../../shared/git/diff-lines'
 import type { GitPatch } from '../../shared/git/git-bar'
+import type { CREDENTIAL_FILE } from '../../shared/credential-files'
+import { checkoutFolderOf } from '../../shared/git/git-location'
 import {
   changedFilesOf,
   MAX_DETAIL_FILES,
@@ -17,13 +19,15 @@ import {
 } from '../../shared/git/worktree-details'
 import type { WorktreeDiff, WorktreeDiffReason, WorktreeDiffTarget } from '../../shared/git/worktree-diff'
 import type { WorktreeEntry } from '../../shared/git/worktree-output'
+import { pathRulesFor } from '../platform'
 import type { GitRun } from '../ports/git-cli'
 import type { WorktreeCommits } from './worktree-commits'
 import { findWorktree, type CleanUpSources } from './worktree-cleanup'
+import { credentialRefusal } from './covered-files'
 import { rangeOf, uncommittedIn } from './worktree-details'
 import type { WorktreeMemory } from './worktree-memory'
 
-type Refused = { ok: false; reason: WorktreeDiffReason }
+type Refused = { ok: false; reason: WorktreeDiffReason | typeof CREDENTIAL_FILE }
 type WorktreeDiffResult = ({ ok: true } & WorktreeDiff) | Refused
 type Commits = Pick<WorktreeCommits, 'commitContent'>
 type Memory = Pick<WorktreeMemory, 'recall'>
@@ -52,7 +56,7 @@ async function branchDiff(
   environmentPath: string,
   path: string,
   found: Found,
-  { cli }: CleanUpSources,
+  { cli, open, credentials }: CleanUpSources,
   memory: Memory
 ): Promise<WorktreeDiffResult> {
   const range = rangeOf(environmentPath, found, memory)
@@ -60,8 +64,11 @@ async function branchDiff(
   if (!range) return refuse('unlisted')
   const listed = changedFilesOf(await cli.changedFiles(environmentPath, range.base, range.tip))
   if (!listed) return refuse('git')
-  const file = listed.slice(0, MAX_DETAIL_FILES).find((one) => one.path === path)
+  const seen = open ? await open(listed) : listed
+  const file = seen.slice(0, MAX_DETAIL_FILES).find((one) => one.path === path)
   if (!file) return refuse('unlisted')
+  const refusal = await credentialRefusal(file, listed, credentials)
+  if (refusal) return refusal
   const against = { base: range.base, branch: range.tip }
   return committedResult(file, await cli.fileDiff(environmentPath, against, pathsOf(file)), range)
 }
@@ -72,13 +79,15 @@ async function commitDiff(
   worktree: string,
   hash: string,
   path: string,
-  { cli }: CleanUpSources,
+  { cli, credentials }: CleanUpSources,
   commits: Commits
 ): Promise<WorktreeDiffResult> {
   const content = await commits.commitContent(environmentPath, worktree, hash)
   if (!content.ok) return content
   const file = content.files.find((one) => one.path === path)
   if (!file) return refuse('unlisted')
+  const refusal = await credentialRefusal(file, content.files, credentials)
+  if (refusal) return refusal
   return committedResult(file, await cli.commitPatch(environmentPath, hash, pathsOf(file)), null)
 }
 
@@ -91,19 +100,28 @@ async function untrackedPatch(folder: string, path: string, files: CleanUpSource
   return { patch, truncated: truncated || start.truncated }
 }
 
-/** Eine offene Änderung: die Arbeitskopie im Ordner gegen `HEAD`. */
+/** Eine offene Änderung: die Arbeitskopie im Ordner gegen `HEAD`. `folder` ist der oberste Ordner des Checkouts. */
 async function uncommittedDiff(folder: string, path: string, sources: CleanUpSources): Promise<WorktreeDiffResult> {
   const listed = await uncommittedIn(folder, sources)
   if (!listed) return refuse('git')
   const file = listed.find((one) => one.path === path)
   // Ein ganz neuer Ordner (`name/`) steht als Ganzes in der Liste, ohne Diff.
   if (!file || file.path.endsWith('/')) return refuse('unlisted')
+  const refusal = await credentialRefusal(file, listed, sources.credentials)
+  if (refusal) return refusal
   const untracked = file.change === 'untracked'
   const patch = untracked
     ? await untrackedPatch(folder, file.path, sources.files)
     : patchOf(await sources.cli.fileDiff(folder, 'HEAD', pathsOf(file)))
   if (!patch) return refuse(untracked ? 'unreadable' : 'git')
   return { ok: true, ...patch, change: file.change, from: file.from, lines: null, range: null }
+}
+
+/** Dasselbe im Hauptordner. Die Umgebung kann ein Unterordner sein, die Liste nennt Pfade ab dem obersten Ordner. */
+async function mainFolderDiff(environmentPath: string, path: string, sources: CleanUpSources) {
+  const { files, platform } = sources
+  const top = await checkoutFolderOf(environmentPath, files, pathRulesFor(platform)).catch(() => undefined)
+  return uncommittedDiff(top ?? environmentPath, path, sources)
 }
 
 /** Der Diff der Datei `target` in der Umgebung, oder warum es keinen gibt. */
@@ -115,7 +133,7 @@ export async function worktreeDiff(
   commits: Commits
 ): Promise<WorktreeDiffResult> {
   if (worktree === null)
-    return comparison.kind === 'uncommitted' ? uncommittedDiff(environmentPath, path, sources) : refuse('unlisted')
+    return comparison.kind === 'uncommitted' ? mainFolderDiff(environmentPath, path, sources) : refuse('unlisted')
   // Ohne frische Liste: Ein Commit ändert sich nicht, und nur gezeigte gibt es einzeln.
   if (comparison.kind === 'commit')
     return commitDiff(environmentPath, worktree, comparison.hash, path, sources, commits)

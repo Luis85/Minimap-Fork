@@ -11,15 +11,20 @@ import { MCP_ENDPOINT_HOST, type McpEndpointState } from '../../../../shared/mcp
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { endpointAction, portDraftValid, shownTokenLine, tokenLine } from '../../settings/mcp-server-rows'
+import SettingRightsState from '../settings/SettingRightsState.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 
 const props = defineProps<{
   endpoint: McpEndpointState
   withApp: boolean
+  /** „Mit der App starten“ ist unlesbar gespeichert: Er startet nicht, und das steht als Wort da (app-rahmen/133). */
+  withAppUnreadable?: boolean
   port: number
   /** Noch nicht gelesen: Die Zeile steht ganz gekürzt da, „Kopieren“ wartet. */
   token: string | undefined
+  /** Die Datei des Tokens ist unlesbar: Statt der Zeile steht das Wort, es gilt keiner (app-rahmen/143). */
+  tokenUnreadable?: boolean
   /** Verbindungen, die „Token erneuern“ trennt. */
   connections: number
   windows: boolean
@@ -101,6 +106,7 @@ async function copy(): Promise<void> {
         @change="emit('update:withApp', ($event.target as HTMLInputElement).checked)"
       />{{ words.endpoint.withApp }}</label
     >
+    <SettingRightsState v-if="withAppUnreadable" source="strictest" :effect="t.settingsPage.strictest.endpoint" />
     <div class="settings-line" data-setting="mcp-port">
       <label :for="portId">{{ words.endpoint.port }}</label>
       <input
@@ -118,7 +124,8 @@ async function copy(): Promise<void> {
     <small v-if="!valid" :id="hintId" class="field-hint" role="status">{{ words.endpoint.portRange }}</small>
     <div class="token" data-setting="mcp-token">
       <span>{{ words.endpoint.token }}</span>
-      <code class="token-line">{{ shown }}</code>
+      <strong v-if="tokenUnreadable" class="state failed" role="status">{{ words.endpoint.tokenUnreadable }}</strong>
+      <code v-else class="token-line">{{ shown }}</code>
       <span class="control-row">
         <button type="button" class="button" :disabled="token === undefined" @click="copy">
           {{ words.endpoint[copied ?? 'copy'] }}
@@ -133,6 +140,7 @@ async function copy(): Promise<void> {
     v-if="asking"
     v-slot="{ close, answer }"
     once
+    return-focus
     class="modal-dialog question-dialog renew-dialog"
     role="alertdialog"
     aria-labelledby="renew-dialog-title"

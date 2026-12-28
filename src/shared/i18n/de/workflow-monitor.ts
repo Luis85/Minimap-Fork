@@ -3,6 +3,11 @@ export const workflowMonitor = {
   no: 'Nein',
   triggers: {
     title: 'Automatik',
+    /** Das Register der Auslöser ist unlesbar (app-rahmen/143). Der Autopilot der Tickets hängt nicht daran. */
+    unreadable: 'Auslöser der Workflows nicht lesbar. Keiner löst aus.',
+    unreadableShort: 'Nicht lesbar',
+    /** Das Register der Freigaben ist unlesbar (app-rahmen/143). */
+    grantsUnreadable: 'Freigaben der Workflows nicht lesbar. Keine gilt, kein Workflow startet.',
     start: 'Startauslöser',
     wait: 'Ohne Session warten',
     path: 'Projektpfad',
@@ -104,6 +109,12 @@ export const workflowMonitor = {
   approval: 'Freigaben',
   close: 'Schließen',
   retry: 'Erneut versuchen',
+  /** Ein Schritt wartet auf eine benannte Entscheidung; die Antwort eines anderen Laufs zählt nicht (E322). */
+  awaitsAnswer: (decision: string) => `Wartet auf die Antwort zur Entscheidung „${decision}“.`,
+  awaitsNewAnswer: (decision: string) =>
+    `Wartet auf eine neue Antwort zur Entscheidung „${decision}“. Die bisherige gilt nicht für diesen Lauf; unter „Entscheidungen“ lässt sie sich noch einmal freigeben.`,
+  /** Ein Entscheidungsschritt ist abgelehnt, weil die Frage vorher ablief (E332). */
+  deadlinePassed: 'Die Frist der Frage ist abgelaufen. Der Schritt gilt als abgelehnt.',
   unknown: 'Ungeklärt',
   kinds: {
     intercepted: 'Eingriff',
@@ -218,6 +229,8 @@ export const workflowMonitor = {
     budget: 'Budget fehlt oder ist überschritten.',
     duplicate: 'Der Auftrag wurde bereits übernommen.',
     uncertain: 'Die Wirkung muss geprüft werden.',
+    'unsupported-session':
+      'Nichts gesendet: Minimap erkennt die Eingabe dieses Anbieters im Terminal nicht. Wähle im Workflow eine Session von Claude Code oder eine neue Session.',
     invalidDefinition: 'Die Definition ist nicht ausführbar.',
     invalidState: 'Ungültiger Laufstand.',
     unsafeRestart: 'Zuerst offene Wirkungen im Lauf und seinen Teilprozessen klären.',

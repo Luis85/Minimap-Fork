@@ -8,6 +8,11 @@ import type { StoredRead, StoredWrite } from './stored-content'
 /** Die Dateien der App. `settings.json` schreibt nur `createSettings` (`src/main/settings/`, app-rahmen/50). */
 export const APP_FILES = {
   settings: 'settings.json',
+  /** Die Werte der Einstellungsschicht für alle Ordner und je Ordner (app-rahmen/118); nur ihr Adapter liest sie. */
+  settingValues: 'setting-values.json',
+  folderSettings: 'folder-settings.json',
+  /** Die Werte der Geheimnisse, vom System verschlüsselt, je Verweis (app-rahmen/123); nur ihr Adapter liest sie. */
+  secrets: 'secrets.json',
   windowState: 'window-state.json',
   environments: 'environments.json',
   newSession: 'new-session.json',
@@ -25,9 +30,14 @@ export const APP_FILES = {
   workflowPolicy: 'workflow-policy.json',
   workflowRuns: 'workflow-runs.json',
   startedFrom: 'started-from.json',
+  sessionRegister: 'session-register.json',
   nativeSessions: 'native-sessions.json',
+  /** Die letzte Wahl des Besitzers je nativer Session (E329), getrennt, damit eine ältere App ihre Chats weiter liest. */
+  nativeOwnerOptions: 'native-owner-options.json',
   nativeAutomations: 'native-automations.json',
   automaticSessions: 'automatic-sessions.json',
+  /** Jede Session, in der ein Minimap-Agent je dachte (agents-actors-and-personas/71); die Liste zeigt sie nicht. */
+  agentSessions: 'agent-sessions.json',
   /** Die Sessions je Umgebung und Epic, die „Neue Session in diesem Epic“ startete (kosten/13). */
   epicSessions: 'epic-sessions.json',
   prices: 'prices.json',
@@ -121,14 +131,34 @@ export type AppFile =
   | `inbox-roles-${string}.json`
   | `inbox-access-${string}.json`
   | `inbox-setup-${string}.json`
+  /** Ein Notstopp je Stamm, nach dem Hash seines Pfads: Eine kaputte Datei hält nur ihren Ordner an (agent-inbox/67). */
+  | `inbox-stop-${string}.json`
   | `inbox-history-${string}.json`
   /** Das Kostenbuch einer Umgebung (kosten/05): eine Datei je Umgebung, damit ein großer Ordner nicht alle anderen neu schreibt. */
   | `cost-book-${string}.json`
   | ExtensionFile
+  /** `settings.json` vor dem Schritt eines Umzugs in die Einstellungsschicht (app-rahmen/120). */
+  | `settings-before-${number}.json`
 /** Einstellungen und Daten einer Erweiterung, in ihrem eigenen Ordner (erweiterungen/09, Q18). */
 type ExtensionFile = `extension-data/${string}/settings.json` | `extension-data/${string}/data.json`
 export type HistoryFile = `markdown-history/${string}/v-${string}.json`
 export type HistoryIndex = `markdown-history/${string}/index.json`
+
+/**
+ * Die Dateien, die mehrere Prozesse zugleich ändern: App und Autopilot ohne Fenster, dazu die Werte der
+ * Einstellungsschicht (app-rahmen/118) und ihre Geheimnisse (app-rahmen/123). Der Adapter sperrt sie vom Lesen bis zum Schreiben; ist eine zu lange
+ * vergeben, antwortet er mit `io`, statt den Wert des anderen zu überschreiben.
+ */
+export const SHARED_FILES: readonly AppFile[] = [
+  APP_FILES.autopilot,
+  APP_FILES.autopilotRuns,
+  APP_FILES.autopilotRunCounts,
+  APP_FILES.sessionRegister,
+  APP_FILES.worktrees,
+  APP_FILES.settingValues,
+  APP_FILES.folderSettings,
+  APP_FILES.secrets
+]
 
 /**
  * Jede Datei ist ein JSON-Objekt und trägt `version` (die Fassung der App, die sie
@@ -160,7 +190,12 @@ export interface AppData {
    * mit dem Inhalt auf und ersetzt die Datei durch das Ergebnis, in einem Zug.
    * `undefined` als Ergebnis von `change` schreibt keinen neuen Inhalt (`unchanged`). Eine Datei mit neuerer
    * `version` bleibt unverändert; `change` läuft dann nicht. Mit `onCorrupt: 'preserve'` gilt
-   * das auch für beschädigte Dateien, die sonst zur Sicherung umbenannt werden.
+   * das auch für beschädigte Dateien, die sonst zur Sicherung umbenannt werden. Mit `onCorrupt: 'copy'` ist die
+   * Sicherung eine Kopie: Scheitert das Schreiben danach, liegt die beschädigte noch da und gilt nicht als fehlend.
    */
-  update(file: AppFile, change: (current: unknown) => unknown, options?: { onCorrupt: 'preserve' }): StoredWrite
+  update(
+    file: AppFile,
+    change: (current: unknown) => unknown,
+    options?: { onCorrupt: 'preserve' | 'copy' }
+  ): StoredWrite
 }

@@ -9,12 +9,25 @@ import { basename, dirname, join } from 'node:path'
 import { absolutePath, childEntry, ROOT_ENTRY } from '../../../shared/brands'
 import { environmentFiles } from './text-files'
 import { containsPath, isRelativeInside } from '../../../shared/path-containment'
-import type { FileCopy, FileStart, GitFiles, PlainCopy, PreparationFiles, WorktreeFiles } from '../../ports/git-files'
+import type {
+  FileCopy,
+  FileStart,
+  GitFiles,
+  PlainCopy,
+  PreparationFiles,
+  SureKind,
+  WorktreeFiles
+} from '../../ports/git-files'
 import { pathPlatform } from '../platform'
 import { decodeText } from '../../../shared/text-shape'
 import { reviewPath } from '../../../shared/git/review-diff'
 import { acquireIndex } from './commit-index'
-import { readBytesAt, readTextAt } from './read'
+import { openDoor, type Door } from './door'
+import { guardedGitFiles } from './guarded-git-files'
+import { readBytesAt, readTextAt, type ReadResult } from './read'
+import { textSeenAt } from './seen-places'
+import { codeOf } from './write'
+import { bothClosed, type ClosedAt } from '../../ports/data-folder'
 
 /** Größer ist keine Datei, die die Vorbereitung steuert. */
 const CONFIG_LIMIT = 256 * 1024
@@ -58,7 +71,7 @@ async function nearestExisting(folder: string): Promise<string> {
 
 /** Den kanonischen Elternordner prüfen und genau dort öffnen. Das letzte Glied
  * bleibt unaufgelöst, damit readBytesAt eine Verknüpfung am Dateinamen verweigert. */
-async function textInside(root: string, relative: string, maxBytes: number) {
+async function textInside(door: Door, root: string, relative: string, maxBytes: number) {
   const refused = { reason: 'unreadable' } as const
   if (!isRelativeInside(relative) || relative.endsWith('/')) return refused
   const path = join(root, relative)
@@ -66,7 +79,8 @@ async function textInside(root: string, relative: string, maxBytes: number) {
     const [base, parent] = await Promise.all([realpath(root), realpath(dirname(path))])
     const target = join(parent, basename(path))
     if (!containsPath(base, parent, pathPlatform) || !containsPath(base, target, pathPlatform)) return refused
-    const read = await readBytesAt(target, maxBytes)
+    const read = await door.read(target, (path, opened) => readBytesAt(path, maxBytes, { opened }))
+    if ('reason' in read) return refused
     if (read.kind === 'tooLarge') return { reason: 'too-large' } as const
     if (read.kind !== 'bytes') return refused
     const text = decodeText(read.data)
@@ -75,6 +89,10 @@ async function textInside(root: string, relative: string, maxBytes: number) {
     return refused
   }
 }
+
+type ReviewArguments = [root: string, relative: string, maxBytes: number]
+const reviewFile = async (door: Door, ...[root, relative, maxBytes]: ReviewArguments) =>
+  reviewPath(relative) ? textInside(door, root, relative, maxBytes) : ({ reason: 'unreadable' } as const)
 
 /** Der volle Pfad von `relative` in `root`, wenn sein Ordner auch hinter Verknüpfungen darin bleibt; die Datei selbst ist nicht geprüft. */
 async function targetInside(root: string, relative: string): Promise<string | undefined> {
@@ -88,7 +106,45 @@ async function targetInside(root: string, relative: string): Promise<string | un
   }
 }
 
-export const nodeGitFiles: GitFiles & WorktreeFiles & PreparationFiles = {
+function startOf(read: ReadResult): FileStart | undefined {
+  if (read.kind !== 'bytes') return undefined
+  if (read.data.includes(0)) return 'binary'
+  const truncated = read.size > read.data.length
+  // Wie die Ausgabe von `git`: Was kein UTF-8 ist, wird ein Ersatzzeichen; ein halbes Zeichen am Ende fällt weg.
+  return { text: new TextDecoder().decode(read.data, { stream: truncated }), truncated }
+}
+
+/** Der Anfang einer Datei durch die Tür: gefragt und gelesen am selben offenen Ordner. */
+async function startSeen(door: Door, target: string, maxBytes: number): Promise<FileStart | undefined> {
+  try {
+    const real = join(await realpath(dirname(target)), basename(target))
+    const read = await door.read(real, (path, opened) => readBytesAt(path, maxBytes, { mode: 'start', opened }))
+    return 'reason' in read ? undefined : startOf(read)
+  } catch {
+    return undefined
+  }
+}
+
+const isMissing = (error: unknown): boolean => ['ENOENT', 'ENOTDIR'].includes(codeOf(error) ?? '')
+
+/** Folgt Verweisen wie `stat`; einer ins Leere ist `unknown`, denn seinen Namen gibt es. */
+async function sureKind(entry: string): Promise<SureKind> {
+  try {
+    const info = await stat(entry)
+    return info.isDirectory() ? 'directory' : info.isFile() ? 'file' : 'other'
+  } catch (error) {
+    if (!isMissing(error)) return 'unknown'
+  }
+  return lstat(entry).then(
+    () => 'unknown',
+    (error: unknown) => (isMissing(error) ? 'missing' : 'unknown')
+  )
+}
+
+type NodeGitFiles = GitFiles & WorktreeFiles & PreparationFiles
+
+export const nodeGitFiles: NodeGitFiles = {
+  guarded: (closed) => guardedFiles(closed),
   async replaceConflict(root, path, before, after, validate) {
     const entry = childEntry(ROOT_ENTRY, ...path.split('/'))
     if (!entry || !(await targetInside(root, path))) return false
@@ -114,9 +170,13 @@ export const nodeGitFiles: GitFiles & WorktreeFiles & PreparationFiles = {
   secureFile,
   bareHead,
   async kind(entry) {
+    const found = await sureKind(entry)
+    return found === 'directory' || found === 'file' ? found : undefined
+  },
+  sureKind,
+  async namesIn(folder) {
     try {
-      const info = await stat(entry)
-      return info.isDirectory() ? 'directory' : info.isFile() ? 'file' : undefined
+      return await readdir(folder)
     } catch {
       return undefined
     }
@@ -156,16 +216,10 @@ export const nodeGitFiles: GitFiles & WorktreeFiles & PreparationFiles = {
   async readStartInside(root, relative, maxBytes): Promise<FileStart | undefined> {
     const target = await targetInside(root, relative)
     // Einer Verknüpfung am Ende folgt `readBytesAt` nicht.
-    const read = target === undefined ? undefined : await readBytesAt(target, maxBytes, { mode: 'start' })
-    if (read?.kind !== 'bytes') return undefined
-    if (read.data.includes(0)) return 'binary'
-    const truncated = read.size > read.data.length
-    // Wie die Ausgabe von `git`: Was kein UTF-8 ist, wird ein Ersatzzeichen; ein halbes Zeichen am Ende fällt weg.
-    return { text: new TextDecoder().decode(read.data, { stream: truncated }), truncated }
+    return target === undefined ? undefined : startOf(await readBytesAt(target, maxBytes, { mode: 'start' }))
   },
   async readReviewFile(root, relative, maxBytes) {
-    if (!reviewPath(relative)) return { reason: 'unreadable' }
-    return textInside(root, relative, maxBytes)
+    return reviewFile(openDoor, root, relative, maxBytes)
   },
   async realPath(entry) {
     try {
@@ -216,5 +270,24 @@ export const nodeGitFiles: GitFiles & WorktreeFiles & PreparationFiles = {
     } catch (error) {
       return (error as NodeJS.ErrnoException).code === 'EEXIST' ? 'skipped' : 'failed'
     }
+  }
+}
+
+/** Was davon ein Agent bekommt, geht durch die Tür; alles andere hier liest Git-Dateien für Minimap selbst. */
+function guardedFiles(closed: ClosedAt): NodeGitFiles {
+  const { door, ...guarded } = guardedGitFiles(closed, CONFIG_LIMIT)
+  return {
+    ...nodeGitFiles,
+    ...guarded,
+    readReviewFile: (...args) => reviewFile(door.within(args[0]), ...args),
+    async readTextInside(root, relative, maxBytes) {
+      const target = await targetInside(root, relative)
+      return target === undefined ? undefined : textSeenAt(door.within(root), target, maxBytes)
+    },
+    async readStartInside(root, relative, maxBytes) {
+      const target = await targetInside(root, relative)
+      return target === undefined ? undefined : startSeen(door.within(root), target, maxBytes)
+    },
+    guarded: (also, projects) => guardedFiles(bothClosed(closed, also, projects))
   }
 }

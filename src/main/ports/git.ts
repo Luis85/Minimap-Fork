@@ -21,7 +21,9 @@ import type { CommittedFile, WorktreeDetails, WorktreeDetailsReason } from '../.
 import type { Ticket } from '../../shared/workflow/model'
 import type { InferOutput } from 'valibot'
 import type { GitWorktrees } from './git-worktrees'
+import type { PathCaller } from './data-folder'
 import type { NativeFolders } from './native-folders'
+import type { RepositoryView } from './repository-view'
 
 export type { GitWorktrees, PrepareAgain } from './git-worktrees'
 
@@ -65,11 +67,18 @@ export interface GitReview {
     root: string,
     scope: Accepted
   ): Promise<GitResult<{ path: string; source: 'committed' | 'open'; stamp: string }[], 'unavailable'>>
-  /** Eine eigene Lesung des Worktrees: Ansicht und Diff einer Datei daraus (die unabhängige Review). */
+  /**
+   * Eine eigene Lesung des Worktrees: Ansicht und Diff einer Datei daraus (die unabhängige Review). `mainFolder`: der
+   * Hauptordner des Repositorys, auf den sich die Pfade beziehen, auch wenn `root` darunter liegt.
+   */
   read(
     root: string,
     path: string
-  ): Promise<{ details: Details; diff: (input: ReviewDiffRequest) => Promise<ReviewDiff> }>
+  ): Promise<{
+    details: Details
+    mainFolder?: string | undefined
+    diff: (input: ReviewDiffRequest) => Promise<ReviewDiff>
+  }>
   diff(repo: string, input: ReviewDiffRequest): Promise<ReviewDiff>
   text(repo: string, input: ReviewDiffRequest): Promise<ReviewText>
 }
@@ -112,6 +121,8 @@ export interface GitWorkflow {
   status(folder: string): Promise<GitResult<string>>
   /** Die Ausgabe von `git worktree list --porcelain`. */
   listWorktrees(repo: string): Promise<GitResult<string>>
+  /** Nennt diese Ausgabe jeden Worktree (worktree-management/36)? Unklar heißt nein; nur dann ist ein Branch „nirgends“. */
+  listsAll(listing: string): Promise<boolean>
   /** Die ignorierten Dateien im Ordner, wie `git ls-files --others --ignored` sie nennt. */
   listIgnored(folder: string): Promise<GitResult<string>>
 }
@@ -130,4 +141,6 @@ export interface Git {
   /** Wer in welchen Ordner der Umgebung schreibt (ADR 0024): `claim` und `claimWriter`. */
   nativeFolders: NativeFolders
   inbox: GitInbox
+  /** Was `viewer` im Repository der Umgebung sieht (git/14); `undefined`, wenn es für ihn ganz zu ist. */
+  view(environment: AbsolutePath, viewer: PathCaller): Promise<RepositoryView | undefined>
 }

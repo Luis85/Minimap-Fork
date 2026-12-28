@@ -29,11 +29,11 @@ const resolve = (list: FoundExtension[]) =>
   }))
 
 describe('resolveExtensions (erweiterungen/10, Q16)', () => {
-  it('eine gültige aus den Nutzerdaten ist bereit, eine aus dem Ordner nicht vertraut', () => {
+  it('eine gültige ist von beiden Orten noch nicht vertraut; das entscheidet der Lader (erweiterungen/97)', () => {
     expect(
       resolve([found('user', 'zaehler', manifest('zaehler')), found('folder', 'teamwerk', manifest('teamwerk'))])
     ).toEqual([
-      { id: 'zaehler', place: 'user', state: { kind: 'ready' } },
+      { id: 'zaehler', place: 'user', state: { kind: 'untrusted' } },
       { id: 'teamwerk', place: 'folder', state: { kind: 'untrusted' } }
     ])
   })
@@ -67,14 +67,14 @@ describe('resolveExtensions (erweiterungen/10, Q16)', () => {
     ])
   })
 
-  it('eine minAppVersion neuer als die App: zu neu für diese Version; gleich oder älter läuft', () => {
+  it('eine minAppVersion neuer als die App: zu neu für diese Version; gleich oder älter nicht', () => {
     expect(
       resolve([
         found('user', 'zu-neu', manifest('zu-neu', { minAppVersion: '0.5.0' })),
         found('user', 'gleich', manifest('gleich', { minAppVersion: '0.4.0' })),
         found('user', 'vorab', manifest('vorab', { minAppVersion: '0.4.0-beta.1' }))
       ]).map(({ state }) => state)
-    ).toEqual([{ kind: 'failed', reason: 'incompatible-version' }, { kind: 'ready' }, { kind: 'ready' }])
+    ).toEqual([{ kind: 'failed', reason: 'incompatible-version' }, { kind: 'untrusted' }, { kind: 'untrusted' }])
   })
 
   it('das Manifest einer bereiten Erweiterung kommt mit, mit Vorgaben', () => {
@@ -112,14 +112,14 @@ describe('Reservierte Endungen der Inhaltsarten (erweiterungen/24)', () => {
       appVersion: '0.4.0'
     })
 
-  it('eine Endung des Kerns macht das Manifest ungültig, mit Manifest; eine freie bleibt bereit', () => {
+  it('eine Endung des Kerns macht das Manifest ungültig, mit Manifest; eine freie nicht', () => {
     const [taken, free] = resolveWith([
       found('user', 'belegt', withEnding('belegt', '.canvas')),
       found('user', 'frei', withEnding('frei', '.count'))
     ])
     expect(taken?.state).toEqual({ kind: 'failed', reason: 'invalid-manifest' })
     expect(taken?.manifest?.id).toBe('belegt')
-    expect(free?.state).toEqual({ kind: 'ready' })
+    expect(free?.state).toEqual({ kind: 'untrusted' })
   })
 
   it.each(['.md', '.markdown', '.html', '.htm'])('die eingebaute Darstellung von %s ist reserviert', (ending) => {

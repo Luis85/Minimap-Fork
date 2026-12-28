@@ -1,5 +1,8 @@
+import { fileDeviceJournal } from '../adapters/device-journal'
 import { realpathSync } from 'node:fs'
 import { realpath } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import { FIRST_ACCOUNT } from '../../shared/accounts/account'
 import type { AppFiles } from '../host'
 import type { CliCalls } from '../ports/agent-cli'
@@ -14,10 +17,19 @@ import {
 import { accountPlatform } from '../adapters/claude-account'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { nodeClientTokenFile } from '../adapters/app-data/client-token-file'
-import { serverCommand, toolConfigFiles } from '../adapters/studio-tool/host'
+import { nodeCertificateFile } from '../adapters/app-data/certificate-file'
+import { nodeDeviceFile } from '../adapters/app-data/device-file'
+import { fileGrantJournal } from '../adapters/grant-journal'
+import { serverStart, toolConfigFiles } from '../adapters/studio-tool/host'
+import { seesDisplay, socketListens } from '../adapters/platform/unix-sockets'
+import { coreWindows } from '../adapters/agent-api-door/client'
 import { agentDoorHost, agentDoorOptions } from '../adapters/agent-api-door/host'
+import { electronDialog } from '../adapters/electron/dialog'
+import { windowOfPage } from '../adapters/electron/windows'
 import { electronWindowCapture } from '../adapters/electron/window-capture'
 import { AGENT_DOOR_FILE } from '../../shared/agent-api/door-frames'
+import { sha256OfText } from '../adapters/node-hash'
+import { remoteProfileId } from '../ports/remote-control'
 import type { AppParts, ClaudeTurnParts } from './app-parts'
 import { tokensWithServer } from './session-servers'
 import { claudeAgentCli } from '../adapters/platform/agent-cli'
@@ -45,7 +57,12 @@ export function agentApiHostParts(
   | 'canonicalPath'
   | 'canonicalPathNow'
   | 'clientTokenFile'
+  | 'grantJournalFile'
+  | 'deviceFile'
+  | 'deviceJournal'
+  | 'certificateFile'
   | 'agentDoorHost'
+  | 'runningCore'
   | 'windowCapture'
   | 'agentApiServer'
   | 'sessionServerFiles'
@@ -55,11 +72,28 @@ export function agentApiHostParts(
     canonicalPathNow,
     // Die Client-Tokens fremder Clients (agenten-zugriff/15): nur Hashes, unter den Nutzerdaten.
     clientTokenFile: (appFiles: AppFiles) => nodeClientTokenFile(appFiles.file('agent-api', 'clients.json')),
-    agentDoorHost: (appFiles, id) => agentDoorHost(agentDoorOptions(appFiles.file(...AGENT_DOOR_FILE), id)),
+    grantJournalFile: (appFiles: AppFiles) => fileGrantJournal(appFiles.file('agent-api')),
+    deviceJournal: (appFiles, log) => fileDeviceJournal(appFiles.file('agent-api'), Date.now, log),
+    // Bis agenten-zugriff/59 lag der Bestand im Ordner des Kontos, je Profil unter dem Prüfwert seiner Kennung.
+    deviceFile: (appFiles: AppFiles) =>
+      nodeDeviceFile(
+        appFiles.file('agent-api', 'devices.json'),
+        join(homedir(), '.minimap-remote', `${sha256OfText(remoteProfileId(appFiles.file('remote-control')))}.json`)
+      ),
+    certificateFile: (appFiles: AppFiles) => nodeCertificateFile(appFiles.file('agent-api', 'remote-certificate.json')),
+    agentDoorHost: (appFiles, id, windowless = false) =>
+      agentDoorHost({ ...agentDoorOptions(appFiles.file(...AGENT_DOOR_FILE), id), windowless }),
+    ...(system === 'linux' && {
+      runningCore: {
+        windows: (userData) => coreWindows(join(userData, ...AGENT_DOOR_FILE), socketListens),
+        seesDisplay: () => seesDisplay(),
+        tell: electronDialog(windowOfPage).fatal
+      }
+    }),
     windowCapture: electronWindowCapture(),
     // Der Server `minimap` für eigene Sessions (agenten-zugriff/11): das Programm der App über stdio, eigenes Profil.
     agentApiServer: (appFiles) =>
-      serverCommand(
+      serverStart(
         {
           folder: appFiles.file('agent-api', 'server'),
           packaged: appFiles.info().packaged,
@@ -67,7 +101,7 @@ export function agentApiHostParts(
           execPath: process.execPath,
           entry: mainEntry
         },
-        { kind: 'minimap' }
+        'minimap'
       ),
     // Der Ordner heißt wie bei `minimap-interactions`: Deren Sessions nennen Pfade darin (agenten-zugriff/28).
     sessionServerFiles: (appFiles) => toolConfigFiles(appFiles.file('interactions-tool'))
@@ -100,6 +134,6 @@ export function nativeClaudeOn(
     )
     const plain = createCliCalls(claudeAgentCli(printing), stored, branches, programs)
     const calls = boundTo(plain, accounts, account)
-    return nativeClaudeProvider(printing, undefined, files, owners, agentApi, calls, promptText)
+    return nativeClaudeProvider(printing, undefined, turns.files ?? files, owners, agentApi, calls, promptText)
   }
 }

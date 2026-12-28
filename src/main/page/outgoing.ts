@@ -10,19 +10,6 @@
 import type * as v from 'valibot'
 import { outgoingProblem, type EventEntry, type RequestEntry } from '../../shared/contract/define'
 
-declare global {
-  // Wie in `vite/client`: Vite setzt die Werte beim Bauen ein, im ausgelieferten Build `DEV` als `false`.
-  interface ImportMetaEnv {
-    DEV: boolean
-    MODE: string
-    /** Nur im E2E-Build gesetzt, auf `log` (tests/e2e/build/electron.vite.config.ts). */
-    MINIMAP_CHECK_OUTGOING?: string | undefined
-  }
-  interface ImportMeta {
-    readonly env: ImportMetaEnv
-  }
-}
-
 /** `throw`: Vitest. `log`: Entwicklungs- und E2E-Build. `off`: der ausgelieferte Build. */
 type OutgoingCheck = 'throw' | 'log' | 'off'
 

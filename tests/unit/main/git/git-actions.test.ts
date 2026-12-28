@@ -2,13 +2,15 @@ import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { commitLocation } from '@src/main/git/commit-review'
 import { describe, expect, it, vi } from 'vitest'
-import { createGitActions, type ActionCaller } from '@src/main/git/git-actions'
+import { createGitActions } from '@src/main/git/git-actions'
+import { windowGitRuns, type WindowGitRequest } from '@src/main/git/window-git-runs'
 import type { GitCli, GitRun } from '@src/main/ports/git-cli'
 import type { GitFiles } from '@src/main/ports/git-files'
 import { absolutePath } from '@src/shared/brands'
 import type { GitAction } from '@src/shared/git/git-actions'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 import { fakePtyPort } from '@tests/fakes/pty'
+import { fakeWorktreeFiles } from '@tests/fakes/worktree-files'
 
 const source = {
   push: { remote: 'origin', target: 'main', endpoint: createHash('sha256').update('push').digest('hex') },
@@ -18,6 +20,8 @@ const source = {
   stamp: '0'.repeat(64)
 }
 const repo = absolutePath('/repo')
+/** Git nennt nur den Hauptordner: Kein Branch ist anderswo ausgecheckt. */
+const listWorktrees = gitOutput('worktree /repo\nHEAD ' + source.head + '\nbranch refs/heads/main\n\n')
 const shell = { file: '/usr/bin/git', args: [], env: {}, name: 'git' }
 
 /** `git status --porcelain=v2 --branch -z` mit Upstream, voraus und zurück. */
@@ -35,6 +39,7 @@ const status = (ahead: number | null, behind = 0, conflicts = 0): GitRun =>
 /** Ein Repo unter `/repo`; `gitFile` macht `.git` zur Datei mit diesem Ziel (Worktree, Submodul). */
 function files(gitFile?: string): GitFiles {
   return {
+    ...fakeWorktreeFiles('all'),
     kind: async (at) => (at === '/repo/.git' ? (gitFile ? 'file' : 'directory') : undefined),
     readText: async () => (gitFile ? `gitdir: ${gitFile}\n` : undefined)
   }
@@ -43,16 +48,19 @@ function files(gitFile?: string): GitFiles {
 function setup(cli: GitCli = fakeGitCli(), gitFiles: GitFiles = files()) {
   const ptys = fakePtyPort({ onKill: (pty) => pty.exit({ code: 143 }) })
   const refresh = vi.fn()
-  const actions = createGitActions({
-    cli,
-    files: gitFiles,
-    visible: { pty: ptys.port, gitTerminal: async () => shell, quietMs: 10 },
-    refresh,
-    platform: 'posix',
-    paths: path.posix
-  })
+  const actions = windowGitRuns(
+    createGitActions({
+      authorize: async () => ({ dispose: () => undefined }),
+      cli,
+      files: gitFiles,
+      visible: { pty: ptys.port, gitTerminal: async () => shell, quietMs: 10 },
+      refresh,
+      platform: 'posix',
+      paths: path.posix
+    })
+  )
   const events: string[] = []
-  const caller = (requestId = 1): ActionCaller => ({
+  const caller = (requestId = 1): WindowGitRequest => ({
     page: 7,
     requestId,
     output: (data) => events.push(data),
@@ -103,6 +111,7 @@ describe('Aktionen ohne Terminal', () => {
 
   it('Wechseln mit störenden Änderungen: local-changes mit Git’s Zeile', async () => {
     const cli = fakeGitCli({
+      listWorktrees,
       switchBranch: { stdout: '', stderr: 'error: Your local changes would be overwritten\n', exitCode: 1 },
       status: status(0)
     })
@@ -125,13 +134,23 @@ describe('Aktionen ohne Terminal', () => {
   })
 
   it('branch -d auf einem nicht zusammengeführten Branch: not-merged', async () => {
-    const cli = fakeGitCli({ deleteLocalBranch: gitOutput('', 1), isMerged: gitOutput('', 1), status: status(0) })
+    const cli = fakeGitCli({
+      listWorktrees,
+      deleteLocalBranch: gitOutput('', 1),
+      isMerged: gitOutput('', 1),
+      status: status(0)
+    })
     expect(await setup(cli).run({ kind: 'delete-branch', branch: 'side' })).toMatchObject({ reason: 'not-merged' })
     expect(cli.calls.at(-1)).toEqual({ command: 'isMerged', args: ['/repo', 'side', 'HEAD'] })
   })
 
   it('branch -d aus anderem Grund bleibt failed', async () => {
-    const cli = fakeGitCli({ deleteLocalBranch: gitOutput('', 1), isMerged: gitOutput('', 0), status: status(0) })
+    const cli = fakeGitCli({
+      listWorktrees,
+      deleteLocalBranch: gitOutput('', 1),
+      isMerged: gitOutput('', 0),
+      status: status(0)
+    })
     expect(await setup(cli).run({ kind: 'delete-branch', branch: 'main' })).toMatchObject({ reason: 'failed' })
   })
 

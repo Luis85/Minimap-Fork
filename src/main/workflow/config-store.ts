@@ -18,32 +18,51 @@ export function workflowDefaults(language: Language): WorkflowConfig {
   )
 }
 
-/** Ohne gespeicherten oder lesbaren Eintrag gilt die Vorgabe. Von Hand Geändertes wird geprüft. */
-export function workflowConfig(data: BoardConfig, environmentPath: AbsolutePath, language: Language): WorkflowConfig {
+/**
+ * Ohne gespeicherten oder lesbaren Eintrag gilt die Vorgabe. Von Hand Geändertes wird geprüft. `entry` ist der Eintrag, aus
+ * dem `config` entstand, wie er in der Datei steht; `unread`: Die Datei ließ sich nicht lesen, `config` ist nur die Vorgabe.
+ */
+export function workflowConfig(
+  data: BoardConfig,
+  environmentPath: AbsolutePath,
+  language: Language
+): { config: WorkflowConfig; entry: unknown; unread?: true } {
   const defaults = workflowDefaults(language)
   const read = data.read(environmentPath, defaults)
-  return 'reason' in read ? defaults : read.value
-}
-
-/** Der gespeicherte lokale Eintrag, so wie er in der Datei steht, samt unbekannter Schlüssel. */
-export function storedWorkflowEntry(data: BoardConfig, environmentPath: AbsolutePath): unknown {
-  const exported = data.exportEntry(environmentPath)
-  if ('reason' in exported) throw new Failed('unexpected')
-  return exported.value
+  return 'reason' in read
+    ? { config: defaults, entry: undefined, unread: true }
+    : { config: read.value, entry: read.entry }
 }
 
 /**
  * Speichert die geprüfte Konfiguration. Schlüssel des bisherigen Eintrags,
  * die die App nicht kennt, bleiben dahinter stehen, auch in den Einträgen von
  * `epics` (workflow-board/48); zurück kommt nur die geprüfte Konfiguration.
+ * Mit `holds` nur über einen Eintrag, den es annimmt, geprüft im selben Zug; sonst `changed` (workflow-board/95).
  */
 export function saveWorkflowConfig(
   data: BoardConfig,
   environmentPath: AbsolutePath,
   config: WorkflowConfig,
   language: Language
-): WorkflowConfig {
+): WorkflowConfig
+export function saveWorkflowConfig(
+  data: BoardConfig,
+  environmentPath: AbsolutePath,
+  config: WorkflowConfig,
+  language: Language,
+  holds: (entry: unknown) => boolean
+): WorkflowConfig | { reason: 'changed' }
+export function saveWorkflowConfig(
+  data: BoardConfig,
+  environmentPath: AbsolutePath,
+  config: WorkflowConfig,
+  language: Language,
+  holds?: (entry: unknown) => boolean
+): WorkflowConfig | { reason: 'changed' } {
   const next = normalizeConfig(config, workflowDefaults(language))
-  if (data.save(environmentPath, next)) throw new Failed('unexpected')
+  const refused = data.save(environmentPath, next, holds)
+  if (refused?.reason === 'changed') return { reason: 'changed' }
+  if (refused) throw new Failed('unexpected')
   return next
 }

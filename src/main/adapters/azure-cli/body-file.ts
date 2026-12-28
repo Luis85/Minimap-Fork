@@ -18,7 +18,7 @@ export function createBodyFiles(folder: string) {
     await swept
     const file = join(folder, `${randomUUID()}.json`)
     try {
-      return (await writePrivateFile(file, JSON.stringify(body))) ? await run(file) : undefined
+      return 'ok' in (await writePrivateFile(file, JSON.stringify(body))) ? await run(file) : undefined
     } finally {
       await rm(file, REMOVE).catch(() => undefined)
     }

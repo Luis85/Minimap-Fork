@@ -3,6 +3,9 @@ export const workflowMonitor = {
   no: 'No',
   triggers: {
     title: 'Automation',
+    unreadable: 'Workflow triggers unreadable. None of them fires.',
+    unreadableShort: 'Unreadable',
+    grantsUnreadable: 'Workflow permissions unreadable. None applies, no workflow starts.',
     start: 'Start trigger',
     wait: 'Wait without a session',
     path: 'Project path',
@@ -103,6 +106,10 @@ export const workflowMonitor = {
   approval: 'Approvals',
   close: 'Close',
   retry: 'Retry',
+  awaitsAnswer: (decision: string) => `Waiting for the answer to the decision “${decision}”.`,
+  awaitsNewAnswer: (decision: string) =>
+    `Waiting for a new answer to the decision “${decision}”. The previous one does not apply to this run; you can release it again under “Decisions”.`,
+  deadlinePassed: 'The deadline of the question has passed. The step counts as rejected.',
   unknown: 'Unknown',
   kinds: {
     intercepted: 'Intervention',
@@ -214,6 +221,8 @@ export const workflowMonitor = {
     budget: 'The budget is unavailable or exceeded.',
     duplicate: 'The operation was already claimed.',
     uncertain: 'Verify the effect before continuing.',
+    'unsupported-session':
+      'Nothing sent: Minimap does not recognize this provider’s terminal input. Choose a Claude Code session or a new session in the workflow.',
     invalidDefinition: 'The definition cannot run.',
     invalidState: 'Invalid run state.',
     unsafeRestart: 'Resolve pending effects in this run and its subprocesses first.',

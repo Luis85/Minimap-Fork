@@ -6,6 +6,8 @@
  * eines, bleibt es, wie es war, und das andere ist davon unberührt.
  */
 import type { AbsolutePath } from '../../../shared/brands'
+import type { Refused } from '../../../shared/file-problem'
+import type { SkillCommand, SkillRemoval, SkillsWritten } from '../../ports/workflow-writing'
 import {
   checkSkill,
   editedOnDisk,
@@ -15,10 +17,10 @@ import {
   type SkillTarget,
   type SkillTargetOutcome,
   type SkillWriteReason,
-  type SkillWriteResult,
   type WorkflowSkill
 } from '../../../shared/workflows/skill'
 import type { EnvironmentFiles } from '../../ports/environment-files'
+import { createWorkflowLibrary } from '../library'
 import { folderEntry, readSkillFolder, type DiskRead } from './read'
 import { removableFolders, removeTokenOf, targetStatus, targetViews, type SkillRequest, type TargetView } from './view'
 import { removeSkillFolder, writeSkillFolder } from './write'
@@ -34,23 +36,8 @@ interface SkillSources {
   published: (id: string, version: string) => Promise<unknown>
 }
 
-/** Ein Ziel mit dem Stand, den der Dialog zeigte. */
-interface TargetToken {
-  target: SkillTarget
-  token: string
-}
-
-interface SkillCommand extends SkillRequest {
-  targets: readonly TargetToken[]
-  /** Der Nutzer hat bestätigt, einen *abweichenden* Ordner zu ersetzen. */
-  replace: boolean
-}
-
-interface SkillRemoval {
-  id: string
-  targets: readonly (TargetToken & { folder: string })[]
-  replace: boolean
-}
+/** Ein Auftrag, dessen Sprache schon feststeht. */
+type SkillInLanguage = SkillCommand & SkillRequest
 
 const notPublished = { reason: 'not-published' } as const
 
@@ -93,7 +80,7 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
     return targetViews(files, environment, request, definition, (version) => published(request.id, version))
   }
 
-  async function status(request: SkillRequest): Promise<SkillStatus> {
+  async function status(request: SkillRequest): Promise<Exclude<SkillStatus, Refused<'folder-not-open'>>> {
     const found = await views(request)
     if (!found?.[0]) return { ...notPublished, removable: await removableFolders(files, environment, request.id) }
     return { name: found[0].derived, targets: found.map(targetStatus) }
@@ -105,9 +92,9 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
    * zurückgezogen, bleibt das Teilergebnis, und jedes weitere Ziel meldet `not-published`.
    */
   async function perTarget(
-    command: SkillRequest & { targets: readonly TargetToken[] },
+    command: SkillInLanguage,
     run: (view: TargetView) => Promise<SkillWriteReason | undefined>
-  ): Promise<SkillWriteResult> {
+  ): Promise<SkillsWritten> {
     const results: SkillTargetOutcome[] = []
     for (const { target, token } of command.targets) {
       const view = (await views(command))?.find((item) => item.target === target)
@@ -118,7 +105,7 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
     return { results }
   }
 
-  function write(command: SkillCommand): Promise<SkillWriteResult> {
+  function write(command: SkillInLanguage): Promise<SkillsWritten> {
     return perTarget(command, async (view) => {
       const refused = writeRefusal(view, command.replace)
       if (refused) return refused === 'none' ? undefined : refused
@@ -141,7 +128,7 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
   }
 
   /** Nach einer Umbenennung des Workflows (S5), nur auf ausdrückliche Anfrage. */
-  function rename(command: SkillCommand): Promise<SkillWriteResult> {
+  function rename(command: SkillInLanguage): Promise<SkillsWritten> {
     return perTarget(command, async (view) => {
       const refused = renameRefusal(view, command.replace)
       if (refused || !view.renamed) return refused ?? 'not-renamed'
@@ -150,7 +137,7 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
     })
   }
 
-  async function remove(command: SkillRemoval): Promise<SkillWriteResult> {
+  async function remove(command: SkillRemoval): Promise<{ results: SkillTargetOutcome[] }> {
     const results: SkillTargetOutcome[] = []
     for (const { target, folder, token } of command.targets) {
       const read = await readSkillFolder(files, environment, target, folder)
@@ -166,4 +153,14 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
   }
 
   return { status, write, rename, remove }
+}
+
+/** Die Skills der Workflows eines Projekts, aus seiner Bibliothek. */
+export function createProjectSkills(files: EnvironmentFiles, environment: AbsolutePath) {
+  const library = createWorkflowLibrary(files, environment)
+  const published = async (id: string, version: string) => {
+    const found = await library.version({ id, version })
+    return 'reason' in found ? undefined : found.definition
+  }
+  return createWorkflowSkills({ files, published }, environment)
 }

@@ -46,9 +46,9 @@ Ein zusätzlich ausgewählter Arbeitsstand, den die Session nur lesen darf. Die 
 Bestätigte Auswahl aus Ziel, Prioritäten, verbindlichen Entscheidungen, offenen Aufgaben und Kurzfortschritt für den nächsten ausdrücklich gesendeten Auftrag. Details können später gezielt nachgeladen werden.
 
 **Session**:
-Eine dauerhaft identifizierbare Arbeitseinheit in Minimap. Sie kann von außerhalb stammen und mehrere Prozesse überleben. Bisherige Claude-Sessions behalten ihre Verweise.
-_Avoid_: Agent, Chat, Konversation
-_English_: Session. _Not_: Chat, Conversation
+Das technische Objekt hinter einem **Chat**: eine feste Kennung von Minimap um ein Gespräch bei genau einem Anbieter. Sie gehört zu einer Umgebung und einem Agenten, hat beliebig viele **Läufe**, höchstens einen Schreiber und kann Kinder und Nachfolger haben. Die Kennungen des Anbieters sind eine Eigenschaft; nach `/clear` bleibt sie dieselbe. Vier Arten: nativ, Terminal, fremd und Cloud. Im Code und in der Agenten-API das eine Wort dafür. Zielbild in ADR 0066; bis zum Umbau (Paket 20) entsteht sie noch beim Öffnen und endet mit ihrem Prozess.
+_Avoid_: Agent, Konversation; Chat (im Code)
+_English_: Session. _Not_: Conversation
 
 **Agentenanbieter** (_English_: provider):
 Agentenlaufzeit wie Claude Code, Codex, Gemini oder ein lokales Modell über Ollama; Minimap soll alle großen Anbieter unterstützen. Bei Ollama stellt Minimap selbst die Laufzeit ([ADR 0029](docs/adr/0029-ollama-als-eigener-anbieter.md)). Eine **Instanz** bezeichnet eine konfigurierte Installation oder ein Profil. Ein **Konto** ist eine Anmeldung mit eigenem Konfigurationsordner; zwei Ordner mit derselben Identität sind zwei Konten. Der **Speicherbereich** bestimmt, in welchem Datenbestand ein Gespräch liegt.
@@ -71,7 +71,7 @@ Wort für die Bereitschaft eines Kontos: angemeldet, abgemeldet, Limit bis {Zeit
 Verlauf beim Anbieter, etwa ein Codex-Thread. Seine externe Kennung ist von der Minimap-ID getrennt. Die **Bindung** hält die Zuordnung fest.
 
 **Session-Art** (_English_: interface):
-Terminal oder nativer Chat. Eine **Ansicht** zeigt die Session steuernd oder beobachtend. Eine **Laufzeit** ist die konkrete Ausführung, ein **Turn** ein einzelner Auftrag darin.
+Nativ, Terminal, fremd oder Cloud. Nativ und Terminal darf dieselbe Session wechseln, wenn nichts läuft; Agenten mit eigenem Profil gibt es nur nativ. Eine **Ansicht** zeigt die Session steuernd oder beobachtend. Eine **Laufzeit** ist die konkrete Ausführung, ein **Turn** ein einzelner Auftrag darin.
 
 **Übergabe zwischen Anbietern** (_English_: handoff):
 Ausgewählter Kontext geht an eine neue verknüpfte Session. Ein Wechsel der Session-Art behält bei bestätigter Übernahme dasselbe Gespräch. Siehe [ADR 0020](docs/adr/0020-agent-provider.md).
@@ -87,9 +87,13 @@ _Avoid_: Agent (allein), Task
 _English_: Subagent. _Not_: Agent (alone), Task
 
 **Fremde Session**:
-Eine Session, die außerhalb der App gestartet wurde, etwa in einem anderen Terminal.
+Eine Session, die ein anderes Programm im Projektordner führt, etwa in einem anderen Terminal. Minimap zeigt sie und liest nur. Nach dem Zielbild (ADR 0066) meldet sie sich über MCP selbst an, wenn der Nutzer das Programm für das Projekt zugelassen hat, und beginnt mit Lesen. Übernimmt er sie, bleibt es derselbe Eintrag. Bis dahin hat sie keinen Agenten in Minimap.
 _Avoid_: externe Session
 _English_: Outside session. _Not_: External session
+
+**Cloud-Session**:
+Ein Verweis auf eine Session in der Cloud, den der Nutzer von Hand anlegt, um den Überblick zu behalten: Titel, Adresse, Notiz, Verknüpfung, offen oder erledigt. Er liegt nur in seinem Profil. Minimap fragt die Cloud nie ab. Noch nicht gebaut (ADR 0066, E389).
+_English_: Cloud session
 
 **Status**:
 Was eine Session gerade tut, aus deiner Sicht. Es gibt genau vier: *braucht dich* (sie kann ohne dich nicht weiter, etwa wegen einer Erlaubnis oder Frage), *frei* (sie ist fertig und wartet auf deine nächste Nachricht), *läuft* (sie arbeitet, du musst nichts tun) und *beendet*. Der Status ist unabhängig vom Ort.
@@ -225,6 +229,11 @@ _English_: Canvas
 Eine Zeichenfläche über der ganzen App unter der Titelzeile, mit Laserpointer, Stift, Pfeil und Notizen, zum Zeigen und Skizzieren beim Präsentieren. „Neues Whiteboard“ öffnet stattdessen eine leere, deckende Fläche; von dort führt „Im Editor öffnen“ in den Editor der Bibliothek. Gespeichert ist es eine `.canvas`-Datei am Speicherort (Einstellungen › Ordner, Vorgabe `Whiteboards/`), die auch die Canvas-Ansicht öffnet. Das einer Seite erscheint dort beim Einschalten von selbst, auch nach einem Neustart, solange die Seite eine feste Kennung oder einen Pfad in der Umgebung hat (nicht Terminals und startende Sessions); „Whiteboard öffnen“ listet alle des Projekts, wie die Bibliothek; neben einem, das nicht am Speicherort liegt, steht sein Ordner. Jede Seite hat ihr eigenes; eine Seite ist, was der vordere Tab zeigt: ein gespeicherter Workspace, eine Anordnung nach ihren Inhalten oder eine Ansicht wie das Archiv. Im Code `src/shared/whiteboard/` und `src/renderer/src/whiteboard/`.
 _Avoid_: Canvas (eine Datei und ihre Ansicht), Board, Overlay
 _English_: Whiteboard
+
+**Whiteboard-Bibliothek**:
+Die Übersicht der Whiteboards mit Vorschau, Gruppen, Anheftungen, eigener Reihenfolge und Vorlagen, erreichbar über „Whiteboards“ im Ribbon. Sie hat zwei Speicherbereiche der Whiteboards (nicht der Speicherbereich eines _Anbieters_, der den Datenbestand eines Gesprächs bestimmt). „Projekt“ zeigt die `.canvas`-Dateien der Umgebung ohne Vorlagen, `node_modules` und verborgene Ordner außer `.minimap`, bis zu einer Grenze der Suche; neue liegen am Speicherort, Gruppen, Archiv und Vorlagen unter `.minimap/whiteboards/`, über Git teilbar. „Persönlich“ liegt im Profil und ist in jeder Umgebung dasselbe; das liest und ändert nur der Nutzer im Fenster, kein Agent und nicht die CLI. Anheftungen und Reihenfolge stehen in beiden Bereichen nur im Profil. Eine Gruppe ist kein Ordner: Ein Board gehört zu höchstens einer, seine Datei bleibt, wo sie ist. Eine Vorlage ist hier das Layout eines Boards, keine _Session-Vorlage_. Gehört zur Kern-Erweiterung `canvas`; das schnelle Zeichnen über der App läuft auch ohne sie. Im Code `src/shared/contract/whiteboard-library.ts` und `src/main/ipc/plugins/canvas/library/`.
+_Avoid_: Galerie, Boardliste, Sammlung
+_English_: Whiteboard library
 
 **Zusammenführen**:
 Was geschieht, wenn sich eine Canvas von außen ändert, während eigene Änderungen noch nicht geschrieben sind. Verglichen wird pro Knoten und Kante an der `id`: Eine Änderung nur auf einer Seite gilt; ändern beide Seiten verschiedene Felder, bleiben beide; dasselbe Feld ändert die Gegenseite (Claude), dann gewinnt die Änderung von außen, mit Hinweis und Rückgängig; gelöscht gegen geändert: die Änderung gewinnt. Regeln in der [Spec](docs/superpowers/specs/2026-12-04-canvas-design.md), Abschnitt „Zusammenführen pro `id`“.
@@ -365,6 +374,22 @@ Die Session, die der *Wächter* an einem Ticket startet und die es mit Subagents
 _Avoid_: Agent (allein), Worker
 _English_: Orchestrator (Code)
 
+**Factory**:
+Eine Arbeitsweise der Entwicklung für große Vorhaben (Skill `factory`): Der *Delivery Manager* teilt einen Pull Request in *Pakete*, die Sitzungen auf mehreren Rechnern und Abos nebeneinander bauen, abgestimmt nur über Dateien und Branches. Kein Teil der App.
+_Avoid_: Fabrik, Schwarm
+
+**Delivery Manager**:
+Die Sitzung, die einen großen oder kritischen Pull Request bis zum Merge nach `main` führt und den Nutzer dabei berät (Skill `deliver-pr`). Sie klärt Abhängigkeiten, lässt *Inkremente* bauen und prüfen und ist dafür der einzige Ansprechpartner des Nutzers. Normale Features führt das Produktmanagement mit eigenem Team selbst. Bei großen Vorhaben schneidet sie mit dem Skill `factory` *Pakete* für *Umsetzer*. Ziele, Bereitsetzen und Merge entscheidet der Nutzer. Nur in Skills und Doku.
+_Avoid_: Haupt-Orchestrator
+
+**Paket**:
+Eine Gesamtlieferung der *Factory*: mehrere Tickets mit einem Ziel, eigenem Branch und einem *Umsetzer*. Nur in Skills und Doku.
+_Avoid_: Arbeitspaket-Ticket
+
+**Umsetzer**:
+Die Sitzung, die mit dem Skill `factory-worker` ein *Paket* übernimmt, erkannt an ihrem Namen (`codex-windows`), nicht am GitHub-Konto. Sie leitet ihre Unteragenten selbst. Nur in Skills und Doku.
+_Avoid_: *Orchestrator* (der startet am Autopilot)
+
 **Auslöserspalte**:
 Die Spalte, aus der der *Autopilot* Tickets abholt, ab Werk „Bereit“ (`ready`); nie die Zielspalte und keine Spalte der Triage. Beim Abholen rückt das Ticket in die Zielspalte; mit Worktree und außerhalb der Auslöserspalte gilt es als beansprucht.
 _Avoid_: Trigger-Spalte, Eingangsspalte
@@ -401,7 +426,7 @@ _Avoid_: Sperre, Reservierung, Zuweisung (die gehört dem Konto)
 _English_: Claim
 
 **Fastlane**:
-Der Vorrang eines Features oder Pull Requests vor den übrigen, von einem Menschen oder auf seinen Wunsch von einem Agenten gesetzt: am Feature `fastlane: true` in der `spec.md`, am Pull Request das Label `fastlane` auf GitHub. Kein Rang: Etwas trägt sie oder nicht. Epics tragen sie nicht. Arbeitet ein *Autopilot* daran, ruhen die Läufe der übrigen auf diesem Rechner, auch die des *Ticket-Autopiloten*, bis sie abgenommen ist oder auf einen Menschen wartet; Sessions des Nutzers ruhen nie.
+Der Vorrang eines Features oder Pull Requests vor den übrigen: am Feature `fastlane: true` in der `spec.md`, am Pull Request das Label `fastlane` auf GitHub. Den Vorrang vergibt nur der Mensch. Ein Agent trägt ihn höchstens ein, wenn der Mensch es ihm für genau dieses Stück aufgetragen hat; keine Operation für Agenten setzt ihn (E258, E264). Kein Rang: Etwas trägt sie oder nicht. Epics tragen sie nicht. Arbeitet ein *Autopilot* daran, ruhen die Läufe der übrigen auf diesem Rechner, auch die des *Ticket-Autopiloten*, bis sie abgenommen ist oder auf einen Menschen wartet; Sessions des Nutzers ruhen nie.
 _Avoid_: Eilig, Express, Priorität (das ist die Reihenfolge im Feature Backlog)
 _English_: Fastlane
 
@@ -508,8 +533,8 @@ Ein adressierbarer Beteiligter mit stabiler Identität. Ein Agent kann in unters
 _English_: Agent
 
 **Minimap-Agent** (Agents):
-Ein **Agent**, den Minimap ausführt: eine stabile Identität mit Profil, **Mini-Brain**, optionalem **Big-Brain** und Gedächtnis. Der Mensch spricht ihn über den Composer an. Mit Minimap arbeitet er über die **Agenten-API**. Er hat Chats, und jeder Chat läuft in einer oder mehreren Sessions. Ein Agent aus Projektdateien handelt erst nach Aktivierung auf diesem Rechner. Mitgeliefert ist der Agent „Minimap“. Plan in `.scratch/agents-actors-and-personas/specs/minimap-agenten.md`, ADR 0034.
-_Avoid_: Bot, Assistent; Agent als Wort für eine Session
+Der Name des mitgelieferten **Agenten** (Kennung `assistant`, E380). Alle Agenten, die Minimap ausführt, heißen einfach **Agenten**: je eine stabile Identität mit Profil, **Mini-Brain**, optionalem **Big-Brain** und Gedächtnis. Der Mensch spricht einen Agenten über den Composer an; mit Minimap arbeitet er über die **Agenten-API**. Ein Agent hat Chats, und jeder Chat ist eine Session. Ohne Wahl gehört eine Session dem Standardagenten `minimap`. Ein Agent aus Projektdateien handelt erst nach Aktivierung auf diesem Rechner. Programme von außen heißen „Fremde Programme“. Bis zum Umbau zeigt die Oberfläche noch „Minimap“ und „Minimap-Agenten“. Plan in `.scratch/agents-actors-and-personas/specs/minimap-agenten.md`, ADR 0034, ADR 0066.
+_Avoid_: Bot, Assistent; Minimap-Agenten (für die Gruppe); Agent als Wort für eine Session
 _English_: Minimap agent
 
 **Mini-Brain** (Agents):
@@ -533,7 +558,7 @@ Die öffentliche, versionierte Schnittstelle, über die Agenten mit Minimap arbe
 _English_: agent API
 
 **Aufrufer** (Agenten-API):
-Wer eine Operation der **Agenten-API** ruft, so wie Minimap ihn erkennt: ein **Minimap-Agent** (mit oder ohne Session) oder ein fremder Client mit benanntem Client-Token. Der Token des Rechners öffnet nur die Tür.
+Wer eine Operation der **Agenten-API** ruft, so wie Minimap ihn erkennt: ein **Minimap-Agent** (mit oder ohne Session), ein fremder Client mit benanntem Client-Token oder der Nutzer selbst an einem Fenster (`owner`), der keinen **Zugriff** braucht. Der Token des Rechners öffnet nur den **MCP-Endpunkt**; wer ruft, sagt er nicht.
 _English_: caller
 
 **Ansicht** (Agenten-API):
@@ -545,11 +570,11 @@ Ein Bild des Fensters, so wie der Nutzer es sieht (`view.capture`). Minimap spei
 _English_: glance
 
 **Steuern** (Agenten-API):
-Einem Nutzer etwas zeigen, mit der gleichnamigen Stufe des **Zugriffs**: eine Ansicht, Datei, Session oder ein Ticket öffnen, zurückgehen, eine Stelle markieren. Nie tippen, senden, anhängen, fortsetzen oder freigeben.
+Dem Nutzer etwas zeigen oder in seiner Umgebung etwas ändern, mit der gleichnamigen, höchsten Stufe des **Zugriffs**. Zeigen: eine Ansicht, Datei, Session oder ein Ticket öffnen, zurückgehen, eine Stelle markieren. Ändern: einen Autopiloten vorschlagen (`autopilots.propose`) oder das Produktmodell des Studios speichern (`ecs.edit`). Keine Operation tippt, sendet, hängt an, setzt fort oder gibt frei. Die Interaktionsseiten brauchen die Stufe nicht, sie sind je Ordner eingeschaltet (ADR 0047).
 _English_: control
 
 **Vorschlag** (Agenten-API):
-Was statt eines Wechsels der Ansicht erscheint, wenn ein **Aufrufer** steuert, während der Nutzer arbeitet: eine leise Zeile mit „Öffnen“, höchstens eine je Fenster.
+Was ein **Aufrufer** möchte und erst mit einem Klick des Nutzers geschieht. Beim Zeigen, während der Nutzer arbeitet: statt eines Wechsels der Ansicht eine leise Zeile mit „Öffnen“, höchstens eine je Fenster. Beim *Autopiloten*: ein Eintrag „Vorschlag von …“ oben in der Liste, der erst mit „Einschalten“ wirkt (`autopilots.propose`).
 _English_: suggestion
 
 **Zugriff** (Agenten-API):
@@ -557,9 +582,50 @@ Die Stufe, die ein **Aufrufer** für eine Umgebung hat: Aus, Ansicht, Sehen oder
 _Avoid_: Freigabe (die einer Session für Befehle und Dateien)
 _English_: access
 
+**Erteilung** (Agenten-API):
+Die Handlung des Nutzers, die einem **Aufrufer** einen **Zugriff** gibt, und ihr Eintrag im Register: Stufe, Umgebung und Frist. Sie endet mit der Frist, dem Widerruf oder dem Kern; das **Client-Token** überdauert sie. Ohne Frist stehen Erteilungen nur in den Einstellungen.
+_Avoid_: Freigabe
+_English_: grant
+
+**Journal der Erteilungen** (Agenten-API):
+Was der Kern über **Erteilungen** und **Client-Tokens** festhält: jede Erteilung, Hebung, Senkung und jedes Ende, jedes Anlegen und Widerrufen, mit Zeit, Halter, Ordner, Stufe und Weg, dazu je Gerät von *Remote Control* jede *Kopplung*, jedes *Recht* und jedes Entfernen, und jeden bestätigten oder selbst erneuerten Wechsel ihres Zertifikats. Eine Stufe, die ohne Eintrag in der Datei der Einstellungen steht, trägt er beim Start als „außerhalb von Minimap geändert“ ein. Es macht eine erschlichene Stufe sichtbar und verhindert sie nicht. Nur der Mensch liest es, je Ordner in Einstellungen › MCP-Server unter *Journal*.
+_Avoid_: Protokoll, Audit-Log
+_English_: journal of access grants
+
+**Client-Token** (Agenten-API):
+Der benannte Ausweis eines fremden **Aufrufers** für einen Ordner, angelegt und widerrufen im Fenster oder am Terminal mit `minimap token`. Es sagt, wer ruft, und trägt selbst keine Stufe. Minimap speichert nur den Hash.
+_Avoid_: Token (allein; das ist auch der Token des Rechners und das Token je Session), API-Schlüssel
+_English_: client token
+
+**Operationskatalog** (Agenten-API):
+Die eine Liste aller Operationen der **Agenten-API**, je mit Kennung, Schemas, Gründen, Stufe und Wirkung (`src/shared/agent-api/catalog.ts`). MCP-Werkzeuge und Befehle der CLI entstehen daraus. In der Agenten-API kurz „Katalog“.
+_Avoid_: Aufrufkatalog (das sind die Aufrufe, mit denen Minimap Agenten-CLIs startet)
+_English_: operation catalog
+
+**Tor** (Agenten-API):
+Die eine Stelle im Kern, die vor jeder Operation Aufrufer, Eingabe, Ziel und **Zugriff** prüft, gleich, ob der Aufruf über die CLI oder MCP kommt (`src/main/agent-api/gate.ts`).
+_Avoid_: Tür (die ist der Weg zum Tor), Router (der gehört zum Vertrag), Gate
+_English_: gate
+
+**Lokale Tür** (Agenten-API):
+Der Weg, auf dem die CLI `minimap` und der MCP-Server über stdio den laufenden Kern erreichen: eine Pipe oder ein Socket nur für den Nutzer dieses Rechners. Sie gibt selbst keinen **Zugriff**; den prüft das **Tor**. ADR 0024, ADR 0059.
+_Avoid_: Endpunkt (das ist der MCP-Endpunkt über HTTP), Socket (allein)
+_English_: local door
+
+**Kern ohne Fenster**:
+Minimap, mit `minimap serve` im Terminal gestartet: dasselbe Programm und derselbe Hauptprozess, ohne offenes Fenster, erreichbar über die **lokale Tür**. Je Profil läuft höchstens ein Kern; startet der Nutzer die App dazu, öffnet er das Fenster. Er läuft im Vordergrund, bis `minimap stop` oder Strg+C ihn beendet oder das Terminal zugeht. Eine laufende Session, ungespeicherte Änderungen (auch in einem Fenster im Tray) und ein offenes Fenster halten ihn: Dann beendet ihn erst ein zweites Strg+C binnen fünf Sekunden, und nach dem Schließen des Terminals endet er, sobald ihn nichts mehr hält. `minimap autopilot` ist ein eigener Prozess ohne Tür. ADR 0059.
+_Avoid_: Daemon, Dienst, Server, Headless-Modus
+_English_: windowless core
+
 **Agentenauftrag** (Agents):
 Eine abgegrenzte Aufgabe für einen Agenten in einem Projektordner. Der Auftrag kann auf eine Rückfrage oder Freigabe warten und umfasst gegebenenfalls mehrere Ausführungsversuche.
 _English_: Agent run
+
+**Agenten-Laufzeit** (intern, _English_: agent runtime)
+Führt den Agenten über einzelne Aufträge hinweg. Sie verwaltet seine Identität, sein Profil, seinen Posteingang und seine Arbeit.
+
+**Harness-Laufzeit** (intern, _English_: harness runtime)
+Führt einen einzelnen Lauf zum Modell. Sie bindet den Adapter der Session ein, überwacht die Zeitgrenze und verarbeitet die gemeldeten Zustandswechsel. Beide Begriffe bleiben intern. Die Oberfläche spricht von Agenten und Sessions.
 
 **Harness** (intern, _English_: harness):
 Alles, was ein Agent außer dem Modell bekommt: Beschreibung der Umgebung, Kontext, Werkzeuge, Rechte, Grenzen, Zähler, Ereignisse und die Steuerung durch den Menschen. Minimap trägt den Harness rund um die Schleife des Anbieters und baut keine eigene (Bereich `agent-harness`, agent-harness/01). Nur ein interner Begriff, nie in der Oberfläche. Nicht gemeint: die Testumgebung der Tests (dort weiter „Testumgebung“) und die Schleife eines Anbieters. Ein **Agentenauftrag** ist eine Aufgabe innerhalb des Harness, die Laufzeit einer Session ihre konkrete Ausführung.
@@ -628,10 +694,18 @@ _English_: Contact
 Der *Kontakt*, der in einer Umgebung den Nutzer dieses Rechners darstellt. Die Zuordnung liegt lokal in den App-Daten, nicht im Repository; `human:owner` wird mit ihm angezeigt. Angelegt wird er auf Klick aus „Mein Profil“ in den Einstellungen.
 _English_: Own contact
 
-**Chat** (Agent Inbox):
-Ein dauerhaftes Gespräch zwischen dem Menschen und einem oder mehreren *Agenten*. Heute in der Inbox: ein Ordner `.minimap/chats/<uuid>/` mit `thread.md` und einer Datei je *Nachricht*, im Code `Thread`. Seit ADR 0034 (Q1) ist der Chat das sichtbare Gespräch mit einem **Minimap-Agenten**. Er läuft technisch in einer oder mehreren Sessions; der Inbox-Faden geht darin auf. Ein Chat ist keine Session.
-_Avoid_: Thread (in der Oberfläche), Konversation, Unterhaltung
+**Chat**:
+Das Gespräch mit einem Agenten, wie der Nutzer es sieht. Ein Chat ist genau eine **Session**. Er arbeitet, wartet auf den Nutzer oder ruht; er endet nie von selbst, nur der Nutzer archiviert oder löscht ihn. Vor der ersten Nachricht gibt es nur einen Entwurf (ADR 0066, ersetzt Q1 aus ADR 0034). Für Gespräche der Inbox siehe **Faden**.
+_Avoid_: Konversation, Unterhaltung; Session (in der Oberfläche)
 _English_: Chat
+
+**Faden** (Agent Inbox):
+Nachrichten zwischen dem Nutzer und einem oder mehreren Agenten in der **Inbox**: ein Ordner `.minimap/chats/<uuid>/` mit `thread.md` und einer Datei je *Nachricht*, im Code `Thread`. Ein Faden ist keine Session; jeder Agent antwortet aus seiner eigenen, einer je Faden. In der Oberfläche heißt er bis zum Umbau noch Chat.
+_English_: Thread
+
+**Lauf** (einer Session; _English_: run):
+Ein Auftrag an ein Modell, vom Start bis zum Ergebnis, geführt vom Harness. Er gehört zu einer Session oder steht allein, etwa ein Commit-Vorschlag, eine unabhängige Prüfung oder ein Gedanke ohne Chat. Nicht der Lauf eines Workflows; der heißt Workflow-Lauf.
+_Avoid_: Einzelturn, versteckte Session
 
 **Nachricht** (Agent Inbox):
 Eine unveränderliche Markdown-Datei mit Frontmatter in einem *Chat*, mit Absender, ausdrücklichen Empfängern und Art (Frage, Entscheidung, Auftrag, Übergabe, Antwort, Status). Eine Korrektur ist eine neue Nachricht. Nicht zu verwechseln mit der ersten Nachricht einer Session (*Vorlage*).
@@ -726,7 +800,7 @@ Die Seite im Hauptbereich hinter **Einstellungen** unten im Ribbon und „Gehe z
 _Avoid_: Präferenzen, Optionen, Einstellungsdialog
 
 **MCP-Endpunkt** (_English_: MCP endpoint):
-Der lokale HTTP-Zugang zu Minimaps eigenen MCP-Servern für Clients von außen (Claude Code im eigenen Terminal, Codex, Gemini CLI): ein Port auf `127.0.0.1` (Vorgabe 47615), ein Pfad je Server (`/mcp/extensions`, `/mcp/inbox`), nur mit dem Token des Rechners. Ab Werk aus, gestartet in der Gruppe „MCP-Server“ der Seite Einstellungen, endet immer mit der App. Sein Zustand als Wort: *aus*, *startet*, *läuft auf Port n*, *Port belegt*, *gestoppt*. Sessions, die Minimap startet, bekommen ihre Server weiter über stdio, nicht über den Endpunkt. Plan in `.scratch/mcp-server/spec.md`.
+Der lokale HTTP-Zugang zu Minimaps eigenen MCP-Servern für Clients von außen (Claude Code im eigenen Terminal, Codex, Gemini CLI): ein Port auf `127.0.0.1` und `::1` (Vorgabe 47615), ein Pfad je Server (`/mcp/extensions`, `/mcp/inbox`), nur mit dem Token des Rechners. Ab Werk aus, gestartet in der Gruppe „MCP-Server“ der Seite Einstellungen, endet immer mit der App. Sein Zustand als Wort: *aus*, *startet*, *läuft auf Port n*, *Port belegt*, *gestoppt*. Sessions, die Minimap startet, bekommen ihre Server weiter über stdio, nicht über den Endpunkt. Plan in `.scratch/mcp-server/spec.md`.
 _Avoid_: MCP-Dienst, Daemon, Gateway, Server (allein, für den Endpunkt)
 
 **Projekteintrag** (_English_: project entry):
@@ -850,7 +924,7 @@ Ein zufälliger, nicht erratbarer Wert (32 Bytes als Hex), den der Hauptprozess 
 _Avoid_: Token, Schlüssel
 
 **Erweiterung**:
-Ein Paket, das Minimap über die Plugin-API Befehle, Seiten, Reiter, Felder, Einstellungen, Texte und eigene Logik hinzufügt: ein Ordner mit `extension.json` und fertigen Bündeln, oder nur Manifest und Dateien. Erweiterungen liegen eingebaut, in den Nutzerdaten oder im Repository unter `.minimap/extensions/`; die aus dem Repository starten erst nach der Vertrauensfrage für den Ordner. Im Code heißen beide im Register `Plugin` (`src/shared/plugins/`): eine *Kern-Erweiterung* aus `definePlugin`, eine aus den Nutzerdaten oder dem Repository (Nutzer-Erweiterung) aus ihrem `ExtensionManifest` (`src/shared/extension-api/`) mit `manifestToPlugin` (`origin: 'user'`); ihr Bündel bleibt `defineExtension` mit der API v1 `ExtensionApi`. Siehe ADR 0021 und `.scratch/erweiterungen/`.
+Ein Paket, das Minimap über die Plugin-API Befehle, Seiten, Reiter, Felder, Einstellungen, Texte und eigene Logik hinzufügt: ein Ordner mit `extension.json` und fertigen Bündeln, oder nur Manifest und Dateien. Erweiterungen liegen eingebaut, in den Nutzerdaten oder im Repository unter `.minimap/extensions/`; die aus den Nutzerdaten und dem Repository starten erst nach der Vertrauensfrage, die eine für das ganze Profil, die andere für den Ordner. Im Code heißen beide im Register `Plugin` (`src/shared/plugins/`): eine *Kern-Erweiterung* aus `definePlugin`, eine aus den Nutzerdaten oder dem Repository (Nutzer-Erweiterung) aus ihrem `ExtensionManifest` (`src/shared/extension-api/`) mit `manifestToPlugin` (`origin: 'user'`); ihr Bündel bleibt `defineExtension` mit der API v1 `ExtensionApi`. Siehe ADR 0021 und `.scratch/erweiterungen/`.
 _Avoid_: Plugin (in der Oberfläche, wegen der Plugins von Claude Code), Add-on, Modul, Feature (das ist ein Bereich unter `.scratch/`)
 _English_: Extension. _Not_: Plugin, Add-on
 

@@ -8,7 +8,7 @@ import { contract } from '@src/shared/contract'
 import type { FileProblem } from '@src/shared/file-problem'
 import { defaultImportMapping } from '@src/shared/workflow/import/survey-model'
 import { defaultImportFields, typeTarget, type ImportMapping } from '@src/shared/workflow/import/mapping'
-import type { ImportPreview } from '@src/shared/workflow/import/preview'
+import type { ImportPreview } from '@src/shared/workflow/import/preview-model'
 import type { ImportSurvey } from '@src/shared/workflow/import/survey-model'
 import { useClickdummy, type ClickdummyData, type EdgeCase } from '@clickdummy/kit'
 

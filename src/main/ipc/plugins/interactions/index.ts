@@ -5,6 +5,7 @@
  * sagt dem Kern, ob eine Seite ein Gast ist. Abgeschaltet endet all das mit dem Bereich der Erweiterung: Kein Lauf hat
  * die Werkzeuge, kein Gast bleibt offen; der Speicher in den App-Daten bleibt, wie er ist.
  */
+import { forAgents } from '../for-agents'
 import type { SystemHost } from '../../../host'
 import { messages } from '../../../../shared/i18n/current'
 import { interactionsWithContract } from '../../../../shared/plugins/interactions/contract'
@@ -30,7 +31,7 @@ import {
   createVersionHistory
 } from '../../../interaction-frame'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
-import type { Settings } from '../../../settings'
+import type { OpenedSettings } from '../../../settings'
 import { routeInteractionAccess } from '../../routes/interaction-access'
 import { routeInteractionLinks } from '../../routes/interaction-links'
 import { routeInteractionPins } from '../../routes/interaction-pins'
@@ -68,14 +69,17 @@ interface InteractionParts {
   /** Gibt es ihn, kann dieser Build den Server `minimap` für eigene Sessions starten. */
   sessionServerFiles?: Pick<SessionServerFiles, 'start'> | undefined
   scopes: Pick<ConnectionScopes, 'scopeOf'>
-  /** Die globale Vorgabe `interactionsDefault` (Ticket 10). */
-  settings: Pick<Settings, 'get' | 'onSet'>
+  /** Die globale Vorgabe `interactionsDefault` (Ticket 10) und die geltende Liste der Dateien mit Zugangsdaten. */
+  settings: Pick<OpenedSettings, 'get' | 'onSet' | 'credentialFiles'>
   /**
    * Die Dateien der Umgebung: Lesen und Schreiben der Spezifikation bei der Übernahme (Ticket 16); Ordner und
    * Dateien der Kopie ins Studio anlegen und den Stand eines Prototyps lesen (Ticket 20); Teamvorlagen unter
    * `.minimap/templates/` auflisten, lesen und nach der Bereinigungsvorschau anlegen (Ticket 23).
    */
-  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'makeFolder' | 'createExclusive' | 'remove' | 'list'>
+  files: Pick<
+    EnvironmentFiles,
+    'readText' | 'update' | 'makeFolder' | 'createExclusive' | 'remove' | 'list' | 'dataFolder' | 'guarded'
+  >
   /** Die Übergabe über die Inbox (Ticket 21): ein Beitrag der Erweiterung Inbox, abgeschaltet keiner. */
   contributions?: Pick<PluginContributions, 'handoverInbox' | 'decisionWaits'> | undefined
   /** Der Speicherdialog des Exports (Ticket 24). */
@@ -117,7 +121,12 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
       own,
       runs: () => parts.agentRuns?.() ?? [],
       globalDefault,
-      library
+      onDefaultChange: (listener) =>
+        parts.settings.onSet((key) => {
+          if (key === 'interactionsDefault') listener()
+        }),
+      library,
+      credentialFiles: () => parts.settings.credentialFiles()
     }
   )
   const frame = composed.frame({ scopeOf: parts.scopes.scopeOf, changed: notify.questions })
@@ -196,7 +205,12 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
     architecture,
     rules,
     exporter,
-    workflowDecisions: createWorkflowDecisions({ interactionsOf: (id) => composed.controller.interactionsOf(id) })
+    workflowDecisions: createWorkflowDecisions({
+      interactionsOf: (id) => composed.controller.interactionsOf(id),
+      answeredAt: (interaction, eventId) => composed.controller.answeredAt(interaction, eventId),
+      isGone: (id, interactionId) => composed.controller.isGone(id, interactionId),
+      awaited: composed.awaited
+    })
   }
 }
 
@@ -220,13 +234,22 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
     agentRuns: true,
     sessionServerFiles: { start: true },
     scopes: { scopeOf: true },
-    settings: { get: true, onSet: true },
-    files: { readText: true, update: true, makeFolder: true, createExclusive: true, remove: true, list: true },
+    settings: { get: true, onSet: true, credentialFiles: true },
+    files: {
+      readText: true,
+      update: true,
+      makeFolder: true,
+      createExclusive: true,
+      remove: true,
+      list: true,
+      dataFolder: true,
+      guarded: true
+    },
     contributions: { handoverInbox: true, decisionWaits: true },
     system: { dialog: { chooseSaveFile: true } }
   } satisfies CoreFields<InteractionParts>,
   provides: (context: CoreContext<InteractionParts, Record<never, never>, typeof interactionsWithContract>) =>
-    provideInteractions(context.core, context),
+    provideInteractions(forAgents(context.core), context),
   routes: (router, { core }, { provided }) => ({
     interactions: routeInteractions(router, {
       ...core,

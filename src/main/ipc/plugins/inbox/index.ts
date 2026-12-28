@@ -1,3 +1,4 @@
+import { forAgents } from '../for-agents'
 import type { CoreFields } from '../core-fields'
 import type { InboxProfile } from '../../../ports/inbox-profile'
 /**
@@ -21,6 +22,7 @@ import {
   type InboxTraySlot
 } from '../../../agent-inbox'
 import { createAppInbox } from './parts'
+import { inboxAgentChats } from './agent-chats'
 import { inboxHandover } from './handover'
 import { serveInboxOverHttp } from './http'
 import type { McpEndpoint } from '../../../mcp-endpoint'
@@ -227,7 +229,8 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
   const inboxBackground = own(createInboxBackground({ tray: slot, data: core.inboxProfile, delivery: inboxDelivery }))
   // Die Ereignisse der Inbox aus den Ständen je offenem Ordner (architecture/127); abgeschaltet enden die Abos.
   const events = createInboxEvents(scope)
-  function environmentOpened(root: AbsolutePath) {
+  /** Nur mit Fenster: Die Zustellung setzt Sessions im Hintergrund fort. */
+  function windowOpened(root: AbsolutePath) {
     let active = true
     const activity = scope.observeActivity?.(root, { kind: 'observers', name: 'attention' })
     const attention = watchInbox(
@@ -240,13 +243,16 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
     )
     // Ticketläufe der Umgebung, die auf eine benannte Entscheidung warten (agent-driven-interactions/22).
     const decisions = services.autopilotDecisions?.follow(root)
-    if (inboxCoordinator) void inboxBackground.change(inboxCoordinator, root, () => active)
+    const background =
+      inboxCoordinator &&
+      inboxDelivery.follow(inboxCoordinator, root, (found) => inboxBackground.opened(found, () => active))
     return {
       dispose() {
         active = false
         activity?.dispose()
         attention.dispose()
         decisions?.dispose()
+        background?.dispose()
       }
     }
   }
@@ -255,7 +261,7 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
     closing: (count) => messages().inboxBackground.closing(count),
     keepsAlive: () => inboxBackground.active(),
     ownSessions: () => inboxDelivery.knownSessionIds(),
-    environmentOpened,
+    windowOpened,
     tray: () => entries && traySection(entries),
     trayArrived: () => inboxBackground.trayArrived(),
     // Empfänger und Zustellung einer Übergabe der Interaktionsseiten (agent-driven-interactions/21).
@@ -264,6 +270,10 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
       deliveries: (root) => inboxDelivery.read(root),
       ...(inboxCoordinator && { writable: (context: AbsolutePath) => inboxCoordinator.writable(context) }),
       writer: services.inboxWriter
+    }),
+    // Der mitgelieferte Agent antwortet in den Chats der Inbox (agents-actors-and-personas/71).
+    ...(inboxCoordinator && {
+      agentChats: inboxAgentChats({ coordinator: inboxCoordinator, files: core.files, delivery: inboxDelivery })
     }),
     // Die blockierende Frage eines Autopilot-Laufs meldet den Lauf an (agent-driven-interactions/22, Q94).
     ...(services.autopilotDecisions && {
@@ -327,8 +337,9 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
     prompts: { filled: true }
   } satisfies CoreFields<InboxCore>,
   provides: (context: CoreContext<InboxCore, Record<never, never>, typeof inboxWithContract>) =>
-    provideInbox(context.core, context),
-  routes: (router, { core }, { provided }) => {
+    provideInbox(forAgents(context.core), context),
+  routes: (router, context, { provided }) => {
+    const core = forAgents(context.core)
     const services = { ...core, ...provided }
     return {
       inbox: routeInbox(
@@ -359,10 +370,11 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
     closing: ({ provided }, count) => provided.contributions.closing(count),
     keepsAlive: ({ provided }) => provided.contributions.keepsAlive(),
     ownSessions: ({ provided }) => provided.contributions.ownSessions(),
-    environmentOpened: ({ provided }, root) => provided.contributions.environmentOpened(root),
+    windowOpened: ({ provided }, root) => provided.contributions.windowOpened(root),
     tray: ({ provided }) => provided.contributions.tray(),
     trayArrived: ({ provided }) => provided.contributions.trayArrived(),
     handoverInbox: ({ provided }) => provided.contributions.handoverInbox,
+    agentChats: ({ provided }) => provided.contributions.agentChats,
     decisionWaits: ({ provided }, wait) => provided.contributions.decisionWaits?.(wait),
     askAutopilotQuestion: async ({ provided }, root, ask) =>
       (await provided.contributions.askAutopilotQuestion?.(root, ask)) ?? 'unavailable'

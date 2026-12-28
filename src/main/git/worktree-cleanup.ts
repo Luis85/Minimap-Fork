@@ -30,7 +30,8 @@ import type { GitCli, GitRun } from '../ports/git-cli'
 import type { WorktreeFiles } from '../ports/git-files'
 import type { Logger } from '../ports/logger'
 import { checkUse, endFreeSessions, type WorktreeGuard } from './worktree-holds'
-import { listOf, NOT_MAIN, stateOf } from './worktree-list'
+import { completeListOf, listOf, NOT_MAIN, stateOf } from './worktree-list'
+import type { CredentialRows, OpenRows } from '../ports/repository-view'
 import { deletePlanned, type BranchPlan } from './squash-branch'
 import type { WorktreeMemory } from './worktree-memory'
 
@@ -40,6 +41,10 @@ export interface CleanUpSources {
   files: WorktreeFiles
   platform: PathPlatform
   log: Pick<Logger, 'error'>
+  /** Lässt aus Listen weg, was für den Aufrufer zu ist (git/12); ohne Angabe steht alles darin. */
+  open?: OpenRows | undefined
+  /** Für wen gelesen wird: Zeilen, deren Inhalt er nicht bekommt (agenten-zugriff/73); ohne Angabe keine. */
+  credentials?: CredentialRows | undefined
 }
 
 /** Was die Rückfrage beim Aufräumen nennt (Q18, Q25); die Sessions kennt die Seite selbst. */
@@ -76,7 +81,7 @@ type RemoveFolderResult =
 /** Was die Rückfrage bei „Eintrag entfernen …“ nennt: die Einträge, die verschwinden, mit ihren Branches. */
 type RemoveEntriesPreview =
   | { ok: true; entries: { path: string; branch: string | null }[] }
-  | { ok: false; reason: RemoveEntriesReason }
+  | { ok: false; reason: Extract<RemoveEntriesReason, 'unknown' | 'git'> }
 
 type RemoveEntriesResult = { ok: true } | { ok: false; reason: RemoveEntriesReason }
 
@@ -114,9 +119,16 @@ export async function cleanUpPreview(
     return { ok: false, reason: 'git' }
   const changes = uncommittedOf(status.stdout)
   if (!changes) return { ok: false, reason: 'git' }
-  const untracked = changes.files.filter((file) => file.change === 'untracked').map((file) => file.path)
-  return { ok: true, path: entry.path, branch: entry.branch, ignored: ignoredFilesOf(ignored.stdout), untracked }
+  const names = changes.files.filter((file) => file.change === 'untracked').map((file) => file.path)
+  const [hidden, untracked] = await Promise.all([ignoredFilesOf(ignored.stdout), names].map(openNames(sources.open)))
+  return { ok: true, path: entry.path, branch: entry.branch, ignored: hidden!, untracked: untracked! }
 }
+
+/** Die Namen, die für den Aufrufer offen sind. */
+const openNames =
+  (open: OpenRows | undefined) =>
+  async (names: string[]): Promise<string[]> =>
+    open ? (await open(names.map((path) => ({ path })))).map(({ path }) => path) : names
 
 /** Die Basis wie im Beobachter: gemerkt, sonst der Branch des Hauptordners. */
 function baseOf(
@@ -349,15 +361,19 @@ async function lockAgain(environmentPath: string, path: string, { cli, log }: Cl
   if (!succeeded(locked)) log.error('worktrees.lock-again', locked)
 }
 
-/** Die Einträge, die „Eintrag entfernen …“ entfernt, frisch von Git (Q30). */
+/**
+ * Die Einträge, die „Eintrag entfernen …“ entfernt, frisch von Git (Q30). Verschweigt Git einen, `git`: `prune` nähme
+ * ihn ungefragt mit (worktree-management/36).
+ */
 async function candidatesOf(
   environmentPath: string,
   sources: CleanUpSources,
   memory: WorktreeMemory
-): Promise<PruneCandidate[] | { reason: RemoveEntriesReason }> {
+): Promise<PruneCandidate[] | { reason: Extract<RemoveEntriesReason, 'unknown' | 'git'> }> {
   const list = await listOf(environmentPath, sources)
   if (list === undefined) return { reason: 'git' }
   if (list === NOT_MAIN) return { reason: 'unknown' }
+  if (!(await list.complete())) return { reason: 'git' }
   const entries = await Promise.all(
     list.linked.map(async (entry) => ({
       ...entry,
@@ -400,9 +416,9 @@ export async function removeEntries(
     await lockAll(environmentPath, unlocked, sources)
     return { ok: false, reason: 'git' }
   }
-  const after = await listOf(environmentPath, sources)
-  // Was Git danach nennt, weiß Minimap nicht: Nichts gilt als entfernt.
-  if (typeof after !== 'object') return { ok: false, reason: 'unconfirmed' }
+  const after = await completeListOf(environmentPath, sources)
+  // Was Git danach nennt, weiß Minimap nicht oder nicht ganz: Nichts gilt als entfernt.
+  if (!after) return { ok: false, reason: 'unconfirmed' }
   const still = (path: string) => after.linked.some((entry) => sameFolder(entry.path, path, sources.platform))
   const gone = candidates.filter(({ path }) => !still(path))
   memory.markRemoved(

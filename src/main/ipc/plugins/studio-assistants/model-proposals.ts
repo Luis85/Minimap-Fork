@@ -57,10 +57,9 @@ export async function proposeModel(
   const account = parts.accounts ? parts.accounts.of(root) : target.instanceId
   if (!account) return unavailable
   const use = { ...target, instanceId: account }
-  const resolve = () => parts.providers?.resolve(account)?.native?.review
-  const review = resolve()
-  if (!review) return unavailable
-  const allowed = () => current() && !signal.aborted && resolve() === review && !!parts.policy?.allows(root, use)
+  const assistant = parts.isolatedAssistants?.(account)
+  if (!assistant) return unavailable
+  const allowed = () => current() && !signal.aborted && assistant.current() && !!parts.policy?.allows(root, use)
   if (!allowed()) return denied
   const data = JSON.stringify({ idea: input.idea, revision: input.revision, types: input.types })
   if (hasCredentials(data)) return sensitive
@@ -78,9 +77,8 @@ export async function proposeModel(
   const sessionId = sessionIdFrom(randomUUID())
   if (!sessionId) return unavailable
   const result = await parts.lease(sessionId, () =>
-    review({ sessionId, prompt: prompt(data), model: target.model, allowed, signal })
+    assistant.run(root, { sessionId, prompt: prompt(data), model: target.model, allowed, signal }, checkedReply)
   )
   if (!allowed()) return cancelled
-  if (!result || 'reason' in result) return unavailable
-  return checkedReply(result.value)
+  return result ?? unavailable
 }

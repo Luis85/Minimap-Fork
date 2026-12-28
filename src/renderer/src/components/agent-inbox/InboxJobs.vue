@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { messagePreview } from '../../agent-inbox/lists'
+import { listExcerpts } from '../../preview/markdown-message'
 import { ref, computed, shallowRef, useTemplateRef, watch } from 'vue'
 import { useInboxSearchKey } from '../../composables/use-inbox-search-key'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
@@ -18,13 +18,14 @@ const store = useInboxStore()
 const memory = useInboxViewStore()
 const delivery = useInboxDelivery()
 const t = useMessages()
+const excerpt = listExcerpts()
 const query = ref('')
 const searchField = useTemplateRef('searchField')
 const searchKey = useInboxSearchKey(searchField)
 const status = ref('')
 const order = computed(() => memory.preferences.order)
 function name(id: string) {
-  return nameOf(id, store.profiles, t.value.inbox.owner)
+  return nameOf(id, store.recipients, t.value.inbox.owner)
 }
 const jobs = shallowRef<JobSummary[]>([])
 const failed = ref(false)
@@ -131,7 +132,7 @@ function open(threadId: string, messageId: string) {
         <tr v-for="{ id, job, thread, message, from, to, state } in visible" :key="id">
           <td>
             <button @click="job ? (selected = id) : open(thread.id, message.id)">{{ thread.title }}</button
-            ><small>{{ messagePreview(message.body) }}</small>
+            ><small>{{ excerpt(message, message.body, t.files.writing.actions.image) }}</small>
           </td>
           <td>{{ from }}</td>
           <td>{{ to }}</td>

@@ -1,8 +1,8 @@
 /**
  * Die Schritte von „Anforderungen importieren“ (workflow-board/60, Spec
  * `.scratch/workflow-board/specs/anforderungen-importieren.md`): Quelle öffnen,
- * neu zählen, planen und schreiben. Die Route `workflow-import.*` hält nur die
- * Wahl je Fenster, das Token und „ein Lauf je Umgebung“ und reicht weiter.
+ * neu zählen, planen und schreiben. Der Dienst der Umgebung (`import-service.ts`)
+ * hält die Quelle und „ein Lauf je Umgebung“.
  * Gerechnet wird im Import-Planer (Worker), geschrieben nur über den Datei-Port
  * der Umgebung in deren Basisordner, nie in die Quelle.
  */
@@ -14,6 +14,7 @@ import type { ImportFields, ImportMapping } from '../../shared/workflow/import/m
 import type { ImportPlanArgs } from '../../shared/workflow/import/plan-model'
 import { defaultImportMapping, surveyFits, type ImportSurvey } from '../../shared/workflow/import/survey-model'
 import type { ImportPlanner, PlannerSource } from '../ports/import-planner'
+import type { Logger } from '../ports/logger'
 import type { MarkdownSource, MarkdownSourceRead, MarkdownSourceReason } from '../ports/markdown-source'
 import type { BoardWrite } from './board'
 import { workflowConfigOf } from './follow'
@@ -22,15 +23,16 @@ import { readImportExisting } from './import-existing'
 import { IMPORT_SOURCE_LIMITS } from './import-limits'
 import { importOverlap } from './import-overlap'
 import { importTexts } from './import-texts'
-import { writeImport } from './requirements-import'
+import { filesOf, writeImport } from './requirements-import'
 
 /** Was die Schritte brauchen: Datei-Port und Board-Stand der Umgebung, die Quelle und den Planer. */
-type ImportStepParts = Parameters<typeof workflowConfigOf>[0] &
+export type ImportStepParts = Parameters<typeof workflowConfigOf>[0] &
   Parameters<typeof saveImportEpics>[0] & {
     markdownSource: MarkdownSource
     importPlanner: ImportPlanner
     files: BoardWrite['files']
     board: { state: BoardWrite['state'] }
+    log: Pick<Logger, 'error'>
   }
 
 /** Eine geöffnete Quelle: der volle Pfad bleibt im Hauptprozess, die Dateien im Worker. */
@@ -65,16 +67,26 @@ function fitting(survey: ImportSurvey | Refused<'failed'>): Counted {
 /** Warum keine Quelle geöffnet wurde (siehe `IMPORT_CHOOSE_REASONS`). */
 type OpenReason = MarkdownSourceReason | 'overlaps' | 'no-files' | 'too-many-values'
 
-/** Prüft, liest und öffnet die gewählte Quelle; scheitert ein Schritt, ist nichts mehr geöffnet. */
+/** Was ein anderer als der Besitzer in der Quelle nicht sieht (`MarkdownSource.readMarkdown`). */
+export interface Hidden {
+  closed?: ((entry: string) => boolean) | undefined
+  isSecret?: ((entry: string) => Promise<boolean>) | undefined
+}
+
+/**
+ * Prüft, liest und öffnet die gewählte Quelle; scheitert ein Schritt, ist nichts mehr geöffnet. `closed` nimmt aus, was
+ * der Aufrufer nicht sehen darf, `isSecret` einzelne Dateien mit Zugangsdaten.
+ */
 export async function openImportSource(
   parts: ImportStepParts,
   environment: AbsolutePath,
   source: string,
-  platform: PathPlatform
+  platform: PathPlatform,
+  { closed, isSecret }: Hidden = {}
 ): Promise<OpenedImportSource | Refused<OpenReason>> {
   const overlap = await overlapRefusal(parts, environment, source, platform)
   if (overlap) return overlap
-  const read = await parts.markdownSource.readMarkdown(source, IMPORT_SOURCE_LIMITS)
+  const read = await parts.markdownSource.readMarkdown(source, IMPORT_SOURCE_LIMITS, closed, isSecret)
   if ('reason' in read) return read
   if (!read.files.length) return { reason: 'no-files' as const }
   const planned = await parts.importPlanner.open(read.files)
@@ -136,14 +148,22 @@ interface ImportRunSource {
 
 /**
  * Prüft die Überschneidung noch einmal (der Basisordner kann sich geändert
- * haben), plant neu und schreibt. `written` mit dem Stand, damit die Route den
+ * haben), plant neu und schreibt. Hört vor dem Schreiben schon niemand mehr zu
+ * (`signal`), bleibt es bei `failed`, und nichts ist geschrieben. `written` mit dem Stand, damit die Route den
  * Wächter auf einen eben angelegten Basisordner setzt.
  */
 export async function runImport(
   parts: ImportStepParts,
   selection: ImportRunSource,
   mapping: ImportMapping,
-  options: { platform: PathPlatform; language: Language; progress: (done: number, total: number) => void }
+  options: {
+    platform: PathPlatform
+    language: Language
+    signal?: AbortSignal | undefined
+    /** Der Plan steht, gleich wird geschrieben: so viele Dateien. */
+    planned?: ((total: number) => void) | undefined
+    progress: (done: number, total: number) => void
+  }
 ) {
   const { environment, source, planned } = selection
   const overlap = await overlapRefusal(parts, environment, source, options.platform)
@@ -153,6 +173,8 @@ export async function runImport(
   if ('reason' in args) return args
   const plan = await planned.plan(args)
   if ('reason' in plan) return plan
+  if (options.signal?.aborted) return { reason: 'failed' as const }
+  options.planned?.(filesOf(plan))
   const result = await writeImport(write, plan, importTexts(options.language).file, {
     saveEpics: (epics) => saveImportEpics(parts, environment, epics),
     progress: options.progress

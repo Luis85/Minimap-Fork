@@ -1,19 +1,21 @@
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { describe, it, expect, vi } from 'vitest'
-import { absolutePath, entryPath } from '@src/shared/brands'
+import { absolutePath, childEntry, entryPath, ROOT_ENTRY } from '@src/shared/brands'
 import { deferred } from '@tests/support/deferred'
 import { githubOnly } from '@tests/fakes/pull-request-git'
 import type { PrAction, PrInspection, PrResult, PullRequest } from '@src/shared/pull-requests'
 import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import { createPullRequests } from '@src/main/pull-requests'
 import { newRecord, writeRecord } from '@src/main/pull-requests/records'
+import { parseRecord } from '@src/shared/pull-request-record'
 import { createWorkContexts } from '@src/main/work-contexts'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeGit } from '@tests/fakes/git'
+import { expectQuick } from '@tests/unit/shared/costly-yaml.testutil'
 
 const root = absolutePath('/test')
 const id = 'pr-csv'
@@ -85,6 +87,48 @@ const synced = async (service: ReturnType<typeof createPullRequests>) =>
   value(await service.sync(root, new AbortController().signal))
 
 describe('PR-Aktionen an der Projektgrenze', () => {
+  it('schreibt keine Akte, die sich danach nicht mehr läse, und lässt die alte stehen', async () => {
+    const refs = Array.from({ length: 200 }, (_, index) => `${index}-${'x'.repeat(250)}`)
+    const { parts, service } = setup()
+    for (const ref of refs) {
+      const other = newRecord(ref, { ...draft, title: ref, branch: ref })
+      await parts.files.writeText(
+        root,
+        childEntry(ROOT_ENTRY, '.minimap', 'pull-requests', `${ref}.md`),
+        writeRecord(other),
+        'absent'
+      )
+    }
+    const revision = value(await service.list(root)).revision
+    const request = { op: 'blockers', refs } as const
+    expect(await service.change(root, revision, { kind: 'dependencies', id, request })).toEqual({ reason: 'invalid' })
+    const { items, invalid } = value(await service.list(root))
+    expect(items.find((item) => item.id === id)).toMatchObject({ title: 'CSV', blockers: [] })
+    expect(invalid).toBe(0)
+  })
+  // `stringify` rückte je Ebene ein (19 Sekunden bei 56.837 Zeichen) und warf ab rund 1.100 Ebenen.
+  it.each([
+    ['tief', '{a: '.repeat(2500) + '}'.repeat(2500)],
+    ['viele Werte in der Tiefe', `${'{a: '.repeat(900)}[${'1,'.repeat(26_000)}]${'}'.repeat(900)}`]
+  ])(
+    'ändert eine Akte mit teuren fremden Feldern nicht und hält nicht auf (KIT-25): %s',
+    async (_, value) => {
+      const { pr, parts, change } = setup()
+      const path = childEntry(ROOT_ENTRY, '.minimap', 'pull-requests', `${id}.md`)
+      const source = writeRecord(pr).replace('schema_version: 3', `schema_version: 3\nx: ${value}`)
+      await parts.files.update(root, path, () => source)
+      await expectQuick(
+        () => expect(parseRecord(source)).toBeDefined(),
+        async () =>
+          expect(await change({ kind: 'dependencies', id, request: { op: 'blockers', refs: ['b'] } })).toEqual({
+            reason: 'invalid'
+          })
+      )
+      const after = await parts.files.readText(root, path)
+      expect('text' in after && after.text === source).toBe(true)
+    },
+    120_000
+  )
   it('merkt nur die bestätigten Ticketpfade, unabhängig von späterer Erweiterung und Neustart', async () => {
     const a = 'planung/export/issues/01-csv.md'
     const b = 'planung/export/issues/02-neu.md'

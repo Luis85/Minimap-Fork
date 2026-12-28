@@ -21,7 +21,12 @@ describe('createSessionTokens', () => {
   it('erkennt ein vergebenes Token mit seiner Bindung, ein falsch geformtes nicht', () => {
     const tokens = createSessionTokens(counter())
     const issued = tokens.issue({ agentId, environment, sessionId: session('s-1') })
-    expect(tokens.recognize(issued.token)).toEqual({ agentId, environment, sessionId: 's-1' })
+    expect(tokens.recognize(issued.token)).toEqual({
+      agentId,
+      environment,
+      sessionId: 's-1',
+      hold: expect.anything()
+    })
     expect(tokens.recognize('mma_kurz')).toBeUndefined()
     expect(tokens.ended('mma_kurz')).toBe(false)
   })
@@ -37,6 +42,22 @@ describe('createSessionTokens', () => {
     second.end()
     second.end()
     expect(tokens.ended(second.token)).toBe(true)
+  })
+
+  it('auch ein Token ohne Lauf hat einen Halt, der mit ihm endet: durch end, ein neues Token oder dispose (agenten-zugriff/38)', () => {
+    const tokens = createSessionTokens(counter())
+    const issue = () => {
+      const { token, end } = tokens.issue({ agentId, environment, sessionId: session('s-1') })
+      return { end, ended: tokens.recognize(token)!.hold.ended }
+    }
+    const first = issue()
+    const second = issue()
+    expect([first.ended.aborted, second.ended.aborted]).toEqual([true, false])
+    second.end()
+    expect(second.ended.aborted).toBe(true)
+    const third = issue()
+    tokens.dispose()
+    expect(third.ended.aborted).toBe(true)
   })
 
   it('nach 4096 beendeten Tokens fällt das älteste heraus und gilt als unbekannt', () => {

@@ -1,14 +1,14 @@
 // Ausgangslage für Job 18 „Vom Handy aus weiterarbeiten“ (job.md): Nordlicht mit Chats, die ein Ersatz beantwortet
 // (`MINIMAP_E2E_KONTEN=1`, tests/e2e/build/account-chat.ts), und das Bedienfeld „Remote Control“ am Rechner. Server,
 // Zertifikat, Kopplung und Handyseite sind echt (tests/e2e/build/remote-host.ts).
-import { rm } from 'node:fs/promises'
+import { readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, expect, restartApp, test } from '../../support/harness.mjs'
 import { openPhone } from '../../support/phone.mjs'
 
 const profile = join(e2eRoot, 'profile')
-/** Zertifikat und Kopplungen der Test-App; die des Nutzers liegen in seinem Heimverzeichnis. */
-export const pairings = join(e2eRoot, 'remote-control')
+/** Zertifikat und Schlüssel der Test-App; die des Nutzers liegen in seinem Heimverzeichnis. */
+const certificates = join(e2eRoot, 'remote-control')
 
 /** Hängt das Aufräumen des Jobs an den umgebenden `describe`: keine Freigabe, keine Kopplung und kein neuer Chat bleiben. */
 export function useStartState() {
@@ -17,11 +17,18 @@ export function useStartState() {
       whileClosed: async () => {
         for (const name of ['konten-native-sessions.json', 'konten-layouts.json', 'session-accounts.json'])
           await rm(join(profile, name), { force: true })
-        await rm(pairings, { recursive: true, force: true })
+        // Der Fingerabdruck geht mit dem Zertifikat: Allein fragte der nächste Start nach dem Wechsel (agenten-zugriff/63).
+        for (const name of ['devices.json', 'remote-certificate.json'])
+          await rm(join(profile, 'agent-api', name), { force: true })
+        await rm(certificates, { recursive: true, force: true })
       }
     })
   })
 }
+
+/** Die gekoppelten Geräte im Profil der Test-App (agenten-zugriff/59). */
+export const storedDevices = async () =>
+  JSON.parse(await readFile(join(profile, 'agent-api', 'devices.json'), 'utf8')).devices
 
 export const environment = { env: { MINIMAP_E2E_KONTEN: '1' } }
 

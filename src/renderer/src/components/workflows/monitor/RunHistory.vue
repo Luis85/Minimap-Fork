@@ -7,6 +7,7 @@ import { haltOf } from '../../../../../shared/workflows/halt'
 import { useViewStore } from '../../../stores/view'
 import { activationLine } from '../../../workflows/autopilots/lines'
 import { runWord } from '../../../workflows/run-report'
+import UnreadableGrants from './UnreadableGrants.vue'
 const store = useWorkflowRunsStore()
 const view = useViewStore()
 const until = useLaneUntil()
@@ -21,6 +22,7 @@ const rows = computed(() =>
 )
 </script>
 <template>
+  <UnreadableGrants />
   <button
     v-for="row in alerts"
     :key="row.file"

@@ -9,6 +9,7 @@
  * Fassungen (agent-driven-interactions/63): gesendete Rückmeldungen aus Journal und Notizen, `dev_refresh` über das
  * Neuladen des Prüftabs, die neue Fassung an sein Fenster und das Ende einer Bindung an die Fenster der Umgebung.
  */
+import { join } from 'node:path'
 import type { AbsolutePath, SessionId } from '../../../../shared/brands'
 import type { Session } from '../../../../shared/session'
 import { LANGUAGES, messagesFor } from '../../../../shared/i18n'
@@ -16,6 +17,7 @@ import { messages } from '../../../../shared/i18n/current'
 import { pathPlatformFor, sameFolder } from '../../../../shared/path-containment'
 import type { StudioProfile } from '../../../ports/studio-profile'
 import type { ClaudeCli } from '../../../ports/claude-cli'
+import { RECIPIENT } from '../../../ports/data-folder'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { Logger } from '../../../ports/logger'
 import type { LocalToolHost } from '../../../ports/studio-tool'
@@ -30,6 +32,7 @@ import {
   createDevFeedback,
   createDevVersions,
   createNotesReader,
+  isShutNote,
   sourceStamp,
   createDevBrowser,
   createDevViews,
@@ -84,6 +87,7 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
   const feedback = createDevFeedback({
     journal: studioProfile.journal,
     notes: async (environment) => (await notes.read(environment)).notes,
+    isShut: (environment, id) => isShutNote(files, environment, id),
     versions
   })
   const devViews = createDevViews({
@@ -124,11 +128,28 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
         if (!page.isClosed()) publish(page, studioDev.released, { view, prototypeId })
     }
   })
+  /**
+   * Zeigt der Prüftab eine Datei aus Minimaps Datenordner oder eine mit Zugangsdaten, gibt es ihn für den Agenten nicht (agenten-zugriff/65): Was
+   * auf ihr steht, käme sonst über Ausschnitt und Erwartung hinaus. Das Fenster zeigt sie weiter.
+   */
+  async function showsClosedFile(tabId: string): Promise<boolean> {
+    const tab = browser.checkTab(tabId)
+    if (tab?.source?.kind !== 'file' || tab.root === undefined) return false
+    const { dataFolder } = files
+    const path = join(tab.root, tab.source.path)
+    return (
+      !!dataFolder &&
+      ((await dataFolder.closed(path, RECIPIENT)) || dataFolder.credentials(path, RECIPIENT, { projects: [tab.root] }))
+    )
+  }
   const checks = createCheckApprovals({
     tool,
     checkTab: (tabId) => browser.checkTab(tabId),
     closeTab: (owner, tabId) => browser.closeTab(owner, tabId),
-    run: (tabId, root, name, input, allowed) => browser.runCheck(tabId, root, name, input as never, allowed),
+    run: async (tabId, root, name, input, allowed) =>
+      (await showsClosedFile(tabId))
+        ? { reason: 'no-check-tab' }
+        : browser.runCheck(tabId, root, name, input as never, allowed),
     onHostEvent: (listener) => browser.onHostEvent(listener),
     versions,
     refresh: {

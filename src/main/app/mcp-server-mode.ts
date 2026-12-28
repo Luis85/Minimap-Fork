@@ -5,9 +5,16 @@
  * Instanz; der Server spricht wie vorher über die Pipe mit dem laufenden Kern. Das Ende der Eingabe beendet den Prozess (`hostShell.exit` im Einstieg).
  */
 import { app } from 'electron'
+import { join } from 'node:path'
+import type { AppPlaces } from '../adapters/folder-tools/server-run'
 import { serveMcpOnProcess } from '../adapters/mcp-server-process'
+import { realPlaces } from '../adapters/node-files/real-places'
 import { environmentFiles } from '../adapters/node-files/text-files'
+import { pathPlatform } from '../adapters/platform'
 import { ripgrepFolderSearch } from '../adapters/ripgrep/folder-search'
+import { credentialFilesAt } from '../adapters/app-data/setting-values'
+import { personalFiles } from '../adapters/app-data/personal-files'
+import { createDataFolder } from '../data-folder'
 import { createToolRegistry, folderTools, folderWriteTools } from '../local-agent'
 import type { McpServerKind } from '../../shared/mcp/server-switch'
 
@@ -26,11 +33,22 @@ export async function runMcpServer(kind: McpServerKind): Promise<number> {
   // Kein Symbol im Dock, keine GPU: Der Prozess zeigt nichts.
   app.dock?.hide()
   app.disableHardwareAcceleration()
-  await serveMcpOnProcess(kind, (hooks) =>
-    createToolRegistry([
-      ...folderTools({ files: environmentFiles, search: ripgrepFolderSearch }),
-      ...(hooks ? folderWriteTools(environmentFiles, hooks) : [])
-    ])
+  const dataFolderOf = (places: AppPlaces) =>
+    createDataFolder({
+      ...{ places: realPlaces, platform: pathPlatform, personalFiles, ...places },
+      // Aus dem Profil der laufenden App, nicht aus dem eigenen dieses Prozesses.
+      credentialFiles: credentialFilesAt((file) => join(places.folder, file))
+    })
+  await serveMcpOnProcess(
+    kind,
+    (hooks, places) => {
+      const files = { ...environmentFiles, dataFolder: dataFolderOf(places) }
+      return createToolRegistry([
+        ...folderTools({ files, search: ripgrepFolderSearch }),
+        ...(hooks ? folderWriteTools(files, hooks) : [])
+      ])
+    },
+    dataFolderOf
   )
   return 0
 }

@@ -1,0 +1,71 @@
+/**
+ * `minimap serve --folder <Ordner>`, mehrfach möglich (agenten-zugriff/47, E80): die CLI liest und prüft die Ordner, und
+ * der Kern bekommt sie als `--folder=<kanonischer Pfad>`. Ein Argument je Ordner und immer ein voller Pfad: So hält
+ * Electron keinen Ordner für einen eigenen Schalter.
+ */
+import { constants } from 'node:fs'
+import { access, realpath, stat } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { doorReplyOfAsked } from '../../shared/agent-api/door-frames'
+import { doorFoldersRequest, openFoldersIn } from '../../shared/agent-api/door-list'
+import type { AgentDoorClient } from '../ports/agent-api-door'
+
+const FLAG = '--folder'
+const GIVEN = `${FLAG}=`
+
+/** Die Ordner hinter `serve`, wie der Nutzer sie nennt; `undefined`, wenn dort etwas anderes oder kein Wert steht. */
+export function readFolders(argv: readonly string[]): readonly string[] | undefined {
+  const folders: string[] = []
+  for (let at = 0; at < argv.length; at += 1) {
+    const argument = argv[at] ?? ''
+    if (argument !== FLAG && !argument.startsWith(GIVEN)) return undefined
+    const folder = argument === FLAG ? argv[++at] : argument.slice(GIVEN.length)
+    // Wie bei jedem Flag der CLI: `--folder --json` nennt keinen Ordner.
+    if (!folder || (argument === FLAG && folder.startsWith('--'))) return undefined
+    folders.push(folder)
+  }
+  return folders
+}
+
+/**
+ * Der Ordner in kanonischer Form, wenn ihn der Kern öffnen kann: dieselbe Prüfung wie beim Öffnen
+ * (`open-environment.ts`). Ein Import von dort brächte Fenster und Wächter in das Programm der CLI, und es startete nicht.
+ */
+async function openable(folder: string): Promise<string | undefined> {
+  try {
+    const path = await realpath(folder)
+    await access(path, constants.R_OK | constants.X_OK)
+    return (await stat(path)).isDirectory() ? path : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Jeder Ordner in kanonischer Form, oder unter `missing` jeder, der sich nicht öffnen lässt, mit vollem Pfad. */
+export async function openableFolders(
+  given: readonly string[],
+  cwd: string
+): Promise<{ folders: readonly string[] } | { missing: readonly string[] }> {
+  const named = [...new Set(given.map((folder) => resolve(cwd, folder)))]
+  const found = await Promise.all(named.map(openable))
+  const missing = named.filter((_, at) => found[at] === undefined)
+  return missing.length > 0 ? { missing } : { folders: [...new Set(found.filter((folder) => folder !== undefined))] }
+}
+
+/** Welche dieser Ordner hat der Kern hinter der Tür schon offen? Keiner, wenn er es nicht sagt. */
+export async function openFolders(
+  door: AgentDoorClient,
+  folders: readonly string[],
+  withinMs: number
+): Promise<readonly string[]> {
+  if (folders.length === 0) return []
+  const asked = await door.ask(doorFoldersRequest(folders), { signal: AbortSignal.timeout(withinMs) })
+  return openFoldersIn(doorReplyOfAsked(asked))
+}
+
+/** Die Argumente für das Programm der App. */
+export const folderArguments = (folders: readonly string[]): string[] => folders.map((folder) => `${GIVEN}${folder}`)
+
+/** Die Ordner aus den Argumenten, mit denen die CLI den Kern startete. */
+export const foldersFrom = (args: readonly string[]): string[] =>
+  args.filter((argument) => argument.startsWith(GIVEN)).map((argument) => argument.slice(GIVEN.length))

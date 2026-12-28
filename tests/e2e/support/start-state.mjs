@@ -1,7 +1,7 @@
 // Die Ausgangslage, die viele Jobs teilen: `agents.json`, wie `seedFixtures` sie anlegt, Sessions im
 // Hintergrund mit dem nachgebauten `claude attach` (tests/e2e/fixtures/terminal-fixture.cjs, schreibt jede
 // Eingabe in `eingabe-<attachId>`) und Einstellungen über die App.
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { seededAgents } from '../fixtures/fixtures.mjs'
 import { e2eRoot, inPage, waitUntil } from './harness.mjs'
@@ -9,6 +9,8 @@ import { project } from './shared.mjs'
 
 export const agentsFile = join(e2eRoot, 'agents.json')
 const settingsFile = join(e2eRoot, 'profile', 'settings.json')
+/** Die Werte der Einstellungsschicht, je Schlüssel mit `core.` davor (app-rahmen/120). */
+const layerFile = join(e2eRoot, 'profile', 'setting-values.json')
 /** Die beendete Session „Startseite entwerfen“ aus Nordlicht; sie läuft, wo nichts anderes steht, im Hintergrund. */
 export const finishedSessionId = '00000000-0000-4000-8000-000000000003'
 
@@ -89,14 +91,42 @@ export function setSettings(values) {
   )
 }
 
+/** Der gespeicherte Wert einer umgezogenen Einstellung, etwa `language`; `undefined` ohne Datei. */
+export const storedInLayer = async (key) =>
+  JSON.parse(await readFile(layerFile, 'utf8').catch(() => '{}'))[`core.${key}`]
+
+/** Liegt nicht unter seinem Namen in `setting-values.json` (app-rahmen/133). */
+const BY_FOLDER = ['agentApiAccess', 'markdownImageAccess', 'ollamaMcpServers', 'ollamaFolderMcpServers']
+
+/** In einem Zug, wie die App selbst: Liest sie gerade, sieht sie die alte oder die neue Datei, nie eine leere. */
+async function replaceFile(file, text) {
+  await writeFile(`${file}.neu`, text)
+  // Windows weist `rename` ab, solange jemand die alte Datei liest (wie `renameWithRetry` der App).
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await rename(`${file}.neu`, file)
+    } catch (error) {
+      if (attempt >= 5) throw error
+      await new Promise((resolve) => setTimeout(resolve, 20 * attempt))
+    }
+  }
+}
+
 /**
- * Setzt Schlüssel in `settings.json` auf der Platte. Die laufende App merkt das nicht; ein neuer Start
+ * Setzt Einstellungen auf der Platte, in `settings.json` und, sobald es sie gibt, unter dem neuen Namen in der Datei der
+ * Einstellungsschicht: Von dort liest die App, was umgezogen ist; einen Namen ohne Definition übergeht sie. Die laufende App merkt das nicht; ein neuer Start
  * (auch der eines neuen Workers nach einem Fehler) liest sie. Mit `setSettings` zusammen gilt die Wahl
  * in beiden.
  */
 export async function writeSettingsFile(values) {
+  const own = Object.keys(values).filter((key) => BY_FOLDER.includes(key))
+  if (own.length > 0) throw new Error(`${own.join(', ')} liegt je Ordner oder im Schlüsselbund: über die App setzen.`)
   const stored = JSON.parse(await readFile(settingsFile, 'utf8').catch(() => '{}'))
-  await writeFile(settingsFile, JSON.stringify({ ...stored, ...values }))
+  await replaceFile(settingsFile, JSON.stringify({ ...stored, ...values }))
+  const layered = await readFile(layerFile, 'utf8').catch(() => undefined)
+  if (layered === undefined) return
+  const renamed = Object.fromEntries(Object.entries(values).map(([key, value]) => [`core.${key}`, value]))
+  await replaceFile(layerFile, JSON.stringify({ ...JSON.parse(layered), ...renamed }))
 }
 
 /** Was im Profil der Inbox gehört (src/main/adapters/app-data/inbox-host.ts): `inbox-…` und die Zustellungen. */

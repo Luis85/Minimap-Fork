@@ -12,6 +12,8 @@
  * `unsupported` und fehlt in get_capabilities. Die Ansicht (lokale Auswahl, Q33) geht mit jedem Stand in
  * den Speicher und überlebt einen Neustart.
  */
+import * as v from 'valibot'
+import { interactionIdSchema } from '../../shared/interactions/ids'
 import { carryView } from '../../shared/interactions/draft-carry'
 import { EMPTY_VIEW, type CheckpointView } from '../../shared/interactions/checkpoint'
 import { readCustomPage } from '../../shared/interactions/custom-page'
@@ -168,8 +170,25 @@ type ControllerParts = Parameters<typeof createBookController>[0]
  */
 export function createStoredController(parts: ControllerParts, store: InteractionStore, scope = V1_SCOPE) {
   const touched: Touched = new Map()
+  /** Die Zeit einer Antwort ändert sich nie; der Takt wartender Läufe fragt sie oft. */
+  const answered = new Map<string, number>()
   const controller = createBookController(parts, storeKeeping(store, scope, touched, parts.now))
-  return Object.assign(controller, { changedAt: (id: string): number | undefined => touched.get(id) })
+  return Object.assign(controller, {
+    changedAt: (id: string): number | undefined => touched.get(id),
+    /** Wann eine Antwort gespeichert wurde (workflow-board/94), aus ihrem Zustellauftrag. */
+    answeredAt: ({ id, owner }: Interaction, eventId: string): number | undefined => {
+      const key = `${id} ${eventId}`
+      const at = answered.get(key) ?? store.answeredAt(owner.environmentId, id, eventId)
+      if (at !== undefined) answered.set(key, at)
+      return at
+    },
+    /** Lässt sich der Speicher lesen und kennt die Interaktion nicht, etwa nach `RETENTION_MS`? */
+    isGone: (environmentId: string, id: string): boolean => {
+      const known = v.safeParse(interactionIdSchema, id)
+      const latest = known.success && store.latest(environmentId, known.output)
+      return latest !== false && 'reason' in latest && latest.reason === 'missing'
+    }
+  })
 }
 
 export type StoredController = ReturnType<typeof createStoredController>

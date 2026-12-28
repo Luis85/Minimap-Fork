@@ -28,6 +28,7 @@ import { activeTasks, quizKeyFingerprint, scoreAttempt } from './quiz-scoring'
 import { timedMode, timeIsUp, MAX_EXTENSIONS, type QuizTimeLimit } from './quiz-time'
 import { breach, refuse, type Refusal } from './reasons'
 import { isRecord } from '../util/as-object'
+import { keptRecord } from '../util/whole-record'
 
 /** Der Teil der Ansicht, den ein Quiz führt. */
 export type QuizRunState = Pick<CheckpointView, 'attempt' | 'quiz'>
@@ -44,7 +45,7 @@ export const quizValueSchema = v.union([
   v.boolean(),
   v.pipe(v.array(localIdSchema), v.maxLength(50)),
   v.pipe(
-    v.record(localIdSchema, v.pipe(v.string(), v.maxLength(2_000))),
+    keptRecord(localIdSchema, v.pipe(v.string(), v.maxLength(2_000))),
     v.check((entries) => Object.keys(entries).length <= 50)
   )
 ])

@@ -8,8 +8,10 @@
 import type { AppCommands } from '../../ports/menu-host'
 import type { EventSink } from '../../ports/event-sink'
 import type { Git } from '../../ports/git'
+import type { OpenedSettings } from '../../settings'
 import type { NativeSessions, Sessions } from '../../sessions'
 import type { AppWindows } from '../../windows'
+import type { EnvironmentRuns } from '../../workflow'
 import type { composeAgentApiWiring } from '../agent-api-wiring'
 import type { AppParts } from '../app-parts'
 import type { autopilotWiring } from '../autopilot-parts'
@@ -22,14 +24,20 @@ import type { wireSessions } from '../session-wiring'
 import type { studioRuntimes } from '../studio-parts'
 
 export interface LateParts {
+  /** Die Regel des Datenordners fragt die Liste der Zugangsdaten; die Einstellungen entstehen aus den Teilen, die sie tragen. */
+  settings: Pick<OpenedSettings, 'get' | 'credentialFiles'>
+  sessionCommands: import('../../agent-api').SessionCommands
   /** Endpunkt und Einstellungen melden an die Fenster; die Fenster brauchen Sprache, Einstellungen und Tray. */
   windows: AppWindows
   /** Der Endpunkt meldet ein neues Token; das Journal des Sinks endet beim Abbau vor dem Endpunkt. */
   events: Pick<EventSink, 'publish'>
   /** Eine PTY bekommt die Adresse der lokalen Tür; die Agenten-API braucht Endpunkt und Fenster. */
   agentApi: Pick<ReturnType<typeof composeAgentApiWiring>, 'doorVariables' | 'operationsIn'>
-  /** Ein Token gilt in offenen und zuletzt geöffneten Ordnern; das Öffnen braucht die Anbieter. */
-  opener: Pick<ReturnType<typeof composeSandboxes>['opener'], 'recentEnvironments'>
+  /** Ein Token gilt in offenen und zuletzt geöffneten Ordnern, und ein Aufruf öffnet den seinen; das Öffnen braucht die Anbieter. */
+  opener: Pick<
+    ReturnType<typeof composeSandboxes>['opener'],
+    'recentEnvironments' | 'openEnvironments' | 'openWithoutWindow'
+  >
   /** Die Anbieter melden ihre Turns; die Übersicht der Läufe braucht die Anbieter. */
   runtimes: Pick<ReturnType<typeof studioRuntimes>, 'turn'>
   /** Terminals, Board, Bilder und der Schutz beim Entfernen fragen die Worktrees; Git fragt, wer in ihnen arbeitet. */
@@ -50,6 +58,8 @@ export interface LateParts {
   historyGuard: ReturnType<typeof nativeHistoryGuard>
   /** Ein Ordner schließt, Ollama fragt Werkzeuge; der Erweiterungs-Host braucht den Router der Fenster. Nur mit Fenstern. */
   hosted: ReturnType<typeof hostOf>
+  /** Die Dienste je Umgebung gehören zu den Fenstern; die Läufe brauchen Ausführer und Ereignisse der Routen. Nur mit Fenstern. */
+  workflowRuns: EnvironmentRuns['create']
   /** Fenster, Tray und Host fragen, ob die App endet; der Ablauf fragt sie alle. Nur mit Fenstern. */
   quitting: ReturnType<typeof appQuitFlow>
   /** Die Route führt Befehle des Menüs aus; das Menü entsteht nach den Routen. Nur mit Fenstern. */

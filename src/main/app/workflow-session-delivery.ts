@@ -8,13 +8,14 @@ import { CLI_CALL_STOPS, isAccountHold } from '../../shared/cli-calls/types'
 import type { FailureKind } from '../../shared/failure'
 import type { WindowConnection } from '../ports/connection'
 import { publish } from '../page/publish'
-import { lendWriter, type StartInput } from '../sessions'
+import { lendWriter, ownerOptions, type StartInput } from '../sessions'
 import type { StartSessionResult, ResumeSessionResult } from '../../shared/session'
 import type { PromptRequest } from '../workflows'
 import type { NativeFolders } from '../ports/native-folders'
 import { instanceId, providerTarget, type ProviderTarget } from '../../shared/sessions/provider-target'
 import type { NativePrompts } from './workflow-native-delivery'
 import type { WorkflowAccounts } from './workflow-account'
+import { promptReaderOf } from '../../shared/rename/prompt-screen'
 import { deliverPrompt } from './workflow-prompt'
 import { confirmSession, resolveSession, stillSelected, type ConsentParts } from './workflow-session-consent'
 
@@ -95,6 +96,11 @@ async function sendExisting(parts: Parts, request: PromptRequest, session: Resol
   const { id } = session
   const { page } = request
   const { terminals } = parts
+  // Ohne Muster des Anbieters ließe sich nichts tippen, und einen Befehl schickt kein Workflow: dann auch weder
+  // nachfragen noch die Session wecken.
+  const input = promptReaderOf(session.account)
+  if (!input) return { reason: 'unsupported-session' as const }
+  if (input.refusesWorkflow(text)) return failed
   const original = session.location === 'app' ? terminals.terminalForInput(id) : undefined
   if (session.location === 'app' && !original) return failed
   const instance = instanceOf(session.account)
@@ -115,6 +121,7 @@ async function sendExisting(parts: Parts, request: PromptRequest, session: Resol
   publish(page, terminal.show, id)
   const delivered = await deliverPrompt(
     {
+      input,
       current,
       stillAllowed: async () => !off() && (await request.stillAllowed()) && !off(),
       verifyTarget: () => stillSelected(parts, request, session, true),
@@ -242,7 +249,7 @@ export function createPromptPort(parts: Parts) {
       const session = request.target === 'new' ? undefined : parts.native?.find(request)
       const target = targetOf(request, session)
       if (!target && (session || request.target === 'new')) return failed
-      const model = session ? session.snapshot.lastRun?.config.model : request.model
+      const model = session ? ownerOptions(session.entry)?.model : request.model
       const scope = parts.scopeOf(page)
       const alive = () =>
         scope.alive &&
@@ -250,6 +257,7 @@ export function createPromptPort(parts: Parts) {
         !page.isClosed() &&
         !page.isLoading() &&
         parts.project(page) === environment &&
+        (!session || ownerOptions(session.entry)?.model === model) &&
         parts.permitted(
           environment,
           request.cwd ?? environment,

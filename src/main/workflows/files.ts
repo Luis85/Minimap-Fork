@@ -1,5 +1,6 @@
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
-import { isFolderName } from '../../shared/workflow/write-plan'
+import { isFolderName } from '../../shared/workflow/board-folders'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles, Refused, TextVersion, UpdateResult } from '../ports/environment-files'
 
 const minimap = childEntry(ROOT_ENTRY, '.minimap')
@@ -12,14 +13,21 @@ function definition(name: string): EntryPath | undefined {
     : undefined
 }
 
-/** Nur Texte schreiben, die der Dateiport mit seiner Standardgrenze wieder lesen kann. */
+/** Ob der Dateiport einen Text dieser Länge mit seiner Standardgrenze als Datei ablehnt. */
+export const exceedsFile = (text: string) => new TextEncoder().encode(text).length > 1_000_000
+
+/** Nur Texte schreiben, die der Dateiport wieder lesen kann. */
 function invalidText(text: string): Refused | undefined {
   if (text.includes('\0')) return { reason: 'not-text' }
-  return new TextEncoder().encode(text).length > 1_000_000 ? { reason: 'too-large' } : undefined
+  return exceedsFile(text) ? { reason: 'too-large' } : undefined
 }
 
-/** Die Dateinamen beziehen sich immer auf die gewählte Umgebung. XML verarbeitet der BPMN-Import. */
-export function createWorkflowFiles(files: EnvironmentFiles, environment: AbsolutePath) {
+/**
+ * Die Dateinamen beziehen sich immer auf die gewählte Umgebung. XML verarbeitet der BPMN-Import. Aus den Schritten
+ * werden Aufträge: Was in Minimaps Datenordner liegt, ist darum für jeden außerhalb (agenten-zugriff/65).
+ */
+export function createWorkflowFiles(given: EnvironmentFiles, environment: AbsolutePath) {
+  const files = agentView(given)
   // Der Port folgt sonst auch Verweisen in andere Teile des Projekts.
   const kind = (path: EntryPath) => files.kind(environment, path, { follow: false })
 
@@ -72,26 +80,30 @@ export function createWorkflowFiles(files: EnvironmentFiles, environment: Absolu
     return files.update(environment, path, () => text, { expect: version === undefined ? 'absent' : { version } })
   }
 
-  /** Nach dem Kopieren bleibt bei Konflikten die Kopie erhalten. Auch sie kann inzwischen bearbeitet sein. */
+  /**
+   * Nach dem Kopieren bleibt bei Konflikten die Kopie erhalten. Auch sie kann inzwischen bearbeitet sein. `entry` nennt
+   * den der beiden Namen, an dem es lag.
+   */
   async function rename(
     name: string,
     next: string,
     version: string
-  ): Promise<TextVersion | (Refused & { created?: string })> {
+  ): Promise<TextVersion | (Refused & { entry: string; created?: string })> {
     const path = definition(name)
-    if (!path || !definition(next)) return outside
+    if (!path) return { ...outside, entry: name }
+    if (!definition(next)) return { ...outside, entry: next }
     const source = await read(name)
-    if ('reason' in source) return source
-    if (source.version !== version) return { reason: 'changed' }
+    if ('reason' in source) return { ...source, entry: name }
+    if (source.version !== version) return { reason: 'changed', entry: name }
     const info = await files.stat(environment, path)
-    if ('reason' in info) return info
-    if (!info.writable) return { reason: 'read-only' }
+    if ('reason' in info) return { ...info, entry: name }
+    if (!info.writable) return { reason: 'read-only', entry: name }
     const copy = await write(next, source.text)
-    if ('reason' in copy) return copy
+    if ('reason' in copy) return { ...copy, entry: next }
     const target = await read(next)
-    if ('reason' in target || target.version !== copy.version) return { reason: 'changed', created: next }
+    if ('reason' in target || target.version !== copy.version) return { reason: 'changed', entry: next, created: next }
     const removed = await remove(name, version)
-    return removed === 'removed' ? target : { ...removed, created: next }
+    return removed === 'removed' ? target : { ...removed, entry: name, created: next }
   }
 
   async function remove(name: string, version: string): Promise<'removed' | Refused> {

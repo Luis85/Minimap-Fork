@@ -85,11 +85,24 @@ export const interactions = {
   confirm: 'Bestätigen',
   /** Ein Feld der Anfrage mit seinem Wert. */
   field: (name: string, value: string) => `${name}: ${value}`,
+  /** Werte, die eine eigene Seite unter einem nicht erlaubten Feldnamen meldete (83); sie kamen nicht an. */
+  dropped: {
+    heading: 'Nicht übernommen, weil der Feldname nicht erlaubt ist:',
+    name: (name: string) => `„${name}“`,
+    more: 'und weitere'
+  },
   /** Teile einer Vorschau hintereinander. */
   listed: (parts: readonly string[]) => parts.join(' · '),
   sendOwn: 'Eigene Antwort senden',
   cancel: 'Abbrechen',
   sent: 'Gesendet',
+  /** Eine beantwortete Frage, auf deren neue Antwort ein Lauf wartet (workflow-board/94 und 96). */
+  again: {
+    status: 'Lauf wartet',
+    waits:
+      'Ein Lauf wartet auf eine neue Antwort. Die bisherige geht noch einmal an ihn, als Korrektur auch an die Session.',
+    release: 'Noch einmal freigeben'
+  },
   notSent: 'Nicht gesendet',
   outdated: 'Veraltet',
   /** Eine Grenze der Frage ist erreicht, etwa die Zahl der Markierungen (Ticket 18). */

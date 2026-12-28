@@ -50,7 +50,7 @@ it('läuft im Standardkonto und prüft die Regel für dieses', async () => {
   expect(await run()).toEqual([{ kind: 'result', decision: { kind: 'no_reply' } }])
   expect(started).toEqual([arbeit])
   expect(of).toHaveBeenCalledWith('/projekt')
-  expect(policy.turns).toHaveBeenCalledWith(expect.anything(), arbeit)
+  expect(policy.turns).toHaveBeenCalledWith(expect.anything(), arbeit, 'assistant')
 })
 
 it.each([

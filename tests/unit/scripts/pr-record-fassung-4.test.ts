@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { newerVersion, parseRecord } from '../../../scripts/lib/pr-record.mjs'
+import { newerVersion, parseRecordFile } from '../../../scripts/lib/pr-record.mjs'
 
 vi.setConfig({ testTimeout: 60_000 })
 const script = join(process.cwd(), '.claude/skills/claim-pr/pr-record.mjs')
@@ -49,9 +49,16 @@ it.each([
   expect(readdirSync(folder)).toEqual(['pr-csv.md'])
   expect(readFileSync(join(folder, 'pr-csv.md'), 'utf8')).toBe(paired)
 })
+it('nennt eine heile Akte dieser Fassung ohne Zusatz, eine beschädigte mit „erst reparieren“ (AS2)', () => {
+  const file = join(folder, 'pr-csv.md')
+  const refused = () => run(['--set', '--id', 'pr-csv', '--stage', 'design']).stderr.trim().split('\n').at(-1)
+  expect(refused()).toBe(`${file}: Fassung 4 ändert nur Minimap (mit Azure DevOps gekoppelt)`)
+  writeFileSync(file, paired.replace('base: main', '}'))
+  expect(refused()).toMatch(/; der Aufruf meint diese Akte, erst reparieren$/)
+})
 it('liest ihn nicht, statt ihn zurückzustufen', () => {
   expect(newerVersion(paired)).toBe(4)
-  expect(parseRecord(paired)).toBeNull()
+  expect(parseRecordFile(paired)).toBeNull()
   expect(newerVersion(paired.replace('schema_version: 4', 'schema_version: 3'))).toBeNull()
   expect(newerVersion('# Ohne Kopf')).toBeNull()
 })

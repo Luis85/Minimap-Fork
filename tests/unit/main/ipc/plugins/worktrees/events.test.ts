@@ -94,7 +94,8 @@ function setUp(names: Record<string, string> = {}) {
     },
     registry: { environmentOf: () => ({ path: absolutePath(repo), name: 'repo' }) },
     system: { shell: { openPath: vi.fn() } },
-    worktreeHolds: { held: {} as never }
+    worktreeHolds: { held: {} as never },
+    scopes: { scopeOf: vi.fn() }
   }
   const events = recordingEvents()
   const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
@@ -123,6 +124,22 @@ describe('Ereignisse der Worktrees (architecture/127)', () => {
     await show(view('/w/b'))
     expectEvent(events, 'worktrees.removed', { environment: repo, checkout: 'a', branch: 'minimap/a' })
     expect(events.names()).toEqual(['worktrees.added', 'worktrees.removed'])
+  })
+
+  it('verschweigt Git einen Worktree, meldet sie ihn nicht als entfernt; erst eine vollständige Liste entscheidet (worktree-management/36)', async () => {
+    const { lists, events, show } = setUp()
+    const shown = async (incomplete: boolean, ...views: ViewWithChanges[]) => {
+      lists.setViews('fenster', repo, views, incomplete || undefined)
+      await settled()
+    }
+    await show(view('/w/a'), view('/w/b'))
+    await shown(true, view('/w/b'))
+    await shown(false, view('/w/a'), view('/w/b'))
+    expect(events.events).toEqual([])
+    await shown(true, view('/w/b'))
+    await shown(false, view('/w/b'))
+    expect(events.names()).toEqual(['worktrees.removed'])
+    expectEvent(events, 'worktrees.removed', { checkout: 'a' })
   })
 
   it('die Nutzlast nennt keinen Pfad: die Kennung ist der Name unter .git/worktrees/, wie in git.*', async () => {

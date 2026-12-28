@@ -317,7 +317,7 @@ export function useTemplateDrafts(focusName: () => void) {
   }
 
   /*
-   * Ein neuer Stand der Dateien (auch nach eigenem Schreiben; `templatesChanged`
+   * Ein neuer Stand der Dateien (auch nach eigenem Schreiben; der Strom `board.watch-templates`
    * kommt mitunter mehrfach mit gleichem Inhalt): gleiches Kennzeichen, nichts
    * zu tun; ein unveränderter Entwurf lädt still neu; ein geänderter bleibt,
    * und der Reiter sagt es.

@@ -76,6 +76,25 @@ export const settingsPage = {
   /** Ein ungültiges Zahlenfeld nennt seinen Bereich als Wort. */
   range: (min: number, max: number) => `${min} bis ${max}`,
   noLimit: 'Ohne Grenze',
+  /** Der gespeicherte Wert ließ sich nicht lesen; daneben steht, was darum gilt (`SettingRightsState.vue`). */
+  unreadable: 'Nicht lesbar',
+  /** Was statt eines unlesbaren Werts mit Rechten gilt (E133, app-rahmen/133). */
+  strictest: {
+    server: 'Server aus',
+    endpoint: 'Startet nicht mit der App',
+    extensions: 'Eigene Erweiterungen aus',
+    images: 'Kein Host erlaubt',
+    access: 'Nichts vorab erteilt',
+    ollamaServers: 'Keine eigenen Server',
+    credentials: 'Vorgabe gilt'
+  },
+  /** Ein Geheimnis, das nicht in den Schlüsselbund umzog, und warum (`SecretMoveState.vue`, app-rahmen/123). */
+  secretMove: {
+    plain: 'Im Klartext',
+    unavailable: 'Kein Schlüsselbund',
+    failed: 'Umzug gescheitert',
+    'plaintext-left': 'Umzug unvollständig'
+  },
   /** Anbieter (app-rahmen/86): Rückfrage in der Zeile beim Abschalten (Entscheidung 4). */
   pending: 'Wartet',
   disableQuestion: (name: string) => `${name} abschalten? Laufende Sessions bleiben offen.`,
@@ -95,6 +114,38 @@ export const settingsPage = {
   remove: 'Entfernen',
   removeHost: (host: string) => `Freigabe für ${host} entfernen`,
   noImages: 'Keine Freigaben',
+  /** Dateien, deren Inhalt nur der Nutzer bekommt (agenten-zugriff/73). */
+  credentials: {
+    title: 'Dateien mit Zugangsdaten',
+    keywords: 'Zugangsdaten Ordner Pfad Geheimnis Schlüssel Passwort .env',
+    description: 'Den Inhalt dieser Dateien gibt Minimap keinem Agenten, Client, Gerät und keiner Erweiterung.',
+    help: 'Ein Name wie „.env“ gilt in jedem Ordner. Ein Ordner wie „secrets/“ gilt ab dem Projektordner und sperrt alles darin. „*“ steht für einen Teil eines Namens oder einen Ordner. Tiefere Ordner brauchen je Ebene ein Muster, etwa „*/secrets/“.',
+    patterns: 'Muster',
+    exceptions: 'Ausnahmen',
+    none: { patterns: 'Keine Muster: Jede Datei ist lesbar', exceptions: 'Keine Ausnahmen' },
+    newName: { patterns: 'Neues Muster', exceptions: 'Neue Ausnahme' },
+    add: 'Hinzufügen',
+    removeName: (name: string) => `${name} entfernen`,
+    isDefault: 'Vorgabe',
+    isChanged: 'Angepasst',
+    restore: 'Vorgabe wiederherstellen',
+    preset: (names: string) => `Vorgabe: ${names}`,
+    /** Warum ein Muster nicht gespeichert ist. */
+    problems: {
+      empty: 'Fehlt',
+      'too-long': 'Zu lang',
+      absolute: 'Nur ein Pfad ab dem Projektordner',
+      dots: 'Kein „.“ oder „..“ als Ordner',
+      'empty-part': 'Zwei Schrägstriche hintereinander',
+      character: 'Kein Doppelpunkt',
+      'only-wildcards': 'Trifft jede Datei',
+      'any-depth':
+        '„**“ gilt nicht für jede Tiefe. Ein Name allein gilt in jedem Ordner, ein Ordner braucht je Ebene ein Muster, etwa „*/secrets/“',
+      edge: 'Kein Leerzeichen am Rand, kein Punkt am Ende',
+      duplicate: 'Steht schon in der Liste',
+      full: 'Liste voll'
+    }
+  },
   contextHints: 'Kontexthinweise',
   contextHint: { 0: 'Dezent (%)', 1: 'Übergabe anbieten (%)', 2: 'Deutlich (%)' }
 }

@@ -12,8 +12,9 @@
 import { computed, type ComputedRef } from 'vue'
 import { corePlugins } from '../../../shared/plugins'
 import { paneKindConflicts } from '../../../shared/plugins/registry'
+import type { ExtensionPlace } from '../../../shared/extension-api/discover'
 import { nameIn } from '../../../shared/plugins/define'
-import { settingChange, type SettingKey, type SettingValue } from '../../../shared/settings'
+import { settingChange, type SettingValue, type WindowSettingKey } from '../../../shared/settings'
 import { api } from '../app/api'
 import { coreEntries } from '../extensions/core-entries'
 import {
@@ -29,6 +30,7 @@ import { usePluginRegisterStore } from '../stores/plugin-register'
 import { usePluginFailuresStore } from '../stores/plugin-failures'
 import { useSettingsStore } from '../stores/settings'
 import { useUserExtensionsStore } from '../stores/user-extensions'
+import { useWindowReloadStore } from '../stores/window-reload'
 import { currentLanguage } from './use-i18n'
 import { usePluginStates } from './use-plugin-states'
 
@@ -44,16 +46,18 @@ interface ExtensionList {
   toggle(id: string, on: boolean): Promise<void>
   /** Ein Wert, der nicht zum Schema passt, wird nicht gespeichert; das Feld zeigt danach wieder, was gilt. */
   setting(id: string, key: string, value: boolean | string | number): void
-  /** „Vertrauen…“: stellt die Vertrauensfrage für den Ordner (erweiterungen/11). */
-  trust(): void
-  /** „Vertrauen zurücknehmen“: Die Erweiterungen des Ordners hören auf. */
-  revokeTrust(): Promise<void>
+  /** „Vertrauen…“: stellt die Vertrauensfrage für den Ordner oder die Nutzerdaten (erweiterungen/11, 97). */
+  trust(place: ExtensionPlace): void
+  /** „Vertrauen zurücknehmen“: fragt nach Ungespeichertem und lädt das Fenster neu, für die Nutzerdaten jedes (erweiterungen/96, 97). */
+  revokeTrust(place: ExtensionPlace): Promise<void>
   /** Abgesicherter Start (erweiterungen/12, Q23): Von Nutzern läuft nichts. */
   safeMode: ComputedRef<boolean>
   /** „Normal neu starten“: mit Erweiterungen, über die Rückfrage zum Beenden. */
   restart(): void
   /** „Neu laden“ im Entwicklermodus (erweiterungen/13): Liste neu, das Bündel lädt beim nächsten Gebrauch frisch. */
   reload(id: string): void
+  /** „Fenster neu laden“ an einer, die aus ist, deren Code dieses Fenster aber geladen hat (erweiterungen/96). */
+  reloadWindow(): void
 }
 
 export function useExtensionList(): ExtensionList {
@@ -88,12 +92,13 @@ export function useExtensionList(): ExtensionList {
       if (users.list.some((one) => one.id === id)) return void users.setSetting(id, key, value)
       const plugin = corePlugins.find((one) => one.id === id)
       const change = plugin && settingChange(nameIn(plugin, key), value)
-      if (change) settings.set(change.key as SettingKey, change.value as SettingValue<SettingKey>)
+      if (change) settings.set(change.key as WindowSettingKey, change.value as SettingValue<WindowSettingKey>)
     },
-    trust: () => trusts.ask(),
-    revokeTrust: () => trusts.revoke(),
+    trust: (place) => trusts.ask(place),
+    revokeTrust: (place) => trusts.revoke(place),
     safeMode: computed(() => users.safeMode),
     restart: () => void users.restart(false),
-    reload: (id) => void users.reload(id)
+    reload: (id) => void users.reload(id),
+    reloadWindow: () => void useWindowReloadStore().reload()
   }
 }

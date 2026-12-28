@@ -5,6 +5,15 @@ import { applyNativeEvent, type NativeSnapshot, type NativeEvent } from '../../s
 import type { parentLink } from '../../shared/sessions/native-team'
 import type { NativeEntry } from '../ports/native-history'
 export type { NativeEntry } from '../ports/native-history'
+/** Alte Einträge kennen nur den letzten Lauf. Vor dem nächsten fremden Auftrag sichern wir diese Wahl. */
+export function ownerOptions(entry: NativeEntry): NativeEntry['ownerOptions'] {
+  if (entry.ownerOptions) return entry.ownerOptions
+  const last = entry.conversation.snapshot.lastRun?.config
+  if (!last) return
+  const { model, effort, profile, shell } = last
+  return { model, effort, profile, ...(shell && { shell }) }
+}
+
 /** Das normale Journal behält alle Nachrichten. Nur die zusätzlichen Zeitreihen rollen aus.
  * Eine einmal aufbewahrte Messung bleibt bis zum Löschen der Session erhalten. */
 export function retainTimings(entry: NativeEntry, keep: boolean) {
@@ -50,8 +59,8 @@ export function newEntry(
 
 /** Der Puffer hält die unveränderten Ereignisse, der Anzeigeverlauf nur kompakte Werkzeugdaten. */
 export function display(event: NativeEvent): NativeEvent {
-  if (event.kind === 'requested' && event.request.change) {
-    const { change: _change, ...request } = event.request
+  if (event.kind === 'requested') {
+    const { change: _change, files: _files, ...request } = event.request
     return { ...event, request }
   }
   if (event.kind !== 'tool') return event
@@ -61,11 +70,30 @@ export function display(event: NativeEvent): NativeEvent {
   return { ...event, tool: { ...tool, output: { text, truncated: output.truncated || text !== output.text } } }
 }
 
+export function expiredRequests(snapshot: NativeSnapshot): NativeEvent[] {
+  if (snapshot.phase !== 'active') return []
+  return snapshot.pending.map((request, index) => ({
+    kind: 'resolved',
+    sessionId: snapshot.sessionId,
+    runId: snapshot.runId,
+    sequence: snapshot.sequence + index + 1,
+    requestId: request.requestId,
+    actionId: request.actionId,
+    decision: 'unknown'
+  }))
+}
+
 // Ein gespeicherter Lauf beweist nach einem Neustart weder Erfolg noch eine aktuelle Freigabe.
 export function restored(entry: NativeEntry) {
-  const { snapshot } = entry.conversation
+  let { snapshot } = entry.conversation
   const last = entry.conversation.history.at(-1)
   if (snapshot.phase !== 'active' && last?.events.length !== 0) return entry
+  for (const expired of expiredRequests(snapshot)) {
+    const result = applyNativeEvent(snapshot, expired)
+    if ('reason' in result) break
+    last?.events.push(expired)
+    snapshot = result
+  }
   const event = {
     kind: 'connection-lost' as const,
     sessionId: snapshot.sessionId,

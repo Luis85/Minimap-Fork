@@ -37,11 +37,15 @@
  * Mit absoluten Pfaden arbeiten nur `readTextAt` und `folderAt`, für Dateien
  * und Ordner außerhalb der Umgebung (Benutzervorlagen, Arbeitsordner einer Session).
  *
+ * Wer Dateien einem Agenten gibt, nimmt `agentView(files)` (`ports/data-folder.ts`): Dort liegt Minimaps
+ * Datenordner außerhalb jeder Umgebung (agenten-zugriff/65).
+ *
  * Nicht hier: die Dateien der App (`ports/app-data.ts`).
  */
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import type { FileReason, Refused } from '../../shared/file-problem'
 import type { Sha1OfBytes, Sha256OfText } from '../../shared/text-shape'
+import type { ClosedAt, KnowsDataFolder } from './data-folder'
 
 /**
  * Warum ein Aufruf nicht ging:
@@ -56,6 +60,7 @@ import type { Sha1OfBytes, Sha256OfText } from '../../shared/text-shape'
  * - `denied`: Der App fehlen die Rechte, an der Datei oder an ihrem Ordner.
  * - `no-space`: Auf dem Laufwerk ist kein Platz mehr.
  * - `read-only`: Das Laufwerk ist nur lesbar, oder die Datei selbst ist schreibgeschützt (`update`).
+ * - `credential-file`: Die Datei enthält nach der Liste des Nutzers Zugangsdaten; der Aufrufer ist nicht der Besitzer (agenten-zugriff/73).
  * - `failed`: sonst; die Ursache steht nicht im Ergebnis.
  * Die drei Gründe zu Rechten und Laufwerk kommen nur beim Ändern vor (architecture/54).
  * Die Liste steht in `shared/file-problem.ts`: Über den Vertrag geht ein Grund
@@ -74,7 +79,7 @@ export interface TextVersion {
 }
 
 /** Warum eine Textdatei nicht lesbar ist, ganz oder als Ausschnitt. */
-type TextReason = 'missing' | 'not-a-file' | 'outside' | 'too-large' | 'not-text' | 'failed'
+type TextReason = 'missing' | 'not-a-file' | 'outside' | 'too-large' | 'not-text' | 'credential-file' | 'failed'
 
 export type ReadTextResult = TextVersion | Refused<TextReason>
 
@@ -111,6 +116,7 @@ export type WriteTextResult =
       | 'denied'
       | 'no-space'
       | 'read-only'
+      | 'credential-file'
       | 'failed'
     >
 
@@ -158,7 +164,8 @@ export type EntryKind = 'file' | 'folder' | 'link' | 'other'
  * `list(…, { stamps: true })`: ändert sich mit Inhalt, Größe, Rechten oder
  * einem Ersetzen, undurchsichtig, nur zum Vergleichen. Fehlt er bei einer
  * Datei, ist ihr Stand nicht gesichert (sie wurde eben erst geändert, siehe
- * `STAMP_SETTLE_MS` im Adapter); wer ihn braucht, liest sie dann neu.
+ * `STAMP_SETTLE_MS` im Adapter), oder ihr Inhalt ist für diesen Aufrufer zu
+ * (agenten-zugriff/78); wer ihn braucht, liest sie dann neu.
  */
 export interface FolderEntry {
   name: string
@@ -203,7 +210,7 @@ export interface FileBytes {
 }
 
 /** Warum `readBytes` keine Bytes liefert. */
-export type BytesRefusal = Refused<'missing' | 'not-a-file' | 'outside' | 'too-large' | 'failed'>
+export type BytesRefusal = Refused<'missing' | 'not-a-file' | 'outside' | 'too-large' | 'credential-file' | 'failed'>
 
 /**
  * Was über einen vorhandenen Eintrag bekannt ist, nach seinem Verweis:
@@ -224,7 +231,7 @@ export interface EntryStat {
   writable: boolean
 }
 
-export interface EnvironmentFiles {
+export interface EnvironmentFiles extends KnowsDataFolder {
   /** Dateinamen direkter Unterordner, ohne Verweisen zu folgen oder Inhalte zu lesen. */
   childNames?(environment: AbsolutePath, folder: EntryPath, children: readonly string[]): Promise<Set<string> | Refused>
 
@@ -394,4 +401,5 @@ export interface EnvironmentFiles {
   readTextAt(target: AbsolutePath, maxBytes: number, options?: { follow?: boolean }): Promise<string | undefined>
   /** Ob an einem Pfad außerhalb der Umgebung ein Ordner liegt, auch über einen Verweis (Arbeitsordner einer Session). */
   folderAt(path: AbsolutePath): Promise<boolean>
+  guarded?(closed: ClosedAt, projects?: readonly string[]): EnvironmentFiles
 }

@@ -4,6 +4,8 @@
  * Tests lesen dieselben; Pull Requests stehen in `./pulls`.
  */
 import * as v from 'valibot'
+import { deviceNoticeSchema } from '../agent-api/devices'
+import { certificateChangeSchema, fingerprintSchema } from '../agent-api/remote-certificate'
 import { sessionHistorySchema } from '../contract/session-history'
 import { sessionStatuses } from '../session'
 import { handoverParts } from '../sessions/session-handover'
@@ -47,43 +49,91 @@ export const remoteHeaders = {
 } as const
 
 const uuid = v.pipe(v.string(), v.uuid())
-const device = v.strictObject({
+const pairedDevice = v.strictObject({
   id: uuid,
   name: v.string(),
   until: v.number(),
   control: v.boolean(),
   start: v.boolean()
 })
+export type RemoteDevice = v.InferOutput<typeof pairedDevice>
 export const remoteSettings = v.strictObject({
   enabled: v.boolean(),
   inspect: v.optional(v.boolean()),
   forget: v.optional(v.boolean()),
   invite: v.optional(v.boolean()),
-  /** Ohne `control` und `start` entfernt es das Gerät, sonst ändert es nur das genannte Recht. */
+  /** Schreibt den Entzug, der noch nicht gespeichert ist, und ändert sonst nichts; geht auch ohne laufende Freigabe. */
+  save: v.optional(v.boolean()),
+  /** Ohne `control` und `start` entfernt es das Gerät, sonst ändert es nur das genannte Recht; geht auch ohne laufende Freigabe. */
   device: v.optional(uuid),
   control: v.optional(v.boolean()),
-  start: v.optional(v.boolean())
+  start: v.optional(v.boolean()),
+  /** Übernimmt das Zertifikat mit diesem Fingerabdruck, wenn der Start darauf wartet, und schaltet ein (agenten-zugriff/63). */
+  certificate: v.optional(fingerprintSchema)
 })
 export type RemoteSettings = v.InferOutput<typeof remoteSettings>
 const remoteDetails = v.strictObject({
-  devices: v.array(device),
   fingerprint: v.string(),
   custom: v.boolean(),
   firewall: v.picklist(['blocked', 'unknown', 'no-match']),
   checked: v.boolean()
 })
 export type RemoteDetails = v.InferOutput<typeof remoteDetails>
+
+/**
+ * Ein Entzug, der gilt, aber weder im Journal noch im Bestand steht: Nach einem Neustart gälte wieder der alte Stand.
+ * `removal-unsaved`: Das Gerät oder alle Geräte sind getrennt. `right-unsaved`: Nur ein Recht ist weg.
+ */
+const withdrawal = v.picklist(['removal-unsaved', 'right-unsaved'])
+/**
+ * In jeder Antwort der Freigabe, auch ohne laufende Freigabe (agenten-zugriff/59): die gekoppelten Geräte, was im Bestand
+ * steht und nicht gilt, und der Entzug, der noch nicht gespeichert ist, auch ein früherer. Was fehlt, gibt es nicht.
+ */
+export const remoteStock = {
+  devices: v.optional(v.array(pairedDevice)),
+  notices: v.optional(v.array(deviceNoticeSchema)),
+  unsaved: v.optional(withdrawal),
+  /** Ein Zertifikat, mit dem der Server erst nach der Bestätigung des Besitzers startet (agenten-zugriff/63). */
+  certificate: v.optional(certificateChangeSchema)
+}
+export type RemoteStock = v.InferOutput<v.StrictObjectSchema<typeof remoteStock, undefined>>
 export const remoteInfo = v.strictObject({
+  ...remoteStock,
   url: v.string(),
   code: v.string(),
   remembered: v.boolean(),
   details: v.optional(remoteDetails)
 })
 export type RemoteInfo = v.InferOutput<typeof remoteInfo>
+/** Die Antwort auf einen Entzug, der gilt, aber nicht gespeichert ist. */
+export const remoteUnsaved = v.strictObject({ ...remoteStock, reason: withdrawal })
+export type RemoteUnsaved = v.InferOutput<typeof remoteUnsaved>
 const target = { id: uuid, sequence: v.pipe(v.number(), v.safeInteger(), v.minValue(0)) }
 const text = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(4000))
-export const remoteCommand = v.strictObject({ ...target, prompt: text })
+export const remoteCommand = v.strictObject({
+  ...target,
+  prompt: text,
+  commandId: uuid,
+  lookup: v.optional(v.literal(true))
+})
 const request = { ...target, requestId: v.string(), actionId: v.string(), runId: v.string() }
+export const remoteTerminalKey = v.picklist([
+  'up',
+  'down',
+  'left',
+  'right',
+  'enter',
+  'escape',
+  'tab',
+  'backspace',
+  'interrupt'
+])
+export const remoteTerminalText = v.pipe(
+  v.string(),
+  v.nonEmpty(),
+  v.maxLength(1000),
+  v.check((value) => !/[\p{Cc}]/u.test(value))
+)
 export const remoteAction = v.variant('decision', [
   /** Hält genau diesen Lauf eines nativen Chats an. */
   v.strictObject({ ...target, decision: v.literal('interrupt'), runId: v.string() }),
@@ -92,17 +142,12 @@ export const remoteAction = v.variant('decision', [
   v.strictObject({
     ...target,
     decision: v.literal('key'),
-    key: v.picklist(['up', 'down', 'left', 'right', 'enter', 'escape', 'tab', 'backspace', 'interrupt'])
+    key: remoteTerminalKey
   }),
   v.strictObject({
     ...target,
     decision: v.literal('type'),
-    text: v.pipe(
-      v.string(),
-      v.nonEmpty(),
-      v.maxLength(1000),
-      v.check((value) => !/[\p{Cc}]/u.test(value))
-    )
+    text: remoteTerminalText
   })
 ])
 export type RemoteAction = v.InferOutput<typeof remoteAction>
@@ -110,10 +155,11 @@ export type RemoteAction = v.InferOutput<typeof remoteAction>
 /**
  * Warum eine Nachricht oder Aktion nicht ankam. `gone`: Session, Recht oder Verbindung ist weg. `closed`: Ihr Projekt
  * hat kein Fenster mehr. `changed`: Der Stand, auf den sie sich bezog, gilt nicht mehr. `busy`: Dort gibt gerade
- * jemand anderes etwas ein. `unsuited`: So etwas nimmt die Session gerade nicht an. `failed`: Beim Übergeben scheiterte es.
+ * jemand anderes etwas ein. `unsuited`: So etwas nimmt die Session gerade nicht an. `command`: So, wie der
+ * Auftrag beginnt, läse der Anbieter ihn als Befehl. `failed`: Beim Übergeben scheiterte es.
  */
 export const remoteRefused = v.object({
-  reason: v.picklist(['gone', 'closed', 'changed', 'busy', 'unsuited', 'failed'])
+  reason: v.picklist(['gone', 'closed', 'changed', 'busy', 'unsuited', 'command', 'failed'])
 })
 export type RemoteInputRefusal = v.InferOutput<typeof remoteRefused>['reason']
 export type RemoteReceipt = { value: true } | { reason: RemoteInputRefusal }
@@ -153,6 +199,13 @@ const remoteFrame = v.object({
 })
 export type RemoteFrame = v.InferOutput<typeof remoteFrame>
 
+/**
+ * Warum eine Anfrage ohne Inhalt ankommt und nur am Rechner freizugeben ist (agenten-zugriff/73): `files` stehen in der
+ * Liste „Dateien mit Zugangsdaten“ (`credential-file`), oder der Rechner kann nicht sagen, welche Dateien es sind.
+ */
+const remoteHeld = v.object({ reason: v.picklist(['credential-file', 'unclear-files']), files: v.array(v.string()) })
+export type RemoteHeld = v.InferOutput<typeof remoteHeld>
+
 /** Eine offene Anfrage des Agenten. `preview`: der neue Inhalt (`write`) oder „- alt“ und „+ neu“ je Zeile. */
 const remoteRequest = v.object({
   requestId: v.string(),
@@ -162,7 +215,9 @@ const remoteRequest = v.object({
   subject: v.string(),
   canApprove: v.boolean(),
   change: v.optional(v.object({ operation: v.picklist(['write', 'edit', 'replaceAll']), preview: v.string() })),
-  choices: v.optional(v.array(v.string()))
+  choices: v.optional(v.array(v.string())),
+  /** Ein älterer Rechner nennt keinen Grund, ein neuerer vielleicht einen fremden: Beides ist hier keiner. */
+  held: v.fallback(v.optional(remoteHeld), undefined)
 })
 export type RemoteRequest = v.InferOutput<typeof remoteRequest>
 

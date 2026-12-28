@@ -7,9 +7,11 @@
  *
  * Nur begrenzte, serialisierbare Daten: kein JS-Heap, keine verschachtelten
  * Objekte, keine Freigaben (sicherheit.md „Lokaler Zustand“). Was nicht passt,
- * fällt ganz weg; nichts wird stillschweigend übernommen.
+ * fällt ganz weg; nichts wird stillschweigend übernommen. Jeder Feldname nach `localIdSchema` bleibt, auch `prototype`
+ * und `constructor`; einen anderen nennt der Rahmen dem Nutzer (`guestProposalsOf`, Ticket 83).
  */
 import * as v from 'valibot'
+import { keptRecord } from '../util/whole-record'
 import { jsonLength } from './canonical-json'
 import { counterSchema, localIdSchema } from './ids'
 
@@ -35,7 +37,7 @@ const guestStateSchema = v.pipe(
     step: v.optional(v.union([localIdSchema, v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(10_000))])),
     values: v.optional(
       v.pipe(
-        v.record(localIdSchema, v.union([primitive, v.pipe(v.array(primitive), v.maxLength(MAX_VALUES))])),
+        keptRecord(localIdSchema, v.union([primitive, v.pipe(v.array(primitive), v.maxLength(MAX_VALUES))])),
         v.check((values) => Object.keys(values).length <= MAX_VALUES)
       )
     ),

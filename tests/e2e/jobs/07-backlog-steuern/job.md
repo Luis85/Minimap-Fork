@@ -35,6 +35,12 @@ Datei: `backlog-ueberblicken.e2e.mjs`
 7. Alpha in der Seitenleiste öffnen → Alpha als offen markiert (`aria-current`), Gamma nicht; Liste mit #03 und #02, in der Reihenfolge der Spalten, ohne #01.
 8. `settings.json` → `workflowOpenOnly: true`, `workflowLayout: "list"`.
 
+### Journey: Ein Ticket zeigt sein Bild; führt der Verweis aus dem Ordner, steht dort, warum es fehlt
+
+1. In `02-zwei.md` zwei Bilder verlinken: eins in `issues/assets/`, eins außerhalb des Projekts (workflow-board/74).
+2. Umgebung Nordlicht öffnen, im Board Alpha das Ticket „Zwei“ → Details mit „#02 Zwei“.
+3. Details → das eigene Bild ist geladen; beim fremden steht „Dieses Bild kann Minimap nicht anzeigen.“
+
 ## 2. Feature anlegen
 
 Datei: `feature-anlegen.e2e.mjs`
@@ -210,7 +216,7 @@ Datei: `tickets-ohne-klick-starten.e2e.mjs` (übernommen von testing/58, Fälle 
 - **Ergebnis:** Der Autopilot holt das abholbare Ticket aus „Bereit“: eine Session im neuen Worktree `alpha-02`, ihre Kachel trägt „automatisch“, `stage` und `sessions:` stehen nur in der Kopie im Worktree.
 - **Grenzen:** App-Daten im Hauptprozess (`autopilot.json`, `autopilot-runs.json`), git (nachgebaut, `git-antworten.json`), `claude --bg` (nachgebaut, Vorlage „Autopilot-Ersatz“ des Einstiegs `auto-ticket` in `.minimap/templates/`), Dateisystem, IPC.
 
-`useAutopilot()` aus `ausgangslage.mjs` markiert Alpha mit `autopilot: true` in seiner `spec.md` (always-on-agents/20: Der Wächter holt nur Tickets markierter Features), legt Antworten von git und die Vorlage an; `afterEach` schaltet den Autopilot über die App aus und löscht App-Daten, Antworten, Worktrees und Sessions aus `agents.json`.
+`useAutopilot()` aus `ausgangslage.mjs` markiert Alpha mit `autopilot: true` in seiner `spec.md` (always-on-agents/20: Der Wächter holt nur Tickets markierter Features), legt Antworten von git, eine Datei `HEAD` (daran liest Minimap ab, dass git jeden Worktree nennt, worktree-management/36) und die Vorlage an; `afterEach` schaltet den Autopilot über die App aus und löscht App-Daten, Antworten, Worktrees und Sessions aus `agents.json`.
 
 ### Journey: Eingeschaltet holt der Autopilot „Zwei“ aus „Bereit“ in einen eigenen Worktree
 

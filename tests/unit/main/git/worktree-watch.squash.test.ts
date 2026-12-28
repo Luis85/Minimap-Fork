@@ -6,7 +6,7 @@ import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { GitRun } from '@src/main/ports/git-cli'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { fakeGitCli, gitOutput } from '../../../fakes/git-cli'
-import { CLEAN, commands, folders, HEAD, listing, settle, VERSION } from './worktree-watch-fakes'
+import { CLEAN, commands, folders, HEAD, listing, settle, VERSION, showIn } from './worktree-watch-fakes'
 import { fakePage } from '@tests/fakes/connection'
 
 const WORKTREE = '/repo.worktrees/a-01'
@@ -37,7 +37,7 @@ describe('Zustand „zusammengeführt (Squash)“ im Beobachter (worktree-manage
     })
     const stateOf = () => worktrees.viewsOf('/repo')[0]?.state
     const window = page(1)
-    worktrees.show('/repo', window, scopes.scopeOf)
+    showIn(worktrees, '/repo', window, scopes.scopeOf)
     await vi.waitFor(() => expect(stateOf()).toEqual({ kind: 'ahead', commits: 2 }))
     expect(cli.calls.find(({ command }) => command === 'sameContent')?.args).toEqual([
       '/repo',
@@ -78,7 +78,7 @@ describe('Zustand „zusammengeführt (Squash)“ im Beobachter (worktree-manage
       rootsChanged: vi.fn()
     })
     const window = page(2)
-    worktrees.show('/repo', window, scopes.scopeOf)
+    showIn(worktrees, '/repo', window, scopes.scopeOf)
     await vi.waitFor(() => expect(worktrees.viewsOf('/repo')[0]?.state).toEqual({ kind: 'ahead', commits: 1 }))
     expect(commands(cli, 'sameContent')).toBe(0)
     scopes.endScopeOf(window)

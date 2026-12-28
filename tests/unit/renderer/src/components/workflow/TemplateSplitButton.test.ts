@@ -19,7 +19,10 @@ const lists = {
   ]
 }
 
-function mountSplit(props: Record<string, unknown> = {}, subjectOf: () => PromptSubject | undefined = () => subject) {
+function mountSplit(
+  props: Record<string, unknown> = {},
+  subjectOf: () => PromptSubject | undefined | Promise<PromptSubject> = () => subject
+) {
   const { pinia } = seedWorkflow({ lists })
   return mountWithApp(TemplateSplitButton, {
     props: { entry: 'new-feature', subject: subjectOf, ...props },
@@ -52,6 +55,20 @@ describe('TemplateSplitButton', () => {
     expect(wrapper.find('dialog.template-picker').exists()).toBe(true)
     expect(arrow(wrapper).attributes('aria-expanded')).toBe('true')
     wrapper.unmount()
+  })
+
+  it('wartet auf einen Gegenstand, den erst der Hauptprozess nennt; scheitert er, öffnet nichts', async () => {
+    const waiting = mountSplit({}, async () => subject)
+    await arrow(waiting.wrapper).trigger('click')
+    await vi.waitFor(() => expect(waiting.wrapper.find('dialog.template-picker').exists()).toBe(true))
+    waiting.wrapper.unmount()
+
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const failing = mountSplit({}, () => Promise.reject(new Error('kaputt')))
+    await arrow(failing.wrapper).trigger('click')
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(failing.wrapper.find('dialog.template-picker').exists()).toBe(false)
+    failing.wrapper.unmount()
   })
 
   it('öffnet nichts, solange der Pfeil gesperrt ist', async () => {

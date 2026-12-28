@@ -46,7 +46,7 @@ type StandardOutcome = { target: SkillTarget; path: string; outcome: 'written' |
 
 /**
  * `serially` ist die Warteschlange der Schreibvorgänge je Projekt, die auch die Bibliothek nimmt
- * (`routeWorkflows`): Zwei Schreibvorgänge in einen Skill-Ordner laufen nie verschränkt.
+ * (`workflowWriting`): Zwei Schreibvorgänge in einen Skill-Ordner laufen nie verschränkt.
  */
 export function standardSkillFolders(files: StandardFiles, serially: Serially = createSerially()) {
   async function stateOf(environment: AbsolutePath, skill: StandardSkill, target: SkillTarget) {

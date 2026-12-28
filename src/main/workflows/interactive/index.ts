@@ -51,11 +51,19 @@ interface Port {
   head?: (folder: AbsolutePath) => Promise<string | undefined>
   /** Die Uhr für Beginn und Frist geprüfter Bedingungen, im Test ersetzt. */
   now?: () => number
-  send(
-    request: PromptRequest
-  ): Promise<
+  /** `unsupported-session`: Die Eingabe der Session erkennt Minimap nicht; es hat nichts gesendet (sessions/94). */
+  send(request: PromptRequest): Promise<
     | { sessionId: SessionId }
-    | { reason: 'fail' | 'unknown' | 'checkout-busy' | 'flag-locked' | 'workspace-trust' | AccountHoldReason }
+    | {
+        reason:
+          | 'fail'
+          | 'unknown'
+          | 'unsupported-session'
+          | 'checkout-busy'
+          | 'flag-locked'
+          | 'workspace-trust'
+          | AccountHoldReason
+      }
   >
 }
 
@@ -192,6 +200,7 @@ async function sendPrompt(port: Port, input: WorkflowExecution, effect: TaskEffe
   const result = await port.send(request)
   if ('sessionId' in result) return facts ? check(input, facts, start, result.sessionId) : ask(input, result.sessionId)
   if (result.reason === 'fail') return notSent(input)
+  if (result.reason === 'unsupported-session') return { kind: 'fail', blockedBy: result.reason }
   return result.reason === 'unknown' ? { kind: 'unknown' } : { kind: 'reject', blockedBy: result.reason }
 }
 
@@ -209,6 +218,8 @@ async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOu
 export function createInteractiveExecutor(port: Port): WorkflowExecutor {
   return {
     available: (node) => node.kind === 'prompt' || node.kind === 'human',
+    // Der Auftrag geht in eine Session, die das Fenster zeigt; eine Antwort liest nur das Journal.
+    needsWindow: (node, { kind }) => node.kind === 'prompt' && kind === 'execute',
     execute: async (input) => ({ value: await execute(port, input) })
   }
 }

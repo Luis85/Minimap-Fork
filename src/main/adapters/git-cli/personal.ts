@@ -7,6 +7,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import type { PersonalTarget, PrResult } from '../../../shared/pull-requests'
 import type { PersonalGit } from '../../ports/personal-git'
 import type { HostPlatform } from '../../ports/host-platform'
+import { namesEveryWorktree } from './every-worktree'
 import { git } from './publish-access'
 import { oid, type GitCall } from './publish-status'
 
@@ -50,7 +51,8 @@ async function linked(run: GitCall, root: AbsolutePath, branch: string): Promise
 async function fromWorktrees(run: GitCall, root: AbsolutePath, branch: string, rows: WorktreeEntry[]) {
   if (rows[0]!.bare || (await realpath(rows[0]!.path)) !== (await realpath(root))) return conflict
   const hit = rows.filter((r) => r.branch === branch)
-  if (hit.length === 0) return
+  // Nur eine vollständige Liste sagt, dass es die persönliche Kopie noch nicht gibt (worktree-management/36).
+  if (hit.length === 0) return (await namesEveryWorktree(rows)) ? undefined : failure
   const row = hit[0]!
   if (hit.length !== 1 || row === rows[0] || row.prunable) return conflict
   return resolveLinked(run, root, branch, row.path)
@@ -93,14 +95,21 @@ async function withoutRepository(root: AbsolutePath) {
   }
 }
 
-async function checkout(run: GitCall, root: AbsolutePath, user: string): Promise<PrResult<AbsolutePath>> {
+type Checkout = Parameters<PersonalGit['checkout']>
+/** Was gegen die Arbeitskopie spricht, bevor sich etwas ändert: die Konfiguration, dann `permitted`. */
+async function refusalBefore(run: GitCall, root: AbsolutePath, permitted: Checkout[2]) {
+  const refusal = (await configRefusal(run, root)) ?? (await permitted?.())
+  return refusal && 'reason' in refusal ? refusal : undefined
+}
+
+async function checkout(run: GitCall, ...[root, user, permitted]: Checkout): Promise<PrResult<AbsolutePath>> {
   if (!/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,80}$/.test(user)) return { reason: 'invalid' }
   const inside = (await run(root, ['rev-parse', '--is-inside-work-tree']))?.trim()
   if (inside === undefined && (await withoutRepository(root))) return { reason: 'unsupported' }
   if (inside !== 'true') return failure
   const main = await hash(run, root, 'refs/heads/main')
   if (!main) return { reason: 'missing' }
-  const refusal = await configRefusal(run, root)
+  const refusal = await refusalBefore(run, root, permitted)
   if (refusal) return refusal
   const branch = 'workspaces/' + user
   const existing = await linked(run, root, branch)
@@ -207,7 +216,7 @@ export function createPersonalGit(
         .replace(/^-+|-+$/g, '')
         .slice(0, 81)
     },
-    checkout: async (root, user) => checkout(run, root, user).catch(() => failure),
+    checkout: async (...input) => checkout(run, ...input).catch(() => failure),
     advance: async (folder, branch, draft, permitted) =>
       advance(run, folder, branch, draft, permitted).catch(() => failure)
   }

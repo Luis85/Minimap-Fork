@@ -10,6 +10,7 @@
  * ein Aufruf. Die Naht für die Überwachung (Ticket 06): `sessionOpened`/`sessionClosed` melden jeden Client, und
  * jeder Werkzeugaufruf geht durch `McpToolServer.call`, das der Kern umhüllen kann.
  */
+import type { DataFolder } from './data-folder'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Disposable } from './disposable'
 import type { ExtensionToolAnswer, GatewayRequest } from '../../shared/extension-tools/tools'
@@ -17,6 +18,7 @@ import type { EventsSinceQuery } from '../../shared/extension-tools/events-since
 import type { McpRequestReason, McpServerName } from '../../shared/mcp/endpoint'
 import type { McpImage, McpToolAnnotations } from '../../shared/mcp/tool-content'
 import type { PathPlatform } from '../../shared/path-containment'
+import type { WriteFailure } from './write-failure'
 
 /** Was die Prüfung einer Anfrage braucht, roh aus den Kopfzeilen. */
 export interface McpHttpRequest {
@@ -88,6 +90,11 @@ export interface McpToolServer {
   /** Meldet, dass `tools` jetzt anders antworten kann; ein Server mit fester Liste hat es nicht. */
   onToolsChanged?(listener: () => void): Disposable
   call(call: McpToolCall): Promise<McpToolReply>
+  /**
+   * Der Name, unter dem die Überwachung einen Aufruf zeigt, wenn der des Werkzeugs zu wenig sagt (agenten-zugriff/41);
+   * ohne ihn der Name des Werkzeugs. Nennt nie Inhalte der Eingabe.
+   */
+  shownTool?(call: McpToolCall): string
   /** Eine MCP-Sitzung dieses Servers endete (der Client ging, getrennt, Stopp); für Zustand je Sitzung (Ticket 05). */
   closed?(client: McpClient): void
 }
@@ -102,6 +109,8 @@ export interface ExtensionToolsHttpParts {
   readonly template: string
   environments(): readonly AbsolutePath[]
   readonly platform: PathPlatform
+  /** Minimaps Datenordner: Offen ist darin nur der Ordner der einen Erweiterung (agenten-zugriff/65). */
+  readonly dataFolder?: Pick<DataFolder, 'closed'> | undefined
   target(
     environment: AbsolutePath
   ):
@@ -124,26 +133,32 @@ export interface McpHttpHandlers {
 
 /** Ein gebundener Endpunkt. */
 export interface McpListening {
-  /** Die Adresse, an die der Adapter wirklich gebunden hat. */
+  /** Die Adresse, unter der Clients den Endpunkt erreichen: immer `127.0.0.1`, auch wenn er `::1` dazu hält. */
   readonly host: string
   readonly port: number
   /** Trennt alle offenen MCP-Sitzungen, oder nur die eines Servers; der Endpunkt bleibt gebunden. */
   disconnect(server?: McpServerName): Promise<void>
-  /** Trennt alles und gibt den Port frei. */
+  /** Trennt alles und gibt den Port auf beiden Adressen frei. */
   close(): Promise<void>
 }
 
-/** Warum das Binden scheiterte: Der Port ist belegt (kein Ausweichen, Q10), oder ein anderer Fehler. */
+/** Warum das Binden scheiterte: Der Port ist auf einer der zwei Adressen belegt (Q10), oder ein anderer Fehler. */
 export type McpBindReason = 'port-in-use' | 'bind-failed'
 
 export interface McpHttpHost {
-  /** Bindet genau einmal an `127.0.0.1:<port>`; kein zweiter Versuch, kein anderer Port. */
+  /**
+   * Bindet je genau einmal an `127.0.0.1:<port>` und `[::1]:<port>` (E196); kein zweiter Versuch, kein anderer Port.
+   * Scheitert eine Adresse, bleibt keine gebunden. Kennt der Rechner `::1` nicht, genügt `127.0.0.1`.
+   */
   listen(port: number, handlers: McpHttpHandlers): Promise<McpListening | { reason: McpBindReason }>
 }
 
 /** Die Datei mit dem Token in den Nutzerdaten, Rechte 0600 (Q9); nie unter dem Ordner einer Umgebung. */
 export interface McpTokenFile {
-  /** Der gespeicherte Text, oder `undefined`, wenn es keine Datei gibt oder sie sich nicht lesen lässt. */
-  read(): Promise<string | undefined>
-  write(token: string): Promise<{ ok: true } | { reason: 'write-failed' }>
+  /**
+   * Der gespeicherte Text, `undefined` nur, wenn es keine Datei gibt. `unreadable`: Es gibt sie, sie lässt sich aber
+   * gerade nicht lesen (Rechte, Sperre, zu viele offene Dateien); wer sie dann ersetzt, verliert ihren Inhalt.
+   */
+  read(): Promise<string | undefined | { reason: 'unreadable' }>
+  write(token: string): Promise<{ ok: true } | WriteFailure>
 }

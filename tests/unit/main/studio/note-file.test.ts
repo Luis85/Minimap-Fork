@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { noteText, patchNoteText, readNoteText } from '@src/main/studio/note-file'
 import type { Note } from '@src/shared/studio/note'
+import { costlyValues, expectQuick } from '@tests/unit/shared/costly-yaml.testutil'
 
 const fixtures = join(__dirname, '../../../../fixtures/design-studio')
 const fixture = (path: string): string => readFileSync(join(fixtures, path), 'utf8')
@@ -32,6 +33,32 @@ const fresh: Note = {
 }
 
 describe('Text einer Rückmeldung (Spike 07 §1, §2)', () => {
+  it('schreibt und liest eine Rückmeldung, deren Ziele und Schlüssel alle Grenzen ausschöpfen', () => {
+    const filled = (length: number): string => '\\"'.repeat(length).slice(0, length)
+    const target = () => ({
+      role: filled(64),
+      name: filled(200),
+      testId: filled(256),
+      htmlId: filled(256),
+      tag: filled(64),
+      classes: Array.from({ length: 64 }, () => filled(256)),
+      ancestors: Array.from({ length: 3 }, () => ({ role: filled(64), name: filled(200), key: filled(256) })),
+      path: filled(500),
+      box: { x: -999_999.5, y: -999_999.5, width: 999_999.5, height: 999_999.5 },
+      confirmed: true as const
+    })
+    const full: Note = {
+      ...fresh,
+      route: '/' + filled(2047),
+      targets: Array.from({ length: 8 }, target),
+      pageKeys: Array.from({ length: 200 }, () => filled(256))
+    }
+    const source = noteText(full)
+    if (source === undefined) throw new Error('nicht geschrieben')
+    expect(readNoteText(source)).toEqual({ kind: 'ok', note: full })
+    expect(patchNoteText(source.replaceAll('\n', '\r\n'), { review: 'resolved' })).toMatchObject({ revision: 2 })
+  })
+
   it('liest jede Rückmeldung aus cases.json wie erwartet', () => {
     const cases = JSON.parse(fixture('cases.json')) as { results: Record<string, { kind?: string; reason?: string }> }
     const notes = Object.entries(cases.results).filter(([path]) => /\/an-[^/]+\.md$/.test(path))
@@ -158,4 +185,34 @@ describe('Text einer Rückmeldung (Spike 07 §1, §2)', () => {
       reason: 'invalid-fields'
     })
   })
+
+  // Gelesen werden höchstens 1.000.000 Bytes; der Kopf zählt Zeichen, und eines hat bis zu drei Bytes.
+  it('schreibt keine Rückmeldung, die danach zu groß zum Lesen wäre (design-studio/41)', () => {
+    const bytes = (text: string): number => Buffer.byteLength(text)
+    const source = (extra: number): string => {
+      const text = noteText(fresh)!.replace('\nreview: open', () => `\nx: ${'漢'.repeat(333_000)}\nreview: open`)
+      return text.replace('\nx: ', `\n#${'k'.repeat(extra - bytes(text) - 2)}\nx: `)
+    }
+    const resolved = 'resolved'.length - 'open'.length
+    expect(patchNoteText(source(1_000_000 - resolved), { review: 'resolved' })).toHaveProperty('text')
+    expect(patchNoteText(source(1_000_001 - resolved), { review: 'resolved' })).toEqual({ reason: 'too-large' })
+  })
+
+  // Das ganze Dokument neu zu schreiben dauerte bei 61.330 Zeichen 9,6 Sekunden.
+  it.each(costlyValues(120_000))(
+    'ändert neben Fremdem, ohne es neu zu schreiben (KIT-23): %s',
+    async (_, value) => {
+      const source = noteText(fresh)!.replace('\nreview: open', () => `\nx: ${value}\nreview: open`)
+      const wanted = source.replace('review: open', 'review: resolved').replace('revision: 1', 'revision: 2')
+      // Nicht den ganzen Text vergleichen: Die Meldung wäre lang.
+      await expectQuick(
+        () => expect(readNoteText(source)).toHaveProperty('kind', 'ok'),
+        () => {
+          const patched = patchNoteText(source, { review: 'resolved' })
+          expect('text' in patched && patched.text === wanted).toBe(true)
+        }
+      )
+    },
+    120_000
+  )
 })

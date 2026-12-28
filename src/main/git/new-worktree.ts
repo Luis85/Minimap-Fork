@@ -28,10 +28,11 @@ import type { NewWorktreeRequest, NewWorktreeResult } from '../ports/git-worktre
 import type { WorktreeForm } from '../../shared/new-session'
 import { isRelativeInside, sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { GitCli, GitRun } from '../ports/git-cli'
+import { agentView, RECIPIENT } from '../ports/data-folder'
 import type { WorktreeFiles } from '../ports/git-files'
 import type { Logger } from '../ports/logger'
 import type { WorktreeMemory } from './worktree-memory'
-import { listOf, NOT_MAIN } from './worktree-list'
+import { completeListOf, listOf, NOT_MAIN } from './worktree-list'
 
 /** Was Anlegen und Auswahl brauchen. */
 export interface NewWorktreeSources {
@@ -72,6 +73,13 @@ async function inspect(environmentPath: string, sources: NewWorktreeSources) {
   if (list === NOT_MAIN) return { unavailable: 'not-main' as const }
   const headCommit = 'reason' in head ? null : head.stdout.trim() || null
   return { list, headCommit }
+}
+
+/** Wie `inspect`; einen Branch, den es schon gibt, checkte Git neben einem verschwiegenen Worktree ein zweites Mal aus. */
+async function inspectFor(request: NewWorktreeRequest, environmentPath: string, sources: NewWorktreeSources) {
+  const found = await inspect(environmentPath, sources)
+  if ('unavailable' in found || !request.existingBranch || (await found.list.complete())) return found
+  return { unavailable: 'no-git' as const }
 }
 
 /** Die Branches; ohne Antwort keine. */
@@ -186,23 +194,25 @@ async function failedAdd(
  * Abgebrochen, bevor Git den Worktree führt (worktree-management/19): Der
  * Branch, den `worktree add -b` eben anlegte, geht mit `branch -D`, wenn er
  * keine eigenen Commits hat (wie Q42); sonst bleibt er. Der Name war vor dem
- * Anlegen frei, also ist er aus diesem Start.
+ * Anlegen frei, also ist er aus diesem Start. Verschweigt Git einen Worktree,
+ * bleibt er auch: Es kann der eben angelegte sein (worktree-management/36).
  */
 async function dropFreshBranch(
   environmentPath: string,
   { branch, base, existing }: Parameters<GitCli['addWorktree']>[1],
-  cli: GitCli
+  sources: NewWorktreeSources
 ): Promise<void> {
+  const { cli } = sources
   // Einen Branch, den es schon gab, löscht ein Abbruch nie (workflows/74).
   if (existing) return
-  if (commitCountOf(await cli.countCommits(environmentPath, base, branch)) === 0)
-    await cli.forceDeleteBranch(environmentPath, branch)
+  if (commitCountOf(await cli.countCommits(environmentPath, base, branch)) !== 0) return
+  if (await completeListOf(environmentPath, sources)) await cli.forceDeleteBranch(environmentPath, branch)
 }
 
 /**
  * Die Datei des Tickets in den Worktree, wenn sie im Hauptordner neu oder
  * geändert und nicht committet ist (Q15); ob sie sich kopieren ließ, sonst
- * nichts (worktree-management/25).
+ * nichts (worktree-management/25). Ein Ticket in Minimaps Datenordner kopiert sie nicht (agenten-zugriff/65).
  */
 async function copyTicket(
   environmentPath: string,
@@ -212,7 +222,13 @@ async function copyTicket(
 ): Promise<TicketCopy | undefined> {
   const status = await sources.cli.status(environmentPath)
   if ('reason' in status || status.exitCode !== 0 || !ticketNeedsCopy(status.stdout, ticket)) return undefined
-  const copied = await sources.files.copyFile(join(environmentPath, ticket), join(worktree, ticket), worktree)
+  const from = join(environmentPath, ticket)
+  if (await sources.files.dataFolder?.closed(from, RECIPIENT)) {
+    // Das Protokoll nennt keinen Pfad aus dem Datenordner.
+    sources.log.error('worktrees.copy-ticket', new Error('outside'))
+    return { path: ticket, copied: false }
+  }
+  const copied = await agentView(sources.files).copyFile(from, join(worktree, ticket), worktree)
   // Der Worktree steht trotzdem; der Agent findet das Ticket dann im Stand des letzten Commits.
   if (copied !== 'copied') sources.log.error('worktrees.copy-ticket', new Error(`${copied}: ${ticket}`))
   return { path: ticket, copied: copied === 'copied' }
@@ -232,7 +248,7 @@ export async function createWorktree(
   signal?: AbortSignal,
   origin?: 'autopilot'
 ): Promise<NewWorktreeResult> {
-  const found = await inspect(environmentPath, sources)
+  const found = await inspectFor(request, environmentPath, sources)
   if ('unavailable' in found) return { reason: 'unavailable' }
   const ticket = relativeTicket(request.ticket)
   const purpose = purposeOf(request)
@@ -261,7 +277,7 @@ export async function createWorktree(
   if ('reason' in run || run.exitCode !== 0) {
     const failed = await failedAdd(environmentPath, { path: names.path, run, remember, cancelled }, sources)
     if (!cancelled || failed.reason === 'incomplete') return failed
-    await dropFreshBranch(environmentPath, wanted, sources.cli)
+    await dropFreshBranch(environmentPath, wanted, sources)
     return { reason: 'cancelled' }
   }
   memory.remember(environmentPath, names.path, { ...remembered, ...automaticOrigin(origin, branch) })

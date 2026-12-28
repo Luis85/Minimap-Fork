@@ -47,7 +47,7 @@ import {
   type SessionTemplate,
   type TemplateLists
 } from '../../shared/workflow/templates'
-import { ticketTarget } from '../../shared/workflow/write-plan'
+import { ticketTarget } from '../../shared/workflow/board-folders'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Disposable } from '../ports/disposable'
 import type { Connection } from '../ports/connection'
@@ -75,12 +75,13 @@ export interface UnattendedStartDependencies extends NewSessionDependencies, Tic
     /**
      * Der Worktree, der dem Ticket schon gehört (Q12, Q24), aus einem frischen
      * `git worktree list`; `worktree-missing`, wenn Git ihn führt, sein Ordner aber fehlt;
-     * `git-unavailable`, wenn Git nichts Lesbares sagt (Q84).
+     * `worktrees-unreadable`, wenn Git nicht antwortet oder einen Worktree verschweigt, `git-unavailable`, wenn es hier
+     * für Worktrees nicht taugt (Q84).
      */
     ticketWorktree(
       environmentPath: string,
       ticket: string
-    ): Promise<string | { reason: 'worktree-missing' | 'git-unavailable' } | undefined>
+    ): Promise<string | { reason: 'worktree-missing' | 'worktrees-unreadable' | 'git-unavailable' } | undefined>
   }
   /** Die Konfiguration des Boards der Umgebung (aus `.minimap/workflow.json` oder lokal). */
   workflowConfigOf(environmentPath: AbsolutePath): Promise<WorkflowConfig>
@@ -324,7 +325,7 @@ async function findWorktree(
   const found = relative === undefined ? undefined : await deps.worktrees.ticketWorktree(root, relative)
   // Fehlt sein Ordner oder ist Git nicht lesbar, keinen zweiten Worktree anlegen (Q12, Q77, Q84).
   if (typeof found === 'object')
-    return early(found.reason === 'worktree-missing' ? 'worktree-missing' : 'worktree-unavailable')
+    return early(found.reason === 'git-unavailable' ? 'worktree-unavailable' : found.reason)
   return { existing: found }
 }
 
@@ -489,7 +490,7 @@ async function launchSession(
     return allowed && available && progress.verified && place.permitted(place.path)
   }
   if (settings.provider && settings.provider !== DEFAULT_PROVIDER_ID) {
-    const turn = await ticketTurn(deps, folder, plan.entry, plan.input, canLaunch)
+    const turn = await ticketTurn(deps, folder, plan.entry, plan.input, canLaunch, environmentPath)
     if ('failure' in turn) return { reason: 'start-failed', failure: turn.failure, worktree: place.path }
     return linkStarted(deps, environmentPath, plan, turn.sessionId, place.path)
   }

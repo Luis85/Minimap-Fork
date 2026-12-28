@@ -7,10 +7,12 @@
  *   gelesen mit `checkout.idOfWorktree` des Ports `Git` beim ersten Blick auf ihn und gemerkt, denn beim Entfernen ist der Ordner
  *   schon weg. Sein Pfad geht nicht hinaus. Lässt sich die Kennung nicht lesen, meldet er nichts und gilt als noch
  *   nicht gesehen.
- * - Die erste Liste einer Umgebung ist der Stand, keine Meldung. Beobachtet kein Fenster mehr (`hasViews` falsch),
+ * - Die erste Liste einer Umgebung ist der Stand, keine Meldung. Folgt ihr niemand mehr, kein Fenster und kein Dienst (`hasViews` falsch),
  *   vergisst sie ihn: Ohne Wächter weiß niemand, was geschah; der nächste Wächter setzt einen neuen Stand.
  * - Fehlt der Ordner der Umgebung, meldet der Wächter eine leere Liste. Das ist kein Entfernen: Sie vergisst den
  *   Stand, und die erste Liste, wenn er wieder da ist, ist der neue.
+ * - Verschweigt Git einen Worktree (`viewsIncomplete`, worktree-management/36), gilt keiner als entfernt: Was fehlt,
+ *   bleibt im Stand, bis eine vollständige Liste es nennt oder nicht mehr nennt.
  * - Ein Wechsel des Branches im Worktree ist weder `added` noch `removed`; der Branch steht so in der Meldung, wie
  *   die Liste ihn zuletzt nannte, `''` ohne Branch.
  *
@@ -26,7 +28,7 @@ import type { GitFiles } from '../../../ports/git-files'
 import type { PluginScope } from '../define'
 
 /** Was die Ereignisse von den Worktrees des Kerns lesen. */
-export type WorktreeLists = Pick<GitWorktrees, 'viewsOf' | 'hasViews' | 'onViewsChanged'>
+export type WorktreeLists = Pick<GitWorktrees, 'viewsOf' | 'hasViews' | 'viewsIncomplete' | 'onViewsChanged'>
 
 /** Was sie von Git lesen: die Kennung eines Worktrees (Port `Git`), ob der Ordner der Umgebung da ist. */
 export interface WorktreeGitFiles {
@@ -75,28 +77,34 @@ export function createWorktreeEvents(
     return listed
   }
 
-  async function look(environmentPath: string, views: readonly ViewWithChanges[] | undefined): Promise<void> {
+  async function look(
+    environmentPath: string,
+    views: readonly ViewWithChanges[] | undefined,
+    incomplete: boolean
+  ): Promise<void> {
     const environment = v.safeParse(environmentSchema, environmentPath)
     if (!views || !environment.success) return void known.delete(environmentPath)
     const before = known.get(environmentPath)
     const now = await listOf(environmentPath, views, before)
     if (disposed) return
     if (now.size === 0 && (await files.kind(environmentPath)) !== 'directory') return void known.delete(environmentPath)
-    known.set(environmentPath, now)
-    if (!before) return
+    if (!before) return void known.set(environmentPath, now)
+    const kept = incomplete ? new Map([...before, ...now]) : now
+    known.set(environmentPath, kept)
     const at = environment.output
     for (const [path, seen] of now)
       if (!before.has(path)) scope.publish('worktrees.added', { environment: at, ...seen })
     for (const [path, seen] of before)
-      if (!now.has(path)) scope.publish('worktrees.removed', { environment: at, ...seen })
+      if (!kept.has(path)) scope.publish('worktrees.removed', { environment: at, ...seen })
   }
 
   function changed(environmentPath: string): void {
     if (disposed) return
     // Die Liste von jetzt; was danach kommt, ist der nächste Blick.
     const views = worktrees.hasViews(environmentPath) ? worktrees.viewsOf(environmentPath) : undefined
+    const incomplete = worktrees.viewsIncomplete(environmentPath)
     const next = (queues.get(environmentPath) ?? Promise.resolve())
-      .then(() => look(environmentPath, views))
+      .then(() => look(environmentPath, views, incomplete))
       .catch(() => undefined)
     queues.set(environmentPath, next)
     void next.finally(() => {

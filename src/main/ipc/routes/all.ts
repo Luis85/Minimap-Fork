@@ -1,3 +1,4 @@
+import { createStateSource } from '../../page/state-source'
 /**
  * Alle Routen der App an einer Stelle. Je Bereich prüft `router.area` beim Übersetzen, dass jeder Eintrag einen
  * Handler hat; dass jeder Bereich hier aufgerufen wird, prüft der Test `coverage.test.ts`. Was der Zusammenbau den
@@ -5,18 +6,22 @@
  */
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { RouteDependencies } from './route-dependencies'
+import { closedEvents } from '../../data-folder'
+import { MAIN_PART, RECIPIENT } from '../../ports/data-folder'
 import type { GitFiles } from '../../ports/git-files'
 import type { TracePorts } from '../../diagnostics'
-import { reviewTreesOf } from '../../workflow'
+import { createEnvironmentRuns } from '../../workflow'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import { createWhiteboardFiles } from '../../whiteboards'
 import { routeApp } from './app'
+import { routeGrantJournal } from './grant-journal'
 import { routeWorkflowAssistant } from './workflow-assistant'
 import { assistantsOf } from './assistants'
 import { prAutomation } from './pr-automation'
 import { routeAutopilot } from './autopilot'
-import { routeProjectMap } from './project-map'
+import { routeProjectMap } from './board-look-ups'
+import { routeProjectKit } from './project-kit'
 import { routeClipboard } from './clipboard'
 import { costRequestsOf, machineLabelsOf } from './cost-requests-parts'
 import { routeCosts } from './costs'
@@ -29,7 +34,7 @@ import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { worktreeHoldChecks } from './worktree-holds'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
-import { chatWorktrees } from '../../remote-control'
+import { chatWorktrees } from '../../device-sessions'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import { scheduledChecks } from './native-automation'
@@ -44,6 +49,8 @@ import { routeSearch } from './search'
 import { routeSessions } from './sessions'
 import { routeAgentDoor } from './agent-door'
 import { routeAgentAccess } from './agent-access'
+import { windowGlance } from './agent-operations'
+import { routeMinimapAgents } from './minimap-agents'
 import { routeAutopilotProposals } from './autopilot-proposals'
 import { routeClientTokens } from './client-tokens'
 import { routeSettings } from './settings'
@@ -51,16 +58,17 @@ import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeEnvironmentFile } from './environment-file'
 import { routeWhiteboards } from './whiteboards'
 import { routeMcpProject } from './mcp-project'
+import { deviceAdminOf } from './paired-devices'
 import { routeSandbox } from './sandbox'
 import { routeSetup } from './setup'
 import { routeBrowser } from './browser'
 import { routeShell } from './shell'
 import { routeTerminal } from './terminal'
+import { reviewSourcesOf } from './review-sources'
 import { routeWorkflow } from './workflow'
 import { routeWorkflowRuns } from './workflow-runs'
 import { routeWorkflows } from './workflows'
 import { createInterceptors } from '../../workflows'
-import { createSerially } from '../../../shared/util/serially'
 import { routeWorkflowImport } from './workflow-import'
 import { setupPolicy } from './setup-policy'
 import { routeEvents } from './events'
@@ -72,6 +80,7 @@ import { routeTemplateVariables } from './template-variables'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions } from './user-extensions'
+import { createPageReload } from '../../windows'
 import { routeExtensionHost } from './extension-host'
 import type { EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
@@ -94,11 +103,13 @@ export function routeAll(
   router: AppRouter,
   parts: RouteDependencies,
   traces: TracePorts,
-  gitMain: Parameters<typeof mainPlugins>[1]
+  sealedGit: Parameters<typeof mainPlugins>[1]
 ): Disposable {
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
-  const { files, watcher, registry, system, reviewProfile, appFiles, list, log, scopes } = parts
+  const { files, watcher, registry, system, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
+  /** Womit eine Route für ihr Fenster am Tor fragt (agenten-zugriff/43). */
+  const operations = { gate: parts.agentGate, registry, scopeOf }
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
   const newSessionParts = sessionRouteParts(parts, setupAllowed)
@@ -130,6 +141,7 @@ export function routeAll(
   }
   // Der Dienst der Assistenten (erweiterungen/31): für den Workflow-Assistenten und die Assistenten des Studios.
   const assistants = assistantsOf(parts)
+  parts.connectAssistant?.(assistants)
   // Umbenennen in den Kosten gilt so gleich für die Ansprüche auf Pull Requests (workflows/85).
   const machine = machineLabelsOf(parts)
   const pluginParts = {
@@ -138,7 +150,12 @@ export function routeAll(
     worktreeHolds,
     setupAllowed,
     machine,
-    assistants: { ...assistants, providers: parts.providers, policy: parts.policy, accounts: parts.unattendedAccount }
+    assistants: {
+      ...assistants,
+      isolatedAssistants: parts.isolatedAssistants,
+      policy: parts.policy,
+      accounts: parts.unattendedAccount
+    }
   }
   // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
   const extensionEvents = extensionEventsOf(parts, registry)
@@ -154,7 +171,7 @@ export function routeAll(
   const since = (cursor: EventId | undefined, keep = (_event: CoreEvent) => true) =>
     Promise.resolve().then(() => parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event)))
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
-  const plugins = switchMainPlugins(mainPlugins(traces, gitMain), router, pluginParts, log, {
+  const plugins = switchMainPlugins(mainPlugins(traces, sealedGit), router, pluginParts, log, {
     contributions,
     capabilities,
     operations: contributions?.operations,
@@ -165,34 +182,45 @@ export function routeAll(
     events: parts.ownEvents,
     ...(parts.localEvents && { feed: { on: parts.localEvents.on, since } })
   })
+  // Die Projektkarte liest Pull Requests nur, solange deren Erweiterung läuft.
+  parts.connectExtensions?.(plugins)
   // Ereignisse der Kern-Erweiterungen gehören zum Katalog, solange sie laufen (architecture/123).
   const pluginEvents = pluginEventCatalog(plugins.running)
   // `events_since` für Agenten liest mit demselben Katalog (architecture/126).
   connectExtensionEvents(parts, accepted)
   // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
   const feed = parts.localEvents && { every: parts.localEvents.every, since, accepts: accepted }
-  const runRoutes = routeWorkflowRuns(router, { ...parts, feed, interceptors })
-  // Bibliothek und Einrichtung schreiben Skill-Ordner in einer Warteschlange je Projekt.
-  const projectWrites = createSerially()
+  const closedEvent = (event: CoreEvent) => closedEvents(files.dataFolder, RECIPIENT)(event)
+  const runs = createEnvironmentRuns({ ...parts, feed, interceptors, closedEvent })
+  parts.connectWorkflowRuns(runs)
+  parts.connectReview?.(reviewSourcesOf(parts, list, runs.reviewBusy))
   // Die Wege bekommen nur die Texte aus dem einen Dienst der Prompttexte (cli-aufrufe/22).
   const promptText: PromptTextOf = (id) => parts.prompts.filled(id)
   return disposeAll(
     [
       plugins,
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
-      routeProjectMap(router, { ...parts, since }, plugins.running),
+      routeProjectKit(router, operations),
+      routeProjectMap(router, operations),
       routeClipboard(router, system.clipboard, registry, log),
       routeCosts(router, costRequestsOf(parts, machine), parts.registry),
       routeEnvironments(router, parts.opener, log),
       routeEvents(router, parts.liveEvents, parts.eventJournal, {
         environmentOf: (sender) => registry.environmentOf(sender)?.path,
         accepts: accepted,
-        refusal: pluginEvents.refusal
+        refusal: pluginEvents.refusal,
+        closed: () => closedEvents(files.dataFolder, MAIN_PART)
       }),
       routeExtensionEvents(router, extensionEvents),
       // Die API v1 der Erweiterungen, für Fenster und Erweiterungs-Host (erweiterungen/09).
       routeExtensionApi(router, extensionApiParts(parts)),
-      routeUserExtensions(router, parts.userExtensions, registry, parts.extensionHost),
+      routeUserExtensions(
+        router,
+        parts.userExtensions,
+        registry,
+        parts.extensionHost,
+        createPageReload({ leave: parts.leave, dialog: system.dialog, scopeOf, registry })
+      ),
       // Die Prompttexte (cli-aufrufe/15); der Dienst entsteht im Zusammenbau, die Wege nehmen ihn von dort (17).
       routePrompts(router, parts.prompts, registry),
       routeCliCalls(router, parts.callOverrides, registry, {
@@ -214,7 +242,9 @@ export function routeAll(
         parts.preview,
         parts.extensions,
         {
+          operations: { gate: parts.agentGate, registry, scopeOf },
           clock: { now: Date.now, wait: (ms) => delay(ms) },
+          screenChanges: createStateSource<[]>,
           profile: appFiles.file('remote-control'),
           pathPlatform: pathPlatformFor(platform.id),
           registry,
@@ -234,9 +264,14 @@ export function routeAll(
           pullSessions: () => parts.capabilities?.get('pull-request-sessions'),
           promptText,
           log,
-          host: parts.remote
+          host: parts.remote,
+          dataFolder: files.dataFolder,
+          deviceGate: parts.deviceGate,
+          devices: parts.devices,
+          certificate: parts.remoteCertificate,
+          admin: deviceAdminOf(operations)
         },
-        parts.agentAccess?.glance,
+        windowGlance({ gate: parts.agentGate, registry }),
         promptText,
         // Erst beim Versand: Die Route meldet sich auch ohne Bestand der Arbeitsstände an.
         { prepare: (item, draft) => parts.workContexts.gate.prepare(item, draft) },
@@ -268,44 +303,21 @@ export function routeAll(
         previews: parts.previews,
         log
       }),
-      routeWorkflowAssistant(router, assistants),
+      routeWorkflowAssistant(router, { ...assistants, operations }),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
-      runRoutes,
-      routeWorkflows(router, files, registry, projectWrites),
-      routeWorkflowImport(router, parts),
+      runs,
+      routeWorkflowRuns(router, operations),
+      routeWorkflows(router, operations),
+      routeWorkflowImport(router, { ...parts, operations }),
       // Vorschlagen darf ein Agent nur Ereignisse, die gerade zum Katalog gehören (workflows/78).
       routeAutopilotProposals(router, parts, (event) => pluginEvents.refusal(event) === undefined),
       routeWorkflow(router, {
-        returnSources: {
-          // Der Port `Git` erst bei der Frage gelesen, wie jede Abhängigkeit der Routen (architecture/134).
-          get git() {
-            return parts.git.workflow
-          },
-          get trees() {
-            return reviewTreesOf(parts.git)
-          },
-          get review() {
-            return parts.git.review
-          },
-          sessions: (root) => list.environmentSessions(root)
-        },
-        reviewBusy: runRoutes.reviewBusy,
-        automaticReview: parts.automaticReview,
-        // Bei jeder Frage neu gelesen: Ohne Anbieter gilt der Ordner des Fensters (erweiterungen/27).
-        reviewThreads: () => parts.capabilities?.get('review-threads'),
         files,
         board: parts.board,
         images: parts.images,
-        reviewProfile,
-        workflows: parts.workflows,
-        boardConfig: parts.boardConfig,
-        costProfile: parts.costProfile,
-        appFiles,
+        operations,
         registry,
         shell: system.shell,
-        previews: parts.previews,
-        scopeOf,
-        pathPlatform: pathPlatformFor(platform.id),
         log
       }),
       routeSandbox(router, parts.sandboxes, parts.opener, registry),
@@ -317,14 +329,16 @@ export function routeAll(
         log,
         setupAllowed: parts.policy?.setup,
         prompts: parts.prompts,
-        skillWrites: projectWrites
+        skillWrites: parts.projectWrites
       }),
-      routeSettings(router, parts.settings),
+      routeSettings(router, parts.settings, registry),
       routeImports(router, parts.imports, registry, scopeOf, system.dialog),
       routeMcpEndpoint(router, parts.mcpEndpoint),
-      routeAgentAccess(router, parts.agentAccess, registry),
-      routeClientTokens(router, parts.clientTokens, registry, parts.platform.id),
+      routeAgentAccess(router, parts.agentAccess, operations),
+      routeGrantJournal(router, operations),
+      routeClientTokens(router, parts.clientTokens, operations, platform.id),
       routeAgentDoor(router, parts.agentDoor),
+      routeMinimapAgents(router, parts.minimapAgents, registry),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
       routeEnvironmentFile(router, { environmentFile: parts.environmentFile, registry }),
       routeWhiteboards(router, { whiteboards: createWhiteboardFiles({ files }), registry }),
@@ -341,6 +355,7 @@ export function routeAll(
       }),
       routeShell(router, shellParts),
       routeSessions(router, {
+        operations: { gate: parts.agentGate, registry, scopeOf },
         ...sessions,
         checkout,
         nativeSessions: parts.nativeSessions,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { defineAsyncComponent, computed } from 'vue'
+import { defineAsyncComponent, computed, watchEffect } from 'vue'
+import { useShownFilesStore } from '../../stores/shown-files'
 import { X } from '@lucide/vue'
 import type { Companion } from '../../composables/use-native-desk'
 import { useMessages } from '../../composables/use-i18n'
@@ -21,6 +22,21 @@ const props = defineProps<
   }
 >()
 const emit = defineEmits<{ finish: [key: Companion, focus?: boolean]; implement: []; dismiss: [] }>()
+const files = useShownFilesStore()
+watchEffect(
+  (cleanup) => {
+    if (props.collapsed) return
+    const { snapshot, cwd } = props
+    const config = snapshot.phase === 'active' ? snapshot.config : snapshot.lastRun?.config
+    const release = files.showCompanion(cwd)
+    const releaseRun = config?.cwd && config.cwd !== cwd ? files.showCompanion(config.cwd) : undefined
+    cleanup(() => {
+      release()
+      releaseRun?.()
+    })
+  },
+  { flush: 'sync' }
+)
 const messages = useMessages()
 const t = computed(() => messages.value.nativeDesk)
 const visiblePlan = computed(() => (props.active === 'plan' ? props.planPanel : undefined))
@@ -56,6 +72,7 @@ function finish(key: Companion, focus?: boolean) {
     <NativeChangesDialog
       v-if="visited.includes('changes')"
       v-show="active === 'changes'"
+      :hidden="collapsed || active !== 'changes'"
       docked
       :snapshot="snapshot"
       :disabled="busy"
@@ -64,7 +81,7 @@ function finish(key: Companion, focus?: boolean) {
     <NativeEnvironment
       v-if="visited.includes('environment')"
       v-show="active === 'environment'"
-      :active="active === 'environment'"
+      :active="!collapsed && active === 'environment'"
       :snapshot="snapshot"
       :cwd="cwd"
     />

@@ -24,6 +24,11 @@ export const remote = {
   reply: 'Reply',
   deny: 'Deny',
   approve: 'Approve once',
+  held: {
+    'credential-file': (count: number, names: string) =>
+      `Content not shown: ${count === 1 ? 'file' : 'files'} with credentials${names && ` (${names})`}. Review and approve on the PC.`,
+    'unclear-files': () => 'Content not shown: affected files unclear. Review and approve on the PC.'
+  },
   pairing: 'Checking the local network…',
   custom: 'Custom certificate. Check its address and issuer on the phone.',
   self: 'Local certificate. Compare this fingerprint with the browser certificate before trusting it.',
@@ -32,6 +37,25 @@ export const remote = {
   unknown: 'Firewall status unknown.',
   blocked: 'Windows reports an inbound block for this app. Your phone may not connect.',
   checked: 'HTTPS works on this PC. Phone access still needs a check.',
+  lastSeen: 'Last seen',
+  lastAction: 'Last successful action',
+  recentActions: 'Recent actions',
+  activitySession: 'Session',
+  multipleActivitySessions: 'Multiple sessions',
+  noActivitySession: 'No session',
+  activityCount: (count: number) => `${count} times`,
+  activityResult: { ok: 'Completed', expired: 'Expired', denied: 'Rejected', failed: 'Failed' },
+  activityOperation: {
+    'sessions.send': 'Send prompt',
+    'sessions.steer': 'Steer run',
+    'sessions.interrupt': 'Interrupt run',
+    'sessions.answer': 'Answer request',
+    'sessions.start': 'Start session',
+    'remote.input': 'Terminal input'
+  },
+  never: 'Never',
+  activityWriteFailed: 'Activity is not being recorded. You can still send prompts.',
+  activityUnavailable: 'Activity unavailable',
   expires: 'Expires',
   limit: 'Remove a device before pairing another.',
   allow: 'Allow approvals and terminal input',
@@ -61,7 +85,27 @@ export const remote = {
   followUp: 'Send follow-up',
   instructions: 'Scan on the same Wi-Fi. Each code pairs one device.',
   certificate: 'Could not set up HTTPS. Check ~/.minimap-remote.',
+  'certificate-changed': 'Certificate changed: Remote Control starts only after you confirm it.',
+  'certificate-not-saved': 'Remote Control did not start: the certificate could not be recorded in the profile.',
+  certificateChange: {
+    ask: 'Accept it only if you know about the change: a certificate you provided or another Minimap profile on this computer.',
+    now: 'New certificate · SHA-256',
+    before: 'Previous certificate · SHA-256',
+    unknown: 'The previous certificate is not known.',
+    accept: 'Accept certificate and turn on'
+  },
   network: 'Could not start HTTPS. Check your network address and whether port 47831 is in use.',
+  'removal-unsaved': 'Disconnected, but not saved: after Minimap restarts, the pairing applies again.',
+  'right-unsaved': 'Permission revoked, but not saved: after Minimap restarts, it applies again.',
+  'right-not-granted': 'Permission not granted: it could not be saved.',
+  notice: {
+    unpaired: (device: string): string => `Device ${device} is not valid: entered outside Minimap.`,
+    removed: (device: string): string => `Device ${device} is not valid: already removed.`,
+    right: (device: string): string => `A permission of device ${device} is not valid: not granted in Minimap.`,
+    unreadable: 'The device list cannot be read. No device is paired.',
+    'journal-unreadable': 'The journal of access grants cannot be read. No device is paired.',
+    'old-devices': 'Pair existing devices again once.'
+  },
   unbuilt: 'The phone page is missing from this installation. Please reinstall Minimap.',
   loadingHelp: 'Page keeps loading?',
   firewall:
@@ -76,10 +120,13 @@ export const remote = {
   denied: 'Check the access code.',
   offline: 'Disconnected. Check the PC and network.',
   refused: 'Send not confirmed. Check the chat before retrying.',
+  orderExpired: 'The queued request expired.',
+  orderPending: 'Waiting for delivery.',
   inputRefused: {
     busy: 'Busy right now.',
     closed: 'Project not open.',
-    unsuited: 'The session does not accept this right now.'
+    unsuited: 'The session does not accept this right now.',
+    command: 'This session reads the first character as a command. Start the prompt with a word.'
   },
   recent: 'Recent messages · long texts shortened',
   you: 'You',

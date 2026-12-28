@@ -9,13 +9,13 @@
 import { childEntry } from '../../shared/brands'
 import { epicFeatureIds, markedSpec } from '../../shared/workflow/feature-marks'
 import type { Feature, FeatureEditResult, FeatureMark, FeatureMarkWrite } from '../../shared/workflow/model'
-import { isFolderName } from '../../shared/workflow/write-plan'
+import { isFolderName } from '../../shared/workflow/board-folders'
 import type { BoardWrite } from './board'
 import { writeOutcome } from './entries'
 import { featureOutcome } from './write-spec'
 
 /** Welche Features: die genannten, oder alle eines Epics (ohne eingestellte, `epicFeatureIds`). */
-export type MarkTarget = { features: readonly string[] } | { epic: string }
+type MarkTarget = { features: readonly string[] } | { epic: string }
 
 /**
  * Setzt oder entfernt die Markierung der Features, je
@@ -27,7 +27,9 @@ export async function setFeatureMark(
   write: BoardWrite,
   mark: FeatureMark,
   on: boolean,
-  target: MarkTarget
+  target: MarkTarget,
+  /** Lässt das Schreiben eines Features warten, bis es an der Reihe ist. */
+  inTurn: <Result>(feature: string, run: () => Promise<Result>) => Promise<Result> = (_feature, run) => run()
 ): Promise<FeatureMarkWrite[]> {
   const { state, files, environmentPath, config } = write
   const { features } = await state.readWorkflow(files, environmentPath, config.root)
@@ -36,7 +38,7 @@ export async function setFeatureMark(
   for (const id of ids) {
     const feature = isFolderName(id) ? features.find((one) => one.id === id) : undefined
     const result: FeatureEditResult = isFolderName(id)
-      ? await markFeature(write, feature, mark, on)
+      ? await inTurn(id, () => markFeature(write, feature, mark, on))
       : { kind: 'refused', reason: 'outside' }
     results.push({ feature: id, result })
   }

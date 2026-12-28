@@ -5,11 +5,20 @@ import { request } from 'node:https'
 import type { IncomingHttpHeaders } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { listen, serveRemote } from '@src/main/adapters/remote-control'
-import { identity, pairing } from '@src/main/adapters/remote-control/identity'
+import { identity } from '@src/main/adapters/remote-control/identity'
 import { pageFiles } from '@src/main/adapters/remote-control/page-files'
+import { pairing } from '@src/main/adapters/remote-control/pairing'
 import { fakeRemoteChat } from '@tests/fakes/remote-chat'
+import { deviceStock } from '@tests/support/device-stock'
+
+/** Geräte und Zertifikat eines leeren Profils, abgeglichen wie vor jedem Einschalten. */
+async function stocked() {
+  const { devices, certificate } = deviceStock()
+  await devices.start()
+  return [devices, certificate] as const
+}
 
 type Share = Exclude<Awaited<ReturnType<typeof listen>>, { reason: string }>
 
@@ -35,7 +44,7 @@ beforeAll(async () => {
   cert = keys.cert
   const files = await pageFiles(page)
   if (!files) throw Error('Keine Seite')
-  const result = await listen(fakeRemoteChat(), keys, await pairing(folder, 'chat'), { page: files }, 0)
+  const result = await listen(fakeRemoteChat(), keys, pairing(deviceStock().devices, 'chat'), { page: files }, 0)
   if ('reason' in result) throw Error(result.reason)
   share = result
 })
@@ -106,19 +115,50 @@ describe('Handyseite vom lokalen Server', () => {
     await mkdir(join(unfinished, 'assets'), { recursive: true })
     await writeFile(join(unfinished, 'index.html'), '<!doctype html>')
     for (const from of [join(folder, 'fehlt'), unfinished])
-      expect(await serveRemote(fakeRemoteChat(), () => Buffer.alloc(0), 'linux', { pageRoot: from })).toEqual({
+      expect(
+        await serveRemote(fakeRemoteChat(), ...(await stocked()), () => Buffer.alloc(0), 'linux', { pageRoot: from })
+      ).toEqual({
         reason: 'unbuilt'
       })
   })
 
-  it('legt Zertifikat und Kopplungen nur in den vorgegebenen Ordner und lauscht nur auf der vorgegebenen Adresse', async () => {
+  it('legt das Zertifikat nur in den vorgegebenen Ordner und lauscht nur auf der vorgegebenen Adresse', async () => {
     const own = join(folder, 'eigener-ordner')
     const place = { pageRoot: join(folder, 'phone'), folder: own, addresses: ['127.0.0.1'], port: 0 }
-    const result = await serveRemote(fakeRemoteChat(), () => Buffer.alloc(0), 'linux', place)
+    const result = await serveRemote(fakeRemoteChat(), ...(await stocked()), () => Buffer.alloc(0), 'linux', place)
     if ('reason' in result) throw Error(result.reason)
     expect(result.url).toMatch(/^https:\/\/127\.0\.0\.1:\d+$/)
     expect(result.url).not.toMatch(/:47831$/)
     expect(await readdir(own)).toEqual(['local.pem'])
     result.dispose()
+  })
+
+  it('beendet die Einladung, wenn der Server gar nicht erst entsteht: Zertifikat und Schlüssel passen nicht zusammen', async () => {
+    const own = join(folder, 'falscher-schluessel')
+    const [one, other] = [await identity(join(own, 'a'), ['127.0.0.1']), await identity(join(own, 'b'), ['127.0.0.1'])]
+    if (!one || !other) throw Error('Kein Zertifikat')
+    await writeFile(join(own, 'cert.pem'), one.cert)
+    await writeFile(join(own, 'key.pem'), other.key)
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    try {
+      const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
+      const place = { pageRoot: join(folder, 'phone'), folder: own, addresses: ['127.0.0.1'], port: 0 }
+      const result = await serveRemote(
+        fakeRemoteChat(),
+        ...(await stocked()),
+        () => Buffer.alloc(0),
+        'linux',
+        place,
+        log
+      )
+      expect(result).toEqual({ reason: 'certificate' })
+      vi.advanceTimersByTime(31 * 60_000)
+      expect(log.info.mock.calls.map(([, details]) => details)).toEqual([
+        { reason: 'invitation-ended', cause: 'stopped' }
+      ])
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

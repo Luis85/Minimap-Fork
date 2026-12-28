@@ -8,6 +8,7 @@ import { app } from './app'
 import { browser } from './browser'
 import { autopilot } from './autopilot'
 import { autopilotProposals } from './autopilot-proposals'
+import { grantJournal } from './grant-journal'
 import { workflowAssistant } from './workflow-assistant'
 import { clientTokens } from './client-tokens'
 import { clipboard } from './clipboard'
@@ -24,6 +25,7 @@ import { extensionEvents } from './extension-events'
 import { extensionHost } from './extension-host'
 import { mcpEndpoint } from './mcp-endpoint'
 import { environmentFile } from './environment-file'
+import { minimapAgents } from './minimap-agents'
 import { mcpProject } from './mcp-project'
 import { newSession } from './new-session'
 import { native } from './native'
@@ -34,6 +36,7 @@ import { prompts } from './prompts'
 import { cliCalls } from './cli-calls'
 import { templateVariables } from './template-variables'
 import { providers } from './providers'
+import { operationStreams } from './operation-streams'
 import { outsideImport } from './outside-import'
 import { recent } from './recent'
 import { releases } from './releases'
@@ -43,6 +46,7 @@ import { sessions } from './sessions'
 import { settings } from './settings'
 import { setup } from './setup'
 import { shell } from './shell'
+import { projectKit } from './project-kit'
 import { projectMap } from './project-map'
 import { terminal } from './terminal'
 import { userExtensions } from './user-extensions'
@@ -98,6 +102,7 @@ const coreContract = {
   environmentFile,
   mcpProject,
   settings,
+  projectKit,
   projectMap,
   autopilot,
   autopilotProposals,
@@ -105,10 +110,13 @@ const coreContract = {
   recent,
   releases,
   view,
+  operationStreams,
   whiteboards,
+  grantJournal,
   agentAccess,
   agentDoor,
   clientTokens,
+  minimapAgents,
   workContexts,
   workContextSources,
   workContextDerivations,

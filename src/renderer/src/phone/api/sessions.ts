@@ -21,7 +21,7 @@ export type Unread = { reason: 'offline' | 'gone' | 'failed' }
  * `stale`: Die Session hat sich geändert oder das Recht fehlt. `unconfirmed`: Ob es ankam, ist offen. Die übrigen Gründe
  * nennt der Rechner (`RemoteInputRefusal`).
  */
-export type Delivery = 'done' | 'stale' | 'unconfirmed' | 'offline' | 'closed' | 'busy' | 'unsuited'
+export type Delivery = 'done' | 'stale' | 'unconfirmed' | 'offline' | 'closed' | 'busy' | 'unsuited' | 'command'
 
 export function read<T>(schema: v.GenericSchema<unknown, T>, answer: Answer): T | Unread {
   if ('reason' in answer) return answer
@@ -59,8 +59,20 @@ function delivered(answer: Answer): Delivery {
 }
 
 /** `sequence` bindet an den gezeigten Stand: Hat sich die Session seither geändert, nimmt der Rechner nichts an. */
-export async function sendPrompt(send: Send, target: { id: string; sequence: number }, prompt: string) {
-  return delivered(await send(remotePaths.prompt, { ...target, prompt }))
+export async function sendPrompt(
+  send: Send,
+  target: { id: string; sequence: number },
+  prompt: string,
+  commandId: string = crypto.randomUUID(),
+  lookup = false
+) {
+  const answer = await send(remotePaths.prompt, { ...target, prompt, commandId, ...(lookup && { lookup }) })
+  if ('status' in answer) {
+    if (answer.status === 202) return 'waiting' as const
+    if (answer.status === 410) return 'expired' as const
+    if (answer.status === 503) return 'unavailable' as const
+  }
+  return delivered(answer)
 }
 
 export async function sendAction(send: Send, action: RemoteAction): Promise<Delivery> {

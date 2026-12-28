@@ -1,131 +1,154 @@
 /**
- * „Anforderungen importieren“ (workflow-board/60): Quelle wählen, Übersicht,
- * Vorschau und Import. Die Route hält nur die Wahl je Fenster (das Fenster
- * kennt nur das Token) und „ein Lauf je Umgebung“; die Schritte stehen in
- * `src/main/workflow/import-steps.ts`, gerechnet wird im Import-Planer.
+ * „Anforderungen importieren“ (workflow-board/60): Quelle wählen, Übersicht, Vorschau und Import für ein Fenster. Die
+ * Route öffnet den Dialog und bildet das Token des Fensters auf den Pfad der Quelle ab; der Pfad bleibt im Hauptprozess.
+ * Alles andere fragt sie mit diesem Pfad am Tor (`import-requirements.ts`, workflow-board/84), wie CLI und Agenten.
  */
 import { randomUUID } from 'node:crypto'
 import { basename } from 'node:path'
-import type { AbsolutePath } from '../../../shared/brands'
-import { workflowImport } from '../../../shared/contract/workflow-import'
-import { processLanguage } from '../../../shared/i18n/current'
-import { pathPlatformFor } from '../../../shared/path-containment'
+import {
+  boardOpenImportSource,
+  boardPreviewImport,
+  boardRunImport,
+  boardSurveyImport
+} from '../../../shared/agent-api/operations/import-requirements'
+import {
+  IMPORT_CHOOSE_REASONS,
+  IMPORT_PLAN_REASONS,
+  IMPORT_RUN_REASONS,
+  IMPORT_SURVEY_REASONS,
+  workflowImport
+} from '../../../shared/contract/workflow-import'
+import type { Refused } from '../../../shared/file-problem'
 import { disposeAll } from '../../lifecycle'
-import { publish } from '../../page/publish'
 import { WindowPart, type ScopeOf } from '../../page/connection-scope'
-import type { Connection } from '../../ports/connection'
-import type { DialogHost } from '../../ports/host-dialog'
+import { publish } from '../../page/publish'
+import type { WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
-import type { HostPlatform } from '../../ports/host-platform'
-import type { ImportPlanner, PlannerSource } from '../../ports/import-planner'
-import type { MarkdownSource } from '../../ports/markdown-source'
-import { openImportSource, previewImport, recountImportSource, runImport } from '../../workflow'
-import type { WorkflowParts } from './workflow'
+import type { DialogHost } from '../../ports/host-dialog'
 import type { AppRouter } from '../sender'
-
-/** Die Quelle eines Imports von Anforderungen und der Planer außerhalb der Ereignisschleife (workflow-board/60). */
-export interface ImportSources {
-  markdownSource: MarkdownSource
-  importPlanner: ImportPlanner
-}
+import {
+  windowChanges,
+  windowServices,
+  type AgentOperationParts,
+  type EnvironmentOfWindow,
+  type WindowServiceParts
+} from './agent-operations'
+import { askOperation } from './gate-answers'
+import type { WorkflowParts } from './workflow'
 
 /** Was die Routen des Imports brauchen; der Rest wie beim Board. */
-interface WorkflowImportParts
-  extends
-    Pick<WorkflowParts, 'files' | 'board' | 'reviewProfile' | 'boardConfig' | 'appFiles' | 'registry' | 'log'>,
-    ImportSources {
+interface WorkflowImportParts extends Pick<WorkflowParts, 'log'>, WindowServiceParts {
   system: { dialog: Pick<DialogHost, 'chooseFolder'> }
   scopes: { scopeOf: ScopeOf }
-  platform: Pick<HostPlatform, 'id'>
+  operations: AgentOperationParts
 }
 
-/** Die gewählte Quelle eines Fensters. */
+/** Die gewählte Quelle eines Fensters; ihr Pfad bleibt im Hauptprozess. */
 interface Selection {
   token: string
-  environment: AbsolutePath
-  /** Der volle Pfad der Quelle; bleibt im Hauptprozess, für die Prüfung vor dem Schreiben. */
+  opened: EnvironmentOfWindow
   source: string
-  /** Die gelesenen Dateien im Worker des Planers. */
-  planned: PlannerSource
+}
+
+/** Was der Dienst für ein Fenster hält. Endet es, gibt es das frei. */
+class ImportWindow implements Disposable {
+  current: Selection | undefined
+  /** Wo der Dienst etwas für dieses Fenster halten kann, sonst nichts mehr. */
+  private readonly places = new Set<EnvironmentOfWindow>()
+
+  opening(environment: EnvironmentOfWindow): void {
+    this.places.add(environment)
+  }
+
+  /** Gibt alles frei, außer in der Umgebung von `kept`. */
+  release(kept?: Selection): void {
+    this.current = kept
+    if (kept) this.places.add(kept.opened)
+    for (const place of [...this.places]) {
+      if (place === kept?.opened) continue
+      this.places.delete(place)
+      if (place.environment === kept?.opened.environment) continue
+      void place.use('requirementsImport', async (imports) => imports.release())
+    }
+  }
+
+  dispose(): void {
+    this.release()
+  }
+}
+
+const unknown = { reason: 'unknown-token' } as const
+
+const isRefused = <A extends object>(answer: A): answer is Extract<A, Refused<string>> => 'reason' in answer
+
+/** Die Antwort der Operation mit den Gründen des Vertrags; was er hier nicht nennt, heißt `failed`. */
+function told<A extends object, R extends string>(
+  answer: A,
+  reasons: readonly R[]
+): Exclude<A, Refused<string>> | Refused<R | 'failed'> {
+  if (!isRefused(answer)) return answer as Exclude<A, Refused<string>>
+  return { reason: reasons.find((reason) => reason === answer.reason) ?? 'failed' }
 }
 
 export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportParts): Disposable {
   const { scopeOf } = parts.scopes
-  const platform = pathPlatformFor(parts.platform.id)
-  /** Umgebungen, in die gerade ein Import schreibt. */
-  const running = new Set<AbsolutePath>()
-  const selections = new WindowPart<{ current?: Selection | undefined; dispose(): void }>()
-  const holder = (sender: Connection) =>
-    selections.of(scopeOf(sender), () => ({
-      current: undefined as Selection | undefined,
-      dispose() {
-        this.current?.planned.release()
-        this.current = undefined
-      }
-    }))
-  /** Die Wahl des Fensters zum Token, solange es noch denselben Ordner zeigt. */
-  const selected = (sender: Connection, token: string): Selection | undefined => {
-    const current = selections.find(scopeOf(sender))?.current
-    const environment = parts.registry.environmentOf(sender)?.path
-    return current?.token === token && current.environment === environment ? current : undefined
+  const servicesOf = windowServices(parts)
+  const open = askOperation(parts.operations, boardOpenImportSource)
+  const survey = askOperation(parts.operations, boardSurveyImport)
+  const preview = askOperation(parts.operations, boardPreviewImport)
+  const run = windowChanges(parts.operations, boardRunImport)
+  const windows = new WindowPart<ImportWindow>()
+  /** Der Pfad hinter dem Token, solange das Fenster noch denselben Ordner zeigt. */
+  function selected(sender: WindowConnection, token: string): string | undefined {
+    const current = windows.find(scopeOf(sender))?.current
+    const shown = servicesOf(sender)
+    if (current?.token !== token || 'reason' in shown) return undefined
+    return current.opened.environment === shown.environment ? current.source : undefined
   }
   const area = router.area(workflowImport, {
     choose: async (_input, sender) => {
-      const environment = parts.registry.environmentOf(sender)?.path
-      if (!environment) return { reason: 'no-environment' as const }
-      const chosen = await parts.system.dialog.chooseFolder(sender)
-      if (chosen === null) return { reason: 'cancelled' as const }
-      const opened = await openImportSource(parts, environment, chosen, platform)
+      const opened = servicesOf(sender)
       if ('reason' in opened) return opened
-      const selection: Selection = { token: randomUUID(), environment, source: chosen, planned: opened.planned }
-      const window = holder(sender)
-      window.current?.planned.release()
-      window.current = selection
-      return {
-        token: selection.token,
-        name: basename(chosen),
-        files: opened.read.files.length,
-        skipped: opened.read.skipped,
-        survey: opened.survey,
-        mapping: opened.mapping
-      }
+      const source = await parts.system.dialog.chooseFolder(sender)
+      if (source === null) return { reason: 'cancelled' as const }
+      // Gewählt hat er für den Ordner, den das Fenster beim Klick zeigte.
+      const now = servicesOf(sender)
+      if ('reason' in now || now.environment !== opened.environment) return { reason: 'cancelled' as const }
+      const scope = scopeOf(sender)
+      const window = windows.of(scope, () => new ImportWindow())
+      window.opening(opened)
+      const answer = told(await open({ source }, sender), IMPORT_CHOOSE_REASONS)
+      // Das Fenster schloss oder lud neu, während der Dienst las: Niemand gäbe die Quelle später frei.
+      if (windows.find(scope) !== window) window.release()
+      if ('reason' in answer) return answer
+      const selection: Selection = { token: randomUUID(), opened, source }
+      if (windows.find(scope) === window) window.release(selection)
+      return { token: selection.token, name: basename(source), ...answer }
     },
     survey: async ({ token, fields }, sender) => {
-      const selection = selected(sender, token)
-      return selection ? recountImportSource(selection.planned, fields) : { reason: 'unknown-token' as const }
+      const source = selected(sender, token)
+      return source === undefined ? unknown : told(await survey({ source, fields }, sender), IMPORT_SURVEY_REASONS)
     },
     preview: async ({ token, mapping }, sender) => {
-      const selection = selected(sender, token)
-      if (!selection) return { reason: 'unknown-token' as const }
-      return previewImport(parts, selection.environment, selection.planned, mapping, processLanguage())
+      const source = selected(sender, token)
+      return source === undefined ? unknown : told(await preview({ source, mapping }, sender), IMPORT_PLAN_REASONS)
     },
     release: ({ token }, sender) => {
-      const window = selections.find(scopeOf(sender))
-      if (window?.current?.token !== token) return
-      window.current.planned.release()
-      window.current = undefined
+      const window = windows.find(scopeOf(sender))
+      if (window?.current?.token === token) window.release()
     },
     run: async ({ token, mapping }, sender) => {
-      const selection = selected(sender, token)
-      if (!selection) return { reason: 'unknown-token' as const }
-      // Je Umgebung ein Lauf, auch über Fenster und Token hinweg (ein neu geladenes Fenster wählt neu).
-      if (running.has(selection.environment)) return { reason: 'busy' as const }
-      running.add(selection.environment)
-      try {
-        const ran = await runImport(parts, selection, mapping, {
-          platform,
-          language: processLanguage(),
-          progress: (done, total) => publish(sender, workflowImport.progress, { token, done, total })
-        })
-        if ('reason' in ran) return ran
-        // Ein eben angelegter Basisordner braucht einen Wächter.
-        parts.board.watch.showWorkflow(selection.environment, ran.root, sender)
-        parts.board.watch.refreshWorkflow(sender)
-        return ran.result
-      } finally {
-        running.delete(selection.environment)
-      }
+      const source = selected(sender, token)
+      if (source === undefined) return unknown
+      const last = await run({ source, mapping }, sender, ({ done, total }) => {
+        if (done > 0) publish(sender, workflowImport.progress, { token, done, total })
+      })
+      const answer = told(last, IMPORT_RUN_REASONS)
+      if ('reason' in answer) return answer
+      if (!('result' in answer) || !answer.result) return { reason: 'failed' as const }
+      const { epics, created, failed } = answer.result
+      return { epics, created, failed }
     }
   })
-  return disposeAll([area, selections], parts.log)
+  return disposeAll([area, windows], parts.log)
 }

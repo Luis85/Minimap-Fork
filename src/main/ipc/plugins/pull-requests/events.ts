@@ -6,14 +6,11 @@
  * Ereignis einen Autopiloten weckt.
  */
 import type { AbsolutePath } from '../../../../shared/brands'
-import { pullRequests } from '../../../../shared/contract/pull-requests'
-import type { pullRequestsPlugin } from '../../../../shared/plugins/pull-requests'
+import type { pullRequestsWithContract } from '../../../../shared/plugins/pull-requests/contract'
 import type { Settings } from '../../../settings'
-import type { WindowRegistry } from '../../../ports/window-registry'
 import type { PullRequestGit } from '../../../ports/pull-request-git'
 import type { PullRequestProfile } from '../../../ports/pull-request-profile'
 import type { WorkflowProfile } from '../../../ports/workflow-profile'
-import { publish as publishTo } from '../../../page/publish'
 import {
   createPullRequestWatch,
   type createPullRequestClaims,
@@ -27,7 +24,6 @@ interface EventParts {
   prProfile: Pick<PullRequestProfile, 'watch'>
   workflows: WorkflowProfile
   ports: { pullRequestGit: Pick<PullRequestGit, 'watched'> }
-  registry: Pick<WindowRegistry, 'environmentPages'>
   settings: Pick<Settings, 'get'>
 }
 
@@ -40,13 +36,13 @@ const DEMAND = [
 ] as const
 
 interface Claims extends Pick<ReturnType<typeof createPullRequestClaims>, 'refresh' | 'tidy'> {
-  /** Die Pull Requests sind neu gelesen: Auch der Stand der Ansprüche ist vielleicht ein anderer. */
+  /** Der Stand des Lesens ist ein anderer, und mit ihm vielleicht der Stand der Ansprüche. */
   told(): void
 }
 
 export function createPullRequestEvents(
   core: EventParts,
-  scope: PluginScope<typeof pullRequestsPlugin>,
+  scope: PluginScope<typeof pullRequestsWithContract>,
   claims: Claims,
   features: Pick<ReturnType<typeof createRecordFeatures>, 'refresh'>
 ) {
@@ -79,11 +75,7 @@ export function createPullRequestEvents(
     store: core.prProfile.watch,
     needed: (root) => awaitsPulls(core.workflows, root),
     publish,
-    changed: (root, state) => {
-      claims.told()
-      for (const { page, environment } of core.registry.environmentPages())
-        if (environment.path === root) publishTo(page, pullRequests.watchChanged, state)
-    }
+    changed: () => claims.told()
   })
   for (const name of DEMAND)
     scope.events.on(name, ({ payload }) => {

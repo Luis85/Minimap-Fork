@@ -24,6 +24,12 @@ export const remote = {
   reply: 'Antworten',
   deny: 'Ablehnen',
   approve: 'Einmal erlauben',
+  /** Warum eine Änderung ohne Inhalt dasteht; Namen nur, wenn nicht alle Dateien der Anfrage gemeint sind. */
+  held: {
+    'credential-file': (count: number, names: string) =>
+      `Inhalt nicht angezeigt: ${count === 1 ? 'Datei' : 'Dateien'} mit Zugangsdaten${names && ` (${names})`}. Am Rechner prüfen und freigeben.`,
+    'unclear-files': () => 'Inhalt nicht angezeigt: Betroffene Dateien unklar. Am Rechner prüfen und freigeben.'
+  },
   pairing: 'Lokales Netzwerk wird geprüft …',
   custom: 'Eigenes Zertifikat. Adresse und Aussteller am Handy prüfen.',
   self: 'Lokales Zertifikat. Vor dem Vertrauen diesen Fingerabdruck mit dem Zertifikat im Browser vergleichen.',
@@ -32,6 +38,25 @@ export const remote = {
   unknown: 'Firewall-Status unbekannt.',
   blocked: 'Windows meldet eine eingehende Sperre für diese App. Das Handy kann eventuell keine Verbindung aufbauen.',
   checked: 'HTTPS funktioniert am Rechner. Der Zugriff vom Handy ist noch zu prüfen.',
+  lastSeen: 'Zuletzt gesehen',
+  lastAction: 'Letzte erfolgreiche Aktion',
+  recentActions: 'Letzte Aktionen',
+  activitySession: 'Session',
+  multipleActivitySessions: 'Mehrere Sessions',
+  noActivitySession: 'Ohne Session',
+  activityCount: (count: number) => `${count}-mal`,
+  activityResult: { ok: 'Ausgeführt', expired: 'Verfallen', denied: 'Abgewiesen', failed: 'Fehlgeschlagen' },
+  activityOperation: {
+    'sessions.send': 'Auftrag senden',
+    'sessions.steer': 'Auftrag lenken',
+    'sessions.interrupt': 'Lauf unterbrechen',
+    'sessions.answer': 'Anfrage beantworten',
+    'sessions.start': 'Session starten',
+    'remote.input': 'Terminaleingabe'
+  },
+  never: 'Noch nie',
+  activityWriteFailed: 'Derzeit wird nichts protokolliert. Aufträge sind weiterhin möglich.',
+  activityUnavailable: 'Aktivität nicht verfügbar',
   expires: 'Gültig bis',
   limit: 'Vor dem Koppeln ein Gerät entfernen.',
   allow: 'Freigaben und Terminaleingaben erlauben',
@@ -61,7 +86,30 @@ export const remote = {
   followUp: 'Nachricht nachreichen',
   instructions: 'Im selben WLAN scannen. Jeder Code koppelt ein Gerät.',
   certificate: 'HTTPS konnte nicht eingerichtet werden. Bitte ~/.minimap-remote prüfen.',
+  'certificate-changed': 'Zertifikat geändert: Remote Control startet erst nach deiner Bestätigung.',
+  'certificate-not-saved': 'Remote Control ist nicht gestartet: Das Zertifikat ließ sich nicht im Profil festhalten.',
+  /** Das Zertifikat, das auf die Bestätigung wartet (`CertificateChange`). */
+  certificateChange: {
+    ask: 'Übernimm es nur, wenn du den Wechsel kennst: ein selbst hinterlegtes Zertifikat oder ein anderes Minimap-Profil auf diesem Rechner.',
+    now: 'Neues Zertifikat · SHA-256',
+    before: 'Bisheriges Zertifikat · SHA-256',
+    unknown: 'Das bisherige Zertifikat ist nicht bekannt.',
+    accept: 'Zertifikat übernehmen und aktivieren'
+  },
   network: 'HTTPS konnte nicht starten. Netzwerkadresse prüfen und sicherstellen, dass Port 47831 frei ist.',
+  /** Ein Entzug, der gilt, aber nicht gespeichert ist (`RemoteUnsaved`). */
+  'removal-unsaved': 'Getrennt, aber nicht gespeichert: Nach einem Neustart von Minimap gilt die Kopplung wieder.',
+  'right-unsaved': 'Recht entzogen, aber nicht gespeichert: Nach einem Neustart von Minimap gilt es wieder.',
+  'right-not-granted': 'Recht nicht gegeben: Es ließ sich nicht speichern.',
+  /** Was im Bestand der Geräte steht und nicht gilt (`DeviceNotice`); `device` ist der Anfang der Kennung. */
+  notice: {
+    unpaired: (device: string): string => `Gerät ${device} gilt nicht: außerhalb von Minimap eingetragen.`,
+    removed: (device: string): string => `Gerät ${device} gilt nicht: bereits entfernt.`,
+    right: (device: string): string => `Recht von Gerät ${device} gilt nicht: nicht in Minimap erteilt.`,
+    unreadable: 'Gerätebestand nicht lesbar. Kein Gerät ist gekoppelt.',
+    'journal-unreadable': 'Journal der Erteilungen nicht lesbar. Kein Gerät ist gekoppelt.',
+    'old-devices': 'Bisherige Geräte einmal neu koppeln.'
+  },
   unbuilt: 'Die Handyseite fehlt in dieser Installation. Bitte Minimap neu installieren.',
   loadingHelp: 'Die Seite lädt endlos?',
   firewall:
@@ -76,10 +124,13 @@ export const remote = {
   denied: 'Zugangscode prüfen.',
   offline: 'Verbindung verloren. Rechner und Netzwerk prüfen.',
   refused: 'Versand unbestätigt. Vor erneutem Senden den Chat prüfen.',
+  orderExpired: 'Der vorgemerkte Auftrag ist verfallen.',
+  orderPending: 'Auftrag wartet auf Zustellung.',
   inputRefused: {
     busy: 'Gerade belegt.',
     closed: 'Projekt nicht geöffnet.',
-    unsuited: 'Das nimmt die Session gerade nicht an.'
+    unsuited: 'Das nimmt die Session gerade nicht an.',
+    command: 'Das erste Zeichen gilt in dieser Session als Befehl. Beginne den Auftrag mit einem Wort.'
   },
   recent: 'Letzte Nachrichten · lange Texte gekürzt',
   you: 'Du',

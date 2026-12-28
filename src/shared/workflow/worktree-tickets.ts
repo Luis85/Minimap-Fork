@@ -19,7 +19,7 @@ import type { WorktreeOwner, WorktreeView } from '../git/worktrees'
 import { worktreeName } from '../git/worktrees'
 import { compareText } from '../util/compare'
 import { isDone } from './board'
-import type { Ticket, WorkflowSnapshot } from './model'
+import type { BoardTruncation, Ticket, WorkflowSnapshot } from './model'
 
 /**
  * Ein Worktree, wie der Beobachter ihn dem Board meldet: dazu die Pfade, die
@@ -151,11 +151,21 @@ function doneInMain(main: readonly Ticket[], chosen: readonly Ticket[]): string[
   })
 }
 
+/** Was in einem der Stände fehlt; `undefined`, wenn alle vollständig sind. */
+function joinTruncations(snapshots: readonly WorkflowSnapshot[]): BoardTruncation | undefined {
+  const cut = snapshots.flatMap(({ truncated }) => truncated ?? [])
+  if (cut.length === 0) return undefined
+  return {
+    features: cut.some(({ features }) => features),
+    ticketsOf: [...new Set(cut.flatMap(({ ticketsOf }) => ticketsOf))]
+  }
+}
+
 /**
  * Der Stand des Boards aus dem Hauptordner und den Worktrees: Tickets nach
  * `chooseCopies`, Features des Hauptordners und dazu die, die es nur in einem
  * Worktree gibt, und welche Fassungen aus einem Worktree im Hauptordner erledigt
- * sind (`doneInMain`). Basisordner, Problem und Unlesbares kommen aus dem
+ * sind (`doneInMain`). Weggelassenes (`truncated`) zählt aus beiden. Basisordner, Problem und Unlesbares kommen aus dem
  * Hauptordner. Ohne Worktrees derselbe Stand.
  */
 export function mergeWorktreeSnapshots(
@@ -176,5 +186,6 @@ export function mergeWorktreeSnapshots(
       features.push(feature)
     }
   }
-  return { ...main, features, tickets, doneInMain: doneInMain(main.tickets, tickets) }
+  const truncated = joinTruncations([main, ...copies.map(({ snapshot }) => snapshot)])
+  return { ...main, features, tickets, ...(truncated && { truncated }), doneInMain: doneInMain(main.tickets, tickets) }
 }

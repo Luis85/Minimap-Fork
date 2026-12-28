@@ -2,6 +2,8 @@
 
 Entschieden im Grilling vom 20. Dezember 2026 (agenten-zugriff Q1–Q17, agents-actors-and-personas M1–M11) für die Bereiche [Agenten sehen und steuern Minimap](../../.scratch/agenten-zugriff/spec.md) und [Agents, Actors, and Personas](../../.scratch/agents-actors-and-personas/spec.md). Entwürfe: [Agenten-API](../../.scratch/agenten-zugriff/specs/agenten-api.md), [Minimap-Agenten](../../.scratch/agents-actors-and-personas/specs/minimap-agenten.md). Ergänzt [ADR 0024](0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md) (lokaler Client, Nachtrag MCP-Endpunkt), [ADR 0027](0027-ereignisse-als-typisierter-strom-mit-journal.md) und [ADR 0028](0028-eigene-eintraege-in-projektdateien-von-agenten.md). Die Nummern 0029 bis 0033 sind in offenen PRs vergeben (#115, #126, #100); diese ADR nimmt darum 0034.
 
+Stand 28. Dezember 2026: Q1 („Ein Chat ist keine Session“) ersetzt [ADR 0066](0066-zielbild-der-session.md): Ein Chat ist genau eine Session, das Gespräch der Inbox heißt Faden.
+
 **Ausgangslage.**
 
 - **Ansicht:** Was der Nutzer sieht, kennt nur die Oberfläche (`usePageContextStore`). Sie gibt es als Text mit, wenn er sendet.
@@ -21,7 +23,7 @@ Entschieden im Grilling vom 20. Dezember 2026 (agenten-zugriff Q1–Q17, agents-
 
   Der Token des Rechners (`MINIMAP_MCP_TOKEN`) öffnet nur die Tür, er ist kein Zugriff. Die Stufen sind Aus, Ansicht, Sehen und Steuern. Eine reine Funktion prüft vor jedem Handler. Ein Zugriff hängt am Agenten (oder Client) und an der Umgebung.
 - **Erteilung ohne Blockieren.** Ein Aufruf über der Stufe antwortet sofort `access-pending`. Die Oberfläche zeigt die Anfrage leise, ohne Systemdialog. Der Nutzer kann Zugriffe auch vorab in den Einstellungen erteilen. Die Frist für „Sehen“ ist wählbar, Vorgabe 15 Minuten. Eigene Agenten haben „Ansicht“ ohne Rückfrage. Der Schalter „Seite mitsenden“ im Composer gilt auch für sie.
-- **Nie zwei Schreiber, nur Verweise.** Keine Operation schreibt in ein Terminal oder eine Session. `view.show` liefert Verweise, keine Inhalte. Minimap speichert keinen Blick.
+- **Nie zwei Schreiber, nur Verweise.** Für Schreibzugriffe auf Sessions gilt der Nachtrag zu agent-harness/11. `view.show` liefert Verweise, keine Inhalte. Minimap speichert keinen Blick.
 - **Minimap-Agenten aus Projektdateien sind untätig, bis der Nutzer sie aktiviert.** Die Aktivierung gilt auf diesem Rechner für eine Revision von Profil und Baum.
 
 **Warum.**
@@ -51,3 +53,20 @@ Entschieden im Grilling vom 20. Dezember 2026 (agenten-zugriff Q1–Q17, agents-
 
 - `claudeSafeMode` nimmt `minimap` nicht mehr weg. Claude nativ bekommt den Server über stdin (`mcp_set_servers`), und dieser Weg wirkt auch mit `--safe-mode`.
 - Der Server der Interaktionsseiten, `minimap-interactions`, ist in `minimap` aufgegangen. Seine Werkzeuge sind Operationen `interactions.*` im selben Katalog; nur eigene Sessions sehen sie, freigegeben durch das Einschalten je Ordner statt durch eine Stufe des Zugriffs.
+
+**Nachtrag (25. Dezember 2026, agenten-zugriff/31).** [`0059-kern-ohne-fenster-mit-lokaler-tuer`](0059-kern-ohne-fenster-mit-lokaler-tuer.md) ergänzt diesen ADR:
+
+- Die CLI startet die App weiter nie von selbst. Neu ist der ausdrückliche Befehl `minimap serve`, der den Kern ohne Fenster im Vordergrund startet.
+- Der Nutzer erteilt ein Client-Token im Fenster oder am interaktiven Terminal mit `minimap token` (im Grilling hieß der Befehl `minimap auth`). Die CLI erteilt höchstens die Stufe Sehen, bis zum Ende des Kerns.
+
+## Nachtrag zu agent-harness/11
+
+Der Nachtrag ersetzt den früheren Satz „Keine Operation schreibt in ein Terminal oder eine Session.“ Externe Clients mit `control` dürfen Freigaben beantworten. Minimap-Agenten dürfen das nie. Native Aufträge von Minimap-Agenten und externen Clients laufen bei `sessions.start` und `sessions.send` vorerst mit `read-only` (E327). Schreibende Aufträge brauchen einen eigenen Schalter. Für Geräte folgt eine eigene Regel.
+
+Mit `control` können Aufrufer Nachrichten an native Sessions ihrer Umgebung senden. Das Register prüft den Schreiber und den Stand vor der Zustellung. Ein fremder Schreiber erhält `session-busy`. Das Fenster kann einen laufenden Auftrag unterbrechen. Die Zeitleiste erfordert `see`.
+
+Die Eingabe in eine laufende Terminal-Session bleibt dem angehängten Fenster vorbehalten. Der erste Auftrag einer neuen Terminal-Session ist ein Argument des Starts.
+
+### Nachtrag zu Terminaleingaben gekoppelter Geräte (agenten-zugriff/60)
+
+Nur ein gekoppeltes Gerät kann `remote.screen` und `remote.input` aufrufen. Das Fenster darf die beiden Operationen im Katalog sehen. Für einen Auftrag in einer freien Session genügt die Kopplung, für Text und Tasten braucht das Gerät zusätzlich „Zusatzrechte“. Terminal, Fenster und Richtlinie des Anbieters müssen passen. Das Gerät teilt sich die Schreibreservierung mit dem Fenster. Die Regeln für Fassung und Unterbrechung stehen in ADR 0054.

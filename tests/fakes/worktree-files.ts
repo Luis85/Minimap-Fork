@@ -12,6 +12,8 @@ interface FakeWorktreeFiles extends WorktreeFiles {
   copies: { from: string; to: string; root: string }[]
   /** Was `readStartInside` je `root/datei` liest; alles andere fehlt. */
   starts: Record<string, FileStart>
+  /** Namen unter `.git/worktrees`, deren `gitdir` sich nicht lesen lässt: Git verschweigt sie (worktree-management/36). */
+  hidden: string[]
   /** Jede gelesene Datei, `root/datei`. */
   reads: string[]
 }
@@ -28,12 +30,18 @@ export function fakeWorktreeFiles(
   const copies: FakeWorktreeFiles['copies'] = []
   const starts: FakeWorktreeFiles['starts'] = {}
   const reads: string[] = []
+  const hidden: string[] = []
   const exists = (entry: string) => folders === 'all' || folders.includes(entry)
   return {
     links,
     copies,
     starts,
     reads,
+    hidden,
+    namesIn: async () => (hidden.length > 0 ? hidden : undefined),
+    readText: async () => undefined,
+    sureKind: async (entry) =>
+      entry.endsWith('gitdir') ? 'unknown' : /[\\/]worktrees$/.test(entry) ? 'missing' : 'directory',
     async readStartInside(root, relative) {
       reads.push(`${root}/${relative}`)
       return starts[`${root}/${relative}`]
@@ -47,3 +55,6 @@ export function fakeWorktreeFiles(
     }
   }
 }
+
+/** Was `gitWorkflow` neben den Befehlen braucht: Dateien, nach denen Git jeden Worktree nennt. */
+export const listedWorktrees = () => ({ files: fakeWorktreeFiles('all'), platform: 'posix' as const })

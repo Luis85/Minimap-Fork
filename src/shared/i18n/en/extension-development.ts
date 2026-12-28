@@ -12,6 +12,7 @@ export const extensionDevelopment: typeof de = {
     notExtensionFolder:
       'This is not an extension folder. Choose a folder with extension.json, such as .minimap/extensions/<id>.',
     failed: 'Developer mode could not be saved',
+    grantsUnreadable: 'The tool approvals are unreadable. No session may use the tools.',
     notHere: 'New extensions are made in the window of a folder.',
     id: 'ID',
     idHint: 'Lowercase letters, digits and hyphens, starting with a letter',

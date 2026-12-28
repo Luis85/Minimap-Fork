@@ -1,4 +1,3 @@
-import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
 import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 /**
  * Routen von „Anforderungen importieren“ (workflow-board/60) auf dem echten
@@ -25,6 +24,8 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
 import { memoryImportPlanner } from '@tests/fakes/import-planner'
+import { importParts, servicesWithImport } from '@tests/fakes/requirements-import'
+import { windowOperations } from '@tests/support/window-operations'
 import { routeHarness } from '@tests/support/route-harness'
 import { fixtureFiles } from '../../../shared/workflow/import/fixture-files.testutil'
 import { environment, temp, useWorkflowEnvironment } from '../../workflow/workflow.testutil'
@@ -39,23 +40,25 @@ function setup(
   importPlanner = memoryImportPlanner()
 ) {
   const { appData } = memoryAppData()
-  const watch = { showWorkflow: vi.fn(), refreshWorkflow: vi.fn() }
+  const watch = { refresh: vi.fn(), configChanged: vi.fn() }
   const page = fakePage(1)
   let path: AbsolutePath = environment
+  const board = { state: { readWorkflow: createWorkflowReader(), serially: createSerially() }, watch } as never
+  const registry = { environmentOf: () => ({ path, name: 'env' }), environmentPages: () => [] } as never
+  const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
+  const scopes = createConnectionScopes(() => {})
+  // Der Dienst über den echten Auflöser (workflow-board/76); offen ist, was das Fenster zeigt.
+  const imports = importParts(environmentFiles, {
+    ...{ board, registry, log, markdownSource, importPlanner },
+    boardConfig: jsonBoardConfig(appData),
+    appFiles: { file: (...parts: string[]) => join(environment, '..', 'profil', ...parts) as AbsolutePath }
+  })
+  const services = servicesWithImport(imports, () => [path])
   const route = routeHarness((router) =>
     routeWorkflowImport(router, {
-      markdownSource,
-      importPlanner,
-      system: { dialog: { chooseFolder: async () => chosen() } },
-      files: environmentFiles,
-      board: { state: { readWorkflow: createWorkflowReader(), serially: createSerially() }, watch } as never,
-      reviewProfile: jsonReviews(appData),
-      boardConfig: jsonBoardConfig(appData),
-      appFiles: { file: (...parts: string[]) => join(environment, '..', 'profil', ...parts) as AbsolutePath },
-      registry: { environmentOf: () => ({ path, name: 'env' }), environmentPages: () => [] } as never,
-      log: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
-      scopes: createConnectionScopes(() => {}),
-      platform: { id: process.platform === 'win32' ? 'win32' : 'linux' }
+      ...{ services, registry, log, scopes },
+      operations: windowOperations(services, registry, scopes.scopeOf),
+      system: { dialog: { chooseFolder: async () => chosen() } }
     })
   )
   return {
@@ -157,11 +160,10 @@ describe('workflow-import', { timeout: 30_000 }, () => {
     expect(result.epics).toEqual(['ausleihe-digital', 'bestand-und-katalog', 'veranstaltungen'])
     const progress = s.page.send.mock.calls.filter(([channel]) => channel === workflowImport.progress.channel)
     expect(progress.at(-1)?.[1]).toEqual({ token, done: result.created.length, total: result.created.length })
-    expect(workflowConfig(jsonBoardConfig(s.appData), environment, 'de').epics.map(({ id }) => id)).toEqual(
+    expect(workflowConfig(jsonBoardConfig(s.appData), environment, 'de').config.epics.map(({ id }) => id)).toEqual(
       result.epics
     )
-    expect(s.watch.showWorkflow).toHaveBeenCalledWith(environment, '.scratch', s.page)
-    expect(s.watch.refreshWorkflow).toHaveBeenCalledWith(s.page)
+    expect(s.watch.refresh).toHaveBeenCalledWith(environment)
     expect(s.source.contents()).toEqual(before)
 
     // Ein zweiter Lauf derselben Quelle legt nichts an.
@@ -237,7 +239,7 @@ describe('workflow-import', { timeout: 30_000 }, () => {
       { token, mapping: { ...mapping, types: { Epic: { level: 'epic' }, Feature: { level: 'feature' } } } },
       s.page
     )
-    const [epic] = workflowConfig(jsonBoardConfig(s.appData), environment, 'de').epics
+    const [epic] = workflowConfig(jsonBoardConfig(s.appData), environment, 'de').config.epics
     expect(epic?.description).toHaveLength(MAX_EPIC_DESCRIPTION)
     expect(epic?.description).toBe(long.slice(0, MAX_EPIC_DESCRIPTION))
   })
@@ -258,7 +260,7 @@ describe('workflow-import', { timeout: 30_000 }, () => {
       'Bestand und Katalog',
       'Veranstaltungen'
     ])
-    const epics = workflowConfig(jsonBoardConfig(s.appData), environment, 'de').epics
+    const epics = workflowConfig(jsonBoardConfig(s.appData), environment, 'de').config.epics
     expect(epics).toHaveLength(MAX_EPICS)
     expect(epics.at(-1)?.id).toBe('ausleihe-digital')
     const specs = await Promise.all(

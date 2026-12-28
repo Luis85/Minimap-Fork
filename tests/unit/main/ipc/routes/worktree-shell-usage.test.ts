@@ -1,7 +1,7 @@
 import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
 import { jsonWorktrees } from '@src/main/adapters/app-data/worktree-profile'
 import { describe, expect, it, vi } from 'vitest'
-import { createBranchWatch, createCheckoutWatch, createWorktrees, createPrepareAgain } from '@src/main/git'
+import { createWorktrees, createPrepareAgain } from '@src/main/git'
 import { routeGit } from '@src/main/ipc/plugins/git/routes/git'
 import { worktreeHoldChecks } from '@src/main/ipc/routes/worktree-holds'
 import { routeWorktrees } from '@src/main/ipc/routes/worktrees'
@@ -9,7 +9,7 @@ import { routeShell } from '@src/main/ipc/routes/shell'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { EnvironmentFiles, EntryKind, Resolved } from '@src/main/ports/environment-files'
 import type { GitRun } from '@src/main/ports/git-cli'
-import { createTerminals } from '@src/main/terminal'
+import { testTerminals as createTerminals } from '@tests/fakes/terminal-registry'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { worktrees as worktreeArea } from '@src/shared/contract/worktrees'
 import { shell } from '@src/shared/contract/shell'
@@ -111,7 +111,6 @@ function world({ startedAtOnce = true } = {}) {
     pathPlatform: 'posix' as const
   }
   const route = routeHarness<Page>((router) => {
-    const checkouts = createCheckoutWatch()
     const shellRoutes = routeShell(router, shellDependencies)
     // Aufräumen meldet die Erweiterung Worktrees an, mit demselben, was Worktrees hält (erweiterungen/08).
     const activityParts = {
@@ -137,30 +136,21 @@ function world({ startedAtOnce = true } = {}) {
       worktrees,
       registry,
       shell: { openPath: async () => null },
-      held: holds.held
+      held: holds.held,
+      // Hier liest niemand über das Tor.
+      operations: {} as never
     })
-    const gitRoutes = routeGit(
-      router,
-      { ...gitFiles, readText: async () => undefined },
-      cli,
+    const gitRoutes = routeGit(router, {
       registry,
-      scopes.scopeOf,
-      createBranchWatch(checkouts),
-      checkouts,
-      {
-        reviewProfile: jsonReviews(fakeAppData()),
-        // Vorbereiten kommt hier nicht vor.
-        worktrees: { ...worktrees, prepare: vi.fn() },
-        platform: 'posix',
-        shell: { openPath: async () => null },
-        sessions: { environmentSessions: async () => [] },
-        terminals,
-        // Ohne Sessions im Worktree beendet Aufräumen keine.
-        stop: {} as StopDependencies,
-        approvals: { commandsOf: () => undefined, revoke: () => false },
-        previews: { showPreview: () => {}, begin: () => () => true }
-      }
-    )
+      lookUps: { operations: {} } as never,
+      reviewProfile: jsonReviews(fakeAppData()),
+      worktrees,
+      shell: { openPath: async () => null },
+      holds,
+      // „Vorbereiten“ kommt hier nicht vor.
+      preparations: {} as never,
+      approvals: { revoke: () => false }
+    })
     return {
       dispose() {
         worktreeRoutes.dispose()

@@ -6,13 +6,14 @@
  * schreiben und wie Git gelesen wird, baut `extensionApiParts` (`./extension-api-parts.ts`), damit diese Datei nur Ports
  * und Funktionen kennt.
  */
-import { relative, sep } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import { extensionApi } from '../../../shared/contract/extension-api'
 import { allowedCommand, blockedWrite, updateRefusal } from '../../../shared/extension-api/guards'
 import type { BoardTicketChange, Ticket, TicketWriteResult } from '../../../shared/workflow/model'
 import type { SessionTemplate } from '../../../shared/workflow/templates'
 import { publish } from '../../page/publish'
+import { agentView, MAIN_PART } from '../../ports/data-folder'
 import type { ExtensionProfile } from '../../ports/extension-profile'
 import type { Connection, WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
@@ -21,9 +22,9 @@ import type { Logger } from '../../ports/logger'
 import type { AppCommands } from '../../ports/menu-host'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { GitCheckout } from '../../ports/git'
-import type { AppRouter } from '../sender'
+import { isTrusted, type AppRouter } from '../sender'
 import { extensionSessions, type ExtensionSessionSources } from './extension-api-sessions'
-import { extensionStore } from './extension-api-store'
+import { extensionSettingRoutes, type ExtensionSettingsParts } from './extension-api-settings'
 
 /** Was die Routen der API brauchen; `extensionApiParts` baut Tickets und Vorlagen aus dem Board. */
 export interface ExtensionApiParts {
@@ -50,7 +51,9 @@ export interface ExtensionApiParts {
    */
   git: Pick<GitCheckout, 'state'>
   commands: Pick<AppCommands, 'run'>
-  extensionProfile: ExtensionProfile
+  extensionProfile: Pick<ExtensionProfile, 'loadData' | 'saveData'>
+  /** Wer nach Einstellungen fragt, und die Schicht dahinter (erweiterungen/52). */
+  settings: ExtensionSettingsParts
   log: Logger
 }
 
@@ -70,14 +73,32 @@ async function blockedTarget(files: EnvironmentFiles, environment: AbsolutePath,
 }
 
 export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): Disposable {
-  const { registry, files, log } = parts
-  const store = extensionStore(parts)
+  const { registry, files, log, extensionProfile } = parts
+  /** Die Dateien, wie der Absender sie sieht. */
+  const filesFor = (sender: Connection) => (isTrusted(sender) ? files : agentView(files, MAIN_PART))
+  /**
+   * Ist der Eintrag für den Absender zu: in Minimaps Datenordner oder, bei einem Ticket, in der Liste der Zugangsdaten?
+   * Ohne Eintrag die Umgebung selbst.
+   */
+  async function isClosed(sender: Connection, environment: AbsolutePath, entry = ''): Promise<boolean> {
+    const { dataFolder } = files
+    if (isTrusted(sender) || !dataFolder) return false
+    const path = join(environment, entry)
+    return (
+      (await dataFolder.closed(path, MAIN_PART)) ||
+      (entry !== '' && dataFolder.credentials(path, MAIN_PART, { projects: [environment] }))
+    )
+  }
   /** Das Fenster der Umgebung, wenn eines sie zeigt. */
   const pageOf = (environment: AbsolutePath): WindowConnection | undefined =>
     registry.environmentPages().find((open) => open.environment.path === environment)?.page
   /** Das Fenster des Absenders oder, für den Host, das mit dem Fokus. */
   const windowFor = (sender: Connection): WindowConnection | null =>
     sender.kind === 'window' ? (sender as WindowConnection) : registry.focusedPage()
+  const settings = extensionSettingRoutes({
+    ...parts.settings,
+    isOpen: (environment) => pageOf(environment) !== undefined
+  })
 
   return router.area(extensionApi, {
     active: (_input, sender) => {
@@ -85,14 +106,16 @@ export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): 
       const environment = window && registry.environmentOf(window)
       return environment ? { environment: environment.path } : { reason: 'none' }
     },
-    readFile: async ({ environment, entry }) => (pageOf(environment) ? files.readText(environment, entry) : notOpen),
-    updateFile: async ({ environment, entry, text, expect }) => {
+    readFile: async ({ environment, entry }, sender) =>
+      pageOf(environment) ? filesFor(sender).readText(environment, entry) : notOpen,
+    updateFile: async ({ environment, entry, text, expect }, sender) => {
       const refused = updateRefusal(entry, expect)
       if (refused) return { reason: refused }
       if (!pageOf(environment)) return notOpen
-      if (await blockedTarget(files, environment, entry)) return { reason: 'blocked' }
+      const seen = filesFor(sender)
+      if (await blockedTarget(seen, environment, entry)) return { reason: 'blocked' }
       const options = expect === 'absent' ? { expect, create: true } : { expect }
-      const result = await files.update(environment, entry, () => text, options)
+      const result = await seen.update(environment, entry, () => text, options)
       return 'reason' in result ? result : { version: result.version }
     },
     sessions: async ({ environment }) =>
@@ -105,12 +128,19 @@ export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): 
       publish(page, extensionApi.startAsked, { template })
       return { asked: true }
     },
-    tickets: async ({ environment }) =>
-      pageOf(environment) ? { tickets: [...(await parts.tickets.read(environment))] } : notOpen,
-    writeTicket: async ({ environment, path, hash, change }) =>
-      pageOf(environment) ? parts.tickets.write(environment, path, hash, change) : notOpen,
-    gitState: async ({ environment, checkout }) => {
-      if (!pageOf(environment)) return { reason: 'unknown-environment' }
+    tickets: async ({ environment }, sender) => {
+      if (!pageOf(environment)) return notOpen
+      const tickets = await parts.tickets.read(environment)
+      const hidden = await Promise.all(tickets.map(({ path }) => isClosed(sender, environment, path)))
+      return { tickets: tickets.filter((_ticket, index) => !hidden[index]) }
+    },
+    writeTicket: async ({ environment, path, hash, change }, sender) => {
+      if (!pageOf(environment)) return notOpen
+      if (await isClosed(sender, environment, path)) return { kind: 'refused', reason: 'outside' }
+      return parts.tickets.write(environment, path, hash, change)
+    },
+    gitState: async ({ environment, checkout }, sender) => {
+      if (!pageOf(environment) || (await isClosed(sender, environment))) return { reason: 'unknown-environment' }
       const read = await parts.git.state(environment, checkout)
       return 'reason' in read ? read : read.value
     },
@@ -121,15 +151,10 @@ export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): 
       parts.commands.run(window, id)
       return { ran: true }
     },
-    settings: ({ extension, environment }) =>
-      store.settings(extension, environment && pageOf(environment) && environment),
-    setSetting: async (input) => {
-      if (input.scope === 'app') return store.setAppSetting(input.extension, input.key, input.value)
-      if (!pageOf(input.environment)) return notOpen
-      return store.setFolderSetting(input.environment, input.extension, input.key, input.value)
-    },
-    loadData: ({ extension }) => store.loadData(extension),
-    saveData: ({ extension, data }) => store.saveData(extension, data),
+    settings: settings.read,
+    setSetting: settings.set,
+    loadData: ({ extension }) => extensionProfile.loadData(extension),
+    saveData: ({ extension, data }) => extensionProfile.saveData(extension, data),
     log: ({ extension, level, text }) => {
       const operation = `Erweiterung ${extension}`
       if (level === 'error') log.error(operation, text)

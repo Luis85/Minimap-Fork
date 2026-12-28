@@ -157,7 +157,9 @@ describe('Chat', () => {
     await page.get('textarea').setValue('Weiter')
     await page.get('form').trigger('submit')
     await settle()
-    expect(computer.sent).toEqual([{ path: '/prompt', body: { id: ID, sequence: 7, prompt: 'Weiter' } }])
+    expect(computer.sent).toEqual([
+      { path: '/prompt', body: { commandId: expect.any(String), id: ID, sequence: 7, prompt: 'Weiter' } }
+    ])
     expect(page.get('textarea').element.value).toBe('')
   })
 
@@ -179,6 +181,7 @@ describe('Chat', () => {
     ['busy', 'Gerade belegt.'],
     ['closed', 'Projekt nicht geöffnet.'],
     ['unsuited', 'Das nimmt die Session gerade nicht an.'],
+    ['command', 'Das erste Zeichen gilt in dieser Session als Befehl. Beginne den Auftrag mit einem Wort.'],
     ['failed', 'Versand unbestätigt. Vor erneutem Senden den Chat prüfen.']
   ] as const)('sagt, warum der Rechner ablehnt: %s', async (reason, words) => {
     computer.add({ id: ID }, { writable: true })
@@ -244,15 +247,6 @@ describe('Chat', () => {
     await page.get('form').trigger('submit')
     expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
     expect(computer.sent).toEqual([])
-  })
-
-  it('kehrt zur Liste zurück, wenn die Session weg ist', async () => {
-    computer.add({ id: ID })
-    const page = await pairedPage()
-    computer.views.clear()
-    await open(page)
-    expect(page.get('[role="status"]').text()).toBe('Diese Session ist nicht mehr verfügbar.')
-    expect(page.find('article').exists()).toBe(false)
   })
 })
 
@@ -379,7 +373,9 @@ describe('Terminal', () => {
     expect(page.find('.keys').exists()).toBe(false)
     await page.get('textarea').setValue('Weiter')
     await click(page, 'Senden')
-    expect(computer.sent).toEqual([{ path: '/prompt', body: { id: ID, sequence: 1, prompt: 'Weiter' } }])
+    expect(computer.sent).toEqual([
+      { path: '/prompt', body: { commandId: expect.any(String), id: ID, sequence: 1, prompt: 'Weiter' } }
+    ])
   })
 
   it('liest ein fremdes Terminal nur', async () => {
@@ -437,4 +433,32 @@ describe('Verbindung', () => {
     await settle()
     expect(page.text()).not.toContain('Installieren')
   })
+})
+
+it('zeigt den wartenden Auftrag und behält Kennung und Stand auch nach verlorener Antwort', async () => {
+  computer.add({ id: ID }, { writable: true, sequence: 7 })
+  const sent: object[] = []
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    if (path === '/prompt') {
+      sent.push(JSON.parse(String(init?.body)))
+      if (sent.length === 1) return new Response('', { status: 202 })
+      if (sent.length === 2) return new Response('', { status: 503 })
+    }
+    return computer.fetch(path, init)
+  })
+  const page = await pairedPage()
+  await open(page)
+  await page.get('textarea').setValue('Weiter')
+  await click(page, 'Senden')
+  expect(page.text()).toContain('Auftrag wartet auf Zustellung.')
+  expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
+  await vi.advanceTimersByTimeAsync(1500)
+  await settle()
+  expect(sent).toHaveLength(2)
+  computer.views.get(ID)!.sequence = 8
+  await page.get('.back').trigger('click')
+  await open(page)
+  await settle(1500)
+  expect(sent).toEqual([sent[0], { ...sent[0], lookup: true }, { ...sent[0], lookup: true }])
+  expect(page.get('textarea').element.value).toBe('')
 })
