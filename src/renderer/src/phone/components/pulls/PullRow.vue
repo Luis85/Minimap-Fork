@@ -43,11 +43,11 @@ const tones = { yours: 'text-warning', broken: 'text-error', quiet: 'text-muted'
     <span class="flex-none">{{ pullNumber(pull) ?? t.pulls.row.noNumber }}</span>
     <StageBadge v-if="pull.stage" :stage="pull.stage" />
     <StateWord v-if="pull.ci" mark :look="ciLook(pull.ci)" :text="t.pulls.ci[pull.ci]" />
-    <!-- Zugeklappt reicht der Platz auf ganz schmalem Schirm nicht für beides. -->
+    <!-- Auf schmalem Schirm reicht der Platz nicht für alles: Von einem Alter bliebe nur ein Zeichen. -->
     <AgeWord
       v-if="pull.quietMs !== undefined"
       class="min-w-0 truncate"
-      :class="{ 'max-[359px]:hidden': count }"
+      :class="count ? 'max-[439px]:hidden' : 'max-[359px]:hidden'"
       :ms="pull.quietMs"
     />
     <span v-if="count" class="flex-none">{{ t.pulls.row.below(count) }}</span>

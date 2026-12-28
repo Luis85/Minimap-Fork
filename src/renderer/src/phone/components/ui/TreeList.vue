@@ -7,7 +7,7 @@
 import { ChevronRight } from '@lucide/vue'
 import { computed, shallowRef, useTemplateRef } from 'vue'
 import { useRemoteText } from '../../composables/use-remote-text'
-import { useRowDrag } from '../../composables/use-row-drag'
+import { NESTED, useRowDrag } from '../../composables/use-row-drag'
 import type { TreeItem, TreeRow, TreeSpot } from '../../tree-list'
 
 const props = defineProps<{
@@ -55,6 +55,11 @@ const change = computed(() => {
 })
 /** Die Zeile, unter die sie gerade fiele. */
 const target = computed(() => (drag.value?.landing.spot?.how === 'into' ? drag.value.landing.under : undefined))
+/** Als Karte beginnt sie auf ihrer Ebene; rückt sie ein, wird sie schmaler, statt über den Rand zu ragen. */
+const liftedBy = (depth: number) => ({
+  marginLeft: indent(depth),
+  marginRight: target.value === undefined ? undefined : `${NESTED}px`
+})
 </script>
 
 <template>
@@ -76,7 +81,10 @@ const target = computed(() => (drag.value?.landing.spot?.how === 'into' ? drag.v
         target === at && 'bg-elevated ring-2 ring-accented'
       ]"
       :aria-level="nested ? line.depth + 1 : undefined"
-      :style="{ [drag?.from === at ? 'marginLeft' : 'paddingLeft']: indent(line.depth), transform: shiftOf(at) }"
+      :style="[
+        drag?.from === at ? liftedBy(line.depth) : { paddingLeft: indent(line.depth) },
+        { transform: shiftOf(at) }
+      ]"
       :data-lifted="drag?.from === at ? '' : undefined"
       @pointerdown="movable && press($event, at)"
     >

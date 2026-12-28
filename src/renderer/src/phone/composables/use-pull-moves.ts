@@ -36,11 +36,7 @@ export function usePullMoves(all: ComputedRef<RemotePull[]>, filter: WritableCom
     if (sort !== before.sort || folds !== before.folds) filter.value = { ...before, sort, folds }
     const words = t.value.pulls.order
     const text =
-      above === aboveOf(pull)
-        ? words.moved(item.title)
-        : above === undefined
-          ? words.freed(item.title)
-          : words.nested(item.title, titleOf(above) ?? '')
+      above === aboveOf(pull) ? words.moved : above === undefined ? words.freed : words.nested(titleOf(above) ?? '')
     await run({ pull, spot, seen: seen.slice(0, MOST_SEEN) }, { text, back: { pull, filter: before } }, before)
   }
   /** Unter wem er in der Liste steht. */

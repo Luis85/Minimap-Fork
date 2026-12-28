@@ -106,7 +106,7 @@ describe('Ziehen', () => {
     expect(shape()).toEqual(['Vier', 'Eins', '·Zwei', 'Drei'])
     expect(sort()).toBe('own')
     expect(orders()).toEqual([{ pull: '4', spot: { how: 'before', at: '1' }, seen: ['1', '2', '3', '4'] }])
-    expect(note().text()).toBe('„Vier“ verschoben')
+    expect(note().text()).toBe('Verschoben')
     await button('Rückgängig')!.trigger('click')
     await settle()
     expect(shape()).toEqual(['Eins', '·Zwei', 'Drei', 'Vier'])
@@ -133,7 +133,7 @@ describe('Ziehen', () => {
     // Eine Reihenfolge legt das nicht fest.
     expect(sort()).toBe('activity')
     expect(orders()).toEqual([{ pull: '4', spot: { how: 'into', at: '3' }, seen: [] }])
-    expect(note().text()).toBe('„Vier“ steht unter „Drei“')
+    expect(note().text()).toBe('Steht jetzt unter „Drei“')
   })
 
   it('löst heraus und sagt es an der Karte', async () => {
@@ -143,7 +143,7 @@ describe('Ziehen', () => {
     expect(page.get('[data-slot=change]').text()).toBe('Herauslösen')
     await drag('pointerup', 215)
     expect(shape()).toEqual(['Eins', 'Zwei', 'Drei', 'Vier'])
-    expect(note().text()).toBe('„Zwei“ steht für sich')
+    expect(note().text()).toBe('Steht jetzt für sich')
   })
 
   it.each([0, 1, 2, 3])('Anheben und Loslassen ohne Bewegung ändert nichts, Zeile %i', async (at) => {

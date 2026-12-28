@@ -56,9 +56,9 @@ export const remotePulls = {
     free: 'Herauslösen',
     /** Über der Auswahl; darunter steht, was untergeordnet wird. */
     under: 'Unterordnen unter',
-    moved: (title: string): string => `„${title}“ verschoben`,
-    nested: (title: string, above: string): string => `„${title}“ steht unter „${above}“`,
-    freed: (title: string): string => `„${title}“ steht für sich`,
+    moved: 'Verschoben',
+    nested: (above: string): string => `Steht jetzt unter „${above}“`,
+    freed: 'Steht jetzt für sich',
     undo: 'Rückgängig',
     undone: 'Rückgängig gemacht',
     /** Warum es blieb, wie es war. */

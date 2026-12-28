@@ -13,8 +13,8 @@ const FASTEST = 12
 /** So lange muss der Finger liegen, und so weit darf er dabei zittern. */
 const PRESS_MS = 450
 const STILL = 8
-/** So weit rückt die Zeile ein, während sie sich unterordnet. */
-const NESTED = 22
+/** So weit rückt die Zeile ein, während sie sich unterordnet, in px. */
+export const NESTED = 22
 
 interface Drag {
   from: number

@@ -37,9 +37,9 @@ export const remotePulls: typeof german = {
     nest: 'Put under',
     free: 'Take out',
     under: 'Put under',
-    moved: (title) => `Moved “${title}”`,
-    nested: (title, above) => `“${title}” is now under “${above}”`,
-    freed: (title) => `“${title}” now stands on its own`,
+    moved: 'Moved',
+    nested: (above) => `Now under “${above}”`,
+    freed: 'Now on its own',
     undo: 'Undo',
     undone: 'Undone',
     refused: {
