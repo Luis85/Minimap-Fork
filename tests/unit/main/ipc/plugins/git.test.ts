@@ -98,8 +98,9 @@ describe('Haupt-Teil von Git (architecture/130)', () => {
 
   it('die Wächter von Branch und Checkout und die Quelle von git.* gehören ihr und enden mit ihr', () => {
     const { owned } = setUp()
-    // Ereignisse, Beobachtung der Worktrees, Checkout, Branch (architecture/131), Läufe und Vorschläge (git/10), Ströme (git/12).
-    expect(owned).toHaveLength(7)
+    // Ereignisse, Beobachtung der Worktrees, Checkout, Branch (architecture/131), Läufe und Vorschläge (git/10), Vorbereitungen
+    // (git/11), Ströme (git/12).
+    expect(owned).toHaveLength(8)
     for (const one of owned) expect(() => one.dispose()).not.toThrow()
   })
 
