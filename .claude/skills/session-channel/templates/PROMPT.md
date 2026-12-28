@@ -8,9 +8,10 @@ Wir arbeiten mit mehreren Sessions am selben Vorhaben: {{vorhaben}}. Ab jetzt re
 
 ```sh
 K="$(git rev-parse --absolute-git-dir)/kanal.mjs"
-git fetch {{repo}} {{branch}}
-git cat-file blob {{befehl}} > "$K"
-node "$K" anmelden --rolle <deine-rolle> --repo {{repo}} --branch {{branch}}
+git fetch {{repo}} {{branch}} &&
+  git cat-file blob {{befehl}} > "$K" &&
+  node "$K" anmelden --rolle <deine-rolle> --repo {{repo}} --branch {{branch}} ||
+  { rm -f "$K"; echo "Nicht angemeldet."; }
 ```
 
 Der Befehl zeigt dir die Regeln und alles, was für dich da ist. Er braucht nur Node und git, ist über die lange Nummer auf genau die geprüfte Fassung festgelegt und fasst weder deinen Arbeitsordner noch deinen Branch an. Schlägt er fehl, zeig mir die Meldung und such keinen Umweg.
