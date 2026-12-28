@@ -129,7 +129,7 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
         // Die Kontexthinweise im nativen Chat (M15, D41).
         ...[0, 1, 2].map((index) => `context-threshold-${index}`),
         // Je Muster und Ausnahme der Vorgabe ein Feld, dazu eines für Neues (agenten-zugriff/73).
-        ...[...Array(13).keys()].map((index) => `credential-patterns-${index}`),
+        ...[...Array(15).keys()].map((index) => `credential-patterns-${index}`),
         ...[...Array(5).keys()].map((index) => `credential-exceptions-${index}`),
         // Abgesicherter Modus von Claude Code (agenten-zugriff/11).
         'claude-safe-mode',

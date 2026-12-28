@@ -157,7 +157,12 @@ export function directory(
         return 'value' in latest && latest.value === found.value && latest.value.snapshot.phase !== 'ended'
       },
       sources.promptText,
-      async (path) => (await sources.dataFolder?.credentials(resolve(cwd, path), { kind: 'device' })) === true,
+      async (path) =>
+        (await sources.dataFolder?.credentials(
+          resolve(cwd, path),
+          { kind: 'device' },
+          { projects: [cwd, environment.path] }
+        )) === true,
       gate,
       order && stopped ? { ...order, stopped } : order,
       async () =>

@@ -19,7 +19,7 @@ import { CREDENTIAL_FILE } from '../credential-files'
 import { ACCESS_REASONS, type GrantLevel } from './access'
 
 /** Die Fassung der öffentlichen API (Hauptnummer.Nebennummer); unabhängig vom `build` der App. */
-export const AGENT_API_VERSION = '1.12'
+export const AGENT_API_VERSION = '1.13'
 
 /** Was eine Operation bewirkt; daraus folgen die Annotationen des MCP-Werkzeugs. */
 export type OperationEffect = 'read' | 'navigate' | 'write'
@@ -112,8 +112,9 @@ export function reasonClass(catalog: OperationCatalog, reason: string): ReasonCl
 
 /** Der Satz zu `credential-file` für die Beschreibung einer Operation, die Dateiinhalt herausgibt (agenten-zugriff/73). */
 export const CREDENTIAL_WORDS =
-  'credential-file: this file is on the list of files with credentials that the human keeps, such as .env or a ' +
-  'private key; you may know its name, not its content. '
+  'credential-file: this file is on the list of files with credentials that the human keeps, such as .env, a private ' +
+  'key or a folder (also one that holds the whole project); you may know its name, not its content. The human finds ' +
+  'the list in Minimap under Settings, General, Files with credentials. '
 
 /** Kennung einer Operation: Bereich und Verb, durch einen Punkt getrennt. */
 type OperationIdText = `${string}.${string}`

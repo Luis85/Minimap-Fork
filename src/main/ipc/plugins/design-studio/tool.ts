@@ -135,7 +135,10 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
     if (tab?.source?.kind !== 'file' || tab.root === undefined) return false
     const { dataFolder } = files
     const path = join(tab.root, tab.source.path)
-    return !!dataFolder && ((await dataFolder.closed(path, RECIPIENT)) || dataFolder.credentials(path, RECIPIENT))
+    return (
+      !!dataFolder &&
+      ((await dataFolder.closed(path, RECIPIENT)) || dataFolder.credentials(path, RECIPIENT, { projects: [tab.root] }))
+    )
   }
   const checks = createCheckApprovals({
     tool,

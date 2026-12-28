@@ -3,7 +3,7 @@
  * Eingabe ist an den Stand gebunden, den das Handy zeigte.
  */
 import type { PromptTextOf } from '../../shared/prompts/text-of'
-import type { RemoteAction, RemoteReceipt, RemoteRequest, RemoteView } from '../../shared/remote'
+import type { RemoteAction, RemoteHeld, RemoteReceipt, RemoteRequest, RemoteView } from '../../shared/remote'
 import { recentTurns } from '../../shared/remote/chat-history'
 import { messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
@@ -167,22 +167,25 @@ export function nativeAccess(
     return receipt(result)
   }
   /**
-   * Die Namen der Dateien, wenn eine davon Zugangsdaten enthält oder sich nicht sagen lässt, welche es sind; sonst
-   * `undefined`. Dann bekommt das Gerät keinen Inhalt und gibt die Änderung nicht frei: Das wäre blind.
+   * Die Namen der Dateien und der Grund, wenn eine davon Zugangsdaten enthält oder sich nicht sagen lässt, welche es
+   * sind; sonst `undefined`. Dann bekommt das Gerät keinen Inhalt und gibt die Änderung nicht frei: Das wäre blind.
    */
-  async function withheld(request: Pending): Promise<string | undefined> {
-    const files = requestFiles(request)
-    if (!files) return undefined
-    if (!files.paths) return files.names
-    return (await Promise.all(files.paths.map(isCredential))).includes(true) ? files.names : undefined
+  async function withheld(request: Pending): Promise<{ subject: string; held: RemoteHeld } | undefined> {
+    const asked = requestFiles(request)
+    if (!asked) return undefined
+    const { names: subject, files } = asked
+    if (!files) return { subject, held: { reason: 'unclear-files', files: [] } }
+    const listed = await Promise.all(files.map(async ({ paths }) => Promise.all(paths.map(isCredential))))
+    const closed = files.filter((_file, index) => listed[index]!.includes(true)).map(({ name }) => name)
+    return closed.length > 0 ? { subject, held: { reason: 'credential-file', files: closed } } : undefined
   }
   async function requestsSeen(pending: Pending[], requests: RemoteRequest[]): Promise<RemoteRequest[]> {
-    const names = await Promise.all(pending.map(withheld))
+    const found = await Promise.all(pending.map(withheld))
     return requests.map((request, index) => {
-      const subject = names[index]
-      if (subject === undefined) return request
+      const instead = found[index]
+      if (!instead) return request
       const { change: _change, ...rest } = request
-      return { ...rest, subject, canApprove: false }
+      return { ...rest, ...instead, canApprove: false }
     })
   }
   return {

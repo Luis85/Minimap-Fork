@@ -2,7 +2,11 @@
 /**
  * Eine der zwei Listen aus „Dateien mit Zugangsdaten“ (agenten-zugriff/73): je Eintrag ein Feld mit „Entfernen“, darunter
  * ein leeres mit „Hinzufügen“. Gespeichert wird beim Verlassen des Felds oder mit der Eingabetaste. Ein ungültiges Muster
- * nennt seinen Grund als Wort, bleibt im Feld stehen und wird nicht gespeichert.
+ * nennt seinen Grund als Wort, bleibt im Feld stehen und wird nicht gespeichert. Auch ein schon gespeichertes nennt ihn:
+ * `**` als Ordner aus einer früheren Fassung schützt weniger, als es aussieht.
+ *
+ * Das leere Feld samt „Hinzufügen“ bleibt beim Ergänzen dasselbe Element (`new` als Schlüssel) und rückt eine Zeile tiefer:
+ * So bleibt der Fokus darin, und wer das nächste Muster gleich weitertippt, schreibt nicht in das eben gespeicherte.
  */
 import { computed, ref, useId, watch } from 'vue'
 import {
@@ -34,37 +38,59 @@ watch(
   },
   { immediate: true }
 )
+/** Beide Schrägstriche trennen Ordner. */
+const slashed = (name: string) => name.replaceAll('\\', '/')
 const isNew = (index: number) => index === props.names.length
 
 function problemAt(index: number): string | undefined {
   const draft = (drafts.value[index] ?? '').trim()
-  if (draft === props.names[index] || (isNew(index) && draft === '')) return undefined
-  if (props.names.some((name, other) => other !== index && name === draft)) return words.value.problems.duplicate
+  if (isNew(index) && draft === '') return undefined
+  const isStored = draft === props.names[index]
+  if (!isStored && props.names.some((name, other) => other !== index && slashed(name) === slashed(draft)))
+    return words.value.problems.duplicate
   if (isNew(index) && props.names.length >= CREDENTIAL_PATTERNS_MAX) return words.value.problems.full
   const problem = credentialPatternProblem(draft)
   return problem && words.value.problems[problem]
 }
 
+/** Seit dem letzten Klick auf „Entfernen“ kam ein Muster dazu. */
+let justAdded = false
+
 function commit(index: number): void {
   const draft = (drafts.value[index] ?? '').trim()
   if (draft === '' && isNew(index)) return
   if (draft === props.names[index] || problemAt(index)) return
-  if (isNew(index)) drafts.value[index] = ''
+  if (isNew(index)) {
+    drafts.value[index] = ''
+    justAdded = true
+  }
   emit('save', isNew(index) ? [...props.names, draft] : props.names.map((name, at) => (at === index ? draft : name)))
 }
 
-const remove = (index: number) =>
+/**
+ * Der zweite und jeder weitere Klick einer schnellen Folge auf „Hinzufügen“ trifft „Entfernen“, das an dieselbe Stelle
+ * rückte; er zählt nicht (`detail` zählt die Klicks einer schnellen Folge).
+ */
+function remove(index: number, { detail }: MouseEvent): void {
+  if (justAdded && detail > 1) return
+  justAdded = false
   emit(
     'save',
     props.names.filter((_name, at) => at !== index)
   )
+}
 </script>
 
 <template>
   <div class="credential-names" role="group" :aria-labelledby="id">
     <p :id="id" class="credential-names-title">{{ words[list] }}</p>
     <p v-if="!names.length" class="settings-empty">{{ words.none[list] }}</p>
-    <form v-for="(_draft, index) in drafts" :key="index" class="credential-name" @submit.prevent="commit(index)">
+    <form
+      v-for="(_draft, index) in drafts"
+      :key="isNew(index) ? 'new' : index"
+      class="credential-name"
+      @submit.prevent="commit(index)"
+    >
       <input
         v-model="drafts[index]"
         type="text"
@@ -77,7 +103,12 @@ const remove = (index: number) =>
         autocomplete="off"
         @change="commit(index)"
       />
-      <button v-if="isNew(index)" class="button quiet" type="submit" :disabled="!drafts[index]?.trim()">
+      <button
+        v-if="isNew(index)"
+        class="button quiet"
+        type="submit"
+        :aria-disabled="!drafts[index]?.trim() || undefined"
+      >
         {{ words.add }}
       </button>
       <button
@@ -85,7 +116,7 @@ const remove = (index: number) =>
         class="button quiet"
         type="button"
         :aria-label="words.removeName(names[index] ?? '')"
-        @click="remove(index)"
+        @click="remove(index, $event)"
       >
         {{ t.settingsPage.remove }}
       </button>

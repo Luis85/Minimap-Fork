@@ -24,14 +24,14 @@ export async function closedTicketPart(
 ): Promise<'ticket' | 'feature' | null> {
   const rule = files.dataFolder
   if (!rule) return null
-  const isClosed = async (path: string) =>
+  const isClosed = async (base: string, path: string) =>
     (await rule.closed(path, RECIPIENT)) ||
     (await rule.closed(path, RECIPIENT, { follow: false })) ||
-    rule.credentials(path, RECIPIENT)
+    rule.credentials(path, RECIPIENT, { projects: [base] })
   const copy = await copyOfTicket(state, files, environmentPath, ticket)
   const bases = copy === undefined ? [environmentPath] : [environmentPath, copy]
   const anyClosed = async (entry: string) =>
-    (await Promise.all(bases.map((base) => isClosed(join(base, entry))))).includes(true)
+    (await Promise.all(bases.map((base) => isClosed(base, join(base, entry))))).includes(true)
   if (await anyClosed(ticket)) return 'ticket'
   return (await anyClosed(`${featureFolderOf(ticket)}/spec.md`)) ? 'feature' : null
 }
@@ -55,5 +55,6 @@ export async function ticketRefusal(
   const entry = listedPath(ticket)
   // Was kein Eintrag der Umgebung ist, hat auch nichts gespeichert; die Frage selbst nennt dann den Grund.
   if (entry === undefined || (await closedTicketPart(state, files, environment, entry)) !== 'ticket') return undefined
-  return { reason: files.dataFolder?.credentialNames(viewer)(entry) ? CREDENTIAL_FILE : 'outside-scope' }
+  const isListed = files.dataFolder?.credentialNames(viewer, { folder: environment, projects: [environment] })
+  return { reason: isListed?.(entry) ? CREDENTIAL_FILE : 'outside-scope' }
 }

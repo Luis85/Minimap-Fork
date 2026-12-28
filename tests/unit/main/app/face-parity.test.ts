@@ -33,6 +33,7 @@ import { oneProposal } from '@tests/fakes/autopilot-proposals'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
+import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { sessionReaders } from '@tests/fakes/session-readers'
 import { FINISHED_FILES, prepareReviewWrites } from '@tests/support/review-write-examples'
@@ -46,6 +47,7 @@ import {
   U,
   TICKET,
   REVIEWED,
+  REQUIREMENTS,
   WORKFLOWS,
   PNG,
   OPEN,
@@ -117,7 +119,12 @@ async function setup() {
   REVIEWED.save(board.reviewProfile, U)
   const services = servicesOf(
     {
-      ...boardServicesOver({ ...board, review: withoutWorktrees(), assistant: fakeAssistant(draftReply()).runtime }),
+      ...boardServicesOver({
+        ...board,
+        review: withoutWorktrees(),
+        assistant: fakeAssistant(draftReply()).runtime,
+        markdownSource: memoryMarkdownSource(REQUIREMENTS)
+      }),
       ...begunRuns(files),
       projectKit: kitService(files)
     },

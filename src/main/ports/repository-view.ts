@@ -26,6 +26,11 @@ export interface CheckoutView {
    * gleich wie er heißt. Fehlt für den Besitzer.
    */
   readonly closed?: ClosedAt
+  /**
+   * Die Projekte, ab denen die Pfade der Liste der Zugangsdaten beim Lesen zählen: der Checkout und, ist die Umgebung nur
+   * ein Unterordner des Repositorys, auch sie (agenten-zugriff/73).
+   */
+  readonly projects?: readonly string[]
   /** Ist diese Datei zu? `path`, wie Git sie in diesem Checkout nennt. */
   shut(path: string): Promise<boolean>
   /**
@@ -41,6 +46,8 @@ export interface CheckoutView {
 export interface RepositoryView {
   /** Wie `CheckoutView.closed`, für die Umgebung. */
   readonly closed?: ClosedAt
+  /** Wie `CheckoutView.projects`, für die Umgebung. */
+  readonly projects?: readonly string[]
   /** Sieht der Aufrufer alles? Dann ist nichts zu fragen und nichts wegzulassen. */
   readonly whole: boolean
   /** Ist diese Datei zu? `path` relativ zum obersten Ordner des Checkouts. */

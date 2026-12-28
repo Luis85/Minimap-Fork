@@ -26,8 +26,8 @@ import { reviewQueue } from './review-queue'
 import { notesRootOf } from './review-threads'
 import { runbookFor } from './runbook'
 
-/** Was erst mit den Routen entsteht: die unabhängige Prüfung, die Gespräche und die Quellen einer Rückgabe. */
-export type ReviewSources = Pick<ReviewParts, 'automaticReview' | 'returnSources' | 'reviewThreads'>
+/** Was erst mit den Routen entsteht: unabhängige Prüfung, laufende Prüfungen, Gespräche und die Quellen einer Rückgabe. */
+export type ReviewSources = Pick<ReviewParts, 'automaticReview' | 'returnSources' | 'reviewBusy' | 'reviewThreads'>
 
 export type ReviewReadingParts = ConfigParts &
   Pick<ReviewParts, 'board' | 'reviewProfile'> & {
@@ -81,8 +81,6 @@ export const createReviewReadings =
         return rows.filter((_, index) => !shut[index])
       }
 
-      const isListed = (path: string): boolean => rule?.credentialNames(viewer)(path) === true
-
       /**
        * Der festgehaltene Auftrag trägt den Volltext der verknüpften Dateien. Es zählt die Liste von jetzt, nicht die beim
        * Festhalten (agenten-zugriff/73).
@@ -91,7 +89,7 @@ export const createReviewReadings =
         if (!original || !rule) return original
         const paths = original.sources.map(({ path }) => path)
         const shut = await Promise.all(
-          paths.map(async (path) => isListed(path) || rule.credentials(join(environment, path), viewer))
+          paths.map((path) => rule.credentials(join(environment, path), viewer, { projects: [environment] }))
         )
         return withoutSources(
           original,
@@ -102,6 +100,7 @@ export const createReviewReadings =
       async function codeSeen(code: ReturnSnapshot['code']): Promise<ReturnSnapshot['code']> {
         if (!code || (await shutFolder(code.worktree))) return null
         const { worktree, files: listed } = code
+        const isListed = rule?.credentialNames(viewer, { folder: worktree, projects: [worktree] }) ?? (() => false)
         return {
           ...code,
           files: listed && (await open(worktree, listed)),
