@@ -17,5 +17,8 @@ Bezug: [Spezifikation](../spec.md); `tests/e2e/`, `.github/workflows/electron-e2
 - [ ] Ein Feed mit falscher Prüfsumme führt zu „gescheitert“ und installiert nichts.
 - [ ] Ein Build ohne Release-Kennung fragt den Feed nie an.
 - [ ] Der macOS-Weg (nur Hinweis) ist mindestens als Unit- oder Komponententest abgedeckt.
+- [ ] Windows: Update mit einer laufenden Claude-Session, die den Server `minimap` nutzt; das Ergebnis entspricht der Entscheidung in 03.
 
 ## Comments
+
+- 2026-12-28, vom Solution Architekt am Umbau-Stand gegengelesen (app-builder-lib 27.0.0-alpha.17, electron-updater 7.0.0-alpha.17), nichts gebaut. Anlass ist der Fund zum NSIS-Installer in 03.

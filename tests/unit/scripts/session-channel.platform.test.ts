@@ -23,7 +23,7 @@ vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 })
 
 const SCRIPT = join(process.cwd(), '.claude', 'skills', 'session-channel', 'channel.mjs')
 const BRANCH = 'koordination'
-const env = {
+const env: NodeJS.ProcessEnv = {
   ...process.env,
   ...{ GIT_CONFIG_GLOBAL: join(tmpdir(), 'gibt-es-nicht'), GIT_CONFIG_NOSYSTEM: '1' },
   ...{ GIT_AUTHOR_NAME: 'Kim', GIT_AUTHOR_EMAIL: 'kim@example.com' },
@@ -164,6 +164,44 @@ describe('reden', () => {
     expect(both.map(({ cwd }) => git(cwd, 'rev-parse', 'HEAD'))).toEqual(before)
     expect(both.map(({ cwd }) => git(cwd, 'status', '--porcelain'))).toEqual(['', ''])
   })
+
+  /** Ein `git` davor, dessen `fetch` mit `message` scheitert, bis die Datei `fertig` liegt; beim ersten Mal legt es sie an, wenn `once`. */
+  function failingFetch(message: string, once: boolean) {
+    const folder = join(root, 'bin')
+    mkdirSync(folder)
+    const done = join(root, 'fertig')
+    const real = execFileSync('which', ['git'], { encoding: 'utf8' }).trim()
+    const script = `#!/bin/sh
+case " $* " in *" fetch "*) if [ ! -e '${done}' ]; then ${once ? `: > '${done}'` : `echo x >> '${done}s'`}; echo '${message}' >&2; exit 128; fi;; esac
+exec '${real}' "$@"
+`
+    writeFileSync(join(folder, 'git'), script, { mode: 0o755 })
+    return `${folder}:${process.env['PATH']}`
+  }
+
+  // Gestellt mit einem Shell-Skript. Unter Windows fällt der echte Fall beim gleichzeitigen Senden oben an.
+  it.skipIf(process.platform === 'win32')(
+    'ist ein Objekt gerade gesperrt, holt es noch einmal; ein anderer Fehler gilt sofort',
+    async () => {
+      await setUp()
+      const lead = await enter('leitung')
+      const one = await enter('codex-1')
+      await one.send('leitung', 'info', 'Regal')
+      const path = env['PATH']
+      try {
+        env['PATH'] = failingFetch('error: unable to write file .git/objects/21/5e: Permission denied', true)
+        expect(await lead.call('lesen')).toMatchObject({ code: 0, err: '', out: expect.stringContaining('Regal') })
+        await one.send('leitung', 'info', 'Kasse')
+        rmSync(join(root, 'bin'), { recursive: true })
+        rmSync(join(root, 'fertig'))
+        env['PATH'] = failingFetch('fatal: Could not read from remote repository.', false)
+        expect(await lead.call('lesen')).toMatchObject({ code: 2, err: expect.stringContaining('Could not read') })
+        expect(readFileSync(join(root, 'fertigs'), 'utf8')).toBe('x\n')
+      } finally {
+        env['PATH'] = path
+      }
+    }
+  )
 
   it('drei gleiche Nachrichten in derselben Sekunde kommen alle an, und Text täuscht keine Nachricht vor', async () => {
     await setUp()
