@@ -14,7 +14,7 @@ describe('Neustart mit oder ohne Erweiterungen (erweiterungen/12)', () => {
   })
 
   it('merkt den Start bei Electron vor', () => {
-    relaunchApp(true)
+    relaunchApp(true, 'win32')
     expect(relaunch).toHaveBeenCalledWith({ args: expect.arrayContaining(['--safe-mode']) })
   })
 })
