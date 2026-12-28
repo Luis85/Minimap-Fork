@@ -116,6 +116,9 @@ describe('jeder Eintrag hat genau eine Angabe', () => {
       'board.set-feature-autopilot',
       'board.set-feature-fastlane',
       'board.set-independent-review',
+      'workflows.skill-write',
+      'workflows.skill-rename',
+      'workflows.skill-remove',
       'workflows.grant',
       'workflows.activate'
     ])

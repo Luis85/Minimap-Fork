@@ -8,7 +8,8 @@ import { absolutePath } from '@src/shared/brands'
 import type { GitAction } from '@src/shared/git/git-actions'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { gitCliOn } from '@src/main/adapters/git-cli/git-cli'
-import { createGitActions, type ActionCaller } from '@src/main/git/git-actions'
+import { createGitActions } from '@src/main/git/git-actions'
+import { windowGitRuns, type WindowGitRequest } from '@src/main/git/window-git-runs'
 import { readWorkingState } from '@src/main/git/git-bar'
 import { fakePtyPort } from '@tests/fakes/pty'
 
@@ -74,14 +75,17 @@ export async function setup({ onTestFinished }: TestContext) {
     cli,
     readText: async () => undefined
   }
-  const actions = createGitActions({
+  /** Der Dienst selbst, wie ihn ein Aufrufer ohne Fenster bekommt (git/10). */
+  const service = createGitActions({
+    authorize: async () => ({ dispose: () => undefined }),
     platform,
     files: sources.files,
     cli,
     visible: { pty: pty.port, gitTerminal: async () => ({ file: 'git', name: 'git', args: [], env }) },
     refresh: vi.fn()
   })
-  const confirm = vi.fn<NonNullable<ActionCaller['confirm']>>().mockResolvedValue(false)
+  const actions = windowGitRuns(service)
+  const confirm = vi.fn<NonNullable<WindowGitRequest['confirm']>>().mockResolvedValue(false)
   const run = (action: GitAction) =>
     actions.run(cwd, action, { page: 1, requestId: 1, confirm, output: vi.fn(), prompt: vi.fn() })
   async function review() {
@@ -105,5 +109,5 @@ export async function setup({ onTestFinished }: TestContext) {
     await chmod(target, 0o755)
     return target
   }
-  return { actions, sources, git, remote, cwd, bare, run, confirm, pty, stage, review, start, hook, dir }
+  return { actions, service, sources, git, remote, cwd, bare, run, confirm, pty, stage, review, start, hook, dir }
 }

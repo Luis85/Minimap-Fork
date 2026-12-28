@@ -10,7 +10,7 @@
  * „Den eigenen Chat verknüpfen“ mit `chat.links` (remote-control/238),
  * „Sehen, wie es dem Kern geht“ mit `core.status`
  * (agenten-zugriff/34), „Herausfinden, was Minimap kann“ mit `catalog.*` (agenten-zugriff/39), „Mit dem Board arbeiten“ mit
- * `board.*` (workflow-board/67), „Dem Board folgen“ und „Etwas am Board nachschlagen“ ebenso (workflow-board/71), „Die Prüfung eines Tickets lesen“ (workflow-board/79) und „Zur Prüfung eines Tickets schreiben“ (workflow-board/82) auch, „Ein Ticket ändern“ auch (workflow-board/72), „Ein Feature ändern“ auch (workflow-board/80), „Das Board einrichten“ auch (workflow-board/81), „Die Workflows eines Projekts lesen“ mit `workflows.*` (workflow-board/73), „Die Workflow-Läufe lesen“ (workflow-board/88) und „Entscheiden, was Workflows dürfen“ (workflow-board/89) ebenso, auch „Einen Workflow starten“ (workflow-board/90) und „Einen Workflow-Lauf steuern“ (workflow-board/91), „Anforderungen importieren“ mit `board.*` (workflow-board/84) und „Workflows schreiben“ mit `workflows.*` (workflow-board/85), „Über Tickets entscheiden“ mit `board.*` (workflow-board/86),
+ * `board.*` (workflow-board/67), „Dem Board folgen“ und „Etwas am Board nachschlagen“ ebenso (workflow-board/71), „Die Prüfung eines Tickets lesen“ (workflow-board/79) und „Zur Prüfung eines Tickets schreiben“ (workflow-board/82) auch, „Ein Ticket ändern“ auch (workflow-board/72), „Ein Feature ändern“ auch (workflow-board/80), „Das Board einrichten“ auch (workflow-board/81), „Die Workflows eines Projekts lesen“ mit `workflows.*` (workflow-board/73), „Die Workflow-Läufe lesen“ (workflow-board/88) und „Entscheiden, was Workflows dürfen“ (workflow-board/89) ebenso, auch „Einen Workflow starten“ (workflow-board/90) und „Einen Workflow-Lauf steuern“ (workflow-board/91), „Anforderungen importieren“ mit `board.*` (workflow-board/84) und „Workflows schreiben“ mit `workflows.*` (workflow-board/85), „Einen Workflow als Skill schreiben“ ebenso (workflow-board/87), „Über Tickets entscheiden“ mit `board.*` (workflow-board/86),
  * „Sehen, wer Zugriff hat“ mit `access.journal` (agenten-zugriff/45),
  * „Entscheiden, wer Zugriff hat“ mit `access.grant`, `access.pre-grant` und `client-tokens.*` (agenten-zugriff/44),
  * „Gekoppelte Geräte verwalten“ mit `devices.*` (agenten-zugriff/59). Den
@@ -175,6 +175,7 @@ import {
   workflowsRestore,
   workflowsSave
 } from './operations/write-the-workflows'
+import { workflowsSkillRemove, workflowsSkillRename, workflowsSkillWrite } from './operations/write-workflows-as-skills'
 import {
   workflowsEffectPlan,
   workflowsRunBasis,
@@ -384,6 +385,9 @@ export const KERNEL_OPERATIONS = [
   workflowsPublish,
   workflowsRestore,
   workflowsImportDraft,
+  workflowsSkillWrite,
+  workflowsSkillRename,
+  workflowsSkillRemove,
   accessJournal,
   accessGrant,
   accessPreGrant,

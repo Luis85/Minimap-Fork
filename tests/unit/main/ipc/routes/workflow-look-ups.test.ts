@@ -6,7 +6,6 @@ import { expect, it, vi } from 'vitest'
 import { routeWorkflows } from '@src/main/ipc/routes/workflows'
 import { absolutePath } from '@src/shared/brands'
 import { workflows } from '@src/shared/contract/workflows'
-import { createSerially } from '@src/shared/util/serially'
 import type { WindowConnection } from '@src/main/ports/connection'
 import { servicesOver } from '@tests/fakes/agent-board'
 import { fakePage } from '@tests/fakes/connection'
@@ -27,9 +26,7 @@ function setup(files = memoryFiles({ ...PROJECT.files, [`${FOLDER}/Kaputt.bpmn`]
   }
   const operations = windowOperations(servicesOver(files), registry)
   const answer = vi.spyOn(operations.gate, 'answer')
-  const { call } = routeHarness<WindowConnection>((router) =>
-    routeWorkflows(router, files, operations, createSerially())
-  )
+  const { call } = routeHarness<WindowConnection>((router) => routeWorkflows(router, operations))
   return { call, answer }
 }
 
