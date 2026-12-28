@@ -31,7 +31,7 @@ Prüfweg: ein CPU-Profil an einer eigenen Instanz mit einer Kopie des Profils, R
 
 ## Abnahmekriterien
 
-- [ ] Ein CPU-Profil der ersten drei Minuten nennt die größten Verursacher mit Anteil.
+- [x] Ein CPU-Profil der ersten drei Minuten nennt die größten Verursacher mit Anteil.
   - Prüfung: critical · Messung
 - [ ] 30 Sekunden nach dem Start liegt der Hauptthread mit 30 Worktrees im Mittel unter 40 Prozent.
   - Prüfung: critical · Messung in der laufenden App
@@ -39,3 +39,8 @@ Prüfweg: ein CPU-Profil an einer eigenen Instanz mit einer Kopie des Profils, R
   - Prüfung: standard · Unit-Test
 
 ## Comments
+
+- 28.12.2026, 22:16 Uhr, Umsetzung: **Gemessen** an einer abgeschotteten eigenen Instanz mit einer Kopie des Profils (danach gelöscht), je 150 Sekunden ab dem Öffnen des Projekts, 28 Worktrees mit 106.000 Dateien unter `.scratch`. Von rund 35 Sekunden Arbeit des Hauptthreads gingen 11,5 in das Starten von gut 600 Git-Prozessen, rund 4 in das Einlesen der Gesprächsverläufe von Claude Code, der Rest vor allem in das erste Lesen der Dateiwächter und der Tickets.
+- **Behoben:** (1) Git startet unter macOS und Linux in einem Arbeits-Thread (`git-thread.ts`, `git-worker.ts`). (2) Die Zahl der Commits voraus und zurück bleibt auch gegen `origin/main` gemerkt; bisher zählte jeder Blick neu. (3) Aus den Verläufen werden nur noch passende Zeilen in Text umgewandelt. (4) Die Wächter prüfen Pfade ohne Umweg.
+- **Ergebnis in der Testinstanz:** Stillstände über 100 ms zusammen 14,4 s vorher, 6,7 bis 8,3 s nachher; Volllast nach dem Öffnen rund 40 s vorher, 30 s nachher. Danach mit einem geänderten Ticket alle drei Sekunden 12 bis 17 Prozent. Laufende Chats und ein verbundenes Handy waren nicht dabei: Die Messung in der echten App steht aus.
+- Windows startet Git weiter im Hauptthread. Der Aufruf `claude agents` alle zwei Sekunden auch, je Start rund 15 ms.

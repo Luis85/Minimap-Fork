@@ -31,3 +31,4 @@ Befund aus der Abnahme des Backlogs. Der Nutzer am 28.12.2026: „Im Beacklog de
 
 - 28.12.2026, Feedback: Annahme: Nur dieser Satz ändert sich; er gilt auch, wenn genau ein Chat arbeitet.
 - 28.12.2026, Projektleitung: Freigegeben. Geht mit #372 nur mit, wenn dort ohnehin noch ein Push nötig ist, sonst direkt nach dem Merge.
+- 28.12.2026, Umsetzung: Gebaut in beiden Sprachen, Tests zu „Arbeit“ und „Features“ auf Deutsch angepasst und grün. Geht mit dem Push zu 350.
