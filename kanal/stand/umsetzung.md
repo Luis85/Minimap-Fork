@@ -1,1 +1,1 @@
-(2026-12-28 11:17 UTC) In Arbeit: sessions/102 (Register bewahrt Unbekanntes) auf b1abf98761. Geliefert: agenten-zugriff/78 (8d8c93de04). In der vollen Prüfung: git/10, dann git/11; danach 102, dateien/95, dateien/96.
+(2026-12-28 11:52 UTC) Geliefert: git/10 (81a6975002), agenten-zugriff/78 erste Fassung (8d8c93de04). In der vollen Prüfung: git/11, dann von selbst die Nacharbeit zu 78 (Fenster wartet nicht mehr hinter Agenten, dev_feedback), dann sessions/102, dann dateien/95. Danach dateien/96. Nichts hält mich auf.
