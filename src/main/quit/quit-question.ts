@@ -75,11 +75,11 @@ export function questionText(
 
 /** Was beim Beenden endet oder ansteht. */
 interface QuitReasons {
-  /** Alle laufenden Sessions. */
+  /** Hintergrund-Sessions, für die der Nutzer über das Beenden entscheidet. */
   running: number
   /** Die, über die keine Zeile einer Sandbox entscheidet. */
   outside: number
-  /** Shells, in denen ein Programm läuft (terminal/44). */
+  /** Laufende Programme in System-Shells und direkte PTYs. Beide enden mit dem Kern. */
   shells: number
   work: readonly string[]
   native: number

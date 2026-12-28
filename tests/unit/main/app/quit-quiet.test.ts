@@ -3,12 +3,13 @@ import { expect, it } from 'vitest'
 import { nothingToAsk } from '@src/main/app/quit-flow'
 
 it.each([
-  ['keine Umgebung', [], true],
-  ['eine offene, auch ohne Fenster', ['/u'], false]
-])('%s', (_what, open, quiet) => {
+  ['keine Umgebung', [], false, true],
+  ['direkte PTY ohne Fenster und offene Umgebung', [], true, false],
+  ['eine offene, auch ohne Fenster', ['/u'], false, false]
+])('%s', (_what, open, direct, quiet) => {
   const parts = {
     openEnvironments: () => open,
-    terminals: { anyStopping: () => false },
+    terminals: { anyStopping: () => false, hasDirectSessions: () => direct },
     contributions: { running: () => 0 },
     nativeSessions: { outstanding: () => false, runningCount: () => 0 }
   }

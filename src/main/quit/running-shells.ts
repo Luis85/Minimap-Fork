@@ -9,7 +9,9 @@ import type { Terminals } from '../terminal'
 /** So lange darf das Lesen der Prozesse unter einer Shell die Rückfrage aufhalten. */
 export const SHELL_PROGRAMS_LIMIT_MS = 1_500
 
-/** Ohne `owner` die Shells aller Fenster (Beenden der App), sonst nur die dieses Fensters. */
+/** Ohne `owner` die System-Shells aller Fenster, sonst nur die dieses Fensters.
+ * Agenten-Tabs erscheinen in `shellPrograms` nur bei gezielter Abfrage mit `shellId`.
+ * Sie überstehen den Fensterschluss. Beim Beenden zählt `quit.ts` ihre direkten PTYs. */
 export async function runningShells(
   terminals: Pick<Terminals, 'shellPrograms'>,
   owner?: WindowConnection

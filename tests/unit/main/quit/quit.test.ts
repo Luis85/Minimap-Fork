@@ -40,7 +40,7 @@ let sessions: Session[]
 /** Die Rückfrage, der erste Schritt im Ablauf beim Beenden (`app/quit-flow.ts`, dort die Fälle mit zweitem Beenden). */
 const ask = (
   openSessions: () => Promise<Session[]> = async () => sessions,
-  isDirectTerminal?: (id: string) => boolean
+  directSessionIds?: () => string[]
 ): Promise<boolean> =>
   mayQuit({
     openSessions,
@@ -51,7 +51,10 @@ const ask = (
     log,
     leave,
     quitQuestion: question,
-    terminals: { stopsSucceeded: stop.stopsSucceeded, ...(isDirectTerminal && { isDirectTerminal }) }
+    terminals: {
+      stopsSucceeded: stop.stopsSucceeded,
+      ...(directSessionIds && { directSessionIds, isDirectTerminal: (id: string) => directSessionIds().includes(id) })
+    }
   } as never)
 
 beforeEach(() => {
@@ -182,14 +185,23 @@ describe('Die Rückfrage beim Beenden der App', () => {
     expect(log.error).toHaveBeenCalledWith('Laufende Sessions vor dem Beenden lesen', expect.any(Error))
   })
 
-  it('zählt offene direkte App-Terminals (z. B. Gemini) beim Beenden mit und stoppt sie bei „Beenden“', async () => {
-    sessions = [buildSession({ id: 'gemini-direct', status: 'free', location: 'app' })]
+  it('fragt bei direkter PTY ohne Liste und Fenster nach dem Schließen des Terminals', async () => {
+    question.askQuit.mockResolvedValue({ choice: 'cancel' })
+    expect(await ask(vi.fn().mockRejectedValue(new Error('x')), () => ['codex'])).toBe(false)
+    expect(question.askQuit).toHaveBeenCalledWith({ ...nothing, shells: 1 }, expect.anything())
+    expect(stop.stopRunning).not.toHaveBeenCalled()
+  })
+
+  it('zählt direkte PTYs einmal und bietet nur Hintergrund-Sessions zum Weiterlaufen an', async () => {
+    const direct = buildSession({ id: 'gemini', status: 'free', location: 'app' })
+    sessions = [direct, direct, running('codex'), running('hintergrund')]
+    runningShells.mockResolvedValue(1)
     question.askQuit.mockResolvedValue({ choice: 'stop' })
+    stop.runningOf.mockImplementation(async (_deps: unknown, id: string) => ({ id }))
     stop.stopRunning.mockResolvedValue({ ok: true, stopped: true })
-    expect(await ask(undefined, (id) => id === 'gemini-direct')).toBe(true)
-    expect(question.askQuit).toHaveBeenCalledWith({ ...nothing, running: 1, outside: 1, shells: 0 }, expect.anything())
-    expect(stop.stopRunning).toHaveBeenCalledWith(expect.anything(), 'gemini-direct')
-    expect(stop.runningOf).not.toHaveBeenCalled()
+    expect(await ask(undefined, () => ['gemini', 'codex'])).toBe(true)
+    expect(question.askQuit).toHaveBeenCalledWith({ ...nothing, running: 1, outside: 1, shells: 3 }, expect.anything())
+    expect(stop.stopRunning).toHaveBeenCalledExactlyOnceWith(expect.anything(), 'hintergrund')
   })
 })
 

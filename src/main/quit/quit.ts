@@ -1,10 +1,8 @@
 /**
  * Die Rückfrage beim Beenden der App, der erste Schritt im Ablauf
- * `app/quit-flow.ts`; dort liegt auch der Zustand. Gezählt werden die
- * Sessions mit Status *läuft* im Raster der offenen Umgebungs-Fenster. Nur
- * diese beendet „3 laufende beenden“. Dazu die Shells, in denen ein Programm
- * läuft: Sie enden mit der App, die Rückfrage nennt sie im Titel (terminal/44). Alles andere läuft im Hintergrund weiter (F-3). Gefragt
- * wird in einem Fenster (app-rahmen/27, siehe quit-question.ts).
+ * `app/quit-flow.ts`. Die Wahl „weiterlaufen lassen“ gilt nur für Sessions im
+ * Hintergrund. Direkte PTYs enden mit dem Kern und zählen auch ohne Fenster
+ * zu den Terminals, die beim Beenden geschlossen werden (sessions/78).
  */
 import type { SessionId } from '../../shared/brands'
 import type { QuitSandbox, QuitSandboxAnswer } from '../../shared/sandbox/quitting'
@@ -40,6 +38,8 @@ export type QuitDependencies = StopDependencies &
     sandboxes?: QuitSandboxes
     /** Der Nutzer hat geantwortet und will beenden; ab hier fragt ein weiteres Beenden nicht noch einmal. */
     decided?(): void
+    /** Momentaufnahme der vom Kern gehaltenen direkten PTYs, auch vor dem ersten Transkript. */
+    terminals: StopDependencies['terminals'] & { directSessionIds?(): readonly SessionId[] }
     /** Die Sessions aller offenen Umgebungs-Fenster. */
     openSessions(): Promise<Session[]>
     /** Wie viele Shells aller Fenster gerade ein Programm laufen lassen (terminal/44); sie enden mit der App. */
@@ -104,11 +104,7 @@ async function stopAll(deps: QuitDependencies, sessions: Session[]): Promise<boo
         failures.push(messages().dialogs.quit.stopFailedItem(title, failure.message))
       }
       try {
-        if (deps.terminals.isDirectTerminal?.(session.id)) {
-          const result = await stopRunning(deps, session.id)
-          if (!result.ok) failed(result.failure)
-          return
-        }
+        if (deps.terminals.isDirectTerminal?.(session.id)) return
         const running = await runningOf(deps, session.id)
         const result = running && (await stopRunning(deps, running.id))
         if (result && !result.ok) failed(result.failure)
@@ -171,8 +167,7 @@ async function askOnce(deps: QuitDependencies, pending: Pending): Promise<QuitRe
 }
 
 async function pendingOf(deps: QuitDependencies): Promise<Pending> {
-  // Ohne Stand keine Rückfrage: Mit der App endet keine Session von selbst.
-  const [running, shells, rowsFor] = await Promise.all([
+  const [listed, shells, rowsFor] = await Promise.all([
     runningSessions(deps).catch((error: unknown) => {
       deps.log.error('Laufende Sessions vor dem Beenden lesen', error)
       return []
@@ -184,8 +179,21 @@ async function pendingOf(deps: QuitDependencies): Promise<Pending> {
     }),
     deps.sandboxes?.look()
   ])
+  // Erst nach den Abfragen zählen. Die PTY kann ohne Transkript und trotz fehlgeschlagener Liste laufen.
+  const direct = new Set(
+    deps.terminals.directSessionIds?.() ??
+      listed.filter(({ id }) => deps.terminals.isDirectTerminal?.(id)).map(({ id }) => id)
+  )
+  const running = listed.filter(({ id }) => !direct.has(id) && !deps.terminals.isDirectTerminal?.(id))
   const { rows, outside } = rowsFor?.(running) ?? { rows: [], outside: running }
-  return { running, outside, rows, shells, work: deps.runningWork?.() ?? [], native: deps.runningNative?.() ?? 0 }
+  return {
+    running,
+    outside,
+    rows,
+    shells: shells + direct.size,
+    work: deps.runningWork?.() ?? [],
+    native: deps.runningNative?.() ?? 0
+  }
 }
 
 async function finishQuit(deps: QuitDependencies, valid: () => boolean, transition: symbol): Promise<boolean> {

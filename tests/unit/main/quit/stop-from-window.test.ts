@@ -71,6 +71,22 @@ describe('Beenden aus einem Fenster', () => {
     vi.resetAllMocks()
   })
 
+  it.each([true, false])(
+    'fragt auch vor dem Schließen des direkten Terminals ohne Transkript, Zustimmung %s',
+    async (yes) => {
+      const deps = dependencies('linux')
+      vi.spyOn(deps.terminals, 'isDirectTerminal').mockReturnValue(true)
+      askStop.mockResolvedValue(yes)
+      expect(await stopFromWindow(deps, id, 'Gemini', owner, vi.fn())).toEqual({ ok: true, stopped: yes })
+      expect(askStop).toHaveBeenCalledOnce()
+      expect(askStop.mock.calls[0]?.[2].message).toContain('Gemini')
+      expect(closeTerminal).toHaveBeenCalledTimes(yes ? 1 : 0)
+      expect(deps.listedNow).not.toHaveBeenCalled()
+      expect(deps.listedAfresh).not.toHaveBeenCalled()
+      expect(deps.platform.runClaude).not.toHaveBeenCalled()
+    }
+  )
+
   it('fragt bei einer laufenden Session nach und prüft danach erneut', async () => {
     const deps = dependencies('darwin')
     deps.listedNow.mockResolvedValue({ ...background, status: 'running' })

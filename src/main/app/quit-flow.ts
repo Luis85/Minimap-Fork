@@ -44,18 +44,19 @@ interface QuitApp {
 interface QuietParts {
   /** Die offenen Umgebungen, auch ohne Fenster: Eine Session darin läuft vielleicht. */
   openEnvironments(): readonly unknown[]
-  terminals: { anyStopping(): boolean }
+  terminals: { anyStopping(): boolean; hasDirectSessions?(): boolean }
   contributions: { running(): number }
   nativeSessions: { outstanding(): boolean; runningCount(): number }
   sandboxes?: { mayAsk(): boolean }
 }
 
-/** Ohne Umgebung, Stoppen und Sandbox-Projekte gibt es nichts zu fragen; dann hält nichts das Beenden an (`quiet`). */
+/** Ohne Umgebung, direkte PTY, Stoppen und Sandbox-Projekte gibt es nichts zu fragen; dann hält nichts das Beenden an (`quiet`). */
 export const nothingToAsk =
   ({ openEnvironments, terminals, contributions, nativeSessions, sandboxes }: QuietParts) =>
   (): boolean =>
     openEnvironments().length === 0 &&
     !terminals.anyStopping() &&
+    !terminals.hasDirectSessions?.() &&
     !contributions.running() &&
     !nativeSessions.outstanding() &&
     !nativeSessions.runningCount() &&
