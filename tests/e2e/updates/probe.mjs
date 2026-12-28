@@ -3,10 +3,11 @@
 import { app, BrowserWindow, dialog, Menu } from 'electron'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { setTimeout as pause } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 
-const { folder, profile, project, stage, target } = JSON.parse(
+const { folder, profile, project, stage, target, main } = JSON.parse(
   readFileSync(new URL('./probe.json', import.meta.url), 'utf8')
 )
 const mcp = process.argv.includes('--minimap-mcp-server=minimap')
@@ -212,7 +213,7 @@ async function exercise(win) {
   await page("document.querySelector('.quit-question .keep').click()")
 }
 
-await import('./index.js')
+await import(pathToFileURL(join(app.getAppPath(), main)).href)
 if (!mcp)
   windowReady()
     .then(exercise)

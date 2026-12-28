@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { accessSync, copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parse, stringify } from 'yaml'
 import { builderArgs, packageFileName } from '../../../scripts/lib/ci-package.mjs'
@@ -34,6 +34,8 @@ export function buildPackages({ folder, profile, project, url }) {
   const config = parse(readFileSync('electron-builder.yml', 'utf8'))
   config.publish = { provider: 'generic', url, useMultipleRangeRequest: false }
   config.releaseInfo = { releaseNotes: '**Testversion**' }
+  const { main } = JSON.parse(readFileSync('package.json', 'utf8'))
+  accessSync(main)
   const entry = 'out/main/update-probe.mjs'
   const setup = 'out/main/probe.json'
   const packages = {}
@@ -46,7 +48,7 @@ export function buildPackages({ folder, profile, project, url }) {
       if (stage === 'new' && platform === 'win32') config.nsis.include = abortableInstaller(folder)
       config.directories.output = output
       writeFileSync(file, stringify(config))
-      writeFileSync(setup, JSON.stringify({ folder, profile, project, stage, target }))
+      writeFileSync(setup, JSON.stringify({ folder, profile, project, stage, target, main }))
       const args = builderArgs(platform, version, sha).filter(
         (arg) => stage !== 'local' || !arg.includes('minimapRelease')
       )
