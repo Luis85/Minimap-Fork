@@ -1,0 +1,28 @@
+# 28: Inbox schreibt in den Kanal
+
+**What to build:** Der Nutzer beantwortet Fragen und schreibt Nachrichten an das Team aus der Inbox.
+
+**Type:** task
+
+**Blocked by:** 27
+
+**Status:** needs-triage
+
+Plan: [Kanal in der Inbox](../specs/kanal-in-der-inbox.md)
+
+**Anforderungen:** A3, A7, A8, A9
+
+Wer als Absender dasteht, sagt K1.
+
+## Abnahmekriterien
+
+- [ ] Der heutige Kanal-Befehl liest die Nachricht ohne Änderung, und die gefragte Session wacht auf.
+  - Prüfung: critical · Test gegen den Befehl des Skills · manual
+- [ ] Nach einem Abriss geht die Nachricht genau einmal hinaus; ein gleichzeitiger Push anderer geht nicht verloren.
+  - Prüfung: critical · Test · manual
+- [ ] Vor der ersten Nachricht steht, wer mitlesen kann. Zugangsdaten und E-Mail-Adressen lehnt die Inbox ab wie der Befehl.
+  - Prüfung: critical · Test · manual
+- [ ] Die Regeln des Kanals gelten auch hier: Aufträge nur von Berechtigten, keine neuen in der Pause.
+  - Prüfung: critical · Test · manual
+
+## Comments
