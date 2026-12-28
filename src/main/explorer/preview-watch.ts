@@ -1,5 +1,6 @@
 /**
- * Hält die offene Vorschau aktuell. Die App sieht regelmäßig nach dieser einen
+ * Hält die offene Vorschau aktuell. `watchPreview` folgt einer Datei für einen Abonnenten (`file-watching.ts`,
+ * dateien/95); `createPreviewWatch` hängt daran die Felder der Fenster. Die App sieht regelmäßig nach dieser einen
  * Datei. Anders als ein Wächter merkt sie so auch, wenn die Datei ersetzt wird,
  * ihr Ordner verschwindet und wiederkommt oder ein Verweis woanders hinzeigt.
  *
@@ -18,7 +19,8 @@ import { isMarkdownName, isHtmlFile, type FilePreview, type PreviewUpdate } from
 import { framed } from '../../shared/preview-frame'
 import type { PaneId } from '../../shared/pane'
 import { timeOperation } from '../../shared/util/timing'
-import { previewImages, readPreview, type PreviewRead } from './preview'
+import type { PreviewRead } from '../ports/file-watching'
+import { previewImages, readPreview } from './preview'
 import type { ImageResources } from '../page/image-resources'
 import { renamedMarkdown } from './renamed-markdown'
 import type { PreviewTickets, TicketTarget } from './preview-tickets'
@@ -26,6 +28,7 @@ import { poll } from '../../shared/util/follow'
 import type { Logger } from '../ports/logger'
 import type { Disposable } from '../ports/disposable'
 import { WindowPart, type ScopeOf } from '../page/connection-scope'
+import { fileWatchingIn, type FileWatchingServices } from './watch'
 import type { EnvironmentFiles } from '../ports/environment-files'
 
 /** So oft sieht die App nach der Datei, solange sich etwas ändert. */
@@ -144,18 +147,18 @@ class PreviewsOfWindow implements Disposable {
   }
 }
 
-/** Was die Vorschau braucht: woher sie liest, wie sie das Fenster der Seite findet und wohin Fehler gehen. */
+/** Was die Vorschau eines Feldes braucht: den Dienst, dem sie folgt, und wie sie das Fenster der Seite findet. */
 interface PreviewWatchParts {
-  files: EnvironmentFiles
+  /** Wer der Datei folgt: der Dienst der Umgebung, aus deren Ordner sie kommt (dateien/95). */
+  services: FileWatchingServices
   images: ImageResources
   scopeOf: ScopeOf
-  log: Pick<Logger, 'error'>
   /** Dieselben Tickets, die das Schema `minimap-preview:` einlöst. */
   tickets: Pick<PreviewTickets, 'issueTicket'>
 }
 
 /** Die Vorschau je Fenster: Der Zusammenbau baut das einmal, so teilen zwei Zusammenbauten keinen Teil (architecture/99). */
-export function createPreviewWatch({ files, images, scopeOf, log, tickets }: PreviewWatchParts) {
+export function createPreviewWatch({ services, images, scopeOf, tickets }: PreviewWatchParts) {
   const previews = new WindowPart<PreviewsOfWindow>()
 
   /**
@@ -189,20 +192,16 @@ export function createPreviewWatch({ files, images, scopeOf, log, tickets }: Pre
       publish(contents, contract.update, update)
     })
     const shown = previewImages(images.forPage(contents), environmentPath)
-    const stop = watchPreview(
-      files,
-      environmentPath,
-      entry,
-      (read) => updates.show(shown.show(entry, entry, read)),
-      log
-    )
+    const { watching, release } = fileWatchingIn(services, environmentPath)
+    const following = watching?.file(entry, (read) => updates.show(shown.show(entry, entry, read)))
     // Mit dem Wächter endet auch das Ticket: beim Wechsel der Datei, mit dem Feld und mit dem Fenster.
     return {
       root: environmentPath,
       entry,
       ticketCopy,
       close: () => {
-        stop()
+        following?.dispose()
+        release()
         shown.dispose()
         updates.dispose()
       }

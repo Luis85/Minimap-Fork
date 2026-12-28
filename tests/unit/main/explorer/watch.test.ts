@@ -12,6 +12,7 @@ import { fakeFileWatcher, type FakeFileWatcher, type FakeWatch } from '../../../
 /** Der Wächter, von Hand bedient; je Test neu. */
 let fake: FakeFileWatcher
 
+import { fileWatchingServices } from '@tests/support/file-watching'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createExplorerWatch, type ExplorerWatch } from '@src/main/explorer/watch'
 
@@ -25,7 +26,10 @@ const log = { error: vi.fn(), info: vi.fn() }
 
 /** Der Explorer eines Falls; das Dateisystem und der Wächter sind beim Bau fest. */
 const explorerOf = (files: EnvironmentFiles): ExplorerWatch['showExplorerFolders'] =>
-  createExplorerWatch({ files, watcher: fake, scopeOf: scopes.scopeOf, log }).showExplorerFolders
+  createExplorerWatch({
+    services: fileWatchingServices({ files, watcher: fake, log }),
+    scopeOf: scopes.scopeOf
+  }).showExplorerFolders
 
 let show: ExplorerWatch['showExplorerFolders']
 
