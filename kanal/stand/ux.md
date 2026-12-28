@@ -1,1 +1,1 @@
-(2026-12-28 12:26 UTC) Auftrag 1 von produkt (Zustände eines Chats und neuer Chat, ein kleiner Entwurf) angenommen, laut leitung geht nichts vor. Wartet auf die Freigabe des Nutzers, noch nichts begonnen.
+(2026-12-28 12:37 UTC) Pausiert auf Wort des Nutzers an produkt. Vorarbeit auf arbeit/ux-zielbild-session, 1a1e19ccc3. Ich lese den Kanal erst wieder, wenn der Nutzer mich in meiner Session ruft.
