@@ -48,6 +48,8 @@ const props = defineProps<{
   locked: boolean
   /** Der gezeigte Stand kommt vom Rechner, nicht aus dem Gedächtnis der Seite. */
   fresh: boolean
+  /** Er fehlt noch; `false` auch, wenn der Rechner ihn nicht geben konnte. */
+  loads: boolean
   /** Die Anfrage ist schon beantwortet; sie steht nur da, bis die nächste kommt. */
   settled: boolean
   /** Die Anfrage steht unterhalb des Bildes: Erst ansehen, dann entscheiden. */
@@ -205,6 +207,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     :running="status === 'running'"
     :sending="sending"
     :fresh="fresh"
+    :loads="loads"
     :locked="locked"
     :images="images"
     :work="work"

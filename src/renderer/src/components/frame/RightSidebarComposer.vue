@@ -53,6 +53,7 @@ defineExpose({ focus: () => composer.value?.focus() })
       :capabilities="chat.capabilities"
       :can-send="chat.canSend"
       :busy="chat.starting"
+      :waits="chat.starting || chat.checking"
       :draft-provider="chat.providerId"
       :catalog="chat.catalog"
       :dropped-path="droppedPath"

@@ -161,6 +161,7 @@ function watchEnvironment(
       board.emit('touched')
     },
     markOf: (worktree: string): FolderMark => folders?.markOf(worktree),
+    sessionsSaved: (): void => board.emit('touched'),
     worktreesChanged(): void {
       folders?.followWorktrees()
       board.emit('touched')
@@ -238,7 +239,12 @@ export function createBoardWatch(sources: Omit<BoardWatchParts, 'worktreeTouched
     markOf: (environment: string, worktree: string): FolderMark => environments.get(environment)?.markOf(worktree),
     /** Nach einem eigenen Schreiben neu lesen, statt auf den Wächter zu warten. */
     refresh: (environment: AbsolutePath): void => environments.get(environment)?.refresh(),
-    /** Dasselbe für die Umgebung, die diese Verbindung zeigt. */
+    /**
+     * Nur was dieser Rechner über Sessions weiß, ist neu; es steht in keiner Datei. Mit `refresh` läse jede startende
+     * Session alle Worktrees neu, und die App stockte so lange (remote-control/313).
+     */
+    sessionsSaved: (environment: AbsolutePath): void => environments.get(environment)?.sessionsSaved(),
+    /** Wie `refresh`, für die Umgebung, die diese Verbindung zeigt. */
     refreshWorkflow(connection: Pick<Connection, 'id'>): void {
       for (const [environment, all] of speakers) {
         if (all.some((one) => one.connections().some(({ id }) => id === connection.id)))

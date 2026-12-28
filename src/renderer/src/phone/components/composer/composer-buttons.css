@@ -84,7 +84,7 @@
   background: var(--composer-control);
 }
 
-.round[aria-busy='true'] {
+.interrupt[aria-busy='true'] {
   opacity: 0.6;
 }
 

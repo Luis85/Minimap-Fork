@@ -3,8 +3,8 @@
  * jeder Änderung neu. Mit vierzig Worktrees hieß das, jede ihrer Dateien anzusehen, obwohl sich nur in einem etwas
  * getan hatte. Der Wächter weiß, in welchem: Die anderen gelten weiter.
  *
- * Nur für Leser, die folgen (`board-feed.ts`, `project-map`): Kommt eine Meldung kurz nach ihrem Lesen an, lesen sie
- * noch einmal. Wer einmal fragt, liest immer alles frisch.
+ * Nur für Leser, die folgen (`board-feed.ts`, `project-map`) oder immer wieder fragen (das Handy, die Abos eines Chats):
+ * Kommt eine Meldung kurz nach ihrem Lesen an, lesen sie noch einmal. Wer einmal fragt, liest immer alles frisch.
  */
 import type { WorkflowSnapshot } from '../../shared/workflow/model'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -15,7 +15,10 @@ import type { EnvironmentFiles } from '../ports/environment-files'
  */
 export type FolderMark = object | undefined
 
-/** So lange gilt ein Stand höchstens: Was hinter einem Verweis liegt, meldet kein Wächter. */
+/**
+ * So lange gilt ein Stand höchstens: Was hinter einem Verweis liegt, meldet kein Wächter. Zum ersten Mal gelesene gelten
+ * verschieden lange: Sonst liefen alle zugleich ab, und mit dreißig Worktrees stockte die App alle fünf Minuten.
+ */
 const TRUSTED_MS = 5 * 60_000
 
 interface Held {
@@ -41,6 +44,7 @@ export function createWorktreeCopies(
       seenBy.set(files, boards)
       const key = `${environment}\0${root}`
       const active = new Set(worktrees)
+      const early = new Map(worktrees.map((path, at) => [path, (at / worktrees.length) * TRUSTED_MS]))
       const held = new Map([...(boards.get(key) ?? [])].filter(([path]) => active.has(path)))
       boards.set(key, held)
       return async (worktree, read) => {
@@ -48,7 +52,7 @@ export function createWorktreeCopies(
         const mark = markOf(environment, worktree)
         const known = held.get(worktree)
         if (known && known.mark === mark && now() - known.readAt < TRUSTED_MS) return known.snapshot
-        const readAt = now()
+        const readAt = now() - (known ? 0 : (early.get(worktree) ?? 0))
         const snapshot = await read()
         if (mark) held.set(worktree, { mark, readAt, snapshot })
         else held.delete(worktree)

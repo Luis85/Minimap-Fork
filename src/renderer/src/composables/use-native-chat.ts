@@ -56,6 +56,11 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       messages.canPrepare(draft, capabilities.value) &&
       !contexts.blocks(sessionId)
   )
+  /** Der Stand oder die Modelle fehlen noch, oder ein Auftrag geht gerade an die Session. Im Lauf arbeitet sie schon. */
+  const waits = computed(() => {
+    if (feed.observing.value || disconnected.value || snapshot.value?.phase === 'active') return false
+    return busy.value || queue.sending || !snapshot.value || (!capabilities.value && !refused.value)
+  })
   function pause() {
     queue.waiting = null
   }
@@ -330,6 +335,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     refused,
     canSend,
     busy,
+    waits,
     grants: feed.grants,
     submit: () => submit(),
     implement: () => submit(true),

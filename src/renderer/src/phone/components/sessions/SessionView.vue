@@ -290,6 +290,7 @@ const finished = useSpokenAnswer(status, history)
         :sending="handing"
         :locked="locked"
         :fresh="fresh"
+        :loads="!fresh && !failed"
         :settled="answered"
         :below="requestBelow"
         @look="toRequest"

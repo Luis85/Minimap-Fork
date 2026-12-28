@@ -38,6 +38,7 @@ const props = defineProps<{
   capabilities: NativeCapabilities | undefined
   canSend: boolean
   busy: boolean
+  waits?: boolean
   grants?: readonly NativeGrant[]
   tokens?: RunTokens | undefined
   draftProvider?: NativeSnapshot['providerId'] | undefined
@@ -145,9 +146,8 @@ function enter(event: KeyboardEvent) {
   event.preventDefault()
   if (action === 'send') submit()
 }
-function leave(event: FocusEvent) {
-  const form = event.currentTarget
-  if (form instanceof HTMLElement && event.relatedTarget instanceof Node && form.contains(event.relatedTarget)) return
+function leave({ currentTarget: form, relatedTarget: next }: FocusEvent) {
+  if (form instanceof HTMLElement && next instanceof Node && form.contains(next)) return
   dismiss()
 }
 </script>
@@ -296,11 +296,15 @@ function leave(event: FocusEvent) {
         type="submit"
         class="button send"
         :aria-label="sendLabel"
-        :title="sendTitle"
+        :title="waits ? messages.nativeChat.loading : sendTitle"
         :class="{ primary: !waiting || draft.mail, preview: !!draft.mail }"
         :disabled="!sendable"
+        :aria-busy="waits || undefined"
       >
-        <template v-if="draft.mail">{{ labels.preview }}</template><ArrowUp v-else aria-hidden="true" />
+        <span v-if="waits" class="spinner" aria-hidden="true" /><template v-else-if="draft.mail">{{
+          labels.preview
+        }}</template
+        ><ArrowUp v-else aria-hidden="true" />
       </button>
     </div>
     <NativeSessionWords v-bind="sessionWords" @ask-again="decisions.allowAll(sessionId, false)" />

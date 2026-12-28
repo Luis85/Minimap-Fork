@@ -33,6 +33,8 @@ const props = defineProps<{
   ready: boolean
   /** Ein Auftrag ist unterwegs: Text und Auswahl stehen fest. */
   locked?: boolean
+  /** Der Chat lädt noch oder ist nicht bereit: Statt „Senden“ dreht sich das Ladezeichen. */
+  waits?: boolean
   /** Was der Knopf tut, wenn er nicht „Senden“ heißt. */
   action?: string | undefined
   /** Der Knopf nennt sein Wort, statt nur den Pfeil zu zeigen. */
@@ -229,6 +231,7 @@ onMounted(() => {
       :name="name"
       :ready="ready"
       :locked="!!locked"
+      :waits="!!(waits || locked)"
       :fresh="fresh"
       @interrupt="$emit('interrupt')"
     />
