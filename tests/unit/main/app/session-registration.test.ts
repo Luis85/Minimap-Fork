@@ -113,6 +113,11 @@ it('hält die PTY nach Fensterschluss, übergibt den Puffer und lässt nur das n
     expect(withDirectSessions(book, [], root)).toMatchObject([{ id, location: 'app', status: 'running' }])
     expect(withDirectSessions(book, [], absolutePath('/other'))).toEqual([])
     expect(terminals.hasDirectSessions()).toBe(true)
+    expect(terminals.directSessionIds()).toEqual([id])
+    const transcript = { id, cwd: root, archived: true, lastActivity: 1, status: 'ended' as const }
+    expect(withDirectSessions(book, [transcript], root)).toMatchObject([
+      { id, archived: false, location: 'app', status: 'running', detached: true }
+    ])
     await Promise.resolve()
     // Ein weiterer Kern sieht nach einem Absturz nur den gespeicherten Stand, keinen Prozessnachweis.
     const restarted = open()
@@ -128,6 +133,7 @@ it('hält die PTY nach Fensterschluss, übergibt den Puffer und lässt nur das n
       expect.objectContaining({ phase: 'replay', data: 'weiter' })
     )
     expect(book.get(id)).toMatchObject({ lifecycle: 'live', observers: [next.id] })
+    expect(withDirectSessions(book, [transcript], root)[0]?.detached).toBeUndefined()
     expect(await attach(first)).toEqual({ ok: true, attached: false })
     terminals.write(
       { kind: 'session', sessionId: id, connection: '11c32579-2b7c-42d7-9e97-181c3100ec84' },

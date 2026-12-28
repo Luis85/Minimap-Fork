@@ -338,6 +338,8 @@ export function createTerminals({
     isAttached,
     isDirectTerminal,
     hasDirectSessions: () => Object.values(state.terminals.attached).some((open) => open.direct),
+    directSessionIds: () =>
+      Object.values(state.terminals.attached).flatMap((open) => (open.direct ? [open.sessionId] : [])),
     /**
      * Ein Fenster derselben Umgebung kann die direkte PTY ohne neuen Prozess wieder anzeigen.
      */

@@ -4,12 +4,43 @@ import type { Session } from '../../shared/session'
 import type { SessionRegister } from './session-register'
 
 export function withDirectSessions(book: SessionRegister, rows: Session[], environment?: AbsolutePath): Session[] {
-  const seen = new Set(rows.map(({ id }) => book.get(id)?.id ?? id))
+  const active = new Map(
+    book
+      .snapshot()
+      .records.filter(
+        (row) =>
+          row.kind === 'terminal' &&
+          row.holder === 'core' &&
+          row.backend.terminalId &&
+          (!environment || row.place.environment === environment) &&
+          (row.lifecycle === 'live' || row.lifecycle === 'detached' || row.lifecycle === 'starting')
+      )
+      .map((row) => [row.id, row] as const)
+  )
+  if (!active.size) return rows
+  const seen = new Set<Session['id']>()
+  const listed: Session[] = []
+  for (const item of rows) {
+    const row = active.get(book.get(item.id)?.id ?? item.id)
+    if (!row) {
+      listed.push(item)
+      continue
+    }
+    if (seen.has(row.id)) continue
+    seen.add(row.id)
+    // Ein Transkript kann vor der PTY „beendet“ melden. Die laufende PTY bleibt erreichbar.
+    listed.push({
+      ...item,
+      id: row.id,
+      archived: false,
+      status: item.status && item.status !== 'ended' ? item.status : 'running',
+      location: 'app',
+      detached: row.lifecycle === 'detached' ? true : undefined
+    })
+  }
   const missing: Session[] = []
-  for (const row of book.snapshot().records) {
-    if (row.kind !== 'terminal' || row.holder !== 'core' || !row.backend.terminalId || seen.has(row.id)) continue
-    if (environment && row.place.environment !== environment) continue
-    if (row.lifecycle !== 'live' && row.lifecycle !== 'detached' && row.lifecycle !== 'starting') continue
+  for (const row of active.values()) {
+    if (seen.has(row.id)) continue
     missing.push({
       id: row.id,
       kind: 'terminal',
@@ -20,8 +51,9 @@ export function withDirectSessions(book: SessionRegister, rows: Session[], envir
       lastActivity: row.updatedAt,
       status: 'running',
       location: 'app',
-      origin: 'app'
+      origin: 'app',
+      ...(row.lifecycle === 'detached' && { detached: true })
     })
   }
-  return [...missing, ...rows]
+  return [...missing, ...listed]
 }
