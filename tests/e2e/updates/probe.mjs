@@ -116,9 +116,13 @@ async function attempt(evaluate, action) {
   assert.equal((await page('window.minimap.updates.state()')).deferred, undefined)
   signal(action + '-ready')
   await until('Normales Beenden', () => existsSync(join(folder, action + '-quit')))
-  const current = await page('window.minimap.updates.state()')
-  assert.equal(current.status, 'ready')
-  assert.equal(current.deferred, action === 'recheck' ? undefined : 'busy')
+  // state() antwortet sofort. Eine vor dem Prozessstart begonnene Messung darf noch eintreffen.
+  // check() wartet beim fertigen Paket auf die Prozessaufnahme und lädt es nicht erneut.
+  await until('Prozessaufnahme nach Freigabe', async () => {
+    const current = await page('window.minimap.updates.check()')
+    assert.equal(current.status, 'ready')
+    return current.deferred === (action === 'recheck' ? undefined : 'busy')
+  })
   app.quit()
   await until('Rückfrage beim Beenden', () => page("Boolean(document.querySelector('.quit-question .keep'))"))
   await page("document.querySelector('.quit-question .keep').click()")
