@@ -36,3 +36,8 @@ export declare function timingShift(
 ): { before: number[]; after: number[]; shift: number }
 
 export declare function onlyServeSpecs(specs: readonly string[], filters: readonly string[] | undefined): boolean
+export declare const ON_DEMAND_STAGES: string[]
+export declare function stageRuns(
+  stage: string,
+  chosen: { only?: string | undefined; skipped?: readonly string[]; firstOnly?: boolean }
+): boolean

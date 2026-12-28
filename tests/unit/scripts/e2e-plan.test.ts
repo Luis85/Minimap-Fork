@@ -11,6 +11,7 @@ import {
   onlyServeSpecs,
   outputName,
   reportName,
+  stageRuns,
   stageSpecs
 } from '../../../scripts/lib/e2e-plan.mjs'
 
@@ -53,6 +54,23 @@ describe('e2eParts', () => {
       { label: 'fake 2/2', args: ['--stage=fake', '--part=2', '--files=03-c.e2e.mjs'], verdict: 'fake-2-verdict.json' },
       { label: 'übrige', args: ['--skip-stage=fake'] }
     ])
+  })
+})
+
+describe('stageRuns', () => {
+  it('fährt die Messungen nur auf ausdrücklichen Wunsch (remote-control/363)', () => {
+    for (const stage of ['latenz', 'leistung']) {
+      expect(stageRuns(stage, {})).toBe(false)
+      expect(stageRuns(stage, { firstOnly: true })).toBe(false)
+      expect(stageRuns(stage, { only: 'fake' })).toBe(false)
+      expect(stageRuns(stage, { only: stage })).toBe(true)
+    }
+  })
+
+  it('fährt sonst jede Stufe, mit genannten Dateien nur die erste, und lässt übersprungene aus', () => {
+    expect(['fake', 'real', 'sprache'].map((stage) => stageRuns(stage, {}))).toEqual([true, true, true])
+    expect(['fake', 'real'].map((stage) => stageRuns(stage, { firstOnly: true }))).toEqual([true, false])
+    expect(stageRuns('fake', { skipped: ['fake'] })).toBe(false)
   })
 })
 

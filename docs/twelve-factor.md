@@ -73,6 +73,7 @@ ESLint hält die Grenze (`processEnv` und `minimapEnv` in `eslint.config.js`, Te
 |---|---|---|
 | `MINIMAP_E2E_*` (etwa `ROOT`, `STAGE`, `GREP`, `ARTIFACTS`, `OUT`, `DISPLAY`, `SCALE`) | Test | E2E-Treiber `tests/e2e/` |
 | `MINIMAP_LATENZ_*` | Diagnose | Messungen `scripts/measure/`, E2E-Stufe `latenz` |
+| `MINIMAP_LEISTUNG_*` | Diagnose | E2E-Stufe `leistung` |
 | `MINIMAP_TEST_WORKERS`, `MINIMAP_SERIAL_IO` | Test | `vitest.config.ts` |
 | `MINIMAP_SMOKE_XVFB` | Test | `scripts/package/smoke-linux-package.mjs` |
 | `MINIMAP_SCREENSHOT_OUTPUT_DIR`, `MINIMAP_WORKSPACE_LAYOUT_SHOTS` | Entwicklung | Screenshots der E2E-Suite |

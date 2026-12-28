@@ -1,5 +1,7 @@
+import { execFile } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { devNull } from 'node:os'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fakeAutopilotPrint, visibleFakeAgents } from './autopilot-questions'
@@ -346,6 +348,22 @@ function recordedAnswer(
   return recorded
 }
 
+const realGit: HostPlatform['runGit'] = (args, { cwd, timeoutMs, signal, inspect }) =>
+  new Promise((done) => {
+    inspect?.('git-test')
+    const env = { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0' }
+    const options = {
+      env,
+      timeout: timeoutMs,
+      maxBuffer: 64 * 1024 * 1024,
+      ...(cwd && { cwd }),
+      ...(signal && { signal })
+    }
+    execFile('git', [...args], options, (error, stdout, stderr) =>
+      done({ stdout, stderr, exitCode: typeof error?.code === 'number' ? error.code : Number(!!error) })
+    )
+  })
+
 // Ersatz für die Plattform im E2E-Build: die Grenze zum externen Claude-Prozess.
 export const platform: HostPlatform = {
   // Das echte System: Menü, Kürzel und Schrift richten sich danach.
@@ -426,7 +444,9 @@ export const platform: HostPlatform = {
   }),
   // Wie in adapters/platform/win32.ts und darwin.ts: Auch Bilder aus den Tests zeigen den echten Befehl.
   // Git ist installiert. Den Repository-Stand steuert git-antworten.json im Testprofil.
+  // Mit MINIMAP_E2E_GIT=1 (Leistungsmessung, remote-control/363) antwortet das echte Git, ohne Einstellungen des Nutzers.
   async runGit(args, options) {
+    if (process.env['MINIMAP_E2E_GIT'] === '1') return realGit(args, options)
     const answers = await readFile(join(fixtureRoot, GIT_ANSWERS), 'utf8').then(
       (text): RecordedGit[] => JSON.parse(text),
       () => []
