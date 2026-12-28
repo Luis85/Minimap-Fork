@@ -62,13 +62,16 @@ export function useRowDrag(
     held,
     drop,
     ready = () => true,
-    depths
+    depths,
+    slots
   }: {
     held: (on: boolean) => void
     /** `landing.spot` steht fest: Wo nichts anders würde, kommt es nicht dazu. */
     drop: (from: number, landing: Landing & { spot: RowSpot }) => void
     /** Die Ebene jeder Zeile: Die Liste ist ein Baum, und Zeilen lassen sich unterordnen. */
     depths?: () => readonly number[]
+    /** Der Platz jeder Zeile (`row-drag.ts`): Sie bleibt neben ihresgleichen, und ohne lässt sie sich nicht anheben. */
+    slots?: (() => readonly (string | undefined)[]) | undefined
     /** Nach langem Druck: ob sich gerade ziehen lässt. */
     ready?: () => boolean
   }
@@ -129,7 +132,7 @@ export function useRowDrag(
     const { pointerId: pointer, clientX: x, clientY: y, isPrimary, pointerType } = event
     cancel()
     spent = false
-    if (!isPrimary || pointerType === 'mouse') return
+    if (!isPrimary || pointerType === 'mouse' || (slots && slots()[from] === undefined)) return
     if (!(event.target instanceof Element && event.target.closest('[data-slot="row"]'))) return
     const timer = setTimeout(() => {
       pressed = undefined
@@ -141,30 +144,31 @@ export function useRowDrag(
   function lift(event: Pick<PointerEvent, 'pointerId' | 'clientX' | 'clientY'>, from: number): void {
     if (!list.value) return
     const levels = depths?.()
+    const own = slots?.()
     const places = [...list.value.children].map((row, at) => {
       const { top, height } = row.getBoundingClientRect()
-      return { top, height, depth: levels?.[at] ?? 0 }
+      return { top, height, depth: levels?.[at] ?? 0, slot: own?.[at] }
     })
-    const own = places[from]
-    if (!own) return
+    const lifted = places[from]
+    if (!lifted) return
     const { pointerId: pointer, clientX: x, clientY: y } = event
     const scroller = scrollerOf(list.value)
-    const rows = rowDrag(places, from, !!depths)
+    const rows = rowDrag(places, from, !!depths && !slots)
     const { top } = list.value.getBoundingClientRect()
     const scrolled = scroller?.scrollTop ?? 0
     hold = {
       pointer,
       rows,
       list: top,
-      top: own.top,
-      height: own.height,
+      top: lifted.top,
+      height: lifted.height,
       y,
       now: { x, y },
       scroller,
       scrolled,
       frame: 0
     }
-    drag.value = { from, dy: 0, landing: rows.landing(own.top, performance.now()) }
+    drag.value = { from, dy: 0, landing: rows.landing(lifted.top, performance.now()) }
     held(true)
     hold.frame = requestAnimationFrame(roll)
   }

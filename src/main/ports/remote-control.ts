@@ -44,6 +44,7 @@ import type {
   RemotePullSessions,
   RemoteWaiting
 } from '../../shared/remote/pulls'
+import type { RemoteRanked, RemoteRanking } from '../../shared/remote/ranking'
 import type { RemoteUpdate } from '../../shared/remote/update'
 import type { Logger } from './logger'
 import type { WriteFailure } from './write-failure'
@@ -110,7 +111,7 @@ export interface RemotePages {
   /** Ob die Chats eines Projekts welche anlegen dürfen; braucht das Recht, Freigaben zu erteilen. */
   allow(order: RemotePageOrder, authorized: () => boolean): Promise<RemotePageDone>
 }
-/** Die Pull Requests der offenen Projekte (remote-control/12). Ändern lassen sich nur die Übergabe an den Autopiloten und ihre eigene Ordnung. */
+/** Die Pull Requests der offenen Projekte (remote-control/12). Ändern lassen sich nur die Übergabe an den Autopiloten, ihre eigene Ordnung und die Rangfolge der Features. */
 export interface RemotePulls {
   /** Ob eine Erweiterung sie anbietet; ohne sie gibt es den Bereich auf dem Handy nicht. */
   available(): boolean
@@ -133,6 +134,8 @@ export interface RemotePulls {
   hand(input: RemoteHandover, authorized: () => boolean): Promise<RemoteHanded>
   /** Setzt ihn im eigenen Baum an eine andere Stelle (318); braucht das Recht zu steuern. */
   arrange(input: RemoteArrangement, authorized: () => boolean): Promise<RemoteArranged>
+  /** Ordnet Epics und Features in der Konfiguration des Boards (327); braucht dasselbe Recht. */
+  rank(input: RemoteRanking, authorized: () => boolean): Promise<RemoteRanked>
 }
 /** Die Inbox der offenen Projekte (remote-control/80). Lesen darf sie jedes gekoppelte Gerät; schreiben braucht das Recht zu starten. */
 export interface RemoteInbox {

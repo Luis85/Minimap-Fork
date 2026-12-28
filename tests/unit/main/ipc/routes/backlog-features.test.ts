@@ -37,7 +37,7 @@ it('nennt Epics und Features in der Rangfolge des Boards, auch ein Epic ohne Ein
   const { epics, features } = await setup().list()
   expect(epics).toEqual([
     { id: 'bau', title: 'Bauen' },
-    { id: 'unbekannt', title: 'unbekannt' }
+    { id: 'unbekannt', title: 'unbekannt', fixed: true }
   ])
   expect(features.map(({ id, epic, sunset }) => [id, epic, sunset])).toEqual([
     ['suche', 'bau', undefined],

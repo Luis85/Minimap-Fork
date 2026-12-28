@@ -11,7 +11,7 @@ const t = useRemoteText()
 
 <template>
   <div class="mx-3 my-1 flex items-center gap-1 rounded-lg bg-elevated py-1 pl-3">
-    <span class="line-clamp-2 min-w-0 flex-1 text-sm wrap-anywhere" role="status">{{ text }}</span>
+    <span class="line-clamp-4 min-w-0 flex-1 text-sm wrap-anywhere" role="status">{{ text }}</span>
     <UButton v-if="undoable" class="flex-none" color="neutral" variant="outline" @click="$emit('undo')">{{
       t.pulls.order.undo
     }}</UButton>

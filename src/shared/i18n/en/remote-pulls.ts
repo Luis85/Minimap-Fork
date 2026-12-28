@@ -37,7 +37,14 @@ export const remotePulls: typeof german = {
     work: 'In progress',
     besides: 'Also in progress',
     tickets: { open: 'Open', built: 'Built, to verify', human: 'Waiting for a person' },
-    affected: 'Affected by'
+    affected: 'Affected by',
+    ranked: 'Priority changed. It also applies on the computer and to the Autopilot.',
+    fixed: 'Dragging works in “My order”.',
+    refused: {
+      gone: 'This can no longer be reordered here.',
+      changed: 'Something changed on the computer in the meantime. The priority stayed as it was.',
+      failed: 'Priority not saved.'
+    }
   },
   /** `short` steht im Knopf, `name` in der Auswahl. */
   sorts: {

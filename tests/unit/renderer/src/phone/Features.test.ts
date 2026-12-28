@@ -72,7 +72,8 @@ describe('Umschalter', () => {
     const names = () => page.findAll('.master .chips select').map((one) => one.attributes('aria-label'))
     expect(names()).toEqual(['Ansicht', 'Sortierung'])
     expect(page.findAll('.master select[aria-label="Sortierung"] option').map((one) => one.text())).toEqual([
-      'Letzte Aktivität'
+      'Letzte Aktivität',
+      'Meine Reihenfolge'
     ])
     page.unmount()
     const again = await openPage()
@@ -282,5 +283,135 @@ describe('Ein geöffnetes Feature (326)', () => {
     await click(page, 'Zurück')
     await begin('.master')
     expect(page.get('.view h1').text()).toBe('Neue Session')
+  })
+})
+
+describe('Rangfolge (327)', () => {
+  const rows = (page: VueWrapper) => page.findAll('.master ul > li:not([data-slot=gap])')
+  const ranked = () => computer.sent.filter(({ path }) => path === remotePaths.rank).map(({ body }) => body)
+  const note = (page: VueWrapper) => page.find('.master [role=status].line-clamp-4')
+  const word = 'Rangfolge geändert. Gilt auch am Rechner und für den Autopiloten.'
+  const finger = (type: string, clientY: number) =>
+    new PointerEvent(type, {
+      ...{ bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, pointerType: 'touch', clientX: 100 },
+      clientY
+    })
+  /** Zieht die Zeile mit diesem Titel auf die Höhe der Zeile `to`; jede ist 60 px hoch. */
+  async function pullTo(page: VueWrapper, title: string, to: number): Promise<void> {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const at = rows(page).findIndex(({ element }) => element === this)
+      return at < 0 ? new DOMRect(0, 0, 390, 900) : new DOMRect(0, at * 60, 390, 60)
+    })
+    const from = titles(page).indexOf(title)
+    rowOf(page, title).element.dispatchEvent(finger('pointerdown', from * 60 + 30))
+    await vi.advanceTimersByTimeAsync(500)
+    document.dispatchEvent(finger('pointermove', to * 60 + 30))
+    document.dispatchEvent(finger('pointerup', to * 60 + 30))
+    await settle()
+    vi.restoreAllMocks()
+  }
+  async function own(control = true): Promise<VueWrapper> {
+    narrow()
+    computer.state.control = control
+    const page = await features()
+    await page.get('.master select[aria-label="Sortierung"]').setValue('own')
+    await settle()
+    return page
+  }
+  const menuOf = async (page: VueWrapper, at: string, title: string): Promise<HTMLElement[]> => {
+    const menu = page.find(`${at} [aria-label="Aktionen: ${title}"]`)
+    if (!menu.exists()) return []
+    await menu.trigger('pointerdown', { button: 0, pointerType: 'mouse' })
+    await menu.trigger('click')
+    await settle()
+    return [...document.querySelectorAll<HTMLElement>('[role=menuitem]')]
+  }
+
+  it('zieht ein Feature in seinem Epic, sagt, für wen es gilt, und nimmt es zurück', async () => {
+    const page = await own()
+    expect(titles(page)).toEqual(['Bau', 'Export', 'Suche', 'Still', 'Übergreifend', 'groß', 'Ohne Epic', 'Frei'])
+    await pullTo(page, 'Suche', 0)
+    expect(titles(page).slice(0, 3)).toEqual(['Bau', 'Suche', 'Export'])
+    const move = { project: 'offen minimap', kind: 'feature', id: 'Suche' }
+    expect(ranked()).toEqual([{ ...move, spot: { how: 'before', at: 'Export' }, revision: 'r1' }])
+    expect(note(page).text()).toBe(word)
+    await click(page, 'Rückgängig')
+    expect(titles(page).slice(0, 3)).toEqual(['Bau', 'Export', 'Suche'])
+    expect(ranked().at(-1)).toEqual({ ...move, spot: { how: 'back' }, revision: 'r2' })
+    expect(note(page).text()).toBe('Rückgängig gemacht')
+  })
+
+  it('zieht ein Epic mit allem darunter zwischen Epics, nie unter „Übergreifend“', async () => {
+    const page = await own()
+    await pullTo(page, 'Bau', 9)
+    expect(titles(page)).toEqual(['Still', 'Bau', 'Export', 'Suche', 'Übergreifend', 'groß', 'Ohne Epic', 'Frei'])
+    expect(ranked()).toMatchObject([{ kind: 'epic', id: 'Bau', spot: { how: 'after', at: 'Still' } }])
+  })
+
+  it('hebt „Übergreifend“, „Ohne Epic“, was darunter steht und Arbeit unter einem Feature nicht an', async () => {
+    const page = await own()
+    await unfold(page, 'Export')
+    for (const title of ['Übergreifend', 'groß', 'Ohne Epic', 'Frei', 'csv']) await pullTo(page, title, 1)
+    expect(ranked()).toEqual([])
+    expect(note(page).exists()).toBe(false)
+  })
+
+  it('überschreibt nichts, was sich am Rechner änderte, und zeigt danach dessen Rangfolge; auch bei „Rückgängig“', async () => {
+    const page = await own()
+    computer.ranks.revision = 7
+    computer.board.features = computer.board.features!.toReversed()
+    await pullTo(page, 'Suche', 0)
+    expect(note(page).text()).toMatch(/^Am Rechner hat sich inzwischen etwas geändert/)
+    expect(titles(page).slice(0, 3)).toEqual(['Bau', 'Suche', 'Export'])
+    expect(page.findAll('button').some((one) => one.text() === 'Rückgängig')).toBe(false)
+    await pullTo(page, 'Export', 0)
+    expect(note(page).text()).toBe(word)
+    computer.ranks.revision = 20
+    await click(page, 'Rückgängig')
+    expect(note(page).text()).toMatch(/^Am Rechner hat sich inzwischen etwas geändert/)
+    expect(titles(page).slice(0, 3)).toEqual(['Bau', 'Export', 'Suche'])
+  })
+
+  it('ist ohne das Recht zu steuern nur zu lesen', async () => {
+    const page = await own(false)
+    await pullTo(page, 'Suche', 0)
+    expect(ranked()).toEqual([])
+    expect(await menuOf(page, '.master', 'Suche')).toEqual([])
+  })
+
+  it('bietet „Nach ganz oben“ an Feature und Epic, aus jeder Sortierung; danach ist die Rangfolge zu sehen', async () => {
+    const page = await own()
+    const words = async (title: string) => (await menuOf(page, '.master', title)).map((one) => one.textContent?.trim())
+    expect(await words('Bau')).toEqual([])
+    expect(await words('Export')).toEqual([])
+    await page.get('.master select[aria-label="Sortierung"]').setValue('activity')
+    await settle()
+    const [top, ...rest] = await menuOf(page, '.master', 'Still')
+    expect([top?.textContent?.trim(), rest.length]).toEqual(['Nach ganz oben', 0])
+    top!.click()
+    await settle()
+    expect(titles(page).slice(0, 2)).toEqual(['Still', 'Bau'])
+    expect(page.get<HTMLSelectElement>('.master select[aria-label="Sortierung"]').element.value).toBe('own')
+    await click(page, 'Rückgängig')
+    expect(page.get<HTMLSelectElement>('.master select[aria-label="Sortierung"]').element.value).toBe('activity')
+  })
+
+  it('bietet es auch am geöffneten Feature und sagt es dort', async () => {
+    const page = await own()
+    await tap(page, 'Suche')
+    const [top] = await menuOf(page, '.view', 'Suche')
+    top!.click()
+    await settle()
+    expect(page.get('.view [role=status].line-clamp-4').text()).toBe(word)
+    expect(ranked()).toMatchObject([{ id: 'Suche', spot: { how: 'top' } }])
+  })
+
+  it('sagt nach langem Druck in „Letzte Aktivität“, wo Ziehen geht', async () => {
+    const page = await own()
+    await page.get('.master select[aria-label="Sortierung"]').setValue('activity')
+    await settle()
+    await pullTo(page, 'Suche', 0)
+    expect(note(page).text()).toBe('Ziehen geht in „Meine Reihenfolge“.')
+    expect(ranked()).toEqual([])
   })
 })

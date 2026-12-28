@@ -26,9 +26,12 @@ const views = computed(() => {
     { value: 'features' as const, name: features }
   ]
 })
-/** Die Features ordnet vorerst nur die letzte Aktivität; „Nach Aufbau“ gibt es dort nie. */
+/** „Nach Aufbau“ gibt es für Features nicht. */
 const sorts = computed(() =>
-  (filter.value.view ? (['activity'] as const) : treeSorts).map((value) => ({ value, ...t.value.pulls.sorts[value] }))
+  (filter.value.view ? (['activity', 'own'] as const) : treeSorts).map((value) => ({
+    value,
+    ...t.value.pulls.sorts[value]
+  }))
 )
 /** Was vorkommt, und was gewählt ist, auch wenn es inzwischen nicht mehr vorkommt. */
 const stages = computed(() => {
@@ -44,9 +47,9 @@ const change = (part: Partial<PullFilter>): void => void (filter.value = { ...fi
   <ListBar
     :sorts="sorts"
     :waiting="isDone(filter) ? 0 : waiting"
-    :sort="filter.view ? 'activity' : filter.sort"
+    :sort="filter.view && filter.sort !== 'own' ? 'activity' : filter.sort"
     :on="!!filter.waiting"
-    @update:sort="filter.view || change({ sort: $event })"
+    @update:sort="change({ sort: $event })"
     @update:on="change({ waiting: $event || undefined })"
   >
     <template #first>

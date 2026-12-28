@@ -204,6 +204,7 @@ const WITHOUT_TOOL = [
   'remote.input',
   'remote.projects',
   'remote.arrange-pull',
+  'remote.rank-backlog',
   'git.working-state',
   'git.history',
   'git.show-commit',

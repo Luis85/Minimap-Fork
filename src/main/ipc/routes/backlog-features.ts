@@ -6,7 +6,7 @@ import { unlistedEpicIds } from '../../../shared/workflow/epics'
 import type { Ticket, WorkflowConfig, WorkflowSnapshot } from '../../../shared/workflow/model'
 import { priorityOrder } from '../../../shared/workflow/priority'
 import type { BacklogBoard, BacklogFeatures, FeatureTickets } from '../../ports/backlog-features'
-import { workflowConfigOf } from '../../workflow'
+import { backlogRanking, revisedConfig } from '../../workflow'
 import type { WorkflowParts } from './workflow'
 
 /** Die Handyseite fragt alle 15 Sekunden; eine Zahl offener Tickets darf älter sein (313). */
@@ -25,7 +25,7 @@ function groupOf(ticket: Ticket, config: WorkflowConfig): keyof FeatureTickets |
   return isReviewColumn(column, config) ? 'built' : 'open'
 }
 
-function counted({ tickets, features }: WorkflowSnapshot, config: WorkflowConfig): BacklogBoard {
+function counted({ tickets, features }: WorkflowSnapshot, config: WorkflowConfig): Omit<BacklogBoard, 'revision'> {
   const found = new Map(
     features.map(({ id, sessions }) => [
       id,
@@ -42,7 +42,7 @@ function counted({ tickets, features }: WorkflowSnapshot, config: WorkflowConfig
   return {
     epics: [
       ...config.epics.map(({ id, title }) => ({ id, title })),
-      ...unlistedEpicIds(features, config.epics).map((id) => ({ id, title: id }))
+      ...unlistedEpicIds(features, config.epics).map((id) => ({ id, title: id, fixed: true as const }))
     ],
     // „Ohne Feature“ ist keines: Was dort liegt, steht nur unter „Arbeit“.
     features: priorityOrder(features, config).flatMap(({ id, title, description, epic, sunset, withoutFeature }) =>
@@ -61,15 +61,23 @@ function counted({ tickets, features }: WorkflowSnapshot, config: WorkflowConfig
 }
 
 export function backlogFeatures(
-  parts: Pick<WorkflowParts, 'board' | 'boardConfig' | 'files'>,
+  parts: Pick<WorkflowParts, 'board' | 'boardConfig' | 'files' | 'appFiles'>,
   now: () => number
 ): BacklogFeatures {
-  const memory = shortMemory<BacklogBoard>(() => FRESH_MS, now)
+  const readAfresh = () => shortMemory<BacklogBoard>(() => FRESH_MS, now)
+  let memory = readAfresh()
+  const rank = backlogRanking(parts)
   return {
     read: (root) =>
       memory(root, async () => {
-        const config = await workflowConfigOf(parts, root)
-        return counted(await parts.board.read(root, config.root), config)
-      })
+        const { config, revision } = await revisedConfig(parts, root)
+        return { ...counted(await parts.board.read(root, config.root), config), revision }
+      }),
+    async rank(root, order, authorized) {
+      const done = await rank(root, order, authorized)
+      // Auch nach einer Ablehnung: Dann war der Stand, den das Handy kennt, zu alt.
+      memory = readAfresh()
+      return done
+    }
   }
 }

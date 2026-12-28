@@ -5,6 +5,7 @@
 import * as v from 'valibot'
 import type { HandoverRefusal } from '../../../../shared/pull-request-handover'
 import { remoteItems, remotePaths } from '../../../../shared/remote'
+import { remoteRanked, type RankingRefusal, type RemoteRanking } from '../../../../shared/remote/ranking'
 import {
   remoteArranged,
   remoteHanded,
@@ -75,6 +76,20 @@ export async function handOver(send: Send, order: RemoteHandover): Promise<Hando
 
 /** `forbidden`: Dem Gerät fehlt das Recht. `uncertain`: Ob es gespeichert ist, zeigt erst die nächste Liste. */
 export type NotArranged = ArrangementRefusal | 'forbidden' | 'uncertain'
+
+export type NotRanked = RankingRefusal | 'forbidden' | 'uncertain'
+
+/** Ordnet ein Epic oder Feature am Rechner; gespeichert nennt er den Stand danach. */
+export async function rankBacklog(
+  send: Send,
+  order: RemoteRanking
+): Promise<{ revision: string } | { reason: NotRanked }> {
+  const answer = await send(remotePaths.rank, order)
+  if ('status' in answer && answer.status === 403) return { reason: 'forbidden' }
+  const done = await read(remoteRanked, answer)
+  if (!('reason' in done)) return done
+  return { reason: done.reason === 'offline' ? 'uncertain' : done.reason }
+}
 
 /** Setzt ihn am Rechner an eine andere Stelle; ohne Rückgabe ist es gespeichert. */
 export async function arrangePull(send: Send, order: RemoteArrangement): Promise<NotArranged | undefined> {

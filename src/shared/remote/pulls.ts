@@ -53,7 +53,13 @@ const remoteFeature = v.object({
   quietMs: ago
 })
 export type RemoteFeature = v.InferOutput<typeof remoteFeature>
-const remoteEpic = v.object({ id: v.string(), project: v.string(), title: v.string() })
+const remoteEpic = v.object({
+  id: v.string(),
+  project: v.string(),
+  title: v.string(),
+  /** Es lässt sich nicht ordnen (327). */
+  fixed: v.exactOptional(v.literal(true))
+})
 export type RemoteEpic = v.InferOutput<typeof remoteEpic>
 
 export const remotePullList = v.object({
@@ -71,6 +77,8 @@ export const remotePullList = v.object({
       problem: v.optional(v.picklist(['busy', ...syncProblems])),
       fetchedMs: ago,
       fetchFailed: v.optional(v.literal(true)),
+      /** Womit sich Epics und Features dieses Projekts ordnen lassen (327); nur mit ihnen zusammen. */
+      ranking: v.exactOptional(v.object({ project: v.string(), revision: v.string() })),
       /** Nur bei Erledigtem: ab welcher Stelle es weitergeht; fehlt am Ende. */
       next: v.optional(pastFrom)
     })

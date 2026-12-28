@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
 import { remoteAction, remoteCommand, remoteStart, remoteTerminalKey, remoteTerminalText } from '../remote'
 import { pastFrom, remoteArrangement } from '../remote/pulls'
+import { remoteRanking } from '../remote/ranking'
 
 const profile = v.strictObject({})
 const session = sessionIdSchema
@@ -57,6 +58,7 @@ export const deviceInputs = Object.freeze({
   }),
   'pull-requests.inspect': v.strictObject({ project, id: project }),
   'remote.arrange-pull': v.strictObject({ project, ...remoteArrangement.entries }),
+  'remote.rank-backlog': remoteRanking,
   'remote.screen': one,
   'remote.input': terminalInput,
   'sessions.answer': v.pipe(

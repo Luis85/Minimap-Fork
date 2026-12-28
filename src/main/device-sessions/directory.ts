@@ -397,7 +397,7 @@ export function directory(
         type === 'session' ? !!(await checked(id, remote.allowed)) : !!(await projects.checked(id)),
       projects: projects.visible
     },
-    pulls: { backend: createPullBackend(pulls, pullSessions, projects), available: pulls.available },
+    pulls: { backend: createPullBackend(pulls, pullSessions, projects, sources.features), available: pulls.available },
     async isHeld(id) {
       const target = targetOf(id)
       return !!target && pullSessions.isHeld(target)

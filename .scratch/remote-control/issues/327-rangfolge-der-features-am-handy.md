@@ -48,3 +48,9 @@ Ansicht „Features“ (`prototype/backlog-konzept/features.md`), vom Nutzer am 
 - 27.12.2026, Feedback: Entscheidung der Projektleitung nötig. Vorschlag: Die Änderung bleibt uncommittet wie beim Ordnen am Rechner; der Hinweis nach dem Ablegen macht sie sichtbar.
 - 27.12.2026, Feedback: Laut Konzept der letzte Schritt.
 - 27.12.2026, Projektleitung: Freigegeben, als letzter Schritt. **Regel:** Die Änderung an `.minimap/workflow.json` bleibt uncommittet, wie beim Ordnen am Rechner. Es gibt keinen automatischen Commit oder Push; der Hinweis nach dem Ablegen macht sie sichtbar. Das widerspricht 265 nicht, weil hier der Mensch ordnet und kein Agent.
+- 28.12.2026, Umsetzung: Gebaut, noch nicht gepusht; Kriterien hake ich nach grüner CI ab. Bild: `bilder/327-rangfolge.png` (Rangfolge, beim Ziehen, danach, Englisch bei 320 px).
+  - **Schreiben:** neue Geräteoperation `remote.rank-backlog` mit dem Recht „Steuern“, demselben Zugriff wie „Workflow konfigurieren“ am Rechner. Sie nutzt `priority-moves.ts` und das Speichern des Boards. Die Änderung an `.minimap/workflow.json` bleibt uncommittet.
+  - **Nichts überschreiben:** Jeder Schritt nennt den Stand der Konfiguration, den das Handy sah. Hat sich irgendetwas daran geändert, auch nur eine Spalte, schreibt der Rechner nichts, und das Handy sagt es. „Rückgängig“ gilt nur für den letzten Schritt und nur, solange niemand danach etwas änderte.
+  - **Sortierung:** „Meine Reihenfolge“ gibt es jetzt auch bei den Features; die Wahl teilen sich beide Ansichten. In „Letzte Aktivität“ sagt ein langer Druck, wo Ziehen geht. „Nach ganz oben“ geht aus beiden und zeigt danach die Rangfolge.
+  - **Nicht zu ordnen:** „Übergreifend“, „Ohne Epic“ samt den Features darin, Arbeit, und Epics ohne Eintrag in der Konfiguration samt ihren Features, wie am Rechner.
+  - **Grenze:** Eine Änderung am Rechner steht am Handy nach höchstens rund einer Minute da. Wer vorher zieht, bekommt die Meldung und sieht dann den neuen Stand.

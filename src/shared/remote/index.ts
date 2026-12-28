@@ -51,6 +51,8 @@ export const remotePaths = {
   handover: '/handover',
   /** Ein Pull Request kommt im Backlog an eine andere Stelle. */
   arrange: '/arrange',
+  /** Ein Epic oder ein Feature kommt in der Rangfolge des Boards an eine andere Stelle. */
+  rank: '/rank',
   /** Die Unterhaltungen lesen; was jemand darin tut, geht an dieselbe Adresse. */
   inbox: '/inbox',
   /** Ebenso die Agenten der Projekte. */

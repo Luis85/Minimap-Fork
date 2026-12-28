@@ -220,7 +220,8 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'remote.screen',
       'remote.input',
       'remote.projects',
-      'remote.arrange-pull'
+      'remote.arrange-pull',
+      'remote.rank-backlog'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })

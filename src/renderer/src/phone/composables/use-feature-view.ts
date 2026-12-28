@@ -8,7 +8,8 @@ import {
   foldedFeatures,
   needingFeatures,
   toggledLine,
-  toggledRest
+  toggledRest,
+  type FeatureSort
 } from '../pulls/feature-tree'
 import type { PullFilter } from '../pulls/pull-list'
 import type { TreeFolds } from '../tree-list'
@@ -33,8 +34,10 @@ export function useFeatureView(
     get: () => filter.value.featureFolds,
     set: (featureFolds: TreeFolds) => void (filter.value = { ...filter.value, featureFolds })
   })
+  /** „Nach Aufbau“ gibt es hier nicht. */
+  const sort = (): FeatureSort => (filter.value.sort === 'own' ? 'own' : 'activity')
   return {
-    lines: computed(() => backlog.value && featureLines(backlog.value, marks.value, filter.value.waiting)),
+    lines: computed(() => backlog.value && featureLines(backlog.value, marks.value, filter.value.waiting, sort())),
     needing: computed(() => (backlog.value ? needingFeatures(backlog.value).length : 0)),
     folded: computed(() => (backlog.value ? featureFoldState(backlog.value, marks.value) : 'none')),
     foldAll: (): void => void (backlog.value && (marks.value = foldedFeatures(backlog.value, marks.value))),

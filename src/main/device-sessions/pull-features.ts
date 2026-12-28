@@ -10,6 +10,9 @@ import type { pullSessionAccess } from './pull-sessions'
 import type { NativeItem } from './sources'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
+/** `revision`: der Stand der Konfiguration, zu dem die Rangfolge gehört. */
+export type ListedFeatures = Required<Pick<RemotePullList, 'epics' | 'features'>> & { revision: string }
+
 interface FeatureParts {
   board: BacklogFeatures | undefined
   remote: Pick<ReturnType<typeof remoteSessions>, 'collect'>
@@ -50,9 +53,13 @@ export function pullFeatures({ board, remote, looseIn, chatAt, knownId, now }: F
   return async (
     { path, name: project }: OpenEnvironment,
     rows: readonly RemotePull[]
-  ): Promise<Required<Pick<RemotePullList, 'epics' | 'features'>> | undefined> => {
+  ): Promise<ListedFeatures | undefined> => {
     if (!board) return undefined
-    const [{ epics, features }, loose, all] = await Promise.all([board.read(path), looseIn(path), remote.collect(path)])
+    const [{ epics, features, revision }, loose, all] = await Promise.all([
+      board.read(path),
+      looseIn(path),
+      remote.collect(path)
+    ])
     const named = new Set(rows.flatMap((row) => row.features ?? []))
     const everyone = [...all.values()]
     const found = features.flatMap((feature): RemoteFeature[] => {
@@ -77,6 +84,6 @@ export function pullFeatures({ board, remote, looseIn, chatAt, knownId, now }: F
         }
       ]
     })
-    return { epics: epics.map((one) => ({ ...one, project })), features: found }
+    return { epics: epics.map((one) => ({ ...one, project })), features: found, revision }
   }
 }

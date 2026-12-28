@@ -21,10 +21,13 @@ const props = defineProps<{
   epic: string | undefined
   /** `across`: an vier und mehr Features, auch an diesem. */
   work: Record<'yours' | 'other' | 'across', RemotePull[]>
+  /** Es kann in der Rangfolge ganz nach oben. */
+  rises: boolean
   /** Seine letzten Chats. */
   chats: RemoteRow[]
 }>()
-defineEmits<{ back: []; chat: [row: RemoteRow]; pull: [pull: RemotePull] }>()
+defineEmits<{ back: []; top: []; chat: [row: RemoteRow]; pull: [pull: RemotePull] }>()
+defineSlots<{ note?(): unknown }>()
 const t = useRemoteText()
 const messages = usePrMessages()
 const words = computed(() => t.value.pulls.features)
@@ -48,7 +51,7 @@ const tickets = computed(() =>
       <ScreenTop :title="feature.title" whole @back="$emit('back')">
         <span class="flex-none">{{ words.one }}</span>
         <span v-if="epic" class="min-w-0 truncate">{{ epic }}</span>
-        <template #end><FeatureMenu :feature="feature" /></template>
+        <template #end><FeatureMenu :one="feature" :rises="rises" @top="$emit('top')" /></template>
       </ScreenTop>
     </template>
     <ScreenContent :steady="feature">
@@ -75,5 +78,6 @@ const tickets = computed(() =>
         <p class="m-0 wrap-anywhere">{{ feature.text }}</p>
       </section>
     </ScreenContent>
+    <template #footer><slot name="note" /></template>
   </ScreenView>
 </template>

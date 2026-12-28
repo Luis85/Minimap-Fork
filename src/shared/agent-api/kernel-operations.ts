@@ -38,6 +38,7 @@ import {
 } from './operations/native-preflight'
 import { remoteProjectsOperation as remoteProjects } from './operations/remote-projects'
 import { remoteArrangePull } from './operations/remote-arrange-pull'
+import { remoteRankBacklog } from './operations/remote-rank-backlog'
 import { remoteScreen, remoteInput } from './operations/remote-terminal'
 import { sessionsStart, sessionsEnd, sessionsRename } from './operations/manage-sessions'
 import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from './operations/read-sessions'
@@ -379,7 +380,8 @@ export const KERNEL_OPERATIONS = [
   remoteScreen,
   remoteInput,
   remoteProjects,
-  remoteArrangePull
+  remoteArrangePull,
+  remoteRankBacklog
 ] as const satisfies readonly AgentOperation[]
 
 export type KernelOperations = typeof KERNEL_OPERATIONS

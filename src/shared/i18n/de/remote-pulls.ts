@@ -46,7 +46,15 @@ export const remotePulls = {
     besides: 'Außerdem in Arbeit',
     tickets: { open: 'Offen', built: 'Gebaut, zur Prüfung', human: 'Warten auf einen Menschen' },
     /** Arbeit an vier und mehr Features, auch an diesem. */
-    affected: 'Betroffen von'
+    affected: 'Betroffen von',
+    /** Nach dem Umstellen (327). */
+    ranked: 'Rangfolge geändert. Gilt auch am Rechner und für den Autopiloten.',
+    fixed: 'Ziehen geht in „Meine Reihenfolge“.',
+    refused: {
+      gone: 'Das lässt sich hier nicht mehr ordnen.',
+      changed: 'Am Rechner hat sich inzwischen etwas geändert. Die Rangfolge blieb, wie sie war.',
+      failed: 'Rangfolge nicht gespeichert.'
+    }
   },
   /** `short` steht im Knopf, `name` in der Auswahl. */
   sorts: {

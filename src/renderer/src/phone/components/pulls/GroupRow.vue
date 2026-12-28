@@ -17,7 +17,7 @@ const t = useRemoteText()
 const words = computed(() => t.value.pulls.features)
 const title = computed(() => {
   const { of } = props.line
-  return typeof of === 'string' ? words.value[of] : of.epic
+  return typeof of === 'string' ? words.value[of] : of.title
 })
 const count = computed(() =>
   props.line.of === 'across' ? words.value.inWork(props.line.count) : words.value.count(props.line.count)

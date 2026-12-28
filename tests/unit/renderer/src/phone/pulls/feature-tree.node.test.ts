@@ -25,13 +25,13 @@ const feature = (id: string, epic?: string, part: Partial<RemoteFeature> = {}): 
 const epics = ['bau', 'wege', 'still'].map((id) => ({ id, project: 'minimap', title: id }))
 const none: TreeFolds = { shut: [] }
 
-function lines(pulls: RemotePull[], features: RemoteFeature[], marks = none, waiting?: true) {
-  const rows = featureLines(featureBacklog(pulls, epics, features), marks, waiting)
+function lines(pulls: RemotePull[], features: RemoteFeature[], marks = none, waiting?: true, sort?: 'own') {
+  const rows = featureLines(featureBacklog(pulls, epics, features), marks, waiting, sort)
   return rows.map((row) => {
     const { item, depth, shut } = row
     const name =
       item.kind === 'group'
-        ? `${typeof item.of === 'string' ? item.of : item.of.epic} (${item.count})`
+        ? `${typeof item.of === 'string' ? item.of : item.of.title} (${item.count})`
         : item.kind === 'rest'
           ? `${item.shown ? 'weniger' : item.count + ' weitere'}`
           : item.kind === 'pull'
@@ -174,4 +174,19 @@ describe('Zuklappen', () => {
     expect(foldedFeatures(still, none)).toEqual({ shut: ['open:epic/minimap/still'] })
     expect(featureFoldState(featureBacklog([], [], []), none)).toBe('none')
   })
+})
+
+it('stehen in „Meine Reihenfolge“ wie am Rechner, auch dazugeholte an ihrem Platz; Arbeit bleibt nach Aktivität (327)', () => {
+  const features = [feature('a', 'bau'), feature('still', 'bau'), feature('b', 'bau'), feature('c', 'wege')]
+  const pulls = [
+    pull('alt', ['a'], { quietMs: 9 }),
+    pull('neu', ['a'], { quietMs: 8 }),
+    pull('q', ['b'], { quietMs: 5 }),
+    pull('r', ['c'], { quietMs: 1 }),
+    pull('s', ['a', 'b', 'c', 'still'], { quietMs: 0 })
+  ]
+  const marks = { shut: ['more:epic/minimap/bau', 'open:feature/minimap/a'] }
+  expect(lines(pulls, features, marks, undefined, 'own')).toEqual([
+    ...['bau (3)', '-a', '--neu', '--alt', '-still', '-b zu', '-weniger', 'wege (1)', '-c zu', 'across (1)', '-s an 4']
+  ])
 })

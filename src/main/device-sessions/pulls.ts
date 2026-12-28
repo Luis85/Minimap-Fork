@@ -22,10 +22,10 @@ import type { PullOrder } from '../ports/pull-order'
 import { moved, openAbove, type OwnOrder } from '../../shared/remote/own-order'
 import type { RemotePulls } from '../ports/remote-control'
 import type { OpenEnvironment } from '../ports/window-registry'
+import type { ListedFeatures } from './pull-features'
 import type { PullHandover, PullViews } from './sources'
 import type { remoteSessions } from './visible-sessions'
 
-type PullFeatures = Required<Pick<RemotePullList, 'epics' | 'features'>>
 type Listed = Awaited<ReturnType<PullViews['list']>>
 type ProjectRow = Awaited<ReturnType<RemotePulls['list']>>['projects'][number]
 
@@ -43,7 +43,7 @@ interface PullsParts {
   chatsOn: (root: AbsolutePath) => Promise<PullChats>
   /** Die Epics und Features einer Arbeitskopie; `undefined`, wenn sie sich nicht lesen lassen. */
   featuresIn?:
-    | ((environment: OpenEnvironment, rows: readonly RemotePull[]) => Promise<PullFeatures | undefined>)
+    | ((environment: OpenEnvironment, rows: readonly RemotePull[]) => Promise<ListedFeatures | undefined>)
     | undefined
   /** Die eigene Ordnung je Projekt. */
   own: PullOrder
@@ -208,8 +208,8 @@ export function remotePulls(parts: PullsParts) {
     }
   }
 
-  /** Die Liste einer Arbeitskopie. */
-  async function listAt(path: AbsolutePath, name: string, withFeatures?: true): Promise<RemotePullList> {
+  /** Die Liste einer Arbeitskopie. `withFeatures`: dazu ihre Features, und unter welcher Kennung sich das Projekt ordnen lässt. */
+  async function listAt(path: AbsolutePath, name: string, withFeatures?: { project: string }): Promise<RemotePullList> {
     const offer = source()
     if (!offer || !current() || !remote.isOpen(path)) return nothing()
     const listed = await readList(offer, path)
@@ -234,13 +234,19 @@ export function remotePulls(parts: PullsParts) {
       return { ...row, ...(chat && { chat }), ...(under && { under }), ...(place !== undefined && { place }) }
     })
     const sorted = withFeatures && (await featuresIn?.({ path, name }, rows).catch(() => undefined))
+    const { revision, ...board } = sorted ?? {}
     if (!current() || !source() || !remote.isOpen(path)) return nothing()
     Object.assign(copyOf(path, project), { listed: known, unread: false })
     return {
       rows,
-      ...sorted,
+      ...board,
       branches: branches.map((branch) => branchRow(name, branch, now())),
-      projects: [projectRow(name, listed.value)]
+      projects: [
+        {
+          ...projectRow(name, listed.value),
+          ...(withFeatures && revision !== undefined && { ranking: { ...withFeatures, revision } })
+        }
+      ]
     }
   }
 
@@ -394,7 +400,7 @@ export function remotePulls(parts: PullsParts) {
     targetOf,
     at,
     /** Zeigt jemand die Liste, holt der Rechner für sie Neues. */
-    listAt(root: AbsolutePath, name: string, withFeatures?: true) {
+    listAt(root: AbsolutePath, name: string, withFeatures?: { project: string }) {
       refresh([root])
       return listAt(root, name, withFeatures)
     },

@@ -10,6 +10,8 @@ interface RowPlace {
   height: number
   /** 0 für die oberste Ebene, wie überall in einer flachen Liste. */
   depth: number
+  /** Hat die Gezogene einen, findet sie nur neben Zeilen mit demselben Platz (327). */
+  slot?: string | undefined
 }
 
 /** `before` und `after`: neben der Zeile `at`, auf ihrer Ebene. `into`: unter ihr, zuoberst. */
@@ -93,7 +95,24 @@ export function rowDrag(places: readonly RowPlace[], from: number, nests: boolea
     if (now - aim.since >= DWELL_MS) into = over
   }
 
+  /** Neben ihresgleichen: vor jeder davon, oder hinter der letzten mit allem, was unter der steht. */
+  const stops = rest.flatMap(({ at }, gap): { gap: number; spot: RowSpot }[] =>
+    own.slot !== undefined && places[at]?.slot === own.slot ? [{ gap, spot: { how: 'before', at } }] : []
+  )
+  const last = stops.at(-1)
+  if (last) {
+    const depth = rest[last.gap]?.depth ?? 0
+    const below = rest.findIndex((row, gap) => gap > last.gap && row.depth <= depth)
+    stops.push({ gap: below < 0 ? rest.length : below, spot: { how: 'after', at: last.spot.at } })
+  }
+  function amongOwn(top: number): Landing {
+    const away = ({ gap }: { gap: number }): number => Math.abs(edge(gap) - top)
+    const best = stops.toSorted((a, b) => away(a) - away(b))[0]
+    return !best || best.gap === home.gap ? home : { ...home, ...best }
+  }
+
   function between(top: number): Landing {
+    if (own.slot !== undefined) return amongOwn(top)
     const gap = edges.reduce((best, one, at) => (Math.abs(one - top) < Math.abs(edge(best) - top) ? at : best), 0)
     // Am alten Platz bleibt sie auf ihrer Ebene; erst deutlich darunter rückt sie heraus.
     if (gap === home.gap && top < edge(gap) + 2 * CALM) return home

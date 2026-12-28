@@ -45,3 +45,4 @@ Ansicht „Features“ (`prototype/backlog-konzept/features.md`), vom Nutzer am 
   - **Chats:** höchstens fünf, wartende zuerst, dann arbeitende. Neu zählt auch ein Chat, an dessen erster Nachricht das Feature hing, denn so beginnt „Chat beginnen“.
   - **Tippen:** Der Name öffnet das Feature, der Pfeil klappt es auf. Vorher klappte beides auf.
   - **Grenzen:** Die Beschreibung ist die kurze aus der `spec.md`, höchstens 600 Zeichen. Die Zahlen sind bis zu 60 s alt.
+  - **Nachtrag:** „Nach ganz oben“ steht seit 327 am Feature (Liste und geöffnet) und am Epic.

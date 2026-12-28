@@ -32,7 +32,7 @@ const shape = () =>
   )
 const onto = () => page.findAll('[data-slot=row-onto]').map((one) => one.text())
 const headings = () => page.findAll('.master h2').map((one) => one.text())
-const note = () => page.find('.master [role=status].line-clamp-2')
+const note = () => page.find('.master [role=status].line-clamp-4')
 async function sortBy(value: string): Promise<void> {
   await page.get('select[aria-label="Sortierung"]').setValue(value)
   await settle()
