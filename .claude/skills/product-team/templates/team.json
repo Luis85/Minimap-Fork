@@ -26,7 +26,8 @@
       "name": "Inbox",
       "aufgabe": "Anlaufstelle des Nutzers: gibt seine Anliegen an die richtige Rolle, holt Antworten und seine Entscheidungen ein. Baut und entscheidet nichts.",
       "vorlage": "inbox",
-      "start": "hier"
+      "start": "hier",
+      "anlaufstelle": true
     },
     {
       "id": "delivery-manager",

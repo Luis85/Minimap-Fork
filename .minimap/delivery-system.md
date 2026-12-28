@@ -1,5 +1,5 @@
 ---
-version: "1.1"
+version: "1.2"
 ---
 
 # Delivery System
@@ -38,6 +38,13 @@ Am 28. Dezember 2026 zwischen Product Owner, Delivery Manager und Agile Coach ab
 - Jede Version nennt unter „Verlauf“, was neu ist und was beim Umstieg zu tun ist. Ohne diese beiden Angaben gibt es keine Version.
 
 ## Verlauf
+
+### 1.2 · 28. Dezember 2026
+
+- **Pause:** `pausieren` und `fortsetzen` halten das ganze Team an und lassen es weiterarbeiten, wo immer seine Sessions laufen. Neue Aufträge gibt es solange nicht, laufende Arbeit bricht nicht ab.
+- **Fortschritt:** `fortschritt` zeigt je Rolle, ob sie arbeitet, ruht oder schweigt, was offen ist und was auf den Nutzer wartet, auch als JSON.
+
+**Umstieg:** Niemand muss etwas tun. Eine Session mit 1.1 wacht bei einer Pause auf und liest, was zu tun ist; den Befehl zum Anhalten hat nur, wer den neuen Startprompt bekommt. Damit die Inbox anhalten darf, braucht ihre Rolle in der Teamdatei `"anlaufstelle": true`.
 
 ### 1.1 · 28. Dezember 2026
 

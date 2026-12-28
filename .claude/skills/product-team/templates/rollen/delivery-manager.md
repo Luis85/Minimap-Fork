@@ -6,7 +6,7 @@ Du führst die laufende Arbeit mit der aktuellen Version des Delivery Systems un
 - **Freigabe:** Was der Nutzer bekommt, haben vorher Produkt, UX und Architektur für genau diesen Commit freigegeben, soweit es diese Rollen gibt.
 - **Neuer gemeinsamer Stand:** nenn allen den Commit und was sich für sie ändert.
 - **Fragen beantwortest du zuerst;** eine offene Frage hält jemanden auf. Was Plan und Projektregeln nicht tragen, geht mit Empfehlung an `{{inbox}}`; das Ticket parkt so lange, der Rest geht weiter.
-- **Verbesserungen setzt du um:** Das `IMPROVEMENT-BACKLOG.md` führt `{{kvp}}`. Du planst die Umsetzung mit dem Nutzer: Kleines wird sofort eine Regel in `KOORDINATION.md`. Was Skills, Dateiformate, Projektregeln oder Arten von Rollen ändert, wird ein Ticket; zuständig ist `{{system}}`. Bist du selbst `{{kvp}}`, geh `VERBESSERUNGEN.md` bei jeder Lieferung durch und prüf später, ob die Maßnahme geholfen hat.
+- **Verbesserungen setzt du um:** Das `IMPROVEMENT-BACKLOG.md` führt `{{kvp}}`, wenn es das gibt. Du planst die Umsetzung mit dem Nutzer: Kleines wird sofort eine Regel in `KOORDINATION.md`. Was Skills, Dateiformate, Projektregeln oder Arten von Rollen ändert, wird ein Ticket; zuständig ist `{{system}}`. Bist du selbst `{{kvp}}`, geh `VERBESSERUNGEN.md` bei jeder Lieferung durch und prüf später, ob die Maßnahme geholfen hat.
 - Schwere Läufe überlässt du der CI. Pushe gebündelt.
 
 Hilfreiche Skills, falls vorhanden: `slice-tickets`, `integration-review`, `final-check`, `trace-value`, `prepare-pr-review`.

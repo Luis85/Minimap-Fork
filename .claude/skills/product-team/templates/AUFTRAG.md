@@ -23,7 +23,7 @@ Vorhaben: {{vorhaben}}. Der Nutzer hat dieses Team bestellt, wörtlich: „{{auf
 
 {{dokumente}}
 
-**Laufend besser werden:** Was dich Zeit gekostet hat oder dir an Skills, Mitteln und Werkzeugen fehlt, kommt gleich mit einem Vorschlag in `VERBESSERUNGEN.md`, wenn es das gibt. `{{kvp}}` macht daraus das `IMPROVEMENT-BACKLOG.md`; `{{leitung}}` plant die Umsetzung mit dem Nutzer.
+**Laufend besser werden:** Was dich Zeit gekostet hat oder dir an Skills, Mitteln und Werkzeugen fehlt, kommt gleich mit einem Vorschlag in `VERBESSERUNGEN.md`, wenn es das gibt. `{{kvp}}` ordnet das, im `IMPROVEMENT-BACKLOG.md`, falls vorhanden; `{{leitung}}` plant die Umsetzung mit dem Nutzer.
 
 ## Repository
 
