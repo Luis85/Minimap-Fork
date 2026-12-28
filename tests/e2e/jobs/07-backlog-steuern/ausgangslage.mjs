@@ -15,6 +15,7 @@ export { agentsFile } from '../../support/start-state.mjs'
 export const scratch = join(project, '.scratch')
 /** Die geteilte Workflow-Konfiguration des Ordners. */
 const minimapDir = join(project, '.minimap')
+const gitDir = join(project, '.git')
 /** Der Basisordner, den Use Case 7 einstellt. */
 export const featuresDir = join(project, 'docs', 'features')
 /** Die lokale Workflow-Konfiguration im Profil. */
@@ -288,6 +289,9 @@ export function useAutopilot(startPage) {
       '---\ndescription: "Erstes Feature."\nautopilot: true\n---\n# Alpha\n'
     )
     await writeFile(answersFile, JSON.stringify(freshRepo()))
+    // Ob git jeden Worktree nennt, steht im Git-Ordner (worktree-management/36): Ohne ihn finge der Autopilot nichts an.
+    await mkdir(gitDir)
+    await writeFile(join(gitDir, 'HEAD'), 'ref: refs/heads/main\n')
     await mkdir(join(minimapDir, 'templates'), { recursive: true })
     await writeFile(
       join(minimapDir, 'templates', 'autopilot-ersatz.md'),
@@ -304,6 +308,7 @@ export function useAutopilot(startPage) {
     await rm(runs, { force: true })
     await restoreAgents()
     await rm(answersFile, { force: true })
+    await rm(gitDir, { recursive: true, force: true })
     // Ein Terminal, das eben noch im Worktree lief, hält den Ordner unter Windows kurz fest.
     await rm(worktreesDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   })
