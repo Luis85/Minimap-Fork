@@ -179,7 +179,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  CL["Clients"] -->|"sessions.*"| SK["Session-Kern (geplant)"]
+  CL["Clients"] -->|"sessions.*"| SK["Session-Kern (im Bau)"]
   HL["Harness-Laufzeit (geplant)"] --> SK
   TE["Terminals"] --> SK
   SK --> EK["Ereigniskatalog und Journal"]
@@ -211,7 +211,7 @@ flowchart LR
 | Agent-Runtime über der Harness-Laufzeit | Der mitgelieferte Agent führt seine Gedanken über den Harness aus. Takt und Journal liegen in `src/main/agents/`. | im Bau | agents-actors-and-personas/71, 75 bis 78 |
 | Modell-Backend mit API-Schlüssel | eigene Schleife nur für Ollama | geplant | kein Ticket |
 | ACP als Agent-Backend | kein Adapter; Spike gegen `agy acp` steht aus | geplant | native-agent-sessions/14 |
-| Session-Kern | Schreibreservierungen zentral, sonst mindestens sieben Ablagen ohne gemeinsamen Eintrag | geplant | kein Ticket |
+| Session-Kern | Ein Register mit Einträgen und Schreibreservierung steht; fünf ältere Ablagen liegen darin als eigene Tabellen und werden noch über ihre alten Ports genutzt, direkte Terminal-Sessions hängen noch am Fenster | im Bau | sessions/76 bis 79, 99 |
 | Sessions, Terminal, Board als feste Kern-Erweiterungen | Routen direkt in `routes/all.ts` | geplant | kein Ticket |
 | Projekt-Kit | Vorlage von `.minimap/kit.mjs` gebaut: Stand, Board, Tickets, Blocker, Pull Requests, Workflows, Agenten, Spur, Umgebung; Minimap [schreibt sie auf Klick ins Projekt](projekt-kit.md), nach einem Diff | im Bau | geteilte-domaene/11 |
 | Einstellungen als Schicht, deklarativ je Erweiterung | Format der Definitionen und Schicht stehen und laufen in der App mit 32 Schlüsseln des Kerns, zehn davon mit Rechten; auch die Einstellungen der Nutzer-Erweiterungen laufen darüber (je Erweiterung eine Schicht über ihrem Manifest, geprüft im Kern); die übrigen Schlüssel in `settings.json` und die Einstellungen der Kern-Erweiterungen laufen weiter auf ihren alten Wegen; Seite und Suchindex von Hand ([Plan](../.scratch/architecture/specs/zielarchitektur.md#einstellungen)) | im Bau | app-rahmen/117 bis 120, 123, 133 und erweiterungen/52 gebaut; app-rahmen/121, 122, 134 bis 140, erweiterungen/94 |
@@ -223,7 +223,7 @@ flowchart LR
 | Wie kommt ein Aufrufer ohne interaktives Terminal (Container, CI) zu einem Token? | Nicht im ersten Inkrement; am Terminal erteilt `minimap token create` Token und Stufe (ADR 0059) | Nutzer |
 | Wann wird der Kern unter reinem Node gebaut? | Später, als zweiter Schritt (Nutzer, 24.12.2026); bis dahin sichern ihn die Regel zu `electron` (Ebene 2) und der Lauf `kern` (`tests/node-core/run.mjs`, agenten-zugriff/37): Der [Spike](../.scratch/architecture/research/spikes/kern-unter-node/README.md) zeigt, dass der Kern ohne Fenster unter Node läuft; zuerst Türen im Programm der App | Nutzer |
 | Läuft das Programm der App unter Linux ohne Anzeige? | Ja, gemessen am gebauten Paket in der CI und lokal, mit `--ozone-platform=headless` (setzt die CLI) und nicht als root; der Paketjob der CI prüft es mit `scripts/package/serve-linux-package.mjs` | agenten-zugriff/36 |
-| Sollen native Läufe, direkte PTYs und Shells das Beenden der App überdauern? | Erst mit dem Session-Kern entscheiden; ein Ja braucht einen Halterprozess | Nutzer |
+| Sollen native Läufe, direkte PTYs und Shells das Beenden der App überdauern? | Vorerst nicht (Nutzer, 28.12.2026, E364); ein späteres Ja braucht einen Halterprozess | entschieden |
 | Decken die Bedingungen der Hersteller `claude -p` und `codex app-server` in Minimap? | Vor einer Veröffentlichung klären | Nutzer |
 | Welche ADRs lösen 0024, 0030, 0034, 0019 und 0029 in den geänderten Punkten ab? | Nach der Prüfung des Plans je Entscheidung ein ADR; für den Kern ohne Fenster ergänzt ADR 0059 die ersten drei | Nutzer |
 | Welche der drei Git-Funktionen darf welche nutzen, und was wird aus der Kern-Erweiterung „Worktrees“? | Im Ticket klären, bevor der Umbau beginnt | kern-und-ports/08 |
