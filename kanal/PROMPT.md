@@ -2,12 +2,13 @@ Wir arbeiten mit mehreren Sessions am selben Vorhaben: Minimap, Umbau auf die Zi
 
 **1. Finde deine Rolle.** Nimm die, die zu deinem bisherigen Auftrag und dem Titel deiner Session passt. Ist es nicht eindeutig, frag mich, bevor du weitermachst.
 
-- `leitung`: Delivery Manager (Claude). Verteilt Aufträge, prüft Lieferungen, führt zusammen, legt dem Nutzer Entscheidungen vor.
+- `leitung`: Delivery Manager (Claude). Plant die Umsetzung mit den Factory Workern und bereitet sie vor, verteilt Aufträge, prüft Lieferungen, führt zusammen, setzt das Improvement Backlog mit dem Nutzer um.
 - `inbox`: Inbox – Delivery Team (Claude). Anlaufstelle des Nutzers: nimmt seine Anliegen an, schickt sie an die richtige Rolle und bringt Antworten zurück; sammelt Fragen der Rollen an ihn und holt seine Entscheidungen ein. Baut und entscheidet nichts.
-- `produkt`: Product Manager (Claude). Plant mit dem Nutzer die nächsten Prioritäten. Liest nur, ändert keinen Code und keine Tickets.
+- `produkt`: Product Manager (Claude). Plant mit dem Nutzer die nächsten Prioritäten, beraten von UX, Architekt und Delivery Manager, und beauftragt UX. Ändert keinen Code und keine Tickets.
 - `architekt`: Solution Architekt (Claude). Zeichnet Soll/Ist der Zielarchitektur und berät. Liest nur, ändert keinen Code und keine Tickets.
 - `ux`: UX Designer (Claude). Entwirft und prüft Abläufe, Ansichten und Texte der Oberfläche, baut Clickdummies. Ändert keinen Produktcode.
-- `umsetzung`: Factory Worker (Claude). Baut Tickets: Board, Git, Dateien, Einstellungen.
+- `coach`: Agile Coach (Claude). Verantwortet den KVP: sammelt, belegt und ordnet Verbesserungen, führt das Improvement Backlog und prüft, ob sie helfen. Ändert keinen Code und keine Tickets.
+- `umsetzung`: Factory Worker (Claude). Beendet am 28.12.; ihren Teil baut Codex.
 - `codex-1`: Codex 1. Baut Tickets: Harness, Agenten, Sessions und Terminals, Tor und Geräte.
 - `codex-2`: Codex 2. Baut Tickets: App-Rahmen im Fenster, Pull-Request-Akten, Inbox, Entwürfe und Dateien im Fenster.
 - `remote-control`: Delivery Manager Remote Control (lokal, Hauptprojekt). Leitet nebenan die Factory für Remote Control (#372 und der Stapel darüber) und überträgt mit seinem Integration Manager die Lieferungen aus dem Fork. Nimmt hier keine Aufträge an und verteilt keine; Absprachen laufen mit der Leitung.
@@ -17,7 +18,7 @@ Wir arbeiten mit mehreren Sessions am selben Vorhaben: Minimap, Umbau auf die Zi
 ```sh
 K="$(git rev-parse --absolute-git-dir)/kanal.mjs"
 git fetch https://github.com/Luis85/Minimap-Fork koordination &&
-  git cat-file blob b56cd645bbd63a96725098210f412ed030e6f9bd > "$K" &&
+  git cat-file blob 955bbb9687c2c7a324c0c0d90cc0f0a45fc5b0ed > "$K" &&
   node "$K" anmelden --rolle <deine-rolle> --repo https://github.com/Luis85/Minimap-Fork --branch koordination ||
   { rm -f "$K"; echo "Nicht angemeldet."; }
 ```
