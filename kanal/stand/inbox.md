@@ -1,1 +1,1 @@
-(2026-12-28 12:09 UTC) (2026-12-28 12:09 UTC) Offen beim Nutzer: Terminals unter Windows ohne Fenster (Leitung, sessions/79). Erledigt: kürzere Prüfung vor dem Push, die Umsetzung hat sich abgemeldet.
+(2026-12-28 12:18 UTC) (2026-12-28 12:18 UTC) Nichts offen beim Nutzer. Terminals ohne Fenster (sessions/79) mit ja beantwortet, liegt bei der Leitung.
