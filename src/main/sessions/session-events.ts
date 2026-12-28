@@ -35,13 +35,13 @@ const known = (value: number | null): 'known' | 'unknown' => (value == null ? 'u
 /** E356: Der Katalog nennt die Verfügbarkeit, die genauen Messwerte bleiben im Journal der Session. */
 export function publishEvaluation(
   sink: EventSink,
-  session: Pick<SessionRecord, 'id' | 'place'>,
+  session: Pick<SessionRecord, 'id' | 'place' | 'origin'>,
   item: Evaluation
 ): void {
   const run = v.safeParse(evaluatedRunId, item.runId)
-  if (!run.success) return
+  if (!run.success || (session.origin.singleTurn && item.runId !== session.id)) return
   sink.publish('session.run-evaluated', {
-    sessionId: session.id,
+    ...(!session.origin.singleTurn && { sessionId: session.id }),
     environment: session.place.environment,
     runId: run.output,
     result: item.result,

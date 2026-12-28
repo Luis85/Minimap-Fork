@@ -60,9 +60,9 @@ export const sessionEvents = forCallers([
   ),
   coreEvent(
     'session.run-evaluated',
-    'A session run was evaluated. Each measurement indicates availability only.',
+    'A run was evaluated. Only conversation runs carry a session ID. Measurements indicate availability only.',
     {
-      sessionId: sessionIdSchema,
+      sessionId: v.optional(sessionIdSchema),
       environment,
       runId: evaluatedRunId,
       result: v.picklist(RUN_RESULTS),
