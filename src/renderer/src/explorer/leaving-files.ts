@@ -59,6 +59,9 @@ interface Answer {
   inputs: AnsweredInputs
 }
 
+/** „Speichern“ gilt dem Wortlaut. Beim erneuten Einhängen einer gesicherten Datei entfällt die Kennung von „Verwerfen“. */
+const textOf = (guard: EditGuard | undefined): string | undefined => guard?.snapshot()?.draft
+
 function inputOf(guard: EditGuard | undefined): Input {
   const held = guard?.snapshot()
   return held?.discardedInput ?? held?.draft
@@ -130,7 +133,7 @@ export function createLeavingFiles(host: LeavingFilesHost) {
     await host.ask(open, needed, (choice) => {
       settle(open, choice)
       // Noch im Klick festhalten, bevor eine weitere Eingabe die Antwort aufhebt.
-      answer = { choice, inputs: answeredInputs(open, panes) }
+      answer = { choice, inputs: answeredInputs(open, panes, choice === 'save' ? textOf : inputOf) }
     })
     if (answer) return answer
     const waiting = open.filter(({ path }) => decided.has(path))
@@ -161,15 +164,15 @@ export function createLeavingFiles(host: LeavingFilesHost) {
   }
 
   /** Je Datei die Eingabe, für die eine Antwort gilt: die genannten und was bis zur Antwort noch dazukam. */
-  function answeredInputs(named: readonly EditGuard[], panes: PaneScope): Map<string, Input> {
+  function answeredInputs(named: readonly EditGuard[], panes: PaneScope, read: typeof inputOf): Map<string, Input> {
     const paths = [...named, ...dirtyIn(panes).map(({ guard }) => guard)].map(({ path }) => path)
-    return new Map(paths.map((path) => [path, inputOf(holderOf(path))]))
+    return new Map(paths.map((path) => [path, read(holderOf(path))]))
   }
 
   /** Seit der Antwort kam kein neuer Text dazu, auch kein inzwischen gesicherter. */
-  function untouched(answered: AnsweredInputs): boolean {
+  function untouched(answered: AnsweredInputs, read: typeof inputOf): boolean {
     return [...answered].every(([path, input]) => {
-      const now = inputOf(holderOf(path))
+      const now = read(holderOf(path))
       return now === undefined || now === input
     })
   }
@@ -179,10 +182,10 @@ export function createLeavingFiles(host: LeavingFilesHost) {
     const discarded = discards.sinceNow()
     for (const [path, input] of answered) {
       const holder = holderOf(path)
-      if (!holder?.isDirty() || discarded.has(path) || inputOf(holder) !== input) continue
+      if (!holder?.isDirty() || discarded.has(path) || textOf(holder) !== input) continue
       const saved = await limited(holder.save())
       if (saved === 'late') return 'late'
-      if (!saved && inputOf(holderOf(path)) === input) return false
+      if (!saved && textOf(holderOf(path)) === input) return false
     }
     return true
   }
@@ -190,10 +193,10 @@ export function createLeavingFiles(host: LeavingFilesHost) {
   /** Führt „Speichern“ aus. `true`: Alles steht in der Datei, und seit der Antwort kam nichts dazu. */
   async function finishSaving(answered: AnsweredInputs, panes: PaneScope, how: LeaveHow): Promise<boolean | 'late'> {
     const saved = await saveAnswered(answered)
-    if (!saved || !untouched(answered)) return false
+    if (!saved || !untouched(answered, textOf)) return false
     // Kam eine Datei beim Schreiben nach vorn, erfährt ihr neues Feld die Antwort erst jetzt.
     if (saved === 'late' || !(await savesSettled(panes))) return 'late'
-    return !dirtyIn(panes).length && untouched(answered) && approve(how)
+    return !dirtyIn(panes).length && untouched(answered, textOf) && approve(how)
   }
 
   /**
@@ -211,7 +214,7 @@ export function createLeavingFiles(host: LeavingFilesHost) {
     const open = (): EditGuard[] =>
       [...paths].flatMap((path) => holderOf(path) ?? []).filter((guard) => guard.isDirty())
     if (remember) for (const holder of open()) await limited(remember(holder))
-    const isCovered = dirtyIn(panes).every(({ guard }) => paths.has(guard.path)) && untouched(answered)
+    const isCovered = dirtyIn(panes).every(({ guard }) => paths.has(guard.path)) && untouched(answered, inputOf)
     if (!isCovered || goes?.() === false) return false
     if (!remember) for (const holder of open()) holder.discardDraft?.()
     return approve(how)
@@ -268,7 +271,7 @@ export function createLeavingFiles(host: LeavingFilesHost) {
     function maySave(file: DirtyFile): boolean {
       const { guard } = file
       if (!isHeld(file) || discarded.has(guard.path)) return false
-      return answered.has(guard) ? inputOf(guard) === answered.get(guard) : guard.canAutoSave()
+      return answered.has(guard) ? textOf(guard) === answered.get(guard) : guard.canAutoSave()
     }
 
     /** Bleibt die Platte stumm, entscheidet der Nutzer, statt dass der Wechsel hängt. */
@@ -303,7 +306,10 @@ export function createLeavingFiles(host: LeavingFilesHost) {
     /** Der letzte Blick vor dem Wechsel: nichts Ungespeichertes außer dem Verworfenen, und nichts Neueres. */
     const holds = (): boolean =>
       dirtyIn(panes).every(({ guard }) => dropped.has(guard)) &&
-      [...answered].every(([guard, input]) => (inputOf(guard) ?? input) === input)
+      [...answered].every(([guard, input]) => {
+        const now = dropped.has(guard) ? inputOf(guard) : textOf(guard)
+        return now === undefined || now === input
+      })
 
     return { ask, decide, holds }
   }

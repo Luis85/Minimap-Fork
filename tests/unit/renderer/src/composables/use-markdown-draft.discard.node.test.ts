@@ -292,3 +292,49 @@ it('sichert den erneut getippten Text auch nach einer späten Löschbestätigung
   expect(stored()?.revision).not.toBe(original!.revision)
   current().detach()
 })
+
+it.each([
+  { version: 'ZWEI', allowed: true },
+  { version: 'DREI', allowed: false }
+])('prüft beim späteren Speichern den Wortlaut im neu eingehängten Feld ($version)', async ({ version, allowed }) => {
+  const { api, edits, current, pane, showAgain } = await setup()
+  current().input('ZWEI')
+  const declined = edits.confirmLeave('all', { goes: () => false })
+  await tick()
+  edits.asking!.resolve('discard')
+  expect(await declined).toBe(false)
+  expect(current().guard.canAutoSave()).toBe(false)
+
+  api.answer(contract.preview.save, () => ({ ok: true, hash: 'h2' }) as const)
+  const writing = deferred<void>()
+  let dirty = true
+  const save = vi.fn(async () => {
+    await writing.promise
+    dirty = false
+    return true
+  })
+  edits.register('p2', {
+    path: 'B.txt',
+    name: 'B.txt',
+    isDirty: () => dirty,
+    canAutoSave: () => false,
+    save,
+    autoSave: save,
+    snapshot: () => ({ draft: 'B', base: { text: '', hash: 'h1' } })
+  })
+  const retry = edits.confirmLeave()
+  await tick()
+  edits.asking!.resolve('save')
+  await tick()
+  expect(api.preview.save).toHaveBeenCalledExactlyOnceWith({ path, text: 'ZWEI', expectedHash: 'h1', overwrite: false })
+  expect(save).toHaveBeenCalledOnce()
+  expect(current().guard.isDirty()).toBe(false)
+  current().detach()
+  await showAgain(text('ZWEI', 'h2'))
+  if (version !== 'ZWEI') api.emit('preview.update', { slot: pane, path, preview: text(version, 'h3') })
+  expect(current().model.draft.value).toBe(version)
+  expect(current().guard.isDirty()).toBe(false)
+  writing.resolve()
+  expect(await retry).toBe(allowed)
+  current().detach()
+})
