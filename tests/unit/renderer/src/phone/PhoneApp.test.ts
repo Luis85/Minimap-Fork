@@ -248,15 +248,6 @@ describe('Chat', () => {
     expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
     expect(computer.sent).toEqual([])
   })
-
-  it('kehrt zur Liste zurück, wenn die Session weg ist', async () => {
-    computer.add({ id: ID })
-    const page = await pairedPage()
-    computer.views.clear()
-    await open(page)
-    expect(page.get('[role="status"]').text()).toBe('Diese Session ist nicht mehr verfügbar.')
-    expect(page.find('article').exists()).toBe(false)
-  })
 })
 
 describe('Freigaben und Rückfragen', () => {

@@ -85,10 +85,17 @@ export const openDoor: Door = {
   within: () => openDoor
 }
 
-const inProject =
-  (closed: ClosedAt, project: string): ClosedAt =>
-  (path, options = {}) =>
-    closed(path, { ...options, projects: [...(options.projects ?? []), project] })
+function inProject(closed: ClosedAt, project: string): ClosedAt {
+  const own = <Options extends { projects?: readonly string[] }>(options: Options): Options => ({
+    ...options,
+    projects: [...(options.projects ?? []), project]
+  })
+  const { filesIn } = closed
+  return Object.assign(
+    ((path, options = {}) => closed(path, own(options))) satisfies ClosedAt,
+    filesIn && { filesIn: ((folder, options = {}) => filesIn(folder, own(options))) satisfies ClosedAt['filesIn'] }
+  )
+}
 
 const codeOf = (error: unknown): string | undefined => (error as NodeJS.ErrnoException | undefined)?.code
 

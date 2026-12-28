@@ -44,3 +44,9 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 - `0272bbc2e9` und `1f0a7c5ee7` beenden beim Neustart unterbrochene Einzelturns mit `connection-lost`. Die letzten 100 abgeschlossenen Einzelturns haben eigene Plätze neben den 500 Gesprächen. 22 Tests bestanden, auch mit 600 unterbrochenen Läufen.
 - `ace8e0351d` hält Einzelturns aus `sessions.list` und `sessions.watch` heraus. Zwei Gegenproben zuerst rot, dann alle 14 Tests grün. `694fb28c06` prüft die Verdrahtung über den echten Zusammenbau mit einem Ersatzanbieter.
 - Linux auf `04298f1225`: 124 Tests grün, vier in `agent-pause.test.ts` rot (`expected [ [], [] ] to deeply equal …`, Zeile 168). Einzeln bei paralleler Last noch zwei rot (`Timed out in waitFor!`). Auf `1f0a7c5ee7` bei pausierter Typprüfung und pausiertem ESLint alle 14 mit unveränderten Fristen bestanden.
+
+### 27.12.2026 · Zwei Kerne im selben Profil (Nachprüfung 14:13 UTC, mit /18)
+
+App und Autopilot können dasselbe Profil nutzen (ADR 0059). Der offene Umschlag des Registers merkt sich je laufendem Einzelturn die Prozesskennung, getrennt von den streng geprüften Zeilen. Beim Start zählt nur ein nachgewiesenes Ende des Prozesses. Fehlt bei Altbestand die Kennung, ist der Zugriff verweigert oder die Kennung wieder in Gebrauch, bleibt der Eintrag offen. Beendete Turns verlieren die Zuordnung. Das Vergessen des Ordners nimmt sie ebenfalls mit.
+
+Drei Gegenproben mit zwei Kernen waren vor der Korrektur rot, zwei weitere bei gleichzeitigem Umbenennen in beiden Schreibreihenfolgen. Ein bestätigtes Ende bleibt nun erhalten. Linux mit zwei simulierten Prozessen und dem echten Profiladapter, 97 Tests bestanden. Alle sechs Fälle in `session-owners.test.ts` einschließlich des zusätzlichen Profiltests sind grün.

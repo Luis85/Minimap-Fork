@@ -164,7 +164,8 @@ export type EntryKind = 'file' | 'folder' | 'link' | 'other'
  * `list(…, { stamps: true })`: ändert sich mit Inhalt, Größe, Rechten oder
  * einem Ersetzen, undurchsichtig, nur zum Vergleichen. Fehlt er bei einer
  * Datei, ist ihr Stand nicht gesichert (sie wurde eben erst geändert, siehe
- * `STAMP_SETTLE_MS` im Adapter); wer ihn braucht, liest sie dann neu.
+ * `STAMP_SETTLE_MS` im Adapter), oder ihr Inhalt ist für diesen Aufrufer zu
+ * (agenten-zugriff/78); wer ihn braucht, liest sie dann neu.
  */
 export interface FolderEntry {
   name: string

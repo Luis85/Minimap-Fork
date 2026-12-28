@@ -8,7 +8,7 @@ import { isFullHash } from '../../shared/git/history'
 import type { CommitReview } from '../../shared/git/working-changes'
 import { stagedStamp } from './commit-review'
 import { failure, output, readHead, type PanelRun } from './panel-run'
-import { intended, publishCommit } from './panel-push'
+import { intended, mayPublishAfter, publishCommit } from './panel-push'
 import type { VisibleGitEnd } from './visible-git'
 
 type Commit = Extract<GitAction, { kind: 'commit' | 'amend' }>
@@ -54,6 +54,13 @@ function argumentsFor(action: Commit) {
   return args
 }
 
+/** Git wartete auf eine Eingabe, etwa beim Signieren, und hat darum nichts committet: Der Index lässt sich freigeben. */
+async function stoppedAtPrompt(run: PanelRun, review: CommitReview) {
+  if (!run.wantedInput()) return false
+  const now = readHead(output(await run.cli.status(run.target.root)))
+  return now?.head === review.head && now.branch === review.branch
+}
+
 /** Während der gesamten nativen Ausführung ist der echte Index für andere
  * Git-Schreiber gesperrt. Die Arbeitsfassung folgt Hooks und Signaturregeln. */
 async function commitWithIndex(run: PanelRun, action: Commit, review: CommitReview): Promise<VisibleGitEnd> {
@@ -62,10 +69,15 @@ async function commitWithIndex(run: PanelRun, action: Commit, review: CommitRevi
   if (!index) return { reason: 'refused' }
   let end: VisibleGitEnd
   try {
-    end = await run.launch(argumentsFor(action), () => currentReview(run, review), { indexFile: index.path })
+    end = await run.launch(argumentsFor(action), () => currentReview(run, review), {
+      indexFile: index.path,
+      hooks: true
+    })
   } catch {
     return { reason: 'lost' }
   }
+  if ('reason' in end && end.reason === 'interrupted' && (await stoppedAtPrompt(run, review)))
+    return (await index.finish(false)) ? { reason: 'cancelled' } : { reason: 'lost' }
   if ('reason' in end && (end.reason === 'lost' || end.reason === 'interrupted')) return end
   const success = 'exitCode' in end && end.exitCode === 0
   if (!(await index.finish(success))) return { reason: 'lost' }
@@ -126,15 +138,29 @@ async function commitLocal(run: PanelRun, action: Commit, review: CommitReview):
   return complete(run, action, review, previous).catch(() => kept(failure('uncertain')))
 }
 
+type Publishing = Extract<Commit, { kind: 'commit' }> & { publish: object }
+
+/** Der Commit steht, zu bestätigen war nur noch das Veröffentlichen. */
+async function publishMade(run: PanelRun, action: Publishing, review: CommitReview, head: string) {
+  run.committed(head)
+  const target = await intended(run, review, action.publish.remote)
+  return kept(target ? await publishCommit(run, target, head).catch(() => failure('uncertain')) : failure('refused'))
+}
+
 export async function panelCommit(run: PanelRun, action: Commit): Promise<GitActionOutcome> {
   const review = action.review
+  const publishing = action.kind === 'commit' && action.publish ? { ...action, publish: action.publish } : undefined
+  if (review && publishing && run.made) return publishMade(run, publishing, review, run.made)
   if (!review || !validCommit(action, review, review.stamp !== hash('')) || !(await currentReview(run, review)))
     return failure('refused')
-  if (action.kind === 'amend' || !action.publish) return commitLocal(run, action, review)
-  const target = await intended(run, review, action.publish.remote)
+  if (!publishing) return commitLocal(run, action, review)
+  const target = await intended(run, review, publishing.publish.remote)
+  // Was hinausgeht, wird vor dem Commit gefragt: Ohne Bestätigung ändert der Auftrag nichts.
+  if (target && !(await mayPublishAfter(run, target, review.head))) return failure('cancelled')
   const result = await commitLocal(run, action, review)
   if (!result.ok) return result
   if (!target || !result.commit) return kept(failure('refused'))
+  run.committed(result.commit)
   if (!run.current()) return kept(failure('cancelled'))
   return kept(await publishCommit(run, target, result.commit).catch(() => failure('uncertain')))
 }

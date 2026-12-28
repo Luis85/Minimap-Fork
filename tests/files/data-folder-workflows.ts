@@ -97,5 +97,8 @@ export const workflowRows = (gateOver: GateOver) =>
       publish: (one) => ({ ...draftOf(one), version: '2' }),
       restore: (one) => ({ file: one.published, revision: one.publishedRevision, next: 'Wieder.bpmn', id: 'wieder' }),
       'import-draft': () => ({ text: xml, file: 'Neu.bpmn', id: 'neu', mappings: [] })
-    })
+    }),
+    'workflows.skill-write': { files: 'human' },
+    'workflows.skill-rename': { files: 'human' },
+    'workflows.skill-remove': { files: 'human' }
   }) satisfies Readonly<Record<string, OperationRow>>
