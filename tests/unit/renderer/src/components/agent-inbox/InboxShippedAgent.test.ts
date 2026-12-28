@@ -9,7 +9,8 @@ import { m } from '@src/renderer/src/composables/use-i18n'
 import { useInboxDelivery } from '@src/renderer/src/stores/inbox-delivery'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
 import { SHIPPED_AGENT_ADDRESS, shippedAgentProfile } from '@src/shared/agent-profiles/shipped-agent'
-import { minimapAgents, type AgentOverview } from '@src/shared/contract/minimap-agents'
+import { showAgents, listAgents } from './agent-overviews.testutil'
+import type { AgentOverview } from '@src/shared/contract/minimap-agents'
 import { fakeApi } from '@tests/unit/api-module'
 import { mountWithApp } from '@tests/unit/mount'
 import { message, snapshot } from '@tests/fakes/inbox-snapshot'
@@ -40,7 +41,7 @@ async function directory(agent: AgentOverview, api = {}) {
     api: { ...api, inboxAccess: { list: grants } }
   })
   mounted = wrapper
-  fakeApi().answer(minimapAgents.list, () => [agent])
+  showAgents(() => [agent])
   useInboxStore(pinia).follow()
   await flushPromises()
   const row = () => wrapper.findAll('tbody tr').find((entry) => entry.text().includes('Minimap'))!
@@ -101,7 +102,7 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
     const { wrapper, pinia } = await directory(waiting)
     wrapper.unmount()
     const asked = vi.fn(() => [waiting])
-    fakeApi().answer(minimapAgents.list, asked)
+    listAgents(asked)
     mounted = mountWithApp(InboxDirectory, { pinia, api: fakeApi() }).wrapper
     await flushPromises()
     expect(asked).toHaveBeenCalledTimes(1)
@@ -154,7 +155,7 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
   it('nennt nach einem Ausfall den Grund und folgt jeder Änderung', async () => {
     const { wrapper, row } = await directory({ ...waiting, brain: true, brainStop: undefined, status: 'thinking' })
     expect(row().text()).toContain('Denkt')
-    fakeApi().emit('minimapAgents.changed', [
+    fakeApi().streams.change('minimap-agents.changed', [
       { ...waiting, brain: true, brainStop: undefined, status: 'brain-failed', fault: 'rate-limited' }
     ])
     await flushPromises()
@@ -242,7 +243,7 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
       const button = wrapper.get('.agent-detail [data-connect-brain]').element as HTMLElement
       button.focus()
       expect(document.activeElement).toBe(button)
-      fakeApi().emit('minimapAgents.changed', [{ ...waiting, brain: !brainStop, brainStop }])
+      fakeApi().streams.change('minimap-agents.changed', [{ ...waiting, brain: !brainStop, brainStop }])
       await flushPromises()
       expect(wrapper.find('[data-connect-brain]').exists()).toBe(false)
       expect(document.activeElement).toBe(wrapper.get('#agent-title').element)
@@ -272,7 +273,7 @@ describe('Schreiben an den mitgelieferten Agenten', () => {
       api: { inbox: { sendMessage: send, saveChatDraft: vi.fn().mockResolvedValue({ ok: true }) } }
     })
     mounted = wrapper
-    fakeApi().answer(minimapAgents.list, () => [waiting])
+    showAgents(() => [waiting])
     useInboxStore(pinia).follow()
     await flushPromises()
     await wrapper.get('textarea').setValue('Und jetzt?')
@@ -289,7 +290,7 @@ describe('Schreiben an den mitgelieferten Agenten', () => {
       props: { to: [SHIPPED_AGENT_ADDRESS], expects: true } as never
     })
     mounted = wrapper
-    fakeApi().answer(minimapAgents.list, () => [waiting])
+    showAgents(() => [waiting])
     useInboxStore(pinia).follow()
     await flushPromises()
     expect(wrapper.text()).not.toBe('')
@@ -310,7 +311,7 @@ describe('Schreiben an den mitgelieferten Agenten', () => {
       }
     })
     mounted = wrapper
-    fakeApi().answer(minimapAgents.list, () => [waiting])
+    showAgents(() => [waiting])
     useInboxStore(pinia).follow()
     await flushPromises()
     await wrapper.get('textarea').setValue('Hallo')
@@ -328,7 +329,7 @@ describe('Schreiben an den mitgelieferten Agenten', () => {
   ])('zählt bei einer schlichten Notiz an %s nur ihn', async (_name, own, to, label) => {
     const { wrapper, pinia } = mountWithApp(InboxActivation, { props: { to, expects: false } as never })
     mounted = wrapper
-    fakeApi().answer(minimapAgents.list, () => (own.length ? [] : [waiting]))
+    showAgents(() => (own.length ? [] : [waiting]))
     const store = useInboxStore(pinia)
     store.follow()
     await flushPromises()
@@ -343,7 +344,7 @@ describe('Schreiben an den mitgelieferten Agenten', () => {
       props: { to: [SHIPPED_AGENT_ADDRESS], expects: true } as never
     })
     mounted = wrapper
-    fakeApi().answer(minimapAgents.list, () => [waiting])
+    showAgents(() => [waiting])
     const store = useInboxStore(pinia)
     store.follow()
     const delivery = useInboxDelivery(pinia)

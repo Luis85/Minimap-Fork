@@ -50,7 +50,7 @@ import { routeSessions } from './sessions'
 import { routeAgentDoor } from './agent-door'
 import { routeAgentAccess } from './agent-access'
 import { windowGlance } from './agent-operations'
-import { routeMinimapAgents } from './minimap-agents'
+import { routeOperationCalls } from './operation-calls'
 import { routeAutopilotProposals } from './autopilot-proposals'
 import { routeClientTokens } from './client-tokens'
 import { routeSettings } from './settings'
@@ -352,7 +352,7 @@ export function routeAll(
       routeGrantJournal(router, operations),
       routeClientTokens(router, parts.clientTokens, operations, platform.id),
       routeAgentDoor(router, parts.agentDoor),
-      routeMinimapAgents(router, parts.minimapAgents, registry),
+      routeOperationCalls(router, operations),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
       routeEnvironmentFile(router, { environmentFile: parts.environmentFile, registry }),
       routeWhiteboards(router, { whiteboards: createWhiteboardFiles({ files }), registry }),

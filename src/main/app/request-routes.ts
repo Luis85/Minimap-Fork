@@ -99,6 +99,7 @@ function minimapAgentsOf({ parts, base, core, window }: Built) {
 export function routeRequests(built: Built): void {
   const { parts, base, core, window, work, hosted } = built
   const { profile, own, log } = base
+  window.agentApi.connectAgents(minimapAgentsOf(built))
   const direct = sameNames(built)
   const { files, nativeSessions, registry, board, git, events, agentProvider, policy, capabilities } = direct
   const { reviewProfile, boardConfig } = core
@@ -141,7 +142,6 @@ export function routeRequests(built: Built): void {
     connectReview: window.connectReview,
     connectAssistant: window.connectAssistant,
     agentDoor: window.agentApi.agentDoor,
-    minimapAgents: minimapAgentsOf(built),
     ...(parts.imports && { imports: own(createImports(parts.imports(direct.appFiles.file('outside-file-sync')))) }),
     automaticReview: own(
       wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git, reviewer })

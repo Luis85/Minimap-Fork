@@ -8,6 +8,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'invalid-input': 'invalid input',
   'no-caller': 'unknown caller',
   'no-access': 'no access',
+  'not-running': 'thought not running',
   'no-profile': 'profile missing',
   'profile-changed': 'profile changed',
   'access-pending': 'access requested',

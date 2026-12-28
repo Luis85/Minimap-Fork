@@ -182,6 +182,8 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'native.folder-files': [{ provider: 'codex' }],
   'native.folder-skills': [{ provider: 'codex' }],
   'native.folders': [{}],
+  'minimap-agents.list': [{}],
+  'minimap-agents.stop': [{ agent:'assistant',chat:'c1',message:'m1' }],
   'sessions.list': [{}, { kind: 'terminal' }],
   'sessions.get': [{ session: 's1' }],
   'sessions.read': [{ session: 's1' }],

@@ -30,6 +30,7 @@ import type { Settings } from '../settings'
 export const nobodyCalls: CallerOf = () => ({ reason: 'no-caller' })
 
 interface AgentApiWiring {
+  minimapAgents?: AgentApiHandlerParts['minimapAgents']
   sessionReaders?: AgentApiHandlerParts['sessionReaders']
   endpoint: Pick<McpEndpoint, 'mount'>
   settings: Pick<Settings, 'get' | 'onSet'>
@@ -185,6 +186,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
     devices: parts.paired,
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
+      minimapAgents: parts.minimapAgents,
       sessionReaders: parts.sessionReaders && {
         ...parts.sessionReaders,
         sees: (caller, environment) =>

@@ -1,7 +1,8 @@
 import { deferred } from '@tests/support/deferred'
 import { afterEach, expect, it, vi } from 'vitest'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
-import { minimapAgents, type AgentOverview } from '@src/shared/contract/minimap-agents'
+import { showAgents, listAgents } from './agent-overviews.testutil'
+import type { AgentOverview } from '@src/shared/contract/minimap-agents'
 import InboxDirectory from '@src/renderer/src/components/agent-inbox/InboxDirectory.vue'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
 import { fakeApi } from '@tests/unit/api-module'
@@ -15,7 +16,7 @@ async function directory(agents: AgentOverview[]) {
   const list = vi.fn().mockResolvedValue({ value: { trust: 'approval', grants: [] } })
   const { wrapper, pinia } = mountWithApp(InboxDirectory, { attach: true, api: { inboxAccess: { list } } })
   mounted = wrapper
-  fakeApi().answer(minimapAgents.list, () => agents)
+  showAgents(() => agents)
   const store = useInboxStore(pinia)
   store.follow()
   await flushPromises()
@@ -71,7 +72,7 @@ it('lässt das Dateiprofil einmal bearbeitbar, sperrt eine doppelte Kennung auch
 it('liest nach dem Speichern den Ordner neu und behält bei später Antwort die neuere Diagnose', async () => {
   const { wrapper, store } = await directory([])
   const item: AgentOverview = { ...inactive, project: 'folder', id: 'tester', name: 'tester' }
-  fakeApi().answer(minimapAgents.list, () => [item])
+  showAgents(() => [item])
   store.snapshot = snapshot([message(1)])
   await flushPromises()
   await wrapper.get('input').setValue('tester')
@@ -79,11 +80,11 @@ it('liest nach dem Speichern den Ordner neu und behält bei später Antwort die 
   expect(wrapper.get('tbody button').text()).toContain('tester')
   const later = deferred<AgentOverview[]>()
   const asked = vi.fn(() => later.promise)
-  fakeApi().answer(minimapAgents.list, asked)
+  listAgents(asked)
   store.snapshot = { ...store.snapshot, profiles: [] }
   await flushPromises()
   expect(asked).toHaveBeenCalledOnce()
-  fakeApi().emit('minimapAgents.changed', [{ ...item, project: 'duplicate' }])
+  fakeApi().streams.change('minimap-agents.changed', [{ ...item, project: 'duplicate' }])
   later.resolve([item])
   await flushPromises()
   expect(wrapper.get('tbody .state').text()).toBe('Doppelt')
@@ -98,7 +99,7 @@ it('übernimmt im offenen Verzeichnis den Wechsel zum Ordner und einen Baumfehle
   await wrapper.get('input').setValue('tester')
   expect(wrapper.get('tbody').text()).toContain('Datei')
   const change = async (agent: AgentOverview) => {
-    fakeApi().answer(minimapAgents.list, () => [agent])
+    showAgents(() => [agent])
     store.snapshot = { ...store.snapshot, revision: store.snapshot.revision + 1 }
     await flushPromises()
   }

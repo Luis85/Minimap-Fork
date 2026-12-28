@@ -10,7 +10,8 @@ import { useInboxStore } from '@src/renderer/src/stores/inbox'
 import { useInboxAgents } from '@src/renderer/src/stores/inbox-agents'
 import type { Language } from '@src/shared/i18n'
 import { SHIPPED_AGENT_ADDRESS, shippedAgentProfile } from '@src/shared/agent-profiles/shipped-agent'
-import { minimapAgents, type AgentOverview, type AgentWork } from '@src/shared/contract/minimap-agents'
+import { showAgents } from './agent-overviews.testutil'
+import type { AgentOverview, AgentWork } from '@src/shared/contract/minimap-agents'
 import { fakeApi } from '@tests/unit/api-module'
 import { mountWithApp } from '@tests/unit/mount'
 import { message, snapshot } from '@tests/fakes/inbox-snapshot'
@@ -42,14 +43,14 @@ async function chat(start: AgentOverview, { stop = vi.fn(), language = 'de' as L
     attach: true,
     language,
     props: { row, profiles: [shippedAgentProfile], detailsOpen: false } as never,
-    api: { minimapAgents: { stop } }
+    api: { operationCalls: { write: stop } }
   })
-  fakeApi().answer(minimapAgents.list, () => [start])
+  showAgents(() => [start])
   useInboxStore(pinia).follow()
   await flushPromises()
   const under = (entry: typeof first) => wrapper.find(`[data-inbox-message="${entry.id}"] [data-agent-work]`)
   const change = async (next: AgentOverview) => {
-    fakeApi().emit('minimapAgents.changed', [next])
+    fakeApi().streams.change('minimap-agents.changed', [next])
     await flushPromises()
   }
   return { wrapper, under, change }
@@ -68,13 +69,13 @@ describe('Stand des mitgelieferten Agenten im Chat', () => {
   })
 
   it('stoppt genau diesen Gedanken, sagt den neuen Stand an und behält den Fokus an der Nachricht', async () => {
-    const stop = vi.fn().mockResolvedValue({ ok: true })
+    const stop = vi.fn().mockResolvedValue({ ok: true, value: { ok: true } })
     const { wrapper, under, change } = await chat(thinking, { stop })
     const button = under(first).get('button')
     ;(button.element as HTMLElement).focus()
     await button.trigger('click')
     await button.trigger('click')
-    expect(stop).toHaveBeenCalledExactlyOnceWith({ agent: 'assistant', chat: thread.id, message: first.id })
+    expect(stop).toHaveBeenCalledExactlyOnceWith({operation:'minimap-agents.stop',input:{ agent: 'assistant', chat: thread.id, message: first.id }})
     expect(button.text()).toBe('Stoppt …')
     expect(button.attributes('aria-disabled')).toBe('true')
 
@@ -144,13 +145,13 @@ describe('Stand des mitgelieferten Agenten im Chat', () => {
   })
 
   it('bietet „Stoppen“ auch an, wenn ihr Gedanke nur auf ein geschlossenes Fenster wartet (X5)', async () => {
-    const stop = vi.fn().mockResolvedValue({ ok: true })
+    const stop = vi.fn().mockResolvedValue({ ok: true, value: { ok: true } })
     const waits = { ...work(first, 'queued'), halted: 'window-closed' as const }
     const { under, change } = await chat(agent({ work: [waits] }), { stop })
     expect(under(first).find('button').exists()).toBe(false)
     await change(agent({ work: [{ ...waits, stoppable: true }] }))
     await under(first).get('button').trigger('click')
-    expect(stop).toHaveBeenCalledExactlyOnceWith({ agent: 'assistant', chat: thread.id, message: first.id })
+    expect(stop).toHaveBeenCalledExactlyOnceWith({operation:'minimap-agents.stop',input:{ agent: 'assistant', chat: thread.id, message: first.id }})
   })
 
   it.each([
@@ -199,7 +200,7 @@ describe('Stand des mitgelieferten Agenten im Chat', () => {
     const { wrapper, pinia } = mountWithApp(InboxThreadDetails, {
       props: { row, profiles: [shippedAgentProfile] } as never
     })
-    fakeApi().answer(minimapAgents.list, () => [thinking])
+    showAgents(() => [thinking])
     useInboxStore(pinia).follow()
     await flushPromises()
     expect(
@@ -213,7 +214,7 @@ describe('Stand des mitgelieferten Agenten im Chat', () => {
 
 it('heißt in der Seitenleiste „Minimap“, nicht nach seiner Kennung', async () => {
   const { wrapper, pinia } = mountWithApp(SidebarInboxList)
-  fakeApi().answer(minimapAgents.list, () => [agent()])
+  showAgents(() => [agent()])
   const store = useInboxStore(pinia)
   store.follow()
   await flushPromises()
