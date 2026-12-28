@@ -18,7 +18,10 @@ export const noEndpointVariables: EndpointVariables = () => ({})
 
 /** Der PTY-Port, dessen `spawn` die Variablen bei jedem Start neu fragt und über gleichnamige legt. */
 export function withEnvironment(pty: PtyPort, variables: EndpointVariables): PtyPort {
-  return { ...pty, spawn: (request) => pty.spawn({ ...request, env: { ...request.env, ...variables() } }) }
+  return {
+    ...pty,
+    spawn: (request, origin) => pty.spawn({ ...request, env: { ...request.env, ...variables() } }, origin)
+  }
 }
 
 /** Die Plattform, deren `runClaude` und `printClaude` die Variablen bei jedem Start über gleichnamige legen. */
@@ -75,12 +78,12 @@ export type SessionVariables = (session: SpawnedSession) =>
 export function withSessionTokens(pty: PtyPort, issue: SessionVariables): PtyPort {
   return {
     ...pty,
-    spawn: ({ agentSession, agentRun, ...request }) => {
+    spawn: ({ agentSession, agentRun, ...request }, origin) => {
       const session = agentRun ? { ...agentRun, lasting: true } : agentSession && { sessionId: agentSession }
       const issued = session && issue({ cwd: request.cwd, ...session })
-      if (!issued) return pty.spawn(request)
+      if (!issued) return pty.spawn(request, origin)
       try {
-        const handle = pty.spawn({ ...request, env: { ...request.env, ...issued.variables } })
+        const handle = pty.spawn({ ...request, env: { ...request.env, ...issued.variables } }, origin)
         handle.onExit(() => issued.end())
         return handle
       } catch (error) {

@@ -217,10 +217,11 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
     return lost.length
   }
 
-  function runningHelper(): Helper | { reason: 'blocked' } | { reason: 'fork'; error: unknown } {
-    if (stopping || restarts.blocked) return { reason: 'blocked' }
+  function runningHelper(windowlessStart = false): Helper | { reason: 'blocked' } | { reason: 'fork'; error: unknown } {
+    const now = Date.now()
+    if (stopping || !restarts.allows(now, windowlessStart, !!helper)) return { reason: 'blocked' }
     if (helper) return helper
-    restarts.starting(Date.now())
+    restarts.starting(now)
     try {
       return startHelper()
     } catch (error) {
@@ -267,8 +268,8 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
   }
 
   return {
-    spawn(request) {
-      const current = runningHelper()
+    spawn(request, origin) {
+      const current = runningHelper(origin === 'windowless-session-start')
       if ('reason' in current)
         return current.reason === 'blocked'
           ? unstartedPty(blocked, log, 'never-started')
@@ -285,13 +286,14 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
       const starting = setTimeout(() => {
         terminal.finish({ kind: 'start-timeout' })
         log.error('ConPTY-Helfer hängt', `Terminal stand nach ${START_LIMIT_MS / 1000} s nicht`)
-        child.kill()
+        if (helper === current) child.kill()
       }, START_LIMIT_MS)
 
       const terminal: Terminal = {
         exited: false,
         data: (text) => data.emit(text),
         started() {
+          if (restarts.blocked) restarts.reset('started')
           clearTimeout(starting)
           markStarted(true)
         },
@@ -303,6 +305,12 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
           if (terminal.exited) return
           terminal.exited = true
           terminals.delete(id)
+          // Auch ein misslungener PTY-Start nach erfolgreichem fork erneuert die Sperre.
+          if (!stopping && helper === current && restarts.blocked) {
+            helper = undefined
+            restarts.lost(Date.now())
+            child.kill()
+          }
           clearTimeout(starting)
           markStarted(false)
           if (processEnd) end(exit, processEnd)
@@ -368,8 +376,8 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
     /** Die App ruft das beim Start, damit das erste Terminal nicht auf den Helfer wartet. */
     warmUp,
     reconnect() {
-      if (stopping || !restarts.blocked) return
-      restarts.reset()
+      if (stopping || helper || !restarts.blocked) return
+      restarts.reset('before-start')
       warmUp()
     },
     waitsForExitsOnQuit: true,

@@ -73,6 +73,7 @@ export function reserveDirectStart(
         started = await parts.terminals.startCoreDirect(
           {
             environment: root,
+            windowlessStart: !attended,
             id,
             cwd: path,
             command: built.value,

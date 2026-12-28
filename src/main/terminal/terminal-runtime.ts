@@ -319,7 +319,7 @@ export function trackPty(
 /** Startet `claude attach` für die Session in der PTY `id`; ihre Ausgabe geht an `owner`. */
 export function openAttachPty(
   { attachSession, pty: ptyPort, log, ...observer }: PtyParts,
-  session: AttachTarget,
+  session: AttachTarget & { windowlessStart?: boolean },
   { pty: id, size, connection }: { pty: number; size: TerminalSize; connection?: string | undefined },
   owner: WindowConnection | undefined,
   dispatch: (event: LifecycleEvent) => void
@@ -334,18 +334,21 @@ export function openAttachPty(
     dispatch({ type: 'exit', pty: id, exit: { kind: 'open-failed', error: String(error) }, processEnded: true })
     throw error
   }
-  const pty = ptyPort.spawn({
-    file: command.file,
-    args: command.args,
-    cwd: session.cwd,
-    env,
-    cols: size.cols,
-    rows: size.rows,
-    tree: session.command ? 'session' : 'descendants',
-    ...(command.agentRun
-      ? { agentRun: { sessionId: session.id, provider: command.agentRun } }
-      : session.command && { agentSession: session.id })
-  })
+  const pty = ptyPort.spawn(
+    {
+      file: command.file,
+      args: command.args,
+      cwd: session.cwd,
+      env,
+      cols: size.cols,
+      rows: size.rows,
+      tree: session.command ? 'session' : 'descendants',
+      ...(command.agentRun
+        ? { agentRun: { sessionId: session.id, provider: command.agentRun } }
+        : session.command && { agentSession: session.id })
+    },
+    session.windowlessStart ? 'windowless-session-start' : undefined
+  )
   const folderUse = session.reservation?.take()
   const reservation = session.reservation
   if (reservation) {
