@@ -1,0 +1,16 @@
+# Wegwerf (Fork, Branch ci/windows-messung): führt nur die Prozessabfrage des Updaters unter Windows aus. Nie mergen.
+name: Windows-Messung
+on:
+  push:
+    branches: [ci/windows-messung]
+permissions:
+  contents: read
+jobs:
+  messung:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: npx electron scripts/measure/windows-messung.cjs
+        shell: bash
