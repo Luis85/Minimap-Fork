@@ -6,16 +6,17 @@
  * gibt es keine Konflikte, und ein abgelehnter Push wird auf dem neuen Kopf wiederholt, nie mit `--force`.
  */
 import { spawnSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
 const FOLDER = 'kanal'
-const HERE = dirname(fileURLToPath(import.meta.url))
-const SETTINGS = join(HERE, 'kanal.settings.json')
+const SCRIPT = fileURLToPath(import.meta.url)
+const HERE = dirname(SCRIPT)
 const KINDS = ['info', 'frage', 'auftrag', 'antwort', 'lieferung']
 const OPENING = ['frage', 'auftrag']
 const CLOSING = ['antwort', 'lieferung']
@@ -66,11 +67,16 @@ function git(args, options) {
 /** `owner/name` am Ende einer Adresse; so findet sich ein Remote auch hinter einem Proxy. */
 const nameOf = (url) => /([^/:]+\/[^/]+?)(?:\.git)?\/?$/.exec(url)?.[1].toLowerCase()
 
+const hostOf = (url) => /^(?:\w+:\/\/)?(?:[^@/]*@)?([^:/]*)/.exec(url)?.[1].toLowerCase()
+/** Ein Vermittler auf demselben Rechner, wie ihn Cloud-Sessions haben, nennt den eigentlichen Host nicht. */
+const LOCAL = ['localhost', '127.0.0.1']
+const isSame = (url, repo) => nameOf(url) === nameOf(repo) && [hostOf(repo), ...LOCAL].includes(hostOf(url))
+
 /** Der Remote dieses Klons, der auf dasselbe Repository zeigt, sonst die Adresse selbst. */
 function remoteFor(repo) {
   for (const line of run(['remote', '-v']).out.split('\n')) {
     const [name, url] = line.split(/\s+/)
-    if (url && nameOf(url) === nameOf(repo)) return name
+    if (url && isSame(url, repo)) return name
   }
   return repo
 }
@@ -162,14 +168,17 @@ function openOf(role, messages) {
 
 const print = (text) => process.stdout.write(`${text}\n`)
 
+/** Fremder Text trägt vor jeder Zeile einen Strich: So kann er keine zweite Nachricht vortäuschen. */
+const quoted = (text) => text.replaceAll(/^/gm, '│ ')
+
 function printMessage({ id, von, an, art, betreff, zu, body }) {
-  print(`\n── ${art} von ${von} an ${an.join(', ')} · ${betreff}\n   id ${id}${zu ? ` · zu ${zu}` : ''}\n\n${body}`)
+  print(`\n── ${art} von ${von} an ${an.join(', ')} · ${betreff}\n   id ${id}${zu ? ` · zu ${zu}` : ''}\n${quoted(body)}`)
 }
 
 function printStands(channel, commit, config, role) {
   print('\n== Stand der anderen')
   for (const { id } of config.rollen.filter((one) => one.id !== role))
-    print(`\n${id}: ${channel.read(commit, `stand/${id}.md`)?.trim() ?? 'noch kein Stand'}`)
+    print(`\n${id}:\n${quoted(channel.read(commit, `stand/${id}.md`)?.trim() ?? 'noch kein Stand')}`)
 }
 
 function roleIn(config, role) {
@@ -219,6 +228,7 @@ function checkMessage(config, messages, { rolle, an, art, zu }) {
   if (art === 'auftrag' && !own.leitung) refuse('Aufträge verteilt nur die Leitung. Schick eine Frage.')
   if (OPENING.includes(art) && an.includes('alle')) refuse(`Eine ${art} braucht einen Empfänger, „alle“ fühlt sich nicht gefragt.`)
   for (const role of an) if (role !== 'alle') roleIn(config, role)
+  if (an.every((role) => role === rolle)) refuse('Eine Nachricht an dich selbst liest niemand.')
   if (zu && !messages.some(({ id }) => id === zu)) refuse(`Die Nachricht „${zu}“ gibt es nicht.`)
   if (art === 'antwort' && !zu) refuse('Eine Antwort nennt mit --zu die Nachricht.')
 }
@@ -240,7 +250,9 @@ async function send(channel, options) {
   checkPublic(betreff)
   const body = textOf(options, LIMITS.text)
   const time = new Date().toISOString()
-  const id = `${time.replaceAll(/[-:]|\.\d+Z/g, '')}-${rolle}-${slugOf(betreff)}`
+  // Der Zufallsteil trennt Nachrichten derselben Sekunde mit gleichem Betreff; sonst überschriebe eine die andere.
+  const stamp = time.replaceAll(/[-:]|\.\d+Z/g, '')
+  const id = `${stamp}-${rolle}-${slugOf(betreff)}-${randomBytes(3).toString('hex')}`
   const head = [`von: ${rolle}`, `an: ${an.join(', ')}`, `art: ${art}`, `betreff: ${betreff}`, `zeit: ${time}`]
   if (zu) head.push(`zu: ${zu}`)
   const files = { [`nachrichten/${id}.md`]: `---\n${head.join('\n')}\n---\n\n${body}\n` }
@@ -256,40 +268,58 @@ async function saveStand(channel, options) {
   print('Stand gespeichert.')
 }
 
-/** Der Kopf des Branches; `undefined`, solange das Netz hängt. Nach fünf Fehlern in Folge endet das Warten. */
-function patientHead(channel) {
+const LOST_IN_A_ROW = 5
+
+/** Ein Blick, der ein hängendes Netz aushält; nach fünf Fehlern in Folge endet das Warten mit dem letzten. */
+function patiently(look) {
   let failed = 0
-  return () => {
+  return async () => {
     try {
-      const head = channel.remoteHead()
+      const found = await look()
       failed = 0
-      return head
+      return found
     } catch (error) {
       failed += 1
-      if (failed >= 5) throw error
-      return undefined
+      if (failed >= LOST_IN_A_ROW) throw error
+      return false
     }
   }
 }
 
+function numberOf(options, name, fallback) {
+  const value = Number(options[name] ?? fallback)
+  return value >= 0 && value < 100_000 ? value : refuse(`--${name} braucht eine Zahl.`)
+}
+
 /** Wartet ohne Kosten: Erst wenn sich der Kopf bewegt, wird gelesen. Endet mit 0 bei Neuem, mit 3 nach der Frist. */
-async function wait(channel, { rolle, minuten = '60', takt = '60' }) {
-  const until = Date.now() + Number(minuten) * 60_000
-  const headNow = patientHead(channel)
-  for (let seen; ; await sleep(Number(takt) * 1000)) {
-    const head = headNow()
-    if (head && head !== seen && (await show(channel, rolle, { quiet: true }))) return
-    seen = head ?? seen
-    if (Date.now() >= until) break
+async function wait(channel, options) {
+  const until = Date.now() + numberOf(options, 'minuten', 60) * 60_000
+  const pause = Math.max(0.2, numberOf(options, 'takt', 60)) * 1000
+  roleIn(configOf(channel, channel.fetch()), options.rolle)
+  let seen
+  const look = patiently(async () => {
+    const head = channel.remoteHead()
+    if (head === seen) return false
+    const found = await show(channel, options.rolle, { quiet: true })
+    seen = head
+    return found
+  })
+  while (!(await look())) {
+    if (Date.now() >= until) {
+      print('Nichts Neues.')
+      process.exitCode = 3
+      return
+    }
+    await sleep(pause)
   }
-  print('Nichts Neues.')
-  process.exitCode = 3
 }
 
 /** Der Startprompt mit den Angaben dieses Kanals. */
 function promptOf({ repo, branch, vorhaben, rollen }) {
   const roles = rollen.map(({ id, name, aufgabe }) => `- \`${id}\`: ${name}. ${aufgabe}`).join('\n')
-  return { '{{repo}}': repo, '{{branch}}': branch, '{{vorhaben}}': vorhaben, '{{rollen}}': roles }
+  // Der Prompt nennt den Inhalt des Befehls, nicht nur seinen Ort: Wer die Datei auf dem Branch tauscht, erreicht damit niemanden.
+  const command = git(['hash-object', '--stdin'], { input: readFileSync(SCRIPT, 'utf8') })
+  return { '{{befehl}}': command, '{{repo}}': repo, '{{branch}}': branch, '{{vorhaben}}': vorhaben, '{{rollen}}': roles }
 }
 const fill = (template, values) =>
   Object.entries(values).reduce((text, [mark, value]) => text.replaceAll(mark, value), template)
@@ -309,7 +339,7 @@ function filesOf(config) {
   checkPublic(text)
   return {
     'kanal.json': text,
-    'kanal.mjs': readFileSync(fileURLToPath(import.meta.url), 'utf8'),
+    'kanal.mjs': readFileSync(SCRIPT, 'utf8'),
     'REGELN.md': template('REGELN.md'),
     'PROMPT.md': template('PROMPT.md')
   }
@@ -344,19 +374,26 @@ async function extend(options) {
   print(`Übernommen. Der Prompt für neue Sessions:\n\n${files['PROMPT.md']}`)
 }
 
+/** Neben dem abgelegten Befehl; aus dem Skill gestartet im Git-Ordner, damit im Arbeitsordner nichts entsteht. */
+function settingsFile() {
+  const isCopy = basename(SCRIPT) === 'kanal.mjs'
+  return join(isCopy ? HERE : git(['rev-parse', '--absolute-git-dir']), 'kanal.settings.json')
+}
+
 async function register({ rolle, repo, branch }) {
   if (!repo || !branch) refuse('Beim Anmelden fehlen --repo und --branch.')
   const channel = openChannel({ repo, branch })
   const commit = channel.fetch()
   roleIn(configOf(channel, commit), rolle)
-  writeFileSync(SETTINGS, JSON.stringify({ repo, branch }))
+  writeFileSync(settingsFile(), JSON.stringify({ repo, branch }))
   print(channel.read(commit, 'REGELN.md') ?? '')
   await show(channel, rolle)
 }
 
 function settings() {
-  if (!existsSync(SETTINGS)) refuse('Dieser Klon kennt den Kanal noch nicht: zuerst „anmelden“.')
-  return JSON.parse(readFileSync(SETTINGS, 'utf8'))
+  const file = settingsFile()
+  if (!existsSync(file)) refuse('Dieser Klon kennt den Kanal noch nicht: zuerst „anmelden“.')
+  return JSON.parse(readFileSync(file, 'utf8'))
 }
 
 const COMMANDS = {
