@@ -285,3 +285,11 @@ describe('gemeinsame Dokumente', () => {
     expect((await setUp(roles, { auftrag: `Liegt in ${path}` })).err).toContain('Pfad vom eigenen Rechner')
   })
 })
+
+it('hält die SSH-Adresse eines Repositorys nicht für eine E-Mail-Adresse', async () => {
+  await setUp()
+  const lead = await enter('leitung')
+  for (const address of ['git@github.com:laden/kasse', 'ssh://git@github.com/laden/kasse'])
+    expect(await lead.call('stand', '--text', `Klon von ${address}`)).toMatchObject({ code: 0, err: '' })
+  expect((await lead.call('stand', '--text', 'Frag git@laden.de')).err).toContain('E-Mail-Adresse')
+})

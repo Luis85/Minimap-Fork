@@ -41,7 +41,8 @@ const USAGE = `Aufruf: node kanal.mjs <befehl> [Optionen]
             Der Ordner bringt auftraege/<rolle>.md mit (ersetzt) und dokumente/<NAME.md> (nur, was noch fehlt).`
 
 const FORBIDDEN = [
-  [/[\w.+-]+@(?!users\.noreply\.)[\w-]+\.[a-z]{2,}/i, 'eine E-Mail-Adresse'],
+  // `git@host:` ist der Benutzer einer SSH-Adresse, keine E-Mail.
+  [/(?<![\w.+-])(?!git@[\w.-]+[:/])[\w.+-]+@(?!users\.noreply\.)[\w-]+\.[a-z]{2,}/i, 'eine E-Mail-Adresse'],
   [/\/Users\/\w|[A-Z]:\\Users\\/i, 'einen Pfad vom eigenen Rechner'],
   [/\bgh[pousr]_\w{20,}|\bgithub_pat_\w+|\bsk-[\w-]{20,}|PRIVATE KEY-----/, 'Zugangsdaten']
 ]
