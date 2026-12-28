@@ -33,7 +33,7 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
   - Prüfung: critical · Komponententest je Fall und Vorrang
 - [x] Ticketzahl, sonstige CI, Git-Basis und Wortlaut der Frage stehen nur im geöffneten Pull Request, nicht in der Liste.
   - Prüfung: standard · Komponententest
-- [ ] In einer gefilterten Liste ohne Baum nennt ein Kind klein seinen übergeordneten Pull Request.
+- [x] In einer gefilterten Liste ohne Baum nennt ein Kind klein seinen übergeordneten Pull Request.
   - Prüfung: standard · Komponententest, sobald es den Baum gibt (317)
 - [x] Vorleser hören den vollen Titel, Status, Stufe und die Besonderheit.
   - Prüfung: standard · Komponententest · manual
@@ -53,3 +53,4 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 - 27.12.2026, Feedback: Die Zeile bleibt, wie sie ist. Neu sind nur Wörter in der dritten Zeile, etwa „Prüfung fehlgeschlagen“ (323).
 - 28.12.2026, Umsetzung: Gepusht mit `aeea5bf88c`, `Entwurf grün` im Lauf 52185262537, die App läuft darauf. Offen: der übergeordnete Eintrag in gefilterten Listen (kommt mit 317) und ein englisches Bild bei 320 px.
 - 28.12.2026, Feedback: Der Nutzer möchte den Stand der Prüfungen als farbiges Zeichen in jeder Zeile sehen (FB-119). Das ergänzt 328; der übrige Aufbau der Zeile bleibt.
+- 28.12.2026, Umsetzung: Kriterium 4 ist mit dem Baum aus 317 belegt (`8d0fcb8532`).
