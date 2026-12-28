@@ -215,3 +215,49 @@ it('behält nach abgelehntem Überschreiben die Rücknahme bis zur Meldung der f
   expect(wrapper.get('textarea').element.value).toBe('x')
   expect(editing.hasUnsaved()).toBe(true)
 })
+
+it('behält nach Tabwechsel und abgelehntem Überschreiben die Rücknahme vor der fremden Meldung', async () => {
+  const { editing, wrapper, api, disk, pane, behind, showAgain, finish } = await undoDuringWrite(false)
+  await behind(false)
+  await showAgain()
+  disk.text = 'FREMD'
+  disk.hash = 'h3'
+  await finish()
+  expect(editing.asking?.choices.map((choice) => choice.id)).toEqual(['overwrite', 'cancel'])
+  editing.asking!.resolve('cancel')
+  await flushPromises()
+  expect(editing.hasUnsaved()).toBe(true)
+  api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
+  await flushPromises()
+  expect(wrapper.get('textarea').element.value).toBe('x')
+  expect(editing.hasUnsaved()).toBe(true)
+  expect(wrapper.text()).toContain('außerhalb')
+  expect(disk.text).toBe('FREMD')
+})
+
+it('zeigt nach Überschreiben den geschriebenen Text trotz früherer fremder Meldung', async () => {
+  const { editing, wrapper, api, disk, pane, finish } = await undoDuringWrite(false)
+  await wrapper.get('textarea').setValue('EINS')
+  disk.text = 'FREMD'
+  disk.hash = 'h3'
+  await finish()
+  expect(editing.asking?.choices.map((choice) => choice.id)).toEqual(['overwrite', 'cancel'])
+  api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
+  await flushPromises()
+  api.preview.save.mockImplementationOnce(async (request) => {
+    if (!request.overwrite) return { ok: false, reason: 'changed', message: 'Geändert' }
+    disk.text = request.text
+    disk.hash = 'h4'
+    return { ok: true, hash: disk.hash }
+  })
+  api.preview.show.mockClear()
+  editing.asking!.resolve('overwrite')
+  await flushPromises()
+  expect(disk.text).toBe('EINS')
+  expect(wrapper.get('textarea').element.value).toBe('EINS')
+  expect(api.preview.show).toHaveBeenCalledWith({ slot: pane, path })
+  api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
+  await flushPromises()
+  expect(wrapper.get('textarea').element.value).toBe(disk.text)
+  expect(editing.hasUnsaved()).toBe(false)
+})
