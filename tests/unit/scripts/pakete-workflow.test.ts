@@ -232,7 +232,7 @@ describe('Sicherheit der Schritte', () => {
 
 it('prüft den gewählten Commit und ruft vor beiden Paketen beide vollständigen Workflows auf', () => {
   expect(
-    jobs.version?.steps.some(({ run }) => run?.includes('release-candidate.mjs validate "$SELECTED" "$VERSION"'))
+    jobs['version']?.steps.some(({ run }) => run?.includes('release-candidate.mjs validate "$SELECTED" "$VERSION"'))
   ).toBe(true)
   expect(jobs['release-checks']).toMatchObject({
     needs: 'version',
@@ -244,7 +244,7 @@ it('prüft den gewählten Commit und ruft vor beiden Paketen beide vollständige
     uses: './.github/workflows/electron-e2e.yml',
     with: { systeme: 'alle' }
   })
-  const steps = jobs.release?.steps ?? []
+  const steps = jobs['release']?.steps ?? []
   const prepared = steps.findIndex(({ run }) => run?.includes('release-candidate.mjs prepare'))
   const attest = steps.findIndex(({ uses }) => uses?.startsWith('actions/attest-build-provenance@'))
   const tag = steps.findIndex(({ run }) => run?.includes('refs/tags/v$VERSION'))
