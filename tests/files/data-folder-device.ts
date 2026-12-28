@@ -8,14 +8,21 @@ export const probeDevices = {
   onChange: () => () => {}
 }
 
+const PROJECT = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21'
+
 /** Geräteoperationen brauchen die Kopplung, sonst erreicht die Probe den Handler nicht.
  * Anstelle eines Fensters liefern die Ports ein offenes Projekt mit einem beschreibbaren Terminal. */
 function paired(gate: AgentApiGate, environment: AbsolutePath) {
   return gate.forDevice('probe', {
     session: (id) => (id === 's1' ? environment : undefined),
-    project: (id) => (id === 'p1' ? environment : undefined),
-    projects: () => [{ id: 'p1', name: 'Probe' }],
+    project: (id) => (id === PROJECT ? environment : undefined),
+    projects: () => [{ id: PROJECT, name: 'Probe' }],
     hasWindow: (root) => root === environment,
+    pulls: {
+      list: async () => ({ rows: [], branches: [], projects: [] }),
+      inspect: async () => undefined,
+      arrange: async () => ({})
+    },
     terminal: () => ({
       screen: () => ({
         snapshot: async () => ({
@@ -57,7 +64,11 @@ export function deviceRows<T>(none: (input?: unknown) => T) {
     'devices.activity': none({ id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }),
     'devices.revoke': none({ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }),
     'remote.projects': none({}),
-    'remote.arrange-pull': none({ project: 'p1', pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', spot: { how: 'top' } }),
+    'remote.arrange-pull': none({
+      project: PROJECT,
+      pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60',
+      spot: { how: 'top' }
+    }),
     'remote.screen': none({ session: 's1' }),
     'remote.input#prompt': none({ session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 }),
     'remote.input#key': none({ session: 's1', kind: 'key', key: 'enter', sequence: 1 }),
