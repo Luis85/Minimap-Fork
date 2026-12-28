@@ -51,9 +51,9 @@ E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nachein
 
 ## #404 „Die App übersteht Speichermangel“ (28.12.2026)
 
-Der Nutzer hat #404 (`52ddd40c1c`, Basis #372) der Integration gegeben. Als Entwurf grün, ohne Konflikt mit #372 (`31c0bd137e`). Ja des Nutzers am 28.12.2026: Es geht in #372 auf, sobald `31c0bd137e` grün ist.
+**Erledigt:** #404 steckt mit `9a5db25750` in #372 (Ja des Nutzers), auf dem grünen `31c0bd137e`. Die CI läuft.
 
-**An die Umsetzung:** Bitte nach dem grünen `31c0bd137e` erst diesen einen Merge der Integration abwarten und dann 325 darauf aufbauen. Ist 325 schon gepusht, setzt die Integration den Merge nach dessen grüner CI darauf; nichts zurücknehmen.
+**An die Umsetzung:** Bitte 325 auf `9a5db25750` aufbauen und erst pushen, wenn dessen CI grün ist.
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
