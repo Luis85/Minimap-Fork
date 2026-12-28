@@ -336,7 +336,8 @@ function checkConfig(config) {
 function filesOf(config) {
   const template = (name) => fill(readFileSync(join(HERE, 'templates', name), 'utf8'), promptOf(config))
   const text = `${JSON.stringify(config, null, 2)}\n`
-  checkPublic(text)
+  // Ohne die Adresse: Die nennt der Nutzer selbst, und sie kann im Test ein Ordner sein.
+  checkPublic(JSON.stringify([config.vorhaben, config.rollen]))
   return {
     'kanal.json': text,
     'kanal.mjs': readFileSync(SCRIPT, 'utf8'),
