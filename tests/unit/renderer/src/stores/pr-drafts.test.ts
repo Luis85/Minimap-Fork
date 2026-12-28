@@ -8,10 +8,13 @@ import { conversation } from '@src/shared/contract/native'
 import { targets } from '@src/shared/provider-settings'
 import { instanceId } from '@src/shared/sessions/provider-target'
 import type { PullRequest } from '@src/shared/pull-requests'
+import type { SessionLink } from '@src/shared/work-contexts/session-links'
 import { usePrDraftsStore } from '@src/renderer/src/stores/pr-drafts'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
 import { session } from '@tests/unit/builders'
+import { deferred } from '@tests/support/deferred'
+import { useWorkContextDeletionStore } from '@src/renderer/src/stores/work-context-deletion'
 import { useFakeApi } from '../../../api-module'
 import { createFakeApi } from '../../../fake-api'
 const id = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f11'
@@ -77,9 +80,27 @@ function setup() {
   api.answer(contract.native.open, () => ({ value: result }))
   api.answer(contract.native.overview, () => ({ revision: 1, sessions: [chat] }))
   api.answer(contract.native.start, () => ({ value: result }))
-  api.answer(contract.workContexts.sessions, () => ({ value: { links: [], uses: [] } }))
+  const targetsOfSession: SessionLink[] = []
+  api.answer(contract.workContexts.sessions, () => ({ value: { links: [...targetsOfSession], uses: [] } }))
+  api.answer(contract.workContexts.structure, () => ({ value: [] }))
+  api.answer(contract.workContexts.access, () => ({ value: { sections: [], grants: [] } }))
+  api.answer(contract.workContexts.attachSession, ({ session, contextId, origin, attached }) => {
+    targetsOfSession.splice(0, targetsOfSession.length, {
+      session,
+      contextId,
+      origin,
+      attached,
+      role: 'target',
+      instance: 'codex',
+      account: 'one',
+      created: 1,
+      updated: 1
+    })
+    api.emit('workContexts.sessionsChanged', { at: 1 })
+    return { value: true }
+  })
   const links = useWorkContextSessionsStore()
-  vi.spyOn(links, 'choose').mockResolvedValue(true)
+  vi.spyOn(links, 'choose')
   const sidebar = useRightSidebarStore()
   vi.spyOn(sidebar, 'showSession').mockResolvedValue()
   vi.spyOn(sidebar, 'sessionId', 'get').mockReturnValue(chat.id)
@@ -87,9 +108,110 @@ function setup() {
   const draft = store.get('new:')
   draft.prompt = 'CSV'
   draft.provider = 'codex'
-  return { api, store, draft, links }
+  return { api, store, draft, links, targetsOfSession }
 }
 describe('Aufträge am PR', () => {
+  it.each([
+    { change: 'anderes Ziel', deleted: true },
+    { change: 'ohne Ziel', deleted: true },
+    { change: 'fehlende Liste', deleted: true },
+    { change: 'anderes Ziel', deleted: false },
+    { change: 'ohne Ziel', deleted: false },
+    { change: 'fehlende Liste', deleted: false },
+    { change: 'Liste noch unterwegs', deleted: false },
+    { change: 'dieselbe Wahl', deleted: false }
+  ])(
+    'bindet den Klick bis zum Versand an den gewählten Anhang (122, $change, gelöscht $deleted)',
+    async ({ change, deleted }) => {
+      const { api, store, draft, links, targetsOfSession } = setup()
+      const other = crypto.randomUUID()
+      const entry = { id: crypto.randomUUID(), section: 'goal', text: 'Export' }
+      api.answer(contract.workContexts.read, ({ id }) => ({ value: { ...context, id, entries: [entry] } }))
+      api.answer(contract.workContexts.structure, () => ({
+        value: [{ section: 'goal', kind: 'goal', name: 'Ziel', hidden: false, base: true }]
+      }))
+      api.answer(contract.workContexts.access, () => ({
+        value: { sections: [{ section: 'goal', role: 'read', confirm: false, export: true }], grants: [] }
+      }))
+      links.follow()
+      useWorkContextDeletionStore().follow()
+      const ready = deferred<void>()
+      const resume = deferred<void>()
+      const overview = await api.native.overview()
+      api.answer(contract.native.overview, async () => {
+        ready.resolve()
+        await resume.promise
+        return overview
+      })
+      const submitting = store.submit('new:', { fields, contextId: id, planningPath: '/export' })
+      expect(await Promise.race([ready.promise.then(() => 'gewählt'), submitting])).toBe('gewählt')
+      expect(links.attachedFor(sessionId)).toMatchObject({ id, revision: 1 })
+      const chosen = targetsOfSession[0]!
+      if (change === 'fehlende Liste') {
+        api.answer(contract.workContexts.sessions, () => ({ reason: 'storage' }))
+        await links.load()
+        expect(links.composer(sessionId).kind).toBe('none')
+      }
+      if (deleted) api.emit('workContextDeletion.deleted', { id, at: 2 })
+      if (change === 'anderes Ziel') targetsOfSession[0] = { ...chosen, contextId: other, updated: 3 }
+      if (change === 'ohne Ziel') targetsOfSession.length = 0
+      const next = deferred<void>()
+      if (change === 'Liste noch unterwegs')
+        api.answer(contract.workContexts.sessions, async () => {
+          api.answer(contract.workContexts.sessions, () => ({ value: { links: [], uses: [] } }))
+          await next.promise
+          return { value: { links: [], uses: [] } }
+        })
+      api.emit('workContexts.sessionsChanged', { at: 3 })
+      if (change === 'anderes Ziel')
+        await vi.waitFor(() => expect(links.attachedFor(sessionId)).toMatchObject({ id: other, revision: 1 }))
+      if (change === 'ohne Ziel') await vi.waitFor(() => expect(links.composer(sessionId).kind).toBe('none'))
+      resume.resolve()
+      const result = await submitting
+      next.resolve()
+      if (change === 'dieselbe Wahl') {
+        expect(result).toMatchObject({ id })
+        expect(api.native.start).toHaveBeenCalledTimes(1)
+        expect(api.native.start).toHaveBeenCalledWith(
+          expect.objectContaining({ prompt: 'CSV', workContext: { id, ...chosen.attached } })
+        )
+      } else {
+        expect(result).toBeUndefined()
+        expect(api.native.start).not.toHaveBeenCalled()
+        expect(draft).toMatchObject({ submitted: false, prompt: 'CSV', error: 'session' })
+      }
+    }
+  )
+
+  it('startet keinen Planungsauftrag, wenn sein Ziel beim Öffnen der Session gelöscht wird (122)', async () => {
+    const { api, store, draft, links } = setup()
+    vi.mocked(links.choose).mockRestore()
+    api.answer(contract.workContexts.structure, () => ({ value: [] }))
+    api.answer(contract.workContexts.access, () => ({ value: { sections: [], grants: [] } }))
+    api.answer(contract.workContexts.attachSession, () => ({ value: true }))
+    const target = { session: sessionId, contextId: id, role: 'target' as const, origin: true }
+    const link = { ...target, instance: 'codex', account: 'one', created: 1, updated: 1 }
+    api.answer(contract.workContexts.sessions, () => ({ value: { links: [link], uses: [] } }))
+    const ready = deferred<void>()
+    const resume = deferred<void>()
+    const overview = await api.native.overview()
+    api.answer(contract.native.overview, async () => {
+      ready.resolve()
+      await resume.promise
+      return overview
+    })
+    useWorkContextDeletionStore().follow()
+    const submitting = store.submit('new:', { fields, contextId: id, planningPath: '/export' })
+    await ready.promise
+    expect(links.composer(sessionId).kind).toBe('link')
+    api.emit('workContextDeletion.deleted', { id, at: 2 })
+    expect(links.composer(sessionId).kind).toBe('removed')
+    resume.resolve()
+    expect(await submitting).toBeUndefined()
+    expect(api.native.start).not.toHaveBeenCalled()
+    expect(draft).toMatchObject({ submitted: false, prompt: 'CSV', error: 'session' })
+  })
+
   it('legt erst beim Absenden an und startet in der Arbeitskopie mit persistenter Sessionzuordnung', async () => {
     const { api, store, links } = setup()
     expect(api.workContexts.create).not.toHaveBeenCalled()

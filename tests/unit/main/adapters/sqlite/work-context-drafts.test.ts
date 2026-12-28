@@ -24,6 +24,11 @@ const draftOf = (draftId: string, text: string) => ({
   changes: [{ kind: 'edit' as const, id: entry.id, text, base: 1 }]
 })
 
+/** Die Bestätigung nach Verlust der ersten Sicherungsantwort kennt den Stand der Zeile noch nicht. */
+function confirmation({ id, ...draft }: ReturnType<typeof draftOf>) {
+  return { ...draft, draftId: id, provenance: { origin: 'user' as const } }
+}
+
 // Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
 describe('Ein Entwurf in zwei Fenstern (P1-7, S-62)', { timeout: 30_000 }, () => {
   let store: WorkContextStore
@@ -49,6 +54,99 @@ describe('Ein Entwurf in zwei Fenstern (P1-7, S-62)', { timeout: 30_000 }, () =>
     id = valueOf(made).id
   })
   afterEach(() => store.close())
+
+  it('die Wiederholung nach Antwortverlust belegt nur eine freie Zeile und hat einen eigenen Stand (121)', async () => {
+    const mine = draftOf(crypto.randomUUID(), 'Fenster 1')
+    const { saved } = valueOf(await store.saveDraft(projectId, id, mine))
+    const request = { ...mine, known: saved, retry: true as const }
+    valueOf(
+      await store.update(projectId, id, {
+        operationId: mine.operationId,
+        base: mine.base,
+        changes: mine.changes,
+        draftId: mine.id,
+        draftSaved: saved,
+        provenance: { origin: 'user' }
+      })
+    )
+    expect(await store.saveDraft(projectId, id, { ...request, operationId: crypto.randomUUID() })).toEqual({
+      reason: 'stale'
+    })
+    const copy = valueOf(await store.saveDraft(projectId, id, request))
+    expect(copy.saved).toBeGreaterThan(saved)
+    expect(await store.discardDraft(projectId, id, mine.id, saved)).toEqual({ reason: 'newer-draft' })
+    const other = valueOf(await store.saveDraft(projectId, id, { ...draftOf(mine.id, 'Fenster 2'), known: copy.saved }))
+    expect(await store.saveDraft(projectId, id, { ...request, title: 'Andere Eingabe' })).toEqual({ reason: 'stale' })
+    expect(await store.saveDraft(projectId, id, request)).toEqual({ reason: 'newer-draft' })
+    expect(valueOf(await store.drafts(projectId, id))).toEqual([other])
+  })
+
+  it('nach Verlust beider Antworten liefert nur die identische Zeile den fehlenden Sicherungsstand (121)', async () => {
+    const mine = { ...draftOf(crypto.randomUUID(), 'Eingabe'), title: 'Neuer Name' }
+    const row = valueOf(await store.saveDraft(projectId, id, mine))
+    const request = { ...mine, retry: true as const }
+    const written = valueOf(
+      await store.update(projectId, id, {
+        operationId: mine.operationId,
+        base: mine.base,
+        title: mine.title,
+        changes: mine.changes,
+        draftId: mine.id,
+        provenance: { origin: 'user' }
+      })
+    )
+    expect(written.revision).toBe(2)
+    expect(valueOf(await store.saveDraft(projectId, id, request))).toEqual(row)
+    for (const change of [{ base: 2 }, { titleBase: 2 }, { operationId: crypto.randomUUID() }]) {
+      const current = valueOf(await store.saveDraft(projectId, id, { ...mine, known: row.saved, ...change }))
+      expect(await store.saveDraft(projectId, id, request)).toEqual({ reason: 'newer-draft' })
+      expect(valueOf(await store.drafts(projectId, id))).toEqual([current])
+    }
+  })
+
+  it.each([false, true])(
+    'nach A, F und wieder A übernimmt der Abgleich keinen neueren Stand (pending: %s)',
+    async (pending) => {
+      const mine = draftOf(crypto.randomUUID(), 'A')
+      const first = valueOf(await store.saveDraft(projectId, id, mine))
+      const changed = { ...mine, changes: draftOf(mine.id, 'F').changes, known: first.saved }
+      const other = valueOf(await store.saveDraft(projectId, id, changed))
+      const last = valueOf(await store.saveDraft(projectId, id, { ...mine, known: other.saved }))
+      expect(last.saved).toBeGreaterThan(first.saved)
+      valueOf(await store.update(projectId, id, confirmation(mine)))
+      const retry = { ...mine, retry: true as const, ...(pending && { pending: { changes: mine.changes } }) }
+      expect(await store.saveDraft(projectId, id, retry)).toEqual({ reason: 'newer-draft' })
+      expect(valueOf(await store.drafts(projectId, id))).toEqual([last])
+    }
+  )
+
+  it('eine unveränderte Sicherung behält den ersten Beleg auch bei noch ausstehender Antwort', async () => {
+    const mine = draftOf(crypto.randomUUID(), 'A')
+    const first = valueOf(await store.saveDraft(projectId, id, mine))
+    const current = valueOf(await store.saveDraft(projectId, id, { ...mine, known: first.saved }))
+    expect(current).toEqual(first)
+    valueOf(await store.update(projectId, id, confirmation(mine)))
+    const retry = { ...mine, retry: true as const, pending: { changes: mine.changes } }
+    expect(valueOf(await store.saveDraft(projectId, id, retry))).toEqual(first)
+  })
+
+  it.each(['pending', 'fallbackId', 'retry'])(
+    'eine Anlage mit %s und ein abgewiesenes Sichern belegen keine Erstanlage',
+    async (kind) => {
+      const mine = draftOf(crypto.randomUUID(), 'A')
+      const request = {
+        ...mine,
+        ...(kind === 'pending' && { pending: { changes: mine.changes } }),
+        ...(kind === 'fallbackId' && { fallbackId: crypto.randomUUID() }),
+        ...(kind === 'retry' && { retry: true as const })
+      }
+      const row = valueOf(await store.saveDraft(projectId, id, request))
+      expect(await store.saveDraft(projectId, id, mine)).toEqual({ reason: 'stale' })
+      valueOf(await store.update(projectId, id, confirmation(mine)))
+      expect(await store.saveDraft(projectId, id, { ...mine, retry: true })).toEqual({ reason: 'newer-draft' })
+      expect(valueOf(await store.drafts(projectId, id))).toEqual([row])
+    }
+  )
 
   it('weist ein Sichern über einen inzwischen fremd gesicherten Entwurf ab, statt ihn zu überschreiben', async () => {
     const draftId = crypto.randomUUID()
@@ -179,4 +277,46 @@ it('liest, sichert und verwirft Entwürfe eines vorhandenen Bestands ohne neuen 
     await store.close()
     await rm(folder, { recursive: true, force: true })
   }
+})
+
+describe('Wiederholung nach zwei fehlenden Antworten (121)', { timeout: 30_000 }, () => {
+  it.each(['Neustart', 'Neuanlage', 'Neuanlage auf zweiter Verbindung'])(
+    'nach %s genügt auch bei stehender Uhr die gleiche Zeile nicht als Beleg',
+    async (kind) => {
+      const folder = await mkdtemp(join(tmpdir(), 'minimap-retry-'))
+      const path = join(folder, 'bestand.db')
+      const open = () => {
+        const execute = workContextDatabase(path)
+        return workContextClient(
+          async (request) => execute(structuredClone(request)),
+          () => 1000
+        )
+      }
+      const { projectId, id } = legacyStore(path, SCHEMA_STEPS, { ...main, kind: 'git' }, [entry])
+      const mine = draftOf(crypto.randomUUID(), 'A')
+      let store = open()
+      try {
+        const row = valueOf(await store.saveDraft(projectId, id, mine))
+        valueOf(await store.update(projectId, id, confirmation(mine)))
+        if (kind === 'Neustart') {
+          await store.close()
+          store = open()
+        } else {
+          const writer = kind === 'Neuanlage' ? store : open()
+          try {
+            valueOf(await writer.discardDraft(projectId, id, mine.id, row.saved))
+            expect(valueOf(await writer.saveDraft(projectId, id, mine))).toEqual(row)
+          } finally {
+            if (writer !== store) await writer.close()
+          }
+        }
+        expect(await store.saveDraft(projectId, id, { ...mine, retry: true })).toEqual({ reason: 'newer-draft' })
+        expect(valueOf(await store.drafts(projectId, id))).toEqual([row])
+        expect(valueOf(await store.saveDraft(projectId, id, { ...mine, known: row.saved }))).toEqual(row)
+      } finally {
+        await store.close()
+        await rm(folder, { recursive: true, force: true })
+      }
+    }
+  )
 })

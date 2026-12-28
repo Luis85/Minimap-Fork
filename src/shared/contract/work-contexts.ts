@@ -32,10 +32,12 @@ import {
   workContextRevisionSchema,
   workContextSchema,
   workContextSummarySchema,
+  workContextUpdateSchema,
   type WorkContext,
   type WorkContextAccess,
   type WorkContextRevision,
-  type WorkContextSummary
+  type WorkContextSummary,
+  type WorkContextUpdate
 } from '../work-contexts/model'
 import {
   sectionChangeSchema,
@@ -103,6 +105,9 @@ const draft = v.object({
    * Weicht er ab, sicherte inzwischen ein anderes Fenster: `stale` statt Überschreiben.
    */
   known: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  /** Nur bei offenem Ausgang eine freie Zeile für denselben Vorgang erneut belegen.
+   * Gehört die Zeile inzwischen einer anderen Fassung, bleibt diese erhalten (121). */
+  retry: v.optional(v.literal(true)),
   /**
    * Das vorige Sichern desselben Entwurfs, dessen Antwort noch fehlt: Steht genau das in der Zeile, ist es die eigene
    * Fassung und wird trotz abweichendem `known` überschrieben (native-agent-sessions/118).
@@ -144,6 +149,7 @@ export const workContexts = {
   /**
    * Ändert gegen die gelesene Revision (`base`) und führt je Eintrag zusammen; Widersprüche
    * bleiben als Konflikt. Mit `draftId` und `draftSaved` entfällt der bestätigte Entwurf in derselben Transaktion.
+   * Eine Wiederholung nennt neben dem aktuellen Stand die Revision des Vorgangs, falls sie älter ist.
    */
   update: request('work-contexts.update', {
     in: v.object({
@@ -163,7 +169,7 @@ export const workContexts = {
       resolve: v.optional(conflictIds),
       reopen: v.optional(conflictIds)
     }),
-    out: one
+    out: access<WorkContextUpdate>(workContextUpdateSchema)
   }),
   drafts: request('work-contexts.drafts', {
     in: v.object({ id: idSchema }),

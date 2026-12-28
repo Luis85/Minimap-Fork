@@ -12,7 +12,7 @@ Keine, das Paket kann sofort beginnen.
 
 ## Umfang
 
-10 Tickets. Jedes Ticket beschreibt, was zu bauen ist, und seine Kriterien. Die Reihenfolge ergibt sich aus „Blocked by“ in den Tickets.
+14 Tickets. Jedes Ticket beschreibt, was zu bauen ist, und seine Kriterien. Die Reihenfolge ergibt sich aus „Blocked by“ in den Tickets.
 
 | Ticket | Titel | Braucht zuerst |
 | --- | --- | --- |
@@ -24,7 +24,11 @@ Keine, das Paket kann sofort beginnen.
 | [sessions/96](../../sessions/issues/96-pruefnotiz-nur-in-das-terminal-der-gewaehlten-session.md) | Prüfnotiz nur in das Terminal der gewählten Session | nichts |
 | [workflows/91](../../workflows/issues/91-starts-je-tag-auch-fuer-ausloeser-durch-tickets.md) | „Starts je Tag“ gilt auch für Auslöser durch Tickets | nichts |
 | [agent-driven-interactions/84](../../agent-driven-interactions/issues/84-beispiel-eigene-seite-ohne-wirkung.md) | Das Beispiel für eigene Seiten, das Agenten kopieren sollen, meldet keine Auswahl | nichts |
+| [native-agent-sessions/120](../../native-agent-sessions/issues/120-nur-den-sichtbaren-entwurf-bestaetigen.md) | „Bestätigen“ kann den falschen Entwurf eines Arbeitsstands übernehmen | native-agent-sessions/118 |
+| [native-agent-sessions/121](../../native-agent-sessions/issues/121-vorgangsrevision-nach-verlorener-antwort.md) | Nach verlorener Antwort überschreibt der nächste Klick eine fremde Änderung | native-agent-sessions/120 |
+| [native-agent-sessions/122](../../native-agent-sessions/issues/122-endgueltig-geloeschte-arbeitsstaende-ausblenden.md) | Alte Antworten zeigen einen endgültig gelöschten Arbeitsstand wieder an | native-agent-sessions/121 |
 | [dateien/99](../../dateien/issues/99-zurueckgenommene-aenderung-kommt-wieder.md) | Eine während des Sicherns zurückgenommene Änderung steht danach doch in der Datei | nichts |
+| [dateien/101](../../dateien/issues/101-verworfenen-text-nach-neuer-eingabe-sichern.md) | Erneut eingegebener Markdown-Text bleibt nach „Verwerfen“ ohne Sicherung | dateien/99 |
 | [workflow-board/92](../../workflow-board/issues/92-felder-in-mehrzeiligen-koepfen-falsch-geschrieben.md) | Eine Änderung am Board beschädigt den Kopf von Tickets und `spec.md`, wenn er mehrzeilige Werte oder Klammern enthält | nichts |
 
 Einige dieser Tickets tragen noch `needs-triage`. Startet der Nutzer das Paket, sind sie damit freigegeben.
@@ -73,4 +77,4 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-Zwischenstand am 27.12.2026. [dateien/99](../../dateien/issues/99-zurueckgenommene-aenderung-kommt-wieder.md) schützt die Rücknahme während eines laufenden Schreibens beim Wechsel des Feldes und beim Schließen. Die drei Befunde zur ersten Lieferung, Schreibschutz und die Übergabe der Markdown-Sicherung sind in `47c0785ce7` nachgeprüft. Die letzte Änderung in `c9b3ab9c40` vereinfacht die Testhilfe. Belege und Grenzen der Linux-Läufe stehen im Ticket. Die Gesamtprüfung, Windows, macOS und die übrigen Tickets sind offen. Die spätere Eingabe während des Schließens gehört zu dateien/98 in Paket 04. Keine zusätzliche Nutzerentscheidung zu 99 offen.
+Zwischenstand am 28.12.2026 auf `5cb9607a57`. [dateien/99](../../dateien/issues/99-zurueckgenommene-aenderung-kommt-wieder.md) schützt die Rücknahme während eines laufenden Schreibens beim Wechsel des Feldes und beim Schließen. Nach einem erfolgreichen Auftrag im Hintergrund bleibt die nächste Eingabe gesichert. Beim Wiederherstellen prüft Minimap den aktuellen Stand der Sicherung und beachtet die Speicherautomatik. Die Nacharbeit erhält den Schutz neuerer Eingaben aus dateien/98. Belege und Grenzen der Linux-Läufe stehen im Ticket. Die gemeinsame Prüfung des neuen Stands und die übrigen Tickets sind offen.
