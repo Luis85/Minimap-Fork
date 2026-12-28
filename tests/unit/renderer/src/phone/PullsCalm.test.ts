@@ -29,7 +29,7 @@ const turns = (page: Page) => sign(page).html().includes('animate-spin')
 /** Antworten auf Fragen nach der Liste dauern so lange. */
 function slowList(ms: number, fails = false) {
   vi.stubGlobal('fetch', async (url: string, options?: RequestInit) => {
-    if (new URL(url, 'http://rechner').pathname.endsWith('/pulls')) {
+    if (/\/pull(s|-features)$/.test(new URL(url, 'http://rechner').pathname)) {
       await new Promise((resolve) => setTimeout(resolve, ms))
       if (fails) return new Response('{}', { status: 500 })
     }
@@ -61,6 +61,26 @@ describe('Abgleichzeichen', () => {
     expect(turns(page)).toBe(true)
     await settle(600)
     expect(turns(page)).toBe(false)
+  })
+
+  it('dreht sich beim Öffnen des Backlogs und beim Zurückkehren in die App', async () => {
+    const page = await pairedPage()
+    slowList(300)
+    await openTab(page, 'Backlog')
+    expect(turns(page)).toBe(true)
+    await settle(2000)
+    expect(turns(page)).toBe(false)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle()
+    expect(turns(page)).toBe(true)
+  })
+
+  it('dreht sich beim Wechsel zu „Features“; mit „Bewegung reduzieren“ zeigt es das Laden ohne Drehung', async () => {
+    const page = await backlog()
+    slowList(300)
+    await page.get('.master select[aria-label="Ansicht"]').setValue('features')
+    await settle()
+    expect(sign(page).html()).toContain('motion-safe:animate-spin motion-reduce:opacity-50')
   })
 
   it('steht still, wenn das Laden scheitert', async () => {
