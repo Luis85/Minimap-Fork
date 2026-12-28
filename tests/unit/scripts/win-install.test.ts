@@ -147,6 +147,8 @@ it('erkennt nur den fehlenden Zweig auf dem frischen Windows-Runner als leeren B
   }
   expect(queriedMinimap(missing)).toBeUndefined()
   expect(queriedMinimap({ ...missing, status: 0, stdout: output })).toEqual(minimapUninstall(uninstallEntries(output)))
+  expect(() => queriedMinimap({ ...missing, stdout: output })).toThrow()
+  expect(() => queriedMinimap({ ...missing, stderr: missing.stderr + '\r\nAccess denied' })).toThrow()
   expect(() => queriedMinimap({ ...missing, stderr: 'Access denied' })).toThrow()
   expect(() => queriedMinimap({ ...missing, error: new Error('reg') })).toThrow('reg')
 })

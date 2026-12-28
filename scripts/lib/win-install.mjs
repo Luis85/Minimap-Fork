@@ -24,7 +24,11 @@ export function uninstallEntries(output) {
 // Eine verweigerte oder unvollständige Abfrage ist keine Freigabe zur Installation.
 export function queriedMinimap({ error, status, stdout, stderr }) {
   if (error) throw error
-  if (status === 1 && !stdout.trim() && stderr.includes('unable to find the specified registry key or value'))
+  if (
+    status === 1 &&
+    !stdout.trim() &&
+    stderr.trim() === 'ERROR: The system was unable to find the specified registry key or value.'
+  )
     return undefined
   if (status !== 0) throw new Error('Uninstall konnte nicht abgefragt werden.')
   return minimapUninstall(uninstallEntries(stdout))
