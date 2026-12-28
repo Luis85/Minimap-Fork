@@ -1,0 +1,48 @@
+# 339: Beim Öffnen eines Chats zeigt das Ende des Verlaufs, dass noch geladen wird
+
+**What to build:** Solange ein geöffneter Chat seinen Verlauf lädt, steht als letzte Zeile eine animierte Ladeanzeige. Ist der aktuelle Stand da, verschwindet sie.
+
+**Type:** task
+
+**Status:** needs-triage
+
+Meldung: FB-125 · Verwandt: 58 (schnell und ohne Flackern), 218 (Verlauf bleibt ruhig)
+
+Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
+
+## Anlass
+
+Der Nutzer am 28.12.2026: „wenn ich einen chat öffne und der verlauf geladen wird soll ein animierter loading indicator als letztes item erscheinen“
+
+**Nutzen:** Man erkennt, ob man schon die neueste Antwort liest oder ob noch etwas nachkommt.
+
+## Befund
+
+**Belegt** (nur gelesen):
+
+- War der Chat auf diesem Handy schon offen, zeigt er sofort den zuletzt gesehenen Verlauf und holt den neuen Stand im Hintergrund (`use-session.ts`). Im Verlauf weist nichts darauf hin; das alte Ende sieht aus wie das aktuelle.
+- Ob der Stand aktuell ist, weiß die Seite bereits (`fresh`), der Verlauf bekommt es aber nicht.
+- Beim ersten Öffnen stehen vier graue Balken da (`LoadingState.vue`). Sie blenden ein und bewegen sich danach nicht.
+
+## Abnahmekriterien
+
+- [ ] Steht beim Öffnen schon ein früherer Verlauf da, erscheint darunter als letzte Zeile eine animierte Ladeanzeige, bis der aktuelle Stand da ist.
+  - Prüfung: review · Komponententest, Bild bei 390 Pixel · Nutzer
+- [ ] Beim ersten Öffnen ohne früheren Verlauf ist dieselbe animierte Anzeige zu sehen, unten, wo die neueste Nachricht erscheinen wird.
+  - Prüfung: review · Komponententest, Bild · Nutzer
+- [ ] Ist der Stand nach einem Augenblick da (Richtwert 250 ms wie heute), blitzt nichts auf.
+  - Prüfung: standard · Komponententest mit gestellter Uhr
+- [ ] Erscheinen und Verschwinden verschieben den gelesenen Text nicht. Wer am Ende steht, bleibt am Ende; wer nach oben gerollt hat, behält seine Stelle.
+  - Prüfung: critical · Browsertest
+- [ ] Die Anzeige ist nicht mit „arbeitet“ zu verwechseln. Zeigt der alte Stand einen laufenden Agenten, steht unten nur eine der beiden Anzeigen.
+  - Prüfung: review · Komponententest
+- [ ] Ohne Verbindung oder nach einem Fehler dreht sich nichts weiter: Der Grund steht als Wort da, bei einem Fehler mit „Erneut versuchen“. Der frühere Verlauf bleibt lesbar.
+  - Prüfung: standard · Komponententest je Fall
+- [ ] Spätere Aktualisierungen eines offenen Chats zeigen die Anzeige nicht.
+  - Prüfung: standard · Komponententest
+- [ ] Mit „Bewegung reduzieren“ steht sie still und bleibt erkennbar; Vorleser hören einmal, dass geladen wird.
+  - Prüfung: standard · Komponententest
+
+## Comments
+
+- 28.12.2026, Feedback: Annahmen: Gemeint ist der Chat am Handy, beim ersten wie beim erneuten Öffnen. Die Ansicht eines Terminals und „Ältere laden“ am oberen Ende bleiben unverändert.

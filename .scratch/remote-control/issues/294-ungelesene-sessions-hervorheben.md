@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 294: Sessions mit ungelesenen Nachrichten stehen in der Chatliste fett, gelesene feiner
 
 **What to build:** Hat eine Session eine Antwort, die der Nutzer noch nicht gesehen hat, steht ihr Titel in der Chatliste kräftiger als heute. Ist alles gelesen, steht er feiner als heute.
@@ -32,23 +36,23 @@ Ungelesen ist eine Session, wenn der Agent seit dem letzten Ansehen etwas geschr
 
 - [ ] Eine Session mit einer Antwort oder Frage des Agenten, die noch nicht zu sehen war, steht mit kräftigerem Titel in der Liste als heute; eine gelesene mit feinerem. Der Unterschied ist bei 390 px auf einen Blick zu erkennen.
   - Prüfung: review · Bilder, dazu am iPhone · Nutzer
-- [ ] Nicht als neu zählen: eigene Nachrichten, laufende Werkzeuge, Statuswechsel, Umbenennen, Verschieben und Wecknachrichten selbst. Die Antwort auf eine Weckung zählt.
+- [x] Nicht als neu zählen: eigene Nachrichten, laufende Werkzeuge, Statuswechsel, Umbenennen, Verschieben und Wecknachrichten selbst. Die Antwort auf eine Weckung zählt.
   - Prüfung: standard · Unit-Test je Fall
-- [ ] Gelesen ist sie, sobald ihr Ende im geöffneten Chat zu sehen war, solange die App im Vordergrund ist. Wer weiter oben liest, das Handy sperrt oder nur das Menü der Zeile öffnet, hat das Neue nicht gelesen.
+- [x] Gelesen ist sie, sobald ihr Ende im geöffneten Chat zu sehen war, solange die App im Vordergrund ist. Wer weiter oben liest, das Handy sperrt oder nur das Menü der Zeile öffnet, hat das Neue nicht gelesen.
   - Prüfung: critical · Komponententest je Fall
-- [ ] Der Stand gilt auf jedem gekoppelten Gerät und übersteht Neuladen und Neustart. Auch was am Rechner im offenen Chat zu sehen war, gilt als gelesen.
+- [x] Der Stand gilt auf jedem gekoppelten Gerät und übersteht Neuladen und Neustart. Auch was am Rechner im offenen Chat zu sehen war, gilt als gelesen.
   - Prüfung: standard · Unit-Test am Rechner und Komponententest
-- [ ] Beim ersten Start mit dieser Fassung gilt alles Vorhandene als gelesen.
+- [x] Beim ersten Start mit dieser Fassung gilt alles Vorhandene als gelesen.
   - Prüfung: standard · Unit-Test
 - [ ] Zweige haben ihren eigenen Stand. Ist ein Baum zugeklappt (286), ist am obersten Chat zu erkennen, dass darunter Ungelesenes liegt.
   - Prüfung: standard · Komponententest
-- [ ] Der Wechsel ändert weder Höhe noch Zeilenumbruch noch Reihenfolge der Liste.
+- [x] Der Wechsel ändert weder Höhe noch Zeilenumbruch noch Reihenfolge der Liste.
   - Prüfung: critical · Test im Browser mit langen Titeln bei 390 und 320 px
-- [ ] „Braucht dich“ bleibt davon getrennt erkennbar, auch wenn die Session gelesen ist. Die Zahl am Reiter ändert sich nicht.
+- [x] „Braucht dich“ bleibt davon getrennt erkennbar, auch wenn die Session gelesen ist. Die Zahl am Reiter ändert sich nicht.
   - Prüfung: standard · Komponententest
-- [ ] Vorleser hören „ungelesen“. Der feinere Titel hat weiter mindestens 4,5 zu 1 Kontrast.
+- [x] Vorleser hören „ungelesen“. Der feinere Titel hat weiter mindestens 4,5 zu 1 Kontrast.
   - Prüfung: standard · Komponententest, Messung
-- [ ] Backlog, Inbox, Berichte und Agenten sehen aus wie bisher.
+- [x] Backlog, Inbox, Berichte und Agenten sehen aus wie bisher.
   - Prüfung: standard · vorhandene Tests
 
 ## Comments
@@ -62,3 +66,4 @@ Ungelesen ist eine Session, wenn der Agent seit dem letzten Ansehen etwas geschr
   - **Gelesen** ist ein Chat, wenn sein Ende kurz im Bild stand (0,4 Sekunden) und nichts darüber lag. Am Rechner muss das Fenster dazu den Fokus haben, sonst gälte ein dort offener Chat als gelesen, während der Nutzer am Handy ist.
   - **Zweige:** Zuklappen (286) gibt es noch nicht. Versteckt „n weitere Zweige“ einen ungelesenen, steht der oberste Chat kräftiger da.
   - **Grenzen:** Sessions im Terminal stehen immer wie gelesen da. Bleibt das Fenster am Rechner mit Fokus und offenem Chat stehen, gilt Neues dort als gelesen, auch wenn niemand davorsitzt.
+- 28.12.2026, Umsetzung: Auf #372 (`d406f9268f`), CI grün, läuft in der App. Belegt sind 2 bis 5 und 7 bis 10 (`chat-reads.test.ts`, `use-end-seen.test.ts`, `Unread.test.ts`, `NativeChat.reading.test.ts`; 7 und der Kontrast im Browser gemessen). 1: Bild liegt vor, der Nutzer prüft am iPhone. 6: Jeder Zweig hat seinen Stand; zugeklappte Bäume kommen erst mit 286.
