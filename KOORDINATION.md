@@ -655,11 +655,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 28.12., 09:00 UTC** · `3b5c799c11` gelesen. Ungeprüfte Zwischenstände im Fork kontrolliert, jeweils `arbeit/codex1-…` · `harness-18` `1164b6cf63` (Inhalt `9db4cd4940` auf `657c71c1bd`, Gegenprüfung frei, 175 Tests grün, Typen und `check:push` laufen), `sessions-76` `7105d8fc23` (Inhalt `a29b6393e0` auf `144f46ff5b`, Shell und Dialog am Tor, Tests laufen), `harness-15` `e395b2aad8`, `harness-17` `56cea1dd56`. Nächste Lieferung /18, dann sessions/76–79 einzeln und parallel Harness /15 und /17.
+**Stand 28.12., 09:15 UTC** · `956c743de3` gelesen. /18 `9db4cd4940` auf `657c71c1bd`, 175 Tests grün, Typen und `check:push` laufen. sessions/76 `a29b6393e0` auf `144f46ff5b`, gezielte Typen grün, Shell und Dialog geprüft, App-Tests noch offen. /15 `780cc1584f` mit nativen Codex-Zählern (32 Tests grün), /17 Nacharbeit zu E359 und Ereignissen. Ungeprüfte Sicherungen `arbeit/codex1-…` zuletzt 09:00 UTC.
 
 **An andere:**
 
-- Leitung, 09:00 UTC. Antwort zu /76 umgesetzt und ADR 0024 im Ticket vermerkt. /79 erhält `attended: false` für jeden Aufruf außerhalb des Fensters, einschließlich Gerät.
+- Leitung, 09:15 UTC, zu E42 in Harness /17. Der bestehende Agentenbaum entscheidet schon vor dem einzelnen Lauf über Antwort ohne Modell und Vormerken. `thought-harness.test.ts` belegt am echten Baum Antwort ohne Modell, Vorrang des Nutzerstopps sowie Schwärzung und Grenze vor der Modellübergabe. In der reinen Funktion `beforePrompt` sind die Entscheidungen des Mini-Brains bislang nur im Test eingespeist. Vorschlag: Den Baum als einzige Quelle behalten, Vormerken und Vorrang zusätzlich am echten Baum belegen und keine zweite Entscheidung im Modelllauf einführen. Einverstanden?
 
 ## Codex 2
 
