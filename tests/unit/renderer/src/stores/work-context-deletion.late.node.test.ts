@@ -3,21 +3,31 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
 import type { WorkContext } from '@src/shared/work-contexts/model'
+import { useWorkContextAssignmentsStore } from '@src/renderer/src/stores/work-context-assignments'
 import { useWorkContextConflictsStore } from '@src/renderer/src/stores/work-context-conflicts'
 import { useWorkContextDeletionStore } from '@src/renderer/src/stores/work-context-deletion'
 import { useWorkContextDraftsStore } from '@src/renderer/src/stores/work-context-drafts'
 import { useWorkContextEventsStore } from '@src/renderer/src/stores/work-context-events'
 import { useWorkContextLifecycleStore } from '@src/renderer/src/stores/work-context-lifecycle'
+import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { useWorkContextStructureStore } from '@src/renderer/src/stores/work-context-structure'
 import { useWorkContextSuggestionsStore } from '@src/renderer/src/stores/work-context-suggestions'
 import { useWorkContextVersionsStore } from '@src/renderer/src/stores/work-context-versions'
 import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
 import { deferred } from '@tests/support/deferred'
 import { workContextStock } from '@tests/support/work-context-stock'
-import { fakeApi } from '../../../api-module'
+import { fakeApi, useFakeApi } from '../../../api-module'
+import { createFakeApi } from '../../../fake-api'
 
 const { workContexts, workContextDeletion } = contract
-beforeEach(() => void vi.useFakeTimers())
+beforeEach(() => {
+  vi.useFakeTimers()
+  const previous = fakeApi()
+  useFakeApi(createFakeApi())
+  return () => {
+    useFakeApi(previous)
+  }
+})
 afterEach(() => void vi.useRealTimers())
 
 /** Erst wenn der Bestand geantwortet hat, darf das andere Fenster löschen. */
@@ -33,8 +43,25 @@ function delay() {
   return { hold, ready: ready.promise, release: release.resolve }
 }
 
-async function windows() {
-  const { store, projectId, id, provenance, current } = await workContextStock()
+function valueOf<T>(reply: { value: T } | { reason: string }): T {
+  if ('reason' in reply) throw new Error(reply.reason)
+  return reply.value
+}
+
+async function windows(withGoal = false) {
+  const { store, projectId, id: first, provenance } = await workContextStock()
+  const id = withGoal
+    ? valueOf(
+        await store.create(projectId, {
+          title: 'S',
+          operationId: crypto.randomUUID(),
+          entries: [{ id: crypto.randomUUID(), section: 'goal', text: 'Ziel' }],
+          template: 'feature',
+          provenance
+        })
+      ).id
+    : first
+  const current = async () => valueOf(await store.read(projectId, id))
   const api = fakeApi()
   api.answer(workContextDeletion.scope, () => store.deletionScope(projectId, id))
   api.answer(workContextDeletion.remove, ({ scope }) => store.deleteContext(projectId, id, scope))
@@ -62,6 +89,76 @@ async function windows() {
   }
   return { store, projectId, id, provenance, current, api, contexts, deletion, drafts, remove }
 }
+
+it.each(['vor', 'nach'])('alte Antworten hängen den Stand %s dem Neulesen nicht erneut an', async (when) => {
+  const { store, projectId, id, api, remove } = await windows(true)
+  const sessions = useWorkContextSessionsStore()
+  api.answer(workContexts.structure, () => store.structure(projectId, id))
+  api.answer(workContexts.access, () => store.access(projectId, id))
+  api.answer(workContexts.sessions, () => store.sessionLinks(projectId))
+  const shown = await sessions.preview(id)
+  if (!shown) throw new Error('Vorschau fehlt')
+  const attached = { revision: shown.revision, digest: shown.digest }
+  const link = { session: 's1', instance: 'codex', account: 'a', origin: true, attached }
+  valueOf(await store.attachSession(projectId, id, link))
+  await sessions.load()
+  expect(sessions.attachedFor('s1')).toEqual({ id, ...attached })
+
+  const read = delay()
+  const list = delay()
+  api.answer(workContexts.read, () => read.hold(store.read(projectId, id)))
+  api.answer(workContexts.sessions, () => list.hold(store.sessionLinks(projectId)))
+  const preview = sessions.preview(id)
+  const attach = sessions.choose('s2', id)
+  const links = sessions.load()
+  await Promise.all([read.ready, list.ready])
+  await remove()
+  expect(sessions.composer('s1')).toEqual({ kind: 'removed' })
+  expect(sessions.blocks('s1')).toBe(true)
+  api.answer(workContexts.sessions, () => store.sessionLinks(projectId))
+  if (when === 'nach') await sessions.load()
+  list.release()
+  await links
+  read.release()
+  expect(await preview).toBeNull()
+  expect(await attach).toBe(false)
+  expect(api.workContexts.attachSession).not.toHaveBeenCalled()
+  expect(sessions.previews.has(id)).toBe(false)
+  expect(sessions.composer('s1')).toEqual({ kind: 'removed' })
+  expect(sessions.attachedFor('s1')).toBeUndefined()
+  expect(sessions.blocks('s1')).toBe(true)
+  expect(api.workContexts.sessions).toHaveBeenCalledTimes(when === 'nach' ? 3 : 2)
+})
+
+it('die frühere Liste zeigt nach dem Löschen keinen Titel mehr unter der Arbeitskopie', async () => {
+  const { api, store, projectId, id, remove } = await windows()
+  const path = '/a/main'
+  const folder = 'f-a'
+  const binding = valueOf(await store.bind({ kind: 'git', path, folder, anchor: 'g-a', anchorPath: '/a/main/.git' }))
+  if (binding.kind !== 'bound') throw new Error('Zuordnung fehlt')
+  valueOf(await store.assign(projectId, id, { checkoutId: binding.checkoutId, path, folder }))
+  const load = async () => {
+    const rows = valueOf(await store.assignments(projectId))
+    return { value: rows.map(({ folder: _folder, ...row }) => ({ ...row, here: true, status: 'present' as const })) }
+  }
+  api.answer(workContexts.assignments, load)
+  const assignments = useWorkContextAssignmentsStore()
+  assignments.follow()
+  await assignments.load()
+  expect(assignments.at(path)[0]?.title).toBe('S')
+  const late = delay()
+  api.answer(workContexts.assignments, () => late.hold(load()))
+  const old = assignments.load()
+  await late.ready
+  api.answer(workContexts.assignments, load)
+  await remove()
+  expect(assignments.at(path)).toEqual([])
+  await assignments.load()
+  late.release()
+  expect(await old).toEqual([])
+  expect(assignments.of(id)).toEqual([])
+  expect(valueOf(await store.assignments(projectId))).toEqual([])
+})
 
 it('eine fremde Änderung wird noch gelesen, als das andere Fenster den Stand löscht', async () => {
   const { store, projectId, id, provenance, api, contexts, remove } = await windows()

@@ -7,6 +7,7 @@ import { m } from '../composables/use-i18n'
 import { isEmpty } from '../work-contexts/draft'
 import { NOTICE_TTL, useNoticesStore } from './notices'
 import { useViewStore } from './view'
+import { useWorkContextAssignmentsStore } from './work-context-assignments'
 import { useWorkContextDraftsStore } from './work-context-drafts'
 import { useWorkContextExchangeStore } from './work-context-exchange'
 import { useWorkContextExchangeReconcileStore } from './work-context-exchange-reconcile'
@@ -79,7 +80,8 @@ export const useWorkContextDeletionStore = defineStore('work-context-deletion', 
       })
     drafts.forget(id)
     // Die Vorschau des Grundkontexts am Chat enthält Inhalt: Sie geht mit.
-    useWorkContextSessionsStore().previews.delete(id)
+    useWorkContextSessionsStore().forget(id)
+    useWorkContextAssignmentsStore().forget(id)
     // Export- und Abgleich-Vorschau zeigen Inhalt des Stands (72.2).
     useWorkContextExchangeStore().forget(id)
     useWorkContextExchangeReconcileStore().forget(id)
