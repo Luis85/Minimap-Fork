@@ -50,3 +50,4 @@ Der Nutzer am 28.12.2026: „PR Settings“ umfasst kein Pull Request oder ein E
 ## Comments
 
 - 28.12.2026, Feedback: Annahme: Eine Wahl gilt für diesen einen Chat und ändert die Vorgabe des Geräts nicht.
+- 28.12.2026, Projektleitung: Angenommen, nach dem Umbau; gemeinsame Planung mit 268, zuerst Clickdummy.

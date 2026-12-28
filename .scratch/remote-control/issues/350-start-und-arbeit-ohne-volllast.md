@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Verwandt: 313 (Hauptprozess ausgelastet), 348 (Ladezeichen)
 
@@ -44,3 +44,4 @@ Prüfweg: ein CPU-Profil an einer eigenen Instanz mit einer Kopie des Profils, R
 - **Behoben:** (1) Git startet unter macOS und Linux in einem Arbeits-Thread (`git-thread.ts`, `git-worker.ts`). (2) Die Zahl der Commits voraus und zurück bleibt auch gegen `origin/main` gemerkt; bisher zählte jeder Blick neu. (3) Aus den Verläufen werden nur noch passende Zeilen in Text umgewandelt. (4) Die Wächter prüfen Pfade ohne Umweg.
 - **Ergebnis in der Testinstanz:** Stillstände über 100 ms zusammen 14,4 s vorher, 6,7 bis 8,3 s nachher; Volllast nach dem Öffnen rund 40 s vorher, 30 s nachher. Danach mit einem geänderten Ticket alle drei Sekunden 12 bis 17 Prozent. Laufende Chats und ein verbundenes Handy waren nicht dabei: Die Messung in der echten App steht aus.
 - Windows startet Git weiter im Hauptthread. Der Aufruf `claude agents` alle zwei Sekunden auch, je Start rund 15 ms.
+- 28.12.2026, Projektleitung: Freigegeben, vor dem Merge von #372 und vor allem Kleinen.

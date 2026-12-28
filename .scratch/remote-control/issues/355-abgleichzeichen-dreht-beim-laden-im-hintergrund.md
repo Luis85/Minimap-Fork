@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-135 · Verwandt: 280 (Abgleich klein im Kopf), 337 (Zeichen für alle Hintergrundvorgänge), 354 (Liste aktualisiert sich ruhig)
 
@@ -52,3 +52,4 @@ Das Zeichen kündigt an, dass gleich ein neuer Stand kommt.
 
 - 28.12.2026, Feedback: Der Nutzer will es ausdrücklich noch in diesem Inkrement. 337 baut später darauf auf und ersetzt die Quelle; hier genügt das Laden des Handys.
 - 28.12.2026, Feedback: Folge: Bei offenem Backlog dreht sich das Zeichen etwa alle 15 Sekunden kurz. Das entspricht dem Wunsch.
+- 28.12.2026, Projektleitung: Freigegeben für #372, nach 313 und 350.

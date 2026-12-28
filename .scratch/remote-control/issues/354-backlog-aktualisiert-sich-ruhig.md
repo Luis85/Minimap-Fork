@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-135 · Verwandt: 218 (Verlauf bleibt ruhig), 317 (Backlog als Baum), 325 (Features), 355 (Abgleichzeichen)
 
@@ -60,3 +60,4 @@ Man sieht, was sich geändert hat und wohin es ging, und trifft beim Tippen imme
 
 - 28.12.2026, Feedback: Der Nutzer will es ausdrücklich noch in diesem Inkrement. Wird das Gleiten zu groß, wäre die kleinste nützliche Fassung: Überblenden statt Springen und kein Umordnen, während der Finger auf der Liste liegt.
 - 28.12.2026, Feedback: Annahme: Die Liste ordnet sich weiter von selbst um; sie wartet nicht auf einen Knopf wie „Neuer Stand“.
+- 28.12.2026, Projektleitung: Freigegeben für #372, nach 313 und 350. Zuerst die kleinste Fassung aus dem ersten Kommentar; das Gleiten nur, wenn es klein bleibt, sonst eigenes Ticket.

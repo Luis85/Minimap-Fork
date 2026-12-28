@@ -42,3 +42,4 @@ Der Nutzer am 28.12.2026 zur ersten Reihe: „Schalter um aktuelle View zu teile
 ## Comments
 
 - 28.12.2026, Feedback: Annahme: Teilen heißt mitschicken beim Senden, nicht laufend zusehen lassen.
+- 28.12.2026, Projektleitung: Angenommen, nach dem Umbau; gemeinsame Planung mit 268, zuerst Clickdummy.

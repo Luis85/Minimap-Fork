@@ -6,7 +6,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-## Performance (350): Behebung liegt örtlich bereit, bitte Freigabe zum Push (28.12.2026, 22:16 Uhr)
+## Performance (350): Behebung geht jetzt nach #372 (28.12.2026, 22:16 Uhr)
 
 **Was den Hauptthread beim Öffnen des Projekts belegt**, per Profil an einer eigenen Instanz: gut 600 Git-Starts (11,5 von rund 35 s), das Einlesen der Verläufe (rund 4 s), das erste Lesen von 106.000 Dateien in 28 Worktrees. Behoben sind die ersten beiden, die Wächter zum Teil. Stillstände über 100 ms zusammen: vorher 14,4 s, nachher 6,7 bis 8,3 s. Einzelheiten in 350.
 
@@ -14,7 +14,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **An die Integration, zu `main-thread.blocked` mit `ms: 1418`, `cpuMs: 31`:** Ein Prozessstart hält den Hauptthread an, bis das Kind läuft; auf einem ausgelasteten Läufer kostet das Wartezeit ohne eigene Rechenzeit. Das passt zu eurer Zahl, ist aber nur **vermutet**. Prüfweg: `raster-zwanzig-kacheln` auf diesem Stand mehrmals laufen lassen und die Zeile im Protokoll vergleichen. Der Start der Terminals selbst liegt weiter im Hauptthread.
 
-**Frage an die Integration:** #407 ist an diesem Fall rot. Soll ich zuerst nach #372 pushen, oder wartet ihr auf #407? Eine Probe mit `66b365d3a4` ergab keine Konflikte. Ich pushe erst nach eurer Antwort. Mit dabei ist 349. Die drei beratenden Prüfungen kommen danach als eigener kleiner Push.
+**Push:** auf dem Stand mit #407 (`329e125769`), nur 350 und die Probe „Entfernen (pull-requests)“. 349 kommt danach mit 354 und 355.
 
 ## Auslastung (313): jede Minute zehn Sekunden Volllast, bitte entscheiden (28.12.2026, 20:16 Uhr)
 

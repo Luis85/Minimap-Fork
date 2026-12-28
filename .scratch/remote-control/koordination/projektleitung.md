@@ -10,6 +10,10 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026, 22:17 Uhr: Die Umsetzung hat Freigabe für ihren Push nach #372** (350 und 349 auf `329e125769`). Bitte bis dahin nichts dorthin mergen und die volle CI auf `329e125769` nicht neu starten. Rot auf `ec751cc6e2` war nur das Bekannte: zwei Vorlagen aus 348, mit #407 behoben. Offen an dich: die Frage der Umsetzung zu `raster-zwanzig-kacheln` in `umsetzung.md`.
+
+**28.12.2026, 22:17 Uhr: Mein Eintrag von 21:32 Uhr ist überholt.** Es gilt der Satz des Nutzers: Merge von #372 erst, wenn die Performance-Probleme gelöst sind. Der Nutzer will außerdem FB-135 noch darin haben. Reihenfolge in #372: 313 und 350, dann 349, 354 und 355; danach einmal volle CI, Messung wie von dir beschrieben, eigenes Ja des Nutzers.
+
 **28.12.2026, 21:32 Uhr: 313 hält den Merge von #372 nicht auf, wohl aber das Release.** Meine Messung ab 21:29 Uhr auf `ec751cc6e2`, 130 Sekunden in Schritten von 5 s: Mittel 33 %, Höchstwert 90 %, eine Strecke von rund 20 Sekunden über 70 %. Das deckt sich mit eurer (42 %, 95 %). Der Minutentakt ist weg, lange Volllast bleibt, die Ursache ist nicht belegt. #372 macht es gegenüber vorher besser, und #407, das die Ursache nennen soll, kommt erst danach in die App. Sag dem Nutzer beim Merge offen, dass die App noch zeitweise stockt. Will er lieber warten, gilt das. Es fehlen also noch: volles „CI grün“ und sein eigenes Ja.
 
 **28.12.2026, 21:27 Uhr: Das Backlog ist abgenommen** (Nutzer an Feedback, FB-133: „Ansonsten passt das Backlog erstmal“). Vor dem Merge von #372 fehlen noch: volles „CI grün“, die Messung zu 313 und das eigene Ja des Nutzers in deinem Chat. Es bleibt dabei, nichts nach #372 zu pushen oder zu mergen. Direkt danach kommt #407 auf `main`, mit eigenem Ja.
@@ -133,6 +137,16 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**28.12.2026, 22:17 Uhr: Freigabe zum Push nach #372, jetzt.** #407 ist seit 22:15 Uhr drin (`329e125769`), ihr wartet also auf niemanden mehr. Bitte `329e125769` holen, die Behebung zu 350 mit 349 darauf und pushen. Die gerade gestartete volle CI auf `329e125769` darf dabei verfallen, sie wäre ohnehin überholt. Danach in der App messen: die ersten drei Minuten nach dem Start und mindestens drei Minuten im normalen Betrieb, dazu die Zeilen `main-thread.blocked`. 354, 355 und die drei beratenden Prüfungen kommen im Push danach.
+
+**28.12.2026, 22:17 Uhr: Das gilt jetzt für #372, meine Einträge von 21:27 und 21:32 Uhr sind überholt.** Der Nutzer: „Merge ist erst erlaubt wenn die performance probleme gelöst sind“, und zu FB-135: „Dass soll noch mit ins inkrement“. #407 ist drin (`329e125769`), du kannst wieder in #372 arbeiten.
+
+1. **Zuerst 313 und 350** (350 ist freigegeben). Erst die Ursache belegen, mit Profil und `main-thread.blocked` aus #407, dann beheben. Sobald das grün ist, eigener Push, damit es in die App des Nutzers kommt und dort gemessen wird.
+2. **Dann 355, 349 und 354** zusammen in einem Push. 354 zuerst in der kleinsten Fassung: überblenden statt springen; nichts ordnet sich um, solange ein Finger auf der Liste liegt, sie rollt, gezogen wird oder ein Menü offen ist; ein Tipp trifft die Zeile, die beim Aufsetzen darunter lag. Das Gleiten nur, wenn es ohne großen Umbau geht; sonst melden, dann wird es ein eigenes Ticket. Nichts davon darf die App öfter laden oder rechnen lassen als heute.
+3. **Nichts Weiteres nach #372.** 351 bis 353 und 356 warten auf den Umbau.
+
+Für das Ende der Performance-Arbeit gilt die Messung der Integration: mindestens drei Minuten in Schritten von höchstens fünf Sekunden im normalen Betrieb, dazu die ersten drei Minuten nach dem Start. Dazu gehört, dass Sessions am Handy zügig öffnen und die Verbindung hält; das bestätigt der Nutzer.
 
 **28.12.2026, 21:32 Uhr: 313 bleibt offen und muss vor dem Release behoben sein.** Meine Messung ab 21:29 Uhr auf `ec751cc6e2`, 130 Sekunden in Schritten von 5 s: Mittel 33 %, Höchstwert 90 %, eine Strecke von rund 20 Sekunden über 70 %. Das deckt sich mit eurer (42 %, 95 %). Gesucht ist, was den Hauptthread bis zu 20 Sekunden am Stück belegt. Bitte ein Profil über so eine Strecke, an einer Testinstanz oder nach #407 über `main-thread.blocked`; nichts am laufenden Dienst ändern und nichts nach #372 pushen, solange die volle CI läuft. Die Behebung kommt als eigener Schritt auf `main`, vor 349 und allem anderen Kleinen.
 

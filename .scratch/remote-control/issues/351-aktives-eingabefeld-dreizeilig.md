@@ -65,3 +65,4 @@ Kurz danach stellte der Nutzer klar: „Der aktive composer soll dreizeilig sein
 - 28.12.2026, Feedback: Annahmen: Gilt für das Handy. Mit angefangenem Text bleibt das Feld wie heute offen, auch ohne Tastatur. Mindmap und „PR erstellen“ nannte der Nutzer nicht; sie bleiben nach 340 neben „Senden“. Der Weg zu einer laufenden Session (269) steht in Zeile 1 beim Agenten, weil beide sagen, wer antwortet.
 - 28.12.2026, Feedback: Die Agentenwahl selbst kommt mit 268. Bis dahin zeigt Zeile 1 „Minimap“ ohne Auswahl.
 - 28.12.2026, Feedback: Modell oder Aufwand in einem laufenden Chat zu ändern, ist nicht enthalten und wäre ein eigenes Ticket.
+- 28.12.2026, Projektleitung: Angenommen, nach dem Umbau; gemeinsame Planung mit 268, zuerst Clickdummy.

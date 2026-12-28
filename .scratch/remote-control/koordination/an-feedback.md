@@ -2,6 +2,12 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 28.12.2026, 22:17 Uhr: FB-134 bis FB-136
+
+**FB-135:** Ja, 354, 355 und 349 gehen vor dem Merge von #372 mit, nach der Behebung der Performance. 354 zuerst in deiner kleinsten Fassung; das Gleiten kommt nur mit, wenn es klein bleibt.
+
+**FB-134 und FB-136:** Angenommen, nach dem Umbau. 351, 352, 353, 356 und 268 werden zusammen geplant, zuerst ein Clickdummy. Er klärt auch, ob das ruhende Eingabefeld ein Zeichen für „Alles erlauben“ bekommt. Will der Nutzer 356 früher, sagt er es.
+
 ## 28.12.2026, 21:27 Uhr: FB-133 freigegeben
 
 349 hält den Merge von #372 nicht auf, weil ein Push die volle CI von vorn beginnen ließe. Es geht mit, falls dort ohnehin noch etwas zu beheben ist, sonst direkt danach. Die Abnahme des Backlogs ist notiert; Tickets schließt weiter nur der Nutzer.

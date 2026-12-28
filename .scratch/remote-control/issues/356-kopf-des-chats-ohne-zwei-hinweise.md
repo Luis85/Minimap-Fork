@@ -46,3 +46,4 @@ Der Nutzer am 28.12.2026: „Die beiden labels Wakes on … und Allow every… b
 
 - 28.12.2026, Feedback: Annahme: „App“ meint den Chat, und das Zeichen gilt für alle drei Arten zu wecken, weil der heutige Hinweis sie ebenso zusammenfasst.
 - 28.12.2026, Feedback: Bitte beachten: 283 hatte „Alles erlauben“ bewusst im Kopf gelassen, weil das ruhende Eingabefeld es nicht zeigt. Danach ist es beim Lesen nur noch unter „Mehr zum Chat“ zu sehen. Der Nutzer will den Text weg; ob das ruhende Feld dafür ein Zeichen bekommt, gehört in den Clickdummy zu 351.
+- 28.12.2026, Projektleitung: Angenommen, nach dem Umbau; gemeinsame Planung mit 268, zuerst Clickdummy.
