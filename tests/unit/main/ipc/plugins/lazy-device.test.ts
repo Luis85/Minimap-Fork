@@ -76,7 +76,7 @@ it('erreicht nur die Handyansichten einer angemeldeten und für das Projekt lauf
   expect(await read()).toEqual({ reason: 'no-access' })
   register('fremd')
   expect(await read()).toEqual({ reason: 'no-access' })
-  expect(list).toHaveBeenCalledExactlyOnceWith(project, undefined)
+  expect(list).toHaveBeenCalledExactlyOnceWith(project, { project })
   expect(make).not.toHaveBeenCalled()
 })
 

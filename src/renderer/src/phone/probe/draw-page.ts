@@ -6,7 +6,7 @@ const readUrl = (blob: Blob): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result))
-    reader.onerror = () => reject(reader.error ?? new Error('nicht lesbar'))
+    reader.onerror = () => reject(reader.error)
     reader.readAsDataURL(blob)
   })
 
