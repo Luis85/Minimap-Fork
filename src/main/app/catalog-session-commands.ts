@@ -286,7 +286,11 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
       if (cwd && typeof cwd !== 'string') return cwd
       if (!cwd) return absentPlace(input)
       if (signal.aborted) return unavailable
-      if (input.kind === 'terminal' && parts.providers.resolve(input.provider)?.terminal !== backend) return unavailable
+      if (
+        input.kind === 'terminal' &&
+        parts.providers.resolve(input.provider)?.terminal?.strategy !== backend?.strategy
+      )
+        return unavailable
       const result = direct
         ? await direct.start(
             v.parse(absolutePathSchema, cwd),
