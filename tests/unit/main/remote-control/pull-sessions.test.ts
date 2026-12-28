@@ -131,7 +131,7 @@ describe('Laufende Sessions', () => {
       return (await chat.pulls.list()).rows.find(({ project }) => project === 'A')!.chat
     }
     places.mockClear()
-    rows.push(at('fertig', one, { worktree: one, status: 'done' }))
+    rows.push(at('fertig', one, { worktree: one, status: 'ended' }))
     expect(await state()).toBeUndefined()
     expect(places).not.toHaveBeenCalled()
     rows.push(at('nachbar', ten, { worktree: ten, status: 'running' }))

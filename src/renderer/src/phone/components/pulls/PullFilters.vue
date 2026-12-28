@@ -62,7 +62,7 @@ const clear = (): void => void (filter.value = unfiltered(filter.value))
     </FilterChip>
     <UButton
       v-if="waiting"
-      class="h-11 rounded-full px-4 text-[15px]"
+      class="h-11 flex-none rounded-full px-4 text-[15px] whitespace-nowrap"
       :color="filter.waiting ? 'primary' : 'neutral'"
       :variant="filter.waiting ? 'subtle' : 'outline'"
       :aria-pressed="!!filter.waiting"

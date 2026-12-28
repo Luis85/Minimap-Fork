@@ -16,7 +16,6 @@ import type { RemoteStartRefusal } from '../../shared/remote/start-refusal'
 import type { RemoteHanded, RemotePullSessions } from '../../shared/remote/pulls'
 import { shortMemory } from '../../shared/util/short-memory'
 import { worksIn } from '../../shared/remote/pull-rows'
-import type { Session } from '../../shared/session'
 import type { NativeSessions } from '../sessions'
 import type { NewChatWorktree, PullBranch, PullSessions, RemoteSources } from './sources'
 import type { PullChats, PullTarget, remotePulls } from './pulls'
@@ -113,11 +112,11 @@ export function pullSessionAccess(parts: PullSessionsParts) {
       .catch(() => ({ reason: 'github' }) as const)) ?? ({ reason: 'missing' } as const)
 
   /** Sein Worktree unter denen, die der Rechner kennt; ein anderer Ordner zählt nicht. */
-  const treeOf = ({ worktree }: Located, listed: Folders) =>
+  const treeOf = ({ worktree }: Pick<Located, 'worktree'>, listed: Folders) =>
     worktree === null ? undefined : foldersIn(listed).find(({ path }) => sameFolder(path, worktree, platform))?.path
 
   /** Ob die Session zu ihm gehört: verknüpft, auch unter einer früheren Kennung, oder in seinem Worktree. */
-  function belongsTo(place: Located, tree: string | undefined, listed: Folders) {
+  function belongsTo(place: Pick<Located, 'sessions'>, tree: string | undefined, listed: Folders) {
     const linked = new Set(place.sessions)
     return ({ session }: RemoteTarget): boolean =>
       [session.id, ...(session.replaces ?? [])].some((one) => linked.has(one)) ||
@@ -243,11 +242,11 @@ export function pullSessionAccess(parts: PullSessionsParts) {
         allPlaces(root, () => offer.places({ root }).catch(() => unavailable)),
         folders(root, () => sessions.folders(root).catch(() => unavailable))
       ])
-      for (const { id, ...place } of 'value' in located ? located.value : []) {
+      for (const place of 'value' in located ? located.value : []) {
         const tree = treeOf(place, listed)
         const found = busy.filter(belongsTo(place, tree, listed))
         if (!found.length || (tree !== undefined && !(await remote.allowedProject(tree)))) continue
-        chats.set(id, found.some(({ session }) => session.status === 'needs-you') ? 'waiting' : 'running')
+        chats.set(place.id, found.some(({ session }) => session.status === 'needs-you') ? 'waiting' : 'running')
       }
       return chats
     },
