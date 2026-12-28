@@ -257,64 +257,66 @@ it('zeigt eine bestätigte Übergabe trotz späterem Wechsel des Schreibziels (1
   wrapper.unmount()
 })
 
-it.each(['älteste zuerst', 'neueste zuerst', 'alter Treffer', 'selbst gelöscht'])(
-  'wartet bei mehrfach überholter Bestätigung auf die maßgebliche Liste · %s (122)',
-  async (order) => {
-    const { wrapper, store, shown, text, other, release } = await fixture.submittedDialog('Bindung')
-    const previous = order === 'alter Treffer' ? [{ ...bound, text, derivationId: crypto.randomUUID() }] : []
-    const read = api.workContextContinuations.list
-    api.answer(contract.workContextContinuations.list, () => ({ value: previous }))
-    store.follow()
-    await flushPromises()
-    expect(store.items).toEqual(previous)
+it.each([
+  ['älteste zuerst', true],
+  ['neueste zuerst', true],
+  ['alter Treffer', false],
+  ['selbst gelöscht', false]
+])('wartet bei mehrfach überholter Bestätigung auf die maßgebliche Liste · %s (122)', async (order, expectPresent) => {
+  const { wrapper, store, shown, text, other, release } = await fixture.submittedDialog('Bindung')
+  const previous = order === 'alter Treffer' ? [{ ...bound, text, derivationId: crypto.randomUUID() }] : []
+  const read = api.workContextContinuations.list
+  api.answer(contract.workContextContinuations.list, () => ({ value: previous }))
+  store.follow()
+  await flushPromises()
+  expect(store.items).toEqual(previous)
 
-    const delayed = () => delayedContinuations(api)
-    // Erst die Meldung der Bindung, dann ihre Antwort, dann die Meldungen aus einem zweiten Fenster.
-    const notification = delayed()
-    api.emit('workContextContinuations.changed', { session: opened, at: 1 })
-    const confirmation = delayed()
-    release()
-    await flushPromises()
-    expect(read).toHaveBeenCalledTimes(3)
-    const deletion = delayed()
-    const deleted = order === 'selbst gelöscht' ? contextId : other
-    api.emit('workContextDeletion.deleted', { id: deleted, at: 2 })
-    api.emit('workContexts.sessionsChanged', { at: 2 })
-    const latest = delayed()
-    api.emit('workContexts.sessionsChanged', { at: 3 })
-    const stale = () => {
-      notification.resolve({ value: fixture.saved.list })
-      confirmation.resolve({ value: fixture.saved.list })
-      deletion.resolve({ value: fixture.saved.list })
-    }
-    if (order !== 'neueste zuerst') stale()
-    await flushPromises()
+  const delayed = () => delayedContinuations(api)
+  // Erst die Meldung der Bindung, dann ihre Antwort, dann die Meldungen aus einem zweiten Fenster.
+  const notification = delayed()
+  api.emit('workContextContinuations.changed', { session: opened, at: 1 })
+  const confirmation = delayed()
+  release()
+  await flushPromises()
+  expect(read).toHaveBeenCalledTimes(3)
+  const deletion = delayed()
+  const deleted = order === 'selbst gelöscht' ? contextId : other
+  api.emit('workContextDeletion.deleted', { id: deleted, at: 2 })
+  api.emit('workContexts.sessionsChanged', { at: 2 })
+  const latest = delayed()
+  api.emit('workContexts.sessionsChanged', { at: 3 })
+  const stale = () => {
+    notification.resolve({ value: fixture.saved.list })
+    confirmation.resolve({ value: fixture.saved.list })
+    deletion.resolve({ value: fixture.saved.list })
+  }
+  if (order !== 'neueste zuerst') stale()
+  await flushPromises()
+  expect(shown).not.toHaveBeenCalled()
+  expect(wrapper.emitted('close')).toBeUndefined()
+  if (deleted !== contextId) expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  else expect(wrapper.get('button.cancel').attributes('disabled')).toBeUndefined()
+
+  const latestItems = () => (expectPresent ? fixture.saved.list : [])
+  latest.resolve({ value: latestItems() })
+  await flushPromises()
+  if (expectPresent) {
+    expect(shown).toHaveBeenCalledWith(chat)
+    expect(wrapper.emitted('close')).toHaveLength(1)
+  } else {
     expect(shown).not.toHaveBeenCalled()
     expect(wrapper.emitted('close')).toBeUndefined()
-    if (deleted !== contextId) expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-    else expect(wrapper.get('button.cancel').attributes('disabled')).toBeUndefined()
-
-    const present = order === 'älteste zuerst' || order === 'neueste zuerst'
-    latest.resolve({ value: present ? fixture.saved.list : [] })
-    await flushPromises()
-    if (present) {
-      expect(shown).toHaveBeenCalledWith(chat)
-      expect(wrapper.emitted('close')).toHaveLength(1)
-    } else {
-      expect(shown).not.toHaveBeenCalled()
-      expect(wrapper.emitted('close')).toBeUndefined()
-      expect(wrapper.get('textarea').element.value).toBe(text)
-      expect(wrapper.get('[role="alert"]').text()).toBe('Übergabe nicht gebunden')
-    }
-    if (order === 'neueste zuerst') stale()
-    await flushPromises()
-    expect(store.items).toEqual(present ? fixture.saved.list : [])
-    expect(read).toHaveBeenCalledTimes(5)
-    expect(api.workContextContinuations.bind).toHaveBeenCalledTimes(1)
-    expect(api.native.start).not.toHaveBeenCalled()
-    wrapper.unmount()
+    expect(wrapper.get('textarea').element.value).toBe(text)
+    expect(wrapper.get('[role="alert"]').text()).toBe('Übergabe nicht gebunden')
   }
-)
+  if (order === 'neueste zuerst') stale()
+  await flushPromises()
+  expect(store.items).toEqual(latestItems())
+  expect(read).toHaveBeenCalledTimes(5)
+  expect(api.workContextContinuations.bind).toHaveBeenCalledTimes(1)
+  expect(api.native.start).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
 
 it.each(['storage', 'abgelehnt', 'ausstehend'])('meldet eine ungeprüfte Bindung · %s (122)', async (mode) => {
   const { wrapper, store, expectRetained, release } = await fixture.submittedDialog('Bindung')
