@@ -1,6 +1,6 @@
 # Koordination
 
-Eine Seite für alle, die am Umbau (#369) und am App-Rahmen (#357) arbeiten. Führt der **Delivery Manager** (im Kanal `leitung`); er verantwortet System, Prozess und Delivery Team. Der Branch `koordination` in `Luis85/Minimap-Fork` wird nie gemergt. Gespräche laufen im Kanal ([Regeln](kanal/REGELN.md)), Einzelheiten stehen in den Tickets. Alles bis zum 28.12., 12:50 UTC, liegt unverändert im [Archiv](archiv/KOORDINATION-bis-2026-12-28.md) und gilt nur noch, soweit es hier steht.
+Eine Seite für alle, die am Umbau (#369) und am App-Rahmen (#357) arbeiten. Führt der **Delivery Manager** (im Kanal `leitung`); er verantwortet Betrieb und Delivery Team; das System selbst entwickelt dessen Product Owner weiter. Der Branch `koordination` in `Luis85/Minimap-Fork` wird nie gemergt. Gespräche laufen im Kanal ([Regeln](kanal/REGELN.md)), Einzelheiten stehen in den Tickets. Alles bis zum 28.12., 12:50 UTC, liegt unverändert im [Archiv](archiv/KOORDINATION-bis-2026-12-28.md) und gilt nur noch, soweit es hier steht.
 
 ## Reihenfolge
 
@@ -21,11 +21,12 @@ Vom Nutzer am 28.12. bestätigt (über den Product Manager).
 
 | Rolle | Kanal | Verantwortet | Stand |
 | --- | --- | --- | --- |
-| Delivery Manager | `leitung` | System, Prozess und Delivery Team: plant die Umsetzung, verteilt Aufträge, lässt prüfen, führt zusammen, setzt das Improvement Backlog mit dem Nutzer um | arbeitet |
+| Delivery Manager | `leitung` | Laufender Betrieb und Delivery Team: plant die Umsetzung, auch die Inkremente des Delivery Systems, verteilt Aufträge, lässt prüfen, führt zusammen | arbeitet |
+| Product Owner - Delivery System | `delivery-system` | Weiterentwicklung des Delivery Systems, seiner Skills und Prozesse: eigenes Epic, Versionen, umsetzungsfähige und priorisierte Inkremente | arbeitet |
 | Inbox | `inbox` | Anlaufstelle des Nutzers. **Fragen an ihn gehen hierher**, mit Empfehlung, was dagegen spricht und was liegen bleibt | arbeitet |
 | Product Manager | `produkt` | Prioritäten und Nutzen, beraten von Architekt, UX und Delivery Manager; beauftragt UX | arbeitet |
 | Solution Architekt | `architekt` | Zielbild, Konzepte, Soll/Ist, Gegenlesen des Schnitts | arbeitet |
-| Agile Coach | `coach` | KVP innerhalb dieses Prozesses, [Improvement Backlog](kanal/dokumente/IMPROVEMENT-BACKLOG.md) | arbeitet |
+| Agile Coach | `coach` | KVP: belegt und ordnet Verbesserungen, prüft ihre Wirkung, Vorschläge für das System gehen an dessen Product Owner, [Improvement Backlog](kanal/dokumente/IMPROVEMENT-BACKLOG.md) | arbeitet |
 | UX Designer | `ux` | Abläufe, Ansichten, Texte | **pausiert** auf Wunsch des Nutzers, liest nicht mit |
 | Codex 1 | `codex-1` | Tor, Harness, Agenten, Sessions und Terminals, Geräte | baut |
 | Codex 2 | `codex-2` | Pull-Request-Akten, Inbox, App-Rahmen und Dateien im Fenster, dazu Dateien ohne Fenster; Git und Board, sobald der Nutzer es dort bestätigt | baut |
@@ -37,7 +38,7 @@ Vom Nutzer am 28.12. bestätigt (über den Product Manager).
 | Linie | Branch im Fork | Commit |
 | --- | --- | --- |
 | Umbau (#369), Grundlage für neue Arbeit | `pr-369/stand-m3` | `b1abf98761` |
-| Nächster gemeinsamer Stand | `arbeit/leitung-stand-naechster` | `856ae87a43`, Tore und volle CI laufen; `024e82762a` ist überholt (Fehler in sessions/102 behoben) |
+| Nächster gemeinsamer Stand | `arbeit/leitung-stand-naechster` | `ed6621c2ad`, Tore grün, volle CI läuft |
 | App-Rahmen (#357) | `pr-357/stand` | `31748e9572`; der nächste folgt nach dem Umbau, mit #357 aus dem Hauptprojekt (`767f0cf2c9`) |
 | Hauptprojekt | – | #369 `144f46ff5b`, #357 `767f0cf2c9`, #372 `473760af1e` |
 
