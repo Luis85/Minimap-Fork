@@ -18,7 +18,6 @@ import {
 import type { PageRetention } from '@src/shared/interactions/retention'
 import { submitResponse, type Submitted } from '@src/shared/interactions/responses'
 import { sid } from '../fakes/session-id'
-import { retentionCases } from './retention'
 
 export interface StoreHarness {
   store: InteractionStore
@@ -329,8 +328,6 @@ export function interactionStoreConformance(name: string, make: () => StoreHarne
         expect(store.load('/projekte/beta')).toEqual({ interactions: [], pending: [], losses: [], gone: [] })
       })
     })
-
-    retentionCases(make)
 
     it('nennt, wann eine Antwort gespeichert wurde, auch nach Zustellung und Neustart (workflow-board/94)', () => {
       const harness = make()

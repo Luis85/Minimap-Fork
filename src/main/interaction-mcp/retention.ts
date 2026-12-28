@@ -23,7 +23,7 @@ export interface RetentionSetting {
 }
 
 /** `confirm`: So viele Seiten gingen sofort verloren; erst mit dieser Anzahl bestätigt gilt die Wahl. */
-export type RetentionAnswer = { value: PageRetention } | { reason: 'confirm'; count: number } | { reason: 'unsaved' }
+type RetentionAnswer = { value: PageRetention } | { reason: 'confirm'; count: number } | { reason: 'unsaved' }
 
 /** Die Wahl, wie der Speicher sie liest; unlesbar heißt: nichts fällt nach Frist weg. */
 export function pageKeeping(setting: RetentionSetting, lives: SessionLives) {

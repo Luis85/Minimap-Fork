@@ -25,7 +25,7 @@ function computer() {
   const open = [{ name: 'shop', path: root }]
   const id = crypto.randomUUID() as string
   const state = { current: true, on: true, folder: tree }
-  const list = vi.fn<Pages['list']>(async () => ({ value: { access: 'on', pages: [older, glance] } }))
+  const list = vi.fn<Pages['list']>(async () => ({ value: { access: 'on', pages: [older, glance], gone: [] } }))
   const read = vi.fn<Pages['read']>(async ({ id: page }) =>
     page === 'stand'
       ? { value: { page: glance, folder: state.folder, report } }

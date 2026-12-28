@@ -1,5 +1,5 @@
 /**
- * Aufbewahrung nach Wahl (remote-control/256) als Teil der Konformität des Interaktionsspeichers (`./conformance.ts`),
+ * Aufbewahrung nach Wahl (remote-control/256) als Teil der Konformität des Interaktionsspeichers, neben `./conformance.ts`,
  * mit gestellter Uhr.
  */
 import { describe, expect, it } from 'vitest'

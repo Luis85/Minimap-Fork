@@ -6,7 +6,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, vi } from 'vitest'
+import { afterEach, describe, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
 import type { AppData } from '@src/main/ports/app-data'
@@ -14,6 +14,7 @@ import type { PageKeeping } from '@src/main/ports/interaction-store'
 import type { PageRetention } from '@src/shared/interactions/retention'
 import { memoryInteractionStore } from '@tests/fakes/interaction-store'
 import { interactionStoreConformance, T0, type StoreHarness } from '@tests/interaction-store/conformance'
+import { retentionCases } from '@tests/interaction-store/retention'
 
 const folders: string[] = []
 afterEach(() => {
@@ -38,7 +39,12 @@ function choices() {
   return { keeping, controls }
 }
 
-interactionStoreConformance('Ersatz im Speicher', (): StoreHarness => {
+function conformance(name: string, make: () => StoreHarness): void {
+  interactionStoreConformance(name, make)
+  describe(name, () => retentionCases(make))
+}
+
+conformance('Ersatz im Speicher', (): StoreHarness => {
   let now = T0
   const { keeping, controls } = choices()
   const fake = memoryInteractionStore(() => now, keeping)
@@ -51,7 +57,7 @@ interactionStoreConformance('Ersatz im Speicher', (): StoreHarness => {
   }
 })
 
-interactionStoreConformance('Adapter über den App-Daten', (): StoreHarness => {
+conformance('Adapter über den App-Daten', (): StoreHarness => {
   const folder = mkdtempSync(join(tmpdir(), 'minimap-interactions-'))
   folders.push(folder)
   let failing = false

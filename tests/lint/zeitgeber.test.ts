@@ -41,6 +41,8 @@ const TIMERS: Record<string, string> = {
     'Quelle von git.* für den Hauptordner (architecture/131): Sie liest den Stand von Git.',
   'src/main/git/worktree-watch.ts':
     'Quelle von worktrees.* und git.* der verknüpften Arbeitskopien: Sie liest die Liste von Git.',
+  'src/main/interaction-mcp/retention.ts':
+    'Räumt Seiten auf, deren Frist um ist (remote-control/256); dass Zeit vergeht, meldet kein Ereignis.',
   'src/main/ipc/plugins/canvas/watch.ts':
     'Stand der offenen Canvas und ihrer Dateiknoten im ganzen Vault, auch bei Ersetzen und Verweisen (wie die Vorschau).',
   'src/main/ipc/plugins/core-context.ts':
