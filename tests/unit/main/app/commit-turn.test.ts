@@ -32,7 +32,13 @@ function setup(start: CliCalls['start'], folder = U) {
       now: () => 1_000
     })
   })
-  return { register, stopIn, turnStop, run: () => suggest.suggest(folder, 1, 1), stop: () => suggest.cancel(1, 1) }
+  let id = ''
+  const run = () => {
+    const started = suggest.start(folder)
+    id = started.id
+    return started.done
+  }
+  return { register, stopIn, turnStop, run, stop: () => suggest.cancel(folder, id) }
 }
 
 it('führt einen zeitlich begrenzten Turn und lässt die Liste des Fensters währenddessen und danach unverändert', async () => {

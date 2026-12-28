@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { gitCliOn } from '@src/main/adapters/git-cli/git-cli'
 import { gitRunner } from '@src/main/adapters/platform/git-launch'
 import { createGitActions } from '@src/main/git/git-actions'
+import { windowGitRuns } from '@src/main/git/window-git-runs'
 import { absolutePath } from '@src/shared/brands'
 import { fakePtyPort } from '@tests/fakes/pty'
 
@@ -17,22 +18,25 @@ it.each(['Abbruch', 'Austausch'])(
     )
     const run = vi.fn(async () => ({ exitCode: 0, stdout: '', stderr: '' }))
     let version = 1
-    const actions = createGitActions({
-      // Den kalten Start des Schreibbefehls getrennt von der lesenden Prüfabfrage testen.
-      cli: {
-        ...gitCliOn({ runGit: gitRunner(find, run) }),
-        effectiveRoot: async (folder) => ({ exitCode: 0, stdout: folder + '\n', stderr: '' })
-      },
-      files: {
-        kind: async (at) => (at === '/repo/.git' ? 'directory' : undefined),
-        readText: async () => undefined,
-        realPath: async (at) => at,
-        directoryId: async (at) => at + version
-      },
-      visible: { pty: fakePtyPort().port, gitTerminal: async () => undefined },
-      refresh: vi.fn(),
-      platform: 'posix'
-    })
+    const actions = windowGitRuns(
+      createGitActions({
+        authorize: async () => ({ dispose: () => undefined }),
+        // Den kalten Start des Schreibbefehls getrennt von der lesenden Prüfabfrage testen.
+        cli: {
+          ...gitCliOn({ runGit: gitRunner(find, run) }),
+          effectiveRoot: async (folder) => ({ exitCode: 0, stdout: folder + '\n', stderr: '' })
+        },
+        files: {
+          kind: async (at) => (at === '/repo/.git' ? 'directory' : undefined),
+          readText: async () => undefined,
+          realPath: async (at) => at,
+          directoryId: async (at) => at + version
+        },
+        visible: { pty: fakePtyPort().port, gitTerminal: async () => undefined },
+        refresh: vi.fn(),
+        platform: 'posix'
+      })
+    )
     const caller = { page: 1, requestId: 1, output: vi.fn(), prompt: vi.fn() }
     const stage = () => actions.run(absolutePath('/repo'), { kind: 'stage', paths: ['a'] }, caller)
     const pending = stage()

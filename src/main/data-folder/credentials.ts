@@ -6,7 +6,7 @@
 import { isOwner } from '../../shared/agent-api/caller'
 import type { CredentialFiles } from '../../shared/credential-files'
 import { credentialList, type CredentialList, type MeasuredFrom } from '../../shared/credential-list'
-import type { DataFolder, PathCaller } from '../ports/data-folder'
+import type { DataFolder, FileCheck, PathCaller } from '../ports/data-folder'
 import type { RealPlaces } from '../ports/real-places'
 
 /** Ein voller Pfad: an der Wurzel, auf einem Laufwerk oder im Netz. */
@@ -17,13 +17,16 @@ type Options = NonNullable<Parameters<DataFolder['credentials']>[2]>
 export function credentialRule(
   places: Pick<RealPlaces, 'placeOf' | 'isCheckout' | 'holds' | 'checkoutHolds'>,
   credentialFiles: () => CredentialFiles
-): Pick<DataFolder, 'credentials' | 'credentialNames'> {
+): Pick<DataFolder, 'credentials' | 'credentialsIn' | 'credentialNames'> {
   /** Die Antwort für einen Pfad ab `projects`, mit Nachsehen auf der Festplatte, wo er es allein nicht sagt. */
-  async function isListedAt(list: CredentialList, path: string, projects: readonly string[], tree: boolean) {
+  async function isListedAt(
+    list: CredentialList,
+    path: string,
+    projects: readonly string[],
+    { tree = false, isCheckout = places.isCheckout }: { tree?: boolean; isCheckout?: typeof places.isCheckout }
+  ) {
     const known = new Map(
-      await Promise.all(
-        list.asked(path, projects).map(async (folder) => [folder, await places.isCheckout(folder)] as const)
-      )
+      await Promise.all(list.asked(path, projects).map(async (folder) => [folder, await isCheckout(folder)] as const))
     )
     const from: MeasuredFrom = { projects, isOwnProject: (folder) => known.get(folder) }
     if (list.isListed(path, from)) return true
@@ -54,12 +57,31 @@ export function credentialRule(
     if (!list.hasPaths && list.isListed(path)) return true
     const from = list.hasPaths ? await bothWays(options.projects ?? []) : []
     for (const name of await namesOf(path, options.follow))
-      if (await isListedAt(list, name, from, options.tree === true)) return true
+      if (await isListedAt(list, name, from, { tree: options.tree === true })) return true
     return false
+  }
+
+  async function credentialsIn(folder: string, caller: PathCaller, options: Options = {}): Promise<FileCheck> {
+    if (isOwner(caller)) return () => false
+    const list = credentialList(credentialFiles())
+    // Der Name kommt aus der Auflistung selbst: So steht er auf der Festplatte, und kein Verweis führt weiter.
+    if (!list.hasPaths) return (name) => list.isListed(name)
+    const [from, folders] = await Promise.all([bothWays(options.projects ?? []), namesOf(folder, options.follow)])
+    const checkouts = new Map<string, Promise<boolean | undefined>>()
+    const isCheckout = (path: string) => {
+      const known = checkouts.get(path) ?? places.isCheckout(path)
+      checkouts.set(path, known)
+      return known
+    }
+    return async (name) => {
+      for (const one of folders) if (await isListedAt(list, `${one}/${name}`, from, { isCheckout })) return true
+      return false
+    }
   }
 
   return {
     credentials,
+    credentialsIn,
     credentialNames(caller, from) {
       if (isOwner(caller)) return () => false
       const list = credentialList(credentialFiles())

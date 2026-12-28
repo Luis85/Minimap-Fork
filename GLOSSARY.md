@@ -46,9 +46,9 @@ Ein zusätzlich ausgewählter Arbeitsstand, den die Session nur lesen darf. Die 
 Bestätigte Auswahl aus Ziel, Prioritäten, verbindlichen Entscheidungen, offenen Aufgaben und Kurzfortschritt für den nächsten ausdrücklich gesendeten Auftrag. Details können später gezielt nachgeladen werden.
 
 **Session**:
-Eine dauerhaft identifizierbare Arbeitseinheit in Minimap. Sie kann von außerhalb stammen und mehrere Prozesse überleben. Bisherige Claude-Sessions behalten ihre Verweise.
-_Avoid_: Agent, Chat, Konversation
-_English_: Session. _Not_: Chat, Conversation
+Das technische Objekt hinter einem **Chat**: eine feste Kennung von Minimap um ein Gespräch bei genau einem Anbieter. Sie gehört zu einer Umgebung und einem Agenten, hat beliebig viele **Läufe**, höchstens einen Schreiber und kann Kinder und Nachfolger haben. Die Kennungen des Anbieters sind eine Eigenschaft; nach `/clear` bleibt sie dieselbe. Vier Arten: nativ, Terminal, fremd und Cloud. Im Code und in der Agenten-API das eine Wort dafür. Zielbild in ADR 0066; bis zum Umbau (Paket 20) entsteht sie noch beim Öffnen und endet mit ihrem Prozess.
+_Avoid_: Agent, Konversation; Chat (im Code)
+_English_: Session. _Not_: Conversation
 
 **Agentenanbieter** (_English_: provider):
 Agentenlaufzeit wie Claude Code, Codex, Gemini oder ein lokales Modell über Ollama; Minimap soll alle großen Anbieter unterstützen. Bei Ollama stellt Minimap selbst die Laufzeit ([ADR 0029](docs/adr/0029-ollama-als-eigener-anbieter.md)). Eine **Instanz** bezeichnet eine konfigurierte Installation oder ein Profil. Ein **Konto** ist eine Anmeldung mit eigenem Konfigurationsordner; zwei Ordner mit derselben Identität sind zwei Konten. Der **Speicherbereich** bestimmt, in welchem Datenbestand ein Gespräch liegt.
@@ -71,7 +71,7 @@ Wort für die Bereitschaft eines Kontos: angemeldet, abgemeldet, Limit bis {Zeit
 Verlauf beim Anbieter, etwa ein Codex-Thread. Seine externe Kennung ist von der Minimap-ID getrennt. Die **Bindung** hält die Zuordnung fest.
 
 **Session-Art** (_English_: interface):
-Terminal oder nativer Chat. Eine **Ansicht** zeigt die Session steuernd oder beobachtend. Eine **Laufzeit** ist die konkrete Ausführung, ein **Turn** ein einzelner Auftrag darin.
+Nativ, Terminal, fremd oder Cloud. Nativ und Terminal darf dieselbe Session wechseln, wenn nichts läuft; Agenten mit eigenem Profil gibt es nur nativ. Eine **Ansicht** zeigt die Session steuernd oder beobachtend. Eine **Laufzeit** ist die konkrete Ausführung, ein **Turn** ein einzelner Auftrag darin.
 
 **Übergabe zwischen Anbietern** (_English_: handoff):
 Ausgewählter Kontext geht an eine neue verknüpfte Session. Ein Wechsel der Session-Art behält bei bestätigter Übernahme dasselbe Gespräch. Siehe [ADR 0020](docs/adr/0020-agent-provider.md).
@@ -87,9 +87,13 @@ _Avoid_: Agent (allein), Task
 _English_: Subagent. _Not_: Agent (alone), Task
 
 **Fremde Session**:
-Eine Session, die außerhalb der App gestartet wurde, etwa in einem anderen Terminal.
+Eine Session, die ein anderes Programm im Projektordner führt, etwa in einem anderen Terminal. Minimap zeigt sie und liest nur. Nach dem Zielbild (ADR 0066) meldet sie sich über MCP selbst an, wenn der Nutzer das Programm für das Projekt zugelassen hat, und beginnt mit Lesen. Übernimmt er sie, bleibt es derselbe Eintrag. Bis dahin hat sie keinen Agenten in Minimap.
 _Avoid_: externe Session
 _English_: Outside session. _Not_: External session
+
+**Cloud-Session**:
+Ein Verweis auf eine Session in der Cloud, den der Nutzer von Hand anlegt, um den Überblick zu behalten: Titel, Adresse, Notiz, Verknüpfung, offen oder erledigt. Er liegt nur in seinem Profil. Minimap fragt die Cloud nie ab. Noch nicht gebaut (ADR 0066, E389).
+_English_: Cloud session
 
 **Status**:
 Was eine Session gerade tut, aus deiner Sicht. Es gibt genau vier: *braucht dich* (sie kann ohne dich nicht weiter, etwa wegen einer Erlaubnis oder Frage), *frei* (sie ist fertig und wartet auf deine nächste Nachricht), *läuft* (sie arbeitet, du musst nichts tun) und *beendet*. Der Status ist unabhängig vom Ort.
@@ -529,8 +533,8 @@ Ein adressierbarer Beteiligter mit stabiler Identität. Ein Agent kann in unters
 _English_: Agent
 
 **Minimap-Agent** (Agents):
-Ein **Agent**, den Minimap ausführt: eine stabile Identität mit Profil, **Mini-Brain**, optionalem **Big-Brain** und Gedächtnis. Der Mensch spricht ihn über den Composer an. Mit Minimap arbeitet er über die **Agenten-API**. Er hat Chats, und jeder Chat läuft in einer oder mehreren Sessions. Ein Agent aus Projektdateien handelt erst nach Aktivierung auf diesem Rechner. Mitgeliefert ist der Agent „Minimap“. Plan in `.scratch/agents-actors-and-personas/specs/minimap-agenten.md`, ADR 0034.
-_Avoid_: Bot, Assistent; Agent als Wort für eine Session
+Der Name des mitgelieferten **Agenten** (Kennung `assistant`, E380). Alle Agenten, die Minimap ausführt, heißen einfach **Agenten**: je eine stabile Identität mit Profil, **Mini-Brain**, optionalem **Big-Brain** und Gedächtnis. Der Mensch spricht einen Agenten über den Composer an; mit Minimap arbeitet er über die **Agenten-API**. Ein Agent hat Chats, und jeder Chat ist eine Session. Ohne Wahl gehört eine Session dem Standardagenten `minimap`. Ein Agent aus Projektdateien handelt erst nach Aktivierung auf diesem Rechner. Programme von außen heißen „Fremde Programme“. Bis zum Umbau zeigt die Oberfläche noch „Minimap“ und „Minimap-Agenten“. Plan in `.scratch/agents-actors-and-personas/specs/minimap-agenten.md`, ADR 0034, ADR 0066.
+_Avoid_: Bot, Assistent; Minimap-Agenten (für die Gruppe); Agent als Wort für eine Session
 _English_: Minimap agent
 
 **Mini-Brain** (Agents):
@@ -690,10 +694,18 @@ _English_: Contact
 Der *Kontakt*, der in einer Umgebung den Nutzer dieses Rechners darstellt. Die Zuordnung liegt lokal in den App-Daten, nicht im Repository; `human:owner` wird mit ihm angezeigt. Angelegt wird er auf Klick aus „Mein Profil“ in den Einstellungen.
 _English_: Own contact
 
-**Chat** (Agent Inbox):
-Ein dauerhaftes Gespräch zwischen dem Menschen und einem oder mehreren *Agenten*. Heute in der Inbox: ein Ordner `.minimap/chats/<uuid>/` mit `thread.md` und einer Datei je *Nachricht*, im Code `Thread`. Seit ADR 0034 (Q1) ist der Chat das sichtbare Gespräch mit einem **Minimap-Agenten**. Er läuft technisch in einer oder mehreren Sessions; der Inbox-Faden geht darin auf. Ein Chat ist keine Session.
-_Avoid_: Thread (in der Oberfläche), Konversation, Unterhaltung
+**Chat**:
+Das Gespräch mit einem Agenten, wie der Nutzer es sieht. Ein Chat ist genau eine **Session**. Er arbeitet, wartet auf den Nutzer oder ruht; er endet nie von selbst, nur der Nutzer archiviert oder löscht ihn. Vor der ersten Nachricht gibt es nur einen Entwurf (ADR 0066, ersetzt Q1 aus ADR 0034). Für Gespräche der Inbox siehe **Faden**.
+_Avoid_: Konversation, Unterhaltung; Session (in der Oberfläche)
 _English_: Chat
+
+**Faden** (Agent Inbox):
+Nachrichten zwischen dem Nutzer und einem oder mehreren Agenten in der **Inbox**: ein Ordner `.minimap/chats/<uuid>/` mit `thread.md` und einer Datei je *Nachricht*, im Code `Thread`. Ein Faden ist keine Session; jeder Agent antwortet aus seiner eigenen, einer je Faden. In der Oberfläche heißt er bis zum Umbau noch Chat.
+_English_: Thread
+
+**Lauf** (einer Session; _English_: run):
+Ein Auftrag an ein Modell, vom Start bis zum Ergebnis, geführt vom Harness. Er gehört zu einer Session oder steht allein, etwa ein Commit-Vorschlag, eine unabhängige Prüfung oder ein Gedanke ohne Chat. Nicht der Lauf eines Workflows; der heißt Workflow-Lauf.
+_Avoid_: Einzelturn, versteckte Session
 
 **Nachricht** (Agent Inbox):
 Eine unveränderliche Markdown-Datei mit Frontmatter in einem *Chat*, mit Absender, ausdrücklichen Empfängern und Art (Frage, Entscheidung, Auftrag, Übergabe, Antwort, Status). Eine Korrektur ist eine neue Nachricht. Nicht zu verwechseln mit der ersten Nachricht einer Session (*Vorlage*).

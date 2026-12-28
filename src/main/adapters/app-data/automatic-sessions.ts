@@ -11,7 +11,7 @@ import type { AutomaticSessionsStore } from '../../ports/session-origins'
  * (agents-actors-and-personas/71); dort setzt sie kein Zeichen, sondern blendet sie aus.
  */
 import type { SessionId } from '../../../shared/brands'
-import { automaticIdsFrom, rememberAutomatic } from '../../../shared/sessions/automatic'
+import { automaticIdsFrom, rememberAutomatic, withAutomaticIds } from '../../../shared/sessions/automatic'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import { usableContent } from '../../ports/stored-content'
 
@@ -51,7 +51,7 @@ export function createAutomaticSessionsStore(
   /** Schreibt die noch nicht gespeicherten IDs; gelingt es nicht, bleiben sie ungespeichert. */
   function save(current: SessionId[]): boolean {
     const next = unsaved.reduce((ids, id) => rememberAutomatic(ids, id, kept) ?? ids, current)
-    if (next !== current && !data.update(file, () => ({ ids: next })).ok) return false
+    if (next !== current && !data.update(file, (stored) => withAutomaticIds(stored, next)).ok) return false
     known = next
     unsaved = []
     return true
