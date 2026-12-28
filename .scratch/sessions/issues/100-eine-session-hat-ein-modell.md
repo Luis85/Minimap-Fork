@@ -27,3 +27,4 @@ Heute beschreiben drei Typen dieselbe Session: `SessionRecord` (Register), `Sess
 ## Comments
 
 - 2026-12-28: Angelegt nach dem Bericht des Architekten. Für die Triage: vor oder nach 99, und ob der Typ `Session` bleibt (Empfehlung: ja, 147 Dateien nutzen ihn).
+- 2026-12-28: Am Zielbild messen (E365 bis E374): ein Agent je Session, Zustände arbeitet, wartet, ruht, Kennungen des Anbieters als Eigenschaft. Teil des Session-Kerns (E375).
