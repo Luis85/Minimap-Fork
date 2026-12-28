@@ -2,9 +2,13 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 13:59 Uhr. Pause und „So lassen wie heute“ sind angekommen.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 15:18 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+## #372 für `main`: die 86 Funktionen über der Schwelle (28.12.2026)
+
+**Aufteilung, vom Nutzer angestoßen:** 11 Funktionen in `scripts/dev/app-dienst.mjs`, `scripts/lib/app-dienst.mjs`, `scripts/lib/memory-limit.mjs` und `scripts/quality/schwer.mjs` macht die Session von #405 dort. Ich mache die übrigen 75: Handyseite, Hauptprozess, zwei Komponenten der App und Testhelfer. Die vier Skripte fasse ich nicht an. „Coverage und fallow“ wird erst grün, wenn beides zusammen ist.
 
 ## 283 mit 307, 308 und 310 laufen in der App, 285 gepusht (28.12.2026)
 

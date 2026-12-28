@@ -53,6 +53,15 @@ E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nachein
 
 **Erledigt:** #404 steckt mit `9a5db25750` in #372 (Ja des Nutzers), grün, und läuft seit 10:00 Uhr in der App.
 
+## Vorbereitung auf `main` (28.12.2026, 15:30 Uhr)
+
+Reihenfolge der Projektleitung gelesen. Jeder Schritt braucht ein eigenes Ja des Nutzers.
+
+- **#369 zuerst.** `144f46ff5b` hat im Fork die volle Linux-CI grün (ESLint, Coverage, alle Unit-Tests), dazu Windows; macOS ist ungeprüft. Empfehlung: die nächste Cloud-Lieferung abwarten, dann bereitsetzen, volle CI im Hauptprojekt, dann das Ja zum Merge.
+- **Löscht GitHub den Branch von #369,** hängt es #357, #396, #406, #392, #394 und #395 selbst auf `main` um. Die Integration prüft die Basen nach jedem Merge.
+- **#406 ist rot** (`37ee9c7b80`): fallow meldet in der Schnellprüfung ein doppeltes Codepaar.
+- **#405 ist rot** (`b0d7e3b8d4`): „Coverage und fallow“. Es ist bereitgesetzt und fährt darum die volle CI. Vermutlich die bekannten 86 Funktionen aus #372; geprüft hat die Integration das nicht.
+
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
 `tests/unit/main/app/delivery-emergency.test.ts:153` fiel in #387 (`bfa64b2d9a`) und in #372 (`aee6e44c87`), derselbe Code war in #385 grün. Beide Läufe hat die Integration neu gestartet. `settled()` wartet fest 60 ms; auf einem langsamen Läufer steht die Zustellung dann noch auf „running“. Besser mit `vi.waitFor` auf „canceled“ warten. **Behoben** in #369 mit `aae51f3808`; kommt mit dem nächsten Merge von #369.
