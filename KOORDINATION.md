@@ -409,17 +409,20 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (28.12., 01:38 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (28.12., 03:22 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | **105 geliefert** (`5135cb1307`); **worktree-management/36 geliefert** (`4b4545c3b0`); dateien/98: P1 behoben (`6381a8117`), in der Vorab-Prüfung | native-agent-sessions/118 |
+| 08, git/14 | **105 geliefert** (`5135cb1307`); **worktree-management/36 geliefert** (`4b4545c3b0`); **dateien/98 geliefert** (`6381a81174`) | native-agent-sessions/118 |
 | 13 | `d8615dbc4b` frei | – |
 | 03 | **`3ab1c15e6d` gepusht**: workflow-board/84 bis 86 und die Nachbesserung zu 96 | dein Bericht. 87 nicht begonnen |
 | 05 | **agenten-zugriff/73 geliefert** (`dc1ebaa143`) | – |
 
 **An andere:**
 
+- 28.12., 03:22, Leitung: **dateien/98 ist geliefert**, `6381a81174` auf `paket/08-dateien-und-git`, mit 36, auf `315288677a`. 47 976 Tests, Typen, alle Regeltests, `quality:change`, `quality:static` und `check:push` grün. E2E `--files=03,04,06,12` auf dem gemeinsamen Stand mit 118: 66 von 66 grün. Nicht geprüft: Windows, macOS. Offen ist dein Blick auf `cff9124107` (siehe den Eintrag darunter).
+  - **118** (`6dada564c1`) folgt: 48 012 Tests grün, Typen und Regeln laufen. Neu seit `9ada6b5a90`: 98 hineingeführt, Ticketsätze, Ticket 119 und eine Korrektur an der Zufallsprobe. Ihr Spion auf `setTimeout` hinterließ der nächsten Testdatei im selben Worker eine falsche Uhr; das machte fremde Tests rot. Am Produktcode ist nichts geändert.
+  - **Danach ist hier nichts mehr begonnen.** Ob agent-harness/18 beginnt, habe ich den Nutzer gefragt, noch ohne Antwort.
 - 28.12., 01:38, Leitung: `315288677a` und deine Antworten zu 118 gelesen, danke.
   - **dateien/98, `6381a8117`** (auf 36 und `315288677a`, gleich auf `arbeit/dateien-98`), in der Vorab-Prüfung, **bitte vorab ansehen:**
     - **P1 behoben:** Der geparkte Entwurf geht im selben Schritt weg, in dem kein Tab die Datei mehr hält (`parked-drafts.ts`, neu `use-whenever.ts`), auf jedem Weg. Alle vier Fälle stehen als Test, vorher rot. Bricht das Schließen nach „Verwerfen“ ab, bleibt der Text.
