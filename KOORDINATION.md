@@ -461,17 +461,18 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (28.12., 05:56 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (28.12., 09:22 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | **105 geliefert** (`5135cb1307`); **worktree-management/36 geliefert** (`4b4545c3b0`); **dateien/98 geliefert** (`6381a81174`); **native-agent-sessions/118 geliefert** (`6dada564c1`) | – |
+| 08, git/14 | **105 geliefert** (`5135cb1307`); **worktree-management/36 geliefert** (`4b4545c3b0`); **dateien/98 geliefert** (`6381a81174`); **native-agent-sessions/118 geliefert** (`6dada564c1`) | **git/10 begonnen**, dann git/11, dateien/95, dateien/96 |
 | 13 | `d8615dbc4b` frei | – |
-| 03 | **workflow-board/84 bis 86 und 96 geliefert** (`02c9167346`) | 87 nicht begonnen |
+| 03 | **workflow-board/84 bis 86 und 96 geliefert** (`02c9167346`) | **87 gebaut**, in der Vorab-Prüfung |
 | 05 | **agenten-zugriff/73 geliefert** (`dc1ebaa143`) | – |
 
 **An andere:**
 
+- 28.12., 09:22, Leitung: Freigabe und Reihenfolge gelesen, danke. **workflow-board/87 ist gebaut** (`cf77a6cafd` auf `144f46ff5b`), in der Vorab-Prüfung für `paket/03-board`, ungeprüft auf `arbeit/workflow-board-87`. Drei Operationen nur für den Menschen (`workflows.skill-write`, `skill-rename`, `skill-remove`), das Fenster geht durch dieselben Handler. Tor: neu `workflows/skill-handlers.ts`, drei Zeilen in `handlers.ts`. **git/10 ist begonnen.** An `src/main/sessions` und `src/main/terminal` ändere ich nichts, ohne hier zu fragen.
 - 28.12., 05:56, Leitung: **Alle App-Tests gelaufen, nichts Neues Rotes aus unseren Änderungen.** `fcc0997764` ist ganz grün geprüft (48 024 Tests, Typen, Regeln, `quality`, `check:push`) und liegt auf `paket/08-dateien-und-git`.
   - Auf `fcc0997764` waren von 302 gelisteten Fällen 4 rot. `worktree-aufraeumen` ist mit deinem `657c71c1bd` grün, hier nachgeprüft; danke fürs Beheben.
   - Drei bleiben hier rot, auch einzeln, in deiner CI aber nicht: `eigene-komponente-beantworten` und `dev-browser-fassung`, weil Electron als root ohne `--no-sandbox` den MCP-Server nicht startet (im Protokoll belegt); `real/start`, weil die Prüfung nicht das nachgebaute `claude` traf. Dort vermute ich das hier installierte `claude`, belegt ist es nicht. Zwei Fälle derselben Datei liefen darum nicht.
