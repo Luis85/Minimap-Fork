@@ -85,7 +85,8 @@ const messageOf = (error) => (error instanceof Error ? error.message : String(er
  *
  * - `next(failed)`: das Ergebnis von `nextVersion` · `apply(target)`: übernimmt ihn und nennt den vorigen · `back(commit)`
  * - `chats`: `save(target)` kopiert die Chats und nennt die Kopie, `restore(target, saved)` setzt sie wieder ein
- * - `start()`: startet die App; `ended` ergibt ihren Endcode, `end()` beendet sie, zur Not hart
+ * - `start()`: startet die App; `ended` ergibt ihren Endcode, `end()` beendet sie, zur Not hart, `starved()` sagt nach dem
+ *   Ende, ob systemd sie wegen Speichermangels beendete: Sie endet dann geordnet mit Code 0 (remote-control/329)
  * - `expected()`: ob nach dem Start die Handyseite antworten soll · `probe()`: `yes`, `no` oder `offline` ohne Netzwerk
  * - `request`: die Vormerkung, die die App liest und zum Beenden löscht (`put`, `drop`, `pending`)
  * - `state`: was die App dem Handy zum Update sagt (`read`, `write`); übersteht den Dienst
@@ -152,7 +153,7 @@ export async function keepRunning(parts) {
       const end = await Promise.race([ended, wait(PROBE_MS)])
       if (stop.aborted) return undefined
       // Beendet sie der Nutzer, ist das kein Fehler; hätte sie erst noch antworten sollen, schon.
-      if (end) return end.code === 0 && !answers ? undefined : end
+      if (end) return end.code === 0 && !end.starved && !answers ? undefined : end
     }
   }
 
@@ -210,7 +211,7 @@ export async function keepRunning(parts) {
     if (!returned) answers = expected()
     const began = now()
     const app = await start()
-    const ended = app.ended.then((code) => ({ code }))
+    const ended = app.ended.then((code) => ({ code, starved: app.starved() }))
     const miss = fresh || returned ? await trial(ended, answers) : undefined
     if (miss) {
       say(miss.silent ? 'Die Handyseite antwortet nicht' : `Die App endete beim Start mit Code ${miss.code}`)
@@ -224,7 +225,7 @@ export async function keepRunning(parts) {
     // Der letzte Versuch bleibt offen, auch ohne Antwort: Am Rechner lässt er sich vielleicht noch bedienen.
     if (miss?.silent && misses < ATTEMPTS - 1) await app.end()
     else if (miss?.silent) say(`Auch nach ${ATTEMPTS} Versuchen antwortet die Handyseite nicht; die App bleibt offen`)
-    const { code, accepted } = await follow(ended)
+    const { code, starved, accepted } = await follow(ended)
     request.drop()
     if (stop.aborted) return
     if (accepted) {
@@ -232,12 +233,14 @@ export async function keepRunning(parts) {
       returned = false
       continue
     }
-    if (code === 0 && !miss)
+    if (code === 0 && !starved && !miss)
       return say('Die App wurde beendet; der Dienst startet sie erst nach der nächsten Anmeldung')
     misses = !miss && now() - began > STEADY_MS ? 1 : misses + 1
-    if (misses >= ATTEMPTS) return say(`Die App lief ${ATTEMPTS}-mal nacheinander nicht; der Dienst gibt auf`)
+    const why = starved ? 'wegen Speichermangels' : `mit Code ${code}`
+    if (misses >= ATTEMPTS)
+      return say(`Die App lief ${ATTEMPTS}-mal nacheinander nicht; der Dienst gibt auf. Zuletzt endete sie ${why}`)
     const pause = PAUSES_MS[misses - 1] ?? 0
-    say(`Die App endete mit Code ${code}; neuer Start in ${pause / 1000} s`)
+    say(`Die App endete ${why}; neuer Start in ${pause / 1000} s`)
     await wait(pause)
   }
 }
@@ -260,12 +263,24 @@ KillMode=process
 TimeoutStopSec=90
 Restart=on-failure
 RestartSec=10
-# Wird ein Programm eines Agenten aus Speichermangel beendet, bleibt die App.
+# Wird ein Programm eines Agenten aus Speichermangel beendet, bleibt die App. Für ihren Hauptprozess gilt \`scopeRule\`.
 OOMPolicy=continue
 
 [Install]
 WantedBy=default.target
 `
+
+/**
+ * Electron verlegt seinen Hauptprozess und alles, was er startet, aus dem Dienst in einen eigenen Scope
+ * `app-minimap-<pid>.scope`. Dort gilt die Vorgabe `OOMPolicy=stop`: Beendet der Kernel ein Programm eines Agenten, beendet
+ * systemd die ganze App (remote-control/329). Diese Ergänzung gilt für jeden Scope mit diesem Namen, `folder` ist ihr
+ * Ordner neben der Unit.
+ */
+export const scopeRule = {
+  folder: 'app-minimap-.scope.d',
+  file: 'speichermangel.conf',
+  text: '[Scope]\nOOMPolicy=continue\n'
+}
 
 /** Die Umgebung der Anmeldung aus `systemctl --user show-environment`; Werte mit Sonderzeichen fehlen. */
 export const sessionEnvironment = (text) =>
