@@ -19,6 +19,7 @@ import UpdateNews from './UpdateNews.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
+import ProbeView from '../probe/ProbeView.vue'
 import FactRow from '../ui/FactRow.vue'
 import GroupTitle from '../ui/GroupTitle.vue'
 import RowButton from '../ui/RowButton.vue'
@@ -43,6 +44,8 @@ const lastSeen = computed(() =>
     ? undefined
     : t.value.asOf(new Date(seenAt.value).toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit' }))
 )
+/** Die Proben vor 276, 292 und 295. */
+const probing = ref(false)
 /** Abmelden fragt nach: Danach braucht es am Rechner einen neuen Code. */
 const leaving = ref(false)
 const signOut = useTemplateRef<{ $el: HTMLElement }>('signOut')
@@ -57,7 +60,8 @@ async function ask(open: boolean): Promise<void> {
 </script>
 
 <template>
-  <ScreenView>
+  <ProbeView v-if="probing" @close="probing = false" />
+  <ScreenView v-else>
     <template #header>
       <ScreenTop :title="t.tabs.device" root />
     </template>
@@ -121,6 +125,7 @@ async function ask(open: boolean): Promise<void> {
             </div>
           </div>
           <UpdateNews />
+          <RowButton :title="t.probe.title" @click="probing = true" />
         </section>
       </div>
     </ScreenContent>
