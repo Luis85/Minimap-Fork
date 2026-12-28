@@ -1,7 +1,8 @@
 /** Was ein anderer als der Besitzer beim Import nicht liest (workflow-board/84): Datenordner, Zugangsdaten, Git-Ordner. */
-import { mkdir } from 'node:fs/promises'
+import { mkdir, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { nodeMarkdownSource } from '@src/main/adapters/node-files/markdown-source'
 import { realPlaces } from '@src/main/adapters/node-files/real-places'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createDataFolder } from '@src/main/data-folder'
@@ -12,6 +13,16 @@ import { OWNER, feature, others, setup } from './import-service.testutil'
 import { environment, useWorkflowEnvironment } from './workflow.testutil'
 
 useWorkflowEnvironment()
+
+/** Die Liste mit dem Ordner `secrets/`; Minimaps Datenordner liegt daneben. */
+function secretsRule() {
+  const profile = join(environment, 'profil') as AbsolutePath
+  return createDataFolder({
+    ...{ places: realPlaces, platform: pathPlatformFor(process.platform), personalFiles: [] },
+    credentialFiles: () => ({ patterns: ['secrets/'], exceptions: ['secrets/Offen.md'] }),
+    ...{ folder: profile, sandboxes: join(profile, 'Sandboxes') as AbsolutePath }
+  })
+}
 
 it('Minimaps Datenordner und Dateien mit Zugangsdaten in der Quelle liest nur der Besitzer', async () => {
   const { parts, as } = setup(undefined, {
@@ -46,13 +57,7 @@ it('Pfade der Liste zählen ab dem Projekt, auch die Ausnahmen (E360)', async ()
     '/baum/docs/secrets/Frei.md': feature('Frei')
   })
   parts.worktreesOf = async () => ['/baum']
-  const profile = join(environment, 'profil') as AbsolutePath
-  const dataFolder = createDataFolder({
-    ...{ places: realPlaces, platform: pathPlatformFor(process.platform), personalFiles: [] },
-    credentialFiles: () => ({ patterns: ['secrets/'], exceptions: ['secrets/Offen.md'] }),
-    ...{ folder: profile, sandboxes: join(profile, 'Sandboxes') as AbsolutePath }
-  })
-  parts.files = { ...environmentFiles, dataFolder }
+  parts.files = { ...environmentFiles, dataFolder: secretsRule() }
   const read = async (caller: ServiceCaller, source: string) => {
     const answer = await as(caller, (imports) => imports.open(source))
     return 'reason' in answer ? answer.reason : answer.read.files.map(({ path }) => path).toSorted()
@@ -97,13 +102,7 @@ it.each(others)(
       [join(inner, 'Suche.md')]: feature('Suche'),
       [join(environment, 'docs/kein/secrets/Frei.md')]: feature('Frei')
     })
-    const profile = join(environment, 'profil') as AbsolutePath
-    const dataFolder = createDataFolder({
-      ...{ places: realPlaces, platform: pathPlatformFor(process.platform), personalFiles: [] },
-      credentialFiles: () => ({ patterns: ['secrets/'], exceptions: [] }),
-      ...{ folder: profile, sandboxes: join(profile, 'Sandboxes') as AbsolutePath }
-    })
-    parts.files = { ...environmentFiles, dataFolder }
+    parts.files = { ...environmentFiles, dataFolder: secretsRule() }
     const answer = await as(other, (imports) => imports.open(join(environment, 'docs')))
     expect('read' in answer && answer.read.files.map(({ path }) => path)).toEqual([
       'innen/Suche.md',
@@ -111,3 +110,35 @@ it.each(others)(
     ])
   }
 )
+
+it('Gesperrtes auf der echten Platte fehlt ohne Hinweis, auch mit zerlegtem Umlaut in einem eigenen Repository', async () => {
+  const docs = join(environment, 'docs')
+  const books = join(docs, 'bu\u0308cher')
+  for (const folder of [join(books, '.git'), join(books, 'secrets')]) await mkdir(folder, { recursive: true })
+  await writeFile(join(docs, 'Suche.md'), feature('Suche'))
+  await writeFile(join(books, 'secrets/zu.md'), feature('Zu'))
+  await writeFile(join(books, 'secrets/binaer.md'), new Uint8Array([0]))
+  await symlink(join(docs, 'Suche.md'), join(books, 'secrets/verweis.md'))
+  const { parts, as } = setup(() => nodeMarkdownSource)
+  parts.files = { ...environmentFiles, dataFolder: secretsRule() }
+  for (const other of others) {
+    const answer = await as(other, (imports) => imports.open(docs))
+    if ('reason' in answer) throw new Error(answer.reason)
+    expect(
+      answer.read.files.map(({ path }) => path),
+      other.kind
+    ).toEqual(['Suche.md'])
+    expect(answer.read.skipped, other.kind).toEqual([])
+  }
+})
+
+it('gemessen wird je Datei nur ab den Ordnern, in denen die Quelle liegt', async () => {
+  const { parts, as } = setup(undefined, { '/baum/docs/Suche.md': feature('Suche') })
+  parts.worktreesOf = async () => ['/baum', ...Array.from({ length: 40 }, (_, at) => `/baum-${at}`)]
+  const dataFolder = secretsRule()
+  const asked = vi.spyOn(dataFolder, 'credentials')
+  parts.files = { ...environmentFiles, dataFolder }
+  await as(others[0]!, (imports) => imports.open('/baum/docs'))
+  const measured = asked.mock.calls.filter(([path]) => path.endsWith('Suche.md')).map(([, , options]) => options)
+  expect(measured).toEqual([{ projects: ['/baum'] }, { projects: ['/baum'] }])
+})

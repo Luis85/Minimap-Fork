@@ -51,12 +51,14 @@ export interface MarkdownSource {
   /**
    * `folder`: der volle Pfad, wie der Ordnerdialog des Systems ihn liefert. `closed` (Pfad relativ zur Quelle mit `/`,
    * die Namen wie auf der Platte, nicht in NFC) nimmt aus, was der Aufrufer nicht sehen darf (Minimaps Datenordner): Es
-   * wird weder gelesen noch genannt oder gezählt.
+   * wird weder gelesen noch genannt oder gezählt. `isSecret` tut dasselbe für einzelne Dateien und darf dafür nachsehen
+   * (agenten-zugriff/73); gefragt wird je Markdown-Datei und nach einem Unterordner, der sich nicht lesen ließ.
    */
   readMarkdown(
     folder: string,
     limits: MarkdownSourceLimits,
-    closed?: (entry: string) => boolean
+    closed?: (entry: string) => boolean,
+    isSecret?: (entry: string) => Promise<boolean>
   ): Promise<MarkdownSourceRead | Refused<MarkdownSourceReason>>
   /**
    * Ein Ordner nach dem Auflösen aller Verweise (Symlinks, Junctions), in der

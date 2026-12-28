@@ -21,11 +21,17 @@ import { containsPath, samePath, type PathPlatform } from '../../shared/path-con
 import { createStateSource } from '../page/state-source'
 import { agentView } from '../ports/data-folder'
 import type { ServiceViewer, SharedService } from '../ports/environment-services'
-import type { MarkdownSource } from '../ports/markdown-source'
 import type { ImportProgress, RequirementsImport } from '../ports/requirements-import'
 import type { Board } from './board'
 import { createHeldSources } from './import-sources'
-import { openImportSource, previewImport, recountImportSource, runImport, type ImportStepParts } from './import-steps'
+import {
+  openImportSource,
+  previewImport,
+  recountImportSource,
+  runImport,
+  type Hidden,
+  type ImportStepParts
+} from './import-steps'
 
 interface RequirementsImportParts extends ImportStepParts {
   board: ImportStepParts['board'] & { watch: Pick<Board['watch'], 'refresh'> }
@@ -38,33 +44,8 @@ type Outside = Refused<'outside-scope'>
 const outside: Outside = { reason: 'outside-scope' }
 
 /** Eine Quelle, die der Aufrufer öffnen darf, und was er darin nicht sieht. */
-interface Placed {
+interface Placed extends Hidden {
   source: string
-  closed?: ((entry: string) => boolean) | undefined
-  /** Enthält die gelesene Datei Zugangsdaten? Erst danach gefragt: Ein gesperrter Ordner kann Ausnahmen haben. */
-  isSecret?: ((entry: string) => Promise<boolean>) | undefined
-}
-
-/** Nach so vielen Dateien auf einmal sieht der Dienst auf der Festplatte nach. */
-const PARALLEL = 16
-
-/** Die Quelle ohne den Inhalt der Dateien, die `isSecret` nennt. */
-function withoutSecrets(source: MarkdownSource, isSecret: Placed['isSecret']): MarkdownSource {
-  if (!isSecret) return source
-  return {
-    ...source,
-    async readMarkdown(...args) {
-      const read = await source.readMarkdown(...args)
-      if ('reason' in read) return read
-      const files = []
-      for (let start = 0; start < read.files.length; start += PARALLEL) {
-        const batch = read.files.slice(start, start + PARALLEL)
-        const secret = await Promise.all(batch.map(({ path }) => isSecret(path)))
-        files.push(...batch.filter((_file, at) => !secret[at]))
-      }
-      return { ...read, files }
-    }
-  }
 }
 
 /** Ergibt den Dienst je Umgebung. */
@@ -85,6 +66,13 @@ export function createRequirementsImports(
     if (real === undefined || (await dataFolder?.closed(real, viewer))) return outside
     const roots = [environment, ...(await parts.worktreesOf(environment))]
     const realRoots = await Promise.all(roots.map((root) => markdownSource.realFolder(root)))
+    /** Nur die Ordner, in denen die Quelle liegt, wie genannt oder wirklich: Jeden sieht die Regel je Datei nach. */
+    const projects = roots.filter((root, at) =>
+      [
+        [root, source],
+        [realRoots[at], real]
+      ].some(([folder, path]) => folder !== undefined && containsPath(folder, path!, pathPlatform))
+    )
     const isOpen = realRoots.some(
       (root) =>
         root !== undefined && containsPath(root, real, pathPlatform) && outsideGitFolder(real.slice(root.length))
@@ -94,13 +82,13 @@ export function createRequirementsImports(
     return {
       source: real,
       closed: (entry) => !outsideGitFolder(entry) || hidden?.(entry) === true,
-      // Auch eine Datei der Liste „Dateien mit Zugangsdaten“ liest nur der Besitzer ein (agenten-zugriff/73).
-      // Es zählt auch der Pfad, wie der Aufrufer ihn nennt: Ein Verweis `secrets` führt sonst an der Liste vorbei.
+      // Auch eine Datei der Liste „Dateien mit Zugangsdaten“ liest nur der Besitzer ein (agenten-zugriff/73). Es zählt
+      // auch der Pfad, wie der Aufrufer ihn nennt: Ein Verweis `secrets` führt sonst an der Liste vorbei.
       isSecret:
         dataFolder &&
         (async (entry) =>
-          (await dataFolder.credentials(`${source}/${entry}`, viewer, { projects: roots })) ||
-          dataFolder.credentials(`${real}/${entry}`, viewer, { projects: roots }))
+          (await dataFolder.credentials(`${source}/${entry}`, viewer, { projects })) ||
+          dataFolder.credentials(`${real}/${entry}`, viewer, { projects }))
     }
   }
 
@@ -121,10 +109,7 @@ export function createRequirementsImports(
       function from<Answer>(source: string, run: (ref: Ref) => Promise<Answer>): Promise<Answer | Outside> {
         const read = (at: Placed) => ({
           ...{ holder, source: at.source },
-          read: () => {
-            const reading = { ...seen, markdownSource: withoutSecrets(markdownSource, at.isSecret) }
-            return openImportSource(reading, environment, at.source, pathPlatform, at.closed)
-          }
+          read: () => openImportSource(seen, environment, at.source, pathPlatform, at)
         })
         if (isOwner(viewer)) return run(read({ source }))
         return inside(environment, viewer, source).then<Answer | Outside>((at) => ('reason' in at ? at : run(read(at))))

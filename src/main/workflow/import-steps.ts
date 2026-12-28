@@ -67,20 +67,26 @@ function fitting(survey: ImportSurvey | Refused<'failed'>): Counted {
 /** Warum keine Quelle geöffnet wurde (siehe `IMPORT_CHOOSE_REASONS`). */
 type OpenReason = MarkdownSourceReason | 'overlaps' | 'no-files' | 'too-many-values'
 
+/** Was ein anderer als der Besitzer in der Quelle nicht sieht (`MarkdownSource.readMarkdown`). */
+export interface Hidden {
+  closed?: ((entry: string) => boolean) | undefined
+  isSecret?: ((entry: string) => Promise<boolean>) | undefined
+}
+
 /**
  * Prüft, liest und öffnet die gewählte Quelle; scheitert ein Schritt, ist nichts mehr geöffnet. `closed` nimmt aus, was
- * der Aufrufer nicht sehen darf.
+ * der Aufrufer nicht sehen darf, `isSecret` einzelne Dateien mit Zugangsdaten.
  */
 export async function openImportSource(
   parts: ImportStepParts,
   environment: AbsolutePath,
   source: string,
   platform: PathPlatform,
-  closed?: (entry: string) => boolean
+  { closed, isSecret }: Hidden = {}
 ): Promise<OpenedImportSource | Refused<OpenReason>> {
   const overlap = await overlapRefusal(parts, environment, source, platform)
   if (overlap) return overlap
-  const read = await parts.markdownSource.readMarkdown(source, IMPORT_SOURCE_LIMITS, closed)
+  const read = await parts.markdownSource.readMarkdown(source, IMPORT_SOURCE_LIMITS, closed, isSecret)
   if ('reason' in read) return read
   if (!read.files.length) return { reason: 'no-files' as const }
   const planned = await parts.importPlanner.open(read.files)
