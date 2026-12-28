@@ -4,6 +4,7 @@ import { app, BrowserWindow, dialog, Menu, shell } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { alive } from './update-process.mjs'
 import { setTimeout as pause } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 
@@ -22,14 +23,14 @@ if (!mcp) {
   if (process.env.TEST_UPDATE_ACTION === 'safe-mode' && existsSync(join(folder, 'safe-start'))) {
     const previous = existsSync(join(folder, 'safe-entered')) ? 'safe-entered' : 'safe-start'
     const { pid } = JSON.parse(readFileSync(join(folder, previous), 'utf8'))
-    if (existsSync('/proc/' + pid)) {
+    if (alive(pid)) {
       signal('error', 'Der vorherige AppImage-Prozess läuft noch.')
       app.exit(1)
     }
   }
   if (stage === 'new' && process.platform === 'linux' && process.env.TEST_UPDATE_ACTION !== 'normal-result') {
     const pid = Number(readFileSync(join(folder, 'original'), 'utf8'))
-    if (!Number.isSafeInteger(pid) || pid <= 0 || existsSync('/proc/' + pid)) {
+    if (!Number.isSafeInteger(pid) || pid <= 0 || alive(pid)) {
       signal('error', 'Das neue AppImage startete vor dem Ende der alten Fassung.')
       app.exit(1)
     }

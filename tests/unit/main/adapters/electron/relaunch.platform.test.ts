@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { alive } from '@tests/e2e/updates/update-process.mjs'
 import { scheduleAppImageRestart } from '@src/main/adapters/electron/relaunch'
 
 const { start, quit } = vi.hoisted(() => ({
@@ -61,6 +62,8 @@ describe.runIf(process.platform === 'linux')('AppImage-Helfer mit /bin/sh', () =
       if (!child.pid) throw new Error('Kein Vorgänger gestartet')
       const result = role === 'App' ? run(child.pid) : run('', String(child.pid))
       expect(readFileSync('/proc/' + child.pid + '/status', 'utf8')).toMatch(/^State:\s+Z/m)
+      expect(alive(process.pid)).toBe(true)
+      expect(alive(child.pid)).toBe(false)
       expect(result.status).toBe(0)
       expect(result.stdout).toBe(literal + '\n')
     }

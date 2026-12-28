@@ -14,6 +14,7 @@ import {
 } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { basename, delimiter, dirname, join } from 'node:path'
+import { alive } from './update-process.mjs'
 import { setTimeout as pause } from 'node:timers/promises'
 import { parse } from 'yaml'
 import { workFolders, seedSmokeProfile, fakeClaude } from '../../../scripts/lib/smoke.mjs'
@@ -78,16 +79,6 @@ function install(file) {
       execFileSync(uninstall.program, uninstall.args)
       await waitFor('Deinstallation', () => !existsSync(uninstall.dir) && !entry())
     }
-  }
-}
-
-function alive(pid) {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch (error) {
-    if (!(error instanceof Error && 'code' in error && error.code === 'ESRCH')) throw error
-    return false
   }
 }
 
