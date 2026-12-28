@@ -50,6 +50,12 @@ export function turnOwners(
   host?: TurnProcess
 ) {
   const own = host && { pid: host.pid, start: { startedAt: host.startedAt, stamp: host.startOf?.(host.pid) } }
+  /** Prozess und Startzeit eines laufenden Einzelturns; eine Zuordnung in unbekannter Form sagt nur, dass es eine gibt. */
+  function ownerOf(row: SessionRecord, before: Record<string, unknown>) {
+    const found = owner(previous, row) ?? (fresh(row) ? own : undefined)
+    const start = asObject(before['starts'])[row.id]
+    return found ? { pid: found.pid, start: found.start && (start ?? found.start) } : { pid: before[row.id], start }
+  }
   function ownersIn(root: string, rows: StoredRows) {
     const before = asObject(asObject(previous)[root])
     const old = kept(before, rows)
@@ -57,12 +63,10 @@ export function turnOwners(
     const starts = new Map<string, unknown>(old.starts)
     for (const { row } of rows.known.values()) {
       if (!row.origin.singleTurn || row.lifecycle === 'ended') continue
-      const found = owner(previous, row) ?? (fresh(row) ? own : undefined)
-      const written = asObject(before['starts'])[row.id]
-      if (found) active.set(row.id, found.pid)
-      // Eine Zuordnung in unbekannter Form sagt nur, dass es eine gibt.
-      else if (before[row.id] !== undefined) active.set(row.id, before[row.id])
-      if (found?.start || (!found && written !== undefined)) starts.set(row.id, written ?? found?.start)
+      const { pid, start } = ownerOf(row, before)
+      if (pid === undefined) continue
+      active.set(row.id, pid)
+      if (start !== undefined) starts.set(row.id, start)
     }
     if (active.size)
       return { ...Object.fromEntries(active), ...(starts.size && { starts: Object.fromEntries(starts) }) }

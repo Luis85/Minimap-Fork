@@ -75,9 +75,6 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     seq = Math.max(seq, row.seq)
   }
   const interrupted = new Map<SessionId, number>()
-  const saved = Object.entries(asObject(data?.['byEnvironment'])).map(([root, items]) =>
-    storedRows(root, Array.isArray(items) ? items : [])
-  )
   /** Sessions, deren Zeile in der Datei nicht lesbar ist: unklar, bis eine Fassung sie liest oder der Nutzer sie löscht. */
   const unread = new Set<SessionId>()
   const deleted = new Set<SessionId>()
@@ -104,11 +101,15 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     if (row.origin.singleTurn && row.lifecycle !== 'ended') interrupted.set(row.id, row.seq)
     index(afterRestart(file.decorate?.(row) ?? row))
   }
-  if (writable) {
-    // Zuerst die unlesbaren: Nennt eine andere Zeile dieselbe Session, macht sie sie nicht wieder frei.
-    for (const rows of saved) for (const { standIn } of rows.unread) if (standIn) hold(standIn)
-    for (const rows of saved) for (const { row } of rows.known.values()) restore(row)
+  /** Zuerst die unlesbaren: Nennt eine andere Zeile dieselbe Session, macht sie sie nicht wieder frei. */
+  function restoreAll() {
+    const saved = Object.entries(asObject(data?.['byEnvironment'])).map(([root, items]) =>
+      storedRows(root, Array.isArray(items) ? items : [])
+    )
+    for (const row of saved.flatMap((rows) => rows.unread)) if (row.standIn) hold(row.standIn)
+    for (const { row } of saved.flatMap((rows) => [...rows.known.values()])) restore(row)
   }
+  if (writable) restoreAll()
 
   function evict(row: SessionRecord) {
     fenceFloor = Math.max(fenceFloor, row.fence)
@@ -190,20 +191,21 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     if (Object.keys(patch).every((key) => Object.is(Reflect.get(before, key), Reflect.get(row, key)))) return before
     return publish(row, persist)
   }
+  /** Ein bekannter Eintrag mit den Bezügen, die seither dazukamen. */
+  function decorated(found: SessionRecord) {
+    const refreshed = file.decorate?.(found)
+    if (
+      refreshed &&
+      (JSON.stringify(refreshed.origin) !== JSON.stringify(found.origin) ||
+        JSON.stringify(refreshed.backend) !== JSON.stringify(found.backend))
+    )
+      return publish(refreshed, true)
+    return found
+  }
   function start(input: Start) {
     const id = input.handle ?? v.parse(sessionIdSchema, randomUUID())
     const found = get(id)
-    if (found && unread.has(found.id)) return found
-    if (found) {
-      const refreshed = file.decorate?.(found)
-      if (
-        refreshed &&
-        (JSON.stringify(refreshed.origin) !== JSON.stringify(found.origin) ||
-          JSON.stringify(refreshed.backend) !== JSON.stringify(found.backend))
-      )
-        return publish(refreshed, true)
-      return found
-    }
+    if (found) return unread.has(found.id) ? found : decorated(found)
     const writer = pendingWriters.get(id) ?? null
     pendingWriters.delete(id)
     const { provider, account, terminalId, kind, place, holder } = input
