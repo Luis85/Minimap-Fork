@@ -68,6 +68,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
           costProfile: profile.costs,
           pathPlatform: pathPlatformFor(platform.id)
         },
+        fileWatching: { files, watcher: parts.watcher, log },
         projectKit: { files, appFiles, allowed: core.policy.setup },
         projectMap: {
           ...{ board: core.board, boardConfig: core.boardConfig, files, log, localEvents: core.localEvents },
