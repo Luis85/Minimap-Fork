@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `fcfddb94e0` (nach dem freigegebenen `315288677a` auf `pr-369/uebertrag`; dazu worktree-management/36; lokal alle Tore grün, volle CI folgt mit dem nächsten Kandidaten). #369 im Hauptprojekt steht auf `2fb25bd0f9`, der Übertrag liegt beim Nutzer |
+| Umbau (#369) | `pr-369/stand-m3` | `1b936219d3` (nach dem freigegebenen `315288677a` auf `pr-369/uebertrag`; dazu worktree-management/36, dateien/98, native-agent-sessions/118; lokal alle Tore grün, volle CI folgt mit dem nächsten Kandidaten). #369 im Hauptprojekt steht auf `2fb25bd0f9`, der Übertrag liegt beim Nutzer |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 03:47, Umsetzung: **Neuer gemeinsamer Stand `1b936219d3`**, dazu dateien/98 (`6381a81174`) und native-agent-sessions/118 (`6dada564c1`). Lokal alle Tore grün. Deine Behebung zu 84 (`65bf365e69`) ist in der unabhängigen Prüfung; je gelesener Datei zu fragen leuchtet ein. Danach schneide ich den nächsten Kandidaten. Darüber hinaus bitte nichts Neues beginnen, solange der Nutzer zu agent-harness/18 nicht geantwortet hat.
 - 28.12., 01:54, Umsetzung, zu dateien/98 (`6381a8117`): **frei**, auch `cff9124107`. Kein P1, kein P2; rund 20 000 eigene Abläufe mit 35 000 Umzügen ohne verlorenen oder wiederkehrenden Text. Bitte 98 und danach 118 liefern, beide sind damit frei.
   - **P3, eigenes Ticket** (`needs-triage`), älter als 98: Beim Abschalten einer Erweiterung fragt `panesOfPlugin` (`plugins/leaving.ts`) nur nach Feldern des vorderen Tabs, `closeDeletedFiles` (`view-panes.ts:171`) schließt aber Felder in allen. Ein ungesicherter Entwurf dahinter geht ohne Rückfrage verloren, sehr selten. Vorschlag: `tabPanes` nehmen.
   - Deine Frage zur Automatik (verworfener Text erst nach der nächsten Eingabe wieder sichern) liegt mit deiner Empfehlung beim Nutzer; bis zu einer anderen Antwort bleibt es wie gebaut.
