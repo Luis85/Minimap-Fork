@@ -1,3 +1,4 @@
+import { dirname, join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { SAFE_MODE_SWITCH } from '@src/shared/extension-api/host-process'
 import { parts } from './compose-fakes'
@@ -14,7 +15,10 @@ vi.mock('electron', () => ({
   ),
   app
 }))
-vi.mock('@src/main/adapters/electron-updater', () => ({ createUpdater }))
+vi.mock('@src/main/adapters/electron-updater', async (original) => ({
+  ...(await original<typeof import('@src/main/adapters/electron-updater')>()),
+  createUpdater
+}))
 const { hostParts } = await import('@src/main/app/host-parts')
 
 it('liefert dem Windows-Updater für jede Messung die aktuellen Electron-PIDs', () => {
@@ -37,11 +41,25 @@ it('bleibt beim Wiederherstellen der bisherigen Version im abgesicherten Modus',
   }
 })
 
-it('startet nach einer abgelehnten AppImage-Installation die Datei statt des flüchtigen Mounts', () => {
-  vi.stubEnv('APPIMAGE', '/opt/Minimap.AppImage')
+it('nimmt für Update-Rückkehr und Erweiterungsneustart dieselbe AppImage-Datei', () => {
+  const directory = dirname(process.execPath)
+  const image = join(directory, 'Minimap.AppImage')
+  vi.stubEnv('APPIMAGE', image)
+  vi.stubEnv('APPDIR', directory)
   try {
-    hostParts(parts('linux').platform).recoverUpdate?.()
-    expect(app.relaunch).toHaveBeenLastCalledWith(expect.objectContaining({ execPath: '/opt/Minimap.AppImage' }))
+    const host = hostParts(parts('linux').platform)
+    app.relaunch.mockClear()
+    host.recoverUpdate?.()
+    host.extensionHost?.relaunch(true)
+    expect(app.relaunch).toHaveBeenCalledTimes(2)
+    expect(app.relaunch).toHaveBeenNthCalledWith(1, expect.objectContaining({ execPath: image }))
+    expect(app.relaunch).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ execPath: image, args: expect.arrayContaining([SAFE_MODE_SWITCH]) })
+    )
+    vi.stubEnv('APPDIR', join(directory, 'nicht-eingehängt'))
+    host.extensionHost?.relaunch(false)
+    expect(app.relaunch).toHaveBeenLastCalledWith({ args: expect.any(Array) })
   } finally {
     vi.unstubAllEnvs()
   }

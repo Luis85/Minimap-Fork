@@ -134,6 +134,11 @@ export function updateService({ updater, recovery, automatic, prereleases, chang
 
   return {
     state: () => state,
+    // Die IPC-Antwort wartet nicht auf PowerShell. Änderungen erreichen alle Fenster über changed.
+    snapshot() {
+      if (state.status === 'ready') void displayState().catch(() => log.warn('updates.processes', {}))
+      return state
+    },
     displayState,
     check,
     schedule,

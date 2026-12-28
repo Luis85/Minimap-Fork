@@ -159,11 +159,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
     updater: (folder) => createUpdater(platform.id, undefined, ownUpdateProcesses, folder),
-    recoverUpdate: () =>
-      relaunchApp(
-        process.argv.includes(SAFE_MODE_SWITCH),
-        platform.id === 'linux' ? process.env['APPIMAGE'] : undefined
-      ),
+    recoverUpdate: () => relaunchApp(process.argv.includes(SAFE_MODE_SWITCH), platform.id),
     agentPrograms: (appFiles) => agentPrograms(platform, undefined, appFiles.file('codex')),
     ...directTerminalOn(platform, mainEntry),
     ...(host === systemPlatform && quotaParts(accounts)),
@@ -226,7 +222,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     extensionHost: {
       ipc: extensionHostIpc(electronHostSpawn(join(import.meta.dirname, 'extension-host.js'))),
       safeMode: process.argv.includes(SAFE_MODE_SWITCH),
-      relaunch: relaunchApp,
+      relaunch: (safeMode) => relaunchApp(safeMode, platform.id),
       // Dieselben Werkzeuge am MCP-Endpunkt unter `/mcp/extensions` (mcp-server/04) und im Prozess für die Schleife
       // von Ollama (ollama-integration/10).
       httpServer: extensionToolsHttpServer,
