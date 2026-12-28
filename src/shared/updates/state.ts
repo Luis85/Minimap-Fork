@@ -45,7 +45,11 @@ function startCheck(state: UpdateState): UpdateState {
     case 'failed':
     case 'notice':
       return { status: 'checking' }
-    default:
+    case 'available':
+    case 'checking':
+    case 'downloading':
+    case 'off':
+    case 'ready':
       return state
   }
 }
