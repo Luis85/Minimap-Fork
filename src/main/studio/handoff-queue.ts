@@ -107,6 +107,9 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
   const unjournaled = new Map<string, { createdAt: string; workFolder: AbsolutePath }>()
   let poller: ReturnType<typeof poll> | undefined
 
+  /** Beim ersten Zustellversuch steht derselbe Auftrag noch in beiden Listen. */
+  const runningKeys = () => [...new Set([...creating.values(), ...live.values()].map(({ key }) => key))]
+
   const recordOf = (environment: AbsolutePath, id: string): HandoffRecord | undefined =>
     journal.of(environment).find((record) => record.id === id)
 
@@ -427,9 +430,8 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
      * Wie viele Aufträge dieses Laufs angelegt werden, warten oder gerade getippt werden (N5, wie `pending`):
      * Arbeit, nach der Beenden und Abschalten des Studios fragen (erweiterungen/36).
      */
-    running: (): number => creating.size + live.size,
-    /** Während des ersten Versuchs kann derselbe Auftrag in beiden Listen stehen. */
-    runningKeys: () => [...creating.values(), ...live.values()].map(({ key }) => key),
+    running: (): number => runningKeys().length,
+    runningKeys,
 
     /**
      * Ob für den Prototyp oder die Session in dieser Umgebung ein Auftrag
