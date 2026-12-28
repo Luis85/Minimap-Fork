@@ -29,7 +29,7 @@ import {
   titleKey,
   type TitleNumber
 } from '../terminal/shell-title'
-import { folderName, shellEndOf, shellIdPrefix, type ShellEnd } from '../terminal/shell-facts'
+import { agentTabId, folderName, shellEndOf, shellIdPrefix, type ShellEnd } from '../terminal/shell-facts'
 import { useEditingStore } from './editing'
 import { usePersonalTargetStore } from './personal-target'
 import { useEnvironmentStore } from './environment'
@@ -132,7 +132,7 @@ export const useShellsStore = defineStore('shells', () => {
 
   /** Die Session einer direkten PTY kann bereits als Agenten-Tab dieses Fensters offen sein. */
   function agentTab(sessionId: SessionId): string | undefined {
-    const entry = byId('agent-' + sessionId)
+    const entry = byId(agentTabId(sessionId))
     return entry?.agent && entry.state === 'open' ? entry.id : undefined
   }
 

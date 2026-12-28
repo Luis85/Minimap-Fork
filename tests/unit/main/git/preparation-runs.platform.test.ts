@@ -67,7 +67,12 @@ it('kein Prozess überlebt die Umgebung', { timeout: 60_000 }, async () => {
   })
   const activity = {
     sessions: { environmentSessions: async () => [] },
-    terminals: { isStartingIn: () => false, isResuming: () => false, shellFolders: () => [] },
+    terminals: {
+      isStartingIn: () => false,
+      isResuming: () => false,
+      directTerminalsIn: () => [],
+      shellFolders: () => []
+    },
     end: async () => 'ended' as const
   }
   const runs = createPreparationRuns({ prepareAgain, activity, platform: pathPlatform })

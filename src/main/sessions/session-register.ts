@@ -301,7 +301,9 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     // Der Status einer alten Anbieterkennung nach /clear gilt nicht für den Nachfolger.
     if (before.backend.handles.at(-1) !== row.id && before.backend.catalogueId !== row.id) return row
     if (before.lifecycle === 'unclear') {
-      if (kind === 'terminal' && row.status === 'ended') {
+      // Eine leere Prozessliste (etwa bei ausgefallener CLI) setzt auch alte Transkripte auf
+      // „ended“. Das belegt nach Verlust der PTY nicht das Ende ihres Prozessbaums.
+      if (kind === 'terminal' && !before.backend.terminalId && row.status === 'ended') {
         finish(row.id, 'exited')
         return row
       } else return { ...row, status: undefined, unclear: true }

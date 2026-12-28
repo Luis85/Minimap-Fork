@@ -2,6 +2,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Session } from '@src/shared/session'
 import type { Feature, Ticket } from '@src/shared/workflow/model'
+import { useSessionFilters } from '@src/renderer/src/stores/session-filters'
+import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { renderHtml, sortClasses, squeeze } from '../render.testutil'
 import { fakeApi } from '@tests/unit/api-module'
@@ -84,6 +86,22 @@ describe('SessionTree', () => {
     expect(html).toContain('<div class="scroller"> <div class="empty" role="alert"> <p>Kaputt.</p> </div>')
     expect(html).not.toContain('Neue Session')
   })
+
+  it.each(['grouped', 'flat'] as const)(
+    'zeigt Codex als Session ohne zweite Zeile für den Tab (%s)',
+    async (grouping) => {
+      useSessionFilters().grouping = grouping
+      useSessionsStore().sessions = [session('s', { kind: 'terminal', providerId: 'codex', location: 'app' })]
+      useShellsStore().shells = [
+        { id: 'agent-s', agent: 'codex', state: 'open', connected: true },
+        { id: 'agent-other', agent: 'codex', state: 'open', connected: true }
+      ]
+      const html = await render()
+      expect(html).toContain('data-key="s:s"')
+      expect(html).not.toContain('data-key="sh:agent-s"')
+      expect(html).toContain('data-key="sh:agent-other"')
+    }
+  )
 
   it('nennt im Baum auch ohne Transkript den Zustand des gehaltenen Terminals', async () => {
     useSessionsStore().sessions = [session('kern', { kind: 'terminal', location: 'app', detached: true })]
