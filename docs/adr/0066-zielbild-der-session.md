@@ -23,7 +23,7 @@ Status: Entwurf, 28. Dezember 2026. Der Abschnitt „Entscheidung“ gibt Entsch
 - **Ein Chat endet nicht von selbst (E374).** Er arbeitet, wartet oder ruht. Archivieren und Löschen nur durch den Nutzer. Beim Löschen bleiben Kinder und verlieren nur die Verknüpfung; das Gespräch beim Anbieter löscht Minimap nur, wenn der Nutzer es ausdrücklich mit auswählt.
 - **Alle Angemeldeten sehen, einer schreibt (E373).** Fenster und Geräte zählen als der Nutzer, ihre Nachrichten reihen sich ein; er kann immer übernehmen. Ein anderer Aufrufer bekommt `session-busy`.
 - **Fremde Sessions melden sich an (E373).** Ohne Anmeldung sind sie sichtbar und nur lesbar. Der Nutzer lässt ein Programm einmal je Projekt zu; dessen Sessions melden sich über MCP selbst an und beginnen mit Lesen. Übernimmt er eine, bleibt es derselbe Eintrag.
-- **Kostengrenze einer Gruppe.** Der Nutzer setzt sie an der Hauptsession (E343). Ist sie erreicht, startet nichts Neues, Laufendes arbeitet zu Ende. Den Startwert hat er noch nicht genannt.
+- **Kostengrenze einer Gruppe.** Der Nutzer setzt sie an der Hauptsession (E343). Ist sie erreicht, startet nichts Neues, Laufendes arbeitet zu Ende. Sie ist freiwillig, ohne Vorgabe (E379).
 
 **Verantwortung.** Vorschlag des Architekten, im Schnitt schon genannt: Ein Session-Dienst im Kern ist die einzige Stelle, die Sessions anlegt, fortsetzt, anhält, archiviert und löscht. Alle Aufrufer erreichen ihn über das Tor. Das Register hält den Stand, der Harness führt Läufe, die Terminal-Verwaltung hält Terminals.
 
@@ -70,7 +70,6 @@ Status: Entwurf, 28. Dezember 2026. Der Abschnitt „Entscheidung“ gibt Entsch
 
 **Offen.**
 
-- Startwert der Kostengrenze.
 - Das Wort für die Gruppe. Der mitgelieferte Agent heißt „Minimap-Agent“, seine Kennung bleibt `assistant` (E380). `minimap-agent` ist im Tor schon die Art jedes eigenen Aufrufers (`src/shared/agent-api/caller.ts`), und Glossar und Oberfläche nennen alle eigenen Agenten „Minimap-Agenten“. Vorschlag: Die Art im Code bleibt; Glossar und Oberfläche sagen für die Gruppe künftig „Eigene Agenten“.
 
 Der Schnitt in Schritte steht im [Paket 20](../../.scratch/architecture/pakete/20-session-kern-zielbild.md).

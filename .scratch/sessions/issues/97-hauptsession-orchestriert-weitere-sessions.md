@@ -19,7 +19,7 @@ Der Nutzer hat am 27. Dezember 2026 entschieden, dass Minimap dieses Muster unte
 ## Entschieden
 
 - **Freigabe (E342):** Der Nutzer macht eine Session einmal zur Hauptsession. Sie führt, was sie selbst startet; schon laufende Sessions gibt er einzeln dazu frei, auch die gerade angesehene.
-- **Grenze (E343):** höchstens fünf zugleich, einstellbar bis zehn, mit einer Obergrenze für die Kosten der Gruppe.
+- **Grenze (E343):** höchstens fünf zugleich, einstellbar bis zehn, mit einer freiwilligen Obergrenze für die Kosten der Gruppe, ohne Vorgabe (E379).
 - **Rückfragen (E344):** Aufträge und Berichte sind kein Gespräch mit begrenzten Zügen.
 - **Terminal-Sessions (E345):** zuerst nur native Sessions.
 
@@ -27,7 +27,7 @@ Der Nutzer hat am 27. Dezember 2026 entschieden, dass Minimap dieses Muster unte
 
 - [ ] Nur der Mensch macht eine Session zur Hauptsession und nimmt es zurück. Ohne das darf sie keine andere führen; eine laufende Session führt sie erst nach seiner Freigabe (E342).
   - Prüfung: critical · Test je Art von Aufrufer; Test mit nicht freigegebener Session · manual
-- [ ] Über der Zahl (fünf, höchstens zehn) oder der Kostengrenze der Gruppe startet nichts, mit einem geschlossenen Grund; Laufendes läuft weiter (E343).
+- [ ] Über der Zahl (fünf, höchstens zehn) oder, wenn gesetzt, der Kostengrenze der Gruppe (E379) startet nichts, mit einem geschlossenen Grund; Laufendes läuft weiter (E343).
   - Prüfung: critical · Test mit erreichter Zahl und erreichten Kosten · manual
 - [ ] Eine geführte Session hat nie mehr Rechte als ihre Hauptsession und keine ohne Aufsicht; ändert der Nutzer das Profil der Hauptsession, gilt für neue Aufträge das kleinere.
   - Prüfung: critical · Test je Profil und Wechsel · manual
