@@ -66,9 +66,16 @@ function run(args, { input, env } = {}) {
   return { ok: result.status === 0, out: result.stdout, err: result.stderr.trim() }
 }
 
+/** Unter Windows sperren sich zwei Befehle im selben Klon kurz, wenn beide dasselbe Objekt ablegen. */
+const LOCKED = /unable to write file .*Permission denied/
+
 function git(args, options) {
-  const { ok, out, err } = run(args, options)
-  return ok ? out.trim() : refuse(`git ${args[0]}: ${err}`)
+  for (let attempt = 1; ; attempt += 1) {
+    const { ok, out, err } = run(args, options)
+    if (ok) return out.trim()
+    if (!LOCKED.test(err) || attempt >= ATTEMPTS) refuse(`git ${args[0]}: ${err}`)
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100 * attempt)
+  }
 }
 
 /** `owner/name` am Ende einer Adresse; so findet sich ein Remote auch hinter einem Proxy. */
