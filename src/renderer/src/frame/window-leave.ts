@@ -64,10 +64,13 @@ export function createWindowLeave({ checks, answer, asking, files, unsavedFiles,
   const answered = (): ReadonlySet<PaneId> => views?.answered() ?? new Set()
   /** Der Ablauf, der gerade die Ansichten fragt. */
   let running: Round | undefined
+  /** Nur die jüngste Zustimmung darf ein Verwerfen im Fenster zurücknehmen. */
+  let approval: Round | undefined
   let stop: (() => void) | undefined
   function stopObserving(): void {
     stop?.()
     stop = undefined
+    approval = undefined
   }
 
   function acknowledge(round: Round): void {
@@ -79,7 +82,12 @@ export function createWindowLeave({ checks, answer, asking, files, unsavedFiles,
   function revoke(round: Round): void {
     if (round.revoked) return
     round.revoked = true
-    if (round.approved) for (const requestId of round.ids) answer({ requestId, allowed: false })
+    if (!round.approved) return
+    if (approval === round) {
+      stopObserving()
+      ended('stays')
+    }
+    for (const requestId of round.ids) answer({ requestId, allowed: false })
   }
 
   function decide(round: Round): Promise<boolean> {
@@ -122,13 +130,7 @@ export function createWindowLeave({ checks, answer, asking, files, unsavedFiles,
       act(decisions) {
         // Der Hauptprozess entscheidet erst nach allen Fenstern. Beim nächsten Auftrag ersetzt er diese Zustimmung.
         const accepted = [{ of: unsaved() }]
-        stop = observe(
-          () => answersTo(accepted, unsaved()) && covered(),
-          () => {
-            stopObserving()
-            hold.revoke()
-          }
-        )
+        stop = observe(() => answersTo(accepted, unsaved()) && covered(), hold.revoke)
         // Mehr nähme der Vertrag nicht an, und das Fenster bekäme keine Antwort. Was fehlt, bleibt als Sicherung liegen.
         round.drafts = decisions.flatMap(({ drafts = [] }) => drafts).slice(0, MAX_STORED_PANES)
       },
@@ -158,6 +160,8 @@ export function createWindowLeave({ checks, answer, asking, files, unsavedFiles,
       .then((result) => {
         if (running === round) running = undefined
         round.approved = result && !round.revoked
+        if (round.approved) approval = round
+        else stopObserving()
         ended(round.approved ? 'window' : 'stays')
         const drafts = round.approved && round.drafts.length ? { drafts: round.drafts } : {}
         for (const id of round.ids) answer({ requestId: id, allowed: round.approved, ...drafts })
