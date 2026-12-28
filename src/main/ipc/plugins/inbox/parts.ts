@@ -5,7 +5,7 @@ import {
   createInboxClaims,
   createInboxMcp,
   createManagedInbox,
-  createMailboxDispatch,
+  createInboxDispatch,
   createInboxAccess,
   createInboxDelivery,
   inboxBundling,
@@ -14,9 +14,11 @@ import {
   createInboxThreadWriter,
   watchInboxAttention
 } from '../../../agent-inbox'
-import type { InboxSnapshot } from '../../../../shared/agent-inbox/model'
+import { inboxProviderId, type InboxSnapshot } from '../../../../shared/agent-inbox/model'
+import type { ProfileProvider } from '../../../../shared/agent-profiles/model'
 import type { AbsolutePath, SessionId } from '../../../../shared/brands'
 import type { AppFiles } from '../../../host'
+import type { MinimapAgents } from '../../../ports/minimap-agents'
 import type { AgentProvider } from '../../../ports/agent-provider'
 import type { AutopilotQuestionRun, AutopilotQuestionRuns } from '../../../ports/autopilot-questions'
 import type { WorkflowDecisions } from '../../../ports/workflow-decisions'
@@ -54,6 +56,7 @@ type Parts = {
   watcher: FileWatcher
   log: Logger
   appFiles: AppFiles
+  minimapAgents?: Pick<MinimapAgents, 'projectInbox'> | undefined
   agentProvider: AgentProvider
   providers?: ProviderRegistry | undefined
   unattendedAccount?: UnattendedAccount | undefined
@@ -81,7 +84,7 @@ function desktopHandlers(
   const { files, terminals, watcher } = parts
   const inboxAccess = createInboxAccess(parts.data, inboxCoordinator, templateOf)
   const claims = createInboxClaims(inboxCoordinator)
-  const dispatch = createMailboxDispatch(inboxCoordinator, claims, inboxAccess, files)
+  const dispatch = createInboxDispatch(inboxCoordinator, claims, inboxAccess, files)
   const managed =
     parts.host?.issueTurn &&
     createManagedInbox({
@@ -155,6 +158,15 @@ export function createAppInbox(
     turnContext.templateOf,
     readDelivery
   )
+  const wrapTurns = (provider: Pick<AgentProvider, 'id' | 'turns' | 'authStatus'>) =>
+    provider.turns ? { ...provider, turns: parts.policy.turns(provider.turns, provider.id) } : provider
+  const providerFor = parts.providers
+    ? (kind: ProfileProvider, account?: string) => {
+        const id = account ?? inboxProviderId(kind)
+        const found = id ? parts.providers?.agent(id) : undefined
+        return found ? wrapTurns(found) : undefined
+      }
+    : undefined
   const inboxDelivery = createInboxDelivery({
     ...(dispatch ? { dispatch } : {}),
     ...(managed ? { managed } : {}),
@@ -162,8 +174,11 @@ export function createAppInbox(
     stops: parts.data,
     ...(inboxCoordinator && { place: inboxCoordinator.place }),
     watchInbox: inbox.subscribe,
-    // Die Inbox verwaltet Postfächer, Pausen und die bisherigen Journale. Projektagenten startet nur die Agentenlaufzeit.
-    provider: { authStatus: () => agentProvider.authStatus() },
+    activeProfile: (root, profile) =>
+      parts.minimapAgents?.projectInbox?.active(root, profile) ?? Promise.resolve(false),
+    onActivation: parts.minimapAgents?.projectInbox?.onChange,
+    provider: wrapTurns(agentProvider),
+    ...(providerFor ? { providerFor } : {}),
     accounts: parts.unattendedAccount,
     ...turnContext,
     promptText: (id) => parts.prompts.filled(id),

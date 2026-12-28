@@ -38,7 +38,12 @@ export async function runInboxTurn(
     turn.boundSessionId = sessionId
     callbacks.bound()
   }
-  if (!row.managed)
+  const permitted = async () =>
+    (await runtime.activeProfile?.(input.cwd, profile).catch(() => false)) !== false &&
+    !signal.aborted &&
+    callbacks.live()
+  if (!row.managed) {
+    if (runtime.activeProfile && !(await permitted())) return ended({ reason: 'canceled' })
     return collectWithRebuild(
       turns,
       input,
@@ -50,12 +55,14 @@ export async function runInboxTurn(
       callbacks.rebuild,
       bindSession
     ).then(ended)
+  }
   if (!runtime.managed) return { reason: 'permission-required' }
   // Auch wer schon vor dem Anbieter scheitert, ist zu Ende.
   return runtime.managed
-    .execute({ input, row, profile, signal, live: callbacks.live }, (candidate) =>
-      collectTurn(turns, candidate, signal, () => undefined, bindSession).then(ended)
-    )
+    .execute({ input, row, profile, signal, live: callbacks.live }, async (candidate) => {
+      if (runtime.activeProfile && !(await permitted())) return { reason: 'canceled' }
+      return collectTurn(turns, candidate, signal, () => undefined, bindSession).then(ended)
+    })
     .then(ended)
 }
 
@@ -146,6 +153,8 @@ export type InboxAnswer = {
 type DeliveryTurnProvider = Pick<AgentProvider, 'turns' | 'authStatus'>
 
 export interface DeliveryRuntime {
+  /** Der Desktop prüft vor jeder Übergabe an einen Anbieter die Aktivierung des tatsächlich verwendeten Profils. */
+  activeProfile?(root: AbsolutePath, profile: AgentProfile): Promise<boolean>
   managed?: ManagedInbox
   dispatch?: InboxDispatch
   provider: DeliveryTurnProvider

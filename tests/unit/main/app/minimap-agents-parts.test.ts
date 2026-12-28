@@ -3,10 +3,13 @@
  * und die Ereignisse des Katalogs. Der Gedanke bekommt den Server `minimap` und ein Token für genau diesen Agenten.
  * Das Mini-Brain liest über das echte Tor mit Register, Handlern und Ansicht je Fenster (agenten-zugriff/22).
  */
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
+import { composeActivations, type Activations } from '@src/main/app/agent-activation-parts'
+import { createAgentActivations } from '@src/main/agents'
+import { readProfileFile } from '@src/shared/agent-profiles/read'
 import { createAppData } from '@src/main/adapters/app-data'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { claudeTurns } from '@src/main/adapters/claude-provider/turns'
@@ -25,7 +28,7 @@ import { composeMinimapAgents, journalNames } from '@src/main/app/minimap-agents
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import type { AppFiles } from '@src/main/host'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
-import type { AgentChatReply } from '@src/main/ports/agent-chats'
+import type { AgentChatReply, AgentChats } from '@src/main/ports/agent-chats'
 import { localEvents } from '@src/main/page/local-events'
 import { createStateSource } from '@src/main/page/state-source'
 import { createSessionOwnership, type ProviderPolicy } from '@src/main/providers'
@@ -103,8 +106,10 @@ function setup({
   status = 'signed-in',
   held = Promise.resolve(),
   remembered,
-  inbox = true
+  inbox = true,
+  project
 }: {
+  project?: { files: ReturnType<typeof memoryFiles>; activations: Activations }
   server?: SessionServerCommand | false
   allowed?: boolean
   /** Warum die Freigabe den Turn ablehnt, und der Stand der Anmeldung. */
@@ -141,10 +146,11 @@ function setup({
   const contributions = createPluginContributions({ error: vi.fn() })
   const replies: AgentChatReply[] = []
   const open = [{ chat: 'c1', id: message, text: 'Was sehe ich?' }]
+  const rootOf = vi.fn<AgentChats['rootOf']>(async () => root)
   if (inbox)
     contributions.add('inbox', {
       agentChats: {
-        rootOf: async () => root,
+        rootOf,
         open: async () => open,
         async reply(_root, _agentId, reply) {
           replies.push(reply)
@@ -159,7 +165,8 @@ function setup({
   const ownership = createSessionOwnership()
   const logins = createStateSource<[]>()
   const agents = composeMinimapAgents({
-    files: memoryFiles({}),
+    files: project?.files ?? memoryFiles({}),
+    activations: project?.activations,
     log: { error: vi.fn() },
     key: memoryTokenFile(),
     prompts: { filled: catalogueTexts('de') },
@@ -180,10 +187,50 @@ function setup({
       : ownership,
     gate
   })
-  return { agents, logins, contributions, events, replies, seen, tokens, open, presented, gate, ...api }
+  return { agents, rootOf, logins, contributions, events, replies, seen, tokens, open, presented, gate, ...api }
 }
 
 describe('Minimap-Agenten im Zusammenbau', () => {
+  it('überlässt aktivierte Projektpost der Inbox und öffnet nur für den mitgelieferten Agenten Chats', async () => {
+    const source = readFileSync('fixtures/agents/project/profile.md', 'utf8')
+    const profile = readProfileFile('helper.md', source)
+    if ('reason' in profile) throw new Error(profile.reason)
+    const files = memoryFiles({ '.minimap/agents/helper/profile.md': source })
+    let raw: Record<string, unknown> | undefined
+    const store = createAgentActivations({
+      key: (folder) => folder,
+      read: () => ({ ok: true, value: raw }),
+      update: (_, change) => {
+        raw = v.parse(v.record(v.string(), v.unknown()), change(raw))
+        return { ok: true }
+      }
+    })
+    const activations = composeActivations({
+      files,
+      store,
+      journal: { give: () => ({ ok: true }), take: vi.fn() },
+      platform: 'posix',
+      changed: vi.fn()
+    })
+    const owner = { kind: 'owner', environment: root } as const
+    const shown = await activations.preview(owner, profile.id)
+    expect(await activations.activate(owner, profile.id, shown!.revision, 'view')).toEqual({ ok: true })
+    const { agents, rootOf, contributions, tokens } = setup({ project: { files, activations } })
+    const opened = contributions.windowOpened(root)
+    try {
+      expect(await agents.projectInbox?.active(root, profile)).toBe(true)
+      expect(await agents.overview(root)).toContainEqual(
+        expect.objectContaining({ id: profile.id, activation: expect.objectContaining({ state: 'active' }) })
+      )
+      expect(rootOf).toHaveBeenCalledWith(root, SHIPPED_AGENT_ID, 'shipped')
+      expect(rootOf).not.toHaveBeenCalledWith(root, profile.id, 'project')
+    } finally {
+      opened.dispose()
+      agents.dispose()
+      tokens.dispose()
+    }
+  })
+
   it('denkt mit Claude Code: nur lesend, mit dem Server `minimap` und einem Token des Agenten für die Dauer des Turns', async () => {
     const { contributions, replies, seen, tokens, presented } = setup()
     const opened = contributions.windowOpened(root)

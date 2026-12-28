@@ -48,9 +48,9 @@ function eligiblePublication(
   return thread.lifecycle === 'open' && message.expectsResponse && thread.participants.includes(message.from)
 }
 
-function alreadyAnswered(thread: Thread, message: Source, target: string, profile: AgentProfile) {
+function alreadyAnswered(thread: Thread, message: Source, target: string) {
   const shipped = target === SHIPPED_AGENT_ADDRESS
-  if (!shipped && (profile.provider !== 'mailbox' || message.from !== 'human:owner')) return false
+  if (!shipped && message.from !== 'human:owner') return false
   // Mehrere Empfänger teilen eine Vormerkung. Die Agentenlaufzeit quittiert sie erst bei einem einzelnen Empfänger.
   return thread.messages.some(
     ({ from, replyTo, kind }) => from === target && replyTo === message.id && (shipped || kind === 'response')
@@ -68,7 +68,7 @@ export function candidates(snapshot: InboxScan, publications: PendingPublication
       for (const target of message.to) {
         const choice = recipient(snapshot.profiles, message, target, access)
         if (!choice || !thread.participants.includes(target)) continue
-        const answered = alreadyAnswered(thread, message, target, choice.profile)
+        const answered = alreadyAnswered(thread, message, target)
         found.push({ ...choice, thread, message, publication, answered })
       }
     }

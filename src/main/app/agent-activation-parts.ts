@@ -1,4 +1,7 @@
 /** Aktivierungen je Ordner. Nur der geprüfte Inhalt darf die Stufe am Tor und die Laufzeit gemeinsam freigeben. */
+import { isDeepStrictEqual } from 'node:util'
+import type { AgentProfile } from '../../shared/agent-profiles/model'
+import { readProfileFile } from '../../shared/agent-profiles/read'
 import * as v from 'valibot'
 import { accessFor, type AccessVerdict, type GrantLevel } from '../../shared/agent-api/access'
 import { holderKey, holderOf, type Owner } from '../../shared/agent-api/caller'
@@ -144,6 +147,14 @@ export function composeActivations({ files, store, journal, platform, changed }:
     return status(root, agent.id, read?.definition).state === 'active' && read?.revision === revisionOf(files, agent)
   }
 
+  // Die Inbox kann noch ein altes Profil im Speicher haben, während schon das neue aktiviert ist.
+  async function inboxActive(root: AbsolutePath, profile: AgentProfile) {
+    if (!activation(root, profile.id)) return false
+    const read = await inspect(root, profile.id)
+    if (!read || status(root, profile.id, read.definition).state !== 'active') return false
+    return isDeepStrictEqual(profile, readProfileFile(profile.id + '.md', read.profile))
+  }
+
   async function definitions(root: AbsolutePath) {
     const previous = store.revisions(root)
     const rows = await projectAgents(files, root)
@@ -221,6 +232,7 @@ export function composeActivations({ files, store, journal, platform, changed }:
     revoke,
     activation,
     validate,
+    inboxActive,
     activationStatus: status,
     withRevocable,
     definitions,
