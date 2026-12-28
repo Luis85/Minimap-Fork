@@ -26,8 +26,8 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
   const problem = ref<Problem | null>(null)
   /** Die Liste ist einmal geladen; vorher gilt jeder Stand als vorhanden (Zurück und Vor, Ticket 53). */
   const loaded = ref(false)
-  /** Der zuletzt angefragte Stand: Eine spätere Antwort zu einem anderen ersetzt ihn nicht im Editor. */
-  let wanted: string | undefined
+  /** Der zuletzt angefragte Stand. `undefined` vor dem ersten Öffnen, `null` nach dessen Löschung. */
+  let wanted: string | null | undefined
   /** Archivierte Stände dieses Projekts, soweit bekannt: Zurück und Vor öffnen sie lesend (P1-10). */
   const archivedIds = ref<string[]>([])
   let latestList: symbol | undefined
@@ -35,6 +35,37 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     archivedIds.value = [...ids]
     const archived = new Set(ids)
     contexts.value = contexts.value.filter(({ id }) => !archived.has(id))
+  }
+
+  /**
+   * Eine Antwort darf einen endgültig gelöschten Stand nicht zurückbringen (122). Alle laufenden
+   * Anfragen für dieselbe ID teilen eine Marke. Löschen nimmt sie weg, auch bei erneutem Öffnen
+   * bleibt die frühere Antwort ungültig. Im Fenster bleibt keine Liste gelöschter Stände zurück.
+   */
+  const marks = new Map<string, symbol>()
+  function stillPresent(id: string) {
+    const mark = marks.get(id) ?? Symbol()
+    marks.set(id, mark)
+    return () => marks.get(id) === mark
+  }
+  /** Bei Listen und Anlegen ist die ID erst mit der Antwort bekannt. Nur bis dahin zählen Löschungen mit. */
+  const pending = new Set<Set<string>>()
+  async function withDeletions<T>(read: (deleted: ReadonlySet<string>) => Promise<T>): Promise<T> {
+    const deleted = new Set<string>()
+    pending.add(deleted)
+    try {
+      return await read(deleted)
+    } finally {
+      pending.delete(deleted)
+    }
+  }
+  function forget(id: string) {
+    marks.delete(id)
+    for (const deleted of pending) deleted.add(id)
+    if (wanted === id) wanted = null
+    if (current.value?.id === id) current.value = null
+    contexts.value = contexts.value.filter((item) => item.id !== id)
+    archivedIds.value = archivedIds.value.filter((item) => item !== id)
   }
 
   function settle<T>(reply: WorkContextAccess<T>): T | undefined {
@@ -70,57 +101,72 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     return context
   }
 
-  async function load() {
-    const request = Symbol()
-    latestList = request
-    const archived = new Set(archivedIds.value)
-    const reply = await api.workContexts.list()
-    if (latestList !== request && loaded.value) return contexts.value
-    const nowArchived = new Set(archivedIds.value)
-    const listed = settle(reply)?.filter(({ id }) => archived.has(id) || !nowArchived.has(id))
-    if (listed) {
-      // Während die Liste unterwegs war, kann eine Bestätigung oder ein erneutes Lesen sie überholt haben.
-      const known = new Map(contexts.value.map((entry) => [entry.id, entry]))
-      const received = new Set(listed.map(({ id }) => id))
-      // Nur die inzwischen wiederhergestellte Zeile fehlt. Die frischen Angaben zu anderen Ständen gelten.
-      for (const id of archived) {
-        const restored = known.get(id)
-        if (restored && !nowArchived.has(id) && !received.has(id)) listed.push(restored)
+  const load = () =>
+    withDeletions(async (deleted) => {
+      const request = Symbol()
+      latestList = request
+      const archived = new Set(archivedIds.value)
+      const reply = await api.workContexts.list()
+      if (latestList !== request && loaded.value) return contexts.value
+      const nowArchived = new Set(archivedIds.value)
+      const listed = settle(reply)?.filter(({ id }) => !deleted.has(id) && (archived.has(id) || !nowArchived.has(id)))
+      if (listed) {
+        // Während die Liste unterwegs war, kann eine Bestätigung oder ein erneutes Lesen sie überholt haben.
+        const known = new Map(contexts.value.map((entry) => [entry.id, entry]))
+        const received = new Set(listed.map(({ id }) => id))
+        // Nur die inzwischen wiederhergestellte Zeile fehlt. Die frischen Angaben zu anderen Ständen gelten.
+        for (const id of archived) {
+          const restored = known.get(id)
+          if (restored && !deleted.has(id) && !nowArchived.has(id) && !received.has(id)) listed.push(restored)
+        }
+        contexts.value = listed.map((entry) => {
+          const newer = known.get(entry.id)
+          return newer && newer.revision > entry.revision ? newer : entry
+        })
+        loaded.value = true
       }
-      contexts.value = listed.map((entry) => {
-        const newer = known.get(entry.id)
-        return newer && newer.revision > entry.revision ? newer : entry
-      })
-      loaded.value = true
-    }
-    return listed
-  }
+      return listed
+    })
   /** Mit Vorlage kopiert der Bestand ihre Struktur und Rechte in den neuen Stand (Ticket 54). */
-  async function create(title: string, entries: WorkContextEntry[] = [], template?: TemplateId) {
-    const created = await add(title, entries, template)
-    if (created) wanted = created.id
-    return show(created)
+  function create(title: string, entries: WorkContextEntry[] = [], template?: TemplateId) {
+    return insert(true, title, entries, template)
   }
   /**
    * Legt einen Stand an, ohne den geöffneten Editor zu wechseln (Ticket 59: aus einem Chat); die
    * Liste nimmt ihn auf, offene Stände und ihre Entwürfe bleiben, wie sie sind.
    */
-  async function add(title: string, entries: WorkContextEntry[], template?: TemplateId, packageOperation?: string) {
-    const operationId = packageOperation ?? crypto.randomUUID()
-    const created = settle(
-      await api.workContexts.create({
+  function add(title: string, entries: WorkContextEntry[], template?: TemplateId, packageOperation?: string) {
+    return insert(false, title, entries, template, packageOperation)
+  }
+  function insert(
+    select: boolean,
+    title: string,
+    entries: WorkContextEntry[],
+    template?: TemplateId,
+    packageOperation?: string
+  ) {
+    return withDeletions(async (deleted) => {
+      const operationId = packageOperation ?? crypto.randomUUID()
+      const reply = await api.workContexts.create({
         operationId,
         title,
         entries,
         ...(packageOperation && { purpose: 'package' as const }),
         ...(template && { template })
       })
-    )
-    if (created && !contexts.value.some(({ id }) => id === created.id)) {
-      const { entries: _entries, conflicts: _conflicts, ...summary } = created
-      contexts.value = [...contexts.value, summary]
-    }
-    return created
+      if ('value' in reply && deleted.has(reply.value.id)) return undefined
+      const created = settle(reply)
+      if (!created) return undefined
+      if (select) {
+        wanted = created.id
+        return show(created)
+      }
+      if (!contexts.value.some(({ id }) => id === created.id)) {
+        const { entries: _entries, conflicts: _conflicts, ...summary } = created
+        contexts.value = [...contexts.value, summary]
+      }
+      return created
+    })
   }
   /** Öffnet einen Stand; wurde inzwischen ein anderer angefragt (A, B, A), bleibt dessen Antwort außen vor. */
   async function open(id: string) {
@@ -141,10 +187,12 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     return context && archived !== archivedIds.value.includes(id) && (context.state === 'archived') === archived
   }
   async function reread(id: string) {
+    const valid = stillPresent(id)
     let requested = 0
     for (;;) {
       const archived = archivedIds.value.includes(id)
       const reply = await api.workContexts.read({ id })
+      if (!valid()) return undefined
       const listed = contexts.value.find((entry) => entry.id === id)
       if (wanted !== undefined && wanted !== id) return reconcileListedContext(reply, listed)
       const context = settle(reply)
@@ -183,6 +231,9 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     loaded,
     archivedIds,
     knowArchived,
+    stillPresent,
+    withDeletions,
+    forget,
     settle,
     show,
     load,

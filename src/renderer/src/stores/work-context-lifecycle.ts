@@ -29,34 +29,40 @@ export const useWorkContextLifecycleStore = defineStore('work-context-lifecycle'
   /** Nur die inzwischen wiederhergestellten Zeilen fehlen einer noch ausstehenden Archivantwort (121). */
   let latestArchive: Set<string> | undefined
 
-  async function loadArchive() {
-    archiveRequested = true
-    const restored = new Set<string>()
-    latestArchive = restored
-    const reply = await safe(api.workContexts.archive())
-    if (latestArchive !== restored) return undefined
-    latestArchive = undefined
-    const listed = contexts.settle(reply)?.filter(({ id }) => !restored.has(id))
-    if (listed) {
-      archived.value = listed
-      archiveLoaded.value = true
-      contexts.knowArchived(listed.map(({ id }) => id))
-    }
-    return listed
-  }
+  const loadArchive = () =>
+    contexts.withDeletions(async (deleted) => {
+      archiveRequested = true
+      const restored = new Set<string>()
+      latestArchive = restored
+      const reply = await safe(api.workContexts.archive())
+      if (latestArchive !== restored) return undefined
+      latestArchive = undefined
+      const listed = contexts.settle(reply)?.filter(({ id }) => !deleted.has(id) && !restored.has(id))
+      if (listed) {
+        archived.value = listed
+        archiveLoaded.value = true
+        contexts.knowArchived(listed.map(({ id }) => id))
+      }
+      return listed
+    })
   /** Ohne geladenes Archiv nur die Kennungen: Zurück und Vor erreichen archivierte Stände (P1-10). */
-  async function noteArchive() {
-    const restored = new Set<string>()
-    latestArchive = restored
-    const reply = await safe(api.workContexts.archive())
-    if (latestArchive !== restored) return
-    latestArchive = undefined
-    if ('value' in reply) contexts.knowArchived(reply.value.map(({ id }) => id).filter((id) => !restored.has(id)))
-  }
+  const noteArchive = () =>
+    contexts.withDeletions(async (deleted) => {
+      const restored = new Set<string>()
+      latestArchive = restored
+      const reply = await safe(api.workContexts.archive())
+      if (latestArchive !== restored) return
+      latestArchive = undefined
+      if ('value' in reply)
+        contexts.knowArchived(reply.value.map(({ id }) => id).filter((id) => !deleted.has(id) && !restored.has(id)))
+    })
 
   /** Nach einem Wechsel stehen Liste und Archiv richtig: Archivierte nur im Archiv. */
   async function setState(id: string, action: LifecycleAction) {
-    const changed = contexts.settle(await safe(api.workContexts.setState({ id, action })))
+    const valid = contexts.stillPresent(id)
+    const reply = await safe(api.workContexts.setState({ id, action }))
+    if (!valid()) return false
+    const changed = contexts.settle(reply)
     if (!changed) return false
     if (action === 'restore') latestArchive?.add(id)
     contexts.show(changed, 'lifecycle')
@@ -72,7 +78,9 @@ export const useWorkContextLifecycleStore = defineStore('work-context-lifecycle'
 
   async function loadLinks(id: string) {
     // Lesen ohne Grund im Editor: Ohne Verknüpfungen bleibt der Stand voll nutzbar.
+    const valid = contexts.stillPresent(id)
     const reply = await safe(api.workContexts.links({ id }))
+    if (!valid()) return undefined
     if ('value' in reply) links.value = { ...links.value, [id]: reply.value }
     return 'value' in reply ? reply.value : undefined
   }

@@ -15,6 +15,7 @@ import type { DeletedRef } from '../../../shared/work-contexts/deletion'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
+import { useWorkContextsStore } from './work-contexts'
 
 /** Was die Vorschau eines Stands zeigt und bestätigen lässt; nur aktive Stände mit Inhalt. */
 export interface Preview {
@@ -47,11 +48,14 @@ function revokedFor(session: string, grants: readonly Grant[]): boolean {
  * wenn der Anhang unverändert ist; der Hauptprozess prüft sie beim Versand erneut.
  */
 export const useWorkContextSessionsStore = defineStore('work-context-sessions', () => {
+  const contexts = useWorkContextsStore()
   const links = shallowRef<SessionLink[]>([])
   const uses = shallowRef<ContextUse[]>([])
   const deleted = shallowRef<DeletedRef[]>([])
   const previews = shallowReactive(new Map<string, Preview | null>())
   const choices = shallowReactive(new Map<string, { ids: string[]; reason: SuggestionReason }>())
+  /** Bis das Fenster die Verknüpfung wieder gelesen hat, steht die Wahl noch aus. */
+  const linking = shallowReactive(new Map<string, { id: string; sent: boolean; linked: boolean }>())
   /** Sessions, deren Auftrag mit Kontext gerade unterwegs ist: kein zweiter mit demselben Anhang. */
   const sending = shallowReactive(new Set<string>())
   const safe = async <T>(reply: Promise<T>): Promise<T | { reason: 'storage' }> =>
@@ -59,11 +63,13 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
 
   /** Liest Stand, Struktur und Rechte als Nutzer und baut daraus die Vorschau; nichts wird gesendet. */
   async function preview(id: string): Promise<Preview | null> {
+    const valid = contexts.stillPresent(id)
     const [read, structure, access] = await Promise.all([
       safe(api.workContexts.read({ id })),
       safe(api.workContexts.structure({ id })),
       safe(api.workContexts.access({ id }))
     ])
+    if (!valid()) return null
     let next: Preview | null = null
     if ('value' in read && 'value' in structure && 'value' in access && (read.value.state ?? 'active') === 'active') {
       const base = baseContext(read.value.entries, structure.value, access.value.sections)
@@ -82,13 +88,60 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     return next
   }
 
-  async function load() {
-    const reply = await safe(api.workContexts.sessions())
-    links.value = 'value' in reply ? reply.value.links : []
-    uses.value = 'value' in reply ? reply.value.uses : []
-    deleted.value = 'value' in reply ? (reply.value.deleted ?? []) : []
-    const targets = new Set(links.value.filter((link) => link.role === 'target').map((link) => link.contextId))
-    await Promise.all([...targets].map((id) => preview(id)))
+  /** Der Anhang und die Wahl verschwinden sofort. Bis zum Neulesen verlangt ein verlorenes Ziel eine Entscheidung. */
+  function forget(id: string) {
+    previews.delete(id)
+    for (const [session, choice] of choices) {
+      if (!choice.ids.includes(id)) continue
+      const ids = choice.ids.filter((one) => one !== id)
+      if (ids.length) choices.set(session, { ...choice, ids })
+      else choices.delete(session)
+    }
+    const lost = new Set(
+      links.value.filter((link) => link.contextId === id && link.role === 'target').map((x) => x.session)
+    )
+    for (const [session, request] of linking) if (request.id === id && request.linked) lost.add(session)
+    if (lost.size) {
+      const missing = [...lost].filter(
+        (session) =>
+          !deleted.value.some((ref) => ref.session === session && ref.contextId === id && ref.kind === 'target')
+      )
+      deleted.value = [
+        ...deleted.value,
+        ...missing.map((session) => ({ session, contextId: id, kind: 'target' as const }))
+      ]
+    }
+    links.value = links.value.filter((link) => link.contextId !== id)
+    uses.value = uses.value.filter((use) => use.contextId !== id)
+  }
+
+  let pendingList: symbol | undefined
+  /** Die Meldung nach dem Löschen liest die Verknüpfungen neu. Keine ältere Liste darf den Anhang zurückholen. */
+  function load(): Promise<void> {
+    const request = Symbol()
+    pendingList = request
+    return contexts.withDeletions(async (gone) => {
+      const reply = await safe(api.workContexts.sessions())
+      if (pendingList !== request) return
+      pendingList = undefined
+      const state = 'value' in reply ? reply.value : undefined
+      links.value = state?.links.filter((link) => !gone.has(link.contextId)) ?? []
+      uses.value = state?.uses.filter((use) => !gone.has(use.contextId)) ?? []
+      // Im bestätigenden Fenster kann die Löschung schon bekannt sein, bevor die neue Liste kommt.
+      if (state) {
+        const reported = state.deleted ?? []
+        const kept = deleted.value.filter(
+          (ref) =>
+            gone.has(ref.contextId) &&
+            !reported.some(
+              (one) => one.contextId === ref.contextId && one.session === ref.session && one.kind === ref.kind
+            )
+        )
+        deleted.value = [...reported, ...kept]
+      }
+      const targets = new Set(links.value.filter((link) => link.role === 'target').map((link) => link.contextId))
+      await Promise.all([...targets].map((id) => preview(id)))
+    })
   }
 
   const targetOf = (session: string) => links.value.find((link) => link.session === session && link.role === 'target')
@@ -115,6 +168,7 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
   }
   /** Offene Wahl, geänderter oder widerrufener Anhang: kein ungeprüfter Versand. */
   function blocks(session: string): boolean {
+    if (linking.has(session)) return true
     const shown = composer(session)
     // Ein gelöschtes Schreibziel verlangt eine Entscheidung wie im Clickdummy: ohne Kontext weiter.
     if (shown.kind === 'choice' || shown.kind === 'removed') return true
@@ -128,10 +182,24 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
   }
   /** Macht den Stand zum Schreibziel, mit Anhang, wenn sein Grundkontext etwas enthält. */
   async function attach(session: string, id: string, origin: boolean) {
-    choices.delete(session)
-    const shown = await preview(id)
-    const attached = shown ? { revision: shown.revision, digest: shown.digest } : undefined
-    return settle(api.workContexts.attachSession({ contextId: id, session, origin, ...(attached && { attached }) }))
+    const valid = contexts.stillPresent(id)
+    const request = { id, sent: false, linked: false }
+    linking.set(session, request)
+    const current = () => valid() && linking.get(session) === request
+    try {
+      const shown = await preview(id)
+      if (!current()) return false
+      const attached = shown ? { revision: shown.revision, digest: shown.digest } : undefined
+      const input = { contextId: id, session, origin, ...(attached && { attached }) }
+      request.sent = true
+      request.linked = 'value' in (await safe(api.workContexts.attachSession(input)))
+      await load()
+      if (!request.linked || !current() || targetOf(session)?.contextId !== id) return false
+      choices.delete(session)
+      return true
+    } finally {
+      if (linking.get(session) === request) linking.delete(session)
+    }
   }
   /** Ein Vorschlag aktiviert nichts: Er bereitet höchstens einen entfernbaren Anhang vor. */
   async function begin(session: string, suggestion: ContextSuggestion) {
@@ -142,12 +210,36 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
   /** Hier gestartet ist nur, was eine Session als erste Verknüpfung bekommt (S-30). */
   const fresh = (session: string) => !links.value.some((link) => link.session === session)
   const choose = (session: string, id: string) => attach(session, id, fresh(session))
+  /** PR-Auftrag und Übergabe gehören nur zu genau dieser Zuordnung und diesem Anhang.
+   * Solange die jüngste Liste aussteht, kann das angezeigte Ziel schon überholt sein (122). */
+  function chosenTarget(session: string, id: string) {
+    const chosen = targetOf(session)
+    if (!chosen || chosen.contextId !== id || blocks(session)) return undefined
+    const present = contexts.stillPresent(id)
+    return () => {
+      const current = targetOf(session)
+      return (
+        pendingList === undefined &&
+        present() &&
+        !sending.has(session) &&
+        !blocks(session) &&
+        current?.contextId === id &&
+        current.instance === chosen.instance &&
+        current.account === chosen.account &&
+        current.updated === chosen.updated &&
+        current.attached?.revision === chosen.attached?.revision &&
+        current.attached?.digest === chosen.attached?.digest
+      )
+    }
+  }
   /** Ein anderes Schreibziel wählen: Der Startort bleibt, wo er war; der bisherige Stand gilt als früher zugeordnet. */
   const retarget = (session: string, id: string) => attach(session, id, false)
   /** „Ohne Kontext“ oder Anhang entfernen: Startort bleibt, nichts wird belegt. */
   async function detach(session: string) {
+    const pending = linking.get(session)
+    linking.delete(session)
     choices.delete(session)
-    if (!targetOf(session) && composer(session).kind !== 'removed') return true
+    if (!pending?.sent && !targetOf(session) && composer(session).kind !== 'removed') return true
     return settle(api.workContexts.detachSession({ session }))
   }
   /** Nach einer Änderung die heutige Fassung neu anhängen; gesendet wird erst mit dem nächsten Auftrag. */
@@ -161,6 +253,8 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     input: NativeDraft,
     start: (input: NativeDraft) => Promise<R>
   ) {
+    // Ein PR-Auftrag kann nach der Wahl noch auf seine Ansicht warten. Erst hier steht fest, was er senden darf.
+    if (blocks(input.sessionId)) return { reason: 'permission-required' as const }
     const workContext = sending.has(input.sessionId) ? undefined : attachedFor(input.sessionId)
     if (!workContext) return start(input)
     sending.add(input.sessionId)
@@ -189,6 +283,7 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     uses,
     deleted,
     previews,
+    forget,
     load,
     preview,
     relation,
@@ -198,6 +293,7 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     begin,
     retarget,
     choose,
+    chosenTarget,
     detach,
     recheck,
     send,

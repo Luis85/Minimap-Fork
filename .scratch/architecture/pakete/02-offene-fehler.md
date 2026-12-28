@@ -12,7 +12,7 @@ Keine, das Paket kann sofort beginnen.
 
 ## Umfang
 
-13 Tickets. Jedes Ticket beschreibt, was zu bauen ist, und seine Kriterien. Die Reihenfolge ergibt sich aus „Blocked by“ in den Tickets.
+14 Tickets. Jedes Ticket beschreibt, was zu bauen ist, und seine Kriterien. Die Reihenfolge ergibt sich aus „Blocked by“ in den Tickets.
 
 | Ticket | Titel | Braucht zuerst |
 | --- | --- | --- |
@@ -26,6 +26,7 @@ Keine, das Paket kann sofort beginnen.
 | [agent-driven-interactions/84](../../agent-driven-interactions/issues/84-beispiel-eigene-seite-ohne-wirkung.md) | Das Beispiel für eigene Seiten, das Agenten kopieren sollen, meldet keine Auswahl | nichts |
 | [native-agent-sessions/120](../../native-agent-sessions/issues/120-nur-den-sichtbaren-entwurf-bestaetigen.md) | „Bestätigen“ kann den falschen Entwurf eines Arbeitsstands übernehmen | native-agent-sessions/118 |
 | [native-agent-sessions/121](../../native-agent-sessions/issues/121-vorgangsrevision-nach-verlorener-antwort.md) | Nach verlorener Antwort überschreibt der nächste Klick eine fremde Änderung | native-agent-sessions/120 |
+| [native-agent-sessions/122](../../native-agent-sessions/issues/122-endgueltig-geloeschte-arbeitsstaende-ausblenden.md) | Alte Antworten zeigen einen endgültig gelöschten Arbeitsstand wieder an | native-agent-sessions/121 |
 | [dateien/99](../../dateien/issues/99-zurueckgenommene-aenderung-kommt-wieder.md) | Eine während des Sicherns zurückgenommene Änderung steht danach doch in der Datei | nichts |
 | [dateien/101](../../dateien/issues/101-verworfenen-text-nach-neuer-eingabe-sichern.md) | Erneut eingegebener Markdown-Text bleibt nach „Verwerfen“ ohne Sicherung | dateien/99 |
 | [workflow-board/92](../../workflow-board/issues/92-felder-in-mehrzeiligen-koepfen-falsch-geschrieben.md) | Eine Änderung am Board beschädigt den Kopf von Tickets und `spec.md`, wenn er mehrzeilige Werte oder Klammern enthält | nichts |
