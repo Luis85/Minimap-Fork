@@ -89,10 +89,12 @@ export type { RouteDependencies } from './route-dependencies'
 
 function sessionRouteParts(
   parts: RouteDependencies,
+  operations: NewSessionRouteDependencies['operations'],
   setupAllowed: ReturnType<typeof setupPolicy>
 ): NewSessionRouteDependencies {
   return {
     ...parts,
+    operations,
     holdBackground: parts.list?.holdBackground,
     chatAllowed: setupAllowed,
     terminalAllowed: parts.policy?.terminal
@@ -112,7 +114,7 @@ export function routeAll(
   const operations = { gate: parts.agentGate, registry, scopeOf }
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
-  const newSessionParts = sessionRouteParts(parts, setupAllowed)
+  const newSessionParts = sessionRouteParts(parts, operations, setupAllowed)
   const shellParts = {
     gate: parts.agentGate,
     platform,

@@ -92,32 +92,32 @@ export async function startDirect(
   const scope = scopeOf(page)
   const terminal = direct?.providers.resolve(input.instanceId)?.terminal
   if (!scope.alive || !direct || terminal?.strategy !== 'direct' || terminal.sessions) return unavailable
+  const choose = destination(parts, root, input, handoff)
+  const cwd = await choose().catch(() => undefined)
+  if (!cwd) return missing
+  const allowed = () =>
+    (!handoff || handoff.permitted()) &&
+    scope.alive &&
+    !page.isClosed() &&
+    registry.environmentOf(page)?.path === root &&
+    direct.providers.resolve(input.instanceId)?.terminal === terminal &&
+    direct.policy.allows(root, { instanceId: input.instanceId, kind: 'terminal' }, cwd)
+  if (!allowed()) return denied
+  const launch = async () => {
+    if (!allowed()) return denied
+    const reply = await terminal.launch(cwd, {}, input.prompt)
+    if ('reason' in reply) return isCallRefusal(reply.reason) ? { reason: reply.reason } : unavailable
+    if (reply.value.startMarker !== null) return unavailable
+    if ((await choose()) !== cwd) return missing
+    if (handoff && !(await handoff.recheck())) return denied
+    return reply
+  }
   const id = sessionIdFrom(randomUUID())!
   const lease = direct.ownership.reserve(id, 'direct')
   if (!lease) return unavailable
   let started = false
   let use: Disposable | undefined
   try {
-    const choose = destination(parts, root, input, handoff)
-    const cwd = await choose().catch(() => undefined)
-    if (!cwd) return missing
-    const allowed = () =>
-      (!handoff || handoff.permitted()) &&
-      scope.alive &&
-      !page.isClosed() &&
-      registry.environmentOf(page)?.path === root &&
-      direct.providers.resolve(input.instanceId)?.terminal === terminal &&
-      direct.policy.allows(root, { instanceId: input.instanceId, kind: 'terminal' }, cwd)
-    if (!allowed()) return denied
-    const launch = async () => {
-      if (!allowed()) return denied
-      const reply = await terminal.launch(cwd, {}, input.prompt)
-      if ('reason' in reply) return isCallRefusal(reply.reason) ? { reason: reply.reason } : unavailable
-      if (reply.value.startMarker !== null) return unavailable
-      if ((await choose()) !== cwd) return missing
-      if (handoff && !(await handoff.recheck())) return denied
-      return reply
-    }
     const shellId = 'agent-' + id
     const agent = input.instanceId
     const canShare = () => started && parts.terminals.shellsOf(page).some((s) => s.shellId === shellId && !s.ended)
