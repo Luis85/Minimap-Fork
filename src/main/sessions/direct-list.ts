@@ -2,6 +2,7 @@
 import type { SessionRecord } from '../../shared/sessions/session-record'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Session } from '../../shared/session'
+import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import type { SessionRegister } from './session-register'
 
 export function visibleDirect(row: SessionRecord, environment?: AbsolutePath, hidden?: ReadonlySet<SessionId>) {
@@ -67,4 +68,21 @@ export function withDirectSessions(
     })
   }
   return [...missing, ...listed]
+}
+
+/** Eine vor dem PTY-Start gelesene Belegung darf beim Freigeben der Leihe keine
+ * Lücke öffnen. Erst die aktuelle Liste darf Teilen und Git-Zustimmung anbieten.
+ * Eine ausgeblendete Session verrät dabei weder Kennung noch Titel. */
+export function unlistedDirectWriter(
+  book: SessionRegister,
+  root: AbsolutePath,
+  path: string,
+  platform: PathPlatform,
+  listed: ReadonlySet<SessionId>
+) {
+  return book
+    .snapshot()
+    .records.some(
+      (row) => visibleDirect(row, root) && !listed.has(row.id) && containsPath(path, row.place.cwd, platform)
+    )
 }
