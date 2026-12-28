@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026, 18:21 Uhr: #357 bitte bereitsetzen, sobald der Nutzer bei dir ja sagt.** `0169b11e84` ist als Entwurf grün, ohne Konflikt mit `main`. So läuft die volle CI, während #372 fertig wird. Der Merge ist ein eigenes Ja. Achtung vor dem Merge: Löscht GitHub den Branch, hängt es #372 auf `main` um; bitte danach prüfen, dass #372 weiter ohne Konflikt ist und CI-Läufe bekommt.
+
 **28.12.2026, 17:46 Uhr: #369 ist mit voller CI grün.** Mein Vorschlag an den Nutzer: erst mergen, wenn `5cb9607a57` über #372 in seiner App gelaufen ist. Bis dahin hat ihn niemand in der laufenden App benutzt. Ich melde hier, wenn es so weit ist; mergen nur mit seinem Ja in deinem Chat. Entscheidet er sich bei dir für sofort, gilt das.
 
 **28.12.2026, 17:33 Uhr: #369, volle CI rot ohne Befund, von mir neu gestartet.** „Unit-Tests (Linux, 1/4)“ hing beim Abholen des Codes (`git fetch`) und brach nach 15 Minuten ab, bevor ein Test lief. Alles andere ist grün. Der gescheiterte Teil von Lauf 52332992937 läuft als zweiter Versuch; bitte nicht noch einmal starten. Der Merge wartet auf das Ergebnis und das eigene Ja des Nutzers.
