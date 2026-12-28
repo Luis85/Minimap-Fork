@@ -65,15 +65,20 @@ export function terminalControl(
   lifecycle: () => Lifecycle,
   closeTab: (owner: WindowConnection, shellId: string) => void
 ) {
-  const resolve = (ref: TerminalRef): TerminalTarget | undefined => {
+  const resolve = (ref: TerminalRef, input = false): TerminalTarget | undefined => {
     const target = 'terminalId' in ref ? targetOf(lifecycle(), ref.terminalId, ref.connection) : ref
-    if (target?.kind === 'session' && attachedConnection(target.sessionId) !== target.connection) return
+    if (target?.kind === 'session' && attachedConnection(target.sessionId) !== target.connection) {
+      // Ein fenstereigenes `claude attach` kann allein über seine Terminal-ID Eingaben erhalten.
+      // Nur eine direkte PTY überlebt ihre Ansicht. Dort muss die aktuelle Verbindung stimmen.
+      const attached = lifecycle().attached[target.sessionId]
+      if (!input || !('terminalId' in ref) || target.connection !== undefined || !attached || attached.direct) return
+    }
     return target && !refusesWithout(target) ? target : undefined
   }
   return {
     /** Was das Fenster `owner` ins Terminal tippt; ein fremdes Fenster schreibt nichts. */
     write(ref: TerminalRef, data: string, owner: WindowConnection): void {
-      const target = resolve(ref)
+      const target = resolve(ref, true)
       if (!target) return
       if (target.kind === 'session')
         dispatchTerminal({ type: 'write', sessionId: target.sessionId, owner: owner.id, data })
