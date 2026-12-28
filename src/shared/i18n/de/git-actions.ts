@@ -54,7 +54,7 @@ export const gitActions = {
     missing: 'Kein Git',
     worktree: 'Nur im Hauptordner',
     'unreadable-worktree':
-      'Ein Worktree ist nicht lesbar. Mit „git worktree repair“ reparieren. „git worktree prune“ nur, wenn sein Ordner weg ist.',
+      'Ein Worktree ließ sich nicht lesen. Dort „git worktree repair“ ausführen oder Zugriffsrechte prüfen.',
     failed: 'Fehlgeschlagen',
     rejected: 'Push abgewiesen',
     conflict: 'Konflikte',

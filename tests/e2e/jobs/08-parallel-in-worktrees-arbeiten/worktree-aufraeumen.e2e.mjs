@@ -23,7 +23,7 @@ const branch = 'minimap/terminal/35-aufraeumen'
 const worktree = join(worktreesDir, name)
 const branchHead = 'b'.repeat(40)
 /**
- * Woran Minimap den Git-Ordner zu diesen Antworten erkennt: Der Ordner gilt selbst als einer, wie bei `--separate-git-dir`.
+ * Woran Minimap den Git-Ordner zu diesen Antworten erkennt: Der Ordner gilt selbst als einer, wie bei einem Bare-Repository.
  * Ohne ihn stünde nicht fest, ob git jeden Worktree nennt, und Aufräumen lehnte ab (worktree-management/36).
  */
 const gitHead = join(project, 'HEAD')
