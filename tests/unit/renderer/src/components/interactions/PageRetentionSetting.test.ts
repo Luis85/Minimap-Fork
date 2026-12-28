@@ -39,7 +39,7 @@ describe('Berichte und Seiten aufbewahren', () => {
       select()
         .findAll('option')
         .map((one) => one.text())
-    ).toEqual(['30 Tage', '90 Tage', '1 Jahr', 'Solange es die Session gibt'])
+    ).toEqual(['30 Tage', '90 Tage', '1 Jahr', 'Solange es die Session gibt, offene auch danach'])
     expect(select().element.value).toBe('session')
   })
 
