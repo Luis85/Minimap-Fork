@@ -79,7 +79,7 @@ export const remotePulls = {
       review: 'Bereit zur Prüfung',
       merge: 'Fertig zum Übernehmen'
     },
-    chat: 'Chat arbeitet',
+    chat: 'Team arbeitet',
     autopilot: { running: 'Autopilot arbeitet', queued: 'Wartet auf Autopilot' },
     below: (count: number): string => `${count} darunter`,
     /** An einer zugeklappten Zeile. */

@@ -65,7 +65,7 @@ export const remotePulls: typeof german = {
       review: 'Ready for review',
       merge: 'Ready to accept'
     },
-    chat: 'Chat is working',
+    chat: 'Team is working',
     autopilot: { running: 'Autopilot working', queued: 'Waiting for Autopilot' },
     below: (count: number): string => `${count} below`,
     waitsBelow: (count: number): string => (count === 1 ? '1 below needs you' : `${count} below need you`),

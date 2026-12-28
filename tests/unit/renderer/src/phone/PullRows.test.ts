@@ -127,7 +127,7 @@ it('nennt nach dem nächsten Abgleich den neuen Stand der Prüfungen', async () 
 it('sagt in der dritten Zeile, dass ein Chat daran arbeitet, solange er läuft', async () => {
   computer.addPull({ id: 'a', number: 12, title: 'CSV', chat: 'running' })
   const page = await backlog()
-  expect(rowOf(page, 'CSV').get('[data-slot=row-note]').text()).toBe('Chat arbeitet')
+  expect(rowOf(page, 'CSV').get('[data-slot=row-note]').text()).toBe('Team arbeitet')
 })
 
 it('zeigt im geöffneten denselben Status und dieselbe Stufe und den ganzen Titel', async () => {

@@ -23,7 +23,7 @@ const all: [string, Partial<Pull>][] = [
   ['Blockiert durch #9, #10', { blocked: true, blockers: ['#9', '#10'], handover: 'running', damage: 'copies' }],
   ['Blockiert', { blocked: true, handover: 'queued', chat: 'running' }],
   ['Autopilot arbeitet', { handover: 'running', chat: 'running', damage: 'copies' }],
-  ['Chat arbeitet', { handover: 'queued', chat: 'running', damage: 'copies' }],
+  ['Team arbeitet', { handover: 'queued', chat: 'running', damage: 'copies' }],
   ['Wartet auf Autopilot', { handover: 'queued', damage: 'copies' }],
   [pullRequests.damage.copies.short, { damage: 'copies' }]
 ]
@@ -36,5 +36,5 @@ it('färbt nur, was dich braucht, und eine beschädigte Akte', () => {
   ])
 })
 it('braucht dich bei roter CI nicht, solange jemand daran arbeitet', () => {
-  expect(note({ ci: 'failed', chat: 'running' })?.text).toBe('Chat arbeitet')
+  expect(note({ ci: 'failed', chat: 'running' })?.text).toBe('Team arbeitet')
 })

@@ -113,7 +113,7 @@ describe('Zeilen', () => {
   it('nennen am Feature Arbeit, offene Tickets, Aktivität und höchstens eine Besonderheit', async () => {
     const page = await features()
     expect(text(rowOf(page, 'Export'))).toMatch(/^Export2 in Arbeit62 offenvor 5 Min\. ?1 braucht dich$/)
-    expect(text(rowOf(page, 'Frei'))).toMatch(/^Frei3 offenvor 2 Std\. ?Chat arbeitet$/)
+    expect(text(rowOf(page, 'Frei'))).toMatch(/^Frei3 offenvor 2 Std\. ?Team arbeitet$/)
     computer.pulls.rows = computer.pulls.rows.filter(({ id }) => id !== 'csv')
     await settle(15_000)
     expect(text(rowOf(page, 'Suche'))).toContain('Chat wartet auf deine Antwort')
