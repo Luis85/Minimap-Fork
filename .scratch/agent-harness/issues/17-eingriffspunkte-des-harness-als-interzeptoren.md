@@ -21,6 +21,8 @@ Heute hat nur Ollama eine Schrittgrenze (`STEP_LIMIT` in `src/main/adapters/olla
   - Prüfung: standard · Unit-Test der Rangfolge · manual
 - [ ] Grenzen je Lauf (Schritte, Zeit, Kosten) sind Einstellungen je Nutzer und je Ordner; es gilt der strengere Wert. Erreicht ein Lauf eine Grenze, endet er mit einem geschlossenen Grund, für jedes Backend. Kann ein Backend eine gesetzte Grenze nicht einhalten, startet der Lauf nicht; der Grund nennt die Grenze (E355).
   - Prüfung: critical · Test je Grenze mit dem Fake-Anbieter; Test mit zwei Werten, der strengere gilt; Test mit einem Backend, das keine Kosten nennt · manual
+- [ ] Ohne eigene Grenze des Nutzers endet ein Lauf im Chat nach 24 Stunden, bei jedem Backend gleich; kein Anbieter führt eine zweite Frist (heute 30 Minuten in `src/main/adapters/claude-native/index.ts`). Die Fristen der Einzelläufe bleiben (E394).
+  - Prüfung: critical · Test mit gestellter Uhr je Backend; Suche nach weiteren Fristen in den Adaptern
 - [ ] Schwärzen: Eine Liste von Mustern wirkt auf alles, was Minimap an das Modell übergibt, und auf Journal und Logs. Die Liste ist eine Einstellung, die Rechte trägt. Sind Muster gesetzt und liest das Programm des Herstellers selbst, sagen Einstellung und Lauf deutlich, dass sie dafür nicht gelten (E359).
   - Prüfung: critical · Test sucht das Muster in Prompt, Journal und Log; Test: Schreiben nur als `owner`; Test des Hinweises je Backend · manual
 - [ ] Kein Interzeptor schreibt um, was das Modell gesagt hat; jeder Eingriff steht im Journal.
