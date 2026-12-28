@@ -1,6 +1,11 @@
 import { createAgentApiGate } from '@src/main/agent-api'
 import { sessionCommands } from '@src/main/agent-api/sessions/commands'
-import { codex } from '../agent-api/access-register.testutil'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+import { createTerminals } from '@src/main/terminal'
+import type { PtyHandle } from '@src/main/ports/pty'
+import { fakePtyPort } from '@tests/fakes/pty'
+import { wid } from '@tests/fakes/connection'
+import { codex, ownAgent } from '../agent-api/access-register.testutil'
 import { expect, it, vi, onTestFinished } from 'vitest'
 import { parse } from 'valibot'
 import { catalogSessionCommands } from '@src/main/app/catalog-session-commands'
@@ -17,7 +22,7 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { sid } from '@tests/fakes/session-id'
 
 const root = absolutePath('/repo')
-function setup(mode: 'complete' | 'wait' = 'complete') {
+function setup(mode: 'complete' | 'wait' = 'complete', blocked = false) {
   const book = createSessionRegister(
     { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
     { error: vi.fn() }
@@ -31,17 +36,33 @@ function setup(mode: 'complete' | 'wait' = 'complete') {
     occupied: async () => () => false,
     reserve: () => ({ dispose: vi.fn() })
   })
+  const ownership = createSessionOwnership(book)
+  const ptys = fakePtyPort({ startedAtOnce: !blocked, onKill: (pty) => pty.exit({ killed: true }) })
+  const scopes = createConnectionScopes(vi.fn())
+  const terminals = createTerminals({
+    ownership,
+    pty: ptys.port,
+    scopeOf: scopes.scopeOf,
+    trackSession: book.terminal,
+    log: { info: vi.fn() },
+    attachSession: vi.fn()
+  })
+  onTestFinished(() => {
+    scopes.dispose()
+    ptys.port.shutdown()
+  })
+  const terminal = {
+    strategy: 'direct' as const,
+    availability: async () => ({ value: { models: [] } }),
+    launch: async (_path: string, _options: unknown, prompt?: string) => ({
+      value: { file: 'demo', args: ['--', prompt ?? ''], env: { A: 'B' }, startMarker: null }
+    })
+  }
   const accountStop = vi.fn<() => 'account-off' | undefined>()
-  const native = testSessions(
-    nativeAppData(),
-    provider,
-    folders,
-    undefined,
-    undefined,
-    createSessionOwnership(book),
-    [],
-    { sessionRegister: book, accountStop }
-  )
+  const native = testSessions(nativeAppData(), provider, folders, undefined, undefined, ownership, [], {
+    sessionRegister: book,
+    accountStop
+  })
   onTestFinished(() => native.dispose())
   const start = vi.spyOn(provider, 'start')
   const sessionHistory = vi.fn().mockResolvedValue({ value: [] })
@@ -59,6 +80,7 @@ function setup(mode: 'complete' | 'wait' = 'complete') {
     dependencies: {
       ...base,
       platform: { id: 'linux' },
+      terminals,
       files: memoryFiles({ README: 'hi' }),
       worktrees: {
         ...noWorktrees(),
@@ -68,19 +90,18 @@ function setup(mode: 'complete' | 'wait' = 'complete') {
       }
     },
     native,
+    ownership,
     book,
     folders,
+    terminals,
     providers: {
       resolve: (instanceId) => ({
         instanceId,
         native: provider,
         terminal:
-          instanceId === 'claude'
-            ? { strategy: 'background', jobs: vi.fn() as never, availability: vi.fn() }
-            : { strategy: 'direct', launch: vi.fn(), availability: vi.fn() }
+          instanceId === 'claude' ? { strategy: 'background', jobs: vi.fn() as never, availability: vi.fn() } : terminal
       })
     },
-    terminals: { closeTerminal: vi.fn(), isDirectTerminal: () => false },
     rename: {} as Parameters<typeof catalogSessionCommands>[0]['rename'],
     sessions: { sessionHistory, cwdInEnvironment: async () => root },
     pulls: () => ({ place, link }),
@@ -92,7 +113,18 @@ function setup(mode: 'complete' | 'wait' = 'complete') {
       parse(sessionsStart.input, { kind: 'native', provider: 'fake', prompt: 'Hallo', source, ...extra }),
       new AbortController().signal
     )
+  const direct = (extra: object = {}) =>
+    commands.start(
+      root,
+      parse(sessionsStart.input, { kind: 'terminal', provider: 'fake', prompt: '--erster Auftrag', ...extra }),
+      new AbortController().signal
+    )
   return {
+    folders,
+    ownership,
+    direct,
+    ptys,
+    terminals,
     provider,
     needsApproval,
     stop,
@@ -134,6 +166,19 @@ it('prüft Konto und Verlauf vor dem Start und übergibt den Auftrag genau einma
   expect(start.mock.calls[0]?.[0].prompt).toContain('Vorgeschichte')
 })
 
+it('bereitet den neuen Worktree vor und verknüpft die Session im bestehenden PR-Worktree', async () => {
+  const { direct, ptys, prepare, link } = setup()
+  expect(await direct({ worktree: { base: 'main', short: 'demo' } })).toMatchObject({ ok: true })
+  expect(prepare).toHaveBeenCalledOnce()
+  expect(ptys.last().request.cwd).toBe('/tree')
+  ptys.last().exit()
+  const reply = await direct({ pullRequest: 'pr1' })
+  if ('reason' in reply) throw Error(reply.reason)
+  expect(link).toHaveBeenCalledWith({ root, id: 'pr1', session: reply.value.session })
+  expect(ptys.last().request.cwd).toBe('/tree')
+  expect(prepare).toHaveBeenCalledOnce()
+})
+
 it('bereitet den neuen Worktree vor und verknüpft den Chat im bestehenden PR-Worktree', async () => {
   const { launch, prepare, link, book } = setup()
   const first = await launch(undefined, { worktree: { base: 'main', short: 'demo' } })
@@ -146,26 +191,153 @@ it('bereitet den neuen Worktree vor und verknüpft den Chat im bestehenden PR-Wo
   expect(book.get(parse(sessionsStart.output, reply.value).session)?.place.cwd).toBe('/tree')
   expect(prepare).toHaveBeenCalledOnce()
 })
-it('leiht einem externen Aufrufer auch bei offenem Fenster keinen direkten Start', async () => {
-  const { book, commands, run, create } = setup()
-  const gate = createAgentApiGate({
+it('startet ohne Fenster eine direkte PTY, sperrt den Ordner bis zum Prozessende und tippt nichts', async () => {
+  const { commands, book, direct, ptys, terminals } = setup()
+  const reply = await direct()
+  if ('reason' in reply) throw Error(reply.reason)
+  const id = parse(sessionsStart.output, reply.value).session
+  const row = book.get(id)!
+  expect(row).toMatchObject({ lifecycle: 'detached', holder: 'core', observers: [] })
+  expect(terminals.terminalOwner(id)).toBeUndefined()
+  expect(await direct()).toEqual({ reason: 'session-busy' })
+  expect(ptys.spawned).toHaveLength(1)
+  const pty = ptys.last()
+  expect(pty.request).toMatchObject({
+    file: 'demo',
+    agentSession: id,
+    cwd: root,
+    args: ['--', '--erster Auftrag'],
+    tree: 'session',
+    cols: 100,
+    rows: 30,
+    env: { A: 'B' }
+  })
+  expect(pty.written).toEqual([])
+  expect(pty.resized).toEqual([])
+  expect(await commands.edit(root, row)).toEqual({ ok: true, value: { session: id } })
+  expect(pty.exited).toBe(true)
+  expect(book.get(id)?.lifecycle).toBe('ended')
+  expect(await direct()).toMatchObject({ ok: true })
+})
+
+function directGate({ book, commands }: ReturnType<typeof setup>) {
+  return createAgentApiGate({
     operations: [sessionsStart] as const,
     handlers: sessionCommands({ register: book, commands, history: async () => [], refresh: async () => {} }),
     isOpen: () => true,
     access: { check: () => ({ ok: true, level: 'control' }) }
   })
+}
+
+const call = { operation: 'sessions.start', input: { kind: 'terminal', provider: 'fake', prompt: 'Auftrag' } }
+it.each([codex(root), ownAgent(root)])('startet für $kind ohne die Funktion eines offenen Fensters', async (caller) => {
+  const app = setup()
+  const gate = directGate(app)
   const windowStart = vi.fn(async () => ({ ok: true as const, value: { session: sid('window') } }))
-  const call = { operation: 'sessions.start', input: { kind: 'terminal', provider: 'fake' }, windowStart }
-  expect(await gate.answer({ ...call, caller: codex(root), folder: root })).toEqual({ reason: 'no-window' })
+  const start = () => gate.answer({ ...call, caller, folder: root, windowStart })
+  expect(await start()).toHaveProperty('value.session')
   expect(windowStart).not.toHaveBeenCalled()
-  expect(create).not.toHaveBeenCalled()
-  expect(run).not.toHaveBeenCalled()
-  expect(book.snapshot().records).toHaveLength(0)
+  expect(app.create).not.toHaveBeenCalled()
+  expect(app.run).not.toHaveBeenCalled()
+  expect(app.book.snapshot().records).toHaveLength(1)
+  expect(await start()).toMatchObject({ reason: 'session-busy' })
+  expect(app.ptys.spawned).toHaveLength(1)
+  expect(app.ptys.last().written).toEqual([])
 })
 
-it('übergibt den Prompt beim Hintergrundstart als Argument und verweigert direkte Starts ohne Fenster', async () => {
+it('startet mit und ohne Fenster dieselbe Befehlszeile, Umgebung und Prozessart', async () => {
+  const app = setup()
+  const gate = directGate(app)
+  const caller = { kind: 'owner', environment: root } as const
+  const start = (window?: ReturnType<typeof wid>) => gate.forWindow.answer({ ...call, caller: { ...caller, window } })
+  expect(await start()).toHaveProperty('value.session')
+  const first = app.ptys.last()
+  first.exit()
+  expect(await start(wid(3))).toHaveProperty('value.session')
+  const next = app.ptys.last()
+  expect(next).not.toBe(first)
+  expect(next.request.agentSession).not.toBe(first.request.agentSession)
+  expect(next.request).toEqual({ ...first.request, agentSession: next.request.agentSession })
+})
+
+it('teilt einen beaufsichtigten Ordner nur mit einem echten Fenster, auch bei einer Anfragekennung', async () => {
+  const app = setup()
+  const gate = directGate(app)
+  const probe = vi.spyOn(app.folders, 'claimWriter')
+  const existing = await app.folders.claimWriter(root, root, { kind: 'terminal', attended: true, canShare: () => true })
+  if ('reason' in existing) throw Error(existing.reason)
+  probe.mockClear()
+  const caller = { kind: 'owner', environment: root } as const
+  const input = { ...call.input, request: 'fenster' }
+  expect(await gate.forWindow.answer({ ...call, caller })).toMatchObject({ reason: 'session-busy' })
+  expect(await gate.answer({ ...call, caller: codex(root), folder: root })).toMatchObject({ reason: 'session-busy' })
+  expect(await gate.forWindow.answer({ ...call, input, caller: { ...caller, window: wid(8) } })).toHaveProperty(
+    'value.session'
+  )
+  expect(probe.mock.calls.map(([, , writer]) => !!writer.attended)).toEqual([false, false, true])
+  expect(app.ptys.spawned).toHaveLength(1)
+  existing.value.dispose()
+})
+
+it('reserviert vor der ersten Wartezeit und vergibt bei gleichzeitigem Start genau eine PTY', async () => {
+  const { direct, ptys, ownership } = setup()
+  const reserve = vi.spyOn(ownership, 'reserve')
+  const first = direct()
+  expect(reserve).toHaveBeenCalledOnce()
+  const results = await Promise.all([first, direct()])
+  expect(results.filter((result) => 'value' in result)).toHaveLength(1)
+  expect(results).toContainEqual({ reason: 'session-busy' })
+  expect(ptys.spawned).toHaveLength(1)
+})
+
+it.each([{ kind: 'host-lost', restartBlocked: true }, { kind: 'start-timeout' }] as const)(
+  'hält den Schreiber nach $kind ohne Prozessnachweis trotz abgelehntem Start',
+  async (exit) => {
+    const { direct, ptys, terminals } = setup('complete', true)
+    const core = vi.spyOn(terminals, 'startCoreDirect')
+    const result = direct()
+    await vi.waitFor(() => expect(ptys.spawned).toHaveLength(1))
+    ptys.last().exit(exit)
+    expect(await result).toEqual({ reason: 'unavailable' })
+    expect(core.mock.calls[0]![1]?.current()).toBe(true)
+    expect(await direct()).toEqual({ reason: 'session-busy' })
+    expect(ptys.spawned).toHaveLength(1)
+  }
+)
+
+it('gibt nur bei nachweislichem Fehlstart frei und ignoriert den alten Nachweis nach dem nächsten Spawn', async () => {
+  const { direct, ptys, terminals } = setup('complete', true)
+  const core = vi.spyOn(terminals, 'startCoreDirect')
+  const spawn = ptys.port.spawn
+  const old: Parameters<PtyHandle['onExit']>[0][] = []
+  vi.spyOn(ptys.port, 'spawn').mockImplementationOnce((request) => {
+    const pty = spawn(request)
+    const subscribe = pty.onExit
+    vi.spyOn(pty, 'onExit').mockImplementation((listener) => {
+      old.push(listener)
+      return subscribe(listener)
+    })
+    return pty
+  })
+  const failed = direct()
+  await vi.waitFor(() => expect(ptys.spawned).toHaveLength(1))
+  const exit = { kind: 'open-failed', error: 'ENOENT' } as const
+  ptys.last().exit(exit)
+  expect(await failed).toEqual({ reason: 'unavailable' })
+  expect(core.mock.calls[0]![1]?.current()).toBe(false)
+  const next = direct()
+  await vi.waitFor(() => expect(ptys.spawned).toHaveLength(2))
+  ptys.last().start()
+  expect(await next).toHaveProperty('value.session')
+  expect(old.length).toBeGreaterThan(0)
+  for (const notify of old) notify(exit, 'never-started')
+  expect(core.mock.calls[1]![1]?.current()).toBe(true)
+  expect(await direct()).toEqual({ reason: 'session-busy' })
+  expect(ptys.spawned).toHaveLength(2)
+})
+
+it('übergibt den Prompt beim Hintergrundstart als Argument', async () => {
   const { launch, run } = setup()
-  expect(await launch(undefined, { kind: 'terminal' })).toEqual({ reason: 'no-window' })
   expect(run).not.toHaveBeenCalled()
   expect(await launch(undefined, { kind: 'terminal', provider: 'claude' })).toMatchObject({
     value: { session: 'background' }
