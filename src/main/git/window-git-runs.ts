@@ -3,9 +3,10 @@
  * Hier hängen beide zusammen. Der Lauf endet mit seinem Fenster, dessen Terminal zeigt die Ausgabe und die Abfragen von
  * Git, und eine Rückfrage geht an seinen Menschen; danach beginnt derselbe Auftrag mit der Bestätigung noch einmal.
  */
-import type { AbsolutePath } from '../../../../../shared/brands'
-import type { GitAction, GitActionOutcome } from '../../../../../shared/git/git-actions'
-import type { GitActions, GitAuthorization, GitQuestion } from '../../../../git'
+import type { AbsolutePath } from '../../shared/brands'
+import type { GitAction, GitActionOutcome } from '../../shared/git/git-actions'
+import type { GitActions } from './git-actions'
+import type { GitAuthorization, GitConfirmNeeded, GitQuestion, GitRunEnd } from './git-run'
 
 /** Ein Auftrag aus einem Fenster: dessen `pageId`, die `requestId` der Anfrage und was das Fenster zeigt. */
 export interface WindowGitRequest {
@@ -28,53 +29,63 @@ interface Held {
   id?: string
 }
 
+/** Was der Mensch über die Teile eines Auftrags schon bestätigte und was davon schon steht. */
+interface Given {
+  answers: GitQuestion[]
+  approval: { given?: string }
+  made?: string
+}
+
 const cancelled: GitActionOutcome = { ok: false, reason: 'cancelled' }
+
+const holds = (hold: Held, request: WindowGitRequest) => !hold.cancelled && request.current?.() !== false
+const isConfirm = (end: GitRunEnd): end is GitConfirmNeeded => !end.ok && end.reason === 'confirm'
+/** Ein Ende, das das Fenster kennt. `input-needed` gibt es nur ohne Fenster. */
+const settled = (end: GitRunEnd): GitActionOutcome | undefined =>
+  end.ok || (end.reason !== 'confirm' && end.reason !== 'input-needed') ? end : undefined
 
 export function windowGitRuns(actions: GitActions) {
   const held = new Map<string, Held>()
   let disposed = false
   const keyOf = (page: number, requestId: number) => `${page}:${requestId}`
 
-  async function asked(action: GitAction, request: WindowGitRequest, hold: Held): Promise<GitActionOutcome> {
+  /** Startet einen Teil des Auftrags; bis zu seinem Ende trifft ihn, was das Fenster schickt. */
+  async function part(step: GitAction, request: WindowGitRequest, hold: Held, given: Given): Promise<GitRunEnd> {
     const { environment } = hold
-    const answers: GitQuestion[] = []
-    const approval = {}
-    let made: string | undefined
-    const once = async (step: GitAction) => {
-      const { id, done } = actions.start(environment, step, {
-        ...(answers.length > 0 && { confirmed: true, answers }),
-        ...(made !== undefined && { made }),
-        ...(request.authorize && { authorize: request.authorize }),
-        approval,
-        window: {
-          current: () => !hold.cancelled && request.current?.() !== false,
-          prompt: request.prompt,
-          ...(request.publishing && { publishing: request.publishing })
-        }
-      })
-      hold.id = id
-      const following = actions.follow(environment, id, request.output)
-      try {
-        return await done
-      } finally {
-        following?.dispose()
-        delete hold.id
-      }
+    const { answers, made, approval } = given
+    const { authorize, publishing, prompt, output } = request
+    const { id, done } = actions.start(environment, step, {
+      ...(answers.length > 0 && { confirmed: true, answers }),
+      ...(made !== undefined && { made }),
+      ...(authorize && { authorize }),
+      approval,
+      window: { current: () => holds(hold, request), prompt, ...(publishing && { publishing }) }
+    })
+    hold.id = id
+    const following = actions.follow(environment, id, output)
+    try {
+      return await done
+    } finally {
+      following?.dispose()
+      delete hold.id
     }
+  }
+
+  /** „Nein“ zum Veröffentlichen lässt den Commit, den derselbe Auftrag wollte, trotzdem entstehen. */
+  async function declined(end: GitConfirmNeeded, request: WindowGitRequest, hold: Held, given: Given) {
+    if (!end.instead || !holds(hold, request)) return end.declined
+    const kept = settled(await part(end.instead, request, hold, given)) ?? end.declined
+    return kept.ok ? { ok: false as const, reason: 'cancelled' as const, commitKept: true as const } : kept
+  }
+
+  async function asked(action: GitAction, request: WindowGitRequest, hold: Held): Promise<GitActionOutcome> {
+    const given: Given = { answers: [], approval: {} }
     for (;;) {
-      const end = await once(action)
-      if (end.ok) return end
-      // Ohne Eingabe endet nur, was kein Fenster führt.
-      if (end.reason === 'input-needed') return cancelled
-      if (end.reason !== 'confirm') return end
-      if (!(await (request.confirm?.(end.question) ?? false))) {
-        if (!end.instead || hold.cancelled || request.current?.() === false) return end.declined
-        const kept = await once(end.instead)
-        if (kept.ok) return { ok: false, reason: 'cancelled', commitKept: true }
-        return kept.reason === 'confirm' || kept.reason === 'input-needed' ? end.declined : kept
-      }
-      answers.push(end.question)
-      made = end.made ?? made
+      const end = await part(action, request, hold, given)
+      if (!isConfirm(end)) return settled(end) ?? cancelled
+      if (!(await request.confirm?.(end.question))) return declined(end, request, hold, given)
+      given.answers.push(end.question)
+      if (end.made !== undefined) given.made = end.made
     }
   }
 

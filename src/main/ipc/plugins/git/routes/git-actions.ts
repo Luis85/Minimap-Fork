@@ -12,7 +12,7 @@ import {
 } from '../../../../../shared/plugins/git/operations'
 import { operationRequest } from '../../../../../shared/contract/operation-request'
 import { Failed } from '../../../../../shared/failure'
-import type { CommitSuggestions, GitActions, GitAuthorization } from '../../../../git'
+import { windowGitRuns, type CommitSuggestions, type GitActions, type GitAuthorization } from '../../../../git'
 import { windowQuestions } from '../../../../page/window-question'
 import { publish } from '../../../../page/publish'
 import { WindowPart, type ScopeOf } from '../../../../page/connection-scope'
@@ -22,7 +22,6 @@ import type { WindowRegistry } from '../../../../ports/window-registry'
 import { askGate, type AgentOperationParts } from '../../../routes/agent-operations'
 import { askSnapshot } from '../../../routes/gate-answers'
 import type { AppRouter } from '../../../sender'
-import { windowGitRuns } from './window-git-runs'
 
 /** Die Läufe je Umgebung (git/10); eine Instanz je Erweiterung, geteilt mit jedem anderen Aufrufer. */
 export interface GitRunServices {

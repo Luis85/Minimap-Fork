@@ -65,7 +65,7 @@ interface GitActionParts {
 }
 
 /** Ein gestarteter Lauf. */
-export interface StartedGitRun {
+interface StartedGitRun {
   id: string
   done: Promise<GitRunEnd>
 }
@@ -311,26 +311,38 @@ export function createGitActions(parts: GitActionParts) {
     return quiet(run.target.root, action, request, run.validate)
   }
 
-  async function execute(folder: AbsolutePath, action: GitAction, request: Request): Promise<GitActionOutcome> {
-    const { options } = request
+  /** Die Arbeitskopie dieses Laufs, oder warum er dort nicht beginnt. */
+  async function targetOf(
+    folder: AbsolutePath,
+    action: GitAction,
+    request: Request
+  ): Promise<Resources | GitActionReason> {
     const target = await resources.resolve(folder)
-    if (!request.current()) return fail('cancelled')
-    if (typeof target === 'string') return fail(target)
-    if ((action.kind === 'commit' || action.kind === 'amend') && action.review?.location !== commitLocation(target))
-      return fail('refused')
-    if (resources.occupied(target)) return fail('busy')
+    if (!request.current()) return 'cancelled'
+    if (typeof target === 'string') return target
+    const reviewed = action.kind === 'commit' || action.kind === 'amend'
+    if (reviewed && action.review?.location !== commitLocation(target)) return 'refused'
+    return resources.occupied(target) ? 'busy' : target
+  }
+
+  /** Prüft die Belegung; ohne Prüfung gibt es nichts freizugeben. */
+  async function permit(folder: AbsolutePath, target: Resources, action: GitAction, { options, current }: Request) {
     const authorize = options.authorize ?? parts.authorize
-    const permission = await authorize?.(folder, target.root, action, {
-      current: request.current,
-      ...(options.approval && { approval: options.approval })
-    })
-    if (typeof permission === 'string') return fail(request.current() ? permission : 'cancelled')
+    const { approval } = options
+    const permission = await authorize?.(folder, target.root, action, { current, ...(approval && { approval }) })
+    return typeof permission === 'string' && !current() ? 'cancelled' : permission
+  }
+
+  async function execute(folder: AbsolutePath, action: GitAction, request: Request): Promise<GitActionOutcome> {
+    const target = await targetOf(folder, action, request)
+    if (typeof target === 'string') return fail(target)
+    const permission = await permit(folder, target, action, request)
+    if (typeof permission === 'string') return fail(permission)
     const release = resources.reserve(target)
     try {
       if (!release) return fail('busy')
       const validate = () => resources.matches(folder, target, parts.cli, permission?.checkWriters)
-      if (!request.current()) return fail('cancelled')
-      const valid = await validate()
+      const valid = request.current() && (await validate())
       if (!request.current()) return fail('cancelled')
       if (!valid) return fail('refused')
       return await dispatch(action, request, panel(target, request, validate))

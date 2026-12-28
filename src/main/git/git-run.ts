@@ -59,7 +59,7 @@ export type GitAuthorization = (
 ) => Promise<CheckoutLease | GitActionReason>
 
 /** Das Fenster, das einen Lauf führt; ohne es beantwortet niemand eine Abfrage von Git. */
-export interface GitRunWindow {
+interface GitRunWindow {
   current(): boolean
   /** Git fragt etwas: Das Terminal klappt auf. Höchstens einmal je Prozess. */
   prompt(): void

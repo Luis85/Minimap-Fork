@@ -9,7 +9,7 @@ import type { GitAction } from '@src/shared/git/git-actions'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { gitCliOn } from '@src/main/adapters/git-cli/git-cli'
 import { createGitActions } from '@src/main/git/git-actions'
-import { windowGitRuns, type WindowGitRequest } from '@src/main/ipc/plugins/git/routes/window-git-runs'
+import { windowGitRuns, type WindowGitRequest } from '@src/main/git/window-git-runs'
 import { readWorkingState } from '@src/main/git/git-bar'
 import { fakePtyPort } from '@tests/fakes/pty'
 

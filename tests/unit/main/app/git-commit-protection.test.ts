@@ -8,7 +8,7 @@ import { readWorkingState } from '@src/main/git/git-bar'
 import { expect, it, vi, type TestContext } from 'vitest'
 import { gitCliOn } from '@src/main/adapters/git-cli/git-cli'
 import { createGitActions } from '@src/main/git/git-actions'
-import { windowGitRuns } from '@src/main/ipc/plugins/git/routes/window-git-runs'
+import { windowGitRuns } from '@src/main/git/window-git-runs'
 import { absolutePath } from '@src/shared/brands'
 import { fakePtyPort } from '@tests/fakes/pty'
 
