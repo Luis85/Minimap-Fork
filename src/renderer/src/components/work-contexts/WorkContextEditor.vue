@@ -75,9 +75,10 @@ const problem = computed(() => contexts.problem && t.value.workContexts.problems
 
 /** Nach dem Verwerfen blieb die neuere Fassung eines anderen Fensters; sie steht unter „Weitere Entwürfe“ (Ticket 118). */
 const hasNewer = computed(() => drafts.storedDrafts[props.id]?.some((row) => drafts.newer.includes(row.id)))
-/** Der Zustand des Inhalts als Wort: bestätigt, Entwurf gesichert oder nicht gesichert, neuere Fassung vorhanden. */
+/** Ein bestätigter Vorgang ohne Antwort wartet auf den Abgleich. Seine alte Sicherungszeile kann schon fehlen. */
 const status = computed(() => {
   if (drafts.unsaved.includes(props.id)) return text.value.unsaved
+  if (drafts.needsReconciliation(props.id)) return text.value.reconcile
   if (draft.value) return text.value.saved
   if (hasNewer.value) return text.value.newerDraft
   return context.value ? text.value.confirmed(context.value.revision) : text.value.loading

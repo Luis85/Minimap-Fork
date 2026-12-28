@@ -1,16 +1,17 @@
 import { defineStore } from 'pinia'
-import { ref, shallowRef } from 'vue'
+import { ref, shallowReactive, shallowRef } from 'vue'
 import type { EntryChange, WorkContextDraftState } from '../../../shared/work-contexts/entries'
-import type { WorkContext, WorkContextAccess } from '../../../shared/work-contexts/model'
+import type { WorkContext, WorkContextAccess, WorkContextUpdate } from '../../../shared/work-contexts/model'
 import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
 import { createAncestry } from '../work-contexts/ancestry'
 import { createConfirmations } from '../work-contexts/confirmations'
-import { isConfirmedIn, isIn, withChange, withTitle, type LocalDraft } from '../work-contexts/draft'
+import { outcomeOf, withChange, withTitle, type LocalDraft } from '../work-contexts/draft'
 import { createDraftRows } from '../work-contexts/draft-rows'
 import { useDomEvent } from '../composables/use-dom-event'
 import { LEAVE_SAVE_MS } from '../explorer/leave-wait'
 import { useEditingStore } from './editing'
+import { erase, isKept } from './work-context-draft-storage'
 import { useWorkContextsStore } from './work-contexts'
 
 type Problem = Exclude<WorkContextAccess<WorkContext>, { value: WorkContext }>
@@ -40,6 +41,12 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   const unsaved = ref<string[]>([])
   /** Je Stand die gesicherten Entwürfe aller Fenster, zuletzt gelesen (Ticket 53). */
   const storedDrafts = shallowRef<Record<string, WorkContextDraftState[]>>({})
+  /** Bestätigt, aber noch nicht mit der aktuellen Fassung abgeglichen. Die Zeile kann schon jemand anderem gehören. */
+  const confirmed = shallowReactive(new WeakSet<LocalDraft>())
+  function needsReconciliation(id: string) {
+    const draft = drafts.value[id]
+    return !!draft && confirmed.has(draft)
+  }
   /** IDs gesicherter Entwürfe, deren neuere Fassung ein Verwerfen dieses Fensters überstand: Der Nutzer entscheidet (118). */
   const newer = ref<string[]>([])
   const timers = new Map<string, ReturnType<typeof setTimeout>>()
@@ -147,6 +154,8 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const previous = writing.get(draft.id)?.draft
     const more = {
       ...(stamp !== undefined && { known: stamp }),
+      // Auch die Antwort auf das erste Sichern kann verloren gegangen sein (121).
+      ...(!fallbackId && sent.get(id) === draft && !isConfirming(id) && { retry: true as const }),
       ...(previous && isFrom(draft, previous) && { pending: previous }),
       ...(fallbackId !== undefined && { fallbackId })
     }
@@ -166,10 +175,19 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     if (isConfirming(id) && !unsaved.value.includes(id)) return true
     await answered(id)
     const draft = drafts.value[id]
-    if (!draft) return true
+    if (!draft || confirmed.has(draft)) return true
     const reply = await write(id, draft, fallbackId)
     if ('reason' in reply && reply.reason === 'stale') return fork(id, draft)
-    const saved = 'value' in reply
+    // Beim Sichern meldet nur der exakte Treffer eines schon bestätigten Vorgangs eine neuere
+    // Entscheidung über die Zeile. Das gilt auch nach erneutem Öffnen ohne Sendemerkmal (121).
+    const elsewhere = 'reason' in reply && reply.reason === 'newer-draft'
+    const saved = 'value' in reply || elsewhere
+    if (elsewhere && drafts.value[id] === draft) {
+      // Erst die neue Liste zeigt, ob die Zeile weitergeschrieben wurde oder inzwischen fehlt.
+      unlist(id, draft.id)
+      confirmed.add(draft)
+      void loadStored(id)
+    }
     if (drafts.value[id] === draft) mark(id, saved)
     // Inzwischen bestätigt oder verworfen: Dann ist nichts mehr offen.
     return !drafts.value[id] || (saved && drafts.value[id] === draft)
@@ -219,11 +237,13 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const reply = await open.reply
     if (confirming.get(id) === open) confirming.delete(id)
     if ('reason' in reply) return refused(id, reply, draft)
+    // Bei einer Wiederholung zeigt der Editor den heutigen Stand. Die nächste Änderung beruht aber
+    // auf dem eigenen Vorgang, nicht auf einer inzwischen fremden Änderung (121).
     if (sent.get(id) !== draft) return contexts.show(contexts.settle(reply))
     sent.delete(id)
     // Die Bestätigung nahm die gesicherte Zeile mit; ein Rest beginnt eine neue. Steht schon Späteres darin, sichert er sie.
     if (draftSaved !== undefined) {
-      rows.forget(draft.id)
+      if (rows.get(draft.id)?.saved === draftSaved) rows.forget(draft.id)
       unlist(id, draft.id, draftSaved)
     }
     const context = contexts.show(contexts.settle(reply))
@@ -256,17 +276,16 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     return undefined
   }
   /**
-   * Hebt den Entwurf nach bestätigtem `draft` auf `revision`. Ein inzwischen übernommener anderer Entwurf
+   * Hebt den Entwurf nach bestätigtem `draft` auf die Revision des Vorgangs. Ein inzwischen übernommener anderer Entwurf
    * bleibt, wie er ist: Was in ihm fehlt, hat der Nutzer nicht entfernt.
    */
-  function advance(id: string, draft: LocalDraft, { revision, conflicts }: WorkContext) {
+  function advance(id: string, draft: LocalDraft, update: WorkContextUpdate) {
     const now = drafts.value[id]
     if (!now || !isFrom(now, draft, true)) {
       void sweep(id, draft)
       return
     }
-    const conflicted = new Set(conflicts.filter((item) => item.revision === revision).map(({ entryId }) => entryId))
-    const { next, previous } = clicks.advance(id, draft, now, { revision, conflicts: conflicted })
+    const { next, previous } = clicks.advance(id, draft, now, outcomeOf(update))
     if (!next) {
       drop(id)
       void sweep(id, now)
@@ -277,13 +296,6 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     void sweep(id, draft)
   }
 
-  /** Löscht eine gesicherte Zeile, aber nur im Sicherungsstand `draftSaved`. `newer`: Eine andere Fassung blieb. */
-  async function erase(id: string, draftId: string, draftSaved: number | undefined) {
-    const input = { id, draftId, ...(draftSaved !== undefined && { draftSaved }) }
-    const reply = await api.workContexts.discardDraft(input).catch(() => ({ reason: 'storage' as const }))
-    if ('value' in reply) return 'gone' as const
-    return reply.reason === 'newer-draft' ? ('newer' as const) : ('failed' as const)
-  }
   /** Merkt, ob von diesem Entwurf eine neuere Fassung blieb. `true`: Er ist fort. */
   function noteErased(draftId: string, outcome: Awaited<ReturnType<typeof erase>>): boolean {
     const others = newer.value.filter((one) => one !== draftId)
@@ -335,12 +347,13 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   /** Wie oft dieses Fenster je Stand bestätigte: Eine Liste von davor ist veraltet. */
   const confirmations = new Map<string, number>()
 
-  /** Nimmt eine bestätigte Zeile aus der gelesenen Liste: Im Bestand gibt es sie nicht mehr. Eine neuere Fassung bleibt. */
-  function unlist(id: string, draftId: string, saved: number) {
+  /** Entfernt genau die bestätigte Zeile. Ohne Sicherungsstand die alte Anzeige bis zum Nachlesen zurücknehmen. */
+  function unlist(id: string, draftId: string, saved?: number) {
     confirmations.set(id, (confirmations.get(id) ?? 0) + 1)
     const rows = storedDrafts.value[id]
-    if (!rows?.some((row) => row.id === draftId && row.saved === saved)) return
-    const others = rows.filter((row) => row.id !== draftId || row.saved !== saved)
+    if (!rows) return
+    const others = rows.filter((row) => row.id !== draftId || (saved !== undefined && row.saved !== saved))
+    if (others.length === rows.length) return
     storedDrafts.value = { ...storedDrafts.value, [id]: others }
   }
 
@@ -371,23 +384,9 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     return true
   }
 
-  /**
-   * Steht der gesicherte Entwurf noch irgendwo, in einer Zeile oder im bestätigten Inhalt? Ein anderes Fenster kann seine
-   * Zeile inzwischen verworfen, überschrieben oder bestätigt haben. Im Zweifel nein: Lieber steht er zweimal da als nirgends.
-   */
-  async function isKept(id: string): Promise<boolean> {
-    const draft = drafts.value[id]
-    if (!draft) return true
-    const failed = () => ({ reason: 'storage' as const })
-    const rows = await api.workContexts.drafts({ id }).catch(failed)
-    if ('reason' in rows) return false
-    if (rows.value.some((row) => isIn(draft, row))) return true
-    const context = await api.workContexts.read({ id }).catch(failed)
-    return 'value' in context && isConfirmedIn(draft, context.value)
-  }
   /** Sorgt dafür, dass der offene Entwurf gesichert ist: ungesichert sichern, sonst nachsehen, ob er noch da ist. */
   async function keep(id: string): Promise<boolean> {
-    const isSaved = !unsaved.value.includes(id) && (isConfirming(id) || (await isKept(id)))
+    const isSaved = !unsaved.value.includes(id) && (isConfirming(id) || (await isKept(id, drafts.value[id])))
     return isSaved || persist(id)
   }
 
@@ -477,6 +476,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     drafts,
     unsaved,
     storedDrafts,
+    needsReconciliation,
     newer,
     forget,
     change,

@@ -114,6 +114,25 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
     expect(wrapper.get('.meta').text()).toBe('Aktiv · Bestätigt · Version 2')
   })
 
+  it.each([
+    ['operation-reused', 'Vorgang schon verwendet'],
+    ['invalid', 'Eingabe ungültig']
+  ] as const)(
+    'bei abgelehnter Bestätigung bleibt die Eingabe sichtbar als Entwurf mit Fehler %s',
+    async (reason, message) => {
+      const { wrapper, api } = await editor(a)
+      await editNotes(wrapper)
+      await textarea(wrapper).setValue('Noch offen')
+      vi.mocked(api.workContexts.update).mockResolvedValueOnce({ reason })
+      await wrapper.get('.actions .button.primary').trigger('click')
+      await flushPromises()
+      expect(textarea(wrapper).element.value).toBe('Noch offen')
+      expect(wrapper.get('.meta').text()).toContain('Entwurf gesichert')
+      expect(wrapper.get('.meta').text()).toContain(message)
+      expect(wrapper.get('.meta').text()).not.toContain('Bestätigt')
+    }
+  )
+
   it('der sichtbare Knopf bestätigt den gezeigten Text, auch wenn der Store vor dem nächsten Bild weiter ist', async () => {
     const { wrapper, api } = await editor(a)
     await editNotes(wrapper)
@@ -221,6 +240,44 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
       expect(wrapper.find('.others').exists()).toBe(false)
       expect(useWorkContextDraftsStore().drafts[a]?.changes[0]).toEqual(shown && texted(shown).changes[0])
       expect(wrapper.get('.meta').text()).not.toContain('Neuere Fassung')
+    }
+  )
+
+  it.each(['weitergeschrieben', 'entfernt'])(
+    'nach verlorener Bestätigung ist der Inhalt bestätigt, die Zeile aber %s',
+    async (row) => {
+      const texted = (text: string, saved: number) => ({
+        id: other,
+        base: 1,
+        operationId: other,
+        saved,
+        changes: [{ kind: 'edit' as const, id: entryA, text, base: 1 }]
+      })
+      const stored: Record<string, WorkContextDraftState[]> = { [a]: [texted('eigener Text', 5)] }
+      const { wrapper, api } = await editor(a, stored)
+      const next = row === 'weitergeschrieben'
+      stored[a] = next ? [texted('anderer Text', 6)] : []
+      vi.mocked(api.workContexts.update).mockResolvedValueOnce({ reason: 'storage' })
+      vi.mocked(api.workContexts.saveDraft).mockResolvedValueOnce({ reason: 'newer-draft' })
+      await wrapper.get('.actions .button.primary').trigger('click')
+      await flushPromises()
+      for (const focused of [false, true]) {
+        if (focused) {
+          window.dispatchEvent(new Event('focus'))
+          await flushPromises()
+        }
+        expect(textarea(wrapper).element.value).toBe('eigener Text')
+        expect(wrapper.get('.meta [role="status"]').text()).toBe('Bestätigt · Abgleich ausstehend')
+        expect(wrapper.get('.meta').text()).not.toContain('Nicht gesichert')
+        expect(wrapper.findAll('.others li')).toHaveLength(next ? 1 : 0)
+      }
+      if (!next) return
+      await wrapper.get('.others li button').trigger('click')
+      await flushPromises()
+      expect(textarea(wrapper).element.value).toBe('anderer Text')
+      expect(wrapper.get('.meta [role="status"]').text()).toBe('Entwurf gesichert')
+      expect(wrapper.findAll('.others li')).toHaveLength(0)
+      expect(api.workContexts.update).toHaveBeenCalledTimes(1)
     }
   )
 
