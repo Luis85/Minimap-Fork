@@ -17,6 +17,17 @@ name: Electron E2E
 # Reihenfolge je System (electron-e2e-plattform.yml): Testbuild, Fake-Stufe in drei Teilen, dann weitere Stufen,
 # Screenshots und Paket. Windows wartet nicht auf macOS, und ein roter Teil hält nur die Folgejobs seines Systems an.
 on:
+  workflow_call:
+    inputs:
+      systeme:
+        type: string
+        default: alle
+      mutation:
+        type: string
+        default: '0'
+      trace:
+        type: string
+        default: wiederholung
   pull_request:
     branches: [main]
     # `labeled`: Das Label `alle-systeme` startet macOS und Windows, ohne auf einen neuen Push zu warten.
