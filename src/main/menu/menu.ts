@@ -176,6 +176,25 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
   let checking = false
   let disposed = false
 
+  /** Nur eine ausdrückliche zweite Prüfung setzt die Suche fort. */
+  async function showUpdateResult(page: WindowConnection | null, state: UpdateState) {
+    const text = messages()
+    const message = updateStatus(state, text)
+    if (state.status !== 'failed' && state.status !== 'cached') {
+      await dialog.message(page, { kind: 'info', message })
+      return false
+    }
+    const { close, retry } = text.dialogs.updates
+    const choice = await dialog.message(page, {
+      kind: 'warning',
+      message,
+      buttons: [close, state.status === 'cached' ? text.menu.app.checkUpdates : retry],
+      cancelId: 0,
+      defaultId: 1
+    })
+    return choice === 1
+  }
+
   /** Auch bei mehreren Klicks meldet nur ein Dialog das Ergebnis der gemeinsamen Prüfung. */
   async function checkUpdates(page: WindowConnection | null): Promise<void> {
     if (!updates || !updatesEnabled() || checking || disposed) return
@@ -184,21 +203,7 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
       while (!disposed) {
         const state = updates.state().status === 'ready' ? updates.snapshot() : await updates.check(true)
         if (disposed || state.status === 'off') return
-        const text = messages()
-        const message = updateStatus(state, text)
-        if (state.status !== 'failed' && state.status !== 'cached') {
-          await dialog.message(page, { kind: 'info', message })
-          return
-        }
-        const { close, retry } = text.dialogs.updates
-        const choice = await dialog.message(page, {
-          kind: 'warning',
-          message,
-          buttons: [close, state.status === 'cached' ? text.menu.app.checkUpdates : retry],
-          cancelId: 0,
-          defaultId: 1
-        })
-        if (choice !== 1) return
+        if (!(await showUpdateResult(page, state))) return
       }
     } catch (error) {
       log.error('menu.check-updates', error)
