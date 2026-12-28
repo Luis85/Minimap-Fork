@@ -5,6 +5,8 @@ import type { FakeApi } from '../../../fake-api'
 import type { Content } from '@src/renderer/src/frame/layout'
 import { session } from '@tests/unit/builders'
 import { useShowAlone } from '@src/renderer/src/composables/use-show-alone'
+import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
+import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useDragStore } from '@src/renderer/src/stores/drag'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
@@ -84,6 +86,27 @@ describe('Ziehen in eine Randzone', () => {
 })
 
 describe('zwei Fenster (Entscheidung 17)', () => {
+  it.each([true, false])(
+    'die Seitenleiste übernimmt ein direktes Terminal nur ohne anderes Fenster (frei: %s)',
+    async (detached) => {
+      const row = session({
+        id: 's',
+        kind: 'terminal',
+        status: 'running',
+        location: 'app',
+        detached: detached || undefined
+      })
+      useSessionsStore().sessions = [row]
+      api.terminal.showElsewhere.mockResolvedValue(detached ? false : { permit: 1 })
+      const sidebar = useRightSidebarStore()
+      await sidebar.showSession(row)
+      expect(api.terminal.showElsewhere).toHaveBeenCalledExactlyOnceWith(row.id)
+      expect(api.terminal.focusElsewhere).toHaveBeenCalledTimes(detached ? 0 : 1)
+      expect(sidebar.terminalId).toBe(detached ? row.id : undefined)
+      expect(terminals.openIds).toEqual(detached ? [row.id] : [])
+    }
+  )
+
   it('eine Session mit Feld in einem Tab dahinter gehört hierher: kein Wechsel ins andere Fenster, ihr Tab kommt nach vorn', async () => {
     const behind = await homeBehind()
     terminals.openIds = []
