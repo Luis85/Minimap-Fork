@@ -28,7 +28,7 @@ watch(
   },
   { immediate: true }
 )
-const { running, quickRequest } = useReviewActions(props)
+const { running, settling, quickRequest } = useReviewActions(props)
 const acceptFirst = computed(
   () =>
     props.tab === 'overview' && props.decision.next === 'accept' && !props.notes.notes.some((n) => n.status !== 'done')
@@ -68,7 +68,7 @@ async function open(kind: 'accept' | 'return') {
 </script>
 <template>
   <ReviewReceipt v-if="receipt" :ticket="ticket" :receipt="receipt" />
-  <div v-else-if="available" class="ticket-decisions">
+  <div v-else-if="available" class="ticket-decisions" :aria-busy="settling">
     <p v-if="failed" role="alert">{{ t.workflow.ticketNotes.error }}</p>
     <span v-if="running">{{ words.running }}</span>
     <button
