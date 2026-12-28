@@ -27,5 +27,18 @@ export const useUpdatesStore = defineStore('updates', () => {
     const current = await api.updates.state()
     if (state.value === before) state.value = current
   }
-  return { state, visible, follow, refresh, check: () => api.updates.check(), restart: () => api.updates.restart() }
+  // Nur eine Prozessprüfung und Rückfrage je Fenster, auch wenn die Titelzeile inzwischen neu entsteht.
+  const restarting = shallowRef(false)
+  async function restart() {
+    if (restarting.value || state.value.status !== 'ready') return false
+    restarting.value = true
+    try {
+      await api.updates.restart()
+      return true
+    } finally {
+      restarting.value = false
+    }
+  }
+
+  return { state, visible, follow, refresh, check: () => api.updates.check(), restarting, restart }
 })
