@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { Window } from 'happy-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { SCRIPT, closeShop, enter, git, idOf, openShop, roles, root, run, setUp } from './session-channel.testutil'
+import { SCRIPT, closeShop, enter, env, git, idOf, openShop, roles, root, run, setUp } from './session-channel.testutil'
 
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 })
 
@@ -68,6 +68,21 @@ it('zeigt, was auf den Nutzer wartet, und jeden Auftrag mit seinem Faden und Zus
   expect(text('#arbeit .task:last-of-type .ref b')).toEqual(['auftrag', 'antwort', 'lieferung', 'info'])
   expect(text('#entscheidungen td')).toEqual(['1.1.', '„Buche“'])
   expect(text('#verlauf .entry')).toHaveLength(8)
+})
+
+it('eine Antwort fehlt auch dann nicht, wenn die Uhr der anderen Session nachgeht', async () => {
+  await setUp(team)
+  const lead = await enter('leitung')
+  const one = await enter('codex-1')
+  const task = idOf((await lead.send('codex-1', 'auftrag', 'Lager bauen')).out)
+  const taken = idOf((await one.send('leitung', 'antwort', 'Übernommen', '--zu', task)).out)
+  const slow =
+    'const D = Date; globalThis.Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() - 6e5])) } }'
+  env['NODE_OPTIONS'] = `--import=data:text/javascript,${encodeURIComponent(slow)}`
+  const note = await lead.send('codex-1', 'info', 'Danke', '--zu', taken).finally(() => delete env['NODE_OPTIONS'])
+  expect(idOf(note.out) < taken).toBe(true)
+  const { text } = await build(lead)
+  expect(text('#arbeit .task .ref b').toSorted()).toEqual(['antwort', 'auftrag', 'info'])
 })
 
 it('ein leerer Kanal ohne Anlaufstelle und Entscheidungen sagt, was fehlt', async () => {

@@ -41,9 +41,11 @@ Plan: [Delivery System](../spec.md)
 
 ## Comments
 
-- 2026-12-28: Erste Fassung von der Inbox auf Wort des Nutzers gebaut, Plan vorher mit dem Product Owner abgestimmt. Unabhängige Prüfung steht aus.
+- 2026-12-28: Erste Fassung von der Inbox auf Wort des Nutzers gebaut, Plan vorher mit dem Product Owner abgestimmt. Die Prüfung des Product Owners steht unten, die des Delivery Managers steht aus.
 - Der laufende Kanal (431 Nachrichten) braucht unter Linux rund 5 s und ergibt rund 780 KB; der größte Teil sind einzelne Git-Aufrufe, siehe Ticket 20.
 - „Angenommen“ zählt auch alte Aufträge, die nur beantwortet wurden. Die Seite sagt das; ändern soll es Inkrement I an `fortschritt`, nicht das Dashboard.
 - Ändert sich nichts im Kanal, bleibt der Stand stehen: Schweigt das ganze Team, zeigt nur das Alter oben, dass Zeit vergangen ist.
-- Offen für den Product Owner: Satz in der Rollenvorlage der Inbox, wann sie die Seite baut; ob die Factory-Ansicht (16) dieselben Daten nimmt.
+- 2026-12-28, Product Owner: Ganz gelesen und mit dem laufenden Kanal zweimal gebaut (434 Nachrichten, 5 s, Byte für Byte gleich; bei 390 und 1180 Pixeln kein Querscrollen, kein Skriptfehler, nichts nachgeladen). Behoben: Lag die Uhr einer Session zurück, fehlte eine Antwort ab der zweiten Stufe im Faden. Der neue Test war vorher rot. Rollenvorlage der Inbox und Version 1.3 ergänzt.
+- Der Befehl läuft nur in dem Klon, in dem die Session am Kanal angemeldet ist, nicht in einem zweiten Worktree davon.
+- Die Factory-Ansicht (16) nimmt dieselben Daten: `fortschritt --json --alles --commit`.
 - Nicht geprüft: Windows, macOS, volle CI.

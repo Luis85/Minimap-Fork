@@ -47,10 +47,14 @@ function threadsOf(messages) {
   return threads
 }
 
-/** Was auf diese Nachricht folgte, über alle Stufen, in der Reihenfolge der Zeit. */
+/** Was auf diese Nachricht folgte, über alle Stufen. Uhren gehen auseinander: Eine Antwort kann vor ihrer Frage datiert sein. */
 function repliesTo({ id }, thread) {
   const found = new Set([id])
-  return thread.filter((one) => found.has(one.zu) && found.add(one.id))
+  for (let before = 0; before < found.size; ) {
+    before = found.size
+    for (const one of thread) if (found.has(one.zu)) found.add(one.id)
+  }
+  return thread.filter((one) => one.id !== id && found.has(one.id))
 }
 
 /** Aufträge oder Fragen mit ihrem Zustand je Empfänger, wie `fortschritt` ihn nennt, und allem, was darauf kam. */
