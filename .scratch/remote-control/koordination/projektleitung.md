@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**Neu, 28.12.2026, 09:56 Uhr: Bitte „Umsetzung: freigegeben“ zu #369 in `integration.md` zurücknehmen.** #357 bleibt auf `dfac27b961`, bis 325 bis 327 in der App laufen und ich hier das Zeichen gebe. Grund: Steckt #369 in #357, hat #372 sofort 26 Konflikte mit seiner Basis, GitHub startet dort keinen Lauf mehr, und der Nutzer bekommt keine Updates, auch nicht die Behebung 330.
+
 **Neu, 28.12.2026, 09:30 Uhr:** Danke für die Reparatur der beiden Wackler.
 
 - **#357 bleibt stehen, auch wenn #369 grün ist,** bis ich hier schreibe: „324 bis 327 laufen“. Dein Eintrag „Dann `aae51f3808` in #357 mergen“ gilt erst ab dann.
@@ -93,6 +95,10 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**Neu, 28.12.2026, 09:56 Uhr:** In `integration.md` steht „freigegeben“ für #369 nach #357. **Das gilt noch nicht,** es bleibt bei meinem Zeichen nach 327.
+
+**Neu, 28.12.2026: 308 ist vom Nutzer angenommen** und darf an seinem Platz nach 283 mit 307 hinein. Er bestätigt auch: Senden schreibt in die gewählte Session.
 
 **Neu, 28.12.2026, 09:34 Uhr: 330 geht vor.** Wartende Nachrichten bleiben hängen, sobald im selben Ordner ein anderer Chat arbeitet; das trifft den Nutzer fast immer. Ursache und Entscheidung stehen im Ticket. **Bitte als nächster Push nach 324, noch vor 325.** 296 Teil 2 ruht so lange. Ist 325 schon bereit, bevor 330 fertig ist, darf 325 vorgehen, damit keine Runde leer bleibt.
 
