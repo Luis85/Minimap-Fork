@@ -28,9 +28,9 @@ on:
   workflow_dispatch:
     inputs:
       systeme:
-        description: linux oder alle (dann auch macOS, Windows und der Rauchtest im Browser)
+        description: linux, alle (auch macOS, Windows, Rauchtest im Browser) oder leistung (nur die Messung am Handy, dreimal)
         type: choice
-        options: [linux, alle]
+        options: [linux, alle, leistung]
         default: linux
       # Playwright-Trace je Fall (testarchitektur/73): `wiederholung` wie nachts und im Pull Request (erster Durchgang ohne,
       # rote Fälle einzeln mit Trace), `an` schon im ersten Durchgang, `aus` nie, etwa zum Messen der Mehrzeit.
@@ -93,7 +93,7 @@ jobs:
   linux:
     name: Linux
     needs: schnellpruefung
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && inputs.systeme != 'leistung'
     uses: ./.github/workflows/electron-e2e-plattform.yml
     with:
       platform: linux
@@ -102,6 +102,41 @@ jobs:
       package: linux
       package-timeout: 20
       trace: ${{ inputs.trace || 'wiederholung' }}
+
+  # Die Leistung am Handy (remote-control/363), nur von Hand: dreimal nacheinander auf demselben Läufer, damit die Streuung
+  # zu sehen ist. Zeiten machen den Job nicht rot, nur ein Weg, der nicht ankommt.
+  leistung:
+    name: Leistung messen
+    needs: schnellpruefung
+    if: github.event_name == 'workflow_dispatch' && inputs.systeme == 'leistung'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      TZ: Etc/UTC
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: npm run build:e2e
+      - name: Erlaube User-Namespaces für die Sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Miss dreimal
+        shell: bash
+        run: |
+          mkdir -p artifacts/leistung
+          for lauf in 1 2 3; do
+            MINIMAP_LEISTUNG_OUT="$PWD/artifacts/leistung/lauf-$lauf" node tests/e2e/run.mjs --stage=leistung
+            cat "artifacts/leistung/lauf-$lauf.md" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: leistung
+          path: |
+            artifacts/leistung/
+            artifacts/e2e/
+          if-no-files-found: ignore
 
   windows:
     name: Windows

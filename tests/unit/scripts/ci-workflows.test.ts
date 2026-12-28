@@ -37,7 +37,7 @@ describe('Schnellprüfung als erstes Tor (infrastructure/18)', () => {
     })
     const e2e = jobsOf('electron-e2e.yml')
     expect(condition(e2e, 'stand')).toMatch(/alle-systeme/)
-    expect(condition(e2e, 'linux')).toBe("github.event_name != 'pull_request'")
+    expect(condition(e2e, 'linux')).toBe("github.event_name != 'pull_request' && inputs.systeme != 'leistung'")
   })
 })
 
@@ -118,7 +118,14 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
       }),
       raw('electron-e2e.yml')
     )
-    expect(on.on.workflow_dispatch.inputs.systeme).toMatchObject({ default: 'linux', options: ['linux', 'alle'] })
+    expect(on.on.workflow_dispatch.inputs.systeme).toMatchObject({
+      default: 'linux',
+      options: ['linux', 'alle', 'leistung']
+    })
+  })
+
+  it('misst die Leistung nur, wenn jemand sie von Hand wählt, und fährt dann nicht die Suite (remote-control/363)', () => {
+    expect(e2e['leistung']?.if).toBe("github.event_name == 'workflow_dispatch' && inputs.systeme == 'leistung'")
   })
 
   it('erzeugt README-Screenshots nur unter macOS und nur nachts', () => {
