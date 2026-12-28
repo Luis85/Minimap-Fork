@@ -1,5 +1,5 @@
 ---
-owner: "Product Manager"
+owner: "produkt"
 ---
 
 # Backlog und Abnahme

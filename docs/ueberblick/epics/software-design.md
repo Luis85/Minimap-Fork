@@ -1,5 +1,5 @@
 ---
-owner: "Product Manager"
+owner: "produkt"
 ---
 
 # Technik, Qualität und Sicherheit

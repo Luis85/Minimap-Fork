@@ -22,7 +22,7 @@ export const istZielgruppe = (name: string): name is Zielgruppe => ZIELGRUPPEN.s
 export interface Karte {
   datei: string
   epic: string
-  /** Die Rolle, die es verantwortet, kein Personenname. */
+  /** Das Kürzel der Rolle, die es verantwortet, wie in der Teamdatei; kein Personenname. */
   owner: string
   nutzen: string
   fuerWen: string

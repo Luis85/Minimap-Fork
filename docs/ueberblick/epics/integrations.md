@@ -1,5 +1,5 @@
 ---
-owner: "Product Manager"
+owner: "produkt"
 ---
 
 # Schnittstellen und Erweiterungen
