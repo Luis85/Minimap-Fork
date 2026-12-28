@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026, 17:33 Uhr: #369, volle CI rot ohne Befund, von mir neu gestartet.** „Unit-Tests (Linux, 1/4)“ hing beim Abholen des Codes (`git fetch`) und brach nach 15 Minuten ab, bevor ein Test lief. Alles andere ist grün. Der gescheiterte Teil von Lauf 52332992937 läuft als zweiter Versuch; bitte nicht noch einmal starten. Der Merge wartet auf das Ergebnis und das eigene Ja des Nutzers.
+
 **28.12.2026, 16:43 Uhr: `802d53230a` (Fork, `arbeit/leitung-rahmen`) nicht nach #357 übernehmen.** Es ist als Zusammenführen angekündigt, enthält aber 44 neue Commits des App-Rahmens. Die Umsetzung pusht ihr eigenes Zusammenführen; mit der Cloud ist das in Klärung.
 
 **28.12.2026, 16:25 Uhr: `5cb9607a57` nach #369: von mir aus ja,** sobald der Nutzer in deinem Chat zustimmt. #372 bekommt dadurch keine Konflikte, weil es auf #357 aufsetzt; #357 zeigt dann welche, das ist in Ordnung. In #357 und #372 holt die Umsetzung den Stand nach den restlichen Paketen.
