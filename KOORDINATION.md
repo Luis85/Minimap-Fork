@@ -8,16 +8,16 @@ Der Nutzer will Minimap so schnell wie möglich produktiv einsetzen (28.12.): ei
 
 Dazu vom Nutzer am selben Tag entschieden: Feedback geht als öffentliches Issue an Minimap, erst nach Vorschau und Klick. Der Zugang läuft über `gh` und das dort angemeldete Konto; ohne `gh` bleibt der Entwurf lokal. macOS ist im ersten Release nicht dabei. Angenommen, dem Nutzer genannt: Windows ohne Signatur.
 
-| Schritt | Was | Wer | Wartet auf |
+Ablauf (Nutzer beim Product Manager und beim Delivery Manager, 28.12.): Ist alles grün, kommen #369, #357, #372 und die übrigen offenen Pull Requests nach `main`. Danach öffnet der Delivery Manager im Fork einen Release-Entwurf (`release/0.1.0`) mit allen Tickets und dem Phasenplan und je Phase einen eigenen Entwurf dagegen. Vorher zieht der Nutzer den Hauptzweig des Forks nach und schaltet den Autopiloten für das Projekt aus.
+
+| Phase | Tickets | Wer | Fertig, wenn |
 | --- | --- | --- | --- |
-| 1 | Datenverluste: dateien/99, native-agent-sessions/120, 121, 122, dateien/101 | Codex 2 | – |
-| 1 | Nächste Lieferung für #369 mit sessions/102, danach App-Rahmen nachführen. sessions/76 bis 79 nur, wenn rechtzeitig frei | Delivery Manager, überträgt Factory Remote Control | CI; Ja des Nutzers zum Übertrag |
-| 1 | Acht gebaute Handy-Pakete, „Proben“ entfernen, dann einen festen Commit nennen | Factory Remote Control | – |
-| 2 | Pakete aus diesem Stand für Windows und Linux bauen, installieren, starten; Umzug eines alten Profils an einer Kopie; Rückweg als Text | Delivery Manager | 1 |
-| 2 | #369, #357 und #372 nach `main`. Der Workflow „Pakete“ baut ein Release nur aus einem Commit in `main` | der Nutzer, Vorlage vom Product Manager | Abnahme |
-| 3, daneben | Updates und Release-Entwurf: updates/02, 03, 04, 06, release-workflow/04 | Codex 1 | fester Commit; vorher auf dem gemeinsamen Stand beginnen, sobald sessions/77 mit 125 und 78 geliefert ist. sessions/79 nur sichern |
-| 3, daneben | Feedback-Formular (release/08, auf `arbeit/leitung-stand-naechster`) und Update-Eintrag im Kopf (updates/05) | Codex 2, nach den Datenverlusten | updates/03 für den Eintrag |
-| 4 | Erstes Release nach einer Stunde normaler Arbeit des Nutzers mit dem Paket, danach ein kleines zweites als Beleg für das Update (updates/07) | der Nutzer veröffentlicht | 2 und 3 |
+| 1 Nichts geht verloren | dateien/99, native-agent-sessions/120, 121, dateien/101, native-agent-sessions/122; sessions/102, falls nicht schon mit #369 geliefert | Codex 2 | jeder Fall mit Test belegt |
+| 2 Updates und Release-Ablauf | updates/02 bis 06, release-workflow/04 | Codex 1 | Update gegen lokalen Feed läuft unter Windows und Linux |
+| 3 Feedback | release/08 | Codex 2, nach Phase 1 | Weg bis zum Link mit nachgebildetem `gh` belegt |
+| 4 Abnahme | release/09, 10, 11 | Delivery Manager mit dem Nutzer, nach 1 bis 3 | der Nutzer hat etwa eine Stunde mit dem Paket gearbeitet |
+
+Menü und Einstellungen gehören Phase 2, Phase 3 ergänzt nur eigene Zeilen. Tickets und Entscheidungen dazu: `arbeit/leitung-release-tickets`, Commit `8490cdb20c`. Unter Windows wartet ein Update, solange etwas aus dem Installationsordner läuft (Nutzer). Signierte Manifeste kommen später (Nutzer); vor dem Veröffentlichen wird noch einmal gefragt. sessions/77, 125, 78 und 79 kommen nach dem Release. updates/07 prüft das Update mit einem zweiten kleinen Release.
 
 Bis dahin ruhen Paket 20 (Schritt 3) und Schritt 4 unten, soweit sie nicht schon fertig gebaut sind. Datenverluste gehen weiter vor allem anderen.
 
@@ -57,7 +57,7 @@ Vom Nutzer am 28.12. bestätigt (über den Product Manager). Das Ziel oben geht 
 | Linie | Branch im Fork | Commit |
 | --- | --- | --- |
 | Umbau (#369), Grundlage für neue Arbeit | `pr-369/stand-m3` | `b1abf98761` |
-| Nächster gemeinsamer Stand | `arbeit/leitung-stand-naechster` | `ed6621c2ad`, Tore grün; CI: Windows-Plattform rot (Kanal-Befehl), Behebung liegt zur Freigabe |
+| Nächster gemeinsamer Stand | `arbeit/leitung-stand-naechster` | `b74d841333`, Tore grün, volle CI läuft |
 | App-Rahmen (#357) | `pr-357/stand` | `31748e9572`; der nächste folgt nach dem Umbau, mit #357 aus dem Hauptprojekt (`767f0cf2c9`) |
 | Hauptprojekt | – | #369 `144f46ff5b`, #357 `767f0cf2c9`, #372 `473760af1e` |
 
