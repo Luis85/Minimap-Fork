@@ -371,6 +371,8 @@ export function createNativeConversation(
   }
   const idle = () => !binding && !running() && !changes.modifying && !writer.retiring()
   function dispose() {
+    // Ein ruhender Chat hat keinen laufenden Prozessauftrag. Unklare Abbrüche bleiben gesperrt.
+    if (idle() && current().phase === 'free') writer.closed()
     generation++
     closing = true
     release()

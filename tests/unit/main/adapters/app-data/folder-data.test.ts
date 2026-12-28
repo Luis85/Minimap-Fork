@@ -44,7 +44,7 @@ function stores() {
 type Stores = ReturnType<typeof stores>
 
 /** Was über einen Zugang des Profils in den Speicher kommt, für eine Umgebung. */
-function fillProfile({ profile }: Stores, root: AbsolutePath, name: string) {
+function fillProfile({ profile, data }: Stores, root: AbsolutePath, name: string) {
   const { reviews, windows, extensions, worktrees, studio, inbox, editor } = profile
   profile.recents.environments.remember(root, 1)
   profile.recents.items.remember(root, { kind: 'file', id: 'a.md' }, 1)
@@ -52,6 +52,8 @@ function fillProfile({ profile }: Stores, root: AbsolutePath, name: string) {
   reviews.saveTimes(root, '.scratch', { a: 1 })
   reviews.independent(() => 1).setEnabled(root, true)
   profile.costs.saveBook(root, { sessions: {}, links: {} })
+  // Auch eine alte Installation kann nach dem Umzug noch eine Verknüpfung hinterlassen.
+  data.setKey(APP_FILES.epicSessions, root, { epic: [sid(`epic-${name}`)] })
   profile.costs.epics.link(root, 'epic', sid(`epic-${name}`))
   profile.interactions.settings.update(root, () => ({ enabled: true }))
   windows.sidebar.remember(root, { kind: 'shell', shell: 'test' })

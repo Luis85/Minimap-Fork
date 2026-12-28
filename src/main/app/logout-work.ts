@@ -14,7 +14,7 @@ export function logoutWork(held: CoreHeld, book: Pick<SessionRegister, 'subscrib
     pending = true
     const version = generation
     const key = scope()
-    const reason = await held.by({ fresh: false }).catch(() => 'not-checked' as const)
+    const reason = await held.by().catch(() => 'not-checked' as const)
     pending = false
     if (disposed) return
     if (version !== generation) return void refresh()
@@ -25,9 +25,10 @@ export function logoutWork(held: CoreHeld, book: Pick<SessionRegister, 'subscrib
     result = undefined
     queueMicrotask(() => void refresh())
   })
-  const timer = setInterval(() => void refresh(), 1000)
+
   void refresh()
   return {
+    refresh,
     reason(): CoreHeldReason | undefined {
       const definite = held.now()
       if (definite) return definite
@@ -37,7 +38,6 @@ export function logoutWork(held: CoreHeld, book: Pick<SessionRegister, 'subscrib
     dispose() {
       disposed = true
       changes.dispose()
-      clearInterval(timer)
     }
   }
 }

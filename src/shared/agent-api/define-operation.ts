@@ -18,7 +18,7 @@ import type * as v from 'valibot'
 import { ACCESS_REASONS, type GrantLevel } from './access'
 
 /** Die Fassung der öffentlichen API (Hauptnummer.Nebennummer); unabhängig vom `build` der App. */
-export const AGENT_API_VERSION = '1.8'
+export const AGENT_API_VERSION = '1.9'
 
 /** Was eine Operation bewirkt; daraus folgen die Annotationen des MCP-Werkzeugs. */
 export type OperationEffect = 'read' | 'navigate' | 'write'

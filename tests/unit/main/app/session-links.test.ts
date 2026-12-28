@@ -34,3 +34,14 @@ it('erhält alle fünf Bezüge und die alten Dateien', async () => {
   again.origins.automatic.add(sid('other'))
   for (const [file, value] of Object.entries(legacy)) expect(new Map<string, unknown>(files).get(file)).toEqual(value)
 })
+
+it('übernimmt nach der Rückkehr zur Vorversion nur die fehlenden Verweise', () => {
+  const { appData } = memoryAppData(legacy)
+  const log = { error: vi.fn() }
+  const first = jsonProfile(appData, log, 'posix')
+  first.origins.startedFrom.add({ neu: sid('neuer') })
+  appData.setKey(APP_FILES.startedFrom, 'alt', 'alter')
+  appData.setKey(APP_FILES.startedFrom, 'neu', 'veraltet')
+  const next = jsonProfile(appData, log, 'posix')
+  expect(next.origins.startedFrom.pairs()).toEqual({ local: 'parent', alt: 'alter', neu: 'neuer' })
+})

@@ -20,30 +20,60 @@ const previous: readonly AppFile[] = [
 ]
 const target = APP_FILES.sessionRegister
 
-/** Der Übergang schreibt genau ein Dokument. Bei einem Fehler darf kein Teilbestand die Quelle ersetzen. */
+/** AppData sichert eine beschädigte Datei vor dem ersten Schreiben und protokolliert ihren Namen. */
+function recover(data: AppData, name: AppFile): StoredRead {
+  const read = data.read(name)
+  if (read.ok || read.reason !== 'corrupt') return read
+  const saved = data.update(name, (current) =>
+    current === undefined ? (name === target ? { format: 1 } : {}) : undefined
+  )
+  return saved.ok || saved.reason === 'unchanged' ? data.read(name) : read
+}
+
+/** Nach einem Wechsel zur Vorversion fehlen unter Umständen nur einzelne Zuordnungen. */
+function addMissing(name: AppFile, old: Record<string, unknown>, now: unknown) {
+  if (name === APP_FILES.automaticSessions)
+    return { ids: [...new Set([...automaticIdsFrom(old), ...automaticIdsFrom(now)])] }
+  const current = asObject(now)
+  if (name !== APP_FILES.epicSessions) return { ...old, ...current }
+  const merged = { ...current }
+  for (const [root, epics] of Object.entries(old)) {
+    const present = asObject(current[root])
+    const links = { ...present }
+    for (const [key, ids] of Object.entries(asObject(epics))) {
+      const newer = present[key]
+      if (Array.isArray(ids)) links[key] = [...new Set([...ids, ...(Array.isArray(newer) ? newer : [])])]
+    }
+    merged[root] = links
+  }
+  return merged
+}
+
 function migrate(data: AppData): StoredRead {
-  const read = data.read(target)
+  const read = recover(data, target)
   if (!read.ok) return read
   if (read.value && read.value['format'] !== 1) return { ok: false, reason: 'unsupported-version' }
-  if (read.value?.['links'] !== undefined)
-    return isRecord(read.value['links']) ? read : { ok: false, reason: 'corrupt' }
-  const links: Record<string, unknown> = {}
+  if (read.value?.['links'] !== undefined && !isRecord(read.value['links'])) return { ok: false, reason: 'corrupt' }
+  const sources = new Map<AppFile, Record<string, unknown>>()
   for (const name of previous) {
-    const from = data.read(name)
-    if (!from.ok) return from
-    if (from.value) links[name] = from.value
+    const from = recover(data, name)
+    if (from.ok && from.value) sources.set(name, from.value)
   }
-  if (!Object.keys(links).length) return read
+  if (!sources.size) return read
   const saved = data.update(
     target,
     (current) => {
       const value = asObject(current)
-      if (current !== undefined && (value['format'] !== 1 || value['links'] !== undefined)) return undefined
+      if (current !== undefined && value['format'] !== 1) return undefined
+      const before = asObject(value['links'])
+      const links = { ...before }
+      for (const [name, old] of sources) links[name] = addMissing(name, old, before[name])
+      if (JSON.stringify(before) === JSON.stringify(links)) return undefined
       return { ...value, format: 1, links }
     },
     { onCorrupt: 'preserve' }
   )
-  return saved.ok ? data.read(target) : { ok: false, reason: 'io' }
+  return saved.ok || saved.reason === 'unchanged' ? data.read(target) : { ok: false, reason: saved.reason }
 }
 
 /** Die alten Ports arbeiten auf den Feldern des neuen Dokuments. Andere Profildaten gehen unverändert durch. */

@@ -117,7 +117,7 @@ export function automaticTurns(
     /** Das Limit der Konten für den Autopiloten (mehrere-konten/10). */
     accountLimits: providers.quota,
     reserveTurn(id: SessionId) {
-      const lease = turnOwnership.reserve(id)
+      const lease = turnOwnership.reserve(id, 'autopilot')
       return lease && { dispose: () => lease.release(true) }
     },
     turnsFor(id: string) {

@@ -11,6 +11,7 @@ import { asObject } from '../../shared/util/as-object'
 import type { StoredFile } from '../ports/call-files'
 import type { Session } from '../../shared/session'
 import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
+import { createStateSource } from '../page/state-source'
 import type { Logger } from '../ports/logger'
 
 type Start = Pick<SessionRecord, 'kind' | 'place' | 'holder'> & {
@@ -64,9 +65,16 @@ export function createSessionRegister(
   const writable = read.ok && (data === undefined || data['format'] === FORMAT)
   const records = new Map<SessionId, SessionRecord>()
   const handles = new Map<SessionId, SessionId>()
-  const listeners = new Set<(row: SessionRecord) => void>()
+  let changes = createStateSource<[row: SessionRecord]>()
+  const pendingWriters = new Map<SessionId, NonNullable<SessionRecord['writer']>>()
+  function markWriter(id: SessionId, patch: Pick<SessionRecord, 'writer' | 'fence'>) {
+    if (get(id)) change(id, patch)
+    else if (patch.writer) pendingWriters.set(id, patch.writer)
+    else pendingWriters.delete(id)
+  }
   let seq = 0
-  let dirty = false
+  const dirty = new Set<SessionId>()
+  const stored = new Set<SessionId>()
   let scheduled = false
 
   function index(row: SessionRecord) {
@@ -78,45 +86,56 @@ export function createSessionRegister(
   if (writable)
     for (const row of savedRows) {
       if (records.has(row.id) || row.backend.handles.some((handle) => handles.has(handle))) continue
+      stored.add(row.id)
       index(afterRestart(file.decorate?.(row) ?? row))
     }
 
-  function grouped() {
-    const groups = new Map<string, SessionRecord[]>()
-    for (const row of records.values()) {
+  /** Nur eigene Änderungen unter der Profilsperre eintragen. Entfernte Ordner bleiben entfernt. */
+  function grouped(previous: unknown) {
+    const groups = new Map<string, Map<SessionId, SessionRecord>>()
+    for (const [path, items] of Object.entries(asObject(previous))) {
+      groups.set(path, new Map(readSessionRecords(items).map((row) => [row.id, row])))
+    }
+    for (const id of dirty) {
+      const row = records.get(id)!
       const path = row.place.environment
-      const group = groups.get(path) ?? []
-      group.push(row)
+      const group = groups.get(path) ?? new Map<SessionId, SessionRecord>()
+      const existing = group.get(id)
+      if (!existing && stored.has(id)) continue
+      if (existing && (existing.fence > row.fence || existing.seq > row.seq)) continue
+      group.set(id, row)
       groups.set(path, group)
     }
-    return Object.fromEntries(groups)
+    return Object.fromEntries([...groups].map(([path, items]) => [path, [...items.values()]]))
   }
   function flush() {
     scheduled = false
-    if (!dirty || !writable) return
+    if (!dirty.size || !writable) return
     const saved = file.update((current) => {
       const value = asObject(current)
       if (current !== undefined && value['format'] !== FORMAT) return undefined
       return {
         ...value,
         format: FORMAT,
-        byEnvironment: grouped()
+        byEnvironment: grouped(value['byEnvironment'])
       }
     })
-    if (saved.ok) dirty = false
-    else log.error('sessions.register', saved.reason)
+    if (saved.ok) {
+      for (const id of dirty) stored.add(id)
+      dirty.clear()
+    } else log.error('sessions.register', saved.reason)
   }
   function publish(value: SessionRecord, persist: boolean) {
     const row = { ...(file.decorate?.(value) ?? value), updatedAt: now(), seq: ++seq }
     index(row)
     if (persist && writable) {
-      dirty = true
+      dirty.add(row.id)
       if (!scheduled) {
         scheduled = true
         queueMicrotask(flush)
       }
     }
-    for (const listener of listeners) listener(row)
+    changes.emit(row)
     return row
   }
   const get = (id: SessionId) => records.get(handles.get(id) ?? id)
@@ -140,6 +159,8 @@ export function createSessionRegister(
         return publish(refreshed, true)
       return found
     }
+    const writer = pendingWriters.get(id) ?? null
+    pendingWriters.delete(id)
     const { provider, account, terminalId, kind, place, holder } = input
     return publish(
       {
@@ -156,8 +177,8 @@ export function createSessionRegister(
         lifecycle: 'starting',
         activity: 'unknown',
         source: kind === 'native' ? 'harness' : 'provider-poll',
-        fence: 0,
-        writer: null,
+        fence: writer?.fence ?? 0,
+        writer,
         observers: []
       },
       true
@@ -181,11 +202,15 @@ export function createSessionRegister(
   function activity(id: SessionId, value: SessionRecord['activity']) {
     return change(id, { activity: value }, false)
   }
-  /** Bestätigte Backend-Meldung. Fehlende Auskunft überschreibt kein Prozessende. */
+  function linkPredecessor(row: Session) {
+    if (get(row.id)) return
+    for (const old of row.replaces ?? []) if (moved(old, row.id)) return
+  }
+  /** Eine Meldung des Anbieters kann veraltet sein, etwa nach einem Wechsel der Kennung. */
   function project(environment: AbsolutePath, row: Session): Session {
     const cwd = v.safeParse(absolutePathSchema, row.cwd)
     if (!cwd.success) return row
-    if (!get(row.id)) for (const old of row.replaces ?? []) if (moved(old, row.id)) break
+    linkPredecessor(row)
     const kind = row.kind ?? 'terminal'
     const before = start({
       kind,
@@ -204,7 +229,14 @@ export function createSessionRegister(
     if (before.kind !== kind || before.place.environment !== environment) return row
     // Der Status einer alten Anbieterkennung nach /clear gilt nicht für den Nachfolger.
     if (before.backend.handles.at(-1) !== row.id) return row
-    if (before.lifecycle === 'unclear') return { ...row, status: undefined, unclear: true }
+    if (before.lifecycle === 'unclear') {
+      if (kind === 'terminal' && row.status === 'ended') finish(row.id, 'exited')
+      else return { ...row, status: undefined, unclear: true }
+    }
+    updateMetadata(before, row)
+    return projectStatus(before, row)
+  }
+  function updateMetadata(before: SessionRecord, row: Session) {
     const origin = {
       ...before.origin,
       ...(row.origin && { source: row.origin }),
@@ -215,9 +247,12 @@ export function createSessionRegister(
     if (row.title !== undefined && row.title !== before.title) change(row.id, { title: row.title })
     if (row.account && row.account !== before.backend.account)
       change(row.id, { backend: { ...before.backend, account: row.account } })
+  }
+  function projectStatus(before: SessionRecord, row: Session): Session {
     if (!before.backend.terminalId) {
       if (row.status === 'ended') finish(row.id, 'exited')
       else if (row.status) change(row.id, { lifecycle: 'live', reason: undefined })
+      else if (before.lifecycle === 'ended') change(row.id, { lifecycle: 'unreconciled', reason: undefined })
       if (row.status !== 'ended') activity(row.id, row.status ?? 'unknown')
     }
     const current = get(row.id)!
@@ -275,11 +310,11 @@ export function createSessionRegister(
     change(id, { lifecycle: 'live', activity: 'running', reason: undefined })
   }
   function subscribe(listener: (row: SessionRecord) => void) {
-    listeners.add(listener)
-    return { dispose: () => void listeners.delete(listener) }
+    return changes.on(listener)
   }
   return {
     start,
+    markWriter,
     project,
     terminal,
     background,
@@ -294,7 +329,7 @@ export function createSessionRegister(
     name: 'sessions.register',
     shutdown: flush,
     dispose() {
-      listeners.clear()
+      changes = createStateSource<[row: SessionRecord]>()
       flush()
     }
   }

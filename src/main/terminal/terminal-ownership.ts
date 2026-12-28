@@ -8,7 +8,7 @@ export function terminalOwnership(state: () => SessionAccess, ownership: Session
   const held = new Map<SessionId, WriterLease>()
   function enter(id: SessionId) {
     if (held.has(id)) return true
-    const lease = ownership.reserve(id)
+    const lease = ownership.reserve(id, 'terminal')
     if (!lease) return false
     held.set(id, lease)
     return true
@@ -26,7 +26,7 @@ export function terminalOwnership(state: () => SessionAccess, ownership: Session
   }
   async function withBackgroundLease<T>(id: SessionId, work: () => Promise<T>): Promise<T | undefined> {
     if (writersOf(state(), id)) return
-    const lease = ownership.reserve(id)
+    const lease = ownership.reserve(id, 'terminal')
     if (!lease) return
     try {
       return await work()

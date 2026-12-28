@@ -10,7 +10,9 @@ import { reasonWords } from '@src/shared/agent-api/reason-words'
 import { de } from '@src/shared/i18n/de'
 import { en } from '@src/shared/i18n/en'
 
-const operations = KERNEL_OPERATIONS.flatMap((one) => (one.useCase === 'work-with-the-board' ? [one] : []))
+const operations = KERNEL_OPERATIONS.flatMap((one) =>
+  one.useCase === 'work-with-the-board' && one.kind !== 'stream' ? [one] : []
+)
 const never = { reason: 'operation-failed' } as const
 const descriptionOf = (id: string) => operations.find((one) => one.id === id)?.description ?? ''
 

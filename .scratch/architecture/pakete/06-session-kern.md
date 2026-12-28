@@ -63,4 +63,6 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-_Noch nicht begonnen._
+Teillieferung `9c005e436b` mit Register, Backend-Meldungen, Profilumzug, Schreibzaun und Arbeitsstand am Mac. Gemeinsamer Stand `0f77383653` eingemergt. `72042833e9` verwirft verspätete Meldungen nach einem Kennungs- oder PTY-Wechsel.
+
+In Arbeit sind die Leseoperationen (72) und der Abgleich der bisherigen Arbeit mit den Regeltests. Der Gerätezugriff setzt agenten-zugriff/49 voraus. Schreiboperationen, Prozessabgleich, direkte PTYs und Autopilot sind offen. Die neuen Tests liefen unter Linux. Gesamtprüfung, E2E, Windows und macOS stehen aus.
