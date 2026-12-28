@@ -2,14 +2,21 @@
 import type { SessionRecord } from '../../shared/sessions/session-record'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Session } from '../../shared/session'
+import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import type { SessionRegister } from './session-register'
 
-export function visibleDirect(row: SessionRecord, environment?: AbsolutePath, hidden?: ReadonlySet<SessionId>) {
+function coreTerminal(row: SessionRecord, environment?: AbsolutePath) {
   return (
     row.kind === 'terminal' &&
     row.holder === 'core' &&
     !!row.backend.terminalId &&
-    (!environment || row.place.environment === environment) &&
+    (!environment || row.place.environment === environment)
+  )
+}
+
+export function visibleDirect(row: SessionRecord, environment?: AbsolutePath, hidden?: ReadonlySet<SessionId>) {
+  return (
+    coreTerminal(row, environment) &&
     !hidden?.has(row.id) &&
     !row.backend.handles.some((handle) => hidden?.has(handle)) &&
     (row.lifecycle === 'live' || row.lifecycle === 'detached' || row.lifecycle === 'starting')
@@ -67,4 +74,23 @@ export function withDirectSessions(
     })
   }
   return [...missing, ...listed]
+}
+
+/** Eine vor dem PTY-Start gelesene Belegung darf beim Freigeben der Leihe keine
+ * Lücke öffnen. Erst die aktuelle Liste darf Teilen und Git-Zustimmung anbieten.
+ * Eine ausgeblendete Session verrät dabei weder Kennung noch Titel. */
+export function unlistedDirectWriter(
+  book: SessionRegister,
+  root: AbsolutePath,
+  path: string,
+  platform: PathPlatform,
+  listed: ReadonlySet<SessionId>
+) {
+  return book.snapshot().records.some((row) => {
+    if (!coreTerminal(row, root) || !containsPath(path, row.place.cwd, platform)) return false
+    // Ein verlorener Helfer belegt kein Prozessende. Bis zum Nachweis bleibt
+    // auch eine zuvor schon gelistete PTY für andere Schreiber gesperrt.
+    if (row.lifecycle === 'unclear') return !!row.writer
+    return !listed.has(row.id) && visibleDirect(row, root)
+  })
 }
