@@ -13,22 +13,23 @@ Status: Entwurf, 28. Dezember 2026. Der Abschnitt „Entscheidung“ gibt Entsch
 
 **Entscheidung.**
 
-- **Ein Chat ist genau eine Session (E365).** „Chat“ sagt die Oberfläche, „Session“ der Code. Die Inbox wird Post: Fäden zwischen dem Nutzer und Agenten, geantwortet wird aus der Session des Agenten (E366).
+- **Ein Chat ist genau eine Session (E365).** „Chat“ sagt die Oberfläche, „Session“ der Code. Die Inbox wird Post: Fäden zwischen dem Nutzer und Agenten, geantwortet wird aus der Session des Agenten (E366). Der erste Auftrag eines Fadens startet eine Session des Agenten, weitere Nachrichten gehen in dieselbe; bei mehreren Agenten im Faden hat jeder seine eigene.
 - **Feste Kennung, ein Anbieter (E372).** Die Kennung vergibt Minimap; die Kennungen des Anbieters sind eine Eigenschaft. Nach `/clear` bleibt es dieselbe Session. Ein anderer Anbieter ergibt eine neue, verknüpfte Session.
 - **Drei Arten: nativ, Terminal, fremd.** Nativ und Terminal dürfen beim selben Anbieter wechseln, wenn nichts läuft. Leitplanken und Freigaben des Harness gelten nur nativ; im Terminal greift er nicht ein (E374).
-- **Eine Session entsteht mit dem ersten Senden (E367).** Davor gibt es einen Entwurf ohne Session. Session und Auftrag entstehen zusammen oder gar nicht. Stürzt der Kern dabei ab, bleibt der Chat mit der Nachricht als „unklar“ stehen; der Nutzer entscheidet über erneutes Senden, Minimap sendet nie von selbst noch einmal.
+- **Eine Session entsteht mit dem ersten Senden (E367).** Davor gibt es einen Entwurf ohne Session. Session und Auftrag entstehen zusammen oder gar nicht. Stürzt der Kern dabei ab, bleibt der Chat mit der Nachricht als „unklar“ stehen; der Nutzer entscheidet über erneutes Senden, Minimap sendet nie von selbst noch einmal. Jeder offene Composer hat seinen eigenen Entwurf; er übersteht einen Neustart und bleibt auf dem Gerät.
 - **Lauf und Terminal sind eigene Objekte (E368, E369).** Eine Session hat beliebig viele Läufe; ein Lauf kann ohne Session stehen. Eine Shell ist ein Terminal ohne Session.
-- **Genau ein Agent, fest (E370).** Ohne Wahl ist es der Standardagent mit der Kennung `minimap`; Erteilungen an `minimap` bleiben. Bestehende Sessions bekommen ihn beim Umzug. Der mitgelieferte Agent bleibt davon getrennt und erbt nichts (E89). Eine fremde Session hat keinen Agenten, bis der Nutzer sie übernimmt.
-- **Eltern und Kinder (E371).** Hält der Nutzer eine Session an, halten auch ihre Kinder. Endet ihre Arbeit von selbst, arbeiten die Kinder zu Ende.
-- **Ein Chat endet nicht von selbst (E374).** Er arbeitet, wartet oder ruht. Archivieren und Löschen nur durch den Nutzer. Beim Löschen bleiben Kinder und verlieren nur die Verknüpfung; das Gespräch beim Anbieter löscht Minimap nur, wenn der Nutzer es ausdrücklich mit auswählt.
+- **Genau ein Agent, fest (E370).** Ohne Wahl ist es der Standardagent mit der Kennung `minimap`; Erteilungen an `minimap` bleiben. Bestehende Sessions bekommen ihn beim Umzug. Der mitgelieferte Agent bleibt davon getrennt und erbt nichts (E89). Eine fremde Session hat keinen Agenten, bis der Nutzer sie übernimmt. Agenten mit eigenem Profil gibt es nur nativ; im Terminal arbeitet nur der Standardagent, und ein Chat mit eigenem Agenten lässt sich nicht ins Terminal umschalten.
+- **Kinder und Nachfolger (E371, E372).** Ein Kind hat eine andere Session beauftragt: Hält der Nutzer die Eltern-Session an, hält es mit an, und es zählt zur Gruppe. Endet ihre Arbeit von selbst, arbeitet es zu Ende. Ein Nachfolger entsteht durch Abzweigen oder Wechsel des Anbieters, lebt für sich und zeigt nur die Herkunft. Eine Routine startet unabhängige Chats.
+- **Starter und Agent sind getrennt.** Autopilot, Workflow und Routine stehen als Herkunft am Chat und dürfen nur starten. Gearbeitet wird mit den Rechten des Agenten, den Ticket oder Workflow nennt, sonst mit denen von `minimap`.
+- **Ein Chat endet nicht von selbst (E374).** Er arbeitet, wartet oder ruht. Archivieren und Löschen nur durch den Nutzer; Minimap vergisst keinen eigenen Chat, bis er ihn löscht. Aufgeräumt werden nur gefundene fremde Sessions. Beim Löschen bleiben Kinder und verlieren nur die Verknüpfung; das Gespräch beim Anbieter löscht Minimap nur, wenn der Nutzer es ausdrücklich mit auswählt.
 - **Alle Angemeldeten sehen, einer schreibt (E373).** Fenster und Geräte zählen als der Nutzer, ihre Nachrichten reihen sich ein; er kann immer übernehmen. Ein anderer Aufrufer bekommt `session-busy`.
-- **Fremde Sessions melden sich an (E373).** Ohne Anmeldung sind sie sichtbar und nur lesbar. Der Nutzer lässt ein Programm einmal je Projekt zu; dessen Sessions melden sich über MCP selbst an und beginnen mit Lesen. Übernimmt er eine, bleibt es derselbe Eintrag.
+- **Fremde Sessions melden sich an (E373).** Ohne Anmeldung sind sie sichtbar und nur lesbar. Der Nutzer lässt ein Programm einmal je Projekt zu; dessen Sessions melden sich über MCP selbst an und beginnen mit Lesen. Übernimmt er eine, bleibt es derselbe Eintrag. Ist das Ende des fremden Programms belegt, geht das sofort; sonst fragt Minimap und übernimmt erst nach seinem Ja.
 - **Wörter.** Alle Agenten, die Minimap ausführt, heißen in Oberfläche und Glossar „Agenten“; Programme von außen heißen „Fremde Programme“. „Minimap-Agent“ ist nur noch der Name des mitgelieferten Agenten (E380). Die Art `minimap-agent` im Tor bleibt.
 - **Kostengrenze einer Gruppe.** Der Nutzer setzt sie an der Hauptsession (E343). Ist sie erreicht, startet nichts Neues, Laufendes arbeitet zu Ende. Sie ist freiwillig, ohne Vorgabe (E379).
 
 **Verantwortung.** Der Session-Dienst im Kern ist die einzige Stelle, die Sessions anlegt, fortsetzt, anhält, archiviert und löscht. Er vergibt das Schreibrecht und reiht Nachrichten ein. Läufe führt der Harness, Terminals hält die Terminal-Verwaltung; beide melden ihren Zustand an den Dienst. Alle Starts gehen durch das Tor, auch die von Autopilot, Workflows und Handy; dafür haben sie eine eigene Kennung und feste Rechte.
 
-Das Register ist das Gedächtnis des Dienstes: Nur er schreibt hinein, alle lesen daraus (Vorschlag des Architekten). Heute schreiben sieben Dateien unter `src/main` hinein, und sieben Stellen starten Sessions am Tor vorbei.
+Das Register ist das Gedächtnis des Dienstes: Nur er schreibt hinein, alle lesen daraus. Heute schreiben sieben Dateien unter `src/main` hinein, und sieben Stellen starten Sessions am Tor vorbei.
 
 Der Umbau geht Schritt für Schritt über dem heutigen Code. Eine Regel verhindert neue Umwege, die Liste der alten wird nur kürzer.
 
@@ -61,6 +62,7 @@ Der Umbau geht Schritt für Schritt über dem heutigen Code. Eine Regel verhinde
 **Grenzen.**
 
 - Eine fremde Session sagt selbst, wer sie ist. Minimap gleicht Ordner und Kennung nur ab. Darum beginnt sie mit Lesen, und Stufen bleiben ein Gurt, keine Sicherheitsgrenze (E84).
+- Übernimmt der Nutzer eine fremde Session und irrt sich über ihr Ende, schreiben zwei in dasselbe Gespräch. Das ist die eine benannte Ausnahme von A24.
 - Wechselt ein Chat ins Terminal, gelten dort die Leitplanken des Harness nicht mehr. Die Oberfläche muss das als Wort zeigen.
 
 **Verworfen.**
@@ -72,5 +74,8 @@ Der Umbau geht Schritt für Schritt über dem heutigen Code. Eine Regel verhinde
 - **Einzelläufe als versteckte Sessions:** Jede Liste müsste filtern.
 - **Der mitgelieferte Agent als Vorgabe:** Erteilungen an `minimap` gingen verloren, und jeder Chat liefe unter einem Agenten, der von sich aus handeln kann.
 - **Jede fremde Session einzeln bestätigen; jeder im Ordner darf sich anmelden:** das eine fragt ständig, das andere öffnet jedem Programm die Tür.
+- **Alle verknüpften Sessions als Kinder:** Ein Anhalten träfe auch Abzweigungen, die für sich arbeiten.
+- **Eine dauerhafte Hauptsession je Agent für alle Fäden:** mischt Gespräche, die nichts miteinander zu tun haben.
+- **Eigene Agenten im Terminal mit Warnung; Übernehmen nur als Kopie; der Starter als Agent.**
 
 Der Schnitt in Schritte steht im [Paket 20](../../.scratch/architecture/pakete/20-session-kern-zielbild.md).

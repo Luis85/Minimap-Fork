@@ -20,6 +20,12 @@ Schnitt des Session-Kerns nach sessions/79. Vorschlag, gelesen an 8a0c4a7485, ni
 
 3 und 4 können nebeneinander laufen, 6 nach 4 neben 5. Den Widerspruch in agents/76 habe ich dem Nutzer vorgelegt, Löschen, Kostengrenze und bestehende Sessions als offen genannt; Antworten stehen aus.
 
+## Dazu aus dem Gespräch über ADR 0066 (28. Dezember)
+
+- **Aufbewahren:** `session-retention.ts` wirft ab 500 beendeten Einträgen die ältesten hinaus. Künftig gilt das nur für gefundene fremde Sessions. Das Tempo mit großer Datei gehört als Messung ins Ticket. Kommt #369 vor diesem Paket nach `main`, rückt dieser Punkt an den Anfang: Sonst verliert Minimap bis dahin Herkunft und Konto alter Sessions.
+- **Autopilot:** Nennt ein Ticket einen eigenen Agenten, startet er nativ, nicht im Hintergrund-Terminal (E72). Tickets dazu prüfen.
+- **Wörter:** „Agenten“ und „Fremde Programme“ in `src/shared/i18n/*/agent-access.ts` und `workflow/prompt-texts.ts`.
+
 ## Glossar, Entwürfe
 
 Sie gehen mit dem ADR ins `GLOSSARY.md`, nicht vorher: Bis dahin gilt dort der heutige Stand.
