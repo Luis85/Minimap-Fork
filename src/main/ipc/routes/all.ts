@@ -34,7 +34,7 @@ import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { worktreeHoldChecks } from './worktree-holds'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
-import { chatWorktrees, createChatReads, openToAgents, startOwner } from '../../device-sessions'
+import { chatWorktrees, createChatReads, createWakers, openToAgents, startOwner } from '../../device-sessions'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import { scheduledChecks } from './native-automation'
@@ -282,6 +282,7 @@ export function routeAll(
           heldMessages: parts.heldMessages,
           phoneKey: parts.phoneKey,
           wakes: parts.chatWakes,
+          wakers: createWakers(),
           events: feed && {
             ...openToAgents(feed, closedEvent),
             accepts: (name) => pluginEvents.refusal(name) === undefined

@@ -28,6 +28,7 @@ import type { HeldMessages } from '../ports/held-messages'
 import type { IdeaPublish } from '../ports/idea-publish'
 import type { Logger } from '../ports/logger'
 import type { MentionPlaces } from '../ports/mention-places'
+import type { Wakers } from './wakers'
 import type { PhoneKey } from '../ports/phone-key'
 import type { RemoteControl } from '../ports/remote-control'
 import type { ChatGroups } from '../ports/chat-groups'
@@ -180,6 +181,8 @@ export interface RemoteSources {
   agentBranches?: ((branch: AgentBranches) => void) | undefined
   /** Nimmt entgegen, womit ein Agent seinen eigenen Chat wecken lässt (138). */
   agentWakes?: ((wakes: AgentWakes) => void) | undefined
+  /** Welche Freigabe dieses Kerns einen Chat weckt; App und Server teilen ihn. */
+  wakers: Wakers
   /** Nimmt entgegen, womit ein Agent um das Anlegen von Berichten bittet (143); unabhängig von der Freigabe. */
   askForPages?: ((ask: AskForPages) => void) | undefined
   /** Nimmt entgegen, womit ein Agent seinen eigenen Chat verknüpft (238); unabhängig von der Freigabe. */

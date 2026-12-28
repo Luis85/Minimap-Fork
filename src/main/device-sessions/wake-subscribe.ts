@@ -111,16 +111,14 @@ function renewed(same: Subscription | undefined, to: SubscribedTo, order: Subscr
 
 export function agentWakes(
   sessions: NativeSessions,
-  { files, clock, events, log }: Pick<RemoteSources, 'files' | 'clock' | 'events' | 'log'>,
-  /** Das Wecken der laufenden Freigabe; ohne sie nichts. */
-  running: () => Wakes | undefined
+  { files, clock, events, log, wakers }: Pick<RemoteSources, 'files' | 'clock' | 'events' | 'log' | 'wakers'>
 ): AgentWakes {
   const ask = askOnce('events', { clock, log })
 
   function chatOf({ environment, session }: OwnChat): { item: NativeItem; wakes: Wakes } | Missing {
     const found = sessions.find(environment, session)
     if ('reason' in found) return { reason: 'no-own-chat' }
-    const wakes = running()
+    const wakes = wakers.of(environment)
     return wakes ? { item: found.value, wakes } : { reason: 'unavailable' }
   }
   const eventsOf = ({ item, wakes }: { item: NativeItem; wakes: Wakes }): EventWakes => {
@@ -195,7 +193,7 @@ export function agentWakes(
     if (kept && !kept.allowed) return 'not-allowed'
     if (kept && (!outsiders || kept.outsiders)) return 'approved'
     return ask(item, subject, () => {
-      const now = running()
+      const now = wakers.of(item.entry.environment)
       return (
         !!now &&
         'value' in

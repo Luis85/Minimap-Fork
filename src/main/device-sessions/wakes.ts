@@ -22,6 +22,7 @@ import { hearsLinks, relinked, type LinksRead } from './wake-links'
 import { dayOver, eventsHalt, fileHalt, nextAt } from './wake-limits'
 import { marked, messageFor, type Due } from './wake-message'
 import { alarm, nextDaily, ripened } from './wake-time'
+import type { Wakers } from './wakers'
 
 /** So lange muss Ruhe sein: Mehrere Änderungen kurz nacheinander ergeben eine Nachricht. */
 export const QUIET_MS = 2_000
@@ -43,6 +44,10 @@ interface WakeParts {
   waits(item: NativeItem): boolean
   /** Ob die Freigabe noch läuft. */
   current(): boolean
+  /** Ob sie dieses Projekt zeigt. */
+  isOpen(root: string): boolean
+  /** Alle Freigaben dieses Kerns; je Chat weckt nur eine. */
+  wakers: Wakers
   /** Womit der Chat verknüpft ist (239); nichts, wenn es nicht zu lesen ist. */
   linksOf(item: NativeItem): Promise<LinksRead | undefined>
   onLinked(listener: (session: string) => void): Disposable
@@ -99,7 +104,8 @@ function settled({ file, daily, events }: ChatWake, id: string, arrived: boolean
   }
 }
 
-export function chatWakes({ store, sources, find, starter, waits, current, linksOf, onLinked }: WakeParts) {
+export function chatWakes(parts: WakeParts) {
+  const { store, sources, starter, waits, current, isOpen, wakers, linksOf, onLinked } = parts
   const { now } = sources.clock
   const followed = new Map<string, Followed>()
   const listeners = new Set<() => void>()
@@ -249,6 +255,12 @@ export function chatWakes({ store, sources, find, starter, waits, current, links
     return store.of(session)
   }
 
+  /** Der Chat, wenn ihn diese Freigabe weckt und keine andere. */
+  function find(session: string): NativeItem | undefined {
+    const item = parts.find(session)
+    return item && wakers.of(item.entry.environment) === own ? item : undefined
+  }
+
   /** Folgt jedem geweckten Chat, dessen Projekt offen ist, und keinem anderen mehr. */
   function sync(): void {
     const live = current() ? store.sessions() : []
@@ -268,17 +280,23 @@ export function chatWakes({ store, sources, find, starter, waits, current, links
 
   function save(session: string, wake: ChatWake): RemoteReceipt {
     if (!store.save(session, wake)) return { reason: 'failed' }
-    sync()
-    followed.get(session)?.look()
-    changed()
+    // Auch wenn eine andere Freigabe diesen Chat weckt: Sie erfährt den neuen Stand nur so.
+    wakers.nudge(session)
     return { value: true }
   }
 
-  return {
+  const own = {
     store,
     linksOf,
     accepts,
     sync,
+    /** Folgt neu, wem es folgen soll, und sieht bei diesem Chat gleich nach. */
+    nudge(session?: string): void {
+      sync()
+      if (session === undefined) return
+      followed.get(session)?.look()
+      changed()
+    },
     onChanged(listener: () => void): Disposable {
       listeners.add(listener)
       return { dispose: () => void listeners.delete(listener) }
@@ -350,7 +368,10 @@ export function chatWakes({ store, sources, find, starter, waits, current, links
       linked.dispose()
       followed.forEach((one) => one.dispose())
       followed.clear()
+      joined.dispose()
     }
   }
+  const joined = wakers.join({ covers: (root) => current() && isOpen(root), wakes: own })
+  return own
 }
 export type Wakes = ReturnType<typeof chatWakes>

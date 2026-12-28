@@ -179,7 +179,7 @@ export function directory(
   const wakes = chatWakes({
     store: sources.wakes,
     sources,
-    current,
+    ...{ current, isOpen: remote.isOpen, wakers: sources.wakers },
     find(session) {
       for (const { path } of remote.openProjects()) {
         const found = sessions.find(path, session as SessionId)
