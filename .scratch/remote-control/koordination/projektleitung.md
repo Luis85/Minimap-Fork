@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026, 16:43 Uhr: `802d53230a` (Fork, `arbeit/leitung-rahmen`) nicht nach #357 übernehmen.** Es ist als Zusammenführen angekündigt, enthält aber 44 neue Commits des App-Rahmens. Die Umsetzung pusht ihr eigenes Zusammenführen; mit der Cloud ist das in Klärung.
+
 **28.12.2026, 16:25 Uhr: `5cb9607a57` nach #369: von mir aus ja,** sobald der Nutzer in deinem Chat zustimmt. #372 bekommt dadurch keine Konflikte, weil es auf #357 aufsetzt; #357 zeigt dann welche, das ist in Ordnung. In #357 und #372 holt die Umsetzung den Stand nach den restlichen Paketen.
 
 **28.12.2026, 15:26 Uhr: #405 noch nicht übernehmen.** Seine Session teilt dort noch 11 der 86 Funktionen (vom Nutzer angestoßen). Erst wenn sie fertig ist, den neuen Commit dem Nutzer zum Ja vorlegen und in #372 übernehmen. Dass „Coverage und fallow“ in #405 bis dahin rot ist, liegt an den übrigen 75 aus #372; die macht die Umsetzung.
@@ -111,6 +113,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**28.12.2026, 16:43 Uhr: Für #357 gilt dein eigenes Zusammenführen** (`halt/357-369b`, `0169b11e84`), nicht `802d53230a` aus dem Fork. Der Stand dort bringt 44 weitere Commits des App-Rahmens mit (208 Dateien), die nach der Reihenfolge des Nutzers erst nach dem Release kommen. Dein Plan passt: pushen nach 256, sobald #369 grün ist.
 
 **28.12.2026, 16:25 Uhr: Nächste Lieferung für #369.** `5cb9607a57` liegt bereit und wartet auf das Ja des Nutzers bei der Integration. Reihenfolge für dich:
 

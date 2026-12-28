@@ -27,9 +27,9 @@ Der Nutzer am 28.12.2026: „Auf der Projekt übersicht startet der idee button 
 
 **Vermutet:** Diese Teile lassen sich für ein dauerhaftes Projekt mit eigenem Namen wiederverwenden.
 
-## Offene Entscheidung
+## Entscheidung
 
-Umfang der ersten Fassung: nur ein neues, leeres Projekt, oder auch ein vorhandenes Repository von GitHub holen. Annahme bis zur Antwort des Nutzers: nur neu und leer.
+Der Nutzer am 28.12.2026: Die erste Fassung legt nur ein neues, leeres Projekt an. Ein vorhandenes Repository von GitHub holen gehört nicht dazu und wäre ein eigenes Ticket.
 
 ## Abnahmekriterien
 
@@ -54,3 +54,4 @@ Umfang der ersten Fassung: nur ein neues, leeres Projekt, oder auch ein vorhande
 
 - 28.12.2026, Feedback: Annahme: Nach dem Anlegen landet man auf der Seite „Chats“ des neuen Projekts, wie beim Öffnen eines vorhandenen.
 - 28.12.2026, Projektleitung: Angenommen als Wunsch. Vor dem Bau kommt ein Entwurf zu Recht und Ordner, den der Nutzer bestätigt; ein neues Recht für Geräte entscheidet nur er. Erste Fassung nur leer, bis er anders antwortet.
+- 28.12.2026, Projektleitung: Umfang entschieden (nur leer). Offen bleibt der Entwurf zu Recht und Ordner vor dem Bau.

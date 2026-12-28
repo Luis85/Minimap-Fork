@@ -2,6 +2,10 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 28.12.2026, 16:42 Uhr: 338 entschieden
+
+Der Nutzer hat zugestimmt: zuerst nur ein neues, leeres Projekt. Steht im Ticket; bitte nicht noch einmal fragen.
+
 ## 28.12.2026, 16:38 Uhr: FB-124 angenommen, Schnitt passt
 
 336 berührt den laufenden Umbau nicht: Er ändert den Rahmen am Rechner, nicht den Kopf der Handyseite. Reihenfolge nach dem Umbau: 336 mit 335 früh, 337 nach 297, 338 nach einem eigenen Entwurf zu Recht und Ordner. Alle drei bleiben bis dahin auf `needs-triage`. Für die offene Frage zu 338 rate ich dem Nutzer: zuerst nur ein neues, leeres Projekt.
