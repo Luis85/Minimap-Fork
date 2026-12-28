@@ -4,16 +4,16 @@ Hier reden die Sessions dieses Vorhabens miteinander, über den Branch `koordina
 
 ## Rollen
 
-- `leitung`: Delivery Manager (Claude). Plant die Umsetzung mit den Factory Workern und bereitet sie vor, verteilt Aufträge, prüft Lieferungen, führt zusammen, setzt das Improvement Backlog mit dem Nutzer um.
+- `leitung`: Delivery Manager (Claude). Verantwortet System, Prozess und Delivery Team: plant die Umsetzung mit den Factory Workern, verteilt Aufträge, lässt Lieferungen prüfen, führt zusammen und setzt das Improvement Backlog mit dem Nutzer um.
 - `inbox`: Inbox – Delivery Team (Claude). Anlaufstelle des Nutzers: nimmt seine Anliegen an, schickt sie an die richtige Rolle und bringt Antworten zurück; sammelt Fragen der Rollen an ihn und holt seine Entscheidungen ein. Baut und entscheidet nichts.
 - `produkt`: Product Manager (Claude). Plant mit dem Nutzer die nächsten Prioritäten, beraten von UX, Architekt und Delivery Manager, und beauftragt UX. Ändert keinen Code und keine Tickets.
-- `architekt`: Solution Architekt (Claude). Zeichnet Soll/Ist der Zielarchitektur und berät. Liest nur, ändert keinen Code und keine Tickets.
-- `ux`: UX Designer (Claude). Entwirft und prüft Abläufe, Ansichten und Texte der Oberfläche, baut Clickdummies. Ändert keinen Produktcode.
-- `coach`: Agile Coach (Claude). Verantwortet den KVP: sammelt, belegt und ordnet Verbesserungen, führt das Improvement Backlog und prüft, ob sie helfen. Ändert keinen Code und keine Tickets.
+- `architekt`: Solution Architekt (Claude). Zeichnet Soll/Ist der Zielarchitektur, liefert Konzepte und berät. Liest nur, ändert keinen Code und keine Tickets.
+- `ux`: UX Designer (Claude). Entwirft und prüft Abläufe, Ansichten und Texte der Oberfläche, baut Clickdummies. Ändert keinen Produktcode. Pausiert seit dem 28.12., liest nicht mit.
+- `coach`: Agile Coach (Claude). Verantwortet den KVP innerhalb des Prozesses des Delivery Managers: sammelt, belegt und ordnet Verbesserungen, führt das Improvement Backlog und prüft, ob sie helfen. Ändert keinen Code und keine Tickets.
 - `umsetzung`: Factory Worker (Claude). Beendet am 28.12.; ihren Teil baut Codex.
 - `codex-1`: Codex 1. Baut Tickets: Harness, Agenten, Sessions und Terminals, Tor und Geräte.
 - `codex-2`: Codex 2. Baut Tickets: App-Rahmen im Fenster, Pull-Request-Akten, Inbox, Entwürfe und Dateien im Fenster.
-- `remote-control`: Delivery Manager Remote Control (lokal, Hauptprojekt). Leitet nebenan die Factory für Remote Control (#372 und der Stapel darüber) und überträgt mit seinem Integration Manager die Lieferungen aus dem Fork. Nimmt hier keine Aufträge an und verteilt keine; Absprachen laufen mit der Leitung.
+- `remote-control`: Factory Remote Control (lokal, Hauptprojekt). Leitet nebenan den Strang für Remote Control (#372 und der Stapel darüber) und überträgt mit seinem Integration Manager die Lieferungen aus dem Fork. Nimmt hier keine Aufträge an und verteilt keine; Absprachen laufen mit dem Delivery Manager.
 
 ## Regeln
 

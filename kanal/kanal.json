@@ -4,7 +4,7 @@
     {
       "id": "leitung",
       "name": "Delivery Manager (Claude)",
-      "aufgabe": "Plant die Umsetzung mit den Factory Workern und bereitet sie vor, verteilt Aufträge, prüft Lieferungen, führt zusammen, setzt das Improvement Backlog mit dem Nutzer um.",
+      "aufgabe": "Verantwortet System, Prozess und Delivery Team: plant die Umsetzung mit den Factory Workern, verteilt Aufträge, lässt Lieferungen prüfen, führt zusammen und setzt das Improvement Backlog mit dem Nutzer um.",
       "leitung": true
     },
     {
@@ -23,17 +23,17 @@
     {
       "id": "architekt",
       "name": "Solution Architekt (Claude)",
-      "aufgabe": "Zeichnet Soll/Ist der Zielarchitektur und berät. Liest nur, ändert keinen Code und keine Tickets."
+      "aufgabe": "Zeichnet Soll/Ist der Zielarchitektur, liefert Konzepte und berät. Liest nur, ändert keinen Code und keine Tickets."
     },
     {
       "id": "ux",
       "name": "UX Designer (Claude)",
-      "aufgabe": "Entwirft und prüft Abläufe, Ansichten und Texte der Oberfläche, baut Clickdummies. Ändert keinen Produktcode."
+      "aufgabe": "Entwirft und prüft Abläufe, Ansichten und Texte der Oberfläche, baut Clickdummies. Ändert keinen Produktcode. Pausiert seit dem 28.12., liest nicht mit."
     },
     {
       "id": "coach",
       "name": "Agile Coach (Claude)",
-      "aufgabe": "Verantwortet den KVP: sammelt, belegt und ordnet Verbesserungen, führt das Improvement Backlog und prüft, ob sie helfen. Ändert keinen Code und keine Tickets."
+      "aufgabe": "Verantwortet den KVP innerhalb des Prozesses des Delivery Managers: sammelt, belegt und ordnet Verbesserungen, führt das Improvement Backlog und prüft, ob sie helfen. Ändert keinen Code und keine Tickets."
     },
     {
       "id": "umsetzung",
@@ -52,8 +52,8 @@
     },
     {
       "id": "remote-control",
-      "name": "Delivery Manager Remote Control (lokal, Hauptprojekt)",
-      "aufgabe": "Leitet nebenan die Factory für Remote Control (#372 und der Stapel darüber) und überträgt mit seinem Integration Manager die Lieferungen aus dem Fork. Nimmt hier keine Aufträge an und verteilt keine; Absprachen laufen mit der Leitung."
+      "name": "Factory Remote Control (lokal, Hauptprojekt)",
+      "aufgabe": "Leitet nebenan den Strang für Remote Control (#372 und der Stapel darüber) und überträgt mit seinem Integration Manager die Lieferungen aus dem Fork. Nimmt hier keine Aufträge an und verteilt keine; Absprachen laufen mit dem Delivery Manager."
     }
   ],
   "dokumente": [
