@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 238: Ein Agent verknüpft seine Session mit dem, woran er arbeitet
 
 **What to build:** Ein Agent verknüpft seine eigene Session mit Epics, Features, Tickets, Pull Requests, Arbeitsständen, Branches, Worktrees und Repositorys, sieht diese Verknüpfungen und löst sie wieder.
@@ -63,7 +67,7 @@ Ein Werkzeug für den eigenen Chat mit drei Aufgaben: verknüpfen, auflisten, l�
   - Prüfung: critical · Unit-Test je Fall
 - [x] Der Mensch sieht am Handy in „Mehr zum Chat“ alle Verknüpfungen, erkennt, welche der Agent gesetzt hat, öffnet sie mit einem Tipp und kann jede lösen.
   - Prüfung: standard · E2E bei 390 und 320 px
-- [ ] Verknüpfungen auf dem Rechner, etwa Pfade und Kennungen der Sessions, kommen nicht neu ins Repository.
+- [x] Verknüpfungen auf dem Rechner, etwa Pfade und Kennungen der Sessions, kommen nicht neu ins Repository.
   - Prüfung: critical · Unit-Test
 - [x] Eine Verknüpfung durch den Agenten verschiebt kein Ticket in eine andere Spalte und startet keinen Autopiloten.
   - Prüfung: critical · Unit-Test
@@ -76,3 +80,4 @@ Ein Werkzeug für den eigenen Chat mit drei Aufgaben: verknüpfen, auflisten, l�
 - 27.12.2026, Umsetzung: **Ein wackelnder E2E-Fall war ein echter Fehler.** Startete Minimap gerade neu, während man „Mehr zum Chat“ öffnete, las das Handy die Angaben bei noch geschlossenem Projekt. Den Zustand „zu“ bekam es selbst nie mit, darum fehlte „Verknüpft mit“, bis man das Blatt neu öffnete. Jetzt nennt der Rechner in den Angaben, dass das Projekt zu ist, und das Handy sieht nach 2,5 Sekunden wieder nach, solange es das Projekt für offen hält oder das Lesen scheiterte. Belegt mit einem Test, der vorher rot war (`ChatSheet.test.ts`), und einem am Rechner (`about.test.ts`).
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 2, 3, 4, 5, 6, 7, 8, 9, 11 belegt. Offen: 10: Test, dass die Akte eines Pull Requests im Repo die Session nicht enthält; der Code schreibt sie nur ins lokale Profil.
 - 28.12.2026, Umsetzung: Fehlender Test ergänzt (`actions.test.ts`): Eine verknüpfte Session steht in keiner Datei des Projekts, auch nicht, wenn die Akte danach neu geschrieben wird (10). Kriterien nach grüner CI.
+- 28.12.2026, Umsetzung: Restpaket grün auf `5e255caf2c` (Lauf 52286597472) und in der App. Abgehakt: Kriterium 10. Der Rest braucht das iPhone oder VoiceOver.

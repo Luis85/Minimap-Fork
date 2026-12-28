@@ -7,7 +7,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { BoardState } from './board'
 
 /** `root`: der Ordner, unter dem die Notizen liegen (`notesRootOf`), nicht immer die Umgebung. */
-export type ReviewQueue = <T>(root: AbsolutePath | undefined, ticket: string, run: () => Promise<T>) => Promise<T>
+type ReviewQueue = <T>(root: AbsolutePath | undefined, ticket: string, run: () => Promise<T>) => Promise<T>
 
 export const reviewQueue =
   (parts: { board: { readonly state: Pick<BoardState, 'serially'> } }): ReviewQueue =>

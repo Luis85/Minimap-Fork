@@ -4,6 +4,7 @@ import { createNativeFolders } from '@src/main/git/native-folders'
 import { createGitActions } from '@src/main/git/git-actions'
 import { gitWriterAuthorization } from '@src/main/ipc/plugins/git/routes/git-writer'
 import { fakePage } from '@tests/fakes/connection'
+import { fakeWorktreeFiles } from '@tests/fakes/worktree-files'
 import { fakePtyPort } from '@tests/fakes/pty'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 import type { Occupancy } from '@src/shared/sessions/checkout-occupancy'
@@ -28,6 +29,7 @@ function fixture() {
   const page = fakePage(7)
   const cli = fakeGitCli({
     switchBranch: gitOutput(''),
+    listWorktrees: gitOutput('worktree /repo\nHEAD abc\nbranch refs/heads/main\n\n'),
     status: gitOutput('# branch.oid abc\0# branch.head main\0# branch.ab +0 -0\0')
   })
   const ptys = fakePtyPort()
@@ -35,6 +37,7 @@ function fixture() {
   const actions = createGitActions({
     cli,
     files: {
+      ...fakeWorktreeFiles('all'),
       kind: async (at) => (at === '/repo/.git' ? 'directory' : undefined),
       realPath: async (at) => at,
       directoryId: async (at) => at + generation,

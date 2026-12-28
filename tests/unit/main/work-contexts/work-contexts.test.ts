@@ -75,7 +75,13 @@ describe('Arbeitsstände an echten Arbeitskopien', { timeout: 30_000 }, () => {
     const saved = { id: crypto.randomUUID(), base: 2, operationId: crypto.randomUUID(), changes: [] }
     expect(await contexts.saveDraft(at('wt'), created.value.id, saved)).toMatchObject({ value: saved })
     expect(await contexts.drafts(at('main'), created.value.id)).toMatchObject({ value: [saved] })
-    expect(await contexts.discardDraft(at('main'), created.value.id, saved.id)).toEqual({ value: true })
+    const stored = await contexts.drafts(at('main'), created.value.id)
+    if ('reason' in stored) throw new Error(stored.reason)
+    const [row] = stored.value
+    const discard = (stamp?: number) => contexts.discardDraft(at('main'), created.value.id, saved.id, stamp)
+    // Ohne Stand oder mit einem anderen bleibt der Entwurf (Ticket 118).
+    for (const stamp of [undefined, row!.saved + 1]) expect(await discard(stamp)).toEqual({ reason: 'newer-draft' })
+    expect(await discard(row!.saved)).toEqual({ value: true })
     expect(await Promise.all(['main', 'wt', 'klon', 'ordner'].map((name) => listing(at(name))))).toEqual(before)
   })
   it('liest den gemeinsamen Git-Ordner verknüpfter Worktrees aus commondir', async () => {

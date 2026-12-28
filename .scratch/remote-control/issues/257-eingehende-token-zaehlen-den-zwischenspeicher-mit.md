@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 257: „Token ein“ lässt bei Claude fast alles weg
 
 **What to build:** „Mehr zum Chat“ zählt bei den eingehenden Token auch, was aus dem Zwischenspeicher gelesen oder hineingeschrieben wurde, und zeigt die Anteile verständlich.
@@ -55,13 +59,13 @@ Eine Zeile „82,4 Mio. ein · 373.155 aus“, darunter klein „davon 79,6 Mio.
   - Prüfung: critical · Unit-Test mit echter Ausgabe der CLI
 - [x] Der Anteil aus dem Zwischenspeicher steht getrennt dabei, weil er viel weniger kostet. Meldet ein Anbieter ihn nicht, fehlt die Angabe; es steht nie 0 da.
   - Prüfung: critical · Unit-Test je Anbieter
-- [ ] Kein Anbieter zählt dieselben Token doppelt, auch nicht bei mehreren Modellaufrufen in einem Auftrag.
+- [x] Kein Anbieter zählt dieselben Token doppelt, auch nicht bei mehreren Modellaufrufen in einem Auftrag.
   - Prüfung: critical · Unit-Test je Anbieter
 - [x] Enthält ein Chat ältere Aufträge ohne diese Werte, werden sie nachgetragen, oder das Blatt sagt, dass die Zahl unvollständig ist. Die alte, viel zu kleine Zahl steht nicht mehr ohne Hinweis da.
   - Prüfung: standard · Unit-Test
 - [x] Gespeicherte Verläufe ohne die neuen Felder bleiben lesbar.
   - Prüfung: critical · Unit-Test
-- [ ] Die Laufansicht am Rechner zeigt dieselben Zahlen, und ihre Preisschätzung rechnet jeden Teil mit seinem eigenen Preis.
+- [x] Die Laufansicht am Rechner zeigt dieselben Zahlen, und ihre Preisschätzung rechnet jeden Teil mit seinem eigenen Preis.
   - Prüfung: standard · Unit-Test
 - [ ] Aus dem Blatt geht hervor, dass „Verbrauch“ alle Aufträge zusammenzählt und „Kontext“ den jetzigen Stand nennt. Bei 320 px bricht nichts unschön um.
   - Prüfung: review · Bilder bei 390 und 320 px · Nutzer
@@ -83,3 +87,4 @@ Eine Zeile „82,4 Mio. ein · 373.155 aus“, darunter klein „davon 79,6 Mio.
   - Die Laufansicht am Rechner rechnet mit denselben Summen und jeden Teil mit seinem Preis. **Offen:** Bei alten Läufen steht dort kein Hinweis, dass die Zahl zu klein ist.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 2, 4, 5 belegt. Offen: 6: Die Laufansicht am Rechner zeigt bei alten Läufen keinen Hinweis. 3: Codex-Test mit mehreren Modellaufrufen. 7: Nutzer.
 - 28.12.2026, Umsetzung: **Fehler gefunden und behoben:** Meldet Codex nur sein Kontingent, schickt es den letzten Tokenstand noch einmal mit, und Minimap zählte ihn doppelt. Jetzt zählt jeder Modellaufruf einmal (3, `agent-usage.test.ts`). Die Laufansicht nennt bei älteren Läufen von Claude die Eingabe „Unvollständig“ (6, `metrics.test.ts`). Kriterien nach grüner CI.
+- 28.12.2026, Umsetzung: Restpaket grün auf `5e255caf2c` (Lauf 52286597472) und in der App. Abgehakt: Kriterium 3,6. Der Rest braucht das iPhone oder VoiceOver.

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 266: Der Kopf steht ohne Trennlinie über dem Inhalt
 
 **What to build:** Unter dem Titel im Kopf entfällt die Linie, in allen Ansichten der Handyseite.
@@ -22,7 +26,7 @@ Der Nutzer am 27.12.2026: „der header title braucht keinen border bottom“
 
 ## Abnahmekriterien
 
-- [ ] Kein Kopf zeigt eine Linie unter dem Titel, weder in den Reitern noch in Chat, Pull Request und Einstellungen.
+- [x] Kein Kopf zeigt eine Linie unter dem Titel, weder in den Reitern noch in Chat, Pull Request und Einstellungen.
   - Prüfung: standard · Komponententest
 - [ ] Rollt der Inhalt, endet er sauber an der Unterkante des Kopfs. Kein Text scheint unter Titel oder Knöpfen durch.
   - Prüfung: review · Bilder aus dem Browser, am iPhone · Nutzer
@@ -36,3 +40,4 @@ Der Nutzer am 27.12.2026: „der header title braucht keinen border bottom“
 - 27.12.2026, Umsetzung: **gebaut**, die CI steht aus. Die Linie ist in der gemeinsamen Leiste weg, damit in jeder Ansicht. Im Browser bei 390 und 320 px angesehen: Der Verlauf endet an der Unterkante des Kopfs, ein Hinweis darunter behält Fläche und Linie. Die Reiter im Pull Request behalten ihre Linie im Code, ein Bild davon habe ich nicht gemacht. Am iPhone offen.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft: noch kein Kriterium ganz belegt. Offen: 1: Der Test deckt Reiter und Chat ab, nicht Pull Request und Einstellungen. 3: Bild der Reiter. 2: iPhone.
 - 28.12.2026, Umsetzung: Test erweitert (`PhoneApp.test.ts`): Auch Pull Request und Einstellungen haben unter dem Titel keine Linie (1). Kriterien nach grüner CI.
+- 28.12.2026, Umsetzung: Restpaket grün auf `5e255caf2c` (Lauf 52286597472) und in der App. Abgehakt: Kriterium 1. Der Rest braucht das iPhone oder VoiceOver.

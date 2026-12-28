@@ -28,7 +28,12 @@ export const interactionAccess: typeof German = {
       answer: 'Agent answer'
     },
     decision: { ask: 'Undecided', deny: 'Denied', once: 'Allowed once', interaction: 'Allowed until revoked' },
-    target: { outside: 'Outside the folder', missing: 'Missing', 'too-large': 'Too large' },
+    target: {
+      outside: 'Outside the folder',
+      'credential-file': 'Contains credentials',
+      missing: 'Missing',
+      'too-large': 'Too large'
+    },
     choice: { deny: 'Deny', once: 'Once', interaction: 'Until revoked', revoke: 'Revoke' },
     item: (path: string, purpose: string) => `${path}: ${purpose}`
   },

@@ -5,7 +5,7 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { createStoredController } from '@src/main/interaction-mcp'
-import type { InteractionStore } from '@src/main/ports/interaction-store'
+import { RETENTION_MS, type InteractionStore } from '@src/main/ports/interaction-store'
 import { eventIdFrom, interactionIdFrom } from '@src/shared/interactions/ids'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
@@ -96,6 +96,25 @@ describe('Buch und Speicher nach einem Konflikt', () => {
 })
 
 describe('Unlesbarer Speicher beim ersten Laden', () => {
+  it('ist nicht dasselbe wie eine vergessene Frage: Nur die kennt der Speicher nicht mehr', async () => {
+    let now = T0
+    const memory = memoryInteractionStore(() => now)
+    const before = controllerOver(memory.store)
+    await before.tool({ tool: 'create_interaction', input: { requestKey: 'k1', content } })
+    before.controller.submit(I1, answer)
+    memory.store.acknowledge(ENV, I1, 1)
+    // Ein Neustart nach langer Pause: Die beantwortete Frage fällt weg.
+    const at = (time: number, store = memory.store) => {
+      now = time
+      const { controller } = controllerOver(store)
+      return { known: controller.interactionsOf(ENV).length, gone: controller.isGone(ENV, 'i1') }
+    }
+    expect(at(T0 + RETENTION_MS)).toEqual({ known: 1, gone: false })
+    expect(at(T0 + RETENTION_MS + 1)).toEqual({ known: 0, gone: true })
+    const reason = () => ({ reason: 'unavailable' }) as const
+    expect(at(now, { ...memory.store, load: reason, latest: reason })).toEqual({ known: 0, gone: false })
+  })
+
   it('ist unavailable statt unauthorized und legt nichts an', async () => {
     const memory = memoryInteractionStore(() => T0)
     await controllerOver(memory.store).tool({ tool: 'create_interaction', input: { requestKey: 'k1', content } })
