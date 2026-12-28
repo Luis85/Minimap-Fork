@@ -78,6 +78,8 @@ export function sameFrame(a: Frame, b: Frame): boolean {
  * Ein Feld, das dabei abgehängt wird, behält seinen Entwurf (`editing.park`).
  */
 export function leavingPlan(before: Frame, planned: Frame): PaneId[] {
+  // Beim bloßen Vorholen bleibt auch das inzwischen leere Feld einer umgezogenen Datei erhalten.
+  if (before.tabs.list === planned.tabs.list && before.tabs.front !== planned.tabs.front) return []
   return leavingOf(heldLayoutsOf(before), heldLayoutsOf(planned))
 }
 
@@ -157,7 +159,10 @@ export async function leaveWithViews(
   function filesLeave(): boolean {
     return (
       !askedFiles.size ||
-      !heldOf(now.planned()).some(({ content }) => content?.kind === 'file' && askedFiles.has(content.path))
+      // Ein gemerkter Platz für eine fehlende Datei hat noch keinen Editor.
+      !heldLayoutsOf(now.planned())
+        .flatMap(panesIn)
+        .some(({ content }) => content?.kind === 'file' && askedFiles.has(content.path))
     )
   }
 

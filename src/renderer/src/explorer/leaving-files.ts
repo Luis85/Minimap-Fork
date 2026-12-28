@@ -114,14 +114,15 @@ export function createLeavingFiles(host: LeavingFilesHost) {
     const open = files.map(({ guard }) => guard)
     const paths = open.map(({ path }) => path)
     const cancel = (): Reply => ({ choice: 'cancel', files: [], discarded: discards.sinceNow() })
-    if (checkFiles?.(paths) === false) return cancel()
+    const stillLeaves = (): boolean => checkFiles?.(paths) !== false
+    if (!stillLeaves()) return cancel()
     const decided = decisions.sinceNow()
-    const needed = (): boolean => paths.every((path) => isOpen(path) && !decided.has(path))
+    const needed = (): boolean => stillLeaves() && paths.every((path) => isOpen(path) && !decided.has(path))
     let answer: Reply | undefined
     onAsk?.()
     await host.ask(open, needed, (choice) => {
       // Noch vor dem Widerruf laufender Aufträge prüfen, dass die Antwort keinen neuen Halter trifft.
-      if (checkFiles?.(paths) === false) {
+      if (!stillLeaves()) {
         answer = cancel()
         return
       }
@@ -133,6 +134,7 @@ export function createLeavingFiles(host: LeavingFilesHost) {
       answer = { choice, files: clicked, discarded: discards.sinceNow() }
     })
     if (answer) return answer
+    if (!stillLeaves()) return cancel()
     const waiting = open.filter(({ path }) => decided.has(path))
     let stop: (() => void) | undefined
     const isClear = (): boolean => !waiting.some(({ path }) => isOpen(path))

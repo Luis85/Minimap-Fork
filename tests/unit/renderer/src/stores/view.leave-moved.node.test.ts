@@ -5,6 +5,7 @@ import { deferred } from '@tests/support/deferred'
 import { fakeApi } from '@tests/unit/api-module'
 import { createEditorSession } from '@src/renderer/src/composables/use-editor-session'
 import { single } from '@src/renderer/src/frame/layout'
+import { refresh, resolveWith } from '@src/renderer/src/frame/layout-memory'
 import type { FileSaveResult } from '@src/shared/explorer'
 import { settle, typedFile } from '../frame/leave-probe.testutil'
 import { file, leaveWindow } from './view.leave.testutil'
@@ -20,6 +21,64 @@ describe.each([false, true])('Datei zieht in ein neues Feld, Ansicht mit leave: 
     const scope = effectScope()
     scope.run(() => w.editing.follow())
     return () => scope.stop()
+  })
+
+  it('ein alter Platz für eine fehlende Datei hält das Speichern im neuen Tab nicht auf', async () => {
+    const missing = resolveWith([], () => false, { missing: new Set([path]) })
+    const layout = refresh({ ...single('p1', file(path)), durable: true }, missing)
+    await w.viewTabs.openWorkspaceTab('alt', layout)
+    await w.view.navigate({ type: 'open-tab', content: file(path) })
+    const first = typedFile(path, 'Geändert')
+    w.editing.register(w.viewTabs.paneOfFile(path)!, first.guard)
+    const closing = w.viewTabs.closeTab(w.viewTabs.frontTab!.id)
+    await w.answer('save')
+    expect(await closing).toBe(true)
+    expect(first.disk).toBe('Geändert')
+  })
+
+  it('vor der Übernahme eines geparkten Entwurfs darf ein anderer Tab nach vorn', async () => {
+    await w.view.navigate({ type: 'open-tab', content: file(path) })
+    const pane = w.viewTabs.paneOfFile(path)!
+    const old = typedFile(path, 'Entwurf')
+    w.editing.register(pane, old.guard)
+    await w.view.navigate({ type: 'open-tab', content: file('b.txt') })
+    const other = w.viewTabs.frontTab!.id
+    expect(w.editing.park(pane, old.guard, () => true)).toBe(true)
+    await w.viewTabs.openWorkspaceTab('neu', single('p1', file(path)))
+    const change = w.viewTabs.showTab(other)
+    await settle()
+    expect(w.editing.asking).toBeUndefined()
+    expect(await change).toBe(true)
+    expect(w.viewTabs.frontTab!.id).toBe(other)
+    expect(w.editing.takeParked(path)?.draft).toBe('Entwurf')
+  })
+
+  it('ein Umzug während der vorigen Frage verhindert die überholte Rückfrage', async () => {
+    await w.view.navigate({ type: 'open-tab', content: file(path) })
+    const first = w.viewTabs.frontTab!.id
+    const pane = w.viewTabs.paneOfFile(path)!
+    const old = typedFile(path, 'Entwurf')
+    w.editing.register(pane, old.guard)
+    await w.view.navigate({ type: 'open-tab', content: file('b.txt') })
+    expect(w.editing.park(pane, old.guard, () => true)).toBe(true)
+    const second = typedFile('b.txt', 'Zweiter Entwurf')
+    const otherPane = w.viewTabs.paneOfFile('b.txt')!
+    w.editing.register(otherPane, second.guard)
+    const front = w.viewTabs.closeTab(w.viewTabs.frontTab!.id)
+    await settle()
+    expect(w.editing.asking?.message).toContain('b.txt')
+    const behind = w.viewTabs.closeTab(first)
+    await settle()
+    expect(w.editing.park(otherPane, second.guard, () => true)).toBe(true)
+    await w.viewTabs.openWorkspaceTab('neu', single('p1', file(path)))
+    const moved = typedFile(path, w.editing.takeParked(path)!.draft, old)
+    w.editing.register(w.viewTabs.paneOfFile(path)!, moved.guard)
+    await w.answer('cancel')
+    await settle()
+    expect(w.editing.asking).toBeUndefined()
+    expect(await front).toBe(false)
+    expect(await behind).toBe(false)
+    expect(moved.discarded).toEqual([])
   })
 
   it('während die andere Datei schreibt, wird die später umgezogene Datei erst schmutzig', async () => {
