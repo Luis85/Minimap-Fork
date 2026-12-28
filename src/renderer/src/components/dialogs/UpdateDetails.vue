@@ -2,15 +2,15 @@
 import { computed, ref } from 'vue'
 import { updateStatus } from '../../../../shared/updates/words'
 import { api } from '../../app/api'
-import { useMessages, currentLanguage, currentLocale } from '../../composables/use-i18n'
-import { renderMessageMarkdown } from '../../preview/markdown-message'
+import { useMessages, currentLocale } from '../../composables/use-i18n'
+import { useMessageMarkdown } from '../../composables/use-message-markdown'
 import { useUpdatesStore } from '../../stores/updates'
-import MarkdownView from '../preview/MarkdownView.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 
 const emit = defineEmits<{ close: []; retry: [] }>()
 const updates = useUpdatesStore()
 const t = useMessages()
+const MessageMarkdown = useMessageMarkdown()
 const release = computed(() => {
   const state = updates.state
   return state.status === 'ready' || state.status === 'notice' ? state.release : undefined
@@ -21,7 +21,7 @@ const date = computed(() => {
     ? new Intl.DateTimeFormat(currentLocale(), { dateStyle: 'long' }).format(value)
     : undefined
 })
-const notes = computed(() => renderMessageMarkdown(release.value?.notes ?? '', currentLanguage()))
+const notes = computed(() => release.value?.notes.trim() ?? '')
 const title = computed(() => {
   const state = updates.state
   return state.status === 'ready'
@@ -70,7 +70,8 @@ async function restart() {
       </header>
       <div v-if="release" class="update-body">
         <time v-if="date" :datetime="release.date" class="muted">{{ date }}</time>
-        <MarkdownView v-if="notes" :context="{ profile: 'inbox' }" :html="notes" />
+        <component :is="MessageMarkdown" v-if="notes && MessageMarkdown" :source="notes" />
+        <p v-else-if="notes" class="update-notes">{{ notes }}</p>
         <a :href="release.url" rel="noreferrer" @click.prevent="api.app.openExternal({ url: release.url })">{{
           linkLabel
         }}</a>
@@ -113,5 +114,8 @@ async function restart() {
   padding: 16px;
   overflow-wrap: anywhere;
   user-select: text;
+}
+.update-notes {
+  white-space: pre-line;
 }
 </style>

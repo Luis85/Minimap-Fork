@@ -4,6 +4,8 @@ import { effectScope, nextTick } from 'vue'
 import { onTestFinished, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import TitleBarShell from '@src/renderer/src/components/frame/TitleBarShell.vue'
+import MessageMarkdown from '@src/renderer/src/components/preview/MessageMarkdown.vue'
+import { messageMarkdownKey } from '@src/renderer/src/composables/use-message-markdown'
 import ModalDialog from '@src/renderer/src/components/ui/ModalDialog.vue'
 import UpdateEntry from '@src/renderer/src/components/frame/UpdateEntry.vue'
 import { useUpdatesStore } from '@src/renderer/src/stores/updates'
@@ -19,12 +21,18 @@ const release: UpdateRelease = {
 const ready: UpdateState = { status: 'ready', release }
 const notice: UpdateState = { status: 'notice', release: { ...release, mode: 'notice' } }
 
-function mountEntry(initial: UpdateState, host: 'win32' | 'darwin' | 'linux' = 'win32', language: 'de' | 'en' = 'de') {
+function mountEntry(
+  initial: UpdateState,
+  host: 'win32' | 'darwin' | 'linux' = 'win32',
+  language: 'de' | 'en' = 'de',
+  provide: Record<symbol, unknown> = { [messageMarkdownKey as symbol]: MessageMarkdown }
+) {
   const { wrapper, api } = mountWithApp(UpdateEntry, {
     attach: true,
     stubs: { teleport: false },
     api: { host: { id: host } },
-    language
+    language,
+    provide
   })
   api.updates.state.mockResolvedValue(initial)
   api.updates.check.mockResolvedValue({ status: 'idle', checked: true })
@@ -101,6 +109,14 @@ describe('Update-Eintrag im Kopf', () => {
     await flushPromises()
     expect(api.updates.restart).toHaveBeenCalledOnce()
     expect(wrapper.findComponent(ModalDialog).exists()).toBe(false)
+  })
+
+  it('zeigt die Hinweise als reinen Text, wenn niemand eine Anzeige für Markdown einsetzt', async () => {
+    const { details } = mountEntry(ready, 'win32', 'de', {})
+    await flushPromises()
+    const dialog = await details()
+    expect(dialog.get('.update-notes').text()).toBe(release.notes)
+    expect(dialog.find('article, script').exists()).toBe(false)
   })
 
   it.each(['darwin', 'linux'] as const)('bietet bei einem Hinweis auf %s nur den Download an', async (host) => {
