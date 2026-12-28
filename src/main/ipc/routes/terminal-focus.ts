@@ -75,7 +75,12 @@ export function terminalWindowFocus({ scopes, sessions, registry, terminals }: F
       return current?.page === target.page ? current : undefined
     }
 
-    if (!(await sessions.sessionInEnvironment(path, sessionId)) || slot.latest !== id || !currentTarget()) return false
+    if (
+      !(await sessions.sessionInEnvironment(path, sessionId, targetPath === path ? 'focus' : undefined)) ||
+      slot.latest !== id ||
+      !currentTarget()
+    )
+      return false
     slot.permit = {
       id,
       expires: Date.now() + 3_000,

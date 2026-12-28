@@ -68,9 +68,10 @@ export function sessionOrigins(
     watched: TranscriptIndex,
     desktop: DesktopArchive,
     live: ActivityWatch
-  ): Promise<Session[]> {
-    const listed = await sessionsOf(await visibleFoldersOf(environmentPath), all, watched, desktop, live, startedFrom())
-    return withAccounts(withAutomatic(listed, automatic.ids()))
+  ) {
+    const folders = await visibleFoldersOf(environmentPath)
+    const listed = await sessionsOf(folders, all, watched, desktop, live, startedFrom())
+    return { rows: withAccounts(withAutomatic(listed, automatic.ids())), hidden: folders.hiddenSessionIds }
   }
 
   return { markAutomatic, listedSessions }
