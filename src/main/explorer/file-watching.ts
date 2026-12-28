@@ -5,6 +5,7 @@
  * eines anderen bekommt (agenten-zugriff/65).
  */
 import { basename, dirname, join } from 'node:path'
+import { isOwner } from '../../shared/agent-api/caller'
 import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { sameListing, type ExplorerEntry } from '../../shared/explorer'
 import { collect } from '../../shared/util/collect'
@@ -169,7 +170,7 @@ async function visibleTo(
   path: string,
   entries: ExplorerEntry[]
 ): Promise<ExplorerEntry[]> {
-  if (!dataFolder || caller.kind === 'owner') return entries
+  if (!dataFolder || isOwner(caller)) return entries
   const shut = await dataFolder.closedUnder(path, caller)
   // Wohin ein Verweis führt, sagt nur der Blick auf ihn selbst.
   const closed = await Promise.all(

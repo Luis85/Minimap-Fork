@@ -7,19 +7,24 @@ import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import { explorer } from '../../shared/contract/explorer'
 import { WindowPart, type ScopeOf } from '../page/connection-scope'
 import { publish } from '../page/publish'
-import type { Connection } from '../ports/connection'
+import type { WindowConnection } from '../ports/connection'
 import type { Disposable } from '../ports/disposable'
-import type { EnvironmentServices, KernelServices } from '../ports/environment-services'
 import type { FileWatching } from '../ports/file-watching'
 
-/** Der Teil des Auflösers, den Explorer und Vorschau eines Fensters brauchen. */
-export type FileWatchingServices = Pick<EnvironmentServices<Pick<KernelServices, 'fileWatching'>>, 'until'>
+/**
+ * Der Dienst des Ordners `root` für den Menschen an diesem Fenster, bis `signal` abbricht; `undefined`, wenn das Fenster
+ * keine Umgebung mehr zeigt oder die App endet. Wer fragt, sagt allein die Fensterroute (`windowServices`).
+ */
+export type FileWatchingOf = (
+  page: WindowConnection,
+  root: AbsolutePath,
+  signal: AbortSignal
+) => FileWatching | undefined
 
-/** Hält den Dienst dieser Umgebung für ein Fenster, bis `release`; ohne ihn, wenn die App gerade endet. */
-export function fileWatchingIn(services: FileWatchingServices, environment: AbsolutePath) {
+/** Hält den Dienst für ein Fenster, bis `release`. */
+export function fileWatchingIn(watchingOf: FileWatchingOf, page: WindowConnection, root: AbsolutePath) {
   const ending = new AbortController()
-  const found = services.until(ending.signal, 'fileWatching', { caller: { kind: 'owner' }, environment })
-  return { watching: 'reason' in found ? undefined : found, release: () => ending.abort() }
+  return { watching: watchingOf(page, root, ending.signal), release: () => ending.abort() }
 }
 
 /** Die Ordner, die ein Fenster gerade zeigt. Sie enden mit ihm. */
@@ -33,17 +38,17 @@ class ExplorerOfWindow implements Disposable {
    */
   private revision = 0
 
-  private readonly services: FileWatchingServices
-  private readonly contents: Connection
-  constructor(services: FileWatchingServices, contents: Connection) {
-    this.services = services
+  private readonly watchingOf: FileWatchingOf
+  private readonly contents: WindowConnection
+  constructor(watchingOf: FileWatchingOf, contents: WindowConnection) {
+    this.watchingOf = watchingOf
     this.contents = contents
   }
 
   private watchingIn(environment: AbsolutePath): FileWatching | undefined {
     if (this.service?.environment !== environment) {
       this.dispose()
-      this.service = { environment, ...fileWatchingIn(this.services, environment) }
+      this.service = { environment, ...fileWatchingIn(this.watchingOf, this.contents, environment) }
     }
     return this.service?.watching
   }
@@ -74,12 +79,12 @@ class ExplorerOfWindow implements Disposable {
 }
 
 interface ExplorerWatchParts {
-  services: FileWatchingServices
+  watchingOf: FileWatchingOf
   scopeOf: ScopeOf
 }
 
 /** Die Ordner des Explorers je Fenster: Der Zusammenbau baut das einmal, so teilen zwei Zusammenbauten keinen Teil (architecture/99). */
-export function createExplorerWatch({ services, scopeOf }: ExplorerWatchParts) {
+export function createExplorerWatch({ watchingOf, scopeOf }: ExplorerWatchParts) {
   const explorers = new WindowPart<ExplorerOfWindow>()
 
   return {
@@ -87,8 +92,8 @@ export function createExplorerWatch({ services, scopeOf }: ExplorerWatchParts) {
      * Ab jetzt zeigt das Fenster genau diese Ordner. Für jeden neuen kommt sein
      * Inhalt, danach bei jeder Änderung. Den übrigen folgt es nicht mehr.
      */
-    showExplorerFolders(environment: AbsolutePath, folders: readonly EntryPath[], contents: Connection): void {
-      explorers.of(scopeOf(contents), () => new ExplorerOfWindow(services, contents)).show(environment, folders)
+    showExplorerFolders(environment: AbsolutePath, folders: readonly EntryPath[], contents: WindowConnection): void {
+      explorers.of(scopeOf(contents), () => new ExplorerOfWindow(watchingOf, contents)).show(environment, folders)
     }
   }
 }

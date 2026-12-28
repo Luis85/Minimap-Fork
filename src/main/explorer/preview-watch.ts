@@ -12,7 +12,7 @@
  * solange sie sich nicht ändert, seltener (`poll`, architecture/91).
  */
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
-import type { Connection } from '../ports/connection'
+import type { WindowConnection } from '../ports/connection'
 import { preview as contract } from '../../shared/contract/preview'
 import { publish } from '../page/publish'
 import { isMarkdownName, isHtmlFile, type FilePreview, type PreviewUpdate } from '../../shared/explorer'
@@ -28,7 +28,7 @@ import { poll } from '../../shared/util/follow'
 import type { Logger } from '../ports/logger'
 import type { Disposable } from '../ports/disposable'
 import { WindowPart, type ScopeOf } from '../page/connection-scope'
-import { fileWatchingIn, type FileWatchingServices } from './watch'
+import { fileWatchingIn, type FileWatchingOf } from './watch'
 import type { EnvironmentFiles } from '../ports/environment-files'
 
 /** So oft sieht die App nach der Datei, solange sich etwas ändert. */
@@ -150,7 +150,7 @@ class PreviewsOfWindow implements Disposable {
 /** Was die Vorschau eines Feldes braucht: den Dienst, dem sie folgt, und wie sie das Fenster der Seite findet. */
 interface PreviewWatchParts {
   /** Wer der Datei folgt: der Dienst der Umgebung, aus deren Ordner sie kommt (dateien/95). */
-  services: FileWatchingServices
+  watchingOf: FileWatchingOf
   images: ImageResources
   scopeOf: ScopeOf
   /** Dieselben Tickets, die das Schema `minimap-preview:` einlöst. */
@@ -158,7 +158,7 @@ interface PreviewWatchParts {
 }
 
 /** Die Vorschau je Fenster: Der Zusammenbau baut das einmal, so teilen zwei Zusammenbauten keinen Teil (architecture/99). */
-export function createPreviewWatch({ services, images, scopeOf, tickets }: PreviewWatchParts) {
+export function createPreviewWatch({ watchingOf, images, scopeOf, tickets }: PreviewWatchParts) {
   const previews = new WindowPart<PreviewsOfWindow>()
 
   /**
@@ -170,7 +170,7 @@ export function createPreviewWatch({ services, images, scopeOf, tickets }: Previ
     environmentPath: AbsolutePath,
     slot: PaneId,
     entry: EntryPath | undefined,
-    contents: Connection,
+    contents: WindowConnection,
     ticketCopy = false
   ): void {
     const { slots } = nextTurn(contents, slot).window
@@ -184,7 +184,7 @@ export function createPreviewWatch({ services, images, scopeOf, tickets }: Previ
     environmentPath: AbsolutePath,
     slot: PaneId,
     entry: EntryPath,
-    contents: Connection,
+    contents: WindowConnection,
     ticketCopy: boolean
   ): ShownPreview {
     const updates = framedUpdates(tickets, { environmentPath, slot, entry }, (preview) => {
@@ -192,7 +192,7 @@ export function createPreviewWatch({ services, images, scopeOf, tickets }: Previ
       publish(contents, contract.update, update)
     })
     const shown = previewImages(images.forPage(contents), environmentPath)
-    const { watching, release } = fileWatchingIn(services, environmentPath)
+    const { watching, release } = fileWatchingIn(watchingOf, contents, environmentPath)
     const following = watching?.file(entry, (read) => updates.show(shown.show(entry, entry, read)))
     // Mit dem Wächter endet auch das Ticket: beim Wechsel der Datei, mit dem Feld und mit dem Fenster.
     return {
@@ -212,7 +212,7 @@ export function createPreviewWatch({ services, images, scopeOf, tickets }: Previ
    * Liest neu, was dieses Feld zeigt, und meldet es noch einmal. Zählt nicht als Meldung des Feldes: Was das Fenster gerade
    * selbst sucht (`begin`), gilt danach weiter.
    */
-  function showAgain(contents: Connection, slot: PaneId): void {
+  function showAgain(contents: WindowConnection, slot: PaneId): void {
     const slots = previews.find(scopeOf(contents))?.slots
     const shown = slots?.get(slot)
     if (!slots || !shown) return
@@ -222,14 +222,14 @@ export function createPreviewWatch({ services, images, scopeOf, tickets }: Previ
 
   /** Welche Datei die Vorschau dieses Feldes gerade zeigt und aus welchem Ordner. */
   function shownIn(
-    contents: Connection,
+    contents: WindowConnection,
     slot: PaneId
   ): Pick<ShownPreview, 'root' | 'entry' | 'ticketCopy'> | undefined {
     return previews.find(scopeOf(contents))?.slots.get(slot)
   }
 
   /** Zählt eine Meldung des Feldes; gibt den Bereich des Fensters und die neue Zahl. */
-  function nextTurn(contents: Connection, slot: PaneId): { window: PreviewsOfWindow; turn: number } {
+  function nextTurn(contents: WindowConnection, slot: PaneId): { window: PreviewsOfWindow; turn: number } {
     const window = previews.of(scopeOf(contents), () => new PreviewsOfWindow())
     const turn = (window.turns.get(slot) ?? 0) + 1
     window.turns.set(slot, turn)
@@ -242,7 +242,7 @@ export function createPreviewWatch({ services, images, scopeOf, tickets }: Previ
    * die Anfrage noch gilt: Hat das Feld inzwischen anderes gemeldet (geschlossen,
    * andere Datei, eine neuere Anfrage), startet sie keinen Wächter mehr.
    */
-  function begin(contents: Connection, slot: PaneId): () => boolean {
+  function begin(contents: WindowConnection, slot: PaneId): () => boolean {
     const { window, turn } = nextTurn(contents, slot)
     return () => window.turns.get(slot) === turn
   }

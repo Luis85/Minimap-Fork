@@ -18,7 +18,7 @@ import { workflow } from '@src/shared/contract/workflow'
 import type { PreviewUpdate } from '@src/shared/explorer'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
 import { boardParts, boardServicesOver, servicesOf } from '@tests/fakes/agent-board'
-import { fileWatchingServices } from '@tests/support/file-watching'
+import { watchingOf } from '@tests/support/file-watching'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { codex, ownAgent, owner } from '@tests/support/agent-api-example'
 import { routeHarness } from '@tests/support/route-harness'
@@ -48,7 +48,7 @@ function setup(level: GrantLevel = 'view') {
   const pages: { page: WindowConnection; environment: { path: AbsolutePath; name: string } }[] = []
   const registry = { environmentOf: windows.environmentOf, environmentPages: () => pages }
   const previews = createPreviewWatch({
-    services: fileWatchingServices({ files: environmentFiles }),
+    watchingOf: watchingOf({ files: environmentFiles }),
     images: { forPage: () => ({ issue: () => undefined, revoke: () => {} }) } as never,
     scopeOf: windows.scopes.scopeOf,
     tickets: { issueTicket: () => ({ reason: 'unavailable' }) } as never

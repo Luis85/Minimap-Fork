@@ -43,3 +43,4 @@ Bindung laut [Tabelle](../../architecture/research/einordnung/a-dateien.md), Abs
   - Einer Datei sieht jeder Abonnent mit eigenem Zeitgeber nach; geteilt wird nur der Wächter eines Ordners, wie das Ticket es verlangt.
   - Zeigt ein Feld eine Datei aus einem Worktree, hängt das Abonnement an dessen Ordner und endet mit dem Feld oder dem Fenster, wie bisher.
 - Nicht geprüft: Windows, macOS, laufende App.
+- 2026-12-28, nachgebessert nach den Regeltests: Meldungen eines Ordners gehen über `createStateSource`, und den Besitzer nennt nur die Fensterroute (`windowServices` in `agent-operations.ts`, neu mit `until`). Regeltests und E2E `--files=04,08` danach grün (33 von 33).
