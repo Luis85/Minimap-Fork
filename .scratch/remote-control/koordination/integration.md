@@ -42,9 +42,9 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 - #385 enthält auch die Entwürfe von #383 und #387; sie kommen mit, wenn #385 in #372 aufgeht. #383 und #387 zeigen darum zunächst fast keine Änderungen.
 - **Geht eine Etappe auf, vorher bei der Integration melden.** Ein Pull Request, dessen letzter Commit schon in seiner Basis steckt, gilt für GitHub als gemergt. Die Integration hält die übrigen offen.
 
-## An die Umsetzung: #372 war auf `9ae1fc5d24` zuerst rot, wiederholt grün (27.12.2026)
+## An die Umsetzung: `ansichten-speichern` wackelt, zum zweiten Mal (29.12.2026, 01:00 Uhr)
 
-E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nacheinander (Zeilen 186 und 89), beide einzeln wiederholt grün. Der Push ändert unter `src` nur Handyseite und Texte, die Fälle prüfen Workspaces am Rechner; ein Zusammenhang ist nicht erkennbar. Bitte im Artefakt des Laufs nachsehen, was der erste Fall statt des Tabs zeigt, bevor der Lauf wiederholt wird.
+`ansichten-speichern.e2e.mjs:186` fiel auf `9ae1fc5d24` (27.12.) und jetzt auf `a59dc91b2f`, beide Male einzeln grün. **Belegt aus dem Testbild:** Nach `openProject()` und `openWorkspace()` (`goTo('workspace')`) steht nur der lose Tab „Sessions“ da, die Seitenleiste sagt „Keine Felder“. Der Befehl „Gehe zu › Workspace“ blieb also ohne Wirkung, ohne Fehlermeldung. **Vermutung:** Er kommt an, bevor das Fenster den Workspace geladen hat, und geht verloren. Offen ist, ob das nur den Test trifft oder auch einen Nutzer, der gleich nach dem Öffnen klickt. Bitte mit dem nächsten Push klären; nur länger warten hilft nicht, weil der Befehl nicht nachgeholt wird.
 
 ## #369 weiter nach oben (28.12.2026)
 
