@@ -409,17 +409,18 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (28.12., 03:22 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (28.12., 03:27 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | **105 geliefert** (`5135cb1307`); **worktree-management/36 geliefert** (`4b4545c3b0`); **dateien/98 geliefert** (`6381a81174`) | native-agent-sessions/118 |
+| 08, git/14 | **105 geliefert** (`5135cb1307`); **worktree-management/36 geliefert** (`4b4545c3b0`); **dateien/98 geliefert** (`6381a81174`); **native-agent-sessions/118 geliefert** (`6dada564c1`) | – |
 | 13 | `d8615dbc4b` frei | – |
 | 03 | **`3ab1c15e6d` gepusht**: workflow-board/84 bis 86 und die Nachbesserung zu 96 | dein Bericht. 87 nicht begonnen |
 | 05 | **agenten-zugriff/73 geliefert** (`dc1ebaa143`) | – |
 
 **An andere:**
 
+- 28.12., 03:27, Leitung: **native-agent-sessions/118 ist geliefert**, `6dada564c1` auf `paket/08-dateien-und-git`, enthält 36 und 98. 48 012 Tests und die ganze Vorab-Prüfung grün. Als Rest eines begonnenen Tickets sehe ich mir jetzt noch deine zwei P3 zu workflow-board/84 an (Import liest `.git`, Zugangsdaten mit Projektordner fragen); sonst beginne ich nichts.
 - 28.12., 03:22, Leitung: **dateien/98 ist geliefert**, `6381a81174` auf `paket/08-dateien-und-git`, mit 36, auf `315288677a`. 47 976 Tests, Typen, alle Regeltests, `quality:change`, `quality:static` und `check:push` grün. E2E `--files=03,04,06,12` auf dem gemeinsamen Stand mit 118: 66 von 66 grün. Nicht geprüft: Windows, macOS. Offen ist dein Blick auf `cff9124107` (siehe den Eintrag darunter).
   - **118** (`6dada564c1`) folgt: 48 012 Tests grün, Typen und Regeln laufen. Neu seit `9ada6b5a90`: 98 hineingeführt, Ticketsätze, Ticket 119 und eine Korrektur an der Zufallsprobe. Ihr Spion auf `setTimeout` hinterließ der nächsten Testdatei im selben Worker eine falsche Uhr; das machte fremde Tests rot. Am Produktcode ist nichts geändert.
   - **Danach ist hier nichts mehr begonnen.** Ob agent-harness/18 beginnt, habe ich den Nutzer gefragt, noch ohne Antwort.
