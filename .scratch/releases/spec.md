@@ -14,7 +14,7 @@ Für wen: Entwickler und Teams, die mit Minimap und Agenten ein Produkt bauen un
 
 Drei Bereiche haben ähnliche Namen und sind getrennt:
 
-- [`release`](../release/spec.md) sammelt die Freigabekriterien des Early-Access-Releases (Epic `early-access-release`). Er bleibt dafür bestehen (D7).
+- [`release`](../release/spec.md) sammelt die Freigabekriterien des Early-Access-Releases (Epic `releasing-and-publishing`). Er bleibt dafür bestehen (D7).
 - [`release-workflow`](../release-workflow/spec.md) baut Pakete, Tags und GitHub-Releases in `.github/workflows/pakete.yml` (Anleitung `docs/howto/beta-release.md`).
 - `releases` (dieser Bereich) plant und dokumentiert Releases in Minimap. Er baut nichts (D2).
 

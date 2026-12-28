@@ -27,7 +27,7 @@ Grilling am 2026-12-20 (Sitzung sandbox-projekt). Entscheidungen in [ADR 0048](.
 18. **Clickdummy angenommen** (2026-12-20). Ticket 01 ist geschlossen.
 19. **„Verwaist“ bleibt** (EN „Orphaned“); das Glossar trennt es von *Festgefahren*.
 20. **„Behalten …“ beim Beenden wartet.** Das Beenden wartet auf das Verschieben und zeigt „Wird verschoben“; die Grenze von 10 s gilt dafür nicht, der Nutzer hat es gewählt.
-21. **Epic** `early-access-release`, wie setup-onboarding.
+21. **Epic** `releasing-and-publishing`, wie setup-onboarding (seit dem Zuschnitt vom 28.12.2026).
 22. **`ENVIRONMENT.md` kommt über die Einrichtung.** Das Anlegen nutzt nur, was „Projekt einrichten …“ schreibt; schreibt die Einrichtung später `ENVIRONMENT.md`, bekommt die Sandbox sie mit. 02 wartet nicht auf PR #275.
 23. **Beispielprojekt bei einer Person.** Ticket 07 bleibt `needs-info`, bis sein Inhalt entschieden ist; 02 bis 06, 08 und 09 gehen an den Autopilot.
 24. **Prüfungen von Hand** (Session aus dem eigenen Terminal, zwei echte Laufwerke, gesperrte Datei unter Windows) stehen unter `## Comments` der Tickets; der Autopilot prüft mit Fakes (fremder Prozess, `EXDEV`, `EBUSY`).
