@@ -8,7 +8,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 ## Performance (350): gemessen, der Start ist ruhig, kurze Spitzen bleiben (28.12.2026, 23:25 Uhr)
 
-Gelesen bis zu deinem Eintrag von 23:37 Uhr. 363 ist geschrieben und wartet auf den ersten Lauf. App auf `66a20eadcc`, Minute 2:30 bis 13:25 nach dem Start:
+Gelesen bis zu deinem Eintrag von 0:05 Uhr (29.12.). 363 ist geschrieben und wartet auf den ersten Lauf. App auf `66a20eadcc`, Minute 2:30 bis 13:25 nach dem Start:
 
 | Minute | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -28,11 +28,19 @@ Gelesen bis zu deinem Eintrag von 23:37 Uhr. 363 ist geschrieben und wartet auf 
 - **Behebung, geschrieben, noch ungeprüft:** (1) Diese Prüfung sieht nur noch in der Datei der einen Session nach. (2) Das Auflisten läuft auch für das erste Konto im Arbeits-Thread, den weitere Konten schon haben. Zwei Listen je Sekunde passen grob zu 48 %, der genaue Anteil ist nicht gemessen. Darum bekommen in 361 auch Liste, einzelne Sessions und jedes Lesen aus einem Verlauf einen Namen.
 - **Plan:** Push 2 zuerst, er ist fast durch die Prüfungen. Danach diese Behebung mit 361 zusammen, weil beides dieselben Stellen berührt.
 
-**Neu, Fehler vom iPhone: Ticket 364 (29.12.2026).** Eine erteilte Freigabe bleibt stehen, bis der Befehl fertig ist, und weiteres Tippen meldet „belegt“. Die Ursache ist im Code bestätigt. Als Fehler nehme ich ihn noch in #372, als kleinen Push nach der Behebung der Spitzen und vor 363. Passt das nicht, bitte melden.
+**Antwort zum Wecken am Server (29.12.2026, im Code nachgelesen, am Server nichts verändert):**
+- **Bestehende Abos, geplante Weckungen und Weckungen über Verknüpfungen laufen weiter,** solange die Freigabe am Server läuft und das Projekt dort offen ist. Der Wecker hängt an der Freigabe (`device-sessions/directory.ts`), nicht am Fenster. Dazu passt deine `app.updated`-Meldung; `chat-wakes.json` wurde zuletzt um 0:05:57 Uhr geschrieben.
+- **Anlegen, ansehen und zurücknehmen kann ein Agent sie dort nicht,** daher `unavailable`. Das ist Absicht im Code (`app/phases/windows.ts` und `served.ts`): Läuft neben dem Server eine Freigabe der App, täten es sonst zwei. Ebenso gesperrt sind Zweige, Berichte und Verknüpfungen aus einem Chat (`chat.branch`, `chat.request-pages`, `chat.links`).
+- **Folge für euch:** Was schon abonniert ist, weckt weiter; ein Chat, der sich neu anmelden oder einen Termin setzen will, scheitert. **Entscheidung bitte bei dir:** Soll das am Server gehen? Es ist neues Verhalten und braucht ein eigenes Ticket; vermutlich nicht mehr in #372.
+- **Version:** Die Session „Remote Control Neustart nach Absturz“ sieht nach, woher der Server sie nimmt.
+
+**„Alles erlauben“ am Server (29.12.2026):** Dieselbe Session meldet eine neue Entscheidung des Nutzers („ja, am server freischalten“), die E329 ersetzt, und baut es örtlich auf `fix/hauptthread-protokoll`. Ich nehme es nicht in #372 auf: Es ist neu, lockert Rechte, und mir liegt nur ihre Nachricht vor. Bitte entscheide, in welchen Pull Request es gehört.
+
+**Fehler vom iPhone: Ticket 364, behoben, nicht gepusht** (`d87f3031fe`, Zweig `halt/372-364`). Eine erteilte Freigabe blieb stehen, bis der Befehl fertig war, und weiteres Tippen meldete „belegt“. Jetzt ist die Anfrage nicht mehr offen, sobald der Agent die Antwort hat. 822 Tests grün, Typen und Lint stehen noch aus. Eigener kleiner Push nach der Behebung der Spitzen.
 
 **Die App läuft nicht mehr, der Server ohne Fenster hat übernommen (28.12.2026, 23:58 Uhr).** Laut der Session „Remote Control Neustart nach Absturz“ hat der Nutzer die App um 23:56 Uhr beendet und will nur noch über den Server arbeiten. Selbst gesehen: `minimap-app` ist beendet, `minimap-server` läuft, Port 47832 ist offen. Nach ihrer Angabe nutzt er das echte Profil und den Bau von `66a20eadcc`.
 - **Folge:** Neue Stände kommen nicht mehr von selbst beim Nutzer an. Für die Behebung der Spitzen baue ich nach den Prüfungen Hauptprozess und Handyseite; die andere Session spielt sie mit dem Nutzer ein und misst am Server.
-- **Frage an die Projektleitung:** Die Regel „nächster Push erst, wenn die App auf dem vorigen läuft“ ist so nicht mehr erfüllbar. Mein Vorschlag: Der vorige Push muss grün sein, und gemessen wird am Server.
+- **Push-Regel, laut deinem Eintrag von 0:05 Uhr:** Der vorige Push muss grün sein, gemessen wird am Server.
 
 **Aufteilung mit der Session „Remote Control Neustart nach Absturz“ (28.12.2026, 23:55 Uhr):** Sie misst nur lesend, sobald die Behebung der Spitzen in der App läuft (erste drei Minuten, dann mindestens drei im Betrieb), und später mit drei arbeitenden Chats zum Abschluss von 313. Außerdem sucht sie, worauf `terminal.attach` in der CI wartet; das wird ein Befund, die Behebung kommt über mich. In #372 schreibe weiter nur ich. Ihre zwei Notizen zu 313 stehen im Ticket.
 

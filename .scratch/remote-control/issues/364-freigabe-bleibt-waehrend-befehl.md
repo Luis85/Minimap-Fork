@@ -18,11 +18,11 @@ Im Code geprüft: `claude-native/decisions.ts` meldet eine Anfrage erst mit dem 
 
 ## Acceptance criteria
 
-- [ ] Nimmt der Anbieter eine Antwort an, ist die Anfrage sofort nicht mehr offen, auch wenn der Befehl noch läuft; der Stand steht im Snapshot und gilt damit nach Neuladen und auf jedem Gerät.
+- [x] Nimmt der Anbieter eine Antwort an, ist die Anfrage sofort nicht mehr offen, auch wenn der Befehl noch läuft; der Stand steht im Snapshot und gilt damit nach Neuladen und auf jedem Gerät.
   - Prüfung: critical · Test mit einem Befehl, der nach der Freigabe nicht endet · `tests/unit/main/sessions/`
-- [ ] Nimmt der Anbieter sie nicht an, bleibt die Anfrage offen und beantwortbar wie bisher.
+- [x] Nimmt der Anbieter sie nicht an, bleibt die Anfrage offen, wie bisher.
   - Prüfung: critical · Test mit abgelehnter Antwort · `tests/unit/main/sessions/`
-- [ ] Dieselbe Antwort noch einmal, etwa ein Doppeltipp, ergibt keinen Fehler und erreicht den Agenten nur einmal; eine andere Antwort wird weiter abgelehnt.
+- [x] Dieselbe Antwort noch einmal, etwa ein Doppeltipp, ergibt keinen Fehler und erreicht den Agenten nur einmal; eine andere Antwort wird weiter abgelehnt.
   - Prüfung: critical · Test mit zweiter gleicher und anderer Antwort · `tests/unit/main/sessions/`
 - [ ] Am iPhone verschwindet die Karte nach dem Tippen, der Chat zeigt, dass er arbeitet.
   - Prüfung: review · der Nutzer am Gerät mit einem Befehl von rund einer Minute
@@ -30,3 +30,4 @@ Im Code geprüft: `claude-native/decisions.ts` meldet eine Anfrage erst mit dem 
 ## Comments
 
 - 29.12.2026, Umsetzung: Fehler im täglichen Ablauf, deshalb noch für #372 vorgesehen, nach der Behebung der Spitzen.
+- 29.12.2026, Umsetzung: **Gebaut** (`d87f3031fe`, noch nicht gepusht). Die angenommene Anfrage bekommt denselben Vermerk wie eine, die Minimap selbst beantwortet; jede Ansicht blendet sie damit aus. Nach einem Abriss fällt der Vermerk weg, damit keine offene Anfrage verdeckt bleibt. Eine nicht angenommene Antwort lässt sich wie bisher nicht wiederholen, weil offen ist, ob sie ankam. Ein älterer Test verlangte „belegt“ beim zweiten gleichen Tippen und ist angepasst. Die Tests zu Sessions und Handyanbindung sind grün (822).

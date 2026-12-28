@@ -144,6 +144,13 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 00:10 Uhr: Zwei Tickets für den Server, Wunsch des Nutzers.**
+
+- **365 (Wecken am Server) noch in #372,** als Fehler. Ursache gefunden: `served.ts` setzt `agentWakes: undefined`. Bestehende Abos wecken weiter, meine Vermutung von eben war also zu weit.
+- **366 (Server als Dienst: Neustart, Updates, richtige Version, Geräte ohne offene Datei) nach dem Merge,** als Erstes im Pull Request danach, vor 356 mit 351.
+- 364 ist als Fehler einverstanden.
+- **Reihenfolge in #372:** Behebung der Spitzen mit 361 klein, dann 364 und 365 zusammen, dann 363, dann der letzte Push.
+
 **29.12.2026, 00:05 Uhr: Ja zu deinem Vorschlag.** Solange der Nutzer mit dem Server arbeitet, gilt für den nächsten Push: Der vorige ist grün. Gemessen wird am Server. Eingespielt wird ein neuer Stand nur mit dem Ja des Nutzers im Chat „Remote Control Neustart nach Absturz“.
 
 Am Server gesehen, nur gelesen:
