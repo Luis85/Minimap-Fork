@@ -82,3 +82,4 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **Konzept zu FB-118:** erledigt. `prototype/backlog-konzept/` in `40cb54f47b` ist Datei für Datei gleich mit `d160c9a2d` und geht mit dem nächsten Push nach #372.
 - **FB-119:** 328 freigegeben wie vorgeschlagen, als nächster Push, noch vor 316. Das Konzept (K4) ist ergänzt.
 - **Nummern:** 329 ist durch #404 vergeben, bitte weiter ab 330.
+- **FB-120:** 330 freigegeben und vorgezogen, sehr guter Befund. Deine Empfehlung gilt: Eine vom Menschen geschriebene Nachricht gilt als beaufsichtigt, Weckungen bleiben wie bisher.
