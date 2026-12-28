@@ -3,7 +3,7 @@
  * automatische Speichern (`auto-saver`) und was beide verbindet. Die Ansicht
  * ruft nur noch auf, was der Nutzer tut. Ohne Oberfläche, aber reaktiv über das Modell aus `use-edit-model.ts`.
  */
-import { watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import type { FilePreview, FileSaveResult } from '../../../shared/explorer'
 import { createEditModel } from './use-edit-model'
 import { createAutoSaver } from '../preview/auto-saver'
@@ -53,12 +53,13 @@ export function createEditorSession(options: EditorSessionOptions) {
 
   /** Die Ansicht ist weg; ihr Wächter kann noch gelten (`parked-drafts.ts`), von selbst sichert er nicht mehr. */
   let disposed = false
-  /** Der verworfene Text einer Datei, die doch offen blieb (dateien/98): Von selbst sichert ihn erst die nächste Eingabe. */
-  let discarded: string | undefined
-  const isDiscarded = (): boolean => discarded === model.draft.value
+  // „Verwerfen“ stoppt sofort die Automatik. Solange der Wechsel noch scheitern kann, bleibt die Sicherung
+  // erhalten. Die nächste Eingabe hebt beides auf, auch wenn sie wieder denselben Text ergibt (dateien/101).
+  const discard = shallowRef<{ text: string; state: NonNullable<HeldDraft['discarded']> }>()
+  const discarded = computed(() => (discard.value?.text === model.draft.value ? discard.value.state : undefined))
 
   function schedule(): void {
-    if (model.readyForAutoSave() && !isDiscarded()) autoSaver.touch()
+    if (model.readyForAutoSave() && !discarded.value) autoSaver.touch()
     else autoSaver.cancel()
   }
 
@@ -82,7 +83,7 @@ export function createEditorSession(options: EditorSessionOptions) {
     name: options.name,
     isDirty: () => model.dirty.value,
     // Auch beim Schließen sichert den verworfenen Text niemand still: Der Weg fragt nach ihm.
-    canAutoSave: () => model.canAutoSave() && !isDiscarded(),
+    canAutoSave: () => model.canAutoSave() && !discarded.value,
     save: () => {
       autoSaver.cancel()
       return allSaved(orders.place('leave', (holds) => model.save({ holds })))
@@ -93,14 +94,14 @@ export function createEditorSession(options: EditorSessionOptions) {
     },
     withdraw(what) {
       orders.withdraw(what)
-      if (what === 'all') discarded = model.draft.value
+      if (what === 'all' && !discarded.value) discard.value = { text: model.draft.value, state: 'pending' }
       // Die Datei bleibt offen: Für „Automatisch speichern“ zählt die offene Eingabe wieder.
       if (what === 'leave' && !disposed) schedule()
       else autoSaver.cancel()
     },
     snapshot() {
       const held = model.snapshot()
-      if (held && isDiscarded()) held.discarded = true
+      if (held && discarded.value) held.discarded = discarded.value
       return held?.pending ? { ...held, pending: { ...held.pending, withdraw: orders.withdraw } } : held
     }
   }
@@ -109,15 +110,19 @@ export function createEditorSession(options: EditorSessionOptions) {
     model,
     guard,
     saveNow,
+    draftDiscarded: computed(() => discarded.value === 'confirmed'),
+    confirmDiscard(): void {
+      if (discarded.value === 'pending') discard.value = { text: model.draft.value, state: 'confirmed' }
+    },
     /** Nimmt den Entwurf eines anderen Feldes auf, samt dessen noch offenen Schreibaufträgen. */
     restore(held: HeldDraft): void {
       orders.follow(held.pending?.withdraw)
       model.restore(held)
-      discarded = held.discarded && held.draft
+      discard.value = held.discarded && { text: held.draft, state: held.discarded }
     },
     /** Der Nutzer tippt: Der Text im Editor ist neu, die Frist beginnt. */
     input(text: string): void {
-      discarded = undefined
+      discard.value = undefined
       model.input(text)
       schedule()
     },
@@ -128,7 +133,7 @@ export function createEditorSession(options: EditorSessionOptions) {
     },
     /** „Meine Fassung behalten“: Die Wahl ist getroffen, das automatische Speichern darf wieder. */
     keepMine(): void {
-      discarded = undefined
+      discard.value = undefined
       model.keep()
       schedule()
     },
