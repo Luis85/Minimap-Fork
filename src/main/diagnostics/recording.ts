@@ -191,6 +191,3 @@ export function createRecording(
     }
   }
 }
-
-/** Was die Agenten-API an der Aufzeichnung ruft. */
-export type RecordingControl = Pick<ReturnType<typeof createRecording>, 'start' | 'stop' | 'read'>

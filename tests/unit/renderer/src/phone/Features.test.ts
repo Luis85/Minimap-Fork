@@ -10,7 +10,8 @@ let computer: ReturnType<typeof fakeComputer>
 let fetched: ReturnType<typeof vi.fn<ReturnType<typeof fakeComputer>['fetch']>>
 enableAutoUnmount(afterEach)
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  // Mittags: Kurz nach Mitternacht hieße „vor 2 Std.“ schon „gestern“.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: new Date(2026, 11, 28, 12) })
   computer = fakeComputer()
   computer.state.pulls = true
   fetched = vi.fn(computer.fetch)

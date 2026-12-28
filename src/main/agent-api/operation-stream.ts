@@ -17,11 +17,21 @@
  *   anderen Ende geht davor noch alles hinaus, was sie gemeldet hat.
  */
 import * as v from 'valibot'
-import type { AgentApiReason, AgentStream } from '../../shared/agent-api/define-operation'
+import type { Caller } from '../../shared/agent-api/caller'
+import type { AgentApiReason, AgentOperation, AgentStream } from '../../shared/agent-api/define-operation'
 import type { RefusalDetail } from '../../shared/agent-api/refusal-detail'
 import type { HeldLines } from '../../shared/util/async-iterable'
 import { untilAborted } from '../../shared/util/until-aborted'
 import type { Disposable } from '../ports/disposable'
+
+/**
+ * Benennt jeden Vorgang für Protokoll und Aufzeichnung; Anfragen vom Handy stehen für sich (remote-control/361). Ohne
+ * Wächter läuft er einfach.
+ */
+export const timedWork =
+  (during: <T>(name: string, run: () => T) => T = (_, run) => run()) =>
+  <T>({ id }: AgentOperation, { kind }: Caller, run: () => T): T =>
+    during(kind === 'device' ? `phone:${id}` : id, run)
 
 /** So viele Byte ungelesener Änderungen hält ein Strom, bevor er sie durch eine neue Momentaufnahme ersetzt. */
 export const STREAM_BUFFER_BYTES = 1024 * 1024
