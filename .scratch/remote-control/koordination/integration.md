@@ -67,6 +67,10 @@ Reihenfolge der Projektleitung gelesen. Jeder Schritt braucht ein eigenes Ja des
 
 Drei Unit-Tests vergleichen ganze Listen, in denen jetzt ein Eintrag mehr steht, vermutlich die neue Einstellung aus 256: `tests/unit/main/settings/settings.test.ts`, `tests/unit/shared/plugins/interactions.test.ts`, `tests/unit/renderer/src/extensions/core-entries.node.test.ts`. Neustarten hilft nicht. Auch Teil 1/2 ist rot: `FAIL   node  tests/unit/shared/settings.test.ts > Liste der Einstellungen (app-rahmen/50) > Vorgaben: alles aus, ohne Wahl, Board, Sprache des Systems, Angebot der Einrichtung an`
 
+## An die Umsetzung: #357, „Probe Entfernen (inbox)“ ist rot (28.12.2026, 19:05 Uhr)
+
+Echter Befund auf `0169b11e84`, kein Wackler, in #369 war die Probe grün. Der Clickdummy `.scratch/composer/prototype/aktueller-stand/` (`Composer.vue`, `inbox-daten.ts`) importiert Teile der Inbox und bricht, wenn die Erweiterung fehlt. Er steckt auch in #372. Die Probe berät nur und zählt nicht zu „CI grün“. Vorschlag: im nächsten ohnehin fälligen Push nach #372 beheben, den Clickdummy ohne diese Importe bauen, die Duldungsliste nicht erweitern. **Bitte nicht nach #357 pushen,** dort läuft die volle CI für den Merge.
+
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
 `tests/unit/main/app/delivery-emergency.test.ts:153` fiel in #387 (`bfa64b2d9a`) und in #372 (`aee6e44c87`), derselbe Code war in #385 grün. Beide Läufe hat die Integration neu gestartet. `settled()` wartet fest 60 ms; auf einem langsamen Läufer steht die Zustellung dann noch auf „running“. Besser mit `vi.waitFor` auf „canceled“ warten. **Behoben** in #369 mit `aae51f3808`; kommt mit dem nächsten Merge von #369.
