@@ -41,7 +41,8 @@ function openTerminals(lifecycle: Lifecycle, runtimes: Runtimes): Array<{ runtim
     .sort(([a], [b]) => a - b)
     .flatMap(([pty, runtime]) => {
       const target = targetOf(lifecycle, runtime.terminalId)
-      if (!target || lifecycle.shells[pty]?.exited !== undefined || lifecycle.shells[pty]?.ending) return []
+      if (!runtime.owner || !target || lifecycle.shells[pty]?.exited !== undefined || lifecycle.shells[pty]?.ending)
+        return []
       return [{ runtime, target }]
     })
 }
@@ -61,7 +62,7 @@ export function terminalTreesOf(lifecycle: Lifecycle, runtimes: Runtimes): Promi
       return {
         terminalId: runtime.terminalId,
         kind: runtime.kind,
-        owner: runtime.owner,
+        owner: runtime.owner!,
         ...(label !== undefined && { label }),
         processes: await runtime.pty.tree('recent')
       }
@@ -76,5 +77,5 @@ export function terminalToShowOf(
   terminalId: TerminalId
 ): TerminalToShow | undefined {
   const open = openTerminals(lifecycle, runtimes).find(({ runtime }) => runtime.terminalId === terminalId)
-  return open && { owner: open.runtime.owner, target: open.target }
+  return open?.runtime.owner ? { owner: open.runtime.owner, target: open.target } : undefined
 }

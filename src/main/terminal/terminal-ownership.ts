@@ -6,17 +6,19 @@ import type { SessionOwnership, WriterLease } from '../providers'
 /** Innerhalb des Terminalwegs entscheidet weiter nextAccess über Fenster, Mitwarten und das letzte Prozessende. */
 export function terminalOwnership(state: () => SessionAccess, ownership: SessionOwnership) {
   const held = new Map<SessionId, WriterLease>()
-  function enter(id: SessionId) {
+  function enter(id: SessionId, transfer?: WriterLease) {
     const existing = held.get(id)
-    if (existing) return existing.current()
+    if (existing) return !transfer && existing.current()
+    if (transfer && !transfer.current()) return false
     // Nach /clear wartet nextAccess auf das Ende des alten PTY. Beide Kennungen teilen bis dahin den Zaun.
     for (const [previous, active] of held) {
       if (ownership.sameSession(previous, id) && active.current()) {
+        if (transfer) return false
         held.set(id, active)
         return true
       }
     }
-    const lease = ownership.reserve(id, 'terminal')
+    const lease = transfer ?? ownership.reserve(id, 'terminal')
     if (!lease) return false
     held.set(id, lease)
     return true

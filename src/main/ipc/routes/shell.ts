@@ -20,7 +20,8 @@ export interface ShellDependencies {
   gate?: AgentOperationParts['gate']
   direct?: DirectParts
   platform: Pick<HostPlatform, 'shellTerminal'>
-  terminals: Pick<Terminals, 'openShell' | 'close' | 'shellPrograms' | 'shellsOf' | 'numberShell' | 'renameShell'>
+  terminals: Pick<Terminals, 'openShell' | 'close' | 'shellPrograms' | 'shellsOf' | 'numberShell' | 'renameShell'> &
+    Partial<Pick<Terminals, 'startCoreDirect'>>
   registry: Pick<WindowRegistry, 'environmentOf'>
   files: Pick<EnvironmentFiles, 'resolve' | 'kind'>
   scopeOf: ScopeOf

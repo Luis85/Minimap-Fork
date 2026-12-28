@@ -62,7 +62,17 @@ function attach(
       if (owner && owner.id !== asking.id) return false
       // Nach dem Neuladen: Das direkte Terminal lief weiter; dieselben Regeln wie beim ersten Anhängen (terminal/73).
       const held = terminals.heldDirect?.(sessionId, asking)
-      if (held) return held.permission?.() ?? held
+      if (held && environment)
+        return (
+          attachFailure(
+            dependencies.terminalAllowed,
+            environmentOfAsking()?.path,
+            environment.path,
+            held.cwd,
+            undefined,
+            held.instanceId
+          ) ?? held
+        )
       if (direct) return checkDirectAttach(sessionId, asking, environment, environmentOfAsking, launch, dependencies)
       return checkBackgroundAttach(
         { sessionId, attachId, own, live, environment, launch },

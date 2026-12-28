@@ -67,3 +67,67 @@ it('meldet Shell und direktes Terminal an dasselbe Register, ohne Eingabe oder G
     ptys.port.shutdown()
   }
 })
+
+it('hält die PTY nach Fensterschluss, übergibt den Puffer und lässt nur das neue Fenster schreiben', async () => {
+  const root = absolutePath('/repo')
+  const book = createSessionRegister(
+    { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
+    { error: vi.fn() }
+  )
+  const ptys = fakePtyPort()
+  const scopes = createConnectionScopes(vi.fn())
+  const first = fakePage(1),
+    next = fakePage(2),
+    stranger = fakePage(3)
+  const command = { file: 'demo', args: [], env: {}, startMarker: null }
+  const terminals = createTerminals({
+    ownership: createSessionOwnership(book),
+    trackSession: book.terminal,
+    runtimeEnvironment: (page) => (page.id === stranger.id ? absolutePath('/other') : root),
+    scopeOf: scopes.scopeOf,
+    pty: ptys.port,
+    log: { info: vi.fn() },
+    attachSession: () => command
+  })
+  const size = { cols: 100, rows: 30 },
+    id = sid('direct')
+  try {
+    terminals.beginStart(first, root, 'posix')({ id, direct: true, directCommand: { command, cwd: root } })
+    const attach = (page: typeof first) =>
+      terminals.attachSession(id, size, page, {
+        environment: root,
+        connection: page === first ? '11c32579-2b7c-42d7-9e97-181c3100ec84' : '555b2a25-1a71-4b13-83e4-4d40e5463299',
+        lookUp: async () => undefined,
+        check: async () => terminals.heldDirect(id, page) ?? { id, command, cwd: root }
+      })
+    await attach(first)
+    const pty = ptys.last()
+    pty.start()
+    await Promise.resolve()
+    scopes.endScopeOf(first)
+    pty.output('weiter')
+    expect(book.get(id)).toMatchObject({ lifecycle: 'detached', observers: [] })
+    expect(terminals.heldDirect(id, stranger)).toBeUndefined()
+    expect(pty.kills).toEqual([])
+    expect(pty.resized).toEqual([])
+    expect(await attach(next)).toEqual({ ok: true, attached: true })
+    expect(next.send).toHaveBeenCalledWith(
+      'terminal.data',
+      expect.objectContaining({ phase: 'replay', data: 'weiter' })
+    )
+    expect(book.get(id)).toMatchObject({ lifecycle: 'live', observers: [next.id] })
+    expect(await attach(first)).toEqual({ ok: true, attached: false })
+    terminals.write(
+      { kind: 'session', sessionId: id, connection: '11c32579-2b7c-42d7-9e97-181c3100ec84' },
+      'alt',
+      first
+    )
+    terminals.write({ kind: 'session', sessionId: id, connection: '555b2a25-1a71-4b13-83e4-4d40e5463299' }, 'neu', next)
+    expect(pty.written).toEqual(['neu'])
+    expect(ptys.spawned).toHaveLength(1)
+    pty.exit()
+  } finally {
+    scopes.dispose()
+    ptys.port.shutdown()
+  }
+})

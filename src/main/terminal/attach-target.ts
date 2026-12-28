@@ -4,6 +4,8 @@ import type { SessionId } from '../../shared/brands'
 
 /** Die Session, wie `claude attach` oder ein direkter PTY-Befehl sie startet. */
 export interface AttachTarget {
+  environment?: import('../../shared/brands').AbsolutePath | undefined
+  folderUse?: import('../ports/disposable').Disposable | undefined
   instanceId?: string | undefined
   permission?: () => import('../../shared/failure').Failure | undefined
   id: SessionId

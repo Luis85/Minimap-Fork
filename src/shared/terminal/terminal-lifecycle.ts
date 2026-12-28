@@ -7,7 +7,7 @@
  * Das gilt auch fürs Start-Terminal (`claude --bg` im Fenster) und für die
  * Shell (ein Terminal ohne Claude, terminal/42), je mit eigener Nummer. Ein
  * direktes Terminal (Codex, Gemini) ist ein Terminal einer Session, übersteht
- * aber wie die Shell das Neuladen seines Fensters (terminal/73). Der Hauptprozess führt nur die Wirkungen aus, an einer Stelle:
+ * auch das Schließen seines Fensters (sessions/77). Der Hauptprozess führt nur die Wirkungen aus, an einer Stelle:
  * `src/main/terminal/terminals.ts` (architecture/70, terminal/29).
  *
  * Invariante: Je Session gibt es höchstens einen Prozess, der in sie schreibt,
@@ -23,7 +23,6 @@ import type { AttachId } from '../claude/claude-cli'
 import type { PtyExit, TerminalSize } from '../terminal'
 import { beginEnding, stepEnding, type EndingEvent } from './terminal-ending'
 import {
-  RECONNECT_WITHIN_MS,
   SHOW_ALL_AFTER_MS,
   forPty,
   same,
@@ -123,9 +122,8 @@ function reattach(state: Lifecycle, { away: _away, ...open }: Attached, event: O
   const { pty } = open
   const size = startSize(state, event)
   return {
-    state: { ...state, attached: { ...state.attached, [open.sessionId]: open } },
+    state: { ...state, attached: { ...state.attached, [open.sessionId]: { ...open, owner: event.owner } } },
     effects: [
-      { kind: 'clear-timer', pty, timer: 'reconnect' },
       {
         kind: 'replay',
         pty,
@@ -157,7 +155,7 @@ function openedTerminal({ sessionId, attachId, owner, direct }: Of<'attach'>, pt
 function attach(state: Lifecycle, event: Of<'attach'>): LifecycleStep {
   const { sessionId, attachId, owner } = event
   const open = state.attached[sessionId]
-  if (open?.away && open.owner === owner) return reattach(state, open, event)
+  if (open?.away && open.direct) return reattach(state, open, event)
   if (open) return { state, effects: open.owner === owner ? [] : [{ kind: 'refused', reason: 'elsewhere' }] }
   if (attachId !== undefined && Object.values(state.attached).some((other) => other.attachId === attachId))
     return { state, effects: [{ kind: 'refused', reason: 'elsewhere' }] }
@@ -234,10 +232,6 @@ function output(state: Lifecycle, { pty, data }: { pty: number; data: string }):
   return { state, effects: [{ kind: state.attached[sessionId]!.away ? 'hold' : 'show', pty, data }] }
 }
 
-/** Ein gehaltenes Terminal verliert seine Frist, wenn es vorher endet. */
-const heldTimer = (open: Attached): LifecycleEffect[] =>
-  open.away ? [{ kind: 'clear-timer', pty: open.pty, timer: 'reconnect' }] : []
-
 /** Endet das offene Terminal von selbst, zeigt es noch das Zurückgehaltene: Darin steht, warum. */
 function exit(state: Lifecycle, { pty, exit: how, processEnded }: Of<'exit'>): LifecycleStep {
   if (pty in state.starts) return stepStart(state, pty, { type: 'exit' }, how)
@@ -260,7 +254,6 @@ function exit(state: Lifecycle, { pty, exit: how, processEnded }: Of<'exit'>): L
   return {
     state: { ...state, attached: without(state.attached, sessionId), ending },
     effects: [
-      ...heldTimer(open),
       { kind: 'clear-timer', pty, timer: 'show-all' },
       { kind: 'show-held', pty },
       { kind: 'end-output', pty },
@@ -298,7 +291,6 @@ function detach(
       ending: { ...state.ending, [pty]: detached }
     },
     effects: [
-      ...heldTimer(open),
       { kind: 'clear-timer', pty, timer: 'show-all' },
       { kind: 'end-output', pty },
       ...notices,
@@ -331,7 +323,7 @@ function detachPane(
   { sessionId, owner, movedTo }: { sessionId: SessionId; owner?: ConnectionId; movedTo?: SessionId }
 ): LifecycleStep {
   const open = state.attached[sessionId]
-  if (!open || open.owner !== (owner ?? open.owner)) return same(state)
+  if (!open || (owner !== undefined && !shown(open, owner))) return same(state)
   const step = detach(state, sessionId, [], movedTo)
   return { state: step.state, effects: [...step.effects, { kind: 'changed' }] }
 }
@@ -351,23 +343,14 @@ function cleared(state: Lifecycle, event: Of<'cleared'>): LifecycleStep {
   return detachPane({ ...state, ending }, event)
 }
 
-/**
- * Das Fenster lädt neu (terminal/73): Seine direkten Terminals laufen weiter
- * wie seine Shells, und die neue Seite hat `RECONNECT_WITHIN_MS`, sie wieder
- * anzuhängen. Ein schon gehaltenes behält seine Frist. Was das alte Fenster
- * nicht bestätigt hat, zählt nicht mehr (`away`, terminal/78).
- */
+/** Direkte Sessions gehören dem Kern. Ohne Ansicht ruht die Eingabe, die PTY liefert weiter in den Puffer. */
 function holdDirect(done: LifecycleStep, owner: ConnectionId): LifecycleStep {
   return Object.values(done.state.attached)
     .filter((open) => open.owner === owner && open.direct && !open.away)
     .reduce<LifecycleStep>(
       (step, open) => ({
         state: { ...step.state, attached: { ...step.state.attached, [open.sessionId]: { ...open, away: true } } },
-        effects: [
-          ...step.effects,
-          { kind: 'set-timer', pty: open.pty, timer: 'reconnect', ms: RECONNECT_WITHIN_MS },
-          { kind: 'away', pty: open.pty }
-        ]
+        effects: [...step.effects, { kind: 'away', pty: open.pty }]
       }),
       done
     )
@@ -381,30 +364,20 @@ function holdDirect(done: LifecycleStep, owner: ConnectionId): LifecycleStep {
  */
 function detachWindow(state: Lifecycle, { owner, reload }: { owner: ConnectionId; reload?: true }): LifecycleStep {
   const own = Object.values(state.attached).flatMap((open) =>
-    open.owner === owner && !(reload && open.direct) ? [open.sessionId] : []
+    open.owner === owner && !open.direct ? [open.sessionId] : []
   )
   const step = detachAll(state, own)
   const detached: LifecycleStep = own.length
     ? { state: step.state, effects: [...step.effects, { kind: 'changed' }] }
     : step
   const ofWindow = (entry: Owned): boolean => entry.owner === owner
-  const starts = endAll(reload ? holdDirect(detached, owner) : detached, 'starts', ofWindow)
+  const starts = endAll(holdDirect(detached, owner), 'starts', ofWindow)
   return reload ? holdShells(starts, owner) : endShells(starts, ofWindow)
 }
 
-/** Die Frist nach dem Neuladen ist um, und keine Seite hat das direkte Terminal wieder angehängt: Es endet wie beim Schließen. */
-function directUnclaimed(state: Lifecycle, pty: number): LifecycleStep {
-  const sessionId = sessionOf(state, pty)
-  const open = sessionId === undefined ? undefined : state.attached[sessionId]
-  if (!open?.away) return same(state)
-  const { away: _away, ...back } = open
-  const step = detach({ ...state, attached: { ...state.attached, [open.sessionId]: back } }, open.sessionId)
-  return { state: step.state, effects: [...step.effects, { kind: 'changed' }] }
-}
-
 function timeout(state: Lifecycle, { pty, timer }: { pty: number; timer: LifecycleTimer }): LifecycleStep {
-  // Nur eine Shell und ein direktes Terminal haben eine Frist nach dem Neuladen.
-  if (timer === 'reconnect') return pty in state.shells ? shellUnclaimed(state, pty) : directUnclaimed(state, pty)
+  // Nur System-Shells haben eine Frist nach dem Neuladen.
+  if (timer === 'reconnect') return pty in state.shells ? shellUnclaimed(state, pty) : same(state)
   if (pty in state.starts) {
     if (timer === 'show-all') return { state, effects: [{ kind: 'show-held', pty }] }
     return stepStart(state, pty, { type: 'timeout', timer })

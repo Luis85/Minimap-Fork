@@ -24,7 +24,7 @@ it.each([
   'öffnet die direkte CLI genau einmal in $cwd und liefert ihre Ausgabe vor und nach dem Neuladen',
   async ({ folder, worktree, cwd }) => {
     const owner = fakePage(7)
-    const ptys = fakePtyPort()
+    const ptys = fakePtyPort({ startedAtOnce: true })
     const scopes = createConnectionScopes(vi.fn())
     const book = createSessionRegister(
       { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
@@ -124,7 +124,7 @@ it.each([
       if ('reason' in reply) throw new Error(reply.reason)
       const { shellId } = reply.value
       const id = sessionIdFrom(shellId.slice('agent-'.length))!
-      expect(book.get(id)).toMatchObject({ kind: 'terminal', lifecycle: 'live', backend: { provider: 'local' } })
+      expect(book.get(id)).toMatchObject({ kind: 'terminal', lifecycle: 'detached', backend: { provider: 'local' } })
       expect(ownership.reserve(id, 'test')).toBeUndefined()
       const listed = await folders.list(environment.path)
       if (!('value' in listed)) throw Error(listed.reason)
