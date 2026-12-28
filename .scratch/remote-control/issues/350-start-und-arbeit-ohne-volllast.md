@@ -1,4 +1,4 @@
-# 349: Nach dem Start und während der Arbeit liest die App das Board zu oft
+# 350: Nach dem Start und während der Arbeit liest die App das Board zu oft
 
 **What to build:** Die App antwortet auch in den ersten Minuten nach dem Start und während Chats arbeiten sofort.
 
