@@ -85,16 +85,22 @@ export function createRequirementsImports(
     if (real === undefined || (await dataFolder?.closed(real, viewer))) return outside
     const roots = [environment, ...(await parts.worktreesOf(environment))]
     const realRoots = await Promise.all(roots.map((root) => markdownSource.realFolder(root)))
-    const projects = realRoots
-      .filter((root) => root !== undefined)
-      .filter((root) => containsPath(root, real, pathPlatform))
-    if (!projects.some((root) => outsideGitFolder(real.slice(root.length)))) return outside
+    const isOpen = realRoots.some(
+      (root) =>
+        root !== undefined && containsPath(root, real, pathPlatform) && outsideGitFolder(real.slice(root.length))
+    )
+    if (!isOpen) return outside
     const hidden = await dataFolder?.closedUnder(real, viewer)
     return {
       source: real,
       closed: (entry) => !outsideGitFolder(entry) || hidden?.(entry) === true,
       // Auch eine Datei der Liste „Dateien mit Zugangsdaten“ liest nur der Besitzer ein (agenten-zugriff/73).
-      isSecret: dataFolder && ((entry) => dataFolder.credentials(`${real}/${entry}`, viewer, { projects }))
+      // Es zählt auch der Pfad, wie der Aufrufer ihn nennt: Ein Verweis `secrets` führt sonst an der Liste vorbei.
+      isSecret:
+        dataFolder &&
+        (async (entry) =>
+          (await dataFolder.credentials(`${source}/${entry}`, viewer, { projects: roots })) ||
+          dataFolder.credentials(`${real}/${entry}`, viewer, { projects: roots }))
     }
   }
 
