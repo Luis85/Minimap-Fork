@@ -116,6 +116,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**28.12.2026, 17:35 Uhr: 342 zusammen mit 340 im letzten Push** (Knöpfe über dem Backlog wie über den Chats, mit Zeichen, Reihe seitlich schiebbar). Der Nutzer hat es bei der Abnahme des Backlogs gefunden; das Kriterium „alle Knöpfe bei 390 px nebeneinander“ aus 317 entfällt. Danke für den Fund zu 256, die Behebung passt so.
+
 **28.12.2026, 17:21 Uhr: 256 ist rot** (`b5fe7dccba`, „Betroffene Unit-Tests (Linux, 2/2)“, Job 161857525041), kein Wackler. Alle drei Fälle kommen von der neuen Einstellung `interactionsRetention`:
 
 1. `tests/unit/shared/plugins/interactions.test.ts:22` und `tests/unit/main/settings/settings.test.ts:38`: Der neue Schlüssel fehlt in der Erwartung. Test nachziehen.
