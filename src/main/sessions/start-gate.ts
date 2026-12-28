@@ -21,9 +21,12 @@ export function startRefusal(
   root: AbsolutePath,
   { account, model, providerId }: StartInput,
   cwd: string
-): { failure: Failure } | undefined {
+): { failure: Failure; reason?: 'permission-required' } | undefined {
   if (terminalAllowed && !terminalAllowed(root, cwd, model, providerId))
-    return { failure: { kind: 'invalid-input', message: messages().failures.common.executionDenied } }
+    return {
+      reason: 'permission-required',
+      failure: { kind: 'invalid-input', message: messages().failures.common.executionDenied }
+    }
   const off = cli.accountStop?.(root, account ?? providerId ?? DEFAULT_PROVIDER_ID, cwd)
   return off && { failure: refusalFailure(off) }
 }

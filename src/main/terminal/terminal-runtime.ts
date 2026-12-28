@@ -5,6 +5,7 @@
  * Ausgeführt werden die Wirkungen nur von `dispatch` in `terminals.ts`
  * (architecture/70, terminal/29); hier steht, was eine einzelne Wirkung tut.
  */
+import { watchDirectDiscovery } from './direct-discovery'
 import { outputFlow, type OutputFlow } from '../../shared/terminal/output-flow'
 import { startFilter, steadyCursor, type OutputBatcher, type OutputFilter } from '../../shared/terminal/terminal-output'
 import {
@@ -313,50 +314,6 @@ export function trackPty(
   }
 }
 
-const DISCOVERY_INTERVAL_MS = 1500
-
-function watchDirectDiscovery(
-  pty: PtyHandle,
-  placeholderId: SessionId,
-  discover: (output?: string) => Promise<SessionId | undefined>,
-  onDiscovered: (sessionId: SessionId) => void
-): void {
-  let done = false
-  let probing = false
-  let lastProbe = 0
-  let output = ''
-  const canProbe = (force: boolean, now: number): boolean =>
-    !done && !probing && (force || now - lastProbe >= DISCOVERY_INTERVAL_MS)
-  const accept = (found: SessionId | undefined): void => {
-    if (done || !found || found === placeholderId) return
-    done = true
-    dataListener.dispose()
-    output = ''
-    onDiscovered(found)
-  }
-  const probe = (force: boolean): void => {
-    const now = Date.now()
-    if (!canProbe(force, now)) return
-    lastProbe = now
-    probing = true
-    void discover(output)
-      .then(accept)
-      .catch(() => {})
-      .finally(() => {
-        probing = false
-      })
-  }
-  const dataListener = pty.onData((data) => {
-    // Nur zur Zuordnung bis zum ersten bestätigten Gespräch, nie ins Protokoll schreiben.
-    output = (output + data).slice(-8192)
-    probe(false)
-  })
-  pty.onExit(() => {
-    dataListener.dispose()
-    probe(true)
-  })
-}
-
 /** Startet `claude attach` für die Session in der PTY `id`; ihre Ausgabe geht an `owner`. */
 export function openAttachPty(
   { attachSession, pty: ptyPort, log, ...observer }: PtyParts,
@@ -387,6 +344,16 @@ export function openAttachPty(
       ? { agentRun: { sessionId: session.id, provider: command.agentRun } }
       : session.command && { agentSession: session.id })
   })
+  const folderUse = session.reservation?.take()
+  const reservation = session.reservation
+  if (reservation) {
+    let ended = false
+    pty.onExit(() => {
+      ended = true
+      reservation.started(false)
+    })
+    void pty.started.then((ok) => reservation.started(ok && !ended))
+  }
   if (session.discoverSessionId && session.onDiscovered) {
     watchDirectDiscovery(pty, session.id, session.discoverSessionId, session.onDiscovered)
   }
@@ -408,9 +375,9 @@ export function openAttachPty(
       owner,
       connection,
       timings: terminalTimings(pty.started),
+      folderUse: folderUse ?? session.folderUse,
       directWriter: command.startMarker === null,
       ...(session.command && {
-        folderUse: session.folderUse,
         direct: {
           id: sessionId,
           cwd,

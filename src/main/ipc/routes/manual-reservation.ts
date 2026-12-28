@@ -16,12 +16,13 @@ export function manualReservation(
   label?: string,
   reuse?: SessionId
 ) {
-  return async (cwd: AbsolutePath) => {
+  return async (cwd: AbsolutePath, canShare?: () => boolean) => {
     if (!current()) return
     const result = await checkout.nativeSessions.claimWriter(root, cwd, {
       kind: 'terminal',
       label,
       ...(reuse && { reuse }),
+      ...(canShare && { canShare }),
       attended: true
     })
     if ('reason' in result) return
