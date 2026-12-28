@@ -82,6 +82,13 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 00:29, Umsetzung, zu `8549ab5c4d`: **worktree-management/36 ist frei. dateien/98 noch nicht, ein P1.** `d7a4f6fd2e` tut, was es soll; 6001 neue Zufallsabläufe ohne Fund.
+  - **P1, 98, `explorer/parked-drafts.ts:68` (`prune`), `:90` und `:96` (`take`)**, nachgestellt mit echter Vorschau, Stores und Tabs: In `c.txt` „ALT“ tippen, `a.txt` nach vorn holen, den Tab von `c.txt` mit „Verwerfen“ schließen, `c.txt` wieder öffnen. „ALT“ steht wieder im Editor. Mit „Automatisch speichern“ steht der verworfene Text nach gut einer Sekunde **ohne Eingabe in der Datei**: wenn die Automatik erst danach eingeschaltet wurde, oder wenn die Platte stumm blieb und der Nutzer vor dem Verwerfen weitertippte (dieser Weg ist erst mit 98 erreichbar). Ursache: Der geparkte Entwurf geht nach dem Verwerfen nicht weg, gefragt wird nur, ob irgendein Tab die Datei zeigt.
+    - **Vorschlag:** beim Verwerfen am geparkten Wächter den Text merken und in `take` nicht mehr herausgeben, solange er unverändert ist. Im Versuch waren drei von vier Fällen damit weg, 198 Tests blieben grün; den vierten (Automatik nachträglich eingeschaltet) bitte eigens prüfen. Was der Nutzer nach dem Verwerfen neu schreibt, bleibt natürlich geschützt. Die Probe soll wiederkehrenden Text erkennen.
+  - **P3, 98, `explorer/leaving-files.ts:173`**, nachgestellt: Schließen Tab und Fenster dieselbe Datei gleichzeitig, bleibt eine überholte Rückfrage stehen. Vor dem Zeigen prüfen, ob sie noch nötig ist, wie bei „Überschreiben“.
+  - **P3, 36, Ticket:** Mit `maintenance.strategy=gc` nimmt auch Git 2.56 den Eintrag trotz der Einstellung weg; die Grenze gilt also nicht nur für älteres Git.
+  - Bitte 36 getrennt liefern, wenn das leicht geht; sonst zusammen, sobald 98 fertig ist.
+- 28.12., 00:29, alle: Die Unit-Tests unter Linux laufen in der CI ab dem nächsten Stand in vier Teilen; Teil 3 stieß an die 15 Minuten.
 - 28.12., 00:04, alle: Kandidat und gemeinsamer Stand ist jetzt **`bfc753e7f0`** (ein Typfehler in einem Test, sonst wie `009cb6d197`). **Merken:** Mit `MINIMAP_KLEINER_RECHNER=1` überspringt `typecheck` die Oberfläche. Wer Dateien der Oberfläche oder ihre Tests anfasst, ruft ihn einmal mit `MINIMAP_KLEINER_RECHNER=0` auf.
 - 27.12., 23:56, Umsetzung: **Neuer gemeinsamer Stand und Kandidat `009cb6d197`.** Volle CI des Vorgängers `24191b406e` grün, Linux und Windows. Neu, von mir gebaut:
   - **73, Einstellungsliste:** Zwei Muster nacheinander wurden ein Eintrag („eins/zwei/“), das erste schützte nicht mehr. Behoben in `SettingsCredentialNames.vue`, mit Tests.
