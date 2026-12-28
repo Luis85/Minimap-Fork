@@ -181,6 +181,26 @@ it('erlaubt einen Befehl für die Session und nennt die Reichweite, nur mit Befe
   )
   expect(setup('approval', false).wrapper.text()).not.toContain('Für diese Session erlauben')
 })
+it('„Alles erlauben“ geht einmal an den Hauptprozess; danach ist die Karte wieder bedienbar', async () => {
+  const view = setup('approval')
+  view.api.answer(native.allowAll, () => ({ value: true }))
+  await (await wider(view)).choose(1)
+  await flushPromises()
+  expect(view.api.native.allowAll).toHaveBeenCalledExactlyOnceWith({
+    sessionId: '75cc9116-cc41-48df-a12e-8daf5cd164a1',
+    on: true
+  })
+  expect(view.api.native.answer).not.toHaveBeenCalled()
+  expect(view.wrapper.get('button.primary').attributes('disabled')).toBeUndefined()
+})
+it('scheitert „Alles erlauben“ am Ordner, nennt die Karte es und bleibt bedienbar', async () => {
+  const view = setup('approval')
+  view.api.answer(native.allowAll, () => ({ reason: 'folder-busy' }))
+  await (await wider(view)).choose(1)
+  await flushPromises()
+  expect(view.wrapper.get('[role=status]').text()).toContain('Arbeitsordner')
+  expect(view.wrapper.get('button.primary').attributes('disabled')).toBeUndefined()
+})
 it('bietet die Erlaubnis für die Session nie für Fragen oder ohne Freigabeprofil an', async () => {
   const reading = setup('read-only')
   await fileRequest(reading)
