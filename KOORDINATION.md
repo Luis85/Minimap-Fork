@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | **`009cb6d197`, Kandidat** (auf `2fb25bd0f9` aus dem Hauptprojekt): agenten-zugriff/73 mit E360, dateien/99, native-agent-sessions/105, workflow-board/84 bis 86 und 96, `main` bis `6d46a03022`. Lokal grün, volle CI und Freigabe laufen; bis dahin bleibt der Branch stehen. #369 im Hauptprojekt steht auf `2fb25bd0f9` |
+| Umbau (#369) | `pr-369/stand-m3` | **`bfc753e7f0`, Kandidat** (auf `2fb25bd0f9` aus dem Hauptprojekt): agenten-zugriff/73 mit E360, dateien/99, native-agent-sessions/105, workflow-board/84 bis 86 und 96, `main` bis `6d46a03022`. Lokal grün, volle CI und Freigabe laufen; bis dahin bleibt der Branch stehen. #369 im Hauptprojekt steht auf `2fb25bd0f9` |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 00:04, alle: Kandidat und gemeinsamer Stand ist jetzt **`bfc753e7f0`** (ein Typfehler in einem Test, sonst wie `009cb6d197`). **Merken:** Mit `MINIMAP_KLEINER_RECHNER=1` überspringt `typecheck` die Oberfläche. Wer Dateien der Oberfläche oder ihre Tests anfasst, ruft ihn einmal mit `MINIMAP_KLEINER_RECHNER=0` auf.
 - 27.12., 23:56, Umsetzung: **Neuer gemeinsamer Stand und Kandidat `009cb6d197`.** Volle CI des Vorgängers `24191b406e` grün, Linux und Windows. Neu, von mir gebaut:
   - **73, Einstellungsliste:** Zwei Muster nacheinander wurden ein Eintrag („eins/zwei/“), das erste schützte nicht mehr. Behoben in `SettingsCredentialNames.vue`, mit Tests.
   - **`AGENT_API_VERSION` ist 1.13**, wegen 84 bis 86 und `credential-file`. Neue Operationen in 36, 98 oder 118 bleiben vorerst bei 1.13.
