@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 28.12.2026, 22:18 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 28.12.2026, 22:21 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -141,9 +141,10 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-131 | 28.12.2026 | Verbesserung | Ungelesene Antworten als Zahl am Reiter „Chats“ | stört | remote-control/347 | übergeben (angenommen, nach dem Umbau mit 346) |
 | FB-132 | 28.12.2026 | Verbesserung | Letzte Zeile sagt beim Laden eines Chats, was geladen wird (ergänzt FB-125) | stört | remote-control/339 | übergeben (angenommen, früh nach dem Umbau) |
 | FB-133 | 28.12.2026 | Verbesserung | Backlog: „Team is working“ statt „Chat is working“ | stört | remote-control/349 | übergeben (freigegeben, direkt nach dem Merge von #372) |
-| FB-134 | 28.12.2026 | Verbesserung | Eingabefeld aktiv dreizeilig, inaktiv einzeilig: Kontext, Text, Einstellungen | stört | remote-control/351, 352, 353 | übergeben (angenommen; Nutzer will es vor dem Release, ohne Clickdummy) |
+| FB-134 | 28.12.2026 | Verbesserung | Eingabefeld aktiv dreizeilig, inaktiv einzeilig: Kontext, Text, Einstellungen | stört | remote-control/351, 352, 353 | übergeben (freigegeben, eigener Pull Request nach dem Merge von #372, vor 0.1.0) |
 | FB-135 | 28.12.2026 | Bug | Backlog aktualisiert sich abrupt; Abgleichzeichen steht beim Laden im Hintergrund still | stört | remote-control/354, 355 | übergeben (freigegeben, vor dem Merge von #372 nach der Behebung der Performance) |
-| FB-136 | 28.12.2026 | Verbesserung | Kopf des Chats: Zeichen für Ereignisse statt „Wakes on …“ und „Allow every…“ | stört | remote-control/356 | übergeben (angenommen; Nutzer will es vor dem Release) |
+| FB-136 | 28.12.2026 | Verbesserung | Kopf des Chats: Zeichen für Ereignisse statt „Wakes on …“ und „Allow every…“ | stört | remote-control/356 | übergeben (freigegeben, eigener Pull Request nach dem Merge von #372, vor 0.1.0) |
+| FB-137 | 28.12.2026 | Bug | Beim Wiederöffnen eines Chats ist die neue Antwort plötzlich da | stört | remote-control/357 | übergeben (Einordnung offen) |
 
 ## Retro 27.12.2026
 
@@ -162,7 +163,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-134 und FB-136, neue Entscheidung des Nutzers (28.12.2026):** „kein clickdummy, mach die änderungen vor release“, als Antwort auf 351 bis 353 und 356. Ich habe den Clickdummy aus 351 entfernt. „Release“ lese ich als den Merge von #372. Bitte einplanen und dem Nutzer sagen, falls etwas davon den Merge zu lange aufhält; Vorschlag zur Reihenfolge: 356, 351, 353, 352. 268 hängt weiter am Start mit Rolle (#395); bis dahin zeigt Zeile 1 „Minimap“ ohne Auswahl.
+- **FB-137:** 357 ist dasselbe Gefühl wie FB-135, diesmal im Chat, und gehört zu 339: Die Ladezeile kündigt an, 357 zeigt, was ankam. Vorschlag: beide zusammen in den Pull Request mit 351 und 356, also vor 0.1.0, statt nach dem Umbau. Passt das?
 - **Abnahme des Backlogs, 28.12.2026:** Der Nutzer schreibt: „Ansonsten passt das Backlog erstmal“. Einzelne Kriterien, das Ziehen am iPhone oder die Knöpfe aus 342 hat er nicht genannt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
