@@ -45,6 +45,7 @@ export declare function keepRunning(parts: {
   say: (text: string) => void
   stop: AbortSignal
 }): Promise<void>
+export declare function pathWithoutNpm(path: string): string
 export declare function unitOf(unit: { worktree: string; command: readonly string[]; path: string }): string
 export declare const scopeRule: { folder: string; file: string; text: string }
 export declare function sessionEnvironment(text: string): Record<string, string>
