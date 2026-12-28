@@ -197,31 +197,27 @@ it('bewahrt native und einzelne Läufe nach dem Neustart im Profil, ohne Texte a
   const read = file.read()
   expect(read.ok && read.value?.['runJournal']).toEqual({
     [root]: {
-      [sessionId]: [native],
-      [id]: [
-        {
-          runId: id,
-          result: 'failed',
-          durationMs: 31,
-          inputTokens: 12,
-          outputTokens: 0,
-          costUSD: null,
-          interventions: [],
-          limits: []
-        }
-      ],
-      [last]: [
-        {
-          runId: last,
-          result: 'completed',
-          durationMs: 0,
-          inputTokens: null,
-          outputTokens: null,
-          costUSD: null,
-          interventions: [],
-          limits: []
-        }
-      ]
+      [runId]: { ...native, sessionId },
+      [id]: {
+        runId: id,
+        result: 'failed',
+        durationMs: 31,
+        inputTokens: 12,
+        outputTokens: 0,
+        costUSD: null,
+        interventions: [],
+        limits: []
+      },
+      [last]: {
+        runId: last,
+        result: 'completed',
+        durationMs: 0,
+        inputTokens: null,
+        outputTokens: null,
+        costUSD: null,
+        interventions: [],
+        limits: []
+      }
     }
   })
   expect(JSON.stringify(read)).not.toContain(secret)
@@ -251,7 +247,23 @@ it('speichert auch ohne Statusänderung, verwirft freie Kennungen und vergisst d
   book.evaluate(id, { ...item, runId: secret })
   await Promise.resolve()
   const read = file.read()
-  expect(read.ok && read.value?.['runJournal']).toEqual({ [root]: { [id]: [item] } })
+  expect(read.ok && read.value?.['runJournal']).toEqual({ [root]: { [runId]: { ...item, sessionId: id } } })
+  const row = book.get(id)!
+  expect(book.evaluations(row)).toStrictEqual([item])
+  // Vor E368 stand je Session eine Liste im Profil.
+  vi.spyOn(file, 'read').mockReturnValueOnce({
+    ok: true,
+    value: { format: 1, runJournal: { [root]: { [id]: [item] } } }
+  })
+  expect(book.evaluations(row)).toStrictEqual([item])
+  const second = { ...item, runId: '4c552416-b67f-4f66-9964-1e287be19536', result: 'completed' as const }
+  book.evaluate(id, second)
+  book.shutdown()
+  const updated = file.read()
+  expect(updated.ok && updated.value?.['runJournal']).toEqual({
+    [root]: { [runId]: { ...item, sessionId: id }, [second.runId]: { ...second, sessionId: id } }
+  })
+  expect(book.evaluations(row)).toStrictEqual([item, second])
   book.forgetRuns(id)
   book.shutdown()
   const after = file.read()
@@ -288,18 +300,16 @@ it('trägt den Abbruch eines Einzelturns erst nach dem nachgewiesenen Prozessend
   const after = file.read()
   expect(after.ok && after.value?.['runJournal']).toEqual({
     [root]: {
-      [id]: [
-        {
-          runId: id,
-          result: 'unknown',
-          durationMs: null,
-          inputTokens: null,
-          outputTokens: null,
-          costUSD: null,
-          interventions: [],
-          limits: []
-        }
-      ]
+      [id]: {
+        runId: id,
+        result: 'unknown',
+        durationMs: null,
+        inputTokens: null,
+        outputTokens: null,
+        costUSD: null,
+        interventions: [],
+        limits: []
+      }
     }
   })
 })

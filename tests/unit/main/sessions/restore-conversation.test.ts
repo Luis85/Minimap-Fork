@@ -71,18 +71,17 @@ it('wertet den beim Neustart erkannten Verlust mit der letzten Messung genau ein
   expect(evaluate).toHaveBeenCalledOnce()
   expect(next.journal()).toEqual({
     [root]: {
-      [sessionId]: [
-        {
-          runId,
-          result: 'unknown',
-          inputTokens: 0,
-          outputTokens: 5,
-          costUSD: null,
-          durationMs: null,
-          interventions: [],
-          limits: []
-        }
-      ]
+      [runId]: {
+        sessionId,
+        runId,
+        result: 'unknown',
+        inputTokens: 0,
+        outputTokens: 5,
+        costUSD: null,
+        durationMs: null,
+        interventions: [],
+        limits: []
+      }
     }
   })
   next.dispose()
@@ -108,11 +107,13 @@ it('behält bestätigte Auswertungen und entfernt nur den erfolgreich gelöschte
   const b = await first.begin()
   await a.item.close()
   await b.item.close()
+  const firstRun = a.item.snapshot.lastRun!.runId
+  const secondRun = b.item.snapshot.lastRun!.runId
   const before = first.journal()
   expect(before).toMatchObject({
     [root]: {
-      [a.sessionId]: [{ result: 'completed' }],
-      [b.sessionId]: [{ result: 'completed' }]
+      [firstRun]: { sessionId: a.sessionId, runId: firstRun, result: 'completed' },
+      [secondRun]: { sessionId: b.sessionId, runId: secondRun, result: 'completed' }
     }
   })
   first.dispose()
@@ -125,6 +126,8 @@ it('behält bestätigte Auswertungen und entfernt nur den erfolgreich gelöschte
   expect(next.registry.deleteHistory(root, a.sessionId)).toEqual({ reason: 'storage' })
   expect(next.journal()).toEqual(before)
   expect(next.registry.deleteHistory(root, a.sessionId)).toEqual({ value: true })
-  expect(next.journal()).toEqual({ [root]: { [b.sessionId]: [expect.objectContaining({ result: 'completed' })] } })
+  expect(next.journal()).toEqual({
+    [root]: { [secondRun]: expect.objectContaining({ sessionId: b.sessionId, runId: secondRun, result: 'completed' }) }
+  })
   next.dispose()
 })

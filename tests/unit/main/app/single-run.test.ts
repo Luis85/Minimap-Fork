@@ -230,6 +230,17 @@ it('bewahrt Teilmessungen eines Claude-Einzelturns genau einmal im Laufjournal',
   book.dispose()
   const saved = file.read()
   expect(saved.ok && saved.value?.['runJournal']).toEqual({
-    [cwd]: { [id]: [expect.objectContaining({ runId: id, inputTokens: null, outputTokens: 0, costUSD: 0.02 })] }
+    [cwd]: {
+      [id]: {
+        runId: id,
+        result: 'completed',
+        durationMs: expect.any(Number),
+        inputTokens: null,
+        outputTokens: 0,
+        costUSD: 0.02,
+        interventions: [],
+        limits: []
+      }
+    }
   })
 })

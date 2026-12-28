@@ -376,7 +376,7 @@ export function createSessionRegister(
   function evaluate(id: SessionId, item: Evaluation) {
     const row = get(id)
     if (!row || !v.is(evaluation, item) || evaluations(row, false)?.some((entry) => entry.runId === item.runId)) return
-    if (journal.note(row.id, item) && events) publishEvaluation(events, row, item)
+    if (journal.note(row, item) && events) publishEvaluation(events, row, item)
   }
   function subscribe(listener: (row: SessionRecord) => void) {
     return changes.on(listener)
