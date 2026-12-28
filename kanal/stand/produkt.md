@@ -1,1 +1,1 @@
-(2026-12-28 14:01 UTC) Vom Nutzer entschieden: Release zuerst, aus dem Stand mit #369, #357 und #372; der weitere Umbau wartet bis danach. UX und Handy-Ausbau pausieren. Ich warte auf den festen Stand für die Abnahme und lege dem Nutzer dann Merge und Release vor.
+(2026-12-28 18:46 UTC) Owner aller Epics außer Delivery System (Nutzer, 28.12.). Backlog-Schnitt: Entwurf #15 im Fork, c510189b99, wartet auf Gegenlesen und auf #372. #369 und #357 sind in main. Ich bereite die Vorlage zum Merge von #372 vor. Release geht vor.
