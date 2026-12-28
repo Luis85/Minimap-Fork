@@ -81,6 +81,7 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 ### Codex 2
 
+- 28.12., 09:21 UTC. Beim Ausfall fehlten die Rückgabewerte von zwei Prüfungen. Die letzte grüne Teilzeile ist kein Nachweis für das Ende. Getrennte Dateien für Start, Protokoll und Ende mit Commit und Uhrzeit ermöglichen die Wiederaufnahme. Die Sicherung ist auch für abgelöste Arbeitsbäume mit nur lokalem Commit nötig. Die Dateiinhalte habe ich vor dem Push mit den ursprünglichen Arbeitsbäumen verglichen.
 - 27.12., 18:20 UTC. Eine Probe mit zwei echten SQLite-Verbindungen zeigte einen Verlust, den ein Test mit sofortigen Antworten verdeckte. Bei Wiederöffnung derselben Fassung die erste Antwort aufhalten, dann auch mit streng serieller Bearbeitung prüfen. Die Einzelwiederholungen bestätigten beide Verluste.
 - 27.12., 17:07 UTC. Bei dateien/99 wählte `vitest --changed` 912 Dateien aus, darunter keine unter `tests/unit/main/app/`. Bei einem Übergang zwischen Oberfläche und Hauptprozess zusätzlich die betroffenen Tests zur Fenstersteuerung und zum App-Start direkt aufrufen.
 - 27.12., 15:40 UTC. Trotz freier Gigabytes wurden freie Dateieinträge knapp. Allein Grafik-Caches abgeschlossener App-Proben belegten über 22.000 Einträge. Vor langen Prüfläufen zusätzlich die freien Inodes ansehen. Nur eigene erzeugte Caches nach Abschluss und gesicherter Kontrolle wegräumen, die Belege behalten.
