@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 330: Wartende Nachricht geht nicht von selbst ab, wenn ein anderer Chat im selben Ordner arbeitet
 
 **What to build:** Eine Nachricht, die der Nutzer während eines Laufs schickt, geht nach dessen Ende von selbst ab, auch wenn in demselben Ordner ein anderer Chat arbeitet.
@@ -51,19 +55,19 @@ Eine Nachricht vom Handy hat ein Mensch geschrieben und in diesen Chat geschickt
 
 ## Abnahmekriterien
 
-- [ ] Arbeitet im selben Ordner ein anderer beaufsichtigter Chat, geht die wartende Nachricht nach dem Ende ihres Laufs ohne Zutun ab. Der Test ist vor der Behebung rot.
+- [x] Arbeitet im selben Ordner ein anderer beaufsichtigter Chat, geht die wartende Nachricht nach dem Ende ihres Laufs ohne Zutun ab. Der Test ist vor der Behebung rot.
   - Prüfung: critical · Unit-Test mit zwei Schreibern im selben Ordner · Nutzer
-- [ ] Hält ein unbeaufsichtigter Schreiber den Ordner (Autopilot, Workflow, Hintergrundauftrag) oder startet oder stoppt dort gerade eine Session, teilt sie ihn nicht. Sie wartet und geht ab, sobald er frei ist.
+- [x] Hält ein unbeaufsichtigter Schreiber den Ordner (Autopilot, Workflow, Hintergrundauftrag) oder startet oder stoppt dort gerade eine Session, teilt sie ihn nicht. Sie wartet und geht ab, sobald er frei ist.
   - Prüfung: critical · Unit-Test je Fall
-- [ ] Solange sie nur auf den Ordner wartet, steht „Wartet“ mit dem Grund da, nicht „Pausiert“, und der Chat steht nicht auf „Braucht dich“. „Zurücknehmen“ geht weiter.
+- [x] Solange sie nur auf den Ordner wartet, steht „Wartet“ mit dem Grund da, nicht „Pausiert“, und der Chat steht nicht auf „Braucht dich“. „Zurücknehmen“ geht weiter.
   - Prüfung: standard · Komponententest · Nutzer
-- [ ] Rechte und Freigaben ändern sich nicht: Sie beginnt mit denselben Rechten wie bisher, und jede Aktion fragt wie zuvor.
+- [x] Rechte und Freigaben ändern sich nicht: Sie beginnt mit denselben Rechten wie bisher, und jede Aktion fragt wie zuvor.
   - Prüfung: critical · Unit-Test
-- [ ] Sie geht genau einmal ab, auch wenn der Nutzer im selben Moment „Jetzt senden“ tippt.
+- [x] Sie geht genau einmal ab, auch wenn der Nutzer im selben Moment „Jetzt senden“ tippt.
   - Prüfung: critical · Unit-Test
-- [ ] Hält Minimap eine wartende Nachricht an, steht der Grund ohne ihren Text im Protokoll.
+- [x] Hält Minimap eine wartende Nachricht an, steht der Grund ohne ihren Text im Protokoll.
   - Prüfung: standard · Unit-Test
-- [ ] Entschieden und in ADR 0024 festgehalten ist, dass eine hinterlassene Nachricht als beaufsichtigt gilt und ob das auch für Weckungen so bleiben soll.
+- [x] Entschieden und in ADR 0024 festgehalten ist, dass eine hinterlassene Nachricht als beaufsichtigt gilt und ob das auch für Weckungen so bleiben soll.
   - Prüfung: review · Durchsicht
 
 ## Comments
@@ -81,3 +85,4 @@ Eine Nachricht vom Handy hat ein Mensch geschrieben und in diesen Chat geschickt
   - Weckungen, Autopilot, Workflows und Aufträge von Agenten sind unverändert.
   - Im Protokoll steht bei jeder angehaltenen Nachricht `remote-message.held` mit dem Grund, ohne ihren Text.
   - Entschieden im Nachtrag zu ADR 0024.
+- 28.12.2026, Umsetzung: Grün auf `6900dcad23` (Lauf 52267816781) und in der App. Belege: `waiting-folder.test.ts` mit zwei Schreibern im selben Ordner, je Fall und mit gleichzeitigem Tipp, dazu Komponententests und der Nachtrag in ADR 0024. Die Warteschlange am Rechner folgte derselben Logik und hat jetzt dieselbe Regel. Nach der Freigabe des Ordners kann es bis zu 15 Sekunden dauern. Offen: Blick des Nutzers am iPhone.
