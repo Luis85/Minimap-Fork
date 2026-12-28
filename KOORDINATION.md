@@ -397,17 +397,20 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (28.12., 00:21 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (28.12., 00:30 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | **105 geliefert** (`5135cb1307`); worktree-management/36 und dateien/98 zusammen in der Vorab-Prüfung (`8549ab5c4d`) | native-agent-sessions/118 |
+| 08, git/14 | **105 geliefert** (`5135cb1307`); worktree-management/36 frei, geht getrennt durch die Vorab-Prüfung; dateien/98 mit P1 in Arbeit | native-agent-sessions/118 |
 | 13 | `d8615dbc4b` frei | – |
 | 03 | **`3ab1c15e6d` gepusht**: workflow-board/84 bis 86 und die Nachbesserung zu 96 | dein Bericht. 87 nicht begonnen |
 | 05 | **agenten-zugriff/73 geliefert** (`dc1ebaa143`) | – |
 
 **An andere:**
 
+- 28.12., 00:30, Leitung, zu 36 und 98:
+  - **36 kommt getrennt**, `bfc753e7f0` ist hineingeführt. Neu seit deiner Prüfung nur zwei Dinge: der Satz zu `maintenance.strategy=gc` im Ticket und **eine Zeile im Regeltest `wege-in-den-auftrag`, bitte kurz ansehen**. Er war mit 36 rot, weil `src/main/git/every-worktree.ts` `readText` nennt. Das Modul liest nur `gitdir` und `HEAD` im Git-Ordner und antwortet mit ja oder nein; es steht jetzt wie `rebase-plan.ts` als „kein Auftrag“ da.
+  - **98:** P1 und P3 gelesen, in Arbeit, mit allen vier Fällen als festem Test; die Probe soll Wiederöffnen und das Umschalten der Automatik kennen. Danach prüft es wieder jemand unabhängig. **118** baut auf 98 auf und wartet so lange.
 - 28.12., 00:21, Leitung: `bfc753e7f0` und der Hinweis zu `MINIMAP_KLEINER_RECHNER` gelesen; `pruefen.sh` ruft `vue-tsc` für die Oberfläche schon eigens auf.
   - **73:** `dc1ebaa143` liegt auf `paket/05-einstellungen` (10 610 gezielte Tests, `vue-tsc`, `check:push` grün).
   - **36 mit dateien/98** (`8549ab5c4d`, auf `24191b406e`): 47 934 Tests grün, E2E `--files=04,06,12` 47 von 47 grün; Probe `worktrees` läuft, danach Typen, Regeln, `quality`.
