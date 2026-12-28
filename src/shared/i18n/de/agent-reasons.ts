@@ -120,6 +120,8 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'too-many-subscriptions': 'zu viele Abos',
   'too-soon': 'frühestens nach 5 Minuten',
   'too-late': 'spätestens nach 24 Stunden',
+  'already-recording': 'eine Aufzeichnung läuft schon',
+  'no-recording': 'keine Aufzeichnung da',
   'already-scheduled': 'schon eine Wiedervorlage offen',
   'output-limit': 'Ausgabe zu groß',
   conflict: 'Konflikt',

@@ -8,11 +8,13 @@
  *   nie Inhalte oder Pfade. Ist die Liste leer, war es Arbeit, die noch niemand benennt.
  *
  * Er misst mit einem Zeitgeber: Kommt der zu spät dran, war der Thread so lange belegt. Vorgänge benennen Router, Tor der
- * Agenten-API und Zusammenbau (`named`); die Fachmodule wissen nichts davon.
+ * Agenten-API und Zusammenbau (`named`); die Fachmodule wissen nichts davon. Aus denselben Vorgängen entsteht die
+ * Aufzeichnung (`recording`, remote-control/361), solange jemand eine gestartet hat.
  */
 import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
 import { rateLimit } from './rate-limit'
+import { createRecording, type EndedWork } from './recording'
 import type { MethodOf } from './request-context'
 
 const BEAT_MS = 250
@@ -24,45 +26,78 @@ const ASLEEP_SHARE = 0.01
 const MOST_NAMES = 5
 const LINES_PER_MINUTE = 10
 
-interface Work {
-  name: string
-  /** Bis zur Rückgabe am Stück, bei einem Promise also bis zu seinem ersten Warten. */
-  atOnce: number
-}
+/** `atOnce`: bis zur Rückgabe am Stück, bei einem Promise also bis zu seinem ersten Warten. */
+type Work = Omit<EndedWork, 'failed'>
 
 const processClock = {
   now: () => performance.now(),
   cpuMs() {
     const { user, system } = process.cpuUsage()
     return (user + system) / 1_000
+  },
+  /** Rechenzeit nur des Hauptthreads. */
+  threadMs() {
+    const { user, system } = process.threadCpuUsage()
+    return (user + system) / 1_000
   }
 }
+
+/** Endete ein Vorgang mit einem Grund statt einem Wert? Ergebnisse nennen ihn als `reason` oder `ok: false`. */
+const refused = (result: unknown): boolean =>
+  typeof result === 'object' && result !== null && ('reason' in result || ('ok' in result && result.ok === false))
 
 export function createMainThreadWatch(log: Pick<Logger, 'warn'>, clock = processClock) {
   const running = new Set<Work>()
   /** Was seit dem letzten Schlag endete. */
   let ended: Work[] = []
   const limit = rateLimit(LINES_PER_MINUTE, 60_000)
+  const recording = createRecording(clock, () => running)
+  /** Wie viele benannte Vorgänge gerade ineinander am Stück laufen. */
+  let depth = 0
 
   function during<T>(name: string, run: () => T): T {
-    const work: Work = { name, atOnce: 0 }
     const began = clock.now()
-    const end = () => {
-      if (running.delete(work)) ended.push(work)
+    const work: Work = { name, began, atOnce: 0, nested: depth > 0 }
+    const end = (failed: boolean) => {
+      if (!running.delete(work)) return
+      ended.push(work)
+      recording.add({ ...work, failed })
     }
     running.add(work)
+    const returned = () => {
+      depth--
+      work.atOnce = clock.now() - began
+    }
+    depth++
     let result: T
     try {
       result = run()
     } catch (error) {
-      end()
+      returned()
+      end(true)
       throw error
-    } finally {
-      work.atOnce = clock.now() - began
     }
-    if (result instanceof Promise) result.then(end, end)
-    else end()
+    returned()
+    if (result instanceof Promise)
+      result.then(
+        (value) => end(refused(value)),
+        () => end(true)
+      )
+    else end(refused(result))
     return result
+  }
+
+  /** Das Teil, dessen genannte Methoden als Vorgang mit diesem Namen laufen. Alles andere bleibt, wie es ist. */
+  function named<T extends object>(part: T, methods: Partial<Record<MethodOf<T>, string>>): T {
+    const watched: T = { ...part }
+    for (const [method, name] of Object.entries<string | undefined>(methods)) {
+      const original: unknown = Reflect.get(part, method)
+      if (typeof original !== 'function' || name === undefined) continue
+      Object.assign(watched, {
+        [method]: (...args: unknown[]): unknown => during(name, () => Reflect.apply(original, part, args))
+      })
+    }
+    return watched
   }
 
   /** Die Namen der Vorgänge seit dem letzten Schlag, jeder einmal. */
@@ -72,7 +107,9 @@ export function createMainThreadWatch(log: Pick<Logger, 'warn'>, clock = process
   }
 
   function report(ms: number, cpuMs: number): void {
-    if (ms <= BLOCKED_MS || (ms >= ASLEEP_MS && cpuMs < ms * ASLEEP_SHARE)) return
+    if (ms >= ASLEEP_MS && cpuMs < ms * ASLEEP_SHARE) return
+    recording.beat(ms - BEAT_MS, names)
+    if (ms <= BLOCKED_MS) return
     const { allowed, droppedBefore } = limit.take(clock.now())
     if (!allowed) return
     log.warn('main-thread.blocked', {
@@ -86,17 +123,13 @@ export function createMainThreadWatch(log: Pick<Logger, 'warn'>, clock = process
   return {
     /** Führt `run` als Vorgang `name` aus und gibt das Ergebnis unverändert weiter; ein Promise zählt bis zu seinem Ende. */
     during,
-    /** Das Teil, dessen genannte Methoden als Vorgang mit diesem Namen laufen. Alles andere bleibt, wie es ist. */
-    named<T extends object>(part: T, methods: Partial<Record<MethodOf<T>, string>>): T {
-      const watched: T = { ...part }
-      for (const [method, name] of Object.entries<string | undefined>(methods)) {
-        const original: unknown = Reflect.get(part, method)
-        if (typeof original !== 'function' || name === undefined) continue
-        Object.assign(watched, {
-          [method]: (...args: unknown[]): unknown => during(name, () => Reflect.apply(original, part, args))
-        })
-      }
-      return watched
+    /** Die Aufzeichnung für die Agenten-API. */
+    recording: { start: recording.start, stop: recording.stop, read: recording.read },
+    named,
+    /** Das Teil, dessen Methoden alle als Vorgang `<bereich>.<methode>` laufen, etwa jeder Aufruf von Git. */
+    namedAll<T extends object>(part: T, area: string): T {
+      const names = Object.keys(part).map((method) => [method, `${area}.${method}`])
+      return named<T>(part, Object.fromEntries(names))
     },
     start(): Disposable {
       let at = clock.now()

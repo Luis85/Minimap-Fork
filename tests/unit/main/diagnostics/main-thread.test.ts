@@ -10,7 +10,7 @@ function setup() {
   let cpu = 0
   const lines: Line[] = []
   const log = { warn: (operation: string, details: Record<string, unknown>) => void lines.push({ operation, details }) }
-  const watch = createMainThreadWatch(log, { now: () => now, cpuMs: () => cpu })
+  const watch = createMainThreadWatch(log, { now: () => now, cpuMs: () => cpu, threadMs: () => cpu })
   const pass = (ms: number) => {
     for (let gone = 0; gone < ms; gone += 250) {
       now += 250

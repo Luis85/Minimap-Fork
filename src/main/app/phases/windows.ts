@@ -206,6 +206,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       shownFiles: windows.shownFiles,
       core: {
         appVersion: () => appFiles.info().version,
+        recording: base.mainThread.recording,
         windowOpen: () => windows.hasOpenWindow(),
         openEnvironments: () => late.get('opener').openEnvironments()
       },

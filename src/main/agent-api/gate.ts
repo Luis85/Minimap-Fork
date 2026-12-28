@@ -225,6 +225,9 @@ type Go<Op extends AgentOperation, Answer> = (
   passage: Passage
 ) => Promise<Answer | Refused>
 
+/** Der Name eines Vorgangs für Protokoll und Aufzeichnung; Anfragen vom Handy stehen für sich (remote-control/361). */
+const workName = ({ id }: AgentOperation, { kind }: Caller) => (kind === 'device' ? `phone:${id}` : id)
+
 export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<C>) {
   // Je Kennung der Handler ihrer Operation (`OperationHandlers`); hier zählt nur die Kennung.
   const kernel = parts.handlers as Readonly<Record<string, AnyOperationHandler | undefined>>
@@ -341,7 +344,9 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const done = new AbortController()
     const answer = await whileOn(operation.id, request, async (until) => {
       const further = onwardOf(operation, request.caller, AbortSignal.any([until, done.signal]))
-      return during(operation.id, () => handler.run({ ...request, ...further, signal: until, scope }))
+      return during(workName(operation, request.caller), () =>
+        handler.run({ ...request, ...further, signal: until, scope })
+      )
     }).finally(() => done.abort())
     if ('reason' in answer) return answer
     const value = v.safeParse(operation.output, answer.value)
@@ -362,6 +367,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     return openStream<Refused>({
       operation,
       signal,
+      timed: (read) => during(workName(operation, caller), read),
       bufferBytes: parts.streamBufferBytes ?? STREAM_BUFFER_BYTES,
       // Die Grenze gilt der Leitung zu einem Agenten; das Fenster zeigt auch ein Board, das größer ist.
       snapshotBytes: hasHolder(caller) || caller.kind === 'device' ? MCP_REPLY_MAX_BYTES : undefined,

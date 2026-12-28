@@ -73,6 +73,7 @@ import { chatRename } from './operations/name-your-own-chat'
 import { chatSchedule, chatScheduled, chatUnschedule } from './operations/schedule-your-own-chat'
 import { chatSubscribe, chatSubscriptions, chatUnsubscribe } from './operations/wake-your-own-chat'
 import { eventsSubscribe } from './operations/follow-what-happens'
+import { coreRecording, coreStartRecording, coreStopRecording } from './operations/record-performance'
 import { coreStatus } from './operations/see-how-the-core-is'
 import { viewCapture, viewShow, viewWindows } from './operations/see-what-the-human-sees'
 import { accessJournal } from './operations/see-who-has-access'
@@ -250,6 +251,9 @@ export const KERNEL_OPERATIONS = [
   chatRequestPages,
   chatLinks,
   coreStatus,
+  coreStartRecording,
+  coreStopRecording,
+  coreRecording,
   catalogList,
   catalogDescribe,
   boardShow,

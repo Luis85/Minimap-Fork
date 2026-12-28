@@ -113,6 +113,8 @@ export const agentReasons: Messages['agentReasons'] = {
   'too-many-subscriptions': 'too many subscriptions',
   'too-soon': 'after 5 minutes at the earliest',
   'too-late': 'after 24 hours at the latest',
+  'already-recording': 'a recording is already running',
+  'no-recording': 'no recording',
   'already-scheduled': 'already waiting to wake once',
   'output-limit': 'output too large',
   conflict: 'conflict',

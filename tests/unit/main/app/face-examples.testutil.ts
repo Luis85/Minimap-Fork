@@ -101,6 +101,9 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
     { unlink: { kind: 'epic', id: 'handy' } }
   ],
   'core.status': [{}],
+  'core.start-recording': [{}, { minutes: 3 }],
+  'core.stop-recording': [{}],
+  'core.recording': [{}],
   'catalog.list': [{}],
   'catalog.describe': [{ operation: 'view.show' }, { operation: 'catalog.describe' }],
   'board.show': [{}, { feature: 'alpha' }],

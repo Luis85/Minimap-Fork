@@ -102,7 +102,10 @@ interface AgentApiSources {
   /** Was ein Fenster vor und nach einer Aufnahme zeigt (`AppWindows.shownFiles`, agenten-zugriff/65). */
   shownFiles?: Parameters<typeof composeAgentApi>[0]['shownFiles']
   /** Fassung der App, Fenster und offene Umgebungen, für `core.status` (agenten-zugriff/34, 47). */
-  core: Pick<Parameters<typeof composeAgentApi>[0]['core'], 'appVersion' | 'windowOpen' | 'openEnvironments'>
+  core: Pick<
+    Parameters<typeof composeAgentApi>[0]['core'],
+    'appVersion' | 'windowOpen' | 'openEnvironments' | 'recording'
+  >
   /**
    * Öffnet den Ordner eines Client-Tokens ohne Fenster (`EnvironmentOpener.openWithoutWindow`); nur bei `minimap serve`.
    * Mit Fenstern öffnet ihn der Nutzer, und ein Aufruf antwortet auch ohne.

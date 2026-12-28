@@ -52,6 +52,7 @@ import { workflowSkillHandlers, type WorkflowSkillHandlerParts } from './workflo
 import { workflowWritingHandlers, type WorkflowWritingHandlerParts } from './workflows/writing-handlers'
 import { workflowRightsHandlers } from './workflows/rights-handlers'
 import type { WorkflowRunHandlerParts } from './workflows/ask-runs'
+import { recordingHandlers } from './core/recording-handlers'
 import { workflowRunHandlers } from './workflows/run-handlers'
 import { workflowStartHandlers } from './workflows/start-handlers'
 import { workflowSteerHandlers } from './workflows/steer-handlers'
@@ -123,6 +124,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...autopilotHandlers(parts.autopilots),
       ...ownChatHandlers(parts.chats),
       ...coreHandlers(parts),
+      ...recordingHandlers(parts),
       ...catalogHandlers(parts),
       ...boardHandlers(parts),
       ...boardChangeHandlers(parts),
