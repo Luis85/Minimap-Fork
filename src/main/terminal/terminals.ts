@@ -123,13 +123,7 @@ export function createTerminals({
     const own = ended && runtimes.get(ended.pty)
     if (ended && own) events?.publish('terminal.ended', endedPayload(own, ended.exit))
     for (const effect of step.effects) {
-      if (effect.kind === 'replay' && viewer) {
-        const own = runtimes.get(effect.pty)
-        if (own?.direct) {
-          own.owner = viewer
-          if (own.tab !== viewer.id) delete own.tab
-        }
-      }
+      if (effect.kind === 'replay' && viewer) showDirect(runtimes.get(effect.pty), viewer)
       ;(perform[effect.kind] as (effect: AccessEffect, spawn?: Spawn) => void)(effect, spawn)
     }
     forgetUnknown(runtimes, state.terminals)
@@ -502,4 +496,11 @@ export function createTerminals({
     /** Wohin „Zeigen“ im Systemmonitor für dieses Terminal führt. */
     terminalToShow: (terminalId: TerminalId) => terminalToShowOf(state.terminals, runtimes, terminalId)
   }
+}
+
+/** Die Ausgabe der gehaltenen PTY gehört ab dem Replay dem neuen Fenster. */
+function showDirect(runtime: Runtime | undefined, viewer: WindowConnection) {
+  if (!runtime?.direct) return
+  runtime.owner = viewer
+  if (runtime.tab !== viewer.id) delete runtime.tab
 }

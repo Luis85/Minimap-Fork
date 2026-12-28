@@ -61,39 +61,12 @@ export function withDirectSessions(
     }
     if (seen.has(row.id)) continue
     seen.add(row.id)
-    if (row.lifecycle === 'unclear') {
-      listed.push({ ...item, id: row.id, archived: false, unclear: true, location: undefined, status: undefined })
-      continue
-    }
-    // Ein Transkript kann vor der PTY „beendet“ melden. Die laufende PTY bleibt erreichbar.
-    listed.push({
-      ...item,
-      id: row.id,
-      archived: false,
-      status: item.status && item.status !== 'ended' ? item.status : 'running',
-      location: 'app',
-      detached: row.lifecycle === 'detached' ? true : undefined
-    })
+    listed.push(withTranscript(item, row))
   }
   const missing: Session[] = []
   for (const row of active.values()) {
     if (seen.has(row.id)) continue
-    missing.push({
-      id: row.id,
-      kind: 'terminal',
-      providerId: row.backend.provider,
-      cwd: row.place.cwd,
-      worktree:
-        worktreeRootOf(row.place.cwd, rootsOf?.(row.place.environment) ?? [], pathPlatform) ?? row.place.worktree,
-      title: directTitle(row),
-      archived: false,
-      lastActivity: row.updatedAt,
-      ...(row.lifecycle === 'unclear'
-        ? { unclear: true as const }
-        : { status: 'running' as const, location: 'app' as const }),
-      origin: 'app',
-      ...(row.lifecycle === 'detached' && { detached: true })
-    })
+    missing.push(withoutTranscript(row, rootsOf?.(row.place.environment) ?? []))
   }
   return [...missing, ...listed]
 }
@@ -115,4 +88,35 @@ export function unlistedDirectWriter(
     if (row.lifecycle === 'unclear') return !!row.writer
     return !listed.has(row.id) && visibleDirect(row, root)
   })
+}
+
+function withTranscript(item: Session, row: SessionRecord): Session {
+  const common = { ...item, id: row.id, archived: false, title: item.title || directTitle(row) }
+  if (row.lifecycle === 'unclear')
+    return { ...common, unclear: true, location: undefined, status: undefined, detached: undefined }
+  // Ein Transkript kann vor der PTY „beendet“ melden. Die laufende PTY bleibt erreichbar.
+  return {
+    ...common,
+    status: item.status && item.status !== 'ended' ? item.status : 'running',
+    location: 'app',
+    detached: row.lifecycle === 'detached' ? true : undefined
+  }
+}
+
+function withoutTranscript(row: SessionRecord, roots: readonly string[]): Session {
+  return {
+    id: row.id,
+    kind: 'terminal',
+    providerId: row.backend.provider,
+    cwd: row.place.cwd,
+    worktree: worktreeRootOf(row.place.cwd, roots, pathPlatform) ?? row.place.worktree,
+    title: directTitle(row),
+    archived: false,
+    lastActivity: row.updatedAt,
+    ...(row.lifecycle === 'unclear'
+      ? { unclear: true as const }
+      : { status: 'running' as const, location: 'app' as const }),
+    origin: 'app',
+    ...(row.lifecycle === 'detached' && { detached: true })
+  }
 }

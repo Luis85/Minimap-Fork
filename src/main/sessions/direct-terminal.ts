@@ -91,8 +91,8 @@ export async function startDirect(
   const root = !page.isClosed() && registry.environmentOf(page)?.path
   if (!root) return { reason: 'no-environment' }
   const scope = scopeOf(page)
-  const terminal = direct?.providers.resolve(input.instanceId)?.terminal
-  if (!scope.alive || !direct || terminal?.strategy !== 'direct' || terminal.sessions) return unavailable
+  const terminal = shellBackend(direct, input)
+  if (!scope.alive || !direct || !terminal) return unavailable
   const choose = destination(parts, root, input, handoff)
   const cwd = await choose().catch(() => undefined)
   if (!cwd) return missing
@@ -163,4 +163,10 @@ export async function startDirect(
       lease.release(true)
     }
   }
+}
+
+/** Anbieter mit eigenen Gesprächen laufen über den Session-Dialog. */
+function shellBackend(direct: DirectParts | undefined, input: Input) {
+  const terminal = direct?.providers.resolve(input.instanceId)?.terminal
+  return terminal?.strategy === 'direct' && !terminal.sessions ? terminal : undefined
 }
