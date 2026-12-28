@@ -368,7 +368,8 @@ describe('eine eigene Zeile, die diese Fassung nicht lesen könnte', () => {
     const book = createSessionRegister(file, { error })
     const { id } = book.start({ ...input, handle: sid('kaputt') })
     const reservation = createSessionOwnership(book).reserve(id, 'test')!
-    book.change(id, { createdAt: Number.NaN, ...patch })
+    // `change` nimmt solche Werte nicht an; hier stehen sie für einen Fehler, den niemand vorhersah.
+    book.change(id, { createdAt: Number.NaN, ...patch } as never)
     await settle()
     return { id, book, rows, open, error, reservation }
   }
@@ -389,7 +390,7 @@ describe('eine eigene Zeile, die diese Fassung nicht lesen könnte', () => {
 
   it('steht wieder ganz in der Datei, sobald sie lesbar ist', async () => {
     const { id, book, rows } = await broken({})
-    book.change(id, { createdAt: 5, title: 'Wieder gut' })
+    book.change(id, { createdAt: 5, title: 'Wieder gut' } as never)
     await settle()
     expect(rows()).toMatchObject([{ id, title: 'Wieder gut', createdAt: 5, writer: { by: 'test' } }])
   })
