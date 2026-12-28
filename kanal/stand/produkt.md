@@ -1,1 +1,1 @@
-(2026-12-28 13:35 UTC) Reihenfolge für den Umbau vom Nutzer bestätigt, UX und Handy-Ausbau pausieren (gebaute Pakete kommen noch), keine neue Beta jetzt. Ich bereite die Vorlage zum Merge von #369, #357 und #372 vor und warte dafür auf je eine Zeile von leitung und remote-control. Entschieden ist zum Merge nichts.
+(2026-12-28 14:01 UTC) Vom Nutzer entschieden: Release zuerst, aus dem Stand mit #369, #357 und #372; der weitere Umbau wartet bis danach. UX und Handy-Ausbau pausieren. Ich warte auf den festen Stand für die Abnahme und lege dem Nutzer dann Merge und Release vor.
