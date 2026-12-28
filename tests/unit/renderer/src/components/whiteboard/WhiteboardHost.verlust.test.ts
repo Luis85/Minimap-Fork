@@ -171,6 +171,48 @@ describe('Whiteboard: laufendes Speichern', () => {
     expect(problem()).toBe(true)
   })
 
+  it.each(['Rückgängig', 'Verwerfen', 'Verwerfen während der Fensterfrage'])(
+    'nach Schließen des Namensdialogs und „%s“ wartet das Fenster weiter auf die Datei',
+    async (choice) => {
+      const slow = slowSaves()
+      const host = await withFiles({}, { save: slow.save })
+      host.store.openBlank()
+      await host.settle()
+      await host.drag([0, 0], [75, 75])
+      await host.press('s', save)
+      await host.wrapper.get('dialog form').trigger('submit')
+      expect(slow.requests).toHaveLength(1)
+      const early = choice === 'Verwerfen während der Fensterfrage' ? host.leaveWindow() : undefined
+      await host.settle()
+      await host.wrapper.get('dialog button.close').trigger('click')
+      await host.settle()
+      if (choice === 'Rückgängig') {
+        await host.press('z', save)
+        expect(host.strokes()).toHaveLength(0)
+      } else {
+        await host.button('Whiteboard schließen').trigger('click')
+        await host.settle()
+        await host.answer('discard')
+        expect(host.store.shown).toBe(false)
+        host.wrapper.unmount()
+      }
+      host.api.emit('app.unsavedQuestion', 7)
+      expect(host.api.app.answerUnsaved).toHaveBeenCalledWith({ requestId: 7, unsaved: true })
+      const allowed = early ?? host.leaveWindow()
+      await host.settle()
+      expect(allowed()).toEqual([])
+      expect(host.editing.asking).toBeUndefined()
+      await slow.finish(early ? { reason: 'no-space' } : entry('Skizze'))
+      // „Rückgängig“ hat den Strich auf der Fläche entfernt, in der Datei steht er noch.
+      if (choice === 'Rückgängig') {
+        expect(host.word()).toBe('Nicht gespeichert')
+        await host.answer('cancel')
+      }
+      expect(allowed()).toEqual([choice !== 'Rückgängig'])
+      expect(slow.requests).toHaveLength(1)
+    }
+  )
+
   it('eine späte Antwort landet nicht auf einem neuen leeren Whiteboard', async () => {
     const slow = slowSaves()
     const { store, drag, press, wrapper, word } = await withFiles({}, { save: slow.save })

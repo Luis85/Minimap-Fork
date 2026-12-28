@@ -63,8 +63,18 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
   const environments = useEnvironmentStore()
   const running = new Map<Drawing, Attempt>()
 
+  // Schließt der Nutzer den Namensdialog, endet dessen Auftrag sofort. Das Anlegen der Datei läuft weiter,
+  // auch wenn danach die Fläche schließt oder der letzte Strich zurückgenommen wird.
+  const creating = new Set<Promise<WhiteboardReason | undefined>>()
+  function write(drawing: Drawing, target: Target): Promise<WhiteboardReason | undefined> {
+    const operation = writeBoard(drawing, target)
+    if (target.kind !== 'new') return operation
+    creating.add(operation)
+    return operation.finally(() => creating.delete(operation))
+  }
+
   /** Schreibt die Zeichnung, wie sie jetzt ist. `undefined`: Sie steht in der Datei; sonst merkt sie sich den Grund. */
-  async function write(drawing: Drawing, target: Target): Promise<WhiteboardReason | undefined> {
+  async function writeBoard(drawing: Drawing, target: Target): Promise<WhiteboardReason | undefined> {
     const { board } = drawing
     if (!board) return undefined
     const stillHere = environments.staysHere()
@@ -198,9 +208,12 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     leaving = current
     try {
       acknowledge()
-      // Nur zur leeren Fläche fragt die Oberfläche selbst. Sie übernimmt dabei sofort die offene Notiz.
+      // Die Fläche entscheidet über die gezeigte Skizze. Während die Datei entsteht, kann sie selbst schon
+      // „Verwerfen“ hören und schließen. Ein neuer Auftrag derselben Zeichnung zählt dann wieder für sich.
       const shown = surface && store.blank && store.drawingOf(BLANK_PAGE)
       const before = shown && pending.get(shown)
+      // Die neue Datei bestimmt mit, ob die Zeichnung der offenen Fläche noch ungespeichert ist.
+      for (const operation of creating) await operation
       if (surface && !(await surface.confirmLeave())) return false
       current.surfaceChecked = true
 
@@ -212,7 +225,9 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
         if (drawing === shown && before && attempt.source === before.source) continue
         if (!(await retry(current, drawing, attempt.run))) return false
       }
-      return leaving === current
+      // Auch während der Fragen kann ein Namensdialog geschlossen worden sein.
+      for (const operation of creating) await operation
+      return leaving === current && !pending.size
     } finally {
       current.pending = undefined
     }
@@ -222,7 +237,9 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     checkWindow,
     // Ist das Whiteboard aus, hat der Nutzer über die gezeigte Zeichnung schon entschieden.
     (observingWindow) =>
-      observingWindow ? unaskedChange.value : running.size > 0 || (!!surface && store.everyDrawing().some(isUnsaved)),
+      observingWindow
+        ? unaskedChange.value
+        : creating.size > 0 || running.size > 0 || (!!surface && store.everyDrawing().some(isUnsaved)),
     () => unsavedOf(store, () => unaskedChange.value),
     beginWindow
   )
