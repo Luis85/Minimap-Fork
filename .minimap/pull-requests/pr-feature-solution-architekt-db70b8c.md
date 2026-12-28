@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-solution-architekt-db70b8c"
 title: "Solution Architektur: Zielarchitektur prüfen und in Schritten bauen lassen"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-28T13:05:51.265Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/solution-architekt"
 base: "feature/zielarchitektur-umbau-tickets"
 worktree: ".claude/worktrees/feature-solution-architekt"
 created_at: "2026-12-28T13:05:51.265Z"
-updated_at: "2026-12-28T13:05:51.265Z"
-github: null
+updated_at: "2026-12-28T13:08:24.655Z"
+github:
+  number: 406
+  url: "https://github.com/MichaelKayos/Minimap/pull/406"
+  node_id: "PR_kwDOWAAyNc8AAAABa3-5nw"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "2116aa03887a7e1efa373c1280aabae7a8cf58d4"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 0
+    failing_names: []
+  additions: 770
+  deletions: 4
+  changed_files: 23
+  commits: 3
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-28T13:08:21Z"
+  updated_at: "2026-12-28T13:08:24Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-28T13:08:24.655Z"
 ---
 
 # Solution Architektur: Zielarchitektur prüfen und in Schritten bauen lassen
 
-`pr-feature-solution-architekt-db70b8c` · noch nicht auf GitHub · Stufe: in-development
+`pr-feature-solution-architekt-db70b8c` · [#406](https://github.com/MichaelKayos/Minimap/pull/406) · Stufe: in-development
 
 ## Worum es geht
 
@@ -88,5 +126,9 @@ Keine; Auftrag des Nutzers vom 28.12.2026.
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-solution-architekt-db70b8c -->
 
 ## Kommentare
