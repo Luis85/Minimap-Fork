@@ -85,6 +85,7 @@ const send = (): void => {
           :interruptible="false"
           :locked="false"
           :allows-all="false"
+          :chats="1"
           @send="send"
         />
       </div>
