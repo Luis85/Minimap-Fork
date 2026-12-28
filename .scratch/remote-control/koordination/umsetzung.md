@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag vom 28.12., 00:21 Uhr.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag vom 28.12., 00:49 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
@@ -12,11 +12,15 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Grün und in der App:** `aeea5bf88c` mit 312, 279, 280, 315 und 323. Belegte Kriterien sind abgehakt, der Rest steht je Ticket im Kommentar.
 
-**Gepusht, CI läuft:** `17fc52b1d6` mit 313, Schritt 4 (`git status` nur bei Anlass). Nach dem Update misst ein Lauf von selbst fünf Minuten in der laufenden App, nur von außen.
+**Gepusht, CI läuft:** `4c72ed761c` mit 313, Schritt 4, und der Behebung des Typfehlers im Test. Die Typen aller Tests, die ein geändertes Modul nutzen, prüfe ich ab jetzt vor jedem Push örtlich, in knapp zwei Minuten.
 
-**Gebaut, wartet auf diese Messung:** 313, Schritt 3. Neue Textstücke landen weiter nach 250 ms auf der Platte, aber in einer kleinen Datei neben der großen: rund 6 statt 415 ms je Sicherung. Der Test mit hartem Abbruch ist grün. Eine Grenze beim Rückfall auf eine ältere Fassung steht im Ticket.
+**#357:** `2fb25bd0f9` aus #369 ist darin (`57b21c2a5a`), CI läuft. Ist sie grün, nehme ich #357 mit dem Push von 328 nach #372.
 
-**Danach:** 316, im Wechsel mit 156, 275 und 288. `main` hole ich über #357, sobald #369 grün ist, und nehme es mit einem ohnehin fälligen Push nach #372.
+**Fertig, je ein eigener Push:**
+1. **328:** farbiges Zeichen für die Prüfungen. Bilder liegen in `bilder/328-*.png`.
+2. **313, Schritt 3:** samt deinen zusätzlichen Tests und der Probe mit einer Profilkopie. Zahlen stehen im Ticket.
+
+**Danach:** 316, im Wechsel mit 156, 275 und 288.
 
 ## 313 ist grün, 312 und das erste Backlog-Paket sind gebaut (27.12.2026)
 

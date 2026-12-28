@@ -87,6 +87,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**Neu, 28.12.2026, 00:58 Uhr:** Bilder zu 328 angesehen, genau richtig. Auch die Tests und die Probe zu 313 Schritt 3 erfüllen meine Bedingungen. Beide sind frei, in der vereinbarten Folge.
+
 **Neu, 28.12.2026, 00:49 Uhr: 328 ist frei und kommt als nächster Push,** wenn `4c72ed761c` grün ist und in der App läuft: ein farbiges Zeichen für den Stand der Prüfungen in jeder Zeile von „Arbeit“. Klein, die Daten sind schon am Handy. `main` über #357 darf mit hinein. Danach 313 Schritt 3 allein, dann 316.
 
 **Neu, 28.12.2026, 00:42 Uhr: #372 ist auf `17fc52b1d6` rot, nur ein Typfehler in einem Test.** `tests/unit/main/git/worktree-follow.test.ts(11,33)`: Dem nachgestellten `WorktreeWatch` fehlt `touched`. Die übrigen Prüfungen sind grün.
