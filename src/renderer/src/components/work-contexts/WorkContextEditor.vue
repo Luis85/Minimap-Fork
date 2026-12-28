@@ -49,6 +49,12 @@ const detailsId = useId()
 /** Der Stand, sobald er für diese ID gelesen ist. */
 const context = computed(() => (contexts.current?.id === props.id ? contexts.current : undefined))
 const draft = computed(() => drafts.drafts[props.id])
+/** Der Knopf gehört zur gezeigten Fassung, auch wenn der Store vor dem nächsten Bild weiter ist (120). */
+const confirmation = computed(() => {
+  const { id } = props
+  const visible = draft.value
+  return { onConfirm: () => visible && drafts.commit(id, visible) }
+})
 const shown = computed(() => context.value && editorView(context.value, draft.value))
 const text = computed(() => t.value.workContexts.editor)
 const words = computed(() => t.value.workContextStructure)
@@ -108,7 +114,7 @@ async function discard(): Promise<void> {
       :problem="problem"
       :details="details"
       :details-id="detailsId"
-      @confirm="drafts.commit(id)"
+      v-bind="confirmation"
       @discard="discard"
       @details="details = !details"
     />
