@@ -127,7 +127,7 @@ const group = (tasks, wanted, draw, empty) => tasks.filter(({ state }) => wanted
 
 export function pageOf(view) {
   const draw = drawer(view)
-  const { auftraege, fragen, wartet, verlauf, dokumente, rollen, days, aelter } = view
+  const { auftraege, fragen, verlauf, dokumente, rollen, days, aelter } = view
   const number = (tasks, state) => tasks.filter((one) => one.state === state).length
   const figures = [
     [rollen.filter(({ zustand }) => zustand === 'arbeitet').length, `von ${rollen.length} Rollen arbeiten`, 'team'],

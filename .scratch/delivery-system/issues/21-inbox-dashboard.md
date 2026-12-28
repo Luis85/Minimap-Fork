@@ -20,17 +20,30 @@ Plan: [Delivery System](../spec.md)
 
 ## Abnahmekriterien
 
-- [ ] Derselbe Commit des Kanals ergibt Byte für Byte dieselbe Seite, unabhängig von der Uhr; Commit und Zeit stehen oben.
+- [x] Derselbe Commit des Kanals ergibt Byte für Byte dieselbe Seite, unabhängig von der Uhr; Commit und Zeit stehen oben.
   - Prüfung: critical · Test · manual
-- [ ] Oben steht, was auf den Nutzer wartet: nur offene Fragen und Aufträge an die Rolle mit `anlaufstelle`. Fehlt die Rolle oder `ENTSCHEIDUNGEN.md`, sagt die Seite das.
+  - Beleg: test · `tests/unit/scripts/session-channel-dashboard.platform.test.ts`, erster Fall; dazu zweimal mit dem laufenden Kanal gebaut, gleiche Prüfsumme · 80eb081f50
+- [x] Oben steht, was auf den Nutzer wartet: nur offene Fragen und Aufträge an die Rolle mit `anlaufstelle`. Fehlt die Rolle oder `ENTSCHEIDUNGEN.md`, sagt die Seite das.
   - Prüfung: critical · Test · manual
-- [ ] Jeder Auftrag zeigt seinen Zustand als Wort und beim Aufklappen alles, was darauf kam, mit Verweis auf den Beleg.
+  - Beleg: test · `tests/unit/scripts/session-channel-dashboard.platform.test.ts`, Fälle „wartet auf den Nutzer“ und „leerer Kanal“ · 80eb081f50
+- [x] Jeder Auftrag zeigt seinen Zustand als Wort und beim Aufklappen alles, was darauf kam, mit Verweis auf den Beleg.
   - Prüfung: critical · Test und Blick in den Browser · manual
-- [ ] Text aus dem Kanal wird nie zu Markup, Skript oder nachgeladener Adresse.
+  - Beleg: test · `tests/unit/scripts/session-channel-dashboard.platform.test.ts`, zweiter Fall; Faden im Browser aufgeklappt · 80eb081f50
+- [x] Text aus dem Kanal wird nie zu Markup, Skript oder nachgeladener Adresse.
   - Prüfung: critical · Test mit bösartiger Nachricht · manual
-- [ ] Eine Pause steht über allem, mit Grund.
+  - Beleg: test · `tests/unit/scripts/session-channel-dashboard.platform.test.ts`, Fall „bösartiger Text“ · 80eb081f50
+- [x] Eine Pause steht über allem, mit Grund.
   - Prüfung: standard · Test · manual
-- [ ] Die Seite ist am Handy ohne seitliches Scrollen lesbar und lässt sich nach Rolle, Art und Text filtern.
+  - Beleg: test · `tests/unit/scripts/session-channel-dashboard.platform.test.ts`, Fall „Pause“ · 80eb081f50
+- [x] Die Seite ist am Handy ohne seitliches Scrollen lesbar und lässt sich nach Rolle, Art und Text filtern.
   - Prüfung: standard · Browser bei 390 und 1180 Pixeln · manual
+  - Beleg: manual · Chromium bei 390 und 1180 Pixeln mit dem laufenden Kanal: kein Querscrollen, Filter zählt, kein Skriptfehler · 80eb081f50
 
 ## Comments
+
+- 2026-12-28: Erste Fassung von der Inbox auf Wort des Nutzers gebaut, Plan vorher mit dem Product Owner abgestimmt. Unabhängige Prüfung steht aus.
+- Der laufende Kanal (431 Nachrichten) braucht unter Linux rund 5 s und ergibt rund 780 KB; der größte Teil sind einzelne Git-Aufrufe, siehe Ticket 20.
+- „Angenommen“ zählt auch alte Aufträge, die nur beantwortet wurden. Die Seite sagt das; ändern soll es Inkrement I an `fortschritt`, nicht das Dashboard.
+- Ändert sich nichts im Kanal, bleibt der Stand stehen: Schweigt das ganze Team, zeigt nur das Alter oben, dass Zeit vergangen ist.
+- Offen für den Product Owner: Satz in der Rollenvorlage der Inbox, wann sie die Seite baut; ob die Factory-Ansicht (16) dieselben Daten nimmt.
+- Nicht geprüft: Windows, macOS, volle CI.
