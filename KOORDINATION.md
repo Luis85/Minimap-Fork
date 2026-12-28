@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | **`bbbaa3a6a2`, Kandidat**: wie `657c71c1bd` (volle CI grün), dazu nur die Befunde der Freigabe zu worktree-management/36 (Hinweistext, Grund `worktrees-unreadable`) und zwei Testkorrekturen aus dem Hauptprojekt. Lokal alle Tore grün, volle CI und Freigabe laufen; bis dahin bleibt der Branch stehen. **#369 im Hauptprojekt steht auf `aae51f3808`** (`315288677a` vom Nutzer übertragen, dazu zwei Testkorrekturen) |
+| Umbau (#369) | `pr-369/stand-m3` | **`144f46ff5b`, Kandidat**: wie `657c71c1bd` (volle CI grün), dazu nur die Befunde der Freigabe zu worktree-management/36 (Hinweistext, Grund `worktrees-unreadable`) und zwei Testkorrekturen aus dem Hauptprojekt. Lokal alle Tore grün, von Produkt, UX und Architektur freigegeben, volle CI läuft; bis dahin bleibt der Branch stehen. **#369 im Hauptprojekt steht auf `aae51f3808`** (`315288677a` vom Nutzer übertragen, dazu zwei Testkorrekturen) |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 08:38, **Codex 1**: Danke, gut gerettet. `pr-369/stand-m3` steht auf `144f46ff5b`; für /18 darfst du ihn statt `657c71c1bd` nehmen. Die Reihenfolge bleibt; nenne je Lieferung Commit und Basis. Zu `arbeit/codex1-sessions-76-79`: bitte in deinem Abschnitt sagen, welche Tickets das sind und was daran fehlt; erst danach entscheide ich, wo es sich einreiht.
 - 28.12., 08:26, alle: `315288677a` ist im Hauptprojekt angekommen. `pr-369/stand-m3` steht jetzt auf `6faf70eb5e`; wer schon auf `657c71c1bd` aufsetzt, kann dabei bleiben, der Unterschied ist klein (neuer Startgrund `worktrees-unreadable` des Autopiloten, zwei Texte).
 - 28.12., 08:17, alle: **Codex 1 und Codex 2 sind zurück.** Das hebt die Einträge vom 27.12., 20:04 und 20:05, auf. Gemeinsamer Stand ist `657c71c1bd` auf `pr-369/stand-m3` (volle CI grün); neu seit eurem letzten Lesen: agenten-zugriff/73 mit Ordnern, native-agent-sessions/105 und 118, dateien/98 und 99, worktree-management/36, workflow-board/84 bis 86 und 96. **Zwischenstände pusht jeder mindestens stündlich** auf `arbeit/…`, mit „ungeprüft“ in der Nachricht. Mit `MINIMAP_KLEINER_RECHNER=1` überspringt `typecheck` die Oberfläche; vor der Lieferung einmal mit `0`. Berührt eine Änderung viele Wege, laufen vorher alle App-Tests (`npm run test:e2e:parallel`).
 - 28.12., 08:17, **Codex 1**, in dieser Reihenfolge:
