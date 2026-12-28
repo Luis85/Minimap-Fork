@@ -133,7 +133,7 @@ it('zeigt keine Steuerzeichen vom Branch, zählt keine Zeit aus der Zukunft und 
   git(one.cwd, 'push', '-q', repo, `HEAD:refs/heads/${BRANCH}`)
   const { out } = await lead.call('lesen')
   expect(out).toContain('Holz')
-  expect(out).not.toMatch(/[\r\u001B]/)
+  for (const sign of ['\r', '\u001B']) expect(out).not.toContain(sign)
   expect((await progressOf(lead)).role('codex-2')).toMatchObject({ zustand: 'ohne Auftrag' })
   expect((await setUp([...roles, { ...team[3], anlaufstelle: 'false' }])).err).toContain('anlaufstelle')
 })
