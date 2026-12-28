@@ -406,11 +406,15 @@ const waitingMessage = v.object({
   mentions: v.optional(v.array(v.object({ ...remoteMention.entries, gone: v.optional(v.literal(true)) })))
 })
 
-/** Nachrichten, die auf das Ende des Laufs warten (remote-control/64). `unclear`: Ob die erste ankam, ist offen. */
+/**
+ * Nachrichten, die auf das Ende des Laufs warten (remote-control/64). `folder`: Sie warten nur noch darauf, dass der Ordner
+ * frei wird (330). `unclear`: Ob die erste ankam, ist offen.
+ */
 const remoteWaiting = v.object({
   messages: v.array(waitingMessage),
   paused: v.optional(v.literal(true)),
   why: v.optional(remotePause),
+  folder: v.optional(v.literal(true)),
   unclear: v.optional(v.literal(true))
 })
 export type RemoteQueued = v.InferOutput<typeof remoteWaiting>

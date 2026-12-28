@@ -16,6 +16,7 @@ export interface Known {
 export interface App {
   ended: Promise<number>
   end: () => Promise<void>
+  starved: () => boolean
 }
 export declare const LOOK_MS: number
 export declare const LEAVE_MS: number
@@ -45,5 +46,6 @@ export declare function keepRunning(parts: {
   stop: AbortSignal
 }): Promise<void>
 export declare function unitOf(unit: { worktree: string; command: readonly string[]; path: string }): string
+export declare const scopeRule: { folder: string; file: string; text: string }
 export declare function sessionEnvironment(text: string): Record<string, string>
 export function opensOwnFolder(cmdline: string): boolean

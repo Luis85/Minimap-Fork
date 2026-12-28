@@ -29,6 +29,7 @@ it('nennt Kontowechsel, fehlenden Ordner und Laufzeitfehler und sendet nichts er
     ['wrong-session', t.threadMissing],
     ['session-not-found', t.threadMissing],
     ['busy', t.occupied],
+    ['folder-busy', t.occupied],
     ['expired', t.claudeExpired],
     ['rate-limited', labels.sessionDialogs.newSession.native.claude.quota],
     ['incompatible', labels.providerSettings.protocol],

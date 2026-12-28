@@ -2,6 +2,7 @@
 export const remoteWaiting = {
   title: 'Wartende Nachrichten',
   queued: 'Wartet',
+  folder: 'Wartet auf den Arbeitsordner',
   paused: 'Pausiert',
   withdraw: 'Zurücknehmen',
   count: (count: number): string => (count === 1 ? '1 Nachricht wartet' : `${count} Nachrichten warten`),
