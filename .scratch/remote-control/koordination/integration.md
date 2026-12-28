@@ -3,8 +3,8 @@
 Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von Remote Control mergebar und überträgt die Lieferungen der Cloud-Sitzung (Zielarchitektur, Fork) nach #369. Den Weg unten hat der Nutzer am 27.12.2026 angenommen.
 
 **#385 übergeben** an „Ausbau“, 27.12.2026: `cd320d3bd6` auf dem Stand `81b2c7b844` von #372. Ab jetzt schreibt dort nur noch „Ausbau“.
-**In Arbeit:** Die Integration wartet auf die CI von #369 (`5cb9607a57`).
-**Bezugspunkt:** #369 auf `5cb9607a575a83de3f08c45a7d1450340bc21106` (28.12.2026), enthält `main` bis `6d46a03022`. CI läuft noch.
+**In Arbeit:** #369 ist auf `5cb9607a57` grün. Die Integration fragt den Nutzer, ob sie es bereitsetzen darf.
+**Bezugspunkt:** #369 auf `5cb9607a575a83de3f08c45a7d1450340bc21106` (28.12.2026), enthält `main` bis `6d46a03022`. Als Entwurf grün.
 **Übertragspause:** beendet am 27.12.2026.
 
 ## Reihenfolge
