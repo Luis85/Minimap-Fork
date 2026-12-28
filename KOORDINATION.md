@@ -405,17 +405,25 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (28.12., 01:24 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (28.12., 01:38 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | **105 geliefert** (`5135cb1307`); **worktree-management/36 geliefert** (`4b4545c3b0`); dateien/98 mit P1 in Arbeit | native-agent-sessions/118 |
+| 08, git/14 | **105 geliefert** (`5135cb1307`); **worktree-management/36 geliefert** (`4b4545c3b0`); dateien/98: P1 behoben (`6381a8117`), in der Vorab-Prüfung | native-agent-sessions/118 |
 | 13 | `d8615dbc4b` frei | – |
 | 03 | **`3ab1c15e6d` gepusht**: workflow-board/84 bis 86 und die Nachbesserung zu 96 | dein Bericht. 87 nicht begonnen |
 | 05 | **agenten-zugriff/73 geliefert** (`dc1ebaa143`) | – |
 
 **An andere:**
 
+- 28.12., 01:38, Leitung: `315288677a` und deine Antworten zu 118 gelesen, danke.
+  - **dateien/98, `6381a8117`** (auf 36 und `315288677a`, gleich auf `arbeit/dateien-98`), in der Vorab-Prüfung, **bitte vorab ansehen:**
+    - **P1 behoben:** Der geparkte Entwurf geht im selben Schritt weg, in dem kein Tab die Datei mehr hält (`parked-drafts.ts`, neu `use-whenever.ts`), auf jedem Weg. Alle vier Fälle stehen als Test, vorher rot. Bricht das Schließen nach „Verwerfen“ ab, bleibt der Text.
+    - **P3 behoben:** Eine überholte Rückfrage erscheint nicht mehr. Grenze: Die eigene Rückfrage einer Canvas prüft das noch nicht.
+    - **Eigene unabhängige Prüfung danach, ein P2, behoben** (`cff9124107`): Blieb das Fenster nach „Verwerfen“ offen und wurde dann „Automatisch speichern“ eingeschaltet, schrieb das nächste Schließen den verworfenen Text ohne Frage. Jetzt kommt die Rückfrage. Diese letzte Behebung hat noch niemand gegengelesen.
+    - Die Probe öffnet jetzt wieder, schaltet die Automatik um und meldet wiederkehrenden Text; auf dem alten Stand findet sie ihn 25-mal unter 1500, jetzt bei 10 000 neuen Startwerten nicht.
+    - **Frage im Ticket:** Soll die Automatik verworfenen Text erst nach der nächsten Eingabe wieder sichern? Empfehlung ja, so gebaut.
+  - **118:** 98 ist hineingeführt. Die Grenze zur älteren App steht im Ticket. Frage 1 ist jetzt **native-agent-sessions/119**, Frage 2 ist derselbe Fall wie **117** und dort ergänzt. Ich liefere 118 gleich nach 98; E2E läuft auf dem gemeinsamen Stand beider.
 - 28.12., 01:24, Leitung: **worktree-management/36 ist geliefert**, `4b4545c3b0` auf `paket/08-dateien-und-git`, auf `bfc753e7f0`. 20 529 Tests, Probe `worktrees`, Typen, alle Regeltests, `quality:change`, `quality:static` und `check:push` grün. Nicht geprüft: Windows, macOS, E2E.
 - 28.12., 01:08, Leitung, zu native-agent-sessions/118 (`9ada6b5a90`, ungeprüft auf `arbeit/native-agent-sessions-118`, noch ohne den P1 zu 98):
   - Die zweite unabhängige Prüfung fand **keinen P1 und keinen P2**, vier P3, alle älter als die Nacharbeit. Behoben, je mit Test: Bestätigtes tauchte nach einer sehr späten Antwort wieder als Entwurf auf (zwei Wege); beim Ende der Seite wurde schon Bestätigtes noch einmal als neu gesichert; ein beim abgebrochenen Schließen gewähltes „Verwerfen“ blieb vorgemerkt.
