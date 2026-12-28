@@ -7,7 +7,6 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import type { RemoteRow, RemoteQueued } from '../../../../../shared/remote'
-import { X } from '@lucide/vue'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useAsked } from '../../composables/use-asked'
@@ -23,23 +22,20 @@ import { useSessionWords } from '../../composables/use-session-words'
 import type { useTreeStart } from '../../composables/use-tree-start'
 import ChatMenu from './ChatMenu.vue'
 import ChatSheet from './ChatSheet.vue'
-import HandoverBar from './HandoverBar.vue'
-import PublishBar from './PublishBar.vue'
 import SessionDock from './SessionDock.vue'
 import type { StartProblem } from '../../api/starts'
 import type { Continuation, MenuStep } from '../../route'
 import { takesVerdict } from '../../sessions/session-dock'
-import DraftSwitch from './DraftSwitch.vue'
 import DraftView from './DraftView.vue'
+import IdeaBars from './IdeaBars.vue'
 import NextSession from './NextSession.vue'
 import PausedBar from './PausedBar.vue'
 import RequestCard from '../chat/RequestCard.vue'
 import SessionContent from './SessionContent.vue'
-import SessionHeader from './SessionHeader.vue'
+import SessionOver from './SessionOver.vue'
+import SessionTop from './SessionTop.vue'
 import ToEnd from './ToEnd.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenOver from '../frame/ScreenOver.vue'
-import StartProgress from '../start/StartProgress.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
 const props = defineProps<{
@@ -118,8 +114,8 @@ const choice = ref('')
 const dock = useTemplateRef<InstanceType<typeof SessionDock>>('dock')
 /** Bei einer Idee: der Entwurf statt des Gesprächs. */
 const showsDraft = defineModel<boolean>('showsDraft', { default: false })
-const { publication, number, complete, publishes, pull, linked, readPulls, unpublishable, shownDraft, handable } =
-  useIdeaDraft(() => props.session, { view, shows: showsDraft, locked })
+const idea = useIdeaDraft(() => props.session, { view, shows: showsDraft, locked })
+const { complete, linked, shownDraft } = idea
 /** Auch einer, den die Zeile des Chats noch nicht nennt. */
 const known = computed(() => linked.value ?? dock.value?.work.found)
 const { archives, archiveChat, menuShown } = useChatMenu(props, menu, {
@@ -128,6 +124,10 @@ const { archives, archiveChat, menuShown } = useChatMenu(props, menu, {
   leads: () => !!known.value || tree.others !== undefined
 })
 const { word, heading, question } = useSessionWords({ view, status, complete, request, answered })
+const settled = computed(() => fresh.value && !request.value)
+const offersDraft = computed(() => complete.value && !request.value)
+/** Unter der letzten Antwort stehen die Daumen. */
+const judges = computed(() => !!view.value && settled.value && takesVerdict(props.session.kind, view.value))
 /** Steht noch keine Nachricht da, ist der nächste Schritt der Leiste der eigentliche. */
 const unwritten = computed(() => !draft.value.trim())
 const occupied = computed(() => status.value === 'running' || !!request.value)
@@ -150,28 +150,27 @@ async function withdraw(message: RemoteQueued['messages'][number]): Promise<void
   if (await orders.withdraw(message.id)) dock.value?.regain(message)
 }
 useChatSeen(props, { view, fresh, status, atEnd, over: [showsDraft, about, menu] })
+const toLast = (): void => (requestBelow.value ? toRequest() : toEnd())
 const finished = useSpokenAnswer(status, history)
 </script>
 
 <template>
   <ScreenView>
     <template #header>
-      <SessionHeader
+      <SessionTop
+        v-model:shows-draft="showsDraft"
         :session="session"
         :status="status"
         :word="word"
         :question="question"
         :menu="menuShown"
-        :allows-all="!!view?.allowsAll"
-        :wakes="[view?.wake, view?.daily, view?.events]"
-        :context="view?.context"
+        :view="view"
         :about="about"
+        :finished="finished"
         @back="$emit('back')"
         @about="about = true"
         @menu="menu = 'list'"
       />
-      <span class="visually-hidden" role="status">{{ finished }}</span>
-      <DraftSwitch v-if="view?.draft" v-model="showsDraft" />
     </template>
     <DraftView v-if="shownDraft" :draft="shownDraft" />
     <template v-else>
@@ -198,7 +197,7 @@ const finished = useSpokenAnswer(status, history)
           @retry="refresh"
           :tree="tree"
           :locked="locked"
-          :judges="fresh && !request && !!view && takesVerdict(session.kind, view)"
+          :judges="judges"
           @judge="orders.judge"
           @withdraw="withdraw"
           @resend="orders.resend"
@@ -214,50 +213,23 @@ const finished = useSpokenAnswer(status, history)
           :request="request"
           :heading="heading"
         />
-        <UButton v-else-if="complete && !request" class="mt-4" block variant="soft" @click="showsDraft = true">
+        <UButton v-else-if="offersDraft" class="mt-4" block variant="soft" @click="showsDraft = true">
           {{ t.idea.show }}
         </UButton>
       </ScreenContent>
-      <ToEnd v-if="offersEnd" :waits="requestBelow" :unseen="unseen" @click="requestBelow ? toRequest() : toEnd()" />
+      <ToEnd v-if="offersEnd" :waits="requestBelow" :unseen="unseen" @click="toLast" />
     </template>
-    <ScreenOver :problem="about || menu ? undefined : problem">
-      <template v-if="starting || (unstarted && !about && !menu)" #start>
-        <StartProgress docked :starting="starting" :problem="unstarted" @retry="$emit('retry')">
-          <UButton
-            square
-            :icon="X"
-            color="neutral"
-            variant="ghost"
-            :aria-label="t.close"
-            @click="$emit('understood')"
-          />
-        </StartProgress>
-      </template>
-      <UButton square :icon="X" color="neutral" variant="ghost" :aria-label="t.close" @click="refused = undefined" />
-    </ScreenOver>
+    <SessionOver
+      :covered="!!(about || menu)"
+      :starting="starting"
+      :unstarted="unstarted"
+      :problem="problem"
+      @retry="$emit('retry')"
+      @understood="$emit('understood')"
+      @read="refused = undefined"
+    />
     <template #footer>
-      <PublishBar
-        v-if="publishes"
-        :allowed="publication.allowed.value"
-        :place="publication.place.value"
-        :exists="!!number"
-        :running="publication.running.value"
-        :problem="publication.problem.value"
-        :locked="unpublishable"
-        :main="unwritten"
-        @publish="publication.publish"
-        @load="publication.load"
-        @device="$emit('device')"
-      />
-      <HandoverBar
-        v-if="handable"
-        :draft="handable"
-        :pull="pull"
-        :busy="occupied"
-        :main="unwritten"
-        :changed="readPulls"
-        @device="$emit('device')"
-      />
+      <IdeaBars :idea="idea" :main="unwritten" :busy="occupied" @device="$emit('device')" />
       <PausedBar
         v-if="view?.waiting?.paused"
         :waiting="view.waiting"

@@ -15,7 +15,6 @@ import type {
   RemoteLapsed,
   RemoteQueued
 } from '../../../../../shared/remote'
-import ReadingTools from '../../../components/sessions/ReadingTools.vue'
 import WaitingCard from '../../../components/sessions/WaitingCard.vue'
 import { useMessages } from '../../../composables/use-i18n'
 import { besideRequest, waitingRequest } from '../../../sessions/reading'
@@ -27,18 +26,16 @@ import { marksIn, pagesIn } from '../../chat/chat-pages'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
 import { provideReferences } from '../../composables/use-references'
 import { useRemoteText } from '../../composables/use-remote-text'
-import BranchOff from './BranchOff.vue'
 import BranchRows from './BranchRows.vue'
 import ChatActivity from './ChatActivity.vue'
 import ChatMessage from './ChatMessage.vue'
 import ChatOrigins from './ChatOrigins.vue'
 import ViewEmpty from '../ui/ViewEmpty.vue'
-import VerdictButtons from './VerdictButtons.vue'
+import HistoryEnding from './HistoryEnding.vue'
+import HistoryRow from './HistoryRow.vue'
 import LapsedMessages from './LapsedMessages.vue'
 import WaitingMessages from './WaitingMessages.vue'
-import WakeLine from './WakeLine.vue'
-import PageCard from './PageCard.vue'
-import PageMark from './PageMark.vue'
+import RowTail from './RowTail.vue'
 
 const props = defineProps<{
   view: RemoteView
@@ -94,6 +91,9 @@ const rows = computed(() => {
     open
   )
 })
+const empty = computed(
+  () => !rows.value.length && !request.value && !props.asked && !running.value && props.sending === undefined
+)
 /** Die Nachricht, an der der Agent gerade schreibt: die letzte Zeile, solange er arbeitet. */
 const growing = computed(() => (running.value ? rows.value.at(-1)?.key : undefined))
 /** Die Antwort, unter der die Daumen stehen: die neueste, solange keine eigene Nachricht auf sie folgt. */
@@ -124,24 +124,11 @@ const pictured = computed(
 const begins = computed(
   () => props.history?.own ?? (props.history?.from === 0 && props.tree.origins.length > 0 ? 0 : -1)
 )
-const ending = computed(() => {
-  const end = props.view.ending
-  if (!end || props.sending !== undefined || props.awaited) return undefined
-  const words = t.value.ending
-  return [words[end.kind], end.reason && words.reason[end.reason]].filter(Boolean).join(' · ')
-})
-const unanswered = computed(() => props.view.unanswered && props.sending === undefined && !props.awaited)
-/**
- * Bei offenem Ausgang, dass der Auftrag ausgeführt sein kann, und wie es weitergeht (remote-control/223); das auch, wenn
- * Minimap wegen der Größe abbrach (153).
- */
-const afterwards = computed(() => {
-  const end = ending.value === undefined ? undefined : props.view.ending
-  const { maybeDone, goesOn } = t.value.ending
-  if (end?.reason === 'output-limit') return props.view.writable ? goesOn : undefined
-  if (end?.kind !== 'unknown') return undefined
-  return props.view.writable ? `${maybeDone} ${goesOn}` : maybeDone
-})
+/** Von wo eine Antwort abzweigt, wo das geht. */
+const splitsAt = (key: number) =>
+  props.tree.splits ? { turn: turnAt(props.history?.turns, key), chosen: props.tree.spot?.turn } : undefined
+/** Es kommt gerade nichts nach: Dann steht am Ende, wie der letzte Lauf ausging. */
+const settled = computed(() => props.sending === undefined && !props.awaited)
 </script>
 
 <template>
@@ -156,53 +143,28 @@ const afterwards = computed(() => {
     >
       {{ t.earlier }}
     </UButton>
-    <ViewEmpty
-      v-if="!rows.length && !request && !asked && !running && sending === undefined"
-      :icon="MessageCircle"
-      :title="t.empty"
-    />
+    <ViewEmpty v-if="empty" :icon="MessageCircle" :title="t.empty" />
     <template v-for="row in rows" :key="row.key">
       <ChatOrigins v-if="row.key === begins" :rows="tree.origins" @open="$emit('open', $event)" />
-      <ReadingTools v-if="row.kind === 'tools'" :row="row" />
-      <WakeLine v-else-if="row.entry.woken" :woken="row.entry.woken" :text="row.entry.text" />
-      <ChatMessage
-        v-else-if="row.entry.role === 'user'"
-        :text="row.entry.text"
-        :at="row.entry.at"
-        :images="row.entry.images"
-        :sent="pictured.get(row.key)"
-        :files="row.entry.files"
-        :mentions="row.entry.mentions"
-        :place="row.key"
-        recorded
-      />
-      <ChatMessage
-        v-else
-        :text="row.entry.text"
-        :at="row.entry.at"
-        :place="row.key"
+      <HistoryRow
+        :row="row"
         :author="author"
-        :follows="!row.leads"
+        :sent="pictured.get(row.key)"
         :grows="row.key === growing"
-        :closes="row.closes"
-      >
-        <BranchOff
-          v-if="tree.splits"
-          :turn="turnAt(history?.turns, row.key)"
-          :text="row.entry.text"
-          :chosen="tree.spot?.turn"
-          @pick="$emit('spot', $event)"
-        />
-        <PageMark v-if="marks.under.has(row.key)" :pages="marks.under.get(row.key) ?? []" :place="row.key" />
-        <VerdictButtons v-if="row.key === judged" :locked="locked" @judge="$emit('judge', $event)" />
-      </ChatMessage>
-      <BranchRows
-        v-if="placed.after.has(row.key)"
-        :rows="placed.after.get(row.key) ?? []"
+        :splits="splitsAt(row.key)"
+        :pages="marks.under.get(row.key)"
+        :judged="row.key === judged"
+        :locked="locked"
+        @spot="$emit('spot', $event)"
+        @judge="$emit('judge', $event)"
+      />
+      <RowTail
+        :branches="placed.after.get(row.key)"
+        :cards="cards.get(row.key)"
+        :pages="marks.loose.get(row.key)"
+        :place="row.key"
         @open="$emit('open', $event)"
       />
-      <PageCard v-for="page in cards.get(row.key) ?? []" :key="page.id" :page="page" />
-      <PageMark v-if="marks.loose.has(row.key)" :pages="marks.loose.get(row.key) ?? []" :place="row.key" />
     </template>
     <ChatMessage
       v-if="joins"
@@ -214,9 +176,7 @@ const afterwards = computed(() => {
       pending
     />
     <BranchRows v-if="placed.rest.length" :rows="placed.rest" @open="$emit('open', $event)" />
-    <p v-if="ending" class="ending" :class="{ 'text-error': view.ending?.kind !== 'interrupted' }">{{ ending }}</p>
-    <p v-if="afterwards" class="afterwards">{{ afterwards }}</p>
-    <p v-if="unanswered" data-slot="unanswered" class="afterwards">{{ t.ending.unanswered }}</p>
+    <HistoryEnding v-if="settled" :view="view" />
     <ChatActivity v-if="works || joins" :works="works" :sending="!!joins" :last="entries.at(-1)" :run-ms="view.runMs" />
     <!-- „Arbeitet“ sagt schon der Kopf des Chats an. -->
     <span class="visually-hidden" role="status">{{ sending && t.sending }}</span>
@@ -248,18 +208,6 @@ const afterwards = computed(() => {
 .earlier {
   display: block;
   margin: 12px auto 0;
-}
-
-.ending {
-  margin: 14px 0 0;
-  color: var(--muted);
-  font-size: var(--text-m);
-}
-
-.afterwards {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: var(--text-m);
 }
 
 .history :deep(.tools) {

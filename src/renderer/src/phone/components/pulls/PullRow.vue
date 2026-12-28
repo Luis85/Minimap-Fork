@@ -38,7 +38,10 @@ const props = defineProps<{
 const t = useRemoteText()
 const messages = usePrMessages()
 const count = computed(() => (props.carried ?? 0) || (props.hidden ?? []).length)
+/** Steht noch eine Zahl dahinter, weicht das Alter früher. */
+const ageLook = computed(() => (count.value ? 'max-[439px]:hidden' : 'max-[359px]:hidden'))
 const waitsBelow = computed(() => (props.hidden ?? []).filter(pullNeedsYou).length)
+const number = computed(() => pullNumber(props.pull) ?? t.value.pulls.row.noNumber)
 const note = computed(() => pullNote(props.pull, messages.value.pullRequests, t.value.pulls, waitsBelow.value))
 </script>
 
@@ -54,7 +57,7 @@ const note = computed(() => pullNote(props.pull, messages.value.pullRequests, t.
   >
     <template #mark><PullStatus :status="pullStatus(pull)" /></template>
     <span v-if="named" class="min-w-0 truncate">{{ pull.project }}</span>
-    <span class="flex-none">{{ pullNumber(pull) ?? t.pulls.row.noNumber }}</span>
+    <span class="flex-none">{{ number }}</span>
     <!-- Das Zeichen davor sagt es Vorlesern. -->
     <span v-if="pull.done" class="flex-none" aria-hidden="true">{{ t.pulls.status[pull.done] }}</span>
     <StageBadge v-else-if="pull.stage" :stage="pull.stage" />
@@ -62,12 +65,7 @@ const note = computed(() => pullNote(props.pull, messages.value.pullRequests, t.
     <span v-if="onto" data-slot="row-onto" class="min-w-0 truncate">{{ t.pulls.row.onto(onto) }}</span>
     <span v-else-if="spans" class="min-w-0 truncate">{{ t.pulls.features.count(spans) }}</span>
     <!-- Auf schmalem Schirm reicht der Platz nicht für alles: Von einem Alter bliebe nur ein Zeichen. -->
-    <AgeWord
-      v-else-if="pull.quietMs !== undefined"
-      class="min-w-0 truncate"
-      :class="count ? 'max-[439px]:hidden' : 'max-[359px]:hidden'"
-      :ms="pull.quietMs"
-    />
+    <AgeWord v-else-if="pull.quietMs !== undefined" class="min-w-0 truncate" :class="ageLook" :ms="pull.quietMs" />
     <span v-if="count" class="flex-none">{{ t.pulls.row.below(count) }}</span>
     <template v-if="note || above" #note>
       <span v-if="above" data-slot="row-above" class="mt-0.5 flex items-center gap-1.5 text-sm text-muted"

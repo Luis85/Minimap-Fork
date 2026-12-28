@@ -32,6 +32,15 @@ const place = computed(() => {
   if (idea) return t.value.idea.one
   return where && where !== 'chat' ? t.value.place[where] : undefined
 })
+/** Was ihn hervorhebt und wie Vorleser es hören: Ungelesenes in ihm oder darunter. */
+const unseen = computed(() => {
+  if (props.row.unread) return t.value.unseen
+  return props.hides ? t.value.unseenBelow : undefined
+})
+const number = computed(() => {
+  const { pull } = props.row
+  return props.without?.includes('pull') || pull?.number === undefined ? undefined : pullNumber(pull)
+})
 const waiting = computed(() => waitingText(props.row, t.value))
 </script>
 
@@ -40,16 +49,16 @@ const waiting = computed(() => waitingText(props.row, t.value))
     :title="row.title"
     :row="row.id"
     plain
-    :tone="row.unread || hides ? 'new' : 'seen'"
+    :tone="unseen ? 'new' : 'seen'"
     class="aria-[current]:bg-elevated"
     :aria-current="selected || undefined"
     @click="$emit('open')"
   >
     <span v-if="origin !== undefined" class="sr-only">{{ t.tree.of(origin) }}</span>
-    <span v-if="row.unread || hides" class="sr-only">{{ row.unread ? t.unseen : t.unseenBelow }}</span>
+    <span v-if="unseen" class="sr-only">{{ unseen }}</span>
     <StateWord :look="chatLooks[row.status]" :text="word" />
     <AgeWord v-if="row.quietMs !== undefined" :ms="row.quietMs" />
-    <span v-if="!without?.includes('pull') && row.pull?.number !== undefined">{{ pullNumber(row.pull) }}</span>
+    <span v-if="number">{{ number }}</span>
     <span v-if="!without?.includes('project')" class="wrap-anywhere">{{ row.project }}</span>
     <span v-if="place || locked" class="inline-flex items-center gap-1"
       ><Lock v-if="locked" class="size-3.5" role="img" :aria-label="t.readOnly" />{{ place }}</span

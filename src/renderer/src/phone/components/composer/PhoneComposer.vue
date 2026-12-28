@@ -7,7 +7,7 @@
  * „Unterbrechen“, bis jemand im Feld etwas schreibt. Ohne Auswahl (`options`) bleibt es einzeilig.
  */
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { ArrowUp, Plus, Square } from '@lucide/vue'
+import { Plus } from '@lucide/vue'
 import { MESSAGE_LIMIT } from '../../../../../shared/remote'
 import { currentLocale } from '../../../composables/use-i18n'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -16,11 +16,11 @@ import { useAttach } from '../../composables/use-attach'
 import { useFittingWords } from '../../composables/use-fitting-words'
 import { useGrowth } from '../../composables/use-growth'
 import type { ImageInput } from '../../composables/use-images'
-import { usePressed } from '../../composables/use-asked'
 import { useReading } from '../../composables/use-reading'
 import { useTapGuard } from '../../composables/use-tap-guard'
 import AttachMenu from './AttachMenu.vue'
 import ComposerImages from './ComposerImages.vue'
+import GoButton from './GoButton.vue'
 import MentionSheet from '../mentions/MentionSheet.vue'
 
 /** Ab hier steht die Länge da. */
@@ -79,11 +79,6 @@ const { problem, note, spoken } = useImageNote(
 const attached = computed(() => !!(props.images?.count || props.images?.mentions.list.length))
 /** „Unterbrechen“ und „Senden“ teilen sich einen Platz: Im Lauf geht Senden vor, solange jemand hier schreibt. */
 const stops = computed(() => !!props.interruptible && !(active.value && text.value.trim()))
-const pressed = usePressed<'stop'>(() => !!props.locked)
-function stop(): void {
-  pressed.value = 'stop'
-  emit('interrupt')
-}
 /** Was am gemeinsamen Platz eben erst erschien, nimmt noch nichts an. „Senden“ nach dem Tippen gilt sofort. */
 const fresh = useTapGuard(() => stops.value)
 const ended = ref(false)
@@ -226,29 +221,16 @@ onMounted(() => {
       <slot name="options" />
       <small v-if="length" class="length">{{ length }}</small>
     </div>
-    <button
-      v-if="stops"
-      type="button"
-      class="round go interrupt"
-      :aria-label="t.interruptRun"
-      :title="t.interruptRun"
-      :disabled="locked || fresh"
-      :aria-busy="pressed === 'stop' && locked"
-      @click="stop"
-    >
-      <Square aria-hidden="true" />
-    </button>
-    <button
-      v-else-if="!silent"
-      class="round go send"
-      :class="{ worded: labelled }"
-      :aria-label="labelled ? undefined : name"
-      :title="labelled ? undefined : name"
-      :disabled="!ready"
-    >
-      <template v-if="labelled">{{ name }}</template>
-      <ArrowUp v-else aria-hidden="true" />
-    </button>
+    <GoButton
+      :stops="stops"
+      :silent="silent"
+      :labelled="labelled"
+      :name="name"
+      :ready="ready"
+      :locked="!!locked"
+      :fresh="fresh"
+      @interrupt="$emit('interrupt')"
+    />
   </form>
 </template>
 

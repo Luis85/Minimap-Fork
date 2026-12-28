@@ -40,11 +40,25 @@ const text = defineModel<string>({ required: true })
 const t = useRemoteText()
 const place = computed(() => COMPOSER_PLACES[props.at])
 const shown = computed(() => composerWords(props.at, t.value, props.words))
+const attachable = computed(() => (place.value.files ? props.images : undefined))
+/** Der Weg zu einer laufenden Session; er steht immer vorn. */
+const targets = computed(() => place.value.below.some((one) => one === 'target'))
 /** Was hier etwas Neues beginnt oder in die Inbox geht, steht fest, solange es unterwegs ist. */
-const form = computed(() => props.at === 'form' || place.value.below.some((one) => one === 'target'))
+const form = computed(() => props.at === 'form' || targets.value)
+const frame = computed(() => ({
+  is: form.value ? ('fieldset' as const) : ('div' as const),
+  disabled: (form.value && props.locked) || undefined
+}))
 /** Bei jedem Zeichnen gefragt: Ein Slot kommt oft erst mit der Antwort des Rechners, und das meldet Vue nicht. */
-const above = () => place.value.above.filter((one) => slots[one])
-const below = () => place.value.below.filter((one) => one === 'target' || slots[one])
+function parts() {
+  const above = place.value.above.filter((one) => slots[one])
+  const below = place.value.below.filter((one) => one !== 'target').filter((one) => slots[one])
+  return [
+    ...(slots.way ? [{ name: 'way', slots: ['way'] } as const] : []),
+    ...(above.length ? [{ name: 'place', slots: above } as const] : []),
+    ...(form.value || below.length ? [{ name: 'options', slots: below, targets: targets.value } as const] : [])
+  ]
+}
 </script>
 
 <template>
@@ -52,7 +66,7 @@ const below = () => place.value.below.filter((one) => one === 'target' || slots[
     <p>{{ t.noRight }}</p>
     <UButton color="neutral" variant="outline" @click="$emit('device')">{{ t.toDevice }}</UButton>
   </ScreenDock>
-  <ScreenDock v-else :is="form ? 'fieldset' : 'div'" :disabled="(form && locked) || undefined">
+  <ScreenDock v-else v-bind="frame">
     <slot name="keys" />
     <PhoneComposer
       v-model="text"
@@ -65,21 +79,15 @@ const below = () => place.value.below.filter((one) => one === 'target' || slots[
       :ready="ready"
       :locked="locked"
       :focused="focused"
-      :images="place.files ? images : undefined"
+      :images="attachable"
       :images-wait="imagesWait"
       :interruptible="interruptible"
       @send="$emit('send')"
       @interrupt="$emit('interrupt')"
     >
-      <template v-if="slots.way" #way><slot name="way" /></template>
-      <template v-if="above().length" #place>
-        <slot v-for="one in above()" :key="one" :name="one" />
-      </template>
-      <template v-if="form || below().length" #options>
-        <template v-for="one in below()" :key="one">
-          <TargetChoice v-if="one === 'target'" />
-          <slot v-else :name="one" />
-        </template>
+      <template v-for="part in parts()" :key="part.name" #[part.name]>
+        <TargetChoice v-if="part.targets" />
+        <slot v-for="one in part.slots" :key="one" :name="one" />
       </template>
     </PhoneComposer>
   </ScreenDock>

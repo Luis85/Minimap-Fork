@@ -25,13 +25,12 @@ import { answerKey } from '../../composer/composer-places'
 import type { useSession } from '../../composables/use-session'
 import type { Continuation } from '../../route'
 import { dockOf, readOnlyReason } from '../../sessions/session-dock'
-import ComposeDock from './ComposeDock.vue'
 import ConfirmDock from './ConfirmDock.vue'
 import DecisionDock from './DecisionDock.vue'
 import HaltDock from './HaltDock.vue'
 import ReadOnlyDock from './ReadOnlyDock.vue'
 import TerminalDock from './TerminalDock.vue'
-import WorkBar from './WorkBar.vue'
+import WriteDock from './WriteDock.vue'
 import ScreenDock from '../frame/ScreenDock.vue'
 
 const props = defineProps<{
@@ -87,6 +86,10 @@ const dock = computed(() => {
   if (props.settled) return 'decision'
   return props.view && dockOf(props.session.kind, props.view)
 })
+/** Die Anfrage, die hier zu entscheiden ist. */
+const pending = computed(() => (dock.value === 'decision' ? props.request : undefined))
+/** Der Stand, solange hier ein Terminal zu bedienen ist. */
+const terminal = computed(() => (dock.value === 'terminal' ? props.view : undefined))
 /** Antworten gelten nur dem, was gerade wirklich offen ist. */
 const held = computed(() => props.locked || !props.fresh || props.settled)
 const readOnly = computed(() => readOnlyReason(dock.value))
@@ -95,12 +98,6 @@ const composes = computed(() => {
   const { kind, closed } = props.session
   return dock.value === 'compose' || (!props.view && kind === 'native' && !closed && props.status !== 'needs-you')
 })
-const composer = computed(() => ({
-  text: props.sending ? '' : draft.value,
-  writable: props.fresh && !!(props.view?.writable || props.view?.queues),
-  interruptible: !!props.view?.runId,
-  allowsAll: props.view?.allowsAll
-}))
 const images = useImages(
   () => props.session.id,
   () => props.view?.images,
@@ -123,6 +120,7 @@ function continueChat(): void {
   if (projectId) emit('continue', { projectId })
 }
 const { halting, halt, confirm, cancel } = useHalt(() => props.view, props.orders.interrupt)
+const submit = (): Promise<void> => (props.tree.spot ? branchOff() : sendMessage())
 const sendMessage = (): Promise<void> =>
   sendDraft((text) => images.handOver((attached, lost) => props.orders.prompt(text, attached, lost)))
 /** Die Nachricht beginnt einen eigenen Chat ab der gewählten Antwort; dieser bleibt, wie er ist. */
@@ -166,27 +164,27 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
   <ScreenDock v-else-if="showsDraft && request" choice>
     <UButton @click="showsDraft = false">{{ toRequest }}</UButton>
   </ScreenDock>
-  <ScreenDock v-else-if="dock === 'decision' && request && below" choice>
+  <ScreenDock v-else-if="pending && below" choice>
     <UButton @click="$emit('look')">{{ t.toRequest }}</UButton>
   </ScreenDock>
   <DecisionDock
-    v-else-if="dock === 'decision' && request"
+    v-else-if="pending"
     :key="requestKey"
-    :request="request"
+    :request="pending"
     v-model:answer="reply"
     :answered="answered"
     :allowable="view?.allowsAll === false"
     :interruptible="!!view?.runId"
     @interrupt="halt"
     :locked="held"
-    @decide="orders.decide(request, $event)"
+    @decide="orders.decide(pending, $event)"
     @allow-all="orders.allowAll(true)"
     @reply="sendReply"
   />
   <TerminalDock
-    v-else-if="dock === 'terminal' && view"
+    v-else-if="terminal"
     v-model="draft"
-    :view="view"
+    :view="terminal"
     :locked="held"
     @press="orders.press"
     @type="sendDraft(orders.type)"
@@ -200,29 +198,24 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     @confirm="allowAll"
     @cancel="confirming = false"
   />
-  <template v-else-if="composes">
-    <WorkBar v-if="work.open && work.available" :work="work" :locked="locked" />
-    <ComposeDock
-      :model-value="composer.text"
-      :writable="composer.writable"
-      :running="status === 'running'"
-      :queues="!!view?.queues"
-      :interruptible="composer.interruptible"
-      :allows-all="composer.allowsAll"
-      :images="images"
-      :locked="locked"
-      :pull="work.available ? { blocked: !!work.refusal, count: work.count ?? 0 } : undefined"
-      :chats="(tree.others ?? 0) + 1"
-      :spot="tree.spot?.text"
-      @send="tree.spot ? branchOff() : sendMessage()"
-      @pull="work.toggle(!work.open)"
-      @map="$emit('map')"
-      @end="$emit('spot', undefined)"
-      @update:model-value="draft = $event"
-      @interrupt="halt"
-      @allow-all="setAllowAll"
-    />
-  </template>
+  <WriteDock
+    v-else-if="composes"
+    :model-value="draft"
+    :view="view"
+    :running="status === 'running'"
+    :sending="sending"
+    :fresh="fresh"
+    :locked="locked"
+    :images="images"
+    :work="work"
+    :tree="tree"
+    @send="submit"
+    @map="$emit('map')"
+    @end="$emit('spot', undefined)"
+    @update:model-value="draft = $event"
+    @interrupt="halt"
+    @allow-all="setAllowAll"
+  />
   <ReadOnlyDock
     v-else-if="readOnly"
     :reason="readOnly"
