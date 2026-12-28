@@ -49,7 +49,7 @@ Alles, was auf der Seite steht, bleibt vom ersten Bild an an derselben Stelle. A
   - Prüfung: standard · Komponententest
 - [x] Fehlt das Recht, Sessions zu starten, fehlt der Abschnitt von Anfang an, ohne leeren Platz.
   - Prüfung: standard · Komponententest
-- [ ] Meldungen zu einem Update verschieben nichts, was darüber steht oder was man gerade antippen will.
+- [x] Meldungen zu einem Update verschieben nichts, was darüber steht oder was man gerade antippen will.
   - Prüfung: standard · Komponententest
 - [x] Wer zurückkommt, steht an der gemerkten Stelle der Seite (201).
   - Prüfung: standard · vorhandene Tests
@@ -61,3 +61,4 @@ Alles, was auf der Seite steht, bleibt vom ersten Bild an an derselben Stelle. A
 - 27.12.2026, Umsetzung: Gebaut. Im Browser gemessen, mit einer Antwort des Rechners erst nach zwei Sekunden, über fünf Sekunden, beim ersten und zweiten Öffnen: vorher bis zu 370 px (390 px breit) und 473 px (320 px breit), jetzt 0 px, auch auf Englisch. Bild: `../bilder/287-beim-laden.png`.
 - 27.12.2026, Umsetzung: Gepusht mit `9ae1fc5d24`, Lauf 52170182108 im zweiten Versuch grün, die App läuft darauf. Im ersten Versuch scheiterten zwei Fälle zu Workspaces, die einzeln wiederholt grün waren. Offen: der Blick des Nutzers aufs erste Kriterium (gemessen ist es) und ein eigener Komponententest für die Meldungen zu einem Update.
 - 28.12.2026, Umsetzung: Fehlender Test ergänzt (`UpdateNews.test.ts`): Eine Meldung zum Update kommt ganz unten dazu, alles darüber bleibt stehen (6). Kriterien nach grüner CI.
+- 28.12.2026, Umsetzung: Restpaket grün auf `5e255caf2c` (Lauf 52286597472) und in der App. Abgehakt: Kriterium 6. Der Rest braucht das iPhone oder VoiceOver.

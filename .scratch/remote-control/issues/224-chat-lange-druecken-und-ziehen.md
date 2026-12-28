@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 224: Ein Chat lässt sich durch langes Drücken greifen und ziehen
 
 **What to build:** Langes Drücken auf einen Chat in der Übersicht hebt ihn an; ohne den Finger zu lösen, zieht man ihn an seine neue Stelle.
@@ -32,7 +36,7 @@ Das Ziehen über „Ordnen“ klappt am iPhone; das hat der Nutzer am 26.12.2026
   - Prüfung: critical · am iPhone vom Homescreen · manual
 - [ ] Kurzes Tippen öffnet den Chat, Rollen rollt, Wischen vom Rand wechselt die Ansicht. Bewegt sich der Finger vor Ablauf der Zeit, beginnt kein Ziehen. Nach dem Ziehen öffnet sich der Chat nicht.
   - Prüfung: critical · Komponententest, dazu am iPhone · manual
-- [ ] Zweige gehen mit, und am Rand der Liste rollt sie mit.
+- [x] Zweige gehen mit, und am Rand der Liste rollt sie mit.
   - Prüfung: standard · Komponententest · manual
 - [x] Lässt sich gerade nicht ziehen, etwa bei „Zuletzt aktiv“, sagt langes Drücken das in einem Satz und bietet „Eigene Reihenfolge“ an. Es stellt nichts von selbst um.
   - Prüfung: standard · Komponententest
@@ -46,3 +50,4 @@ Das Ziehen über „Ordnen“ klappt am iPhone; das hat der Nutzer am 26.12.2026
 - 27.12.2026, Umsetzung: **Gebaut**, zusammen mit 133, örtlich auf `halt/133`. Nach 450 ms hebt sich die Zeile; bis dahin darf der Finger 8 px zittern. Mit der Maus zieht weiter nur der Griff unter „Ordnen“. Am iPhone zu prüfen: kein markierter Text, kein Menü von iOS, die Dauer. Dass die Liste am Rand mitrollt, ist derselbe Code wie beim Griff; einen eigenen Test dafür gibt es nicht.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 5, 6 belegt. Offen: 4: Test für das Mitrollen am Rand. 1–3: iPhone.
 - 28.12.2026, Umsetzung: Fehlender Test ergänzt (`ChatOrder.test.ts`): Am Rand rollt die Liste mit, in der Mitte nicht, und nach dem Loslassen steht sie (4). Kriterien nach grüner CI.
+- 28.12.2026, Umsetzung: Restpaket grün auf `5e255caf2c` (Lauf 52286597472) und in der App. Abgehakt: Kriterium 4. Der Rest braucht das iPhone oder VoiceOver.
