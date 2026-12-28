@@ -14,8 +14,6 @@ type Order = Omit<RemoteStart, 'request'>
 /** `order` darf den Rechner erst nach seinem Angebot fragen. */
 type Asked = Order | (() => Promise<Order | StartProblem>)
 
-/** Das Eingabefeld, das aus einem Gespräch einen neuen Chat beginnt; `session`: der Chat, bei dem es steht. */
-export const treeForm = (session: string): string => `tree ${session}`
 /** Wo die Anhänge eines Formulars hängen können: am Formular selbst oder am Chat, bei dem es steht. */
 const placesOf = (form: string): string[] => [startPlace(form), ...(form.startsWith('tree ') ? [form.slice(5)] : [])]
 

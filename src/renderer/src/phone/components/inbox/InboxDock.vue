@@ -4,13 +4,13 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, ref } from 'vue'
 import type { InboxMove } from '../../../../../shared/inbox-view'
 import type { RemoteInboxChat } from '../../../../../shared/remote/inbox'
+import { COMPOSER_PLACES } from '../../composer/composer-places'
 import { useConnection } from '../../composables/use-connection'
-import { answerKey } from '../../composables/use-drafts'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { answerMove, openQuestion, recipientOf } from '../../inbox/inbox-reply'
 import ScreenDock from '../frame/ScreenDock.vue'
-import StartDock from '../start/StartDock.vue'
+import ComposerDock from '../composer/ComposerDock.vue'
 import ContactChoice from './ContactChoice.vue'
 
 const props = defineProps<{
@@ -30,7 +30,8 @@ const to = computed(
   () => props.chat.contacts.find(({ address }) => address === picked.value) ?? recipientOf(props.chat)
 )
 /** Antwort und Nachricht haben je einen eigenen Entwurf. */
-const draft = computed(() => (question.value ? answerKey(question.value.id) : props.chat.row.id))
+const at = computed(() => (question.value ? 'talk-question' : 'talk'))
+const draft = computed(() => COMPOSER_PLACES[at.value].draft((question.value ?? props.chat.row).id))
 const text = computed({
   get: () => sessions.draftOf(draft.value),
   set: (value) => sessions.drafts.set(draft.value, value)
@@ -43,12 +44,12 @@ const next = computed<InboxMove | undefined>(() => {
   return to.value && body ? { kind: 'send', chat: id, to: to.value.address, body } : undefined
 })
 const words = computed(() => {
-  if (!question.value) return { label: t.value.placeholder, hint: t.value.placeholder }
+  if (!question.value) return undefined
   const { decision, options } = question.value.asks
+  const note = decision || props.option !== ''
   return {
-    label: t.value.reply,
-    hint: decision || props.option !== '' ? t.value.inbox.note : options.length ? t.value.ownAnswer : t.value.reply,
-    ...(decision && { action: t.value.inbox.decide })
+    ...(note ? { empty: t.value.inbox.note } : options.length && { empty: t.value.ownAnswer }),
+    ...(decision && { button: t.value.inbox.decide })
   }
 })
 async function submit(): Promise<void> {
@@ -65,12 +66,12 @@ async function submit(): Promise<void> {
     <UButton @click="target.release">{{ t.reply }}</UButton>
   </ScreenDock>
   <template v-else-if="linked && !chat.row.archived" />
-  <StartDock
+  <ComposerDock
     v-else-if="!device.start"
-    :model-value="''"
+    model-value=""
+    at="talk"
     :allowed="false"
     :ready="false"
-    :starting="false"
     @device="navigation.toSettings"
   />
   <ScreenDock v-else-if="chat.row.archived">
@@ -87,21 +88,18 @@ async function submit(): Promise<void> {
     <p>{{ t.inbox.noAgent }}</p>
     <UButton color="neutral" variant="outline" @click="navigation.openAgents()">{{ t.agents.title }}</UButton>
   </ScreenDock>
-  <StartDock
+  <ComposerDock
     v-else
     :key="draft"
     v-model="text"
-    allowed
-    rests
+    :at="at"
+    :words="words"
     :ready="!!next && online"
-    :starting="locked"
-    :label="words.label"
-    :hint="words.hint"
-    :action="words.action"
+    :locked="locked"
     @send="submit"
   >
-    <template v-if="!question && to && chat.contacts.length > 1" #place>
+    <template v-if="to && chat.contacts.length > 1" #contact>
       <ContactChoice :contacts="chat.contacts" :to="to" @pick="picked = $event" />
     </template>
-  </StartDock>
+  </ComposerDock>
 </template>

@@ -4,7 +4,7 @@ import type { RemoteRow } from '../../../../shared/remote'
 import type { RemoteInboxRow } from '../../../../shared/remote/inbox'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { Route } from '../route'
-import { treeForm } from './use-new-session'
+import { treeForm } from '../composer/composer-places'
 
 interface Listed {
   route: Readonly<Ref<Route>>

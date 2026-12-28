@@ -12,12 +12,11 @@ import type { StartProblem } from '../../api/starts'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
 import type { useTreeStart } from '../../composables/use-tree-start'
-import PhoneComposer from '../composer/PhoneComposer.vue'
+import ComposerDock from '../composer/ComposerDock.vue'
 import { mindmap, NODE } from '../../sessions/mindmap'
 import { nodesOf, pathTo, treeOf } from '../../sessions/tree'
 import BranchSpot from './BranchSpot.vue'
 import MapNode from './MapNode.vue'
-import ScreenDock from '../frame/ScreenDock.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenOver from '../frame/ScreenOver.vue'
 import StartProgress from '../start/StartProgress.vue'
@@ -98,13 +97,11 @@ function submit(): void {
   void props.begin(props.session, { branches, prompt, concept: true })
 }
 const field = computed(() => {
-  const { tree: words, branchOff } = t.value
-  if (!picking.value) {
-    return { label: words.thought, action: branchOff, ready: !!text.value.trim() }
-  }
+  if (!picking.value) return { words: undefined, ready: !!text.value.trim() }
+  const { tree: words } = t.value
   const count = chosen.value.length
-  const label = count === MAX_ORIGINS ? words.most(count) : count ? words.task : words.pick
-  return { label, action: words.concept(count), ready: count > 0 }
+  const name = count === MAX_ORIGINS ? words.most(count) : count ? words.task : words.pick
+  return { words: { name, empty: name, button: words.concept(count) }, ready: count > 0 }
 })
 </script>
 
@@ -156,21 +153,17 @@ const field = computed(() => {
       /></template>
     </ScreenOver>
     <template #footer>
-      <ScreenDock v-if="device.start">
-        <PhoneComposer
-          v-model="text"
-          :label="field.label"
-          :placeholder="field.label"
-          :action="field.action"
-          labelled
-          :ready="field.ready"
-          :locked="locked"
-          rests
-          @send="submit"
-        >
-          <template v-if="!picking" #place><BranchSpot :text="t.tree.after(session.title)" /></template>
-        </PhoneComposer>
-      </ScreenDock>
+      <ComposerDock
+        v-if="device.start"
+        v-model="text"
+        at="map"
+        :words="field.words"
+        :ready="field.ready"
+        :locked="locked"
+        @send="submit"
+      >
+        <template v-if="!picking" #spot><BranchSpot :text="t.tree.after(session.title)" /></template>
+      </ComposerDock>
     </template>
   </ScreenView>
 </template>

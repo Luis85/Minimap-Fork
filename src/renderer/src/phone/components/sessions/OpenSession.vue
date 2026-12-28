@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Die offene Session mit ihren Wegen: zurück, in die Mindmap, zum Pull Request, in einen neuen Chat. */
-import { answerKey } from '../../composables/use-drafts'
+import { answerKey } from '../../composer/composer-places'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import OpenImage from '../chat/OpenImage.vue'

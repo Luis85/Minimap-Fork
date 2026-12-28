@@ -12,8 +12,7 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import { useSession } from '../../composables/use-session'
 import { takesMessage, targetLine } from '../../sessions/target-line'
 import type { StoredTarget } from '../../target-store'
-import PhoneComposer from '../composer/PhoneComposer.vue'
-import ScreenDock from '../frame/ScreenDock.vue'
+import ComposerDock from '../composer/ComposerDock.vue'
 import ScreenNotice from '../frame/ScreenNotice.vue'
 import TargetHead from './TargetHead.vue'
 
@@ -71,18 +70,15 @@ async function submit(): Promise<void> {
     @open="target.open"
     @release="target.release"
   />
-  <ScreenDock>
-    <PhoneComposer
-      v-model="text"
-      :label="t.placeholder"
-      :placeholder="view?.status === 'running' && takes ? t.followUp : t.placeholder"
-      :ready="takes && online && !!text.trim()"
-      :locked="busy"
-      :images="kind === 'native' ? images : undefined"
-      :images-wait="view?.status === 'running' && !view.queues"
-      :focused="focused"
-      rests
-      @send="submit"
-    />
-  </ScreenDock>
+  <ComposerDock
+    v-model="text"
+    at="linked"
+    :words="view?.status === 'running' && takes ? { empty: t.followUp } : undefined"
+    :ready="takes && online && !!text.trim()"
+    :locked="busy"
+    :images="kind === 'native' ? images : undefined"
+    :images-wait="view?.status === 'running' && !view.queues"
+    :focused="focused"
+    @send="submit"
+  />
 </template>

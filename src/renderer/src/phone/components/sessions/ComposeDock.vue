@@ -8,8 +8,7 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import BranchSpot from './BranchSpot.vue'
 import PullButton from './PullButton.vue'
 import ComposerChoice from '../composer/ComposerChoice.vue'
-import PhoneComposer from '../composer/PhoneComposer.vue'
-import ScreenDock from '../frame/ScreenDock.vue'
+import ComposerDock from '../composer/ComposerDock.vue'
 
 const props = defineProps<{
   writable: boolean
@@ -35,50 +34,38 @@ const branching = computed(() => props.spot !== undefined)
 const ready = computed(() => (props.writable || branching.value) && written.value)
 /** Im Lauf geht hier gar nichts ab, etwa bei einem unbeaufsichtigten Profil: Das steht da, solange jemand schreibt, sonst wirkte das gesperrte „Senden“ kaputt. */
 const drafting = computed(() => props.running && !props.writable && !branching.value)
-const hint = computed(() => {
-  if (branching.value) return t.value.tree.thought
-  return props.running && props.writable ? t.value.followUp : t.value.placeholder
-})
 </script>
 
 <template>
-  <ScreenDock>
-    <PhoneComposer
-      v-model="draft"
-      :label="t.placeholder"
-      :placeholder="hint"
-      :action="branching ? t.branchOff : undefined"
-      :labelled="branching"
-      :ready="ready"
-      :locked="locked"
-      :interruptible="interruptible"
-      :images="images"
-      :images-wait="running && !queues && !branching"
-      rests
-      @send="$emit('send')"
-      @interrupt="$emit('interrupt')"
-    >
-      <template v-if="spot !== undefined" #place
-        ><BranchSpot :text="t.tree.at(spot)" ends @end="$emit('end')"
-      /></template>
-      <template v-else-if="drafting" #place><span class="drafting">{{ t.afterwards }}</span></template>
-      <template v-if="allowsAll !== undefined || pull" #options>
-        <ComposerChoice
-          v-if="allowsAll !== undefined"
-          :label="messages.nativeOptions.access"
-          :value="allowsAll ? 'all' : 'ask'"
-          :shown="allowsAll ? messages.nativeDecision.all : messages.nativeOptions.askFirst"
-          :disabled="locked"
-          @pick="$emit('allow-all', $event === 'all')"
-        >
-          <template #icon><ShieldCheck aria-hidden="true" /></template>
-          <option value="ask">{{ messages.nativeOptions.askFirst }}</option>
-          <option value="all">{{ messages.nativeDecision.all }}</option>
-        </ComposerChoice>
-        <PullButton v-if="pull && !branching" v-bind="pull" @pull="$emit('pull')" />
-      </template>
-    </PhoneComposer>
-  </ScreenDock>
+  <ComposerDock
+    v-model="draft"
+    :at="branching ? 'branch' : 'chat'"
+    :words="running && writable && !branching ? { empty: t.followUp } : undefined"
+    :ready="ready"
+    :locked="locked"
+    :interruptible="interruptible"
+    :images="images"
+    :images-wait="running && !queues && !branching"
+    @send="$emit('send')"
+    @interrupt="$emit('interrupt')"
+  >
+    <template v-if="spot !== undefined" #spot><BranchSpot :text="t.tree.at(spot)" ends @end="$emit('end')" /></template>
+    <template v-if="drafting" #later><span class="drafting">{{ t.afterwards }}</span></template>
+    <template v-if="allowsAll !== undefined" #access>
+      <ComposerChoice
+        :label="messages.nativeOptions.access"
+        :value="allowsAll ? 'all' : 'ask'"
+        :shown="allowsAll ? messages.nativeDecision.all : messages.nativeOptions.askFirst"
+        :disabled="locked"
+        @pick="$emit('allow-all', $event === 'all')"
+      >
+        <template #icon><ShieldCheck aria-hidden="true" /></template>
+        <option value="ask">{{ messages.nativeOptions.askFirst }}</option>
+        <option value="all">{{ messages.nativeDecision.all }}</option>
+      </ComposerChoice>
+    </template>
+    <template v-if="pull" #pull><PullButton v-bind="pull" @pull="$emit('pull')" /></template>
+  </ComposerDock>
 </template>
 
 <style scoped>

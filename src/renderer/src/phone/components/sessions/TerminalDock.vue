@@ -12,9 +12,8 @@ import { useReading } from '../../composables/use-reading'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { canType } from '../../sessions/session-dock'
 import ConfirmDock from './ConfirmDock.vue'
-import PhoneComposer from '../composer/PhoneComposer.vue'
+import ComposerDock from '../composer/ComposerDock.vue'
 import TerminalKeys from './TerminalKeys.vue'
-import ScreenDock from '../frame/ScreenDock.vue'
 
 const props = defineProps<{ view: RemoteView; locked: boolean }>()
 const emit = defineEmits<{ press: [key: TerminalKey, sequence: number]; type: []; send: [] }>()
@@ -57,24 +56,21 @@ function confirm(): void {
     @confirm="confirm"
     @cancel="pending = undefined"
   />
-  <ScreenDock v-else>
-    <TerminalKeys v-if="steers" :locked="locked" @tap="tap" />
-    <PhoneComposer
-      v-model="draft"
-      :label="view.writable ? t.placeholder : t.type"
-      :placeholder="view.writable ? t.placeholder : t.type"
-      :ready="!!draft.trim()"
-      :locked="locked"
-      :silent="!view.writable"
-      @send="$emit('send')"
-    >
-      <template v-if="steers" #options>
-        <UButton class="type" color="neutral" variant="ghost" :disabled="locked || !canType(draft)" @click="type">
-          {{ t.type }}
-        </UButton>
-      </template>
-    </PhoneComposer>
-  </ScreenDock>
+  <ComposerDock
+    v-else
+    v-model="draft"
+    :at="view.writable ? 'terminal' : 'busy-terminal'"
+    :ready="!!draft.trim()"
+    :locked="locked"
+    @send="$emit('send')"
+  >
+    <template v-if="steers" #keys><TerminalKeys :locked="locked" @tap="tap" /></template>
+    <template v-if="steers" #type>
+      <UButton class="type" color="neutral" variant="ghost" :disabled="locked || !canType(draft)" @click="type">
+        {{ t.type }}
+      </UButton>
+    </template>
+  </ComposerDock>
 </template>
 
 <style scoped>
