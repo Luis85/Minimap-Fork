@@ -41,9 +41,7 @@ async function world(options: { level?: GrantLevel; wrap?: (files: EnvironmentFi
   const projectWrites = createSerially()
   const services = servicesOf(boardServicesOver({ ...parts, projectWrites }), () => [U])
   const operations = windowOperations(services, parts.registry as never)
-  const { call } = routeHarness<WindowConnection>((router) =>
-    routeWorkflows(router, parts.files, operations, projectWrites)
-  )
+  const { call } = routeHarness<WindowConnection>((router) => routeWorkflows(router, operations))
   const { cli } = await boardFaces(services, level)
   const gate = gateOfBoard(services)
   return {

@@ -137,6 +137,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   unsupported: 'nicht unterstützt',
   integrity: 'Fassung verändert',
   binding: 'Fassung nicht gefunden',
+  'not-published': 'Fassung nicht veröffentlicht',
   immutable: 'Fassung unveränderlich',
   archived: 'archiviert',
   referenced: 'wird noch gerufen',
