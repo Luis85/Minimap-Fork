@@ -40,7 +40,13 @@ const tones = { yours: 'text-warning', broken: 'text-error', quiet: 'text-muted'
     <span class="flex-none">{{ pullNumber(pull) ?? t.pulls.row.noNumber }}</span>
     <StageBadge v-if="pull.stage" :stage="pull.stage" />
     <StateWord v-if="pull.ci" mark :look="ciLook(pull.ci)" :text="t.pulls.ci[pull.ci]" />
-    <AgeWord v-if="pull.quietMs !== undefined" class="min-w-0 truncate" :ms="pull.quietMs" />
+    <!-- Zugeklappt reicht der Platz auf ganz schmalem Schirm nicht für beides. -->
+    <AgeWord
+      v-if="pull.quietMs !== undefined"
+      class="min-w-0 truncate"
+      :class="{ 'max-[359px]:hidden': hidden?.length }"
+      :ms="pull.quietMs"
+    />
     <span v-if="hidden?.length" class="flex-none">{{ t.pulls.row.below(hidden.length) }}</span>
     <template v-if="note || above" #note>
       <span v-if="above" data-slot="row-above" class="mt-0.5 flex items-center gap-1.5 text-sm text-muted"

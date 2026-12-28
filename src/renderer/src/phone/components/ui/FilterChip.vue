@@ -14,6 +14,8 @@ const props = defineProps<{
   always?: boolean
   /** Auch das erste steht mit Namen da. */
   named?: boolean
+  /** Schmaler, wo mehrere nebeneinander passen müssen (`ListBar.vue`). */
+  tight?: boolean
 }>()
 const emit = defineEmits<{ pick: [value: Value | undefined] }>()
 defineSlots<{ icon?(): unknown }>()
@@ -26,8 +28,11 @@ const pick = (event: Event): void =>
 
 <template>
   <span
-    class="relative inline-flex h-11 flex-none items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold whitespace-nowrap ring ring-inset has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-1 has-[select:focus-visible]:outline-primary [&_svg]:flex-none [&_svg]:text-muted"
-    :class="chosen && !plain ? 'bg-primary/10 ring-primary/50' : 'ring-accented'"
+    class="relative inline-flex h-11 flex-none items-center rounded-full font-semibold whitespace-nowrap ring ring-inset has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-1 has-[select:focus-visible]:outline-primary [&_svg]:flex-none [&_svg]:text-muted"
+    :class="[
+      tight ? 'gap-0.5 px-2 text-sm' : 'gap-1.5 px-4 text-[15px]',
+      chosen && !plain ? 'bg-primary/10 ring-primary/50' : 'ring-accented'
+    ]"
   >
     <slot name="icon" />
     <span v-if="named || !plain" aria-hidden="true">{{ chosen ? (chosen.short ?? chosen.name) : label }}</span>

@@ -39,6 +39,7 @@ const change = (part: Partial<PullFilter>): void => void (filter.value = { ...fi
   >
     <FilterChip
       v-if="stages.length"
+      tight
       :label="t.pulls.filter.stage"
       :value="filter.stage"
       :options="stages"

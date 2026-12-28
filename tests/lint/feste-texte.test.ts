@@ -286,6 +286,7 @@ const allowed: { file: string; text: string; why: string }[] = [
   ...[
     'gilt für die ganze App',
     'nur Kennungen von Sessions',
+    'nur Kennungen von Projekten',
     'nach Kennung der Inbox',
     'das Register im Speicher',
     'nennt nur Konfigurationsordner'

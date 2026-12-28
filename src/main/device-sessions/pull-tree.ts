@@ -30,7 +30,7 @@ export function openAbove({ under }: OwnOrder, id: string, isOpen: (id: string) 
 }
 
 /** `before` und `after`: neben `at`, auf dessen Ebene. `into`: unter `at`. Ohne `at`: auf die oberste Ebene, ganz oben. */
-export type PullSpot = { how: 'before' | 'after' | 'into'; at: string } | { how: 'top' }
+type PullSpot = { how: 'before' | 'after' | 'into'; at: string } | { how: 'top' }
 
 /**
  * Die Ordnung danach; `undefined`, wenn er unter sich selbst stünde. `seen`: die Folge, die auf dem Gerät gerade zu sehen
@@ -44,9 +44,9 @@ export function moved(
 ): OwnOrder | undefined {
   const at = spot.how === 'top' ? undefined : spot.at
   if (at !== undefined && isWithin(own.under, at, id)) return undefined
-  const { [id]: _before, ...under } = own.under
   const above = spot.how === 'into' ? at : at === undefined ? undefined : openAbove(own, at, isOpen)
-  if (above !== undefined) under[id] = above
+  const { [id]: _before, ...others } = own.under
+  const under = above === undefined ? others : { ...others, [id]: above }
   const ranked = new Set(own.order)
   const order = [...new Set(seen)].filter((one) => !ranked.has(one)).concat(own.order)
   // Unterordnen allein legt keine Reihenfolge fest: Ohne eigene bleibt es bei der nach Aktivität.
