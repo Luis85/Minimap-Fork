@@ -29,7 +29,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }>, CoreEventEntry<"session.run-evaluated", {
-    sessionId: string & v.Brand<"SessionId">;
+    sessionId?: (string & v.Brand<"SessionId">) | undefined;
     environment: string & v.Brand<"AbsolutePath">;
     runId: string & v.Brand<"EvaluatedRunId">;
     result: "failed" | "interrupted" | "unknown" | "completed";
@@ -170,7 +170,7 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
     kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }> | CoreEventEntry<"session.run-evaluated", {
-    sessionId: string & v.Brand<"SessionId">;
+    sessionId?: (string & v.Brand<"SessionId">) | undefined;
     environment: string & v.Brand<"AbsolutePath">;
     runId: string & v.Brand<"EvaluatedRunId">;
     result: "failed" | "interrupted" | "unknown" | "completed";
