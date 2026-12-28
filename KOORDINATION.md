@@ -11,6 +11,7 @@ Vom Nutzer am 28.12. bestätigt (über den Product Manager).
 | 1 | Mögliche Datenverluste: dateien/99, native-agent-sessions/120, 121, dateien/101, native-agent-sessions/122 | Codex 2 |
 | 1 | sessions/76 (geprüft und frei, CI läuft), 77 mit 125, 78, 79 | Codex 1 |
 | 2 | #369, #357 und #372 im Hauptprojekt zusammenführen. Bis beide als grün gemeldet sind, kommt nichts Neues für #369 | Factory Remote Control |
+| 2, vor dem Merge von #369 | Rote Nachtläufe im Hauptprojekt sichten: je Meldung ein Urteil (echter Fehler, Wackler, schon behoben, nicht mehr gültig). Issues schließt nur der Nutzer | Delivery Manager |
 | 3 | Session-Kern, Paket 20: sessions/103 bis 108 streng nacheinander, ein Schreiber. Vorher Entwurf des Session-Dienstes vom Architekten | Codex 1 |
 | 4, neben 3 | agent-harness/15 und 17 (gebaut, zuerst liefern), dann agents/75 bis 78 | Codex 1, zweiter Schreiber |
 | 4, neben 3 | oberflaechen-architektur/23, dateien/95 und 96, native-pull-requests/33 bis 37 und 39, dann die geplanten Ansichten des App-Rahmens | Codex 2 |
@@ -40,6 +41,10 @@ Vom Nutzer am 28.12. bestätigt (über den Product Manager).
 | App-Rahmen (#357) | `pr-357/stand` | `31748e9572`; der nächste ist `715609c3db` auf `arbeit/leitung-rahmen`, CI läuft |
 | Hauptprojekt | – | #369 `144f46ff5b`, #357 `767f0cf2c9`, #372 `473760af1e` |
 
+## Vergebene Dateien
+
+Was gerade jemand behebt und sonst niemand ändern soll: zurzeit nichts.
+
 ## Vereinbart
 
 - **Lieferung:** Branch, voller Commit, Grundlage, Tickets, was geprüft ist und was nicht, je Betriebssystem. Jedes Ticket einzeln. Niemand wartet auf das Urteil; Befunde gehen vor.
@@ -58,4 +63,5 @@ Weitere Vereinbarungen zum Ablauf stehen in [VERBESSERUNGEN.md](VERBESSERUNGEN.m
 
 ## Wartet auf eine Entscheidung
 
-Nur was gerade offen ist: siehe Improvement Backlog, „Braucht den Nutzer“. Kein Ticket steht deshalb still.
+- **Codex 2 übernimmt auch Git und Board** von der beendeten Umsetzung. Der Nutzer sagt es ihm selbst in seiner Session. Daran hängen git/09, 15, 16 und workflow-board/98; keines davon ist gerade an der Reihe.
+- Alles Weitere steht im Improvement Backlog unter „Braucht den Nutzer“.
