@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag vom 28.12., 00:49 Uhr.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag vom 28.12., 00:58 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
@@ -12,15 +12,15 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Grün und in der App:** `aeea5bf88c` mit 312, 279, 280, 315 und 323. Belegte Kriterien sind abgehakt, der Rest steht je Ticket im Kommentar.
 
-**Gepusht, CI läuft:** `4c72ed761c` mit 313, Schritt 4, und der Behebung des Typfehlers im Test. Die Typen aller Tests, die ein geändertes Modul nutzen, prüfe ich ab jetzt vor jedem Push örtlich, in knapp zwei Minuten.
+**313, Schritt 4, in der App:** `4c72ed761c` ist grün und läuft. Hauptthread im Mittel 23 statt 41 %, `git status` 86-mal statt 629-mal in fünf Minuten. Dabei arbeitete vermutlich kaum ein Chat, das Kriterium mit drei arbeitenden Chats bleibt also offen.
 
-**#357:** `2fb25bd0f9` aus #369 ist darin (`57b21c2a5a`), CI läuft. Ist sie grün, nehme ich #357 mit dem Push von 328 nach #372.
+**Gepusht, CI läuft:** 328, zusammen mit `main` über #357.
 
-**Fertig, je ein eigener Push:**
-1. **328:** farbiges Zeichen für die Prüfungen. Bilder liegen in `bilder/328-*.png`.
-2. **313, Schritt 3:** samt deinen zusätzlichen Tests und der Probe mit einer Profilkopie. Zahlen stehen im Ticket.
+**Als Nächstes, je ein eigener Push:**
+1. **313, Schritt 3:** fertig, wartet auf 328 in der App.
+2. **316:** auf dem neuen Stand, vier Typfehler sind noch zu beheben.
 
-**Danach:** 316, im Wechsel mit 156, 275 und 288.
+**Danach:** 317 mit 318, im Wechsel mit 156, 275 und 288.
 
 ## 313 ist grün, 312 und das erste Backlog-Paket sind gebaut (27.12.2026)
 
