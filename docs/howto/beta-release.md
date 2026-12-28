@@ -39,4 +39,12 @@ Ein verworfener Entwurf wird gelöscht („Delete“); er hat noch keinen Tag. G
 
 ## Was eine Beta nicht hat
 
-Keine Signatur (der Text erklärt SmartScreen und Gatekeeper), keinen Updater und keinen Update-Feed (`publish: null`). Volle Releases mit Updater kommen mit `release-workflow/04`.
+Test-Builds und die bisherigen Beta-Pakete haben keine Signatur und keinen Update-Feed. Auch `npm run build:*` und `npm run install-app` verwenden `electron-builder.local.yml` mit `publish: null`. So leitet der Builder kein Ziel aus dem Git-Remote ab.
+
+### Pakete für den Update-Feed
+
+Nur der Release-Bau setzt `MINIMAP_RELEASE_BUILD=github` für `scripts/package/ci-package.mjs`. Der Builder schreibt `minimapRelease` mit dem Wert `github` in die gepackte `package.json` und `app-update.yml` für `MichaelKayos/Minimap` neben das Archiv. Die Paketprüfung vergleicht beides mit dem Bauauftrag. Der Builder lädt nichts hoch.
+
+Windows bekommt den NSIS-Installer pro Benutzer, `latest.yml` und eine Blockmap. Unter Linux gehören das AppImage mit eingebetteter Blockmap und `latest-linux.yml` zusammen. Der vorbereitete macOS-Bau liefert ZIP, `latest-mac.yml` und Blockmap. macOS ist beim ersten Release ausgenommen. Die Paketnamen stehen schon beim Bauen fest. Die Prüfung vergleicht Name, Version, Größe und SHA-512 im Manifest mit dem abgelegten Paket.
+
+Der Windows-Installer ist vorerst ohne Authenticode-Zertifikat. Vor dem Veröffentlichen ist über die Signatur der Update-Manifeste zu entscheiden. Ohne Schlüssel vertraut die installierte App dem Inhalt des GitHub-Releases. Die Prüfsumme erkennt beschädigte Downloads. Wer das Update herausgegeben hat, prüft die Windows-App in diesem Stand nicht. Der Builder kann einen später eingerichteten Ed25519-Schlüssel über seine vorgesehene Umgebung verwenden. Er fügt den öffentlichen Schlüssel ins Paket ein und signiert die Manifeste. Die erste damit geschützte Installation muss den öffentlichen Schlüssel bereits enthalten.

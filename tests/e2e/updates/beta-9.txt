@@ -1,0 +1,12 @@
+<p>Minimap 0.1.0-beta.9 is a beta build from commit <a href="https://github.com/MichaelKayos/Minimap/commit/b5c6915838494c9fbd9af528967a95cf4dc97e78"><code>b5c6915</code></a> (<code>b5c6915838494c9fbd9af528967a95cf4dc97e78</code>).</p>
+<h2>Before you install</h2>
+<ul>
+<li>If you installed an earlier Minimap test build, uninstall it once first. On Windows: Settings → Apps → Installed apps → Minimap → Uninstall. Your settings stay.</li>
+<li>Minimap does not update itself yet. To get a newer beta, download it from <a href="https://github.com/MichaelKayos/Minimap/releases">Releases</a> and install it over this one.</li>
+</ul>
+<h2>Downloads</h2>
+<ul>
+<li><strong>Windows x64:</strong> <code>Minimap-Setup-…-x64.exe</code>, installs for the current user without administrator rights.</li>
+<li><strong>macOS (Apple silicon):</strong> <code>Minimap-…-arm64-mac.zip</code>, unzip it and move <code>Minimap.app</code> to Applications.</li>
+<li><strong>Linux x64:</strong> <code>Minimap-…-x86_64.AppImage</code>, make it executable (<code>chmod +x</code>) and run it.</li>
+</ul>

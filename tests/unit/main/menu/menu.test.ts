@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { app as appContract } from '@src/shared/contract/app'
 import type { SettingKey } from '@src/shared/settings'
+import type { UpdateState } from '@src/shared/updates/types'
 import type { Language } from '@src/shared/i18n'
 import type { MenuParts } from '@src/main/menu/menu'
 
@@ -359,5 +360,104 @@ describe('installMenu', () => {
 
       await vi.waitFor(() => expect(openFolder).toHaveBeenCalledWith('/abstürze'))
     })
+  })
+})
+
+describe('Updates im Menü (updates/04)', () => {
+  function withUpdates(state: UpdateState, unpacked = false) {
+    const { parts, native, settings } = menuParts()
+    const message = vi.fn<MenuParts['host']['dialog']['message']>().mockResolvedValue(0)
+    const snapshot = vi.fn(() => state)
+    const check = vi.fn<(manual?: boolean) => Promise<UpdateState>>().mockResolvedValue(state)
+    const menu = installMenu({
+      ...parts,
+      claudeCalls: { run: vi.fn().mockRejectedValue(new Error()) },
+      host: { ...parts.host, dialog: { ...parts.host.dialog, message } },
+      updates: { state: () => state, check, snapshot, unpacked }
+    })
+    const actions = native.menus.setAppMenu.mock.calls[0]![0] as MenuActions
+    const run = (id: Parameters<MenuActions['run']>[1], checked = false) => actions.run({ page: null, checked }, id)
+    return { parts, native, settings, message, check, menu, run, snapshot }
+  }
+
+  it('zeigt den letzten Messwert in Über und bei der Suche ohne Wartezeit', async () => {
+    const { snapshot, run, message, menu, check } = withUpdates({
+      status: 'ready',
+      release: { version: '2.0.0', notes: '', url: '', date: '', mode: 'download' },
+      deferred: 'busy'
+    })
+    run('about')
+    run('check-updates')
+    await vi.waitFor(() => expect(message).toHaveBeenCalledTimes(2))
+    expect(snapshot).toHaveBeenCalledTimes(2)
+    expect(check).not.toHaveBeenCalled()
+    for (const [, options] of message.mock.calls) expect(options.detail ?? options.message).toContain('liefen noch')
+    menu.dispose()
+  })
+
+  it('erklärt in Über, warum die entpackte Linux-Fassung keine Updates erhält', async () => {
+    const { run, message, menu } = withUpdates({ status: 'off' }, true)
+    run('about')
+    await vi.waitFor(() => expect(message).toHaveBeenCalledOnce())
+    expect(message.mock.calls[0]![1].detail).toContain('Updates: aus (kein AppImage)')
+    menu.dispose()
+  })
+
+  it('meldet den lokalen Build in Über und lässt weder Prüfung noch Schalter zu', async () => {
+    const { parts, message, check, menu, run } = withUpdates({ status: 'off' })
+    run('update-automatically', true)
+    run('update-prereleases', true)
+    run('check-updates')
+    run('about')
+    await vi.waitFor(() => expect(message).toHaveBeenCalledOnce())
+    expect(message.mock.calls[0]![1].detail).toContain('Updates: aus (lokaler Build)')
+    expect(check).not.toHaveBeenCalled()
+    expect(parts.settings.set).not.toHaveBeenCalled()
+    menu.dispose()
+  })
+
+  it('schreibt die Schalter und folgt einer Änderung von außen', () => {
+    const { parts, menu, run, settings, native } = withUpdates({ status: 'idle', checked: false })
+    run('update-automatically', true)
+    run('update-prereleases', true)
+    expect(parts.settings.set).toHaveBeenCalledWith('updateAutomatically', true)
+    expect(parts.settings.set).toHaveBeenCalledWith('updatePrereleases', true)
+    for (const listener of settings.set) {
+      listener('updateAutomatically')
+      listener('updatePrereleases')
+    }
+    expect(native.checked.get('update-automatically')).toBe(false)
+    expect(native.checked.get('update-prereleases')).toBe(false)
+    menu.dispose()
+  })
+
+  it('zeigt bei doppeltem Klick nur einmal den Grund und prüft auf Wunsch erneut', async () => {
+    const { message, check, menu, run } = withUpdates({ status: 'idle', checked: true })
+    check.mockResolvedValueOnce({ status: 'failed', manual: true, reason: 'incomplete' })
+    message.mockResolvedValueOnce(1)
+    run('check-updates')
+    run('check-updates')
+    await vi.waitFor(() => expect(message).toHaveBeenCalledTimes(2))
+    expect(check.mock.calls).toEqual([[true], [true]])
+    expect(message.mock.calls[0]![1]).toMatchObject({
+      kind: 'warning',
+      message: 'Update gescheitert: Download unvollständig',
+      buttons: ['Schließen', 'Erneut versuchen'],
+      cancelId: 0
+    })
+    expect(message.mock.calls[1]![1]).toMatchObject({ kind: 'info', message: 'Minimap ist aktuell.' })
+    menu.dispose()
+  })
+
+  it('bietet für das ungeprüfte Paket eine neue Prüfung an, Schließen beendet sie', async () => {
+    const { message, check, menu, run } = withUpdates({ status: 'cached', reason: 'offline' })
+    run('check-updates')
+    await vi.waitFor(() => expect(message).toHaveBeenCalledOnce())
+    expect(message.mock.calls[0]![1]).toMatchObject({
+      message: 'Update geladen, noch nicht geprüft: Keine Internetverbindung',
+      buttons: ['Schließen', 'Nach Updates suchen …']
+    })
+    expect(check).toHaveBeenCalledOnce()
+    menu.dispose()
   })
 })

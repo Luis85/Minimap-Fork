@@ -13,6 +13,6 @@ export declare function ciOutputs(
   art?: string
 ): { text: string } | Problem
 export declare function parseCiArgs(argv: string[]): { version: string; sha: string; out: string } | Problem
-export declare function builderArgs(platform: string, version: string): string[] | undefined
+export declare function builderArgs(platform: string, version: string, releaseSha?: string): string[] | undefined
 export declare function packageFileName(platform: string, version: string, sha: string): string
 export declare function builtPackage(names: string[], platform: string, version: string): { name: string } | Problem

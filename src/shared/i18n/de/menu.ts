@@ -11,6 +11,9 @@ interface PerHost {
 
 export const menu = {
   app: {
+    checkUpdates: 'Nach Updates suchen …',
+    updateAutomatically: 'Automatisch nach Updates suchen',
+    updatePrereleases: 'Vorabversionen einbeziehen',
     about: 'Über Minimap',
     services: 'Dienste',
     hide: 'Minimap ausblenden',

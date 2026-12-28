@@ -254,7 +254,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
             folder
           )
       },
-      restarting: () => late.get('hosted').restarting(),
+      restarting: () => late.get('hosted').restarting() || late.get('updates').restarting(),
       quitting: () => late.get('quitting').isQuitting()
     },
     () => ({

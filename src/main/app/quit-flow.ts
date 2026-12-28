@@ -28,6 +28,7 @@ import type { Logger } from '../ports/logger'
 export interface QuitStep {
   /** Steht im Protokoll, wenn der Schritt scheitert, etwa `diagnostics.stop`. */
   name: string
+  limitMs?: number
   run(): Promise<void> | void
 }
 
@@ -78,6 +79,7 @@ interface QuitFlowOptions {
   cancelled?(): void
   /** Die Sitzung von Windows endet, oder `end` überholt eine offene Rückfrage; gleich danach laufen die Schritte. */
   sessionEnds?(): void
+  systemEnding?(ending: boolean): void
   /** Nichts zu fragen: keine Umgebung offen, kein Stoppen im Gang. Dann hält nichts das Beenden an. */
   quiet(): boolean
   /**
@@ -131,12 +133,13 @@ type Phase = 'idle' | 'asking' | 'allowed' | 'running' | 'done'
 function stepRunner(steps: readonly QuitStep[], { log, stepLimitMs }: Pick<QuitFlowOptions, 'log' | 'stepLimitMs'>) {
   /** Wartet auf den Schritt, höchstens `stepLimitMs`. Wird nie abgelehnt. */
   function bounded(step: QuitStep, running: Promise<void>): Promise<void> {
+    const duration = step.limitMs ?? stepLimitMs
     let timer: ReturnType<typeof setTimeout> | undefined
     const limit = new Promise<void>((resolve) => {
       timer = setTimeout(() => {
-        log.error(step.name, `Beenden: nach ${stepLimitMs} ms nicht fertig, es geht ohne weiter`)
+        log.error(step.name, `Beenden: nach ${duration} ms nicht fertig, es geht ohne weiter`)
         resolve()
-      }, stepLimitMs)
+      }, duration)
     })
     const done = running.catch((error: unknown) => log.error(step.name, error))
     return Promise.race([done, limit]).finally(() => clearTimeout(timer))
@@ -183,6 +186,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
 
   /** Das Beenden ist abgebrochen: Wer es verlangte, erfährt es einmal. */
   function cancel(): void {
+    options.systemEnding?.(false)
     options.cancelled?.()
     for (const cancelled of requesters.splice(0)) cancelled()
   }
@@ -279,7 +283,9 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   // hält das die Sitzung an, bis die Rückfrage entschieden ist und die Schritte durch sind.
   app.on('query-session-end', (event) => {
     if (options.withoutWindow?.()) return
+    // Ohne Rückfrage bestätigt erst session-end die Abmeldung. Andere Programme können sie noch abbrechen.
     if (phase === 'done' || (phase === 'idle' && quiet())) return
+    options.systemEnding?.(true)
     event.preventDefault()
     if (phase === 'idle' && !options.takes?.(false)) question()
   })
@@ -287,6 +293,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   // Die Sitzung endet, ob die App will oder nicht: ohne Rückfrage sofort die Schritte.
   function sessionEnd(shutdown?: { preventDefault(): void }) {
     shutdown?.preventDefault()
+    options.systemEnding?.(true)
     if (phase === 'running' || phase === 'done') return
     options.sessionEnds?.()
     if (!finish()) quit()

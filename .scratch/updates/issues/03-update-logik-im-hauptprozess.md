@@ -27,6 +27,10 @@ Bezug: [Spezifikation](../spec.md) Entscheidungen 1–5, 7, 13–15; [ADR 0020](
 - [ ] Ohne Fenster (`minimap serve`) prüft und installiert die App im ersten Release nicht.
 - [ ] Windows: Beim Beenden installiert die App nur, wenn kein Prozess mehr aus dem Installationsordner läuft; sonst bleibt das Update bereit bis zum nächsten Beenden. Lässt sich das nicht feststellen, wartet sie. „Neu starten und aktualisieren“ nennt vorher, was endet (Entscheidung 19). Tests belegen alle drei Fälle.
 
+- [ ] Nach einem Aufschub unter Windows zeigt die App beim nächsten Start bis zur erfolgreichen Feed-Prüfung „geladen, noch nicht geprüft“ und bietet die Prüfung an. Mit Automatik prüft sie beim Start, ohne erst auf Wunsch. Offline installiert sie nichts. Ist der Feed inzwischen weiter, gilt die neuere Version. Je ein Test für diese vier Fälle.
+
+- [ ] Vor der ersten Prüfung ist `crossOriginHeaders` gesetzt. Bei einer Weiterleitung an einen anderen Host gibt die App keine eigenen HTTP-Kopfzeilen weiter.
+
 ## Comments
 
 - 2026-12-28, vom Solution Architekt am Umbau-Stand gegengelesen (app-builder-lib 27.0.0-alpha.17, electron-updater 7.0.0-alpha.17), nichts gebaut. `autoInstallOnAppQuit` gibt es in Version 7 nicht mehr; das Kriterium oben meint das Verhalten. Entschieden vom Nutzer am selben Tag wie vorgeschlagen (Spezifikation, Entscheidung 19): Der NSIS-Installer beendet jeden Prozess aus dem Installationsordner (`allowOnlyOneInstallerInstance.nsh`), auch `resources/bin/minimap.exe` und `minimap-inbox.exe`, die Server laufender Agenten. Vorschlag: Beim Beenden nur installieren, wenn nichts mehr von dort läuft, sonst beim nächsten Beenden; „Neu starten und aktualisieren“ nennt vorher, was endet. Das schränkt Entscheidung 7 der Spezifikation ein.

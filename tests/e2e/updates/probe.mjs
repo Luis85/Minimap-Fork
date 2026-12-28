@@ -1,0 +1,302 @@
+// Nur in den drei Wegwerfpaketen des Update-Tests. Der echte Einstieg und seine IPC bleiben unverändert.
+// Der neue Prozess liest dieselbe Testkonfiguration aus seinem Paket, auch ohne Argumente beim Neustart.
+import { app, BrowserWindow, dialog, Menu, shell } from 'electron'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { setTimeout as pause } from 'node:timers/promises'
+import assert from 'node:assert/strict'
+
+const { folder, profile, project, stage, target, main } = JSON.parse(
+  readFileSync(new URL('./probe.json', import.meta.url), 'utf8')
+)
+const mcp = process.argv.includes('--minimap-mcp-server=minimap')
+const signal = (name, value = 'ok') => writeFileSync(join(folder, name), value)
+if (!mcp) {
+  app.setPath('userData', profile)
+  const logs = join(profile, 'logs')
+  mkdirSync(logs, { recursive: true })
+  app.setPath('logs', logs)
+  // Bereits vor dem echten App-Einstieg prüfen. Ein späteres Warten auf die
+  // Profilsperre würde einen zu früh gestarteten Nachfolger verdecken.
+  if (process.env.TEST_UPDATE_ACTION === 'safe-mode' && existsSync(join(folder, 'safe-start'))) {
+    const previous = existsSync(join(folder, 'safe-entered')) ? 'safe-entered' : 'safe-start'
+    const { pid } = JSON.parse(readFileSync(join(folder, previous), 'utf8'))
+    if (existsSync('/proc/' + pid)) {
+      signal('error', 'Der vorherige AppImage-Prozess läuft noch.')
+      app.exit(1)
+    }
+  }
+  signal('app-pid-' + process.pid, String(process.pid))
+  // Nur dieser Testlauf kann auch die vom Installer neu gestarteten Instanzen beenden.
+  setInterval(() => {
+    if (existsSync(join(folder, 'stop-apps'))) app.exit(1)
+  }, 250).unref()
+}
+const observed = []
+const links = []
+shell.openExternal = async (url) => {
+  links.push(url)
+}
+dialog.showErrorBox = (title, detail) => {
+  if (
+    process.env.TEST_UPDATE_ACTION === 'reject' &&
+    title === 'Update fehlgeschlagen. Die bisherige Version startet erneut.' &&
+    detail
+  )
+    signal('rejected', String(process.pid))
+  else signal('error', 'Unerwartete Fehlermeldung: ' + title)
+}
+dialog.showMessageBox = async (...args) => {
+  const options = args.at(-1)
+  observed.push(options)
+  if (options.message === 'Update nicht installiert') {
+    return { response: options.buttons.indexOf('Release auf GitHub öffnen'), checkboxChecked: false }
+  }
+  // Entscheidung 19: Den ausdrücklichen Neustart erst nach der Warnung zulassen.
+  return { response: options.message === 'Neu starten und aktualisieren' ? 1 : 0, checkboxChecked: false }
+}
+
+async function until(label, read) {
+  const limit = Date.now() + 120000
+  do {
+    const value = await read()
+    if (value) return value
+    await pause(150)
+  } while (Date.now() < limit)
+  throw new Error('Zeit abgelaufen: ' + label)
+}
+function windowReady(environment = false) {
+  const selector = environment ? '.app-view.fixed' : '.app-frame'
+  return until('App-Fenster', async () => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (win.isDestroyed() || !win.isVisible()) continue
+      if (
+        await win.webContents
+          .executeJavaScript(`Boolean(window.minimap && document.querySelector('${selector}'))`)
+          .catch(() => false)
+      )
+        return win
+    }
+  })
+}
+
+async function about(win) {
+  // Der Installer startet diesen Prozess ohne Hilfe des Läufers. Das Fenster muss auch
+  // nach Ende des alten Prozesses und Freigabe der Profilsperre noch ansprechbar sein.
+  const restart = process.env.TEST_UPDATE_ACTION !== 'normal-result'
+  if (restart) {
+    signal('arrived', String(process.pid))
+    await until('Ende der alten Fassung', () => existsSync(join(folder, 'old-ended')))
+  }
+  assert.ok(!win.isDestroyed() && win.isVisible())
+  assert.equal(await win.webContents.executeJavaScript("Boolean(document.querySelector('.app-frame'))"), true)
+  const item = Menu.getApplicationMenu()?.getMenuItemById('about')
+  assert.ok(item)
+  item.click(undefined, BrowserWindow.getFocusedWindow(), {})
+  await until('Über Minimap', () =>
+    observed.some((options) => options.message === 'Minimap' && options.detail?.includes('Version ' + target))
+  )
+  assert.equal(app.getVersion(), target)
+  assert.equal(readFileSync(join(app.getPath('userData'), 'probe.txt'), 'utf8'), project)
+  signal(restart ? 'updated' : 'normal-updated', target)
+  app.exit(0)
+}
+
+async function openEnvironment(evaluate) {
+  await evaluate('void window.minimap.environments.open(' + JSON.stringify(project) + '); true')
+  const environment = await windowReady(true)
+  return (source) => environment.webContents.executeJavaScript(source)
+}
+
+async function openReady(evaluate) {
+  const page = await openEnvironment(evaluate)
+  await until('Update bereit', () =>
+    page("document.querySelector('.update-entry')?.textContent.includes(" + JSON.stringify(target) + ')')
+  )
+  return page
+}
+
+async function startInstallation(page) {
+  await page("document.querySelector('.update-details button.primary').click()")
+  await until('Rückfrage', () => page("Boolean(document.querySelector('.quit-question .keep'))"))
+}
+
+async function attempt(evaluate, action) {
+  assert.equal(app.getVersion(), '0.1.1')
+  if (action === 'recheck') {
+    // Bei ausgeschalteter Automatik gibt der Cache allein nichts frei.
+    assert.equal((await evaluate('window.minimap.updates.state()')).status, 'cached')
+    await until('Cachehinweis', () =>
+      evaluate("document.querySelector('.update-entry')?.title === 'Update noch nicht geprüft'")
+    )
+  }
+  const checked = await evaluate('window.minimap.updates.check()')
+  assert.equal(checked.status, 'ready')
+  assert.equal(checked.release.version, target)
+  const page = await openReady(evaluate)
+  if (action === 'reject' || action === 'abort') {
+    await page("document.querySelector('.update-entry').click()")
+    await until('Details', () => page("Boolean(document.querySelector('.update-details button.primary'))"))
+    signal(
+      action + '-ready',
+      JSON.stringify({ pid: process.pid, resources: process.resourcesPath, mount: process.env.APPDIR })
+    )
+    await until('Testfreigabe', () => existsSync(join(folder, action + '-install')))
+    await startInstallation(page)
+    await page("document.querySelector('.quit-question .keep').click()")
+    return
+  }
+  // Vor dem Start des einzelnen Testprozesses darf noch kein anderer Grund zum Aufschub vorliegen.
+  assert.equal((await page('window.minimap.updates.state()')).deferred, undefined)
+  signal(action + '-ready')
+  await until('Normales Beenden', () => existsSync(join(folder, action + '-quit')))
+  // state() antwortet sofort. Eine vor dem Prozessstart begonnene Messung darf noch eintreffen.
+  // check() wartet beim fertigen Paket auf die Prozessaufnahme und lädt es nicht erneut.
+  await until('Prozessaufnahme nach Freigabe', async () => {
+    const current = await page('window.minimap.updates.check()')
+    assert.equal(current.status, 'ready')
+    return current.deferred === (action === 'recheck' || action === 'normal' ? undefined : 'busy')
+  })
+  await normalQuit(page)
+}
+
+async function normalQuit(page) {
+  app.quit()
+  await confirmQuit(page)
+}
+
+async function confirmQuit(page) {
+  await until('Rückfrage beim Beenden', () => page("Boolean(document.querySelector('.quit-question .keep'))"))
+  await page("document.querySelector('.quit-question .keep').click()")
+}
+
+// Nur den ersten Prozess startet der Läufer. Beide Neustarts laufen über den echten
+// Befehl der Erweiterungseinstellungen und die Rückfrage bei offener Umgebung.
+async function safeModeRestart(evaluate) {
+  const started = existsSync(join(folder, 'safe-start'))
+  const returned = existsSync(join(folder, 'safe-entered'))
+  const safe = started && !returned
+  assert.equal(app.getVersion(), '0.1.1')
+  assert.equal(readFileSync(join(app.getPath('userData'), 'probe.txt'), 'utf8'), project)
+  assert.ok(existsSync(join(process.resourcesPath, 'app.asar')))
+  assert.equal(process.argv.includes('--safe-mode'), safe)
+  assert.equal((await evaluate('window.minimap.userExtensions.mode()')).safeMode, safe)
+  const info = JSON.stringify({ pid: process.pid, image: process.env.APPIMAGE, mount: process.env.APPDIR })
+  if (returned) {
+    signal('safe-returned', info)
+    app.exit(0)
+    return
+  }
+  const page = await openEnvironment(evaluate)
+  signal(safe ? 'safe-entered' : 'safe-start', info)
+  await page(`window.minimap.userExtensions.restart({ safeMode: ${!safe} })`)
+  await confirmQuit(page)
+}
+
+async function oldVersion(evaluate, action) {
+  assert.equal(app.getVersion(), '0.1.1')
+  assert.equal(app.getPath('userData'), profile)
+  assert.equal(readFileSync(join(profile, 'probe.txt'), 'utf8'), project)
+  if (action === 'returned') {
+    signal('return-pid', String(process.pid))
+    await until('Alte Instanz beendet', () => existsSync(join(folder, 'verify-return')))
+    if (process.platform === 'linux') {
+      assert.equal(process.env.APPIMAGE, readFileSync(join(folder, 'verify-return'), 'utf8'))
+      assert.ok(existsSync(join(process.resourcesPath, 'app.asar')))
+    }
+  }
+  const state = await evaluate('window.minimap.updates.state()')
+  assert.ok(['idle', 'cached'].includes(state.status), 'Die automatische Suche muss ausgeschaltet bleiben')
+  assert.equal(await evaluate("Boolean(document.querySelector('.app-frame'))"), true)
+  const warnings = () => observed.filter((options) => options.message === 'Update nicht installiert')
+  if (['first-start', 'during-install'].includes(action)) {
+    await until('Hinweis zum abgebrochenen Update', () => warnings().length)
+    assert.ok(warnings()[0].detail.includes(target))
+    await until('Link zum Release', () => links.length)
+    assert.deepEqual(links, ['https://github.com/MichaelKayos/Minimap/releases/tag/v' + target])
+  }
+  assert.equal(warnings().length, ['first-start', 'during-install'].includes(action) ? 1 : 0)
+  signal(action, app.getVersion())
+  app.exit(0)
+}
+
+async function exercise(win) {
+  const evaluate = (source) => win.webContents.executeJavaScript(source)
+  const state = () => evaluate('window.minimap.updates.state()')
+  if (stage === 'local') {
+    assert.equal((await state()).status, 'off')
+    await evaluate('window.minimap.updates.check()')
+    signal('local')
+    app.exit(0)
+    return
+  }
+  if (stage === 'new') return about(win)
+  const action = process.env.TEST_UPDATE_ACTION ?? ''
+  if (action === 'safe-mode') return safeModeRestart(evaluate)
+  if (existsSync(join(folder, 'rejected')) && !existsSync(join(folder, 'returned')))
+    return oldVersion(evaluate, 'returned')
+  if (['first-start', 'second-start', 'during-install'].includes(action)) return oldVersion(evaluate, action)
+  if (['defer-cli', 'defer', 'recheck', 'normal', 'reject', 'abort'].includes(action)) return attempt(evaluate, action)
+  assert.equal(app.getVersion(), '0.1.1')
+  if (action !== 'retry') {
+    const failure = await evaluate('window.minimap.updates.check()')
+    assert.equal(failure.status, 'failed')
+    assert.equal(failure.reason, 'checksum')
+    assert.equal(failure.manual, true)
+    assert.equal(await evaluate("Boolean(document.querySelector('.update-details'))"), false)
+    // Die offene Umgebung erzwingt die normale Rückfrage, auch nach fehlerhaftem Download.
+    const page = await openEnvironment(evaluate)
+    signal('checksum')
+    await normalQuit(page)
+    return
+  }
+  signal('original', String(process.pid))
+  signal('retry-started', app.getVersion())
+  await until('Abbruchprobe', () => existsSync(join(folder, 'interrupt')))
+  const interrupted = await evaluate('window.minimap.updates.check()')
+  assert.equal(interrupted.status, 'failed')
+  assert.equal(interrupted.manual, true)
+  assert.equal(interrupted.reason, 'incomplete')
+  await until('Download gescheitert', () =>
+    evaluate("document.querySelector('.update-entry')?.title === 'Update gescheitert'")
+  )
+  assert.equal(app.getVersion(), '0.1.1')
+  signal('interrupted')
+  await until('gültiger Feed', () => existsSync(join(folder, 'retry')))
+  await evaluate('void window.minimap.updates.check();true')
+  await until('Ladevorgang', async () => (await state()).status === 'downloading')
+  await evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))')
+  assert.equal(await evaluate("Boolean(document.querySelector('.update-entry'))"), false)
+  signal('loading')
+  await until('Download', async () => {
+    const next = await state()
+    if (next.status === 'failed') throw new Error(next.reason)
+    return next.status === 'ready'
+  })
+  // Eine offene Umgebung führt den Neustart durch die normale Rückfrage.
+  const page = await openReady(evaluate)
+  await page("document.querySelector('.update-entry').click()")
+  await until('Release-Notes', () =>
+    page("document.querySelector('.update-details li strong')?.textContent==='Windows x64:'")
+  )
+  assert.equal(await page("document.querySelector('.update-details a code')?.textContent"), 'b5c6915')
+  assert.equal(await page("document.querySelector('.update-details')?.textContent.includes('<h2>')"), false)
+  signal('ready')
+  await until('Freigabe der Probe', () => existsSync(join(folder, 'install')))
+  await startInstallation(page)
+  if (process.platform === 'win32') {
+    assert.ok(observed.some((options) => options.detail?.toLowerCase().includes('minimap.exe')))
+  }
+  signal('confirmed')
+  await page("document.querySelector('.quit-question .keep').click()")
+}
+
+await import(pathToFileURL(join(app.getAppPath(), main)).href)
+if (!mcp)
+  windowReady()
+    .then(exercise)
+    .catch((error) => {
+      signal('error', String(error.stack))
+      app.exit(1)
+    })

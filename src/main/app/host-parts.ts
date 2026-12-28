@@ -47,6 +47,8 @@ import { electronAppShell } from '../adapters/electron/app-shell'
 import { coreConnectionIpc } from '../adapters/electron/core-connection'
 import { electronHostSpawn, extensionHostIpc } from '../adapters/electron/extension-host-port'
 import { relaunchApp } from '../adapters/electron/relaunch'
+import { ownUpdateProcesses, updateWait } from '../adapters/electron/update-processes'
+import { createUpdater, releaseBuild } from '../adapters/electron-updater'
 import { electronBrowserHost } from '../adapters/electron/browser-host'
 import { createSourcePolicy } from '../adapters/electron/guest-policy'
 import { createDenyProxy } from '../adapters/electron/guest-proxy'
@@ -156,6 +158,10 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
+    releaseBuild,
+    updateWait,
+    updater: (folder, report) => createUpdater(platform.id, undefined, ownUpdateProcesses, folder, report),
+    recoverUpdate: () => relaunchApp(process.argv.includes(SAFE_MODE_SWITCH), platform.id),
     agentPrograms: (appFiles) => agentPrograms(platform, undefined, appFiles.file('codex')),
     ...directTerminalOn(platform, mainEntry),
     ...(host === systemPlatform && quotaParts(accounts)),
@@ -218,7 +224,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     extensionHost: {
       ipc: extensionHostIpc(electronHostSpawn(join(import.meta.dirname, 'extension-host.js'))),
       safeMode: process.argv.includes(SAFE_MODE_SWITCH),
-      relaunch: relaunchApp,
+      relaunch: (safeMode) => relaunchApp(safeMode, platform.id),
       // Dieselben Werkzeuge am MCP-Endpunkt unter `/mcp/extensions` (mcp-server/04) und im Prozess für die Schleife
       // von Ollama (ollama-integration/10).
       httpServer: extensionToolsHttpServer,

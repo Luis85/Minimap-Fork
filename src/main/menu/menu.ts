@@ -34,6 +34,8 @@ import { corePlugins } from '../../shared/plugins'
 import { switchedOff } from '../../shared/plugins/order'
 import { stoppedCommands } from '../../shared/plugins/registry'
 import { app as appContract } from '../../shared/contract/app'
+import type { UpdateState } from '../../shared/updates/types'
+import { updateStatus } from '../../shared/updates/words'
 import type { Settings } from '../settings'
 import type { AppShell } from '../ports/app-shell'
 import type { Disposable } from '../ports/disposable'
@@ -43,6 +45,12 @@ import type { LocalEvents } from '../page/local-events'
 export interface MenuParts {
   /** Das native Menü (Port `MenuHost`). */
   menus: MenuHost
+  updates?: {
+    state(): UpdateState
+    snapshot(): UpdateState
+    unpacked: boolean
+    check(manual?: boolean): Promise<UpdateState>
+  }
   platform: HostPlatform
   /** Der Startdienst; „Über Minimap“ fragt darüber `claude --version` (`claude.sessions`, cli-aufrufe/03). */
   claudeCalls: Pick<CliCalls, 'run'>
@@ -84,6 +92,7 @@ const isWindowCommand = (id: RunnableCommandId): id is WindowCommandId =>
 export function installMenu(parts: MenuParts): Disposable & AppCommands {
   const {
     menus,
+    updates,
     platform,
     claudeCalls,
     appFiles,
@@ -163,7 +172,47 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
     }
   }
 
-  /** „Über Minimap“ unter Windows. Die Version von `claude` fragt es jedes Mal neu. */
+  const updatesEnabled = () => updates !== undefined && updates.state().status !== 'off'
+  let checking = false
+  let disposed = false
+
+  /** Nur eine ausdrückliche zweite Prüfung setzt die Suche fort. */
+  async function showUpdateResult(page: WindowConnection | null, state: UpdateState) {
+    const text = messages()
+    const message = updateStatus(state, text)
+    if (state.status !== 'failed' && state.status !== 'cached') {
+      await dialog.message(page, { kind: 'info', message })
+      return false
+    }
+    const { close, retry } = text.dialogs.updates
+    const choice = await dialog.message(page, {
+      kind: 'warning',
+      message,
+      buttons: [close, state.status === 'cached' ? text.menu.app.checkUpdates : retry],
+      cancelId: 0,
+      defaultId: 1
+    })
+    return choice === 1
+  }
+
+  /** Auch bei mehreren Klicks meldet nur ein Dialog das Ergebnis der gemeinsamen Prüfung. */
+  async function checkUpdates(page: WindowConnection | null): Promise<void> {
+    if (!updates || !updatesEnabled() || checking || disposed) return
+    checking = true
+    try {
+      while (!disposed) {
+        const state = updates.state().status === 'ready' ? updates.snapshot() : await updates.check(true)
+        if (disposed || state.status === 'off') return
+        if (!(await showUpdateResult(page, state))) return
+      }
+    } catch (error) {
+      log.error('menu.check-updates', error)
+    } finally {
+      checking = false
+    }
+  }
+
+  /** „Über Minimap“ auf allen Systemen. Die Version von `claude` fragt es jedes Mal neu. */
   async function showAbout(page: WindowConnection | null): Promise<void> {
     const version = claudeCalls.run('claude.sessions', { values: { version: 'present' } })
     const claude = await version.then(claudeVersionOf, (error: unknown) => {
@@ -171,10 +220,13 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
       return null
     })
     const text = messages().dialogs.about
+    const status = updates?.unpacked
+      ? messages().dialogs.updates.unpacked
+      : updateStatus(updates?.snapshot() ?? { status: 'off' }, messages())
     await dialog.message(page, {
       kind: 'info',
       message: text.message,
-      detail: text.detail(appFiles.info().version, appFiles.info().runtime, claude)
+      detail: text.detail(appFiles.info().version, appFiles.info().runtime, claude, status)
     })
   }
 
@@ -215,6 +267,13 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
     'zoom-in': zoom('in'),
     'zoom-out': zoom('out'),
     about: ({ page }) => void showAbout(page),
+    'check-updates': ({ page }) => void checkUpdates(page),
+    'update-automatically': ({ checked }) => {
+      if (updatesEnabled()) settings.set('updateAutomatically', checked)
+    },
+    'update-prereleases': ({ checked }) => {
+      if (updatesEnabled()) settings.set('updatePrereleases', checked)
+    },
     'log-folder': () =>
       void openFolder(appFiles.logFolder(), 'menu.log-folder', messages().dialogs.about.logFolderFailed),
     'restart-without-extensions': () => parts.restartWithoutExtensions?.(),
@@ -275,6 +334,9 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
       inEnvironment: focusedIsEnvironment(),
       packaged: appFiles.info().packaged,
       autoSave: settings.get('autoSave'),
+      ...(updatesEnabled() && {
+        updates: { automatic: settings.get('updateAutomatically'), prereleases: settings.get('updatePrereleases') }
+      }),
       sidebarCollapsed: settings.get('sidebarCollapsed')
     })
     updateEnvironmentItems()
@@ -294,6 +356,8 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
     parts.userCommands?.onChanged(rebuildForUsers) ?? (() => undefined),
     claudeReady.onChanged(updateEnvironmentItems),
     settings.onSet((key) => {
+      if (key === 'updateAutomatically' && updatesEnabled()) menus.setChecked('update-automatically', settings.get(key))
+      if (key === 'updatePrereleases' && updatesEnabled()) menus.setChecked('update-prereleases', settings.get(key))
       if (key === 'sidebarCollapsed') syncSidebarMenuItem()
       // Auch von der Seite Einstellungen (app-rahmen/75): Das Häkchen folgt.
       if (key === 'autoSave') menus.setChecked(AUTO_SAVE_MENU_ID, settings.get('autoSave'))
@@ -310,6 +374,7 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
     run: runFromSearch,
     recording: () => diagnostics.diagnosticsRecording(),
     dispose() {
+      disposed = true
       focused.dispose()
       for (const stop of unsubscribe) stop()
     }

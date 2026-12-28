@@ -10,7 +10,7 @@ name: Electron E2E
 #   (`teil: nacht`) Plattform-Suite, PTY und Paket unter Windows und macOS, die Probe „Entfernen“ und Node 26, und die Mutationstests (testarchitektur/106);
 # - von Hand Linux, mit `systeme: alle` alles außer Screenshots, Zeiten und
 #   Mutationstests, die es mit `mutation: <Minuten>` gibt;
-# - bei einem bereiten Pull Request mit dem Label `alle-systeme` macOS, Windows, der Rauchtest und die Plattform-Jobs. Ohne das Label
+# - bei einem bereiten Pull Request mit dem Label `alle-systeme` macOS, Windows, der Rauchtest, die Update-Proben und die Plattform-Jobs. Ohne das Label
 #   startet ein Pull Request hier keinen Job.
 # Vor einem Beta-Release ruft pakete.yml nicht diesen Workflow, sondern electron-e2e-plattform.yml je System selbst auf
 # (release-workflow/07): Jedes Paket wartet nur auf den Strang seines Systems.
@@ -263,3 +263,52 @@ jobs:
           NEU: ${{ steps.timings.outputs.after }}
           SHIFT: ${{ steps.timings.outputs.shift }}
         run: node scripts/nachtlauf/zeiten-melden.mjs --run="$GITHUB_RUN_ID" --before="$BISHER" --after="$NEU" --shift="$SHIFT"
+
+  update:
+    name: Update (${{ matrix.os }})
+    needs: schnellpruefung
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.systeme == 'alle') ||
+      (github.event_name == 'pull_request' && !github.event.pull_request.draft && (
+        (github.event.action == 'labeled' && github.event.label.name == 'alle-systeme') ||
+        (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'alle-systeme'))))
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          job-object: ${{ runner.os == 'Windows' && 'true' || 'false' }}
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fuse3 libfuse2t64
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npm run build
+      - run: npm run build:inbox
+      - run: npm run build:cli
+      - run: node scripts/package/licenses.mjs
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a node tests/e2e/updates/run.mjs
+      - if: runner.os == 'Windows'
+        run: node tests/e2e/updates/run.mjs
+      - name: Sichere die bereinigten Protokolle und Signale der fehlgeschlagenen Update-Probe
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: update-evidence-${{ matrix.os }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/update-evidence/signals.json
+            ${{ runner.temp }}/update-evidence/main.log
+            ${{ runner.temp }}/update-evidence/main.previous.log
+          if-no-files-found: warn
+          retention-days: 7

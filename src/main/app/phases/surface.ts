@@ -16,6 +16,7 @@ import { appQuitFlow } from '../quit-parts'
 import { startWhenReady } from '../ready-parts'
 import { routeRequests } from '../request-routes'
 import { confirmLogout } from '../unseen-dialog'
+import { composeUpdates } from '../update-parts'
 import { windowSurroundings } from '../serve-windows'
 import { quitsWhenAllClosed } from '../window-lifecycle'
 import type { Base, Start } from './base'
@@ -53,7 +54,8 @@ export function composeSurface(
       runtime: core.runtimes.host
     })
   )
-  late.bind({ hosted })
+  const updates = composeUpdates({ parts, serve, late }, base)
+  late.bind({ hosted, updates })
 
   shell.useDarkTheme()
 
@@ -74,7 +76,28 @@ export function composeSurface(
     { on, quit: shell.quit.bind(shell) },
     {
       ...{ quit, historyGuard, stop: actions.stop, sessions, terminals, nativeSessions, contributions },
-      ...{ sandboxes: sandboxes.atQuit, dialog, registry, log, steps: lifecycle.quitSteps },
+      ...{ sandboxes: sandboxes.atQuit, dialog, registry, log },
+      systemEnding: updates.sessionEnd,
+      steps: () => {
+        const steps = lifecycle.quitSteps()
+        // Nach dem Abbau der Dienste, solange das System noch eine Abmeldung melden kann.
+        if (!hosted.restarting() && updates.state().status === 'ready') {
+          // Ab will-quit fehlt das letzte Browserfenster. Auch während der vorherigen Schritte
+          // darf eine Abmeldeanfrage nicht verloren gehen. Der Empfänger lebt bis dispose.
+          if (platform.id === 'win32') {
+            if (!shell.watchSessionEnd) return steps
+            const cancel = () => updates.sessionEnd(true)
+            try {
+              own(shell.watchSessionEnd('win32', cancel, cancel))
+            } catch (error) {
+              log.error('updates.sessionEnd', error)
+              return steps
+            }
+          }
+          steps.splice(-1, 0, { name: 'updates.install', limitMs: 20_000, run: updates.finish })
+        }
+        return steps
+      },
       openEnvironments: opener.openEnvironments,
       ...(serve && {
         withoutWindow: () => !windows.hasOpenWindow(),
@@ -161,8 +184,15 @@ export function composeSurface(
           return true
         }
       }),
-      routeRequests: () => routeRequests({ parts, base, core, window, work, router, preview, hosted, appMenu }),
+      routeRequests: () => {
+        routeRequests({ parts, base, core, window, work, router, preview, hosted, appMenu, updates })
+        if (updates.state().status !== 'off' && platform.id === 'linux' && shell.watchSessionEnd)
+          own(shell.watchSessionEnd(platform.id, quitting.sessionEnd))
+        updates.notifyMissed()
+        updates.schedule()
+      },
       menuParts: {
+        updates,
         ...{ menus: parts.menus, platform, appFiles, settings, opener, broadcast, diagnostics, host: system },
         ...{ windows, registry, language, claudeReady, log, claudeCalls: core.claudeCalls, events: localEvents }
       }

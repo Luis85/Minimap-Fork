@@ -164,6 +164,7 @@ export interface RouteDependencies
   environmentFile: EnvironmentFile
   /** Die Release-Dateien des Boards je Fenster (ADR 0042). */
   releases: Releases
+  updates: import('./updates').UpdateActions
   previews: PreviewWatch
   /** Dieselbe Vorschau als Felder der Fenster, für eine Operation, die `slot` nimmt (git/13). */
   previewFields: PreviewFields
