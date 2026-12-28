@@ -1,3 +1,4 @@
+/** Prüft den Release-Feed beim Start und alle sechs Stunden. Installiert erst im Beenden-Ablauf der App. */
 import type { UpdateState, UpdateReason } from '../../shared/updates/types'
 import { transition } from '../../shared/updates/state'
 import type { Logger } from '../ports/logger'
