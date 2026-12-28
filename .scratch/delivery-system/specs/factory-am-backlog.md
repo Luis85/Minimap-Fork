@@ -37,14 +37,14 @@ Nutzer, 28.12.2026: „Auf der Remote Control Work Backlog View möchte ich eine
 - **F2 · Schließen durch das Team** · Nutzer, 28.12.2026 („ja“): Tickets schließt das Team, sobald ihre Arbeit nach F1 gemergt und jedes Kriterium belegt ist. Pull Requests ohne Merge schließt es nur, wenn sie nachweislich überholt sind (doppelt oder schon in `main` enthalten), mit Grund; der Branch bleibt erhalten. Alles andere legt es dem Nutzer gesammelt vor. Die Factory-Ansicht nennt, was seit seinem letzten Besuch geschlossen wurde. Gilt wie F1 nur für die künftige Factory.
 - **F3 · Gemischtes Team** · Nutzer, 28.12.2026: „die factory soll genau das system unterstützen das wir jetzt gerade einsetzen, mischung aus cloud sessions, lokalen sessions und providern.“ Je Rolle steht in der Teamdatei, wo und mit welchem Anbieter sie läuft. Daraus folgt:
   - Gemeinsam ist allen nur der Kanal über Git. Auftrag, Stand, Pause und Fortschritt laufen darüber, nie über einen Weg, den nur ein Anbieter kennt.
-  - Lokale Sessions startet Minimap. Für jede andere hält der Workflow den geprüften Startprompt bereit und wartet, bis die Rolle sich im Kanal angemeldet hat. Ob Minimap Cloud-Sessions selbst starten kann, ist nicht geprüft.
+  - Lokale Sessions startet Minimap. Für jede andere hält der Workflow den geprüften Startprompt bereit und wartet, bis die Rolle sich im Kanal angemeldet hat. Cloud-Sessions startet Minimap nicht: Nach ADR 0066 sind sie dort ein Verweis, den der Nutzer von Hand anlegt. Die Factory könnte diesen Verweis beim Anmelden vorschlagen.
   - Die Pause steht als Zustand im Kanal. Jede Rolle beachtet sie vor dem nächsten Auftrag; bei lokalen Sessions kann Minimap sie zusätzlich durchsetzen.
+- **F4 · Autopilot ruht** · Nutzer, 28.12.2026 („ok“): Solange in einem Projekt eine Factory arbeitet, ruht dort der Autopilot. Die Einrichtung schaltet ihn aus und sagt es; läuft er gerade an etwas, wartet sie dessen Ende ab. Beim Beenden der Factory kann der Nutzer ihn wieder einschalten.
 - **Hinweis zur Oberfläche** · Session `remote-control`, 28.12.2026: Die obere Zeile des Backlogs wird umgebaut (remote-control/336, 341, 342); bei 320 Pixel ist dort kaum Platz. Der Entwurf nutzt die gemeinsame Stelle für Werkzeuge der Seite aus 336 und geht vor der Abnahme dort zum Gegenlesen.
 
 ## Offene Entscheidungen
 
-1. **Wie verhält sich die Factory zum Autopiloten?** Ersetzt sie ihn im Projekt, oder nutzt sie ihn zum Bauen.
-2. **Was heißt „ändern“ zuerst?** Vorschlag: Grenzen und Zahl der Bauenden, danach Rollen.
+1. **Was heißt „ändern“ zuerst?** Vorschlag: Grenzen und Zahl der Bauenden, danach Rollen.
 
 Abgleich nötig: Die Roadmap führt „Sessions in der Cloud“ unter „Nicht“, weil in Version 1 alles auf dem eigenen Rechner läuft. F3 verlangt nicht, dass Minimap sie betreibt, nur dass ein Team sie mitnutzt. Ob die Roadmap das klarstellen soll, entscheidet der Nutzer.
 
