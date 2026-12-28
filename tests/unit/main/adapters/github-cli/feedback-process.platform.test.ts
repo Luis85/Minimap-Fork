@@ -1,0 +1,146 @@
+/** Echte Kindprozesse ohne Installation von gh, ohne Anmeldung und ohne Netz. */
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { setTimeout as pause } from 'node:timers/promises'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { createFeedbackGitHub } from '@src/main/adapters/github-cli/feedback'
+
+const standIn = join(import.meta.dirname, '../../../../fakes/feedback-gh.mjs')
+const author = { id: 8, login: 'Ada' }
+const post = { title: '@name „Überblick“', body: 'Vorschlag\n"Änderung" von @name\n' + 'ö'.repeat(20000), author }
+const url = 'https://github.com/MichaelKayos/Minimap/issues/42'
+const saved = { number: 42, html_url: url }
+const getUser = ['api', '--hostname', 'github.com', '-X', 'GET', 'user']
+const current = { stdout: JSON.stringify({ ...author, extra: 'bleibt intern' }) }
+let folder: string
+let trace: string
+beforeEach(() => {
+  const root = join(process.cwd(), 'artifacts/tmp')
+  mkdirSync(root, { recursive: true })
+  folder = mkdtempSync(join(root, 'feedback-'))
+  trace = join(folder, 'calls.jsonl')
+})
+afterEach(() => {
+  vi.unstubAllEnvs()
+  rmSync(folder, { recursive: true, force: true })
+})
+
+function client(...answers: object[]) {
+  return createFeedbackGitHub(() => {
+    const next = answers.shift()
+    return next && { file: process.execPath, before: [standIn, trace, JSON.stringify(next)] }
+  })
+}
+function calls() {
+  if (!existsSync(trace)) return []
+  return readFileSync(trace, 'utf8')
+    .trim()
+    .split('\n')
+    .map((line): unknown => JSON.parse(line))
+}
+
+it('schickt exakt Titel und Beschreibung nur als JSON auf stdin an das feste Ziel', async () => {
+  for (const name of ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_REPO']) vi.stubEnv(name, 'nur-im-test')
+  const gh = client(current, current, { stdout: JSON.stringify({ ...saved, extra: 'intern' }) })
+  expect(await gh.account()).toEqual({ value: author })
+  expect(await gh.create(post)).toEqual({ value: { number: saved.number, url } })
+  const read = { args: getUser, input: null, isolated: true }
+  expect(calls()).toEqual([
+    read,
+    read,
+    {
+      args: ['api', '--hostname', 'github.com', '-X', 'POST', 'repos/MichaelKayos/Minimap/issues', '--input', '-'],
+      input: JSON.stringify({ title: post.title, body: post.body }),
+      isolated: true
+    }
+  ])
+})
+
+it('liest für die Suche das Konto neu und verwendet ausschließlich GET', async () => {
+  const page = Array.from({ length: 20 }, (_, i) => ({
+    number: i + 1,
+    html_url: 'https://github.com/MichaelKayos/Minimap/issues/' + (i + 1),
+    user: author,
+    title: 'Anderes Issue',
+    body: null
+  }))
+  const gh = client(current, { stdout: JSON.stringify(page) }, { stdout: '[]' })
+  expect(await gh.find(post)).toEqual({ value: null })
+  const readPage = (n: number) => ({
+    args: [
+      ...getUser.slice(0, -1),
+      'repos/MichaelKayos/Minimap/issues?creator=Ada&state=all&sort=created&direction=asc&per_page=20&page=' + n
+    ],
+    input: null,
+    isolated: true
+  })
+  expect(calls()).toEqual([{ args: getUser, input: null, isolated: true }, readPage(1), readPage(2)])
+})
+
+it.each([
+  { ...author, id: 9 },
+  { ...author, login: 'Neu' }
+])('stoppt Schreiben und Suche bei geändertem Konto (Fall %#)', async (other) => {
+  const changed = { stdout: JSON.stringify(other) }
+  const gh = client(current, changed, changed)
+  expect(await gh.account()).toEqual({ value: author })
+  expect(await gh.create(post)).toEqual({ reason: 'account-changed' })
+  expect(await gh.find(post)).toEqual({ reason: 'account-changed' })
+  expect(calls()).toEqual(Array(3).fill({ args: getUser, input: null, isolated: true }))
+})
+
+it('ohne Testprogramm oder nach Abbruch startet nichts', async () => {
+  expect(await client().account()).toEqual({ reason: 'gh-missing' })
+  expect(await client(current).create(post, AbortSignal.abort())).toEqual({ reason: 'unavailable' })
+  expect(calls()).toEqual([])
+})
+
+it('behandelt ein fehlendes Programm auch beim Start als nicht installiert', async () => {
+  const gh = createFeedbackGitHub(() => ({ file: join(folder, 'fehlt.exe'), before: [] }))
+  expect(await gh.account()).toEqual({ reason: 'gh-missing' })
+})
+
+it.each<[object, string]>([
+  [{ code: 4, stderr: 'interne Meldung' }, 'signed-out'],
+  [{ code: 1, stderr: 'gh auth login' }, 'signed-out'],
+  [{ code: 1, stderr: 'error connecting to api.github.com' }, 'offline'],
+  [{ code: 1, stderr: 'gh: API rate limit exceeded (HTTP 403)' }, 'rate-limit'],
+  [{ stdout: '{"login":"Name"}' }, 'unavailable'],
+  [{ stdout: '{"id":0,"login":"Name"}' }, 'unavailable'],
+  [{ stdout: '{"id":1,"login":"mit Leerzeichen"}' }, 'unavailable'],
+  [{ stdout: 'kaputt' }, 'unavailable']
+])('nennt vor dem Senden nur den Grund (Fall %#)', async (answer, reason) => {
+  expect(await client(answer).create(post)).toEqual({ reason })
+  expect(calls()).toHaveLength(1)
+})
+
+it.each<[object, string]>([
+  [{ code: 1, stderr: 'gh: Bad credentials (HTTP 401)' }, 'signed-out'],
+  [{ code: 1, stderr: 'gh: Forbidden (HTTP 403)' }, 'forbidden'],
+  [{ code: 1, stderr: 'gh: API rate limit exceeded (HTTP 403)' }, 'rate-limit'],
+  [{ code: 1, stderr: 'gh: Too many requests (HTTP 429)' }, 'rate-limit'],
+  [{ code: 1, stderr: 'gh: Validation Failed (HTTP 422)' }, 'unavailable'],
+  [{ code: 1, stderr: 'gh: rate limit (HTTP 503)' }, 'unclear'],
+  [{ code: 1, stderr: 'connection reset' }, 'unclear'],
+  [{ code: 1, stderr: 'timeout' }, 'unclear'],
+  [{ stdout: 'kaputt' }, 'unclear'],
+  [{ stdout: JSON.stringify({ ...saved, number: 43 }) }, 'unclear'],
+  [{ stdout: JSON.stringify({ ...saved, html_url: url + '?weiter' }) }, 'unclear'],
+  [{ stdout: JSON.stringify({ ...saved, pull_request: {} }) }, 'unclear'],
+  [{}, 'unclear']
+])('unterscheidet Ablehnung und fehlende Bestätigung beim Senden (Fall %#)', async (answer, reason) => {
+  expect(await client(current, answer).create(post)).toEqual({ reason })
+  expect(calls()).toHaveLength(2)
+})
+
+it('der Abbruch nach Eingang des Textes im Kind lässt das Ergebnis offen', async ({ signal }) => {
+  const controller = new AbortController()
+  const pending = client(current, { hang: true }).create(post, controller.signal)
+  try {
+    while (!existsSync(trace + '.ready')) await pause(20, undefined, { signal })
+    expect(calls()).toHaveLength(2)
+  } finally {
+    controller.abort()
+  }
+  expect(await pending).toEqual({ reason: 'unclear' })
+})
