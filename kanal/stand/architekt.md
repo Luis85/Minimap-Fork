@@ -1,1 +1,1 @@
-(2026-12-28 11:11 UTC) Zielbild der Sessions mit dem Nutzer durchgesprochen (17 Beschlüsse, davon zwölf neu) und auf der Seite festgehalten. Bereit für einen ADR-Entwurf. Als Nächstes, was der Nutzer wählt.
+(2026-12-28 11:16 UTC) ADR-Entwurf, Glossar und Schnitt zum Zielbild der Session sind geliefert. Offen beim Nutzer: Startwert der Kostengrenze. Bereit für den nächsten Teil.
