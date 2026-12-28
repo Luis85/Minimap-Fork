@@ -38,6 +38,16 @@ interface Baseline {
   readonly tickets: ReadonlyMap<EntryPath, Seen>
 }
 
+/** Zwei Stände einer Umgebung; die Spalten beider rechnet dieselbe Konfiguration. */
+interface Compared {
+  environment: AbsolutePath
+  before: Baseline
+  after: WorkflowSnapshot
+  config: WorkflowConfig
+}
+/** Das Epic eines Features. */
+type EpicOf = ReadonlyMap<string, string | undefined>
+
 interface TicketEventParts {
   events: Pick<EventSink, 'publish'>
   /** Die Konfiguration des Workflows der Umgebung (`workflowConfigOf`). */
@@ -60,23 +70,33 @@ export function createTicketEventSource({ events, configOf, log, linked }: Ticke
   const baselines = new Map<AbsolutePath, Baseline>()
   const serially = createSerially()
 
-  function compare(environment: AbsolutePath, before: Baseline, after: WorkflowSnapshot, config: WorkflowConfig) {
-    const epicOf = new Map(after.features.map(({ id, epic }) => [id, epic]))
+  /** Meldet, was mit einem Ticket geschah, das schon im vorigen Stand lag. */
+  function compareTicket(
+    { environment, config }: Compared,
+    earlier: Seen,
+    ticket: Ticket,
+    place: ReturnType<typeof placeOf>
+  ): void {
+    if (earlier.hash === ticket.hash || linked?.has(ticket.path, earlier.hash, ticket.hash)) return
+    const from = asColumn(columnOf(earlier, config))
+    const to = asColumn(columnOf(ticket, config))
+    if (from.success && to.success && from.output !== to.output)
+      events.publish('ticket.moved', { environment, ticket: ticket.path, from: from.output, to: to.output, ...place })
+    else events.publish('ticket.changed', { environment, ticket: ticket.path })
+  }
+
+  function compareTickets(compared: Compared, epicOf: EpicOf): void {
+    const { environment, before, after } = compared
     for (const ticket of after.tickets) {
       if (ticket.worktree !== undefined && !before.worktrees.has(ticket.worktree)) continue
       const earlier = before.tickets.get(ticket.path)
       const place = placeOf(ticket.feature, epicOf.get(ticket.feature))
-      if (!earlier) {
-        events.publish('ticket.created', { environment, ticket: ticket.path, ...place })
-        continue
-      }
-      if (earlier.hash === ticket.hash || linked?.has(ticket.path, earlier.hash, ticket.hash)) continue
-      const from = asColumn(columnOf(earlier, config))
-      const to = asColumn(columnOf(ticket, config))
-      if (from.success && to.success && from.output !== to.output)
-        events.publish('ticket.moved', { environment, ticket: ticket.path, from: from.output, to: to.output, ...place })
-      else events.publish('ticket.changed', { environment, ticket: ticket.path })
+      if (earlier) compareTicket(compared, earlier, ticket, place)
+      else events.publish('ticket.created', { environment, ticket: ticket.path, ...place })
     }
+  }
+
+  function publishCompleted({ environment, before, after }: Compared, epicOf: EpicOf): void {
     const finished = (ticket: Ticket): boolean => {
       const earlier = before.tickets.get(ticket.path)
       return !!earlier && isOpenWork(earlier) && !isOpenWork(ticket)
@@ -106,7 +126,10 @@ export function createTicketEventSource({ events, configOf, log, linked }: Ticke
       const config = await configOf(environment)
       // Vergessen, während die Konfiguration gelesen wurde: Das Fenster ist zu.
       if (baselines.get(environment)?.tickets !== tickets) return
-      compare(environment, before, snapshot, config)
+      const compared = { environment, before, after: snapshot, config }
+      const epicOf: EpicOf = new Map(snapshot.features.map(({ id, epic }) => [id, epic]))
+      compareTickets(compared, epicOf)
+      publishCompleted(compared, epicOf)
     } catch (error) {
       log.error('Ereignisse der Tickets', error)
     }

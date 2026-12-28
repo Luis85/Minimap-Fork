@@ -28,6 +28,13 @@ export interface ServeChoice {
   remote?: RemoteChoice | undefined
 }
 
+/** Der Ordner, den `argument` nennt, bei `--folder` steht er in `next`. */
+function folderIn(argument: string, next: string | undefined): string | undefined {
+  if (argument.startsWith(GIVEN)) return argument.slice(GIVEN.length)
+  // Wie bei jedem Flag der CLI: `--folder --json` nennt keinen Ordner.
+  return argument === FLAG && !next?.startsWith('--') ? next : undefined
+}
+
 /**
  * Was hinter `serve` steht; `undefined`, wenn dort etwas anderes oder kein Wert steht. `--remote` verlangt einen Ordner,
  * `--pair` verlangt `--remote`.
@@ -41,11 +48,11 @@ export function readServeChoice(argv: readonly string[]): ServeChoice | undefine
       flags.add(argument)
       continue
     }
-    if (argument !== FLAG && !argument.startsWith(GIVEN)) return undefined
-    const folder = argument === FLAG ? argv[++at] : argument.slice(GIVEN.length)
-    // Wie bei jedem Flag der CLI: `--folder --json` nennt keinen Ordner.
-    if (!folder || (argument === FLAG && folder.startsWith('--'))) return undefined
+    const folder = folderIn(argument, argv[at + 1])
+    if (!folder) return undefined
     folders.push(folder)
+    // Bei `--folder <Ordner>` ist auch das nächste gelesen.
+    if (argument === FLAG) at += 1
   }
   const pair = flags.has('--pair')
   if (!flags.has('--remote')) return pair ? undefined : { folders }

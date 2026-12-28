@@ -57,6 +57,12 @@ interface Question {
   subject: string
   outsiders?: boolean
 }
+/** Worauf ein Abo hören soll; bei Verknüpfungen mit dem, was sie jetzt sind und was davon es hörte. */
+interface Wanted {
+  to: SubscribedTo
+  read?: LinksRead
+  heard: LinksHeard['heard']
+}
 /** Warum die Erlaubnis fehlt. */
 type Denied = Extract<SubscribeRefusal & ScheduleRefusal, 'declined' | 'pending' | 'not-allowed' | 'unavailable'>
 type Listed = { subscription: string; once: boolean; until: string } & ReturnType<typeof shownTarget>
@@ -87,6 +93,21 @@ const keyOf = (to: SubscribedTo): string =>
 /** Dasselbe Ziel erneuert: Bei Verknüpfungen gilt die neue Auswahl, und was sie schon hörten, bleibt ab damals. */
 const renew = (before: SubscribedTo | undefined, to: SubscribedTo): SubscribedTo =>
   before && 'links' in before && 'links' in to ? { ...to, heard: before.heard } : (before ?? to)
+
+const questionFor = ({ to, heard }: Wanted): Question =>
+  'links' in to
+    ? { subject: linksQuestion(to.links, heard, processLanguage()) }
+    : {
+        subject: subscribeQuestion('file' in to ? { file: to.file } : to, processLanguage()),
+        outsiders: 'event' in to && hearsOutsiders(to)
+      }
+
+/** Das Abo, wie es ab jetzt gilt: ein neues, oder dasselbe Ziel erneuert. */
+function renewed(same: Subscription | undefined, to: SubscribedTo, order: SubscribeOrder, now: number): Subscription {
+  const until = now + (order.days ?? MOST_DAYS) * DAY_MS
+  const once = !!order.once
+  return same ? { ...same, to: renew(same.to, to), once, until } : { id: randomUUID(), to, once, since: now, until }
+}
 
 export function agentWakes(
   sessions: NativeSessions,
@@ -148,6 +169,19 @@ export function agentWakes(
     return found && 'links' in found.to ? found.to.heard : []
   }
 
+  async function wantedBy(order: SubscribeOrder, chat: Found): Promise<Wanted | { reason: SubscribeRefusal }> {
+    if (!order.links) {
+      if (order.only) return { reason: 'invalid-filter' }
+      const to = await targetOf(order)
+      return typeof to === 'string' ? { reason: to } : { to, heard: [] }
+    }
+    const linked = await linksOf(order, chat)
+    if (typeof linked === 'string') return { reason: linked }
+    const heard = hearing(linked.to, linked.read, chat)
+    if (linked.to.links !== 'all' && !heard.length) return { reason: 'nothing-to-hear' }
+    return { ...linked, heard }
+  }
+
   /**
    * Fragt einmal je Chat; ein zweiter Aufruf wartet auf dieselbe Antwort. Kommentare Fremder deckt das erste Ja nur, wenn
    * die Frage sie nannte, sonst fragt es dafür noch einmal.
@@ -191,42 +225,22 @@ export function agentWakes(
     async subscribe(order) {
       const chat = chatOf(order)
       if ('reason' in chat) return chat
-      if (order.only && !order.links) return { reason: 'invalid-filter' }
-      const linked = order.links && (await linksOf(order, chat))
-      const to = linked ? (typeof linked === 'string' ? linked : linked.to) : await targetOf(order)
-      if (typeof to === 'string') return { reason: to }
-      const heard = typeof linked === 'object' ? hearing(linked.to, linked.read, chat) : []
-      if ('links' in to && to.links !== 'all' && !heard.length) return { reason: 'nothing-to-hear' }
-      const now = await allowed(
-        order,
-        chat,
-        'links' in to
-          ? { subject: linksQuestion(to.links, heard, processLanguage()) }
-          : {
-              subject: subscribeQuestion('file' in to ? { file: to.file } : to, processLanguage()),
-              outsiders: 'event' in to && hearsOutsiders(to)
-            }
-      )
+      const wanted = await wantedBy(order, chat)
+      if ('reason' in wanted) return wanted
+      const now = await allowed(order, chat, questionFor(wanted))
       if ('reason' in now) return now
       const { kept } = now
+      const { to, read } = wanted
       const same = kept.items.find((one) => keyOf(one.to) === keyOf(to))
       if (!same && kept.items.length >= MOST_SUBSCRIPTIONS) return { reason: 'too-many-subscriptions' }
       const since = clock.now()
-      const until = since + (order.days ?? MOST_DAYS) * DAY_MS
-      const renewed = {
-        id: same?.id ?? randomUUID(),
-        to: renew(same?.to, to),
-        once: !!order.once,
-        since: same?.since ?? since,
-        until
-      }
-      const items = same ? kept.items.map((one) => (one === same ? renewed : one)) : [...kept.items, renewed]
+      const next = renewed(same, to, order, since)
+      const items = same ? kept.items.map((one) => (one === same ? next : one)) : [...kept.items, next]
       const events = { ...kept, items }
       // Der Stand vor der Frage genügt: Vor jeder Weckung und gleich nach dem Speichern liest `wakes.ts` ihn neu.
-      const next =
-        typeof linked === 'object' ? relinked(events, linked.read, { accepts: now.wakes.accepts, now: since }) : events
-      const saved = now.wakes.setEvents(now.item, next)
-      return 'value' in saved ? { value: { subscription: renewed.id, until: iso(until) } } : { reason: 'unavailable' }
+      const heard = read ? relinked(events, read, { accepts: now.wakes.accepts, now: since }) : events
+      const saved = now.wakes.setEvents(now.item, heard)
+      return 'value' in saved ? { value: { subscription: next.id, until: iso(next.until) } } : { reason: 'unavailable' }
     },
     list(order) {
       const chat = chatOf(order)

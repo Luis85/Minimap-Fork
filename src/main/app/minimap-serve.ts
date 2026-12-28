@@ -85,23 +85,39 @@ interface Watched {
 
 /** Sagt ein Ereignis des Kerns als Wort und merkt sich, was am Ende zählt. */
 function heard(event: CoreEvent | undefined, watched: Watched, say: ServeParts['say'], words: Words): void {
-  if (event?.event === 'ready') {
-    watched.ready = true
-    say.out(`${words.serve.ready}\n`)
-    if (event.waiting) say.error(words.serve.waiting + '\n')
-    if (event.server === 'off') say.error(`${words.reasons['server-disabled'] ?? 'server-disabled'}\n`)
-  } else if (event?.event === 'service-ending') {
-    watched.stopping = true
-    say.error(words.serve.serviceEnding(event.reason && words.reasons[event.reason]) + '\n')
-  } else if (event?.event === 'busy') {
-    watched.stopping = false
-    const reason = words.reasons[event.reason] ?? event.reason
-    say.error(`${words.serve.busy(event.cause ? `${reason} (${words.causes[event.cause]})` : reason)}\n`)
-  } else if (event?.event === 'closed' || event?.event === 'remote-closed') watched.failed = event.reason
-  else if (event?.event === 'remote-state') {
-    watched.devices?.heard(event)
-    watched.questions?.rest()
-  } else if (event) watched.questions?.heard(event)
+  if (!event) return
+  switch (event.event) {
+    case 'ready':
+      watched.ready = true
+      return sayReady(event, say, words)
+    case 'service-ending':
+      watched.stopping = true
+      return say.error(words.serve.serviceEnding(event.reason && words.reasons[event.reason]) + '\n')
+    case 'busy':
+      watched.stopping = false
+      return say.error(`${words.serve.busy(heldBy(event, words))}\n`)
+    case 'closed':
+    case 'remote-closed':
+      watched.failed = event.reason
+      return
+    case 'remote-state':
+      watched.devices?.heard(event)
+      return watched.questions?.rest()
+    default:
+      return watched.questions?.heard(event)
+  }
+}
+
+function sayReady(event: Extract<CoreEvent, { event: 'ready' }>, say: ServeParts['say'], words: Words): void {
+  say.out(`${words.serve.ready}\n`)
+  if (event.waiting) say.error(words.serve.waiting + '\n')
+  if (event.server === 'off') say.error(`${words.reasons['server-disabled'] ?? 'server-disabled'}\n`)
+}
+
+/** Was den Kern hält, mit der Ursache, wenn sie feststeht. */
+function heldBy({ reason, cause }: Extract<CoreEvent, { event: 'busy' }>, words: Words): string {
+  const held = words.reasons[reason] ?? reason
+  return cause ? `${held} (${words.causes[cause]})` : held
 }
 
 /** Bittet den Kern um sein Ende, je Strg+C einmal. */

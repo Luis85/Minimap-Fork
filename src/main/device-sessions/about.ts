@@ -96,6 +96,22 @@ function folderOf({ session, environment }: RemoteTarget): Pick<RemoteAbout, 'fo
   return place === undefined ? {} : { folder: 'worktree', worktree: worktreeName(place) }
 }
 
+/** Projekt, Branch und Ordner, und womit der Chat zu tun hat; was fehlt, bleibt weg. */
+function surroundings(
+  target: RemoteTarget,
+  { branch, work, links, pages }: Pick<RemoteAbout, 'branch' | 'work' | 'links'> & { pages: RemotePageRow[] }
+) {
+  return {
+    project: target.environment.name,
+    ...(!target.open && { closed: true as const }),
+    ...(branch && { branch }),
+    ...folderOf(target),
+    ...(work && { work }),
+    ...(links && { links }),
+    ...(pages.length && { pages })
+  }
+}
+
 export function remoteAbouts({
   sources,
   targetOf,
@@ -132,13 +148,7 @@ export function remoteAbouts({
       quota: windows,
       ...(limit && { limit }),
       ...(item && { usage: usageOf(item, now()), activity: activityOf(item, sessions), ...configOf(item) }),
-      project: target.environment.name,
-      ...(!target.open && { closed: true as const }),
-      ...(branch && { branch }),
-      ...folderOf(target),
-      ...(work && { work }),
-      ...(linked && { links: linked }),
-      ...(pages.length && { pages })
+      ...surroundings(target, { branch, work, links: linked, pages })
     }
   }
   return {

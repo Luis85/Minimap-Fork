@@ -189,67 +189,36 @@ async function readPage(id: string, { chat, cards, token }: RequestScope) {
   return { ...page, draft: cards.address(token, id, drawn) }
 }
 
+type ItemWay = (id: string, scope: RequestScope, response: ServerResponse) => Promise<void> | void
+/** Jede Adresse, hinter der eine Kennung steht. */
+const items: readonly (readonly [item: string, way: ItemWay])[] = [
+  [remoteItems.events, (topic, scope, response) => changes(response, topic, scope)],
+  [remoteItems.chat, readSession],
+  [remoteItems.history, readEarlier],
+  [remoteItems.aboutAtOnce, async (id, scope) => reply(scope, await scope.chat.abouts.readAtOnce(id))],
+  [remoteItems.about, (id, scope) => readSlowly(scope, scope.chat.abouts.read(id))],
+  [remoteItems.offer, (project, scope) => readStarts(scope, project)],
+  [remoteItems.place, (id, scope) => readAhead(scope, () => scope.chat.ideas.place(id))],
+  [remoteItems.work, (id, scope) => readAhead(scope, () => scope.chat.works.look(id))],
+  [remoteItems.pullSessions, readPullSessions],
+  [remoteItems.inboxChat, (id, scope) => readOffered(scope, scope.chat.inbox, () => scope.chat.inbox.read(id))],
+  [remoteItems.agent, readAgent],
+  [remoteItems.page, (id, scope) => readSlowly(scope, readPage(id, scope))],
+  [remoteItems.pageTicket, readTicket],
+  [remoteItems.linked, readLinked],
+  [remoteItems.find, readFound],
+  [remoteItems.image, readImage],
+  [remoteItems.pastPulls, readPast],
+  [remoteItems.pullAtOnce, (id, scope) => readOffered(scope, scope.chat.pulls, () => scope.chat.pulls.readAtOnce(id))],
+  [remoteItems.pull, (id, scope) => readOffered(scope, scope.chat.pulls, () => scope.chat.pulls.read(id))]
+]
+
 async function readItem(url: string, response: ServerResponse, scope: RequestScope) {
-  const { chat: chatOf } = scope
-  const {
-    events,
-    chat,
-    history,
-    about,
-    aboutAtOnce,
-    offer,
-    place: target,
-    work,
-    pastPulls,
-    pull,
-    pullAtOnce,
-    pullSessions,
-    inboxChat,
-    agent,
-    page,
-    pageTicket,
-    linked,
-    image,
-    find
-  } = remoteItems
-  const topic = idIn(events, url)
-  if (topic !== undefined) return changes(response, topic, scope)
-  const session = idIn(chat, url)
-  if (session !== undefined) return readSession(session, scope)
-  const place = idIn(history, url)
-  if (place !== undefined) return readEarlier(place, scope)
-  const known = idIn(aboutAtOnce, url)
-  if (known !== undefined) return reply(scope, await chatOf.abouts.readAtOnce(known))
-  const detailed = idIn(about, url)
-  if (detailed !== undefined) return readSlowly(scope, chatOf.abouts.read(detailed))
-  const project = idIn(offer, url)
-  if (project !== undefined) return readStarts(scope, project)
-  const published = idIn(target, url)
-  if (published !== undefined) return readAhead(scope, () => chatOf.ideas.place(published))
-  const changed = idIn(work, url)
-  if (changed !== undefined) return readAhead(scope, () => chatOf.works.look(changed))
-  const ofPull = idIn(pullSessions, url)
-  if (ofPull !== undefined) return readPullSessions(ofPull, scope)
-  const thread = idIn(inboxChat, url)
-  if (thread !== undefined) return readOffered(scope, scope.chat.inbox, () => scope.chat.inbox.read(thread))
-  const profile = idIn(agent, url)
-  if (profile !== undefined) return readAgent(profile, scope)
-  const report = idIn(page, url)
-  if (report !== undefined) return readSlowly(scope, readPage(report, scope))
-  const named = idIn(pageTicket, url)
-  if (named !== undefined) return readTicket(named, scope)
-  const connected = idIn(linked, url)
-  if (connected !== undefined) return readLinked(connected, scope)
-  const wanted = idIn(find, url)
-  if (wanted !== undefined) return readFound(wanted, scope)
-  const sent = idIn(image, url)
-  if (sent !== undefined) return readImage(sent, scope)
-  const past = idIn(pastPulls, url)
-  if (past !== undefined) return readPast(past, scope)
-  const atOnce = idIn(pullAtOnce, url)
-  if (atOnce !== undefined) return readOffered(scope, scope.chat.pulls, () => scope.chat.pulls.readAtOnce(atOnce))
-  const id = idIn(pull, url)
-  return id === undefined ? scope.finish(404) : readOffered(scope, scope.chat.pulls, () => scope.chat.pulls.read(id))
+  for (const [item, way] of items) {
+    const id = idIn(item, url)
+    if (id !== undefined) return way(id, scope, response)
+  }
+  return scope.finish(404)
 }
 
 export async function read(url: string, response: ServerResponse, scope: RequestScope) {

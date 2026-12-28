@@ -6,7 +6,7 @@ import type { NativeReason } from '../../shared/sessions/native-reason'
 import type { WokenBy } from '../../shared/sessions/woken-by'
 import { startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
-import type { Mentions } from './mentions'
+import type { Mentioned, Mentions } from './mentions'
 import { optionsFor } from './run-options'
 import type { NativeItem } from './sources'
 import type { StartWaiting, WaitingOutcome } from './waiting-messages'
@@ -42,6 +42,19 @@ function outcomeOf(reason: NativeReason): WaitingOutcome {
 const mayReopen = ({ lastRun }: NativeItem['snapshot'], after: string | undefined): boolean =>
   after === undefined || lastRun?.result.kind === 'failed'
 
+type Options = NonNullable<Awaited<ReturnType<typeof optionsFor>>>
+type Items = Extract<Mentioned, { value: unknown }>['value']['items']
+
+/** Von selbst geht sie nur auf genau diesen Lauf und nur, wo jede Aktion einzeln fragt oder gar nichts schreibt. */
+function unfitAlone(
+  { phase, lastRun }: NativeItem['snapshot'],
+  after: string,
+  { profile }: Options
+): WaitingOutcome | undefined {
+  if (phase === 'active' || lastRun?.runId !== after) return 'early'
+  return followsAlone(profile) ? undefined : 'unsuited'
+}
+
 export function startWaiting(item: NativeItem, order: Order): StartWaiting {
   const { sessions, prompt, attached, current, held, authorized, mayStart, gate, promptText, woken } = order
   const { pathsAllowed = async () => true } = order
@@ -61,11 +74,19 @@ export function startWaiting(item: NativeItem, order: Order): StartWaiting {
       if (!mayReopen(item.snapshot, after) || !mayStart()) return 'refused'
       if ('reason' in (await item.resume())) return 'refused'
     }
-    const { sessionId, sequence, phase, lastRun } = item.snapshot
+    return hand(commandId, after, options, found.value.items)
+  }
+  async function hand(
+    commandId: string,
+    after: Parameters<StartWaiting>[1],
+    options: Options,
+    items: Items
+  ): Promise<WaitingOutcome> {
+    const { snapshot } = item
+    const { sessionId, sequence } = snapshot
     const goes = () => authorized() && current()
-    // Von selbst geht sie nur auf genau diesen Lauf und nur, wo jede Aktion einzeln fragt oder gar nichts schreibt.
-    if (after !== undefined && (phase === 'active' || lastRun?.runId !== after)) return 'early'
-    if (after !== undefined && !followsAlone(options.profile)) return 'unsuited'
+    const unfit = after === undefined ? undefined : unfitAlone(snapshot, after, options)
+    if (unfit) return unfit
     const started = await startNative(
       item,
       {
@@ -74,9 +95,10 @@ export function startWaiting(item: NativeItem, order: Order): StartWaiting {
         expectedSequence: sequence,
         options,
         prompt,
-        ...attachmentsOf(attached ?? {}, found.value.items),
+        ...attachmentsOf(attached ?? {}, items),
         // An einen Abschluss bindet sie auch der Verlauf selbst; nach einem anderen Ende genügt `expectedSequence`.
-        ...(after !== undefined && lastRun?.result.kind === 'completed' && { after: { runId: after, sequence } })
+        ...(after !== undefined &&
+          snapshot.lastRun?.result.kind === 'completed' && { after: { runId: after, sequence } })
       },
       {
         ...{ gate, promptText, woken },

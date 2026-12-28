@@ -19,8 +19,8 @@ import type { StartWaiting } from './waiting-messages'
 import { followEvents } from './wake-events'
 import { followFile, markOf, withinProject } from './wake-file'
 import { hearsLinks, relinked, type LinksRead } from './wake-links'
-import { dayOver, eventsHalt, fileHalt, MOST, MOST_A_DAY, nextAt } from './wake-limits'
-import { newsText } from './wake-line'
+import { dayOver, eventsHalt, fileHalt, nextAt } from './wake-limits'
+import { marked, messageFor, type Due } from './wake-message'
 import { alarm, nextDaily, ripened } from './wake-time'
 
 /** So lange muss Ruhe sein: Mehrere Änderungen kurz nacheinander ergeben eine Nachricht. */
@@ -54,13 +54,6 @@ interface Followed extends Disposable {
   targets: string
   /** Sieht nach, ob es etwas zu melden gibt oder wann. */
   look(): void
-}
-
-/** Was jetzt hinausgeht. */
-interface Due {
-  content?: string | undefined
-  news?: EventWakes['news'] | undefined
-  daily?: boolean | undefined
 }
 
 /** Worauf ein Abo hört, für Agent und Handy; bei Verknüpfungen auch, welche es gerade sind. */
@@ -196,38 +189,13 @@ export function chatWakes({ store, sources, find, starter, waits, current, links
       await wakeUp(wake, due).finally(() => (sending = false))
       changed()
     }
-    async function wakeUp(wake: ChatWake, { content, news, daily: rings }: Due): Promise<void> {
+    async function wakeUp(wake: ChatWake, due: Due): Promise<void> {
       const id = randomUUID()
       const at = now()
-      const file = wake.file && {
-        ...wake.file,
-        ...(content && { sent: { id, content }, ids: [...wake.file.ids, id].slice(-MOST) })
-      }
-      const told = wake.events && {
-        ...wake.events,
-        ...(news && {
-          sent: { id, news: news.map((one) => one.id) },
-          woken: [...wake.events.woken, { id, at }].slice(-MOST_A_DAY)
-        })
-      }
-      const daily = wake.daily && {
-        ...wake.daily,
-        ...(rings && { sent: { id, at }, woken: [...wake.daily.woken, { id, at }].slice(-MOST_A_DAY) })
-      }
       // Lässt es sich nicht speichern, ginge dieselbe Weckung nach einem Neustart noch einmal ab.
-      if (!store.save(session, { file, daily, events: told })) return
-      const lines = news?.map(({ line }) => line)
-      const prompt = [
-        ...(content && file ? [file.text] : []),
-        ...(rings && daily ? [daily.text] : []),
-        ...(lines ? [newsText(lines, sources.promptText)] : [])
-      ]
-      const woken: WokenBy[] = [
-        ...(content && file ? [{ by: 'file' as const, file: file.file }] : []),
-        ...(rings && daily ? [{ by: 'daily' as const, time: daily.time }] : []),
-        ...new Map(news?.map(({ line, by }) => [line, by ?? { by: 'event' as const }])).values()
-      ]
-      const outcome = await starter(item, prompt.join('\n\n'), woken)(id, undefined).catch(() => 'unclear' as const)
+      if (!store.save(session, marked(wake, due, { id, at }))) return
+      const { prompt, woken } = messageFor(wake, due, sources.promptText)
+      const outcome = await starter(item, prompt, woken)(id, undefined).catch(() => 'unclear' as const)
       const after = store.of(session)
       // Ob sie ankam, ist bei `unclear` offen: Dann geht sie wie jede Nachricht nicht von selbst noch einmal ab.
       if (after) store.save(session, settled(after, id, outcome === 'sent' || outcome === 'unclear'))

@@ -21,6 +21,28 @@ const pr: PullRequest = {
   platform: { kind: 'github', repository, number: 1, url: 'u', head: '', draft: false, labels: [], author: 'Kim' }
 }
 
+/** Der Pull Request, wie GitHub ihn beschreibt. */
+const detail = (head: string, base: string, files: number): unknown => {
+  const place = { repo: { full_name: repository } }
+  return {
+    ...{ number: 1, comments: 1, review_comments: 0, commits: 1, changed_files: files },
+    ...{ additions: files, deletions: 0, title: 'T', updated_at: time, body: '', draft: false },
+    ...{ state: 'open', merged_at: null, user: { login: 'Kim' }, assignees: [], labels: [] },
+    ...{ head: { sha: head, ref: 'thema', ...place }, base: { sha: base, ref: 'main', ...place } }
+  }
+}
+/** Prüfungen, Kommentare und Commits zu seinem Kopf. */
+function aroundHead(path: string, head: string): unknown {
+  if (path.includes('/check-runs')) {
+    const run = { id: 1, name: 'CI', status: 'completed', conclusion: 'success', head_sha: head }
+    return { total_count: 1, check_runs: [{ ...run, started_at: time, completed_at: time }] }
+  }
+  if (path.includes('/status?')) return { sha: head, total_count: 0, statuses: [] }
+  if (path.includes('/issues/1/comments')) return [{ id: 1, user: { login: 'Kim' }, body: 'Gut so', created_at: time }]
+  if (path.includes('/commits?')) return [{ sha: head, commit: { message: 'von GitHub' } }]
+  return []
+}
+
 /** Ein Rechner (`here`) und GitHub samt dem anderen Rechner (`there`), zu Beginn auf demselben Stand. */
 async function setup() {
   const { repo: here, git, env } = await realGitRepo()
@@ -60,26 +82,10 @@ async function setup() {
     const head = await other.git('rev-parse', 'thema')
     const base = await other.git('rev-parse', 'main')
     const files = (await other.git('diff', '--name-only', `${base}...${head}`)).split('\n').filter(Boolean)
-    if (path.endsWith('/pulls/1')) {
-      const place = { repo: { full_name: repository } }
-      return {
-        ...{ number: 1, comments: 1, review_comments: 0, commits: 1, changed_files: files.length },
-        ...{ additions: files.length, deletions: 0, title: 'T', updated_at: time, body: '', draft: false },
-        ...{ state: 'open', merged_at: null, user: { login: 'Kim' }, assignees: [], labels: [] },
-        ...{ head: { sha: head, ref: 'thema', ...place }, base: { sha: base, ref: 'main', ...place } }
-      }
-    }
-    if (path.includes('/check-runs')) {
-      const run = { id: 1, name: 'CI', status: 'completed', conclusion: 'success', head_sha: head }
-      return { total_count: 1, check_runs: [{ ...run, started_at: time, completed_at: time }] }
-    }
-    if (path.includes('/status?')) return { sha: head, total_count: 0, statuses: [] }
-    if (path.includes('/issues/1/comments'))
-      return [{ id: 1, user: { login: 'Kim' }, body: 'Gut so', created_at: time }]
+    if (path.endsWith('/pulls/1')) return detail(head, base, files.length)
     if (path.includes('/files'))
       return files.map((filename) => ({ filename, patch: `@@ -0,0 +1 @@\n+${filename}`, additions: 1, deletions: 0 }))
-    if (path.includes('/commits?')) return [{ sha: head, commit: { message: 'von GitHub' } }]
-    return []
+    return aroundHead(path, head)
   }
   const port = createPullRequestGit(
     { runGit: (args, options) => spawnGit('git', args, { ...options, env }) },
