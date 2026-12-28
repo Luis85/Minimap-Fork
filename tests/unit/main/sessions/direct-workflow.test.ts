@@ -1,17 +1,19 @@
 import { expect, it, vi } from 'vitest'
+import { pathPlatformFor } from '@src/shared/path-containment'
 import { createNativeFolders } from '@src/main/git'
 import { lendWriter } from '@src/main/sessions/background-writer'
 import { startNewSession } from '@src/main/sessions/new-session'
 import { terminalOccupancy } from '@src/shared/sessions/checkout-occupancy'
 import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
-import { dependencies, folder, pageId, terminals } from './new-session-fakes'
+import { dependencies, folder, pageId, releaseNewSessionsOf, terminals } from './new-session-fakes'
 
 it.each(['running', 'free'] as const)(
   'nach Schritt eins entscheidet die gelistete Gemini-Session (%s)',
   async (status) => {
     const id = sid('f6e4d280-06e1-4129-82cb-58ffe095f410')
     const page = fakePage(pageId())
+    const platform = pathPlatformFor(process.platform)
     let visible = false
     const row = {
       id,
@@ -24,14 +26,14 @@ it.each(['running', 'free'] as const)(
       stopping: false
     }
     const folders = createNativeFolders({
-      platform: 'posix',
+      platform,
       linked: async () => [],
       realPath: async (path) => path,
       directoryId: async (path) => path,
       reserve: () => ({ dispose: vi.fn() }),
       occupied: async () => (path, owner) =>
         terminalOccupancy(
-          'posix',
+          platform,
           path,
           visible ? [row] : [],
           false,
@@ -79,6 +81,7 @@ it.each(['running', 'free'] as const)(
       expect(confirmGitWrite).toHaveBeenCalledOnce()
     } finally {
       pty!.dispose()
+      releaseNewSessionsOf(page)
     }
   }
 )
