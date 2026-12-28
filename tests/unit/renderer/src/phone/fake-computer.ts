@@ -19,11 +19,14 @@ import {
 import type { RemoteAbout, RemoteLinked } from '@src/shared/remote/about'
 import type { RemoteImage } from '@src/shared/remote/images'
 import type { RemoteGroup, RemoteGroupOrder } from '@src/shared/remote/groups'
+import { placed, placesAfter, placesOf } from '@src/renderer/src/phone/pulls/pull-order'
 import { movedBeside } from '@src/renderer/src/phone/sessions/reorder'
 import type { RemoteTarget, RemotePublished } from '@src/shared/remote/publish'
 import type { RemoteWork, RemoteWorkDone } from '@src/shared/remote/work'
 import {
   pullNeedsYou,
+  type RemoteArranged,
+  type RemoteArrangement,
   type RemoteHanded,
   type RemoteHandover,
   type RemotePull,
@@ -183,6 +186,20 @@ export function fakeComputer() {
     }
     return Response.json(answer)
   }
+  /** Je Schritt der Stand davor, für „Rückgängig“; `arranged`: vorbereitete Antworten der Reihe nach. */
+  const steps: ReturnType<typeof placesOf>[] = []
+  const arranged: (RemoteArranged | 'lost')[] = []
+  function arrange(order: RemoteArrangement): Response {
+    if (!state.control) return new Response('', { status: 403 })
+    const answer = arranged.shift() ?? {}
+    if (answer === 'lost') throw new TypeError('Failed to fetch')
+    if (answer.reason) return Response.json(answer)
+    const now = placesOf(pulls.rows)
+    const after = order.spot.how === 'back' ? steps.pop() : placesAfter(pulls.rows, order)
+    if (order.spot.how !== 'back') steps.push(now)
+    pulls.rows = pulls.rows.map((row) => placed(row, after?.get(row.id) ?? { under: row.under, place: row.place }))
+    return Response.json(answer)
+  }
   function sync(): Response {
     for (const project of pulls.projects) Object.assign(project, { syncedMs: 0, fetchedMs: 0 })
     return Response.json({})
@@ -240,6 +257,7 @@ export function fakeComputer() {
     if (taken) return state.start ? taken : new Response('', { status: 403 })
     if (path === remotePaths.sync) return sync()
     if (path === remotePaths.handover) return hand(body as RemoteHandover)
+    if (path === remotePaths.arrange) return arrange(body as RemoteArrangement)
     if (path === remotePaths.start) return begin(starts)
     if (path === remotePaths.publish) return begin(published)
     if (path === remotePaths.publishWork) return begin(worked)
@@ -378,6 +396,7 @@ export function fakeComputer() {
     open,
     pulls,
     pullViews,
+    arranged,
     pullsAtOnce,
     pullSessions,
     reads,

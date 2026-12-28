@@ -31,6 +31,9 @@ export interface TreeRow<Item> {
   shut: boolean
 }
 
+/** Wohin ein Eintrag kommt: neben `at` auf dessen Ebene, unter ihn, oder nach ganz oben auf die oberste. */
+export type TreeSpot = { how: 'before' | 'after' | 'into'; at: string } | { how: 'top' }
+
 interface Node<Item> {
   item: Item
   kids: Node<Item>[]

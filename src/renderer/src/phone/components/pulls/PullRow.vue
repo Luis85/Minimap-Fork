@@ -23,11 +23,14 @@ const props = defineProps<{
   named?: boolean
   /** Was zugeklappt unter ihm steht. */
   hidden?: RemotePull[]
+  /** So viele hängen beim Ziehen mit an ihm. */
+  carried?: number
   /** In einer gefilterten Liste: unter wem er sonst steht. */
   above?: RemotePull | undefined
 }>()
 const t = useRemoteText()
 const messages = usePrMessages()
+const count = computed(() => (props.carried ?? 0) || (props.hidden ?? []).length)
 const waitsBelow = computed(() => (props.hidden ?? []).filter(pullNeedsYou).length)
 const note = computed(() => pullNote(props.pull, messages.value.pullRequests, t.value.pulls, waitsBelow.value))
 const tones = { yours: 'text-warning', broken: 'text-error', quiet: 'text-muted' }
@@ -44,10 +47,10 @@ const tones = { yours: 'text-warning', broken: 'text-error', quiet: 'text-muted'
     <AgeWord
       v-if="pull.quietMs !== undefined"
       class="min-w-0 truncate"
-      :class="{ 'max-[359px]:hidden': hidden?.length }"
+      :class="{ 'max-[359px]:hidden': count }"
       :ms="pull.quietMs"
     />
-    <span v-if="hidden?.length" class="flex-none">{{ t.pulls.row.below(hidden.length) }}</span>
+    <span v-if="count" class="flex-none">{{ t.pulls.row.below(count) }}</span>
     <template v-if="note || above" #note>
       <span v-if="above" data-slot="row-above" class="mt-0.5 flex items-center gap-1.5 text-sm text-muted"
         ><CornerDownRight class="size-4 flex-none" aria-hidden="true" /><span class="min-w-0 truncate">{{

@@ -30,6 +30,27 @@ export const remotePulls: typeof german = {
     waitsBelow: (count: number): string => (count === 1 ? '1 below needs you' : `${count} below need you`),
     above: (title: string): string => `Under ${title}`
   },
+  order: {
+    menu: (title) => `Arrange: ${title}`,
+    toTop: 'Move to top',
+    choose: 'Put under …',
+    nest: 'Put under',
+    free: 'Take out',
+    under: 'Put under',
+    moved: (title) => `Moved “${title}”`,
+    nested: (title, above) => `“${title}” is now under “${above}”`,
+    freed: (title) => `“${title}” now stands on its own`,
+    undo: 'Undo',
+    undone: 'Undone',
+    refused: {
+      gone: 'This work is no longer available.',
+      within: 'It is already below it.',
+      changed: 'The order has changed in the meantime.',
+      failed: 'Order not saved.',
+      forbidden: 'This device is not allowed to do that. Check its access on the computer.',
+      uncertain: 'No answer from the computer. Check the order.'
+    }
+  },
   synced: 'Synced',
   built: ({ built, total }: { built: number; total: number }): string => `${built} of ${total} tickets built`,
   one: 'Work',

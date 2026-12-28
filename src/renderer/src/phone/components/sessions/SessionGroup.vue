@@ -70,13 +70,9 @@ const waysAt = (at: number): (-1 | 1)[] => {
 }
 const { drag, press, shiftOf, swallow, quiet } = useRowDrag(useTemplateRef('list'), {
   held: (on) => emit('hold', on),
-  drop: (from, to) => emit('move', from, to),
+  drop: (from, { gap }) => emit('move', from, gap),
   ready: () => props.ready()
 })
-/** Nur auf einer Zeile: Die Knöpfe daneben haben ihren eigenen Druck. */
-function pressRow(event: PointerEvent, at: number): void {
-  if (event.target instanceof Element && event.target.closest('[data-slot="row"]')) press(event, at)
-}
 const branches = (tree: ChatTree) => branchRows(tree, unfolded.value.has(tree.root.id) ? undefined : SHOWN_BRANCHES)
 const folds = ({ members }: ChatTree): boolean => members.length - 1 > SHOWN_BRANCHES
 function fold({ root }: ChatTree): void {
@@ -126,7 +122,7 @@ function fold({ root }: ChatTree): void {
         ]"
         :style="{ transform: shiftOf(at) }"
         :data-grip="drag?.from === at ? '' : undefined"
-        @pointerdown="pressRow($event, at)"
+        @pointerdown="press($event, at)"
       >
         <div class="flex items-center">
           <SessionRow

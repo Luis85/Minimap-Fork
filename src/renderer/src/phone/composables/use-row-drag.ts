@@ -1,11 +1,11 @@
 /**
  * Eine Zeile mit dem Finger an eine andere Stelle ziehen (remote-control/210): am Griff sofort, sonst nach langem Druck
  * (224), damit Rollen und Antippen bleiben, was sie sind. Solange der Finger liegt, bewegen sich die Zeilen nur zum Schein; erst beim
- * Loslassen ändert sich die Liste.
+ * Loslassen ändert sich die Liste. Für flache Listen und für Bäume (318); wohin eine Zeile fällt, rechnet `row-drag.ts`.
  */
-import { onScopeDispose, shallowRef, type Ref } from 'vue'
+import { computed, onScopeDispose, shallowRef, type Ref } from 'vue'
 import { useDomEvent } from '../../composables/use-dom-event'
-import { giveWay, targetOf, type Slot } from '../sessions/reorder'
+import { rowDrag, type Landing, type RowDrag, type RowSpot } from '../row-drag'
 
 /** So nah am Rand der Liste rollt sie mit, und so schnell höchstens, in px je Bild. */
 const RIM = 56
@@ -13,10 +13,12 @@ const FASTEST = 12
 /** So lange muss der Finger liegen, und so weit darf er dabei zittern. */
 const PRESS_MS = 450
 const STILL = 8
+/** So weit rückt die Zeile ein, während sie sich unterordnet. */
+const NESTED = 22
 
 interface Drag {
   from: number
-  to: number
+  landing: Landing
   /** So weit liegt die Zeile von ihrer Stelle entfernt. */
   dy: number
 }
@@ -29,7 +31,11 @@ interface Press {
 }
 interface Hold {
   pointer: number
-  slots: Slot[]
+  rows: RowDrag
+  /** Wo Liste und Zeile beim Anheben standen. */
+  list: number
+  top: number
+  height: number
   y: number
   now: { x: number; y: number }
   scroller: HTMLElement | null
@@ -55,10 +61,14 @@ export function useRowDrag(
   {
     held,
     drop,
-    ready = () => true
+    ready = () => true,
+    depths
   }: {
     held: (on: boolean) => void
-    drop: (from: number, to: number) => void
+    /** `landing.spot` steht fest: Wo nichts anders würde, kommt es nicht dazu. */
+    drop: (from: number, landing: Landing & { spot: RowSpot }) => void
+    /** Die Ebene jeder Zeile: Die Liste ist ein Baum, und Zeilen lassen sich unterordnen. */
+    depths?: () => readonly number[]
     /** Nach langem Druck: ob sich gerade ziehen lässt. */
     ready?: () => boolean
   }
@@ -74,9 +84,12 @@ export function useRowDrag(
     const box = list.value?.getBoundingClientRect()
     if (!hold || !now || !box) return
     const { x, y } = hold.now
-    const inside = x >= 0 && x <= window.innerWidth && y >= box.top - RIM && y <= box.bottom + RIM
+    // Neben einer flachen Liste bleibt die Zeile, wo sie war; unter einem Baum ist Platz für „ganz ans Ende“.
+    const inside = depths || (x >= 0 && x <= window.innerWidth && y >= box.top - RIM && y <= box.bottom + RIM)
     const dy = y - hold.y + (hold.scroller?.scrollTop ?? 0) - hold.scrolled
-    drag.value = { from: now.from, dy, to: inside ? targetOf(hold.slots, now.from, dy) : now.from }
+    const landing = hold.rows.landing(hold.top + (inside ? dy : 0), performance.now())
+    const same = dy === now.dy && landing.gap === now.landing.gap && landing.spot?.how === now.landing.spot?.how
+    if (!same || landing.under !== now.landing.under) drag.value = { from: now.from, dy, landing }
   }
   function roll(): void {
     if (!hold) return
@@ -86,6 +99,8 @@ export function useRowDrag(
       scroller.scrollTop += pace(now.y, scroller.getBoundingClientRect())
       if (scroller.scrollTop !== before) place()
     }
+    // Unterordnen beginnt mit einer Pause: Dann bewegt sich nichts, was sonst nachsehen ließe.
+    if (depths) place()
     hold.frame = requestAnimationFrame(roll)
   }
   function end(): Drag | undefined {
@@ -109,12 +124,13 @@ export function useRowDrag(
     cancel()
     lift(event, from)
   }
-  /** Die Maus zieht am Griff; ein langer Druck ist nur mit dem Finger üblich. */
+  /** Die Maus zieht am Griff; ein langer Druck ist nur mit dem Finger üblich, und nur auf der Zeile selbst: Knöpfe daneben haben ihren eigenen. */
   function press(event: PointerEvent, from: number): void {
     const { pointerId: pointer, clientX: x, clientY: y, isPrimary, pointerType } = event
     cancel()
     spent = false
     if (!isPrimary || pointerType === 'mouse') return
+    if (!(event.target instanceof Element && event.target.closest('[data-slot="row"]'))) return
     const timer = setTimeout(() => {
       pressed = undefined
       spent = true
@@ -124,14 +140,31 @@ export function useRowDrag(
   }
   function lift(event: Pick<PointerEvent, 'pointerId' | 'clientX' | 'clientY'>, from: number): void {
     if (!list.value) return
-    const slots = [...list.value.children].map((row) => {
+    const levels = depths?.()
+    const places = [...list.value.children].map((row, at) => {
       const { top, height } = row.getBoundingClientRect()
-      return { top, height }
+      return { top, height, depth: levels?.[at] ?? 0 }
     })
+    const own = places[from]
+    if (!own) return
     const { pointerId: pointer, clientX: x, clientY: y } = event
     const scroller = scrollerOf(list.value)
-    hold = { pointer, slots, y, now: { x, y }, scroller, scrolled: scroller?.scrollTop ?? 0, frame: 0 }
-    drag.value = { from, to: from, dy: 0 }
+    const rows = rowDrag(places, from, !!depths)
+    const { top } = list.value.getBoundingClientRect()
+    const scrolled = scroller?.scrollTop ?? 0
+    hold = {
+      pointer,
+      rows,
+      list: top,
+      top: own.top,
+      height: own.height,
+      y,
+      now: { x, y },
+      scroller,
+      scrolled,
+      frame: 0
+    }
+    drag.value = { from, dy: 0, landing: rows.landing(own.top, performance.now()) }
     held(true)
     hold.frame = requestAnimationFrame(roll)
   }
@@ -155,7 +188,7 @@ export function useRowDrag(
     if (!follow(event)) return
     const done = end()
     // Erst umstellen, dann den neuen Stand zeigen: Sonst spränge die Zeile kurz zurück.
-    if (done && done.from !== done.to) drop(done.from, done.to)
+    if (done?.landing.spot) drop(done.from, { ...done.landing, spot: done.landing.spot })
     held(false)
   })
   useDomEvent('document', 'pointercancel', cancel)
@@ -186,8 +219,21 @@ export function useRowDrag(
     shiftOf(at: number): string | undefined {
       const now = drag.value
       if (!now || !hold) return undefined
-      const y = at === now.from ? now.dy : giveWay(at, now, hold.slots[now.from]?.height ?? 0)
+      if (at === now.from && now.landing.spot?.how === 'into') return `translate(${NESTED}px, ${now.dy}px)`
+      const y = at === now.from ? now.dy : hold.rows.shift(at, now.landing)
       return y ? `translateY(${y}px)` : undefined
-    }
+    },
+    /** Ob die Zeile `at` mit der gezogenen mitgeht; sie ist solange nicht zu sehen. */
+    carried: (at: number): boolean => !!drag.value && !!hold?.rows.carried(at),
+    /** Die eine Lücke, in die sie fiele, von der Oberkante der Liste aus. */
+    gap: computed(() =>
+      drag.value && hold
+        ? {
+            top: hold.rows.gapTop(drag.value.landing) - hold.list,
+            height: hold.height,
+            depth: drag.value.landing.depth
+          }
+        : undefined
+    )
   }
 }

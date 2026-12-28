@@ -46,6 +46,31 @@ export const remotePulls = {
       count === 1 ? '1 darunter braucht dich' : `${count} darunter brauchen dich`,
     above: (title: string): string => `Unter ${title}`
   },
+  /** Umstellen durch Ziehen oder über das Menü der Zeile (318). */
+  order: {
+    menu: (title: string): string => `Ordnen: ${title}`,
+    toTop: 'Nach ganz oben',
+    choose: 'Unterordnen …',
+    /** Steht beim Ziehen an der Karte. */
+    nest: 'Unterordnen',
+    free: 'Herauslösen',
+    /** Über der Auswahl; darunter steht, was untergeordnet wird. */
+    under: 'Unterordnen unter',
+    moved: (title: string): string => `„${title}“ verschoben`,
+    nested: (title: string, above: string): string => `„${title}“ steht unter „${above}“`,
+    freed: (title: string): string => `„${title}“ steht für sich`,
+    undo: 'Rückgängig',
+    undone: 'Rückgängig gemacht',
+    /** Warum es blieb, wie es war. */
+    refused: {
+      gone: 'Diese Arbeit ist nicht mehr verfügbar.',
+      within: 'Steht bereits darunter.',
+      changed: 'Die Reihenfolge wurde inzwischen geändert.',
+      failed: 'Reihenfolge nicht gespeichert.',
+      forbidden: 'Dieses Gerät darf das nicht. Freigabe am Rechner prüfen.',
+      uncertain: 'Keine Antwort vom Rechner. Reihenfolge prüfen.'
+    }
+  },
   /** Davor steht „Backlog“, dahinter das Alter. */
   synced: 'Abgeglichen',
   built: ({ built, total }: { built: number; total: number }): string => `${built} von ${total} Tickets gebaut`,
