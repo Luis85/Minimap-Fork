@@ -130,6 +130,40 @@ it('bestätigt nach dem Verwerfen auch dann nichts, wenn schon ein anderer Entwu
   expect(first.drafts[id]?.id).toBe(other)
 })
 
+it.each([false, true])(
+  'eine noch gezeigte alte Fassung gehört auch nach dem Wechsel zur eigenen Zeile, weitere Eingabe: %s',
+  async (later) => {
+    const { first, second, id, api } = await twoWindows()
+    first.rename(id, 1, 'Anfang')
+    await saved()
+    await second.restore(id)
+    first.rename(id, 1, 'Gezeigt')
+    const shown = first.drafts[id]!
+    second.rename(id, 1, 'Fremd')
+    expect(await second.commit(id)).toMatchObject({ title: 'Fremd' })
+    if (later) first.rename(id, 1, 'Danach')
+    await saved()
+    const own = first.drafts[id]!
+    expect(own.id).not.toBe(shown.id)
+    expect(await first.commit(id, shown)).toMatchObject({
+      title: 'Fremd',
+      conflicts: [{ proposal: { kind: 'rename', title: 'Gezeigt' } }]
+    })
+    const request = vi.mocked(api.workContexts.update).mock.calls.at(-1)![0]
+    expect(request.draftId).toBe(own.id)
+    expect(request.operationId).not.toBe(shown.operationId)
+    if (later) {
+      expect(request).not.toHaveProperty('draftSaved')
+      await saved()
+      expect(await openWindow().restore(id)).toMatchObject({ title: 'Danach' })
+    } else {
+      expect(request.operationId).toBe(own.operationId)
+      expect(request.draftSaved).toBeDefined()
+      expect(await first.loadStored(id)).toEqual([])
+    }
+  }
+)
+
 it('ein Aufruf ohne offenen Entwurf erfasst keine erst danach begonnene Eingabe', async () => {
   const { first, id, api, texts } = await twoWindows()
   const done = first.commit(id)

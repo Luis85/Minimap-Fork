@@ -229,7 +229,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const now = drafts.value[id]
     if (!shown || !now || !isFrom(now, shown, true)) return undefined
     if (now === shown) clearTimeout(timers.get(id))
-    const { choice, end } = clicks.begin(id, shown)
+    const { choice, end } = clicks.begin(id, shown, now)
     try {
       let context: WorkContext | undefined
       while (choice.draft) {

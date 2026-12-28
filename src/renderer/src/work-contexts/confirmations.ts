@@ -12,11 +12,24 @@ interface Choice {
 
 export function createConfirmations({ asRest, asSame, isFrom, isUpTo }: ReturnType<typeof createAncestry>) {
   const waiting = new Map<string, Set<Choice>>()
+  const moved = new WeakMap<LocalDraft, LocalDraft>()
+
+  /** Die Sicherung kann die Zeile gewechselt haben, während im Editor noch die alte Fassung zu sehen ist.
+   * Auch ein später eintreffender Klick auf sie gehört zur eigenen Zeile und teilt den Vorgang mit dem ersten. */
+  function onRow(shown: LocalDraft, own: LocalDraft): LocalDraft {
+    if (shown.id === own.id) return shown
+    const same = moved.get(shown)
+    if (same) return onRow(same, own)
+    const copy = { ...shown, id: own.id, operationId: crypto.randomUUID() }
+    asSame(copy, shown)
+    moved.set(shown, copy)
+    return copy
+  }
 
   /** Hält die gezeigte Fassung bis zur Antwort oder bis zum Wechsel des offenen Entwurfs fest. */
-  function begin(id: string, shown: LocalDraft) {
+  function begin(id: string, shown: LocalDraft, now: LocalDraft) {
     const choices = waiting.get(id) ?? new Set<Choice>()
-    const choice: Choice = { draft: shown }
+    const choice: Choice = { draft: onRow(shown, now) }
     choices.add(choice)
     waiting.set(id, choices)
     return {
@@ -36,16 +49,11 @@ export function createConfirmations({ asRest, asSame, isFrom, isUpTo }: ReturnTy
   /** Nach einer fremden Sicherung gehören die offenen Klicks zur eigenen Zeile. Die zuletzt sichtbare
    * Fassung nimmt deren Sicherungsstand mit, frühere Fassungen behalten ihre Reihenfolge davor. */
   function fork(id: string, before: LocalDraft, own: LocalDraft) {
-    const copies = new Map([[before, own]])
+    moved.set(before, own)
     for (const choice of waiting.get(id) ?? []) {
       const shown = choice.draft
       if (!shown || shown.id !== before.id || !isFrom(before, shown, true)) continue
-      if (!copies.has(shown)) {
-        const copy = { ...shown, id: own.id, operationId: crypto.randomUUID() }
-        asSame(copy, shown)
-        copies.set(shown, copy)
-      }
-      choice.draft = copies.get(shown)
+      choice.draft = onRow(shown, own)
     }
   }
 
