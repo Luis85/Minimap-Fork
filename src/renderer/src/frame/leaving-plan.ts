@@ -73,14 +73,34 @@ export function sameFrame(a: Frame, b: Frame): boolean {
 }
 
 /**
- * Die Felder, die ein Plan verlassen: deren Inhalt danach in keinem Tab des Fensters mehr steht, montiert oder nicht,
- * etwa beim Schließen eines Tabs (app-rahmen/93). Ein Wechsel des Tabs verlässt nichts und fragt nie (Entscheidung 21):
- * Ein Feld, das dabei abgehängt wird, behält seinen Entwurf (`editing.park`).
+ * Die Felder, deren Inhalt nach dem Wechsel in keinem Tab mehr steht, montiert oder nicht (app-rahmen/93).
+ * Eine geparkte Datei kann schon umgezogen sein, während ihr Wächter noch unter dem leeren Feld steht. Bleiben
+ * Feld und Datei erhalten, geht ihr Entwurf nicht mit. Schließt der Weg das alte Feld, prüft er den Wächter
+ * weiterhin, bis das neue Feld ihn abgelöst hat.
  */
-export function leavingPlan(before: Frame, planned: Frame): PaneId[] {
-  // Beim bloßen Vorholen bleibt auch das inzwischen leere Feld einer umgezogenen Datei erhalten.
+export function leavingPlan(before: Frame, planned: Frame, guards: Pick<NavigationGuards, 'unsaved'>): PaneId[] {
   if (before.tabs.list === planned.tabs.list && before.tabs.front !== planned.tabs.front) return []
-  return leavingOf(heldLayoutsOf(before), heldLayoutsOf(planned))
+  const from = heldLayoutsOf(before)
+  const to = heldLayoutsOf(planned)
+  const leaving = leavingOf(from, to)
+  if (!leaving.length) return leaving
+  const empty = new Set(
+    from
+      .flatMap(panesIn)
+      .filter(({ content }) => !content)
+      .map(({ id }) => id)
+  )
+  if (!empty.size) return leaving
+
+  const kept = to.flatMap(panesIn)
+  const stillEmpty = new Set(kept.filter(({ id, content }) => empty.has(id) && !content).map(({ id }) => id))
+  const files = new Set(kept.flatMap(({ content }) => (content?.kind === 'file' ? [content.path] : [])))
+  return leaving.filter((pane) => {
+    if (!stillEmpty.has(pane)) return true
+    // Erst ein weiter gehaltener Pfad nimmt das Feld aus der Prüfung. Nach dem Speichern ist es wieder sauber.
+    const drafts = guards.unsaved([pane])
+    return !drafts.length || drafts.some(([source]) => typeof source !== 'string' || !files.has(source))
+  })
 }
 
 /** Was vorn bleibt, darf während des Wechsels weiter bearbeitet werden, etwa beim Schließen eines Tabs dahinter. */
@@ -112,7 +132,7 @@ interface PlanHost {
 function planNow({ frameNow, guards }: PlanHost, plan: Plan) {
   const planned = (): Frame => plan.from(frameNow())
   const holds = (frame: Frame, held: HeldContent): boolean => heldOf(frame).some((one) => sameHeld(one, held))
-  const leaving = (): PaneId[] => leavingPlan(frameNow(), planned())
+  const leaving = (): PaneId[] => leavingPlan(frameNow(), planned(), guards)
   const wanted = (): boolean =>
     plan.valid?.() !== false && (plan.tab === undefined || plan.tab === frontTab(frameNow().tabs)?.id)
   function paneStays(pane: PaneId): boolean {
