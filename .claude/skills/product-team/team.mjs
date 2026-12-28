@@ -118,6 +118,8 @@ function valuesOf(team, role) {
     leitung: team.rollen.find((one) => one.leitung).id,
     // Meist entwickelt ein Projekt das Delivery System nicht selbst weiter; dann sammelt die Leitung, was daran fehlt.
     system: (team.rollen.find((one) => one.vorlage === 'delivery-system') ?? team.rollen.find((one) => one.leitung)).id,
+    // Ohne Integration Manager hält die Leitung aufeinander aufbauende Pull Requests selbst aktuell.
+    stapel: (team.rollen.find((one) => one.vorlage === 'integration') ?? team.rollen.find((one) => one.leitung)).id,
     // Ein kleines Team ohne Product Manager: Neue Wünsche gehen an die Leitung.
     wuensche: (team.rollen.find((one) => one.vorlage === 'produkt') ?? team.rollen.find((one) => one.leitung)).id,
     inbox: team.rollen.find(({ start }) => start === 'hier').id,

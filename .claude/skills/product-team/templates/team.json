@@ -49,9 +49,10 @@
     {
       "id": "architekt",
       "name": "Solution Architekt",
-      "aufgabe": "Berät zu Aufbau, Risiken und Reihenfolge und zeichnet Soll und Ist. Ändert keinen Code.",
+      "aufgabe": "Verantwortet das Architekturdokument, prüft den Code regelmäßig dagegen, plant die Schritte dorthin und berät. Ändert keinen Code.",
       "vorlage": "architekt",
-      "start": "cloud"
+      "start": "cloud",
+      "schreibt": true
     },
     {
       "id": "ux",
