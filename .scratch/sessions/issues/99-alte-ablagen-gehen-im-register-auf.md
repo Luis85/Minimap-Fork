@@ -26,3 +26,4 @@ Fünf alte Ablagen liegen seit sessions/70 als eigene Tabellen unter `links` in 
 ## Comments
 
 - 2026-12-28: Angelegt nach dem Soll/Ist des Architekten. Offen für die Triage: ein Ticket oder zwei (Ablagen, Ereignisse).
+- 2026-12-28, Ergänzung des Architekten zu den Ereignissen: Direkte Terminals von Codex und Gemini und Shells stehen im Register, lösen aber kein `session.*` aus. `session.run-finished` nennt keine Kennung des Laufs. Ein Ereignis für den Start gibt es nicht; das wäre neu. Das Modell der Session steht in 100, die Kennung nach `/clear` in 101.
