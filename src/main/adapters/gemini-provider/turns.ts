@@ -62,6 +62,7 @@ export function agyAgentCli(platform: PlatformId, print: GeminiPrintRunner = agy
   return {
     async spawn({ program, args, environment }, { cwd, deadline, signal }, stdout) {
       if (program === undefined) return { reason: 'program-missing' }
+      if (deadline === 'harness') return { reason: 'unsupported' }
       return print(program, args, { cwd: cwd ?? process.cwd(), deadline, signal, env: environment }, stdout)
     }
   }

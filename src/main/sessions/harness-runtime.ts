@@ -52,7 +52,7 @@ export function harnessRuntime(backend: NativeAgentProvider, lost: () => void, l
       monitor(run, timeMs)
       preparation = new AbortController()
       try {
-        const reply = await backend.start({ ...input, preparing: preparation.signal })
+        const reply = await backend.start({ ...input, preparing: preparation.signal, timedByHarness: true })
         if ('reason' in reply && active === run) stop()
         return reply
       } catch (error) {

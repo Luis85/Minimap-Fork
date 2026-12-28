@@ -50,6 +50,7 @@ interface Session {
 }
 interface Active {
   input: NativeStart
+  harnessSignal: AbortSignal | undefined
   measured: NativeRunInput['measured']
   stop: AbortController
   done: Promise<void>
@@ -173,8 +174,8 @@ async function run(
     {
       cwd: config.cwd,
       agentSession: sessionId,
-      deadline: Date.now() + 30 * 60 * 1000,
-      signal: stop.signal,
+      deadline: active.harnessSignal ? 'harness' : Date.now() + 30 * 60 * 1000,
+      signal: active.harnessSignal ? AbortSignal.any([stop.signal, active.harnessSignal]) : stop.signal,
       onInput: answers.onInput,
       ...(owners && config.profile !== 'read-only' && { beforeInput })
     },
@@ -239,7 +240,8 @@ export function nativeClaudeProvider(
     session: Session,
     input: NativeStart,
     stdin: ComposedInput,
-    measured: NativeRunInput['measured']
+    measured: NativeRunInput['measured'],
+    harnessSignal: AbortSignal | undefined
   ): Promise<Result> {
     const { runId, sessionId } = input
     session.previous = runId
@@ -271,6 +273,7 @@ export function nativeClaudeProvider(
     const missing = server && agentApi?.missing?.bind(agentApi)
     const active: Active = {
       input,
+      harnessSignal,
       measured,
       stop,
       answers,
@@ -320,7 +323,7 @@ export function nativeClaudeProvider(
     if (session.cwd !== input.config.cwd) return { reason: 'missing-folder' }
     return session
   }
-  async function start({ preparing, measured, harness, ...input }: NativeRunInput): Promise<Result> {
+  async function start({ preparing, timedByHarness, measured, harness, ...input }: NativeRunInput): Promise<Result> {
     const session = availableSession(input)
     if ('reason' in session) return session
     if (!turns) return { reason: 'unsupported' }
@@ -337,7 +340,7 @@ export function nativeClaudeProvider(
       if (preparing?.aborted) return { reason: 'time-limit' }
       if ('reason' in result) return result
       if (sessions.get(input.sessionId) !== session || signal.aborted) return { reason: 'connection-lost' }
-      return await launch(turns, session, input, stdin, measured)
+      return await launch(turns, session, input, stdin, measured, timedByHarness ? preparing : undefined)
     } finally {
       session.pending = undefined
     }

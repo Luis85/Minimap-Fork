@@ -113,7 +113,8 @@ export interface AgentCliOptions {
   /** Hält stdin nach der ersten Eingabe offen. Eine Zeile enthält ihr Zeilenende, null schließt.
    * true heißt zur Übertragung angenommen, nicht von der CLI bestätigt. */
   onInput?: (write: (line: string | null) => boolean) => void
-  deadline: number
+  /** Absolute Prozessfrist. Bei 'harness' beendet ausschließlich das Signal des überwachten Laufs die CLI. */
+  deadline: number | 'harness'
   signal: AbortSignal
 }
 

@@ -98,9 +98,8 @@ it('Ollama übergibt nach Ablauf beim Einrichten der Werkzeuge keine Nachricht',
   }
 })
 
-it('Claude startet nach Ablauf während der Zugangsprüfung keinen Druckaufruf', async () => {
-  const turn = vi.fn()
-  const print: Print = async (args, _options, stdout) => {
+function claudeProvider(turn: Print, waiting = () => false) {
+  const print: Print = async (args, options, stdout) => {
     if (!probe(args, stdout)) {
       if (args.includes('auth'))
         stdout(
@@ -113,12 +112,11 @@ it('Claude startet nach Ablauf während der Zugangsprüfung keinen Druckaufruf',
             subscriptionType: 'pro'
           })
         )
-      else turn()
+      else return turn(args, options, stdout)
     }
     return { exitCode: 0, stderr: '' }
   }
-  let waiting = false
-  const provider = nativeClaudeProvider(
+  return nativeClaudeProvider(
     {
       id: 'linux',
       printClaude: print,
@@ -128,7 +126,7 @@ it('Claude startet nach Ablauf während der Zugangsprüfung keinen Druckaufruf',
     },
     {
       available: async () => {
-        if (waiting) expire()
+        if (waiting()) expire()
         return true
       },
       permissions: async () => ({})
@@ -138,20 +136,88 @@ it('Claude startet nach Ablauf während der Zugangsprüfung keinen Druckaufruf',
     undefined,
     cliCallsOver(print)
   )
+}
+
+async function openClaude(provider: ReturnType<typeof claudeProvider>) {
+  const connection = await provider.connection()
+  if (connection.state !== 'ready') throw Error('Konto nicht verfügbar')
+  expect(await provider.open(parse(nativeOpen, { ...open, accountId: connection.accountId }), vi.fn())).toHaveProperty(
+    'value'
+  )
+}
+const claudeRequest = { ...request, config: { ...request.config, model: 'sonnet', effort: null } }
+const init =
+  JSON.stringify({ type: 'system', subtype: 'init', session_id: open.sessionId, tools: [], mcp_servers: [] }) + '\n'
+
+it('Claude startet nach Ablauf während der Zugangsprüfung keinen Druckaufruf', async () => {
+  const turn = vi.fn<Print>()
+  let waiting = false
+  const provider = claudeProvider(turn, () => waiting)
   const harness = harnessRuntime(provider, vi.fn())
   try {
-    const connection = await provider.connection()
-    if (connection.state !== 'ready') throw Error('Konto nicht verfügbar')
-    expect(
-      await provider.open(parse(nativeOpen, { ...open, accountId: connection.accountId }), vi.fn())
-    ).toHaveProperty('value')
+    await openClaude(provider)
     waiting = true
-    expect(
-      await harness.start({ ...request, config: { ...request.config, model: 'sonnet', effort: null } }, 20)
-    ).toEqual(refused)
+    expect(await harness.start(claudeRequest, 20)).toEqual(refused)
     expect(turn).not.toHaveBeenCalled()
   } finally {
     harness.dispose()
+    provider.dispose()
+  }
+})
+
+const hour = 60 * 60 * 1000
+it.each([
+  { limit: hour, duration: hour },
+  { limit: 100, duration: 100 },
+  { limit: undefined, duration: 24 * hour },
+  { limit: 48 * hour, duration: 24 * hour }
+])('Claude überlässt die Zeitgrenze ($limit ms) dem Harness', async ({ limit, duration }) => {
+  const aborted = vi.fn()
+  const turn = vi.fn<Print>(async (_args, options, stdout) => {
+    stdout(init)
+    await new Promise<void>((resolve) =>
+      options.signal.addEventListener(
+        'abort',
+        () => {
+          aborted()
+          resolve()
+        },
+        { once: true }
+      )
+    )
+    return { reason: 'canceled' }
+  })
+  const provider = claudeProvider(turn)
+  const runtime = harnessRuntime(provider, vi.fn())
+  try {
+    await openClaude(provider)
+    expect(await runtime.start(claudeRequest, limit)).toEqual({ value: true })
+    expect(turn.mock.calls[0]?.[1].deadline).toBe('harness')
+    await vi.advanceTimersByTimeAsync(duration - 1)
+    expect(aborted).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(aborted).toHaveBeenCalledOnce()
+    expect(runtime.timedOut(request.runId)).toBe(true)
+  } finally {
+    runtime.dispose()
+    provider.dispose()
+  }
+})
+
+it('begrenzt Claude ohne Harness weiterhin auf 30 Minuten', async () => {
+  const turn = vi.fn<Print>(async (_args, _options, stdout) => {
+    stdout(init)
+    return { exitCode: 0, stderr: '' }
+  })
+  const provider = claudeProvider(turn)
+  try {
+    await openClaude(provider)
+    const before = Date.now()
+    expect(await provider.start(claudeRequest)).toEqual({ value: true })
+    const deadline = turn.mock.calls[0]?.[1].deadline
+    expect(deadline).toBeGreaterThanOrEqual(before + hour / 2)
+    expect(deadline).toBeLessThanOrEqual(Date.now() + hour / 2)
+  } finally {
     provider.dispose()
   }
 })

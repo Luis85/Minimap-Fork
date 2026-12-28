@@ -254,7 +254,8 @@ describe('Ein Aufruf über der Frist (agent-inbox/62)', () => {
         stdout(JSON.stringify({ loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty' }))
         return { exitCode: 0, stderr: '' }
       }
-      seen.push(options)
+      if (options.deadline === 'harness') throw Error('Hintergrundaufruf ohne eigene Frist')
+      seen.push({ deadline: options.deadline, signal: options.signal })
       return new Promise(() => undefined)
     })
     const policy = {
