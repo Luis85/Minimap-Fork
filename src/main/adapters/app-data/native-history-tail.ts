@@ -41,7 +41,7 @@ function markOf(entries: readonly (Row | StoredEntry)[]): string {
 }
 
 /** Warum ein Ende nicht zählt: beschädigt, oder es folgt auf einen anderen Stand der großen Datei. */
-export type TailRefusal = 'corrupt' | 'stale'
+type TailRefusal = 'corrupt' | 'stale'
 
 /** Der Inhalt der großen Datei mit dem Ende darin; `undefined`, wenn es keines gibt. */
 export function withTail(whole: unknown, tail: unknown): { value: unknown } | { reason: TailRefusal } | undefined {
