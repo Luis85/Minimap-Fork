@@ -2,7 +2,7 @@ import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil der festen Kern-Erweiterung Git (architecture/130, Plan E3): Er meldet die Bereiche `git`,
  * `gitActions` und `gitBar` mit den alten Kanälen an und besitzt die Wächter von Branch und Checkout je Umgebung
- * (`provides`, beim ersten Gebrauch, erweiterungen/19; sie enden mit ihm), trägt die Operationen `git.*` bei (git/08, git/12, git/13) und führt Git-Aktionen und Commit-Vorschläge je Umgebung (git/10) und meldet aus den Wächtern die Ereignisse `git.*` (`./events.ts`, architecture/131). Was Worktrees hält, mit einer laufenden Vorbereitung (`worktreeHolds`), baut
+ * (`provides`, beim ersten Gebrauch, erweiterungen/19; sie enden mit ihm), trägt die Operationen `git.*` bei (git/08, git/12, git/13) und führt Git-Aktionen, Commit-Vorschläge und „Vorbereiten“ je Umgebung (git/10, git/11) und meldet aus den Wächtern die Ereignisse `git.*` (`./events.ts`, architecture/131). Was Worktrees hält, mit einer laufenden Vorbereitung (`worktreeHolds`), baut
  * `routeAll` einmal für sie und die Erweiterung Worktrees: Eine Erweiterung importiert keine andere, auch nicht für
  * den Typ ihres Dienstes. `GitCli` und `GitFiles` bleiben Ports des Kerns; Anlegen und Vorbereiten von Worktrees für
  * Sessions und Autopilot bleiben bei ihren Besitzern im Zusammenbau.
@@ -15,6 +15,7 @@ import {
   createGitActions,
   createGitReading,
   createGitStreams,
+  createPreparationRuns,
   createWorktreeReading,
   type GitCheckoutWatch
 } from '../../../git'
@@ -53,7 +54,7 @@ interface GitCore {
   scopes: Pick<ConnectionScopes, 'scopeOf'>
   reviewProfile: WorktreeRouteParts['reviewProfile']
   /** Darf eine Vorbereitung Befehle aus dem Repo ausführen (Q34); `routeAll` gibt die Richtlinie der Anbieter. */
-  setupAllowed: NonNullable<WorktreeRouteParts['setupAllowed']>
+  setupAllowed(environment: string, folder: string, provider?: string): boolean
   /** Die Vorschau in den Feldern der Fenster, für `git.show-worktree-file` (git/13). */
   previewFields: PreviewFields
   system: { shell: Pick<ShellHost, 'openPath'>; dialog: Pick<DialogHost, 'message'> }
@@ -139,6 +140,7 @@ export function gitMain(sealed: SealedGit) {
             // Dann die Läufe: Kein Prozess überlebt seine Umgebung (git/10).
             provided.runs.actions.environmentClosed(root)
             provided.runs.suggestions.environmentClosed(root)
+            provided.preparations.environmentClosed(root)
             following.dispose()
           }
         }
@@ -160,9 +162,12 @@ export function gitMain(sealed: SealedGit) {
       const runs = gitRunsOf(internals, scope.core, checkouts)
       scope.own(runs.actions)
       scope.own(runs.suggestions)
+      const { prepareAgain, activity } = scope.core.worktreeHolds
+      const { setupAllowed: allowed } = scope.core
       return {
         checkouts,
         runs,
+        preparations: scope.own(createPreparationRuns({ prepareAgain, activity, allowed, platform: read.platform })),
         streams: scope.own(createGitStreams({ ...read, branches, checkouts })),
         reading: gitReadingOf(internals, scope.core),
         previewFields: scope.core.previewFields,
@@ -195,7 +200,7 @@ export function gitMain(sealed: SealedGit) {
           shell: system.shell,
           holds: parts.worktreeHolds,
           approvals: setupApprovals,
-          setupAllowed: parts.setupAllowed
+          preparations: provided.preparations
         }),
         gitActions,
         gitBar

@@ -5,6 +5,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { GitAction, GitActionOutcome } from '../../shared/git/git-actions'
+import { messages } from '../../shared/i18n/current'
 import type { GitActions } from './git-actions'
 import type { GitAuthorization, GitConfirmNeeded, GitQuestion, GitRunEnd } from './git-run'
 
@@ -43,6 +44,10 @@ const isConfirm = (end: GitRunEnd): end is GitConfirmNeeded => !end.ok && end.re
 /** Ein Ende, das das Fenster kennt. `input-needed` gibt es nur ohne Fenster. */
 const settled = (end: GitRunEnd): GitActionOutcome | undefined =>
   end.ok || (end.reason !== 'confirm' && end.reason !== 'input-needed') ? end : undefined
+
+/** Die Frage, wie der Mensch sie liest: „Nein“ gilt nur dem Veröffentlichen, wenn der Commit trotzdem entsteht. */
+const shownAs = ({ question, instead }: GitConfirmNeeded): GitQuestion =>
+  instead ? { ...question, body: `${question.body}\n${messages().gitSync.commitStays}` } : question
 
 export function windowGitRuns(actions: GitActions) {
   const held = new Map<string, Held>()
@@ -83,7 +88,7 @@ export function windowGitRuns(actions: GitActions) {
     for (;;) {
       const end = await part(action, request, hold, given)
       if (!isConfirm(end)) return settled(end) ?? cancelled
-      if (!(await request.confirm?.(end.question))) return declined(end, request, hold, given)
+      if (!(await request.confirm?.(shownAs(end)))) return declined(end, request, hold, given)
       given.answers.push(end.question)
       if (end.made !== undefined) given.made = end.made
     }

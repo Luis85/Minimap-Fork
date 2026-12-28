@@ -1,27 +1,32 @@
 /**
  * Dauerhafter Eintrag einer Session. Die Kennung bleibt auch bei einem Wechsel der Anbieterkennung erhalten.
  * Ein unbekannter Stand ist weder eine Freigabe noch ein Ende.
+ *
+ * Eine neuere Fassung schreibt vielleicht Felder und Wörter, die diese nicht kennt (sessions/102). Ein Feld mehr macht
+ * die Zeile nicht ungültig: Hier fehlt es, und `withUnknown` setzt es beim Schreiben wieder dazu. Ein unbekanntes Wort
+ * oder ein kaputter Wert macht sie unlesbar; was dann gilt, steht in `src/main/sessions/unread-records.ts`.
  */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
+import { asObject } from '../util/as-object'
 import { cwd, identifier, sequence } from './native-values'
 
 export const sessionKind = v.picklist(['native', 'terminal', 'shell'])
 export const sessionActivity = v.picklist(['running', 'needs-you', 'free', 'unknown'])
 export const sessionLifecycle = v.picklist(['starting', 'live', 'detached', 'ended', 'lost', 'unreconciled', 'unclear'])
 const sessionEndReason = v.picklist(['exited', 'closed', 'stopped', 'failed', 'connection-lost', 'core-ended'])
-const sessionRecord = v.strictObject({
+const sessionRecord = v.object({
   id: sessionIdSchema,
   kind: sessionKind,
-  backend: v.strictObject({
+  backend: v.object({
     provider: identifier,
     account: v.optional(identifier),
     catalogueId: v.optional(sessionIdSchema),
     handles: v.pipe(v.array(sessionIdSchema), v.nonEmpty()),
     terminalId: v.optional(identifier)
   }),
-  place: v.strictObject({ environment: cwd, cwd, worktree: v.optional(cwd) }),
-  origin: v.strictObject({
+  place: v.object({ environment: cwd, cwd, worktree: v.optional(cwd) }),
+  origin: v.object({
     singleTurn: v.optional(v.picklist(['inbox', 'autopilot', 'assistant', 'thought', 'review', 'commit'])),
     catalogStart: v.optional(v.boolean()),
     request: v.optional(identifier),
@@ -42,21 +47,38 @@ const sessionRecord = v.strictObject({
   activity: sessionActivity,
   source: v.picklist(['harness', 'provider-poll']),
   fence: sequence,
-  writer: v.nullable(v.strictObject({ fence: sequence, by: identifier })),
+  writer: v.nullable(v.object({ fence: sequence, by: identifier })),
   observers: v.array(identifier)
 })
 export type SessionRecord = v.InferOutput<typeof sessionRecord>
 export type SessionEndReason = v.InferOutput<typeof sessionEndReason>
 
+/** Die eine Zeile, oder `undefined`, wenn sie nicht lesbar ist. */
+export function readSessionRecord(row: unknown): SessionRecord | undefined {
+  const parsed = v.safeParse(sessionRecord, row)
+  if (!parsed.success) return undefined
+  const record = parsed.output
+  if (record.writer && record.writer.fence !== record.fence) return undefined
+  return record.lifecycle === 'ended' && !record.reason ? undefined : record
+}
+
 /** Jeder Eintrag wird unabhängig geprüft, damit eine kaputte Zeile keine andere verdrängt. */
-export function readSessionRecords(rows: unknown): SessionRecord[] {
-  if (!Array.isArray(rows)) return []
-  return rows.flatMap((row) => {
-    const parsed = v.safeParse(sessionRecord, row)
-    if (!parsed.success) return []
-    const record = parsed.output
-    if (record.writer && record.writer.fence !== record.fence) return []
-    if (record.lifecycle === 'ended' && !record.reason) return []
-    return [record]
-  })
+export const readSessionRecords = (rows: unknown): SessionRecord[] =>
+  Array.isArray(rows) ? rows.flatMap((row) => readSessionRecord(row) ?? []) : []
+
+/** Die Felder von `stored`, die `known` nicht nennt. */
+const unknownIn = (stored: unknown, known: object): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(asObject(stored)).filter(([key]) => !Object.hasOwn(known, key)))
+
+/** `row`, wie es in die Datei geht: mit den Feldern, die `stored` dort trägt und diese Fassung nicht kennt, je Ebene. */
+export function withUnknown(stored: unknown, row: SessionRecord): SessionRecord {
+  const { entries } = sessionRecord
+  const before = asObject(stored)
+  return {
+    ...row,
+    ...unknownIn(before, entries),
+    backend: { ...row.backend, ...unknownIn(before['backend'], entries.backend.entries) },
+    place: { ...row.place, ...unknownIn(before['place'], entries.place.entries) },
+    origin: { ...row.origin, ...unknownIn(before['origin'], entries.origin.entries) }
+  }
 }

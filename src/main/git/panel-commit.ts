@@ -69,7 +69,10 @@ async function commitWithIndex(run: PanelRun, action: Commit, review: CommitRevi
   if (!index) return { reason: 'refused' }
   let end: VisibleGitEnd
   try {
-    end = await run.launch(argumentsFor(action), () => currentReview(run, review), { indexFile: index.path })
+    end = await run.launch(argumentsFor(action), () => currentReview(run, review), {
+      indexFile: index.path,
+      hooks: true
+    })
   } catch {
     return { reason: 'lost' }
   }
