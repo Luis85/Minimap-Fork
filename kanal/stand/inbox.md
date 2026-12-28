@@ -1,1 +1,1 @@
-(2026-12-28 13:35 UTC) (2026-12-28 13:35 UTC) Neues Ziel des Nutzers (Minimap schnell produktiv einsetzen: Linux und Windows, Updates, Feedback als Issue) an produkt und leitung geschickt, warte auf Antwort.
+(2026-12-28 14:02 UTC) (2026-12-28 14:02 UTC) Erstes Release: Nutzer hat entschieden, Issue an Minimap, gh reicht zuerst, macOS weglassen. Stand und Reihenfolge klärt produkt mit ihm. Bei mir nichts offen.
