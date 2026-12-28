@@ -11,7 +11,7 @@
 import * as v from 'valibot'
 import type { AgentApiReason, AgentCall, AgentStream } from '../../../shared/agent-api/define-operation'
 import type { Owner } from '../../../shared/agent-api/caller'
-import { type AbsolutePath, type SessionId, sessionIdFrom } from '../../../shared/brands'
+import { type AbsolutePath, sessionIdFrom } from '../../../shared/brands'
 import type { shell } from '../../../shared/contract/shell'
 import { viewCapture } from '../../../shared/agent-api/operations/see-what-the-human-sees'
 import type { OperationAnswer, OperationRequestEntry } from '../../../shared/contract/operation-request'
@@ -397,16 +397,18 @@ export function routeOperationStreams(router: AppRouter, parts: AgentOperationPa
   }
 }
 
-export async function startWindowTerminal(
+type WindowStart = NonNullable<Parameters<AgentOperationParts['gate']['answer']>[0]['windowStart']>
+
+async function windowTerminalAnswer(
   parts: AgentOperationParts,
   sender: WindowConnection,
   input: { provider: string; prompt: string; directory: string },
   signal: AbortSignal,
-  launch: () => Promise<{ ok: true; value: { session: SessionId } } | { reason: 'unavailable' }>
-): Promise<boolean> {
+  launch: WindowStart
+) {
   const caller = windowCaller(parts, sender)
-  if (!caller.environment) return false
-  const answer = await parts.gate.answer({
+  if (!caller.environment) return noEnvironment
+  return parts.gate.answer({
     operation: 'sessions.start',
     caller,
     input: { kind: 'terminal', ...input },
@@ -417,7 +419,10 @@ export async function startWindowTerminal(
       return launch()
     }
   })
-  return !('reason' in answer)
+}
+
+export async function startWindowTerminal(...args: Parameters<typeof windowTerminalAnswer>): Promise<boolean> {
+  return !('reason' in (await windowTerminalAnswer(...args)))
 }
 
 /** Der Start eines Shell-Tabs geht durch dasselbe Tor. Nur die Route kennt die Seite und den Rückgabewert des Tabs. */
@@ -427,24 +432,31 @@ export async function askForTerminal(
   input: v.InferOutput<typeof shell.startAgent.input>,
   launch: () => Promise<v.InferOutput<typeof shell.startAgent.output>>
 ): Promise<v.InferOutput<typeof shell.startAgent.output>> {
-  if (!parts.registry.environmentOf(sender)) return noEnvironment
   const open = whileOpen(parts.scopeOf(sender))
   let result: v.InferOutput<typeof shell.startAgent.output> | undefined
   try {
-    const accepted = await startWindowTerminal(
+    const answer = await windowTerminalAnswer(
       parts,
       sender,
-      { provider: input.instanceId, prompt: input.prompt, directory: input.folder ?? '' },
+      { provider: input.instanceId, prompt: input.prompt, directory: input.worktree ?? input.folder ?? '' },
       open.signal,
       async () => {
         result = await launch()
-        if ('reason' in result) return { reason: 'unavailable' }
+        if ('reason' in result) {
+          const { reason } = result
+          return { reason: reason === 'permission-required' || reason === 'no-folder' ? reason : 'unavailable' }
+        }
         const session = sessionIdFrom(result.value.shellId.slice('agent-'.length))
         return session ? { ok: true, value: { session } } : { reason: 'unavailable' }
       }
     )
-    if (result && ('reason' in result || accepted)) return result
-    return { reason: 'unavailable' }
+    if ('reason' in answer) {
+      const { reason } = answer
+      if (reason === 'permission-required' || reason === 'no-folder' || reason === 'no-environment') return { reason }
+      // Die Shell kennt weitere Ablehnungen des CLI-Aufrufs, die sessions.start nicht veröffentlicht.
+      return result && 'reason' in result ? result : { reason: 'unavailable' }
+    }
+    return result ?? { reason: 'unavailable' }
   } finally {
     open.dispose()
   }
