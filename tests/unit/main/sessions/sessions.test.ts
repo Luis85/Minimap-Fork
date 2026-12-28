@@ -165,10 +165,12 @@ it('prüft die Zugehörigkeit nach jeder neuen Zeile nur an der einen Session, o
     { sessionId: sid('fremd'), cwd: absolutePath(resolve('/fremd')), summary: 'Fremd', lastModified: 1 }
   ]
   const load = vi.fn(async () => listed)
-  const { sessions, transcripts, changed } = sessionsWithFakes(undefined, load)
+  const { sessions, data, transcripts, changed } = sessionsWithFakes(undefined, load)
+  vi.spyOn(transcripts, 'canReadSingle').mockResolvedValue(true)
+  vi.spyOn(data, 'getSessionInfo').mockImplementation(async (id) => listed.find(({ sessionId }) => sessionId === id))
   try {
+    // Der erste Blick startet die Wächter und liest dafür einmal alles.
     await sessions.sessionInEnvironment(environment, sid('hier'))
-    vi.mocked(transcripts.canReadSingle).mockResolvedValue(true)
     load.mockClear()
     for (let line = 0; line < 5; line++) {
       changed({ kind: 'append', sessionId: sid('hier') })
@@ -180,6 +182,37 @@ it('prüft die Zugehörigkeit nach jeder neuen Zeile nur an der einen Session, o
     sessions.dispose()
   }
 })
+
+it.each([
+  { fall: 'mehrdeutige Datei', single: false, info: 'hier' },
+  { fall: 'fehlende Datei', single: false, info: undefined },
+  { fall: 'nicht lesbare Session', single: true, info: undefined },
+  { fall: 'Antwort zu einer anderen Session', single: true, info: 'andere' }
+])(
+  'lässt bei „$fall“ die ganze Liste entscheiden, nie die einzelne Datei (remote-control/350)',
+  async ({ single, info }) => {
+    const environment = absolutePath(resolve('/demo'))
+    const row = (id: string, cwd: string) => ({
+      sessionId: sid(id),
+      cwd: absolutePath(cwd),
+      summary: id,
+      lastModified: 1
+    })
+    // Die Liste kennt die Session nur in einem fremden Ordner; die einzelne Datei behauptete den eigenen.
+    const load = vi.fn(async () => [row('hier', resolve('/fremd'))])
+    const { sessions, data, transcripts } = sessionsWithFakes(undefined, load)
+    vi.spyOn(transcripts, 'canReadSingle').mockResolvedValue(single)
+    vi.spyOn(data, 'getSessionInfo').mockResolvedValue(info ? row(info, environment) : undefined)
+    try {
+      await sessions.sessionInEnvironment(environment, sid('hier'))
+      load.mockClear()
+      expect(await sessions.sessionInEnvironment(environment, sid('hier'))).toBe(false)
+      expect(load).toHaveBeenCalled()
+    } finally {
+      sessions.dispose()
+    }
+  }
+)
 
 it('meldet auch, wenn eine Session im Worktree ihren Status wechselt, nicht bei einer im Ordner selbst (worktree-management/21)', async () => {
   vi.useFakeTimers()
