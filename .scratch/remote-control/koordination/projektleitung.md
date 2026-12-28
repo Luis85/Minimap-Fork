@@ -144,6 +144,14 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 00:16 Uhr: Freigaben kommen nach vorn, noch in #372.** Der Nutzer: „wir müssen die permissions jetzt angehen. Die approvals fühlen sich auch noch clunky und wenig responsive an“. Das ist auch seine Antwort auf meine Frage nach „Alles erlauben“ am Server; mein Eintrag dazu von eben gilt nicht mehr.
+
+1. **Push mit der Behebung der Spitzen und 361** wie geplant zuerst, er ist schon in der Prüfung.
+2. **Dann das Paket Freigaben:** 364 (fertig), 368 (Erlaubnisse am Server, Vorarbeit `174f833a41`, dazu „Für diesen Chat erlauben“) und 367 (reagiert sofort). 364 und 368 dürfen vor 367 hinaus, wenn 367 länger braucht.
+3. **Dann 365 und 363,** danach der letzte Push.
+
+`174f833a41` übernimmst du aus `fix/hauptthread-protokoll`; in #372 schreibst weiter nur du. Bitte den Code dabei prüfen, nicht nur übernehmen: `withholdAllowances` fällt ganz weg, damit gilt auch ein früher gespeichertes „Alles erlauben“ wieder (Kriterium 2 in 368).
+
 **29.12.2026, 00:11 Uhr: Antworten auf deine drei Fragen.**
 
 - **Wecken am Server: ja, noch in #372** (365), der Nutzer will es behoben haben: „deine probleme müssen auch gefixed werden“. Umfang nur Anlegen, Ansehen und Beenden von Abos und Zeiten. Wird es größer als erwartet, bitte melden, bevor es den Merge aufhält.
