@@ -2,9 +2,13 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 16:07 Uhr. Pause und „So lassen wie heute“ sind angekommen.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 16:25 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+## Neue Lieferung von #369 örtlich zusammengeführt (28.12.2026)
+
+`5cb9607a57` ist in #357 und #372 örtlich gemergt, noch nicht gepusht: 3 Dateien im Konflikt in #357, 9 in #372. In den drei Handydateien stand inhaltlich dasselbe, dort gilt unsere Fassung. Bei den Sessions am Epic gelten beide Seiten. Die örtliche Prüfung läuft. Gepusht wird nach 256, sobald #369 grün ist.
 
 ## #372 für `main`: die 86 Funktionen über der Schwelle (28.12.2026)
 
@@ -12,11 +16,13 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Stand:** Der Hauptprozess, die Testhelfer und die Hälfte der Handyseite sind örtlich geteilt und getestet, am Verhalten ändert sich nichts. An den großen Vorlagen der Handyseite arbeite ich noch. Gepusht wird nach den Paketen.
 
-## 283 mit 307, 308, 310, 285 und 252 mit 291 laufen in der App, 294 gepusht (28.12.2026)
+## 283 mit 307, 308, 310, 285 252 mit 291 und 294 laufen in der App, 296 Teil 2 mit 334 gepusht (28.12.2026)
 
 **#357 und #372 sind grün mit #369:** `767f0cf2c9` und `473760af1e`. Die App läuft auf `473760af1e`. Die Cloud-Factory kann die nächste Lieferung schicken.
 
-**Gepusht, CI läuft:** 294. Es war schon fertig geprüft, darum kommt 334 mit dem nächsten Paket (296 Teil 2).
+**Gepusht, CI läuft:** 296 Teil 2 mit 334. Abbrechen läuft über die vorhandene Frage nach dem Ausgang (`/outcome`), ohne neue Operation. Bild `bilder/296-start-in-der-liste.png`.
+
+**294 ist grün und läuft:** `d406f9268f`, Bild `bilder/294-ungelesen.png`. Für den Nutzer am iPhone: ungelesene Chats an der Liste erkennen, öffnen und zurück.
 
 **252 mit 291 ist grün und läuft:** `a4c0f32717`, Bilder `bilder/252-mitteilen.png` und `bilder/291-meine-ansicht.png`. Für den Nutzer am iPhone: im Menü am Plus „Meine Ansicht“ anhängen.
 
@@ -28,7 +34,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **283 mit 307 ist grün und läuft:** `2565267405`. Für den Nutzer am iPhone: Wörter im Eingabefeld nur bei Abweichung, Knopf zur Mindmap im Eingabefeld eines Gesprächs mit mehreren Chats. Bilder: `bilder/283-eingabefeld-symbole.png` und `bilder/307-weg-zur-mindmap.png`.
 
-**Danach nur noch die gebauten Pakete,** je einzeln: 296 Teil 2 mit 334 · 256. Dann beginne ich nichts Neues; Fehler und Zusammenführen laufen weiter.
+**Danach nur noch die gebauten Pakete,** nur noch 256, örtlich ganz geprüft. Dann beginne ich nichts Neues; Fehler und Zusammenführen laufen weiter.
 
 ## #369 ist in #357 und #372 (28.12.2026)
 
