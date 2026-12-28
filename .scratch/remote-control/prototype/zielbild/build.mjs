@@ -1,11 +1,11 @@
 /**
  * Baut den Clickdummy des Zielbilds (#386) als eine Datei: Vite-Konfiguration der Werkbank, dazu das Plugin von Nuxt UI
- * aus dem ignorierten Ordner `artifacts/tmp/zielbild-ui`. Anders als sonst ohne Kit und ohne `styles.css` der App: Deren
+ * aus der Installation der App. Anders als sonst ohne Kit und ohne `styles.css` der App: Deren
  * Regeln ohne Ebene überschrieben das Theme von Nuxt UI, um das es hier geht.
  *
  * `node build.mjs` baut `dist/clickdummy.html`, `node build.mjs --watch` startet den Server mit Neuladen.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -14,7 +14,7 @@ import { themeColors, themeComponents } from './theme.mjs'
 
 const folder = import.meta.dirname
 const repo = resolve(folder, '../../../..')
-const deps = resolve(repo, 'artifacts/tmp/zielbild-ui')
+const deps = repo
 const modules = resolve(deps, 'node_modules')
 const { default: ui } = await import(pathToFileURL(resolve(modules, '@nuxt/ui/dist/vite.mjs')).href)
 process.env.MINIMAP_CLICKDUMMY_ENTRY = resolve(folder, 'main.ts')
@@ -44,19 +44,37 @@ const own = {
     html
       .replace('<title>Clickdummy</title>', '<title>Clickdummy Remote Control</title>')
       .replace('<html lang="de">', '<html lang="de" class="dark">')
+      // Die komprimierte Einzeldatei meldet ihr Symbol vor dem verzögerten Start. Die Werkbank erlaubt Bilder als Blob.
       .replace(
         '</head>',
-        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" /></head>'
+        (watching ? '' : '<link rel="icon" href="data:," />') +
+          '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" /></head>'
       )
+}
+
+// Das ältere Feld und Nuxt UI bringen eigene Druck- und Hoverregeln mit. Nur im
+// Prototyp entfernen, auch beim lokalen Start. Geteilte Fokusregeln bleiben stehen (259).
+const touchStates = {
+  postcssPlugin: 'minimap-touch-states',
+  OnceExit(root) {
+    root.walkRules((rule) => {
+      const selectors = rule.selectors
+      const keep = selectors.filter((selector) => !/(?<!\\):(?:active|hover)\b/.test(selector))
+      if (keep.length === selectors.length) return
+      if (keep.length) rule.selectors = keep
+      else rule.remove()
+    })
+  }
 }
 
 const watching = process.argv.includes('--watch')
 const config = workbench({ command: watching ? 'serve' : 'build', mode: 'production' })
 const outDir = resolve(folder, 'dist')
-// Der deutsche Sprachkatalog liegt wie die Symbole nur im Installationsordner des Clickdummys.
+// Sprachkatalog und Symbole kommen aus derselben Installation wie Nuxt UI.
 const { default: de } = await import(pathToFileURL(resolve(modules, '@nuxt/ui/dist/runtime/locale/de.js')).href)
 const settings = {
   ...config,
+  css: { ...config.css, postcss: { plugins: [touchStates] } },
   define: { ...config.define, __ZIELBILD_DE__: JSON.stringify(de) },
   configFile: false,
   plugins: [
@@ -73,7 +91,7 @@ const settings = {
     })
   ],
   resolve: {
-    // Die Pakete liegen neben dem Entwurf: ihre Einstiege genau, der Rest wie in der Werkbank.
+    // Die Einstiege für das Theme explizit auflösen, den Rest wie in der Werkbank.
     alias: [
       ...Object.entries(config.resolve.alias).map(([find, replacement]) => ({ find, replacement })),
       { find: /^@nuxt\/ui$/, replacement: resolve(modules, '@nuxt/ui/dist/runtime/index.css') },
@@ -83,7 +101,8 @@ const settings = {
     dedupe: ['vue']
   },
   build: { outDir, emptyOutDir: true },
-  logLevel: 'warn'
+  // printUrls nutzt den Info-Kanal. Die lokale Adresse muss auch bei einem anderen Port zu sehen sein.
+  logLevel: watching ? 'info' : 'warn'
 }
 
 if (watching) {
@@ -92,6 +111,15 @@ if (watching) {
   server.printUrls()
 } else {
   await build(settings)
-  const size = statSync(resolve(outDir, 'clickdummy.html')).size
+  // Ausschließlich das eigene, komprimierte Modul und das eigene Stylesheet dürfen in eine Fassung.
+  const path = resolve(outDir, 'clickdummy.html')
+  const bundle = readFileSync(path, 'utf8')
+  if (!bundle.includes('<script type="module">') || !bundle.includes('<style>'))
+    throw new Error('Das Format der Einzeldatei hat sich geändert.')
+  writeFileSync(
+    path,
+    bundle.replace('<script type="module">', '<script type="module" data-zielbild>').replace('<style>', '<style data-zielbild>')
+  )
+  const size = statSync(path).size
   console.log(`dist/clickdummy.html, ${(size / 1e6).toFixed(2)} MB`)
 }

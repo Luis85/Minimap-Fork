@@ -4,9 +4,21 @@ import { computed } from 'vue'
 import PhoneComposer from '../../../../../src/renderer/src/phone/components/composer/PhoneComposer.vue'
 import ScreenDock from '../../../../../src/renderer/src/phone/components/frame/ScreenDock.vue'
 import { useImages } from '../../../../../src/renderer/src/phone/composables/use-images'
-import { s } from '../store'
+import TargetChoice from './TargetChoice.vue'
+import { s, say } from '../store'
+import './message-box.css'
 
-const props = defineProps<{ place: string; label: string; running?: boolean; attach?: boolean }>()
+const props = defineProps<{
+  place: string
+  label: string
+  running?: boolean
+  selectTarget?: boolean
+  wait?: boolean
+  attach?: boolean
+  keep?: boolean
+  blocked?: string | undefined
+  access?: string | undefined
+}>()
 const emit = defineEmits<{ send: [text: string]; stop: [] }>()
 const images = useImages(
   () => props.place,
@@ -19,10 +31,14 @@ const text = computed({
   set: (value: string) => (s.drafts[props.place] = value)
 })
 function submit() {
+  if (props.blocked) return say(props.blocked)
+  if (s.is.offline && !s.chats.some((chat) => chat.id === props.place)) return say('Getrennt. Dein Text bleibt stehen.')
   const sent = text.value.trim()
   if (!sent) return
-  text.value = ''
-  void images.handOver(() => Promise.resolve(true))
+  if (!props.keep) {
+    text.value = ''
+    if (props.attach) void images.handOver(() => Promise.resolve(true))
+  }
   emit('send', sent)
 }
 </script>
@@ -32,36 +48,23 @@ function submit() {
     <slot name="above" />
     <PhoneComposer
       v-model="text"
+      :rests="!$slots['tools']"
+      :images-wait="wait"
       :label="label"
       :placeholder="label"
-      :ready="!!text.trim()"
+      :ready="!!text.trim() && !blocked"
       :interruptible="!!running"
       :images="attach ? images : undefined"
       @send="submit"
       @interrupt="emit('stop')"
     >
-      <template v-if="$slots['tools'] || $slots['beside']" #options>
+      <template #options>
+        <span v-if="access" class="choice text-sm text-muted">{{ access }}</span>
+        <TargetChoice v-if="selectTarget" :label="label" compact />
         <slot name="tools" />
-        <span class="flex-1" />
+        <span class="grow-spacer" />
         <slot name="beside" />
       </template>
     </PhoneComposer>
   </ScreenDock>
 </template>
-
-<style>
-@import '../../../../../src/renderer/src/styles/tokens.css';
-@import '../../../../../src/renderer/src/styles/buttons.css';
-@import '../../../../../src/renderer/src/phone/phone.css';
-
-.remote.dock {
-  --bottom-inset: 0px;
-}
-.remote.dock .visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-</style>
