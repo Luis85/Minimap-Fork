@@ -118,7 +118,10 @@ it('hält die PTY nach Fensterschluss, übergibt den Puffer und lässt nur das n
     expect(withDirectSessions(book, [], absolutePath('/other'))).toEqual([])
     expect(terminals.hasDirectSessions()).toBe(true)
     expect(terminals.directSessionIds()).toEqual([id])
-    const transcript = { id, cwd: root, archived: true, lastActivity: 1, status: 'ended' as const }
+    const transcript = { id, cwd: root, archived: true, lastActivity: 1234.567, status: 'ended' as const }
+    book.project(root, transcript)
+    await Promise.resolve()
+    expect(book.get(id)?.lifecycle).toBe('detached')
     expect(withDirectSessions(book, [transcript], root)).toMatchObject([
       { id, archived: false, location: 'app', status: 'running', detached: true }
     ])
@@ -126,7 +129,15 @@ it('hält die PTY nach Fensterschluss, übergibt den Puffer und lässt nur das n
     // Ein weiterer Kern sieht nach einem Absturz nur den gespeicherten Stand, keinen Prozessnachweis.
     const restarted = open()
     expect(restarted.get(id)).toMatchObject({ lifecycle: 'unclear', observers: [] })
+    const [unknown] = withDirectSessions(restarted, [], root)
+    expect(unknown).toMatchObject({ id, unclear: true, title: expect.stringContaining('repo') })
+    expect(unknown?.location).toBeUndefined()
+    expect(unknown?.status).toBeUndefined()
+    expect(withDirectSessions(restarted, [], root, new Set([id]))).toEqual([])
     expect(createSessionOwnership(restarted).reserve(id, 'resume')).toBeUndefined()
+    restarted.project(root, transcript)
+    expect(restarted.get(id)?.lifecycle).toBe('ended')
+    expect(withDirectSessions(restarted, [], root)).toEqual([])
     expect(pty.written).toEqual([])
     expect(terminals.heldDirect(id, stranger)).toBeUndefined()
     expect(pty.kills).toEqual([])

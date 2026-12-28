@@ -355,6 +355,27 @@ describe('eine Zeit mit Nachkommastellen, wie sie die Änderungszeit einer Datei
     expect(open().get(session.id)?.lifecycle).not.toBe('unclear')
   })
 
+  it('hält die direkte PTY bei einem ersten Transkript mit gebrochener Änderungszeit', async () => {
+    const { book, rows } = setup({})
+    book.project(place.environment, { ...session, status: 'running', archived: false, providerId: 'codex' })
+    await settle()
+    const terminal = book.terminal({
+      terminalId: 't1',
+      kind: 'terminal',
+      environment: place.environment,
+      cwd: place.cwd,
+      handle: session.id,
+      provider: 'codex',
+      owner: 'window'
+    })
+    terminal.live()
+    await settle()
+    terminal.observe(undefined)
+    await settle()
+    expect(rows()).toMatchObject([{ id: session.id, createdAt: 1234, holder: 'core', lifecycle: 'detached' }])
+    expect(book.get(session.id)?.lifecycle).toBe('detached')
+  })
+
   it('macht auch eine schon so gespeicherte Zeile nicht unlesbar', () => {
     const { book } = setup({ [place.environment]: [line('alt', { createdAt: 1.5, updatedAt: 2.25 })] })
     expect(book.get(sid('alt'))).toMatchObject({ lifecycle: 'ended', createdAt: 1, updatedAt: 2 })

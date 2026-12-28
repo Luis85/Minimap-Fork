@@ -64,6 +64,11 @@ describe('SessionTile', () => {
     expect(plain.find('.worktree').exists()).toBe(false)
   })
 
+  it('zeigt einen ungeklärten Prozess nach einem Absturz als unklar', () => {
+    const { wrapper } = tile(session({ kind: 'terminal', unclear: true, location: undefined, status: undefined }))
+    expect(wrapper.get('.status-word').text()).toBe('Unklar')
+  })
+
   it('zeigt das Model kurz, ganz im Tooltip (sessions/40)', () => {
     const { wrapper } = tile(
       session({ title: 'Review', status: 'needs-you', location: 'background', model: 'claude-sonnet-5-5' })

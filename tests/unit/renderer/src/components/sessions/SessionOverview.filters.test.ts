@@ -2,6 +2,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import type { Session } from '@src/shared/session'
+import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useSessionFilters } from '@src/renderer/src/stores/session-filters'
 import SessionOverview from '@src/renderer/src/components/sessions/SessionOverview.vue'
@@ -51,6 +52,19 @@ async function page() {
   await flushPromises()
   return wrapper
 }
+it('zeigt den eigenen Codex-Tab nur einmal und ohne Tab wieder die Session', async () => {
+  const wrapper = await page()
+  useSessionsStore().sessions = [session('s', { kind: 'terminal', providerId: 'codex', location: 'app' })]
+  const shells = useShellsStore()
+  shells.shells = [{ id: 'agent-s', agent: 'codex', state: 'open', connected: true }]
+  await flushPromises()
+  expect(wrapper.findAll('shell-tile-stub')).toHaveLength(1)
+  expect(wrapper.findAll('session-tile-stub')).toHaveLength(0)
+  shells.shells = []
+  await flushPromises()
+  expect(wrapper.findAll('session-tile-stub')).toHaveLength(1)
+})
+
 const counts = (wrapper: VueWrapper) =>
   wrapper.findAll('.counts li:not(.show-all) .count-filter').map((one) => one.text().replace(/\s+/g, ' '))
 const counter = (wrapper: VueWrapper, status: string) => wrapper.get(`.counts .status-${status} .count-filter`)
