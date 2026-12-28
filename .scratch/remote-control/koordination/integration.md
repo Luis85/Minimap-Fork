@@ -3,7 +3,7 @@
 Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von Remote Control mergebar und überträgt die Lieferungen der Cloud-Sitzung (Zielarchitektur, Fork) nach #369. Den Weg unten hat der Nutzer am 27.12.2026 angenommen.
 
 **#385 übergeben** an „Ausbau“, 27.12.2026: `cd320d3bd6` auf dem Stand `81b2c7b844` von #372. Ab jetzt schreibt dort nur noch „Ausbau“.
-**In Arbeit:** #369 ist in `main` (Merge-Commit `fc55628566`, Ja des Nutzers, 28.12.2026, 17:48 Uhr). Die Integration wartet auf die CI von `main`.
+**In Arbeit:** #369 ist in `main` (`fc55628566`), dessen CI ist grün. #357 ist auf `0169b11e84` bereitgesetzt (Ja des Nutzers, 28.12.2026), die volle CI läuft; bitte bis zum Ergebnis nichts nach #357 pushen. Den Merge gibt der Nutzer einzeln frei.
 **Bezugspunkt:** `main` auf `fc556285660316c0d9772aef103f167f98d94164`, inhaltlich gleich `5cb9607a57`. Der Branch von #369 ist gelöscht; #357, #396, #406, #392, #394 und #395 zeigen jetzt auf `main`.
 **Übertragspause:** beendet am 27.12.2026.
 
