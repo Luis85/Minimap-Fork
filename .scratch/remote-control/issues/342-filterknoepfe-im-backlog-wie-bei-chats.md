@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 342: Die Knöpfe über dem Backlog sehen aus wie die über den Chats
 
 **What to build:** Ansicht, Sortierung, „Braucht dich“ und Stufe über dem Backlog haben Größe, Abstände und Zeichen wie die Knöpfe über der Chatübersicht. Passen sie nicht nebeneinander, läuft die Reihe aus dem Bild und lässt sich seitlich schieben.
@@ -28,22 +32,23 @@ Der Nutzer am 28.12.2026: „Die filter tabs in der backlog view müssen gleich 
 
 ## Abnahmekriterien
 
-- [ ] Höhe, Schrift, Innenabstand, Lücken und Rand der Knöpfe sind im Backlog und in der Chatübersicht gleich, in „Arbeit“ und in „Features“. Die schmale Form gibt es nicht mehr.
+- [x] Höhe, Schrift, Innenabstand, Lücken und Rand der Knöpfe sind im Backlog und in der Chatübersicht gleich, in „Arbeit“ und in „Features“. Die schmale Form gibt es nicht mehr.
   - Prüfung: review · Test im Browser, der misst, Bilder beider Seiten nebeneinander · Nutzer
-- [ ] Jeder Knopf hat vorn ein Zeichen: Ansicht, Sortierung, „Braucht dich“ und Stufe. Die Sortierung hat dasselbe wie in der Chatübersicht, „Features“ dasselbe wie der Reiter in 341.
+- [x] Jeder Knopf hat vorn ein Zeichen: Ansicht, Sortierung, „Braucht dich“ und Stufe. Die Sortierung hat dasselbe wie in der Chatübersicht, „Features“ dasselbe wie der Reiter in 341.
   - Prüfung: review · Komponententest, Bilder hell und dunkel · Nutzer
-- [ ] Die Sortierung steht mit ihrem ganzen Namen im Knopf. Kein Wort ist abgeschnitten oder umbrochen.
+- [x] Die Sortierung steht mit ihrem ganzen Namen im Knopf. Kein Wort ist abgeschnitten oder umbrochen.
   - Prüfung: standard · Komponententest
-- [ ] Reicht die Breite nicht, lässt sich die Reihe seitlich schieben, bis der letzte Knopf ganz zu sehen ist. Die Seite selbst schiebt sich nicht mit.
+- [x] Reicht die Breite nicht, lässt sich die Reihe seitlich schieben, bis der letzte Knopf ganz zu sehen ist. Die Seite selbst schiebt sich nicht mit.
   - Prüfung: critical · Test im Browser bei 320 und 390 Pixel · Nutzer
-- [ ] Ein Wisch auf der Reihe schiebt sie und löst nicht „Zurück“ aus, solange es in dieser Richtung noch etwas zu schieben gibt.
+- [x] Ein Wisch auf der Reihe schiebt sie und löst nicht „Zurück“ aus, solange es in dieser Richtung noch etwas zu schieben gibt.
   - Prüfung: standard · Test im Browser · Nutzer
-- [ ] Nach einer Auswahl bleibt die Reihe an ihrer Stelle, und der gewählte Knopf ist zu sehen.
+- [x] Nach einer Auswahl bleibt die Reihe an ihrer Stelle, und der gewählte Knopf ist zu sehen.
   - Prüfung: standard · Test im Browser
-- [ ] Chatübersicht und Inbox sehen aus wie vorher.
+- [x] Chatübersicht und Inbox sehen aus wie vorher.
   - Prüfung: standard · Bildvergleich
 
 ## Comments
 
 - 28.12.2026, Feedback: Ersetzt das Kriterium aus 317, nach dem alle Knöpfe bei 390 Pixel nebeneinander passen. Annahme: Mit „navbar pills“ sind diese Knöpfe über der Liste gemeint, nicht die untere Leiste.
 - 28.12.2026, Projektleitung: Freigegeben als Befund aus der Abnahme des Backlogs, die vor dem Merge von #372 nötig ist. Geht mit 340 im letzten Push mit; wird es zu groß, kommt es direkt nach dem Merge. „Features“ bekommt hier schon das Zeichen Geschenk, der Wechsel über den Reiter (341) kommt später.
+- 28.12.2026, Umsetzung: Gebaut. Gemessen: 44 Pixel hoch, Schrift 15 Pixel, Innenabstand und Lücken wie in der Chatübersicht, in „Arbeit“ und „Features“. Ein Fingerzug schiebt die Reihe bis zum letzten Knopf und zurück, die Seite steht, und die Ansicht wechselt nicht. Nach einer Auswahl bleibt die Reihe stehen; nur ein halb verdeckter Knopf rückt ganz ins Bild. Chatübersicht und Inbox sind gegenüber einem Stand von vorher im Bild gleich, bis auf die Reihenfolge der unteren Leiste aus 334. Bilder nur dunkel: Die Handyseite hat kein helles Schema. Bild `bilder/342-knoepfe-im-backlog.png`. Offen ist der Blick des Nutzers am iPhone.

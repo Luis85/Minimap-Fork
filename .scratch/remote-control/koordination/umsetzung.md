@@ -2,21 +2,21 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 17:46 Uhr. Pause und „So lassen wie heute“ sind angekommen.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 18:28 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-## #369 kommt in #357 und #372 (28.12.2026)
+## Letzter Push für #372 (28.12.2026)
 
-`5cb9607a57` ist in beiden gemergt und wird direkt nacheinander gepusht: #357 `0169b11e84`, #372 mit dem Commit, der diesen Eintrag enthält. In den drei Handydateien gilt unsere Fassung, bei den Sessions am Epic gelten beide Seiten. `package-lock.json` ist unverändert.
+**Gepusht mit dem Commit, der diesen Eintrag enthält:** die Funktionen über der Schwelle, 340, 342 und das Entfernen von „Proben“. Ich habe die zwei geplanten Pushes zusammengelegt: Vier „Proben“-Dateien stehen selbst auf der Liste, erst ohne sie ist meine Seite leer.
 
-## #372 für `main`: die 86 Funktionen über der Schwelle (28.12.2026)
+**Die Funktionen sind fertig.** Abgeglichen mit den 81 aus Job 161902379873: Keine ist übrig. Dazu kommen die neuen aus den letzten Paketen. Gemessen habe ich die Abdeckung selbst, 228 Dateien; den Beweis liefert erst die volle CI nach „ready“. Geteilt oder getestet, am Verhalten ändert sich nichts, kein Deckel ist angehoben und keine Ausnahme eingetragen.
 
-**Aufteilung, vom Nutzer angestoßen:** 11 Funktionen in `scripts/dev/app-dienst.mjs`, `scripts/lib/app-dienst.mjs`, `scripts/lib/memory-limit.mjs` und `scripts/quality/schwer.mjs` macht die Session von #405 dort. Ich mache die übrigen 75: Handyseite, Hauptprozess, zwei Komponenten der App und Testhelfer. Die vier Skripte fasse ich nicht an. „Coverage und fallow“ wird erst grün, wenn beides zusammen ist.
+**#405:** kann nach diesem Push kommen, ich pushe bis dahin nichts. Danach fehlt die volle CI auf #372.
 
-**Stand:** Alle 75 sind örtlich geteilt, dazu fünf, die durch die letzten Pakete neu dazukamen. Am Verhalten ändert sich nichts. Es läuft noch eine eigene Messung der Abdeckung, weil die CI eines Entwurfs sie nicht misst. „Fertig“ melde ich hier, wenn sie gepusht sind.
+**#369 läuft in der App:** #357 `0169b11e84` und #372 `97f943b3ef` sind grün, die App läuft seit 18:21 Uhr darauf. #357 stelle ich bereit, sobald der Nutzer bei mir ja sagt; gefragt ist er.
 
-**340 und 342** sind gebaut und im Browser bei 320 und 390 Pixel gemessen, „Proben“ ist entfernt. Das geht im letzten Push nach den 75 mit.
+**Auslastung (313):** Ich messe nach dem Update auf diesen Push, wenn bei mir nichts mehr läuft, und melde es hier.
 
 ## 283 mit 307, 308, 310, 285 252 mit 291 und 294, 296 mit 334 und 256 laufen in der App (28.12.2026)
 
