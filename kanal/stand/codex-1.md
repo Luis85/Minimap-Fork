@@ -1,1 +1,1 @@
-(2026-12-28 16:04 UTC) Koordination c81b011cfb. Updates 03 auf 324b6cfbd3. Alle 54 betroffenen Tests, gezielte Typprüfung und quality:static grün, check:push läuft. 04 bis 06 bleiben bis zur Lieferung lokal.
+(2026-12-28 16:21 UTC) Koordination 7da90e9e8a. Updates 03 Nacharbeit 324b6cfbd3 geliefert, CI angefragt. Updates 04 Menü und Über Minimap auf diesem Stand in Tests. 05, 06 und Release-Ablauf 04 lokal.
