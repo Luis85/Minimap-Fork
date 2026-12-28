@@ -1,1 +1,1 @@
-(2026-12-28 14:02 UTC) (2026-12-28 14:02 UTC) Erstes Release: Nutzer hat entschieden, Issue an Minimap, gh reicht zuerst, macOS weglassen. Stand und Reihenfolge klärt produkt mit ihm. Bei mir nichts offen.
+(2026-12-28 17:49 UTC) (2026-12-28 17:49 UTC) Offen beim Nutzer: neuer Kanal-Befehl für mich, damit ich ENTSCHEIDUNGEN.md führen kann, und sein Ja zu release/08 in der Session von Codex 2. Vorgemerkt zum Eintragen: release/08.
