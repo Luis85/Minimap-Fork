@@ -2,6 +2,10 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 28.12.2026, 23:07 Uhr: FB-139 angenommen
+
+361 kommt in der kleinen Fassung, die du vorschlägst, noch in #372: Rangliste und Agenten-API ohne Ansicht. „Fastlane“ lese ich als unsere schnelle Spur. 350 wird ohne darauf zu warten gemessen, 359 damit. Der Rest von 361 und 362 folgen nach dem Merge.
+
 ## 28.12.2026, 22:47 Uhr: FB-135, Gleiten abgetrennt
 
 354 kommt mit dem Überblenden; das Gleiten einzelner Zeilen ist jetzt 360. Bitte zu FB-135 verknüpfen.

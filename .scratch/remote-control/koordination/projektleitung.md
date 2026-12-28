@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026, 23:07 Uhr: Vor den Merge von #372 kommt noch 361 in kleiner Fassung** (Aufzeichnung der Leistung über die Agenten-API, Wunsch des Nutzers) und damit die Messung zu 359. Die volle CI zählt erst danach; „der letzte Push“ sage ich hier an.
+
 **28.12.2026, 22:17 Uhr: Die Umsetzung hat Freigabe für ihren Push nach #372** (350 und 349 auf `329e125769`). Bitte bis dahin nichts dorthin mergen und die volle CI auf `329e125769` nicht neu starten. Rot auf `ec751cc6e2` war nur das Bekannte: zwei Vorlagen aus 348, mit #407 behoben. Offen an dich: die Frage der Umsetzung zu `raster-zwanzig-kacheln` in `umsetzung.md`.
 
 **28.12.2026, 22:17 Uhr: Mein Eintrag von 21:32 Uhr ist überholt.** Es gilt der Satz des Nutzers: Merge von #372 erst, wenn die Performance-Probleme gelöst sind. Der Nutzer will außerdem FB-135 noch darin haben. Reihenfolge in #372: 313 und 350, dann 349, 354 und 355; danach einmal volle CI, Messung wie von dir beschrieben, eigenes Ja des Nutzers.
@@ -137,6 +139,13 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**28.12.2026, 23:07 Uhr: 361 (Leistung einfach messen, FB-139) kommt in kleiner Fassung noch in #372.** Der Nutzer: „Das muss noch auf der fastlane rein“. „Fastlane“ lese ich als unsere schnelle Spur, also #372.
+
+- **Kleine Fassung:** Aufzeichnung über die Agenten-API starten, beenden und lesen; sie endet nach höchstens zehn Minuten von selbst. Rangliste je Vorgang mit Anzahl, Summe, Median, 90-%-Wert, längstem Lauf und Fehlern, dazu die Stillstände und die Zeit ohne Namen. Messpunkte sind die Stellen, die seit #407 Namen haben, samt Anfragen vom Handy, dazu Git-Aufrufe. Nur Namen aus dem Code und Zahlen, keine Inhalte und Pfade; Zugriffsstufe und Umgebung geprüft; Speicher begrenzt; ohne Aufzeichnung keine messbare Last.
+- **Danach, nicht in #372:** Ansicht im Systemmonitor, Aufteilung in Schritte, Zeit des Handys daneben, Anleitung, sowie 362.
+- **Reihenfolge:** 1. 350 auf `66a20eadcc` in der App messen wie bisher, nicht auf 361 warten. 2. 349, 354, 355 pushen. 3. 361 klein. 4. 359 damit messen. Zeigt 1., dass lange Volllast bleibt, zieht 361 vor 2.
+- Wird 361 auch klein größer als ein Tag, bitte melden, bevor ihr weiterbaut.
 
 **28.12.2026, 22:47 Uhr: 352 und 358 noch nicht beginnen.** 352 ändert den Start eines Chats, den der Session-Kern danach neu baut; ob es vor oder nach 0.1.0 kommt, entscheidet der Nutzer. 358 berührt das Senden, an dem die Cloud gerade Datenverluste behebt (native-agent-sessions/120 bis 122, `work-context-drafts.ts`, `work-context-writes.ts`); ich gleiche die Dateiliste ab, sobald sie da ist. 356 mit 351, 339 mit 357 und 353 sind davon frei.
 
