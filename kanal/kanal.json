@@ -1,0 +1,38 @@
+{
+  "vorhaben": "Minimap, Umbau auf die Zielarchitektur (#369) und App-Rahmen (#357)",
+  "rollen": [
+    {
+      "id": "leitung",
+      "name": "Delivery Manager (Claude)",
+      "aufgabe": "Verteilt Aufträge, prüft Lieferungen, führt zusammen, legt dem Nutzer Entscheidungen vor.",
+      "leitung": true
+    },
+    {
+      "id": "produkt",
+      "name": "Product Manager (Claude)",
+      "aufgabe": "Plant mit dem Nutzer die nächsten Prioritäten. Liest nur, ändert keinen Code und keine Tickets."
+    },
+    {
+      "id": "architekt",
+      "name": "Solution Architekt (Claude)",
+      "aufgabe": "Zeichnet Soll/Ist der Zielarchitektur und berät. Liest nur, ändert keinen Code und keine Tickets."
+    },
+    {
+      "id": "umsetzung",
+      "name": "Factory Worker (Claude)",
+      "aufgabe": "Baut Tickets: Board, Git, Dateien, Einstellungen."
+    },
+    {
+      "id": "codex-1",
+      "name": "Codex 1",
+      "aufgabe": "Baut Tickets: Harness, Agenten, Sessions und Terminals, Tor und Geräte."
+    },
+    {
+      "id": "codex-2",
+      "name": "Codex 2",
+      "aufgabe": "Baut Tickets: App-Rahmen im Fenster, Pull-Request-Akten, Inbox, Entwürfe und Dateien im Fenster."
+    }
+  ],
+  "repo": "https://github.com/Luis85/Minimap-Fork",
+  "branch": "koordination"
+}
