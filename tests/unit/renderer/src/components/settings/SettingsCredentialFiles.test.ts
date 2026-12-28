@@ -19,7 +19,7 @@ async function shown(credentialFiles: CredentialFiles = credentialFilesDefault()
     unreadable: isUnreadable ? [{ key: 'credentialFiles' as const }] : [],
     secrets: { moved: true as const }
   }))
-  const { wrapper } = mountWithApp(SettingsCredentialFiles, { api, language: 'de' })
+  const { wrapper } = mountWithApp(SettingsCredentialFiles, { api, language: 'de', attach: true })
   mounted = wrapper
   useSettingsStore().follow()
   await flushPromises()
@@ -55,6 +55,54 @@ it('ergänzt, ändert und entfernt je Liste, sofort gespeichert; die andere blei
   await field('exceptions', 1).trigger('change')
   expect(stored()).toEqual({ patterns: ['*.kdbx', '*.geheim'], exceptions: ['a.pem', 'b.kdbx'] })
   expect(state()).toBe('Angepasst')
+})
+
+describe('mehrere Muster nacheinander', () => {
+  /** Tippt in das Feld mit dem Fokus und schließt mit der Eingabetaste ab: erst `change`, dann das Absenden. */
+  async function typed(text: string) {
+    const input = document.activeElement as HTMLInputElement
+    input.value = text
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    input.form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await flushPromises()
+  }
+
+  it('jedes wird ein eigener Eintrag, und der Fokus bleibt im leeren Feld', async () => {
+    const { field, stored, values } = await shown({ patterns: ['.env'], exceptions: [] })
+    field('patterns', 1).element.focus()
+    await typed('eins/')
+    await typed('zwei/')
+    expect(stored().patterns).toEqual(['.env', 'eins/', 'zwei/'])
+    expect(values('patterns')).toEqual(['.env', 'eins/', 'zwei/', ''])
+    expect(document.activeElement).toBe(field('patterns', 3).element)
+  })
+
+  it('nach Tab oder Klick auf „Hinzufügen“ bleibt der Fokus auf dem Knopf', async () => {
+    const { field, wrapper } = await shown({ patterns: ['.env'], exceptions: [] })
+    const add = wrapper.get<HTMLButtonElement>('button[type=submit]')
+    expect(add.attributes('aria-disabled')).toBe('true')
+    field('patterns', 1).element.value = 'eins/'
+    await field('patterns', 1).trigger('input')
+    expect(add.attributes('aria-disabled')).toBeUndefined()
+    add.element.focus()
+    await field('patterns', 1).trigger('change')
+    expect(document.activeElement).toBe(add.element)
+  })
+
+  it('ein Doppelklick auf „Hinzufügen“ trägt ein und entfernt nicht gleich wieder', async () => {
+    const { field, stored, wrapper } = await shown({ patterns: ['.env'], exceptions: [] })
+    const remove = (name: string) => wrapper.get(`button[aria-label="${name} entfernen"]`)
+    await field('patterns', 1).setValue('eins/')
+    await field('patterns', 1).trigger('change')
+    await remove('eins/').trigger('click', { detail: 2 })
+    await remove('eins/').trigger('click', { detail: 3 })
+    expect(stored().patterns).toEqual(['.env', 'eins/'])
+    // Wer schnell hintereinander entfernt, meint jeden Klick.
+    await remove('eins/').trigger('click', { detail: 1 })
+    await remove('.env').trigger('click', { detail: 2 })
+    expect(stored().patterns).toEqual([])
+  })
 })
 
 it.each([

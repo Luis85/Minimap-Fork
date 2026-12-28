@@ -16,7 +16,7 @@ export interface EditGuard {
   name: string
   /** Es gibt ungespeicherte Änderungen. */
   isDirty(): boolean
-  /** Die Automatik wartet bei einem Konflikt oder einem Schreibfehler zu diesem Entwurf. */
+  /** Die Automatik wartet bei einem Konflikt, einem Schreibfehler zu diesem Entwurf und nach dessen „Verwerfen“. */
   canAutoSave(): boolean
   /**
    * `true`: Nichts ist mehr ungespeichert, auch kein Text, der während des Schreibens kam. Meldungen zeigt die Datei
@@ -46,6 +46,8 @@ export interface HeldDraft {
   base: { text: string | undefined; hash: string | null }
   /** Der Schreibfehler zu genau diesem Entwurf. Die Rückkehr in den Tab ist keine neue Eingabe. */
   failure?: string
+  /** Der Nutzer hat genau diesen Text verworfen, sein Tab blieb aber offen: Von selbst sichert ihn das neue Feld nicht. */
+  discarded?: true
   /** Nur beim Feldwechsel im selben Fenster. Das neue Feld wartet vor dem nächsten Schreiben auf den neuen Stand. */
   pending?: { text: string; done: Promise<WriteReceipt>; withdraw?: Withdraw }
 }

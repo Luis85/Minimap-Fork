@@ -1,9 +1,10 @@
 /**
  * Zufällige Abläufe beim Schließen geänderter Dateien (dateien/98), mit echten Stores, Tabs und dem echten Stand der
- * Vorschau (`usePreviewFeed`), ohne DOM: tippen, sichern, Tab wechseln, auf allen Wegen schließen, langsames, scheiterndes
- * und stummes Schreiben, fremde Änderungen, Antworten zu beliebiger Zeit. Derselbe Startwert ergibt denselben Ablauf.
+ * Vorschau (`usePreviewFeed`), ohne DOM: tippen, sichern, Tab wechseln, auf allen Wegen schließen und wieder öffnen,
+ * „Automatisch speichern“ umschalten, langsames, scheiterndes und stummes Schreiben, fremde Änderungen, Antworten zu
+ * beliebiger Zeit. Derselbe Startwert ergibt denselben Ablauf.
  * Danach muss der zuletzt getippte Text jeder Datei in ihr stehen, ungespeichert im offenen Feld, oder der Nutzer hat ihn
- * ausdrücklich verworfen.
+ * ausdrücklich verworfen. Verworfener Text eines geschlossenen Tabs kommt nie wieder.
  */
 import { createPinia, setActivePinia } from 'pinia'
 import { vi } from 'vitest'
@@ -30,10 +31,14 @@ export interface RandomResult {
   trail: string
   /** Je verlorener Eingabe die Datei, der Text und was stattdessen in der Datei steht. */
   lost: string[]
-  /** Text, den Minimap nach „Verwerfen“ in eine geschlossene Datei oder über neueren eigenen schrieb. */
+  /** Text, den Minimap nach „Verwerfen“ von selbst oder in eine geschlossene Datei schrieb, oder über neueren eigenen. */
   outdated: string[]
   /** Fremder Text, den Minimap ohne „Überschreiben“ ersetzte. */
   overwritten: string[]
+  /** Verworfener Text, der nach dem Schließen seines Tabs wieder ungespeichert in einem Feld stand. */
+  returned: string[]
+  /** Rückfragen nach einer Datei, die beim Erscheinen schon nicht mehr offen war. */
+  overtaken: string[]
   /** Ein Weg endete nicht, obwohl jede Rückfrage beantwortet ist. */
   isStuck: boolean
   /** Wie oft ein Weg gelang. */
@@ -146,7 +151,7 @@ function mounting(api: FakeApi, random: Random) {
   }
 }
 
-/** Ein Ablauf; braucht `vi.useFakeTimers()`. Jeder zweite Startwert sichert automatisch, jeder dritte beginnt im Workspace. */
+/** Ein Ablauf; braucht `vi.useFakeTimers()`. Jeder zweite Startwert beginnt mit der Automatik, jeder dritte beginnt im Workspace. */
 export async function randomLeaving(seed: number): Promise<RandomResult> {
   setActivePinia(createPinia())
   const api = useFakeApi(createFakeApi())
@@ -161,7 +166,17 @@ export async function randomLeaving(seed: number): Promise<RandomResult> {
   const trail: string[] = []
   const last = new Map<string, string>()
   const dropped = new Set<string>()
-  const disk = slowDisk(api, random, (path, text) => dropped.has(text) && !tabs.paneOfFile(path))
+  const disk = slowDisk(
+    api,
+    random,
+    (path, text) => gone.has(text) || unwanted.has(text) || (dropped.has(text) && !tabs.paneOfFile(path))
+  )
+  /** Verworfene Texte, die der Nutzer seither nicht selbst speichern ließ. */
+  const unwanted = new Set<string>()
+  /** Verworfene Texte, deren Tab seither zu war. */
+  const gone = new Set<string>()
+  const returned = new Set<string>()
+  const overtaken: string[] = []
   const running = new Set<Promise<unknown>>()
   let count = 0
   let left = 0
@@ -172,7 +187,21 @@ export async function randomLeaving(seed: number): Promise<RandomResult> {
     await vi.advanceTimersByTimeAsync(ms)
     fields.sync()
     await vi.advanceTimersByTimeAsync(0)
+    for (const [path, text] of last) {
+      if (dropped.has(text) && !tabs.paneOfFile(path)) gone.add(text)
+      if (gone.has(text) && isHeld(path, text)) returned.add(`${path}: ${text}`)
+    }
   }
+  // Das Fenster kommt mit jeder Rückfrage nach vorn. Was im selben Augenblick noch schließt, soll zu sein.
+  async function checkQuestion() {
+    const { id, message, choices } = editing.asking!
+    if (!choices.some((choice) => choice.id === 'discard')) return
+    for (let tick = 0; tick < 50; tick++) await Promise.resolve()
+    if (editing.asking?.id !== id) return
+    const isDone = (path: string) => !editing.hasUnsaved([tabs.paneOfFile(path)].flatMap((pane) => pane ?? []))
+    overtaken.push(...PATHS.filter((path) => message.includes(path) && isDone(path)))
+  }
+  api.app.focusWindow.mockImplementation(() => void checkQuestion())
   /** Steht der Text ungespeichert im offenen Feld, vorn oder in einem Tab dahinter? */
   function isHeld(path: string, text: string): boolean {
     const pane = tabs.paneOfFile(path)
@@ -186,6 +215,15 @@ export async function randomLeaving(seed: number): Promise<RandomResult> {
     } else await tabs.openInNewTab({ content: { kind: 'file', path } })
     return `öffnet ${path}`
   }
+  /** Öffnet eine Datei ohne Tab wieder. */
+  function reopen() {
+    const closed = PATHS.filter((path) => !tabs.paneOfFile(path))
+    return open(pick(closed.length ? closed : PATHS))
+  }
+  function toggleAutoSave() {
+    useSettingsStore().set('autoSave', !editing.autoSave)
+    return `Automatik ${editing.autoSave ? 'an' : 'aus'}`
+  }
   function type() {
     const front = fields.front()
     if (!front?.feed.session.model.editing.value) return 'wartet'
@@ -193,6 +231,12 @@ export async function randomLeaving(seed: number): Promise<RandomResult> {
     front.feed.session.input(text)
     last.set(front.path, text)
     return `${front.path}: ${text}`
+  }
+  function pressSave() {
+    const front = fields.front()
+    if (front) unwanted.delete(last.get(front.path) ?? '')
+    fields.pressSave()
+    return 'Cmd+S'
   }
   function follow(work: Promise<boolean>) {
     const ended = work.then((ok) => {
@@ -227,7 +271,13 @@ export async function randomLeaving(seed: number): Promise<RandomResult> {
   }
   function answer(id = pick(editing.asking!.choices).id): string {
     const { message, resolve } = editing.asking!
-    if (id === 'discard') for (const [path, text] of last) if (message.includes(path)) dropped.add(text)
+    for (const [path, text] of last) {
+      if (!message.includes(path)) continue
+      if (id === 'discard') {
+        dropped.add(text)
+        unwanted.add(text)
+      } else if (id !== 'cancel') unwanted.delete(text)
+    }
     resolve(id)
     return `Antwort ${id}`
   }
@@ -240,10 +290,12 @@ export async function randomLeaving(seed: number): Promise<RandomResult> {
     if (editing.asking && random() < 0.5) return answer()
     const choice = random()
     if (choice < 0.35) return type()
-    if (choice < 0.45) return (fields.pressSave(), 'Cmd+S')
-    if (choice < 0.7) return open(pick(PATHS))
+    if (choice < 0.45) return pressSave()
+    if (choice < 0.66) return open(pick(PATHS))
+    if (choice < 0.72) return reopen()
     if (choice < 0.9) return leave()
-    return choice < 0.94 ? changeOutside() : 'wartet'
+    if (choice < 0.94) return changeOutside()
+    return choice < 0.97 ? toggleAutoSave() : 'wartet'
   }
 
   for (const path of PATHS) {
@@ -275,6 +327,8 @@ export async function randomLeaving(seed: number): Promise<RandomResult> {
     lost,
     overwritten: disk.overwritten,
     outdated: disk.outdated,
+    returned: [...returned],
+    overtaken,
     isStuck,
     left: left + Number(isClosed)
   }

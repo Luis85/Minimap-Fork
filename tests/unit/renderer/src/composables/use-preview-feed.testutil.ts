@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 import { usePreviewFeed, type PreviewFeedServices } from '@src/renderer/src/composables/use-preview-feed'
 import type { EditGuard } from '@src/renderer/src/explorer/edit-guard'
+import { whenever } from '@src/renderer/src/composables/use-whenever'
 import { createParkedDrafts } from '@src/renderer/src/explorer/parked-drafts'
 import type { FilePreview } from '@src/shared/explorer'
 import type { PaneId } from '@src/shared/pane'
@@ -15,7 +16,7 @@ export const text = (value: string, hash = value): FilePreview => ({
 
 export function fakeEdits(fresh = new Set<string>()) {
   const guards = new Map<PaneId, EditGuard>()
-  const parked = createParkedDrafts(guards)
+  const parked = createParkedDrafts(guards, whenever)
   return {
     guards,
     savePreview: vi.fn(async () => ({ ok: true, hash: 'neu' })),
