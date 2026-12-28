@@ -1,6 +1,7 @@
 /** Prüft Issue-Links und sucht nach der bestätigten Rückmeldung auch unter geschlossenen Issues. */
 import * as v from 'valibot'
 import { feedbackIssue, type FeedbackIssue, type FeedbackPost } from '../../../shared/feedback'
+import { sameText } from '../../../shared/pr-remote'
 import type { FeedbackReply } from '../../ports/feedback-github'
 import { issuesPath } from './feedback-process'
 
@@ -30,17 +31,21 @@ function collect(rows: v.InferOutput<typeof row>[], post: FeedbackPost, seen: Se
     if (issue.pull_request) continue
     const link = v.safeParse(issueLink, issue)
     if (!link.success) return 'unavailable'
-    if (issue.user.id === post.author.id && issue.title === post.title && issue.body === post.body)
+    if (
+      issue.user.id === post.author.id &&
+      issue.title === post.title &&
+      issue.body !== null &&
+      sameText(issue.body, post.body)
+    )
       hits.push(link.output)
   }
   return
 }
 
-/** Nur das Ende der vollständigen Liste belegt, dass es keinen oder genau einen Treffer gibt. */
-export async function findIssue(
-  post: FeedbackPost,
-  read: (path: string) => Promise<FeedbackReply<unknown>>
-): Promise<FeedbackReply<FeedbackIssue | null>> {
+type Read = (path: string) => Promise<FeedbackReply<unknown>>
+type Scan = { numbers: number[]; hit: FeedbackIssue | null }
+
+async function scan(post: FeedbackPost, read: Read): Promise<FeedbackReply<Scan>> {
   const query = `creator=${encodeURIComponent(post.author.login)}&state=all&sort=created&direction=asc&per_page=${pageSize}`
   const seen = new Set<number>()
   const hits: FeedbackIssue[] = []
@@ -52,6 +57,24 @@ export async function findIssue(
     const reason = collect(parsed.output, post, seen, hits)
     if (reason) return { reason }
     if (hits.length > 1) return { reason: 'ambiguous' }
-    if (parsed.output.length < pageSize) return { value: hits[0] ?? null }
+    if (parsed.output.length < pageSize) return { value: { numbers: [...seen], hit: hits[0] ?? null } }
   }
+}
+
+/**
+ * Ein gelöschtes Issue kann einen Treffer auf eine schon gelesene Seite verschieben.
+ * Einen mehrseitigen Negativbefund bestätigt darum erst dieselbe Folge von Nummern ohne Treffer.
+ */
+export async function findIssue(post: FeedbackPost, read: Read): Promise<FeedbackReply<FeedbackIssue | null>> {
+  const first = await scan(post, read)
+  if ('reason' in first) return first
+  const { numbers, hit } = first.value
+  if (hit || numbers.length < pageSize) return { value: hit }
+
+  const again = await scan(post, read)
+  if ('reason' in again) return again
+  const next = again.value.numbers
+  if (again.value.hit || numbers.length !== next.length || numbers.some((number, i) => number !== next[i]))
+    return { reason: 'unavailable' }
+  return { value: null }
 }

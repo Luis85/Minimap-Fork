@@ -14,9 +14,13 @@ it('prüft Autor-ID, Titel und Wortlaut und zählt keine Pull Requests', async (
     { ...issue(2), title: post.title + '!' },
     { ...issue(3), body: post.body + '!' },
     { ...issue(4), body: null },
+    { ...issue(6), body: post.body + ' ' },
+    { ...issue(7), body: post.body.replace('\n', '\r') },
     { ...issue(5), html_url: 'https://github.com/MichaelKayos/Minimap/pull/5', pull_request: {} }
   ]
-  expect(await findIssue(post, async () => ({ value }))).toEqual({ value: null })
+  const read = vi.fn(async () => ({ value }))
+  expect(await findIssue(post, read)).toEqual({ value: null })
+  expect(read).toHaveBeenCalledOnce()
 })
 
 it('findet auch ein geschlossenes Issue auf der nächsten Seite', async () => {
@@ -32,10 +36,31 @@ it('findet auch ein geschlossenes Issue auf der nächsten Seite', async () => {
   )
 })
 
-it('meldet einen leeren Befund erst nach der letzten Seite', async () => {
-  const read = vi.fn().mockResolvedValueOnce({ value: others }).mockResolvedValueOnce({ value: [] })
+it('bestätigt einen leeren Befund über mehrere Seiten nur nach einem zweiten vollständigen Durchgang', async () => {
+  const read = vi.fn()
+  for (let pass = 0; pass < 2; pass++)
+    read.mockResolvedValueOnce({ value: others }).mockResolvedValueOnce({ value: [] })
   expect(await findIssue(post, read)).toEqual({ value: null })
-  expect(read).toHaveBeenCalledTimes(2)
+  expect(read.mock.calls).toEqual(
+    [1, 2, 1, 2].map((page) => [
+      `repos/MichaelKayos/Minimap/issues?creator=Ada&state=all&sort=created&direction=asc&per_page=20&page=${page}`
+    ])
+  )
+})
+
+it.each([
+  [{ value: [{ ...issue(23), title: 'Anders' }] }, 'unavailable'],
+  [{ value: [] }, 'unavailable'],
+  [{ value: [issue(21)] }, 'unavailable'],
+  [{ reason: 'offline' }, 'offline']
+])('sperrt einen veränderten oder unvollständigen zweiten Durchgang (Fall %#)', async (last, reason) => {
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce({ value: others })
+    .mockResolvedValueOnce({ value: [{ ...issue(21), title: 'Anders' }] })
+    .mockResolvedValueOnce({ value: others })
+    .mockResolvedValueOnce(last)
+  expect(await findIssue(post, read)).toEqual({ reason })
 })
 
 it.each([
@@ -60,4 +85,19 @@ it.each([
   { value: [{ ...issue(1), html_url: url(2) }] }
 ])('wertet eine unlesbare Liste nie als fehlendes Issue (Fall %#)', async (reply) => {
   expect(await findIssue(post, async () => reply)).toEqual({ reason: 'unavailable' })
+})
+
+it('erkennt den Seitenversatz, wenn nach der ersten Seite das erste Issue verschwindet', async () => {
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce({ value: others })
+    .mockResolvedValueOnce({ value: [] })
+    .mockResolvedValueOnce({ value: [...others.slice(1), issue(21)] })
+    .mockResolvedValueOnce({ value: [] })
+  expect(await findIssue(post, read)).toEqual({ reason: 'unavailable' })
+})
+
+it('erkennt eine Beschreibung auch mit CRLF statt LF', async () => {
+  const value = [{ ...issue(1), body: 'Erste\r\nzweite Zeile' }]
+  expect(await findIssue(post, async () => ({ value }))).toEqual({ value: { number: 1, url: url(1) } })
 })

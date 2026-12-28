@@ -64,7 +64,8 @@ it('liest für die Suche das Konto neu und verwendet ausschließlich GET', async
     title: 'Anderes Issue',
     body: null
   }))
-  const gh = client(current, { stdout: JSON.stringify(page) }, { stdout: '[]' })
+  const pages = [{ stdout: JSON.stringify(page) }, { stdout: '[]' }]
+  const gh = client(current, ...pages, ...pages)
   expect(await gh.find(post)).toEqual({ value: null })
   const readPage = (n: number) => ({
     args: [
@@ -74,7 +75,13 @@ it('liest für die Suche das Konto neu und verwendet ausschließlich GET', async
     input: null,
     isolated: true
   })
-  expect(calls()).toEqual([{ args: getUser, input: null, isolated: true }, readPage(1), readPage(2)])
+  expect(calls()).toEqual([
+    { args: getUser, input: null, isolated: true },
+    readPage(1),
+    readPage(2),
+    readPage(1),
+    readPage(2)
+  ])
 })
 
 it.each([
@@ -144,3 +151,26 @@ it('der Abbruch nach Eingang des Textes im Kind lässt das Ergebnis offen', asyn
   }
   expect(await pending).toEqual({ reason: 'unclear' })
 })
+
+it('meldet nach einem Kontowechsel beim POST den bestätigten Autor ohne Zusatzdaten', async () => {
+  const postedBy = { ...author, id: 19 }
+  const gh = client(current, { stdout: JSON.stringify({ ...saved, user: { ...postedBy, extra: 'intern' } }) })
+  expect(await gh.create(post)).toEqual({ value: { number: saved.number, url }, postedBy })
+  expect(calls()).toHaveLength(2)
+})
+
+it('meldet auch einen geänderten Login bei gleicher Autor-ID', async () => {
+  const postedBy = { ...author, login: 'Lin' }
+  const gh = client(current, { stdout: JSON.stringify({ ...saved, user: postedBy }) })
+  expect(await gh.create(post)).toEqual({ value: { number: saved.number, url }, postedBy })
+  expect(calls()).toHaveLength(2)
+})
+
+it.each([author, { ...author, login: 'ungültiger Name' }, { ...author, id: -1 }])(
+  'belässt es bei unverändertem oder ungültigem Autor beim bestätigten Link (Fall %#)',
+  async (user) => {
+    const gh = client(current, { stdout: JSON.stringify({ ...saved, user }) })
+    expect(await gh.create(post)).toEqual({ value: { number: saved.number, url } })
+    expect(calls()).toHaveLength(2)
+  }
+)
