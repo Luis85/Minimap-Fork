@@ -41,3 +41,19 @@ it.each([
   expect(await systemGh(['api', 'user'], undefined, failed)).toBeUndefined()
   expect(failed.mock.calls).toEqual([[reason]])
 })
+
+it('behält beim Schreiben die Prozessgrenzen und wertet die Zeitgrenze als offenen Ausgang', async () => {
+  const { PassThrough } = await import('node:stream')
+  const { createFeedbackGitHub } = await import('@src/main/adapters/github-cli/feedback')
+  const author = { id: 8, login: 'Ada' }
+  const gh = createFeedbackGitHub(() => ({ file: process.execPath, before: ['-e', ''] }))
+  execFile.mockResolvedValueOnce({ stdout: JSON.stringify(author) }).mockImplementationOnce(() =>
+    Object.assign(Promise.reject({ killed: true, code: null, stderr: 'Zeitgrenze' }), {
+      child: { stdin: new PassThrough() }
+    })
+  )
+  expect(await gh.create({ author, title: 'Idee', body: 'Vorschlag' })).toEqual({ reason: 'unclear' })
+  const options = execFile.mock.lastCall?.[2]
+  expect(options).toMatchObject({ timeout: 25000, maxBuffer: 2 * 1024 * 1024, windowsHide: true })
+  expect(options.shell).toBeFalsy()
+})

@@ -1,3 +1,4 @@
+/** Startet die GitHub-CLI an festen Orten mit eigener Umgebung und begrenzter Ausgabe. */
 import { execFile } from 'node:child_process'
 import { statSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -50,8 +51,23 @@ function cliEnvironment() {
   return env
 }
 
-async function run(path: string, args: string[], signal?: AbortSignal) {
-  const { stdout } = await promisify(execFile)(path, args, {
+export type GhProgram = () => { file: string; before: string[] } | undefined
+
+const installed: GhProgram = () => {
+  const file = executable()
+  return file ? { file, before: [] } : undefined
+}
+
+/** Wirft wie `execFile`. Fehlt das gewählte Programm, gibt es keinen zweiten Suchweg. */
+export async function runGh(
+  args: string[],
+  signal?: AbortSignal,
+  program: GhProgram = installed,
+  input?: string
+): Promise<string | undefined> {
+  const selected = program()
+  if (!selected) return
+  const running = promisify(execFile)(selected.file, [...selected.before, ...args], {
     cwd: homedir(),
     windowsHide: true,
     env: cliEnvironment(),
@@ -60,7 +76,16 @@ async function run(path: string, args: string[], signal?: AbortSignal) {
     maxBuffer: 2 * 1024 * 1024,
     encoding: 'utf8'
   })
-  return stdout
+  // Schließt gh die Pipe vorzeitig, kann auch nach dem Start noch EPIPE eintreffen.
+  let incomplete = false
+  if (input !== undefined)
+    running.child.stdin
+      ?.on('error', () => {
+        incomplete = true
+      })
+      .end(input)
+  const { stdout } = await running
+  return incomplete ? '' : stdout
 }
 
 /** Authentifizierung und stille Aufträge liefern nur einen Exit-Code, Laufprotokolle reinen Text. */
@@ -79,12 +104,6 @@ export const systemGh: GitHubCall = async (args, signal, failed) => {
     failed?.(told.success ? failureReason(told.output) : 'unavailable')
     return undefined
   }
-}
-
-/** Führt `gh` aus und wirft wie `execFile`; `undefined`, wenn es nicht installiert ist. */
-export async function runGh(args: string[], signal?: AbortSignal): Promise<string | undefined> {
-  const path = executable()
-  return path && run(path, args, signal)
 }
 
 /** Was `execFile` zu einem gescheiterten Aufruf nennt. */
