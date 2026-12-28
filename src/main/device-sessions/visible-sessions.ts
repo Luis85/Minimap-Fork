@@ -101,11 +101,15 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
   /** Alle Sessions, die das Handy jetzt zeigt, nach einer Kennung, die beim Öffnen und Schließen von Projekten bleibt. */
   async function collect(only?: AbsolutePath): Promise<Map<string, RemoteTarget>> {
     const { found, check, offer, offerOpen } = selection()
-    const environments = new Map(pages().map(({ environment }) => [environment.path, environment]))
-    for (const environment of environments.values()) {
-      if (only !== undefined && environment.path !== only) continue
-      await offerOpen(environment)
+    const offered = new Set<AbsolutePath>()
+    async function offerProjects() {
+      const next = openProjects().filter(({ path }) => !offered.has(path) && (only === undefined || path === only))
+      for (const environment of next) {
+        offered.add(environment.path)
+        await offerOpen(environment)
+      }
     }
+    await offerProjects()
     // Die Prüfung eines Pull Requests gilt nur für die gewählte offene Umgebung.
     if (only !== undefined) return found
     const elsewhere = await sources.list.runningElsewhere()
@@ -115,6 +119,8 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
       for (const session of sessions.overview.list(root).sessions)
         await offer({ environment: projectAt(root), open: false, session })
     }
+    // Ging inzwischen eines auf, etwa gleich nach dem Start der App, stand es in keinem der beiden Teile.
+    await offerProjects()
     return found
   }
 

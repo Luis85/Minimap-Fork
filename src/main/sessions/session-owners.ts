@@ -3,11 +3,7 @@
 import type { SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
 import type { TurnProcess } from '../ports/session-file'
-
-interface Start {
-  startedAt: number
-  stamp?: string | undefined
-}
+import type { StoredRows } from './stored-rows'
 
 function owner(value: unknown, row: SessionRecord) {
   const group = asObject(asObject(value)[row.place.environment])
@@ -30,31 +26,54 @@ export function runningElsewhere(value: unknown, row: SessionRecord, host?: Turn
   return stamp === undefined || stamp === start?.stamp
 }
 
+/**
+ * Was in den Zuordnungen einer Umgebung stehen bleibt (sessions/102): alles zu ihren unlesbaren Zeilen und jedes Feld, das
+ * diese Fassung nicht kennt. Die Kennung eines Prozesses ohne Zeile ist dagegen nur ein Rest.
+ */
+function kept(group: Record<string, unknown>, { known, unread }: StoredRows) {
+  const readable = new Set<string>(known.keys())
+  const held = new Set<string>(unread.flatMap(({ standIn }) => standIn?.backend.handles ?? []))
+  const isKept = ([key, value]: [string, unknown]) =>
+    held.has(key) || (key !== 'starts' && !readable.has(key) && typeof value !== 'number')
+  return {
+    owners: Object.entries(group).filter(isKept),
+    starts: Object.entries(asObject(group['starts'])).filter(([id]) => held.has(id))
+  }
+}
+
 /** Alte Leser finden die PID weiterhin unmittelbar unter der Session-ID. Die ergänzenden Startzeiten
  * verschwinden beim Entfernen eines Ordners mit dessen Zuordnungen. Fremde Stände nie neu datieren. */
 export function turnOwners(
   previous: unknown,
-  groups: Record<string, SessionRecord[]>,
+  groups: ReadonlyMap<string, StoredRows>,
   fresh: (row: SessionRecord) => boolean,
   host?: TurnProcess
 ) {
   const own = host && { pid: host.pid, start: { startedAt: host.startedAt, stamp: host.startOf?.(host.pid) } }
-  function ownersIn(rows: SessionRecord[]) {
-    const active = new Map<string, number>()
-    const starts = new Map<string, Start>()
-    for (const row of rows) {
+  /** Prozess und Startzeit eines laufenden Einzelturns; eine Zuordnung in unbekannter Form sagt nur, dass es eine gibt. */
+  function ownerOf(row: SessionRecord, before: Record<string, unknown>) {
+    const found = owner(previous, row) ?? (fresh(row) ? own : undefined)
+    const start = asObject(before['starts'])[row.id]
+    return found ? { pid: found.pid, start: found.start && (start ?? found.start) } : { pid: before[row.id], start }
+  }
+  function ownersIn(root: string, rows: StoredRows) {
+    const before = asObject(asObject(previous)[root])
+    const old = kept(before, rows)
+    const active = new Map<string, unknown>(old.owners)
+    const starts = new Map<string, unknown>(old.starts)
+    for (const { row } of rows.known.values()) {
       if (!row.origin.singleTurn || row.lifecycle === 'ended') continue
-      const found = owner(previous, row) ?? (fresh(row) ? own : undefined)
-      if (!found) continue
-      active.set(row.id, found.pid)
-      if (found.start) starts.set(row.id, found.start)
+      const { pid, start } = ownerOf(row, before)
+      if (pid === undefined) continue
+      active.set(row.id, pid)
+      if (start !== undefined) starts.set(row.id, start)
     }
     if (active.size)
       return { ...Object.fromEntries(active), ...(starts.size && { starts: Object.fromEntries(starts) }) }
   }
   const roots = new Map<string, NonNullable<ReturnType<typeof ownersIn>>>()
-  for (const [root, rows] of Object.entries(groups)) {
-    const active = ownersIn(rows)
+  for (const [root, rows] of groups) {
+    const active = ownersIn(root, rows)
     if (active) roots.set(root, active)
   }
   return Object.fromEntries(roots)

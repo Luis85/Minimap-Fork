@@ -37,3 +37,4 @@ Einträge (3): `gitActions.run`, `gitActions.suggestCommit`, `gitActions.cancelS
 
 - 2026-12-25 (zweite Prüfung der Einordnung von #79): Letztes Kriterium neu, das Gegenstück zu 08 und dateien/94.
 - 2026-12-25 (Art-Director, E278): Letztes Kriterium auf die eine Regel umgestellt (E278). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.
+- 2026-12-28 (aus dem Gegenlesen von git/10): Der Dienst der Git-Läufe kennt Umgebung und Kennung eines Laufs, aber keinen Besitzer. Wer einen Lauf abbrechen, seine Rückfrage beantworten und seine Ausgabe sehen darf, muss darum das Tor regeln; ohne eigene Regel dürfte es jeder, der die Kennung kennt.

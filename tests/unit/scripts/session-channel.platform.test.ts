@@ -3,7 +3,7 @@
  * Nachricht geht verloren, und Arbeitsordner und Branch einer Session bleiben, wie sie sind.
  */
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -13,7 +13,7 @@ vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 })
 
 const SCRIPT = join(process.cwd(), '.claude', 'skills', 'session-channel', 'channel.mjs')
 const BRANCH = 'koordination'
-const env = {
+const env: NodeJS.ProcessEnv = {
   ...process.env,
   ...{ GIT_CONFIG_GLOBAL: join(tmpdir(), 'gibt-es-nicht'), GIT_CONFIG_NOSYSTEM: '1' },
   ...{ GIT_AUTHOR_NAME: 'Kim', GIT_AUTHOR_EMAIL: 'kim@example.com' },
@@ -41,10 +41,11 @@ function run(cwd: string, script: string, ...args: string[]) {
   })
 }
 
-const setUp = (rollen: unknown = roles) => {
+const setUp = (rollen: unknown = roles, more: object = {}, ...args: string[]) => {
   const file = join(root, 'rollen.json')
-  writeFileSync(file, JSON.stringify({ vorhaben: 'Umbau Kasse', rollen }))
-  return run(join(root, 'leitung'), SCRIPT, 'einrichten', '--repo', repo, '--branch', BRANCH, '--rollen', file)
+  writeFileSync(file, JSON.stringify({ vorhaben: 'Umbau Kasse', rollen, ...more }))
+  const target = ['--repo', repo, '--branch', BRANCH, '--rollen', file]
+  return run(join(root, 'leitung'), SCRIPT, 'einrichten', ...target, ...args)
 }
 
 /** Eine Session, angemeldet wie im Prompt: mit dem Befehl vom Branch, abgelegt im Git-Ordner ihres Klons. */
@@ -154,6 +155,44 @@ describe('reden', () => {
     expect(both.map(({ cwd }) => git(cwd, 'status', '--porcelain'))).toEqual(['', ''])
   })
 
+  /** Ein `git` davor, dessen `fetch` mit `message` scheitert, bis die Datei `fertig` liegt; beim ersten Mal legt es sie an, wenn `once`. */
+  function failingFetch(message: string, once: boolean) {
+    const folder = join(root, 'bin')
+    mkdirSync(folder)
+    const done = join(root, 'fertig')
+    const real = execFileSync('which', ['git'], { encoding: 'utf8' }).trim()
+    const script = `#!/bin/sh
+case " $* " in *" fetch "*) if [ ! -e '${done}' ]; then ${once ? `: > '${done}'` : `echo x >> '${done}s'`}; echo '${message}' >&2; exit 128; fi;; esac
+exec '${real}' "$@"
+`
+    writeFileSync(join(folder, 'git'), script, { mode: 0o755 })
+    return `${folder}:${process.env['PATH']}`
+  }
+
+  // Gestellt mit einem Shell-Skript. Unter Windows fällt der echte Fall beim gleichzeitigen Senden oben an.
+  it.skipIf(process.platform === 'win32')(
+    'ist ein Objekt gerade gesperrt, holt es noch einmal; ein anderer Fehler gilt sofort',
+    async () => {
+      await setUp()
+      const lead = await enter('leitung')
+      const one = await enter('codex-1')
+      await one.send('leitung', 'info', 'Regal')
+      const path = env['PATH']
+      try {
+        env['PATH'] = failingFetch('error: unable to write file .git/objects/21/5e: Permission denied', true)
+        expect(await lead.call('lesen')).toMatchObject({ code: 0, err: '', out: expect.stringContaining('Regal') })
+        await one.send('leitung', 'info', 'Kasse')
+        rmSync(join(root, 'bin'), { recursive: true })
+        rmSync(join(root, 'fertig'))
+        env['PATH'] = failingFetch('fatal: Could not read from remote repository.', false)
+        expect(await lead.call('lesen')).toMatchObject({ code: 2, err: expect.stringContaining('Could not read') })
+        expect(readFileSync(join(root, 'fertigs'), 'utf8')).toBe('x\n')
+      } finally {
+        env['PATH'] = path
+      }
+    }
+  )
+
   it('drei gleiche Nachrichten in derselben Sekunde kommen alle an, und Text täuscht keine Nachricht vor', async () => {
     await setUp()
     const lead = await enter('leitung')
@@ -181,7 +220,7 @@ describe('reden', () => {
 
 describe('ablehnen', () => {
   it.each([
-    ['einen Auftrag, der nicht von der Leitung kommt', ['codex-2', 'auftrag', 'Bau das'], 'nur die Leitung'],
+    ['einen Auftrag, der nicht von der Leitung kommt', ['codex-2', 'auftrag', 'Bau das'], 'nur die Rolle „Leitung“'],
     ['eine Frage an alle', ['alle', 'frage', 'Wer kann'], 'braucht einen Empfänger'],
     ['eine unbekannte Rolle', ['codex-9', 'info', 'Hallo'], 'Unbekannte Rolle'],
     ['eine Nachricht an sich selbst', ['codex-1', 'info', 'Merken'], 'dich selbst'],
@@ -214,4 +253,94 @@ it('der Skill nennt nur Befehle, die es gibt', () => {
   const named = [...texts.matchAll(/(?:^C|`C|"\$K") ([a-z]+)/gm)].map(([, name]) => name)
   expect(named.length).toBeGreaterThan(5)
   for (const name of named) expect(known).toContain(`  ${name}`)
+})
+
+it('eine Rolle beauftragt nur die Rollen, die ihr zugeordnet sind', async () => {
+  const [lead, one, two] = roles
+  expect((await setUp([lead, { ...one, beauftragt: ['gast'] }, two])).err).toContain('beauftragt')
+  expect((await setUp([lead, { ...one, beauftragt: ['codex-2'] }, two])).code).toBe(0)
+  const sender = await enter('codex-1')
+  expect(sender.first.out).toContain('verteilt nur die Rolle „Leitung“ und „Codex 1“ an codex-2.')
+  expect((await sender.send('codex-2', 'auftrag', 'Entwurf')).code).toBe(0)
+  expect((await sender.send('leitung,codex-2', 'auftrag', 'Alles')).err).toContain('Schick eine Frage')
+  expect((await (await enter('codex-2')).send('codex-1', 'auftrag', 'Zurück')).code).toBe(2)
+})
+
+describe('gemeinsame Dokumente', () => {
+  const dokumente = [
+    { name: 'PLAN.md', besitzer: 'leitung', zweck: 'Reihenfolge.' },
+    { name: 'IDEEN.md', besitzer: 'alle', zweck: 'Verbesserungen.' }
+  ]
+  const setUpWithFiles = () => {
+    const folder = join(root, 'dateien')
+    mkdirSync(join(folder, 'dokumente'), { recursive: true })
+    mkdirSync(join(folder, 'auftraege'))
+    writeFileSync(join(folder, 'dokumente', 'IDEEN.md'), '# Ideen\n')
+    writeFileSync(join(folder, 'auftraege', 'codex-1.md'), 'Bau das Lager.\n')
+    return setUp(roles, { dokumente }, '--dateien', folder)
+  }
+
+  it('ersetzt nur der Besitzer, lesen können alle', async () => {
+    expect(await setUpWithFiles()).toMatchObject({ code: 0, err: '' })
+    const [lead, one] = [await enter('leitung'), await enter('codex-1')]
+    expect((await one.call('dokument', '--name', 'PLAN.md', '--text', 'Meins')).err).toContain('gehört leitung')
+    expect((await lead.call('dokument', '--name', 'PLAN.md', '--text', 'Erst Lager')).code).toBe(0)
+    const script = join(git(one.cwd, 'rev-parse', '--absolute-git-dir'), 'kanal.mjs')
+    expect((await run(one.cwd, script, 'dokument', '--name', 'PLAN.md')).out).toContain('│ Erst Lager\n')
+    expect((await run(one.cwd, script, 'dokument', '--name', 'PLAN.md', '--roh')).out).toBe('Erst Lager\n')
+    expect((await run(one.cwd, script, 'dokument')).out).toContain('- IDEEN.md (alle): Verbesserungen.')
+    expect((await run(one.cwd, script, 'dokument', '--name', 'X.md')).err).toContain('PLAN.md, IDEEN.md')
+    expect(JSON.parse((await run(one.cwd, script, 'rollen')).out)).toMatchObject({ rollen: roles, dokumente })
+  })
+
+  it('behält beim gleichzeitigen Anhängen jeden Eintrag', async () => {
+    await setUpWithFiles()
+    const [one, two] = [await enter('codex-1'), await enter('codex-2')]
+    const add = (session: typeof one, text: string) =>
+      session.call('dokument', '--name', 'IDEEN.md', '--anhaengen', '--text', text)
+    await Promise.all([add(one, 'Erste'), add(two, 'Zweite'), add(one, 'Dritte')])
+    git(one.cwd, 'fetch', '-q', repo, BRANCH)
+    const text = git(one.cwd, 'show', 'FETCH_HEAD:kanal/dokumente/IDEEN.md')
+    expect(text.split('\n').filter(Boolean).toSorted()).toEqual(['# Ideen', 'Dritte', 'Erste', 'Zweite'])
+    expect((await one.call('dokument', '--name', 'IDEEN.md', '--text', 'Weg')).err).toContain('--anhaengen')
+  })
+
+  it('hält ein Dokument mit Besitzer beim Anhängen in seiner Grenze', async () => {
+    await setUpWithFiles()
+    const lead = await enter('leitung')
+    const long = join(root, 'lang.md')
+    writeFileSync(long, 'x'.repeat(39_000))
+    expect((await lead.call('dokument', '--name', 'PLAN.md', '--datei', long)).code).toBe(0)
+    const more = await lead.call('dokument', '--name', 'PLAN.md', '--anhaengen', '--text', 'y'.repeat(2000))
+    expect(more).toMatchObject({ code: 2, err: expect.stringContaining('voll') })
+  })
+
+  it('erneuert beim Erweitern die Aufträge, aber kein Dokument mit Inhalt', async () => {
+    await setUpWithFiles()
+    const folder = join(root, 'dateien')
+    writeFileSync(join(folder, 'dokumente', 'IDEEN.md'), '# Leer\n')
+    writeFileSync(join(folder, 'auftraege', 'codex-1.md'), 'Bau den Bon.\n')
+    const target = ['--repo', repo, '--branch', BRANCH, '--rollen', join(root, 'rollen.json'), '--dateien', folder]
+    expect((await run(join(root, 'leitung'), SCRIPT, 'erweitern', ...target)).code).toBe(0)
+    git(join(root, 'leitung'), 'fetch', '-q', repo, BRANCH)
+    const show = (path: string) => git(join(root, 'leitung'), 'show', `FETCH_HEAD:kanal/${path}`)
+    expect([show('dokumente/IDEEN.md'), show('auftraege/codex-1.md')]).toEqual(['# Ideen', 'Bau den Bon.'])
+    writeFileSync(join(root, 'rollen.json'), JSON.stringify({ vorhaben: 'Umbau Kasse', rollen: roles }))
+    const without = await run(join(root, 'leitung'), SCRIPT, 'erweitern', ...target)
+    expect(without).toMatchObject({ code: 2, err: expect.stringContaining('PLAN.md, IDEEN.md') })
+  })
+
+  it('lehnt ein Dokument ohne bekannten Besitzer und private Angaben ab', async () => {
+    expect((await setUp(roles, { dokumente: [{ ...dokumente[0], besitzer: 'gast' }] })).err).toContain('PLAN.md')
+    const path = String.raw`C:\Users\kim\laden`
+    expect((await setUp(roles, { auftrag: `Liegt in ${path}` })).err).toContain('Pfad vom eigenen Rechner')
+  })
+})
+
+it('hält die SSH-Adresse eines Repositorys nicht für eine E-Mail-Adresse', async () => {
+  await setUp()
+  const lead = await enter('leitung')
+  for (const address of ['git@github.com:laden/kasse', 'ssh://git@github.com/laden/kasse'])
+    expect(await lead.call('stand', '--text', `Klon von ${address}`)).toMatchObject({ code: 0, err: '' })
+  expect((await lead.call('stand', '--text', 'Frag git@laden.de')).err).toContain('E-Mail-Adresse')
 })
