@@ -1,0 +1,43 @@
+---
+version: "1.0"
+---
+
+# Delivery System
+
+Regeln, Skills, Rollen und Vorlagen, mit denen Menschen und Agenten eine Idee bis zur abgenommenen Lieferung bringen. Alles liegt als Dateien im Projekt. Minimap zeigt und bedient dieselben Dateien; nötig ist es dafür nicht. Diese Datei sagt, welche Version hier gilt.
+
+## Was zu Version 1.0 gehört
+
+Version 1.0 ist der Bestand, der am 28. Dezember 2026 im Einsatz war, unverändert, am Commit `ed6621c2ad`.
+
+| Teil | Wo | Umfang in 1.0 |
+| --- | --- | --- |
+| Regeln | `AGENTS.md`, `docs/agents/`, `DEFINITION_OF_READY.md`, `DEFINITION_OF_DONE.md`, `PULL_REQUEST_TEMPLATE.md` | wie am Commit |
+| Wertstrom | `docs/wertstrom.md`, `docs/wertstrom/`, `.minimap/workflows/wertstrom*.bpmn` | Phasen, Gates G1 bis G11, 8 Abläufe |
+| Skills | `.claude/skills/`, `.agents/skills/` | 60 für Claude, 5 für Codex |
+| Team | Skills `product-team` und `session-channel` mit Rollen, Regeln und Dokumenten | 7 Rollenvorlagen, Kanal über einen Git-Branch |
+| Agentenprofile und Startvorlagen | `.minimap/agents/`, `.minimap/templates/` | je 5 |
+| Befehle | Projekt-Kit (`packages/project-kit/`), `npm run wertstrom:spur`, `factory`, `lieferweg`, `lagebild`, `ueberblick`, `support`, `werkbank` | Projekt-Kit in Fassung 1 |
+
+Nicht dazu gehören die App, Minimaps eigene Bau- und Testregeln und der Tagesbetrieb eines Teams, also Aufträge, Nachrichten und Stände auf einem Koordinationsbranch.
+
+## Wer wofür zuständig ist
+
+- **Product Owner - Delivery System:** verantwortet das System als Service, stellt aus dem Feedback der Beteiligten neue Versionen bereit und sichert das Zusammenspiel mit Minimap.
+- **Delivery Manager:** führt die Arbeit mit der aktuellen Version, ist direkter Kunde des Product Owners und plant dessen Inkremente ein.
+- **Agile Coach:** führt mit dem Delivery Manager aus, belegt Verbesserungen und prüft ihre Wirkung.
+
+## Wie eine neue Version entsteht
+
+Vorschlag, noch mit Delivery Manager und Agile Coach abzustimmen:
+
+- **Fehler beheben und Kleines vereinbaren** darf das laufende Team sofort. Es fließt in die nächste Version zurück.
+- **Rollen, Skills und Dateiformate** ändern sich nur mit einer Version.
+- **Die Zahl hinter dem Punkt** steigt, wenn niemand etwas tun muss. **Die Zahl davor** steigt, wenn ein Projekt oder ein laufendes Team umstellen muss.
+- Jede Version nennt unter „Verlauf“, was neu ist und was beim Umstieg zu tun ist. Ohne diese beiden Angaben gibt es keine Version.
+
+## Verlauf
+
+### 1.0 · 28. Dezember 2026
+
+Ausgangsstand. Neu ist nur, dass er eine Nummer hat. Beim Umstieg ist nichts zu tun.

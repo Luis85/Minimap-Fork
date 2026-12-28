@@ -1,0 +1,69 @@
+---
+title: "Delivery System"
+description: "Regeln, Skills, Rollen und Vorlagen, mit denen Menschen und Agenten liefern: schlank, anpassbar, versioniert und auch ohne Minimap nutzbar."
+epic: "delivery-system"
+---
+
+# Delivery System
+
+Der Kern der operativen Arbeit mit Minimap. Was dazugehört und welche Version gilt, steht in [.minimap/delivery-system.md](../../.minimap/delivery-system.md). Dieser Bereich führt das Backlog dazu.
+
+**Für wen:** alle, die ein Projekt mit Agenten führen, allein oder im Team, mit beliebigem Anbieter. Direkter Kunde ist der Delivery Manager. Dieses Repository benutzt das System selbst; was hier nicht hilft, wird nicht ausgeliefert.
+
+## Entscheidungen
+
+| Nr. | Entscheidung | Von |
+| --- | --- | --- |
+| D1 | Version 1 ist der Stand, der heute im Einsatz ist. Ab jetzt wird verbessert, was da ist. | Nutzer, 28.12.2026 |
+| D2 | Gearbeitet wird auf einem eigenen Branch im Fork. Jedes umsetzbare Inkrement bekommt einen Draft-Pull-Request, damit der Delivery Manager einplanen kann. | Nutzer, 28.12.2026 |
+| D3 | Der Product Owner verantwortet das System als Service, der Delivery Manager die Ausführung der aktuellen Version. | Nutzer, 28.12.2026 |
+| D4 | Die Version steht an genau einer Stelle: im Kopf von `.minimap/delivery-system.md`. | Product Owner |
+| D5 | Ein Ticket bleibt in dem Bereich, dessen Teil es ändert. Hier steht nur, was keinen anderen Ort hat; Verwandtes wird verlinkt, nicht kopiert. | Product Owner |
+| D6 | Der Kanal weckt eine Session nur für Nachrichten, auf die sie etwas tun muss. Reine Informationen warten bis zum nächsten Lesen. | Product Owner |
+| D7 | Skills nennen keine Prüfbefehle dieses Repositorys, sondern lesen sie aus `ENVIRONMENT.md`, Abschnitt „Prüfen“. Ein Feld im Kopf der Datei gibt es dafür nicht, damit die App unverändert bleibt. | Product Owner |
+| D8 | Kein Clickdummy: Keines der Inkremente A bis G hat eine eigene Oberfläche. | Product Owner |
+
+## Inkremente
+
+In dieser Reihenfolge. A bis C gehören zusammen in Version 1.1: Sie ändern dieselben Dateien und brauchen einen Schreiber, dafür bekommen die laufenden Sessions nur einmal einen neuen Startprompt.
+
+| | Inkrement | Nutzen | Tickets | Wartet auf |
+| --- | --- | --- | --- | --- |
+| A | Version sichtbar | Jeder sieht, mit welcher Version das Team arbeitet und ob eine Session eine alte benutzt. | 01 | nichts |
+| B | Kanal weckt nur bei Bedarf | Weniger geweckte Sessions, weniger verbrauchtes Kontingent. | 02 | A |
+| C | Team-Skill wie das laufende Team | Ein neues Team startet mit den Rollen und Dokumenten, die sich bewährt haben. | 03, 04, 05 | A für 03, B für 05; 04 kann sofort beginnen |
+| D | Lehren aus dem Betrieb | Zwei bekannte Stolperstellen kosten niemanden mehr Zeit. | 06 | nichts |
+| E | Pull-Request-Skills im frischen Klon | 14 Skills laufen ohne `npm install`. | 07 | nichts |
+| F | Prüfbefehle aus dem Projekt | Schneiden, Bauen und Belegen funktionieren auch in einem anderen Projekt. | 08 | nichts |
+| G | Projekt-Kit im eigenen Repository | Wir benutzen selbst, was wir ausliefern. | 09 | nichts |
+
+Das Release von Minimap geht vor. Keines der Inkremente ändert `src/`.
+
+## Noch nicht umsetzbar
+
+| Ticket | Was fehlt |
+| --- | --- |
+| [10](issues/10-einrichten-und-aktualisieren-ohne-app.md) Einrichten und aktualisieren ohne App | Entscheidung des Nutzers: ADR 0055 lässt das Projekt-Kit nur lesen. |
+| [11](issues/11-ueberschneidungen-abbauen.md) Überschneidungen abbauen | Beleg, welche Skills benutzt werden. |
+
+## Was schon in anderen Bereichen liegt
+
+Geprüft am 28. Dezember 2026. Diese Tickets bleiben, wo sie sind (D5).
+
+| Thema | Tickets | Stand und Bezug |
+| --- | --- | --- |
+| Projekt einrichten | [setup-onboarding](../setup-onboarding/spec.md) 01 bis 07 | gebaut, warten auf Abnahme. Grundlage für 10. |
+| Projekt-Kit | [geteilte-domaene](../geteilte-domaene/spec.md) 10, 11, 16, 17, 18 | 10, 11 und 17 warten auf Abnahme, 16 ist in Arbeit, 18 offen. Grundlage für 09. |
+| Skills in andere Projekte bringen | [agent-driven-interactions/72](../agent-driven-interactions/issues/72-skill-in-projekte-bringen.md), [workflows/56](../workflows/issues/56-skill-workflow-entwerfen.md) | offen. Ein gemeinsamer Weg kommt mit 10, vorher bitte nicht einzeln bauen. |
+| Skills in der App bearbeiten | Bereich `skills` auf dem Branch `idea/skill-editor`, [Pull Request 1](https://github.com/Luis85/Minimap-Fork/pull/1) | pausiert. Sein Ticket 12 „Nutzung“ könnte den Beleg für 11 liefern. |
+| Fehlende und geänderte Skills erkennen | [session-templates/12](../session-templates/issues/12-warnung-bei-fehlendem-skill.md), [workflows/47](../workflows/issues/47-skill-bezug-in-beide-richtungen.md) | offen, Teil der App. |
+| Wertstrom | [workflows/62](../workflows/issues/62-wertstrom.md) | gebaut; es fehlt ein Lauf mit echten Agenten. |
+| Lehren aus Retros | [infrastructure](../infrastructure/spec.md) 31 bis 38 | alle in der Prüfspalte, warten auf Abnahme. |
+| Wirkung messen | [harness-evaluation](../harness-evaluation/spec.md) 01, 02 | später. |
+
+Aus dem Improvement Backlog des laufenden Teams (Branch `koordination`): Nr. 8 steckt in C, Nr. 14 und 16 in D. Nr. 4 und 6 sind Tagesbetrieb und bleiben beim Delivery Manager.
+
+## Bewusst nicht eingeplant
+
+- **Rollen-Kennung ändern:** Der Name einer Rolle lässt sich ändern, ihre Kennung nicht. Das störte einmal und kostet seither nichts.
+- **Lesezeichen sparen:** Jedes Lesen im Kanal erzeugt einen Commit. Das sieht unruhig aus, eine Last ist nicht belegt.
