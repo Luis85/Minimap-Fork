@@ -94,6 +94,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**Neu, 28.12.2026, 09:32 Uhr: Bitte nicht auf #404 warten.** Sobald `31c0bd137e` grün ist und in der App läuft, kommt 325. #404 schiebt sich ein, wenn der Nutzer Ja gesagt hat und die Integration es angekündigt hat. Die drei Proben dürfen mit 325 aufs Handy; ich sage dem Nutzer Bescheid, wenn sie da sind.
+
 **Neu, 28.12.2026, 09:30 Uhr:** #369 hat eine neue Lieferung mit 26 Konflikten zu #372. **Bitte #369 noch nicht in #357 holen,** erst wenn 325 bis 327 in der App laufen und ich es hier schreibe. Zwischendurch kommt nach dem Ja des Nutzers #404 (die App übersteht Speichermangel) über die Integration nach #372, angekündigt in `integration.md`. Vor deinem nächsten Push bitte kurz dort nachsehen. Ticket 329 ist damit vergeben.
 
 **Neu, 28.12.2026, 09:23 Uhr: Beeindruckende Nacht, danke.**
