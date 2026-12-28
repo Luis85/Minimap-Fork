@@ -25,7 +25,7 @@ function setup() {
     log: { info: vi.fn() },
     pty: ptys.port
   })
-  const request = vi.fn()
+  const request = vi.fn<(cancelled?: () => void) => void>()
   const allowed = vi.fn(() => true)
   const hasOpenWindow = vi.fn(() => false)
   const quit = lastWindowQuit({ localEvents, terminals, allowed, hasOpenWindow, request })
@@ -53,16 +53,23 @@ function setup() {
     scopes.dispose()
     ptys.port.shutdown()
   }
-  return { allowed, hasOpenWindow, request, start, close, dispose }
+  function keepRunning() {
+    const cancelled = request.mock.calls[0]?.[0]
+    if (!cancelled) throw new Error('Die Rückfrage fehlt.')
+    cancelled()
+  }
+  return { allowed, hasOpenWindow, request, start, close, dispose, keepRunning }
 }
 
-it('beendet nach Fensterschluss erst beim lokalen Ende der letzten direkten PTY', async () => {
+it('fragt beim letzten Fenster und beendet nach „weiterlaufen“ erst beim Ende der letzten direkten PTY', async () => {
   const app = setup()
   try {
     const one = await app.start('eins')
     const two = await app.start('zwei')
     app.close()
-    expect(app.request).not.toHaveBeenCalled()
+    expect(app.request).toHaveBeenCalledExactlyOnceWith(expect.any(Function))
+    app.keepRunning()
+    app.request.mockClear()
     one.exit()
     await Promise.resolve()
     expect(app.request).not.toHaveBeenCalled()
@@ -81,6 +88,8 @@ it.each(['neues Fenster', 'anderer Haltegrund'] as const)(
     try {
       const pty = await app.start('eins')
       app.close()
+      app.keepRunning()
+      app.request.mockClear()
       pty.exit()
       if (reason === 'neues Fenster') app.hasOpenWindow.mockReturnValue(true)
       else app.allowed.mockReturnValue(false)
@@ -91,6 +100,23 @@ it.each(['neues Fenster', 'anderer Haltegrund'] as const)(
     }
   }
 )
+
+it('fragt nicht doppelt, wenn die direkte PTY während der Rückfrage endet', async () => {
+  const app = setup()
+  try {
+    const pty = await app.start('eins')
+    app.close()
+    pty.exit()
+    await Promise.resolve()
+    expect(app.request).toHaveBeenCalledOnce()
+    app.keepRunning()
+    await Promise.resolve()
+    expect(app.request).toHaveBeenCalledTimes(2)
+    expect(app.request.mock.calls[1]).toEqual([])
+  } finally {
+    app.dispose()
+  }
+})
 
 it('beendet ohne direkte PTY sofort beim letzten Fenster', () => {
   const app = setup()

@@ -188,7 +188,7 @@ describe('Die Rückfrage beim Beenden der App', () => {
   it('fragt bei direkter PTY ohne Liste und Fenster nach dem Schließen des Terminals', async () => {
     question.askQuit.mockResolvedValue({ choice: 'cancel' })
     expect(await ask(vi.fn().mockRejectedValue(new Error('x')), () => ['codex'])).toBe(false)
-    expect(question.askQuit).toHaveBeenCalledWith({ ...nothing, shells: 1 }, expect.anything())
+    expect(question.askQuit).toHaveBeenCalledWith({ ...nothing, shells: 1, direct: 1 }, expect.anything())
     expect(stop.stopRunning).not.toHaveBeenCalled()
   })
 
@@ -200,7 +200,10 @@ describe('Die Rückfrage beim Beenden der App', () => {
     stop.runningOf.mockImplementation(async (_deps: unknown, id: string) => ({ id }))
     stop.stopRunning.mockResolvedValue({ ok: true, stopped: true })
     expect(await ask(undefined, () => ['gemini', 'codex'])).toBe(true)
-    expect(question.askQuit).toHaveBeenCalledWith({ ...nothing, running: 1, outside: 1, shells: 3 }, expect.anything())
+    expect(question.askQuit).toHaveBeenCalledWith(
+      { ...nothing, running: 1, outside: 1, shells: 3, direct: 2 },
+      expect.anything()
+    )
     expect(stop.stopRunning).toHaveBeenCalledExactlyOnceWith(expect.anything(), 'hintergrund')
   })
 })

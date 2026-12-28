@@ -51,8 +51,8 @@ export function showOnActivate(
   else if (shows === 'last') windows.bringAppToFront()
 }
 
-/** Eine direkte PTY verschiebt nur das automatische Beenden nach dem letzten Fenster.
- * Der Kern bekommt terminal.ended auch ohne Fenster, noch während der Terminal-Zustand wechselt. */
+/** Beim letzten Fenster fragt der normale Ablauf auch nach direkten PTYs.
+ * Erst nach „Weiterlaufen lassen“ beendet sich der Kern beim Ende der letzten PTY. */
 export function lastWindowQuit({
   localEvents,
   terminals,
@@ -64,9 +64,10 @@ export function lastWindowQuit({
   terminals: { hasDirectSessions(): boolean }
   allowed(): boolean
   hasOpenWindow(): boolean
-  request(): void
+  request(cancelled?: () => void): void
 }) {
   let waiting = false
+  let generation = 0
   function afterExit() {
     if (!waiting || terminals.hasDirectSessions()) return
     waiting = false
@@ -77,11 +78,20 @@ export function lastWindowQuit({
   })
   return {
     lastWindowClosed() {
-      const quit = allowed()
-      waiting = quit && terminals.hasDirectSessions()
-      return quit && !waiting ? request : undefined
+      const current = ++generation
+      waiting = false
+      if (!allowed()) return undefined
+      if (!terminals.hasDirectSessions()) return request
+      return () =>
+        request(() => {
+          if (generation !== current || hasOpenWindow() || !allowed()) return
+          waiting = true
+          // Die letzte PTY kann schon während der Rückfrage geendet haben.
+          queueMicrotask(afterExit)
+        })
     },
     dispose() {
+      generation++
       waiting = false
       stop()
     }
