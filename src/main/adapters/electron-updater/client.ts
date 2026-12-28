@@ -1,4 +1,5 @@
 /** Übersetzt den v7-Updater in den Port. Nur ein geprüfter und vollständig geladener Stand darf zur Installation. */
+import type { AppUpdater } from 'electron-updater'
 import * as v from 'valibot'
 import type { UpdateReason, UpdateRelease } from '../../../shared/updates/types'
 import { isReleaseVersion } from '../../../shared/releases/version'
@@ -6,7 +7,7 @@ import { compareVersions } from '../../../shared/util/semver'
 import type { Updater } from '../../ports/updater'
 import { updateFailure } from './errors'
 
-interface Client {
+interface Client extends Pick<AppUpdater, 'crossOriginHeaders'> {
   autoDownload: boolean
   autoRunAppAfterInstall: boolean
   autoInstallEvent: 'manual' | 'onQuit' | 'onNextLaunch'
@@ -57,6 +58,8 @@ export function updateClient({ current, mode, load, windowsProcesses }: Options)
   const configure = async () => {
     const next = await load()
     next.autoInstallEvent = 'manual'
+    // GitHub leitet Downloads weiter. v7 verlangt eine ausdrückliche Auswahl der eigenen Kopfzeilen.
+    next.crossOriginHeaders = () => []
     next.autoRunAppAfterInstall = false
     next.autoDownload = false
     next.allowDowngrade = false
