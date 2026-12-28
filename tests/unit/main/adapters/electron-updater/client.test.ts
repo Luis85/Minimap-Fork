@@ -35,12 +35,13 @@ function setup(mode: 'notice' | 'download' = 'download') {
     }
   }
   const load = vi.fn(async () => client)
-  const port = updateClient({ current: '1.0.0', mode, load, windowsProcesses })
+  const expected = { remember: vi.fn(), clear: vi.fn() }
+  const port = updateClient({ expected, current: '1.0.0', mode, load, windowsProcesses })
   const ready = async () => {
     await port.check(false)
     expect(await port.download(version)).toEqual({ value: true })
   }
-  return { port, load, client, windowsProcesses, ready, emit: (error: Error) => emitError(error) }
+  return { expected, port, load, client, windowsProcesses, ready, emit: (error: Error) => emitError(error) }
 }
 
 describe('Update-Paket', () => {
@@ -277,4 +278,19 @@ it.each([
     cause +
     '\nXML:\n<entry>HTTP_ERROR_429 ERR_INTERNET_DISCONNECTED</entry>'
   expect(updateFailure({ code, message }, 'unknown')).toBe(reason)
+})
+
+it.each([true, false])('merkt die Zielversion nur bei erfolgter Übergabe (%s)', async (accepted) => {
+  const { port, client, expected, ready, windowsProcesses } = setup()
+  await ready()
+  windowsProcesses.mockResolvedValueOnce(['server.exe'])
+  expect(await port.install(false, active)).toEqual({ reason: 'busy' })
+  expect(expected.remember).not.toHaveBeenCalled()
+  client.installAsync.mockImplementationOnce(async () => {
+    expect(expected.remember).toHaveBeenCalledExactlyOnceWith(version)
+    return accepted
+  })
+  await port.install(true, active)
+  expect(client.installAsync).toHaveBeenCalledOnce()
+  expect(expected.clear).toHaveBeenCalledTimes(accepted ? 0 : 1)
 })

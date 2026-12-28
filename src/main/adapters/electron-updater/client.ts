@@ -20,6 +20,7 @@ interface Client extends Pick<AppUpdater, 'crossOriginHeaders' | 'requestHeaders
 }
 
 interface Options {
+  expected?: { remember(version: string): void; clear(): void }
   current: string
   mode: UpdateRelease['mode']
   load(): Promise<Client>
@@ -48,7 +49,7 @@ function releaseOf(data: unknown, current: string, mode: UpdateRelease['mode'], 
   }
 }
 
-export function updateClient({ current, mode, load, windowsProcesses }: Options): Updater {
+export function updateClient({ current, mode, load, windowsProcesses, expected }: Options): Updater {
   let client: Client | undefined
   let available: UpdateRelease | undefined
   let ready = false
@@ -113,7 +114,7 @@ export function updateClient({ current, mode, load, windowsProcesses }: Options)
     },
     async install(restart, cancelled) {
       if (busy) return { reason: 'busy' }
-      if (!ready || !client?.installAsync) return { reason: 'install' }
+      if (!ready || !available || !client?.installAsync) return { reason: 'install' }
       busy = true
       try {
         if (!restart) {
@@ -125,9 +126,14 @@ export function updateClient({ current, mode, load, windowsProcesses }: Options)
         errorReason = undefined
         ready = false
         // installAsync übergibt das Paket. Nur die App selbst löst das Beenden aus.
-        if (!(await client.installAsync(true, restart))) return { reason: errorReason ?? 'install' }
+        expected?.remember(available.version)
+        if (!(await client.installAsync(true, restart))) {
+          expected?.clear()
+          return { reason: errorReason ?? 'install' }
+        }
         return { value: true }
       } catch (error) {
+        expected?.clear()
         return { reason: updateFailure(error, 'install') }
       } finally {
         busy = false

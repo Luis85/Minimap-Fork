@@ -74,3 +74,22 @@ it('meldet den Fehler der bestätigten Installation und startet die alte Fassung
     app.dispose()
   }
 })
+
+it.each([0, 1])('meldet eine verfehlte Zielversion und öffnet GitHub nur auf Wunsch (%s)', async (answer) => {
+  const { shell } = packaged()
+  const given = parts('win32')
+  vi.mocked(given.system.dialog.message).mockResolvedValue(answer)
+  const open = vi.spyOn(given.system.shell, 'openUrl').mockResolvedValue(undefined)
+  const app = compose({ ...given, updater: () => ({ ...fakeUpdater(), missedVersion: '2.0.0' }) }, shell)
+  try {
+    await settle()
+    expect(given.system.dialog.message).toHaveBeenCalledWith(
+      null,
+      expect.objectContaining({ message: 'Update nicht installiert', detail: expect.stringContaining('2.0.0') })
+    )
+    if (answer === 1) expect(open).toHaveBeenCalledWith('https://github.com/MichaelKayos/Minimap/releases/tag/v2.0.0')
+    else expect(open).not.toHaveBeenCalled()
+  } finally {
+    app.dispose()
+  }
+})
