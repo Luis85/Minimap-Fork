@@ -29,12 +29,13 @@ const ticket = (feature: string, status: string, stage = '', type = 'task') => (
   status,
   stage
 })
-const merge = (pr: number, bereich: string, nurDoku: boolean): Merge => ({
+const merge = (pr: number, bereich: string, nurDoku: boolean, nurNotizen = nurDoku): Merge => ({
   pr,
   titel: `Merge ${pr}`,
   tag: '2026-12-20',
   bereiche: [bereich],
   nurDoku,
+  nurNotizen,
   worum: '',
   vorhaben: ''
 })
@@ -52,7 +53,7 @@ const bestand: Bestand = {
     ticket('hilfe', 'needs-info'),
     ticket('lose', 'needs-triage', '', 'bug')
   ],
-  merges: [merge(3, 'paket', false), merge(2, 'hilfe', true), merge(1, 'lose', false)],
+  merges: [merge(4, 'paket', true, false), merge(3, 'paket', false), merge(2, 'hilfe', true), merge(1, 'lose', false)],
   offen: [
     { pr: 9, titel: 'Neun', stufe: 'design', entwurf: true, labels: ['blocked'], bereiche: ['paket'], vorhaben: '' }
   ],
@@ -92,7 +93,7 @@ describe('Bericht', () => {
   it('nimmt nur, was zum Epic gehört, auch Vorhaben, die nur ein Feature nennen', () => {
     expect(bericht).toMatchObject({
       vorhaben: [{ titel: 'Release' }],
-      merges: [{ pr: 3 }, { pr: 2 }],
+      merges: [{ pr: 4 }, { pr: 3 }, { pr: 2 }],
       blockiert: [{ pr: 9 }],
       offeneBugs: [{ feature: 'paket' }]
     })
@@ -105,7 +106,9 @@ describe('Bericht', () => {
     expect(text('auftraggeber')).toContain('- Gebaut, nicht abgenommen: 1\n- Mit Rückfrage: 1')
     expect(text('auftraggeber')).toContain('- #9 Neun · design · blockiert')
     expect(text('anwender')).toContain('Merge 3')
+    expect(text('anwender')).toContain('- **Merge 4** (#4, 2026-12-20)')
     expect(text('anwender')).not.toContain('Merge 2')
+    expect(text('technik')).not.toContain('Merge 4')
     expect(text('anwender')).toContain('erst mit einem Release')
     expect(text('team')).toContain('## Bereit zum Bauen\n\n- Paket: 1')
     expect(text('technik')).toContain('- bug in paket · .scratch/paket/issues/01-bug.md')
@@ -115,7 +118,7 @@ describe('Bericht', () => {
   it('sagt, wenn nichts da ist, statt einen Abschnitt wegzulassen', () => {
     const leer = epicBericht(bestand, [], 'leer')!
     const alles = ZIELGRUPPEN.flatMap((gruppe) => epicBerichtText(leer, gruppe, '2026-12-14')).join('\n')
-    for (const satz of ['noch keine Karte', 'Kein Vorhaben nennt', 'Nichts, was die App ändert', 'Keine als Bug'])
+    for (const satz of ['noch keine Karte', 'Kein Vorhaben nennt', 'Nichts, was sich am Produkt', 'Keine als Bug'])
       expect(alles).toContain(satz)
   })
 })

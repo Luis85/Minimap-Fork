@@ -5,7 +5,7 @@ description: Runs one epic of the Feature Backlog as its product owner - takes i
 
 # Own an epic
 
-An epic is what one product owner answers for: one benefit, one audience, one cut. Everything rests on files, so it works without the app.
+An epic is what one product owner answers for: one benefit, one audience, one cut. Everything rests on files, so it works without the app; the command needs `npm install` in a fresh clone.
 
 ```bash
 npm run ueberblick -- epic                          # every epic with its owner
