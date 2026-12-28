@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 285: Im Menü einer Session der Übersicht: Umbenennen und Umgebung ansehen
 
 **What to build:** Das Menü an der Zeile einer Session bekommt „Umbenennen“ und „Umgebung“. Beides öffnet sich über der Übersicht, ohne den Chat zu öffnen.
@@ -27,19 +31,19 @@ Der Nutzer: „in der session overview im kontextmenü möchte ich […] session
 
 ## Abnahmekriterien
 
-- [ ] Jede Session der Übersicht hat ein Menü, auch Zweige. Was für das ganze Gespräch gilt (Favorit, Stelle, Gruppe), steht nur am obersten Chat.
+- [x] Jede Session der Übersicht hat ein Menü, auch Zweige. Was für das ganze Gespräch gilt (Favorit, Stelle, Gruppe), steht nur am obersten Chat.
   - Prüfung: standard · Komponententest · Nutzer
-- [ ] „Umbenennen“ öffnet das Feld mit dem heutigen Namen über der Übersicht und ändert genau diese Session. Abbrechen ändert nichts; danach stehen Liste, Rollstelle und Fokus wie zuvor.
+- [x] „Umbenennen“ öffnet das Feld mit dem heutigen Namen über der Übersicht und ändert genau diese Session. Abbrechen ändert nichts; danach stehen Liste, Rollstelle und Fokus wie zuvor.
   - Prüfung: standard · Komponententest · Nutzer
-- [ ] Scheitert das Umbenennen, bleiben alter Name und Eingabe stehen, und der Grund steht da. Umbenennen läuft über denselben Weg und dieselben Rechte wie in 204; wo es dort nicht geht, fehlt der Eintrag.
+- [x] Scheitert das Umbenennen, bleiben alter Name und Eingabe stehen, und der Grund steht da. Umbenennen läuft über denselben Weg und dieselben Rechte wie in 204; wo es dort nicht geht, fehlt der Eintrag.
   - Prüfung: critical · Komponententest und vorhandene Tests am Rechner
-- [ ] „Umgebung“ öffnet „Mehr zum Chat“ gleich mit dem Reiter zur Umgebung. Schließen führt in die Übersicht zurück.
+- [x] „Umgebung“ öffnet „Mehr zum Chat“ gleich mit dem Reiter zur Umgebung. Schließen führt in die Übersicht zurück.
   - Prüfung: standard · Komponententest · Nutzer
-- [ ] Das Blatt zeigt dieselben Angaben wie aus dem Chat. Was nur der geöffnete Chat weiß, fehlt oder wird nachgeladen; nichts steht falsch oder leer da.
+- [x] Das Blatt zeigt dieselben Angaben wie aus dem Chat. Was nur der geöffnete Chat weiß, fehlt oder wird nachgeladen; nichts steht falsch oder leer da.
   - Prüfung: standard · Komponententest mit nativem Chat und Terminal
-- [ ] Die Umgebung lässt sich auch ohne das Recht zu steuern ansehen; ändern lässt sich dort dann nichts.
+- [x] Die Umgebung lässt sich auch ohne das Recht zu steuern ansehen; ändern lässt sich dort dann nichts.
   - Prüfung: critical · Komponententest
-- [ ] Das Öffnen des Menüs oder Blatts gilt nicht als Lesen oder Öffnen der Session und wechselt die Ansicht nicht.
+- [x] Das Öffnen des Menüs oder Blatts gilt nicht als Lesen oder Öffnen der Session und wechselt die Ansicht nicht.
   - Prüfung: standard · Komponententest
 - [ ] Bei 320 px bleibt der Titel auch an eingerückten Zweigen lesbar, jedes Ziel misst mindestens 44 px, und die Tastatur verdeckt das Namensfeld nicht.
   - Prüfung: review · Test im Browser, dazu am iPhone · Nutzer
@@ -54,3 +58,4 @@ Der Nutzer: „in der session overview im kontextmenü möchte ich […] session
   - Solange der Stand der Session fehlt, zeigt das Blatt „lädt“ statt Angaben, etwa zur Berechtigung.
   - Im Browser gemessen: Knöpfe 44 × 44 px, Titel an Zweigen der zweiten Ebene bei 320 px 194 px breit, nichts ragt über den Rand. Nach dem Schließen steht der Fokus wieder an „⋯“ der Zeile.
   - Offen: Tastatur und Bedienung am iPhone.
+- 28.12.2026, Umsetzung: CI grün auf `7850de2a7a`, läuft in der App. Kriterien 1 bis 7 belegt `RowSheet.test.ts`; 8 (320 px, Tastatur) ist im Browser gemessen, am iPhone offen.
