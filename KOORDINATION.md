@@ -67,6 +67,7 @@ Was gerade jemand behebt und sonst niemand ändern soll: zurzeit nichts.
 ## Vereinbart
 
 - **Lieferung:** Branch, voller Commit, Grundlage, Tickets, was geprüft ist und was nicht, je Betriebssystem. Jedes Ticket einzeln. Niemand wartet auf das Urteil; Befunde gehen vor.
+- **Wer etwas braucht, schickt keine Info.** Muss der Empfänger etwas tun, ist es eine Lieferung oder eine Frage, auch bei einem Stand, der nur in die CI soll. Eine Info weckt niemanden (Coach, 28.12., Nr. 17 im Improvement Backlog). Ein Auftrag endet mit einer Lieferung und `--zu`, nicht mit einer Antwort.
 - **Vor jedem Push** `npm run check:push -- --basis=<Commit, auf dem ihr aufsetzt>` mit Exit 0 (Nutzer, 28.12.). Ist ESLint auch so zu langsam, lasst nur diesen Teil weg und schreibt „ESLint offen“. Alles andere darin bleibt Pflicht.
 - **Ein schwerer Lauf zugleich je Rechner.** Volle Suite, Windows und App-Tests startet der Delivery Manager in der CI des Forks.
 - **Volle CI heißt beide Workflows** am selben Commit: `electron-e2e.yml` mit `systeme: alle` und `checks.yml`. Nur der zweite fährt ESLint, Unit-Tests mit Coverage, die Schwelle für Komplexität und die PTY-Tests unter Linux.
