@@ -117,13 +117,21 @@ export const remoteArrangement = v.strictObject({
   pull: uuid,
   spot: v.variant('how', [
     v.strictObject({ how: v.picklist(['before', 'after', 'into']), at: uuid }),
-    v.strictObject({ how: v.literal('top') })
+    v.strictObject({ how: v.literal('top') }),
+    // Nimmt den letzten Schritt zurück, wenn es seiner war und seitdem niemand etwas änderte.
+    v.strictObject({ how: v.literal('back') })
   ]),
-  seen: v.optional(v.pipe(v.array(uuid), v.maxLength(2_000)), [])
+  seen: v.optional(v.pipe(v.array(uuid), v.maxLength(500)), [])
 })
 export type RemoteArrangement = v.InferOutput<typeof remoteArrangement>
-/** Ohne `reason` ist es gespeichert. `within`: Er stünde unter sich selbst, etwa weil ein anderes Gerät schneller war. */
-export const remoteArranged = v.object({ reason: v.optional(v.picklist(['gone', 'within', 'failed'])) })
+/**
+ * Warum es blieb, wie es war. `within`: Er stünde unter sich selbst, etwa weil ein anderes Gerät schneller war. `changed`:
+ * Seit dem Schritt, der zurück sollte, änderte sich die Ordnung.
+ */
+export const arrangementRefusals = ['gone', 'within', 'changed', 'failed'] as const
+export type ArrangementRefusal = (typeof arrangementRefusals)[number]
+/** Ohne `reason` ist es gespeichert. */
+export const remoteArranged = v.object({ reason: v.optional(v.picklist(arrangementRefusals)) })
 export type RemoteArranged = v.InferOutput<typeof remoteArranged>
 
 /** Mit `reason` ließ sich der Pull Request gerade nicht lesen; seine Zeile aus der Liste gilt weiter. */

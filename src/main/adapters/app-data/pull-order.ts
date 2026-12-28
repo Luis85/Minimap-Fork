@@ -1,7 +1,8 @@
 /** Die eigene Ordnung der Pull Requests (remote-control/317): `userData/pull-order.json`, je Projekt `under` und `order`. */
 import * as v from 'valibot'
 import { APP_FILES, type AppData } from '../../ports/app-data'
-import type { OwnOrder, PullOrder } from '../../ports/pull-order'
+import type { PullOrder } from '../../ports/pull-order'
+import type { OwnOrder } from '../../../shared/remote/own-order'
 import { contentOf, writeFailure } from '../../ports/stored-content'
 
 const stored = v.fallback(v.record(v.string(), v.unknown()), {})

@@ -167,6 +167,7 @@ Die Schlüssel in `userData/settings.json` sind die Schlüssel der Liste `SETTIN
 - **Terminal am Gerätetor** (agenten-zugriff/60, Stand 27. Dezember 2026), `AGENT_API_VERSION` 1.11:
   - Der Besitzer sieht `remote.screen` und `remote.input` im Katalog. Aufrufen kann sie nur ein gekoppeltes Gerät. Die allgemeinen Gründe umfassen jetzt `no-window` und `rate-limited`.
   - Auch `remote.projects` (agenten-zugriff/53) ist nur für Geräte aufrufbar. Die Antwort enthält Kennungen und Anzeigenamen der offenen Projekte. Die Geräteansichten der Session- und Pull-Request-Operationen ändern den Vertrag der anderen Aufrufer nicht.
+- **Eigene Ordnung des Backlogs** (remote-control/318, Stand 28. Dezember 2026), `AGENT_API_VERSION` 1.17: neu im Katalog `remote.arrange-pull`, aufrufbar nur von einem gekoppelten Gerät mit dem Recht „Zusatzrechte“, kein MCP-Werkzeug. Sie ändert nur die Reihenfolge und den Baum in `userData/pull-order.json`, keinen Pull Request.
 - **Gekoppelte Geräte im Katalog** (agenten-zugriff/59, Stand 26. Dezember 2026), `AGENT_API_VERSION` 1.11:
   - **Dazu nur für den Menschen, seit `AGENT_API_VERSION` 1.12:** `devices.activity` (agenten-zugriff/62) liest mit `id` die Zeitpunkte des letzten Kontakts und der letzten erfolgreichen Handlung im Profil.
   - **Dazu nur für den Menschen:** `devices.accept-certificate` (agenten-zugriff/63) mit `fingerprint`. Nur hinzugefügt.

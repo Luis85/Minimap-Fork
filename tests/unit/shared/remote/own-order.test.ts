@@ -1,6 +1,6 @@
 /** Die Regel des eigenen Baums (remote-control/317): wer unter wem steht, und in welcher Folge. */
 import { expect, it } from 'vitest'
-import { moved, openAbove } from '@src/main/device-sessions/pull-tree'
+import { moved, openAbove } from '@src/shared/remote/own-order'
 
 const none = { under: {}, order: [] }
 const all = { seen: [], isOpen: () => true }
@@ -39,6 +39,8 @@ it('setzt neben einen anderen, auf dessen Ebene, und nach ganz oben', () => {
   })
   expect(moved(own, 'b', { how: 'after', at: 'c' }, all)).toEqual({ under: {}, order: ['a', 'c', 'b'] })
   expect(moved(own, 'b', { how: 'top' }, all)).toEqual({ under: {}, order: ['b', 'a', 'c'] })
+  // Untergeordnet steht es zuoberst: Dort öffnet sich beim Ziehen die Lücke.
+  expect(moved(own, 'c', { how: 'into', at: 'a' }, all)).toEqual({ under: { b: 'a', c: 'a' }, order: ['c', 'a', 'b'] })
 })
 
 it('beginnt die Reihenfolge mit dem, was zu sehen war, und stellt Neue davor', () => {

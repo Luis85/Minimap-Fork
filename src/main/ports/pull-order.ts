@@ -1,10 +1,6 @@
-/** Die eigene Ordnung der Pull Requests eines Projekts (remote-control/317); an Branch, Basis und Datensatz ändert sie nichts. */
-export interface OwnOrder {
-  /** Wer unter wem steht, nach Kennung; auch Gemergte bleiben darin, damit ihre Kinder nach oben rücken können. */
-  under: Readonly<Record<string, string>>
-  /** Von oben nach unten, über alle Ebenen. Wer fehlt, ist neu. */
-  order: readonly string[]
-}
+/** Der Speicher der eigenen Ordnung der Pull Requests (remote-control/317); an Branch, Basis und Datensatz ändert sie nichts. */
+import type { OwnOrder } from '../../shared/remote/own-order'
+
 /** Am Rechner: Jedes Gerät zeigt dieselbe. */
 export interface PullOrder {
   /** `project`: die Kennung des Projekts, für alle seine Arbeitskopien dieselbe. */

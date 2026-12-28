@@ -2,6 +2,7 @@
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
 import { remoteAction, remoteCommand, remoteStart, remoteTerminalKey, remoteTerminalText } from '../remote'
+import { remoteArrangement } from '../remote/pulls'
 
 const profile = v.strictObject({})
 const session = sessionIdSchema
@@ -50,6 +51,7 @@ export const deviceInputs = Object.freeze({
   'sessions.steer': message,
   'pull-requests.list': inProject,
   'pull-requests.inspect': v.strictObject({ project, id: project }),
+  'remote.arrange-pull': v.strictObject({ project, ...remoteArrangement.entries }),
   'remote.screen': one,
   'remote.input': terminalInput,
   'sessions.answer': v.pipe(

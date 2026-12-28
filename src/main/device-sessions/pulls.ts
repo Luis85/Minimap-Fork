@@ -17,9 +17,9 @@ import {
   type RemotePullList
 } from '../../shared/remote/pulls'
 import { shortMemory } from '../../shared/util/short-memory'
-import { moved, openAbove } from './pull-tree'
 import { pullViews } from './pull-views'
 import type { PullOrder } from '../ports/pull-order'
+import { moved, openAbove, type OwnOrder } from '../../shared/remote/own-order'
 import type { RemotePulls } from '../ports/remote-control'
 import type { OpenEnvironment } from '../ports/window-registry'
 import type { PullHandover, PullViews } from './sources'
@@ -96,6 +96,8 @@ export function remotePulls(parts: PullsParts) {
   let syncing: Promise<object> | undefined
   /** Übergaben, die gerade laufen: Wer erneut fragt, wartet auf dieselbe. */
   const handing = new Map<string, Promise<RemoteHanded>>()
+  /** Je Projekt der letzte Schritt an der eigenen Ordnung, für „Rückgängig“ (318). */
+  const steps = new Map<string, { pull: string; before: OwnOrder; after: OwnOrder }>()
 
   function copyOf(root: AbsolutePath, repo: string): Copy {
     const known = copies.get(root)
@@ -317,22 +319,40 @@ export function remotePulls(parts: PullsParts) {
     return { reason: !done || done.reason === 'unavailable' ? 'github' : done.reason }
   }
 
+  /** Nimmt den letzten Schritt zurück; änderte seitdem ein anderes Gerät etwas, bleibt dessen Stand. */
+  function takeBack(repo: string, pull: string): RemoteArranged {
+    const step = steps.get(repo)
+    if (step?.pull !== pull || JSON.stringify(own.of(repo)) !== JSON.stringify(step.after)) return { reason: 'changed' }
+    if (!own.save(repo, step.before)) return { reason: 'failed' }
+    steps.delete(repo)
+    return {}
+  }
+
   /** Ändert nur die eigene Ordnung, in einem Zug: Was ein anderes Gerät inzwischen legte, zählt schon mit. */
   function arrange({ pull, spot, seen }: RemoteArrangement, authorized: () => boolean): RemoteArranged {
     const target = authorized() ? targetOf(pull) : undefined
     const copy = target && copies.get(target.root)
     if (!target || !copy) return { reason: 'gone' }
+    const { repo } = copy
+    if (spot.how === 'back') return takeBack(repo, target.pull)
     const known = (id: string) => copy.listed.get(id)?.pull
     const open = new Set([...copy.listed.values()].map((one) => one.pull))
     const at = spot.how === 'top' ? undefined : known(spot.at)
     if (!open.has(target.pull) || (spot.how !== 'top' && at === undefined)) return { reason: 'gone' }
-    const place = spot.how === 'top' || at === undefined ? ({ how: 'top' } as const) : { how: spot.how, at }
-    const after = moved(own.of(copy.repo), target.pull, place, {
-      seen: seen.flatMap((id) => known(id) ?? []),
-      isOpen: (id) => open.has(id)
-    })
+    const before = own.of(repo)
+    const after = moved(
+      before,
+      target.pull,
+      spot.how === 'top' || at === undefined ? { how: 'top' } : { how: spot.how, at },
+      {
+        seen: seen.flatMap((id) => known(id) ?? []),
+        isOpen: (id) => open.has(id)
+      }
+    )
     if (!after) return { reason: 'within' }
-    return own.save(copy.repo, after) ? {} : { reason: 'failed' }
+    if (!own.save(repo, after)) return { reason: 'failed' }
+    steps.set(repo, { pull: target.pull, before, after: own.of(repo) })
+    return {}
   }
 
   return {

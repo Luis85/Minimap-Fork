@@ -1,8 +1,14 @@
 /**
- * Der eigene Baum der Pull Requests (remote-control/317, Konzept K2 und K5): wer unter wem steht und in welcher Folge.
- * Gerechnet wird am Rechner, damit zwei Geräte zusammen keinen Kreis legen können.
+ * Eine eigene Ordnung als Baum (remote-control/317, Konzept K2 und K5): wer unter wem steht und in welcher Folge. Es gilt,
+ * was der Rechner rechnet, damit zwei Geräte zusammen keinen Kreis legen können; das Handy rechnet mit derselben Regel nur
+ * voraus, was gleich dasteht (318).
  */
-import type { OwnOrder } from '../ports/pull-order'
+export interface OwnOrder {
+  /** Wer unter wem steht, nach Kennung; auch Verschwundene bleiben darin, damit ihre Kinder nach oben rücken können. */
+  under: Readonly<Record<string, string>>
+  /** Von oben nach unten, über alle Ebenen. Wer fehlt, ist neu. */
+  order: readonly string[]
+}
 
 /** Ob `id` gleich `top` ist oder irgendwo darunter steht. */
 function isWithin(under: OwnOrder['under'], id: string, top: string): boolean {
@@ -29,8 +35,8 @@ export function openAbove({ under }: OwnOrder, id: string, isOpen: (id: string) 
   return isWithin(under, above, id) ? undefined : above
 }
 
-/** `before` und `after`: neben `at`, auf dessen Ebene. `into`: unter `at`. Ohne `at`: auf die oberste Ebene, ganz oben. */
-type PullSpot = { how: 'before' | 'after' | 'into'; at: string } | { how: 'top' }
+/** `before` und `after`: neben `at`, auf dessen Ebene. `into`: unter `at`, zuoberst. `top`: auf die oberste Ebene, ganz oben. */
+export type OwnSpot = { how: 'before' | 'after' | 'into'; at: string } | { how: 'top' }
 
 /**
  * Die Ordnung danach; `undefined`, wenn er unter sich selbst stünde. `seen`: die Folge, die auf dem Gerät gerade zu sehen
@@ -39,7 +45,7 @@ type PullSpot = { how: 'before' | 'after' | 'into'; at: string } | { how: 'top' 
 export function moved(
   own: OwnOrder,
   id: string,
-  spot: PullSpot,
+  spot: OwnSpot,
   { seen, isOpen }: { seen: readonly string[]; isOpen: (id: string) => boolean }
 ): OwnOrder | undefined {
   const at = spot.how === 'top' ? undefined : spot.at
@@ -52,8 +58,8 @@ export function moved(
   // Unterordnen allein legt keine Reihenfolge fest: Ohne eigene bleibt es bei der nach Aktivität.
   if (!order.length) return { under, order }
   const rest = order.filter((one) => one !== id)
-  if (spot.how === 'top') return { under, order: [id, ...rest] }
-  if (spot.how === 'into') return { under, order: [...rest, id] }
+  // Verglichen wird nur unter Geschwistern: Ganz vorn heißt, zuoberst auf seiner Ebene.
+  if (spot.how === 'top' || spot.how === 'into') return { under, order: [id, ...rest] }
   const beside = rest.indexOf(spot.at)
   if (beside < 0) return { under, order: [id, ...rest] }
   return { under, order: rest.toSpliced(spot.how === 'after' ? beside + 1 : beside, 0, id) }

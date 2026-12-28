@@ -58,9 +58,9 @@ it('beginnt ohne Baum, gilt für jedes Gerät und jede Arbeitskopie und überste
   expect(await shape()).toEqual(['a', 'b', 'c'].map((title) => [title, undefined, undefined]))
   expect(pulls.arrange({ pull: idOf('c'), spot: { how: 'into', at: idOf('a') }, seen }, yes)).toEqual({})
   const after = [
-    ['a', undefined, 0],
-    ['b', undefined, 1],
-    ['c', 'a', 2]
+    ['a', undefined, 1],
+    ['b', undefined, 2],
+    ['c', 'a', 0]
   ]
   expect(await shape()).toEqual(after)
   open.shift()
@@ -103,4 +103,31 @@ it('ändert ohne Recht oder an Unbekanntem nichts', async () => {
   await shape()
   const beside = { how: 'before', at: idOf('a') } as const
   expect(pulls.arrange({ pull: idOf('b'), spot: beside, seen: [] }, yes)).toEqual({ reason: 'gone' })
+})
+
+it('nimmt genau den letzten Schritt zurück, auch den ersten, der die Reihenfolge anlegte', async () => {
+  const { pulls, idOf, seen, shape } = await computer()
+  const back = (title: string) => pulls.arrange({ pull: idOf(title), spot: { how: 'back' }, seen: [] }, yes)
+  const start = await shape()
+  expect(back('b')).toEqual({ reason: 'changed' })
+  pulls.arrange({ pull: idOf('b'), spot: { how: 'before', at: idOf('a') }, seen }, yes)
+  const once = await shape()
+  pulls.arrange({ pull: idOf('c'), spot: { how: 'into', at: idOf('b') }, seen }, yes)
+  expect(back('b')).toEqual({ reason: 'changed' })
+  expect(back('c')).toEqual({})
+  expect(await shape()).toEqual(once)
+  expect(back('c')).toEqual({ reason: 'changed' })
+  pulls.arrange({ pull: idOf('b'), spot: { how: 'top' }, seen: [] }, yes)
+  expect(back('b')).toEqual({})
+  expect(await shape()).toEqual(once)
+  expect(start.every(([, , place]) => place === undefined)).toBe(true)
+})
+
+it('lässt beim Zurücknehmen stehen, was ein anderer inzwischen legte', async () => {
+  const { pulls, idOf, shape } = await computer()
+  pulls.arrange({ pull: idOf('b'), spot: { how: 'into', at: idOf('a') }, seen: [] }, yes)
+  pulls.arrange({ pull: idOf('c'), spot: { how: 'into', at: idOf('a') }, seen: [] }, yes)
+  const now = await shape()
+  expect(pulls.arrange({ pull: idOf('b'), spot: { how: 'back' }, seen: [] }, yes)).toEqual({ reason: 'changed' })
+  expect(await shape()).toEqual(now)
 })

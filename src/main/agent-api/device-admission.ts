@@ -42,6 +42,7 @@ const rules = Object.freeze<Record<string, Rule>>({
   'sessions.steer': { target: 'session', window: true, right: 'paired', prompt: true },
   'pull-requests.list': { target: 'project', window: true, right: 'paired' },
   'pull-requests.inspect': { target: 'project', window: true, right: 'paired' },
+  'remote.arrange-pull': { target: 'project', window: true, right: 'control' },
   'remote.screen': { target: 'session', window: true, right: 'paired' },
   'remote.input': { target: 'session', window: true, right: 'input' },
   'sessions.answer': { target: 'session', window: true, right: 'control' },

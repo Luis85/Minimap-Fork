@@ -23,7 +23,8 @@ const atGate: Record<string, string> = {
   'starts.start': 'sessions.start',
   'pulls.list': 'pull-requests.list',
   'pulls.read': 'pull-requests.inspect',
-  'pulls.sessions': 'pull-requests.inspect'
+  'pulls.sessions': 'pull-requests.inspect',
+  'pulls.arrange': 'remote.arrange-pull'
 }
 /** Nennt nichts aus einem Projekt: ob die Freigabe läuft, ob es den Bereich gibt, der Zugang selbst und ein schon abgewiesener Versuch fürs Protokoll. */
 const harmless = ['current', 'withToken', 'pulls.available', 'refused']

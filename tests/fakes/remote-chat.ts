@@ -31,7 +31,8 @@ export function fakeRemoteChat(part: Partial<RemoteChat> = {}): RemoteChat {
       readAtOnce: async () => undefined,
       sessions: async () => undefined,
       sync: async () => ({}),
-      hand: async () => ({ reason: 'missing' })
+      hand: async () => ({ reason: 'missing' }),
+      arrange: async () => ({ reason: 'gone' })
     },
     inbox: {
       available: () => false,
