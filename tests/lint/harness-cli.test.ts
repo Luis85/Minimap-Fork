@@ -12,6 +12,10 @@ it.each([
   "const route = 'codex.turn' as const; const path = route; runner.prepare?.((path), options)",
   "const { run: ask } = port; const path = 'claude.sealed-review'; ask(path, request)",
   "const key = 'start'; const route = 'antigravity.turn'; client[key](route, input)",
+  'platform.printClaude?.(args, options, stdout)',
+  'const { printClaude: launch } = platform; launch(args, options, stdout)',
+  "port.prepare('claude.background', request)",
+  "port.run('claude.background-answer', request)",
   'runPrint(file, args, options, stdout)',
   "import { runPrint as invoke } from '../adapters/platform/claude-print-process'; invoke(file, args, opts, out)",
   'const exec = platform.runPrint; exec(file, args, opts, out)',
@@ -47,4 +51,14 @@ it.each([
   ['studio/probe.ts', "spawn('git', ['status'])"]
 ])('lässt erlaubte Wege in %s zu: %s', (file, text) => {
   expect(check(text, file)).toEqual([])
+})
+
+it.each([
+  ['adapters/agent-programs/index.ts', 'platform.printClaude(probe.args, options, out)'],
+  ['adapters/platform/agent-cli.ts', 'process.printClaude(plan.args, options, out)'],
+  ['adapters/claude-cli/index.ts', "calls.prepare('claude.background', request)"]
+])('gestattet ausschließlich die vorhandene Form in %s', (file, code) => {
+  expect(check(code, file)).toEqual([])
+  expect(check('platform.printClaude(args, options, out)', file)).not.toHaveLength(0)
+  expect(check("calls.start('claude.background', request)", file)).not.toHaveLength(0)
 })

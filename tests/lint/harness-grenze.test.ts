@@ -66,3 +66,8 @@ it.each(Array.from({ length: parts }, (_, index) => index))(
     expect(files.flatMap(({ file, text }) => bypasses(file, text))).toEqual([])
   }
 )
+
+it('erlaubt dem Commit-Harness keinen zweiten Dienstaufruf', () => {
+  const code = "function ask(c: CliCalls) { c.run('claude.sessions', input) }"
+  expect(bypasses('src/main/sessions/harness-commit.ts', code)).not.toHaveLength(0)
+})

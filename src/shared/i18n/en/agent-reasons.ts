@@ -133,6 +133,7 @@ export const agentReasons: Messages['agentReasons'] = {
   unsupported: 'not supported',
   integrity: 'version was changed',
   binding: 'version not found',
+  'not-published': 'version not published',
   immutable: 'version never changes',
   archived: 'archived',
   referenced: 'still called',

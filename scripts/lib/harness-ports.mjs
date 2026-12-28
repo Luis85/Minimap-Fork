@@ -2,19 +2,12 @@
 // einer Kontowahl, Map.get oder await. Den Baum des laufenden Prüfteils verwenden, kein zweites Programm.
 import ts from 'typescript'
 
-const allowed = new Map([
-  ['NativeAgentProvider.start', ['sessions/harness-runtime.ts']],
-  ['NativeAgentProvider.review', ['sessions/harness-review.ts']],
-  ['AgentTurns.startTurn', ['ports/harness-turn.ts']],
-  ['OllamaApi.chat', ['adapters/ollama/run.ts', 'adapters/ollama/agent-turns.ts']]
-])
-const methods = new Set(['start', 'review', 'startTurn', 'chat'])
-const modelPath =
-  /^(?:claude\.(?:commit-suggestion|chat|sealed-review|turn|autopilot)|codex\.(?:turn|chat)|antigravity\.turn)$/
-const routes = new Map([
-  ['claude.commit-suggestion', 'sessions/harness-commit.ts'],
-  ['codex.chat', 'adapters/codex/process.ts'],
-  ['codex.turn', 'adapters/codex/agent-turns.ts']
+import { cliAllowed, cliMethods, modelRoute, portFiles, printCall } from './harness-policy.mjs'
+
+const methods = new Set([
+  ...Array.from(portFiles.keys(), (name) => name.slice(name.indexOf('.') + 1)),
+  ...cliMethods,
+  'printClaude'
 ])
 
 /** @param {ts.Node} node */
@@ -25,16 +18,19 @@ function selection(node) {
 }
 
 /** @param {ts.TypeChecker} checker @param {ts.Node} key */
-function methodOf(checker, key) {
-  if (ts.isComputedPropertyName(key)) return literal(checker, key.expression)
-  if (ts.isElementAccessExpression(key.parent)) return literal(checker, key)
-  return ts.isIdentifier(key) || ts.isStringLiteralLike(key) ? key.text : undefined
+function methodsOf(checker, key) {
+  if (ts.isComputedPropertyName(key)) return keys(checker, key.expression)
+  if (ts.isElementAccessExpression(key.parent)) return keys(checker, key)
+  return ts.isIdentifier(key) || ts.isStringLiteralLike(key) ? [key.text] : []
 }
 
-/** @param {ts.TypeChecker} checker @param {ts.Node} node */
-function literal(checker, node) {
+/** Auch keyof und eingeschränkte Typparameter können mehrere Portmethoden bezeichnen.
+ * @param {ts.TypeChecker} checker @param {ts.Node} node */
+function keys(checker, node) {
   const type = checker.getTypeAtLocation(node)
-  return type.isStringLiteral() ? type.value : undefined
+  const bound = checker.getBaseConstraintOfType(type) ?? type
+  const choices = bound.isUnion() ? bound.types : [bound]
+  return choices.flatMap((choice) => (choice.isStringLiteral() ? [choice.value] : []))
 }
 
 /** @param {ts.Declaration} declaration */
@@ -63,11 +59,40 @@ function cliMethod(checker, call) {
 
 /** @param {ts.TypeChecker} checker @param {ts.CallExpression} call @param {string} file */
 function cli(checker, call, file) {
-  if (!call.arguments[0]) return
+  const arg = call.arguments[0]
+  if (!arg) return
   const method = cliMethod(checker, call)
-  if (!method || !['start', 'run', 'prepare'].includes(method)) return
-  const path = literal(checker, call.arguments[0])
-  if (path && modelPath.test(path) && routes.get(path) !== file) return 'CliCalls.' + path
+  if (!method || !cliMethods.has(method)) return
+  const type = checker.getTypeAtLocation(arg)
+  const path = type.isStringLiteral() ? type.value : undefined
+  if (path !== undefined && !modelRoute(path)) return
+  if (cliAllowed(file, method, path)) return
+  // Der Startdienst bereitet seinen eigenen Parameter intern vor. Das ist kein Aufrufer des Dienstes.
+  if (
+    file === 'cli-calls/index.ts' &&
+    method === 'prepare' &&
+    call.expression.getText() === 'prepare' &&
+    ts.isIdentifier(arg) &&
+    arg.text === 'path' &&
+    ts.findAncestor(call, (node) => ts.isMethodDeclaration(node) && ['start', 'run'].includes(node.name.getText()))
+  )
+    return
+  return 'CliCalls.' + (path ?? method + '(variabel)')
+}
+
+/** Die beiden MCP-Hüllen reichen den vorhandenen Prozess mit Umgebung und Token weiter.
+ * @param {ts.Node} node @param {string} file */
+function printAccess(node, file) {
+  const parent = node.parent
+  if (ts.isCallExpression(parent) && parent.expression === node) return printCall(file, parent.arguments[0]?.getText())
+  if (ts.isPrefixUnaryExpression(parent) && parent.operator === ts.SyntaxKind.ExclamationToken) return true
+  return (
+    file === 'mcp-endpoint/environment.ts' &&
+    ts.isBindingElement(node) &&
+    ts.isIdentifier(node.name) &&
+    node.name.text === 'printClaude' &&
+    !node.propertyName
+  )
 }
 
 /** @param {ts.Node} node @param {string} name */
@@ -84,12 +109,16 @@ function violation(checker, node, file) {
   if (ts.isCallExpression(node)) return cli(checker, node, file)
   const selected = selection(node)
   if (!selected) return
-  const method = methodOf(checker, selected.key)
-  if (!method || !methods.has(method)) return
-  for (const port of ports(checker, selected.owner, method)) {
-    const name = port + '.' + method
-    const paths = allowed.get(name)
-    if (paths && !paths.includes(file) && !availability(node, name)) return name
+  const keys = methodsOf(checker, selected.key)
+  for (const method of keys) {
+    if (!methods.has(method)) continue
+    for (const port of ports(checker, selected.owner, method)) {
+      const name = port + '.' + method
+      if (name === 'ClaudeProcess.printClaude' && !printAccess(node, file)) return name
+      if (port === 'CliCalls' && keys.length > 1 && cliMethods.has(method)) return name
+      const paths = portFiles.get(name)
+      if (paths && !paths.includes(file) && !availability(node, name)) return name
+    }
   }
 }
 
