@@ -242,12 +242,13 @@ it('unterscheidet einen leeren GitHub-Feed von unvollständigen Einträgen', () 
 it('erkennt das eigene Programm auch bei verlinktem TMPDIR und schließt fremde Ziele aus', () => {
   const root = mkdtempSync(join(tmpdir(), 'minimap-mount-'))
   try {
-    const directory = join(root, '.mount_Minimap')
+    const actual = join(root, 'actual')
+    const directory = join(actual, '.mount_Minimap')
     const foreign = directory + '2'
     const link = join(root, 'tmp')
-    mkdirSync(directory)
+    mkdirSync(directory, { recursive: true })
     mkdirSync(foreign)
-    symlinkSync(root, link, 'junction')
+    symlinkSync(actual, link, 'junction')
     symlinkSync(foreign, join(directory, 'elsewhere'), 'junction')
     const executable = join(directory, 'minimap')
     writeFileSync(executable, '')
@@ -272,7 +273,8 @@ it.each([
   const code = 'ERR_UPDATER_INVALID_RELEASE_FEED'
   const message =
     'Cannot parse releases feed: Error: Unable to find latest version on GitHub (https://github.com/x/y/releases/latest), ' +
-    'please ensure a production release exists: ' + cause +
+    'please ensure a production release exists: ' +
+    cause +
     '\nXML:\n<entry>HTTP_ERROR_429 ERR_INTERNET_DISCONNECTED</entry>'
   expect(updateFailure({ code, message }, 'unknown')).toBe(reason)
 })
