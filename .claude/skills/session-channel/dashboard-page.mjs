@@ -78,7 +78,7 @@ function drawer({ rollen, repo, commit }) {
     return `<details class="task" data-r="${roles(one)}"><summary>${word(state)}<span class="what">${esc(message.betreff)}</span><small>${way(message)} · ${time(message.zeit)}${replies.length ? ` · ${count(replies.length, 'Antwort', 'Antworten')}, zuletzt ${time(last)}` : ''}</small></summary>${each}${[message, ...replies].map(reference).join('')}</details>`
   }
   const waiting = ({ message }) =>
-    `<article><h3>${esc(message.betreff)}</h3><p class="meta">${esc(message.art)} von ${esc(nameOf(message.von))} · ${time(message.zeit)} · ${source(`nachrichten/${message.id}.md`, 'Beleg')}</p>${markdown(message.text)}</article>`
+    `<article><h3>${esc(message.betreff)}</h3><p class="meta">${esc(message.art)} von ${esc(nameOf(message.von))} · ${time(message.zeit)} ${source(`nachrichten/${message.id}.md`, 'Beleg')}</p>${markdown(message.text)}</article>`
   const entry = (message) =>
     `<details class="entry" id="m-${esc(message.id)}" data-a="${esc(message.art)}" data-r="${esc([message.von, ...message.an].join(' '))}"><summary>${time(message.zeit)} <b>${esc(message.art)}</b> <span class="what">${esc(message.betreff)}</span><small>${way(message)}</small></summary><div class="body">${markdown(message.text)}<p class="meta">${source(`nachrichten/${message.id}.md`, 'Beleg auf GitHub')}</p></div></details>`
   const role = ({ id, name, zustand, seit, offen, angenommen, lieferungen, stand }) => {
@@ -173,7 +173,7 @@ p{margin:0 0 10px}a{color:var(--link)}code{font:14px ui-monospace,Consolas,monos
 .meta,.note,small,time{color:var(--soft);font-size:14px}.note{max-width:70ch}.empty{color:var(--soft)}
 .figures{list-style:none;margin:22px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 32px}
 .figures a{color:inherit;text-decoration:none;display:block;padding:6px 0}.figures b{font-size:28px;font-weight:650;margin-right:4px}.figures a:hover{color:var(--link)}
-nav{position:sticky;top:0;z-index:1;background:var(--bg);border-block:1px solid var(--line);display:flex;gap:22px;overflow-x:auto;padding:0 max(16px,calc((100vw - 1120px)/2 + 4vw))}
+nav{position:sticky;top:0;z-index:1;background:var(--bg);border-block:1px solid var(--line);display:flex;gap:22px;overflow-x:auto;padding:0 max(16px,4vw,calc((100vw - 1120px)/2 + 4vw))}
 nav a{flex:none;padding:11px 0;text-decoration:none;color:var(--ink)}
 section{margin-bottom:52px}
 .pause{background:var(--panel);border:1px solid var(--amber);border-radius:8px;padding:16px;margin-bottom:24px}.pause h2{color:var(--amber)}
