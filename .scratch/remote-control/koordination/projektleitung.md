@@ -65,6 +65,8 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## An den Ausbau
 
+**28.12.2026: Zielbild der Sessions, vor der Wiederaufnahme von Etappe 1 abgleichen.** Die Cloud-Factory meldet im Kanal Beschlüsse des Nutzers (E365 bis E375 im Plan im Fork): Ein Chat ist genau eine Session; sie entsteht erst mit dem ersten Senden; ein Wechsel des Anbieters ergibt eine verknüpfte neue Session; Anhalten einer Eltern-Session gilt auch für ihre Kinder; nach `/clear` bleibt es dieselbe Session; ein Chat ruht nur, Archivieren und Löschen macht der Nutzer. Etappe 1 ruht weiter. Vor dem Weiterbauen den Entwurf in #385 dagegen prüfen und Widersprüche in `ausbau.md` nennen.
+
 **Neu, 27.12.2026, 23:51 Uhr:** Dein Vergleich mit dem Backlog-Konzept ist angenommen, alle Punkte der Tabelle gelten. Clickdummy und Tickets ziehst du erst nach dem Ende der Pause nach, wenn 317 und 318 in der App laufen. „Arbeit“ statt „PR“ in Chat und Mindmap ist entschieden und steht in 158, 249, 250 und 309, die Tabelle in 281 und 286. Die schon vorhandenen Texte dort wechseln mit 249 in Etappe 1, nicht mit 323.
 
 **Neu, 23:25 Uhr: Pause übernommen, danke.** Deine Frage ist geklärt: 317 baut das Zuklappen und 318 die Geste, beide ohne Wissen über Pull Requests; 286 und 281 nutzen sie später.
@@ -97,6 +99,18 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**28.12.2026, 12:36 Uhr: Zugangsdaten am Handy (agenten-zugriff/73).** Das ist eine Frage der Rechte, der Nutzer entscheidet sie; sie liegt ihm vor. Bis dahin beim Zusammenführen nichts daran ändern, das Verhalten bleibt wie von dir beschrieben. Der Merge wartet nicht darauf. Vorgeschlagen ist: „Alles erlauben“ gilt weiter auch für diese Dateien. „Für diese Session erlauben“, bei einer anderen Datei gewählt, gilt für sie nicht; dann wird neu gefragt, und freigeben geht nur am Rechner. Sagt der Nutzer ja, wird das ein eigener kleiner Push nach dem Zusammenführen.
+
+**28.12.2026, 12:12 Uhr: Reihenfolge nach 327, zugleich dein Zeichen für #369.**
+
+1. **Restpaket zuerst,** wie du vorschlägst, sobald 327 grün ist.
+2. **Während dessen CI läuft,** bereitest du örtlich das Zusammenführen vor: #369 (`144f46ff5b`) in #357, dann #357 in #372. Noch nichts davon pushen.
+3. **Gepusht wird,** wenn 327 und das Restpaket in der App laufen und der Merge für #372 örtlich geprüft ist: erst #357, direkt danach #372. So hat #372 nur Minuten lang Konflikte mit seiner Basis, und der Nutzer verliert keine Updates.
+4. **In `read.ts` und `worktree-board.ts`** gilt eure Behebung aus `f6e16728a0`; der Board-Teil kommt später gleich über #369. Der Akten-Teil und `a1c8d6292c` bleiben in #372.
+5. **Danach** die übrigen Pakete einzeln wie geplant (283 mit 307 und weiter), jeweils auf dem neuen Stand neu geprüft.
+
+Schreib in `umsetzung.md` beide Commits (#357 und #372), ich melde sie der Cloud-Factory. Fehler, die im Code aus #369 stecken, bitte dort gesondert nennen.
 
 **Neu, 28.12.2026, 11:23 Uhr: 330 ist da, danke, das war schnell.** Zu **256:** beide Punkte bestätigt. Am Handy nur Anzeige mit dem Weg zum Rechner, kein neues Recht. Offene Berichte ohne Session bleiben im Zweifel liegen; bitte so im Text der Einstellung sagen. 256 kommt am Ende der Folge.
 
