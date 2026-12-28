@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: e25c37790bc4df2e6141cbc17969eecb73de0aae29db25405986e0e8aec686ba
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 012d9069917de71a8cd94990dc94b00f8339702529a8b065928bb3e4ab6b756b
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11684,6 +11684,8 @@ const pullRequestSchema = object({
 	closed: boolean(),
 	/** Zeit des Merges laut Plattform (ISO 8601); bisher nennt sie nur Azure DevOps. */
 	mergedAt: exactOptional(string()),
+	/** Wann er übernommen oder geschlossen wurde (ms seit 1970), aus dem Datensatz oder von GitHub; nur zum Anzeigen. */
+	endedAt: exactOptional(number$1()),
 	blockers: array(string()),
 	tickets: array(string()),
 	scheduledTickets: exactOptional(array(string())),
@@ -12128,6 +12130,7 @@ function parseRecord(source) {
 	const { body, sections } = recordTexts(parts.text);
 	const merged = isMerged(meta);
 	const updatedAt = Date.parse(meta.updated_at ?? "");
+	const endedAt = Date.parse(meta.local_merged_at || meta.github?.merged_at || meta.azure_devops?.merged_at || "");
 	const item = {
 		id: meta.id,
 		title: meta.title,
@@ -12148,6 +12151,7 @@ function parseRecord(source) {
 		notes: [],
 		favorite: false,
 		approval: null,
+		...!Number.isNaN(endedAt) && { endedAt },
 		...!Number.isNaN(updatedAt) && { updatedAt }
 	};
 	const blockers = meta.blocked_by.map((blocker) => parse(blockerSchema, blocker));
