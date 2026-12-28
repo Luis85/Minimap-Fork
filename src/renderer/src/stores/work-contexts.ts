@@ -52,10 +52,10 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     if (open?.id === context.id && open.revision > context.revision) return context
     const { entries: _entries, conflicts: _conflicts, ...summary } = context
     const at = contexts.value.findIndex(({ id }) => id === context.id)
-    if (wanted === undefined || wanted === context.id) current.value = context
     // Nach einem Wechsel kann nur noch die Liste die neuere Fassung kennen.
     const listed = contexts.value[at]
     if (listed && listed.revision > context.revision) return context
+    if (wanted === undefined || wanted === context.id) current.value = context
     const others = archivedIds.value.filter((id) => id !== context.id)
     archivedIds.value = summary.state === 'archived' ? [...others, context.id] : others
     // Archivierte stehen nur im Archiv (Ticket 57), auch wenn der Editor sie zeigt.
@@ -106,7 +106,14 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     return reread(id)
   }
   async function reread(id: string) {
-    const context = settle(await api.workContexts.read({ id }))
+    let context = settle(await api.workContexts.read({ id }))
+    if (wanted !== undefined && wanted !== id) return context
+    // Beim Zurückwechseln kann die Liste schon neuer sein als die unterwegs gewesene Antwort.
+    // Fehlt diese Fassung im Editor, einmal nachlesen, auch wenn keine Meldung mehr kommt.
+    const listed = contexts.value.find((entry) => entry.id === id)
+    const open = current.value
+    if (context && listed && listed.revision > context.revision && (open?.id !== id || open.revision < listed.revision))
+      context = settle(await api.workContexts.read({ id }))
     if (wanted !== undefined && wanted !== id) return context
     return show(context)
   }
@@ -120,7 +127,8 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
    */
   const follow = followOnce(() => [
     api.workContexts.onChanged(({ id, revision }) => {
-      if (current.value?.id === id && current.value.revision < revision) void reread(id)
+      const open = current.value
+      if ((wanted ?? open?.id) === id && (open?.id !== id || open.revision < revision)) void reread(id)
       else if (contexts.value.some((entry) => entry.id === id && entry.revision < revision)) void load()
       // Ein neuer Stand aus einem anderen Fenster: Die Liste nimmt ihn auf.
       else if (loaded.value && !contexts.value.some((entry) => entry.id === id)) void load()

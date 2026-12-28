@@ -59,6 +59,38 @@ describe('Arbeitsstände beim Navigieren (M15, Ticket 53)', () => {
     expect(store.current?.id).toBe(a)
   })
 
+  it.each(['Meldung', 'Liste'])(
+    'beim Zurückwechseln gilt der neuere Stand aus dem anderen Fenster trotz später Bestätigung und Leseantwort (%s, 121)',
+    async (source) => {
+      const old = { ...context(a, 'Bestätigt'), revision: 2 }
+      const newer = { ...context(a, 'Fremd'), revision: 3 }
+      const store = useWorkContextsStore()
+      store.follow()
+      api.answer(contract.workContexts.read, ({ id }) => ({ value: context(id, id === a ? 'A' : 'B') }))
+      await store.open(a)
+      await store.open(b)
+      let release: (() => void) | undefined
+      api.answer(contract.workContexts.read, () => new Promise((resolve) => (release = () => resolve({ value: old }))))
+      const late = store.open(a)
+      await vi.waitFor(() => expect(release).toBeDefined())
+      api.answer(contract.workContexts.read, () => ({ value: newer }))
+      api.answer(contract.workContexts.list, () => ({
+        value: [{ ...summary(a, 'Fremd'), revision: 3 }, summary(b, 'B')]
+      }))
+      if (source === 'Meldung') {
+        api.emit('workContexts.changed', { id: a, revision: 3 })
+        await vi.waitFor(() => expect(store.current).toEqual(newer))
+      } else await store.load()
+
+      store.show(old)
+      expect(store.current).not.toEqual(old)
+      release!()
+      await late
+      expect(store.current).toEqual(newer)
+      expect(store.contexts.find(({ id }) => id === a)).toMatchObject({ title: 'Fremd', revision: 3 })
+    }
+  )
+
   it('kennt nur die Stände des Projekts dieses Fensters; vor dem Laden gilt jeder (D50)', async () => {
     api.answer(contract.workContexts.list, () => ({ value: [summary(a, 'A')] }))
     const store = useWorkContextsStore()
