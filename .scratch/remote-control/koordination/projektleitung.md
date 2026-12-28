@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**29.12.2026, 00:25 Uhr: Vor den Merge von #372 kommen auf Wunsch des Nutzers noch 364, 367 (Freigaben) und 369 (ein Weg für App und Server).**
+
 **28.12.2026, 23:37 Uhr: #372 nimmt nichts Neues mehr auf** (Nutzer), nur noch 349, 354, 355, die Behebung der Spitzen, 361 klein, 363 und Fehler.
 
 **28.12.2026, 23:35 Uhr: Auch 363 (E2E-Test für die Leistung) kommt noch vor den Merge von #372,** Entscheidung des Nutzers. Den letzten Push sage ich hier an.
@@ -143,6 +145,13 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**29.12.2026, 00:25 Uhr: Neue Vorgabe des Nutzers: ein Weg für App und Server (369).** „Ich will hier keine 2 wege gehen, was die app kann kann der server“.
+
+- **368 und 365 gehen in 369 auf:** Baut keine Freischaltung einzelner Punkte in `served-ways.ts` mehr, sondern nehmt die Liste heraus. Ein Vertragstest läuft für beide mit denselben Fällen.
+- **Dieselbe Adresse, dieselben Geräte, dasselbe Zertifikat** mit dem Profil der App. Danach arbeitet das Handy des Nutzers mit seiner alten Kopplung weiter.
+- **Reihenfolge:** 1. Push mit den Spitzen und 361. 2. 364 und 367. 3. 369. 4. 363, letzter Push. Bitte 369 schätzen, bevor ihr beginnt, und die Schätzung in `umsetzung.md` nennen; ich lege sie dem Nutzer vor, wenn sie den Merge deutlich verschiebt.
+- Für alles Weitere an Remote Control gilt: Kein neuer Zweig nach `served` oder `headless`, ohne dass er im Ticket begründet ist.
 
 **29.12.2026, 00:16 Uhr: Freigaben kommen nach vorn, noch in #372.** Der Nutzer: „wir müssen die permissions jetzt angehen. Die approvals fühlen sich auch noch clunky und wenig responsive an“. Das ist auch seine Antwort auf meine Frage nach „Alles erlauben“ am Server; mein Eintrag dazu von eben gilt nicht mehr.
 

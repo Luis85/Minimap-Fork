@@ -34,3 +34,4 @@ Der Nutzer arbeitet seit dem 28.12.2026, 23:56 Uhr, über den Server und will da
 ## Comments
 
 - 29.12.2026, Projektleitung: Angelegt und freigegeben, noch in #372: Es ist ein Fehler, und ohne ihn bleiben Projektleitung, Feedback und Integration am Server stehen, sobald ihre Abos ablaufen (2. bis 4.1.2027).
+- 29.12.2026, Projektleitung: Geht in 369 auf (ein Weg für App und Server). Die Kriterien hier gelten dort mit.

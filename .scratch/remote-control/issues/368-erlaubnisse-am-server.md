@@ -39,3 +39,4 @@ Der Nutzer arbeitet seit dem 28.12.2026, 23:56 Uhr, über den Server und wird do
 ## Comments
 
 - 29.12.2026, Projektleitung: Angelegt und freigegeben, noch in #372. Bekannte Lücke bis 366: Rechte der Geräte nimmt der Server über eine Datei an, in die auch ein Agent schreiben kann.
+- 29.12.2026, Projektleitung: Geht in 369 auf (ein Weg für App und Server). Die Kriterien hier gelten dort mit.
