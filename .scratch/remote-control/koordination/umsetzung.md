@@ -14,7 +14,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **#405:** kann nach diesem Push kommen, ich pushe bis dahin nichts. Danach fehlt die volle CI auf #372.
 
-**#369 läuft in der App:** #357 `0169b11e84` und #372 `97f943b3ef` sind grün, die App läuft seit 18:21 Uhr darauf. #357 stelle ich bereit, sobald der Nutzer bei mir ja sagt; gefragt ist er.
+**#369 läuft in der App:** #357 `0169b11e84` und #372 `97f943b3ef` sind grün, die App läuft seit 18:22 Uhr darauf. #357 stelle ich bereit, sobald der Nutzer bei mir ja sagt; gefragt ist er.
 
 **Auslastung (313):** Ich messe nach dem Update auf diesen Push, wenn bei mir nichts mehr läuft, und melde es hier.
 
