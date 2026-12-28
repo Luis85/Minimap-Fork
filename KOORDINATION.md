@@ -56,10 +56,9 @@ Vom Nutzer am 28.12. bestätigt (über den Product Manager). Das Ziel oben geht 
 
 | Linie | Branch im Fork | Commit |
 | --- | --- | --- |
-| **`main` im Hauptprojekt** | `main` | `fc55628566`: #369 ist am 28.12. gemergt, inhaltsgleich mit `5cb9607a57`. Der Branch von #369 ist gelöscht, dorthin geht nichts mehr |
+| **`main` im Hauptprojekt** | `main` | `90a470280c`: #369 und #357 sind am 28.12. gemergt. Offen ist nur noch #372 (`d08f61f934`): CI, #405, Abnahme durch den Nutzer am Handy |
+| Ansichten des App-Rahmens, nach dem Release | `arbeit/leitung-rahmen` | `802d53230a` (oberflaechen-architektur/21, 22, 26) |
 | Gemeinsamer Stand im Fork, Grundlage für neue Arbeit | `pr-369/stand-m3` | `5cb9607a57`; der nächste kommt mit den fünf Datenverlusten und testarchitektur/113 |
-| App-Rahmen (#357) | im Hauptprojekt | Factory Remote Control führt `5cb9607a57` ohne neuen Inhalt nach und nennt den Commit. Ansichtsregister, ViewHost und Kern-Erweiterungen (oberflaechen-architektur/21, 22, 26) kommen nach dem Release, gesichert auf `arbeit/leitung-rahmen`, `802d53230a` |
-| Offen im Hauptprojekt | – | #357 und #372, Factory Remote Control führt den neuen Stand nach |
 
 ## Vergebene Dateien
 
