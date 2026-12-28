@@ -28,11 +28,11 @@ Fertiges wartet auf die Prüfung vor dem Push (Nr. 4 und 6). Der Gegenversuch vo
 
 | Nr. | Was stört oder fehlt | Was es kostet | Vorschlag | Von | Stand |
 | --- | --- | --- | --- | --- | --- |
-| 14 | Beim Umschalten auf einen neuen Weg kann etwas verloren gehen, das der alte konnte. | agents/77: Projektagenten verlören Rolle, Modell und Rechte. Fiel vor der Übernahme auf. | Festes Kriterium im Ticket: Was konnte der alte Weg, kann es der neue auch? | architekt | vorgeschlagen |
+| 14 | Beim Umschalten auf einen neuen Weg kann etwas verloren gehen, das der alte konnte. | agents/77: Projektagenten verlören Rolle, Modell und Rechte. Fiel vor der Übernahme auf. | Festes Kriterium im Ticket: Was konnte der alte Weg, kann es der neue auch? | architekt | vorgeschlagen, als Inkrement im Fork vorbereitet (#8), noch nicht eingeplant |
 | 15 | Der Stand des Umbaus wird von Hand gezählt. | Die Zahlen altern schnell. | Ein lesender Befehl zählt Starts am Tor vorbei, Schreiber ins Register und Fensteraufrufe ohne Operation. | architekt | vorgeschlagen |
 | 7 | Startet der Kern nicht, wartet jeder der 24 Fälle ohne Fenster einzeln 30 s. | 12,7 Minuten für einen einzigen Fehler. | Die Datei bricht nach dem ersten Fehlschlag ab und sagt es. Ticket fehlt noch. | Übertrag | vorgeschlagen |
-| 16 | Das Playwright des Projekts findet in der Cloud seinen Browser nicht. | Suchzeit beim Clickdummy, am 28.12. auch ein vergeblicher Browser-Rauchtest der Leitung. | Den Pfad `/opt/pw-browsers/chromium` in die Anleitungen zum Clickdummy und zum Browser-Rauchtest schreiben. | ux, leitung | vorgeschlagen |
-| 8 | Das Team lässt sich nicht auf Knopfdruck wieder aufbauen. | Heute für jede Session ein Auftrag von Hand. | Skill `product-team`. | Nutzer | in Arbeit |
+| 16 | Das Playwright des Projekts findet in der Cloud seinen Browser nicht. | Suchzeit beim Clickdummy, am 28.12. auch ein vergeblicher Browser-Rauchtest der Leitung. | Den Pfad `/opt/pw-browsers/chromium` in die Anleitungen zum Clickdummy und zum Browser-Rauchtest schreiben. | ux, leitung | vorgeschlagen, als Inkrement im Fork vorbereitet (#8), noch nicht eingeplant |
+| 8 | Das Team lässt sich nicht auf Knopfdruck wieder aufbauen. | Heute für jede Session ein Auftrag von Hand. | Skill `product-team`. | Nutzer | in Arbeit, als Inkrement im Fork vorbereitet (#7), noch nicht eingeplant |
 
 ## Erledigt
 
