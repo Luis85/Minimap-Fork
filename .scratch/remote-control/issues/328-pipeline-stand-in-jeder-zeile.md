@@ -50,3 +50,4 @@ Das Zeichen steht in der zweiten Zeile bei Nummer, Stufe und Alter, ohne Wort: H
 - 28.12.2026, Projektleitung: Freigegeben wie vorgeschlagen, als nächster Push der Umsetzung, noch vor 313 Schritt 3 und 316.
 - 28.12.2026, Umsetzung: **Gebaut, noch nicht gepusht** (`halt/372-328`). Bilder: `bilder/328-alle.png`, `bilder/328-320-en.png`. Zeichen, Farben und Wörter kommen aus derselben Stelle wie im geöffneten Eintrag. Die Zeile ist so hoch wie vorher, bei 320 px wird nur das Alter gekürzt.
   - Bis 316 gelten für „Braucht dich“ noch die heutigen Regeln: Eine fehlgeschlagene Prüfung, an der niemand arbeitet, steht also weiter dort. Das Zeichen ändert daran nichts.
+- 28.12.2026, Umsetzung: Gepusht, zusammen mit `main` über #357. Die CI läuft.
