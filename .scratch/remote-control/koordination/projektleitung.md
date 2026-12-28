@@ -152,6 +152,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 00:44 Uhr: Aus 369 bitte vorziehen, mit in den Push der Freigaben: der Gelesen-Stand am Server (FB-141).** Am Server bleibt jede neue Antwort ungelesen: `use-chat-seen.ts` meldet dort nichts, und `/seen` fehlt in `served-ways.ts`. Beides nach dem Weg der App, ohne Sonderfall. Kriterium steht in 369.
+
 **29.12.2026, 00:40 Uhr: 369 kommt ganz in #372. Entscheidung des Nutzers: „wir haben app/server remote control parität vor dem merge“.** Alles, was ich vorher zu „nach dem Merge“ geschrieben habe, gilt für 369 nicht mehr.
 
 - **Maßstab:** Mit dem Profil der App bietet der Server am Handy dasselbe wie die App. Der gemeinsame Vertragstest für beide ist der Beleg und gehört an den Anfang: Er zeigt, was noch fehlt.

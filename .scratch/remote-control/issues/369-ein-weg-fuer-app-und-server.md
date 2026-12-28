@@ -48,6 +48,8 @@ Der Grund für die Trennung war ein Server neben der laufenden App. Beide dürfe
   - Prüfung: critical · vorhandene Tests zu 147
 - [ ] E329, `cli-server.md` und die Anleitung nennen den einen Weg.
   - Prüfung: standard · review
+- [ ] Ein am Handy gelesener Chat gilt auch am Server als gelesen, auch nach einem Neustart (FB-141).
+  - Prüfung: critical · Vertragstest für App und Server, Komponententest · Nutzer
 
 ## Comments
 
@@ -58,3 +60,4 @@ Der Grund für die Trennung war ein Server neben der laufenden App. Beide dürfe
 - 29.12.2026, Projektleitung: Die Freigaben (368) kommen auf Entscheidung des Nutzers in #372. Für den Rest dieses Tickets steht seine Antwort zum Zeitpunkt und zu den drei Fragen aus.
 - 29.12.2026, Projektleitung: 365 kommt auf Entscheidung des Nutzers ebenfalls in #372. Hier bleiben Adresse, Geräte und die übrigen Wege; geplant direkt nach dem Merge.
 - 29.12.2026, Projektleitung: **Entscheidung des Nutzers: „wir haben app/server remote control parität vor dem merge“.** Das Ticket kommt ganz in #372. Zu den drei Fragen gilt damit, was die App tut: Projekte wie in der App (die Beschränkung auf die beim Start genannten entfällt), ein Gerätebestand ohne eigene Bestätigung, „Alles erlauben“ mit beiden Rechten des Geräts. Das ist meine Lesart der Vorgabe; dem Nutzer genannt.
+- 29.12.2026, Projektleitung: FB-141 (Gelesen-Stand) als Kriterium aufgenommen und in den nächsten Push vorgezogen.
