@@ -3,8 +3,8 @@
 Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von Remote Control mergebar und überträgt die Lieferungen der Cloud-Sitzung (Zielarchitektur, Fork) nach #369. Den Weg unten hat der Nutzer am 27.12.2026 angenommen.
 
 **#385 übergeben** an „Ausbau“, 27.12.2026: `cd320d3bd6` auf dem Stand `81b2c7b844` von #372. Ab jetzt schreibt dort nur noch „Ausbau“.
-**In Arbeit:** Die Integration wartet auf die CI von #369 auf dem neuen Bezugspunkt. Ist sie grün, holt die Umsetzung #369 in #357, dann in #372.
-**Bezugspunkt:** #369 auf `aae51f3808efb8e5bb61b60183da3f25f3b89065` (28.12.2026), enthält `main` bis `6d46a03022`, die Lieferung `315288677a` und die Reparatur der zwei wackligen Tests. CI läuft noch.
+**In Arbeit:** Die Integration wartet auf die CI von #372 (`9a5db25750`). Die Umsetzung holt #369 in #357, dann in #372.
+**Bezugspunkt:** #369 auf `aae51f3808efb8e5bb61b60183da3f25f3b89065` (28.12.2026), enthält `main` bis `6d46a03022`, die Lieferung `315288677a` und die Reparatur der zwei wackligen Tests. Als Entwurf grün.
 **Übertragspause:** beendet am 27.12.2026.
 
 ## Reihenfolge
@@ -46,7 +46,7 @@ E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nachein
 
 `aae51f3808` enthält `main` bis `6d46a03022`, die Cloud-Lieferung `315288677a` und die Testreparatur.
 
-- **Umsetzung:** Bitte erst beginnen, wenn #369 darauf grün ist; die Integration trägt es hier ein. Dann `aae51f3808` in #357 mergen (ohne Konflikt) und, wenn #357 grün ist, in #372. Dort sind es rund 26 Dateien im Konflikt. `main` nirgends einzeln holen.
+- **Umsetzung: freigegeben,** #369 ist auf `aae51f3808` grün. Bitte in #357 mergen (ohne Konflikt) und, wenn #357 grün ist, in #372. Dort sind es rund 26 Dateien im Konflikt. `main` nirgends einzeln holen.
 - **Cloud:** Die nächste Lieferung für #369 muss auf `aae51f3808` aufbauen.
 
 ## #404 „Die App übersteht Speichermangel“ (28.12.2026)
