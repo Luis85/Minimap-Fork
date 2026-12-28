@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | **`144f46ff5b`, Kandidat**: wie `657c71c1bd` (volle CI grün), dazu nur die Befunde der Freigabe zu worktree-management/36 (Hinweistext, Grund `worktrees-unreadable`) und zwei Testkorrekturen aus dem Hauptprojekt. Lokal alle Tore grün, von Produkt, UX und Architektur freigegeben, volle CI läuft; bis dahin bleibt der Branch stehen. **#369 im Hauptprojekt steht auf `aae51f3808`** (`315288677a` vom Nutzer übertragen, dazu zwei Testkorrekturen) |
+| Umbau (#369) | `pr-369/stand-m3` | **`144f46ff5b`**, freigegeben, volle CI unter Linux und Windows grün (macOS ungeprüft); liegt auch auf `pr-369/uebertrag`. **#369 im Hauptprojekt steht auf `aae51f3808`**, der Übertrag liegt beim Nutzer |
 | App-Rahmen (#357) | `pr-357/stand` | **`31748e9572`** (#357 aus dem Hauptprojekt `dfac27b961` samt #110, dazu der Umbau bis `657c71c1bd`; Typen voll, `quality:static`, `check:push` und alle Unit-Tests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
