@@ -142,7 +142,7 @@ export const turnInputSchema = v.strictObject({
 })
 export type TurnInput = v.InferOutput<typeof turnInputSchema>
 
-const countedTokens = v.pipe(v.number(), v.integer(), v.minValue(0))
+const countedTokens = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 
 /**
  * `limit`: was der Anbieter in diesem Turn über das Limit des Kontos meldete (mehrere-konten/10). `sessionEnded`: Die
@@ -153,11 +153,17 @@ export const turnEventSchema = v.variant('kind', [
   v.object({ kind: v.literal('session-bound'), sessionId: sessionIdSchema }),
   v.object({ kind: v.literal('text-delta'), text: v.string() }),
   v.object({ kind: v.literal('permission-required') }),
-  v.object({
-    kind: v.literal('usage'),
-    inputTokens: countedTokens,
-    outputTokens: countedTokens
-  }),
+  v.pipe(
+    v.object({
+      kind: v.literal('usage'),
+      inputTokens: v.exactOptional(countedTokens),
+      outputTokens: v.exactOptional(countedTokens),
+      costUSD: v.exactOptional(v.pipe(v.number(), v.finite(), v.minValue(0)))
+    }),
+    v.check(
+      (value) => value.inputTokens !== undefined || value.outputTokens !== undefined || value.costUSD !== undefined
+    )
+  ),
   v.object({
     kind: v.literal('result'),
     decision: turnDecisionSchema,
