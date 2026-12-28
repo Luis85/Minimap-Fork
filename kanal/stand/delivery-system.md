@@ -1,1 +1,1 @@
-(2026-12-28 15:31 UTC) A und B nach grüner CI in delivery-system/v1 gemergt (445a80f59c). C (#7, 3e7a08ed) wartet auf CI und unabhängige Prüfung. Umstieg auf 1.1 nach dem Übertrag von #369. E bis G nach dem Release.
+(2026-12-28 18:27 UTC) A bis D in delivery-system/v1 (17ea22e6eb). H (#12, 151288cf57) geliefert, wartet auf CI und unabhängige Prüfung. I und J nach dem Release. Ich benutze noch den Kanal-Befehl von vor 1.1.
