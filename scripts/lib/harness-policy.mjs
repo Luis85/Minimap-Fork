@@ -42,7 +42,7 @@ const forwarding = new Map([
 export function cliAllowed(file, method, path) {
   if (path === undefined) return forwarding.get(file)?.has(method) ?? false
   if (modelRoute(path)) return routes.get(path) === file + ':' + method
-  if (method === 'run') return path === 'claude.sessions'
+  if (method === 'run') return path === 'claude.sessions' && file !== 'sessions/harness-commit.ts'
   if (method !== 'prepare') return false
   return (
     terminal.get(file) === path ||
