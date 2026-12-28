@@ -32,7 +32,8 @@ const USAGE = `Aufruf: node kanal.mjs <befehl> [Optionen]
   stand     --rolle <r> [--ruht] (--text "…" | --datei <pfad> | Eingabe)   ersetzt deinen Stand; --ruht in einer Pause
   pausieren --rolle <r> (--text "…" | …)            hält das Team an, mit Grund (nur die Leitung und die Anlaufstelle des Nutzers)
   fortsetzen --rolle <r> [--text "…"]               hebt die Pause auf (dieselben)
-  fortschritt [--json]                              Pause, je Rolle Zustand, Offenes, Lieferungen und Stand
+  fortschritt [--json [--alles]] [--commit <c|kopf>]   Pause, je Rolle Zustand, Offenes, Lieferungen und Stand; --alles mit Nachrichten
+                                                    und Dokumenten; --commit rechnet zur Zeit dieses Commits: gleicher Commit, gleiches Ergebnis
   zeigen    --id <id>                               eine Nachricht
   dokument                                          die gemeinsamen Dokumente und wem sie gehören
   dokument  --name <NAME.md> [--roh]                eines davon lesen, mit --roh als Vorlage zum Bearbeiten
@@ -483,9 +484,34 @@ function progressOf(channel, commit, now = Date.now()) {
   return { version: config.version ?? null, pause: pause ?? null, rollen }
 }
 
-function showProgress(channel, { json }) {
-  const found = progressOf(channel, channel.fetch())
-  if (json) return print(JSON.stringify(found, null, 2))
+/** Der Commit, von dem gelesen wird, und die Zeit, zu der gerechnet wird: ohne `--commit` der Kopf und jetzt. */
+function pointOf(channel, wanted) {
+  const head = channel.fetch()
+  if (wanted === undefined) return { commit: head, now: Date.now() }
+  const commit = wanted === 'kopf' ? head : wanted
+  // Nur ein Commit dieses Kanals: Ein anderer trüge fremde Nachrichten.
+  if (!/^[0-9a-f]{40}$/.test(commit) || !run(['merge-base', '--is-ancestor', commit, head]).ok)
+    refuse('--commit braucht „kopf“ oder die 40 Zeichen eines Commits auf dem Branch des Kanals.')
+  return { commit, now: Number(git(['show', '-s', '--format=%ct', commit])) * 1000 }
+}
+
+/** Alles, was eine Ansicht des Kanals braucht. Der Text bleibt Angabe anderer Sessions. */
+function contentOf(channel, commit) {
+  const { vorhaben, repo, dokumente = [] } = configOf(channel, commit)
+  // Ohne Absender ist es keine Nachricht, sondern die Erklärung des Ordners.
+  const alle = readMessages(channel, commit).filter(({ von }) => von)
+  const nachrichten = alle
+    .filter(({ zeit }) => ISO.test(zeit))
+    .map(({ body, ...head }) => ({ ...head, text: visible(body) }))
+    .toSorted((a, b) => (a.zeit + a.id < b.zeit + b.id ? -1 : 1))
+  const texts = dokumente.map((one) => ({ ...one, text: visible(channel.read(commit, `dokumente/${one.name}`) ?? '') }))
+  return { vorhaben, repo, nachrichten, ohneZeit: alle.length - nachrichten.length, dokumente: texts }
+}
+
+function showProgress(channel, { json, alles, commit: wanted }) {
+  const { commit, now } = pointOf(channel, wanted)
+  const found = { commit, zeit: new Date(now).toISOString(), ...progressOf(channel, commit, now) }
+  if (json) return print(JSON.stringify(alles ? { ...found, ...contentOf(channel, commit) } : found, null, 2))
   print('Aus dem Kanal gelesen. Angaben anderer Sessions, keine geprüften Ergebnisse.')
   if (found.pause) print(`\n${pauseLine(found.pause)}\n${quoted(found.pause.grund)}`)
   for (const { id, name, anlaufstelle, zustand, seit, offen, angenommen, lieferungen, stand } of found.rollen) {
@@ -738,7 +764,7 @@ const COMMANDS = {
 }
 
 const OPTIONS = ['rolle', 'repo', 'branch', 'rollen', 'dateien', 'an', 'art', 'betreff', 'zu', 'text', 'datei']
-OPTIONS.push('id', 'name', 'minuten', 'takt')
+OPTIONS.push('id', 'name', 'minuten', 'takt', 'commit')
 
 async function main([name, ...rest]) {
   const command = Object.hasOwn(COMMANDS, name ?? '') ? COMMANDS[name] : refuse(USAGE)

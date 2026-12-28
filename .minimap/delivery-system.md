@@ -1,5 +1,5 @@
 ---
-version: "1.2"
+version: "1.3"
 ---
 
 # Delivery System
@@ -38,6 +38,13 @@ Am 28. Dezember 2026 zwischen Product Owner, Delivery Manager und Agile Coach ab
 - Jede Version nennt unter „Verlauf“, was neu ist und was beim Umstieg zu tun ist. Ohne diese beiden Angaben gibt es keine Version.
 
 ## Verlauf
+
+### 1.3 · noch nicht im Einsatz
+
+- **Dashboard:** Ein Befehl macht aus dem Kanal eine HTML-Seite für den Nutzer: was auf ihn wartet, wer woran arbeitet, jeder Auftrag mit allem, was darauf kam, Entscheidungen und Verlauf. Derselbe Stand des Kanals ergibt dieselbe Seite, kein Modell formuliert etwas.
+- **Fortschritt:** `fortschritt` rechnet mit `--commit` für einen festen Stand des Kanals und gibt mit `--json --alles` auch Nachrichten und Dokumente aus.
+
+**Umstieg:** Laufende Sessions müssen nichts tun. Wer das Dashboard baut, braucht nur den Skill in dieser Version. Einen Startprompt für neue Sessions gibt dieser Skill erst aus, wenn der Delivery Manager den Kanal mit `erweitern` erneuert hat.
 
 ### 1.2 · 28. Dezember 2026
 
