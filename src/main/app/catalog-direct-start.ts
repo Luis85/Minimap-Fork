@@ -6,14 +6,15 @@ import { sessionIdFrom, type AbsolutePath } from '../../shared/brands'
 import { providerId } from '../../shared/sessions/native-values'
 import type { NativeFolders } from '../ports/native-folders'
 import type { ProviderInstance } from '../ports/provider-instance'
-import type { ProviderRegistry, SessionOwnership } from '../providers'
+import type { ProviderPolicy, ProviderRegistry, SessionOwnership } from '../providers'
 import { prepareDirectDiscovery, type NativeSessions } from '../sessions'
 import type { Terminals } from '../terminal'
 
 type Direct = Extract<ProviderInstance['terminal'], { strategy: 'direct' }>
 interface Parts {
   providers: Pick<ProviderRegistry, 'resolve'>
-  native: Pick<NativeSessions, 'permits' | 'accountStop'>
+  native: Pick<NativeSessions, 'accountStop'>
+  terminalAllowed: ProviderPolicy['terminal']
   terminals: Pick<Terminals, 'startCoreDirect' | 'isDirectTerminal'>
   folders: NativeFolders
   ownership: SessionOwnership
@@ -44,8 +45,7 @@ export function reserveDirectStart(
           return failure('unavailable')
         const off = parts.native.accountStop(root, instance, path)
         if (off) return failure(off)
-        if (!parts.native.permits(root, { kind: 'terminal', instanceId: input.provider }, path))
-          return failure('permission-required')
+        if (!parts.terminalAllowed(root, path, input.model, input.provider)) return failure('permission-required')
         return
       }
       const denied = refusal()

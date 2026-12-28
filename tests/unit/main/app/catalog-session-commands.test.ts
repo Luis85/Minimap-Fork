@@ -74,7 +74,9 @@ function setup(mode: 'complete' | 'wait' = 'complete', blocked = false) {
   const needsApproval = vi.fn(async () => false)
   const stop = vi.fn(async () => ({ ok: true }))
   const create = vi.fn().mockResolvedValue({ path: '/tree' })
+  const terminalAllowed = vi.fn(() => true)
   const commands = catalogSessionCommands({
+    terminalAllowed,
     needsApproval,
     stop,
     dependencies: {
@@ -123,6 +125,7 @@ function setup(mode: 'complete' | 'wait' = 'complete', blocked = false) {
     folders,
     ownership,
     direct,
+    terminalAllowed,
     ptys,
     terminals,
     provider,
@@ -424,4 +427,21 @@ it('lässt die Wiederholung weiterlaufen, wenn der erste Aufrufer weg ist', asyn
   expect(await one).toEqual({ reason: 'unavailable' })
   expect(await two).toHaveProperty('value.session')
   expect(start).toHaveBeenCalledOnce()
+})
+
+it('prüft den Terminalstart unabhängig von der Übergaberegel für native Chats', async () => {
+  const app = setup()
+  app.terminalAllowed.mockReturnValue(false)
+  expect(await app.direct()).toMatchObject({ reason: 'permission-required' })
+  expect(app.terminalAllowed).toHaveBeenCalledWith(root, root, undefined, 'fake')
+  expect(app.ptys.spawned).toHaveLength(0)
+})
+
+it('lässt einen Aufruf ohne Fenster nicht am beaufsichtigten Start mitwarten', async () => {
+  const app = setup()
+  const input = parse(sessionsStart.input, { kind: 'terminal', provider: 'fake', prompt: 'Hallo', request: 'dieselbe' })
+  const signal = new AbortController().signal
+  const started = app.commands.start(root, input, signal, 'interactive', true)
+  expect(await app.commands.start(root, input, signal, 'interactive', false)).toEqual({ reason: 'conflict' })
+  expect(await started).toHaveProperty('value.session')
 })

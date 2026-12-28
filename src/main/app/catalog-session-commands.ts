@@ -9,7 +9,7 @@ import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { providerId } from '../../shared/sessions/native-values'
 import type { SessionCommands } from '../agent-api'
 import type { NativeFolders } from '../ports/native-folders'
-import type { ProviderRegistry, SessionOwnership } from '../providers'
+import type { ProviderPolicy, ProviderRegistry, SessionOwnership } from '../providers'
 import type { ImplOf } from '../../shared/capabilities'
 import { renameSession, type RenameDependencies } from '../rename'
 import { resolveFolder } from '../environment'
@@ -38,6 +38,7 @@ interface Parts {
   book: SessionRegister
   rename: RenameDependencies
   ownership: SessionOwnership
+  terminalAllowed: ProviderPolicy['terminal']
   terminals: Pick<Terminals, 'closeTerminal' | 'isDirectTerminal' | 'startCoreDirect'>
   providers: Pick<ProviderRegistry, 'resolve'>
   folders: NativeFolders
@@ -107,7 +108,9 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
       signal,
       (cwd) =>
         !signal.aborted &&
-        native.permits(root, { kind: input.kind, instanceId: input.provider }, v.parse(absolutePathSchema, cwd))
+        (input.kind === 'terminal'
+          ? parts.terminalAllowed(root, cwd, input.model, input.provider)
+          : native.permits(root, { kind: input.kind, instanceId: input.provider }, v.parse(absolutePathSchema, cwd)))
     )
     if (result.ok) return result.path
     return {
@@ -292,11 +295,12 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
       )
         return unavailable
       const result = direct
-        ? await direct.start(
-            v.parse(absolutePathSchema, cwd),
-            prompt.value,
-            async () => input.worktree !== undefined || (await place(root, input, signal)) === cwd
-          )
+        ? await direct.start(v.parse(absolutePathSchema, cwd), prompt.value, async () => {
+            if (!input.worktree) return (await place(root, input, signal)) === cwd
+            const path = v.parse(absolutePathSchema, cwd)
+            if (!(await resolveFolder(dependencies.files, path, ''))) return false
+            return dependencies.worktrees.rootsOf(root).some((folder) => sameFolder(folder, path, platform))
+          })
         : await (input.kind === 'native' ? chat : terminal)(root, cwd, options.value, prompt.value, signal, by)
       if ('reason' in result) return input.worktree ? { ...result, detail: { worktree: cwd } } : result
       return registered(root, input, result.value, cwd)

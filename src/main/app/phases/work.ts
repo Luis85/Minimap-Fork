@@ -143,6 +143,7 @@ export function composeWorkPhase(
     claudeStatus,
     sessionCommands: catalogSessionCommands({
       dependencies: sessionStart,
+      terminalAllowed: policy.terminal,
       needsApproval: (root) => git.worktrees.needsApproval(root),
       stop: (id) => stopRunning(actions.stop, id),
       ownership,

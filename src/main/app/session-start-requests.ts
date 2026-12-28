@@ -6,6 +6,7 @@ type Start = SessionCommands['start']
 type Pending = {
   command: string
   controller: AbortController
+  attended: boolean
   waiting: number
   result: ReturnType<Start>
 }
@@ -45,7 +46,7 @@ export function sessionStartRequests(
     const command = prefix + sha256OfText(JSON.stringify(input))
     const current = running.get(key)
     if (current) {
-      if (current.command !== command) return conflict
+      if (current.command !== command || (input.kind === 'terminal' && current.attended !== !!attended)) return conflict
       if (!current.controller.signal.aborted) return join(current, signal)
       await current.result
       return start(root, input, signal, by, attended)
@@ -59,7 +60,7 @@ export function sessionStartRequests(
     const result = launch(root, { ...input, request: command }, controller.signal, by, attended).finally(() =>
       running.delete(key)
     )
-    const pending = { command, controller, waiting: 0, result }
+    const pending = { command, controller, waiting: 0, result, attended: !!attended }
     running.set(key, pending)
     return join(pending, signal)
   }
