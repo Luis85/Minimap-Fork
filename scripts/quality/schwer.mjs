@@ -29,11 +29,15 @@ child.on('error', (error) => {
   console.error(`${script} startet nicht: ${error.message}`)
   process.exit(2)
 })
-child.on('close', (code) => {
+/** Ob der Befehl an seiner Speichergrenze endete. */
+function endedAtLimit() {
   const stuck = unwatch?.()
-  if (limit && (hitLimit(limit.unit) || stuck)) {
+  return !!limit && (hitLimit(limit.unit) || stuck)
+}
+child.on('close', (code) => {
+  if (endedAtLimit()) {
     console.error(
-      `${name} abgebrochen: Speichermangel, mehr als ${limit.mb} MB (Grenze für kleine Rechner). Was offen blieb, prüft die CI.`
+      `${name} abgebrochen: Speichermangel, mehr als ${limit?.mb} MB (Grenze für kleine Rechner). Was offen blieb, prüft die CI.`
     )
     process.exit(1)
   }
