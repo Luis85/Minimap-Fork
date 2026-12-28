@@ -15,6 +15,7 @@ import type {
   CalledWorkflow
 } from '../../../shared/contract/workflow-runs'
 import type { workflowsWatchStack } from '../../../shared/agent-api/operations/read-the-workflow-runs'
+import { haltOf } from '../../../shared/workflows/halt'
 import { followStream } from '../app/follow-stream'
 import type { StackView } from '../../../shared/workflows/autopilots/stack-view'
 import type { EffectPlan } from '../../../shared/workflows/effects'
@@ -68,6 +69,8 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
       (item) => !['stopped', 'completed', 'cancelled'].includes(item.run.checkpoints.at(-1)?.state.status ?? '')
     )
   )
+  /** Minimap hat den Lauf angehalten und setzt ihn selbst fort (`haltOf`), für den Rahmen, der das Modell nicht kennt. */
+  const isHalted = (run: MonitoredRun['run']): boolean => !!haltOf(run)
   async function refresh() {
     const ticket = ++generation
     try {
@@ -200,6 +203,7 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     configure,
     items,
     active,
+    isHalted,
     busy,
     problem,
     plan,
