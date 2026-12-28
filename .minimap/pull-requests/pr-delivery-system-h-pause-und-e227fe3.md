@@ -2,33 +2,29 @@
 schema_version: 3
 id: "pr-delivery-system-h-pause-und-e227fe3"
 title: "Delivery System H: Pause und Fortschritt im Kanal"
-stage: "refinement"
+stage: "in-review"
 assignees: []
 claim:
   status: "open"
   since: null
 collaborators: []
-blocked_by:
-  - ref: "delivery-system/03"
-    kind: "other"
-    reason: "baut darauf auf"
-    since: "2026-12-28T18:12:26.181Z"
+blocked_by: []
 arbeitsstand: null
 branch: "delivery-system/h-pause-und-fortschritt"
 base: "delivery-system/v1"
 worktree: null
 created_at: "2026-12-28T18:12:25.784Z"
-updated_at: "2026-12-28T18:12:26.181Z"
+updated_at: "2026-12-28T18:24:27.394Z"
 github: null
 ---
 
 # Delivery System H: Pause und Fortschritt im Kanal
 
-`pr-delivery-system-h-pause-und-e227fe3` · noch nicht auf GitHub · Stufe: refinement
+`pr-delivery-system-h-pause-und-e227fe3` · noch nicht auf GitHub · Stufe: in-review
 
 ## Worum es geht
 
-**Was:** Ein Team lässt sich als Ganzes anhalten und fortsetzen, egal wo seine Sessions laufen. Ein Befehl zeigt, wer was macht und was auf den Nutzer wartet.
+**Was:** Ein Team lässt sich als Ganzes anhalten und fortsetzen, egal wo seine Sessions laufen. Ein Befehl zeigt, wer arbeitet, wer ruht und was auf den Nutzer wartet.
 
 **Nutzen:** Heute müsste man jede Session einzeln anhalten und den Stand aus vielen Nachrichten zusammensuchen.
 
@@ -38,26 +34,27 @@ github: null
 
 ## Tickets
 
-- `.scratch/delivery-system/issues/12-pause-und-fortschritt-im-kanal.md` · offen
-
-**Erster Schritt:** Ticket 12, sobald 03 (Inkrement C) gemergt ist.
+- `.scratch/delivery-system/issues/12-pause-und-fortschritt-im-kanal.md` · Nachprüfen
 
 ## Von Hand prüfen
 
-Noch nichts gebaut. Was zu prüfen ist, steht je Kriterium in den Tickets.
+- Im laufenden Team einmal „Pause“ und „weiter“ sagen und dabei `fortschritt` ansehen.
 
 ## Offen
 
-- Bei Cloud-Sessions lässt sich eine Pause nicht erzwingen, nur anzeigen.
+- Bei Cloud-Sessions ist die Pause eine Bitte, kein Schalter. Der Fortschritt zeigt, wer ihr schon folgt.
+- Windows und macOS sind nicht geprüft.
 
 ## Änderungen
 
 <details>
 <summary>Für Reviewer</summary>
 
-- Bisher nur die Akte dieses Pull Requests. Die Tickets liegen auf dem Basis-Branch `delivery-system/v1`.
-- Plan: `.scratch/delivery-system/spec.md`
-- Keine Änderung an `src/` vorgesehen.
+- `channel.mjs`: Befehle `pausieren`, `fortsetzen`, `fortschritt`, Option `--ruht` am Stand. Zustand in `pause.json`, im selben Commit wie die Nachricht an alle.
+- Neue Aufträge werden auf dem Kopf geprüft, auf dem sie landen, damit eine gleichzeitige Pause gilt.
+- Anhalten darf nur die Leitung oder eine Rolle mit `anlaufstelle`.
+- Ein Kanal ohne `pause.json` läuft wie bisher; Sessions mit 1.1 wachen bei einer Pause auf.
+- Version 1.2. `src/` ist unverändert.
 
 </details>
 
@@ -66,10 +63,9 @@ Noch nichts gebaut. Was zu prüfen ist, steht je Kriterium in den Tickets.
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [ ] `npm run check:fast`
-- [ ] `npm run quality:change`
-- [ ] `CI grün` auf dem letzten Commit
-- [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
+- [x] Tests beider Skills gegen echtes Git unter Linux, Typprüfung, `quality:change`, `check:push`: bestanden
+- [ ] CI auf dem letzten Commit
+- [ ] Unabhängige Prüfung
 
 </details>
 

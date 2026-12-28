@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 12: Pause und Fortschritt im Kanal
 
 **What to build:** Ein Team lässt sich über den Kanal pausieren und fortsetzen, und ein Befehl zeigt seinen Fortschritt aus Dateien, für alle Anbieter gleich.
@@ -22,15 +26,28 @@ Plan: [Factory am Backlog](../specs/factory-am-backlog.md) · Entscheidungen F3
 
 ## Abnahmekriterien
 
-- [ ] Nach dem Setzen zeigt `lesen` die Pause zuerst, und wartende Rollen wachen auf.
+- [x] Nach dem Setzen zeigt `lesen` die Pause zuerst, und wartende Rollen wachen auf.
   - Prüfung: critical · Test mit zwei wartenden Rollen · manual
-- [ ] Während der Pause lehnt der Befehl neue Aufträge ab; Fragen, Antworten und Lieferungen gehen weiter.
+  - Beleg: test · `tests/unit/scripts/session-channel-pause.platform.test.ts`, zwei wartende Rollen, Anhalten und Fortsetzen · 4f4b4575f5
+- [x] Während der Pause lehnt der Befehl neue Aufträge ab; Fragen, Antworten und Lieferungen gehen weiter.
   - Prüfung: critical · Test je Art · manual
-- [ ] Andere Rollen als Leitung und Inbox können sie weder setzen noch aufheben.
+  - Beleg: test · `tests/unit/scripts/session-channel-pause.platform.test.ts`, Auftrag abgelehnt, die übrigen vier Arten gehen · 4f4b4575f5
+- [x] Andere Rollen als Leitung und Inbox können sie weder setzen noch aufheben.
   - Prüfung: critical · Test · manual
-- [ ] Der Fortschritt nennt je Rolle „arbeitet“, „ruht“ oder „kein Zeichen seit …“, als Text und mit `--json`.
+  - Beleg: test · `tests/unit/scripts/session-channel-pause.platform.test.ts`, eine bauende Rolle kann beides nicht, auch nicht über eine Nachricht · 4f4b4575f5
+- [x] Der Fortschritt nennt je Rolle „arbeitet“, „ruht“ oder „kein Zeichen seit …“, als Text und mit `--json`.
   - Prüfung: standard · Test der Ausgabe · manual
-- [ ] Ein Kanal ohne diesen Zustand läuft unverändert weiter.
+  - Beleg: test · `tests/unit/scripts/session-channel-pause.platform.test.ts`, alle drei Zustände in `--json`, dazu der Text · 4f4b4575f5
+- [x] Ein Kanal ohne diesen Zustand läuft unverändert weiter.
   - Prüfung: critical · Test mit einem Kanal der Version 1.1 · manual
+  - Beleg: test · `tests/unit/scripts/session-channel-pause.platform.test.ts`, Kanal ohne Eintrag; dazu von Hand: Eine Session mit dem Befehl aus 1.1 (3e7a08ed25) wacht bei der Pause auf · 4f4b4575f5
 
 ## Comments
+
+- 2026-12-28: Gebaut vom Product Owner des Delivery Systems, der Nutzer hat es erlaubt. Unabhängige Prüfung steht aus.
+- Abweichung: Der Fortschritt liest nur den Kanal. Tickets und Pull Requests zeigt schon das Projekt-Kit; beides zusammen bringt die Factory-Ansicht (16).
+- Wer für den Nutzer spricht, steht als `anlaufstelle` in der Teamdatei. Daran hängen das Recht zum Anhalten und „wartet auf den Nutzer“.
+- „Kein Zeichen“ gilt nach drei Stunden ohne Stand und Nachricht. Das ist eine Beobachtung: Ein langer Lauf schweigt auch.
+- Ein beschädigter Eintrag zählt als Pause, weil Anhalten die sichere Seite ist. Die Leitung hebt ihn mit `fortsetzen` auf.
+- Mit dabei sind drei P3 aus der Prüfung von C: Hinweis auf unsichtbare Zeichen, Texte für ein Team ohne Agile Coach (zwei Stellen).
+- Nicht geprüft: Windows, macOS, echte Sessions.
