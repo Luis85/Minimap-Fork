@@ -205,15 +205,13 @@ function dialogStart(
   parts: NewSessionRouteDependencies,
   root: AbsolutePath,
   page: WindowConnection,
-  signal: AbortSignal,
+  { signal, current }: { signal: AbortSignal; current: () => boolean },
   input: StartInput,
   worktree: NewSessionRequest['worktree']
 ): NewSessionDependencies {
   const manual = manualStart(parts, root, page, signal, input.name)
   const provider = input.providerId
   if (!provider || !parts.directTerminalFor?.(provider)) return { ...manual, directTerminalFor: undefined }
-  const scope = parts.operations.scopeOf(page)
-  const current = () => scope.alive && !signal.aborted && windowStillIn(parts.registry, page, root)
   return {
     ...manual,
     canLaunch: async () => (!manual.canLaunch || (await manual.canLaunch())) && current(),
@@ -278,53 +276,62 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
     start: ({ request, requestId, terminal, connection }, sender) =>
       timeOperation('sessions:start', async () => {
         const path = environmentPathOf(sender)
-        // Ohne `await` vor einer Eingabe aus dem Dialog: Sie ist schon vollständig.
-        const chosen = request
-          ? dialogInput(dependencies, path, request, sender)
-          : quickStartInput(await startChoices(sessionChoices, files, path), dependencies)
-        const input = inAccount(chosen, () => dependencies.unattendedAccount.of(path))
-        if (!input) return { ok: false, failure: refusalFailure('account-missing') }
-        const viaTerminal: RunInTerminal | undefined =
-          terminal &&
-          ((call, cwd, stop, env, account) =>
-            runInStartTerminal(
-              (account && claudeCalls.forAccount?.(account)) || claudeCalls,
-              call,
-              cwd,
-              { size: terminal, connection },
-              sender,
-              requestId,
-              pty,
-              log,
-              terminals,
-              stop,
-              env
-            ))
-        const output = outputReporter(sender, requestId)
-        const progress = (phase: StartPhase) => {
-          output.flush()
-          reportSessionProgress(sender, { kind: 'start', requestId, phase })
-        }
-        const copyNote = (note: CopyNote) => {
-          output.flush()
-          reportSessionProgress(sender, { kind: 'copy', requestId, note })
-        }
+        // Schon das Lesen des Startordners gehört zur anfragenden Seite, auch beim Schnellstart.
+        const scope = dependencies.directTerminalFor && dependencies.operations.scopeOf(sender)
         const running = cancels.begin(sender, requestId)
-        return startNewSession(
-          dialogStart(dependencies, path, sender, running.signal, input, request?.worktree),
-          path,
-          input,
-          sender,
-          progress,
-          viaTerminal,
-          request?.worktree,
-          output.write,
-          running.signal,
-          copyNote
-        ).finally(() => {
+        const { signal } = running
+        const current = () =>
+          !signal.aborted && scope?.alive !== false && windowStillIn(dependencies.registry, sender, path)
+        const output = outputReporter(sender, requestId)
+        try {
+          // Ohne `await` vor einer Eingabe aus dem Dialog: Sie ist schon vollständig.
+          const chosen = request
+            ? dialogInput(dependencies, path, request, sender)
+            : quickStartInput(await startChoices(sessionChoices, files, path), dependencies)
+          if (!current())
+            return { ok: false, failure: { kind: 'gone', message: messages().failures.common.launchDenied } }
+          const input = inAccount(chosen, () => dependencies.unattendedAccount.of(path))
+          if (!input) return { ok: false, failure: refusalFailure('account-missing') }
+          const viaTerminal: RunInTerminal | undefined =
+            terminal &&
+            ((call, cwd, stop, env, account) =>
+              runInStartTerminal(
+                (account && claudeCalls.forAccount?.(account)) || claudeCalls,
+                call,
+                cwd,
+                { size: terminal, connection },
+                sender,
+                requestId,
+                pty,
+                log,
+                terminals,
+                stop,
+                env
+              ))
+          const progress = (phase: StartPhase) => {
+            output.flush()
+            reportSessionProgress(sender, { kind: 'start', requestId, phase })
+          }
+          const copyNote = (note: CopyNote) => {
+            output.flush()
+            reportSessionProgress(sender, { kind: 'copy', requestId, note })
+          }
+          return await startNewSession(
+            dialogStart(dependencies, path, sender, { signal, current }, input, request?.worktree),
+            path,
+            input,
+            sender,
+            progress,
+            viaTerminal,
+            request?.worktree,
+            output.write,
+            signal,
+            copyNote
+          )
+        } finally {
           running.end()
           output.flush()
-        })
+        }
       }),
     cancel: async ({ requestId }, sender) => cancels.cancel(sender, requestId),
     form: async (_input, sender): Promise<NewSessionForm> => {

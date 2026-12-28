@@ -25,6 +25,8 @@ function realWriters(dispose: () => void) {
 }
 
 function directDialog() {
+  const scopes = createConnectionScopes(vi.fn())
+  const kind = vi.fn(async () => 'folder')
   const registry = { environmentOf: () => ({ path: '/repo' }) }
   const done = Object.assign(vi.fn<(session?: { directCommand?: DirectCommand }) => void>(), { hold: vi.fn() })
   const beginStart = vi.fn(() => done)
@@ -40,12 +42,12 @@ function directDialog() {
   }))
   const dependencies = {
     registry,
-    operations: { registry, gate, scopeOf: createConnectionScopes(vi.fn()).scopeOf },
+    operations: { registry, gate, scopeOf: scopes.scopeOf },
     checkout: { nativeSessions: folders },
     terminalAllowed,
     cli: {},
     platform: { id: 'darwin' },
-    files: { kind: async () => 'folder' },
+    files: { kind },
     sessionChoices: {
       load: () => ({ value: { folder: '', model: 'sonnet' } }),
       save: vi.fn()
@@ -91,6 +93,8 @@ function directDialog() {
   }
   return {
     start,
+    kind,
+    reload: () => scopes.endScopeOf(page, 'reload'),
     cancel,
     automatic,
     reservation,
@@ -193,3 +197,30 @@ it('gibt bei Abbruch während der Befehlsvorbereitung den Ordner ohne Übergabe 
   expect(dispose).toHaveBeenCalledOnce()
   await expectFree(automatic)
 })
+
+it.each(['Abbruch', 'Neuladen'])(
+  'verwirft den Schnellstart schon während der Prüfung des gemerkten Ordners (%s)',
+  async (mode) => {
+    const { start, kind, cancel, reload, beginStart, answer, claimWriter, startCommand, reservation } = directDialog()
+    let release!: () => void
+    const wait = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    kind.mockImplementationOnce(async () => {
+      await wait
+      return 'folder'
+    })
+    const result = start(2, true)
+    expect(kind).toHaveBeenCalledOnce()
+    if (mode === 'Abbruch') await cancel()
+    else reload()
+    release()
+    expect(await result).toMatchObject({ ok: false, failure: { kind: 'gone' } })
+    expect(beginStart).not.toHaveBeenCalled()
+    expect(answer).not.toHaveBeenCalled()
+    expect(claimWriter).not.toHaveBeenCalled()
+    expect(startCommand).not.toHaveBeenCalled()
+    expect(await start(2, true)).toMatchObject({ ok: true })
+    reservation().dispose()
+  }
+)
