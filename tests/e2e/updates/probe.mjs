@@ -17,6 +17,16 @@ if (!mcp) {
   const logs = join(profile, 'logs')
   mkdirSync(logs, { recursive: true })
   app.setPath('logs', logs)
+  // Bereits vor dem echten App-Einstieg prüfen. Ein späteres Warten auf die
+  // Profilsperre würde einen zu früh gestarteten Nachfolger verdecken.
+  if (process.env.TEST_UPDATE_ACTION === 'safe-mode' && existsSync(join(folder, 'safe-start'))) {
+    const previous = existsSync(join(folder, 'safe-entered')) ? 'safe-entered' : 'safe-start'
+    const { pid } = JSON.parse(readFileSync(join(folder, previous), 'utf8'))
+    if (existsSync('/proc/' + pid)) {
+      signal('error', 'Der vorherige AppImage-Prozess läuft noch.')
+      app.exit(1)
+    }
+  }
   signal('app-pid-' + process.pid, String(process.pid))
   // Nur dieser Testlauf kann auch die vom Installer neu gestarteten Instanzen beenden.
   setInterval(() => {
@@ -167,12 +177,6 @@ async function safeModeRestart(evaluate) {
   const started = existsSync(join(folder, 'safe-start'))
   const returned = existsSync(join(folder, 'safe-entered'))
   const safe = started && !returned
-  if (started) {
-    const previous = returned ? 'safe-entered' : 'safe-start'
-    const { pid } = JSON.parse(readFileSync(join(folder, previous), 'utf8'))
-    assert.notEqual(process.pid, pid)
-    await until('Ende des vorigen AppImage-Prozesses', () => !existsSync('/proc/' + pid))
-  }
   assert.equal(app.getVersion(), '0.1.1')
   assert.equal(readFileSync(join(app.getPath('userData'), 'probe.txt'), 'utf8'), project)
   assert.ok(existsSync(join(process.resourcesPath, 'app.asar')))
