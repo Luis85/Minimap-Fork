@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026, 15:18 Uhr: Vorbereitung auf `main`.** Der Nutzer möchte alle Pull Requests mergen, sobald sie grün sind; jeder Merge braucht sein Ja in der Session, die ihn ausführt. Reihenfolge: #369, #357, #372, dann #396, #406, #392, #394, #395, dann #385, #383, #387, #390, #388, #389, zuletzt #386. #369, #357 und #372 mit Merge-Commit, nicht mit Squash. Das Projekt löscht Branches nach dem Merge. Vor dem Merge von #372 stelle ich den Update-Dienst der App auf `main` um. #372 ist noch nicht so weit: Die volle CI meldet 86 Funktionen über der Schwelle, die Umsetzung arbeitet sie ab. #405 kommt nach dem Ja des Nutzers in #372.
+
 **28.12.2026, 13:59 Uhr:** `a1c8d6292c` kommt nun doch mit der nächsten Cloud-Lieferung für #369, zusätzlich zu unserer Fassung in #372. Sie wird erst geliefert, wenn #357 und #372 grün gemeldet sind. Der Nutzer hat den Ausbau am Handy pausiert, bis der Umbau steht; Zusammenführen und Behebungen laufen weiter.
 
 **28.12.2026: Kanal zur Cloud-Factory.** Der Nutzer: „du kannst dort auch an die inbox fragen stellen und auch mit dem dortigen team in kontakt treten und abstimmen“. Das macht weiter nur die Projektleitung. Fragen an den Nutzer, die ihr mir hier schreibt, gehen ab jetzt auch über die `inbox`; Freigaben gibt er weiter selbst in der Session, die es ausführt. #369 ist in #357 (`767f0cf2c9`) und #372 (`473760af1e`) enthalten, von der Umsetzung gepusht.
@@ -105,6 +107,13 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**28.12.2026, 15:18 Uhr: Nach den Paketen: #372 für `main` reif machen.** Der Nutzer möchte alle Pull Requests nach `main` geben, sobald alles grün ist, und daraus das erste Release bauen. Den Merge gibt er selbst frei.
+
+1. **Volle CI ist rot.** Entwürfe bekommen nur die kurze Prüfung. In #405 (kein Entwurf, auf #372) lief der volle Lauf: „Coverage und fallow (Linux)“ meldet **86 Funktionen über der Schwelle, erlaubt sind 0** (Job 161762347646, `npm run quality -- health`). Alle stehen in Dateien, die #372 neu angelegt oder geändert hat: 45 unter `src/renderer/src/phone`, 9 im Dienst der App, der Rest verteilt. Teilen oder testen, je nachdem, was der Funktion hilft; den Deckel nicht anheben und keine Ausnahmen eintragen.
+2. **Reihenfolge:** erst die restlichen Pakete (285 · 252 mit 291 · 294 · 296 Teil 2 · 256) wie geplant, dann diese Arbeit in kleinen Pushes ohne neue Funktion, dann „Proben“ entfernen. Während die CI eines Pakets läuft, kannst du örtlich schon damit anfangen. Neue Pakete bitte gleich so bauen, dass nichts hinzukommt.
+3. **#405** („Der Dienst der App lässt npms Ordner aus dem PATH“) soll in #372, sobald der Nutzer ja sagt. Bis dahin nicht anfassen.
+4. Ist alles drin, nenn mir den Commit. Danach kommen nur noch Fehlerbehebungen in #372.
 
 **28.12.2026, 13:59 Uhr: Zwei Entscheidungen des Nutzers (über die Inbox der Cloud-Factory).**
 
