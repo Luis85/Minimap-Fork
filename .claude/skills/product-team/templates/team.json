@@ -31,7 +31,7 @@
     {
       "id": "delivery-manager",
       "name": "Delivery Manager",
-      "aufgabe": "Verteilt Aufträge, lässt Lieferungen prüfen, führt sie zusammen und hält Reihenfolge und Stand.",
+      "aufgabe": "Verantwortet System, Prozess und Delivery Team: plant die Umsetzung, verteilt Aufträge, lässt Lieferungen prüfen und führt sie zusammen.",
       "leitung": true,
       "vorlage": "delivery-manager",
       "start": "cloud",
