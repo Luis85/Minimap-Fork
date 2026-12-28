@@ -91,8 +91,8 @@ export function useAnswerPluginLeaving(): void {
 
     async function older(): Promise<readonly GuardDecision[] | undefined> {
       const leaving = panes()
-      if (leaving.length && guards.hasUnsaved(leaving)) api.app.focusWindow()
-      const decisions = leaving.length ? await guards.prepare(leaving, current, asking) : []
+      if (leaving.length && guards.unsavedOff(leaving).length) api.app.focusWindow()
+      const decisions = leaving.length ? await guards.prepareOff(leaving, current, asking) : []
       if (!decisions || !current() || !ownsPage(ending)) return decisions
       const answer = guards.preparePageOff({ kind: 'grid' })
       if (!answer) return decisions
@@ -109,10 +109,13 @@ export function useAnswerPluginLeaving(): void {
         hold: { asking, revoke: question.revoke },
         older,
         current,
-        unsaved: () => [...guards.unsaved(panes()), ...(ownsPage(ending) ? guards.pageUnsaved() : [])],
+        unsaved: () => [...guards.unsavedOff(panes()), ...(ownsPage(ending) ? guards.pageUnsaved() : [])],
         act(answers) {
           for (const id of ending) guards.agreeOff(id, answers)
-          if (pageAsked && view.page === page) went = view.navigate(views.stepAway(), { ask: false })
+          if (pageAsked && view.page === page) {
+            const step = views.stepAway((fields) => guards.unsavedOff(fields).length > 0)
+            went = view.navigate(step, { ask: false })
+          }
         },
         fail: views.fail
       })
