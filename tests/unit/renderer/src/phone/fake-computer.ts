@@ -18,7 +18,6 @@ import {
 } from '@src/shared/remote'
 import type { RemoteAbout, RemoteLinked } from '@src/shared/remote/about'
 import type { RemoteImage } from '@src/shared/remote/images'
-import type { RemoteGroup, RemoteGroupOrder } from '@src/shared/remote/groups'
 import { placed, placesAfter, placesOf } from '@src/renderer/src/phone/pulls/pull-order'
 import { movedBeside } from '@src/renderer/src/phone/sessions/reorder'
 import type { RemoteTarget, RemotePublished } from '@src/shared/remote/publish'
@@ -40,6 +39,7 @@ import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from 
 import type { RemoteSeen } from '@src/shared/remote/seen'
 import type { RemoteSight } from '@src/shared/remote/sight'
 import type { RemoteUpdate } from '@src/shared/remote/update'
+import { fakeGroups } from './fake-groups'
 import { fakeInbox } from './fake-inbox'
 import { fakePages } from './fake-pages'
 
@@ -244,48 +244,28 @@ export function fakeComputer() {
     if (row && action.on) row.favorite = true
     else delete row?.favorite
   }
-  /** Eigene Gruppen; jede neue heißt nach ihrer Stelle. */
-  const groups: RemoteGroup[] = []
-  function put(ids: readonly string[], group: string | undefined): void {
-    for (const row of rows.filter(({ id }) => ids.includes(id))) {
-      delete row.group
-      if (group !== undefined) row.group = group
-    }
-  }
-  function group(order: RemoteGroupOrder): Response {
-    if (!state.control) return new Response('', { status: 403 })
-    if ('name' in order && !order.name.trim()) return Response.json({ reason: 'empty' })
-    if ('name' in order && groups.some(({ name }) => name === order.name)) return Response.json({ reason: 'taken' })
-    if (order.do === 'create') {
-      const id = `g${groups.length + 1}`
-      groups.push({ id, name: order.name })
-      put(order.sessions ?? [], id)
-    } else if (order.do === 'put') put(order.sessions, order.group)
-    else if (order.do === 'rename') groups.find(({ id }) => id === order.group)!.name = order.name
-    else
-      groups.splice(
-        groups.findIndex(({ id }) => id === order.group),
-        1
-      )
-    return Response.json({})
+  const { groups, order: group } = fakeGroups(rows, () => state.control)
+  const orders: Record<string, (body: never) => Response> = {
+    [remotePaths.groups]: group,
+    [remotePaths.switcher]: openProject,
+    [remotePaths.sync]: sync,
+    [remotePaths.handover]: hand,
+    [remotePaths.arrange]: arrange,
+    [remotePaths.rank]: rank,
+    [remotePaths.start]: () => begin(starts),
+    [remotePaths.publish]: () => begin(published),
+    [remotePaths.publishWork]: () => begin(worked)
   }
   function receive(path: string, body: unknown): Response {
-    if (path !== remotePaths.outcome) sent.push({ path, body })
     // Er kennt keine Kennung: Das Handy schickt den ganzen Auftrag noch einmal.
     if (path === remotePaths.outcome) return new Response('', { status: 404 })
-    if (path === remotePaths.groups) return group(body as RemoteGroupOrder)
-    if (path === remotePaths.switcher) return openProject(body as RemoteProjectOpen)
+    sent.push({ path, body })
     const access = pages.receive(path, body)
     if (access) return state.control ? access : new Response('', { status: 403 })
     const taken = inbox.receive(path, body)
     if (taken) return state.start ? taken : new Response('', { status: 403 })
-    if (path === remotePaths.sync) return sync()
-    if (path === remotePaths.handover) return hand(body as RemoteHandover)
-    if (path === remotePaths.arrange) return arrange(body as RemoteArrangement)
-    if (path === remotePaths.rank) return rank(body as RemoteRanking)
-    if (path === remotePaths.start) return begin(starts)
-    if (path === remotePaths.publish) return begin(published)
-    if (path === remotePaths.publishWork) return begin(worked)
+    const order = orders[path]
+    if (order) return order(body as never)
     if (state.refuse) return Response.json({ reason: state.refuse, missing: state.missing }, { status: 409 })
     if (path === remotePaths.action) mark(body as RemoteAction)
     return new Response(null, { status: 204 })
@@ -305,13 +285,17 @@ export function fakeComputer() {
     const projects = pulls.projects.map(({ name }) => ({ name, ...(next !== undefined && { next }) }))
     return { rows: pastPulls.slice(from, from + PAST), branches: [], projects }
   }
+  const pullLists: Record<string, () => Response> = {
+    [remotePaths.pulls]: () => Response.json(pulls),
+    [remotePaths.pullFeatures]: () => Response.json({ ...board, ...pulls, projects: withRanking() }),
+    [remotePaths.waiting]: readWaiting
+  }
   function readPulls(path: string): Response {
     if (!state.pulls) return new Response('', { status: 404 })
     const ofPull = idIn(remoteItems.pullSessions, path)
     if (ofPull !== undefined) return readPullSessions(ofPull)
-    if (path === remotePaths.pulls) return Response.json(pulls)
-    if (path === remotePaths.pullFeatures) return Response.json({ ...board, ...pulls, projects: withRanking() })
-    if (path === remotePaths.waiting) return readWaiting()
+    const whole = pullLists[path]
+    if (whole) return whole()
     const from = idIn(remoteItems.pastPulls, path)
     if (from !== undefined) return Response.json(pastPage(Number(from)))
     const atOnce = idIn(remoteItems.pullAtOnce, path)
@@ -319,21 +303,28 @@ export function fakeComputer() {
     const view = pullViews.get(idIn(remoteItems.pull, path) ?? '')
     return view === 'pending' ? new Response('', { status: 202 }) : found(view, 404)
   }
+  function marksIn(id: string, from: number, end: number) {
+    const { turns, own, pages: cards, made, pictures: sentIn, links } = marks.get(id) ?? {}
+    const after = ({ at }: { at: number }) => at > from && at <= end
+    const within = (at: number) => at >= from && at < end
+    return {
+      ...(turns && { turns: turns.filter(after) }),
+      ...(sentIn && { pictures: sentIn.filter(({ at }) => within(at)) }),
+      ...(links && { links }),
+      ...(cards && { pages: cards.filter(after) }),
+      ...(made && { made: made.filter(after) }),
+      ...(own !== undefined && within(own) && { own })
+    }
+  }
   function page(id: string, before?: number): RemoteHistory | undefined {
     const all = histories.get(id)
     if (!all) return undefined
     const end = before ?? all.length
     const from = Math.max(0, end - PAGE)
-    const { turns, own, pages: cards, made, pictures: sentIn, links } = marks.get(id) ?? {}
     return {
       from,
       entries: all.slice(from, end),
-      ...(turns && { turns: turns.filter(({ at }) => at > from && at <= end) }),
-      ...(sentIn && { pictures: sentIn.filter(({ at }) => at >= from && at < end) }),
-      ...(links && { links }),
-      ...(cards && { pages: cards.filter(({ at }) => at > from && at <= end) }),
-      ...(made && { made: made.filter(({ at }) => at > from && at <= end) }),
-      ...(own !== undefined && own >= from && own < end && { own }),
+      ...marksIn(id, from, end),
       ...(before === undefined && arrived.has(id) && { arrived: arrived.get(id) }),
       ...(waits.has(id) && { waits: waits.get(id) })
     }
@@ -357,37 +348,37 @@ export function fakeComputer() {
     const [id = '', before] = range.split('/')
     return Response.json(page(id, Number(before)))
   }
+  const lists: Record<string, () => Response> = {
+    [remotePaths.sessions]: () => Response.json(rows),
+    [remotePaths.groups]: () => Response.json(groups),
+    [remotePaths.projects]: () => found(state.start && projects, 403),
+    [remotePaths.switcher]: () => Response.json(known()),
+    [remotePaths.update]: () => Response.json(state.update)
+  }
+  /** Was unter einer Kennung liegt, in der Reihenfolge, in der die Wege gelten. */
+  const kept: [prefix: string, (id: string) => Response][] = [
+    [remoteItems.history, readEarlier],
+    [remoteItems.offer, (id) => found(offers.get(id), 404)],
+    [remoteItems.find, (id) => found(finds.get(decodeURIComponent(id.split('/')[2] ?? '')) ?? NOTHING, 404)],
+    [remoteItems.place, (id) => found(state.start && places.get(id), 403)],
+    [remoteItems.work, (id) => found(state.start && (works.get(id) ?? { reason: 'empty' }), 403)],
+    [remoteItems.aboutAtOnce, (id) => found(abouts.get(id)?.known, 404)],
+    [remoteItems.linked, (id) => found(linked.get(id), 404)],
+    [remoteItems.image, (id) => found(pictures.get(id), 404)],
+    [remoteItems.about, (id) => found(abouts.get(id)?.fresh, 404)],
+    [remoteItems.chat, readChat]
+  ]
   function read(path: string): Response {
     reads.push(path)
-    if (path === remotePaths.sessions) return Response.json(rows)
-    if (path === remotePaths.groups) return Response.json(groups)
-    if (path === remotePaths.projects) return found(state.start && projects, 403)
-    if (path === remotePaths.switcher) return Response.json(known())
-    if (path === remotePaths.update) return Response.json(state.update)
-    const earlier = idIn(remoteItems.history, path)
-    if (earlier !== undefined) return readEarlier(earlier)
-    const project = idIn(remoteItems.offer, path)
-    if (project !== undefined) return found(offers.get(project), 404)
-    const wanted = idIn(remoteItems.find, path)
-    if (wanted !== undefined) return found(finds.get(decodeURIComponent(wanted.split('/')[2] ?? '')) ?? NOTHING, 404)
-    const idea = idIn(remoteItems.place, path)
-    if (idea !== undefined) return found(state.start && places.get(idea), 403)
-    const work = idIn(remoteItems.work, path)
-    if (work !== undefined) return found(state.start && (works.get(work) ?? { reason: 'empty' }), 403)
-    const ofPages = pages.read(path)
-    if (ofPages) return ofPages
-    const ofInbox = state.inbox ? inbox.read(path) : undefined
-    if (ofInbox) return ofInbox
-    const sheet = idIn(remoteItems.aboutAtOnce, path)
-    if (sheet !== undefined) return found(abouts.get(sheet)?.known, 404)
-    const connected = idIn(remoteItems.linked, path)
-    if (connected !== undefined) return found(linked.get(connected), 404)
-    const picture = idIn(remoteItems.image, path)
-    if (picture !== undefined) return found(pictures.get(picture), 404)
-    const fresh = idIn(remoteItems.about, path)
-    if (fresh !== undefined) return found(abouts.get(fresh)?.fresh, 404)
-    const chat = idIn(remoteItems.chat, path)
-    return chat === undefined ? readPulls(path) : readChat(chat)
+    const list = lists[path]
+    if (list) return list()
+    const special = pages.read(path) ?? (state.inbox ? inbox.read(path) : undefined)
+    if (special) return special
+    for (const [prefix, answer] of kept) {
+      const id = idIn(prefix, path)
+      if (id !== undefined) return answer(id)
+    }
+    return readPulls(path)
   }
 
   /** Der Rechner hält eine Anfrage, bevor er 202 antwortet. */
@@ -404,7 +395,7 @@ export function fakeComputer() {
     if (path === remotePaths.pair) return pair(token)
     if (token !== state.token) return new Response('', { status: 401 })
     if (path.startsWith(remoteItems.events)) return events(init.signal)
-    const told = path === remotePaths.sight ? sights : path === remotePaths.seen ? seen : undefined
+    const told = { [remotePaths.sight]: sights, [remotePaths.seen]: seen }[path]
     if (told) return new Response(String(told.push(JSON.parse(String(init.body)))))
     if (init.method === 'POST') return receive(path, JSON.parse(String(init.body)))
     const answer = read(path)

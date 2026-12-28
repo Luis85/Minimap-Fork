@@ -45,6 +45,13 @@ import { useWays } from './use-ways'
 import { useWide } from './use-wide'
 
 type Over = Parameters<typeof useRoute>[2]
+
+/** Die Zeile, aus der das Geöffnete aufging; das Oberste gilt. */
+function openedRow({ spot, ticket, pageFrom, page, session, pull, feature, inbox, agent }: Route): string | undefined {
+  const above = [spot, ticket, pageFrom, page?.id, session?.id, pull?.id, feature && featureRow(feature), inbox?.id]
+  return above.find((row) => row !== undefined) ?? (agent && agentKey(agent))
+}
+
 function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
   const t = useRemoteText()
   const { forget, defaults, mentions } = providePage()
@@ -72,16 +79,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
       // Das Blatt, das Menü und ein Bild über einer Session geben ihn selbst zurück (`ContextMeter.vue`, `MenuButton.vue`, `SentImage.vue`).
       if ((before.about && !before.page) || before.menu || before.picture) return
       // Die Zurück-Geste: Der Fokus geht auf die Zeile, die offen war.
-      const over =
-        before.spot ??
-        before.ticket ??
-        before.pageFrom ??
-        before.page?.id ??
-        before.session?.id ??
-        before.pull?.id ??
-        (before.feature && featureRow(before.feature)) ??
-        before.inbox?.id ??
-        (before.agent && agentKey(before.agent))
+      const over = openedRow(before)
       settle(before.form ? (over ? undefined : createRow) : over)
     },
     over

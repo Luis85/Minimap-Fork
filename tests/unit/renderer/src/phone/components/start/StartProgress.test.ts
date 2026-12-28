@@ -53,10 +53,10 @@ beforeEach(() => {
     await settle()
   }
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
-    const asks = path === '/outcome'
-    if (path === '/start' || asks) calls.push({ path, ...JSON.parse(String(init?.body)) })
-    if (asks && calls.at(-1)?.cancel) return new Response('', { status: 202 })
-    if (path !== '/start' && !(asks && knows)) return computer.fetch(path, init)
+    if (path !== '/start' && path !== '/outcome') return computer.fetch(path, init)
+    calls.push({ path, ...JSON.parse(String(init?.body)) })
+    if (path === '/outcome' && calls.at(-1)?.cancel) return new Response('', { status: 202 })
+    if (path === '/outcome' && !knows) return computer.fetch(path, init)
     await new Promise<void>((resolve) => (waiting = resolve))
     return computer.fetch('/start', init)
   })

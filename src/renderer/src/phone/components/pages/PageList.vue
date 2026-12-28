@@ -30,6 +30,7 @@ const rows = computed(() =>
 const projects = computed(() =>
   (list.value?.projects ?? []).filter(({ name }) => !chosen.value || name === chosen.value)
 )
+const problemOf = (project: string) => (problem.value?.project === project ? problem.value.reason : undefined)
 </script>
 
 <template>
@@ -56,7 +57,7 @@ const projects = computed(() =>
             :project="project"
             :changeable="device.control"
             :locked="saving || !online"
-            :problem="problem?.project === project.id ? problem.reason : undefined"
+            :problem="problemOf(project.id)"
             @allow="allow(project.id, $event)"
           />
         </section>

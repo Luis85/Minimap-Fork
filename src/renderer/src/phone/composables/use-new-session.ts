@@ -82,6 +82,18 @@ export function useNewSession(
     if (stopped) progress.value = undefined
   }
 
+  /** Ein neuer Start aus dem Formular `at`; die Rückgabe sagt später, ob es noch der letzte ist. */
+  function opens(at: string, order?: Order): number {
+    starting.value = true
+    problem.value = undefined
+    progress.value = undefined
+    form.value = at
+    begins(order)
+    return ++run
+  }
+  const carries = ({ images, files, mentions }: Order): boolean =>
+    [images, files, mentions].some((list) => list?.length)
+
   /** `true`: Der Chat hat begonnen. `of`: das Formular, wenn der Auftrag es nicht nennt. */
   async function start(order: Asked, of?: string): Promise<boolean> {
     const at = of ?? (typeof order === 'function' ? '' : formOf(order))
@@ -89,13 +101,8 @@ export function useNewSession(
       refused.value = at
       return false
     }
-    const own = ++run
     last = { order, of }
-    starting.value = true
-    problem.value = undefined
-    progress.value = undefined
-    form.value = at
-    begins(typeof order === 'function' ? undefined : order)
+    const own = opens(at, typeof order === 'function' ? undefined : order)
     const wanted = typeof order === 'function' ? await order() : order
     if (own !== run) return false
     if ('reason' in wanted) {
@@ -117,8 +124,7 @@ export function useNewSession(
     if ('row' in result) {
       // Chat und Mindmap teilen sich ein Formular: Ein Text, der nicht mitging, bleibt stehen.
       if (of === undefined || drafts.get(of)?.trim() === wanted.prompt) drafts.delete(form.value)
-      const carried = [wanted.images, wanted.files, wanted.mentions].some((list) => list?.length)
-      done(result.row, !result.unlinked, carried ? placesOf(form.value) : [])
+      done(result.row, !result.unlinked, carries(wanted) ? placesOf(form.value) : [])
       return true
     }
     if (result.missing) lost(placesOf(form.value), result.missing)

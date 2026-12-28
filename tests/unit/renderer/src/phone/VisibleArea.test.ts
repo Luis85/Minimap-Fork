@@ -351,3 +351,28 @@ describe('Das Feld liegt beim Antippen in der Mitte (remote-control/219)', () =>
     }
   })
 })
+
+it('hält neben der Tastatur die Seite fest und lässt rollen, was rollen kann, auch mit zwei Fingern', () => {
+  const phone = iphone()
+  const list = document.body.appendChild(document.createElement('div'))
+  list.style.overflowY = 'auto'
+  const heights = { scrollHeight: 900, clientHeight: 300 }
+  for (const [name, value] of Object.entries(heights)) Object.defineProperty(list, name, { value })
+  const swipe = (on: Element, touches = 1, cancelable = true): boolean => {
+    const event = new Event('touchmove', { bubbles: true, cancelable })
+    Object.defineProperty(event, 'touches', { value: { length: touches } })
+    on.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  try {
+    expect(swipe(document.body)).toBe(false)
+    phone.field.focus()
+    expect(swipe(document.body)).toBe(true)
+    expect(swipe(document.body, 2)).toBe(false)
+    expect(swipe(document.body, 1, false)).toBe(false)
+    expect(swipe(list)).toBe(false)
+  } finally {
+    list.remove()
+    phone.end()
+  }
+})

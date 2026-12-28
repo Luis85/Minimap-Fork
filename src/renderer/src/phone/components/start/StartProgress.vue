@@ -34,6 +34,11 @@ const t = useRemoteText()
 const { progress, cancel, stopping } = usePhone().starts
 
 const why = computed(() => props.problem && startProblemText(props.problem, t.value))
+/** Was mit der Nachricht mitgeht. */
+const carried = computed(() => {
+  const { list, files, mentions } = props.images ?? {}
+  return { images: list?.length, previews: list, files: files?.map(({ name }) => name), mentions: mentions?.list }
+})
 /** Der Grund gehört zu einem Schritt; ein zweiter Start begann gar nicht erst. */
 const failed = computed(
   () => !props.starting && !!progress.value && !!props.problem && props.problem.reason !== 'occupied'
@@ -68,14 +73,7 @@ onScopeDispose(() => clearTimeout(timer))
 
 <template>
   <section v-if="starting || failed" class="start" :class="{ docked }" :aria-label="t.startSteps.label">
-    <ChatMessage
-      v-if="starting && text"
-      :text="text"
-      :images="images?.list.length"
-      :previews="images?.list"
-      :files="images?.files.map(({ name }) => name)"
-      :mentions="images?.mentions.list"
-    />
+    <ChatMessage v-if="starting && text" :text="text" v-bind="carried" />
     <ol aria-live="polite">
       <li
         v-for="{ id, state } in rows"
