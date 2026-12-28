@@ -35,8 +35,6 @@ export function useMarkdownDraft(
   )
   // undefined: Die Sicherung ist noch nicht sicher gelesen. Bis dahin bleibt sie unangetastet.
   let stored: StoredDraft | null | undefined
-  /** Der verworfene Text. Bleibt die Datei doch offen, wird jeder andere wieder gesichert (dateien/98). */
-  let discarded: string | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let queued = false
   let pending: Promise<void> | undefined
@@ -45,7 +43,7 @@ export function useMarkdownDraft(
 
   function wanted(): DraftWrite['draft'] {
     const base = model.base.value
-    if (!base || !model.dirty.value || discarded === model.draft.value) return null
+    if (!base || !model.dirty.value || session.draftDiscarded.value) return null
     return { text: model.draft.value, baseHash: base.hash, ...(base.text === undefined ? {} : { baseText: base.text }) }
   }
 
@@ -111,7 +109,8 @@ export function useMarkdownDraft(
     // Bei einer Rücknahme während des Schreibens kann die Sicherung noch auf dem alten Grundstand beruhen.
     // Erst wenn dessen Hash noch stimmt, ist der gleiche Text auch auf der Platte bestätigt.
     const text = saved.text === saved.baseText ? undefined : saved.baseText
-    model.restore({ draft: saved.text, base: { hash: saved.baseHash, text } })
+    // Die Wahl gilt dieser Sicherung. Ein früheres „Verwerfen“ kann denselben Wortlaut betroffen haben.
+    session.restore({ draft: saved.text, base: { hash: saved.baseHash, text } })
     // Der vorhandene Konfliktweg prüft den letzten Stand, auch bei Löschen und Umbenennen.
     model.accept(preview.value)
     session.autoSaveChanged(editing.autoSave)
@@ -149,12 +148,14 @@ export function useMarkdownDraft(
   }
 
   guard.discardDraft = () => {
-    discarded = model.draft.value
+    session.confirmDiscard()
     void flush()
   }
 
   // Erste Änderung und Speichern sofort. Weitere Eingaben bündeln, ohne eine Schreibpause abzuwarten.
-  watch([model.draft, model.base, model.dirty], () => {
+  watch([model.draft, model.base, model.dirty, session.draftDiscarded], () => {
+    // Das bestätigte Verwerfen räumt sofort auf, auch bei abgehängtem Feld.
+    if (session.draftDiscarded.value) return
     // Auch eine Rücknahme während des Schreibens braucht sofort eine neue Sicherung.
     const undone = model.saving.value && model.base.value?.text === model.draft.value
     if (undone || !model.dirty.value || !stored || closingRevision === stored.revision) void flush()
