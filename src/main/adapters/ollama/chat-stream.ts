@@ -65,7 +65,8 @@ export function chatStream(
   port: number,
   input: OllamaChatRequest,
   signal: AbortSignal,
-  part: (chunk: OllamaChatPart) => void
+  part: (chunk: OllamaChatPart) => void,
+  deadline?: 'harness'
 ): Promise<Reply> {
   return new Promise((resolve) => {
     let connected = false
@@ -100,7 +101,7 @@ export function chatStream(
       }
     )
     const abort = () => finish({ reason: 'canceled' })
-    outgoing.setTimeout(IDLE_TIMEOUT_MS, () => finish({ reason: 'timeout' }))
+    if (deadline !== 'harness') outgoing.setTimeout(IDLE_TIMEOUT_MS, () => finish({ reason: 'timeout' }))
     outgoing.on('error', () => {
       if (signal.aborted) return finish({ reason: 'canceled' })
       finish({ reason: connected ? 'server-gone' : 'server-unreachable' })

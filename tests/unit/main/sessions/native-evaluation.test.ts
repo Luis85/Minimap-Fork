@@ -295,8 +295,9 @@ it('trägt den Abbruch eines Einzelturns erst nach dem nachgewiesenen Prozessend
   expect(events.events).toHaveLength(1)
   expect(events.events[0]).toMatchObject({
     name: 'session.run-evaluated',
-    payload: { sessionId: id, result: 'unknown' }
+    payload: { runId: id, result: 'unknown' }
   })
+  expect(events.events[0]?.payload).not.toHaveProperty('sessionId')
   const after = file.read()
   expect(after.ok && after.value?.['runJournal']).toEqual({
     [root]: {

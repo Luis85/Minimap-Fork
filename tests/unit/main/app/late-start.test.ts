@@ -8,7 +8,8 @@ import { ollamaProvider } from '@src/main/adapters/ollama/provider'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
 import { fakeToolRegistry } from '@tests/fakes/local-tools'
 import { fakeOllamaApi } from '@tests/fakes/ollama-api'
-import { config, open, setup } from '../adapters/codex/test-server'
+import { chatLines } from '@tests/fakes/ollama-server'
+import { bound, config, open, setup } from '../adapters/codex/test-server'
 import { probe } from '../adapters/claude-native/test-protocol'
 
 beforeEach(() => {
@@ -18,6 +19,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+const hour = 60 * 60 * 1000
+const day = 24 * hour
 const expire = () => vi.advanceTimersByTime(20)
 const request = parse(nativeStart, {
   sessionId: open.sessionId,
@@ -68,30 +71,81 @@ it('Codex unterbricht einen gesendeten Turn, sobald die verspätete Bestätigung
   }
 })
 
-it('Ollama übergibt nach Ablauf beim Einrichten der Werkzeuge keine Nachricht', async () => {
-  const api = fakeOllamaApi()
-  const chat = vi.spyOn(api, 'chat')
-  const made = ollamaProvider({
+it('Codex unterbricht einen bestätigten offenen Turn ohne Nutzervorgabe genau einmal nach 24 Stunden', async () => {
+  const { provider, emit, allSent } = setup()
+  const harness = harnessRuntime(provider, vi.fn())
+  const interrupts = () => allSent().filter((message) => message['method'] === 'turn/interrupt')
+  try {
+    expect(await provider.open(open, emit)).toHaveProperty('value')
+    expect(await harness.start(request)).toEqual({ value: true })
+    expect(allSent().filter((message) => message['method'] === 'turn/start')).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(day - 1)
+    expect(interrupts()).toEqual([])
+    expect(harness.timedOut(request.runId)).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(interrupts()).toMatchObject([{ params: bound }])
+    expect(harness.timedOut(request.runId)).toBe(true)
+  } finally {
+    harness.dispose()
+    provider.dispose()
+  }
+})
+
+const ollamaRequest = { ...request, config: { ...request.config, model: 'qwen3:1.7b', effort: null } }
+
+function makeOllama(api: ReturnType<typeof fakeOllamaApi>, preparing?: () => void) {
+  return ollamaProvider({
     api,
     installed: async () => true,
     chat: {
       store: { read: vi.fn(), write: async () => true, remove: vi.fn() },
       files: { readText: async () => ({ reason: 'missing' }) },
       tools: async () => {
-        expire()
+        preparing?.()
         return fakeToolRegistry().registry
       },
       contextLength: () => 8192
     }
   })
+}
+
+it('Ollama übergibt nach Ablauf beim Einrichten der Werkzeuge keine Nachricht', async () => {
+  const api = fakeOllamaApi()
+  const chat = vi.spyOn(api, 'chat')
+  const made = makeOllama(api, expire)
   const provider = made.instance.native!
   const harness = harnessRuntime(provider, vi.fn())
   try {
     await provider.open(open, vi.fn())
-    expect(
-      await harness.start({ ...request, config: { ...request.config, model: 'qwen3:1.7b', effort: null } }, 20)
-    ).toEqual(refused)
+    expect(await harness.start(ollamaRequest, 20)).toEqual(refused)
     expect(chat).not.toHaveBeenCalled()
+  } finally {
+    harness.dispose()
+    await made.dispose()
+  }
+})
+
+it('Ollama bricht einen offenen /api/chat-Stream ohne Nutzervorgabe genau einmal nach 24 Stunden ab', async () => {
+  const api = fakeOllamaApi({ script: () => ({ lines: chatLines({ text: ['Anfang'], done: false }), hold: true }) })
+  const chat = vi.spyOn(api, 'chat')
+  const made = makeOllama(api)
+  const provider = made.instance.native!
+  const interrupt = vi.spyOn(provider, 'interrupt')
+  const harness = harnessRuntime(provider, vi.fn())
+  try {
+    expect(await provider.open(open, vi.fn())).toHaveProperty('value')
+    expect(await harness.start(ollamaRequest)).toEqual({ value: true })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(chat).toHaveBeenCalledOnce()
+    const signal = chat.mock.calls[0]![1]
+    await vi.advanceTimersByTimeAsync(day - 1)
+    expect(signal.aborted).toBe(false)
+    expect(interrupt).not.toHaveBeenCalled()
+    expect(harness.timedOut(request.runId)).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(interrupt).toHaveBeenCalledOnce()
+    expect(signal.aborted).toBe(true)
+    expect(harness.timedOut(request.runId)).toBe(true)
   } finally {
     harness.dispose()
     await made.dispose()
@@ -165,7 +219,6 @@ it('Claude startet nach Ablauf während der Zugangsprüfung keinen Druckaufruf',
   }
 })
 
-const hour = 60 * 60 * 1000
 it.each([
   { limit: hour, duration: hour },
   { limit: 100, duration: 100 },

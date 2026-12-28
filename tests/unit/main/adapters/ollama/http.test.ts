@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { ClientRequest } from 'node:http'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { protectOllama } from '@src/main/adapters/ollama/run'
 import { ollamaHttp } from '@src/main/adapters/ollama/http'
 import type { OllamaChatPart, OllamaChatRequest } from '@src/main/ports/ollama-api'
 import { chatLines, closedPort, startOllamaServer, type OllamaServerOptions } from '@tests/fakes/ollama-server'
@@ -129,6 +131,36 @@ describe('Chat über HTTP', () => {
     })
   })
 
+  it.each([false, true])(
+    'nur der Harness begrenzt den Chat, der Einzellauf behält die Leerlauffrist (Schwärzen: %s)',
+    async (protect) => {
+      const { server, api } = await serve()
+      const rules = protect ? { redact: (text: string) => text.replace('README.md', '***') } : undefined
+      const timer = vi.spyOn(ClientRequest.prototype, 'setTimeout')
+      try {
+        const supervised = protectOllama(api, rules, 'harness')
+        const controller = new AbortController()
+        expect(await supervised.api.chat(request, controller.signal, vi.fn())).toHaveProperty('value')
+        expect(timer).not.toHaveBeenCalled()
+        const single = protectOllama(api, rules)
+        expect(await single.api.chat(request, controller.signal, vi.fn())).toHaveProperty('value')
+        expect(timer).toHaveBeenCalledExactlyOnceWith(300_000, expect.any(Function))
+        for (const { body } of server.requests)
+          expect(body).toMatchObject({
+            messages: [{ role: 'user', content: protect ? 'Lies ***' : 'Lies README.md' }]
+          })
+      } finally {
+        timer.mockRestore()
+      }
+    }
+  )
+
+  it('meldet einen Serverabbruch auch im überwachten Chat und wartet nicht auf die Zeitgrenze', async () => {
+    const { api } = await serve({ crash: true })
+    const reply = await api.chat({ ...request, tools: [] }, new AbortController().signal, vi.fn(), 'harness')
+    expect(reply).toEqual({ reason: 'server-gone' })
+  })
+
   it('trennt Denken und Text und gibt einem Aufruf ohne Kennung eine eigene', async () => {
     const lines = chatLines({ thinking: ['Hm'], text: ['Ja'], calls: [{ name: 'search', arguments: {} }] })
     const { parts } = await chat({ script: () => ({ lines }) })
@@ -167,20 +199,28 @@ describe('Chat über HTTP', () => {
     expect(reply).toEqual({ reason: 'server-unreachable' })
   })
 
-  it('schließt die Verbindung beim Abbruch und liefert danach keine Stücke mehr', async () => {
-    const controller = new AbortController()
-    const { server, api } = await serve({
-      script: () => ({ lines: chatLines({ text: ['a'], done: false }), hold: true })
-    })
-    const parts: OllamaChatPart[] = []
-    const reply = api.chat(request, controller.signal, (part) => {
-      parts.push(part)
-      controller.abort()
-    })
-    expect(await reply).toEqual({ reason: 'canceled' })
-    expect(parts).toEqual([{ kind: 'text', text: 'a' }])
-    expect(server.requests).toHaveLength(1)
-  })
+  it.each([undefined, 'harness'] as const)(
+    'schließt die Verbindung beim Abbruch und liefert danach keine Stücke mehr (Frist: %s)',
+    async (deadline) => {
+      const controller = new AbortController()
+      const { server, api } = await serve({
+        script: () => ({ lines: chatLines({ text: ['a'], done: false }), hold: true })
+      })
+      const parts: OllamaChatPart[] = []
+      const reply = api.chat(
+        request,
+        controller.signal,
+        (part) => {
+          parts.push(part)
+          controller.abort()
+        },
+        deadline
+      )
+      expect(await reply).toEqual({ reason: 'canceled' })
+      expect(parts).toEqual([{ kind: 'text', text: 'a' }])
+      expect(server.requests).toHaveLength(1)
+    }
+  )
 
   it('liest eine Zeile mit `error` als abgelehnt, ohne den Text zu deuten', async () => {
     const { reply } = await chat({ script: () => ({ lines: ['{"error":"model runner has unexpectedly stopped"}'] }) })

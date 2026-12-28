@@ -38,10 +38,11 @@ export function harnessRuntime(backend: NativeAgentProvider, lost: () => void, l
   return {
     timedOut: (id) => timedOut === id,
     resume(state, timeMs, submittedAt) {
-      monitor(
-        { sessionId: state.sessionId, runId: state.runId },
-        timeMs === undefined ? undefined : Math.max(0, timeMs - Math.max(0, Date.now() - (submittedAt ?? 0)))
-      )
+      // Die Obergrenze gilt ab dem ersten Senden, auch über einen Neustart hinweg.
+      const ceiling = Math.min(limitMs, timeMs ?? limitMs)
+      const elapsed =
+        submittedAt === undefined && timeMs === undefined ? 0 : Math.max(0, Date.now() - (submittedAt ?? 0))
+      monitor({ sessionId: state.sessionId, runId: state.runId }, Math.max(0, ceiling - elapsed))
     },
     connection: () => backend.connection(),
     capabilities: (id) => backend.capabilities(id),
