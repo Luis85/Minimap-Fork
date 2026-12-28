@@ -47,7 +47,7 @@ function verweis(text: string): Verweis {
 }
 
 /** `**Label:** Wert` bis zum Ende des Absatzes. */
-function feld(block: string, label: string): string {
+export function feld(block: string, label: string): string {
   const treffer = new RegExp(
     `^\\*\\*${label}:\\*\\*[ \\t]*([\\s\\S]*?)(?=\\n\\s*\\n|\\n\\*\\*|$(?![\\s\\S]))`,
     'm'

@@ -1,7 +1,7 @@
 ---
 title: "Werkzeuge von Agenten"
 description: "Agenten bauen Werkzeuge, die andere Agenten nutzen können. Ein Werkzeug bringt seine Rechte mit, gibt aber nie mehr, als der aufrufende Agent schon darf."
-epic: "agentic-development"
+epic: "minimap-agenten"
 ---
 
 # Werkzeuge von Agenten

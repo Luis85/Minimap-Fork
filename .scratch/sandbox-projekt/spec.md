@@ -1,7 +1,7 @@
 ---
 title: "Sandbox-Projekt"
 description: "Ein eingerichtetes Wegwerf-Projekt mit einem Klick anlegen, darin Minimap und Agenten gefahrlos ausprobieren; beim Beenden wird es gelöscht."
-epic: "early-access-release"
+epic: "releasing-and-publishing"
 ---
 
 # Sandbox-Projekt

@@ -1,7 +1,7 @@
 ---
 title: "Studio für interaktive Produktmodelle"
 description: "Ideen mit Agenten in verständliche Abläufe, Objekte und prüfbare Aufträge übersetzen und das Produkt über seine Entwicklung hinweg nachvollziehen."
-epic: "software-design"
+epic: "minimap-studio"
 ---
 
 # Studio für interaktive Produktmodelle

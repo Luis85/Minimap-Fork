@@ -1,7 +1,7 @@
 ---
 title: "Setup & Onboarding"
 description: "Einen Ordner für die Arbeit mit Agenten einrichten und neue Nutzer durch die ersten Schritte mit Minimap führen."
-epic: "early-access-release"
+epic: "releasing-and-publishing"
 ---
 
 # Setup & Onboarding

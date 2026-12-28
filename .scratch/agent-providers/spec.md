@@ -1,6 +1,7 @@
 ---
 title: "Agent Providers"
 description: "Claude Code, Codex und weitere Agenten in einer Umgebung starten, beobachten und übergeben. Anbieter und Bedienung lassen sich unabhängig wählen."
+epic: "anbieter"
 ---
 
 # Agent Providers

@@ -35,6 +35,17 @@ import {
   leseMerges,
   leseOffene
 } from './lesen.ts'
+import { epicBerichtText, epicListe } from './epic-text.ts'
+import {
+  type Karte,
+  ZIELGRUPPEN,
+  type Zielgruppe,
+  epicBericht,
+  istZielgruppe,
+  kartenBefunde,
+  leseKarte,
+  lueckenBefunde
+} from './epics.ts'
 import { type Bestand, nachEpic, nachVorhaben, nebenDerRoadmap, wartet } from './stand.ts'
 import { plusTage, tageDer, wocheVon } from './zeit.ts'
 
@@ -49,6 +60,9 @@ const AUFRUF = `Aufruf: npm run ueberblick [-- <befehl>] [--json]
   neu [--seit <Datum|Ref>]     jeder Merge seitdem, sonst der letzten 7 Tage
   neu --woche <2026-W52>       jeder Merge dieser Woche
   entscheidungen               was auf den Nutzer wartet
+  epic                         jedes Epic mit seinem Verantwortlichen
+  epic <id> [--fuer <gruppe>]  Bericht für ${ZIELGRUPPEN.join(', ')} (ohne: auftraggeber),
+                               mit --seit <Datum|Ref>, sonst der letzten 14 Tage
   kurz                         das Wichtigste in einer Zeile, Merges der letzten 7 Tage
   pruefen                      Fehler und Veraltetes in docs/ueberblick/ (Exit-Code 1 bei Fehlern)`
 
@@ -117,10 +131,22 @@ function fehlenderRueckblick(tag: string, dateien: readonly string[]): Befund[] 
   return dateien.includes(datei) ? [] : [{ datei, art: 'veraltet', text: 'Rückblick auf die letzte Woche fehlt' }]
 }
 
+const karten = (dateien: readonly { datei: string; inhalt: string }[]): Karte[] =>
+  dateien.map(({ datei, inhalt }) => leseKarte(datei, inhalt))
+
+/** Epics ohne Karte und Features ohne Epic. */
+async function luecken(root: string, epics: readonly Karte[]): Promise<Befund[]> {
+  const config = await leseConfig(root)
+  return lueckenBefunde(epics, { config, bereiche: (await leseBereiche(root, config.root)).bereiche })
+}
+
 /** Was allein am Arbeitsordner hängt: Der Unit-Test verlangt, dass hier nichts steht. */
 export async function dokumentFehler(root: string): Promise<Befund[]> {
   const config = await leseConfig(root)
-  const [{ bereiche }, { roadmap, themen }] = await Promise.all([leseBereiche(root, config.root), leseDokumente(root)])
+  const [{ bereiche }, { roadmap, themen, epics }] = await Promise.all([
+    leseBereiche(root, config.root),
+    leseDokumente(root)
+  ])
   const bestand = {
     epics: new Set(config.epics.map(({ id }) => id)),
     bereiche: new Set(bereiche.map(({ id }) => id)),
@@ -128,17 +154,17 @@ export async function dokumentFehler(root: string): Promise<Befund[]> {
   }
   if (roadmap === undefined) return [{ datei: `${ORDNER}/roadmap.md`, art: 'fehler', text: 'fehlt' }]
   const fehler = themen.flatMap(({ datei, inhalt }) => themaBefunde(leseThema(datei, inhalt), bestand))
-  return [...roadmapBefunde(roadmap, bestand), ...fehler]
+  return [...roadmapBefunde(roadmap, bestand), ...fehler, ...kartenBefunde(karten(epics), bestand.epics)]
 }
 
 async function pruefe(root: string, haupt: Haupt, json: boolean): Promise<Ergebnis> {
-  const [fehler, { themen, wochen }] = await Promise.all([dokumentFehler(root), leseDokumente(root)])
+  const [fehler, { themen, wochen, epics }] = await Promise.all([dokumentFehler(root), leseDokumente(root)])
   const alt = await Promise.all(themen.map(({ datei, inhalt }) => veraltet(root, leseThema(datei, inhalt))))
   const rueckblick = fehlenderRueckblick(
     haupt.tag,
     wochen.map(({ datei }) => datei)
   )
-  const befunde = [...fehler, ...alt.flat(), ...rueckblick]
+  const befunde = [...fehler, ...alt.flat(), ...rueckblick, ...(await luecken(root, karten(epics)))]
   const { branch, fehlen } = await ausgecheckt(root, haupt.ref)
   const hinweis = fehlen ? [`Geprüft ist ${branch}; ${haupt.ref} ist weiter und kann mehr veralten lassen.`] : []
   const out = json ? JSON.stringify(befunde, null, 2) : [...befundText(befunde), ...hinweis].join('\n')
@@ -171,7 +197,12 @@ function ansicht(befehl: string, bestand: Bestand, titel: string, von: string): 
 
 function lies(args: string[]) {
   try {
-    const optionen = { seit: { type: 'string' }, woche: { type: 'string' }, json: { type: 'boolean' } } as const
+    const optionen = {
+      seit: { type: 'string' },
+      woche: { type: 'string' },
+      fuer: { type: 'string' },
+      json: { type: 'boolean' }
+    } as const
     return parseArgs({ args, options: optionen, allowPositionals: true })
   } catch {
     return undefined
@@ -207,15 +238,41 @@ async function zeige(root: string, haupt: Haupt, befehl: string, werte: Werte): 
   return { out: ausgabe(befehl, herkunft, ansicht(befehl, bestand, raum.titel, von), werte.json), err: '', exitCode: 0 }
 }
 
-const BEFEHLE = ['stand', 'neu', 'entscheidungen', 'kurz', 'pruefen']
+interface EpicWahl {
+  id: string | undefined
+  zielgruppe: Zielgruppe
+}
+
+/** `epic`: ohne ID die Liste der Epics, mit ID der Bericht für eine Zielgruppe. */
+async function zeigeEpic(root: string, haupt: Haupt, { id, zielgruppe }: EpicWahl, werte: Werte): Promise<Ergebnis> {
+  const von = werte.seit || vonTag('epic', haupt.tag)
+  const raum = await zeitraum(root, haupt, von)
+  if (!raum) return falsch('Den Zeitraum verstehe ich nicht.')
+  const bestand = await leseBestand(root, raum)
+  if (!bestand) return { out: '', err: `Git kennt den Anfang nicht: ${von}`, exitCode: 1 }
+  const alle = karten((await leseDokumente(root)).epics)
+  const bericht = id === undefined ? undefined : epicBericht(bestand, alle, id)
+  if (id !== undefined && !bericht) return falsch(`Das Epic „${id}“ gibt es nicht.`)
+  const gruppen = nachEpic(bestand)
+  const gezeigt: Ansicht = bericht
+    ? { daten: bericht, zeilen: epicBerichtText(bericht, zielgruppe, von) }
+    : { daten: { epics: gruppen, karten: alle }, zeilen: epicListe(gruppen, alle) }
+  const herkunft = { ...haupt, github: bestand.offen !== undefined, ordner: await ausgecheckt(root, haupt.ref) }
+  return { out: ausgabe('epic', herkunft, gezeigt, werte.json), err: '', exitCode: 0 }
+}
+
+const BEFEHLE = ['stand', 'neu', 'entscheidungen', 'kurz', 'pruefen', 'epic']
 
 export async function ueberblick(args: string[], root: string): Promise<Ergebnis> {
   const gelesen = lies(args)
-  const [befehl = 'stand', ...zuViel] = gelesen?.positionals ?? []
-  if (!gelesen || zuViel.length || !BEFEHLE.includes(befehl)) return falsch('Das verstehe ich nicht.')
-  const { seit, woche, json = false } = gelesen.values
+  const [befehl = 'stand', ...rest] = gelesen?.positionals ?? []
+  const erlaubt = befehl === 'epic' ? 1 : 0
+  if (!gelesen || rest.length > erlaubt || !BEFEHLE.includes(befehl)) return falsch('Das verstehe ich nicht.')
+  const { seit, woche, fuer = 'auftraggeber', json = false } = gelesen.values
+  if (!istZielgruppe(fuer)) return falsch(`Die Zielgruppe „${fuer}“ gibt es nicht.`)
   const haupt = await hauptzweig(root)
   if (!haupt) return { out: '', err: 'Hier gibt es kein Git-Repository mit Commits.', exitCode: 1 }
   if (befehl === 'pruefen') return pruefe(root, haupt, json)
+  if (befehl === 'epic') return zeigeEpic(root, haupt, { id: rest[0], zielgruppe: fuer }, { seit, json })
   return zeige(root, haupt, befehl, { seit, woche, json })
 }

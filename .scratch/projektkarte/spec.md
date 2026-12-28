@@ -1,7 +1,7 @@
 ---
 title: "Projektkarte"
 description: "Eine ruhige Karte des Ordners von der Idee bis zum Merge: Ideen, Features, Tickets, Sessions aller Anbieter, Worktrees und Pull Requests."
-epic: "agentic-development"
+epic: "feature-backlog"
 ---
 
 # Projektkarte

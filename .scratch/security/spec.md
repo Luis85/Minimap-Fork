@@ -1,7 +1,7 @@
 ---
 title: "Security"
 description: "Härtung der App: Electron-Fuses, IPC, Content Security Policy, abgesichertes HTML, Abhängigkeiten und Signieren."
-epic: "cross-cutting-concerns"
+epic: "software-design"
 ---
 
 # Security

@@ -1,7 +1,7 @@
 ---
 title: "Whiteboard-Bibliothek"
 description: "Whiteboards der Umgebung über das Ribbon erreichen, als Vorschau durchsuchen, in Gruppen ordnen und priorisieren."
-epic: "whiteboards"
+epic: "minimap-studio"
 ---
 
 # Whiteboard-Bibliothek

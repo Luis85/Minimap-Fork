@@ -1,7 +1,7 @@
 ---
 title: "Releases"
 description: "Releases im Feature Backlog planen und festhalten: Version, Daten, Status und Umfang aus Epics, Features und Tickets, eine Markdown-Datei je Release."
-epic: "releasing-and-publishing"
+epic: "feature-backlog"
 ---
 
 # Releases

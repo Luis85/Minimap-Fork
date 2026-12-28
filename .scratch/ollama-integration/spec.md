@@ -1,6 +1,7 @@
 ---
 title: "Ollama Integration"
 description: "Lokale Modelle über Ollama als eigener Anbieter: Minimap führt die Agentenschleife selbst und bietet später eigene Werkzeuge für lokale KI."
+epic: "anbieter"
 ---
 
 # Ollama Integration

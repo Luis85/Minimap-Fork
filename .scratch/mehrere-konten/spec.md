@@ -1,6 +1,7 @@
 ---
 title: "Mehrere Konten"
 description: "Mehrere Konten eines Agentenanbieters in Minimap hinzufügen, anmelden, mit Status und Kontingent sehen und je Session oder Ordner wählen."
+epic: "anbieter"
 ---
 
 # Mehrere Konten

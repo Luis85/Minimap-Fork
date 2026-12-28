@@ -1,7 +1,7 @@
 ---
 title: "Harness-Prüfstand"
 description: "Änderungen an Vorlagen, Skills, AGENTS.md und Verhaltensregeln an wiederholbaren Tickets messen, bevor sie gelten."
-epic: "agentic-development"
+epic: "minimap-agenten"
 ---
 
 # Harness-Prüfstand

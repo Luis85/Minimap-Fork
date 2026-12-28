@@ -1,6 +1,7 @@
 ---
 title: "User Manuals"
 description: "Minimap liefert ein offline lesbares Handbuch mit, das beim Build aus ausgewählten Markdown-Dateien im Minimap-Repo entsteht."
+epic: "releasing-and-publishing"
 ---
 
 # User Manuals

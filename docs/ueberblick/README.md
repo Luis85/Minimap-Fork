@@ -13,6 +13,8 @@ npm run ueberblick
 | Was ist neu, seit ich weg war? | `npm run ueberblick -- neu` (sieben Tage, sonst `--seit <Datum>`) |
 | Was wartet auf mich? | `npm run ueberblick -- entscheidungen` |
 | Das Wichtigste in einer Zeile? | `npm run ueberblick -- kurz` |
+| Wer verantwortet welches Epic? | `npm run ueberblick -- epic`, die Karten liegen unter [Epics](epics/) |
+| Wie steht ein Epic, je Zielgruppe? | `npm run ueberblick -- epic <id> --fuer auftraggeber` (oder `anwender`, `team`, `technik`) |
 | Was war letzte Woche? | [Wochen](wochen/) |
 | Wie funktioniert dieser Teil? | [Themen](themen/) |
 | Sind diese Dokumente aktuell? | `npm run ueberblick -- pruefen` |

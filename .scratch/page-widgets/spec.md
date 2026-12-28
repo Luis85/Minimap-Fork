@@ -1,7 +1,7 @@
 ---
 title: "Page Widgets"
 description: "Um den Inhalt jeder Ansicht liegen vier Bereiche für Widgets, in denen der Nutzer seine Ansicht mit einem Raster selbst einrichtet."
-epic: "cross-cutting-concerns"
+epic: "user-interface"
 ---
 
 # Page Widgets

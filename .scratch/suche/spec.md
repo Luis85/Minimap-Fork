@@ -1,6 +1,7 @@
 ---
 title: "Suche"
 description: "Eine Suche für die ganze App: Sessions, Tickets, Dateien, Aktionen, Chats und Text in einem Overlay, geöffnet mit Mod+K oder der Lupe."
+epic: "user-interface"
 ---
 
 # Suche

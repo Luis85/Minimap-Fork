@@ -1,7 +1,7 @@
 ---
 title: "Änderungen prüfen"
 description: "Die Änderungen eines Tickets oder Worktrees Datei für Datei als Zeilen-Diff lesen, Prüfnotizen zum Ticket oder zu Zeilen schreiben und sie an die Session zurückgeben, nur lesend und ohne Git-Bedienung."
-epic: "pruefen-und-abnehmen"
+epic: "feature-backlog"
 ---
 
 # Änderungen prüfen

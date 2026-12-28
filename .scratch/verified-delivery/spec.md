@@ -1,7 +1,7 @@
 ---
 title: "Verified Delivery"
 description: "Ein Ticket in der Prüfspalte mit Belegen je Abnahmekriterium abnehmen oder mit Begründung zurückgeben, ohne die App zu verlassen."
-epic: "pruefen-und-abnehmen"
+epic: "feature-backlog"
 ---
 
 # Verified Delivery

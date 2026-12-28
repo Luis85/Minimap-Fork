@@ -257,10 +257,11 @@ export async function leseDokumente(root: string) {
           inhalt: (await text(join(root, ORDNER, ordner, name))) ?? ''
         }))
     )
-  const [roadmap, themen, wochen] = await Promise.all([
+  const [roadmap, themen, wochen, epics] = await Promise.all([
     text(join(root, ORDNER, 'roadmap.md')),
     lies('themen'),
-    lies('wochen')
+    lies('wochen'),
+    lies('epics')
   ])
-  return { roadmap, themen, wochen }
+  return { roadmap, themen, wochen, epics }
 }
