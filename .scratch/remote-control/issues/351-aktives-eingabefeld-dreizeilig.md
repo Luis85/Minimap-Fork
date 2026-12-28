@@ -70,3 +70,4 @@ Kurz danach stellte der Nutzer klar: „Der aktive composer soll dreizeilig sein
 - 28.12.2026, Projektleitung: Angenommen, nach dem Umbau; gemeinsame Planung mit 268, zuerst Clickdummy.
 - 28.12.2026, Feedback: Der Nutzer: „kein clickdummy, mach die änderungen vor release“. Der Clickdummy entfällt damit. Das Zeichen für „Alles erlauben“ im inaktiven Feld ist meine Annahme, weil 356 das Wort aus dem Kopf nimmt.
 - 28.12.2026, Projektleitung: Freigegeben, ohne Clickdummy, vor dem Release 0.1.0. Eigener Pull Request nach #372; Reihenfolge 356 mit 351, 353, 352.
+- 28.12.2026, Projektleitung: Worktree und Pull Request in Zeile 1 kommen mit 352 erst nach 0.1.0; bis dahin stehen sie dort nicht.

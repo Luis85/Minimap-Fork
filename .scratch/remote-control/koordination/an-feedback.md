@@ -2,6 +2,10 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 28.12.2026, 23:37 Uhr: #372 ist zu, 352 nach 0.1.0
+
+Beides hat der Nutzer entschieden. In #372 kommen nur noch Fehler und das schon Zugesagte; neue Wünsche gehen in den Pull Request danach. 352 (Worktree und Pull Request beim neuen Chat) kommt nach 0.1.0; bitte FB-134 anpassen.
+
 ## 28.12.2026, 23:35 Uhr: FB-140, noch in #372
 
 Übernommen: 363 kommt vor den Merge, nach der kleinen Fassung von 361. Bitte weise den Nutzer bei weiteren Wünschen für #372 darauf hin, dass jeder den Merge und damit das Release verschiebt.

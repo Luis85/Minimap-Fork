@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026, 23:37 Uhr: #372 nimmt nichts Neues mehr auf** (Nutzer), nur noch 349, 354, 355, die Behebung der Spitzen, 361 klein, 363 und Fehler.
+
 **28.12.2026, 23:35 Uhr: Auch 363 (E2E-Test für die Leistung) kommt noch vor den Merge von #372,** Entscheidung des Nutzers. Den letzten Push sage ich hier an.
 
 **28.12.2026, 23:07 Uhr: Vor den Merge von #372 kommt noch 361 in kleiner Fassung** (Aufzeichnung der Leistung über die Agenten-API, Wunsch des Nutzers) und damit die Messung zu 359. Die volle CI zählt erst danach; „der letzte Push“ sage ich hier an.
@@ -141,6 +143,11 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**28.12.2026, 23:37 Uhr: Zwei Entscheidungen des Nutzers („accepted“).**
+
+- **#372 ist zu:** Hinein kommen nur noch Push 2 (349, 354, 355), die Behebung der Spitzen, 361 klein, 363 und Fehler. Alles Neue geht in den Pull Request danach.
+- **352 kommt erst nach 0.1.0.** Nach dem Merge und vor 0.1.0 bleiben 356 mit 351, 339 mit 357 und 358 (nach Abgleich mit der Cloud) und 353. In Zeile 1 des Eingabefelds fehlen Worktree und Pull Request bis dahin.
 
 **28.12.2026, 23:35 Uhr: 363 kommt doch noch in #372,** Entscheidung des Nutzers: „das soll noch in 372 rein“. Das ersetzt meinen Eintrag von eben.
 
