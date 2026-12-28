@@ -58,7 +58,7 @@ Vom Nutzer am 28.12. bestätigt (über den Product Manager). Das Ziel oben geht 
 | --- | --- | --- |
 | **`main` im Hauptprojekt** | `main` | `90a470280c`: #369 und #357 sind am 28.12. gemergt. Offen ist nur noch #372 (`d08f61f934`): CI, #405, Abnahme durch den Nutzer am Handy |
 | Ansichten des App-Rahmens, nach dem Release | `arbeit/leitung-rahmen` | `802d53230a` (oberflaechen-architektur/21, 22, 26) |
-| Gemeinsamer Stand im Fork, Grundlage für neue Arbeit | `pr-369/stand-m3` | `5cb9607a57`; der nächste kommt mit den fünf Datenverlusten und testarchitektur/113 |
+| Gemeinsamer Stand im Fork, Grundlage für neue Arbeit | `pr-369/stand-m3` | `6fe8949858` (28.12., 23:30 UTC): `main` 90a470280c, Phase 1 (Datenverluste) und testarchitektur/113; der nächste kommt mit den Updates |
 
 ## Vergebene Dateien
 
