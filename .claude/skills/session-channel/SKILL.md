@@ -64,6 +64,7 @@ Done when: every role has a status. Name the missing ones to the user after a wh
 
 ## 4. Change
 
+- **New version of the delivery system:** `einrichten` and `erweitern` write the version from `.minimap/delivery-system.md` into `kanal.json`; `lesen` shows it and tells a session whose command differs from the one on the branch. That session keeps working. It gets the new command only through the start prompt, handed over by the user.
 - **New role:** take `kanal/kanal.json` from the branch, add the role to its `rollen`, and run `C erweitern --repo … --branch … --rollen <file>`. It renews rules, prompt and command on the branch and refuses to drop a role. Give the prompt to the new session; tell the others with a message.
 - **A role that assigns work to another,** such as a product manager to a designer: give it `"beauftragt": ["ux"]` in the roles file. Everything else stays with the lead. A session that already runs needs the new command: give it the prompt again.
 - **Shared documents:** list them in the roles file as `"dokumente": [{ "name": "PLAN.md", "besitzer": "leitung", "zweck": "…" }]`. The owner replaces a document, one for `alle` only grows (`C dokument`; `--roh` prints it for editing). `--dateien <folder>` brings first contents (`dokumente/`) and an assignment per role (`auftraege/<role>.md`).
