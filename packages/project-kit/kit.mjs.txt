@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 328aeca79365857e96ce743882e5fd863d104b4b83c171575aaa219f42f3b37d
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: e25c37790bc4df2e6141cbc17969eecb73de0aae29db25405986e0e8aec686ba
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11704,6 +11704,8 @@ const pullRequestSchema = object({
 	commit: exactOptional(string()),
 	/** Nur aus dem gelesenen Datensatz; im gemerkten Stand der Plattform steht es nie. */
 	damage: exactOptional(prDamageSchema),
+	/** Der Ziel-Branch laut Plattform, wenn der Datensatz einen anderen nennt; `base` bleibt, was in der Datei steht. */
+	target: exactOptional(string()),
 	/** Letzte bekannte Änderung (ms seit 1970), aus dem Datensatz oder von der Plattform. */
 	updatedAt: exactOptional(number$1())
 });
