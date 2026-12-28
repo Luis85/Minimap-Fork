@@ -26,9 +26,9 @@ Der Nutzer am 28.12.2026 zur ersten Reihe: „Worktree und PR Settings bei neuer
 - Der Auftrag an den Rechner kennt weiter Hauptordner, neuen Worktree und „Idee mit Draft-PR“; die Vorgabe je Gerät gibt es in den Einstellungen (`StartDefaults.vue`).
 - Einen Chat mit eigenem Worktree und gleich angelegtem Pull Request ohne den Weg über die Idee gibt es nicht.
 
-## Offene Entscheidung
+## Entscheidung
 
-Was „PR Settings“ umfasst. Annahme bis zur Antwort des Nutzers: kein Pull Request oder ein Entwurf, dazu der Ziel-Branch.
+Der Nutzer am 28.12.2026: „PR Settings“ umfasst kein Pull Request oder ein Entwurf, dazu der Ziel-Branch (a). Titel, Reviewer und Labels gehören nicht dazu.
 
 ## Abnahmekriterien
 

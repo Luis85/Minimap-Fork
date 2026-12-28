@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 28.12.2026, 21:35 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 28.12.2026, 21:36 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -160,7 +160,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-134:** 351 (Aufbau, zuerst Clickdummy), 352 (Worktree und Pull Request beim neuen Chat), 353 (Schalter „Ansicht teilen“). Klarstellung des Nutzers: nur aktiv drei Zeilen, inaktiv bleibt die Kapsel aus 231. Zurückgenommen wird die fehlende Wahl des Orts aus 284. Die Agentenwahl ist 268; bitte zusammen planen. Beim Nutzer offen: was „PR Settings“ umfasst (352).
+- **FB-134:** 351 (Aufbau, zuerst Clickdummy), 352 (Worktree und Pull Request beim neuen Chat), 353 (Schalter „Ansicht teilen“). Klarstellung des Nutzers: nur aktiv drei Zeilen, inaktiv bleibt die Kapsel aus 231. Zurückgenommen wird die fehlende Wahl des Orts aus 284. Die Agentenwahl ist 268; bitte zusammen planen. Vom Nutzer entschieden (352): kein Pull Request oder Entwurf, dazu der Ziel-Branch.
 - **Abnahme des Backlogs, 28.12.2026:** Der Nutzer schreibt: „Ansonsten passt das Backlog erstmal“. Einzelne Kriterien, das Ziehen am iPhone oder die Knöpfe aus 342 hat er nicht genannt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
