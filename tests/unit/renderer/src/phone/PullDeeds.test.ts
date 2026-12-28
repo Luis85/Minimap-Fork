@@ -54,7 +54,8 @@ describe('Menü an der Zeile', () => {
     expect(await words()).toEqual(['Chat beginnen', 'An Autopilot geben', 'Auf GitHub ansehen'])
     const link = document.querySelector<HTMLAnchorElement>('a[role=menuitem]')
     expect(link?.getAttribute('href')).toBe(URL)
-    expect(link?.getAttribute('rel')).toContain('noopener')
+    // Die Plattform erfährt die Adresse des Rechners nicht.
+    expect(link?.getAttribute('rel')).toBe('noreferrer')
   })
 
   it('öffnet den Chat dazu, wenn es einen gibt', async () => {

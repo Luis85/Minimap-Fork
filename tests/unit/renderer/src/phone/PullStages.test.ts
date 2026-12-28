@@ -55,7 +55,7 @@ async function openPull(full?: Partial<View>, atOnce: Partial<RemotePullView> = 
 
 it('steht aus Git da, solange GitHub nicht antwortet; Prüfungen und Diskussion laden für sich', async () => {
   const { page, panel, arrive } = await openPull()
-  expect(panel()).toMatch(/Prüfung fehlgeschlagen\s*Lädt ….*Listen exportieren.*export\/04 CSV schreiben.*csv → main/s)
+  expect(panel()).toMatch(/Prüfung fehlgeschlagen\s*Lädt ….*export\/04 CSV schreiben.*Listen exportieren.*csv → main/s)
   await click(page, 'Änderungen')
   expect(panel()).toContain('src/export.ts')
   for (const tab of ['Prüfungen', 'Diskussion']) {

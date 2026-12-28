@@ -51,16 +51,14 @@ const picked = defineModel<string>('picked', { required: true })
   <RequestCard v-if="question" v-model="picked" :request="question" />
   <FailedChecks v-if="failed" :names="failed" @open="$emit('checks')" />
   <PullNeed v-if="waits === 'answer' && !pull.handover" :text="t.pulls.row.waits.answer">
-    <UButton v-if="asking" class="flex-none" @click="$emit('open', asking)">{{ t.reply }}</UButton>
+    <UButton v-if="asking" block @click="$emit('open', asking)">{{ t.reply }}</UButton>
   </PullNeed>
   <PullNeed v-else-if="waits === 'conflict'" :text="t.pulls.row.waits.conflict">
-    <UButton v-if="solve" class="flex-none" :disabled="solve === 'waits'" @click="$emit('solve')">{{
-      t.pulls.suggestFix
-    }}</UButton>
+    <UButton v-if="solve" block :disabled="solve === 'waits'" @click="$emit('solve')">{{ t.pulls.suggestFix }}</UButton>
   </PullNeed>
-  <PullNeed v-else-if="waits === 'review' || waits === 'merge'" :text="t.pulls.row.waits[waits]">
+  <PullNeed v-else-if="waits === 'review' || waits === 'merge'" :text="t.pulls.row.waits[waits]" ready>
     <!-- Übernehmen geht am Handy noch nicht (322). -->
-    <UButton v-if="pull.url" class="flex-none" :href="pull.url" external target="_blank" rel="noopener noreferrer">{{
+    <UButton v-if="pull.url" block class="no-underline" :href="pull.url" external rel="noreferrer">{{
       waits === 'merge' ? t.pulls.acceptAt[platform] : t.pulls.openAt[platform]
     }}</UButton>
   </PullNeed>

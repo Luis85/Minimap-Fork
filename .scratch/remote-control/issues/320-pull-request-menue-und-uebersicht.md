@@ -45,3 +45,8 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 - 27.12.2026, Projektleitung: Vorgezogen: Der Nutzer will das neue Backlog vor dem Chatbaum. Gebaut von der Umsetzung direkt in #372, nach 313 und 312; Etappe 2 ist keine Bedingung mehr.
 - 27.12.2026, Feedback: **Nach der Freigabe geändert** (erweitertes Konzept, FB-118): nur Wörter, siehe 323.
 - 27.12.2026, Projektleitung: Die Änderung nach FB-118 ist freigegeben.
+- 28.12.2026, Umsetzung: Gebaut. Bild: `bilder/320-menue-und-offen.png` (390 px deutsch, 320 px englisch).
+  - **Menü:** Chat, Autopilot, Ordnen, GitHub, in Gruppen und in derselben Form wie bei den Chats (im Clickdummy ein Blatt von unten). „Chat beginnen“ öffnet die Arbeit mit ihrem Eingabefeld, denn dort stehen Anbieter und Rechte.
+  - **Übersicht:** Bis der Rechner die Chats nennt, gilt die Zuordnung aus der Liste; so rückt nichts nach. Über- und Untergeordnete kommen aus dem eigenen Baum.
+  - **Konflikt:** Der Knopf legt einen Auftrag ins Eingabefeld und sendet nichts, wie bei roten Prüfungen.
+  - **Am iPhone ansehen:** ob GitHub aus der App auf dem Startbildschirm in einem eigenen Blatt aufgeht. ESLint verbietet hier `target="_blank"`.

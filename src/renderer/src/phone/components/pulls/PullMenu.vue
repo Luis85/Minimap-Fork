@@ -48,7 +48,16 @@ const items = computed((): DropdownMenuItem[][] => {
     ],
     url === undefined
       ? []
-      : [{ label: openAt[platform], icon: ExternalLink, to: url, target: '_blank', rel: 'noopener noreferrer' }]
+      : [
+          {
+            label: openAt[platform],
+            icon: ExternalLink,
+            to: url,
+            external: true,
+            rel: 'noreferrer',
+            class: 'no-underline'
+          }
+        ]
   ]
   return groups.filter((group) => group.length)
 })
