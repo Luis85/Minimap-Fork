@@ -1,4 +1,5 @@
 /** Übersetzt den v7-Updater in den Port. Nur ein geprüfter und vollständig geladener Stand darf zur Installation. */
+import { fromHtml } from '../../azure-devops/markdown-text'
 import * as v from 'valibot'
 import type { UpdateReason, UpdateRelease } from '../../../shared/updates/types'
 import { isReleaseVersion } from '../../../shared/releases/version'
@@ -31,6 +32,11 @@ const info = v.object({
   releaseNotes: v.nullish(v.string())
 })
 
+/** Der Atom-Feed von GitHub liefert HTML, ein Manifest kann bereits Markdown enthalten. */
+function releaseText(text: string) {
+  return /^\s*<(?:p|div|ul|ol|h[1-6]|pre|blockquote|table|details|a|strong)\b/i.test(text) ? fromHtml(text) : text
+}
+
 function releaseOf(data: unknown, current: string, mode: UpdateRelease['mode'], prerelease: boolean) {
   const result = v.safeParse(info, data)
   if (!result.success || !isReleaseVersion(result.output.version)) return { reason: 'invalid' } as const
@@ -41,7 +47,7 @@ function releaseOf(data: unknown, current: string, mode: UpdateRelease['mode'], 
       version,
       mode,
       date: typeof releaseDate === 'string' ? releaseDate : releaseDate.toISOString(),
-      notes: releaseNotes ?? '',
+      notes: releaseText(releaseNotes ?? ''),
       url: 'https://github.com/MichaelKayos/Minimap/releases/tag/v' + version
     }
   }

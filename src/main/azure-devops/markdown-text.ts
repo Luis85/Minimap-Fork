@@ -187,7 +187,7 @@ function createWriter() {
   }
 }
 
-function fromHtml(html: string): string {
+export function fromHtml(html: string): string {
   const writer = createWriter()
   for (const token of htmlTokens(html)) writer.take(token)
   return writer.end()
