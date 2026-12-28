@@ -45,6 +45,16 @@ interface Services {
   platform?: Pick<HostPlatform, 'gitTerminal'> & Partial<Pick<ClaudeProcess, 'printClaude'>>
 }
 
+/** Vorschläge für die Nachricht; ohne eigene `turns` laufen sie über `printClaude` der Plattform im Standardkonto. */
+function suggestionsWith(cli: GitCli, turns: CommitTurns | undefined, platform: Services['platform']) {
+  const calls = platform?.printClaude ? cliCallsOver(platform.printClaude) : cliCallsOn({})
+  const account = { of: () => targets.background.instanceId, stopIn: () => undefined }
+  return createCommitSuggest({
+    ...{ cli, files, platform: 'posix', promptText: catalogueTexts('en') },
+    commitTurns: turns ?? commitTurns(undefined, calls, account, () => undefined)
+  })
+}
+
 function setup({ platform, sessions, installation, authorize, ...given }: Services = {}) {
   const page = fakePage(3)
   const other = fakePage(4)
@@ -63,20 +73,7 @@ function setup({ platform, sessions, installation, authorize, ...given }: Servic
     ...{ cli: gitCli, files, platform: 'posix', refresh: checkouts.refreshGitCheckout },
     visible: { pty: ptys.port, gitTerminal: platform?.gitTerminal ?? terminal }
   })
-  const suggestions = createCommitSuggest({
-    ...{ cli: gitCli, files, platform: 'posix', promptText: catalogueTexts('en') },
-    commitTurns:
-      given.commitTurns ??
-      commitTurns(
-        undefined,
-        platform?.printClaude ? cliCallsOver(platform.printClaude) : cliCallsOn({}),
-        {
-          of: () => targets.background.instanceId,
-          stopIn: () => undefined
-        },
-        () => undefined
-      )
-  })
+  const suggestions = suggestionsWith(gitCli, given.commitTurns, platform)
   const parts: GitActionsRouteParts = {
     ...{ actions, suggestions, registry, scopeOf: scopes.scopeOf },
     operations: gitWindowOperations(reading, registry, scopes.scopeOf),
