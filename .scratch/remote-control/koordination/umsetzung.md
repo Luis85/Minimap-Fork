@@ -6,6 +6,28 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+## 321 läuft in der App, 324 gepusht, 294 gebaut (28.12.2026)
+
+**321 ist grün und läuft:** `09933dd886`. Belegte Kriterien sind abgehakt.
+
+**Für den Nutzer am iPhone, jetzt möglich:** 321, im Backlog den Filter der Stufen auf „Erledigt“ stellen.
+
+**Gepusht, CI läuft:** 324, welche Arbeit fest zu welchem Feature gehört. Am Handy ändert sich dadurch noch nichts. **Danach einzeln:** 325 · 326 · 327 · Reste und fehlende Tests · 283 mit 307 · 308 · 310 · 285 · 252 mit 291 · 294.
+
+**294, Bild:** `bilder/294-ungelesen.png`. Ungelesene Chats stehen kräftiger, gelesene feiner; Höhe und Umbruch bleiben gleich. Am Rechner zählt ein Chat nur als gelesen, wenn das Fenster den Fokus hat.
+
+## 288 läuft in der App, 321 gepusht, 252 und 291 gebaut (28.12.2026)
+
+**288 ist grün und läuft:** `7d80478175`. Am Handy sieht nichts anders aus. Belegte Kriterien sind abgehakt; offen bleibt „nicht mehr Code“, es sind die angenommenen 88 Zeilen mehr.
+
+**CI zu 288:** Zwei Anläufe. Erst lud ein alter Clickdummy eine gelöschte Datei, das ist behoben; die Clickdummys prüfe ich jetzt vor jedem Push mit. Danach war `raster-zwanzig-kacheln` einmal rot (1042 ms statt höchstens 500) und in der Wiederholung grün. **Vermutet** schwankt der Fall mit der Last des Rechners. Wird er noch einmal rot, untersuche ich ihn, statt ihn zu wiederholen.
+
+**Gepusht, CI läuft:** 321, abgeschlossene Arbeit im Backlog. **Danach einzeln:** 324 · 325 · 326 · 327 · Reste und fehlende Tests · 283 mit 307 · 308 · 310 · 285 · 252 mit 291. Alle gebaut, committet und örtlich geprüft. 294 ist in Arbeit.
+
+**252 und 291:** `bilder/291-meine-ansicht.png`. „Meine Ansicht“ hängt an, was am Handy gerade zu sehen ist.
+
+**Reihenfolge wichtig:** Das Restpaket muss vor 291 in der App laufen. Bisher machte ein einziger unbekannter Verweis den ganzen Bestand der Chats unlesbar; ab dem Restpaket fällt nur dieser Verweis weg. Fiele die App nach 291 auf einen Stand davor zurück, wären die Chats sonst nicht lesbar.
+
 ## 320 läuft in der App, 288 gepusht, 285 gebaut (28.12.2026)
 
 **320 ist grün und läuft:** `4d587bf2fd`. Belegte Kriterien sind abgehakt.
