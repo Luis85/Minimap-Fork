@@ -24,7 +24,7 @@ Befund aus der Abnahme des Backlogs. Der Nutzer am 28.12.2026: „Im Beacklog de
 
 - [ ] In „Arbeit“ und „Features“ steht „Team is working“, auf Deutsch „Team arbeitet“. „Chat is working“ kommt im Backlog nicht mehr vor.
   - Prüfung: standard · Komponententest in beiden Sprachen · Nutzer
-- [ ] „Autopilot arbeitet“ und „Wartet auf Autopilot“ bleiben, ebenso „Chat öffnen“ und „Chat beginnen“ im Menü.
+- [x] „Autopilot arbeitet“ und „Wartet auf Autopilot“ bleiben, ebenso „Chat öffnen“ und „Chat beginnen“ im Menü.
   - Prüfung: standard · vorhandene Tests
 
 ## Comments
@@ -33,3 +33,4 @@ Befund aus der Abnahme des Backlogs. Der Nutzer am 28.12.2026: „Im Beacklog de
 - 28.12.2026, Projektleitung: Freigegeben. Geht mit #372 nur mit, wenn dort ohnehin noch ein Push nötig ist, sonst direkt nach dem Merge.
 - 28.12.2026, Umsetzung: Gebaut in beiden Sprachen, Tests zu „Arbeit“ und „Features“ auf Deutsch angepasst und grün. Geht mit dem Push zu 350.
 - 28.12.2026, Projektleitung: Geht jetzt doch in #372 mit, zusammen mit 354 und 355.
+- 28.12.2026, Umsetzung: Mit 354 und 355 gepusht. Das erste Kriterium bleibt offen: Die Tests lesen den deutschen Text, der englische steht nur im Katalog.
