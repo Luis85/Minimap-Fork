@@ -62,6 +62,12 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
     // unter macOS Cmd wie bisher, „Ordner öffnen“ mit Cmd+O.
     const mod = host === 'darwin' ? 'Command' : 'Control'
     expect(own.map((item) => [item.label, item.accelerator])).toEqual([
+      ...(host === 'darwin'
+        ? [
+            ['Über Minimap', undefined],
+            ['Nach Updates suchen …', undefined]
+          ]
+        : []),
       ['Neue Session', `${mod}+N`],
       ['Neue Session mit Optionen …', `${mod}+Shift+N`],
       ['Arbeitsstand mit PR anlegen', `${mod}+Alt+N`],
@@ -120,7 +126,12 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       ['Absturzberichte-Ordner öffnen', undefined],
       ['Entwicklerwerkzeuge öffnen', undefined],
       ['Tastenkürzel', host === 'darwin' ? 'Command+/' : 'F1'],
-      ...(host === 'darwin' ? [] : [['Über Minimap', undefined]]),
+      ...(host === 'darwin'
+        ? []
+        : [
+            ['Über Minimap', undefined],
+            ['Nach Updates suchen …', undefined]
+          ]),
       ['Protokoll-Ordner öffnen', undefined],
       // Abgesicherter Start (erweiterungen/12, Q23).
       ['Ohne Erweiterungen neu starten', undefined]
@@ -128,7 +139,14 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
   })
 
   it('schaltet im Fenster der Startseite ab, was nur in einer Umgebung geht (U14)', () => {
-    const start = items(menuTemplate(host, actions, state('de', { inEnvironment: false }), pageOf))
+    const start = items(
+      menuTemplate(
+        host,
+        actions,
+        state('de', { inEnvironment: false, updates: { automatic: true, prereleases: false } }),
+        pageOf
+      )
+    )
     const off = start.filter((item) => item.enabled === false).map((item) => item.label)
     expect(off).toEqual([
       'Neue Session',
@@ -344,6 +362,9 @@ describe('Wörter, Entwickler-Einträge und Hilfe (Feinschliff 15)', () => {
       'Tastenkürzel',
       '—',
       'Über Minimap',
+      'Nach Updates suchen …',
+      'Automatisch nach Updates suchen',
+      'Vorabversionen einbeziehen',
       '—',
       'Protokoll-Ordner öffnen',
       '—',
@@ -464,8 +485,29 @@ describe('Menü aus dem Befehls-Register (user-interface/05)', () => {
     ).toBe('Command+O')
   })
 
-  it('„Über Minimap“ steht unter macOS nur als Rolle im App-Menü', () => {
-    expect(flat(menuTemplate('darwin', actions, state('de'), pageOf)).some(({ id }) => id === 'about')).toBe(false)
-    expect(flat(menuTemplate('win32', actions, state('de'), pageOf)).some(({ id }) => id === 'about')).toBe(true)
-  })
+  it.each(['darwin', 'linux', 'win32'] as const)(
+    'zeigt Über und Updates einmal nebeneinander, lokal ausgeschaltet (%s)',
+    (host) => {
+      const template = menuTemplate(host, actions, state('de'), pageOf)
+      const menu = template.find(({ role }) => role === (host === 'darwin' ? 'appMenu' : 'help'))!
+      const entries = menu.submenu as MenuItemConstructorOptions[]
+      const index = entries.findIndex(({ id }) => id === 'about')
+      expect(index).toBeGreaterThanOrEqual(0)
+      const ids = ['check-updates', 'update-automatically', 'update-prereleases']
+      expect(entries.slice(index + 1, index + 4).map(({ id }) => id)).toEqual(ids)
+      const local = flat(template).filter(({ id }) => id && ids.includes(id))
+      expect(local.map(({ enabled }) => enabled)).toEqual([false, false, false])
+      const updates = { automatic: true, prereleases: false }
+      const release = flat(menuTemplate(host, actions, state('en', { updates }), pageOf)).filter(
+        ({ id }) => id && ids.includes(id)
+      )
+      expect(release).toMatchObject([
+        { enabled: true, label: 'Check for Updates…' },
+        { enabled: true, type: 'checkbox', checked: true },
+        { enabled: true, type: 'checkbox', checked: false }
+      ])
+      release[0]!.click!(undefined as never, undefined, undefined as never)
+      expect(actions.run).toHaveBeenCalledWith(noPage, 'check-updates')
+    }
+  )
 })

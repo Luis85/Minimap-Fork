@@ -12,6 +12,31 @@ export const dialogs = {
     folderFailed: 'Der Diagnoseordner ließ sich nicht öffnen.',
     crashFolderFailed: 'Der Ordner der Absturzberichte ließ sich nicht öffnen.'
   },
+  updates: {
+    off: 'aus (lokaler Build)',
+    cached: (reason?: string) =>
+      reason ? `Update geladen, noch nicht geprüft: ${reason}` : 'Update geladen, noch nicht geprüft',
+    unchecked: 'noch nicht geprüft',
+    checking: 'Suche nach Updates …',
+    current: 'Minimap ist aktuell.',
+    available: (version: string) => `Update verfügbar: Version ${version}`,
+    downloading: (version: string) => `Version ${version} wird heruntergeladen.`,
+    ready: (version: string) => `Update verfügbar: Version ${version} ist zur Installation bereit.`,
+    failed: (reason: string) => `Update gescheitert: ${reason}`,
+    retry: 'Erneut versuchen',
+    close: 'Schließen',
+    reasons: {
+      offline: 'Keine Internetverbindung',
+      unreachable: 'GitHub nicht erreichbar',
+      'rate-limited': 'Zu viele Anfragen an GitHub',
+      incomplete: 'Download unvollständig',
+      checksum: 'Prüfsumme stimmt nicht überein',
+      invalid: 'Ungültiges Update',
+      install: 'Installation fehlgeschlagen',
+      busy: 'Ein laufender Vorgang blockiert das Update',
+      unknown: 'Unbekannter Fehler'
+    }
+  },
   updateRestart: {
     message: 'Neu starten und aktualisieren',
     processes: (names: string) =>
@@ -23,8 +48,8 @@ export const dialogs = {
   about: {
     message: 'Minimap',
     /** `claude`: die gefundene Version, `null`, wenn keine gefunden wurde. */
-    detail: (minimap: string, electron: string, claude: string | null) =>
-      `Version ${minimap}\nElectron ${electron}\nClaude Code ${claude ?? 'nicht gefunden'}`,
+    detail: (minimap: string, electron: string, claude: string | null, updates: string) =>
+      `Version ${minimap}\nElectron ${electron}\nClaude Code ${claude ?? 'nicht gefunden'}\nUpdates: ${updates}`,
     logFolderFailed: 'Der Protokoll-Ordner ließ sich nicht öffnen.'
   },
   appStart: {

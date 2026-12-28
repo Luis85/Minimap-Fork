@@ -12,6 +12,31 @@ export const dialogs: DialogsMessages = {
     folderFailed: 'Could not open the diagnostics folder.',
     crashFolderFailed: 'Could not open the crash reports folder.'
   },
+  updates: {
+    off: 'off (local build)',
+    cached: (reason) =>
+      reason ? `Update downloaded, not yet verified: ${reason}` : 'Update downloaded, not yet verified',
+    unchecked: 'not checked yet',
+    checking: 'Checking for updates…',
+    current: 'Minimap is up to date.',
+    available: (version) => `Update available: version ${version}`,
+    downloading: (version) => `Downloading version ${version}…`,
+    ready: (version) => `Update available: version ${version} is ready to install.`,
+    failed: (reason) => `Update failed: ${reason}`,
+    retry: 'Try again',
+    close: 'Close',
+    reasons: {
+      offline: 'No internet connection',
+      unreachable: 'GitHub is unreachable',
+      'rate-limited': 'Too many requests to GitHub',
+      incomplete: 'Incomplete download',
+      checksum: 'Checksum mismatch',
+      invalid: 'Invalid update',
+      install: 'Installation failed',
+      busy: 'An active process is blocking the update',
+      unknown: 'Unknown error'
+    }
+  },
   updateRestart: {
     message: 'Restart and update',
     processes: (names) =>
@@ -22,8 +47,8 @@ export const dialogs: DialogsMessages = {
   },
   about: {
     message: 'Minimap',
-    detail: (minimap, electron, claude) =>
-      `Version ${minimap}\nElectron ${electron}\nClaude Code ${claude ?? 'not found'}`,
+    detail: (minimap, electron, claude, updates) =>
+      `Version ${minimap}\nElectron ${electron}\nClaude Code ${claude ?? 'not found'}\nUpdates: ${updates}`,
     logFolderFailed: 'Could not open the log folder.'
   },
   appStart: {

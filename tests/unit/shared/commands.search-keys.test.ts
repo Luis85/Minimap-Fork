@@ -41,10 +41,13 @@ describe('Mod+K im Register (suche/02, Q13)', () => {
     expect(uiCommands['app-search'].title(en)).toBe('Search')
   })
 
-  it('aus der Suche ausführbar ist jeder Befehl des Menüs außer Untermenü und Häkchen (suche/02)', () => {
+  it('aus der Suche ausführbar ist jeder Befehl des Menüs außer Untermenü, Häkchen und Release-Prüfung (suche/02)', () => {
     expect(Object.keys(appMenuCommands).filter((id) => !runnableCommandIds.includes(id as never))).toEqual([
       'auto-save',
-      'language'
+      'language',
+      'check-updates',
+      'update-automatically',
+      'update-prereleases'
     ])
   })
 })
