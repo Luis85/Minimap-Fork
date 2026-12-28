@@ -101,6 +101,24 @@ describe('Karte im Chat', () => {
     expect(document.activeElement).toBe(card(page).element)
   })
 
+  it('sagt statt eines toten Knopfs, dass ein Bericht nicht mehr aufbewahrt ist (remote-control/256)', async () => {
+    const gone = {
+      id: 'weg',
+      title: '',
+      purpose: 'report' as const,
+      project: 'minimap',
+      changedMs: 0,
+      gone: true as const
+    }
+    computer.marks.set(CHAT, { pages: [{ at: 2, page: gone }] })
+    const page = await openChat()
+    expect(card(page).element.tagName).toBe('DIV')
+    expect(card(page).text()).toContain('Nicht mehr aufbewahrt')
+    expect(card(page).text()).not.toContain('Am Rechner öffnen')
+    await tap(card(page))
+    expect(heading(page)).toBe('Projektleitung')
+  })
+
   it('verweist bei allem, was kein Bericht ist, auf den Rechner und öffnet nichts', async () => {
     const quiz = { id: 'q', title: 'Quiz', purpose: 'quiz' as const, project: 'minimap', changedMs: 0 }
     computer.marks.set(CHAT, { pages: [{ at: 2, page: quiz }] })
@@ -378,4 +396,14 @@ it('zeigt die Bitte eines Chats um Berichte und schickt das Ja', async () => {
   expect(page.text()).toContain(subject)
   await click(page, 'Für dieses Projekt erlauben')
   expect(computer.actions()).toMatchObject([{ decision: 'approve', requestId: 'q' }])
+})
+
+it('nennt die Aufbewahrung und den Weg am Rechner, ändert sie aber nicht (remote-control/256)', async () => {
+  computer.pages.list.retention = '90-days'
+  const page = await pairedPage()
+  await openList(page)
+  expect(page.text()).toContain('Aufbewahrung')
+  expect(page.text()).toContain('90 Tage')
+  expect(page.text()).toContain('Ändern am Rechner: Einstellungen, „Entscheidungen“')
+  expect(page.findAll('select')).toHaveLength(0)
 })

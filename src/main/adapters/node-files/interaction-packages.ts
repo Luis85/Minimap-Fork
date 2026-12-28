@@ -211,6 +211,9 @@ export const packageFiles: Pick<InteractionPackages, 'read'> = { read: readCheck
 /** Ein Entwurf heißt wie `randomUUID`; alles andere ist keiner. */
 const DRAFT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
+/** Der Ordner einer Frage; nichts, was aus `folder` hinausführt. */
+const QUESTION_ID = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/
+
 /** Was beim Aufräumen unter `folder` liegt und von der App stammt: Entwürfe und Dateikopien je Gast. */
 const SCRATCH = ['.drafts', '.copies']
 
@@ -273,6 +276,12 @@ function packageDrafts(folder: string, binding: Map<string, Promise<unknown>>): 
       return run
     },
     discard,
+    async forget(interactionId) {
+      if (!QUESTION_ID.test(interactionId)) return
+      const target = join(folder, interactionId)
+      await Promise.all([...binding].filter(([path]) => dirname(path) === target).map(([, run]) => run))
+      await rm(target, { recursive: true, force: true })
+    },
     async sweep(before) {
       for (const scratch of SCRATCH)
         for (const dirent of await entriesOf(join(folder, scratch)))
@@ -317,7 +326,7 @@ export function interactionPackages(folder: string): InteractionPackages & Packa
 /** Die eingefrorenen Stände unter `folder` nur lesen (Ticket 20): kein Stand, keine Dateien. */
 export function frozenSnapshots(folder: string): FrozenSnapshots & FrozenFiles {
   async function root(interactionId: string, version: number): Promise<string | undefined> {
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/.test(interactionId)) return undefined
+    if (!QUESTION_ID.test(interactionId)) return undefined
     return (await existing(join(folder, interactionId, `v${version}`)))?.root
   }
   return {

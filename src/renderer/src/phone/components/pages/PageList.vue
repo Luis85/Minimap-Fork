@@ -11,6 +11,7 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
+import FactRow from '../ui/FactRow.vue'
 import GroupTitle from '../ui/GroupTitle.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import PageAccess from './PageAccess.vue'
@@ -59,6 +60,12 @@ const projects = computed(() =>
             @allow="allow(project.id, $event)"
           />
         </section>
+        <dl v-if="list.retention" class="mx-1 mt-6 mb-0 text-sm">
+          <FactRow :name="t.reports.retention">
+            <span class="block">{{ t.reports.retentionChoice[list.retention] }}</span>
+            <span class="block">{{ t.reports.retentionPlace }}</span>
+          </FactRow>
+        </dl>
       </template>
     </ScreenContent>
   </ScreenView>

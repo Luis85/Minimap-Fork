@@ -20,7 +20,8 @@ import type { Interaction } from '../../shared/interactions/interaction'
 import { defaultPurpose } from '../../shared/interactions/purposes'
 import { CONTENT_TYPES, type CapabilityScope } from '../../shared/interactions/mcp-results'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
-import type { InteractionStore, InteractionStoreReason } from '../ports/interaction-store'
+import type { PageRetention } from '../../shared/interactions/retention'
+import type { GonePage, InteractionStore, InteractionStoreReason } from '../ports/interaction-store'
 import { createBookController } from './book-controller'
 import type { BookKeeping } from './book-keeping'
 
@@ -94,6 +95,7 @@ function storeKeeping(
   store: InteractionStore,
   scope: CapabilityScope,
   touched: Touched,
+  gone: Map<string, readonly GonePage[]>,
   now: () => number
 ): BookKeeping {
   /** Die Ansicht je Interaktion (lokale Auswahl); jeder Schreibschritt nimmt sie mit, keiner setzt sie zurück. */
@@ -111,6 +113,7 @@ function storeKeeping(
       const loaded = store.load(environmentId)
       // Eine ganz unlesbare Datei gilt als leer: Erst das nächste Schreiben sichert sie und nennt den Verlust.
       if ('reason' in loaded) return loaded.reason === 'corrupt' ? [] : undefined
+      gone.set(environmentId, loaded.gone)
       for (const { interaction, view, savedAt } of loaded.interactions) {
         views.set(interaction.id, view)
         if (!touched.has(interaction.id)) touched.set(interaction.id, savedAt)
@@ -170,8 +173,13 @@ export function createStoredController(parts: ControllerParts, store: Interactio
   const touched: Touched = new Map()
   /** Die Zeit einer Antwort ändert sich nie; der Takt wartender Läufe fragt sie oft. */
   const answered = new Map<string, number>()
-  const controller = createBookController(parts, storeKeeping(store, scope, touched, parts.now))
+  const gone = new Map<string, readonly GonePage[]>()
+  const controller = createBookController(parts, storeKeeping(store, scope, touched, gone, parts.now))
   return Object.assign(controller, {
+    /** Was die Frist aus Sessions dieser Umgebung entfernt hat (remote-control/256), Stand des letzten Lesens. */
+    goneOf: (environmentId: string): readonly GonePage[] => gone.get(environmentId) ?? [],
+    tidy: () => store.tidy(),
+    countOutlived: (retention: PageRetention) => store.countOutlived(retention),
     changedAt: (id: string): number | undefined => touched.get(id),
     /** Wann eine Antwort gespeichert wurde (workflow-board/94), aus ihrem Zustellauftrag. */
     answeredAt: ({ id, owner }: Interaction, eventId: string): number | undefined => {

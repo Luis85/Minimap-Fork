@@ -3,21 +3,28 @@
  * Speicher wie im Rahmen, dazu die Wahl, ob Läufe dieses Projekts welche anlegen dürfen.
  */
 import type { ImplOf } from '../../../../shared/capabilities'
-import type { PageAccess, PageGlance } from '../../../../shared/capabilities/agent-pages'
+import type { PageAccess, PageGlance, PageRemains } from '../../../../shared/capabilities/agent-pages'
 import type { AbsolutePath } from '../../../../shared/brands'
 import type { Interaction } from '../../../../shared/interactions/interaction'
 import { quickFrameOf } from '../../../../shared/interactions/quick/read'
 import { pageOf } from '../../../../shared/interactions/custom-page'
 import { withGuestSdk } from '../../../../shared/interactions/guest-bridge'
 import { PACKAGE_FILE_BYTES, packageFileAt } from '../../../../shared/interactions/guest-package'
-import type { InteractionAccess, StoredController } from '../../../interaction-mcp'
+import type { InteractionAccess, PageRetentionControl, StoredController } from '../../../interaction-mcp'
 import type { FrozenFiles } from '../../../ports/interaction-packages'
+import type { GonePage } from '../../../ports/interaction-store'
 
 type Pages = ImplOf<'agent-pages', 'main'>
 
 /** `frozen`: die eingefrorenen Stände; ohne sie zeigt das Handy keine eigene Seite. */
 export function agentPagesOf(
-  controller: Pick<StoredController, 'interactionsOf' | 'versions'>,
+  {
+    controller,
+    retention
+  }: {
+    controller: Pick<StoredController, 'interactionsOf' | 'versions' | 'goneOf'>
+    retention: Pick<PageRetentionControl, 'current'>
+  },
   access: InteractionAccess,
   frozen?: FrozenFiles
 ): Pages {
@@ -50,9 +57,19 @@ export function agentPagesOf(
       savedAt: stored.filter(({ restoredFrom }) => restoredFrom === undefined).map(({ savedAt }) => savedAt)
     }
   }
+  const remainsOf = ({ id, purpose, sessionId, savedAt }: GonePage): PageRemains => ({
+    ...{ id, purpose, savedAt },
+    session: sessionId,
+    createdAt: savedAt[0] ?? 0
+  })
   return {
     list: async ({ root }) => ({
-      value: { access: accessOf(root), pages: controller.interactionsOf(root).map(glanceOf) }
+      value: {
+        access: accessOf(root),
+        pages: controller.interactionsOf(root).map(glanceOf),
+        gone: controller.goneOf(root).map(remainsOf),
+        retention: retention.current()
+      }
     }),
     async read({ root, id }) {
       const interaction = found(root, id)

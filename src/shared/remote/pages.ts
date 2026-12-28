@@ -3,6 +3,7 @@
  * das Handy macht nur antippbar, was `links` nennt, jede andere Nummer oder Adresse bleibt Text.
  */
 import * as v from 'valibot'
+import { PAGE_RETENTIONS } from '../interactions/retention'
 import { reportFrameSchema } from '../interactions/quick/report'
 import { remoteItems } from './index'
 import { remotePageLinks } from './page-link'
@@ -16,7 +17,9 @@ export const remotePageList = v.object({
   /** Die zuletzt geänderte zuerst. */
   rows: v.array(remotePageRow),
   /** Je offenem Projekt, ob seine Chats Berichte anlegen dürfen. */
-  projects: v.array(v.object({ id: v.string(), name: v.string(), access }))
+  projects: v.array(v.object({ id: v.string(), name: v.string(), access })),
+  /** Wie lange der Rechner sie aufbewahrt (remote-control/256); ändern lässt es sich nur dort. */
+  retention: v.optional(v.picklist(PAGE_RETENTIONS))
 })
 export type RemotePageList = v.InferOutput<typeof remotePageList>
 

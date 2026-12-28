@@ -8,6 +8,7 @@
  */
 import * as v from 'valibot'
 import { defineEvents } from '../../contract/events/define-events'
+import { PAGE_RETENTIONS } from '../../interactions/retention'
 import { catalogType, definePlugin } from '../define'
 import type { interactionsMessages } from './messages'
 
@@ -34,7 +35,10 @@ export const interactionsPlugin = definePlugin({
   // Der Skill `minimap-interactions` (Ticket 14, Q49): ausdrücklich einzuschalten, wirkt ab dem nächsten Lauf.
   settings: {
     interactionsDefault: v.optional(v.boolean(), false),
-    interactionsSkill: v.optional(v.boolean(), false)
+    interactionsSkill: v.optional(v.boolean(), false),
+    // Wie lange Seiten bleiben (remote-control/256). Ohne Beschriftung: Die Wahl steht mit ihrer Rückfrage in der Gruppe
+    // „Entscheidungen“ der Einstellungen, nicht in der Liste der Erweiterungen.
+    interactionsRetention: v.optional(v.picklist(PAGE_RETENTIONS), 'session')
   },
   settingLabels: (m) => ({
     interactionsDefault: m.interactionAccess.globalDefault,

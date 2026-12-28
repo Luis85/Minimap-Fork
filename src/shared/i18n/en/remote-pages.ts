@@ -1,4 +1,5 @@
 import type { remotePages as german } from '../de/remote-pages'
+import { retentionChoice } from './page-retention'
 
 export const remotePages: typeof german = {
   title: 'Reports',
@@ -13,6 +14,10 @@ export const remotePages: typeof german = {
   openOne: (kind, title) => `Open ${kind.toLowerCase()}${title ? `: ${title}` : ''}`,
   several: (count) => `Open ${count} reports`,
   all: (count) => `Show all ${count}`,
+  notKept: 'No longer kept',
+  retention: 'Kept for',
+  retentionChoice,
+  retentionPlace: 'Change on the computer: Settings, “Decisions”',
   access: 'Chats may publish reports',
   on: 'Allowed',
   off: 'Off',

@@ -20,9 +20,15 @@ function setup(part: object = {}) {
   const choose = vi.fn((_root: string, choice: string) => Object.assign(state, { choice, active: choice === 'on' }))
   const controller = {
     interactionsOf: (path: string) => (path === '/shop' ? [interaction] : []),
-    versions: () => [{ savedAt: 10 }, { savedAt: 20 }]
+    versions: () => [{ savedAt: 10 }, { savedAt: 20 }],
+    goneOf: (path: string) =>
+      path === '/shop' ? [{ id: 'alt', sessionId: 'chat', purpose: 'report', savedAt: [3, 5] }] : []
   }
-  const parts = [controller, { state: () => state, choose }] as unknown as Parameters<typeof agentPagesOf>
+  const retention = { current: () => '90-days' }
+  const parts = [
+    { controller, retention },
+    { state: () => state, choose }
+  ] as unknown as Parameters<typeof agentPagesOf>
   return { pages: agentPagesOf(...parts), choose }
 }
 
@@ -35,7 +41,10 @@ it('nennt je Seite Chat, Anlage und letzte Fassung', async () => {
         ...[{ id: 'stand', title: 'Stand', purpose: 'report', session: 'chat', createdAt: 10, changedAt: 20 }].map(
           (page) => ({ ...page, revised: true, savedAt: [10, 20] })
         )
-      ]
+      ],
+      // Was die Frist entfernt hat (remote-control/256), ohne Titel.
+      gone: [{ id: 'alt', purpose: 'report', session: 'chat', createdAt: 3, savedAt: [3, 5] }],
+      retention: '90-days'
     }
   })
 })
@@ -88,7 +97,7 @@ describe('eigene Seite zum Ansehen (remote-control/144)', () => {
     )
     const frozen = { has: async (_id: string, version: number) => version === 1, read }
     const controller = { interactionsOf: () => [prototype, asking, interaction], versions: () => [] }
-    const parts = [controller, {}, frozen] as unknown as Parameters<typeof agentPagesOf>
+    const parts = [{ controller }, {}, frozen] as unknown as Parameters<typeof agentPagesOf>
     return { pages: agentPagesOf(...parts), read }
   }
 

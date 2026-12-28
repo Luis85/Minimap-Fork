@@ -7,10 +7,11 @@ import {
   readEnvironment,
   writeEnvironment
 } from '@src/main/adapters/app-data/interaction-records'
+import { DEFAULT_KEEPING } from '@src/main/ports/interaction-store'
 
 const ID = 'i0123456789abcdef0123456789abcdef'
-/** Keine Session gibt es noch: Es gilt nur die Frist. */
-const none = () => false
+/** Keine Session gibt es noch, die Vorgabe der Frist. */
+const none = DEFAULT_KEEPING
 
 describe('interaction-records', () => {
   it('eine neuere Fassung bleibt unberührt, ein Nicht-Objekt gilt als leer', () => {
@@ -48,12 +49,22 @@ describe('interaction-records', () => {
     expect(readEnvironment(document, '/env', 2, none).quarantine).toEqual([
       { kind: 'interaction', key: '', at: 2, data: [1] }
     ])
-    expect(readEnvironment(document, 'toString', 2, none)).toEqual({ records: new Map(), quarantine: [] })
+    expect(readEnvironment(document, 'toString', 2, none)).toEqual({
+      records: new Map(),
+      quarantine: [],
+      gone: [],
+      outlived: []
+    })
   })
 
   it('Verluste der Datei zuerst, Schreiben begrenzt', () => {
     const document = { environments: {}, fileLosses: [1] }
-    const state = { records: new Map(), quarantine: [{ kind: 'job' as const, key: 'k', at: 2, data: 0 }] }
+    const state = {
+      records: new Map(),
+      quarantine: [{ kind: 'job' as const, key: 'k', at: 2, data: 0 }],
+      gone: [],
+      outlived: []
+    }
     expect(lossesOf(document, state)).toEqual([
       { kind: 'file', key: '', at: 1 },
       { kind: 'job', key: 'k', at: 2 }

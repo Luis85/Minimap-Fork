@@ -361,7 +361,7 @@ export function directory(
     abouts: remoteAbouts({
       ...{ sources, targetOf, chatAt, chatsOf, links, sessions, current, now, named: named.ticket },
       pagesOf: async ({ environment, session }) =>
-        (await pages.ofChat(environment, session.id)).map(({ page }) => page),
+        (await pages.ofChat(environment, session.id)).flatMap(({ page }) => (page.gone ? [] : [page])),
       workOf
     }),
     pulls: { waiting: pulls.waiting, sync: pulls.sync, readAtOnce: pulls.readAtOnce, hand: pulls.hand },

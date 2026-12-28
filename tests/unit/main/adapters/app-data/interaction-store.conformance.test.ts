@@ -10,6 +10,8 @@ import { afterEach, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
 import type { AppData } from '@src/main/ports/app-data'
+import type { PageKeeping } from '@src/main/ports/interaction-store'
+import type { PageRetention } from '@src/shared/interactions/retention'
 import { memoryInteractionStore } from '@tests/fakes/interaction-store'
 import { interactionStoreConformance, T0, type StoreHarness } from '@tests/interaction-store/conformance'
 
@@ -18,19 +20,34 @@ afterEach(() => {
   for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true })
 })
 
+/** Was über die Aufbewahrung entscheidet, im Test gestellt. */
+function choices() {
+  let kept = false
+  let retention: PageRetention | undefined = 'session'
+  const removed: string[] = []
+  const keeping: PageKeeping = {
+    lives: () => kept,
+    retention: () => retention,
+    removed: (ids) => void removed.push(...ids)
+  }
+  const controls = {
+    keepSession: (on: boolean) => void (kept = on),
+    keepFor: (value: PageRetention | undefined) => void (retention = value),
+    removed
+  }
+  return { keeping, controls }
+}
+
 interactionStoreConformance('Ersatz im Speicher', (): StoreHarness => {
   let now = T0
-  let kept = false
-  const fake = memoryInteractionStore(
-    () => now,
-    () => kept
-  )
+  const { keeping, controls } = choices()
+  const fake = memoryInteractionStore(() => now, keeping)
   return {
     store: fake.store,
     restart: fake.restart,
     failWrites: fake.fail,
     advance: (ms) => void (now += ms),
-    keepSession: (on) => void (kept = on)
+    ...controls
   }
 })
 
@@ -55,19 +72,13 @@ interactionStoreConformance('Adapter über den App-Daten', (): StoreHarness => {
     }
   }
   let now = T0
-  let kept = false
-  const make = () =>
-    createInteractionStore(
-      appData(),
-      () => now,
-      undefined,
-      () => kept
-    )
+  const { keeping, controls } = choices()
+  const make = () => createInteractionStore(appData(), () => now, undefined, keeping)
   return {
     store: make(),
     restart: make,
     failWrites: (on) => (failing = on),
     advance: (ms) => void (now += ms),
-    keepSession: (on) => void (kept = on)
+    ...controls
   }
 })

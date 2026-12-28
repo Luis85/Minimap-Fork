@@ -463,6 +463,8 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     reviseModel: typeof reviseModel
     deliveries: typeof deliveries
     book(): typeof book
+    /** Liest jede schon gelesene Umgebung neu: Was der Speicher entfernt hat, verlässt das Buch. */
+    reload(): void
     /** Die Interaktionen einer Umgebung, mit den gespeicherten. */
     interactionsOf(environmentId: string): Interaction[]
     /** Meldet jede gespeicherte Änderung einer Interaktion, nach einem Schreibschritt mit dem Stand davor. */
@@ -484,6 +486,9 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     reviseModel,
     deliveries,
     book: () => book,
+    reload() {
+      for (const environmentId of [...restored]) resync(environmentId)
+    },
     interactionsOf(environmentId) {
       restore(environmentId)
       return Object.values(book.interactions)

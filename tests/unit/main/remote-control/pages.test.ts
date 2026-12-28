@@ -159,6 +159,24 @@ describe('Berichte', () => {
     expect(changed).toHaveBeenCalledOnce()
   })
 
+  it('nennt im Chat, was die Frist entfernt hat, ohne Titel, und in der Liste nur die Frist (remote-control/256)', async () => {
+    const { pages, list } = computer()
+    const remains = { id: 'weg', purpose: 'report' as const, session, createdAt: 700_000, savedAt: [700_000, 710_000] }
+    const others = { ...remains, id: 'fremd', session: 'andere' }
+    list.mockResolvedValue({
+      value: { access: 'on', pages: [glance], gone: [remains, others], retention: '30-days' }
+    })
+    const own = await pages.ofChat({ path: root, name: 'shop' }, session)
+    expect(own.map(({ page }) => [page.id, page.gone])).toEqual([
+      ['stand', undefined],
+      ['weg', true]
+    ])
+    expect(own[1]).toMatchObject({ createdAt: 700_000, savedAt: [], page: { title: '' } })
+    const listed = await pages.list()
+    expect(listed.retention).toBe('30-days')
+    expect(listed.rows.map((row) => row.id)).toEqual(['stand'])
+  })
+
   it('fehlt, solange das Projekt zu ist, und meldet sich, wenn es aufgeht', async () => {
     const { pages, emit, open } = computer()
     const project = open.pop()!
