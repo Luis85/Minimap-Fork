@@ -1,9 +1,12 @@
 /** Ein neuer Zustellversuch braucht eine eigene Zustimmung zum Abschalten, selbst in derselben Session. */
 import { expect, it, vi } from 'vitest'
+import { DeliveryEngine } from '@src/main/agent-inbox/delivery-engine'
+import { DeliveryJournal } from '@src/main/agent-inbox/delivery-journal'
 import { createInboxDelivery } from '@src/main/agent-inbox/delivery-service'
+import type { TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { deferred } from '@tests/support/deferred'
-import { fixtureRuntime, message, noReply, snapshot } from './delivery-fixture'
+import { deliveryProgress, fixtureRuntime, message, noReply, snapshot } from './delivery-fixture'
 
 it('die Wiederholung derselben Inbox-Zeile hat eine neue Kennung', async () => {
   const root = absolutePath('/projekt')
@@ -48,5 +51,40 @@ it('die Wiederholung derselben Inbox-Zeile hat eine neue Kennung', async () => {
     second.resolve()
     subscription.dispose()
     await delivery.shutdown()
+  }
+})
+
+it('nach verlorenem Verlauf braucht der neue Zug derselben Zustellung eine neue Zustimmung', async () => {
+  const calls: { input: TurnInput; keys: symbol[] }[] = []
+  const runtime = fixtureRuntime({
+    async *startTurn(input) {
+      calls.push({ input, keys: engine.runningKeys() })
+      if (input.session.kind === 'resume') yield { kind: 'failure', reason: 'session-not-found' }
+      else yield noReply
+    }
+  })
+  const journal = new DeliveryJournal(
+    { lines: [], append: async () => ({ ok: true }), close: async () => {} },
+    () => {}
+  )
+  const { publish, completed } = deliveryProgress()
+  const engine = new DeliveryEngine(absolutePath('/projekt'), journal, runtime, publish)
+  try {
+    await engine.initialize()
+    engine.resume()
+    await engine.observe(snapshot([message(1)]))
+    await completed(0)
+    await engine.observe(snapshot([message(1), message(2)]))
+    await completed(1)
+    expect(calls.map(({ input }) => input.session.kind)).toEqual(['new', 'resume', 'new'])
+    const [, resumed, rebuilt] = calls
+    expect(rebuilt?.input.deliveryId).toBe(resumed?.input.deliveryId)
+    expect(rebuilt?.input.session.id).not.toBe(resumed?.input.session.id)
+    expect(rebuilt?.input.runId).not.toBe(resumed?.input.runId)
+    expect(resumed?.keys).toHaveLength(1)
+    expect(rebuilt?.keys).toHaveLength(1)
+    expect(rebuilt?.keys).not.toEqual(resumed?.keys)
+  } finally {
+    await engine.close()
   }
 })

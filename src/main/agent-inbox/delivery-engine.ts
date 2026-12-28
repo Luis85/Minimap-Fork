@@ -41,7 +41,7 @@ import type { RebuiltTurn, TurnOutcome } from './turn-outcome'
 
 const emptyInput = new DeliveryInput({ baseline: 0, revision: 0, threads: [], profiles: [], diagnostics: [] })
 // Auch ein erneuter Versuch mit derselben Journalzeile ist ein neuer Zug.
-type TrackedTurn = ActiveTurn & { readonly key: symbol }
+type TrackedTurn = ActiveTurn & { key: symbol }
 
 export class DeliveryEngine {
   readonly migrate: ReturnType<typeof createMigration>
@@ -366,7 +366,7 @@ export class DeliveryEngine {
     })
   }
 
-  private async rebuild(turn: ActiveTurn, input: TurnInput): Promise<RebuiltTurn | undefined> {
+  private async rebuild(turn: TrackedTurn, input: TurnInput): Promise<RebuiltTurn | undefined> {
     const rows = this.select.running(turn)
     if (!rows || !this.canRebuild(rows, turn, input)) return undefined
     const items = this.select.refreshed(rows)
@@ -388,6 +388,8 @@ export class DeliveryEngine {
     turn.resumes = false
     turn.members = reservation.slice(0, -1).map(({ row }) => row)
     if (!live()) return undefined
+    // Die neue Session startet einen eigenen Zug, auch wenn Controller und Zustellzeile dieselben bleiben.
+    turn.key = Symbol()
     const timing = { kind: 'new', deadline: input.deadline, template, text: this.runtime.promptText } as const
     return { ...ready, input: prepareTurnInput(this.root, reservation, turn.profile, timing) }
   }
