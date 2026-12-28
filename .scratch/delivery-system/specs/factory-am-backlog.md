@@ -15,7 +15,7 @@ Nutzer, 28.12.2026: „Auf der Remote Control Work Backlog View möchte ich eine
 - **A5** · muss · Nach der Einrichtung schreibt der Nutzer den ersten Auftrag; er geht im Wortlaut an die Inbox des Teams.
 - **A6** · muss · Das Team arbeitet das Backlog der Pull Requests ab. Jeder Eintrag endet gemergt in `main` oder geschlossen mit Grund.
 - **A7** · muss · Das Team hält das Feature Backlog aktuell: Beschreibungen, Status und Spalte der Tickets stimmen mit dem Code in `main` überein.
-- **A8** · muss · Die Factory-Ansicht zeigt den Fortschritt: erledigt, in Arbeit, wartet auf dich, je mit Beleg und Zeitpunkt.
+- **A8** · muss · Die Factory-Ansicht zeigt den Fortschritt: erledigt, in Arbeit, wartet auf dich, je mit Beleg und Zeitpunkt; dazu, was seit dem letzten Besuch gemergt und geschlossen wurde.
 - **A9** · muss · Pausieren hält neue Arbeit an und bricht laufende nicht ab. Der Zustand steht als Wort da; Fortsetzen macht dort weiter.
 - **A10** · muss · Ändern wirkt auf Rollen, Grenzen und Version und zeigt vorher, was sich ändert.
 - **A11** · muss · Das Handy braucht für Einrichten, Pausieren und Ändern ein eigenes erteiltes Recht. Lesen darf jedes gekoppelte Gerät.
@@ -33,13 +33,14 @@ Nutzer, 28.12.2026: „Auf der Remote Control Work Backlog View möchte ich eine
 ## Entscheidungen
 
 - **F1 · Mergen durch das Team** · Nutzer, 28.12.2026 („mach freigabe“ auf die Frage, ob das Team nach diesen Regeln selbst nach `main` mergen darf): Das Team einer Factory mergt nach `main`, wenn die CI grün ist, jemand anderes unabhängig geprüft hat und alle Abnahmekriterien belegt sind. Änderungen an Rechten, Datenformaten und Veröffentlichung legt es dem Nutzer vor. Der Nutzer schaltet das beim Einrichten je Projekt ein. Es gilt für die künftige Factory, nicht für laufende Teams; bis dahin bleibt die Regel in `AGENTS.md` unverändert.
+- **F2 · Schließen durch das Team** · Nutzer, 28.12.2026 („ja“): Tickets schließt das Team, sobald ihre Arbeit nach F1 gemergt und jedes Kriterium belegt ist. Pull Requests ohne Merge schließt es nur, wenn sie nachweislich überholt sind (doppelt oder schon in `main` enthalten), mit Grund; der Branch bleibt erhalten. Alles andere legt es dem Nutzer gesammelt vor. Die Factory-Ansicht nennt, was seit seinem letzten Besuch geschlossen wurde. Gilt wie F1 nur für die künftige Factory.
+- **Hinweis zur Oberfläche** · Session `remote-control`, 28.12.2026: Die obere Zeile des Backlogs wird umgebaut (remote-control/336, 341, 342); bei 320 Pixel ist dort kaum Platz. Der Entwurf nutzt die gemeinsame Stelle für Werkzeuge der Seite aus 336 und geht vor der Abnahme dort zum Gegenlesen.
 
 ## Offene Entscheidungen
 
-1. **Darf das Team Einträge ohne Merge und Tickets selbst schließen?** Heute schließt nur der Nutzer.
-2. **Wo laufen die Sessions des Teams?** In Minimap auf dem gekoppelten Rechner oder in der Cloud.
-3. **Wie verhält sich die Factory zum Autopiloten?** Ersetzt sie ihn im Projekt, oder nutzt sie ihn zum Bauen.
-4. **Was heißt „ändern“ zuerst?** Vorschlag: Grenzen und Zahl der Bauenden, danach Rollen.
+1. **Wo laufen die Sessions des Teams?** In Minimap auf dem gekoppelten Rechner oder in der Cloud.
+2. **Wie verhält sich die Factory zum Autopiloten?** Ersetzt sie ihn im Projekt, oder nutzt sie ihn zum Bauen.
+3. **Was heißt „ändern“ zuerst?** Vorschlag: Grenzen und Zahl der Bauenden, danach Rollen.
 
 ## Vorschlag für den Schnitt
 

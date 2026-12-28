@@ -41,7 +41,7 @@ Planung des Delivery Managers vom 28.12.2026: zuerst D, dann A und B, danach C; 
 
 ## Pläne
 
-- [Factory am Backlog](specs/factory-am-backlog.md): Delivery System vom Handy aus einrichten, beobachten, pausieren und ändern. Entwurf, vier Entscheidungen offen.
+- [Factory am Backlog](specs/factory-am-backlog.md): Delivery System vom Handy aus einrichten, beobachten, pausieren und ändern. Entwurf, in Klärung mit dem Nutzer.
 
 ## Noch nicht umsetzbar
 
