@@ -36,3 +36,4 @@ Einträge (9): `native.saveTransfer`, `native.saveDraft`, `native.saveHistory`, 
 ## Comments
 
 - 2026-12-25 (Art-Director, E278): Letztes Kriterium neu (PLAN79-8). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.
+- 2026-12-28 (Schnitt zu Paket 20): Offen für den Nutzer: E382 lässt den Entwurf auf dem Gerät, A2 zählt Entwürfe zum Fensterprivaten, dieses Ticket macht `native.saveDraft` und `native.saveTransfer` zu Operationen mit `control`. Empfehlung: `native.saveDraft` bleibt fensterprivat und fällt hier heraus. Den neuen Platz baut 110.

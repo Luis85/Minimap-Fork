@@ -8,11 +8,11 @@ stage: refine
 
 **Type:** task
 
-**Blocked by:** 86
+**Blocked by:** 86, 121
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Entscheidungen 30, 49, 50, 90, 341 bis 345
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Entscheidungen 30, 49, 50, 90, 341 bis 345, 371, 379, 383
 
 Der Nutzer hat am 27. Dezember 2026 entschieden, dass Minimap dieses Muster unterstützt und dass Agenten auch an die Session schreiben dürfen, die er gerade ansieht (E341). Bausteine gibt es: die Post zwischen Sessions (`src/main/sessions/mail-*.ts`), Unter-Sessions mit Herkunft (`native-team.ts`) und den Strom der Sessions am Tor (`sessions.watch`). Heute begrenzt die Post eine Session auf zehn Nachrichten und drei Starts in acht Stunden an einzeln freigegebene Ziele. Das reicht für eine Rückfrage, nicht für das Führen mehrerer Sessions. Mit „Orchestrator“ meint das Glossar die Session des Autopiloten an einem Ticket; hier heißt es darum Hauptsession.
 
@@ -41,9 +41,10 @@ Der Nutzer hat am 27. Dezember 2026 entschieden, dass Minimap dieses Muster unte
   - Prüfung: critical · Test: Freigabe durch die Hauptsession wird abgewiesen · manual
 - [ ] Der Nutzer sieht je Hauptsession ihre Sessions mit Status als Wort und hält alle mit einem Klick an. Entzieht er die Freigabe, verfallen wartende Aufträge; laufende laufen zu Ende.
   - Prüfung: critical · Komponententest; Test für Entzug und Anhalten · manual
-- [ ] Endet die Hauptsession oder startet Minimap neu, laufen geführte Sessions weiter und bleiben ihr zugeordnet; niemand startet sie doppelt.
+- [ ] Endet die Arbeit der Hauptsession von selbst oder startet Minimap neu, laufen geführte Sessions weiter und bleiben ihr zugeordnet; niemand startet sie doppelt.
   - Prüfung: critical · Test mit Neustart · manual
 
 ## Comments
 
 - 27.12.2026 · Angelegt nach der Entscheidung des Nutzers (im Chat der Leitung). Die vier offenen Fragen hat er am selben Tag beantwortet (E342 bis E345).
+- 2026-12-28 (Schnitt zu Paket 20): Geführte Sessions sind Kinder (E383): Hält der Nutzer die Hauptsession an, halten sie mit an (121). Nur wenn ihre Arbeit von selbst endet, arbeiten sie zu Ende.
