@@ -53,7 +53,9 @@ async function features(): Promise<VueWrapper> {
   return page
 }
 const text = (row: { text(): string }) => row.text().replace(/\s+/g, ' ')
-const titles = (page: VueWrapper) => page.findAll('.master [data-slot=row-title]').map((row) => row.text())
+/** Ohne den alten Stand, der darüber noch vergeht (354). */
+const titles = (page: VueWrapper) =>
+  page.findAll('.master .scroll:not([aria-hidden]) [data-slot=row-title]').map((row) => row.text())
 const rowOf = (page: VueWrapper, title: string) =>
   page.findAll('.master [data-slot=row]').find((row) => row.get('[data-slot=row-title]').text() === title)!
 /** Der Pfeil davor. */

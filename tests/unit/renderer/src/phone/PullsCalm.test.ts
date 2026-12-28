@@ -17,13 +17,12 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
-  Reflect.deleteProperty(document, 'startViewTransition')
   localStorage.clear()
   sessionStorage.clear()
 })
 
 type Page = Awaited<ReturnType<typeof pairedPage>>
-const titles = (page: Page) => page.findAll('[data-slot=row-title]').map((row) => row.text())
+const titles = (page: Page) => page.findAll('.scroll:not([aria-hidden]) [data-slot=row-title]').map((row) => row.text())
 const sign = (page: Page) => page.get('[aria-label="Abgleichen"]')
 const turns = (page: Page) => sign(page).html().includes('animate-spin')
 /** Antworten auf Fragen nach der Liste dauern so lange. */
@@ -141,18 +140,17 @@ describe('Neuer Stand', () => {
     expect(titles(page)).toContain('Druck')
   })
 
-  it('blendet über, wenn der Browser es kann, und nur bei einem anderen Stand', async () => {
+  it('blendet bei einem anderen Stand über: der alte vergeht darüber, der neue ist gleich bedienbar', async () => {
     const page = await backlog()
-    const start = vi.fn((change: () => Promise<void>) => {
-      const updateCallbackDone = change()
-      return { ready: Promise.reject(new Error('übersprungen')), updateCallbackDone }
-    })
-    Object.assign(document, { startViewTransition: start })
+    const ghost = () => document.querySelector<HTMLElement>('.scroll[aria-hidden=true]')
     await settle(15_000)
-    expect(start).not.toHaveBeenCalled()
+    expect(ghost()).toBeNull()
     arrives()
-    await settle(15_000)
-    expect(start).toHaveBeenCalledOnce()
-    expect(titles(page)).toContain('Import')
+    for (let step = 0; step < 200 && !ghost(); step++) await settle(100)
+    expect(ghost()?.textContent).not.toContain('Import')
+    expect(ghost()?.style.pointerEvents).toBe('none')
+    expect(page.find('.scroll:not([aria-hidden])').text()).toContain('Import')
+    await settle(180)
+    expect(ghost()).toBeNull()
   })
 })

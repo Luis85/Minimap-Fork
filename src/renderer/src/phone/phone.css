@@ -88,14 +88,3 @@
   outline: 2px solid var(--accent);
   outline-offset: -8px;
 }
-
-/* Der weiche Wechsel eines neuen Stands (`fade-over.ts`): kurz, und ein Tipp trifft derweil, was schon da ist. */
-::view-transition {
-  pointer-events: none;
-}
-
-::view-transition-group(root),
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 180ms;
-}

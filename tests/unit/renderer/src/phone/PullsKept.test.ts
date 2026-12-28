@@ -39,7 +39,8 @@ function holdList(): { release(): Promise<void> } {
   }
 }
 type Page = Awaited<ReturnType<typeof pairedPage>>
-const titles = (page: Page) => page.findAll('[data-slot=row-title]').map((row) => row.text())
+/** Ohne den alten Stand, der darüber noch vergeht (354). */
+const titles = (page: Page) => page.findAll('.scroll:not([aria-hidden]) [data-slot=row-title]').map((row) => row.text())
 
 /** Einmal gelesen, dann zehn Minuten später neu geladen; die Antwort lässt auf sich warten. */
 async function reloaded() {

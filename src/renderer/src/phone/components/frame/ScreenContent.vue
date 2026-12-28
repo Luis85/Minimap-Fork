@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Der rollende Inhalt einer Ansicht, das Einzige, was in ihr rollt. */
 import { useTemplateRef } from 'vue'
+import { useCrossFade } from '../../composables/use-cross-fade'
 import { useKeptScroll } from '../../composables/use-kept-scroll'
 import { useSteadyScroll } from '../../composables/use-steady-scroll'
 
@@ -9,6 +10,8 @@ const props = defineProps<{
   chat?: boolean
   /** Ändert es sich, kommt etwas nach: Die Leseposition bleibt. */
   steady?: unknown
+  /** Ändert es sich, blendet der neue Inhalt über den alten. */
+  fresh?: unknown
 }>()
 defineSlots<{ default(): unknown }>()
 const box = useTemplateRef('box')
@@ -16,6 +19,10 @@ const note = useKeptScroll(box, () => props.chat)
 useSteadyScroll(
   () => box.value ?? undefined,
   () => props.steady
+)
+useCrossFade(
+  () => box.value ?? undefined,
+  () => props.fresh
 )
 </script>
 

@@ -31,7 +31,7 @@ import ScreenView from '../frame/ScreenView.vue'
 
 const { navigation, backlog, project, sessions } = usePhone()
 /** Ohne `list` ist die erste noch unterwegs, mit `failed` ließ sie sich nicht lesen. */
-const { list, failed } = backlog
+const { list, failed, arrived } = backlog
 const filter = computed({ get: () => backlog.filter.value, set: backlog.choose })
 const t = useRemoteText()
 const { online, device } = useConnection()
@@ -148,7 +148,7 @@ const elsewhere = computed(
       <PullsTop :chosen="chosen" :elsewhere="elsewhere" :projects="states" :folded="folded" @fold="foldAll" />
       <PullFilters v-if="list?.projects.length" v-model:filter="filter" :rows="all" :waiting="needing" />
     </template>
-    <ScreenContent :steady="list">
+    <ScreenContent :steady="list" :fresh="arrived">
       <template v-if="list">
         <SyncProblems :projects="states" />
         <PullsNone v-if="empty" :why="empty" @clear="showAll" />

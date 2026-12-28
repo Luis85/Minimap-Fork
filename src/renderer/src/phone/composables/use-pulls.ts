@@ -16,7 +16,6 @@ import {
   storeFilter,
   storePulls
 } from '../pulls-store'
-import { fadeOver } from './fade-over'
 import { useCalm } from './use-calm'
 import { useConnection } from './use-connection'
 import { usePastPulls } from './use-past-pulls'
@@ -67,6 +66,8 @@ export function usePulls(wanted: () => boolean, seen: () => boolean = () => fals
   const failed = ref(false)
   /** Eine Abfrage läuft, gleich wer sie wollte. */
   const loading = ref(false)
+  /** Zählt die Antworten, mit denen die Liste anders aussieht. */
+  const arrived = ref(0)
   const calm = useCalm()
   let disposed = false
   let next: ReturnType<typeof setTimeout> | undefined
@@ -85,20 +86,19 @@ export function usePulls(wanted: () => boolean, seen: () => boolean = () => fals
     if (active()) {
       // Ohne Features ist die Ansicht dafür nicht gelesen, die Arbeit schon.
       failed.value = gone || (byFeature && !!read.projects.length && !read.features)
-      if (!gone) await take(read, at)
+      if (!gone) take(read, at)
       next = setTimeout(() => void refresh(), REFRESH_MS)
     }
     running = undefined
     loading.value = false
   }
-  async function take(read: RemotePullList, at: number): Promise<void> {
+  function take(read: RemotePullList, at: number): void {
     // Wer eben wechselte, sieht die Features von vorhin weiter, bis neue da sind.
     const { epics, features } = answer.value?.list ?? {}
     const list = { ...(epics && { epics }), ...(features && { features }), ...read }
-    const show = (): void => void (answer.value = { list, at })
-    if (seen() && answer.value && looksOf(answer.value.list) !== looksOf(list)) await fadeOver(show)
-    else show()
-    if (answer.value) storePulls(answer.value)
+    if (seen() && answer.value && looksOf(answer.value.list) !== looksOf(list)) arrived.value++
+    answer.value = { list, at }
+    storePulls(answer.value)
   }
   function refresh(): Promise<void> {
     clearTimeout(next)
@@ -188,6 +188,7 @@ export function usePulls(wanted: () => boolean, seen: () => boolean = () => fals
     read,
     failed,
     refresh,
+    arrived,
     loading,
     syncing,
     sync,
