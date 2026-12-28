@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 28.12.2026, 00:46 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 28.12.2026, 09:30 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -61,7 +61,7 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-051 | 27.12.2026 | Verbesserung | Kopierknopf wandert in langen Codeblöcken mit | stört | remote-control/247 | übergeben (angenommen, nach Schritt B) |
 | FB-052 | 27.12.2026 | Verbesserung | Mindmap behält beendete und archivierte Sessions, ausgegraut | stört | remote-control/248 | übergeben (angenommen, nach 247 und dem ersten Serverversuch) |
 | FB-053 | 27.12.2026 | Verbesserung | „PR erstellen“ öffnet immer ein vorbefülltes, bearbeitbares Blatt | stört | remote-control/249, 250 | übergeben (beide freigegeben; 249 nach 251, dann 250) |
-| FB-054 | 27.12.2026 | Verbesserung | Wartende Nachrichten gehen nach jedem Ende eines Laufs von selbst ab | stört | remote-control/251 | übergeben (gebaut) |
+| FB-054 | 27.12.2026 | Verbesserung | Wartende Nachrichten gehen nach jedem Ende eines Laufs von selbst ab | stört | remote-control/251 | übergeben (in der App, geht aber oft nicht, siehe FB-120) |
 | FB-055 | 27.12.2026 | Verbesserung | Agent sieht, in welcher Session der Nutzer gerade ist, auch am Handy | Idee | remote-control/252 | übergeben (freigegeben, nach 248) |
 | FB-056 | 27.12.2026 | Verbesserung | Agent schreibt gezielt einer anderen Session | Idee | remote-control/253 | übergeben (freigegeben, nach 252) |
 | FB-057 | 27.12.2026 | Verbesserung | Bericht auch am Ende der Nachricht erreichbar, Karte am Anfang bleibt | stört | remote-control/254 | übergeben (gebaut, CI steht aus) |
@@ -126,7 +126,8 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-116 | 27.12.2026 | Verbesserung | Lieferstand der Tickets in drei Buckets, priorisierbar und farbig | Idee | remote-control/314 | übergeben (angenommen für Etappe 3, zuerst Clickdummy) |
 | FB-117 | 27.12.2026 | Verbesserung | Bestätigtes Konzept für die PR-Ansicht im Backlog | stört | remote-control/315 bis 322 | übergeben (315 bis 321 freigegeben, 322 später) |
 | FB-118 | 27.12.2026 | Verbesserung | Erweitertes Backlog-Konzept: Ansicht „Features“, einfache Sprache, „Alles zuklappen“ | stört | remote-control/323 bis 327 | übergeben (alle freigegeben; 323 in der App) |
-| FB-119 | 28.12.2026 | Verbesserung | Ansicht „Arbeit“: farbiges Zeichen für den Stand der Pipeline in jeder Zeile | stört | remote-control/328 | übergeben (wartet auf Einordnung) |
+| FB-119 | 28.12.2026 | Verbesserung | Ansicht „Arbeit“: farbiges Zeichen für den Stand der Pipeline in jeder Zeile | stört | remote-control/328 | übergeben (freigegeben, nächster Push vor 316) |
+| FB-120 | 28.12.2026 | Bug | Wartende Nachricht wird angehalten statt von selbst gesendet, wenn ein anderer Chat im Ordner arbeitet | blockiert | remote-control/330 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -145,7 +146,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-119:** Kleine Ergänzung zu 315: Der Stand der Prüfungen steht als farbiges Zeichen in jeder Zeile, wenn es einen gibt. Das ändert K4 im Konzept. Die Daten sind schon am Handy. Vorschlag: vor oder mit 316.
+- **FB-120:** Bitte vorziehen, es trifft den Nutzer fast bei jeder wartenden Nachricht. Ursache im Code belegt: Von selbst abgehende Nachrichten gelten als unbeaufsichtigt und bekommen keinen Ordner, in dem schon ein Chat schreibt. **Entscheidung bei dir:** Darf eine hinterlassene Nachricht den Ordner teilen wie „Jetzt senden“? Ich rate zu Ja; ADR 0024 bräuchte dafür einen Nachtrag.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.

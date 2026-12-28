@@ -3,6 +3,7 @@ import type { remoteWaiting as german } from '../de/remote-waiting'
 export const remoteWaiting: typeof german = {
   title: 'Waiting messages',
   queued: 'Waiting',
+  folder: 'Waiting for the working folder',
   paused: 'Paused',
   withdraw: 'Take back',
   count: (count) => (count === 1 ? '1 message waiting' : `${count} messages waiting`),
