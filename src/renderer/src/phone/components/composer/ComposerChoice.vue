@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * Eine Auswahl im Composer: sieht aus wie dessen Knöpfe in der App, öffnet aber die Liste des Handys. Das Auswahlfeld
- * liegt unsichtbar über dem Knopf und trägt den Namen; sichtbar ist nur der gewählte Wert.
+ * Eine Auswahl im Eingabefeld: ein Zeichen, das die Liste des Handys öffnet. Das Auswahlfeld liegt unsichtbar darüber und
+ * nennt Vorlesern Namen und Wert. Als Wort steht der Wert nur da, wenn er von der Vorgabe abweicht (remote-control/283)
+ * und ganz hineinpasst (`use-fitting-words.ts`); hervorgehoben ist er immer.
  */
 import { ChevronDown } from '@lucide/vue'
 import { selectValue } from '../../composer/select-value'
@@ -12,9 +13,9 @@ defineProps<{
   /** Der gewählte Wert als Wort. */
   shown: string
   disabled?: boolean
-  /** Auf schmalen Geräten nur das Zeichen, wie in der App. */
-  compact?: boolean
-  /** Außerhalb des Composers: ein Feld in voller Breite, der Pfeil am Ende. */
+  /** Etwas anderes als die Vorgabe. */
+  differs?: boolean
+  /** Außerhalb des Eingabefelds: ein Feld in voller Breite mit seinem Wert, der Pfeil am Ende. */
   field?: boolean
 }>()
 defineEmits<{ pick: [value: string] }>()
@@ -22,9 +23,9 @@ defineSlots<{ default?(): unknown; icon?(): unknown }>()
 </script>
 
 <template>
-  <span class="choice" :class="{ compact, disabled, field }">
+  <span class="choice" :class="{ differs: differs && !field, disabled, field }">
     <slot name="icon" />
-    <span class="truncate" aria-hidden="true">{{ shown }}</span>
+    <span v-if="field || differs" class="truncate" aria-hidden="true">{{ shown }}</span>
     <ChevronDown v-if="field" class="open" aria-hidden="true" />
     <select :aria-label="label" :value="value" :disabled="disabled" @change="$emit('pick', selectValue($event))">
       <slot />
@@ -43,7 +44,7 @@ defineSlots<{ default?(): unknown; icon?(): unknown }>()
   min-width: 44px;
   height: 44px;
   box-sizing: border-box;
-  padding: 0 6px;
+  padding: 0;
   color: var(--composer-label);
   font-size: var(--text-m);
   border-radius: var(--radius-m);
@@ -87,9 +88,7 @@ select {
   margin-left: auto;
 }
 
-@media (max-width: 380px) {
-  .compact > .truncate {
-    display: none;
-  }
+.choice[data-tight] > .truncate {
+  display: none;
 }
 </style>

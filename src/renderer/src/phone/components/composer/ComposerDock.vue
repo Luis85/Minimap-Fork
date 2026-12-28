@@ -34,16 +34,17 @@ const props = withDefaults(
   { allowed: true, words: undefined, images: undefined }
 )
 defineEmits<{ device: []; send: []; interrupt: [] }>()
-const slots = defineSlots<Partial<Record<Exclude<ComposerAbove, 'target'> | ComposerBelow | 'keys', () => unknown>>>()
+const slots =
+  defineSlots<Partial<Record<ComposerAbove | Exclude<ComposerBelow, 'target'> | 'keys' | 'way', () => unknown>>>()
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
 const place = computed(() => COMPOSER_PLACES[props.at])
 const shown = computed(() => composerWords(props.at, t.value, props.words))
 /** Was hier etwas Neues beginnt oder in die Inbox geht, steht fest, solange es unterwegs ist. */
-const form = computed(() => props.at === 'form' || place.value.above.some((one) => one === 'target'))
+const form = computed(() => props.at === 'form' || place.value.below.some((one) => one === 'target'))
 /** Bei jedem Zeichnen gefragt: Ein Slot kommt oft erst mit der Antwort des Rechners, und das meldet Vue nicht. */
-const above = () => place.value.above.filter((one) => one === 'target' || slots[one])
-const below = () => place.value.below.filter((one) => slots[one])
+const above = () => place.value.above.filter((one) => slots[one])
+const below = () => place.value.below.filter((one) => one === 'target' || slots[one])
 </script>
 
 <template>
@@ -70,14 +71,15 @@ const below = () => place.value.below.filter((one) => slots[one])
       @send="$emit('send')"
       @interrupt="$emit('interrupt')"
     >
-      <template v-if="form || above().length" #place>
-        <template v-for="one in above()" :key="one">
-          <TargetChoice v-if="one === 'target'" :shown="shown.empty" />
-          <slot v-else :name="one" />
-        </template>
+      <template v-if="slots.way" #way><slot name="way" /></template>
+      <template v-if="above().length" #place>
+        <slot v-for="one in above()" :key="one" :name="one" />
       </template>
       <template v-if="form || below().length" #options>
-        <slot v-for="one in below()" :key="one" :name="one" />
+        <template v-for="one in below()" :key="one">
+          <TargetChoice v-if="one === 'target'" />
+          <slot v-else :name="one" />
+        </template>
       </template>
     </PhoneComposer>
   </ScreenDock>

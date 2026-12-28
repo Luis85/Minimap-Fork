@@ -11,6 +11,8 @@ const props = defineProps<{
   /** Leer, solange keines zur Wahl steht. */
   projects: RemoteProject[]
   project: string
+  /** Der Name des in der Seite gewählten Projekts; ohne steht das hier gewählte immer beim Namen. */
+  named?: string | undefined
   /** Ob sich hier ein neuer Worktree anlegen lässt, und einer für eine Idee. */
   worktree?: boolean
   drafts?: boolean
@@ -32,6 +34,7 @@ const pickFolder = (value: string): void =>
     :label="t.project"
     :value="project"
     :shown="projectName"
+    :differs="projectName !== named"
     @pick="$emit('choose', $event)"
   >
     <template #icon><Folder aria-hidden="true" /></template>
@@ -42,6 +45,7 @@ const pickFolder = (value: string): void =>
     :label="t.folder"
     :value="folder"
     :shown="folder === 'main' ? mainWord : t.folders[folder]"
+    :differs="folder !== 'idea'"
     @pick="pickFolder"
   >
     <template #icon><GitBranch aria-hidden="true" /></template>

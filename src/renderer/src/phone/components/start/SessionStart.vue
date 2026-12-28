@@ -28,14 +28,29 @@ const emit = defineEmits<{ start: [order: Omit<RemoteStart, 'request'>] }>()
 const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
 const { navigation } = usePhone()
-const { allowed, offer, failed, hint, load, choice, pick, shown, crowded, among, homeless, ready, order, images } =
-  useStartForm({
-    form: props.pull?.id ?? '',
-    fixed: props.pull?.project,
-    named: props.named,
-    starting: () => props.starting,
-    prompt
-  })
+const {
+  allowed,
+  offer,
+  failed,
+  hint,
+  load,
+  choice,
+  differs,
+  pick,
+  shown,
+  crowded,
+  among,
+  homeless,
+  ready,
+  order,
+  images
+} = useStartForm({
+  form: props.pull?.id ?? '',
+  fixed: props.pull?.project,
+  named: props.named,
+  starting: () => props.starting,
+  prompt
+})
 const words = computed(() => (!props.pull && among.value ? { empty: t.value.newChatIn(among.value) } : undefined))
 function submit(): void {
   const wanted = order()
@@ -75,7 +90,9 @@ function submit(): void {
       @update:model-value="prompt = $event"
       @send="submit"
     >
-      <template v-if="shown" #start><StartOptions :offer="shown" :choice="choice" @pick="pick" /></template>
+      <template v-if="shown" #start
+        ><StartOptions :offer="shown" :choice="choice" :differs="differs" @pick="pick"
+      /></template>
     </ComposerDock>
   </template>
 </template>

@@ -6,10 +6,10 @@ import type { remoteText } from '../../../../shared/i18n/remote'
 
 type Text = ReturnType<typeof remoteText>
 type Word = (text: Text) => string
-/** Über dem Text: wohin und wofür. `target`: der Weg zu einer laufenden Session. */
-export type ComposerAbove = 'target' | 'project' | 'contact' | 'folder' | 'spot' | 'later'
-/** Unter dem Text: womit. */
-export type ComposerBelow = 'start' | 'access' | 'pull' | 'deny' | 'type'
+/** Über dem Text: wo und wofür. */
+export type ComposerAbove = 'folder' | 'spot' | 'later'
+/** Unter dem Text: wohin und womit, als Zeichen (remote-control/283). `target`: der Weg zu einer laufenden Session. */
+export type ComposerBelow = 'target' | 'project' | 'contact' | 'start' | 'access' | 'pull' | 'deny' | 'type'
 
 interface ComposerPlace {
   /** Ein neuer Chat, eine neue Unterhaltung, der Agent einer Unterhaltung, die Session selbst oder ihre offene Frage. */
@@ -47,10 +47,11 @@ const start = {
   button: 'arrow',
   files: true,
   rests: true,
-  below: ['start'],
+  above: [],
+  below: ['target', 'start'],
   draft: same
 } as const
-const talk = { to: 'agent', button: 'arrow', files: false, rests: true, below: [] } as const
+const talk = { to: 'agent', button: 'arrow', files: false, rests: true, above: [] } as const
 const chat = {
   to: 'session',
   name: message,
@@ -63,20 +64,20 @@ const chat = {
 const terminal = { to: 'session', files: false, rests: false, above: [], below: ['type'], draft: same } as const
 
 export const COMPOSER_PLACES = {
-  list: { ...start, empty: (text) => text.newChat, above: ['target'], draft: () => '' },
-  pull: { ...start, empty: (text) => text.newSession, above: ['target'] },
-  'pull-question': { ...start, name: own, empty: own, button: reply, above: ['target'] },
-  form: { ...start, empty: message, rests: false, above: ['folder'] },
+  list: { ...start, empty: (text) => text.newChat, draft: () => '' },
+  pull: { ...start, empty: (text) => text.newSession },
+  'pull-question': { ...start, name: own, empty: own, button: reply },
+  form: { ...start, empty: message, rests: false, above: ['folder'], below: ['start'] },
   letter: {
     ...talk,
     to: 'talk',
     name: order,
     empty: (text) => text.inbox.begin,
-    above: ['target', 'project', 'contact'],
+    below: ['target', 'project', 'contact'],
     draft: () => 'inbox'
   },
-  talk: { ...talk, name: message, empty: message, above: ['target', 'contact'], draft: same },
-  'talk-question': { ...talk, name: reply, empty: reply, above: ['target'], draft: answerKey },
+  talk: { ...talk, name: message, empty: message, below: ['target', 'contact'], draft: same },
+  'talk-question': { ...talk, name: reply, empty: reply, below: ['target'], draft: answerKey },
   chat: { ...chat, above: ['later'], below: ['access', 'pull'] },
   branch: { ...chat, to: 'chat', empty: thought, button: branch, above: ['spot'], below: ['access'] },
   linked: { ...chat, above: [], below: [] },

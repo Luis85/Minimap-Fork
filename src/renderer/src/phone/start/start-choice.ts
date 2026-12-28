@@ -55,6 +55,23 @@ export function chosen(offer: RemoteOffer, wanted: Partial<StartChoice> = {}, bo
   }
 }
 
+/** Worin die Wahl von dem abweicht, womit das Formular ohne sie begönne. */
+export interface Deviations {
+  model: boolean
+  effort: boolean
+  profile: boolean
+}
+/** Ein anderes Modell bringt seinen Aufwand mit: Der weicht erst ab, wenn ihn jemand anders wählt. */
+export function deviations(offer: RemoteOffer, choice: StartChoice, usual: StartChoice | undefined): Deviations {
+  if (!usual) return { model: true, effort: false, profile: false }
+  const { provider, model } = choice
+  return {
+    model: provider !== usual.provider || model !== usual.model,
+    effort: choice.effort !== chosen(offer, { ...usual, provider, model })?.effort,
+    profile: choice.profile !== usual.profile
+  }
+}
+
 /** Das Angebot für eine Idee: Ihr Agent schreibt Plan und Tickets, ein Anbieter, der nur lesen darf, hilft ihr nicht. */
 export const writing = (offer: RemoteOffer): RemoteOffer => ({
   ...offer,

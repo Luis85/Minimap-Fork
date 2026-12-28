@@ -5,7 +5,7 @@
  */
 import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
-import { Merge } from '@lucide/vue'
+import { Merge, MessageCircle } from '@lucide/vue'
 import type { RemoteRow } from '../../../../../shared/remote'
 import { MAX_ORIGINS } from '../../../../../shared/sessions/native-branch'
 import type { StartProblem } from '../../api/starts'
@@ -13,6 +13,7 @@ import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
 import type { useTreeStart } from '../../composables/use-tree-start'
 import ComposerDock from '../composer/ComposerDock.vue'
+import WayButton from '../composer/WayButton.vue'
 import { mindmap, NODE } from '../../sessions/mindmap'
 import { nodesOf, pathTo, treeOf } from '../../sessions/tree'
 import BranchSpot from './BranchSpot.vue'
@@ -162,6 +163,9 @@ const field = computed(() => {
         :locked="locked"
         @send="submit"
       >
+        <template v-if="!picking" #way
+          ><WayButton :icon="MessageCircle" :label="t.tree.toChat(session.title)" @click="$emit('open', session)"
+        /></template>
         <template v-if="!picking" #spot><BranchSpot :text="t.tree.after(session.title)" /></template>
       </ComposerDock>
     </template>

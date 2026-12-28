@@ -5,6 +5,7 @@ export const remoteTree: typeof german = {
   open: (count: number): string =>
     count === 0 ? 'Mind map' : `Mind map, ${count === 1 ? '1 branch' : `${count} branches`}`,
   show: (chats) => `Mind map: ${chats} chats`,
+  toChat: (title) => `Back to chat: ${title}`,
   choose: 'Choose a mind map',
   of: (title) => `Branch of “${title}”`,
   under: (title) => `Branches under “${title}”`,

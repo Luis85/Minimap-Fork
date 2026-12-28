@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Das Eingabefeld der Handyseite, überall dasselbe (remote-control/231): in Ruhe eine Kapsel mit einer Zeile, beim
- * Schreiben ein breiterer Kasten mit Ort und Auswahl. Der Knopf zum Anhängen steht immer ganz links. Enter beginnt eine
+ * Schreiben ein breiterer Kasten mit Ort und Auswahl. Der Knopf zum Anhängen steht immer ganz links, daneben der Weg
+ * zwischen Chat und Mindmap (`way`). Enter beginnt eine
  * neue Zeile, gesendet wird mit dem Knopf ganz rechts, danach geht die Bildschirmtastatur zu; im Lauf steht dort
  * „Unterbrechen“, bis jemand im Feld etwas schreibt. Ohne Auswahl (`options`) bleibt es einzeilig.
  */
@@ -12,6 +13,7 @@ import { currentLocale } from '../../../composables/use-i18n'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useImageNote } from '../../composables/use-image-note'
 import { useAttach } from '../../composables/use-attach'
+import { useFittingWords } from '../../composables/use-fitting-words'
 import { useGrowth } from '../../composables/use-growth'
 import type { ImageInput } from '../../composables/use-images'
 import { usePressed } from '../../composables/use-asked'
@@ -48,7 +50,7 @@ const props = defineProps<{
   imagesWait?: boolean
 }>()
 const emit = defineEmits<{ send: []; interrupt: [] }>()
-const slots = defineSlots<{ place?(): unknown; options?(): unknown }>()
+const slots = defineSlots<{ way?(): unknown; place?(): unknown; options?(): unknown }>()
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
 const field = useTemplateRef('field')
@@ -92,6 +94,7 @@ const ready = computed(() => {
 })
 const open = computed(() => !props.rests || active.value || !!text.value || attached.value || !!props.images?.reading)
 useGrowth(box, line, () => open.value)
+useFittingWords(box)
 const hint = computed(() => (attached.value ? t.value.images.ask : props.placeholder))
 const name = computed(() => props.action ?? t.value.send)
 const length = computed(() => {
@@ -196,6 +199,7 @@ onMounted(() => {
     >
       <Plus aria-hidden="true" />
     </button>
+    <div v-if="slots.way" class="beside"><slot name="way" /></div>
     <AttachMenu
       v-if="menu"
       :anchor="menu.anchor"
@@ -255,8 +259,8 @@ onMounted(() => {
   display: grid;
   flex: 1 1 100%;
   grid-template:
-    'notes notes notes notes' auto
-    'add text options go' auto / auto minmax(0, 1fr) auto auto;
+    'notes notes notes notes notes' auto
+    'add beside text options go' auto / auto auto minmax(0, 1fr) auto auto;
   align-content: end;
   align-items: end;
   box-sizing: border-box;
@@ -277,10 +281,10 @@ onMounted(() => {
 
 .open:not(.single) {
   grid-template:
-    'notes notes notes notes' auto
-    'place place place place' auto
-    'text text text text' auto
-    'add options options go' auto / auto minmax(0, 1fr) auto auto;
+    'notes notes notes notes notes' auto
+    'place place place place place' auto
+    'text text text text text' auto
+    'add beside options options go' auto / auto auto minmax(0, 1fr) auto auto;
 }
 
 /* Beim Tippen genügt die Schreibmarke; wer mit der Tab-Taste kommt, sieht das Feld deutlich. */
@@ -348,6 +352,10 @@ textarea::placeholder {
   grid-area: add;
 }
 
+.beside {
+  grid-area: beside;
+}
+
 .go {
   grid-area: go;
 }
@@ -355,7 +363,7 @@ textarea::placeholder {
 .options {
   display: flex;
   grid-area: options;
-  gap: 4px;
+  gap: 2px;
   align-items: center;
   min-width: 0;
 }

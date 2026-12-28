@@ -5,6 +5,7 @@ export const remoteTree = {
     count === 0 ? 'Mindmap' : `Mindmap, ${count === 1 ? '1 Zweig' : `${count} Zweige`}`,
   /** Der Knopf im Kopf; er steht nur da, wenn es mehrere sind. */
   show: (chats: number): string => `Mindmap: ${chats} Chats`,
+  toChat: (title: string): string => `Zurück zum Chat: ${title}`,
   choose: 'Mindmap wählen',
   of: (title: string): string => `Zweig von „${title}“`,
   under: (title: string): string => `Zweige unter „${title}“`,

@@ -1,13 +1,18 @@
 <script setup lang="ts">
 /** Die Berechtigungen, mit denen eine neue Session beginnt. */
-import { ShieldCheck } from '@lucide/vue'
 import { computed } from 'vue'
 import type { RemoteProvider } from '../../../../../shared/remote'
 import { useMessages } from '../../../composables/use-i18n'
+import AccessIcon from '../composer/AccessIcon.vue'
 import ComposerChoice from '../composer/ComposerChoice.vue'
 import type { StartChoice } from '../../start/start-choice'
 
-const props = defineProps<{ provider: RemoteProvider; choice: StartChoice; compact?: boolean; field?: boolean }>()
+const props = defineProps<{
+  provider: RemoteProvider
+  choice: StartChoice
+  differs?: boolean | undefined
+  field?: boolean
+}>()
 const emit = defineEmits<{ pick: [profile: StartChoice['profile']] }>()
 const messages = useMessages()
 const words = computed(() => ({
@@ -28,11 +33,11 @@ function pick(value: string): void {
     :label="messages.nativeOptions.access"
     :value="choice.profile"
     :shown="words[choice.profile]"
-    :compact="compact"
+    :differs="differs"
     :field="field"
     @pick="pick"
   >
-    <template #icon><ShieldCheck aria-hidden="true" /></template>
+    <template #icon><AccessIcon :profile="choice.profile" /></template>
     <option v-for="profile in provider.profiles" :key="profile" :value="profile">{{ words[profile] }}</option>
   </ComposerChoice>
 </template>
