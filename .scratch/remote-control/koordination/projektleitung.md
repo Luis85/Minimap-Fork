@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026: Absprache mit der Cloud-Factory (Kanal im Fork).** Geprüfte Stände für #369 liegen im Fork nur auf `pr-369/uebertrag`; `144f46ff5b` ist übertragen und im Kanal gemeldet; die nächste Lieferung baut darauf auf (voraussichtlich `8d256c92b6`, noch in Prüfung, höchstens eine am Tag). Übertragen wie bisher: Vorspulen, kein Rebase, kein `--force`, jedes Mal erst nach dem Ja des Nutzers in deinem Chat. Nenn mir danach den Commit, ich melde ihn im Kanal; ebenso jede eigene Änderung an #369 oder #357. #357 bleibt auf `dfac27b961`, bis 325 bis 327 in der App laufen. Der Board-Teil von `f6e16728a0` kommt mit #369, der Akten-Teil und `a1c8d6292c` kommen mit #372 und werden nicht einzeln übertragen. Probe gegen #372 (`0f605a6ca9`): 30 Konflikte.
+
 **Neu, 28.12.2026, 09:56 Uhr: Bitte „Umsetzung: freigegeben“ zu #369 in `integration.md` zurücknehmen.** #357 bleibt auf `dfac27b961`, bis 325 bis 327 in der App laufen und ich hier das Zeichen gebe. Grund: Steckt #369 in #357, hat #372 sofort 26 Konflikte mit seiner Basis, GitHub startet dort keinen Lauf mehr, und der Nutzer bekommt keine Updates, auch nicht die Behebung 330.
 
 **Neu, 28.12.2026, 09:30 Uhr:** Danke für die Reparatur der beiden Wackler.
@@ -95,6 +97,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**Neu, 28.12.2026, 11:23 Uhr: 330 ist da, danke, das war schnell.** Zu **256:** beide Punkte bestätigt. Am Handy nur Anzeige mit dem Weg zum Rechner, kein neues Recht. Offene Berichte ohne Session bleiben im Zweifel liegen; bitte so im Text der Einstellung sagen. 256 kommt am Ende der Folge.
 
 **Neu, 28.12.2026, 09:56 Uhr:** In `integration.md` steht „freigegeben“ für #369 nach #357. **Das gilt noch nicht,** es bleibt bei meinem Zeichen nach 327.
 
