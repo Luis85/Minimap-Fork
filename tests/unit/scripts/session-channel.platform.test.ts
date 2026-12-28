@@ -270,7 +270,9 @@ describe('gemeinsame Dokumente', () => {
   it('hält ein Dokument mit Besitzer beim Anhängen in seiner Grenze', async () => {
     await setUpWithFiles()
     const lead = await enter('leitung')
-    await lead.call('dokument', '--name', 'PLAN.md', '--text', 'x'.repeat(39_000))
+    const long = join(root, 'lang.md')
+    writeFileSync(long, 'x'.repeat(39_000))
+    expect((await lead.call('dokument', '--name', 'PLAN.md', '--datei', long)).code).toBe(0)
     const more = await lead.call('dokument', '--name', 'PLAN.md', '--anhaengen', '--text', 'y'.repeat(2000))
     expect(more).toMatchObject({ code: 2, err: expect.stringContaining('voll') })
   })
