@@ -265,6 +265,13 @@ it('erkennt das eigene Programm auch bei verlinktem TMPDIR und schließt fremde 
 })
 
 it.each([
+  ['HttpError: 404 Not Found', 'no-release'],
+  ['Error: HTTP_ERROR_404', 'no-release'],
+  ['HttpError: 503 Service Unavailable', 'unreachable'],
+  ['Error: HTTP_ERROR_503', 'unreachable'],
+  ['Error: Request timed out', 'unreachable'],
+  ['Error: net::ERR_TIMED_OUT', 'unreachable'],
+  ['Error: net::ERR_CONNECTION_TIMED_OUT', 'unreachable'],
   ['Error: net::ERR_INTERNET_DISCONNECTED', 'offline'],
   ['HttpError: 429 Too Many Requests', 'rate-limited'],
   ['HttpError: 429', 'rate-limited'],
@@ -280,6 +287,23 @@ it.each([
     cause +
     '\nXML:\n<entry>HTTP_ERROR_429 ERR_INTERNET_DISCONNECTED</entry>'
   expect(updateFailure({ code, message }, 'unknown')).toBe(reason)
+})
+
+it('unterscheidet eine fehlende stabile Version von einem fehlenden Paket', () => {
+  const code = 'ERR_UPDATER_LATEST_VERSION_NOT_FOUND'
+  const prefix =
+    'Unable to find latest version on GitHub (https://github.com/x/y/releases/latest), please ensure a production release exists: '
+  expect(updateFailure({ code, message: prefix + 'HttpError: 404' }, 'unknown')).toBe('no-release')
+  expect(updateFailure({ code, message: prefix + 'HttpError: 503' }, 'unknown')).toBe('unreachable')
+  expect(updateFailure({ code, message: prefix + 'Error: Request timed out' }, 'unknown')).toBe('unreachable')
+  expect(updateFailure({ code: 'HTTP_ERROR_404', statusCode: 404 }, 'unknown')).toBe('unreachable')
+})
+
+it('wertet Hinweise auf eine fehlende Version und Netzfehler im eingebetteten XML nicht aus', () => {
+  const code = 'ERR_UPDATER_INVALID_RELEASE_FEED'
+  const message =
+    'Cannot parse releases feed: SyntaxError: invalid JSON\r\nXML:\r\n<entry>/releases/latest HttpError: 404 Request timed out</entry>'
+  expect(updateFailure({ code, message }, 'unknown')).toBe('invalid')
 })
 
 it.each([true, false])('merkt die Zielversion nur bei erfolgter Übergabe (%s)', async (accepted) => {
