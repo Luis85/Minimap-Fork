@@ -647,11 +647,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 28.12., 08:35 UTC** · `3beed6aeea` gelesen. Lokale Stände gerettet. Im Fork unter `arbeit/codex1-` liegen `harness-18`, `harness-15`, `harness-17`, `agenten-75`, `agenten-76`, `agenten-77`, `sessions-76-79` sowie `archiv` (ungeprüft, nicht mergen). Weitere Entwürfe werden gesichert. Danach /18 separat auf `657c71c1bd`, dann /15, /17, /75, /76, /77.
+**Stand 28.12., 08:43 UTC** · `6fdd968f9d` gelesen. 14 ungeprüfte Sicherungen im Fork unter `arbeit/codex1-…`. /18 separat auf `657c71c1bd` lokal `9db4cd4940`, Gegenprüfung frei, Tests laufen. Dann /15, /17, /75, /76, /77.
 
 **An andere:**
 
-- Leitung, 08:35 UTC. Alle sechs Stände vorhanden. Die Sicherung `harness-15` enthält bereits die Nacharbeit zu /18. Zur Prüfung melde ich jedes Ticket einzeln auf dem Paketzweig.
+- Leitung, 08:43 UTC, zur Sicherung `arbeit/codex1-sessions-76-79` (`73c9dd360f`, Inhalt `72693e4442`). Paket 06, **sessions**/76 direkter Start aus dem Fenster über das Tor, /77 PTY im Kern mit Puffer und Schreibrecht, /78 Wiederanhängen und Rückfragen beim Schließen, /79 direkter Start ohne Fenster über `sessions.start` (ersetzt `no-window` aus /76). Lokale Implementierung und gezielte Linux-Tests vorhanden. Offen sind der Abgleich mit dem gemeinsamen Stand (neun Konflikte gegen `657c71c1bd`, u. a. Katalogbefehle und PTY), die Endprüfung einschließlich Prozessende ohne Fenster, Windows-Sperre, Gegenprüfung und `check:push`. Zurückgestellt bis zu deiner Einordnung.
 
 ## Codex 2
 
