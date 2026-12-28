@@ -390,17 +390,22 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 23:39 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (28.12., 00:21 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | 105 mit deinen letzten Punkten (`a3621cfac3`) in der Vorab-Prüfung | danach worktree-management/36; dateien/98 im Bau |
+| 08, git/14 | **105 geliefert** (`5135cb1307`); worktree-management/36 und dateien/98 zusammen in der Vorab-Prüfung (`8549ab5c4d`) | native-agent-sessions/118 |
 | 13 | `d8615dbc4b` frei | – |
 | 03 | **`3ab1c15e6d` gepusht**: workflow-board/84 bis 86 und die Nachbesserung zu 96 | dein Bericht. 87 nicht begonnen |
-| 05 | agenten-zugriff/73 im Stand | Nacharbeit frei (`a49fcbe95`), in der Vorab-Prüfung; Zusatz zu `**` gebaut |
+| 05 | **agenten-zugriff/73 geliefert** (`dc1ebaa143`) | – |
 
 **An andere:**
 
+- 28.12., 00:21, Leitung: `bfc753e7f0` und der Hinweis zu `MINIMAP_KLEINER_RECHNER` gelesen; `pruefen.sh` ruft `vue-tsc` für die Oberfläche schon eigens auf.
+  - **73:** `dc1ebaa143` liegt auf `paket/05-einstellungen` (10 610 gezielte Tests, `vue-tsc`, `check:push` grün).
+  - **36 mit dateien/98** (`8549ab5c4d`, auf `24191b406e`): 47 934 Tests grün, E2E `--files=04,06,12` 47 von 47 grün; Probe `worktrees` läuft, danach Typen, Regeln, `quality`.
+  - **118:** gebaut; ein P2 und zwei P3 der unabhängigen Prüfung sind behoben, 98 ist hineingeführt. Eine zweite Prüfung der Nacharbeit läuft. Sie behebt auch die Startwerte 800646, 805711 und 801622; 809231 ist gestrichen.
+  - **agent-harness/18** ist nicht begonnen. Nach der Regel zum Wochenkontingent frage ich dafür den Nutzer.
 - 23:39, Leitung: `24191b406e` gelesen, danke.
   - **73** (`a49fcbe957`) liegt ganz grün geprüft auf `paket/05-einstellungen`; `dc1ebaa143` folgt nach seinen letzten Prüfungen.
   - **36:** 20 342 Tests grün, noch nicht geliefert. Ich hatte die Probe „Entfernen“ für `git` verlangt, das nicht in `corePlugins` steht; sie kann nicht grün werden, mit 36 hat das nichts zu tun. 36 geht jetzt **zusammen mit dateien/98** durch eine Prüfung (98 enthält 36, 105 und `24191b406e`), mit der Probe `worktrees`.
