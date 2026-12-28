@@ -10,7 +10,7 @@ import { sessionIdSchema, type SessionId } from '../../shared/brands'
 import type { SessionEndReason, SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
 import { runningElsewhere, turnOwners } from './session-owners'
-import { mergeRows, storedRows } from './stored-rows'
+import { mergeRows, savedIds, storedRows } from './stored-rows'
 import type { SessionFile } from '../ports/session-file'
 import type { Session } from '../../shared/session'
 import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
@@ -135,7 +135,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     if ((!dirty.size && !compact) || !writable) return
     let removed: SessionRecord[] = []
     let standIns: SessionRecord[] = []
-    let refused: SessionId[] = []
+    let refused: ReturnType<typeof mergeRows>['refused'] = []
     const written = file.update((current) => {
       const value = asObject(current)
       if (current !== undefined && value['format'] !== FORMAT) return undefined
@@ -156,8 +156,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       }
     })
     if (written.ok) {
-      if (refused.length) log.error('sessions.register', `unlesbare Zeile nicht gespeichert: ${refused.join(', ')}`)
-      for (const id of dirty) stored.add(id)
+      for (const id of savedIds(dirty, refused, (text) => log.error('sessions.register', text))) stored.add(id)
       dirty.clear()
       interrupted.clear()
       deleted.clear()

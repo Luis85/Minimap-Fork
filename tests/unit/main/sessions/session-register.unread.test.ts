@@ -361,13 +361,37 @@ describe('eine Zeit mit Nachkommastellen, wie sie die Änderungszeit einer Datei
   })
 })
 
-it('speichert keine Zeile, die sie selbst nicht lesen könnte, und meldet es', async () => {
-  const { file, rows } = setup({})
-  const error = vi.fn()
-  const book = createSessionRegister(file, { error })
-  const { id } = book.start({ ...input, handle: sid('kaputt') })
-  book.change(id, { createdAt: Number.NaN })
-  await settle()
-  expect(rows()).toEqual([])
-  expect(error).toHaveBeenCalledWith('sessions.register', expect.stringContaining(id))
+describe('eine eigene Zeile, die diese Fassung nicht lesen könnte', () => {
+  async function broken(patch: object) {
+    const { file, rows, open } = setup({})
+    const error = vi.fn()
+    const book = createSessionRegister(file, { error })
+    const { id } = book.start({ ...input, handle: sid('kaputt') })
+    const reservation = createSessionOwnership(book).reserve(id, 'test')!
+    book.change(id, { createdAt: Number.NaN, ...patch })
+    await settle()
+    return { id, book, rows, open, error, reservation }
+  }
+
+  it('bleibt nach einem Absturz gesperrt, samt Zaun, und steht im Protokoll', async () => {
+    const { id, rows, open, error } = await broken({})
+    expect(rows()).toMatchObject([{ id, lifecycle: 'unclear', fence: 1, holder: 'core' }])
+    expect(error).toHaveBeenCalledWith('sessions.register', expect.stringContaining(id))
+    const next = open()
+    expect(next.get(id)).toMatchObject({ lifecycle: 'unclear', fence: 1 })
+    expect(createSessionOwnership(next).reserve(id, 'zweiter')).toBeUndefined()
+  })
+
+  it('steht wieder ganz in der Datei, sobald sie lesbar ist', async () => {
+    const { id, book, rows } = await broken({})
+    book.change(id, { createdAt: 5, title: 'Wieder gut' })
+    await settle()
+    expect(rows()).toMatchObject([{ id, title: 'Wieder gut', createdAt: 5, writer: { by: 'test' } }])
+  })
+
+  it('bleibt beendet, wenn die Session beendet ist', async () => {
+    const { id, rows, open } = await broken({ lifecycle: 'ended', reason: 'closed', writer: null })
+    expect(rows()).toMatchObject([{ id, lifecycle: 'ended', reason: 'closed' }])
+    expect(open().get(id)?.lifecycle).toBe('ended')
+  })
 })
