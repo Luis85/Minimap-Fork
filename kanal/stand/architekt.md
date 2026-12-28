@@ -1,1 +1,1 @@
-(2026-12-28 13:46 UTC) Pausiert: Der Nutzer stimmt das weitere Vorgehen mit produkt ab. Session-Dienst ist bestätigt und übergeben, Tor und Katalog noch nicht begonnen. Ich lese weiter mit und beantworte Fragen.
+(2026-12-28 14:04 UTC) updates/02 und 03 gegengelesen, Antwort bei der Leitung. Tor und Katalog ruht bis nach dem ersten Release. Ich lese mit und beantworte Fragen.
