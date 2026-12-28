@@ -1,7 +1,7 @@
 /**
  * Die Aufrufe des Agent SDK, die Sessions auflisten, umbenennen und archivieren. Das SDK liest seinen
- * Konfigurationsordner bei jedem Aufruf aus der Umgebung des Threads: Für das erste Konto läuft es im Hauptprozess, für
- * jedes weitere in einem eigenen Worker (`session-thread.ts`, mehrere-konten/03, R1).
+ * Konfigurationsordner bei jedem Aufruf aus der Umgebung des Threads und öffnet für eine Liste alle Verläufe: Darum läuft
+ * es je Konto in einem eigenen Worker (`session-thread.ts`, mehrere-konten/03, R1; für das erste remote-control/350).
  */
 import { archiveSession, getSessionInfo, listSessions, renameSession } from '@anthropic-ai/claude-agent-sdk'
 import type { SessionId } from '../../../shared/brands'

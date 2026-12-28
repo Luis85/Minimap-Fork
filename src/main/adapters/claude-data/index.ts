@@ -28,7 +28,7 @@ import { watchTranscripts } from './transcripts'
 export type { LocatedSession } from '../../ports/claude-data'
 /** Der Verbrauch je Session (kosten/02) für das Kostenbuch, Port `UsageTranscripts`. */
 export { usageTranscripts } from './usage-reader'
-/** Die Sessions eines weiteren Kontos: das Agent SDK in dessen eigenem Worker (mehrere-konten/03). */
+/** Die Sessions eines Kontos: das Agent SDK in dessen eigenem Worker (mehrere-konten/03). */
 export { accountSessionStore } from './session-thread'
 
 interface ClaudeDataPlaces extends SettingsSources {
