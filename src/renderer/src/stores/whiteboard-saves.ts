@@ -210,11 +210,17 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
       acknowledge()
       // Die Fläche entscheidet über die gezeigte Skizze. Während die Datei entsteht, kann sie selbst schon
       // „Verwerfen“ hören und schließen. Ein neuer Auftrag derselben Zeichnung zählt dann wieder für sich.
-      const shown = surface && store.blank && store.drawingOf(BLANK_PAGE)
+      const visible = () => (surface && store.blank ? store.drawingOf(BLANK_PAGE) : undefined)
+      const shown = visible()
       const before = shown && pending.get(shown)
       // Die neue Datei bestimmt mit, ob die Zeichnung der offenen Fläche noch ungespeichert ist.
       for (const operation of creating) await operation
+      const asked = visible()
       if (surface && !(await surface.confirmLeave())) return false
+      // Während die alte Skizze noch schrieb, kann das Öffnen einer anderen fertig geworden sein.
+      // Deren neue Striche waren nicht Teil der Frage.
+      const now = visible()
+      if (now && now !== asked && isUnsaved(now)) return false
       current.surfaceChecked = true
 
       // Vor dem Warten herausnehmen. Ein neuer Versuch derselben Zeichnung reiht sich dann hinten ein.
