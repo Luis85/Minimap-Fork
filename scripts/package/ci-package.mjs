@@ -15,13 +15,15 @@ import { copyFileSync, mkdirSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { builderArgs, builtPackage, packageFileName, parseCiArgs } from '../lib/ci-package.mjs'
 import { ciFail, npmRun, packageScript, step } from '../lib/ci-steps.mjs'
+import { copyUpdateFiles } from '../lib/update-files.mjs'
 import { verifyPackage } from '../lib/ci-verify.mjs'
 
 const root = resolve(import.meta.dirname, '..', '..')
 const { platform } = process
 const options = parseCiArgs(process.argv.slice(2))
 if ('problem' in options) ciFail(options.problem)
-const args = builderArgs(platform, options.version)
+const release = process.env.MINIMAP_RELEASE_BUILD === 'github'
+const args = builderArgs(platform, options.version, release ? options.sha : undefined)
 if (!args) ciFail(`Für ${platform} baut der Workflow kein Paket.`)
 console.log(`Paket ${options.version} (${options.sha}) für ${platform}`)
 
@@ -36,8 +38,10 @@ const built = builtPackage(readdirSync(join(root, 'dist')), platform, options.ve
 if ('problem' in built) ciFail(built.problem)
 const out = resolve(root, options.out)
 mkdirSync(out, { recursive: true })
-const target = join(out, packageFileName(platform, options.version, options.sha))
+const name = packageFileName(platform, options.version, options.sha)
+const target = join(out, name)
 copyFileSync(join(root, 'dist', built.name), target)
+if (release) copyUpdateFiles(join(root, 'dist'), out, platform, options.version, name)
 console.log(`\nAbgelegt: ${target}`)
 
 await verifyPackage[platform](target)
