@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 324: Eine Arbeit gehört fest zu ihren Features
 
 **What to build:** Für jeden Pull Request steht eindeutig fest, zu welchen Features er gehört.
@@ -24,16 +28,17 @@ Ansicht „Features“ (`prototype/backlog-konzept/features.md`), vom Nutzer am 
 
 ## Abnahmekriterien
 
-- [ ] Vor dem Bau legt die Projektleitung die Regel fest; sie steht hier und in der Dokumentation des Datensatzes.
+- [x] Vor dem Bau legt die Projektleitung die Regel fest; sie steht hier und in der Dokumentation des Datensatzes.
   - Prüfung: critical · review
-- [ ] Dieselbe Eingabe ergibt überall dieselben Features. Unbekannte oder umbenannte Features führen zu keinem Fehler und keiner falschen Zuordnung.
+- [x] Dieselbe Eingabe ergibt überall dieselben Features. Unbekannte oder umbenannte Features führen zu keinem Fehler und keiner falschen Zuordnung.
   - Prüfung: critical · Unit-Test
-- [ ] Bestehende Datensätze ohne das Neue bleiben lesbar und werden nicht still umgeschrieben.
+- [x] Bestehende Datensätze ohne das Neue bleiben lesbar und werden nicht still umgeschrieben.
   - Prüfung: critical · Unit-Test mit alten Datensätzen
-- [ ] Mensch und Agent können die Zuordnung ändern, ohne den Text der Beschreibung anzufassen.
+- [x] Mensch und Agent können die Zuordnung ändern, ohne den Text der Beschreibung anzufassen.
   - Prüfung: standard · Test am Hauptprozess
 
 ## Comments
 
 - 27.12.2026, Feedback: Entscheidung der Projektleitung nötig. Der Vorschlag ist von mir, nicht vom Nutzer.
 - 27.12.2026, Projektleitung: Freigegeben, nach 321. **Regel:** Der Datensatz bekommt ein optionales Feld `features` mit den Namen der Bereichsordner. Beim Anlegen wird es aus den Tickets vorbelegt, danach gilt nur noch, was dort steht. Fehlt das Feld, gelten die Bereiche der verknüpften Tickets. Eine leere Liste heißt „bewusst keinem Feature zugeordnet“. Unbekannte Namen bleiben im Datensatz stehen, zählen aber nicht. Fließtext wird nie gedeutet. Bestehende Datensätze werden nicht umgeschrieben.
+- 28.12.2026, Umsetzung: CI grün auf `31c0bd137e` ([Lauf 52254442607](https://github.com/MichaelKayos/Minimap/actions/runs/52254442607)), läuft in der App. 1: Regel oben und in `docs/projekt-kit.md`. 2: `pull-request-features.test.ts`, `record-features.test.ts`. 3: `records.test.ts`, `pr-record-felder.test.ts`. 4: `actions.test.ts`, `PrDescription.test.ts`. Der erste Lauf war rot: Ohne lesbare Konfiguration des Backlogs fielen alle Zuordnungen weg. Behoben, mit Test.
