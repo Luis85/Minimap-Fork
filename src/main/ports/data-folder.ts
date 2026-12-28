@@ -54,6 +54,9 @@ export type Closed = boolean | typeof CREDENTIAL_FILE
 /** Welche Dateien Zugangsdaten enthalten, wie die Liste es jetzt sagt. */
 export type CredentialNames = (path: string) => boolean
 
+/** Die Antwort zu einer Datei eines Ordners, nach ihrem Namen. */
+export type FileCheck = (name: string) => boolean | Promise<boolean>
+
 /** Woran Pfade ohne Nachsehen gemessen werden. */
 export interface NamesFrom {
   /** Der volle Ordner, ab dem die Pfade zählen. */
@@ -74,6 +77,11 @@ export interface DataFolder {
    * einem Pfad der Liste enthält. Wirft nie.
    */
   credentials(path: string, caller: PathCaller, options?: CredentialOptions): Promise<boolean>
+  /**
+   * `credentials` für die gewöhnlichen Dateien, die eine Auflistung in `folder` nennt: Was am Ordner hängt, sieht es
+   * einmal nach, je Datei vergleicht es nur noch (agenten-zugriff/78). `follow: false`: Der Ordner ist schon aufgelöst.
+   */
+  credentialsIn(folder: string, caller: PathCaller, options?: CredentialOptions): Promise<FileCheck>
   /**
    * Dasselbe allein nach dem Pfad, für viele Dateien und frühere Stände: einmal je Liste geholt, dann ohne Warten. Die
    * Pfade kommen aus Git oder zählen danach noch einzeln: Einen Worktree zwischen `folder` und der Datei sieht es nicht.
@@ -111,15 +119,27 @@ export interface DataFolder {
 }
 
 /** Die Frage der Regel für einen festen Aufrufer, wie ein Port für Dateien sie stellt. */
-export type ClosedAt = (path: string, options?: AccessOptions) => Promise<Closed>
+export interface ClosedAt {
+  (path: string, options?: AccessOptions): Promise<Closed>
+  /** Ob der Inhalt zu ist, für die gewöhnlichen Dateien eines Ordners (`credentialsIn`). Ohne fragt der Port je Datei. */
+  filesIn?: ((folder: string, options?: CredentialOptions) => Promise<FileCheck>) | undefined
+}
 
 /** `ClosedAt` aus der Regel: der Datenordner immer, die Liste der Zugangsdaten nur, wo Inhalt herausgeht. */
-export const closedAt =
-  (rule: Pick<DataFolder, 'closed' | 'credentials'>, caller: PathCaller): ClosedAt =>
-  async (path, { content = false, ...options } = {}) => {
+export function closedAt(
+  rule: Pick<DataFolder, 'closed' | 'credentials'> & Partial<Pick<DataFolder, 'credentialsIn'>>,
+  caller: PathCaller
+): ClosedAt {
+  const closed: ClosedAt = async (path, { content = false, ...options } = {}) => {
     if (await rule.closed(path, caller, options)) return true
     return content && (await rule.credentials(path, caller, options)) ? 'credential-file' : false
   }
+  if (rule.credentialsIn)
+    // Eine gewöhnliche Datei liegt im Datenordner, wenn ihr Ordner es tut.
+    closed.filesIn = async (folder, options) =>
+      (await rule.closed(folder, caller, options)) ? () => true : rule.credentialsIn!(folder, caller, options)
+  return closed
+}
 
 /** Ein Port für Dateien, der seinen Datenordner kennt. Nur Attrappen und einzelne Adapter kommen ohne. */
 export interface KnowsDataFolder {
@@ -137,10 +157,22 @@ export interface KnowsDataFolder {
  * Zwei Regeln hintereinander: Zu ist, was eine sperrt, und der Grund der ersten geht vor. Die erste misst dazu ab
  * `projects`, in derselben Frage: Eine Ausnahme als Pfad gilt ab jedem Projekt, zwei Antworten mit ODER sperrten sie.
  */
-export const bothClosed =
-  (first: ClosedAt | undefined, second: ClosedAt, projects: readonly string[] = []): ClosedAt =>
-  async (path, options = {}) =>
-    (await first?.(path, { ...options, projects: [...(options.projects ?? []), ...projects] })) || second(path, options)
+export function bothClosed(first: ClosedAt | undefined, second: ClosedAt, projects: readonly string[] = []): ClosedAt {
+  const more = <Options extends CredentialOptions>(options: Options): Options => ({
+    ...options,
+    projects: [...(options.projects ?? []), ...projects]
+  })
+  const closed: ClosedAt = async (path, options = {}) => (await first?.(path, more(options))) || second(path, options)
+  if (second.filesIn && (!first || first.filesIn))
+    closed.filesIn = async (folder, options = {}) => {
+      const [one, other] = await Promise.all([
+        first?.filesIn?.(folder, more(options)),
+        second.filesIn?.(folder, options)
+      ])
+      return async (name) => (await one?.(name)) === true || (await other?.(name)) === true
+    }
+  return closed
+}
 
 /**
  * Ein Ausschnitt des Ports (`Pick`, `CoreFields`), der die Regel mitnimmt, muss auch `guarded` mitnehmen: Allein fragte

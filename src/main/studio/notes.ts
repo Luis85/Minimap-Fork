@@ -50,6 +50,13 @@ interface NotesReaderParts {
 
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms))
 
+/** Ist die Datei dieser Rückmeldung jetzt zu? Eine, die fehlt oder gerade nicht lesbar ist, ist es nicht. */
+export async function isShutNote(files: EnvironmentFiles, environment: AbsolutePath, id: string): Promise<boolean> {
+  const entry = noteEntry(id)
+  const read = entry && (await files.readText(environment, entry))
+  return !!read && 'reason' in read && isShutFor(read.reason)
+}
+
 /** Ein Leser je Fenster: Er merkt sich je Datei Stempel und Ergebnis. */
 export function createNotesReader({ files, wait = sleep }: NotesReaderParts) {
   let cache = new Map<string, { stamp: string; read: NoteEntry | NoteProblem }>()

@@ -301,7 +301,7 @@ export async function list(
       const listed = await readDir(path, { link, stamps: options.stamps })
       return withoutClosedStamps(
         door,
-        named === found.target ? [path] : [path, named],
+        { folder: path, named: named === found.target ? undefined : named },
         await withoutClosed(door, path, listed)
       )
     })
