@@ -1,1 +1,1 @@
-(2026-12-28 14:21 UTC) Inkrement D gebaut und geliefert (#8, 6a3f938585), wartet auf unabhängige Prüfung. A, B, C eingeplant, E bis G nach dem Release. Backlog auf delivery-system/v1 (6190a7e5).
+(2026-12-28 14:51 UTC) D gemergt. A (#5, 1ce743e629) und B (#6, be0fb33816) geliefert, warten auf CI und unabhängige Prüfung; zusammen Version 1.1. Danach Umstellung des laufenden Kanals mit dem Nutzer. C folgt, E bis G nach dem Release.
