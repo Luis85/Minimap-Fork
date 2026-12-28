@@ -1,0 +1,104 @@
+/** Lokaler Generic-Provider für den E2E-Test. Nur die im Manifest benannten Pakete sind erreichbar. */
+import { once } from 'node:events'
+import { createReadStream, readFileSync, readdirSync, statSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { join } from 'node:path'
+import { pipeline } from 'node:stream'
+import { parse, stringify } from 'yaml'
+
+function routes(folder, broken) {
+  const files = new Set(
+    readdirSync(folder, { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => entry.name)
+  )
+  const paths = new Map()
+  function add(name) {
+    if (!files.has(name)) throw new Error(`Update-Datei fehlt: ${name}`)
+    const path = join(folder, name)
+    paths.set('/' + name, { path, size: statSync(path).size })
+  }
+  for (const [feed, suffix] of Object.entries({ 'latest.yml': '.exe', 'latest-linux.yml': '.AppImage' })) {
+    if (!files.has(feed)) continue
+    const raw = readFileSync(join(folder, feed))
+    // Gleiche Länge und gültiges Base64, damit erst die Prüfung des Downloads scheitert.
+    const data = parse(raw.toString('utf8'), (key, value) =>
+      broken && key === 'sha512' && typeof value === 'string'
+        ? (value.startsWith('A') ? 'B' : 'A') + value.slice(1)
+        : value
+    )
+    for (const { url } of data.files) {
+      if (!url.endsWith(suffix)) throw new Error(`Falsches Paket in ${feed}`)
+      add(url)
+      if (suffix === '.exe') add(url + '.blockmap')
+    }
+    const bytes = broken ? Buffer.from(stringify(data)) : raw
+    paths.set('/' + feed, { bytes, size: bytes.length })
+  }
+  if (!paths.size) throw new Error('Kein Update-Manifest gefunden')
+  return paths
+}
+
+/** Ein einzelner Bereich je Abruf (useMultipleRangeRequest: false); das Ende zählt mit. */
+function rangeOf(header, size) {
+  if (!header) return { start: 0, end: size - 1 }
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(header)
+  if (!match || (!match[1] && !match[2])) return
+  const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]))
+  const end = match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1
+  if (start <= end) return { start, end }
+}
+
+export async function startFeed() {
+  let count = 0
+  let paths = new Map()
+  const server = createServer((request, response) => {
+    count++
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      response.writeHead(405, { Allow: 'GET, HEAD' }).end()
+      return
+    }
+    const file = paths.get(request.url?.split('?')[0])
+    if (!file) {
+      response.writeHead(404).end()
+      return
+    }
+    const range = rangeOf(request.headers.range, file.size)
+    response.setHeader('Accept-Ranges', 'bytes')
+    response.setHeader('Cache-Control', 'no-store')
+    if (!range) {
+      response.writeHead(416, { 'Content-Range': `bytes */${file.size}` }).end()
+      return
+    }
+    const { start, end } = range
+    if (request.headers.range) {
+      response.statusCode = 206
+      response.setHeader('Content-Range', `bytes ${start}-${end}/${file.size}`)
+    }
+    response.setHeader('Content-Length', end - start + 1)
+    response.setHeader('Content-Type', file.bytes ? 'application/yaml' : 'application/octet-stream')
+    if (request.method === 'HEAD' || !file.size) response.end()
+    else if (file.bytes) response.end(file.bytes.subarray(start, end + 1))
+    else
+      pipeline(createReadStream(file.path, range), response, () => {
+        /* pipeline schließt beide Seiten auch beim Abbruch des Downloads. */
+      })
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const address = server.address()
+  if (!address || typeof address === 'string') throw new Error('Keine lokale Adresse für den Update-Feed')
+  return {
+    url: `http://127.0.0.1:${address.port}/`,
+    serve(folder, broken) {
+      paths = routes(folder, broken)
+    },
+    requests: () => count,
+    async close() {
+      const closed = once(server, 'close')
+      server.close()
+      server.closeAllConnections()
+      await closed
+    }
+  }
+}
