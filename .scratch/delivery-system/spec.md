@@ -25,7 +25,7 @@ Der Kern der operativen Arbeit mit Minimap. Was dazugehört und welche Version g
 
 ## Inkremente
 
-In dieser Reihenfolge. A bis C gehören zusammen in Version 1.1: Sie ändern dieselben Dateien und brauchen einen Schreiber, dafür bekommen die laufenden Sessions nur einmal einen neuen Startprompt.
+Die Buchstaben sind Namen, die Reihenfolge steht unter der Tabelle. A bis C gehören zusammen in Version 1.1: Sie ändern dieselben Dateien und brauchen einen Schreiber, dafür bekommen die laufenden Sessions nur einmal einen neuen Startprompt.
 
 | | Inkrement | Nutzen | Tickets | Wartet auf |
 | --- | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ In dieser Reihenfolge. A bis C gehören zusammen in Version 1.1: Sie ändern die
 | F | Prüfbefehle aus dem Projekt | Schneiden, Bauen und Belegen funktionieren auch in einem anderen Projekt. | 08 | nichts |
 | G | Projekt-Kit im eigenen Repository | Wir benutzen selbst, was wir ausliefern. | 09 | nichts |
 
-Das Release von Minimap geht vor: Bis dahin binden die Inkremente Codex 1 und 2 nicht (Product Manager, 28.12.2026). Keines der Inkremente ändert `src/`.
+Planung des Delivery Managers vom 28.12.2026: zuerst D, dann A und B, danach C; E bis G nach dem ersten Release. Das Release von Minimap geht vor: Bis dahin binden die Inkremente Codex 1 und 2 nicht (Product Manager, 28.12.2026). Keines der Inkremente ändert `src/`.
 
 ## Noch nicht umsetzbar
 
