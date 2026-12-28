@@ -93,6 +93,12 @@ export function useNewSession(
   }
   const carries = ({ images, files, mentions }: Order): boolean =>
     [images, files, mentions].some((list) => list?.length)
+  /** Leert das Formular eines angekommenen Auftrags; die Rückgabe sind die Eingabefelder, deren Anhänge mitgingen. */
+  function leaves(order: Order, of: string | undefined): string[] {
+    // Chat und Mindmap teilen sich ein Formular: Ein Text, der nicht mitging, bleibt stehen.
+    if (of === undefined || drafts.get(of)?.trim() === order.prompt) drafts.delete(form.value)
+    return carries(order) ? placesOf(form.value) : []
+  }
 
   /** `true`: Der Chat hat begonnen. `of`: das Formular, wenn der Auftrag es nicht nennt. */
   async function start(order: Asked, of?: string): Promise<boolean> {
@@ -122,9 +128,7 @@ export function useNewSession(
     if (own !== run) return false
     settle('row' in result ? undefined : result)
     if ('row' in result) {
-      // Chat und Mindmap teilen sich ein Formular: Ein Text, der nicht mitging, bleibt stehen.
-      if (of === undefined || drafts.get(of)?.trim() === wanted.prompt) drafts.delete(form.value)
-      done(result.row, !result.unlinked, carries(wanted) ? placesOf(form.value) : [])
+      done(result.row, !result.unlinked, leaves(wanted, of))
       return true
     }
     if (result.missing) lost(placesOf(form.value), result.missing)

@@ -9,7 +9,7 @@ import { useOverlaysStore } from '../../stores/overlays'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeDecisions } from '../../stores/native-decisions'
 import type { MenuItem } from '../../menus/menu-items'
-import MenuArrow from '../ui/MenuArrow.vue'
+import NativeConsent from './NativeConsent.vue'
 import NativeQuestionInput from './NativeQuestionInput.vue'
 
 const props = defineProps<{ snapshot: NativeSnapshot }>()
@@ -177,25 +177,16 @@ function rejected(decision: string, reason: NativeReason) {
       <button class="button" type="button" :disabled="locked" @click="decide('deny')">
         {{ t.nativeDecision.deny }}
       </button>
-      <div v-if="primary" class="split-button">
-        <button
-          type="button"
-          class="button primary"
-          :class="{ main: wider.length }"
-          :aria-describedby="command ? warningId : undefined"
-          :disabled="primary.disabled"
-          @click="decide(primary.decision)"
-        >
-          {{ consent }}
-        </button>
-        <MenuArrow
-          v-if="wider.length"
-          :items="wider"
-          :label="t.nativeDecision.more"
-          :disabled="locked"
-          :aria-describedby="warningId"
-        />
-      </div>
+      <NativeConsent
+        v-if="primary"
+        :word="consent"
+        :disabled="primary.disabled"
+        :wider="wider"
+        :locked="locked"
+        :warning="warningId"
+        :dangerous="command"
+        @decide="decide(primary.decision)"
+      />
     </div>
   </section>
 </template>

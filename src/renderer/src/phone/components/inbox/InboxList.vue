@@ -1,7 +1,6 @@
 <script setup lang="ts">
 /** Die Inbox: Unterhaltungen mit Agenten, zuerst, was dich braucht. Das Archiv steht nur zur Wahl, wenn etwas darin liegt. */
-import UButton from '@nuxt/ui/components/Button.vue'
-import { Archive, Inbox } from '@lucide/vue'
+import { Archive } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useChosenProject } from '../../composables/use-chosen-project'
 import { usePhone } from '../../composables/use-phone'
@@ -11,10 +10,9 @@ import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import FilterChip from '../ui/FilterChip.vue'
-import NoProject from '../ui/NoProject.vue'
 import LoadingState from '../ui/LoadingState.vue'
-import ViewEmpty from '../ui/ViewEmpty.vue'
 import InboxGroup from './InboxGroup.vue'
+import InboxNone from './InboxNone.vue'
 
 const { navigation, inbox, project } = usePhone()
 const { list, failed } = inbox
@@ -41,7 +39,13 @@ const words = computed(() => ({
 }))
 const projects = computed(() => (list.value?.projects ?? []).filter(({ name }) => name === project.value))
 const unread = computed(() => projects.value.filter(({ contacts }) => !contacts))
-const reachable = computed(() => projects.value.some(({ contacts }) => contacts?.length))
+/** Warum hier nichts steht; ließ sich ein Projekt nicht lesen, sagt das schon die Zeile darüber. */
+const empty = computed(() => {
+  if (groups.value.length) return undefined
+  if (!projects.value.length) return 'closed'
+  if (unread.value.length) return undefined
+  return projects.value.some(({ contacts }) => contacts?.length) ? 'quiet' : 'alone'
+})
 </script>
 
 <template>
@@ -70,16 +74,7 @@ const reachable = computed(() => projects.value.some(({ contacts }) => contacts?
           {{ t.inbox.unread }}
         </p>
         <InboxGroup v-for="group in groups" :key="group.kind" :title="words[group.kind]" :group="group" />
-        <NoProject v-if="!groups.length && !projects.length" />
-        <ViewEmpty
-          v-else-if="!groups.length && !unread.length"
-          :icon="Inbox"
-          :title="reachable ? t.inbox.empty : t.inbox.noAgent"
-        >
-          <UButton v-if="!reachable" color="neutral" variant="outline" @click="navigation.openAgents()">{{
-            t.agents.title
-          }}</UButton>
-        </ViewEmpty>
+        <InboxNone v-if="empty" :why="empty" @agents="navigation.openAgents()" />
       </template>
     </ScreenContent>
   </ScreenView>
