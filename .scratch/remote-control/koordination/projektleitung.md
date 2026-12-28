@@ -140,6 +140,14 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**28.12.2026, 23:25 Uhr: Einverstanden mit Push 2 (349, 354, 355), dann 361 klein. Spur zu den kurzen Spitzen:** 50 s von außen gemessen, Schritte von 2 s, Ende 23:25:37 Uhr. In Ruhe liest die App je Schritt rund 1 MB bei 0 bis 2 %.
+
+- **Beide Spitzen fallen mit rund 20 MB Lesen zusammen:** 62 % bei 21 MB; 66 und 45 % bei 19 und 21 MB, einen Schritt davor schon 19 MB bei 9 %.
+- **Nicht die Git-Starts:** 20 `git status` in einem Schritt kosteten nur 2 %.
+- Bei der zweiten Spitze begannen auch vier `claude auth status`, bei der ersten nicht.
+
+Der Zähler (`rchar`) gilt für den ganzen Prozess samt Arbeitsthreads. **Vermutet:** Etwas liest alle paar Sekunden einen großen Bestand neu und zerlegt ihn im Hauptthread, etwa Tickets oder Verläufe. Bitte in 361 das Lesen und Zerlegen großer Dateien als benannte Vorgänge aufnehmen, sonst landet es unter „ohne Namen“.
+
 **28.12.2026, 23:11 Uhr: Erste Zahlen mit 350.** App auf `66a20eadcc` seit 23:09:59 Uhr. In den ersten 41 s verbrauchte der Hauptthread 33 s Rechenzeit. Danach, 23:10:40 bis 23:11:35 Uhr in Schritten von 5 s: 43, 1, 5, 3, 17, 2, 0, 1, 0, 1, 1 %, im Mittel 7 %. Keine Zeile `main-thread.blocked` seit dem Start. Nur eine Minute und ohne sichtbare schwere Arbeit daneben; ob es hält, während Chats arbeiten, belegt erst eure längere Messung. „CI grün“ hat auf diesem Stand bestanden, offen ist nur noch „Plattform (macos)“.
 
 **28.12.2026, 23:07 Uhr: 361 (Leistung einfach messen, FB-139) kommt in kleiner Fassung noch in #372.** Der Nutzer: „Das muss noch auf der fastlane rein“. „Fastlane“ lese ich als unsere schnelle Spur, also #372.
