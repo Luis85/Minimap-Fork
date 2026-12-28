@@ -105,8 +105,12 @@ describe('Der Rahmen stop (agenten-zugriff/33, ADR 0059)', () => {
     const { door, stop } = stoppable()
     expect(await door(frame({ operation: 'stop' }))).toEqual(refused('unknown-operation'))
     expect(await door(frame({ operation: 'core.stop' }))).toEqual(refused('unknown-operation'))
-    // `workflows.stop` hält einen Lauf an (workflow-board/91), nicht den Kern.
-    expect(AGENT_OPERATIONS.map(({ id }) => id).filter((id) => id.includes('stop'))).toEqual(['workflows.stop'])
+    // `workflows.stop` hält einen Lauf an (workflow-board/91), `core.stop-recording` beendet eine Leistungsaufzeichnung
+    // (remote-control/361), beide nicht den Kern.
+    expect(AGENT_OPERATIONS.map(({ id }) => id).filter((id) => id.includes('stop'))).toEqual([
+      'core.stop-recording',
+      'workflows.stop'
+    ])
     expect(stop).not.toHaveBeenCalled()
   })
 
