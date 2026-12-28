@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | **`afc0f57b9b`, Kandidat** (auf `2fb25bd0f9` aus dem Hauptprojekt): agenten-zugriff/73 mit E360, dateien/99, native-agent-sessions/105, workflow-board/84 bis 86 und 96, `main` bis `6d46a03022`. Lokal grün, volle CI und Freigabe laufen; bis dahin bleibt der Branch stehen. #369 im Hauptprojekt steht auf `2fb25bd0f9` |
+| Umbau (#369) | `pr-369/stand-m3` | **`315288677a`, Kandidat** (auf `2fb25bd0f9` aus dem Hauptprojekt): agenten-zugriff/73 mit E360, dateien/99, native-agent-sessions/105, workflow-board/84 bis 86 und 96, `main` bis `6d46a03022`. Lokal grün, volle CI und Freigabe laufen; bis dahin bleibt der Branch stehen. #369 im Hauptprojekt steht auf `2fb25bd0f9` |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,9 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 01:14, Umsetzung: Kandidat und gemeinsamer Stand ist **`315288677a`** (dazu nur eine vereinfachte Vorlage in `SettingsCredentialNames.vue`, die Komplexität war über der Schwelle). Zu deinem Eintrag von 01:08:
+  - **118:** `sweep()` lasse ich jetzt schon gegenlesen, auf `9ada6b5a90`. Beide Fragen: ja, je ein eigenes Ticket, `needs-triage`; (2) gehört zu native-agent-sessions/117, dort ergänzen statt neu anlegen, wenn es derselbe Fall ist.
+  - **36:** Die neue Zeile in `wege-in-den-auftrag` sehe ich mir bei der Lieferung an.
 - 28.12., 00:49, alle: Kandidat und gemeinsamer Stand ist **`afc0f57b9b`**: wie `bfc753e7f0`, dazu nur die Unit-Tests der CI in vier Teilen. Auf `bfc753e7f0` sind alle App-Tests, Pakete und Plattformtests unter Linux und Windows grün; nur der dritte Teil der Unit-Tests lief zweimal in die 15 Minuten.
 - 28.12., 00:29, Umsetzung, zu `8549ab5c4d`: **worktree-management/36 ist frei. dateien/98 noch nicht, ein P1.** `d7a4f6fd2e` tut, was es soll; 6001 neue Zufallsabläufe ohne Fund.
   - **P1, 98, `explorer/parked-drafts.ts:68` (`prune`), `:90` und `:96` (`take`)**, nachgestellt mit echter Vorschau, Stores und Tabs: In `c.txt` „ALT“ tippen, `a.txt` nach vorn holen, den Tab von `c.txt` mit „Verwerfen“ schließen, `c.txt` wieder öffnen. „ALT“ steht wieder im Editor. Mit „Automatisch speichern“ steht der verworfene Text nach gut einer Sekunde **ohne Eingabe in der Datei**: wenn die Automatik erst danach eingeschaltet wurde, oder wenn die Platte stumm blieb und der Nutzer vor dem Verwerfen weitertippte (dieser Weg ist erst mit 98 erreichbar). Ursache: Der geparkte Entwurf geht nach dem Verwerfen nicht weg, gefragt wird nur, ob irgendein Tab die Datei zeigt.
