@@ -68,13 +68,12 @@ function commit(index: number): void {
 }
 
 /**
- * Der zweite Klick eines Doppelklicks auf „Hinzufügen“ trifft „Entfernen“, das an dieselbe Stelle rückte; er zählt nicht
- * (`detail` zählt die Klicks einer schnellen Folge).
+ * Der zweite und jeder weitere Klick einer schnellen Folge auf „Hinzufügen“ trifft „Entfernen“, das an dieselbe Stelle
+ * rückte; er zählt nicht (`detail` zählt die Klicks einer schnellen Folge).
  */
 function remove(index: number, { detail }: MouseEvent): void {
-  const isDoubleAdd = justAdded && detail > 1
+  if (justAdded && detail > 1) return
   justAdded = false
-  if (isDoubleAdd) return
   emit(
     'save',
     props.names.filter((_name, at) => at !== index)

@@ -1,5 +1,5 @@
 /** „Dateien mit Zugangsdaten“ in den Einstellungen (agenten-zugriff/73, E331): pflegen, prüfen, wiederherstellen. */
-import { flushPromises, type DOMWrapper } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -92,10 +92,11 @@ describe('mehrere Muster nacheinander', () => {
 
   it('ein Doppelklick auf „Hinzufügen“ trägt ein und entfernt nicht gleich wieder', async () => {
     const { field, stored, wrapper } = await shown({ patterns: ['.env'], exceptions: [] })
-    const remove = (name: string): DOMWrapper<Element> => wrapper.get(`button[aria-label="${name} entfernen"]`)
+    const remove = (name: string) => wrapper.get(`button[aria-label="${name} entfernen"]`)
     await field('patterns', 1).setValue('eins/')
     await field('patterns', 1).trigger('change')
     await remove('eins/').trigger('click', { detail: 2 })
+    await remove('eins/').trigger('click', { detail: 3 })
     expect(stored().patterns).toEqual(['.env', 'eins/'])
     // Wer schnell hintereinander entfernt, meint jeden Klick.
     await remove('eins/').trigger('click', { detail: 1 })
