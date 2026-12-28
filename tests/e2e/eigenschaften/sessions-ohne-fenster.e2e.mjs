@@ -3,10 +3,23 @@
 // darum hier und in keinem Job. Gerüst und Grenzen wie in `kern-ohne-fenster.e2e.mjs`; `claude agents` ist das
 // Ersatzteil über `agents.json`. Alle Gründe und Wege prüfen tests/unit/main/quit/held.test.ts und
 // tests/unit/main/app/serve-core.busy.test.ts.
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { canOpenWindows, serveProfile, rootWithoutSandbox } from '../support/serve-terminal.mjs'
 
 const ready = { timeout: 30_000 }
+
+/** @param {number} pid */
+function alive(pid) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ESRCH') return false
+    throw error
+  }
+}
 
 if (!rootWithoutSandbox)
   test('Ein Client startet, liest und beendet einen nativen Chat ohne Fenster', async () => {
@@ -35,6 +48,61 @@ if (!rootWithoutSandbox)
       expect(first.result.seq).toBeGreaterThanOrEqual(sent.sequence)
       expect(await ask('end', '--session', session)).toEqual({ session })
       expect(await ask('get', '--session', session)).toMatchObject({ id: session, lifecycle: 'ended' })
+      expect(await profile.pages()).toBe(0)
+    } finally {
+      await profile.close()
+    }
+  })
+
+// sessions/79, A24: Jeder Aufruf von run ist ein eigener CLI-Prozess. Die PTY meldet selbst
+// jede gestartete Instanz, damit eine zweite, im Register nicht mehr sichtbare PTY ebenfalls auffällt.
+if (!rootWithoutSandbox)
+  test('Zwei Clients starten ohne Fenster nur eine direkte PTY und derselbe Kern beendet sie', async () => {
+    test.setTimeout(120_000)
+    const profile = await serveProfile({ chats: true })
+    try {
+      await profile.grant('control')
+      const terminal = profile.serve({ folders: [profile.root] })
+      await expect.poll(terminal.text, ready).toContain('Kern bereit')
+      const door = await profile.door()
+      /** @param {...string} args */
+      async function ask(...args) {
+        const reply = await profile.run('sessions', ...args, '--json')
+        const answer = JSON.parse(reply.stdout)
+        expect(reply.exitCode === 0, reply.stdout + reply.stderr).toBe(answer.ok)
+        return answer
+      }
+      const start = () =>
+        ask('start', '--kind', 'terminal', '--provider', 'codex', '--prompt', 'Prozesskennung hinterlegen')
+      const replies = await Promise.all([start(), start()])
+      expect(replies).toContainEqual(expect.objectContaining({ ok: false, reason: 'session-busy' }))
+      expect(replies).toContainEqual(expect.objectContaining({ ok: true }))
+      const { session } = replies.find((reply) => reply.ok).result
+      const pids = () =>
+        readFile(join(profile.root, 'direct-agent.pid'), 'utf8').then(
+          (text) => text.trim().split('\n').filter(Boolean).map(Number),
+          () => []
+        )
+      await expect.poll(pids, ready).toHaveLength(1)
+      const [pid] = await pids()
+      if (!pid || pid < 1 || !Number.isSafeInteger(pid)) throw new Error('Ungültige Prozesskennung des Testagenten')
+      expect(alive(pid)).toBe(true)
+      expect(await profile.pages()).toBe(0)
+      expect(await profile.run('serve')).toEqual({ stdout: 'Kern läuft schon\n', stderr: '', exitCode: 0 })
+      await profile.expectOneCore()
+      expect(await profile.door()).toBe(door)
+      expect(terminal.exitCode()).toBeUndefined()
+      expect((await ask('list')).result.sessions).toContainEqual(
+        expect.objectContaining({ id: session, kind: 'terminal', lifecycle: 'detached' })
+      )
+      expect(alive(pid)).toBe(true)
+      expect(await ask('end', '--session', session)).toMatchObject({ ok: true, result: { session } })
+      await expect.poll(() => alive(pid), ready).toBe(false)
+      expect(await ask('get', '--session', session)).toMatchObject({
+        ok: true,
+        result: { id: session, lifecycle: 'ended' }
+      })
+      expect(await pids()).toEqual([pid])
       expect(await profile.pages()).toBe(0)
     } finally {
       await profile.close()
