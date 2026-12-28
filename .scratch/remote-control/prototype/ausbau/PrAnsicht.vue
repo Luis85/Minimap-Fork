@@ -193,7 +193,7 @@ onScopeDispose(() => renderer.close())
         :ready="!offline && !!message"
         @send="submit"
       >
-        <template #options><StartOptions :offer="offer" :choice="choice" @pick="pick" /></template>
+        <template #options><StartOptions :offer="offer" :choice="choice" :differs="undefined" @pick="pick" /></template>
       </PhoneComposer>
     </div>
   </article>
