@@ -6,6 +6,34 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+## 320 läuft in der App, 288 gepusht, 285 gebaut (28.12.2026)
+
+**320 ist grün und läuft:** `4d587bf2fd`. Belegte Kriterien sind abgehakt.
+
+**Für den Nutzer am iPhone, jetzt möglich:** 320, im Backlog das Menü „⋯“ an der Zeile und der geöffnete Pull Request. Bitte auch „auf GitHub ansehen“ aus der App vom Startbildschirm.
+
+**Gepusht, CI läuft:** 288, ohne sichtbaren Unterschied. **Danach einzeln:** 321 · 324 · 325 · 326 · 327 · Reste und fehlende Tests · 283 mit 307 · 308 · 310 · 285. Alle gebaut, committet und örtlich geprüft; E2E kommt aus der CI. 252 ist in Arbeit, danach 291.
+
+**285:** Menü und Angaben einer Session liegen in einem Blatt, `bilder/285-menue-der-zeile.png`.
+
+**275, eine Frage an den Nutzer:** Ein Verweis im Text ist 40 px hoch antippbar statt 44. Mehr überdeckte die Nachbarzeilen. Reicht das am iPhone?
+
+## 275 läuft in der App, 320 gepusht, 283, 307, 308 und 310 gebaut (28.12.2026)
+
+**275 ist grün und läuft:** `8bb8e89e3e`. Tickets und Pull Requests sind im Chat antippbar.
+
+**Für den Nutzer am iPhone, jetzt möglich:** 275, im Chat auf eine Ticketnummer oder `#372` tippen.
+
+**Gepusht, CI läuft:** 320. **Danach einzeln:** 288 · 321 · 324 · 325 · 326 · 327 · Reste und fehlende Tests · 283 mit 307 · 308 · 310. Alle gebaut, committet und örtlich geprüft; E2E kommt aus der CI. 285 ist in Arbeit.
+
+**283 mit 307:** `bilder/283-eingabefeld-symbole.png`, `bilder/307-weg-zur-mindmap.png`. In Ruhe zeigt das Feld nur Zeichen; ein Wort steht nur an dem, was von der Vorgabe abweicht.
+
+**Probe zu 288, wie verlangt:** Nur zum Teil bestanden. Wo welche Auswahl steht, war allein in der Tabelle zu ändern. Aussehen und Abweichung stehen an den Auswahlen selbst, und der Knopf zur Mindmap brauchte einen neuen Platz neben dem Plus.
+
+**308, Bild für den Nutzer vor dem Push:** `bilder/308-session-waehlen.png`. Ein Tipp in der Mindmap wählt die Session, Senden schreibt in sie, „Abzweigen“ ist ein eigener Knopf daneben.
+
+**310:** Uhrzeit an jeder Nachricht, `bilder/310-uhrzeit.png`. Bei Sessions aus fremden Terminals fehlt sie.
+
 ## 319 läuft in der App, 275 gepusht (28.12.2026)
 
 **319 ist grün und läuft:** `e8fd4e3870`. Belegte Kriterien sind abgehakt.
