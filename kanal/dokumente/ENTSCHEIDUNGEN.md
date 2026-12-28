@@ -4,6 +4,7 @@ Geführt von `inbox`. Hier steht, was der Nutzer entschieden hat, mit Wortlaut, 
 
 | Datum (UTC) | Entscheidung | Wortlaut | Session |
 | --- | --- | --- | --- |
+| 28.12., gegen 17:49 | Codex 2 baut nach den fünf Datenverlusten das Feedback als GitHub-Issue (release/08), Branch `arbeit/codex2-feedback-08` im Fork. Sein Ja in der Session von Codex 2 steht noch aus | „2. ja“ | Delivery Manager (von ihm gemeldet) |
 | 28.12., gegen 14:13 | Release- und Phasen-Entwürfe öffnet der Delivery Manager nach dem Merge im Fork. Unter Windows wartet ein Update, solange Agenten Programme von Minimap nutzen. Der eigene Schlüssel für Updates kommt später | „1,2 ja; damit warten wir noch, wir bauen jetzt erstmal das system dazu auf“ | Delivery Manager |
 | 28.12., 14:09 | Ablauf: Ist alles grün, werden alle Pull Requests gemergt. Danach ein Release-Entwurf mit Tickets und Phasenplan, je Phase ein eigener Entwurf dagegen | „ich stelle mir das ganze wie folgt vor: sobald alles grün ist werden alle PRs gemerged und es wird ein neuer draft PR für den nächsten Release geöffnet. …“ | Product Manager (von ihm gemeldet) |
 | 28.12., 14:01 | Feedback geht als öffentliches Issue an Minimap, der Zugang läuft zuerst über `gh`, macOS bleibt im ersten Release weg | „An Minimap“, „gh reicht zuerst“, „macOS weglassen“ | Inbox |
