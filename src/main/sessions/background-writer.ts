@@ -14,7 +14,7 @@ interface PendingWriter {
 }
 
 export interface ManualWriter {
-  reserveManual?: (cwd: AbsolutePath) => Promise<Disposable | undefined>
+  reserveManual?: (cwd: AbsolutePath, canShare?: () => boolean) => Promise<Disposable | undefined>
   holdBackground?: (pending: PendingWriter) => () => void
 }
 

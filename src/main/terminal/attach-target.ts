@@ -6,6 +6,7 @@ import type { SessionId } from '../../shared/brands'
 export interface AttachTarget {
   environment?: import('../../shared/brands').AbsolutePath | undefined
   folderUse?: import('../ports/disposable').Disposable | undefined
+  reservation?: import('./direct-commands').DirectCommand['reservation']
   instanceId?: string | undefined
   model?: string | undefined
   permission?: () => import('../../shared/failure').Failure | undefined

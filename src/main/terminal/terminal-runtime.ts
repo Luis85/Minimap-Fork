@@ -387,6 +387,16 @@ export function openAttachPty(
       ? { agentRun: { sessionId: session.id, provider: command.agentRun } }
       : session.command && { agentSession: session.id })
   })
+  const folderUse = session.reservation?.take()
+  const reservation = session.reservation
+  if (reservation) {
+    let ended = false
+    pty.onExit(() => {
+      ended = true
+      reservation.started(false)
+    })
+    void pty.started.then((ok) => reservation.started(ok && !ended))
+  }
   if (session.discoverSessionId && session.onDiscovered) {
     watchDirectDiscovery(pty, session.id, session.discoverSessionId, session.onDiscovered)
   }
@@ -408,9 +418,9 @@ export function openAttachPty(
       owner,
       connection,
       timings: terminalTimings(pty.started),
+      folderUse: folderUse ?? session.folderUse,
       directWriter: command.startMarker === null,
       ...(session.command && {
-        folderUse: session.folderUse,
         direct: {
           id: sessionId,
           cwd,

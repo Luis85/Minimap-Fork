@@ -1,7 +1,7 @@
 /** Der Grund des Startdiensts erreicht das Fenster beim direkten Start einer CLI mit seinem Wort (cli-aufrufe/53). */
 import { expect, it, vi } from 'vitest'
 import * as v from 'valibot'
-import { startDirect } from '@src/main/ipc/routes/start-direct'
+import { startDirect } from '@src/main/sessions'
 import type { ShellDependencies } from '@src/main/ipc/routes/shell'
 import { createProviderRegistry, createSessionOwnership } from '@src/main/providers'
 import type { NativeReason } from '@src/shared/sessions/native-values'

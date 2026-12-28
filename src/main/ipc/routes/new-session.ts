@@ -205,7 +205,8 @@ function dialogStart(
   root: AbsolutePath,
   page: WindowConnection,
   signal: AbortSignal,
-  input: StartInput
+  input: StartInput,
+  worktree: NewSessionRequest['worktree']
 ): NewSessionDependencies {
   const manual = manualStart(parts, root, page, signal, input.name)
   const provider = input.providerId
@@ -220,16 +221,22 @@ function dialogStart(
       const accepted = await startWindowTerminal(
         parts.operations,
         page,
-        { provider, prompt: input.prompt ?? '', directory: input.folder },
+        {
+          provider,
+          prompt: input.prompt ?? '',
+          directory: worktree?.kind === 'existing' ? worktree.path : input.folder,
+          ...(worktree?.kind === 'new' && { worktree: { base: worktree.base, short: worktree.short } })
+        },
         signal,
         async () => {
           if (!current()) return { reason: 'unavailable' }
           result = await launch().catch((error: unknown) => ({ failure: failureOf(error) }))
-          if ('failure' in result) return { reason: 'unavailable' }
+          if ('failure' in result) return { reason: result.reason ?? 'unavailable' }
           return { ok: true, value: { session: result.sessionId } }
         }
       )
       if (result && ('failure' in result || (accepted && current()))) return result
+      if (result && 'directCommand' in result) result.directCommand.reservation?.dispose()
       return { failure: { kind: 'gone', message: messages().failures.common.launchDenied } }
     }
   }
@@ -303,7 +310,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
         }
         const running = cancels.begin(sender, requestId)
         return startNewSession(
-          dialogStart(dependencies, path, sender, running.signal, input),
+          dialogStart(dependencies, path, sender, running.signal, input, request?.worktree),
           path,
           input,
           sender,

@@ -196,6 +196,7 @@ export type AccessEvent =
       readonly connection: string
     }
   /** Der Bereich des Fensters endet (Schließen, Absturz, Neuladen); `reload`: Es lädt neu, seine Shells bleiben (terminal/48). */
+  | { readonly type: 'direct-expired'; readonly sessionId: SessionId; readonly owner: ConnectionId }
   | { readonly type: 'window-gone'; readonly owner: ConnectionId; readonly reload?: true }
 
 export type AccessOwnEffect =

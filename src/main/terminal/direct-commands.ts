@@ -4,36 +4,47 @@
  * reservierenden Fensters, nach der Kennung seiner Verbindung (architecture/112).
  */
 import type { ConnectionId, SessionId } from '../../shared/brands'
+import type { Disposable } from '../ports/disposable'
+import { RECONNECT_WITHIN_MS } from '../../shared/terminal/terminal-lifecycle'
 import type { TerminalCommand } from '../ports/agent-provider'
 
 export interface DirectCommand {
+  readonly reservation?: Disposable & {
+    current(): boolean
+    take(): Disposable | undefined
+    started(live: boolean): void
+  }
   readonly command: TerminalCommand
   readonly instanceId?: string | undefined
   readonly cwd: string
   readonly discoverSessionId?: ((output?: string) => Promise<SessionId | undefined>) | undefined
 }
 
-export function createDirectCommands() {
-  const entries = new Map<SessionId, DirectCommand & { owner: ConnectionId }>()
+export function createDirectCommands(expire: (id: SessionId, owner: ConnectionId) => void = () => {}) {
+  const entries = new Map<
+    SessionId,
+    { command: DirectCommand; owner: ConnectionId; timer?: ReturnType<typeof setTimeout> }
+  >()
+  function remove(id: SessionId, owner?: ConnectionId) {
+    const entry = entries.get(id)
+    if (!entry || (owner !== undefined && entry.owner !== owner)) return
+    entries.delete(id)
+    clearTimeout(entry.timer)
+    return entry.command
+  }
   return {
-    set(sessionId: SessionId, owner: ConnectionId, entry: DirectCommand): void {
-      entries.set(sessionId, { ...entry, owner })
+    set(id: SessionId, owner: ConnectionId, command: DirectCommand): void {
+      remove(id)?.reservation?.dispose()
+      if (!command.reservation) return void entries.set(id, { command, owner })
+      const timer = setTimeout(() => {
+        remove(id, owner)?.reservation?.dispose()
+        expire(id, owner)
+      }, RECONNECT_WITHIN_MS)
+      entries.set(id, { command, owner, timer })
     },
-    take(sessionId: SessionId, owner: ConnectionId): DirectCommand | undefined {
-      const entry = entries.get(sessionId)
-      if (!entry || entry.owner !== owner) return undefined
-      entries.delete(sessionId)
-      return {
-        command: entry.command,
-        cwd: entry.cwd,
-        ...(entry.instanceId && { instanceId: entry.instanceId }),
-        ...(entry.discoverSessionId && { discoverSessionId: entry.discoverSessionId })
-      }
-    },
+    take: (id: SessionId, owner: ConnectionId) => remove(id, owner),
     clearForOwner(owner: ConnectionId): void {
-      for (const [sessionId, entry] of entries) {
-        if (entry.owner === owner) entries.delete(sessionId)
-      }
+      for (const id of entries.keys()) remove(id, owner)?.reservation?.dispose()
     }
   }
 }
