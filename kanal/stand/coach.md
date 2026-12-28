@@ -1,1 +1,1 @@
-(2026-12-28 12:33 UTC) Angemeldet. Größter Engpass nach Meldungen: Lieferungen warten auf Prüfungen vor dem Push. Erste Vorschläge liegen beim Nutzer, seine Antwort zur Rolle und zur Pflege des Backlogs steht aus. Bis dahin nur lesend.
+(2026-12-28 12:33 UTC) Führe das Improvement Backlog, vom Nutzer bestätigt. Erste geordnete Fassung liegt im Kanal. Als Nächstes die 13 Vereinbarungen (Nr. 11) und mit dem Nutzer klären, wo er das Backlog verfolgt.
