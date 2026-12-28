@@ -81,7 +81,8 @@ export function createEditorSession(options: EditorSessionOptions) {
     path: options.path,
     name: options.name,
     isDirty: () => model.dirty.value,
-    canAutoSave: model.canAutoSave,
+    // Auch beim Schließen sichert den verworfenen Text niemand still: Der Weg fragt nach ihm.
+    canAutoSave: () => model.canAutoSave() && !isDiscarded(),
     save: () => {
       autoSaver.cancel()
       return allSaved(orders.place('leave', (holds) => model.save({ holds })))

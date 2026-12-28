@@ -31,7 +31,7 @@ export interface RandomResult {
   trail: string
   /** Je verlorener Eingabe die Datei, der Text und was stattdessen in der Datei steht. */
   lost: string[]
-  /** Text, den Minimap nach „Verwerfen“ in eine geschlossene Datei oder über neueren eigenen schrieb. */
+  /** Text, den Minimap nach „Verwerfen“ von selbst oder in eine geschlossene Datei schrieb, oder über neueren eigenen. */
   outdated: string[]
   /** Fremder Text, den Minimap ohne „Überschreiben“ ersetzte. */
   overwritten: string[]
@@ -166,7 +166,13 @@ export async function randomLeaving(seed: number): Promise<RandomResult> {
   const trail: string[] = []
   const last = new Map<string, string>()
   const dropped = new Set<string>()
-  const disk = slowDisk(api, random, (path, text) => gone.has(text) || (dropped.has(text) && !tabs.paneOfFile(path)))
+  const disk = slowDisk(
+    api,
+    random,
+    (path, text) => gone.has(text) || unwanted.has(text) || (dropped.has(text) && !tabs.paneOfFile(path))
+  )
+  /** Verworfene Texte, die der Nutzer seither nicht selbst speichern ließ. */
+  const unwanted = new Set<string>()
   /** Verworfene Texte, deren Tab seither zu war. */
   const gone = new Set<string>()
   const returned = new Set<string>()
@@ -226,6 +232,12 @@ export async function randomLeaving(seed: number): Promise<RandomResult> {
     last.set(front.path, text)
     return `${front.path}: ${text}`
   }
+  function pressSave() {
+    const front = fields.front()
+    if (front) unwanted.delete(last.get(front.path) ?? '')
+    fields.pressSave()
+    return 'Cmd+S'
+  }
   function follow(work: Promise<boolean>) {
     const ended = work.then((ok) => {
       if (ok) left++
@@ -259,7 +271,13 @@ export async function randomLeaving(seed: number): Promise<RandomResult> {
   }
   function answer(id = pick(editing.asking!.choices).id): string {
     const { message, resolve } = editing.asking!
-    if (id === 'discard') for (const [path, text] of last) if (message.includes(path)) dropped.add(text)
+    for (const [path, text] of last) {
+      if (!message.includes(path)) continue
+      if (id === 'discard') {
+        dropped.add(text)
+        unwanted.add(text)
+      } else if (id !== 'cancel') unwanted.delete(text)
+    }
     resolve(id)
     return `Antwort ${id}`
   }
@@ -272,7 +290,7 @@ export async function randomLeaving(seed: number): Promise<RandomResult> {
     if (editing.asking && random() < 0.5) return answer()
     const choice = random()
     if (choice < 0.35) return type()
-    if (choice < 0.45) return (fields.pressSave(), 'Cmd+S')
+    if (choice < 0.45) return pressSave()
     if (choice < 0.66) return open(pick(PATHS))
     if (choice < 0.72) return reopen()
     if (choice < 0.9) return leave()

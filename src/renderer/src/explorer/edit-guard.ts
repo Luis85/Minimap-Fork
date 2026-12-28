@@ -16,7 +16,7 @@ export interface EditGuard {
   name: string
   /** Es gibt ungespeicherte Änderungen. */
   isDirty(): boolean
-  /** Die Automatik wartet bei einem Konflikt oder einem Schreibfehler zu diesem Entwurf. */
+  /** Die Automatik wartet bei einem Konflikt, einem Schreibfehler zu diesem Entwurf und nach dessen „Verwerfen“. */
   canAutoSave(): boolean
   /**
    * `true`: Nichts ist mehr ungespeichert, auch kein Text, der während des Schreibens kam. Meldungen zeigt die Datei

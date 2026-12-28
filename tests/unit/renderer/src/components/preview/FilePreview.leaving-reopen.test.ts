@@ -1,6 +1,6 @@
 /**
  * Eine Datei schließt und geht wieder auf (dateien/98): Der Entwurf eines geschlossenen Tabs ist weg, bevor die Datei
- * wieder aufgehen kann. Bleibt der Tab offen oder zieht die Datei um, bleibt er.
+ * wieder aufgehen kann. Bleibt der Tab offen oder zieht die Datei um, bleibt er, und von selbst sichert ihn niemand.
  */
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -8,7 +8,7 @@ import { single } from '@src/renderer/src/frame/layout'
 import { LEAVE_SAVE_MS } from '@src/renderer/src/explorer/leave-wait'
 import { AUTO_SAVE_DELAY_MS } from '@src/renderer/src/preview/auto-saver'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
-import { openFiles, UNSAVED, type World } from './leaving-files.testutil'
+import { openFiles, UNSAVED, type Exit, type World } from './leaving-files.testutil'
 
 vi.mock('@src/renderer/src/preview/renderer', async () => (await import('./file-preview-worker.testutil')).rendererMock)
 afterEach(() => vi.useRealTimers())
@@ -148,6 +148,55 @@ describe('der Entwurf bleibt, solange ein Tab die Datei hält', () => {
     expect(world.editing.hasUnsaved()).toBe(true)
     await world.type('NEU')
     await rest()
+    expect(world.disk.text(path)).toBe('NEU')
+  })
+})
+
+describe('blieb die Datei nach „Verwerfen“ offen, fragt der nächste Weg, statt den Text still zu sichern', () => {
+  /** Verworfen beim Schließen des Fensters, das doch offen blieb; danach geht „Automatisch speichern“ an. */
+  async function kept(exit: Exit, isBehind = false) {
+    const world = exit === 'Workspace' ? await openFiles({ [path]: 'c' }, { workspace: true }) : await openFiles(files)
+    await world.type('ALT')
+    if (isBehind) await world.front('a.txt')
+    const { done } = await world.leave('Fenster', path)
+    await world.answer('discard')
+    expect(await done).toBe(true)
+    useSettingsStore().set('autoSave', true)
+    await flushPromises()
+    return world
+  }
+
+  it.each<[Exit, string, boolean]>([
+    ['Tab', 'vorn', false],
+    ['Tab', 'dahinter', true],
+    ['Feld', 'vorn', false],
+    ['Fenster', 'vorn', false],
+    ['Fenster', 'dahinter', true],
+    ['Workspace', 'vorn', false]
+  ])('%s, Datei %s', async (exit, _where, isBehind) => {
+    const world = await kept(exit, isBehind)
+    const { done } = await world.leave(exit, path)
+    expect(world.question()).toEqual(UNSAVED)
+    expect(world.disk.text(path)).toBe('c')
+    await world.answer('discard')
+    expect(await done).toBe(true)
+    expect(world.disk.text(path)).toBe('c')
+  })
+
+  it.each<Exit>(['Tab', 'Workspace'])('„Speichern“ schreibt ihn dann (%s)', async (exit) => {
+    const world = await kept(exit)
+    const { done } = await world.leave(exit, path)
+    await world.answer('save')
+    expect(await done).toBe(true)
+    expect(world.disk.text(path)).toBe('ALT')
+  })
+
+  it('nach einer neuen Eingabe sichert das Schließen wieder still', async () => {
+    const world = await kept('Tab')
+    await world.type('NEU')
+    const { done } = await world.leave('Tab', path)
+    expect(world.question()).toBeUndefined()
+    expect(await done).toBe(true)
     expect(world.disk.text(path)).toBe('NEU')
   })
 })

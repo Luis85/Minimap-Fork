@@ -363,7 +363,7 @@ describe('ein zweiter Weg hat die Datei noch auf seiner Liste', () => {
     expect(await others.done).toBe(false)
   })
 
-  it('der Wechsel des Workspace sichert sie danach nicht still und unterbleibt', async () => {
+  it('der Wechsel des Workspace sichert sie danach nicht still, sondern fragt selbst nach ihr', async () => {
     const world = await openFiles({ [path]: 'c', 'b.txt': 'b' }, { workspace: true })
     const [first, second] = world.wrapper.findAll('textarea')
     await first!.setValue('ALT')
@@ -381,6 +381,9 @@ describe('ein zweiter Weg hat die Datei noch auf seiner Liste', () => {
     // Erst jetzt an: Sonst hätte das Feld sie schon selbst gesichert.
     useSettingsStore().set('autoSave', true)
     world.disk.release('b.txt')
+    await flushPromises()
+    expect(world.question()).toEqual(UNSAVED)
+    await world.answer('cancel')
     expect(await change.done).toBe(false)
     expect(world.disk.text(path)).toBe('c')
   })

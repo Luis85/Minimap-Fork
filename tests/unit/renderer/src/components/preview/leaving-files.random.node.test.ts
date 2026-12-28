@@ -47,6 +47,11 @@ it.each([103, 199, 281, 379, 824])('Startwert %i bringt keinen verworfenen Text 
   expect(await randomLeaving(seed)).toMatchObject(NONE)
 })
 
+// Die Datei blieb nach „Verwerfen“ offen, und ein späterer Weg sicherte den Text still.
+it.each([117, 170, 355])('Startwert %i sichert verworfenen Text nicht von selbst', async (seed) => {
+  expect(await randomLeaving(seed)).toMatchObject(NONE)
+})
+
 // Zwei Wege fragen nach derselben Datei; die Antwort an den ersten erledigt die zweite Frage.
 it.each([172, 275, 279])('Startwert %i zeigt keine überholte Rückfrage', async (seed) => {
   expect(await randomLeaving(seed)).toMatchObject(NONE)

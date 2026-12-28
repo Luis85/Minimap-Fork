@@ -164,3 +164,11 @@ Das Zeitfenster ist so lang wie das Sichern. Sicher trifft es ein Test, der das 
 - **Grenze:** Die eigene Rückfrage einer Canvas (`use-canvas-leave.ts`) prüft weiter nicht, ob sie überholt ist, wenn Tab und Fenster sie zugleich schließen. Ein schon laufendes Schreiben lässt sich auch hier nicht zurückholen.
 
 28.12.2026 · Frage, mit Empfehlung gebaut: Der Nutzer wählt „Verwerfen“, die Datei bleibt aber offen, und danach schaltet er „Automatisch speichern“ ein. Soll die Automatik den verworfenen Text dann gleich sichern, wie sonst jede offene Änderung? Empfehlung: nein, erst nach der nächsten Eingabe; bis dahin steht er ungespeichert im Feld, und Cmd+S oder Strg+S sichert ihn weiter.
+
+28.12.2026 · Ein Befund einer weiteren unabhängigen Prüfung (Stand `37d1dec2be`), nachgestellt und behoben: Blieb die Datei nach „Verwerfen“ offen und schaltete der Nutzer danach „Automatisch speichern“ ein, hielt sich nur der Zeitgeber zurück. Der nächste Weg (Tab, Feld, Fenster, Workspace) sicherte den verworfenen Text still in die Datei.
+
+- **Behebung** (`src/renderer/src/composables/use-editor-session.ts`): Der Wächter der Datei meldet verworfenen Text als nicht von selbst zu sichern. Jeder Weg fragt deshalb nach ihm; „Speichern“ schreibt ihn, und nach einer neuen Eingabe sichert die Automatik wieder still.
+- **Belege:** neun Fälle „blieb die Datei nach ‚Verwerfen‘ offen“ in `FilePreview.leaving-reopen.test.ts`, acht davon vor der Behebung rot, der neunte hält das Sichern nach neuer Eingabe fest. Die Zufallsprobe meldet jetzt auch verworfenen Text, den Minimap in eine noch offene Datei schreibt: vorher neunmal unter den Startwerten 1 bis 3000, danach dort und bei 900 000 bis 910 000 nicht mehr.
+- **Geänderte Erwartung im Test:** Verwirft der Nutzer eine Datei fürs Fenster, während der Wechsel des Workspace noch wartet, brach der Wechsel bisher stumm ab. Jetzt fragt er nach ihr, wie „Andere Tabs schließen“ (`FilePreview.leaving-withdraw.test.ts`); in die Datei kommt der Text weiterhin nicht.
+- **Nachgesehen, nichts zu ändern:** Den Merker nimmt auch ein Tab dahinter und das nächste Feld derselben Datei mit. Eine Canvas schreibt ihre Änderungen ohne diesen Schalter und fragt nur, wenn das misslingt.
+- **Nicht geprüft:** die echte App, E2E, macOS und Windows; CI lief nicht.
