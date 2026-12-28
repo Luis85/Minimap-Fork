@@ -42,31 +42,14 @@ interface ListState {
  * Die Sessions-Daten des Hauptprozesses, einmal im Zusammenbau angelegt. Was sie
  * beobachten und zwischenspeichern, gehört zu diesem Objekt; ein Test legt sein eigenes an.
  */
-export function createSessions({
-  headlessRoot,
-  platform,
-  cli,
-  data,
-  gitFiles,
-  origins,
-  sessionRegister,
-  registry,
-  isAttached,
-  onAttachmentsChanged,
-  sessionCleared,
-  isStopping,
-  recentEnvironments,
-  openEnvironments = () => registry.environmentPages().map(({ environment }) => environment.path),
-  pluginSessions,
-  enabled = () => true,
-  nativeClaudeIds,
-  worktreeRootsOf,
-  removedWorktreesOf = () => [],
-  sessionCwdsChanged = () => {},
-  onFocus,
-  events,
-  log
-}: SessionSources) {
+export function createSessions(sources: SessionSources) {
+  const { headlessRoot, platform, cli, data, gitFiles, origins, sessionRegister, registry, log } = sources
+  const { isAttached, onAttachmentsChanged, sessionCleared, isStopping, recentEnvironments } = sources
+  const { pluginSessions, enabled = () => true, nativeClaudeIds, onFocus, events } = sources
+  const { worktreeRootsOf, removedWorktreesOf = () => [], sessionCwdsChanged = () => {} } = sources
+  const openEnvironments =
+    sources.openEnvironments ?? (() => registry.environmentPages().map(({ environment }) => environment.path))
+
   /** Die Umgebung mit ihren Worktrees, wie die Zuordnung der Sessions sie braucht. */
   const foldersOf = (path: AbsolutePath) => environmentFolders(path, worktreeRootsOf, removedWorktreesOf)
 
@@ -99,22 +82,12 @@ export function createSessions({
   const { onList, reportList } = sessionListDelivery()
   const sessionList = cacheSessionList(data, schedulePush)
 
-  const { markAutomatic, listedSessions: fromProvider } = sessionOrigins(
-    origins,
-    log,
-    schedulePush,
-    visibleFoldersOf,
-    cli
-  )
-  async function listedSessions(...args: Parameters<typeof fromProvider>) {
-    const { rows, hidden } = await fromProvider(...args)
+  const provider = sessionOrigins(origins, log, schedulePush, visibleFoldersOf, cli)
+  async function listedSessions(...args: Parameters<typeof provider.listedSessions>) {
+    const { rows, hidden } = await provider.listedSessions(...args)
     if (!sessionRegister || disposed) return rows
-    return withDirectSessions(
-      sessionRegister,
-      rows.map((row) => sessionRegister.project(args[0], row)),
-      args[0],
-      hidden
-    )
+    const projected = rows.map((row) => sessionRegister.project(args[0], row))
+    return withDirectSessions(sessionRegister, projected, args[0], hidden)
   }
 
   let transcripts: Promise<TranscriptIndex> | undefined
@@ -296,13 +269,31 @@ export function createSessions({
    */
   let pushedCwds = new Map<string, readonly string[]>()
 
+  /** Das Inventar kann ausfallen oder fehlen, während der Kern direkte PTYs hält. */
+  async function fromInventory<T>(read: () => Promise<T>) {
+    if (!enabled()) return
+    try {
+      const result = await read()
+      if (enabled()) return result
+    } catch (error) {
+      log.error('Sessions neu lesen', error)
+    }
+  }
+
+  async function directLists(counted: number) {
+    const hidden = sessionRegister && (await hiddenSessionIds())
+    return (path: AbsolutePath): SessionList => {
+      const sessions = sessionRegister && !disposed ? withDirectSessions(sessionRegister, [], path, hidden) : []
+      return { revision: counted, sessions, ...(!sessions.length && { unavailable: true }) }
+    }
+  }
+
   /** Die Sessions der Umgebung samt Zähler, für die Anfrage des Fensters. */
   async function environmentList(environmentPath: AbsolutePath): Promise<SessionList> {
     const counted = ++revision
-    const unavailable: SessionList = { revision: counted, sessions: [], unavailable: true }
-    if (!enabled()) return unavailable
-    const sessions = await environmentSessions(environmentPath)
-    return enabled() ? { revision: counted, sessions, ...unreadAccounts(data) } : unavailable
+    const sessions = await fromInventory(() => environmentSessions(environmentPath))
+    if (sessions) return { revision: counted, sessions, ...unreadAccounts(data) }
+    return (await directLists(counted))(environmentPath)
   }
 
   /**
@@ -330,11 +321,19 @@ export function createSessions({
   /** Die Sessions aller offenen Umgebungen, auch ohne Fenster; ohne `fresh` aus dem vorhandenen Inventar. */
   async function openWindowSessions({ fresh = true }: { fresh?: boolean } = {}): Promise<Session[]> {
     const open = openEnvironments()
-    if (!open.length)
-      return sessionRegister ? withDirectSessions(sessionRegister, [], undefined, await hiddenSessionIds()) : []
-    const read = await readings(fresh ? sessionList.fresh : sessionList.read)
-    const rows = (await Promise.all(open.map((path) => listedSessions(path, ...read)))).flat()
-    return sessionRegister ? withDirectSessions(sessionRegister, rows, undefined, await hiddenSessionIds()) : rows
+    const complete = async (rows: Session[]) =>
+      sessionRegister ? withDirectSessions(sessionRegister, rows, undefined, await hiddenSessionIds()) : rows
+    if (!open.length || !enabled()) return complete([])
+    try {
+      const read = await readings(fresh ? sessionList.fresh : sessionList.read)
+      const rows = (await Promise.all(open.map((path) => listedSessions(path, ...read)))).flat()
+      return complete(enabled() ? rows : [])
+    } catch (error) {
+      const direct = await complete([])
+      if (!direct.length) throw error
+      log.error('Sessions neu lesen', error)
+      return direct
+    }
   }
 
   /** Die Pfade sind gespeichert, wie das Öffnen sie aufgelöst hat (`open-environment.ts`), markiert beim Lesen. */
@@ -363,11 +362,6 @@ export function createSessions({
 
   /** Wer erfährt, dass die Sessions einer Umgebung neu gelesen und ihren Fenstern gemeldet sind (always-on-agents/04). */
   const listedListeners = createStateSource<[environmentPath: AbsolutePath]>()
-
-  /** Meldet jeden gemeldeten Stand der Sessions einer Umgebung; der Abbau meldet ab. */
-  function onListed(listener: (environmentPath: AbsolutePath) => void): Disposable {
-    return listedListeners.on(listener)
-  }
 
   /** Kennt die App den Status der Sessions schon? Vor der ersten gelungenen Abfrage gilt keine als lebend. */
   const statusKnown = (): boolean => activity?.known() ?? false
@@ -409,17 +403,12 @@ export function createSessions({
     if (!hasWindows()) return undefined
     // Vor dem Lesen vergeben (architecture/82), siehe `revision`.
     const counted = ++revision
-    try {
-      if (enabled()) {
-        const state = await readEnabled(counted)
-        if (enabled()) return state
-      }
-    } catch (error) {
-      log.error('Sessions neu lesen', error)
-    }
+    const state = await fromInventory(() => readEnabled(counted))
+    if (state || disposed) return state
+    const direct = await directLists(counted)
     if (!disposed)
       for (const { page, environment } of registry.environmentPages()) {
-        if (!page.isClosed()) reportList(page, environment.path, { revision: counted, sessions: [], unavailable: true })
+        if (!page.isClosed()) reportList(page, environment.path, direct(environment.path))
       }
     return undefined
   }
@@ -529,11 +518,11 @@ export function createSessions({
     openWindowSessions,
     sessionOverviews,
     schedulePush,
-    markAutomatic,
+    markAutomatic: provider.markAutomatic,
     invalidateSessionMetadata,
     pushNow,
     onList,
-    onListed,
+    onListed: listedListeners.on,
     onStatusChecked: checked.on,
     statusKnown,
     /** Was über den Status nicht bekannt ist; `undefined`: Noch fragte niemand. */

@@ -336,3 +336,63 @@ it('erkennt die direkte PTY ohne Transkript nur für den Fensterwechsel in der e
     book.dispose()
   }
 })
+
+it.each([false, true])('meldet die direkte Codex-PTY ohne lesbares Anbieterinventar (aktiv: %s)', async (enabled) => {
+  const root = absolutePath('/repo')
+  const id = sid('codex-terminal')
+  const book = createSessionRegister(
+    { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
+    { error: vi.fn() }
+  )
+  const hidden = new Set<typeof id>()
+  const load = vi.fn(async () => {
+    throw new Error('Inventar fehlt')
+  })
+  const page = fakePage(1)
+  const { sessions, listAgents } = sessionsWithFakes(
+    () => [{ environment: { path: root, name: 'repo' }, page } as EnvironmentPage],
+    load,
+    {
+      sessionRegister: book,
+      enabled: () => enabled,
+      pluginSessions: async () => hidden
+    }
+  )
+  const pty = book.terminal({
+    handle: id,
+    terminalId: 'pty',
+    kind: 'terminal',
+    environment: root,
+    cwd: root,
+    owner: undefined,
+    provider: 'codex'
+  })
+  const notify = vi.fn<(list: SessionList) => void>()
+  const subscription = sessions.onList(root, notify)
+  try {
+    pty.live()
+    const direct = { id, detached: true, location: 'app', status: 'running' }
+    const first = await sessions.environmentList(root)
+    expect(first.unavailable).toBeFalsy()
+    expect(first.sessions).toMatchObject([direct])
+    expect(await sessions.openWindowSessions()).toMatchObject([direct])
+    expect((await sessions.environmentList(absolutePath('/other'))).sessions).toEqual([])
+    await sessions.pushNow()
+    expect(notify.mock.lastCall?.[0]).toMatchObject({ sessions: [direct] })
+    expect(notify.mock.lastCall?.[0].unavailable).toBeFalsy()
+    hidden.add(id)
+    await sessions.pushNow()
+    expect(notify.mock.lastCall?.[0]).toMatchObject({ sessions: [], unavailable: true })
+    if (enabled) await expect(sessions.openWindowSessions()).rejects.toThrow('Inventar fehlt')
+    else {
+      expect(await sessions.openWindowSessions()).toEqual([])
+      expect(load).not.toHaveBeenCalled()
+      expect(listAgents).not.toHaveBeenCalled()
+    }
+  } finally {
+    subscription.dispose()
+    pty.end('ended')
+    sessions.dispose()
+    book.dispose()
+  }
+})
