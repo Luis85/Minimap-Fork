@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 331: Der Dienst der App übernimmt keine Ordner von npm in seinen PATH
 
 **What to build:** `npm run app:dienst -- einrichten` schreibt den `PATH` des Nutzers in die Unit, ohne die Ordner, die `npm run` davor setzt.
@@ -35,3 +39,5 @@ In der Unit steht derselbe `PATH`, gleich ob das Skript über `npm run` oder dir
 ## Comments
 
 **28.12.2026:** Gefunden bei 329.
+
+**28.12.2026:** `Entwurf grün` auf 2c2212e7c5 (#405).
