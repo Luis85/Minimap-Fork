@@ -17,7 +17,6 @@ const tails: Record<string, string> = {
 /** Gültige Aufträge, damit nicht schon die Form sie abweist. */
 const bodies: Record<string, object> = {
   'approve-session': { requestId: 'r', actionId: 'a', runId: 'l' },
-  'allow-all': { on: true },
   daily: {},
   events: { change: 'allow' },
   unlink: { link: { kind: 'ticket', id: 'a/1' } },
@@ -115,7 +114,7 @@ describe('Wege am Server', () => {
     expect(from[2]).toBe(first.token)
   })
 
-  it('startet nicht mit „alles erlauben“ und bietet es nicht an, auch nicht mit allen Rechten', async () => {
+  it('startet mit „Alles erlauben“ nur mit beiden Rechten', async () => {
     const start = vi.fn(async (_order: unknown, authorized: () => boolean) =>
       authorized() ? { reason: 'failed' as const } : { reason: 'changed' as const }
     )
@@ -129,7 +128,7 @@ describe('Wege am Server', () => {
     const parts = await pairedDevice(
       { ...own, starts: { ...own.starts, start: start as never, offer: async () => offer } },
       cleanups,
-      { control: true, start: true },
+      { start: true },
       undefined,
       true
     )
@@ -139,24 +138,29 @@ describe('Wege am Server', () => {
         .data
     expect(await begin('allow-all')).toBe('{"reason":"changed"}')
     expect(await begin('ask-first')).toBe('{"reason":"failed"}')
-    expect((await parts.call('/offer/' + id)).data).not.toContain('allow-all')
+    await parts.grant({ control: true })
+    expect(await begin('allow-all')).toBe('{"reason":"failed"}')
+    expect((await parts.call('/offer/' + id)).data).toContain('allow-all')
   })
 
-  it.each([true, false])('bietet bei einer Freigabe nur dieses eine Mal an (Server: %s)', async (served) => {
-    const request = { kind: 'command' as const, subject: 'ls', requestId: 'r', actionId: 'a', runId: 'l' }
-    const view = { status: 'needs-you', writable: true, allowsAll: false, sequence: 1 }
-    const read = async () => ({ ...view, requests: [{ ...request, canApprove: true, forSession: true }] }) as never
-    const parts = await pairedDevice(
-      { ...fakeRemoteChat(), read },
-      cleanups,
-      { control: true, start: true },
-      undefined,
-      served
-    )
-    const shown = JSON.parse((await parts.call('/chat/' + id)).data)
-    expect(shown.requests[0]).toMatchObject({ ...request, canApprove: true })
-    expect([shown.allowsAll, shown.requests[0].forSession]).toEqual(served ? [undefined, undefined] : [false, true])
-  })
+  it.each([true, false])(
+    'bietet „Alles erlauben“ an, „Für diesen Chat“ nur in der App (Server: %s)',
+    async (served) => {
+      const request = { kind: 'command' as const, subject: 'ls', requestId: 'r', actionId: 'a', runId: 'l' }
+      const view = { status: 'needs-you', writable: true, allowsAll: false, sequence: 1 }
+      const read = async () => ({ ...view, requests: [{ ...request, canApprove: true, forSession: true }] }) as never
+      const parts = await pairedDevice(
+        { ...fakeRemoteChat(), read },
+        cleanups,
+        { control: true, start: true },
+        undefined,
+        served
+      )
+      const shown = JSON.parse((await parts.call('/chat/' + id)).data)
+      expect(shown.requests[0]).toMatchObject({ ...request, canApprove: true })
+      expect([shown.allowsAll, shown.requests[0].forSession]).toEqual([false, served ? undefined : true])
+    }
+  )
 
   it('nennt dem Handy keine Inbox', async () => {
     const { headers } = await device.follow()

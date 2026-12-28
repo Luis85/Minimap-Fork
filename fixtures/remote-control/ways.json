@@ -228,7 +228,8 @@
     {
       "way": "POST /action allow-all",
       "refused": true,
-      "why": "Kein unbeaufsichtigter Betrieb vom Gerät aus; braucht einen eigenen Vertrag (E4)."
+      "why": "Kein unbeaufsichtigter Betrieb vom Gerät aus; braucht einen eigenen Vertrag (E4).",
+      "shortPath": "Vom Nutzer am 29.12.2026 für den Server freigegeben; braucht beide Rechte des Geräts."
     },
     {
       "way": "POST /action withdraw",

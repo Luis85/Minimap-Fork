@@ -29,8 +29,6 @@ export function serveShare(
       shares.dispose()
       parts.dispose()
     }
-    // „Alles erlauben“ gilt am Server nie (E329): Es ruht, solange er läuft.
-    sessions.withholdAllowances()
     const begun = await shares.begin()
     if ('reason' in begun) {
       sources.log.warn('serve.remote', { reason: begun.reason })
