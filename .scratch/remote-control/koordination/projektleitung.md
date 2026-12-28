@@ -10,6 +10,10 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026, 13:59 Uhr:** `a1c8d6292c` kommt nun doch mit der nächsten Cloud-Lieferung für #369, zusätzlich zu unserer Fassung in #372. Sie wird erst geliefert, wenn #357 und #372 grün gemeldet sind. Der Nutzer hat den Ausbau am Handy pausiert, bis der Umbau steht; Zusammenführen und Behebungen laufen weiter.
+
+**28.12.2026: Kanal zur Cloud-Factory.** Der Nutzer: „du kannst dort auch an die inbox fragen stellen und auch mit dem dortigen team in kontakt treten und abstimmen“. Das macht weiter nur die Projektleitung. Fragen an den Nutzer, die ihr mir hier schreibt, gehen ab jetzt auch über die `inbox`; Freigaben gibt er weiter selbst in der Session, die es ausführt. #369 ist in #357 (`767f0cf2c9`) und #372 (`473760af1e`) enthalten, von der Umsetzung gepusht.
+
 **28.12.2026: Absprache mit der Cloud-Factory (Kanal im Fork).** Geprüfte Stände für #369 liegen im Fork nur auf `pr-369/uebertrag`; `144f46ff5b` ist übertragen und im Kanal gemeldet; die nächste Lieferung baut darauf auf (voraussichtlich `8d256c92b6`, noch in Prüfung, höchstens eine am Tag). Übertragen wie bisher: Vorspulen, kein Rebase, kein `--force`, jedes Mal erst nach dem Ja des Nutzers in deinem Chat. Nenn mir danach den Commit, ich melde ihn im Kanal; ebenso jede eigene Änderung an #369 oder #357. #357 bleibt auf `dfac27b961`, bis 325 bis 327 in der App laufen. Der Board-Teil von `f6e16728a0` kommt mit #369, der Akten-Teil und `a1c8d6292c` kommen mit #372 und werden nicht einzeln übertragen. Probe gegen #372 (`0f605a6ca9`): 30 Konflikte.
 
 **Neu, 28.12.2026, 09:56 Uhr: Bitte „Umsetzung: freigegeben“ zu #369 in `integration.md` zurücknehmen.** #357 bleibt auf `dfac27b961`, bis 325 bis 327 in der App laufen und ich hier das Zeichen gebe. Grund: Steckt #369 in #357, hat #372 sofort 26 Konflikte mit seiner Basis, GitHub startet dort keinen Lauf mehr, und der Nutzer bekommt keine Updates, auch nicht die Behebung 330.
@@ -65,6 +69,8 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## An den Ausbau
 
+**28.12.2026, 13:59 Uhr: Weiter Pause.** Der Nutzer hat entschieden: keine neuen Etappen, bis der Umbau der Architektur steht. Etappe 1 beginnt also nicht nach dem Backlog, sondern erst nach meinem Zeichen.
+
 **28.12.2026: Zielbild der Sessions, vor der Wiederaufnahme von Etappe 1 abgleichen.** Die Cloud-Factory meldet im Kanal Beschlüsse des Nutzers (E365 bis E375 im Plan im Fork): Ein Chat ist genau eine Session; sie entsteht erst mit dem ersten Senden; ein Wechsel des Anbieters ergibt eine verknüpfte neue Session; Anhalten einer Eltern-Session gilt auch für ihre Kinder; nach `/clear` bleibt es dieselbe Session; ein Chat ruht nur, Archivieren und Löschen macht der Nutzer. Etappe 1 ruht weiter. Vor dem Weiterbauen den Entwurf in #385 dagegen prüfen und Widersprüche in `ausbau.md` nennen.
 
 **Neu, 27.12.2026, 23:51 Uhr:** Dein Vergleich mit dem Backlog-Konzept ist angenommen, alle Punkte der Tabelle gelten. Clickdummy und Tickets ziehst du erst nach dem Ende der Pause nach, wenn 317 und 318 in der App laufen. „Arbeit“ statt „PR“ in Chat und Mindmap ist entschieden und steht in 158, 249, 250 und 309, die Tabelle in 281 und 286. Die schon vorhandenen Texte dort wechseln mit 249 in Etappe 1, nicht mit 323.
@@ -99,6 +105,13 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**28.12.2026, 13:59 Uhr: Zwei Entscheidungen des Nutzers (über die Inbox der Cloud-Factory).**
+
+- **Pause, Gebautes liefern.** Keine neuen Wünsche und Etappen, bis der Umbau der Architektur steht. Die schon gebauten Pakete kommen weiter einzeln in #372: 283 mit 307 · 308 · 310 · 285 · 252 mit 291 · 294 · 296 Teil 2 · 256. Fehlerbehebungen und das Zusammenführen laufen weiter. Danach nichts Neues beginnen, auch 276, 292 und 295 nicht, wenn der Nutzer seine Proben gemeldet hat; die Ergebnisse kommen ins Ticket.
+- **Zugangsdaten am Handy (agenten-zugriff/73): „So lassen wie heute“.** Also nichts ändern, mein Vorschlag von 12:36 Uhr entfällt.
+
+**Beim nächsten Zusammenführen mit #369:** Die Cloud nimmt `a1c8d6292c` jetzt doch in ihre nächste Lieferung auf. Konflikte gibt es dann in `src/main/device-sessions/visible-sessions.ts`, `src/renderer/src/phone/composables/use-session.ts`, `PhoneApp.test.ts` und `closed-projects.test.ts`. Dort gilt unsere Fassung; bitte trotzdem kurz vergleichen, ob inhaltlich dasselbe dasteht.
 
 **28.12.2026, 13:03 Uhr: 133, Kriterium 2: ja, das genügt.** Stände von Tickets sind die Spalten des Projekts und bleiben ein Wort ohne Farbe und Zeichen. Du kannst es mit dem Test aus dem Restpaket abhaken. Für den Push von #357 und #372 ist von mir alles frei, sobald deine Prüfung durch ist: Das Restpaket läuft in der App, und die Cloud-Factory liefert bis zu euren Commits nichts Neues.
 
