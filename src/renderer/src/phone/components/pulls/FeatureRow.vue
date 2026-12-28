@@ -14,10 +14,9 @@ const note = computed(() => featureNote(props.line, t.value.pulls))
 </script>
 
 <template>
-  <!-- Ohne Arbeit gibt es nichts aufzuklappen; blass ist es darum nicht. -->
-  <RowButton :title="line.feature.title" single plain class="disabled:opacity-100!" :disabled="!line.pulls.length">
+  <RowButton :title="line.feature.title" single plain :row="line.id">
     <span v-if="line.pulls.length" class="flex-none">{{ t.pulls.features.inWork(line.pulls.length) }}</span>
-    <span class="flex-none">{{ t.pulls.features.open(line.feature.open) }}</span>
+    <span class="flex-none">{{ t.pulls.features.open(line.feature.tickets.open) }}</span>
     <AgeWord v-if="line.quietMs !== undefined" class="min-w-0 truncate" :ms="line.quietMs" />
     <template v-if="note" #note><RowNote :note="note" /></template>
   </RowButton>

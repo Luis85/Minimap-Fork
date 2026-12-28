@@ -113,6 +113,7 @@ import type { BrowserHost } from '../ports/browser-host'
 import type { GuestCopies } from '../ports/interaction-packages'
 import type { AppTray } from '../ports/app-tray'
 import type { Logger } from '../ports/logger'
+import type { CredentialFiles } from '../../shared/credential-files'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
 import type { SavedGuestState } from '../../shared/interactions/guest-checkpoint'
 import type { NetworkResult } from '../../shared/interactions/network-access'
@@ -262,7 +263,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         localTools,
         foreign,
         promptText,
-        appFiles && dataFolderOf(appFiles, platform, realPlaces)
+        appFiles && dataFolderOf(appFiles, platform, realPlaces, settings && (() => settings().credentialFiles()))
       )
       return {
         accounts,
@@ -424,8 +425,11 @@ function interactionPorts(platform: HostPlatform) {
     },
     interactionPackages: (appFiles: AppFiles) => interactionPackages(appFiles.file('interaction-packages')),
     interactionSnapshots: (appFiles: AppFiles) => frozenSnapshots(appFiles.file('interaction-packages')),
-    interactionFileCopies: (appFiles: AppFiles) =>
-      interactionFileCopies(appFiles.file('interaction-packages'), dataFolderOf(appFiles, platform, realPlaces)),
+    interactionFileCopies: (appFiles: AppFiles, listed?: () => CredentialFiles) =>
+      interactionFileCopies(
+        appFiles.file('interaction-packages'),
+        dataFolderOf(appFiles, platform, realPlaces, listed)
+      ),
     interactionExportRenderer: electronExportRenderer,
     interactionExportFiles: () => exportFiles()
   }

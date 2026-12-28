@@ -4,6 +4,7 @@ import { deviceList } from './device-list'
 import type { AgentApiAnswer } from '../../shared/agent-api/mcp-face'
 import { remoteProjects, type RemoteProject } from '../../shared/remote'
 import { arrangementRefusals, remotePullList, remoteInspection, type RemotePullList } from '../../shared/remote/pulls'
+import { rankedReply, rankingRefusals } from '../../shared/remote/ranking'
 import type { RemotePulls } from '../ports/remote-control'
 import type { DeviceConnection } from '../ports/device-gate'
 import type { DevicePulls, PullListWish } from '../ports/device-pulls'
@@ -20,7 +21,7 @@ export function pullClient(
   gate: DeviceConnection | undefined,
   available: () => boolean,
   backend: Pick<DevicePulls, 'project' | 'combine'>
-): Pick<RemotePulls, 'available' | 'list' | 'withFeatures' | 'past' | 'read' | 'sessions' | 'arrange'> {
+): Pick<RemotePulls, 'available' | 'list' | 'withFeatures' | 'past' | 'read' | 'sessions' | 'arrange' | 'rank'> {
   async function listAt({ id: project, name }: RemoteProject, wish: PullListWish): Promise<ProjectResult> {
     const reply = await gate?.call('pull-requests.list', { project, ...wish })
     if (reply && 'reason' in reply && (reply.reason === 'outside-scope' || reply.reason === 'no-window')) {
@@ -54,6 +55,13 @@ export function pullClient(
       if (!reply) return { reason: 'gone' }
       if (!('reason' in reply)) return {}
       return { reason: arrangementRefusals.find((reason) => reason === reply.reason) ?? 'gone' }
+    },
+    async rank(order, authorized) {
+      const reply = await gate?.call('remote.rank-backlog', order, { deviceCurrent: authorized })
+      const done = read(reply, rankedReply)
+      if (done) return done
+      const refused = reply && 'reason' in reply ? reply.reason : undefined
+      return { reason: rankingRefusals.find((reason) => reason === refused) ?? 'gone' }
     }
   }
 }

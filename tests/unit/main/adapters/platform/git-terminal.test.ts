@@ -4,11 +4,17 @@ import { createWindowsPlatform } from '@src/main/adapters/platform/win32'
 import type { GitRun } from '@src/main/ports/git-cli'
 
 describe('git sichtbar im Terminal (git-integration/04, I6)', () => {
-  it('startet git selbst, ohne Argumente, mit der Umgebung, die es bekommt', () => {
+  it('startet git selbst, ohne Argumente, mit der Umgebung, die es bekommt; Git räumt danach keinen Worktree weg', () => {
     expect(gitTerminalCommand('/usr/bin/git', { PATH: '/bin', TERM: 'xterm-256color' })).toEqual({
       file: '/usr/bin/git',
       args: [],
-      env: { PATH: '/bin', TERM: 'xterm-256color' },
+      env: {
+        PATH: '/bin',
+        TERM: 'xterm-256color',
+        GIT_CONFIG_COUNT: '1',
+        GIT_CONFIG_KEY_0: 'maintenance.worktree-prune.auto',
+        GIT_CONFIG_VALUE_0: '0'
+      },
       name: 'git'
     })
   })

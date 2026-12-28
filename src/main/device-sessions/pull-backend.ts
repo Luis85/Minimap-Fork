@@ -1,6 +1,8 @@
 /** Eine Geräteoperation darf nur in ihrem geprüften Projekt lesen. Die Kennungen gelten für diese Freigabe. */
 import type { RemoteArranged, RemoteArrangement, RemotePullList } from '../../shared/remote/pulls'
 import type { DevicePulls, PullListWish } from '../ports/device-pulls'
+import type { RemoteRanked, RemoteRanking } from '../../shared/remote/ranking'
+import type { BacklogFeatures } from '../ports/backlog-features'
 import type { projectIds } from './phone-ids'
 import type { remotePulls } from './pulls'
 import type { pullSessionAccess } from './pull-sessions'
@@ -10,7 +12,8 @@ const nothing = (): RemotePullList => ({ rows: [], branches: [], projects: [] })
 export function createPullBackend(
   pulls: ReturnType<typeof remotePulls>,
   pullSessions: ReturnType<typeof pullSessionAccess>,
-  projects: ReturnType<typeof projectIds>
+  projects: ReturnType<typeof projectIds>,
+  board: BacklogFeatures | undefined
 ): DevicePulls {
   function project(id: string) {
     const target = pulls.targetOf(id)
@@ -21,7 +24,7 @@ export function createPullBackend(
     const root = await projects.checked(project)
     if (!root) return nothing()
     const value = await (past === undefined
-      ? pulls.listAt(root.path, root.name, features)
+      ? pulls.listAt(root.path, root.name, features && { project })
       : pulls.pastAt(root.path, root.name, past))
     return (await projects.checked(project)) ? value : nothing()
   }
@@ -47,6 +50,13 @@ export function createPullBackend(
     return pulls.arrange(order, authorized)
   }
 
+  /** Ordnet Epics und Features eines Projekts; das Tor hat es schon geprüft, zählen muss auch, ob es noch offen ist. */
+  async function rank({ project, ...order }: RemoteRanking, authorized: () => boolean): Promise<RemoteRanked> {
+    const root = await projects.checked(project)
+    if (!root || !pulls.available()) return { reason: 'gone' }
+    return (await board?.rank(root.path, order, authorized)) ?? { reason: 'gone' }
+  }
+
   function combine(results: readonly { project: string; value: RemotePullList }[]) {
     return pulls.combine(
       results.flatMap(({ project, value }) => {
@@ -55,5 +65,5 @@ export function createPullBackend(
       })
     )
   }
-  return { list, inspect, arrange, project, combine }
+  return { list, inspect, arrange, rank, project, combine }
 }

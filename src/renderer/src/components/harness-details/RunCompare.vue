@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useHarnessMessages } from '../../composables/use-harness-messages'
 import type { Turn } from '../../../../shared/harness/turns'
-import { metrics } from '../../../../shared/harness/metrics'
+import { metrics, withIncoming } from '../../../../shared/harness/metrics'
 import { formatElapsed } from './run-time'
 import { currentLocale } from '../../composables/use-i18n'
 import { formatUsd } from '../../costs/format'
@@ -18,7 +18,7 @@ function values(t: Turn) {
     ...m,
     elapsed: m.elapsed == null ? c.value.unknown : formatElapsed(m.elapsed, currentLocale(), c.value),
     cost: t.costUSD == null ? c.value.unknown : formatUsd(t.costUSD),
-    input: t.inputTokens ?? c.value.unknown,
+    input: withIncoming(t, t.inputTokens, c.value.incomplete) ?? c.value.unknown,
     output: t.outputTokens ?? c.value.unknown,
     model: t.model || t.provider,
     outcome: c.value[t.status]

@@ -3,12 +3,14 @@
 import UButton from '@nuxt/ui/components/Button.vue'
 import { ChevronsDownUp, ChevronsUpDown, GitPullRequest, Layers, Lightbulb, RefreshCw } from '@lucide/vue'
 import { computed, shallowRef, useTemplateRef, watch } from 'vue'
-import { pullNeedsYou, type RemotePull } from '../../../../../shared/remote/pulls'
+import { pullNeedsYou, type RemoteEpic, type RemoteFeature, type RemotePull } from '../../../../../shared/remote/pulls'
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useChosenProject } from '../../composables/use-chosen-project'
 import { useConnection } from '../../composables/use-connection'
+import { useFeatureMoves } from '../../composables/use-feature-moves'
 import { useFeatureView } from '../../composables/use-feature-view'
 import { useHandover } from '../../composables/use-handover'
+import { useMoveNote } from '../../composables/use-move-note'
 import { usePhone } from '../../composables/use-phone'
 import { usePullMoves } from '../../composables/use-pull-moves'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -25,6 +27,7 @@ import NoProject from '../ui/NoProject.vue'
 import TreeList from '../ui/TreeList.vue'
 import ViewEmpty from '../ui/ViewEmpty.vue'
 import FeatureList from './FeatureList.vue'
+import FeatureMenu from './FeatureMenu.vue'
 import MoveNote from './MoveNote.vue'
 import NestSheet from './NestSheet.vue'
 import PastPulls from './PastPulls.vue'
@@ -82,7 +85,16 @@ const needing = computed(() => (byFeature.value ? features.needing.value : all.v
 const flat = computed(() => isFlat(filter.value))
 /** In einer flachen Liste: unter wem er sonst steht. */
 const aboveOf = ({ under }: RemotePull) => (flat.value && under ? all.value.find(({ id }) => id === under) : undefined)
-const { move, undo, said, tell, close } = usePullMoves(all, filter)
+const note = useMoveNote()
+const { said, tell, undo, close } = note
+const { move } = usePullMoves(all, filter, note)
+const ranking = useFeatureMoves(note)
+/** Aus einer anderen Sortierung ist danach die Rangfolge zu sehen; „Rückgängig“ führt auch dorthin zurück. */
+function toTop(one: RemoteFeature | RemoteEpic): void {
+  const { sort } = filter.value
+  filter.value = { ...filter.value, sort: 'own' }
+  void ranking.move(one, { how: 'top' }, () => (filter.value = { ...filter.value, sort }))
+}
 /** Was dort beim langen Drücken stand, gilt in den anderen Sortierungen nicht. */
 watch(stack, (on) => on || close())
 /** Die Ordnung liegt am Rechner und gilt je Projekt. */
@@ -192,8 +204,13 @@ const elsewhere = computed(
             v-if="features.lines.value?.length"
             :lines="features.lines.value"
             :selected="selected"
+            :movable="arrangeable && !filter.waiting && filter.sort === 'own'"
+            :fixed="arrangeable && !filter.waiting && filter.sort !== 'own'"
+            @move="(one, how, at) => ranking.move(one, { how, at })"
+            @locked="tell(t.pulls.features.fixed)"
             @fold="features.fold"
             @rest="features.rest"
+            @feature="({ project: name, id }) => navigation.go({ tab: 'pulls', feature: { project: name, id } })"
             @open="(pull, row) => navigation.go({ tab: 'pulls', pull, spot: row })"
           >
             <template #menu="{ pull }">
@@ -204,6 +221,9 @@ const elsewhere = computed(
                 @hand="handOver(pull, $event)"
               />
             </template>
+            <template #deeds="{ one }"
+              ><FeatureMenu :one="one" :rises="ranking.rises(one)" @top="toTop(one)"
+            /></template>
           </FeatureList>
           <ViewEmpty v-else-if="features.lines.value" :icon="Layers" :title="t.pulls.features.empty" />
           <ViewEmpty v-else-if="failed" role="alert" :icon="Layers" :title="t.pulls.features.unread">

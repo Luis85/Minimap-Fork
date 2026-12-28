@@ -37,7 +37,7 @@ it('nennt Epics und Features in der Rangfolge des Boards, auch ein Epic ohne Ein
   const { epics, features } = await setup().list()
   expect(epics).toEqual([
     { id: 'bau', title: 'Bauen' },
-    { id: 'unbekannt', title: 'unbekannt' }
+    { id: 'unbekannt', title: 'unbekannt', fixed: true }
   ])
   expect(features.map(({ id, epic, sunset }) => [id, epic, sunset])).toEqual([
     ['suche', 'bau', undefined],
@@ -50,7 +50,7 @@ it('nennt Epics und Features in der Rangfolge des Boards, auch ein Epic ohne Ein
 it('zählt als offen nur Tickets vor der Prüfspalte und sammelt die Sessions am Feature und an seinen Tickets', async () => {
   const { features } = await setup().list()
   const found = features.find(({ id }) => id === 'export')
-  expect(found).toMatchObject({ title: 'Export', open: 2 })
+  expect(found).toMatchObject({ title: 'Export', tickets: { open: 2, built: 1, human: 0 } })
   expect([...found!.sessions].toSorted()).toEqual([sid('am-feature'), sid('am-ticket')].toSorted())
 })
 
@@ -63,4 +63,26 @@ it('liest das Board höchstens einmal je Minute, auch wenn das Handy öfter frag
   later(1_000)
   await list()
   expect(read).toHaveBeenCalledTimes(2)
+})
+
+it.each([
+  ['ready-for-agent', '', 'open'],
+  ['needs-triage', '', 'open'],
+  ['claimed', '', 'open'],
+  ['ready-for-agent', 'verify', 'built'],
+  ['ready-for-human', '', 'human'],
+  ['ready-for-human', 'verify', 'built'],
+  ['needs-info', '', 'human'],
+  ['needs-info', 'verify', 'human'],
+  ['resolved', 'verify', undefined]
+] as const)('zählt %s mit Stufe „%s“ einmal, als %s (326)', async (status, stage, group) => {
+  const parts = boardParts(
+    memoryFiles({
+      '.scratch/export/spec.md': '---\ndescription: "Schreibt Listen."\n---\n\n# Export\n',
+      '.scratch/export/issues/01-a.md': ticket(status, stage && `stage: ${stage}`)
+    })
+  )
+  const { features } = await backlogFeatures(parts as never, () => 0).read(root)
+  const none = { open: 0, built: 0, human: 0 }
+  expect(features).toMatchObject([{ text: 'Schreibt Listen.', tickets: { ...none, ...(group && { [group]: 1 }) } }])
 })

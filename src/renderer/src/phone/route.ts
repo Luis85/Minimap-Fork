@@ -38,6 +38,8 @@ export interface Route {
   about?: true
   /** Über `session` liegt ihr Menü (remote-control/260). */
   menu?: MenuStep
+  /** Das geöffnete Feature des Backlogs; über ihm liegen seine Arbeit und seine Chats (remote-control/326). */
+  feature?: FeaturePlace
   /** Der geöffnete Pull Request. */
   pull?: RemotePull
   /** Sein Reiter; ohne die Übersicht. */
@@ -71,6 +73,12 @@ export interface Picture {
   count: number
 }
 
+/** Ein Feature und der Name seines Projekts. */
+interface FeaturePlace {
+  project: string
+  id: string
+}
+
 /** Ein Agent und die Kennung seines Projekts. */
 export interface AgentPlace {
   project: string
@@ -92,6 +100,7 @@ export const depthOf = (route: Route): number =>
   [
     route.tab !== 'home',
     route.tab !== 'home' && route.tab !== 'chats',
+    route.feature,
     route.pull,
     route.session,
     route.form,
@@ -118,6 +127,7 @@ export function samePlace(one: Route, other: Route): boolean {
       route.tab,
       route.session?.id,
       route.form,
+      route.feature,
       route.pull?.id,
       route.map,
       route.about,

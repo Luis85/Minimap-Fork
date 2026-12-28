@@ -16,6 +16,7 @@ import { workflowDefaults } from '@src/main/workflow/config-store'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { isStream } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
+import { defaultImportFields } from '@src/shared/workflow/import/mapping'
 import { de } from '@src/shared/i18n/de'
 import { recordMarking } from '@src/shared/studio/marking-replay'
 import { servicesOver } from '@tests/fakes/agent-board'
@@ -27,6 +28,7 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { owner, U } from '@tests/support/agent-api-example'
+import { decisionExamples } from '@tests/support/decision-examples'
 import { firstOf } from '@tests/support/stream-reader'
 import { noChats } from '@tests/fakes/own-chat'
 
@@ -45,6 +47,11 @@ const NOTE_ID = '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f77'
 const POINT = { pointId: 'criterion:0', revision: 'r1', anchorKey: 'Eins', target: 'point' }
 const ONE_NOTE = { ticket: TICKET, id: NOTE_ID, version: 1 }
 const NOTES = { ticket: TICKET, targets: [{ id: NOTE_ID, version: 1 }] }
+
+const MAPPING = { fields: defaultImportFields, types: {}, statuses: {} }
+
+const DRAFT = { file: 'a.bpmn', revision: 'a' }
+const WORKFLOW = { id: 'a', name: 'A', nodes: [], lanes: [], flows: [] }
 
 /** Je Operation des Kerns eine gültige Eingabe. */
 const INPUTS: Readonly<Record<string, object>> = {
@@ -142,6 +149,7 @@ const INPUTS: Readonly<Record<string, object>> = {
   'board.hand-off-review-notes': NOTES,
   'board.confirm-review-notes': NOTES,
   'board.reopen-confirmed-notes': NOTES,
+  ...decisionExamples({ ticket: TICKET, revision: 'a' }),
   'board.ticket-copy': { ticket: TICKET },
   'board.show-ticket-copy': { ticket: TICKET, slot: 'p1' },
   'workflows.list': {},
@@ -195,6 +203,15 @@ const INPUTS: Readonly<Record<string, object>> = {
     instructions: 'Was fehlt?',
     definition: { id: 'd', name: 'D', nodes: [], lanes: [], flows: [] }
   },
+  'workflows.create': { file: 'a.bpmn', definition: WORKFLOW },
+  'workflows.save': { ...DRAFT, definition: WORKFLOW },
+  'workflows.copy': { ...DRAFT, next: 'b.bpmn', id: 'b' },
+  'workflows.rename': { ...DRAFT, next: 'b.bpmn' },
+  'workflows.archive': { ...DRAFT, archived: true },
+  'workflows.remove': DRAFT,
+  'workflows.publish': { ...DRAFT, version: '1' },
+  'workflows.restore': { ...DRAFT, next: 'b.bpmn', id: 'b' },
+  'workflows.import-draft': { text: '<a/>', file: 'b.bpmn', id: 'b', mappings: [] },
   'autopilots.events': {},
   'autopilots.list': {},
   'autopilots.propose': { name: 'A', template: 't', trigger: { event: 'pull-requests.opened' } },
@@ -210,6 +227,10 @@ const INPUTS: Readonly<Record<string, object>> = {
   'chat.request-pages': {},
   'chat.links': {},
   'core.status': {},
+  'board.open-import-source': { source: '/quelle' },
+  'board.survey-import': { source: '/quelle', fields: defaultImportFields },
+  'board.preview-import': { source: '/quelle', mapping: MAPPING },
+  'board.run-import': { source: '/quelle', mapping: MAPPING },
   'sessions.start': { kind: 'native', provider: 'codex', prompt: 'Hallo' },
   'sessions.end': { session: '11111111-1111-4111-8111-111111111111' },
   'sessions.rename': { session: '11111111-1111-4111-8111-111111111111', name: 'Plan' },
@@ -245,6 +266,13 @@ const INPUTS: Readonly<Record<string, object>> = {
     project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
     pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60',
     spot: { how: 'top' }
+  },
+  'remote.rank-backlog': {
+    project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
+    kind: 'epic',
+    id: 'bau',
+    spot: { how: 'top' },
+    revision: 'r1'
   },
   'devices.revoke-all': {},
   'devices.accept-certificate': { fingerprint: 'AB:'.repeat(31) + 'AB' },
@@ -319,7 +347,8 @@ describe('Was das Tor dem Fenster (owner) verwehrt', () => {
       'remote.screen',
       'remote.input',
       'remote.projects',
-      'remote.arrange-pull'
+      'remote.arrange-pull',
+      'remote.rank-backlog'
     ])
   })
 

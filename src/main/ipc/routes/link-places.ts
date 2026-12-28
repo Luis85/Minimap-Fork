@@ -11,16 +11,16 @@ import {
   linkOnBoard,
   unlinkOnBoard,
   workflowConfigOf,
+  type Board,
   type BoardFeaturesParts
 } from '../../workflow'
 import { contextPlaces, type ContextPlaceParts } from './link-places-contexts'
 import { onlyInWorktree } from './link-places-elsewhere'
 import { gitPlaces, type BranchPull, type GitPlaceParts } from './link-places-git'
-import type { WorkflowParts } from './workflow'
 
-export type PlaceParts = Pick<WorkflowParts, 'board' | 'boardConfig' | 'files' | 'pathPlatform'> &
-  Pick<BoardFeaturesParts, 'costProfile'> &
-  GitPlaceParts &
+export type PlaceParts = Pick<BoardFeaturesParts, 'boardConfig' | 'files' | 'pathPlatform' | 'costProfile'> & {
+  board: Pick<Board, 'state' | 'read' | 'inFiles'>
+} & GitPlaceParts &
   ContextPlaceParts
 type PullLinks = Pick<ImplOf<'pull-request-sessions', 'main'>, 'known' | 'link' | 'unlink'>
 

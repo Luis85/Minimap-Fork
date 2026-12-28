@@ -70,6 +70,7 @@ const emit = defineEmits<{
   device: []
   continue: [from: Continuation]
   look: []
+  map: []
   spot: [spot: undefined]
   withdraw: [message: RemoteQueued['messages'][number]]
 }>()
@@ -211,9 +212,11 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       :images="images"
       :locked="locked"
       :pull="work.available ? { blocked: !!work.refusal, count: work.count ?? 0 } : undefined"
+      :chats="(tree.others ?? 0) + 1"
       :spot="tree.spot?.text"
       @send="tree.spot ? branchOff() : sendMessage()"
       @pull="work.toggle(!work.open)"
+      @map="$emit('map')"
       @end="$emit('spot', undefined)"
       @update:model-value="draft = $event"
       @interrupt="halt"

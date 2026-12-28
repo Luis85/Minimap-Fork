@@ -38,16 +38,31 @@ const emit = defineEmits<{
 const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
 const messages = useMessages()
-const { allowed, offer, failed, hint, load, choose, choice, pick, shown, place, crowded, ready, order, images } =
-  useStartForm({
-    form: props.source?.id ?? '',
-    fixed: props.source?.projectId,
-    named: props.named,
-    source: props.source,
-    idea: props.idea,
-    starting: () => props.starting,
-    prompt
-  })
+const {
+  allowed,
+  offer,
+  failed,
+  hint,
+  load,
+  choose,
+  choice,
+  differs,
+  pick,
+  shown,
+  place,
+  crowded,
+  ready,
+  order,
+  images
+} = useStartForm({
+  form: props.source?.id ?? '',
+  fixed: props.source?.projectId,
+  named: props.named,
+  source: props.source,
+  idea: props.idea,
+  starting: () => props.starting,
+  prompt
+})
 const parts = ref<HandoverParts>({ ask: true, latest: true, files: false })
 const ideal = computed(() => !props.source && choice.value?.folder === 'idea')
 const greeting = computed(() => (ideal.value && !props.starting ? t.value.idea.welcome : undefined))
@@ -96,7 +111,9 @@ function submit(): void {
         @send="submit"
       >
         <template v-if="idea" #folder><StartPlace v-bind="place" @choose="choose" @pick="pick" /></template>
-        <template v-if="shown" #start><StartOptions :offer="shown" :choice="choice" @pick="pick" /></template>
+        <template v-if="shown" #start
+          ><StartOptions :offer="shown" :choice="choice" :differs="differs" @pick="pick"
+        /></template>
       </ComposerDock>
     </template>
   </ScreenView>

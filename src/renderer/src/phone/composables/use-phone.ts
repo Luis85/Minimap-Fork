@@ -4,7 +4,9 @@
  * reichen nichts durch.
  */
 import { computed, inject, provide, ref, watch, type InjectionKey, type Ref } from 'vue'
-import { markGone } from '../mentions-store'
+import { attach, markGone } from '../mentions-store'
+import type { RemoteFeature } from '../../../../shared/remote/pulls'
+import { featureRow } from '../pulls/feature-tree'
 import { forgetPlace, storedPlace, storePlace } from '../place-store'
 import { forgetBacklog } from '../pulls-store'
 import { home, samePlace, type Route } from '../route'
@@ -39,7 +41,8 @@ import { useWaitingPulls } from './use-waiting-pulls'
 import { useWays } from './use-ways'
 import { useWide } from './use-wide'
 
-function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
+type Over = Parameters<typeof useRoute>[2]
+function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
   const t = useRemoteText()
   const { forget, defaults, mentions } = providePage()
   const { paired, pairing, unsaved, barred, device } = useConnection()
@@ -59,21 +62,26 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     wayBack,
     wayForward,
     reading
-  } = useRoute(kept.routes, (before) => {
-    // Das Blatt, das Menü und ein Bild über einer Session geben ihn selbst zurück (`ContextMeter.vue`, `MenuButton.vue`, `SentImage.vue`).
-    if ((before.about && !before.page) || before.menu || before.picture) return
-    // Die Zurück-Geste: Der Fokus geht auf die Zeile, die offen war.
-    const over =
-      before.spot ??
-      before.ticket ??
-      before.pageFrom ??
-      before.page?.id ??
-      before.session?.id ??
-      before.pull?.id ??
-      before.inbox?.id ??
-      (before.agent && agentKey(before.agent))
-    settle(before.form ? (over ? undefined : createRow) : over)
-  })
+  } = useRoute(
+    kept.routes,
+    (before) => {
+      // Das Blatt, das Menü und ein Bild über einer Session geben ihn selbst zurück (`ContextMeter.vue`, `MenuButton.vue`, `SentImage.vue`).
+      if ((before.about && !before.page) || before.menu || before.picture) return
+      // Die Zurück-Geste: Der Fokus geht auf die Zeile, die offen war.
+      const over =
+        before.spot ??
+        before.ticket ??
+        before.pageFrom ??
+        before.page?.id ??
+        before.session?.id ??
+        before.pull?.id ??
+        (before.feature && featureRow(before.feature)) ??
+        before.inbox?.id ??
+        (before.agent && agentKey(before.agent))
+      settle(before.form ? (over ? undefined : createRow) : over)
+    },
+    over
+  )
   const wide = useWide()
   const settleFocus = useViewFocus(panes)
   // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
@@ -90,7 +98,13 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const inbox = useInbox(() => route.value.tab === 'inbox' && (wide.value || !route.value.inbox))
   const agents = useAgents(() => !!route.value.agents)
   const waiting = computed(() => ({ chats: count.value, inbox: inbox.count.value, pulls: waitingPulls.value }))
-  const opened = useOpened({ route, rows, pulls: () => pulls.list.value?.rows, letters: inbox.rows })
+  const opened = useOpened({
+    route,
+    rows,
+    pulls: () => pulls.list.value?.rows,
+    features: () => pulls.list.value?.features,
+    letters: inbox.rows
+  })
   const { detail, writing } = opened
   const locked = computed(() => !paired.value || pairing.value)
   /** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
@@ -201,6 +215,12 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   async function arrange(id: string, place: Beside): Promise<void> {
     if (!(await listed.move(id, place))) news.value = t.value.chats.unmoved
   }
+  /** Ein neuer Chat zu diesem Feature: Es hängt an seiner Nachricht. */
+  function beginAt({ id, title, project }: RemoteFeature): void {
+    const at = projects.open.value.find(({ name }) => name === project)
+    if (at) attach(mentions, startPlace(''), { project: at.id }, { kind: 'feature', id, title })
+    go({ ...origin(), form: true })
+  }
   const groups = useGroups({ list, refresh, refused: (reason) => (news.value = t.value.groups.reason[reason]) })
   /** Breit steht das Backlog daneben und zeigt den neuen Stand. */
   const handed = (): void => void (wide.value && pulls.refresh())
@@ -292,6 +312,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
         openMap,
         closeMap,
         suggestStart,
+        beginAt,
         openInbox,
         openAgents,
         openAgent,
@@ -346,9 +367,12 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
 type Phone = ReturnType<typeof createPhone>['phone']
 const phoneKey: InjectionKey<Phone> = Symbol('phone')
 
-/** Einmal, in `PhoneApp.vue`; `panes`: worin der Fokus beim Wechsel der Ansicht landet. Die Rückgabe gilt dem Rahmen. */
-export function providePhone(panes: Readonly<Ref<HTMLElement | null>>) {
-  const { phone, frame } = createPhone(panes)
+/**
+ * Einmal, in `PhoneApp.vue`; `panes`: worin der Fokus beim Wechsel der Ansicht landet, `over`: was gerade über ihr liegt. Die
+ * Rückgabe gilt dem Rahmen.
+ */
+export function providePhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
+  const { phone, frame } = createPhone(panes, over)
   provide(phoneKey, phone)
   provideOpening(phone.navigation.openReference)
   return { ...frame, phone }

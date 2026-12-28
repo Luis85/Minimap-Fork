@@ -34,7 +34,7 @@ const { online } = useConnection()
 const { allowed, project, offer: listed, failed, hint, load } = useOffer({ fixed: props.project })
 
 const offer = computed(() => listed.value && writing(listed.value))
-const { choice, pick } = useStartChoice(offer)
+const { choice, differs, pick } = useStartChoice(offer)
 const { images, attached } = useStartImages(props.pull.id, offer, choice, project)
 const missing = computed(() => hint.value ?? (offer.value?.providers.length ? undefined : t.value.idea.noWriting))
 const message = computed(() => [props.answer, prompt.value.trim()].filter(Boolean).join('\n\n'))
@@ -63,6 +63,8 @@ function submit(): void {
     @device="$emit('device')"
     @send="submit"
   >
-    <template v-if="offer" #start><StartOptions :offer="offer" :choice="choice" @pick="pick" /></template>
+    <template v-if="offer" #start
+      ><StartOptions :offer="offer" :choice="choice" :differs="differs" @pick="pick"
+    /></template>
   </ComposerDock>
 </template>

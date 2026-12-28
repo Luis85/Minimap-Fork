@@ -37,7 +37,24 @@ export const remotePulls = {
     more: (count: number): string => `${count} weitere anzeigen`,
     less: 'Weniger anzeigen',
     empty: 'Keine Features in diesem Projekt',
-    unread: 'Features nicht lesbar'
+    unread: 'Features nicht lesbar',
+    /** Am geöffneten Feature (326). */
+    one: 'Feature',
+    gone: 'Dieses Feature gibt es nicht mehr',
+    yours: 'Braucht dich',
+    work: 'In Arbeit',
+    besides: 'Außerdem in Arbeit',
+    tickets: { open: 'Offen', built: 'Gebaut, zur Prüfung', human: 'Warten auf einen Menschen' },
+    /** Arbeit an vier und mehr Features, auch an diesem. */
+    affected: 'Betroffen von',
+    /** Nach dem Umstellen (327). */
+    ranked: 'Rangfolge geändert. Gilt auch am Rechner und für den Autopiloten.',
+    fixed: 'Ziehen geht in „Meine Reihenfolge“.',
+    refused: {
+      gone: 'Das lässt sich hier nicht mehr ordnen.',
+      changed: 'Am Rechner hat sich inzwischen etwas geändert. Die Rangfolge blieb, wie sie war.',
+      failed: 'Rangfolge nicht gespeichert.'
+    }
   },
   /** `short` steht im Knopf, `name` in der Auswahl. */
   sorts: {

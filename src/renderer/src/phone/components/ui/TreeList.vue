@@ -16,6 +16,8 @@ const props = defineProps<{
   nameOf: (item: Item) => string
   /** Ob sich die Zeilen gerade umstellen lassen. */
   movable?: boolean
+  /** Umstellen geht nur neben Zeilen mit demselben Platz; wer keinen hat, bleibt stehen (327). */
+  slotOf?: (item: Item) => string | undefined
   /** Die Ordnung steht fest: Ein langer Druck meldet `locked`, statt etwas anzuheben. */
   fixed?: boolean
   /** Für tiefe Bäume: kleinere Schritte beim Einzug, dafür eine Ebene mehr. */
@@ -47,7 +49,8 @@ const { drag, press, swallow, quiet, shiftOf, carried, gap } = useRowDrag(useTem
     if (props.fixed) emit('locked')
     return !props.fixed
   },
-  depths: () => lines.value.map(({ depth }) => depth)
+  depths: () => lines.value.map(({ depth }) => depth),
+  slots: props.slotOf && (() => lines.value.map(({ item }) => props.slotOf?.(item)))
 })
 /** Was Loslassen täte, wenn sich ändert, unter wem die Zeile steht. */
 const change = computed(() => {

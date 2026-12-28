@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 134: Chat, neuer Chat und Eingabefeld nach dem Zielbild
 
 **What to build:** Ein Chat lässt sich mit den neuen Bausteinen lesen, beantworten und beginnen; was selten gebraucht wird, liegt unter „Mehr“.
@@ -34,7 +38,7 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
   - Prüfung: critical · vorhandene Tests · manual
 - [ ] Bei 390 und 320 px ist nichts Bedienbares abgeschnitten, auch auf Englisch; Ziele messen mindestens 44 px, Text hat mindestens 4,5 zu 1 Kontrast.
   - Prüfung: review · Bilder der Handyseite · manual
-- [ ] Die ersetzten eigenen Stile und Bausteine dieser Ansichten sind gelöscht.
+- [x] Die ersetzten eigenen Stile und Bausteine dieser Ansichten sind gelöscht.
   - Prüfung: review · Durchsicht
 
 ## Comments
@@ -56,3 +60,5 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
   - **Offen:** Alte Stile in `phone.css` brauchen noch Ansichten aus 135 bis 137; sie gehen mit dem letzten dieser Tickets.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 3, 4 belegt. Offen: 8: Alte Stile stehen noch in `phone.css`. 7: Kontrast von Rückfrage, Freigabe und Platzhaltern nicht gemessen. 2: Mit der Mindmap stehen drei Aktionen im Kopf; das ist in 274 erlaubt, das Kriterium nennt noch zwei. 5: am iPhone. 1, 6: Bilder, Liste der E2E.
 - 27.12.2026, Projektleitung: Kriterium zum Kopf an die Zusage zu 274 angepasst.
+- 28.12.2026, Umsetzung: `phone.css` durchgesehen: Jede Regel dort wird noch gebraucht, alte Stile sind keine mehr übrig (8). Kriterien nach grüner CI.
+- 28.12.2026, Umsetzung: Restpaket grün auf `5e255caf2c` (Lauf 52286597472) und in der App. Abgehakt: Kriterium 8. Der Rest braucht das iPhone oder VoiceOver.

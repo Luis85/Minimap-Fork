@@ -34,6 +34,8 @@ import {
   type RemotePullList,
   type RemotePullSessions
 } from '@src/shared/remote/pulls'
+import type { RemoteRanking } from '@src/shared/remote/ranking'
+import { ranksAfter } from '@src/renderer/src/phone/pulls/feature-order'
 import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from '@src/shared/remote/projects'
 import type { RemoteUpdate } from '@src/shared/remote/update'
 import { fakeInbox } from './fake-inbox'
@@ -206,6 +208,18 @@ export function fakeComputer() {
     pulls.rows = pulls.rows.map((row) => placed(row, after?.get(row.id) ?? { under: row.under, place: row.place }))
     return Response.json(answer)
   }
+  /** Die Rangfolge am Rechner; `revision` ändert sich mit jedem Schritt, und mit ihr, was die Liste nennt. */
+  const ranks: { revision: number; before?: typeof board } = { revision: 1 }
+  function rank({ revision, project: _project, ...move }: RemoteRanking): Response {
+    if (!state.control) return new Response('', { status: 403 })
+    if (revision !== `r${ranks.revision}`) return Response.json({ reason: 'changed' })
+    const now = { ...board }
+    Object.assign(board, move.spot.how === 'back' ? ranks.before : ranksAfter(now, { ...move, project: 'minimap' }))
+    ranks.before = now
+    return Response.json({ revision: `r${++ranks.revision}` })
+  }
+  const withRanking = () =>
+    pulls.projects.map((one) => ({ ...one, ranking: { project: `offen ${one.name}`, revision: `r${ranks.revision}` } }))
   function sync(): Response {
     for (const project of pulls.projects) Object.assign(project, { syncedMs: 0, fetchedMs: 0 })
     return Response.json({})
@@ -264,6 +278,7 @@ export function fakeComputer() {
     if (path === remotePaths.sync) return sync()
     if (path === remotePaths.handover) return hand(body as RemoteHandover)
     if (path === remotePaths.arrange) return arrange(body as RemoteArrangement)
+    if (path === remotePaths.rank) return rank(body as RemoteRanking)
     if (path === remotePaths.start) return begin(starts)
     if (path === remotePaths.publish) return begin(published)
     if (path === remotePaths.publishWork) return begin(worked)
@@ -291,7 +306,7 @@ export function fakeComputer() {
     const ofPull = idIn(remoteItems.pullSessions, path)
     if (ofPull !== undefined) return readPullSessions(ofPull)
     if (path === remotePaths.pulls) return Response.json(pulls)
-    if (path === remotePaths.pullFeatures) return Response.json({ ...board, ...pulls })
+    if (path === remotePaths.pullFeatures) return Response.json({ ...board, ...pulls, projects: withRanking() })
     if (path === remotePaths.waiting) return readWaiting()
     const from = idIn(remoteItems.pastPulls, path)
     if (from !== undefined) return Response.json(pastPage(Number(from)))
@@ -411,6 +426,7 @@ export function fakeComputer() {
     open,
     pulls,
     board,
+    ranks,
     pastPulls,
     pullViews,
     arranged,

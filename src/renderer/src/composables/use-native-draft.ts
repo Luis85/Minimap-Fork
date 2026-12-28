@@ -122,6 +122,8 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
     onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
   } else onScopeDispose(editing.addLeaveCheck(confirmLeave, needsSave))
 
+  onScopeDispose(editing.onStay(() => (discarded = undefined)))
+
   function schedule() {
     discarded = undefined
     dirty = !!saving || draftContent(snapshotDraft(draft)) !== saved

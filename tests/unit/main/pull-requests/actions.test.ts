@@ -167,6 +167,20 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     expect((await perform({ kind: 'link-session', id, session: 'chat' })).sessions).toEqual(['chat'])
     expect((await perform({ kind: 'link-session', id, session: 'chat' })).sessions).toEqual(['chat'])
   })
+  it('schreibt eine verknüpfte Session nie in die Akte im Repository (remote-control/238)', async () => {
+    const { perform, parts } = setup()
+    const record = () => new TextDecoder().decode(parts.files.contents().get(`.minimap/pull-requests/${id}.md`))
+    const before = record()
+    expect((await perform({ kind: 'link-session', id, session: 'geheime-session' })).sessions).toEqual([
+      'geheime-session'
+    ])
+    expect(record()).toBe(before)
+    // Auch wenn die Akte danach aus anderem Grund neu geschrieben wird.
+    await perform({ kind: 'stage', id, stage: 'design' })
+    expect(record()).not.toBe(before)
+    for (const bytes of parts.files.contents().values())
+      expect(new TextDecoder().decode(bytes)).not.toContain('geheime-session')
+  })
   it('bindet Diskussion, Antworten und Freigabe an den Stand und trennt sie vom Merge', async () => {
     const { perform, change, dispose, parts } = setup()
     expect(await change(merge)).toEqual({ reason: 'unapproved' })

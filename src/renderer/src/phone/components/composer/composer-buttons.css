@@ -1,7 +1,8 @@
-/* Die Knöpfe des Eingabefelds (`PhoneComposer.vue`), auch die aus seiner Auswahl (`options`). */
+/* Die Knöpfe des Eingabefelds (`PhoneComposer.vue`), auch die aus seiner Auswahl (`options`) und neben dem Plus. */
 
 /* Fingerbreit als Ziel, zu sehen ist eine kleinere runde Fläche. */
 .round,
+.beside :deep(.way),
 .options :deep(:is(.choice, .pull)) {
   position: relative;
   isolation: isolate;
@@ -16,7 +17,9 @@
 }
 
 .round::before,
-.options :deep(:is(.choice, .pull))::before {
+.beside :deep(.way)::before,
+.options :deep(.pull)::before,
+.phone-composer :deep(.choice.differs)::before {
   position: absolute;
   inset: 4px;
   z-index: -1;
@@ -25,8 +28,14 @@
   content: '';
 }
 
-.options :deep(.choice)::before {
-  inset-inline: 0;
+/* Nur was von der Vorgabe abweicht, hat eine Fläche; das Übliche ist ein ruhiges Zeichen (remote-control/283). */
+.phone-composer :deep(.choice.differs) {
+  isolation: isolate;
+  color: var(--text);
+}
+
+.phone-composer :deep(.choice.differs)::before {
+  background: var(--selected);
 }
 
 .round {
@@ -91,25 +100,36 @@
   fill: currentcolor;
 }
 
+/* Alle Zeichen gleich groß und in der Mitte. */
 .options :deep(.choice) {
-  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--composer-label);
+  cursor: pointer;
 }
 
-.options :deep(svg) {
+/* Mit seinem Wort. */
+.phone-composer :deep(.choice.differs:not([data-tight])) {
+  padding: 0 8px;
+}
+
+.options :deep(svg),
+.place :deep(.choice svg),
+.beside :deep(svg) {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
-/* Wie „Senden“ daneben: das Zeichen in der Mitte und gleich groß. */
+.beside :deep(.way),
 .options :deep(.pull) {
   display: grid;
   place-items: center;
   padding: 0;
-  margin-left: auto;
 }
 
-.options :deep(.pull svg) {
-  width: 20px;
-  height: 20px;
+.options :deep(.pull) {
+  margin-left: auto;
 }

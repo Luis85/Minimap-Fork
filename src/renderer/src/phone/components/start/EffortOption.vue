@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Der Aufwand des gewählten Modells, falls es einen kennt. Bei Ollama heißt er „Denken“, wie in der App. */
+import { Gauge } from '@lucide/vue'
 import { computed } from 'vue'
 import type { RemoteProvider } from '../../../../../shared/remote'
 import { targets } from '../../../../../shared/provider-settings'
@@ -7,7 +8,12 @@ import { useMessages } from '../../../composables/use-i18n'
 import ComposerChoice from '../composer/ComposerChoice.vue'
 import type { StartChoice } from '../../start/start-choice'
 
-const props = defineProps<{ provider: RemoteProvider; choice: StartChoice; field?: boolean }>()
+const props = defineProps<{
+  provider: RemoteProvider
+  choice: StartChoice
+  differs?: boolean | undefined
+  field?: boolean
+}>()
 defineEmits<{ pick: [effort: string | null] }>()
 const messages = useMessages()
 const words = computed(() => messages.value.nativeOptions)
@@ -30,9 +36,11 @@ function label(id: string): string {
     :label="thinks ? words.thinking.title : words.effort"
     :value="choice.effort ?? ''"
     :shown="thinks ? words.thinking.chip(label(choice.effort ?? '')) : label(choice.effort ?? '')"
+    :differs="differs"
     :field="field"
     @pick="$emit('pick', $event || null)"
   >
+    <template #icon><Gauge aria-hidden="true" /></template>
     <option v-for="item in efforts" :key="item.id" :value="item.id">{{ item.label }}</option>
   </ComposerChoice>
 </template>

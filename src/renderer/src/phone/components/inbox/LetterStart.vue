@@ -21,12 +21,8 @@ const { act, acting } = useInboxOrder()
 const problem = ref<InboxProblem>()
 const projects = computed(() => (inbox.list.value?.projects ?? []).filter(({ contacts }) => contacts?.length))
 const picked = ref({ project: '', to: '' })
-const project = computed(
-  () =>
-    projects.value.find(({ id }) => id === picked.value.project) ??
-    projects.value.find(({ name }) => name === filter.value) ??
-    projects.value[0]
-)
+const usual = computed(() => projects.value.find(({ name }) => name === filter.value) ?? projects.value[0])
+const project = computed(() => projects.value.find(({ id }) => id === picked.value.project) ?? usual.value)
 const contacts = computed(() => project.value?.contacts ?? [])
 const to = computed(() => contacts.value.find(({ address }) => address === picked.value.to) ?? contacts.value[0])
 const text = computed({ get: () => sessions.draftOf(DRAFT), set: (value) => sessions.drafts.set(DRAFT, value) })
@@ -61,6 +57,7 @@ async function submit(): Promise<void> {
           :label="t.project"
           :value="project.id"
           :shown="project.name"
+          :differs="project.id !== usual?.id"
           @pick="picked = { project: $event, to: '' }"
         >
           <template #icon><Folder aria-hidden="true" /></template>
@@ -68,7 +65,12 @@ async function submit(): Promise<void> {
         </ComposerChoice>
       </template>
       <template #contact>
-        <ContactChoice :contacts="contacts" :to="to" @pick="picked = { project: project.id, to: $event }" />
+        <ContactChoice
+          :contacts="contacts"
+          :to="to"
+          :usual="contacts[0]"
+          @pick="picked = { project: project.id, to: $event }"
+        />
       </template>
     </ComposerDock>
   </template>

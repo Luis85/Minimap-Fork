@@ -100,6 +100,20 @@ describe('Start', () => {
     expect(start.mock.calls.map(([input]) => input.config)).toEqual([config, config])
   })
 
+  it('beginnt im gewählten Projekt und an keinem anderen Ort (remote-control/284)', async () => {
+    const { begin, starts, sessions, sources } = await share()
+    const create = vi.spyOn(sources.start.worktrees, 'create')
+    const projects = await starts.projects()
+    const cwds = (path: string) => {
+      const found = sessions.relations(absolutePath(path))
+      return 'value' in found ? found.value.map(({ cwd }) => cwd) : []
+    }
+    expect(projects).toHaveLength(2)
+    for (const { id: project } of projects) expect(await begin({ project })).toHaveProperty('row')
+    expect([cwds('/root'), cwds('/other')]).toEqual([['/root'], ['/other']])
+    expect(create).not.toHaveBeenCalled()
+  })
+
   it('beginnt mit demselben Aufruf nur eine Session, gleichzeitig, wiederholt und nach neuer Freigabe', async () => {
     const { starts, order, chats, shares, sessions } = await share()
     const input = order()

@@ -99,7 +99,7 @@ async function submit(): Promise<void> {
     @send="submit"
   >
     <template v-if="to && chat.contacts.length > 1" #contact>
-      <ContactChoice :contacts="chat.contacts" :to="to" @pick="picked = $event" />
+      <ContactChoice :contacts="chat.contacts" :to="to" :usual="recipientOf(chat)" @pick="picked = $event" />
     </template>
   </ComposerDock>
 </template>

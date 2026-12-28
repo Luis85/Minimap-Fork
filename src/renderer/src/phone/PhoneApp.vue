@@ -22,14 +22,14 @@ import { isAtEnd } from '../sessions/reading'
 
 const frame = useTemplateRef('frame')
 const panes = computed(() => frame.value?.panes ?? null)
-const { phone, wide, detail, locked, banner, notice, waiting, wayBack, wayForward, reading } = providePhone(panes)
+const { back, over } = provideWayBack()
+const { phone, wide, detail, locked, banner, notice, waiting, wayBack, wayForward, reading } = providePhone(panes, over)
 const { route, toTab } = phone.navigation
 const { shown: linked } = phone.target
 /** Solange eine Gruppe ihren Namen bekommt, steht unten ihr Feld. */
 const { editing } = phone.groups
 const { list, detail: open } = useViews(phone)
 const { device } = useConnection()
-const back = provideWayBack()
 provideReading(panes)
 const pull = useEdgeSwipe(panes, { left: () => back() ?? wayBack(), right: wayForward })
 </script>

@@ -22,8 +22,11 @@ function indexIn(state: unknown): number {
 const STEP_MS = 300
 const MOST_JUMPS = 50
 
-/** `moved` folgt auf die Zurück- oder Vor-Geste, mit dem, was vorher offen war. */
-export function useRoute(restored: Route[], moved: (before: Route) => void) {
+/**
+ * `moved` folgt auf die Zurück- oder Vor-Geste, mit dem, was vorher offen war. `over` schließt ein Menü oder Blatt über der
+ * Ansicht.
+ */
+export function useRoute(restored: Route[], moved: (before: Route) => void, over: () => (() => void) | undefined) {
   const saved = restored[indexIn(history.state)]
   const trail = shallowRef<Trail>(
     saved ? { routes: restored, index: indexIn(history.state) } : { routes: [home()], index: 0 }
@@ -103,6 +106,12 @@ export function useRoute(restored: Route[], moved: (before: Route) => void) {
     // Den eigenen Weg zurück hat `go` schon gezeigt.
     if (!next || at === index || (stepping && at > index)) return
     const before = route.value
+    // Ein Menü ohne eigene Stelle geht zu, und der Verlauf wieder dorthin, wo die Ansicht noch steht (243).
+    const close = at < index && !before.menu && !before.about && !before.picture ? over() : undefined
+    if (close) {
+      history.go(index - at)
+      return close()
+    }
     trail.value = { routes, index: at }
     route.value = next
     moved(before)

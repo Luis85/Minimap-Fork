@@ -40,7 +40,7 @@ const shape = () =>
     (row) => '·'.repeat(Number(row.attributes('aria-level') ?? 1) - 1) + row.get('[data-slot=row-title]').text()
   )
 const orders = () => computer.sent.filter(({ path }) => path === remotePaths.arrange).map(({ body }) => body)
-const note = () => page.find('.master [role=status].line-clamp-2')
+const note = () => page.find('.master [role=status].line-clamp-4')
 const button = (text: string) => page.findAll('button').find((one) => one.text() === text)
 const sort = () => page.get<HTMLSelectElement>('select[aria-label="Sortierung"]').element.value
 

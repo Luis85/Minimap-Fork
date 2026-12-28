@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 260: Die Aktionen eines Chats stehen in einem eigenen Menü
 
 **What to build:** Ein eigener Knopf „⋯“ öffnet ein Menü mit allem, was sich mit dem Chat tun lässt. „Mehr zum Chat“ zeigt nur noch Angaben; die Knöpfe an seinem Ende entfallen.
@@ -44,7 +48,7 @@ Der Nutzer am 27.12.2026: „die action buttons am ende des more about modal geh
   - Prüfung: standard · Test im Browser bei 390 × 844 und 320 px
 - [x] Archivieren steht abgesetzt und fragt weiter nach. Geht etwas gerade nicht, steht der Grund am Eintrag.
   - Prüfung: critical · Komponententest
-- [ ] Tipp daneben, „Zurück“ und Wischen schließen das Menü. Entwurf und Leseposition bleiben, wie sie sind.
+- [x] Tipp daneben, „Zurück“ und Wischen schließen das Menü. Entwurf und Leseposition bleiben, wie sie sind.
   - Prüfung: standard · Komponententest
 - [x] Umbenennen und Wecken öffnen direkt ihr Feld; Abbrechen führt in den Chat zurück und nicht in „Mehr zum Chat“.
   - Prüfung: standard · Komponententest
@@ -61,3 +65,5 @@ Der Nutzer am 27.12.2026: „die action buttons am ende des more about modal geh
   - Lässt sich mit einem Chat nichts tun, fehlt „⋯“, etwa ohne das Recht dazu.
   - **Im Browser gemessen:** Das Menü ist 403 px hoch und rollt weder bei 390 × 844 noch bei 320 × 568. Alle Einträge sind mindestens 44 px hoch. Mit offener Tastatur ist es nur im Browser, nicht am iPhone geprüft.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 2, 3, 4, 6 belegt. Offen: 5: Test für Wischen und Leseposition. 7: Test für Hervorhebung und Tastatur. 1: Nutzer.
+- 28.12.2026, Umsetzung: Fehlende Tests ergänzt: Wischen und Esc schließen nur das Menü, die Leseposition bleibt, der Fokus beginnt am Titel und kehrt zum Knopf zurück (5, 7; `Swipe.test.ts`, `ChatMenu.test.ts`). Kriterien nach grüner CI.
+- 28.12.2026, Umsetzung: Restpaket grün auf `5e255caf2c` (Lauf 52286597472) und in der App. Abgehakt: Kriterium 5. Der Rest braucht das iPhone oder VoiceOver.

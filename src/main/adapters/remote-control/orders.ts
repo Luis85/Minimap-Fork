@@ -22,6 +22,7 @@ import { remotePublish } from '../../../shared/remote/publish'
 import type { StartStep } from '../../../shared/remote/start-steps'
 import { remoteWorkOrder } from '../../../shared/remote/work'
 import { remoteArrangement, remoteHandover } from '../../../shared/remote/pulls'
+import { remoteRanking } from '../../../shared/remote/ranking'
 import { progressOf, type Outcome, type OrderProgress } from './outcomes'
 import { mayInterrupt, reply, soon, type RequestScope } from './scope'
 import { servedDecision, servedStart } from './served-ways'
@@ -145,6 +146,15 @@ function orderGroups(input: unknown, scope: RequestScope) {
   reply(scope, scope.chat.groups.order(order.output, authorized))
 }
 
+/** Die Rangfolge in der Konfiguration des Boards (327): dasselbe Recht wie die eigene Ordnung. */
+async function rank(input: unknown, scope: RequestScope) {
+  const order = v.safeParse(remoteRanking, input)
+  if (!order.success) return scope.finish(400)
+  const authorized = () => scope.allowed() && scope.devices.controls(scope.token)
+  if (!authorized()) return scope.finish(403)
+  reply(scope, await scope.chat.pulls.rank(order.output, authorized))
+}
+
 /** Nur die Ordnung am Rechner ändert sich, kein Pull Request (318). */
 async function arrange(input: unknown, scope: RequestScope) {
   const order = v.safeParse(remoteArrangement, input)
@@ -180,6 +190,7 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
   if (request.url === remotePaths.groups) return orderGroups(input, scope)
   if (request.url === remotePaths.pages) return allowPages(input, scope)
   if (request.url === remotePaths.arrange) return arrange(input, scope)
+  if (request.url === remotePaths.rank) return rank(input, scope)
   if (request.url === remotePaths.outcome) return askOutcome(input, scope)
   if (request.url === remotePaths.sync) return syncPulls(scope)
   if (request.url === remotePaths.start)

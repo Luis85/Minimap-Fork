@@ -5,7 +5,7 @@ import type { InboxContact } from '../../../../../shared/inbox-view'
 import { useRemoteText } from '../../composables/use-remote-text'
 import ComposerChoice from '../composer/ComposerChoice.vue'
 
-defineProps<{ contacts: InboxContact[]; to: InboxContact }>()
+defineProps<{ contacts: InboxContact[]; to: InboxContact; usual: InboxContact | undefined }>()
 defineEmits<{ pick: [address: string] }>()
 const t = useRemoteText()
 </script>
@@ -15,6 +15,7 @@ const t = useRemoteText()
     :label="t.inbox.to"
     :value="to.address"
     :shown="to.name"
+    :differs="to.address !== usual?.address"
     :disabled="contacts.length < 2"
     @pick="$emit('pick', $event)"
   >

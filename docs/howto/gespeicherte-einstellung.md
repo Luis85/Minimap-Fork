@@ -1,6 +1,6 @@
 # Gespeicherte Einstellung
 
-Einstellungen der App liegen in `userData/settings.json`, ein Schlüssel je Einstellung; 22 ohne Rechte (app-rahmen/120) und neun mit Rechten (app-rahmen/133) liegen in der Einstellungsschicht ([unten](#definition-für-die-einstellungsschicht)), für Fenster und Fachmodule unter demselben Namen. Welche es gibt, mit Schema und Vorgabe, sagt eine Liste: `SETTINGS` in `src/shared/settings.ts` (app-rahmen/50). Daraus entstehen der Typ, das Lesen mit Vorgaben, der Vertrag (`src/shared/contract/settings.ts`: `all`, `set`, `changed`) und die Vorgaben der Fake-API. Die einzige Tür dorthin ist `createSettings` in `src/main/settings/settings.ts`; die Oberfläche hält einen Spiegel im Store `src/renderer/src/stores/settings.ts`. Die Oberfläche merkt sich nichts selbst (kein `localStorage`, `tests/lint/speicher-der-oberflaeche.test.ts`).
+Einstellungen der App liegen in `userData/settings.json`, ein Schlüssel je Einstellung; 22 ohne Rechte (app-rahmen/120) und zehn mit Rechten (app-rahmen/133, agenten-zugriff/73) liegen in der Einstellungsschicht ([unten](#definition-für-die-einstellungsschicht)), für Fenster und Fachmodule unter demselben Namen. Welche es gibt, mit Schema und Vorgabe, sagt eine Liste: `SETTINGS` in `src/shared/settings.ts` (app-rahmen/50). Daraus entstehen der Typ, das Lesen mit Vorgaben, der Vertrag (`src/shared/contract/settings.ts`: `all`, `set`, `changed`) und die Vorgaben der Fake-API. Die einzige Tür dorthin ist `createSettings` in `src/main/settings/settings.ts`; die Oberfläche hält einen Spiegel im Store `src/renderer/src/stores/settings.ts`. Die Oberfläche merkt sich nichts selbst (kein `localStorage`, `tests/lint/speicher-der-oberflaeche.test.ts`).
 
 Gelesen wird nach dem Muster aus 2.12: Ein Wert, der nicht zum Schema passt, gilt als Vorgabe und steht im Protokoll (`settings.invalid` mit dem Schlüssel); aus Listen und Objekten je Ordner fallen nur die fremden Einträge. Schlüssel sind stabil: Wer einen umbenennt, bricht gespeicherte Dateien ([breaking-changes.md](../breaking-changes.md)).
 
@@ -83,6 +83,8 @@ Weitere Formen eines Schritts (app-rahmen/133):
 - **Mit Geheimnissen in einer Liste:** Vorbild `src/main/settings/server-lists.ts`, mit eigenen Fassungen (4 und 5) neben `MOVES`. Die ganze Liste bleibt an der alten Stelle, bis alle Werte im Schlüsselbund liegen. Zieht ein Eintrag von einer Liste in eine andere, zuerst die schreiben, die ihn bekommt, und einen Wert erst aus dem Schlüsselbund nehmen, wenn alles geschrieben und jede Liste lesbar ist. Kommt nur ein Teil der Verweise an, meldet `adopt` die übrigen als `left`: Nur deren Werte verlassen den Schlüsselbund wieder.
 - **Schickt das Fenster das Ganze zurück** (eine Liste oder die Namen eines Ordners), zählt, was es zuletzt zu sehen bekam (`shown` in `src/main/settings/settings.ts`). Was dort fehlte, bleibt gespeichert.
 
+Gab es die Einstellung in `settings.json` nie, braucht sie keinen Schritt: Ihr Name steht in `NEW_KEYS` daneben (agenten-zugriff/73). Ein Schritt mit Rechten hielte sie sonst für unlesbar, sobald die alte Datei es ist.
+
 `MOVES` kennt nur Quellen in `settings.json`; andere Dateien brauchen eine Erweiterung (app-rahmen/137 bis 140). Was Rechte trägt, nimmt `createSettings` vom Kern nicht an: `set` lässt es, `assign` antwortet mit `not-allowed`. Vom Fenster kommt es über `fromWindow`, ein Zugriff vom Tor über `setAtGate`.
 
 ### Geheimnis
@@ -104,7 +106,7 @@ Tests nehmen `memorySecretStore` (`tests/fakes/secret-store.ts`); `break` nimmt 
 
 Rechte trägt, was jemandem Zugang gibt oder etwas ohne Klick startet (E88, E132 im Plan Zielarchitektur). Welche Schlüssel das sind, sagt die Liste `RIGHTS` in `tests/unit/shared/setting-definitions/rights-list.ts`. Eine neue solche Definition (app-rahmen/119):
 
-1. `rights: true` und `strictest`: der Wert, bei dem nichts ohne Klick startet und kein Agent, Client, Server und keine Nutzer-Erweiterung Zugang hat. Die Vorgabe darf eine andere sein.
+1. `rights: true` und `strictest`: der Wert, bei dem nichts ohne Klick startet und kein Agent, Client, Server und keine Nutzer-Erweiterung Zugang hat. Die Vorgabe darf eine andere sein. Beschreibt der Wert, was gesperrt ist, ist leer das Offenste: `core.credentialFiles` nennt darum die Vorgabe als strengsten Wert (agenten-zugriff/73).
 2. Je Ordner immer mit `local: true`. Ein gleichnamiger Wert unter `.minimap/` wird nie gelesen.
 3. Eintrag in `RIGHTS` mit `name` und dem strengsten Wert. Steht ein Schlüssel auf der Liste, scheitert `rights.test.ts` ohne Merkmal, ohne strengsten Wert oder mit einem anderen; trägt eine Definition Rechte und fehlt auf der Liste, scheitert er auch.
 4. In der Zeile der Einstellungsseite `SettingRightsState` neben dem Bedienelement, sobald `useSettingsStore().isUnreadable('<schlüssel>', ordner)` ja sagt, mit dem Wort für das, was gilt (`settingsPage.strictest`, etwa „Server aus“).

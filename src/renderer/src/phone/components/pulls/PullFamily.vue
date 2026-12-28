@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
-import PullRow from './PullRow.vue'
+import PullGroup from './PullGroup.vue'
 
 const props = defineProps<{ pull: RemotePull }>()
 const { backlog, navigation } = usePhone()
@@ -21,10 +21,11 @@ const groups = computed(() => {
 </script>
 
 <template>
-  <section v-for="{ title, rows } in groups" :key="title" class="mt-5">
-    <h2 class="m-0 mb-1 text-base font-semibold text-highlighted">{{ title }}</h2>
-    <div class="-mx-3">
-      <PullRow v-for="one in rows" :key="one.id" :pull="one" @click="navigation.go({ tab: 'pulls', pull: one })" />
-    </div>
-  </section>
+  <PullGroup
+    v-for="{ title, rows } in groups"
+    :key="title"
+    :title="title"
+    :pulls="rows"
+    @open="navigation.go({ tab: 'pulls', pull: $event })"
+  />
 </template>

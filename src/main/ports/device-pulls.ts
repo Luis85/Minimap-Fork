@@ -6,6 +6,7 @@ import type {
   RemotePullList,
   RemotePullSessions
 } from '../../shared/remote/pulls'
+import type { RemoteRanked, RemoteRanking } from '../../shared/remote/ranking'
 
 /** Was von der Liste verlangt ist. `past`: die erledigten ab dieser Stelle statt der offenen. `features`: dazu Epics und Features. */
 export interface PullListWish {
@@ -22,6 +23,7 @@ export interface DevicePulls {
     signal: AbortSignal
   ): Promise<{ details?: RemotePullAnswer; sessions?: RemotePullSessions } | undefined>
   arrange(project: string, order: RemoteArrangement, authorized: () => boolean): Promise<RemoteArranged>
+  rank(order: RemoteRanking, authorized: () => boolean): Promise<RemoteRanked>
   /** Die Handyseite ordnet Kennungen zu und führt die geprüften Antworten zusammen. */
   project(id: string): string | undefined
   combine(results: readonly { project: string; value: RemotePullList }[]): RemotePullList

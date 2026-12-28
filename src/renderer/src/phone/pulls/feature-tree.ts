@@ -3,6 +3,7 @@
  * stehen nur Features da, an denen etwas geschieht. Wer das anders ordnen will, ändert nur diese Datei.
  */
 import { pullNeedsYou, type RemoteEpic, type RemoteFeature, type RemotePull } from '../../../../shared/remote/pulls'
+import { epicSlot, featureSlot } from './feature-order'
 import { foldState, toggled, treeRows, type TreeFolds, type TreeItem, type TreeRow } from '../tree-list'
 
 /** Ab so vielen Features steht Arbeit nur einmal, unter „Übergreifend“. */
@@ -10,13 +11,16 @@ const ACROSS = 4
 
 export interface GroupLine extends TreeItem {
   kind: 'group'
+  /** Wie bei einem Feature: neben wem es sich ordnen lässt (`feature-order.ts`). */
+  slot?: string | undefined
   /** Ein Epic mit seinem Namen, „Übergreifend“ oder „Ohne Epic“. */
-  of: { epic: string } | 'across' | 'loose'
+  of: RemoteEpic | 'across' | 'loose'
   /** Seine Features, bei „Übergreifend“ seine Arbeit. */
   count: number
 }
 export interface FeatureLine extends TreeItem {
   kind: 'feature'
+  slot?: string | undefined
   feature: RemoteFeature
   /** Die Arbeit, die unter ihm steht. */
   pulls: RemotePull[]
@@ -51,6 +55,9 @@ interface FeatureBacklog {
 }
 
 const keyOf = (project: string, id: string): string => `${project}/${id}`
+/** Die Kennung seiner Zeile; dorthin kehrt die geöffnete Ansicht zurück. */
+export const featureRow = ({ project, id }: Pick<RemoteFeature, 'project' | 'id'>): string =>
+  `feature/${keyOf(project, id)}`
 /** Das Jüngste davon; `undefined`, wenn von keinem etwas bekannt ist. */
 function youngest(items: readonly { quietMs?: number | undefined }[]): number | undefined {
   const age = Math.min(...items.map(({ quietMs }) => quietMs ?? Infinity))
@@ -66,41 +73,76 @@ const isActive = ({ pulls, feature }: FeatureLine): boolean => pulls.length > 0 
 function groupOf(id: string, of: GroupLine['of'], features: FeatureLine[]): Group[] {
   if (!features.length) return []
   const active = features.filter(isActive)
-  const line: GroupLine = { kind: 'group', id, of, count: features.length, quietMs: youngest(active) }
+  const slot = typeof of === 'string' ? undefined : epicSlot(of)
+  const line: GroupLine = { kind: 'group', id, slot, of, count: features.length, quietMs: youngest(active) }
   return [{ line, features, active: active.length > 0 }]
 }
 
-/** Ordnet die Arbeit ihren Features zu. Namen, die es nicht gibt, zählen nicht; ohne Feature fehlt sie hier. */
-export function featureBacklog(
-  pulls: readonly RemotePull[],
-  epics: readonly RemoteEpic[],
-  features: readonly RemoteFeature[]
-): FeatureBacklog {
-  const inside = new Map<string, RemotePull[]>(features.map(({ project, id }) => [keyOf(project, id), []]))
+/**
+ * Welche Arbeit zu welchem Feature gehört, nach dessen Zeile, und was an vier und mehr ist. Namen, die es nicht gibt,
+ * zählen nicht; Arbeit ohne Feature fehlt.
+ */
+function assigned(pulls: readonly RemotePull[], features: readonly RemoteFeature[]) {
+  const inside = new Map<string, RemotePull[]>(features.map((feature) => [featureRow(feature), []]))
   const across: PullLine[] = []
   for (const pull of pulls) {
     const own = [...new Set(pull.features)].flatMap((id) => {
-      const list = inside.get(keyOf(pull.project, id))
+      const list = inside.get(featureRow({ project: pull.project, id }))
       return list ? [list] : []
     })
     if (own.length < ACROSS) for (const list of own) list.push(pull)
     else across.push({ kind: 'pull', id: `across/${pull.id}`, pull, spans: own.length, quietMs: pull.quietMs })
   }
+  return { inside, across }
+}
+
+/** Ordnet Arbeit und Features unter die Epics. */
+export function featureBacklog(
+  pulls: readonly RemotePull[],
+  epics: readonly RemoteEpic[],
+  features: readonly RemoteFeature[]
+): FeatureBacklog {
+  const { inside, across } = assigned(pulls, features)
   const lines = features.map((feature): FeatureLine => {
-    const key = keyOf(feature.project, feature.id)
-    const own = inside.get(key) ?? []
+    const id = featureRow(feature)
+    const own = inside.get(id) ?? []
     const needing = own.filter(pullNeedsYou).length
-    return { kind: 'feature', id: `feature/${key}`, feature, pulls: own, needing, quietMs: youngest([feature, ...own]) }
+    return {
+      kind: 'feature',
+      id,
+      slot: featureSlot(feature, epics),
+      feature,
+      pulls: own,
+      needing,
+      quietMs: youngest([feature, ...own])
+    }
   })
-  const groups = epics.flatMap(({ project, id, title }) =>
+  const groups = epics.flatMap((epic) =>
     groupOf(
-      `epic/${keyOf(project, id)}`,
-      { epic: title },
-      lines.filter(({ feature }) => feature.project === project && feature.epic === id)
+      `epic/${keyOf(epic.project, epic.id)}`,
+      epic,
+      lines.filter(({ feature }) => feature.project === epic.project && feature.epic === epic.id)
     )
   )
   const loose = lines.filter(({ feature }) => feature.epic === undefined)
   return { across, groups: [...groups, ...groupOf('loose', 'loose', loose)] }
+}
+
+/** Die Arbeit an einem Feature, wie es sie geöffnet zeigt (326). `across`: an vier und mehr, auch an ihm. */
+export function workOn(
+  feature: RemoteFeature,
+  pulls: readonly RemotePull[],
+  features: readonly RemoteFeature[]
+): Record<'yours' | 'other' | 'across', RemotePull[]> {
+  const { inside, across } = assigned(pulls, features)
+  const own = inside.get(featureRow(feature)) ?? []
+  return {
+    yours: own.filter(pullNeedsYou),
+    other: own.filter((pull) => !pullNeedsYou(pull)),
+    across: across.flatMap(({ pull }) =>
+      pull.project === feature.project && pull.features?.includes(feature.id) ? [pull] : []
+    )
+  }
 }
 
 /** Die Features, die dich brauchen, das am längsten Wartende zuerst. */
@@ -126,20 +168,28 @@ const moreMark = (id: string): string => `more:${id}`
 const startsShut = ({ groups }: FeatureBacklog, id: string): boolean =>
   groups.every(({ line, active }) => line.id !== id || !active) && id !== 'across'
 
+/** `own`: Epics und Features in der Rangfolge vom Rechner (327); die Arbeit darunter steht immer nach Aktivität. */
+export type FeatureSort = 'activity' | 'own'
+
 /** Alle Zeilen in ihrer Folge, dazu, was gerade zugeklappt ist. */
-function treeOf(backlog: FeatureBacklog, marks: TreeFolds): { items: BacklogLine[]; folds: TreeFolds } {
+function treeOf(
+  backlog: FeatureBacklog,
+  marks: TreeFolds,
+  sort: FeatureSort = 'activity'
+): { items: BacklogLine[]; folds: TreeFolds } {
   const { across, groups } = backlog
+  const inOrder = <T extends TreeItem>(a: T, b: T): number => (sort === 'own' ? 0 : newest(a, b))
   const items = groups
-    .toSorted((a, b) => Number(a.line.of === 'loose') - Number(b.line.of === 'loose') || newest(a.line, b.line))
+    .toSorted((a, b) => Number(a.line.of === 'loose') - Number(b.line.of === 'loose') || inOrder(a.line, b.line))
     .flatMap(({ line, features }): BacklogLine[] => {
       const under = line.id
       const shown = marks.shut.includes(moreMark(under))
       const active = features.filter(isActive)
       const count = features.length - active.length
-      const rows = shown ? [...active, ...features.filter((one) => !isActive(one))] : active
+      const rows = shown ? features : active
       return [
         line,
-        ...rows.toSorted(newest).flatMap((feature) => [{ ...feature, under }, ...workOf(feature).toSorted(newest)]),
+        ...rows.toSorted(inOrder).flatMap((feature) => [{ ...feature, under }, ...workOf(feature).toSorted(newest)]),
         ...(count ? [{ kind: 'rest' as const, id: `rest/${under}`, under, count, shown }] : [])
       ]
     })
@@ -160,10 +210,11 @@ const underAcross = (line: PullLine): PullLine => ({ ...line, under: 'across' })
 export function featureLines(
   backlog: FeatureBacklog,
   marks: TreeFolds,
-  waiting: boolean | undefined
+  waiting: boolean | undefined,
+  sort?: FeatureSort
 ): TreeRow<BacklogLine>[] {
   if (!waiting) {
-    const { items, folds } = treeOf(backlog, marks)
+    const { items, folds } = treeOf(backlog, marks, sort)
     return treeRows(items, 'own', folds)
   }
   const items = needingFeatures(backlog).flatMap((feature): BacklogLine[] => [feature, ...workOf(feature)])

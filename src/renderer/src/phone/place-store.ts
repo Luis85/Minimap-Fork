@@ -31,6 +31,7 @@ const place = v.object({
         map: v.exactOptional(v.literal(true)),
         about: v.exactOptional(v.literal(true)),
         menu: v.exactOptional(v.picklist(menuSteps)),
+        feature: v.exactOptional(v.object({ project: v.string(), id: v.string() })),
         pull: v.exactOptional(remotePull),
         part: v.exactOptional(v.picklist(pullTabs)),
         inbox: v.exactOptional(remoteInboxRow),

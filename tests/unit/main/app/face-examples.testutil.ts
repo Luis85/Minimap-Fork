@@ -9,8 +9,10 @@ import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { isCall, type AgentCall } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
+import { defaultImportFields } from '@src/shared/workflow/import/mapping'
 import { recordMarking } from '@src/shared/studio/marking-replay'
 import { DRAFT_QUESTION } from '@tests/fakes/assistant-runtime'
+import { decisionExamples } from '@tests/support/decision-examples'
 import { reviewWriteExamples } from '@tests/support/review-write-examples'
 import { ASSET_ID, reviewedTicket } from '@tests/support/reviewed-ticket'
 import { runServiceOver } from '@tests/support/run-services'
@@ -28,6 +30,9 @@ export const TICKET = '.scratch/alpha/issues/01-a.md'
 export const REVIEWED = reviewedTicket('.scratch/beta/issues/07-geprueft.md', 'Geprüft')
 /** Ein Projekt mit einem Entwurf und seiner Fassung (workflow-board/73). */
 export const WORKFLOWS = await workflowProject('Prüfen')
+const WORKFLOW = { file: WORKFLOWS.draft, revision: WORKFLOWS.revision }
+const VERSION = { file: WORKFLOWS.published, revision: WORKFLOWS.publishedRevision }
+const EMPTY = { id: 'neu', name: 'Neu', nodes: [], lanes: [], flows: [] }
 /** Genug eines PNG, damit der Leser es als Bild erkennt. */
 export const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13])
 /** Ein Ticket mit Kriterien, das zweite lässt sich schließen (workflow-board/72). */
@@ -42,11 +47,18 @@ const TEMPLATE = { name: 'Neu', description: '', entries: ['ticket'], defaults: 
 export const OWN_TEMPLATE = serializeTemplate({ ...TEMPLATE, name: 'Eigen', entries: ['ticket'] })
 const BUG = { actual: 'Leer', expected: 'Voll', steps: '' }
 const IMAGE = { type: 'image/png', data: Buffer.from(PNG).toString('base64') }
+/** Eine Quelle für den Import und ihre Zuordnung (workflow-board/84). */
+const SOURCE = '/u/docs/anforderungen'
+export const REQUIREMENTS = { [`${SOURCE}/Suche.md`]: '---\ntype: Feature\n---\n\nFinden.\n' }
+const MAPPING = { fields: defaultImportFields, types: { Feature: { level: 'feature' } }, statuses: {} }
 export const probe = { top: 95, second: null, keyed: true }
 export const model = { id: 'studio:model' }
 /** Eine aufgezeichnete Entscheidung, wie das Studio sie ausgibt. */
 const recorded = recordMarking([95, 64, true], 30)
 export const record = 'value' in recorded ? recorded.value : ''
+/** Je Kennung genau dieses eine Beispiel. */
+const eachOnce = <Id extends string>(given: Readonly<Record<Id, object>>) =>
+  Object.fromEntries(Object.entries(given).map(([id, input]) => [id, [input]])) as unknown as Record<Id, [Input]>
 export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'view.windows': [{}],
   'view.show': [{}, { window: 'window-1' }],
@@ -148,6 +160,10 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'board.delete-local-template': [{ id: 'eigen', revision: 'a' }],
   'board.seed-local-templates': [{}],
   ...reviewWriteExamples(REVIEWED, U, CHANGED),
+  ...eachOnce(decisionExamples(CHANGED)),
+  'board.open-import-source': [{ source: SOURCE }],
+  'board.survey-import': [{ source: SOURCE, fields: defaultImportFields }],
+  'board.preview-import': [{ source: SOURCE, mapping: MAPPING }],
   'board.ticket-copy': [{ ticket: TICKET }],
   'board.show-ticket-copy': [{ ticket: TICKET, slot: 'p1' }],
   'workflows.list': [{}],
@@ -159,6 +175,15 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   ],
   'workflows.skill-state': [{ id: WORKFLOWS.id, version: '1' }],
   'workflows.ask-assistant': [DRAFT_QUESTION],
+  'workflows.create': [{ file: 'Neu.bpmn', definition: EMPTY }],
+  'workflows.save': [{ ...WORKFLOW, definition: WORKFLOWS.definition }],
+  'workflows.copy': [{ ...WORKFLOW, next: 'Kopie.bpmn', id: 'kopie' }],
+  'workflows.rename': [{ ...WORKFLOW, next: 'Anders.bpmn' }],
+  'workflows.archive': [{ ...WORKFLOW, archived: true }],
+  'workflows.remove': [WORKFLOW],
+  'workflows.publish': [{ ...WORKFLOW, version: '2' }],
+  'workflows.restore': [{ ...VERSION, next: 'Wieder.bpmn', id: 'wieder' }],
+  'workflows.import-draft': [{ text: WORKFLOWS.xml, file: 'Neu.bpmn', id: 'neu', mappings: [] }],
   'workflows.startable-agents': [{}],
   'workflows.effect-plan': [{ id: WORKFLOWS.id, version: '1', file: WORKFLOWS.published }],
   'workflows.run-basis': [{ runId: 'lauf', head: 'a'.repeat(40) }],
@@ -219,6 +244,9 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
       pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60',
       spot: { how: 'top' }
     }
+  ],
+  'remote.rank-backlog': [
+    { project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21', kind: 'epic', id: 'bau', spot: { how: 'top' }, revision: 'r1' }
   ],
   'remote.input': [{ session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 }],
   'devices.revoke-all': [{}],

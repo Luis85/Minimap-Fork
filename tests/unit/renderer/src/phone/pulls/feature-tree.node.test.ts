@@ -18,20 +18,20 @@ const pull = (id: string, features: string[] = [], part: Partial<RemotePull> = {
   ...part
 })
 const feature = (id: string, epic?: string, part: Partial<RemoteFeature> = {}): RemoteFeature => ({
-  ...{ id, title: id, project: 'minimap', open: 1 },
+  ...{ id, title: id, project: 'minimap', tickets: { open: 1, built: 0, human: 0 } },
   ...(epic && { epic }),
   ...part
 })
 const epics = ['bau', 'wege', 'still'].map((id) => ({ id, project: 'minimap', title: id }))
 const none: TreeFolds = { shut: [] }
 
-function lines(pulls: RemotePull[], features: RemoteFeature[], marks = none, waiting?: true) {
-  const rows = featureLines(featureBacklog(pulls, epics, features), marks, waiting)
+function lines(pulls: RemotePull[], features: RemoteFeature[], marks = none, waiting?: true, sort?: 'own') {
+  const rows = featureLines(featureBacklog(pulls, epics, features), marks, waiting, sort)
   return rows.map((row) => {
     const { item, depth, shut } = row
     const name =
       item.kind === 'group'
-        ? `${typeof item.of === 'string' ? item.of : item.of.epic} (${item.count})`
+        ? `${typeof item.of === 'string' ? item.of : item.of.title} (${item.count})`
         : item.kind === 'rest'
           ? `${item.shown ? 'weniger' : item.count + ' weitere'}`
           : item.kind === 'pull'
@@ -90,7 +90,12 @@ describe('Aktiv ist ein Feature', () => {
     ['mit einem Chat daran', [], { chat: 'running' as const }, true],
     ['mit einem Chat, der auf dich wartet', [], { chat: 'waiting' as const }, true],
     ['mit dem Autopiloten an seiner Arbeit', [pull('p', ['a'], { handover: 'running' })], {}, true],
-    ['nicht wegen offener Tickets oder früherer Chats', [], { open: 9, quietMs: 1 }, false]
+    [
+      'nicht wegen offener Tickets oder früherer Chats',
+      [],
+      { tickets: { open: 9, built: 9, human: 9 }, quietMs: 1 },
+      false
+    ]
   ])('%s', (_name, pulls, part, active) => {
     expect(at(pulls, part)[0]).toBe(active ? 'bau (1)' : 'bau (1) zu')
     expect(at(pulls, part).some((line) => line.startsWith('-a'))).toBe(active)
@@ -122,7 +127,7 @@ describe('„Braucht dich“', () => {
       feature('arbeit', 'bau'),
       feature('chat', undefined, { chat: 'waiting', waitingMs: 50, quietMs: 1 }),
       feature('läuft', 'bau', { chat: 'running', quietMs: 90 }),
-      feature('tickets', 'wege', { open: 30 })
+      feature('tickets', 'wege', { tickets: { open: 30, built: 0, human: 0 } })
     ]
     const pulls = [pull('p', ['arbeit'], { ...failed, quietMs: 20 }), pull('q', ['arbeit', 'läuft'], { quietMs: 99 })]
     expect(lines(pulls, features, none, true)).toEqual(['chat', 'arbeit zu'])
@@ -169,4 +174,19 @@ describe('Zuklappen', () => {
     expect(foldedFeatures(still, none)).toEqual({ shut: ['open:epic/minimap/still'] })
     expect(featureFoldState(featureBacklog([], [], []), none)).toBe('none')
   })
+})
+
+it('stehen in „Meine Reihenfolge“ wie am Rechner, auch dazugeholte an ihrem Platz; Arbeit bleibt nach Aktivität (327)', () => {
+  const features = [feature('a', 'bau'), feature('still', 'bau'), feature('b', 'bau'), feature('c', 'wege')]
+  const pulls = [
+    pull('alt', ['a'], { quietMs: 9 }),
+    pull('neu', ['a'], { quietMs: 8 }),
+    pull('q', ['b'], { quietMs: 5 }),
+    pull('r', ['c'], { quietMs: 1 }),
+    pull('s', ['a', 'b', 'c', 'still'], { quietMs: 0 })
+  ]
+  const marks = { shut: ['more:epic/minimap/bau', 'open:feature/minimap/a'] }
+  expect(lines(pulls, features, marks, undefined, 'own')).toEqual([
+    ...['bau (3)', '-a', '--neu', '--alt', '-still', '-b zu', '-weniger', 'wege (1)', '-c zu', 'across (1)', '-s an 4']
+  ])
 })

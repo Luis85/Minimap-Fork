@@ -2,6 +2,7 @@
  * Alles, was die Freigabe dem Handy anbietet: Liste und Verlauf der Sessions, Eingaben, Starts und Pull Requests. Hier
  * laufen die Teile zusammen; jede Eingabe prüft neu, ob das Projekt der Session noch ein Fenster hat.
  */
+import { resolve } from 'node:path'
 import type { SessionId } from '../../shared/brands'
 import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
 import { continuable } from '../../shared/remote/rows'
@@ -136,14 +137,10 @@ export function directory(
     featuresIn: pullFeatures({
       board: sources.features,
       looseIn: (root) => pullSessions.looseIn(root),
-      ideaOf: (target) => chatAt(target)?.entry.idea,
-      ...{ remote, now }
+      ...{ remote, chatAt, knownId, now }
     }),
     own: sources.pullOrder,
-    remote,
-    current,
-    nameOf,
-    now
+    ...{ remote, current, nameOf, now }
   })
   const workOf = chatWork({ source: () => sources.pullSessions(), pulls })
   const pullsOf = pullLinks({
@@ -207,14 +204,7 @@ export function directory(
   const projectsChanged = sessions.overview.onChanged(wakes.sync)
   wakes.sync()
   const starts = remoteStarts({
-    sessions,
-    sources,
-    remote,
-    projects,
-    mentions,
-    current,
-    gate,
-    begun,
+    ...{ sessions, sources, remote, projects, mentions, current, gate, begun },
     continued: remoteContinuation(sources, remote, targetOf),
     branched: remoteBranches(sessions, sources.promptText, targetOf),
     folderOf: (id) => folderOf(sessions, targetOf(id)),
@@ -267,7 +257,13 @@ export function directory(
         pathsAllowed: async () =>
           (await remote.allowed(target)) &&
           found.value.entry.environment === environment.path &&
-          found.value.entry.cwd === cwd
+          found.value.entry.cwd === cwd,
+        isCredential: async (path) =>
+          (await sources.dataFolder?.credentials(
+            resolve(cwd, path),
+            { kind: 'device' },
+            { projects: [cwd, environment.path] }
+          )) === true
       },
       gate
     )
@@ -398,7 +394,7 @@ export function directory(
         type === 'session' ? !!(await checked(id, remote.allowed)) : !!(await projects.checked(id)),
       projects: projects.visible
     },
-    pulls: { backend: createPullBackend(pulls, pullSessions, projects), available: pulls.available },
+    pulls: { backend: createPullBackend(pulls, pullSessions, projects, sources.features), available: pulls.available },
     async isHeld(id) {
       const target = targetOf(id)
       return !!target && pullSessions.isHeld(target)

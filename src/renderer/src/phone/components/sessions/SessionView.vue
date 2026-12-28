@@ -166,10 +166,8 @@ watch(showsDraft, async (shown) => {
         :allows-all="!!view?.allowsAll"
         :wakes="[view?.wake, view?.daily, view?.events]"
         :context="view?.context"
-        :rows="rows"
         :about="about"
         @back="$emit('back')"
-        @map="$emit('map')"
         @about="about = true"
         @menu="menu = 'list'"
       />
@@ -329,6 +327,7 @@ watch(showsDraft, async (shown) => {
         :tree="tree"
         :linked="linked"
         :begin="begin"
+        @map="$emit('map')"
         @spot="tree.spot = $event"
         @withdraw="withdraw"
         @device="$emit('device')"

@@ -113,6 +113,16 @@ export async function pairedDevice(
     grant: (next: Partial<DeviceRights>) => devices.setRights(id, next),
     send: (path: string, body: object) => send(path, token, body),
     call: (path: string, body?: object) => call(path, token, body),
+    /** Die Kopfzeilen einer Antwort. */
+    headersOf: (path: string) =>
+      new Promise<Record<string, unknown>>((resolve, reject) => {
+        const sent = send(path, token)
+        sent.on('error', reject)
+        sent.on('response', (response) => {
+          response.resume()
+          resolve(response.headers)
+        })
+      }),
     /** Koppelt ein zweites Gerät und gibt seine Aufrufe. */
     async another() {
       invitation.invite()

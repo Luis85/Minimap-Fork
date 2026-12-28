@@ -35,7 +35,7 @@ function step(by: number): void {
   const at = items.findIndex((item) => item === document.activeElement)
   items.at((at + by) % items.length)?.focus()
 }
-offerWayBack(() => emit('close'))
+offerWayBack(() => emit('close'), true)
 // Dreht jemand das Handy, steht das Plus woanders.
 useDomEvent('window', 'resize', () => emit('close'))
 onMounted(() => {

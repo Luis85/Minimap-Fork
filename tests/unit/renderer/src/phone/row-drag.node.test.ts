@@ -127,3 +127,34 @@ it('bei ruhigem Finger springt die Lücke nicht, egal wo er liegt', () => {
     for (let now = DWELL_MS; now < 3 * DWELL_MS; now += 90) expect(drag.landing(top, now)).toEqual(settled)
   }
 })
+
+describe('neben ihresgleichen (327)', () => {
+  /** Epics (E) mit Features (a, b) darunter; `-` lässt sich nicht ordnen und bietet keinen Platz. */
+  const slotted = (rows: string) =>
+    [...rows].map((slot, at) => ({
+      ...{ top: 100 + at * 60, height: 60, depth: slot === 'E' || slot === '=' ? 0 : 1 },
+      slot: slot === '-' || slot === '=' ? undefined : slot
+    }))
+  const everywhere = (rows: string, from: number) => {
+    const drag = rowDrag(slotted(rows), from, false)
+    drag.landing(1000, 0)
+    const spots = Array.from({ length: 200 }, (_, step) => spotOf(drag.landing(-100 + step * 10, step)))
+    return [...new Set(spots)]
+  }
+
+  it('findet ein Feature nur in seinem Epic Platz, auch weit darüber und darunter', () => {
+    expect(everywhere('EaaaEbb', 1)).toEqual(['bleibt', 'before 3', 'after 3'])
+    expect(everywhere('EaaaEbb', 3)).toEqual(['before 1', 'before 2', 'bleibt'])
+    // Hinter dem letzten kommt eine Zeile ohne Platz, etwa „weitere anzeigen“.
+    expect(everywhere('Eaa-Eb', 1)).toEqual(['bleibt', 'after 2'])
+    expect(everywhere('EaEb', 1)).toEqual(['bleibt'])
+  })
+
+  it('findet ein Epic nur zwischen Epics Platz, hinter allem, was unter dem letzten steht', () => {
+    expect(everywhere('EaaEbEc=-', 0)).toEqual(['bleibt', 'before 5', 'after 5'])
+    expect(everywhere('EaaEbEc=-', 5)).toEqual(['before 0', 'before 3', 'bleibt'])
+    const drag = rowDrag(slotted('EaaEbEc=-'), 0, false)
+    // Ohne die drei Gezogenen: Epic, b, Epic, c, dann erst die Lücke.
+    expect(drag.landing(1000, 0)).toMatchObject({ gap: 4, depth: 0, spot: { how: 'after', at: 5 } })
+  })
+})

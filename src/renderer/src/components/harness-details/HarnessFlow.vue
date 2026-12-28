@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useHarnessMessages } from '../../composables/use-harness-messages'
 import type { Turn } from '../../../../shared/harness/turns'
+import { withIncoming } from '../../../../shared/harness/metrics'
 import HarnessActivity from './HarnessActivity.vue'
 const props = defineProps<{ frozen: boolean; turn: Turn; group: string | undefined; initial?: 'input' | 'output' }>()
 const emit = defineEmits<{ freeze: []; clear: [] }>()
@@ -27,7 +28,7 @@ const system = computed(() => [
     c.value.profile,
     Object.entries(messages.value.nativeOptions.profiles).find(([key]) => key === props.turn.profile)?.[1]
   ],
-  [c.value.input + ' · ' + c.value.tokens, props.turn.inputTokens],
+  [c.value.input + ' · ' + c.value.tokens, withIncoming(props.turn, props.turn.inputTokens, c.value.incomplete)],
   [c.value.output + ' · ' + c.value.tokens, props.turn.outputTokens]
 ])
 function choose(item: typeof stage.value) {

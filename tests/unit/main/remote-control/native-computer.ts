@@ -19,6 +19,7 @@ import {
 } from '@src/shared/agent-api/operations/native-turns'
 import { deviceViews, deviceOperations } from '@src/main/agent-api/devices/views'
 import { arrangePullHandler } from '@src/main/agent-api/devices/arrange-pull-handler'
+import { rankBacklogHandler } from '@src/main/agent-api/devices/rank-backlog-handler'
 import { projectHandlers } from '@src/main/agent-api/devices/project-handlers'
 import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { vi } from 'vitest'
@@ -30,6 +31,7 @@ import { jsonChatWakes } from '@src/main/adapters/app-data/chat-wakes'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { remoteTerminalHandlers } from '@src/main/agent-api/devices/remote-terminal-handlers'
 import { remoteArrangePull } from '@src/shared/agent-api/operations/remote-arrange-pull'
+import { remoteRankBacklog } from '@src/shared/agent-api/operations/remote-rank-backlog'
 import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
 import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
@@ -112,6 +114,7 @@ export function nativeComputer({
     remoteInput,
     remoteProjects,
     remoteArrangePull,
+    remoteRankBacklog,
     sessionsList,
     sessionsWatch,
     sessionsGet,
@@ -130,6 +133,7 @@ export function nativeComputer({
       ...remoteTerminalHandlers(),
       ...projectHandlers(),
       ...arrangePullHandler(),
+      ...rankBacklogHandler(),
       ...sessionHandlers(),
       ...turnHandlers(),
       ...sessionCommands(),

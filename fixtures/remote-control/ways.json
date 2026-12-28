@@ -16,6 +16,7 @@
     "sessions.answer": "control",
     "remote.input (key, text)": "control",
     "remote.arrange-pull": "control",
+    "remote.rank-backlog": "control",
     "sessions.interrupt": "control or start",
     "sessions.start": "start",
     "native.connection": "start",
@@ -339,6 +340,11 @@
       "way": "POST /arrange",
       "refused": true,
       "why": "Die eigene Ordnung des Backlogs gehört auf den Rechner des Nutzers, nicht auf den kurzen Weg des Servers (E4)."
+    },
+    {
+      "way": "POST /rank",
+      "refused": true,
+      "why": "Die Rangfolge der Features gehört auf den Rechner des Nutzers, nicht auf den kurzen Weg des Servers (E4)."
     },
     {
       "way": "GET /pages",

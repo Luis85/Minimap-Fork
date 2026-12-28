@@ -19,6 +19,7 @@ import {
 import { useConnection } from './use-connection'
 import { usePastPulls } from './use-past-pulls'
 import { usePullOrder } from './use-pull-order'
+import { useRanking } from './use-ranking'
 import { useReturn } from './use-return'
 
 /** Der Rechner gleicht dabei höchstens alle 25 Sekunden ab: Eine Änderung auf GitHub steht so binnen einer Minute da. */
@@ -49,7 +50,7 @@ export function usePulls(wanted: () => boolean) {
       const newer = checked.get(row.id)
       return newer && newer.at > (synced.get(row.project) ?? -Infinity) ? { ...row, ci: newer.ci } : row
     })
-    return { ...read, rows: order.withPlaces(rows) }
+    return ranking.withRanks({ ...read, rows: order.withPlaces(rows) })
   })
   /** Die Zeilen, wie der Rechner sie zuletzt schickte; sie ändern sich nur mit einer neuen Antwort. */
   const read = () => answer.value?.list.rows
@@ -94,6 +95,17 @@ export function usePulls(wanted: () => boolean) {
     }
   )
 
+  const ranking = useRanking(
+    send,
+    () => answer.value?.list,
+    () => running,
+    (ranked) => {
+      const now = answer.value
+      if (now && ranked) answer.value = { ...now, list: ranked(now.list) }
+      if (active()) void refresh()
+    }
+  )
+
   /** Jemand will den neuesten Stand jetzt. */
   const syncing = ref(false)
   async function sync(): Promise<void> {
@@ -130,6 +142,7 @@ export function usePulls(wanted: () => boolean) {
     answer.value = undefined
     checked.clear()
     order.forget()
+    ranking.forget()
     past.reset()
     forgetPulls()
   }
@@ -157,6 +170,7 @@ export function usePulls(wanted: () => boolean) {
     syncing,
     sync,
     arrange: order.arrange,
+    rank: ranking.rank,
     noteCi,
     reset,
     forget

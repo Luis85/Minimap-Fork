@@ -28,7 +28,7 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt, for
   const { online } = useConnection()
   const { allowed, projects, project, closed, unchosen, offer, failed, hint, load, choose } = useOffer({ fixed, named })
   const begin: Partial<StartChoice> = idea ? { folder: 'idea' } : startingWith(source)
-  const { choice, pick } = useStartChoice(offer, { begin, exact: !!source, placed: !!idea })
+  const { choice, differs, pick } = useStartChoice(offer, { begin, exact: !!source, placed: !!idea })
   const drafting = computed(() => offer.value && draftingWith(offer.value, source?.provider))
   /** Was zur Wahl steht: Für eine Idee fehlt, wer nur lesen darf. */
   const shown = computed(() => (choice.value?.folder === 'idea' ? drafting.value : offer.value))
@@ -45,6 +45,7 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt, for
   const place = computed(() => ({
     projects: choices.value,
     project: project.value,
+    named,
     worktree: !!offer.value?.worktree,
     drafts: !!drafting.value,
     shared: !!offer.value?.shared,
@@ -66,6 +67,7 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt, for
     load,
     choose,
     choice,
+    differs,
     pick,
     shown,
     place,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Das Modell, gruppiert nach Anbieter; ein Anbieter, der nicht bereit ist, steht mit seinem Zustand dabei. */
+import { Box } from '@lucide/vue'
 import { computed } from 'vue'
 import type { RemoteProvider } from '../../../../../shared/remote'
 import { useMessages } from '../../../composables/use-i18n'
@@ -9,7 +10,12 @@ import NativeProviderMark from '../../../components/sessions/NativeProviderMark.
 import ComposerChoice from '../composer/ComposerChoice.vue'
 import type { StartChoice } from '../../start/start-choice'
 
-const props = defineProps<{ providers: RemoteProvider[]; choice: StartChoice | undefined; field?: boolean }>()
+const props = defineProps<{
+  providers: RemoteProvider[]
+  choice: StartChoice | undefined
+  differs?: boolean | undefined
+  field?: boolean
+}>()
 const emit = defineEmits<{ pick: [part: Pick<StartChoice, 'provider' | 'model'>] }>()
 const t = useRemoteText()
 const messages = useMessages()
@@ -40,10 +46,13 @@ function pickModel(value: string): void {
     :label="messages.nativeOptions.model"
     :value="chosenModel"
     :shown="shown"
+    :differs="differs || !choice"
     :field="field"
     @pick="pickModel"
   >
-    <template v-if="choice" #icon><NativeProviderMark :provider="choice.provider" /></template>
+    <template #icon
+      ><NativeProviderMark v-if="choice" :provider="choice.provider" /><Box v-else aria-hidden="true"
+    /></template>
     <option v-if="!choice" value="" disabled>{{ t.provider }}</option>
     <optgroup v-for="group in groups" :key="group.name" :label="group.name">
       <option v-if="group.missing" disabled>{{ group.missing }}</option>
