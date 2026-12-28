@@ -25,7 +25,14 @@ export const dialogs: DialogsMessages = {
     failed: (reason) => `Update failed: ${reason}`,
     retry: 'Try again',
     close: 'Close',
+    deferredBusy: 'Minimap programs are still running. Minimap will check again before installing on quit.',
+    deferredUnknown:
+      'Minimap could not check running programs. Installation on quit will be postponed unless the check succeeds.'
+  },
+  updateFailure: {
+    restart: 'Update failed. The current version will restart.',
     reasons: {
+      'no-release': 'No release has been published yet',
       offline: 'No internet connection',
       unreachable: 'GitHub is unreachable',
       'rate-limited': 'Too many requests to GitHub',

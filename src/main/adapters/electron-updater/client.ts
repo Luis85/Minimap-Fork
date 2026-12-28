@@ -7,7 +7,7 @@ import { compareVersions } from '../../../shared/util/semver'
 import type { Updater } from '../../ports/updater'
 import { updateFailure } from './errors'
 
-interface Client extends Pick<AppUpdater, 'crossOriginHeaders'> {
+interface Client extends Pick<AppUpdater, 'crossOriginHeaders' | 'requestHeaders'> {
   autoDownload: boolean
   autoRunAppAfterInstall: boolean
   autoInstallEvent: 'manual' | 'onQuit' | 'onNextLaunch'
@@ -60,6 +60,8 @@ export function updateClient({ current, mode, load, windowsProcesses }: Options)
     next.autoInstallEvent = 'manual'
     // GitHub leitet Downloads weiter. v7 verlangt eine ausdrückliche Auswahl der eigenen Kopfzeilen.
     next.crossOriginHeaders = () => []
+    // Auch beim Ursprung keine dauerhafte Kennung aus dem Benutzerprofil mitsenden.
+    next.requestHeaders = { 'x-user-staging-id': '00000000-0000-0000-0000-000000000000' }
     next.autoRunAppAfterInstall = false
     next.autoDownload = false
     next.allowDowngrade = false
