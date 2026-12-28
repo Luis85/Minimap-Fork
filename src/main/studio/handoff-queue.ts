@@ -96,9 +96,9 @@ const windowFrom = (cwd: string, environment: AbsolutePath): string => relative(
 export function createHandoffQueue(parts: HandoffQueueParts) {
   const { journal, log } = parts
   /** Was in diesem Lauf der App wartet, nach Auftrags-ID; nur das geht von selbst hinaus (N5). */
-  const live = new Map<string, AbsolutePath>()
+  const live = new Map<string, { environment: AbsolutePath; key: symbol }>()
   /** Aufträge, die gerade angelegt werden, mit Umgebung, Prototyp und Session. */
-  const creating = new Map<string, { environment: AbsolutePath; prototype: string; session: SessionId }>()
+  const creating = new Map<string, { environment: AbsolutePath; prototype: string; session: SessionId; key: symbol }>()
   /** Der laufende Versuch je Auftrag: Nie zwei zugleich, sonst tippte die App den Verweis zweimal. */
   const inflight = new Map<string, Promise<boolean>>()
   /** Was in diesem Lauf gilt, aber nicht ins Journal kam: nach Enter „Gesendet“, nie ein zweites Tippen. */
@@ -120,11 +120,13 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
   function save(
     environment: AbsolutePath,
     record: HandoffRecord,
-    state: HandoffState
+    state: HandoffState,
+    key?: symbol
   ): HandoffRecord | Refused<'failed'> {
     const next = { ...record, state, updatedAt: parts.now().toISOString() }
     // Erst `live`, dann das Journal: Scheitert das Schreiben nach Enter, tippt die App nie ein zweites Mal.
-    if (state === 'waiting') live.set(record.id, environment)
+    // Beim Anlegen bleibt es derselbe Auftrag. Erneutes Zustellen nach Zurückhalten bekommt eine neue Marke.
+    if (state === 'waiting') live.set(record.id, { environment, key: key ?? Symbol() })
     else live.delete(record.id)
     const put = journal.put(environment, next)
     if ('reason' in put) {
@@ -181,7 +183,7 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
 
   /** Versucht einen wartenden Auftrag zuzustellen. `true`: erledigt (gesendet oder nicht mehr wartend). */
   async function attemptNow(id: string): Promise<boolean> {
-    const environment = live.get(id)
+    const environment = live.get(id)?.environment
     if (!environment) return true
     const record = recordOf(environment, id)
     if (!record || shown(record).state !== 'waiting') {
@@ -244,7 +246,7 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
   /** Was sich an den wartenden Sessions zeigt; ändert es sich, versucht die App zuzustellen. */
   async function look(): Promise<string> {
     const seen: string[] = []
-    for (const [id, environment] of live) {
+    for (const [id, { environment }] of live) {
       const record = recordOf(environment, id)
       if (!record) continue
       const session = (await sessionNow(environment, record.session).catch(() => undefined))?.id ?? record.session
@@ -353,7 +355,7 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
       ...(via && { via }),
       ...(request.apply && { apply: { ...request.apply } })
     }
-    const saved = save(environment, record, 'waiting')
+    const saved = save(environment, record, 'waiting', creating.get(request.id)?.key)
     if ('reason' in saved) {
       unjournaled.set(request.id, { createdAt, workFolder })
       return saved
@@ -375,7 +377,7 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     async send(environment: AbsolutePath, request: HandoffRequest, session: SessionId): Promise<HandoffResult> {
       const known = already(environment, request.id)
       if (known) return known
-      creating.set(request.id, { environment, prototype: request.prototype, session })
+      creating.set(request.id, { environment, prototype: request.prototype, session, key: Symbol() })
       try {
         return await create(environment, request, session)
       } finally {
@@ -426,6 +428,8 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
      * Arbeit, nach der Beenden und Abschalten des Studios fragen (erweiterungen/36).
      */
     running: (): number => creating.size + live.size,
+    /** Während des ersten Versuchs kann derselbe Auftrag in beiden Listen stehen. */
+    runningKeys: () => [...creating.values(), ...live.values()].map(({ key }) => key),
 
     /**
      * Ob für den Prototyp oder die Session in dieser Umgebung ein Auftrag
@@ -436,7 +440,7 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
       const about = (one: { prototype: string; session: SessionId }) =>
         one.prototype === prototype || (session !== undefined && one.session === session)
       for (const one of creating.values()) if (one.environment === environment && about(one)) return true
-      for (const [id, of] of live) {
+      for (const [id, { environment: of }] of live) {
         const record = of === environment ? recordOf(of, id) : undefined
         if (record && about(record)) return true
       }

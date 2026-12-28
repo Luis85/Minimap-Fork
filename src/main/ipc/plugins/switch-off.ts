@@ -13,14 +13,16 @@ import type { DialogHost } from '../../ports/host-dialog'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { Quit } from '../../quit'
 import type { Settings } from '../../settings'
-import type { PluginContributions } from './contributions'
+import type { PluginContributions, SwitchOffWork } from './contributions'
 import { switchOffRound } from './switch-off-round'
+
+type WorkSource = Pick<PluginContributions, 'runningWorkOf'> & Partial<Pick<PluginContributions, 'switchOffSnapshotOf'>>
 
 interface SwitchOffParts {
   registry: Pick<WindowRegistry, 'environmentPages' | 'focusPage'>
   scopes: { scopeOf: ScopeOf }
   dialog: Pick<DialogHost, 'message'>
-  contributions?: Pick<PluginContributions, 'runningWorkOf'> | undefined
+  contributions?: WorkSource | undefined
   quit: Pick<Quit, 'askSwitchOff'>
   settings?: Pick<Settings, 'get'>
 }
@@ -41,11 +43,13 @@ function nameOf(id: string): string {
   return corePlugins.find((plugin) => plugin.id === id)?.title?.(messages()) ?? id
 }
 
-/** Wegfall ist erlaubt. Die Zusage gilt je Erweiterung und je Vorkommen des gemeldeten Satzes genau einmal. */
-function covered(before: readonly string[], now: readonly string[]): boolean {
+/** Die Zusage gilt nur für die verbliebene Arbeit derselben Anmeldung. Ein kleinerer Zähler darf den Satz ändern. */
+function covered(before: readonly SwitchOffWork[], now: readonly SwitchOffWork[]): boolean {
   const remaining = [...before]
   for (const item of now) {
-    const index = remaining.indexOf(item)
+    const index = remaining.findIndex(
+      (previous) => previous.source === item.source && item.keys.every((key) => previous.keys.includes(key))
+    )
     if (index < 0) return false
     remaining.splice(index, 1)
   }
@@ -62,10 +66,14 @@ export function createSwitchOff({ registry, scopes, dialog, contributions, quit,
     ids: readonly string[],
     sender: WindowConnection
   ): Promise<false | (() => boolean)> {
-    const read = (key: string) => [...(contributions?.runningWorkOf(key) ?? [])]
+    // Ältere Aufrufer liefern nur die Sätze. Auch dann zählt jedes Vorkommen nur einmal.
+    const source = Symbol()
+    const read = (key: string): readonly SwitchOffWork[] =>
+      contributions?.switchOffSnapshotOf?.(key) ??
+      (contributions?.runningWorkOf(key) ?? []).map((text) => ({ text, source, keys: [text] }))
     const approved = ids.map((key) => ({ key, items: read(key) }))
     const work = approved.flatMap(({ key, items }) =>
-      key === id ? items : items.map((item) => `${nameOf(key)} · ${item}`)
+      items.map(({ text }) => (key === id ? text : `${nameOf(key)} · ${text}`))
     )
     if (work.length) {
       const host = { dialog, scopeOf: scopes.scopeOf, windows: registry }

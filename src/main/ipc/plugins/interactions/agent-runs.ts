@@ -23,6 +23,11 @@ interface RunSources {
 }
 
 export function interactionRuns({ runs, enabled, platform, now }: RunSources) {
+  const liveRuns = () =>
+    runs().filter(
+      ({ environment, lasting, usedAt = -Infinity }) =>
+        enabled(environment) && (!lasting || now() - usedAt < CONNECTED_MS)
+    )
   return {
     /**
      * Der jüngste Lauf der Session in dieser Umgebung, der die Agenten-API schon fragte, als Aufrufer mit seinem
@@ -46,10 +51,8 @@ export function interactionRuns({ runs, enabled, platform, now }: RunSources) {
       return { caller, root: workdir }
     },
     /** Wie viele Läufe mit Interaktionsseiten gerade laufen, für die Rückfrage vor dem Abschalten. */
-    live: (): number =>
-      runs().filter(
-        ({ environment, lasting, usedAt = -Infinity }) =>
-          enabled(environment) && (!lasting || now() - usedAt < CONNECTED_MS)
-      ).length
+    live: (): number => liveRuns().length,
+    /** Auch ein neuer Lauf derselben Session braucht eine eigene Zustimmung. */
+    liveKeys: () => liveRuns().map(({ run }) => run.runId)
   }
 }

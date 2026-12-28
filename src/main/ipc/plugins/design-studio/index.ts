@@ -148,6 +148,7 @@ export const designStudioMain = defineMainPlugin(designStudioWithContract, {
     ecsModel: ({ provided }) => provided.ecsModel,
     // Aufträge, die warten oder getippt werden: Beenden und Abschalten fragen vorher (`runningWorkOf`).
     running: ({ provided }) => provided.handoffs.running(),
+    switchOffKeys: ({ provided }) => provided.handoffs.runningKeys(),
     closing: (_own, count) => messages().studio.handoff.closing(count)
   },
   capabilities: {
