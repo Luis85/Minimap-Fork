@@ -14,11 +14,15 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **313, Schritt 4, in der App:** `4c72ed761c` ist grün und läuft. Hauptthread im Mittel 23 statt 41 %, `git status` 86-mal statt 629-mal in fünf Minuten. Dabei arbeitete vermutlich kaum ein Chat, das Kriterium mit drei arbeitenden Chats bleibt also offen.
 
-**Gepusht, CI läuft:** 328, zusammen mit `main` über #357. Im ersten Versuch fiel nur der bekannte wacklige Test `delivery-emergency.test.ts:153` aus #369, der zweite Versuch läuft.
+**328 läuft in der App:** `aee6e44c87` ist grün, `main` über #357 ist mit drin. Der Nutzer kann die farbigen Zeichen am iPhone ansehen.
 
-**Als Nächstes, je ein eigener Push:**
-1. **313, Schritt 3:** fertig, wartet auf 328 in der App.
-2. **316:** fertig und örtlich geprüft, wartet auf 313 Schritt 3 in der App. Bilder: `bilder/316-alle.png`, `316-an.png`, `316-320-en.png`. Bitte dabei den Kopf ansehen: Wartet anderswo etwas, fehlt bei 390 px das Alter des Abgleichs.
+**Gepusht, CI läuft:** 313, Schritt 3, allein. Vor dem Push auf dem neuen Stand noch einmal geprüft: Speicher- und Abbruchtests, Typen der Tests, ESLint, Struktur.
+
+**Als Nächstes:** 316, fertig und örtlich geprüft, wartet auf Schritt 3 in der App. Bilder: `bilder/316-alle.png`, `316-an.png`, `316-320-en.png`. Bitte dabei den Kopf ansehen: Wartet anderswo etwas, fehlt bei 390 px das Alter des Abgleichs.
+
+**In Arbeit:** 317, zuerst der Speicher und die Regel für Baum und eigene Reihenfolge am Rechner.
+
+**Frage zu 318, ich baue bis dahin weiter:** Das Ordnen braucht einen neuen Auftrag vom Handy. Die feste Liste der Wege ohne Operation darf nur kürzer werden. Mein Vorschlag ist deshalb eine Operation am Tor, `pull-requests.arrange`, mit dem Recht „Steuern“ und ohne MCP-Werkzeug. Passt das?
 
 **Danach:** 317 mit 318, im Wechsel mit 156, 275 und 288.
 
