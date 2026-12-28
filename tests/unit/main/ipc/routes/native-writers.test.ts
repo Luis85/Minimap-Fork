@@ -41,7 +41,7 @@ it('startet den Chat neben einer laufenden direkten CLI ohne Rückfrage, neben e
   const { folders, start, send } = await world()
   const workflow = await folders.claimWriter(root, root, { kind: 'workflow', canShare: () => true })
   if ('reason' in workflow) throw Error(workflow.reason)
-  expect(await send()).toEqual({ reason: 'busy' })
+  expect(await send()).toEqual({ reason: 'folder-busy' })
   expect(start).not.toHaveBeenCalled()
   workflow.value.dispose()
   const holder = await folders.claimWriter(root, root, { kind: 'direct', attended: true, canShare: () => true })
