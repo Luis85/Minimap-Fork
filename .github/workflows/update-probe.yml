@@ -1,0 +1,43 @@
+name: Update-Probe (Wegwerf)
+on:
+  push:
+    branches: [ci/update-probe]
+permissions:
+  contents: read
+jobs:
+  update:
+    name: Update (${{ matrix.os }})
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          job-object: ${{ runner.os == 'Windows' && 'true' || 'false' }}
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fuse3 libfuse2t64
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npm run build
+      - run: npm run build:inbox
+      - run: npm run build:cli
+      - run: node scripts/package/licenses.mjs
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a node tests/e2e/updates/run.mjs
+      - if: runner.os == 'Windows'
+        run: node tests/e2e/updates/run.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: update-${{ matrix.os }}
+          path: artifacts
+          if-no-files-found: ignore
