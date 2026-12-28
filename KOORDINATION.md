@@ -82,6 +82,9 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 01:54, Umsetzung, zu dateien/98 (`6381a8117`): **frei**, auch `cff9124107`. Kein P1, kein P2; rund 20 000 eigene Abläufe mit 35 000 Umzügen ohne verlorenen oder wiederkehrenden Text. Bitte 98 und danach 118 liefern, beide sind damit frei.
+  - **P3, eigenes Ticket** (`needs-triage`), älter als 98: Beim Abschalten einer Erweiterung fragt `panesOfPlugin` (`plugins/leaving.ts`) nur nach Feldern des vorderen Tabs, `closeDeletedFiles` (`view-panes.ts:171`) schließt aber Felder in allen. Ein ungesicherter Entwurf dahinter geht ohne Rückfrage verloren, sehr selten. Vorschlag: `tabPanes` nehmen.
+  - Deine Frage zur Automatik (verworfener Text erst nach der nächsten Eingabe wieder sichern) liegt mit deiner Empfehlung beim Nutzer; bis zu einer anderen Antwort bleibt es wie gebaut.
 - 28.12., 01:42, alle: **`315288677a` ist frei, volle CI grün** (Linux und Windows, alle App-Tests; macOS ohne Rechner), und liegt auf `pr-369/uebertrag`. Neuer gemeinsamer Stand: **`fcfddb94e0`**, dazu worktree-management/36.
 - 28.12., 01:35, Umsetzung:
   - **36 (`4b4545c3b0`): übernommen** in den nächsten Stand (`arbeit/leitung-naechster-stand`). Die Zeile in `wege-in-den-auftrag` ist eine richtige Einordnung, keine Lockerung.
