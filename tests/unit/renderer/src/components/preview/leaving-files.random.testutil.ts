@@ -52,6 +52,17 @@ function numbers(seed: number) {
 }
 type Random = ReturnType<typeof numbers>
 
+/** Wie lange ein Schreiben dauert, je bis zu welchem Wurf: sofort, bald, länger als das Warten; sonst sehr lange. */
+const DELAYS: readonly (readonly [number, (random: Random) => number])[] = [
+  [0.1, () => 0],
+  [0.8, (random) => random() * 600],
+  [0.95, (random) => 3000 + random() * 3000]
+]
+function writeDelay(random: Random): number {
+  const dice = random()
+  return Math.floor(DELAYS.find(([below]) => dice < below)?.[1](random) ?? 60_000)
+}
+
 /** Die Platte antwortet meist bald, manchmal erst nach dem Ende des Wartens, scheitert oder bleibt lange stumm. */
 function slowDisk(api: FakeApi, random: Random, isDropped: (path: string, text: string) => boolean) {
   const disk = createDisk(Object.fromEntries(PATHS.map((path) => [path, path])), api)
@@ -61,9 +72,7 @@ function slowDisk(api: FakeApi, random: Random, isDropped: (path: string, text: 
   const write = api.preview.save.getMockImplementation()!
   api.preview.save.mockImplementation(async (request): Promise<FileSaveResult> => {
     if (isDropped(request.path, request.text)) outdated.push(`${request.text} verworfen`)
-    const dice = random()
-    const ms = dice < 0.1 ? 0 : dice < 0.8 ? random() * 600 : dice < 0.95 ? 3000 + random() * 3000 : 60_000
-    await new Promise((resolve) => setTimeout(resolve, Math.floor(ms)))
+    await new Promise((resolve) => setTimeout(resolve, writeDelay(random)))
     if (random() < 0.12) return { ok: false, reason: 'failed', message: 'Schreibschutz' }
     const before = disk.text(request.path)
     const result = await write(request)
@@ -286,16 +295,20 @@ export async function randomLeaving(seed: number): Promise<RandomResult> {
     disk.change(path, `fremd${String(++count)}`)
     return `${path} fremd`
   }
+  /** Was als Nächstes geschieht, je bis zu welchem Wurf; sonst wartet der Ablauf. */
+  const STEP_WAYS: readonly (readonly [number, () => string | Promise<string>])[] = [
+    [0.35, type],
+    [0.45, pressSave],
+    [0.66, () => open(pick(PATHS))],
+    [0.72, reopen],
+    [0.9, leave],
+    [0.94, changeOutside],
+    [0.97, toggleAutoSave]
+  ]
   async function step(): Promise<string> {
     if (editing.asking && random() < 0.5) return answer()
     const choice = random()
-    if (choice < 0.35) return type()
-    if (choice < 0.45) return pressSave()
-    if (choice < 0.66) return open(pick(PATHS))
-    if (choice < 0.72) return reopen()
-    if (choice < 0.9) return leave()
-    if (choice < 0.94) return changeOutside()
-    return choice < 0.97 ? toggleAutoSave() : 'wartet'
+    return (STEP_WAYS.find(([below]) => choice < below)?.[1] ?? (() => 'wartet'))()
   }
 
   for (const path of PATHS) {
