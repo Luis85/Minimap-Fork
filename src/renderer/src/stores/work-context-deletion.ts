@@ -8,11 +8,13 @@ import { isEmpty } from '../work-contexts/draft'
 import { NOTICE_TTL, useNoticesStore } from './notices'
 import { useViewStore } from './view'
 import { useWorkContextAssignmentsStore } from './work-context-assignments'
+import { useWorkContextDerivationsStore } from './work-context-derivations'
 import { useWorkContextDraftsStore } from './work-context-drafts'
 import { useWorkContextExchangeStore } from './work-context-exchange'
 import { useWorkContextExchangeReconcileStore } from './work-context-exchange-reconcile'
 import { useWorkContextLifecycleStore } from './work-context-lifecycle'
 import { useWorkContextSessionsStore } from './work-context-sessions'
+import { useWorkContextSourcesStore } from './work-context-sources'
 import { useWorkContextsStore } from './work-contexts'
 
 /**
@@ -81,6 +83,8 @@ export const useWorkContextDeletionStore = defineStore('work-context-deletion', 
     drafts.forget(id)
     // Die Vorschau des Grundkontexts am Chat enthält Inhalt: Sie geht mit.
     useWorkContextSessionsStore().forget(id)
+    useWorkContextSourcesStore().forget(id)
+    useWorkContextDerivationsStore().forget(id)
     useWorkContextAssignmentsStore().forget(id)
     // Export- und Abgleich-Vorschau zeigen Inhalt des Stands (72.2).
     useWorkContextExchangeStore().forget(id)

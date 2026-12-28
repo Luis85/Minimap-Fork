@@ -106,6 +106,8 @@ it.each(['vor', 'nach'])('alte Antworten hängen den Stand %s dem Neulesen nicht
 
   const read = delay()
   const list = delay()
+  const other = crypto.randomUUID()
+  await sessions.begin('s2', { kind: 'tie', ids: [id, other], reason: 'checkout' })
   api.answer(workContexts.read, () => read.hold(store.read(projectId, id)))
   api.answer(workContexts.sessions, () => list.hold(store.sessionLinks(projectId)))
   const preview = sessions.preview(id)
@@ -123,11 +125,48 @@ it.each(['vor', 'nach'])('alte Antworten hängen den Stand %s dem Neulesen nicht
   expect(await preview).toBeNull()
   expect(await attach).toBe(false)
   expect(api.workContexts.attachSession).not.toHaveBeenCalled()
+  expect(sessions.composer('s2')).toEqual({ kind: 'choice', ids: [other], reason: 'checkout' })
+  expect(sessions.blocks('s2')).toBe(true)
   expect(sessions.previews.has(id)).toBe(false)
   expect(sessions.composer('s1')).toEqual({ kind: 'removed' })
   expect(sessions.attachedFor('s1')).toBeUndefined()
   expect(sessions.blocks('s1')).toBe(true)
   expect(api.workContexts.sessions).toHaveBeenCalledTimes(when === 'nach' ? 3 : 2)
+})
+
+it('eine überholte Liste bestätigt kein zwischenzeitlich gelöschtes Schreibziel', async () => {
+  const { store, projectId, id, api, remove } = await windows(true)
+  const sessions = useWorkContextSessionsStore()
+  api.answer(workContexts.structure, () => store.structure(projectId, id))
+  api.answer(workContexts.access, () => store.access(projectId, id))
+  api.answer(workContexts.attachSession, ({ session, origin, attached }) =>
+    store.attachSession(projectId, id, {
+      session,
+      origin,
+      instance: 'codex',
+      account: 'a',
+      ...(attached && { attached })
+    })
+  )
+  const old = delay()
+  api.answer(workContexts.sessions, () => old.hold(store.sessionLinks(projectId)))
+  const choice = sessions.choose('s1', id)
+  await old.ready
+  expect(valueOf(await store.sessionLinks(projectId)).links).toHaveLength(1)
+  expect(sessions.blocks('s1')).toBe(true)
+  await remove()
+  const next = delay()
+  api.answer(workContexts.sessions, () => next.hold(store.sessionLinks(projectId)))
+  const loading = sessions.load()
+  await next.ready
+  old.release()
+  expect(await choice).toBe(false)
+  expect(sessions.composer('s1')).toEqual({ kind: 'removed' })
+  expect(sessions.blocks('s1')).toBe(true)
+  next.release()
+  await loading
+  expect(sessions.composer('s1')).toEqual({ kind: 'removed' })
+  expect(sessions.attachedFor('s1')).toBeUndefined()
 })
 
 it('die frühere Liste zeigt nach dem Löschen keinen Titel mehr unter der Arbeitskopie', async () => {
