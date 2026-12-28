@@ -1,0 +1,19 @@
+/** Die Bibliothek liefert Fehler mit URLs, HTTP-Köpfen und Dateipfaden. Nur der Grund verlässt den Adapter. */
+import type { UpdateReason } from '../../../shared/updates/types'
+
+export function updateFailure(error: unknown, fallback: UpdateReason): UpdateReason {
+  if (!error || typeof error !== 'object') return fallback
+  const code = 'code' in error && typeof error.code === 'string' ? error.code : ''
+  const message = 'message' in error && typeof error.message === 'string' ? error.message : ''
+  const status = 'statusCode' in error ? error.statusCode : undefined
+  const detail = code + ' ' + message
+  if (status === 429 || /HTTP_ERROR_429|rate limit|too many requests/i.test(detail)) return 'rate-limited'
+  if (/ERR_INTERNET_DISCONNECTED|ENETUNREACH|ENETDOWN|EHOSTUNREACH/.test(detail)) return 'offline'
+  if (/CHECKSUM_MISMATCH|checksum mismatch|ERR_UPDATER_NO_CHECKSUM|ERR_UPDATER_UPDATE_FILE_CHANGED/i.test(detail))
+    return 'checksum'
+  if (/ERR_UPDATER_(INVALID|MANIFEST)|ERR_XML_/.test(code)) return 'invalid'
+  if (/ERR_CONTENT_LENGTH_MISMATCH|ERR_STREAM_PREMATURE_CLOSE|ECONNRESET/.test(detail)) return 'incomplete'
+  if (typeof status === 'number' || /ERR_NAME_NOT_RESOLVED|ENOTFOUND|ETIMEDOUT|ECONNREFUSED|HTTP_ERROR_/.test(detail))
+    return 'unreachable'
+  return fallback
+}
