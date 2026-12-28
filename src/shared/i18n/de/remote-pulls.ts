@@ -63,7 +63,7 @@ export const remotePulls = {
     under: 'Unterordnen unter',
     moved: 'Verschoben',
     /** Nach langem Druck in „Nach Aufbau“. */
-    fixed: 'Diese Ordnung ergibt sich daraus, was worauf aufbaut. Ziehen geht in den anderen Sortierungen.',
+    fixed: 'Folgt dem, was worauf aufbaut. Ziehen geht in den anderen Sortierungen.',
     nested: (above: string): string => `Steht jetzt unter „${above}“`,
     freed: 'Steht jetzt für sich',
     undo: 'Rückgängig',

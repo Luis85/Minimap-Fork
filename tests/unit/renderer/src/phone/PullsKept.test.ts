@@ -156,7 +156,11 @@ it('lässt Filter aus älteren Fassungen nicht unsichtbar weiterwirken', async (
   expect(titles(page)).toEqual(['CSV-Export', 'Hilfe'])
   expect([chosen(page, 'Sortierung'), chosen(page, 'Stufe')]).toEqual(['activity', ''])
   await pick(page, 'Sortierung', 'own')
-  expect(JSON.parse(localStorage.getItem(FILTER)!)).toEqual({ sort: 'own', folds: { shut: [] } })
+  expect(JSON.parse(localStorage.getItem(FILTER)!)).toEqual({
+    sort: 'own',
+    folds: { shut: [] },
+    stackFolds: { shut: [] }
+  })
 })
 
 it('merkt sich Zugeklapptes, nennt darunter Wartendes und klappt alles zu und wieder auf', async () => {

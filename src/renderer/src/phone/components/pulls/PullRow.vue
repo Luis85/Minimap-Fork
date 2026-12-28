@@ -39,7 +39,15 @@ const tones = { yours: 'text-warning', broken: 'text-error', quiet: 'text-muted'
 </script>
 
 <template>
-  <RowButton :title="pull.title" :row="pull.id" single plain class="aria-[current]:bg-elevated">
+  <!-- Das Ziel bleibt auch auf schmalem Schirm lesbar, dann in einer eigenen Zeile. -->
+  <RowButton
+    :title="pull.title"
+    :row="pull.id"
+    single
+    plain
+    class="aria-[current]:bg-elevated"
+    :class="{ 'max-[359px]:[&_[data-slot=row-meta]]:flex-wrap': onto }"
+  >
     <template #mark><PullStatus :status="pullStatus(pull)" /></template>
     <span v-if="named" class="min-w-0 truncate">{{ pull.project }}</span>
     <span class="flex-none">{{ pullNumber(pull) ?? t.pulls.row.noNumber }}</span>

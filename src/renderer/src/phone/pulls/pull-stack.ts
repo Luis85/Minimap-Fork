@@ -7,7 +7,7 @@ import type { TreeRow } from '../tree-list'
 import { placed } from './pull-order'
 
 /** Alle unter einem Branch, zu dem es hier keinen offenen Pull Request gibt; ohne `base` ist ihr Ziel unbekannt. */
-export interface StackGroup {
+interface StackGroup {
   base: string | undefined
   lines: TreeRow<RemotePull>[]
 }

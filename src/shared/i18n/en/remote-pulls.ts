@@ -44,7 +44,7 @@ export const remotePulls: typeof german = {
     free: 'Take out',
     under: 'Put under',
     moved: 'Moved',
-    fixed: 'This order follows what builds on what. Dragging works in the other sort orders.',
+    fixed: 'Follows what builds on what. Drag in the other sort orders.',
     nested: (above) => `Now under “${above}”`,
     freed: 'Now on its own',
     undo: 'Undo',

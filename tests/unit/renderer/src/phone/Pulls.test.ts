@@ -120,7 +120,7 @@ describe('Liste', () => {
         .get(`.master select[aria-label="${name}"]`)
         .findAll('option')
         .map((item) => item.text())
-    expect(options('Sortierung')).toEqual(['Letzte Aktivität', 'Meine Reihenfolge'])
+    expect(options('Sortierung')).toEqual(['Letzte Aktivität', 'Meine Reihenfolge', 'Nach Aufbau'])
     expect(options('Stufe')).toEqual(['Alle', 'Design'])
     // Zwischen „Arbeit“ und „Features“ wechselt erst, wer Features hat (325).
     expect(page.findAll('.master select')).toHaveLength(2)

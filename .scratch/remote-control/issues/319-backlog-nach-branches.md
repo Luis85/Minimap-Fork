@@ -47,3 +47,9 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 - 27.12.2026, Projektleitung: Vorgezogen: Der Nutzer will das neue Backlog vor dem Chatbaum. Gebaut von der Umsetzung direkt in #372, nach 313 und 312; Etappe 2 ist keine Bedingung mehr.
 - 27.12.2026, Feedback: **Nach der Freigabe geändert** (erweitertes Konzept, FB-118): Die Ansicht heißt „Nach Aufbau“. Inhalt unverändert, nur der Dateiname nennt noch den alten Namen.
 - 27.12.2026, Projektleitung: Die Änderung nach FB-118 ist freigegeben.
+- 28.12.2026, Umsetzung: Gebaut. Bild: `bilder/319-aufbau.png` (390 px deutsch, 320 px englisch, sieben Ebenen).
+  - **Quelle:** Der Rechner schickt je Zeile Quell- und Ziel-Branch. Nennt GitHub ein anderes Ziel als der Datensatz, gilt GitHub, auch in den Einzelheiten; die Datei bleibt unverändert.
+  - **Kreis:** Einer der Beteiligten steht oben unter dem Namen seines Ziel-Branches, die übrigen darunter.
+  - **Forks** nennen ihren Branch nicht: Er kann heißen wie einer von hier, etwa „main“.
+  - **Mit Schalter oder Stufe** ist die Liste wie bisher flach und nach Aktivität; dort bleibt auch das Ordnen über „⋯“.
+  - Bei 320 px rutscht das Ziel in eine eigene Zeile, wenn es sonst abgeschnitten wäre.
