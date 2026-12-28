@@ -6,7 +6,7 @@
 
 **Blocked by:** 351
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-134 · Verwandt: 284 (keine Wahl des Orts, wird hiermit zurückgenommen), 212 und 249 („PR erstellen“), 296 (Start zeigt Schritte), 45 (Vorgaben für neue Chats)
 
@@ -51,3 +51,5 @@ Der Nutzer am 28.12.2026: „PR Settings“ umfasst kein Pull Request oder ein E
 
 - 28.12.2026, Feedback: Annahme: Eine Wahl gilt für diesen einen Chat und ändert die Vorgabe des Geräts nicht.
 - 28.12.2026, Projektleitung: Angenommen, nach dem Umbau; gemeinsame Planung mit 268, zuerst Clickdummy.
+- 28.12.2026, Feedback: Der Nutzer: „kein clickdummy, mach die änderungen vor release“. Gilt mit 351 zusammen.
+- 28.12.2026, Projektleitung: Freigegeben, ohne Clickdummy, vor dem Release 0.1.0. Eigener Pull Request nach #372; Reihenfolge 356 mit 351, 353, 352.

@@ -6,7 +6,7 @@ Schreibt nur die Session „Projektleitung“. **Stand:** 27.12.2026, 21:55 Uhr.
 
 Den restlichen Stapel angehen, mit den Feedback-Tickets neu planen und auf dem App-Rahmen (#357) aufbauen. Die Sitemap (#386) kommt als Letztes und nimmt alles auf, was bis dahin gebaut und gelernt ist. Auf Feedback wird weiter so schnell reagiert wie bisher.
 
-**Nachtrag 28.12.2026:** Eingabefeld und Kopf des Chats zusammen planen: 351, 352, 353, 356 mit 268, zuerst ein gemeinsamer Clickdummy. Noch in #372: 313, 350, 349, 354, 355.
+**Nachtrag 28.12.2026:** Vor dem Release 0.1.0, ohne Clickdummy (Nutzer): 356 mit 351, 353, 352 in einem eigenen Pull Request nach #372. 268 bleibt nach #395. Noch in #372: 313, 350, 349, 354, 355.
 
 ## Befund
 

@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-136 · Verwandt: 138 (Ereignisse abonnieren), 124 und 139 (Datei, täglich), 27 („Alles erlauben“), 283 (Berechtigung im Eingabefeld), 351 (aktives Eingabefeld mit drei Zeilen), 221 („Mehr zum Chat“)
 
@@ -45,5 +45,7 @@ Der Nutzer am 28.12.2026: „Die beiden labels Wakes on … und Allow every… b
 ## Comments
 
 - 28.12.2026, Feedback: Annahme: „App“ meint den Chat, und das Zeichen gilt für alle drei Arten zu wecken, weil der heutige Hinweis sie ebenso zusammenfasst.
-- 28.12.2026, Feedback: Bitte beachten: 283 hatte „Alles erlauben“ bewusst im Kopf gelassen, weil das ruhende Eingabefeld es nicht zeigt. Danach ist es beim Lesen nur noch unter „Mehr zum Chat“ zu sehen. Der Nutzer will den Text weg; ob das ruhende Feld dafür ein Zeichen bekommt, gehört in den Clickdummy zu 351.
+- 28.12.2026, Feedback: Bitte beachten: 283 hatte „Alles erlauben“ bewusst im Kopf gelassen, weil das ruhende Eingabefeld es nicht zeigt. Danach ist es beim Lesen nur noch unter „Mehr zum Chat“ zu sehen. Der Nutzer will den Text weg; das ruhende Feld bekommt dafür ein Zeichen (351).
 - 28.12.2026, Projektleitung: Angenommen, nach dem Umbau; gemeinsame Planung mit 268, zuerst Clickdummy.
+- 28.12.2026, Feedback: Der Nutzer: „kein clickdummy, mach die änderungen vor release“.
+- 28.12.2026, Projektleitung: Freigegeben, ohne Clickdummy, vor dem Release 0.1.0. Eigener Pull Request nach #372; Reihenfolge 356 mit 351, 353, 352.

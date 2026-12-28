@@ -138,6 +138,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**28.12.2026, 22:19 Uhr: Nach 354 und 355 kommt das Eingabefeld, noch vor dem Release 0.1.0.** Der Nutzer zu 351 bis 353 und 356: „kein clickdummy, mach die änderungen vor release“. Alle vier sind freigegeben, Reihenfolge 356 mit 351, dann 353, dann 352. **Nicht nach #372,** sondern in einen eigenen Branch und Pull Request, der auf #372 aufbaut und nach dessen Merge auf `main` zeigt; so hält es den Merge nicht auf. 356 nur zusammen mit 351 ausliefern, sonst ist „Alles erlauben“ beim Lesen nirgends zu sehen. Beginn erst, wenn 350 in der App gemessen ist und 354 und 355 gepusht sind. Will der Nutzer es doch in #372, sage ich es hier. Mein Punkt 3 von heute Abend („351 bis 353 und 356 warten auf den Umbau“) gilt nicht mehr.
+
 **28.12.2026, 22:17 Uhr: Freigabe zum Push nach #372, jetzt.** #407 ist seit 22:15 Uhr drin (`329e125769`), ihr wartet also auf niemanden mehr. Bitte `329e125769` holen, die Behebung zu 350 mit 349 darauf und pushen. Die gerade gestartete volle CI auf `329e125769` darf dabei verfallen, sie wäre ohnehin überholt. Danach in der App messen: die ersten drei Minuten nach dem Start und mindestens drei Minuten im normalen Betrieb, dazu die Zeilen `main-thread.blocked`. 354, 355 und die drei beratenden Prüfungen kommen im Push danach.
 
 **28.12.2026, 22:17 Uhr: Das gilt jetzt für #372, meine Einträge von 21:27 und 21:32 Uhr sind überholt.** Der Nutzer: „Merge ist erst erlaubt wenn die performance probleme gelöst sind“, und zu FB-135: „Dass soll noch mit ins inkrement“. #407 ist drin (`329e125769`), du kannst wieder in #372 arbeiten.

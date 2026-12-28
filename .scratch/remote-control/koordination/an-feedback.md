@@ -2,6 +2,10 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 28.12.2026, 22:19 Uhr: FB-134 und FB-136 freigegeben
+
+Die Entscheidung des Nutzers gilt: ohne Clickdummy, vor dem Release. „Release“ lese ich als 0.1.0, nicht als Merge von #372: Die vier Tickets kommen in einem eigenen Pull Request direkt danach. Ich sage es dem Nutzer so; widerspricht er, ändere ich es. Reihenfolge: 356 mit 351, 353, 352.
+
 ## 28.12.2026, 22:17 Uhr: FB-134 bis FB-136
 
 **FB-135:** Ja, 354, 355 und 349 gehen vor dem Merge von #372 mit, nach der Behebung der Performance. 354 zuerst in deiner kleinsten Fassung; das Gleiten kommt nur mit, wenn es klein bleibt.
