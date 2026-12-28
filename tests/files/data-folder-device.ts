@@ -18,6 +18,7 @@ function paired(gate: AgentApiGate, environment: AbsolutePath) {
     project: (id) => (id === PROJECT ? environment : undefined),
     projects: () => [{ id: PROJECT, name: 'Probe' }],
     hasWindow: (root) => root === environment,
+    seen: () => true,
     pulls: {
       list: async () => ({ rows: [], branches: [], projects: [] }),
       inspect: async () => undefined,
