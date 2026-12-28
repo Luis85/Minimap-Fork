@@ -151,8 +151,8 @@ export interface RemoteSources {
   events?: WakeFeed | undefined
   /** Der lokale Server; fehlt er, lässt sich nichts freigeben. */
   host?: RemoteControl | undefined
-  /** Welche Ordner für Geräte gesperrt sind (E267, E278). */
-  dataFolder?: Pick<DataFolder, 'closed'> | undefined
+  /** Welche Ordner für Geräte gesperrt sind (E267, E278) und welche Dateien Zugangsdaten enthalten (agenten-zugriff/73). */
+  dataFolder?: Pick<DataFolder, 'closed' | 'credentials'> | undefined
   /** Das Tor der Agenten-API für das Token eines Geräts. */
   deviceGate?: DeviceGate | undefined
   /** Die gekoppelten Geräte und das Zertifikat; fehlt eines, lässt sich nichts freigeben. */

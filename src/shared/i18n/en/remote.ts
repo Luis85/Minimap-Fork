@@ -58,6 +58,11 @@ export const remote = {
   recommended: 'Recommended',
   deny: 'Deny',
   approve: 'Approve once',
+  held: {
+    'credential-file': (count: number, names: string) =>
+      `Content not shown: ${count === 1 ? 'file' : 'files'} with credentials${names && ` (${names})`}. Review and approve on the PC.`,
+    'unclear-files': () => 'Content not shown: affected files unclear. Review and approve on the PC.'
+  },
   pairing: 'Checking the local network…',
   custom: 'Custom certificate. Check its address and issuer on the phone.',
   self: 'Local certificate. Compare this fingerprint with the browser certificate before trusting it.',

@@ -60,7 +60,7 @@ export interface FileAccessItem {
   path: string
   purpose: string
   decision: FileDecision | 'ask'
-  target: 'ok' | 'outside' | 'missing' | 'too-large'
+  target: 'ok' | 'outside' | 'credential-file' | 'missing' | 'too-large'
 }
 
 /** Wofür eine Freigabe gilt; jede Abweichung heißt: neu fragen. */

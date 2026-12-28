@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 237: Worktree einer Session sehen und ihren Arbeitsstand öffnen
 
 **What to build:** Am Handy steht bei einer Session, in welchem Worktree und auf welchem Branch sie arbeitet, und ein Tipp darauf öffnet den zugehörigen Arbeitsstand im Backlog.
@@ -39,7 +43,7 @@ Der Nutzer am 27.12.2026: „ich möchte auch sehen auf welchem worktree eine se
   - Prüfung: standard · Unit-Test
 - [x] Gibt es keinen Arbeitsstand, steht das da. Kann aus der Session einer entstehen, führt ein Tipp zu „PR erstellen“ (212).
   - Prüfung: standard · Unit-Test
-- [ ] Arbeiten mehrere Sessions im selben Worktree, zeigen sie denselben Namen. Zwei gleich benannte Worktrees verschiedener Projekte sind über das Projekt unterscheidbar.
+- [x] Arbeiten mehrere Sessions im selben Worktree, zeigen sie denselben Namen. Zwei gleich benannte Worktrees verschiedener Projekte sind über das Projekt unterscheidbar.
   - Prüfung: standard · Unit-Test
 - [x] Wechselt der Branch, während das Handy verbunden ist, stimmt die Anzeige danach, und der Tipp öffnet nie den Arbeitsstand des vorigen Branches.
   - Prüfung: critical · Unit-Test
@@ -64,3 +68,4 @@ Der Nutzer am 27.12.2026: „ich möchte auch sehen auf welchem worktree eine se
   - Offen: Der Knopf im Kopf nimmt weiter den Pull Request aus der Liste, der bis zu 15 Sekunden alt sein kann und Verknüpfungen vorzieht. Er kann nach einem Branchwechsel vom Blatt abweichen.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 4, 5, 7, 8 belegt. Offen: 6: Test mit zwei gleich benannten Worktrees. 9: Messung. 1–3, 10: E2E.
 - 28.12.2026, Umsetzung: Fehlender Test ergänzt (`about.test.ts`): Zwei gleich benannte Worktrees unterscheiden sich über den Namen ihres Projekts (6). Heißen auch die Projekte gleich, unterscheidet das Handy sie nicht. Kriterien nach grüner CI.
+- 28.12.2026, Umsetzung: Restpaket grün auf `5e255caf2c` (Lauf 52286597472) und in der App. Abgehakt: Kriterium 6. Der Rest braucht das iPhone oder VoiceOver.

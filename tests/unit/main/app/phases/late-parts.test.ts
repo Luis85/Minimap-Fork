@@ -4,6 +4,7 @@ import { lateParts, type LateParts } from '@src/main/app/phases/late-parts'
 
 // Als `Record`: Ein neuer Platz ohne Zeile hier übersetzt nicht.
 const names: Record<keyof LateParts, true> = {
+  settings: true,
   windows: true,
   events: true,
   agentApi: true,

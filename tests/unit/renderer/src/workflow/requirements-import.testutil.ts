@@ -1,6 +1,6 @@
 /** Daten für die Tests von „Anforderungen importieren“ (workflow-board/62): Antworten von `workflow-import.*`. */
 import { defaultImportFields, type ImportFields, type ImportMapping } from '@src/shared/workflow/import/mapping'
-import type { ImportPreview } from '@src/shared/workflow/import/preview'
+import type { ImportPreview } from '@src/shared/workflow/import/preview-model'
 import type { ImportSurvey } from '@src/shared/workflow/import/survey-model'
 
 /** Vier Dateien: drei PBI mit Status „Done“, ein Feature. */

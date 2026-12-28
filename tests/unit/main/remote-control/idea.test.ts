@@ -96,13 +96,13 @@ describe('Beginn', () => {
 describe('Was ohne Rückfrage geht', () => {
   it('eine Datei im Worktree, einmalig erlaubt', async () => {
     const { asked, answer } = await share()
-    await asked({ kind: 'file', subject: '/root-tree/plan/a.md', files: ['plan/a.md'] })
+    await asked({ kind: 'file', subject: '/root-tree/plan/a.md', files: [{ path: 'plan/a.md' }] })
     expect(answer).toHaveBeenCalledOnce()
     expect(answer.mock.calls[0]![0]).toMatchObject({ requestId: 'q', decision: 'approve' })
   })
 
   it.each([
-    ['eine Datei außerhalb', { kind: 'file', subject: '/root/a.md', files: ['../root/a.md'] }],
+    ['eine Datei außerhalb', { kind: 'file', subject: '/root/a.md', files: [{ path: '../root/a.md' }] }],
     ['eine Datei ohne sichere Angabe', { kind: 'file', subject: 'a.md' }],
     ['ein Befehl', { kind: 'command', subject: 'npm test' }],
     ['eine Frage', { kind: 'question', subject: 'Welches Format?' }]
@@ -139,7 +139,7 @@ it('erlaubt einen Befehl vom Handy für die ganze Session, genau diesen und nur 
 
 it('erlaubt mit „Alles erlauben“ vom Handy auch, was auf den Nutzer wartete, und fragt danach wieder', async () => {
   const { asked, answer, chat } = await share()
-  const { id } = await asked({ kind: 'file', subject: '/root/a.md', files: ['../root/a.md'] })
+  const { id } = await asked({ kind: 'file', subject: '/root/a.md', files: [{ path: '../root/a.md' }] })
   const { sequence, allowsAll } = (await chat.read(id))!
   expect(allowsAll).toBe(false)
   const all = { id, sequence, decision: 'allow-all' as const }

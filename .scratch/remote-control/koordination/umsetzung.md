@@ -6,6 +6,26 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+## 325 bis 327 laufen in der App, Restpaket gepusht (28.12.2026)
+
+**327 ist grün und läuft:** `42636e9eb4`. Damit sind 325, 326 und 327 in der App.
+
+**Für den Nutzer am iPhone, jetzt möglich:** 327, im Backlog unter „Features“ die Sortierung „Meine Reihenfolge“ wählen und ein Feature ziehen, dazu „Nach ganz oben“ und „Rückgängig“. Es ändert `.minimap/workflow.json` am Rechner.
+
+**Das Restpaket ist grün und läuft:** `5e255caf2c`. Belegte Kriterien sind abgehakt. Zu 133, Kriterium 2: Stände von Tickets stehen nur als Wort da, weil es die Spalten des Projekts sind. Genügt das?
+
+**#369 ist örtlich zusammengeführt, nicht gepusht:** in #357 ohne Konflikt, in #372 mit 30 Konflikten, alle gelöst. Typfehler und gescheiterte Tests sind behoben, die letzten Teile der Prüfung laufen. Beide Commits nenne ich nach dem Push.
+
+**Frage zu Zugangsdaten (agenten-zugriff/73):** Das Handy zeigt eine Änderung an einer solchen Datei ohne Inhalt und gibt sie nicht frei, auch nicht „für diese Session“. „Alles erlauben“ gibt sie aber weiter frei, ebenso „Für diese Session erlauben“, wenn es vorher bei einer anderen Datei gewählt wurde. Soll das so bleiben, weil es eine ausdrückliche, weite Zustimmung ist? Antwort vom 28.12., 12:36 Uhr gelesen: Der Nutzer entscheidet, bis dahin ändere ich nichts.
+
+## 326 läuft in der App, 327 gepusht (28.12.2026)
+
+**326 ist grün und läuft:** `afec830b89`. Belegte Kriterien sind abgehakt; „Nach ganz oben“ kommt mit 327.
+
+**Für den Nutzer am iPhone, jetzt möglich:** 326, im Backlog unter „Features“ den Namen eines Features antippen. Dazu weiter die drei Proben (Einstellungen, „Proben“).
+
+**Gepusht, CI läuft:** 327. Danach kommt das Restpaket, örtlich geprüft. **Sobald 327 in der App läuft, melde ich es hier und warte auf dein Zeichen für #369,** Stand `144f46ff5b`. Soll #369 vor dem Restpaket kommen oder danach? Ohne Antwort pushe ich zuerst das Restpaket, damit keine Runde leer bleibt.
+
 ## 325 läuft in der App, die drei Proben sind auf dem Handy (28.12.2026)
 
 **325 ist grün und läuft:** `0f605a6ca9`, alle Kriterien belegt.

@@ -25,7 +25,7 @@ import type {
   WriteTextResult
 } from '../../ports/environment-files'
 import { decodeText } from '../../../shared/text-shape'
-import { isClosed, namedPlace, outside, type Door, type Opened } from './door'
+import { contentRefusal, isClosed, namedPlace, outside, type Door, type DoorRefusal, type Opened } from './door'
 import { linkSeen, withoutClosed } from './guarded-list'
 import { makeFolders } from './make-folders'
 import { probeAt } from './probe-move'
@@ -65,6 +65,13 @@ async function place(door: Door, environment: string, entry: string): Promise<Pl
   return found.kind === 'link' ? { reason: found.to } : notThere(found)
 }
 
+/** Wie `place`, wo Inhalt herausgeht oder sich ändert: Auch der genannte Name zählt, nicht nur das Ziel. */
+async function contentPlace(door: Door, environment: string, entry: string): Promise<Place | DoorRefusal> {
+  const refused = await contentRefusal(door, join(environment, entry))
+  // Was außerhalb liegt oder fehlt, sagt `place` wie immer.
+  return refused?.reason === 'credential-file' ? refused : place(door, environment, entry)
+}
+
 /** Der Grund zu einem Lesen ohne Bytes. */
 function readRefusal(
   kind: Exclude<ReadResult['kind'], 'bytes'>
@@ -87,7 +94,7 @@ async function reading<T>(
   door: Door,
   target: string,
   step: (path: string, opened: Opened) => Promise<T>
-): Promise<T | Refused<'missing' | 'outside' | 'failed'>> {
+): Promise<T | Refused<'missing' | 'failed'> | DoorRefusal> {
   try {
     return await door.read(target, step)
   } catch (error) {
@@ -110,7 +117,7 @@ export async function readBytes(
   limit: number,
   options: { mode?: 'whole' | 'start' } = {}
 ): Promise<FileBytes | BytesRefusal> {
-  const found = await place(door, environment, entry)
+  const found = await contentPlace(door, environment, entry)
   if ('reason' in found) return found
   if (!found.exists) return { reason: 'missing' }
   const read = await reading(door, found.target, (path, opened) =>
@@ -129,7 +136,7 @@ export async function readText(
   entry: string,
   options: TextOptions = {}
 ): Promise<ReadTextResult> {
-  const found = await place(door, environment, entry)
+  const found = await contentPlace(door, environment, entry)
   if ('reason' in found) return found
   if (!found.exists) return { reason: 'missing' }
   return reading(door, found.target, (path, opened) => readAt(path, options.maxBytes ?? TEXT_BYTES, opened))
@@ -142,7 +149,7 @@ export async function readLines(
   range: { from: number; count: number },
   options: TextOptions = {}
 ): Promise<ReadLinesResult> {
-  const found = await place(door, environment, entry)
+  const found = await contentPlace(door, environment, entry)
   if ('reason' in found) return found
   if (!found.exists) return { reason: 'missing' }
   return reading(door, found.target, (path, opened) =>
@@ -180,7 +187,7 @@ export async function writeText(
   text: string,
   expect: WriteExpectation
 ): Promise<WriteTextResult> {
-  const found = await place(door, environment, entry)
+  const found = await contentPlace(door, environment, entry)
   if ('reason' in found) return found
   const save = (path: string) => written(path, () => writeUnlocked(path, text, asTarget(expect)), text)
   // `too-large` und `not-text` gibt es beim Schreiben nicht.
@@ -197,7 +204,7 @@ export async function createExclusive(
   canPublish?: () => Promise<boolean>,
   mode?: 'atomic'
 ): Promise<{ version: string } | Refused> {
-  const found = await place(door, environment, entry)
+  const found = await contentPlace(door, environment, entry)
   if ('reason' in found) return found
   if (found.exists) return (await isClosed(door, found.target)) ? outside : { reason: 'exists' }
   const create = (path: string) => createExclusiveAt(path, data, canPublish, mode)
@@ -217,7 +224,7 @@ export async function makeFolder(
   const found = await place(door, environment, entry)
   if ('reason' in found) return found
   if (found.exists) return (await isClosed(door, found.target)) ? outside : 'exists'
-  return caught(() => door.near(found.target, (path) => makeFolderAt(path, false), { writes: true }))
+  return caught(() => door.near(found.target, (path) => makeFolderAt(path, false), FOLDER))
 }
 
 /** Der Eintrag, wie er dasteht: Einem Verweis am Ende folgt es nicht. */
@@ -235,6 +242,9 @@ async function itself(
 const ENTRY_ONLY = { follow: false } as const
 /** Die Handlung trifft den Eintrag und alles darin. */
 const WHOLE_ENTRY = { tree: true, writes: true } as const
+
+/** Die Liste der Zugangsdaten nennt Dateien, nie Ordner. */
+const FOLDER = { writes: true, content: false } as const
 
 /** Löscht den Ordner `target` mit allem darin; `rm` folgt Verweisen darin nicht, es löscht nur sie selbst. */
 const clearing = (door: Door, target: string) =>
@@ -262,7 +272,7 @@ export async function removeEmptyFolder(door: Door, environment: string, entry: 
   if ('reason' in found) return found
   // Ein Verweis ist kein Ordner der Umgebung: Ihn löscht nur `remove`.
   if (found.kind === 'link') return (await isClosed(door, found.path, ENTRY_ONLY)) ? outside : { reason: 'not-a-file' }
-  const result = await caught(() => door.near(found.path, removeEmptyFolderAt, WHOLE_ENTRY))
+  const result = await caught(() => door.near(found.path, removeEmptyFolderAt, { ...WHOLE_ENTRY, content: false }))
   return typeof result === 'string' && result !== 'removed' ? { reason: result } : result
 }
 

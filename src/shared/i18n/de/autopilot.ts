@@ -157,6 +157,7 @@ export const autopilot = {
       'no-template': 'keine passende Vorlage',
       'no-move': 'Ticket rückt nicht weiter',
       'worktree-missing': 'Worktree fehlt',
+      'worktrees-unreadable': 'Worktrees nicht lesbar',
       'worktree-unavailable': 'kein Worktree möglich',
       'worktree-failed': 'Worktree nicht angelegt',
       'prepare-failed': 'Einrichten scheiterte',

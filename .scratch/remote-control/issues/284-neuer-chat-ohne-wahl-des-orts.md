@@ -32,7 +32,7 @@ Der Nutzer: „Im neuer chat composer will ich kein ordner, branch, worktree wä
 
 - [ ] Im Eingabefeld für neue Chats stehen auf keiner Seite Projekt, Ordner, Branch oder Worktree zur Wahl. Die Auswahl einer Session (269) bleibt.
   - Prüfung: standard · Komponententest je Seite · Nutzer
-- [ ] Ein neuer Chat beginnt im gewählten Projekt und mit dem Arbeitsordner aus den Einstellungen des Geräts. Am Pull Request beginnt er wie bisher in dessen Worktree.
+- [x] Ein neuer Chat beginnt im gewählten Projekt und mit dem Arbeitsordner aus den Einstellungen des Geräts. Am Pull Request beginnt er wie bisher in dessen Worktree.
   - Prüfung: critical · Komponententest und Test am Hauptprozess
 - [x] Der Platzhalter nennt das Projekt, sobald mehrere zur Wahl stehen. Ohne gewähltes Projekt beginnt nichts im falschen: Das Feld führt zur Projektauswahl und behält den Text.
   - Prüfung: critical · Komponententest
@@ -53,3 +53,4 @@ Der Nutzer: „Im neuer chat composer will ich kein ordner, branch, worktree wä
 - 27.12.2026, Umsetzung: Gebaut. „In neuem Chat fortsetzen“ begann bisher immer in einem neuen Worktree. Weil die Wahl entfällt, folgt es wie jeder neue Chat dem Arbeitsordner aus den Einstellungen des Geräts. Die Projektleitung ist einverstanden; Pflicht ist der Hinweis vor dem Senden, wenn im Hauptordner schon jemand arbeitet. Er ist gebaut.
 - 27.12.2026, Umsetzung: Gepusht mit `9ae1fc5d24`, Lauf 52170182108 im zweiten Versuch grün, die App läuft darauf. Im ersten Versuch scheiterten zwei Fälle zu Workspaces, die einzeln wiederholt grün waren. Offen: der Blick des Nutzers, und beim zweiten Kriterium der ausdrückliche Test am Hauptprozess für diesen Weg.
 - 28.12.2026, Umsetzung: Fehlender Test ergänzt (`session-start.test.ts`): Der Chat beginnt im gewählten Projekt und an keinem anderen Ort (2). Kriterien nach grüner CI.
+- 28.12.2026, Umsetzung: Restpaket grün auf `5e255caf2c` (Lauf 52286597472) und in der App. Abgehakt: Kriterium 2. Der Rest braucht das iPhone oder VoiceOver.

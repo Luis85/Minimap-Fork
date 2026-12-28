@@ -33,7 +33,7 @@ import { agentView, RECIPIENT } from '../ports/data-folder'
 import type { WorktreeFiles } from '../ports/git-files'
 import type { Logger } from '../ports/logger'
 import type { WorktreeMemory } from './worktree-memory'
-import { listOf, NOT_MAIN } from './worktree-list'
+import { completeListOf, listOf, NOT_MAIN } from './worktree-list'
 
 /** Was Anlegen und Auswahl brauchen. */
 export interface NewWorktreeSources {
@@ -74,6 +74,13 @@ async function inspect(environmentPath: string, sources: NewWorktreeSources) {
   if (list === NOT_MAIN) return { unavailable: 'not-main' as const }
   const headCommit = 'reason' in head ? null : head.stdout.trim() || null
   return { list, headCommit }
+}
+
+/** Wie `inspect`; einen Branch, den es schon gibt, checkte Git neben einem verschwiegenen Worktree ein zweites Mal aus. */
+async function inspectFor(request: NewWorktreeRequest, environmentPath: string, sources: NewWorktreeSources) {
+  const found = await inspect(environmentPath, sources)
+  if ('unavailable' in found || !request.existingBranch || (await found.list.complete())) return found
+  return { unavailable: 'no-git' as const }
 }
 
 /** Die Branches; ohne Antwort keine. */
@@ -200,17 +207,19 @@ async function failedAdd(
  * Abgebrochen, bevor Git den Worktree führt (worktree-management/19): Der
  * Branch, den `worktree add -b` eben anlegte, geht mit `branch -D`, wenn er
  * keine eigenen Commits hat (wie Q42); sonst bleibt er. Der Name war vor dem
- * Anlegen frei, also ist er aus diesem Start.
+ * Anlegen frei, also ist er aus diesem Start. Verschweigt Git einen Worktree,
+ * bleibt er auch: Es kann der eben angelegte sein (worktree-management/36).
  */
 async function dropFreshBranch(
   environmentPath: string,
   { branch, base, existing }: Parameters<GitCli['addWorktree']>[1],
-  cli: GitCli
+  sources: NewWorktreeSources
 ): Promise<void> {
+  const { cli } = sources
   // Einen Branch, den es schon gab, löscht ein Abbruch nie (workflows/74).
   if (existing) return
-  if (commitCountOf(await cli.countCommits(environmentPath, base, branch)) === 0)
-    await cli.forceDeleteBranch(environmentPath, branch)
+  if (commitCountOf(await cli.countCommits(environmentPath, base, branch)) !== 0) return
+  if (await completeListOf(environmentPath, sources)) await cli.forceDeleteBranch(environmentPath, branch)
 }
 
 /**
@@ -252,7 +261,7 @@ export async function createWorktree(
   signal?: AbortSignal,
   origin?: 'autopilot'
 ): Promise<NewWorktreeResult> {
-  const found = await inspect(environmentPath, sources)
+  const found = await inspectFor(request, environmentPath, sources)
   if ('unavailable' in found) return { reason: 'unavailable' }
   const ticket = relativeTicket(request.ticket)
   const purpose = purposeOf(request)
@@ -281,7 +290,7 @@ export async function createWorktree(
   if ('reason' in run || run.exitCode !== 0) {
     const failed = await failedAdd(environmentPath, { path: names.path, run, remember, cancelled }, sources)
     if (!cancelled || failed.reason === 'incomplete') return failed
-    await dropFreshBranch(environmentPath, wanted, sources.cli)
+    await dropFreshBranch(environmentPath, wanted, sources)
     return { reason: 'cancelled' }
   }
   memory.remember(environmentPath, names.path, { ...remembered, ...automaticOrigin(origin, branch) })
