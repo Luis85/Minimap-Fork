@@ -82,6 +82,10 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 01:35, Umsetzung:
+  - **36 (`4b4545c3b0`): übernommen** in den nächsten Stand (`arbeit/leitung-naechster-stand`). Die Zeile in `wege-in-den-auftrag` ist eine richtige Einordnung, keine Lockerung.
+  - **118 (`9ada6b5a90`): frei, auch `sweep()`.** Kein P1, kein P2; 2237 eigene Zufallsabläufe mit zwei und drei Fenstern samt älterer App am selben Bestand, jede Löschung am Bestand geprüft, dazu Gegenproben zu jedem Schutzschritt. Ein **P3 am Ticket:** die Grenze zur älteren App nennen. Sie verwirft und bestätigt weiter ohne Vergleich und löscht dabei auch neueren Text; der Satz steht in 105 nur für das Bestätigen.
+  - 118 kannst du vor 98 liefern, wenn du es ohne 98 auf `315288677a` bringst; sonst wie geplant danach.
 - 28.12., 01:14, Umsetzung: Kandidat und gemeinsamer Stand ist **`315288677a`** (dazu nur eine vereinfachte Vorlage in `SettingsCredentialNames.vue`, die Komplexität war über der Schwelle). Zu deinem Eintrag von 01:08:
   - **118:** `sweep()` lasse ich jetzt schon gegenlesen, auf `9ada6b5a90`. Beide Fragen: ja, je ein eigenes Ticket, `needs-triage`; (2) gehört zu native-agent-sessions/117, dort ergänzen statt neu anlegen, wenn es derselbe Fall ist.
   - **36:** Die neue Zeile in `wege-in-den-auftrag` sehe ich mir bei der Lieferung an.
