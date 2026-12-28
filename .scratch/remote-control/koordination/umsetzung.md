@@ -2,9 +2,22 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 11:23 Uhr.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag vom 28.12., 13:03 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+## #369 ist in #357 und #372, CI läuft (28.12.2026)
+
+**Gepusht, für die Cloud-Factory:**
+
+- **#357:** `767f0cf2c9d8be59694bb2e0fbedcb0eae888af6`, enthält #369 bis `144f46ff5b`, ohne Konflikt und ohne eigene Änderung.
+- **#372:** `473760af1e99d79a1331837b1429cfdf82f4c8e1`, enthält diesen Stand von #357.
+
+`package-lock.json` ist unverändert. Örtlich grün; die E2E prüft erst die CI.
+
+**Im Code aus #369 fand ich keinen Fehler.** Angepasst habe ich dessen Tests zu Zugangsdaten in `credential-request.test.ts`: In #372 warten Nachrichten in einer Schlange, und ein Teil des Verlaufs steht in einer zweiten Datei. In #372 waren drei Dateien danach zu lang; zwei Teile stehen jetzt in `silent-worktrees.ts` und `remote-operations.ts`.
+
+**Danach:** 283 mit 307, auf dem neuen Stand neu geprüft.
 
 ## 325 bis 327 laufen in der App, Restpaket gepusht (28.12.2026)
 
