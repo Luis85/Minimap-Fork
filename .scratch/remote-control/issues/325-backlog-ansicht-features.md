@@ -55,3 +55,9 @@ Ansicht „Features“ (`prototype/backlog-konzept/features.md`), vom Nutzer am 
 - 27.12.2026, Feedback: Annahme zu „offenen Tickets“: Bis zur Regel aus workflow-board/97 gilt die Spalte am Board; `verify` und Abgeschlossenes sind nicht offen, passend zu 314.
 - 27.12.2026, Feedback: Das letzte Kriterium habe ich ergänzt.
 - 27.12.2026, Projektleitung: Freigegeben, nach 324.
+- 28.12.2026, Umsetzung: Gebaut, wartet auf seinen Push nach 324. Bilder: `bilder/325-features.png`, `bilder/325-features-320.png` (Beispieldaten).
+  - **Messung (313):** am echten Backlog mit 89 Features, außerhalb der App: das erste Lesen 1,2 s, jedes weitere rund 55 ms und 75 ms Rechenzeit, dabei höchstens 3 ms am Stück. Gelesen wird höchstens einmal je Minute und Projekt, und nur, solange ein Handy „Features“ zeigt. Die Zahl offener Tickets kann deshalb bis zu eine Minute alt sein.
+  - **Welche Arbeit zu welchem Feature:** Es gelten die Features aus der Akte; nennt sie keine, die ihrer Tickets.
+  - **Chats an einem Feature** erkennt die Liste an der Verknüpfung mit dem Feature, einem seiner Tickets oder der Idee. Ein Chat ohne Verknüpfung zählt bei keinem.
+  - **Eingestellte Features** stehen nur da, solange an ihnen gearbeitet wird.
+  - **Ein Tipp auf ein Feature** klappt es auf. Die geöffnete Ansicht kommt mit 326, „⋯“ mit 327.

@@ -2,13 +2,7 @@
  * Das Backlog nach Features (remote-control/325): Epics, darunter ihre Features, darunter deren offene Arbeit. Zuerst
  * stehen nur Features da, an denen etwas geschieht. Wer das anders ordnen will, ändert nur diese Datei.
  */
-import {
-  pullNeedsYou,
-  type RemoteEpic,
-  type RemoteFeature,
-  type RemotePull,
-  type RemotePullList
-} from '../../../../shared/remote/pulls'
+import { pullNeedsYou, type RemoteEpic, type RemoteFeature, type RemotePull } from '../../../../shared/remote/pulls'
 import { foldState, toggled, treeRows, type TreeFolds, type TreeItem, type TreeRow } from '../tree-list'
 
 /** Ab so vielen Features steht Arbeit nur einmal, unter „Übergreifend“. */
@@ -49,7 +43,7 @@ interface Group {
   /** An einem seiner Features geschieht etwas. */
   active: boolean
 }
-export interface FeatureBacklog {
+interface FeatureBacklog {
   /** Epics in der Rangfolge des Rechners, zuletzt „Ohne Epic“; keine leeren. */
   groups: Group[]
   /** Arbeit an vier und mehr Features. */
@@ -66,7 +60,7 @@ const newest = (a: TreeItem, b: TreeItem): number =>
   a.quietMs === b.quietMs ? 0 : (a.quietMs ?? Infinity) - (b.quietMs ?? Infinity)
 
 /** Ein Feature braucht dich wegen seiner Arbeit (316) oder eines Chats daran ohne Pull Request; wartende Tickets zählen nicht. */
-export const featureNeedsYou = ({ needing, feature }: FeatureLine): boolean => needing > 0 || feature.chat === 'waiting'
+const featureNeedsYou = ({ needing, feature }: FeatureLine): boolean => needing > 0 || feature.chat === 'waiting'
 const isActive = ({ pulls, feature }: FeatureLine): boolean => pulls.length > 0 || feature.chat !== undefined
 
 function groupOf(id: string, of: GroupLine['of'], features: FeatureLine[]): Group[] {

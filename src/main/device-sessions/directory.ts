@@ -2,7 +2,7 @@
  * Alles, was die Freigabe dem Handy anbietet: Liste und Verlauf der Sessions, Eingaben, Starts und Pull Requests. Hier
  * laufen die Teile zusammen; jede Eingabe prüft neu, ob das Projekt der Session noch ein Fenster hat.
  */
-import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { SessionId } from '../../shared/brands'
 import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
 import { continuable } from '../../shared/remote/rows'
 import type { DeviceMessage, DeviceOrder, DeviceWriter } from '../ports/device-orders'
@@ -31,7 +31,7 @@ import { fileFinder } from './file-finder'
 import { remoteMentions } from './mentions'
 import { messageQueue } from './message-queue'
 import { nativeAccess } from './native-chat'
-import { phoneNames, projectIds, sessionIds } from './phone-ids'
+import { knownChats, phoneNames, projectIds, sessionIds } from './phone-ids'
 import { chatWork } from './chat-work'
 import { pullLinks } from './pull-links'
 import { pullSessionAccess } from './pull-sessions'
@@ -85,13 +85,7 @@ export function directory(
   const favorites = remoteFavorites(sources.favorites, sessionOf, current)
   const groups = groupAccess(sources.groups, sessionOf, current)
   const order = remoteOrder(sources.order, sessionOf, current)
-  /** Diese Sessions des Projekts, auch unter einer früheren Kennung; nur, was das Handy schon kennt. */
-  const chatsOf = (root: AbsolutePath, named: readonly string[]): string[] =>
-    sessions.overview
-      .list(root)
-      .sessions.flatMap((session) =>
-        [session.id, ...(session.replaces ?? [])].some((id) => named.includes(id)) ? (knownId(session) ?? []) : []
-      )
+  const chatsOf = knownChats(sessions, knownId)
   function kind(id: string) {
     const row = targetOf(id)
     // Gleich nach dem Start der App fragt das Handy nach seinem offenen Chat, bevor jemand die Liste las (154).

@@ -11,6 +11,8 @@ const { row = '' } = defineProps<{
   single?: boolean
   /** Ohne Pfeil: Daneben steht noch etwas. */
   plain?: boolean
+  /** Eine Überschrift über weiteren Zeilen: niedriger und leiser. */
+  heading?: boolean
   /** Die Kennung, mit der die geöffnete Ansicht hierher zurückkehrt. */
   row?: string
 }>()
@@ -24,15 +26,19 @@ useRowFocus(useTemplateRef('button'), () => row)
     ref="button"
     type="button"
     data-slot="row"
-    class="flex min-h-14 w-full min-w-0 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left focus-visible:-outline-offset-2 disabled:cursor-default disabled:opacity-60"
+    :class="heading ? 'min-h-11' : 'min-h-14'"
+    class="flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left focus-visible:-outline-offset-2 disabled:cursor-default disabled:opacity-60"
   >
     <span v-if="slots.mark" class="mt-px flex-none self-start"><slot name="mark" /></span>
     <component :is="icon" v-else-if="icon" class="size-5 flex-none text-muted" aria-hidden="true" />
     <span class="min-w-0 flex-1">
       <span
         data-slot="row-title"
-        class="text-[15px] leading-snug font-semibold"
-        :class="single ? 'block truncate' : 'line-clamp-2 wrap-anywhere'"
+        class="leading-snug font-semibold"
+        :class="[
+          single ? 'block truncate' : 'line-clamp-2 wrap-anywhere',
+          heading ? 'text-sm text-muted' : 'text-[15px]'
+        ]"
         >{{ title }}</span
       >
       <span

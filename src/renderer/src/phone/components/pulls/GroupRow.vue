@@ -25,12 +25,7 @@ const count = computed(() =>
 </script>
 
 <template>
-  <RowButton
-    :title="title"
-    single
-    plain
-    class="min-h-11! [&_[data-slot=row-title]]:text-sm [&_[data-slot=row-title]]:text-muted"
-  >
+  <RowButton :title="title" single plain heading>
     <template v-if="shut" #default>{{ count }}</template>
     <template v-if="shut && needing" #note
       ><RowNote :note="{ text: t.pulls.row.waitsBelow(needing), icon: CircleAlert, tone: 'yours' }"
