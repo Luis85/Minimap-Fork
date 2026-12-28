@@ -233,6 +233,48 @@ describe('typecheck-part.mjs', () => {
     expect(result.files).toEqual(Array(10).fill('src/main/app/model.ts'))
   })
 
+  it('erkennt Modellmethoden über Vereinigungen und keyof, variable CLI-Wege und printClaude', () => {
+    write(
+      'src/main/ports/agent-cli.ts',
+      `
+      export interface CliCalls { start(path: string): void; run(path: string): void; prepare(path: string): void }
+      export interface ClaudeProcess { printClaude?(args: string[]): void; runClaude(args: string[]): void }
+      export interface NativeAgentProvider { start(): void; review(): void; signIn(): void; signOut(): void }
+    `
+    )
+    write(
+      'src/main/studio/check.ts',
+      `
+      import type { CliCalls as Calls, NativeAgentProvider as Provider, ClaudeProcess as Process } from '../ports/agent-cli'
+      declare const engine: Provider, cli: Calls, platform: Process
+      declare const key: 'start' | 'signIn', all: keyof Provider, login: 'signIn' | 'signOut'
+      engine[key]()
+      const viaKey = engine[all]
+      const { [key]: run } = engine
+      function selected<K extends keyof Provider>(p: Provider, field: K) { return p[field] }
+      engine[login]()
+      const unrelated = { start() {}, signIn() {} }
+      unrelated[key]()
+      declare const route: string, choice: 'claude.sessions' | 'claude.background'
+      const { start } = cli
+      start(route)
+      cli.run(choice)
+      cli.prepare('claude.background')
+      cli.run('claude.background-answer')
+      cli.prepare('codex.probe')
+      const print = platform.printClaude
+      const { printClaude: execute } = platform
+      platform.printClaude?.([])
+      platform.runClaude([])
+    `
+    )
+    const result = check('quellen', '--lib', 'es2015')
+    expect(result.out.match(/NativeAgentProvider\.(?:start|review)/g), result.out).toHaveLength(4)
+    expect(result.out.match(/CliCalls\./g)).toHaveLength(4)
+    expect(result.out.match(/ClaudeProcess\.printClaude/g)).toHaveLength(3)
+    expect(result.files).toEqual(Array(11).fill('src/main/studio/check.ts'))
+  })
+
   it('meldet in jedem Teil nur dessen Fehler, auch in einer Testdatei an einem neuen Ort', () => {
     write('tests/unit/main/neu/broken.test.ts', broken)
     write('tests/neu/broken.test.ts', broken)

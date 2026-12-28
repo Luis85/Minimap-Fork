@@ -3,20 +3,10 @@
  * Ein Import nur für Typen, Login, Konten, Modelle oder Befehlsvorschau startet noch kein Modell. */
 import { posix } from 'node:path'
 import ts from 'typescript'
+import { cliAllowed, modelRoute, portFiles } from '../../scripts/lib/harness-policy.mjs'
 import { cliBypasses } from './harness-cli'
 
 const main = 'src/main/'
-
-// A8, E72: Start und Attach im Terminal sowie die CLI im Hintergrund für Autopilot und
-// Workflow-Zustellung sind Terminal-Sessions. Die Antwort setzt dieselbe CLI-Session fort.
-const terminal = new Map([
-  ['terminal/start-terminal.ts', 'claude.terminal'],
-  ['ipc/routes/terminal.ts', 'claude.terminal'],
-  ['adapters/codex/terminal.ts', 'codex.terminal'],
-  ['adapters/gemini-provider/interactive.ts', 'antigravity.terminal'],
-  ['adapters/claude-cli/index.ts', 'claude.background'],
-  ['adapters/claude-provider/background-turns.ts', 'claude.background-answer']
-])
 
 // Der Zusammenbau stellt die Adapter bereit. Er darf ihre Modellmethoden nicht selbst aufrufen.
 const wiring = new Map<string, readonly string[]>([
@@ -105,48 +95,13 @@ function pathOf(node: ts.Node) {
   return path && ts.isStringLiteralLike(path) ? path.text : undefined
 }
 
-function controlPath(method: string, path: string | undefined) {
-  return (
-    method === 'prepare' &&
-    !!path &&
-    /^(?:claude\.sign-in|codex\.(?:sign-in|account|probe|quota)|antigravity\.(?:probe|quota))$/.test(path)
-  )
-}
-
-function cliAllowed(file: string, method: string, path: string | undefined) {
-  if (path && terminal.get(file) === path) return true
-  if (controlPath(method, path)) return true
-  if (file === 'sessions/harness-commit.ts') return method === 'start' && path === 'claude.commit-suggestion'
-  // Nur Status und Version. Der Startdienst und die Kontobindung reichen bereits gewählte Wege weiter.
-  if (path === 'claude.sessions' && method === 'run') return true
-  return cliAdapter(file, method, path)
-}
-
-function cliAdapter(file: string, method: string, path: string | undefined) {
-  if (!path) {
-    if (file === 'adapters/claude-account/index.ts') return true
-    if (file === 'adapters/claude-cli/index.ts') return method === 'run'
-    // Die unteren Enden der Implementierungen für native Sessions und Einzelturns.
-    return method === 'start' && ['adapters/turn-stream.ts', 'adapters/claude-native/request.ts'].includes(file)
-  }
-  return preparedAdapter(file, method, path)
-}
-
-function preparedAdapter(file: string, method: string, path: string) {
-  if (method !== 'prepare') return false
-  return (
-    (file === 'adapters/codex/process.ts' && path === 'codex.chat') ||
-    (file === 'adapters/codex/agent-turns.ts' && path === 'codex.turn')
-  )
-}
-
 function nativeAllowed(file: string, method: string, node: ts.Node) {
   if (method === 'review') {
     // Die Vorprüfung darf feststellen, ob der Port die isolierte Prüfung unterstützt.
     const check = ts.isPrefixUnaryExpression(node.parent) && node.parent.operator === ts.SyntaxKind.ExclamationToken
-    return check || file === 'sessions/harness-review.ts'
+    if (check) return true
   }
-  return file === 'sessions/harness-runtime.ts'
+  return portFiles.get('NativeAgentProvider.' + method)?.includes(file)
 }
 
 const ports = ['CliCalls', 'NativeAgentProvider', 'OllamaApi']
@@ -272,7 +227,7 @@ function loginSelection(node: ts.Node) {
 function turnAccess(file: string, owner: ts.Node) {
   // Die gleichnamige Startsperre der App verwendet userData und startet kein Modell.
   if (file === 'app/app-entry.ts' && owner.getText() === 'parts') return
-  return file === 'ports/harness-turn.ts' ? undefined : 'AgentTurns.startTurn'
+  return portFiles.get('AgentTurns.startTurn')?.includes(file) ? undefined : 'AgentTurns.startTurn'
 }
 
 function access(file: string, typed: Map<string, string>, node: ts.Node) {
@@ -292,15 +247,12 @@ function access(file: string, typed: Map<string, string>, node: ts.Node) {
 
 function chatAccess(file: string, port: string | undefined, node: ts.Node) {
   if (port !== 'OllamaApi' && !invoked(node)) return
-  if (!['adapters/ollama/run.ts', 'adapters/ollama/agent-turns.ts'].includes(file)) return 'OllamaApi.chat'
+  if (!portFiles.get('OllamaApi.chat')?.includes(file)) return 'OllamaApi.chat'
 }
 
 function invoked(node: ts.Node) {
   return ts.isCallExpression(node.parent) && node.parent.expression === node ? node.parent : undefined
 }
-
-const modelRoute =
-  /^(?:claude\.(?:commit-suggestion|chat|sealed-review|turn|autopilot|background|background-answer)|codex\.(?:turn|chat)|antigravity\.turn)$/
 
 function safePreparation(file: string, node: ts.Node) {
   if (!ts.isBindingElement(node) || !ts.isIdentifier(node.name)) return false
@@ -320,7 +272,7 @@ function safePreparation(file: string, node: ts.Node) {
 
 function launch(file: string, port: string | undefined, node: ts.Node, name: string) {
   const path = pathOf(node)
-  if (port === 'CliCalls' || modelRoute.test(path ?? '')) {
+  if (port === 'CliCalls' || modelRoute(path)) {
     if (name === 'prepare' && safePreparation(file, node)) return
     if (name !== 'review' && !cliAllowed(file, name, path)) return 'CliCalls.' + name
   }
@@ -337,7 +289,7 @@ function nativeLaunch(file: string, node: ts.Node, name: string) {
 export function bypasses(file: string, text: string) {
   if (!file.startsWith(main)) return []
   const cli =
-    /(?:claude|codex|antigravity)\.|runClaudePrint|runPrint|spawn|execFile/.test(text) ||
+    /(?:claude|codex|antigravity)\.|runClaudePrint|runPrint|printClaude|spawn|execFile/.test(text) ||
     (file.startsWith('src/main/app/') && text.includes('adapters'))
   if (
     !cli &&
