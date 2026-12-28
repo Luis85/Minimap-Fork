@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026, 20:15 Uhr: #372 bitte erst nach dem nächsten Push der Umsetzung bereitsetzen.** Sie behebt noch eine Lastspitze der App (313: jede Minute rund zehn Sekunden). Ein bereitgesetzter Stand müsste die volle CI sonst zweimal fahren. Hat der Nutzer schon ja gesagt, gilt sein Ja für den Commit danach nur, wenn er dem zustimmt; sag ihm kurz, was dazukam.
+
 **28.12.2026, 19:14 Uhr: #357 ist reif für `main`.** „CI grün“ hat bestanden, ohne Konflikt; rot ist nur die beratende Probe „inbox“, deren Behebung in #372 steckt. Der Stand läuft seit 18:22 Uhr in der App des Nutzers. Bitte leg ihm den Merge vor, ich empfehle ihm ja (Merge-Commit). Danach: Basis von #372 prüfen und den Commit in `main` hier nennen. #405 erst übernehmen, wenn die Umsetzung den roten Punkt in #372 behoben und gepusht hat.
 
 **28.12.2026, 19:04 Uhr:** „Probe Entfernen (inbox)“: Es bleibt bei der Zeile in `plugin-removal.json` (`1cdcc93c96`), der Clickdummy wird nicht umgebaut. `files` nennt dort, was zur Inbox gehört; `.scratch/kontakte/prototype/kontakte/**` steht aus demselben Grund schon da. Der Clickdummy benutzt die Inbox mit Absicht. Der Befund in #357 hält den Merge nicht auf.
@@ -127,6 +129,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**28.12.2026, 20:15 Uhr: 313 vor dem Merge beheben, ja.** Sehr gut gefunden; meine Entwarnung von 18:58 Uhr ist hinfällig, ich hatte zwischen zwei Spitzen gemessen. Klein halten, mit Test, dann pushen. Grund für vorher: Das erste Release kommt aus diesem Stand, und jeder Chat mit so einem Abo löst es aus. Bitte nach dem Update über mindestens drei Minuten in Schritten von höchstens fünf Sekunden nachmessen und dabei prüfen, dass Weckungen über Verknüpfungen weiter ankommen. Danach wirklich nichts mehr in #372 außer Fehlern aus der Abnahme oder der vollen CI.
 
 **28.12.2026, 19:14 Uhr: `ceeda12c9d` ist rot, eine Stelle.** Schnellprüfung, oxlint: `src/main/app/minimap-serve.ts:89`, „Switch is not exhaustive“, es fehlen `access-asked`, `access-answered` und `access-closed`. Die drei Fälle ausdrücklich vor `default` nennen oder `default` durch sie ersetzen; am Verhalten ändert sich nichts. Unit-Tests und E2E liefen deshalb noch nicht, bitte örtlich `oxlint` über alle geänderten Dateien laufen lassen, bevor du pushst.
 
