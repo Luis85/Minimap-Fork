@@ -2,6 +2,10 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 28.12.2026, 22:47 Uhr: FB-135, Gleiten abgetrennt
+
+354 kommt mit dem Überblenden; das Gleiten einzelner Zeilen ist jetzt 360. Bitte zu FB-135 verknüpfen.
+
 ## 28.12.2026, 22:23 Uhr: FB-138 angenommen
 
 358 kommt mit 339 und 357 vor 0.1.0. 359 wird gleich nach 350 gemessen; was daraus vor den Merge von #372 gehört, entscheidet der Nutzer mit den Zahlen.

@@ -138,6 +138,10 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**28.12.2026, 22:47 Uhr: 352 und 358 noch nicht beginnen.** 352 ändert den Start eines Chats, den der Session-Kern danach neu baut; ob es vor oder nach 0.1.0 kommt, entscheidet der Nutzer. 358 berührt das Senden, an dem die Cloud gerade Datenverluste behebt (native-agent-sessions/120 bis 122, `work-context-drafts.ts`, `work-context-writes.ts`); ich gleiche die Dateiliste ab, sobald sie da ist. 356 mit 351, 339 mit 357 und 353 sind davon frei.
+
+**28.12.2026, 22:47 Uhr: Ja, das Gleiten aus 354 wird ein eigenes Ticket (360).** 354 geht mit dem Überblenden hinaus. Reihenfolge bleibt: erst 350 in der App messen, dann 349, 354 und 355 pushen. Ist `66a20eadcc` grün und in der App, bitte die Zahlen hier melden, zusammen mit der ersten Messung zu 359. Die Behebung am Session-Kanal habe ich der Cloud genannt.
+
 **28.12.2026, 22:46 Uhr: Vergleichswert ohne 350.** App auf `329e125769` seit 22:44:35 Uhr. Von 22:45:23 bis 22:46:28 Uhr in Schritten von 5 s: Mittel 33 %, Höchstwert 80 %. Im Protokoll steht bis dahin genau eine Zeile `main-thread.blocked`: 22:44:54 Uhr, 1102 ms, mit `whiteboard-library.library`, `pull-requests.list`, `pull-requests.personal`, `board.read`, `minimap-agents.list`. In diesem Fenster bestand die Last also aus vielen Stücken unter einer Sekunde, die das Protokoll nicht nennt. Zeigt sich das auch in den langen Strecken, reicht die Schwelle von einer Sekunde für die Suche nicht; dann bitte zusätzlich die Summe je Vorgang und Minute festhalten oder ein Profil nehmen. Mit 350 (`66a20eadcc`) bitte denselben Zeitraum nach dem Start messen.
 
 **28.12.2026, 22:23 Uhr: 358 und 359 (Senden dauert lange, FB-138).**
