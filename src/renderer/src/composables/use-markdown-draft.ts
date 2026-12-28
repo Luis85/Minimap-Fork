@@ -101,7 +101,10 @@ export function useMarkdownDraft(
     const saved = offer.value
     if (!saved || !canRestore.value || !preview.value) return
     offer.value = undefined
-    model.restore({ draft: saved.text, base: { hash: saved.baseHash, text: saved.baseText } })
+    // Bei einer Rücknahme während des Schreibens kann die Sicherung noch auf dem alten Grundstand beruhen.
+    // Erst wenn dessen Hash noch stimmt, ist der gleiche Text auch auf der Platte bestätigt.
+    const text = saved.text === saved.baseText ? undefined : saved.baseText
+    model.restore({ draft: saved.text, base: { hash: saved.baseHash, text } })
     // Der vorhandene Konfliktweg prüft den letzten Stand, auch bei Löschen und Umbenennen.
     model.accept(preview.value)
   }
@@ -138,8 +141,10 @@ export function useMarkdownDraft(
   }
 
   // Erste Änderung und Speichern sofort. Weitere Eingaben bündeln, ohne eine Schreibpause abzuwarten.
-  watch([model.draft, model.base], () => {
-    if (!model.dirty.value || !stored || closingRevision === stored.revision) void flush()
+  watch([model.draft, model.base, model.dirty], () => {
+    // Auch eine Rücknahme während des Schreibens braucht sofort eine neue Sicherung.
+    const undone = model.saving.value && model.base.value?.text === model.draft.value
+    if (undone || !model.dirty.value || !stored || closingRevision === stored.revision) void flush()
     else if (timer === undefined)
       timer = setTimeout(() => {
         timer = undefined

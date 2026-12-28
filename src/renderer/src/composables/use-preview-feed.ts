@@ -108,7 +108,11 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     (on) => session.autoSaveChanged(on)
   )
 
+  // Derselbe Inhalt kann noch vor dem Schreiben oder erst nach einer fremden Rücknahme gelesen worden sein.
+  // Wenn der gemeldete Text vom bestätigten Stand abweicht, die Datei nach der Schreibantwort erneut lesen.
+  let checkAfterSave = false
   function received(update: FilePreview): void {
+    if (model.saving.value) checkAfterSave = update.kind === 'text'
     if (inputs.isMarkdown) firstVersion.value ??= comparisonBaseOf(inputs.path, update)
     const restoreCaret = keepCaret(inputs.area, inputs.focused)
     model.accept(update)
@@ -118,11 +122,16 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     restoreCaret()
   }
 
+  /** Der Wechsel hat die Frist der alten Ansicht beendet. Bei der Rückkehr beginnt sie für offene Änderungen neu. */
+  function resume(draft: ParkedDraft): void {
+    model.restore(draft)
+    session.autoSaveChanged(edits.autoSave)
+    settle(draft.settled)
+  }
+
   /** Ein Entwurf derselben Datei, deren altes Feld erst jetzt abhängt: Nur ein unverändertes Feld nimmt ihn auf. */
   function adopted(draft: ParkedDraft): void {
-    if (model.dirty.value) return
-    model.restore(draft)
-    settle(draft.settled)
+    if (!model.dirty.value) resume(draft)
   }
 
   function start(): void {
@@ -130,11 +139,17 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     // Einhängen, nicht beim Aufbau: Das alte Feld hängt in derselben Runde womöglich erst nach dem Aufbau dieses ab
     // (app-rahmen/100), und die Darstellung des Markdown folgt nur einer Änderung des Textes.
     const parked = edits.takeParked(inputs.path)
-    if (parked) model.restore(parked)
-    settle(parked?.settled ?? Promise.resolve())
+    if (parked) resume(parked)
+    else settle(Promise.resolve())
     edits.register(inputs.pane, guard)
     cleanups.push(
       edits.adoptParked(inputs.path, adopted),
+      watch(model.saving, (saving) => {
+        if (saving || !checkAfterSave) return
+        checkAfterSave = false
+        const update = model.latest.value
+        if (update?.kind === 'text' && update.hash !== model.base.value?.hash) reload()
+      }),
       services.preview.onUpdate((update) => {
         // Kann noch zur vorigen Datei gehören oder zu einem anderen Feld.
         if (isOwnUpdate(update, { pane: inputs.pane, path: inputs.path })) received(update.preview)

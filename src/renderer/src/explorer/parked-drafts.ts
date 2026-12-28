@@ -1,10 +1,8 @@
 import type { PaneId } from '../../../shared/pane'
-import type { EditGuard } from './edit-guard'
+import type { EditGuard, HeldDraft } from './edit-guard'
 
 /** Was ein Feld beim Zurückkehren seines Tabs wieder aufnimmt: Entwurf, Stand darunter und das Ende der Sicherung. */
-export interface ParkedDraft {
-  draft: string
-  base: { text: string | undefined; hash: string | null }
+export interface ParkedDraft extends HeldDraft {
   /** Die lokale Sicherung (Markdown) ist geschrieben; erst dann liest das neue Feld sie, ohne sie anzubieten. */
   settled: Promise<void>
 }
