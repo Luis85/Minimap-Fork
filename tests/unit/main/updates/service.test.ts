@@ -224,3 +224,9 @@ it('startet bei gescheitertem ausdrücklichem Neustart die alte Version mit Grun
   await vi.waitFor(() => expect(app.quitted()).toBe(true))
   expect(recovery).toHaveBeenCalledWith('checksum')
 })
+
+it.each(['busy', 'unknown'])('meldet den voraussichtlichen Aufschub (%s) bereits vor dem Beenden', async (reason) => {
+  const { service, port } = setup()
+  port.windowsProcesses.mockResolvedValue(reason === 'busy' ? ['server.exe'] : undefined)
+  expect(await service.check()).toEqual({ status: 'ready', release, deferred: reason })
+})
