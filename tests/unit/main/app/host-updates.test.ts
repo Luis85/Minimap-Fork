@@ -4,8 +4,11 @@ import { SAFE_MODE_SWITCH } from '@src/shared/extension-api/host-process'
 import { parts } from './compose-fakes'
 
 const { app, createUpdater, spawn } = vi.hoisted(() => ({
-  spawn: vi.fn(() => ({ once: vi.fn(), unref: vi.fn() })),
-  app: { once: vi.fn(), releaseSingleInstanceLock: vi.fn(), getAppMetrics: vi.fn(), relaunch: vi.fn() },
+  spawn: vi.fn((_command: string, _args: string[], _options: { env: NodeJS.ProcessEnv }) => ({
+    once: vi.fn(),
+    unref: vi.fn()
+  })),
+  app: { once: vi.fn(), getAppMetrics: vi.fn(), relaunch: vi.fn() },
   createUpdater: vi.fn<typeof import('@src/main/adapters/electron-updater').createUpdater>()
 }))
 vi.mock('node:child_process', async (original) => ({
@@ -51,6 +54,8 @@ it('nimmt für Update-Rückkehr und Erweiterungsneustart dieselbe AppImage-Datei
   const directory = dirname(process.execPath)
   const image = join(directory, 'Minimap.AppImage')
   vi.stubEnv('APPIMAGE', image)
+  vi.stubEnv('ARGV0', image)
+  vi.stubEnv('OWD', directory)
   vi.stubEnv('APPDIR', directory)
   try {
     const host = hostParts(parts('linux').platform)
@@ -64,11 +69,20 @@ it('nimmt für Update-Rückkehr und Erweiterungsneustart dieselbe AppImage-Datei
       expect(event).toBe('quit')
       start()
     }
-    expect(app.releaseSingleInstanceLock).toHaveBeenCalledTimes(2)
-    expect(app.releaseSingleInstanceLock).toHaveBeenCalledBefore(spawn)
-    const options = { cwd: directory, detached: true, stdio: 'ignore' }
-    expect(spawn).toHaveBeenNthCalledWith(1, image, expect.any(Array), options)
-    expect(spawn).toHaveBeenNthCalledWith(2, image, expect.arrayContaining([SAFE_MODE_SWITCH]), options)
+    const prefix = ['-c', expect.any(String), 'sh', String(process.pid), image]
+    const options = expect.objectContaining({ cwd: directory, detached: true, stdio: 'ignore' })
+    expect(spawn).toHaveBeenNthCalledWith(1, '/bin/sh', [...prefix, ...process.argv.slice(1)], options)
+    expect(spawn).toHaveBeenNthCalledWith(
+      2,
+      '/bin/sh',
+      [...prefix, ...process.argv.slice(1), SAFE_MODE_SWITCH],
+      options
+    )
+    for (const [, , launch] of spawn.mock.calls) {
+      expect(launch.env).not.toHaveProperty('APPDIR')
+      expect(launch.env).not.toHaveProperty('ARGV0')
+      expect(launch.env).not.toHaveProperty('OWD')
+    }
     vi.stubEnv('APPDIR', join(directory, 'nicht-eingehängt'))
     host.extensionHost?.relaunch(false)
     expect(app.relaunch).toHaveBeenLastCalledWith({ args: expect.any(Array) })

@@ -210,10 +210,28 @@ async function duringInstallation(exe) {
   console.log('Start bei laufendem Installer vor dem Austausch zeigt den Versionshinweis.')
 }
 
+async function safeMode(file) {
+  const { exe } = install(file)
+  await launch(exe, 'safe-mode', async (child) => {
+    const pids = new Set()
+    for (const name of ['safe-start', 'safe-entered', 'safe-returned']) {
+      await signal(name)
+      const { image, pid } = JSON.parse(read(name))
+      assert.equal(image, exe)
+      assert.ok(Number.isSafeInteger(pid) && pid > 0 && !pids.has(pid))
+      if (!pids.size) assert.equal(pid, child.pid)
+      pids.add(pid)
+      await waitFor('Ende des Prozesses nach ' + name, () => !alive(pid))
+    }
+  })
+  console.log('AppImage im abgesicherten Start und wieder im normalen Modus geöffnet.')
+}
+
 async function failures(packages) {
   const installed = install(packages.old)
   try {
     writeFileSync(join(profile, 'probe.txt'), project)
+    if (!windows) await safeMode(packages.old)
     await rejectedInstallation(installed.exe, packages.new)
     if (windows) {
       await abortedInstaller(installed.exe)
