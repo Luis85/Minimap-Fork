@@ -145,6 +145,8 @@ describe('starten', () => {
     expect(worker.out).toContain('was `delivery-manager` dir als Auftrag schickt')
     expect(worker.out).toContain('verteilt nur die Rolle „Delivery Manager“')
     expect(worker.out).not.toContain('{{')
+    const [, current] = /^version: "(.+)"$/m.exec(readFileSync('.minimap/delivery-system.md', 'utf8')) ?? []
+    expect(worker.out).toContain(`Das Team arbeitet mit dem Delivery System, Version ${current}. Aufträge verteilt nur`)
     expect(enter('produkt').out).toContain('Code und Tickets änderst du nicht.')
   })
 

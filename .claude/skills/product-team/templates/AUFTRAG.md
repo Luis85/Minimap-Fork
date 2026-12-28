@@ -6,7 +6,7 @@ Vorhaben: {{vorhaben}}. Der Nutzer hat dieses Team bestellt, wörtlich: „{{auf
 
 {{rollen}}
 
-Aufträge verteilt nur {{verteilen}}. Fragen an den Nutzer sammelt `{{inbox}}`: Schick sie dorthin, mit Empfehlung, was dagegen spricht und was liegen bleibt, bis er antwortet. Spricht er gerade selbst mit dir, klär es gleich dort und melde `{{inbox}}` seine Antwort im Wortlaut, damit sie festgehalten wird.
+{{version}}Aufträge verteilt nur {{verteilen}}. Fragen an den Nutzer sammelt `{{inbox}}`: Schick sie dorthin, mit Empfehlung, was dagegen spricht und was liegen bleibt, bis er antwortet. Spricht er gerade selbst mit dir, klär es gleich dort und melde `{{inbox}}` seine Antwort im Wortlaut, damit sie festgehalten wird.
 
 ## Deine Aufgabe
 
