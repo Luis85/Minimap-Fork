@@ -25,10 +25,12 @@ In der Unit steht derselbe `PATH`, gleich ob das Skript über `npm run` oder dir
 
 ## Abnahmekriterien
 
-- [ ] Ein `PATH` mit den vorangestellten Ordnern von npm steht ohne sie in der Unit; Reihenfolge und übrige Ordner bleiben gleich.
+- [x] Ein `PATH` mit den vorangestellten Ordnern von npm steht ohne sie in der Unit; Reihenfolge und übrige Ordner bleiben gleich.
   - Prüfung: standard · Unit-Test, vorher rot · manual
-- [ ] Ein `PATH` ohne Ordner von npm bleibt unverändert.
+  - Beleg: test · tests/unit/scripts/app-dienst.test.ts, „PATH ohne die Ordner von npm“, vorher 4 rot, danach 42 grün; Probe mit echtem `npm exec` ergab genau den PATH davor · ffd941e157
+- [x] Ein `PATH` ohne Ordner von npm bleibt unverändert.
   - Prüfung: standard · Unit-Test · manual
+  - Beleg: test · tests/unit/scripts/app-dienst.test.ts, „bleibt ohne npm unverändert“ grün · ffd941e157
 
 ## Comments
 
