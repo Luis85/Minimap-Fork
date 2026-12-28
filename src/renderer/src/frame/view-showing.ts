@@ -39,16 +39,41 @@ function isData(value: unknown): boolean {
 }
 
 /**
+ * Auch eine Liste oder ein Datum kann eigene Datenfelder tragen. Listenplätze liest nur die Liste selbst,
+ * damit ihr Getter genau einmal läuft. Eine eigene Methode `toJSON` bestimmt den Vergleich nicht.
+ */
+function withFields(value: object, data: unknown, visit: (item: unknown) => unknown): unknown {
+  const fields: [string, unknown][] = []
+  const keys = Object.keys(value)
+  const names = Array.isArray(value)
+    ? keys.filter((name) => !/^(?:0|[1-9]\d*)$/.test(name) || Number(name) >= value.length)
+    : keys
+  for (const name of names.sort()) {
+    const item: unknown = Reflect.get(value, name)
+    if (name === 'toJSON' && typeof item === 'function') continue
+    fields.push([name, visit(item)])
+  }
+  return fields.length ? { data, fields } : data
+}
+
+/**
  * Stellt die Angaben als Daten dar, bevor JSON ein eigenes `toJSON` rufen kann. Ein Feld namens „set“
  * ist kein Set. Nur die Feldnamen ordnen, die Folge einer Liste bleibt maßgeblich.
  */
 function writtenObject(value: object, visit: (item: unknown) => unknown): unknown {
-  if (value instanceof Date) return { date: Date.prototype.getTime.call(value) }
-  if (value instanceof URL) return { url: URL.prototype.toString.call(value) }
-  if (value instanceof Set) return { set: Array.from(value, visit) }
-  if (value instanceof Map) return { map: Array.from(value, ([key, item]) => [visit(key), visit(item)]) }
-  if (Array.isArray(value))
-    return Array.from({ length: value.length }, (_, i) => (Object.hasOwn(value, i) ? visit(value[i]) : { hole: true }))
+  if (value instanceof Date) return withFields(value, { date: Date.prototype.getTime.call(value) }, visit)
+  if (value instanceof URL) return withFields(value, { url: URL.prototype.toString.call(value) }, visit)
+  if (value instanceof Set) return withFields(value, { set: Array.from(value, visit) }, visit)
+  if (value instanceof Map) {
+    const map = Array.from(value, ([key, item]) => [visit(key), visit(item)])
+    return withFields(value, { map }, visit)
+  }
+  if (Array.isArray(value)) {
+    const list = Array.from({ length: value.length }, (_, i) =>
+      Object.hasOwn(value, i) ? visit(value[i]) : { hole: true }
+    )
+    return withFields(value, list, visit)
+  }
   const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
   return { record: entries.map(([name, item]) => [name, visit(item)]) }
 }
