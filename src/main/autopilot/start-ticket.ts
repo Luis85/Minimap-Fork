@@ -324,7 +324,7 @@ async function findWorktree(
   const found = relative === undefined ? undefined : await deps.worktrees.ticketWorktree(root, relative)
   // Fehlt sein Ordner oder ist Git nicht lesbar, keinen zweiten Worktree anlegen (Q12, Q77, Q84).
   if (typeof found === 'object')
-    return early(found.reason === 'worktree-missing' ? 'worktree-missing' : 'worktree-unavailable')
+    return early(found.reason === 'worktree-missing' ? 'worktree-missing' : 'worktrees-unreadable')
   return { existing: found }
 }
 

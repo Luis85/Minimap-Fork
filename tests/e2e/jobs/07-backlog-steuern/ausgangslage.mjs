@@ -291,7 +291,7 @@ export function useAutopilot(startPage) {
     )
     await writeFile(answersFile, JSON.stringify(freshRepo()))
     // Ob git jeden Worktree nennt, steht im Git-Ordner (worktree-management/36): Ohne ihn finge der Autopilot nichts an.
-    // Der Ordner gilt hier selbst als Git-Ordner, wie bei `--separate-git-dir`. Ein `.git` je Fall gäbe Nordlicht eine
+    // Der Ordner gilt hier selbst als Git-Ordner, wie bei einem Bare-Repository. Ein `.git` je Fall gäbe Nordlicht eine
     // andere Projektidentität: Nach dem Neustart fände der Autopilot dann seinen Inkrementplan nicht.
     await writeFile(gitHead, 'ref: refs/heads/main\n')
     await mkdir(join(minimapDir, 'templates'), { recursive: true })

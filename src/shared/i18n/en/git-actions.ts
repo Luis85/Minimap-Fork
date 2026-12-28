@@ -49,7 +49,7 @@ export const gitActions: typeof German = {
     missing: 'No Git',
     worktree: 'Main folder only',
     'unreadable-worktree':
-      'A worktree is unreadable. Repair it with “git worktree repair”. Use “git worktree prune” only if its folder is gone.',
+      'A worktree could not be read. Run “git worktree repair” inside it or check its access rights.',
     failed: 'Failed',
     rejected: 'Push rejected',
     conflict: 'Conflicts',

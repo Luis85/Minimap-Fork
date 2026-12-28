@@ -63,7 +63,9 @@ export interface AutopilotStartSettings {
  * keine Vorlage), `no-move` (das Ticket bliebe in der Auslöserspalte, Q76),
  * `no-window` (kein Fenster der Umgebung offen, Q10), `worktree-missing` (Git
  * führt den Worktree des Tickets, sein Ordner fehlt; kein zweiter, Q77),
- * `worktree-unavailable` (Git taugt hier nicht oder kein freier Name). Danach:
+ * `worktrees-unreadable` (Git ließ sich nicht fragen oder verschweigt einen
+ * unlesbaren Worktree, worktree-management/36), `worktree-unavailable` (Git taugt
+ * hier nicht oder kein freier Name). Danach:
  * `worktree-failed` (Anlegen scheiterte), `prepare-failed` (*Vorbereitung
  * gescheitert*, auch wenn die Befehle noch nicht zugelassen sind,
  * worktree-management Q34), `ticket-copy-failed` (das Ticket oder die Spec, die
@@ -79,6 +81,7 @@ export const UNATTENDED_START_REASONS = [
   'no-move',
   'no-window',
   'worktree-missing',
+  'worktrees-unreadable',
   'worktree-unavailable',
   'worktree-failed',
   'prepare-failed',
