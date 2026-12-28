@@ -7,12 +7,16 @@ import { rm, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { describe, expect, it, vi } from 'vitest'
+import { jsonWorktrees } from '@src/main/adapters/app-data/worktree-profile'
 import { createHalfCreated, discardIncomplete } from '@src/main/git/incomplete-worktree'
 import { createWorktree } from '@src/main/git/new-worktree'
 import { deletePlanned } from '@src/main/git/squash-branch'
 import { ticketWorktree } from '@src/main/git/ticket-worktree'
 import { removeEntries, removeEntriesPreview } from '@src/main/git/worktree-cleanup'
+import { createWorktrees } from '@src/main/git/worktree-watch'
 import { createWorktreeRemoval } from '@src/main/git/worktree-removal'
+import type { AbsolutePath } from '@src/shared/brands'
+import { fakeAppData } from '@tests/fakes/app-data'
 import { hiddenWorktreeRepo } from './hidden-worktree.testutil'
 
 vi.setConfig({ testTimeout: 60_000 })
@@ -209,6 +213,35 @@ describe('Der Worktree eines Tickets', () => {
     await git('worktree', 'add', '-b', 'anderer', repo + '-anderer')
     await hide('repo-anderer')
     expect(await ticketWorktree(repo, TICKET, sources, memory)).toBe(path)
+  })
+
+  it('von Hand gelöscht, hält ein gemerkter Worktree nach einem Neustart kein Ticket auf', async () => {
+    const { repo, path, git, sources } = await hiddenWorktreeRepo('minimap/board/12-a')
+    const other = '.scratch/board/issues/14-c.md'
+    const known = { [path]: { owner: { kind: 'ticket', feature: 'board', number: '12' }, base: 'main', seen: 1 } }
+    const worktreeProfile = jsonWorktrees(fakeAppData({ read: () => ({ ok: true, value: { [repo]: known } }) }))
+    /** Minimap startet neu und sieht einmal nach. */
+    async function restarted() {
+      const worktrees = createWorktrees({ ...sources, worktreeProfile, rootsChanged: () => undefined })
+      const following = worktrees.follow(repo)
+      await worktrees.looked(repo)
+      const seen = {
+        views: worktrees.viewsOf(repo).map(({ state }) => state?.kind),
+        linked: await worktrees.everyLinkedFolder(repo),
+        own: await worktrees.ticketWorktree(repo as AbsolutePath, TICKET),
+        other: await worktrees.ticketWorktree(repo as AbsolutePath, other)
+      }
+      following.dispose()
+      return seen
+    }
+    await rm(path, { recursive: true })
+    // Git nennt ihn noch: Nur sein eigenes Ticket wartet.
+    expect(await restarted()).toEqual({
+      ...{ views: ['missing'], linked: [path] },
+      ...{ own: { reason: 'worktree-missing' }, other: undefined }
+    })
+    await git('worktree', 'prune')
+    expect(await restarted()).toEqual({ views: [], linked: [], own: undefined, other: undefined })
   })
 
   it('legt eben ein anderer Start einen Worktree an, hilft gleich die nächste Liste', async () => {

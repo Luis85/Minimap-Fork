@@ -15,7 +15,6 @@ export { agentsFile } from '../../support/start-state.mjs'
 export const scratch = join(project, '.scratch')
 /** Die geteilte Workflow-Konfiguration des Ordners. */
 const minimapDir = join(project, '.minimap')
-const gitDir = join(project, '.git')
 /** Der Basisordner, den Use Case 7 einstellt. */
 export const featuresDir = join(project, 'docs', 'features')
 /** Die lokale Workflow-Konfiguration im Profil. */
@@ -157,6 +156,8 @@ export const leftovers = async () =>
 
 /** Antworten von git für den Autopilot (`git-antworten.json` im Testprofil, tests/fakes/platform.ts). */
 const answersFile = join(e2eRoot, 'git-antworten.json')
+/** Woran Minimap den Git-Ordner zu diesen Antworten erkennt. */
+const gitHead = join(project, 'HEAD')
 /** Neben dem Ordner legt Minimap die Worktrees an; der des Tickets #02 heißt `alpha-02`. */
 const worktreesDir = join(e2eRoot, `${projectName}.worktrees`)
 export const autopilotWorktree = join(worktreesDir, 'alpha-02')
@@ -290,8 +291,9 @@ export function useAutopilot(startPage) {
     )
     await writeFile(answersFile, JSON.stringify(freshRepo()))
     // Ob git jeden Worktree nennt, steht im Git-Ordner (worktree-management/36): Ohne ihn finge der Autopilot nichts an.
-    await mkdir(gitDir)
-    await writeFile(join(gitDir, 'HEAD'), 'ref: refs/heads/main\n')
+    // Der Ordner gilt hier selbst als Git-Ordner, wie bei `--separate-git-dir`. Ein `.git` je Fall gäbe Nordlicht eine
+    // andere Projektidentität: Nach dem Neustart fände der Autopilot dann seinen Inkrementplan nicht.
+    await writeFile(gitHead, 'ref: refs/heads/main\n')
     await mkdir(join(minimapDir, 'templates'), { recursive: true })
     await writeFile(
       join(minimapDir, 'templates', 'autopilot-ersatz.md'),
@@ -308,7 +310,7 @@ export function useAutopilot(startPage) {
     await rm(runs, { force: true })
     await restoreAgents()
     await rm(answersFile, { force: true })
-    await rm(gitDir, { recursive: true, force: true })
+    await rm(gitHead, { force: true })
     // Ein Terminal, das eben noch im Worktree lief, hält den Ordner unter Windows kurz fest.
     await rm(worktreesDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   })
