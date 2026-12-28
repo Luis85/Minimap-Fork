@@ -5,6 +5,7 @@ import type { WorkContextAccess } from '../../../shared/work-contexts/model'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { onContextChanges, orStorage as safe, type ContextProblem as Problem } from '../work-contexts/store-parts'
+import { useWorkContextsStore } from './work-contexts'
 
 /**
  * Abgeleitete Dokumente des geöffneten Stands (M15, Ticket 64). Der Zustand jeder Ableitung kommt aus
@@ -12,24 +13,32 @@ import { onContextChanges, orStorage as safe, type ContextProblem as Problem } f
  * nennt die Prüfsumme des gezeigten Texts, damit nur genau dieser freigegeben wird.
  */
 export const useWorkContextDerivationsStore = defineStore('work-context-derivations', () => {
+  const contexts = useWorkContextsStore()
   const id = ref<string>()
   const items = shallowRef<DerivationView[]>([])
   const problem = shallowRef<Problem | null>(null)
   const busy = ref(false)
+  let latest: symbol | undefined
 
   async function load(next: string): Promise<void> {
+    const request = Symbol()
+    latest = request
     if (id.value !== next) items.value = []
     id.value = next
     const reply = await safe(api.workContextDerivations.list({ id: next }))
-    if (id.value !== next) return
+    if (id.value !== next || latest !== request) return
     items.value = 'value' in reply ? reply.value : []
     problem.value = 'value' in reply ? null : reply
   }
   async function settle(context: string, reply: Promise<WorkContextAccess<unknown>>): Promise<boolean> {
+    const valid = contexts.stillPresent(context)
+    const shown = id.value
     busy.value = true
     try {
       const done = await safe(reply)
+      if (!valid() || id.value !== shown) return false
       await load(context)
+      if (!valid() || id.value !== context) return false
       // Der Grund der Aktion geht dem des Neulesens vor.
       if (!('value' in done)) problem.value = done
       return 'value' in done
@@ -56,13 +65,24 @@ export const useWorkContextDerivationsStore = defineStore('work-context-derivati
   const discard = (context: string, derivationId: string) =>
     settle(context, api.workContextDerivations.discard({ id: context, derivationId }))
 
+  /** Die Löschbestätigung und die Meldung anderer Fenster räumen dieselben Inhalte ab (72, 122). */
+  function forget(gone: string) {
+    if (!id.value) return
+    latest = undefined
+    if (id.value === gone) {
+      id.value = undefined
+      items.value = []
+      problem.value = null
+      return
+    }
+    // Bei anderer Quelle entscheidet der Bestand, welche redigierten Fassungen eigenständig bleiben.
+    items.value = items.value.filter((doc) => !doc.origin?.sources.some((source) => source.contextId === gone))
+    void load(id.value)
+  }
+
   /** Neue Fassungen, Rechte, Freigaben und Zustände ändern Zustand und Sperre: neu lesen. */
   const reload = (changed: string) => void (changed === id.value && load(changed))
-  const follow = followOnce(() => [
-    ...onContextChanges(reload),
-    // Eine gelöschte Quelle entfernt abhängige Ableitungen auch hier (Ticket 72).
-    api.workContextDeletion.onDeleted(({ id: gone }) => void (id.value && id.value !== gone && load(id.value)))
-  ])
+  const follow = followOnce(() => onContextChanges(reload))
 
-  return { items, problem, busy, load, overview, redact, release, discard, follow }
+  return { items, problem, busy, load, overview, redact, release, discard, forget, follow }
 })

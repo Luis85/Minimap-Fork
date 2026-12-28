@@ -22,7 +22,11 @@ export interface ReviewContext {
 export function useReviewActions(context: ReviewContext) {
   const independent = useIndependentReviewStore()
   const running = computed(() => context.decision.reasons.includes('running') || independent.state?.state === 'running')
-  return { running, quickRequest: () => quickRequest(context, independent.state) }
+  // Solange davon etwas lädt, kann `quickRequest` noch nichts liefern, und die Abnahme fragt über den Dialog.
+  const settling = computed(
+    () => independent.loading || (!!context.changes.details?.head && context.extras?.ready === false)
+  )
+  return { running, settling, quickRequest: () => quickRequest(context, independent.state) }
 }
 
 /** Nur die eindeutige Auswahl darf der Hauptprozess noch einmal zur Schnellabnahme prüfen. */

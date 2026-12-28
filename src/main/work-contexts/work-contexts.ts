@@ -28,7 +28,8 @@ import type {
   WorkContext,
   WorkContextAccess,
   WorkContextRevision,
-  WorkContextSummary
+  WorkContextSummary,
+  WorkContextUpdate
 } from '../../shared/work-contexts/model'
 import type {
   DraftInput,
@@ -80,7 +81,7 @@ interface WorkContextView extends DerivationAccess {
   revision(environment: string, id: string, revision: number): Access<WorkContextRevision>
   history(environment: string, id: string): Access<HistoryItem[]>
   /** Ein Agent schreibt mit seiner eigenen Herkunft; die mitgegebene gilt nur für den Nutzer. */
-  update(environment: string, id: string, change: WorkContextChange): Access<WorkContext>
+  update(environment: string, id: string, change: WorkContextChange): Access<WorkContextUpdate>
   drafts(environment: string, id: string): Access<WorkContextDraftState[]>
   saveDraft(environment: string, id: string, draft: DraftInput): Access<WorkContextDraftState>
   discardDraft(environment: string, id: string, draftId: string, draftSaved?: number): Access<true>

@@ -6,7 +6,7 @@
  * ein Entwurf über fremde Änderungen hinweg je Eintrag richtig verankert.
  */
 import { changeBase, type EntryChange } from '../../../shared/work-contexts/entries'
-import type { WorkContext } from '../../../shared/work-contexts/model'
+import type { WorkContext, WorkContextUpdate } from '../../../shared/work-contexts/model'
 
 export interface LocalDraft {
   id: string
@@ -59,10 +59,11 @@ function after(
   change: EntryChange,
   prior: EntryChange | undefined,
   revision: number,
-  conflicted: boolean
+  conflicted: boolean,
+  keep: boolean
 ): EntryChange[] {
   if (!prior) return [change]
-  if (same(prior, change)) return []
+  if (!keep && same(prior, change)) return []
   if (conflicted) return [change]
   if (change.kind === 'add')
     return [
@@ -72,23 +73,49 @@ function after(
 }
 
 /** Was die bestätigte Änderung ergab: ihre Revision und wo sie im Konflikt endete (`null`: der Titel). */
-interface Outcome {
+export interface Outcome {
   revision: number
   conflicts: ReadonlySet<string | null>
 }
 
+/** Auch nach einer Wiederholung zählt die Revision des eigenen Vorgangs und der damalige Konflikt (121). */
+export function outcomeOf(update: WorkContextUpdate): Outcome {
+  const { operationRevision, operationConflicts } = update
+  const revision = operationRevision ?? update.revision
+  const conflicts =
+    operationRevision === undefined
+      ? update.conflicts.filter((item) => item.revision === revision).map(({ entryId }) => entryId)
+      : operationConflicts
+  return { revision, conflicts: new Set(conflicts) }
+}
+
 /**
  * Nach bestätigter Änderung `sent` auf Revision `revision`: Was seither unverändert blieb, ist
- * erledigt; ein inzwischen weiter geänderter neuer Eintrag wird eine Bearbeitung des angelegten.
+ * erledigt. Ein inzwischen weiter geänderter neuer Eintrag wird eine Bearbeitung des angelegten.
+ * Wartet schon ein weiterer Klick auf eine andere Fassung, ist die Rückkehr zum gesendeten Text
+ * ebenfalls eine Änderung: Sonst ginge sie beim Bestätigen der Zwischenfassung verloren (120).
  */
-export function rebase(draft: LocalDraft, sent: LocalDraft, outcome: Outcome, operationId: string): LocalDraft {
+export function rebase(
+  draft: LocalDraft,
+  sent: LocalDraft,
+  outcome: Outcome,
+  operationId: string,
+  waiting: readonly LocalDraft[] = []
+): LocalDraft {
   const { revision, conflicts } = outcome
   const changes = draft.changes.flatMap((change): EntryChange[] =>
     after(
       change,
       sent.changes.find((item) => idOf(item) === idOf(change)),
       revision,
-      conflicts.has(idOf(change))
+      conflicts.has(idOf(change)),
+      waiting.some(
+        (step) =>
+          !same(
+            step.changes.find((item) => idOf(item) === idOf(change)),
+            change
+          )
+      )
     )
   )
   // Angelegt und gesendet, danach im Entwurf wieder entfernt: Jetzt ist er zu löschen.
@@ -96,10 +123,12 @@ export function rebase(draft: LocalDraft, sent: LocalDraft, outcome: Outcome, op
     if (prior.kind === 'add' && !draft.changes.some((change) => idOf(change) === prior.entry.id))
       changes.push({ kind: 'remove', id: prior.entry.id, base: revision })
   const { title: _title, titleBase: _titleBase, ...rest } = draft
-  const titleBase = conflicts.has(null) ? (draft.titleBase ?? sent.titleBase) : revision
+  // Ein erst nach dem Klick geänderter Titel beruht weiter auf dem damals gelesenen Stand.
+  // Die Antwort kann schon den neuen Titel eines anderen Fensters enthalten.
+  const titleBase = sent.title === undefined || conflicts.has(null) ? (draft.titleBase ?? draft.base) : revision
   const title =
-    draft.title !== undefined && draft.title !== sent.title
-      ? { title: draft.title, ...(titleBase !== undefined && { titleBase }) }
+    draft.title !== undefined && (draft.title !== sent.title || waiting.some((step) => step.title !== draft.title))
+      ? { title: draft.title, titleBase }
       : {}
   return { ...rest, ...title, base: revision, operationId, changes }
 }
