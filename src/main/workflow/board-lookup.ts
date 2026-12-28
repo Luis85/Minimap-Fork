@@ -13,7 +13,7 @@ import type { BoardLookup } from '../ports/board-lookup'
 import { agentView } from '../ports/data-folder'
 import type { ServiceViewer, SharedService } from '../ports/environment-services'
 import type { Board } from './board'
-import { ticketClosedFor } from './closed-ticket'
+import { ticketRefusal } from './closed-ticket'
 import { existingEntries } from './entries'
 import { localTemplates, workflowConfigOf, type ConfigParts } from './follow'
 import { resolveRoot } from './read'
@@ -69,8 +69,8 @@ export const createBoardLookups =
           const worktrees = state.followWorktrees?.(environment)
           try {
             await state.worktreesLooked?.(environment)
-            if (await ticketClosedFor(viewer, state, parts.files, environment, entry))
-              return { reason: 'outside-scope' }
+            const refused = await ticketRefusal(viewer, state, parts.files, environment, entry)
+            if (refused) return refused
             const worktree = await copyOfTicket(state, files, environment, entry)
             const folder = worktree ?? environment
             if (worktree === undefined && (await files.kind(folder, entry)) !== 'file') return { reason: 'not-found' }

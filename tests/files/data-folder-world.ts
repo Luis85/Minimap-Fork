@@ -5,6 +5,7 @@
  * Mit `open` ist alles gleich, nur liegt der Datenordner der Regel anderswo: Dieselbe Eingabe trifft dann gewöhnliche
  * Dateien und muss wirken. So belegt eine Abweisung etwas.
  */
+import { CREDENTIAL_FILES } from '../../src/shared/credential-files'
 import { lstat, mkdir, mkdtemp, readdir, readFile, readlink, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -78,8 +79,15 @@ export async function dataFolderWorld(
   {
     open = false,
     beside = {},
-    dataName = DATA_NAME
-  }: { open?: boolean; beside?: Readonly<Record<string, string>>; dataName?: string } = {}
+    dataName = DATA_NAME,
+    credentials = []
+  }: {
+    open?: boolean
+    beside?: Readonly<Record<string, string>>
+    dataName?: string
+    /** Namen, die zusätzlich zur Vorgabe in der Liste der Zugangsdaten stehen (agenten-zugriff/73). */
+    credentials?: readonly string[]
+  } = {}
 ): Promise<DataFolderWorld> {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-datenordner-')))
   const home = join(root, 'home')
@@ -105,6 +113,7 @@ export async function dataFolderWorld(
   await write(environment, beside)
   const elsewhere = join(root, 'anderswo')
   const rule = createDataFolder({
+    credentialFiles: () => ({ ...CREDENTIAL_FILES, patterns: [...CREDENTIAL_FILES.patterns, ...credentials] }),
     places: realPlaces,
     platform: pathPlatform,
     personalFiles,

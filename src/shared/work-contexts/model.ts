@@ -19,7 +19,8 @@ export const WORK_CONTEXT_LIMITS = { title: 200 } as const
  * ist nicht mehr die aktuelle; `busy`: ein anderer Schreiber hält die Sperre; `corrupt`:
  * Datei oder Zeilen passen nicht zum Schema; `unsupported-version`: eine neuere Fassung
  * der App schrieb den Bestand, er bleibt unberührt; `storage`: sonst nicht nutzbar;
- * `operation-reused`: dieselbe Vorgangs-ID kam schon mit anderem Inhalt (Ticket 50).
+ * `operation-reused`: dieselbe Vorgangs-ID kam schon mit anderem Inhalt (Ticket 50);
+ * `newer-draft`: der zu verwerfende Entwurf hat eine andere Fassung als die genannte, sie bleibt (Ticket 118).
  */
 export const WORK_CONTEXT_REASONS = [
   'invalid',
@@ -29,7 +30,8 @@ export const WORK_CONTEXT_REASONS = [
   'corrupt',
   'unsupported-version',
   'storage',
-  'operation-reused'
+  'operation-reused',
+  'newer-draft'
 ] as const
 export type WorkContextReason = (typeof WORK_CONTEXT_REASONS)[number]
 

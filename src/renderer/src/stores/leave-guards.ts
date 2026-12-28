@@ -82,9 +82,10 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   /**
    * Die Felder `panes` gehen, etwa bei Zurück und Vor (app-rahmen/44): erst jede
    * Canvas, dann jede Datei mit Änderungen, einzeln. `false`: „Abbrechen“.
+   * Verworfen wird nur, wenn der Weg dann noch ginge (`goes`).
    */
-  async function confirm(panes: PaneScope): Promise<boolean> {
-    return (await mayLeave(panes)) && (await editing.confirmLeave(panes))
+  async function confirm(panes: PaneScope, goes?: () => boolean): Promise<boolean> {
+    return (await mayLeave(panes)) && (await editing.confirmLeave(panes, goes && { goes }))
   }
 
   /** Bereitet alle Abgänge vor. Die Canvas meldet eine eigene Entscheidung an. */

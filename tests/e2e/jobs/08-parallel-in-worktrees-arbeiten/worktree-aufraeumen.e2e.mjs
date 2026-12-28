@@ -1,5 +1,5 @@
 // Job 08 „Parallel in Worktrees arbeiten“, Use Case 5 (job.md).
-import { mkdir } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, expect, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
@@ -22,6 +22,11 @@ const name = 'aufraeumen-35'
 const branch = 'minimap/terminal/35-aufraeumen'
 const worktree = join(worktreesDir, name)
 const branchHead = 'b'.repeat(40)
+/**
+ * Woran Minimap den Git-Ordner zu diesen Antworten erkennt: Der Ordner gilt selbst als einer, wie bei einem Bare-Repository.
+ * Ohne ihn stünde nicht fest, ob git jeden Worktree nennt, und Aufräumen lehnte ab (worktree-management/36).
+ */
+const gitHead = join(project, 'HEAD')
 
 /**
  * Antworten wie von git 2.48.1; `ahead`: Commits voraus. Zusammengeführt steht der Hauptordner auf dem
@@ -69,6 +74,8 @@ const question = () => byRole('alertdialog', `${name} aufräumen?`)
 nordlicht(({ openProject }) => {
   test.describe('Parallel in Worktrees arbeiten › Einen zusammengeführten Worktree aufräumen', () => {
     useStartState()
+    test.beforeEach(() => writeFile(gitHead, 'ref: refs/heads/main\n'))
+    test.afterEach(() => rm(gitHead, { force: true }))
 
     // Der Beobachter fragt git alle fünf bis zwanzig Sekunden; erst voraus, dann zusammengeführt.
     test('Nach der Rückfrage sind Worktree und Ordner weg', async () => {

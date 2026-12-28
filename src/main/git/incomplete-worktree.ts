@@ -14,6 +14,7 @@ import { discardRefusal, type DiscardIncompleteReason } from '../../shared/git/i
 import { commitCountOf } from '../../shared/git/worktree-output'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import { findWorktree, removeFolder, succeeded, type CleanUpSources } from './worktree-cleanup'
+import { completeListOf } from './worktree-list'
 import type { WorktreeMemory } from './worktree-memory'
 
 type DiscardResult =
@@ -75,6 +76,8 @@ export async function discardIncomplete(
   memory.markRemoved(environmentPath, [entry.path])
   halfCreated.forget(environmentPath, entry.path)
   if (await sources.protectRemoval?.(environmentPath, branch)) return { ok: false, reason: 'branch-kept' }
+  // In einer Liste mit Lücken kann der Branch noch woanders ausgecheckt sein (worktree-management/36).
+  if (!(await completeListOf(environmentPath, sources))) return { ok: false, reason: 'branch-kept' }
   const deleted = await sources.cli.forceDeleteBranch(environmentPath, branch)
   return succeeded(deleted) ? { ok: true } : { ok: false, reason: 'branch-kept' }
 }

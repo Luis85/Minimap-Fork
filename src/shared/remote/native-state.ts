@@ -21,7 +21,7 @@ export function messageVersion({ snapshot, entry }: Chat): number {
 export function runningState(state: NativeSnapshot): { runId?: string; requests?: RemoteRequest[] } {
   if (state.phase !== 'active' || state.control) return {}
   const { runId, config, pending } = state
-  const requests = pending.map((request) => ({
+  const requests = pending.map(({ files: _files, ...request }) => ({
     ...request,
     runId,
     canApprove:
