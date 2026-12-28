@@ -6,7 +6,7 @@
 
 **Blocked by:** 361 (kleine Fassung: Rangliste und Agenten-API)
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-140 · Verwandt: 313, 350, 359, 362 (Vergleich), terminal/62 (Eingabe-Latenz), performance/13 (Messprofil)
 
@@ -18,7 +18,7 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 
 **Nutzen:** Dieselbe Messung lässt sich vor und nach einer Behebung wiederholen, ohne die App des Nutzers zu belasten oder neu zu starten.
 
-**Annahme:** „Release“ ist die Version 0.1.0, wie bei FB-134 festgelegt.
+**Entscheidung des Nutzers (28.12.2026):** „das soll noch in 372 rein“, also vor dem Merge von #372.
 
 ## Befund
 
@@ -56,3 +56,4 @@ Eine weitere Stufe nach dem Vorbild von `latenz`, etwa `--stage=leistung`. Wege:
 ## Comments
 
 - 28.12.2026, Feedback: angelegt aus FB-140. Feste Grenzwerte sind bewusst nicht dabei; sie lassen sich ergänzen, sobald die Streuung bekannt ist. Der Rechner des Nutzers hat wenig Speicher: Ob der Lauf dort neben der App Platz hat, ist beim Bau zu prüfen, sonst läuft er in der CI.
+- 28.12.2026, Projektleitung: Freigegeben, vor 0.1.0, als Erstes nach dem Merge von #372.

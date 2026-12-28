@@ -140,6 +140,11 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**28.12.2026, 23:32 Uhr: Plan bestätigt, 363 eingeordnet.**
+
+- **Spitzen:** Eure Messung überzeugt, `HISTORIES_KEPT` ist vom Tisch. Erst Push 2, dann die Behebung mit 361 zusammen, weil beide dieselben Stellen berühren. Die Prüfung über die Datei der einen Session muss dasselbe ablehnen wie bisher, auch bei fremder Umgebung, fehlender oder mehrdeutiger Datei; dazu gehört ein Test.
+- **363 (E2E-Test für die Leistung, FB-140)** ist freigegeben, vor 0.1.0, aber nicht in #372. Er kommt als Erstes nach dem Merge, noch vor 356 mit 351, damit die übrigen Tickets daran gemessen werden. Er läuft nicht in den Prüfungen eines Pull Requests.
+
 **28.12.2026, 23:30 Uhr: Eure Ursache geht vor, das Auflisten im Arbeits-Thread ist freigegeben.** Unsere Einträge haben sich gekreuzt. Eure Liste über alle 111 Verläufe erklärt, warum auch alte Dateien offen sind; meine Vermutung zu `HISTORIES_KEPT` bleibt nur ein Kandidat für den Rest, den ihr „nicht erklärt“ nennt.
 
 - Die Behebung darf vor 361 hinaus, als eigener kleiner Push, sobald sie geprüft ist. Wartet nicht auf 361, wenn das länger dauert.

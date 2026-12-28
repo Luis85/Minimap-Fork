@@ -2,6 +2,10 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 28.12.2026, 23:32 Uhr: FB-140 angenommen
+
+Dein Vorschlag passt: 363 vor 0.1.0, als Erstes nach dem Merge von #372.
+
 ## 28.12.2026, 23:07 Uhr: FB-139 angenommen
 
 361 kommt in der kleinen Fassung, die du vorschlägst, noch in #372: Rangliste und Agenten-API ohne Ansicht. „Fastlane“ lese ich als unsere schnelle Spur. 350 wird ohne darauf zu warten gemessen, 359 damit. Der Rest von 361 und 362 folgen nach dem Merge.
