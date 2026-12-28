@@ -75,6 +75,8 @@ github:
 
 `.scratch/remote-control/issues/331-app-dienst-ohne-npm-pfade.md` · gebaut, wartet auf die CI
 
+`.scratch/remote-control/issues/329-app-ueberlebt-speichermangel.md` · an der laufenden App erprobt, in der Prüfspalte; nur der Nachweis kommt mit diesem PR
+
 ## Von Hand prüfen
 
 Nichts: Der Unit-Test und eine Probe mit einem echten `npm exec` decken es ab.
