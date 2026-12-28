@@ -45,9 +45,9 @@ Man sieht, was sich geändert hat und wohin es ging, und trifft beim Tippen imme
   - Prüfung: standard · Test im Browser · Nutzer
 - [x] Während ein Finger auf der Liste liegt, sie rollt, eine Zeile gezogen wird oder ein Menü offen ist, ordnet sich nichts um. Der neue Stand kommt direkt danach.
   - Prüfung: critical · Komponententest je Fall
-- [ ] Ein Tipp trifft immer die Zeile, die beim Aufsetzen des Fingers unter ihm lag.
+- [x] Ein Tipp trifft immer die Zeile, die beim Aufsetzen des Fingers unter ihm lag.
   - Prüfung: critical · Test im Browser
-- [ ] Die Leseposition bleibt wie heute, in „Arbeit“ und „Features“.
+- [x] Die Leseposition bleibt wie heute, in „Arbeit“ und „Features“.
   - Prüfung: standard · vorhandene Tests
 - [x] Ist der neue Stand gleich, bewegt und blinkt nichts.
   - Prüfung: standard · Komponententest
@@ -62,3 +62,4 @@ Man sieht, was sich geändert hat und wohin es ging, und trifft beim Tippen imme
 - 28.12.2026, Feedback: Annahme: Die Liste ordnet sich weiter von selbst um; sie wartet nicht auf einen Knopf wie „Neuer Stand“.
 - 28.12.2026, Projektleitung: Freigegeben für #372, nach 313 und 350. Zuerst die kleinste Fassung aus dem ersten Kommentar; das Gleiten nur, wenn es klein bleibt, sonst eigenes Ticket.
 - 28.12.2026, Umsetzung: Kleinste Fassung örtlich gebaut, noch nicht gepusht. Ein neuer Stand blendet in 0,18 s über, statt zu springen. Er wartet, solange ein Finger aufliegt, die Liste rollt oder ein Menü offen ist. Geladen wird nicht öfter als bisher. Ein Tipp während des Überblendens trifft, was schon da ist. Browser ohne diese Fähigkeit zeigen den neuen Stand sofort. **Das Gleiten einzelner Zeilen ist nicht dabei:** Bei verschachtelten Zeilen und gehaltener Leseposition wird es größer; Vorschlag: eigenes Ticket. Im echten Browser ist es noch nicht geprüft; Kriterien mit „Test im Browser“ bleiben offen.
+- 28.12.2026, Umsetzung: Im Browser geprüft, mit nachgestelltem Rechner und 100 Zeilen, in Chromium und WebKit (nicht auf einem iPhone). Die erste Fassung mit dem Übergang des Browsers verlor in Chromium einen Tipp währenddessen. Jetzt vergeht ein Abbild des alten Stands über dem neuen: Ein Tipp dabei öffnet die richtige Zeile, die Leseposition bleibt (höchstens 1 px Abweichung). Dauer rund 0,2 s. Das langsamste Bild brauchte in Chromium 17 ms, in WebKit ohne Grafikkarte 53 bis 71 ms. Beim Wechsel von Filter oder Ansicht wird nicht übergeblendet, das Kriterium dazu bleibt offen.
