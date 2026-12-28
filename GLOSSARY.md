@@ -253,7 +253,7 @@ _Avoid_: Gruppe, Themenfeld, Vorhaben, Projekt; Epic als Ordner unter `.scratch/
 _English_: Epic
 
 **Epic-Karte**:
-Ein kurzes Dokument je *Epic* dieses Repositorys, `docs/ueberblick/epics/<id>.md`: Nutzen, für wen, was nicht dazugehört, woran man Erfolg sieht, und im Kopf unter `owner` die Rolle, die es verantwortet. Minimap liest sie nicht; `npm run ueberblick -- epic` zeigt sie mit dem Stand.
+Ein kurzes Dokument je *Epic* dieses Repositorys, `docs/ueberblick/epics/<id>.md`: Nutzen, für wen, was nicht dazugehört, woran man Erfolg sieht, und im Kopf unter `owner` das Kürzel der Rolle, die es verantwortet (`produkt` für den Product Manager). Minimap liest sie nicht; `npm run ueberblick -- epic` zeigt sie mit dem Stand.
 _Avoid_: Steckbrief, Charter
 _English_: Epic card
 

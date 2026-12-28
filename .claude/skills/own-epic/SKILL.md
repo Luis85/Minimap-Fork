@@ -26,7 +26,7 @@ Every number and every "merged" in your text comes from this output, with its `S
 
 1. Read the card `docs/ueberblick/epics/<id>.md`, the specs of its features and the undertakings of the roadmap that name it.
 2. Tell the user on one screen: the benefit, the largest pile, what does not fit the card, your first three steps. Ask what contradicts it.
-3. After the user names you, set `owner` in the card to your role (a role, never a person's name) and tell the Product Manager, the Delivery Manager and the owners next door.
+3. After the user names you, set `owner` in the card to the short name of your role as in the team file (`produkt` is the Product Manager; never a person's name) and tell the Product Manager, the Delivery Manager and the owners next door.
 
 Done when: `epic` shows the new owner, and the previous one has handed over the open questions.
 

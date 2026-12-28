@@ -221,6 +221,11 @@
         "teamraeume",
         "teamuebergaben"
       ]
+    },
+    {
+      "id": "delivery-system",
+      "title": "Delivery System",
+      "description": "Regeln, Skills, Rollen und Vorlagen, mit denen Menschen und Agenten liefern: schlank, anpassbar, versioniert und auch ohne Minimap nutzbar."
     }
   ],
   "prompt": "Work on {{file}}.\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first. Use {{spec}}.\n\n{{references}}{{task}}\n\nReport the result, the checks you ran and open decisions. Add deviations under \"Comments\".",

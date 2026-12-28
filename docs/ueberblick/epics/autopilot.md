@@ -1,5 +1,5 @@
 ---
-owner: "Product Manager"
+owner: "produkt"
 ---
 
 # Autopilot und Workflows
