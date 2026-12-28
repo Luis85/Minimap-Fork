@@ -1,3 +1,4 @@
+/** Prüft den Release-Feed beim Start und alle sechs Stunden. Installiert erst im Beenden-Ablauf der App. */
 import type { UpdateState, UpdateReason } from '../../shared/updates/types'
 import { transition } from '../../shared/updates/state'
 import type { Logger } from '../ports/logger'
@@ -54,7 +55,7 @@ export function updateService({ updater, recovery, automatic, prereleases, chang
     refreshing = delayReason(updater)
       .then((deferred) => {
         if (!stopped && state === ready && ready.deferred !== deferred) {
-          send({ type: 'downloaded', ...(deferred && { deferred }) })
+          send({ type: 'processes', ...(deferred && { deferred }) })
         }
         return state
       })

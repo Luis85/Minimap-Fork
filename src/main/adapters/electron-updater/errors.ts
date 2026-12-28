@@ -15,9 +15,9 @@ export function updateFailure(error: unknown, fallback: UpdateReason): UpdateRea
   if (/ERR_INTERNET_DISCONNECTED|ENETUNREACH|ENETDOWN|EHOSTUNREACH/.test(detail)) return 'offline'
   if (/CHECKSUM_MISMATCH|checksum mismatch|ERR_UPDATER_NO_CHECKSUM|ERR_UPDATER_UPDATE_FILE_CHANGED/i.test(detail))
     return 'checksum'
-  if (/ERR_UPDATER_(INVALID|MANIFEST)|ERR_XML_/.test(code)) return 'invalid'
   if (/ERR_CONTENT_LENGTH_MISMATCH|ERR_STREAM_PREMATURE_CLOSE|ECONNRESET/.test(detail)) return 'incomplete'
   if (typeof status === 'number' || /ERR_NAME_NOT_RESOLVED|ENOTFOUND|ETIMEDOUT|ECONNREFUSED|HTTP_ERROR_/.test(detail))
     return 'unreachable'
+  if (/ERR_UPDATER_(INVALID|MANIFEST)|ERR_XML_/.test(code)) return 'invalid'
   return fallback
 }

@@ -18,6 +18,8 @@ async function agentServer() {
   const root = join(e2eRoot, 'update-agent')
   const profile = join(root, 'profile')
   await mkdir(profile, { recursive: true })
+  const env = definedEnvironment()
+  for (const key of ['MINIMAP_AGENT_TOKEN', 'MINIMAP_CLIENT_TOKEN', 'MINIMAP_AGENT_DOOR']) delete env[key]
   const client = new Client({ name: 'update-probe', version: '1.0.0' })
   const transport = new StdioClientTransport({
     command: program,
@@ -26,7 +28,7 @@ async function agentServer() {
       '--minimap-mcp-server=minimap',
       '--user-data-dir=' + profile
     ],
-    env: { ...definedEnvironment(), MINIMAP_E2E_ROOT: root }
+    env: { ...env, APPDATA: profile, MINIMAP_E2E_ROOT: root }
   })
   try {
     await client.connect(transport)
