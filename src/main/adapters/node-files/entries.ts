@@ -26,7 +26,7 @@ import type {
 } from '../../ports/environment-files'
 import { decodeText } from '../../../shared/text-shape'
 import { contentRefusal, isClosed, namedPlace, outside, type Door, type DoorRefusal, type Opened } from './door'
-import { linkSeen, withoutClosed } from './guarded-list'
+import { linkSeen, withoutClosed, withoutClosedStamps } from './guarded-list'
 import { makeFolders } from './make-folders'
 import { probeAt } from './probe-move'
 import { kindOf, readBytesAt, readDir, type ReadResult } from './read'
@@ -295,10 +295,16 @@ export async function list(
   if ('reason' in found) return found
   if (!found.exists) return { reason: 'missing' }
   const link = options.links ? linkSeen(door, environment) : undefined
+  const named = join(environment, folder)
   return caught(() =>
-    door.look(found.target, async (path) =>
-      withoutClosed(door, path, await readDir(path, { link, stamps: options.stamps }))
-    )
+    door.look(found.target, async (path) => {
+      const listed = await readDir(path, { link, stamps: options.stamps })
+      return withoutClosedStamps(
+        door,
+        named === found.target ? [path] : [path, named],
+        await withoutClosed(door, path, listed)
+      )
+    })
   )
 }
 

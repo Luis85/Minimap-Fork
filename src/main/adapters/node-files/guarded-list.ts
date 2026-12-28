@@ -1,9 +1,11 @@
 /**
  * Was eine Liste jemandem zeigt, dem nicht jeder Ort offen steht (agenten-zugriff/65): Ein gesperrter Ordner fehlt, und
- * ein Verweis dorthin sieht aus wie einer nach außen, gleich was dahinter liegt. Ohne Regel bleibt alles, wie es ist.
+ * ein Verweis dorthin sieht aus wie einer nach außen, gleich was dahinter liegt. Eine Datei, deren Inhalt zu ist, steht
+ * mit Namen da, aber ohne Stempel (agenten-zugriff/78). Ohne Regel bleibt alles, wie es ist.
  */
 import { realpath, stat } from 'node:fs/promises'
 import { join } from 'node:path'
+import { mapLimited } from '../../../shared/util/map-limited'
 import type { FolderEntry, PathLinkTarget } from '../../ports/environment-files'
 import { isClosed, type Door } from './door'
 import { inside, linkTarget } from './resolve'
@@ -36,4 +38,28 @@ export async function withoutClosed(door: Door, folder: string, listed: FolderEn
     )
   )
   return listed.filter((_entry, index) => shown[index])
+}
+
+/** So viele Dateien fragt die Liste zugleich nach ihrem Inhalt. */
+const PARALLEL_ASKED = 32
+
+/**
+ * Nimmt `listed` den Stempel jeder Datei, deren Inhalt für den Aufrufer zu ist (agenten-zugriff/78): Wer sich zu einem
+ * Stempel gemerkt hat, was in der Datei stand, gäbe es ihm sonst, ohne dass jemand die Datei liest. So fragt jedes
+ * Gedächtnis über diesem Port bei jeder Auflistung neu und nach der Liste, wie sie jetzt ist. `folders`: derselbe Ordner
+ * aus dem Schritt der Tür und, hinter einem Verweis, wie der Aufrufer ihn nennt; beide Namen zählen (`contentRefusal`).
+ */
+export async function withoutClosedStamps(
+  door: Door,
+  folders: readonly string[],
+  listed: FolderEntry[]
+): Promise<FolderEntry[]> {
+  if (!door.closed) return listed
+  return mapLimited(listed, PARALLEL_ASKED, async (entry) => {
+    if (entry.stamp === undefined) return entry
+    for (const folder of folders)
+      if (await isClosed(door, join(folder, entry.name), { follow: false, content: true }))
+        return { ...entry, stamp: undefined }
+    return entry
+  })
 }

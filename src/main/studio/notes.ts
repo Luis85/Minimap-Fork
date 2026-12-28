@@ -5,9 +5,11 @@
  * `failed`, `read-only`, ein halber Text mitten im Speichern eines anderen
  * Programms) sind kein Befund: bis zu drei weitere Versuche über etwa 1 s,
  * erst dann „gelöscht“ oder „Datei fehlerhaft“ (Spike 07 §3.1 Punkt 7). Eine
- * Datei mit unverändertem Stempel liest es nicht neu.
+ * Datei mit unverändertem Stempel liest es nicht neu. Was für den Leser zu ist,
+ * fehlt sofort, auch wenn er es früher lesen durfte (agenten-zugriff/78).
  */
 import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
+import type { FileReason } from '../../shared/file-problem'
 import { isStudioId } from '../../shared/studio/ids'
 import { NOTE_FILE, type NoteEntry, type NoteProblem } from '../../shared/studio/note'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -27,7 +29,13 @@ const MAX_NOTES = 1000
 const RETRIES = 3
 const RETRY_MS = 330
 
-type Read = NoteEntry | NoteProblem | 'missing' | 'unreadable'
+type Read = NoteEntry | NoteProblem | 'missing' | 'unreadable' | 'closed'
+
+/**
+ * Darf der Leser den Inhalt nicht sehen? Das geht nicht vorüber: Weder ein weiterer Versuch noch der zuletzt gelesene Stand
+ * hilft, sonst gäbe er heraus, was der Nutzer inzwischen sperrte (agenten-zugriff/78).
+ */
+export const isShutFor = (reason: FileReason): boolean => reason === 'credential-file' || reason === 'outside'
 
 export interface ReadNotes {
   notes: NoteEntry[]
@@ -51,6 +59,7 @@ export function createNotesReader({ files, wait = sleep }: NotesReaderParts) {
     const read = await files.readText(environment, childEntry(NOTES_FOLDER, name)!)
     if ('reason' in read) {
       if (read.reason === 'not-text' || read.reason === 'too-large') return { file: name, reason: 'invalid-format' }
+      if (isShutFor(read.reason)) return 'closed'
       return read.reason === 'missing' ? 'missing' : 'unreadable'
     }
     const parsed = readNoteText(read.text)
@@ -65,7 +74,11 @@ export function createNotesReader({ files, wait = sleep }: NotesReaderParts) {
   /** Ein Befund erst nach den weiteren Versuchen; ein gültiger Stand sofort. */
   async function settled(environment: AbsolutePath, name: string): Promise<Read> {
     let read = await once(environment, name)
-    for (let attempt = 0; attempt < RETRIES && (typeof read === 'string' || 'reason' in read); attempt++) {
+    for (
+      let attempt = 0;
+      attempt < RETRIES && read !== 'closed' && (typeof read === 'string' || 'reason' in read);
+      attempt++
+    ) {
       await wait(RETRY_MS)
       read = await once(environment, name)
     }
