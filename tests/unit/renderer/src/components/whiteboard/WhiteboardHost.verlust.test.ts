@@ -213,6 +213,32 @@ describe('Whiteboard: laufendes Speichern', () => {
     }
   )
 
+  it.each([true, false])(
+    '„Rückgängig“ nach Verwerfen im Fenster, die neue Datei entsteht erst danach: %s',
+    async (written) => {
+      const slow = slowSaves()
+      const host = await withFiles({}, { save: slow.save })
+      host.store.openBlank()
+      await host.settle()
+      await host.drag([0, 0], [60, 60])
+      await host.press('s', save)
+      const allowed = host.leaveWindow()
+      await host.settle()
+      await host.wrapper.get('dialog form').trigger('submit')
+      expect(slow.requests[0]?.board.strokes).toHaveLength(1)
+      await host.wrapper.get('dialog button.close').trigger('click')
+      await host.settle()
+      await host.answer('discard')
+      await host.press('z', save)
+      expect(host.strokes()).toHaveLength(0)
+      expect(allowed()).toEqual([])
+      await slow.finish(written ? entry('Skizze') : { reason: 'no-space' })
+      expect(host.store.drawingOf('blank')?.saved?.board.strokes.length).toBe(written ? 1 : undefined)
+      expect(host.editing.asking).toBeUndefined()
+      expect(allowed()).toEqual([!written])
+    }
+  )
+
   it('eine späte Antwort landet nicht auf einem neuen leeren Whiteboard', async () => {
     const slow = slowSaves()
     const { store, drag, press, wrapper, word } = await withFiles({}, { save: slow.save })
@@ -419,6 +445,34 @@ describe('Beim Beenden zählt jeder laufende Speicherauftrag', () => {
     }
     expect(allowed()).toEqual([success])
   })
+
+  it.each(['Rückgängig', 'Weiterzeichnen', 'unverändert'])(
+    'nach „Verwerfen“ speichert die Skizze, während die Seite noch schreibt, dann %s',
+    async (action) => {
+      const host = await savingPages()
+      await host.finish(0, entry('Sessions'))
+      host.disk.set('sketch', { file: entry('Skizze'), board: board('alt') })
+      await host.sketch()
+      const allowed = host.leaveWindow()
+      await host.settle()
+      await host.answer('discard')
+      await host.start()
+      expect(host.requests[2]?.board.strokes).toHaveLength(2)
+      if (action === 'Rückgängig') {
+        await host.press('z', save)
+        expect(host.strokes()).toHaveLength(1)
+        expect(host.word()).toBe('Gespeichert')
+      }
+      if (action === 'Weiterzeichnen') await host.drag([0, 0], [55, 55])
+      await host.finish(2, entry('Skizze', { version: 'v2' }))
+      expect(host.store.drawingOf('blank')?.saved?.board.strokes).toHaveLength(2)
+      expect(host.word()).toBe(action === 'unverändert' ? 'Gespeichert' : 'Nicht gespeichert')
+      expect(allowed()).toEqual([])
+      await host.finish(1, entry('Archiv'))
+      expect(host.editing.asking).toBeUndefined()
+      expect(allowed()).toEqual([action === 'unverändert'])
+    }
+  )
 
   it('nach erfolgreicher Wiederholung bleibt ein weiterer Strich auf der Seite flüchtig', async () => {
     const host = await savingPages()

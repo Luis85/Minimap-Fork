@@ -272,12 +272,15 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     })
     return choice === 'discard'
   })
-  // Beim Öffnen kommen Zeichnung und Dateistand nacheinander an. Erst zusammen ist erkennbar, ob etwas fehlt.
+  // „Rückgängig“ kann erst mit der Schreibantwort ungespeichert werden. Zeichnung und Dateistand zusammen
+  // beobachten, damit weder das Öffnen einer Datei noch ein unveränderter verworfener Stand widerruft.
   watch(
-    () => store.boardOf(BLANK_PAGE),
     () => {
       const blank = store.drawingOf(BLANK_PAGE)
-      if (blank && isUnsaved(blank) && (!leaving || leaving.surfaceChecked)) withdraw()
+      return blank && isUnsaved(blank) ? blank.board : undefined
+    },
+    (unsaved) => {
+      if (unsaved && (!leaving || leaving.surfaceChecked)) withdraw()
     }
   )
 
