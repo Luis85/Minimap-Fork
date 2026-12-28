@@ -32,3 +32,5 @@ Heute rufen sieben Dateien die Methoden des Registers selbst (Liste in 103). Die
   - Prüfung: review · Dokument im Diff · manual
 
 ## Comments
+
+- 2026-12-28, Leitung: In der Datei des Registers bleibt unter jedem Ordner eine Liste von Zeilen und `format: 1` (Grenzen in sessions/102). Eine ältere App ersetzte sonst den ganzen Ordner, sobald dort eine Session startet.
