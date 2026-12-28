@@ -61,6 +61,8 @@ function checkRoles({ rollen, dokumente = [] }) {
     if (!/^[a-z][a-z0-9-]*$/.test(id ?? '') || id === 'alle') refuse(`„${id ?? ''}“ ist kein Kürzel für eine Rolle.`)
     if (!known.includes(vorlage)) refuse(`Die Rolle „${id}“ braucht eine „vorlage“: ${known.join(', ')}.`)
     if (!STARTS.includes(start)) refuse(`Die Rolle „${id}“ braucht „start“: ${STARTS.join(', ')}.`)
+    if (vorlage === 'integration' && !dokumente.some((one) => one.name === 'INTEGRATION.md' && one.besitzer === id))
+      refuse(`Die Rolle „${id}“ braucht das Dokument INTEGRATION.md, das ihr gehört.`)
     if (WRITERS.includes(vorlage) && !schreibt) refuse(`Die Rolle „${id}“ braucht „schreibt“: true, sonst widerspricht sich ihr Auftrag.`)
   }
   const ids = rollen.map(({ id }) => id)
@@ -105,9 +107,11 @@ const linesOf = (list) => list.map((one) => `- ${one}`).join('\n')
 
 function valuesOf(team, role) {
   const { thema, vorhaben, auftrag, repo, basis, stand, branch, pruefen, sparsam } = team
+  // Er pusht auch auf Branches, die erst feststehen, wenn der Nutzer Ja sagt.
+  const asked = role.vorlage === 'integration' ? ' Auf den Branch eines Pull Requests pushst du nur nach einem eigenen Ja des Nutzers in deiner Session.' : ''
   const writes = role.schreibt
-    ? `Pushen darfst du auf \`${branchOf(team, role)}\` und, nur mit dem Kanal-Befehl, auf \`${branch}\`. Vor jedem Push: ${pruefen}.`
-    : `Pushen darfst du nur auf \`${branch}\`, nur mit dem Kanal-Befehl. Code und Tickets änderst du nicht.`
+    ? `Pushen darfst du auf \`${branchOf(team, role)}\` und, nur mit dem Kanal-Befehl, auf \`${branch}\`. Vor jedem Push: ${pruefen}.${asked}`
+    : `Pushen darfst du nur auf \`${branch}\`, nur mit dem Kanal-Befehl. Code und Tickets änderst du nicht.${asked}`
   return {
     ...{ thema, vorhaben, auftrag, repo, basis, stand, branch, pruefen, sparsam },
     ...{ rolle: role.id, name: role.name, arbeit: branchOf(team, role), schreiben: writes },
@@ -118,6 +122,8 @@ function valuesOf(team, role) {
     leitung: team.rollen.find((one) => one.leitung).id,
     // Meist entwickelt ein Projekt das Delivery System nicht selbst weiter; dann sammelt die Leitung, was daran fehlt.
     system: (team.rollen.find((one) => one.vorlage === 'delivery-system') ?? team.rollen.find((one) => one.leitung)).id,
+    // Ohne Integration Manager hält die Leitung aufeinander aufbauende Pull Requests selbst aktuell.
+    stapel: (team.rollen.find((one) => one.vorlage === 'integration') ?? team.rollen.find((one) => one.leitung)).id,
     // Ein kleines Team ohne Product Manager: Neue Wünsche gehen an die Leitung.
     wuensche: (team.rollen.find((one) => one.vorlage === 'produkt') ?? team.rollen.find((one) => one.leitung)).id,
     inbox: team.rollen.find(({ start }) => start === 'hier').id,

@@ -2,7 +2,6 @@
  * Der Befehl des Skills `session-channel` als Prozess gegen echtes Git: Mehrere Sessions schreiben zugleich, keine
  * Nachricht geht verloren, und Arbeitsordner und Branch einer Session bleiben, wie sie sind.
  */
-import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,6 +11,7 @@ import {
   closeShop,
   enter,
   env,
+  failingGit,
   git,
   idOf,
   openShop,
@@ -111,20 +111,6 @@ describe('reden', () => {
     expect(both.map(({ cwd }) => git(cwd, 'status', '--porcelain'))).toEqual(['', ''])
   })
 
-  /** Ein `git` davor, dessen `fetch` mit `message` scheitert, bis die Datei `fertig` liegt; beim ersten Mal legt es sie an, wenn `once`. */
-  function failingFetch(message: string, once: boolean) {
-    const folder = join(root, 'bin')
-    mkdirSync(folder)
-    const done = join(root, 'fertig')
-    const real = execFileSync('which', ['git'], { encoding: 'utf8' }).trim()
-    const script = `#!/bin/sh
-case " $* " in *" fetch "*) if [ ! -e '${done}' ]; then ${once ? `: > '${done}'` : `echo x >> '${done}s'`}; echo '${message}' >&2; exit 128; fi;; esac
-exec '${real}' "$@"
-`
-    writeFileSync(join(folder, 'git'), script, { mode: 0o755 })
-    return `${folder}:${process.env['PATH']}`
-  }
-
   // Gestellt mit einem Shell-Skript. Unter Windows fällt der echte Fall beim gleichzeitigen Senden oben an.
   it.skipIf(process.platform === 'win32')(
     'ist ein Objekt gerade gesperrt, holt es noch einmal; ein anderer Fehler gilt sofort',
@@ -135,12 +121,16 @@ exec '${real}' "$@"
       await one.send('leitung', 'info', 'Regal')
       const path = env['PATH']
       try {
-        env['PATH'] = failingFetch('error: unable to write file .git/objects/21/5e: Permission denied', true)
+        env['PATH'] = failingGit(
+          '*" fetch "*',
+          'error: unable to write file .git/objects/21/5e: Permission denied',
+          true
+        )
         expect(await lead.call('lesen')).toMatchObject({ code: 0, err: '', out: expect.stringContaining('Regal') })
         await one.send('leitung', 'info', 'Kasse')
         rmSync(join(root, 'bin'), { recursive: true })
         rmSync(join(root, 'fertig'))
-        env['PATH'] = failingFetch('fatal: Could not read from remote repository.', false)
+        env['PATH'] = failingGit('*" fetch "*', 'fatal: Could not read from remote repository.', false)
         expect(await lead.call('lesen')).toMatchObject({ code: 2, err: expect.stringContaining('Could not read') })
         expect(readFileSync(join(root, 'fertigs'), 'utf8')).toBe('x\n')
       } finally {
@@ -334,6 +324,25 @@ describe('gemeinsame Dokumente', () => {
     expect(text.split('\n').filter(Boolean).toSorted()).toEqual(['# Ideen', 'Dritte', 'Erste', 'Zweite'])
     expect((await one.call('dokument', '--name', 'IDEEN.md', '--text', 'Weg')).err).toContain('--anhaengen')
   })
+
+  it.skipIf(process.platform === 'win32')(
+    'hält ein Dokument nie für leer, weil es sich kurz nicht lesen ließ',
+    async () => {
+      await setUpWithFiles()
+      const one = await enter('codex-1')
+      const path = env['PATH']
+      try {
+        env['PATH'] = failingGit('*" show "*IDEEN.md*', 'error: unable to open object: Permission denied', true)
+        expect(await one.call('dokument', '--name', 'IDEEN.md', '--anhaengen', '--text', 'Erste')).toMatchObject({
+          code: 0
+        })
+      } finally {
+        env['PATH'] = path
+      }
+      git(one.cwd, 'fetch', '-q', repo, BRANCH)
+      expect(git(one.cwd, 'show', 'FETCH_HEAD:kanal/dokumente/IDEEN.md')).toContain('# Ideen')
+    }
+  )
 
   it('hält ein Dokument mit Besitzer beim Anhängen in seiner Grenze', async () => {
     await setUpWithFiles()
