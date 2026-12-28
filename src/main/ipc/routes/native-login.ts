@@ -4,14 +4,13 @@ import type { ScopeOf } from '../../page/connection-scope'
 import type { Connection } from '../../ports/connection'
 import type { NativeAgentProvider } from '../../ports/native-agent-provider'
 
-type Method = 'signIn' | 'signOut' | 'cancelSignIn'
-
 export function nativeLogin(scopeOf: ScopeOf) {
   let owner: ReturnType<ScopeOf> | undefined
   return (
     page: Connection,
     provider: NativeAgentProvider,
-    method: Method
+    // Ausgeschrieben, damit die Regel zum Harness (`tests/lint/harness-grenze.test.ts`) die Methoden sieht.
+    method: 'signIn' | 'signOut' | 'cancelSignIn'
   ): NativeConnection | Promise<NativeConnection> => {
     const scope = scopeOf(page)
     if (owner && owner !== scope) return { state: 'signing-in', subscription: false, reason: 'busy' }

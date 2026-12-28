@@ -1,7 +1,7 @@
 // Ein offener Chat, den der Rechner nicht mehr oder noch nicht kennt: Das Handy fragt nach, bevor es ihn verlässt.
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SURE_MS } from '@src/renderer/src/phone/composables/use-session'
+import { SURE_MS } from '@src/renderer/src/phone/composables/use-sure-gone'
 import { fakeComputer } from './fake-computer'
 import { open, pairedPage, settle } from './phone-page'
 
@@ -28,7 +28,7 @@ describe('ein offener Chat', () => {
     await open(page)
     await settle(SURE_MS)
     expect(page.get('[role="status"]').text()).toBe('Diese Session ist nicht mehr verfügbar.')
-    expect(page.find('article').exists()).toBe(false)
+    expect(page.find('.view').exists()).toBe(false)
   })
 
   it('bleibt mit Entwurf im Chat, wenn der neu gestartete Rechner ihn noch nicht kennt', async () => {
@@ -51,6 +51,6 @@ describe('ein offener Chat', () => {
     computer.views.delete(ID)
     computer.changed()
     await settle()
-    expect(page.find('article').exists()).toBe(true)
+    expect(page.find('.view').exists()).toBe(true)
   })
 })
