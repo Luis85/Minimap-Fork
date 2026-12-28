@@ -41,6 +41,18 @@ interface ShellTexts {
   startFailed: string
 }
 
+/** Ein eigener Agenten-Tab zeigt dieselbe PTY wie der Eintrag der Session. */
+export const agentTabId = (sessionId: string): string => 'agent-' + sessionId
+
+/** Die Session bleibt in der Auswahl, wenn der Filter den Agenten-Tab ausblendet. */
+export function withoutShownTabs<T extends { id: string }>(
+  sessions: readonly T[],
+  tabs: readonly (ShellFacts & { id: string })[]
+) {
+  const shown = new Set(tabs.filter((tab) => tab.agent && tab.state === 'open').map((tab) => tab.id))
+  return sessions.filter((session) => !shown.has(agentTabId(session.id)))
+}
+
 /** Der letzte Teil eines Pfads, unter Windows wie unter Unix; leer ohne Pfad. */
 export function folderName(folder: string | undefined): string {
   return folder?.split(/[\\/]/).filter(Boolean).at(-1) ?? ''

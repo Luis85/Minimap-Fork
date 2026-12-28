@@ -17,6 +17,7 @@ import type { Build } from '../sessions/start-steps'
 import { countsShown, statusCounts } from '../sessions/status-filter'
 import { sessionsIn } from '../sessions/worktree-list'
 import type { useSessionFilters } from '../stores/session-filters'
+import { withoutShownTabs } from '../terminal/shell-facts'
 import type { ShellEntry } from '../stores/shells'
 
 type Filters = Pick<
@@ -54,9 +55,23 @@ interface RasterSources {
 export function useOverviewRaster(sources: RasterSources) {
   const { filters } = sources
   const worktreeShown = computed(() => sources.worktree())
+  const visibleShells = computed(() =>
+    shellsInView(sources.shells(), {
+      worktree: worktreeShown.value,
+      roots: worktreeShown.value ? sources.roots() : [],
+      platform: sources.platform,
+      accepts: filters.acceptsShell
+    })
+  )
+  const visibleShellIds = computed(() => new Set(visibleShells.value.map((shell) => shell.id)))
+  // Nur die sichtbare Shell-Kachel vertritt die Session. Gezählt wird weiterhin nach Session-Status.
+  const rasterSessions = computed(() => {
+    const rows = sources.inRaster()
+    return rows && withoutShownTabs(rows, visibleShells.value)
+  })
   const tiles = computed(() =>
     overviewTiles({
-      inRaster: sources.inRaster(),
+      inRaster: rasterSessions.value,
       all: sources.sessions(),
       newSession: sources.newSession(),
       builds: sources.builds(),
@@ -83,15 +98,6 @@ export function useOverviewRaster(sources: RasterSources) {
   const counts = computed(() => statusCounts(sources.sessions(), sources.inRaster(), filters.acceptsIdentity))
   const showCounts = computed(() => countsShown(sources.inRaster(), counts.value))
   const visibleTiles = computed(() => tiles.value.filter(({ session }) => !tileHidden(session)))
-  const visibleShells = computed(() =>
-    shellsInView(sources.shells(), {
-      worktree: worktreeShown.value,
-      roots: worktreeShown.value ? sources.roots() : [],
-      platform: sources.platform,
-      accepts: filters.acceptsShell
-    })
-  )
-  const visibleShellIds = computed(() => new Set(visibleShells.value.map((shell) => shell.id)))
   const facts = computed(() => ({
     worktree: worktreeShown.value,
     read: !!sources.sessions(),
@@ -104,6 +110,7 @@ export function useOverviewRaster(sources: RasterSources) {
   }))
 
   return {
+    rasterSessions,
     tiles,
     places,
     worktreeShown,

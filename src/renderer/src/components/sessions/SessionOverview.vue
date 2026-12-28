@@ -68,9 +68,8 @@ watch(
 )
 
 const filters = useSessionFilters()
-// Solange die PTY hier einen eigenen Shell-Tab hat, stellt dessen Kachel auch die Session dar.
-const rasterSessions = computed(() => store.inRaster?.filter((item) => !shells.agentTab(item.id)))
 const {
+  rasterSessions,
   tiles,
   places,
   worktreeShown,
@@ -89,7 +88,7 @@ const {
   emptyFilter,
   showAttention
 } = useOverviewRaster({
-  inRaster: () => rasterSessions.value,
+  inRaster: () => store.inRaster,
   sessions: () => store.sessions,
   ended: () => store.ended,
   failed: () => !!store.failure,
