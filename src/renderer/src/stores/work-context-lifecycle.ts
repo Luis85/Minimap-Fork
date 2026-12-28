@@ -19,14 +19,22 @@ export const useWorkContextLifecycleStore = defineStore('work-context-lifecycle'
   const archived = ref<WorkContextSummary[]>([])
   /** Das Archiv ist geladen; erst dann folgt es Änderungen aus anderen Fenstern. */
   const archiveLoaded = ref(false)
+  let archiveRequested = false
   const links = shallowRef<Record<string, LinkView[]>>({})
   const choices = ref<RelinkChoices | null>(null)
   /** Eine abgelehnte oder fehlende Antwort gilt als nicht gesichert. */
   const safe = async <T>(reply: Promise<T>): Promise<T | { reason: 'storage' }> =>
     (await reply.catch(() => undefined)) ?? { reason: 'storage' }
 
+  let latestArchive: symbol | undefined
+
   async function loadArchive() {
-    const listed = contexts.settle(await safe(api.workContexts.archive()))
+    archiveRequested = true
+    const request = Symbol()
+    latestArchive = request
+    const reply = await safe(api.workContexts.archive())
+    if (latestArchive !== request) return undefined
+    const listed = contexts.settle(reply)
     if (listed) {
       archived.value = listed
       archiveLoaded.value = true
@@ -36,18 +44,23 @@ export const useWorkContextLifecycleStore = defineStore('work-context-lifecycle'
   }
   /** Ohne geladenes Archiv nur die Kennungen: Zurück und Vor erreichen archivierte Stände (P1-10). */
   async function noteArchive() {
+    const request = Symbol()
+    latestArchive = request
     const reply = await safe(api.workContexts.archive())
-    if ('value' in reply) contexts.knowArchived(reply.value.map(({ id }) => id))
+    if (latestArchive === request && 'value' in reply) contexts.knowArchived(reply.value.map(({ id }) => id))
   }
 
   /** Nach einem Wechsel stehen Liste und Archiv richtig: Archivierte nur im Archiv. */
   async function setState(id: string, action: LifecycleAction) {
     const changed = contexts.settle(await safe(api.workContexts.setState({ id, action })))
     if (!changed) return false
-    contexts.show(changed)
+    if (action === 'archive' || action === 'restore') latestArchive = undefined
+    contexts.show(changed, 'lifecycle')
     if (changed.state === 'archived') {
       contexts.contexts = contexts.contexts.filter((item) => item.id !== id)
-      if (archiveLoaded.value) await loadArchive()
+      if (archiveRequested) await loadArchive()
+    } else if (action === 'restore' && archiveRequested && !archiveLoaded.value) {
+      await loadArchive()
     } else archived.value = archived.value.filter((item) => item.id !== id)
     return true
   }
@@ -87,13 +100,13 @@ export const useWorkContextLifecycleStore = defineStore('work-context-lifecycle'
   const follow = followOnce(() => [
     api.workContexts.onLifecycleChanged(({ id }) => {
       void contexts.load()
-      void (archiveLoaded.value ? loadArchive() : noteArchive())
-      if (contexts.current?.id === id) void contexts.open(id)
+      void (archiveRequested ? loadArchive() : noteArchive())
+      void contexts.refresh(id)
       if (links.value[id]) void loadLinks(id)
     }),
     api.workContexts.onRelinked(() => {
       void contexts.load()
-      void (archiveLoaded.value ? loadArchive() : noteArchive())
+      void (archiveRequested ? loadArchive() : noteArchive())
     })
   ])
 
