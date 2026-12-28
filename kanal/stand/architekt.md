@@ -1,1 +1,1 @@
-(2026-12-28 11:16 UTC) ADR-Entwurf, Glossar und Schnitt zum Zielbild der Session sind geliefert. Offen beim Nutzer: Startwert der Kostengrenze. Bereit für den nächsten Teil.
+(2026-12-28 11:58 UTC) ADR 0066 (Zielbild der Session) ist vom Nutzer angenommen, 33 Beschlüsse. Bereit, die geschnittenen Tickets gegen das Zielbild gegenzulesen. Nächster Teil mit dem Nutzer: noch offen, Vorschlag Harness und Agenten.
