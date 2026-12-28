@@ -152,7 +152,9 @@ export function ollamaConversation(
       deps.promptText ?? catalogueTexts('en')
     )
     if (closed || input.preparing?.aborted) return false
-    const protection = protectOllama(deps.api, input.harness)
+    // Einzelaufträge nutzen dieselbe Schleife und können ebenfalls Schwärzregeln haben (E394).
+    const harnessSignal = input.timedByHarness ? input.preparing : undefined
+    const protection = protectOllama(deps.api, input.harness, harnessSignal ? 'harness' : undefined)
     prompt = input.harness?.redact?.(system) ?? system
     context.system = prompt
     const run: Active = {
@@ -189,7 +191,7 @@ export function ollamaConversation(
             if (run.controller.signal.aborted) return settle('deny')
             run.pending.set(request.requestId, { request, settle })
           }),
-        signal: run.controller.signal
+        signal: harnessSignal ? AbortSignal.any([run.controller.signal, harnessSignal]) : run.controller.signal
       },
       text
     ).then((end) => {

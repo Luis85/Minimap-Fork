@@ -121,6 +121,6 @@ export function ollamaHttp(port: () => number): OllamaApi {
         },
         parseShow
       ),
-    chat: (input, signal, part) => chatStream(port(), input, signal, part)
+    chat: (input, signal, part, deadline) => chatStream(port(), input, signal, part, deadline)
   }
 }

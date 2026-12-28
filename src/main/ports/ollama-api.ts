@@ -114,12 +114,14 @@ export interface OllamaApi {
    * `POST /api/chat`: streamt die Antwort Stück für Stück an `part` und endet mit dem Abschluss oder einem Grund.
    * `signal` schließt die Verbindung, Ollama bricht dann ab (`canceled`). Bricht die Verbindung mitten im Stream,
    * kommt `server-gone` (Befund §4). Ein HTTP-Fehler außer 404 ist `rejected`; was er heißt, entscheidet der Aufrufer
-   * nach den Fähigkeiten des Modells, nie nach dem Text.
+   * nach den Fähigkeiten des Modells, nie nach dem Text. Bei `harness` begrenzt allein das Signal die Laufzeit,
+   * sonst bleibt die Frist für einen stillen Stream bestehen.
    */
   chat(
     request: OllamaChatRequest,
     signal: AbortSignal,
-    part: (chunk: OllamaChatPart) => void
+    part: (chunk: OllamaChatPart) => void,
+    deadline?: 'harness'
   ): Promise<OllamaReply<OllamaChatDone>>
 }
 

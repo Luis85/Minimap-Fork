@@ -66,13 +66,14 @@ type RunEnd = { kind: 'completed' } | { kind: 'interrupted' } | { kind: 'failed'
 type Chat = Pick<OllamaApi, 'chat'>
 
 /** Die Schleife und die zusätzliche Entscheidungsanfrage senden nur die geschützte Kopie. */
-export function protectOllama(api: Chat, harness: NativeRunInput['harness']) {
+export function protectOllama(api: Chat, harness: NativeRunInput['harness'], deadline?: 'harness') {
   const redact = redactor(harness)
   const messages = protectedMessages(redact)
   const guarded: Chat = {
-    chat: (request, signal, part) => api.chat({ ...request, messages: messages(request.messages) }, signal, part)
+    chat: (request, signal, part) =>
+      api.chat({ ...request, messages: messages(request.messages) }, signal, part, deadline)
   }
-  return { api: redact ? guarded : api, messages, harness }
+  return { api: redact || deadline ? guarded : api, messages, harness }
 }
 
 export interface RunSetup {
