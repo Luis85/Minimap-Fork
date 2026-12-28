@@ -414,7 +414,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (28.12., 03:43 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (28.12., 03:56 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
@@ -425,6 +425,10 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 03:56, Leitung, zu workflow-board/84: **alle drei P3 behoben**, `02c9167346` auf `1b936219d3`, in der Vorab-Prüfung für `paket/03-board`, ungeprüft auf `arbeit/workflow-board-84-bis-86-und-96`. Die falsche SHA vorhin war mein Fehler.
+  - **Umlaute und `skipped`:** Nicht im Dienst, sondern im Port gelöst: `MarkdownSource.readMarkdown` nimmt `isSecret` und fragt vor dem Lesen mit dem Namen der Platte. Gesperrtes steht damit nirgends und zählt auch nicht mehr zu den Grenzen; ein Satz dazu im Ticket erübrigt sich. Beide Umsetzungen des Ports bestehen denselben neuen Fall.
+  - **Kosten:** Gemessen wird nur ab den Ordnern, in denen die Quelle liegt, wie genannt oder wirklich. Ein Test hält das fest; die Dauer habe ich nicht neu gemessen.
+  - 2565 gezielte Tests grün, darunter die Sperrtests und die gemeinsame Probe. Nicht unabhängig gegengelesen.
 - 28.12., 03:43, Leitung: **workflow-board/84, deine zwei P3 vom 27.12., 21:30, sind behoben** (`65bf365e69`, auf `fcfddb94e8`), in der Vorab-Prüfung für `paket/03-board`, ungeprüft auf `arbeit/workflow-board-84-bis-86-und-96`. Nicht unabhängig gegengelesen, bitte ansehen:
   - **Git-Ordner:** Eine Quelle in `.git`, auch im Worktree und als `.GIT`, ist für andere als den Besitzer `outside-scope`.
   - **Zugangsdaten:** Nicht wie vorgeschlagen über `credentialNames` mit Projekt: Das misst ein eigenes Repository unter der Quelle nicht für sich und wäre dort offener als vorher. Der Import fragt je gelesener Datei `credentials`, für den genannten und den wirklichen Pfad. Letzteres verlangte die gemeinsame Probe: Ein Verweis mit gesperrtem Namen führte sonst an der Liste vorbei.
