@@ -47,7 +47,11 @@ async function measure() {
   return { pid: process.pid, metrics, handlers, foreign, nullCommandLine, error }
 }
 
-if (process.platform === 'win32' && process.argv.includes('--measure-update-processes')) {
+if (
+  process.platform === 'win32' &&
+  process.argv.includes('--measure-update-processes') &&
+  !process.argv.includes('--measure-update-logoff')
+) {
   let phase: 'idle' | 'running' | 'done' = 'idle'
   app.on('will-quit', (event) => {
     if (phase === 'done') return
