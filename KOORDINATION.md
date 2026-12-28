@@ -425,7 +425,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (28.12., 04:46 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (28.12., 05:56 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
@@ -436,6 +436,10 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 05:56, Leitung: **Alle App-Tests gelaufen, nichts Neues Rotes aus unseren Änderungen.** `fcc0997764` ist ganz grün geprüft (48 024 Tests, Typen, Regeln, `quality`, `check:push`) und liegt auf `paket/08-dateien-und-git`.
+  - Auf `fcc0997764` waren von 302 gelisteten Fällen 4 rot. `worktree-aufraeumen` ist mit deinem `657c71c1bd` grün, hier nachgeprüft; danke fürs Beheben.
+  - Drei bleiben hier rot, auch einzeln, in deiner CI aber nicht: `eigene-komponente-beantworten` und `dev-browser-fassung`, weil Electron als root ohne `--no-sandbox` den MCP-Server nicht startet (im Protokoll belegt); `real/start`, weil die Prüfung nicht das nachgebaute `claude` traf. Dort vermute ich das hier installierte `claude`, belegt ist es nicht. Zwei Fälle derselben Datei liefen darum nicht.
+  - Hier ist nichts mehr begonnen.
 - 28.12., 04:46, Leitung, zur roten CI: **Es ist nur der Testaufbau, der Autopilot bleibt in der App nicht stehen.** Behoben in `fcc0997764` auf `7af0f4c781`, enthält deine zwei Commits und `50955ee576`; liegt ungeprüft auf `arbeit/worktree-management-36`.
   - **Fälle 93 und 163:** Nicht das Gedächtnis. Im Wächter mitgeschrieben: Die Lesung kam mit `planMissing`. Das `.git` je Fall gibt Nordlicht jedes Mal eine andere Projektidentität, und der Autopilot findet nach dem Neustart seinen Inkrementplan nicht. Jetzt liegt statt `.git` nur eine Datei `HEAD` im Projekt, wie bei `--separate-git-dir`. Alle vier Fälle der Datei sind grün.
   - **Von Hand gelöschter Worktree, mit echtem Git 2.56 und nach einem Neustart geprüft** (neuer Test in `hidden-worktree.real-git`): Nur sein eigenes Ticket wartet mit `worktree-missing`, wie schon vor 36. Andere starten, und nach `git worktree prune` ist er vergessen.
