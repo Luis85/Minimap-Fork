@@ -5,7 +5,7 @@ import type { View } from '../frame/view-history'
 import { reportError } from '../errors/report-error'
 import { m } from '../composables/use-i18n'
 import { answersTo, unsavedOf, type GuardRequest, type UnsavedHere, type UnsavedState } from '../frame/leave-answers'
-import { createViewLeaving, type GuardDecision } from '../frame/leaving'
+import { createViewLeaving, type GuardDecision, type GuardPreparation } from '../frame/leaving'
 import type { Frame } from '../frame/main-view'
 import { useEditingStore } from './editing'
 import { NOTICE_TTL, useNoticesStore } from './notices'
@@ -47,12 +47,12 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
    * `keeps` die Fassung, die nach einem Ja bleiben darf. Bei `false` muss dann alles gesichert oder verworfen sein.
    */
   type PageGuard = (next: View, keeps: (at: ReturnType<UnsavedHere>) => void) => Promise<boolean> | undefined
-  type PreparePage = (next: View) => Promise<GuardDecision | undefined>
+  type PreparePage = GuardPreparation<[next: View]>
   interface PageRegistration {
     protects: UnsavedHere
     prepare: PreparePage | undefined
   }
-  const pageGuards = new Map<PageGuard, PageRegistration>()
+  const pageGuards = shallowReactive(new Map<PageGuard, PageRegistration>())
   /** Eine neue Anmeldung desselben Wächters übernimmt keine Antwort aus der alten. Nur beim Abschalten gilt `prepare`. */
   function guardPage(guard: PageGuard, protects: UnsavedHere, prepare?: PreparePage) {
     const registration = { protects, prepare }
@@ -152,14 +152,14 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   interface FieldGuard {
     ask: LeaveGuard
     unsaved: UnsavedHere | undefined
-    prepare: (() => Promise<GuardDecision | undefined>) | undefined
+    prepare: GuardPreparation | undefined
   }
   const leaveGuards = shallowReactive(new Map<PaneId, FieldGuard>())
   function registerLeaveGuard(
     pane: PaneId,
     guard: LeaveGuard,
     unsaved?: UnsavedHere,
-    prepare?: () => Promise<GuardDecision | undefined>
+    prepare?: GuardPreparation
   ): void {
     leaveGuards.set(pane, { ask: guard, unsaved, prepare })
   }
@@ -257,6 +257,12 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     return files && [...decisions, ...files]
   }
 
+  /** Etwa ein Workspace-Wechsel, der noch auf eine Datei wartet. Seine Antwort gehört nur ihm. */
+  function pendingDiscard(panes: readonly PaneId[], page: boolean): boolean {
+    if (page && [...pageGuards.values()].some(({ prepare }) => prepare?.pendingDiscard?.())) return true
+    return panes.some((pane) => leaveGuards.get(pane)?.prepare?.pendingDiscard?.())
+  }
+
   /** Wozu das Abschalten einer Erweiterung hier Ja bekam; gilt, bis ihre Felder schließen. */
   const agreed = new Map<string, readonly GuardDecision[]>()
   /** Hält das Feld etwas, wozu vor dem Abschalten von `plugin` niemand geantwortet hat? Dann bleibt es offen. */
@@ -264,6 +270,7 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
 
   return {
     guardPage,
+    pendingDiscard,
     confirmPage,
     preparePageOff,
     pageGuarded,
@@ -305,6 +312,7 @@ export function useNavigationGuards() {
     views: guards.views,
     confirmPage: guards.confirmPage,
     preparePageOff: guards.preparePageOff,
+    pendingDiscard: guards.pendingDiscard,
     pageGuarded: guards.pageGuarded,
     pageUnsaved: guards.pageUnsaved,
     stayed: guards.stayed,

@@ -13,24 +13,33 @@ import {
   type WindowSettingChange
 } from '../settings'
 import { event, message, none, request } from './define'
+import { requestId } from './values'
 
 /**
  * Schlüssel und Wert nach dem Schema des Schlüssels. Aus der Liste gebaut, darum
  * ohne `schemaOf`: Der Typ `SettingChange` entsteht aus denselben Schemas, und
  * `tests/unit/shared/contract/settings.test.ts` prüft jeden Schlüssel.
  */
-const changeOf = (keys: readonly SettingKey[]) =>
+const changeOf = (keys: readonly SettingKey[], fromWindow = false) =>
   v.variant(
     'key',
-    keys.map((key) => v.object({ key: v.literal(key), value: SETTINGS[key] }))
+    keys.map((key) =>
+      v.object({
+        key: v.literal(key),
+        value: SETTINGS[key],
+        ...(fromWindow && key === 'pluginSwitches' && { round: v.exactOptional(v.pipe(requestId, v.minValue(1))) })
+      })
+    )
   ) as unknown
 
 const settingChange = changeOf(SETTING_KEYS) as v.GenericSchema<SettingChange, SettingChange>
+/** Nur die Wahl des Fensters trägt die Nummer der Rückfrage. Sie ist kein Teil der Einstellung. */
+type WindowChoice = WindowSettingChange | (Extract<WindowSettingChange, { key: 'pluginSwitches' }> & { round: number })
 /** Ohne `agentApiAccess`: Zugriff erteilt nur das Tor (agenten-zugriff/44). */
-const windowChange = changeOf(SETTING_KEYS.filter((key) => key !== 'agentApiAccess')) as v.GenericSchema<
-  WindowSettingChange,
-  WindowSettingChange
->
+const windowChange = changeOf(
+  SETTING_KEYS.filter((key) => key !== 'agentApiAccess'),
+  true
+) as v.GenericSchema<WindowChoice, WindowChoice>
 
 export const settings = {
   /** Alle Einstellungen; was nicht gesetzt ist, mit Vorgabe. */

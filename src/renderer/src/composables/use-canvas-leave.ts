@@ -1,11 +1,11 @@
-import { watch } from 'vue'
+import { shallowRef, watch } from 'vue'
 import type { PaneId } from '../../../shared/pane'
 import { canvasSlots } from '../frame/pane-slots'
 import type { Release } from '../canvas/document-registry'
 import { canLeave, flushWithRetries } from '../canvas/leave'
 import { unsavedOf, type GuardRequest } from '../frame/leave-answers'
 import { useCanvasDocumentsStore } from '../stores/canvas-documents'
-import type { GuardDecision } from '../frame/leaving'
+import type { GuardDecision, GuardPreparation } from '../frame/leaving'
 import { useEditingStore } from '../stores/editing'
 import type { createCanvasDocument } from './use-canvas-document'
 import { m } from './use-i18n'
@@ -52,10 +52,10 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
   /** Der verworfene Stand; wer danach weiterarbeitet, hat einen anderen, und der wird wieder geschrieben. */
   let discarded: Stand | undefined
   /** „Verwerfen“ auf die Rückfrage: Das letzte Schreiben beim Schließen bleibt, gehalten wird danach nichts. */
-  let dropped: Stand | undefined
+  const dropped = shallowRef<Stand>()
   /** Nach dem Ja kennt nur die Beobachtung diese Antwort. Ein neuer Versuch fragt wieder. */
   let approved: Stand | undefined
-  const isDropped = () => dropped !== undefined && isNow(dropped)
+  const isDropped = () => dropped.value !== undefined && isNow(dropped.value)
   let offEnd = (): void => undefined
   function drop(atWindow: boolean): void {
     // Auch beim Abbau, etwa durch einen Tabwechsel, bleibt alles erhalten, solange das Fenster noch da ist.
@@ -63,14 +63,14 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
       approved = standNow()
       return
     }
-    dropped = standNow()
+    dropped.value = standNow()
     offEnd()
     // Bricht der Weg danach ab, etwa an einer anderen Datei, fragt die Canvas beim nächsten Mal wieder.
-    offEnd = editing.onLeaveEnd(() => (dropped = undefined))
+    offEnd = editing.onLeaveEnd(() => (dropped.value = undefined))
   }
 
   // Weiterarbeiten widerruft „Verwerfen“; bis dahin gilt es für alle, die auf demselben Weg noch fragen.
-  watch([canvas.doc, edit.editing], () => (dropped = undefined), { flush: 'sync' })
+  watch([canvas.doc, edit.editing], () => (dropped.value = undefined), { flush: 'sync' })
 
   const hasUnsaved = (observingWindow = false, scope: 'document' | 'view' = 'document'): boolean =>
     !(observingWindow && approved && isNow(approved)) &&
@@ -191,7 +191,7 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
     offEnd()
     // Erst jetzt steht fest, dass kein anderer Wächter den Weg abgebrochen hat. Eine Fensterantwort genügt nie.
     const skipWrite = (discarded && isNow(discarded, true)) || !usable()
-    const dropView = skipWrite || (dropped !== undefined && isNow(dropped, true))
+    const dropView = skipWrite || (dropped.value !== undefined && isNow(dropped.value, true))
     if (dropView) {
       const seen = conflict()
       if (seen) {
@@ -237,5 +237,7 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
     }
   }
 
-  return { hasUnsaved, confirmLeave, takeDiscard, prepareLeave, onUnload, close }
+  // Ein anderer Weg hat die Rückfrage schon beantwortet, kann aber noch an einer Datei scheitern.
+  const prepare: GuardPreparation = Object.assign(prepareLeave, { pendingDiscard: isDropped })
+  return { hasUnsaved, confirmLeave, takeDiscard, prepareLeave: prepare, onUnload, close }
 }

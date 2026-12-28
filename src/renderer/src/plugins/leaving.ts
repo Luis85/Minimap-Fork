@@ -15,6 +15,7 @@ import { askPage } from '../frame/leaving-plan'
 import { useNavigationGuards } from '../stores/leave-guards'
 import { usePluginRegisterStore } from '../stores/plugin-register'
 import { useViewStore } from '../stores/view'
+import { useViewTabsStore } from '../stores/view-tabs'
 import { followOnce, useFollowers } from '../composables/use-followers'
 import { usePluginStates } from '../composables/use-plugin-states'
 
@@ -23,11 +24,11 @@ import { usePluginStates } from '../composables/use-plugin-states'
  * einer Nutzer-Erweiterung (erweiterungen/24).
  */
 function panesOfPlugin(
-  view: Pick<ReturnType<typeof useViewStore>, 'panes'>,
+  tabs: Pick<ReturnType<typeof useViewTabsStore>, 'tabPanes'>,
   plugins: readonly Plugin[],
   id: string
 ): PaneId[] {
-  return view.panes
+  return tabs.tabPanes
     .filter(({ content }) => content?.kind === 'file' && paneKindOf(plugins, content.path)?.plugin === id)
     .map((pane) => pane.id)
 }
@@ -35,6 +36,7 @@ function panesOfPlugin(
 /** Im Setup der Umgebung zu rufen (`pluginWindowCommands`). Hier, nicht unter `composables/`: Die Antwort an den Hauptprozess ist kein Lesen; die Anmeldung endet mit ihr. */
 export function useAnswerPluginLeaving(): void {
   const view = useViewStore()
+  const tabs = useViewTabsStore()
   const guards = useNavigationGuards()
   const register = usePluginRegisterStore()
   const { running } = usePluginStates()
@@ -43,9 +45,7 @@ export function useAnswerPluginLeaving(): void {
     const { views } = guards
     // Nur mit einer Frage an eine Ansicht: Ein alter Wächter allein wartet auf keinen anderen Ablauf.
     const waits = views.ofPlugin(plugin).length > 0
-    const allowed = await (waits ? views.queued((asking) => ask(plugin, asking)) : ask(plugin, () => undefined))
-    if (!allowed) guards.stayed()
-    return allowed
+    return waits ? views.queued((asking) => ask(plugin, asking)) : ask(plugin, () => undefined)
   }
 
   /** Fragt alles, was die Erweiterung hier hält, und geht dann schon von ihrer Seite, solange der Haupt-Teil noch
@@ -64,11 +64,13 @@ export function useAnswerPluginLeaving(): void {
     )
     let revoked = false
     let went: Promise<boolean> | undefined
-    const current = (): boolean => !revoked && running.value.has(plugin) === ran
     if (questions.length) api.app.focusWindow()
 
-    const leavingPanes = (): PaneId[] => panesOfPlugin(view, shown, plugin)
+    const leavingPanes = (): PaneId[] => panesOfPlugin(tabs, shown, plugin)
     const pageUnsaved = () => (owned ? guards.pageUnsaved() : [])
+    const current = (): boolean =>
+      !revoked && running.value.has(plugin) === ran && !guards.pendingDiscard(leavingPanes(), owned)
+    if (!current()) return false
 
     async function older(): Promise<readonly GuardDecision[] | undefined> {
       const leaving = leavingPanes()
@@ -97,7 +99,9 @@ export function useAnswerPluginLeaving(): void {
       },
       fail: views.fail
     })
-    return allowed && ((await went) ?? true)
+    const completed = allowed && ((await went) ?? true)
+    if (!completed && !guards.pendingDiscard(leavingPanes(), owned)) guards.stayed()
+    return completed
   }
 
   useFollowers([

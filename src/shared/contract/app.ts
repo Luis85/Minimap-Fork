@@ -273,14 +273,13 @@ export const app = {
   unsavedQuestion: event('app.unsaved-question', v.number(), { role: 'command' }),
   answerUnsaved: message('app.answer-unsaved', { in: v.object({ requestId, unsaved: v.boolean() }) }),
   /**
-   * Vor dem Abschalten einer Kern-Erweiterung (erweiterungen/07, 08): Jedes Fenster eines Ordners schließt erst
-   * ihre Felder, wie beim Schließen einer geänderten Datei, eines nach dem anderen; dann fragt das schaltende Fenster
-   * nach ihrer laufenden Arbeit wie beim Beenden (`quitQuestion`). `true`: Sie darf aus. Ändert selbst nichts
-   * (`reads`): Abgeschaltet wird danach über `settings.set`, gespeichert in den Fenstern über ihre eigenen Anfragen.
+   * Erst antworten alle Fenster und der Nutzer zur laufenden Arbeit. Danach sichern die Fenster.
+   * Eine Runde gilt bei `settings.set` nur für diese eine Wahl des fragenden Fensters. Die Anfrage selbst
+   * ändert keine Einstellung. Ohne vorgemerkte Antworten genügt ein Ja oder Nein.
    */
   mayDisablePlugin: request('app.may-disable-plugin', {
     in: v.object({ id: v.pipe(v.string(), v.maxLength(200), v.regex(CLI_NAME)) }),
-    out: v.boolean(),
+    out: v.union([v.boolean(), v.object({ round: v.pipe(requestId, v.minValue(1)) })]),
     reads: true
   }),
   /**
@@ -292,12 +291,31 @@ export const app = {
     out: v.array(v.object({ id: v.pipe(v.string(), v.maxLength(200)), reason: v.picklist(FAILURE_REASONS) })),
     reads: true
   }),
-  /** Das Fenster soll die Felder der Erweiterung `plugin` abschließen; Antwort mit `answerPluginLeaving`. */
-  pluginLeaving: event('app.plugin-leaving', v.object({ requestId: v.number(), plugin: v.string() }), {
-    role: 'command'
+  /**
+   * Jede Frage hat eine eigene Nummer. Beim Abschalten über mehrere Fenster bezieht sich jeder weitere
+   * Schritt auf die erste Frage in diesem Fenster. `finish` und `abort` erwarten keine Antwort.
+   */
+  pluginLeaving: event(
+    'app.plugin-leaving',
+    v.object({
+      requestId,
+      plugin: v.string(),
+      step: v.optional(
+        v.variant('kind', [
+          v.object({ kind: v.literal('ask') }),
+          v.object({ kind: v.picklist(['save', 'finish', 'abort']), first: requestId })
+        ])
+      )
+    }),
+    { role: 'command' }
+  ),
+  /**
+   * `waiting` meldet eine offene Rückfrage, `prepared` ein Ja unter Vorbehalt.
+   * Ein späteres Nein zur ersten Frage widerruft auch dieses Ja.
+   */
+  answerPluginLeaving: message('app.answer-plugin-leaving', {
+    in: v.object({ requestId, allowed: v.boolean(), phase: v.optional(v.picklist(['waiting', 'prepared'])) })
   }),
-  /** `allowed`: Die Felder sind gespeichert oder verworfen; `false`: abgebrochen, die Erweiterung bleibt an. */
-  answerPluginLeaving: message('app.answer-plugin-leaving', { in: v.object({ requestId, allowed: v.boolean() }) }),
   /**
    * Öffnet einen Link im Browser. Der Hauptprozess prüft ihn (nur http und
    * https, ohne Zugangsdaten) und begrenzt die Links je Fenster (A2).

@@ -130,6 +130,12 @@ export interface GuardDecision extends LeaveDecision {
   readonly of?: UnsavedState
 }
 
+/** Ein vorläufiges Verwerfen auf einem anderen Weg gilt nie für das Abschalten einer Erweiterung. */
+export interface GuardPreparation<Args extends unknown[] = []> {
+  (...args: Args): Promise<GuardDecision | undefined>
+  pendingDiscard?(): boolean
+}
+
 /** Eine Antwort: die Entscheidung und, sofern sie nichts verwirft, ob der Inhalt immer noch ungespeichert ist. */
 interface Answer {
   readonly decision: GuardDecision

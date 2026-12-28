@@ -7,6 +7,9 @@ import { closePaneKindPanes } from '@src/renderer/src/composables/use-closing-pa
 import { corePlugins } from '@src/shared/plugins'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { single } from '@src/renderer/src/frame/layout'
+import { settle } from '../frame/leave-probe.testutil'
 import { useViewStore } from '@src/renderer/src/stores/view'
 
 beforeEach(followPlugins)
@@ -38,4 +41,37 @@ describe('Was das Abschalten nicht mitnimmt', () => {
       }
     }
   )
+})
+
+it('fragt die Canvas des Workspace hinter der Einstellungsseite', async () => {
+  const tabs = useViewTabsStore()
+  const view = useViewStore()
+  const editing = useEditingStore()
+  const path = 'entwurf.probe'
+  expect(await tabs.openWorkspaceTab('alt', single('p1', { kind: 'file', path }))).toBe(true)
+  const pane = tabs.paneOfFile(path)!
+  const dirty = ref(true)
+  const canvas = { doc: shallowRef({ nodes: ['Eins'] }), dirty, flush: vi.fn(async () => true) }
+  const edit = { editing: ref<string>(), draft: ref(''), end: vi.fn(), hasUnsaved: () => false }
+  const scope = effectScope()
+  try {
+    const leave = scope.run(() =>
+      useCanvasLeave({ pane, path, usable: () => true, canvas, edit, release: vi.fn() } as never)
+    )!
+    useLeaveGuardsStore().registerLeaveGuard(pane, leave.confirmLeave, leave.hasUnsaved, leave.prepareLeave)
+    expect(await view.navigate({ type: 'page', kind: 'settings' })).toBe(true)
+    expect(view.panes).toEqual([])
+    expect(tabs.tabPanes.map(({ id }) => id)).toContain(pane)
+    const going = off(45)
+    await settle()
+    const choices = editing.asking?.choices.map(({ id }) => id)
+    editing.asking?.resolve('cancel')
+    expect(await going).toBe(false)
+    expect(choices).toEqual(['save', 'discard', 'cancel'])
+    expect(canvas.flush).not.toHaveBeenCalled()
+    expect(tabs.paneOfFile(path)).toBe(pane)
+    expect(view.page).toBe('settings')
+  } finally {
+    scope.stop()
+  }
 })
