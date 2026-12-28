@@ -11,6 +11,7 @@ import { collect } from '../../shared/util/collect'
 import { follow } from '../../shared/util/follow'
 import { timeOperation } from '../../shared/util/timing'
 import { resolveFolder } from '../environment'
+import { createStateSource } from '../page/state-source'
 import { agentView } from '../ports/data-folder'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -37,8 +38,9 @@ export interface FileWatchingParts {
 
 /** Ein beobachteter Ordner mit allen, die ihm folgen. */
 class WatchedFolder {
-  /** Wer nach einer Meldung neu liest. */
-  readonly readers = new Set<() => void>()
+  /** Hier hat sich etwas getan: Wer folgt, liest neu. */
+  private readonly touched = createStateSource<[]>()
+  private readers = 0
   private watcher?: FileWatch
   /** Bündelt die Meldungen aus dem Ordner darüber: Ein Schwall führt zu einer Prüfung. */
   private readonly reattachCollector = collect(COLLECT_MS, () => void this.reattachIfReplaced())
@@ -110,7 +112,7 @@ class WatchedFolder {
 
   private changed(): void {
     if (this.closed) return
-    for (const read of [...this.readers]) read()
+    this.touched.emit()
   }
 
   /**
@@ -135,7 +137,22 @@ class WatchedFolder {
     this.changed()
   }
 
-  close(): void {
+  /** Meldet `changed`, bis das Ergebnis endet; mit dem letzten Leser endet auch der Wächter. */
+  follow(changed: () => void, last: () => void): Disposable {
+    const following = this.touched.on(changed)
+    this.readers += 1
+    return {
+      dispose: () => {
+        following.dispose()
+        this.readers -= 1
+        if (this.readers > 0) return
+        this.close()
+        last()
+      }
+    }
+  }
+
+  private close(): void {
     this.closed = true
     this.reattachCollector.cancel()
     this.watcher?.close()
@@ -208,7 +225,7 @@ export const createFileWatchings =
   (environment: AbsolutePath): SharedService<FileWatching> => {
     const folders = new Map<EntryPath, WatchedFolder>()
     /** Alles, was gerade läuft: Es endet mit der Umgebung. */
-    const following = new Set<() => void>()
+    const following = new Set<Disposable>()
 
     /** Auch die Ordner darunter können damit andere sein. */
     const entryTouched = (folder: EntryPath, name: string): void => {
@@ -217,11 +234,11 @@ export const createFileWatchings =
       for (const [shown, watched] of folders)
         if (shown === touched || shown.startsWith(`${touched}/`)) watched.reattach()
     }
-    const held = (end: () => void): Disposable => {
-      following.add(end)
+    const held = (one: Disposable): Disposable => {
+      following.add(one)
       return {
         dispose() {
-          if (following.delete(end)) end()
+          if (following.delete(one)) one.dispose()
         }
       }
     }
@@ -234,20 +251,19 @@ export const createFileWatchings =
             const watched = folders.get(folder) ?? new WatchedFolder(parts, environment, folder, entryTouched)
             folders.set(folder, watched)
             const reader = folderReader(seen, environment, folder, on)
-            watched.readers.add(reader.changed)
-            return held(() => {
-              reader.close()
-              watched.readers.delete(reader.changed)
-              if (watched.readers.size > 0) return
-              watched.close()
-              folders.delete(folder)
+            const touched = watched.follow(reader.changed, () => folders.delete(folder))
+            return held({
+              dispose() {
+                reader.close()
+                touched.dispose()
+              }
             })
           },
-          file: (entry, on) => held(watchPreview(seen.files, environment, entry, on, seen.log))
+          file: (entry, on) => held({ dispose: watchPreview(seen.files, environment, entry, on, seen.log) })
         }
       },
       dispose() {
-        for (const end of [...following]) end()
+        for (const one of [...following]) one.dispose()
         following.clear()
       }
     }
