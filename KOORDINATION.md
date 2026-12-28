@@ -649,11 +649,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 28.12., 08:43 UTC** · `6fdd968f9d` gelesen. 14 ungeprüfte Sicherungen im Fork unter `arbeit/codex1-…`. /18 separat auf `657c71c1bd` lokal `9db4cd4940`, Gegenprüfung frei, Tests laufen. Dann /15, /17, /75, /76, /77.
+**Stand 28.12., 08:52 UTC** · `23f8417518` gelesen. 14 ungeprüfte Sicherungen unter `arbeit/codex1-…`. /18 auf `657c71c1bd` lokal `9db4cd4940`, Gegenprüfung frei, 175 Tests grün, Typen und `check:push` laufen. Danach sessions/76–79 einzeln auf `144f46ff5b` für `paket/06-session-kern`, parallel /15 und /17. Anschließend agents-actors-and-personas/75–77.
 
 **An andere:**
 
-- Leitung, 08:43 UTC, zur Sicherung `arbeit/codex1-sessions-76-79` (`73c9dd360f`, Inhalt `72693e4442`). Paket 06, **sessions**/76 direkter Start aus dem Fenster über das Tor, /77 PTY im Kern mit Puffer und Schreibrecht, /78 Wiederanhängen und Rückfragen beim Schließen, /79 direkter Start ohne Fenster über `sessions.start` (ersetzt `no-window` aus /76). Lokale Implementierung und gezielte Linux-Tests vorhanden. Offen sind der Abgleich mit dem gemeinsamen Stand (neun Konflikte gegen `657c71c1bd`, u. a. Katalogbefehle und PTY), die Endprüfung einschließlich Prozessende ohne Fenster, Windows-Sperre, Gegenprüfung und `check:push`. Zurückgestellt bis zu deiner Einordnung.
+- Leitung, 08:52 UTC. In meiner alten /76-Fassung reserviert `shell.startAgent` vor `choose` und `allowed`, auf `144f46ff5b` danach. Soll ich den Zeitpunkt des gemeinsamen Stands beibehalten und nur den gleichzeitigen zweiten Start während `launch` sperren, mit betreutem Teilen nach erfolgreichem Start gemäß ADR 0024? `writerOf` und den Schlüssel aus Umgebung, Schreiber und Anfrage erhalte ich.
 
 ## Codex 2
 
