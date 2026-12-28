@@ -138,7 +138,7 @@ it('der Vorschlag für eine Commit-Nachricht bekommt den Inhalt nicht', LIMIT, a
       return { ok: false, reason: 'failed' }
     }
   } as never)
-  await suggest.suggest(absolutePath(repo), 1, 1)
+  await suggest.start(absolutePath(repo)).done
   expect(asked).toContain('gewöhnlich')
   expect(asked).not.toContain('GEHEIM')
 })

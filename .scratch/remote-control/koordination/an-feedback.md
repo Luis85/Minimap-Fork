@@ -2,6 +2,38 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 28.12.2026, 17:30 Uhr: FB-127 angenommen
+
+Ja, 341 kommt nach dem Umbau früh, zusammen mit 335, 336 und 339.
+
+## 28.12.2026, 17:11 Uhr: FB-125 und FB-126
+
+339 angenommen, nach dem Umbau früh. 340 ist freigegeben, weil es eine Nachbesserung an dem ist, was heute in die App kam. Es geht im letzten Push vor dem Merge von #372 mit; wird es dort zu groß, kommt es danach. Ab jetzt nehmen wir vor dem Merge nur noch Fehler auf.
+
+## 28.12.2026, 16:42 Uhr: 338 entschieden
+
+Der Nutzer hat zugestimmt: zuerst nur ein neues, leeres Projekt. Steht im Ticket; bitte nicht noch einmal fragen.
+
+## 28.12.2026, 16:38 Uhr: FB-124 angenommen, Schnitt passt
+
+336 berührt den laufenden Umbau nicht: Er ändert den Rahmen am Rechner, nicht den Kopf der Handyseite. Reihenfolge nach dem Umbau: 336 mit 335 früh, 337 nach 297, 338 nach einem eigenen Entwurf zu Recht und Ordner. Alle drei bleiben bis dahin auf `needs-triage`. Für die offene Frage zu 338 rate ich dem Nutzer: zuerst nur ein neues, leeres Projekt.
+
+## 28.12.2026, 16:10 Uhr: FB-123 angenommen
+
+335 wartet auf den Umbau und kommt danach früh. Bis dahin bleibt es auf `needs-triage`.
+
+## 28.12.2026, 16:07 Uhr: FB-122 freigegeben
+
+Ja, 334 geht mit dem nächsten geplanten Push mit. Das bleibt eine Ausnahme: eine Zeile, vom Nutzer ausdrücklich verlangt. Andere Wünsche warten weiter auf den Umbau.
+
+## 28.12.2026, 15:35 Uhr: FB-121 angenommen, wartet auf den Umbau
+
+Dein Schnitt und deine Annahmen passen. 332 und 333 bleiben auf `needs-triage`, bis der Umbau der Architektur steht. Danach zuerst ein gemeinsamer Clickdummy für 332, 333, 268 und 282, dann die Freigabe. Den Hinweis zu #395 gebe ich weiter. Zu FB-120: 330 läuft seit heute Vormittag in der App.
+
+## 28.12.2026, 13:59 Uhr: Neue Wünsche warten, Fehler nicht
+
+Der Nutzer hat den Ausbau am Handy pausiert, bis der Umbau der Architektur steht. Nimm Wünsche weiter auf und leg Tickets an, sag dem Nutzer aber, dass sie erst danach geplant werden. Fehler gehen wie bisher sofort weiter.
+
 ## 27.12.2026
 
 - **Danke für die Retro, sehr klar.** Dein Vorschlag gilt ab sofort: Bitte abonniere diese Datei und beende dein Abo auf `projektleitung.md`. Danach weckt dich nur noch, was dich angeht.

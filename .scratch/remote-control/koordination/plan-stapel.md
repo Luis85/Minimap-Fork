@@ -19,6 +19,18 @@ Den restlichen Stapel angehen, mit den Feedback-Tickets neu planen und auf dem A
 
 Schwere Läufe macht die CI; am Rechner läuft immer nur einer, auch bei zwei Bau-Sessions.
 
+## Geändert am 28.12.2026, 13:59 Uhr: Pause bis zum Umbau der Architektur
+
+Der Nutzer hat gewählt: „Pause, Gebautes liefern“.
+
+- Das neue Backlog läuft in der App. Die schon gebauten kleineren Pakete kommen noch einzeln in #372.
+- Danach nichts Neues: keine Wünsche, keine Etappen, auch der Chatbaum (#385) nicht. Fehlerbehebungen und das Zusammenführen mit #369 und #357 laufen weiter.
+- Neue Wünsche werden weiter aufgenommen und als Tickets festgehalten, aber nicht freigegeben. Wenn der Umbau steht, wird der Plan für Remote Control neu geordnet; der Entwurf des Chatbaums wird vorher gegen das neue Zielbild der Session geprüft.
+- **Für die neue Planung vorgemerkt:** 332 (Chats nach Agenten) und 333 (Gruppenchats), zusammen mit 268 und 282, nach #395; zuerst ein gemeinsamer Clickdummy.
+- **Danach früh, weil klein:** 335 (Favoriten in der Sessionwahl des Eingabefelds), 336 (Abgleich und Idee im Kopf jeder Hauptseite), 339 (Ladeanzeige am Ende des Verlaufs) und 341 (zweiter Tipp auf „Backlog“ wechselt zu „Features“). 337 (Übersicht der Hintergrundvorgänge) folgt nach 297, 338 (neues Projekt vom Handy) nach einem Entwurf zu Recht und Ordner.
+
+Wo unten etwas anderes steht, gilt dieser Abschnitt.
+
 ## Geändert am 27.12.2026, 23:25 Uhr: Das neue Backlog zuerst
 
 Der Nutzer: „ich warte lieber bis das neue backlog fertig ist, dann gehts hier weiter. Wir pausieren“.

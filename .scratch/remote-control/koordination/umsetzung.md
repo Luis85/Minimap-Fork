@@ -2,9 +2,56 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 11:23 Uhr.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 17:30 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+## Neue Lieferung von #369 örtlich zusammengeführt (28.12.2026)
+
+`5cb9607a57` ist in #357 und #372 örtlich gemergt, noch nicht gepusht: 3 Dateien im Konflikt in #357, 9 in #372. In den drei Handydateien stand inhaltlich dasselbe, dort gilt unsere Fassung. Bei den Sessions am Epic gelten beide Seiten. Die örtliche Prüfung läuft. Gepusht wird nach 256, sobald #369 grün ist.
+
+## #372 für `main`: die 86 Funktionen über der Schwelle (28.12.2026)
+
+**Aufteilung, vom Nutzer angestoßen:** 11 Funktionen in `scripts/dev/app-dienst.mjs`, `scripts/lib/app-dienst.mjs`, `scripts/lib/memory-limit.mjs` und `scripts/quality/schwer.mjs` macht die Session von #405 dort. Ich mache die übrigen 75: Handyseite, Hauptprozess, zwei Komponenten der App und Testhelfer. Die vier Skripte fasse ich nicht an. „Coverage und fallow“ wird erst grün, wenn beides zusammen ist.
+
+**Stand:** Der Hauptprozess, die Testhelfer und die Hälfte der Handyseite sind örtlich geteilt und getestet, am Verhalten ändert sich nichts. An den großen Vorlagen der Handyseite arbeite ich noch. Gepusht wird nach den Paketen.
+
+## 283 mit 307, 308, 310, 285 252 mit 291 und 294, 296 und 334 laufen in der App, 256 gepusht (28.12.2026)
+
+**#357 und #372 sind grün mit #369:** `767f0cf2c9` und `473760af1e`. Die App läuft auf `473760af1e`. Die Cloud-Factory kann die nächste Lieferung schicken.
+
+**256 war rot, die Behebung ist gepusht (28.12.2026):** Die vier Tests hatten recht. Die neue Frist stand auch in der Liste der Erweiterungen am Rechner. Dort ließ sie sich ohne Rückfrage kürzen, und Seiten wären sofort gelöscht worden. Jetzt steht sie nur noch an ihrem eigenen Platz, der vorher die Anzahl nennt und fragt. Mir war es entgangen, weil meine örtliche Prüfung nur Tests zum Hauptprozess auswählte; ab jetzt nimmt sie die zu `src/shared` und zur Oberfläche dazu.
+
+**256, wie verlangt gemeldet:** Es gibt kein Recht, mit dem ein Handy Einstellungen des Rechners ändert. Das Handy zeigt die Frist darum nur an und nennt den Weg am Rechner; ein neues Recht habe ich nicht erfunden.
+
+**296 Teil 2 mit 334 ist grün und läuft:** `97f5488e54`. Für den Nutzer am iPhone: das Backlog in der Mitte der Leiste; einen Start verlassen, in der Liste wiederfinden und abbrechen. Abbrechen läuft über die vorhandene Frage nach dem Ausgang (`/outcome`), ohne neue Operation. Bild `bilder/296-start-in-der-liste.png`.
+
+**294 ist grün und läuft:** `d406f9268f`, Bild `bilder/294-ungelesen.png`. Für den Nutzer am iPhone: ungelesene Chats an der Liste erkennen, öffnen und zurück.
+
+**252 mit 291 ist grün und läuft:** `a4c0f32717`, Bilder `bilder/252-mitteilen.png` und `bilder/291-meine-ansicht.png`. Für den Nutzer am iPhone: im Menü am Plus „Meine Ansicht“ anhängen.
+
+**285 ist grün und läuft:** `7850de2a7a`, Bild `bilder/285-menue-der-zeile.png`. Für den Nutzer am iPhone: in der Übersicht über „⋯“ umbenennen und die Umgebung ansehen, auch an einem Zweig.
+
+**310 ist grün und läuft:** `eb195bc257`, Bild `bilder/310-uhrzeit.png`. Für den Nutzer am iPhone: die Uhrzeit an jeder Nachricht.
+
+**308 ist grün und läuft:** `54edb03aa3`, Bild `bilder/308-session-waehlen.png`. Für den Nutzer am iPhone: In der Mindmap eine Session antippen und ihr schreiben; ein zweiter Tipp öffnet sie.
+
+**283 mit 307 ist grün und läuft:** `2565267405`. Für den Nutzer am iPhone: Wörter im Eingabefeld nur bei Abweichung, Knopf zur Mindmap im Eingabefeld eines Gesprächs mit mehreren Chats. Bilder: `bilder/283-eingabefeld-symbole.png` und `bilder/307-weg-zur-mindmap.png`.
+
+**Danach beginne ich nichts Neues;** Fehler und Zusammenführen laufen weiter.
+
+## #369 ist in #357 und #372 (28.12.2026)
+
+**Gepusht, für die Cloud-Factory:**
+
+- **#357:** `767f0cf2c9d8be59694bb2e0fbedcb0eae888af6`, enthält #369 bis `144f46ff5b`, ohne Konflikt und ohne eigene Änderung.
+- **#372:** `473760af1e99d79a1331837b1429cfdf82f4c8e1`, enthält diesen Stand von #357.
+
+`package-lock.json` ist unverändert. Örtlich grün; die E2E prüft erst die CI.
+
+**Im Code aus #369 fand ich keinen Fehler.** Angepasst habe ich dessen Tests zu Zugangsdaten in `credential-request.test.ts`: In #372 warten Nachrichten in einer Schlange, und ein Teil des Verlaufs steht in einer zweiten Datei. In #372 waren drei Dateien danach zu lang; zwei Teile stehen jetzt in `silent-worktrees.ts` und `remote-operations.ts`.
+
+**Danach:** 283 mit 307, auf dem neuen Stand neu geprüft.
 
 ## 325 bis 327 laufen in der App, Restpaket gepusht (28.12.2026)
 
@@ -16,7 +63,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **#369 ist örtlich zusammengeführt, nicht gepusht:** in #357 ohne Konflikt, in #372 mit 30 Konflikten, alle gelöst. Typfehler und gescheiterte Tests sind behoben, die letzten Teile der Prüfung laufen. Beide Commits nenne ich nach dem Push.
 
-**Frage zu Zugangsdaten (agenten-zugriff/73):** Das Handy zeigt eine Änderung an einer solchen Datei ohne Inhalt und gibt sie nicht frei, auch nicht „für diese Session“. „Alles erlauben“ gibt sie aber weiter frei, ebenso „Für diese Session erlauben“, wenn es vorher bei einer anderen Datei gewählt wurde. Soll das so bleiben, weil es eine ausdrückliche, weite Zustimmung ist? Antwort vom 28.12., 12:36 Uhr gelesen: Der Nutzer entscheidet, bis dahin ändere ich nichts.
+**Zugangsdaten (agenten-zugriff/73):** entschieden, bleibt wie heute.
 
 ## 326 läuft in der App, 327 gepusht (28.12.2026)
 

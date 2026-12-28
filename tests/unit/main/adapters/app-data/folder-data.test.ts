@@ -289,3 +289,18 @@ describe('Daten zu verschwindenden Ordnern', () => {
     expect(await readFile(file('layouts.json'), 'utf8')).toBe(before)
   })
 })
+
+it('nimmt mit einem Ordner auch die unlesbaren Zeilen des Registers und ihre Zuordnungen fort (sessions/102)', async () => {
+  const [gone, stays] = [absolutePath(join(temp, 'weg')), absolutePath(join(temp, 'bleibt'))]
+  const { data, folders } = stores()
+  const raw = { id: 'fremd', lifecycle: 'paused' }
+  const both = <T>(value: T) => ({ [gone]: value, [stays]: value })
+  data.update(APP_FILES.sessionRegister, () => ({
+    ...{ format: 1, byEnvironment: both([raw]), turnOwners: both({ fremd: 5, hosts: {} }) }
+  }))
+  expect(await (await folders.plan([gone]))()).toEqual({ failed: [] })
+  expect(data.read(APP_FILES.sessionRegister)).toMatchObject({
+    value: { byEnvironment: { [stays]: [raw] }, turnOwners: { [stays]: { fremd: 5, hosts: {} } } }
+  })
+  expect(JSON.stringify(data.read(APP_FILES.sessionRegister))).not.toContain(JSON.stringify(gone).slice(1, -1))
+})

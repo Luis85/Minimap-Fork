@@ -1,3 +1,4 @@
+import type { SessionFile } from './session-file'
 import type { ReviewProfile } from './review-profile'
 import type { ExtensionProfile } from './extension-profile'
 import type { CostProfile } from './cost-profile'
@@ -64,12 +65,8 @@ export interface Profile {
   openProjects: OpenProjects
   lastStand: import('./last-stand').LastStand
   calls: CallFiles
+  sessionRegister: Required<SessionFile>
   /** Die Konten der Anbieter (mehrere-konten/02). */
-  sessionRegister: StoredFile & {
-    decorate(
-      row: import('../../shared/sessions/session-record').SessionRecord
-    ): import('../../shared/sessions/session-record').SessionRecord
-  }
   accounts: StoredFile
   /** Welche Session aus `claude --bg` welche Datei mit dem Server `minimap` hat (agenten-zugriff/27). */
   sessionServerFiles: ProfileDocument

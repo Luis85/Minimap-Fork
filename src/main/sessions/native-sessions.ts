@@ -117,11 +117,13 @@ export function createNativeSessions(
     sessionRegister
   )
 
+  const forgetThread = (provider: NativeAgentProvider | undefined, snapshot: NativeSnapshot) =>
+    provider?.forget?.(snapshot.sessionId, snapshot.threadId)
   // Was der Anbieter selbst zur Session hält, geht mit ihrem Verlauf (Ollama: der volle Kontext, G10).
   const changed = (root: AbsolutePath) => overview.changed(root)
   const forgotten = (id: SessionId, item: NativeConversation) => {
-    const { providerId, threadId } = item.entry.conversation.snapshot
-    void providerFor(providerId)?.forget?.(id, threadId)
+    sessionRegister?.forget(id)
+    void forgetThread(providerFor(item.snapshot.providerId), item.snapshot)
   }
   const shelf = nativeArchive(registry, save, changed, forgotten)
 
@@ -214,8 +216,6 @@ export function createNativeSessions(
     }
   }
 
-  const forgetThread = (provider: NativeAgentProvider, snapshot: NativeSnapshot) =>
-    provider.forget?.(snapshot.sessionId, snapshot.threadId)
   /** Ein geöffnetes Gespräch, das nie eine Session wurde: Was der Anbieter dazu schrieb, geht mit (G10). */
   async function abandon(provider: NativeAgentProvider, snapshot: NativeSnapshot) {
     await provider.close(snapshot.sessionId)

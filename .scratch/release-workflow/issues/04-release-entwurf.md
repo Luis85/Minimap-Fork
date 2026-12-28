@@ -25,3 +25,5 @@ Bezug: [Spezifikation](../spec.md) Entscheidungen 10 bis 18; [release/02](../../
 ## Comments
 
 - 2026-12-15, angelegt aus dem Grilling [01](01-grilling-release-workflow.md).
+
+- 2026-12-28, macOS ist im ersten Release nicht dabei (Nutzer). Das Kriterium „nur wenn alle drei Plattformen gelungen sind“ gilt dafür für Windows und Linux; wie sich das im Workflow ausdrückt, klärt der Bau.

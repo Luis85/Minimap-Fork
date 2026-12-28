@@ -66,6 +66,16 @@ export function eslintSteps(node, root, changed, exists) {
   }))
 }
 
+/** Die Angaben von `npm run check:push`; was es nicht gibt, steht in `unknown`. */
+export function checkPushOptions(args) {
+  const isBase = (arg) => /^--basis=[^-]/.test(arg)
+  return {
+    full: args.includes('--voll'),
+    base: args.find(isBase)?.slice('--basis='.length),
+    unknown: args.filter((arg) => arg !== '--voll' && !isBase(arg))
+  }
+}
+
 /**
  * Die Bahnen von `check:push` (`runLanes` in parallel-steps.mjs): Bahnen laufen nebeneinander, ihre Glieder
  * nacheinander, damit Typprüfung und Build (beide speicherhungrig) sich nicht treffen. `changed` sind alle geänderten
