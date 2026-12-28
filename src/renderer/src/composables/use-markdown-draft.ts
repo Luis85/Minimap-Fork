@@ -35,6 +35,8 @@ export function useMarkdownDraft(
   )
   // undefined: Die Sicherung ist noch nicht sicher gelesen. Bis dahin bleibt sie unangetastet.
   let stored: StoredDraft | null | undefined
+  /** Die übergebene oder ausdrücklich wiederhergestellte Revision, auch über weitere Feldwechsel hinweg. */
+  let claimed: string | undefined
   /** Der verworfene Text. Bleibt die Datei doch offen, wird jeder andere wieder gesichert (dateien/98). */
   let discarded: string | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -50,16 +52,24 @@ export function useMarkdownDraft(
   }
 
   async function write(draft: DraftWrite['draft']): Promise<boolean> {
+    const previous = stored
     busy.value = true
     const response = await editing
-      .writeDraft({ path, draft, expected: stored?.revision ?? null })
+      .writeDraft({ path, draft, expected: previous?.revision ?? null })
       .catch(() => undefined)
+    if (previous !== stored) return false
     busy.value = false
     if (!response || 'reason' in response) {
-      failure.value = response?.reason ?? 'unavailable'
+      // Das frühere Feld kann das Angebot inzwischen entfernt haben. Nur die gewählte
+      // Revision nachlesen. Ein weiterer Konflikt beim Neuanlegen bleibt sichtbar.
+      if (response?.reason === 'changed' && previous && (previous === offer.value || previous.revision === claimed)) {
+        claimed = undefined
+        await refreshOffer()
+      } else failure.value = response?.reason ?? 'unavailable'
       return false
     }
     failure.value = undefined
+    claimed = undefined
     stored = draft && response.revision ? { ...draft, revision: response.revision } : null
     return true
   }
@@ -94,38 +104,56 @@ export function useMarkdownDraft(
     if (source !== settled.value) return
     busy.value = false
     if (!response || 'reason' in response) {
+      claimed ??= revision
       failure.value = 'unavailable'
       return
     }
     failure.value = undefined
     offer.value = undefined
     stored = response.draft
-    if (stored && stored.revision !== revision) offer.value = stored
-    else await flush()
+    if (stored && stored.revision !== revision && stored.revision !== claimed) {
+      claimed = undefined
+      offer.value = stored
+      return
+    }
+    claimed = stored?.revision
+    await flush()
+  }
+
+  function refreshOffer() {
+    stored = undefined
+    offer.value = undefined
+    return load()
   }
 
   function restore(): void {
     const saved = offer.value
     if (!saved || !canRestore.value || !preview.value) return
-    offer.value = undefined
+    claimed = saved.revision
     // Bei einer Rücknahme während des Schreibens kann die Sicherung noch auf dem alten Grundstand beruhen.
     // Erst wenn dessen Hash noch stimmt, ist der gleiche Text auch auf der Platte bestätigt.
     const text = saved.text === saved.baseText ? undefined : saved.baseText
     model.restore({ draft: saved.text, base: { hash: saved.baseHash, text } })
     // Der vorhandene Konfliktweg prüft den letzten Stand, auch bei Löschen und Umbenennen.
     model.accept(preview.value)
+    session.autoSaveChanged(editing.autoSave)
+    // Auch bei unverändertem Text muss die Sicherung noch da sein. Sonst würde
+    // der Vergleich in flush gar keinen Schreibversuch auslösen (dateien/99).
+    pending = refreshOffer()
   }
 
-  async function discardOffer(): Promise<void> {
+  function discardOffer() {
     if (!offer.value || busy.value) return
-    if (await write(null)) {
+    pending = write(null).then(async (written) => {
+      if (!written) return
       offer.value = undefined
       await flush()
-    }
+    })
+    return pending
   }
 
   function retry(): void {
-    if (stored === undefined || failure.value === 'changed') pending = load()
+    if (stored === undefined || failure.value === 'changed') pending = refreshOffer()
     else if (offer.value) void discardOffer()
     else void flush()
   }
@@ -138,6 +166,9 @@ export function useMarkdownDraft(
     else if (!current) return undefined
     await pending
     await flush()
+    // Nach einem Lesefehler darf nur das nächste Feld die gewählte Revision
+    // erneut abgleichen. Als Bestätigung beim Schließen genügt sie nicht.
+    if (purpose === 'transfer' && stored === undefined) return claimed
     if (!stored || offer.value) return undefined
     // Beim Feldwechsel zählt die tatsächlich gesicherte Fassung. Bis zum Lesen können
     // Schreibantwort und weitere Eingaben den Text oder den Grundstand geändert haben.
@@ -171,23 +202,28 @@ export function useMarkdownDraft(
     (source) => {
       // Eine eigene Eingabe mit bekannter Sicherung bleibt in der laufenden Schreibfolge.
       if (!source || (model.dirty.value && stored !== undefined && !offer.value)) return
-      stored = undefined
-      offer.value = undefined
-      pending = load()
+      // Ein reiner Abgleich hebt die Wahl im neuen Feld auch nach einer
+      // Rücknahme nicht auf. load prüft beide Revisionen am gelesenen Stand.
+      pending = refreshOffer()
     },
     { immediate: true, flush: 'sync' }
   )
-  // Nach dem Abbau beobachtet niemand mehr, dass die Rücknahme durch den Fehler wieder sauber wird.
-  // Nur die zu diesem Auftrag gehörende Sicherung entfernen. Nach Übergabe gehört sie dem neuen Feld.
+  // Nach dem Abbau beobachtet niemand mehr, ob der Auftrag den Entwurf bestätigt
+  // oder ob nach einem Fehler die Rücknahme wieder dem alten Stand entspricht.
+  // Nach einer Übergabe gehört die Sicherung dem neuen Feld.
   async function finishBackup(): Promise<void> {
     const held = model.snapshot()
     await flush()
-    if (!held?.pending || held.base.hash === null || held.draft !== held.base.text) return
+    if (!held?.pending) return
     const saved = await held.pending.done
-    if (!saved.failure || model.dirty.value || model.base.value !== held.base) return
+    const written = saved.confirmed && saved.written === held.draft
+    const undone =
+      saved.failure && held.base.hash !== null && held.draft === held.base.text && model.base.value === held.base
+    if (model.dirty.value || (!written && !undone)) return
     await pending
-    if (!stored || transferred) return
-    if (stored.text === held.draft && stored.baseHash === held.base.hash) await flush()
+    if (!stored || transferred || stored.text !== held.draft) return
+    // Zwischen zwei Bestätigungen kann die Sicherung schon auf dem ersten geschriebenen Stand beruhen.
+    if (written || stored.baseHash === held.base.hash) await flush()
   }
 
   onScopeDispose(() => void finishBackup())
