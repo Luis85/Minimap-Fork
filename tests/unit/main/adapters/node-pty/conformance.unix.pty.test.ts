@@ -7,6 +7,8 @@ import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawn as spawnNodePty } from 'node-pty'
+import { it } from 'vitest'
+import { directShutdown } from '@tests/pty/direct-shutdown'
 import { describeConformance, type ConformanceDriver } from '@tests/pty/conformance'
 import { byKind, type ConformanceProgram, type ProgramHandlers } from '@tests/pty/programs'
 import { unixPty, type NodePtySpawn } from '@src/main/adapters/node-pty/unix'
@@ -178,3 +180,8 @@ describeConformance('PtyPort-Konformität: node-pty unter Unix', driver, {
   processes: true,
   tree: true
 })
+
+it('beendet beim Shutdown die direkte Session ohne Fenster samt Kind in eigener Prozessgruppe', async ({ skip }) => {
+  skip(process.platform === 'win32', 'nur unter Unix: node-pty mit Prozessgruppen und Signalen')
+  await directShutdown(unixPty(log), alive)
+}, 20_000)
