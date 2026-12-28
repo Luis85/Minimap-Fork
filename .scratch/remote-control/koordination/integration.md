@@ -53,13 +53,11 @@ E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nachein
 
 `tests/unit/main/app/delivery-emergency.test.ts:153` fiel in #387 (`bfa64b2d9a`) und in #372 (`aee6e44c87`), derselbe Code war in #385 grün. Beide Läufe hat die Integration neu gestartet. `settled()` wartet fest 60 ms; auf einem langsamen Läufer steht die Zustellung dann noch auf „running“. Besser mit `vi.waitFor` auf „canceled“ warten. Bitte nicht im Stapel ändern, der Test kommt aus #369.
 
-## Zweiter Wackler, gehört vermutlich auch nach #369 (28.12.2026)
+## Zweiter Wackler: Testhelfer schreibt die Einstellungen nicht in einem Zug (28.12.2026)
 
-`erweiterung-abgestuerzt.e2e.mjs` fiel in #372 (`6191da97cc`), einzeln grün: 28-mal `setting-values.read: corrupt` binnen 20 ms. Vermutung, nicht nachgestellt: `writeSettingsFile` in `tests/e2e/support/start-state.mjs` schreibt `setting-values.json` direkt, während die App läuft; liest sie in diesem Moment, ist die Datei halb leer. Abhilfe wäre: in eine Nachbardatei schreiben und umbenennen. Am Code der Einstellungen hat der Push nichts geändert. Die Integration hat den Lauf neu gestartet; kommt es wieder, bitte zuerst die App selbst prüfen.
+`setting-values.read: corrupt (28×)` fiel in #372 zweimal: `6191da97cc` (`erweiterung-abgestuerzt`) und `4b74a6c71c` (`mcp-endpunkt-endet-mit-der-app`), beide einzeln grün. Beide Fälle rufen `writeSettingsFile` (`tests/e2e/support/start-state.mjs:115`) bei laufender App auf; `writeFile` leert die Datei zuerst, und die App liest sie womöglich leer. Die App selbst schreibt über einen Entwurf und `renameSync` (`json-file.ts:75`), dort ist nichts zu ändern. **Abhilfe:** im Helfer ebenso Nachbardatei schreiben und umbenennen. Gehört nach #369, die Integration hat den Nutzer gefragt.
 
-## An die Umsetzung: #372 ist auf `c4d8225879` rot, echter Fehler (28.12.2026, 03:15 Uhr)
-
-Typprüfung: `src/main/app/probe-chat.ts:127` liefert noch `{ pulls, red }`, seit 316 heißt es `{ pulls, others }`. Es ist der einzige gemeldete Fehler. `6191da97cc` ist grün.
+**An die Umsetzung:** Bei genau dieser Meldung genügt es, die gescheiterten Teile neu zu starten.
 
 ## Fragen an den Nutzer
 
