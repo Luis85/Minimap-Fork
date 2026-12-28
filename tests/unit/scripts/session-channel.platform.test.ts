@@ -93,6 +93,22 @@ describe('einrichten', () => {
     expect(git(join(root, 'leitung'), 'show', 'FETCH_HEAD:app.txt')).toBe('eins')
   })
 
+  it('nimmt eine weitere Rolle auf, und keine geht dabei verloren', async () => {
+    await setUp()
+    const file = join(root, 'rollen.json')
+    const extend = (rollen: unknown) => {
+      writeFileSync(file, JSON.stringify({ vorhaben: 'Umbau Kasse', rollen }))
+      return run(join(root, 'leitung'), SCRIPT, 'erweitern', '--repo', repo, '--branch', BRANCH, '--rollen', file)
+    }
+    const guest = { id: 'gast', name: 'Gast', aufgabe: 'Leitet nebenan.' }
+    expect(await extend([...roles.slice(0, 2), guest])).toMatchObject({
+      code: 2,
+      err: expect.stringContaining('codex-2')
+    })
+    expect((await extend([...roles, guest])).out).toContain('- `gast`: Gast. Leitet nebenan.')
+    expect((await enter('gast')).first).toMatchObject({ code: 0, err: '' })
+  })
+
   it('verlangt genau eine Leitung', async () => {
     expect(await setUp(roles.slice(1))).toMatchObject({ code: 2, err: expect.stringContaining('Genau eine Rolle') })
   })

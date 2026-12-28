@@ -63,5 +63,6 @@ Done when: every role has a status. Name the missing ones to the user after a wh
 
 ## 4. Change
 
-- **New role:** there is no command for it. Read `kanal/kanal.json` from the branch, add the role, extend the list in `REGELN.md` and `PROMPT.md`, commit on top of the branch, push without force, and give the prompt to the new session.
+- **New role:** take `kanal/kanal.json` from the branch, add the role to its `rollen`, and run `C erweitern --repo … --branch … --rollen <file>`. It renews rules, prompt and command on the branch and refuses to drop a role. Give the prompt to the new session; tell the others with a message.
+- **A neighbouring team** with its own lead gets one role, held by that lead. Its sentence says that it takes no assignments here, and its prompt gets one more paragraph on what the two teams hand each other.
 - **End:** ask every role for its last status, tell the user what is still open, leave the branch in place.
