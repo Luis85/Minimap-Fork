@@ -28,7 +28,7 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 | Pull Request | Lieferant | Zuletzt übertragen | Wartet |
 | --- | --- | --- | --- |
-| #369 | Cloud, `pr-369/uebertrag` | `144f46ff5b` (Ja des Nutzers, 28.12.2026) | keine. Neue Lieferungen müssen auf `144f46ff5b` aufbauen. Mit #372 30 Dateien im Konflikt, mit #357 keine |
+| #369 | Cloud, `pr-369/uebertrag` | `144f46ff5b` (28.12.2026) | `5cb9607a57`, baut darauf auf, im Fork „CI grün“ samt Coverage und Windows; wartet auf das Ja des Nutzers. Danach Konflikte: #357 3 Dateien, #372 11, #406 1, `main` keine |
 | #386 | Cloud, `pr-386/uebertrag` | `223eac8ce7` | keine. #386 steht jetzt auf `0ae34077b9`; neue Lieferungen müssen darauf aufbauen |
 
 **Keine Einzelübertragung nach #369** (Absprache der Projektleitung mit der Cloud, 28.12.2026): Der Board-Teil von `f6e16728a0` kommt mit #369, der Akten-Teil kommt mit #372. `a1c8d6292c` (154) kommt nun doch mit der nächsten Cloud-Lieferung (Projektleitung, 13:59 Uhr). Nach jedem Übertrag und jeder eigenen Änderung an #369 oder #357 nennt die Integration hier den Commit, die Projektleitung meldet ihn der Cloud.
