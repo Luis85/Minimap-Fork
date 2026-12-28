@@ -178,6 +178,7 @@ export function composeSurface(
         updates.schedule()
       },
       menuParts: {
+        updates,
         ...{ menus: parts.menus, platform, appFiles, settings, opener, broadcast, diagnostics, host: system },
         ...{ windows, registry, language, claudeReady, log, claudeCalls: core.claudeCalls, events: localEvents }
       }
