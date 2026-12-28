@@ -26,13 +26,13 @@ import { nativeAllowances } from './native-allowance'
 import { nativeCompactions } from './native-compactions'
 
 type Conversation = NativeEntry['conversation']
-type Save = (later?: boolean, entry?: NativeEntry) => NativeReply<true>
+type Save = (later?: boolean, entry?: NativeEntry, own?: NativeEntry) => NativeReply<true>
 
 export type NativeConversation = ReturnType<typeof createNativeConversation>
 export function createNativeConversation(
   entry: NativeEntry,
   provider: NativeAgentProvider,
-  save: Save,
+  store: Save,
   folders: NativeFolders,
   changed: (root: NativeEntry['environment']) => void,
   ownership: SessionOwnership,
@@ -43,6 +43,8 @@ export function createNativeConversation(
   sessions?: Pick<SessionEventSource, 'watchNative'>
 ) {
   const { allowed, denied } = conversationAccess(entry, access)
+  /** Hier ändert sich nur dieser Eintrag; die anderen Chats muss niemand neu schreiben. */
+  const save: Save = (later, item) => store(later, item, entry)
   const events = nativeEvents(entry, sessions)
   const { subscribe, replay, refresh } = events
   const inspection = createReview(entry.cwd, contextFiles)

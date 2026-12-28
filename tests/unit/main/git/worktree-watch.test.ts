@@ -77,15 +77,16 @@ describe('watchWorktrees', () => {
       status: CLEAN,
       countCommits: gitOutput('0\n')
     })
-    const { status } = cli
-    cli.status = async (folder, ...rest) => {
+    const files = folders('/repo', one, two)
+    const { kind } = files
+    files.kind = async (folder) => {
       if (folder === one) looks++
       if (folder === slow) await new Promise((done) => setTimeout(done, 15))
-      return status(folder, ...rest)
+      return kind(folder)
     }
     const { shown } = await firstShown({
       cli,
-      files: folders('/repo', one, two),
+      files,
       times: { checkMs: 1, recheckMs: 60_000 }
     })
     slow = two

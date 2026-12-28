@@ -1,20 +1,20 @@
 import { expect, it } from 'vitest'
-import { ciOf, durationWord, stateWords } from '@src/renderer/src/phone/pulls/pull-words'
+import { ciOf, durationWord, pullStatus, stateWords } from '@src/renderer/src/phone/pulls/pull-words'
 import { remote } from '@src/shared/i18n/de/remote'
 import { pullRequests } from '@src/shared/i18n/de/pull-requests'
 
-const row = { stage: 'design', draft: true, number: 3, blocked: false, blockers: [] } as const
-const words = (part: Partial<Parameters<typeof stateWords>[0]>) =>
-  stateWords({ ...row, blockers: [], ...part }, pullRequests, remote.pulls).map(({ text }) => text)
-
-it('nennt Stufe, Entwurf, CI und Blocker als Wort und lässt Unbekanntes weg', () => {
-  expect(words({})).toEqual([pullRequests.stages.design, pullRequests.draft])
-  expect(words({ stage: null, draft: false, ci: 'pending' })).toEqual([pullRequests.open, 'CI läuft'])
-  expect(words({ ci: 'failed', blocked: true, blockers: ['#9', '#10'] }).slice(2)).toEqual([
-    'CI rot',
-    'Blockiert durch #9, #10'
-  ])
-  expect(words({ blocked: true }).at(-1)).toBe('Blockiert')
+it('nennt im Kopf Schaden und CI als Wort und lässt Unbekanntes weg', () => {
+  const words = (pull: Parameters<typeof stateWords>[0]) =>
+    stateWords(pull, pullRequests, remote.pulls.ci).map(({ text }) => text)
+  expect(words({})).toEqual([])
+  expect(words({ ci: 'pending' })).toEqual(['Prüfungen laufen'])
+  expect(words({ ci: 'failed', damage: 'unread' })).toEqual([pullRequests.damage.short, 'Prüfung fehlgeschlagen'])
+})
+it('nennt den Status, auch wenn die Akte unlesbar ist', () => {
+  expect(pullStatus({ number: 3, draft: true })).toBe('draft')
+  expect(pullStatus({ number: 3, draft: false, damage: 'unread' })).toBe('open')
+  expect(pullStatus({ draft: true })).toBe('unpublished')
+  expect(pullStatus({ draft: true, damage: 'unread' })).toBe('unknown')
 })
 it('nennt CI nur grün, wenn keine Prüfung offen, abgebrochen oder unbekannt ist', () => {
   const ci = (...states: ('passed' | 'failed' | 'running' | 'skipped' | 'cancelled' | 'unknown')[]) =>

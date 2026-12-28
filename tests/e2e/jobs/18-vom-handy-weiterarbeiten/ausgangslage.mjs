@@ -14,6 +14,7 @@ const certificates = join(e2eRoot, 'remote-control')
 /** Was die Fälle im Profil hinterlassen. */
 const leftovers = [
   'konten-native-sessions.json',
+  'konten-native-sessions-tail.json',
   'konten-layouts.json',
   'session-accounts.json',
   'open-projects.json',

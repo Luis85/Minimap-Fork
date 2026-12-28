@@ -43,11 +43,21 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
   - Prüfung: critical · Komponententest mit altem Stand
 - [ ] Bei 320 px bleibt der Titel auch auf der tiefsten Ebene lesbar; ab der fünften Ebene wächst der Einzug nicht weiter.
   - Prüfung: standard · Test im Browser · Nutzer
-- [ ] Der Reiter „Features“ erscheint erst, wenn es seine Ansicht gibt.
+- [ ] Der Pill-Knopf zum Wechsel zwischen „Arbeit“ und „Features“ erscheint erst mit der Ansicht „Features“ (325). Eine eigene Reiterzeile gibt es nicht.
   - Prüfung: standard · Komponententest
+- [ ] Oben rechts im Kopf steht links neben Abgleichen und Idee der Symbol-Knopf „Alles zuklappen“. Danach stehen nur die obersten Einträge da; ein zweiter Tipp stellt den Stand davor wieder her. Jede Ansicht hat ihren eigenen Stand.
+  - Prüfung: standard · Komponententest · Nutzer
+- [ ] In gefilterten Listen ohne Baum ist dieser Knopf gesperrt, behält aber seinen Platz. Kein Knopf im Kopf bewegt sich, auch bei 320 px und mit dem Hinweis auf andere Projekte.
+  - Prüfung: standard · Test im Browser
+- [ ] Die gewählte Sortierung heißt im Knopf kurz „Aktivität“, „Eigene“ oder „Aufbau“. Alle Knöpfe über der Liste passen bei 390 px nebeneinander, auch mit dem Pill-Knopf.
+  - Prüfung: standard · Test im Browser · Nutzer
 
 ## Comments
 
 - 27.12.2026, Feedback: Neue Pull Requests oben ist eine Annahme aus dem Konzept. Der eigene Baum ist reine Ordnung und nicht der Stapel aus #385.
 - 27.12.2026, Feedback: Unterordnen kommt mit 318; ohne 318 lässt sich der Baum nur anzeigen. Beide gehören in denselben Schritt.
 - 27.12.2026, Projektleitung: Freigegeben für Etappe 3 (#387), gebaut nach 313 und Etappe 2. Zuklappen und Ziehen kommen aus Etappe 1 (286, 281) und werden hier wiederverwendet.
+- 27.12.2026, Projektleitung: Vorgezogen: Der Nutzer will das neue Backlog vor dem Chatbaum. Gebaut von der Umsetzung direkt in #372, nach 313 und 312; Etappe 2 ist keine Bedingung mehr. **Zuklappen baut dieses Ticket selbst,** als Teil der gemeinsamen Liste ohne Wissen über Pull Requests; 286 nutzt es später.
+- 27.12.2026, Feedback: **Nach der Freigabe geändert** (erweitertes Konzept, FB-118): Pill-Knopf statt Reiter, dazu „Alles zuklappen“ und kurze Namen der Sortierung.
+- 27.12.2026, Projektleitung: Die Änderung nach FB-118 ist freigegeben.
+- 28.12.2026, Umsetzung: Gebaut, geht zusammen mit 318 hinaus. Bild: `bilder/317-baum.png`. Die Liste (`tree-list.ts`, `TreeList.vue`) weiß nichts über Pull Requests; am Rechner liegt die Ordnung je Projekt in `pull-order.json`.

@@ -1,9 +1,8 @@
 // Ein Chat vom Handy, in dem der Agent eine Seite veröffentlicht (Job 18, Use Cases 6 und 7). Den Eintrag schreibt hier die
 // Datei des Speichers, dafür startet die App neu; die Handyseite lädt dabei nicht neu.
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { writeDecisions } from '../../support/decisions.mjs'
-import { byRole, e2eRoot, expect } from '../../support/harness.mjs'
+import { byRole, expect } from '../../support/harness.mjs'
+import { nativeChats } from '../../support/native-chats.mjs'
 import { allowStarts, environment, pairPhone, panel, shareComputer } from './ausgangslage.mjs'
 
 export const order = 'Berichte mir den Stand.'
@@ -28,8 +27,8 @@ export async function changeWhileClosed(restartAndOpenProject, port, change) {
   await restartAndOpenProject({
     env: { ...environment.env, MINIMAP_E2E_REMOTE_PORT: port },
     whileClosed: async () => {
-      const text = await readFile(join(e2eRoot, 'profile', 'konten-native-sessions.json'), 'utf8')
-      await change(/"sessionId":\s*"([^"]+)"/.exec(text)?.[1] ?? '')
+      const [chat] = await nativeChats('konten-')
+      await change(chat?.conversation.snapshot.sessionId ?? '')
     }
   })
 }

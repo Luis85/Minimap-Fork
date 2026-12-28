@@ -8,8 +8,10 @@ import type { ImplOf } from '@src/shared/capabilities'
 import type { PrGlance, PrView } from '@src/shared/pull-request-view'
 import { remotePullAnswer, remotePullList } from '@src/shared/remote/pulls'
 import { phoneNames } from '@src/main/device-sessions/phone-ids'
+import { jsonPullOrder } from '@src/main/adapters/app-data/pull-order'
 import { remotePulls } from '@src/main/device-sessions/pulls'
 import * as v from 'valibot'
+import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeClock } from '@tests/fakes/clock'
 import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 import { pairedDevice } from '../adapters/remote-control/paired-device'
@@ -58,19 +60,21 @@ function computer() {
   const asked = vi.fn<Handover['asked']>(async () => ({ reason: 'github' }))
   const renewed = vi.fn<Parts['renewed']>(async () => undefined)
   const handToAutopilot = vi.fn<Parts['handToAutopilot']>(async (_target, work) => work())
-  const worked = vi.fn<Parts['worked']>(async () => false)
+  const chatsOn = vi.fn<Parts['chatsOn']>(async () => new Map())
+  const own = jsonPullOrder(memoryAppData().appData)
   const pulls = remotePulls({
     source: () => (state.on ? { list, read, refresh } : undefined),
     handover: () => (state.on ? { hand, asked } : undefined),
     renewed,
     handToAutopilot,
-    worked,
+    chatsOn,
+    own,
     current: () => state.current,
     now: clock.now,
     nameOf: phoneNames('schluessel'),
     remote: { openProjects: () => [...open], isOpen: (path) => open.some((project) => project.path === path) }
   })
-  return { pulls, open, state, clock, list, read, refresh, hand, renewed, handToAutopilot, worked }
+  return { pulls, open, state, clock, list, read, refresh, hand, renewed, handToAutopilot, chatsOn }
 }
 
 describe('im Hauptprozess', () => {
@@ -88,22 +92,32 @@ describe('im Hauptprozess', () => {
     expect(JSON.stringify({ rows, projects })).not.toMatch(/"\/|updatedAt/)
   })
 
-  it('zählt rote CI als wartend, bis jemand daran arbeitet, und fragt nur dafür nach', async () => {
-    const { pulls, list, worked } = computer()
+  it('zählt nach derselben Regel wie die Zeilen und nennt den Chat, der daran arbeitet', async () => {
+    const { pulls, list, chatsOn } = computer()
     const items = [
       glance('rot', { ci: 'failed' }),
       glance('grün', { ci: 'passed' }),
+      glance('konflikt', { conflict: true }),
       glance('fragt', { ci: 'failed', handover: 'question' }),
       glance('beim Autopiloten', { ci: 'failed', handover: 'running' })
     ]
     list.mockResolvedValue({ value: { project: 'shop', items, syncedAt: 1 } })
     const { rows } = await pulls.list()
     const idOf = (title: string) => rows.find((row) => row.title === title)!.id
-    expect(await pulls.waiting()).toEqual({ pulls: [idOf('fragt')], red: [idOf('rot')] })
-    expect(new Set(worked.mock.calls.map(([{ pull }]) => pull))).toEqual(new Set(['rot']))
-    worked.mockResolvedValue(true)
-    expect(await pulls.waiting()).toEqual({ pulls: [idOf('fragt')], red: [] })
-    expect((await pulls.list()).rows.filter((row) => row.worked).map(({ title }) => title)).toEqual(['rot'])
+    expect(await pulls.waiting()).toEqual({ pulls: [idOf('fragt')], others: [idOf('rot'), idOf('konflikt')] })
+    chatsOn.mockResolvedValue(
+      new Map([
+        ['rot', 'running'],
+        ['grün', 'waiting']
+      ])
+    )
+    expect(await pulls.waiting()).toEqual({ pulls: [idOf('fragt')], others: [idOf('grün'), idOf('konflikt')] })
+    expect((await pulls.list()).rows.flatMap(({ title, chat }) => (chat ? [[title, chat]] : []))).toEqual([
+      ['rot', 'running'],
+      ['grün', 'waiting']
+    ])
+    chatsOn.mockRejectedValue(new Error('weg'))
+    expect((await pulls.list()).rows).toHaveLength(5)
   })
 
   it('liest für die Liste keine Einzelheiten und fragt gleichzeitige Leser nur einmal', async () => {
@@ -121,7 +135,7 @@ describe('im Hauptprozess', () => {
     list.mockResolvedValue({ value: { project: 'shop', items, syncedAt: 400_000 } })
     const [asking] = (await pulls.list()).rows
     refresh.mockClear()
-    expect(await pulls.waiting()).toEqual({ pulls: [asking!.id], red: [] })
+    expect(await pulls.waiting()).toEqual({ pulls: [asking!.id], others: [] })
     clock.advance(4 * 60_000)
     await pulls.waiting()
     expect(refresh).not.toHaveBeenCalled()
@@ -376,7 +390,7 @@ describe('über den Server', () => {
     let changed = () => {}
     const chat = fakeRemoteChat({
       id: 'profil',
-      pulls: { ...parts.pulls, sessions: async () => undefined },
+      pulls: { ...parts.pulls, sessions: async () => undefined, arrange: async () => ({}) },
       watch: (_id, listener) => {
         changed = listener
         return { dispose: () => {} }

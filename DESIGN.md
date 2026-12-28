@@ -37,6 +37,7 @@ colors:
   stage-orchid: "#e3a8d5"
   stage-moss: "#b4cb8e"
   stage-stone: "#c0b5aa"
+  stage-sky: "#9dbdf5"
   backdrop: "#0a0d13b8"
 typography:
   display:

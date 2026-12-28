@@ -17,6 +17,7 @@ import {
   storePulls
 } from '../pulls-store'
 import { useConnection } from './use-connection'
+import { usePullOrder } from './use-pull-order'
 import { useReturn } from './use-return'
 
 /** Der Rechner gleicht dabei höchstens alle 25 Sekunden ab: Eine Änderung auf GitHub steht so binnen einer Minute da. */
@@ -47,7 +48,7 @@ export function usePulls(wanted: () => boolean) {
       const newer = checked.get(row.id)
       return newer && newer.at > (synced.get(row.project) ?? -Infinity) ? { ...row, ci: newer.ci } : row
     })
-    return { ...read, rows }
+    return { ...read, rows: order.withPlaces(rows) }
   })
   /** Die Zeilen, wie der Rechner sie zuletzt schickte; sie ändern sich nur mit einer neuen Antwort. */
   const read = () => answer.value?.list.rows
@@ -73,6 +74,17 @@ export function usePulls(wanted: () => boolean) {
     clearTimeout(next)
     return (running ??= load())
   }
+
+  const order = usePullOrder(
+    send,
+    read,
+    () => running,
+    (arranged) => {
+      const now = answer.value
+      if (now && arranged) answer.value = { ...now, list: { ...now.list, rows: arranged(now.list.rows) } }
+      if (active()) void refresh()
+    }
+  )
 
   /** Jemand will den neuesten Stand jetzt. */
   const syncing = ref(false)
@@ -109,6 +121,7 @@ export function usePulls(wanted: () => boolean) {
   function reset(): void {
     answer.value = undefined
     checked.clear()
+    order.forget()
     forgetPulls()
   }
   /** Das Gerät ist abgemeldet: Auch die Wahl des Filters ist weg. */
@@ -121,5 +134,5 @@ export function usePulls(wanted: () => boolean) {
     filter.value = next
     storeFilter(next)
   }
-  return { list, filter, choose, read, failed, refresh, syncing, sync, noteCi, reset, forget }
+  return { list, filter, choose, read, failed, refresh, syncing, sync, arrange: order.arrange, noteCi, reset, forget }
 }

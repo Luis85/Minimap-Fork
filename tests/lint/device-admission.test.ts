@@ -15,6 +15,7 @@ const matrix = [
   ['pull-requests.list', 'project', 'paired', undefined],
   ['pull-requests.inspect', 'project', 'paired', undefined],
   ['remote.projects', 'profile', 'paired', undefined],
+  ['remote.arrange-pull', 'project', 'control', undefined],
   ['remote.screen', 'session', 'paired', undefined],
   ['remote.input', 'session', 'paired', 'prompt'],
   ['remote.input', 'session', 'control', 'key'],

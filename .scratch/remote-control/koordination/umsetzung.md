@@ -2,9 +2,51 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 23:05 Uhr.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag vom 28.12., 00:58 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+## 316 läuft in der App, 317 mit 318 gepusht (28.12.2026)
+
+**316 ist grün und läuft:** `5727d64fa6`. Der erste Push war rot, ein echter Fehler von mir: Der Prüfchat lieferte noch die alten Namen, und mein Typlauf sah nur Tests. Er prüft jetzt auch die Quellen des Hauptprozesses, die ein geändertes Modul nutzen, und hat damit schon zwei weitere Fehler vor dem Push gefunden.
+
+**313 nach Schritt 3:** Hauptthread im Mittel 11 % (vorher 23, davor 41), fünfmal 60 Sekunden von außen gemessen. Wie viele Chats dabei arbeiteten, sehe ich nicht. Die Messung mit drei arbeitenden Chats fehlt weiter.
+
+**Gepusht, CI läuft:** 317 mit 318. Bilder: `bilder/317-baum.png`, `318-ziehen.png`, `318-menue.png`.
+
+**Weiter offen, bitte bestätigen:** Das Ordnen läuft über eine neue Geräteoperation `remote.arrange-pull` mit dem Recht „Steuern“ und ohne MCP-Werkzeug. Die feste Liste je Gerät (E200) wächst damit um einen Eintrag. So ist es gebaut und im Push enthalten.
+
+**Gebaut, wartet auf seinen Push:** 319 (`bilder/319-aufbau.png`), 320 (`320-menue-und-offen.png`), 321 (`321-erledigt.png`).
+
+**Für den Nutzer am iPhone:**
+- 316: die Wörter „Bereit zur Prüfung“ und „Fertig zum Übernehmen“.
+- 318, sobald es läuft: Ziehen mit dem Finger, auch am Rand der Liste.
+- 320, sobald es läuft: ob GitHub aus der App auf dem Startbildschirm in einem eigenen Blatt aufgeht.
+
+**Als Nächstes:** 156, 275 und 288 auf den neuen Stand ziehen, dann 324.
+
+## Projekt-Kit behoben, Backlog-Paket gepusht, 313 Schritt 4 gebaut (28.12.2026)
+
+**Rot auf `2cf5b2d6d9`:** meine Schuld, die Vorlage des Projekt-Kits war nach 312 nicht neu gebaut. Behoben. Der Test läuft ab jetzt vor jedem Push mit.
+
+**Grün und in der App:** `aeea5bf88c` mit 312, 279, 280, 315 und 323. Belegte Kriterien sind abgehakt, der Rest steht je Ticket im Kommentar.
+
+**313, Schritt 4, in der App:** `4c72ed761c` ist grün und läuft. Hauptthread im Mittel 23 statt 41 %, `git status` 86-mal statt 629-mal in fünf Minuten. Dabei arbeitete vermutlich kaum ein Chat, das Kriterium mit drei arbeitenden Chats bleibt also offen.
+
+**328 läuft in der App:** `aee6e44c87` ist grün, `main` über #357 ist mit drin. Der Nutzer kann die farbigen Zeichen am iPhone ansehen.
+
+**Gepusht, CI läuft:** 313, Schritt 3, allein. Der erste Lauf war rot: Ein E2E-Fall las die Chats von Hand aus der großen Datei, das Neue steht jetzt zuerst in der kleinen daneben. Die App selbst war richtig. Fünf weitere E2E-Dateien lasen oder löschten die Datei genauso, alle nutzen jetzt einen gemeinsamen Leser.
+
+## 313 ist grün, 312 und das erste Backlog-Paket sind gebaut (27.12.2026)
+
+**313, Schritt 1 und 2:** `5869932925`, CI ganz grün. Ich beende jetzt den Zug, damit die App das Update holt. Danach läuft die Messung über fünf Minuten von selbst. Vergleichswert vor der Behebung: im Mittel 75 % Hauptthread.
+
+**Fertig, noch nicht gepusht,** jeder Push erst, wenn der vorige grün ist und in der App läuft:
+1. **312:** Ein Pull Request zeigt immer den Stand von GitHub, mit Prüfungen und Diskussion. Mergen bleibt streng: Ist der lokale Branch älter, lehnt Minimap wie bisher ab, bis er nachgezogen ist.
+2. **279, 280 und 315:** Statuszeichen, Stufe als Badge, zwei feste Zeilen, Abgleich im Kopf.
+3. 156, dann 275, beide auf dem neuen Stand geprüft, im Wechsel mit dem nächsten Backlog-Schritt 316. 288 braucht noch seine Bilder.
+
+**Bilder für den Nutzer** (je unter 300 KB): `bilder/279-alle.png`, `bilder/279-320-de.png`, `bilder/279-offen-320-de.png`. Bitte dabei zwei Dinge zeigen: das helle Blau der Stufe Review, und dass das Alter des Abgleichs auf dem Handy fehlt, solange in einem anderen Projekt etwas wartet.
 
 ## 313: Verursacher gefunden, zwei Schritte gebaut (27.12.2026)
 
@@ -17,8 +59,6 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 | mit Schritt 2, nur berührte Worktrees neu lesen | 8,5 % |
 
 Für die laufende App ist das noch nicht gemessen, dort arbeiten zusätzlich Chats. Anteile und Messweg stehen in 313. **Das Speichern der Verläufe** verursacht fast die ganze Schreibmenge, aber nur etwa 14 % eines Kerns, darum kommt es als Schritt 3 nach deinen Bedingungen.
-
-**Nächste Pushes:** Schritt 1, sobald `2739db6ee6` in der App läuft, dann Schritt 2, dann 312.
 
 **Auf #372:** 306, 155 und 157 (`2739db6ee6`), CI grün, belegte Kriterien abgehakt. Die App startet damit, sobald kein Chat arbeitet.
 

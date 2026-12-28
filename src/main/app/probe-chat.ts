@@ -124,7 +124,7 @@ export async function probeChat(current: () => boolean, t: ReturnType<typeof rem
             project: () => undefined,
             combine: () => ({ rows: [], branches: [], projects: [] })
           }),
-          waiting: async () => ({ pulls: [], red: [] }),
+          waiting: async () => ({ pulls: [], others: [] }),
           sync: async () => ({}),
           readAtOnce: async () => undefined,
           hand: async () => ({ reason: 'missing' })

@@ -59,6 +59,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   gone: 'nicht mehr verfügbar',
   closed: 'Projekt geschlossen',
   unsuited: 'Eingabe nicht möglich',
+  within: 'Steht bereits darunter',
   command: 'würde einen Befehl ausführen',
   busy: 'beschäftigt',
   'wrong-account': 'anderes Konto',

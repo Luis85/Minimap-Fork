@@ -18,9 +18,16 @@ afterEach(() => close?.())
  * Startet den Beobachter mit Wächter, Abfrage-Takt eine Minute: Jeder weitere
  * Blick kam vom Wächter. `hold` hält jeden Blick an seinem Anfang auf.
  */
-async function started(listWorktrees: GitRun, paths = ['/repo', '/repo/.git'], hold = async () => undefined) {
+async function started(
+  listWorktrees: GitRun,
+  paths = ['/repo', '/repo/.git'],
+  hold = async () => undefined,
+  names: Record<string, string> = {}
+) {
   const cli = fakeGitCli({ version: VERSION, head: HEAD, listWorktrees, status: CLEAN })
   const files = folders(...paths, '/repo.worktrees/a')
+  for (const [path, name] of Object.entries(names))
+    files.starts[`${path}/.git`] = { text: `gitdir: /repo/.git/worktrees/${name}\n`, truncated: false }
   const kind = files.kind
   files.kind = async (path) => {
     if (path === '/repo') await hold()
@@ -43,7 +50,7 @@ async function started(listWorktrees: GitRun, paths = ['/repo', '/repo/.git'], h
 }
 
 describe('Der Wächter über das Reflog (worktree-management/21)', () => {
-  it('beobachtet HEAD und Reflog von Hauptordner und Worktrees, nicht Index, Objekte, Refs und Sperren', async () => {
+  it('beobachtet HEAD und Reflog von Hauptordner und Worktrees, dazu den Index der Worktrees, nicht Objekte, Refs und Sperren', async () => {
     const { watcher } = await started(listing([]))
     const rule = watcher.at('/repo/.git')!.rule
     const keeps = (path: string) => ruleKeeps(rule, path.split('/'))
@@ -55,7 +62,8 @@ describe('Der Wächter über das Reflog (worktree-management/21)', () => {
     expect(keeps('index.lock')).toBe(false)
     expect(keeps('objects/ab/cdef')).toBe(false)
     expect(keeps('refs/heads/main')).toBe(false)
-    expect(keeps('worktrees/a/index')).toBe(false)
+    expect(keeps('worktrees/a/index')).toBe(true)
+    expect(keeps('worktrees/a/index.lock')).toBe(false)
     expect(keeps('worktrees/a/HEAD.lock')).toBe(false)
     expect(keeps('logs/refs/heads/main')).toBe(false)
   })
@@ -69,6 +77,45 @@ describe('Der Wächter über das Reflog (worktree-management/21)', () => {
     await vi.waitFor(() => expect(commands(cli, 'listWorktrees')).toBe(before + 1))
     reflog!.rescan()
     await vi.waitFor(() => expect(commands(cli, 'listWorktrees')).toBe(before + 2))
+  })
+
+  it('nach dem Status fragt er nur im Worktree, in dem sich etwas bewegte (remote-control/313)', async () => {
+    const [one, two] = ['/repo.worktrees/a', '/repo.worktrees/b']
+    const { cli, watcher, watch } = await started(
+      listing([
+        { path: one, branch: 'minimap/a' },
+        { path: two, branch: 'minimap/b' }
+      ]),
+      ['/repo', '/repo/.git', two],
+      undefined,
+      { [one]: 'erster', [two]: 'zweiter' }
+    )
+    const reflog = watcher.at('/repo/.git')!
+    /** Die Worktrees, in denen `act` ein `git status` auslöst. */
+    const asked = async (act: () => void, looks = 1) => {
+      const [looked, before] = [commands(cli, 'listWorktrees'), cli.statusCalls.length]
+      act()
+      await vi.waitFor(() => expect(commands(cli, 'listWorktrees')).toBe(looked + looks))
+      await settle(5)
+      return cli.statusCalls.slice(before)
+    }
+    expect(await asked(() => reflog.touch('logs/HEAD'))).toEqual([])
+    expect(await asked(() => reflog.touch('worktrees/zweiter/logs/HEAD'))).toEqual([two])
+    expect(await asked(() => watch.now([`${one}/src`]))).toEqual([one, two])
+    expect(await asked(() => reflog.rescan())).toEqual([one, two])
+  })
+
+  it('ein neuer Index zieht keinen Blick vor, der nächste fragt dort nach', async () => {
+    const path = '/repo.worktrees/a'
+    const { cli, watcher, watch } = await started(listing([{ path, branch: 'minimap/a' }]), undefined, undefined, {
+      [path]: 'a'
+    })
+    const [looks, statuses] = [commands(cli, 'listWorktrees'), cli.statusCalls.length]
+    watcher.at('/repo/.git')!.touch('worktrees/a/index')
+    await settle(5)
+    expect(commands(cli, 'listWorktrees')).toBe(looks)
+    watch.now([])
+    await vi.waitFor(() => expect(cli.statusCalls).toHaveLength(statuses + 1))
   })
 
   it('Meldungen während eines Blicks ergeben genau einen weiteren', async () => {

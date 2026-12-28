@@ -48,6 +48,7 @@ export interface Profile {
   sessionFavorites: SessionFavorites
   chatGroups: ChatGroups
   chatOrder: import('./chat-order').ChatOrder
+  pullOrder: import('./pull-order').PullOrder
   heldMessages: import('./held-messages').HeldMessages
   phoneKey: import('./phone-key').PhoneKey
   chatWakes: import('./chat-wakes').ChatWakes

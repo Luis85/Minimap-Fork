@@ -7,13 +7,15 @@ import { useRowFocus } from '../../composables/use-view-focus'
 const { row = '' } = defineProps<{
   title: string
   icon?: Component
+  /** Titel und Angaben haben je genau eine Zeile; Vorleser hören sie ganz. */
+  single?: boolean
   /** Ohne Pfeil: Daneben steht noch etwas. */
   plain?: boolean
   /** Die Kennung, mit der die geöffnete Ansicht hierher zurückkehrt. */
   row?: string
 }>()
-/** Höchstens drei Angaben, zuerst der Stand. */
-const slots = defineSlots<{ default?(): unknown }>()
+/** `default`: höchstens drei Angaben, zuerst der Stand. `mark`: ein eigenes Zeichen statt `icon`. `note`: eine Zeile darunter. */
+const slots = defineSlots<{ default?(): unknown; mark?(): unknown; note?(): unknown }>()
 useRowFocus(useTemplateRef('button'), () => row)
 </script>
 
@@ -24,17 +26,23 @@ useRowFocus(useTemplateRef('button'), () => row)
     data-slot="row"
     class="flex min-h-14 w-full min-w-0 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left focus-visible:-outline-offset-2 disabled:cursor-default disabled:opacity-60"
   >
-    <component :is="icon" v-if="icon" class="size-5 flex-none text-muted" aria-hidden="true" />
+    <span v-if="slots.mark" class="mt-px flex-none self-start"><slot name="mark" /></span>
+    <component :is="icon" v-else-if="icon" class="size-5 flex-none text-muted" aria-hidden="true" />
     <span class="min-w-0 flex-1">
-      <span data-slot="row-title" class="line-clamp-2 text-[15px] leading-snug font-semibold wrap-anywhere">{{
-        title
-      }}</span>
+      <span
+        data-slot="row-title"
+        class="text-[15px] leading-snug font-semibold"
+        :class="single ? 'block truncate' : 'line-clamp-2 wrap-anywhere'"
+        >{{ title }}</span
+      >
       <span
         v-if="slots.default"
         data-slot="row-meta"
-        class="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-sm text-muted"
+        class="mt-0.5 flex items-center gap-x-2.5 gap-y-0.5 text-sm text-muted"
+        :class="{ 'flex-wrap': !single }"
         ><slot
       /></span>
+      <slot name="note" />
     </span>
     <ChevronRight v-if="!plain" class="size-5 flex-none text-dimmed" aria-hidden="true" />
   </button>

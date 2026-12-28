@@ -16,13 +16,13 @@ import { useHandover } from '../../composables/use-handover'
 import { usePull } from '../../composables/use-pull'
 import { usePullSessions } from '../../composables/use-pull-sessions'
 import { useRemoteText } from '../../composables/use-remote-text'
-import { ciOf, failedNames, missingParts, pullNumber, pullTabWord, stateWords } from '../../pulls/pull-words'
+import { ciOf, failedNames, missingParts, pullTabWord } from '../../pulls/pull-words'
 import type { PullTab } from '../../route'
-import AgeWord from '../ui/AgeWord.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import MapButton from '../sessions/MapButton.vue'
 import SessionStart from '../start/SessionStart.vue'
 import PullDock from './PullDock.vue'
+import PullHead from './PullHead.vue'
 import PullNow from './PullNow.vue'
 import PullPanel from './PullPanel.vue'
 import PullTabs from './PullTabs.vue'
@@ -31,7 +31,6 @@ import ScreenDock from '../frame/ScreenDock.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
-import StateWord from '../ui/StateWord.vue'
 
 const props = defineProps<{
   /** Die Zeile der Liste; sie steht da, bis die Einzelheiten geladen sind, und auch ohne sie. */
@@ -138,12 +137,6 @@ const { fix, suggestFix } = useCheckFix({
   toPull: (text) => emit('suggest', text)
 })
 const locked = computed(() => handing.value || !online.value || working.value || props.starting)
-/** Die CI zuerst: Auf schmalem Schirm fällt das Letzte weg. Was ihn blockiert, steht in der Übersicht. */
-const states = computed(() => {
-  const ci = checked.value ?? row.value.ci
-  const shown = { ...row.value, ...(ci && { ci }), blocked: false }
-  return stateWords(shown, messages.value.pullRequests, t.value.pulls).toSorted((a, b) => +!!b.look - +!!a.look)
-})
 const unread = computed(() => {
   if (failed.value) return t.value.pulls.oneUnread
   const problem = view.value?.problem
@@ -157,14 +150,8 @@ const unread = computed(() => {
 <template>
   <ScreenView>
     <template #header>
-      <ScreenTop :title="row.title" long @back="$emit('back')">
-        <p data-slot="pull-state" class="m-0 flex min-w-0 gap-2.5 overflow-hidden">
-          <span v-if="row.number !== undefined">{{ pullNumber(row) }}</span>
-          <template v-for="{ text, look } in states" :key="text"
-            ><StateWord v-if="look" :look="look" :text="text" /><span v-else>{{ text }}</span></template
-          >
-          <AgeWord v-if="answer?.agoMs !== undefined" :ms="answer.agoMs" />
-        </p>
+      <ScreenTop :title="row.title" whole @back="$emit('back')">
+        <PullHead :pull="row" :ci="checked ?? row.ci" :ago-ms="answer?.agoMs" />
         <template #end
           ><MapButton :chats="sessions.map(({ id }) => id)" :rows="rows" @open="$emit('map', $event)"
         /></template>

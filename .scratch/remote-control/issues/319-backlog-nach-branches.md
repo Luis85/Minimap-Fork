@@ -1,4 +1,4 @@
-# 319: Backlog: Ansicht „Nach Branches“
+# 319: Backlog: Ansicht „Nach Aufbau“
 
 **What to build:** Eine dritte Sortierung zeigt den Baum aus Git: Jeder Pull Request steht unter dem, in dessen Branch er geht. Sie ist nur zum Lesen.
 
@@ -44,3 +44,6 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 
 - 27.12.2026, Feedback: Dass GitHub bei Abweichung gilt, ist eine Annahme aus dem Konzept. Den Kreis habe ich ergänzt.
 - 27.12.2026, Projektleitung: Freigegeben für Etappe 3 (#387), gebaut nach 313 und Etappe 2.
+- 27.12.2026, Projektleitung: Vorgezogen: Der Nutzer will das neue Backlog vor dem Chatbaum. Gebaut von der Umsetzung direkt in #372, nach 313 und 312; Etappe 2 ist keine Bedingung mehr.
+- 27.12.2026, Feedback: **Nach der Freigabe geändert** (erweitertes Konzept, FB-118): Die Ansicht heißt „Nach Aufbau“. Inhalt unverändert, nur der Dateiname nennt noch den alten Namen.
+- 27.12.2026, Projektleitung: Die Änderung nach FB-118 ist freigegeben.

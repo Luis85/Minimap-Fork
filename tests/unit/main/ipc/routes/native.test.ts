@@ -336,5 +336,7 @@ it('liefert die Erlaubnis für die Session nur mit dem Snapshot aus dem Speicher
   vi.spyOn(found.value, 'grants').mockReturnValue([{ kind: 'file' }])
   expect(await call(native.snapshot, draft.sessionId, a)).toMatchObject({ value: { grants: [{ kind: 'file' }] } })
   expect(await call(native.snapshot, draft.sessionId, b)).toMatchObject({ value: { grants: [{ kind: 'file' }] } })
-  expect(JSON.stringify(data.read('native-sessions.json'))).not.toMatch(/grant/i)
+  expect(JSON.stringify([data.read('native-sessions.json'), data.read('native-sessions-tail.json')])).not.toMatch(
+    /grant/i
+  )
 })

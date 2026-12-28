@@ -33,6 +33,7 @@ import { jsonHeldMessages } from './held-messages'
 import { jsonSessionFavorites } from './session-favorites'
 import { jsonChatGroups } from './chat-groups'
 import { jsonChatOrder } from './chat-order'
+import { jsonPullOrder } from './pull-order'
 import { jsonAccountBindings } from './account-bindings'
 import { jsonDirectBindings } from './direct-bindings'
 import { createStartedFromStore } from './started-from'
@@ -84,13 +85,14 @@ export function jsonProfile(
     sessionFavorites: jsonSessionFavorites(data),
     chatGroups: jsonChatGroups(data),
     chatOrder: jsonChatOrder(data),
+    pullOrder: jsonPullOrder(data),
     heldMessages: jsonHeldMessages(data),
     phoneKey: jsonPhoneKey(data),
     chatWakes: jsonChatWakes(data),
     chatLinks: jsonChatLinks(data),
     boardSessions: jsonBoardSessions(data, paths),
     settings: jsonSettings(data),
-    history: jsonNativeHistory(data),
+    history: jsonNativeHistory(data, log),
     recents: jsonRecents(data),
     openProjects: jsonOpenProjects(data),
     lastStand: jsonLastStand(data),

@@ -57,8 +57,8 @@ export interface SessionSources {
    * Sessions gehören weiter dazu, nur lesbar, als „Worktree entfernt“.
    */
   removedWorktreesOf?(environmentPath: string): readonly string[]
-  /** Die Arbeitsordner der gemeldeten Sessions einer Umgebung sind andere, oder eine Session in einem Worktree hat einen anderen Status. */
-  sessionCwdsChanged?(environmentPath: string): void
+  /** In diesen Ordnern kam oder ging eine Session der Umgebung, oder eine in einem Worktree hat einen anderen Status. */
+  sessionCwdsChanged?(environmentPath: string, folders: readonly string[]): void
   /**
    * Der Sink der Ereignisse: Status und Ende der Sessions (erweiterungen/14, Quelle `session-events.ts`). Die nativen
    * Sessions melden über `watchNative` (session-ereignisse/02).

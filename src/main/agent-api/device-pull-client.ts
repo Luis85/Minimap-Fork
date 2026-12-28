@@ -3,7 +3,7 @@ import * as v from 'valibot'
 import { deviceList } from './device-list'
 import type { AgentApiAnswer } from '../../shared/agent-api/mcp-face'
 import { remoteProjects, type RemoteProject } from '../../shared/remote'
-import { remotePullList, remoteInspection, type RemotePullList } from '../../shared/remote/pulls'
+import { arrangementRefusals, remotePullList, remoteInspection, type RemotePullList } from '../../shared/remote/pulls'
 import type { RemotePulls } from '../ports/remote-control'
 import type { DeviceConnection } from '../ports/device-gate'
 import type { DevicePulls } from '../ports/device-pulls'
@@ -20,7 +20,7 @@ export function pullClient(
   gate: DeviceConnection | undefined,
   available: () => boolean,
   backend: Pick<DevicePulls, 'project' | 'combine'>
-): Pick<RemotePulls, 'available' | 'list' | 'read' | 'sessions'> {
+): Pick<RemotePulls, 'available' | 'list' | 'read' | 'sessions' | 'arrange'> {
   async function listAt({ id: project, name }: RemoteProject): Promise<ProjectResult> {
     const reply = await gate?.call('pull-requests.list', { project })
     if (reply && 'reason' in reply && (reply.reason === 'outside-scope' || reply.reason === 'no-window')) {
@@ -43,6 +43,14 @@ export function pullClient(
       return result
     },
     read: async (id) => (await inspect(id))?.details,
-    sessions: async (id) => (await inspect(id))?.sessions
+    sessions: async (id) => (await inspect(id))?.sessions,
+    async arrange(order, authorized) {
+      const project = backend.project(order.pull)
+      const reply =
+        project && (await gate?.call('remote.arrange-pull', { project, ...order }, { deviceCurrent: authorized }))
+      if (!reply) return { reason: 'gone' }
+      if (!('reason' in reply)) return {}
+      return { reason: arrangementRefusals.find((reason) => reason === reply.reason) ?? 'gone' }
+    }
   }
 }

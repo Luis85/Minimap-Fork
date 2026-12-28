@@ -57,6 +57,8 @@ export function composeWorkPhase(
   late.bind({ git, costs })
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
   own(git.worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
+  // Ein geändertes Ticket in einem Worktree: Dort fragt der nächste Blick nach dem Status (remote-control/313).
+  own(board.watch.onWorktree(git.worktrees.touched))
   // Sessions und ihre Aktionen; Terminals und Worktrees nehmen beide aus demselben Behälter.
   const { sessions, actions } = wireSessions(
     { platform, cli, data: claudeData, gitFiles, terminals, worktrees: git.worktrees },
