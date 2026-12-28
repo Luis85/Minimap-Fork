@@ -41,6 +41,7 @@ export interface WorktreeActivity {
   terminals: {
     isStartingIn(folder: string): boolean
     isResuming(sessionId: string): boolean
+    directTerminalsIn(inside: (folder: string) => boolean): readonly SessionId[]
     shellFolders(): readonly string[]
   }
   end(sessionId: SessionId): Promise<EndFree>

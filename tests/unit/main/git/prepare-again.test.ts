@@ -18,6 +18,7 @@ function setup(
     folders?: string[]
     sessions?: Listed[]
     shells?: string[]
+    direct?: string
     prepared?: boolean
   } = {}
 ) {
@@ -47,7 +48,12 @@ function setup(
   })
   const activity: WorktreeActivity = {
     sessions: { environmentSessions: async () => options.sessions ?? [] },
-    terminals: { isStartingIn: () => false, isResuming: () => false, shellFolders: () => options.shells ?? [] },
+    terminals: {
+      isStartingIn: () => false,
+      isResuming: () => false,
+      directTerminalsIn: (inside) => (options.direct && inside(options.direct) ? [sid('codex')] : []),
+      shellFolders: () => options.shells ?? []
+    },
     end: async () => 'ended' as const
   }
   const phases: string[] = []
@@ -146,7 +152,12 @@ describe('„Vorbereiten“ an einem nicht vorbereiteten Worktree (worktree-mana
     })
     const activity: WorktreeActivity = {
       sessions: { environmentSessions: async () => [] },
-      terminals: { isStartingIn: () => false, isResuming: () => false, shellFolders: () => [] },
+      terminals: {
+        isStartingIn: () => false,
+        isResuming: () => false,
+        directTerminalsIn: () => [],
+        shellFolders: () => []
+      },
       end: async () => 'ended' as const
     }
     expect(await other.run(ENV, WORKTREE, activity, { phase: () => {} })).toEqual({ ok: false, reason: 'unknown' })
@@ -156,6 +167,10 @@ describe('„Vorbereiten“ an einem nicht vorbereiteten Worktree (worktree-mana
   it('hält eine Session (auch eine freie) oder ein Terminal den Worktree, `held`', async () => {
     const free = setup({ sessions: [{ id: sid('s1'), worktree: WORKTREE, location: 'background', status: 'free' }] })
     expect(await free.run()).toEqual({ ok: false, reason: 'held' })
+    const direct = setup({ direct: WORKTREE + '/src' })
+    expect(await direct.held()).toBe(true)
+    expect(await direct.run()).toEqual({ ok: false, reason: 'held' })
+    expect(direct.prepare).not.toHaveBeenCalled()
     const shell = setup({ shells: [`${WORKTREE}/src`] })
     expect(await shell.run()).toEqual({ ok: false, reason: 'held' })
     expect(free.prepare).not.toHaveBeenCalled()

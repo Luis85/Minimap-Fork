@@ -14,7 +14,7 @@ interface WorktreeHoldParts {
   /** „Vorbereiten“ aus der Gruppe `worktrees` des Ports `Git` (architecture/134). */
   prepareAgain: PrepareAgain
   sessions: Pick<Sessions, 'environmentSessions'>
-  terminals: Pick<Terminals, 'isStartingIn' | 'isResuming' | 'shellFolders'>
+  terminals: Pick<Terminals, 'isStartingIn' | 'isResuming' | 'directTerminalsIn' | 'shellFolders'>
   /** Das Beenden einer Session, wie „Beenden“ es nutzt: Aufräumen beendet damit freie Sessions (Q38). */
   stop: StopDependencies
 }

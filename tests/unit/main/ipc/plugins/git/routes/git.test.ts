@@ -87,6 +87,7 @@ const approvals = {
 const terminals = {
   isStartingIn: vi.fn((_folder: string) => false),
   isResuming: vi.fn((_sessionId: string) => false),
+  directTerminalsIn: () => [],
   shellFolders: vi.fn((): readonly string[] => [])
 }
 /** Je Test ein eigener Zusammenbau der Wächter, wie `compose` ihn baut (architecture/99). */

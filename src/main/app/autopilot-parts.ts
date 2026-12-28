@@ -77,7 +77,7 @@ interface AutopilotParts {
   accountsChanged: Accounts['onChanged']
   github: Pick<GitHubClient, 'remotePulls'>
   increments: IncrementReader
-  terminals: Pick<import('../terminal').Terminals, 'isStartingIn' | 'isResuming' | 'shellFolders'>
+  terminals: Pick<import('../terminal').Terminals, 'isStartingIn' | 'isResuming' | 'directTerminalsIn' | 'shellFolders'>
   automation: GitAutomation
   locks?: AutopilotLocks | undefined
   headless?: HeadlessRun | undefined

@@ -28,11 +28,16 @@ export function holdsIn(
 ): (path: string) => Promise<WorktreeHolds> {
   return async (path) => {
     const listed = await sessions.environmentSessions(environmentPath, { fresh: true })
+    // Die PTY kennt ihren Ordner schon vor dem Transkript und auch bei ausgefallener Liste.
+    // Sie sperrt bis zum Prozessende, selbst wenn das Transkript sie gerade als frei führt.
+    const direct = new Set(terminals.directTerminalsIn((folder) => cwdMatches(path, folder, platform)))
     const inside = listed
+      .filter(({ id }) => !direct.has(id))
       .filter((session) => session.worktree !== undefined && sameFolder(session.worktree, path, platform))
       .map(({ id, status, location }) => ({ id, status, location, resuming: terminals.isResuming(id) }))
     const shells = terminals.shellFolders().filter((folder) => cwdMatches(path, folder, platform)).length
-    return worktreeHolds(inside, shells, terminals.isStartingIn(path) ? 1 : 0)
+    const running = [...direct].map((id) => ({ id, status: 'running' as const }))
+    return worktreeHolds([...inside, ...running], shells, terminals.isStartingIn(path) ? 1 : 0)
   }
 }
 
@@ -51,6 +56,7 @@ export function usedIn(
     return (
       listed.some((session) => session.worktree !== undefined && sameFolder(session.worktree, path, platform)) ||
       terminals.isStartingIn(path) ||
+      terminals.directTerminalsIn((folder) => cwdMatches(path, folder, platform)).length > 0 ||
       terminals.shellFolders().some((folder) => cwdMatches(path, folder, platform))
     )
   }
