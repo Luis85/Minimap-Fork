@@ -56,9 +56,10 @@ function fuerAuftraggeber(bericht: EpicBericht, von: string): string[] {
 }
 
 function fuerAnwender({ merges }: EpicBericht, von: string): string[] {
-  const spuerbar = merges.filter(({ nurDoku }) => !nurDoku)
+  // „nur Doku“ meint die App; hier zählen auch Skills und Abläufe, darum fällt der Zusatz weg.
+  const spuerbar = merges.filter(({ nurNotizen }) => !nurNotizen).map((merge) => ({ ...merge, nurDoku: false }))
   return [
-    ...absatz(`## Gemergt seit ${von}`, oder(spuerbar.map(mergeZeile), '- Nichts, was die App ändert.')),
+    ...absatz(`## Gemergt seit ${von}`, oder(spuerbar.map(mergeZeile), '- Nichts, was sich am Produkt ändert.')),
     '',
     'Gemergt heißt noch nicht ausgeliefert: Beim Anwender ist es erst mit einem Release.'
   ]

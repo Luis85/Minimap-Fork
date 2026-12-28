@@ -15,6 +15,8 @@ export interface Merge {
   bereiche: string[]
   /** Ob er nur Dokumente, Tickets, Datensätze oder Skills ändert. */
   nurDoku: boolean
+  /** Ob er nur Dokumente, Tickets und Datensätze ändert, also nichts, was jemand benutzt, auch keine Skills. */
+  nurNotizen: boolean
   /** Der erste Absatz aus „Worum es geht“, leer ohne Beschreibung. */
   worum: string
   /** Die Zeile „Vorhaben“ der Beschreibung, leer ohne Angabe. */

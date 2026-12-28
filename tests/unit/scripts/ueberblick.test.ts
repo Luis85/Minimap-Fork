@@ -95,7 +95,8 @@ const bestand: Bestand = {
       bereiche: ['paket', 'suche'],
       worum: 'Es gibt ein Paket.',
       vorhaben: 'release',
-      nurDoku: false
+      nurDoku: false,
+      nurNotizen: false
     },
     {
       pr: 2,
@@ -104,9 +105,19 @@ const bestand: Bestand = {
       bereiche: ['suche'],
       worum: '',
       vorhaben: 'neben der Roadmap',
-      nurDoku: true
+      nurDoku: true,
+      nurNotizen: true
     },
-    { pr: 1, titel: 'Alt', tag: '2026-12-18', bereiche: ['doku'], worum: '', vorhaben: '', nurDoku: false }
+    {
+      pr: 1,
+      titel: 'Alt',
+      tag: '2026-12-18',
+      bereiche: ['doku'],
+      worum: '',
+      vorhaben: '',
+      nurDoku: false,
+      nurNotizen: false
+    }
   ],
   offen: [{ ...pr(9, ['paket'], 'in-review'), vorhaben: 'Suche' }, pr(8, ['paket'], 'design', ['blocked']), pr(7, [])],
   roadmap: leseRoadmap(roadmap)
@@ -233,15 +244,20 @@ describe('Lesen', () => {
       bereiche: ['b', 'a'],
       worum: 'Kurz.',
       vorhaben: 'Suche',
-      nurDoku: false
+      nurDoku: false,
+      nurNotizen: false
     })
     expect(
       mergeAus('2026-12-24\nKurz gefasst (#6)\n\x1f\n\ndocs/a.md\nREADME.md\n', '.scratch', angaben)
     ).toMatchObject({
       pr: 6,
       titel: 'Kurz gefasst',
-      nurDoku: true
+      nurDoku: true,
+      nurNotizen: true
     })
+    // Skills ändern die App nicht, sind aber das Produkt des Delivery Systems.
+    const skill = '2026-12-24\nSkill (#7)\n\x1f\n\n.claude/skills/x/SKILL.md\ndocs/a.md\n'
+    expect(mergeAus(skill, '.scratch', angaben)).toMatchObject({ nurDoku: true, nurNotizen: false })
     expect(mergeAus('2026-12-24\nTippfehler\n\x1f', '.scratch', angaben)).toBeUndefined()
   })
 
