@@ -66,6 +66,15 @@ const eventList = (compact: boolean, item: typeof nativeEvent | typeof storedNat
     )
   )
 const events = eventList(false)
+/**
+ * Verweise einer gespeicherten Nachricht: Was eine neuere App dazulernte und diese nicht kennt, fällt einzeln weg.
+ * Sonst wäre nach einem Schritt zurück der ganze Bestand unlesbar.
+ */
+const storedReferences = v.pipe(
+  v.array(v.unknown()),
+  v.transform((items) => items.filter((item) => v.is(nativeMessage.references, [item]))),
+  nativeMessage.references
+)
 const historyOf = (item?: typeof storedNativeEvent) =>
   v.array(
     v.strictObject({
@@ -76,7 +85,7 @@ const historyOf = (item?: typeof storedNativeEvent) =>
       /** Kein Mensch schrieb ihn: Minimap weckte den Chat (remote-control/233). */
       woken: v.optional(v.fallback(v.optional(wokenList), undefined)),
       prompt: nativeMessage.prompt,
-      references: v.optional(nativeMessage.references),
+      references: v.optional(item ? storedReferences : nativeMessage.references),
       events: eventList(true, item)
     })
   )
