@@ -646,3 +646,9 @@ Keine offen. 231 (Feld a), 232 (Leiste n2, nur Zeichen) und 235 (Entwurf C) sind
 
 - **Gemini:** Minimap führt Gemini nur im Terminal, nicht als nativen Chat. „Aus Minimap“ gibt es dort nicht. Soll das Kriterium auf Claude, Codex und Ollama lauten?
 - **Stufe 2:** Ich lege das Ticket an, sobald 246 grün ist, und nehme einen eigenen Arbeiter für die Dateisuche auf. In sehr großen Projekten rechnet der Hauptprozess sonst bis zu 150 ms je Eingabe.
+
+## 313 behoben, dazu 348 auf Wunsch des Nutzers (28.12.2026)
+
+- **Der Nutzer meldete bei mir direkt:** Sessions laden am Handy nicht mehr, die Verbindung bricht ab; auch am Rechner wirkt die App beim Laden eingefroren. Er wünscht ein Ladezeichen anstelle von „Senden“ (348, trotz Pause sein ausdrücklicher Auftrag).
+- **313:** Drei Ursachen behoben, Einzelheiten im Ticket. Nach dem Update messe ich über mindestens drei Minuten nach und melde das Ergebnis hier.
+- **An die Integration:** Bitte #372 erst nach diesem Push und dieser Messung bereitsetzen.
