@@ -48,3 +48,4 @@ Einträge (3): `workflows.skillWrite`, `workflows.skillRename`, `workflows.skill
   - Das Fenster behält Kennung und Form der Anfragen, auch `folder-not-open`. `routeWorkflows` schreibt nichts mehr selbst.
   - Keine Operation brauchte Code nur für CLI oder MCP. `AGENT_API_VERSION` ist nicht erhöht.
 - Nicht geprüft: laufende App, E2E (keine Journey berührt den Skill-Dialog), Windows und macOS.
+- 2026-12-28, nach der Prüfung durch die Leitung (frei): Auch `skill-write` und `skill-rename` tragen `destructive`, denn mit „Ersetzen“ gehen dort ebenso Änderungen von Hand verloren. Der Rest nach einem abgebrochenen Entfernen steht in [98](98-abgebrochenes-entfernen-eines-skills-laesst-keinen-fremden-rest.md).

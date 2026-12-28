@@ -466,8 +466,8 @@ Stand: 28. Dezember 2026 (workflow-board/87), vor dem Bau am Dienst gelesen (`sr
 
 | Eintrag | Operation | Was abweicht |
 | --- | --- | --- |
-| `workflows.skillWrite` | `workflows.skill-write` | – |
-| `workflows.skillRename` | `workflows.skill-rename` | – |
+| `workflows.skillWrite` | `workflows.skill-write` | – Mit „Ersetzen“ gehen Änderungen von Hand verloren, darum `destructive` (E186). |
+| `workflows.skillRename` | `workflows.skill-rename` | – `destructive` wie `skill-write`. |
 | `workflows.skillRemove` | `workflows.skill-remove` | Löscht den Ordner endgültig, darum `destructive` (E186). Geht auch ohne veröffentlichte Fassung und kennt darum keinen eigenen Grund. |
 
 Jedes Ziel trägt seinen Grund im Ergebnis (`SKILL_WRITE_REASONS`), denn eines kann gelingen, während das andere scheitert; `not-published` lehnt den ganzen Aufruf ab. Ohne offene Umgebung antwortet das Tor mit `environment-not-open`, `folder-not-open` sagt nur noch das Fenster. Alle Anfragen des Fensters behalten Kennung und Form.

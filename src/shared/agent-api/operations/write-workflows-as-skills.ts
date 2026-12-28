@@ -16,6 +16,8 @@ const write = {
   effect: 'write',
   needsApp: true,
   callers: 'human',
+  // Mit `replace` gehen Änderungen von Hand verloren, beim Schreiben und Umbenennen wie beim Entfernen (E186).
+  destructive: true,
   output: v.strictObject({ results: skillTargetOutcomes })
 } as const
 
@@ -51,8 +53,6 @@ export const workflowsSkillRename = defineOperation({
 export const workflowsSkillRemove = defineOperation({
   ...write,
   id: 'workflows.skill-remove',
-  // Mit `replace` gehen auch Änderungen von Hand verloren (E186).
-  destructive: true,
   input: skillRemoval,
   reasons: {},
   description:

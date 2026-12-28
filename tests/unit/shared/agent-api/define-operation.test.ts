@@ -320,6 +320,8 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
       'board.delete-local-template',
       'board.remove-review-note',
       'workflows.remove',
+      'workflows.skill-write',
+      'workflows.skill-rename',
       'workflows.skill-remove'
     ])
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([
