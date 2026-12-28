@@ -339,6 +339,7 @@ async function shareDocument(channel, options) {
   const { name, rolle, anhaengen } = options
   const commit = channel.fetch()
   const config = configOf(channel, commit)
+  checkDocuments(config)
   if (!name) {
     for (const one of config.dokumente ?? []) print(`- ${one.name} (${one.besitzer}): ${one.zweck}`)
     return
@@ -421,10 +422,10 @@ function promptOf(config) {
   return Object.fromEntries(Object.entries(values).map(([mark, value]) => [`{{${mark}}}`, value]))
 }
 const fill = (template, values) =>
-  Object.entries(values).reduce((text, [mark, value]) => text.replaceAll(mark, value), template)
+  Object.entries(values).reduce((text, [mark, value]) => text.replaceAll(mark, () => value), template)
 
-/** Zeilen, Code und Marken in einem Namen könnten im Startprompt wie ein eigener Schritt aussehen. */
-const NOT_PLAIN = /[\p{Cc}\p{Zl}\p{Zp}`]|\{\{/u
+/** Zeilen, Code, Marken und unsichtbare Zeichen in einem Namen könnten im Startprompt wie ein eigener Schritt aussehen. */
+const NOT_PLAIN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}`]|\{\{/u
 function checkPlain(text, where) {
   if (typeof text !== 'string' || NOT_PLAIN.test(text) || text.length > LIMITS.angabe)
     refuse(`${where}: nur eine Zeile Text ohne Backticks und {{, höchstens ${LIMITS.angabe} Zeichen.`)
@@ -442,10 +443,17 @@ function checkConfig(config) {
   for (const { id, beauftragt = [] } of config.rollen)
     if (!Array.isArray(beauftragt) || beauftragt.some((one) => one === id || !ids.includes(one)))
       refuse(`„beauftragt“ der Rolle „${id}“ nennt andere Rollen in einer Liste.`)
-  const owners = [ALL, ...ids]
-  for (const { name, besitzer, zweck } of config.dokumente ?? [])
+  checkDocuments(config)
+}
+
+/** Auch vor dem Zeigen: Der Zweck könnte sonst wie eine Nachricht aussehen. */
+function checkDocuments({ rollen, dokumente = [] }) {
+  const owners = [ALL, ...rollen.map(({ id }) => id)]
+  for (const { name, besitzer, zweck } of dokumente) {
     if (!/^[A-Z][A-Z0-9-]*\.md$/.test(name ?? '') || !owners.includes(besitzer) || !zweck)
       refuse(`Das Dokument „${name ?? ''}“ braucht „name“ (GROSS.md), „besitzer“ (eine Rolle oder „alle“) und „zweck“.`)
+    checkPlain(zweck, `Dokument „${name}“`)
+  }
 }
 
 /** Was der Ordner aus `--dateien` mitbringt. Aufträge gelten neu, ein Dokument mit Inhalt bleibt, wie es ist. */

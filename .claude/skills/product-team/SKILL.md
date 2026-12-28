@@ -48,6 +48,11 @@ Find out what you can yourself: the repository (`git remote -v`), its base branc
 
 - **Repository and base.** Every session pushes there; the user chooses it. A fork is a good place to work when the main project should stay untouched.
 - **Roles.** Propose the full team from the template, and a smaller one (Delivery Manager and one builder) for small work. Say that every role is a session that uses quota even while it only reads in.
+- **Not proposed, only on request:** a Product Owner for the delivery system itself. It pays off only where the project develops these rules, skills and roles further. Add this to `rollen`:
+
+  ```json
+  { "id": "delivery-system", "name": "Product Owner - Delivery System", "aufgabe": "Verantwortet das Delivery System als Service: bereitet Verbesserungen als Inkremente vor und stellt neue Versionen bereit. Ändert keinen Produktcode.", "vorlage": "delivery-system", "start": "cloud", "schreibt": true }
+  ```
 - **Codex** or other tools: how many. They get a prompt to paste.
 - **CI:** does it run on `stand/<thema>` by itself, by hand, or only for a pull request? In the last case ask the user to open a draft, or to do without.
 - **Limits** beyond the template's, and how sparing to be.

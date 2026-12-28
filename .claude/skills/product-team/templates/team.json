@@ -31,7 +31,7 @@
     {
       "id": "delivery-manager",
       "name": "Delivery Manager",
-      "aufgabe": "Verantwortet System, Prozess und Delivery Team: plant die Umsetzung, verteilt Aufträge, lässt Lieferungen prüfen und führt sie zusammen.",
+      "aufgabe": "Führt die laufende Arbeit mit der aktuellen Version des Delivery Systems: plant die Umsetzung, verteilt Aufträge, lässt Lieferungen prüfen und führt sie zusammen.",
       "leitung": true,
       "vorlage": "delivery-manager",
       "start": "cloud",
@@ -63,7 +63,7 @@
     {
       "id": "coach",
       "name": "Agile Coach",
-      "aufgabe": "Verantwortet die laufende Verbesserung: sammelt, belegt und ordnet Vorschläge, führt das Improvement Backlog und prüft, ob sie helfen. Ändert keinen Code und keine Tickets.",
+      "aufgabe": "Verbessert mit dem Delivery Manager den laufenden Betrieb: sammelt, belegt und ordnet Vorschläge, führt das Improvement Backlog und prüft, ob sie helfen. Ändert keinen Code und keine Tickets.",
       "vorlage": "coach",
       "start": "cloud"
     },
