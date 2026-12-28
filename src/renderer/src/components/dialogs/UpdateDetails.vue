@@ -22,11 +22,28 @@ const date = computed(() => {
     : undefined
 })
 const notes = computed(() => renderMessageMarkdown(release.value?.notes ?? '', currentLanguage()))
-const deferred = computed(() => {
+const title = computed(() => {
   const state = updates.state
-  if (state.status !== 'ready' || !state.deferred) return
-  const words = t.value.dialogs.updates
-  return state.deferred === 'busy' ? words.deferredBusy : words.deferredUnknown
+  return state.status === 'ready'
+    ? t.value.dialogs.updates.entryReady(state.release.version)
+    : updateStatus(state, t.value)
+})
+const words = computed(() => t.value.dialogs.updates)
+const linkLabel = computed(() => (updates.state.status === 'ready' ? words.value.release : words.value.download))
+const waitLabel = computed(() => (api.host.id === 'win32' ? words.value.waiting : words.value.preparing))
+const restartLabel = computed(() =>
+  updates.restarting ? words.value.preparing : t.value.dialogs.updateRestart.message
+)
+const retryLabel = computed(() => {
+  if (updates.state.status === 'cached') return t.value.menu.app.checkUpdates
+  if (updates.state.status === 'failed') return words.value.retry
+  return undefined
+})
+const nextQuit = computed(() => {
+  const state = updates.state
+  if (state.status !== 'ready') return
+  if (!state.deferred) return words.value.nextQuit
+  return state.deferred === 'busy' ? words.value.deferredBusy : words.value.deferredUnknown
 })
 const restartFailed = ref(false)
 
@@ -49,29 +66,23 @@ async function restart() {
       @close="emit('close')"
     >
       <header class="dialog-heading">
-        <h1 id="update-heading">
-          {{
-            updates.state.status === 'ready'
-              ? t.dialogs.updates.entryReady(updates.state.release.version)
-              : updateStatus(updates.state, t)
-          }}
-        </h1>
+        <h1 id="update-heading">{{ title }}</h1>
       </header>
       <div v-if="release" class="update-body">
         <time v-if="date" :datetime="release.date" class="muted">{{ date }}</time>
         <MarkdownView v-if="notes" :context="{ profile: 'inbox' }" :html="notes" />
         <a :href="release.url" rel="noreferrer" @click.prevent="api.app.openExternal({ url: release.url })">{{
-          updates.state.status === 'ready' ? t.dialogs.updates.release : t.dialogs.updates.download
+          linkLabel
         }}</a>
-        <p v-if="updates.state.status === 'ready'">{{ deferred ?? t.dialogs.updates.nextQuit }}</p>
+        <p v-if="nextQuit">{{ nextQuit }}</p>
       </div>
       <p v-if="updates.restarting" role="status" class="detail">
-        {{ api.host.id === 'win32' ? t.dialogs.updates.waiting : t.dialogs.updates.preparing }}
+        {{ waitLabel }}
       </p>
-      <p v-else-if="restartFailed" role="alert" class="detail failure">{{ t.dialogs.updates.restartFailed }}</p>
+      <p v-else-if="restartFailed" role="alert" class="detail failure">{{ words.restartFailed }}</p>
       <footer class="dialog-actions">
         <button class="button quiet" type="button" :disabled="updates.restarting" @click="emit('close')">
-          {{ t.dialogs.updates.close }}
+          {{ words.close }}
         </button>
         <button
           v-if="updates.state.status === 'ready'"
@@ -81,15 +92,10 @@ async function restart() {
           :aria-busy="updates.restarting"
           @click="restart"
         >
-          {{ updates.restarting ? t.dialogs.updates.preparing : t.dialogs.updateRestart.message }}
+          {{ restartLabel }}
         </button>
-        <button
-          v-else-if="updates.state.status === 'failed' || updates.state.status === 'cached'"
-          type="button"
-          class="button primary"
-          @click="emit('retry')"
-        >
-          {{ updates.state.status === 'cached' ? t.menu.app.checkUpdates : t.dialogs.updates.retry }}
+        <button v-else-if="retryLabel" type="button" class="button primary" @click="emit('retry')">
+          {{ retryLabel }}
         </button>
       </footer>
     </ModalDialog>
