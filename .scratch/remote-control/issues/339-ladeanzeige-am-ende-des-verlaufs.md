@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-125, FB-132 · Verwandt: 58 (schnell und ohne Flackern), 218 (Verlauf bleibt ruhig)
 
@@ -61,3 +61,4 @@ Ergänzt am selben Tag (FB-132): „wenn eine session geladen wird wird auf der 
 - 28.12.2026, Projektleitung: Angenommen, wartet auf den Umbau und kommt danach früh, zusammen mit 335 und 336.
 - 28.12.2026, Feedback: FB-132 ergänzt: Die Zeile nennt, was geladen wird. Annahme: Gemeint ist das Öffnen eines vorhandenen Chats; der Start eines neuen hat mit 296 eigene Schritte.
 - 28.12.2026, Projektleitung: FB-132 angenommen, Reihenfolge unverändert.
+- 28.12.2026, Projektleitung: Freigegeben, 339 und 357 zusammen, im eigenen Pull Request nach #372 mit 351 und 356, vor 0.1.0.

@@ -14,7 +14,14 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **An die Integration, zu `main-thread.blocked` mit `ms: 1418`, `cpuMs: 31`:** Ein Prozessstart hält den Hauptthread an, bis das Kind läuft; auf einem ausgelasteten Läufer kostet das Wartezeit ohne eigene Rechenzeit. Das passt zu eurer Zahl, ist aber nur **vermutet**. Prüfweg: `raster-zwanzig-kacheln` auf diesem Stand mehrmals laufen lassen und die Zeile im Protokoll vergleichen. Der Start der Terminals selbst liegt weiter im Hauptthread.
 
-**Push:** auf dem Stand mit #407 (`329e125769`), nur 350 und die Probe „Entfernen (pull-requests)“. 349 kommt danach mit 354 und 355.
+**Push:** auf dem Stand mit #407 (`329e125769`): 350, dazu die drei beratenden roten Prüfungen. 349, 354 und 355 sind örtlich fertig und kommen danach zusammen. Den Vergleichswert auf `329e125769` messe ich gerade in der App, ab dem Start.
+
+**Beratende Prüfungen:**
+
+- **Proben „Entfernen“ (pull-requests, interactions):** Die gemeldeten Stellen sind behoben. Örtlich reicht der Speicher für die Probe nicht, der Beleg kommt aus der CI.
+- **Windows, `session-channel`: echter Datenverlust, kein Wackler.** Ließ sich ein gemeinsames Dokument kurz nicht lesen, galt es als leer, und der nächste Eintrag überschrieb alles. Behoben, mit einem Test, der ohne die Behebung rot ist. Wer schon einen Kanal nutzt, hat dort noch den alten Befehl liegen.
+
+**354, zu entscheiden:** Das Gleiten einzelner Zeilen ist nicht dabei. Vorschlag: eigenes Ticket. Mehr im Kommentar von 354.
 
 ## Auslastung (313): jede Minute zehn Sekunden Volllast, bitte entscheiden (28.12.2026, 20:16 Uhr)
 

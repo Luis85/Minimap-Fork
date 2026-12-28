@@ -6,7 +6,7 @@
 
 **Blocked by:** 351
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-134 · Verwandt: 291 (Ansicht einmal über das Plus anhängen), 252 (Agent sieht die offene Session), 269 (in laufende Session schreiben)
 
@@ -43,3 +43,5 @@ Der Nutzer am 28.12.2026 zur ersten Reihe: „Schalter um aktuelle View zu teile
 
 - 28.12.2026, Feedback: Annahme: Teilen heißt mitschicken beim Senden, nicht laufend zusehen lassen.
 - 28.12.2026, Projektleitung: Angenommen, nach dem Umbau; gemeinsame Planung mit 268, zuerst Clickdummy.
+- 28.12.2026, Feedback: Der Nutzer: „kein clickdummy, mach die änderungen vor release“. Gilt mit 351 zusammen.
+- 28.12.2026, Projektleitung: Freigegeben, ohne Clickdummy, vor dem Release 0.1.0. Eigener Pull Request nach #372; Reihenfolge 356 mit 351, 353, 352.

@@ -35,17 +35,17 @@ Das Zeichen kündigt an, dass gleich ein neuer Stand kommt.
 
 - [ ] Das Zeichen dreht sich bei jedem Laden des Backlogs: beim Öffnen, von selbst, beim Zurückkehren in die App, beim Wechsel zu „Features“ und nach einem Tipp.
   - Prüfung: critical · Komponententest je Fall · Nutzer
-- [ ] Es beendet seine Umdrehung, statt mitten darin stehen zu bleiben. So ist auch ein sehr kurzes Laden zu sehen und flackert nicht.
+- [x] Es beendet seine Umdrehung, statt mitten darin stehen zu bleiben. So ist auch ein sehr kurzes Laden zu sehen und flackert nicht.
   - Prüfung: standard · Komponententest mit gestellter Uhr · Nutzer
-- [ ] Der neue Stand erscheint, während oder unmittelbar nachdem sich das Zeichen dreht, nie ohne es.
+- [x] Der neue Stand erscheint, während oder unmittelbar nachdem sich das Zeichen dreht, nie ohne es.
   - Prüfung: critical · Komponententest
-- [ ] Beim Laden im Hintergrund bleibt der Knopf bedienbar: Ein Tipp gleicht mit GitHub ab. Gesperrt ist er nur während eines eigenen Abgleichs und ohne Verbindung.
+- [x] Beim Laden im Hintergrund bleibt der Knopf bedienbar: Ein Tipp gleicht mit GitHub ab. Gesperrt ist er nur während eines eigenen Abgleichs und ohne Verbindung.
   - Prüfung: critical · Komponententest
 - [ ] Scheitert das Laden oder fehlt die Verbindung, steht das Zeichen still.
   - Prüfung: standard · Komponententest
-- [ ] Vorleser hören das Laden im Hintergrund nicht alle 15 Sekunden, nur einen selbst ausgelösten Abgleich.
+- [x] Vorleser hören das Laden im Hintergrund nicht alle 15 Sekunden, nur einen selbst ausgelösten Abgleich.
   - Prüfung: standard · Komponententest
-- [ ] Mit „Bewegung reduzieren“ zeigt das Zeichen das Laden ohne Drehung.
+- [x] Mit „Bewegung reduzieren“ zeigt das Zeichen das Laden ohne Drehung.
   - Prüfung: standard · Komponententest
 
 ## Comments
@@ -53,3 +53,4 @@ Das Zeichen kündigt an, dass gleich ein neuer Stand kommt.
 - 28.12.2026, Feedback: Der Nutzer will es ausdrücklich noch in diesem Inkrement. 337 baut später darauf auf und ersetzt die Quelle; hier genügt das Laden des Handys.
 - 28.12.2026, Feedback: Folge: Bei offenem Backlog dreht sich das Zeichen etwa alle 15 Sekunden kurz. Das entspricht dem Wunsch.
 - 28.12.2026, Projektleitung: Freigegeben für #372, nach 313 und 350.
+- 28.12.2026, Umsetzung: Örtlich gebaut, noch nicht gepusht; er geht mit 349 und 354 nach der Performance hinaus. Belege: `PullsCalm.test.ts`. Offen bei „Scheitert das Laden oder fehlt die Verbindung“: Das Scheitern ist getestet, der Fall ohne Verbindung gebaut, aber ohne eigenen Test. Das Drehen beim Laden sieht sich der Nutzer am Handy an.
