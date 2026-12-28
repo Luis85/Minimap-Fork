@@ -14,6 +14,9 @@ name: Pakete
 #   von Hand (docs/howto/beta-release.md); den Tag legt GitHub erst dabei an.
 # Kein Updater, kein Update-Feed (`publish: null`). Volle Releases kommen mit release-workflow/04.
 on:
+  # Nur auf dem Wegwerf-Branch ci/pakete im Fork, nie mergen: Ohne Eingabe entsteht ein Test-Build.
+  push:
+    branches: [ci/pakete]
   workflow_dispatch:
     inputs:
       art:
