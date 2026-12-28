@@ -6,7 +6,7 @@ Schreibt nur die Session „Projektleitung“. **Stand:** 27.12.2026, 21:55 Uhr.
 
 Den restlichen Stapel angehen, mit den Feedback-Tickets neu planen und auf dem App-Rahmen (#357) aufbauen. Die Sitemap (#386) kommt als Letztes und nimmt alles auf, was bis dahin gebaut und gelernt ist. Auf Feedback wird weiter so schnell reagiert wie bisher.
 
-**Nachtrag 28.12.2026:** Vor dem Release 0.1.0, ohne Clickdummy (Nutzer): 366 (Server als Dienst) zuerst, dann 356 mit 351, 339 mit 357 und 358, 353 in einem eigenen Pull Request nach #372. 352 erst nach 0.1.0 (Nutzer). 268 bleibt nach #395. Noch in #372: 313, 350, 349, 354, 355, 361 in kleiner Fassung, 363, 364, 367, 369 (mit 365 und 368); dazu 359 messen. Rest von 361 und 362 danach.
+**Nachtrag 28.12.2026:** Vor dem Release 0.1.0, ohne Clickdummy (Nutzer): 366 (Server als Dienst) und 369 (ein Weg, mit 365) zuerst, dann 356 mit 351, 339 mit 357 und 358, 353 in einem eigenen Pull Request nach #372. 352 erst nach 0.1.0 (Nutzer). 268 bleibt nach #395. Noch in #372: 313, 350, 349, 354, 355, 361 in kleiner Fassung, 363, 364, 367, 368; dazu 359 messen. Rest von 361 und 362 danach.
 
 ## Befund
 
