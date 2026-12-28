@@ -29,10 +29,10 @@ Nicht dazu gehören die App, Minimaps eigene Bau- und Testregeln und der Tagesbe
 
 ## Wie eine neue Version entsteht
 
-Vorschlag, noch mit Delivery Manager und Agile Coach abzustimmen:
+Vorschlag von Product Manager und Delivery Manager; der Agile Coach und der Nutzer haben sich dazu noch nicht geäußert:
 
-- **Fehler beheben und Kleines vereinbaren** darf das laufende Team sofort. Es fließt in die nächste Version zurück.
-- **Rollen, Skills und Dateiformate** ändern sich nur mit einer Version.
+- **Sofort** ändert das laufende Team Wortlaut, Vereinbarungen und eingetragene Rollen und behebt Fehler. Es meldet das dem Product Owner, der es in die nächste Version übernimmt.
+- **Nur mit einer Version** ändern sich Dateiformate, Befehle, Skills und Arten von Rollen.
 - **Die Zahl hinter dem Punkt** steigt, wenn niemand etwas tun muss. **Die Zahl davor** steigt, wenn ein Projekt oder ein laufendes Team umstellen muss.
 - Jede Version nennt unter „Verlauf“, was neu ist und was beim Umstieg zu tun ist. Ohne diese beiden Angaben gibt es keine Version.
 
