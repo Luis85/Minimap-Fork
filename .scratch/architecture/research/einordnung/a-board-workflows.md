@@ -412,3 +412,50 @@ Stand: 26. Dezember 2026 (workflow-board/83), vor dem Bau am Dienst gelesen (`sr
 | `workflow.pendingLinks`, `workflow.rememberLink`, `workflow.forgetLink` | – | fensterprivat (E122) | – |
 
 Alle Anfragen des Fensters behalten Kennung und Form.
+
+## Nachtrag: Umzug der Gruppe B11
+
+Stand: 26. Dezember 2026 (workflow-board/84), vor dem Bau am Dienst gelesen (`src/main/ipc/routes/workflow-import.ts`, `src/main/workflow/import-service.ts`, `import-sources.ts`, `import-steps.ts`, `requirements-import.ts`). Wirkung und Stufe jeder Zeile stimmen: `survey` und `preview` schreiben nichts, `run` schreibt nur neue Dateien und die Epics der Konfiguration. Den Zustand je Fenster (Token) braucht nur noch das Fenster.
+
+| Eintrag | Operation | Wirkung und Stufe | Was abweicht |
+| --- | --- | --- | --- |
+| `workflowImport.choose` | `board.open-import-source`; der Ordnerdialog bleibt fensterprivat | lesend, `see` | Nimmt den vollen Pfad der Quelle und liest sie neu. Den Namen des Ordners und das Token bildet die Route. |
+| `workflowImport.survey` | `board.survey-import` | lesend, `see` | Pfad statt Token. |
+| `workflowImport.preview` | `board.preview-import` | lesend, `see` | Pfad statt Token. |
+| `workflowImport.run` | `board.run-import` | schreibend, `control` | Ein Strom: erst der Fortschritt, als Letztes das Ergebnis, dann endet er von selbst. `workflowImport.progress` übersetzt nur noch die Route für ihr Fenster, denn die Oberfläche bekommt nie einen Pfad. |
+| `workflowImport.release` | – | fensterprivat | – |
+
+Alle vier nehmen einen Pfad außerhalb der Umgebung und ihrer Worktrees nur vom Besitzer; jeder andere bekommt `outside-scope`, auch wenn es den Ordner nicht gibt oder ein Verweis nach außen führt. Nachgeführt am 27. Dezember 2026: Zwischen den Aufrufen hält der Dienst die Quelle nur für ein Fenster; für jeden anderen liest jeder Aufruf neu. Alle Anfragen des Fensters behalten Kennung und Form.
+
+## Nachtrag: Umzug der Gruppe B7
+
+Stand: 26. Dezember 2026 (workflow-board/85), vor dem Bau am Dienst gelesen (`src/main/ipc/routes/workflows.ts`, `src/main/workflows/library.ts`, `files.ts`, `packages/index.ts`). Schreibend mit `control`, Antwortform Ergebnis, stimmt für jede Zeile; kein Eintrag braucht ein Fenster, und keiner erteilt Rechte: Eine Fassung läuft erst, wenn ein Mensch ihren Wirkungsplan freigibt (E123).
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflows.importDraft` | `workflows.import-draft` | Statt `activateFor` mit dem Pfad der Umgebung sagt `personal: true`, dass ein persönliches Paket hierher soll: Eine Eingabe nennt keine Umgebung. |
+| `workflows.create` | `workflows.create` | – |
+| `workflows.save` | `workflows.save` | – |
+| `workflows.copy` | `workflows.copy` | – |
+| `workflows.rename` | `workflows.rename` | Bleibt beim Umbenennen eine Kopie stehen, nennt sie die Einzelheit (`detail.file.left`). |
+| `workflows.archive` | `workflows.archive` | – |
+| `workflows.remove` | `workflows.remove` | Löscht den Entwurf endgültig, darum `destructive` (E186). |
+| `workflows.publish` | `workflows.publish` | – |
+| `workflows.restore` | `workflows.restore` | – |
+
+Jede Operation nennt danach nur Datei, Stand, Kennung und Fassung; das ganze Dokument liest das Fenster mit `workflows.open`. Alle Anfragen des Fensters behalten Kennung und Form.
+
+## Nachtrag: Umzug von Abnahme, Marken und unabhängiger Prüfung
+
+Stand: 26. Dezember 2026 (workflow-board/86), vor dem Bau am Dienst gelesen (`src/main/workflow/decide.ts`, `quick-accept.ts`, `quick-check.ts`, `adopt-review.ts`, `write-marks.ts`, `src/main/independent-review/automatic-review.ts`, `src/main/adapters/app-data/independent-store.ts`). Wirkung, Stufe und Antwortform stimmen für jede Zeile: schreibend mit `control`, Ergebnis. Was abweicht: Jede trägt `callers: 'human'` (E124, E132, E258); in der Tabelle steht sie noch als schreibend für jeden mit `control`. Der offene Punkt „Abnahme als Kandidat für A23“ ist damit entschieden. Keine braucht ein Fenster, um zu wirken; keine löscht etwas endgültig.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflow.decide` | `board.decide-ticket` | Eine Operation für Abnahme und Rückgabe. Warum sie nichts tat, sind eigene Gründe statt `write`, `revisionChanged` und `chatPending`. |
+| `workflow.quickAccept` | `board.quick-accept-ticket` | Das Token kommt aus dem Dienst der Umgebung (workflow-board/75), nicht aus dem Fenster. Zeigt das fragende Fenster inzwischen einen anderen Ordner, nimmt weiter niemand ab. |
+| `workflow.adoptReview` | `board.adopt-independent-review` | Lässt das Ticket offen, darum ohne `blockers-open`. |
+| `workflow.setFeatureAutopilot` | `board.set-feature-autopilot` | Features oder ein Epic, genau eines von beiden. |
+| `workflow.setFeatureFastlane` | `board.set-feature-fastlane` | Kam mit #333 und fehlt in der Tabelle: schreibend, `control`, nur Mensch, Ergebnis, vom Fenster, Gruppe B3 (E258). |
+| `workflow.setIndependentReview` | `board.set-independent-review` | Der Schalter liegt im Profil (`independent-reviews.json`) und wird erst mit app-rahmen/139 eine Einstellung. Eingeschaltet starten Prüfläufe ohne Klick, darum trägt er Rechte (E132). |
+
+Alle Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor.

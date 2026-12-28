@@ -129,7 +129,7 @@ function prepare(input: NativeStart, id: string, tool: Command, platform: PathPl
     card: {
       kind: 'file',
       subject: path,
-      files: [place.relative],
+      files: [{ path: place.relative }],
       change: { operation: change.operation, preview: change.body },
       actionId: action,
       requestId: v.parse(nativeRequestId, id)

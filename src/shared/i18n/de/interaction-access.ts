@@ -47,7 +47,12 @@ export const interactionAccess = {
       once: 'Einmal erlaubt',
       interaction: 'Erlaubt bis Widerruf'
     },
-    target: { outside: 'Außerhalb des Ordners', missing: 'Fehlt', 'too-large': 'Zu groß' },
+    target: {
+      outside: 'Außerhalb des Ordners',
+      'credential-file': 'Enthält Zugangsdaten',
+      missing: 'Fehlt',
+      'too-large': 'Zu groß'
+    },
     choice: { deny: 'Ablehnen', once: 'Einmal', interaction: 'Bis Widerruf', revoke: 'Widerrufen' },
     /** Die Datei mit ihrem Zweck, für Vorleser als Name der Gruppe. */
     item: (path: string, purpose: string) => `${path}: ${purpose}`

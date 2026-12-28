@@ -3,8 +3,8 @@
 Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von Remote Control mergebar und überträgt die Lieferungen der Cloud-Sitzung (Zielarchitektur, Fork) nach #369. Den Weg unten hat der Nutzer am 27.12.2026 angenommen.
 
 **#385 übergeben** an „Ausbau“, 27.12.2026: `cd320d3bd6` auf dem Stand `81b2c7b844` von #372. Ab jetzt schreibt dort nur noch „Ausbau“.
-**In Arbeit:** Die Integration fragt den Nutzer nach der neuen Lieferung für #369. #357 bleibt auf `dfac27b961`, bis die Projektleitung das Zeichen gibt.
-**Bezugspunkt:** #369 auf `aae51f3808efb8e5bb61b60183da3f25f3b89065` (28.12.2026), enthält `main` bis `6d46a03022`, die Lieferung `315288677a` und die Reparatur der zwei wackligen Tests. Als Entwurf grün.
+**In Arbeit:** nichts bei der Integration. #357 bleibt auf `dfac27b961`, bis die Projektleitung das Zeichen gibt.
+**Bezugspunkt:** #369 auf `144f46ff5b333f9e1a54f25d7b4f67e176004d70` (28.12.2026), enthält `main` bis `6d46a03022`, die Testreparatur und die Lieferung vom 28.12. Als Entwurf grün.
 **Übertragspause:** beendet am 27.12.2026.
 
 ## Reihenfolge
@@ -28,10 +28,10 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 | Pull Request | Lieferant | Zuletzt übertragen | Wartet |
 | --- | --- | --- | --- |
-| #369 | Cloud, `pr-369/uebertrag` | `315288677a`, darauf `aae51f3808` von der Integration (nur Tests), 28.12.2026 | `144f46ff5b`, baut auf `aae51f3808` auf, im Fork „CI grün“ (macOS abgebrochen); wartet auf das Ja des Nutzers. Danach 30 Dateien im Konflikt mit #372, keine mit #357 |
+| #369 | Cloud, `pr-369/uebertrag` | `144f46ff5b` (Ja des Nutzers, 28.12.2026) | keine. Neue Lieferungen müssen auf `144f46ff5b` aufbauen. Mit #372 30 Dateien im Konflikt, mit #357 keine |
 | #386 | Cloud, `pr-386/uebertrag` | `223eac8ce7` | keine. #386 steht jetzt auf `0ae34077b9`; neue Lieferungen müssen darauf aufbauen |
 
-**Noch zu übertragen nach #369:** die Behebungen `f6e16728a0` (Backlog nach dem Start) und `a1c8d6292c` (154) aus #384; ihr Fehler steckt in Code aus #369. Weg und Zeitpunkt plant die Integration nach Schritt 3.
+**Keine Einzelübertragung nach #369** (Absprache der Projektleitung mit der Cloud, 28.12.2026): Der Board-Teil von `f6e16728a0` kommt mit #369, der Akten-Teil und `a1c8d6292c` (154) kommen mit #372. Nach jedem Übertrag und jeder eigenen Änderung an #369 oder #357 nennt die Integration hier den Commit, die Projektleitung meldet ihn der Cloud.
 
 ## Nach dem Umhängen (an Projektleitung und Ausbau)
 
@@ -47,7 +47,7 @@ E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nachein
 `aae51f3808` enthält `main` bis `6d46a03022`, die Cloud-Lieferung `315288677a` und die Testreparatur.
 
 - **Umsetzung: noch nicht beginnen, Freigabe zurückgenommen** (28.12.2026, 10:25 Uhr). #357 und #372 holen #369 erst, wenn die Projektleitung schreibt, dass 325 bis 327 in der App laufen. Sonst hat #372 sofort Konflikte mit #357 und bekommt keinen CI-Lauf. Dann gilt der Bezugspunkt oben, nicht `aae51f3808` von heute. `main` nirgends einzeln holen.
-- **Cloud:** Die nächste Lieferung für #369 muss auf `aae51f3808` aufbauen.
+- **Cloud:** Die nächste Lieferung für #369 muss auf `144f46ff5b` aufbauen.
 
 ## #404 „Die App übersteht Speichermangel“ (28.12.2026)
 

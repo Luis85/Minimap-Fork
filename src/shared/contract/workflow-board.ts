@@ -38,7 +38,7 @@ export const epicId = v.pipe(
   v.string(),
   v.check((id) => isEpicId(id))
 )
-export const config = schemaOf<WorkflowConfig>()(
+export const boardConfig = schemaOf<WorkflowConfig>()(
   v.object({
     root: path,
     columns: v.pipe(
@@ -118,10 +118,10 @@ export const snapshot = schemaOf<WorkflowSnapshot>()(
   })
 )
 
-/** Die Konfiguration mit den Grenzen von `config`: Was der Hauptprozess liest, ist normalisiert (`normalizeConfig`). */
+/** Die Konfiguration mit den Grenzen von `boardConfig`: Was der Hauptprozess liest, ist normalisiert (`normalizeConfig`). */
 export const configState = schemaOf<WorkflowConfigState>()(
   v.object({
-    config,
+    config: boardConfig,
     source: v.picklist(['repo', 'local']),
     hash: v.optional(v.string()),
     revision: v.optional(v.string()),

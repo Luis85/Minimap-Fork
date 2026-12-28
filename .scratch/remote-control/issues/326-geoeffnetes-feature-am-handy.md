@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 326: Geöffnetes Feature am Handy
 
 **What to build:** Ein Tipp auf ein Feature öffnet es und zeigt zuerst, was den Nutzer braucht.
@@ -26,13 +30,13 @@ Ansicht „Features“ (`prototype/backlog-konzept/features.md`), vom Nutzer am 
 
 - [ ] Folge: Chat, der auf eine Antwort wartet, was den Nutzer braucht, weitere Arbeit, Chats, Tickets, „Betroffen von“, Beschreibung. Leeres fehlt.
   - Prüfung: standard · Komponententest · Nutzer
-- [ ] Tickets stehen als drei Zahlen da: offen; gebaut, zur Prüfung; warten auf einen Menschen. Kein Ticket zählt in zweien davon.
+- [x] Tickets stehen als drei Zahlen da: offen; gebaut, zur Prüfung; warten auf einen Menschen. Kein Ticket zählt in zweien davon.
   - Prüfung: critical · Unit-Test
-- [ ] „Betroffen von“ nennt Arbeit an vier oder mehr Features, die dieses Feature einschließt.
+- [x] „Betroffen von“ nennt Arbeit an vier oder mehr Features, die dieses Feature einschließt.
   - Prüfung: standard · Komponententest
-- [ ] „⋯“ am Feature bietet „Chat beginnen“ und „Nach ganz oben“, am Epic nur „Nach ganz oben“.
+- [x] „⋯“ am Feature bietet „Chat beginnen“ und „Nach ganz oben“, am Epic nur „Nach ganz oben“.
   - Prüfung: standard · Komponententest
-- [ ] Zurück führt an dieselbe Stelle der Liste. Verschwindet das Feature inzwischen, steht das da.
+- [x] Zurück führt an dieselbe Stelle der Liste. Verschwindet das Feature inzwischen, steht das da.
   - Prüfung: standard · Komponententest
 
 ## Comments
@@ -46,3 +50,5 @@ Ansicht „Features“ (`prototype/backlog-konzept/features.md`), vom Nutzer am 
   - **Tippen:** Der Name öffnet das Feature, der Pfeil klappt es auf. Vorher klappte beides auf.
   - **Grenzen:** Die Beschreibung ist die kurze aus der `spec.md`, höchstens 600 Zeichen. Die Zahlen sind bis zu 60 s alt.
   - **Nachtrag:** „Nach ganz oben“ steht seit 327 am Feature (Liste und geöffnet) und am Epic.
+- 28.12.2026, Umsetzung: Grün auf `afec830b89` (Lauf 52278766916) und in der App. Offen: „Nach ganz oben“ kommt mit 327, dazu der Blick des Nutzers am iPhone.
+- 28.12.2026, Umsetzung: „Nach ganz oben“ läuft mit `42636e9eb4` (Lauf 52282833292). Kriterium 1 bleibt bis zum Blick des Nutzers am iPhone offen.

@@ -34,3 +34,5 @@ Zeilen der Einordnung (5 von 67): `autopilot.json · config`, `independent-revie
   - Prüfung: standard · Komponententest je Zeile mit unlesbarem Wert · manual
 
 ## Comments
+
+- 2026-12-27 (workflow-board/86): Den Schalter der unabhängigen Prüfung setzt jetzt `board.set-independent-review`, nur der Mensch. Er liegt noch in `independent-reviews.json`; was hier noch umzieht, steht unter den Kommentaren von [86](../../workflow-board/issues/86-board-abnahme-autopilot-marke-und-unabhaengige-pruefung-nur.md).

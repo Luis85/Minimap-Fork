@@ -32,7 +32,7 @@ import {
 } from '../../../interaction-frame'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { NativeSessions } from '../../../sessions'
-import type { Settings } from '../../../settings'
+import type { OpenedSettings } from '../../../settings'
 import { routeInteractionAccess } from '../../routes/interaction-access'
 import { routeInteractionLinks } from '../../routes/interaction-links'
 import { routeInteractionPins } from '../../routes/interaction-pins'
@@ -73,8 +73,8 @@ interface InteractionParts {
   /** Gibt es ihn, kann dieser Build den Server `minimap` für eigene Sessions starten. */
   sessionServerFiles?: Pick<SessionServerFiles, 'start'> | undefined
   scopes: Pick<ConnectionScopes, 'scopeOf'>
-  /** Die globale Vorgabe `interactionsDefault` (Ticket 10). */
-  settings: Pick<Settings, 'get' | 'onSet' | 'set' | 'readAsStored' | 'isSaved'>
+  /** Die globale Vorgabe `interactionsDefault` (Ticket 10), die Fristen und die geltende Liste der Dateien mit Zugangsdaten. */
+  settings: Pick<OpenedSettings, 'get' | 'onSet' | 'set' | 'readAsStored' | 'isSaved' | 'credentialFiles'>
   /**
    * Die Dateien der Umgebung: Lesen und Schreiben der Spezifikation bei der Übernahme (Ticket 16); Ordner und
    * Dateien der Kopie ins Studio anlegen und den Stand eines Prototyps lesen (Ticket 20); Teamvorlagen unter
@@ -138,7 +138,8 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
         set: (value) => parts.settings.set(RETENTION, value),
         wasRead: () => parts.settings.readAsStored(RETENTION),
         isSaved: () => parts.settings.isSaved(RETENTION)
-      }
+      },
+      credentialFiles: () => parts.settings.credentialFiles()
     }
   )
   const frame = composed.frame({ scopeOf: parts.scopes.scopeOf, changed: notify.questions })
@@ -221,6 +222,7 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
     workflowDecisions: createWorkflowDecisions({
       interactionsOf: (id) => composed.controller.interactionsOf(id),
       answeredAt: (interaction, eventId) => composed.controller.answeredAt(interaction, eventId),
+      isGone: (id, interactionId) => composed.controller.isGone(id, interactionId),
       awaited: composed.awaited
     })
   }
@@ -247,7 +249,7 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
     agentRuns: true,
     sessionServerFiles: { start: true },
     scopes: { scopeOf: true },
-    settings: { get: true, onSet: true, set: true, readAsStored: true, isSaved: true },
+    settings: { get: true, onSet: true, set: true, readAsStored: true, isSaved: true, credentialFiles: true },
     files: {
       readText: true,
       update: true,
