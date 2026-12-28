@@ -41,7 +41,7 @@ const retryLabel = computed(() => {
 })
 const nextQuit = computed(() => {
   const state = updates.state
-  if (state.status !== 'ready') return
+  if (state.status !== 'ready') return undefined
   if (!state.deferred) return words.value.nextQuit
   return state.deferred === 'busy' ? words.value.deferredBusy : words.value.deferredUnknown
 })
