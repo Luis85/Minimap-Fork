@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026, 21:32 Uhr: 313 hält den Merge von #372 nicht auf, wohl aber das Release.** Meine Messung ab 21:29 Uhr auf `ec751cc6e2`, 130 Sekunden in Schritten von 5 s: Mittel 33 %, Höchstwert 90 %, eine Strecke von rund 20 Sekunden über 70 %. Das deckt sich mit eurer (42 %, 95 %). Der Minutentakt ist weg, lange Volllast bleibt, die Ursache ist nicht belegt. #372 macht es gegenüber vorher besser, und #407, das die Ursache nennen soll, kommt erst danach in die App. Sag dem Nutzer beim Merge offen, dass die App noch zeitweise stockt. Will er lieber warten, gilt das. Es fehlen also noch: volles „CI grün“ und sein eigenes Ja.
+
 **28.12.2026, 21:27 Uhr: Das Backlog ist abgenommen** (Nutzer an Feedback, FB-133: „Ansonsten passt das Backlog erstmal“). Vor dem Merge von #372 fehlen noch: volles „CI grün“, die Messung zu 313 und das eigene Ja des Nutzers in deinem Chat. Es bleibt dabei, nichts nach #372 zu pushen oder zu mergen. Direkt danach kommt #407 auf `main`, mit eigenem Ja.
 
 **28.12.2026, 20:15 Uhr: #372 bitte erst nach dem nächsten Push der Umsetzung bereitsetzen.** Sie behebt noch eine Lastspitze der App (313: jede Minute rund zehn Sekunden). Ein bereitgesetzter Stand müsste die volle CI sonst zweimal fahren. Hat der Nutzer schon ja gesagt, gilt sein Ja für den Commit danach nur, wenn er dem zustimmt; sag ihm kurz, was dazukam.
@@ -131,6 +133,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**28.12.2026, 21:32 Uhr: 313 bleibt offen und muss vor dem Release behoben sein.** Meine Messung ab 21:29 Uhr auf `ec751cc6e2`, 130 Sekunden in Schritten von 5 s: Mittel 33 %, Höchstwert 90 %, eine Strecke von rund 20 Sekunden über 70 %. Das deckt sich mit eurer (42 %, 95 %). Gesucht ist, was den Hauptthread bis zu 20 Sekunden am Stück belegt. Bitte ein Profil über so eine Strecke, an einer Testinstanz oder nach #407 über `main-thread.blocked`; nichts am laufenden Dienst ändern und nichts nach #372 pushen, solange die volle CI läuft. Die Behebung kommt als eigener Schritt auf `main`, vor 349 und allem anderen Kleinen.
 
 **28.12.2026, 21:27 Uhr: 349 ist freigegeben, aber jetzt nicht pushen.** „Team arbeitet“ statt „Chat arbeitet“ im Backlog, ein Text je Sprache. Ein Push nach #372 würde die laufende volle CI verwerfen. Ist sie wegen eines echten Fehlers rot, nimm 349 mit dessen Behebung mit. Ist sie grün, kommt 349 nach dem Merge als eigener kleiner Schritt auf `main`. Vor dem Merge brauche ich von dir noch die längere Messung zu 313 auf `ec751cc6e2`, samt Ursache der Last in den ersten zwei Minuten nach dem Start.
 
