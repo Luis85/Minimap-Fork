@@ -112,8 +112,13 @@ async function attempt(evaluate, action) {
     await page("document.querySelector('.quit-question .keep').click()")
     return
   }
+  // Vor dem Start des einzelnen Testprozesses darf noch kein anderer Grund zum Aufschub vorliegen.
+  assert.equal((await page('window.minimap.updates.state()')).deferred, undefined)
   signal(action + '-ready')
   await until('Normales Beenden', () => existsSync(join(folder, action + '-quit')))
+  const current = await page('window.minimap.updates.state()')
+  assert.equal(current.status, 'ready')
+  assert.equal(current.deferred, action === 'recheck' ? undefined : 'busy')
   app.quit()
   await until('Rückfrage beim Beenden', () => page("Boolean(document.querySelector('.quit-question .keep'))"))
   await page("document.querySelector('.quit-question .keep').click()")
@@ -159,7 +164,7 @@ async function exercise(win) {
   if (existsSync(join(folder, 'rejected')) && !existsSync(join(folder, 'returned')))
     return oldVersion(evaluate, 'returned')
   if (action === 'first-start' || action === 'second-start') return oldVersion(evaluate, action)
-  if (['defer', 'recheck', 'reject', 'abort'].includes(action)) return attempt(evaluate, action)
+  if (['defer-cli', 'defer', 'recheck', 'reject', 'abort'].includes(action)) return attempt(evaluate, action)
   signal('original', String(process.pid))
   const failure = await evaluate('window.minimap.updates.check()')
   assert.equal(failure.status, 'failed')

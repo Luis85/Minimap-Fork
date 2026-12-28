@@ -1,7 +1,7 @@
 // Nur auf dem frischen CI-Rechner. Die Paketprobe nutzt die echten Installer und ihren Cache.
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { basename, delimiter, dirname, join } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
@@ -10,6 +10,7 @@ import { workFolders, seedSmokeProfile, fakeClaude } from '../../../scripts/lib/
 import { minimapUninstall, quietUninstall, uninstallEntries } from '../../../scripts/lib/win-install.mjs'
 import { startFeed } from './feed.mjs'
 import { buildPackages } from './packages.mjs'
+import { withPackageCli } from './package-cli.mjs'
 
 const windows = process.platform === 'win32'
 assert.ok(process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMENT === 'github-hosted')
@@ -24,7 +25,7 @@ const { profile, project, bin, claudeHome } = workFolders(folder)
 seedSmokeProfile(profile, project)
 execFileSync('git', ['init', '-q', project])
 const env = {
-  ...process.env,
+  ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^MINIMAP_/i.test(name))),
   PATH: [bin, process.env.PATH].join(delimiter),
   CLAUDE_CONFIG_DIR: claudeHome,
   MINIMAP_LANGUAGE: 'de'
@@ -173,19 +174,40 @@ async function failures(packages) {
   }
 }
 
-// Beide Starts nutzen dieselbe NSIS-Installation, dasselbe Profil und denselben Cache.
+// Die Testprozesse sehen weder die Tür noch die Tokens des aufrufenden Rechners.
+// Windows behandelt die Namen von Umgebungsvariablen unabhängig von der Großschreibung.
+function isolated(name) {
+  const clean = Object.fromEntries(
+    Object.entries(env).filter(([key]) => !/^(APPDATA|LOCALAPPDATA|ELECTRON_RUN_AS_NODE|NODE_OPTIONS)$/i.test(key))
+  )
+  const APPDATA = join(folder, name, 'Roaming')
+  const LOCALAPPDATA = join(folder, name, 'Local')
+  mkdirSync(APPDATA, { recursive: true })
+  mkdirSync(LOCALAPPDATA, { recursive: true })
+  return { ...clean, APPDATA, LOCALAPPDATA }
+}
+
+async function expectDeferral(child, action, pid) {
+  writeFileSync(join(folder, action + '-quit'), 'ok')
+  await ended(child)
+  assert.ok(alive(pid), 'Der Installer hat den laufenden Prozess beendet')
+  assert.equal(entry()?.values.DisplayVersion, '0.1.1')
+}
+
+// Alle Starts nutzen dieselbe NSIS-Installation, dasselbe Profil und denselben Cache.
 async function deferredInstallation(packages) {
   const installed = install(packages.old)
   const { exe } = installed
   try {
+    await launch(exe, 'defer-cli', async (child) => {
+      await signal('defer-cli-ready')
+      await withPackageCli(exe, project, isolated('cli'), (pid) => expectDeferral(child, 'defer-cli', pid))
+    })
     await launch(exe, 'defer', async (child) => {
       await signal('defer-ready')
       const agent = await claudeServer(exe)
       try {
-        writeFileSync(join(folder, 'defer-quit'), 'ok')
-        await ended(child)
-        assert.ok(alive(agent.pid), 'Der Installer hat den Agentenserver beendet')
-        assert.equal(entry()?.values.DisplayVersion, '0.1.1')
+        await expectDeferral(child, 'defer', agent.pid)
       } finally {
         await agent.stop()
       }
@@ -199,7 +221,7 @@ async function deferredInstallation(packages) {
     await waitFor('NSIS-Installation beim Beenden', () => entry()?.values.DisplayVersion === packages.target)
     await launch(exe, 'normal-result', () => signal('normal-updated'))
     assert.equal(readFileSync(join(folder, 'normal-updated'), 'utf8'), packages.target)
-    console.log('Aufschub mit Server und Installation beim Beenden ohne Server bestätigt.')
+    console.log('Aufschub mit Paket-CLI und mit MCP-Server einzeln bestätigt, danach Installation beim Beenden.')
   } finally {
     await installed.remove()
   }
@@ -268,7 +290,7 @@ try {
 async function claudeServer(exe) {
   const session = spawn(process.execPath, [join(bin, 'claude.js'), 'attach', 'smoke001'], {
     cwd: project,
-    env: { ...env, TEST_MINIMAP_SERVER: exe, TEST_MCP_PROFILE: join(folder, 'server') }
+    env: { ...isolated('mcp'), TEST_MINIMAP_SERVER: exe, TEST_MCP_PROFILE: join(folder, 'server') }
   })
   let answer = ''
   session.stdout.on('data', (data) => {
