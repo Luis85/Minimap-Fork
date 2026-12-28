@@ -8,7 +8,7 @@ import type { DirectCommand } from '../terminal'
 
 export type DirectStartOutcome =
   | { sessionId: SessionId; cwd: AbsolutePath; directCommand: DirectCommand }
-  | { failure: Failure }
+  | { failure: Failure; reason?: 'permission-required' | 'no-folder' }
 
 export async function launchDirect(
   dependencies: { canLaunch?: (() => Promise<boolean>) | undefined; createSessionId?: (() => SessionId) | undefined },

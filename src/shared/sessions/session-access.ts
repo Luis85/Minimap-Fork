@@ -492,6 +492,11 @@ const handlers: Handlers = {
       'gone',
       (attempt) => attempt.sessionId === sessionId && attempt.owner === owner && attempt.connection === connection
     ),
+  'direct-expired': (state, { sessionId, owner }) => {
+    const held = state.reserved[sessionId]
+    if (!held?.direct || held.owner !== owner) return same(state)
+    return same({ ...state, reserved: without(state.reserved, sessionId) })
+  },
   'window-gone': windowGone
 }
 

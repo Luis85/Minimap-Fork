@@ -107,7 +107,10 @@ export function createTerminals({
   /** Das laufende Beenden je Session. */
   const stops = new Map<string, Promise<StopSessionResult>>()
   const screens = createScreenRequests()
-  const directCommands = createDirectCommands()
+  const directCommands = createDirectCommands(
+    (sessionId, owner) => dispatch({ type: 'direct-expired', sessionId, owner }),
+    (id, owner) => Object.values(state.attaching).some((attempt) => attempt.sessionId === id && attempt.owner === owner)
+  )
 
   const perform = accessPerformers(runtimes, attempts, resumes, (exitedId) => changed(exitedId))
 
@@ -231,9 +234,10 @@ export function createTerminals({
         folders: worktreeRootsOf(steps.environment)
       })
     })
+    directCommands.syncDeadline(sessionId)
     // Nach dem Eintrag: Ist der Bereich schon zu Ende, gilt das sofort auch für dieses Anhängen.
     endWithWindow(asking, scope)
-    return result
+    return result.finally(() => directCommands.syncDeadline(sessionId))
   }
 
   /** Die offenen Starts mit den Ordnern aus `also` (worktree-management/11, `open-starts.ts`). */
@@ -260,6 +264,7 @@ export function createTerminals({
     also: readonly string[] = []
   ): StartEnd {
     const start = ++lastId
+    const scope = owner.kind === 'window' ? scopeOf(owner) : undefined
     openStarts.add(start, also, pathPlatform)
     dispatch({
       type: 'start-begin',
@@ -274,7 +279,8 @@ export function createTerminals({
       if (session?.attachId) work.noteStarted(session.attachId)
       if (session && !session.direct)
         ptyParts.sessionStarted?.(session.id, environment, session.launch?.cwd ?? environment)
-      const keep = session && !owner.isClosed() && mayEnter(session.id)
+      const keep = session && (!scope || scope.alive) && !owner.isClosed() && mayEnter(session.id)
+      if (!keep) session?.directCommand?.reservation?.dispose()
       if (keep && session.directCommand) directCommands.set(session.id, owner.id, session.directCommand)
       dispatch({ type: 'start-done', start, ...(keep && { session }) })
       if (keep) endWithWindow(owner)

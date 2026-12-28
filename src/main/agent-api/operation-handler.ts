@@ -23,7 +23,8 @@ export interface OperationRequest<Input extends v.GenericSchema = v.GenericSchem
   windowTurn?: import('../ports/session-turns').WindowTurn
   /** Nur die Fensterroute kennt die lokale PTY. Die Funktion gehört zu genau diesem Aufruf. */
   windowStart?: () => Promise<
-    { ok: true; value: { session: import('../../shared/brands').SessionId } } | { reason: 'unavailable' }
+    | { ok: true; value: { session: import('../../shared/brands').SessionId } }
+    | { reason: 'unavailable' | 'permission-required' | 'no-folder' }
   >
   caller: By
   input: v.InferOutput<Input>

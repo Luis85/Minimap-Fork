@@ -90,6 +90,7 @@ import type {
   OperationRequest
 } from './operation-handler'
 export type { AnyOperationHandler, OperationHandler, OperationHandlers, StreamHandler } from './operation-handler'
+import { windowContext, type WindowContext } from './window-context'
 import type { TokenHold } from './token-hold'
 
 /** Warum ein Aufruf keinen Aufrufer hat: kein gültiges Token, oder das Token je Session endete mit seiner Session. */
@@ -128,10 +129,8 @@ interface GateParts<C extends OperationCatalog> extends DeviceParts {
 }
 
 /** Ein Aufruf am Tor: Kennung, erkannter Aufrufer (oder der Grund) und die rohe Eingabe. */
-interface GateCall<By = RecognizedCaller | NoCaller> {
+interface GateCall<By = RecognizedCaller | NoCaller> extends WindowContext {
   operation: string
-  windowTurn?: import('../ports/session-turns').WindowTurn
-  windowStart?: NonNullable<OperationRequest['windowStart']>
   caller: By
   input: unknown
   /** Der Ordner des Aufrufs (Arbeitsordner von CLI oder MCP-Prozess), roh; nur ein Token mit Lauf fragt ihn. */
@@ -392,20 +391,13 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     return opened || operation.wholeProfile ? undefined : notOpen
   }
 
-  function windowContext(caller: Caller, operation: AgentOperation, call: AnyCall) {
-    if (caller.kind !== 'owner') return {}
-    if (operation.id === 'sessions.send' && call.windowTurn) return { windowTurn: call.windowTurn }
-    if (operation.id === 'sessions.start' && call.windowStart) return { windowStart: call.windowStart }
-    return {}
-  }
-
   /** Was nach Eingang und Aufrufer beiden Wegen gemeinsam ist: Eingabe prüfen, dann `go`; ein Wurf ist `operation-failed`. */
   async function passed<Op extends AgentOperation, Answer extends object>(
     operation: Op,
     { caller, input: given, signal }: Omit<OnwardCall, 'operation' | 'calls'>,
     passage: Passage,
     go: Go<Op, Answer>,
-    extra: Pick<OperationRequest, 'windowTurn' | 'windowStart'> = {}
+    extra: WindowContext = {}
   ): Promise<Answer | Refused> {
     const barred = await barredFor(operation, caller)
     if (barred) return barred
@@ -448,7 +440,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     try {
       const caller = await admitted(operation, call.caller, call.folder, signal)
       if ('reason' in caller) return caller
-      const extra = windowContext(caller, operation, call)
+      const extra = caller.kind === 'owner' ? windowContext(operation, call) : {}
       return await passed(operation, { caller, input: call.input, signal }, { ended }, go, extra)
     } catch {
       return failed

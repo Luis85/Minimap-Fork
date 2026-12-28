@@ -34,3 +34,10 @@ Heute gilt „ein Terminal endet mit dem Bereich seines Fensters, kein PTY ohne 
   - Prüfung: standard · Die bestehenden Fälle beider Fixtures laufen unverändert; Dokumente im Diff · manual
 
 ## Comments
+
+### Codex 1 · Zwischenstand der Prüfung
+
+- Der Prozess gehört dem Kern. „detached“ beschreibt nach E374 allein eine laufende PTY ohne Fenster. Der Laufzustand im Register und der letzte bekannte Gesprächsstand bleiben getrennt. Das Register erhält hier keine neuen Felder. Die Behandlung verlorener Verbindungen bleibt bei sessions/99.
+- Die Fälle in `fixtures/terminal-lifecycle` und `fixtures/session-access` prüfen das Ende der Verbindung und die Schreibrechte. `session-registration.test.ts` und `terminal-rejoin.test.ts` prüfen die zweite Verbindung, Ausgabe aus dem Puffer und erneute Freigabe der Umgebung. `codex-terminal-systems.test.ts` behandelt auch die Rückkehr ins selbe Fenster nach einem Neuladen.
+- `direct-lifetime.test.ts` prüft die Lebensdauer des Kerns. Die Unix-Probe in `conformance.unix.pty.test.ts` mit `tests/pty/direct-shutdown.ts` hielt Eltern- und Kindprozess über den Fensterschluss und beendete beide beim Herunterfahren. Für Windows steht die Prüfung auf dem Zielsystem noch aus.
+- Nach Übernahme der Fristkorrektur aus sessions/76 stehen die gemeinsame Nachprüfung und die Freigabe noch aus.
