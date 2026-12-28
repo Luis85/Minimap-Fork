@@ -382,6 +382,11 @@ describe('eine eigene Zeile, die diese Fassung nicht lesen könnte', () => {
     expect(createSessionOwnership(next).reserve(id, 'zweiter')).toBeUndefined()
   })
 
+  it('bleibt auch mit einem Ordner gesperrt, den niemand auflösen kann', async () => {
+    const { id, rows } = await broken({ place: { ...place, cwd: 'relativ' as never } })
+    expect(rows()).toMatchObject([{ id, lifecycle: 'unclear', place: { cwd: place.environment } }])
+  })
+
   it('steht wieder ganz in der Datei, sobald sie lesbar ist', async () => {
     const { id, book, rows } = await broken({})
     book.change(id, { createdAt: 5, title: 'Wieder gut' })
