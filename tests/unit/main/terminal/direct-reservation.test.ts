@@ -89,3 +89,49 @@ it('hält die Belegung über das Anhängen und teilt erst nach bestätigtem Star
     ptys.port.shutdown()
   }
 })
+
+it('behält den Befehl, während das Anhängen auf den Start eines anderen Fensters wartet', async () => {
+  vi.useFakeTimers()
+  const { page, scopes, complete, take, dispose, ptys, terminals } = setup()
+  complete()
+  try {
+    const unblock = terminals.beginStart(fakePage(2), root, 'posix')
+    const attach = terminals.attachSession(id, { cols: 80, rows: 24 }, page, {
+      environment: root,
+      lookUp: async () => undefined,
+      check: async () => ({ id, ...take()!, environment: root })
+    })
+    vi.advanceTimersByTime(RECONNECT_WITHIN_MS + 1)
+    expect(dispose).not.toHaveBeenCalled()
+    unblock()
+    expect(await attach).toEqual({ ok: true, attached: true })
+    expect(ptys.spawned).toHaveLength(1)
+  } finally {
+    scopes.dispose()
+    ptys.port.shutdown()
+  }
+})
+
+it('lässt nach abgelehntem Anhängen nur die restliche Frist weiterlaufen', async () => {
+  vi.useFakeTimers()
+  const { page, scopes, complete, dispose, terminals } = setup()
+  complete()
+  try {
+    vi.advanceTimersByTime(RECONNECT_WITHIN_MS - 1000)
+    const unblock = terminals.beginStart(fakePage(2), root, 'posix')
+    const attach = terminals.attachSession(id, { cols: 80, rows: 24 }, page, {
+      environment: root,
+      lookUp: async () => undefined,
+      check: async () => false
+    })
+    vi.advanceTimersByTime(RECONNECT_WITHIN_MS)
+    unblock()
+    expect(await attach).toEqual({ ok: true, attached: false })
+    vi.advanceTimersByTime(999)
+    expect(dispose).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(dispose).toHaveBeenCalledOnce()
+  } finally {
+    scopes.dispose()
+  }
+})

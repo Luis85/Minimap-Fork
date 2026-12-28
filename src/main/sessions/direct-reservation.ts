@@ -2,12 +2,13 @@
 import type { Disposable } from '../ports/disposable'
 
 export function directReservation(allowed: () => boolean) {
-  let pending: Disposable | undefined
+  type Holder = Disposable & { borrowed?: boolean }
+  let pending: Holder | undefined
+  let active: Holder | undefined
   let running = false
-  let transferred = false
   return {
     canShare: () => running,
-    hold(lease: Disposable) {
+    hold(lease: Holder) {
       pending = lease
     },
     current: () => !!pending && allowed(),
@@ -19,17 +20,24 @@ export function directReservation(allowed: () => boolean) {
       const lease = pending
       if (!lease) return
       pending = undefined
-      transferred = true
+      active = lease
       return {
         dispose() {
-          if (!transferred) return
-          transferred = running = false
+          if (!active) return
+          active = undefined
+          running = false
           lease.dispose()
         }
       }
     },
     started(live: boolean) {
-      running = transferred && live
+      // Beim Workflow übernimmt ab jetzt die gelistete Session. Der Schritt selbst
+      // hält seine eigene Belegung bis zum Ende (ADR 0024).
+      if (live && active?.borrowed) {
+        active.dispose()
+        active = undefined
+      }
+      running = !!active && live
     }
   }
 }

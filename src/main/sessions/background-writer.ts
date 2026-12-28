@@ -37,8 +37,9 @@ export async function launchAttempt<T extends Backgrounded>(
 }
 
 /** Die kurze ID ist bereits ein Startbeleg, auch wenn die Abfrage der vollen ID später scheitert. */
-export function backgroundWriter(parts: ManualWriter, cwd: AbsolutePath, lease?: Disposable) {
+export function backgroundWriter(parts: ManualWriter, cwd: AbsolutePath, lease?: Disposable & { borrowed?: true }) {
   return {
+    borrowed: !!lease?.borrowed,
     accepted(id: AttachId | undefined) {
       if (!lease || !parts.holdBackground) return
       const removed = parts.holdBackground({ attachId: id, cwd, lease })
@@ -97,6 +98,7 @@ export function lendWriter(lease: Disposable) {
       if (inner || !outer) return undefined
       inner = true
       return {
+        borrowed: true as const,
         dispose() {
           if (!inner) return
           inner = false
