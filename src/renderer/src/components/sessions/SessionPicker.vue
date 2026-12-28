@@ -13,6 +13,7 @@ import PickerSessionGroup from './PickerSessionGroup.vue'
 import PickerShellGroup from './PickerShellGroup.vue'
 import SessionFilters from './SessionFilters.vue'
 import { useSessionFilters } from '../../stores/session-filters'
+import { withoutShownTabs } from '../../terminal/shell-facts'
 import { titleOf } from '../../sessions/status'
 import {
   isUnavailable,
@@ -53,22 +54,28 @@ const words = computed(() => t.value.environment.picker)
 const popup = useTemplateRef('popup')
 
 /** Jede Session ist höchstens einmal offen: Sessions in einem Feld irgendeines Tabs sind ausgegraut (app-rahmen/94). */
-const openHere = computed(() =>
-  openHereIds(mainViewTabs.tabPanes.map(({ content }) => (content?.kind === 'session' ? content.id : undefined)))
-)
+const openHere = computed(() => {
+  const ids = openHereIds(
+    mainViewTabs.tabPanes.map(({ content }) => (content?.kind === 'session' ? content.id : undefined))
+  )
+  for (const session of props.sessions) {
+    const tab = shells.agentTab(session.id)
+    if (tab && !drag.shellAvailable(tab)) ids.add(session.id)
+  }
+  return ids
+})
 /** Für ein leeres Feld: Die Session kommt hinein, statt daneben. */
 const into = computed(() => drag.pickerFor?.mode === 'into')
 const unavailable = (session: Session): boolean => isUnavailable(session, openHere.value, terminals.openIds)
-const shellRows = computed(() =>
-  shellCards(shells.shells.filter(filters.acceptsShellIdentity), { shells, drag }, t.value.environment)
-)
+const visibleShells = computed(() => shells.shells.filter(filters.acceptsShellIdentity))
+const shellRows = computed(() => shellCards(visibleShells.value, { shells, drag }, t.value.environment))
 /** Die beiden Karten für Neues, nur daneben; Die direkte Platzierung startet eine Terminal-Session. */
 const newCards = computed(() =>
   newCardsFor(into.value, t.value, { session: startup.sessionBlock, text: startup.sessionBlockText })
 )
 const lists = computed(() =>
   pickerSessions({
-    sessions: props.sessions.filter((item) => !shells.agentTab(item.id) && filters.acceptsIdentity(item)),
+    sessions: withoutShownTabs(props.sessions.filter(filters.acceptsIdentity), visibleShells.value),
     shells: shellRows.value,
     openHere: openHere.value,
     unavailable,

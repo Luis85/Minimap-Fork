@@ -277,6 +277,21 @@ describe('SessionPicker', () => {
     wrapper.unmount()
   })
 
+  it('zeigt Codex einmal und behält die Session beim Filtern nach ihrem Konto', async () => {
+    const { wrapper } = mountPicker([
+      session({ id: 's', kind: 'terminal', providerId: 'codex', location: 'app', accountNumber: 1 })
+    ])
+    useShellsStore().shells = [{ id: 'agent-s', agent: 'codex', state: 'open', connected: true }]
+    await flushPromises()
+    expect(wrapper.find('[data-shell="agent-s"]').exists()).toBe(true)
+    expect(wrapper.find('[data-session="s"]').exists()).toBe(false)
+    useSessionFilters().selection.account = 1
+    await flushPromises()
+    expect(wrapper.find('[data-shell="agent-s"]').exists()).toBe(false)
+    expect(wrapper.find('[data-session="s"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('übergeht den Statusfilter der Zähler, Anbieter und Art wirken weiter (app-rahmen/74)', async () => {
     const { wrapper } = mountPicker()
     const shells = useShellsStore()

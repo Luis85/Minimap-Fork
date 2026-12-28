@@ -3,6 +3,7 @@ import type { Session } from '../../../shared/session'
 import { flatSessionList } from '../sessions/session-flat-list'
 import { sessionTree, type TreeInput } from '../sessions/session-tree'
 import { titleOf } from '../sessions/status'
+import { agentTabId } from '../terminal/shell-facts'
 import { useSessionsStore } from '../stores/sessions'
 import { useSessionFilters } from '../stores/session-filters'
 import { useShellsStore } from '../stores/shells'
@@ -23,13 +24,18 @@ export function useSessionNodes() {
   const now = useNow()
   const t = useMessages()
   const shells = useShellsStore()
-  const terminalRows = (): TreeInput<Session>['shells'] =>
-    shells.shells.filter(filters.acceptsShell).map(({ id, state, agent }) => ({
-      id,
-      title: shells.titleOf(id),
-      ended: state !== 'open',
-      ...(agent && { agent })
-    }))
+  const terminalRows = (): TreeInput<Session>['shells'] => {
+    // Im Baum bleiben Ticket, Status und Konto an der Session. Erst vor ihrem Eintrag steht der Tab für sich.
+    const known = new Set(store.sessions?.map(({ id }) => agentTabId(id)))
+    return shells.shells
+      .filter((shell) => filters.acceptsShell(shell) && !(shell.agent && shell.state === 'open' && known.has(shell.id)))
+      .map(({ id, state, agent }) => ({
+        id,
+        title: shells.titleOf(id),
+        ended: state !== 'open',
+        ...(agent && { agent })
+      }))
+  }
   const nodes = computed(() =>
     (filters.grouping === 'flat' ? flatSessionList<Session> : sessionTree<Session>)(
       {
