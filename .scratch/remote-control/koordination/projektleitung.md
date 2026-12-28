@@ -96,6 +96,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**Neu, 28.12.2026, 11:23 Uhr: 330 ist da, danke, das war schnell.** Zu **256:** beide Punkte bestätigt. Am Handy nur Anzeige mit dem Weg zum Rechner, kein neues Recht. Offene Berichte ohne Session bleiben im Zweifel liegen; bitte so im Text der Einstellung sagen. 256 kommt am Ende der Folge.
+
 **Neu, 28.12.2026, 09:56 Uhr:** In `integration.md` steht „freigegeben“ für #369 nach #357. **Das gilt noch nicht,** es bleibt bei meinem Zeichen nach 327.
 
 **Neu, 28.12.2026: 308 ist vom Nutzer angenommen** und darf an seinem Platz nach 283 mit 307 hinein. Er bestätigt auch: Senden schreibt in die gewählte Session.
