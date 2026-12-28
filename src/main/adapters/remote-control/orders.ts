@@ -23,6 +23,7 @@ import type { StartStep } from '../../../shared/remote/start-steps'
 import { remoteWorkOrder } from '../../../shared/remote/work'
 import { remoteArrangement, remoteHandover } from '../../../shared/remote/pulls'
 import { remoteRanking } from '../../../shared/remote/ranking'
+import { remoteSight } from '../../../shared/remote/sight'
 import { progressOf, type Outcome, type OrderProgress } from './outcomes'
 import { mayInterrupt, reply, soon, type RequestScope } from './scope'
 import { servedDecision, servedStart } from './served-ways'
@@ -164,6 +165,15 @@ async function arrange(input: unknown, scope: RequestScope) {
   reply(scope, await scope.chat.pulls.arrange(order.output, authorized))
 }
 
+/** Was das Handy gerade zeigt (252): Dafür genügt die Kopplung. */
+async function show(input: unknown, scope: RequestScope) {
+  const sight = v.safeParse(remoteSight, input)
+  if (!sight.success) return scope.finish(400)
+  const kept = await scope.chat.show(sight.output)
+  if (!scope.allowed()) return scope.finish(401)
+  scope.finish(kept ? 204 : 404)
+}
+
 /** Ob die Chats eines Projekts Berichte anlegen dürfen: eine Freigabe, wie sie sonst im Chat erteilt wird. */
 async function allowPages(input: unknown, scope: RequestScope) {
   const order = v.safeParse(remotePageOrder, input)
@@ -191,6 +201,7 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
   if (request.url === remotePaths.pages) return allowPages(input, scope)
   if (request.url === remotePaths.arrange) return arrange(input, scope)
   if (request.url === remotePaths.rank) return rank(input, scope)
+  if (request.url === remotePaths.sight) return show(input, scope)
   if (request.url === remotePaths.outcome) return askOutcome(input, scope)
   if (request.url === remotePaths.sync) return syncPulls(scope)
   if (request.url === remotePaths.start)

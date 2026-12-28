@@ -53,6 +53,8 @@ export const remotePaths = {
   arrange: '/arrange',
   /** Ein Epic oder ein Feature kommt in der Rangfolge des Boards an eine andere Stelle. */
   rank: '/rank',
+  /** Welche Session das Handy gerade zeigt (`./sight`). */
+  sight: '/sight',
   /** Die Unterhaltungen lesen; was jemand darin tut, geht an dieselbe Adresse. */
   inbox: '/inbox',
   /** Ebenso die Agenten der Projekte. */

@@ -25,6 +25,13 @@ export const pageContext = {
       branch: 'gegen den Branch'
     }
   },
+  /** Was ein gekoppeltes Handy zeigt (remote-control/252). */
+  phone: {
+    heading: 'Am Handy offen:',
+    'other-page': 'Keine Session',
+    'other-project': 'Ein anderes Projekt',
+    since: (time: string): string => `Seit: ${time}`
+  },
   pages: {
     grid: 'Alle Sessions',
     file: 'Datei',

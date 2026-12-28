@@ -20,6 +20,8 @@ import {
 import { deviceViews, deviceOperations } from '@src/main/agent-api/devices/views'
 import { arrangePullHandler } from '@src/main/agent-api/devices/arrange-pull-handler'
 import { rankBacklogHandler } from '@src/main/agent-api/devices/rank-backlog-handler'
+import { reportViewHandler } from '@src/main/agent-api/devices/report-view-handler'
+import { createPhoneViews } from '@src/main/agent-api/view/phone-views'
 import { projectHandlers } from '@src/main/agent-api/devices/project-handlers'
 import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { vi } from 'vitest'
@@ -32,6 +34,7 @@ import { createAgentApiGate } from '@src/main/agent-api'
 import { remoteTerminalHandlers } from '@src/main/agent-api/devices/remote-terminal-handlers'
 import { remoteArrangePull } from '@src/shared/agent-api/operations/remote-arrange-pull'
 import { remoteRankBacklog } from '@src/shared/agent-api/operations/remote-rank-backlog'
+import { remoteReportView } from '@src/shared/agent-api/operations/remote-report-view'
 import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
 import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
@@ -115,6 +118,7 @@ export function nativeComputer({
     remoteProjects,
     remoteArrangePull,
     remoteRankBacklog,
+    remoteReportView,
     sessionsList,
     sessionsWatch,
     sessionsGet,
@@ -128,12 +132,14 @@ export function nativeComputer({
     providersConnection,
     providersCapabilities
   ] as const
+  const phones = createPhoneViews(() => new Date(clock.now()))
   const handlers = withViews<typeof operations, typeof deviceOperations>(
     {
       ...remoteTerminalHandlers(),
       ...projectHandlers(),
       ...arrangePullHandler(),
       ...rankBacklogHandler(),
+      ...reportViewHandler(phones),
       ...sessionHandlers(),
       ...turnHandlers(),
       ...sessionCommands(),
@@ -235,5 +241,5 @@ export function nativeComputer({
       isChanging: () => false
     }
   }
-  return { clock, a, b, other, windows, registry, sessions, sources, provider, claude, data, stock, deviceGate }
+  return { clock, a, b, other, windows, registry, sessions, sources, provider, claude, data, stock, deviceGate, phones }
 }

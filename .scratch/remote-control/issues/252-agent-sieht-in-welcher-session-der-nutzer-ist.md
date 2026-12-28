@@ -45,3 +45,10 @@ Der Nutzer am 27.12.2026: „Ich möchte, dass Agents über das tooling sehen k�
 
 - 27.12.2026, Feedback: Annahmen: `view_show` wird erweitert statt ein zweites Werkzeug für dieselbe Frage angelegt. Gefragt wird auf Bedarf; ein Verlauf, wann der Nutzer wo war, entsteht nicht.
 - 27.12.2026, Projektleitung: angenommen, die Annahmen gelten. Bauen nach 248, vor 253. `view_show` erweitern, kein neues Werkzeug (die Grenze von 40 ist mit #369 ausgeschöpft).
+- 28.12.2026, Umsetzung: Gebaut. Bild: `bilder/252-mitteilen.png` (390 px deutsch, 320 px englisch).
+  - **Weg:** Das Handy meldet die offene Session, wenn sie wechselt, und alle 20 Sekunden, solange die Seite zu sehen ist (`remote.report-view`). Der Rechner behält je Gerät nur die letzte Meldung, nur im Speicher. Nach 50 Sekunden Stille, beim Sperren, beim Abschalten, beim Entzug des Geräts und beim Ende der Freigabe gilt dort nichts mehr als offen.
+  - **Antwort von `view_show`:** dazu `phones` (Session mit Kennung, Titel, Status, Ort, seit wann, zuletzt gemeldet), `latest` (Fenster oder Handy zuletzt benutzt) und `ambiguous`, wenn das Fenster den Fokus hat und das Handy zugleich zu sehen ist. Ohne Handy ist sie wie bisher, ebenso, wenn der Agent ein bestimmtes Fenster nennt.
+  - **Anderes Projekt:** Die Antwort sagt nur `other-project`, ohne Namen und Kennung. Liste, Bericht, Ticket oder Backlog: `other-page`.
+  - **Schalter:** Einstellungen, „Offene Session mitteilen“, je Gerät, von Anfang an ein.
+  - **Grenzen:** Ist am Rechner kein Fenster des Projekts offen, antwortet `view_show` weiter mit `no-window`, auch wenn das Handy eine Session zeigt. Ist dort „Seite mitsenden“ aus, bleibt die ganze Ansicht verweigert.
+  - **Am iPhone ansehen:** ob die Meldung beim Sperren noch hinausgeht. Kommt sie nicht an, endet die Angabe nach 50 Sekunden.

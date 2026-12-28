@@ -30,6 +30,8 @@ import { deviceWriteOperations, deviceWriteHandlers } from './devices/write-sess
 import type { probeOperations } from './probe-operations'
 import { arrangePullHandler } from './devices/arrange-pull-handler'
 import { rankBacklogHandler } from './devices/rank-backlog-handler'
+import { reportViewHandler } from './devices/report-view-handler'
+import { createPhoneViews } from './view/phone-views'
 import { projectHandlers } from './devices/project-handlers'
 import { remoteTerminalHandlers } from './devices/remote-terminal-handlers'
 import { deviceHandlers, type DeviceHandlerParts } from './devices/handlers'
@@ -98,13 +100,14 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       { ...deviceSessionHandlers, ...deviceWriteHandlers }
     )
   }
+  const phones = createPhoneViews(parts.now ?? (() => new Date()))
   return withViews<KernelOperations, typeof deviceOperations>(
     {
       ...sessionHandlers(parts.sessionReaders),
       ...sessionCommands(parts.sessionReaders),
       ...turnHandlers(parts.sessionReaders),
       ...preflightHandlers(parts.sessionReaders),
-      ...viewHandlers(parts),
+      ...viewHandlers({ ...parts, phones }),
       ...showHandlers(parts),
       ...ecsHandlers(parts),
       ...ecsDecisionHandlers,
@@ -133,6 +136,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...projectHandlers(),
       ...arrangePullHandler(),
       ...rankBacklogHandler(),
+      ...reportViewHandler(phones),
       ...eventHandlers(parts),
       ...projectKitHandlers(parts)
     },

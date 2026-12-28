@@ -33,6 +33,7 @@ import { usePulls } from './use-pulls'
 import { useRemoteText } from './use-remote-text'
 import { useRoute } from './use-route'
 import { useSessions } from './use-sessions'
+import { useSight } from './use-sight'
 import { useSheet } from './use-sheet'
 import { useTarget } from './use-target'
 import { useTreeStart } from './use-tree-start'
@@ -83,6 +84,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
     over
   )
   const wide = useWide()
+  const { telling } = useSight(route)
   const settleFocus = useViewFocus(panes)
   // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
   const { installed, needsHelp, install } = useInstall()
@@ -361,6 +363,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
         written,
         write: (form: string, text: string) => start.drafts.set(form, text)
       },
+      /** Ob ein Agent erfahren darf, welche Session hier offen ist. */
+      telling,
       installation: { installed, needsHelp, install }
     }
   }

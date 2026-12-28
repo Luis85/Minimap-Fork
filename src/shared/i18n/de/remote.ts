@@ -37,6 +37,8 @@ export const remote = {
   notifications: 'Benachrichtigen',
   /** Der Schalter dazu: Ohne offene Seite kommt nichts. */
   whileOpen: 'Bei offener Seite',
+  /** Der Schalter dafür, dass ein Agent erfährt, welche Session am Handy offen ist (252). */
+  sight: { title: 'Ansicht', tell: 'Offene Session mitteilen' },
   notAllowed: 'Im Browser nicht erlaubt',
   reconnecting: 'Verbinde erneut',
   installHelp:

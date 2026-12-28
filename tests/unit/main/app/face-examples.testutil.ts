@@ -223,6 +223,7 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'remote.rank-backlog': [
     { project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21', kind: 'epic', id: 'bau', spot: { how: 'top' }, revision: 'r1' }
   ],
+  'remote.report-view': [{ shown: true, step: 1 }],
   'remote.input': [{ session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 }],
   'devices.revoke-all': [{}],
   'devices.accept-certificate': [{ fingerprint: 'AB:'.repeat(31) + 'AB' }],

@@ -11,6 +11,7 @@
     "pullRequests.list": "paired",
     "pullRequests.inspect": "paired",
     "remote.projects": "paired",
+    "remote.report-view": "paired",
     "remote.screen": "paired",
     "remote.input (order)": "paired",
     "sessions.answer": "control",
@@ -345,6 +346,11 @@
       "way": "POST /rank",
       "refused": true,
       "why": "Die Rangfolge der Features gehört auf den Rechner des Nutzers, nicht auf den kurzen Weg des Servers (E4)."
+    },
+    {
+      "way": "POST /sight",
+      "refused": true,
+      "why": "Welche Session das Handy zeigt, nennt `view_show` nur neben einem Fenster; am Server gibt es keines (E4)."
     },
     {
       "way": "GET /pages",

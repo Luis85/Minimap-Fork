@@ -39,6 +39,7 @@ import {
 import { remoteProjectsOperation as remoteProjects } from './operations/remote-projects'
 import { remoteArrangePull } from './operations/remote-arrange-pull'
 import { remoteRankBacklog } from './operations/remote-rank-backlog'
+import { remoteReportView } from './operations/remote-report-view'
 import { remoteScreen, remoteInput } from './operations/remote-terminal'
 import { sessionsStart, sessionsEnd, sessionsRename } from './operations/manage-sessions'
 import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from './operations/read-sessions'
@@ -381,7 +382,8 @@ export const KERNEL_OPERATIONS = [
   remoteInput,
   remoteProjects,
   remoteArrangePull,
-  remoteRankBacklog
+  remoteRankBacklog,
+  remoteReportView
 ] as const satisfies readonly AgentOperation[]
 
 export type KernelOperations = typeof KERNEL_OPERATIONS

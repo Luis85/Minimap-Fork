@@ -34,6 +34,7 @@ export const remote = {
   notification: 'Minimap needs your attention.',
   notifications: 'Notify me',
   whileOpen: 'While the page is open',
+  sight: { title: 'View', tell: 'Share the open session' },
   notAllowed: 'Not allowed in the browser',
   reconnecting: 'Reconnecting',
   installHelp:

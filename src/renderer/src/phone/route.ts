@@ -117,6 +117,11 @@ export const depthOf = (route: Route): number =>
     route.picture
   ].filter(Boolean).length
 
+/** Die Session, die gerade zu lesen ist; verdeckt eine andere Seite sie, keine (remote-control/252). */
+export function sessionInSight({ session, form, page, ticket, link }: Route): string | undefined {
+  return form || page || ticket || link ? undefined : session?.id
+}
+
 /** Ob über den Listen etwas offen ist. */
 export const isOpen = (route: Route): boolean => depthOf({ ...route, tab: 'home' }) > 0
 

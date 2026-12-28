@@ -59,6 +59,26 @@ export function storeOrder(value: ChatOrder): void {
   }
 }
 
+/** Ob dieses Gerät mitteilt, welche Session offen steht (remote-control/252); gespeichert wird nur ein Nein. */
+const SILENT = 'minimap-silent-view'
+
+export function storedTelling(): boolean {
+  try {
+    return localStorage.getItem(SILENT) === null
+  } catch {
+    return true
+  }
+}
+
+export function storeTelling(on: boolean): void {
+  try {
+    if (on) localStorage.removeItem(SILENT)
+    else localStorage.setItem(SILENT, 'true')
+  } catch {
+    // Behält der Browser nichts, gilt die Wahl bis zum Neuladen.
+  }
+}
+
 /** Das gewählte Projekt (remote-control/83); mit dem Zugang verschwindet es. */
 const PROJECT = 'minimap-project'
 
