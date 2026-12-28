@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 329: Die App übersteht Speichermangel durch Programme der Agenten
 
 **What to build:** Beendet der Kernel ein Programm eines Agenten aus Speichermangel, läuft die App weiter oder startet von selbst neu, und typbasiertes Lint aus einer Session bekommt eine Speichergrenze.
@@ -39,8 +43,9 @@ Ein Lint-Lauf, dem der Speicher ausgeht, scheitert für sich. Die App und Remote
 - [x] Ein Test stellt das Ende nach `oom-kill` mit Code 0 nach und ist nach dem Fix grün.
   - Prüfung: standard · Unit-Test zu `keepRunning`, vorher rot · manual
   - Beleg: test · tests/unit/scripts/app-dienst.test.ts, vorher rot, danach 37 grün · f35b1fe15d
-- [ ] Wird ein Kindprozess der App aus Speichermangel beendet, läuft die App weiter, oder der Dienst startet sie ohne Zutun neu, und Remote Control antwortet wieder.
+- [x] Wird ein Kindprozess der App aus Speichermangel beendet, läuft die App weiter, oder der Dienst startet sie ohne Zutun neu, und Remote Control antwortet wieder.
   - Prüfung: critical · Probe mit einem Prozess in einem Scope mit kleiner Speichergrenze, nie durch Füllen des ganzen Rechners · manual
+  - Beleg: manuell · 28.12.2026, 11:41 Uhr an der laufenden App (`app-minimap-20863.scope`, `OOMPolicy=continue`): Der Kernel beendete den Probeprozess im Scope der App, `oom_kill` stieg von 0 auf 1. Die App lief mit derselben PID weiter, die Handyseite antwortete danach viermal in 20 s mit 200 · 6900dcad23
 - [x] Beendet der Nutzer die App selbst, startet der Dienst sie weiterhin nicht neu.
   - Prüfung: critical · Unit-Test · manual
   - Beleg: test · tests/unit/scripts/app-dienst.test.ts, „startet nach dem Beenden durch den Nutzer nicht neu“ grün · f35b1fe15d
@@ -66,3 +71,5 @@ Ein Lint-Lauf, dem der Speicher ausgeht, scheitert für sich. Die App und Remote
 - Offen: Die Probe an der App selbst. Sie braucht ein erneutes `einrichten` und einen Neustart der App.
 - Nachtrag `11d118ad3f`: Feste 60 % waren neben der App zu viel; ein `check:push` wurde deshalb mangels Speicher abgebrochen, ohne Schaden für die App. Die Grenze richtet sich jetzt auch nach dem freien Speicher. An der Grenze stand `tsgolint` bis über 200 s, ohne zu enden; `schwer.mjs` beendet einen solchen Befehl nach 15 s.
 - Folge: Das typbasierte `oxlint` über das ganze Repository wurde mit 3 GB nicht fertig. Neben der App prüft es auf diesem Rechner oft nur die CI.
+
+**28.12.2026:** Am selben Tag um 10:25:21 Uhr endete die App noch einmal so: #404 war gemergt, der Dienst lief aber noch mit dem alten Skript, und die Regel für den Scope war nicht eingerichtet. Seit 11:22 Uhr gilt beides. Die Probe setzte die Speichergrenze des Scopes für Sekunden knapp über den Verbrauch und hob sie danach auf. Der Neustart durch den Dienst nach Speichermangel kam dabei nicht vor; ihn belegen nur die Unit-Tests. Beim Einrichten fiel 331 auf.
