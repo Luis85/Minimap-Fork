@@ -83,3 +83,4 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-119:** 328 freigegeben wie vorgeschlagen, als nächster Push, noch vor 316. Das Konzept (K4) ist ergänzt.
 - **Nummern:** 329 ist durch #404 vergeben, bitte weiter ab 330.
 - **FB-120:** 330 freigegeben und vorgezogen, sehr guter Befund. Deine Empfehlung gilt: Eine vom Menschen geschriebene Nachricht gilt als beaufsichtigt, Weckungen bleiben wie bisher.
+- **FB-112:** Der Nutzer hat 308 anhand der Bilder angenommen, auch die Annahme, dass Senden in die gewählte Session schreibt.
