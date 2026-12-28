@@ -49,10 +49,10 @@ export interface Runtime {
   /** Claude läuft direkt als Wurzel der PTY, ohne Shell-Wrapper. */
   directWriter?: boolean
   /**
-   * Nur bei einem direkten Terminal (Codex, Gemini): wo es startete und was das
-   * Anhängen erlaubte, für die neue Seite nach dem Neuladen (terminal/73).
+   * Nur beim direkten Terminal (Codex, Gemini): Startdaten für die erneute
+   * Prüfung beim Anhängen. Die Freigabe gehört jeweils zum fragenden Fenster.
    */
-  direct?: Pick<AttachTarget, 'id' | 'cwd' | 'permission' | 'instanceId' | 'environment'>
+  direct?: Pick<AttachTarget, 'id' | 'cwd' | 'model' | 'instanceId' | 'environment'>
   /** Ohne die Startdateien der Shell (terminal/26), dann durch `cursor`. */
   filter: OutputFilter
   cursor: OutputBatcher
@@ -391,7 +391,7 @@ export function openAttachPty(
     watchDirectDiscovery(pty, session.id, session.discoverSessionId, session.onDiscovered)
   }
   // Nur ein direktes Terminal übersteht das Neuladen; die neue Seite bekommt seinen Puffer (terminal/78).
-  const { id: sessionId, cwd, instanceId, permission } = session
+  const { id: sessionId, cwd, instanceId, model } = session
   const replay = session.command ? terminalReplay(size.rows) : undefined
   // An die Verbindung, der das Terminal gerade gehört: Nach dem Neuladen wechselt sie (terminal/73).
   // Ausgabe kommt erst nach dem Start, also nach `tracked`.
@@ -416,7 +416,7 @@ export function openAttachPty(
           cwd,
           instanceId,
           environment: session.environment ?? (owner && observer.runtimeEnvironment?.(owner)),
-          ...(permission && { permission })
+          model
         }
       }),
       ...(replay && { replay }),
