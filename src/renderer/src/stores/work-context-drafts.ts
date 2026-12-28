@@ -255,15 +255,18 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const reply = await open.reply
     if (confirming.get(id) === open) confirming.delete(id)
     if ('reason' in reply) return refused(id, reply, draft)
-    if (sent.get(id) !== draft) return contexts.show(contexts.settle(reply))
+    // Bei einer Wiederholung zeigt der Editor den heutigen Stand. Die nächste Änderung beruht aber
+    // auf dem eigenen Vorgang, nicht auf einer inzwischen fremden Änderung (121).
+    const { operationRevision, ...value } = reply.value
+    if (sent.get(id) !== draft) return contexts.show(contexts.settle({ value }))
     sent.delete(id)
     // Die Bestätigung nahm die gesicherte Zeile mit; ein Rest beginnt eine neue. Steht schon Späteres darin, sichert er sie.
     if (draftSaved !== undefined) {
       known.delete(draft.id)
       unlist(id, draft.id, draftSaved)
     }
-    const context = contexts.show(contexts.settle(reply))
-    advance(id, draft, reply.value)
+    const context = contexts.show(contexts.settle({ value }))
+    advance(id, draft, operationRevision ?? value.revision, value.conflicts)
     return context
   }
   /**
@@ -295,7 +298,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
    * Hebt den Entwurf nach bestätigtem `draft` auf `revision`. Ein inzwischen übernommener anderer Entwurf
    * bleibt, wie er ist: Was in ihm fehlt, hat der Nutzer nicht entfernt.
    */
-  function advance(id: string, draft: LocalDraft, { revision, conflicts }: WorkContext) {
+  function advance(id: string, draft: LocalDraft, revision: number, conflicts: WorkContext['conflicts']) {
     const now = drafts.value[id]
     if (!now || !isFrom(now, draft, true)) {
       void sweep(id, draft)

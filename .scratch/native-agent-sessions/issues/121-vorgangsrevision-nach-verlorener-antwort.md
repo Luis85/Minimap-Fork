@@ -1,0 +1,36 @@
+# 121: Nach verlorener Antwort überschreibt der nächste Klick eine fremde Änderung
+
+**What to build:** Bei der Wiederholung eines bestätigten Vorgangs erfährt das Fenster, zu welcher Revision der Vorgang selbst geführt hat. Es zeigt den aktuellen Arbeitsstand. Die nächste Änderung beruht weiter auf dem eigenen Vorgang. Eine fremde Änderung am selben Inhalt führt wie sonst zur Rückfrage.
+
+**Type:** bug
+
+**Status:** ready-for-agent
+
+**Blocked by:** 120
+
+**Entscheidung:** E362
+
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · [Paket 02](../../architecture/pakete/02-offene-fehler.md)
+
+## Was passiert
+
+1. Im ersten Fenster Titel und Text ändern und bestätigen. Der Bestand schreibt Revision 2, die Antwort erreicht das Fenster nicht.
+2. Im zweiten Fenster den neuen Stand lesen und Titel und Text noch einmal ändern. Die fremde Fassung steht in Revision 3.
+3. Im ersten Fenster weiterschreiben und bestätigen. Der erste Vorgang wird mit derselben ID wiederholt.
+
+Auf `144f46ff5b` sieht das Fenster bei der Wiederholung nur Revision 3. So kann der Folgeauftrag die fremde Fassung ohne Rückfrage ersetzen. Die Revision des Vorgangs steht bereits in `operations`.
+
+## Abnahmekriterien
+
+- [ ] Eine Wiederholung nennt neben dem aktuellen Arbeitsstand die Revision des bestätigten Vorgangs, falls sie abweicht. Drei Wiederholungen und eine weitere nach Neustart erzeugen keine neue Fassung.
+  - Prüfung: critical · zwei Verbindungen zur selben SQLite-Datei, verlorene Antwort und Neustart · manual
+- [ ] Der Folgeauftrag verwendet die damalige Revision. Bei abweichendem Titel und Text bleiben beide fremden Änderungen erhalten und beide eigenen Vorschläge stehen als Konflikte zur Entscheidung.
+  - Prüfung: critical · zwei Fensterzustände mit echtem SQLite-Bestand · manual
+- [ ] Ein neu geöffnetes Fenster zeigt die aktuelle Fassung. Vorgangsdaten gelangen weder in die Liste der Arbeitsstände noch in gewöhnliche Leseantworten oder Änderungsmeldungen.
+  - Prüfung: critical · Store, Vertrag und Ereignis · manual
+- [ ] Rechte und Gültigkeit werden auch beim Wiederholen geprüft. Eine anders verwendete ID wird abgewiesen. Agenten sehen nur ihren freigegebenen Inhalt.
+  - Prüfung: critical · anderer Inhalt mit gleicher ID, eingeschränkte Sicht und Entzug · manual
+
+## Comments
+
+- 28.12.2026, Codex 2. Beim Prüfen von 120 in zwei Fensterzuständen nachgestellt. Die Leitung hat die Behebung vor dateien/101 eingeordnet. Das Datenbankschema bleibt unverändert.
