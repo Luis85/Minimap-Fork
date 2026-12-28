@@ -4,6 +4,7 @@
  */
 import type { Caller, CallerInEnvironment } from '../../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../../shared/brands'
+import { CREDENTIAL_FILE } from '../../../../shared/credential-files'
 import { GIT_READ_REASONS } from '../../../../shared/git/git-bar'
 import type { gitOperations } from '../../../../shared/plugins/git/operations'
 import type { Answer, GitReadings } from '../../../git'
@@ -13,7 +14,7 @@ import type { HandlersOf } from '../core-operations'
 function found<T extends object>(answer: Answer<T>) {
   if (answer.ok) return { ok: true as const, value: answer }
   const { reason } = answer
-  return { reason: reason === 'outside-scope' ? reason : GIT_READ_REASONS[reason] }
+  return { reason: reason === 'outside-scope' || reason === CREDENTIAL_FILE ? reason : GIT_READ_REASONS[reason] }
 }
 
 /** Dasselbe für eine Frage, deren Eingabe nichts nennt, das fehlen könnte. */

@@ -61,7 +61,8 @@ export function autopilotDecisionWaits({ coordinator, runsOf, log }: DecisionWai
       sessionId: caller.sessionId,
       actor: caller.principal,
       interactionId: interaction.id,
-      release: { anyAnswer: true }
+      release: { anyAnswer: true },
+      ...(interaction.expiresAt !== undefined && { dueAt: interaction.expiresAt })
     })
   }
   return (wait: InteractionWait): void =>

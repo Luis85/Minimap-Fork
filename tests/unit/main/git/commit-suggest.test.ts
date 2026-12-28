@@ -8,6 +8,9 @@ import { cliCallsOver } from '@tests/fakes/cli-calls'
 import type { AgentCliResult } from '@src/main/ports/agent-cli'
 import type { ClaudePrintOptions } from '@src/main/ports/claude-cli'
 import type { GitFiles } from '@src/main/ports/git-files'
+import type { DataFolder } from '@src/main/ports/data-folder'
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
+import { credentialList } from '@src/shared/credential-list'
 import { absolutePath } from '@src/shared/brands'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 
@@ -65,6 +68,26 @@ describe('createCommitSuggest (git-integration/07)', () => {
       ...{ cli, files: repoFiles, commitTurns: calls, platform: 'posix', promptText: catalogueTexts('de') }
     })
     expect(await suggest.suggest(absolutePath('/repo'), 1, 1)).toEqual({ ok: false, reason: 'account-off' })
+  })
+  it('gibt den Inhalt einer Datei mit Zugangsdaten nicht an das Modell, nur ihren Namen (agenten-zugriff/73)', async () => {
+    let sent = ''
+    const isCredential = credentialList(CREDENTIAL_FILES).isListed
+    const dataFolder = { credentialNames: () => isCredential } as unknown as DataFolder
+    const listed = 'diff --git a/.env b/.env\nindex 1..2 100644\n--- a/.env\n+++ b/.env\n@@ -1 +1 @@\n+TOKEN=GEHEIM\n'
+    const suggest = createCommitSuggest({
+      cli: fakeGitCli({ stagedDiff: gitOutput(listed + SAMPLE_DIFF) }),
+      files: { ...repoFiles, dataFolder },
+      print: async (_args, options, stdout) => {
+        sent = String(options.stdin)
+        stdout('Werte')
+        return { exitCode: 0, stderr: '' }
+      },
+      ...{ platform: 'posix', promptText: catalogueTexts('de') }
+    })
+    expect(await suggest.suggest(absolutePath('/repo'), 1, 1)).toEqual({ ok: true, message: 'Werte' })
+    expect(sent).toContain('diff --git a/.env b/.env')
+    expect(sent).toContain(SAMPLE_DIFF)
+    expect(sent).not.toContain('GEHEIM')
   })
   it('liest den vorgemerkten Diff, ruft claude -p auf und liefert die bereinigte Nachricht', async () => {
     const calls: { args: readonly string[]; options: ClaudePrintOptions }[] = []

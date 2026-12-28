@@ -1,5 +1,6 @@
 import { lastKnown } from '../../../shared/sessions/native-context-usage'
 import { restoredCompactions } from '../../../shared/sessions/native-compaction'
+import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { renameStoredProfiles } from '../../../shared/sessions/native-values'
 import * as v from 'valibot'
 import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
@@ -55,6 +56,12 @@ export function decodeNative(value: unknown): NativeReply<NativeEntry[]> {
   return { value: parsed.output.entries }
 }
 
+/** Ein wartender Stand ohne `files` seiner Anfragen: Das strenge Schema älterer Fassungen hielte sonst alles für kaputt. */
+function storedSnapshot(snapshot: NativeSnapshot): NativeSnapshot {
+  if (snapshot.phase !== 'active') return snapshot
+  return { ...snapshot, pending: snapshot.pending.map(({ files: _files, ...request }) => request) }
+}
+
 function save(data: Pick<AppData, 'update'>, file: AppFile, content: unknown): NativeReply<true> {
   const failure = writeFailure(data.update(file, () => content))
   if (!failure) return { value: true }
@@ -63,7 +70,10 @@ function save(data: Pick<AppData, 'update'>, file: AppFile, content: unknown): N
 
 /** Ohne `ownerOptions`: Sie stehen in ihrer eigenen Datei, das strenge Schema älterer Fassungen kennt sie nicht. */
 const withoutOwners = (entries: readonly NativeEntry[]): StoredEntry[] =>
-  entries.map(({ ownerOptions: _own, ...entry }) => entry)
+  entries.map(({ ownerOptions: _own, conversation, ...entry }) => ({
+    ...entry,
+    conversation: { ...conversation, snapshot: storedSnapshot(conversation.snapshot) }
+  }))
 
 /** Die Verläufe in ihrer Datei und, was seit deren letzter Fassung dazukam, in einer kleinen daneben (`native-history-tail.ts`). */
 export function jsonNativeHistory(

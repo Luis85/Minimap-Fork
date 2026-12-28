@@ -157,7 +157,7 @@ export function createGit(parts: GitServiceParts) {
       diff: (repo, input) => worktrees.reviewDiff(repo, input),
       text: (repo, input) => worktrees.reviewText(repo, input)
     },
-    workflow: gitWorkflow(cli),
+    workflow: gitWorkflow(cli, { files: gitFiles, platform }),
     nativeFolders: nativeFoldersOf(platform, worktrees, gitFiles, (root) => parts.occupied(root)),
     inbox: gitInbox(cli),
     view: (environment, viewer) => repositoryView(environment, { files: agentView(gitFiles, viewer), platform }, viewer)

@@ -3,7 +3,7 @@
  * Antwort auf etwas Gezeigtes ist an den Stand gebunden, den das Handy zeigte. Eine Nachricht nicht (remote-control/262):
  * Begann oder endete inzwischen ein Lauf, geht sie sofort ab oder wartet.
  */
-import type { RemoteReceipt, RemoteSessionAction, RemoteView } from '../../shared/remote'
+import type { RemoteHeld, RemoteReceipt, RemoteRequest, RemoteSessionAction, RemoteView } from '../../shared/remote'
 import { attachmentsOf } from '../../shared/remote/images'
 import { contextOf, endingOf, messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
@@ -20,12 +20,15 @@ import { ideaDraft } from './idea-draft'
 import type { MessageQueue } from './message-queue'
 import type { GoesOn } from './resting'
 import { optionsFor } from './run-options'
+import { requestFiles } from './request-files'
 import { startWaiting } from './waiting-start'
 import type { Mentions } from './mentions'
 import type { Wakes } from './wakes'
 import type { IdeaPublisher } from './idea-publisher'
 import type { ReadsImages } from './image-models'
 import type { NativeItem, RemoteSources } from './sources'
+
+type Pending = Extract<NativeItem['snapshot'], { phase: 'active' }>['pending'][number]
 
 /** Wie lange der laufende Auftrag schon dauert; nach einem Neustart der App ist sein Beginn unbekannt. */
 function runningFor({ snapshot, entry }: NativeItem): number | undefined {
@@ -72,7 +75,8 @@ export function nativeAccess(
     held,
     order,
     served,
-    pathsAllowed
+    pathsAllowed,
+    isCredential
   }: Pick<RemoteSources, 'promptText' | 'files'> & {
     publisher: IdeaPublisher
     readsImages: ReadsImages
@@ -90,6 +94,8 @@ export function nativeAccess(
     served: boolean
     /** Ob Umgebung und Ordner für Geräte noch offen sind (E267, E278). */
     pathsAllowed: () => Promise<boolean>
+    /** Enthält die Datei einer Anfrage Zugangsdaten (agenten-zugriff/73)? Ihre Änderung nennte dem Gerät den Inhalt. */
+    isCredential: (path: string) => Promise<boolean>
   },
   gate?: ContextGate
 ) {
@@ -209,6 +215,28 @@ export function nativeAccess(
     const version = messageVersion(item)
     return start(version, () => current() && mayStart() && messageVersion(item) === version && writable())
   }
+  /**
+   * Die Namen der Dateien und der Grund, wenn eine davon Zugangsdaten enthält oder sich nicht sagen lässt, welche es
+   * sind; sonst `undefined`. Dann bekommt das Gerät keinen Inhalt und gibt die Änderung nicht frei: Das wäre blind.
+   */
+  async function withheld(request: Pending): Promise<{ subject: string; held: RemoteHeld } | undefined> {
+    const asked = requestFiles(request)
+    if (!asked) return undefined
+    const { names: subject, files } = asked
+    if (!files) return { subject, held: { reason: 'unclear-files', files: [] } }
+    const listed = await Promise.all(files.map(async ({ paths }) => Promise.all(paths.map(isCredential))))
+    const closed = files.filter((_file, index) => listed[index]!.includes(true)).map(({ name }) => name)
+    return closed.length > 0 ? { subject, held: { reason: 'credential-file', files: closed } } : undefined
+  }
+  async function requestsSeen(pending: Pending[], requests: RemoteRequest[]): Promise<RemoteRequest[]> {
+    const found = await Promise.all(pending.map(withheld))
+    return requests.map((request, index) => {
+      const instead = found[index]
+      if (!instead) return request
+      const { change: _change, ...rest } = request
+      return { ...rest, ...instead, canApprove: false, forSession: false }
+    })
+  }
   return {
     /** Ob die nächste Nachricht in den laufenden Auftrag geht. */
     canSteer: () => working() && steers() && mine(),
@@ -219,12 +247,15 @@ export function nativeAccess(
       const options = await optionsFor(item, sessions)
       const provider = sessions.providerFor(item.snapshot.providerId)
       const images = options && (await readsImages(provider, options.model, item.snapshot.sessionId))
+      const running = runningState(item.snapshot)
+      const requests = running.requests && (await requestsSeen(openRequests(item.snapshot), running.requests))
       if (!current()) return
       const ending = endingOf(item.snapshot)
       const runMs = runningFor(item)
       return {
         sequence: before,
-        ...runningState(item.snapshot),
+        ...running,
+        ...(requests && { requests }),
         ...(draft && { draft, publication: publisher.stateOf(item) }),
         status: waiting.statusOf(item, status()),
         history: arrivals.on(item, treePage(sessions, item, promptText), waiting.arrivedAs(item)),
@@ -265,6 +296,10 @@ export function nativeAccess(
         (value) => value.requestId === input.requestId && value.actionId === input.actionId
       )
       if (!request) return { reason: 'changed' }
+      // Auch wenn ein Gerät die Anzeige umgeht: Was es nicht sah, gibt es nicht frei.
+      const approves = input.decision === 'approve' || input.decision === 'approve-session'
+      if (approves && (await withheld(request)) !== undefined) return { reason: 'unsuited' }
+      if (messageVersion(item) !== input.sequence) return { reason: 'changed' }
       const { subject, actionId, requestId } = request
       const target = { sessionId: state.sessionId, runId: state.runId, subject, actionId, requestId }
       const answer = await item.answer(

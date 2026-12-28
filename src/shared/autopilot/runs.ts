@@ -171,6 +171,7 @@ export function runsView(runs: readonly AutopilotRun[]): AutopilotRunView[] {
 /** Die Gründe, die als *Vorbereitung gescheitert* gelten: Worktree, Vorbereitung und die Kopie des Tickets hinein; die übrigen als *Start gescheitert*. */
 const PREPARE_REASONS: readonly UnattendedStartReason[] = [
   'worktree-missing',
+  'worktrees-unreadable',
   'worktree-unavailable',
   'worktree-failed',
   'prepare-failed',

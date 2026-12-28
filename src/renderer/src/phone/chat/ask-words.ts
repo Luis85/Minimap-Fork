@@ -37,6 +37,12 @@ function split(text: string): [first: string, rest: string] {
   return at < 0 ? [text, ''] : [text.slice(0, at), text.slice(at + 1).replace(/^\n+/, '')]
 }
 
+/** Warum der Inhalt fehlt (agenten-zugriff/73). Namen nur, wenn die Anfrage noch andere Dateien nennt. */
+export function heldWords({ held, subject }: RemoteRequest, words: RemoteText['held']): string | undefined {
+  if (!held) return undefined
+  return words[held.reason](held.files.length, subject.includes('\n') ? held.files.join(', ') : '')
+}
+
 export function askWords({ kind, subject, change }: Asked, words: Words): AskWords {
   if (kind === 'command') return { sentence: words.command, exact: { look: 'code', text: subject } }
   if (kind === 'branch') return { sentence: words.branch, exact: { look: 'quote', text: subject } }

@@ -127,6 +127,7 @@ export async function checkRoot(
     case 'denied':
     case 'no-space':
     case 'read-only':
+    case 'credential-file':
     case 'failed':
       return { problem: 'unreadable' }
   }

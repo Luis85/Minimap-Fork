@@ -20,6 +20,12 @@ import * as v from 'valibot'
 import { ACCESS_LEVELS } from './agent-api/access'
 import { holderKeySchema } from './agent-api/caller'
 import { agentProviderIdSchema, DEFAULT_PROVIDER_ID } from './agent-provider'
+import {
+  CREDENTIAL_PATTERN,
+  CREDENTIAL_PATTERN_MAX,
+  CREDENTIAL_PATTERNS_MAX,
+  credentialFilesDefault
+} from './credential-files'
 import { historyPolicy } from './markdown-history-policy'
 import {
   LISTED_RIBBON_AREAS,
@@ -157,6 +163,11 @@ export type ReaderSettings = v.InferOutput<typeof readerSchema>
 export function readerDefaults(): ReaderSettings {
   return { font: 'sans', size: 15, leading: 'workspace', width: 'full', metadata: false, theme: 'minimap' }
 }
+
+const credentialNames = v.pipe(
+  v.array(v.pipe(v.string(), v.maxLength(CREDENTIAL_PATTERN_MAX), v.regex(CREDENTIAL_PATTERN))),
+  v.maxLength(CREDENTIAL_PATTERNS_MAX)
+)
 
 /** Die Liste: Schlüssel in `settings.json` → Schema mit Vorgabe (`v.optional(schema, vorgabe)`). */
 const CORE_SETTINGS = {
@@ -327,6 +338,14 @@ const CORE_SETTINGS = {
   agentApiAccess: v.optional(
     perFolder(v.pipe(v.record(holderKeySchema, v.picklist(ACCESS_LEVELS)), v.maxEntries(1000))),
     () => ({})
+  ),
+  /**
+   * Welche Dateien Zugangsdaten enthalten (agenten-zugriff/73, E331): Muster und Ausnahmen (`./credential-files.ts`). Ihren
+   * Inhalt bekommt nur der Besitzer. Ist die Liste unlesbar, gilt die Vorgabe.
+   */
+  credentialFiles: v.optional(
+    v.object({ patterns: credentialNames, exceptions: credentialNames }),
+    credentialFilesDefault
   ),
   /** Der Port des lokalen Ollama-Servers auf `127.0.0.1` (G5, ollama-integration/09), nur für alle Ordner. */
   ollamaPort: v.optional(

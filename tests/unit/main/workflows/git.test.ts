@@ -1,3 +1,4 @@
+import { listedWorktrees } from '@tests/fakes/worktree-files'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { pullOriginSchema } from '@src/shared/workflows/pull-origin'
 import * as v from 'valibot'
@@ -90,7 +91,7 @@ function setup() {
   const create = vi.fn(async () => ({ path: tree, branch: 'demo' }))
   const remove = vi.fn(async () => true)
   const parts = {
-    git: gitWorkflow(cli),
+    git: gitWorkflow(cli, listedWorktrees()),
     data: jsonWorkflows(data),
     create,
     remove,
@@ -121,7 +122,7 @@ it.each([
         `worktree /project\nHEAD ${hash}\nbranch refs/heads/main\n\nworktree /tree\nHEAD ${tip}\nbranch refs/heads/demo\n\n`
       )
     })
-    const { prepareWorkspace } = createWorkflowGit({ ...parts, git: gitWorkflow(cli) })
+    const { prepareWorkspace } = createWorkflowGit({ ...parts, git: gitWorkflow(cli, listedWorktrees()) })
     const input = execution('commit')
     input.run.pull = v.parse(pullOriginSchema, { number: '2', branch: 'feature/2' })
     for (const { state } of input.run.checkpoints)
@@ -183,7 +184,11 @@ async function commitRace() {
       return run(args)
     }
   })
-  const { executor } = createWorkflowGit({ ...setup().parts, git: gitWorkflow(cli), hash: sha256OfText })
+  const { executor } = createWorkflowGit({
+    ...setup().parts,
+    git: gitWorkflow(cli, listedWorktrees()),
+    hash: sha256OfText
+  })
   const input = { ...execution('commit:HEAD'), cwd, environment: cwd }
   const answer = (await executor.execute(input)).value
   if (answer.kind !== 'ask') throw Error('Rückfrage fehlt')
