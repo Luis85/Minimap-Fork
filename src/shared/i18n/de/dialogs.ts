@@ -13,6 +13,14 @@ export const dialogs = {
     crashFolderFailed: 'Der Ordner der Absturzberichte ließ sich nicht öffnen.'
   },
   updates: {
+    entryReady: (version: string) => `Update bereit · ${version}`,
+    entryNotice: (version: string) => `Update verfügbar · ${version}`,
+    entryFailed: 'Update gescheitert',
+    entryCached: 'Update noch nicht geprüft',
+    release: 'Release auf GitHub öffnen',
+    download: 'Auf GitHub herunterladen',
+    nextQuit:
+      'Minimap installiert das Update beim nächsten Beenden, sobald kein anderes Programm aus dem Installationsordner mehr läuft.',
     off: 'aus (lokaler Build)',
     cached: (reason?: string) =>
       reason ? `Update geladen, noch nicht geprüft: ${reason}` : 'Update geladen, noch nicht geprüft',

@@ -13,6 +13,14 @@ export const dialogs: DialogsMessages = {
     crashFolderFailed: 'Could not open the crash reports folder.'
   },
   updates: {
+    entryReady: (version) => `Update ready · ${version}`,
+    entryNotice: (version) => `Update available · ${version}`,
+    entryFailed: 'Update failed',
+    entryCached: 'Update not yet verified',
+    release: 'Open release on GitHub',
+    download: 'Download on GitHub',
+    nextQuit:
+      'Minimap will install the update when you next quit, once no other programs are running from the installation folder.',
     off: 'off (local build)',
     cached: (reason) =>
       reason ? `Update downloaded, not yet verified: ${reason}` : 'Update downloaded, not yet verified',

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Bereits auf der Startseite verfügbar. Die Knöpfe der Umgebung belegen erst später die drei Plätze. */
-import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, useTemplateRef } from 'vue'
 import type { Environment } from '../../../../shared/environment'
 import { altAlone } from '../../terminal/alt-alone'
 import { api } from '../../app/api'
@@ -12,6 +12,9 @@ import { useWhiteboardStore } from '../../stores/whiteboard'
 import { keyLabel } from '../../../../shared/command-keys'
 import { commandKeys } from '../../../../shared/commands'
 import AppIcon from '../ui/AppIcon.vue'
+import { useUpdatesStore } from '../../stores/updates'
+const updates = useUpdatesStore()
+const UpdateEntry = defineAsyncComponent(() => import('./UpdateEntry.vue'))
 defineProps<{ environment?: Environment | undefined; drawerOpen?: boolean; sidebarClosed?: boolean }>()
 const t = useStartMessages()
 const dialogs = useDialogsStore()
@@ -94,11 +97,12 @@ if (!mac) {
       <slot name="side" />
     </div>
     <slot />
+    <UpdateEntry v-if="updates.visible" :inert="drawerOpen" :class="{ alone: !environment }" />
     <!-- Das Whiteboard (app-whiteboards/02), auch auf der Startseite. Der Fokus bleibt beim Klick, wo er ist. -->
     <button
       type="button"
       class="bar-button whiteboard-toggle"
-      :class="{ alone: !environment }"
+      :class="{ alone: !environment && !updates.visible }"
       :aria-label="t.whiteboard.overApp"
       :title="t.whiteboard.overApp"
       :aria-pressed="whiteboard.shown && !whiteboard.blank"
@@ -213,6 +217,7 @@ if (!mac) {
 }
 
 /* Ohne Ordner fehlt die Mitte, die beide nach rechts schiebt, und die rechte Seitenleiste dahinter. */
+.title-bar :deep(.update-entry.alone),
 .whiteboard-toggle.alone {
   margin-inline-start: auto;
 }
