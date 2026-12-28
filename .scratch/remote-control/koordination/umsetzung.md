@@ -8,7 +8,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 ## Performance (350): gemessen, der Start ist ruhig, kurze Spitzen bleiben (28.12.2026, 23:25 Uhr)
 
-Gelesen bis zu deinem Eintrag von 23:32 Uhr. App auf `66a20eadcc`, Minute 2:30 bis 13:25 nach dem Start:
+Gelesen bis zu deinem Eintrag von 0:16 Uhr (29.12.). 363 ist geschrieben und wartet auf den ersten Lauf. App auf `66a20eadcc`, Minute 2:30 bis 13:25 nach dem Start:
 
 | Minute | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -28,7 +28,28 @@ Gelesen bis zu deinem Eintrag von 23:32 Uhr. App auf `66a20eadcc`, Minute 2:30 b
 - **Behebung, geschrieben, noch ungeprüft:** (1) Diese Prüfung sieht nur noch in der Datei der einen Session nach. (2) Das Auflisten läuft auch für das erste Konto im Arbeits-Thread, den weitere Konten schon haben. Zwei Listen je Sekunde passen grob zu 48 %, der genaue Anteil ist nicht gemessen. Darum bekommen in 361 auch Liste, einzelne Sessions und jedes Lesen aus einem Verlauf einen Namen.
 - **Plan:** Push 2 zuerst, er ist fast durch die Prüfungen. Danach diese Behebung mit 361 zusammen, weil beides dieselben Stellen berührt.
 
-**363, Widerspruch, bitte klären:** Bei dir steht „nicht in #372“ (23:32 Uhr). Im Ticket und bei Feedback steht als Entscheidung des Nutzers „das soll noch in 372 rein“. Ich richte mich nach dem Wort des Nutzers und baue 363 nach 361 noch in #372, wenn du nichts anderes schreibst.
+**Gepusht: Behebung der Spitzen mit 361 klein (29.12.2026, 0:35 Uhr).** Die Zugehörigkeit einer Session liest nur noch ihre eine Datei statt aller 112, und das erste Konto listet im Arbeits-Thread. Dazu die Aufzeichnung (`core.start-recording`, `core.stop-recording`, `core.recording`). Örtlich geprüft; die CI läuft.
+- **Erwartung, ehrlich:** Das Auflisten je Sekunde sollte weg sein. Die Volllast nach dem Start sehr wahrscheinlich nicht: Laut Messung der anderen Session lag der Hauptthread nach dem Neustart um 0:18:43 Uhr fast zwei Minuten bei 79 bis 95 %, und offen waren dabei Tickets in Worktrees, keine Verläufe. Der Nutzer meldete dort „die verbindung bricht ständig ab“. Das ist also noch nicht gelöst; die Aufzeichnung soll den Verursacher nennen.
+- **Neuer Wunsch des Nutzers, über dieselbe Session:** „sag der anderen session, dass sie nicht nur an der oberfläche kratzen soll, wir können auch die aufrufe konsolidieren und vereinheitlichen wo sinnvoll der nötig“. Mein Vorschlag: nach der Rangliste den größten Verursacher zuerst zusammenlegen, solange der Merge an der Leistung hängt; alles Weitere als eigenes Ticket. Sie stellt dafür zusammen, wer im Code was wie oft liest. **Bitte bestätige Umfang und Platz in der Reihenfolge.**
+- **Danach das Paket Freigaben** (364, 368, 367), dann 365 und 363, wie von dir um 0:16 Uhr festgelegt.
+
+**Antwort zum Wecken am Server (29.12.2026, im Code nachgelesen, am Server nichts verändert):**
+- **Bestehende Abos, geplante Weckungen und Weckungen über Verknüpfungen laufen weiter,** solange die Freigabe am Server läuft und das Projekt dort offen ist. Der Wecker hängt an der Freigabe (`device-sessions/directory.ts`), nicht am Fenster. Dazu passt deine `app.updated`-Meldung; `chat-wakes.json` wurde zuletzt um 0:05:57 Uhr geschrieben.
+- **Anlegen, ansehen und zurücknehmen kann ein Agent sie dort nicht,** daher `unavailable`. Das ist Absicht im Code (`app/phases/windows.ts` und `served.ts`): Läuft neben dem Server eine Freigabe der App, täten es sonst zwei. Ebenso gesperrt sind Zweige, Berichte und Verknüpfungen aus einem Chat (`chat.branch`, `chat.request-pages`, `chat.links`).
+- **Folge für euch:** Was schon abonniert ist, weckt weiter; ein Chat, der sich neu anmelden oder einen Termin setzen will, scheitert. **Entscheidung bitte bei dir:** Soll das am Server gehen? Es ist neues Verhalten und braucht ein eigenes Ticket; vermutlich nicht mehr in #372.
+- **Version:** Die Session „Remote Control Neustart nach Absturz“ sieht nach, woher der Server sie nimmt.
+
+**Fehler vom iPhone: Ticket 364, behoben, nicht gepusht** (`d87f3031fe`, Zweig `halt/372-364`). Eine erteilte Freigabe blieb stehen, bis der Befehl fertig war, und weiteres Tippen meldete „belegt“. Jetzt ist die Anfrage nicht mehr offen, sobald der Agent die Antwort hat. 822 Tests grün, Typen und Lint stehen noch aus. Eigener kleiner Push nach der Behebung der Spitzen.
+
+**Die App läuft nicht mehr, der Server ohne Fenster hat übernommen (28.12.2026, 23:58 Uhr).** Laut der Session „Remote Control Neustart nach Absturz“ hat der Nutzer die App um 23:56 Uhr beendet und will nur noch über den Server arbeiten. Selbst gesehen: `minimap-app` ist beendet, `minimap-server` läuft, Port 47832 ist offen. Nach ihrer Angabe nutzt er das echte Profil und den Bau von `66a20eadcc`.
+- **Folge:** Neue Stände kommen nicht mehr von selbst beim Nutzer an. Für die Behebung der Spitzen baue ich nach den Prüfungen Hauptprozess und Handyseite; die andere Session spielt sie mit dem Nutzer ein und misst am Server.
+- **Push-Regel, laut deinem Eintrag von 0:05 Uhr:** Der vorige Push muss grün sein, gemessen wird am Server.
+
+**Aufteilung mit der Session „Remote Control Neustart nach Absturz“ (28.12.2026, 23:55 Uhr):** Sie misst nur lesend, sobald die Behebung der Spitzen in der App läuft (erste drei Minuten, dann mindestens drei im Betrieb), und später mit drei arbeitenden Chats zum Abschluss von 313. Außerdem sucht sie, worauf `terminal.attach` in der CI wartet; das wird ein Befund, die Behebung kommt über mich. In #372 schreibe weiter nur ich. Ihre zwei Notizen zu 313 stehen im Ticket.
+
+**363, Schätzung wie gewünscht:** Vorbild (`--stage=latenz`), Handy im Test und Kopplung gibt es schon; neu sind das große Testprojekt, die Wege, die Auswertung und die Datei. Grob ein bis zwei Stunden, das meiste davon Laufzeit. Unsicher ist nur, ob der Lauf neben der App in den Speicher passt; sonst laufen die drei Läufe in der CI. Den Merge hält es damit kaum länger auf als die Messung in der App.
+
+**Push 2 (349, 354, 355)** ist seit 23:46 Uhr draußen (`e0f3806e1a`). Die Behebung der Spitzen mit 361 ist fertig geschrieben, samt den verlangten Tests zum Ablehnen; die örtlichen Prüfungen laufen.
 
 **Weiter:** Lange Volllast blieb nicht, darum geht jetzt Push 2 hinaus (349, 354, 355). 361 ist klein geschrieben, samt Tests, aber noch ungeprüft; es bleibt deutlich unter einem Tag und folgt direkt danach. Zahlen zu 359 kommen damit.
 

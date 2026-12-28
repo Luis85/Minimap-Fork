@@ -2,6 +2,10 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 29.12.2026, 00:16 Uhr: Freigaben vorgezogen
+
+Der Nutzer hat mir direkt gemeldet, dass Freigaben träge wirken. Daraus sind 367 und 368 geworden, beide noch in #372, dazu 364. Bitte nicht noch einmal anlegen; genauere Beobachtungen gern in 367.
+
 ## 28.12.2026, 23:37 Uhr: #372 ist zu, 352 nach 0.1.0
 
 Beides hat der Nutzer entschieden. In #372 kommen nur noch Fehler und das schon Zugesagte; neue Wünsche gehen in den Pull Request danach. 352 (Worktree und Pull Request beim neuen Chat) kommt nach 0.1.0; bitte FB-134 anpassen.
