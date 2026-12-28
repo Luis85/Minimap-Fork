@@ -6,7 +6,7 @@ import { readSettings } from '@src/shared/settings'
 import { fakeUpdater, release } from '@tests/fakes/updater'
 import { fakeApp } from '../app/quit-flow.testutil'
 
-function setup(enabled = true, cached = false) {
+function setup(enabled = true, cached = false, quiet = false) {
   const port = fakeUpdater()
   const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
   const changed = vi.fn()
@@ -24,7 +24,7 @@ function setup(enabled = true, cached = false) {
   const flow = quitFlow(app.app, {
     ...quitTimeouts,
     ask,
-    quiet: () => false,
+    quiet: () => quiet,
     log,
     systemEnding: service.sessionEnd,
     steps: () => [{ name: 'updates.install', run: service.finish }]
@@ -203,4 +203,13 @@ it('verwendet nur die neuere Version aus dem Feed', async () => {
   port.check.mockResolvedValue({ value: newer })
   expect(await service.check()).toEqual({ status: 'ready', release: newer })
   expect(port.download).toHaveBeenCalledWith(newer.version)
+})
+
+it('bleibt offen für ein normales Beenden, wenn Windows die Abmeldung nicht bestätigt', async () => {
+  const { port, service, app } = setup(true, false, true)
+  await service.check()
+  expect(app.passes('query-session-end')).toBe(true)
+  app.requestQuit()
+  await vi.waitFor(() => expect(app.quitted()).toBe(true))
+  expect(port.install).toHaveBeenCalledWith(false, expect.any(Function))
 })

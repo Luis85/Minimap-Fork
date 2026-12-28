@@ -280,9 +280,10 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   // Windows will die Sitzung beenden; jedes Fenster meldet es. Ist etwas offen,
   // hält das die Sitzung an, bis die Rückfrage entschieden ist und die Schritte durch sind.
   app.on('query-session-end', (event) => {
-    options.systemEnding?.(true)
     if (options.withoutWindow?.()) return
+    // Ohne Rückfrage bestätigt erst session-end die Abmeldung. Andere Programme können sie noch abbrechen.
     if (phase === 'done' || (phase === 'idle' && quiet())) return
+    options.systemEnding?.(true)
     event.preventDefault()
     if (phase === 'idle' && !options.takes?.(false)) question()
   })
