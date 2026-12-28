@@ -11,6 +11,8 @@ export interface Turns extends Disposable {
   track(stop: AbortController): () => void
   /** Wie viele Züge laufen. */
   count(): number
+  /** Ein Zug je Anmeldung, auch bei gemeinsamem Abbruch zweier Teilaufgaben. */
+  keys(): readonly symbol[]
 }
 
 export function createTurns(): Turns {
@@ -22,6 +24,7 @@ export function createTurns(): Turns {
       return () => void running.delete(key)
     },
     count: () => running.size,
+    keys: () => [...running.keys()],
     dispose() {
       const stops = [...running.values()]
       running.clear()

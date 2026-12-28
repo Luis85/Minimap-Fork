@@ -40,10 +40,13 @@ import {
 import type { RebuiltTurn, TurnOutcome } from './turn-outcome'
 
 const emptyInput = new DeliveryInput({ baseline: 0, revision: 0, threads: [], profiles: [], diagnostics: [] })
+// Auch ein erneuter Versuch mit derselben Journalzeile ist ein neuer Zug.
+type TrackedTurn = ActiveTurn & { key: symbol }
+
 export class DeliveryEngine {
   readonly migrate: ReturnType<typeof createMigration>
   private work: Promise<unknown> = Promise.resolve()
-  private active = new Map<string, ActiveTurn>()
+  private active = new Map<string, TrackedTurn>()
   private input = emptyInput
   private revision = 0
   private readonly select: ReturnType<typeof createDeliverySelection>
@@ -118,6 +121,7 @@ export class DeliveryEngine {
   }
 
   readonly runningCount = () => this.active.size
+  readonly runningKeys = () => Array.from(this.active.values(), (turn) => turn.key)
 
   private changed(): void {
     this.revision++
@@ -315,7 +319,8 @@ export class DeliveryEngine {
     }
     const text = this.runtime.promptText
     const input = prepareTurnInput(this.root, items, profile, { ...timing, deadline: deadline.at, text })
-    const turn: ActiveTurn = {
+    const turn: TrackedTurn = {
+      key: Symbol(),
       row,
       members: rows.slice(0, -1),
       controller: new AbortController(),
@@ -361,7 +366,7 @@ export class DeliveryEngine {
     })
   }
 
-  private async rebuild(turn: ActiveTurn, input: TurnInput): Promise<RebuiltTurn | undefined> {
+  private async rebuild(turn: TrackedTurn, input: TurnInput): Promise<RebuiltTurn | undefined> {
     const rows = this.select.running(turn)
     if (!rows || !this.canRebuild(rows, turn, input)) return undefined
     const items = this.select.refreshed(rows)
@@ -383,6 +388,8 @@ export class DeliveryEngine {
     turn.resumes = false
     turn.members = reservation.slice(0, -1).map(({ row }) => row)
     if (!live()) return undefined
+    // Die neue Session startet einen eigenen Zug, auch wenn Controller und Zustellzeile dieselben bleiben.
+    turn.key = Symbol()
     const timing = { kind: 'new', deadline: input.deadline, template, text: this.runtime.promptText } as const
     return { ...ready, input: prepareTurnInput(this.root, reservation, turn.profile, timing) }
   }

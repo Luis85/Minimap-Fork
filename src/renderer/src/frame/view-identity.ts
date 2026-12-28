@@ -12,12 +12,13 @@ import type { RegisteredView, ViewRegister } from './view-register'
 import { dataKey, readNamed, readView } from './view-showing'
 
 /**
- * Woran zwei Ansichten denselben Inhalt erkennen; ohne `identity` oder ohne ihre Angabe sind es Art und alle Angaben.
+ * Woran zwei Ansichten denselben Inhalt erkennen. Fehlt `identity` oder die eigene Angabe, zählen Art und alle Angaben.
  * Verglichen wird wie in `ViewHost`; wirft wie dort bei Angaben, die keine Daten sind.
  */
 export function identityOf(view: RegisteredView, params: unknown): string {
   const { identity } = view.spec
-  const value: unknown = identity && Object(params)[identity.param]
+  const source: object = Object(params)
+  const value: unknown = identity && Object.hasOwn(source, identity.param) ? Reflect.get(source, identity.param) : undefined
   return identity && value !== undefined && value !== null
     ? dataKey([identity.of, value])
     : dataKey([view.type, params, null])
@@ -69,7 +70,7 @@ export function openingOf(
   const front = frame.tabs.front
   const found = heldOf(frame)
     // Das Board hinter „◀“ ist kein Platz; ein Feld unter einem Overlay ist einer.
-    .filter(({ covered, pane }) => !covered || pane !== undefined)
+    .filter(({ covered, pane, unresolved }) => !unresolved && (!covered || pane !== undefined))
     .toSorted((a, b) => Number(b.tab === front) - Number(a.tab === front))
     .find(({ name, params }) => isIt(readNamed(register, name, params)))
   return {

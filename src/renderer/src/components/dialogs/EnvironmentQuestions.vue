@@ -17,11 +17,12 @@ const slots = usePluginSlotsStore()
 </script>
 
 <template>
+  <!-- Beim Abbau meldet der alte Dialog noch Nein. Die Antwort gehört genau seiner Frage. -->
   <ConfirmDialog
     v-if="dialogs.question"
-    :key="dialogs.question.id"
+    :key="`confirm-${dialogs.question.id}`"
     :question="dialogs.question"
-    @answer="dialogs.answer"
+    v-on="{ answer: dialogs.question.resolve }"
   />
   <AskDialog v-if="edits.asking" :key="edits.asking.id" :ask="edits.asking" />
   <component :is="dialog" v-for="(dialog, index) in slots.dialogs" :key="`plugin-dialog-${index}`" />

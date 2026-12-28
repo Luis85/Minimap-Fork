@@ -23,7 +23,7 @@ interface PluginStates {
   failures: ComputedRef<ReadonlyMap<string, FailureReason>>
   /** Die Erweiterungen, die laufen. */
   running: ComputedRef<ReadonlySet<string>>
-  /** Schaltet eine Erweiterung an oder aus, ohne Neustart. */
+  /** Schaltet eine Erweiterung an oder aus. „Ein“ mit Runde versucht nach dem bestätigten Aus den Start erneut. */
   setEnabled(id: string, on: boolean, round?: number): void
 }
 

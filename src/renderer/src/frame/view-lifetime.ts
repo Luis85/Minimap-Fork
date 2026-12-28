@@ -35,8 +35,8 @@ export function lifeOf(register: ViewRegister, frame: Frame, view: RegisteredVie
   const key = identityOf(view, params)
   const shows = (tab: Tab | undefined, panesOnly: boolean): boolean =>
     !!tab &&
-    heldIn(tab.view, { tab: tab.id }).some(({ covered, pane, name, params: shown }) => {
-      if (covered || (panesOnly && pane === undefined)) return false
+    heldIn(tab.view, { tab: tab.id }).some(({ covered, pane, unresolved, name, params: shown }) => {
+      if (unresolved || covered || (panesOnly && pane === undefined)) return false
       const read = readNamed(register, name, shown)
       return 'view' in read && read.view.type === view.type && identityOf(read.view, read.params) === key
     })

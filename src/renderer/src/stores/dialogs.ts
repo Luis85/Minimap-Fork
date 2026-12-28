@@ -201,19 +201,45 @@ export const useDialogsStore = defineStore('dialogs', () => {
    * Eine Rückfrage mit Ja und Nein, als Baustein für Dialoge, die nur fragen
    * (app-rahmen/52). Sie liegt über dem offenen Dialog; mehrere kommen der
    * Reihe nach. Esc, ✕, „Abbrechen“ und das Verschwinden zählen als Nein.
+   * Ein Abbruch per Signal nimmt auch eine wartende Frage als Nein zurück.
    */
-  function confirm(asked: ConfirmQuestion): Promise<boolean> {
+  function confirm(asked: ConfirmQuestion, signal?: AbortSignal): Promise<boolean> {
+    if (signal?.aborted) return Promise.resolve(false)
     return new Promise((resolve) => {
-      questions.value = [...questions.value, { ...asked, id: ++questionCount, resolve }]
+      const id = ++questionCount
+      function finish(confirmed: boolean) {
+        signal?.removeEventListener('abort', abort)
+        questions.value = questions.value.filter((entry) => entry.id !== id)
+        resolve(confirmed)
+      }
+      function abort() {
+        finish(false)
+      }
+      const pending: PendingQuestion = {
+        ...asked,
+        id,
+        resolve(confirmed) {
+          if (question.value?.id === id && !signal?.aborted) finish(confirmed)
+        }
+      }
+      const choice = asked.alternative
+      if (choice && signal) {
+        // Zwischen Abbruch und Abbau des Dialogs erreicht ein Klick noch den alten Knopf.
+        pending.alternative = {
+          label: choice.label,
+          choose() {
+            if (!signal.aborted) choice.choose()
+          }
+        }
+      }
+      signal?.addEventListener('abort', abort, { once: true })
+      questions.value = [...questions.value, pending]
     })
   }
 
   /** Beantwortet die sichtbare Rückfrage. Danach kommt die nächste. */
   function answer(confirmed: boolean): void {
-    const [first, ...rest] = questions.value
-    if (!first) return
-    questions.value = rest
-    first.resolve(confirmed)
+    question.value?.resolve(confirmed)
   }
 
   /** Hört auf den Hauptprozess, solange das Fenster offen ist. */

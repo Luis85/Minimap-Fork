@@ -16,6 +16,7 @@ import type { ExtensionPlace } from '../../../shared/extension-api/discover'
 import { nameIn } from '../../../shared/plugins/define'
 import { settingChange, type SettingValue, type WindowSettingKey } from '../../../shared/settings'
 import { api } from '../app/api'
+import { reportError } from '../errors/report-error'
 import { coreEntries } from '../extensions/core-entries'
 import {
   EXTENSION_ORIGINS,
@@ -82,14 +83,18 @@ export function useExtensionList(): ExtensionList {
     ),
     origins: EXTENSION_ORIGINS,
     async toggle(id, on) {
-      // Schlug ihr Start fehl, versucht es erst Aus, dann Ein im Hauptprozess neu (`switchMainPlugins`).
-      if (on && failures.value.has(id)) setEnabled(id, false)
-      if (on) return setEnabled(id, true)
-      // Erst nach den Antworten aller Fenster und nur, solange sie noch läuft.
-      const answer = await api.app.mayDisablePlugin({ id })
-      if (!answer || !running.value.has(id)) return
-      if (answer === true) setEnabled(id, false)
-      else setEnabled(id, false, answer.round)
+      try {
+        if (on && !failures.value.has(id)) return setEnabled(id, true)
+        // Auch „braucht X“ ist eingeschaltet. In einem anderen Ordner kann die Erweiterung laufen.
+        // Ein neuer Start nach einem Fehler braucht ebenfalls zuerst das bestätigte Aus.
+        const answer = await api.app.mayDisablePlugin({ id })
+        if (!answer) return
+        if (answer !== true) return setEnabled(id, on, answer.round)
+        setEnabled(id, false)
+        if (on) setEnabled(id, true)
+      } catch (error) {
+        reportError('Erweiterung umschalten', error)
+      }
     },
     setting(id, key, value) {
       if (users.list.some((one) => one.id === id)) return void users.setSetting(id, key, value)

@@ -20,6 +20,7 @@ import type { Plugin } from '../../../shared/plugins/define'
 import { switchedOff, switchedOrder } from '../../../shared/plugins/order'
 import { registerPlugins } from '../../../shared/plugins/register'
 import { ribbonAreasOf } from '../../../shared/plugins/registry'
+import { settingChange } from '../../../shared/settings'
 import type { PluginPart } from '../frame/plugin-slots'
 import { registerViews } from '../frame/view-register'
 import { usePluginFailuresStore } from './plugin-failures'
@@ -74,9 +75,16 @@ export const usePluginRegisterStore = defineStore('plugin-register', () => {
     setEnabled(id: string, on: boolean, round?: number): void {
       // Eine feste hat keinen Schalter (architecture/130).
       if (register.value.plugins.some((plugin) => plugin.id === id && plugin.switch === 'fixed')) return
-      const value = { ...settings.values.pluginSwitches, [id]: on ? ('on' as const) : ('off' as const) }
-      if (!on && round !== undefined) settings.set('pluginSwitches', value, round)
-      else settings.set('pluginSwitches', value)
+      const state = round === undefined && on ? 'on' : 'off'
+      const choice = settingChange('pluginSwitches', { ...settings.values.pluginSwitches, [id]: state })
+      if (choice?.key !== 'pluginSwitches' || !Object.hasOwn(choice.value, id)) {
+        // Ist die Liste inzwischen voll, löst die leere Wahl mit Nummer die Runde als Abbruch auf.
+        if (round !== undefined) settings.set('pluginSwitches', {}, { round })
+        return
+      }
+      if (round === undefined) return settings.set('pluginSwitches', { [id]: state })
+      // Für die Freigabe prüft der Hauptprozess den ganzen Stand. Nur er kann das Ein an die Annahme binden.
+      settings.set('pluginSwitches', choice.value, on ? { round, retry: true } : { round })
     }
   }
 })

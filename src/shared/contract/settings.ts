@@ -10,6 +10,7 @@ import * as v from 'valibot'
 import { mcpServerChange, storedMcpServer } from '../local-agent/mcp-servers'
 import {
   isWindowKey,
+  MAX_PLUGIN_SWITCHES,
   SETTING_KEYS,
   SETTINGS,
   settingsSchema,
@@ -17,8 +18,19 @@ import {
   type SettingKey,
   type WindowSettingChange
 } from '../settings'
+import { isRecord } from '../util/as-object'
+import { wholeRecord } from '../util/whole-record'
 import { event, message, none, request } from './define'
 import { requestId } from './values'
+
+/** Ein ausgelassener Name wie `constructor` darf aus einer Wahl kein leeres Zurücksetzen machen. */
+const switches = SETTINGS.pluginSwitches.wrapped
+const switchChoice = v.pipe(
+  v.unknown(),
+  v.check(isRecord),
+  wholeRecord(switches.key, switches.value),
+  v.maxEntries(MAX_PLUGIN_SWITCHES)
+)
 
 /**
  * Schlüssel und Wert nach dem Schema des Schlüssels. Aus der Liste gebaut, darum
@@ -31,17 +43,25 @@ const changeOf = (keys: readonly SettingKey[], fromWindow = false) =>
     keys.map((key) =>
       v.object({
         key: v.literal(key),
-        value: SETTINGS[key],
-        ...(fromWindow && key === 'pluginSwitches' && { round: v.exactOptional(v.pipe(requestId, v.minValue(1))) })
+        value: fromWindow && key === 'pluginSwitches' ? switchChoice : SETTINGS[key],
+        ...(fromWindow && key === 'pluginSwitches' && {
+          round: v.exactOptional(v.pipe(requestId, v.minValue(1))),
+          retry: v.exactOptional(v.literal(true))
+        })
       })
     )
   ) as unknown
 
 const settingChange = changeOf(SETTING_KEYS) as v.GenericSchema<SettingChange, SettingChange>
-/** Nur die Wahl des Fensters trägt die Nummer der Rückfrage. Sie ist kein Teil der Einstellung. */
-type WindowChoice = WindowSettingChange | (Extract<WindowSettingChange, { key: 'pluginSwitches' }> & { round: number })
+/** Nur mit einer Runde darf das Fenster nach dem bestätigten Aus einen neuen Start verlangen. */
+type WindowChoice =
+  | WindowSettingChange
+  | (Extract<WindowSettingChange, { key: 'pluginSwitches' }> & { round: number; retry?: true })
 /** Ohne die Schlüssel mit eigenem Weg. Zugriff erteilt nur das Tor (agenten-zugriff/44). */
-const windowChange = changeOf(SETTING_KEYS.filter(isWindowKey), true) as v.GenericSchema<WindowChoice, WindowChoice>
+const windowChange = v.pipe(
+  changeOf(SETTING_KEYS.filter(isWindowKey), true) as v.GenericSchema<WindowChoice, WindowChoice>,
+  v.check((change) => !('retry' in change) || 'round' in change)
+)
 
 const refusal = <const R extends readonly [string, ...string[]]>(reasons: R) =>
   v.object({ reason: v.picklist(reasons) })
@@ -55,7 +75,10 @@ const standing = v.object({
 export const settings = {
   /** Alle Einstellungen; was nicht gesetzt ist, mit Vorgabe. */
   all: request('settings.all', { in: none, out: settingsSchema, reads: true }),
-  /** Der Nutzer hat eine Einstellung geändert; was Rechte trägt, setzt so nur der Besitzer. */
+  /**
+   * Der Nutzer hat eine Einstellung geändert. Ein Schalter ohne Runde nennt nur den gewählten Eintrag,
+   * mit Runde den ganzen Stand zum Abgleich. Runde und Wiederanlauf stehen nie im gespeicherten Wert.
+   */
   set: message('settings.set', { in: windowChange }),
   /**
    * Eine Änderung an den MCP-Servern von Ollama: für alle Ordner, für den Ordner des Fensters oder, wenn ein Server den Ort

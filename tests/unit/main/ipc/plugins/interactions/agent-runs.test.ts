@@ -87,3 +87,18 @@ describe('Rückfrage vor dem Abschalten', () => {
     expect(runs.live()).toBe(0)
   })
 })
+
+it('bei gleicher Session wechselt die Kennung erst mit dem nächsten Lauf', () => {
+  const { runs, run, state } = setup()
+  const first = run()
+  const keys = runs.liveKeys()
+  expect(keys).toHaveLength(1)
+  state.now++
+  first.ask()
+  expect(runs.liveKeys()).toEqual(keys)
+  run()
+  expect(runs.liveKeys()).toHaveLength(1)
+  expect(runs.liveKeys()).not.toEqual(keys)
+  state.on = false
+  expect(runs.liveKeys()).toEqual([])
+})

@@ -106,7 +106,7 @@ interface MainPlugin<P extends Plugin, Core, Provided, U> {
     ...own: OwnArgs<Provided, U>
   ): { readonly [A in keyof P['contract']]: Disposable }
   /** Beiträge zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray (`./contributions.ts`), je Beitrag mit `own`. */
-  readonly contributes?: Contributes<Own<Provided, U>>
+  readonly contributes?: Contributes<Own<Provided, U>, P['id']>
   /** Je Haupt-Fähigkeit aus den Daten ihre Umsetzung (erweiterungen/26). */
   readonly capabilities?: { readonly [N in MainCapabilityName]?: CapabilityFactory<Own<Provided, U>, N> }
   /**

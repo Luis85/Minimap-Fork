@@ -367,6 +367,7 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
   // Je Beitrag der Weg zu ihrem Dienst; welche es gibt, steht so ohne Start fest (erweiterungen/19).
   contributes: {
     running: ({ provided }) => provided.contributions.running(),
+    switchOffKeys: ({ provided }) => provided.inboxDelivery.runningKeys(),
     closing: ({ provided }, count) => provided.contributions.closing(count),
     keepsAlive: ({ provided }) => provided.contributions.keepsAlive(),
     ownSessions: ({ provided }) => provided.contributions.ownSessions(),

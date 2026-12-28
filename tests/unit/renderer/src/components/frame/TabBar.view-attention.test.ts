@@ -116,3 +116,22 @@ it('nimmt bei ausgeschalteter Ansicht nicht den Titel der alten Seite mit gleich
   await flushPromises()
   expect(title()).toBe('Studio')
 })
+
+it('zählt eine wartende Session mit einem Hinweis ihrer Feldansicht einmal und nennt den Grund', async () => {
+  const { session: tab } = await mountBar()
+  const { view } = draftView('probe.session', { name: 'session', regions: ['pane'] })
+  usePluginRegisterStore().connectViews(() => [
+    {
+      id: 'probe',
+      slots: {} as never,
+      capabilities: {},
+      views: [{ ...view, describe: () => ({ title: 'Probe', attention: 'Freigabe offen' }) }]
+    }
+  ])
+  await flushPromises()
+  const word = messagesFor('de').status.session['needs-you']
+  expect(tab().get('.tab-status-count').text()).toBe('1')
+  expect(tab().get('.tab-status-word').text()).toBe(word)
+  expect(tab().attributes('title')).toContain(`${word}, Freigabe offen`)
+  expect(tab().attributes('aria-label')).toContain(`${word}, Freigabe offen`)
+})

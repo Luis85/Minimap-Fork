@@ -79,6 +79,7 @@ export const studioAssistantsMain = defineMainPlugin(studioAssistantsWithContrac
   contributes: {
     // Laufende Züge: Beenden und Abschalten fragen vorher (`runningWorkOf`).
     running: ({ provided }) => provided.turns.count(),
+    switchOffKeys: ({ provided }) => provided.turns.keys(),
     closing: (_own, count) => messages().studioAssistants.closing(count)
   }
 })

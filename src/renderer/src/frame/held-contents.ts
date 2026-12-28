@@ -16,6 +16,8 @@ export interface HeldContent {
   readonly pane?: PaneId
   /** Unter einem Overlay, oder das Board, zu dem „◀“ führt: Er kommt zurück, gezeichnet ist er nicht. */
   readonly covered?: true
+  /** Das Feld ist leer. Seine gemerkte Belegung zählt nur für die Rückfrage. */
+  readonly unresolved?: true
   readonly name: string
   readonly params: object
   /** Was sein Feld zeigt, für den Vergleich. */
@@ -35,7 +37,7 @@ function paneIn(at: Place, { id, content = undefined, unresolved }: Pane): HeldC
   const shown = content ?? unresolved
   if (!shown) return []
   const { kind: name, ...params } = shown
-  return [{ ...at, pane: id, name, params, content: shown }]
+  return [{ ...at, pane: id, name, params, content: shown, ...(!content && { unresolved: true as const }) }]
 }
 
 /** Die Inhalte einer Ansicht des Tabs, samt dem, wohin sie zurückführt. */

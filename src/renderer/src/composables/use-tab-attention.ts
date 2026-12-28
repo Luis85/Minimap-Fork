@@ -1,5 +1,5 @@
 import { onScopeDispose, watch } from 'vue'
-import { attentionAnnouncement, newlyNeeding, tabNeedsYou, tabNeedsYouWord, tabReasons } from '../frame/tab-attention'
+import { attentionAnnouncement, newlyNeeding, tabAttention, tabNeedsYouWord } from '../frame/tab-attention'
 import type { View } from '../frame/view-history'
 import { attentionOfNamed } from '../frame/view-showing'
 import { usePluginRegisterStore } from '../stores/plugin-register'
@@ -11,14 +11,15 @@ import { useMessages } from './use-i18n'
  * (`attention`, oberflaechen-architektur/23): für Name und Tooltip. Für eine Rechnung, sie bleibt so reaktiv.
  */
 export function useTabNeeds(
-  sessions: () => Parameters<typeof tabNeedsYou>[1]
+  sessions: () => Parameters<typeof tabAttention>[1]
 ): (view: View) => { needs: number; word: string } {
   const t = useMessages()
   const register = usePluginRegisterStore()
-  const attentionOf = (name: string, params: object): string => attentionOfNamed(register.views, name, params)
   return (view) => {
-    const needs = tabNeedsYou(view, sessions(), attentionOf)
-    const word = [tabNeedsYouWord(needs, t.value), ...tabReasons(view, attentionOf)].filter(Boolean).join(', ')
+    const { needs, reasons } = tabAttention(view, sessions(), (name, params, region) =>
+      attentionOfNamed(register.views, name, params, region)
+    )
+    const word = [tabNeedsYouWord(needs, t.value), ...reasons].filter(Boolean).join(', ')
     return { needs, word }
   }
 }
