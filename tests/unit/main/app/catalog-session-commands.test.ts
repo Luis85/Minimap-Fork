@@ -251,6 +251,7 @@ it.each([codex(root), ownAgent(root)])('startet für $kind ohne die Funktion ein
 it('startet mit und ohne Fenster dieselbe Befehlszeile, Umgebung und Prozessart', async () => {
   const app = setup()
   const gate = directGate(app)
+  const spawn = vi.spyOn(app.ptys.port, 'spawn')
   const caller = { kind: 'owner', environment: root } as const
   const start = (window?: ReturnType<typeof wid>) => gate.forWindow.answer({ ...call, caller: { ...caller, window } })
   expect(await start()).toHaveProperty('value.session')
@@ -258,6 +259,7 @@ it('startet mit und ohne Fenster dieselbe Befehlszeile, Umgebung und Prozessart'
   first.exit()
   expect(await start(wid(3))).toHaveProperty('value.session')
   const next = app.ptys.last()
+  expect(spawn.mock.calls.map(([, origin]) => origin)).toEqual(['windowless-session-start', undefined])
   expect(next).not.toBe(first)
   expect(next.request.agentSession).not.toBe(first.request.agentSession)
   expect(next.request).toEqual({ ...first.request, agentSession: next.request.agentSession })

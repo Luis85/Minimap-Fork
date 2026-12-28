@@ -181,9 +181,10 @@ export interface PtyPort {
   /**
    * Startet den Prozess. Wirft nie: Lässt sich die PTY gar nicht anlegen, kommt
    * ein Handle mit `started: false`, dessen Ende `open-failed` ist oder bei
-   * gesperrtem Helfer `host-lost` mit `restartBlocked`.
+   * gesperrtem Helfer `host-lost` mit `restartBlocked`. Nur ein fensterloser
+   * Aufruf von sessions.start darf nach fünf Minuten einen Versuch machen (E390).
    */
-  spawn(request: PtySpawnRequest): PtyHandle
+  spawn(request: PtySpawnRequest, origin?: 'windowless-session-start'): PtyHandle
   /** Bereitet vor, was das erste Terminal sonst abwarten müsste. */
   warmUp(): void
   /** Nur mit Helfer: „Neu verbinden“ hebt die Neustartsperre auf und startet den Helfer einmal. */

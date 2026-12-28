@@ -341,6 +341,58 @@ describe('Höchstens fünf Neustarts in fünf Minuten (terminal/39)', () => {
     expect(forks).toHaveLength(6)
   })
 
+  const windowless = () => port.spawn(request, 'windowless-session-start')
+
+  it('erlaubt nach fünf Minuten nur einen fensterlosen Versuch bis zur bestätigten PTY', async () => {
+    restartFive()
+    crash()
+    vi.advanceTimersByTime(299_999)
+    await expect(windowless().started).resolves.toBe(false)
+    vi.advanceTimersByTime(1)
+    port.warmUp()
+    await expect(spawn().started).resolves.toBe(false)
+    expect(forks).toHaveLength(6)
+    const attempt = windowless()
+    port.reconnect?.()
+    await expect(windowless().started).resolves.toBe(false)
+    expect(forks).toHaveLength(7)
+    const current = helper(6)
+    expect(requests(current, 'start')).toHaveLength(1)
+    current.emit('message', { kind: 'started', id: lastId(current) })
+    await expect(attempt.started).resolves.toBe(true)
+    spawn()
+    expect(requests(current, 'start')).toHaveLength(2)
+    restartFive()
+    crash()
+    expect(forks).toHaveLength(12)
+  })
+
+  it.each(['fork', 'Absturz', 'Öffnen', 'Zeitlimit'])(
+    'erneuert die Sperre bei Fehler im Versuch: %s',
+    async (failure) => {
+      restartFive()
+      crash()
+      vi.advanceTimersByTime(300_000)
+      forkFails.next = failure === 'fork'
+      const attempt = windowless()
+      if (failure === 'Absturz') crash()
+      if (failure === 'Öffnen') {
+        const current = helper(6)
+        current.emit('message', { kind: 'open-failed', id: lastId(current), error: 'EINVAL' })
+        expect(current.kill).toHaveBeenCalledOnce()
+      }
+      if (failure === 'Zeitlimit') vi.advanceTimersByTime(30_000)
+      await expect(attempt.started).resolves.toBe(false)
+      const count = failure === 'fork' ? 6 : 7
+      vi.advanceTimersByTime(299_999)
+      await expect(windowless().started).resolves.toBe(false)
+      vi.advanceTimersByTime(1)
+      expect(forks).toHaveLength(count)
+      windowless()
+      expect(forks).toHaveLength(count + 1)
+    }
+  )
+
   it('zählt nach „Neu verbinden“ sofort von vorn, auch bei Doppelklick', () => {
     restartFive()
     crash()

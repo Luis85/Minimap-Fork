@@ -12,6 +12,7 @@ interface CoreTarget extends DirectCommand {
   id: SessionId
   environment: AbsolutePath
   folderUse?: AttachTarget['folderUse']
+  windowlessStart?: boolean
   tab?: WindowConnection
   canShow?(owner: WindowConnection): boolean
   taken?(): void
