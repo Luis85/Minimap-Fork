@@ -93,3 +93,32 @@ it.each([0, 1])('meldet eine verfehlte Zielversion und öffnet GitHub nur auf Wu
     app.dispose()
   }
 })
+
+it('wartet in will-quit die Windows-Prozessprüfung über die normale Schrittfrist hinaus ab', async () => {
+  const { shell, emit, registered } = packaged()
+  const updater = fakeUpdater()
+  updater.install.mockImplementation(async () => {
+    await new Promise<void>((resolve) => setTimeout(resolve, 15000))
+    return { value: true }
+  })
+  const updateWait = vi.fn(async (_text: string, _signal: AbortSignal) => {})
+  const app = compose({ ...parts('win32'), updater: () => updater, updateWait }, shell)
+  try {
+    await settle()
+    vi.useFakeTimers()
+    const quit = { preventDefault: vi.fn() }
+    emit('before-quit', quit)
+    emit('will-quit', quit)
+    await vi.advanceTimersByTimeAsync(11000)
+    expect(registered().ipc).toBeGreaterThan(0)
+    expect(updateWait).toHaveBeenCalledOnce()
+    const signal = updateWait.mock.calls[0]![1]
+    expect(signal.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(signal.aborted).toBe(true)
+    expect(registered().ipc).toBe(0)
+  } finally {
+    vi.useRealTimers()
+    app.dispose()
+  }
+})
