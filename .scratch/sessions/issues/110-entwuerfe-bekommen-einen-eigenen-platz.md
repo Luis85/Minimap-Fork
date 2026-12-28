@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Der Entwurf ist heute ein Feld am Chat (`draft` in `src/main/ports/native-history.ts`, geschrieben über `saveDraft` in `native-sessions.ts`). Ohne Session gibt es darum keinen Platz für ihn; der Entwurf vor dem Start lebt nur im Speicher des Fensters (`handOver` in `src/renderer/src/stores/native-chat.ts`).
 
-Achtung: `native-sessions.json` liest die App als Ganzes streng (`decodeNative` in `src/main/adapters/app-data/native-history.ts`). Ein einziges unbekanntes Feld macht für eine ältere App alle Chats unlesbar. Darum kommt dort kein neues Feld hinein, wie schon bei `native-owner-options.json`.
+Achtung: `native-sessions.json` liest die App als Ganzes streng (`decodeNative` in `src/main/adapters/app-data/native-history.ts`). Ein einziges unbekanntes Feld macht für eine ältere App alle Chats unlesbar. Dasselbe gilt für einen neuen Wert in einer geschlossenen Liste. Darum kommt dort weder ein neues Feld noch ein neuer Wert hinein, wie schon bei `native-owner-options.json`.
 
 ## Abnahmekriterien
 
@@ -33,4 +33,4 @@ Achtung: `native-sessions.json` liest die App als Ganzes streng (`decodeNative` 
 
 ## Comments
 
-- 2026-12-28: Offen, hält den Bau nicht auf: Der Entwurf am Handy lebt nur im Speicher der Seite (`src/renderer/src/phone/composables/use-new-session.ts`). E382 sagt „jeder offene Composer … übersteht einen Neustart“. Empfehlung: Für das Handy ein eigenes Ticket im Bereich `remote-control`, mit Ablage im Browser des Geräts; dieses Ticket baut nur den Rechner.
+- 2026-12-28 (Entwurf des Session-Dienstes): Der Entwurf am Handy bleibt auf dem Gerät (E382) und bekommt ein eigenes Ticket im Bereich `remote-control`; dieses Ticket baut nur den Rechner. Der Dienst selbst fasst Entwürfe nicht an.

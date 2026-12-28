@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** agenten-zugriff/54, agenten-zugriff/38, workflow-board/68, 84, 73, 108
+**Blocked by:** agenten-zugriff/54, agenten-zugriff/38, workflow-board/68, 84, 73, 108, 126
 
 **Status:** ready-for-agent
 
@@ -12,7 +12,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 **Anforderungen:** A2, A4, A11, A24
 
-Einträge (9): `sessions.resume`, `sessions.stop`, `sessions.rename`, `native.rename`, `native.open`, `native.resume`, `native.close`, `newSession.start`, `newSession.cancel`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/b-sessions.md), Gruppe SS1. `sessions.start`, `end` und `rename` baut 73, den Weg im Kern für Fortsetzen, Anhalten und Umbenennen 108. Dieses Ticket baut nur den Rest: Fortsetzen, das Argument für eine laufende Session, den Abbruch und die Routen des Fensters auf diesen Handlern (`native.rename`, `native.close` und `newSession.start` fallen auf sie; `native.open` ohne Auftrag entfällt mit 112). Als Strom antwortet der Fortschritt (`sessions.progress`). Der Zweig `terminal` mit `connection` von `newSession.start` (Start-Terminal im Fenster) und das Anhängen nach dem Fortsetzen (`terminal.attach`) bleiben beim Fenster. Ohne `request` nimmt `newSession.start` die gemerkte Wahl, mit `request` merkt sich die App die Wahl. Den direkten Start (`shell.startAgent`) bauen 76 und 79.
+Einträge (9): `sessions.resume`, `sessions.stop`, `sessions.rename`, `native.rename`, `native.open`, `native.resume`, `native.close`, `newSession.start`, `newSession.cancel`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/b-sessions.md), Gruppe SS1. `sessions.start`, `end` und `rename` baut 73, den Weg im Kern für Fortsetzen und Anhalten 108, für Umbenennen 126. Dieses Ticket baut nur den Rest: Fortsetzen, das Argument für eine laufende Session, den Abbruch und die Routen des Fensters auf diesen Handlern (`native.rename`, `native.close` und `newSession.start` fallen auf sie; `native.open` ohne Auftrag entfällt mit 112). Als Strom antwortet der Fortschritt (`sessions.progress`). Der Zweig `terminal` mit `connection` von `newSession.start` (Start-Terminal im Fenster) und das Anhängen nach dem Fortsetzen (`terminal.attach`) bleiben beim Fenster. Ohne `request` nimmt `newSession.start` die gemerkte Wahl, mit `request` merkt sich die App die Wahl. Den direkten Start (`shell.startAgent`) bauen 76 und 79.
 
 **Wartet auf:** Pull Request #333 (Autopiloten) in `main` (E143; #358 ist seit dem 24. Dezember in `main`): #333 baut in `src/main/sessions/resume.ts` das Fortsetzen einer gestoppten Hintergrund-Session mit Auftrag (`resumeWithPrompt`), der Handler hinter `sessions.start` mit Kennung; #358 zieht `startNative` nach `src/main/sessions/start-native.ts`.
 
@@ -37,4 +37,4 @@ Einträge (9): `sessions.resume`, `sessions.stop`, `sessions.rename`, `native.re
 
 ## Comments
 
-- 2026-12-28 (Schnitt zu Paket 20): Der Kern-Teil (Umbenennen, Schließen, Fortsetzen) ist nach 108 gezogen. Hier bleiben Eingaben und Antworten der Operationen, der Abbruch eines Starts und die Routen. Eine Session endet nicht mehr mit ihrem Prozess (E374, 115).
+- 2026-12-28 (Schnitt zu Paket 20): Der Kern-Teil (Umbenennen, Schließen, Fortsetzen) ist nach 108 und 126 gezogen. Hier bleiben Eingaben und Antworten der Operationen, der Abbruch eines Starts und die Routen. Eine Session endet nicht mehr mit ihrem Prozess (E374, 115).

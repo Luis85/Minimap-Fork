@@ -33,5 +33,5 @@ Das Feld `origin.agent` gibt es im Eintrag, aber niemand füllt es. Das Token ei
 
 ## Comments
 
-- 2026-12-28: Vom Architekten zu bestätigen: E377 gibt bestehenden Sessions `minimap`, eine fremde hat keinen Agenten. Für alte Einträge, bei denen sich das nicht unterscheiden lässt, wartet der Agent bis zum Fortsetzen.
 - 2026-12-28: Offen, hält den Bau nicht auf: Kein Schritt sagt, wo der Nutzer für einen neuen Chat einen eigenen Agenten wählt. Empfehlung: eine Wahl im Composer vor dem Senden, als eigenes Ticket nach 112 und agents-actors-and-personas/77.
+- 2026-12-28 (Entwurf des Session-Dienstes): Architekt: bestätigt, alte unklare Einträge bekommen ihren Agenten erst beim Fortsetzen.
