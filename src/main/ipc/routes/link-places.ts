@@ -64,11 +64,11 @@ export function linkPlaces(all: PlaceParts, pulls: () => PullLinks | undefined):
   }
   const boardSessions = (root: AbsolutePath) => parts.board.state.sessions?.of(root) ?? []
   return {
-    async targets(root, chat, human) {
+    async targets(root, chat, human, options) {
       const config = await workflowConfigOf(parts, root)
       const pulled = await knownPulls(root)
       const [board, local, states] = await Promise.all([
-        parts.board.inFiles(root, config.root, parts.files),
+        parts.board.inFiles(root, config.root, parts.files, options),
         git.targets(root, pulled ?? []),
         contexts.targets(root, chat, human)
       ])

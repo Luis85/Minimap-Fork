@@ -127,6 +127,27 @@ describe('Worktrees, in denen sich nichts tat', () => {
     expect(board.titles.at(-1)).toContain('02: selbst')
   })
 
+  it('bleiben ungelesen, wenn nur eine Session am Board gespeichert wird', async () => {
+    const board = await followed()
+    board.at(ENV).touch()
+    await board.settle()
+    board.listed()
+    board.parts.board.watch.sessionsSaved(ENV)
+    await board.settle()
+    expect(board.listed()).toEqual([ENV])
+  })
+
+  it('laufen nicht alle zugleich ab', async () => {
+    const board = await followed()
+    board.at(ENV).touch()
+    await board.settle()
+    board.listed()
+    await vi.advanceTimersByTimeAsync(3 * 60_000)
+    board.at(ENV).touch()
+    await board.settle()
+    expect(board.listed()).toEqual([ENV, TWO])
+  })
+
   it('liest frisch, wer nur einmal fragt, und jeder nach fünf Minuten', async () => {
     const board = await followed()
     board.at(ENV).touch()

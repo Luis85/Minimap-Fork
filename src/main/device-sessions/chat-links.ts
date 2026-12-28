@@ -117,8 +117,8 @@ export function linkedChats(
     ids.flatMap((id) => marks.of(id)).filter((one, at, all) => all.findIndex((other) => sameLink(one, other)) === at)
 
   /** `human`: für den Menschen; ein Agent erfährt von Arbeitsständen nur, was er lesen darf. */
-  async function read(item: NativeItem, human = false): Promise<Read> {
-    const found = await places.targets(item.entry.environment, chatOf(item), human)
+  async function read(item: NativeItem, human = false, options?: { follows: boolean }): Promise<Read> {
+    const found = await places.targets(item.entry.environment, chatOf(item), human, options)
     const ids = idsOf(item)
     return { ...found, links: linksIn(found, marksOf(ids), ids) }
   }
@@ -302,19 +302,25 @@ export function linkedChats(
   }
   return {
     own,
-    /** Für das Handy; scheitert das Lesen, ist nichts bekannt. */
+    /**
+     * Für das Handy; scheitert das Lesen, ist nichts bekannt. Es fragt bei jedem Öffnen eines Chats: Alle Worktrees neu
+     * zu lesen, dauerte länger, als das Handy wartet.
+     */
     async of(item: NativeItem): Promise<ChatLink[] | undefined> {
       try {
-        return (await read(item, true)).links
+        return (await read(item, true, { follows: true })).links
       } catch (error) {
         sources.log.error('remote-control.chat-links', error)
         return undefined
       }
     },
-    /** Für die Abos (239): was der Agent sieht, und worüber gerade nichts bekannt ist. */
+    /**
+     * Für die Abos (239): was der Agent sieht, und worüber gerade nichts bekannt ist. Sie fragen jede Minute; alle
+     * Worktrees neu zu lesen, hielt mit dreißig davon den Hauptprozess jedes Mal zehn Sekunden auf (313).
+     */
     async known(item: NativeItem): Promise<LinksRead | undefined> {
       try {
-        const { targets, unread, links } = await read(item)
+        const { targets, unread, links } = await read(item, false, { follows: true })
         const at = (link: ChatLink) => targets.find((one) => sameLink(one, link))?.at
         return { unread, links: links.map((link) => ({ ...link, at: at(link) })) }
       } catch (error) {
