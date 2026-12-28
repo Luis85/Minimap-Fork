@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-fix-hauptthread-protokoll-f0df667"
 title: "Das Protokoll nennt, was den Hauptprozess blockiert"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-28T18:41:51.201Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "fix/hauptthread-protokoll"
 base: "feature/idee-bis-backlog"
 worktree: ".claude/worktrees/fix-hauptthread-protokoll"
 created_at: "2026-12-28T18:41:51.201Z"
-updated_at: "2026-12-28T18:41:51.201Z"
-github: null
+updated_at: "2026-12-28T18:42:29.576Z"
+github:
+  number: 407
+  url: "https://github.com/MichaelKayos/Minimap/pull/407"
+  node_id: "PR_kwDOWAAyNc8AAAABa9rtAQ"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "1de89424c1a55a33fc20fe4cc7f729ef936b3a99"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 402
+  deletions: 18
+  changed_files: 18
+  commits: 3
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-28T18:42:25Z"
+  updated_at: "2026-12-28T18:42:29Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-28T18:42:29.576Z"
 ---
 
 # Das Protokoll nennt, was den Hauptprozess blockiert
 
-`pr-fix-hauptthread-protokoll-f0df667` · noch nicht auf GitHub · Stufe: in-development
+`pr-fix-hauptthread-protokoll-f0df667` · [#407](https://github.com/MichaelKayos/Minimap/pull/407) · Stufe: in-development
 
 ## Worum es geht
 
@@ -70,5 +108,9 @@ Nach dem Update der App in `main.log` nach `main-thread.blocked` suchen.
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-fix-hauptthread-protokoll-f0df667 -->
 
 ## Kommentare
