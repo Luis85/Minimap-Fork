@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { readBpmn } from '@src/shared/workflows/bpmn'
 import { wakesOf } from '@src/shared/workflows/trigger-events'
 import { validateWorkflow } from '@src/shared/workflows/validation'
-import source from '@fixtures/workflows/triggers/file.bpmn?raw'
+
+const [source = ''] = Object.values(
+  import.meta.glob<string>('/fixtures/workflows/triggers/file.bpmn', { query: '?raw', import: 'default', eager: true })
+)
 
 /** Was die Prüfung an einem Start mit diesem Auslöser bemängelt. */
 const codes = (event: string, where?: object) => {
