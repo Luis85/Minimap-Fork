@@ -153,3 +153,10 @@ it('liest die PIDs vor und nach CIM, damit gerade beendete und neu gestartete Ki
   expect(script).toContain('ParentProcessId')
   expect(script).toContain('CommandLine')
 })
+
+it('zählt eine fremde Instanz mit der früheren PID eines Electron-Kindes', () => {
+  const other = { ...owner, ProcessId: 20, ParentProcessId: 123 }
+  expect(
+    programsInPackage({ files, processes: [owner, other] }, app, owner.ProcessId, [], undefined, [other.ProcessId])
+  ).toEqual([owner.Name])
+})
