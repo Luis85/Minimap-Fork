@@ -1,10 +1,22 @@
 # Factory am Backlog
 
-Stand 28. Dezember 2026 · Entwurf, in Klärung, noch nicht in Tickets geschnitten.
+Stand 28. Dezember 2026 · Entscheidungen F1 bis F5 getroffen, in Tickets geschnitten, nichts gebaut.
 
 ## Wunsch im Wortlaut
 
 Nutzer, 28.12.2026: „Auf der Remote Control Work Backlog View möchte ich einen Factory Button in der Top Row haben. Hier kann ich deterministisch das Delivery System vorbereiten und dann an eine Inbox den ersten Prompt an das Delivery Team absenden. Das Aufsetzen soll deterministisch, prozessual, data-driven geschehen und auf dem Workflow System aufbauen. Das Delivery Team ist dafür zuständig das Work Backlog abzuarbeiten und entweder in main zu mergen oder items zu closen. Das Delivery Team ist auch für aktuelle Dokumentation im Feature Backlog zuständig. Das inkludiert das aktuelle und korrekte setzen des gültigen status bei tickets. Wenn die Factory aufgesetzt ist kommt der User auf eine Factory View wenn er zukünftig auf den Button klickt. Auf der Factory View sieht der User einen Fortschrittsbericht und kann das System pausieren oder ändern“
+
+## Problem
+
+Ein Team aus mehreren Sessions entsteht heute von Hand: Der Nutzer oder eine Session gibt jeder Rolle ihren Prompt, und der Fortschritt steht verteilt in Kanal, Tickets und Chats. Beobachtet am 28.12.2026 an diesem Projekt.
+
+## Hypothese
+
+Annahme: Richtet ein fester Ablauf das Team ein und zeigt eine Ansicht den Fortschritt, startet und überblickt der Nutzer ein Team vom Handy aus, ohne an den Rechner zu gehen.
+
+## Ziel
+
+Von „keine Factory“ bis zum ersten Auftrag braucht es nur das Handy und die Prompts für Rollen außerhalb von Minimap. Eine Messgröße ist noch offen; der Probelauf (05) liefert die erste.
 
 ## Anforderungen
 
@@ -40,23 +52,24 @@ Nutzer, 28.12.2026: „Auf der Remote Control Work Backlog View möchte ich eine
   - Lokale Sessions startet Minimap. Für jede andere hält der Workflow den geprüften Startprompt bereit und wartet, bis die Rolle sich im Kanal angemeldet hat. Cloud-Sessions startet Minimap nicht: Nach ADR 0066 sind sie dort ein Verweis, den der Nutzer von Hand anlegt. Die Factory könnte diesen Verweis beim Anmelden vorschlagen.
   - Die Pause steht als Zustand im Kanal. Jede Rolle beachtet sie vor dem nächsten Auftrag; bei lokalen Sessions kann Minimap sie zusätzlich durchsetzen.
 - **F4 · Autopilot ruht** · Nutzer, 28.12.2026 („ok“): Solange in einem Projekt eine Factory arbeitet, ruht dort der Autopilot. Die Einrichtung schaltet ihn aus und sagt es; läuft er gerade an etwas, wartet sie dessen Ende ab. Beim Beenden der Factory kann der Nutzer ihn wieder einschalten.
+- **F5 · Umfang von „Ändern“** · Nutzer, 28.12.2026 („ok“): Zuerst Bauende hinzufügen oder ruhen lassen, Grenzen anpassen und die Version aktualisieren, mit Anzeige der Änderung. Andere Rollen austauschen, umbenennen oder ihre Aufgabe umschreiben kommt später.
 - **Hinweis zur Oberfläche** · Session `remote-control`, 28.12.2026: Die obere Zeile des Backlogs wird umgebaut (remote-control/336, 341, 342); bei 320 Pixel ist dort kaum Platz. Der Entwurf nutzt die gemeinsame Stelle für Werkzeuge der Seite aus 336 und geht vor der Abnahme dort zum Gegenlesen.
 
-## Offene Entscheidungen
+## Abgleich mit der Roadmap
 
-1. **Was heißt „ändern“ zuerst?** Vorschlag: Grenzen und Zahl der Bauenden, danach Rollen.
+Die Roadmap führt „Sessions in der Cloud“ unter „Nicht“, weil in Version 1 alles auf dem eigenen Rechner läuft. F3 verlangt nicht, dass Minimap sie betreibt, nur dass ein Team sie mitnutzt. Ob die Roadmap das klarstellen soll, entscheidet der Nutzer.
 
-Abgleich nötig: Die Roadmap führt „Sessions in der Cloud“ unter „Nicht“, weil in Version 1 alles auf dem eigenen Rechner läuft. F3 verlangt nicht, dass Minimap sie betreibt, nur dass ein Team sie mitnutzt. Ob die Roadmap das klarstellen soll, entscheidet der Nutzer.
+## Schnitt
 
-## Vorschlag für den Schnitt
+| Schritt | Ticket | Nutzen für sich | Wo |
+| --- | --- | --- | --- |
+| 1 | [05](../issues/05-probelauf-mit-echten-sessions.md) Probelauf mit echten Sessions | Belegt die riskanteste Annahme, bevor eine Oberfläche entsteht | ohne Code |
+| 2 | [12](../issues/12-pause-und-fortschritt-im-kanal.md) Pause und Fortschritt im Kanal | Hilft schon dem heutigen Team, auch ohne Minimap | Skills |
+| 3 | [13](../issues/13-teamdatei-mit-ort-und-rechten.md) Teamdatei mit Ort und Rechten | Gemischte Teams und F1, F2 stehen als Daten fest | Skills |
+| 4 | [14](../issues/14-clickdummy-factory.md) Clickdummy Factory | Du siehst den Ablauf, bevor ihn jemand baut | Prototyp |
+| 5 | [15](../issues/15-workflow-factory-einrichten.md) Workflow „Factory einrichten“ | Ein Team entsteht nachvollziehbar, am Rechner gestartet | App |
+| 6 | [16](../issues/16-factory-ansicht-lesen.md) Factory-Ansicht, nur lesend | Fortschritt unterwegs sehen | App |
+| 7 | [17](../issues/17-knopf-einrichten-und-erster-auftrag.md) Knopf, Einrichtung, erster Auftrag | Der gewünschte Ablauf von Anfang bis Ende | App |
+| 8 | [18](../issues/18-pausieren-und-aendern.md) Pausieren und Ändern | Eingreifen, ohne an den Rechner zu gehen | App |
 
-| | Inkrement | Nutzen für sich |
-| --- | --- | --- |
-| H1 | Probelauf des Team-Aufbaus mit echten Sessions (Ticket 05) | Belegt die riskanteste Annahme, bevor eine Oberfläche entsteht |
-| H2 | Workflow „Factory einrichten“, am Rechner gestartet | Ein Team entsteht mit einem Klick und nachvollziehbar |
-| H3 | Factory-Ansicht am Handy, nur lesend | Fortschritt unterwegs sehen |
-| H4 | Knopf, Einrichtung und erster Auftrag vom Handy | Der gewünschte Ablauf von Anfang bis Ende |
-| H5 | Pausieren und Ändern | Eingreifen, ohne an den Rechner zu gehen |
-| H6 | Mergen und Schließen durch das Team, nach festen Regeln | Das Backlog leert sich ohne einzelne Klicks |
-
-Vor H3 bis H5 steht ein Clickdummy. H2 bis H6 ändern Produktcode und kommen nach dem ersten Release.
+2 und 3 können neben dem Release entstehen. 5 bis 8 ändern die App und kommen nach dem ersten Release. Ein Team mit den Rechten aus F1 und F2 geht erst in Betrieb, wenn 1 gelungen ist.
