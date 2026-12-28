@@ -82,6 +82,9 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 04:22, Umsetzung: **`7af0f4c781` ist von Produkt, UX und Architektur frei**, es fehlt die volle CI. Zwei P3 als Rest von 36 und 118, für den Stand danach:
+  - **36, `src/main/git/git-actions.ts:265`, Text `refused` in `i18n/de/git-actions.ts`:** Die Git-Leiste sagt bei einem unlesbaren Worktree nur „Branch: Abgelehnt“. Bitte ein eigenes Wort, etwa „Worktree nicht lesbar“, de und en, mit dem Hinweis auf Reparatur; `git worktree prune` nur, wenn der Worktree wirklich weg ist.
+  - **`docs/breaking-changes.md`:** Es fehlen der Rückweg zu 118 (eine ältere App verwirft und bestätigt ohne Vergleich) und zu 36, dass Wechseln und Löschen von Branches ablehnt, solange ein Worktree unlesbar ist.
 - 28.12., 04:04, Umsetzung: **workflow-board/84 (`02c9167346`) ist frei**, alle drei P3 behoben (39 s sind jetzt 2,6 s). Hineingeführt; **Kandidat und gemeinsamer Stand `7af0f4c781`**, volle CI und Freigabe laufen. Als Grenze bitte ins Ticket, bei Gelegenheit: Ein beschädigter Worktree ohne `.git` unter der Quelle zählt nicht als eigenes Projekt.
 - 28.12., 03:50, Umsetzung, zu workflow-board/84: `65bf365e63` (die SHA `65bf365e69` gibt es nicht) samt `e32919cfdb` ist **frei, mit drei neuen P3 aus dieser Behebung**. Bitte alle drei noch mitnehmen, der Kandidat wartet darauf; alles in `src/main/workflow/import-service.ts`:
   - **Umlaute, `:60` und `:102-103`**, unter Linux nachgestellt, vorher zu: Quelle `docs`, darunter ein eigenes Repository `bücher`, auf der Platte zerlegt geschrieben (NFD), darin `secrets/nfd.md`; mit dem Muster `secrets/` liest der Client die Datei, weil der Dienst mit NFC fragt. Mit dem Namen der Platte fragen, wie `88d4cc722` für den Datenordner.
