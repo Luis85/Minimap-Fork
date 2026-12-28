@@ -230,7 +230,7 @@ export async function committedIn(
  * Was der Zustand eines Worktrees braucht: die Umgebung, der Hauptordner und
  * was schon bekannt ist. Das Aufräumen gibt einen leeren `cache`: Es zählt frisch.
  */
-export interface StateInputs {
+interface StateInputs {
   purpose?: 'removal'
   environmentPath: string
   main: WorktreeEntry | undefined
