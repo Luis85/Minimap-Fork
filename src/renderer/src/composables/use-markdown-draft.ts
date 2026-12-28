@@ -18,7 +18,7 @@ export function useMarkdownDraft(
   preview: Readonly<Ref<FilePreview | undefined>>,
   settled: Readonly<Ref<Promise<string | undefined> | undefined>>
 ) {
-  const { model, guard } = session
+  const { model, guard, discardedBackup } = session
   const editing = useEditingStore()
   const offer = shallowRef<StoredDraft>()
   const failure = ref<'unavailable' | 'changed'>()
@@ -37,8 +37,6 @@ export function useMarkdownDraft(
   let stored: StoredDraft | null | undefined
   /** Die übergebene oder ausdrücklich wiederhergestellte Revision, auch über weitere Feldwechsel hinweg. */
   let claimed: string | undefined
-  /** Der verworfene Text. Bleibt die Datei doch offen, wird jeder andere wieder gesichert (dateien/98). */
-  let discarded: string | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let queued = false
   let pending: Promise<void> | undefined
@@ -47,12 +45,34 @@ export function useMarkdownDraft(
 
   function wanted(): DraftWrite['draft'] {
     const base = model.base.value
-    if (!base || !model.dirty.value || discarded === model.draft.value) return null
+    if (!base || !model.dirty.value || session.draftDiscarded.value) return null
     return { text: model.draft.value, baseHash: base.hash, ...(base.text === undefined ? {} : { baseText: base.text }) }
+  }
+
+  /** Kam „Verwerfen“ während des Schreibens, gilt es noch für genau diese Antwort.
+   * Das nächste Schreiben ersetzt sie auch bei gleichem Text und prüft dabei ihre Revision. */
+  function acceptBackup(next: StoredDraft | null, before: typeof discardedBackup.value) {
+    failure.value = undefined
+    claimed = undefined
+    stored = next
+    const discarded = discardedBackup.value
+    if (next && discarded && discarded !== before) discarded.revision = next.revision
+    else discardedBackup.value = undefined
+  }
+
+  /** Eine abgewiesene Löschung kann bedeuten, dass die eigene Sicherung schon fehlt.
+   * Vor dem nächsten Schreiben nachsehen, ob dort inzwischen eine fremde Fassung liegt. */
+  function shouldReadAgain(previous: StoredDraft, draft: DraftWrite['draft']) {
+    return (
+      previous === offer.value ||
+      previous.revision === claimed ||
+      (draft === null && previous.revision === discardedBackup.value?.revision)
+    )
   }
 
   async function write(draft: DraftWrite['draft']): Promise<boolean> {
     const previous = stored
+    const before = discardedBackup.value
     busy.value = true
     const response = await editing
       .writeDraft({ path, draft, expected: previous?.revision ?? null })
@@ -60,17 +80,13 @@ export function useMarkdownDraft(
     if (previous !== stored) return false
     busy.value = false
     if (!response || 'reason' in response) {
-      // Das frühere Feld kann das Angebot inzwischen entfernt haben. Nur die gewählte
-      // Revision nachlesen. Ein weiterer Konflikt beim Neuanlegen bleibt sichtbar.
-      if (response?.reason === 'changed' && previous && (previous === offer.value || previous.revision === claimed)) {
+      if (response?.reason === 'changed' && previous && shouldReadAgain(previous, draft)) {
         claimed = undefined
         await refreshOffer()
       } else failure.value = response?.reason ?? 'unavailable'
       return false
     }
-    failure.value = undefined
-    claimed = undefined
-    stored = draft && response.revision ? { ...draft, revision: response.revision } : null
+    acceptBackup(draft && response.revision ? { ...draft, revision: response.revision } : null, before)
     return true
   }
 
@@ -83,14 +99,16 @@ export function useMarkdownDraft(
       return
     }
     const draft = wanted()
-    if (stored?.text === draft?.text && stored?.baseHash === draft?.baseHash) {
+    const replace = stored && stored.revision === discardedBackup.value?.revision
+    if (!replace && stored?.text === draft?.text && stored?.baseHash === draft?.baseHash) {
       failure.value = undefined
       return
     }
     queued = false
     // Die Übergabe wartet auch auf eine inzwischen vorgemerkte Eingabe.
     pending = write(draft).then(async (written) => {
-      if (written && queued) await flush()
+      // Auch bei abgelehnter Löschung muss eine inzwischen vorgemerkte Eingabe noch hinaus.
+      if (queued && (written || (draft === null && discardedBackup.value && wanted()))) await flush()
     })
     await pending
   }
@@ -102,6 +120,8 @@ export function useMarkdownDraft(
     if (source !== settled.value) return
     const response = await api.preview.readMarkdownDraft(path).catch(() => undefined)
     if (source !== settled.value) return
+    // Beim Verwerfen stand die Revision der Übergabe womöglich noch aus.
+    if (source && discardedBackup.value?.revision === source) discardedBackup.value.revision = revision
     busy.value = false
     if (!response || 'reason' in response) {
       claimed ??= revision
@@ -133,7 +153,8 @@ export function useMarkdownDraft(
     // Bei einer Rücknahme während des Schreibens kann die Sicherung noch auf dem alten Grundstand beruhen.
     // Erst wenn dessen Hash noch stimmt, ist der gleiche Text auch auf der Platte bestätigt.
     const text = saved.text === saved.baseText ? undefined : saved.baseText
-    model.restore({ draft: saved.text, base: { hash: saved.baseHash, text } })
+    // Die Wahl gilt dieser Sicherung. Ein früheres „Verwerfen“ kann denselben Wortlaut betroffen haben.
+    session.restore({ draft: saved.text, base: { hash: saved.baseHash, text } })
     // Der vorhandene Konfliktweg prüft den letzten Stand, auch bei Löschen und Umbenennen.
     model.accept(preview.value)
     session.autoSaveChanged(editing.autoSave)
@@ -179,12 +200,17 @@ export function useMarkdownDraft(
   }
 
   guard.discardDraft = () => {
-    discarded = model.draft.value
+    session.confirmDiscard()
+    // Auch wenn erst das Löschen scheitert, braucht die nächste Eingabe eine eigene Revision (101).
+    if (session.draftDiscarded.value)
+      discardedBackup.value = { revision: stored === undefined ? (claimed ?? settled.value) : stored?.revision }
     void flush()
   }
 
   // Erste Änderung und Speichern sofort. Weitere Eingaben bündeln, ohne eine Schreibpause abzuwarten.
-  watch([model.draft, model.base, model.dirty], () => {
+  watch([model.draft, model.base, model.dirty, session.draftDiscarded], () => {
+    // Das bestätigte Verwerfen räumt sofort auf, auch bei abgehängtem Feld.
+    if (session.draftDiscarded.value) return
     // Auch eine Rücknahme während des Schreibens braucht sofort eine neue Sicherung.
     const undone = model.saving.value && model.base.value?.text === model.draft.value
     if (undone || !model.dirty.value || !stored || closingRevision === stored.revision) void flush()
