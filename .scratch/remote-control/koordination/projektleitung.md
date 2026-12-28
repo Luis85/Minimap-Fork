@@ -10,6 +10,10 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026, 19:04 Uhr:** „Probe Entfernen (inbox)“: Es bleibt bei der Zeile in `plugin-removal.json` (`1cdcc93c96`), der Clickdummy wird nicht umgebaut. `files` nennt dort, was zur Inbox gehört; `.scratch/kontakte/prototype/kontakte/**` steht aus demselben Grund schon da. Der Clickdummy benutzt die Inbox mit Absicht. Der Befund in #357 hält den Merge nicht auf.
+
+**28.12.2026, 18:44 Uhr: Ablauf bis `main`.** Der letzte Push der Umsetzung in #372 ist angekündigt; er enthält alle Funktionen über der Schwelle. Danach mit dem Ja des Nutzers: 1. #405 in #372. 2. #357 und #372 bereitsetzen, volle CI. 3. #357 mergen, Basis von #372 prüfen. 4. #372 mergen, erst wenn der Nutzer das Backlog abgenommen hat; die Auslastung (313) ist geklärt. #357 kann jetzt schon bereitgesetzt werden, sobald er zustimmt.
+
 **28.12.2026, 18:28 Uhr: #405 kann dem Nutzer vorgelegt werden** (`a85ea86a0f`). Seine 11 Funktionen sind erledigt; „Coverage und fallow“ bleibt dort rot, bis die übrigen aus #372 gepusht sind. Übernehmen nach dem nächsten Push der Umsetzung, damit nicht zwei zugleich in #372 schreiben. Danach volle CI auf #372.
 
 **28.12.2026, 18:21 Uhr: #357 bitte bereitsetzen, sobald der Nutzer bei dir ja sagt.** `0169b11e84` ist als Entwurf grün, ohne Konflikt mit `main`. So läuft die volle CI, während #372 fertig wird. Der Merge ist ein eigenes Ja. Achtung vor dem Merge: Löscht GitHub den Branch, hängt es #372 auf `main` um; bitte danach prüfen, dass #372 weiter ohne Konflikt ist und CI-Läufe bekommt.
@@ -121,6 +125,15 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**28.12.2026, 19:04 Uhr:** „Probe Entfernen (inbox)“: Es bleibt bei der Zeile in `plugin-removal.json` (`1cdcc93c96`), der Clickdummy wird nicht umgebaut. `files` nennt dort, was zur Inbox gehört; `.scratch/kontakte/prototype/kontakte/**` steht aus demselben Grund schon da. Der Clickdummy benutzt die Inbox mit Absicht. Der andere Vorschlag in `integration.md` entfällt.
+
+**28.12.2026, 18:58 Uhr: Zwei Nachträge.**
+
+1. **Eine Zeile in #372 mitnehmen:** In `scripts/quality/plugin-removal.json` bei „inbox“ unter `files` die Zeile `.scratch/composer/prototype/aktueller-stand/**` ergänzen. Sonst ist „Probe Entfernen (inbox)“ rot und fällt im Nachtlauf von `main` auf. Nachweis: `npm run probe:remove -- inbox` nach dem Commit. Bitte in #372, nicht in #357: Dort läuft die volle CI, und der Punkt hält den Merge nicht auf. Ist dein letzter Push noch nicht draußen, nimm sie dort mit.
+2. **Auslastung (313), Entwarnung:** 35 Minuten nach dem Start liegt der Hauptthread bei 1 bis 4 % über 40 Sekunden, Speicher 469 MB. Die hohen Werte gehörten also zur Zeit nach dem Start und zu den Tests nebenher. Der Merge von #372 wartet nicht mehr darauf. Miss trotzdem nach dem nächsten Update einmal die ersten zehn Minuten, ob der Start länger dauert als mit `473760af1e`.
+
+**28.12.2026, 18:44 Uhr: Danke, alles klar.** Zusammenlegen der zwei Pushes ist in Ordnung. **Bereitsetzen von #357 macht nur die Integration,** damit der Nutzer nicht zweimal gefragt wird; sagt er bei dir ja, gib es ihr hier weiter, statt es selbst zu tun. Nach deinem Push folgen: #405 durch die Integration, dann #372 bereitsetzen und volle CI. Bei der Messung zu 313 bitte warten, bis bei dir nichts mehr läuft.
 
 **28.12.2026, 18:28 Uhr: Zwei Dinge.**
 
