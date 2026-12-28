@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** sessions/73, sessions/74, agenten-zugriff/33, agenten-zugriff/66
+**Blocked by:** sessions/73, sessions/74, sessions/79, agenten-zugriff/33, agenten-zugriff/66
 
 **Status:** ready-for-agent
 
@@ -35,3 +35,4 @@ Im ersten Inkrement bleibt `minimap autopilot`, wie er ist (E14, agenten-zugriff
 
 - 2026-12-25 (Entscheidung des Nutzers, `autopilot-haelt-kern`): E285. Vorletztes Kriterium neu, die übrigen unverändert: Sonst liefe Minimap unbemerkt weiter, nur weil irgendwo ein Autopilot an ist.
 - 2026-12-25 (Entscheidung des Nutzers, `serve-als-root`): E286 gilt für Minimap ohne Fenster insgesamt, also auch für den Start über `minimap autopilot`. Letztes Kriterium neu; dazu blockiert von agenten-zugriff/66, das den Grund anlegt.
+- 2026-12-28 (Schnitt zu Paket 20): Schritt 1 des Pakets, vor dem Session-Dienst (sessions/105): Eine einzige Stelle gibt es erst mit einem einzigen Prozess. Darum neu blockiert von sessions/79.
