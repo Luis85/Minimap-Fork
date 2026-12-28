@@ -18,6 +18,7 @@ type Phone = Pick<
   'navigation' | 'opened' | 'project' | 'projects' | 'sessions' | 'backlog' | 'inbox' | 'agents'
 >
 type Way = () => void
+type ItemKind = NonNullable<ViewPlace['item']>['kind']
 
 function createOwnView({ navigation, opened, project, projects, sessions, backlog, inbox, agents }: Phone) {
   const t = useRemoteText()
@@ -85,38 +86,42 @@ function createOwnView({ navigation, opened, project, projects, sessions, backlo
     else navigation.openPages()
   }
 
-  /** Der Weg zu einem Eintrag des Projekts, dessen Chat gerade offen ist; ohne einen gibt es ihn nicht mehr. */
-  function toItem(kind: NonNullable<ViewPlace['item']>['kind'], id: string, { page, tab }: ViewPlace): Way | undefined {
+  function toSession(id: string, { page }: ViewPlace): Way | undefined {
+    const row = sessions.rows.value?.find((one) => one.id === id)
+    return row && (() => (page === 'mindmap' ? navigation.openMap(row) : navigation.openSession(row)))
+  }
+  function toPull(id: string, { tab }: ViewPlace): Way | undefined {
+    const pull = backlog.list.value?.rows.find((one) => one.id === id)
+    const part = tab !== undefined && isPart(tab) ? tab : undefined
+    return pull && (() => navigation.go({ tab: 'pulls', pull, ...(part && { part }) }, undefined, true))
+  }
+  function toFeature(id: string): Way | undefined {
     const own = opened.session.value
-    switch (kind) {
-      case 'session': {
-        const row = sessions.rows.value?.find((one) => one.id === id)
-        return row && (() => (page === 'mindmap' ? navigation.openMap(row) : navigation.openSession(row)))
-      }
-      case 'pull-request': {
-        const pull = backlog.list.value?.rows.find((one) => one.id === id)
-        const part = tab !== undefined && isPart(tab) ? tab : undefined
-        return pull && (() => navigation.go({ tab: 'pulls', pull, ...(part && { part }) }, undefined, true))
-      }
-      case 'feature':
-        return own && (() => navigation.go({ tab: 'pulls', feature: { project: own.project, id } }, undefined, true))
-      case 'ticket':
-      case 'epic':
-        return () => navigation.openLink({ kind, id })
-      case 'report':
-        return () => void toReport(id)
-      case 'conversation': {
-        const row = inbox.rows.value?.find((one) => one.id === id)
-        return row && (() => navigation.openInbox(row))
-      }
-      case 'agent':
-        return own?.projectId === undefined ? undefined : () => navigation.openAgent({ project: own.projectId!, id })
-    }
+    return own && (() => navigation.go({ tab: 'pulls', feature: { project: own.project, id } }, undefined, true))
+  }
+  function toConversation(id: string): Way | undefined {
+    const row = inbox.rows.value?.find((one) => one.id === id)
+    return row && (() => navigation.openInbox(row))
+  }
+  function toAgent(id: string): Way | undefined {
+    const project = opened.session.value?.projectId
+    return project === undefined ? undefined : () => navigation.openAgent({ project, id })
+  }
+  /** Der Weg zu einem Eintrag des Projekts, dessen Chat gerade offen ist; ohne einen gibt es ihn nicht mehr. */
+  const itemWays: Record<ItemKind, (id: string, view: ViewPlace) => Way | undefined> = {
+    session: toSession,
+    'pull-request': toPull,
+    feature: toFeature,
+    ticket: (id) => () => navigation.openLink({ kind: 'ticket', id }),
+    epic: (id) => () => navigation.openLink({ kind: 'epic', id }),
+    report: (id) => () => void toReport(id),
+    conversation: toConversation,
+    agent: toAgent
   }
   /** Der Weg zu einer Ansicht aus dem Verlauf. */
   function wayTo(view: ViewPlace): Way | undefined {
     const { page, item } = view
-    if (item) return item.id === undefined ? undefined : toItem(item.kind, item.id, view)
+    if (item) return item.id === undefined ? undefined : itemWays[item.kind](item.id, view)
     if (page === 'backlog') return () => toBacklog(view)
     if (page === 'agents') return () => navigation.openAgents()
     if (page === 'reports') return navigation.openPages
