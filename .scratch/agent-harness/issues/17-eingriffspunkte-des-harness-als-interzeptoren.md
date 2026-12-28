@@ -17,6 +17,7 @@ Heute hat nur Ollama eine Schrittgrenze (`STEP_LIMIT` in `src/main/adapters/olla
 ## Abnahmekriterien
 
 - [ ] Die Kette läuft in fester Rangfolge: Regeln des Harness, dann der Nutzer, zuletzt das Mini-Brain des eigenen Agenten (E42).
+  - E42: Vor jeder Modellübergabe prüft der Harness die Grenzen und schwärzt die Eingabe. Über Unterbrechen entscheidet die Person in der Agentenlaufzeit. Nur der Agentenbaum in `src/shared/agents/tick.ts` beschließt eine direkte Antwort oder merkt eine weitere Nachricht vor. Der Stoppvorschlag ist ein Journaleintrag ohne ausführbare Wirkung. Die Rangfolge prüfen `thought-harness.test.ts` und `tick.test.ts` am mitgelieferten Baum.
   - Prüfung: standard · Unit-Test der Rangfolge · manual
 - [ ] Grenzen je Lauf (Schritte, Zeit, Kosten) sind Einstellungen je Nutzer und je Ordner; es gilt der strengere Wert. Erreicht ein Lauf eine Grenze, endet er mit einem geschlossenen Grund, für jedes Backend. Kann ein Backend eine gesetzte Grenze nicht einhalten, startet der Lauf nicht; der Grund nennt die Grenze (E355).
   - Prüfung: critical · Test je Grenze mit dem Fake-Anbieter; Test mit zwei Werten, der strengere gilt; Test mit einem Backend, das keine Kosten nennt · manual
