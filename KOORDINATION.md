@@ -11,7 +11,7 @@ Vom Nutzer am 28.12. bestätigt (über den Product Manager).
 | 1 | Mögliche Datenverluste: dateien/99, native-agent-sessions/120, 121, dateien/101, native-agent-sessions/122 | Codex 2 |
 | 1 | sessions/76 (geprüft und frei, CI läuft), 77 mit 125, 78, 79 | Codex 1 |
 | 2 | #369, #357 und #372 im Hauptprojekt zusammenführen. Bis beide als grün gemeldet sind, kommt nichts Neues für #369 | Factory Remote Control |
-| 2, vor dem Merge von #369 | Rote Nachtläufe im Hauptprojekt sichten: je Meldung ein Urteil (echter Fehler, Wackler, schon behoben, nicht mehr gültig). Issues schließt nur der Nutzer | Delivery Manager |
+| 2, vor dem Merge von #369 | Rote Nachtläufe im Hauptprojekt sichten: je Meldung ein Urteil (echter Fehler, Wackler, schon behoben, nicht mehr gültig). Issues schließt nur der Nutzer. **Erledigt am 28.12.**, [Ergebnis](pruefungen/nachtlaeufe-2026-12-28.md): nichts hält #369 auf | Delivery Manager |
 | 3 | Session-Kern, Paket 20: sessions/103 bis 108 streng nacheinander, ein Schreiber. Vorher Entwurf des Session-Dienstes vom Architekten | Codex 1 |
 | 4, neben 3 | agent-harness/15 und 17 (gebaut, zuerst liefern), dann agents/75 bis 78 | Codex 1, zweiter Schreiber |
 | 4, neben 3 | oberflaechen-architektur/23, dateien/95 und 96, native-pull-requests/33 bis 37 und 39, dann die geplanten Ansichten des App-Rahmens | Codex 2 |
