@@ -1,0 +1,1 @@
+(2026-12-28 12:33 UTC) Angemeldet. Größter Engpass nach Meldungen: Lieferungen warten auf Prüfungen vor dem Push. Erste Vorschläge liegen beim Nutzer, seine Antwort zur Rolle und zur Pflege des Backlogs steht aus. Bis dahin nur lesend.
