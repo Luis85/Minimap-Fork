@@ -56,7 +56,7 @@ describe('terminalControl', () => {
 
   // terminal/77: Die Routen nennen nur die Kennung; Art und Schlüssel liest der Kern aus dem Lebenszyklus.
   it('findet über die Kennung jede Art und ihren Schlüssel', () => {
-    const { way, lifecycle } = control()
+    const { way, lifecycle } = control('c1')
     for (const pty of [1, 2, 3]) way.write({ terminalId: terminalIdOf(pty), connection: 'c1' }, 'x', owner)
     way.resize({ terminalId: terminalIdOf(3), connection: 'c1' }, size, owner)
     expect(lifecycle).toEqual([
@@ -65,6 +65,17 @@ describe('terminalControl', () => {
       { type: 'shell-write', owner: owner.id, shellId: 'a', data: 'x', connection: 'c1' },
       { type: 'shell-resize', owner: owner.id, shellId: 'a', size, connection: 'c1' }
     ])
+  })
+
+  it('ignoriert Eingabe, Größe und Quittung der abgelösten Ansicht im selben Fenster', () => {
+    const { way, lifecycle } = control('neu')
+    for (const connection of ['alt', undefined]) {
+      const ref = { terminalId: terminalIdOf(1), connection }
+      way.write(ref, 'x', owner)
+      way.resize(ref, size, owner)
+      way.ack(ref, 5, owner)
+    }
+    expect(lifecycle).toEqual([])
   })
 
   it('übergeht eine Kennung, die der Lebenszyklus nicht kennt', () => {
@@ -78,7 +89,7 @@ describe('terminalControl', () => {
 
   // terminal/78: Die Quittung gilt für jede Art (ADR 0026 Q38).
   it('quittiert jede Art mit dem Fenster, das fragt; die Shell eines Agenten nur mit Verbindung', () => {
-    const { way, lifecycle } = control()
+    const { way, lifecycle } = control('c0')
     way.ack({ terminalId: terminalIdOf(1), connection: 'c0' }, 5, owner)
     way.ack({ terminalId: terminalIdOf(2) }, 5, owner)
     way.ack({ terminalId: terminalIdOf(3), connection: 'c1' }, 5, owner)
