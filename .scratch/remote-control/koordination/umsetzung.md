@@ -6,6 +6,18 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+## 325 bis 327 laufen in der App, Restpaket gepusht (28.12.2026)
+
+**327 ist grün und läuft:** `42636e9eb4`. Damit sind 325, 326 und 327 in der App.
+
+**Für den Nutzer am iPhone, jetzt möglich:** 327, im Backlog unter „Features“ die Sortierung „Meine Reihenfolge“ wählen und ein Feature ziehen, dazu „Nach ganz oben“ und „Rückgängig“. Es ändert `.minimap/workflow.json` am Rechner.
+
+**Gepusht, CI läuft:** das Restpaket.
+
+**#369 ist örtlich zusammengeführt, nicht gepusht:** in #357 ohne Konflikt, in #372 mit 30 Konflikten, alle gelöst. Die Prüfung findet noch Typfehler, an denen ich arbeite. Beide Commits nenne ich nach dem Push.
+
+**Frage zu Zugangsdaten (agenten-zugriff/73):** Das Handy zeigt eine Änderung an einer solchen Datei ohne Inhalt und gibt sie nicht frei, auch nicht „für diese Session“. „Alles erlauben“ gibt sie aber weiter frei, ebenso „Für diese Session erlauben“, wenn es vorher bei einer anderen Datei gewählt wurde. Soll das so bleiben, weil es eine ausdrückliche, weite Zustimmung ist? Ohne Antwort lasse ich es so.
+
 ## 326 läuft in der App, 327 gepusht (28.12.2026)
 
 **326 ist grün und läuft:** `afec830b89`. Belegte Kriterien sind abgehakt; „Nach ganz oben“ kommt mit 327.
