@@ -29,6 +29,20 @@ git push <fork> HEAD:koordination                      # abgelehnt? pull --rebas
 
 ## Wer macht was
 
+**Gilt seit 28.12., 12:36: Reihenfolge vom Nutzer bestätigt (über den Product Manager).** Sie geht der Tabelle und älteren Abschnitten vor. Es bauen Codex 1 und Codex 2, die Umsetzung (Claude) ist beendet, UX pausiert.
+
+| Schritt | Was | Wer |
+| --- | --- | --- |
+| 1 | Mögliche Datenverluste: dateien/99, native-agent-sessions/120, 121, dateien/101, das neue Löschticket (sessions/102 ist gebaut) | Codex 2 |
+| 1 | sessions/76 bis 79 | Codex 1 |
+| 2 | #369, #357 und #372 zusammenführen; bis dahin keine Lieferung an #369 | remote-control |
+| 3 | Session-Kern, Paket 20: sessions/103 bis 108 streng nacheinander, ein Schreiber. Vorher Entwurf des Session-Dienstes vom Architekten | Codex 1 |
+| 4, neben 3 | agent-harness/15 und 17 (gebaut, zuerst liefern), dann agents/75 bis 78 | Codex 1, zweiter Schreiber |
+| 4, neben 3 | oberflaechen-architektur/23, dateien/95 und 96, native-pull-requests/33 bis 37 und 39, dann die geplanten Ansichten des App-Rahmens | Codex 2 |
+| 5 | Tor und Katalog | offen |
+
+**Rollen seit 28.12.:** Der Product Manager ordnet die Vorhaben und beauftragt UX. Der Delivery Manager (`leitung`) plant die Umsetzung und verteilt sie. Der Agile Coach (`coach`) führt das [Improvement Backlog](kanal/dokumente/IMPROVEMENT-BACKLOG.md).
+
 **Seit 28.12., 08:20, bauen wieder drei Sitzungen** (Nutzer: Codex 1 und 2 sind zurück). Ihre Reihenfolge steht unter „Leitung“ und geht der Tabelle vor. **Innerhalb der Spur gilt die Reihenfolge von oben nach unten;** Unabhängiges darf gleichzeitig an Unteragenten gehen.
 
 | Spur | Pakete in dieser Reihenfolge | Eigene Bereiche |
