@@ -101,7 +101,15 @@ const BY_FOLDER = ['agentApiAccess', 'markdownImageAccess', 'ollamaMcpServers', 
 /** In einem Zug, wie die App selbst: Liest sie gerade, sieht sie die alte oder die neue Datei, nie eine leere. */
 async function replaceFile(file, text) {
   await writeFile(`${file}.neu`, text)
-  await rename(`${file}.neu`, file)
+  // Windows weist `rename` ab, solange jemand die alte Datei liest (wie `renameWithRetry` der App).
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await rename(`${file}.neu`, file)
+    } catch (error) {
+      if (attempt >= 5) throw error
+      await new Promise((resolve) => setTimeout(resolve, 20 * attempt))
+    }
+  }
 }
 
 /**

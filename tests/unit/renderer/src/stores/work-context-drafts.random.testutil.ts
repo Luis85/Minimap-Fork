@@ -1,8 +1,9 @@
 /**
  * Zufällige Abläufe mit Entwürfen zu Arbeitsständen (native-agent-sessions/105), vom Store zweier Fenster bis zum echten
  * Bestand in SQLite: tippen, sichern, bestätigen, übernehmen, wiederherstellen und verwerfen, mit langsamen und verlorenen
- * Antworten, auf Wunsch auch mit Fenstern, die schließen und neu öffnen. Derselbe Startwert ergibt denselben Ablauf. Danach bestätigen beide Fenster, was noch offen ist; dann muss jeder
- * getippte Text da sein, den niemand verworfen hat.
+ * Antworten, auf Wunsch auch mit Fenstern, die schließen und neu öffnen oder deren Seite ohne Rückfrage endet. Derselbe
+ * Startwert ergibt denselben Ablauf. Danach bestätigen beide Fenster, was noch offen ist; dann muss jeder getippte Text da
+ * sein, außer ein Fenster zeigte ihn und verwarf ihn (118).
  */
 import { createPinia, setActivePinia } from 'pinia'
 import { vi } from 'vitest'
@@ -13,18 +14,11 @@ import { useWorkContextDraftsStore } from '@src/renderer/src/stores/work-context
 import { workContextStock } from '@tests/support/work-context-stock'
 import { fakeApi } from '../../../api-module'
 
-/**
- * Startwerte, bei denen Verwerfen Text verliert: Es löscht die Zeile auch, wenn darin inzwischen mehr steht, als dieses Fenster
- * offen hatte (oberflaechen-architektur/85). `randomDrafts` nennt ihn unter `discarded`, sonst wäre er unter `lost`.
- * Ist der Fehler behoben, verlangt der Test, dass die Liste leer wird.
- */
-export const LOST_BY_DISCARD = [31543, 33574, 51638, 52934] as const
+/** Startwerte, bei denen Verwerfen früher Text löschte, den nur ein anderes Fenster gezeigt hatte (118). */
+export const LOST_BY_DISCARD_BEFORE = [31543, 33574, 51638, 52934, 32187, 32895, 50358, 52487, 53511] as const
 
-/** Ebenso mit Fenstern, die schließen (`closes`). */
-export const LOST_BY_DISCARD_CLOSING = [2551] as const
-
-/** Startwerte mit `closes`, bei denen ein Fenster eine Zeile verwarf, die ein anderes, gerade schließendes noch zeigte. */
-export const LOST_WHILE_CLOSING = [1273] as const
+/** Ebenso mit Fenstern, die schließen (`closes`), auch zwischen dem Nachsehen und dem Ende der Seite. */
+export const LOST_BY_DISCARD_CLOSING_BEFORE = [1273, 2551, 800646, 805711, 801622] as const
 
 /** Startwerte mit `closes`, bei denen eine frühere Fassung beim Schließen Text verlor, den nur noch dieses Fenster hatte. */
 export const LOST_BY_CLOSING_BEFORE = [871, 2286] as const
@@ -42,12 +36,8 @@ type Texts = Pick<WorkContextDraftState, 'changes'>
 export interface RandomResult {
   /** Der Ablauf, je Schritt das Fenster und was es tat. */
   trail: string
-  /** Getippt, nie bestätigt und nirgends mehr zu finden. */
+  /** Getippt, nie bestätigt, nirgends mehr zu finden, und kein Fenster verwarf es, während es das zeigte. */
   lost: string[]
-  /** Wie `lost`, aber ein Verwerfen löschte eine Zeile, in der es stand, ohne dass das Fenster es zeigte (85). */
-  discarded: string[]
-  /** Wie `discarded`, aber ein gerade schließendes Fenster zeigte es noch: verworfen zwischen Nachsehen und Ende. */
-  whileClosing: string[]
   /** Einmal bestätigt und danach ohne Zutun des Nutzers wieder fort. */
   removed: string[]
   /** Ein Fenster bekam seinen Rest nicht bestätigt. */
@@ -74,6 +64,47 @@ function numbers(seed: number) {
   return () => ((state = (state * 1103515245 + 12345) & 0x7fffffff) >> 8) / 0x7fffff
 }
 
+/**
+ * Was Fenster zum Schluss tun: nie schließen (`false`), wie der Nutzer schließen (`true`), oder die Seite endet ohne
+ * Rückfrage (`abrupt`), und keine Antwort erreicht sie mehr.
+ */
+export type Leaving = boolean | 'abrupt'
+
+/** Eine Seite, solange sie lebt; `ended` erfüllt sich mit ihrem Ende. */
+interface Page {
+  isEnded: boolean
+  ended: Promise<void>
+  end: () => void
+}
+function newPage(): Page {
+  const page: Page = { isEnded: false, ended: Promise.resolve(), end: () => {} }
+  page.ended = new Promise((resolve) => (page.end = () => ((page.isEnded = true), resolve())))
+  return page
+}
+/** Der Teil von `AsyncLocalStorage`, den die Probe braucht; die Typprüfung der Oberfläche kennt Node nicht. */
+interface Current {
+  run<T>(page: Page, work: () => T): T
+  getStore(): Page | undefined
+}
+/** Merkt über Wartezeiten und Antworten hinweg, welche Seite handelt: Alle Fenster teilen sich eine Fake-API. */
+async function currentPage() {
+  const { AsyncLocalStorage } = await vi.importActual<{
+    AsyncLocalStorage: (new () => Current) & { bind<F>(work: F): F }
+  }>('node:async_hooks')
+  const current = new AsyncLocalStorage()
+  const later = globalThis.setTimeout
+  // Kein Spion: Den stellt Vitest nach der Datei noch einmal zurück, hier auf die falsche Uhr, und die nächste Datei im selben
+  // Worker wartete darauf vergeblich.
+  globalThis.setTimeout = ((work: () => void, ms?: number) => {
+    const page = current.getStore()
+    return later(
+      AsyncLocalStorage.bind(() => void (page?.isEnded || work())),
+      ms
+    )
+  }) as typeof setTimeout
+  return { current, restore: () => void (globalThis.setTimeout = later) }
+}
+
 /** Der echte Bestand hinter einer Leitung, die zögert und Antworten verliert; er arbeitet Anfragen der Reihe nach ab. */
 async function world(random: () => number, faults: number) {
   const { id, store, projectId, provenance, ...stock } = await workContextStock()
@@ -85,6 +116,7 @@ async function world(random: () => number, faults: number) {
     const reply = isBefore ? undefined : await run()
     const due = Math.max(last, Date.now() + (random() < 0.2 ? 3500 : Math.floor(random() * 500)))
     last = due
+    // Endet die Seite vorher, läuft diese Wartezeit nie ab: Die Antwort erreicht niemanden mehr.
     await new Promise((resolve) => setTimeout(resolve, due - Date.now()))
     return isLost || reply === undefined ? { reason: 'storage' } : structuredClone(reply)
   }
@@ -96,7 +128,9 @@ async function world(random: () => number, faults: number) {
     wired(() => store.update(projectId, id, { ...change, provenance }), true)
   )
   api.answer(drafts, () => wired(() => store.drafts(projectId, id)))
-  api.answer(discardDraft, ({ draftId }) => wired(() => store.discardDraft(projectId, id, draftId)))
+  api.answer(discardDraft, ({ draftId, draftSaved }) =>
+    wired(() => store.discardDraft(projectId, id, draftId, draftSaved))
+  )
   return { id, net, ...stock }
 }
 
@@ -122,29 +156,31 @@ function numberedIds() {
 }
 
 /** Ein Ablauf; braucht `vi.useFakeTimers()`. Gerade Startwerte verlieren Antworten, jeder vierte nutzt zwei Fenster. */
-export async function randomDrafts(seed: number, closes = false): Promise<RandomResult> {
+export async function randomDrafts(seed: number, closes: Leaving = false): Promise<RandomResult> {
   const ids = numberedIds()
   vi.setSystemTime(START)
+  const { current, restore } = await currentPage()
   try {
-    return await run(seed, closes)
+    return await run(seed, closes, current)
   } finally {
+    restore()
     ids.mockRestore()
   }
 }
 
-async function run(seed: number, closes: boolean): Promise<RandomResult> {
+async function run(seed: number, closes: Leaving, pages: Current): Promise<RandomResult> {
   const random = numbers(seed)
   const hasTwo = seed % 8 >= 6
   const { id, net, rows, current, everConfirmed } = await world(random, seed % 2 === 0 ? 0.4 : 0)
   const windows = [openWindow(), openWindow()]
   const trail: string[] = []
+  const pageOf = new Map(windows.map((drafts) => [drafts, newPage()]))
   const pending: Promise<unknown>[] = []
+  /** Wartet am Schluss auf `work`, außer seine Seite endet vorher. */
+  const later = (drafts: Drafts, work: Promise<unknown>) =>
+    pending.push(Promise.race([work, pageOf.get(drafts)!.ended]))
   const typed = new Set<string>()
   const dropped = new Set<string>()
-  const unseen = new Set<string>()
-  /** Die Fenster, die gerade schließen, und was jemand verwarf, während nur noch sie es zeigten. */
-  const closing = new Set<Drafts>()
-  const late = new Set<string>()
   const openIn = ({ drafts }: Drafts) => (drafts[id] ? textsOf([drafts[id]]) : [])
 
   function type(drafts: Drafts) {
@@ -154,9 +190,9 @@ async function run(seed: number, closes: boolean): Promise<RandomResult> {
     return '+' + text
   }
   function confirm(drafts: Drafts) {
-    pending.push(drafts.commit(id))
+    later(drafts, drafts.commit(id))
     if (random() >= 0.3) return '!'
-    pending.push(drafts.commit(id))
+    later(drafts, drafts.commit(id))
     return '!!'
   }
   async function adoptAny(drafts: Drafts) {
@@ -164,51 +200,59 @@ async function run(seed: number, closes: boolean): Promise<RandomResult> {
     const chosen = others.length > 0 ? others[Math.floor(random() * others.length)] : undefined
     if (chosen) await drafts.adopt(id, chosen.id)
   }
-  async function discard(drafts: Drafts) {
-    const own = openIn(drafts)
-    const row = (await rows()).find((one) => one.id === drafts.drafts[id]?.id)
-    for (const text of own) dropped.add(text)
-    // Zeigt ein anderes Fenster den Text noch, muss er bleiben: Dann ist nicht das Verwerfen schuld.
-    const shown = new Set(windows.flatMap(openIn))
-    const leaving = new Set([...closing].flatMap(openIn))
-    for (const text of row ? textsOf([row]) : []) if (!shown.has(text)) (leaving.has(text) ? late : unseen).add(text)
-    pending.push(drafts.discard(id))
+  function discard(drafts: Drafts) {
+    // Nur was dieses Fenster zeigt, verwirft der Nutzer; steht im Bestand mehr, muss es bleiben.
+    for (const text of openIn(drafts)) dropped.add(text)
+    later(drafts, drafts.discard(id))
     return ' verwirft'
   }
   function save(drafts: Drafts) {
-    pending.push(Promise.race([drafts.persist(id), new Promise((resolve) => setTimeout(resolve, 9000))]))
+    later(drafts, Promise.race([drafts.persist(id), new Promise((resolve) => setTimeout(resolve, 9000))]))
     return ' sichert'
   }
   /** Schließt das Fenster wie der Nutzer: Fragt es, versucht er es noch einmal. An seiner Stelle öffnet ein neues. */
   function close(drafts: Drafts) {
-    const old = windows.indexOf(drafts)
     const editing = editingOf.get(drafts)!
-    closing.add(drafts)
     const answer = setInterval(() => editing.asking?.resolve('retry'), 100)
-    pending.push(
+    later(
+      drafts,
       drafts.confirmLeave().then((isAllowed) => {
         clearInterval(answer)
-        closing.delete(drafts)
         if (isAllowed) drafts.leave()
       })
     )
-    windows[old] = openWindow()
+    replace(drafts)
     return ' schließt'
+  }
+  /** Die Seite endet, ohne zu fragen: Was sie jetzt noch schickt, kommt an; danach hört und tut sie nichts mehr. */
+  async function end(drafts: Drafts) {
+    drafts.leave()
+    for (let turn = 0; turn < 20; turn++) await Promise.resolve()
+    pageOf.get(drafts)!.end()
+    replace(drafts)
+    return ' endet'
+  }
+  function replace(drafts: Drafts) {
+    const next = openWindow()
+    pageOf.set(next, newPage())
+    windows[windows.indexOf(drafts)] = next
   }
   async function step(drafts: Drafts): Promise<string> {
     const choice = random()
     if (choice < 0.32) return type(drafts)
     if (choice < 0.5) return confirm(drafts)
-    if (choice < 0.8) return (pending.push(adoptAny(drafts)), ' übernimmt')
-    if (choice < 0.85) return (pending.push(drafts.restore(id)), ' stellt wieder her')
+    if (choice < 0.8) return (later(drafts, adoptAny(drafts)), ' übernimmt')
+    if (choice < 0.85) return (later(drafts, drafts.restore(id)), ' stellt wieder her')
     if (choice < 0.9) return discard(drafts)
     if (choice < 0.95) return save(drafts)
+    if (closes === 'abrupt') return end(drafts)
     return closes ? close(drafts) : ' wartet'
   }
 
   for (let count = 0; count < STEPS; count++) {
     const at = hasTwo ? Math.floor(random() * 2) : 0
-    trail.push(String(at + 1) + (await step(windows[at]!)))
+    const drafts = windows[at]!
+    trail.push(String(at + 1) + (await pages.run(pageOf.get(drafts)!, () => step(drafts))))
     await pass(Math.floor(random() * 600))
   }
   await finished(Promise.all(pending), 90_000)
@@ -232,9 +276,7 @@ async function run(seed: number, closes: boolean): Promise<RandomResult> {
   await look()
   return {
     trail: trail.join(', '),
-    lost: [...lost].filter((text) => !unseen.has(text) && !late.has(text)),
-    discarded: [...lost].filter((text) => unseen.has(text) && !late.has(text)),
-    whileClosing: [...lost].filter((text) => late.has(text)),
+    lost: [...lost],
     removed: [...removed],
     isStuck: windows.some(({ drafts }) => drafts[id] !== undefined)
   }

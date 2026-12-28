@@ -43,13 +43,15 @@ export function memoryMarkdownSource(
       return reads
     },
     contents: () => Object.fromEntries(paths.map((path) => [path, decodeText(bytesOf(tree[path]!)) ?? '<bytes>'])),
-    async readMarkdown(folder: string, limits, closed = () => false) {
+    async readMarkdown(folder: string, limits, closed = () => false, isSecret = () => Promise.resolve(false)) {
       reads++
       const prefix = `${folder.replace(/\/+$/, '')}/`
       if (Object.hasOwn(tree, folder)) return { reason: 'not-a-folder' }
       const inside = paths.filter((path) => path.startsWith(prefix))
       if (!inside.length) return { reason: 'missing' }
+      const secret = await Promise.all(inside.map((path) => isSecret(path.slice(prefix.length))))
       const found = inside
+        .filter((_path, at) => !secret[at])
         .map((path) => ({ key: path, path: path.slice(prefix.length).normalize('NFC') }))
         .filter(({ key }) => {
           // Gefragt wird mit dem Namen, wie er im Baum steht, nicht in NFC.

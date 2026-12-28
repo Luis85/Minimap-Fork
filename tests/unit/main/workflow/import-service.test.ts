@@ -10,59 +10,15 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { realPlaces } from '@src/main/adapters/node-files/real-places'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createDataFolder } from '@src/main/data-folder'
-import type { ServiceCaller } from '@src/main/ports/environment-services'
-import type { MarkdownSource } from '@src/main/ports/markdown-source'
-import type { ImportProgress, RequirementsImport } from '@src/main/ports/requirements-import'
-import type { AbsolutePath, ConnectionId } from '@src/shared/brands'
+import type { ImportProgress } from '@src/main/ports/requirements-import'
+import type { AbsolutePath } from '@src/shared/brands'
 import { pathPlatformFor } from '@src/shared/path-containment'
-import { defaultImportFields, type ImportMapping } from '@src/shared/workflow/import/mapping'
+import { defaultImportFields } from '@src/shared/workflow/import/mapping'
 import { LOCAL_TEMPLATES_FOLDER, serializeTemplate } from '@src/shared/workflow/templates'
-import { memoryImportPlanner } from '@tests/fakes/import-planner'
-import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
-import { importParts, servicesWithImport } from '@tests/fakes/requirements-import'
+import { A, B, OWNER, feature, others, setup } from './import-service.testutil'
 import { environment, useWorkflowEnvironment } from './workflow.testutil'
 
 useWorkflowEnvironment()
-
-const OWNER: ServiceCaller = { kind: 'owner' }
-const feature = (title: string) => `---\ntype: Feature\ntitle: ${title}\n---\n`
-const windowNamed = (id: string) => ({ kind: 'owner', window: id as ConnectionId }) as const
-/** Wer welche Quelle öffnet: Zwei Fenster sind zwei Halter. */
-const A = { caller: windowNamed('fenster-a'), source: '/a' }
-const B = { caller: windowNamed('fenster-b'), source: '/a' }
-
-function setup(
-  wrap: (source: MarkdownSource) => MarkdownSource = (source) => source,
-  more: Record<string, string> = {}
-) {
-  const tree: Record<string, string> = {
-    ...{ '/a/Suche.md': feature('Suche'), '/b/Ausleihe.md': feature('Ausleihe') },
-    ...more
-  }
-  const links: Record<string, string | null> = {}
-  const source = memoryMarkdownSource(tree, links)
-  const planner = memoryImportPlanner()
-  const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
-  const parts = importParts(environmentFiles, { markdownSource: wrap(source), importPlanner: planner, log })
-  let open: AbsolutePath[] = [environment]
-  const services = servicesWithImport(parts, () => open)
-  const as = async <R>(caller: ServiceCaller, run: (imports: RequirementsImport) => Promise<R>) => {
-    const answer = await services.use('requirementsImport', { caller, environment }, run)
-    return answer as Exclude<typeof answer, { reason: 'environment-not-open' | 'extension-off' }>
-  }
-  const opened = async ({ caller, source: from }: typeof A) => {
-    const answer = await as(caller, (imports) => imports.open(from))
-    if ('reason' in answer) throw new Error(answer.reason)
-    return answer.mapping
-  }
-  const run = ({ caller, source: from }: typeof A, mapping: ImportMapping) =>
-    as(caller, (imports) => imports.run(from, mapping))
-  const show = (paths: AbsolutePath[]) => {
-    open = paths
-    services.environmentClosed()
-  }
-  return { tree, links, source, planner, parts, log, services, as, opened, run, show }
-}
 
 /** Ein Versprechen, das der Test selbst einlöst. */
 function gate() {
@@ -280,11 +236,6 @@ it('den Fortschritt bekommt jeder, der zuhört, auch wer nicht startete; einer, 
   end.abort()
 })
 
-const others = [
-  { kind: 'external', client: 'skript' },
-  { kind: 'minimap-agent', agentId: 'pruefer' },
-  { kind: 'plugin', id: 'uhr' }
-] as unknown as readonly ServiceCaller[]
 const orders = others.flatMap((other) => [
   { other, kind: other.kind, first: OWNER },
   { other, kind: other.kind, first: other }
@@ -424,31 +375,5 @@ it('Port, Dienst und Schritte kennen weder Verbindung noch Fenster', async () =>
   ]) {
     const text = await readFile(join(process.cwd(), 'src/main', file), 'utf8')
     expect(text, file).not.toMatch(/\b(?:Connection|WindowConnection|WindowPart|scopeOf)\b|page\/publish/)
-  }
-})
-
-it('Minimaps Datenordner und Dateien mit Zugangsdaten in der Quelle liest nur der Besitzer', async () => {
-  const { parts, as } = setup(undefined, {
-    [join(environment, 'docs/Suche.md')]: feature('Suche'),
-    [join(environment, 'docs/profil/geheim.md')]: feature('Geheim'),
-    [join(environment, 'docs/tief/Tresor-1.md')]: feature('Tresor')
-  })
-  const folder = join(environment, 'docs/profil') as AbsolutePath
-  await mkdir(folder, { recursive: true })
-  const dataFolder = createDataFolder({
-    ...{ places: realPlaces, platform: pathPlatformFor(process.platform), personalFiles: [] },
-    credentialFiles: () => ({ patterns: ['tresor*.md'], exceptions: [] }),
-    ...{ folder, sandboxes: join(folder, 'Sandboxes') as AbsolutePath }
-  })
-  parts.files = { ...environmentFiles, dataFolder }
-  const read = async (caller: ServiceCaller, source: string) => {
-    const answer = await as(caller, (imports) => imports.open(source))
-    return 'reason' in answer ? answer.reason : answer.read.files.map(({ path }) => path)
-  }
-  const docs = join(environment, 'docs')
-  expect(await read(OWNER, docs)).toEqual(['Suche.md', 'profil/geheim.md', 'tief/Tresor-1.md'])
-  for (const other of others) {
-    expect(await read(other, docs), other.kind).toEqual(['Suche.md'])
-    expect(await read(other, folder)).toBe('outside-scope')
   }
 })

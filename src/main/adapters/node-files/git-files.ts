@@ -174,6 +174,13 @@ export const nodeGitFiles: NodeGitFiles = {
     return found === 'directory' || found === 'file' ? found : undefined
   },
   sureKind,
+  async namesIn(folder) {
+    try {
+      return await readdir(folder)
+    } catch {
+      return undefined
+    }
+  },
   async readText(file) {
     try {
       // Nie größer als ein paar Zeilen. Mehr ist kein `HEAD` und keine `.git`-Datei.

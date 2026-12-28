@@ -26,3 +26,4 @@ Gefunden bei der Prüfung von 105. Ablauf ohne Störung: Fenster 1 legt einen Ei
 ## Comments
 
 - 2026-12-27: Angelegt aus der Gegenprüfung zu 105, dort nicht gebaut, weil es die Zusammenführung ändert.
+- 2026-12-28, aus der Prüfung von 118: Derselbe Fall trifft auch einen Entwurf, den Fenster 2 offen hat, während Fenster 1 ihn bestätigt; der ganze Vorgang wird abgelehnt, auch die übrigen Änderungen darin. Nur beim Ende der Seite legt 118 einen bestätigten und weiter geänderten neuen Eintrag als Bearbeitung auf seiner ersten Fassung ab, sodass eine fremde Änderung ein Konflikt wird. Empfehlung: dieselbe Regel für das Bestätigen durch den Nutzer; für Agenten weiter ablehnen.

@@ -22,6 +22,7 @@ describe('causeWord', () => {
     expect(causeWord(failed({ reason: 'wrong-type' }))).toBe('weder Aufgabe noch Bug')
     expect(causeWord(failed({ reason: 'no-move' }))).toBe('Ticket rückt nicht weiter')
     expect(causeWord(failed({ reason: 'link-failed' }))).toBe('Eintrag ins Ticket gescheitert')
+    expect(causeWord(failed({ reason: 'worktrees-unreadable' }))).toBe('Worktrees nicht lesbar')
     expect(causeWord(failed({ reason: 'worktree-missing' }))).toBe('Worktree fehlt')
   })
 

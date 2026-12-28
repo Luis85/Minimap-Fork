@@ -125,6 +125,7 @@ export const autopilot: AutopilotMessages = {
       'no-template': 'no compatible template',
       'no-move': 'ticket does not move on',
       'worktree-missing': 'Worktree missing',
+      'worktrees-unreadable': 'worktrees not readable',
       'worktree-unavailable': 'no worktree possible',
       'worktree-failed': 'worktree not created',
       'prepare-failed': 'setup failed',

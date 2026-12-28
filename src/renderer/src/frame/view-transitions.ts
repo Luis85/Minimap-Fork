@@ -24,7 +24,8 @@ interface NavigationHost {
     /** Könnte eine Seite beim Verlassen fragen oder sichern? */
     pageGuarded?(): boolean
     hasUnsaved(panes: readonly PaneId[]): boolean
-    confirm(panes: readonly PaneId[]): Promise<boolean>
+    /** `goes`: Ginge der Weg jetzt noch? Sonst verwirft auch „Verwerfen“ nichts. */
+    confirm(panes: readonly PaneId[], goes: () => boolean): Promise<boolean>
     prepare(panes: readonly PaneId[], current: () => boolean): Promise<LeaveDecision[] | undefined>
   }
 }
@@ -76,8 +77,8 @@ function sameFrame(a: Frame, b: Frame): boolean {
 
 /**
  * Fragt für Felder, die gehen, wie beim Schließen einer geänderten Datei (Speichern, Verwerfen, Abbrechen) und führt
- * die Antworten aus, sobald alle feststehen; `false`: abgebrochen, ein Speichern scheiterte oder `current` gilt nicht
- * mehr. Auch vor dem Abschalten einer Erweiterung, deren Felder dann schließen (erweiterungen/08).
+ * die Antworten aus, sobald alle feststehen; `false`: abgebrochen, ein Speichern scheiterte, `current` gilt nicht
+ * mehr oder beim letzten Blick (`holds`) ist neuer Text da. Auch vor dem Abschalten einer Erweiterung, deren Felder dann schließen (erweiterungen/08).
  */
 export async function finishPanes(
   guards: Pick<NavigationHost['guards'], 'prepare'>,
@@ -89,7 +90,7 @@ export async function finishPanes(
   for (const decision of decisions) {
     if (!current() || (decision.save && !(await decision.save()))) return false
   }
-  if (!current()) return false
+  if (!current() || !decisions.every(({ holds }) => holds?.() ?? true)) return false
   for (const decision of decisions) decision.finish?.()
   return true
 }
@@ -164,10 +165,19 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
       take(list, before, planned, edited, how)
       return Promise.resolve(true)
     }
-    return guards.confirm(leaving).then((allowed) => {
-      if (allowed) return navigateWithIntent(list as readonly NavigationStep[], { ...how, ask: false }, edited)
-      return false
-    })
+    // Beim Sichern bleibt das Fenster bedienbar: Verlässt der Plan inzwischen weitere Felder mit Ungespeichertem,
+    // galt die Antwort nicht für sie (dateien/98).
+    const goes = (): boolean => {
+      const now = frameNow()
+      const added = leavingPlan(now, list.reduce(advance, now)).filter((pane) => !leaving.includes(pane))
+      return how.valid?.() !== false && !guards.hasUnsaved(added)
+    }
+    return guards
+      .confirm(leaving, goes)
+      .then(
+        (allowed) =>
+          allowed && goes() && navigateWithIntent(list as readonly NavigationStep[], { ...how, ask: false }, edited)
+      )
   }
 
   /** Wechselt den Workspace erst, wenn derselbe Plan noch gilt und alle Abgänge bestätigt sind. */

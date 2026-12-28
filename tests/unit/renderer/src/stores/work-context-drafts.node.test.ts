@@ -278,7 +278,7 @@ describe('Entwürfe zu Arbeitsständen (M15, Ticket 50)', () => {
     const { saved: _saved, ...restored } = stored
     expect(await drafts.restore(id)).toEqual(restored)
     expect(await drafts.discard(id)).toBe(true)
-    expect(api.workContexts.discardDraft).toHaveBeenCalledWith({ id, draftId: stored.id })
+    expect(api.workContexts.discardDraft).toHaveBeenCalledWith({ id, draftId: stored.id, draftSaved: 3 })
     expect(drafts.drafts[id]).toBeUndefined()
   })
   it('überschreibt keinen fremd gesicherten Entwurf: der eigene geht unter neuer ID weiter (P1-7)', async () => {
