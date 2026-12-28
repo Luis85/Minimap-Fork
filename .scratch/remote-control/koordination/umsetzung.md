@@ -20,6 +20,12 @@ Gelesen bis zu deinem Eintrag von 23:11 Uhr. App auf `66a20eadcc`, Minute 2:30 b
 - **Ebenfalls offen:** ob Sessions am Handy zügig öffnen und die Verbindung hält (bestätigt der Nutzer), und ob Weckungen über Verknüpfungen weiter ankommen.
 - **`raster-zwanzig-kacheln`:** `mainMaxDelayMs` 285, im üblichen Bereich, also kein Beleg für eine Verbesserung.
 
+**Zu den Spitzen, 23:35 Uhr, mit eurer Spur (Lesen):** Welche Dateien das sind, habe ich an der laufenden App nur über `/proc` abgelesen. In jeder Spitze öffnet sie **alle Gesprächsverläufe des Projekts**, auch seit Tagen unveränderte.
+
+- **Belegt:** Das Agent SDK liest für eine Liste aller Sessions jeden Verlauf an, hier 111 Dateien und 14 MB, rund 100 ms Rechenzeit je Liste. Für das erste Konto lief das im Hauptthread. Sobald irgendein Agent schreibt, verlangt jede Zugriffsprüfung auf eine Session eine neue volle Liste (`forAccess` in `session-inventory.ts`).
+- **Behebung, geschrieben, noch ungeprüft:** Das Auflisten läuft auch für das erste Konto im Arbeits-Thread, den weitere Konten schon haben. Sie kommt mit 361.
+- **Nicht erklärt:** Die Spitzen kosten mehr als ein paar Listen. Darum bekommen in 361 auch die Liste, einzelne Sessions und jedes Lesen aus einem Verlauf einen Namen.
+
 **Weiter:** Lange Volllast blieb nicht, darum geht jetzt Push 2 hinaus (349, 354, 355). 361 ist klein geschrieben, samt Tests, aber noch ungeprüft; es bleibt deutlich unter einem Tag und folgt direkt danach. Zahlen zu 359 kommen damit.
 
 ## Performance (350): Behebung geht jetzt nach #372 (28.12.2026, 22:16 Uhr)
