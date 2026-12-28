@@ -8,7 +8,7 @@
  */
 import { MAX_STORED_PANES } from '../../../shared/contract/stored-layout'
 import type { PaneId } from '../../../shared/pane'
-import type { UnsavedState } from './leave-answers'
+import { answersTo, type UnsavedState } from './leave-answers'
 import { leave, type GuardDecision, type ViewLeaving } from './leaving'
 import type { LeaveDraft } from './view-contract'
 
@@ -38,6 +38,8 @@ interface WindowLeaveParts {
   files(except: ReadonlySet<PaneId>): Promise<GuardDecision[] | undefined>
   /** Was davon gerade ungespeichert ist. */
   unsavedFiles(except: ReadonlySet<PaneId>): UnsavedState
+  /** Hält eine Zustimmung nur bis zur nächsten Eingabe, während etwa ein zweites Fenster noch fragt. */
+  observe(agreed: () => boolean, revoke: () => void): () => void
   /** Der Ablauf ist zu Ende: Das Fenster hat geantwortet, oder es bleibt offen. */
   ended(how: 'stays' | 'window'): void
 }
@@ -52,7 +54,7 @@ interface Round {
   drafts: LeaveDraft[]
 }
 
-export function createWindowLeave({ answer, asking, files, unsavedFiles, ended }: WindowLeaveParts) {
+export function createWindowLeave({ answer, asking, files, unsavedFiles, ended, observe }: WindowLeaveParts) {
   const checks = new Map<LeaveCheck, { unsaved: () => boolean; later: LaterInput | undefined }>()
   const reloadChecks = new Set<(withdraw: () => void) => Promise<boolean>>()
   let invalidate: (() => void) | undefined
@@ -61,6 +63,11 @@ export function createWindowLeave({ answer, asking, files, unsavedFiles, ended }
   const answered = (): ReadonlySet<PaneId> => views?.answered() ?? new Set()
   /** Der Ablauf, der gerade die Ansichten fragt. */
   let running: Round | undefined
+  let stop: (() => void) | undefined
+  function stopObserving(): void {
+    stop?.()
+    stop = undefined
+  }
 
   function acknowledge(round: Round): void {
     round.asking = true
@@ -68,6 +75,7 @@ export function createWindowLeave({ answer, asking, files, unsavedFiles, ended }
   }
 
   function revoke(round: Round): void {
+    if (round.revoked) return
     round.revoked = true
     if (round.approved) for (const requestId of round.ids) answer({ requestId, allowed: false })
   }
@@ -75,6 +83,10 @@ export function createWindowLeave({ answer, asking, files, unsavedFiles, ended }
   function decide(round: Round): Promise<boolean> {
     const hold = { asking: () => acknowledge(round), revoke: () => revoke(round) }
     const ask = async (check: LeaveCheck) => (await check(hold.revoke, hold.asking, round.reloads)) || undefined
+    const unsaved = () => [
+      ...[...checks.values()].flatMap(({ later }) => unsavedAt(later)),
+      ...unsavedFiles(answered())
+    ]
     return leave({
       questions: () => views?.atWindow() ?? [],
       hold,
@@ -92,9 +104,18 @@ export function createWindowLeave({ answer, asking, files, unsavedFiles, ended }
         for (const [check, { later }] of checks) if (!later && !(await ask(check))) return false
         return true
       },
-      unsaved: () => [...[...checks.values()].flatMap(({ later }) => unsavedAt(later)), ...unsavedFiles(answered())],
+      unsaved,
       current: () => !round.revoked,
       act(decisions) {
+        // Der Hauptprozess entscheidet erst nach allen Fenstern. Beim nächsten Auftrag ersetzt er diese Zustimmung.
+        const accepted = [{ of: unsaved() }]
+        stop = observe(
+          () => answersTo(accepted, unsaved()),
+          () => {
+            stopObserving()
+            hold.revoke()
+          }
+        )
         // Mehr nähme der Vertrag nicht an, und das Fenster bekäme keine Antwort. Was fehlt, bleibt als Sicherung liegen.
         round.drafts = decisions.flatMap(({ drafts = [] }) => drafts).slice(0, MAX_STORED_PANES)
       },
@@ -112,6 +133,7 @@ export function createWindowLeave({ answer, asking, files, unsavedFiles, ended }
       if (running.asking) asking(requestId)
       return
     }
+    stopObserving()
     const round: Round = { ids: [requestId], reloads, asking: false, revoked: false, approved: false, drafts: [] }
     const asked = !!views?.atWindow().length
     running = round
@@ -154,6 +176,8 @@ export function createWindowLeave({ answer, asking, files, unsavedFiles, ended }
       return () => reloadChecks.delete(check)
     },
     async confirmReload(revoke: () => void): Promise<boolean> {
+      // Eine örtliche Frage ersetzt die vorherige, auch wenn sie selbst abgebrochen wird.
+      invalidate?.()
       const withdraw = (): void => {
         if (invalidate !== withdraw) return
         invalidate = undefined
@@ -166,6 +190,7 @@ export function createWindowLeave({ answer, asking, files, unsavedFiles, ended }
     connectViews(connected: NonNullable<typeof views>): void {
       views = connected
     },
+    stopObserving,
     request
   }
 }

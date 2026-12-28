@@ -19,6 +19,8 @@ export interface EditGuard {
   discardDraft?: () => void
   /** Nur die zur Rückfrage gehörende Sicherung darf beim Fensterschluss weg. */
   draftRevision?: () => Promise<string | undefined>
+  /** Bleibt beim Tabwechsel dieselbe Fassung, beim Sichern oder Neuladen eine neue, auch bei gleichem Inhalt. */
+  version?: () => unknown
   /** Die Änderungen, falls es welche gibt: Entwurf und der Stand, auf dem er beruht. */
   snapshot(): HeldDraft | undefined
 }

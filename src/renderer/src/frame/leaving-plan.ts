@@ -1,7 +1,7 @@
 /**
- * Der Weg eines Wechsels im Hauptbereich, auf dem eine Ansicht aus dem Register gefragt werden kann
+ * Der Weg eines Wechsels im Hauptbereich, auf dem Ansichten oder bisherige Wächter gefragt werden
  * (oberflaechen-architektur/23): Er rechnet seinen Plan auf jedem Stand neu, weil der Nutzer weiterarbeiten kann, bis
- * alle Antworten da sind und gesichert ist. Den gewöhnlichen Weg geht `view-transitions.ts`.
+ * alle Antworten da sind und gesichert ist. Ohne Rückfragen wechselt `view-transitions.ts` sofort.
  */
 import type { PaneId } from '../../../shared/pane'
 import { leavingOf } from './content-queries'
@@ -23,11 +23,9 @@ export interface NavigationGuards {
   hasUnsaved(panes: readonly PaneId[]): boolean
   /** Was in den Feldern ungespeichert ist, je Wächter mit seinem Stand. */
   unsaved(panes: readonly PaneId[]): UnsavedState
-  /** `leavingNow`: die Felder, die der Weg vor dem Wirken verlässt; `undefined`: Er gilt nicht mehr, und alles bleibt. */
-  confirm(panes: readonly PaneId[], leavingNow: () => readonly PaneId[] | undefined): Promise<boolean>
   /** `asking` läuft, bevor eine Rückfrage steht. */
   prepare(panes: readonly PaneId[], current: () => boolean, asking?: () => void): Promise<GuardDecision[] | undefined>
-  /** Wie `confirm`, nur wirken die Antworten zu Dateien noch nicht. */
+  /** Fragt die Wächter und Dateien, ohne ihre Antworten schon auszuführen. */
   decide(panes: readonly PaneId[], asking?: () => void): Promise<GuardDecision[] | undefined>
   /** Die Rückfragen der Ansichten aus dem Register (oberflaechen-architektur/23). */
   views: ViewLeaving
@@ -118,19 +116,6 @@ function planNow({ frameNow, guards }: PlanHost, plan: Plan) {
     /** Das Fenster hält den Inhalt, und der Weg ließe ihn stehen, etwa nach einem Umzug in einen anderen Tab. */
     stays: (held: HeldContent): boolean => holds(frameNow(), held) && holds(planned(), held)
   }
-}
-
-/**
- * Der gewöhnliche Weg, nur mit alten Wächtern: Auch er rechnet nach dem Sichern neu und nimmt nichts mit, wonach nicht
- * gefragt wurde, etwa ein Feld, das inzwischen dazukam, oder einen anderen Tab, der jetzt vorn steht.
- */
-export async function leaveGuarded(host: PlanHost, plan: Plan, leaving: readonly PaneId[]): Promise<boolean> {
-  const { frameNow, guards } = host
-  const now = planNow(host, plan)
-  const asked = leaving.filter((pane) => guards.hasUnsaved([pane]))
-  const allowed = await guards.confirm(leaving, () => (now.stands(plan.page, asked) ? now.leaving() : undefined))
-  if (allowed) plan.accept(frameNow(), now.planned())
-  return allowed
 }
 
 /**

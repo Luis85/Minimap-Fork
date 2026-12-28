@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, shallowRef } from 'vue'
+import { computed, defineAsyncComponent, onMounted, shallowRef, watch } from 'vue'
 import type { QuitChoice, QuitQuestion } from '../../shared/contract/app'
 import type { QuitSandboxAnswer } from '../../shared/sandbox/quitting'
 import BackgroundStatus from './components/sessions/BackgroundStatus.vue'
@@ -79,6 +79,20 @@ const ClaudeTroubleshootDialog = defineAsyncComponent(() => import('./components
 // `null`: Dieses Fenster zeigt die Startseite. `undefined`: noch nicht bekannt.
 const environments = useEnvironmentStore()
 const environment = computed(() => environments.environment)
+// Vor dem ersten Whiteboard antwortet der Client selbst mit Ja. Diese Zustimmung gilt nur für die leere
+// Startseite. Ein anderes Fenster kann noch gefragt werden, wenn hier schon die erste Zeichnung entsteht.
+let earlyReload: number | undefined
+watch(
+  () => view.value !== 'environment' && !questionsLoaded.value,
+  (early, _, cleanup) => {
+    if (early) cleanup(api.app.onLeaveForReload((id) => (earlyReload = id)))
+    else if (earlyReload !== undefined) {
+      api.app.answerLeave({ requestId: earlyReload, allowed: false })
+      earlyReload = undefined
+    }
+  },
+  { immediate: true, flush: 'sync' }
+)
 const t = useStartMessages()
 const view = computed(() => appView(environment.value))
 // Claude Code wird im Hintergrund geprüft; keine Ansicht wartet darauf (app-rahmen/32).

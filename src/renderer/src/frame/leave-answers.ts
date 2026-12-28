@@ -8,6 +8,8 @@ import type { GuardDecision } from './leaving'
 /** Etwas Ungespeichertes: sein Stand, der sich mit `===` vergleichen lässt, etwa der Text. */
 interface UnsavedEntry {
   readonly state: unknown
+  /** Der Stand, auf dem die Eingabe beruht. Derselbe Text nach einer weiteren Sicherung ist eine neue Eingabe. */
+  readonly base?: unknown
   /**
    * Wem der Stand gehört, wenn nicht dem Wächter, der ihn meldet, etwa der Entwurf im Store: Baut sich die Ansicht
    * unterwegs neu auf, meldet ihn ein neuer Wächter, und die Antwort gilt weiter.
@@ -39,9 +41,10 @@ export function unsavedOf(source: unknown, here: UnsavedHere | undefined): Unsav
 }
 
 /** Gibt es zu dieser Quelle eine Antwort, die ihrem Stand von jetzt gilt? */
-const answered = (answers: readonly GuardDecision[], source: unknown, { state }: UnsavedEntry): boolean =>
+const answered = (answers: readonly GuardDecision[], source: unknown, { state, base }: UnsavedEntry): boolean =>
   answers.some(
-    ({ of = [], holds }) => of.some(([to, at]) => to === source && at.state === state) && holds?.() !== false
+    ({ of = [], holds }) =>
+      of.some(([to, at]) => to === source && at.state === state && at.base === base) && holds?.() !== false
   )
 
 /**

@@ -100,6 +100,20 @@ describe('Neuladen, das ein anderes Fenster auslöste (erweiterungen/97)', () =>
     expect(useEditingStore().asking).toBeUndefined()
   })
 
+  it('bewahrt nach einer abgebrochenen eigenen Frage keine frühere Zustimmung zu einem fremden Neuladen', async () => {
+    leaveAsked(31, true)
+    await vi.waitFor(() => expect(asksDrawings()).toBe(true))
+    useEditingStore().asking!.resolve('discard')
+    await vi.waitFor(() => expect(answered()).toEqual([{ requestId: 31, allowed: true }]))
+    await answer('cancel')
+    useWhiteboardStore().draw('grid', { strokes: [], notes: [{ id: 'n2', x: 2, y: 1, text: 'Später' }] })
+    expect(answered()).toEqual([
+      { requestId: 31, allowed: true },
+      { requestId: 31, allowed: false }
+    ])
+    expect(api.userExtensions.reloadWindow).not.toHaveBeenCalled()
+  })
+
   it('das auslösende Fenster fragt nur einmal, obwohl der Hauptprozess auch es fragt', async () => {
     api.answer(contract.userExtensions.reloadWindow, async () => {
       leaveAsked(3, true)
