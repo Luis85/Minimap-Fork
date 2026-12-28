@@ -31,4 +31,18 @@ Gefunden von der Leitung am 2026-12-28. Sperrt der Nutzer einen Ordner des Backl
 - 2026-12-28, Durchsicht: Mit Stempeln der Auflistung arbeiten Board, Projektkarte (über das Board), Markdown-Index, Whiteboards, Backlog aus Azure DevOps, Vertrauen in Erweiterungen, Rückmeldungen und Aufträge des Studios. Sie fragen alle diesen Port und sind damit gedeckt. Projektideen haben kein Gedächtnis. Arbeitsstände merken sich Titel von Tickets als Fakten, zeigen sie aber nur dem Fenster; ihre Werkzeuge für Agenten lesen sie nicht.
 - 2026-12-28, dabei gefunden und behoben: Rückmeldungen und Aufträge des Studios gaben, wenn eine Datei nicht lesbar war, den zuletzt gelesenen Stand heraus, also auch nach dem Sperren. Eine gesperrte Datei fehlt jetzt sofort (`isShutFor` in `src/main/studio/notes.ts`).
 - 2026-12-28, Belege: Die gemeinsame Probe (`entries.platform.test.ts`) lässt den Besitzer das Board jetzt zuerst lesen und stellt die Uhr vor, denn eben geschriebene Dateien haben keinen Stempel. Vor der Behebung waren damit `board.show`, `board.watch` und `board.watch-map` rot, danach alle grün. Dazu `closed-memory.platform.test.ts`: Stempel je Art von Aufrufer, Sperren und Freigeben im Lauf, Worktree, Studio.
-- 2026-12-28, Preis: Die Frage je Datei kostet Zeit. Bei 1500 Tickets auf Linux liest ein Agent das Board mit Gedächtnis in etwa 0,6 bis 0,9 s statt 0,1 s; ganz ohne Gedächtnis wären es 2,4 s. Das Fenster ist nicht betroffen. Nicht geprüft: Windows und macOS, die laufende App.
+- 2026-12-28, Preis, berichtigt nach dem Gegenlesen: Hier stand, das Fenster sei nicht betroffen. Das stimmte nicht: Leser desselben Boards warten aufeinander, also auch das Fenster hinter einem Agenten. Die Frage je Datei schaute jedes Mal auf die Platte. Jetzt sieht der Port einmal je Ordner nach, was am Ordner hängt (wirklicher Ort, Projekte, eigenes Repository), und vergleicht je Datei nur noch (`credentialsIn`, `ClosedAt.filesIn`); nennt die Liste nur Namen, genügt der Name aus der Auflistung.
+- 2026-12-28, Zeiten mit 1500 Tickets auf Linux, gefülltes Gedächtnis, Mitte aus fünf Läufen in Millisekunden, der Rechner war dabei belegt. „Hinter“: bis Fenster und Agenten fertig sind.
+
+  | Stand | Liste | Fenster allein | Agent | Fenster hinter 1 | hinter 3 |
+  | --- | --- | --- | --- | --- | --- |
+  | vor 78 | Namen | 24 | 38 | 127 | 134 |
+  | vor 78 | mit Pfaden | 64 | 71 | 67 | 157 |
+  | erste Fassung | Namen | 57 | 1579 | 1648 | 3095 |
+  | erste Fassung | mit Pfaden | 71 | 1315 | 1201 | 3916 |
+  | jetzt | Namen | 74 | 174 | 217 | 523 |
+  | jetzt | mit Pfaden | 62 | 201 | 247 | 665 |
+
+- 2026-12-28, Beleg dafür, dass die Abkürzung nichts öffnet: `closed-memory.platform.test.ts` geht für sieben Listen von sechs geöffneten Ordnern aus durch alle Dateien, auch hinter Verweisen, in einem Worktree und in einem eigenen Repository. Einen Stempel hat genau, was sich auch lesen lässt, und die Antwort je Ordner gleicht der je Datei, mit und ohne offenen Griff.
+- 2026-12-28, Rückmeldungen an eine Session (`dev_feedback`): Auch ein schon abgeholter Hinweis fehlt jetzt, sobald der Nutzer die Datei der Rückmeldung sperrt; seine Nummer behält er. Eine gelöschte Rückmeldung bleibt wie bisher stehen.
+- 2026-12-28, nicht geprüft: Windows und macOS, die laufende App.

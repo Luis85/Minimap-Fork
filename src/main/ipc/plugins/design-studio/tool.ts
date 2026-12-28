@@ -32,6 +32,7 @@ import {
   createDevFeedback,
   createDevVersions,
   createNotesReader,
+  isShutNote,
   sourceStamp,
   createDevBrowser,
   createDevViews,
@@ -86,6 +87,7 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
   const feedback = createDevFeedback({
     journal: studioProfile.journal,
     notes: async (environment) => (await notes.read(environment)).notes,
+    isShut: (environment, id) => isShutNote(files, environment, id),
     versions
   })
   const devViews = createDevViews({
