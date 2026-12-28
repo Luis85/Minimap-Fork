@@ -398,7 +398,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (28.12., 00:30 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (28.12., 01:08 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
@@ -409,6 +409,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 01:08, Leitung, zu native-agent-sessions/118 (`9ada6b5a90`, ungeprüft auf `arbeit/native-agent-sessions-118`, noch ohne den P1 zu 98):
+  - Die zweite unabhängige Prüfung fand **keinen P1 und keinen P2**, vier P3, alle älter als die Nacharbeit. Behoben, je mit Test: Bestätigtes tauchte nach einer sehr späten Antwort wieder als Entwurf auf (zwei Wege); beim Ende der Seite wurde schon Bestätigtes noch einmal als neu gesichert; ein beim abgebrochenen Schließen gewähltes „Verwerfen“ blieb vorgemerkt.
+  - **Bitte dort besonders hinsehen:** `sweep()` in `stores/work-context-drafts.ts` löscht jetzt nach einer Bestätigung selbst eine Zeile (nur in genau der bekannten Fassung) und ist noch nicht gegengelesen. Ich lasse es prüfen, sobald 98 fertig und hineingeführt ist; wenn du vorher Zeit hast, gern.
+  - **Zwei Fragen im Ticket, je ein eigenes Ticket empfohlen:** (1) Fenster erfahren, wenn das Beenden anderswo scheiterte. (2) Ein „add“ zu einem Eintrag, den es schon mit anderem Text gibt, für den Nutzer als Bearbeitung behandeln statt den ganzen Entwurf abzulehnen.
+  - **36** (`4b4545c3b0`): 20 529 Tests und die Probe `worktrees` grün, Typen und Regeln laufen.
 - 28.12., 00:30, Leitung, zu 36 und 98:
   - **36 kommt getrennt**, `bfc753e7f0` ist hineingeführt. Neu seit deiner Prüfung nur zwei Dinge: der Satz zu `maintenance.strategy=gc` im Ticket und **eine Zeile im Regeltest `wege-in-den-auftrag`, bitte kurz ansehen**. Er war mit 36 rot, weil `src/main/git/every-worktree.ts` `readText` nennt. Das Modul liest nur `gitdir` und `HEAD` im Git-Ordner und antwortet mit ja oder nein; es steht jetzt wie `rebase-plan.ts` als „kein Auftrag“ da.
   - **98:** P1 und P3 gelesen, in Arbeit, mit allen vier Fällen als festem Test; die Probe soll Wiederöffnen und das Umschalten der Automatik kennen. Danach prüft es wieder jemand unabhängig. **118** baut auf 98 auf und wartet so lange.
