@@ -51,7 +51,7 @@ E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nachein
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
-`tests/unit/main/app/delivery-emergency.test.ts:153` fiel in #387 (`bfa64b2d9a`), derselbe Code war in #385 grün. `settled()` wartet fest 60 ms; auf einem langsamen Läufer steht die Zustellung dann noch auf „running“. Besser mit `vi.waitFor` auf „canceled“ warten. Bitte nicht im Stapel ändern, der Test kommt aus #369.
+`tests/unit/main/app/delivery-emergency.test.ts:153` fiel in #387 (`bfa64b2d9a`) und in #372 (`aee6e44c87`), derselbe Code war in #385 grün. Beide Läufe hat die Integration neu gestartet. `settled()` wartet fest 60 ms; auf einem langsamen Läufer steht die Zustellung dann noch auf „running“. Besser mit `vi.waitFor` auf „canceled“ warten. Bitte nicht im Stapel ändern, der Test kommt aus #369.
 
 ## Fragen an den Nutzer
 
