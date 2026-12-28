@@ -153,7 +153,7 @@ it('bietet nach einem Fehlschlag denselben Schritt noch einmal an', async () => 
   let broken = true
   vi.stubGlobal('fetch', (async (input, init) => {
     if (broken && String(input).includes(remoteItems.pastPulls)) return new Response('', { status: 500 })
-    return fetch(input, init)
+    return fetch(String(input), init)
   }) as typeof globalThis.fetch)
   await stage('done')
   await settle()
