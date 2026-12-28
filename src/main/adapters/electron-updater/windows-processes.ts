@@ -1,0 +1,70 @@
+/** NSIS beendet auch die laufenden Helfer anderer Programme im Installationsordner (updates/03). */
+import { execFile } from 'node:child_process'
+import { win32 } from 'node:path'
+import { promisify } from 'node:util'
+import * as v from 'valibot'
+import { cwdMatches } from '../../../shared/path-containment'
+
+// Geschützte Systemprozesse geben ihren Pfad nicht preis. Ein fehlender Pfad ist nur
+// dann entscheidend, wenn ein Programm dieses Namens zum Paket gehören könnte.
+const inventory = `
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$files = @(Get-ChildItem -LiteralPath $env:UPDATE_INSTALL_FOLDER -Recurse -Force -File -Filter '*.exe' | Select-Object -ExpandProperty Name)
+$processes = @(Get-CimInstance Win32_Process -Property ProcessId, Name, ExecutablePath | Select-Object ProcessId, Name, ExecutablePath)
+ConvertTo-Json -Compress -Depth 3 -InputObject @{ files = $files; processes = $processes }
+`
+const snapshot = v.object({
+  files: v.array(v.string()),
+  processes: v.array(
+    v.object({
+      ProcessId: v.number(),
+      Name: v.string(),
+      ExecutablePath: v.nullable(v.string())
+    })
+  )
+})
+
+export function programsInPackage(raw: unknown, executable: string, pid: number): readonly string[] | undefined {
+  const result = v.safeParse(snapshot, raw)
+  if (!result.success) return undefined
+  const root = win32.dirname(executable)
+  const { files, processes } = result.output
+  const packaged = new Set(files.map((file) => file.toLowerCase()))
+  if (!packaged.has(win32.basename(executable).toLowerCase())) return undefined
+  const owner = processes.find((item) => item.ProcessId === pid)
+  if (owner?.ExecutablePath?.toLowerCase() !== executable.toLowerCase()) return undefined
+  const running = new Set<string>()
+  for (const item of processes) {
+    if (item === owner) continue
+    const path = item.ExecutablePath
+    if (!path || !win32.isAbsolute(path)) {
+      if (packaged.has(item.Name.toLowerCase())) return undefined
+      continue
+    }
+    if (cwdMatches(root, path, 'win32')) running.add(win32.basename(path))
+  }
+  return [...running].sort()
+}
+
+/** Pro Entscheidung eine neue Momentaufnahme. Bei fehlenden Rechten oder Zeitüberschreitung bleibt das Update liegen. */
+export async function windowsProcesses(): Promise<readonly string[] | undefined> {
+  try {
+    const shell = win32.join(
+      process.env['SystemRoot'] || 'C:\\Windows',
+      'System32',
+      'WindowsPowerShell',
+      'v1.0',
+      'powershell.exe'
+    )
+    const { stdout } = await promisify(execFile)(shell, ['-NoProfile', '-NonInteractive', '-Command', inventory], {
+      env: { ...process.env, UPDATE_INSTALL_FOLDER: win32.dirname(process.execPath) },
+      windowsHide: true,
+      encoding: 'utf8',
+      timeout: 5000
+    })
+    return programsInPackage(JSON.parse(stdout), process.execPath, process.pid)
+  } catch {
+    return undefined
+  }
+}

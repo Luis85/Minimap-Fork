@@ -1,0 +1,175 @@
+/** Paketgrenze von updates/03, ohne Electron, Netz oder Installer. */
+import { describe, expect, it, vi } from 'vitest'
+import { createUpdater, updateMode } from '@src/main/adapters/electron-updater'
+import { updateClient } from '@src/main/adapters/electron-updater/client'
+import { updateFailure } from '@src/main/adapters/electron-updater/errors'
+
+const version = '1.2.3'
+const date = '2026-12-28T15:00:00.000Z'
+const updateInfo = { version, releaseDate: date, releaseNotes: '## Neu' }
+const fresh = () => ({ isUpdateAvailable: true, updateInfo })
+const active = () => false
+
+function setup(mode: 'notice' | 'download' = 'download') {
+  const windowsProcesses = vi.fn<() => Promise<readonly string[] | undefined>>().mockResolvedValue([])
+  let emitError: (error: Error) => void = () => {}
+  const client = {
+    autoDownload: true,
+    autoInstallEvent: 'onQuit' as const,
+    autoRunAppAfterInstall: true,
+    allowDowngrade: true,
+    allowPrerelease: true,
+    checkForUpdates: vi
+      .fn<() => Promise<{ isUpdateAvailable: boolean; updateInfo: unknown } | null>>()
+      .mockResolvedValue(fresh()),
+    downloadUpdate: vi.fn(async () => ({ updateFile: 'paket' })),
+    installAsync: vi.fn<(silent: boolean, restart: boolean) => Promise<boolean>>().mockResolvedValue(true),
+    on: (_: 'error', handler: typeof emitError) => {
+      emitError = handler
+    }
+  }
+  const load = vi.fn(async () => client)
+  const port = updateClient({ current: '1.0.0', mode, load, windowsProcesses })
+  const ready = async () => {
+    await port.check(false)
+    expect(await port.download(version)).toEqual({ value: true })
+  }
+  return { port, load, client, windowsProcesses, ready, emit: (error: Error) => emitError(error) }
+}
+
+describe('Update-Paket', () => {
+  it('bleibt ohne Release-Kennung oder gültige Version aus', () => {
+    expect(createUpdater('win32', () => ({ version }))).toBeUndefined()
+    expect(createUpdater('win32', () => ({ version, minimapRelease: true }))).toBeUndefined()
+    expect(createUpdater('win32', () => ({ version: 'x', minimapRelease: 'github' }))).toBeUndefined()
+    expect(
+      createUpdater('win32', () => {
+        throw Error('fehlt')
+      })
+    ).toBeUndefined()
+    expect(createUpdater('win32', () => ({ version, minimapRelease: 'github' }))).toBeDefined()
+  })
+
+  it('lädt nur unter Windows und bei beschreibbarem AppImage-Ordner', () => {
+    expect(updateMode('win32', undefined)).toBe('download')
+    expect(updateMode('darwin', undefined)).toBe('notice')
+    expect(updateMode('linux', undefined)).toBeUndefined()
+    expect(updateMode('linux', 'relativ.AppImage')).toBeUndefined()
+    expect(updateMode('linux', '/apps/Minimap.AppImage', () => false)).toBe('notice')
+    const canWrite = vi.fn(() => true)
+    expect(updateMode('linux', '/apps/Minimap.AppImage', canWrite)).toBe('download')
+    expect(canWrite).toHaveBeenCalledWith('/apps')
+  })
+
+  it('prüft erst auf Anforderung, ohne automatischen Download oder automatische Installation', async () => {
+    const { port, load, client } = setup()
+    expect(load).not.toHaveBeenCalled()
+    expect(await port.check(false)).toEqual({
+      value: {
+        version,
+        date,
+        notes: '## Neu',
+        mode: 'download',
+        url: 'https://github.com/MichaelKayos/Minimap/releases/tag/v1.2.3'
+      }
+    })
+    expect(client).toMatchObject({
+      autoDownload: false,
+      autoInstallEvent: 'manual',
+      autoRunAppAfterInstall: false,
+      allowDowngrade: false,
+      allowPrerelease: false
+    })
+    expect(client.downloadUpdate).not.toHaveBeenCalled()
+    expect(await port.download('1.2.4')).toEqual({ reason: 'invalid' })
+    expect(await port.install(false, active)).toEqual({ reason: 'install' })
+    expect(client.installAsync).not.toHaveBeenCalled()
+  })
+
+  it('meldet unter macOS und bei fehlendem Schreibrecht nur den Hinweis', async () => {
+    const { port, client } = setup('notice')
+    expect(await port.check(true)).toMatchObject({ value: { mode: 'notice', version } })
+    expect(await port.download(version)).toEqual({ reason: 'invalid' })
+    expect(client.downloadUpdate).not.toHaveBeenCalled()
+  })
+
+  it('hält die Vorabwahl auch bei einem unpassenden Feed ein und bietet nie einen Downgrade an', async () => {
+    const { port, client } = setup()
+    const result = (v: string) => ({ isUpdateAvailable: true, updateInfo: { version: v, releaseDate: new Date(date) } })
+    for (const candidate of ['0.9.9', '1.0.0', '1.2.0-beta.1']) {
+      client.checkForUpdates.mockResolvedValueOnce(result(candidate))
+      expect(await port.check(false)).toEqual({ value: null })
+    }
+    client.checkForUpdates.mockResolvedValueOnce(result('1.2.0-beta.1'))
+    expect(await port.check(true)).toMatchObject({ value: { version: '1.2.0-beta.1', date, notes: '' } })
+    expect(client.allowPrerelease).toBe(true)
+    client.checkForUpdates.mockResolvedValueOnce(result('../falsch'))
+    expect(await port.check(true)).toEqual({ reason: 'invalid' })
+  })
+
+  it('gibt eine beschädigte oder unvollständige Datei nicht zur Installation frei', async () => {
+    const { port, client } = setup()
+    await port.check(false)
+    client.downloadUpdate.mockRejectedValueOnce({ code: 'ERR_CHECKSUM_MISMATCH' })
+    expect(await port.download(version)).toEqual({ reason: 'checksum' })
+    client.downloadUpdate.mockResolvedValueOnce({ updateFile: '' })
+    expect(await port.download(version)).toEqual({ reason: 'incomplete' })
+    expect(await port.install(true, active)).toEqual({ reason: 'install' })
+    expect(client.installAsync).not.toHaveBeenCalled()
+  })
+
+  it('behält das Paket für das nächste Beenden, solange ein Server läuft oder der Zustand unbekannt ist', async () => {
+    const { port, client, windowsProcesses, ready } = setup()
+    await ready()
+    windowsProcesses.mockResolvedValueOnce(['minimap.exe']).mockResolvedValueOnce(undefined)
+    expect(await port.install(false, active)).toEqual({ reason: 'busy' })
+    expect(await port.install(false, active)).toEqual({ reason: 'unknown' })
+    expect(client.installAsync).not.toHaveBeenCalled()
+    expect(await port.install(false, active)).toEqual({ value: true })
+    expect(client.installAsync).toHaveBeenCalledExactlyOnceWith(true, false)
+  })
+
+  it('beginnt keine Installation, wenn das Abmelden während der Prozessprüfung einsetzt', async () => {
+    const { port, client, windowsProcesses, ready } = setup()
+    await ready()
+    let ended = false
+    windowsProcesses.mockImplementationOnce(async () => {
+      ended = true
+      return []
+    })
+    expect(await port.install(false, () => ended)).toEqual({ reason: 'unknown' })
+    expect(client.installAsync).not.toHaveBeenCalled()
+  })
+
+  it('übergibt einen ausdrücklich bestätigten Neustart nur einmal an den Installer', async () => {
+    const { port, client, windowsProcesses, ready } = setup()
+    await ready()
+    windowsProcesses.mockResolvedValue(['minimap-inbox.exe'])
+    expect(await port.windowsProcesses()).toEqual(['minimap-inbox.exe'])
+    expect(await port.install(true, active)).toEqual({ value: true })
+    expect(await port.install(true, active)).toEqual({ reason: 'install' })
+    expect(client.installAsync).toHaveBeenCalledExactlyOnceWith(true, true)
+  })
+
+  it('meldet die zweite Prüfsumme am Installer trotz Rückgabewert false', async () => {
+    const { port, client, emit, ready } = setup()
+    await ready()
+    client.installAsync.mockImplementationOnce(async () => {
+      emit(Object.assign(Error('Geändert'), { code: 'ERR_UPDATER_UPDATE_FILE_CHANGED' }))
+      return false
+    })
+    expect(await port.install(false, active)).toEqual({ reason: 'checksum' })
+  })
+
+  it('lässt Abfragen nicht überholen und gibt keine Fehlertexte weiter', async () => {
+    const { port, client } = setup()
+    client.checkForUpdates.mockRejectedValueOnce(Error('net::ERR_INTERNET_DISCONNECTED'))
+    const check = port.check(true)
+    expect(await port.check(false)).toEqual({ reason: 'busy' })
+    expect(await check).toEqual({ reason: 'offline' })
+    expect(updateFailure({ statusCode: 429 }, 'unknown')).toBe('rate-limited')
+    expect(updateFailure({ code: 'ERR_UPDATER_INVALID_VERSION' }, 'unknown')).toBe('invalid')
+    expect(updateFailure({ statusCode: 503 }, 'unknown')).toBe('unreachable')
+    expect(updateFailure({ code: 'ERR_STREAM_PREMATURE_CLOSE' }, 'unknown')).toBe('incomplete')
+  })
+})
