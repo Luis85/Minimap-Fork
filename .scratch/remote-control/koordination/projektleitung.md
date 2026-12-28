@@ -138,6 +138,11 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**28.12.2026, 22:23 Uhr: 358 und 359 (Senden dauert lange, FB-138).**
+
+- **359 zuerst nur messen,** sobald 350 in der App läuft, zusammen mit eurer Messung dort: vom Tipp auf „Senden“ bis zur ersten Ausgabe, je Schritt. Der Nutzer zählt langsames Senden zu den Performance-Problemen, an denen der Merge von #372 hängt. Nennt darum im Ergebnis, was davon Minimap kostet und was der Anbieter; danach lege ich ihm vor, was noch vor den Merge gehört.
+- **358 ist freigegeben** und kommt mit 339 und 357 in den Pull Request nach #372. Die frühere Bestätigung durch den Rechner darf keine Nachricht doppelt oder verloren gehen lassen.
+
 **28.12.2026, 22:21 Uhr: 357 und 339 kommen in den Pull Request mit dem Eingabefeld dazu** (nach #372, vor 0.1.0). Reihenfolge dort: 356 mit 351, dann 339 mit 357, dann 353, zuletzt 352. 357 darf mit der kleinsten Fassung aus dem Ticket beginnen: einblenden, Marke „Neu“, zum Anfang des Neuen rollen. Vorrang hat weiter die Performance (350).
 
 **28.12.2026, 22:19 Uhr: Nach 354 und 355 kommt das Eingabefeld, noch vor dem Release 0.1.0.** Der Nutzer zu 351 bis 353 und 356: „kein clickdummy, mach die änderungen vor release“. Alle vier sind freigegeben, Reihenfolge 356 mit 351, dann 353, dann 352. **Nicht nach #372,** sondern in einen eigenen Branch und Pull Request, der auf #372 aufbaut und nach dessen Merge auf `main` zeigt; so hält es den Merge nicht auf. 356 nur zusammen mit 351 ausliefern, sonst ist „Alles erlauben“ beim Lesen nirgends zu sehen. Beginn erst, wenn 350 in der App gemessen ist und 354 und 355 gepusht sind. Will der Nutzer es doch in #372, sage ich es hier. Mein Punkt 3 von heute Abend („351 bis 353 und 356 warten auf den Umbau“) gilt nicht mehr.
