@@ -32,7 +32,14 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'extensionGate',
       reason:
         'Hinter der Fähigkeit `project-checks` steht keine Anfrage: Sie fragt `workflows.*` am Tor als sie selbst.'
-    }
+    },
+    {
+      member: 'agentGate',
+      reason:
+        'Das Fenster liest die Laufzeiten mit `checks.metrics` durch dasselbe Tor wie CLI und Agenten (checks/08); die API v1 kennt kein Fenster als Aufrufer.'
+    },
+    { member: 'registry', reason: 'Ordner des Fensters, das am Tor fragt; die API v1 kennt keine Fenster.' },
+    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`): Mit dem Fenster endet seine Frage am Tor.' }
   ],
   git: [
     {

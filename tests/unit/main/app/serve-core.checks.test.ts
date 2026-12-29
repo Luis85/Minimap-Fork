@@ -153,7 +153,7 @@ it(
       ])
     })
     expect((await say('metrics', { name: 'lint' })).result).toMatchObject({
-      checks: [{ history: [{ state: 'passed', durationMs: expect.any(Number) }] }]
+      checks: [{ title: 'lint', failedShare: 0, history: [{ state: 'passed', durationMs: expect.any(Number) }] }]
     })
     // Dieselben Läufe stehen in der Ansicht der Workflows.
     const { runs } = (await ask(folder, ['workflows', 'list-runs'])).result as { runs: { workflow: { id: string } }[] }

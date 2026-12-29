@@ -40,7 +40,8 @@ export const prChecks = {
     notRead: 'Result unreadable. The run is in a folder that is not open right now, or it is older than 90 days.',
     review: 'Review',
     openCheck: 'Open check',
-    openRun: 'Open run'
+    openRun: 'Open run',
+    durations: 'Durations'
   },
   states: {
     missing: 'Missing',

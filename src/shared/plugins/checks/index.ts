@@ -12,8 +12,21 @@ export const checksPlugin = definePlugin({
   title: (m) => m.checks.title,
   catalog: catalogType<typeof checksMessages>(),
   settings: {},
-  menuCommands: {},
-  pages: {},
+  menuCommands: {
+    'check-durations': {
+      title: (m) => m.checks.durations,
+      scope: 'app',
+      enabled: (state) => state.inEnvironment,
+      menu: 'go',
+      section: 'view',
+      window: true,
+      before: 'go-workspace',
+      icon: 'list',
+      opens: 'checkDurations'
+    }
+  },
+  // Die Laufzeiten (checks/08); offen steht sie auch am Check eines Pull Requests.
+  pages: { checkDurations: { hidden: true, title: (m) => m.checks.durations } },
   events: [],
   // Ergebnis und Pflicht für Pull Requests (checks/06).
   capabilities: ['project-checks'],

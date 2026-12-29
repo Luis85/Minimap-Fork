@@ -41,7 +41,8 @@ export const prChecks = {
       'Ergebnis nicht lesbar. Der Lauf liegt in einem Ordner, der gerade nicht offen ist, oder ist älter als 90 Tage.',
     review: 'Prüfen',
     openCheck: 'Check öffnen',
-    openRun: 'Lauf öffnen'
+    openRun: 'Lauf öffnen',
+    durations: 'Laufzeiten'
   },
   states: {
     missing: 'Fehlt',

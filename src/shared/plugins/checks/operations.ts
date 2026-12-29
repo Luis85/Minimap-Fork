@@ -161,7 +161,7 @@ const checksResults = defineOperation({
 const DAYS = 365
 const MOST_HISTORY = 100
 const optionalMs = v.optional(v.number())
-const checksMetrics = defineOperation({
+export const checksMetrics = defineOperation({
   ...read,
   id: 'checks.metrics',
   input: v.strictObject({
@@ -172,16 +172,21 @@ const checksMetrics = defineOperation({
     checks: v.array(
       v.strictObject({
         name: v.string(),
+        /** Fehlt, wenn es den Check nicht mehr gibt. */
+        title: v.optional(v.string()),
         runs: v.number(),
         passed: v.number(),
         failed: v.number(),
         cancelled: v.number(),
         broken: v.number(),
+        failedShare: v.optional(v.number()),
         lastMs: optionalMs,
         typicalMs: optionalMs,
         longestMs: optionalMs,
         slowerSince: v.optional(v.string()),
-        parts: v.optional(v.array(v.strictObject({ name: v.string(), typicalMs: v.number() }))),
+        parts: v.optional(
+          v.array(v.strictObject({ name: v.string(), title: v.optional(v.string()), typicalMs: v.number() }))
+        ),
         history: v.optional(
           v.array(
             v.strictObject({
@@ -203,7 +208,7 @@ const checksMetrics = defineOperation({
     'How long checks take on this computer, from every finished run of the last "days" (1 to 365, default 30), also of ' +
     'runs that checks.results no longer lists. "typicalMs" is the median and "longestMs" the maximum of the passed ' +
     'runs only; "lastMs" is the last passed or failed run. "cancelled" and "broken" runs (no result, for example the ' +
-    'time limit) count separately. Waiting never counts as duration. "slowerSince" names the commit from which the ' +
+    'time limit) count separately; "failedShare" (0 to 1) leaves them out. "title" is missing once the check is gone. Waiting never counts as duration. "slowerSince" names the commit from which the ' +
     `check takes clearly longer. With "name" only this check, with "history" (at most the last ${MOST_HISTORY} runs, oldest ` +
     'first) and, for a group, "parts": the typical duration of each check in it. unavailable: the measurements cannot be read.',
   example: { name: 'lint', days: 30 }

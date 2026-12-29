@@ -190,18 +190,24 @@ export function checkHandlers(
     },
     'checks.metrics': {
       scope,
-      async run({ scope: { environment }, input: { name, days = DEFAULT_DAYS } }) {
-        const kept = await measurements.read(environment)
+      async run(call) {
+        const { name, days = DEFAULT_DAYS } = call.input
+        const [kept, read] = await Promise.all([measurements.read(call.scope.environment), readFor(call)])
         if (!kept) return unavailable
+        const titles = new Map('reason' in read ? [] : read.checks.map(({ check }) => [check.name, check.title]))
+        const titled = <T extends { name: string }>(one: T) => {
+          const title = titles.get(one.name)
+          return { ...one, ...(title !== undefined && { title }) }
+        }
         const names = name === undefined ? new Set(kept.runs.map(({ check }) => check)) : [name]
         const since = Date.now() - days * DAY
         const checks = [...names].toSorted().map((one) => {
           const { history, parts, ...metrics } = metricsOf(one, kept.runs, since)
-          if (name === undefined) return metrics
+          if (name === undefined) return titled(metrics)
           const rows = history
             .slice(-HISTORY)
             .map(({ check: _check, calledBy: _by, version: _version, pull: _pull, ...row }) => row)
-          return { ...metrics, ...(parts && { parts }), history: rows }
+          return { ...titled(metrics), ...(parts && { parts: parts.map(titled) }), history: rows }
         })
         return { ok: true, value: { checks: checks.filter(({ runs }) => runs > 0 || name !== undefined) } }
       }

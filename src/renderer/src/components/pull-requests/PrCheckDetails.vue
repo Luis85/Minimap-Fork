@@ -2,6 +2,7 @@
 /** Ein aufgeklappter Check: warum er noch nicht zählt, was sein Lauf ergab, und die Wege zu Check und Lauf. */
 import { computed, shallowRef, watch } from 'vue'
 import { api } from '../../app/api'
+import { useInvestigation } from '../../composables/use-investigation'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { requestClient } from '../../pull-requests/client'
 import { checkDetail } from '../../pull-requests/project-checks'
@@ -13,6 +14,7 @@ import CheckParts from './CheckParts.vue'
 const props = defineProps<{ check: ProjectCheck }>()
 const store = usePullRequestsStore()
 const view = useViewStore()
+const durations = useInvestigation()
 const messages = usePrMessages()
 const words = computed(() => messages.value.prChecks.local)
 const outcome = shallowRef<CheckOutcome>()
@@ -56,6 +58,14 @@ watch(
       </button>
       <button v-if="run" type="button" class="button" @click="view.navigate({ type: 'workflows', run })">
         {{ words.openRun }}
+      </button>
+      <button
+        v-if="check.run && durations.available('checkDurations')"
+        type="button"
+        class="button"
+        @click="durations.open('checkDurations', check.name)"
+      >
+        {{ words.durations }}
       </button>
     </div>
   </div>

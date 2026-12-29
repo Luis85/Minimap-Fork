@@ -2,7 +2,7 @@
 /** Die Teile eines Checks mit ihrer Ausgabe, am Rechner und am Handy; ein Skript allein braucht keine eigene Zeile. */
 import { computed } from 'vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
-import { durationWord } from '../../pull-requests/project-checks'
+import { durationWord } from '../../costs/format'
 import type { CheckOutcome } from '../../../../shared/pr-checks'
 
 const props = defineProps<{ parts: CheckOutcome['parts']; title: string }>()

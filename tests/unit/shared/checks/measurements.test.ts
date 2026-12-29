@@ -19,7 +19,7 @@ describe('metricsOf', () => {
     ]
     expect(metricsOf('lint', runs, 0)).toMatchObject({
       ...{ runs: 6, passed: 3, failed: 1, cancelled: 1, broken: 1 },
-      ...{ typicalMs: 2000, longestMs: 3000, lastMs: 10 }
+      ...{ typicalMs: 2000, longestMs: 3000, lastMs: 10, failedShare: 0.25 }
     })
   })
 

@@ -4,7 +4,8 @@ import { computed } from 'vue'
 import type { ProjectCheckView } from '../../../../shared/pull-request-view'
 import CheckParts from '../../components/pull-requests/CheckParts.vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
-import { checkDetail, durationWord } from '../../pull-requests/project-checks'
+import { durationWord } from '../../costs/format'
+import { checkDetail } from '../../pull-requests/project-checks'
 
 const props = defineProps<{ checks: ProjectCheckView[] }>()
 const messages = usePrMessages()

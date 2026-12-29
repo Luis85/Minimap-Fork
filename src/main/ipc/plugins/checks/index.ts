@@ -3,7 +3,7 @@
  * Checks (`workflowDefinitions`) und beantwortet die Operationen `checks.*`. Er startet, liest und bricht nichts selbst
  * ab; das tun die Operationen `workflows.*` hinter dem Tor.
  */
-import { checksWithContract } from '../../../../shared/plugins/checks/contract'
+import { checks, checksWithContract } from '../../../../shared/plugins/checks/contract'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { measured } from '../../../../shared/checks/measurements'
 import { checkResult } from '../../../../shared/checks/results'
@@ -12,6 +12,9 @@ import { checksPlugin } from '../../../../shared/plugins/checks'
 import type { AgentApiGate } from '../../../agent-api'
 import type { GitCheckout, GitWorkflow } from '../../../ports/git'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
+import type { WindowRegistry } from '../../../ports/window-registry'
+import { askGate, type AgentOperationParts } from '../../routes/agent-operations'
+import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { CoreContext } from '../core-context'
 import type { CoreFields } from '../core-fields'
 import { defineMainPlugin } from '../define'
@@ -25,6 +28,9 @@ interface ChecksCore {
     checkout: Pick<GitCheckout, 'state'>
   }
   extensionGate: AgentApiGate['forExtension']
+  agentGate: AgentOperationParts['gate']
+  registry: Pick<WindowRegistry, 'environmentOf'>
+  scopes: Pick<ConnectionScopes, 'scopeOf'>
 }
 
 type Context = CoreContext<ChecksCore>
@@ -41,7 +47,10 @@ export const checksMain = defineMainPlugin(checksWithContract, {
   fields: {
     files: true,
     git: { workflow: { namesAt: true, textAt: true, tip: true, remoteTip: true }, checkout: { state: true } },
-    extensionGate: true
+    extensionGate: true,
+    agentGate: true,
+    registry: { environmentOf: true },
+    scopes: { scopeOf: true }
   } satisfies CoreFields<ChecksCore>,
   provides(context: Context) {
     const { files, git, extensionGate } = context.core
@@ -56,7 +65,11 @@ export const checksMain = defineMainPlugin(checksWithContract, {
     }
   },
   capabilities: { 'project-checks': ({ provided: { standing } }) => standing },
-  routes: () => ({}),
+  routes: (router, { core }) => ({
+    checks: router.area(checks, {
+      metrics: askGate({ gate: core.agentGate, registry: core.registry, scopeOf: core.scopes.scopeOf }, checks.metrics)
+    })
+  }),
   operations: ({ provided: { files, measurements, originOf } }) => checkHandlers(files, measurements, originOf),
   contributes: {
     workflowDefinitions: () => ({

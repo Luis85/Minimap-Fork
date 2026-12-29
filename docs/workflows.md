@@ -326,7 +326,7 @@ checks: [lint, format]
 - **Freigabe:** Sie gilt für genau diesen Inhalt von YAML-Datei und Skript, bei einer Gruppe auch ihrer Checks. Ändert sich etwas daran, braucht es eine neue, und nur ein Mensch erteilt sie. Was das Skript selbst lädt oder aufruft, gehört nicht zum geprüften Inhalt.
 - **Bedienung:** `checks.list`, `checks.inspect`, `checks.run`, `checks.cancel` und `checks.results`, über die CLI (`minimap checks run --name=lint`) und für Agenten über MCP, auch ohne Fenster.
 
-- **Laufzeiten:** `checks.metrics` nennt je Check letzte, typische (Median) und längste Dauer, die Zahl der Läufe je Ergebnis und ab welchem Commit er deutlich langsamer ist. Typisch und längste zählen nur bestandene Läufe. Warten zählt nie als Laufzeit; wird für einen Pull Request erst ein Worktree vorbereitet, gehört das zur Dauer des ersten Checks. Die Zeiten liegen in den Daten der Erweiterung auf diesem Rechner, höchstens 3.000 Läufe über alle Projekte, ohne Ausgaben (`src/main/checks/measurements.ts`).
+- **Laufzeiten:** `checks.metrics` nennt je Check letzte, typische (Median) und längste Dauer, die Zahl der Läufe je Ergebnis und ab welchem Commit er deutlich langsamer ist. Typisch und längste zählen nur bestandene Läufe. Warten zählt nie als Laufzeit; wird für einen Pull Request erst ein Worktree vorbereitet, gehört das zur Dauer des ersten Checks. Die Zeiten liegen in den Daten der Erweiterung auf diesem Rechner, höchstens 2.500 Läufe über alle Projekte, ohne Ausgaben (`src/main/checks/measurements.ts`).
 
 ### Checks an Pull Requests
 
@@ -349,7 +349,9 @@ checks: [lint, format]
 - **Von Hand:** Ein Check läuft im offenen Ordner. Für einen Pull Request zählt das, wenn dort sein Branch ausgecheckt ist.
 - **Ausgabe:** Lief er in einem anderen Ordner, ist sie nur lesbar, solange der offen ist.
 
-Der Start bei jedem neuen Commit und die Ansicht der Laufzeiten folgen ([Plan](../.scratch/checks/spec.md)).
+**Laufzeiten ansehen:** Die Seite „Laufzeiten der Checks“ zeigt dieselben Werte wie `checks.metrics` für 7, 30 oder 90 Tage: den Verlauf mit dem Commit, ab dem ein Check langsamer wurde, und bei einer Gruppe den Anteil jedes ihrer Checks (checks/08). Sie öffnet sich über „Gehe zu“, die Suche oder am aufgeklappten Check eines Pull Requests.
+
+Der Start bei jedem neuen Commit folgt ([Plan](../.scratch/checks/spec.md)).
 
 Ein tatsächlicher Einzeltest einer Dienstaufgabe kann eine Wirkung auslösen. Vorher Eingaben, Ziel und Freigabe prüfen. Ein Kostenlimit kann Arbeit mit unbekanntem Verbrauch blockieren. Geheimnisse ausschließlich über die lokale Eingabe hinterlegen. Vor dem Teilen auch Freitext, Dateinamen und Berichte durchsehen.
 

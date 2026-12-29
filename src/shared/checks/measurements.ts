@@ -134,11 +134,12 @@ export function metricsOf(name: string, all: readonly Measurement[], since: numb
   const last = history.findLast(({ state }) => state === 'passed' || state === 'failed')
   const typicalMs = median(passed.map(({ durationMs }) => durationMs))
   const parts = partsOf(passed, all)
+  const failed = number('failed')
   const slower = slowerSince(passed)
   return {
     ...{ name, runs: history.length },
-    ...{ passed: passed.length, failed: number('failed'), cancelled: number('cancelled'), broken: number('broken') },
-    ...(last && { lastMs: last.durationMs }),
+    ...{ passed: passed.length, failed, cancelled: number('cancelled'), broken: number('broken') },
+    ...(last && { lastMs: last.durationMs, failedShare: failed / (passed.length + failed) }),
     ...(typicalMs !== undefined && { typicalMs, longestMs: Math.max(...passed.map(({ durationMs }) => durationMs)) }),
     ...(slower && { slowerSince: slower }),
     ...(parts.length && { parts }),
