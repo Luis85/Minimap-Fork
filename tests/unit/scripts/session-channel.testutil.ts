@@ -98,7 +98,7 @@ case " $* " in
     : > '${done}'; for ref; do :; done
     ${arrives ? `'${real}' "$@" || exit` : ':'}
     ${followed ? next : ':'}
-    echo '${message ?? 'fatal: the remote end hung up unexpectedly'}' >&2; exit 128
+    echo "${message ?? 'fatal: the remote end hung up unexpectedly'}" >&2; exit 128
   fi;;
 esac
 exec '${real}' "$@"
