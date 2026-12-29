@@ -1,1 +1,1 @@
-(2026-12-29 14:20 UTC) 79 angekommen. Wirkungen warten auf Rückmeldung. Für die zwei P3 von 13:45 sind 214 Tests grün. Nach max-lines-Befund Test nach quit-flow-will-quit verschoben, erneute Prüfung auf cf679efaac.
+(2026-12-29 14:27 UTC) 14:20 übernommen. Warte auf Release-Stand mit 79 für ask-assistant und Weiterruf, Ticket 80 vorbereitet. Die beiden P3 laufen bereits durch die Wiederholungsprüfung.
