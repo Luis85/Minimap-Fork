@@ -58,19 +58,20 @@ Eine weitere Stufe nach dem Vorbild von `latenz`, etwa `--stage=leistung`. Wege:
 - 28.12.2026, Feedback: angelegt aus FB-140. Feste Grenzwerte sind bewusst nicht dabei; sie lassen sich ergänzen, sobald die Streuung bekannt ist. Der Rechner des Nutzers hat wenig Speicher: Ob der Lauf dort neben der App Platz hat, ist beim Bau zu prüfen, sonst läuft er in der CI.
 - 28.12.2026, Projektleitung: Freigegeben, vor 0.1.0, als Erstes nach dem Merge von #372.
 - 28.12.2026, Projektleitung: Entscheidung des Nutzers: noch in #372, nach 361 in kleiner Fassung. Ersetzt den vorigen Eintrag.
-- 29.12.2026, Umsetzung: **Gebaut und dreimal gemessen,** noch nicht gepusht (`halt/372-363`, `eb33416596`). Befehl: `node tests/e2e/run.mjs --stage=leistung`, Anleitung in `docs/howto/leistung-messen.md`. Testprojekt: 400 Tickets, 60 Pull Requests, 110 Chats, einer davon mit 4.000 Nachrichten; unter Last arbeiten 4 Chats. Rechner des Nutzers (Linux, 8 Kerne, 8 GB), eigenes Profil, je 10 Durchgänge. Median der drei Läufe in ms:
+- 29.12.2026, Umsetzung: **Gebaut und dreimal gemessen,** noch nicht gepusht (`halt/372-363`, `0bdd4dc3b0`). Befehl: `node tests/e2e/run.mjs --stage=leistung`, Anleitung in `docs/howto/leistung-messen.md`. Testprojekt: 400 Tickets, 60 Pull Requests, 110 Chats, einer davon mit 4.000 Nachrichten; unter Last arbeiten 4 Chats. Rechner des Nutzers (Linux, 8 Kerne, 8 GB), eigenes Profil, je 10 Durchgänge. Drei Läufe, Median und höchster 90-%-Wert in ms:
 
-  | Weg | In Ruhe | Unter Last |
-  | --- | --- | --- |
-  | Projekt öffnen | 45 · 48 · 49 | 46 · 44 · 44 |
-  | Chatübersicht öffnen | 56 · 56 · 58 | 58 · 44 · 41 |
-  | Chat mit langem Verlauf öffnen | 127 · 129 · 124 | 138 · 126 · 127 |
-  | Backlog öffnen | 129 · 142 · 129 | 134 · 132 · 122 |
-  | Pull Request öffnen | 103 · 118 · 102 | 94 · 142 · 91 |
-  | Nachricht senden bis zur Antwort des Ersatzes | 581 · 580 · 579 | 579 · 572 · 578 |
+  | Weg | In Ruhe | 90 % | Unter Last | 90 % |
+  | --- | --- | --: | --- | --: |
+  | Projekt öffnen | 48 · 46 · 47 | 60 | 43 · 43 · 44 | 54 |
+  | Chatübersicht öffnen | 44 · 56 · 47 | 62 | 40 · 40 · 52 | 60 |
+  | Chat mit langem Verlauf öffnen | 125 · 129 · 130 | 141 | 127 · 122 · 120 | 147 |
+  | Backlog öffnen | 132 · 128 · 125 | 153 | 127 · 120 · 130 | 139 |
+  | Pull Request öffnen | 92 · 92 · 90 | 439 | 83 · 90 · 92 | 439 |
+  | Nachricht senden bis zur Antwort des Ersatzes | 480 · 480 · 491 | 531 | 488 · 497 · 482 | 615 |
 
-  - **Stillstände des Hauptprozesses: keine,** in allen sechs Abschnitten.
-  - **Ab wann ein Unterschied zählt:** Die Mediane lagen höchstens 17 ms auseinander, „Pull Request öffnen“ unter Last 51 ms. Als Faustregel zählt eine Änderung ab 20 ms, bei „Pull Request öffnen“ ab 60 ms.
-  - **Befund:** „Pull Request öffnen“ dauert meist rund 0,1 s, der 90-%-Wert liegt aber in jedem Lauf bei rund 0,9 s. Die Ursache ist noch nicht gesucht.
+  - **Stillstände des Hauptprozesses: keine,** in allen sechs Abschnitten. Der längste einzelne Weg dauerte 716 ms (Pull Request unter Last).
+  - **Ab wann ein Unterschied zählt:** Die Mediane lagen höchstens 16 ms auseinander. Als Faustregel zählt eine Änderung ab 20 ms.
+  - **Erst falsch gemessen, dann berichtigt:** Die ersten drei Läufe zeigten für „Pull Request öffnen“ 0,9 s. Das lag am Testtreiber, der nach 270 ms erst bei 770 ms wieder nachsieht. Die Messung schaut jetzt alle 10 ms nach.
+  - **Bleibt als Befund:** Einen Pull Request zu öffnen dauert etwa jedes zweite Mal rund 350 bis 450 ms statt 25 bis 100 ms. In der Zeit wartet das Handy auf den Rechner (`/pull-at-once`). Vermutet: Der Rechner liest dann neu; Prüfweg: die Anfrage im Hauptprozess mit und ohne frisch Gelesenes vergleichen. Unter dem Zielwert von 1 s, aber über den 0,3 s für den Regelfall.
   - **Grenzen:** Das Handy ist ein Electron-Fenster am selben Rechner, ohne Netz und ohne Safari. Es ist nicht der Server des Nutzers und nicht sein Bestand; den Nachweis dort ersetzt die Messung nicht.
   - **Offen:** der Vergleich mit dem Stand vor 350 (zweites Kriterium) und der ausdrückliche Beleg, dass Profil und Sessions einer daneben laufenden App unverändert bleiben (drittes Kriterium).
