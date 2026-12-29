@@ -243,6 +243,39 @@ describe('Fenster öffnet, während der Ordner schon gesperrt ist (AGENT-35)', (
     expect(bench.log.error).not.toHaveBeenCalled()
   })
 
+  it.each([false, true])(
+    'holt nach einer überholten Absage die Nachricht ohne weiteren Anstoß ab (Stamm bereits offen: %s)',
+    async (alreadyOpen) => {
+      const bench = agentBench()
+      const environment = alreadyOpen ? absolutePath('/projects/demo-worktree') : ROOT
+      if (alreadyOpen) {
+        bench.runtime.environmentOpened(ROOT)
+        await settle()
+      }
+      // Im schon offenen Stamm wartet die Nachricht auf das Fenster ihres Worktrees.
+      bench.write('m1', 'Hier?', 'c1', environment)
+      await settle()
+      expect(bench.turns).toEqual([])
+      bench.state.unsure = true
+      bench.runtime.environmentOpened(environment)
+      await settle()
+      const retry = deferred<{ reason: 'unavailable' }>()
+      bench.chats.rootOf.mockClear().mockReturnValueOnce(retry.promise)
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(bench.chats.rootOf).toHaveBeenCalledExactlyOnceWith(environment, 'assistant')
+
+      // Die Übersicht kennt den Stamm schon, während die Wiederholung noch auf ihre Antwort wartet.
+      bench.state.unsure = false
+      expect(await bench.runtime.overview(environment)).toMatchObject([{ id: 'assistant' }])
+      expect(bench.turns).toEqual([])
+      retry.resolve({ reason: 'unavailable' })
+      await vi.advanceTimersByTimeAsync(10 * MINUTE)
+      expect(bench.turns).toHaveLength(1)
+      expect(bench.log.error).not.toHaveBeenCalled()
+      expect(vi.getTimerCount()).toBe(0)
+    }
+  )
+
   it('wertet die späte Absage des zweiten Fensters nicht als Bestätigung des laufenden Versuchs', async () => {
     const { bench } = await opening()
     await vi.advanceTimersByTimeAsync(2_900)
