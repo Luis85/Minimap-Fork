@@ -2,8 +2,10 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it } from 'vitest'
 import { contract } from '@src/shared/contract'
+import type { OutputOf } from '@src/shared/contract/define'
 import { refOf } from '@src/shared/feedback'
 import { feedback as de } from '@src/shared/i18n/de/feedback'
+import { deferred } from '@tests/support/deferred'
 import { unmountLeftovers } from '@tests/unit/mount'
 import { issue, unclear } from '../../stores/feedback.testutil'
 import { openDialog } from './feedback-dialog.testutil'
@@ -76,4 +78,50 @@ it('erklärt nach dem Entwurfswechsel den verhinderten Abgang und verlangt die B
   expect(api.feedback.close).toHaveBeenCalledExactlyOnceWith({ registration: 7 })
   expect(api.feedback.remove).not.toHaveBeenCalled()
   expect(wrapper.emitted('close')).toHaveLength(1)
+})
+
+it('hält die Tab-Reihenfolge zwischen dem Link und der letzten Antwort in der Rückfrage', async () => {
+  const { wrapper, click, button } = await withLink()
+  await click(de.close)
+  const link = wrapper.get<HTMLAnchorElement>('[role="alertdialog"] a').element
+  const confirm = button(de.pendingClose).element
+  link.focus()
+  link.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }))
+  expect(document.activeElement).toBe(confirm)
+  confirm.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+  expect(document.activeElement).toBe(link)
+})
+
+it('verlangt eine neue Bestätigung, wenn zur offenen Rückfrage noch ein Link hinzukommt', async () => {
+  const another = {
+    ...unclear,
+    id: '84afb875-96f9-4add-ac08-91eab831e4cb',
+    fields: { ...unclear.fields, title: 'Anderer Versuch' }
+  }
+  const { api, select, click, button, wrapper } = await openDialog(unclear, another)
+  api.answer(contract.feedback.read, ({ id }) =>
+    id === unclear.id ? { value: unclear, unsaved: { issue } } : { value: another }
+  )
+  await select(unclear)
+  await select(another)
+  const result = deferred<OutputOf<typeof contract.feedback.reconcile>>()
+  api.answer(contract.feedback.reconcile, () => result.promise)
+  await click(de.check)
+  await click(de.close)
+  const first = button(de.pendingClose).element
+  first.focus()
+  first.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+  expect(wrapper.get('[role="alertdialog"]').text()).toContain('Issue #42')
+
+  const second = { number: 72, url: 'https://github.com/MichaelKayos/Minimap/issues/72' }
+  result.resolve({ ok: true, value: { draft: another, unsaved: { issue: second } } })
+  await flushPromises()
+  expect(wrapper.get('[role="alertdialog"]').text()).toContain('Issue #72')
+  first.click()
+  await flushPromises()
+  expect(api.feedback.close).not.toHaveBeenCalled()
+  expect(document.activeElement).toBe(button(de.cancel).element)
+  await click(de.pendingClose)
+  expect(api.feedback.close).toHaveBeenCalledExactlyOnceWith({ registration: 7 })
+  expect(api.feedback.publish).not.toHaveBeenCalled()
 })

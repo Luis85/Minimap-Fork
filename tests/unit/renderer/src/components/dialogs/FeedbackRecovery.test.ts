@@ -254,3 +254,16 @@ it('bietet ohne Registrierung nur erneutes Laden an', async () => {
   expect(api.feedback.restart).not.toHaveBeenCalled()
   expectNoDraftChangesOrAccountCalls(api)
 })
+
+it('behält beim Durchlaufen der Antworten den Fokus in der Rückfrage zur Sicherung', async () => {
+  const { action, click, api } = await openRecovery()
+  await click(prepareLabel)
+  const back = action(de.cancel)
+  const start = action(restartLabel)
+  expect(document.activeElement).toBe(back)
+  back.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }))
+  expect(document.activeElement).toBe(start)
+  start.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+  expect(document.activeElement).toBe(back)
+  expect(api.feedback.restart).not.toHaveBeenCalled()
+})
