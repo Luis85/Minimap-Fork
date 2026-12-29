@@ -83,6 +83,13 @@ describe('Dateien auf der Platte', () => {
     expect(JSON.stringify(log.warn.mock.calls)).not.toMatch(/geheim|xxx|7c38/)
   })
 
+  it('misst jeden Bestand an dem, womit er wächst: Einstellungen fallen früher auf als Sessions', () => {
+    const data = open()
+    for (const file of [APP_FILES.prices, APP_FILES.startedFrom]) data.setKey(file, 'a', 'x'.repeat(300_000))
+    const large = log.warn.mock.calls.filter(([operation]) => operation === 'app-data.large')
+    expect(large.map(([, { store }]) => store)).toEqual(['prices'])
+  })
+
   it.each([`cost-book-${ID}.json`, APP_FILES.interactions] as const)(
     '%s: liest den alten, eingerückten Bestand und schreibt ihn ohne Einrückung',
     (file) => {

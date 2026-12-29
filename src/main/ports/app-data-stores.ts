@@ -139,6 +139,18 @@ type Series = keyof typeof SERIES
 /** Eine neue Reihe in `AppFile`, die hier fehlt, ist an jedem Aufruf ein Typfehler. */
 type StoreFile = (typeof APP_FILES)[keyof typeof APP_FILES] | `${Series}-${string}` | `${Series}/${string}`
 
+/**
+ * So groß darf ein Bestand werden, bevor er auffällt: Er wird im Ganzen gelesen und geschrieben, und Einstellungen von
+ * mehreren hundert Kilobyte sind ein Fehler, auch wenn sie noch schnell genug sind.
+ */
+const EXPECTED_BYTES: Readonly<Record<Store['grows'], number>> = {
+  choices: 250_000,
+  folders: 1_000_000,
+  sessions: 4_000_000,
+  content: 4_000_000,
+  nothing: 4_000_000
+}
+
 interface NamedStore extends Store {
   /** Nur Wörter aus dem Code, nie Pfad, Kennung oder Inhalt. */
   name: string
@@ -151,6 +163,9 @@ const NAMED: ReadonlyMap<string, NamedStore> = new Map(
 )
 const ROWS: readonly NamedStore[] = Object.entries(SERIES).map(([name, store]) => ({ ...store, name }))
 const UNKNOWN: NamedStore = { name: 'unknown', grows: 'content' }
+
+/** Ab dieser Größe meldet der Adapter den Bestand. */
+export const expectedBytes = ({ grows }: Pick<Store, 'grows'>): number => EXPECTED_BYTES[grows]
 
 /** Der Bestand, zu dem die Datei gehört. */
 export const storeOf = (file: StoreFile & AppFile): NamedStore =>

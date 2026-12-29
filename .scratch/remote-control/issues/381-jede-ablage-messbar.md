@@ -41,14 +41,19 @@ Frage des Nutzers, 29.12.2026: „Die implementierung der chats in nur einer dat
 
 **Teil 2: ein Weg zum Schreiben, ebenfalls vor dem Merge von #372**
 
-- [ ] Die sechs eigenen Schreibwege nutzen eine gemeinsame Umsetzung, die auf die Platte wartet; ein Regeltest verhindert neue.
+- [x] Die sechs eigenen Schreibwege nutzen eine gemeinsame Umsetzung, die auf die Platte wartet; ein Regeltest verhindert neue.
   - Prüfung: critical · Regeltest und Test mit Abbruch · standard
-- [ ] Jeder Bestand beschreibt seine Eigenschaften selbst (geteilt, kompakt, alte Form, erwartete Größe, Aufbewahrung); der Adapter kennt keine Dateinamen mehr.
+- [x] Jeder Bestand beschreibt seine Eigenschaften selbst (geteilt, kompakt, alte Form, erwartete Größe, Aufbewahrung); der Adapter kennt keine Dateinamen mehr.
   - Prüfung: standard · Review und vorhandene Vertragstests · standard
-- [ ] Das Kostenbuch schreibt nur, was sich änderte, oder begründet anhand der Messung, warum nicht.
+- [x] Das Kostenbuch schreibt nur, was sich änderte, oder begründet anhand der Messung, warum nicht.
   - Prüfung: standard · Messung mit zehnfacher Größe · standard
 
 ## Comments
 
 - 29.12.2026, Projektleitung: **Beide Teile sind beauftragt, vor dem Merge von #372.** Der Nutzer, 29.12.2026: „wir wollen vor dem merge einen sauberen stand und saubere datenstrukturen haben. Beauftrage diesen Improvement und Polishing auch noch“. Verhalten und Formate für den Nutzer bleiben gleich, alte Dateien bleiben lesbar. Je Teil ein eigener Push.
 - 29.12.2026, Umsetzung: **Teil 1 gebaut.** Jeder Zugriff über den Adapter heißt `store.<bestand>.read` oder `.write`; eine neue Reihe von Dateien ohne Namen ist ein Typfehler. Meldungen: `app-data.slow` ab 0,1 s, `app-data.large` ab 4 MB, je Bestand und Richtung höchstens alle zehn Minuten. Gemessen am Bestand des Nutzers (nur gelesen, geschrieben in einen eigenen Ordner, Mitte aus 15): Kostenbuch 6,1 → 3,8 MB, Schreiben 32 → 20 ms; Interaktionen 1,1 → 0,4 MB, Schreiben 10 → 7 ms. Das Kostenbuch liegt damit knapp unter der Grenze und meldet sich, sobald es weiter wächst. Nicht benannt sind die sechs eigenen Schreibwege, sie kommen in Teil 2. Die Dateien je Chat (375) behalten ihre Namen `chats.*`.
+- 29.12.2026, Umsetzung: **Teil 2 ist gebaut.**
+  - **Ein Weg für eigene Dateien:** Ollama-Kontext, Codex-Zugangsdaten, Studio-Werkzeug, Aufnahmen des Studios, Tür der Agenten-API und Löschvermerke der Arbeitskontexte schreiben über dieselbe Umsetzung: Entwurf daneben, auf die Platte warten, umbenennen. `tests/lint/schreibwege.test.ts` lehnt neue Wege ab; Ausnahmen stehen dort mit Grund.
+  - **Eine Tabelle der Bestände** (`ports/app-data-stores.ts`): womit er wächst, geteilt, kompakt, alte Form und daraus die erwartete Größe. Eine neue Datei ohne Zeile ist ein Typfehler; der Adapter kennt keine Dateinamen mehr. **Aufbewahrung** sagen die Ordnerregeln (`folder-rules.ts`), die Regel je Chat kommt mit 382 dazu.
+  - **Kostenbuch:** Gemessen am echten Bestand (nur gelesen, 87 Sessions, 3,8 MB) und an zehnfacher Größe (37,5 MB). Alles zu schreiben hieß je Speichern den alten Bestand lesen und umwandeln: rund 0,03 s, zehnfach rund 0,3 s Stillstand. Jetzt stehen nur geänderte Sessions in einer kleinen Datei daneben. Lesen und Schreiben zusammen, mit den größten Sessions des Bestands: eine 9 ms, drei 14 ms, zwanzig 26 ms (längstes 35 ms), unabhängig von der Größe des ganzen Buchs. Ab 21 geänderten Sessions kommt alles wieder in den Bestand, das hält bei zehnfacher Größe weiter einmal rund 0,3 s an.
+  - **Ältere App:** Sie kennt die kleine Datei nicht und liest die fehlenden Zeilen aus den Transkripten nach; schreibt sie das Buch neu, zählt die kleine Datei nicht mehr (Test).

@@ -1,12 +1,10 @@
 /** Beobachtet jeden Zugriff auf die Dateien der App: Name in der Messung, Meldung bei langsam oder zu groß (remote-control/381). */
 import type { AppFile } from '../../ports/app-data'
-import { storeOf } from '../../ports/app-data-stores'
+import { expectedBytes, storeOf } from '../../ports/app-data-stores'
 import type { WatchedLogger } from '../../ports/logger'
 
 /** Ab dieser Dauer hält ein Zugriff alles andere spürbar an. */
 const SLOW_MS = 100
-/** Ab dieser Größe wird eine Datei, die im Ganzen gelesen und geschrieben wird, bald zu langsam. */
-const LARGE_BYTES = 4_000_000
 /** So lange schweigt dieselbe Meldung zum selben Bestand. */
 const QUIET_MS = 10 * 60_000
 
@@ -36,9 +34,9 @@ export function watchStores(log: WatchedLogger | undefined, now: () => number = 
         if (ms > SLOW_MS) warn('app-data.slow', file, action, { ms: Math.round(ms) })
       }
     },
-    /** Meldet, wie groß die Datei beim Lesen oder Schreiben war. */
+    /** Meldet die Datei, wenn sie größer ist, als ihr Bestand erwarten lässt. */
     size(file: AppFile, action: Action, bytes: number): void {
-      if (bytes > LARGE_BYTES) warn('app-data.large', file, action, { bytes })
+      if (bytes > expectedBytes(storeOf(file))) warn('app-data.large', file, action, { bytes })
     }
   }
 }
