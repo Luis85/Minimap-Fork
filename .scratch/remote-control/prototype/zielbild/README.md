@@ -12,7 +12,7 @@ node .scratch/remote-control/prototype/zielbild/build.mjs          # dist/clickd
 node .scratch/remote-control/prototype/zielbild/build.mjs --watch  # Server mit Neuladen
 ```
 
-Das Eingabefeld verwendet PhoneComposer und ScreenDock direkt aus der Handyseite. Anhänge bleiben im Browser.
+Das Eingabefeld ist eine vereinfachte Fassung des PhoneComposer der Handyseite, siehe [`teile/`](../teile/README.md). Anhänge bleiben im Browser.
 
 Der Build nutzt die Vite-Konfiguration der [Werkbank](../../../../docs/howto/clickdummy.md), aber weder ihr Kit noch die Stile der Desktop-App: Deren Regeln überschrieben das Theme, um das es hier geht. Darum hat der Entwurf ein eigenes Menü.
 

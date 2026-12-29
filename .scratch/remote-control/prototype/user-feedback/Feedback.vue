@@ -13,9 +13,9 @@ import {
   SquarePen
 } from '@lucide/vue'
 import { useClickdummy } from '@clickdummy/kit'
-import ScreenHeader from '../hauptchat/ScreenHeader.vue'
-import ScreenNotice from '@src/renderer/src/phone/components/frame/ScreenNotice.vue'
-import '@src/renderer/src/phone/phone.css'
+import ScreenHeader from '../teile/ScreenHeader.vue'
+import ScreenNotice from '../teile/ScreenNotice.vue'
+import '../teile/phone.css'
 
 const { state, isOn, load } = useClickdummy()
 const example = 'Wenn ich im Gedankenbaum zur Karte wechsle, verliere ich den ausgewählten Zettel.'

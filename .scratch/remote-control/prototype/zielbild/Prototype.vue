@@ -1,6 +1,5 @@
 <script setup lang="ts">
 /** Der Rahmen des Clickdummys: das Handy und, außerhalb der App, das Menü „Prototyp“ mit Abläufen, Ansichten und Lagen. */
-import { provideImages } from '../../../../src/renderer/src/phone/composables/use-images'
 import { computed, onMounted, ref, watch } from 'vue'
 import { flows, begin, reconnect } from './flows'
 import { viewIds, views } from './map'
@@ -12,7 +11,6 @@ import StyleGuide from './system/StyleGuide.vue'
 /** Beim Bau aus dem deutschen Sprachkatalog von Nuxt UI eingesetzt. */
 declare const __ZIELBILD_DE__: { code: 'de'; name: string; messages: Record<string, unknown> }
 const de = __ZIELBILD_DE__
-provideImages()
 
 const page = ref<'phone' | 'style' | 'system'>('phone')
 const open = ref(false)
