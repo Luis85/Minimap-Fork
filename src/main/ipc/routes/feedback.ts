@@ -153,8 +153,9 @@ export function routeFeedback(router: AppRouter, parts: Parts, operations: Agent
       return active ? preview(input, sender, active.stop.signal) : expired
     },
     publish(input, sender) {
-      const active = forGitHub(sender)
-      return active ? publish(input, sender, active.stop.signal) : expired
+      // Vor dem POST entzieht feedback.forget beim Schließen die Zustimmung. Danach darf der
+      // Dialog die Antwort nicht mehr abschneiden. Das Tor bindet den Aufruf weiter an die Seite.
+      return forGitHub(sender) ? publish(input, sender) : expired
     },
     reconcile(input, sender) {
       const active = forGitHub(sender)
