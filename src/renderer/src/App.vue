@@ -56,6 +56,13 @@ const EnvironmentView = defineAsyncComponent({
 const AppSearch = defineAsyncComponent(() => import('./components/search/AppSearch.vue'))
 // Die Übersicht der Tastenkürzel ebenso (hotkeys-anzeigen/03).
 const KeyOverviewDialog = defineAsyncComponent(() => import('./components/dialogs/KeyOverviewDialog.vue'))
+const FeedbackDialog = defineAsyncComponent({
+  loader: () => import('./components/dialogs/FeedbackDialog.vue'),
+  onError(_error, _retry, fail) {
+    dialogs.close('feedback')
+    fail()
+  }
+})
 // Das Whiteboard ebenso (app-whiteboards/02).
 const WhiteboardHost = defineAsyncComponent({
   loader: () => import('./components/whiteboard/WhiteboardHost.vue'),
@@ -98,6 +105,7 @@ useFollowers([
       // Cmd+/ bzw. F1 und „Hilfe → Tastenkürzel“ schalten die Übersicht um, auch auf der Startseite (hotkeys-anzeigen/04).
       followCommands({
         'key-overview': () => void dialogs.toggleKeyOverview(),
+        'give-feedback': () => void (!overlays.covered && dialogs.show({ kind: 'feedback' })),
         // Mod+W ohne Tabs (Startseite, Laden): das Fenster wie sein ✕; in einer Umgebung nimmt es `useGoCommands` (app-rahmen/98).
         'go-closeTab': () => void (view.value !== 'environment' && api.app.runCommand('window-close'))
       })
@@ -128,7 +136,7 @@ const { rows, retry } = useWindowStart()
   <!-- Die Titelzeile über jeder Ansicht (app-rahmen/28); darunter rollt nur die Ansicht. -->
   <!-- `data-claude`: der Stand der Prüfung, für die E2E (app-rahmen/32). -->
   <div class="app-frame" :data-claude="startup.claude?.state">
-    <TitleBar v-if="view === 'environment' && environment" :environment="environment" />
+    <TitleBar v-if="environment" :environment="environment" />
     <TitleBarShell v-else />
     <GitRequirement
       v-if="view !== 'loading'"
@@ -139,7 +147,7 @@ const { rows, retry } = useWindowStart()
     <!-- `lined`: die eine Linie unter der Titelzeile, in jeder Ansicht über die ganze Breite (app-rahmen/67). -->
     <div class="app-view lined" :class="{ fixed: view === 'environment' }" :inert="locked">
       <StartupChecklist v-if="view === 'loading'" :label="t.environment.app.opening" :rows="rows" :retry="retry" />
-      <EnvironmentView v-else-if="view === 'environment' && environment" :environment="environment" />
+      <EnvironmentView v-else-if="environment" :environment="environment" />
       <StartPage v-else :initial-steps="rows" />
     </div>
   </div>
@@ -154,6 +162,7 @@ const { rows, retry } = useWindowStart()
     @close="startup.closeTroubleshooting()"
   />
   <AppSearch v-if="searchTab" :tab="searchTab" @close="dialogs.close('app-search')" />
+  <FeedbackDialog v-if="dialogs.open?.kind === 'feedback'" @close="dialogs.close('feedback')" />
   <!-- Die Übersicht in jedem Fenster; auf der Startseite nur mit den Kürzeln, die dort gelten (hotkeys-anzeigen/03). -->
   <KeyOverviewDialog
     v-if="dialogs.open?.kind === 'key-overview'"

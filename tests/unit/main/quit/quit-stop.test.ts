@@ -60,7 +60,7 @@ function setup(direct = false) {
     },
     openSessions: async () => [running],
     runningShells: async () => 0,
-    leave: { askToLeave: async () => true, stillAllowed },
+    leave: { askToLeave: async () => true, stillAllowed, registration: () => undefined },
     quitQuestion: { askQuit },
     log: { error: vi.fn() }
   } satisfies QuitDependencies

@@ -8,6 +8,7 @@ export type FeedbackRestart =
       value: {
         kind: 'backup'
         path: string
+        source: string
         reason: 'corrupt' | 'unsupported-version'
         restart: () => 'saved' | 'changed' | 'unavailable'
       }

@@ -45,17 +45,19 @@ interface QuitApp {
 interface QuietParts {
   /** Die offenen Umgebungen, auch ohne Fenster: Eine Session darin läuft vielleicht. */
   openEnvironments(): readonly unknown[]
+  hasProtectedPage(): boolean
   terminals: { anyStopping(): boolean }
   contributions: { running(): number }
   nativeSessions: { outstanding(): boolean; runningCount(): number }
   sandboxes?: { mayAsk(): boolean }
 }
 
-/** Ohne Umgebung, Stoppen und Sandbox-Projekte gibt es nichts zu fragen; dann hält nichts das Beenden an (`quiet`). */
+/** Ohne Umgebung, geschützte Eingabe, Stoppen und Sandbox-Projekte gibt es nichts zu fragen; dann hält nichts das Beenden an (`quiet`). */
 export const nothingToAsk =
-  ({ openEnvironments, terminals, contributions, nativeSessions, sandboxes }: QuietParts) =>
+  ({ openEnvironments, hasProtectedPage, terminals, contributions, nativeSessions, sandboxes }: QuietParts) =>
   (): boolean =>
     openEnvironments().length === 0 &&
+    !hasProtectedPage() &&
     !terminals.anyStopping() &&
     !contributions.running() &&
     !nativeSessions.outstanding() &&
@@ -75,12 +77,14 @@ interface QuitFlowOptions {
    * geantwortet. Erst nach „Abbrechen“ beim Verschieben zählt ein weiteres Beenden wieder als neuer Wunsch.
    */
   ask(decided: (value?: boolean) => void, isCurrent: () => boolean): Promise<boolean>
+  /** Jetzt dürfen die Fenster schließen. Der Beschluss kann bei Electron noch an der Frist scheitern. */
+  onAllowed?(): void
   /** Das Beenden ist abgebrochen, vom Nutzer oder von Electron: Was er dafür zustimmte, gilt nicht mehr. */
   cancelled?(): void
   /** Die Sitzung von Windows endet, oder `end` überholt eine offene Rückfrage; gleich danach laufen die Schritte. */
   sessionEnds?(): void
   systemEnding?(ending: boolean): void
-  /** Nichts zu fragen: keine Umgebung offen, kein Stoppen im Gang. Dann hält nichts das Beenden an. */
+  /** Nichts zu fragen: keine Umgebung oder geschützte Eingabe offen, kein Stoppen im Gang. Dann hält nichts das Beenden an. */
   quiet(): boolean
   /**
    * Nur im Kern ohne Fenster (agenten-zugriff/32): `true`, wenn er dieses Beenden übernimmt. Dann hält der Ablauf es an,
@@ -203,6 +207,12 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
       phase = 'idle'
       cancel()
     }, options.allowedLimitMs)
+    // Ein Fehler beim Verwerfen der Zustimmungen darf die App weder aufhalten noch die Frist aufheben.
+    try {
+      options.onAllowed?.()
+    } catch (error) {
+      log.error('App beenden', error)
+    }
   }
 
   function question(): void {

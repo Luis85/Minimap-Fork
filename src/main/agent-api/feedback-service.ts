@@ -17,6 +17,7 @@ import {
 import type { FeedbackDraftStore } from '../ports/feedback-drafts'
 import type { FeedbackFailure, FeedbackGitHub } from '../ports/feedback-github'
 import { createFeedbackDrafts } from './feedback-drafts'
+import { createFeedbackInputs } from './feedback-input'
 import { createFeedbackRestart } from './feedback-restart'
 import { createFeedbackReviews, type FeedbackLookup, type ReviewRequest } from './feedback-reviews'
 
@@ -50,6 +51,7 @@ export function createFeedbackService({ store, github, text }: Parts) {
   const active = new Set<string>()
   let sending = 0
   const drafts = createFeedbackDrafts(store, active)
+  const inputs = createFeedbackInputs(drafts.save)
   const unsaved = new Map<string, { revision: number; receipt: Receipt }>()
   const previews = new Map<ConnectionId, FeedbackRef & { token: string; post?: FeedbackPost }>()
 
@@ -81,13 +83,24 @@ export function createFeedbackService({ store, github, text }: Parts) {
       unsaved.delete(ref.id)
       reviews.remove(ref.id)
       for (const [window, preview] of previews) {
-        if (preview.id === ref.id) forget(window)
+        if (preview.id === ref.id) forgetOffers(window)
       }
     }
     return result
   }
 
+  function beginInput(window: ConnectionId, registration: number, leaving = () => false) {
+    // Auch beim selben Fenster darf eine neue Anmeldung keine alte Rückfrage übernehmen.
+    forgetOffers(window)
+    inputs.begin(window, registration, leaving)
+  }
+
   function forget(window: ConnectionId): void {
+    inputs.forget(window)
+    forgetOffers(window)
+  }
+
+  function forgetOffers(window: ConnectionId) {
     previews.delete(window)
     reviews.forget(window)
     recovery.forget(window)
@@ -212,7 +225,8 @@ export function createFeedbackService({ store, github, text }: Parts) {
     // Während der Kontoabfrage darf ein Fensterschluss die Zustimmung noch zurücknehmen.
     const request = { ...refOf(preview), token: preview.token }
     previews.set(window, request)
-    const valid = () => !signal?.aborted && previews.get(window) === request
+    // Nach bestätigtem Neuladen läuft die alte Seite noch bis zur Navigation.
+    const valid = () => !signal?.aborted && previews.get(window) === request && !inputs.leaving(window)
     active.add(preview.id)
     sending++
     try {
@@ -270,5 +284,21 @@ export function createFeedbackService({ store, github, text }: Parts) {
 
   const { list, save } = drafts
   const { prepareRestart, restart } = recovery
-  return { drafts: { list, read, save, remove }, preview, publish, reconcile, forget, prepareRestart, restart }
+  return {
+    drafts: { list, read, save, remove },
+    beginInput,
+    hasInput: inputs.has,
+    saveInput: inputs.record,
+    // Beim beschlossenen Beenden verfällt auch die Zustimmung einer laufenden Kontoprüfung.
+    // Belege bereits begonnener Übermittlungen werden weiter gesichert.
+    expirePreviews: () => previews.clear(),
+    preview,
+    publish,
+    reconcile,
+    forget,
+    prepareRestart,
+    restart
+  }
 }
+
+export type FeedbackService = ReturnType<typeof createFeedbackService>

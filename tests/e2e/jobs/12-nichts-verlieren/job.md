@@ -205,3 +205,61 @@ Datei: `whiteboard-ueber-neustart.e2e.mjs` (app-whiteboards/06)
 5. Neu starten, Gehe zu › Feature Backlog, einschalten → Strich, Pfeil und Notiz.
 6. Gehe zu › Pull Requests → keine Zeichnung.
 7. „Whiteboard öffnen“, die Seite suchen und wählen → wieder auf ihr, mit Strich, Pfeil und Notiz.
+
+## 11. Feedback geben
+
+Datei: `feedback-geben.e2e.mjs` (release/08)
+
+- **Auslöser:** Auf der Startseite im Hilfemenü oder in der Befehlssuche „Feedback geben …“ wählen.
+- **Ergebnis:** Die Rückmeldung bleibt beim Beenden und nach einem Absturz erhalten. Nach der Vorschau kann sie einmal veröffentlicht werden. Geht die Antwort verloren, kann der Nutzer ein gefundenes Issue zuordnen. Ohne Anmeldung lässt sich der Text kopieren.
+- **Grenzen:** Electron-Menü und Tastatur, Profilspeicher über einen Neustart, Zwischenablage, Aufrufe und Standardeingabe des nachgebildeten `gh`.
+
+### Journey: Nach einem Absturz steht derselbe Entwurf zur Vorschau und wird genau einmal veröffentlicht
+
+1. Auf der Startseite Hilfe › Feedback geben öffnen → leerer Editor.
+2. Titel, lange Beschreibung und Schritte eingeben, Zusatzangaben abwählen → Eingabe im Profil gespeichert.
+3. Nach einem Absturz die Rückmeldung über die Befehlssuche öffnen → Eingaben und Schalter stehen wieder da.
+4. Vorschau öffnen → öffentliches Ziel, Konto und genauer Text, noch kein POST.
+5. Öffentliches Issue erstellen und die Rückmeldung wieder öffnen → derselbe Link und genau ein POST mit dem Text über stdin.
+
+### Journey (Abzweig): Ohne Anmeldung bleibt die Rückmeldung erhalten und ihr Text lässt sich kopieren
+
+1. Auf der Startseite eine Rückmeldung schreiben → im Profil gespeichert.
+2. Vorschau anfordern → Hinweis zur fehlenden Anmeldung, kein POST.
+3. Text kopieren und Entwurf wieder öffnen → die Zwischenablage enthält den vollständigen Text, der Entwurf bleibt unverändert.
+4. Löschen und bestätigen → beim erneuten Öffnen ist der Editor wieder leer.
+
+### Journey (Abzweig): Nach einer verlorenen Antwort bleibt der zugeordnete Issue-Link am Entwurf
+
+1. Rückmeldung schreiben und Vorschau öffnen → Veröffentlichung ist möglich.
+2. Einmal veröffentlichen → die Bestätigung fehlt, genau ein POST.
+3. Neu starten und Rückmeldung wieder öffnen → Stand unklar, noch keine Suche und kein weiterer POST.
+4. „Issue auf GitHub suchen“ → „Issue #42“ erscheint mit „Wortgleicher Text“, der Versand bleibt unklar.
+5. Nach der Antwort an derselben Stelle klicken → weiterhin unklar, weiterhin genau ein POST.
+6. Schließen und die Rückmeldung erneut öffnen → kein bestätigter Link, keine automatische Suche.
+7. Erneut suchen → der wortgleiche Vorschlag steht wieder zur Auswahl.
+8. „Das ist meine Meldung“ klicken → Minimap sucht erneut und speichert den bestätigten Link am Entwurf.
+9. Die Rückmeldung erneut öffnen → der bestätigte Link steht am Entwurf, weiterhin genau ein POST.
+
+### Journey (Abzweig): Beim freiwilligen Beenden bleibt die letzte Eingabe im noch offenen Editor erhalten
+
+1. Auf der Startseite eine unvollständige Rückmeldung schreiben → Editor bleibt offen, Vorschau gesperrt.
+2. Minimap beenden, neu starten und Rückmeldung öffnen → der zuletzt eingegebene Titel steht im Editor, ohne Veröffentlichung.
+
+## 12. Feedback beim Bearbeiten schützen
+
+Datei: `feedback-schuetzen.e2e.mjs` (release/08)
+
+- **Auslöser:** Im Feedback-Dialog auf der Startseite einen zu langen Titel eingeben und Esc drücken, dann nach der Korrektur die Vorschau öffnen und an derselben Stelle noch einmal klicken.
+- **Ergebnis:** Esc bricht die Rückfrage ab, der gesamte Titel bleibt erhalten. Der zweite Klick lässt die Rückmeldung im Profil als Entwurf stehen.
+- **Grenzen:** Fokus und die Esc-Taste im nativen Dialog, Mausposition beim Wechsel zur Vorschau, Profilspeicher und Aufrufprotokoll des nachgebildeten `gh`.
+
+### Journey: Esc erhält den zu langen Titel und der zweite Klick lässt die Rückmeldung im Entwurf
+
+1. Auf der Startseite Feedback öffnen und 257 Zeichen in den Titel eingeben → Überlänge, Vorschau gesperrt.
+2. Esc drücken → Rückfrage zum Verwerfen, „Abbrechen“ hat den Fokus.
+3. Noch einmal Esc drücken → nur die Rückfrage verschwindet, der ganze Titel bleibt.
+4. Titel kürzen und Beschreibung schreiben → im Profil gespeichert, Vorschau bedienbar.
+5. Auf „Vorschau“ klicken → öffentliches Ziel und Konto, genau eine Kontoabfrage beim Ersatz.
+6. Nach der Antwort an derselben Stelle erneut klicken → weiterhin Entwurf, kein Versand ausgelöst.
+7. Schließen und den Entwurf erneut öffnen → Eingaben wieder da, auch im Profil weiterhin Entwurf und kein POST.

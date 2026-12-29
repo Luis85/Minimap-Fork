@@ -10,7 +10,6 @@ import { observableBrowserHost } from './browser-host'
 import { isolatedRemote } from './remote-host'
 import { compose } from '../../../src/main/app/compose'
 import { hostParts, hostShell } from '../../../src/main/app/host-parts'
-import { createFeedbackGitHub } from '../../../src/main/adapters/github-cli/feedback'
 import { replaceableSystemHost } from '../../fakes/system-host'
 
 const parts = hostParts()
@@ -18,8 +17,6 @@ compose(
   {
     ...parts,
     ...logoffProbe(parts),
-    // Auch im zweiten Testbuild keine echte Veröffentlichung bei GitHub.
-    github: { ...parts.github, feedback: createFeedbackGitHub(() => undefined) },
     // Nie die Fernsteuerung des Nutzers: Sie hätte denselben Port und dieselben Kopplungen (`remote-host.ts`).
     native: { ...parts.native, remote: isolatedRemote },
     browserHost: observableBrowserHost(parts.browserHost),

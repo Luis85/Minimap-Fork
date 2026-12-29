@@ -48,6 +48,7 @@ import { settings } from './settings'
 import { setup } from './setup'
 import { shell } from './shell'
 import { projectKit } from './project-kit'
+import { feedback } from './feedback'
 import { projectMap } from './project-map'
 import { terminal } from './terminal'
 import { userExtensions } from './user-extensions'
@@ -104,6 +105,7 @@ const coreContract = {
   mcpProject,
   settings,
   projectKit,
+  feedback,
   projectMap,
   autopilot,
   autopilotProposals,

@@ -108,7 +108,9 @@ it('zeigt nach Verbindungsabbruch und zurückgewechseltem Konto den fremden Tref
   const published = { ...saved, created_at, user: { login: 'Lin', id: 19 }, title: post.title, body: post.body }
   const pages = [{ stdout: JSON.stringify([published]) }, emptyPage]
   const gh = client(current, { code: 1, stderr: 'connection reset' }, current, ...pages)
-  expect(await gh.create(post, record)).toEqual({ reason: 'unclear' })
+  const reply = await gh.create(post, record)
+  // Kontoprüfung oder POST? Nur die Argumente zeigen, nie den Text auf stdin.
+  expect(reply, 'gh-Aufrufe ' + JSON.stringify(calls(), ['args'])).toEqual({ reason: 'unclear' })
   expect(await gh.find(post, checkedAt)).toEqual({
     ...selection(foreignCandidate(42, 'Lin', created_at)),
     checkedAt

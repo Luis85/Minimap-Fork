@@ -57,6 +57,7 @@ import {
   devicesRevokeAll,
   devicesSetRights
 } from './operations/manage-paired-devices'
+import { feedbackOperations } from './operations/give-feedback'
 import {
   goBack,
   openFile,
@@ -377,6 +378,7 @@ export const KERNEL_OPERATIONS = [
   devicesRevokeAll,
   devicesAcceptCertificate,
   devicesActivity,
+  ...feedbackOperations,
   eventsSubscribe,
   projectKitStatus,
   projectKitPreview,
