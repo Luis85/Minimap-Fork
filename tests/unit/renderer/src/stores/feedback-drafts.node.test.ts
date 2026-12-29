@@ -257,3 +257,19 @@ it('behält nach gescheiterter neuer Kopie beim nächsten Tippen den alten Entwu
   expect(store.draft?.id).toBe(id)
   expect(store.rows).toContainEqual(expect.objectContaining({ id: draft.id, title: draft.fields.title }))
 })
+
+it('merkt sich den Wunsch nach einer Kopie auch vor der Kürzung eines langen Titels', async () => {
+  const { store, api } = await openFeedback(draft)
+  store.update({ title: 'X'.repeat(FEEDBACK_LIMITS.title + 1) })
+  expect(store.reason).toBe('over-limit')
+  store.retry(true)
+  expect(api.feedback.save).not.toHaveBeenCalled()
+  const fields = { ...draft.fields, title: 'Kopie' }
+  const id = '854e26dd-f075-42e5-84ec-a8b50059b0e2'
+  api.answer(contract.feedback.save, () => ({ value: { ...draft, id, fields } }))
+  store.update({ title: fields.title })
+  await flushPromises()
+  expect(api.feedback.save).toHaveBeenCalledExactlyOnceWith({ registration: 1, sequence: 1, edit: { fields } })
+  expect(store.draft?.id).toBe(id)
+  expect(store.rows.map((row) => row.id)).toEqual([id, draft.id])
+})

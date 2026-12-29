@@ -84,6 +84,11 @@ export function createLocalFeedback() {
     revoke = undefined
     const mine = ++input
     dirty.value = true
+    if (asNew) {
+      // Auch bei einem weiteren Schreibfehler oder zu langem Text bleibt das Original unangetastet.
+      draft.value = undefined
+      unconfirmed = false
+    }
     if (tooLong(fields.value)) {
       failure.value = 'over-limit'
       return
@@ -92,11 +97,6 @@ export function createLocalFeedback() {
     if (unconfirmed && !asNew) {
       failure.value = 'unconfirmed'
       return
-    }
-    if (asNew) {
-      // Auch bei einem weiteren Schreibfehler bleibt die ursprüngliche Fassung unangetastet.
-      draft.value = undefined
-      unconfirmed = false
     }
     const current = draft.value
     const ref = saving.value ? { after: sequence } : current && refOf(current)

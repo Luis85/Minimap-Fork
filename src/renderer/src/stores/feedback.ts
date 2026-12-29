@@ -27,6 +27,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
   let session = 0
 
   const ready = computed(() => feedbackReady(fields.value))
+  const system = computed(() => m().feedback.systems[api.host.id])
   // Nach dem Klick ist die alte Fassung kein Beweis mehr für den Versandstand.
   const state = computed<FeedbackDraft['status'] | undefined>(() =>
     unread.value ? { kind: 'unclear', post: unread.value } : draft.value?.status
@@ -198,7 +199,8 @@ export const useFeedbackStore = defineStore('feedback', () => {
     const latest = await local.read(row.id)
     if (here !== session) return
     if ('reason' in latest) {
-      if (sent && (reason === 'unclear' || reason === 'unconfirmed')) {
+      // Auch ein Profilfehler kann erst beim Rückstellen des bereits gesicherten Versuchs auftreten.
+      if (sent && (reason === 'unclear' || reason === 'unconfirmed' || reason.startsWith('feedback-'))) {
         unread.value = sent.post
         rows.value = rows.value.map((item) => (item.id === row.id ? { ...item, state: 'unclear' } : item))
       }
@@ -268,6 +270,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     fields,
     registration,
     version,
+    system,
     activity,
     copied,
     reason,

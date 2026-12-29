@@ -162,6 +162,28 @@ it('lässt nach unklarem Versand bei ausgefallenem Nachlesen keine weitere Vorsc
   expect(api.feedback.publish).toHaveBeenCalledOnce()
 })
 
+it('kennt nach gescheiterter Rückstellung und Nachlesefehler den Versandstand erst nach erneutem Öffnen', async () => {
+  const { store, api } = await openFeedback(draft)
+  api.answer(contract.feedback.publish, () => ({ reason: 'feedback-storage' }))
+  api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
+  await store.previewDraft()
+  await store.submit('publish', preview.token)
+  expect(store.state).toEqual(unclear.status)
+  expect(store.canPreview).toBe(false)
+  expect(store.locked).toBe(true)
+  expect(store.rows[0]?.state).toBe('unclear')
+  expect(store.text).toEqual(preview.post)
+  expect(await store.remove()).toBe(false)
+  expect(api.feedback.remove).not.toHaveBeenCalled()
+  await store.submit('check')
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  api.answer(contract.feedback.read, () => ({ value: unclear }))
+  expect(await store.select(draft.id)).toBe(true)
+  expect(store.unread).toBeUndefined()
+  expect(store.draft).toEqual(unclear)
+  expect(api.feedback.publish).toHaveBeenCalledOnce()
+})
+
 it('bietet nach Neustart für unklaren Versand nur die Suche an und übernimmt den Treffer', async () => {
   const first = await openFeedback(draft)
   first.api.answer(contract.feedback.publish, () => ({ reason: 'unclear' }))
