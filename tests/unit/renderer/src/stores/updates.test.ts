@@ -48,6 +48,6 @@ it('bleibt auch ohne Antwort einer Vorschau beim Start und beim Nachlesen bedien
   await store.refresh()
   expect(store.state).toEqual({ status: 'off' })
   expect(store.visible).toBe(false)
-  expect(await store.restart()).toBe(false)
+  expect(await store.restart()).toBe('unavailable')
   expect(api.updates.restart).not.toHaveBeenCalled()
 })

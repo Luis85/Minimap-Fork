@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import type { UpdateRestart } from '../../../../shared/updates/types'
 import { updateStatus } from '../../../../shared/updates/words'
 import { api } from '../../app/api'
 import { useMessages, currentLocale } from '../../composables/use-i18n'
@@ -45,14 +46,22 @@ const nextQuit = computed(() => {
   if (!state.deferred) return words.value.nextQuit
   return state.deferred === 'busy' ? words.value.deferredBusy : words.value.deferredUnknown
 })
-const restartFailed = ref(false)
+const result = ref<UpdateRestart>()
+const notice = computed(() => {
+  const text = t.value.extensions.safeMode
+  if (result.value === 'asking') return text.restartBlocked
+  if (result.value === 'quitting') return text.quitting
+  if (result.value === 'pending') return words.value.preparing
+  return undefined
+})
 
 async function restart() {
-  restartFailed.value = false
+  result.value = undefined
   try {
-    if (await updates.restart()) emit('close')
+    result.value = await updates.restart()
+    if (result.value === 'accepted') emit('close')
   } catch {
-    restartFailed.value = true
+    result.value = 'unavailable'
   }
 }
 </script>
@@ -80,7 +89,8 @@ async function restart() {
       <p v-if="updates.restarting" role="status" class="detail">
         {{ waitLabel }}
       </p>
-      <p v-else-if="restartFailed" role="alert" class="detail failure">{{ words.restartFailed }}</p>
+      <p v-else-if="notice" role="status" class="detail">{{ notice }}</p>
+      <p v-else-if="result === 'unavailable'" role="alert" class="detail failure">{{ words.restartFailed }}</p>
       <footer class="dialog-actions">
         <button class="button quiet" type="button" :disabled="updates.restarting" @click="emit('close')">
           {{ words.close }}

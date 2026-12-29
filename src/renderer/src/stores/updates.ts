@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
 import { followValue } from '../../../shared/contract/follow-value'
-import type { UpdateState } from '../../../shared/updates/types'
+import type { UpdateRestart, UpdateState } from '../../../shared/updates/types'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 
@@ -29,12 +29,12 @@ export const useUpdatesStore = defineStore('updates', () => {
   }
   // Nur eine Prozessprüfung und Rückfrage je Fenster, auch wenn die Titelzeile inzwischen neu entsteht.
   const restarting = shallowRef(false)
-  async function restart() {
-    if (restarting.value || state.value.status !== 'ready') return false
+  async function restart(): Promise<UpdateRestart> {
+    if (restarting.value) return 'pending'
+    if (state.value.status !== 'ready') return 'unavailable'
     restarting.value = true
     try {
-      await api.updates.restart()
-      return true
+      return await api.updates.restart()
     } finally {
       restarting.value = false
     }

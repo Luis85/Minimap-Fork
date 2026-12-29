@@ -35,3 +35,7 @@ export const updateState = v.variant('status', [
   v.object({ status: v.literal('failed'), reason, manual: v.boolean() })
 ])
 export type UpdateState = v.InferOutput<typeof updateState>
+
+/** Die Annahme des Neustartwunsches entscheidet noch nicht über die spätere Rückfrage zum Beenden. */
+export const updateRestart = v.picklist(['accepted', 'cancelled', 'asking', 'quitting', 'pending', 'unavailable'])
+export type UpdateRestart = v.InferOutput<typeof updateRestart>
