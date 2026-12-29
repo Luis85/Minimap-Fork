@@ -8,7 +8,7 @@ import { storeOf } from '../../ports/app-data-stores'
 import type { WatchedLogger } from '../../ports/logger'
 import type { StoredRead, StoredWrite } from '../../ports/stored-content'
 import { platform } from '../platform'
-import { readJsonFileChecked, writeJsonFile } from './json-file'
+import { readJsonFileChecked, removeLeftDrafts, writeJsonFile } from './json-file'
 import { watchStores } from './store-watch'
 
 /** Die Fassung der Dateien, die diese App schreibt. Eine Datei ohne `version` gilt als Fassung 1. */
@@ -64,6 +64,15 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: WatchedLo
   const watch = watchStores(log)
   const retry = { retryBusy: platform.id === 'win32' }
 
+  /** Ordner, in denen seit dem Start schon aufgeräumt ist. */
+  const tidied = new Set<string>()
+  /** Vor dem ersten Schreiben: was ein Absturz liegen ließ, auch von Dateien, die heute niemand ändert. */
+  function tidy(folder: string): void {
+    if (tidied.has(folder)) return
+    tidied.add(folder)
+    removeLeftDrafts(folder)
+  }
+
   /** Führt `work` aus; ein Fehler des Dateisystems wird zum Grund `io` und kommt ins Protokoll. */
   function attempt<T>(event: string, work: () => T): T | typeof UNREADABLE {
     try {
@@ -111,6 +120,7 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: WatchedLo
   function save(file: AppFile, path: string, value: unknown): StoredWrite {
     if (!isRecord(value)) throw new TypeError(`app-data: ${path} must be a JSON object`)
     return attempt('app-data.write', () => {
+      tidy(dirname(path))
       const bytes = writeJsonFile(
         path,
         { version: VERSION, ...value },
