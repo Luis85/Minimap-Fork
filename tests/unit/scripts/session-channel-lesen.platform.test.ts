@@ -137,3 +137,18 @@ it.skipIf(process.platform === 'win32')('meldet ein dauerhaft unlesbares Objekt,
   expect(ran).toMatchObject({ code: 2, err: expect.stringContaining('unable to read tree') })
   expect((await lead.call('lesen')).out).toContain('Neu für leitung: 0')
 })
+
+it.skipIf(process.platform === 'win32')(
+  'zeigt Altes nicht als neu, wenn das Lesezeichen kurz nicht lesbar ist',
+  async () => {
+    await setUp()
+    const lead = await enter('leitung')
+    const one = await enter('codex-1')
+    await one.send('leitung', 'info', 'Hallo')
+    expect((await lead.call('lesen')).out).toContain('Neu für leitung: 1')
+    git(lead.cwd, 'fetch', '-q', repo, BRANCH)
+    const mark = git(lead.cwd, 'show', 'FETCH_HEAD:kanal/gelesen/leitung')
+    const ran = await whileFailing(`*" ls-tree "*${mark}*`, true, () => lead.call('lesen'))
+    expect(ran.out).toContain('Neu für leitung: 0')
+  }
+)

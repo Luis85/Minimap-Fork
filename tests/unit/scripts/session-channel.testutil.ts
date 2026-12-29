@@ -72,6 +72,40 @@ exec '${real}' "$@"
   writeFileSync(join(folder, 'git'), script, { mode: 0o755 })
   return `${folder}:${process.env['PATH']}`
 }
+interface Loss {
+  /** Ob der Push ankommt, bevor die Verbindung abreißt. */
+  arrives?: boolean
+  /** Gleich danach legt jemand anders einen Commit darauf. */
+  followed?: boolean
+  /** Danach scheitert `git merge-base` einmal an einer Sperre. */
+  locked?: boolean
+  message?: string
+  /** Danach bleibt das Netz weg. */
+  offline?: boolean
+}
+/** Ein `git` davor, dessen erster Push mit einer abgerissenen Verbindung endet. */
+export function lostPush({ arrives = true, followed, locked, message, offline }: Loss = {}) {
+  const folder = join(root, 'bin')
+  mkdirSync(folder)
+  const done = join(root, 'verloren')
+  const real = execFileSync('which', ['git'], { encoding: 'utf8' }).trim()
+  const next = `n=$('${real}' commit-tree "\${ref%%:*}^{tree}" -p "\${ref%%:*}" -m fremd); '${real}' push -q origin "$n:\${ref#*:}"`
+  const script = `#!/bin/sh
+case " $* " in
+  *" ls-remote "*) if [ -e '${done}' ] && ${Boolean(offline)}; then echo 'fatal: Could not resolve host' >&2; exit 128; fi;;
+  *" merge-base "*) if ${Boolean(locked)} && [ ! -e '${done}-2' ]; then : > '${done}-2'; echo 'fatal: bad object' >&2; exit 128; fi;;
+  *" push "*) if [ ! -e '${done}' ]; then
+    : > '${done}'; for ref; do :; done
+    ${arrives ? `'${real}' "$@" || exit` : ':'}
+    ${followed ? next : ':'}
+    echo '${message ?? 'fatal: the remote end hung up unexpectedly'}' >&2; exit 128
+  fi;;
+esac
+exec '${real}' "$@"
+`
+  writeFileSync(join(folder, 'git'), script, { mode: 0o755 })
+  return `${folder}:${process.env['PATH']}`
+}
 export const idOf = (out: string) => /Gesendet: (\S+)/.exec(out)?.[1] ?? ''
 
 /** Ein leeres Repository und der Klon der Leitung, je Test neu. */

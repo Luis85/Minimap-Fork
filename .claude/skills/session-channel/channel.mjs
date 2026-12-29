@@ -69,7 +69,7 @@ function run(args, { input, env } = {}) {
     env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...env }
   })
   if (result.error) throw result.error
-  return { ok: result.status === 0, out: result.stdout, err: result.stderr.trim() }
+  return { ok: result.status === 0, code: result.status, out: result.stdout, err: result.stderr.trim() }
 }
 
 /**
@@ -83,6 +83,9 @@ const LOCKED = /unable to write file .*Permission denied|unable to read (?:tree|
  * mit vielen Worten; am Wortlaut allein ist sie nicht sicher zu erkennen.
  */
 const REPEATABLE = ['read-tree', 'ls-tree', 'hash-object', 'update-index', 'write-tree', 'commit-tree']
+
+/** Die Verbindung riss ab, ohne dass der Server abgelehnt hat: Der Push kann noch ankommen. */
+const isCutOff = (err) => /hung up|disconnect|early EOF|timed out|reset by peer|broken pipe/i.test(err) && !/\b40[137]\b|denied|rejected/i.test(err)
 
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 
@@ -168,14 +171,44 @@ function openChannel({ repo, branch }) {
     }
   }
 
+  /** Ob `next` im Branch steckt. Nur Exit 1 heißt nein; alles andere, etwa eine Sperre, ist einen neuen Versuch wert. */
+  function contains(head, next) {
+    for (let attempt = 1; ; attempt += 1) {
+      const { ok, code, err } = run(['merge-base', '--is-ancestor', next, head])
+      if (ok || code === 1) return ok
+      if (attempt >= ATTEMPTS) refuse(`git merge-base: ${err}`)
+      pause(100 * attempt)
+    }
+  }
+
+  /**
+   * Was aus einem gescheiterten Push wurde. Reißt die Verbindung erst nach dem Ankommen ab, liegt der eigene Commit schon
+   * im Branch: Noch einmal geschrieben stünde derselbe Eintrag zweimal da. `check` sagt, wie man selbst nachsieht.
+   */
+  function outcomeOf(next, parent, err, check) {
+    const uncertain = (reason) => refuse(`Ungewiss, ob es ankam. ${check}\n${reason}`)
+    let head
+    let arrived
+    try {
+      head = remoteHead() && fetch()
+      arrived = head && contains(head, next)
+    } catch (error) {
+      return uncertain(`${err}\n${error instanceof Error ? error.message : error}`)
+    }
+    const moved = head !== (parent ?? '')
+    if (!arrived && !moved && isCutOff(err)) return uncertain(err)
+    return { arrived, moved }
+  }
+
   /** Schreibt auf dem neuesten Kopf. Kam jemand dazwischen, noch einmal auf dem neuen; eine Funktion rechnet dann neu. */
-  async function write(files, message) {
+  async function write(files, message, check = 'Führ den Befehl noch einmal aus, sobald das Netz wieder da ist; doppelt schadet hier nicht.') {
     for (let attempt = 1; ; attempt += 1) {
       const parent = remoteHead() ? fetch() : undefined
       const next = commit(parent, typeof files === 'function' ? files(parent) : files, message)
       const pushed = run(['push', '-q', remote, `${next}:refs/heads/${branch}`])
       if (pushed.ok) return next
-      const moved = remoteHead() !== (parent ?? '')
+      const { arrived, moved } = outcomeOf(next, parent, pushed.err, check)
+      if (arrived) return next
       if (!(moved || LOCKED.test(pushed.err)) || attempt >= ATTEMPTS) refuse(`Nicht gesendet, der Push scheiterte: ${pushed.err}`)
       await sleep(200 * attempt + Math.random() * 500)
     }
@@ -203,11 +236,19 @@ function readMessages(channel, commit) {
 const isFor = (role) => (message) =>
   message.von !== role && (message.an.includes(role) || message.an.includes('alle'))
 
+/** Die Nachrichten, die es am Lesezeichen schon gab. Fehlt der Commit, etwa in einem flachen Klon, gilt alles als neu. */
+function knownAt(mark) {
+  try {
+    return git(['ls-tree', '--full-tree', '--name-only', mark, `${FOLDER}/nachrichten/`]).split('\n')
+  } catch {
+    return []
+  }
+}
+
 /** Was seit dem Lesezeichen dazukam. Zählt nach Commit statt nach Uhrzeit: Uhren gehen auseinander. */
 function unreadOf(channel, commit, role, messages) {
   const mark = channel.read(commit, `gelesen/${role}`)?.trim()
-  const known = mark && run(['ls-tree', '--full-tree', '--name-only', mark, `${FOLDER}/nachrichten/`])
-  const before = new Set(known?.ok ? known.out.split('\n') : [])
+  const before = new Set(mark ? knownAt(mark) : [])
   return messages.filter((one) => isFor(role)(one) && !before.has(`${FOLDER}/nachrichten/${one.id}.md`))
 }
 
@@ -368,7 +409,8 @@ async function send(channel, options) {
     if (pause) refuse(`Kein neuer Auftrag in der Pause. ${pauseLine(pause).slice(3)}. Aufheben mit „fortsetzen“.`)
     return files
   }
-  await channel.write(checked, `Kanal: ${rolle} an ${an.join(', ')}, ${betreff}`)
+  const check = `Prüf es mit „zeigen --id ${id}“, sobald das Netz wieder da ist, und schick es nur noch einmal, wenn es die Nachricht nicht gibt.`
+  await channel.write(checked, `Kanal: ${rolle} an ${an.join(', ')}, ${betreff}`, check)
   print(`Gesendet: ${id}`)
 }
 
@@ -396,7 +438,7 @@ async function setPause(channel, options, pausiert) {
   await channel.write((parent) => {
     if (Boolean(pauseOf(channel, parent, config)) === pausiert) refuse(pausiert ? 'Das Team pausiert schon.' : 'Das Team pausiert nicht.')
     return { ...files, 'pause.json': `${JSON.stringify(state, null, 2)}\n` }
-  }, `Kanal: ${betreff}, ${rolle}`)
+  }, `Kanal: ${betreff}, ${rolle}`, 'Prüf es mit „fortschritt“, sobald das Netz wieder da ist.')
   print(`${betreff}.`)
 }
 
@@ -451,7 +493,8 @@ async function shareDocument(channel, options) {
   const text = textOf(options, anhaengen ? LIMITS.eintrag : LIMITS.dokument)
   const next = (parent) =>
     anhaengen ? appended(channel.read(parent, path) ?? '', text, { name, besitzer }) : `${text}\n`
-  await channel.write((parent) => ({ [path]: next(parent) }), `Kanal: ${name}, ${rolle}`)
+  const check = `Prüf es mit „dokument --name ${name}“, sobald das Netz wieder da ist, und schreib es nur noch einmal, wenn es dort fehlt.`
+  await channel.write((parent) => ({ [path]: next(parent) }), `Kanal: ${name}, ${rolle}`, check)
   print(`${name} gespeichert.`)
 }
 
