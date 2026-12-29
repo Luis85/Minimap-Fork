@@ -46,7 +46,7 @@ if (windows) {
   writeFileSync(join(bin, 'claude.cmd'), '@ECHO off\r\nnode "%~dp0\\claude.js" %*\r\n')
   writeFileSync(
     join(bin, 'claude.js'),
-    fakeClaude({ project, breakTerminal: false }) +
+    fakeClaude({ project, breakTerminal: false, busy: true }) +
       '\n' +
       readFileSync(join(import.meta.dirname, 'claude-server.cjs'), 'utf8')
   )
@@ -312,7 +312,8 @@ try {
   await failures(packages)
   feed.serve(next, true)
   await checksumAndRetry(packages, next)
-  console.log('Update über die Rückfrage installiert. Neue Version in „Über Minimap“ bestätigt.')
+  console.log(windows ? 'Update nach Rückfrage installiert.' : 'Update ohne Rückfrage installiert.')
+  console.log('Neue Version in „Über Minimap“ bestätigt.')
   if (windows) await deferredInstallation(packages)
   else await normalAppImage(packages)
 } catch (error) {

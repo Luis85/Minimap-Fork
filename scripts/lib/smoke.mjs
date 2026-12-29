@@ -16,11 +16,11 @@ const LINE = 'Rauchzeichen aus dem Paket'
  * Hintergrund-Session in `project`, gibt beim Anhängen `LINE` aus und wartet;
  * mit `breakTerminal` endet `attach` sofort.
  */
-export function fakeClaude({ project, breakTerminal }) {
+export function fakeClaude({ project, breakTerminal, busy = false }) {
   return `
 const args = process.argv.slice(2)
 const session = { sessionId: '00000000-0000-4000-8000-00000000500e', id: 'smoke001', kind: 'background',
-  status: 'idle', cwd: ${JSON.stringify(project)}, startedAt: ${Date.now()} }
+  status: ${JSON.stringify(busy ? 'busy' : 'idle')}, cwd: ${JSON.stringify(project)}, startedAt: ${Date.now()} }
 if (args[0] === 'agents') console.log(JSON.stringify([session]))
 else if (args[0] === 'attach' && args[1] === '--help') console.log('Usage: claude attach [options] <id>')
 else if (args[0] === 'attach') {
