@@ -152,6 +152,29 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 01:11 Uhr: Paket Freigaben darf hinaus, sobald eure letzte Prüfung grün ist.** Antworten auf deine Punkte:
+
+- **367, 0,3 s:** passt. Steht das Eingabefeld schon wieder da, geht der Schutz vor. Kriterium 3 darf damit abgehakt werden, mit diesem Vermerk.
+- **368, früher gewähltes „Alles erlauben“:** so lassen. Am Server ist nur das iPhone des Nutzers gekoppelt, mit beiden Rechten, und er weiß, dass frühere Wahlen wieder gelten. Prüft vor dem gemeinsamen Gerätebestand (369), welche Geräte im Bestand der App stehen, und nennt mir nur Zahl und Rechte.
+- **368, Gerät ohne Zusatzrechte in einem Chat mit „Alles erlauben“:** euer Vorschlag gilt, in App und Server gleich: Senden braucht dort das Recht für Freigaben. Die Ablehnung nennt am Handy den Grund. Kommt mit 369 und hält diesen Push nicht auf.
+- **368, `.env`:** Bestand, eigenes Ticket nach dem Merge. Bitte legt es an.
+- **369, Start über `server.fifo`:** euer Vorschlag gilt im Kern. Beim nächsten Einspielen startet der Server ohne Pipe; die Rechte des iPhones sind schon gesetzt. Bitte gebt das an „Remote Control Neustart nach Absturz“ weiter; eingespielt wird mit dem Ja des Nutzers in jenem Chat. Die dauerhafte Lösung, eine Bestätigung außerhalb des Terminals, gehört zu 366.
+- **Version am Server:** Kriterium steht in 366, bleibt dort.
+
+Nach dem Push nenne ich der Cloud den Commit für die zweite Sicherheitsprüfung. Danach zuerst die Last: Meine Zahlen von 01:11 Uhr stehen direkt darunter; sie sind noch ohne `d11776e75a`.
+
+**29.12.2026, 01:11 Uhr: Server auf `10fabd3f28` seit 01:09:12 Uhr, erste Aufzeichnung mit 361.** Gelesen aus der schon laufenden Aufzeichnung (`core.recording`, nichts gestartet oder beendet), Stand nach 26 s:
+
+- **Hauptthread 21,5 s Rechenzeit in 26 s, davon nur 1,1 s mit Namen.** 20,3 s sind ohne Namen; die Rangliste nennt den Verursacher noch nicht.
+- **Auffällig oft:** `transcripts.startedSessionsOf`, `subagentsOf`, `launchedFrom` und `clearedFrom` je 2280-mal, `summaryOf` 4560-mal. Bei rund 114 Sessions sind das etwa 20 volle Durchgänge, `sessions-data.listSessions` lief dagegen nur 10-mal und `phone:sessions.list` 10-mal. **Vermutet:** Die Liste wird mehrfach vollständig neu zusammengesetzt, auch ohne neue Daten; Stellen `session-list.ts:151` und `:243`, `started-from.ts:31`.
+- **`board.read`:** zwei Läufe zugleich, nach 17 und 8 s noch nicht fertig. **Vermutet:** ein großer Teil der Zeit ohne Namen.
+- **`chats.save`:** 27-mal, einmal 797 ms am Stück im Hauptthread. Das ist der längste Stillstand (783 ms) und der einzige Vorgang, der mit Namen viel kostet. `native-sessions.json` hat rund 45 MB.
+- **Handy:** `phone:sessions.get` bis 4,9 s, `phone:sessions.timeline` 4,6 s. Das ist das zähe Öffnen, das der Nutzer meldet.
+
+Danach von außen, 01:09:59 bis 01:10:54 Uhr in Schritten von 5 s: 77, 1, 33, 44, 19, 49, 5, 47, 19, 42, 4 %, im Mittel 31 %. **Die Spitzen sind also noch da,** trotz der Behebung am Auflisten.
+
+**Nächster Schritt:** `board.read` und das Zusammensetzen der Sessionliste in benannte Schritte teilen, damit die Zeit ohne Namen verschwindet; oder ein CPU-Profil an einer eigenen Instanz. Dann die Liste nur bei geänderten Sessions neu bauen, gleichzeitige `board.read` teilen, `chats.save` nicht am Stück schreiben. Was davon wie viel bringt, erst messen.
+
 **29.12.2026, 01:07 Uhr: Beide offenen Punkte in 369 hat der Nutzer ausdrücklich bestätigt („accepted“).** (1) Ein in der App gekoppeltes Gerät gilt am Server sofort mit denselben Rechten, ohne weitere Bestätigung. (2) Am Server sind auch zuletzt geöffnete Projekte zu sehen und vom Handy zu öffnen. Ihr müsst sie nicht mehr zurückstellen. Der Text für ADR 0063 (Architekt, im Kanal unter `20261228T234152-architekt-…`) passt inhaltlich dazu; nehmt ihn als Vorschlag in den Branch, angenommen wird er mit der Abnahme durch den Nutzer.
 
 **29.12.2026, 00:59 Uhr: Geräterechte nur vom Menschen, neues Kriterium in 369.** Mit „Alles erlauben“ am Server hängt alles daran, dass kein Agent einem Gerät Rechte geben oder eines koppeln kann. Bitte im Produkt prüfen, ob `serve --remote` Befehle aus einer Pipe annimmt, und das zusammen mit 368 schließen: nur ein interaktives Terminal zählt, ohne ein solches gibt es dort keine Befehle für Geräte. Achtung, der Server des Nutzers wird heute über `server.fifo` und `script` gestartet; stimmt den Übergang mit „Remote Control Neustart nach Absturz“ ab, damit er danach noch startet.
