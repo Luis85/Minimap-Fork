@@ -12,19 +12,25 @@ Gehört zu 430, vor dem Merge von #372.
 
 ## Abnahmekriterien
 
-- [ ] Wartet der Agent nicht mehr, geht seine Session mit der Antwort weiter, ohne dass der Nutzer noch etwas tut.
+- [x] Wartet der Agent nicht mehr, geht seine Session mit der Antwort weiter, ohne dass der Nutzer noch etwas tut.
   - Prüfung: critical · Test über alle Anbieter mit nativen Chats, E2E mit Fake-Agent
-- [ ] Wartet er noch, kommt die Antwort genau einmal an. Es entsteht kein zweiter Lauf.
+  - Beleg: test · tests/unit/main/ipc/plugins/interactions/phone-answers.test.ts (Claude, Codex, Gemini, Ollama), tests/e2e/jobs/18-vom-handy-weiterarbeiten/frage-am-handy-beantworten.e2e.mjs; offen: Nutzer am iPhone
+- [x] Wartet er noch, kommt die Antwort genau einmal an. Es entsteht kein zweiter Lauf.
   - Prüfung: critical · Test mit beiden Reihenfolgen
-- [ ] Arbeitet der Agent gerade an etwas anderem, reiht sich die Antwort ein wie eine Nachricht.
+  - Beleg: test · tests/unit/main/ipc/plugins/interactions/phone-answers.test.ts (beide Reihenfolgen, dazu abgeholt ohne Bestätigung)
+- [x] Arbeitet der Agent gerade an etwas anderem, reiht sich die Antwort ein wie eine Nachricht.
   - Prüfung: standard · Test
-- [ ] Lässt sich die Session nicht fortsetzen, bleibt die Antwort gesichert, und der Nutzer sieht den Grund.
+  - Beleg: test · tests/unit/main/ipc/plugins/interactions/phone-answers.test.ts
+- [x] Lässt sich die Session nicht fortsetzen, bleibt die Antwort gesichert, und der Nutzer sieht den Grund.
   - Prüfung: critical · Test
-- [ ] Endet Minimap zwischen Sichern und Zustellen, geht die Antwort nach dem Start weder verloren noch doppelt hinaus.
+  - Beleg: test · tests/unit/main/ipc/plugins/interactions/phone-answers.test.ts; der Grund am Rechner in DecisionsList.test.ts, am Handy in AgentQuestions.test.ts
+- [x] Endet Minimap zwischen Sichern und Zustellen, geht die Antwort nach dem Start weder verloren noch doppelt hinaus.
   - Prüfung: critical · Test mit Neustart
+  - Beleg: test · tests/unit/main/ipc/plugins/interactions/phone-answers.test.ts (Neustart vor und nach dem Hinausgehen)
 
 ## Comments
 
 - 29.12.2026, Umsetzung: angelegt nach den Entscheidungen des Nutzers in 430.
 - 29.12.2026, Projektleitung: Freigegeben. Zusätzlich: Eine Antwort startet nichts in einem gelöschten Chat und nichts in einem Projekt, das geschlossen ist; sie bleibt dann gesichert, mit Grund. Die weitergehende Session hat dieselben Rechte wie vorher, nie mehr. Das gehört in die Prüfung der Cloud.
 - 29.12.2026, Projektleitung: Aus dem Kanal übernommen (Architekt, Leitung). Der Hinweis enthält weiter nur den Verweis auf die Frage und eine feste Kennung je Antwort, so gibt es höchstens einen Lauf. Geprüft wird beim Annehmen und beim Zustellen: Das Gerät löst nur aus, was es selbst dürfte. Vor dem Start: Chat besteht und wird nicht gelöscht, Projekt offen, kein anderer Lauf; sonst steht sichtbar „noch nicht zugestellt“ da. Eine Antwort ist Inhalt, keine Freigabe. Aus `deliveryGrant`, heute eine Erlaubnis für ein Ereignis, wird eine dauerhafte Regel; das Ja des Nutzers bitte mit Wortlaut in `agent-harness/13` nachtragen.
+- 29.12.2026, Umsetzung: Gebaut. Eine Antwort beginnt höchstens einen Lauf: Ihre Kennung steht fest, bevor etwas hinausgeht. Sie wartet mit sichtbarem Grund, wenn der Chat oder sein Ordner belegt ist, das Projekt zu ist, Remote Control ruht, der Autopilot an dem Pull Request arbeitet oder das Gerät sein Recht verlor. **Grenze:** Ein beendeter Chat mit einem unbeaufsichtigten Profil geht nur lesend weiter, wie bei jeder Nachricht ohne anwesenden Nutzer.
