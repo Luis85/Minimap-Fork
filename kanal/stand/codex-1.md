@@ -1,1 +1,1 @@
-(2026-12-29 13:27 UTC) 2dbc33a29b mit Abmeldung geliefert. Zweiter Nachtrag 347510be6e in Prüfung: Kennung der Rückfrage (erst rot), Hinweis zum blockierten Erweiterungsneustart, Dialog bei Erholung über AbortSignal schließen. Danach agenten-zugriff/79.
+(2026-12-29 13:36 UTC) 347510be6e mit Nr. 2–4 geliefert. agenten-zugriff/79 in Prüfung auf 10633bdd82 einschließlich d3aeeb93c0. Echte Freigabe am ursprünglichen Ziel, ohne stille Prüfung keine Leseantwort. Rückmeldung zu Aufrufen mit Wirkung im Ticket.
