@@ -1,19 +1,22 @@
 /** Feedback bleibt im Profil. Alle Fenster ändern eine einzelne Fassung auf demselben Speicher (release/08). */
 import { randomUUID } from 'node:crypto'
-import type {
-  FeedbackDraft,
-  FeedbackDraftFailure,
-  FeedbackEdit,
-  FeedbackRef,
-  FeedbackSummary
-} from '../../shared/feedback'
-import type { FeedbackDraftStore } from '../ports/feedback-drafts'
+import {
+  nextFeedbackStatus,
+  type FeedbackDraft,
+  type FeedbackDraftFailure,
+  type FeedbackEdit,
+  type FeedbackRef,
+  type FeedbackSummary,
+  type FeedbackTransition
+} from '../../../shared/feedback'
+import type { FeedbackDraftStore } from '../../ports/feedback-drafts'
 
 type Reply<T> = { value: T } | { reason: FeedbackDraftFailure }
 type DraftReply = Reply<FeedbackDraft>
 type Change = (draft: FeedbackDraft) => DraftReply
 
-function failure(reason: 'unavailable' | 'corrupt'): { reason: FeedbackDraftFailure } {
+function failure(reason: 'unavailable' | 'corrupt' | 'unsupported-version'): { reason: FeedbackDraftFailure } {
+  if (reason === 'unsupported-version') return { reason: 'feedback-newer' }
   return { reason: reason === 'corrupt' ? 'feedback-corrupt' : 'feedback-storage' }
 }
 
@@ -44,7 +47,7 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
       reply = apply(drafts)
       return 'value' in reply ? { drafts } : undefined
     })
-    if (result === 'unavailable' || result === 'corrupt') return failure(result)
+    if (result !== 'saved' && result !== 'unchanged') return failure(result)
     return reply
   }
 
@@ -93,11 +96,11 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
   }
 
   /** Der Versand belegt einen Entwurf. Nur ein belegter Entwurf kann einen Ausgang erhalten. */
-  function transition(ref: FeedbackRef, status: FeedbackDraft['status']): DraftReply {
-    const from = status.kind === 'unclear' ? 'draft' : 'unclear'
-    return revise(ref, (row) =>
-      row.status.kind === from ? { value: { ...row, status } } : { reason: 'feedback-locked' }
-    )
+  function transition(ref: FeedbackRef, change: FeedbackTransition): DraftReply {
+    return revise(ref, (row) => {
+      const status = nextFeedbackStatus(row.status, change)
+      return status ? { value: { ...row, status } } : { reason: 'feedback-locked' }
+    })
   }
   return { list, read, save, remove, transition }
 }

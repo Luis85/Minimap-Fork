@@ -21,8 +21,8 @@ import { folderKey, pathPlatformFor } from '@src/shared/path-containment'
 import { asObject } from '@src/shared/util/as-object'
 import { sid } from '@tests/fakes/session-id'
 import { contentIn } from '@tests/fakes/app-data'
-import { createFeedbackDrafts } from '@src/main/feedback/drafts'
-import { fields, valueOf } from '../../feedback/feedback.testutil'
+import { createFeedbackDrafts } from '@src/main/agent-api/feedback/drafts'
+import { fields, valueOf } from '../../agent-api/feedback/feedback.testutil'
 
 const platform = pathPlatformFor(process.platform)
 const sha = (text: string) => createHash('sha256').update(text).digest('hex')

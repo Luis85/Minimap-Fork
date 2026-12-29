@@ -2,7 +2,8 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import * as v from 'valibot'
 import { expect, it } from 'vitest'
-import { createFeedbackDrafts } from '@src/main/feedback/drafts'
+import { jsonFeedbackDrafts } from '@src/main/adapters/app-data/feedback-profile'
+import { createFeedbackDrafts } from '@src/main/agent-api/feedback/drafts'
 import { feedbackEdit, refOf } from '@src/shared/feedback'
 import { feedbackProfile, fields, issue, post, valueOf } from './feedback.testutil'
 
@@ -50,7 +51,7 @@ it('behält nach Neustart den offenen Versuch und später den Link, ohne das Kon
   expect(second.save({ ref: refOf(sent), fields })).toEqual({ reason: 'feedback-locked' })
   expect(start().read(draft.id)).toEqual({ value: sent })
   active.clear()
-  const done = valueOf(second.transition(sent, { kind: 'published', post, issue }))
+  const done = valueOf(second.transition(sent, { kind: 'published', issue }))
   expect(start().read(done.id)).toEqual({ value: done })
   expect(first.save({ ref: refOf(done), fields })).toEqual({ reason: 'feedback-locked' })
   expect(first.transition(done, { kind: 'unclear', post })).toEqual({ reason: 'feedback-locked' })
@@ -72,11 +73,11 @@ it.each([
   ['{"version":2,"drafts":[]}', 'feedback-newer'],
   ['{"version":1,"drafts":[{}]}', 'feedback-corrupt']
 ])('benennt den Grund und lässt den Bestand stehen (Fall %#)', (raw, reason) => {
-    const { path, first } = windows()
-    writeFileSync(path, raw)
-    expect(first.list()).toEqual({ reason })
-    expect(first.save({ fields })).toEqual({ reason })
-    expect(readFileSync(path, 'utf8')).toBe(raw)
+  const { path, first } = windows()
+  writeFileSync(path, raw)
+  expect(first.list()).toEqual({ reason })
+  expect(first.save({ fields })).toEqual({ reason })
+  expect(readFileSync(path, 'utf8')).toBe(raw)
 })
 
 it('der Beleg enthält auch bei einer verspäteten Antwort den Wortlaut der bestätigten Vorschau', () => {
@@ -108,4 +109,33 @@ it('verweigert mehrdeutige IDs und den falschen Link aus einer veränderten Prof
     expect(first.remove(draft)).toEqual({ reason: 'feedback-corrupt' })
     expect(readFileSync(path, 'utf8')).toBe(raw)
   }
+})
+
+it('trennt Profile und speichert einen abweichenden bestätigten Autor nur beim Beleg', () => {
+  const { first, start } = windows()
+  const other = windows().first
+  const draft = valueOf(first.save({ fields }))
+  const sent = valueOf(first.transition(draft, { kind: 'unclear', post }))
+  const postedBy = { id: 9, login: 'Lin' }
+  const done = valueOf(first.transition(sent, { kind: 'published', issue, postedBy }))
+  expect(valueOf(start().read(done.id)).status).toEqual({ kind: 'published', post, issue, postedBy })
+  expect(other.read(done.id)).toEqual({ reason: 'feedback-missing' })
+  expect(other.list()).toEqual({ value: [] })
+  expect(valueOf(first.list())[0]).not.toHaveProperty('postedBy')
+})
+
+it('bestätigt eine Änderung erst nach dem Schreiben und verwechselt Lesefehler nicht mit einem leeren Profil', () => {
+  const refused = { ok: false, reason: 'io' } as const
+  const changed: unknown[] = []
+  const store = jsonFeedbackDrafts({
+    read: () => refused,
+    update: (_file, apply) => {
+      changed.push(apply(undefined))
+      return refused
+    }
+  })
+  const drafts = createFeedbackDrafts(store, new Set())
+  expect(drafts.list()).toEqual({ reason: 'feedback-storage' })
+  expect(drafts.save({ fields })).toEqual({ reason: 'feedback-storage' })
+  expect(changed).toEqual([{ drafts: [expect.objectContaining({ fields })] }])
 })

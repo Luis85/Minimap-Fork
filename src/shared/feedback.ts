@@ -42,14 +42,33 @@ export type FeedbackFields = v.InferOutput<typeof feedbackFields>
 export const feedbackEdit = v.strictObject({ ref: v.optional(feedbackRef), fields: feedbackFields })
 export type FeedbackEdit = v.InferOutput<typeof feedbackEdit>
 
-const updatedAt = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+const updatedAt = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(8_640_000_000_000_000))
 const status = v.variant('kind', [
   v.strictObject({ kind: v.literal('draft') }),
   v.strictObject({ kind: v.literal('unclear'), post: feedbackPost }),
-  v.strictObject({ kind: v.literal('published'), post: feedbackPost, issue: feedbackIssue })
+  v.strictObject({
+    kind: v.literal('published'),
+    post: feedbackPost,
+    issue: feedbackIssue,
+    postedBy: v.optional(feedbackAccount)
+  })
 ])
 export const feedbackDraft = v.strictObject({ ...feedbackRef.entries, updatedAt, fields: feedbackFields, status })
 export type FeedbackDraft = v.InferOutput<typeof feedbackDraft>
+
+type Status = FeedbackDraft['status']
+export type FeedbackTransition =
+  | Exclude<Status, { kind: 'published' }>
+  | { kind: 'published'; issue: FeedbackIssue; postedBy?: FeedbackAccount }
+
+/** Nur eine offene Veröffentlichung hat einen Ausgang. Ihr Beleg bewahrt die bestätigte Vorschau. */
+export function nextFeedbackStatus(current: Status, change: FeedbackTransition): Status | undefined {
+  if (change.kind === 'unclear') return current.kind === 'draft' ? change : undefined
+  if (current.kind !== 'unclear') return
+  if (change.kind === 'draft') return change
+  const { issue, postedBy } = change
+  return { kind: 'published', post: current.post, issue, ...(postedBy && { postedBy }) }
+}
 
 /** Die Liste überträgt weder die Beschreibungen noch die Konten aller früheren Rückmeldungen. */
 export const feedbackSummary = v.strictObject({
@@ -63,6 +82,7 @@ export type FeedbackSummary = v.InferOutput<typeof feedbackSummary>
 export const FEEDBACK_DRAFT_FAILURES = [
   'feedback-storage',
   'feedback-corrupt',
+  'feedback-newer',
   'feedback-changed',
   'feedback-missing',
   'feedback-locked',
