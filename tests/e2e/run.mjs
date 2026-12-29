@@ -438,7 +438,7 @@ await runStage('latenz', (root, env) => {
 })
 
 // Messung der Leistung am Handy (remote-control/363), nur mit `--stage=leistung`: Plattform wie in der ersten Stufe,
-// das große Testprojekt legt die Messung selbst an (tests/e2e/messen/leistung/testprojekt.mjs).
+// das große Testprojekt legt die Messung selbst an (tests/e2e/messen/leistung-testprojekt.mjs).
 await runStage('leistung', async (root) => {
   await seedFixtures(root)
   return undefined

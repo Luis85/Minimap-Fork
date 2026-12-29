@@ -7,22 +7,30 @@ import { execFileSync } from 'node:child_process'
 import { writeFile } from 'node:fs/promises'
 import { cpus, totalmem } from 'node:os'
 import { join } from 'node:path'
-import { measureWays, missingParts, performanceReport, reportText } from '../../../../scripts/lib/e2e-leistung.mjs'
-import { projectName } from '../../fixtures/fixtures.mjs'
+import { measureWays, missingParts, performanceReport, reportText } from '../../../scripts/lib/e2e-leistung.mjs'
+import { projectName } from '../fixtures/fixtures.mjs'
 import {
   allowStarts,
   connectPhone,
   environment,
   shareComputer
-} from '../../jobs/18-vom-handy-weiterarbeiten/ausgangslage.mjs'
-import { host } from '../../support/driver.mjs'
-import { foreignCall } from '../../support/foreign-agent.mjs'
-import { byRole, e2eRoot, expect, inPage, test } from '../../support/harness.mjs'
-import { freePort } from '../../support/mcp-endpoint.mjs'
-import { nordlicht } from '../../support/nordlicht.mjs'
-import { project } from '../../support/shared.mjs'
-import { setSettings } from '../../support/start-state.mjs'
-import { firstPull, keepChatsWorking, lastMessage, longChat, pullText, size, writeProject } from './testprojekt.mjs'
+} from '../jobs/18-vom-handy-weiterarbeiten/ausgangslage.mjs'
+import { host } from '../support/driver.mjs'
+import { foreignCall } from '../support/foreign-agent.mjs'
+import { byRole, e2eRoot, expect, inPage, test } from '../support/harness.mjs'
+import { freePort } from '../support/mcp-endpoint.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
+import { project } from '../support/shared.mjs'
+import { setSettings } from '../support/start-state.mjs'
+import {
+  firstPull,
+  keepChatsWorking,
+  lastMessage,
+  longChat,
+  pullText,
+  size,
+  writeProject
+} from './leistung-testprojekt.mjs'
 
 const out = process.env.MINIMAP_LEISTUNG_OUT ?? join(process.env.MINIMAP_E2E_ARTIFACTS ?? e2eRoot, 'leistung')
 /** Wie oft jeder Weg je Abschnitt gemessen wird. */
@@ -52,7 +60,7 @@ async function recorder() {
 /**
  * Die Wege; jeder beginnt, wo der vorige endete, und reihum schließt sich der Kreis bei den Projekten.
  * @param {import('@playwright/test').Page} page
- * @returns {import('../../../../scripts/lib/e2e-leistung.mjs').Way[]}
+ * @returns {import('../../../scripts/lib/e2e-leistung.mjs').Way[]}
  */
 function waysOn(page) {
   const tab = (/** @type {string} */ name) =>

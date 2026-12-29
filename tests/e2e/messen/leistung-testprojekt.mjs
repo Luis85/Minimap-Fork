@@ -3,8 +3,8 @@
 import { execFileSync } from 'node:child_process'
 import { appendFile, mkdir, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { e2eRoot } from '../../support/harness.mjs'
-import { project } from '../../support/shared.mjs'
+import { e2eRoot } from '../support/harness.mjs'
+import { project } from '../support/shared.mjs'
 
 /** So groß ist es; steht im Ergebnis. 110 Chats hatte der Rechner, an dem 350 gemessen wurde. */
 export const size = {
@@ -104,16 +104,21 @@ async function writePulls() {
   return branches
 }
 
-/** @param {readonly string[]} args */
+/**
+ * Gibt die Ausgabe ohne Zeilenende zurück.
+ * @param {readonly string[]} args
+ */
 function git(...args) {
   const nobody = { GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' }
   const date = new Date(began).toISOString()
   const own = ['-c', 'user.name=E2E', '-c', 'user.email=e2e@example.invalid', '-c', 'core.hooksPath=/dev/null']
-  execFileSync('git', [...own, ...args], {
+  const output = execFileSync('git', [...own, ...args], {
     cwd: project,
-    stdio: 'ignore',
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
     env: { ...process.env, ...nobody, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date }
   })
+  return output.trim()
 }
 
 /** Schreibt alles in das leere Testprofil, solange die App geschlossen ist. */
@@ -123,7 +128,9 @@ export async function writeProject() {
   git('init', '-q', '-b', 'main')
   git('add', '-A')
   git('commit', '-q', '-m', 'Testprojekt')
-  for (const branch of branches) git('branch', branch)
+  // Ein eigener Commit je Branch: Ohne ihn gölte die Arbeit als schon in `main` und damit als erledigt.
+  for (const branch of branches)
+    git('branch', branch, git('commit-tree', 'HEAD^{tree}', '-p', 'HEAD', '-m', `Arbeit an ${branch}`))
 }
 
 /** Lässt mehrere Chats arbeiten: Jeder schreibt viermal je Sekunde eine Zeile, wie Claude Code. Der Rückgabewert hält sie an. */

@@ -22,7 +22,7 @@ const specs = {
   // Messung der Eingabe-Latenz, nur auf Verlangen (terminal/62).
   latenz: /[\\/]e2e[\\/]messen[\\/][^\\/]+\.e2e\.mjs$/,
   // Messung der Leistung am Handy, nur auf Verlangen (remote-control/363).
-  leistung: /[\\/]e2e[\\/]messen[\\/]leistung[\\/][^\\/]+\.e2e\.mjs$/
+  leistung: /[\\/]e2e[\\/]messen[\\/]leistung\.e2e\.mjs$/
 }[stage]
 if (!specs) throw new Error(`Unbekannte Stufe: ${stage}`)
 // MINIMAP_E2E_GREP: nur Fälle, deren Titel den Text enthält, etwa um einen Fall oft zu wiederholen.
