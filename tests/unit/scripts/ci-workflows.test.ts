@@ -102,9 +102,9 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
     expect(runList(e2e, 'browser')).toEqual(['npm run test:web'])
   })
 
-  it('wird nicht aufgerufen: pakete.yml ruft die Stränge je System selbst auf (release-workflow/07)', () => {
+  it('läuft vor dem Release-Entwurf auch als aufgerufener Workflow', () => {
     const on = v.parse(v.object({ on: v.record(v.string(), v.unknown()) }), raw('electron-e2e.yml')).on
-    expect(Object.keys(on)).toEqual(['pull_request', 'schedule', 'workflow_dispatch'])
+    expect(Object.keys(on)).toEqual(['workflow_call', 'pull_request', 'schedule', 'workflow_dispatch'])
   })
 
   it('startet von Hand nur Linux, wenn niemand alle Systeme wählt', () => {
