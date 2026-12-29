@@ -106,7 +106,7 @@ it('schützt den neuen Bestand vor Bestätigungen aus zwei Fenstern und vor Wied
   const a = prepare()
   const b = prepare()
   expect(a.restart()).toBe('saved')
-  const valid = '{"drafts":[],"ambiguous":[]}'
+  const valid = '{"version":1,"drafts":[]}'
   writeFileSync(path, valid)
   expect(b.restart()).toBe('changed')
   expect(readFileSync(path, 'utf8')).toBe(valid)

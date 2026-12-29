@@ -9,8 +9,6 @@ export type FeedbackRestart =
 export type FeedbackDraftStore = AtomicStore<
   {
     drafts: FeedbackDraft[]
-    /** Offene Versuche, zu denen auch ein gelöschter Beleg passen könnte. */
-    ambiguous?: string[]
   },
   'unsupported-version'
 > & {

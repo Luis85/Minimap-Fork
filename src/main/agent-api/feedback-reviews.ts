@@ -1,4 +1,4 @@
-/** Eine Suche kann den Nutzer vor die Wahl stellen. Die Antwort gilt nur für dieselben erneut geprüften Links. */
+/** Eine Suche zeigt nur Links. Erst die Wahl im selben Fenster und eine erneute Suche ändern den Entwurf. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import type { ConnectionId } from '../../shared/brands'
@@ -7,33 +7,46 @@ import {
   validFeedbackTime,
   type FeedbackCandidate,
   type FeedbackDecision,
-  type FeedbackDraft,
   type FeedbackIssue,
   type FeedbackRef,
   type FeedbackReview
 } from '../../shared/feedback'
-import type { FeedbackChecked, FeedbackFailure } from '../ports/feedback-github'
+import type { FeedbackChecked } from '../ports/feedback-github'
 
 export type FeedbackLookup = FeedbackRef & { decision?: FeedbackDecision }
-type Selection = { review: FeedbackReview; fingerprint: string | undefined; checkedUntil: number | undefined }
+type Found = Exclude<FeedbackChecked, { reason: string }>
+type Selection = { review: FeedbackReview; fingerprint: string }
 type Request = FeedbackRef & { selection?: Selection }
-type Refusal = { reason: FeedbackFailure | 'feedback-wait' | 'feedback-changed' | 'expired' }
-type Action = Refusal | { issue: FeedbackIssue; manual: boolean } | { release: true } | { review: FeedbackReview }
+type Refusal = { reason: 'feedback-check-clock' | 'feedback-wait' | 'feedback-changed' | 'expired' }
+type Action = Refusal | { issue: FeedbackIssue } | { release: true } | { review: FeedbackReview }
 export type ReviewRequest = {
   current: () => boolean
-  decide: (answer: FeedbackChecked, unique: boolean, attemptedAt: number) => Action
+  decide: (answer: Found, assigned: ReadonlySet<number>, attemptedAt: number) => Action
 }
 
-function permission(attemptedAt: number, checkedAt: number | undefined, previous = attemptedAt) {
-  if (checkedAt === undefined || !validFeedbackTime(checkedAt) || checkedAt < Math.max(attemptedAt, previous))
-    return { canRelease: false, timeUnknown: true }
+function offer(answer: Found, assigned: ReadonlySet<number>, attemptedAt: number): Selection {
+  const { checkedAt, candidates, fingerprint } = answer
+  const timeUnknown = checkedAt === undefined || !validFeedbackTime(checkedAt) || checkedAt < attemptedAt
   // Date liefert nur Sekunden. Bei genau zehn Minuten kann noch ein Sekundenbruchteil fehlen.
-  return { canRelease: checkedAt - attemptedAt > 600_000, timeUnknown: false }
+  const canRelease = !timeUnknown && checkedAt - attemptedAt > 600_000
+  return {
+    fingerprint,
+    review: {
+      token: randomUUID(),
+      candidates: candidates.map((hit) => ({ ...hit, assigned: assigned.has(hit.number) })),
+      canRelease,
+      timeUnknown
+    }
+  }
 }
 
 function refusalToRelease(review: FeedbackReview): Refusal | undefined {
   if (review.timeUnknown) return { reason: 'feedback-check-clock' }
   return review.canRelease ? undefined : { reason: 'feedback-wait' }
+}
+
+function eligible(item: FeedbackCandidate, number: number) {
+  return item.number === number && item.own && !item.assigned
 }
 
 function verify(request: Request | undefined, input: FeedbackLookup): Refusal | undefined {
@@ -43,7 +56,7 @@ function verify(request: Request | undefined, input: FeedbackLookup): Refusal | 
   const offered = request.selection?.review
   if (!offered || offered.token !== decision.token) return { reason: 'expired' }
   if (decision.kind === 'none') return refusalToRelease(offered)
-  if (!offered.candidates.some((item) => item.number === decision.number && item.own)) return { reason: 'expired' }
+  if (!offered.candidates.some((item) => eligible(item, decision.number))) return { reason: 'expired' }
   return
 }
 
@@ -52,33 +65,10 @@ function confirm(choice: FeedbackDecision, prior: Selection, current: Selection)
   // Auch bei unveränderten Links können der Text und damit die Zuordnung inzwischen anders sein.
   if (prior.fingerprint !== current.fingerprint || !isDeepStrictEqual(prior.review.candidates, candidates))
     return { reason: 'feedback-changed' }
-  if (choice.kind === 'mine') {
-    const found = candidates.find((item) => item.own && item.number === choice.number)
-    if (!found) return { reason: 'feedback-changed' }
-    return { issue: { number: found.number, url: found.url }, manual: true }
-  }
-  return refusalToRelease(current.review) ?? { release: true }
-}
-
-function choose(
-  answer: FeedbackChecked,
-  unique: boolean,
-  attemptedAt: number,
-  previous: Selection | undefined,
-  choice: FeedbackDecision | undefined
-): Action | Selection {
-  if ('reason' in answer && !('candidates' in answer)) return answer
-  const match = 'value' in answer ? answer.value : null
-  const time = permission(attemptedAt, answer.checkedAt, choice && previous?.checkedUntil)
-  if (match && unique && !time.timeUnknown && !choice) return { issue: match, manual: false }
-  const candidates: FeedbackCandidate[] =
-    'candidates' in answer ? answer.candidates : match ? [{ ...match, own: true }] : []
-  const fingerprint = 'candidates' in answer ? answer.fingerprint : undefined
-  const checkedUntil = answer.checkedUntil ?? answer.checkedAt
-  const current = { fingerprint, checkedUntil, review: { token: randomUUID(), candidates, ...time } }
-  if (choice && previous) return confirm(choice, previous, current)
-  if (candidates.length) return current
-  return refusalToRelease(current.review) ?? { release: true }
+  if (choice.kind === 'none') return refusalToRelease(current.review) ?? { release: true }
+  const found = candidates.find((item) => eligible(item, choice.number))
+  if (!found) return { reason: 'feedback-changed' }
+  return { issue: { number: found.number, url: found.url } }
 }
 
 /** Beim Schließen oder bei einer neuen Suche wird auch eine noch ausstehende Bestätigung ungültig. */
@@ -91,16 +81,16 @@ export function createFeedbackReviews() {
     const request: Request = refOf(input)
     pending.set(window, request)
     const current = () => pending.get(window) === request
-    function decide(answer: FeedbackChecked, unique: boolean, attemptedAt: number): Action {
+    function decide(answer: Found, assigned: ReadonlySet<number>, attemptedAt: number): Action {
       if (!current()) return { reason: 'expired' }
-      const action = choose(answer, unique, attemptedAt, previous?.selection, input.decision)
-      if (!('fingerprint' in action)) return action
-      request.selection = action
-      return { review: structuredClone(action.review) }
+      const result = offer(answer, assigned, attemptedAt)
+      if (input.decision && previous?.selection) return confirm(input.decision, previous.selection, result)
+      request.selection = result
+      return { review: structuredClone(result.review) }
     }
     return { current, decide }
   }
-  function remove(id: FeedbackDraft['id']) {
+  function remove(id: string) {
     for (const [window, request] of pending) if (request.id === id) pending.delete(window)
   }
   return { begin, remove, forget: (window: ConnectionId) => pending.delete(window), clear: () => pending.clear() }

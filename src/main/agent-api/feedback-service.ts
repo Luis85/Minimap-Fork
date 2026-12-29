@@ -210,9 +210,7 @@ export function createFeedbackService({ store, github, text }: Parts) {
     // Während der Kontoabfrage darf ein Fensterschluss die Zustimmung noch zurücknehmen.
     const request = { ...refOf(preview), token: preview.token }
     previews.set(window, request)
-    // Ein inzwischen entfernter Beleg könnte neuer sein als die verzögerte Antwort der Kontoabfrage.
-    const before = drafts.removedReceipts()
-    const valid = () => !signal?.aborted && previews.get(window) === request && before === drafts.removedReceipts()
+    const valid = () => !signal?.aborted && previews.get(window) === request
     active.add(preview.id)
     sending++
     try {
@@ -224,28 +222,12 @@ export function createFeedbackService({ store, github, text }: Parts) {
     }
   }
 
-  /** Ein bereits gesicherter oder noch ungesicherter Link gehört nur einem Entwurf. */
-  function unique(attempt: FeedbackDraft, issue: FeedbackIssue, confirmed = false): Reply<boolean> {
-    for (const [id, known] of unsaved) {
-      if (id !== attempt.id && known.receipt.issue.number === issue.number) return { value: false }
-    }
-    return drafts.uniqueMatch(attempt, issue.number, confirmed)
-  }
-
   function applySearch(attempt: FeedbackDraft, action: ReturnType<ReviewRequest['decide']>): Outcome {
     if ('reason' in action) return action
     if ('review' in action) return { value: { draft: attempt, review: action.review } }
-    if ('issue' in action) {
-      // GitHub kann das Issue schon zeigen, bevor ein anderer POST seinen Beleg liefert.
-      // Erst dieser Beleg entscheidet, welchem Entwurf die Nummer gehört.
-      if (sending) return { reason: 'feedback-busy' }
-      if (action.manual) {
-        const allowed = unique(attempt, action.issue, true)
-        if ('reason' in allowed) return allowed
-        if (!allowed.value) return { reason: 'ambiguous' }
-      }
-      return published(attempt, { issue: action.issue })
-    }
+    // Ein anderer POST kann das Issue schon angelegt haben, während sein Beleg noch unterwegs ist.
+    if (sending) return { reason: 'feedback-busy' }
+    if ('issue' in action) return published(attempt, { issue: action.issue })
     const restored = drafts.transition(attempt, { kind: 'draft' })
     return 'reason' in restored ? restored : { value: { draft: restored.value } }
   }
@@ -253,19 +235,16 @@ export function createFeedbackService({ store, github, text }: Parts) {
   async function lookup(attempt: FeedbackDraft, search: ReviewRequest, signal?: AbortSignal): Promise<Outcome> {
     if (attempt.status.kind !== 'unclear') return { reason: 'feedback-locked' }
     const { post, attemptedAt } = attempt.status
-    const before = drafts.removedReceipts()
-    const inFlight = sending
     active.add(attempt.id)
     try {
       const found = await github.find(post, attemptedAt, signal)
       if (signal?.aborted) return { reason: 'unclear' }
       if (!search.current()) return { reason: 'expired' }
-      if (before !== drafts.removedReceipts()) return { reason: 'ambiguous' }
-      // Ein neu begonnener Versand kann die laufende Suche schon beeinflussen, noch bevor sein Beleg vorliegt.
-      if (sending > inFlight) return { reason: 'feedback-busy' }
-      const single = 'value' in found && found.value ? unique(attempt, found.value) : { value: false }
-      if ('reason' in single) return single
-      return applySearch(attempt, search.decide(found, single.value, attemptedAt))
+      if ('reason' in found) return found
+      const assigned = drafts.assigned(attempt)
+      if ('reason' in assigned) return assigned
+      for (const { receipt } of unsaved.values()) assigned.value.add(receipt.issue.number)
+      return applySearch(attempt, search.decide(found, assigned.value, attemptedAt))
     } catch {
       return { reason: 'unavailable' }
     } finally {

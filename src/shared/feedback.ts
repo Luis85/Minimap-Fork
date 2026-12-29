@@ -70,7 +70,7 @@ export const feedbackDraft = v.strictObject({ ...feedbackRef.entries, updatedAt,
 export type FeedbackDraft = v.InferOutput<typeof feedbackDraft>
 
 /** Nur eigene Issues ohne schon vorhandenen Beleg darf das Fenster zur Zuordnung anbieten. */
-export type FeedbackCandidate = FeedbackIssue & { own: boolean; exact: boolean; assigned: boolean }
+export type FeedbackCandidate = FeedbackIssue & { own: boolean; exact: boolean; assigned: boolean; login?: string }
 export type FeedbackReview = {
   token: string
   candidates: FeedbackCandidate[]
