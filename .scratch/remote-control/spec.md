@@ -9,6 +9,7 @@ Der heutige Stand (Kopplung, HTTPS, Rechte, bedienbare Sessions) steht in [docs/
 
 ## Pläne
 
+- [User Feedback](specs/user-feedback.md) · [Clickdummy](prototype/user-feedback/README.md) für den Weg vom Feedback-Chat zum öffentlichen GitHub-Issue.
 - [Backlog](specs/backlog.md) (Entwurf): Feature-Backlog, Planung und Arbeitsstände auf Basis lokaler Markdown-Dateien.
 - [Ausbau](specs/ausbau.md): alle laufenden Sessions, Pull Requests mit Details, native Sessions starten, bessere Ansicht für Sessions, die nur lesbar sind.
 - [Vom Chat zum PR-Stack](specs/pr-stack.md) · [Clickdummy](prototype/pr-stack/README.md) · #385
@@ -21,6 +22,12 @@ Der heutige Stand (Kopplung, HTTPS, Rechte, bedienbare Sessions) steht in [docs/
 4. Vom aktuellen Chat oder PR aus muss jederzeit nachvollziehbar sein, wie der Gedanke vom ersten Chat aus entstanden ist. Das gilt auch bei verschobener Karte und im geöffneten Zettel.
 
 Quelle für 1–4 ist die Designrunde mit dem Nutzer zu #385. Querverweise und die Anordnung der Zettel sind Vorschläge zur Erprobung.
+
+## UI-Bibliothek für Remote Control
+
+Entscheidung vom 26.12.2026 für [#386](https://github.com/MichaelKayos/Minimap/pull/386). Der mobile Client und der Clickdummy des Zielbilds verwenden [Nuxt UI für Vue](https://ui.nuxt.com/docs/getting-started/installation/vue) (`@nuxt/ui`). Der Styleguide beschreibt das gemeinsame Theme. Das Design-System zeigt, wie die Komponenten für Remote Control eingesetzt und bei Bedarf ergänzt werden.
+
+Die Integration bleibt auf die Handyseite mit ihrem [eigenen Vite-Build](../../vite.config.phone.ts) und ihren Clickdummy begrenzt. Für die [Desktop-Komponentenbibliothek](../oberflaechen-architektur/specs/komponenten-bibliothek.md) gilt weiterhin Entscheidung 9.
 
 ## Abgrenzung
 
