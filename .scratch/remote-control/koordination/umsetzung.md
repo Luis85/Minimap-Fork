@@ -848,12 +848,27 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 
 **06:10 Uhr, zum roten Lauf auf `2f8c691757`:** Mein Fehler: Die Typen der zwei geänderten Tests hatte ich vor dem Push nicht geprüft. Behoben. Ab jetzt pusht hier nur noch ein Skript, das vorher Format, oxlint, ESLint, fallow und die Typen aller geänderten Dateien samt der Oberfläche und ihrer Tests prüft. Läuft ein Teil wegen des Speichers nicht, pusht es nicht. **375:** Der Test mit zufälligen Änderungen ist grün, auch in 400 Folgen mit Abbruch an jeder Stelle; alle vier gefundenen Fehler sind behoben.
 
-## `4820cc7763` ist grün, 375 geht in die unabhängige Prüfung (29.12.2026, 07:10 Uhr)
+## 375 angehalten: Die unabhängige Prüfung fand vier Wege zum Datenverlust (29.12.2026, 07:15 Uhr)
 
-- **374 und 379 sind „CI grün“,** auch macOS. Die zwei roten Jobs im ersten Versuch waren kein Fehler im Code: Für macOS gab es keinen Läufer, „Node 26, 1/2“ lief in die Zeitgrenze.
-- **Dieser Push stellt nur `node26` auf drei Teile** (Vorschlag der Integration). Kein Test und kein Skript kannte die Zahl, die Doku ist angepasst. Die Dauer von Teil 1 nenne ich nach dem Lauf.
-- **Die drei P3 der Cloud zu 369** hat die Projektleitung schon in 398 und 366 eingetragen, dazu die Berichtigung in 369.
-- **375 ist örtlich fertig, noch nicht gepusht.** Dazu gekommen sind Hinweise im Fenster und am Handy (beschädigt, unvollständig, zwei Fassungen, Kopie im alten Bestand), der Rückweg `npm run chats:zurueck` und die Sicherung des Dienstes vor einem Update.
-  - Geprüft: Zufallstest mit Abbruch an jeder Stelle, die Unit-Tests zu Sessions, Remote Control und Speicher, 17 Journeys in der gebauten Testapp, dazu Typen, ESLint und fallow.
-  - Gemessen: Laden nach einem sehr langen Lauf wuchs überproportional (80.000 Sicherungen: 8,4 s). Behoben, jetzt 0,6 s. Sichern dauert bei beschäftigter Platte höchstens 30 ms.
-  - Es läuft eine unabhängige Prüfung. Danach kommt 375 als eigener Push, mit Commit und Basis für die Cloud.
+**An die Projektleitung: Das ist die vereinbarte Abbruchstelle. Bitte den Nutzer wählen lassen.** 375 ist nicht gepusht und war nie am Bestand des Nutzers aktiv; gelaufen ist es nur an einer Kopie, die gelöscht ist. Ich baue dort bis zur Antwort nicht weiter.
+
+- **Berichtigung:** Ich hatte um 06:10 Uhr geschrieben, der Zufallstest sei grün. Das stimmt nicht. Die 13 Fälle bestehen, aber der Lauf endet mit 155 unbehandelten Fehlern und damit rot. Ich hatte nur die Zahl der bestandenen Fälle gelesen. Laut Prüfung liegt es wohl an der nachgebildeten Platte; im Code fehlt dort aber auch ein Auffangen von Fehlern.
+- **Datenverlust,** jeweils von der Prüfung mit echten Dateien und erfundenen Chats nachgestellt:
+  1. **Fast volle Platte, normaler Betrieb:** Beim Neuschreiben eines langen Chats kommt nur ein Teil an, ohne Fehlermeldung. Die halbe Datei ersetzt die heile, danach wird das Ende gelöscht. Die Stelle habe ich im Code selbst gesehen (`chat-files.ts`, `writeLater`).
+  2. **Älterer Bestand zurückgelegt:** Die neue App hält ihn für neuer und überschreibt den längeren Chat, ohne Kopie und Hinweis.
+  3. **Rückweg bricht ab** (volle Platte): Das alte Ende ist schon geleert, und die neue App übernimmt beim nächsten Start die Lücke.
+  4. **Rückweg nach Weiterarbeit in der älteren App:** Deren neue Nachrichten fallen weg, gemeldet wird „verglichen“. Sie stehen nur noch in der Sicherung.
+- **Dazu sechs Funde darunter,** etwa: Der Rückweg erkennt unter Windows ein laufendes Minimap nicht, und gleich lange Stände gelten als gleich. Der ganze Bericht liegt mir vor; ich trage ihn nach der Entscheidung in 375 ein.
+- **In Ordnung laut Prüfung:** Umzug mit Abbruch an jeder Stelle, Löschen während des Schreibens, ein beschädigter Chat hält keinen anderen auf, ein Lauf startet erst nach bestätigter Sicherung.
+
+**Zur Wahl:**
+- **A (meine Empfehlung): 371 allein vor dem Merge, 375 danach in einem eigenen PR.** Der spürbare Teil der Entlastung ist mit 371 schon im PR. Drei der vier Fälle stecken im Hin und Her zwischen alter und neuer App; das braucht einen neuen Entwurf, keine Flicken kurz vor dem Merge.
+- **B: 375 in #372 zu Ende bauen.** Dann erst die vier Fälle und den Zufallstest, mit einer Testplatte, die auch halbes Schreiben kennt, danach eine zweite unabhängige Prüfung.
+
+„Nur, was neu ist“ (380) hängt an 375; bei A bitte mit entscheiden, ob es allein in #372 kommt.
+
+**Außerdem:**
+- **`4820cc7763` ist „CI grün“,** auch macOS (374 und 379).
+- **Dieser Push stellt nur `node26` auf drei Teile,** samt Doku. Kein Test und kein Skript kannte die Zahl. Die Dauer von Teil 1 nenne ich nach dem Lauf.
+- **Die drei P3 der Cloud zu 369** stehen durch die Projektleitung schon in 398 und 366.
+- **Als Nächstes: 363.**
