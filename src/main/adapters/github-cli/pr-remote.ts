@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { enrichReviews } from './review-signals'
+import { untilAborted } from '../../../shared/util/until-aborted'
 import { sameRepository } from '../../../shared/pr-platform'
 import { fromPlatform, onlyLocal, type PullRequest, type PrInspection } from '../../../shared/pull-requests'
 import type { PrReply, PrWrite } from '../../ports/pull-request-git'
@@ -171,6 +172,14 @@ export async function loginOf(gh: GitHubCall) {
   const account = await api(gh, 'user')
   return v.is(user, account) ? account.login : undefined
 }
+/** So lange wartet der eine Teil noch auf den anderen. */
+const OTHER_PART_MS = 8_000
+/** Prüfungen und Diskussion: Hängt eins von beiden, kommt das andere trotzdem (remote-control/373). */
+async function eachForItself<A, B>(one: Promise<A>, other: Promise<B>): Promise<[A | undefined, B | undefined]> {
+  await Promise.race([one, other])
+  const late = AbortSignal.timeout(OTHER_PART_MS)
+  return Promise.all([untilAborted(one, late, undefined), untilAborted(other, late, undefined)])
+}
 async function reviewData(
   gh: GitHubCall,
   repository: string,
@@ -180,10 +189,9 @@ async function reviewData(
   const root = 'repos/' + repository + '/'
   const path = root + 'pulls/' + row.number
   const read = (route: string) => api(gh, route)
-  const [login, status, comments, changes] = await Promise.all([
+  const [login, [status, comments], changes] = await Promise.all([
     loginOf(gh),
-    ciState(read, root, row.head.sha),
-    reviewNotes(read, root, row.number, row),
+    eachForItself(ciState(read, root, row.head.sha), reviewNotes(read, root, row.number, row)),
     known ?? remoteDiff(read, path, row)
   ])
   if (!changes || !login || !(comments || status)) return { reason: 'unavailable' }

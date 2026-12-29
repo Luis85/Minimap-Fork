@@ -273,6 +273,24 @@ describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
       value: { ...local, remoteProblem: 'signed-out' }
     })
   })
+  it('zeigt die Prüfungen, auch wenn die Diskussion hängt', async () => {
+    const { pr, gh } = await setup()
+    const complete = gh.getMockImplementation()!
+    gh.mockImplementation((args) => (args[3]?.includes('/comments') ? new Promise(() => {}) : complete(args)))
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+      const limit = new AbortController()
+      setTimeout(() => limit.abort(), 50)
+      return limit.signal
+    })
+    try {
+      const answer = await createGitHubClient(gh).inspect(repository, pr, {})
+      expect(answer).toMatchObject({ value: { runs: [{ name: 'CI' }], remoteProblem: 'unavailable' } })
+      expect(answer).not.toHaveProperty('value.messages')
+      expect(answer).not.toHaveProperty('value.checksPassed')
+    } finally {
+      timeout.mockRestore()
+    }
+  })
   it('unterscheidet offline und nicht angemeldet', async () => {
     const { git, pr, gh } = await setup()
     gh.mockImplementation(async (args) => (args[0] === 'auth' ? true : undefined))

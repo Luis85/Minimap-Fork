@@ -291,6 +291,19 @@ describe('Pull Request', () => {
     expect(page.get('[role="tabpanel"]').text()).toContain('Unit-Tests')
   })
 
+  it('sagt nur im betroffenen Reiter, dass ein Teil fehlt, und holt ihn nach', async () => {
+    const { comments: _comments, ...rest } = github
+    csv({ ...rest, problem: 'unavailable' })
+    const page = await openPull()
+    await click(page, 'Prüfungen')
+    expect(page.get('[role="tabpanel"]').text()).toMatch(/^(?!Nicht verfügbar).*Unit-Tests/s)
+    await click(page, 'Diskussion')
+    expect(page.get('[role="tabpanel"]').text()).toMatch(/^Nicht verfügbar/)
+    csv()
+    await click(page, 'Erneut versuchen')
+    expect(page.find('[role="tabpanel"] [data-slot=comment-text]').exists()).toBe(true)
+  })
+
   it('wartet, solange der Rechner liest, und fragt nach dem Verlassen nicht weiter', async () => {
     csv()
     computer.pullViews.set('a', 'pending')
