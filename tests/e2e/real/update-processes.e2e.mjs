@@ -57,7 +57,7 @@ test(
   { tag: '@nur-windows' },
   async () => {
     // Vier Neustarts, davon drei mit PowerShell in will-quit.
-    test.setTimeout(150_000)
+    test.setTimeout(120_000)
     const electron = String(createRequire(import.meta.url)('electron'))
     await rm(bin, { recursive: true, force: true, maxRetries: 5 })
     await rm(report, { force: true })
@@ -91,7 +91,9 @@ test(
       await rm(file, { force: true })
       await expect(page().locator('.update-entry')).toContainText('0.2.0')
       await restartApp()
-      expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ queried: true, stopped: true, closed: true })
+      const result = JSON.parse(await readFile(file, 'utf8'))
+      console.log('Windows updateWait', result)
+      expect(result).toEqual({ queried: true, stopped: true, state: 'closed' })
       await rm(file)
     })
     await rm(bin, { recursive: true, force: true, maxRetries: 5 })

@@ -80,34 +80,42 @@ async function queryOwnReceiver() {
 
 export function logoffProbe(parts: AppParts): Pick<AppParts, 'updater' | 'updateWait'> {
   if (process.platform !== 'win32' || !process.argv.includes('--measure-update-logoff')) return {}
-  let waiting: Promise<void> | undefined
   let queried = false
   let stopped = false
-  let closed = false
-  const report = () =>
-    writeFileSync(join(app.getPath('userData'), 'update-logoff.json'), JSON.stringify({ queried, stopped, closed }))
-
-  // Das letzte app.quit darf dem nativen Dialog nicht zuvorkommen. Der Test schließt ihn nie selbst.
-  app.on('will-quit', (event) => {
-    if (!waiting) return
-    event.preventDefault()
-    const done = waiting
-    waiting = undefined
-    void done.then(() => {
-      report()
-      setImmediate(() => app.quit())
-    })
+  let state = 'not-shown'
+  let failure: string | undefined
+  // Nur das endgültige Ergebnis zählen. Die Probe darf weder das Beenden verzögern
+  // noch den Dialog selbst schließen. Bei Fristablauf bleibt der letzte Zustand sichtbar.
+  app.once('quit', () => {
+    const result = { queried, stopped, state, failure }
+    writeFileSync(join(app.getPath('userData'), 'update-logoff.json'), JSON.stringify(result))
   })
 
   return {
-    updateWait(message, signal) {
-      waiting = parts.updateWait!(message, signal).then(
+    async updateWait(message, signal) {
+      state = 'shown'
+      signal.addEventListener(
+        'abort',
         () => {
-          closed = signal.aborted
+          if (state === 'shown') state = 'closing'
         },
-        () => {}
+        { once: true }
       )
-      return waiting
+      try {
+        await parts.updateWait!(message, signal)
+        state = signal.aborted ? 'closed' : 'closed-before-abort'
+      } catch (error) {
+        state = 'failed'
+        failure = error instanceof Error ? error.name : 'unknown'
+        if (
+          error instanceof Error &&
+          'code' in error &&
+          typeof error.code === 'string' &&
+          /^[A-Z_]{1,60}$/.test(error.code)
+        )
+          failure += ' ' + error.code
+        throw error
+      }
     },
     updater: () => ({
       check: async () => ({
@@ -119,7 +127,6 @@ export function logoffProbe(parts: AppParts): Pick<AppParts, 'updater' | 'update
         if (cancelled()) return { reason: 'unknown' }
         queried = await queryOwnReceiver().catch(() => false)
         stopped = cancelled()
-        report()
         return { reason: 'unknown' }
       }
     })
