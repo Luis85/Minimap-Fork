@@ -1,4 +1,3 @@
-import { execFile } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { devNull } from 'node:os'
@@ -13,6 +12,8 @@ import { parsedJson } from '../../src/shared/workflow/repo-config'
 import { studioDecision } from './studio-idea'
 import type { AgentCliResult } from '../../src/main/ports/agent-cli'
 import type { ShellResult } from '../../src/main/ports/claude-cli'
+import { gitEnvironment } from '../../src/main/adapters/platform/git-launch'
+import { gitThread } from '../../src/main/adapters/platform/git-thread'
 import type { HostPlatform } from '../../src/main/ports/host-platform'
 
 const root = process.env['MINIMAP_E2E_ROOT']
@@ -365,21 +366,14 @@ const recordedGit: HostPlatform['runGit'] = async (args, options) => {
     : { stdout: '', stderr: '', exitCode: 128 }
 }
 
-const realGit: HostPlatform['runGit'] = (args, { cwd, timeoutMs, signal, inspect }) =>
-  new Promise((done) => {
-    inspect?.('git-test')
-    const env = { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0' }
-    const options = {
-      env,
-      timeout: timeoutMs,
-      maxBuffer: 64 * 1024 * 1024,
-      ...(cwd && { cwd }),
-      ...(signal && { signal })
-    }
-    execFile('git', [...args], options, (error, stdout, stderr) =>
-      done({ stdout, stderr, exitCode: typeof error?.code === 'number' ? error.code : Number(!!error) })
-    )
-  })
+const startGit = gitThread()
+
+/** Das echte Git, wie die App es unter macOS und Linux startet: in einem eigenen Thread, aber ohne Einstellungen des Nutzers. */
+const realGit: HostPlatform['runGit'] = (args, { cwd, timeoutMs, signal, inspect }) => {
+  inspect?.('git-test')
+  const env = { ...gitEnvironment(process.env), GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1' }
+  return startGit('git', args, { cwd, env, timeoutMs, signal })
+}
 
 // Ersatz für die Plattform im E2E-Build: die Grenze zum externen Claude-Prozess.
 export const platform: HostPlatform = {
