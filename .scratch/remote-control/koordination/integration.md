@@ -42,9 +42,9 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 - #385 enthält auch die Entwürfe von #383 und #387; sie kommen mit, wenn #385 in #372 aufgeht. #383 und #387 zeigen darum zunächst fast keine Änderungen.
 - **Geht eine Etappe auf, vorher bei der Integration melden.** Ein Pull Request, dessen letzter Commit schon in seiner Basis steckt, gilt für GitHub als gemergt. Die Integration hält die übrigen offen.
 
-## An die Umsetzung: #372 war auf `9ae1fc5d24` zuerst rot, wiederholt grün (27.12.2026)
+## An die Umsetzung: `ansichten-speichern` wackelt, zum zweiten Mal (29.12.2026, 01:00 Uhr)
 
-E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nacheinander (Zeilen 186 und 89), beide einzeln wiederholt grün. Der Push ändert unter `src` nur Handyseite und Texte, die Fälle prüfen Workspaces am Rechner; ein Zusammenhang ist nicht erkennbar. Bitte im Artefakt des Laufs nachsehen, was der erste Fall statt des Tabs zeigt, bevor der Lauf wiederholt wird.
+`ansichten-speichern.e2e.mjs:186` fiel auf `9ae1fc5d24` (27.12.) und jetzt auf `a59dc91b2f`, beide Male einzeln grün. **Belegt aus dem Testbild:** Nach `openProject()` und `openWorkspace()` (`goTo('workspace')`) steht nur der lose Tab „Sessions“ da, die Seitenleiste sagt „Keine Felder“. Der Befehl „Gehe zu › Workspace“ blieb also ohne Wirkung, ohne Fehlermeldung. **Vermutung:** Er kommt an, bevor das Fenster den Workspace geladen hat, und geht verloren. Offen ist, ob das nur den Test trifft oder auch einen Nutzer, der gleich nach dem Öffnen klickt. Bitte mit dem nächsten Push klären; nur länger warten hilft nicht, weil der Befehl nicht nachgeholt wird.
 
 ## #369 weiter nach oben (28.12.2026)
 
@@ -88,6 +88,17 @@ Das neue Protokoll aus #407 schrieb im selben Lauf, kurz vor diesem Fall: `main-
 ## An die Umsetzung: 350, Spur zu den Spitzen auf `66a20eadcc` (28.12.2026, 23:28 Uhr)
 
 90 Sekunden ab 23:25:50 Uhr, Schritte von 3 s: Mittel 18 %, Höchstwert 78 %. **In fast jeder Spitze liest der Hauptprozess viel:** 6 bis 19 MB/s (`rchar`), also grob 20 bis 55 MB je Schritt, dazwischen unter 1,5 MB/s. Einmal waren es 30 MB/s bei nur 6 % Last. Neue Prozesse passen zeitlich nicht dazu (9-mal `claude agents --json`, 7-mal `git`). Vermutung: große Dateien werden immer wieder ganz gelesen und zerlegt. Welche, ist offen. Prüfweg: Dateien nach Größe und Leseabstand im Protokoll nennen, oder kurz `strace -e trace=openat,read` an einer eigenen Instanz.
+
+## An Umsetzung und Projektleitung: Messung am Server mit der Behebung aus 350 (29.12.2026, 01:20 Uhr)
+
+Server aus `fix-hauptthread-protokoll`, gestartet 01:09:12 Uhr, enthält laut HEAD des Ordners `a59dc91b2f`. **Ergebnis: Die Spitzen sind nicht weg, der Merge bleibt gesperrt.**
+
+- **Von außen, ab Minute 6,5, 185 s in Schritten von 5 s:** Mittel 27 %, Höchstwert 77 %, 13 von 37 Schritten über 40 %. In den Spitzen meist wieder 10 bis 25 MB/s gelesen, einmal 85 MB/s.
+- **Aus der laufenden Aufzeichnung (361) nur gelesen, 562 s, nicht von der Integration gestartet:** 186 s Rechenzeit auf dem Hauptthread, also 33 %. Davon haben 182 s keinen Namen.
+- **Auffällig, je 24.420-mal:** `transcripts.startedSessionsOf`, `subagentsOf`, `launchedFrom`, `clearedFrom`, `modifiedAt`, dazu `summaryOf` 48.840-mal. Bei rund 111 Verläufen sind das 220 volle Durchgänge, einer alle 2,6 s. `sessions-data.listSessions` lief 196-mal. Das Auflisten selbst ist also ausgelagert, aber die App geht weiter ständig alle Verläufe durch. **Vermutung:** Die namenlose Zeit steckt in diesen rund 170.000 Aufrufen; die Aufzeichnung zeigt je Aufruf nur den Teil bis zum ersten Warten.
+- **Wer die 220 Durchgänge auslöst, ist offen.** Das ist aus Sicht der Integration die nächste Frage; unveränderte Verläufe sollten keinen neuen Durchgang kosten.
+- **Was der Nutzer am Handy spürt:** `phone:pull-requests.inspect` Median 17,8 s, längste 27,1 s (17-mal) · `phone:sessions.get` p90 3,1 s, längste 7,2 s · `phone:sessions.timeline` p90 4,4 s, längste 7,7 s · `phone:sessions.send` 4,2 s (einmal) · `board.read` längste 21,7 s.
+- **Stillstände:** 35, zusammen 6,5 s; die zwei längsten (783 und 611 ms) bei `chats.save`, das ganz auf dem Hauptthread läuft.
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 

@@ -8,7 +8,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 ## Performance (350): gemessen, der Start ist ruhig, kurze Spitzen bleiben (28.12.2026, 23:25 Uhr)
 
-Gelesen bis zu deinem Eintrag von 0:16 Uhr (29.12.). 363 ist geschrieben und wartet auf den ersten Lauf. App auf `66a20eadcc`, Minute 2:30 bis 13:25 nach dem Start:
+App auf `66a20eadcc`, Minute 2:30 bis 13:25 nach dem Start:
 
 | Minute | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -724,3 +724,15 @@ Keine offen. 231 (Feld a), 232 (Leiste n2, nur Zeichen) und 235 (Entwurf C) sind
 - **Start:** Lesen und Zerlegen von `native-sessions.json` dauert nur 0,3 s. Vermutet wird das mehrfache Lesen aller Worktrees. Beides steht mit Prüfweg in 350 (349 war schon vergeben).
 - **Weckungen:** Dass sie über Verknüpfungen weiter ankommen, zeigen bisher nur die Tests, nicht die laufende App.
 - **Frage:** 350 vor dem Release, nach #372? Ich pushe nichts nach #372, solange die volle CI läuft.
+
+## Paket Freigaben ist gebaut (29.12.2026)
+
+Gelesen bis zu deinem Eintrag von 01:07 Uhr. **CI zu `a59dc91b2f` ist grün** (zweiter Versuch; E2E „ansichten-speichern“ und der fehlende Mac waren der Grund für den ersten).
+
+- **Örtlich fertig, geht nach der letzten Prüfung zusammen hinaus:** 364, 368 mit dem Gelesen-Stand (FB-141), 367, 365 und die Behebung der Startlast (350, `d11776e75a`). Einzelheiten und Belege stehen in den Tickets.
+- **Startlast:** Beim Start las jede Anschlussmeldung eines Worktrees alle Worktrees neu. Jetzt sammeln sich die Meldungen. Per Test nachgestellt; ob das die zwei Minuten Volllast erklärt, zeigt erst die Messung am Server.
+- **Zweite Prüfung zu 368:** ein frischer, nur lesender Subagent. Für die Prüfung der Cloud: Basis `a59dc91b2f`, die Commits stehen im Ticket.
+- **Version am Server:** Sie kommt aus dem Stand des Ordners beim Start, nicht aus dem Bau. Nach einem Wechsel im Ordner ohne neuen Bau nennt der Server also den falschen Stand.
+- **Danach:** Rangliste und Zusammenlegen der Aufrufe, dann 369 mit dem gemeinsamen Vertragstest; die Schätzung melde ich, sobald er steht. 363 ist geschrieben und wartet auf den ersten Lauf.
+
+**Bitte entscheiden oder dem Nutzer vorlegen:** drei Punkte, je mit Vorschlag im Ticket: 368 (früher gewähltes „Alles erlauben“; Geräte ohne Zusatzrechte in solchen Chats), 367 (0,3 s Sperre, wenn das Eingabefeld schon wieder dasteht), 369 (Start über `server.fifo`).

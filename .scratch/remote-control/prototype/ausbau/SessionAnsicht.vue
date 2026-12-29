@@ -187,6 +187,8 @@ const keys = [
       v-else-if="request"
       v-model:answer="answer"
       :request="request"
+      :more="0"
+      :guard="() => 0"
       :answered="!!answer.trim()"
       :allowable="false"
       :interruptible="false"

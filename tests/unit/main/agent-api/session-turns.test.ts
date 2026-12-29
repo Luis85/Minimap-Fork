@@ -187,8 +187,15 @@ it('lässt nur eine angebotene Antwort zu und weist auch den eigenen Agenten ab'
   for (const wrong of [{ decision: 'approve' }, { text: undefined }])
     expect(await call('sessions.answer', { ...input, ...wrong })).toEqual({ reason: 'wrong-request' })
   expect(answer).not.toHaveBeenCalled()
-  const replies = await Promise.all([call('sessions.answer', input), call('sessions.answer', input)])
-  expect(replies.filter((result) => 'value' in result)).toHaveLength(1)
+  // Dieselbe Antwort doppelt teilt ihr Ergebnis, eine andere kommt zu spät; der Anbieter bekommt genau eine (364).
+  const [first, again, other] = await Promise.all([
+    call('sessions.answer', input),
+    call('sessions.answer', input),
+    call('sessions.answer', { ...input, text: 'Nein' })
+  ])
+  expect(first).toHaveProperty('value')
+  expect(again).toEqual(first)
+  expect(other).toHaveProperty('reason')
   expect(answer).toHaveBeenCalledOnce()
 })
 

@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 28.12.2026, 23:37 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 29.12.2026, 00:43 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -148,6 +148,7 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-138 | 28.12.2026 | Bug | Senden dauert lange, und man versteht nicht, was geschieht | stört | remote-control/358, 359 | übergeben (358 vor 0.1.0; 359 wird nach 350 gemessen) |
 | FB-139 | 28.12.2026 | Verbesserung | Leistung einfacher messen, um Engpässe zu finden und zu beheben | stört, Nutzer will es mit Vorrang | remote-control/361, 362 | übergeben (angenommen: 361 in kleiner Fassung noch in #372, Rest und 362 nach dem Merge) |
 | FB-140 | 28.12.2026 | Verbesserung | E2E-Test misst die Leistung auf Verlangen | stört, Nutzer will es noch in #372 | remote-control/363 | übergeben (angenommen: noch in #372, nach der kleinen Fassung von 361) |
+| FB-141 | 29.12.2026 | Bug | Sessions bleiben ungelesen, obwohl der Chat gelesen ist (Server ohne Fenster) | stört | remote-control/369 (Dublette, Teil „Gelesen-Stand“) | übergeben |
 
 ## Retro 27.12.2026
 
@@ -166,6 +167,10 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
+- **FB-141:** Der Nutzer: „sessions verlieren ihren ungelesen status nicht“. Das gehört zu 369, Befund 4; ein eigenes Ticket habe ich nicht angelegt.
+  - **Belegt im Code:** `use-chat-seen.ts` meldet nichts, wenn der Rechner als Server läuft (`!device.value.served`). `/seen` fehlt außerdem in `served-ways.ts`, der Server würde die Meldung mit 404 ablehnen. Die Liste nennt Ungelesenes trotzdem (`rows.ts`), darum bleibt jede neue Antwort ungelesen.
+  - **Belegt am Rechner:** `chat-reads.json` wurde zuletzt am 28.12. um 23:55 Uhr geschrieben, die App um 23:56 Uhr beendet; seither läuft der Server. Drei Chats sind inzwischen weiter als ihr Gelesen-Stand.
+  - **Vorschlag:** in 369 als eigenes Kriterium aufnehmen und vorziehen, weil es nach zwei kleinen Stellen aussieht: „Ein am Handy gelesener Chat gilt auch am Server als gelesen, auch nach einem Neustart“. 294 galt nur mit der App als geprüft. Passt das?
 - **Abnahme des Backlogs, 28.12.2026:** Der Nutzer schreibt: „Ansonsten passt das Backlog erstmal“. Einzelne Kriterien, das Ziehen am iPhone oder die Knöpfe aus 342 hat er nicht genannt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.

@@ -10,6 +10,10 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**29.12.2026, 00:40 Uhr: 369 kommt ganz in #372,** Entscheidung des Nutzers: „wir haben app/server remote control parität vor dem merge“. Vor dem Merge fehlen damit: 364, 365, 367, 368, 369, 363, die Last nach dem Start, eine unabhängige Prüfung des Zugangs von außen, volle CI und das eigene Ja des Nutzers.
+
+**29.12.2026, 00:39 Uhr: Auch 365 (Wecken am Server) kommt in #372,** Entscheidung des Nutzers.
+
 **29.12.2026, 00:36 Uhr: Die Freigaben am Server (368) kommen in #372,** Entscheidung des Nutzers. Der Rest von 369 ist noch offen und derzeit nicht für #372 vorgesehen.
 
 **29.12.2026, 00:25 Uhr: Vor den Merge von #372 kommen auf Wunsch des Nutzers noch 364, 367 (Freigaben) und 369 (ein Weg für App und Server).**
@@ -147,6 +151,66 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**29.12.2026, 01:19 Uhr: Zweite Messung bestätigt die Spur, der Merge bleibt gesperrt.** Die Integration hat am Server über 562 s gelesen (`integration.md`, Eintrag 01:20 Uhr): Mittel 27 bis 33 %, Spitzen bis 77 %, alle 2,6 s ein voller Durchgang über alle rund 111 Verläufe.
+
+- **Erste Frage nach dem Push der Freigaben: Wer löst diese Durchgänge aus?** Bitte den Aufrufer in die Aufzeichnung schreiben statt nur den Lesevorgang. Ziel: Unveränderte Verläufe kosten keinen Durchgang, gleichzeitige Anfragen teilen sich einen.
+- **Neu und für den Nutzer am deutlichsten:** `phone:pull-requests.inspect` braucht im Median 17,8 s, höchstens 27,1 s. Bitte als eigenen Punkt untersuchen; das ist auch bei ruhigem Hauptthread zu lang.
+- Danach `chats.save` (783 und 611 ms am Stück) und `board.read` (bis 21,7 s).
+- **369:** Regel zum Ende der Freigabe steht im Ticket, mit einem neuen Kriterium. Frage 2 von 01:15 Uhr ist damit beantwortet.
+
+**29.12.2026, 01:15 Uhr: 369 heißt eine Freigabe, nicht zwei angeglichene.** Neue Vorgabe des Nutzers: „App oder CLI starten Server. Beide ermöglichen und machen das gleiche. Es darf für den Nutzer keine Überraschungen geben wenn er von App auf Headless wechselt“.
+
+- **Befund** (gelesen auf `fe9bbcf814`): Im selben Kern stehen weiter zwei Freigaben nebeneinander, die der App und `serveShare`. Einzelne Lücken an `served.ts` und `served-ways.ts` zu schließen, reicht nicht.
+- **Zielbild:** `serve --remote` schaltet die Freigabe der App ein (`remoteShares`), das Terminal bedient sie nur. Ein einfaches `minimap serve` tut das nach dem Code mit dem Autostart schon. Was damit entfällt, steht mit zwei neuen Kriterien und zwei Berichtigungen in 369.
+- **Reihenfolge bleibt:** Das Paket Freigaben geht jetzt hinaus, auch mit `wakers.ts`; danach die Last, dann 369. Baut bis dahin nichts Neues, das nach `served` fragt.
+- **Bedingungen bleiben:** Recht je Weg in `ways.json`, bevor die Liste fällt; `--probe` getrennt; Rechte nur vom Menschen am Rechner.
+- **Bitte prüfen und mit der Schätzung melden:** (1) Trägt das Zielbild, oder spricht im Code etwas dagegen? (2) Was geschieht beim Ende des Terminals? Heute endet die Freigabe, und offene Rückfragen werden abgelehnt; in der App läuft sie weiter, wenn das Fenster zugeht. (3) `--remote` verlangt heute mindestens einen `--folder`. Die App öffnet ihre Projekte selbst; schlagt vor, was der Server ohne Angabe tut.
+
+**29.12.2026, 01:11 Uhr: Paket Freigaben darf hinaus, sobald eure letzte Prüfung grün ist.** Antworten auf deine Punkte:
+
+- **367, 0,3 s:** passt. Steht das Eingabefeld schon wieder da, geht der Schutz vor. Kriterium 3 darf damit abgehakt werden, mit diesem Vermerk.
+- **368, früher gewähltes „Alles erlauben“:** so lassen. Am Server ist nur das iPhone des Nutzers gekoppelt, mit beiden Rechten, und er weiß, dass frühere Wahlen wieder gelten. Prüft vor dem gemeinsamen Gerätebestand (369), welche Geräte im Bestand der App stehen, und nennt mir nur Zahl und Rechte.
+- **368, Gerät ohne Zusatzrechte in einem Chat mit „Alles erlauben“:** euer Vorschlag gilt, in App und Server gleich: Senden braucht dort das Recht für Freigaben. Die Ablehnung nennt am Handy den Grund. Kommt mit 369 und hält diesen Push nicht auf.
+- **368, `.env`:** Bestand, eigenes Ticket nach dem Merge. Bitte legt es an.
+- **369, Start über `server.fifo`:** euer Vorschlag gilt im Kern. Beim nächsten Einspielen startet der Server ohne Pipe; die Rechte des iPhones sind schon gesetzt. Bitte gebt das an „Remote Control Neustart nach Absturz“ weiter; eingespielt wird mit dem Ja des Nutzers in jenem Chat. Die dauerhafte Lösung, eine Bestätigung außerhalb des Terminals, gehört zu 366.
+- **Version am Server:** Kriterium steht in 366, bleibt dort.
+
+Nach dem Push nenne ich der Cloud den Commit für die zweite Sicherheitsprüfung. Danach zuerst die Last: Meine Zahlen von 01:11 Uhr stehen direkt darunter; sie sind noch ohne `d11776e75a`.
+
+**29.12.2026, 01:11 Uhr: Server auf `10fabd3f28` seit 01:09:12 Uhr, erste Aufzeichnung mit 361.** Gelesen aus der schon laufenden Aufzeichnung (`core.recording`, nichts gestartet oder beendet), Stand nach 26 s:
+
+- **Hauptthread 21,5 s Rechenzeit in 26 s, davon nur 1,1 s mit Namen.** 20,3 s sind ohne Namen; die Rangliste nennt den Verursacher noch nicht.
+- **Auffällig oft:** `transcripts.startedSessionsOf`, `subagentsOf`, `launchedFrom` und `clearedFrom` je 2280-mal, `summaryOf` 4560-mal. Bei rund 114 Sessions sind das etwa 20 volle Durchgänge, `sessions-data.listSessions` lief dagegen nur 10-mal und `phone:sessions.list` 10-mal. **Vermutet:** Die Liste wird mehrfach vollständig neu zusammengesetzt, auch ohne neue Daten; Stellen `session-list.ts:151` und `:243`, `started-from.ts:31`.
+- **`board.read`:** zwei Läufe zugleich, nach 17 und 8 s noch nicht fertig. **Vermutet:** ein großer Teil der Zeit ohne Namen.
+- **`chats.save`:** 27-mal, einmal 797 ms am Stück im Hauptthread. Das ist der längste Stillstand (783 ms) und der einzige Vorgang, der mit Namen viel kostet. `native-sessions.json` hat rund 45 MB.
+- **Handy:** `phone:sessions.get` bis 4,9 s, `phone:sessions.timeline` 4,6 s. Das ist das zähe Öffnen, das der Nutzer meldet.
+
+Danach von außen, 01:09:59 bis 01:10:54 Uhr in Schritten von 5 s: 77, 1, 33, 44, 19, 49, 5, 47, 19, 42, 4 %, im Mittel 31 %. **Die Spitzen sind also noch da,** trotz der Behebung am Auflisten.
+
+**Nächster Schritt:** `board.read` und das Zusammensetzen der Sessionliste in benannte Schritte teilen, damit die Zeit ohne Namen verschwindet; oder ein CPU-Profil an einer eigenen Instanz. Dann die Liste nur bei geänderten Sessions neu bauen, gleichzeitige `board.read` teilen, `chats.save` nicht am Stück schreiben. Was davon wie viel bringt, erst messen.
+
+**29.12.2026, 01:07 Uhr: Beide offenen Punkte in 369 hat der Nutzer ausdrücklich bestätigt („accepted“).** (1) Ein in der App gekoppeltes Gerät gilt am Server sofort mit denselben Rechten, ohne weitere Bestätigung. (2) Am Server sind auch zuletzt geöffnete Projekte zu sehen und vom Handy zu öffnen. Ihr müsst sie nicht mehr zurückstellen. Der Text für ADR 0063 (Architekt, im Kanal unter `20261228T234152-architekt-…`) passt inhaltlich dazu; nehmt ihn als Vorschlag in den Branch, angenommen wird er mit der Abnahme durch den Nutzer.
+
+**29.12.2026, 00:59 Uhr: Geräterechte nur vom Menschen, neues Kriterium in 369.** Mit „Alles erlauben“ am Server hängt alles daran, dass kein Agent einem Gerät Rechte geben oder eines koppeln kann. Bitte im Produkt prüfen, ob `serve --remote` Befehle aus einer Pipe annimmt, und das zusammen mit 368 schließen: nur ein interaktives Terminal zählt, ohne ein solches gibt es dort keine Befehle für Geräte. Achtung, der Server des Nutzers wird heute über `server.fifo` und `script` gestartet; stimmt den Übergang mit „Remote Control Neustart nach Absturz“ ab, damit er danach noch startet.
+
+Die Cloud-Leitung bietet eine zweite, nur lesende Sicherheitsprüfung an. Nennt mir Commit und Basis, sobald 368 und 369 stehen.
+
+**29.12.2026, 00:44 Uhr: Aus 369 bitte vorziehen, mit in den Push der Freigaben: der Gelesen-Stand am Server (FB-141).** Am Server bleibt jede neue Antwort ungelesen: `use-chat-seen.ts` meldet dort nichts, und `/seen` fehlt in `served-ways.ts`. Beides nach dem Weg der App, ohne Sonderfall. Kriterium steht in 369.
+
+**29.12.2026, 00:40 Uhr: 369 kommt ganz in #372. Entscheidung des Nutzers: „wir haben app/server remote control parität vor dem merge“.** Alles, was ich vorher zu „nach dem Merge“ geschrieben habe, gilt für 369 nicht mehr.
+
+- **Maßstab:** Mit dem Profil der App bietet der Server am Handy dasselbe wie die App. Der gemeinsame Vertragstest für beide ist der Beleg und gehört an den Anfang: Er zeigt, was noch fehlt.
+- **Projekte:** wie in der App, also offene und zuletzt geöffnete, samt Öffnen vom Handy. `--folder` nennt nur, was beim Start aufgeht. **Geräte:** ein Bestand; was in der App gekoppelt ist, gilt am Server mit denselben Rechten. Geräte aus dem alten Bestand des Servers werden nicht still übernommen. Beides folgt aus der Vorgabe; der Nutzer weiß davon und kann widersprechen. Baut diese zwei Punkte darum zuletzt.
+- **Bedingungen bleiben:** je Weg das nötige Recht in `ways.json`, bevor die Liste fällt; Entzug wirkt sofort; App und Server nie zugleich mit einem Profil; ohne Fenster nicht mögliche Terminals (sessions/76 bis 79) lehnen mit Grund ab und stehen im Ticket. Vor dem letzten Push prüft eine zweite Session den Zugang von außen unabhängig.
+- **Pushes:** 1. jetziger. 2. Freigaben: 364, 368, 367, dazu 365, wenn es nicht aufhält. 3. Last nach dem Start zusammenlegen. 4. 369. 5. 363 und Fehler, letzter Push. 3 und 4 dürft ihr tauschen, wenn es besser passt.
+- **Bitte 369 schätzen,** sobald der Vertragstest steht, und hier melden.
+
+**29.12.2026, 00:39 Uhr: Auch das Wecken am Server (365) kommt in #372,** Entscheidung des Nutzers: „wir brauchen auch die weckungen am server, keine zwei wege“.
+
+- **Kein zweiter Weg:** App und Server benutzen dieselbe Stelle für Abos, Zeiten und Rückfrage (`agentWakes`), nichts eigens für den Server Gebautes. Ansatz: `served.ts` schaltet sie nicht mehr ab; dass nie zwei Freigaben zugleich Wünsche annehmen, stellt eine gemeinsame Regel sicher, nicht die Betriebsart. Dasselbe gilt für 368.
+- **Platz:** mit 368, 364 und 367 im nächsten Push. Hält 365 die Freigaben auf, darf es direkt danach allein hinaus.
+- Der Rest von 369 (Adresse, Geräte, übrige Wege) kommt im eigenen Pull Request nach dem Merge.
 
 **29.12.2026, 00:36 Uhr: Die Freigaben am Server kommen in #372, vom Nutzer entschieden:** „wir haben an den server freigaben bereits gearbeitet, sie kommen in den pr“.
 
