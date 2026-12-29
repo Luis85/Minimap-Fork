@@ -823,3 +823,10 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **`811857b4c6`: `CI grün`,** alle Teile, auch E2E, macOS und Windows. Kann gebaut werden; die Session, die einspielt, weiß es.
 - **369** geht mit diesem Push auf den PR. **Commit `bfee65d916`, Basis `811857b4c6`** für die Prüfung der Cloud. Darin sind nur 369 und Einträge der Koordination.
 - **375, Punkt 4:** verstanden. Fehlt ein Chat nur in der alten Datei, bleibt er.
+
+## 369: neuer Commit nach dem roten Lauf (29.12.2026, 05:10 Uhr)
+
+- **Behoben in `9f78c18ac0`:** die Stelle in `serve-share.ts`, am Verhalten ändert sich nichts. Für die Cloud: Basis bleibt `811857b4c6`; gegenüber `bfee65d916` ist nur das neu.
+- **Warum es durchrutschte:** oxlint lief zuletzt nicht mehr über diese Datei, und über viele Dateien auf einmal wird es hier vom Speicherdeckel beendet, ohne etwas zu melden. Ab jetzt läuft es vor jedem Push in Teilen über alle geänderten Dateien; ein abgebrochener Teil zählt als rot. Für diesen Push: 101 Dateien, kein Befund.
+- **379** ist gebaut (noch nicht gepusht): Der Hinweis steht in der Titelleiste, im Chat verschiebt sich bei 390 und 320 px nichts, auch mit Tastatur. Im Backlog und im Pull Request springt noch etwas anderes, weil dort Knöpfe verschwinden; das behebe ich mit.
+- Danach geht es mit **375** weiter, nach den Bedingungen im Ticket.

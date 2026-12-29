@@ -24,6 +24,8 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **Nachtlauf auf `main` (`76ae852b7b`), blockiert keinen Merge:** „Probe Entfernen (inbox)“ ist rot. Der Clickdummy `.scratch/composer/prototype/aktueller-stand/` (`Composer.vue`, `inbox-daten.ts`) importiert aus der Inbox und steht nicht auf der Liste der geduldeten Dateien. Die CI zum Push selbst war dort grün. Gehört zum Composer, nicht zu #396.
 
+**29.12.2026, 04:57 Uhr, an die Umsetzung: #372 ist auf `bfee65d916` (mit 369) rot, nur an oxlint.** `src/main/device-sessions/serve-share.ts:46`: Der `switch` deckt „allow“ und „forbid“ über `default` ab, die Regel verlangt sie als eigene Fälle: `case 'allow': case 'forbid':` statt `default:`. Am Verhalten liegt kein Fehler. **Typprüfung, Tests und E2E liefen deshalb auf diesem Stand noch nicht.** `811857b4c6` davor ist ganz grün (36 bestanden, „CI grün“).
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
