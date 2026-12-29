@@ -1,10 +1,11 @@
 /** Die ausdrückliche Auswahl nach einem unbestätigten Versand im echten Feedback-Dialog (release/08). */
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it } from 'vitest'
+import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import { contract } from '@src/shared/contract'
 import { refOf, type FeedbackCandidate } from '@src/shared/feedback'
 import { unmountLeftovers } from '@tests/unit/mount'
-import { hit, issue, none, preview, published, review, unclear } from '../../stores/feedback.testutil'
+import { draft, hit, issue, mine, none, preview, published, review, unclear } from '../../stores/feedback.testutil'
 import { openDialog } from './feedback-dialog.testutil'
 
 const search = 'Issue auf GitHub suchen'
@@ -91,6 +92,32 @@ it('bietet nach geänderten GitHub-Treffern die erneute Suche am unveränderten 
   expect(button(search).element.disabled).toBe(false)
   expect(api.feedback.publish).not.toHaveBeenCalled()
   expect(api.feedback.save).not.toHaveBeenCalled()
+})
+
+it('zeigt nach einer Freigabe im anderen Fenster die gespeicherte Fassung ohne neuen Entwurf an', async () => {
+  const { api, wrapper, click, button, description } = await showReview()
+  const released = { ...draft, revision: unclear.revision + 1 }
+  api.answer(contract.feedback.reconcile, () => ({ reason: 'feedback-changed' }))
+  api.answer(contract.feedback.read, () => ({ value: released }))
+
+  await click(chooseMine)
+
+  expect(api.feedback.reconcile).toHaveBeenLastCalledWith({ ...refOf(unclear), decision: mine })
+  expect(api.feedback.read).toHaveBeenNthCalledWith(2, { registration: 7, id: released.id })
+  expect(description().element.value).toBe(released.fields.description)
+  expect(description().element.disabled).toBe(false)
+  expect(button('Als neuen Entwurf sichern')).toBeUndefined()
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+  expect(api.feedback.save).not.toHaveBeenCalled()
+  expect(wrapper.get('[role="alert"]').text()).toBe(
+    'Ein anderes Fenster hat den Entwurf geändert. Du siehst jetzt die gespeicherte Fassung.'
+  )
+
+  setLanguage('en')
+  await flushPromises()
+  expect(wrapper.get('[role="alert"]').text()).toBe(
+    'Another window changed this draft. You’re now viewing the saved version.'
+  )
 })
 
 it('empfiehlt bei fehlender Anmeldung während der Suche keine unmögliche Vorschau', async () => {

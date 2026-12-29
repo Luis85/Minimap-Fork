@@ -113,6 +113,7 @@ export const feedback = {
   backingUp: 'Sichert die Rückmeldungen …',
   backupChanged: 'Die Datei hat sich geändert. Wähle „Rückmeldungen erneut laden“, um die Liste neu zu lesen.',
   backupBusy: 'Die Datei ist gerade in Gebrauch. Warte kurz und wähle „Rückmeldungen erneut laden“.',
+  savedDraftChanged: 'Ein anderes Fenster hat den Entwurf geändert. Du siehst jetzt die gespeicherte Fassung.',
   searchChanged:
     'Die Zuordnung ist nicht mehr aktuell. Prüfe den Text und die Treffer. Suche erneut auf GitHub, bevor du dich entscheidest.',
   signedOutSearch: 'Melde dich im Terminal mit „gh auth login“ an und suche das Issue erneut.',
