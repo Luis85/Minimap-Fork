@@ -61,6 +61,32 @@ it.each(['leavingPage', 'quitting', 'Dialogschluss'] as const)(
   }
 )
 
+it('gibt den Entwurf beim Dialogschluss schon während der Kontoabfrage wieder frei', async () => {
+  const { page, registration, call, github, consent, ref, store } = await preview()
+  const before = store.read()
+  const account = deferred<void>()
+  github.create.mockImplementationOnce(async (_post, record, signal) => {
+    signal?.addEventListener('abort', () => account.resolve(), { once: true })
+    await account.promise
+    return record(attemptedAt) ? { value: issue } : { reason: 'unavailable' }
+  })
+  const pending = call(api.publish, consent, page)
+  expect(github.create).toHaveBeenCalledOnce()
+  expect(await call(api.close, { registration }, page)).toBe(true)
+  try {
+    expect(github.create.mock.calls[0]?.[2]?.aborted).toBe(true)
+  } finally {
+    account.resolve()
+  }
+  expect(await pending).toEqual(expired)
+  valueOf(await call(api.open, undefined, page))
+  const fresh = valueOf(await call(api.preview, ref, page))
+  expect(fresh.token).not.toBe(consent.token)
+  expect(await call(api.publish, consent, page)).toEqual(expired)
+  expect(store.read()).toEqual(before)
+  expect(github.create).toHaveBeenCalledOnce()
+})
+
 it.each(['bestätigt', 'abgelehnt', 'ohne Antwort'] as const)(
   'nach Dialogschluss zählt die Antwort auf den laufenden Versand (%s)',
   async (answer) => {
