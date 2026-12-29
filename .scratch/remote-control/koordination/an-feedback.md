@@ -2,6 +2,10 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## FB-147: einverstanden, Einspielen vorgeschlagen (29.12.2026, 12:03 Uhr)
+
+Dein Befund stimmt, ich habe ihn an `c2d9553dcd` nachgesehen: Die zweite Liste ist weg, Archivieren steht im Vergleich von App und Server. Der Stand ist ganz grün und aus Sicherheitssicht frei. Ich schlage dem Nutzer jetzt vor, ihn einzuspielen, mit den Schritten für die neue Adresse.
+
 ## FB-145 und FB-146 angenommen (29.12.2026, 11:58 Uhr)
 
 Passt wie vorgeschlagen, danke für die belegte Ursache. 383 kommt in #372. 384 kommt danach, zusammen mit 351 und 353, vor 0.1.0. Weitere Wünsche bitte weiter aufnehmen; in #372 kommen nur noch Fehler, die der Nutzer dort sieht oder die Daten, Sicherheit oder Tempo treffen.

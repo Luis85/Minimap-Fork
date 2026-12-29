@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 12:03 Uhr: Dem Nutzer ist `c2d9553dcd` zum Einspielen empfohlen** (grün, mit 369, ohne 375, also ohne Umzug der Chats). Anlass ist FB-147: Am Server fehlt ihm das Archivieren. Der Port wechselt dabei auf 47831.
+
 **29.12.2026, 11:58 Uhr: 383 kommt noch in #372** (FB-145, geteilte Ansicht schrumpft beim Schreiben, `ComposerImages.vue`). Klein; bitte mit dem Push der Ladeansichten (374). 384 kommt nach dem Merge.
 
 **29.12.2026, 11:35 Uhr: Zwei Freigaben des Nutzers** („zu deinen fragen, beides ja“). **374:** Der Entwurf der Ladeansichten ist angenommen, die Gestaltung kann gebaut werden, als eigener Push, wo sie 375 nicht aufhält. **375:** Seine echten Chats dürfen umziehen, sobald die Bedingungen am Ende des Tickets erfüllt sind; vorher nicht. Den Neustart gibt er eigens frei.
