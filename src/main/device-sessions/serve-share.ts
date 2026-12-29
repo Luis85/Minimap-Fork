@@ -57,7 +57,8 @@ export function serveShare({ shares, sessions, sources, admin, allowances }: Ser
           return !allowances || allowances.takeBack(order.session) ? undefined : 'not-saved'
         case 'remove':
           return manage(order.device, {})
-        default: {
+        case 'allow':
+        case 'forbid': {
           const on = order.do === 'allow'
           return manage(order.device, order.right === 'answer' ? { control: on } : { start: on })
         }
