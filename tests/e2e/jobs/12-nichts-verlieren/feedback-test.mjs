@@ -16,7 +16,7 @@ export const text = (value) => dialog().getByText(value, { exact: true })
 export const button = (label) => byRole('button', label, dialog())
 export const title = () => byRole('textbox', 'Titel', dialog())
 export const description = () => byRole('textbox', 'Beschreibung', dialog())
-export const preview = () => button('Vorschau')
+export const feedbackPreviewButton = () => button('Vorschau')
 export const publish = () => button('Öffentliches Issue erstellen')
 export const issuePosts = async () => (await feedbackCalls()).filter(({ args }) => args[4] === 'POST')
 

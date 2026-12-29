@@ -12,7 +12,7 @@ import {
   issuePosts,
   openDraft,
   openFromMenu,
-  preview,
+  feedbackPreviewButton,
   publish,
   readProfile,
   repository,
@@ -47,7 +47,7 @@ nordlicht(({ startPage }) => {
         await openFromMenu()
         await title().fill(oversizedTitle)
         await expect(overLimit()).toBeVisible()
-        await expect(preview()).toBeDisabled()
+        await expect(feedbackPreviewButton()).toBeDisabled()
         await expect(button('Text kopieren')).toBeInViewport({ ratio: 1 })
       })
       await test.step('Esc drücken und mit der Tastatur in der Rückfrage bleiben', async () => {
@@ -73,15 +73,15 @@ nordlicht(({ startPage }) => {
         await expect(text('Im Profil gespeichert')).toBeVisible()
         await description().fill(details)
         await expect(overLimit()).toBeHidden()
-        await expect(preview()).toBeEnabled()
+        await expect(feedbackPreviewButton()).toBeEnabled()
       })
       const previewPoint =
         await test.step('Vorschau anklicken und das öffentliche Ziel mit dem GitHub-Konto sehen', async () => {
           await expect(publish()).toBeHidden()
           expect(await feedbackCalls()).toEqual([])
           // Die beiden Klicks müssen dieselbe Fensterposition treffen, auch wenn dort ein anderer Knopf erscheint.
-          await preview().scrollIntoViewIfNeeded()
-          const box = await preview().boundingBox()
+          await feedbackPreviewButton().scrollIntoViewIfNeeded()
+          const box = await feedbackPreviewButton().boundingBox()
           if (!box) throw new Error('Vorschau fehlt vor dem Klick.')
           const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
           await pointer.move(point.x, point.y)
@@ -99,7 +99,7 @@ nordlicht(({ startPage }) => {
         await expectFakeAccount()
         await pointer.down()
         await pointer.up()
-        await expect(preview().or(publish())).toBeEnabled()
+        await expect(feedbackPreviewButton().or(publish())).toBeEnabled()
         await expect(entry().getByText('Entwurf', { exact: true })).toBeVisible()
         await expectFakeAccount()
       })
@@ -110,7 +110,7 @@ nordlicht(({ startPage }) => {
         await openDraft(protectedTitle)
         await expect(title()).toHaveValue(protectedTitle)
         await expect(description()).toHaveValue(details)
-        await expect(preview()).toBeEnabled()
+        await expect(feedbackPreviewButton()).toBeEnabled()
         await expect(entry().getByText('Entwurf', { exact: true })).toBeVisible()
         await button('Schließen').click()
         await expect(dialog()).toBeHidden()

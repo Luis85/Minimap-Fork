@@ -15,7 +15,7 @@ import {
   issuePosts,
   openDraft,
   openFromMenu,
-  preview,
+  feedbackPreviewButton,
   publish,
   readProfile,
   repository,
@@ -108,7 +108,7 @@ nordlicht(({ startPage }) => {
         await expect(byRole('checkbox', 'Betriebssystem hinzufügen', dialog())).not.toBeChecked()
       })
       await test.step('Die Vorschau mit öffentlichem Ziel, Konto und genauem Text lesen', async () => {
-        await preview().click()
+        await feedbackPreviewButton().click()
         await expect(text('Alle können dieses Issue auf GitHub lesen.')).toBeVisible()
         await expect(dialog()).toContainText(repository)
         await expect(text('@Ada')).toBeVisible()
@@ -158,7 +158,7 @@ nordlicht(({ startPage }) => {
         await expect(text('Im Profil gespeichert')).toBeVisible()
       })
       await test.step('Vorschau anfordern und den Hinweis zur fehlenden Anmeldung lesen', async () => {
-        await preview().click()
+        await feedbackPreviewButton().click()
         await expect(text('Es ist kein GitHub-Konto angemeldet.')).toBeVisible()
         await expect(dialog()).toContainText('gh auth login')
         await expect(publish()).toBeHidden()
@@ -237,10 +237,10 @@ nordlicht(({ startPage }) => {
         await title().fill(lostTitle)
         await description().fill('Das Issue wurde angelegt, aber die Bestätigung ging verloren.')
         await expect(text('Im Profil gespeichert')).toBeVisible()
-        await expect(preview()).toBeEnabled()
-        const before = await preview().boundingBox()
+        await expect(feedbackPreviewButton()).toBeEnabled()
+        const before = await feedbackPreviewButton().boundingBox()
         if (!before) throw new Error('Vorschau fehlt vor dem Klick.')
-        await preview().click()
+        await feedbackPreviewButton().click()
         await expect(publish()).toBeEnabled()
         // Selbst bei einer schnellen Antwort darf der zweite Klick am selben Ort nicht veröffentlichen.
         const samePlace = await publish().evaluate((button, box) => {
@@ -345,7 +345,7 @@ nordlicht(({ startPage }) => {
       await configureFeedback('online')
       await test.step('Eine unvollständige Rückmeldung tippen und den Editor offen lassen', async () => {
         await openFromMenu()
-        await expect(preview()).toBeDisabled()
+        await expect(feedbackPreviewButton()).toBeDisabled()
         await title().fill(quitTitle)
         await expect(title()).toHaveValue(quitTitle)
       })
@@ -358,7 +358,7 @@ nordlicht(({ startPage }) => {
         await openDraft(quitTitle)
         await expect(title()).toHaveValue(quitTitle)
         await expect(description()).toHaveValue('')
-        await expect(preview()).toBeDisabled()
+        await expect(feedbackPreviewButton()).toBeDisabled()
         expect(await issuePosts()).toEqual([])
         await button('Schließen').click()
         await expect(dialog()).toBeHidden()
