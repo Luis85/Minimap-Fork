@@ -57,6 +57,7 @@ export function appQuitFlow(app: Parameters<typeof quitFlow>[0], parts: AppQuitP
   return quitFlow(app, {
     async ask(decided, isCurrent) {
       let approved = () => true
+      let notify: (() => void) | undefined
       const valid = () => isCurrent() && approved()
       const allowed = await parts.historyGuard.ask(
         quit.mayQuit({
@@ -68,7 +69,8 @@ export function appQuitFlow(app: Parameters<typeof quitFlow>[0], parts: AppQuitP
           sandboxes,
           decided,
           isCurrent,
-          watchApproval(check) {
+          watchApproval(check, report) {
+            notify = report
             approved = check
           },
           dialog,
@@ -78,7 +80,10 @@ export function appQuitFlow(app: Parameters<typeof quitFlow>[0], parts: AppQuitP
         valid
       )
       // Erst jetzt gilt „Löschen“: Auch der Verlauf konnte das Beenden noch abbrechen.
-      if (!valid()) return false
+      if (!valid()) {
+        notify?.()
+        return false
+      }
       if (allowed) sandboxes.confirm()
       return allowed
     },

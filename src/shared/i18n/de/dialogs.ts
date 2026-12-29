@@ -103,6 +103,12 @@ export const dialogs = {
     cancel: 'Abbrechen',
     stopFailed: (count: number) =>
       count === 1 ? '1 Session ließ sich nicht beenden.' : `${count} Sessions ließen sich nicht beenden.`,
+    cancelled: 'Beenden abgebrochen.',
+    alreadyStopped: (count: number) =>
+      count === 1 ? '1 Session ist schon beendet.' : `${count} Sessions sind schon beendet.`,
+    alreadyMoved: (count: number) =>
+      count === 1 ? '1 Sandbox wurde schon verschoben.' : `${count} Sandboxes wurden schon verschoben.`,
+    moveFailed: 'Eine Sandbox ließ sich nicht verschieben.',
     stopFailedItem: (title: string, reason: string) => `„${title}“: ${reason}`,
     staysOpen: 'Minimap bleibt offen.'
   },

@@ -9,6 +9,7 @@ import type { KeepRefusal } from '../../shared/sandbox/keeping'
 import { sandboxName } from '../../shared/sandbox/name'
 import type { QuitSandbox, QuitSandboxAnswer } from '../../shared/sandbox/quitting'
 import type { WindowConnection } from '../ports/connection'
+import type { QuitEffects } from '../ports/quit-effects'
 import type { SandboxChangesOf } from './changes'
 import type { createSandboxDeletion } from './delete'
 import { insideByPath } from './inside'
@@ -173,14 +174,23 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
   }
 
   /** Nacheinander: Kopieren auf ein anderes Laufwerk wird nebeneinander nicht schneller. */
-  async function moveAll(valid: () => boolean): Promise<{ name: string; reason: KeepRefusal } | 'aborted' | undefined> {
+  async function moveAll(
+    valid: () => boolean,
+    effects?: QuitEffects
+  ): Promise<{ name: string; reason: KeepRefusal } | 'aborted' | undefined> {
     const signal = AbortSignal.any([ending.signal, stopping.signal])
     try {
       for (const [index, { entry, place }] of kept.entries()) {
         if (signal.aborted || !valid()) return 'aborted'
         parts.showMoving(kept.slice(index).map((one) => one.entry.row.name))
-        const result = await keeping.move(entry.path, place, { signal, endOwn: true, valid })
+        const result = await keeping.move(entry.path, place, {
+          signal,
+          endOwn: true,
+          valid,
+          ...(effects && { outcome: effects.session })
+        })
         if ('reason' in result) return { name: entry.row.name, reason: result.reason }
+        effects?.sandbox('moved')
         parts.moved(entry.path)
       }
       // Auch wenn das letzte beim Abbruch schon fertig wurde: Die App endet dann nicht.
@@ -190,19 +200,32 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     }
   }
 
-  async function moveKept(transition: symbol, valid: () => boolean = () => true): Promise<boolean> {
+  async function moveKept(
+    transition: symbol,
+    valid: () => boolean = () => true,
+    effects?: QuitEffects
+  ): Promise<boolean> {
     const { signal } = ending
     if (signal.aborted || !valid()) return false
     const [first] = kept
     if (!first) return true
     stopping = new AbortController()
     const closed = await parts.closeWindows((folder) => kept.some(({ entry }) => entry.inside(folder)), transition)
-    if (signal.aborted || !valid()) return false
-    const work = closed ? moveAll(valid) : Promise.resolve({ name: first.entry.row.name, reason: 'running' as const })
+    if (signal.aborted || !valid()) {
+      if (!closed) effects?.sandbox('failed')
+      return false
+    }
+    const work = closed
+      ? moveAll(valid, effects)
+      : Promise.resolve({ name: first.entry.row.name, reason: 'running' as const })
     moving = work
     const problem = await work
+    if (typeof problem === 'object' && problem.reason !== 'aborted') {
+      effects?.sandbox('failed')
+      if (!signal.aborted && valid()) await parts.refused(problem.name, problem.reason)
+      return false
+    }
     if (signal.aborted || !valid()) return false
-    if (typeof problem === 'object' && problem.reason !== 'aborted') await parts.refused(problem.name, problem.reason)
     return !problem
   }
 

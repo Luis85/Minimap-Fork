@@ -6,6 +6,7 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ListedAgent } from '../../shared/claude/claude-cli'
 import { cwdMatches, type PathPlatform } from '../../shared/path-containment'
+import type { SessionOutcome } from '../ports/quit-effects'
 import { fullPath } from './folder-in'
 import { gathered } from './gathered'
 import { untilAborted } from '../../shared/util/until-aborted'
@@ -55,9 +56,9 @@ export interface WorkerParts {
     /** Schließt freie Chats darin. Nichts, was arbeitet, hört auf. */
     closeIdle(inside: Inside): Promise<void>
     /** Beendet Shells, direkte Terminals und native Sessions darin. `false`: Etwas davon läuft noch. */
-    end(inside: Inside, valid: () => boolean): Promise<boolean>
+    end(inside: Inside, valid: () => boolean, outcome?: SessionOutcome): Promise<boolean>
     /** Beendet eine eigene Session im Hintergrund. */
-    stop(sessionId: SessionId, valid: () => boolean): Promise<boolean>
+    stop(sessionId: SessionId, valid: () => boolean, outcome?: SessionOutcome): Promise<boolean>
   }
 }
 
@@ -119,12 +120,12 @@ export function createSandboxWorkers({ platform, resolve, listings, heldElsewher
     return { sessions: listed.size + sessions, terminals }
   }
 
-  async function ended({ agents, inside }: OwnThere, valid: () => boolean): Promise<boolean> {
+  async function ended({ agents, inside }: OwnThere, valid: () => boolean, outcome?: SessionOutcome): Promise<boolean> {
     // Direkte Terminals enden mit `end`; `stop` gilt nur für Sessions im Hintergrund.
     const background = agents.filter(({ kind }) => kind === 'background')
     const stopped = await Promise.all([
-      valid() && own.end(inside, valid),
-      ...background.map(({ sessionId }) => valid() && own.stop(sessionId, valid))
+      valid() && own.end(inside, valid, outcome),
+      ...background.map(({ sessionId }) => valid() && own.stop(sessionId, valid, outcome))
     ])
     return stopped.every(Boolean)
   }
@@ -146,13 +147,14 @@ export function createSandboxWorkers({ platform, resolve, listings, heldElsewher
     async release(
       folders: readonly AbsolutePath[],
       signal: AbortSignal,
-      valid: () => boolean = () => true
+      valid: () => boolean = () => true,
+      outcome?: SessionOutcome
     ): Promise<'foreign' | 'free' | 'ended' | 'left'> {
       const found = await untilAborted<OwnThere | 'foreign'>(ownAgents(folders), signal, 'foreign')
       if (found === 'foreign') return found
       if (isFree(found)) return 'free'
       return (await untilAborted(
-        ended(found, () => !signal.aborted && valid()),
+        ended(found, () => !signal.aborted && valid(), outcome),
         signal,
         false
       ))

@@ -196,7 +196,13 @@ describe('Die Rückfrage beim Beenden der App', () => {
     stop.stopRunning.mockResolvedValue({ ok: true, stopped: true })
     expect(await ask(undefined, (id) => id === 'gemini-direct')).toBe(true)
     expect(question.askQuit).toHaveBeenCalledWith({ ...nothing, running: 1, outside: 1, shells: 0 }, expect.anything())
-    expect(stop.stopRunning).toHaveBeenCalledWith(expect.anything(), 'gemini-direct')
+    expect(stop.stopRunning).toHaveBeenCalledWith(
+      expect.anything(),
+      'gemini-direct',
+      undefined,
+      undefined,
+      expect.any(Function)
+    )
     expect(stop.runningOf).not.toHaveBeenCalled()
   })
 })

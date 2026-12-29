@@ -17,6 +17,8 @@ import type { QuitQuestionHost, QuitQuestions, QuitReply } from './quit-question
 import { messages } from '../../shared/i18n/current'
 import { runningOf, stopRunning, type StopDependencies } from './stop'
 import type { Logger } from '../ports/logger'
+import type { QuitEffects } from '../ports/quit-effects'
+import { quitEffects } from './quit-effects'
 import type { WindowRegistry } from '../ports/window-registry'
 
 /** Die Sandbox-Projekte beim Beenden (sandbox-projekt/09, `sandbox/at-quit.ts`). Gelöscht wird erst in den Schritten. */
@@ -33,7 +35,7 @@ interface QuitSandboxes {
     valid?: () => boolean
   ): Promise<boolean>
   /** Schließt die Fenster der behaltenen und verschiebt sie. `false`: Eine blieb, der Nutzer kennt den Grund. */
-  moveKept(transition: symbol, valid?: () => boolean): Promise<boolean>
+  moveKept(transition: symbol, valid?: () => boolean, effects?: QuitEffects): Promise<boolean>
 }
 
 export type QuitDependencies = StopDependencies &
@@ -47,7 +49,7 @@ export type QuitDependencies = StopDependencies &
     /** Eine vom Kern überholte Rückfrage darf keine Sessions mehr stoppen. */
     isCurrent?(): boolean
     /** Beim Sichern des Verlaufs muss auch die Zustimmung der Fenster weiter gelten. */
-    watchApproval?(approved: () => boolean): void
+    watchApproval?(approved: () => boolean, notify: () => void): void
     /** Die Sessions aller offenen Umgebungs-Fenster. */
     openSessions(): Promise<Session[]>
     /** Wie viele Shells aller Fenster gerade ein Programm laufen lassen (terminal/44); sie enden mit der App. */
@@ -102,20 +104,29 @@ function showProgress(windows: QuitDependencies['windows'], text: string): () =>
  * Beendet alle zugleich. Scheitert eines, kommen die anderen trotzdem dran.
  * `false`: Die Zustimmung erlosch oder mindestens ein Stopp scheiterte.
  */
-async function stopAll(deps: QuitDependencies, sessions: Session[], valid: () => boolean): Promise<boolean> {
+async function stopAll(
+  deps: QuitDependencies,
+  sessions: Session[],
+  valid: () => boolean,
+  effects: QuitEffects
+): Promise<boolean> {
   const failures: string[] = []
   const done = showProgress(deps.windows, messages().dialogs.quit.stopping(sessions.length))
   await Promise.all(
     sessions.map(async (session) => {
+      let started: SessionId | undefined
       const failed = (failure: Failure): void => {
+        if (started) effects.session(started, 'failed')
         const title = sessionTitle(session, messages().environment.common.untitled)
         failures.push(messages().dialogs.quit.stopFailedItem(title, failure.message))
       }
       try {
         const target = deps.terminals.isDirectTerminal?.(session.id) ? session : await runningOf(deps, session.id)
         if (!target || !valid()) return
-        const result = await stopRunning(deps, target.id)
+        started = target.id
+        const result = await stopRunning(deps, target.id, undefined, undefined, valid)
         if (!result.ok) failed(result.failure)
+        else if (result.stopped) effects.session(target.id, 'stopped')
       } catch (error) {
         // Was nicht vorkommen darf, etwa eine gescheiterte Abfrage der Liste.
         failed(failureOf(error))
@@ -155,10 +166,15 @@ export async function mayQuit(deps: QuitDependencies): Promise<boolean> {
   const transition = Symbol()
   if (!(await noUnsavedChanges(deps, transition))) return false
   const approved = () => deps.windows.environmentPages().every(({ page }) => deps.leave.stillAllowed(page, transition))
-  const valid = () => deps.isCurrent?.() !== false && approved()
+  let revoked = false
+  const valid = () => !(revoked ||= deps.isCurrent?.() === false || !approved())
   if (!valid()) return false
-  deps.watchApproval?.(approved)
-  return (await finishQuit(deps, valid, transition)) && valid()
+  const effects = quitEffects(deps.windows)
+  deps.watchApproval?.(approved, effects.notify)
+  const finished = await finishQuit(deps, valid, transition, effects)
+  if (valid()) return finished
+  effects.notify()
+  return false
 }
 
 /** Was beim Beenden läuft oder ansteht. */
@@ -199,7 +215,12 @@ async function pendingOf(deps: QuitDependencies): Promise<Pending> {
   return { running, outside, rows, shells, work: deps.runningWork?.() ?? [], native: deps.runningNative?.() ?? 0 }
 }
 
-async function finishQuit(deps: QuitDependencies, valid: () => boolean, transition: symbol): Promise<boolean> {
+async function finishQuit(
+  deps: QuitDependencies,
+  valid: () => boolean,
+  transition: symbol,
+  effects: QuitEffects
+): Promise<boolean> {
   // Sonst endete die App vielleicht vor einem schon verlangten `claude stop`.
   // Scheitert es, bleibt sie offen; die Meldung kommt vom Fenster.
   if (!(await deps.terminals.stopsSucceeded()) || !valid()) return false
@@ -209,7 +230,7 @@ async function finishQuit(deps: QuitDependencies, valid: () => boolean, transiti
   if (!valid()) return false
   if (!reply) return true
   if (reply.choice === 'cancel') return false
-  return applyReply(deps, pending, reply, valid, transition)
+  return applyReply(deps, pending, reply, valid, transition, effects)
 }
 
 async function applyReply(
@@ -217,7 +238,8 @@ async function applyReply(
   pending: Pending,
   reply: QuitReply,
   valid: () => boolean,
-  transition: symbol
+  transition: symbol,
+  effects: QuitEffects
 ): Promise<boolean> {
   deps.decided?.()
   // Zuerst alle Orte: „Abbrechen“ im Ordnerdialog lässt Sessions und Sandboxes, wie sie sind.
@@ -225,7 +247,10 @@ async function applyReply(
   if (sandboxes && !(await sandboxes.choosePlaces(reply.sandboxes, deps.windows.focusedPage(), valid))) return false
   if (!valid()) return false
   // Das System nannte alle Sessions, das Fenster nur die ohne Zeile.
-  if (reply.choice === 'stop' && !(await stopAll(deps, reply.sandboxes ? pending.outside : pending.running, valid)))
+  if (
+    reply.choice === 'stop' &&
+    !(await stopAll(deps, reply.sandboxes ? pending.outside : pending.running, valid, effects))
+  )
     return false
-  return !sandboxes || (valid() && (await sandboxes.moveKept(transition, valid)))
+  return !sandboxes || (valid() && (await sandboxes.moveKept(transition, valid, effects)))
 }
