@@ -10,10 +10,10 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "docs/idee-lokale-checks"
-base: "main"
+base: "feature/idee-bis-backlog"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-29T11:58:52.888Z"
-updated_at: "2026-12-29T20:34:06.128Z"
+updated_at: "2026-12-29T23:25:19.831Z"
 github:
   number: 414
   url: "https://github.com/MichaelKayos/Minimap/pull/414"
@@ -27,12 +27,12 @@ github:
     - "claimed"
     - "stage:in-review"
   milestone: null
-  head_sha: "a443ca0623bd32e8d99067b0fe76ebaf7a915ddc"
+  head_sha: "02d68ef34c2bc114fa6455e478d922b8a4a7ec76"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "mergeable"
-  merge_state: "clean"
+  mergeable: "unknown"
+  merge_state: "unknown"
   auto_merge: false
   review_decision: null
   review_requests: []
@@ -43,18 +43,18 @@ github:
     pending: 0
     skipped: 13
     failing_names: []
-  additions: 11964
-  deletions: 367
-  changed_files: 310
-  commits: 39
+  additions: 12182
+  deletions: 373
+  changed_files: 318
+  commits: 41
   comments: 0
   closing_issues: []
   created_at: "2026-12-29T11:58:57Z"
-  updated_at: "2026-12-29T20:34:05Z"
+  updated_at: "2026-12-29T23:25:18Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-29T20:34:06.128Z"
+  synced_at: "2026-12-29T23:25:19.831Z"
 ---
 
 # Lokale Checks über die Workflow Runtime
@@ -70,7 +70,7 @@ github:
 - Befehle und Skripte können ihren Exit-Code als Ergebnis liefern, für alle Workflows (02).
 - Checks und Gruppen, auch verschachtelt, laufen als gewöhnliche Workflows, auch ohne Fenster: `checks.list`, `checks.inspect`, `checks.run`, `checks.cancel`, `checks.results` (04). Eine Freigabe gilt für genau diesen Inhalt von YAML-Datei und Skript; nur ein Mensch erteilt sie.
 - Agenten lesen Läufe und Auslöser mit einem Aufruf: `workflows.list-runs`, `workflows.show-run`, `workflows.list-triggers` (10).
-- ADR 0067: Checks als Kern-Erweiterung, angenommen (12).
+- ADR 0068: Checks als Kern-Erweiterung, angenommen (12).
 
 - Checks starten von selbst bei neuen Pull Requests, sobald ein Mensch sie einschaltet (05).
 - Der Pull Request zeigt die Checks dieses Rechners mit Zustand, Commit, Dauer und Ausgabe, auch am Handy. Pflicht-Checks aus dem Ziel-Branch sperren Freigabe und Merge in Minimap und nennen, was fehlt (06).
@@ -80,7 +80,9 @@ github:
 - Agenten bitten um eine Freigabe (`workflows.request-grant`, für alle Workflows). Der Nutzer sieht Grund, Rechte und Änderungen und entscheidet am Rechner oder, mit einer zweiten Bestätigung, am Handy (11). Am Handy braucht es das Recht „Freigaben und Terminaleingaben“.
 - Agenten legen Checks an, ändern und entfernen sie: `checks.source`, `checks.save`, `checks.remove`, nur unter `.minimap/checks/` und nur mit gültigem Inhalt (09).
 
-**Noch nicht:** Start bei jedem neuen Commit; wartet auf #372.
+**Baut auf #372 auf** und kann erst danach gemergt werden. Die Handyseite, in der Freigaben und Checks stehen, kommt von dort.
+
+**Noch nicht:** Start bei jedem neuen Commit (05), Checks im Worktree des Agenten (13), Ansicht „Einstellungen › Checks“ am Handy (14).
 
 **Nutzen:** Ein Projekt kann seine Pull Requests prüfen, ohne auf eine CI zu warten oder eine zu haben.
 
@@ -114,12 +116,12 @@ Ein automatischer Durchlauf in einer getrennten Testinstanz mit erfundenen Daten
 
 ![Am Handy: zweite Bestätigung](https://raw.githubusercontent.com/MichaelKayos/Minimap/0494589b538d2e1eca2e5cf6a8b1d7f0752391ee/5-handy-nachfrage.png)
 
-**Dabei gefunden und behoben:** Ein von einem Menschen oder Agenten gestarteter Check wartete auf jede offene Session in seinem Ordner, auch auf die des Agenten selbst. Skripte und Befehle bewusst gestarteter Workflows laufen jetzt daneben; Läufe aus Auslösern warten weiter (Nachtrag zu ADR 0024). Der Durchlauf ist jetzt ein fester E2E-Test mit offenen Sessions im Ordner.
+**Dabei gefunden und behoben:** Ein von einem Menschen oder Agenten gestarteter Check wartete auf jede offene Session in seinem Ordner, auch auf die des Agenten selbst. Skripte und Befehle bewusst gestarteter Workflows laufen jetzt daneben; Läufe aus Auslösern warten weiter (Nachtrag zu ADR 0024). Die Bilder vom Handy zeigen noch die Seite vor #372. Der Durchlauf ist jetzt ein fester E2E-Test mit offenen Sessions im Ordner.
 
 ## Tickets
 
 - `.scratch/checks/issues/` 01, 02, 04, 10, 12 · gebaut, in Prüfung
-- `.scratch/checks/issues/05` · gebaut bis auf den Start bei neuen Commits (wartet auf #372): Eingeschaltete Checks starten bei `opened` und `ready-for-review` und prüfen genau diesen Commit in einem eigenen Worktree, der danach verschwindet
+- `.scratch/checks/issues/05` · gebaut bis auf den Start bei neuen Commits (jetzt möglich): Eingeschaltete Checks starten bei `opened` und `ready-for-review` und prüfen genau diesen Commit in einem eigenen Worktree, der danach verschwindet
 - `.scratch/checks/issues/` 03, 06 und 07 · gebaut, in Prüfung
 - `.scratch/checks/issues/` 08 · gebaut, wartet auf Abnahme
 - `.scratch/checks/issues/` 09 und 11 · gebaut, warten auf Abnahme
