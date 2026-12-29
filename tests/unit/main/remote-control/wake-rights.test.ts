@@ -3,7 +3,7 @@
  * (remote-control/368), auch wenn die Freigabe vom Terminal kommt. Für die Datei: `order-right.test.ts`.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { checks, pull, wokenChat } from './woken-chat'
+import { checks, plan, pull, wokenChat } from './woken-chat'
 
 const MINUTE = 60_000
 beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }))
@@ -64,4 +64,42 @@ describe.each(['App', 'Server'] as const)('Freigabe von: %s', (place) => {
     await pass()
     expect(prompts()).toHaveLength(1)
   })
+})
+
+it('weckt nicht mehr für ein entferntes Gerät, auch ohne gemerkte Erlaubnis', async () => {
+  const { chat: phone, id, finish, pass, prompts, stock, write } = await chat('App')
+  await finish()
+  const on = { file: plan, text: 'Der Plan ist neu.' }
+  expect(await phone().act({ id, sequence: 0, decision: 'wake', on }, () => true)).toEqual({ value: true })
+  write('zwei')
+  await pass()
+  expect(prompts()).toHaveLength(1)
+  await finish()
+  await stock.devices.revoke(stock.devices.list().at(-1)!.id)
+  write('drei')
+  await pass()
+  expect(prompts()).toHaveLength(1)
+})
+
+it('schickt nicht mehr ab, was jemand zurücknimmt, während es hinausgeht', async () => {
+  const { subscribed, finish, publish, pass, prompts, manage, wakes, view } = await wokenChat()
+  await subscribed({ event: checks })
+  await finish()
+  const save = wakes.save.bind(wakes)
+  let isTaken = false
+  let refused: ReturnType<typeof manage> | undefined
+  // Vorgemerkt ist es schon, übergeben noch nicht: In dieser Zeit kommt das Nein.
+  vi.spyOn(wakes, 'save').mockImplementation((session, wake) => {
+    const saved = save(session, wake)
+    if (!wake.events?.sent || isTaken) return saved
+    isTaken = true
+    refused = manage('forbid')
+    return saved
+  })
+  publish(checks, { ...pull, outcome: 'passed' })
+  await pass()
+  expect(await refused).toEqual({ value: true })
+  await pass()
+  expect(prompts()).toEqual([])
+  expect(await view()).toMatchObject({ allowed: false })
 })

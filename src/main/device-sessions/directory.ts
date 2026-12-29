@@ -26,7 +26,7 @@ import { remoteContinuation } from './continuation'
 import { remoteFavorites } from './favorites'
 import { groupAccess } from './groups'
 import { remoteOrder } from './order'
-import { controlsOf } from './order-right'
+import { controlsOf, deviceOf } from './order-right'
 import { imageModels } from './image-models'
 import { goesOn, type GoesOn } from './resting'
 import { fileFinder } from './file-finder'
@@ -197,6 +197,7 @@ export function directory(
     linksOf: links.known,
     onLinked: sources.links.marks.onSaved,
     controls: (device) => controlsOf(sources, device),
+    paired: (device) => !!deviceOf(sources, device),
     starter: wokenStart({ sessions, sources, remote, pullSessions, gate, current })
   })
   const projectsChanged = sessions.overview.onChanged(wakes.sync)

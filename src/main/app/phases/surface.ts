@@ -117,8 +117,9 @@ export function composeSurface(
 
   /** Am Server ohne Fenster geht ein Projekt vom Handy auch ohne auf, sonst wie beim Klick auf seine Karte. */
   async function openProject(path: AbsolutePath): Promise<void> {
-    if (serve && !windows.hasOpenWindow()) await opener.openWithoutWindow(path)
-    else await opener.openRecentEnvironment(path, null)
+    if (!serve || windows.hasOpenWindow()) return opener.openRecentEnvironment(path, null)
+    // Seit das Handy die Liste las, kann der Nutzer es herausgenommen haben.
+    if (opener.recentEnvironments().some((recent) => recent.path === path)) await opener.openWithoutWindow(path)
   }
 
   const appMenu = () => late.get('menu')

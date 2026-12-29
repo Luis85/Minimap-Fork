@@ -312,6 +312,15 @@ describe('eine offene Rückfrage', () => {
     return () => (found.value.snapshot.phase === 'active' ? found.value.snapshot.pending.length : undefined)
   }
 
+  /** Koppelt ein Gerät an der Freigabe der App; seine Kennung. */
+  async function paired({ shares, stock }: Awaited<ReturnType<typeof core>>) {
+    await shares.change({ enabled: true, invite: true }, stock.admin)
+    const now = shares.inspect()
+    if ('reason' in now) throw Error(now.reason)
+    await call(now.url, '/pair', now.code!)
+    return stock.devices.list()[0]!.id
+  }
+
   it('ist abgelehnt, wenn mit dem Terminal die letzte Stelle geht, die antworten kann', async () => {
     const parts = await core({ mode: 'question' })
     // Wie am Server: Das Projekt ist offen, hat aber kein Fenster.
@@ -341,10 +350,28 @@ describe('eine offene Rückfrage', () => {
       parts.windows.splice(0)
       parts.sources.openEnvironments = () => [root]
       await parts.app(true)
+      await parts.stock.devices.setRights(await paired(parts), { control: true })
     }
     const open = await asking(parts)
     share.dispose()
     await new Promise((done) => setTimeout(done, 20))
     expect(open()).toBe(1)
+  })
+
+  it.each(['die App ausschaltet', 'das Handy sein Recht verliert'])('ist abgelehnt, sobald danach %s', async (why) => {
+    const parts = await core({ mode: 'question' })
+    const share = await parts.terminal()
+    parts.windows.splice(0)
+    parts.sources.openEnvironments = () => [root]
+    await parts.app(true)
+    const device = await paired(parts)
+    await parts.stock.devices.setRights(device, { control: true })
+    const open = await asking(parts)
+    share.dispose()
+    await new Promise((done) => setTimeout(done, 20))
+    expect(open()).toBe(1)
+    if (why === 'die App ausschaltet') await parts.app(false)
+    else await parts.stock.devices.setRights(device, { control: false })
+    await vi.waitFor(() => expect(open()).not.toBe(1))
   })
 })

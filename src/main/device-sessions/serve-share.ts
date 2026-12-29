@@ -76,10 +76,15 @@ export function serveShare({ shares, sessions, sources, admin, allowances }: Ser
       },
       dispose() {
         shares.leave('terminal')
-        if (!('reason' in shares.inspect())) return
-        // Jetzt kann nur noch ein Fenster antworten: Alles Übrige lehnt Minimap ab, damit der Lauf und der Kern enden.
+        // Ab jetzt antwortet ein Fenster oder, solange die App freigibt, ein Handy mit dem Recht dazu. Wo beides fehlt,
+        // lehnt Minimap ab, damit der Lauf und der Kern enden.
         const shown = () => registry.environmentPages().filter(({ page }) => !page.isClosed())
-        sessions.leaveUnattended((root) => shown().some(({ environment }) => environment.path === root))
+        const byPhone = () => !('reason' in shares.inspect()) && devices.list().some(({ control }) => control)
+        const attended = (root: string) => byPhone() || shown().some(({ environment }) => environment.path === root)
+        const leave = () => sessions.leaveUnattended(attended)
+        leave()
+        shares.onChange(leave)
+        devices.onChange(leave)
       }
     }
   }

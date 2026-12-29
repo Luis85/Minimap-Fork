@@ -39,9 +39,16 @@ interface WakeParts {
   /** Die nativen Chats der offenen Projekte unter ihrer Kennung. */
   find(session: string): NativeItem | undefined
   /** Übergibt den Text wie eine wartende Nachricht (64). */
-  starter(item: NativeItem, prompt: string, woken: WokenBy[], approves: () => boolean): StartWaiting
+  starter(
+    item: NativeItem,
+    prompt: string,
+    woken: WokenBy[],
+    may: { approves(): boolean; wanted(): boolean }
+  ): StartWaiting
   /** Ob dieses Gerät jetzt noch das Recht für Freigaben hat. */
   controls(device: string): boolean
+  /** Ob dieses Gerät noch gekoppelt ist. */
+  paired(device: string): boolean
   /** Es warten noch Nachrichten eines Menschen; sie gehen vor. */
   waits(item: NativeItem): boolean
   /** Ob die Freigabe noch läuft. */
@@ -102,8 +109,14 @@ function settled({ file, daily, events }: ChatWake, id: string, arrived: boolean
   }
 }
 
+/** Ob seit dem Vormerken nichts davon zurückgenommen oder ersetzt ist: Bis zur Übergabe vergeht Zeit. */
+const stillWanted = (wake: ChatWake | undefined, { content, news, daily }: Due, id: string): boolean =>
+  (!content || wake?.file?.sent?.id === id) &&
+  (!daily || wake?.daily?.sent?.id === id) &&
+  (!news || (!!wake?.events?.allowed && wake.events.sent?.id === id))
+
 export function chatWakes(parts: WakeParts) {
-  const { store, sources, starter, waits, current, linksOf, onLinked, controls } = parts
+  const { store, sources, starter, waits, current, linksOf, onLinked, controls, paired } = parts
   const { now } = sources.clock
   const followed = new Map<string, Followed>()
   const listeners = new Set<() => void>()
@@ -111,9 +124,11 @@ export function chatWakes(parts: WakeParts) {
   const accepts = (event: string): boolean => !!sources.events?.accepts(event)
   /** Wer am Rechner zustimmte, durfte es. */
   const approves = (one: { by?: string | undefined } | undefined): boolean => one?.by === undefined || controls(one.by)
-  /** Was ein Gerät wecken lässt, das im Chat selbst nichts mehr auslösen dürfte (`order-right.ts`). */
-  const barred = (item: NativeItem, one: { by?: string | undefined } | undefined): 'right' | undefined =>
-    mayOrder(item, () => approves(one)) ? undefined : 'right'
+  /** Was ein Gerät wecken lässt, das im Chat selbst nichts mehr auslösen dürfte (`order-right.ts`), auch weil es entfernt ist. */
+  function barred(item: NativeItem, one: { by?: string | undefined } | undefined): 'right' | undefined {
+    const known = one?.by === undefined || paired(one.by)
+    return known && mayOrder(item, () => approves(one)) ? undefined : 'right'
+  }
   const linked = onLinked((session) => followed.get(session)?.look())
   // Was wegen eines fehlenden Rechts anhielt, geht weiter, sobald es wieder da ist.
   const allowedAgain = sources.devices?.onChange(() => followed.forEach((one) => one.look()))
@@ -212,12 +227,16 @@ export function chatWakes(parts: WakeParts) {
       if (!store.save(session, marked(wake, due, { id, at }))) return
       const { prompt, woken } = messageFor(wake, due, sources.promptText)
       const reasons = [due.content && wake.file, due.news && wake.events, due.daily && wake.daily]
-      const all = () => reasons.every((one) => !one || approves(one))
-      const outcome = await starter(item, prompt, woken, all)(id, undefined).catch(() => 'unclear' as const)
+      const may = {
+        approves: () => reasons.every((one) => !one || approves(one)),
+        wanted: () => stillWanted(store.of(session), due, id) && reasons.every((one) => !one || !barred(item, one))
+      }
+      const outcome = await starter(item, prompt, woken, may)(id, undefined).catch(() => 'unclear' as const)
+      const dropped = outcome !== 'sent' && !may.wanted()
       const after = store.of(session)
       // Ob sie ankam, ist bei `unclear` offen: Dann geht sie wie jede Nachricht nicht von selbst noch einmal ab.
       if (after) store.save(session, settled(after, id, outcome === 'sent' || outcome === 'unclear'))
-      if (outcome === 'early' || outcome === 'occupied') look()
+      if (outcome === 'early' || outcome === 'occupied' || dropped) look()
     }
 
     const watch =

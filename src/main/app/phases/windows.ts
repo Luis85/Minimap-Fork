@@ -115,13 +115,18 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   const rememberOpen = rememberOpenProjects({
     projects: profile.openProjects,
     open: () => late.get('opener').openEnvironments(),
+    shown: () =>
+      late
+        .get('windows')
+        .registry.environmentPages()
+        .map(({ environment }) => environment.path),
     quitting: () => late.get('quitting').isQuitting()
   })
   /** Eine Umgebung ist offen, mit Fenster oder ohne: Der Status der Sessions wird gefragt, Quellen und Dienste beginnen. */
   function environmentOpened(): void {
     late.get('sessions').watchStatus()
     services.environmentOpened()
-    rememberOpen()
+    rememberOpen.changed()
   }
   const windows = parts.windows(
     {
@@ -139,7 +144,10 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
         const shown = core.windowOpened(root)
         // Beim Schließen steht das Fenster schon nicht mehr in der Liste der offenen Umgebungen. Zuerst enden Quellen und
         // Dienste, wenn niemand sonst die Umgebung offen hält.
-        return disposeAll([shown, { dispose: () => services.environmentClosed() }, { dispose: rememberOpen }], log)
+        return disposeAll(
+          [shown, { dispose: () => services.environmentClosed() }, { dispose: rememberOpen.changed }],
+          log
+        )
       },
       events,
       log,
@@ -245,7 +253,10 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       ...(serve && {
         doorChanged: (state) => serve.doorChanged(state),
         stop: (gone) => serve.stopAsked(gone),
-        openWithoutWindow: (path, stillWanted) => late.get('opener').openWithoutWindow(path, stillWanted)
+        openWithoutWindow(path, stillWanted) {
+          rememberOpen.guest(path)
+          return late.get('opener').openWithoutWindow(path, stillWanted)
+        }
       })
     }
   )
@@ -257,7 +268,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     {
       ...{ appFiles, policy: core.policy, prompts, log, dialog, windows, leave, scopeOf, broadcast },
       ...{ mayCloseShells, own },
-      recents: profile.recents.environments,
+      recents: rememberOpen.forgetting(profile.recents.environments),
       unseen: {
         // Ihre Sessions zählen für den Kern: Er fragt ihren Status ab jetzt, nicht erst beim Beenden.
         openedWithoutWindow: environmentOpened,
