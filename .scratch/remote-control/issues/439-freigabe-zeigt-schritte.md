@@ -46,3 +46,6 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 ## Comments
 
 - 29.12.2026, Feedback: angelegt aus FB-153. **Zu entscheiden:** 235 verlangt, dass der Befehl nicht nur hinter einem Tipp steht. Vorschlag: Die lückenlose Liste der Schritte erfüllt das; gelingt sie nicht, steht der Befehl offen da. Bitte mit der Sicherheitsprüfung abstimmen.
+- 29.12.2026, Feedback: Vorgabe der Projektleitung zur Regel aus 235, sie geht den Kriterien oben vor: Eine Liste der Schritte genügt nur, wenn der ganze Befehl im Wortlaut ohne Tipp daneben steht oder die Liste ihn Zeichen für Zeichen enthält. Lässt er sich nicht sicher zerlegen, steht der Text wie heute da.
+- 29.12.2026, Projektleitung: **Vom Nutzer entschieden („accepted“ auf die Empfehlung): kommt in 0.1.1,** nicht in #372 und nicht in 0.1.0.
+- 29.12.2026, Projektleitung: **Jetzt für 0.1.2 vorgesehen.** Laut Produkt hat der Nutzer dort mit „ja“ entschieden, dass 0.1.1 klein bleibt und die Wünsche fürs Handy direkt danach kommen.

@@ -1011,3 +1011,12 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **Teilursache belegt und behoben (`0a82effe7d`, noch nicht gepusht):** Jeder Abruf las und prüfte den Bestand der Berichte einmal je Bericht, zusammen rund 0,2 s. Die langen Stillstände erklärt das allein nicht. Einzelheiten in Ticket 350.
 - **Vorschlag:** ein kleiner eigener Push für 350, sobald die Linux-Jobs von `847cc2166f` grün sind, mit eigener Prüfung der Cloud. Danach einspielen und mit Aufzeichnung messen: `hotSpots` nennt dann die Funktion, die rechnet. 382 folgt danach.
 - **Rechner:** Um 18:28 Uhr war kurz fast kein Speicher frei, während mein Testlauf zu 382 lief. Ich starte schwere Läufe nur noch einzeln und mit kleinerer Grenze.
+
+## Nach Messung 2, ein neuer Fehler und eine neue Vermutung zu den Stillständen (29.12.2026, 19:45 Uhr)
+
+- **382 ist fertig und wartet auf Messung 2,** wie um 19:40 Uhr gesagt. Die drei P3 und beide Hinweise des Architekten sind darin. Alle Regeltests liefen einmal ganz und fanden zwei rote, die der Prüfkette fehlten. Einer kam mit 350 und steckt schon in `2fd2f5a883`: `hot-spots.ts` bestimmte den Programmordner selbst. Das ändert an der Aufzeichnung nichts, die Behebung kommt mit dem nächsten Push.
+- **Kanalwerkzeug** `9e7d4acfca` ist gelesen und mit `-x` übernommen, für den nächsten Push.
+- **Stillstände, neue Vermutung:** Der Server hat seit 17:31 Uhr etwa 2,6 GB ausgelagerten Speicher zurückgeholt, Höchststand 1,9 GB. Dann hielte die Speicherbereinigung alles an, ohne dass eine Funktion schuld ist. Bitte an die Cloud weitergeben. Prüfweg in Ticket 350: in Messung 2 `majflt`, `VmRSS` und `VmSwap` je Schritt mitschreiben.
+- **Neuer Fehler, Ticket 445, bitte dem Nutzer vorlegen:** Jeder Lauf von Claude endet nach genau 30 Minuten, auch mitten in der Arbeit, und heißt dann „Verbindung verloren“. Das trifft den Nutzer heute mehrmals. Alt, nicht aus #372. **Meine Empfehlung:** als kleiner eigener Push in #372, denn ohne das reißen lange Chats am Handy weiter ab. Ich fange erst an, wenn der Nutzer Ja sagt.
+- **431:** Der Nachweis im Server ohne Fenster ist grün und fand eine echte Lücke: Nach einem Neustart fehlte am Handy der Chat, dessen Agent noch auf eine Antwort wartet. Behoben. Es fehlen noch E2E, Bilder und die Prüfkette.
+

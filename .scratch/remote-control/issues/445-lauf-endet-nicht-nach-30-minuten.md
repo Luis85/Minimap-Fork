@@ -1,0 +1,25 @@
+# Ein Lauf von Claude endet nicht mehr mitten in der Arbeit nach 30 Minuten
+
+Area: [remote-control](../spec.md)
+
+**What to build:** Ein Chat mit Claude arbeitet so lange, wie er arbeitet. Heute beendet Minimap jeden Lauf genau 30 Minuten nach der Eingabe, auch wenn der Agent gerade etwas tut, und nennt es „Verbindung verloren“. Der Nutzer erfährt nicht, dass eine Grenze griff, und eine wartende Nachricht vom Handy bleibt liegen.
+
+**Blocked by:** nichts
+
+**Type:** bug
+
+**Status:** ready-for-agent
+
+- [ ] Ein Lauf, der Ausgabe liefert oder ein Werkzeug ausführt, endet nicht an einer Gesamtdauer.
+  - Prüfung: critical · Test mit gestellter Uhr: 31 Minuten Arbeit, der Lauf geht weiter · `src/main/adapters/claude-native/index.ts`
+- [ ] Rührt sich ein Lauf lange nicht, endet er mit eigenem Grund in einfachen Worten, nicht als „Verbindung verloren“. Eine offene Rückfrage an den Nutzer zählt nicht als Stillstand.
+  - Prüfung: critical · Test über Grund, Text am Rechner und am Handy, und offene Rückfrage · `src/main/adapters/claude-native/output.ts`
+- [ ] Danach geht der Chat mit der nächsten Nachricht weiter, und eine wartende wird zugestellt oder nennt ihren Grund.
+  - Prüfung: review · Test mit wartender Nachricht · `src/main/device-sessions/waiting-messages.ts`
+
+## Comments
+
+- 29.12.2026, Umsetzung: Gefunden von der Session „Remote Control Neustart nach Absturz“ am Server des Nutzers: Eingabe 18:32:55, `claude-native.discarded: process` 19:02:54; Eingabe 19:06:25, Ende 19:36:24, direkt danach `remote-message.held: ended`. Im Code nachgelesen: `deadline: Date.now() + 30 * 60 * 1000` in `claude-native/index.ts`, seit `5b5d61a9f1` (12.12.2026), also kein Rückschritt aus #372; `stopped` in `output.ts` macht daraus „Verbindung verloren“. Ob die nächste Nachricht danach immer weitergeht, ist nicht geprüft.
+- Offen: Wie lange ohne jede Regung noch in Ordnung ist. Lange Befehle, etwa ein Testlauf, geben oft viele Minuten nichts aus.
+- 29.12.2026, Projektleitung: Dem Nutzer vorgelegt, Empfehlung: in #372. **Zur offenen Grenze, mein Vorschlag:** Keine Gesamtdauer. Solange ein Werkzeug läuft oder eine Rückfrage offen ist, zählt nichts. Sonst endet ein Lauf erst nach 30 Minuten ganz ohne Regung des Anbieters. Der Nutzer kann ihn jederzeit selbst anhalten.
+- 29.12.2026, Projektleitung: Ja des Nutzers („accepted“): in #372, vor dem Merge. Die Grenze gilt wie von mir vorgeschlagen: keine Gesamtdauer, Ende erst nach 30 Minuten ganz ohne Regung; ein laufendes Werkzeug und eine offene Rückfrage zählen nicht als Stillstand.

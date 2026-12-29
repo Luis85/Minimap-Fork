@@ -47,3 +47,5 @@ Der Nutzer am 29.12.2026 (a): Der Chat übernimmt erst, wenn man auf „Im Chat 
 
 - 29.12.2026, Feedback: Angelegt. Von 338 getrennt, damit das Anlegen ohne Session und KI für sich fertig werden kann. Offen beim Nutzer: Startet der Chat erst auf Tipp oder nach der letzten Karte von selbst? Annahme bis dahin: auf Tipp, weil ab da Tokens anfallen.
 - 29.12.2026, Feedback: Entscheidung a eingetragen, die offene Frage ist damit beantwortet.
+- 29.12.2026, Projektleitung: **Vom Nutzer entschieden („accepted“ auf die Empfehlung): kommt in 0.1.1,** nicht in #372 und nicht in 0.1.0.
+- 29.12.2026, Projektleitung: **Jetzt für 0.1.2 vorgesehen.** Laut Produkt hat der Nutzer dort mit „ja“ entschieden, dass 0.1.1 klein bleibt und die Wünsche fürs Handy direkt danach kommen.
