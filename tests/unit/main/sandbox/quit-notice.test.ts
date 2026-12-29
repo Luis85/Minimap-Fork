@@ -129,6 +129,7 @@ it.each(['gestoppt', 'gescheitert', 'ohne Antwort', 'paralleler Fehler'])(
       const quit = ask(target, [path], () => true)
       await started.promise
       target.quitting.stopMoving()
+      expect(target.calls.at(-1)).toBe('zeigt 0')
       await new Promise((resolve) => setImmediate(resolve))
       if (state !== 'ohne Antwort') result.resolve()
       const { accepted, page } = await quit

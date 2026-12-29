@@ -185,6 +185,9 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
       outcome: effects.session,
       afterCancel: () => AbortSignal.any([end, AbortSignal.timeout(limits.lookMs)])
     }
+    // Alle Fenster sofort freigeben. Die bereits gestarteten Stopps liefern ihren Hinweis später.
+    const hide = () => parts.showMoving([])
+    signal.addEventListener('abort', hide, { once: true })
     try {
       for (const [index, { entry, place }] of kept.entries()) {
         if (signal.aborted || !valid()) return 'aborted'
@@ -202,7 +205,8 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
       // Auch wenn das letzte beim Abbruch schon fertig wurde: Die App endet dann nicht.
       return signal.aborted ? 'aborted' : undefined
     } finally {
-      parts.showMoving([])
+      signal.removeEventListener('abort', hide)
+      if (!signal.aborted) hide()
     }
   }
 
