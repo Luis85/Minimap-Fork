@@ -26,6 +26,7 @@ import {
   type createPullRequests,
   type PrParts
 } from '../../../pull-requests'
+import { untilAborted } from '../../../../shared/util/until-aborted'
 import { featureIdsOf } from '../../../../shared/pull-request-features'
 import { workflowConfigOf } from '../../../workflow'
 import type { WorkflowConfig } from '../../../../shared/workflow/model'
@@ -47,6 +48,8 @@ const viewer = { kind: 'device' } as const
 const only = (id: string) => (items: readonly PullRequest[]) => items.filter((pr) => pr.id === id)
 /** So viele erledigte nennt eine Seite. */
 const PAST = 30
+/** So lange wartet die erste Ansicht auf den Vergleich in Git. */
+const COMPARE_MS = 500
 
 export function pullRequestViews(
   parts: Parts,
@@ -54,9 +57,12 @@ export function pullRequestViews(
 ): { view: ImplOf<'pull-request-view', 'main'>; handover: ImplOf<'pull-request-handover', 'main'> } {
   const files = agentView(parts.files, viewer)
   const reading = (root: AbsolutePath) => service.readingFor(root, viewer)
-  /** Vom Commit auf GitHub oder in seinem Branch, sonst aus der Arbeitskopie: Gebaut wird vielleicht auf einem anderen Rechner. */
-  async function ticketsOf(root: AbsolutePath, project: string, pr: PullRequest) {
-    const published = await service.ticketsAt(root, project, pr)
+  /**
+   * Vom Commit auf GitHub oder in seinem Branch, sonst aus der Arbeitskopie: Gebaut wird vielleicht auf einem anderen
+   * Rechner. `glance`: ohne auf GitHub zu warten.
+   */
+  async function ticketsOf(root: AbsolutePath, project: string, pr: PullRequest, glance = false) {
+    const published = await service.ticketsAt(root, project, pr, glance)
     if (!published?.length) return prTickets({ ...parts, files }, root, pr, pr.tickets.slice(0, MAX_TICKETS))
     const seen = await parts.git.view(root, viewer)
     if (!seen) return []
@@ -65,7 +71,7 @@ export function pullRequestViews(
   }
   /** Die Zeile eines offenen, mit seinen Features: aus der Akte auf dem Rechner, sonst aus der auf GitHub, sonst aus den Tickets. */
   async function openRow(root: AbsolutePath, project: string, pr: PullRequest, config: WorkflowConfig) {
-    const tickets = await ticketsOf(root, project, pr)
+    const tickets = await ticketsOf(root, project, pr, true)
     const named = pr.features ?? service.featuresAt(project, pr)
     const own = {
       ...(named && { features: named }),
@@ -87,6 +93,14 @@ export function pullRequestViews(
   }
   const inspectLocally = (root: AbsolutePath, id: string, signal: AbortSignal) =>
     reading(root).inspect(id, true, signal)
+  /**
+   * Für die erste Ansicht: Bei sehr vielen Dateien dauert der Vergleich Sekunden, Beschreibung und Tickets sollen nicht
+   * darauf warten (remote-control/373). Er kommt dann mit dem vollen Stand; ohne Plattform gibt es keinen zweiten.
+   */
+  const inspectQuickly = (root: AbsolutePath, { id, platform }: PullRequest, signal: AbortSignal) => {
+    const read = inspectLocally(root, id, signal)
+    return platform ? untilAborted(read, AbortSignal.timeout(COMPARE_MS), { reason: 'busy' as const }) : read
+  }
   /** Nennt die Plattform nichts, bleibt, was der Rechner von den Commits hat, mit dem Grund. */
   async function inspect(
     root: AbsolutePath,
@@ -145,9 +159,9 @@ export function pullRequestViews(
       if ('reason' in found) return found
       const { project, pr } = found
       const [tickets, config, inspection] = await Promise.all([
-        ticketsOf(root, project, pr),
+        ticketsOf(root, project, pr, local),
         workflowConfigOf(parts, root),
-        local ? inspectLocally(root, id, signal) : inspect(root, pr, signal)
+        local ? inspectQuickly(root, pr, signal) : inspect(root, pr, signal)
       ])
       if (signal.aborted || ('reason' in inspection && inspection.reason === 'outside-scope'))
         return refusal('unavailable')
