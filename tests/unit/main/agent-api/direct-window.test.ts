@@ -4,7 +4,8 @@ import { expect, it, vi } from 'vitest'
 import { createAgentApiGate, type OperationHandler } from '@src/main/agent-api'
 import { defineOperation } from '@src/shared/agent-api/define-operation'
 import { absolutePath } from '@src/shared/brands'
-import { codex, owner } from '@tests/support/agent-api-example'
+import { counterStream } from '@tests/fakes/agent-stream'
+import { codex, follow, owner } from '@tests/support/agent-api-example'
 import { deferred } from '@tests/support/deferred'
 
 const save = defineOperation({
@@ -84,4 +85,35 @@ it('schreibt weder bei abgebrochener Anfrage noch nach Abbruch während der Ziel
   wait.resolve()
   await expect(writing).resolves.toHaveProperty('reason')
   expect(later.values).toEqual([])
+})
+
+it('öffnet bei Abbruch direkt nach einem asynchron ermittelten Ziel keinen Strom mehr', async () => {
+  const started = deferred<void>()
+  const target = deferred<{ environment: typeof owner.environment; pageIncluded: boolean }>()
+  const open = vi.fn(async () => counterStream())
+  const grant = () => ({ ok: true, level: 'control' } as const)
+  const gate = createAgentApiGate({
+    operations: [follow] as const,
+    handlers: {
+      [follow.id]: {
+        scope() {
+          started.resolve()
+          return target.promise
+        },
+        open
+      }
+    },
+    access: { check: grant, peek: grant, onChange: () => ({ dispose() {} }) }
+  })
+  const stop = new AbortController()
+  const pending = gate.forWindow.subscribe({ operation: follow.id, caller: owner, input: {}, signal: stop.signal })
+  await started.promise
+  target.resolve({ environment: owner.environment, pageIncluded: true })
+  queueMicrotask(() => stop.abort())
+  const result = await pending
+  if ('reason' in result) throw new Error(result.reason)
+  const messages = []
+  for await (const item of result) messages.push(item)
+  expect(messages).toEqual([{ ended: true }])
+  expect(open).not.toHaveBeenCalled()
 })
