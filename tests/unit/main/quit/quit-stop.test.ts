@@ -67,6 +67,8 @@ function setup(direct = false) {
   const stopFromWindow = createStopFromWindow({ askStop: async () => true })
   return {
     quit: () => mayQuit(deps),
+    registry,
+    id: running.id,
     manual: () => stopFromWindow(deps, running.id, 'Entwurf', page, vi.fn()),
     revoke: () => stillAllowed.mockReturnValue(false),
     askQuit,
@@ -153,4 +155,45 @@ describe('Widerruf während eines Stopps beim Beenden', () => {
     expect(target.closeTerminal).toHaveBeenCalledOnce()
     expect(target.cliStop).toHaveBeenCalledExactlyOnceWith(attachId)
   })
+})
+
+it('wartet auch auf den manuellen Nachfolger, den ein schon widerrufener Stopp noch blockiert', async () => {
+  const { registry, id } = setup()
+  const entered = deferred<void>()
+  const release = deferred<void>()
+  const first = registry.stopSession(
+    id,
+    async (valid) => {
+      expect(valid?.()).toBe(false)
+      entered.resolve()
+      await release.promise
+      return { ok: true, stopped: false }
+    },
+    () => false
+  )
+  await entered.promise
+  const next = registry.stopSession(
+    id,
+    async () => ({ ok: false, failure: { kind: 'busy', message: 'belegt' } }),
+    () => true
+  )
+  const finished = registry.stopsSucceeded()
+  release.resolve()
+  expect(await first).toEqual({ ok: true, stopped: false })
+  expect(await next).toMatchObject({ ok: false })
+  expect(await finished).toBe(false)
+})
+
+it('ein automatischer Beitritt hebt den Widerruf nicht auf und prüft selbst neu', async () => {
+  const { registry, id } = setup()
+  const run = vi.fn(async () => ({ ok: false, failure: { kind: 'busy', message: 'Eingabe' } }) as const)
+  const first = registry.stopSession(
+    id,
+    async (valid) => ({ ok: true, stopped: !!valid?.() }),
+    () => false
+  )
+  const automatic = registry.stopSession(id, run)
+  expect(await first).toEqual({ ok: true, stopped: false })
+  expect(await automatic).toMatchObject({ ok: false })
+  expect(run).toHaveBeenCalledOnce()
 })

@@ -72,11 +72,11 @@ export function stopRunning(
   sessionId: SessionId,
   progress: (phase: StopPhase) => void = () => {},
   justChecked?: ListedNow,
-  valid: () => boolean = () => true
+  valid?: () => boolean
 ): Promise<StopSessionResult> {
   return deps.terminals.stopSession(
     sessionId,
-    (allowed = valid) =>
+    (allowed = valid ?? (() => true)) =>
       halt(deps, sessionId, progress, justChecked, allowed).finally(() => {
         deps.forgetLocation(sessionId)
         deps.schedulePush()

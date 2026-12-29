@@ -21,16 +21,24 @@ export function sessionStops(
 ) {
   const stops = new Map<SessionId, Pending>()
 
+  const queued = new Set<Promise<StopSessionResult>>()
+
+  function join(current: Pending, sessionId: SessionId, run: Run, valid?: Approval): Promise<StopSessionResult> {
+    // Ein anderer automatischer Weg muss nach Widerruf seine eigenen Schutzprüfungen durchlaufen.
+    if (current.withdrawn || (!valid && current.approvals.length)) {
+      const next = current.result.then((result) => (current.withdrawn ? stopSession(sessionId, run, valid) : result))
+      queued.add(next)
+      return next.finally(() => queued.delete(next))
+    }
+    if (valid) current.approvals.push(valid)
+    return current.result
+  }
+
   function stopSession(sessionId: SessionId, run: Run, valid?: Approval): Promise<StopSessionResult> {
     if (!mayEnter(sessionId)) return Promise.resolve({ ok: false, failure: incomplete() })
     const effects = dispatch({ type: 'stop-begin', sessionId })
-    if (effects.some((effect) => effect.kind === 'stop-joined')) {
-      const current = stops.get(sessionId)!
-      // Der Vorgänger hat schon abgebrochen, aber seine Reservierung noch nicht freigegeben.
-      if (current.withdrawn) return current.result.then(() => stopSession(sessionId, run, valid))
-      if (valid) current.approvals.push(valid)
-      return current.result
-    }
+    if (effects.some((effect) => effect.kind === 'stop-joined'))
+      return join(stops.get(sessionId)!, sessionId, run, valid)
     if (effects.some((effect) => effect.kind === 'stop-refused'))
       return Promise.resolve({ ok: false, failure: { kind: 'busy', message: messages().failures.rename.changing } })
     const done = (stopped: boolean): void => {
@@ -45,7 +53,7 @@ export function sessionStops(
       approvals: valid ? [valid] : [],
       withdrawn: false,
       result: Promise.resolve()
-        .then(() => run(allowed))
+        .then(() => (valid ? run(allowed) : run()))
         .then(
           (result) => {
             done(result.ok && !pending.withdrawn)
@@ -62,7 +70,8 @@ export function sessionStops(
   }
 
   async function stopsSucceeded(): Promise<boolean> {
-    const results = await Promise.allSettled([...stops.values()].map(({ result }) => result))
+    const active = [...stops.values()].map(({ result }) => result)
+    const results = await Promise.allSettled([...active, ...queued])
     return results.every((result) => result.status === 'fulfilled' && result.value.ok)
   }
 
