@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { createFeedbackGitHub } from '@src/main/adapters/github-cli/feedback'
 import { createFeedbackService } from '@src/main/agent-api/feedback-service'
 import { refOf, type FeedbackDraft } from '@src/shared/feedback'
-import { attemptedAt, first } from './feedback-service.testutil'
+import { attemptedAt, choose, first } from './feedback-service.testutil'
 import { feedbackProfile, fields, issue, valueOf } from './feedback.testutil'
 
 const standIn = join(import.meta.dirname, '../../../fakes/feedback-e2e.mjs')
@@ -80,7 +80,7 @@ it('lässt nach Neustart ein umbenanntes eigenes Issue als einzigen Kandidaten o
   const { draft, review } = valueOf(await service.reconcile(first, ref))
   expect(draft).toEqual(attempt)
   expect(review).toEqual({
-    candidates: [{ ...issue, own: true }],
+    candidates: [{ ...issue, own: true, exact: false, assigned: false }],
     token: expect.any(String),
     canRelease: false,
     timeUnknown: false
@@ -92,19 +92,26 @@ it('lässt nach Neustart ein umbenanntes eigenes Issue als einzigen Kandidaten o
   expectSinglePost()
 })
 
-it('sperrt nach Neustart eine frühe Leersuche und sichert das später sichtbare Issue', async () => {
+it('belässt den Versuch nach Neustart bei Leersuche und spätem Treffer bis zur Zuordnung offen', async () => {
   const { attempt, issuePath, start, expectProfile, expectSinglePost } = await lostFeedback()
   const hidden = issuePath + '.hidden'
   renameSync(issuePath, hidden)
   vi.setSystemTime(attemptedAt + 601_000)
   const service = start()
   const ref = refOf(attempt)
-  expect(await service.reconcile(first, ref)).toEqual({ reason: 'feedback-wait' })
+  const empty = valueOf(await service.reconcile(first, ref))
+  expect(empty.review).toEqual({ candidates: [], canRelease: false, timeUnknown: false, token: expect.any(String) })
+  expect(await service.reconcile(first, choose(ref, empty.review!))).toEqual({ reason: 'feedback-wait' })
   expectProfile(attempt)
 
   renameSync(hidden, issuePath)
   const published: FeedbackDraft = { ...attempt, revision: 3, status: { kind: 'published', post, issue } }
-  expect(await service.reconcile(first, ref)).toEqual({ value: { draft: published } })
+  const shown = valueOf(await service.reconcile(first, ref))
+  expect(shown.draft).toEqual(attempt)
+  expect(shown.review?.candidates).toEqual([{ ...issue, own: true, exact: true, assigned: false }])
+  expectProfile(attempt)
+  const result = await service.reconcile(first, choose(ref, shown.review!, issue.number))
+  expect(result).toEqual({ value: { draft: published } })
   expectProfile(published)
   expectSinglePost()
 })
