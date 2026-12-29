@@ -136,15 +136,14 @@ export function createFeedbackService({ store, github, text }: Parts) {
     }
   }
 
-  /** Vor und nach der Suche prüfen. Eine zwischenzeitliche Löschung gibt einen belegten Link nicht frei. */
-  function claims(attempt: FeedbackDraft): { reason: FeedbackDraftFailure } | { taken(number: number): boolean } {
-    const result = drafts.claims(attempt)
-    if ('reason' in result) return result
+  /** Nach der Suche prüfen und im selben synchronen Schritt festhalten. Alle Fenster teilen diesen Dienst. */
+  function foundIssue(attempt: FeedbackDraft, issue: FeedbackIssue): Outcome {
     for (const [id, known] of unsaved) {
-      if (id !== attempt.id) result.value.issued.add(known.receipt.issue.number)
+      if (id !== attempt.id && known.receipt.issue.number === issue.number) return { reason: 'ambiguous' }
     }
-    const { indistinguishable, issued } = result.value
-    return { taken: (number: number) => indistinguishable || issued.has(number) }
+    const unique = drafts.uniqueMatch(attempt, issue.number)
+    if ('reason' in unique) return unique
+    return unique.value ? published(attempt, { issue }) : { reason: 'ambiguous' }
   }
 
   /** Nur die ausdrücklich angeforderte, vollständige Suche ohne Treffer gibt den Entwurf wieder frei. */
@@ -156,17 +155,14 @@ export function createFeedbackService({ store, github, text }: Parts) {
     if (attempt.status.kind !== 'unclear') return { reason: 'feedback-locked' }
     const known = unsaved.get(attempt.id)
     if (known?.revision === attempt.revision) return published(attempt, known.receipt)
-    const before = claims(attempt)
-    if ('reason' in before) return before
+    const before = drafts.removedReceipts()
     active.add(attempt.id)
     try {
       const found = await github.find(attempt.status.post, signal)
       if ('reason' in found) return found
       if (found.value !== null) {
-        const after = claims(attempt)
-        if ('reason' in after) return after
-        if (before.taken(found.value.number) || after.taken(found.value.number)) return { reason: 'ambiguous' }
-        return published(attempt, { issue: found.value })
+        if (before !== drafts.removedReceipts()) return { reason: 'ambiguous' }
+        return foundIssue(attempt, found.value)
       }
       if (signal?.aborted) return { reason: 'unclear' }
       const restored = drafts.transition(attempt, { kind: 'draft' })

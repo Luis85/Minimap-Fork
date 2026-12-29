@@ -349,23 +349,28 @@ it('gibt am Dienst nur Entwurfsfunktionen ohne freien Wechsel des Versandstands 
   expect(Object.keys(service.drafts).sort()).toEqual(['list', 'read', 'remove', 'save'])
 })
 
-it('verwendet einen während der Suche gelöschten Beleg nicht für einen zweiten Versand', async () => {
-  const { service, github, consent } = setup()
-  const a = valueOf(await service.publish(first, await consent())).draft
-  const b = valueOf(service.drafts.save({ fields }))
-  github.create.mockResolvedValueOnce({ reason: 'unclear' })
-  await service.publish(second, await consent(second, b))
-  const attempt = valueOf(service.drafts.read(b.id))
-  const waiting = deferred<{ value: typeof issue }>()
-  github.find.mockReturnValueOnce(waiting.promise)
-  const pending = service.reconcile(attempt)
-  expect(github.find).toHaveBeenCalledOnce()
-  expect(service.drafts.remove(a)).toEqual({ value: true })
-  waiting.resolve({ value: issue })
-  expect(await pending).toEqual({ reason: 'ambiguous' })
-  expect(service.drafts.read(a.id)).toEqual({ reason: 'feedback-missing' })
-  expect(service.drafts.read(b.id)).toEqual({ value: attempt })
-})
+it.each(['vor', 'während'])(
+  'verwendet einen %s der Suche erstellten und dann gelöschten Beleg nicht erneut',
+  async (when) => {
+    const { service, github, consent } = setup()
+    const send = async () => valueOf(await service.publish(first, await consent())).draft
+    const previous = when === 'vor' ? await send() : undefined
+    const b = valueOf(service.drafts.save({ fields }))
+    github.create.mockResolvedValueOnce({ reason: 'unclear' })
+    await service.publish(second, await consent(second, b))
+    const attempt = valueOf(service.drafts.read(b.id))
+    const waiting = deferred<{ value: typeof issue }>()
+    github.find.mockReturnValueOnce(waiting.promise)
+    const pending = service.reconcile(attempt)
+    expect(github.find).toHaveBeenCalledOnce()
+    const a = previous ?? (await send())
+    expect(service.drafts.remove(a)).toEqual({ value: true })
+    waiting.resolve({ value: issue })
+    expect(await pending).toEqual({ reason: 'ambiguous' })
+    expect(service.drafts.read(a.id)).toEqual({ reason: 'feedback-missing' })
+    expect(service.drafts.read(b.id)).toEqual({ value: attempt })
+  }
+)
 
 it('prüft vor der Zuordnung den aktuellen Profilbestand und behält bei einem Lesefehler den offenen Versuch', async () => {
   const { service, store, github, consent, read } = setup()
