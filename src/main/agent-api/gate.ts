@@ -426,14 +426,16 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       const lost = passage.device.recheck()
       if (lost) return { reason: lost }
     }
-    if (passage.readScope) {
-      // Das echte Register prüft ohne neue Anfrage. Weiterrufe verraten keine frühere Stufe.
-      const inspect = passage.onward ? quietly : parts.access.peek
-      if (!inspect) return failed
-      const lost = denied(inspect, operation, caller, passage.readScope)
-      if (lost) return { reason: lost }
-    }
-    return checkedReply(operation, given, answer)
+    return readRefusal(operation, caller, passage) ?? checkedReply(operation, given, answer)
+  }
+
+  /** Am aufgelösten Ziel unmittelbar vor der Ausgabe prüfen, ohne eine neue Anfrage anzulegen. */
+  function readRefusal(operation: AgentOperation, caller: Caller, passage: Passage): Refused | undefined {
+    if (!passage.readScope) return undefined
+    const inspect = passage.onward ? quietly : parts.access.peek
+    if (!inspect) return failed
+    const lost = denied(inspect, operation, caller, passage.readScope)
+    return lost ? { reason: lost } : undefined
   }
 
   /**
