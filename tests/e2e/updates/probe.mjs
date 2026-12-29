@@ -180,6 +180,26 @@ async function attempt(evaluate, action) {
   await until('Normales Beenden', () => existsSync(join(folder, action + '-quit')))
   // state() antwortet sofort. Eine vor dem Prozessstart begonnene Messung darf noch eintreffen.
   // check() wartet beim fertigen Paket auf die Prozessaufnahme und lädt es nicht erneut.
+  // Wegwerf-Diagnose: Welche Programme aus dem Paket laufen, und wer hat sie gestartet?
+  if (process.platform === 'win32') {
+    const { execFileSync } = await import('node:child_process')
+    const { dirname } = await import('node:path')
+    for (const wait of [0, 4000]) {
+      await pause(wait)
+      const text = execFileSync(
+        'powershell.exe',
+        [
+          '-NoProfile',
+          '-Command',
+          "$all = Get-CimInstance Win32_Process; $all | Where-Object { $_.ExecutablePath -like ($env:DIAG_ROOT + '*') } | ForEach-Object { $o = $_; $p = $all | Where-Object ProcessId -eq $o.ParentProcessId; $t = [regex]::Match([string]$o.CommandLine, '--type=[a-z-]+').Value; 'DIAG ' + $o.Name + ' ' + $t + ' <- ' + $p.Name }"
+        ],
+        { encoding: 'utf8', env: { ...process.env, DIAG_ROOT: dirname(process.execPath) } }
+      )
+      console.log(
+        'DIAG ' + action + ' deferred=' + (await page('window.minimap.updates.check()')).deferred + '\n' + text
+      )
+    }
+  }
   await until('Prozessaufnahme nach Freigabe', async () => {
     const current = await page('window.minimap.updates.check()')
     assert.equal(current.status, 'ready')
