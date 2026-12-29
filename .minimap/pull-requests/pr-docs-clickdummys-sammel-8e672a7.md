@@ -65,7 +65,7 @@ Keine eigenen. Der Rest aus #412.
 <summary>Checks auf dem letzten Commit</summary>
 
 - [x] Vue-Typen der drei Clickdummys, ohne installiertes Nuxt UI und mit Gegenprobe
-- [ ] Unit-Tests zu Skripten, Regeln und Konzepten
+- [x] Unit-Tests zu Skripten, Regeln und Konzepten (150 Dateien)
 - [ ] `npm run check:fast`: am Stück nicht gelaufen, der Rechner hat dafür zu wenig Speicher; die CI prüft es
 - [ ] `node tests/e2e/run.mjs --affected`: nicht gelaufen, an der App ändert sich nichts
 - [ ] `CI grün` auf dem letzten Commit
