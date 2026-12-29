@@ -54,6 +54,14 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 10:58 Uhr: #412 ist in `main`,** `cbc47ba1899f9e2632f0ed6f04c1bd053e555e2d`, „CI grün“ auf `62adba1c84`. **Das ist der neue Bezugspunkt.** #392, #394 und #395 sind damit gemergt. #372 meldet nun den angekündigten Konflikt, nur in `.scratch/remote-control/spec.md`; beim letzten Nachziehen beide Seiten behalten. #385, #386 und #390 warten mit ihren Clickdummys auf #372. #372 auf `c2d9553dcd` ist „CI grün“.
 
+**29.12.2026, 11:30 Uhr: Die drei fehlenden Clickdummys gehen nach `main`** (Nutzer: „bring die genannten Prs auch auf main“). Branch `docs/clickdummys-sammel` ab `cbc47ba189`: `pr-stack` (#385), `user-feedback` (#390), `zielbild` (#386) samt Akten, kein Commit aus #372. Was sie von dort brauchten, liegt als Momentaufnahme in `prototype/teile/`. In #385, #386 und #390 kollidieren beim Nachziehen von `main` dieselben Dateien: die Fassung aus `main` behalten. `main` ist auf `cbc47ba189` grün.
+
+**29.12.2026, 11:50 Uhr, an die Umsetzung: Der Ausreißer beim Öffnen eines Pull Requests (373) muss vor dem Merge von #372 geklärt sein** (Entscheidung des Nutzers, auf meine Empfehlung). Zweite Messung mit Handy, rund 11:25 bis 11:35 Uhr, Server auf `811857b4c6`: `phone:pull-requests.inspect` 6 Aufrufe, Median 0,51 s, längster 19,6 s. Sonst: Hauptthread 71 s von 600 s (12 %), 14 Stillstände, längster 0,24 s, zusammen 2,3 s; `phone:sessions.get` Median 0,21 s, längster 2,5 s; `phone:sessions.send` 1,2 s (ein Aufruf); `phone:sessions.list` längster 0,41 s; `board.read` längster 3,6 s. Der längste Stillstand erklärt die 19,6 s nicht, die Zeit vergeht also im Warten auf etwas außerhalb des Hauptthreads; auf was, ist nicht belegt. Während der Messung liefen auf dem Rechner auch meine Regeltests. Nach der Behebung messe ich noch einmal.
+
+**29.12.2026, 11:50 Uhr: #413** (die drei Clickdummys) ist bereit gesetzt, volle CI läuft. Nach dem Merge schließe ich #383 und #385 bis #390 mit Hinweis auf #412 und #413 (Ja des Nutzers); die Branches bleiben.
+
+**29.12.2026, 12:10 Uhr: #413 ist in `main`,** `49db8b49ac58769b3daa5292b8ea0d740e532bf0`, „CI grün“ auf `8f3ce9b82c`. **Das ist der neue Bezugspunkt.** #383 und #385 bis #390 sind geschlossen (Ja des Nutzers), ihr Inhalt liegt in `main`, die Branches bleiben. Für #372 bleibt es beim einen Konflikt in `.scratch/remote-control/spec.md`: beide Seiten behalten.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 

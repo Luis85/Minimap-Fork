@@ -106,3 +106,5 @@ Aus Etappe 1 (#385) bewusst weggelassen, am 27.12.2026. Für die Sitemap nur wie
 Entschieden: Liste und Karte zeigen denselben Baum; Pull Requests sind nur auf der Karte eigene Knoten.
 
 **Nachtrag 29.12.2026, 11:20 Uhr:** Vor den Merge von #372 kommen auf Wunsch des Nutzers noch 381 (Ablagen messbar, ein Schreibweg) und 382 (Daten je Chat). Danach ist die Liste für #372 zu.
+
+**Nachtrag 29.12.2026, 11:52 Uhr:** #392, #394, #395 sind über #412 in `main`. #413 bringt die letzten drei Clickdummys. Danach schließt die Integration #383 und #385 bis #390 (Ja des Nutzers, die Branches bleiben). Vom Stapel bleibt nur #372, danach das Release.
