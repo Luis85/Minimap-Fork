@@ -85,7 +85,7 @@ Weitere Vereinbarungen zum Ablauf stehen in [VERBESSERUNGEN.md](VERBESSERUNGEN.m
 
 ## Wartet auf eine Entscheidung
 
-- **Merge von #372:** auf `4820cc7763` aus Sicherheitssicht frei; die Grenze aus dem P2 zu 369 hat der Nutzer am 29.12. angenommen. Den Merge gibt er in der Session von Remote Control frei.
+- **Merge von #372:** auf `7c20b5cdc9` (CI grün) aus Sicherheitssicht frei; die Grenze aus dem P2 zu 369 hat der Nutzer am 29.12. angenommen. Den Merge gibt er in der Session von Remote Control frei.
 - **Entferntes Handy:** Sollen seine Erlaubnisse in Chats gleich mit enden? Empfehlung ja.
 - **Update-Test (updates/07):** eigenes öffentliches Test-Repository, das der Nutzer anlegt? Empfehlung ja.
 - **Codex 2 übernimmt auch Git und Board** von der beendeten Umsetzung. Der Nutzer sagt es ihm selbst in seiner Session. Daran hängen git/09, 15, 16 und workflow-board/98; keines davon ist gerade an der Reihe.
