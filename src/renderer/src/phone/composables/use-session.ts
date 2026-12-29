@@ -29,7 +29,7 @@ export type TerminalKey = Extract<RemoteAction, { decision: 'key' }>['key']
 export function useSession(id: string, gone: () => void, following: () => boolean) {
   const { send } = useConnection()
   const { report } = useNotifications()
-  const { last, keep, open, leaveOpen } = useSeen(id)
+  const { last, keep, forget, open, leaveOpen } = useSeen(id)
   /** Anfangs, was hier zuletzt stand; bis der Rechner antwortet, lässt sich darauf nichts tun (`fresh`). */
   const view = shallowRef<RemoteView | undefined>(last?.view)
   const fresh = ref(false)
@@ -61,7 +61,13 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   /** Er liegt im Archiv; dass es ihn hier dann nicht mehr gibt, ist kein Verlust. */
   let archived = false
 
-  const { missing, found } = useSureGone(gone, () => refresh())
+  const { missing, found } = useSureGone(
+    () => {
+      forget()
+      gone()
+    },
+    () => refresh()
+  )
 
   /** Zählt, wie oft der Rechner einen Stand nannte. */
   let readings = 0

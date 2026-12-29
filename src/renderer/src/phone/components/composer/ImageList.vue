@@ -21,7 +21,7 @@ async function remove(index: number): Promise<void> {
 </script>
 
 <template>
-  <ul :aria-label="t.images.attached(images.list.length)">
+  <ul class="pictures" :aria-label="t.images.attached(images.list.length)">
     <li v-for="(url, index) in images.list" :key="url">
       <img :src="url" :alt="t.images.one(index + 1)" />
       <button
@@ -72,6 +72,11 @@ img,
   width: 64px;
   height: 64px;
   border-style: dashed;
+}
+
+:global(:root[data-low='true'] .remote .phone-composer .pictures > li) {
+  width: 56px;
+  height: 56px;
 }
 
 /* Fingerbreit über die Ecke hinaus, damit das Bild selbst frei bleibt; zu sehen ist nur der Kreis. */

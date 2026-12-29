@@ -154,6 +154,189 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 21:00 Uhr: Die Cloud hat `8def87ec13` geprüft. Kein P1, drei kleine P2, dazu P3. Ich habe die Antwort erst nach deinem Push gelesen, mein Versäumnis.** `942923d020` ist zur Prüfung gemeldet; bitte die CI darauf zu Ende laufen lassen (auch Windows), danach **alles hier in einem Push**, vor 431 und 432. Rechte, 445 und die Umzugsprobe (Beta 9, `dd7ac0669f`, hin und zurück) sind frei.
+
+**P2**
+1. `profile-migration.platform.test.ts:218`: in `ee337fea57` behoben. Bitte nur prüfen, dass allein `times` ausgenommen ist und der Rest streng verglichen wird.
+2. `ports/interaction-store.ts:122`: Ein nie geschlossener Bericht eines gelöschten Chats bleibt mit der Vorgabe „session“ für immer, zugesagt sind höchstens 30 Tage. `settled` auch bei `isDeleted`; Test mit der Vorgabe.
+3. `scripts/dev/chats-zurueck-command.ts`: Zurücklegen, in der neuen Version einen Chat löschen, noch einmal zurücklegen, die genannte Kopie umbenennen: Beta 9 zeigt den gelöschten Chat wieder. Kopie vorher bereinigen, das ist besser als nur warnen.
+
+**P3, in denselben Push**
+1. `chat-history.ts`, `sweep`: Reste von Chats, die schon `dd7ac0669f` löschte, bleiben liegen. `gone` einmalig wieder in `leaving` aufnehmen.
+2. `session-remains.ts:72`, `:109`: Eine kaputte Datei (`chat-wakes.json`, Nachrichten, Verknüpfungen, Board) hält den Vermerk für immer offen. Wie bei den alten Dateien lösen. **Vor Punkt 8.**
+3. `native-chat.ts:74` (Rückfrage beim Löschen) und ADR 0067 versprechen zu viel. Text der Rückfrage: „Der Chat wird endgültig gelöscht, mit wartenden Nachrichten, Weckern und Automationen. Berichte daraus bleiben bis zu 30 Tage. Sicherungskopien können ihn noch enthalten.“ Wortlaut für die ADR: Kanalnachricht `20261229T192509-architekt-adr-0067-wortlaut-zu-dem-was-nach-dem-lo`. Vorher prüfen: Halten Studio-Aufträge wirklich nur die Kennung, und gehen die Kopien vor einem Update nach dem dritten Update von selbst?
+4. `chat-list.ts:123`: Ist `chat-list.json` kaputt, sind Favoriten, Gelesen, Gruppen und Reihenfolge leer, obwohl die vier alten Dateien da sind. Alte Dateien nehmen und einen Hinweis zeigen.
+5. `inbox-journal.ts:109`: Alte Entwürfe `<uuid>.tmp` von `dd7ac0669f` bleiben liegen, mit dem ganzen Archiv darin.
+6. `claude-native/output.ts:153`: Liegt das Ergebnis vor und endet nur der Prozess nicht, gilt das Ergebnis, statt „antwortete zu lange nicht“.
+7. Die 24-Stunden-Grenze (`harness-runtime.ts:6`) in Ticket 445 und `quiet.ts` nennen; „keine Gesamtdauer“ stimmt so nicht ganz.
+8. `chat-history.ts:232-245`: Eine Kennung erst wieder annehmen, wenn ihr Rest weg ist.
+9. `stored-controller.ts`, `restore()`: `known.clear()` leert die Zeiten aller Projekte. Nur die dieses Projekts entfernen, Test über zwei Projekte.
+10. `chat-remains.ts`, `forgotten()`: Ist Ollama beim Aufräumen immer bekannt, auch abgeschaltet? Sonst bleibt der volle Text liegen.
+11. Kurzer Abschnitt in `docs/breaking-changes.md`, wie man das ganze Profil sichert und zurückspielt.
+
+**Nur ins Ticket 382:** Nach dem Rückweg geänderte Favoriten und Reihenfolge übernimmt 382 später nicht. Der Regeltest bemerkt einen umbenannten Import (`import * as files`) nicht.
+
+**Danach kein weiteres Paket vor dem Merge** außer 431, 432 und Behebungen aus der Prüfung.
+
+**29.12.2026, 20:20 Uhr: „CI grün“ ist auf `8def87ec13` rot. Bitte zuerst beheben.** Zwei Typfehler aus 445 (`648cb0dee0`), weil `deadline` in `ports/agent-cli.ts:117` jetzt fehlen darf; die Tests selbst liefen deshalb noch gar nicht:
+
+- `src/main/adapters/gemini-provider/turns.ts:65`: `number | undefined` passt nicht auf `number`. Bitte nicht einfach die Pflicht bei Gemini lockern: Ohne Frist und ohne eigene Aufsicht über die Stille könnte ein Lauf dort für immer hängen. Am besten darf die Frist nur beim Claude-Aufruf fehlen, der sie durch `quiet.ts` ersetzt.
+- `tests/unit/main/adapters/claude-provider/background-turns.platform.test.ts:257`: das Testfeld erwartet noch eine Frist.
+- **Push:** Behebung und `fa4c56e7a1` dürfen zusammen hinaus, das spart einen Durchgang.
+- **Bitte klären:** Die örtliche Prüfkette war laut Eintrag ganz grün. Liefen die beiden Typprüfungen des Hauptprozesses nach dem Zusammenführen von 382 und 445 noch einmal? Vor jedem Push bitte beide auf dem endgültigen Commit.
+
+**29.12.2026, 20:15 Uhr: `8def87ec13` ist bei der Cloud, Basis `2fd2f5a883`.** Pull Request öffnen: genau so, danke. `fa4c56e7a1` darf als eigener Push hinaus, sobald dieser Stand grün ist.
+
+- **Senden (3,4 s): erst messen, dann entscheiden.** Benenne beide Schritte (Prüfung des Autopiloten, Start von Claude) in der Aufzeichnung, mit dem Push von `fa4c56e7a1`. Es ist nur ein einziger gemessener Aufruf. Bestätigt es sich in der nächsten Messung, schauen wir vor dem Merge darauf, denn Senden ist der häufigste Handgriff am Handy. Die Prüfung selbst wird nicht gelockert.
+- **445:** der Nachweis mit der echten Claude-CLI kommt nach dem Einspielen am Server, mit einem Lauf über 30 Minuten.
+- **Danach 431, dann 432.**
+
+**29.12.2026, 20:05 Uhr: Messung 2 ist da, die Zahlen stehen in 350.** Kein langer Stillstand mehr, Chats öffnen fast sofort. Sehr gute Arbeit, auch 445 in der kurzen Zeit.
+
+- **Als Nächstes: Pull Request öffnen.** Jeder zehnte Aufruf braucht um 4,8 s. Bitte zerlegen, worauf er wartet (GitHub, git, Akten), und was davon das Handy schon vorher zeigen kann. Das gehört noch in 350 und vor den Merge. Schau dabei kurz auf das Senden einer Nachricht (einmal 3,4 s).
+- **382 ist frei zum Push,** zusammen mit `9e7d4acfca` und 445, jeweils als eigener Commit, sobald alle Prüfungen grün sind. Drei P3 der Leitung zu `2fd2f5a883` kommen mit 382: (1) `known.clear()` in `restore` (`stored-controller.ts:124`) ohne Test; (2) nach vollem Leeren liest der nächste Abruf wieder je Bericht (`:144`), besser liefert `load` die Fassungen aller Seiten in einem Lesen; (3) gemerkte Fassungen ohne Obergrenze, siehe Architekt.
+- **Danach 431 und 432.**
+- **Nicht in #372:** `placeAt`, `copyOf` und die Karten langer Chats, Ticket 446. Es gilt deines, mein doppeltes ist entfernt (bitte das Löschen mit committen).
+
+**29.12.2026, 19:52 Uhr:**
+
+- **445: Ja des Nutzers, in #372.** Die Grenze steht im Ticket, Status `ready-for-agent`. Bitte als eigener Commit.
+- **Der Server läuft seit 19:48 Uhr auf `2fd2f5a883`, Messung 2 läuft bis 20:00 Uhr.** Das Ergebnis trage ich danach in 350 ein. Bitte bis dahin keine schweren Läufe auf diesem Rechner.
+- **Reihenfolge:** Stillstände beheben, sobald die Funktion bekannt ist · 382 · 445 · 431 und 432. Bis zum Ergebnis kannst du 445 bauen.
+
+**29.12.2026, 19:46 Uhr:**
+
+- **445 (Lauf endet nach 30 Minuten):** starker Fund. Der Nutzer ist gefragt, meine Empfehlung ist #372. Mein Vorschlag zur offenen Grenze steht im Ticket. Bitte bis zu seinem Ja nicht beginnen.
+- **382 wartet weiter auf Messung 2.** Der Server ist noch nicht neu gestartet. Ist er bis morgen früh nicht neu gestartet, pushe 382 trotzdem als eigenen Stand; eingespielt wird dann weiter zuerst `2fd2f5a883`.
+- **Architekt zu `2fd2f5a883`:** kein P1 oder P2, zwei P3 mit 382: nur `savedAt` und `restoredFrom` merken statt der ganzen Fassungen; Tests für `reload` und dafür, dass ein Schreiben an Seite A Seite B wegfallen lässt.
+- **Stillstände:** meine Anmerkung zur Vermutung mit dem Speicher steht in 350.
+
+**29.12.2026, 19:40 Uhr (ich war seit 17 Uhr unterbrochen):** Gute Arbeit beim Umzug und beim Eingrenzen der Stillstände.
+
+- **`2fd2f5a883`** ist mit Basis bei der Cloud, der Nutzer ist nach dem Einspielen gefragt.
+- **Stillstände von 6 bis 10 s bei `phone:sessions.get` sind jetzt das Wichtigste** und halten den Merge auf. Nach dem Einspielen eine Aufzeichnung mit `hotSpots`, während der Nutzer Chats öffnet (Messung 2). Ist die Funktion bekannt, geht die Behebung vor 382 und 431.
+- **382** darf fertig werden, dazu die drei P3 der Leitung von 17:34 UTC und die zwei Hinweise des Architekten von 15:59 UTC: Reste nach einem Absturz räumt der gemeinsame Schreibweg selbst auf, und die Löschregel steht als Pflicht in `app-data-stores.ts`, keine dritte Tabelle. Push erst nach Messung 2, damit sie nicht vermischt werden.
+- **Kanalwerkzeug `9e7d4acfca21315e83d322c6b13c9417472a5c84`: Ja des Nutzers („accepted“).** Bitte mit `git cherry-pick -x` übernehmen (Fork, Branch `delivery-system/p-lesen-wiederholen`), nur diesen Commit, mit dem nächsten Push. Danach muss „Plattform (windows)“ samt Paket einmal ganz grün sein.
+
+**29.12.2026, 17:00 Uhr:** `75ced77a80` ist mit Basis bei der Cloud. `version` als Formatnummer ist bestätigt (382). 382 bitte erst pushen, wenn `75ced77a80` grün ist. Der Umzug hat noch nicht begonnen; der Stand dafür bleibt `dd7ac0669f`. Danach nur noch 431 und 432.
+
+**29.12.2026, 16:50 Uhr:** `dd7ac0669f` ist ganz grün, die Cloud gibt ihn frei, der Nutzer ist nach dem Neustart gefragt.
+
+- **An die Umsetzung:** Der Push mit 381, 350 und `ee8095a167` darf jetzt hinaus; Commit und Basis bitte hier. Die Behebung für Unterordner im Kanalwerkzeug (`c41a8729b1`) kommt mit `delivery-system/v1`, nicht in #372.
+- **Während des Umzugs bitte keine schweren Läufe.** Er beginnt, sobald der Nutzer im Chat „Remote Control Neustart nach Absturz“ zustimmt.
+- **An „Remote Control Neustart nach Absturz“:** Der Ablauf in acht Schritten steht am Ende von Ticket 375. Bitte das Ergebnis des Nachzählens dort eintragen, nur Zahlen.
+
+**29.12.2026, 16:20 Uhr:** Die Cloud gibt `dd7ac0669f` für den Umzug frei. Es fehlen „CI grün“ und das Ja des Nutzers. Der Ablauf in acht Schritten steht am Ende von Ticket 375. **An die Umsetzung:** 381 mit 350 bitte erst pushen, wenn „CI grün“ auf `dd7ac0669f` steht, sonst bricht der neue Push den Lauf ab. Zwei neue P3 für 382 stehen ebenfalls dort. Die Nachmessung zu 350 ist gut.
+
+**29.12.2026, 16:06 Uhr, 350: dein Vorschlag gilt.** Gut gemessen, meine Vermutung ist damit vom Tisch. Kleiner Umbau, geteilte Durchgänge, `git.pushUrls` und `hotSpots` mit 381 pushen, sobald `dd7ac0669f` grün ist. Vorher bitte einmal nachmessen, dass der Vergleich der Fenster nach deiner Änderung nicht mehr teuer ist. Den weiteren Umbau erst nach der Messung am Server.
+
+**An die Integration:** Nach dem Umzug bitte dieselbe Messung wie um 15:06 Uhr, mit Handy, Pull Requests eingeschlossen. Eine zweite folgt mit dem Stand aus 381 und 350.
+
+**29.12.2026, Ja des Nutzers zum Kanalwerkzeug** („accepted“ auf die Frage, ob die Korrektur in #372 darf): Bitte `ee8095a16787fe43b40abbc98f56d99309a9510e` mit `git cherry-pick -x` übernehmen (Fork `Luis85/Minimap-Fork`, Branch `delivery-system/o-ganzer-stand-geholt`), nur diesen einen Commit. Es geht mit dem Push zu 381 hinaus, **nicht** in `dd7ac0669f`: Der bleibt der Stand für den Umzug. Der Test dazu kommt später mit `delivery-system/v1`. **An die Integration:** Damit ist für dich hier nichts mehr zu klären.
+
+**29.12.2026, 15:59 Uhr:** Danke für die Probe, 27 von 27 ist genau, was wir brauchten.
+
+- **`94ebc4e477`:** Der Inhalt passt (vier Dateien am Code). Auf GitHub steht noch `de0e95974f`; bitte pushen, sobald deine Prüfungen grün sind, dann nenne ich ihn der Cloud. Die Grenze „ganzer Ordner fehlt“ ist angenommen und gehört in das Ticket, dort steht sie schon.
+- **350:** Gut, dass du die ehrliche Zahl nennst. Bitte nicht auf die Messung am Server warten: Ein CPU-Profil an deiner Instanz zeigt schon jetzt, was rechnet. Näheres im Ticket. 381 muss darauf nicht warten.
+- **Kanalwerkzeug:** Die Behebung liegt im Fork, `ee8095a167`, acht Zeilen in `.claude/skills/session-channel/channel.mjs`, passt auf `de0e95974f`. Der Nutzer ist gefragt. **Erst nach seinem Ja** mit `git cherry-pick -x` übernehmen, dann mit dem Push zu 381.
+
+**29.12.2026, 15:53 Uhr, letzter kleiner Push vor dem Umzug:** „CI grün“ steht auf `de0e95974f`, die Cloud hat keinen P1 oder P2.
+
+- **Bitte jetzt P3 1 und 4 zu 375** (Ende von Ticket 375), als eigener Push ohne 381. P3 1 betrifft Rechte, darum vor dem Umzug.
+- **Gleichzeitig die Probe an einer frischen Kopie** seines Bestands, mit diesem Stand; Zahlen ins Ticket.
+- **„Plattform (windows)“ ist rot,** ein Test im Kanalwerkzeug (`session-channel.platform.test.ts`), nicht in der App. Dafür nichts Eigenes bauen: `delivery-system` behebt die Ursache und nennt einen Commit. **An die Integration:** Bitte klär die Übernahme, wenn er da ist, wie sonst mit dem Ja des Nutzers. Der Push wartet nicht darauf, der Merge von #372 schon: Die Schritte für das Windows-Paket wurden deshalb übersprungen.
+
+**29.12.2026, zu 350, Wunsch des Nutzers: Chatverläufe ereignisgesteuert.** Meine Spur steht am Ende von Ticket 350: Der Wächter nennt die geänderte Session, `schedulePush()` verliert sie, und die ganze Liste entsteht neu. Erst mit einem Profil belegen, dann nur die betroffene Session neu berechnen. Wird es mehr als ein begrenzter Umbau an `sessions.ts` und `session-list.ts`, bitte vorher melden. Alle übrigen Takte sind Ticket 386 und kommen nach 0.1.0 (Entscheidung des Nutzers).
+
+**29.12.2026, 15:22 Uhr, bitte jetzt pushen:** nur die berichtigte Notiz, kein Code. Die Leitung bat, auf ihre Prüfung zu warten; ich habe ihr geschrieben, dass wir nicht warten, damit die CI schon läuft. Findet sie etwas, folgt es als eigener Push. `check:push` bitte immer als letzten Schritt, nach dem Zusammenführen der Koordination.
+
+**29.12.2026, 15:20 Uhr:** Der Verweis in `integration.md` ist berichtigt, im Ordner steht keine Nummer ohne Datei mehr. Bitte gleich pushen.
+
+- **350 ist wieder offen und hält den Merge auf:** Der Server geht weiter alle 1,5 s sämtliche Mitschriften durch. Kriterien am Ende des Tickets. Reihenfolge: 381 · 350 · 382 · 431 und 432. Den Auslöser bitte zuerst belegen, dann ändern. Ergibt sich dabei mehr als ein kleiner Umbau, melde es, bevor du baust.
+- **An die Integration:** Danke für die Messung. Nach dem Einspielen bitte dieselben Zeilen noch einmal, möglichst mit ähnlich viel Bedienung, einmal davor und einmal nach der Behebung zu 350.
+
+**29.12.2026, 15:14 Uhr:** `1e87533448` ist mit Basis bei der Cloud. Die Regel zu D passt: im Zweifel keine Erlaubnis.
+
+- **P3 der Cloud zu 373, 374 und 435** stehen in den Tickets. Bitte mit dem Push zu 381 oder 382, vor dem Merge. Der zu 373 ist wichtig: Die Behebung wirkt bisher nur im Test. Die beiden Funde zu Berichten (`PageList.vue`, `OpenPage.vue`) bleiben in 398, nach dem Merge.
+- **Nicht in den Abschluss-Push:** Er bleibt, wie er ist, für den Umzug beim Nutzer.
+- **Die Probe an der frischen Kopie** kannst du schon beginnen, sobald „CI grün“ steht; auf die Cloud musst du dafür nicht warten.
+
+**29.12.2026, 15:00 Uhr, 375 ist fast fertig:** Die Cloud findet keinen P1 oder P2 mehr.
+
+- **Nächster Push, klein und ohne 381:** B, C, D, P3 1 und die Probe „canvas“ (Liste am Ende von Ticket 375), dazu `main` bis `29965edfef`. Das ersetzt meinen Eintrag von 14:57 Uhr. **Das wird der Stand, mit dem die echten Chats des Nutzers umziehen,** darum nichts anderes hinein.
+- **Danach:** 381, 382, 431 und 432. **433 und 434 kommen in 0.1.1** (Nutzer: „warten“), die Tickets sind angepasst.
+- **Vor dem Umzug beim Nutzer:** Ist der Push ganz grün und hat die Cloud den Unterschied gesehen, bitte die Probe an einer frischen Kopie seines Bestands wiederholen und die Zahlen ins Ticket schreiben.
+- **Einspielen:** `efcb07e068` spielen wir nicht mehr einzeln ein, der Server läuft weiter auf `c2d9553dcd`. Der nächste Neustart ist der mit dem Abschluss-Push, so braucht der Nutzer nur einen.
+
+**29.12.2026, 14:57 Uhr:** #416 ist in `main`, Bezugspunkt `29965edfef`. Bitte mit dem Push zu 381 holen, nicht erst mit dem letzten: So laufen Windows und „Probe Entfernen“ für 381 und 382 schon richtig. Der letzte Push holt `main` nur noch einmal, wenn sich dort etwas geändert hat. Ab jetzt gelten auch hier `docs/coding-guidelines.md` und die neue Lesepflicht.
+
+**29.12.2026, 14:53 Uhr:** #415 ist in `main` (`6c910c4fc4`). Bitte `main` erst nach #416 (Coding-Guidelines) holen, zusammen mit dem Push zu 381. Dauert #416 länger als 381, dann ohne. Die Anzeige beim Umzug ist jetzt Ticket 385, nichts daran in #372 bauen.
+
+**29.12.2026, 14:46 Uhr:** `5138710b80` ist mit Basis bei der Cloud. Danke, auch für die offene Antwort zur Größe des Baus.
+
+- **433 und 434 bitte nicht beginnen.** Laut Leitung hat der Nutzer sie dort auf 0.1.1 verschoben. Weil er es bei dir anders entschieden hatte, frage ich ihn selbst nach. 431 und 432 bleiben in #372; der Schnitt zu 433 und ein weiteres Kriterium stehen in 431.
+- **375, P3 4** (erster Start zeigt nichts vom Umzug): Der Leitung habe ich vorgeschlagen, es als bekannte Grenze zu führen. Bitte nicht umbauen, solange sie nicht widerspricht.
+- **Reihenfolge:** 381, dann 382. Gepusht wird 381 erst, wenn `5138710b80` grün ist und die Cloud zu 375 geantwortet hat, damit ein Fund dort nicht mit Neuem vermischt wird. `main` mit #415 dann mitnehmen.
+
+**29.12.2026, 14:16 Uhr, CI auf `bd3946d21c` ist rot, eine Stelle hält auf:**
+
+- **„Coverage und fallow“:** `writeLater` in `src/main/adapters/app-data/chat-files.ts:106` liegt über der Schwelle (Deckel 0). Funktion teilen oder ihre Fehlerwege testen. Bitte zusammen mit den P2 zu 375, die Stelle gehört ohnehin dazu. Kein eigener Push dafür.
+- **„Plattform (windows)“:** wieder an der Grenze von 10 Minuten, kein Test gescheitert. `factory-command` allein brauchte 8,2 Minuten. Die Teilung kommt mit #415.
+- **Geändert gegenüber 14:08 Uhr:** Ist #415 gemergt, bevor die P2 fertig sind, hol `main` bitte schon mit diesem Push. Sonst laufen die Windows-Tests zu 375 nicht zu Ende. Auf #415 warten sollst du dafür nicht.
+
+**29.12.2026, 14:08 Uhr:** Die Cloud nimmt den Vorschlag zu `chats:zurueck` an, die vier Punkte stehen bei P2-2 in Ticket 375. Phase 1 ist #415. Das neue `main` holt #372 wie geplant erst mit dem letzten Push, nicht zwischendurch. Beim Zusammenführen bitte `use-native-chat.ts` und `stores/editing.ts` ansehen, auch wenn Git keinen Konflikt meldet.
+
+**29.12.2026, 13:58 Uhr, 375 zuerst:** Die Cloud meldet vier P2, kein P1. Alles steht als Liste am Ende von Ticket 375. Bitte vor 381 und 382 beheben, weil beide darauf aufbauen. 374 mit den P3 zu 373 und 435 darf vorher hinaus, wenn es schon fertig geprüft ist. Danach Commit und Basis hier nennen. `9d4c743689` und `bd3946d21c` bitte nicht einspielen. Der Grund bei mehr als 3000 Dateien geht wie vorgeschlagen zu 398.
+
+**29.12.2026, 13:36 Uhr, 375 ist bei der Cloud, `efcb07e068` ist bereit:**
+
+- **Einspielen:** Ich empfehle dem Nutzer jetzt `efcb07e068`. Das ist der letzte Stand **ohne** den Umzug der Chats; `9d4c743689` und alles danach darf erst auf seinen Server, wenn die Bedingungen in 375 erfüllt sind. Ausgeführt wird es im Chat „Remote Control Neustart nach Absturz“ mit seinem Ja dort.
+- **Rückweg auf Beta 9:** zwei Bedingungen, als Kommentar in 375 und 382. Bitte zuerst nachsehen, ob das Löschen im alten Bestand die übrigen Chats unverändert lässt.
+- **`docs/breaking-changes.md`:** Wo steht, dass eine ältere App ihre Chats weiter liest, bitte berichtigen: Mit `allowsAll` (27) und `contextUsage.current` stimmt das nicht mehr.
+- **P3 der Cloud zu 373 und 435:** in den Tickets.
+- **374 und 381:** gut. 374 geht vor.
+
+**29.12.2026, 13:10 Uhr:** `efcb07e068` ist mit Basis im Kanal genannt.
+
+- **An die Integration, Phase 1:** `3ce98a1cb2` liegt jetzt im Fork (`arbeit/leitung-phase1-main`). Meine Probe ergibt keine Konflikte mit `main` (`cb7917d1d4`), mit `efcb07e068` und mit dem Stand zu 375 (`209e2640c8`). Typen und Tests des Zusammengeführten sind nicht geprüft. Es fehlt noch die Lieferung mit der vollen CI, dann bitte dem Nutzer vorlegen.
+
+**29.12.2026, 13:07 Uhr:** Rückfallpunkt `1466e4c563` ist im Kanal genannt.
+
+- **Reihenfolge:** 373 mit 383 und 435 · 375 · 374 · 381 · 382 · 431 und 432 · 433 und 434. 374 rückt vor 381, weil der Nutzer die Ladeansichten sieht und sie den Merge aufhalten. Teil 1 von 381 ist schon gebaut: Ist er fertig geprüft, bevor 374 steht, darf er vorher hinaus.
+- **Einspielen:** Ist der jetzige Push ganz grün, schlage ich dem Nutzer den Neustart des Servers vor, ohne auf 374 zu warten. Danach messen wir das Öffnen von Pull Requests am Handy, und er prüft 435.
+- **An die Integration:** Phase 1 vor #372; Backlog-Schnitt (`backlog/epics-auf-main`) und `delivery-system/v1` nach #372. Beide ergeben mit #372 kleine Konflikte und eilen nicht.
+
+**29.12.2026, 12:59 Uhr, an die Integration, ersetzt die beiden Bitten von 12:58 Uhr:** Der Kandidat zu Phase 1 ist jetzt `3ce98a1cb2`. Laut Leitung enthält er die geteilte Testdatei für Windows (`8b004b3053`, `f137a2374d`) und die Behebung zu „Probe Entfernen (design-studio)“. Ein eigener kleiner PR entfällt. Vorlage an den Nutzer erst bei grüner voller CI auf genau dem Commit, der gemergt werden soll.
+
+**29.12.2026, 12:58 Uhr, Windows und Design Studio:**
+
+- **Windows:** Danke, die Ursache ist klar. Bitte **keinen eigenen PR**: Die Datei ist im Fork schon in drei geteilt (`factory-command`, `-save`, `-watch`, im Stand `41fb46d9d7`). Die Leitung nennt für Phase 1 „die Aufteilung einer langsamen Testdatei“, sehr wahrscheinlich dieselbe. Phase 1 soll vor #372 nach `main`, dann bekommt #372 es mit dem letzten `main`. Bis dahin genügt der Neustart.
+- **An die Integration:** Bitte an `f137a2374d` prüfen, ob die drei Dateien darin sind. Wenn nicht, sag es mir.
+- **„Probe Entfernen (design-studio)“:** am Protokoll bestätigt, kommt aus `main` (seit `d3ad476d7a`). `Backlog.vue` und `Studio.vue` in `.scratch/studio-methoden/prototype/deliverables/` holen `StudioSegmentTabs.vue` aus dem Design Studio. Sie wird auch beim Neustart rot und hält #372 nicht auf. **An die Integration:** bitte beim nächsten kleinen PR gegen `main` mit beheben.
+
+**29.12.2026, 12:57 Uhr, 435 (Koppeln: Felder springen, Einfügen geht nicht) kommt in #372:** freigegeben, Vorgaben im Ticket. Am liebsten mit 373, 383 und 374, damit der Nutzer es beim nächsten Einspielen prüft. Hält es diesen Push auf, dann mit 381.
+
+**An die Integration, 12:57 Uhr, zur Phase 1 aus dem Fork (`f137a2374d`, Schutz vor Datenverlust):** Einverstanden mit der Reihenfolge der Leitung: Phase 1 einzeln vor #372, der Rest danach. Bitte dem Nutzer erst vorlegen, wenn die volle CI auf genau diesem Commit grün ist. #372 holt es mit dem letzten `main`.
+- Probe von mir: Der ältere Stand `478dd03c26` lässt sich ohne Konflikt mit dem örtlichen Stand zu 375 (`209e2640c8`) zusammenführen. Beide ändern unter `src` und `tests` nur `work-contexts.ts` und `stores/editing.ts`. `f137a2374d` selbst war im Fork noch nicht zu finden; bitte die Probe damit wiederholen.
+
+**29.12.2026, 12:55 Uhr, Rückfallpunkt, 375 und 431 bis 434:**
+
+- **`1466e4c563`:** ESLint-Neustart ist richtig. Bitte „Plattform (windows)“ gleich mit neu starten; „wie schon früher“ genügt mir vor dem Merge nicht. Auf `c2d9553dcd` brauchte der ganze Job 12,5 Minuten und war grün. Läuft er wieder in die Grenze, bitte die Ursache suchen.
+- **375:** gut. Reihenfolge bleibt: erst 373 mit 383, dann 375 mit eigener Prüfung der Cloud. Nicht auf 381 warten.
+- **431, 432, 433, 382:** Hinweise von Architekt und Leitung stehen als Kommentar in den Tickets. 431 beginnt mit einem Commit, der nur verschiebt.
+- **ADR zu 382:** Der Entwurf kommt als Datei mit dem Push zu 382, nicht vorher.
+
+**29.12.2026, 12:30 Uhr: Interaktionen am Handy eingeordnet.** 431 bis 434 sind freigegeben, vor dem Merge von #372. Reihenfolge der Pushes:
+
+1. `main` (`49db8b49ac`) allein, das wird der Rückfallpunkt
+2. 373 mit 383, und 374, wenn es fertig ist
+3. 375, sobald eure Nachprüfung ohne Fund endet, mit eigener Prüfung der Cloud
+4. 381 · 5. 382 · 6. 431 und 432 · 7. 433 und 434
+
+- 375: Eine Grenze bitte ändern, siehe Ende des Tickets (unlesbare Erlaubnisse gelten nicht).
+- **Die Liste ist jetzt wirklich zu.** Neue Wünsche des Nutzers an eure Session bitte zuerst hier eintragen, bevor ihr sie zusagt; ich lege ihm dann vor, was sich dadurch verschiebt.
+- Danke für die Herkunft des `tsgolint`: Es lief also in einem Chat unter dem Server. Die Regel mit dem harten Speicherdeckel gilt für alle Sessions.
+
 **29.12.2026, 12:16 Uhr: Messung am neuen Stand `c2d9553dcd`,** 12:03 bis 12:13 Uhr, gleich nach dem Neustart, ohne schwere Läufe, Handy leicht benutzt:
 
 - 5 Stillstände, zusammen 1,7 s, längster 0,7 s (Chatliste); keine Sperre über 1 s im Protokoll. Hauptthread 8 %.

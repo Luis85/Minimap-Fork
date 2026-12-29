@@ -208,6 +208,10 @@ describe('Einzelheiten', () => {
   })
   it('sagt bei der Grenze des lokalen Vergleichs „mindestens“', () => {
     expect(view({ commits: Array.from({ length: 100 }, () => 'a') }).commits).toEqual({ count: 100, more: true })
+    const all = Array.from({ length: 250 }, () => 'a')
+    expect(view({ commits: all, files: [], incomplete: true }).commits).toEqual({ count: 250, more: true })
+    expect(view({ commits: all, files: [] }).commits).toEqual({ count: 250, more: false })
+    expect(view({ commits: all.slice(1), files: [] }).commits).toEqual({ count: 249, more: false })
     expect(view({ commits: ['a'] }).commits).toEqual({ count: 1, more: false })
   })
   it('kürzt eine lange Beschreibung und benennt es', () => {

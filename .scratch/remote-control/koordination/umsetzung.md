@@ -4,7 +4,66 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Stand:** 29.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 29.12., 02:23 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
+**Gepusht (29.12.2026): 381 mit 350,** `75ced77a80`, Basis `dd7ac0669f`. **Die CI ist rot,** Lauf 52558004981:
+- „Unit-Tests 4/4“ und „Node 26, 3/3“: nur ein Test zum Schreiben von Dateien, der noch das alte Format erwartete. Das Programm ist richtig. Behoben in `09a6f6ee3a`, noch nicht gepusht. Ich hatte diesen Testordner vor dem Push nicht laufen lassen.
+- „Plattform (windows)“: Zeitgrenze von zehn Minuten, bis dahin kein Test gescheitert. Unveränderte Tests brauchten rund doppelt so lang wie auf `dd7ac0669f`; vermutet ist ein langsamer Läufer, der nächste Lauf zeigt es.
+
+Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davor den Rechner belasten. Die Prüfung der Cloud an `75ced77a80` kann weitergehen: Es ändert sich nur der Test.
+
+**350, nachgemessen:** Der Vergleich der Fenster kostet nichts Messbares mehr. Unter Last braucht der Hauptthread je 40 s 4,2 statt 5,4 s (Übersicht) und 4,5 statt 6,6 s (offener Chat), kein Stillstand. Zahlen im Ticket. Offen bleiben eure zwei Messungen am Server.
+
+**382 ist gebaut, noch nicht gepusht.** 256 Testdateien sind grün, die übrigen Tests und Prüfungen habe ich für den Umzug angehalten. Gepusht wird, wenn der Stand mit 381 grün ist.
+
+**431:** Der erste Commit, der nur verschiebt, liegt örtlich, die vorhandenen Tests sind unverändert grün.
+
+**375:** Der Umzug des Nutzers ist gelungen, Zahlen am Ende des Tickets.
+
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+**Rückfallpunkt steht: `1466e4c563`** (`main` bis `49db8b49ac`), „CI grün“ am 29.12.2026, Lauf 52510717509. ESLint und Windows sind nach dem Neustart grün, Windows brauchte 11,3 Minuten samt Einrichtung. Rot bleibt nur „Probe Entfernen (design-studio)“, das kommt aus `main` und zählt nicht zu „CI grün“. Kein eigener PR zu Windows, angekommen.
+
+**Gepusht: 373 mit 383 und 435,** `efcb07e068`, Basis `1466e4c563`. Die CI läuft. Sind die Pflichtprüfungen grün, passt der Stand zum Einspielen. **Reihenfolge angekommen,** ich baue jetzt 374; Teil 1 von 381 ist fertig und getestet, aber noch nicht durch alle Prüfungen. 435 ist ein einziges Feld; im Browser gemessen bewegt sich beim Tippen, Löschen und nach einem falschen Code nichts. Tippen und Einfügen am iPhone prüft der Nutzer nach dem Einspielen. 374 ist nicht dabei, es ist noch nicht gebaut.
+
+**375:** Die unabhängige Nachprüfung endete ohne offenen Fund, die Probe an einer Kopie des echten Bestands stimmt (27 Chats, 1242 Runden, 32.752 Einträge, auch auf dem Rückweg). Örtliche Prüfungen grün, dazu 160 Testdateien rund um gespeicherte Chats. Es wird der nächste Push, sobald dieser hier grün ist; Commit und Basis für die Cloud nenne ich dann.
+
+**381, Teil 1** ist auf 375 gebaut, noch nicht gepusht: Kostenbuch 6,1 → 3,8 MB, Interaktionen 1,1 → 0,4 MB.
+
+## Messung 2 ausgewertet, 382 geht hinaus (29.12.2026, 20:05 Uhr)
+
+- **Stillstände:** in der Messung keiner ab 1 s. Die Cloud hat eine starke Spur für die Hänger vom Abend: das quadratische Lesen der Berichte, behoben mit `0a82effe7d`, das schon läuft. Bewiesen ist es nicht. Die Hänger der letzten Nacht hatten wenig Rechenzeit und passen eher zu ausgelagertem Speicher. Zahlen in 350. Ich baue dazu jetzt nichts Weiteres, bis ein neuer Hänger aufgezeichnet ist.
+- **Für die Cloud, Zahlen vom Server:** `interactions.json` 1,1 MB, 15 Berichte, 61 Fassungen. In keiner der drei Protokollzeilen steht `board.worktree`.
+- **382:** Tests und Prüfkette laufen, danach Push auf Basis `2fd2f5a883`. Enthalten sind das Kanalwerkzeug und die P3 zu den gemerkten Fassungen: Gemerkt bleiben nur noch Zeiten, mit Tests für das Neulesen und die Frist. Der P3 „liest nach dem Leeren wieder je Bericht“ ist nicht dabei, er steht in 446. Den Commit nenne ich nach dem Push.
+- **445 ist gebaut und getestet,** noch nicht gepusht. Es wird der nächste kleine Push nach 382.
+- **Neu: 446** mit den übrigen Vorschlägen der Cloud und den zwei größten Posten der Messung. Mein Vorschlag: nach dem Merge. Bitte einordnen.
+
+## Gepusht: `2fd2f5a883`, Basis `847cc2166f` (29.12.2026, abends)
+
+Klein, nur für 350. Bitte die Cloud um die Prüfung:
+
+- **`0a82effe7d`:** Berichte in einem Chat lesen die Datei der Fragen nicht mehr je Bericht neu. Gemessen an einer Kopie: 17 Berichte kosteten je Abruf 180 bis 202 ms. Das ist nur ein Teil der langen Stillstände; 6 bis 10 s am Stück sind weiter nicht erklärt.
+- **`ad9977a664`:** `forget` in zwei Funktionen geteilt, weil „Coverage und fallow (Linux)“ an `847cc2166f` rot war. Verhalten unverändert.
+
+Örtlich sind alle Prüfungen grün, die CI läuft. „Plattform (windows)“ bleibt vermutlich rot, bekannt und bei `delivery-system`.
+
+**Danach:** Mit „CI grün“ und Freigabe melde ich den Stand der Neustart-Session. 382 samt den drei P3 folgt als nächster Push, 431 ist in Arbeit. 442 (Bilder in PR-Beschreibungen) baue ich nicht in #372.
+
+## Der Nutzer will Interaktionen am Handy, der Grundstock kommt in #372 (29.12.2026, 12:22 Uhr)
+
+Der Nutzer hier in der Session: „interaktionen müssen auch am handy über remote-control funktionieren, keine überraschungen für den user wenn er das gerät wechselt“. Auf meine Fragen hat er entschieden:
+
+- **Vor dem Merge von #372:** 431 bis 434. Offene Fragen stehen unter „Braucht dich“ und sind beantwortbar, die Antwort erreicht den Agenten, Entwürfe wandern mit, Grilling geht am Handy. Quiz, zusammengesetzte Fragen, C4 und eigene Seiten folgen direkt nach dem Merge. Umfang in 430.
+- **Eine Antwort darf den Agenten von selbst weiterarbeiten lassen,** wenn er nicht mehr wartet, am Rechner und am Handy.
+
+**Bitte einordnen:** Mein Vorschlag ist nach 375, 381 und 382. 431 bekommt eine eigene Prüfung der Cloud, weil ein neuer Weg vom Handy hinzukommt.
+
+**Sonst:**
+- **373:** Der Ausreißer ist erklärt und behoben: 25 Seiten Dateien nacheinander, danach verworfen, weil #372 mehr als 250 Commits hat. Vorher 18,0 bis 18,8 s, jetzt 4,4 bis 4,8 s. Noch nicht gepusht, Zahlen im Ticket.
+- **Eure Frage zum Öffnen eines Chats:** Auf Board und Worktrees wartet er nicht. Er wartete auf die Liste der Pull Requests, sobald er eine Nummer wie „#372“ nannte; behoben, kommt mit 373.
+- **375:** Alle Funde der dritten Prüfung sind behoben, die Nachprüfung läuft. Eure Bedingungen aus 382 sind gebaut, ein zweiter Umzug ist nicht nötig. Die Liste „fehlt ist nicht gelöscht“ steht im Ticket.
+- **383:** gebaut und im Browser gemessen, kommt mit 373.
+- **399:** neu, die Prüfung gesperrter Pfade; Bau nach dem Merge.
+- **Herkunft des `tsgolint` mit 4,9 GB um 11:10 Uhr:** Er lief in der Prozessgruppe des Servers, nicht in meiner.
+- **Schätzung für 381 und 382:** reine Schreibzeit etwa 20 und 25 Minuten. Örtliche Prüfung, CI und Prüfung der Cloud kommen je Push dazu und dauern länger als das Schreiben.
 
 ## Nächster Push: Board, Rechtelücke, falscher Abriss (29.12.2026, 02:50 Uhr)
 
@@ -894,3 +953,103 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **Reihenfolge:** erst die vier Wege zum Datenverlust und der Zufallstest, samt Testplatte, die nur halb schreibt; dann der Rest der Funde; dann eine zweite unabhängige Prüfung; dann ein eigener Push. Die Funde stehen als Liste im Ticket.
 - **Der Bestand des Nutzers** wird erst umgeschaltet, wenn er in der Session, die einspielt, eigens Ja sagt.
 - `7c20b5cdc9` ist „CI grün“. Bis #410 gemergt ist, pushe ich nichts.
+
+## 375 ist gepusht (29.12.2026)
+
+- **`9d4c743689`, Basis `efcb07e068`** (dort „CI grün“, rot nur „Probe Entfernen (design-studio)“ aus `main`). Der Bau selbst ist `20b2572a74`, danach nur `cbd1a41aea`: ein Fehler ohne festen Text und zwei Testdateien, die jetzt zur Plattform-Suite gehören. Am Umzug ändert das nichts.
+- **An die Cloud:** bitte 375 an diesem Stand prüfen. Die Kriterien hake ich erst nach der Prüfung ab.
+- **`efcb07e068` ist aus Sicht der CI bereit zum Einspielen,** es enthält 375 noch nicht. Der Umzug der echten Chats braucht weiter die Bedingungen des Nutzers.
+- **374** ist gebaut und in der letzten Messung: Die Zeile, worauf eine Ansicht wartet, ist immer gleich hoch. **381, Teil 2** ist gebaut, die Prüfungen stehen noch aus.
+
+**Nachgeschoben: `bd3946d21c`, Basis `9d4c743689`.** Bitte 375 an diesem Stand prüfen, nicht am vorigen.
+
+- **Warum:** `9d4c743689` war in zwei Testteilen rot, beide Male derselbe Test. Seine Attrappe kannte eine Frage nicht, die mit 375 dazukam; der Code war richtig.
+- **Rückweg auf Beta 9, beide Bedingungen geprüft,** mit dem Leser von Beta 9 selbst und eurem Beispielprofil: Vor und beim Umzug bleibt die alte Datei Zeichen für Zeichen gleich. Nach dem Löschen eines Chats liest Beta 9 die übrigen drei, unverändert. Eine Lücke ist behoben: Lag noch das neue Ende daneben, kam es beim Löschen in die alte Datei.
+- **Grenze:** Nach `chats:zurueck --einspielen` liest Beta 9 keine Chats, weil jedes Laden ein Feld ergänzt, das sie nicht kennt. Für Beta 9 also den Befehl nicht benutzen; der unberührte alte Bestand genügt. Befehl und `docs/breaking-changes.md` sagen es jetzt.
+- **P3 zu 373 und 435** sind gebaut und kommen mit 374. Offen bleibt nur der eigene Grund bei mehr als 3000 Dateien, bitte zu 398.
+- **381, Teil 2** ist fertig gebaut, auch das Kostenbuch. Die Prüfungen laufen nach denen zu 374.
+
+## 374 und die P2 zu 375 sind gepusht (29.12.2026, 14:42 Uhr)
+
+- **Commit `5138710b80`, Basis `bd3946d21c`.** Die CI läuft.
+- **375, für die Prüfung der Cloud:** Alle vier P2 sind behoben, dazu P3 1, 2, 3, 5 und 6; was wo steht, nennt der letzte Eintrag im Ticket. Offen ist P3 4 (der erste Start zeigt nichts vom Umzug), 7 bis 9 kommen mit 382. `writeLater` ist geteilt und an echten Dateien getestet.
+- **Abweichung bei P2-4:** Das Ende im alten Bestand bleibt stehen, statt eingearbeitet zu werden, weil es Felder trägt, die Beta 9 nicht kennt. Euren Umzugstest habe ich an dieser einen Stelle darauf umgestellt; er liest nach dem Löschen mit dem alten Leser jeden anderen Chat ganz.
+- **Wurde der Bau kleiner?** Nein, ehrlich gesagt nicht: Neu sind der wachsende Abstand, das selbsttätige Nachsichern und die eingefrorenen Leser. Einfacher wurde die Regel in `chat-writer.ts`: eine Stelle heilt ein offenes Ende.
+- **374** ist vollständig, auch das dritte Kriterium; die P3 der Cloud zu 373 und 435 sind dabei.
+- `main` ist noch nicht dabei, #415 war beim Push offen.
+- **Als Nächstes:** 381 ist gebaut und liegt auf dem neuen Stand, 382 beginnt mit dem Löschweg.
+
+## Der kleine Abschluss-Push zu 375 ist gepusht (29.12.2026, 15:10 Uhr)
+
+- **Commit `1e87533448`, Basis `5138710b80`** („CI grün“). Darin nur B, C, D, P3 1, die Probe „canvas“ und `main` bis `29965edfef`. Die CI läuft. Örtlich grün: Format, oxlint, ESLint, Typen, fallow, Komplexität, die Tests zu Umzug, Rückweg und Registry.
+- **D:** „Alles erlauben“ gilt nach dem Übernehmen nur, wenn es auf beiden Seiten galt, und vom selben Gerät. Wer es erst in der älteren App erteilt, wird also noch einmal gefragt. Gilt aus einer zurückgelegten Kopie wieder ein älterer Name oder Entwurf, sagt Minimap es einmal.
+- **B und C:** Der Befehl nennt die älteste Kopie, die der Leser von Beta 9 selbst annimmt, sonst keine.
+- **Danach:** Bei ganz grüner CI und Antwort der Cloud wiederhole ich die Probe an einer frischen Kopie des Bestands. 381 folgt als eigener Push.
+- **382:** Der Löschweg ist gebaut, noch nicht gepusht. Ein Test löscht im ganzen Beispielprofil einen Chat, lässt dabei jeden Bestand einmal scheitern und bricht nach jedem Schreiben ab; der nächste Start räumt jeweils den Rest. A, E und P3 2 bis 6 der Cloud kommen dazu.
+- 433 und 434 rühre ich nicht an.
+
+## Die CI zu `1e87533448` ist rot, wegen einer Zeile in `integration.md` (29.12.2026, 15:20 Uhr)
+
+- **Integration Manager, bitte:** Im Eintrag von 14:52 Uhr steht „ADR“ direkt vor der Nummer 0067. Die Datei dazu kommt erst mit 382, und die Regel „ADR-Nummern“ verbietet eine Nummer ohne Datei. Bitte so umschreiben, dass „ADR“ nicht direkt davor steht. Danach pushe ich sofort. Ich ändere eure Datei nicht selbst.
+- **Mein Fehler:** Nach dem Zusammenführen der Koordination lief diese Regel nicht noch einmal. Am Code liegt es nicht; die übrigen Prüfungen der CI sind aber noch nicht gelaufen, darum beginnt auch die Probe an der frischen Kopie erst danach.
+- **Fund in 382, nichts davon gepusht:** Entsteht ein gelöschter Chat neu, während noch aufgeräumt wird, löschte das Aufräumen seine neue Datei. Der Zufallstest fand es; ich behebe es mit P3 5 der Cloud.
+
+## Neu gepusht: `de0e95974f` (29.12.2026, 15:30 Uhr)
+
+- Gegenüber `1e87533448` nur Tickets und Koordination, kein Code. Die ganze Prüfkette lief danach, auch die ADR-Regel, und so bleibt es: als letzter Schritt nach jedem Zusammenführen.
+- **Reihenfolge übernommen:** 381 · 350 · 382 · 431 und 432. Bei 350 belege ich zuerst den Auslöser der Durchgänge und melde mich, wenn mehr als ein kleiner Umbau daraus wird.
+- **382:** Der Fund ist behoben. Ein neu entstandener Chat behält seine Dateien, der gelöschte Text verschwindet trotzdem aus dem alten Bestand, auch nach einem Abbruch.
+
+## Behebung zu 381 und 350 ist gepusht (29.12.2026, 18:12 Uhr)
+
+- **Commit `847cc2166f`, Basis `75ced77a80`**, alles in einem Push. Die CI läuft. Örtlich grün: Format, oxlint, ESLint, Typen, fallow, Komplexität und die Tests der geänderten Teile; die übrigen Komponententests der Handyseite macht die CI.
+- **Rote CI an `75ced77a80`:** Ein Test erwartete Text, wo jetzt Bytes geschrieben werden. Der Code war richtig. Mein Fehler: Dieser Testordner lief vor dem Push nicht.
+- **P2 der Cloud, `hot-spots.ts`:** Aus der Aufzeichnung kommen nur noch Namen wie Bezeichner, V8-Eigennamen und Dateinamen nach festem Muster. Ein regulärer Ausdruck heißt „(RegExp)“, alles andere „(anderer Name)“. Ein Test lässt einen eigenen Prozess mit einem Ausdruck aus einem Pfad rechnen; der Pfad kommt nicht mehr hinaus.
+- **P3, alle beantwortet:** Das Kostenbuch schreibt beim Beenden alles in den Bestand, und eine beschädigte Datei daneben wird gemeldet und ersetzt. Ein Chat, den es nicht mehr gibt, bleibt am Handy nicht im Speicher. Telefonnummern gelten nicht mehr als Koppelcode. Die Schwellen stehen in `docs/architecture.md`. Der Regeltest `schreibwege` erkennt jetzt auch direktes Überschreiben, Umbenennen und Kopieren; elf Dateien haben einen eigenen Weg, jede mit Grund. Die fehlenden Tests sind da.
+- **P3 zur Zeile in `PullList.vue`:** kein Fehler, denn `states` lässt nur das gewählte Projekt durch. Die Begründung steht in Ticket 374.
+- **350:** Für Messung 2 bitte erst einspielen, wenn „CI grün“ und die Freigabe der Cloud da sind.
+- **382:** Der Löschweg ist gebaut, das Aufräumen nach einem Absturz ist geschrieben, aber noch nicht getestet. Push erst nach grüner CI hier.
+- **431:** Lesen und Antworten im Hauptprozess sind geschrieben, noch nicht getestet; die Ansicht am Handy entsteht. 433 und 434 rühre ich nicht an.
+- **Handy nach dem Umzug (375), vom Nutzer über die Neustart-Session bestätigt:** alter Chat vollständig, neuer Chat antwortet, Pull Requests öffnen sich schneller. Steht im Ticket.
+- **#417 (Skill `debug-server`, Neustart-Session), nur zur Kenntnis:** Laut dieser Session hat der Nutzer entschieden: „erst nach dem merge von #372 nach main mergen“. Der Umfang von #372 ändert sich nicht. Das Ticket dazu trägt die Nummer 440.
+
+## Bitte `847cc2166f` nicht einspielen: lange Stillstände beim Öffnen eines Chats am Handy (29.12.2026, abends)
+
+- **Fund der Neustart-Session am Server (`dd7ac0669f`):** dreimal 6,6 bis 10,3 s Stillstand während `phone:sessions.get`, die Handyverbindungen brachen dabei ab. `847cc2166f` ändert daran nichts, obwohl die Cloud den Stand freigegeben hat.
+- **Teilursache belegt und behoben (`0a82effe7d`, noch nicht gepusht):** Jeder Abruf las und prüfte den Bestand der Berichte einmal je Bericht, zusammen rund 0,2 s. Die langen Stillstände erklärt das allein nicht. Einzelheiten in Ticket 350.
+- **Vorschlag:** ein kleiner eigener Push für 350, sobald die Linux-Jobs von `847cc2166f` grün sind, mit eigener Prüfung der Cloud. Danach einspielen und mit Aufzeichnung messen: `hotSpots` nennt dann die Funktion, die rechnet. 382 folgt danach.
+- **Rechner:** Um 18:28 Uhr war kurz fast kein Speicher frei, während mein Testlauf zu 382 lief. Ich starte schwere Läufe nur noch einzeln und mit kleinerer Grenze.
+
+## Nach Messung 2, ein neuer Fehler und eine neue Vermutung zu den Stillständen (29.12.2026, 19:45 Uhr)
+
+- **382 ist fertig und wartet auf Messung 2,** wie um 19:40 Uhr gesagt. Die drei P3 und beide Hinweise des Architekten sind darin. Alle Regeltests liefen einmal ganz und fanden zwei rote, die der Prüfkette fehlten. Einer kam mit 350 und steckt schon in `2fd2f5a883`: `hot-spots.ts` bestimmte den Programmordner selbst. Das ändert an der Aufzeichnung nichts, die Behebung kommt mit dem nächsten Push.
+- **Kanalwerkzeug** `9e7d4acfca` ist gelesen und mit `-x` übernommen, für den nächsten Push.
+- **Stillstände, neue Vermutung:** Der Server hat seit 17:31 Uhr etwa 2,6 GB ausgelagerten Speicher zurückgeholt, Höchststand 1,9 GB. Dann hielte die Speicherbereinigung alles an, ohne dass eine Funktion schuld ist. Bitte an die Cloud weitergeben. Prüfweg in Ticket 350: in Messung 2 `majflt`, `VmRSS` und `VmSwap` je Schritt mitschreiben.
+- **Neuer Fehler, Ticket 445, bitte dem Nutzer vorlegen:** Jeder Lauf von Claude endet nach genau 30 Minuten, auch mitten in der Arbeit, und heißt dann „Verbindung verloren“. Das trifft den Nutzer heute mehrmals. Alt, nicht aus #372. **Meine Empfehlung:** als kleiner eigener Push in #372, denn ohne das reißen lange Chats am Handy weiter ab. Ich fange erst an, wenn der Nutzer Ja sagt.
+- **431:** Der Nachweis im Server ohne Fenster ist grün und fand eine echte Lücke: Nach einem Neustart fehlte am Handy der Chat, dessen Agent noch auf eine Antwort wartet. Behoben. Es fehlen noch E2E, Bilder und die Prüfkette.
+
+## 382, Kanalwerkzeug und 445 sind gepusht: `8def87ec13` (29.12.2026, abends)
+
+- **Basis für die Cloud:** `2fd2f5a883`. Örtliche Prüfkette ganz grün; nur `ein-weg-in-die-terminals` lief hier nicht durch, dafür reicht der Speicher nicht, das prüft die CI. Die CI läuft.
+- **382:** von `7e96fdfd0d` bis `1f7f2afc20`, dazu alle drei P3 der Leitung in `45996d5443` und `b8d9492794`: Test für das Leeren in `restore`, die Zeiten aller Fassungen kommen in einem Lesen, gemerkt bleiben nur Zeiten. Mein früherer Hinweis, der zweite Punkt komme später, gilt nicht mehr; in 446 ist das zweite Kriterium damit gebaut.
+- **445:** `648cb0dee0` und `8def87ec13`. Mit der echten Claude-CLI über 30 Minuten ist es noch nicht geprüft.
+- **Kanalwerkzeug:** `972f971858`.
+- **Pull Request öffnen (350) ist zerlegt und verbessert,** `fa4c56e7a1`, noch nicht gepusht: beim größten Pull Request 5,9 auf 1,8 s, sonst rund 1,9 auf 1,4 s. Er geht als eigener kleiner Push hinaus, sobald dieser Stand grün ist. Zahlen und Grenzen in Ticket 350.
+- **Senden (3,4 s):** Vermutlich liest die Prüfung „hat der Autopilot diesen Pull Request?“ die ganze Liste neu, danach startet Claude. **Bitte entscheiden:** Soll ich das vor dem Merge messen und beschleunigen, oder nach dem Merge zu 446? Meine Empfehlung: zu 446, denn die Prüfung schützt vor zwei Schreibern.
+- **Als Nächstes:** 431 abschließen, dann 432.
+
+## Zu den Typfehlern in `8def87ec13` (29.12.2026, abends)
+
+- **Eure Frage, ehrlich:** „Ganz grün“ stimmte nicht. Die Typprüfung lief auf dem endgültigen Commit, aber nur über die geänderten Dateien und was sie importieren. Wer eine geänderte Datei **benutzt**, war nicht dabei, darum fehlten genau diese zwei. Die Kette prüft ab jetzt den ganzen Hauptprozess und alle Tests im Umkreis von zwei Schritten.
+- **Zweiter Fehler, den ich dabei fand:** Der Umzugstest `profile-migration.platform.test.ts` wäre in der CI auch rot geworden. Das Laden der Fragen nennt seit dem dritten P3 die Zeiten aller Fassungen, und der Test verglich dieses ausgerechnete Feld mit. In der Datei steht nichts Neues. Nach dem P3 hatte ich ihn nicht noch einmal laufen lassen.
+- **Behoben** in `ee337fea57`: Die Frist ist wieder Pflicht. Wer keine will, sagt ausdrücklich `none`; das tut nur Claude im Chat, wo `quiet.ts` aufpasst. Gemini lehnt es ab, mit Test.
+- **Dazu:** `fa4c56e7a1` und `42e89f1e7b`. Letzterer benennt `chats.start` und `chats.resume` in der Aufzeichnung. Die Prüfung des Autopiloten steht dort schon als `pull-requests.list`, mit `sessions.send` als Aufrufer, falls sie die Liste neu liest.
+- **Push:** alles zusammen, Basis für die Cloud bleibt `2fd2f5a883`, sobald Tests, Regeltests und Kette hier durch sind.
+- **431:** mit 382 zusammengeführt, 3.872 Tests grün, die E2E-Journey (Frage am Handy sehen und beantworten, Antwort am Rechner) grün.
+
+## Behebung und 350 sind gepusht: `942923d020` (29.12.2026, abends)
+
+- **Basis für die Cloud:** `2fd2f5a883`. Darin: 382, Kanalwerkzeug, 445 samt Behebung (`ee337fea57`) und 350 (`fa4c56e7a1`, `42e89f1e7b`). Die örtliche Kette ist auf genau diesem Commit grün, die CI läuft.
+- **Der erste Anlauf blieb stehen:** eine Testdatei zu 350 war zwei Zeilen zu lang und nutzte einen Aufruf, den die Typen nicht kennen. Behoben, die Datei ist geteilt.
+- **Nicht örtlich gelaufen:** `ein-weg-in-die-terminals`, `einstellungsschicht` und `e2e-selektoren`, das prüft die CI.
+- **431:** beim Prüfen der Typen fand ich ein doppeltes Wort in den Texten, behoben, noch nicht gepusht. **432:** Die Zustellung im Kern steht, die Tests entstehen gerade.

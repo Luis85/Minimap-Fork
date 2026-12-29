@@ -1,6 +1,6 @@
 /** Was ungelesen ist, bleibt es auch, wenn der Verlauf gespeichert und wieder gelesen wurde (remote-control/371). */
 import { expect, it } from 'vitest'
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { createChatReads } from '@src/main/device-sessions/chat-reads'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { answer, chat } from '../adapters/app-data/native-history.testutil'
@@ -18,8 +18,8 @@ it('bleibt ungelesen, was nach dem Hinsehen dazukam', () => {
   })
   conversation.snapshot = { ...conversation.snapshot, sequence }
   const data = nativeAppData()
-  expect(jsonNativeHistory(data).replace([entry])).toEqual({ value: true })
-  const read = jsonNativeHistory(data).load()
+  expect(memoryHistory(data).save(entry)).toEqual({ value: true })
+  const read = memoryHistory(data).load()
   if ('reason' in read) throw Error(read.reason)
   const reads = createChatReads({ since: () => 0, of: () => 3, mark: () => true })
   for (const one of [entry, read.value[0]!]) {

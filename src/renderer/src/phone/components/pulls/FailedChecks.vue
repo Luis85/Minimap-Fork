@@ -1,11 +1,11 @@
 <script setup lang="ts">
-/** In der Übersicht: welche Prüfungen fehlschlugen, und der Weg zu ihnen. Ohne Namen laden sie noch. */
+/** In der Übersicht: welche Prüfungen fehlschlugen, und der Weg zu ihnen. Ohne Namen laden sie noch, oder die Plattform nennt sie nicht. */
 import { ChevronRight } from '@lucide/vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { checkLooks } from '../../state-looks'
 import StateWord from '../ui/StateWord.vue'
 
-defineProps<{ names: string[] }>()
+defineProps<{ names: string[]; loading: boolean }>()
 defineEmits<{ open: [] }>()
 const t = useRemoteText()
 </script>
@@ -21,7 +21,9 @@ const t = useRemoteText()
       ><StateWord
         :look="checkLooks.failed"
         :text="names.length ? t.pulls.failedChecks(names.length) : t.pulls.ci.failed"
-      /><span class="block truncate text-sm">{{ names.join(', ') || t.loading }}</span></span
+      /><span class="block truncate text-sm">{{
+        names.join(', ') || (loading ? t.loading : t.pulls.notRead)
+      }}</span></span
     >
     <ChevronRight class="size-5 flex-none text-muted" aria-hidden="true" />
   </button>

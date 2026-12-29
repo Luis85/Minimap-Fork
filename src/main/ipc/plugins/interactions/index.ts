@@ -65,7 +65,7 @@ interface InteractionParts {
   studioProfile: Pick<StudioProfile, 'assignments'>
   appFiles: AppFiles
   /** Solange es eine Session gibt, bleiben ihre Seiten (remote-control/255). */
-  nativeSessions: Pick<NativeSessions, 'exists'>
+  nativeSessions: Pick<NativeSessions, 'holds' | 'isDeleted' | 'onDeleted'>
   log: Logger
   registry: WindowRegistry
   /** Die Läufe mit gültigem Token der Agenten-API. */
@@ -132,7 +132,8 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
           if (key === 'interactionsDefault') listener()
         }),
       library,
-      lives: (id) => parts.nativeSessions.exists(id),
+      lives: (id) => parts.nativeSessions.holds(id),
+      isDeleted: (id) => parts.nativeSessions.isDeleted(id),
       retention: {
         get: () => parts.settings.get(RETENTION),
         set: (value) => parts.settings.set(RETENTION, value),
@@ -142,6 +143,7 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
       credentialFiles: () => parts.settings.credentialFiles()
     }
   )
+  own(parts.nativeSessions.onDeleted(() => composed.retention.tidy()))
   const frame = composed.frame({ scopeOf: parts.scopes.scopeOf, changed: notify.questions })
   // Wahl je Umgebung oder Vorgabe geändert: Jedes Fenster liest seinen Stand neu (Ticket 10); offene Aufrufe einer
   // Umgebung, die jetzt aus ist, beendet das Tor (R8, `interactionsOn`).
@@ -243,7 +245,7 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
     interactionProfile: true,
     studioProfile: { assignments: true },
     appFiles: true,
-    nativeSessions: { exists: true },
+    nativeSessions: { holds: true, isDeleted: true, onDeleted: true },
     log: true,
     registry: true,
     agentRuns: true,

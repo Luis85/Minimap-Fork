@@ -46,7 +46,10 @@ export function composeBase({ parts, shell, failure, headless, serve, late }: St
   const paths = pathPlatformFor(parts.platform.id)
   const kept = parts.profile(appFiles.file, log, paths)
   // Alle Chats in einer Datei: Ihr Laden und Sichern hielt den Hauptthread schon einmal auf (remote-control/313).
-  const profile = { ...kept, history: mainThread.named(kept.history, { load: 'chats.load', replace: 'chats.save' }) }
+  const profile = {
+    ...kept,
+    history: mainThread.named(kept.history, { load: 'chats.load', save: 'chats.save', remove: 'chats.remove' })
+  }
   // Die Prompttexte (cli-aufrufe/17) in der Sprache der App: ein Dienst für die Routen und die Wege, die sie nehmen.
   const { settings, connectSettings, language, prompts } = settingsParts(
     { profile, log, shell, parts, file: appFiles.file, paths },

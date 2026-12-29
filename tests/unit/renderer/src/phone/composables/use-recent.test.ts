@@ -68,3 +68,11 @@ it('vergisst alles mit dem Zugang, auch eine Antwort, die danach noch kommt', as
   late.take({ stand: 2 })
   expect((await show('page', 'a')).value.value).toBeUndefined()
 })
+
+it('zeigt nicht noch einmal, was es nicht mehr gibt', async () => {
+  const { show } = page()
+  const first = await show('page', 'a')
+  first.take({ stand: 1 })
+  first.forget()
+  expect((await show('page', 'a')).value.value).toBeUndefined()
+})

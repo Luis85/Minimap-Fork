@@ -2,7 +2,7 @@
 
 [Einstieg über eine Änderung](architektur-einstieg.md) zeigt den vollständigen Weg am Systemmonitor, die Zuständigkeit jeder Schicht und wo die zugehörigen Prüfungen liegen.
 
-Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beispiel aus dem Repo. Zuerst [docs/architecture.md](../architecture.md) lesen. Stand: 9. Dezember 2026; die Rezepte werden nach jeder Welle des Plans `.scratch/architecture/specs/politur.md` nachgeführt.
+Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beispiel aus dem Repo. Zuerst die [Coding-Guidelines](../coding-guidelines.md) lesen, dann in [docs/architecture.md](../architecture.md) nur den Abschnitt zur berührten Schicht; [Wer entscheidet was?](architektur-einstieg.md#wer-entscheidet-was) hilft beim Finden. Stand: 9. Dezember 2026; die Rezepte werden nach jeder Welle des Plans `.scratch/architecture/specs/politur.md` nachgeführt.
 
 | Rezept | Dateien ohne Tests (gezählt) |
 |---|---|

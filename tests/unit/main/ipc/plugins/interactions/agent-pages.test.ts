@@ -20,7 +20,7 @@ function setup(part: object = {}) {
   const choose = vi.fn((_root: string, choice: string) => Object.assign(state, { choice, active: choice === 'on' }))
   const controller = {
     interactionsOf: (path: string) => (path === '/shop' ? [interaction] : []),
-    versions: () => [{ savedAt: 10 }, { savedAt: 20 }],
+    versionTimes: () => [{ savedAt: 10 }, { savedAt: 20 }],
     goneOf: (path: string) =>
       path === '/shop' ? [{ id: 'alt', sessionId: 'chat', purpose: 'report', savedAt: [3, 5] }] : []
   }
@@ -96,7 +96,7 @@ describe('eigene Seite zum Ansehen (remote-control/144)', () => {
         : { reason: 'missing' as const }
     )
     const frozen = { has: async (_id: string, version: number) => version === 1, read }
-    const controller = { interactionsOf: () => [prototype, asking, interaction], versions: () => [] }
+    const controller = { interactionsOf: () => [prototype, asking, interaction], versionTimes: () => [] }
     const parts = [{ controller }, {}, frozen] as unknown as Parameters<typeof agentPagesOf>
     return { pages: agentPagesOf(...parts), read }
   }

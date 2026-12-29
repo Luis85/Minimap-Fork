@@ -25,7 +25,7 @@ import type { InteractionEvent } from '../../../shared/interactions/events'
 import type { InteractionId } from '../../../shared/interactions/ids'
 import type { Interaction } from '../../../shared/interactions/interaction'
 import type { PageRetention } from '../../../shared/interactions/retention'
-import { withVersion } from '../../../shared/interactions/versions'
+import { timesOf, withVersion } from '../../../shared/interactions/versions'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import { writeFailure } from '../../ports/stored-content'
 import {
@@ -255,7 +255,7 @@ export function createInteractionStore(
     const document = readDocument(checked.value)
     if (document === 'newer') return refuse('unsupported-version')
     const at = now()
-    const rule = { lives: keeping.lives, retention }
+    const rule = { ...keeping, retention }
     return Object.keys(document.environments)
       .flatMap((key) => [...readEnvironment(document, key, at, keeping).records.values()])
       .filter(({ revisions, outbox }) => {
@@ -271,7 +271,9 @@ export function createInteractionStore(
       const found = read(environment)
       if ('reason' in found) return found
       const { document, state } = found
-      const interactions = [...state.records.values()].flatMap(({ revisions }) => revisions.slice(-1))
+      const interactions = [...state.records.values()].flatMap(({ revisions, versions }) =>
+        revisions.slice(-1).map((latest) => ({ ...latest, times: timesOf(versions) }))
+      )
       return { interactions, pending: pendingOf(state), losses: lossesOf(document, state), gone: state.gone }
     },
     latest(environment, id) {

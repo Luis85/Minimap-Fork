@@ -26,6 +26,7 @@ import type { Discard } from './activities'
 import { readOutput } from './output'
 import { quotaReports } from '../provider-quota'
 import { decisions } from './decisions'
+import { quietWatch } from './quiet'
 import { capabilities, claudeInput, interactionsFeature, printCall, startPrint } from './request'
 import { projectSkills, type SkillFiles } from './project-skills'
 import type { SessionAgentApi, SessionServerCommand } from '../../../shared/agent-api/session-server'
@@ -183,19 +184,24 @@ async function run(
     denied = !lease
     return !!lease
   }
+  const quiet = quietWatch(() => output.working() || answers.waiting(), output.silent)
   const result = await startPrint(
     calls,
     call,
     {
       cwd: config.cwd,
       agentSession: sessionId,
-      deadline: Date.now() + 30 * 60 * 1000,
+      // Über die Stille wacht `quiet`, eine Grenze für die ganze Dauer gibt es nicht.
+      deadline: 'none',
       signal: stop.signal,
       onInput: answers.onInput,
       beforeInput
     },
-    output.read
-  )
+    (text) => {
+      quiet.heard()
+      output.read(text)
+    }
+  ).finally(quiet.end)
   session.gone = 'reason' in result && result.reason === 'unclear' ? exited : Promise.resolve()
   // Ohne Belegung wurde keine Eingabe zugelassen. Der Auftrag bleibt wiederholbar.
   if (denied) return { kind: 'busy' } as const

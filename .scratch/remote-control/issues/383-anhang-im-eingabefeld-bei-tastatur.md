@@ -34,9 +34,9 @@ Der Eintrag behält beim Schreiben seine Form. Titel und Knopf sind ganz zu sehe
 
 - [ ] Mit offener Tastatur bleiben Ansicht, Einträge und Dateien eine Zeile mit Zeichen, Titel und ganzem Knopf. Lange Titel werden gekürzt, nie der Knopf.
   - Prüfung: critical · Messung im Browser bei 390 und 320 px mit wenig Höhe, danach am iPhone · Nutzer
-- [ ] Bilder sind bei wenig Höhe weiter klein.
+- [x] Bilder sind bei wenig Höhe weiter klein.
   - Prüfung: standard · Messung im Browser
-- [ ] Ein Bild, eine Datei und eine Ansicht zusammen lassen Textfeld und „Senden“ sichtbar. Passt nicht alles hinein, rollt nur dieser Bereich.
+- [x] Ein Bild, eine Datei und eine Ansicht zusammen lassen Textfeld und „Senden“ sichtbar. Passt nicht alles hinein, rollt nur dieser Bereich.
   - Prüfung: critical · Messung mit zehn Einträgen · standard
 - [ ] Der Knopf zum Entfernen lässt sich mit dem Finger sicher treffen (44 px) und schließt die Tastatur nicht.
   - Prüfung: standard · Komponententest, Messung
@@ -47,3 +47,4 @@ Der Eintrag behält beim Schreiben seine Form. Titel und Knopf sind ganz zu sehe
 
 - 29.12.2026, Feedback: angelegt aus FB-145.
 - 29.12.2026, Projektleitung: Angenommen, kommt in #372. Der Fehler steckt nur dort, ist klein und sichtbar; der Nutzer lässt UX vor dem Merge gelten. Bitte die Regel auf Bilder begrenzen, statt Einträge und Dateien einzeln auszunehmen.
+- 29.12.2026, Umsetzung: Gebaut, noch nicht gepusht. Die kleine Kachel gilt nur noch Bildern. Gemessen im Browser bei 390 und 320 px mit 400 px Höhe: jede Zeile 44 px hoch und so breit wie das Feld, Knopf 44 × 44 px ganz zu sehen, Bild 56 px. Mit Bild, Datei und zehn Einträgen rollt nur der Bereich der Anhänge (146 px hoch), Textfeld und „Senden“ bleiben sichtbar. Am iPhone noch nicht gesehen; dass der Knopf die Tastatur offen lässt, ist nur im Code belegt.

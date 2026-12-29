@@ -65,6 +65,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   },
   startedFrom: BY_SESSION,
   automaticSessions: BY_SESSION,
+  chatList: BY_SESSION,
   sessionFavorites: BY_SESSION,
   chatReads: BY_SESSION,
   chatGroups: BY_SESSION,
@@ -91,13 +92,13 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   ]),
   nativeSessions: {
     fate: 'kept',
-    because: 'das Register im Speicher zählt, vergisst und schreibt sie selbst (`inFolders`)'
+    because: 'das Register im Speicher zählt und vergisst sie selbst (`inFolders`); hier steht der alte Bestand'
   },
   nativeSessionsTail: {
     fate: 'kept',
-    because: 'das Ende von `nativeSessions`; jede vollständige Sicherung des Registers leert es'
+    because: 'das Ende von `nativeSessions`, ebenso alter Bestand'
   },
-  /** Folgt dem Verlauf: Mit der Session verschwindet beim nächsten Schreiben auch ihre Wahl. */
+  /** Alter Bestand wie `nativeSessions`; die Wahl steht seit dem Umzug am Chat. */
   nativeOwnerOptions: BY_SESSION,
   nativeAllowedBy: BY_SESSION,
 

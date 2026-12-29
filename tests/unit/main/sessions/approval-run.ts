@@ -1,4 +1,4 @@
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { vi } from 'vitest'
 import { parse } from 'valibot'
 import { actionId, nativeRequestId as requestId } from '@src/shared/sessions/native-values'
@@ -19,7 +19,7 @@ export async function approvalRun(allows?: () => boolean, shell = true) {
   const source = vi.spyOn(provider, 'open')
   const readText = vi.fn(async () => ({ text: 'alt', version: '1' }))
   const registry = createNativeSessions(
-    jsonNativeHistory(data),
+    memoryHistory(data),
     provider,
     fakeNativeFolders(),
     { readText },

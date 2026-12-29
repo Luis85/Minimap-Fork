@@ -18,13 +18,21 @@ type Own<Of> = Of extends unknown ? Omit<Of, 'id' | 'sequence'> : never
 
 export function useRowSession(id: string, gone: () => void) {
   const { send, online } = useConnection()
-  const { value: view, fresh, take } = useRecent<RemoteView>('row', id)
+  const { value: view, fresh, take, forget } = useRecent<RemoteView>('row', id)
+  const seen = useSeen(id)
   // Vielleicht stand der Chat hier schon offen.
-  view.value ??= useSeen(id).last?.view
+  view.value ??= seen.last?.view
   const failed = ref(false)
   const busy = ref(false)
   const refused = ref<Exclude<Delivery, 'done'>>()
-  const { missing, found } = useSureGone(gone, () => refresh())
+  const { missing, found } = useSureGone(
+    () => {
+      forget()
+      seen.forget()
+      gone()
+    },
+    () => refresh()
+  )
   const { refresh } = useLive(id, async () => {
     const read = await readSession(send, id)
     failed.value = 'reason' in read && read.reason === 'failed'

@@ -32,7 +32,7 @@ interface Own {
   dirty: Iterable<SessionId>
   /** Stand schon in der Datei: Fehlt die Zeile dort jetzt, bleibt sie entfernt. */
   stored: ReadonlySet<SessionId>
-  /** Kennungen gelöschter Sessions; ihre unlesbaren Zeilen gehen. */
+  /** Kennungen gelöschter Sessions; ihre Zeilen gehen. */
   deleted: ReadonlySet<SessionId>
   recover(row: SessionRecord): SessionRecord
 }
@@ -47,7 +47,9 @@ function readGroups(previous: unknown, { deleted, recover }: Own) {
       continue
     }
     const group = storedRows(path, items)
-    group.unread = group.unread.filter(({ standIn }) => !standIn?.backend.handles.some((id) => deleted.has(id)))
+    const isDeleted = (row: SessionRecord | undefined) => !!row?.backend.handles.some((id) => deleted.has(id))
+    group.unread = group.unread.filter(({ standIn }) => !isDeleted(standIn))
+    for (const [id, { row }] of group.known) if (isDeleted(row)) group.known.delete(id)
     for (const item of group.known.values()) item.row = recover(item.row)
     groups.set(path, group)
   }

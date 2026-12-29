@@ -202,12 +202,13 @@ it('lässt sich nichts festhalten, startet der Server nicht und legt kein neues 
   expect(await turnOn()).toBe(await fingerprintIn(local))
 })
 
-/** Lässt das Ablegen von `local.pem` einmal scheitern. */
+/** Lässt das Ablegen von `local.pem` einmal scheitern, samt allen Anläufen von `renameWithRetry`. */
 function lockOnce() {
-  vi.mocked(rename).mockImplementationOnce(async (_from, to) => {
-    expect(to).toBe(local)
-    throw Object.assign(new Error(`EPERM: rename '${local}'`), { code: 'EPERM' })
-  })
+  for (let attempt = 0; attempt < 5; attempt++)
+    vi.mocked(rename).mockImplementationOnce(async (_from, to) => {
+      expect(to).toBe(local)
+      throw Object.assign(new Error(`EPERM: rename '${local}'`), { code: 'EPERM' })
+    })
 }
 
 it.each(['Erneuerung', 'erster Start'])(

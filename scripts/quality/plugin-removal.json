@@ -92,6 +92,7 @@
       "src/shared/i18n/en/studio-design-systems.ts",
       "src/shared/i18n/en/studio.ts",
       "src/shared/studio/menu-commands.ts",
+      ".scratch/studio-methoden/prototype/deliverables/**",
       "tests/unit/shared/plugins/design-studio.test.ts",
       "tests/unit/main/ipc/plugins/design-studio.test.ts",
       "tests/unit/main/ipc/plugins/design-studio/**",

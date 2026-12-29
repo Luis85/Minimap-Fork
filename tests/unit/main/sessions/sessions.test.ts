@@ -333,18 +333,19 @@ it('prüft den Ordner der Leseansicht bei jeder Änderung frisch und fällt bei 
   const moved = { ...row, cwd: outside }
   const list = vi.fn(async () => [moved]).mockResolvedValueOnce([row])
   const { sessions, data, transcripts } = sessionsWithFakes(undefined, list)
+  let isSingle = true
+  transcripts.canReadSingle = async () => isSingle
   try {
     await sessions.environmentList(path)
-    transcripts.canReadSingle = async () => true
     data.getSessionInfo = async () => row
     expect(await sessions.cwdInEnvironment(path, id)).toBe(path)
     data.getSessionInfo = async () => moved
     expect(await sessions.cwdInEnvironment(path, id)).toBeUndefined()
     expect(list).toHaveBeenCalledOnce()
-    transcripts.canReadSingle = async () => false
+    isSingle = false
     data.getSessionInfo = async () => row
     expect(await sessions.cwdInEnvironment(path, id)).toBeUndefined()
-    transcripts.canReadSingle = async () => true
+    isSingle = true
     data.getSessionInfo = async () => undefined
     expect(await sessions.cwdInEnvironment(path, id)).toBeUndefined()
     expect(list).toHaveBeenCalledTimes(3)

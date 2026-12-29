@@ -20,6 +20,7 @@ import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
 import { remoteStarting } from './remote-start'
 import { remoteLapsed } from './remote-lapsed'
+import { remoteLoading } from './remote-loading'
 import { remoteWaiting } from './remote-waiting'
 import { remoteWake } from './remote-wake'
 import { remoteMenu } from './remote-menu'
@@ -140,8 +141,8 @@ export const remote = {
   unavailable: 'Remote Control is unavailable.',
   pairTitle: 'Connect to your computer',
   code: 'Access code',
-  /** Zum Vorlesen; die Klammern füllt das Eingabefeld selbst. */
-  codeDigit: 'Digit {index} of {length}',
+  codeMissing: (digits: number): string => (digits === 1 ? 'One digit left' : `${digits} digits left`),
+  codeNotFound: 'There is no six-digit code in it.',
   openInSafari: 'Open in Safari',
   connectHere: 'Connect here',
   send: 'Send',
@@ -153,6 +154,7 @@ export const remote = {
   working: 'Working',
   sending: 'Sending',
   images: remoteImages,
+  waits: remoteLoading,
   mentions: remoteMentions,
   /** Projekte wählen und am Rechner öffnen (remote-control/83). */
   projects: remoteProjects,

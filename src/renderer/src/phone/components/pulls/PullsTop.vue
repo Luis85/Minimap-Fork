@@ -1,9 +1,8 @@
 <script setup lang="ts">
-/** Der Kopf des Backlogs: das Projekt, was anderswo wartet, das Alter des Abgleichs, dann Zuklappen, Abgleichen und eine neue Idee. */
+/** Der Kopf des Backlogs: das Projekt, was anderswo wartet, dann Zuklappen, Abgleichen und eine neue Idee. */
 import UButton from '@nuxt/ui/components/Button.vue'
 import { ChevronsDownUp, ChevronsUpDown, Lightbulb, RefreshCw } from '@lucide/vue'
 import { computed, useTemplateRef } from 'vue'
-import type { RemotePullList } from '../../../../../shared/remote/pulls'
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
@@ -12,14 +11,12 @@ import { useTurning } from '../../composables/use-turning'
 import { createRow, useRowFocus } from '../../composables/use-view-focus'
 import type { foldState } from '../../tree-list'
 import ScreenTop from '../frame/ScreenTop.vue'
-import PullSyncAge from './PullSyncAge.vue'
 
 const props = defineProps<{
   /** Das gewählte Projekt; leer: alle. */
   chosen: string | undefined
   /** So viele warten in anderen Projekten auf dich. */
   elsewhere: number
-  projects: RemotePullList['projects']
   /** Ohne Baum (`none`) gibt es nichts zuzuklappen; der Knopf behält seinen Platz. */
   folded: ReturnType<typeof foldState>
 }>()
@@ -48,12 +45,11 @@ const toggle = computed(() => {
 
 <template>
   <ScreenTop :title="chosen || t.tabs.pulls" root>
-    <!-- Was woanders wartet, bleibt ganz lesbar: Auf schmalem Schirm weicht ihm erst das Alter, dann der Name des Reiters. -->
+    <!-- Was woanders wartet, bleibt ganz lesbar: Auf schmalem Schirm weicht ihm der Name des Reiters. -->
     <span v-if="chosen" :class="{ 'max-[379px]:hidden': elsewhere }">{{ t.tabs.pulls }}</span>
     <span v-if="elsewhere" class="min-w-0 shrink truncate font-semibold text-warning">{{
       t.elsewhere(elsewhere)
     }}</span>
-    <PullSyncAge :class="{ 'max-[439px]:hidden': elsewhere }" :projects="projects" />
     <template #end>
       <UButton
         :icon="toggle.icon"

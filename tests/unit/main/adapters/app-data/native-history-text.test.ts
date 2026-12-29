@@ -1,7 +1,6 @@
 /** Fertige Antworten stehen in der Datei in zwei Stücken (remote-control/371). */
 import { expect, it } from 'vitest'
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
-import { APP_FILES } from '@src/main/ports/app-data'
+import { memoryHistory, savedChats } from '@tests/fakes/native-history'
 import type { NativeEntry } from '@src/main/ports/native-history'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { chatHistory } from '@src/shared/remote/chat-history'
@@ -25,11 +24,10 @@ function streamed(pieces: string[]): NativeEntry {
 }
 function reopened(entry: NativeEntry) {
   const data = nativeAppData()
-  expect(jsonNativeHistory(data).replace([entry])).toEqual({ value: true })
-  const read = jsonNativeHistory(data).load()
+  expect(memoryHistory(data).save(entry)).toEqual({ value: true })
+  const read = memoryHistory(data).load()
   if ('reason' in read) throw Error(read.reason)
-  const file = data.read(APP_FILES.nativeSessions)
-  return { read: read.value[0]!, size: JSON.stringify(file.ok && file.value).length }
+  return { read: read.value[0]!, size: savedChats(data).length }
 }
 const numbers = (entry: NativeEntry) => entry.conversation.history[0]!.events.map(({ sequence }) => sequence)
 const textOf = (entry: NativeEntry) =>
@@ -45,6 +43,13 @@ it('behält Text, erste und letzte Nummer, Zeit und Verlauf am Handy; im Speiche
   expect(read.conversation.history[0]!.observed).toEqual({ 1: 5 })
   expect(chatHistory({ entry: read }, catalogueTexts('de'))).toEqual(chatHistory({ entry }, catalogueTexts('de')))
   expect(size).toBeLessThan(JSON.stringify(before).length / 5)
+})
+
+it('hält alte Begleitangaben nicht fest: Eine verworfene Messung fehlt auch beim nächsten Schreiben', () => {
+  const entry = streamed(['a', 'b'])
+  reopened(entry)
+  delete entry.conversation.history[0]!.observed
+  expect(reopened(entry).read.conversation.history[0]).not.toHaveProperty('observed')
 })
 
 it('lässt die letzte Runde Stück für Stück stehen', () => {

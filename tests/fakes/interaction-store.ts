@@ -21,7 +21,7 @@ import { acknowledge } from '@src/shared/interactions/delivery'
 import type { Interaction } from '@src/shared/interactions/interaction'
 import type { InteractionId } from '@src/shared/interactions/ids'
 import type { PageRetention } from '@src/shared/interactions/retention'
-import { withVersion, type StoredVersion } from '@src/shared/interactions/versions'
+import { timesOf, withVersion, type StoredVersion } from '@src/shared/interactions/versions'
 
 type Committed = ReturnType<InteractionStore['commit']>
 
@@ -72,7 +72,7 @@ export function memoryInteractionStore(
   let removed: InteractionId[] = []
 
   const isOver = ({ restored, jobs }: Entry, retention: PageRetention | undefined): boolean =>
-    outlived(restored, jobs, now(), { lives: keeping.lives, retention })
+    outlived(restored, jobs, now(), { ...keeping, retention })
 
   function remove(environment: string, found: Map<string, Entry>, { restored, versions }: Entry): void {
     const { id, purpose, owner } = restored.interaction
@@ -134,7 +134,10 @@ export function memoryInteractionStore(
 
   const store: InteractionStore = {
     load: (environment) => ({
-      interactions: [...entries(environment).values()].map(({ restored }) => copy(restored)),
+      interactions: [...entries(environment).values()].map(({ restored, versions }) => ({
+        ...copy(restored),
+        times: timesOf(versions)
+      })),
       pending: pendingOf(environment),
       losses: [],
       gone: (gone.get(environment) ?? []).filter(({ sessionId }) => keeping.lives(sessionId))

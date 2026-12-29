@@ -32,12 +32,14 @@ function computer(said: string, answer = '') {
   const state = {
     links: [] as ChatLink[],
     read: async (): Promise<ChatLink[] | undefined> => state.links,
-    origin: repository as string | undefined
+    origin: repository as string | undefined,
+    pulls: async (): Promise<Map<string, object>> => new Map([['p12', pull]])
   }
+  const repositoryOf = vi.fn(async () => state.origin)
   const parts = {
     ...{ files, now: clock.now },
-    pullsIn: async () => new Map([['p12', pull]]),
-    repositoryOf: async () => state.origin
+    pullsIn: () => state.pulls(),
+    repositoryOf
   } as unknown as Parameters<typeof projectReferences>[0]
   const turn = { commandId: 'a', prompt: said, events: [{ kind: 'text-delta', sequence: 1, text: answer }] }
   const item = {
@@ -66,10 +68,29 @@ function computer(said: string, answer = '') {
     return open()
   }
   const read = (id: string) => chat.ticket(item, project, { kind: 'ticket', id })
-  return { chat, item, entries, linksNow, read, state, files, tickets, clock, pull }
+  return { chat, item, entries, linksNow, read, state, files, tickets, clock, pull, repositoryOf }
 }
 const feature = (id: string): ChatLink => ({ kind: 'feature', id, by: 'human' })
 const kasse = { kind: 'ticket', ticket: 'shop/07' }
+
+it('fragt das eigene Repository nicht bei jedem Öffnen, ohne Antwort aber gleich wieder', async () => {
+  const { linksNow, repositoryOf, state, clock } = computer('siehe #12')
+  state.origin = undefined
+  await linksNow()
+  const unanswered = repositoryOf.mock.calls.length
+  state.origin = 'acme/shop'
+  await linksNow()
+  expect(repositoryOf.mock.calls.length).toBeGreaterThan(unanswered)
+  const asked = repositoryOf.mock.calls.length
+  for (let open = 0; open < 5; open++) {
+    clock.advance(60_000)
+    await linksNow()
+  }
+  expect(repositoryOf).toHaveBeenCalledTimes(asked)
+  clock.advance(6 * 60_000)
+  await linksNow()
+  expect(repositoryOf).toHaveBeenCalledTimes(asked + 1)
+})
 
 it('macht in eigenen Nachrichten und Antworten antippbar, was es im Projekt gibt', async () => {
   const { linksNow, pull } = computer(
@@ -171,4 +192,35 @@ it('öffnet den Verlauf, während das Board noch liest, und meldet sich danach',
   expect((await chat.linked(history, item, project)).links).toEqual({ 'Ticket 7': kasse })
   expect(changed).toHaveBeenCalledOnce()
   listening.dispose()
+})
+
+it('öffnet den Verlauf, während die Liste der Pull Requests noch liest, und meldet sich danach', async () => {
+  const { chat, item, entries, state, pull } = computer('Siehe #12 und shop/7')
+  const answers: ((rows: Map<string, object>) => void)[] = []
+  state.pulls = () => new Promise((resolve) => answers.push(resolve))
+  const changed = vi.fn()
+  chat.onChanged(changed)
+  const open = async () => (await chat.linked({ from: 0, entries }, item, project)).links
+  expect(await open()).toEqual({ 'shop/7': kasse })
+  // Wer währenddessen öffnet, fragt nicht noch einmal.
+  await open()
+  expect(answers).toHaveLength(1)
+  answers[0]!(new Map([['p12', { ...pull, quietMs: 1 }]]))
+  await vi.waitFor(() => expect(changed).toHaveBeenCalledOnce())
+  expect(await open()).toMatchObject({ '#12': { kind: 'pull', pull } })
+  // Nur älter geworden: Das liest niemand noch einmal.
+  answers[1]!(new Map([['p12', { ...pull, quietMs: 2 }]]))
+  await new Promise((settled) => setImmediate(settled))
+  expect(changed).toHaveBeenCalledOnce()
+  await open()
+  answers[2]!(new Map([['p12', { ...pull, title: 'Neu', quietMs: 3 }]]))
+  await vi.waitFor(() => expect(changed).toHaveBeenCalledTimes(2))
+})
+
+it('öffnet den Verlauf auch, wenn die Pull Requests nicht zu lesen sind', async () => {
+  const { chat, item, entries, state } = computer('Siehe #12 und shop/7')
+  state.pulls = () => Promise.reject(Error('weg'))
+  const { links } = await chat.linked({ from: 0, entries }, item, project)
+  expect(links).toEqual({ 'shop/7': kasse })
+  await new Promise((settled) => setImmediate(settled))
 })

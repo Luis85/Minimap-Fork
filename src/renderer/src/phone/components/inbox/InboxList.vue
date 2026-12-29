@@ -68,7 +68,7 @@ const empty = computed(() => {
       </div>
     </template>
     <ScreenContent>
-      <LoadingState v-if="!list" :failed="failed" @retry="inbox.refresh" />
+      <LoadingState v-if="!list" :text="t.waits.inbox" form="rows" :failed="failed" @retry="inbox.refresh" />
       <template v-else>
         <p v-for="{ id } in unread" :key="id" class="m-0 py-2 text-sm text-warning" role="status">
           {{ t.inbox.unread }}

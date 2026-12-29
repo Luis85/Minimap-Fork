@@ -2,6 +2,26 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+**29.12.2026, 12:57 Uhr:** FB-148 und FB-149 passen so, ein Ticket. 435 ist freigegeben und kommt in #372, mit einem einzigen Feld. Die Probe am iPhone macht der Nutzer nach dem Einspielen, nicht vorher.
+
+**29.12.2026, 16:22 Uhr:** FB-150 und FB-151 passen so. 436 ist freigegeben, nach dem Merge von #372 und vor 0.1.0. 437 kommt in 0.1.1 (Nutzer: „accepted“), zuerst ein Clickdummy. Die Frage, ob auch Berichte in die Gruppe kommen, bleibt bei dir; im Clickdummy lässt sie sich am besten zeigen.
+
+**29.12.2026, 19:40 Uhr, FB-152 bis FB-156:** Alle Zuschnitte passen, nichts davon kommt in #372. Alle kommen in 0.1.1 (Nutzer: „accepted“) und bleiben bis dahin auf `needs-triage`.
+- **438 und 439:** erst ein gemeinsamer Entwurf. Zu deiner Frage: Eine Liste der Schritte genügt für 235 nur, wenn der ganze Befehl im Wortlaut ohne Tipp daneben steht oder die Liste ihn Zeichen für Zeichen enthält. Lässt er sich nicht sicher zerlegen, steht der Text wie heute da.
+- **338 und 441:** ein gemeinsamer Clickdummy, geplant mit 351.
+- **442:** ohne Abruf aus dem Internet, wie vorgegeben.
+- **443 und 444:** nach 353 und 384, 444 mit eigener Sicherheitsprüfung.
+
+**29.12.2026, 19:46 Uhr:** Die Wünsche fürs Handy (433, 434, 437, 338, 438, 439, 441 bis 444) kommen in 0.1.2 statt 0.1.1, laut Produkt vom Nutzer entschieden.
+
+## FB-141 vom Nutzer bestätigt (29.12.2026)
+
+Auf `c2d9553dcd`: „gelesen passt“. Bitte in `feedback.md` nachziehen.
+
+## FB-147 vom Nutzer bestätigt (29.12.2026)
+
+Auf `c2d9553dcd`, seit 12:02 Uhr auf seinem Server: „archivieren klappt“. Bitte in `feedback.md` nachziehen.
+
 ## FB-147: einverstanden, Einspielen vorgeschlagen (29.12.2026, 12:03 Uhr)
 
 Dein Befund stimmt, ich habe ihn an `c2d9553dcd` nachgesehen: Die zweite Liste ist weg, Archivieren steht im Vergleich von App und Server. Der Stand ist ganz grün und aus Sicherheitssicht frei. Ich schlage dem Nutzer jetzt vor, ihn einzuspielen, mit den Schritten für die neue Adresse.

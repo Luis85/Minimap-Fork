@@ -25,6 +25,8 @@ interface Recent<T> {
   fresh: Ref<boolean>
   /** `kept: false`: nur jetzt zeigen und beim Wiederkommen neu lesen. */
   take(read: T, kept?: boolean): void
+  /** Das gibt es nicht mehr: Beim Wiederkommen steht es nicht noch einmal da. */
+  forget(): void
 }
 /** `of`: was es ist, mit seiner Kennung. Zwei Arten teilen sich nie einen Eintrag. */
 export function useRecent<T extends object>(...of: readonly [kind: string, ...id: string[]]): Recent<T> {
@@ -39,6 +41,7 @@ export function useRecent<T extends object>(...of: readonly [kind: string, ...id
   return {
     value,
     fresh,
+    forget: () => own.delete(place),
     take(read, kept = true) {
       if (kept) own.set(place, read)
       else own.delete(place)

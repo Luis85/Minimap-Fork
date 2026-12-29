@@ -19,7 +19,6 @@ afterEach(() => void vi.useRealTimers())
 async function withPages() {
   const forget = vi.fn(async () => {})
   const given = setUp({
-    core: { nativeSessions: { exists: () => true } },
     extra: {
       interactionPackages: () => ({ ...fakeInteractionPackages(), ...fakePackageDrafts({ fragen: PAGE }), forget })
     }

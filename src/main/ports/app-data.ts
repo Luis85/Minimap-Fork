@@ -38,6 +38,7 @@ export const APP_FILES = {
   workflowRuns: 'workflow-runs.json',
   startedFrom: 'started-from.json',
   sessionRegister: 'session-register.json',
+  /** Der alte gemeinsame Bestand der Chats und die drei Dateien danach. Jeder Chat hat eigene Dateien (`ports/chat-files.ts`). */
   nativeSessions: 'native-sessions.json',
   /** Was seit der letzten Fassung davon dazukam (remote-control/313). */
   nativeSessionsTail: 'native-sessions-tail.json',
@@ -51,13 +52,12 @@ export const APP_FILES = {
   agentSessions: 'agent-sessions.json',
   /** Die Sessions je Umgebung und Epic, die „Neue Session in diesem Epic“ startete (kosten/13). */
   epicSessions: 'epic-sessions.json',
-  /** Die Favoriten unter den Sessions (remote-control/96). */
+  /** Favorit, Gelesen, Gruppe und Reihenfolge der Chats (remote-control/382). */
+  chatList: 'chat-list.json',
+  /** Die vier bis remote-control/382. Niemand schreibt sie mehr, nur Gelöschtes geht heraus. */
   sessionFavorites: 'session-favorites.json',
-  /** Bis wohin jeder Chat gelesen ist (remote-control/294). */
   chatReads: 'chat-reads.json',
-  /** Die eigenen Gruppen für Chats (remote-control/120). */
   chatGroups: 'chat-groups.json',
-  /** Die eigene Reihenfolge der Chats (remote-control/210). */
   chatOrder: 'chat-order.json',
   pullOrder: 'pull-order.json',
   remoteIds: 'remote-ids.json',
@@ -172,22 +172,6 @@ export type AppFile =
 type ExtensionFile = `extension-data/${string}/settings.json` | `extension-data/${string}/data.json`
 export type HistoryFile = `markdown-history/${string}/v-${string}.json`
 export type HistoryIndex = `markdown-history/${string}/index.json`
-
-/**
- * Die Dateien, die mehrere Prozesse zugleich ändern: App und Autopilot ohne Fenster, dazu die Werte der
- * Einstellungsschicht (app-rahmen/118) und ihre Geheimnisse (app-rahmen/123). Der Adapter sperrt sie vom Lesen bis zum Schreiben; ist eine zu lange
- * vergeben, antwortet er mit `io`, statt den Wert des anderen zu überschreiben.
- */
-export const SHARED_FILES: readonly AppFile[] = [
-  APP_FILES.autopilot,
-  APP_FILES.autopilotRuns,
-  APP_FILES.autopilotRunCounts,
-  APP_FILES.sessionRegister,
-  APP_FILES.worktrees,
-  APP_FILES.settingValues,
-  APP_FILES.folderSettings,
-  APP_FILES.secrets
-]
 
 /**
  * Jede Datei ist ein JSON-Objekt und trägt `version` (die Fassung der App, die sie

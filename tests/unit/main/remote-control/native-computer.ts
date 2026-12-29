@@ -26,9 +26,7 @@ import { createPhoneViews } from '@src/main/agent-api/view/phone-views'
 import { projectHandlers } from '@src/main/agent-api/devices/project-handlers'
 import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { vi } from 'vitest'
-import { jsonChatGroups } from '@src/main/adapters/app-data/chat-groups'
-import { jsonChatReads } from '@src/main/adapters/app-data/chat-reads'
-import { jsonChatOrder } from '@src/main/adapters/app-data/chat-order'
+import { jsonChatList } from '@src/main/adapters/app-data/chat-list'
 import { jsonPullOrder } from '@src/main/adapters/app-data/pull-order'
 import { jsonHeldMessages } from '@src/main/adapters/app-data/held-messages'
 import { jsonChatWakes } from '@src/main/adapters/app-data/chat-wakes'
@@ -39,7 +37,7 @@ import { remoteRankBacklog } from '@src/shared/agent-api/operations/remote-rank-
 import { remoteMarkRead } from '@src/shared/agent-api/operations/remote-mark-read'
 import { remoteReportView } from '@src/shared/agent-api/operations/remote-report-view'
 import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
 import type { NativeAgentProvider } from '@src/main/ports/native-agent-provider'
 import type { FolderFactsReader } from '@src/main/ports/native-folder-facts'
@@ -100,16 +98,11 @@ export function nativeComputer({
   }
   const clock = fakeClock()
   const claude = fakeNativeProvider(mode, 'claude')
-  const sessions = createNativeSessions(
-    jsonNativeHistory(data),
-    provider,
-    folders,
-    files,
-    allows,
-    undefined,
-    [claude],
-    { index: reads.index, readInventory: reads.inventory, readFolderFacts: reads.folderFacts }
-  )
+  const sessions = createNativeSessions(memoryHistory(data), provider, folders, files, allows, undefined, [claude], {
+    index: reads.index,
+    readInventory: reads.inventory,
+    readFolderFacts: reads.folderFacts
+  })
   const windows = [a, b, other]
   const favorites = new Set<string>()
   const operations = [
@@ -182,6 +175,7 @@ export function nativeComputer({
     }
   })
   const deviceGate = vi.fn(gate.forDevice)
+  const chatList = jsonChatList(memoryAppData().appData, clock.now)
   const sources: RemoteSources & { admin: () => DeviceAdmin } = {
     screenChanges: createStateSource<[]>,
     devices: stock.devices,
@@ -196,9 +190,9 @@ export function nativeComputer({
       has: (session) => favorites.has(session),
       mark: (session, on) => (on ? !!favorites.add(session) : favorites.delete(session))
     },
-    reads: createChatReads(jsonChatReads(memoryAppData().appData, clock.now)),
-    groups: jsonChatGroups(memoryAppData().appData),
-    order: jsonChatOrder(memoryAppData().appData),
+    reads: createChatReads(chatList.chatReads),
+    groups: chatList.chatGroups,
+    order: chatList.chatOrder,
     pullOrder: jsonPullOrder(memoryAppData().appData),
     heldMessages: jsonHeldMessages(memoryAppData().appData),
     profile: 'test',

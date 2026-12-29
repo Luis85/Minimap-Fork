@@ -81,7 +81,8 @@ export function prepareProcess(
     appFiles.logFolder(),
     parts.env,
     { ...appFiles.info(), platform: platform.id },
-    !headless && !serve
+    !headless && !serve,
+    appFiles.programFolder()
   )
   failure.log = log
   // Die eine Liste der Ressourcen: Abbau und Beenden entstehen daraus (architecture/89).

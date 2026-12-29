@@ -25,8 +25,20 @@ interface ReferenceParts {
   now: () => number
 }
 
+/** `home`: das eigene Repository; Adressen aus einem anderen bleiben Text. */
+export interface KnownPulls {
+  rows: readonly RemotePull[]
+  home?: string | undefined
+}
+export const NO_PULLS: KnownPulls = { rows: [] }
+export const namesPull = (named: ReadonlyMap<string, ReportLink>): boolean =>
+  [...named.values()].some((link) => 'pull' in link)
+
 /** So lange gilt, welche Tickets ein Bereich hat: Während eine Antwort wächst, liest das Handy sie immer wieder. */
 const FRESH_MS = 5_000
+
+/** So lange gilt das eigene Repository eines Projekts: Es wechselt fast nie, und jede Antwort eines Chats fragt danach. */
+const HOME_FRESH_MS = 10 * 60_000
 
 async function namesIn(files: Files, root: AbsolutePath, area: string): Promise<string[]> {
   const folder = childEntry(ROOT_ENTRY, '.scratch', area, 'issues')
@@ -38,6 +50,8 @@ async function namesIn(files: Files, root: AbsolutePath, area: string): Promise<
 
 export function projectReferences({ files, pullsIn, repositoryOf, now }: ReferenceParts) {
   const listed = shortMemory<string[]>(() => FRESH_MS, now)
+  // Ohne Antwort fragt schon der nächste neu.
+  const homes = shortMemory<string | undefined>((home) => (home === undefined ? 0 : HOME_FRESH_MS), now)
 
   /** Die Datei eines Tickets im ersten dieser Ordner, der es hat. */
   async function ticketAt(
@@ -53,22 +67,26 @@ export function projectReferences({ files, pullsIn, repositoryOf, now }: Referen
     return undefined
   }
 
+  /** Die Pull Requests des Projekts und sein eigenes Repository. Das kann dauern: Die Liste sieht auch nach Worktrees. */
+  async function pullsOf(project: Project): Promise<KnownPulls> {
+    const [rows, home] = await Promise.all([
+      pullsIn(project),
+      homes(project.path, async () => repositoryOf?.(project.path))
+    ])
+    return { rows: [...rows.values()], home }
+  }
+
   /**
    * Was es von den genannten Stellen gibt. `folders`: zuerst der Ordner des Chats, dann das Projekt. `area`: der Bereich,
-   * den ein „Ticket 143“ ohne eigenen meint.
+   * den ein „Ticket 143“ ohne eigenen meint. `known`: Pull Requests, die schon bekannt sind; ohne sie wartet es auf die Liste.
    */
   async function linksOf(
     named: ReadonlyMap<string, ReportLink>,
     project: Project,
     folders: Iterable<AbsolutePath>,
-    area?: string
+    { area, known }: { area?: string | undefined; known?: KnownPulls | undefined } = {}
   ): Promise<RemotePageLinks> {
-    const all = [...named.values()]
-    const [pulls, home] = await Promise.all([
-      all.some((link) => 'pull' in link) ? pullsIn(project) : undefined,
-      all.some((link) => 'pull' in link && link.repository) ? repositoryOf?.(project.path) : undefined
-    ])
-    const rows = [...(pulls?.values() ?? [])]
+    const { rows, home } = known ?? (namesPull(named) ? await pullsOf(project) : NO_PULLS)
     async function targetOf(link: ReportLink): Promise<RemotePageLink | undefined> {
       if ('pull' in link) {
         if (link.repository && link.repository.toLowerCase() !== home?.toLowerCase()) return undefined
@@ -85,6 +103,6 @@ export function projectReferences({ files, pullsIn, repositoryOf, now }: Referen
     const links = await Promise.all([...named].map(async ([text, link]) => [text, await targetOf(link)] as const))
     return Object.fromEntries(links.flatMap(([text, link]) => (link ? [[text, link]] : [])))
   }
-  return { ticketAt, linksOf }
+  return { ticketAt, linksOf, pullsOf }
 }
 export type ProjectReferences = ReturnType<typeof projectReferences>

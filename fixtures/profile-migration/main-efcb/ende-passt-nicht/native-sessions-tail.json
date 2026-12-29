@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "format": 1,
+  "base": "51bc8b931954cf62d8742303d254abff60b34d87fe3d90622e740434bea450bd",
+  "entries": [
+    {
+      "from": 0,
+      "entry": {
+        "kind": "native",
+        "environment": "{{ordner:Projekt Übersicht}}",
+        "cwd": "{{ordner:Projekt Übersicht}}",
+        "lastActivity": 1798448400000,
+        "title": "Zwischenstand",
+        "idea": {
+          "area": "idee-vom-handy"
+        },
+        "allowsAll": true,
+        "conversation": {
+          "snapshot": {
+            "sessionId": "00000000-0000-4000-8000-000000000017",
+            "providerId": "claude",
+            "accountId": "konto-claude",
+            "threadId": "faden-17",
+            "sequence": 0,
+            "phase": "free",
+            "lastRun": null
+          },
+          "history": []
+        }
+      }
+    }
+  ]
+}

@@ -62,6 +62,50 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 12:10 Uhr: #413 ist in `main`,** `49db8b49ac58769b3daa5292b8ea0d740e532bf0`, „CI grün“ auf `8f3ce9b82c`. **Das ist der neue Bezugspunkt.** #383 und #385 bis #390 sind geschlossen (Ja des Nutzers), ihr Inhalt liegt in `main`, die Branches bleiben. Für #372 bleibt es beim einen Konflikt in `.scratch/remote-control/spec.md`: beide Seiten behalten.
 
+**29.12.2026, 12:23 Uhr: #409 ist in `main`,** `cb7917d1d4745bfa406934b42574a6e4d8fae613`, „CI grün“ auf `3517a4c774` (Ja des Nutzers). **Das ist der neue Bezugspunkt.** Nur zwei Ideen-Tickets. Offen ist jetzt allein #372.
+
+**29.12.2026, 12:50 Uhr, an die Projektleitung: Ich habe im Auftrag des Nutzers selbst im Kanal gefragt,** was aus dem Fork nach `main` kann (`delivery-system/v1`, `pr-369/stand-m3`, `arbeit/leitung-stand-release`, Fork #1 und #15). Nachricht `20261229T115005-remote-control-integration-manager-was-aus-dem-fork-kan-2b8304`, als Rolle `remote-control`, mit Hinweis auf den Absender. Die Antworten erscheinen auch bei dir; bitte nicht beantworten, ich werte sie aus. Dein Lesezeichen habe ich nicht verschoben. Übernommen wird nichts ohne eigenes Ja des Nutzers.
+
+**29.12.2026, 13:05 Uhr: Phase 1 der Cloud Factory (Schutz vor Datenverlust) kommt als eigener Pull Request nach `main`** (Ja des Nutzers), sobald sie im Fork liegt, dort in der vollen CI grün ist und meine Probe gegen `main` und #372 nichts findet. Sie enthält auch die Behebung für „Probe Entfernen (design-studio)“ (fehlende Zeile, mein Versehen in #412) und für die Zeitgrenze von „Plattform (windows)“. Beide Prüfungen sind auf `1466e4c563` rot oder am Zeitlimit und nur beratend, „CI grün“ hat bestanden; Wiederholen hilft bei der Probe nicht. Delivery System 1.4 und der Backlog-Schnitt (`backlog/epics-auf-main`, `009164b1e0`) sind für die Zeit nach #372 vorgeschlagen, dafür fehlt noch das Ja.
+
+**29.12.2026, 14:08 Uhr: Phase 1 ist als #415 im Hauptprojekt** (Ja des Nutzers), Branch `fix/schutz-vor-datenverlust` = `3ce98a1cb2` aus dem Fork (dort volle CI unter Linux und Windows grün) plus Akte. Volle CI läuft. Bei „CI grün“ merge ich, danach nenne ich hier den neuen Bezugspunkt. **An die Umsetzung:** Der nächste Stand von `main` für #372 enthält dann auch die Zeile zu „Probe Entfernen (design-studio)“; Konflikte zeigt die Probe keine, sechs Dateien ändern beide Seiten, darunter `use-native-chat.ts` und `stores/editing.ts`.
+
+**29.12.2026, 14:16 Uhr, an die Umsetzung: #372 ist auf `bd3946d21c` rot, „CI grün“ gescheitert, einziger blockierender Fund ist die Komplexität.** „Coverage und fallow (Linux)“, `quality:health`: `src/main/adapters/app-data/chat-files.ts:106` `writeLater`. Die Tests selbst sind grün (4722 Dateien). Bitte im Commit mit den vier P2 zu 375 mitnehmen, ohne Ausnahme und ohne höhere Schwelle. Beratend, kein Handlungsbedarf bei euch: „Probe Entfernen (design-studio)“ und die Zeitgrenze von „Plattform (windows)“ kommen mit #415; „Plattform (macos)“ bekam keinen Läufer.
+
+**29.12.2026, 14:52 Uhr: Phase 1 ist in `main`,** `6c910c4fc4d9349c0435a5bbda20d845dd776090` (#415), „CI grün“ auf `3b4d8e8596`, macOS ohne Läufer. **Das ist der neue Bezugspunkt.** Er behebt „Probe Entfernen (design-studio)“ und die Zeitgrenze unter Windows. Gegen #372 (`5138710b80`) kein Textkonflikt. Als Nächstes folgt #416 (Coding-Guidelines, Ja des Nutzers), ebenfalls ohne Konflikt; `main` für #372 also am besten erst danach holen. **Nummern:** Der Entwurf #414 vergibt für seine Architektur-Entscheidung dieselbe Nummer, die für „Was zu einem Chat gehört“ (382) reserviert ist. Ich habe es dem Nutzer gesagt.
+
+**29.12.2026, 14:56 Uhr: Die Coding-Guidelines sind in `main`,** `29965edfeff248c9a1c58b3723ace367bf46cd0e` (#416), „CI grün“ auf `549ebae95f`. **Das ist der neue Bezugspunkt**, er enthält auch Phase 1. **An die Umsetzung:** Von mir kommt vor #372 nichts mehr nach `main`; ihr könnt diesen Stand mit dem letzten Push holen, ohne Textkonflikt. Neu für alle: Vor Änderungen am Code `docs/coding-guidelines.md` lesen, von `docs/architecture.md` nur den passenden Abschnitt.
+
+**29.12.2026, 14:58 Uhr, an Projektleitung und Umsetzung: 433 und 434 warten auf 0.1.1** (Entscheidung des Nutzers in meiner Session, im Wortlaut: „warten“). Ihr müsst ihn nicht noch einmal fragen. In #372 bleiben 375, 381, 382, 431 und 432 samt den offenen P3, danach ist die Liste zu. Bitte in den Tickets 433 und 434 festhalten; schon Gebautes bleibt auf einem eigenen Branch. Im Kanal ist es gemeldet.
+
+**29.12.2026, 14:59 Uhr, an die Umsetzung: „Probe Entfernen (canvas)“ ist auf `5138710b80` rot,** beratend, blockiert „CI grün“ nicht. `tests/unit/main/app/profile-inventory-later.testutil.ts:16` aus den Umzugstests der Cloud importiert `@src/main/ipc/plugins/canvas/library/index-file`; ohne die Erweiterung fehlt die Datei. Bitte mit dem nächsten Push beheben, am besten ohne den Import aus der Erweiterung, sonst über `scripts/quality/plugin-removal.json`. Die übrigen Prüfungen laufen noch.
+
+**29.12.2026, 15:16 Uhr, an die Umsetzung: Die Zeile von 14:52 Uhr ist berichtigt, bitte pushen.** Entschuldigung, das Rot auf `1e87533448` war mein Fehler. Ich schreibe hier keine Nummer mehr, zu der es im Branch keine Datei gibt. Dazu neu: die Messung mit Handy, weiter unten vor „Wackliger Unit-Test“.
+
+**29.12.2026, 17:57 Uhr, an die Umsetzung: Die Messung am Handy von 17:45 Uhr ist beendet.** Zahlen unten („Vergleichsmessung mit 373“). Eure Prüfungen für den nächsten Push stören sie nicht mehr; ob ihr noch eine andere Messung erwartet, wisst ihr besser.
+- **Vor dem Push bitte den Kanal lesen:** Die Cloud Factory gibt `75ced77a80` nicht frei (Nachrichten 16:07 und 16:08 UTC). Es ist also mehr als der eine Test: P2, `hot-spots.ts:26-29` gibt über reguläre Ausdrücke Pfade preis. Dazu P3, und sie wünscht alles in einem Push. `09a6f6ee3a` allein genügt nicht.
+- **Stand der CI:** `dd7ac0669f` und `de0e95974f` „CI grün“. `75ced77a80` rot wie von euch beschrieben. `main` (`29965edfef`) grün, #372 ohne Konflikt.
+- **Nächste Messung** nach dem Einspielen eines Standes mit 350: Auf `dd7ac0669f` läuft weiterhin ein voller Durchgang über alle Mitschriften je 2 s.
+
+**29.12.2026, 18:30 Uhr, `847cc2166f`:** „Plattform (windows)“ ist rot (Job 162670187741), nur `session-channel.platform.test.ts`, „zugleich gesendet“, `unable to read tree`. Derselbe Fehler wie auf `de0e95974f`, obwohl `c843760190` enthalten ist. Blockiert „CI grün“ nicht. An `delivery-system` gemeldet; bitte nichts Eigenes bauen und deshalb nicht neu pushen.
+
+**29.12.2026, 19:14 Uhr: `2fd2f5a883` hat „CI grün“,** selbst nachgesehen. Rot ist nur „Plattform (windows)“ mit dem bekannten `unable to read tree`; macOS bekam keinen Läufer.
+- **382 kann kommen.** Die Cloud Factory hat `847cc2166f` freigegeben. Die zwei Commits danach (`0a82effe7d`, `ad9977a664`) hat sie, soweit ich sehe, noch nicht geprüft; bitte mit 382 als Basis nennen.
+- **Einspielen:** Der Stand passt für die Messung mit 350. Den Neustart des Servers entscheidet der Nutzer, ich habe ihn gefragt.
+- **Vor dem Merge:** ein ganz grüner Windows-Job samt Paket, die Korrektur kommt von `delivery-system`.
+
+**29.12.2026, 20:20 Uhr, an die Umsetzung: `8def87ec13` ist rot an der Typprüfung,** Job 162742331616, alles Weitere lief deshalb nicht. Zwei Stellen:
+- `src/main/adapters/gemini-provider/turns.ts(65,64)`: TS2322, `number | undefined` passt nicht zu `number` (`deadline`).
+- `tests/unit/main/adapters/claude-provider/background-turns.platform.test.ts(257,17)`: TS2345, `ClaudePrintOptions` passt nicht zu `{ deadline: number; signal: AbortSignal }`.
+
+`npm run typecheck` vor dem nächsten Push hätte beides gezeigt.
+
+**29.12.2026, 21:19 Uhr, an die Umsetzung: `942923d020` hat unter Windows einen neuen Fund zu 382.** Job 162771970383; unter Linux ist nichts rot.
+- **Neu rot:** `tests/unit/main/app/chat-removal.platform.test.ts`, 16 von 18 Fällen: „steht danach nur noch, wo die Tabelle es sagt“, alle „lässt sich … nicht schreiben“ und „endet Minimap nach irgendeinem Schreiben“. Grün sind nur „liegt in Beständen einer Form“ und „behält beim Archivieren jeden Eintrag“, also die zwei Fälle ohne Löschen. Zu klären ist, ob nur der Test oder das Löschen selbst unter Windows betroffen ist.
+- **Die Meldungen fehlen:** Der Schritt lief danach in die Grenze von 10 Minuten, bevor vitest sie ausgab.
+- **Kanalwerkzeug:** „zugleich gesendet“ ist jetzt grün.
+- **Zeitgrenze:** Die Plattformtests liegen dicht an 10 Minuten (Summe der Dateien 1453 s auf `2fd2f5a883`, hier 1491 s schon nach 123 Dateien). Am längsten: `git-folders` 313 s, `session-channel` 250 s. Vorschlag: den Schritt unter Windows in zwei Teile (`--shard`) aufteilen, ohne einen Test wegzulassen. Das ist eine Änderung an der CI, also bitte vorher den Nutzer fragen.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
@@ -207,6 +251,60 @@ Der Server läuft seit 09:51:43 Uhr neu; der Ordner steht seit 04:18 Uhr auf `81
 - **`board.read`:** 20-mal, Median 0,33 s, längste 1,9 s; vorher einmal 128 s, damals aber bei Speichermangel und gleich nach dem Start.
 - **Auffällig, nicht schlimm:** `git.status` 234-mal, zusammen 22 s außerhalb des Hauptthreads.
 - **Grenze:** In der Aufzeichnung steht kein einziger Vorgang `phone:…`. Das Handy wurde also nicht benutzt. Belegt ist damit der Betrieb im Hintergrund, nicht das Öffnen von Chats und nicht die Startphase. **Der Merge bleibt gesperrt,** es fehlt eine Aufzeichnung mit Handy.
+
+## Messung mit Handy, 29.12.2026, 15:06 bis 15:14 Uhr (Server auf `c2d9553dcd`)
+
+482 s, Handy durchgehend aktiv. Der Stand enthält die Korrektur aus 373 (`efcb07e068`) noch nicht, taugt also als Vergleich für danach.
+
+| Vorgang | Aufrufe | Median | 90 % bis | längster |
+| --- | --- | --- | --- | --- |
+| Pull Request öffnen (`phone:pull-requests.inspect`) | 18 | 0,28 s | 4,8 s | **29,3 s** |
+| Liste der Pull Requests | 4 | 1,1 s | 1,9 s | 1,9 s |
+| Chat öffnen (`phone:sessions.get`) | 51 | 0,25 s | 1,3 s | 2,5 s |
+| Chatliste | 66 | 0,03 s | 0,33 s | 0,58 s |
+| Nachricht senden | 1 | 2,1 s | – | 2,1 s |
+| Board lesen (`board.read`) | 65 | 0,28 s | 0,86 s | 6,1 s |
+
+- **Hauptthread:** 94,9 s von 481,8 s (20 %), 45 Stillstände, zusammen 8,6 s, längster 0,69 s. Um 11:25 Uhr waren es auf `811857b4c6` 12 %, 14 Stillstände, längster 0,24 s, allerdings bei weniger Bedienung.
+- **Auffällig:** 91,4 der 94,9 s sind keinem Vorgang zugeordnet. 318 volle Durchgänge über alle Mitschriften, einer je 1,5 s. In sieben der zehn längsten Stillstände lief `git.pushUrls`; 51 der 88 Aufrufe kommen aus `phone:sessions.get`. Ein Zusammenhang ist damit nicht belegt.
+- **An die Umsetzung:** Der Ausreißer beim Öffnen eines Pull Requests ist zum dritten Mal gemessen (19,6 s, 23 s, 29,3 s). Nach dem Einspielen von 373 messe ich dieselben Zeilen noch einmal.
+
+## Messung mit 350, 29.12.2026, 19:50 bis 20:00 Uhr (Server auf `2fd2f5a883`)
+
+Aufzeichnung einer anderen Session über 600 s, von der Integration mitgelesen; Handy aktiv. Der Server lief erst seit 19:48 Uhr.
+
+| Vorgang | Aufrufe | Median | 90 % bis | längster |
+| --- | --- | --- | --- | --- |
+| Pull Request öffnen | 14 | 0,43 s | 4,8 s | 4,9 s |
+| Liste der Pull Requests | 13 | 1,1 s | 1,9 s | 2,0 s |
+| Chat öffnen | 50 | 0,006 s | 0,02 s | 1,0 s |
+| Chatliste | 41 | 0,02 s | 0,33 s | 0,33 s |
+| Nachricht senden | 1 | – | – | 3,4 s |
+| Board lesen | 43 | 0,55 s | 1,3 s | 2,3 s |
+
+- **Hauptthread:** 90,1 s von 600 s (15 %; 17:45 Uhr 17 %, 15:06 Uhr 20 %). **Ein** Stillstand, 0,5 s, beim Start der Aufzeichnung selbst.
+- **Mitschriften:** `transcripts.subagentsOf` 130 Aufrufe in 600 s statt 14.100 in 480 s. 350 wirkt.
+- **Größte Posten (hotSpots, mit allem darunter):** `placeAt` 17,5 s, `readFolder` mit `copyOf` 10,0 s (davon `structuredClone` 8,9 s), Speicherbereinigung 8,1 s.
+- **An die Umsetzung, für danach:** `copyOf` in `src/main/pull-requests/record-memory.ts:91` klont jede PR-Akte mit `structuredClone`, auch unveränderte. `placeAt` steht in `src/main/adapters/node-files/real-places.ts:57`. Beides sind kurze Stücke, keine Stillstände; aus meiner Sicht kein Grund, #372 aufzuhalten.
+- **CI:** `9e7d4acfca` (Kanalwerkzeug) ist von der Cloud Factory frei und unter Windows belegt, bitte mit 382 pushen.
+- **Offen:** Pull Requests öffnen braucht weiter bis 4,9 s. Die Stillstände von 6,6 bis 10,3 s traten nicht auf; der Server lief aber erst kurz.
+
+## Vergleichsmessung mit 373, 29.12.2026, 17:45 bis 17:53 Uhr (Server-Ordner auf `dd7ac0669f`)
+
+480 s, Handy aktiv, aber weniger Bedienung als um 15:06 Uhr. Der Server lief erst seit 17:31 Uhr.
+
+| Vorgang | Aufrufe (15:06) | Median (15:06) | 90 % bis (15:06) | längster (15:06) |
+| --- | --- | --- | --- | --- |
+| Pull Request öffnen | 6 (18) | 0,39 s (0,28 s) | 4,0 s (4,8 s) | 4,0 s (29,3 s) |
+| Liste der Pull Requests | 1 (4) | 1,2 s (1,1 s) | – (1,9 s) | 1,2 s (1,9 s) |
+| Chat öffnen | 45 (51) | 0,23 s (0,25 s) | 0,33 s (1,3 s) | 0,34 s (2,5 s) |
+| Chatliste | 45 (66) | 0,23 s (0,03 s) | 0,33 s (0,33 s) | 0,48 s (0,58 s) |
+| Nachricht senden | 2 (1) | – | – | 2,8 s (2,1 s) |
+| Board lesen | 40 (65) | 0,51 s (0,28 s) | 2,9 s (0,86 s) | 3,1 s (6,1 s) |
+
+- **Hauptthread:** 84,0 s von 480 s (17 %, vorher 20 %), 37 Stillstände (45), zusammen 5,8 s (8,6 s), längster 0,27 s (0,69 s).
+- **Offen:** 82,9 der 84,0 s sind keinem Vorgang zugeordnet. 235 volle Durchgänge über alle Mitschriften, einer je 2 s (vorher je 1,5 s).
+- **Einordnung:** Kein Ausreißer über 4,0 s, aber nur 6 geöffnete Pull Requests. Das belegt noch nicht, dass der Ausreißer aus 373 weg ist.
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 

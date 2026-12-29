@@ -6,7 +6,8 @@ import { fromPlatform, onlyLocal, type PullRequest, type PrInspection } from '..
 import type { PrReply, PrWrite } from '../../ports/pull-request-git'
 import { changesAt, type KnownChanges, type LocalChanges } from '../../ports/pull-request-platform'
 import type { GitHubCall } from './command'
-import { ciState, remoteDiff, reviewNotes, timeOf } from './pr-pages'
+import type { PullFiles } from './pr-files'
+import { ciState, firstPages, remoteDiff, reviewNotes, timeOf, tooManyFiles } from './pr-pages'
 import { oid } from '../git-cli/publish-status'
 
 const user = v.object({ login: v.string() })
@@ -105,11 +106,15 @@ export async function list(
   return { reason: 'unsupported' }
 }
 
+/** Seine Angaben bei GitHub; `undefined`, wenn er nicht zu diesem Repository gehört. */
+function linkIn(repository: string, { platform }: PullRequest) {
+  if (!platform || !sameRepository(platform, { repository })) return
+  return Number.isSafeInteger(platform.number) && platform.number > 0 ? platform : undefined
+}
+
 async function current(gh: GitHubCall, repository: string, pr: PullRequest) {
-  if (!pr.platform || !sameRepository(pr.platform, { repository })) return
-  const { number } = pr.platform
-  if (!Number.isSafeInteger(number) || number < 1) return
-  return readPull(gh, repository, number)
+  const link = linkIn(repository, pr)
+  return link && readPull(gh, repository, link.number)
 }
 
 export async function readPull(gh: GitHubCall, repository: string, number: number) {
@@ -149,18 +154,40 @@ function discussion(account: unknown, repository: string, row: Entry, inline: un
     }
   }
 }
+/**
+ * Beginnt diese Abfragen sofort; wer eine davon zum ersten Mal stellt, bekommt ihre Antwort. Jede Runde bei GitHub kostet
+ * gut eine halbe Sekunde (remote-control/350).
+ */
+function begun(gh: GitHubCall, routes: readonly string[]): GitHubCall {
+  const answers = new Map(routes.map((route) => [route, api(gh, route)]))
+  return (args, signal, failed) => {
+    const route = args.length === 4 ? (args[3] ?? '') : ''
+    const answer = answers.get(route)
+    answers.delete(route)
+    return answer ?? gh(args, signal, failed)
+  }
+}
+
 export async function online(
-  gh: GitHubCall,
+  asking: GitHubCall,
   repository: string,
   pr: PullRequest,
-  known: KnownChanges = {}
+  known: KnownChanges = {},
+  files: PullFiles = (_state, load) => load(asking)
 ): Promise<PrReply<PrInspection>> {
+  // Mit dem Stand des letzten Abgleichs: Wurde seitdem gepusht, fragen die Prüfungen unten noch einmal, am neuen Commit.
+  const link = linkIn(repository, pr)
+  // Der Commit kann aus einer Datei des Projekts stammen: Nur eine Prüfsumme kommt in eine Adresse.
+  const gh =
+    link && oid.test(link.head)
+      ? begun(asking, ['user', ...firstPages('repos/' + repository + '/', link.number, link.head)])
+      : asking
   const row = await current(gh, repository, pr)
   if (!row) return onlyLocal(await unreachable(gh), known.own)
   const { own } = known
-  // Ohne den Branch auf dem Rechner nennt GitHub die Änderungen selbst, samt dem, was daran fehlt.
-  const changes = own && (await changesAt(known, row.head.sha, row.base.sha))
-  const result = await reviewData(gh, repository, row, changes)
+  // Fehlt einer der Commits auf dem Rechner, nennt GitHub die Änderungen selbst, samt dem, was daran fehlt.
+  const changes = await changesAt(known, row.head.sha, row.base.sha)
+  const result = await reviewData(gh, repository, row, files, changes)
   if ('reason' in result) return onlyLocal(result.reason, own)
   return { value: { ...result.value, dirty: own?.dirty ?? false } }
 }
@@ -172,28 +199,52 @@ export async function loginOf(gh: GitHubCall) {
   const account = await api(gh, 'user')
   return v.is(user, account) ? account.login : undefined
 }
-/** So lange wartet der eine Teil noch auf den anderen. */
+/** So lange wartet ein fertiger Teil noch auf die anderen. */
 const OTHER_PART_MS = 8_000
-/** Prüfungen und Diskussion: Hängt eins von beiden, kommt das andere trotzdem (remote-control/373). */
-async function eachForItself<A, B>(one: Promise<A>, other: Promise<B>): Promise<[A | undefined, B | undefined]> {
-  await Promise.race([one, other])
-  const late = AbortSignal.timeout(OTHER_PART_MS)
-  return Promise.all([untilAborted(one, late, undefined), untilAborted(other, late, undefined)])
+/** Statt eines Teils, der nicht rechtzeitig kam. */
+const LATE = 'late'
+type OrLate<T> = T | typeof LATE
+/** Prüfungen, Diskussion und Dateien: Hängt etwas davon, kommt der Rest trotzdem (remote-control/373). */
+async function eachForItself<A, B, C>(
+  status: Promise<A>,
+  comments: Promise<B>,
+  changes: Promise<C>
+): Promise<[OrLate<A>, OrLate<B>, OrLate<C>]> {
+  await Promise.race([status, comments])
+  const over = AbortSignal.timeout(OTHER_PART_MS)
+  const inTime = <T>(part: Promise<T>) => untilAborted<OrLate<T>>(part, over, LATE)
+  return Promise.all([inTime(status), inTime(comments), inTime(changes)])
 }
+const arrived = <T>(part: OrLate<T>): T | undefined => (part === LATE ? undefined : part)
+/** Die Dateien kamen nicht rechtzeitig, oder es sind mehr, als GitHub nennt: Der Rest bleibt lesbar, freigeben lässt sich so nichts. */
+const NO_CHANGES: LocalChanges & { diffMissing: true } = { diff: '', diffMissing: true, commits: [] }
+async function changesOf(path: string, row: Entry, files: PullFiles) {
+  if (tooManyFiles(row)) return NO_CHANGES
+  return files([path, row.head.sha, row.base.sha].join(' '), (gh) => remoteDiff((route) => api(gh, route), path, row))
+}
+/** Die erste Seite kam womöglich vor dem Pull Request: Passt ihre Zahl nicht zu seiner, gilt sie nicht und wird einmal neu geholt. */
+const notesOf = async (read: (route: string) => Promise<unknown>, root: string, row: Entry) =>
+  (await reviewNotes(read, root, row.number, row)) ?? reviewNotes(read, root, row.number, row)
 async function reviewData(
   gh: GitHubCall,
   repository: string,
   row: Entry,
+  files: PullFiles,
   known?: Partial<PrInspection> & LocalChanges
 ): Promise<{ value: PrInspection } | { reason: 'unavailable' | 'stale' }> {
   const root = 'repos/' + repository + '/'
   const path = root + 'pulls/' + row.number
   const read = (route: string) => api(gh, route)
-  const [login, [status, comments], changes] = await Promise.all([
+  const [login, parts] = await Promise.all([
     loginOf(gh),
-    eachForItself(ciState(read, root, row.head.sha), reviewNotes(read, root, row.number, row)),
-    known ?? remoteDiff(read, path, row)
+    eachForItself(
+      ciState(read, root, row.head.sha),
+      notesOf(read, root, row),
+      known ? Promise.resolve(known) : changesOf(path, row, files)
+    )
   ])
+  const [status, comments] = [arrived(parts[0]), arrived(parts[1])]
+  const changes = parts[2] === LATE ? NO_CHANGES : parts[2]
   if (!changes || !login || !(comments || status)) return { reason: 'unavailable' }
   const latest = await readPull(gh, repository, row.number)
   if (!latest || !sameReview(row, latest)) return { reason: 'stale' }
@@ -212,8 +263,10 @@ async function reviewData(
         messages: comments.messages
       }),
       ...(status && { checks: status.checks, runs: status.runs }),
-      // Fehlt eins von beiden, bleibt das andere lesbar, aber es ist kein Nachweis für eine Freigabe.
-      ...(comments && status ? { checksPassed: status.checksPassed } : { remoteProblem: 'unavailable' as const }),
+      // Fehlt etwas davon, bleibt der Rest lesbar, aber er ist kein Nachweis für eine Freigabe.
+      ...(comments && status && changes !== NO_CHANGES
+        ? { checksPassed: status.checksPassed }
+        : { remoteProblem: 'unavailable' as const }),
       login
     }
   }

@@ -1,4 +1,5 @@
 /** Eine wartende Änderung an einer Datei mit Zugangsdaten auf dem Handy (agenten-zugriff/73): Name ja, Inhalt nein. */
+import { savedChats } from '@tests/fakes/native-history'
 import { resolve } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import * as v from 'valibot'
@@ -6,7 +7,6 @@ import { approvals } from '@src/main/adapters/codex/approvals'
 import { createToolStream } from '@src/main/adapters/codex/tool-stream'
 import { CREDENTIAL_FILES } from '@src/shared/credential-files'
 import { credentialList } from '@src/shared/credential-list'
-import { APP_FILES } from '@src/main/ports/app-data'
 import { nativeStart } from '@src/shared/sessions/native-provider'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { noCredentials } from '@tests/fakes/no-credentials'
@@ -109,8 +109,7 @@ it.each([
 it('speichert die Dateien der Anfrage nicht: eine ältere App hielte sonst alle Chats für kaputt', async () => {
   const { item, data } = await fromCodex([{ path: 'src/a.ts', diff: '+x' }])
   expect(item.snapshot).toMatchObject({ pending: [{ files: [{ path: 'src/a.ts' }] }] })
-  // Zwischen zwei vollständigen Sicherungen steht das Neue in der kleinen Datei daneben (remote-control/313).
-  const stored = JSON.stringify([APP_FILES.nativeSessions, APP_FILES.nativeSessionsTail].map((one) => data.read(one)))
+  const stored = savedChats(data)
   expect(stored).toContain('"pending":[{')
   expect(stored).toContain('"kind":"requested"')
   expect(stored).not.toContain('"files"')
