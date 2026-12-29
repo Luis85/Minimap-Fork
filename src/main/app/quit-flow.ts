@@ -77,6 +77,8 @@ interface QuitFlowOptions {
    * geantwortet: Ein weiteres Beenden, solange noch etwas läuft (eine Sandbox zieht um), fragt nicht noch einmal.
    */
   ask(decided: () => void): Promise<boolean>
+  /** Jetzt dürfen die Fenster schließen. Der Beschluss kann bei Electron noch an der Frist scheitern. */
+  onAllowed?(): void
   /** Das Beenden ist abgebrochen, vom Nutzer oder von Electron: Was er dafür zustimmte, gilt nicht mehr. */
   cancelled?(): void
   /** Die Sitzung von Windows endet, oder `end` überholt eine offene Rückfrage; gleich danach laufen die Schritte. */
@@ -199,6 +201,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   /** Beschlossen: Die Fenster gehen zu. Kommt `will-quit` nicht, gilt das Beenden als abgebrochen. */
   function allow(): void {
     phase = 'allowed'
+    options.onAllowed?.()
     clearTimeout(deadline)
     deadline = setTimeout(() => {
       if (phase !== 'allowed') return

@@ -289,6 +289,9 @@ export function createFeedbackService({ store, github, text }: Parts) {
     beginInput,
     hasInput: inputs.has,
     saveInput: inputs.record,
+    // Beim beschlossenen Beenden verfällt auch die Zustimmung einer laufenden Kontoprüfung.
+    // Belege bereits begonnener Übermittlungen werden weiter gesichert.
+    expirePreviews: () => previews.clear(),
     preview,
     publish,
     reconcile,

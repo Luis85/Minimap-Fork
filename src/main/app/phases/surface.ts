@@ -77,6 +77,7 @@ export function composeSurface(
     {
       ...{ quit, historyGuard, stop: actions.stop, sessions, terminals, nativeSessions, contributions },
       ...{ sandboxes: sandboxes.atQuit, dialog, registry, log },
+      onAllowed: base.feedback.expirePreviews,
       systemEnding: updates.sessionEnd,
       steps: () => {
         const steps = lifecycle.quitSteps()
