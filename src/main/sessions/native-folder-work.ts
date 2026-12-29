@@ -2,6 +2,7 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReply } from '../ports/native-agent-provider'
+import type { SessionOutcome } from '../ports/quit-effects'
 import type { NativeFolders } from '../ports/native-folders'
 import type { NativeEntry } from './native-store'
 
@@ -64,11 +65,18 @@ export function nativeFolderWork<T extends FolderItem>(
       await Promise.allSettled(idle.map(([, item]) => item.close()))
     },
     /** Hält Züge an und schließt die Verbindungen; der Verlauf bleibt. `false`: Eine Session ist noch offen. */
-    async end(inside: Inside): Promise<boolean> {
+    async end(inside: Inside, valid: () => boolean = () => true, outcome?: SessionOutcome): Promise<boolean> {
       await Promise.allSettled(
-        open(inside).map(async ([, item]) => {
-          await item.stop()
-          await item.close()
+        open(inside).map(async ([id, item]) => {
+          if (!valid()) return
+          const running = item.running()
+          try {
+            await item.stop()
+          } finally {
+            // Der Stopp kann noch gelingen, während ein Fenster die Zustimmung zurücknimmt.
+            if (running) outcome?.(id, item.running() ? 'failed' : 'stopped')
+          }
+          if (valid()) await item.close()
         })
       )
       return open(inside).length === 0
