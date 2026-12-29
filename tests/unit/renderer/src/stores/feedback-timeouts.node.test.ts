@@ -222,3 +222,30 @@ it('speichert einzeln zulässige Felder mit zu langem Gesamttext und sperrt die 
   expect(store.preview).toEqual(next)
   expect(api.feedback.preview).toHaveBeenCalledExactlyOnceWith({ id: draft.id, revision: draft.revision + 2 })
 })
+
+it('erkennt einen zu langen Titel aus einem älteren Profil vor der Kontoabfrage und lässt ihn kopieren', async () => {
+  const title = 'ä'.repeat(255) + '🙂'
+  const { store, api } = await openFeedback({ ...draft, fields: { ...draft.fields, title } })
+  expect(store.tooLarge).toBe(true)
+  expect(store.canPreview).toBe(false)
+  await store.previewDraft()
+  expect(api.feedback.preview).not.toHaveBeenCalled()
+  await store.copy()
+  expect(api.clipboard.writeText).toHaveBeenCalledExactlyOnceWith(title + '\n\n' + preview.post.body)
+})
+
+it('erklärt eine zu lang gewordene Vorschau und hält den ungesendeten Entwurf bearbeitbar', async () => {
+  const { api, store } = await openFeedback(draft)
+  const pending = deferred<Awaited<ReturnType<typeof api.feedback.preview>>>()
+  api.answer(contract.feedback.preview, () => pending.promise)
+  const checking = store.previewDraft()
+  expect(store.activity).toBe('previewing')
+  pending.resolve({ reason: 'feedback-too-long' })
+  await checking
+  expect(store.preview).toBeUndefined()
+  expect(store.message).toBe(m().feedback.tooLong)
+  expect(store.draft).toEqual(draft)
+  expect(store.locked).toBe(false)
+  await store.submit('publish', preview.token)
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
