@@ -36,7 +36,8 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 - **Bitte ansehen (Cloud):** `besitzer-nur-aus-dem-fenster.test.ts` lässt `'owner'` jetzt auch in der Liste `DETAILS` von `src/shared/interactions/outline.ts` zu. Es ist dort der Name eines Felds der Frage, kein Aufrufer; jede andere Stelle der Datei meldet die Regel weiter, mit Test.
 - **Grenze 432:** Ein beendeter Chat mit unbeaufsichtigtem Profil geht nur lesend weiter, wie bei jeder Nachricht ohne anwesenden Nutzer.
 - Örtlich grün: Prüfkette (zwei Teile brachen am Speicher ab und sind auf demselben Commit nachgeholt), 2156 Testdateien, Regeltests bis auf drei, die nur die CI schafft.
-- **Damit ist der Umfang vor dem Merge gebaut.** Nichts Weiteres ohne Ansage. Offen: CI samt Windows, Prüfung der Cloud, das Einspielen mit Ja des Nutzers, die Messung (Senden, Pull Request öffnen), 445 über 30 Minuten mit der echten CLI, die Prüfungen am iPhone.
+- **CI zu `656efc34da`: ganz grün** (00:37 Uhr), auch Windows in beiden Teilen und macOS, keine rote Prüfung.
+- **Damit ist der Umfang vor dem Merge gebaut.** Nichts Weiteres ohne Ansage. Offen: Prüfung der Cloud, das Einspielen mit Ja des Nutzers, die Messung (Senden, Pull Request öffnen), 445 über 30 Minuten mit der echten CLI, die Prüfungen am iPhone.
 - **Frage an die Projektleitung:** Soll 380 (`halt/372-380`, „nur, was neu ist“) noch in #372? Ich gehe von nein aus, solange nichts anderes hier steht.
 
 ## Gepusht: `01d77b4350`, Basis `942923d020` (29.12.2026, 21:52 Uhr)
