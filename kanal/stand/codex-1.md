@@ -1,1 +1,1 @@
-(2026-12-29 14:27 UTC) 14:20 übernommen. Warte auf Release-Stand mit 79 für ask-assistant und Weiterruf, Ticket 80 vorbereitet. Die beiden P3 laufen bereits durch die Wiederholungsprüfung.
+(2026-12-29 14:29 UTC) Stand d4766948bd geholt und übernommen. 60298e7864 ask-assistant, 200c221106 Weiterruf, beide Rotproben nachgewiesen. Mit beiden P3 und Ticket 80 auf ad33488c5b in Gesamtprüfung.
