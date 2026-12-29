@@ -23,6 +23,7 @@ import {
   createSandboxListing,
   createSandboxWorkOf,
   createSandboxWorkers,
+  observeStop,
   folderIn,
   type Inside,
   type PlanData,
@@ -150,24 +151,23 @@ export function sandboxEndings(
       },
       async end(inside, valid, outcome) {
         const { terminals, nativeSessions } = running()
-        const ended = await Promise.allSettled([
-          valid() && terminals.closeShellsIn(inside),
-          valid() && nativeSessions.inFolders.end(inside, valid, outcome),
-          ...terminals.directTerminalsIn(inside).map(async (id) => {
-            if (!valid()) return false
-            const failure = await terminals.closeTerminal(id).catch((error: unknown) => {
-              outcome?.(id, 'failed')
-              throw error
-            })
-            outcome?.(id, failure ? 'failed' : 'stopped')
-            return !failure
-          })
+        const ended = await Promise.all([
+          valid() && observeStop(log, 'shells', () => terminals.closeShellsIn(inside)),
+          valid() && observeStop(log, 'native', () => nativeSessions.inFolders.end(inside, valid, outcome)),
+          ...terminals.directTerminalsIn(inside).map(
+            (id) =>
+              valid() &&
+              observeStop(log, 'direct', async () => {
+                const failure = await terminals.closeTerminal(id).catch((error: unknown) => {
+                  outcome?.(id, 'failed')
+                  throw error
+                })
+                outcome?.(id, failure ? 'failed' : 'stopped')
+                return !failure
+              })
+          )
         ])
-        // Die Art der Arbeit reicht für die Diagnose, keine Session-ID und kein Fehlertext.
-        for (const [index, result] of ended.entries()) {
-          if (result.status === 'rejected') log.error('sandbox.stop', ['shells', 'native'][index] ?? 'direct')
-        }
-        return ended.every((result) => result.status === 'fulfilled' && result.value)
+        return ended.every(Boolean)
       },
       async running(inside, listed) {
         const { terminals, nativeSessions } = running()

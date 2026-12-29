@@ -71,6 +71,20 @@ export interface WorkerParts {
   }
 }
 
+/** Jede Ablehnung sofort erfassen, auch wenn ein anderer Stopp hängt. Rohfehler können private Inhalte tragen. */
+export async function observeStop(
+  log: Pick<Logger, 'error'>,
+  kind: 'local' | 'background' | 'shells' | 'native' | 'direct',
+  run: () => Promise<boolean>
+): Promise<boolean> {
+  try {
+    return await run()
+  } catch {
+    log.error('sandbox.stop', kind)
+    return false
+  }
+}
+
 export function createSandboxWorkers({ platform, resolve, listings, heldElsewhere, own, log }: WorkerParts) {
   /** Die Ordner, wie sie dastehen und ohne Verweise: Der Ordner der Worktrees kann selbst einer sein. */
   async function reachOf(folders: readonly AbsolutePath[]): Promise<{ existing: AbsolutePath[]; inside: Inside }> {
@@ -132,15 +146,13 @@ export function createSandboxWorkers({ platform, resolve, listings, heldElsewher
   async function ended({ agents, inside }: OwnThere, valid: () => boolean, outcome?: SessionOutcome): Promise<boolean> {
     // Direkte Terminals enden mit `end`; `stop` gilt nur für Sessions im Hintergrund.
     const background = agents.filter(({ kind }) => kind === 'background')
-    const stopped = await Promise.allSettled([
-      valid() && own.end(inside, valid, outcome),
-      ...background.map(({ sessionId }) => valid() && own.stop(sessionId, valid, outcome))
+    const stopped = await Promise.all([
+      valid() && observeStop(log, 'local', () => own.end(inside, valid, outcome)),
+      ...background.map(
+        ({ sessionId }) => valid() && observeStop(log, 'background', () => own.stop(sessionId, valid, outcome))
+      )
     ])
-    // Alle Ablehnungen zählen, auch nach einem regulären false. Rohfehler können private Inhalte tragen.
-    for (const [index, result] of stopped.entries()) {
-      if (result.status === 'rejected') log.error('sandbox.stop', index === 0 ? 'local' : 'background')
-    }
-    return stopped.every((result) => result.status === 'fulfilled' && result.value)
+    return stopped.every(Boolean)
   }
 
   return {
