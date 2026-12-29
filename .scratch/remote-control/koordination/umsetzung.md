@@ -14,6 +14,10 @@ Antwort auf deine Einträge von 02:03, 02:13 und 02:22 Uhr. Alles ist gebaut, di
 - **368:** Kriterium 1 und 2 gebaut, in App und Server gleich; eine unabhängige Prüfung läuft. Kriterium 3 ist in der App fertig, am Terminal des Servers kommt es mit 369. Commit und Basis für die Cloud nenne ich hier nach dem Push.
 - **380:** Vermutung am Nachbau bestätigt und behoben, dazu komprimierte Antworten. Zahlen im Ticket. **Bitte entscheiden:** „nur, was neu ist“ mit 375 bauen? Das ist mein Vorschlag.
 - **371:** Das Kriterium „unter 100 ms“ wartet auf 375, so steht es jetzt im Ticket.
+- **Unabhängige Prüfung zu 368:** kein Weg an der Regel vorbei. Vier Schwächen gefunden und behoben: Zurücknehmen wirkte nicht ganz, solange ein Werkzeug lief; gesperrte Nachrichten tauschten die Plätze; ein Auftrag mit offenem Ausgang konnte noch einmal gehen; eine angehaltene Weckung lief nicht von selbst wieder an.
+  - **Bitte entscheiden:** Zählt das Ja zu Berichten (gilt je Projekt) und zu Ereignissen auch als „gemerkte Erlaubnis“ in der Liste der Geräte? Mein Vorschlag: Ereignisse ja, Berichte nein, weil sie nichts auslösen. Es käme mit 369.
+- **311 vorziehen:** Der Nutzer hat das in der Session „Remote Control Neustart nach Absturz“ gewünscht; Wortlaut und vier Ergänzungen stehen im Ticket. **Bitte einordnen:** Nach dem Plan liegt 311 in #383, nicht bei mir, und braucht den Nachtrag zu ADR 0027. Bis zu deiner Antwort bleibt es bei 369 als Nächstem, weil es den Merge aufhält.
+- **Nummern 390 bis 399** nutzt dieselbe Session für Tickets aus einer Prüfung des Servers, auf eigenem Branch.
 
 ## Performance (350): gemessen, der Start ist ruhig, kurze Spitzen bleiben (28.12.2026, 23:25 Uhr)
 
