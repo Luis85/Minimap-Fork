@@ -50,7 +50,7 @@ defineExpose({ focusRemove: () => deleteButton.value?.focus() })
     >
       {{ words.remove }}
     </button>
-    <p v-if="reason" class="dialog-note">{{ reason }}</p>
+    <p v-if="reason" class="dialog-note" :role="feedback.tooLarge ? 'alert' : undefined">{{ reason }}</p>
     <button type="button" class="button quiet copy" @click="emit('copy')">{{ words.copy }}</button>
     <button v-if="feedback.preview" type="button" class="button" :disabled="feedback.blocked" @click="emit('edit')">
       {{ words.edit }}
