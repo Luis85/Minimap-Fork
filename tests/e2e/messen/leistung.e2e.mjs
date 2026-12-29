@@ -58,6 +58,19 @@ async function recorder() {
 }
 
 /**
+ * Wartet, bis es zu sehen ist, und schaut alle 10 ms nach. `waitFor` von Playwright schaut nach 270 ms erst bei 770 ms
+ * wieder nach; daraus würden Zeiten, die es am Handy nicht gibt.
+ * @param {import('@playwright/test').Locator} locator
+ */
+async function shown(locator) {
+  const until = performance.now() + 30_000
+  while (!(await locator.isVisible())) {
+    if (performance.now() > until) throw new Error(`Nicht zu sehen: ${locator}`)
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+}
+
+/**
  * Die Wege; jeder beginnt, wo der vorige endete, und reihum schließt sich der Kreis bei den Projekten.
  * @param {import('@playwright/test').Page} page
  * @returns {import('../../../scripts/lib/e2e-leistung.mjs').Way[]}
@@ -67,6 +80,7 @@ function waysOn(page) {
     page.getByRole('navigation').getByRole('button', { name: new RegExp(`^${name}`) })
   const chat = page.getByRole('button', { name: new RegExp(longChat) }).first()
   const order = page.getByRole('button', { name: new RegExp(firstOrder.replace('.', '\\.')) }).first()
+  const pull = page.getByRole('button', { name: new RegExp(firstPull) }).first()
   const answers = page.getByRole('log').getByText(answer, { exact: true })
   const back = () => byRole('button', 'Zurück', page).first().click()
   let sent = 1
@@ -75,7 +89,7 @@ function waysOn(page) {
       name: 'Projekt öffnen',
       async run() {
         await byRole('button', new RegExp(`^${projectName}`), byRole('region', 'Geöffnet', page)).click()
-        await chat.waitFor()
+        await shown(chat)
       },
       back: () => tab('Einstellungen').click()
     },
@@ -83,14 +97,14 @@ function waysOn(page) {
       name: 'Chatübersicht öffnen',
       async run() {
         await tab('Chats').click()
-        await chat.waitFor()
+        await shown(chat)
       }
     },
     {
       name: 'Chat mit langem Verlauf öffnen',
       async run() {
         await chat.click()
-        await page.getByText(lastMessage).first().waitFor()
+        await shown(page.getByText(lastMessage).first())
       },
       back
     },
@@ -98,26 +112,20 @@ function waysOn(page) {
       name: 'Backlog öffnen',
       async run() {
         await tab('Backlog').click()
-        await page
-          .getByRole('button', { name: new RegExp(firstPull) })
-          .first()
-          .waitFor()
+        await shown(pull)
       }
     },
     {
       name: 'Pull Request öffnen',
       async run() {
-        await page
-          .getByRole('button', { name: new RegExp(firstPull) })
-          .first()
-          .click()
-        await page.getByText(pullText).first().waitFor()
+        await pull.click()
+        await shown(page.getByText(pullText).first())
       },
       async back() {
         await back()
         await tab('Chats').click()
         await order.click()
-        await answers.nth(sent - 1).waitFor()
+        await shown(answers.nth(sent - 1))
       }
     },
     {
@@ -125,13 +133,13 @@ function waysOn(page) {
       async run() {
         await byRole('textbox', 'Nachricht', page).fill(`Schritt ${sent}`)
         await page.getByRole('button', { name: 'Senden', exact: true }).click()
-        await answers.nth(sent).waitFor()
+        await shown(answers.nth(sent))
       },
       async back() {
         sent += 1
         await back()
         await tab('Projekte').click()
-        await byRole('region', 'Geöffnet', page).waitFor()
+        await shown(byRole('region', 'Geöffnet', page))
       }
     }
   ]
