@@ -165,3 +165,16 @@ it.each(['Rückfrage', 'Beenden', 'Kanalwechsel'])(
     if (change === 'Beenden') await vi.waitFor(() => expect(app.quitted()).toBe(true))
   }
 )
+
+it('erlaubt mit der Zusage zum normalen Beenden keinen später angefragten Neustart', async () => {
+  const { port, service, flow, ask, app } = setup()
+  await service.check()
+  const first = pending<boolean>()
+  ask.mockReturnValueOnce(first.promise)
+  flow.request()
+  service.requestRestart(flow.request)
+  first.resolve(true)
+  await vi.waitFor(() => expect(app.quitted()).toBe(true))
+  expect(ask).toHaveBeenCalledOnce()
+  expect(port.install).toHaveBeenCalledExactlyOnceWith(false, expect.any(Function))
+})

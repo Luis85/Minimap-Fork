@@ -220,6 +220,8 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
         // Inzwischen endete die Sitzung von Windows; die Schritte laufen schon.
         if (phase !== 'asking') return
         if (allowed) {
+          // Eine Zusage gilt nur für die Wünsche, die beim Öffnen der Frage vorlagen.
+          for (const withdraw of requesters.splice(asked)) withdraw()
           allow()
           // Electron meldet `before-quit` noch einmal; diesmal geht es durch.
           quit()

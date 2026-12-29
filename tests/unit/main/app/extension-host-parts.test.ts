@@ -221,6 +221,7 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     await made.shutdown()
     expect(relaunch).not.toHaveBeenCalled()
     made.host.restart(true)
+    made.host.restart(false) // Eine zweite Anforderung darf den gefragten Modus nicht überschreiben.
     expect(quit).toHaveBeenCalledTimes(1)
     expect(relaunch).not.toHaveBeenCalled()
     await made.shutdown()
