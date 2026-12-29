@@ -267,14 +267,18 @@ export const launchedAt = () => session.launchedAt
 /**
  * Beendet die App und startet sie mit demselben Profil neu (früher `reloadSession`), mit `args` als Schaltern;
  * `whileClosed` läuft, solange die App zu ist. `afterCrash`: Der Fall ließ den Hauptprozess abstürzen; `afterExit`: Die App
- * muss von selbst enden, sonst scheitert der Fall.
- * @param {{ afterCrash?: boolean, afterExit?: boolean, env?: Record<string, string>, args?: string[], whileClosed?: () => Promise<void> }} [options]
+ * muss von selbst enden, bei `'clean'` mit Exitcode 0 und ohne Signal.
+ * @param {{ afterCrash?: boolean, afterExit?: boolean | 'clean', env?: Record<string, string>, args?: string[], whileClosed?: () => Promise<void> }} [options]
  */
 export async function restartApp({ afterCrash = false, afterExit = false, env = {}, args = [], whileClosed } = {}) {
   if (afterCrash) await withTime(crashTime, endCrashedApp)
   if (afterExit) {
     const process = electronApp().process()
     await waitUntil(() => hasEnded(process), { timeout: 20_000, timeoutMsg: 'Die App endete nicht von selbst.' })
+    if (afterExit === 'clean') {
+      expect(process.exitCode).toBe(0)
+      expect(process.signalCode).toBeNull()
+    }
   }
   await shutdown().then(whileClosed)
   await withTime(startTime, (keepTime) => launch(keepTime, env, args))

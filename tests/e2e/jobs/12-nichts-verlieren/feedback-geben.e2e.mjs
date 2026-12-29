@@ -13,7 +13,7 @@ import { primaryModifier } from '../../support/system.mjs'
 const menuLabel = 'Feedback geben …'
 const repository = 'MichaelKayos/Minimap'
 const issueUrl = `https://github.com/${repository}/issues/42`
-const onlineTitle = 'E2E-Rückmeldung: „Größe“ für @Ada'
+const onlineTitle = 'E2E-Rückmeldung: „Größe“ für @name'
 const signedOutTitle = 'E2E-Rückmeldung ohne Anmeldung'
 const lostTitle = 'E2E-Rückmeldung ohne Antwort'
 const quitTitle = 'E2E-Rückmeldung beim Beenden'
@@ -29,9 +29,17 @@ const steps = () => byRole('textbox', /^Schritte zum Nachstellen/, dialog())
 const preview = () => button('Vorschau')
 const publish = () => button('Öffentliches Issue erstellen')
 const issue = () => byRole('link', 'Issue #42', dialog())
-const issuePosts = async () => (await feedbackCalls()).filter(({ args }) => args[3] === 'POST')
+const issuePosts = async () => (await feedbackCalls()).filter(({ args }) => args[4] === 'POST')
 const issueSearches = async () =>
-  (await feedbackCalls()).filter(({ args }) => args[3] === 'GET' && args[4]?.startsWith(`repos/${repository}/issues?`))
+  (await feedbackCalls()).filter(({ args }) => args[4] === 'GET' && args[5]?.startsWith(`repos/${repository}/issues?`))
+
+/** Erst veröffentlichen, wenn der Ersatz genau die erwartete Kontoabfrage protokolliert hat. */
+async function publishWithFake() {
+  expect(await feedbackCalls()).toEqual([
+    { args: ['api', '--hostname', 'github.com', '-X', 'GET', 'user'], input: null }
+  ])
+  await publish().click()
+}
 
 async function openFromMenu() {
   await expect(byRole('heading', 'Startseite')).toBeVisible()
@@ -50,14 +58,17 @@ async function omitDetails() {
   await byRole('checkbox', 'Betriebssystem hinzufügen', dialog()).uncheck()
 }
 
-/** Entfernt nur die Rückmeldungen dieses Specs aus dem Fake-Profil, auch wenn ein Fehler den Dialog geschlossen hat. */
-async function removeOwnDrafts() {
+async function readProfile() {
   const data = await readFile(draftsFile, 'utf8').catch((error) => {
     if (error.code === 'ENOENT') return undefined
     throw error
   })
-  if (!data) return
-  const file = JSON.parse(data)
+  return data === undefined ? { drafts: [] } : JSON.parse(data)
+}
+
+/** Entfernt nur die Rückmeldungen dieses Specs aus dem Fake-Profil, auch wenn ein Fehler den Dialog geschlossen hat. */
+async function removeOwnDrafts() {
+  const file = await readProfile()
   const drafts = file.drafts.filter(({ fields }) => !titles.has(fields.title))
   if (drafts.length !== file.drafts.length) await writeFile(draftsFile, JSON.stringify({ ...file, drafts }))
 }
@@ -120,15 +131,15 @@ nordlicht(({ startPage }) => {
         await preview().click()
         await expect(text('Alle können dieses Issue auf GitHub lesen.')).toBeVisible()
         await expect(dialog()).toContainText(repository)
-        await expect(dialog()).toContainText('@Ada')
-        await expect(text(onlineTitle).last()).toBeVisible()
+        await expect(text('@Ada')).toBeVisible()
+        await expect(byRole('heading', onlineTitle, dialog())).toBeVisible()
         const publicBody = text(body)
         await expect(publicBody).toBeVisible()
         expect(await publicBody.textContent()).toBe(body)
         expect(await issuePosts()).toEqual([])
       })
       await test.step('Veröffentlichen und die Rückmeldung mit demselben Link erneut öffnen', async () => {
-        await publish().click()
+        await publishWithFake()
         await expect(issue()).toHaveAttribute('href', issueUrl)
         await button('Schließen').click()
         await expect(dialog()).toBeHidden()
@@ -175,9 +186,11 @@ nordlicht(({ startPage }) => {
         expect(await issuePosts()).toEqual([])
       })
       await test.step('Den Entwurf kopieren und den unveränderten Text wieder öffnen', async () => {
+        await host.clipboard.clear()
         await button('Text kopieren').click()
         await expect(text('Text kopiert')).toBeVisible()
-        await expect.poll(host.clipboard.read).toBe(`${signedOutTitle}\n\n## Problem\n\n${details}`)
+        const expected = `${signedOutTitle}\n\n## Problem\n\n${details}`
+        await expect.poll(async () => (await host.clipboard.read()) === expected).toBe(true)
         await button('Schließen').click()
         await expect(dialog()).toBeHidden()
         await openFromMenu()
@@ -187,6 +200,8 @@ nordlicht(({ startPage }) => {
         expect(await issuePosts()).toEqual([])
       })
       await test.step('Den Entwurf ausdrücklich löschen und den leeren Editor wieder öffnen', async () => {
+        const present = async () => (await readProfile()).drafts.some(({ fields }) => fields.title === signedOutTitle)
+        expect(await present()).toBe(true)
         await button('Löschen').click()
         const confirm = byRole('button', 'Löschen bestätigen')
         await expect(confirm).toBeVisible()
@@ -196,6 +211,8 @@ nordlicht(({ startPage }) => {
         await expect(dialog()).toBeHidden()
         await openFromMenu()
         await expect(title()).toHaveValue('')
+        await expect(dialog().getByRole('button', { name: signedOutTitle })).toHaveCount(0)
+        expect(await present()).toBe(false)
         await button('Schließen').click()
         await expect(dialog()).toBeHidden()
       })
@@ -218,7 +235,7 @@ nordlicht(({ startPage }) => {
         await expect(publish()).toBeEnabled()
       })
       await test.step('Einmal veröffentlichen und die fehlende Bestätigung sehen', async () => {
-        await publish().click()
+        await publishWithFake()
         await expect(unclear()).toBeVisible()
         expect(await issuePosts()).toHaveLength(1)
       })
@@ -255,7 +272,7 @@ nordlicht(({ startPage }) => {
       await test.step('Minimap beenden, neu starten und den gesicherten Entwurf öffnen', async () => {
         const previous = page()
         await host.quit()
-        await restartApp({ afterExit: true })
+        await restartApp({ afterExit: 'clean' })
         expect(previous.isClosed()).toBe(true)
         await openFromMenu()
         await openDraft(quitTitle)
