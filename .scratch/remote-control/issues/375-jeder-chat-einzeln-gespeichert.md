@@ -123,3 +123,12 @@ Alle Chats stehen in einer Datei und ganz im Speicher. Der Umfang wächst mit je
   - **Bewusst so gelassen:** Der Rückweg hält keine eigene Sperre; startet jemand Minimap genau während des Schreibens, merkt er es nicht. Scheitert der Umzug, sagt Minimap es erst beim Senden der nächsten Nachricht, nicht schon beim Start; der alte Bestand gilt dann unverändert.
   - **Messwerte (nachgebauter Bestand):** Laden nach einem sehr langen Lauf mit 20.000, 80.000 und 200.000 Sicherungen: 166, 561 und 1.372 ms; das Ende ist dann 10,6, 42,5 und 106,7 MB groß. Sichern dauert in der Mitte 6 bis 7 ms, am längsten 54 ms, auf beschäftigter Platte 16 und 30 ms. Der Umzug dauert einmalig rund 1,4 s. Gemessen vor diesen Behebungen.
   - **Nicht gemessen:** Windows mit Virenschutz. Das Umbenennen wiederholt dort bis zu 50-mal; ob das reicht, ist vermutet.
+- 29.12.2026, Projektleitung: **Neue Bedingungen vor dem Push,** aus dem Entwurf zu 382 (Kanal: `20261229T101431-architekt-…`, `20261229T101553-architekt-…`, `20261229T101949-architekt-…`, `20261229T102035-leitung-…`):
+  - `stand.json` kennt neben `entfernt` schon jetzt eine Liste `loeschen`; unbekannte Angaben bleiben erhalten. `native-owner-options` und `native-allowed-by` gehören in die Chat-Datei. Ein zweiter Umzug ist dann nicht nötig.
+  - **Ein beschädigter oder unlesbarer Chat hat einen eigenen Grund und zählt als vorhanden** (`exists()` in `native-archive.ts`). Keine Stelle löscht etwas, nur weil ein Chat fehlt oder nicht lesbar ist; betroffen sind auch `forget-messages.ts` und `native-automations.ts`. Der Cloud bitte eine Liste aller solcher Stellen mitgeben, je mit Entscheidung und Test. Das ist Freigabebedingung.
+  - Vor dem Umzug beim Nutzer: Profil sichern, danach nachzählen (Chats, Favoriten, Gruppen, wartende Nachrichten).
+- 29.12.2026, Projektleitung: **Der Nutzer stimmt dem Umzug seiner echten Chats zu.** Auf die Bitte um sein Ja, „bevor deine echten Chats umziehen (dein Profil wird vorher gesichert)“, antwortete er: „zu deinen fragen, beides ja“. Das Ja gilt für den fertigen Stand, also erst, wenn alles davon erfüllt ist:
+  - zweite unabhängige Prüfung und die Prüfung der Cloud ohne offenen P0, P1 oder P2, volle CI grün
+  - Probe an einer Kopie seines jetzigen Bestands, mit gleicher Zahl an Chats und Nachrichten
+  - Sicherung des Profils unmittelbar vorher, danach nachgezählt; weicht etwas ab, zurück auf die Sicherung und melden
+  - Den Neustart des Servers gibt er wie immer eigens frei. Ändert sich der Zuschnitt des Umzugs wesentlich, wird er neu gefragt.

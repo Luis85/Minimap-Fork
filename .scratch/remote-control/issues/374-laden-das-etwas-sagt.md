@@ -46,3 +46,4 @@ Plan: [Eigene Daten zuerst](../specs/eigene-daten-zuerst.md)
     - auf Wunsch nachgeladen, vorher ist nichts bekannt: `PastPulls`, `OpenImage`
   - **Eigene Seiten** merkt sich das Handy nicht, weil ihre Adresse nur eine Weile gilt.
   - **Belege:** `Recent.test.ts`, `use-recent.test.ts`.
+- 29.12.2026, Projektleitung: **Der Nutzer nimmt den Entwurf der Ladeansichten an** (`prototype/laden/`). Auf die Bitte „‚passt‘ genügt“ antwortete er: „zu deinen fragen, beides ja“. Die Gestaltung (Punkte 2 bis 4 und das Alter der Angaben als Wort) ist damit freigegeben. Maßstab bleibt der Entwurf: Nichts verrutscht, Bekanntes steht sofort da, jede Ansicht sagt, worauf sie wartet.

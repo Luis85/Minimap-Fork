@@ -154,6 +154,40 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 12:16 Uhr: Messung am neuen Stand `c2d9553dcd`,** 12:03 bis 12:13 Uhr, gleich nach dem Neustart, ohne schwere Läufe, Handy leicht benutzt:
+
+- 5 Stillstände, zusammen 1,7 s, längster 0,7 s (Chatliste); keine Sperre über 1 s im Protokoll. Hauptthread 8 %.
+- `phone:sessions.get` 5-mal, Mitte 0,2 s, längste 2,0 s; `phone:sessions.list` längste 2,5 s; `phone:pull-requests.list` längste 1,6 s.
+- `chats.save` einmal 0,41 s am Stück, sonst um 8 ms. Das ist das Schreiben aller Chats auf einmal, 375 löst es ab.
+- **Nicht gemessen:** Öffnen eines Pull Requests (kein Aufruf). Der Ausreißer aus 373 bleibt offen.
+- **Folge:** Die Startphase ist ruhig, das Ziel „keine Sperre über 1 s“ in dieser Messung erreicht. Der Nachweis zum Merge kommt nach 375 und 373, mit drei Chats und Pull Requests am Handy. Schwere Läufe sind wieder erlaubt, mit hartem Speicherdeckel.
+
+**29.12.2026, 12:10 Uhr: Jetzt bitte `main` (`49db8b49ac`) in #372 holen,** als eigenen Push ohne anderen Code; einziger Konflikt ist `spec.md`, beide Seiten behalten. Prüfungen dazu erst ab 12:15 Uhr, solange läuft die Messung. Nennt mir den Commit: Er wird bei grüner CI der Rückfallpunkt, danach folgt 375.
+
+**29.12.2026, 12:05 Uhr: Der Server läuft seit 12:02 Uhr auf `c2d9553dcd`,** Port 47831 antwortet, 47832 ist aus, keine Warnung im Protokoll. Ich messe bis 12:14 Uhr samt Startphase; **bitte so lange keine schweren Läufe** und die Aufzeichnung nicht ersetzen.
+
+**29.12.2026, 12:03 Uhr: Dem Nutzer ist `c2d9553dcd` zum Einspielen empfohlen** (grün, mit 369, ohne 375, also ohne Umzug der Chats). Anlass ist FB-147: Am Server fehlt ihm das Archivieren. Der Port wechselt dabei auf 47831.
+
+**29.12.2026, 11:58 Uhr: 383 kommt noch in #372** (FB-145, geteilte Ansicht schrumpft beim Schreiben, `ComposerImages.vue`). Klein; bitte mit dem Push der Ladeansichten (374). 384 kommt nach dem Merge.
+
+**29.12.2026, 11:35 Uhr: Zwei Freigaben des Nutzers** („zu deinen fragen, beides ja“). **374:** Der Entwurf der Ladeansichten ist angenommen, die Gestaltung kann gebaut werden, als eigener Push, wo sie 375 nicht aufhält. **375:** Seine echten Chats dürfen umziehen, sobald die Bedingungen am Ende des Tickets erfüllt sind; vorher nicht. Den Neustart gibt er eigens frei.
+
+**29.12.2026, 11:32 Uhr, zum Rückfallpunkt:** Die Integration bringt gerade noch drei Clickdummys nach `main` (`docs/clickdummys-sammel`). Ist das noch nicht geschehen, holt `main` erst danach in #372, dann nur einmal. Bis dahin ist `c2d9553dcd` (ganz grün) der Rückfallpunkt. 375 wartet darauf nicht.
+
+**29.12.2026, 11:30 Uhr: Bestätigt, alles kommt in #372.** Produkt, Leitung und Architekt hatten dem Nutzer geraten, erst zu mergen. Seine Antworten: „erst die daten, dann merge“ und „alles in 372“. Die Frage ist erledigt.
+
+- **375:** neue Bedingungen am Ende des Tickets, bitte vor dem Push. **382:** Der Entwurf liegt vor, siehe Ticket.
+- **Rückfallpunkt:** Bitte zuerst nur `main` (`cbc47ba189`) in #372 holen, Konflikt allein in `spec.md`, beide Seiten behalten, pushen und mir den Commit nennen. Reißt später etwas, geht es dorthin zurück.
+- **Je Stück** (375, 381, 382) eigene Commits, Basis genannt, eigene Prüfung der Cloud; das nächste darf örtlich weitergehen.
+
+**Messung mit dem Handy, 11:08 bis 11:18 Uhr, `811857b4c6`, ganze 10 Minuten:**
+
+- 35 Stillstände, 25,1 s. Davon 17,5 s in zwei Ereignissen, um 11:09:36 und 11:10:37 Uhr; beim zweiten beendete Linux ein `tsgolint` mit 4,9 GB. In den letzten 6 Minuten 12 Stillstände, zusammen 2,1 s, keiner über 0,3 s.
+- Chat öffnen, `phone:sessions.get`, 58-mal: Mitte 0,23 s, jede zehnte über 2,4 s. Beim Öffnen wartet es weiter auf `board.read` (12-mal, zusammen 23 s) und `git.listWorktrees` (66-mal, 14 s).
+- **Pull Request öffnen (`phone:pull-requests.inspect`): einmal 23 s,** sonst um 0,4 s. Bitte klären, worauf es wartete.
+- **Transkripte:** 17.040 Abfragen je Art in 10 Minuten, `listSessions` 159-mal, also alle 4 s, solange das Handy offen ist. Hauptthread im Mittel 16 %, fast alles ohne Namen.
+- **Urteil:** Hintergrundbetrieb ruhig, mit Handy deutlich besser, aber **noch nicht gelöst.** Vor dem Merge: Öffnen eines Chats und eines Pull Requests wartet nie auf Board, Worktrees oder GitHub; danach neue Messung ohne schwere Läufe daneben.
+
 **29.12.2026, 11:15 Uhr: Messung mit dem Handy, Zwischenstand nach 228 s (`811857b4c6`): Die Performance ist nicht nachgewiesen gelöst.**
 
 - 23 Stillstände, zusammen 23 s; die längsten 12,6 und 4,9 s. Chat öffnen (`phone:sessions.get`, 23-mal): Mitte 0,6 s, jede zehnte über 7,5 s, längste 10,4 s. Eine Nachricht senden: 4,2 s.
