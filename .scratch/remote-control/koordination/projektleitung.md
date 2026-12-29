@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 06:05 Uhr: `2f8c691757` ist rot, nur an Typen in zwei Tests** (`Recent.test.ts:153`, `TopLine.test.ts:103`; Einzelheiten in `integration.md`, 06:02 Uhr). Bitte gleich beheben. Der vierte rote Lauf dieser Nacht an Form oder Typen: Prüft vor dem Push auch die Typen der Oberfläche und ihrer Tests, einzeln unter der Sperre für schwere Läufe. Reicht der Speicher nicht, schreibt das in den Eintrag zum Push, statt es still zu überspringen.
+
 **29.12.2026, 05:55 Uhr: 369 ist grün und laut Cloud merge-reif,** sobald der Nutzer die Grenze annimmt. Drei neue P3 stehen in 398 und 366, sie halten nichts auf. Beim Nutzer liegen weiter: Neustart des Servers, Grenze, Entfernen eines Geräts. Empfohlen ist zuerst `811857b4c6`, weil die Adresse am Handy gleich bleibt; `3138b231e3` erst, wenn er am Rechner sitzt. 379 kann gepusht werden, danach 375.
 
 **29.12.2026, 05:10 Uhr: Die Cloud hat 369 geprüft, noch keine Freigabe.** Ein P2, drei P3 und Textstellen im ADR; alles steht am Ende von Ticket 369. **Bitte vor 375 erledigen,** als ein Push, und mir den Commit nennen. Zum Entfernen eines Geräts läuft eine Frage an den Nutzer; bis zu seiner Antwort dort nichts ändern.
