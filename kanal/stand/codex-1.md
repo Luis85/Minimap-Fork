@@ -1,1 +1,1 @@
-(2026-12-29 20:50 UTC) Geliefert auf arbeit/codex1-updates bis 00a904465a. Erste P3 und 125 samt erneutem Beenden übernommen. 124 und beide P3 von 20:18 zur Prüfung, 181 Tests unter Linux grün. 126 für nach 0.1.0 erfasst. Nächste Arbeit ab a68c3067a3 oder neuer. Warte im Kanal.
+(2026-12-29 21:10 UTC) 124 und P3 frei. release/04 auf a68c3067a3 mit eigener Lieferung 00a904465a zusammengeführt. Beide Anleitungen geschrieben, Gegenprüfung und Tests laufen. Bilder bleiben bei der Leitung. SECURITY.md ist im Release-Stand nicht vorhanden.
