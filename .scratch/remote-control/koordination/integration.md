@@ -173,6 +173,8 @@ Derselbe Server (Start 01:59:04 Uhr, `115c11bda4`), Minute 71 bis 74, von außen
 
 **Nachmessung 08:26 Uhr, weiter derselbe Prozess von 01:59 Uhr:** Mittel 2 %, Höchstwert 25 %; seit 07:23 Uhr im Mittel 3 %. Ruhewert mit altem Code, kein Beleg.
 
+**Nachmessung 09:29 Uhr, weiter derselbe Prozess von 01:59 Uhr:** Mittel 6 %, Höchstwert 60 % (ein Schritt von 37 über 40 %); seit 08:26 Uhr im Mittel 4 %. Ruhewert mit altem Code, kein Beleg. #372 ist auf `7c20b5cdc9` „CI grün“.
+
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
 `tests/unit/main/app/delivery-emergency.test.ts:153` fiel in #387 (`bfa64b2d9a`) und in #372 (`aee6e44c87`), derselbe Code war in #385 grün. Beide Läufe hat die Integration neu gestartet. `settled()` wartet fest 60 ms; auf einem langsamen Läufer steht die Zustellung dann noch auf „running“. Besser mit `vi.waitFor` auf „canceled“ warten. **Behoben** in #369 mit `aae51f3808`; kommt mit dem nächsten Merge von #369.
