@@ -1,39 +1,12 @@
 /** Zustimmung, Versand und Wiederaufnahme mit echtem Profil und nachgebildetem GitHub (release/08). */
 import * as v from 'valibot'
 import { expect, it, vi } from 'vitest'
-import { createFeedbackService } from '@src/main/agent-api/feedback-service'
-import type { FeedbackGitHub } from '@src/main/ports/feedback-github'
-import { connectionIdSchema } from '@src/shared/brands'
-import { feedbackId, refOf, type FeedbackFields } from '@src/shared/feedback'
+import { feedbackId, refOf } from '@src/shared/feedback'
 import { deferred } from '@tests/support/deferred'
-import { author, feedbackProfile, fields, issue, post, valueOf } from './feedback.testutil'
+import { first, second, setup } from './feedback-service.testutil'
+import { author, fields, issue, post, valueOf } from './feedback.testutil'
 
-const first = v.parse(connectionIdSchema, 'first')
-const second = v.parse(connectionIdSchema, 'second')
 const postedBy = { id: 12, login: 'other' }
-
-function setup() {
-  const { open } = feedbackProfile()
-  const store = open()
-  const github = {
-    account: vi.fn<FeedbackGitHub['account']>().mockResolvedValue({ value: author }),
-    create: vi.fn<FeedbackGitHub['create']>().mockResolvedValue({ value: issue }),
-    find: vi.fn<FeedbackGitHub['find']>().mockResolvedValue({ value: null })
-  }
-  const text = vi.fn(({ title, description }: FeedbackFields) =>
-    title && description ? { title, body: description } : undefined
-  )
-  const start = (profile = open()) => createFeedbackService({ store: profile, github, text })
-  const service = start(store)
-  const draft = valueOf(service.drafts.save({ fields }))
-  const ref = refOf(draft)
-  const read = () => valueOf(service.drafts.read(ref.id))
-  const consent = async (window = first, target = ref) => {
-    const { token } = valueOf(await service.preview(window, target))
-    return { ...target, token }
-  }
-  return { service, start, store, github, text, draft, ref, read, consent }
-}
 
 it('sendet genau den angezeigten Text mit dem bestätigten Konto, auch wenn der Aufrufer seine Kopie ändert', async () => {
   const { service, github, ref, start } = setup()
