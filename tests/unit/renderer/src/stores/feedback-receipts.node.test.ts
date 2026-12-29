@@ -383,3 +383,32 @@ it('ersetzt auch den vorläufigen Beleg einer laufenden Auswahl, wenn der Link i
   expect(api.feedback.publish).toHaveBeenCalledOnce()
   expect(api.feedback.reconcile).not.toHaveBeenCalled()
 })
+
+it.each(['bestätigt', 'abgelehnt'])(
+  'aktualisiert den noch nicht gewählten Versuch auch in der neuen Liste (%s)',
+  async (action) => {
+    const { api, store, pending, operation } = await pendingPost()
+    expect(await store.close()).toBe(true)
+    api.answer(contract.feedback.open, () => ({
+      value: { registration: 2, version: '1.2.3', drafts: [summaryOf(unclear)] }
+    }))
+    await store.open()
+    expect(store.rows).toEqual([summaryOf(unclear)])
+    expect(store.draft).toBeUndefined()
+    const next = action === 'bestätigt' ? published : { ...draft, revision: 3 }
+    api.answer(contract.feedback.read, () => ({ value: next }))
+    if (action === 'bestätigt') pending.resolve({ ok: true, value: { draft: published } })
+    else pending.resolve({ reason: 'rate-limit' })
+    await operation
+    await flushPromises()
+    expect(store.rows).toEqual([summaryOf(next)])
+    expect(store.draft).toBeUndefined()
+    expect(store.fields.title).toBe('')
+    expect(store.reason).toBeUndefined()
+    expect(store.issue).toBeUndefined()
+    expect(store.unsaved()).toBe(false)
+    expect(api.feedback.read).toHaveBeenCalledExactlyOnceWith({ registration: 2, id: draft.id })
+    expect(api.feedback.publish).toHaveBeenCalledOnce()
+    expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  }
+)
