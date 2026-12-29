@@ -56,11 +56,27 @@ describe.skipIf(process.platform === 'win32')('die Verbindung reißt nach dem Pu
     expect(ran.err).toContain('dokument --name IDEEN.md')
   })
 
-  it('eine Ablehnung des Servers bleibt eine Ablehnung', async () => {
+  it.each([
+    ['403', 'Nicht gesendet', 'error: RPC failed; HTTP 403 send-pack: unexpected disconnect'],
+    ['413', 'Nicht gesendet', 'error: RPC failed; HTTP 413 fatal: the remote end hung up unexpectedly'],
+    ['429', 'Nicht gesendet', 'error: RPC failed; HTTP 429 fatal: the remote end hung up unexpectedly'],
+    ['408', 'Ungewiss', 'error: RPC failed; HTTP 408 fatal: the remote end hung up unexpectedly'],
+    ['ein Name', 'Ungewiss', 'fatal: https://example.com/kim/access-denied/: the remote end hung up unexpectedly']
+  ])('unterscheidet Ablehnung und Abbruch: %s', async (_, verdict, message) => {
     await setUp()
     const one = await enter('codex-1')
-    const message = 'error: RPC failed; HTTP 403 send-pack: unexpected disconnect'
     const ran = await whileLosing({ arrives: false, message }, () => one.send('leitung', 'info', 'Hallo'))
-    expect(ran).toMatchObject({ code: 2, err: expect.stringContaining('Nicht gesendet') })
+    expect(ran).toMatchObject({ code: 2, err: expect.stringContaining(verdict) })
+  })
+
+  it('fragt Git immer auf Englisch, denn an den Meldungen hängt der neue Versuch', async () => {
+    await setUp()
+    const one = await enter('codex-1')
+    const before = { lang: env['LANGUAGE'], all: env['LC_ALL'] }
+    Object.assign(env, { LANGUAGE: 'de', LC_ALL: 'de_DE.UTF-8' })
+    const ran = await whileLosing({ arrives: false, message: 'Sprache: $LC_ALL' }, () =>
+      one.send('leitung', 'info', 'Hallo')
+    ).finally(() => Object.assign(env, { LANGUAGE: before.lang ?? '', LC_ALL: before.all ?? '' }))
+    expect(ran.err).toContain('Sprache: C')
   })
 })

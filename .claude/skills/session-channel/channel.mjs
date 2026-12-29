@@ -66,7 +66,8 @@ function run(args, { input, env } = {}) {
     input,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...env }
+    // Immer englisch: An den Meldungen erkennt der Befehl, was einen neuen Versuch wert ist.
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C', ...env }
   })
   if (result.error) throw result.error
   return { ok: result.status === 0, code: result.status, out: result.stdout, err: result.stderr.trim() }
@@ -84,8 +85,15 @@ const LOCKED = /unable to write file .*Permission denied|unable to read (?:tree|
  */
 const REPEATABLE = ['read-tree', 'ls-tree', 'hash-object', 'update-index', 'write-tree', 'commit-tree']
 
+/** HTTP 4xx heißt nein, außer 408: Da lief nur die Zeit ab. */
+const REFUSED = /\b(?:HTTP|returned error:) 4(?!08)\d\d\b|denied|rejected/i
+
 /** Die Verbindung riss ab, ohne dass der Server abgelehnt hat: Der Push kann noch ankommen. */
-const isCutOff = (err) => /hung up|disconnect|early EOF|timed out|reset by peer|broken pipe/i.test(err) && !/\b40[137]\b|denied|rejected/i.test(err)
+function isCutOff(err) {
+  // Ein Repository darf „access-denied“ heißen: Adressen zählen nicht.
+  const text = err.replaceAll(/\S+:\/\/\S+|'[^'\n]*'/g, '')
+  return /hung up|disconnect|early EOF|timed out|reset by peer|broken pipe/i.test(text) && !REFUSED.test(text)
+}
 
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 
