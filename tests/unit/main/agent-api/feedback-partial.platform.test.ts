@@ -60,9 +60,9 @@ function restart() {
 }
 
 function failWrite(afterPartial?: () => void) {
-  vi.mocked(writeFileSync).mockImplementationOnce((fd, bytes) => {
-    if (!Buffer.isBuffer(bytes)) throw new Error('Rohdaten erwartet')
-    actual.writeFileSync(fd, bytes.subarray(0, 4))
+  vi.mocked(writeFileSync).mockImplementationOnce((file, content, options) => {
+    if (typeof content !== 'string' && !Buffer.isBuffer(content)) throw new Error('Inhalt erwartet')
+    actual.writeFileSync(file, content.slice(0, 4), options)
     afterPartial?.()
     throw Object.assign(new Error('ENOSPC'), { code: 'ENOSPC' })
   })
@@ -144,6 +144,7 @@ it('räumt bei Schreibabbruch im leeren Bestand den eigenen Teilentwurf weg', ()
   expect(confirm()).toEqual({ reason: 'feedback-storage' })
   intact()
   expect(readFileSync(backup)).toEqual(damaged)
+  expect(readdirSync(dirname(backup))).toHaveLength(2)
   retry()
 })
 
