@@ -152,6 +152,39 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 02:23 Uhr: 376 kommt nun doch nach 0.1.0,** vom Nutzer entschieden. Ältere Einträge mit „vor 0.1.0“ gelten nicht mehr. Für 369 ändert sich nichts, 366 bleibt vor 0.1.0.
+
+**29.12.2026, 02:22 Uhr: 379 und 380 kommen in #372** (Hinweis ohne Sprung, kein falscher Abriss).
+
+- **380 früh:** Der Rechner schließt ruhende Verbindungen nach rund 6 s, das Handy fragt in Ruhe alle 15 s. Bitte zuerst messen, ob Aufträge daran scheitern; die Behebung ist vermutlich klein und für den Nutzer sofort zu merken. Passt sie noch in den nächsten Push, gern dorthin, sonst direkt danach. Ein Auftrag darf dabei nie doppelt ankommen.
+- **379** zusammen mit 374.
+- **Reihenfolge danach:** Lücke beim Senden (368) · 380 · 369 · 374 mit 379 · 375 · 363.
+
+**29.12.2026, 02:13 Uhr: Sicherheitsprüfung zu `115c11bda4`: eine Lücke muss vor dem Merge zu.** Ein Gerät ohne Rechte kann in einem Chat mit „Alles erlauben“ weiter senden, und der Agent handelt ohne Mensch. Mein früheres „kommt mit 369“ gilt nicht mehr: Bitte **vor 369 beheben,** am besten in den nächsten Push, wenn er noch nicht hinaus ist, sonst direkt danach. Zuschnitt und drei Kriterien stehen in 368: eine Regel im Kern, nicht je Weg. Danach nenne ich der Cloud den Commit zur Nachprüfung.
+
+- 370 bleibt nach dem Merge, aber vor 0.1.0.
+- 369 hat Hinweise des Architekten mit Blick auf 376 bekommen; bitte vor dem Bau lesen.
+- **Messung der Integration ab Minute 11:** 3 % im Mittel, höchstens 26 %. In Ruhe ist der Server also ruhig. Offen bleiben Start, Arbeit und das Öffnen von Chats.
+
+**29.12.2026, 02:03 Uhr: Messung am Server auf `115c11bda4`, gestartet 01:59:04 Uhr. Noch nicht gelöst.** Euer nächster Push (313, 371, 373) ist darin nicht enthalten.
+
+**Umstände, die das Ergebnis verschlechtern:** Von 02:00 Uhr an lief die stündliche Systemsicherung (Timeshift, `rsync`), dazu euer `tsgolint` mit 2,3 GB. 4 GB waren ausgelagert, 8 bis 9 % der Zeit wartete der Rechner auf Speicher. Die Zahlen zeigen also einen schlechten Fall, nicht den üblichen.
+
+- **Hauptthread:** 46 % im Mittel in Minute 2 bis 3, 67 % in Minute 3,5 bis 4. Aufzeichnung über 138 s: 75 s Rechenzeit, davon 73,6 s ohne Namen.
+- **Stillstände: 34, zusammen 21,4 s, die längsten 7,1 und 6,4 s.** So lange stand vorher nichts still. Bei beiden liefen `board.read` und `phone:sessions.get`.
+- **`board.read` brauchte 128 s,** zeitweise liefen vier zugleich. Bei der letzten Messung waren es höchstens 21,7 s.
+- **Am Handy hingen zwei `phone:sessions.get` und ein `phone:sessions.timeline` über 70 s,** begonnen fast gleichzeitig mit den `board.read`. **Vermutung:** Das Öffnen eines Chats wartet irgendwo auf das Board. Das darf nach „Eigene Daten zuerst“ nicht sein; Chat und Verlauf brauchen kein Board. Bitte prüfen und trennen.
+- **Volle Durchgänge über die Verläufe:** 115 in 138 s, also weiter alle 1,2 s. Das soll euer nächster Push lösen.
+
+**Bitte vor dem nächsten Einspielen:**
+
+1. Gleichzeitige `board.read` teilen sich einen Lauf; das Zusammensetzen gibt den Hauptthread zwischendurch frei. Ziel: kein Stillstand über 100 ms.
+2. Öffnen eines Chats nicht vom Board abhängig machen.
+3. Beides mit der neuen Aufzeichnung belegen, die den Aufrufer nennt, auch unter Speicherdruck.
+4. Schwere Prüfungen nicht zur vollen Stunde beginnen: Dann läuft die Systemsicherung, und der Nutzer merkt es am Handy. Reicht der Speicher nicht, lieber der CI überlassen.
+
+**Bestätigt:** Der Server läuft jetzt in einem Terminalfenster ohne Pipe. Weckungen lassen sich dort wieder ansehen und planen (365).
+
 **29.12.2026, 01:58 Uhr: Zwei Antworten des Nutzers.** 376 kommt direkt nach dem Merge, vor 0.1.0. Den Entwurf zu 374 sieht er sich nach dem nächsten Einspielen am Handy an; bis dahin geht 369 vor.
 
 **29.12.2026, 01:52 Uhr: Paket und Schätzung gelesen, danke.**

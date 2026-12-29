@@ -49,3 +49,13 @@ Plan: [Eigene Daten zuerst](../specs/eigene-daten-zuerst.md)
   - **Ein voller Abruf:** Einzelheiten und Sessions fragt das Handy getrennt, voll gelesen wird einmal (`pull-backend.test.ts`).
   - **Alter und Übergabe:** `pulls.test.ts` (`agoMs`), Übergabe fragt den Stand vorher neu ab (`renewed`).
   - **Offen:** Messung am laufenden Server für die ersten zwei Kriterien.
+- 29.12.2026, Umsetzung: **`board.read` mit 128 s, Ursache nachgestellt** (nur gelesen, eigenes Testprofil, 44 Worktrees, 2.278 Tickets, 106.165 Fassungen). Wer mit geprüftem Blick liest (Handy, Agenten, Verknüpfungen), prüfte jede Datei einzeln über alle Ordner darüber. Behoben in `af2eef41a7`:
+
+  | Lesen | vorher | jetzt |
+  | --- | --- | --- |
+  | Besitzer, erstes Mal | 11,1 s | 11,1 s |
+  | Besitzer, danach | nicht verglichen | 1,35 s |
+  | Geprüfter Blick, nach dem des Besitzers | 74,4 s | 5,5 s |
+  | Längster eigener Stillstand | nicht verglichen | 33 ms |
+
+  Gleichzeitige Lesungen teilen sich einen Lauf. Ein Chat wartet beim Öffnen nicht mehr aufs Board. **Nicht gemessen:** unter Speicherdruck und am Server; das folgt nach dem Einspielen mit der neuen Aufzeichnung.

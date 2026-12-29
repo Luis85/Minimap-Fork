@@ -36,6 +36,15 @@ Der Nutzer arbeitet seit dem 28.12.2026, 23:56 Uhr, über den Server und wird do
 - [x] E329 trägt die neue Entscheidung, die Anleitung stimmt.
   - Prüfung: standard · review
 
+## Nachtrag aus der Sicherheitsprüfung (29.12.2026)
+
+- [ ] Ein Auftrag löst nie mehr aus, als sein Absender selbst freigeben dürfte. Geprüft wird an einer Stelle im Kern, beim Annehmen und noch einmal beim Übergeben: Folgeauftrag, Nachricht in den laufenden Auftrag, wartende Nachricht, Fortsetzen und Zustimmung zum Wecken, in App und Server gleich.
+  - Prüfung: critical · Test mit entzogenen Rechten je Weg, für App und Server; unabhängige Nachprüfung · standard
+- [ ] Eine wartende Nachricht kennt ihr Gerät. Fehlt ihm beim Übergeben das Recht, wartet sie sichtbar weiter; sie geht nicht verloren und nicht still hinaus.
+  - Prüfung: critical · Test · standard
+- [ ] Jede gemerkte Erlaubnis kennt das Gerät, das sie gab. Beim Entziehen eines Rechts oder Entfernen des Geräts nennt Minimap die Chats, in denen sie noch gilt, und bietet das Zurücknehmen an.
+  - Prüfung: critical · Test · standard
+
 ## Comments
 
 - 29.12.2026, Projektleitung: Angelegt und freigegeben, noch in #372. Bekannte Lücke bis 366: Rechte der Geräte nimmt der Server über eine Datei an, in die auch ein Agent schreiben kann.
@@ -47,3 +56,9 @@ Der Nutzer arbeitet seit dem 28.12.2026, 23:56 Uhr, über den Server und wird do
   2. **Ein Gerät ohne Zusatzrechte in einem Chat mit „Alles erlauben“.** Senden darf jedes gekoppelte Gerät. Was es dort beauftragt, führt der Chat ohne Rückfrage aus, auch Befehle. In der App ist das schon so, am Server ist es neu. Vorschlag: In solchen Chats braucht auch das Senden das Recht für Freigaben, in App und Server gleich.
   3. **Bestand, unverändert:** „Für diesen Chat erlauben“ für eine harmlose Datei gilt auch für `.env`, und „Alles erlauben“ gibt eine am Handy zurückgehaltene `.env`-Änderung frei. Beides ist in der App ebenso.
 - 29.12.2026, Umsetzung: Kriterium 2 nach der Antwort der Projektleitung von 01:11 Uhr abgehakt: Frühere Wahlen gelten, die Quelle steht nicht im Bestand. Senden in Chats mit „Alles erlauben“ verlangt künftig das Recht für Freigaben, gebaut wird das mit 369. Zu `.env` gibt es 370.
+- 29.12.2026, Projektleitung: Die unabhängige Prüfung der Cloud (`a59dc91b2f` bis `115c11bda4`) nennt eine Lücke, die vor dem Merge zu muss: Ein Gerät ohne beide Rechte kann in einem Chat mit „Alles erlauben“ weiter senden, und der Agent handelt dann ohne Mensch (`orders.ts:199-210`, `native-chat.ts`, `native-answers.ts`). Darum die drei neuen Kriterien, Zuschnitt nach dem Architekten. Die übrige Rechteprüfung hält.
+- 29.12.2026, Umsetzung: **Lücke beim Senden geschlossen, noch nicht gepusht.** Eine Regel im Kern (`order-right.ts`): Gilt in einem Chat eine gemerkte Erlaubnis, braucht jeder Auftrag das Recht für Freigaben, beim Annehmen und unmittelbar vor der Übergabe. Sie gilt für Folgeauftrag, Nachricht in den laufenden Auftrag, wartende Nachricht, Fortsetzen und Wecken.
+  - **Wartende Nachricht:** hält sichtbar an, andere gehen vor; kommt das Recht zurück, geht sie von selbst ab.
+  - **Erlaubnis kennt ihr Gerät:** auch nach einem Neustart. Die Geräteansicht nennt die Chats, in denen sie noch gilt, mit „Zurücknehmen“.
+  - **Bleibt so:** Frühere Erlaubnisse und Weckungen nennen kein Gerät und gelten wie am Rechner gegeben. Terminal-Sessions verlangen beim Senden weiter nur die Kopplung, denn Minimap weiß nicht, ob ein fremdes Terminal ohne Rückfrage arbeitet.
+  - **Offen:** Am Terminal des Servers steht die Liste erst mit 369, wo es dieselbe Freigabe bedient. Das dritte Kriterium bleibt darum bis dahin offen.

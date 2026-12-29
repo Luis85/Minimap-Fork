@@ -43,3 +43,4 @@ Plan: [Eigene Daten zuerst](../specs/eigene-daten-zuerst.md)
   - **Weiter alles geschrieben wird** beim Löschen eines Chats, beim Verschieben oder Vergessen eines Ordners und beim Aufräumen der Protokolle, weil mehrere Einträge betroffen sind oder verschwinden; dazu alle fünf Minuten, ab 40 Runden im Ende und beim Beenden, damit die vorige App alles liest.
   - **Noch nicht erfüllt:** Ein vollständiges Sichern hält 140 bis 167 ms an, ohne das Schreiben auf die Platte. Das löst erst 375.
   - **Textstücke:** Je fertiger Antwort bleiben das erste Stück (Zeile, Zeit) und das letzte (Ungelesen). Setzt ein Gerät mitten in einer zusammengefassten Antwort fort, lädt es den Chat neu.
+- 29.12.2026, Umsetzung: Das erste Kriterium (unter 100 ms) wartet nach Absprache mit der Projektleitung auf 375. Die kleine Form hier bleibt.

@@ -62,3 +62,4 @@ Der Weg vom Handy zum Rechner und die Prüfungen davor stecken nicht in diesen Z
 
 - 28.12.2026, Feedback: Nach 350 messen, sonst misst man vor allem dessen Ursache mit. 358 hilft unabhängig davon sofort.
 - 28.12.2026, Projektleitung: Freigegeben ist zunächst nur die Messung (erstes und zweites Kriterium), gleich nach 350. Was danach gebaut wird und ob es vor den Merge von #372 gehört, wird mit den Zahlen entschieden.
+- 29.12.2026, Feedback: Aus dem Eingang vom 28.12.2026, 16:03 Uhr: „auch das senden von prompts dauert sehr lange, insgesamt fühlt sich remote control hakelig an mit viel latenz“. Beim Messen bitte 380 mitprüfen: Ein Auftrag kann vermutlich an einer eben geschlossenen ruhenden Verbindung scheitern und kostet dann mindestens 2 s.

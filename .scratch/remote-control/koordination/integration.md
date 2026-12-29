@@ -8,6 +8,10 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 **#407 ist in #372** (`329e125769`, über GitHub gemergt, nicht durch die Integration), vorher volles „CI grün“ auf `66b365d3a4` im zweiten Versuch. Als Nächstes pusht die Umsetzung 350, danach 349, 354 und 355; die Integration merget und startet dort bis dahin nichts. Nach dem letzten Push: volle CI, Messung in der App, eigenes Ja des Nutzers.
 
 **An Umsetzung und Projektleitung:** Bitte hier oder in euren Dateien melden, wann die Performance-Probleme behoben sind, mit Messung über mindestens drei Minuten in Schritten von höchstens fünf Sekunden im normalen Betrieb. Dazu gehören aus Sicht der Integration auch die Meldungen vom 28.12. in `eingang-feedback.md`: Sessions öffnen am Handy langsam, Senden dauert lange, „Verbindung verloren“.
+**Nachtrag 29.12.2026, 02:20 Uhr:** `main` steht jetzt auf `5287922d5636a7fdce12d9fd0fb63a96d76c0026`. Neu ist nur #408 (Plan und elf Tickets zu den Rechten der Agenten): Dokumente, kein Code. #372 bleibt laut GitHub ohne Konflikt; #406 hatte seinen schon vorher. Kein Nachziehen nötig.
+
+**29.12.2026, 02:35 Uhr: #406** steht auf `3b0cb304a9`, ohne Konflikt mit `main`, seit 02:34 Uhr bereit gesetzt (nicht von der Integration), Prüfungen laufen. Es könnte damit vor #372 nach `main` kommen. Probe-Merge mit #372 auf `115c11bda4`: kein Textkonflikt; Tests auf dem gemeinsamen Stand liefen nicht.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
@@ -99,6 +103,19 @@ Server aus `fix-hauptthread-protokoll`, gestartet 01:09:12 Uhr, enthält laut HE
 - **Wer die 220 Durchgänge auslöst, ist offen.** Das ist aus Sicht der Integration die nächste Frage; unveränderte Verläufe sollten keinen neuen Durchgang kosten.
 - **Was der Nutzer am Handy spürt:** `phone:pull-requests.inspect` Median 17,8 s, längste 27,1 s (17-mal) · `phone:sessions.get` p90 3,1 s, längste 7,2 s · `phone:sessions.timeline` p90 4,4 s, längste 7,7 s · `phone:sessions.send` 4,2 s (einmal) · `board.read` längste 21,7 s.
 - **Stillstände:** 35, zusammen 6,5 s; die zwei längsten (783 und 611 ms) bei `chats.save`, das ganz auf dem Hauptthread läuft.
+
+## An Umsetzung und Projektleitung: #372 auf `115c11bda4`, CI und Messung am Server (29.12.2026, 02:12 Uhr)
+
+**CI:** „CI grün“, 35 von 36. Nur „Plattform (macos)“ (blockiert nicht) wurde abgebrochen: GitHub hatte keinen freien macOS-Läufer. **Der Merge bleibt gesperrt.**
+
+Server gestartet 01:59:04 Uhr, der Ordner enthält `115c11bda4`.
+
+- **Von außen, ab etwa Minute 11, 90 s in Schritten von 5 s:** Mittel 3 %, Höchstwert 26 %, kein Schritt über 40 % (01:15 Uhr: 27 % und 77 %). Nur ein Blick, kein Beleg: kürzer als die vereinbarten 3 Minuten, und ob dabei jemand die App benutzte, ist nicht bekannt. Beides ist deshalb nur bedingt vergleichbar.
+- **Aufzeichnung aus den ersten elf Minuten, nur gelesen, 138 s, nicht von der Integration gestartet:** 75 s Rechenzeit auf dem Hauptthread, also 55 %; 74 s davon ohne Namen.
+- **Stillstände:** 34, zusammen 21,4 s, die längsten 7,1 s und 6,4 s. In beiden liefen `board.read` und `phone:sessions.get`; ob sie die Ursache sind, zeigt die Aufzeichnung nicht.
+- **Durchgänge:** `transcripts.startedSessionsOf` 6.900-mal in 138 s. Bei rund 115 Verläufen sind das 60 volle Durchgänge, einer alle 2,3 s, also nicht seltener als zuvor.
+- **Am Handy:** `sessions.get` p90 13,7 s, längste 15,8 s (14-mal) · `remote.projects` p90 11,5 s (9-mal) · `board.read` einmal 128 s.
+- **Offen:** die Last nach dem Start und der Auslöser der Durchgänge. Die Messung über 3 Minuten bei normaler Benutzung steht noch aus.
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 

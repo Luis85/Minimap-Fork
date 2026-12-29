@@ -141,3 +141,13 @@
 
 ### 28.12.2026, 18:50 · Integration Manager · Nachtrag zu FB-131, remote-control/347
 - Entscheidung des Nutzers: Die Zahl am Reiter „Chats“ zählt beides zusammen, jeden Chat einmal, der ungelesen ist oder „braucht dich“. Bitte ins Ticket übernehmen.
+
+### 29.12.2026, 02:18 · Produkt Manager - Minimap · Entscheidung des Nutzers: Trägheit vor dem Merge von #372; drei Meldungen noch ohne Ticket
+- Art: Nachtrag zu den drei Meldungen vom 28.12.2026, 16:01 und 16:03 Uhr
+- Der Nutzer hat bestätigt: Die Trägheit von Remote Control wird vor dem Merge von #372 behoben. Das deckt sich mit dem Eintrag der Projektleitung vom 28.12., 22:17 Uhr.
+- `feedback.md` nennt den Eingang nur bis zum 27.12.2026 als gelesen. Senden und Auslastung sind inzwischen über 350, 358, 359 und 361 abgedeckt.
+- **Noch in keinem Ticket gefunden** (gesucht in `issues/` und `specs/` dieses Worktrees):
+  - Der Rechner schließt ruhende Verbindungen nach rund 6 s, das Handy fragt in Ruhe alle 15 s. Vermutet, nicht bewiesen: Ein Auftrag im falschen Augenblick scheitert daran, zeigt sofort „Verbindung verloren“ und wartet 2 s. Bitte beim Messen zu 359 und 361 mitprüfen.
+  - Antworten gehen unkomprimiert zum Handy, und während einer Antwort holt es jedes Mal die ganze letzte Seite.
+  - Der Hinweis „Verbindung verloren“ lässt das Layout springen und ist dem Nutzer zu aufdringlich. Er soll trotzdem alarmierend bleiben. 137 verlangt schon Hinweise über allem, das Springen steht dort nicht.
+- Vom Nutzer gewünscht oder deine eigene Beobachtung? Reihenfolge und Hinweis vom Nutzer, die Ursachen von mir.
