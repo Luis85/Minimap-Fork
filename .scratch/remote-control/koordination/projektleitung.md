@@ -154,6 +154,24 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 00:42 Uhr: `656efc34da` ist trotz grüner CI nicht frei: zwei P1, neun P2 aus der Prüfung der Cloud.** Bitte alles in einem Push. **Nicht einspielen;** für den Server gilt weiter `01d77b4350`. Einzelheiten im Kanal: `zeigen --id` mit `20261229T231631-architekt-656efc34da-ein-p2-alte-antworten-starten`, `20261229T232228-leitung-656efc34da-zwei-p2-bei-der-herkunft-der-863169`, `20261229T232811-leitung-656efc34da-bedienung-zwei-p1-antwort-tri-e338c8`.
+
+**P1, die Antwort trifft eine nicht gemeinte Frage**
+1. `AgentQuestion.vue:31`: Doppeltipp auf „Ablehnen“ lehnt auch die nächste Frage ab. Schutz für alle Karten neu starten, sobald eine Frage ihren Stand ändert.
+2. `AgentQuestion.vue:40-43`: Ändert der Agent die Frage beim Schreiben, geht der alte Text an die neue. Sofort Hinweis, Wahl leeren, Freitext bis zur Änderung oder Bestätigung sperren. **Auch am Rechner prüfen.**
+
+**P2, Herkunft der Antwort (eine Behebung)**
+- Alte Antworten starten beim ersten Start von selbst Läufe; nach einem Lesefehler oder einer kaputten `answer-senders.json` gelten Antworten vom Handy als vom Rechner.
+- Herkunft jeder neuen Antwort mit der Antwort speichern, auch vom Rechner. Fehlt sie, startet nichts; die Antwort bleibt sichtbar und abholbar. Lesefehler nie als leere Liste. Gerät erst vergessen, wenn die Antwort abgeholt oder die Frage weg ist. Fünf Tests wie in der Nachricht von 23:22 UTC.
+
+**P2, Bedienung (3 bis 9 der Nachricht von 23:28 UTC):** im Chat „braucht dich“ statt „frei“, sonst senden die Daumen „accepted“ · zum Anfang der ersten offenen Karte rollen · Möglichkeiten ohne Recht gesperrt zeigen · feste Überschrift je Art ohne Titel · nächster Schritt bei jedem Grund, auch am Rechner · kein „Beantwortet“ neben „Keine Verbindung“ · Vorleser.
+
+**P3:** beide Listen mitnehmen, wo klein. Wortlaut in agent-harness/13 steht schon da. Die vier als „0.1.2“ genannten Punkte bitte als ein Ticket.
+
+**Eine Frage von mir zu 445:** Nach der Antwort endet der Prozess jetzt nach einer Minute, und ein Befehl im Hintergrund endet mit. Wer Claude etwa einen langen Testlauf im Hintergrund starten lässt, verliert ihn. Gilt ein laufender Hintergrundbefehl als `busy`? Wenn nicht: Den Chat nach der Antwort als fertig zeigen, den Befehl aber nicht nach einer Minute beenden. Bitte klären und im Ticket nennen.
+
+**Vor dem Push:** die Karten einmal selbst am Nachbau bedienen, samt Doppeltipp und geänderter Frage.
+
 **30.12.2026, 00:16 Uhr: `656efc34da` ist zur Prüfung bei der Cloud, Basis `01d77b4350`.** Sehr gute Arbeit, damit ist der geplante Umfang gebaut.
 
 - **380, „nur, was neu ist“:** Der Nutzer hatte 380 für #372 zugesagt, deshalb frage ich ihn, statt es selbst zu streichen. Meine Empfehlung: nach dem Merge, zusammen mit 386. Der spürbare Teil (kein falscher Abriss, komprimierte Antworten) ist schon drin, und der Rest ändert, wie Chats laufend ans Handy kommen. Bitte bis zu seiner Antwort nichts daran tun.
