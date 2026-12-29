@@ -40,6 +40,18 @@ function eligible(session: Session) {
   )
 }
 
+interface HandoffChecks {
+  context: () => boolean
+  draft: () => boolean
+}
+
+/** Unmittelbar vor dem Start hat ein geänderter Anhang seinen eigenen Hinweis. */
+function changedSinceClick(draft: Draft, review: PendingReview, prompt: string, unchanged: HandoffChecks) {
+  if (!unchanged.context()) return { reason: 'wrong-request', contextChanged: true } as const
+  if (draft.review !== review || draft.text !== prompt || !unchanged.draft()) return { reason: 'busy' } as const
+  return undefined
+}
+
 async function nativeTarget(id: SessionId | undefined, active: () => boolean) {
   const access = await api.native.connection('codex')
   if (access.state !== 'ready' || !active()) return
@@ -159,7 +171,7 @@ export const useMarkdownHandoffStore = defineStore('markdown-handoff', () => {
     input: NativeDraft,
     review: PendingReview,
     snapshot: () => NativeSnapshot | undefined,
-    unchanged: () => boolean,
+    unchanged: HandoffChecks,
     persist: () => Promise<boolean>
   ) {
     const draft = chats.draftFor(input.sessionId)
@@ -168,10 +180,11 @@ export const useMarkdownHandoffStore = defineStore('markdown-handoff', () => {
     review.commandId = input.commandId
     const refused = await validate(review, snapshot, persist)
     if (refused) return refused
-    if (draft.review !== review || draft.text !== input.prompt || !unchanged()) {
+    const changed = changedSinceClick(draft, review, input.prompt, unchanged)
+    if (changed) {
       delete review.commandId
       review.state = 'ready'
-      return { reason: 'busy' } as const
+      return changed
     }
     const reply = await chats
       .start({ ...input, expectedSequence: review.sequence })

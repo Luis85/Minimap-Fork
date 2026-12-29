@@ -34,7 +34,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   const feed = useConversation(sessionId, observed, pane)
   const { snapshot } = feed
   const capabilities = shallowRef<NativeCapabilities>()
-  const contextProblem = ref<ReturnType<typeof contextFailure>>()
+  const contextProblem = ref<ReturnType<typeof contextFailure> | 'workContextChanged'>()
   const profileRefused = ref(false)
   const busy = ref(false)
   const refused = ref(false)
@@ -112,10 +112,11 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   }
   watch(snapshot, () => void loadOptions(), { once: true })
 
-  function rejected(cause: NativeReason, requested: NonNullable<typeof draft.options>) {
+  function rejected(cause: NativeReason, requested: NonNullable<typeof draft.options>, contextChanged: boolean) {
     reason.value = cause
     refused.value = true
-    contextProblem.value = draft.references.length ? contextFailure(cause) : undefined
+    const reference = draft.references.length ? contextFailure(cause) : undefined
+    contextProblem.value = contextChanged ? 'workContextChanged' : reference
     profileRefused.value =
       !contextProblem.value &&
       requested.profile !== 'read-only' &&
@@ -131,11 +132,16 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     reason.value = cause
     refused.value = true
   }
+  /** Beim Klick steht fest, ob der Auftrag einen Anhang mitnimmt. Eine verspätete
+   * Sessionliste darf ihn beim Einlesen der Dateien weder anhängen noch austauschen. */
+  function sendContext(review?: Draft['review']) {
+    return { review, current: contexts.confirmAttachment(sessionId) }
+  }
   async function sendMessage(
     message: ReturnType<typeof messages.capture>,
     commandId: string,
     after?: NativeDraft['after'],
-    review?: Draft['review']
+    { review, current } = sendContext()
   ) {
     const { attachments } = message
     const pending = review && { review, unchanged: messages.captureContext(draft, attachments) }
@@ -149,19 +155,22 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       return { reason: 'permission-required' } as const
     if (attachments.length) input.attachments = contents.value
     // Offene Wahl, geänderter oder widerrufener Anhang: auch kein Folgeauftrag ohne Prüfung (Ticket 58).
-    if (contexts.blocks(sessionId)) return { reason: 'permission-required' } as const
+    if (!current()) return { reason: 'wrong-request', contextChanged: true } as const
     // Eine gebundene Übergabe (Ticket 70) zeigt danach Ausgang oder Sperre.
     if (!pending) return continuations.after(sessionId, () => store.start(input))
     return handoff.send(
       input,
       pending.review,
       () => snapshot.value,
-      () =>
-        !disposed &&
-        !feed.observing.value &&
-        !disconnected.value &&
-        !feed.persisted.conflict.value &&
-        pending.unchanged(),
+      {
+        context: current,
+        draft: () =>
+          !disposed &&
+          !feed.observing.value &&
+          !disconnected.value &&
+          !feed.persisted.conflict.value &&
+          pending.unchanged()
+      },
       feed.persisted.commit
     )
   }
@@ -233,6 +242,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   async function submit(implement = false) {
     const options = submissionOptions(implement)
     if (!options) return
+    const context = sendContext(draft.review)
     const message = messages.capture(draft, options)
     const commandId = crypto.randomUUID()
     if (implement || draft.planning) {
@@ -243,8 +253,8 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     busy.value = true
     try {
       if (message.planAction && !(await planSaved(commandId, options))) return
-      const result = await sendMessage(message, commandId, undefined, draft.review)
-      if ('reason' in result) return rejected(result.reason, options)
+      const result = await sendMessage(message, commandId, undefined, context)
+      if ('reason' in result) return rejected(result.reason, options, 'contextChanged' in result)
       reason.value = undefined
       refused.value = false
       if (!implement) messages.consume(draft, message)
