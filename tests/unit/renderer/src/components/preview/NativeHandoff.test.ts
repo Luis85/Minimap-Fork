@@ -4,7 +4,19 @@ import * as v from 'valibot'
 import { savedDraft } from '@src/shared/sessions/native-draft'
 import { conversation } from '@src/shared/contract/native'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
-import { path, prompt, source, id, base, initial, sessionId, config, session, setup } from './native-handoff-world'
+import {
+  path,
+  prompt,
+  source,
+  id,
+  base,
+  initial,
+  sessionId,
+  config,
+  session,
+  setup,
+  setupWithContext
+} from './native-handoff-world'
 
 it('sichert den vor dem Öffnen vorbereiteten Auftrag auch ohne weitere Eingabe', async () => {
   const { prepare, chat, api } = await setup()
@@ -317,6 +329,57 @@ it('behält eine neue Eingabe während der Prüfung bei und versendet keine alte
   await send()
   expect(api.native.start).not.toHaveBeenCalled()
   expect(draft.text).toBe('Neu')
+  view.unmount()
+})
+
+it('meldet den entfernten Arbeitsstand nach der Markdown-Prüfung (122)', async () => {
+  const { api, prepare, chat, draft, contextId, attached, contexts, detach } = await setupWithContext()
+  await prepare()
+  const { view, send } = await chat()
+  await view.get('textarea').setValue('Eigene Prüfanfrage')
+  draft.options!.profile = 'approval'
+  expect(contexts.attachedFor(sessionId)).toEqual({ id: contextId, ...attached })
+  api.preview.reviewCurrent.mockImplementationOnce(async () => {
+    await detach()
+    return true
+  })
+
+  await send()
+  expect(contexts.attachedFor(sessionId)).toBeUndefined()
+  expect(api.native.start).not.toHaveBeenCalled()
+  expect(draft).toMatchObject({
+    text: 'Eigene Prüfanfrage',
+    options: { profile: 'approval' },
+    review: { state: 'ready' }
+  })
+  const notice = view.get('[role="alert"].notice').text()
+  expect(notice).toContain('Der Arbeitsstand hat sich geändert. Prüfe den Kontext und sende erneut.')
+  expect(notice).not.toContain('Session ist gerade belegt')
+  view.unmount()
+})
+
+it('verlangt nach abgewiesenem Entfernen während der Prüfung einen neuen Klick (122)', async () => {
+  const { api, prepare, chat, draft, contextId, attached, contexts } = await setupWithContext()
+  await prepare()
+  const { view, send } = await chat()
+  api.workContexts.detachSession.mockRejectedValueOnce(new Error('unterbrochen'))
+  api.preview.reviewCurrent.mockImplementationOnce(async () => {
+    await contexts.detach(sessionId)
+    return true
+  })
+
+  await send()
+  expect(api.workContexts.detachSession).toHaveBeenCalledExactlyOnceWith({ session: sessionId })
+  expect(contexts.attachedFor(sessionId)).toEqual({ id: contextId, ...attached })
+  expect(api.native.start).not.toHaveBeenCalled()
+  expect(draft).toMatchObject({ text: prompt, review: { state: 'ready' } })
+  expect(draft.review?.commandId).toBeUndefined()
+  expect(view.get('[role="alert"].notice').text()).toContain('Prüfe den Kontext und sende erneut.')
+
+  await send()
+  expect(api.native.start).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ prompt, workContext: { id: contextId, ...attached } })
+  )
   view.unmount()
 })
 

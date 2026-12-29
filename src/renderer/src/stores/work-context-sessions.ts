@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { shallowReactive, shallowRef } from 'vue'
 import type { NativeDraft } from '../../../shared/contract/native'
+import { createSerially } from '../../../shared/util/serially'
 import type { Grant } from '../../../shared/work-contexts/access'
 import { baseContext, baseDigest, baseText, emptyBase } from '../../../shared/work-contexts/base-context'
 import {
@@ -34,7 +35,6 @@ export interface Preview {
 interface LinkRequest {
   id: string
   sent: boolean
-  linked: boolean
   finish?: (read: boolean) => void
 }
 
@@ -67,6 +67,24 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
   const choices = shallowReactive(new Map<string, { ids: string[]; reason: SuggestionReason }>())
   /** Bis das Fenster die Verknüpfung wieder gelesen hat, steht die Wahl noch aus. */
   const linking = shallowReactive(new Map<string, LinkRequest>())
+  /** Bestätigt geschrieben, aber noch nicht samt Vorschau gelesen. Auch nach Ablauf der Frist
+   * kann das Ziel gelöscht oder mit „Ohne Kontext“ gelöst werden. Ein Anhang folgt daraus nicht. */
+  const unread = shallowReactive(new Map<string, string>())
+  /** Die nächste Wahl kann diese ersetzen, aber erst nach der Schreibantwort. Die Liste hält nichts auf. */
+  const serially = createSerially()
+  /** Schon der Auftrag zum Lösen oder Wechseln macht einen früheren Sendeklick ungültig.
+   * Die Marke gilt je Chat und enthält weder den Stand noch seinen Anhang. */
+  const changes = new Map<string, symbol>()
+  const writing = shallowReactive(new Map<string, Promise<unknown>>())
+  async function writeTarget<T>(session: string, write: () => Promise<T>) {
+    const saved = serially(session, write)
+    writing.set(session, saved)
+    try {
+      return await saved
+    } finally {
+      if (writing.get(session) === saved) writing.delete(session)
+    }
+  }
   /** Sessions, deren Auftrag mit Kontext gerade unterwegs ist: kein zweiter mit demselben Anhang. */
   const sending = shallowReactive(new Set<string>())
   const safe = async <T>(reply: Promise<T>): Promise<T | { reason: 'storage' }> =>
@@ -144,11 +162,12 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     const lost = new Set(
       links.value.filter((link) => link.contextId === id && link.role === 'target').map((x) => x.session)
     )
-    for (const [session, request] of linking) {
-      if (request.id !== id) continue
-      if (request.linked) lost.add(session)
-      request.finish?.(false)
+    for (const [session, target] of unread) {
+      if (target !== id) continue
+      lost.add(session)
+      unread.delete(session)
     }
+    for (const request of linking.values()) if (request.id === id) request.finish?.(false)
     if (lost.size) {
       const missing = [...lost].filter(
         (session) =>
@@ -177,6 +196,7 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
       uses.value = state?.uses.filter((use) => !gone.has(use.contextId)) ?? []
       // Im bestätigenden Fenster kann die Löschung schon bekannt sein, bevor die neue Liste kommt.
       if (state) {
+        for (const [session, id] of unread) if (targetOf(session)?.contextId !== id) unread.delete(session)
         const reported = state.deleted ?? []
         const kept = deleted.value.filter(
           (ref) =>
@@ -201,6 +221,9 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
   /** Die Vorschau eines anderen Ziels darf die Bestätigung weder aufhalten noch auslösen. */
   function confirmLinks() {
     if (pendingList) return
+    for (const [session, id] of unread) {
+      if (targetOf(session)?.contextId === id && !reading.has(id)) unread.delete(session)
+    }
     for (const [session, request] of linking) {
       const selected = targetOf(session)?.contextId === request.id
       if (!selected || !reading.has(request.id)) request.finish?.(selected)
@@ -208,7 +231,8 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
   }
   function relation(link: SessionLink): Relation {
     const shown = previews.get(link.contextId) ?? undefined
-    const attachable = shown && { revision: shown.revision, digest: shown.digest }
+    const confirmed = unread.get(link.session) !== link.contextId
+    const attachable = shown && confirmed ? { revision: shown.revision, digest: shown.digest } : undefined
     return relationOf(link, uses.value, { attachable, revoked: revokedFor(link.session, shown?.grants ?? []) })
   }
   function composer(session: string): Composer {
@@ -229,29 +253,43 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
   }
   /** Offene Wahl, geänderter oder widerrufener Anhang: kein ungeprüfter Versand. */
   function blocks(session: string): boolean {
-    if (linking.has(session)) return true
+    if (linking.has(session) || writing.has(session)) return true
     const shown = composer(session)
     // Ein gelöschtes Schreibziel verlangt eine Entscheidung wie im Clickdummy: ohne Kontext weiter.
     if (shown.kind === 'choice' || shown.kind === 'removed') return true
     return shown.kind === 'link' && !!shown.link.attached && shown.relation.kind !== 'attached'
   }
 
-  async function settle(reply: Promise<{ value: true } | { reason: string }>) {
-    const done = await safe(reply)
-    await load()
-    return 'value' in done
-  }
-  /** Eine Meldung kann das Nachlesen überholen. Es zählt die jüngste übernommene Liste samt Vorschauen. */
+  /** Eine jüngere Liste übernimmt die Bestätigung, ohne die Frist der Wahl zu verlängern. */
   function checkList(request: LinkRequest) {
     return new Promise<boolean>((resolve) => {
-      request.finish = resolve
+      const timer = setTimeout(() => finish(false), LIST_WAIT_MS)
+      function finish(read: boolean) {
+        clearTimeout(timer)
+        resolve(read)
+      }
+      request.finish = finish
       void load()
     })
   }
+  /** Nach dem Wechsel oder Lösen darf auch ein Klick, der noch auf eine Datei
+   * wartet, das alte Ziel nicht mehr verwenden. Der Startort bleibt erhalten. */
+  function targetWritten(session: string, id?: string) {
+    nextList()
+    pendingList = true
+    if (id === undefined) unread.delete(session)
+    else unread.set(session, id)
+    links.value = links.value.map((link) =>
+      link.session === session && link.role === 'target' ? { ...link, role: 'none', attached: undefined } : link
+    )
+  }
+  /** Hier gestartet ist nur, was eine Session als erste Verknüpfung bekommt (S-30). */
+  const fresh = (session: string) => !unread.has(session) && !links.value.some((link) => link.session === session)
   /** Macht den Stand zum Schreibziel, mit Anhang, wenn sein Grundkontext etwas enthält. */
   async function attach(session: string, id: string, origin: boolean, mode: 'choice' | 'suggestion' = 'choice') {
+    changes.set(session, Symbol())
     const valid = contexts.stillPresent(id)
-    const request: LinkRequest = { id, sent: false, linked: false }
+    const request: LinkRequest = { id, sent: false }
     linking.get(session)?.finish?.(false)
     linking.set(session, request)
     const current = () => valid() && linking.get(session) === request
@@ -259,15 +297,21 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
       const shown = await latestPreview(id)
       if (!current() || (shown === undefined && mode !== 'suggestion')) return false
       const attached = shown ? { revision: shown.revision, digest: shown.digest } : undefined
-      const input = { contextId: id, session, origin, ...(attached && { attached }) }
-      request.sent = true
-      request.linked = 'value' in (await safe(api.workContexts.attachSession(input)))
+      const linked = await writeTarget(session, async () => {
+        if (!current()) return false
+        // Während der Vorschau kann die vorherige Wahl bereits zum Startort geworden sein.
+        const input = { contextId: id, session, origin: origin && fresh(session), ...(attached && { attached }) }
+        request.sent = true
+        const saved = 'value' in (await safe(api.workContexts.attachSession(input)))
+        if (saved && valid()) targetWritten(session, id)
+        return saved
+      })
       if (!current()) {
         void load()
         return false
       }
       const read = await checkList(request)
-      if (!read || !request.linked || !current() || targetOf(session)?.contextId !== id) return false
+      if (!read || !linked || !current() || targetOf(session)?.contextId !== id) return false
       choices.delete(session)
       return true
     } finally {
@@ -280,8 +324,6 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     if (suggestion.kind === 'tie') choices.set(session, { ids: suggestion.ids, reason: suggestion.reason })
     return true
   }
-  /** Hier gestartet ist nur, was eine Session als erste Verknüpfung bekommt (S-30). */
-  const fresh = (session: string) => !links.value.some((link) => link.session === session)
   const choose = (session: string, id: string) => attach(session, id, fresh(session))
   /** Zwischen Wahl und angezeigtem Chat kann eine Meldung die Rechte erneut abfragen.
    * Bleibt die Antwort aus, verweigert chosenTarget den Start mit dem alten Anhang. */
@@ -301,13 +343,27 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
   /** PR-Auftrag und Übergabe gehören nur zu genau dieser Zuordnung und diesem Anhang.
    * Solange die jüngste Liste aussteht, kann das angezeigte Ziel schon überholt sein (122). */
   function chosenTarget(session: string, id: string) {
+    const same = matchingTarget(session, id)
+    if (same) return () => !pendingList && same()
+  }
+  /** Ein Klick im offenen Chat bestätigt den dort sichtbaren Anhang. Die ausstehende
+   * Wahl in einer anderen Session hält diesen Chat nicht auf. */
+  function confirmAttachment(session: string) {
+    const change = changes.get(session)
+    const target = targetOf(session)?.contextId
+    const attached = attachedFor(session)
+    const same = attached
+      ? matchingTarget(session, attached.id)
+      : () => !blocks(session) && targetOf(session)?.contextId === target && !attachedFor(session)
+    return () => change === changes.get(session) && same?.() === true
+  }
+  function matchingTarget(session: string, id: string) {
     const chosen = targetOf(session)
     if (!chosen || chosen.contextId !== id || blocks(session)) return undefined
     const present = contexts.stillPresent(id)
     return () => {
       const current = targetOf(session)
       return (
-        !pendingList &&
         !reading.has(id) &&
         present() &&
         !sending.has(session) &&
@@ -325,12 +381,20 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
   const retarget = (session: string, id: string) => attach(session, id, false)
   /** „Ohne Kontext“ oder Anhang entfernen: Startort bleibt, nichts wird belegt. */
   async function detach(session: string) {
+    changes.set(session, Symbol())
     const pending = linking.get(session)
     pending?.finish?.(false)
     linking.delete(session)
     choices.delete(session)
-    if (!pending?.sent && !targetOf(session) && composer(session).kind !== 'removed') return true
-    return settle(api.workContexts.detachSession({ session }))
+    const done = await writeTarget(session, async () => {
+      if (!pending?.sent && !unread.has(session) && !targetOf(session) && composer(session).kind !== 'removed') return
+      const reply = await safe(api.workContexts.detachSession({ session }))
+      if ('value' in reply) targetWritten(session)
+      return reply
+    })
+    if (!done) return true
+    await load()
+    return 'value' in done
   }
   /** Nach einer Änderung die heutige Fassung neu anhängen; gesendet wird erst mit dem nächsten Auftrag. */
   async function recheck(session: string) {
@@ -384,6 +448,7 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     retarget,
     choose,
     chosenTarget,
+    confirmAttachment,
     waitForPreview,
     detach,
     recheck,
