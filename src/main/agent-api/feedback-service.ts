@@ -179,19 +179,24 @@ export function createFeedbackService({ store, github, text }: Parts) {
     ref: FeedbackRef,
     post: FeedbackPost,
     valid: () => boolean,
-    signal?: AbortSignal
+    check: ReturnType<typeof inputs.accountCheck>
   ): Promise<Outcome> {
     let saved: Reply<FeedbackDraft> | undefined
     const before = (at: number) => {
       if (saved || !valid()) return false
       saved = record(ref, post, at)
-      return 'value' in saved
+      if ('reason' in saved) return false
+      // Ab jetzt gehört der Versand zum gesicherten Versuch, auch wenn der Dialog schließt.
+      check.finish?.()
+      return true
     }
     let reply
     try {
-      reply = await github.create(post, before, signal)
+      reply = await github.create(post, before, check.signal)
     } catch {
       reply = { reason: 'unclear' } as const
+    } finally {
+      check.finish?.()
     }
     if (!saved) {
       if (!valid()) return { reason: 'expired' }
@@ -203,7 +208,7 @@ export function createFeedbackService({ store, github, text }: Parts) {
       const { value: issue, postedBy } = reply
       return published(attempt, { issue, ...(postedBy && { postedBy }) })
     }
-    if (reply.reason === 'unclear' || signal?.aborted) return { reason: 'unclear' }
+    if (reply.reason === 'unclear' || check.signal?.aborted) return { reason: 'unclear' }
     const restored = drafts.transition(attempt, { kind: 'draft' })
     return 'reason' in restored ? restored : reply
   }
@@ -230,7 +235,7 @@ export function createFeedbackService({ store, github, text }: Parts) {
     active.add(preview.id)
     sending++
     try {
-      return await send(preview, post, valid, signal)
+      return await send(preview, post, valid, inputs.accountCheck(window, signal))
     } finally {
       sending--
       if (previews.get(window) === request) previews.delete(window)

@@ -36,10 +36,33 @@ function writes(save: Save) {
 }
 
 export function createFeedbackInputs(save: Save) {
-  type Editor = { registration: number; leaving: () => boolean; write: ReturnType<typeof writes> }
+  type Editor = {
+    registration: number
+    leaving: () => boolean
+    write: ReturnType<typeof writes>
+    checks: Set<AbortController>
+  }
   const editors = new Map<ConnectionId, Editor>()
+  function forget(window: ConnectionId) {
+    const editor = editors.get(window)
+    if (!editor) return
+    editors.delete(window)
+    for (const check of editor.checks) check.abort()
+  }
   function begin(window: ConnectionId, registration: number, leaving: () => boolean) {
-    editors.set(window, { registration, leaving, write: writes(save) })
+    forget(window)
+    editors.set(window, { registration, leaving, write: writes(save), checks: new Set() })
+  }
+  /** Bis zur Freigabe des POST beendet ein Dialogwechsel auch die laufende Kontoabfrage. */
+  function accountCheck(window: ConnectionId, signal?: AbortSignal) {
+    const editor = editors.get(window)
+    if (!editor) return { signal }
+    const check = new AbortController()
+    editor.checks.add(check)
+    return {
+      signal: signal ? AbortSignal.any([signal, check.signal]) : check.signal,
+      finish: () => editor.checks.delete(check)
+    }
   }
   function has(window: ConnectionId, registration: number) {
     return editors.get(window)?.registration === registration
@@ -50,5 +73,5 @@ export function createFeedbackInputs(save: Save) {
     return current.write(input)
   }
   const leaving = (window: ConnectionId) => editors.get(window)?.leaving() ?? false
-  return { begin, has, record, leaving, forget: (window: ConnectionId) => editors.delete(window) }
+  return { begin, has, record, leaving, forget, accountCheck }
 }
