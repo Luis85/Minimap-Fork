@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-docs-konzepte-sammel-77205f9"
 title: "Konzepte aus zehn Pull Requests in Ideation und Design sammeln"
 stage: "in-review"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-29T09:22:26.576Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "docs/konzepte-sammel"
 base: "main"
 worktree: ".claude/worktrees/feature-integration-manager"
 created_at: "2026-12-29T09:22:26.576Z"
-updated_at: "2026-12-29T09:22:26.576Z"
-github: null
+updated_at: "2026-12-29T09:32:22.961Z"
+github:
+  number: 412
+  url: "https://github.com/MichaelKayos/Minimap/pull/412"
+  node_id: "PR_kwDOWAAyNc8AAAABbJw7pQ"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-review"
+  milestone: null
+  head_sha: "0b5d903d008a781d993fca44135d67ce9f40f3f6"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 15
+    failing_names: []
+  additions: 7203
+  deletions: 29
+  changed_files: 77
+  commits: 31
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-29T09:32:18Z"
+  updated_at: "2026-12-29T09:32:22Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-29T09:32:22.961Z"
 ---
 
 # Konzepte aus zehn Pull Requests in Ideation und Design sammeln
 
-`pr-docs-konzepte-sammel-77205f9` · noch nicht auf GitHub · Stufe: in-review
+`pr-docs-konzepte-sammel-77205f9` · [#412](https://github.com/MichaelKayos/Minimap/pull/412) · Stufe: in-review
 
 ## Worum es geht
 
@@ -70,5 +108,9 @@ Keine eigenen. Neu im Backlog sind `mehrere-konten/25` bis `30` (#392) und `stud
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-docs-konzepte-sammel-77205f9 -->
 
 ## Kommentare
