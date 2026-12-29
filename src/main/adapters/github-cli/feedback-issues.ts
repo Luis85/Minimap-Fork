@@ -1,7 +1,14 @@
 /** Prüft Issue-Links und sucht nach der bestätigten Rückmeldung auch unter geschlossenen Issues. */
 import { isDeepStrictEqual } from 'node:util'
 import * as v from 'valibot'
-import { FEEDBACK_REPOSITORY, feedbackIssue, type FeedbackIssue, type FeedbackPost } from '../../../shared/feedback'
+import {
+  FEEDBACK_REPOSITORY,
+  feedbackIssue,
+  validFeedbackTime,
+  type FeedbackCandidate,
+  type FeedbackIssue,
+  type FeedbackPost
+} from '../../../shared/feedback'
 import { sameText } from '../../../shared/pr-remote'
 import type { FeedbackFailure, FeedbackReply, FeedbackSearch } from '../../ports/feedback-github'
 import { issuesPath } from './feedback-process'
@@ -88,7 +95,7 @@ async function scan(
   }
 }
 
-type History = { entries: Entry[]; complete: boolean }
+type History = { entries: Entry[]; complete: boolean; minimum: number }
 
 // Bei kleinerer Seitengröße kann hinter dem ersten älteren Issue ein anderer Rest stehen.
 // Alles davor und die Grenze selbst müssen auch mit abgebrochenen Durchgängen übereinstimmen.
@@ -96,6 +103,11 @@ function consistent(history: History, entries: Entry[], complete: boolean, attem
   const cutoff = entries.findIndex((item) => item.createdAt < attemptedAt)
   const current = cutoff < 0 ? entries : entries.slice(0, cutoff + 1)
   const previous = history.entries
+  // Auch eine zu große Seite belegt mindestens einen weiteren Eintrag. Keiner der
+  // beiden vollständigen Durchgänge darf schon vor diesem Eintrag zu Ende sein.
+  if (!complete) history.minimum = Math.max(history.minimum, current.length + 1)
+  if (complete && current.length < history.minimum) return false
+  if (history.complete && previous.length < history.minimum) return false
   const common = Math.min(previous.length, current.length)
   if (!isDeepStrictEqual(previous.slice(0, common), current.slice(0, common))) return false
   if (history.complete && current.length > common) return false
@@ -106,15 +118,15 @@ function consistent(history: History, entries: Entry[], complete: boolean, attem
 }
 
 function result(entries: Entry[], { post, attemptedAt }: Search): FeedbackSearch {
-  const candidates: FeedbackIssue[] = []
+  const candidates: FeedbackCandidate[] = []
   let match: FeedbackIssue | null = null
   for (const { link, authorId, exact, createdAt } of entries) {
     if (!link || createdAt < attemptedAt) continue
     // Ein Kontowechsel kann denselben Text unter fremdem Namen veröffentlichen.
     // Am eigenen Issue könnten Titel und Text inzwischen bearbeitet sein.
     const own = authorId === post.author.id
-    if (own || exact) candidates.push(link)
-    if (own && exact && createdAt > attemptedAt) match = link
+    if (own || exact) candidates.push({ ...link, own })
+    if (own && exact && attemptedAt > 0 && createdAt > attemptedAt) match = link
   }
   if (!candidates.length) return { value: null }
   if (candidates.length === 1 && match) return { value: match }
@@ -140,10 +152,15 @@ async function verify(search: Search, size: number, history: History): Promise<F
  * In derselben Sekunde kann ein Issue schon vor dem Versuch entstanden sein.
  * Erst zwei vollständige Durchgänge mit gleicher Nummernfolge und gleichem Befund zählen.
  */
-export async function findIssue(post: FeedbackPost, read: Read, attemptedAt: number): Promise<FeedbackSearch> {
-  if (!Number.isSafeInteger(attemptedAt) || attemptedAt % 1000 !== 0) return { reason: 'unavailable' }
-  const search = { post, read, attemptedAt }
-  const history: History = { entries: [], complete: false }
+export async function findIssue(
+  post: FeedbackPost,
+  read: Read,
+  attemptedAt: number | undefined
+): Promise<FeedbackSearch> {
+  if (attemptedAt !== undefined && !validFeedbackTime(attemptedAt)) return { reason: 'unavailable' }
+  // Beim Lesen alter Profile fehlt der Beginn. Dann vollständig suchen und nur Links anbieten.
+  const search = { post, read, attemptedAt: attemptedAt ?? 0 }
+  const history: History = { entries: [], complete: false, minimum: 0 }
   for (const size of [20, 10, 5, 2, 1]) {
     const checked = await verify(search, size, history)
     if (checked) return checked

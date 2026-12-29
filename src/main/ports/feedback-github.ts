@@ -1,5 +1,5 @@
 /** Der einzige externe Weg für Rückmeldungen. Der Aufrufer kann kein Ziel angeben (release/08). */
-import type { FeedbackAccount, FeedbackIssue, FeedbackPost } from '../../shared/feedback'
+import type { FeedbackAccount, FeedbackCandidate, FeedbackIssue, FeedbackPost } from '../../shared/feedback'
 
 export type FeedbackFailure =
   | 'gh-missing'
@@ -13,13 +13,18 @@ export type FeedbackFailure =
 
 export type FeedbackReply<T> = { value: T } | { reason: FeedbackFailure }
 
+type Candidates = { reason: 'ambiguous'; candidates: FeedbackCandidate[] }
+export type FeedbackSearch = FeedbackReply<FeedbackIssue | null> | Candidates
+/** Der Zeitpunkt vor Beginn der Suche belegt frühestens den Ablauf der Wartezeit. */
+export type FeedbackChecked = FeedbackReply<FeedbackIssue> | ((Candidates | { value: null }) & { checkedAt?: number })
+
 /** Das Issue besteht auch dann, wenn GitHub nach einem späten Kontowechsel einen anderen Autor nennt. */
 type FeedbackCreated = { value: FeedbackIssue; postedBy?: FeedbackAccount } | { reason: FeedbackFailure | 'unclear' }
 
 export interface FeedbackGitHub {
   account(signal?: AbortSignal): Promise<FeedbackReply<FeedbackAccount>>
-  /** Vor dem Schreiben das Konto erneut prüfen. Bei offenem Ausgang darf nur noch gesucht werden. */
-  create(post: FeedbackPost, signal?: AbortSignal): Promise<FeedbackCreated>
+  /** Erst Konto und Zeit prüfen, dann synchron den Versuch festhalten. Nur bei Erfolg darf der POST starten. */
+  create(post: FeedbackPost, record: (at: number) => boolean, signal?: AbortSignal): Promise<FeedbackCreated>
   /** Nur eine vollständige Suche ohne Treffer liefert `null`. Ein Fehler erlaubt keine Wiederholung. */
-  find(post: FeedbackPost, signal?: AbortSignal): Promise<FeedbackReply<FeedbackIssue | null>>
+  find(post: FeedbackPost, attemptedAt: number | undefined, signal?: AbortSignal): Promise<FeedbackChecked>
 }

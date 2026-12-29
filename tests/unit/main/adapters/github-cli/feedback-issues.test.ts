@@ -12,6 +12,7 @@ const post = { title: 'Rückmeldung', body: 'Erste\nzweite Zeile', author }
 const url = (number: number) => `https://github.com/MichaelKayos/Minimap/issues/${number}`
 const pullUrl = (number: number) => `https://github.com/MichaelKayos/Minimap/pull/${number}`
 const link = (number: number) => ({ number, url: url(number) })
+const candidate = (number: number, own = true) => ({ ...link(number), own })
 const issue = (number: number, created_at = after) => ({
   number,
   created_at,
@@ -84,14 +85,17 @@ it('meldet nach einem Kontowechsel den exakten Treffer unter fremder Autor-ID al
     const query = new URL(path, 'https://api.github.com/').searchParams
     return { value: query.get('creator') === author.login || query.get('page') !== '1' ? [] : [foreign] }
   })
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ reason: 'ambiguous', candidates: [link(1)] })
+  expect(await findIssue(post, read, attemptedAt)).toEqual({ reason: 'ambiguous', candidates: [candidate(1, false)] })
   expect(read.mock.calls).toEqual(pageCalls(1, 2, 1, 2))
 })
 
 it('sperrt einen exakten Treffer unter fremder Autor-ID auch neben einem Treffer des erwarteten Kontos', async () => {
   const foreign = { ...issue(1), user: { ...author, id: 17 } }
   const read = readShortScans([foreign, issue(2)])
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ reason: 'ambiguous', candidates: [link(1), link(2)] })
+  expect(await findIssue(post, read, attemptedAt)).toEqual({
+    reason: 'ambiguous',
+    candidates: [candidate(1, false), candidate(2)]
+  })
 })
 
 it('bestätigt ein geschlossenes Issue auf der nächsten Seite nach einem zweiten vollständigen Durchgang', async () => {
@@ -151,7 +155,7 @@ it.each([
       .mockResolvedValueOnce({ value: [...others.slice(0, 19), issue(20)] })
       .mockResolvedValueOnce(last)
       .mockResolvedValueOnce(empty)
-    expect(await findIssue(post, read, attemptedAt)).toEqual({ reason, candidates: [link(20), link(21)] })
+    expect(await findIssue(post, read, attemptedAt)).toEqual({ reason, candidates: [candidate(20), candidate(21)] })
   } else expect(await findIssue(post, read, attemptedAt)).toEqual({ reason })
 })
 
@@ -237,13 +241,16 @@ it.each([
   { created_at: during }
 ])('sperrt bei möglicher Bearbeitung oder derselben Sekunde und nennt nur den Link (Fall %#)', async (change) => {
   const read = readShortScans([{ ...issue(12), ...change }])
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ reason: 'ambiguous', candidates: [link(12)] })
+  expect(await findIssue(post, read, attemptedAt)).toEqual({ reason: 'ambiguous', candidates: [candidate(12)] })
   expect(read.mock.calls).toEqual(pageCalls(1, 2, 1, 2))
 })
 
 it('lässt neben dem exakten Treffer ein weiteres Issue desselben Kontos offen', async () => {
   const read = readShortScans([issue(13), different(12), { ...issue(11, during), title: 'Andere Idee' }])
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ reason: 'ambiguous', candidates: [link(13), link(11)] })
+  expect(await findIssue(post, read, attemptedAt)).toEqual({
+    reason: 'ambiguous',
+    candidates: [candidate(13), candidate(11)]
+  })
 })
 
 it('zählt ein älteres wortgleiches Issue nicht und beendet beide Durchgänge an der Zeitgrenze', async () => {
@@ -283,6 +290,7 @@ it.each([NaN, Infinity, attemptedAt + 1, -1000, 0, 8_640_000_000_001_000])(
   async (timestamp) => {
     const read = readShortScans([different(1)])
     expect(await findIssue(post, read, timestamp)).toEqual({ reason: 'unavailable' })
+    expect(read).not.toHaveBeenCalled()
   }
 )
 
@@ -430,4 +438,30 @@ it('erkennt beim Verkleinern ein nachträglich hinzugekommenes Issue', async () 
     .mockResolvedValueOnce({ value: [different(3)] })
     .mockResolvedValueOnce(empty)
   expect(await findIssue(post, read, attemptedAt)).toEqual({ reason: 'unavailable' })
+})
+
+it('sucht bei alten Versuchen ohne Zeit vollständig und ordnet nie selbst zu', async () => {
+  const read = readShortScans([issue(2, before)])
+  expect(await findIssue(post, read, undefined)).toEqual({ reason: 'ambiguous', candidates: [candidate(2)] })
+  expect(read.mock.calls).toEqual(pageCalls(1, 2, 1, 2))
+})
+
+it('lässt die Suche auch bei einer stabilen großen Seite ohne passenden Treffer zu', async () => {
+  const rows = others.slice(0, 9).map((row) => ({ ...row, body: '🙂'.repeat(60_000) }))
+  const read = vi.fn(async (path: string) => {
+    const [size, page] = pageOf(path)
+    const value = rows.slice((page - 1) * size, page * size)
+    return Buffer.byteLength(JSON.stringify(value)) > 2 * 1024 * 1024 ? tooLarge : { value }
+  })
+  expect(await findIssue(post, read, attemptedAt)).toEqual({ value: null })
+  expect(read.mock.calls.map(([path]) => pageOf(path))).toEqual([
+    [20, 1],
+    [10, 1],
+    [5, 1],
+    [5, 2],
+    [5, 3],
+    [5, 1],
+    [5, 2],
+    [5, 3]
+  ])
 })

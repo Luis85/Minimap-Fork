@@ -23,6 +23,13 @@ export type FeedbackIssue = v.InferOutput<typeof feedbackIssue>
 const feedbackPost = v.strictObject({ author: feedbackAccount, title: v.string(), body: v.string() })
 export type FeedbackPost = v.InferOutput<typeof feedbackPost>
 
+/** Beim Sichern gilt die Grenze je Feld. Für ein Issue zählt der ganze Text samt Überschriften und Zusätzen. */
+export const FEEDBACK_LIMITS = { title: 256, description: 65_536, steps: 65_536 } as const
+
+export function feedbackTooLong({ title, body }: Pick<FeedbackPost, 'title' | 'body'>): boolean {
+  return title.length > FEEDBACK_LIMITS.title || body.length > FEEDBACK_LIMITS.description
+}
+
 export const feedbackId = v.pipe(v.string(), v.uuid())
 const feedbackRef = v.strictObject({ id: feedbackId, revision: positive })
 export type FeedbackRef = v.InferOutput<typeof feedbackRef>
@@ -43,9 +50,16 @@ export const feedbackEdit = v.strictObject({ ref: v.optional(feedbackRef), field
 export type FeedbackEdit = v.InferOutput<typeof feedbackEdit>
 
 const updatedAt = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(8_640_000_000_000_000))
+/** Der Date-Kopf von GitHub liefert ganze Sekunden. Die Rechneruhr belegt keinen Versand. */
+export function validFeedbackTime(time: number): boolean {
+  return Number.isSafeInteger(time) && time > 0 && time <= 8_640_000_000_000_000 && time % 1000 === 0
+}
+
+const attemptedAt = v.pipe(v.number(), v.check(validFeedbackTime))
 const status = v.variant('kind', [
   v.strictObject({ kind: v.literal('draft') }),
-  v.strictObject({ kind: v.literal('unclear'), post: feedbackPost }),
+  // Ältere offene Versuche besitzen keine belegte Zeit. Sie brauchen eine Entscheidung im Fenster.
+  v.strictObject({ kind: v.literal('unclear'), post: feedbackPost, attemptedAt: v.exactOptional(attemptedAt) }),
   v.strictObject({
     kind: v.literal('published'),
     post: feedbackPost,
@@ -55,6 +69,16 @@ const status = v.variant('kind', [
 ])
 export const feedbackDraft = v.strictObject({ ...feedbackRef.entries, updatedAt, fields: feedbackFields, status })
 export type FeedbackDraft = v.InferOutput<typeof feedbackDraft>
+
+/** Nur bei bestätigter Konto-ID darf das Fenster diesen Link zur Zuordnung anbieten. */
+export type FeedbackCandidate = FeedbackIssue & { own: boolean }
+export type FeedbackReview = {
+  token: string
+  candidates: FeedbackCandidate[]
+  canRelease: boolean
+  timeUnknown: boolean
+}
+export type FeedbackDecision = { token: string } & ({ kind: 'mine'; number: number } | { kind: 'none' })
 
 type Status = FeedbackDraft['status']
 export type FeedbackTransition =
