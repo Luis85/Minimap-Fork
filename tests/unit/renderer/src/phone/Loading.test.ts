@@ -83,6 +83,9 @@ it('nennt GitHub als Quelle der Prüfungen und behält die Zeile, wenn sie da si
   await settle(3_000)
   expect(line()).toBe('Aktualisiert')
   expect(page.text()).toContain('Lint')
+  // Nach einer Weile stimmte das Wort nicht mehr; die Zeile bleibt.
+  await settle(61_000)
+  expect(line()).toBe('')
 })
 
 it('zeigt gemerkte Prüfungen mit ihrem Alter, während Neues unterwegs ist oder ausfällt', async () => {

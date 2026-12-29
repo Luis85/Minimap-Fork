@@ -20,7 +20,7 @@ function useReading<T extends object>(
   gone?: () => void
 ) {
   const { send, paired } = useConnection()
-  const { value, take } = useRecent<T>(...of)
+  const { value, take, forget } = useRecent<T>(...of)
   /** Der letzte Versuch brachte nichts; Gelesenes bleibt stehen. */
   const failed = ref(false)
   const left = new AbortController()
@@ -39,7 +39,10 @@ function useReading<T extends object>(
       take(read as T, !('draft' in read))
     }
   )
-  const { missing, found } = useSureGone(() => gone?.(), refresh)
+  const { missing, found } = useSureGone(() => {
+    forget()
+    gone?.()
+  }, refresh)
   onScopeDispose(() => left.abort())
   return { value, failed, refresh }
 }

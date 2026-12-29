@@ -17,7 +17,7 @@ const QUIET_MS = 15_000
 export function useInboxChat(id: string, on: { gone(): void; changed(): void }) {
   const { send, paired } = useConnection()
   const { act, acting } = useInboxOrder()
-  const { value: chat, fresh, take } = useRecent<RemoteInboxChat>('inbox', id)
+  const { value: chat, fresh, take, forget } = useRecent<RemoteInboxChat>('inbox', id)
   /** Der letzte Versuch brachte nichts; Gelesenes bleibt stehen. */
   const failed = ref(false)
   const problem = ref<InboxProblem>()
@@ -38,7 +38,10 @@ export function useInboxChat(id: string, on: { gone(): void; changed(): void }) 
     () => (chat.value?.orders.length ? BUSY_MS : QUIET_MS),
     load
   )
-  const { missing, found } = useSureGone(on.gone, refresh)
+  const { missing, found } = useSureGone(() => {
+    forget()
+    on.gone()
+  }, refresh)
   /** Ob es gelang. Danach steht der neue Stand da, auch wenn es nicht ging. */
   async function move(next: InboxMove): Promise<boolean> {
     problem.value = undefined

@@ -21,7 +21,7 @@ export function useAgent(place: AgentPlace, drafts: Map<string, AgentDraft>, gon
   const { send } = useConnection()
   const key = agentKey(place)
   const { project, id } = place
-  const { value: loaded, fresh, take } = useRecent<RemoteAgent>('agent', key)
+  const { value: loaded, fresh, take, forget } = useRecent<RemoteAgent>('agent', key)
   const failed = ref(false)
   const problem = ref<AgentProblem>()
   const acting = ref(false)
@@ -48,7 +48,10 @@ export function useAgent(place: AgentPlace, drafts: Map<string, AgentDraft>, gon
     found()
     take(read)
   }
-  const { missing, found } = useSureGone(gone, load)
+  const { missing, found } = useSureGone(() => {
+    forget()
+    gone()
+  }, load)
   /** Zurück auf den Stand des Rechners gilt als unverändert. */
   function edit(part: Partial<AgentDraft>): void {
     if (!draft.value) return
