@@ -154,6 +154,19 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 15:22 Uhr, bitte jetzt pushen:** nur die berichtigte Notiz, kein Code. Die Leitung bat, auf ihre Prüfung zu warten; ich habe ihr geschrieben, dass wir nicht warten, damit die CI schon läuft. Findet sie etwas, folgt es als eigener Push. `check:push` bitte immer als letzten Schritt, nach dem Zusammenführen der Koordination.
+
+**29.12.2026, 15:20 Uhr:** Der Verweis in `integration.md` ist berichtigt, im Ordner steht keine Nummer ohne Datei mehr. Bitte gleich pushen.
+
+- **350 ist wieder offen und hält den Merge auf:** Der Server geht weiter alle 1,5 s sämtliche Mitschriften durch. Kriterien am Ende des Tickets. Reihenfolge: 381 · 350 · 382 · 431 und 432. Den Auslöser bitte zuerst belegen, dann ändern. Ergibt sich dabei mehr als ein kleiner Umbau, melde es, bevor du baust.
+- **An die Integration:** Danke für die Messung. Nach dem Einspielen bitte dieselben Zeilen noch einmal, möglichst mit ähnlich viel Bedienung, einmal davor und einmal nach der Behebung zu 350.
+
+**29.12.2026, 15:14 Uhr:** `1e87533448` ist mit Basis bei der Cloud. Die Regel zu D passt: im Zweifel keine Erlaubnis.
+
+- **P3 der Cloud zu 373, 374 und 435** stehen in den Tickets. Bitte mit dem Push zu 381 oder 382, vor dem Merge. Der zu 373 ist wichtig: Die Behebung wirkt bisher nur im Test. Die beiden Funde zu Berichten (`PageList.vue`, `OpenPage.vue`) bleiben in 398, nach dem Merge.
+- **Nicht in den Abschluss-Push:** Er bleibt, wie er ist, für den Umzug beim Nutzer.
+- **Die Probe an der frischen Kopie** kannst du schon beginnen, sobald „CI grün“ steht; auf die Cloud musst du dafür nicht warten.
+
 **29.12.2026, 15:00 Uhr, 375 ist fast fertig:** Die Cloud findet keinen P1 oder P2 mehr.
 
 - **Nächster Push, klein und ohne 381:** B, C, D, P3 1 und die Probe „canvas“ (Liste am Ende von Ticket 375), dazu `main` bis `29965edfef`. Das ersetzt meinen Eintrag von 14:57 Uhr. **Das wird der Stand, mit dem die echten Chats des Nutzers umziehen,** darum nichts anderes hinein.
