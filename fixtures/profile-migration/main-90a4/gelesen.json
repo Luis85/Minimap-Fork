@@ -49,6 +49,7 @@
       "queue": [
         "wartender Auftrag"
       ],
+      "contextUsed": 100,
       "turns": [
         {
           "prompt": "Frage 0 zu Übersicht planen",
@@ -80,6 +81,7 @@
       ],
       "profile": "workspace",
       "parent": "00000000-0000-4000-8000-000000000011",
+      "contextUsed": 100,
       "turns": [
         {
           "prompt": "Frage 0 zu Werkzeug prüfen",
@@ -103,6 +105,7 @@
       ],
       "profile": "workspace",
       "refusals": 1,
+      "contextUsed": 100,
       "turns": [
         {
           "prompt": "Frage 0 zu Im Worktree",
@@ -124,6 +127,7 @@
         "konto-codex",
         "faden-14"
       ],
+      "contextUsed": 100,
       "turns": []
     },
     "00000000-0000-4000-8000-000000000015": {
@@ -137,6 +141,12 @@
         "faden-15"
       ],
       "profile": "full",
+      "archived": true,
+      "ownerOptions": {
+        "model": "opus",
+        "effort": "high",
+        "profile": "approval"
+      },
       "turns": [
         {
           "prompt": "Baue es",
@@ -155,6 +165,11 @@
         "konto-codex",
         "faden-16"
       ],
+      "ownerOptions": {
+        "model": "opus",
+        "effort": "high",
+        "profile": "workspace"
+      },
       "turns": [
         {
           "prompt": "Prüfe",

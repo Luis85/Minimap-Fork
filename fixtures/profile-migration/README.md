@@ -1,11 +1,12 @@
 # Beispielprofile für den Umzug
 
-Zwei erfundene Nutzerdatenordner (`userData`) älterer Fassungen für die Umzugsprobe (release/09, `tests/unit/main/app/profile-migration.platform.test.ts`). Kein Inhalt stammt aus einem echten Profil.
+Drei erfundene Nutzerdatenordner (`userData`) älterer Fassungen für die Umzugsprobe (release/09, `tests/unit/main/app/profile-migration.platform.test.ts`). Kein Inhalt stammt aus einem echten Profil.
 
 | Ordner | Stand | Wie entstanden |
 | --- | --- | --- |
 | `beta-9` | Tag `v0.1.0-beta.9` | Geschrieben mit dem Code dieses Tags |
 | `main-90a4` | Commit `90a470280c`, vor dem Umbau | `beta-9`, vom Zusammenbau dieses Stands umgezogen, dann mit dessen Code ergänzt |
+| `main-efcb` | Commit `efcb07e068`, unmittelbar vor remote-control/375 | `main-90a4`, durch den Zusammenbau dieses Stands gelaufen, dann die Chats mit dessen Code ergänzt |
 
 Je Ausgangsform:
 
@@ -66,3 +67,10 @@ Pfade ab `src/main/` des jeweiligen Stands. „Schreiber“ heißt: Die Datei en
 | `agent-api/` | Schreiber `adapters/app-data/device-file.ts`, `client-token-file.ts`, `adapters/grant-journal/` |
 | `work-contexts.sqlite.json` | Schreiber `adapters/sqlite/work-contexts.ts`, danach als JSON abgelegt |
 | `mcp-endpoint/token`, `minimap-agents/journal-key`, `inbox-stop-*.json` | Form aus `app/mcp-endpoint-parts.ts` und `app/host-parts.ts`; Schreiber `adapters/app-data/inbox-profile.ts` |
+
+### `main-efcb`, zusätzlich
+
+Alle Chats stehen noch zusammen in `native-sessions.json`. Geschrieben hat sie `adapters/app-data/native-history.ts` dieses Stands, samt `native-owner-options.json` und `native-allowed-by.json`: einer mit „Alles erlauben“ von einem Gerät, eine Idee, ein Zweig, dazu gemessene Belegung (`contextUsage` mit `current`).
+
+- `native-sessions-tail.json` passt zur großen Datei: Darin stehen eine neue Runde mit Entwurf, ein neuer Titel und ein ganzer Chat, die es sonst nirgends gibt. Sein `base` ist der Prüfwert, den die ältere Fassung schrieb; unter Windows rechnet `layOut` ihn neu, weil die Ordner darin anders heißen.
+- `ende-passt-nicht/` hat statt dessen ein Ende, auf das schon eine vollständige Sicherung folgte, und in `gelesen.json`, welche Chats die Fassung damit las.

@@ -65,7 +65,8 @@
             "npm test"
           ]
         }
-      ]
+      ],
+      "contextUsed": 100
     },
     "00000000-0000-4000-8000-000000000012": {
       "title": "Werkzeug prüfen",
@@ -88,7 +89,8 @@
             "npm test"
           ]
         }
-      ]
+      ],
+      "contextUsed": 100
     },
     "00000000-0000-4000-8000-000000000013": {
       "title": "Im Worktree",
@@ -111,7 +113,8 @@
             "npm test"
           ]
         }
-      ]
+      ],
+      "contextUsed": 100
     },
     "00000000-0000-4000-8000-000000000014": {
       "title": "Leer",
@@ -123,7 +126,8 @@
         "konto-codex",
         "faden-14"
       ],
-      "turns": []
+      "turns": [],
+      "contextUsed": 100
     }
   },
   "chatAuftraege": {
