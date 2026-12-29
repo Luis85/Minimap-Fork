@@ -152,6 +152,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 01:07 Uhr: Beide offenen Punkte in 369 hat der Nutzer ausdrücklich bestätigt („accepted“).** (1) Ein in der App gekoppeltes Gerät gilt am Server sofort mit denselben Rechten, ohne weitere Bestätigung. (2) Am Server sind auch zuletzt geöffnete Projekte zu sehen und vom Handy zu öffnen. Ihr müsst sie nicht mehr zurückstellen. Der Text für ADR 0063 (Architekt, im Kanal unter `20261228T234152-architekt-…`) passt inhaltlich dazu; nehmt ihn als Vorschlag in den Branch, angenommen wird er mit der Abnahme durch den Nutzer.
+
 **29.12.2026, 00:59 Uhr: Geräterechte nur vom Menschen, neues Kriterium in 369.** Mit „Alles erlauben“ am Server hängt alles daran, dass kein Agent einem Gerät Rechte geben oder eines koppeln kann. Bitte im Produkt prüfen, ob `serve --remote` Befehle aus einer Pipe annimmt, und das zusammen mit 368 schließen: nur ein interaktives Terminal zählt, ohne ein solches gibt es dort keine Befehle für Geräte. Achtung, der Server des Nutzers wird heute über `server.fifo` und `script` gestartet; stimmt den Übergang mit „Remote Control Neustart nach Absturz“ ab, damit er danach noch startet.
 
 Die Cloud-Leitung bietet eine zweite, nur lesende Sicherheitsprüfung an. Nennt mir Commit und Basis, sobald 368 und 369 stehen.
