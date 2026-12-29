@@ -349,6 +349,99 @@ it('gibt am Dienst nur Entwurfsfunktionen ohne freien Wechsel des Versandstands 
   expect(Object.keys(service.drafts).sort()).toEqual(['list', 'read', 'remove', 'save'])
 })
 
+it.each(['vor', 'während'])(
+  'verwendet einen %s der Suche erstellten und dann gelöschten Beleg nicht erneut',
+  async (when) => {
+    const { service, github, consent } = setup()
+    const send = async () => valueOf(await service.publish(first, await consent())).draft
+    const previous = when === 'vor' ? await send() : undefined
+    const b = valueOf(service.drafts.save({ fields }))
+    github.create.mockResolvedValueOnce({ reason: 'unclear' })
+    await service.publish(second, await consent(second, b))
+    const attempt = valueOf(service.drafts.read(b.id))
+    const waiting = deferred<{ value: typeof issue }>()
+    github.find.mockReturnValueOnce(waiting.promise)
+    const pending = service.reconcile(attempt)
+    expect(github.find).toHaveBeenCalledOnce()
+    const a = previous ?? (await send())
+    expect(service.drafts.remove(a)).toEqual({ value: true })
+    waiting.resolve({ value: issue })
+    expect(await pending).toEqual({ reason: 'ambiguous' })
+    expect(service.drafts.read(a.id)).toEqual({ reason: 'feedback-missing' })
+    expect(service.drafts.read(b.id)).toEqual({ value: attempt })
+  }
+)
+
+it('prüft vor der Zuordnung den aktuellen Profilbestand und behält bei einem Lesefehler den offenen Versuch', async () => {
+  const { service, store, github, consent, read } = setup()
+  github.create.mockResolvedValueOnce({ reason: 'unclear' })
+  await service.publish(first, await consent())
+  const attempt = read()
+  github.find.mockImplementationOnce(async () => {
+    vi.spyOn(store, 'read').mockReturnValueOnce({ reason: 'unavailable' })
+    return { value: issue }
+  })
+  expect(await service.reconcile(attempt)).toEqual({ reason: 'feedback-storage' })
+  expect(read()).toEqual(attempt)
+  valueOf(service.drafts.save({ fields }))
+  github.find.mockResolvedValueOnce({ value: issue })
+  const done = valueOf(await service.reconcile(attempt))
+  expect(done.draft.status).toEqual({ kind: 'published', issue, post })
+  expect(github.find).toHaveBeenCalledTimes(2)
+})
+
+it('ordnet einen bereits belegten Link nach Neustart keinem zweiten Entwurf mit gleichem Text zu', async () => {
+  const { service, github, consent, start, read } = setup()
+  const published = valueOf(await service.publish(first, await consent())).draft
+  const other = valueOf(service.drafts.save({ fields }))
+  github.create.mockResolvedValueOnce({ reason: 'unclear' })
+  expect(await service.publish(second, await consent(second, other))).toEqual({ reason: 'unclear' })
+  const again = start()
+  const attempt = valueOf(again.drafts.read(other.id))
+  github.find.mockResolvedValueOnce({ value: issue })
+  expect(await again.reconcile(attempt)).toEqual({ reason: 'ambiguous' })
+  expect(read()).toEqual(published)
+  expect(again.drafts.read(other.id)).toEqual({ value: attempt })
+  expect(github.create).toHaveBeenCalledTimes(2)
+})
+
+it('lässt bei zwei offenen Versuchen und einem einzigen Treffer beide Zuordnungen offen', async () => {
+  const { service, github, consent, start, read } = setup()
+  const other = valueOf(service.drafts.save({ fields }))
+  github.create.mockResolvedValue({ reason: 'unclear' })
+  await service.publish(first, await consent())
+  await service.publish(second, await consent(second, other))
+  const again = start()
+  const a = read()
+  const b = valueOf(again.drafts.read(other.id))
+  const waiting = deferred<{ value: typeof issue }>()
+  github.find.mockReturnValue(waiting.promise)
+  const both = Promise.all([again.reconcile(a), again.reconcile(b)])
+  waiting.resolve({ value: issue })
+  expect(await both).toEqual([{ reason: 'ambiguous' }, { reason: 'ambiguous' }])
+  expect(read()).toEqual(a)
+  expect(again.drafts.read(other.id)).toEqual({ value: b })
+  expect(github.create).toHaveBeenCalledTimes(2)
+})
+
+it('schützt den noch ungesicherten Link auch vor der Zuordnung zu einem anderen Text', async () => {
+  const { service, store, github, consent, read } = setup()
+  github.create.mockImplementationOnce(async () => {
+    vi.spyOn(store, 'change').mockReturnValueOnce('unavailable')
+    return { value: issue }
+  })
+  const sent = valueOf(await service.publish(first, await consent()))
+  expect(sent.unsaved).toEqual({ issue })
+  const other = valueOf(service.drafts.save({ fields: { ...fields, title: 'Neuer Titel' } }))
+  github.create.mockResolvedValueOnce({ reason: 'unclear' })
+  await service.publish(second, await consent(second, other))
+  const attempt = valueOf(service.drafts.read(other.id))
+  github.find.mockResolvedValueOnce({ value: issue })
+  expect(await service.reconcile(attempt)).toEqual({ reason: 'ambiguous' })
+  expect(valueOf(await service.reconcile(read())).draft.status).toEqual({ kind: 'published', issue, post })
+  expect(service.drafts.read(other.id)).toEqual({ value: attempt })
+})
+
 it('verhindert eine Freigabe durch den leeren Suchbefund eines anderen Fensters bei bekanntem Link', async () => {
   const { service, github, store, consent, read } = setup()
   const input = await consent()

@@ -9,6 +9,7 @@ import {
   type FeedbackSummary,
   type FeedbackTransition
 } from '../../shared/feedback'
+import { sameText } from '../../shared/pr-remote'
 import type { FeedbackDraftStore } from '../ports/feedback-drafts'
 
 type Reply<T> = { value: T } | { reason: FeedbackDraftFailure }
@@ -26,6 +27,8 @@ function summary({ id, revision, updatedAt, fields, status }: FeedbackDraft): Fe
 
 /** Ist eine Antwort noch unterwegs, darf kein Fenster den einzigen Beleg für die Suche löschen. */
 export function createFeedbackDrafts(store: FeedbackDraftStore, active: ReadonlySet<string>) {
+  let removed = 0
+
   function list(): Reply<FeedbackSummary[]> {
     const data = store.read()
     if ('reason' in data) return failure(data.reason)
@@ -38,6 +41,26 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
     if ('reason' in data) return failure(data.reason)
     const value = data.value?.drafts.find((row) => row.id === id)
     return value ? { value } : { reason: 'feedback-missing' }
+  }
+
+  /** Ein einziger Treffer auf GitHub kann im Profil zu mehreren Versuchen passen. */
+  function uniqueMatch(ref: FeedbackRef, number: number): Reply<boolean> {
+    const data = store.read()
+    if ('reason' in data) return failure(data.reason)
+    const rows = data.value?.drafts ?? []
+    const current = rows.find((row) => row.id === ref.id)
+    if (!current) return { reason: 'feedback-missing' }
+    if (current.revision !== ref.revision) return { reason: 'feedback-changed' }
+    if (current.status.kind !== 'unclear') return { reason: 'feedback-locked' }
+    const { post } = current.status
+    for (const { id, status } of rows) {
+      if (id === ref.id) continue
+      if (status.kind === 'published' && status.issue.number === number) return { value: false }
+      // Das Konto konnte nach der Vorschau wechseln. Der Name allein trennt zwei Versuche nicht.
+      if (status.kind === 'unclear' && status.post.title === post.title && sameText(status.post.body, post.body))
+        return { value: false }
+    }
+    return { value: true }
   }
 
   function write(apply: (rows: FeedbackDraft[]) => DraftReply): DraftReply {
@@ -96,7 +119,11 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
 
   function remove(ref: FeedbackRef): Reply<true> {
     const result = revise(ref, 'remove')
-    return 'reason' in result ? result : { value: true }
+    if ('reason' in result) return result
+    // Eine laufende Suche darf einen gerade gelöschten Beleg nicht neu zuordnen.
+    // Dazu genügt der Zähler. Gelöschte Texte und Links bleiben nicht im Speicher.
+    if (result.value.status.kind !== 'draft') removed++
+    return { value: true }
   }
 
   /** Der Versand belegt einen Entwurf. Nur ein belegter Entwurf kann einen Ausgang erhalten. */
@@ -106,7 +133,7 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
       return status ? { value: { ...row, status } } : { reason: 'feedback-locked' }
     })
   }
-  return { list, read, save, remove, transition }
+  return { list, read, save, remove, transition, uniqueMatch, removedReceipts: () => removed }
 }
 
 export type FeedbackDrafts = ReturnType<typeof createFeedbackDrafts>
