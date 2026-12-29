@@ -44,6 +44,7 @@ import { codexAgent } from '../adapters/codex/agent'
 import { codexTerminal } from '../adapters/codex/terminal'
 import { agentPrograms } from '../adapters/agent-programs'
 import { electronAppShell } from '../adapters/electron/app-shell'
+import { isPackagedFeedbackApp } from '../adapters/electron/feedback-package'
 import { coreConnectionIpc } from '../adapters/electron/core-connection'
 import { electronHostSpawn, extensionHostIpc } from '../adapters/electron/extension-host-port'
 import { relaunchApp, scheduleAppImageRestart } from '../adapters/electron/relaunch'
@@ -71,6 +72,7 @@ import { createWatchHubs } from '../environment'
 import { azureCliPorts } from '../adapters/azure-cli/ports'
 import { originUrl } from '../adapters/azure-cli/origin'
 import { createGitHubClient } from '../adapters/github-cli'
+import { createFeedbackGitHub } from '../adapters/github-cli/feedback'
 import type { GitHubClient } from '../ports/github-client'
 import { createPersonalGit } from '../adapters/git-cli/personal'
 import { createPullRequestGit } from '../adapters/git-cli/pr-git'
@@ -135,10 +137,15 @@ import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
 /**
  * `platform`: das System, nach dem sich CLI, Dateien von Claude Code und PTY
  * richten. Der E2E-Einstieg gibt einen Ersatz (`tests/fakes/platform.ts`).
+ * Nur der reguläre Desktop-Einstieg fragt nach dem öffentlichen Feedback-Zugang.
  */
-export function hostParts(host: HostPlatform = systemPlatform): AppParts {
+export function hostParts(host: HostPlatform = systemPlatform, start?: 'desktop'): AppParts {
   const platform = withRequiredGit(host)
-  const github = host === systemPlatform ? createGitHubClient() : createGitHubClient(async () => undefined)
+  const client = host === systemPlatform ? createGitHubClient() : createGitHubClient(async () => undefined)
+  const github =
+    start === 'desktop' && host === systemPlatform && isPackagedFeedbackApp() && electronAppShell.canShowWindows()
+      ? { ...client, feedback: createFeedbackGitHub() }
+      : client
   // Das Hauptbündel neben `extension-host.js`: Beim Entwickeln startet Electron damit die MCP-Prozesse (P1-9).
   const mainEntry = join(import.meta.dirname, 'index.js')
   const processList = sharedProcessList(listProcesses)

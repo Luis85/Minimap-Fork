@@ -53,4 +53,4 @@ if (args[0] === 'ecs') {
       (code) => hostShell.exit(code),
       () => hostShell.exit(1)
     )
-} else compose(hostParts(), hostShell)
+} else compose(hostParts(undefined, 'desktop'), hostShell)

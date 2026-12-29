@@ -19,16 +19,20 @@ vi.mock('node:fs', async (original) => ({
 }))
 afterEach(() => vi.unstubAllEnvs())
 
-it('verwendet mit einem Testzugang für Feedback nie das installierte gh', async () => {
+it.each(['Systemzugang', 'Testzugang'])('öffnet mit %s allein keinen Feedback-Zugang', async (kind) => {
+  vi.stubEnv('ProgramFiles', 'C:\\Programme')
   const gh = vi.fn(async () => ({ id: 8, login: 'Ada' }))
-  const { feedback } = createGitHubClient(gh)
+  const { feedback } = createGitHubClient(kind === 'Testzugang' ? gh : undefined)
   const post = { author: { id: 8, login: 'Ada' }, title: 'Idee', body: 'Vorschlag' }
+  const record = vi.fn(() => true)
+  const refused = { reason: 'feedback-package-required' }
   const before = execFile.mock.calls.length
-  expect(await feedback.account()).toEqual({ reason: 'gh-missing' })
-  expect(await feedback.create(post, () => true)).toEqual({ reason: 'gh-missing' })
-  expect(await feedback.find(post, Date.parse('2026-12-29T05:10:15Z'))).toEqual({ reason: 'gh-missing' })
+  expect(await feedback.account()).toEqual(refused)
+  expect(await feedback.create(post, record)).toEqual(refused)
+  expect(await feedback.find(post, Date.parse('2026-12-29T05:10:15Z'))).toEqual(refused)
   expect(execFile.mock.calls).toHaveLength(before)
   expect(gh).not.toHaveBeenCalled()
+  expect(record).not.toHaveBeenCalled()
 })
 
 it('beendet gh mit dem Signal und meldet den Abbruch als fehlende Antwort', async () => {

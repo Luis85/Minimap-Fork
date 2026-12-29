@@ -2,6 +2,7 @@
 import type { FeedbackAccount, FeedbackCandidate, FeedbackIssue, FeedbackPost } from '../../shared/feedback'
 
 export type FeedbackFailure =
+  | 'feedback-package-required'
   | 'gh-missing'
   | 'signed-out'
   | 'offline'
