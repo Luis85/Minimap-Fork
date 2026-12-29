@@ -45,7 +45,9 @@ function reload(): void {
 const returned = ref(false)
 watch(online, (now) => (returned.value = now))
 const line = computed(() => lineOf(false))
-const said = computed(() => [returned.value && t.value.isConnected, line.value?.title ?? line.value?.text].filter(Boolean).join('. '))
+const said = computed(() =>
+  [returned.value && t.value.isConnected, line.value?.title ?? line.value?.text].filter(Boolean).join('. ')
+)
 </script>
 
 <template>
