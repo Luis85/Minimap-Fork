@@ -1,32 +1,9 @@
 import { existsSync } from 'node:fs'
-import { expect, it, vi } from 'vitest'
-import { mayQuit } from '@src/main/quit/quit'
-import { fakePage } from '@tests/fakes/connection'
+import { expect, it } from 'vitest'
+import { ask } from './quit-notice.testutil'
 import { deferred } from '@tests/support/deferred'
 import { sandboxAtQuit } from './at-quit.testutil'
 import { agent, changed, tempPlace } from './deletion.testutil'
-
-async function ask(target: ReturnType<typeof sandboxAtQuit>, paths: string[], stillAllowed: () => boolean) {
-  const page = fakePage(7)
-  const dialog = { message: vi.fn() }
-  const accepted = await mayQuit({
-    openSessions: async () => [],
-    runningShells: async () => 0,
-    terminals: { stopsSucceeded: async () => true },
-    windows: { environmentPages: () => [{ page }], focusedPage: () => page, pages: () => [page] },
-    leave: { askToLeave: async () => true, stillAllowed },
-    quitQuestion: {
-      askQuit: async () => ({
-        choice: 'keep',
-        sandboxes: paths.map((path) => ({ id: path.slice(-6), choice: 'keep' }))
-      })
-    },
-    sandboxes: target.quitting,
-    dialog,
-    log: target.log
-  } as never)
-  return { accepted, page, dialog }
-}
 
 it.each([
   ['verschoben', '1 Sandbox wurde schon verschoben.'],

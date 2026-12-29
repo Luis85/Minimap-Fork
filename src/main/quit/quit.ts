@@ -44,8 +44,8 @@ export type QuitDependencies = StopDependencies &
     leave: Pick<Leave, 'askToLeave' | 'stillAllowed'>
     quitQuestion: Pick<QuitQuestions, 'askQuit'>
     sandboxes?: QuitSandboxes
-    /** Der Nutzer hat geantwortet und will beenden; ab hier fragt ein weiteres Beenden nicht noch einmal. */
-    decided?(): void
+    /** Die Antwort gilt bis zum Abbruch des Umzugs. Danach zählt ein neuer Wunsch wieder. */
+    decided?(value?: boolean): void
     /** Eine vom Kern überholte Rückfrage darf keine Sessions mehr stoppen. */
     isCurrent?(): boolean
     /** Beim Sichern des Verlaufs muss auch die Zustimmung der Fenster weiter gelten. */
@@ -170,6 +170,7 @@ export async function mayQuit(deps: QuitDependencies): Promise<boolean> {
   const valid = () => !(revoked ||= deps.isCurrent?.() === false || !approved())
   if (!valid()) return false
   const effects = quitEffects(deps.windows, deps.isCurrent)
+  effects.moveCancelled = () => deps.decided?.(false)
   const finished = await finishQuit(deps, valid, transition, effects)
   if (valid()) {
     if (finished) deps.watchApproval?.(valid, effects.notify, effects.session)

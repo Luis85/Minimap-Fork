@@ -6,7 +6,7 @@ import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
 import { createAncestry } from '../work-contexts/ancestry'
 import { createConfirmations } from '../work-contexts/confirmations'
-import { outcomeOf, withChange, withTitle, type LocalDraft } from '../work-contexts/draft'
+import { outcomeOf, withChange, type LocalDraft } from '../work-contexts/draft'
 import { createDraftRows } from '../work-contexts/draft-rows'
 import { useDomEvent } from '../composables/use-dom-event'
 import { LEAVE_SAVE_MS } from '../explorer/leave-wait'
@@ -101,10 +101,10 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
 
   /** Ändert einen Eintrag im Entwurf, auf der Revision des geöffneten Stands. */
   function change(id: string, base: number, entryChange: EntryChange) {
-    put(id, withChange(draftFor(id, base), entryChange, base))
+    put(id, withChange(rows.edited(draftFor(id, base)), entryChange, base))
   }
   function rename(id: string, base: number, title: string) {
-    put(id, withTitle(draftFor(id, base), title, base))
+    put(id, rows.renamed(draftFor(id, base), title, base))
   }
 
   /**
@@ -368,7 +368,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const before = confirmations.get(id)
     const reply = await api.workContexts.drafts({ id }).catch(() => ({ reason: 'storage' as const }))
     if (!valid()) return undefined
-    const stored = contexts.settle(reply)
+    const stored = contexts.settle(reply)?.map(rows.read)
     // Vor einer Bestätigung gefragt, nennt die Antwort vielleicht noch, was es nicht mehr gibt.
     if (stored && confirmations.get(id) !== before) return loadStored(id)
     if (stored) storedDrafts.value = { ...storedDrafts.value, [id]: stored }
