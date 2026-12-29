@@ -133,8 +133,14 @@ async function verifyProfile(win) {
   assert.equal(await evaluate(card + '.title'), project)
   await evaluate(card + ".closest('button').click(); true")
   const page = await environmentPage()
-  signal(process.env.TEST_UPDATE_ACTION, target)
-  await normalQuit(page)
+  const confirmed = () => signal(process.env.TEST_UPDATE_ACTION, target)
+  if (!hasSession) app.once('will-quit', confirmed)
+  app.quit()
+  if (hasSession) {
+    await waitForQuestion(page)
+    confirmed()
+    await keepRunning(page)
+  }
 }
 
 async function openEnvironment(evaluate) {
