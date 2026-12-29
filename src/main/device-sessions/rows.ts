@@ -13,12 +13,13 @@ import type { MessageQueue } from './message-queue'
 import type { remoteOrder } from './order'
 import type { projectIds, sessionIds } from './phone-ids'
 import type { pullLinks } from './pull-links'
+import type { questionsForDevice } from './questions'
 import type { NativeItem } from './sources'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
 interface RowParts {
   sessions: Pick<NativeSessions, 'overview' | 'relations'>
-  remote: Pick<ReturnType<typeof remoteSessions>, 'collect' | 'chatOf' | 'allowedLocation'>
+  remote: Pick<ReturnType<typeof remoteSessions>, 'collect' | 'chatOf' | 'allowedLocation' | 'openProjects'>
   ids: Pick<ReturnType<typeof sessionIds>, 'idOf' | 'knownId' | 'keepOnly'>
   projects: Pick<ReturnType<typeof projectIds>, 'idOf'>
   favorites: Pick<ReturnType<typeof remoteFavorites>, 'has'>
@@ -28,6 +29,8 @@ interface RowParts {
   order: Pick<ReturnType<typeof remoteOrder>, 'placesOf'>
   waiting: Pick<MessageQueue, 'countOf' | 'statusOf'>
   pullsOf: ReturnType<typeof pullLinks>
+  /** Die Chats, deren Agent auf die Antwort auf eine eigene Frage wartet, mit deren Titel (431). */
+  questionsIn: ReturnType<typeof questionsForDevice>['waitingIn']
   chatAt: (target: RemoteTarget) => NativeItem | undefined
   writable: (target: RemoteTarget) => boolean
   current: () => boolean
@@ -96,6 +99,8 @@ export function sessionRows(parts: RowParts) {
     },
     async list(): Promise<RemoteRow[]> {
       const forgetMissing = keepOnly()
+      // Zuerst: Ein beendeter Chat steht nur da, wenn sein Agent noch auf eine Antwort wartet (`stays`).
+      const questions = await parts.questionsIn(new Set(remote.openProjects().map(({ path }) => path)))
       const found = await remote.collect()
       if (!current()) return []
       forgetMissing(found)
@@ -112,8 +117,15 @@ export function sessionRows(parts: RowParts) {
         const rank = rankOf(target.session)
         const entry = sessionEntry(sessions, target)
         const nth = target.origins && places.get(target.environment.path)?.get(target.session.id)
+        const asked = target.open ? questions.get(target.session.id) : undefined
+        const row = ownRow(target)
         return {
-          ...ownRow(target),
+          ...row,
+          // Eine Rückfrage im Verlauf hält den Agenten an; sie steht vor der Frage in einer eigenen Ansicht.
+          ...(asked !== undefined && {
+            status: 'needs-you' as const,
+            asks: row.asks ?? { kind: 'question' as const, subject: asked }
+          }),
           ...(nth !== undefined && { nth }),
           ...(rank !== undefined && { rank }),
           ...(entry && parts.reads.isUnread(entry) && { unread: true as const }),

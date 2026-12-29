@@ -254,9 +254,12 @@ export function chatHistory(
     // Sonst ist der Chat trotzdem gesichert, und die nächste Sicherung holt den Vermerk nach.
     return isBack ? settled : { value: true }
   }
-  /** Löschte eine Fassung, die nur die Chats selbst aufräumte, holt Minimap den Rest einmal nach. */
+  /** Löschte eine Fassung, die nur die Chats selbst aufräumte, holt Minimap den Rest nach, auch nach jedem Rückweg. */
   function noteRest(): void {
-    if (stand?.gone.length && !stand.restNoted) settle({ ...stand, leaving: [...stand.gone], restNoted: true })
+    if (!stand) return
+    const known = new Set([...stand.leaving, ...(stand.restGone ?? [])])
+    const missed = stand.gone.filter((id) => !known.has(id))
+    if (missed.length) settle({ ...stand, leaving: [...stand.leaving, ...missed] })
   }
   function clear(): void {
     if (sweeping) {

@@ -10,6 +10,7 @@
 import { agentDirectory } from './agent-directory'
 import { agentPages } from './agent-pages'
 import { agentProfiles } from './agent-profiles'
+import { agentQuestions } from './agent-questions'
 import type { CapabilitySpec, SideImpl } from './define'
 import { designStudioTabs } from './design-studio-tabs'
 import { inboxChats } from './inbox-chats'
@@ -40,7 +41,8 @@ export const capabilities = {
   'pull-request-handover': pullRequestHandover,
   'inbox-chats': inboxChats,
   'agent-profiles': agentProfiles,
-  'agent-pages': agentPages
+  'agent-pages': agentPages,
+  'agent-questions': agentQuestions
 } as const satisfies { readonly [N in CapabilityName]: CapabilitySpec<N> }
 
 type Catalog = typeof capabilities

@@ -1,7 +1,8 @@
 /** Die lesenden Wege vom Handy: Sessions, Angebote, Pull Requests und der Strom der Änderungen. */
 import type { ServerResponse } from 'node:http'
 import * as v from 'valibot'
-import { idIn, remoteHeaders, remoteItems, remotePaths, type RemoteView } from '../../../shared/remote'
+import { idIn, remoteItems, remotePaths, type RemoteView } from '../../../shared/remote'
+import { remoteHeaders } from '../../../shared/remote/headers'
 import { MAX_FIND } from '../../../shared/remote/mentions'
 import { linkRef } from '../../../shared/sessions/chat-links'
 import type { RemoteChat } from '../../ports/remote-control'

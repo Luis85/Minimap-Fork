@@ -160,3 +160,21 @@ Was darunter liegt: wie der Agent verknüpft, Rückfragen und Rechte (`tests/uni
 2. Der Agent verknüpft den Chat mit einem Ticket (Dateien, Neustart der App); „Mehr zum Chat“ → das Ticket mit „Vom Agenten“, bei 390 und 320 px ohne Querrollen.
 3. Ticket antippen → solange der Rechner sich Zeit lässt, sagt die Ansicht, worauf sie wartet; dann sein Text, ohne dass etwas verrutscht; „Zurück“ → das Blatt.
 4. Verknüpfung lösen → der Abschnitt ist fort, die Datei des Tickets nennt den Chat nicht mehr.
+
+## 9. Eine Frage des Agenten beantworten
+
+Datei: `frage-am-handy-beantworten.e2e.mjs`
+
+- **Auslöser:** Der Agent stellt in seinem Chat Fragen als eigene Ansicht.
+- **Ergebnis:** Das Handy zeigt sie im Chat und beantwortet sie mit dem Recht für Freigaben; die Antwort gilt auch am Rechner.
+- **Grenzen:** Speicher der Fragen auf der Platte, die Erweiterung hinter der Fähigkeit `agent-questions`, Rechte je Gerät, HTTPS.
+
+Was darunter liegt: Rechte, Fassung, erste Antwort und Kennung je Antwort (`tests/unit/main/ipc/plugins/interactions/phone-questions.test.ts`), jede Art von Frage (`tests/unit/main/ipc/plugins/interactions/agent-questions.test.ts`), angefangener Text bei einer Antwort von anderswo (`tests/unit/renderer/src/phone/AgentQuestions.test.ts`, `tests/unit/renderer/src/components/interactions/InteractionUnsent.test.ts`).
+
+### Journey: Die Antwort vom Handy gilt, steht im Speicher und am Rechner
+
+1. Umgebung Nordlicht öffnen, freigeben, Handy koppeln, Auftrag vom Handy → die Antwort.
+2. Der Agent stellt zwei Fragen (Datei des Speichers, Neustart der App) → im selben Chat stehen beide, ohne das Recht nur zum Lesen.
+3. „Freigaben und Terminaleingaben erlauben“ am Rechner, „Alle“, „Antworten“ → „Beantwortet“, im Speicher eine Antwort. Der Chat des Agenten geht von selbst weiter, genau einmal; dafür sind Interaktionen im Projekt an.
+4. Eigene Seite → „Vollständig nur am Rechner“; eigene Worte → „Beantwortet“, ebenso im Speicher.
+5. „Entscheidungen“ am Rechner → „Alle“ ist gewählt und fest.

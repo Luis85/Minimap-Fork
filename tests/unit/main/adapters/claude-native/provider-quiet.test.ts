@@ -95,7 +95,10 @@ it('liegt das Ergebnis vor und nur der Prozess endet nicht, gilt das Ergebnis', 
   const run = await running()
   run.say(delta)
   run.say(result)
-  await minutes(31)
+  await vi.advanceTimersByTimeAsync(MINUTE - 1000)
+  expect(run.events.at(-1)?.kind).toBe('text-delta')
+  // Nicht erst nach 30 Minuten: So lange stünde der Chat als laufend da.
+  await minutes(1)
   expect(run.events.at(-1)?.kind).toBe('completed')
   expect(run.warn).not.toHaveBeenCalled()
 })

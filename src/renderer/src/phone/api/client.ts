@@ -2,7 +2,8 @@
  * Der Weg der Handyseite zum Rechner: Anfragen und Änderungsmeldungen über HTTPS mit dem Zugang dieses Geräts. Kein
  * `api.*`: Auf dem Handy gibt es keinen Hauptprozess, nur den lokalen Server (src/main/adapters/remote-control).
  */
-import { remoteHeaders, remoteItems } from '../../../../shared/remote'
+import { remoteItems } from '../../../../shared/remote'
+import { remoteHeaders } from '../../../../shared/remote/headers'
 
 /** `late`: Die Antwort kam nicht rechtzeitig; ob der Rechner noch da ist, sagt das nicht. */
 export type Answer = { status: number; text: string } | { reason: 'offline'; late?: true }

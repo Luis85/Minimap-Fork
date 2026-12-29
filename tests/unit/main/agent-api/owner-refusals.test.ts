@@ -281,6 +281,7 @@ const INPUTS: Readonly<Record<string, object>> = {
   },
   'remote.report-view': { shown: true, step: 1 },
   'remote.mark-read': { session: 's1', sequence: 1 },
+  'remote.answer-question': { session: 's1', question: 'q1', answer: { version: 1, eventId: 'e1', action: 'decline' } },
   'devices.revoke-all': {},
   'devices.accept-certificate': { fingerprint: 'AB:'.repeat(31) + 'AB' },
   'devices.activity': { id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' },
@@ -357,7 +358,8 @@ describe('Was das Tor dem Fenster (owner) verwehrt', () => {
       'remote.arrange-pull',
       'remote.rank-backlog',
       'remote.report-view',
-      'remote.mark-read'
+      'remote.mark-read',
+      'remote.answer-question'
     ])
   })
 

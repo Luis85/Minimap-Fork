@@ -27,7 +27,6 @@ import {
   type NetworkGrants
 } from '../../../interaction-frame'
 import {
-  followDeliveries,
   createInteractionSettings,
   createPublication,
   repeatsInController,
@@ -41,7 +40,7 @@ import {
   createPageRetention,
   pageKeeping,
   type RetentionSetting,
-  type DeliveryGrant,
+  type AnswerHolds,
   type Publication,
   type StoredController,
   type TemplateLibrary
@@ -132,8 +131,6 @@ export function composeInteractions(
     own,
     runs,
     globalDefault,
-    onDefaultChange,
-    deliveryGrant,
     library,
     lives,
     isDeleted,
@@ -149,9 +146,6 @@ export function composeInteractions(
     runs: () => readonly LiveRun[]
     /** Die globale Vorgabe der Aktivierung (Einstellung `interactionsDefault`, Ticket 10); ohne aus. */
     globalDefault?: () => boolean
-    onDefaultChange?: (listener: () => void) => () => void
-    /** Keine Freigabe durch den Schalter der Umgebung (Q28, #343). */
-    deliveryGrant?: DeliveryGrant
     /** Die eigenen Vorlagen der Umgebungen (Ticket 23); ohne kennt der Katalog nur die der App. */
     library?: TemplateLibrary
     /** Ob es eine Session noch gibt: Solange bleiben ihre Seiten (remote-control/255). */
@@ -178,31 +172,6 @@ export function composeInteractions(
     )
   )
   const settings = createInteractionSettings(profile.settings, globalDefault)
-  // Bis zur ausdrücklichen Erlaubnis (#343) bleibt die Antwort ohne offenes Warten ausstehend.
-  const following = followDeliveries({
-    deliveries: (id) => controller.deliveries(id),
-    grant: deliveryGrant,
-    enabled: settings.enabled,
-    log,
-    onChange(listener) {
-      const offChange = controller.onChange((interaction) => listener(interaction.owner.environmentId))
-      const offWait = controller.onWait(({ kind, interaction }) => {
-        if (kind === 'waiting') listener(interaction.owner.environmentId, interaction.id)
-      })
-      const recheck = () => {
-        if (deliveryGrant) listener(deliveryGrant.environment)
-      }
-      const choice = profile.settings.onChange(recheck)
-      const offDefault = onDefaultChange?.(recheck)
-      return () => {
-        offChange()
-        offWait()
-        choice.dispose()
-        offDefault?.()
-      }
-    }
-  })
-  own({ dispose: following })
   // Ein Stand der Pakete je Erweiterung: Veröffentlichung und Rahmen teilen ihn, damit ein Öffnen auf das Binden
   // einer geprüften Fassung wartet (Ticket 12). Reste eines früheren Laufs gehen beim Start weg.
   const packages = parts.interactionPackages?.(appFiles)
@@ -247,7 +216,7 @@ export function composeInteractions(
   // Worauf Workflow-Läufe warten (workflow-board/94), nur im Speicher: Der Port der Läufe schreibt, der Rahmen liest.
   const awaited = createAwaitedAnswers(createStateSource())
   /** Der App-Rahmen mit den Bereichen der Fenster; `changed` meldet `interactions.changed`. */
-  function frame({ scopeOf, changed }: Pick<FrameSources, 'scopeOf' | 'changed'>): InteractionFrame {
+  function frame({ scopeOf, changed, holds }: Pick<FrameSources, 'scopeOf' | 'changed' | 'holds'>): InteractionFrame {
     const copies = fileCopies && fileGrants && createGuestCopies(fileCopies, fileGrants)
     return composeInteractionFrame({
       parts,
@@ -259,6 +228,7 @@ export function composeInteractions(
       networkGrants,
       scopeOf,
       changed,
+      holds,
       publication,
       live,
       pins,
@@ -303,6 +273,8 @@ interface FrameSources {
   pins?: InteractionPins | undefined
   /** Auf welche neuen Antworten Workflow-Läufe warten (workflow-board/94). */
   awaited: AwaitedAnswers
+  /** Warum Antworten noch nicht bei ihrem Agenten sind (remote-control/432). */
+  holds: AnswerHolds
 }
 
 type GuestProvision = Pick<NonNullable<FrameSources['copies']>, 'provide' | 'released'>
@@ -360,6 +332,7 @@ function composeInteractionFrame(sources: FrameSources): InteractionFrame {
       ...(live && { live }),
       ...(pins && { pinned: (id: string) => pins.has(id) }),
       awaited,
+      holds: sources.holds,
       newInstance: () => fresh('g'),
       opened: track
     })

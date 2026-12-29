@@ -115,6 +115,8 @@ describe('Plattform-Jobs (testarchitektur/72, testarchitektur/103, testarchitekt
 
   it('fährt die Plattform-Suite, PTY und Paket; alle Unit-Tests unter macOS nur im Teil macos', () => {
     expect(checks['plattform']?.['runs-on']).toBe("${{ matrix.platform == 'macos' && 'macos-15' || 'windows-2025' }}")
+    // Ein roter Test verdeckt PTY und Paket nicht (remote-control/382).
+    const afterSetup = "${{ !cancelled() && steps.einrichtung.outcome == 'success' }}"
     expect(checks['plattform']?.steps.flatMap(({ run, if: when }) => (run ? [[run, when]] : []))).toEqual([
       ['npm run native:job-object', "matrix.platform == 'windows'"],
       [
@@ -122,9 +124,12 @@ describe('Plattform-Jobs (testarchitektur/72, testarchitektur/103, testarchitekt
         "inputs.teil != 'windows' && inputs.teil != 'macos'"
       ],
       ['npx vitest run', "inputs.teil == 'macos'"],
-      ['npm run test:pty', undefined],
-      ['npm run build:${{ env.PACKAGE }}', undefined],
-      ['node scripts/package/smoke-${{ env.PACKAGE }}-package.mjs', undefined]
+      ['npm run test:pty', afterSetup],
+      ['npm run build:${{ env.PACKAGE }}', afterSetup],
+      [
+        'node scripts/package/smoke-${{ env.PACKAGE }}-package.mjs',
+        "${{ !cancelled() && steps.paket.outcome == 'success' }}"
+      ]
     ])
   })
 

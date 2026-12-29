@@ -9,7 +9,9 @@ export const wokenBy = v.variant('by', [
   v.object({ by: v.literal('event'), event: v.optional(v.string()), number: v.optional(v.string()) }),
   v.object({ by: v.literal('file'), file: v.string() }),
   v.object({ by: v.literal('daily'), time: v.string() }),
-  v.object({ by: v.literal('again'), reason: v.string() })
+  v.object({ by: v.literal('again'), reason: v.string() }),
+  /** Der Nutzer beantwortete eine Frage, auf die der Agent nicht mehr wartete (remote-control/432). */
+  v.object({ by: v.literal('answer'), question: v.string() })
 ])
 export type WokenBy = v.InferOutput<typeof wokenBy>
 /** Alles, was mit einer Weckung kam. */

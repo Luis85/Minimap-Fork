@@ -389,15 +389,17 @@ describe('Löschen', () => {
     expect(entriesOf(data)).toEqual([again])
   })
 
-  it('räumt einmal nach, was eine Fassung liegen ließ, die nur die Chats selbst löschte', async () => {
+  it('räumt je Chat einmal nach, was eine Fassung liegen ließ, die nur die Chats selbst löschte', async () => {
     const { data, history } = setup([chat(0, 2), chat(1, 2)])
-    const id = idFor(chat(0, 2))
+    const [id, later] = [idFor(chat(0, 2)), idFor(chat(1, 2))]
+    history.clearRest(async () => [])
+    // Diesen räumte schon diese Fassung ganz; der andere geht danach auf einem Rückweg.
     history.remove([id])
     await settled()
     const files = memoryChatFiles(data)
     const read = files.read('stand.json')
-    const { restNoted: _noted, ...before } = JSON.parse('value' in read ? read.value! : '')
-    files.write('stand.json', JSON.stringify({ ...before, leaving: [] }))
+    const before = JSON.parse('value' in read ? read.value! : '')
+    files.write('stand.json', JSON.stringify({ ...before, gone: [id, later], leaving: [] }))
     const cleared: string[] = []
     for (let start = 0; start < 2; start++) {
       const next = memoryHistory(data)
@@ -406,7 +408,7 @@ describe('Löschen', () => {
       await settled()
     }
     // Je Hälfte einmal, beim zweiten Start nicht mehr.
-    expect(cleared).toEqual([id, id])
+    expect(cleared).toEqual([later, later])
   })
 
   it('räumt die Wahl des Nutzers erst auf, wenn der alte Bestand den Chat nicht mehr nennt', async () => {

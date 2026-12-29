@@ -4,7 +4,6 @@ import type { RemoteFound, RemoteMentionRef } from '@src/shared/remote/mentions'
 import { vi } from 'vitest'
 import {
   idIn,
-  remoteHeaders,
   remoteItems,
   remotePaths,
   type RemoteAction,
@@ -16,6 +15,7 @@ import {
   type RemoteStarted,
   type RemoteView
 } from '@src/shared/remote'
+import { remoteHeaders } from '@src/shared/remote/headers'
 import type { RemoteAbout, RemoteLinked } from '@src/shared/remote/about'
 import type { RemoteImage } from '@src/shared/remote/images'
 import { placed, placesAfter, placesOf } from '@src/renderer/src/phone/pulls/pull-order'
@@ -42,6 +42,7 @@ import type { RemoteUpdate } from '@src/shared/remote/update'
 import { fakeGroups } from './fake-groups'
 import { fakeInbox } from './fake-inbox'
 import { fakePages } from './fake-pages'
+import { fakeQuestions } from './fake-questions'
 
 export interface Sent {
   path: string
@@ -243,8 +244,10 @@ export function fakeComputer() {
     else delete row?.favorite
   }
   const { groups, order: group } = fakeGroups(rows, () => state.control)
+  const questions = fakeQuestions(views, () => state.control)
   const orders: Record<string, (body: never) => Response> = {
     [remotePaths.groups]: group,
+    [remotePaths.answer]: questions.answer,
     [remotePaths.switcher]: openProject,
     [remotePaths.sync]: sync,
     [remotePaths.handover]: hand,
@@ -413,7 +416,7 @@ export function fakeComputer() {
     arrived,
     waits,
     sent,
-    ...{ sights, seen },
+    ...{ sights, seen, answered: questions.answered },
     state,
     inbox,
     pages,

@@ -18,7 +18,7 @@ import type { Logger } from '../../../ports/logger'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { LiveRun } from '../../../agent-api'
 import type { SessionServerFiles } from '../../../ports/session-server-files'
-import { createTemplateLibrary, interactionAccessOf } from '../../../interaction-mcp'
+import { createAnswerHolds, createTemplateLibrary, interactionAccessOf } from '../../../interaction-mcp'
 import { pathPlatformFor, sameFolder } from '../../../../shared/path-containment'
 import {
   createDocumentAdoption,
@@ -52,6 +52,7 @@ import type { CoreContext } from '../core-context'
 import { defineMainPlugin, type PluginScope } from '../define'
 import { composeInteractions, type InteractionPorts } from './parts'
 import { agentPagesOf } from './agent-pages'
+import { agentQuestionsOf } from './agent-questions'
 import { interactionHandlers, interactionsOn } from './operations'
 import { studioExchangeOf } from './studio-exchange'
 
@@ -127,10 +128,6 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
       own,
       runs: () => parts.agentRuns?.() ?? [],
       globalDefault,
-      onDefaultChange: (listener) =>
-        parts.settings.onSet((key) => {
-          if (key === 'interactionsDefault') listener()
-        }),
       library,
       lives: (id) => parts.nativeSessions.holds(id),
       isDeleted: (id) => parts.nativeSessions.isDeleted(id),
@@ -144,7 +141,9 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
     }
   )
   own(parts.nativeSessions.onDeleted(() => composed.retention.tidy()))
-  const frame = composed.frame({ scopeOf: parts.scopes.scopeOf, changed: notify.questions })
+  // Was der Kern beim Zustellen einer Antwort findet (remote-control/432), am Rechner und am Handy gleich.
+  const holds = createAnswerHolds(notify.questions)
+  const frame = composed.frame({ scopeOf: parts.scopes.scopeOf, changed: notify.questions, holds })
   // Wahl je Umgebung oder Vorgabe geändert: Jedes Fenster liest seinen Stand neu (Ticket 10); offene Aufrufe einer
   // Umgebung, die jetzt aus ist, beendet das Tor (R8, `interactionsOn`).
   const changed = notify.access
@@ -221,6 +220,12 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
     rules,
     exporter,
     agentPages: agentPagesOf(composed, access, parts.ports.interactionSnapshots?.(parts.appFiles)),
+    agentQuestions: agentQuestionsOf({
+      controller: composed.controller,
+      now: Date.now,
+      enabled: composed.settings.enabled,
+      holds
+    }),
     workflowDecisions: createWorkflowDecisions({
       interactionsOf: (id) => composed.controller.interactionsOf(id),
       answeredAt: (interaction, eventId) => composed.controller.answeredAt(interaction, eventId),
@@ -339,7 +344,10 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
   }),
   operations: ({ provided }) => interactionHandlers(provided.agentController),
   operationsOn: interactionsOn,
-  capabilities: { 'agent-pages': ({ provided }) => provided.agentPages },
+  capabilities: {
+    'agent-pages': ({ provided }) => provided.agentPages,
+    'agent-questions': ({ provided }) => provided.agentQuestions
+  },
   contributes: {
     isGuest: ({ provided }, page) => provided.frame.isGuest(page),
     // Wartende Workflow-Zweige lesen benannte Entscheidungen, nie den Speicher (Ticket 22).

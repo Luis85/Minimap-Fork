@@ -231,6 +231,7 @@ const WITHOUT_TOOL = [
   'remote.rank-backlog',
   'remote.report-view',
   'remote.mark-read',
+  'remote.answer-question',
   'git.working-state',
   'git.history',
   'git.show-commit',

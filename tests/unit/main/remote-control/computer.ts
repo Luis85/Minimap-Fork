@@ -56,7 +56,7 @@ export function shareable({ sources: own, ...options }: NativeComputer & { sourc
     const draft = { sessionId, commandId: 'one', options, references: [], prompt }
     return { sessionId, start: () => startNative(found.value, draft, { current: () => true }) }
   }
-  return { ...parts, server, host, shares, open, wakesOf: made.wakesOf }
+  return { ...parts, server, host, shares, open, wakesOf: made.wakesOf, answers: made.answers }
 }
 
 /** Ein Rechner mit laufender Freigabe; `chat` ist, was sein Server dem Handy anbietet. */

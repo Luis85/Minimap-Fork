@@ -20,7 +20,7 @@ import type { CheckoutOwners } from '../../ports/checkout-owners'
 import { claudeTurnSettings } from '../claude-provider/turn-settings'
 import { sentImage } from './sent-images'
 import { sealedReview } from './sealed-review'
-import { inspectClaude, probeClaude, type ClaudeRuntime } from './protocol'
+import { inspectClaude, probeClaude, supportsProfile } from './protocol'
 import { checkAccess } from './access'
 import type { Discard } from './activities'
 import { readOutput } from './output'
@@ -78,12 +78,6 @@ function needsApproval(input: NativeStart) {
   return (
     input.config.profile !== 'read-only' || input.config.shell || input.references.some((item) => item.kind === 'skill')
   )
-}
-/** Profile ohne Einzelfreigabe brauchen den passenden, in `--help` belegten Modus. */
-function supportsProfile(runtime: ClaudeRuntime, { profile }: NativeStart['config']) {
-  if (profile === 'workspace') return runtime.modes.workspace
-  if (profile === 'full') return runtime.modes.bypass
-  return true
 }
 type Bound = NativeOpen | NativeResume
 function bind(id: NativeSnapshot['providerId'], input: Bound, emit: Emit, files?: SkillFiles): Session {
@@ -168,7 +162,10 @@ async function run(
     settled: answers.settled,
     denied: answers.denied,
     refusal: answers.refusal,
-    result: answers.end,
+    result() {
+      answers.end()
+      quiet.answered()
+    },
     discarded
   })
   const { accountId, threadId } = session.state

@@ -53,6 +53,7 @@ export interface Profile {
   chatOrder: import('./chat-order').ChatOrder
   pullOrder: import('./pull-order').PullOrder
   heldMessages: import('./held-messages').HeldMessages
+  answerSenders: import('./answer-senders').AnswerSenders
   phoneKey: import('./phone-key').PhoneKey
   chatWakes: import('./chat-wakes').ChatWakes
   chatLinks: import('./chat-links').LinkMarks
