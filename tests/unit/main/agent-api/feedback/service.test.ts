@@ -277,3 +277,68 @@ it('belässt die Rückmeldung bei fehlendem Konto lokal und gibt keine fremde Fe
   expect(github.create).not.toHaveBeenCalled()
   expect(github.find).not.toHaveBeenCalled()
 })
+
+it.each(['Versand', 'Suchtreffer'])(
+  'sichert den bestätigten %s bei erneutem Abgleich lokal nach, auch nach Änderungen an der Antwort',
+  async (source) => {
+    const { service, github, store, consent, read, start } = setup()
+    const input = await consent()
+    const change = vi.spyOn(store, 'change')
+    const receipt = source === 'Versand' ? { issue, postedBy } : { issue }
+    if (source === 'Versand') {
+      github.create.mockImplementationOnce(async () => {
+        change.mockReturnValueOnce('unavailable')
+        return { value: { ...issue }, postedBy: { ...postedBy } }
+      })
+    } else {
+      github.create.mockResolvedValueOnce({ reason: 'unclear' })
+      github.find.mockImplementationOnce(async () => {
+        change.mockReturnValueOnce('unavailable')
+        return { value: { ...issue } }
+      })
+    }
+    const sent = await service.publish(first, input)
+    const result = valueOf(source === 'Versand' ? sent : await service.reconcile(read()))
+    const attempt = read()
+    expect(result).toEqual({ draft: attempt, unsaved: receipt })
+    result.draft.revision++
+    if (result.unsaved) result.unsaved.issue.number = 999
+    if (result.unsaved?.postedBy) result.unsaved.postedBy.login = 'falsch'
+    service.forget(first)
+
+    change.mockReturnValueOnce('unavailable')
+    const retry = valueOf(await service.reconcile(attempt))
+    expect(github.find).toHaveBeenCalledTimes(source === 'Versand' ? 0 : 1)
+    expect(retry).toEqual({ draft: attempt, unsaved: receipt })
+    if (retry.unsaved) retry.unsaved.issue.url = 'falsch'
+    expect(await service.preview(second, attempt)).toEqual({ reason: 'feedback-locked' })
+    const done = valueOf(await service.reconcile(attempt))
+    expect(done).not.toHaveProperty('unsaved')
+    expect(done.draft.status).toEqual({ kind: 'published', post, ...receipt })
+    expect(start().drafts.read(attempt.id)).toEqual({ value: done.draft })
+    expect(github.find).toHaveBeenCalledTimes(source === 'Versand' ? 0 : 1)
+    expect(github.create).toHaveBeenCalledTimes(1)
+  }
+)
+
+it('gibt am Dienst nur Entwurfsfunktionen ohne freien Wechsel des Versandstands heraus', () => {
+  const { service } = setup()
+  expect(Object.keys(service.drafts).sort()).toEqual(['list', 'read', 'remove', 'save'])
+})
+
+it('verhindert eine Freigabe durch den leeren Suchbefund eines anderen Fensters bei bekanntem Link', async () => {
+  const { service, github, store, consent, read } = setup()
+  const input = await consent()
+  github.create.mockImplementationOnce(async () => {
+    vi.spyOn(store, 'change').mockReturnValueOnce('unavailable')
+    return { value: issue }
+  })
+  const { unsaved } = valueOf(await service.publish(first, input))
+  expect(unsaved).toEqual({ issue })
+  service.forget(first)
+  const { draft } = valueOf(await service.reconcile(read()))
+  expect(draft.status.kind).toBe('published')
+  expect(await service.preview(second, draft)).toEqual({ reason: 'feedback-locked' })
+  expect(github.find).not.toHaveBeenCalled()
+  expect(github.create).toHaveBeenCalledTimes(1)
+})

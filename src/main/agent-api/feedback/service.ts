@@ -32,7 +32,14 @@ type Outcome = Reply<{ draft: FeedbackDraft; unsaved?: Receipt }>
 export function createFeedbackService({ store, github, text }: Parts) {
   const active = new Set<string>()
   const drafts = createFeedbackDrafts(store, active)
+  const unsaved = new Map<string, { revision: number; receipt: Receipt }>()
   const previews = new Map<ConnectionId, FeedbackRef & { token: string; post?: FeedbackPost }>()
+
+  function remove(ref: FeedbackRef) {
+    const result = drafts.remove(ref)
+    if ('value' in result) unsaved.delete(ref.id)
+    return result
+  }
 
   function forget(window: ConnectionId): void {
     previews.delete(window)
@@ -77,10 +84,15 @@ export function createFeedbackService({ store, github, text }: Parts) {
     return { value: { token: request.token, post: structuredClone(post) } }
   }
 
-  /** Selbst wenn die zweite Profiländerung scheitert, gehört der bekannte Link in die Antwort. */
+  /** Ein bestätigter Link gilt für alle Fenster, auch solange das Profil nur den offenen Versuch kennt. */
   function published(attempt: FeedbackDraft, receipt: Receipt): Outcome {
     const saved = drafts.transition(attempt, { kind: 'published', ...receipt })
-    return 'reason' in saved ? { value: { draft: attempt, unsaved: receipt } } : { value: { draft: saved.value } }
+    if ('reason' in saved) {
+      unsaved.set(attempt.id, { revision: attempt.revision, receipt: structuredClone(receipt) })
+      return { value: { draft: attempt, unsaved: receipt } }
+    }
+    unsaved.delete(attempt.id)
+    return { value: { draft: saved.value } }
   }
 
   async function send(attempt: FeedbackDraft, post: FeedbackPost, signal?: AbortSignal): Promise<Outcome> {
@@ -131,6 +143,8 @@ export function createFeedbackService({ store, github, text }: Parts) {
     if ('reason' in row) return row
     const attempt = row.value
     if (attempt.status.kind !== 'unclear') return { reason: 'feedback-locked' }
+    const known = unsaved.get(attempt.id)
+    if (known?.revision === attempt.revision) return published(attempt, known.receipt)
     active.add(attempt.id)
     try {
       const found = await github.find(attempt.status.post, signal)
@@ -146,7 +160,8 @@ export function createFeedbackService({ store, github, text }: Parts) {
     }
   }
 
-  return { drafts, preview, publish, reconcile, forget }
+  const { list, read, save } = drafts
+  return { drafts: { list, read, save, remove }, preview, publish, reconcile, forget }
 }
 
 export type FeedbackService = ReturnType<typeof createFeedbackService>
