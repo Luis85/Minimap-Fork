@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "[\"{{ordner:Projekt Übersicht}}\",\".scratch/übersicht/issues/01.md\"]": {
+    "entries": [
+      {
+        "pointId": "p1",
+        "revision": "r1",
+        "anchorKey": "k",
+        "target": "point",
+        "text": "Beleg",
+        "files": []
+      }
+    ]
+  },
+  "[\"{{ordner:werkzeug}}\",\".scratch/übersicht/issues/01.md\"]": {
+    "entries": [
+      {
+        "pointId": "p1",
+        "revision": "r1",
+        "anchorKey": "k",
+        "target": "point",
+        "text": "Beleg",
+        "files": []
+      }
+    ]
+  }
+}

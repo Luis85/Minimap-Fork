@@ -2,6 +2,7 @@
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
+import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
 import type { GrantRequest } from '@src/shared/workflows/grant-requests'
 import { grantRequest } from '@tests/support/grant-request'
 import { fakeComputer } from './fake-computer'
@@ -28,7 +29,7 @@ const ask = (part?: Partial<GrantRequest>) =>
 const decisions = () => computer.sent.filter(({ path }) => path === '/grants').map(({ body }) => body)
 async function opened() {
   const page = await pairedPage()
-  await page.get('.grant').trigger('click')
+  await page.get('[data-slot=grants] button').trigger('click')
   await settle()
   return page
 }
@@ -36,18 +37,19 @@ async function opened() {
 it('gibt erst nach der zweiten Bestätigung frei', async () => {
   ask()
   const page = await opened()
-  const text = page.get('article').text()
+  const text = page.text()
   expect(text).toContain('Codex bittet um Freigabe · laden: Ich prüfe meinen Fix.')
   expect(text).toContain('Vollzugriff')
   expect(page.get('[data-source]').text()).toMatch(/alt[\s\S]*neu/)
   await click(page, 'Freigeben')
   expect(decisions()).toEqual([])
   expect(page.text()).toContain('Wirklich freigeben?')
+  await settle(GUARD_MS)
   await click(page, 'Ja, freigeben')
   const seen = { request: 'bitte', seen: 'stand-1' }
   expect(decisions()).toEqual([{ ...seen, project: PROJECT, decision: 'grant', confirmed: true }])
   expect(page.text()).toContain('Freigegeben.')
-  expect(page.find('.grant').exists()).toBe(false)
+  expect(page.find('[data-slot=grants]').exists()).toBe(false)
 })
 
 it('lehnt ohne Nachfrage ab', async () => {
@@ -77,6 +79,7 @@ it('verlangt einen neuen Blick, wenn sich der Inhalt ändert, auch mitten in der
   await click(page, 'Neuen Stand zeigen')
   expect(page.get('[data-source]').text()).toContain('ganz anders')
   await click(page, 'Freigeben')
+  await settle(GUARD_MS)
   await click(page, 'Ja, freigeben')
   expect(decisions()).toMatchObject([{ seen: 'stand-2' }])
 })
@@ -97,6 +100,6 @@ it('fragt ohne das Recht zu Freigaben nicht einmal nach Bitten', async () => {
   ask()
   const page = await pairedPage()
   await settle(20_000)
-  expect(page.find('.grant').exists()).toBe(false)
+  expect(page.find('[data-slot=grants]').exists()).toBe(false)
   expect(computer.reads).not.toContain('/grants')
 })

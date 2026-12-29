@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "boards": {
+    "b1": {
+      "path": "whiteboards/skizze.canvas",
+      "group": "g1"
+    },
+    "b2": {
+      "path": "whiteboards/alt.canvas",
+      "archived": true,
+      "fremdesFeld": 1
+    }
+  },
+  "groups": {
+    "g1": {
+      "name": "Produkt ä"
+    },
+    "g2": {
+      "name": "Teil",
+      "parent": "g1"
+    }
+  },
+  "templates": {
+    "t1": {
+      "name": "Retro",
+      "path": "whiteboards/templates/retro.canvas"
+    }
+  }
+}

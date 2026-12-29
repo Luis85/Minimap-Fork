@@ -20,6 +20,7 @@ import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { noShow, noViews } from '@tests/fakes/views'
+import { noChats } from '@tests/fakes/own-chat'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { pairOne } from '@tests/support/device-stock'
 
@@ -65,6 +66,7 @@ async function setup(headless = false, openWithoutWindow?: OpenWithoutWindow, mo
       ticketCopies: { field: () => ({ reason: 'no-window' }) },
       capture: fakeWindowCapture().capture,
       ecsModel: noEcsModel,
+      chats: noChats,
       services: noServices,
       boardRoot: async () => '.scratch',
       feed: undefined,

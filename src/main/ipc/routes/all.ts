@@ -34,7 +34,7 @@ import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { worktreeHoldChecks } from './worktree-holds'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
-import { chatWorktrees } from '../../device-sessions'
+import { chatWorktrees, createChatReads, openToAgents, startOwner } from '../../device-sessions'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import { scheduledChecks } from './native-automation'
@@ -54,11 +54,14 @@ import { routeMinimapAgents } from './minimap-agents'
 import { routeAutopilotProposals } from './autopilot-proposals'
 import { routeClientTokens } from './client-tokens'
 import { routeSettings } from './settings'
+import { linkPlaces } from './link-places'
+import { backlogFeatures } from './backlog-features'
+import { mentionPlaces } from './mention-places'
 import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeEnvironmentFile } from './environment-file'
 import { routeWhiteboards } from './whiteboards'
 import { routeMcpProject } from './mcp-project'
-import { deviceAdminOf } from './paired-devices'
+import { deviceAdminOf, terminalDeviceAdmin } from './paired-devices'
 import { routeSandbox } from './sandbox'
 import { routeSetup } from './setup'
 import { routeBrowser } from './browser'
@@ -69,6 +72,7 @@ import { routeWorkflow } from './workflow'
 import { routeWorkflowRuns } from './workflow-runs'
 import { routeWorkflows } from './workflows'
 import { createInterceptors } from '../../workflows'
+import { createSerially } from '../../../shared/util/serially'
 import { routeWorkflowImport } from './workflow-import'
 import { setupPolicy } from './setup-policy'
 import { routeEvents } from './events'
@@ -77,6 +81,8 @@ import { routeExtensionApi } from './extension-api'
 import { routePrompts } from './prompts'
 import { routeCliCalls } from './cli-calls'
 import { routeTemplateVariables } from './template-variables'
+import { currentBranchOf } from '../../../shared/git/worktree-output'
+import { repositoryOf } from '../../../shared/sessions/native-folder-facts'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions } from './user-extensions'
@@ -168,7 +174,7 @@ export function routeAll(
   // Was zum Katalog zur Laufzeit gehört: nichts einer abgeschalteten Erweiterung (architecture/123, erweiterungen/16).
   const accepted = (event: CoreEvent) => extensionEvents.accepts(event) && pluginEvents.accepts(event)
   // Nachlesen wie eine Verbindung (architecture/124, 129); erst nach dem Zusammenbau gerufen, wenn der Katalog steht.
-  const since = (cursor: EventId | undefined, keep = (_event: CoreEvent) => true) =>
+  const since = (cursor: EventId | undefined, keep: (event: CoreEvent) => boolean | Promise<boolean> = () => true) =>
     Promise.resolve().then(() => parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event)))
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
   const plugins = switchMainPlugins(mainPlugins(traces, sealedGit), router, pluginParts, log, {
@@ -246,12 +252,42 @@ export function routeAll(
           clock: { now: Date.now, wait: (ms) => delay(ms) },
           screenChanges: createStateSource<[]>,
           profile: appFiles.file('remote-control'),
+          autoStart: settings.get('remoteControlAutoStart'),
+          ...parts.aroundUpdate,
+          agentBranches: parts.agentBranches,
+          agentWakes: parts.agentWakes,
+          askForPages: parts.askForPages,
+          linkOwnChat: parts.linkOwnChat,
+          links: {
+            places: linkPlaces({ ...parts, pathPlatform: pathPlatformFor(platform.id) }, () =>
+              parts.capabilities?.get('pull-request-sessions')
+            ),
+            marks: parts.chatLinks,
+            serially: createSerially()
+          },
+          mentions: mentionPlaces({ ...parts, files }, parts.recentItems),
+          features: backlogFeatures({ ...parts, files }, Date.now),
           pathPlatform: pathPlatformFor(platform.id),
           registry,
+          ownerOf: startOwner(registry, parts.opener.chosenEnvironments),
           recentEnvironments: parts.opener.recentEnvironments,
+          openEnvironments: parts.opener.chosenEnvironments,
+          openProject: parts.openProject,
           list,
           terminals,
           permitted: parts.policy?.terminal ?? (() => false),
+          ...{ favorites: parts.sessionFavorites, reads: createChatReads(parts.chatReads) },
+          groups: parts.chatGroups,
+          order: parts.chatOrder,
+          pullOrder: parts.pullOrder,
+          heldMessages: parts.heldMessages,
+          phoneKey: parts.phoneKey,
+          wakes: parts.chatWakes,
+          events: feed && {
+            ...openToAgents(feed, closedEvent),
+            accepts: (name) => pluginEvents.refusal(name) === undefined
+          },
+          watcher,
           start: {
             account: parts.unattendedAccount.of,
             worktrees: chatWorktrees(newSessionParts, {
@@ -262,9 +298,25 @@ export function routeAll(
           },
           pulls: () => parts.capabilities?.get('pull-request-view'),
           pullSessions: () => parts.capabilities?.get('pull-request-sessions'),
+          pullHandover: () => parts.capabilities?.get('pull-request-handover'),
+          inboxChats: () => parts.capabilities?.get('inbox-chats'),
+          agentProfiles: () => parts.capabilities?.get('agent-profiles'),
+          agentPages: () => parts.capabilities?.get('agent-pages'),
           promptText,
+          files,
+          publish: parts.ideaPublish,
+          publishWork: parts.workPublish,
+          quota: parts.providers.quota.ofChat,
+          branchOf: async (cwd) => currentBranchOf(await parts.gitCli.currentBranch(cwd)),
+          repositoryOf: async (root) => {
+            const origin = await parts.gitCli.pushUrls(root, 'origin', false)
+            return repositoryOf('reason' in origin ? undefined : origin.stdout.split('\n')[0])?.url
+          },
+          branches: parts.handedPulls,
           log,
           host: parts.remote,
+          serveShare: parts.serveShare,
+          terminalAdmin: terminalDeviceAdmin(parts),
           dataFolder: files.dataFolder,
           deviceGate: parts.deviceGate,
           devices: parts.devices,

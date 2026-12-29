@@ -1,5 +1,5 @@
 /**
- * Versuch zu ADR 0067 (checks/12): Die Laufzeit nimmt Definitionen, die in keiner Datei stehen, wenn die Bibliothek sie
+ * Versuch zu ADR 0068 (checks/12): Die Laufzeit nimmt Definitionen, die in keiner Datei stehen, wenn die Bibliothek sie
  * nennt. Ein Skript, das durchfällt, endet normal, und eine Gruppe entscheidet danach über den nächsten Aufruf.
  */
 import { expect, it, vi } from 'vitest'

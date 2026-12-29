@@ -80,7 +80,7 @@ function setup(mode: 'complete' | 'wait' = 'complete') {
     terminals: { closeTerminal: vi.fn(), isDirectTerminal: () => false },
     rename: {} as Parameters<typeof catalogSessionCommands>[0]['rename'],
     sessions: { sessionHistory, cwdInEnvironment: async () => root },
-    pulls: () => ({ place, link }),
+    pulls: () => ({ place, places: vi.fn(), known: vi.fn(), link, unlink: vi.fn() }),
     promptText: catalogueTexts('de')
   })
   const launch = (source?: string, extra: object = {}) =>

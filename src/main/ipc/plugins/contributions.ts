@@ -75,7 +75,7 @@ export interface MainContributions {
   /** Ihre Vorlagen für Autopiloten, damit ein Agent eine vorschlagen kann (Pull Requests, workflows/78). */
   autopilotTemplates?: { readonly of: AutopilotTemplatesOf }
   /**
-   * Workflows, die sie aus eigenen Dateien ableitet (ADR 0067), nur lesbar. Jede Kennung beginnt mit `<id>:`; eine andere
+   * Workflows, die sie aus eigenen Dateien ableitet (ADR 0068), nur lesbar. Jede Kennung beginnt mit `<id>:`; eine andere
    * nimmt der Kern nicht. `sources` nennt die Dateien hinter einer Fassung, für den Vergleich vor einer neuen Freigabe.
    */
   workflowDefinitions?: { readonly of: ContributedDefinitions; readonly sources?: ContributedSources }

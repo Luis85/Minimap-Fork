@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "defaults": {
+    "primary": {
+      "instanceId": "codex",
+      "kind": "native"
+    },
+    "remember": true,
+    "direct": true,
+    "disabled": [
+      "gemini"
+    ]
+  },
+  "folder:{{ordner:Projekt Übersicht}}": {
+    "instanceId": "claude",
+    "kind": "native"
+  },
+  "last:{{ordner:Projekt Übersicht}}": {
+    "instanceId": "codex",
+    "kind": "native"
+  },
+  "last:{{ordner:werkzeug}}": {
+    "instanceId": "codex",
+    "kind": "terminal"
+  },
+  "file": "{{ordner:Programme/codex neu/codex}}"
+}

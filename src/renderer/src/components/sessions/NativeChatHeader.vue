@@ -25,6 +25,7 @@ import NativeManagement from './NativeManagement.vue'
 import NativeActionDialog from './NativeActionDialog.vue'
 import { usePaneHandle } from '../../composables/use-pane-handle'
 import NativeChatIdentity from './NativeChatIdentity.vue'
+import NativeChatOrigin from './NativeChatOrigin.vue'
 
 import type { SessionStatus } from '../../../../shared/session'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
@@ -93,6 +94,7 @@ function choose(command: NativePaneCommand, trigger: HTMLElement | null) {
       :status="status"
       :provider-id="snapshot?.providerId"
     />
+    <NativeChatOrigin :session="session" />
     <slot />
     <NativeContext
       v-if="snapshot"

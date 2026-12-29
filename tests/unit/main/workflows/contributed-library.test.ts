@@ -1,4 +1,4 @@
-/** Beigetragene Fassungen in der Bibliothek (ADR 0067): auffindbar wie veröffentlichte, nur lesbar, ohne Datei. */
+/** Beigetragene Fassungen in der Bibliothek (ADR 0068): auffindbar wie veröffentlichte, nur lesbar, ohne Datei. */
 import { expect, it } from 'vitest'
 import { createWorkflowLibrary } from '@src/main/workflows'
 import { absolutePath } from '@src/shared/brands'

@@ -3,12 +3,12 @@ import type { AgentApiGate } from '../../src/main/agent-api'
 import type { AbsolutePath } from '../../src/shared/brands'
 import { firstOf } from '../support/stream-reader'
 
-const PROJECT = '72735b70-acda-4680-820c-de02ba3f46b4'
-
 export const probeDevices = {
   recognize: (token: string) => (token === 'probe' ? { id: 'A', control: true, start: false } : undefined),
   onChange: () => () => {}
 }
+
+const PROJECT = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21'
 
 /** Geräteoperationen brauchen die Kopplung, sonst erreicht die Probe den Handler nicht.
  * Anstelle eines Fensters liefern die Ports ein offenes Projekt mit einem beschreibbaren Terminal. */
@@ -18,6 +18,13 @@ function paired(gate: AgentApiGate, environment: AbsolutePath) {
     project: (id) => (id === PROJECT ? environment : undefined),
     projects: () => [{ id: PROJECT, name: 'Probe' }],
     hasWindow: (root) => root === environment,
+    seen: () => true,
+    pulls: {
+      list: async () => ({ rows: [], branches: [], projects: [] }),
+      inspect: async () => undefined,
+      arrange: async () => ({}),
+      rank: async () => ({ revision: 'r2' })
+    },
     terminal: () => ({
       screen: () => ({
         snapshot: async () => ({
@@ -58,6 +65,7 @@ export async function deviceAnswer(
 export function deviceRows<T>(none: (input?: unknown) => T) {
   return {
     'devices.set-rights': none({ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', control: true }),
+    'devices.activity': none({ id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }),
     'devices.revoke': none({ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }),
     'remote.projects': none({}),
     'remote.grants': none({ project: PROJECT }),
@@ -68,6 +76,27 @@ export function deviceRows<T>(none: (input?: unknown) => T) {
       decision: 'decline',
       confirmed: true
     }),
+    'remote.arrange-pull': none({
+      project: PROJECT,
+      pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60',
+      spot: { how: 'top' }
+    }),
+    'remote.rank-backlog#epic': none({
+      project: PROJECT,
+      kind: 'epic',
+      id: 'bau',
+      spot: { how: 'top' },
+      revision: 'r1'
+    }),
+    'remote.rank-backlog#feature': none({
+      project: PROJECT,
+      kind: 'feature',
+      id: 'suche',
+      spot: { how: 'top' },
+      revision: 'r1'
+    }),
+    'remote.report-view': none({ shown: true, step: 1 }),
+    'remote.mark-read': none({ session: 's1', sequence: 1 }),
     'remote.screen': none({ session: 's1' }),
     'remote.input#prompt': none({ session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 }),
     'remote.input#key': none({ session: 's1', kind: 'key', key: 'enter', sequence: 1 }),

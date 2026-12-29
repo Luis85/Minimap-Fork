@@ -72,6 +72,7 @@ describe('ollamaUserText', () => {
     const references = [
       { kind: 'file', entry: 'README.md', text: '# Projekt\n' },
       { kind: 'quote', text: 'Zitat' },
+      { kind: 'minimap-item', item: 'epic', id: 'handy', title: 'Handy', project: '/p' },
       { kind: 'attachment', name: 'notiz.txt', text: 'Notiz' }
     ]
     expect(ollamaUserText(input(), references)).toEqual({

@@ -1,5 +1,6 @@
 import type { RemoteChat } from '../ports/remote-control'
-import type { RemoteReceipt } from '../../shared/remote'
+import * as v from 'valibot'
+import { remoteRefused, type RemoteReceipt } from '../../shared/remote'
 import type { DeviceConnection } from '../ports/device-gate'
 import { terminalClient } from './device-terminal-client'
 
@@ -7,18 +8,13 @@ export function writeClient(
   gate: DeviceConnection | undefined,
   operation: (id: string) => 'remote.input' | 'sessions.send' | 'sessions.steer'
 ): Pick<RemoteChat, 'act' | 'send'> {
-  async function submit(
-    name: string,
-    input: object,
-    authorized: () => boolean,
-    expired?: () => void
-  ): Promise<RemoteReceipt> {
+  async function submit(name: string, input: object, authorized: () => boolean): Promise<RemoteReceipt> {
     if (!gate) return { reason: 'gone' }
-    const reply = await gate.call(name, input, {
-      deviceCurrent: authorized,
-      ...(expired && { deviceExpired: expired })
-    })
-    if (!('reason' in reply)) return { value: true }
+    const reply = await gate.call(name, input, { deviceCurrent: authorized })
+    if (!('reason' in reply)) {
+      const refused = v.safeParse(remoteRefused, reply.value)
+      return refused.success ? refused.output : { value: true }
+    }
     switch (reply.reason) {
       case 'no-window':
         return { reason: 'closed' }
@@ -45,11 +41,11 @@ export function writeClient(
     }
   }
   return {
-    send(session, prompt, sequence, authorized = () => true, expired) {
+    send(session, prompt, sequence, authorized = () => true, attached, request) {
       const name = operation(session)
       return name === 'remote.input'
         ? terminalClient(gate, session, authorized).send(prompt, sequence)
-        : submit(name, { session, prompt, sequence }, authorized, expired)
+        : submit(name, { session, prompt, sequence, ...(request && { request }), ...attached }, authorized)
     },
     act(action, authorized) {
       if (action.decision === 'key' || action.decision === 'type')

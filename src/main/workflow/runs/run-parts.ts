@@ -80,7 +80,7 @@ export interface RunParts {
    * Benannte Entscheidungen der Interaktionsseiten für wartende Zweige (agent-driven-interactions/22), aus dem Behälter
    * der Beiträge; fehlt er, startet kein Workflow mit einem Entscheidungsschritt. Der Stand der Pull Requests für
    * geprüfte Bedingungen (workflows/73) kommt ebenso; fehlt er, gilt keine als erfüllt. Die Ansprüche auf Pull Requests
-   * (workflows/85) auch; fehlen sie, startet dort kein Autopilot. Dazu die Fassungen aus Erweiterungen (ADR 0067).
+   * (workflows/85) auch; fehlen sie, startet dort kein Autopilot. Dazu die Fassungen aus Erweiterungen (ADR 0068).
    */
   contributions?:
     | {

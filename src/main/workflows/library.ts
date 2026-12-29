@@ -43,7 +43,7 @@ function contributedDocument(definition: WorkflowDefinition): WorkflowDocument[]
 
 /**
  * Ein Projekt, ohne Autorität für Starts oder Rechte. Nur die Veröffentlichung darf eine Fassung anlegen. `contributed`:
- * Fassungen aus Erweiterungen (ADR 0067), gelesen mit denselben Dateien wie die des Projekts.
+ * Fassungen aus Erweiterungen (ADR 0068), gelesen mit denselben Dateien wie die des Projekts.
  */
 export function createWorkflowLibrary(
   files: EnvironmentFiles,

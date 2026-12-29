@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "presets": {
+    "00000000-0000-4000-8000-000000000302": {
+      "id": "00000000-0000-4000-8000-000000000302",
+      "name": "Prüfen",
+      "layout": {
+        "root": {
+          "kind": "split",
+          "direction": "column",
+          "shares": [
+            50,
+            50
+          ],
+          "children": [
+            {
+              "kind": "pane"
+            },
+            {
+              "kind": "pane"
+            }
+          ]
+        },
+        "active": 0,
+        "durable": true
+      }
+    },
+    "00000000-0000-4000-8000-000000000301": {
+      "id": "00000000-0000-4000-8000-000000000301",
+      "name": "Zwei übereinander",
+      "layout": {
+        "root": {
+          "kind": "split",
+          "direction": "column",
+          "shares": [
+            50,
+            50
+          ],
+          "children": [
+            {
+              "kind": "pane"
+            },
+            {
+              "kind": "pane"
+            }
+          ]
+        },
+        "active": 0,
+        "durable": true
+      }
+    }
+  },
+  "folder:{{ordner:Projekt Übersicht}}": {
+    "views": {
+      "00000000-0000-4000-8000-000000000303": {
+        "id": "00000000-0000-4000-8000-000000000303",
+        "name": "Meine Ansicht",
+        "layout": {
+          "root": {
+            "kind": "split",
+            "direction": "row",
+            "shares": [
+              60,
+              40
+            ],
+            "children": [
+              {
+                "kind": "pane",
+                "content": {
+                  "kind": "file",
+                  "path": "Notizen/Übersicht.md"
+                }
+              },
+              {
+                "kind": "pane",
+                "content": {
+                  "kind": "session",
+                  "id": "00000000-0000-4000-8000-000000000011",
+                  "reading": false
+                }
+              }
+            ]
+          },
+          "active": 1
+        }
+      }
+    },
+    "active": "00000000-0000-4000-8000-000000000305",
+    "draft": {
+      "id": "00000000-0000-4000-8000-000000000305",
+      "name": "Arbeitsstand",
+      "presetId": "00000000-0000-4000-8000-000000000301",
+      "initial": {
+        "root": {
+          "kind": "split",
+          "direction": "column",
+          "shares": [
+            50,
+            50
+          ],
+          "children": [
+            {
+              "kind": "pane"
+            },
+            {
+              "kind": "pane"
+            }
+          ]
+        },
+        "active": 0,
+        "durable": true
+      },
+      "layout": {
+        "root": {
+          "kind": "split",
+          "direction": "row",
+          "shares": [
+            60,
+            40
+          ],
+          "children": [
+            {
+              "kind": "pane",
+              "content": {
+                "kind": "file",
+                "path": "Notizen/Übersicht.md"
+              }
+            },
+            {
+              "kind": "pane",
+              "content": {
+                "kind": "session",
+                "id": "00000000-0000-4000-8000-000000000011",
+                "reading": false
+              }
+            }
+          ]
+        },
+        "active": 1
+      }
+    }
+  },
+  "folder:{{ordner:werkzeug}}": {
+    "views": {
+      "00000000-0000-4000-8000-000000000304": {
+        "id": "00000000-0000-4000-8000-000000000304",
+        "name": "Werkzeug",
+        "layout": {
+          "root": {
+            "kind": "split",
+            "direction": "column",
+            "shares": [
+              50,
+              50
+            ],
+            "children": [
+              {
+                "kind": "pane"
+              },
+              {
+                "kind": "pane"
+              }
+            ]
+          },
+          "active": 0,
+          "durable": true
+        }
+      }
+    },
+    "active": "00000000-0000-4000-8000-000000000304"
+  }
+}

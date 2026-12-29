@@ -27,7 +27,7 @@ it('sie ruft nur, was es gibt, und nichts, was nur der Mensch darf', () => {
   }
 })
 
-it('die Runtime importiert nichts von den Checks und kennt ihre Kennung nicht (ADR 0067)', () => {
+it('die Runtime importiert nichts von den Checks und kennt ihre Kennung nicht (ADR 0068)', () => {
   const sources = ['src/main/workflows', 'src/shared/workflows'].flatMap((folder) =>
     readdirSync(folder, { recursive: true, encoding: 'utf8' })
       .filter((name) => name.endsWith('.ts'))

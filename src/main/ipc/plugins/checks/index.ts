@@ -1,5 +1,5 @@
 /**
- * Haupt-Teil der Kern-Erweiterung Checks (checks/04, ADR 0067): Er gibt der Bibliothek der Workflows die übersetzten
+ * Haupt-Teil der Kern-Erweiterung Checks (checks/04, ADR 0068): Er gibt der Bibliothek der Workflows die übersetzten
  * Checks (`workflowDefinitions`) und beantwortet die Operationen `checks.*`. Er startet, liest und bricht nichts selbst
  * ab; das tun die Operationen `workflows.*` hinter dem Tor.
  */

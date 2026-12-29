@@ -1,5 +1,5 @@
 /**
- * Checks als Kern-Erweiterung (checks/04, ADR 0067): Ein Projekt beschreibt seine Prüfungen als YAML-Dateien, und die
+ * Checks als Kern-Erweiterung (checks/04, ADR 0068): Ein Projekt beschreibt seine Prüfungen als YAML-Dateien, und die
  * Workflow Runtime führt sie aus. Die Erweiterung übersetzt die Definitionen und gibt sie der Bibliothek der Workflows;
  * ihre Operationen (`./operations.ts`) rufen `workflows.*` am Tor, im Namen ihres Aufrufers. Abgeschaltet nennt sie keine
  * Definitionen mehr, also startet nichts Neues.

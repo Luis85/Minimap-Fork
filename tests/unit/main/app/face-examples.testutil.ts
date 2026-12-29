@@ -84,7 +84,27 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
     { name: 'Prüfen', workflow: 'pruefen', trigger: { event: 'ticket.moved', where: { to: 'done' } }, parallel: 2 }
   ],
   'autopilots.withdraw': [{ proposal: 'vorschlag-1' }],
+  'chat.rename': [{ name: 'Projektleitung' }],
+  'chat.branch': [{ task: 'Export bauen' }],
+  'chat.subscribe': [
+    { event: 'pull-requests.checks-finished', where: { number: '12' }, once: true },
+    { file: 'plan.md', days: 1 }
+  ],
+  'chat.subscriptions': [{}],
+  'chat.unsubscribe': [{}, { subscription: 'abo-1' }],
+  'chat.schedule': [{ minutes: 30, reason: 'Nachsehen' }],
+  'chat.scheduled': [{}],
+  'chat.unschedule': [{}],
+  'chat.request-pages': [{}],
+  'chat.links': [
+    {},
+    { link: { kind: 'ticket', id: 'alpha/01' }, replace: true },
+    { unlink: { kind: 'epic', id: 'handy' } }
+  ],
   'core.status': [{}],
+  'core.start-recording': [{}, { minutes: 3 }],
+  'core.stop-recording': [{}],
+  'core.recording': [{}],
   'catalog.list': [{}],
   'catalog.describe': [{ operation: 'view.show' }, { operation: 'catalog.describe' }],
   'board.show': [{}, { feature: 'alpha' }],
@@ -242,6 +262,18 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
       confirmed: true
     }
   ],
+  'remote.arrange-pull': [
+    {
+      project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
+      pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60',
+      spot: { how: 'top' }
+    }
+  ],
+  'remote.rank-backlog': [
+    { project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21', kind: 'epic', id: 'bau', spot: { how: 'top' }, revision: 'r1' }
+  ],
+  'remote.report-view': [{ shown: true, step: 1 }],
+  'remote.mark-read': [{ session: 's1', sequence: 1 }],
   'remote.input': [{ session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 }],
   'devices.revoke-all': [{}],
   'devices.accept-certificate': [{ fingerprint: 'AB:'.repeat(31) + 'AB' }],

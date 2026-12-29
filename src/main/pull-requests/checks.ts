@@ -1,6 +1,6 @@
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
 import { passed, type CheckOutcome, type PrCheck, type ProjectCheck } from '../../shared/pr-checks'
-import type { PullRequest } from '../../shared/pull-requests'
+import type { PrResult, PullRequest } from '../../shared/pull-requests'
 import type { Ticket } from '../../shared/workflow/model'
 import type { WorkflowRun } from '../../shared/workflows/journal'
 import { readTicket } from '../../shared/workflow/markdown'
@@ -87,7 +87,7 @@ async function checkoutOf(parts: Pick<PrParts, 'git'>, environment: AbsolutePath
 }
 
 /** Was ein Lauf eines Checks ergab; ohne die Erweiterung oder den Lauf `missing`. */
-export async function checkOutcomeOf(
+async function checkOutcomeOf(
   parts: Pick<PrParts, 'git' | 'projectChecks'>,
   environment: AbsolutePath,
   pr: PullRequest,
@@ -117,6 +117,23 @@ export async function projectChecksOf(
 
 /** Antwortet die Erweiterung nicht, ist auch keine Pflicht erfüllt. */
 const unknown: ProjectCheck = { name: '', title: '', required: true, state: 'unavailable' }
+
+/** Führt etwas an einem Pull Request aus, oder nennt, warum es ihn hier nicht gibt. */
+type OnPull = <T>(
+  root: AbsolutePath,
+  id: string,
+  work: (pr: PullRequest) => Promise<PrResult<T>>
+) => Promise<PrResult<T>>
+
+/** Was Fenster und Handy über die Checks des Projekts an einem Pull Request lesen (checks/06). */
+export const projectCheckReads = (parts: Pick<PrParts, 'git' | 'projectChecks'>, onPull: OnPull) => ({
+  /** Nur der Stand der Projekt-Checks, ohne die Plattform zu fragen; `at` nennt, was das Fenster zeigt. */
+  projectChecks: (root: AbsolutePath, id: string, at: { head: string; base: string }) =>
+    onPull<ProjectCheck[]>(root, id, async (pr) => ({ value: (await projectChecksOf(parts, root, pr, at)) ?? [] })),
+  /** Was ein Lauf eines Checks ergab, mit Ausgabe. */
+  checkOutcome: (root: AbsolutePath, id: string, run: string) =>
+    onPull<CheckOutcome>(root, id, (pr) => checkOutcomeOf(parts, root, pr, run))
+})
 
 /** Ob Prüfungen aus Tickets und Pflicht-Checks des Projekts für diesen Stand bestanden sind. */
 export async function allowed(

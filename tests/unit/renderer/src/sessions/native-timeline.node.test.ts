@@ -125,9 +125,21 @@ it('fasst eine Gruppe nie als erledigt zusammen, solange ein Fehler oder Unbekan
   report({ action: 'file', actionId: 'f3', target: 'c.ts' })
   const [group] = grouped(rows)
   if (group?.kind !== 'changes') throw new Error('keine Gruppe')
-  expect(groupSummary(group.items)).toEqual({ total: 3, done: 2, state: 'failed', issues: ['b.ts'] })
-  expect(groupSummary(group.items.slice(0, 1))).toEqual({ total: 1, done: 1, state: 'completed', issues: [] })
-  expect(groupSummary([group.items[0]!, group.items[2]!])).toEqual({ total: 2, done: 1, state: 'running', issues: [] })
+  expect(groupSummary(group.items)).toEqual({ total: 3, done: 2, state: 'failed', issues: ['b.ts'], refusals: [] })
+  expect(groupSummary(group.items.slice(0, 1))).toEqual({
+    total: 1,
+    done: 1,
+    state: 'completed',
+    issues: [],
+    refusals: []
+  })
+  expect(groupSummary([group.items[0]!, group.items[2]!])).toEqual({
+    total: 2,
+    done: 1,
+    state: 'running',
+    issues: [],
+    refusals: []
+  })
 })
 
 it('zeigt gespeicherte Denkschritte von Ollama (`thinking-delta`) als eine Überlegung; Tokens bekommen keine Zeile', () => {
@@ -146,4 +158,13 @@ it('zeigt gespeicherte Denkschritte von Ollama (`thinking-delta`) als eine Über
     'reasoning'
   ])
   expect(rows[0]).toMatchObject({ state: 'interrupted' })
+})
+
+it('nennt schon an der Gruppe, warum Minimap Änderungen selbst ablehnte, jeden Grund einmal', () => {
+  const { rows, report } = setup()
+  report({ action: 'file', actionId: 'f1', target: '.git/a', status: 'declined', refusal: 'protected' })
+  report({ action: 'file', actionId: 'f2', target: '.git/b', status: 'declined', refusal: 'protected' })
+  const [group] = grouped(rows)
+  if (group?.kind !== 'changes') throw new Error('keine Gruppe')
+  expect(groupSummary(group.items)).toMatchObject({ state: 'declined', refusals: ['protected'] })
 })

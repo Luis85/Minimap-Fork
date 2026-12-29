@@ -11,6 +11,7 @@ import { reviewPath } from '../../../shared/git/review-diff'
 import { isSafeRefName } from '../../../shared/git/ref-name'
 import { isRelativeInside } from '../../../shared/path-containment'
 import { MAX_DETAIL_COMMITS } from '../../../shared/git/worktree-details'
+import { createOneAtATime } from '../../../shared/util/one-at-a-time'
 import type { GitCli, GitRun } from '../../ports/git-cli'
 import type { HostPlatform } from '../../ports/host-platform'
 import { gitWriteOn } from './git-write'
@@ -111,6 +112,8 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
       ],
       WORKTREE_WRITE_TIMEOUT_MS
     )
+  // Nie zwei `git status` zugleich im selben Ordner (remote-control/313).
+  const oneStatus = createOneAtATime<GitRun>()
   return {
     guarded: (current, validate, timedOut) =>
       gitCliOn({
@@ -231,7 +234,9 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
     workflowRebase: (repo, hash) => integrate(repo, hash, ['rebase', '--no-autostash', '--no-gpg-sign']),
     version: () => platform.runGit(['--version'], { timeoutMs: GIT_TIMEOUT_MS }),
     status: (folder, purpose) =>
-      inRepo(folder, purpose === 'removal' ? [...STATUS_ARGS, '--untracked-files=all'] : STATUS_ARGS),
+      oneStatus(folder, purpose ?? '', () =>
+        inRepo(folder, purpose === 'removal' ? [...STATUS_ARGS, '--untracked-files=all'] : STATUS_ARGS)
+      ),
     head: (repo) => inRepo(repo, ['rev-parse', '--verify', '--quiet', 'HEAD']),
     headEntry: (repo, path) =>
       is(markdownPath, path)

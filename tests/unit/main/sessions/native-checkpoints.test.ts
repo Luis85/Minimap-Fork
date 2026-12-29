@@ -1,4 +1,4 @@
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory, savedChats } from '@tests/fakes/native-history'
 import { afterEach, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
@@ -14,7 +14,7 @@ async function setup() {
   const provider = fakeNativeProvider('wait')
   const opened = vi.spyOn(provider, 'open')
   const start = vi.spyOn(provider, 'start')
-  const registry = createNativeSessions(jsonNativeHistory(data), provider, fakeNativeFolders())
+  const registry = createNativeSessions(memoryHistory(data), provider, fakeNativeFolders())
   const created = await registry.open(root)
   if ('reason' in created) throw Error(created.reason)
   const { sessionId } = created.value.snapshot
@@ -46,7 +46,7 @@ it('speichert Laufzeiten ohne geöffnete Detailseite im normalen Journal', async
   const policy = registry.retainRunLogs(enabled)
   complete()
   registry.flushHistory()
-  const saved = jsonNativeHistory(data).load()
+  const saved = memoryHistory(data).load()
   if ('reason' in saved) throw Error(saved.reason)
   expect(saved.value[0]?.retainedThrough).toBe(1)
   const turn = saved.value[0]?.conversation.history[0]
@@ -55,9 +55,20 @@ it('speichert Laufzeiten ohne geöffnete Detailseite im normalen Journal', async
   expect(turn?.events.at(-1)?.kind).toBe('completed')
   policy.dispose()
   enabled.mockClear()
-  registry.saveLinks()
+  registry.saveLinks(...saved.value)
   expect(enabled).not.toHaveBeenCalled()
   registry.dispose()
+})
+it('schreibt ein Ereignis nur ans Ende seines Chats, und beim Beenden steht alles da', async () => {
+  const { data, registry, failure, complete } = await setup()
+  failure.mockRestore()
+  registry.flushHistory()
+  const update = vi.spyOn(data, 'update')
+  complete()
+  registry.dispose()
+  const written = [...new Set(update.mock.calls.map(([file]) => String(file)))]
+  expect(written).toEqual([expect.stringMatching(/^native-chats\/[a-f0-9]{40}\.1\.jsonl$/)])
+  expect(savedChats(data)).toContain('completed')
 })
 it.each([true, false])(
   'meldet den ungesicherten Verlauf und sichert ohne erneuten Auftrag (Timer %s)',
@@ -75,7 +86,7 @@ it.each([true, false])(
     expect(registry.flushHistory(root)).toBe(true)
     expect(registry.overview.list(root).sessions[0]?.historyUnsaved).toBeFalsy()
     registry.dispose()
-    const restored = createNativeSessions(jsonNativeHistory(data), fakeNativeProvider(), fakeNativeFolders()).find(
+    const restored = createNativeSessions(memoryHistory(data), fakeNativeProvider(), fakeNativeFolders()).find(
       root,
       sessionId
     )
@@ -104,7 +115,7 @@ it('prüft beim Schließen auch eine noch ausstehende Sicherung vor Ablauf der F
 it('verwirft beim fehlgeschlagenen Öffnen auch die ungesicherte Abschlussmeldung', async () => {
   const data = nativeAppData()
   vi.spyOn(data, 'update').mockReturnValue({ ok: false, reason: 'io' })
-  const registry = createNativeSessions(jsonNativeHistory(data), fakeNativeProvider(), fakeNativeFolders())
+  const registry = createNativeSessions(memoryHistory(data), fakeNativeProvider(), fakeNativeFolders())
   expect(await registry.open(root)).toEqual({ reason: 'storage' })
   expect(registry.overview.list(root).sessions).toEqual([])
   expect(registry.outstanding()).toBe(false)

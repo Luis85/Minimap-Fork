@@ -28,7 +28,7 @@ const TYPE_LINES = {
   quiz: 'practice locally, informational; item, prompt and gap ids never constructor, prototype, toString etc.',
   api: 'compare contract changes and consumers',
   grilling: 'linked questions one at a time',
-  report: 'publish findings with evidence, compare versions, informational',
+  report: 'publish findings with evidence and overview tables, compare versions, informational',
   database: 'preview a new column in a target table with optional columns and keys, runs no SQL',
   failure: 'explore retry timing, synthetic',
   impact: 'pick test areas after a change',

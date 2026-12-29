@@ -1,5 +1,5 @@
 /**
- * Das benannte Ergebnis eines Workflows (checks/04, ADR 0067): was ein Aufruf von ihm zurückbekommt. Ohne die Angabe sind
+ * Das benannte Ergebnis eines Workflows (checks/04, ADR 0068): was ein Aufruf von ihm zurückbekommt. Ohne die Angabe sind
  * es die Ausgaben aller erledigten Schritte, und nennen zwei dasselbe Feld, ist der Ausgang ungewiss. Rein.
  */
 import * as v from 'valibot'

@@ -1,6 +1,6 @@
 /**
  * Liest die Checkdefinitionen einer Umgebung über den Port der Dateien (checks/01) und übersetzt sie in Workflows
- * (checks/04, ADR 0067). Hier läuft nichts: Das tut die Workflow Runtime.
+ * (checks/04, ADR 0068). Hier läuft nichts: Das tut die Workflow Runtime.
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { readChecks, scriptsNamed } from '../../shared/checks/definitions'

@@ -81,6 +81,14 @@ describe('Rechte Seitenleiste je Projekt (D50)', () => {
     expect(sidebar.shellId).toBe('2')
   })
 
+  it('vergisst die Wahl nicht, solange ein Chat nicht zu lesen ist (remote-control/375)', async () => {
+    fakeApi().app.rightSidebar.mockResolvedValue(storedSession)
+    useSessionsStore().chatNotices = [{ reason: 'corrupt' }]
+    const sidebar = await open([session({ id: 'b', location: 'app' })])
+    expect(sidebar.sessionId).toBeUndefined()
+    expect(fakeApi().app.setRightSidebar).not.toHaveBeenCalled()
+  })
+
   it('zeigt nichts und vergisst die Wahl, wenn die Session nicht zu diesem Projekt gehört oder verschwunden ist', async () => {
     fakeApi().app.rightSidebar.mockResolvedValue(storedSession)
     const sidebar = await open([session({ id: 'b', location: 'app' })])

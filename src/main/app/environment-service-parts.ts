@@ -49,7 +49,7 @@ interface ServiceSources {
   assistant: WorkflowAssistantParts['runtime']
   /** Die Warteschlange je Projekt für Bibliothek, Skills und Einrichtung. */
   projectWrites: WorkflowWritingParts['projectWrites']
-  /** Die Workflows aus Erweiterungen (ADR 0067). */
+  /** Die Workflows aus Erweiterungen (ADR 0068). */
   contributedWorkflows: ContributedWorkflows
   /** Entsteht erst mit den Routen, darum erst beim Anlegen gefragt. */
   workflowRuns: EnvironmentRuns['create']

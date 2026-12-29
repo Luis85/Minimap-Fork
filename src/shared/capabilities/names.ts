@@ -18,7 +18,11 @@ export const CAPABILITY_NAMES = [
   'pull-request-source',
   'pull-request-view',
   'pull-request-sessions',
-  'project-checks'
+  'project-checks',
+  'pull-request-handover',
+  'inbox-chats',
+  'agent-profiles',
+  'agent-pages'
 ] as const
 
 export type CapabilityName = (typeof CAPABILITY_NAMES)[number]
@@ -52,7 +56,15 @@ export const OFFERED_BY = {
   // Nur Kern: Wer hier antwortet, bestimmt den Ordner einer vom Handy gestarteten Session (remote-control/13).
   'pull-request-sessions': 'core',
   // Nur Kern: Was hier „bestanden“ heißt, gibt den Merge in Minimap frei (checks/06).
-  'project-checks': 'core'
+  'project-checks': 'core',
+  // Nur Kern: Danach arbeitet auf irgendeinem Rechner ein Agent ohne Aufsicht (remote-control/23).
+  'pull-request-handover': 'core',
+  // Nur Kern: Nachrichten des Projekts gehen von hier an gekoppelte Handys, und was von dort kommt, lässt Agenten arbeiten (remote-control/80).
+  'inbox-chats': 'core',
+  // Nur Kern: Bestimmt, mit welchen Rechten Agenten arbeiten (remote-control/81).
+  'agent-profiles': 'core',
+  // Nur Kern: Berichte des Projekts gehen von hier an gekoppelte Handys (remote-control/143).
+  'agent-pages': 'core'
 } as const satisfies Readonly<Record<CapabilityName, 'any' | 'core'>>
 
 /**
@@ -72,7 +84,11 @@ export const CAPABILITY_SIDES = {
   'pull-request-source': ['main'],
   'pull-request-view': ['main'],
   'pull-request-sessions': ['main'],
-  'project-checks': ['main']
+  'project-checks': ['main'],
+  'pull-request-handover': ['main'],
+  'inbox-chats': ['main'],
+  'agent-profiles': ['main'],
+  'agent-pages': ['main']
 } as const satisfies Readonly<Record<CapabilityName, readonly ('main' | 'renderer')[]>>
 
 export const isCapabilityName = (name: string): name is CapabilityName =>

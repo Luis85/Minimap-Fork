@@ -30,6 +30,11 @@ export const agentCli: Messages['agentCli'] = {
     running: 'Core already running',
     busy: (reason) => `Core keeps running: ${reason}. Ctrl+C again ends it anyway`,
     folder: 'Open the environment in this folder, can be repeated',
+    remoteFlag: 'Turn on Remote Control while this terminal is open; without "--folder" with the projects open last',
+    /** `minimap serve` ohne `--remote`, aber mit dem Schalter der App (remote-control/369). */
+    remoteWithApp:
+      'Remote Control is on: "Enable when Minimap starts" is selected in the app. Turn it off in Minimap under Remote Control',
+    pairFlag: 'With “--remote”: show a pairing code right away',
     folderOpen: 'Folder already open',
     folderClosed: 'Folder not opened, "--folder" only applies when the core starts',
     question: {
@@ -52,6 +57,45 @@ export const agentCli: Messages['agentCli'] = {
       'not-recorded': 'Nothing granted, journal of access grants cannot be written',
       'access-higher': 'More is already allowed, nothing changed',
       'access-off': 'Access is set to "Off" in the settings, nothing changed'
+    },
+    remote: {
+      commands: {
+        pair: 'pair',
+        on: 'on',
+        off: 'off',
+        show: 'devices',
+        allow: 'allow',
+        forbid: 'forbid',
+        remove: 'remove',
+        'take-back': 'revoke',
+        help: 'help'
+      },
+      rights: { answer: 'answer', start: 'start' },
+      rightNames: { answer: 'answer approvals', start: 'start sessions' },
+      always: 'read and send messages',
+      help: (names: Record<string, string>, rights: Record<string, string>) =>
+        `Commands: ${names['pair']}, ${names['show']}, ${names['on']}, ${names['off']}, ${names['allow']} or ${names['forbid']} <number> <${rights['answer']}|${rights['start']}>, ${names['remove']} <number>, ${names['take-back']} <number>, ${names['help']}`,
+      devices: 'Devices',
+      none: 'No device paired',
+      unnamed: 'Device',
+      paired: 'Device paired',
+      address: 'Address',
+      code: 'Code',
+      fingerprint: 'Certificate · SHA-256',
+      lasts: 'valid for 30 minutes, for one device',
+      unclear: 'Nothing changed',
+      off: 'Remote Control is off, turn it on again with',
+      alsoOn: 'Also turned on in the app',
+      unanswered: 'After that, nobody can answer requests',
+      left: 'Permissions still in effect',
+      leftRemoved: 'removed device',
+      problems: {
+        gone: 'No device with this number, nothing changed',
+        closed: 'Remote Control is off, nothing changed',
+        failed: 'Remote Control not turned on',
+        'not-granted': 'Not saved, right not granted',
+        'not-saved': 'Revoked but not saved: it applies again after a restart'
+      }
     }
   },
   stop: {
@@ -92,6 +136,9 @@ export const agentCli: Messages['agentCli'] = {
     'start-failed': 'core not started',
     'start-timeout': 'core not ready in time',
     'core-ended': 'core ended unexpectedly',
+    'core-running': 'core already running, "--remote" only applies when it starts: turn on Remote Control in Minimap',
+    'remote-unavailable': 'this version cannot share Remote Control from the terminal yet',
+    'remote-failed': 'Remote Control not shared',
     'listen-failed': 'local door not opened',
     'access-list-failed': 'local door not protected',
     'file-failed': 'local door file not written',

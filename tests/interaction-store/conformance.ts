@@ -15,6 +15,7 @@ import {
   reviseInteraction,
   type Interaction
 } from '@src/shared/interactions/interaction'
+import type { PageRetention } from '@src/shared/interactions/retention'
 import { submitResponse, type Submitted } from '@src/shared/interactions/responses'
 import { sid } from '../fakes/session-id'
 
@@ -24,6 +25,14 @@ export interface StoreHarness {
   failWrites(on: boolean): void
   /** Stellt die Uhr des Speichers um `ms` vor. */
   advance(ms: number): void
+  /** Die Session, aus der die Interaktionen kommen, gibt es noch oder wurde gelöscht; ohne Aufruf gelöscht. */
+  keepSession(on: boolean): void
+  /** Der Nutzer löschte die Session ausdrücklich. */
+  deleteSession(): void
+  /** Die Wahl des Nutzers, wie lange Seiten bleiben; `undefined`: nicht lesbar. Ohne Aufruf `session`. */
+  keepFor(retention: PageRetention | undefined): void
+  /** Was der Speicher als entfernt gemeldet hat. */
+  removed: readonly string[]
 }
 
 export const ENV = '/projekte/alpha'
@@ -241,7 +250,7 @@ export function interactionStoreConformance(name: string, make: () => StoreHarne
         expect(store.latest(ENV, iid('fremd'))).toEqual({ reason: 'missing' })
         expect(store.markAttempt(ENV, iid('fremd'), eid('e1'))).toEqual({ reason: 'missing' })
         expect(store.acknowledge(ENV, iid('fremd'), 0)).toEqual({ reason: 'missing' })
-        expect(store.load(ENV)).toEqual({ interactions: [], pending: [], losses: [] })
+        expect(store.load(ENV)).toEqual({ interactions: [], pending: [], losses: [], gone: [] })
       })
     })
 
@@ -291,6 +300,21 @@ export function interactionStoreConformance(name: string, make: () => StoreHarne
         expect(harness.restart().latest(ENV, iid('i1'))).toEqual({ reason: 'missing' })
       })
 
+      it('behält sie weit über die Frist, solange es ihre Session gibt, auch nach Neustart und Schreiben', () => {
+        const harness = make()
+        harness.keepSession(true)
+        commitAnswer(harness.store)
+        harness.store.acknowledge(ENV, iid('i1'), 1)
+        harness.advance(12 * RETENTION_MS)
+        const store = harness.restart()
+        expect(store.latest(ENV, iid('i1'))).toMatchObject({ interaction: { state: 'answered' } })
+        store.save(ENV, { interaction: opened('i2'), view: EMPTY_VIEW, base: 0 })
+        expect(harness.restart().latest(ENV, iid('i1'))).toMatchObject({ interaction: { state: 'answered' } })
+        // Mit der gelöschten Session gilt die Frist wieder: für die alte ist sie um, für die neue nicht.
+        harness.keepSession(false)
+        expect(harness.restart().load(ENV)).toMatchObject({ interactions: [{ interaction: { id: 'i2' } }] })
+      })
+
       it('behält eine Interaktion mit ausstehendem Auftrag auch nach der Frist', () => {
         const harness = make()
         commitAnswer(harness.store)
@@ -303,7 +327,7 @@ export function interactionStoreConformance(name: string, make: () => StoreHarne
       it('hält Umgebungen getrennt', () => {
         const { store } = make()
         commitAnswer(store)
-        expect(store.load('/projekte/beta')).toEqual({ interactions: [], pending: [], losses: [] })
+        expect(store.load('/projekte/beta')).toEqual({ interactions: [], pending: [], losses: [], gone: [] })
       })
     })
 

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "{{pruefwert:Projekt Übersicht}}": {
+    "salt": "22ad18114a1018bfe3957afd460ab28900d6c1a6a754b16862b6227ff9df2778",
+    "events": []
+  },
+  "{{pruefwert:werkzeug}}": {
+    "salt": "4798350622c214319d2ba1f9c1be93cf9732e7ccd57bf5707eb439d37fd82058",
+    "events": []
+  }
+}

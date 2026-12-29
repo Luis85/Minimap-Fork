@@ -16,7 +16,7 @@ Plan: [Lokale Checks](../spec.md)
 
 ## Hinweise
 
-- Bauplan: [ADR 0067](../../../docs/adr/0067-checks-als-kern-erweiterung.md).
+- Bauplan: [ADR 0068](../../../docs/adr/0068-checks-als-kern-erweiterung.md).
 - Übersetzung nach V1.
 - Die Fassung des übersetzten Workflows entsteht aus dem Inhalt von YAML-Datei und Skripten. So hängt die Freigabe am Inhalt, ohne eigenen Weg neben den Freigaben der Workflows.
 - Aufgerufene Workflows findet die Runtime heute nur unter den veröffentlichten (`library.version`). Übersetzte Checks müssen dort auffindbar sein, ohne dass Dateien im Repository entstehen.
@@ -55,4 +55,4 @@ Plan: [Lokale Checks](../spec.md)
 ## Comments
 
 - 2026-12-29 · Aus dem Wunsch des Nutzers geschnitten.
-- 2026-12-29 · Gebaut als Kern-Erweiterung `checks` nach ADR 0067. Die Fassung folgt aus der gelesenen Definition und dem Hash der Skripte; ein Kommentar in der YAML-Datei ändert sie darum nicht. Was ein Skript selbst lädt, ist nicht im Hash. Hält ein Check in einer Gruppe an, steht auch die Gruppe auf `held` mit seinem Grund. Freigeben geht im Fenster mit dem vorhandenen Dialog „Lauf starten“; dort noch nicht von Hand geprüft.
+- 2026-12-29 · Gebaut als Kern-Erweiterung `checks` nach ADR 0068. Die Fassung folgt aus der gelesenen Definition und dem Hash der Skripte; ein Kommentar in der YAML-Datei ändert sie darum nicht. Was ein Skript selbst lädt, ist nicht im Hash. Hält ein Check in einer Gruppe an, steht auch die Gruppe auf `held` mit seinem Grund. Freigeben geht im Fenster mit dem vorhandenen Dialog „Lauf starten“; dort noch nicht von Hand geprüft.

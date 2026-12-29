@@ -6,6 +6,7 @@
 /// <reference types="node" />
 import 'vue'
 import 'pinia'
+import '@nuxt/ui'
 import '@xterm/xterm'
 import '@xterm/addon-fit'
 import '@xterm/addon-web-links'

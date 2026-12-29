@@ -1,5 +1,14 @@
 import { it, expect } from 'vitest'
-import { duration, failures, metrics, occupied, pricesFor, timings, totals } from '@src/shared/harness/metrics'
+import {
+  duration,
+  failures,
+  metrics,
+  occupied,
+  pricesFor,
+  timings,
+  totals,
+  withIncoming
+} from '@src/shared/harness/metrics'
 import { waterfall } from '@src/shared/harness/trace'
 import { terminalTurns, type Turn } from '@src/shared/harness/turns'
 import { BUILT_IN_PRICES } from '@src/shared/costs/prices'
@@ -17,7 +26,7 @@ const turn: Turn = {
     { ...tool, at: 20, state: 'completed' },
     { ...tool, at: 25, kind: 'permission', state: 'deny', duration: 2 }
   ],
-  meter: { calls: [{ model: 'demo', at: 1, duration: 9 }], models: [] }
+  meter: { calls: [{ model: 'demo', at: 1, duration: 9 }], models: [], cached: { read: 0, written: 0 } }
 }
 it('zählt parallele Zeiten nur einmal und unterscheidet Freigabe und Wiederholung', () => {
   expect(
@@ -40,6 +49,14 @@ it('verwechselt fehlende Werte nicht mit null und trennt Ein- und Ausgabe', () =
   const money = pricesFor(turn, table)!
   expect(money.total).toBeGreaterThan(0)
   expect(money.total).toBeCloseTo(money.input + money.output)
+  // Jeder Teil der Eingabe hat seinen Preis: gelesen, für fünf Minuten und für eine Stunde geschrieben, neu.
+  const { prices: price } = BUILT_IN_PRICES[0]!
+  const parts = { ...turn.meter!, cached: { read: 1000, written: 300, long: 100 } }
+  const mixed = pricesFor({ ...turn, inputTokens: 1310, meter: parts }, table)!
+  const { input, cacheRead, cacheWrite5m, cacheWrite1h } = price
+  expect(mixed.input).toBeCloseTo((10 * input + 1000 * cacheRead + 200 * cacheWrite5m + 100 * cacheWrite1h) / 1e6, 12)
+  // Ältere Läufe kennen den Zwischenspeicher nicht: Lieber keine Schätzung als eine viel zu kleine.
+  expect(pricesFor({ ...turn, meter: { calls: [], models: [] } }, table)).toBeUndefined()
   expect(pricesFor({ ...turn, provider: 'other' }, table)).toBeUndefined()
   expect(pricesFor({ ...turn, model: 'other' }, table)).toBeUndefined()
   expect(
@@ -48,4 +65,13 @@ it('verwechselt fehlende Werte nicht mit null und trennt Ein- und Ausgabe', () =
       { ...turn, status: 'completed', metrics: { model: 'demo', failures: 0, cost: 0, tokens: 30, duration: 60 } }
     ])
   ).toMatchObject({ count: 2, done: 1, priced: 1, average: 60 })
+})
+it('nennt die Eingabe unvollständig, wo ein älterer Lauf von Claude seinen Zwischenspeicher nicht kennt (257)', () => {
+  const old: Turn = { ...turn, meter: { calls: [], models: [] } }
+  expect(withIncoming(old, 10, 'Unvollständig')).toBe('10 · Unvollständig')
+  expect(withIncoming({ ...old, meter: undefined }, '30', 'Unvollständig')).toBe('30 · Unvollständig')
+  expect(withIncoming(turn, 10, 'Unvollständig')).toBe(10)
+  // Andere Anbieter melden ihn nicht getrennt; ohne Zahl gibt es nichts einzuschränken.
+  expect(withIncoming({ ...old, provider: 'codex' }, 10, 'Unvollständig')).toBe(10)
+  expect(withIncoming({ ...old, inputTokens: null }, null, 'Unvollständig')).toBeNull()
 })

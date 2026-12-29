@@ -122,7 +122,7 @@ it('stellt Rückfragen des Autopiloten nur, solange eine Erweiterung dafür an i
   expect(all.asksAutopilotQuestions()).toBe(false)
 })
 
-describe('Beigetragene Workflows (ADR 0067)', () => {
+describe('Beigetragene Workflows (ADR 0068)', () => {
   it('nur unter der Kennung der Erweiterung, und nur, solange sie läuft', async () => {
     const all = createPluginContributions({ error: vi.fn() })
     const named = (id: string) => ({ id, name: id, version: 'v1', nodes: [], lanes: [], flows: [] })

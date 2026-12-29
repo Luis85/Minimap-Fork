@@ -2,7 +2,7 @@
  * Die Glieder von `core`, die jede Kern-Erweiterung nutzen darf, jedes mit Grund (erweiterungen/19, Kriterium 7);
  * geprüft in `core-glieder.test.ts`. Eine eigene Datei, weil die Liste mit jeder Kern-Erweiterung wächst.
  */
-import { pullRequestMembers } from './core-glieder-pull-requests'
+import { PULL_REQUESTS } from './core-glieder-pull-requests'
 
 export interface Allowed {
   readonly member: string
@@ -312,6 +312,11 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
   ],
   // Die Interaktionsseiten (agent-driven-interactions): Speicher im Profil, MCP-Server, Gäste und Übernahme ins Projekt.
   interactions: [
+    {
+      member: 'nativeSessions',
+      reason:
+        'Ob es den Chat einer Seite noch gibt: So lange bleibt sie über die Frist hinaus (remote-control/255); die API v1 nennt gelöschte Chats nicht.'
+    },
     // Die Ports aus `InteractionPorts` (`interactions/parts.ts`), seit erweiterungen/63 mitgezählt.
     {
       member: 'ports.interactionGuests',
@@ -390,7 +395,8 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     },
     { member: 'system', reason: 'Speicherdialog des Exports (Ticket 24); außerhalb der Gurte von Q6.' }
   ],
-  'pull-requests': pullRequestMembers,
+  // Die Pull Requests (native-pull-requests): Datensätze im Ordner, private Rangfolge, GitHub-Abgleich.
+  'pull-requests': PULL_REQUESTS,
   // Azure DevOps (azure-devops/02): Verbindung eines Ordners mit einem Projekt, gelesen über `az`.
   'azure-devops': [
     {

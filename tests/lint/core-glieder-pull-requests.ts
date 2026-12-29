@@ -1,5 +1,7 @@
-/** Die erlaubten Kern-Glieder der Pull Requests (native-pull-requests): Datensätze im Ordner, private Rangfolge, GitHub-Abgleich. */
-export const pullRequestMembers = [
+/** Was die Erweiterung Pull Requests vom Kern nimmt und warum (`core-glieder-erlaubt.ts`). */
+import type { Allowed } from './core-glieder-erlaubt'
+
+export const PULL_REQUESTS: readonly Allowed[] = [
   {
     member: 'git',
     reason: 'Der Port `Git` für Branches, Worktrees und Merge (architecture/134); rohes Git schließt Q21 aus.'
@@ -11,6 +13,16 @@ export const pullRequestMembers = [
   {
     member: 'prProfile',
     reason: 'Private Rangfolge und Favoriten (Port `PullRequestProfile`); die API v1 hat nur eigene Einstellungen.'
+  },
+  {
+    member: 'chatWakes',
+    reason:
+      'Worauf Chats warten (remote-control/236): Nur dann fragt sie GitHub ohne offene Ansicht; Innenleben von Remote Control.'
+  },
+  {
+    member: 'opener',
+    reason:
+      'Welche Projekte offen sind, auch ohne Fenster (remote-control/145): Am Server gibt es keine Seite, an der man es sähe.'
   },
   {
     member: 'workflows',

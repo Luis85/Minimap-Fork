@@ -1,4 +1,4 @@
-// Job 18 „Vom Handy aus weiterarbeiten“, Use Case 3 (job.md, checks/09, checks/11). Der Agent ist ein MCP-Client aus dem
+// Job 18 „Vom Handy aus weiterarbeiten“, Use Case 9 (job.md, checks/09, checks/11). Der Agent ist ein MCP-Client aus dem
 // Testprozess mit einem benannten Client-Token. Echt sind Endpunkt, Tor, die Bitte in Fenster und Handyseite, die
 // Kopplung und der Lauf des Skripts.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
@@ -9,7 +9,7 @@ import { callAsClient, freePort } from '../../support/mcp-endpoint.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { project, sidebarTab } from '../../support/shared.mjs'
 import { setSettings } from '../../support/start-state.mjs'
-import { environment, pairPhone, panel, shareComputer, useStartState } from './ausgangslage.mjs'
+import { allowControl, environment, pairPhone, shareComputer, useStartState } from './ausgangslage.mjs'
 
 const clientName = 'E2E-Agent'
 const folder = join(project, 'pruefen')
@@ -39,7 +39,7 @@ nordlicht(({ restartAndOpenProject }) => {
     // 2. Workflows am Rechner → die Bitte; „Prüfen“ → Grund, Rechte und Skript; „Freigeben“ → der Check besteht, obwohl in
     //    Nordlicht Sessions offen sind (ADR 0024).
     // 3. Das Skript ändert sich → wieder `denied`, der Agent bittet erneut.
-    // 4. Handy koppeln → keine Bitte. „Freigaben und Terminaleingaben erlauben“ → sie steht über den Sessions.
+    // 4. Handy koppeln → keine Bitte. „Freigaben und Terminaleingaben erlauben“ → sie steht über den Chats.
     // 5. Bitte auf dem Handy öffnen → die Änderung am Skript. „Freigeben“ → „Wirklich freigeben?“, noch ist nichts erteilt.
     // 6. „Ja, freigeben“ → „Freigegeben.“; der Agent startet den Check, er besteht.
     test('Der Check läuft erst nach der Freigabe am Rechner und nach einer Änderung erst nach der am Handy', async () => {
@@ -103,9 +103,8 @@ nordlicht(({ restartAndOpenProject }) => {
 
       const phone = await test.step('Das Handy zeigt die Bitte erst mit dem Recht dazu', async () => {
         const paired = await pairPhone(await shareComputer())
-        await expect(byRole('heading', 'Sessions', paired.page)).toBeVisible()
         await expect(byRole('heading', 'Bitten um Freigabe', paired.page)).not.toBeAttached()
-        await byRole('checkbox', 'Freigaben und Terminaleingaben erlauben', panel()).click()
+        await allowControl()
         await expect(byRole('heading', 'Bitten um Freigabe', paired.page)).toBeVisible()
         return paired
       })

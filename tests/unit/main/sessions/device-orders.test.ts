@@ -1,21 +1,20 @@
 /** Die PTY hat einen eigenen Weg. Hier schreibt das Gerät als Besitzer in eine native Session (agenten-zugriff/61). */
+import { savedChats } from '@tests/fakes/native-history'
 import { expect, it, vi } from 'vitest'
 import { writeClient } from '@src/main/agent-api/device-write-client'
 import { absolutePath } from '@src/shared/brands'
-import { nativeAccess } from '@src/main/device-sessions/native-chat'
 import { startNative } from '@src/main/sessions'
-import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { testSessions } from '@tests/fakes/native-app-data'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { deferred } from '@tests/support/deferred'
-import { chat } from './device-chat'
+import { chat, deviceAccess } from './device-chat'
 
-it('startet den ersten Auftrag im Lesemodus, selbst wenn ein anderes Profil zuerst angeboten wird', async () => {
+it('beginnt den ersten Auftrag mit Rückfragen, nie mit einem Profil, das von selbst schreibt', async () => {
   const { phone, start } = await chat()
   const shown = (await phone.read())!
   expect(shown.writable).toBe(true)
   expect(await phone.send('Hallo', shown.sequence)).toEqual({ value: true })
-  expect(start.mock.calls[0]![0].config.profile).toBe('read-only')
+  expect(start.mock.calls[0]![0].config).toMatchObject({ profile: 'approval', shell: true })
 })
 
 it.each(['read-only', 'approval', 'workspace', 'full'] as const)(
@@ -54,7 +53,7 @@ it.each(['workspace', 'full'] as const)(
 )
 
 it.each(['agent:hans', 'client:git', 'plugin:auto'])(
-  'lenkt nicht in einen Lauf von %s, übernimmt aber beim Unterbrechen',
+  'lenkt nicht in einen Lauf von %s: Die Nachricht wartet, bis er endet oder unterbrochen wird',
   async (by) => {
     const { phone, provider, begin, start } = await chat()
     const runId = await begin('read-only', by)
@@ -62,14 +61,14 @@ it.each(['agent:hans', 'client:git', 'plugin:auto'])(
     provider.steer = steer
     const { sequence, writable } = (await phone.read())!
     expect(writable).toBe(false)
-    expect(await phone.send('Nein', sequence)).toEqual({ reason: 'busy' })
-    expect(await phone.steer('Nein', sequence)).toEqual({ reason: 'busy' })
+    expect(await phone.steer('Danach', sequence)).toEqual({ value: true })
     expect(steer).not.toHaveBeenCalled()
+    expect(start).toHaveBeenCalledOnce()
     const stop = { decision: 'interrupt' as const, id: 's', sequence, runId }
     expect(await phone.act(stop)).toEqual({ value: true })
     expect(await phone.act(stop)).toEqual({ reason: 'changed' })
-    expect(await phone.send('Eigener Lauf', (await phone.read())!.sequence)).toEqual({ value: true })
-    expect(start).toHaveBeenCalledTimes(2)
+    await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(2))
+    expect(start.mock.calls[1]![0].prompt).toBe('Danach')
   }
 )
 
@@ -86,14 +85,18 @@ it('lässt nur ein Gerät gleichzeitig in denselben Lauf lenken', async () => {
   const { sequence } = (await phone.read())!
   const first = phone.steer('Eins', sequence)
   await entered.promise
-  expect(await second.steer('Zwei', sequence)).toEqual({ reason: 'changed' })
-  finish.resolve()
-  expect(await first).toEqual({ value: true })
+  const other = second.steer('Zwei', sequence)
+  await new Promise((done) => setTimeout(done, 20))
   expect(provider.steer).toHaveBeenCalledOnce()
+  finish.resolve()
+  // Das zweite geht danach denselben Weg.
+  expect(await other).toEqual({ value: true })
+  expect(await first).toEqual({ value: true })
+  expect(vi.mocked(provider.steer).mock.calls.map(([{ text }]) => text)).toEqual(['Eins', 'Zwei'])
 })
 
-it('bindet ans letzte Lenken, nicht an laufende Textausgabe, und ergänzt die Laufkennung selbst', async () => {
-  const { phone, second, provider, begin, sessionId, item } = await chat()
+it('lenkt in den Lauf, den das Gerät kannte, auch nach neuer Ausgabe, und ergänzt die Laufkennung selbst', async () => {
+  const { phone, second, provider, begin, sessionId } = await chat()
   const runId = await begin()
   provider.steer = vi.fn(async ({ text }: { text: string }) => {
     provider.report(sessionId, { kind: 'steered', runId, text })
@@ -103,63 +106,48 @@ it('bindet ans letzte Lenken, nicht an laufende Textausgabe, und ergänzt die La
   provider.report(sessionId, { kind: 'text-delta', runId, text: 'Mehr' })
   expect(await phone.steer('Weiter', sequence)).toEqual({ value: true })
   expect(provider.steer).toHaveBeenCalledWith({ runId, sessionId, text: 'Weiter' })
-  expect(await second.steer('Alt', sequence)).toEqual({ reason: 'changed' })
-  const now = (await second.read())!
-  await item.steer({ sessionId, runId, text: 'Fenster' })
-  expect(await second.send('Alt', now.sequence)).toEqual({ reason: 'changed' })
+  expect(await second.steer('Dazu', sequence)).toEqual({ value: true })
   expect(provider.steer).toHaveBeenCalledTimes(2)
 })
 
-it('merkt bei fehlendem Lenken auch nach Schließen des Fensters vor und liefert nach der Textausgabe', async () => {
-  const { phone, second, provider, begin, finish, sessionId, ownership, access, start, expired } = await chat()
-  const runId = await begin()
-  const { sequence, writable } = (await phone.read())!
-  expect(writable).toBe(true)
-  expect(await phone.steer('Direkt', sequence)).toEqual({ reason: 'unsuited' })
-  provider.report(sessionId, { kind: 'text-delta', runId, text: 'Mehr' })
-  const reserve = vi.spyOn(ownership, 'request')
-  const one = phone.send('Eins', sequence)
-  const two = second.send('Zwei', sequence)
-  await vi.waitFor(() => expect(reserve).toHaveBeenCalledTimes(2))
-  access.open = false
-  access.connected = false
+it('stellt ohne Lenken an und liefert der Reihe nach, sobald das Projekt wieder offen ist', async () => {
+  const { phone, second, begin, finish, access, start, expired } = await chat()
+  await begin()
+  const { sequence, writable, queues } = (await phone.read())!
+  expect({ writable, queues }).toEqual({ writable: false, queues: true })
+  expect(await phone.send('Eins', sequence)).toEqual({ value: true })
+  expect(await second.send('Zwei', sequence)).toEqual({ value: true })
+  expect(start).toHaveBeenCalledOnce()
   finish()
-  expect(await one).toEqual({ value: true })
+  await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(2))
   finish()
-  expect(await two).toEqual({ value: true })
+  await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(3))
   expect(start.mock.calls.map(([input]) => input.prompt)).toEqual(['Test', 'Eins', 'Zwei'])
+  expect(access.open).toBe(true)
   expect(expired).not.toHaveBeenCalled()
 })
 
-it.each([false, true])(
-  'prüft bei Zustellung ohne Fenster die Kopplung auch ohne Meldung (gültig: %s)',
-  async (paired) => {
-    const { connection, phone, access, begin, finish, ownership, start } = await chat()
-    await begin()
-    const reserve = vi.spyOn(ownership, 'request')
-    const sequence = (await phone.read())!.sequence
-    const pending = connection.call('sessions.send', { session: 's', sequence, prompt: 'Danach' })
-    await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce())
-    access.open = false
-    access.paired = paired
-    finish()
-    const result = await pending
-    if (paired) expect(result).toHaveProperty('ok', true)
-    else expect(result).toHaveProperty('reason')
-    expect(start.mock.calls.map(([input]) => input.prompt)).toEqual(paired ? ['Test', 'Danach'] : ['Test'])
-  }
-)
-
-it('verwirft nach dem Widerruf nur den vorgemerkten Auftrag und gibt die Reservierung frei', async () => {
-  const { phone, begin, finish, access, start, expired, ownership, item, draft } = await chat()
+it('prüft bei der Zustellung die Kopplung, auch ohne Meldung', async () => {
+  const { connection, phone, waiting, item, access, begin, finish, start } = await chat()
   await begin()
-  const reserve = vi.spyOn(ownership, 'request')
-  const pending = phone.send('Nicht senden', (await phone.read())!.sequence)
-  await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce())
+  const { sequence } = (await phone.read())!
+  expect(await connection.call('sessions.send', { session: 's', sequence, prompt: 'Danach' })).toHaveProperty(
+    'ok',
+    true
+  )
   access.paired = false
   finish()
-  expect(await pending).toEqual({ reason: 'gone' })
-  expect(expired).toHaveBeenCalledOnce()
+  await vi.waitFor(() => expect(waiting.has(item)).toBe(false))
+  expect(start.mock.calls.map(([input]) => input.prompt)).toEqual(['Test'])
+})
+
+it('verwirft nach dem Widerruf nur den wartenden Auftrag und gibt die Reservierung frei', async () => {
+  const { phone, begin, finish, access, start, expired, item, draft } = await chat()
+  await begin()
+  expect(await phone.send('Nicht senden', (await phone.read())!.sequence)).toEqual({ value: true })
+  access.paired = false
+  finish()
+  await vi.waitFor(() => expect(expired).toHaveBeenCalledOnce())
   expect(
     await startNative(item, { ...draft, commandId: 'two', prompt: 'Fenster' }, { current: () => true })
   ).toHaveProperty('value')
@@ -199,55 +187,33 @@ it('lässt die erste Antwort an einer Rückfrage gelten und nimmt die zweite vom
   expect(answered).toHaveBeenCalledOnce()
 })
 
-it('beendet bei einem Neustart eine Vormerkung ohne gespeicherten Auftrag', async () => {
-  const { phone, registry, data, begin, ownership, start } = await chat()
+it('speichert einen wartenden Auftrag nicht: Mit dem Ende der App ist er weg', async () => {
+  const { phone, registry, data, begin, start } = await chat()
   await begin()
-  const reserve = vi.spyOn(ownership, 'request')
-  const waiting = phone.send('Nur im Speicher', (await phone.read())!.sequence)
-  await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce())
+  expect(await phone.send('Nur im Speicher', (await phone.read())!.sequence)).toEqual({ value: true })
   registry.dispose()
-  expect(await waiting).toHaveProperty('reason')
   expect(start).toHaveBeenCalledOnce()
-  expect(JSON.stringify(data.read('native-sessions.json'))).not.toContain('Nur im Speicher')
+  expect(savedChats(data)).not.toContain('Nur im Speicher')
 })
 
 it('behält beim Unterbrechen des eigenen Laufs einen bereits angenommenen Auftrag des zweiten Geräts', async () => {
-  const { phone, second, begin, ownership, start } = await chat()
+  const { phone, second, begin, start } = await chat()
   const runId = await begin()
-  const reserve = vi.spyOn(ownership, 'request')
   const { sequence } = (await phone.read())!
-  const waiting = second.send('Danach', sequence)
-  await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce())
+  expect(await second.send('Danach', sequence)).toEqual({ value: true })
   expect(await phone.act({ decision: 'interrupt', id: 's', sequence, runId })).toEqual({ value: true })
-  expect(await waiting).toEqual({ value: true })
-  expect(start.mock.calls.map(([input]) => input.prompt)).toEqual(['Test', 'Danach'])
+  await vi.waitFor(() => expect(start.mock.calls.map(([input]) => input.prompt)).toEqual(['Test', 'Danach']))
 })
 
-it('merkt bei einem Adapter ohne Unterstützung in dieser Version den Auftrag vor', async () => {
-  const { phone, begin, ownership, provider, finish, start, connection } = await chat()
+it('stellt den Auftrag an, wenn der Adapter das Lenken in dieser Version nicht unterstützt', async () => {
+  const { phone, begin, provider, finish, start, connection } = await chat()
   await begin()
   provider.steer = async () => ({ reason: 'unsupported' })
-  const reserve = vi.spyOn(ownership, 'request')
-  const waiting = writeClient(connection, () => 'sessions.steer').send('s', 'Danach', (await phone.read())!.sequence)
-  await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce())
+  const { sequence } = (await phone.read())!
+  const send = writeClient(connection, () => 'sessions.steer').send
+  expect(await send('s', 'Danach', sequence, () => true)).toEqual({ value: true })
   finish()
-  expect(await waiting).toEqual({ value: true })
-  expect(start.mock.calls.map(([input]) => input.prompt)).toEqual(['Test', 'Danach'])
-})
-
-it('prüft vor dem letzten Versand den Zugang erneut und behält die Reservierung nach Trennung bis zum Turnende', async () => {
-  const { phone, access, begin, finish, ownership, start, item } = await chat()
-  await begin()
-  const reserve = vi.spyOn(ownership, 'request')
-  const waiting = phone.send('Vorgemerkt', (await phone.read())!.sequence)
-  await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce())
-  access.connected = false
-  finish()
-  expect(await waiting).toEqual({ value: true })
-  expect(item.writer()).toBe('interactive')
-  finish()
-  expect(item.writer()).toBeUndefined()
-  expect(start).toHaveBeenCalledTimes(2)
+  await vi.waitFor(() => expect(start.mock.calls.map(([input]) => input.prompt)).toEqual(['Test', 'Danach']))
 })
 
 it.each(['client:fremd', 'agent:zweiter', 'plugin:analyse'])(
@@ -269,14 +235,7 @@ it.each(['client:fremd', 'agent:zweiter', 'plugin:analyse'])(
     if ('reason' in found) throw Error(found.reason)
     expect(await found.value.resume()).toHaveProperty('value')
     const start = vi.spyOn(next, 'start')
-    const phone = nativeAccess(
-      new WeakSet(),
-      resumed,
-      found.value,
-      () => true,
-      catalogueTexts('de'),
-      async () => false
-    )
+    const phone = deviceAccess(resumed, found.value).open(() => true)
     expect(await phone.send('Weiter', (await phone.read())!.sequence)).toEqual({ value: true })
     expect(start.mock.calls[0]![0].config.profile).toBe('approval')
   }
@@ -304,16 +263,14 @@ it('sichert bei einem älteren Stand die bisherige Wahl vor dem ersten fremden A
 })
 
 it.each(['read-only', 'workspace', 'full'] as const)(
-  'prüft nach der Reservierung erneut die Rechnerwahl %s',
+  'prüft bei der Zustellung erneut die Rechnerwahl %s',
   async (profile) => {
-    const { phone, begin, finish, item, start, ownership, draft } = await chat()
+    const { phone, begin, finish, item, start, draft } = await chat()
     await begin('approval')
-    const reserve = vi.spyOn(ownership, 'request')
-    const waiting = phone.send('Danach', (await phone.read())!.sequence)
-    await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce())
+    expect(await phone.send('Danach', (await phone.read())!.sequence)).toEqual({ value: true })
     item.entry.ownerOptions = { ...draft.options, profile }
     finish()
-    expect(await waiting).toEqual({ value: true })
+    await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(2))
     expect(start.mock.calls[1]![0].config.profile).toBe('read-only')
     expect(item.entry.ownerOptions?.profile).toBe(profile)
   }

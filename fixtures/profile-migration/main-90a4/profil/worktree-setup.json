@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "{{schluessel:Projekt Übersicht}}": {
+    "commands": [
+      "npm install",
+      "npm run build"
+    ]
+  },
+  "{{schluessel:werkzeug}}": {
+    "commands": [
+      "make"
+    ]
+  }
+}

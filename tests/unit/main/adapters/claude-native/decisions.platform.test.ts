@@ -1,24 +1,24 @@
-import { link, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { link, mkdir, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { parse } from 'valibot'
 import { tryFileSymlink } from '@tests/file-symlink'
-import { decisions } from '@src/main/adapters/claude-native/decisions'
-import { pathPlatformFor } from '@src/shared/path-containment'
-import { providerAnswer, nativeStart } from '@src/shared/sessions/native-provider'
+import { providerAnswer } from '@src/shared/sessions/native-provider'
+import {
+  requestId,
+  actionId,
+  writeFileInput,
+  single,
+  cancel,
+  root,
+  cwd,
+  request,
+  answer,
+  setup,
+  allowed,
+  denied
+} from './decisions.testutil'
 
-type Update = Parameters<Parameters<typeof decisions>[1]>[0]
-type Card = Extract<Update, { kind: 'requested' }>['request']
-const run = { sessionId: 'a502d1e5-f2ec-4d09-9f67-ee0db2f8f028', runId: 'run' }
-const requestId = 'request'
-const actionId = 'action'
-const writeFileInput = { file_path: 'bericht.md', content: 'Erste Zeile\nZweite Zeile' }
-const single = {
-  question: 'Welches Format?',
-  options: [{ label: 'Text', description: 'Ohne Formatierung' }, { label: 'Markdown' }]
-}
-const cancel = { type: 'control_cancel_request', request_id: requestId }
 it('bestätigt eine vor der Ordnerprüfung erledigte Anfrage nicht als freigegeben', async () => {
   const channel = setup()
   const { card, updates, write } = channel
@@ -29,75 +29,6 @@ it('bestätigt eine vor der Ordnerprüfung erledigte Anfrage nicht als freigegeb
   expect(updates.at(-1)).toMatchObject({ kind: 'resolved', decision: 'unknown' })
   expect(write).not.toHaveBeenCalled()
 })
-let root: string
-let cwd: string
-
-beforeEach(async () => {
-  root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-entscheidungen-')))
-  cwd = join(root, 'Projekt mit Umlaut ä')
-  await mkdir(cwd)
-})
-afterEach(async () => {
-  await rm(root, { recursive: true, force: true })
-})
-
-function request(name: string, input: unknown, id = requestId, action = actionId) {
-  return {
-    type: 'control_request',
-    request_id: id,
-    request: { subtype: 'can_use_tool', tool_use_id: action, tool_name: name, input }
-  }
-}
-
-function answer(card: Card, decision: 'approve' | 'deny' | 'reply', text?: string) {
-  const { requestId, actionId, subject } = card
-  return parse(providerAnswer, {
-    ...run,
-    requestId,
-    actionId,
-    subject,
-    decision,
-    ...(text === undefined ? {} : { text })
-  })
-}
-
-function setup(profile = 'approval', shell = false) {
-  const input = parse(nativeStart, {
-    ...run,
-    config: { cwd, model: 'sonnet', effort: null, profile, ...(shell ? { shell: true } : {}) },
-    references: [],
-    prompt: 'Prüfen'
-  })
-  const updates: Update[] = []
-  const stop = vi.fn()
-  const write = vi.fn((_line: string | null) => true)
-  const channel = decisions(input, (change) => updates.push(change), stop, pathPlatformFor(process.platform))
-  channel.onInput(write)
-  function card() {
-    const change = updates.at(-1)
-    if (change?.kind !== 'requested') throw Error('Anfrage fehlt')
-    return change.request
-  }
-  function response() {
-    const line = write.mock.calls.at(-1)?.[0]
-    if (!line) throw Error('Antwort fehlt')
-    expect(line.split('\n')).toEqual([line.trimEnd(), ''])
-    const value: unknown = JSON.parse(line)
-    return value
-  }
-  return { ...channel, stop, write, updates, card, response }
-}
-
-function allowed(updatedInput: object) {
-  return {
-    type: 'control_response',
-    response: { subtype: 'success', request_id: requestId, response: { behavior: 'allow', updatedInput } }
-  }
-}
-const denied = {
-  type: 'control_response',
-  response: { subtype: 'success', request_id: requestId, response: { behavior: 'deny', message: expect.any(String) } }
-}
 
 describe('Einmalige Dateifreigaben', () => {
   it('fragt bei identischen Befehlen erneut und übergibt nur den einmalig freigegebenen Aufruf', async () => {
@@ -115,12 +46,20 @@ describe('Einmalige Dateifreigaben', () => {
     expect(channel.denied('other')).toBe(true)
     expect(channel.write).toHaveBeenCalledTimes(2)
   })
+  it('legt auch einen langen Befehl ganz zur Freigabe vor', async () => {
+    const channel = setup('approval', true)
+    const input = { command: 'x'.repeat(65_536) }
+    channel.control(request('Bash', input))
+    expect(await channel.answer(answer(channel.card(), 'approve'))).toEqual({ value: true })
+    expect(channel.response()).toEqual(allowed(input))
+  })
   it.each([
     { command: 'pwd', run_in_background: true },
     { command: 'pwd', dangerouslyDisableSandbox: true },
     { command: 'pwd', cwd: '/tmp' },
     { command: ' ' },
-    { command: 'pwd\u202e' }
+    { command: 'pwd\u202e' },
+    { command: 'x'.repeat(65_537) }
   ])('verweigert verdeckte oder erweiterte Shell-Aufrufe %#', (input) => {
     const channel = setup('approval', true)
     channel.control(request('Bash', input))
@@ -136,6 +75,7 @@ describe('Einmalige Dateifreigaben', () => {
       actionId,
       requestId,
       subject: file,
+      files: [{ path: writeFileInput.file_path }],
       change: { operation: 'write', preview: writeFileInput.content }
     })
     expect(channel.write).not.toHaveBeenCalled()
@@ -290,8 +230,9 @@ describe('Rückfragen im Lesemodus', () => {
     expect(first).toMatchObject({ kind: 'question', requestId, actionId, choices: ['Text', 'Markdown'] })
     expect(first.subject).toContain('Text — Ohne Formatierung')
     expect(await channel.answer(answer(first, 'approve'))).toEqual({ reason: 'unsupported' })
-    expect(await channel.answer(answer(first, 'reply', 'HTML'))).toEqual({ reason: 'invalid-input' })
-    const initial = answer(first, 'reply', 'Text')
+    // Auswahl und eigener Text zusammen, wie das Handy sie schickt (remote-control/21).
+    const own = 'Text\n\nOhne Kopfzeile'
+    const initial = answer(first, 'reply', own)
     expect(await channel.answer(initial)).toEqual({ value: true })
     expect(channel.write).not.toHaveBeenCalled()
     expect(channel.updates[1]).toEqual({ kind: 'resolved', requestId, actionId, decision: 'reply' })
@@ -306,7 +247,7 @@ describe('Rückfragen im Lesemodus', () => {
     const final = answer(next, 'reply', 'Nord, Süd')
     expect(await channel.answer(final)).toEqual({ value: true })
     expect(channel.response()).toEqual(
-      allowed({ questions: [single, many], answers: { [single.question]: 'Text', [many.question]: 'Nord, Süd' } })
+      allowed({ questions: [single, many], answers: { [single.question]: own, [many.question]: 'Nord, Süd' } })
     )
     expect(await channel.answer(final)).toEqual({ reason: 'wrong-request' })
     expect(channel.write).toHaveBeenCalledOnce()

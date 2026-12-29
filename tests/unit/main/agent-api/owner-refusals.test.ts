@@ -31,6 +31,7 @@ import { owner, U } from '@tests/support/agent-api-example'
 import { decisionExamples } from '@tests/support/decision-examples'
 import { skillExamples } from '@tests/support/skill-examples'
 import { firstOf } from '@tests/support/stream-reader'
+import { noChats } from '@tests/fakes/own-chat'
 
 const TICKET = '.scratch/alpha/issues/01-a.md'
 const ranking = { top: 95, second: null, keyed: false }
@@ -225,7 +226,20 @@ const INPUTS: Readonly<Record<string, object>> = {
   'autopilots.list': {},
   'autopilots.propose': { name: 'A', template: 't', trigger: { event: 'pull-requests.opened' } },
   'autopilots.withdraw': { proposal: 'p-1' },
+  'chat.rename': { name: 'Projektleitung' },
+  'chat.branch': { task: 'Export bauen' },
+  'chat.subscribe': { file: 'plan.md' },
+  'chat.subscriptions': {},
+  'chat.unsubscribe': {},
+  'chat.schedule': { minutes: 30, reason: 'Nachsehen' },
+  'chat.scheduled': {},
+  'chat.unschedule': {},
+  'chat.request-pages': {},
+  'chat.links': {},
   'core.status': {},
+  'core.start-recording': {},
+  'core.stop-recording': {},
+  'core.recording': {},
   'board.open-import-source': { source: '/quelle' },
   'board.survey-import': { source: '/quelle', fields: defaultImportFields },
   'board.preview-import': { source: '/quelle', mapping: MAPPING },
@@ -266,6 +280,20 @@ const INPUTS: Readonly<Record<string, object>> = {
     ...{ project: '72735b70-acda-4680-820c-de02ba3f46b4', request: 'bitte', seen: 'a' },
     ...{ decision: 'decline', confirmed: true }
   },
+  'remote.arrange-pull': {
+    project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
+    pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60',
+    spot: { how: 'top' }
+  },
+  'remote.rank-backlog': {
+    project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
+    kind: 'epic',
+    id: 'bau',
+    spot: { how: 'top' },
+    revision: 'r1'
+  },
+  'remote.report-view': { shown: true, step: 1 },
+  'remote.mark-read': { session: 's1', sequence: 1 },
   'devices.revoke-all': {},
   'devices.accept-certificate': { fingerprint: 'AB:'.repeat(31) + 'AB' },
   'devices.activity': { id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' },
@@ -286,6 +314,7 @@ function kernelGate(): AgentApiGate {
     core: windowlessCore(),
     catalog: noCatalog,
     autopilots: oneProposal('p-1'),
+    chats: noChats,
     views,
     capture: fakeWindowCapture().capture,
     words: () => ({ page: de.sidebar.pageContext, status: de.status }),
@@ -306,7 +335,7 @@ async function reasonFor(gate: AgentApiGate, operation: string, input: object): 
 }
 
 describe('Was das Tor dem Fenster (owner) verwehrt', () => {
-  it('sind vom Kern die acht Operationen aus E268, die zwei Bitten um eine Freigabe (checks/11) und die reinen Geräteoperationen', async () => {
+  it('sind vom Kern die acht Operationen aus E268, die zwei Bitten um eine Freigabe (checks/11), die zum eigenen Chat und die reinen Geräteoperationen', async () => {
     expect(Object.keys(INPUTS).toSorted()).toEqual(KERNEL_OPERATIONS.map(({ id }) => id).toSorted())
     const gate = kernelGate()
     const refused: string[] = []
@@ -327,11 +356,25 @@ describe('Was das Tor dem Fenster (owner) verwehrt', () => {
       'workflows.withdraw-grant-request',
       'autopilots.propose',
       'autopilots.withdraw',
+      'chat.rename',
+      'chat.branch',
+      'chat.subscribe',
+      'chat.subscriptions',
+      'chat.unsubscribe',
+      'chat.schedule',
+      'chat.scheduled',
+      'chat.unschedule',
+      'chat.request-pages',
+      'chat.links',
       'remote.screen',
       'remote.input',
       'remote.projects',
       'remote.grants',
-      'remote.decide-grant'
+      'remote.decide-grant',
+      'remote.arrange-pull',
+      'remote.rank-backlog',
+      'remote.report-view',
+      'remote.mark-read'
     ])
   })
 

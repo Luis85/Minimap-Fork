@@ -4,16 +4,16 @@
 // Interaktionsseiten am Server `minimap` nennt, aber keinen bindet: Geprüft werden Absicht, Vorschau und die Nachricht, die ankommt.
 // Eine offene Frage der Session liegt im Interaktionsspeicher des Profils (`interactions.json`); Sessions und Layouts
 // liegen in eigenen Dateien.
-import { readFile, rm } from 'node:fs/promises'
+import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, expect, inPage, page, restartApp, test } from '../../support/harness.mjs'
+import { nativeChats, removeNativeChats } from '../../support/native-chats.mjs'
 import { removeDecisions, storedQuestion, writeDecisions } from '../../support/decisions.mjs'
 import { openProject, showSessions } from '../../support/session-tree.mjs'
 
 const profile = join(e2eRoot, 'profile')
 // Das Ersatzkonto mit Interaktionen und Dateiverweisen (tests/e2e/build/mail-provider.ts).
 const env = { MINIMAP_E2E_MAIL: '1', MINIMAP_E2E_INTERACTIONS: '1' }
-const journal = join(profile, 'mail-native-sessions.json')
 const session = () => byRole('treeitem', /Gestaltung/)
 const composer = () => byRole('textbox', 'Nachricht')
 // Mit Skills heißt das Plus „Datei hinzufügen oder Skill auswählen“.
@@ -24,8 +24,7 @@ const request = 'Bitte stelle „Navigation vergleichen“ (Interaktion navigati
 
 /** Die Aufträge der Session im Journal, mit ihrem Text. */
 async function prompts() {
-  const { entries } = JSON.parse(await readFile(journal, 'utf8'))
-  const entry = entries.find((item) => item.title === 'Gestaltung')
+  const entry = (await nativeChats('mail-')).find((item) => item.title === 'Gestaltung')
   return entry.conversation.history.map((turn) => turn.prompt)
 }
 
@@ -41,8 +40,8 @@ test.describe('Mit einer Session arbeiten › Im Chat interaktiv darstellen lass
   test.afterEach(async () => {
     await restartApp()
     await removeDecisions()
-    for (const file of ['mail-native-sessions.json', 'mail-layouts.json'])
-      await rm(join(profile, file), { force: true })
+    await removeNativeChats('mail-')
+    await rm(join(profile, 'mail-layouts.json'), { force: true })
   })
 
   // 1. Session „Gestaltung“ mit offener Frage „Navigation vergleichen“, Chat öffnen → Eingabefeld.

@@ -21,6 +21,7 @@ import { isFolderName, listedTicket } from '../../shared/workflow/board-folders'
 import { assetsFolder, imagesValid, newTicketFiles } from '../../shared/workflow/write-plan'
 import type { EnvironmentFiles, Refused } from '../ports/environment-files'
 import { gitFolder } from '../../shared/git/worktrees'
+import { looseFrom, ticketId, withTicketSessions } from './board-sessions'
 import { checkRoot, featureReader } from './read'
 import { numbersKey, type BoardWrite } from './board'
 import { checkReference, namesIn, readEntry, writeOutcome } from './entries'
@@ -154,10 +155,14 @@ export async function writeTicket(
   prepare?: (ticket: Ticket, next: string, previous: string) => Promise<boolean>
 ): Promise<TicketWriteResult> {
   const { files, environmentPath, config, language } = write
+  const { sessions } = write.state
   let refused: TicketRefusal | undefined
   const base = copy ?? environmentPath
   const marked = (ticket: Ticket | undefined): Ticket | undefined =>
     ticket && copy !== undefined ? { ...ticket, worktree: copy } : ticket
+  /** Wie das Board es zeigt, mit dem, was nur dieser Rechner weiß. */
+  const shown = (ticket: Ticket | undefined): Ticket | undefined =>
+    ticket && marked(withTicketSessions(ticket, sessions?.of(environmentPath) ?? []))
   const result = await files.update(
     base,
     path,
@@ -181,12 +186,18 @@ export async function writeTicket(
   if (refused) return { kind: 'refused', reason: refused }
   const outcome = writeOutcome(result, path)
   switch (outcome.kind) {
-    case 'saved':
-      return { kind: 'saved', ticket: marked(readTicket(path, outcome.text, outcome.version))! }
+    case 'saved': {
+      const ticket = readTicket(path, outcome.text, outcome.version)!
+      if (change.kind === 'unlinkSession') {
+        const gone = looseFrom('ticket', { id: ticketId(ticket), title: ticket.title }, change.sessionIds)
+        if (sessions?.unlink(environmentPath, gone) === false) return { kind: 'failed', ...fileProblem('failed', path) }
+      }
+      return { kind: 'saved', ticket: shown(ticket)! }
+    }
     case 'changed':
     case 'exists': {
       const current = await readEntry(files, base, path)
-      return { kind: 'changed', ticket: marked(current && readTicket(path, current.text, current.version)) }
+      return { kind: 'changed', ticket: shown(current && readTicket(path, current.text, current.version)) }
     }
     case 'refused':
       return { kind: 'refused', reason: 'outside' }

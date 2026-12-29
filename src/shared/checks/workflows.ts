@@ -1,5 +1,5 @@
 /**
- * Übersetzt Checkdefinitionen in Workflows (checks/04, ADR 0067): aus `run` einer mit einem Skriptschritt, aus `checks`
+ * Übersetzt Checkdefinitionen in Workflows (checks/04, ADR 0068): aus `run` einer mit einem Skriptschritt, aus `checks`
  * einer mit einem Aufruf je Check, der Reihe nach. Nach einem durchgefallenen endet die Gruppe; ihr benanntes Ergebnis ist
  * der Exit-Code des letzten, der lief. Die Fassung ist der Hash der ganzen Definition samt Skript, bei einer Gruppe samt den
  * Fassungen ihrer Checks: Ändert sich etwas davon, ist es eine andere, und die Freigabe gilt nicht mehr. Rein.

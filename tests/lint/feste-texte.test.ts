@@ -286,13 +286,29 @@ const allowed: { file: string; text: string; why: string }[] = [
   ...[
     'gilt für die ganze App',
     'nur Kennungen von Sessions',
+    'nur Kennungen von Projekten',
     'nach Kennung der Inbox',
     'das Register im Speicher',
+    'das Ende von `nativeSessions`',
     'nennt nur Konfigurationsordner'
   ].map((text) => ({
     file: 'src/main/adapters/app-data/folder-rules.ts',
     text,
     why: 'Begründung in der Tabelle für Entwickler, wird nie angezeigt'
+  })),
+  ...[
+    'belegt Arbeit, die auch ohne ihren Chat gilt, und geht mit ihr',
+    'begrenzte Liste; sagt, woher andere Sessions kommen, und löst nichts aus',
+    'eine Ansicht des Nutzers; an der Stelle des Chats steht dann, dass es ihn nicht mehr gibt',
+    'nur Sessions im Terminal; endet mit ihnen',
+    'der Speicher der Chats, mit dem alten Bestand',
+    '`forget` des Registers',
+    'die Frist der Seiten: Offenes geht sofort, Erledigtes nach 30 Tagen',
+    'was die Umgebung kostete, gilt auch ohne ihre Chats'
+  ].map((text) => ({
+    file: 'src/main/ports/app-data-stores.ts',
+    text,
+    why: 'Löschregel in der Tabelle für Entwickler, wird nie angezeigt (remote-control/382)'
   })),
   {
     file: '**/backlog-file.ts',

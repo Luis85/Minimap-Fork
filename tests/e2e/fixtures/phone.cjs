@@ -1,7 +1,8 @@
 // Der Browser eines Handys für Job 18: ein eigener Electron-Prozess mit eigenem Profil, damit die E2E-Suite weiter ohne
 // Browser von Playwright auskommt. Er lässt das selbstsignierte Zertifikat genau eines Rechners zu, wie der Nutzer nach
-// der Warnung, und zeigt sonst eine gewöhnliche Seite ohne Zugriff auf Node.
-const { app, BrowserWindow } = require('electron')
+// der Warnung, und zeigt sonst eine gewöhnliche Seite ohne Zugriff auf Node. Nach außen ist das Netz gesperrt, wie in
+// einem WLAN ohne Internet; jeder Versuch steht als Fehler auf der Konsole.
+const { app, BrowserWindow, session } = require('electron')
 
 const computer = process.env.MINIMAP_E2E_PHONE_COMPUTER
 if (!computer) throw new Error('MINIMAP_E2E_PHONE_COMPUTER fehlt.')
@@ -13,11 +14,14 @@ app.on('certificate-error', (event, _contents, url, _error, _certificate, decide
   event.preventDefault()
   decide(new URL(url).origin === computer)
 })
-void app.whenReady().then(() =>
-  new BrowserWindow({
+void app.whenReady().then(() => {
+  session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, ({ url }, decide) =>
+    decide({ cancel: new URL(url).origin !== computer })
+  )
+  void new BrowserWindow({
     width: 390,
     height: 844,
     useContentSize: true,
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
   }).loadURL('about:blank')
-)
+})

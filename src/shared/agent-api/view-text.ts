@@ -5,7 +5,14 @@
  */
 import type { Messages } from '../i18n'
 import { sessionStatuses } from '../session'
-import { isHiddenSubject, MAX_VIEW_TEXT, type SessionStatusWord, type ShownSubject, type ViewSubject } from './view'
+import {
+  isHiddenSubject,
+  MAX_VIEW_TEXT,
+  type PhoneView,
+  type SessionStatusWord,
+  type ShownSubject,
+  type ViewSubject
+} from './view'
 
 type PageWords = Messages['sidebar']['pageContext']
 /** Die Art der Seite für Chip und Schnellaktionen. */
@@ -104,6 +111,16 @@ const SUBJECT_FACTS: PerKind<string[]> = {
 
 function subjectFacts(subject: ShownSubject, words: ViewWords): string[] {
   return isHiddenSubject(subject) ? [] : forKind(SUBJECT_FACTS, subject)(subject, words)
+}
+
+/** Was ein Handy zeigt, als Text: wo, was und seit wann. */
+export function phoneText({ subject, since }: PhoneView, words: ViewWords): string {
+  const { phone } = words.page
+  const shown =
+    subject.kind === 'session'
+      ? [subjectLabel(subject, words.page), ...subjectFacts(subject, words)]
+      : [phone[subject.kind]]
+  return [phone.heading, ...shown, phone.since(since)].join('\n')
 }
 
 /** Der Text der Ansicht: Kopf, Seite, ihre Zeilen, dann je weiteres Feld eine Zeile; höchstens 4096 Zeichen. */

@@ -15,7 +15,6 @@ import {
   readdirSync,
   readFileSync,
   readSync,
-  renameSync,
   rmSync,
   statSync,
   writeFileSync
@@ -25,6 +24,7 @@ import * as v from 'valibot'
 import { workflowRunSchema, type WorkflowRun } from '../../../shared/workflows/journal'
 import { ARCHIVE_DAYS, type EndedFamily, type RunArchive } from '../../ports/run-archive'
 import type { Logger } from '../../ports/logger'
+import { replaceWith } from '../app-data/json-file'
 import { sha256OfText } from '../node-hash'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -68,13 +68,26 @@ function append(path: string, text: string): void {
   }
 }
 
+/** Ersetzt eine Datei ganz oder gar nicht; ein Entwurf bleibt auch dann nicht liegen, wenn es scheitert. */
+function replace(path: string, text: string, retryBusy: boolean): void {
+  const draft = path + '.new'
+  try {
+    writeFileSync(draft, text, { mode: 0o600, flush: true })
+    replaceWith(draft, path, retryBusy)
+  } finally {
+    rmSync(draft, { force: true })
+  }
+}
+
 interface ArchiveOptions {
   folder: string
   log: Pick<Logger, 'error'>
   now?: () => number
+  /** Unter Windows wartet das Ersetzen, solange ein anderer Prozess die Datei hält. */
+  retryBusy?: boolean
 }
 
-export function fileRunArchive({ folder, log, now = Date.now }: ArchiveOptions): RunArchive {
+export function fileRunArchive({ folder, log, now = Date.now, retryBusy = false }: ArchiveOptions): RunArchive {
   /** Welche Läufe eine Datei nennt, solange sie sich nicht ändert. */
   const known = new Map<string, { stamp: string; ids: ReadonlySet<string> }>()
   let cleaned = ''
@@ -188,8 +201,7 @@ export function fileRunArchive({ folder, log, now = Date.now }: ArchiveOptions):
       const rest = linesOf(path).filter((one) => !idsOf(one).includes(runId))
       const write = () => {
         if (!rest.length) return rmSync(path, { force: true })
-        writeFileSync(path + '.new', rest.join('\n') + '\n', { mode: 0o600 })
-        renameSync(path + '.new', path)
+        replace(path, rest.join('\n') + '\n', retryBusy)
       }
       attempt('run-archive.drop', write, undefined)
     }

@@ -8,10 +8,13 @@ import { inject, nextTick, provide, ref, watch, type InjectionKey, type Ref } fr
 /** Die Kennung der Zeile, zu der es zurückgeht. */
 const returnKey: InjectionKey<Ref<string | undefined>> = Symbol('returnRow')
 
-/** Ob der Fokus frei ist oder nur auf einer Überschrift wartet: Wer schon woanders ist, bleibt dort. */
+/** Statt einer Zeile: der Knopf, der das Formular öffnete. */
+export const createRow = 'create'
+
+/** Ob der Fokus frei ist oder nur auf einer Überschrift wartet, auch der eines Blatts: Wer schon woanders ist, bleibt dort. */
 function isWaiting(): boolean {
   const { activeElement: active } = document
-  return !active || active === document.body || active.tagName === 'H1'
+  return !active || active === document.body || active.matches('h1, dialog h2')
 }
 
 /** Für `PhoneApp.vue`; die Rückgabe gehört hinter jeden Wechsel. `row`: die Kennung der Zeile, von der man kam. */
@@ -26,17 +29,27 @@ export function useViewFocus(panes: Readonly<Ref<HTMLElement | null>>): (row?: s
   }
 }
 
-/** Für eine Zeile, die eine Ansicht öffnet. Sie darf auch erst nach dem Wechsel erscheinen. */
-export function useRowFocus(row: Readonly<Ref<HTMLElement | null>>, id: () => string): void {
+/** Die Zeile, zu der es gerade zurückgeht: Eine gekürzte Liste zeigt sie dann. */
+export const useReturnRow = (): string | undefined => inject(returnKey, undefined)?.value
+
+/** Für Zeilen in gezeichnetem Text: `find` sucht in `root` die mit dieser Kennung. Wo man las, bleibt es stehen. */
+export function useInnerFocus(
+  root: Readonly<Ref<HTMLElement | null>>,
+  find: (id: string) => HTMLElement | null | undefined
+): void {
   const wanted = inject(returnKey)
   if (!wanted) return
   watch(
-    [wanted, row],
+    [wanted, root],
     () => {
-      if (!row.value || wanted.value !== id()) return
+      const row = root.value && wanted.value !== undefined ? find(wanted.value) : undefined
+      if (!row) return
       wanted.value = undefined
-      if (isWaiting()) row.value.focus()
+      if (isWaiting()) row.focus()
     },
     { flush: 'post' }
   )
 }
+/** Für eine Zeile, die eine Ansicht öffnet. Sie darf auch erst nach dem Wechsel erscheinen. */
+export const useRowFocus = (row: Readonly<Ref<HTMLElement | null>>, id: () => string): void =>
+  useInnerFocus(row, (wanted) => (wanted === id() ? row.value : undefined))

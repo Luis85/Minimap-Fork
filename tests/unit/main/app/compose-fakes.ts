@@ -1,3 +1,4 @@
+import { memoryHistory } from '@tests/fakes/native-history'
 import { agentPrograms } from '@src/main/adapters/agent-programs'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { extensionSettingValues, jsonSettingValues } from '@src/main/adapters/app-data/setting-values'
@@ -335,7 +336,10 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
       data: (file, log, paths) => jsonFolderData(createAppData(file, log), file, log, paths),
       lock: () => ({ acquire: () => true, dispose: vi.fn() })
     },
-    profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
+    profile: (file, log, paths) => {
+      const data = createAppData(file, log)
+      return { ...jsonProfile(data, log, paths), history: memoryHistory(data, log) }
+    },
     settingsLayer: settingsLayerOver((file, log, paths) => {
       const data = createAppData(file, log)
       const store = jsonSettingValues(data, memoryFiles({}), paths)
