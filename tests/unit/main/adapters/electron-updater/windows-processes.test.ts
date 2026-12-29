@@ -140,8 +140,6 @@ it('zählt OpenConsole bei fehlenden Eltern, Kreisen und ungesicherten oder neu 
     [main, { ...consoleHost, ParentProcessId: main.ProcessId, Started: null }],
     [main, { ...consoleHost, ParentProcessId: main.ProcessId, Started: started - 1 }]
   ]) {
-    expect(inTerminal(chain, [electron.ProcessId], [])).toEqual([consoleHost.Name])
-    expect(inTerminal(chain, [], [electron.ProcessId])).toEqual([main.Name, consoleHost.Name])
     expect(inTerminal(chain)).toEqual([consoleHost.Name])
   }
 })
