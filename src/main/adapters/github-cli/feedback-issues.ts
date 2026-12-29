@@ -47,7 +47,7 @@ function collect(rows: v.InferOutput<typeof row>[], post: FeedbackPost, seen: Se
 }
 
 type Read = (path: string) => Promise<FeedbackReply<unknown>>
-type Scan = { numbers: number[]; hit: FeedbackIssue | null; repeat: boolean }
+type Scan = { numbers: number[]; hit: FeedbackIssue | null }
 
 async function scan(post: FeedbackPost, read: Read): Promise<FeedbackReply<Scan>> {
   const query = `state=all&sort=created&direction=asc&per_page=${pageSize}`
@@ -63,21 +63,19 @@ async function scan(post: FeedbackPost, read: Read): Promise<FeedbackReply<Scan>
     const hit = hits[0]
     if (hits.length > 1 || (hit && hit.authorId !== post.author.id)) return { reason: 'ambiguous' }
     // Auch nach einer kurzen Seite kann GitHub weitere Einträge liefern.
-    if (!parsed.output.length)
-      return { value: { numbers: [...seen], hit: hit?.link ?? null, repeat: page > 2 || seen.size >= pageSize } }
+    if (!parsed.output.length) return { value: { numbers: [...seen], hit: hit?.link ?? null } }
   }
 }
 
 /**
  * Ein Kontowechsel beim Senden kann denselben Text unter einem anderen Autor veröffentlichen.
  * Ein gelöschtes Issue kann einen Treffer auf eine schon gelesene Seite verschieben.
- * Einen mehrseitigen Befund bestätigen darum erst dieselbe Nummernfolge und derselbe Trefferstand.
+ * Ein Befund gilt erst, wenn Nummernfolge und Trefferstand in beiden Durchgängen übereinstimmen.
  */
 export async function findIssue(post: FeedbackPost, read: Read): Promise<FeedbackReply<FeedbackIssue | null>> {
   const first = await scan(post, read)
   if ('reason' in first) return first
-  const { numbers, hit, repeat } = first.value
-  if (!repeat) return { value: hit }
+  const { numbers, hit } = first.value
 
   const again = await scan(post, read)
   if ('reason' in again) return again

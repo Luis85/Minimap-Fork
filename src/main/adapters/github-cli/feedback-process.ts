@@ -13,7 +13,7 @@ const apiError = v.pipe(
   json,
   v.strictObject({
     message: v.pipe(v.string(), v.nonEmpty()),
-    documentation_url: v.pipe(v.string(), v.url()),
+    documentation_url: v.optional(v.pipe(v.string(), v.url())),
     status: v.string(),
     errors: v.optional(v.array(v.unknown()))
   })

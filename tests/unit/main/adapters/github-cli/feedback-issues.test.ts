@@ -9,6 +9,13 @@ const pullUrl = (number: number) => `https://github.com/MichaelKayos/Minimap/pul
 const issue = (number: number) => ({ number, html_url: url(number), user: author, title: post.title, body: post.body })
 const others = Array.from({ length: 20 }, (_, i) => ({ ...issue(i + 1), title: 'Anders' }))
 const empty = { value: [] }
+const readShortScans = (value: unknown[]) =>
+  vi
+    .fn()
+    .mockResolvedValueOnce({ value })
+    .mockResolvedValueOnce(empty)
+    .mockResolvedValueOnce({ value })
+    .mockResolvedValueOnce(empty)
 const pageCalls = (...pages: number[]) =>
   pages.map((page) => [
     `repos/MichaelKayos/Minimap/issues?state=all&sort=created&direction=asc&per_page=20&page=${page}`
@@ -34,9 +41,9 @@ it('prüft Titel und Wortlaut und zählt keine Pull Requests', async () => {
       }
     }
   ]
-  const read = vi.fn().mockResolvedValueOnce({ value }).mockResolvedValueOnce(empty)
+  const read = readShortScans(value)
   expect(await findIssue(post, read)).toEqual({ value: null })
-  expect(read.mock.calls).toEqual(pageCalls(1, 2))
+  expect(read.mock.calls).toEqual(pageCalls(1, 2, 1, 2))
 })
 
 it('wertet einen Issue-Link mit PR-Kennzeichnung als widersprüchlich', async () => {
@@ -81,6 +88,12 @@ it('bestätigt ein geschlossenes Issue auf der nächsten Seite nach einem zweite
       .mockResolvedValueOnce(empty)
   expect(await findIssue(post, read)).toEqual({ value: { number: 21, url: url(21) } })
   expect(read.mock.calls).toEqual(pageCalls(1, 2, 3, 1, 2, 3))
+})
+
+it('bestätigt auch eine leere erste Seite im zweiten Durchgang', async () => {
+  const read = vi.fn().mockResolvedValueOnce(empty).mockResolvedValueOnce(empty)
+  expect(await findIssue(post, read)).toEqual({ value: null })
+  expect(read.mock.calls).toEqual(pageCalls(1, 1))
 })
 
 it('bestätigt einen leeren Befund über mehrere Seiten nur nach einem zweiten vollständigen Durchgang', async () => {
@@ -144,6 +157,17 @@ it('erkennt den Seitenversatz, wenn nach der ersten Seite das erste Issue versch
   expect(await findIssue(post, read)).toEqual({ reason: 'unavailable' })
 })
 
+it('prüft den Seitenversatz auch nach einer kurzen Seite ohne Treffer', async () => {
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce({ value: others.slice(0, 19) })
+    .mockResolvedValueOnce(empty)
+    .mockResolvedValueOnce({ value: [...others.slice(1, 19), issue(21)] })
+    .mockResolvedValueOnce(empty)
+  expect(await findIssue(post, read)).toEqual({ reason: 'unavailable' })
+  expect(read.mock.calls).toEqual(pageCalls(1, 2, 1, 2))
+})
+
 it('meldet einen zweiten Treffer, der nach einer Löschung auf die erste Seite rückt', async () => {
   const read = vi
     .fn()
@@ -177,7 +201,7 @@ it('sperrt einen gleich gebliebenen Treffer bei geänderter Nummernfolge', async
 
 it('erkennt eine Beschreibung auch mit CRLF statt LF', async () => {
   const value = [{ ...issue(1), body: 'Erste\r\nzweite Zeile' }]
-  const read = vi.fn().mockResolvedValueOnce({ value }).mockResolvedValueOnce(empty)
+  const read = readShortScans(value)
   expect(await findIssue(post, read)).toEqual({ value: { number: 1, url: url(1) } })
-  expect(read.mock.calls).toEqual(pageCalls(1, 2))
+  expect(read.mock.calls).toEqual(pageCalls(1, 2, 1, 2))
 })
