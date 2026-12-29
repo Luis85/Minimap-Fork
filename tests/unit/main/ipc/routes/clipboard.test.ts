@@ -1,5 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { clipboard } from '@src/shared/contract/clipboard'
+import { errorLine } from '@src/main/diagnostics/logger'
+import type { Logger } from '@src/main/ports/logger'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { fakeSystemHost } from '../../../fake-system-host'
 import { routeClipboard } from '@src/main/ipc/routes/clipboard'
@@ -11,7 +13,7 @@ const host = fakeSystemHost()
 const writeText = host.clipboard.writeText
 
 /** Das Protokoll, das der Zusammenbau sonst reicht. */
-const log = { error: vi.fn(), info: vi.fn() }
+const log = { error: vi.fn<Logger['error']>(), info: vi.fn() }
 
 /** Die Anfrage „schreiben“, wie sie aus einem Fenster kommt. */
 function writeRoute(): (text: string, sender: Page) => Promise<{ ok: boolean }> {
@@ -37,11 +39,24 @@ it('schreibt nur aus dem Fenster mit Fokus in die Zwischenablage und meldet das 
   expect(writeText).toHaveBeenCalledExactlyOnceWith('aus dem Fenster vorn')
 })
 
-it('meldet ok: false, wenn das System das Schreiben ablehnt', async () => {
+it.each(['Wurf', 'Ablehnung'])('protokolliert bei %s der Zwischenablage weder Titel noch Text', async (kind) => {
   focused.contents = fakePage(1)
-  writeText.mockRejectedValueOnce(new Error('gesperrt'))
-  expect(await writeRoute()('x', fakePage(1))).toEqual({ ok: false })
-  expect(log.error).toHaveBeenCalledWith('In die Zwischenablage schreiben', expect.any(Error))
+  const title = 'PrivaterTitel734'
+  const body = 'PrivaterText829'
+  const text = `${title}\n${body}`
+  writeText.mockImplementationOnce((content) => {
+    const failure = new Error(`Kopieren fehlgeschlagen: ${content}`)
+    if (kind === 'Wurf') throw failure
+    return Promise.reject(failure)
+  })
+
+  expect(await writeRoute()(text, fakePage(1))).toEqual({ ok: false })
+  expect(writeText).toHaveBeenCalledExactlyOnceWith(text)
+  expect(log.error).toHaveBeenCalledExactlyOnceWith('In die Zwischenablage schreiben', expect.any(Error))
+  const [operation, error] = log.error.mock.calls[0]!
+  const line = errorLine(operation, error, new Date(0))
+  expect(line).not.toContain(title)
+  expect(line).not.toContain(body)
 })
 
 it('kopiert nur PNG-Daten aus dem aktiven Fenster und meldet Schreibfehler', async () => {
