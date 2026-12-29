@@ -105,7 +105,10 @@ export function createFeedbackDialog(
     activity.value = undefined
     // Nach einer ausgebliebenen Bestätigung kann die Sicherung schon erfolgt sein. Nur neu lesen.
     if ('value' in result || result.reason === 'unconfirmed') await open()
-    else notice.value = result.reason
+    else {
+      notice.value = result.reason
+      if (result.reason === 'feedback-storage') recovery.value = { kind: 'move', path: offer.source }
+    }
   }
 
   return {
