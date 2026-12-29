@@ -344,6 +344,7 @@ jobs:
   # Der einzige Job mit Schreibrechten (Entscheidung 18). Werte stehen in `env`, nie als Ausdruck in `run`.
   release:
     name: Release-Entwurf
+    # GitHub behält nur einen wartenden Job je Gruppe. Ein dritter Lauf kann den zweiten verdrängen.
     # Auch Läufe verschiedener Branches müssen Tag und Entwürfe nacheinander prüfen.
     concurrency:
       group: minimap-release-${{ needs.version.outputs.version }}

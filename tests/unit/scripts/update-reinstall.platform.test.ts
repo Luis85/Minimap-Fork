@@ -31,7 +31,7 @@ it.runIf(process.platform === 'linux').each([true, false])(
       expect(readFileSync(exe)).toHaveLength(0)
       if (effective) fs.copyFileSync(from, to)
     })
-    const verify = vi.fn(async (_action: string) => {})
+    const verify = vi.fn<(action: string) => Promise<void>>().mockResolvedValue(undefined)
     const result = reinstall({
       folder,
       profile,
