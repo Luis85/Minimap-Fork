@@ -38,7 +38,7 @@ export async function heldFeedbackIssueCreated() {
     await access(join(home, 'issue-created'))
     return true
   } catch (error) {
-    if (error.code === 'ENOENT') return false
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return false
     throw error
   }
 }
