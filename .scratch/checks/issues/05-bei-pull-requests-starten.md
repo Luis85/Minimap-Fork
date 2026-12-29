@@ -31,3 +31,4 @@ Plan: [Lokale Checks](../spec.md)
 ## Comments
 
 - 2026-12-29 · Aus dem Wunsch des Nutzers geschnitten.
+- 2026-12-29 · Befund vor dem Bau: Ein Lauf am Pull Request nimmt heute den vorhandenen Worktree des Branches (`src/main/workflows/git/pull-workspace.ts`), hält bei fremden Änderungen darin an und holt vor dem Start einen Anspruch auf GitHub (`triggers/pull-claim.ts`). Für Checks passt beides nicht: Der Ordner eines Agenten soll unberührt bleiben, und ein Check schreibt nichts, das andere Rechner abhalten müsste. Die Runtime braucht darum für alle Workflows eine zweite Art: ein eigener, losgelöster Worktree auf genau dem Commit des Ereignisses, ohne Anspruch, danach entfernt. Folge: Jeder Rechner, auf dem der Check freigegeben ist, führt ihn selbst aus.
