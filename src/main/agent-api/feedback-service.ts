@@ -139,6 +139,8 @@ export function createFeedbackService({ store, github, text }: Parts) {
 
   /** Ein bestätigter Link gilt für alle Fenster, auch solange das Profil nur den offenen Versuch kennt. */
   function published(attempt: FeedbackDraft, receipt: Receipt): Outcome {
+    // Ab jetzt darf nur noch dieser Beleg nachgesichert werden, keine frühere Wahl aus einem anderen Fenster.
+    reviews.remove(attempt.id)
     const saved = drafts.transition(attempt, { kind: 'published', ...receipt })
     if ('reason' in saved) {
       unsaved.set(attempt.id, { revision: attempt.revision, receipt: structuredClone(receipt) })
