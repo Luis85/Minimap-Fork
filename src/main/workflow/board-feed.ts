@@ -167,7 +167,7 @@ function boardFeed(
       return { root: await rootSeen(root), problem: 'unreadable', features: [], tickets: [], unreadable: [] }
     }
   }
-  return createFeed({
+  return createFeed<WorkflowSnapshot, BoardChange>({
     read,
     same: sameWorkflow,
     change: (previous, next) => withRestored(previous, next, restored),
