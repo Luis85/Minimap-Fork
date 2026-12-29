@@ -14,7 +14,7 @@ const sending = computed(() => (feedback.activity === 'publishing' ? feedback.dr
 
 <template>
   <aside :aria-label="t.feedback.drafts">
-    <div class="top">
+    <div class="top" :class="{ previewing: feedback.preview }">
       <button type="button" class="button" :disabled="disabled || feedback.dirty" @click="emit('select')">
         <AppIcon name="plus" />{{ t.feedback.create }}
       </button>
@@ -123,6 +123,11 @@ ul {
 }
 
 @media (max-height: 380px) {
+  /* Neu und Aktualisieren sind in der Vorschau gesperrt. Die Liste zeigt weiter den Versandstand. */
+  .top.previewing {
+    display: none;
+  }
+
   aside {
     gap: 4px;
     padding-block: 4px;

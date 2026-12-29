@@ -220,6 +220,9 @@ onBeforeUnmount(() => {
 .feedback[open] {
   display: flex;
   flex-direction: column;
+  /* Die nativen Fensterknöpfe liegen auch vor einem modalen Dialog. */
+  inset-block-start: var(--title-bar-height);
+  max-height: calc(100dvh - var(--title-bar-height) - 8px);
   width: min(840px, calc(100vw - 24px));
   min-width: 0;
   overflow: auto;
@@ -232,10 +235,6 @@ onBeforeUnmount(() => {
 }
 
 @media (max-height: 380px) {
-  .feedback[open] {
-    max-height: calc(100dvh - 16px);
-  }
-
   .feedback .dialog-heading {
     padding-block: 4px;
   }
