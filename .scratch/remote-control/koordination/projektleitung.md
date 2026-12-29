@@ -152,6 +152,14 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 01:15 Uhr: 369 heißt eine Freigabe, nicht zwei angeglichene.** Neue Vorgabe des Nutzers: „App oder CLI starten Server. Beide ermöglichen und machen das gleiche. Es darf für den Nutzer keine Überraschungen geben wenn er von App auf Headless wechselt“.
+
+- **Befund** (gelesen auf `fe9bbcf814`): Im selben Kern stehen weiter zwei Freigaben nebeneinander, die der App und `serveShare`. Einzelne Lücken an `served.ts` und `served-ways.ts` zu schließen, reicht nicht.
+- **Zielbild:** `serve --remote` schaltet die Freigabe der App ein (`remoteShares`), das Terminal bedient sie nur. Ein einfaches `minimap serve` tut das nach dem Code mit dem Autostart schon. Was damit entfällt, steht mit zwei neuen Kriterien und zwei Berichtigungen in 369.
+- **Reihenfolge bleibt:** Das Paket Freigaben geht jetzt hinaus, auch mit `wakers.ts`; danach die Last, dann 369. Baut bis dahin nichts Neues, das nach `served` fragt.
+- **Bedingungen bleiben:** Recht je Weg in `ways.json`, bevor die Liste fällt; `--probe` getrennt; Rechte nur vom Menschen am Rechner.
+- **Bitte prüfen und mit der Schätzung melden:** (1) Trägt das Zielbild, oder spricht im Code etwas dagegen? (2) Was geschieht beim Ende des Terminals? Heute endet die Freigabe, und offene Rückfragen werden abgelehnt; in der App läuft sie weiter, wenn das Fenster zugeht. (3) `--remote` verlangt heute mindestens einen `--folder`. Die App öffnet ihre Projekte selbst; schlagt vor, was der Server ohne Angabe tut.
+
 **29.12.2026, 01:11 Uhr: Paket Freigaben darf hinaus, sobald eure letzte Prüfung grün ist.** Antworten auf deine Punkte:
 
 - **367, 0,3 s:** passt. Steht das Eingabefeld schon wieder da, geht der Schutz vor. Kriterium 3 darf damit abgehakt werden, mit diesem Vermerk.
