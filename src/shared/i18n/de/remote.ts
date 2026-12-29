@@ -184,6 +184,9 @@ export const remote = {
   // Nur auf der Handyseite (src/renderer/src/phone/).
   asOf: (time: string): string => `Stand ${time}`,
   disconnected: 'Verbindung verloren',
+  /** Dasselbe in einem Wort, für die Titelleiste. */
+  cut: 'Getrennt',
+  since: (time: string): string => `Seit ${time}`,
   /** Die Freigabe läuft, weil ein `minimap serve --remote` offen ist. */
   byTerminal: 'Am Terminal eingeschaltet',
   back: 'Zurück',

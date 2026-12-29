@@ -372,7 +372,7 @@ describe('Verbindung', () => {
     // Ein kurzes Funkloch lässt die Seite nicht springen.
     expect(page.find('[data-slot=offline]').exists()).toBe(false)
     await settle(4_000)
-    expect(page.get('[data-slot=offline]').text()).toMatch(/^Verbindung verloren\s*Stand \d/)
+    expect(page.get('[data-slot=offline]').text()).toBe('Getrennt')
     expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
     computer.state.online = true
     await settle(15_000)

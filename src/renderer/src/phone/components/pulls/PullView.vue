@@ -67,7 +67,7 @@ const tab = defineModel<PullTab>('tab', { required: true })
 const overview = computed(() => tab.value === 'overview')
 const t = useRemoteText()
 const messages = usePrMessages()
-const { online, device } = useConnection()
+const { online, cut, device } = useConnection()
 const { sessions, noWorktree, startIn } = usePullSessions(props.pull.id, () => props.rows)
 const { answer, loading, failed, load } = usePull(props.pull.id, () => emit('gone'))
 
@@ -145,7 +145,8 @@ const { fix, solve, suggestFix, suggestSolution } = useCheckFix({
 })
 const locked = computed(() => handing.value || !online.value || working.value || props.starting)
 const unread = computed(() => {
-  if (failed.value) return t.value.pulls.oneUnread
+  // Fehlt die Verbindung, sagt es schon die Titelleiste.
+  if (failed.value) return cut.value ? undefined : t.value.pulls.oneUnread
   const problem = view.value?.problem
   if (!view.value || !problem || !overview.value) return undefined
   const words = messages.value.pullRequests

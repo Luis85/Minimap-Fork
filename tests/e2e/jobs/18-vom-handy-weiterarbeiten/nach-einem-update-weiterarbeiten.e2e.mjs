@@ -73,7 +73,7 @@ nordlicht(({ restartAndOpenProject }) => {
 
     // 1. Umgebung öffnen, freigeben, Handy koppeln; seine Seite nennt eine ältere Fassung → „Neue Fassung der Seite“.
     // 2. „Sessions starten erlauben“, Auftrag vom Handy → die Antwort; der Hinweis steht noch, die Seite lud nicht neu.
-    // 3. Text eintippen, „Neu laden“ → derselbe Chat, der Text steht im Eingabefeld, der Auftrag ging einmal ab.
+    // 3. Text eintippen, Hinweis antippen, „Neu laden“ → derselbe Chat, der Text steht im Eingabefeld, der Auftrag ging einmal ab.
     test('Eine ältere Seite lädt auf Antippen die neue; Chat und angefangener Text bleiben', async () => {
       const page = await test.step('Koppeln: Die ältere Seite nennt die neue Fassung', async () => {
         await restartAndOpenProject(environment)
@@ -90,7 +90,7 @@ nordlicht(({ restartAndOpenProject }) => {
           )
         })
         await page.reload()
-        await expect(page.getByText('Neue Fassung der Seite')).toBeVisible()
+        await expect(byRole('button', 'Neue Fassung der Seite', page)).toBeVisible()
         return page
       })
 
@@ -103,13 +103,14 @@ nordlicht(({ restartAndOpenProject }) => {
 
       await test.step('„Neu laden“: derselbe Chat, der Text bleibt, nichts geht doppelt ab', async () => {
         await byRole('textbox', 'Nachricht', page).fill(second)
+        await byRole('button', 'Neue Fassung der Seite', page).click()
         await byRole('button', 'Neu laden', page).click()
         await expect(page.locator('html')).toHaveAttribute('data-version', /^[0-9a-f]{16}$/)
         await expect(byRole('textbox', 'Nachricht', page)).toHaveValue(second)
         const history = byRole('log', first, page)
         await expect(history.getByText(answer)).toHaveCount(1)
         await expect(history).not.toContainText(second)
-        await expect(page.getByText('Neue Fassung der Seite')).toBeHidden()
+        await expect(byRole('button', 'Neue Fassung der Seite', page)).toBeHidden()
       })
     })
   })

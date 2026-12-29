@@ -132,7 +132,7 @@ describe('Laufende Sessions', () => {
     computer.changed()
     await settle(16_000)
     expect(view(page).get('h1').text()).toBe('CSV-Export')
-    expect(page.get('.notice').text()).toBe('Diese Session ist nicht mehr verfügbar.')
+    expect(page.get('[data-slot=news]').text()).toBe('Diese Session ist nicht mehr verfügbar.')
   })
 })
 
@@ -169,7 +169,7 @@ describe('Neue Session', () => {
       prompt: 'Bau den Export'
     })
     expect(view(page).get('h1').text()).toBe('Bau den Export')
-    expect(page.find('.notice').exists()).toBe(false)
+    expect(page.find('[data-slot=news]').exists()).toBe(false)
     await back(page)
     expect(view(page).get('h1').text()).toBe('CSV-Export')
   })
@@ -198,7 +198,7 @@ describe('Neue Session', () => {
     const page = await openPull()
     await submit(page)
     expect(view(page).get('h1').text()).toBe('Bau den Export')
-    expect(page.get('.notice').text()).toBe('Session gestartet, aber nicht mit der Arbeit verknüpft.')
+    expect(page.get('[data-slot=news]').text()).toBe('Session gestartet, aber nicht mit der Arbeit verknüpft.')
     expect(orders()).toHaveLength(1)
   })
 })
