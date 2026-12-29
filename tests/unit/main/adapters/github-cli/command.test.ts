@@ -1,5 +1,9 @@
 /** `systemGh` mit einem Ersatz für das Programm: Der Abbruch erreicht den Prozess und wird nie zur Ausnahme. */
+import { PassThrough } from 'node:stream'
 import { afterEach, expect, it, vi } from 'vitest'
+import { createGitHubClient } from '@src/main/adapters/github-cli'
+import { systemGh } from '@src/main/adapters/github-cli/command'
+import { createFeedbackGitHub } from '@src/main/adapters/github-cli/feedback'
 
 const execFile = vi.hoisted(() => vi.fn())
 vi.mock('node:child_process', async (original) => {
@@ -16,7 +20,6 @@ vi.mock('node:fs', async (original) => ({
 afterEach(() => vi.unstubAllEnvs())
 
 it('verwendet mit einem Testzugang für Feedback nie das installierte gh', async () => {
-  const { createGitHubClient } = await import('@src/main/adapters/github-cli')
   const gh = vi.fn(async () => ({ id: 8, login: 'Ada' }))
   const { feedback } = createGitHubClient(gh)
   const post = { author: { id: 8, login: 'Ada' }, title: 'Idee', body: 'Vorschlag' }
@@ -34,7 +37,6 @@ it('beendet gh mit dem Signal und meldet den Abbruch als fehlende Antwort', asyn
     (_file: string, _args: string[], { signal }: { signal: AbortSignal }) =>
       new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)))
   )
-  const { systemGh } = await import('@src/main/adapters/github-cli/command')
   const stop = new AbortController()
   const answer = systemGh(['api', 'user'], stop.signal)
   expect(execFile).toHaveBeenCalledOnce()
@@ -50,15 +52,12 @@ it.each([
 ])('nennt neben der fehlenden Antwort den Grund: %s', async (stderr, reason) => {
   vi.stubEnv('ProgramFiles', 'C:\\Programme')
   execFile.mockRejectedValue(Object.assign(new Error('gh'), { code: 1, stderr }))
-  const { systemGh } = await import('@src/main/adapters/github-cli/command')
   const failed = vi.fn()
   expect(await systemGh(['api', 'user'], undefined, failed)).toBeUndefined()
   expect(failed.mock.calls).toEqual([[reason]])
 })
 
 it('behält beim Schreiben die Prozessgrenzen und wertet die Zeitgrenze als offenen Ausgang', async () => {
-  const { PassThrough } = await import('node:stream')
-  const { createFeedbackGitHub } = await import('@src/main/adapters/github-cli/feedback')
   const author = { id: 8, login: 'Ada' }
   const gh = createFeedbackGitHub(() => ({ file: process.execPath, before: ['-e', ''] }))
   execFile.mockResolvedValueOnce({ stdout: JSON.stringify(author) }).mockImplementationOnce(() =>
