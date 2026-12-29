@@ -181,6 +181,11 @@ async function attempt(evaluate, action) {
     if (hasSession) await keepRunning(page)
     return
   }
+  if (hasSession && action === 'recheck') {
+    await until('Angehängtes Terminal vor der erneuten Prüfung', () =>
+      page("document.querySelector('article.has-live .xterm-rows')?.innerText.includes('Rauchzeichen aus dem Paket')")
+    )
+  }
   await checkProcesses(page, action)
   signal(action + '-ready')
   await until('Normales Beenden', () => existsSync(join(folder, action + '-quit')))

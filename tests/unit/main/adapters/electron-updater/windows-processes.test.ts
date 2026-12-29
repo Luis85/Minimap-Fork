@@ -109,7 +109,10 @@ it('erkennt nur die paketierte OpenConsole als direktes Kind der App oder einer 
   // CIM garantiert keine Reihenfolge und zwei Prozesse können in derselben Millisekunde starten.
   expect(inTerminal([consoleHost, { ...terminal, Started: consoleHost.Started }, main])).toEqual([consoleHost.Name])
   expect(inTerminal([main, { ...consoleHost, ParentProcessId: main.ProcessId }])).toEqual([])
-  const closing = { files: [...files, consoleHost.Name], processes: [main, terminal, consoleHost] }
+  const closing = {
+    files: [...files, consoleHost.Name],
+    processes: [main, { ...consoleHost, ParentProcessId: main.ProcessId }]
+  }
   expect(programsInPackage(closing, app, main.ProcessId, [], undefined, [], undefined, true)).toEqual([
     consoleHost.Name
   ])
@@ -124,11 +127,9 @@ it('zählt OpenConsole bei fehlenden Eltern, Kreisen und ungesicherten oder neu 
     [main, consoleHost],
     [main, { ...terminal, ParentProcessId: consoleHost.ProcessId }, consoleHost],
     [main, { ...terminal, ParentProcessId: terminal.ProcessId }, consoleHost],
-    [owner, terminal, consoleHost],
-    [main, { ...terminal, Started: null }, consoleHost],
-    [main, terminal, { ...consoleHost, Started: undefined }],
-    [main, { ...terminal, Started: main.Started - 1 }, consoleHost],
-    [main, { ...terminal, Started: consoleHost.Started + 1 }, consoleHost]
+    [owner, { ...consoleHost, ParentProcessId: owner.ProcessId }],
+    [main, { ...consoleHost, ParentProcessId: main.ProcessId, Started: null }],
+    [main, { ...consoleHost, ParentProcessId: main.ProcessId, Started: started - 1 }]
   ]) {
     expect(inTerminal(chain)).toEqual([consoleHost.Name])
   }
