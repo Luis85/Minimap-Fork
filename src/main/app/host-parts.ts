@@ -162,7 +162,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     updateWait,
     updater: (folder, report) =>
       createUpdater(platform.id, undefined, ownUpdateProcesses, folder, report, scheduleAppImageRestart),
-    recoverUpdate: () => relaunchApp(process.argv.includes(SAFE_MODE_SWITCH), platform.id),
+    recoverUpdate: (image) => relaunchApp(process.argv.includes(SAFE_MODE_SWITCH), platform.id, image),
     agentPrograms: (appFiles) => agentPrograms(platform, undefined, appFiles.file('codex')),
     ...directTerminalOn(platform, mainEntry),
     ...(host === systemPlatform && quotaParts(accounts)),

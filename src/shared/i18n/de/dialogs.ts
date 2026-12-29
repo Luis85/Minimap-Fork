@@ -46,6 +46,7 @@ export const dialogs = {
       'Die laufenden Programme ließen sich nicht prüfen. Ohne erfolgreiche Prüfung wird die Installation beim Beenden verschoben.'
   },
   updateFailure: {
+    replaced: 'Update nicht bestätigt. Minimap startet mit der neuen Datei.',
     restart: 'Update fehlgeschlagen. Die bisherige Version startet erneut.',
     reasons: {
       'no-release': 'Noch kein Release veröffentlicht',

@@ -47,6 +47,7 @@ export const dialogs: DialogsMessages = {
       'Minimap could not check running programs. Installation on quit will be postponed unless the check succeeds.'
   },
   updateFailure: {
+    replaced: 'Update not confirmed. Minimap will restart with the new file.',
     restart: 'Update failed. The current version will restart.',
     reasons: {
       'no-release': 'No release has been published yet',

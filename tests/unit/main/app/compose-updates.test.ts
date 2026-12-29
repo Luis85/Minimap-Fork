@@ -51,30 +51,36 @@ it.each(['will-quit', 'session-end'] as const)('Installation bei %s im echten Ab
   }
 })
 
-it('meldet den Fehler der bestätigten Installation und startet die alte Fassung wieder', async () => {
-  const { shell, spy, emit, invoke } = packaged()
-  const updater = fakeUpdater()
-  updater.install.mockResolvedValue({ reason: 'checksum' })
-  const given = parts('win32')
-  const recoverUpdate = vi.fn()
-  const app = compose({ ...given, updater: () => updater, recoverUpdate }, shell)
-  try {
-    await settle()
-    await invoke('updates.restart', { id: 1, pageId: 1 })
-    expect(spy.quit).toHaveBeenCalledOnce()
-    const quit = { preventDefault: vi.fn() }
-    emit('before-quit', quit)
-    emit('will-quit', quit)
-    await settle()
-    expect(recoverUpdate).toHaveBeenCalledOnce()
-    expect(given.system.dialog.fatal).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.stringMatching(/Prüfsumme|checksum/i)
+it.each([undefined, '/apps/Neu.AppImage'])(
+  'meldet den Installationsfehler und berücksichtigt die Ersatzdatei %s',
+  async (replacement) => {
+    const { shell, spy, emit, invoke } = packaged()
+    const updater = fakeUpdater()
+    updater.install.mockResolvedValue({ reason: 'checksum' })
+    const given = parts(replacement ? 'linux' : 'win32')
+    const recoverUpdate = vi.fn()
+    const app = compose(
+      { ...given, updater: () => ({ ...updater, replacementImage: () => replacement }), recoverUpdate },
+      shell
     )
-  } finally {
-    app.dispose()
+    try {
+      await settle()
+      await invoke('updates.restart', { id: 1, pageId: 1 })
+      expect(spy.quit).toHaveBeenCalledOnce()
+      const quit = { preventDefault: vi.fn() }
+      emit('before-quit', quit)
+      emit('will-quit', quit)
+      await settle()
+      expect(recoverUpdate).toHaveBeenCalledExactlyOnceWith(replacement)
+      expect(given.system.dialog.fatal).toHaveBeenCalledWith(
+        replacement ? expect.stringMatching(/neuen Datei|new file/i) : expect.any(String),
+        expect.stringMatching(/Prüfsumme|checksum/i)
+      )
+    } finally {
+      app.dispose()
+    }
   }
-})
+)
 
 it.each([0, 1])('meldet eine verfehlte Zielversion und öffnet GitHub nur auf Wunsch (%s)', async (answer) => {
   const { shell } = packaged()

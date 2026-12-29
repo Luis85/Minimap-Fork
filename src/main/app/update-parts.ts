@@ -69,8 +69,9 @@ export function composeUpdates(
       updater: port && withReleaseNotes(port),
       recovery(reason) {
         const words = messages().dialogs.updateFailure
-        parts.recoverUpdate?.()
-        dialog.fatal(words.restart, words.reasons[reason])
+        const replacement = port?.replacementImage?.()
+        parts.recoverUpdate?.(replacement)
+        dialog.fatal(replacement ? words.replaced : words.restart, words.reasons[reason])
       },
       automatic: () => settings.get('updateAutomatically'),
       prereleases: () => settings.get('updatePrereleases'),

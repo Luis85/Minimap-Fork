@@ -1,5 +1,5 @@
 /** Das installierte Paket bestimmt, ob Updates möglich sind. Lokale Builds laden nicht einmal die Bibliothek. */
-import { accessSync, constants, readFileSync, realpathSync } from 'node:fs'
+import { accessSync, constants, existsSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, sep } from 'node:path'
 import * as v from 'valibot'
 import { isReleaseVersion } from '../../../shared/releases/version'
@@ -54,6 +54,10 @@ function appImageRestart(image: string, schedule: (image: string) => void) {
     renamed(path: string) {
       destination = path
     },
+    replacementImage() {
+      // v7 tauscht die Datei vor dem Probeaufruf aus. Erst danach kann dieser noch scheitern.
+      return destination !== image && !existsSync(image) && existsSync(destination) ? destination : undefined
+    },
     restartImage() {
       schedule(destination)
     }
@@ -103,6 +107,7 @@ export function createUpdater(
   if (platform === 'linux' && mode === 'download' && !restart) return undefined
   const expected = folder && mode === 'download' ? expectedUpdate(folder) : undefined
   return {
+    ...(restart && { replacementImage: restart.replacementImage }),
     missedVersion: expected?.missed(current),
     cached: platform === 'win32' && cachedInstaller(current),
     ...updateClient({
