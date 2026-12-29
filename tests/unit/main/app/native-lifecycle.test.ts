@@ -19,6 +19,7 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { nativeFoldersOf } from '@src/main/ipc/plugins/git/service'
 import { session } from '../../builders'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
+import { deferred } from '@tests/support/deferred'
 import { fakePage } from '@tests/fakes/connection'
 
 const page = (id: number): Page => ({
@@ -70,6 +71,36 @@ function historySetup() {
   }
   return { native, message, windows, guard, close, quit, immediatelyQuit }
 }
+
+it('stoppt bei einem verspäteten Ja zu einer überholten Rückfrage keine nativen Sessions', async () => {
+  const { native, guard, message } = historySetup()
+  const answer = deferred<boolean>()
+  let current = true
+  const allowed = guard.ask(answer.promise, () => current)
+  current = false
+  answer.resolve(true)
+  expect(await allowed).toBe(false)
+  expect(native.stop).not.toHaveBeenCalled()
+  expect(message).not.toHaveBeenCalled()
+})
+
+it('fragt nicht nach dem Verlauf, wenn die Rückfrage während des Stoppens ihre Gültigkeit verliert', async () => {
+  const { native, guard, message } = historySetup()
+  const stopping = deferred<void>()
+  const stopped = deferred<void>()
+  native.stop.mockImplementationOnce(() => {
+    stopping.resolve()
+    return stopped.promise
+  })
+  let current = true
+  const allowed = guard.ask(Promise.resolve(true), () => current)
+  await stopping.promise
+  current = false
+  stopped.resolve()
+  expect(await allowed).toBe(false)
+  expect(native.stop).toHaveBeenCalledOnce()
+  expect(message).not.toHaveBeenCalled()
+})
 
 it('fragt beim sofortigen Beenden nach dem letzten Fenster nicht erneut nach derselben Antwort', async () => {
   const { close, immediatelyQuit, quit, message } = historySetup()

@@ -20,6 +20,7 @@ type Counted =
   | 'log'
   | 'sandboxes'
   | 'decided'
+  | 'isCurrent'
 
 interface AppQuitParts {
   quit: Quit
@@ -53,7 +54,7 @@ interface AppQuitParts {
 export function appQuitFlow(app: Parameters<typeof quitFlow>[0], parts: AppQuitParts) {
   const { quit, terminals, nativeSessions, contributions, sandboxes, dialog, registry, log } = parts
   return quitFlow(app, {
-    async ask(decided) {
+    async ask(decided, isCurrent) {
       const allowed = await parts.historyGuard.ask(
         quit.mayQuit({
           ...parts.stop,
@@ -63,12 +64,15 @@ export function appQuitFlow(app: Parameters<typeof quitFlow>[0], parts: AppQuitP
           runningWork: contributions.runningWork,
           sandboxes,
           decided,
+          isCurrent,
           dialog,
           windows: registry,
           log
-        })
+        }),
+        isCurrent
       )
       // Erst jetzt gilt „Löschen“: Auch der Verlauf konnte das Beenden noch abbrechen.
+      if (!isCurrent()) return false
       if (allowed) sandboxes.confirm()
       return allowed
     },

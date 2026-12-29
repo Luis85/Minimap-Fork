@@ -24,3 +24,8 @@ export function checkedReply<T extends object>(
     return { reason: 'operation-failed' }
   return refusalFields({ reason, detail: explained(operation, input, answer) })
 }
+
+/** Der Assistent kostet einen Lauf (write), speichert aber nichts und gibt Text aus der Umgebung zurück. */
+export function needsReadCheck(operation: AgentOperation): boolean {
+  return operation.effect === 'read' || operation.id === 'workflows.ask-assistant'
+}

@@ -40,6 +40,8 @@ export type QuitDependencies = StopDependencies &
     sandboxes?: QuitSandboxes
     /** Der Nutzer hat geantwortet und will beenden; ab hier fragt ein weiteres Beenden nicht noch einmal. */
     decided?(): void
+    /** Eine vom Kern überholte Rückfrage darf keine Sessions mehr stoppen. */
+    isCurrent?(): boolean
     /** Die Sessions aller offenen Umgebungs-Fenster. */
     openSessions(): Promise<Session[]>
     /** Wie viele Shells aller Fenster gerade ein Programm laufen lassen (terminal/44); sie enden mit der App. */
@@ -146,7 +148,9 @@ export async function mayQuit(deps: QuitDependencies): Promise<boolean> {
   // Zuerst die Dateien: Ein „Abbrechen“ dort lässt auch die Sessions in Ruhe.
   const transition = Symbol()
   if (!(await noUnsavedChanges(deps, transition))) return false
-  const valid = () => deps.windows.environmentPages().every(({ page }) => deps.leave.stillAllowed(page, transition))
+  const valid = () =>
+    deps.isCurrent?.() !== false &&
+    deps.windows.environmentPages().every(({ page }) => deps.leave.stillAllowed(page, transition))
   return (await finishQuit(deps, valid, transition)) && valid()
 }
 
@@ -193,7 +197,9 @@ async function finishQuit(deps: QuitDependencies, valid: () => boolean, transiti
   // Scheitert es, bleibt sie offen; die Meldung kommt vom Fenster.
   if (!(await deps.terminals.stopsSucceeded())) return false
   const pending = await pendingOf(deps)
+  if (deps.isCurrent?.() === false) return false
   const reply = await askOnce(deps, pending)
+  if (deps.isCurrent?.() === false) return false
   if (!reply) return true
   if (reply.choice === 'cancel') return false
   deps.decided?.()

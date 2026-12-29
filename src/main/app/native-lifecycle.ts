@@ -177,11 +177,12 @@ export function nativeHistoryGuard(
     }
   }
 
-  async function ask(mayQuit: Promise<boolean>) {
+  async function ask(mayQuit: Promise<boolean>, isCurrent: () => boolean = () => true) {
     const prior = immediate
     immediate = undefined
-    if (!(await mayQuit)) return false
+    if (!(await mayQuit) || !isCurrent()) return false
     await native.stop()
+    if (!isCurrent()) return false
     return confirm(windows.focusedPage(), undefined, prior)
   }
 
