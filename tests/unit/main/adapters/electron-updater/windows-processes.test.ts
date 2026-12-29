@@ -84,6 +84,67 @@ it('gibt eine unauflösbare mögliche Paketdatei nicht zum Beenden frei', () => 
   ).toBeUndefined()
 })
 
+const started = 1_798_500_000_000
+const main = { ...owner, Started: started }
+const terminal = {
+  ProcessId: 31,
+  ParentProcessId: main.ProcessId,
+  Name: 'conhost.exe',
+  ExecutablePath: 'C:\\Windows\\System32\\conhost.exe',
+  Started: started + 100
+}
+const consoleHost = {
+  ProcessId: 32,
+  ParentProcessId: terminal.ProcessId,
+  Name: 'OpenConsole.exe',
+  ExecutablePath: String.raw`C:\Programme\Minimap\resources\app.asar.unpacked\node_modules\node-pty\prebuilds\win32-x64\conpty\OpenConsole.exe`,
+  Started: started + 200
+}
+
+function inTerminal(processes: object[], own: number[] = []) {
+  return programsInPackage({ files: [...files, consoleHost.Name], processes }, app, main.ProcessId, own)
+}
+
+it('erkennt nur die paketierte OpenConsole über ihre Eltern bis zur App oder einer bestätigten Electron-PID', () => {
+  // CIM garantiert keine Reihenfolge und zwei Prozesse können in derselben Millisekunde starten.
+  expect(inTerminal([consoleHost, { ...terminal, Started: consoleHost.Started }, main])).toEqual([])
+  expect(inTerminal([main, { ...consoleHost, ParentProcessId: main.ProcessId }])).toEqual([])
+  const electron = { ...main, ProcessId: 33, ParentProcessId: 99 }
+  const chain = [main, electron, { ...terminal, ParentProcessId: electron.ProcessId }, consoleHost]
+  expect(inTerminal(chain, [electron.ProcessId])).toEqual([])
+  expect(inTerminal(chain)).toEqual([main.Name, consoleHost.Name])
+})
+
+it('zählt OpenConsole bei fehlenden Eltern, Kreisen und ungesicherten oder neu vergebenen PIDs', () => {
+  for (const chain of [
+    [main, consoleHost],
+    [main, { ...terminal, ParentProcessId: consoleHost.ProcessId }, consoleHost],
+    [main, { ...terminal, ParentProcessId: terminal.ProcessId }, consoleHost],
+    [owner, terminal, consoleHost],
+    [main, { ...terminal, Started: null }, consoleHost],
+    [main, terminal, { ...consoleHost, Started: undefined }],
+    [main, { ...terminal, Started: main.Started - 1 }, consoleHost],
+    [main, { ...terminal, Started: consoleHost.Started + 1 }, consoleHost]
+  ]) {
+    expect(inTerminal(chain)).toEqual([consoleHost.Name])
+  }
+})
+
+it('zählt fremde Konsolen und die aus dem eigenen Terminal gestartete CLI weiterhin einzeln', () => {
+  const other = { ...consoleHost, ProcessId: 34, ParentProcessId: 99 }
+  expect(inTerminal([main, terminal, consoleHost, other])).toEqual([consoleHost.Name])
+  const wrongPath = consoleHost.ExecutablePath.replace('node-pty', 'anderes-paket')
+  expect(inTerminal([main, terminal, { ...consoleHost, ExecutablePath: wrongPath }])).toEqual([consoleHost.Name])
+  const cli = {
+    ProcessId: 35,
+    ParentProcessId: consoleHost.ProcessId,
+    Name: 'minimap.exe',
+    ExecutablePath: 'C:\\Programme\\Minimap\\resources\\bin\\minimap.exe',
+    Started: consoleHost.Started + 1
+  }
+  expect(inTerminal([main, terminal, consoleHost, cli])).toEqual([cli.Name])
+})
+
 const metrics = vi.hoisted(() => vi.fn())
 vi.mock('electron', () => ({ app: { getAppMetrics: metrics } }))
 
@@ -151,6 +212,8 @@ it('liest die PIDs vor und nach CIM, damit gerade beendete und neu gestartete Ki
   expect(running).toEqual([])
   const script = execFile.mock.calls[0]![1].at(-1)
   expect(script).toContain('ParentProcessId')
+  expect(script).toContain('CreationDate')
+  expect(script).toContain('Started')
   expect(script).toContain('CommandLine')
 })
 
