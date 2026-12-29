@@ -3,6 +3,7 @@
  * des Projekts: Die Laufzeit fragt von selbst bald erneut (AGENT-N2).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { deferred } from '@tests/support/deferred'
 import { absolutePath } from '@src/shared/brands'
 import { agentBench, answer, ROOT } from './runtime-bench.testutil'
 
@@ -238,6 +239,24 @@ describe('Fenster öffnet, während der Ordner schon gesperrt ist (AGENT-35)', (
     bench.state.unsure = false
     await bench.overview()
     await vi.advanceTimersByTimeAsync(1_900)
+    expect(bench.turns).toHaveLength(1)
+    expect(bench.log.error).not.toHaveBeenCalled()
+  })
+
+  it('wertet die späte Absage des zweiten Fensters nicht als Bestätigung des laufenden Versuchs', async () => {
+    const { bench } = await opening()
+    await vi.advanceTimersByTimeAsync(2_900)
+    const previous = deferred<{ reason: 'unavailable' }>()
+    const confirmation = deferred<typeof ROOT>()
+    bench.chats.rootOf.mockReturnValueOnce(previous.promise).mockReturnValueOnce(confirmation.promise)
+    bench.runtime.environmentOpened(ROOT)
+    await vi.advanceTimersByTimeAsync(100)
+    previous.resolve({ reason: 'unavailable' })
+    await settle()
+    expect(bench.log.error).not.toHaveBeenCalled()
+    bench.state.unsure = false
+    confirmation.resolve(ROOT)
+    await settle()
     expect(bench.turns).toHaveLength(1)
     expect(bench.log.error).not.toHaveBeenCalled()
   })

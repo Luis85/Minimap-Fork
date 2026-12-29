@@ -479,11 +479,13 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
     const found: Instance[] = []
     for (const agent of parts.definitions(environment)) {
       const known = instanceIn(environment, agent.id)
+      const question = windows.question(environment)
       const answer = await parts.chats()?.rootOf(environment, agent.id)
+      if (!question.open()) continue
       if (typeof answer !== 'object') windows.settled(environment)
-      else if (!known) unsure?.(environment)
+      else if (!known && question.sameAttempt()) unsure?.(environment)
       const root = typeof answer === 'object' ? known?.root : answer
-      if (!root || !windows.isOpen(environment)) continue
+      if (!root) continue
       const key = JSON.stringify([root, agent.id])
       const instance = instances.get(key) ?? createInstance(parts, root, agent, brain, windows.isOpen)
       instances.set(key, instance)

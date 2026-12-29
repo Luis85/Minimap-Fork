@@ -60,6 +60,16 @@ export function createWindows({ wake, changed, report }: WindowParts) {
     isLocked: (environment: AbsolutePath): boolean => !!opened.get(environment)?.locked,
     environments: (): ReadonlySet<AbsolutePath> => new Set(opened.keys()),
 
+    /** Nur eine in diesem Versuch begonnene Abfrage darf dessen Scheitern bestätigen. */
+    question(environment: AbsolutePath) {
+      const entry = opened.get(environment)
+      const attempt = entry?.attempts
+      return {
+        open: () => !!entry && opened.get(environment) === entry,
+        sameAttempt: () => entry?.attempts === attempt
+      }
+    },
+
     /** Ein Fenster zeigt diese Umgebung; `closed` läuft, wenn das letzte dort schließt. */
     open(environment: AbsolutePath, closed: () => void): Disposable {
       const entry = opened.get(environment) ?? folder(environment)
