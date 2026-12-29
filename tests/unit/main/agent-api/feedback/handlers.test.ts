@@ -85,15 +85,53 @@ it.each([home, project])('speichert, listet, liest und löscht einen Entwurf im 
 })
 
 it.each([home, project])('verlangt zum Neuanfang die Bestätigung desselben Fensters $window', async (window) => {
-  const { ask, path } = atGate()
+  const { ask, path, service } = atGate()
   writeFileSync(path, '{')
   const input = feedbackExamples['feedback.prepare-restart']
+  service.beginInput(window.window, input.registration)
   const result = await ask(window, 'feedback.prepare-restart', input)
-  const { token, reason } = v.parse(feedbackPrepareRestart.output, valueOf(result))
+  const offer = v.parse(feedbackPrepareRestart.output, valueOf(result))
+  if (offer.kind !== 'backup') throw new Error(offer.kind)
+  const { token, reason } = offer
   expect(reason).toBe('feedback-corrupt')
   const other = window.window === home.window ? project : home
+  service.beginInput(other.window, input.registration)
   expect(await ask(other, 'feedback.restart', { ...input, token })).toEqual({ reason: 'expired' })
   expect(await ask(window, 'feedback.list', {})).toEqual({ reason: 'feedback-corrupt' })
   expect(await ask(window, 'feedback.restart', { ...input, token })).toEqual({ ok: true, value: true })
   expect(await ask(window, 'feedback.list', {})).toEqual({ ok: true, value: [] })
+})
+
+it('verwirft beim Anmeldewechsel sowohl das alte Sicherungsangebot als auch den Zugriff darauf', async () => {
+  const { ask, path, service } = atGate()
+  writeFileSync(path, '{')
+  const before = { registration: 5 }
+  const after = { registration: 6 }
+  service.beginInput(home.window, before.registration)
+  const offer = v.parse(feedbackPrepareRestart.output, valueOf(await ask(home, 'feedback.prepare-restart', before)))
+  if (offer.kind !== 'backup') throw new Error(offer.kind)
+  service.beginInput(home.window, after.registration)
+  const restart = (input: typeof after) => ask(home, 'feedback.restart', { ...input, token: offer.token })
+  expect(await restart(after)).toEqual({ reason: 'expired' })
+  expect(await restart(before)).toEqual({ reason: 'expired' })
+  expect(await ask(home, 'feedback.prepare-restart', before)).toEqual({ reason: 'expired' })
+  expect(await ask(home, 'feedback.list', {})).toEqual({ reason: 'feedback-corrupt' })
+  service.forget(home.window)
+  expect(await ask(home, 'feedback.prepare-restart', after)).toEqual({ reason: 'expired' })
+})
+
+it('erlaubt einen fremden wortgleichen Treffer ohne Namen nur zum Nachsehen', async () => {
+  const { ask, github, consent, read } = atGate()
+  github.create.mockResolvedValueOnce({ reason: 'unclear' })
+  expect(await ask(home, 'feedback.publish', await consent(home))).toEqual({ reason: 'unclear' })
+  const attempt = read()
+  const candidate = { ...issue, createdAt: attemptedAt - 1000, own: false, exact: true }
+  github.find.mockResolvedValue({ ...matches(), candidates: [candidate] })
+  const result = await ask(home, 'feedback.reconcile', refOf(attempt))
+  const { review } = v.parse(feedbackReconcile.output, valueOf(result))
+  expect(review?.candidates).toStrictEqual([{ ...candidate, assigned: false }])
+  expect(await ask(home, 'feedback.reconcile', choose(attempt, review!, issue.number))).toEqual({ reason: 'expired' })
+  expect(github.find).toHaveBeenCalledOnce()
+  expect(github.create).toHaveBeenCalledOnce()
+  expect(read()).toStrictEqual(attempt)
 })
