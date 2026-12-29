@@ -6,9 +6,9 @@ Schreibt nur die Session „Projektleitung“. **Stand:** 27.12.2026, 21:55 Uhr.
 
 Den restlichen Stapel angehen, mit den Feedback-Tickets neu planen und auf dem App-Rahmen (#357) aufbauen. Die Sitemap (#386) kommt als Letztes und nimmt alles auf, was bis dahin gebaut und gelernt ist. Auf Feedback wird weiter so schnell reagiert wie bisher.
 
-**Nachtrag 29.12.2026, zweiter:** 376 (Remote Control immer vom Server) kommt direkt nach dem Merge von #372 mit 366, vor 0.1.0 (Nutzer: „ja“). 377 und 378 danach; ob vor 0.1.0, ist offen.
+**Nachtrag 29.12.2026, zweiter:** 376 (Remote Control immer vom Server) kommt nach 0.1.0 als erstes größeres Stück, danach 377 und 378 (Nutzer: „accepted“). 366 bleibt vor 0.1.0.
 
-**Nachtrag 29.12.2026:** Neuer Plan `specs/eigene-daten-zuerst.md`. In #372, vor dem Merge (Nutzer): 371, 373, 374 und 375. 339, 357 und 358 bleiben im Pull Request danach.
+**Nachtrag 29.12.2026:** Neuer Plan `specs/eigene-daten-zuerst.md`. In #372, vor dem Merge (Nutzer): 371, 373, 374 und 375, dazu 379 und 380. 339, 357 und 358 bleiben im Pull Request danach.
 
 **Nachtrag 28.12.2026:** Vor dem Release 0.1.0, ohne Clickdummy (Nutzer): 366 (Server als Dienst) zuerst, dann 356 mit 351, 339 mit 357 und 358, 353 in einem eigenen Pull Request nach #372. 352 erst nach 0.1.0 (Nutzer). 268 bleibt nach #395. Noch in #372: 313, 350, 349, 354, 355, 361 in kleiner Fassung, 363, 364, 365, 367, 368, 369; dazu 359 messen. Rest von 361 und 362 danach.
 

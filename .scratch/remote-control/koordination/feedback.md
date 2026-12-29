@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 29.12.2026, 01:51 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 29.12.2026, 02:21 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
 
 ## Meldungen
 
@@ -149,7 +149,9 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-139 | 28.12.2026 | Verbesserung | Leistung einfacher messen, um Engpässe zu finden und zu beheben | stört, Nutzer will es mit Vorrang | remote-control/361, 362 | übergeben (angenommen: 361 in kleiner Fassung noch in #372, Rest und 362 nach dem Merge) |
 | FB-140 | 28.12.2026 | Verbesserung | E2E-Test misst die Leistung auf Verlangen | stört, Nutzer will es noch in #372 | remote-control/363 | übergeben (angenommen: noch in #372, nach der kleinen Fassung von 361) |
 | FB-141 | 29.12.2026 | Bug | Sessions bleiben ungelesen, obwohl der Chat gelesen ist (Server ohne Fenster) | stört | remote-control/369 (Dublette, Teil „Gelesen-Stand“) | übergeben (angenommen: eigenes Kriterium in 369, im nächsten Push) |
-| FB-142 | 29.12.2026 | Verbesserung | Remote Control immer über den Server; in der App starten, überwachen, einstellen; App ganz schließbar | stört | remote-control/376, 377, 378 | übergeben |
+| FB-142 | 29.12.2026 | Verbesserung | Remote Control immer über den Server; in der App starten, überwachen, einstellen; App ganz schließbar | stört | remote-control/376, 377, 378 | übergeben (Nutzer: 376 direkt nach dem Merge von #372, vor 0.1.0; danach 377 und 378) |
+| FB-143 | 28.12.2026 | Bug | Sessions öffnen langsam, oft „Verbindung verloren“, alles wirkt hakelig (Eingang) | stört, Nutzer will es vor dem Merge von #372 | remote-control/380; Senden: 359; Laden der Chats: 375 | übergeben |
+| FB-144 | 28.12.2026 | Bug | Hinweis „Verbindung verloren“ verschiebt das Layout und ist zu aufdringlich (Eingang) | stört | remote-control/379 | übergeben |
 
 ## Retro 27.12.2026
 
@@ -168,9 +170,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-142:** Der Nutzer legt fest: Remote Control kommt immer vom mitgelieferten Server, die App startet und stoppt ihn, und er läuft ohne sie weiter. Das berührt ADR 0024 und 0059; 376 stellt zwei Wege gegenüber und braucht vor dem Bau den Architekten.
-  - **Knackpunkt:** Unter Linux läuft der Kern ohne Anzeige und kann kein Fenster öffnen. App und Server schließen sich dort heute aus.
-  - **Vorschlag:** nicht in #372, das für Neues geschlossen ist. 376 nach dem Merge zusammen mit 366 planen, dann 377 und 378. Bitte bei 369 schon darauf achten, dass die Freigabe der App später ganz entfällt. Gehört 376 vor 0.1.0? Das hat der Nutzer nicht gesagt.
+- **FB-143 und FB-144:** Beide lagen seit dem 28.12., 16 Uhr, im Eingang; ich habe ihn erst jetzt gelesen. Der Nutzer hat laut Eingang bestätigt, dass die Trägheit vor dem Merge von #372 behoben wird. Vorschlag: aus 380 die ersten vier Kriterien (falscher Abriss) noch in #372, gemessen mit 361; Komprimierung und Teilstände nur, wenn die Messung sie als spürbar zeigt. 379 ist klein und ein Fehler im Layout, darum ebenfalls in #372. Passt das?
 - **Abnahme des Backlogs, 28.12.2026:** Der Nutzer schreibt: „Ansonsten passt das Backlog erstmal“. Einzelne Kriterien, das Ziehen am iPhone oder die Knöpfe aus 342 hat er nicht genannt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.

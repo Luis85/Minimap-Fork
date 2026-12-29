@@ -1,0 +1,65 @@
+# 380: Die Verbindung zum Handy reißt scheinbar ab und überträgt mehr als nötig
+
+**What to build:** „Verbindung verloren“ erscheint nur, wenn der Rechner wirklich nicht erreichbar ist. Öffnen und Senden warten nicht auf neu aufgebaute Verbindungen oder doppelt geladene Verläufe.
+
+**Type:** bug
+
+**Status:** ready-for-agent
+
+Meldung: FB-143 · Verwandt: 313 und 350 (Auslastung), 359 (Senden), 361 und 363 (messen), 371 und 375 (Chats laden), 379 (Hinweis)
+
+Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
+
+## Was passiert
+
+Der Nutzer am 28.12.2026, über den Eingang: „Das öffnen von sessions in remote control dauert sehr lange, oft sehe ich ‚connection loss‘“ und „auch das senden von prompts dauert sehr lange, insgesamt fühlt sich remote control hakelig an mit viel latenz“
+
+## Was passieren sollte
+
+Eine Session öffnet zügig, Senden reagiert sofort, und die Meldung kommt nur bei einem echten Abriss.
+
+## Schritte zum Nachstellen
+
+Nicht sicher nachgestellt. Vorschlag zum Prüfen der Vermutung:
+
+1. Einen Chat am Handy öffnen und rund sechs Sekunden nichts tun.
+2. Genau dann eine Nachricht senden, viele Male wiederholt, möglichst automatisch.
+3. Zählen, wie oft „Verbindung verloren“ erscheint, obwohl der Rechner läuft.
+
+## Ursache
+
+**Belegt** (nur gelesen, 29.12.2026):
+
+- Der Server setzt keine eigene Haltezeit für ruhende Verbindungen (`src/main/adapters/remote-control/index.ts`). Es gilt die Vorgabe von Node.
+- Antworten gehen ohne Komprimierung hinaus.
+- Mit laufendem Strom fragt das Handy alle 15 s nach (`use-live.ts`), also seltener, als eine ruhende Verbindung hält.
+- Scheitert ein Auftrag, gilt das Handy sofort als getrennt; beim Lesen erst nach 3 s (`use-connection.ts`). Vor dem Nachfragen wartet es 2 s (`outcome.ts`).
+
+**Gemessen** (von der Session „Produkt Manager“, 28.12.2026, von Feedback nicht wiederholt): Der Rechner schließt ruhende Verbindungen nach rund 6 s. Umlaufzeit im WLAN im Median 36 ms, bei wenigen Werten. Während einer Antwort lädt das Handy bei jeder Änderung die letzte Seite des Verlaufs neu, bis etwa 60.000 Zeichen.
+
+**Vermutet:** Sendet das Handy genau dann, wenn der Rechner die ruhende Verbindung schließt, scheitert der Auftrag. Das zeigt sofort „Verbindung verloren“ und kostet mindestens 2 s, ohne echten Abriss. Ein Teil der Meldungen kam wahrscheinlich von Neustarts der App: neun zwischen 11:45 und 15:37 Uhr.
+
+## Abnahmekriterien
+
+- [ ] Die Vermutung ist geprüft: Sendeversuche rund um das Schließen einer ruhenden Verbindung, mit Zahl der Fehlschläge vorher und nachher.
+  - Prüfung: critical · Messung vor dem Bau, Ergebnis hier · standard
+- [ ] Läuft der Rechner, führt eine geschlossene ruhende Verbindung weder zu „Verbindung verloren“ noch zu Wartezeit.
+  - Prüfung: critical · Test mit geschlossener Verbindung · standard
+- [ ] Ein Auftrag kommt dabei nie doppelt an. Ein neuer Versuch trägt dieselbe Kennung.
+  - Prüfung: critical · Test: Abriss vor, während und nach der Annahme · standard
+- [ ] Ein echter Abriss wird höchstens so spät gemeldet wie heute beim Lesen.
+  - Prüfung: critical · Test mit beendetem Server · standard
+- [ ] Verlauf und Listen kommen komprimiert an, sofern die Messung einen Gewinn zeigt. Bytes und Zeit am Rechner stehen vorher und nachher hier.
+  - Prüfung: review · Messung mit einem langen Verlauf · manual
+- [ ] Während einer Antwort überträgt der Rechner nur, was neu ist, nicht jedes Mal die ganze Seite.
+  - Prüfung: critical · Test: Datenmenge je Änderung bei langem Verlauf · standard
+- [ ] Startet der Server für einen neuen Stand neu, sagt das Handy das statt „Verbindung verloren“ und verbindet sich danach von selbst.
+  - Prüfung: review · Neustart mit verbundenem Handy · Nutzer
+- [ ] Der Nutzer öffnet und sendet am iPhone ohne unerklärte Meldung.
+  - Prüfung: review · am Gerät · Nutzer
+
+## Comments
+
+- 29.12.2026, Feedback: angelegt aus zwei Meldungen im Eingang vom 28.12.2026, 16:01 und 16:03 Uhr. Die Auslastung des Rechners (313, 350, 371, 375) ist dort in Arbeit und gehört nicht hierher. Lässt sich das teilen, zuerst die ersten vier Kriterien; Komprimierung und Teilstände danach.
+- 29.12.2026, Projektleitung: Freigegeben für #372, zuerst die ersten vier Kriterien; der Nutzer will die Trägheit vor dem Merge behoben haben. Die Messung zu Datenmenge je Änderung und Komprimierung gleich mitmachen: Lädt das Handy während einer Antwort jedes Mal bis zu 60.000 Zeichen, gehört auch „nur, was neu ist“ in #372. Ergebnis hier eintragen, dann entscheide ich. Die Meldung beim Neustart des Servers kommt mit 366.
+- 29.12.2026, Projektleitung: `d3c4a1042b` (langsames Lesen reißt die Verbindung nicht mehr ab, noch nicht gepusht) berührt dieselbe Stelle. Bitte prüfen, was davon hier schon erfüllt ist.

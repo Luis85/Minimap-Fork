@@ -44,3 +44,4 @@ Der Nutzer am 28.12.2026: „ungelesene antworten werden als nummer am chat nav 
 
 - 28.12.2026, Feedback: Annahmen: Gezählt werden Chats, nicht einzelne Antworten. „Braucht dich“ bleibt in der Zahl enthalten, damit am Reiter nur eine Zahl steht. Sessions im Terminal zählen nur mit „braucht dich“, weil ihr Gelesen-Stand fehlt.
 - 28.12.2026, Projektleitung: Angenommen, nach dem Umbau zusammen mit 346.
+- 29.12.2026, Feedback: Vom Nutzer am 28.12.2026 bestätigt (Eingang, 18:50 Uhr): Die Zahl zählt beides zusammen, jeden Chat einmal, der ungelesen ist oder „braucht dich“. Die Annahme oben gilt damit als entschieden.

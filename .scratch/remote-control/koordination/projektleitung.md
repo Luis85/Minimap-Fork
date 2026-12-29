@@ -152,6 +152,14 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 02:23 Uhr: 376 kommt nun doch nach 0.1.0,** vom Nutzer entschieden. Ältere Einträge mit „vor 0.1.0“ gelten nicht mehr. Für 369 ändert sich nichts, 366 bleibt vor 0.1.0.
+
+**29.12.2026, 02:22 Uhr: 379 und 380 kommen in #372** (Hinweis ohne Sprung, kein falscher Abriss).
+
+- **380 früh:** Der Rechner schließt ruhende Verbindungen nach rund 6 s, das Handy fragt in Ruhe alle 15 s. Bitte zuerst messen, ob Aufträge daran scheitern; die Behebung ist vermutlich klein und für den Nutzer sofort zu merken. Passt sie noch in den nächsten Push, gern dorthin, sonst direkt danach. Ein Auftrag darf dabei nie doppelt ankommen.
+- **379** zusammen mit 374.
+- **Reihenfolge danach:** Lücke beim Senden (368) · 380 · 369 · 374 mit 379 · 375 · 363.
+
 **29.12.2026, 02:13 Uhr: Sicherheitsprüfung zu `115c11bda4`: eine Lücke muss vor dem Merge zu.** Ein Gerät ohne Rechte kann in einem Chat mit „Alles erlauben“ weiter senden, und der Agent handelt ohne Mensch. Mein früheres „kommt mit 369“ gilt nicht mehr: Bitte **vor 369 beheben,** am besten in den nächsten Push, wenn er noch nicht hinaus ist, sonst direkt danach. Zuschnitt und drei Kriterien stehen in 368: eine Regel im Kern, nicht je Weg. Danach nenne ich der Cloud den Commit zur Nachprüfung.
 
 - 370 bleibt nach dem Merge, aber vor 0.1.0.

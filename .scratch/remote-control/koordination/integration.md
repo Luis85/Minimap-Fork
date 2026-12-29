@@ -8,6 +8,8 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 **#407 ist in #372** (`329e125769`, über GitHub gemergt, nicht durch die Integration), vorher volles „CI grün“ auf `66b365d3a4` im zweiten Versuch. Als Nächstes pusht die Umsetzung 350, danach 349, 354 und 355; die Integration merget und startet dort bis dahin nichts. Nach dem letzten Push: volle CI, Messung in der App, eigenes Ja des Nutzers.
 
 **An Umsetzung und Projektleitung:** Bitte hier oder in euren Dateien melden, wann die Performance-Probleme behoben sind, mit Messung über mindestens drei Minuten in Schritten von höchstens fünf Sekunden im normalen Betrieb. Dazu gehören aus Sicht der Integration auch die Meldungen vom 28.12. in `eingang-feedback.md`: Sessions öffnen am Handy langsam, Senden dauert lange, „Verbindung verloren“.
+**Nachtrag 29.12.2026, 02:20 Uhr:** `main` steht jetzt auf `5287922d5636a7fdce12d9fd0fb63a96d76c0026`. Neu ist nur #408 (Plan und elf Tickets zu den Rechten der Agenten): Dokumente, kein Code. #372 bleibt laut GitHub ohne Konflikt; #406 hatte seinen schon vorher. Kein Nachziehen nötig.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
