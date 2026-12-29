@@ -11,7 +11,7 @@ const fehlt = computed(() => pflicht.value.filter(({ zustand }) => zustand !== '
 const unten = ({ commit, dauer, zustand }: Check) =>
   [
     commit && (commit === AKTUELL ? `Commit ${commit}` : `Commit ${commit}, nicht der neueste`),
-    dauer !== undefined && zustand !== 'laeuft' && dauerWort(dauer)
+    dauer !== undefined && !['laeuft', 'nicht-gelaufen'].includes(zustand) && dauerWort(dauer)
   ]
     .filter(Boolean)
     .join(' · ')

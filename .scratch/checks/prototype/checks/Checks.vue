@@ -57,7 +57,7 @@ function messe(name: string) {
       v-else
       :liste="liste"
       @starten="starte"
-      @abbrechen="setze($event, { zustand: 'nicht-gelaufen', dauer: undefined })"
+      @abbrechen="setze($event, { zustand: 'nicht-gelaufen' })"
       @pruefen="state = 'freigabe'"
       @messen="messe"
     />
