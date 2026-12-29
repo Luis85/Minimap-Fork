@@ -89,6 +89,7 @@ export const menu = {
   },
   help: {
     label: 'Hilfe',
+    feedback: 'Feedback geben …',
     about: 'Über Minimap',
     logFolder: 'Protokoll-Ordner öffnen'
   },
