@@ -91,7 +91,7 @@ it('öffnet bei Abbruch direkt nach einem asynchron ermittelten Ziel keinen Stro
   const started = deferred<void>()
   const target = deferred<{ environment: typeof owner.environment; pageIncluded: boolean }>()
   const open = vi.fn(async () => counterStream())
-  const grant = () => ({ ok: true, level: 'control' } as const)
+  const grant = () => ({ ok: true, level: 'control' }) as const
   const gate = createAgentApiGate({
     operations: [follow] as const,
     handlers: {

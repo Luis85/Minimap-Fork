@@ -93,6 +93,16 @@ function watchService(service: FeedbackService) {
   ]
 }
 
+async function expectForwardingDenied(
+  gate: ReturnType<typeof atGate>['gate'],
+  request: { operation: string; input: unknown }
+) {
+  const forward = { operation: outer.id, input: request }
+  const refused = { ok: true, value: denied }
+  for (const caller of [home, project]) expect(await gate.forWindow.answer({ caller, ...forward })).toEqual(refused)
+  for (const caller of [ownAgent, ownRun, codex]) expect(await gate.answer({ caller, ...forward })).toEqual(refused)
+}
+
 it.each(ids)('%s sperrt fremde Aufrufer auch bei voller Stufe vor der Zielsuche', async (operation) => {
   const { gate, handlers, access, targets, paired, device, consent, github, service, ref } = await setup()
   const submit = await consent(home)
@@ -126,10 +136,7 @@ it.each(ids)('%s sperrt fremde Aufrufer auch bei voller Stufe vor der Zielsuche'
   }
   expect(check).not.toHaveBeenCalled()
 
-  const forward = { operation: outer.id, input: request }
-  const refused = { ok: true, value: denied }
-  for (const caller of [home, project]) expect(await gate.forWindow.answer({ caller, ...forward })).toEqual(refused)
-  for (const caller of [ownAgent, ownRun, codex]) expect(await gate.answer({ caller, ...forward })).toEqual(refused)
+  await expectForwardingDenied(gate, request)
   expect(scope).not.toHaveBeenCalled()
   expect(run).not.toHaveBeenCalled()
 
