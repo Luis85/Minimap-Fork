@@ -74,7 +74,9 @@ const warnings = computed(() => {
   if (props.inconclusive) list.push(t.value.workflow.quickAccept.reason.confirm)
   return list
 })
-const loading = computed(() => props.context.changes.loading)
+/** Der Stand des Worktrees steht schon da, die Entscheidungen dazu laden noch. */
+const settling = computed(() => !props.context.changes.loading && !!props.context.extras?.loading)
+const loading = computed(() => props.context.changes.loading || settling.value)
 const blocked = computed(
   () => loading.value || committing.value || (returning ? handoff.loading || !task.value.trim() : props.running)
 )
@@ -146,6 +148,7 @@ async function submit() {
     <div class="decision-body">
       <strong>#{{ ticket.number }} {{ ticket.title }}</strong>
       <ReviewDecisionStand :stand="stand" :context="context" :head="review?.head" />
+      <p v-if="settling" role="status">{{ t.workflow.quickAccept.reading }}</p>
       <ReviewWaiting :path="ticket.path" @open="openQuestion" />
       <template v-if="returning">
         <p v-if="context.changes.partial" role="status">{{ words.partial }}</p>

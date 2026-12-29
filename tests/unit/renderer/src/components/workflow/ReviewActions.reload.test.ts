@@ -2,7 +2,7 @@
  * Die Schnellabnahme, während Git den Worktree neu meldet (testarchitektur/113): Ein Klick auf „Abnehmen“ darf dabei
  * nicht verfallen, und die Leiste der Entscheidung bleibt stehen.
  */
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -29,6 +29,8 @@ const item = ticket('02', {
     }
   ]
 })
+/** Ein Kriterium ohne Prüfplan: Es gilt erst, wenn der Mensch es bestätigt. */
+const manual = { ...item, criteria: [{ label: 'Farbe', checked: true }] }
 const tree = {
   path: '/wt',
   owner: { kind: 'ticket', feature: 'alpha', number: '02' },
@@ -51,7 +53,10 @@ function proof(head: string) {
 }
 
 let close: () => void
-afterEach(() => close?.())
+afterEach(() => {
+  vi.useRealTimers()
+  close?.()
+})
 
 /** Eine Antwort, die der Test festhält und einzeln freigibt. */
 function gate() {
@@ -71,9 +76,10 @@ function gate() {
   }
 }
 
-async function show() {
+async function show(shownItem: typeof item | typeof manual = item) {
   const api = createFakeApi()
   let head = FIRST
+  let files: { path: string; change: 'added'; from: null; added: number; deleted: number }[] = []
   const gates = { details: gate(), assignment: gate(), extras: gate(), notes: gate() }
   api.answer(workflow.reviewNotes, () => gates.notes.pass(() => ({ notes: [], journal: [] })))
   api.answer(workflow.assignment, () => gates.assignment.pass(() => ({ original: null, current: null })))
@@ -93,18 +99,18 @@ async function show() {
       ahead: 1,
       behind: 0,
       commits: [],
-      files: [],
-      fileCount: 0,
+      files,
+      fileCount: files.length,
       uncommitted: []
     }))
   )
   const { wrapper } = mountWithApp(ReviewPage, { api, attach: true })
   close = () => wrapper.unmount()
-  const board = openBoard({ tickets: [item, next] })
+  const board = openBoard({ tickets: [shownItem, next] })
   useWorkflowRunsStore().items = [proof(FIRST)]
   const trees = useWorktreesStore()
   trees.worktrees = [{ ...tree }]
-  useReviewSeriesStore().start([item, next])
+  useReviewSeriesStore().start([shownItem, next])
   await flushPromises()
   const view = useViewStore()
   return {
@@ -112,6 +118,18 @@ async function show() {
     wrapper,
     gates,
     shown: () => (view.view.kind === 'review' ? view.view.path : undefined),
+    click: async (selector: string) => {
+      await wrapper.get(selector).trigger('click')
+      await flushPromises()
+    },
+    submit: async () => {
+      await wrapper.get('dialog form').trigger('submit')
+      await flushPromises()
+    },
+    /** Der nächste Stand bringt eine Datei mit, die niemandem zugeordnet ist. */
+    addFile: () => {
+      files = [{ path: 'fremd.ts', change: 'added', from: null, added: 1, deleted: 0 }]
+    },
     busy: () => wrapper.find('.ticket-decisions').attributes('aria-busy'),
     accept: async () => {
       await wrapper.get('.accept-ticket').trigger('click')
@@ -206,4 +224,85 @@ it('lässt einen offenen Dialog der Entscheidung beim Neuladen stehen', async ()
   expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toBe('Abstände')
   await gates.details.release()
   expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toBe('Abstände')
+})
+
+const BY_YOU = 'von dir bestätigt'
+it.each(['assignment', 'extras'] as const)(
+  'schreibt eine Bestätigung nicht dem neuen Commit zu, solange %s noch lädt',
+  async (slow) => {
+    const { api, wrapper, gates, click, accept, submit, report } = await show(manual)
+    await click('.fulfil')
+    gates[slow].hold()
+    await report(SECOND)
+    await accept()
+    expect(wrapper.get('dialog').text()).not.toContain(BY_YOU)
+    expect(wrapper.get('.confirm-decision').attributes('disabled')).toBeDefined()
+    await submit()
+    expect(api.workflow.decide).not.toHaveBeenCalled()
+    await gates[slow].release()
+    expect(wrapper.get('dialog').text()).toContain('1 Kriterium ohne Beleg')
+    expect(wrapper.get('.confirm-decision').attributes('disabled')).toBeUndefined()
+  }
+)
+
+it.each(['accept', 'return'] as const)(
+  'übergibt aus einem schon offenen Dialog (%s) keine Bestätigung des früheren Commits',
+  async (kind) => {
+    const { api, wrapper, gates, click, submit, report } = await show(manual)
+    await click('.fulfil')
+    await click('.' + kind + '-ticket')
+    if (kind === 'return') await wrapper.get('textarea').setValue('Abstände')
+    expect(wrapper.get('dialog').text()).toContain(BY_YOU)
+    gates.extras.hold()
+    await report(SECOND)
+    expect(wrapper.get('dialog').text()).not.toContain(BY_YOU)
+    await submit()
+    await submit()
+    expect(api.workflow.decide).not.toHaveBeenCalled()
+    await gates.extras.release()
+    await submit()
+    await submit()
+    expect(api.workflow.decide).toHaveBeenCalledOnce()
+    expect(api.workflow.decide.mock.calls[0]![0].confirmed).toEqual([])
+  }
+)
+
+it('sagt beim Warten bald, dass der Stand gelesen wird, und fragt nach einigen Sekunden über den Dialog', async () => {
+  const { api, wrapper, gates, accept, report } = await show()
+  gates.details.hold()
+  await report()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  await accept()
+  expect(wrapper.text()).not.toContain('Stand wird gelesen …')
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(wrapper.get('.ticket-decisions [role=status]').text()).toBe('Stand wird gelesen …')
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(wrapper.find('dialog').exists()).toBe(true)
+  expect(api.workflow.quickAccept).not.toHaveBeenCalled()
+})
+
+it('lässt „Zurückgeben“ während des Wartens zu und nimmt danach nichts mehr ab', async () => {
+  const { api, wrapper, gates, accept, click, report } = await show()
+  gates.details.hold()
+  await report()
+  await accept()
+  expect(wrapper.get('.return-ticket').attributes('disabled')).toBeUndefined()
+  await click('.return-ticket')
+  expect(wrapper.find('dialog textarea').exists()).toBe(true)
+  await gates.details.release()
+  expect(wrapper.findAll('dialog')).toHaveLength(1)
+  expect(api.workflow.quickAccept).not.toHaveBeenCalled()
+})
+
+it('sagt, dass nichts abgenommen wurde, wenn das Neuladen einen offenen Punkt bringt', async () => {
+  const { api, wrapper, gates, shown, accept, addFile, report } = await show()
+  addFile()
+  gates.details.hold()
+  await report()
+  await accept()
+  await gates.details.release()
+  expect(shown()).toBe(item.path)
+  expect(wrapper.find('.ticket-decisions').exists()).toBe(false)
+  expect(wrapper.text()).toContain('Prüfstand geändert. Das Ticket wurde nicht abgenommen.')
+  expect(api.workflow.quickAccept).not.toHaveBeenCalled()
 })
