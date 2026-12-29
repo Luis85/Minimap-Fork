@@ -41,7 +41,7 @@ Nicht sicher nachgestellt. Vorschlag zum Prüfen der Vermutung:
 
 ## Abnahmekriterien
 
-- [ ] Die Vermutung ist geprüft: Sendeversuche rund um das Schließen einer ruhenden Verbindung, mit Zahl der Fehlschläge vorher und nachher.
+- [x] Die Vermutung ist geprüft: Sendeversuche rund um das Schließen einer ruhenden Verbindung, mit Zahl der Fehlschläge vorher und nachher.
   - Prüfung: critical · Messung vor dem Bau, Ergebnis hier · standard
 - [ ] Läuft der Rechner, führt eine geschlossene ruhende Verbindung weder zu „Verbindung verloren“ noch zu Wartezeit.
   - Prüfung: critical · Test mit geschlossener Verbindung · standard
@@ -49,7 +49,7 @@ Nicht sicher nachgestellt. Vorschlag zum Prüfen der Vermutung:
   - Prüfung: critical · Test: Abriss vor, während und nach der Annahme · standard
 - [ ] Ein echter Abriss wird höchstens so spät gemeldet wie heute beim Lesen.
   - Prüfung: critical · Test mit beendetem Server · standard
-- [ ] Verlauf und Listen kommen komprimiert an, sofern die Messung einen Gewinn zeigt. Bytes und Zeit am Rechner stehen vorher und nachher hier.
+- [x] Verlauf und Listen kommen komprimiert an, sofern die Messung einen Gewinn zeigt. Bytes und Zeit am Rechner stehen vorher und nachher hier.
   - Prüfung: review · Messung mit einem langen Verlauf · manual
 - [ ] Während einer Antwort überträgt der Rechner nur, was neu ist, nicht jedes Mal die ganze Seite.
   - Prüfung: critical · Test: Datenmenge je Änderung bei langem Verlauf · standard
@@ -79,3 +79,4 @@ Nicht sicher nachgestellt. Vorschlag zum Prüfen der Vermutung:
   - Von `d3c4a1042b` (373) schon erfüllt: Langsames Lesen gilt nicht als Abriss, solange der Strom lebt.
 - 29.12.2026, Umsetzung: **Datenmenge.** Während einer Antwort holt das Handy bei jeder Änderung die ganze letzte Seite, höchstens rund achtmal je Sekunde, bis 65 KB je Mal. Komprimiert sind es 25 KB für 0,6 ms Rechenzeit; das ist gebaut. **Zu entscheiden:** „nur, was neu ist“ ist noch nicht gebaut. Vorschlag: mit 375, weil dort das Lesen eines Chats vom Ende her ohnehin neu entsteht.
 - 29.12.2026, Projektleitung: „Nur, was neu ist“ kommt in #372, zusammen mit 375, aber als eigener Commit: Der Umzug der Chats bleibt für sich, damit man ihn allein prüfen und zurücknehmen kann. Offen bleibt das wiederholte Antippen von Erlauben und Ablehnen: Die Anfrage hat eine Kennung, und doppelte Antworten teilen sich seit 364 ihr Ergebnis. Bitte prüfen, ob das Handy eine abgerissene Antwort darum gefahrlos einmal wiederholen kann.
+- 29.12.2026, Umsetzung: Kriterien 1 und 5 abgehakt, die Zahlen stehen oben (Bytes und Zeit am Nachbau gemessen).

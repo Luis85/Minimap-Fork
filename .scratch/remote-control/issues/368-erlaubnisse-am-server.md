@@ -38,9 +38,9 @@ Der Nutzer arbeitet seit dem 28.12.2026, 23:56 Uhr, über den Server und wird do
 
 ## Nachtrag aus der Sicherheitsprüfung (29.12.2026)
 
-- [ ] Ein Auftrag löst nie mehr aus, als sein Absender selbst freigeben dürfte. Geprüft wird an einer Stelle im Kern, beim Annehmen und noch einmal beim Übergeben: Folgeauftrag, Nachricht in den laufenden Auftrag, wartende Nachricht, Fortsetzen und Zustimmung zum Wecken, in App und Server gleich.
+- [x] Ein Auftrag löst nie mehr aus, als sein Absender selbst freigeben dürfte. Geprüft wird an einer Stelle im Kern, beim Annehmen und noch einmal beim Übergeben: Folgeauftrag, Nachricht in den laufenden Auftrag, wartende Nachricht, Fortsetzen und Zustimmung zum Wecken, in App und Server gleich.
   - Prüfung: critical · Test mit entzogenen Rechten je Weg, für App und Server; unabhängige Nachprüfung · standard
-- [ ] Eine wartende Nachricht kennt ihr Gerät. Fehlt ihm beim Übergeben das Recht, wartet sie sichtbar weiter; sie geht nicht verloren und nicht still hinaus.
+- [x] Eine wartende Nachricht kennt ihr Gerät. Fehlt ihm beim Übergeben das Recht, wartet sie sichtbar weiter; sie geht nicht verloren und nicht still hinaus.
   - Prüfung: critical · Test · standard
 - [ ] Jede gemerkte Erlaubnis kennt das Gerät, das sie gab. Beim Entziehen eines Rechts oder Entfernen des Geräts nennt Minimap die Chats, in denen sie noch gilt, und bietet das Zurücknehmen an.
   - Prüfung: critical · Test · standard
@@ -63,3 +63,4 @@ Der Nutzer arbeitet seit dem 28.12.2026, 23:56 Uhr, über den Server und wird do
   - **Bleibt so:** Frühere Erlaubnisse und Weckungen nennen kein Gerät und gelten wie am Rechner gegeben. Terminal-Sessions verlangen beim Senden weiter nur die Kopplung, denn Minimap weiß nicht, ob ein fremdes Terminal ohne Rückfrage arbeitet.
   - **Offen:** Am Terminal des Servers steht die Liste erst mit 369, wo es dieselbe Freigabe bedient. Das dritte Kriterium bleibt darum bis dahin offen.
 - 29.12.2026, Projektleitung: **Liste der Geräte:** Das Ja zu Ereignissen zählt als gemerkte Erlaubnis, denn es löst spätere Läufe aus. Das Ja zu Berichten zählt nicht, es bleibt in den Einstellungen des Projekts widerrufbar. Kommt mit 369.
+- 29.12.2026, Umsetzung: Die beiden ersten neuen Kriterien abgehakt, Belege in `order-right.test.ts`. Tests für Uhrzeit und Abos mit fehlendem Recht, in App und Server, sind geschrieben und kommen mit 369, ebenso das Zurücknehmen am Terminal und das Ja zu Ereignissen in der Geräteliste.

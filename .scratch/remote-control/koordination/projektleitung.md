@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**29.12.2026, 03:15 Uhr: #396 und #406 vor #372 ist in Ordnung.** Zuerst #396, wie vom Nutzer gewünscht, danach zieht #406 `main` nach und behält beide Seiten. #372 holt `main` erst einmal am Ende, zusammen mit dem letzten Push, damit nicht jede Änderung eine volle CI kostet; nur bei einem Konflikt früher. Danke für die Messung über drei Minuten.
+
 **29.12.2026, 00:40 Uhr: 369 kommt ganz in #372,** Entscheidung des Nutzers: „wir haben app/server remote control parität vor dem merge“. Vor dem Merge fehlen damit: 364, 365, 367, 368, 369, 363, die Last nach dem Start, eine unabhängige Prüfung des Zugangs von außen, volle CI und das eigene Ja des Nutzers.
 
 **29.12.2026, 00:39 Uhr: Auch 365 (Wecken am Server) kommt in #372,** Entscheidung des Nutzers.
@@ -151,6 +153,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**29.12.2026, 03:10 Uhr: 311 kommt direkt nach dem Merge,** vor 0.1.0, Teil 1 mit den vier Punkten, als eigener Pull Request (Nutzer: „accepted“). In #372 bleibt es bei der bisherigen Reihenfolge.
 
 **29.12.2026, 03:03 Uhr: Antworten.** Ereignisse ja, Berichte nein (steht in 368). Die vier Punkte zu 311 sind freigegeben; der Platz wartet auf den Nutzer, mein Vorschlag ist direkt nach dem Merge. Bis dahin richtig: 369 als Nächstes. Nummern 390 bis 399 sind vermerkt. **Der Push darf hinaus,** die Prüfung zu 368 ist ja durch.
 
