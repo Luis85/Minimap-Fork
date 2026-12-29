@@ -104,7 +104,11 @@ export function testSources(git, root) {
 }
 
 /** Die Regeltests, die Doku lesen: Sie laufen in einem eigenen Projekt, darum hier genannt. */
-export const DOC_RULES = ['tests/lint/adr-nummern.test.ts', 'tests/lint/plugin-removal-list.test.ts']
+export const DOC_RULES = [
+  'tests/lint/adr-nummern.test.ts',
+  'tests/lint/coding-guidelines.test.ts',
+  'tests/lint/plugin-removal-list.test.ts'
+]
 
 /**
  * Die Regeltests unter `sources`, die Doku lesen und in `DOC_RULES` fehlen, auch über eine Testhilfe. Workflows zählen

@@ -17,7 +17,7 @@ export interface AuftragsTicket extends Ticket {
 
 /** Pfad im Projekt und was man davor liest; mehrere können zutreffen. Ein Test hält die Liste an den Dateien fest. */
 export const LEKTUERE: readonly (readonly [bereich: string, lies: readonly string[]])[] = [
-  ['src/', ['docs/architecture.md']],
+  ['src/', ['docs/coding-guidelines.md', 'docs/howto/architektur-einstieg.md']],
   ['src/main/sessions/', ['src/main/sessions/CLAUDE.md', 'src/main/terminal/CLAUDE.md']],
   ['src/main/terminal/', ['src/main/sessions/CLAUDE.md', 'src/main/terminal/CLAUDE.md']],
   ['src/shared/contract/', ['src/shared/contract/CLAUDE.md', 'docs/howto/anfrage-oder-ereignis.md']],

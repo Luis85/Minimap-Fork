@@ -27,7 +27,7 @@ The result is a decision, not code. Code written here is a probe and is thrown a
 
 ## 1. Survey
 
-Read `docs/architecture.md` first. Which layers, ports, contracts, stored formats and tests does the change touch, and which recipe in `docs/howto/` fits? Look at open pull requests that change the same files.
+Read `docs/coding-guidelines.md` and `docs/howto/architektur-einstieg.md` first, then the sections of `docs/architecture.md` for the layers the change touches. Which layers, ports, contracts, stored formats and tests does the change touch, and which recipe in `docs/howto/` fits? Look at open pull requests that change the same files.
 
 Done when: you have the list of touched files and contracts, and any collision is named.
 
