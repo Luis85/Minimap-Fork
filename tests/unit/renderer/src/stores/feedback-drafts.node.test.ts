@@ -22,6 +22,29 @@ function writing() {
   return { local, api, pending }
 }
 
+async function afterFirstSaveDeadline(beforeDeadline: 'A' | 'AB' = 'AB') {
+  const { store, api } = await openFeedback()
+  type SaveReply = Awaited<ReturnType<typeof api.feedback.save>>
+  const pendingSave = () => ({ ...deferred<SaveReply>(), deadline: new AbortController() })
+  const pending = [pendingSave(), pendingSave(), pendingSave()] as const
+  api.answer(contract.feedback.save, ({ sequence }) => pending[sequence - 1]!.promise)
+
+  function write(title: string, deadline: AbortController) {
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(deadline.signal)
+    try {
+      store.update({ title })
+    } finally {
+      timeout.mockRestore()
+    }
+  }
+
+  write('A', pending[0].deadline)
+  if (beforeDeadline === 'AB') write('AB', pending[1].deadline)
+  pending[0].deadline.abort()
+  await flushPromises()
+  return { store, api, pending, write }
+}
+
 it('schickt A, B und C vor der ersten Antwort und ordnet die Bestätigungen C, B, A demselben Entwurf zu', async () => {
   const {
     local,
@@ -189,6 +212,109 @@ it('dupliziert nach ausgebliebener Bestätigung auch bei weiterer Eingabe keinen
   expect(store.fields.title).toBe('AB')
   expect(await store.close()).toBe(false)
   expect(await store.close(true)).toBe(true)
+})
+
+it.each(['AB', 'ABC'] as const)(
+  'schickt nach abgelaufener erster Sicherung ABC sofort als Folge von AB (%s antwortet zuerst)',
+  async (firstReply) => {
+    const {
+      store,
+      api,
+      pending: [a, b, c],
+      write
+    } = await afterFirstSaveDeadline()
+    const ab = { ...draft, revision: 2, fields: { ...store.fields, title: 'AB' } }
+    const abc = { ...ab, revision: 3, fields: { ...ab.fields, title: 'ABC' } }
+    expect(api.feedback.save).toHaveBeenCalledTimes(2)
+    expect(api.feedback.save).toHaveBeenLastCalledWith({
+      registration: 1,
+      sequence: 2,
+      edit: { ref: { after: 1 }, fields: ab.fields }
+    })
+    expect(store.saving).toBe(true)
+    write('ABC', c.deadline)
+    expect(api.feedback.save).toHaveBeenCalledTimes(3)
+    expect(api.feedback.save).toHaveBeenLastCalledWith({
+      registration: 1,
+      sequence: 3,
+      edit: { ref: { after: 2 }, fields: abc.fields }
+    })
+
+    const replies = { AB: () => b.resolve({ value: ab }), ABC: () => c.resolve({ value: abc }) }
+    replies[firstReply]()
+    await flushPromises()
+    expect(store.fields).toEqual(abc.fields)
+    expect(store.unsaved()).toBe(true)
+    replies[firstReply === 'AB' ? 'ABC' : 'AB']()
+    expect(await store.leave(vi.fn())).toBe(true)
+
+    a.resolve({ value: { ...ab, revision: 1, fields: { ...ab.fields, title: 'A' } } })
+    await flushPromises()
+    expect(store.fields).toEqual(abc.fields)
+    expect(store.draft).toEqual(abc)
+    expect(store.rows).toEqual([{ ...refOf(abc), title: 'ABC', updatedAt: abc.updatedAt, state: 'draft' }])
+    expect(store.unsaved()).toBe(false)
+    expect(store.reason).toBeUndefined()
+    expect(api.feedback.save).toHaveBeenCalledTimes(3)
+  }
+)
+
+it.each(['Antwortverlust', 'Konflikt'] as const)(
+  'bestätigt nach abgelaufener erster Sicherung ohne erfolgreiche Folge keinen Entwurf (%s)',
+  async (outcome) => {
+    const {
+      store,
+      api,
+      pending: [, b, c],
+      write
+    } = await afterFirstSaveDeadline()
+    write('ABC', c.deadline)
+    expect(api.feedback.save).toHaveBeenCalledTimes(3)
+    expect(api.feedback.save).toHaveBeenLastCalledWith({
+      registration: 1,
+      sequence: 3,
+      edit: { ref: { after: 2 }, fields: store.fields }
+    })
+    if (outcome === 'Antwortverlust') {
+      c.deadline.abort()
+      b.deadline.abort()
+    } else {
+      c.resolve({ reason: 'feedback-changed' })
+      b.resolve({ reason: 'feedback-changed' })
+    }
+    expect(await store.leave(vi.fn())).toBe(false)
+    expect(store.fields.title).toBe('ABC')
+    expect(store.draft).toBeUndefined()
+    expect(store.rows).toEqual([])
+
+    store.update({ title: 'ABCD' })
+    expect(api.feedback.save).toHaveBeenCalledTimes(3)
+    expect(store.fields.title).toBe('ABCD')
+    expect(store.unsaved()).toBe(true)
+    expect(await store.close()).toBe(false)
+    expect(api.feedback.close).not.toHaveBeenCalled()
+  }
+)
+
+it('legt nach abgelaufener erster Sicherung ohne offenen Folgeauftrag keinen zweiten Entwurf an', async () => {
+  const {
+    store,
+    api,
+    pending: [a]
+  } = await afterFirstSaveDeadline('A')
+  expect(store.saving).toBe(false)
+  expect(store.reason).toBe('unconfirmed')
+  store.update({ title: 'AB' })
+
+  a.resolve({ value: { ...draft, fields: { ...store.fields, title: 'A' } } })
+  await flushPromises()
+  expect(api.feedback.save).toHaveBeenCalledOnce()
+  expect(store.fields.title).toBe('AB')
+  expect(store.draft).toBeUndefined()
+  expect(store.rows).toEqual([])
+  expect(store.unsaved()).toBe(true)
+  expect(await store.close()).toBe(false)
+  expect(api.feedback.close).not.toHaveBeenCalled()
 })
 
 it('widerruft die stille Prüfung auch bei einem erst im Fenster erkannten Konflikt', () => {

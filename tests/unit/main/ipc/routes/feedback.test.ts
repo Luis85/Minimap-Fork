@@ -9,7 +9,7 @@ import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { FeedbackGitHub } from '@src/main/ports/feedback-github'
 import { createLeave } from '@src/main/windows'
 import { feedbackPreview, feedbackPublish, feedbackReconcile } from '@src/shared/agent-api/operations/give-feedback'
-import { feedback as api } from '@src/shared/contract/feedback'
+import { feedback as api, type FeedbackSave } from '@src/shared/contract/feedback'
 import { refOf } from '@src/shared/feedback'
 import { fakePage } from '@tests/fakes/connection'
 import { deferred } from '@tests/support/deferred'
@@ -18,7 +18,7 @@ import { author, feedbackProfile, fields, issue, post, valueOf } from '../../age
 
 const closed = { reason: 'feedback-closed' }
 
-function setup(profile = feedbackProfile()) {
+function setup(profile = feedbackProfile(), store = profile.open()) {
   const github = {
     account: vi.fn<FeedbackGitHub['account']>().mockResolvedValue({ value: author }),
     create: vi.fn<FeedbackGitHub['create']>().mockResolvedValue({ value: issue }),
@@ -26,7 +26,7 @@ function setup(profile = feedbackProfile()) {
   }
   const feedback = createFeedbackService({
     github,
-    store: profile.open(),
+    store,
     text: ({ title, description }) => ({ title, body: description })
   })
   const { forWindow: gate } = createAgentApiGate({
@@ -50,6 +50,24 @@ function setup(profile = feedbackProfile()) {
     return { registration, ref: refOf(draft) }
   }
   return { github, page, leave, endScopeOf, call, send, quitting, leavingPage, begin, profile }
+}
+
+async function editorWithStorageFailure() {
+  const profile = feedbackProfile()
+  const store = profile.open()
+  const change = vi.spyOn(store, 'change')
+  const { call, page } = setup(profile, store)
+  const { registration } = valueOf(await call(api.open, undefined, page))
+  const save = (sequence: number, title: string, ref?: FeedbackSave['edit']['ref']) =>
+    call(api.save, { registration, sequence, edit: { ref, fields: { ...fields, title } } }, page)
+  return { call, page, registration, save, change, profile }
+}
+
+async function onlyDraftAfterRestart(profile: ReturnType<typeof feedbackProfile>) {
+  const { call, page } = setup(profile)
+  const { registration, drafts } = valueOf(await call(api.open, undefined, page))
+  expect(drafts).toHaveLength(1)
+  return valueOf(await call(api.read, { registration, id: drafts[0]!.id }, page))
 }
 
 it('sichert schon die erste Eingabe, schützt vor dem Schließen und liest nach einem Neustart weiter', async () => {
@@ -174,6 +192,51 @@ it('sichert drei Eingaben schon vor der ersten Antwort und übersteht das Ende d
   expect(written.map((row) => row.fields.title)).toEqual(['A', 'Ab', 'Abc'])
   expect(written.every((row) => row.id === drafts[0]!.id)).toBe(true)
   expect(refOf(written[2]!)).toEqual(refOf(drafts[0]!))
+})
+
+it.each(['Folgenummer', 'Revisionsnummer'] as const)(
+  'sichert nach vorübergehendem Schreibfehler auf derselben versuchten Fassung (%s)',
+  async (source) => {
+    const { call, page, registration, save, change, profile } = await editorWithStorageFailure()
+    const a = valueOf(await save(1, 'A'))
+    change.mockReturnValueOnce('unavailable')
+    const ref = source === 'Folgenummer' ? { after: 1 } : refOf(a)
+    expect(await save(2, 'AB', ref)).toEqual({ reason: 'feedback-storage' })
+    expect(await call(api.read, { registration, id: a.id }, page)).toEqual({ value: a })
+
+    const abc = valueOf(await save(3, 'ABC', { after: 2 }))
+    expect(abc).toMatchObject({ id: a.id, revision: a.revision + 1, fields: { title: 'ABC' } })
+    expect(await onlyDraftAfterRestart(profile)).toEqual(abc)
+  }
+)
+
+it('legt nach vorübergehendem Schreibfehler bei der ersten Eingabe mit der direkten Folge genau einen Entwurf an', async () => {
+  const { call, page, registration, save, change, profile } = await editorWithStorageFailure()
+  change.mockReturnValueOnce('unavailable')
+  expect(await save(1, 'A')).toEqual({ reason: 'feedback-storage' })
+  expect(await call(api.list, { registration }, page)).toEqual({ value: [] })
+
+  const ab = valueOf(await save(2, 'AB', { after: 1 }))
+  expect(ab).toMatchObject({ revision: 1, fields: { title: 'AB' } })
+  expect(await onlyDraftAfterRestart(profile)).toEqual(ab)
+})
+
+it('schützt nach vorübergehendem Schreibfehler die fremde Fassung und beendet die Folge nach dem Konflikt', async () => {
+  const { call, save, change, profile } = await editorWithStorageFailure()
+  const a = valueOf(await save(1, 'A'))
+  const ref = refOf(a)
+  change.mockReturnValueOnce('unavailable')
+  expect(await save(2, 'AB', ref)).toEqual({ reason: 'feedback-storage' })
+
+  const other = fakePage(2)
+  const { registration } = valueOf(await call(api.open, undefined, other))
+  const edit = { ref, fields: { ...fields, title: 'Nebenan' } }
+  const foreign = valueOf(await call(api.save, { registration, sequence: 1, edit }, other))
+  expect(await save(3, 'ABC', { after: 2 })).toEqual({ reason: 'feedback-changed' })
+  change.mockClear()
+  expect(await save(4, 'ABCD', { after: 3 })).toEqual({ reason: 'feedback-changed' })
+  expect(change).not.toHaveBeenCalled()
+  expect(await onlyDraftAfterRestart(profile)).toEqual(foreign)
 })
 
 it('setzt nach einem Konflikt keine weitere Eingabe auf der Fassung des anderen Fensters fort', async () => {
