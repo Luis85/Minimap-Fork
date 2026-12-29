@@ -1,4 +1,4 @@
-/** Die Längenwarnung im Feedback-Dialog bei einem Sprachwechsel rund um die Kontoabfrage (release/08). */
+/** Die Längenwarnung im Feedback-Dialog bei einem Sprachwechsel während Vorschau und Versand (release/08). */
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it } from 'vitest'
 import { nextTick } from 'vue'
@@ -11,12 +11,12 @@ import { feedback as en } from '@src/shared/i18n/en/feedback'
 import { deferred } from '@tests/support/deferred'
 import { fakeApi } from '@tests/unit/api-module'
 import { unmountLeftovers } from '@tests/unit/mount'
-import { draft } from '../../stores/feedback.testutil'
+import { draft, preview } from '../../stores/feedback.testutil'
 import { openDialog } from './feedback-dialog.testutil'
 
 afterEach(unmountLeftovers)
 
-async function startPreviewAtLimit() {
+async function openDialogAtLimit() {
   const system = fakeApi().host.id
   const fields: FeedbackFields = {
     ...draft.fields,
@@ -28,15 +28,21 @@ async function startPreviewAtLimit() {
   const baseLength = feedbackText(fields, '', system, de).body.length
   const limit = FEEDBACK_LIMITS.description
   fields.description = 'x'.repeat(limit - baseLength)
-  expect(feedbackText(fields, '', system, de).body).toHaveLength(limit)
+  const text = feedbackText(fields, '', system, de)
+  expect(text.body).toHaveLength(limit)
   expect(feedbackText(fields, '', system, en).body.length).toBeGreaterThan(limit)
 
   const row = { ...draft, fields }
   const dialog = await openDialog(row)
-  const { api, button, click, select, wrapper } = dialog
+  await dialog.select(row)
+  return { ...dialog, row, text }
+}
+
+async function startPreviewAtLimit() {
+  const dialog = await openDialogAtLimit()
+  const { api, button, click, row, wrapper } = dialog
   const reply = deferred<{ reason: 'feedback-too-long' }>()
   api.answer(contract.feedback.preview, () => reply.promise)
-  await select(row)
   expect(button(de.preview).element.disabled).toBe(false)
   await click(de.preview)
   expect(api.feedback.preview).toHaveBeenCalledExactlyOnceWith(refOf(row))
@@ -104,4 +110,59 @@ it('zeigt die frühere Ablehnung bis zum Sprachwechsel und folgt danach der Län
   expect(wrapper.text()).not.toContain(en.tooLong)
   expect(button(de.preview).element.disabled).toBe(false)
   expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
+function expectLengthAlert(wrapper: Awaited<ReturnType<typeof openDialog>>['wrapper']) {
+  expect(warningCount(wrapper.text(), en.tooLong)).toBe(1)
+  const alerts = wrapper.findAll('[role="alert"]').filter((alert) => alert.text() === en.tooLong)
+  expect(alerts.filter((alert) => alert.isVisible())).toHaveLength(1)
+}
+
+it('kündigt die späte Längenwarnung nach dem Sprachwechsel während der Vorschau als Alert an', async () => {
+  const { api, button, rejectPreview, row, wrapper } = await startPreviewAtLimit()
+  setLanguage('en')
+  await nextTick()
+  expect(wrapper.text()).toContain(en.previewing)
+
+  await rejectPreview()
+
+  expectLengthAlert(wrapper)
+  expect(button(en.preview).element.disabled).toBe(true)
+
+  setLanguage('de')
+  await nextTick()
+  expect(wrapper.text()).not.toContain(en.tooLong)
+  expect(wrapper.text()).not.toContain(de.tooLong)
+  expect(button(de.preview).element.disabled).toBe(false)
+  expect(api.feedback.preview).toHaveBeenCalledExactlyOnceWith(refOf(row))
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
+it('kündigt die späte Längenwarnung nach dem Sprachwechsel während des Veröffentlichens als Alert an', async () => {
+  const { api, button, click, row, text, wrapper } = await openDialogAtLimit()
+  const reply = deferred<{ reason: 'feedback-too-long' }>()
+  api.answer(contract.feedback.preview, () => ({
+    ok: true,
+    value: { ...preview, post: { ...preview.post, ...text } }
+  }))
+  api.answer(contract.feedback.publish, () => reply.promise)
+  await click(de.preview)
+  await click(de.publish)
+  setLanguage('en')
+  await nextTick()
+  expect(wrapper.text()).toContain(en.publishing)
+
+  reply.resolve({ reason: 'feedback-too-long' })
+  await flushPromises()
+
+  expectLengthAlert(wrapper)
+  expect(button(en.preview).element.disabled).toBe(true)
+
+  setLanguage('de')
+  await nextTick()
+  expect(wrapper.text()).not.toContain(en.tooLong)
+  expect(wrapper.text()).not.toContain(de.tooLong)
+  expect(button(de.preview).element.disabled).toBe(false)
+  expect(api.feedback.preview).toHaveBeenCalledExactlyOnceWith(refOf(row))
+  expect(api.feedback.publish).toHaveBeenCalledExactlyOnceWith({ ...refOf(row), token: preview.token })
 })
