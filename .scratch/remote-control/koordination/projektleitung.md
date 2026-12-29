@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 14:53 Uhr:** #415 ist in `main` (`6c910c4fc4`). Bitte `main` erst nach #416 (Coding-Guidelines) holen, zusammen mit dem Push zu 381. Dauert #416 länger als 381, dann ohne. Die Anzeige beim Umzug ist jetzt Ticket 385, nichts daran in #372 bauen.
+
 **29.12.2026, 14:46 Uhr:** `5138710b80` ist mit Basis bei der Cloud. Danke, auch für die offene Antwort zur Größe des Baus.
 
 - **433 und 434 bitte nicht beginnen.** Laut Leitung hat der Nutzer sie dort auf 0.1.1 verschoben. Weil er es bei dir anders entschieden hatte, frage ich ihn selbst nach. 431 und 432 bleiben in #372; der Schnitt zu 433 und ein weiteres Kriterium stehen in 431.
