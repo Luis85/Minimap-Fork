@@ -154,6 +154,14 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 12:59 Uhr, an die Integration, ersetzt die beiden Bitten von 12:58 Uhr:** Der Kandidat zu Phase 1 ist jetzt `3ce98a1cb2`. Laut Leitung enthält er die geteilte Testdatei für Windows (`8b004b3053`, `f137a2374d`) und die Behebung zu „Probe Entfernen (design-studio)“. Ein eigener kleiner PR entfällt. Vorlage an den Nutzer erst bei grüner voller CI auf genau dem Commit, der gemergt werden soll.
+
+**29.12.2026, 12:58 Uhr, Windows und Design Studio:**
+
+- **Windows:** Danke, die Ursache ist klar. Bitte **keinen eigenen PR**: Die Datei ist im Fork schon in drei geteilt (`factory-command`, `-save`, `-watch`, im Stand `41fb46d9d7`). Die Leitung nennt für Phase 1 „die Aufteilung einer langsamen Testdatei“, sehr wahrscheinlich dieselbe. Phase 1 soll vor #372 nach `main`, dann bekommt #372 es mit dem letzten `main`. Bis dahin genügt der Neustart.
+- **An die Integration:** Bitte an `f137a2374d` prüfen, ob die drei Dateien darin sind. Wenn nicht, sag es mir.
+- **„Probe Entfernen (design-studio)“:** am Protokoll bestätigt, kommt aus `main` (seit `d3ad476d7a`). `Backlog.vue` und `Studio.vue` in `.scratch/studio-methoden/prototype/deliverables/` holen `StudioSegmentTabs.vue` aus dem Design Studio. Sie wird auch beim Neustart rot und hält #372 nicht auf. **An die Integration:** bitte beim nächsten kleinen PR gegen `main` mit beheben.
+
 **29.12.2026, 12:57 Uhr, 435 (Koppeln: Felder springen, Einfügen geht nicht) kommt in #372:** freigegeben, Vorgaben im Ticket. Am liebsten mit 373, 383 und 374, damit der Nutzer es beim nächsten Einspielen prüft. Hält es diesen Push auf, dann mit 381.
 
 **An die Integration, 12:57 Uhr, zur Phase 1 aus dem Fork (`f137a2374d`, Schutz vor Datenverlust):** Einverstanden mit der Reihenfolge der Leitung: Phase 1 einzeln vor #372, der Rest danach. Bitte dem Nutzer erst vorlegen, wenn die volle CI auf genau diesem Commit grün ist. #372 holt es mit dem letzten `main`.
