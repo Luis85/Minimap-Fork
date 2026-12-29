@@ -167,7 +167,10 @@ import {
 import { workflowsSkillRemove, workflowsSkillRename, workflowsSkillWrite } from './operations/write-workflows-as-skills'
 import {
   workflowsEffectPlan,
+  workflowsListRuns,
+  workflowsListTriggers,
   workflowsRunBasis,
+  workflowsShowRun,
   workflowsStartableAgents,
   workflowsWatchRuns,
   workflowsWatchStack,
@@ -331,6 +334,9 @@ export const KERNEL_OPERATIONS = [
   workflowsWatchRuns,
   workflowsWatchTriggers,
   workflowsWatchStack,
+  workflowsListRuns,
+  workflowsShowRun,
+  workflowsListTriggers,
   workflowsStartableAgents,
   workflowsEffectPlan,
   workflowsRunBasis,

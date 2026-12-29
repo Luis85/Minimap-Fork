@@ -15,6 +15,7 @@ import type { WorkflowRuns } from '../../src/main/ports/workflow-runs'
 import type { AbsolutePath } from '../../src/shared/brands'
 import { boardParts, servicesOf } from '../fakes/agent-board'
 import { workflowStores } from '../fakes/workflow-profile'
+import { finishedRun } from '../support/finished-run'
 import { runServiceOver } from '../support/run-services'
 import { workflowProject } from '../support/workflow-project'
 import type { OperationRow } from './data-folder-operations'
@@ -155,20 +156,25 @@ const steered = () => {
   }
 }
 
-/** Ein Strom über einen Prüflauf und einen Auslöser, deren Dateien im Datenordner liegen. */
-const followed = (gateOver: GateOver, operation: string): OperationRow => ({
+/** Ein Strom oder eine Antwort über einen Lauf, einen Prüflauf und einen Auslöser, deren Dateien im Datenordner liegen. */
+const followed = (gateOver: GateOver, operation: string, input: object = {}): OperationRow => ({
   files: 'rule',
   probe: () => ({
     stored: { [TICKET]: '# 01: A\n', [`${WORKFLOW_FOLDER}/${VERSION}`]: '<a/>' },
     ...{ callers: GATE_CALLERS, situations: NO_LINKS },
     async call(world, caller) {
       const quiet = { dispose: () => {} }
+      // Ein Strom prüft das ganze Journal; ihm genügt der Prüflauf im Hintergrund.
+      const listed = operation.includes('.watch-') ? [] : [finishedRun('lauf', SECRET_NAME, VERSION)]
       const entry = { id: 'a', version: '1', file: VERSION, status: 'active' as const }
       const create = (environment: AbsolutePath) => {
         const feeds = createRunFeeds({
           environment,
           registry: { environmentPages: () => [] },
-          list: async () => ({ items: [], background: [{ path: TICKET, hash: 'h', index: 0, state: 'pending' }] }),
+          list: async () => ({
+            items: listed,
+            background: [{ path: TICKET, hash: 'h', index: 0, state: 'pending' }]
+          }),
           triggers: async () => ({ actor: 'a', entries: [{ ...entry, parallel: 1, queued: 0, next: 0, missed: 0 }] }),
           watch: () => quiet,
           overview: () => ({ lane: undefined, works: [], haltedTickets: [] }),
@@ -178,14 +184,19 @@ const followed = (gateOver: GateOver, operation: string): OperationRow => ({
         return {
           for: (viewer: ServiceViewer) => {
             const seen = viewsSeenBy(world.files, viewer, environment)
-            return { followRuns: () => feeds.runs(seen), followTriggers: () => feeds.triggers(seen) } as never
+            return {
+              followRuns: () => feeds.runs(seen),
+              followTriggers: () => feeds.triggers(seen),
+              readRuns: () => feeds.readRuns(seen),
+              readTriggers: () => feeds.readTriggers(seen)
+            } as never
           },
           dispose: feeds.dispose
         }
       }
       const services = servicesOf({ workflowRuns: { create } })
       const kind = caller as (typeof GATE_CALLERS)[number]
-      return (await gateOver(world, { services }).answer(operation, {}, kind)).answer
+      return (await gateOver(world, { services }).answer(operation, input, kind)).answer
     }
   })
 })
@@ -194,6 +205,9 @@ export const workflowRunRows = (gateOver: GateOver) =>
   ({
     'workflows.watch-runs': followed(gateOver, 'workflows.watch-runs'),
     'workflows.watch-triggers': followed(gateOver, 'workflows.watch-triggers'),
+    'workflows.list-runs': followed(gateOver, 'workflows.list-runs'),
+    'workflows.show-run': followed(gateOver, 'workflows.show-run', { run: 'lauf' }),
+    'workflows.list-triggers': followed(gateOver, 'workflows.list-triggers'),
     'workflows.watch-stack': { files: 'none', input: {} },
     'workflows.startable-agents': { files: 'none', input: {} },
     'workflows.effect-plan': {

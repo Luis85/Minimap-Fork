@@ -81,6 +81,7 @@ const operations = [
   ...[library.workflowsImportDraft, skills.workflowsSkillWrite],
   ...[skills.workflowsSkillRename, skills.workflowsSkillRemove],
   ...[runs.workflowsWatchRuns, runs.workflowsWatchTriggers, runs.workflowsWatchStack],
+  ...[runs.workflowsListRuns, runs.workflowsShowRun, runs.workflowsListTriggers],
   ...[runs.workflowsStartableAgents, runs.workflowsEffectPlan, runs.workflowsRunBasis],
   ...[rights.workflowsGrant, rights.workflowsRevoke, rights.workflowsSaveSecret, rights.workflowsActivate],
   ...[starts.workflowsStart, starts.workflowsRepeat, starts.workflowsTestService],

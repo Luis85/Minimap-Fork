@@ -15,6 +15,7 @@ import { DRAFT_QUESTION } from '@tests/fakes/assistant-runtime'
 import { decisionExamples } from '@tests/support/decision-examples'
 import { reviewWriteExamples } from '@tests/support/review-write-examples'
 import { ASSET_ID, reviewedTicket } from '@tests/support/reviewed-ticket'
+import { finishedRun } from '@tests/support/finished-run'
 import { runServiceOver } from '@tests/support/run-services'
 import { skillExamples } from '@tests/support/skill-examples'
 import { workflowProject } from '@tests/support/workflow-project'
@@ -169,6 +170,9 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'workflows.restore': [{ ...VERSION, next: 'Wieder.bpmn', id: 'wieder' }],
   'workflows.import-draft': [{ text: WORKFLOWS.xml, file: 'Neu.bpmn', id: 'neu', mappings: [] }],
   ...eachOnce(skillExamples({ id: WORKFLOWS.id, version: '1' })),
+  'workflows.list-runs': [{}],
+  'workflows.show-run': [{ run: 'lauf' }],
+  'workflows.list-triggers': [{}],
   'workflows.startable-agents': [{}],
   'workflows.effect-plan': [{ id: WORKFLOWS.id, version: '1', file: WORKFLOWS.published }],
   'workflows.run-basis': [{ runId: 'lauf', head: 'a'.repeat(40) }],
@@ -249,6 +253,7 @@ export function begunRuns(files: EnvironmentFiles): ReturnType<typeof runService
           ...shared,
           for: (caller) => ({
             ...shared.for(caller),
+            readRuns: async () => ({ runs: [finishedRun('lauf')], background: [] }),
             ...{ isOpen: () => true, start: begun, repeat: begun, testService: begun, catchUp: done, control: begun }
           })
         }

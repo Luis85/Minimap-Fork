@@ -4,12 +4,16 @@
  */
 import {
   workflowsEffectPlan,
+  type workflowsListRuns,
+  type workflowsListTriggers,
   type workflowsRunBasis,
+  type workflowsShowRun,
   type workflowsStartableAgents,
   type workflowsWatchRuns,
   type workflowsWatchStack,
   type workflowsWatchTriggers
 } from '../../../shared/agent-api/operations/read-the-workflow-runs'
+import { reportRun, summarizeRun } from '../../../shared/workflows/run-report'
 import { runRefusal } from '../../../shared/workflows/run-refusal'
 import type { WorkflowRuns } from '../../ports/workflow-runs'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
@@ -38,6 +42,37 @@ export function workflowRunHandlers(parts: WorkflowRunHandlerParts) {
     scope: callerScope,
     open: (call) => follow(call, (runs) => runs.followStack())
   }
+  const listRuns: OperationHandler<typeof workflowsListRuns> = {
+    scope: callerScope,
+    run: ({ input: { workflow, after, limit = 20 }, ...call }) =>
+      ask(call, async (service) => {
+        const { runs, problem } = await service.readRuns()
+        if (problem) return { reason: problem }
+        const at = after === undefined ? -1 : runs.findIndex(({ run }) => run.runId === after)
+        if (after !== undefined && at < 0) return { reason: 'not-found' }
+        const found = runs.slice(at + 1).filter(({ run }) => !workflow || run.definition.id === workflow)
+        const rows = found.slice(0, limit).map((one) => summarizeRun(one, Date.now()))
+        return { ok: true, value: { runs: rows.filter((row) => row !== undefined), more: found.length > limit } }
+      })
+  }
+  const showRun: OperationHandler<typeof workflowsShowRun> = {
+    scope: callerScope,
+    run: ({ input: { run, after }, ...call }) =>
+      ask(call, async (service) => {
+        const { runs, problem } = await service.readRuns(run)
+        if (problem) return { reason: problem }
+        const report = runs[0] && reportRun(runs[0], Date.now(), after)
+        return report ? { ok: true, value: report } : { reason: 'not-found' }
+      })
+  }
+  const listTriggers: OperationHandler<typeof workflowsListTriggers> = {
+    scope: callerScope,
+    run: (call) =>
+      ask(call, async (service) => {
+        const { entries, grantsUnreadable, problem } = await service.readTriggers()
+        return problem ? { reason: problem } : { ok: true, value: { entries, grantsUnreadable } }
+      })
+  }
   const startableAgents: OperationHandler<typeof workflowsStartableAgents> = {
     scope: callerScope,
     run: (call) => ask(call, async (runs) => ({ ok: true, value: { agents: [...runs.agents()] } }))
@@ -60,6 +95,9 @@ export function workflowRunHandlers(parts: WorkflowRunHandlerParts) {
     'workflows.watch-runs': watchRuns,
     'workflows.watch-triggers': watchTriggers,
     'workflows.watch-stack': watchStack,
+    'workflows.list-runs': listRuns,
+    'workflows.show-run': showRun,
+    'workflows.list-triggers': listTriggers,
     'workflows.startable-agents': startableAgents,
     'workflows.effect-plan': effectPlan,
     'workflows.run-basis': runBasis

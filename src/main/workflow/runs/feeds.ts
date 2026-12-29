@@ -86,12 +86,17 @@ export function createRunFeeds(parts: FeedParts) {
     return 'reason' in status ? { actor: null, entries: [], ...problemOf(status.reason) } : status
   }
 
+  const seenRuns = async (seen: Seen, run?: string) => seen.runs(await readRuns(run))
+  const seenTriggers = async (seen: Seen) => seen.triggers(await readTriggers())
+
   return {
+    readRuns: seenRuns,
+    readTriggers: seenTriggers,
     runs: (seen: Seen, run?: string) =>
       feeds.own(
         createFeed<RunsView, RunsViewChange>({
           ...timing,
-          read: async () => seen.runs(await readRuns(run)),
+          read: () => seenRuns(seen, run),
           same: sameJson,
           change: runsViewChange,
           watch: ({ touch }) => onPart('runs', touch)
@@ -101,7 +106,7 @@ export function createRunFeeds(parts: FeedParts) {
       feeds.own(
         createFeed<TriggersView, TriggersView>({
           ...timing,
-          read: async () => seen.triggers(await readTriggers()),
+          read: () => seenTriggers(seen),
           same: sameJson,
           change: (_before, after) => after,
           watch: ({ touch }) => onPart('triggers', touch)

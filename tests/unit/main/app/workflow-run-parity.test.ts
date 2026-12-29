@@ -39,6 +39,9 @@ const CASES: [string, object, object][] = [
   ['workflows.watch-runs', { run: 'fehlt' }, { runs: [], background: [] }],
   ['workflows.watch-triggers', {}, { actor: expect.any(String), entries: [{ id: 'bauen', status: 'active' }] }],
   ['workflows.watch-stack', {}, { works: [], haltedTickets: [] }],
+  ['workflows.list-runs', {}, { runs: [{ workflow: { id: 'bauen' }, status: 'completed' }], more: false }],
+  ['workflows.list-runs', { workflow: 'anderer' }, { runs: [], more: false }],
+  ['workflows.list-triggers', {}, { entries: [{ id: 'bauen', status: 'active' }] }],
   ['workflows.startable-agents', {}, { agents: [] }],
   ['workflows.effect-plan', VERSION, { plan: { id: 'bauen', permissions: [{ right: 'command' }] }, calls: [] }],
   ['workflows.run-basis', { runId: 'fehlt', head: 'a'.repeat(40) }, { basis: null }]
@@ -46,7 +49,9 @@ const CASES: [string, object, object][] = [
 
 it('jede Operation des Anwendungsfalls ist hier genannt, liest nur und verlangt „Sehen“', () => {
   const all = Object.values(reading)
-  expect([...new Set(CASES.map(([operation]) => operation))].toSorted()).toEqual(all.map(({ id }) => id).toSorted())
+  // `show-run` braucht die Kennung eines Laufs und hat unten einen eigenen Fall.
+  const named = [...CASES.map(([operation]) => operation), 'workflows.show-run']
+  expect([...new Set(named)].toSorted()).toEqual(all.map(({ id }) => id).toSorted())
   for (const { id, access, effect } of all) expect([access, effect], id).toEqual(['see', 'read'])
 })
 
@@ -73,6 +78,25 @@ describe.each(CASES)('%s %#', (operation, given, answer) => {
       expect(await window(operation, input)).not.toHaveProperty('reason')
     }
   })
+})
+
+it('ein Lauf nennt Schritte, Ausgaben und Dauer, für Fenster und CLI gleich', async () => {
+  const made = await world()
+  const { window, cli } = await made.faces('see')
+  const run = made.last()!.state.runId
+  const shown = await window('workflows.show-run', { run })
+  expect(shown).toMatchObject({
+    run: { runId: run, status: 'completed', workflow: { id: 'bauen', version: 'v1' }, durationMs: expect.any(Number) },
+    steps: [{ nodeId: 'eins', state: 'completed', endedAt: expect.any(Number) }],
+    more: false
+  })
+  expect(await cli('workflows.show-run', { run })).toEqual(JSON.parse(JSON.stringify(shown)))
+  for (const ask of [window, cli]) {
+    expect(await ask('workflows.show-run', { run: 'fehlt' })).toEqual({ reason: 'not-found' })
+    expect(await ask('workflows.list-runs', { after: 'fehlt' })).toEqual({ reason: 'not-found' })
+  }
+  const pending = await (await made.faces('view')).cli('workflows.show-run', { run })
+  expect(pending).toEqual({ reason: 'access-pending' })
 })
 
 it('der Wirkungsplan sagt je aufgerufenem Workflow, ob seine Fassung freigegeben ist, und erteilt nichts', async () => {

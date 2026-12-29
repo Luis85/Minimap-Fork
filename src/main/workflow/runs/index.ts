@@ -203,6 +203,8 @@ export function createEnvironmentRuns(parts: RunParts) {
           ...shared,
           control: (input) => monitor.control(input, isOwner(caller)),
           ...librarySeenBy(parts, caller, environment, { ...monitor, repeat: shared.repeat }),
+          readRuns: (run) => feeds.readRuns(seen, run),
+          readTriggers: () => feeds.readTriggers(seen),
           followRuns: (run) => feeds.runs(seen, run),
           followTriggers: () => feeds.triggers(seen),
           followStack: () => feeds.stack(isOwner(caller))

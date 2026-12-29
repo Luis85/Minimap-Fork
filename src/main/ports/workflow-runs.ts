@@ -62,6 +62,10 @@ export interface WorkflowRuns {
   catchUp(input: CatchUp): Answer<'catchUp'>
   /** Läufe und Prüfläufe im Hintergrund als Stand mit Änderungen; mit `run` nur dieser Lauf, auch bevor es ihn gibt. */
   followRuns(run?: string): Feed<RunsView, RunsViewChange>
+  /** Der Stand, mit dem `followRuns` beginnt, einmal gelesen (checks/10). */
+  readRuns(run?: string): Promise<RunsView>
+  /** Der Stand, mit dem `followTriggers` beginnt, einmal gelesen. */
+  readTriggers(): Promise<TriggersView>
   /** Die Aktivierungen der Auslöser als Stand mit Änderungen. */
   followTriggers(): Feed<TriggersView>
   /** Der Stapel der Autopiloten: für den Besitzer über alle offenen Ordner, für jeden anderen nur der dieses Ordners. */

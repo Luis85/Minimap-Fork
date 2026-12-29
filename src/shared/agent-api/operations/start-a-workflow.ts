@@ -19,7 +19,7 @@ const done = v.strictObject({})
 const values = v.optional(runValues)
 
 const RUNS_ON =
-  'The run goes on after the reply: follow it with workflows.watch-runs. A step that needs a Minimap window (a prompt ' +
+  'The run goes on after the reply: read it with workflows.show-run or follow it with workflows.watch-runs. A step that needs a Minimap window (a prompt ' +
   'to an agent session) holds the run with "window" as long as there is none. '
 const PLAN_REASONS =
   'changed: no such version in this file, or a workflow it calls is not there. profile, target, unavailable, ' +
