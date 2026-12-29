@@ -58,6 +58,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   revoked: 'Freigabe zurückgenommen',
   'connection-lost': 'Verbindung verloren',
   gone: 'nicht mehr verfügbar',
+  uncertain: 'vielleicht angekommen',
   closed: 'Projekt geschlossen',
   unsuited: 'Eingabe nicht möglich',
   within: 'Steht bereits darunter',

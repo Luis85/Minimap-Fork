@@ -113,13 +113,13 @@ export const useInteractionsStore = defineStore('interactions', () => {
   const stopGuest = (interactionId: string): void => api.interactions.stopGuest({ interactionId })
 
   /** Senden, Ablehnen oder eigene Antwort für die gezeigte Fassung; `send` nimmt die Auswahl der Vorschau mit. */
-  function act(item: FrameItem, action: FrameAction, text?: string): Promise<boolean> {
+  async function act(item: FrameItem, action: FrameAction, text?: string): Promise<boolean> {
     const optionId = action === 'send' ? item.draft : undefined
     const values = action === 'send' ? item.values : undefined
     // Eine Fragerunde (Ticket 15) sendet die Antworten, die ihre Vorschau zeigt.
     const answers = action === 'send' ? roundViewOf(item)?.round.answers : undefined
     const shown = answers ? JSON.stringify(answers) : values ? JSON.stringify(values) : (optionId ?? null)
-    return run(item, [action, text ?? null, shown], (eventId) =>
+    const done = await run(item, [action, text ?? null, shown], (eventId) =>
       api.interactions.send({
         interactionId: item.interactionId,
         action,
@@ -131,6 +131,10 @@ export const useInteractionsStore = defineStore('interactions', () => {
         ...(text !== undefined && { text })
       })
     )
+    // Angekommen ist der eigene Entwurf verbraucht; ein inzwischen anderer Text bleibt.
+    if (done && action === 'own' && ownDrafts.value[item.interactionId]?.trim() === text?.trim())
+      draftOwn(item.interactionId, undefined)
+    return done
   }
 
   /**

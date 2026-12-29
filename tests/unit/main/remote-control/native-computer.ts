@@ -20,6 +20,7 @@ import {
 import { deviceViews, deviceOperations } from '@src/main/agent-api/devices/views'
 import { arrangePullHandler } from '@src/main/agent-api/devices/arrange-pull-handler'
 import { rankBacklogHandler } from '@src/main/agent-api/devices/rank-backlog-handler'
+import { answerQuestionHandler } from '@src/main/agent-api/devices/answer-question-handler'
 import { markReadHandler } from '@src/main/agent-api/devices/mark-read-handler'
 import { reportViewHandler } from '@src/main/agent-api/devices/report-view-handler'
 import { createPhoneViews } from '@src/main/agent-api/view/phone-views'
@@ -34,6 +35,7 @@ import { createAgentApiGate } from '@src/main/agent-api'
 import { remoteTerminalHandlers } from '@src/main/agent-api/devices/remote-terminal-handlers'
 import { remoteArrangePull } from '@src/shared/agent-api/operations/remote-arrange-pull'
 import { remoteRankBacklog } from '@src/shared/agent-api/operations/remote-rank-backlog'
+import { remoteAnswerQuestion } from '@src/shared/agent-api/operations/remote-answer-question'
 import { remoteMarkRead } from '@src/shared/agent-api/operations/remote-mark-read'
 import { remoteReportView } from '@src/shared/agent-api/operations/remote-report-view'
 import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
@@ -113,6 +115,7 @@ export function nativeComputer({
     remoteRankBacklog,
     remoteReportView,
     remoteMarkRead,
+    remoteAnswerQuestion,
     sessionsList,
     sessionsWatch,
     sessionsGet,
@@ -135,6 +138,7 @@ export function nativeComputer({
       ...rankBacklogHandler(),
       ...reportViewHandler(phones),
       ...markReadHandler(),
+      ...answerQuestionHandler(),
       ...sessionHandlers(),
       ...turnHandlers(),
       ...sessionCommands(),
@@ -216,6 +220,7 @@ export function nativeComputer({
     inboxChats: () => undefined,
     agentProfiles: () => undefined,
     agentPages: () => undefined,
+    agentQuestions: () => undefined,
     links: memoryLinks(),
     mentions: memoryMentions().places,
     list: {

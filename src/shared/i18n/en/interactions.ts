@@ -87,6 +87,7 @@ export const interactions: InteractionMessages = {
     release: 'Release again'
   },
   notSent: 'Not sent',
+  unsent: { copy: 'Copy', copied: 'Copied', copyFailed: 'Not copied', close: 'Close' },
   outdated: 'Outdated',
   limitReached: 'Limit reached',
   nextDecision: 'Next decision',

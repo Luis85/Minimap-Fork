@@ -24,6 +24,11 @@ export interface DeviceTargets {
   sessionId?(id: string): string | undefined
   /** Bis hierhin war der Chat am Gerät zu sehen; `undefined`: Es gibt ihn dort nicht. */
   seen?(seen: import('../../shared/remote/seen').RemoteSeen): boolean | undefined
+  /** Beantwortet die Frage eines Agenten; `authorized` gilt noch einmal unmittelbar vor dem Speichern. */
+  answer?(
+    order: import('../../shared/remote/question').RemoteAnswer,
+    authorized: () => boolean
+  ): Promise<import('../../shared/remote/question').RemoteAnswered>
   session(id: string): AbsolutePath | undefined
   project(id: string): AbsolutePath | undefined
   hasWindow(root: AbsolutePath): boolean

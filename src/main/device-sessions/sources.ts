@@ -53,6 +53,7 @@ export type PullHandover = ImplOf<'pull-request-handover', 'main'>
 export type InboxChats = ImplOf<'inbox-chats', 'main'>
 export type AgentProfiles = ImplOf<'agent-profiles', 'main'>
 export type AgentPages = ImplOf<'agent-pages', 'main'>
+export type AgentQuestions = ImplOf<'agent-questions', 'main'>
 
 /** `setup`: Die Befehle der Vorbereitung brauchen eine Zustimmung. `branch`: der Worktree, der dabei entstand und bleibt. */
 export type NewChatWorktree = { path: string; branch: string } | { reason: 'setup' | 'worktree'; branch?: string }
@@ -218,6 +219,8 @@ export interface RemoteSources {
   agentProfiles: () => AgentProfiles | undefined
   /** Wer die Berichte der Projekte kennt (remote-control/143), ebenso. */
   agentPages: () => AgentPages | undefined
+  /** Was Agenten den Nutzer fragen (431); fehlt, solange die Erweiterung aus ist. */
+  agentQuestions: () => AgentQuestions | undefined
   /** Die Prompttexte aus dem einen Dienst, für die Übergabe an einen neuen Chat (remote-control/11). */
   promptText: PromptTextOf
   /** Für den Entwurf einer Idee in ihrem Worktree (remote-control/21). */

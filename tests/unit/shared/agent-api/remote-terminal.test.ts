@@ -5,6 +5,7 @@ import { isMcpTool, traitsOf } from '@src/shared/agent-api/define-operation'
 import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { remoteArrangePull } from '@src/shared/agent-api/operations/remote-arrange-pull'
 import { remoteRankBacklog } from '@src/shared/agent-api/operations/remote-rank-backlog'
+import { remoteAnswerQuestion } from '@src/shared/agent-api/operations/remote-answer-question'
 import { remoteMarkRead } from '@src/shared/agent-api/operations/remote-mark-read'
 import { remoteReportView } from '@src/shared/agent-api/operations/remote-report-view'
 import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
@@ -21,7 +22,8 @@ it('beschränkt Terminal, offene Projekte die Ordnung der Pull Requests und die 
     remoteArrangePull,
     remoteRankBacklog,
     remoteReportView,
-    remoteMarkRead
+    remoteMarkRead,
+    remoteAnswerQuestion
   ])
   for (const operation of [
     remoteScreen,
@@ -29,7 +31,8 @@ it('beschränkt Terminal, offene Projekte die Ordnung der Pull Requests und die 
     remoteProjects,
     remoteArrangePull,
     remoteRankBacklog,
-    remoteReportView
+    remoteReportView,
+    remoteAnswerQuestion
   ]) {
     expect(isMcpTool(operation)).toBe(false)
     expect(traitsOf(operation).stability).toBe('experimental')

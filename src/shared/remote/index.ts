@@ -11,6 +11,7 @@ import { remotePageRow } from './page-row'
 import { remoteFiles, remoteImages } from './images'
 import { missingRef, type FindScope, remoteMention, remoteMentionRefs } from './mentions'
 import { remotePublication } from './publish'
+import { remoteQuestion } from './question'
 import { remotePull } from './pulls'
 import { startRefusal } from './start-refusal'
 import { startStep } from './start-steps'
@@ -57,6 +58,8 @@ export const remotePaths = {
   sight: '/sight',
   /** Bis wohin ein Chat zu sehen war (`./seen`). */
   seen: '/seen',
+  /** Die Antwort auf die Frage eines Agenten (`./question`). */
+  answer: '/answer',
   /** Die Unterhaltungen lesen; was jemand darin tut, geht an dieselbe Adresse. */
   inbox: '/inbox',
   /** Ebenso die Agenten der Projekte. */
@@ -509,6 +512,8 @@ export const remoteView = v.object({
   /** Im letzten Auftrag lehnte Minimap eine Rückfrage ab, weil die Freigabe am Server geendet hatte (151). */
   unanswered: v.optional(v.literal(true)),
   requests: v.optional(v.array(remoteRequest)),
+  /** Die Fragen, die sein Agent als eigene Ansicht stellt (431), offene zuerst; auch beantwortete, damit jedes Gerät die Antwort zeigt. */
+  questions: v.optional(v.array(remoteQuestion)),
   /** Ob der Chat ohne Freigaben arbeitet; fehlt, wo es nichts zu erlauben gibt oder dieses Gerät es nicht darf. */
   allowsAll: v.optional(v.boolean()),
   /** In diesem Chat geht etwas ohne Rückfrage; ein Gerät ohne das Recht für Freigaben schreibt dort nicht (368). */

@@ -24,6 +24,7 @@ import InteractionGrants from './InteractionGrants.vue'
 import InteractionFrameHead from './InteractionFrameHead.vue'
 import InteractionFramePreview from './InteractionFramePreview.vue'
 import InteractionRecheck from './InteractionRecheck.vue'
+import InteractionUnsent from './InteractionUnsent.vue'
 import QuickBlock from './QuickBlock.vue'
 
 const props = defineProps<{ item: FrameItem; hidden?: boolean }>()
@@ -273,6 +274,7 @@ function mainShortcut(event: KeyboardEvent): void {
         </button>
       </div>
       <p v-else-if="shownInFrame(item)" class="notice">{{ t.interactions.sent }}</p>
+      <InteractionUnsent :item="item" />
       <!-- Eine hängende Seite endet auch nach Antwort oder Veröffentlichung (Ticket 09/2). -->
       <div v-if="stoppable" class="actions">
         <button type="button" class="button quiet" data-test="stop-page" @click="store.stopGuest(item.interactionId)">

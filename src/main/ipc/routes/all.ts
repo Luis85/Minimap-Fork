@@ -302,6 +302,7 @@ export function routeAll(
           inboxChats: () => parts.capabilities?.get('inbox-chats'),
           agentProfiles: () => parts.capabilities?.get('agent-profiles'),
           agentPages: () => parts.capabilities?.get('agent-pages'),
+          agentQuestions: () => parts.capabilities?.get('agent-questions'),
           promptText,
           files,
           publish: parts.ideaPublish,

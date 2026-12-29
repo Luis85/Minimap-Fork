@@ -29,6 +29,7 @@ import DraftView from './DraftView.vue'
 import IdeaBars from './IdeaBars.vue'
 import NextSession from './NextSession.vue'
 import PausedBar from './PausedBar.vue'
+import AgentQuestions from '../chat/AgentQuestions.vue'
 import RequestCard from '../chat/RequestCard.vue'
 import SessionContent from './SessionContent.vue'
 import SessionOver from './SessionOver.vue'
@@ -205,6 +206,7 @@ const toLast = (): void => (requestBelow.value ? toRequest() : toEnd())
           @open="$emit('open', $event)"
           @spot="tree.spot = $event"
         />
+        <AgentQuestions :session="session.id" :view="view" :locked="locked || !fresh" @answered="refresh" />
         <RequestCard
           v-if="request?.kind === 'question'"
           ref="card"

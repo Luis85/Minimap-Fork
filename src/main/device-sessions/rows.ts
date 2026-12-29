@@ -13,6 +13,7 @@ import type { MessageQueue } from './message-queue'
 import type { remoteOrder } from './order'
 import type { projectIds, sessionIds } from './phone-ids'
 import type { pullLinks } from './pull-links'
+import type { remoteQuestions } from './questions'
 import type { NativeItem } from './sources'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
@@ -28,6 +29,8 @@ interface RowParts {
   order: Pick<ReturnType<typeof remoteOrder>, 'placesOf'>
   waiting: Pick<MessageQueue, 'countOf' | 'statusOf'>
   pullsOf: ReturnType<typeof pullLinks>
+  /** Die Chats, deren Agent auf die Antwort auf eine eigene Frage wartet, mit deren Titel (431). */
+  questionsIn: ReturnType<typeof remoteQuestions>['waitingIn']
   chatAt: (target: RemoteTarget) => NativeItem | undefined
   writable: (target: RemoteTarget) => boolean
   current: () => boolean
@@ -100,7 +103,8 @@ export function sessionRows(parts: RowParts) {
       if (!current()) return []
       forgetMissing(found)
       const targets = inOrder([...found.values()])
-      const linked = await parts.pullsOf(targets)
+      const open = targets.filter((target) => target.open).map(({ environment }) => environment.path)
+      const [linked, questions] = await Promise.all([parts.pullsOf(targets), parts.questionsIn(new Set(open))])
       if (!current()) return []
       // Erst jede kennen: Eine Zeile nennt andere.
       targets.forEach(idOf)
@@ -112,8 +116,15 @@ export function sessionRows(parts: RowParts) {
         const rank = rankOf(target.session)
         const entry = sessionEntry(sessions, target)
         const nth = target.origins && places.get(target.environment.path)?.get(target.session.id)
+        const asked = target.open ? questions.get(target.session.id) : undefined
+        const row = ownRow(target)
         return {
-          ...ownRow(target),
+          ...row,
+          // Eine Rückfrage im Verlauf hält den Agenten an; sie steht vor der Frage in einer eigenen Ansicht.
+          ...(asked !== undefined && {
+            status: 'needs-you' as const,
+            asks: row.asks ?? { kind: 'question' as const, subject: asked }
+          }),
           ...(nth !== undefined && { nth }),
           ...(rank !== undefined && { rank }),
           ...(entry && parts.reads.isUnread(entry) && { unread: true as const }),

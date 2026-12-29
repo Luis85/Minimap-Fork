@@ -82,7 +82,8 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     if (settles) underway.value = undefined
     fresh.value = true
     keep({ view: read, history: history.value })
-    report([id], read.status === 'needs-you' ? [id] : [])
+    const waits = read.status === 'needs-you' || read.questions?.some(({ state }) => state === 'open')
+    report([id], waits ? [id] : [])
   })
 
   // Geht sein Projekt gerade auf, ist er danach ohne Zutun bedienbar.

@@ -40,6 +40,7 @@ import { pullSessionAccess } from './pull-sessions'
 import { projectSwitcher } from './projects'
 import { decoratedHistory } from './decorated-history'
 import { remotePages } from './pages'
+import { remoteQuestions } from './questions'
 import { pullFeatures } from './pull-features'
 import { remotePulls } from './pulls'
 import { createPullBackend } from './pull-backend'
@@ -156,9 +157,16 @@ export function directory(
     platform: sources.pathPlatform,
     now
   })
+  const questions = remoteQuestions({
+    ...{ source: sources.agentQuestions, events: sources.events, current },
+    targetOf(id) {
+      const target = targetOf(id)
+      return target && writable(target) ? target : undefined
+    }
+  })
   const { list, begun, seen } = sessionRows({
     ...{ sessions, remote, projects, favorites, groups, order, waiting, pullsOf, chatAt, writable, current, now },
-    ...{ targetOf, reads: sources.reads },
+    ...{ targetOf, reads: sources.reads, questionsIn: questions.waitingIn },
     ids: { idOf, knownId, keepOnly }
   })
   const references = projectReferences({
@@ -289,6 +297,8 @@ export function directory(
         ? await reading.read(target)
         : await readable(id)?.read()
     if (target && view?.history) view.history = await carded(target, view.history)
+    const asked = target?.open && view ? await questions.ofChat(target) : []
+    if (view && asked.length) view.questions = asked
     if (!target || !view || !continuable(target, view)) return view
     const project = projects.idOf(target.environment.path)
     return project === undefined ? view : { ...view, continueIn: project }
@@ -317,11 +327,11 @@ export function directory(
       const parts = item
         ? [
             item.subscribe(changed, changed),
-            ...[publisher, waiting, wakes, pages, named].map((own) => own.onChanged(changed))
+            ...[publisher, waiting, wakes, pages, questions, named].map((own) => own.onChanged(changed))
           ]
         : [
             sources.list.onListed(changed),
-            ...[sessions.overview, favorites, sources.reads, groups, order, waiting].map((own) =>
+            ...[sessions.overview, favorites, sources.reads, groups, order, waiting, questions].map((own) =>
               own.onChanged(changed)
             )
           ]
@@ -387,6 +397,7 @@ export function directory(
     targets: {
       session: (id) => (current() ? targetOf(id)?.environment.path : undefined),
       sessionId: (id) => targetOf(id)?.session.id,
+      answer: questions.answer,
       seen,
       project: (id) => projects.projectOf(id)?.path,
       hasWindow: (root) => current() && remote.isOpen(root),

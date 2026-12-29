@@ -4,6 +4,7 @@ import { sessionIdSchema } from '../brands'
 import { remoteAction, remoteCommand, remoteStart, remoteTerminalKey, remoteTerminalText } from '../remote'
 import { pastFrom, remoteArrangement } from '../remote/pulls'
 import { remoteRanking } from '../remote/ranking'
+import { remoteAnswer } from '../remote/question'
 import { remoteSeen } from '../remote/seen'
 import { remoteSight } from '../remote/sight'
 
@@ -68,6 +69,7 @@ export const deviceInputs = Object.freeze({
   'remote.rank-backlog': remoteRanking,
   'remote.report-view': remoteSight,
   'remote.mark-read': remoteSeen,
+  'remote.answer-question': remoteAnswer,
   'remote.screen': one,
   'remote.input': terminalInput,
   'sessions.answer': v.pipe(
