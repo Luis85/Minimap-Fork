@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 29.12.2026, 12:50 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
+**Gelesen bis:** 29.12.2026, 12:53 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
 
 ## Meldungen
 
@@ -155,8 +155,8 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-145 | 29.12.2026 | Bug | Geteilte Ansicht schrumpft beim Schreiben, Knopf zum Entfernen abgeschnitten | stört | remote-control/383 | übergeben (angenommen: noch in #372) |
 | FB-146 | 29.12.2026 | Verbesserung | Tipp auf die geteilte Ansicht zeigt, welche Daten mitgehen | stört | remote-control/384 | übergeben (angenommen: nach #372 mit 351 und 353, vor 0.1.0) |
 | FB-147 | 29.12.2026 | Bug | Am Server lässt sich keine Session archivieren; App und Server dürfen nicht auseinandergehen | stört | remote-control/369 (Dublette, gebaut) | erledigt (vom Nutzer am 29.12.2026 bestätigt: „archivieren klappt“) |
-| FB-148 | 29.12.2026 | Bug | Koppeln: Die Codefelder springen bei jeder Eingabe | stört | remote-control/435 | übergeben |
-| FB-149 | 29.12.2026 | Bug | Koppeln: Ein kopierter Code lässt sich nicht einfügen | stört | remote-control/435 | übergeben |
+| FB-148 | 29.12.2026 | Bug | Koppeln: Die Codefelder springen bei jeder Eingabe | stört | remote-control/435 | übergeben (angenommen: in #372, Probe am iPhone nach dem Einspielen) |
+| FB-149 | 29.12.2026 | Bug | Koppeln: Ein kopierter Code lässt sich nicht einfügen | stört | remote-control/435 | übergeben (angenommen: in #372, Probe am iPhone nach dem Einspielen) |
 
 ## Retro 27.12.2026
 
@@ -175,7 +175,6 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-148 und FB-149:** Beides hängt an den sechs einzelnen Feldern beim Koppeln, darum ein Ticket. Es sind Fehler, die der Nutzer in #372 sieht. Vorschlag: noch dort, mit einem einzigen Feld statt sechs; vorher eine kurze Probe am iPhone. Koppeln ist der erste Eindruck für neue Nutzer. Passt das?
 - **Abnahme des Backlogs, 28.12.2026:** Der Nutzer schreibt: „Ansonsten passt das Backlog erstmal“. Einzelne Kriterien, das Ziehen am iPhone oder die Knöpfe aus 342 hat er nicht genannt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.

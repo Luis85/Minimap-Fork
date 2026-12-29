@@ -8,7 +8,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **`main` ist in #372:** `35b84924aa` = `c2d9553dcd` + `main` `49db8b49ac`, danach `1466e4c563`, nur ein berichtigter Verweis in Ticket 382. **Rückfallpunkt wird `1466e4c563`, sobald „CI grün“ steht.** Bisher fehlt nur ESLint: Der Job hing 15 Minuten beim Holen des Repositorys und wird neu gestartet.
 
-**Zwei rote Prüfungen, die nicht zu „CI grün“ zählen:** „Plattform (windows)“ lief in ihre Zeitgrenze von 10 Minuten, wie schon früher. „Probe Entfernen (design-studio)“ scheitert an `main`: Der Clickdummy `.scratch/studio-methoden/prototype/deliverables/` benutzt eine Komponente des Design Studios. Das gehört nicht nach #372, bitte dort weitergeben.
+**Zwei rote Prüfungen, die nicht zu „CI grün“ zählen:** „Plattform (windows)“ lief in ihre Zeitgrenze von 10 Minuten; beide roten Jobs starten neu. Kein Test hing, bis zur letzten Sekunde wurden Dateien fertig. Auf `c2d9553dcd` brauchten dieselben Tests schon 8,7 Minuten. Am längsten dauert `factory-command.platform.test.ts` (Werkzeug der Agent-Factory, aus `main`): 7,0 Minuten auf `c2d9553dcd`, jetzt 8,2. Mein Vorschlag: diese Datei in drei teilen, dann laufen die Teile nebeneinander; als kleiner eigener PR gegen `main`, nicht in #372. „Probe Entfernen (design-studio)“ scheitert an `main`: Der Clickdummy `.scratch/studio-methoden/prototype/deliverables/` benutzt eine Komponente des Design Studios. Das gehört nicht nach #372, bitte dort weitergeben.
 
 **375:** Die unabhängige Nachprüfung endete ohne offenen Fund, die Probe an einer Kopie des echten Bestands stimmt (27 Chats, 1242 Runden, 32.752 Einträge, auch auf dem Rückweg). Örtliche Prüfungen grün, breitere Tests laufen. Push nach 373 mit 383.
 
