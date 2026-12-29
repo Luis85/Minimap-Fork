@@ -21,6 +21,7 @@ import { readChats } from '../../src/main/adapters/app-data/chat-reading.ts'
 import { readStand, writeStand, type Stand } from '../../src/main/adapters/app-data/chat-stand.ts'
 import { idOf, type ReadChat } from '../../src/main/adapters/app-data/chat-text.ts'
 import { readJsonFileChecked, replaceWith, writeJsonFile } from '../../src/main/adapters/app-data/json-file.ts'
+import { dropOldChats } from '../../src/main/adapters/app-data/old-chats.ts'
 import { readOldChats, type OldChat } from '../../src/main/adapters/app-data/old-history.ts'
 import { isReadBy, readersOf } from './older-readers.ts'
 
@@ -247,19 +248,36 @@ function isForBeta9(folder: string, copy: string, source: string): boolean {
   const { version: _version, ...content } = (value ?? {}) as { entries?: unknown; version?: unknown }
   return Array.isArray(content.entries) && isReadBy('Beta 9', { ...content, entries: content.entries }, source)
 }
+const copiesIn = (folder: string): string[] =>
+  readdirSync(folder)
+    .filter((name) => name.startsWith(`${WHOLE}${COPY}`))
+    .toSorted()
+
+/**
+ * Nimmt, was in der neuen Fassung gelöscht wurde, auch aus den Kopien aller Rückwege: Umbenannt zeigte eine ältere App es
+ * sonst wieder. Zurück kommen die Kopien, bei denen das nicht gelang.
+ */
+function uncleaned(folder: string, gone: readonly string[]): string[] {
+  if (!gone.length) return []
+  return copiesIn(folder).filter((name) => {
+    const files = { whole: join(folder, name), tail: join(folder, TAIL + name.slice(WHOLE.length)) }
+    const isClean = dropOldChats({ files, ids: [...gone], retryBusy })
+    for (const file of Object.values(files)) if (existsSync(file)) chmodSync(file, 0o600)
+    return !isClean
+  })
+}
+
 /**
  * Beta 9 liest den Bestand von vor dem Umzug, nicht das Ergebnis. Nach mehreren Rückwegen ist es die älteste Kopie, die
  * sie versteht: Die jüngeren enthalten schon, was ein Rückweg hineinschrieb.
  */
 function wayToBeta9(folder: string, source: string): string[] {
-  const copies = readdirSync(folder).filter((name) => name.startsWith(`${WHOLE}${COPY}`))
-  const copy = copies.toSorted().find((name) => isForBeta9(folder, name, source))
+  const copy = copiesIn(folder).find((name) => isForBeta9(folder, name, source))
   if (!copy) return []
   return [
     'Zurück zu Beta 9: Minimap beenden und den vorigen Bestand wieder an seinen Platz legen:',
     `  ${copy} umbenennen in ${WHOLE}`,
-    'Darin fehlt, was seit dem Umzug dazukam; was seitdem gelöscht wurde, steht wieder da. Bei diesen Chats vor der',
-    'nächsten Nachricht den Zugriff prüfen: Es kann der des letzten Laufs sein statt des zuletzt gewählten.'
+    'Darin fehlt, was seit dem Umzug dazukam.'
   ]
 }
 
@@ -278,9 +296,14 @@ function writeBack(
   // Startet Minimap währenddessen, gehört der Stand ihm: Den schreibt der Befehl dann nicht mehr.
   if (isInUse(folder)) return { failed: startedMeanwhile(restore(folder, suffix), suffix) }
   if (!back || !isNoted(both, back)) return undefined
+  const left = uncleaned(folder, both.stand.gone)
   const lines = [
     `Zurückgeschrieben und verglichen: ${WHOLE}.`,
-    `Was vorher dastand, liegt in ${folder} und endet auf ${suffix}; darin können auch gelöschte Chats stehen.`,
+    `Was vorher dastand, liegt in ${folder} und endet auf ${suffix}, ohne die in Minimap gelöschten Chats.`,
+    ...left.flatMap((name) => [
+      `Nicht bereinigt, darin können gelöschte Chats stehen: ${name}`,
+      'Bei ihnen vor der nächsten Nachricht den Zugriff prüfen: Es kann der des letzten Laufs sein.'
+    ]),
     ...wayToBeta9(folder, source)
   ]
   return { value: lines.join('\n') }
