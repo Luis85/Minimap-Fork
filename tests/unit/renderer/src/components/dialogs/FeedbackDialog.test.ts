@@ -1,0 +1,209 @@
+/** Rückfragen, Tastatur und Zustimmung zur öffentlichen Rückmeldung im echten Dialog (release/08). */
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, expect, it } from 'vitest'
+import { nextTick } from 'vue'
+import FeedbackDialog from '@src/renderer/src/components/dialogs/FeedbackDialog.vue'
+import { setLanguage } from '@src/renderer/src/composables/use-i18n'
+import { useShownSurfacesStore } from '@src/renderer/src/composables/use-shown-surface'
+import { summaryOf } from '@src/renderer/src/frame/feedback'
+import { contract } from '@src/shared/contract'
+import { refOf, type FeedbackDraft } from '@src/shared/feedback'
+import { feedback as de } from '@src/shared/i18n/de/feedback'
+import { feedback as en } from '@src/shared/i18n/en/feedback'
+import { deferred } from '@tests/support/deferred'
+import { fakeApi } from '@tests/unit/api-module'
+import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
+import { draft, issue, preview, published, unclear } from '../../stores/feedback.testutil'
+
+afterEach(unmountLeftovers)
+
+async function openDialog(...rows: FeedbackDraft[]) {
+  const api = fakeApi()
+  api.answer(contract.feedback.open, () => ({
+    value: { registration: 7, version: '1.2.3', drafts: rows.map(summaryOf) }
+  }))
+  api.answer(contract.feedback.close, () => true)
+  api.answer(contract.feedback.read, ({ id }) => {
+    const row = rows.find((item) => item.id === id)
+    return row ? { value: row } : { reason: 'feedback-missing' }
+  })
+  const { wrapper, pinia } = mountWithApp(FeedbackDialog, { api, attach: true })
+  await flushPromises()
+
+  const title = () => wrapper.get<HTMLInputElement>('input[type="text"]')
+  const description = () => wrapper.get<HTMLTextAreaElement>('textarea[required]')
+  const entry = (row: FeedbackDraft) => wrapper.findAll('button').find((item) => item.text().includes(row.fields.title))
+  const button = (label: string) =>
+    wrapper.findAll('button').find((item) => item.text() === label || item.attributes('aria-label') === label)!
+  async function click(label: string) {
+    const action = button(label).element
+    action.focus()
+    action.click()
+    await flushPromises()
+  }
+  async function select(row: FeedbackDraft) {
+    await entry(row)!.trigger('click')
+    await flushPromises()
+  }
+  return { wrapper, api, pinia, title, description, button, click, entry, select }
+}
+
+it('fokussiert den Titel und erklärt die gesperrte Vorschau in beiden Sprachen', async () => {
+  const { wrapper, title, button, api } = await openDialog()
+  expect(document.activeElement).toBe(title().element)
+  expect(wrapper.text()).toContain(de.heading)
+  expect(wrapper.text()).toContain(de.incomplete)
+  expect(button(de.preview).element.disabled).toBe(true)
+
+  setLanguage('en')
+  await nextTick()
+  expect(wrapper.text()).toContain(en.heading)
+  expect(wrapper.text()).toContain(en.incomplete)
+  expect(button(en.preview).element.disabled).toBe(true)
+  expect(button(en.close).attributes('aria-label')).toBe(en.close)
+  expect(api.feedback.preview).not.toHaveBeenCalled()
+})
+
+it('meldet den sichtbaren Dialog bis zum Aushängen für den Schutz vor Bildschirmaufnahmen', async () => {
+  const { wrapper, pinia } = await openDialog(draft)
+  const { surfaces } = useShownSurfacesStore(pinia)
+  expect([...surfaces.values()].some((surface) => 'root' in surface && surface.root === undefined)).toBe(true)
+  wrapper.unmount()
+  expect(surfaces.size).toBe(0)
+})
+
+it('öffnet die gewählte Rückmeldung aus der Liste und lässt bei „Neu“ beide Entwürfe bestehen', async () => {
+  const other = {
+    ...draft,
+    id: '60af04b7-610f-4efb-9500-df23925bc3ad',
+    updatedAt: Date.UTC(2026, 8, 21),
+    fields: { ...draft.fields, title: 'Langsamer Start', description: 'Erst nach dem zweiten Klick.' }
+  }
+  const { title, description, entry, select, click, api } = await openDialog(draft, other)
+  expect(entry(other)!.text()).toContain('2026')
+  expect(entry(other)!.text()).toContain(de.draft)
+  await select(other)
+  expect(description().element.value).toBe(other.fields.description)
+  await select(draft)
+  expect(title().element.value).toBe(draft.fields.title)
+  expect(description().element.value).toBe(draft.fields.description)
+  await click(de.create)
+  expect(title().element.value).toBe('')
+  expect(description().element.value).toBe('')
+  expect(entry(other)).toBeDefined()
+  expect(entry(draft)).toBeDefined()
+  expect(api.feedback.save).not.toHaveBeenCalled()
+})
+
+it('stellt den Fokus nach Abbruch zurück und löscht erst nach ausdrücklicher Bestätigung', async () => {
+  const { wrapper, api, select, button, click, entry, title } = await openDialog(draft)
+  api.answer(contract.feedback.remove, () => ({ value: true }))
+  await select(draft)
+  await click(de.remove)
+  expect(wrapper.text()).toContain(de.confirmRemove)
+  expect(document.activeElement).toBe(button(de.cancel).element)
+  await click(de.cancel)
+  expect(document.activeElement).toBe(button(de.remove).element)
+  expect(title().element.value).toBe(draft.fields.title)
+  await click(de.remove)
+  expect(api.feedback.remove).not.toHaveBeenCalled()
+  await click(de.removeQuestion)
+  expect(api.feedback.remove).toHaveBeenCalledExactlyOnceWith({ registration: 7, ref: refOf(draft) })
+  expect(entry(draft)).toBeUndefined()
+  expect(title().element.value).toBe('')
+})
+
+it('wartet beim Schließen auf die Bestätigung der letzten Eingabe', async () => {
+  const { api, title, click, wrapper } = await openDialog()
+  const saving = deferred<void>()
+  api.answer(contract.feedback.save, async ({ edit }) => {
+    await saving.promise
+    return { value: { ...draft, fields: edit.fields } }
+  })
+  await title().setValue('Noch in Arbeit')
+  await click(de.close)
+  expect(api.feedback.save).toHaveBeenCalledOnce()
+  expect(api.feedback.close).not.toHaveBeenCalled()
+  expect(wrapper.emitted('close')).toBeUndefined()
+  saving.resolve()
+  await flushPromises()
+  expect(api.feedback.close).toHaveBeenCalledExactlyOnceWith({ registration: 7 })
+  expect(wrapper.emitted('close')).toHaveLength(1)
+})
+
+it('fragt nach einem Speicherfehler bei Esc nach und behält die Eingabe bis zum Verwerfen', async () => {
+  const { wrapper, api, description, click, select } = await openDialog(draft)
+  api.answer(contract.feedback.save, () => ({ reason: 'feedback-storage' }))
+  await select(draft)
+  const text = 'Nur im Fenster vorhanden\nNoch nicht gesichert.'
+  await description().setValue(text)
+  await flushPromises()
+  expect(wrapper.text()).toContain(de.errors['feedback-storage'])
+  await wrapper.get('dialog').trigger('cancel')
+  await flushPromises()
+  expect(wrapper.text()).toContain(de.discardQuestion)
+  await click(de.cancel)
+  expect(description().element.value).toBe(text)
+  expect(wrapper.emitted('close')).toBeUndefined()
+  expect(api.feedback.close).not.toHaveBeenCalled()
+  await click(de.close)
+  await click(de.discard)
+  expect(api.feedback.close).toHaveBeenCalledExactlyOnceWith({ registration: 7 })
+  expect(wrapper.emitted('close')).toHaveLength(1)
+  expect(api.feedback.remove).not.toHaveBeenCalled()
+})
+
+it('zeigt den genauen Wortlaut samt Konto und Ziel und bestätigt nur diese Vorschau einmal', async () => {
+  const { wrapper, api, click, select, button, entry } = await openDialog(draft)
+  // Abweichend vom lokalen Entwurf, damit ein erneutes Zusammensetzen im Fenster auffällt.
+  const post = {
+    ...preview.post,
+    title: 'Größe für „@name“ & <Fenster>',
+    body: '## Problem\n\nÖffne "Ansicht" & <Liste>.\n  Zweite Zeile für @name.\n'
+  }
+  api.answer(contract.feedback.preview, () => ({ ok: true, value: { token: preview.token, post } }))
+  api.answer(contract.feedback.publish, () => ({
+    ok: true,
+    value: { draft: { ...published, status: { kind: 'published', post, issue } } }
+  }))
+  await select(draft)
+  expect(wrapper.text()).not.toContain(de.publish)
+  await click(de.preview)
+  expect(wrapper.text()).toContain(de.publicNote)
+  expect(wrapper.text()).toContain('MichaelKayos/Minimap')
+  expect(wrapper.text()).toContain('@' + post.author.login)
+  expect(wrapper.findAll('h1,h2,h3,h4,h5,h6').map((item) => item.element.textContent)).toContain(post.title)
+  expect(wrapper.findAll('*').some((item) => item.element.textContent === post.body && item.isVisible())).toBe(true)
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+  const send = button(de.publish).element
+  send.click()
+  send.click()
+  await flushPromises()
+  expect(api.feedback.publish).toHaveBeenCalledExactlyOnceWith({ ...refOf(draft), token: preview.token })
+  expect(wrapper.get('a[href="' + issue.url + '"]').text()).toContain('#42')
+  expect(entry(draft)!.text()).toContain(de.published)
+  expect(wrapper.text()).not.toContain(de.publish)
+})
+
+it('erlaubt bei unklarem Versand Kopieren und gibt erst nach erfolgloser Suche die Vorschau wieder frei', async () => {
+  const { api, wrapper, click, entry, select, button } = await openDialog(unclear)
+  api.answer(contract.clipboard.writeText, () => ({ ok: true }))
+  api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: { ...draft, revision: 3 } } }))
+  expect(entry(unclear)!.text()).toContain(de.unclear)
+  await select(unclear)
+  expect(wrapper.text()).toContain(de.unknown)
+  const ready = wrapper.findAll('button').filter((item) => !item.element.disabled)
+  expect(ready.map((item) => item.text())).not.toContain(de.preview)
+  expect(wrapper.text()).not.toContain(de.publish)
+  await click(de.copy)
+  expect(api.clipboard.writeText).toHaveBeenCalledExactlyOnceWith(preview.post.title + '\n\n' + preview.post.body)
+  expect(wrapper.text()).toContain(de.copied)
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  await click(de.check)
+  expect(api.feedback.reconcile).toHaveBeenCalledExactlyOnceWith(refOf(unclear))
+  expect(wrapper.text()).toContain(de.notFound)
+  expect(button(de.preview).element.disabled).toBe(false)
+  expect(wrapper.text()).not.toContain(de.publish)
+  expect(api.feedback.preview).not.toHaveBeenCalled()
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
