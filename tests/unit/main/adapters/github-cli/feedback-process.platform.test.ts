@@ -1,5 +1,5 @@
 /** Echte Kindprozesse ohne Installation von gh, ohne Anmeldung und ohne Netz. */
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -63,6 +63,17 @@ it('schickt exakt Titel und Beschreibung nur als JSON auf stdin an das feste Zie
       isolated: true
     }
   ])
+})
+
+it('findet nach verloren gegangener Antwort auch im App-Testprofil genau ein Issue', async () => {
+  const stub = join(import.meta.dirname, '../../../../fakes/feedback-e2e.mjs')
+  const open = () => createFeedbackGitHub(() => ({ file: process.execPath, before: [stub, folder] }))
+  writeFileSync(join(folder, 'mode'), 'lost')
+  expect(await open().create(post)).toEqual({ reason: 'unclear' })
+  expect(await open().find(post)).toEqual({ value: { number: 42, url } })
+  const sent = readFileSync(join(folder, 'issues.jsonl'), 'utf8').trimEnd().split('\n')
+  expect(sent).toHaveLength(1)
+  expect(JSON.parse(sent[0]!)).toEqual({ ...saved, user: author, title: post.title, body: post.body })
 })
 
 it('liest für die Suche das Konto neu und verwendet ausschließlich GET', async () => {
