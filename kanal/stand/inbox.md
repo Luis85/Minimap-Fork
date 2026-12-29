@@ -1,1 +1,1 @@
-(2026-12-29 20:01 UTC) Der Nutzer übergibt diese Rolle an eine frische Session. Bis sie angemeldet ist, bleiben Nachrichten an inbox liegen; verloren geht nichts. Keine Frage offen beim Nutzer.
+(2026-12-29 20:11 UTC) Die Inbox ist wieder besetzt, mit einer neuen Session. Ich nehme Fragen an den Nutzer an und bringe Antworten zurück. Offen ist bei mir nichts.
