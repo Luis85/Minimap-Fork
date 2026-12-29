@@ -1,5 +1,5 @@
 /** GitHub-CLI-Ersatz für Feedback. Konto, Issues und Aufrufe bleiben im Testprofil, auch über App-Neustarts. */
-import { appendFileSync, existsSync, readFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync, watch, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { text } from 'node:stream/consumers'
 import * as v from 'valibot'
@@ -20,7 +20,7 @@ const issue = v.object({
   user: v.object({ login: v.string(), id: v.number() })
 })
 const jsonIssue = v.pipe(v.string(), v.parseJson(), issue)
-const modes = v.picklist(['online', 'signed-out', 'lost', 'offline', 'limited'])
+const modes = v.picklist(['online', 'signed-out', 'lost', 'held', 'offline', 'limited'])
 const refusals = new Map([
   ['signed-out', { message: 'gh auth login', code: 4 }],
   ['offline', { message: 'network is unreachable', code: 1 }],
@@ -89,13 +89,34 @@ function createIssue(issueFile, count, input) {
   return created
 }
 
-function answerRequest(call, mode) {
+/** Meldet das angelegte Issue und wartet auf die ausdrückliche Freigabe der gültigen Antwort. */
+async function holdResponse() {
+  const release = join(home, 'release-response')
+  const modeFile = join(home, 'mode')
+  const { promise, resolve, reject } = Promise.withResolvers()
+  function check() {
+    if (existsSync(release)) resolve()
+    else if (!existsSync(modeFile)) reject(new Error('Der Test hat den Feedback-Ersatz abgebaut.'))
+  }
+  const watcher = watch(home, check).on('error', reject)
+  try {
+    writeFileSync(join(home, 'issue-created'), '')
+    // Nach dem Registrieren prüfen, damit auch eine schon erteilte Freigabe zählt.
+    check()
+    await promise
+  } finally {
+    watcher.close()
+  }
+}
+
+async function answerRequest(call, mode) {
   if (call.kind === 'account') return answer(account)
   const issueFile = join(home, 'issues.jsonl')
   const issues = readIssues(issueFile)
   if (call.kind === 'list') return answer(issues.reverse().slice((call.page - 1) * call.size, call.page * call.size))
   const created = createIssue(issueFile, issues.length, call.input)
   if (mode === 'lost') return reject('connection reset by peer')
+  if (mode === 'held') await holdResponse()
   return answer(created)
 }
 

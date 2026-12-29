@@ -263,3 +263,11 @@ Datei: `feedback-schuetzen.e2e.mjs` (release/08)
 5. Auf „Vorschau“ klicken → öffentliches Ziel und Konto, genau eine Kontoabfrage beim Ersatz.
 6. Nach der Antwort an derselben Stelle erneut klicken → weiterhin Entwurf, kein Versand ausgelöst.
 7. Schließen und den Entwurf erneut öffnen → Eingaben wieder da, auch im Profil weiterhin Entwurf und kein POST.
+
+### Journey (Abzweig): Im kleinen Fenster bleibt der Issue-Link nach Esc während des Versands erhalten
+
+1. Im Fenster mit 640 × 420 Pixeln eine lange Rückmeldung schreiben → im Profil gespeichert.
+2. Vorschau öffnen → Warnung, Konto und der ganze Veröffentlichungsknopf sind ohne Scrollen zu sehen.
+3. Einmal veröffentlichen → der nachgebildete GitHub-Dienst legt ein Issue an und hält die gültige Antwort zurück.
+4. Esc drücken → der Dialog ist geschlossen, der Link wird im Profil noch nicht als bestätigt geführt.
+5. Nach Freigabe der Antwort die Rückmeldung erneut öffnen → der Link steht im Profil und im Dialog, weiterhin genau ein POST.
