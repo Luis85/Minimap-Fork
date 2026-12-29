@@ -28,10 +28,20 @@ const shown = ({ session: _session, ...question }: AgentQuestion): RemoteQuestio
 export function questionsForDevice({ source, events, targetOf, current }: QuestionParts) {
   /** Die Chats, die hier einmal eine offene Frage hatten: Sie verschwinden nicht mit der Antwort. */
   const asked = new Set<string>()
+  /**
+   * Fragen ergänzen die Chats, sie tragen sie nicht: Startet die Erweiterung nicht, wirft ihr Stellvertreter sofort, auch
+   * vor dem ersten Versprechen. Dann fehlen nur die Fragen, Übersicht und Chat stehen trotzdem da.
+   */
+  async function unlessBroken<T>(ask: (from: AgentQuestions) => Promise<T>): Promise<T | undefined> {
+    try {
+      const from = source()
+      return from && (await ask(from))
+    } catch {
+      return undefined
+    }
+  }
   const listed = async (root: AbsolutePath) => {
-    const answer = await source()
-      ?.list({ root })
-      .catch(() => undefined)
+    const answer = await unlessBroken((from) => from.list({ root }))
     return answer && current() ? answer.value : []
   }
 
@@ -69,11 +79,7 @@ export function questionsForDevice({ source, events, targetOf, current }: Questi
         .sort((one, other) => other.askedAt - one.askedAt)
         .slice(0, PAST)
       const read = await Promise.all(
-        [...open, ...past].map(({ id }) =>
-          source()
-            ?.read({ root, id })
-            .catch(() => undefined)
-        )
+        [...open, ...past].map(({ id }) => unlessBroken((from) => from.read({ root, id })))
       )
       return current() ? read.flatMap((one) => (one && 'value' in one ? [shown(one.value)] : [])) : []
     },

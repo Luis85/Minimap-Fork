@@ -32,9 +32,16 @@ async function asked(place: 'App' | 'Server' = 'App') {
     { now, newId: () => interactionIdFrom(`frage-${++created}`)!, newEventId: () => eventIdFrom(`e-${++events}`)! },
     memoryInteractionStore(now).store
   )
-  const state = { isOn: true }
+  const state = { isOn: true, broken: false }
+  const broken = () => {
+    throw new Error('Erweiterung interactions läuft nicht')
+  }
   const agentQuestions: RemoteSources['agentQuestions'] = () =>
-    state.isOn ? agentQuestionsOf(controller, now) : undefined
+    state.broken
+      ? { list: broken, read: broken, answer: broken }
+      : state.isOn
+        ? agentQuestionsOf(controller, now)
+        : undefined
   const parts = await shared({ mode: 'complete', sources: { agentQuestions } })
   if (place === 'Server') {
     parts.windows.splice(0)
@@ -109,4 +116,13 @@ it('ist die Erweiterung aus, gibt es am Handy keine Fragen', async () => {
   expect(await row()).not.toHaveProperty('asks')
   expect(await view()).not.toHaveProperty('questions')
   expect(await answer()).toEqual({ reason: 'gone' })
+})
+
+it('startet die Erweiterung nicht, fehlen nur die Fragen: Übersicht und Chat stehen trotzdem da', async () => {
+  const { state, row, view, answer } = await asked()
+  state.broken = true
+  expect(await row()).not.toHaveProperty('asks')
+  expect(await view()).toBeDefined()
+  expect(await view()).not.toHaveProperty('questions')
+  expect(await answer()).toEqual({ reason: 'uncertain' })
 })
