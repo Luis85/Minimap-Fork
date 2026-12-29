@@ -179,10 +179,12 @@ describe.each(UNREAD)('unlesbare Zeile: %s', (_name, raw) => {
 
   it('geht mit der gelöschten Session, danach ist die Kennung frei', async () => {
     const { book, open, rows } = setup({ [place.environment]: [line('a'), raw] })
-    book.forget(sid('a'))
-    book.forget(id)
-    await settle()
+    expect(book.forget(id)).toBe(true)
+    // Sofort, nicht erst mit der nächsten Sicherung: Danach gilt sie als aufgeräumt.
     expect(rows()).toEqual([line('a')])
+    expect(book.forget(sid('a'))).toBe(true)
+    await settle()
+    expect(rows()).toEqual([])
     expect(createSessionOwnership(book).reserve(id, 'native')).toBeDefined()
     expect(open().get(id)).toBeUndefined()
   })

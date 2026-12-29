@@ -23,7 +23,7 @@ export function chatRemains({ remains, register, providerFor }: Around): RestOfC
     const ids = new Set(chats.keys())
     const steps: readonly SessionRemains[] = [
       ...remains,
-      { name: 'session-register', clear: () => [...ids].every((id) => register?.forget(id) ?? true) },
+      { name: 'session-register', clear: () => [...ids].map((id) => register?.forget(id) ?? true).every(Boolean) },
       {
         name: 'provider',
         clear: async () =>

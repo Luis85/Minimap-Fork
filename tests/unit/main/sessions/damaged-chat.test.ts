@@ -4,10 +4,8 @@
  */
 import { afterEach, expect, it, vi } from 'vitest'
 import { absolutePath, type SessionId } from '@src/shared/brands'
-import { automationStore } from '@src/main/adapters/app-data/automation-store'
 import { chatName, wholeName } from '@src/main/adapters/app-data/chat-text'
-import { jsonHeldMessages } from '@src/main/adapters/app-data/held-messages'
-import { forgetMessages } from '@src/main/device-sessions'
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { createNativeAutomations } from '@src/main/sessions/native-automations'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
@@ -21,23 +19,26 @@ afterEach(() => {
   for (const stop of stops.splice(0)) stop()
 })
 
+const settled = () => new Promise((resolve) => setTimeout(resolve, 20))
+
 /** Ein Start der App über demselben Bestand. */
 function started(data: ReturnType<typeof memoryAppData>['appData']) {
+  const { heldMessages, automations: store, sessionRemains } = jsonProfile(data, { error: vi.fn() }, 'posix')
   const sessions = testNativeSessions(
     memoryHistory(data),
     fakeNativeProvider('complete', 'claude'),
     fakeNativeFolders(),
     undefined,
-    () => true
+    () => true,
+    undefined,
+    undefined,
+    { remains: sessionRemains }
   )
-  const heldMessages = jsonHeldMessages(data)
-  const store = automationStore(data)
   const jobs = createNativeAutomations({
     ...{ sessions, store, notify: vi.fn(), active: () => true },
     ready: async () => ({ value: { items: [], partial: false } })
   })
-  const messages = forgetMessages(sessions, { heldMessages })
-  stops.push(jobs.dispose, messages.dispose, sessions.dispose)
+  stops.push(jobs.dispose, sessions.dispose)
   const left = () => {
     const rows = store.read()
     return { messages: heldMessages.sessions(), jobs: 'value' in rows ? rows.value.length : rows.reason }
@@ -81,10 +82,10 @@ it.each(['beschädigt', 'verschwunden'])(
     else files.remove(name)
     const next = started(data)
     expect(next.sessions.find(root, first)).toEqual({ reason: 'corrupt' })
-    expect(next.sessions.exists(first)).toBe(true)
+    expect(next.sessions.isDeleted(first)).toBe(false)
     expect(next.sessions.holds(first)).toBe(true)
-    // Beides räumt sonst auf, sobald sich an irgendeinem Chat etwas ändert oder die Zeit kommt.
     expect(next.sessions.deleteHistory(root, second)).toEqual({ value: true })
+    await settled()
     await next.jobs.tick()
     expect(next.left()).toEqual({ messages: [first], jobs: 1 })
   }
@@ -93,30 +94,27 @@ it.each(['beschädigt', 'verschwunden'])(
 it('wer den Chat löscht, nimmt beides mit', async () => {
   const { app, first, left } = await twoChats().then((all) => ({ ...all, left: all.app.left }))
   expect(app.sessions.deleteHistory(root, first)).toEqual({ value: true })
-  expect(app.sessions.exists(first)).toBe(false)
+  expect(app.sessions.isDeleted(first)).toBe(true)
   expect(app.sessions.holds(first)).toBe(false)
-  await app.jobs.tick()
+  await settled()
   expect(left()).toEqual({ messages: [], jobs: 0 })
 })
 
 it('endet Minimap gleich nach dem Löschen, geht der Rest beim nächsten Start', async () => {
   const { data, app, first } = await twoChats()
   expect(app.sessions.deleteHistory(root, first)).toEqual({ value: true })
-  // Bis dahin ist auch vom Chat selbst alles aufgeräumt.
-  await new Promise((resolve) => setTimeout(resolve, 5))
   const next = started(data)
-  expect(next.sessions.exists(first)).toBe(false)
-  await next.jobs.tick()
+  expect(next.sessions.isDeleted(first)).toBe(true)
+  await settled()
   expect(next.left()).toEqual({ messages: [], jobs: 0 })
 })
 
-it('kennt einen Chat auch im Archiv und in einem anderen Projekt; Unlesbares gilt als vorhanden', async () => {
+it('gelöscht ist nur, was jemand löschte: nicht das Archiv, nichts Fremdes, nichts Unlesbares', async () => {
   const { app, first, data } = await twoChats()
   expect(app.sessions.archive(root, first)).toEqual({ value: true })
-  // Eine Session, die Minimap nie als Chat hatte: Niemand löschte sie, aber sie liegt auch nicht hier.
-  expect([app.sessions.exists('fremd'), app.sessions.holds('fremd')]).toEqual([true, false])
-  expect(app.sessions.exists(first)).toBe(true)
+  expect([app.sessions.isDeleted('fremd'), app.sessions.holds('fremd')]).toEqual([false, false])
+  expect(app.sessions.isDeleted(first)).toBe(false)
   expect(app.sessions.find(absolutePath('/anders'), first)).toEqual({ reason: 'missing' })
   memoryChatFiles(data).write('stand.json', '{"format":2}')
-  expect(started(data).sessions.exists(first)).toBe(true)
+  expect(started(data).sessions.isDeleted(first)).toBe(false)
 })

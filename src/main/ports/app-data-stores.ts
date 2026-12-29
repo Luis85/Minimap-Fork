@@ -34,6 +34,9 @@ type ChatRule = 'none' | 'key' | 'rows' | { by: string } | { stays: string }
 
 const RECORD = { stays: 'belegt Arbeit, die auch ohne ihren Chat gilt, und geht mit ihr' } as const
 const ORIGIN = { stays: 'begrenzte Liste; sagt, woher andere Sessions kommen, und löst nichts aus' } as const
+const VIEW = {
+  stays: 'eine Ansicht des Nutzers; an der Stelle des Chats steht dann, dass es ihn nicht mehr gibt'
+} as const
 const TERMINAL = { stays: 'nur Sessions im Terminal; endet mit ihnen' } as const
 const WITH_CHAT = { by: 'der Speicher der Chats, mit dem alten Bestand' } as const
 
@@ -82,9 +85,9 @@ const FILES = {
   boardSessions: { grows: 'sessions', chat: 'rows' },
   prices: { grows: 'choices', chat: 'none' },
   machineLabel: { grows: 'choices', chat: 'none' },
-  layouts: { grows: 'folders', chat: 'none' },
-  rightSidebar: { grows: 'folders', chat: 'none' },
-  workspaceLibrary: { grows: 'folders', chat: 'none' },
+  layouts: { grows: 'folders', chat: VIEW },
+  rightSidebar: { grows: 'folders', chat: VIEW },
+  workspaceLibrary: { grows: 'folders', chat: VIEW },
   pullRequestWatch: { grows: 'folders', chat: 'none' },
   worktrees: { grows: 'folders', shared: true, chat: 'none' },
   worktreeSetup: { grows: 'folders', chat: 'none' },
