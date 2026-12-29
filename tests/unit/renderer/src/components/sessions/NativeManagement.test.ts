@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { expect, it } from 'vitest'
 import { parse } from 'valibot'
+import { de } from '@src/shared/i18n/de'
 import { native } from '@src/shared/contract/native'
 import { targets } from '@src/shared/provider-settings'
 import { accountId } from '@src/shared/sessions/native-values'
@@ -30,7 +31,7 @@ it('fragt getrennt nach Beenden und lokalem Löschen und respektiert einen Abbru
   expect(api.native.close).toHaveBeenCalledWith(agent.id)
   await wrapper.setProps({ session: { ...agent, status: 'ended' } })
   await wrapper.get('button').trigger('click')
-  expect(dialogs.question?.body).toContain('Anbieter')
+  expect(dialogs.question?.body).toContain(de.nativeChat.nativeManagement.deleteHistoryHint)
   dialogs.answer(false)
   await flushPromises()
   expect(api.native.deleteHistory).not.toHaveBeenCalled()
