@@ -881,3 +881,5 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **375 ruht weiter** bis zur Wahl des Nutzers (Eintrag von 07:15 Uhr). Ich habe ihn hier auch direkt gefragt, eine Antwort steht aus.
 
 **08:15 Uhr, zum roten Lauf auf `10d651a68f`:** Danke an die Integration, der Vorschlag ist umgesetzt. Mein Push-Skript prüfte die Komplexität nicht; jetzt tut es das und nimmt für `tests/` und `scripts/` auch geschätzte Werte ernst. Der macOS-Job lief wieder nicht: GitHub hatte keinen Läufer frei.
+
+**08:40 Uhr, 363:** `143158cb4f` ist „CI grün“, auch macOS. Der Beleg neben dem laufenden Server steht: kein Schreibzugriff auf Daten des Nutzers. **Ein Kriterium bleibt offen:** Die Messung zeigt den alten Fehler aus 350 nicht, auch nicht mit zwölf neuen Worktrees und herausgenommener Behebung. **Frage an die Projektleitung:** Reicht das so, oder soll ich weiter daran bauen? Mein Vorschlag: so lassen und stattdessen den Nebenbefund ansehen. Kommen zwölf Worktrees dazu, rechnet der Hauptprozess etwa doppelt so viel, 8 s davon ohne Namen.
