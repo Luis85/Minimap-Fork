@@ -7,6 +7,12 @@ import { packageFileName } from './ci-package.mjs'
 
 function checkVersion(version) {
   if (!isReleaseVersion(version)) throw new Error('Die Version muss SemVer ohne v und ohne Build-Metadaten sein.')
+  // GitHubProvider wählt den Kanal anhand des ersten SemVer-Vorabbezeichners.
+  const separator = version.indexOf('-')
+  if (separator < 0) return
+  const channel = version.slice(separator + 1).split('.', 1)[0]
+  if (channel !== 'alpha' && channel !== 'beta')
+    throw new Error('Der Updater unterstützt für Vorabversionen nur die Kanäle alpha und beta.')
 }
 
 /** Das Checkout enthält die ganze Geschichte, origin/main und die Tags. Die aufgerufenen Workflows prüfen HEAD. */
@@ -19,12 +25,15 @@ export function validateRelease(commit, version, git) {
     throw new Error('Der Commit liegt nicht in origin/main.')
   if (JSON.parse(git('show', sha + ':package.json')).version !== version)
     throw new Error('Die eingegebene Version stimmt nicht mit package.json am Commit überein.')
+  const lock = JSON.parse(git('show', sha + ':package-lock.json'))
+  if (lock?.version !== version || lock.packages?.['']?.version !== version)
+    throw new Error('Die Version muss in package-lock.json am Commit oben und im Wurzelpaket übereinstimmen.')
   if (git('tag', '--list', 'v' + version)) throw new Error(`Der Tag v${version} existiert bereits.`)
   const short = sha.slice(0, 7)
   return `kind=release
 version=${version}
 sha=${short}
-title=Minimap ${version} (${short})
+title=Minimap ${version}${version === '0.1.0' ? ' Early Access' : ''} (${short})
 prerelease=${version.includes('-')}
 `
 }

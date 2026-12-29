@@ -9,13 +9,20 @@ import { prepareRelease, validateRelease } from '../../../scripts/lib/release-ca
 const commit = 'abcdef0123456789abcdef0123456789abcdef01'
 const sha = commit.slice(0, 7)
 const repo = 'example/Minimap'
-const version = '1.0.0-rc.2'
+const version = '1.0.0-beta.2'
 
-function checkout({ head = commit, base = commit, manifest = version, tag = '' } = {}) {
+function checkout({
+  head = commit,
+  base = commit,
+  manifest = version,
+  lock = { version: manifest, packages: { '': { version: manifest } } },
+  tag = ''
+}: { head?: string; base?: string; manifest?: string; lock?: unknown; tag?: string } = {}) {
   const commands = new Map([
     ['rev-parse --verify HEAD', head],
     [`merge-base ${commit} refs/remotes/origin/main`, base],
     [`show ${commit}:package.json`, JSON.stringify({ version: manifest })],
+    [`show ${commit}:package-lock.json`, JSON.stringify(lock)],
     [`tag --list v${manifest}`, tag]
   ])
   return (...args: string[]) => {
@@ -34,6 +41,23 @@ describe('Eingaben für einen Release-Entwurf', () => {
     expect(validateRelease(commit, '1.0.0', checkout({ manifest: '1.0.0' }))).toContain('prerelease=false')
   })
 
+  it('kennzeichnet nur das erste volle Release 0.1.0 im Titel als Early Access', () => {
+    const title = (manifest: string) => validateRelease(commit, manifest, checkout({ manifest }))
+    expect(title('0.1.0')).toContain(`title=Minimap 0.1.0 Early Access (${sha})\nprerelease=false`)
+    expect(title('0.1.0-alpha.1')).not.toContain('Early Access')
+    expect(title('0.1.1')).not.toContain('Early Access')
+  })
+
+  it.each(['alpha', 'alpha.1', 'beta', 'beta.2.test-3'])('akzeptiert den Vorabkanal %s', (suffix) => {
+    const manifest = '1.0.0-' + suffix
+    expect(validateRelease(commit, manifest, checkout({ manifest }))).toContain('prerelease=true')
+  })
+
+  it.each(['rc.2', 'Beta.2', '0', 'beta-test', 'betamax', 'preview.alpha'])('verwirft den Vorabkanal %s', (suffix) => {
+    const manifest = '1.0.0-' + suffix
+    expect(() => validateRelease(commit, manifest, checkout({ manifest }))).toThrow(/alpha und beta/)
+  })
+
   it('verlangt denselben vollständigen Commit wie die aufgerufenen Workflows und seine Zugehörigkeit zu main', () => {
     expect(() => validateRelease(sha, version, checkout())).toThrow(/vollständigen/i)
     expect(() => validateRelease(commit, version, checkout({ head: '0'.repeat(40) }))).toThrow(/HEAD/)
@@ -46,6 +70,16 @@ describe('Eingaben für einen Release-Entwurf', () => {
       expect(() => validateRelease(commit, invalid, checkout())).toThrow(/SemVer/)
     }
   )
+
+  it.each([
+    { version: '0.1.0', packages: { '': { version } } },
+    { version, packages: { '': { version: '0.1.0' } } },
+    { version, packages: {} },
+    { version },
+    { packages: { '': { version } } }
+  ])('verlangt auch im Lockfile beide Versionsangaben am Commit (%j)', (lock) => {
+    expect(() => validateRelease(commit, version, checkout({ lock }))).toThrow(/package-lock\.json/)
+  })
 
   it('bricht bei einer anderen Paketversion oder einem vorhandenen Tag ab', () => {
     expect(() => validateRelease(commit, version, checkout({ manifest: '1.0.0' }))).toThrow(/package.json/)
@@ -111,6 +145,7 @@ describe('Dateien und Text des Entwurfs', () => {
     await expect(prepareRelease(folder, version, commit, repo)).rejects.toThrow(/SHA/)
     await expect(prepareRelease(folder, version, sha, 'example')).rejects.toThrow(/GITHUB_REPOSITORY/)
     await expect(prepareRelease(folder, '1.2', sha, repo)).rejects.toThrow(/SemVer/)
+    await expect(prepareRelease(folder, '1.0.0-rc.2', sha, repo)).rejects.toThrow(/alpha und beta/)
     expect(existsSync(sums)).toBe(false)
   })
 })
