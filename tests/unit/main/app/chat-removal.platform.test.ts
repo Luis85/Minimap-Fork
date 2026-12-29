@@ -3,7 +3,7 @@
  * echten Zusammenbau der App, dann löscht der Nutzer einen Chat. Danach steht seine Kennung nur noch in Dateien, für die
  * `ports/app-data-stores.ts` das ausdrücklich so festlegt. Ein neuer Bestand ohne Aufräumen macht diesen Test rot.
  */
-import { rmSync } from 'node:fs'
+import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
@@ -13,11 +13,10 @@ import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { readOldChats } from '@src/main/adapters/app-data/old-history'
 import type { AppParts } from '@src/main/app/app-parts'
 import { compose } from '@src/main/app/compose'
-import type { AppData } from '@src/main/ports/app-data'
+import { APP_FILES, type AppData } from '@src/main/ports/app-data'
 import type { PlatformId } from '@src/main/ports/host-platform'
 import type { NativeHistory } from '@src/main/ports/native-history'
 import type { SessionId } from '@src/shared/brands'
-import { APP_FILES } from '@src/main/ports/app-data'
 import { identityOf } from '@src/shared/remote/rows'
 import { chatFilesIn } from '../adapters/app-data/chat-files.testutil'
 import { fakeShell, parts, run, settle, useComposeFolder } from './compose-fakes'
@@ -151,6 +150,22 @@ describe('Ein gelöschter Chat', () => {
     expect(rows).not.toContain(GONE)
     expect(rows).toContain(KEPT)
     expect(JSON.stringify(valueOf(readOldChats(data())).map(({ entry }) => entry.conversation))).not.toContain(GONE)
+  })
+
+  it('liegt in Beständen einer Form: die Fassung, dazu nur Kennungen oder benannte Angaben', () => {
+    const contentOf = ({ version, ...content }: Record<string, unknown>) => ({ version, content })
+    const read = (file: string) => contentOf(JSON.parse(readFileSync(join(run.folder, file), 'utf8')))
+    for (const file of ['held-messages.json', 'chat-wakes.json', 'chat-links.json', 'board-sessions.json']) {
+      const { version, content } = read(file)
+      expect(version, file).toEqual(expect.any(Number))
+      // Nichts neben den Kennungen: Eine Angabe zur Datei gälte sonst als Eintrag eines Chats.
+      expect(Object.keys(content).toSorted(), file).toEqual(
+        file === 'board-sessions.json' ? [A] : [GONE, KEPT].toSorted()
+      )
+    }
+    const { version, content } = read('chat-list.json')
+    expect(version).toEqual(expect.any(Number))
+    expect(Object.keys(content).toSorted()).toEqual(['format', 'groups', 'order', 'sessions', 'since'])
   })
 
   it('behält beim Archivieren jeden Eintrag', async () => {
