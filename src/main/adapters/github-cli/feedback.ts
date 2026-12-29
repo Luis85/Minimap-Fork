@@ -1,7 +1,7 @@
 /** Rückmeldungen zu Minimap über das aktuell angemeldete Konto der GitHub-CLI (release/08). */
 import * as v from 'valibot'
 import { feedbackAccount, type FeedbackAccount } from '../../../shared/feedback'
-import type { FeedbackGitHub, FeedbackReply } from '../../ports/feedback-github'
+import type { FeedbackGitHub } from '../../ports/feedback-github'
 import type { GhProgram } from './command'
 import { findIssue, issueLink } from './feedback-issues'
 import { feedbackRequests } from './feedback-process'
@@ -16,26 +16,34 @@ function sameAccount(expected: FeedbackAccount, actual: FeedbackAccount) {
 /** Ein vorgegebenes Programm ersetzt die feste Suche nach gh vollständig. */
 export function createFeedbackGitHub(program?: GhProgram): FeedbackGitHub {
   const requests = feedbackRequests(program)
-  async function account(signal?: AbortSignal): Promise<FeedbackReply<FeedbackAccount>> {
-    const reply = await requests.read('user', signal)
+  async function account(include: boolean, signal?: AbortSignal) {
+    const reply = await requests.user(include, signal)
     if ('reason' in reply) return reply
     const parsed = v.safeParse(user, reply.value)
-    return parsed.success ? { value: parsed.output } : { reason: 'unavailable' }
+    if (!parsed.success) return { reason: 'unavailable' } as const
+    return { ...reply, value: parsed.output }
   }
   async function check(author: FeedbackAccount, operation: 'read' | 'write', signal?: AbortSignal) {
-    const fresh = await account(signal)
+    const fresh = await account(true, signal)
     if ('reason' in fresh) return fresh
     // Die ID bleibt bei einer Umbenennung stabil. Der Versand setzt auch den angezeigten Login voraus.
     if (fresh.value.id !== author.id || (operation === 'write' && fresh.value.login !== author.login))
       return { reason: 'account-changed' } as const
-    return
+    return { at: fresh.at }
   }
 
   return {
-    account,
-    async create(post, signal) {
-      const refused = await check(post.author, 'write', signal)
-      if (refused) return refused
+    account: (signal) => account(false, signal),
+    async create(post, record, signal) {
+      const checked = await check(post.author, 'write', signal)
+      if ('reason' in checked) return checked
+      if (signal?.aborted || checked.at === undefined) return { reason: 'unavailable' }
+      try {
+        if (record(checked.at) !== true) return { reason: 'unavailable' }
+      } catch {
+        return { reason: 'unavailable' }
+      }
+      // Auch ein Abbruch beim Speichern verhindert noch den Start des POST.
       const reply = await requests.send(post, signal)
       if ('reason' in reply) return reply
       const link = v.safeParse(issueLink, reply.value)
@@ -46,10 +54,16 @@ export function createFeedbackGitHub(program?: GhProgram): FeedbackGitHub {
         return { value: link.output, postedBy: actual.output.user }
       return { value: link.output }
     },
-    async find(post, signal) {
-      const refused = await check(post.author, 'read', signal)
-      if (refused) return refused
-      return findIssue(post, (path) => requests.read(path, signal))
+    async find(post, attemptedAt, external) {
+      // Die Kontoprüfung, beide Durchgänge und alle Seitenwechsel teilen dieselbe Frist.
+      const deadline = AbortSignal.timeout(100_000)
+      const signal = external ? AbortSignal.any([external, deadline]) : deadline
+      const checked = await check(post.author, 'read', signal)
+      if ('reason' in checked) return checked
+      const found = await findIssue(post, (path) => requests.page(path, signal), attemptedAt)
+      if (signal.aborted) return { reason: 'unavailable' }
+      if (checked.at === undefined || !('value' in found || 'candidates' in found)) return found
+      return { ...found, checkedAt: checked.at }
     }
   }
 }

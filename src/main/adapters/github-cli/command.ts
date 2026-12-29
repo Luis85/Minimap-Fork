@@ -64,6 +64,13 @@ const strictUtf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
 /** Auch eine Ablehnung gilt nur bei vollständig lesbarer Antwort. */
 function decodeFailure(error: unknown) {
   if (!isRecord(error)) return
+  // Ein abgeschnittenes UTF-8-Zeichen darf den Grund für den Abbruch nicht verdecken.
+  // Weder stdout noch stderr enthalten dann eine belastbare Antwort.
+  if (error['code'] === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
+    error['stdout'] = ''
+    error['stderr'] = ''
+    return
+  }
   if (Buffer.isBuffer(error['stdout'])) error['stdout'] = strictUtf8.decode(error['stdout'])
   if (Buffer.isBuffer(error['stderr'])) error['stderr'] = strictUtf8.decode(error['stderr'])
 }
