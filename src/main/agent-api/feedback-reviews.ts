@@ -19,7 +19,7 @@ type Selection = { review: FeedbackReview; exact: boolean }
 type Request = FeedbackRef & { selection?: Selection }
 type Refusal = { reason: FeedbackFailure | 'feedback-wait' | 'feedback-changed' | 'expired' }
 type Action = Refusal | { issue: FeedbackIssue; manual: boolean } | { release: true } | { review: FeedbackReview }
-export type FeedbackSearch = {
+export type ReviewRequest = {
   current: () => boolean
   decide: (answer: FeedbackChecked, unique: boolean, attemptedAt: number | undefined) => Action
 }
@@ -79,7 +79,7 @@ function choose(
 /** Beim Schließen oder bei einer neuen Suche wird auch eine noch ausstehende Bestätigung ungültig. */
 export function createFeedbackReviews() {
   const pending = new Map<ConnectionId, Request>()
-  function begin(window: ConnectionId, input: FeedbackLookup): FeedbackSearch | Refusal {
+  function begin(window: ConnectionId, input: FeedbackLookup): ReviewRequest | Refusal {
     const previous = pending.get(window)
     const refusal = verify(previous, input)
     if (refusal) return refusal

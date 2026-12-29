@@ -3,8 +3,10 @@ import { randomUUID } from 'node:crypto'
 import { fsyncSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { APP_FILES } from '@src/main/ports/app-data'
-import { feedbackProfile, valueOf } from '../../agent-api/feedback.testutil'
+import { profileFolder } from '@tests/support/profile-folder'
 
 vi.mock('node:crypto', async (original) => {
   const crypto = await original<typeof import('node:crypto')>()
@@ -27,10 +29,20 @@ const backups = (path: string) =>
     .filter((name) => name.startsWith(file + '.corrupt-'))
     .map((name) => join(dirname(path), name))
 
+function feedbackProfile() {
+  const { file } = profileFolder()
+  const open = () => jsonProfile(createAppData(file), { error: vi.fn() }, 'posix').feedbackDrafts
+  return { open, path: file(APP_FILES.feedbackDrafts) }
+}
+
 function damaged(raw: Buffer | string = '{') {
   const { open, path } = feedbackProfile()
   writeFileSync(path, raw)
-  const prepare = () => valueOf(open().prepareRestart!())
+  const prepare = () => {
+    const result = open().prepareRestart!()
+    if ('reason' in result) throw new Error(result.reason)
+    return result.value
+  }
   return { open, path, prepare }
 }
 

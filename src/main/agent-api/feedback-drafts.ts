@@ -31,6 +31,15 @@ function samePendingText(status: FeedbackDraft['status'], post: FeedbackPost): b
   return status.kind === 'unclear' && status.post.title === post.title && sameText(status.post.body, post.body)
 }
 
+function otherMatch(rows: FeedbackDraft[], id: string, number: number, pending: FeedbackPost | undefined) {
+  return rows.some((row) => {
+    if (row.id === id) return false
+    const { status } = row
+    if (status.kind === 'published') return status.issue.number === number
+    return pending !== undefined && samePendingText(status, pending)
+  })
+}
+
 /** Nur die verbleibenden Versuche markieren. Keine Kennung, keinen Wortlaut und keinen Link des gelöschten Eintrags behalten. */
 function markAmbiguous(rows: FeedbackDraft[], removed: FeedbackDraft, ambiguous: Set<string>) {
   if (removed.status.kind === 'draft') return
@@ -68,13 +77,7 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
     if (current.status.kind !== 'unclear') return { reason: 'feedback-locked' }
     // Der Mensch darf zwei mögliche Versuche unterscheiden, aber denselben Beleg nie zweimal zuordnen.
     if (!confirmed && data.value?.ambiguous?.includes(ref.id)) return { value: false }
-    const { post } = current.status
-    for (const { id, status } of rows) {
-      if (id === ref.id) continue
-      if (status.kind === 'published' && status.issue.number === number) return { value: false }
-      if (!confirmed && samePendingText(status, post)) return { value: false }
-    }
-    return { value: true }
+    return { value: !otherMatch(rows, ref.id, number, confirmed ? undefined : current.status.post) }
   }
 
   function write(apply: (rows: FeedbackDraft[], ambiguous: Set<string>) => DraftReply): DraftReply {

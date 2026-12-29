@@ -18,7 +18,7 @@ import type { FeedbackDraftStore } from '../ports/feedback-drafts'
 import type { FeedbackFailure, FeedbackGitHub } from '../ports/feedback-github'
 import { createFeedbackDrafts } from './feedback-drafts'
 import { createFeedbackRestart } from './feedback-restart'
-import { createFeedbackReviews, type FeedbackLookup, type FeedbackSearch } from './feedback-reviews'
+import { createFeedbackReviews, type FeedbackLookup, type ReviewRequest } from './feedback-reviews'
 
 type Wording = { title: string; body: string }
 interface Parts {
@@ -215,7 +215,7 @@ export function createFeedbackService({ store, github, text }: Parts) {
     return drafts.uniqueMatch(attempt, issue.number, confirmed)
   }
 
-  function applySearch(attempt: FeedbackDraft, action: ReturnType<FeedbackSearch['decide']>): Outcome {
+  function applySearch(attempt: FeedbackDraft, action: ReturnType<ReviewRequest['decide']>): Outcome {
     if ('reason' in action) return action
     if ('review' in action) return { value: { draft: attempt, review: action.review } }
     if ('issue' in action) {
@@ -230,7 +230,7 @@ export function createFeedbackService({ store, github, text }: Parts) {
     return 'reason' in restored ? restored : { value: { draft: restored.value } }
   }
 
-  async function lookup(attempt: FeedbackDraft, search: FeedbackSearch, signal?: AbortSignal): Promise<Outcome> {
+  async function lookup(attempt: FeedbackDraft, search: ReviewRequest, signal?: AbortSignal): Promise<Outcome> {
     if (attempt.status.kind !== 'unclear') return { reason: 'feedback-locked' }
     const { post, attemptedAt } = attempt.status
     const before = drafts.removedReceipts()
