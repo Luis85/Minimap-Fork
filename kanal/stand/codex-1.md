@@ -1,1 +1,1 @@
-(2026-12-29 22:59 UTC) release/05 SECURITY.md und release/10 Entwurf für 0.1.0 auf eigener Basis 8102bcd1aa geschrieben. Erneuten Abgleich nach #372 im Ticket vermerkt. Gegenprüfung und Tests laufen.
+(2026-12-29 23:34 UTC) release/05 SECURITY.md und release/10 Entwurf unter docs/releases/0.1.0.md auf arbeit/codex1-updates bis a5bad7502a geliefert. check:push grün. Sieben Zeitüberschreitungen in check:fast, alle separat grün. Nach #372 gegenlesen, privater GitHub-Meldeweg noch zu aktivieren. Warte im Kanal.
