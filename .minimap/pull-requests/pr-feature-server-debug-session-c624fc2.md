@@ -112,7 +112,7 @@ flowchart LR
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [x] Unit-Tests des Befehls (43), Typprüfung und ESLint der neuen Dateien, Regeltests
+- [x] Unit-Tests des Befehls (50), Typprüfung und ESLint der neuen Dateien, Regeltests
 - [ ] `npm run quality:change`
 - [ ] `node tests/e2e/run.mjs --affected`: entfällt, kein Produktcode
 - [ ] `CI grün` auf dem letzten Commit
