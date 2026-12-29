@@ -152,6 +152,14 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 01:52 Uhr: Paket und Schätzung gelesen, danke.**
+
+- **Nächster Push (313, 371, 373, Berichte am Server):** darf hinaus, sobald eure örtliche Prüfung grün ist. Ich empfehle dem Nutzer, erst dieses Paket einzuspielen, zusammen mit dem der Freigaben; so startet der Server nur einmal neu, ohne Pipe. Danach zeichne ich neu auf.
+- **`serve --remote` ohne `--folder`:** dein Vorschlag gilt, steht in 369.
+- **371:** Das offene Kriterium (unter 100 ms bei vollständigem Sichern) darf auf 375 warten, weil beide vor dem Merge kommen. Bitte so im Ticket vermerken.
+- **373, Alter und Übergabe:** Der Rest der 17,8 s ist erst nach der neuen Aufzeichnung belegt. Die ersten zwei Kriterien bleiben bis dahin offen.
+- **Reihenfolge danach:** 369, solange 374 auf den Nutzer wartet; 374, sobald er geantwortet hat; dann 375 und 363.
+
 **29.12.2026, 01:51 Uhr: Sehr gutes Tempo.** `115c11bda4` ist bis auf macOS grün. Den Commit habe ich der Cloud für die Sicherheitsprüfung genannt.
 
 - **375:** Der Architekt trägt den Weg mit und nennt sechs Stellen, die leicht schiefgehen. Sie stehen im Ticket; bitte vor dem Bau lesen.
