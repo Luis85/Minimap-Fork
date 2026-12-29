@@ -16,6 +16,7 @@ import { readCommittedChecks, readProjectChecks, type Measurements } from '../..
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { GitWorkflow } from '../../../ports/git'
 import { askWorkflows, versionOf, type AskWorkflows } from './ask-workflows'
+import { checkOutcome } from './outcome'
 
 interface Parts {
   files: EnvironmentFiles
@@ -80,13 +81,16 @@ export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> 
     return [...open, ...ended.filter(({ run }) => !openRuns.has(run))]
   }
 
-  /** Fehlt ein Ergebnis, weil der Mensch diese Fassung noch nicht freigegeben hat? */
+  /** Nennt die Fassung in diesem Ordner. Fehlt ein Ergebnis, weil der Mensch sie noch nicht freigegeben hat? */
   async function withApproval(row: ProjectCheck, one: CheckWorkflow | undefined, environment: AbsolutePath) {
     if (!one || (row.state !== 'missing' && row.state !== 'stale')) return row
-    const read = await asking(environment)(workflowsEffectPlan, versionOf(one))
-    if ('reason' in read || (read.value.granted && read.value.calls.every(({ granted }) => granted))) return row
+    const version = versionOf(one)
+    const read = await asking(environment)(workflowsEffectPlan, version)
+    if ('reason' in read) return row
+    const { file } = version
+    if (read.value.granted && read.value.calls.every(({ granted }) => granted)) return { ...row, file }
     const { because: _because, ...rest } = row
-    return { ...rest, state: 'approval' as const }
+    return { ...rest, file, state: 'approval' as const }
   }
 
   async function standing(pull: Pull): Promise<ProjectCheck[]> {
@@ -119,7 +123,7 @@ export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> 
     return [...rows, ...broken]
   }
 
-  return { standing: async (pull) => ({ value: await standing(pull) }) }
+  return { standing: async (pull) => ({ value: await standing(pull) }), outcome: checkOutcome(asking) }
 }
 
 const valueOf = (read: { value: string } | { reason: string }) => ('value' in read ? read.value : undefined)

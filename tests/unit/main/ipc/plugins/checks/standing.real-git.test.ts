@@ -74,7 +74,7 @@ async function setup() {
 it('ein Pull Request schaltet seine eigene Pflicht nicht ab und ändert seinen eigenen Check nicht', async () => {
   const { commit, ran, ask } = await setup()
   const without = await commit({ '.minimap/checks/lint.yaml': null }, 'Check weg')
-  expect(await ask(without)).toEqual([{ name: 'lint', title: 'Lint', required: true, state: 'missing' }])
+  expect(await ask(without)).toMatchObject([{ name: 'lint', title: 'Lint', required: true, state: 'missing' }])
 
   const optional = await commit({ '.minimap/checks/lint.yaml': LINT.replace('true', 'false') }, 'Pflicht weg')
   ran(optional, { version: 'fassung-des-pr' })

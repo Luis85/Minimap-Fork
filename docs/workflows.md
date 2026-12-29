@@ -343,7 +343,13 @@ checks: [lint, format]
 - **Kein Anspruch:** Der Lauf meldet auf GitHub nichts an. Jeder Rechner, auf dem der Check eingeschaltet ist, prüft selbst.
 - **Geänderter Check:** Er ist eine neue Fassung. Der Autopilot setzt aus, bis ein Mensch sie freigibt.
 
-Der Start bei jedem neuen Commit, Metriken und Oberfläche folgen ([Plan](../.scratch/checks/spec.md)).
+**Am Pull Request:** Der Abschnitt „Checks auf diesem Rechner“ nennt je Check Zustand, geprüften Commit und Dauer, aufgeklappt die Ausgabe; am Handy ebenso (checks/06).
+
+- **Pflicht:** `required: true` sperrt Freigabe und Merge in Minimap, nicht auf GitHub. Es zählt nur ein bestandener Lauf für genau den neuesten Commit, ohne Änderungen daneben, in der Fassung des Ziel-Branches. Ein Pull Request kann seine Pflicht so nicht selbst abschalten. Ändert er einen Pflicht-Check, sperrt der ihn, bis die neue Fassung im Ziel-Branch steht.
+- **Von Hand:** Ein Check läuft im offenen Ordner. Für einen Pull Request zählt das, wenn dort sein Branch ausgecheckt ist.
+- **Ausgabe:** Lief er in einem anderen Ordner, ist sie nur lesbar, solange der offen ist.
+
+Der Start bei jedem neuen Commit und die Ansicht der Laufzeiten folgen ([Plan](../.scratch/checks/spec.md)).
 
 Ein tatsächlicher Einzeltest einer Dienstaufgabe kann eine Wirkung auslösen. Vorher Eingaben, Ziel und Freigabe prüfen. Ein Kostenlimit kann Arbeit mit unbekanntem Verbrauch blockieren. Geheimnisse ausschließlich über die lokale Eingabe hinterlegen. Vor dem Teilen auch Freitext, Dateinamen und Berichte durchsehen.
 

@@ -47,9 +47,33 @@ export const projectCheckSchema = v.object({
   /** Der Lauf dahinter, der geprüfte Commit und die Dauer ohne Warten. */
   run: v.exactOptional(v.string()),
   commit: v.exactOptional(v.string()),
-  durationMs: v.exactOptional(v.number())
+  durationMs: v.exactOptional(v.number()),
+  /** Unter dieser Datei steht seine Fassung bei den Workflows; fehlt, wenn es sie in diesem Ordner nicht gibt. */
+  file: v.exactOptional(v.string())
 })
 export type ProjectCheck = v.InferOutput<typeof projectCheckSchema>
+
+const PART_STATES = ['passed', 'failed', 'running', 'held', 'cancelled', 'broken', 'not-run'] as const
+/** Was ein Lauf eines Checks ergab: ein Skript als ein Teil, eine Gruppe mit jedem ihrer Skripte der Reihe nach. */
+export const checkOutcomeSchema = v.object({
+  /** Ob das Laufjournal dieses Ordners den Lauf führt; sonst das des Ordners, in dem der Branch liegt. */
+  here: v.boolean(),
+  parts: v.array(
+    v.object({
+      title: v.string(),
+      state: v.picklist(PART_STATES),
+      durationMs: v.exactOptional(v.number()),
+      /** Das Ende dessen, was das Skript schrieb; `cut`: Der Anfang fehlt. */
+      output: v.exactOptional(v.string()),
+      cut: v.exactOptional(v.literal(true))
+    })
+  )
+})
+export type CheckOutcome = v.InferOutput<typeof checkOutcomeSchema>
+
+/** Die Pflicht-Checks, die noch fehlen; einer ohne Namen ließ sich nicht lesen. */
+export const openRequired = (checks: readonly ProjectCheck[] = []): ProjectCheck[] =>
+  checks.filter(({ required, state }) => required && state !== 'passed')
 
 /**
  * Ein Check, wie ihn die Plattform meldet (azure-devops/07): bei GitHub ein Check-Run oder Commit-Status, bei Azure DevOps

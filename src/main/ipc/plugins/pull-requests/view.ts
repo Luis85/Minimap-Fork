@@ -4,12 +4,15 @@
  */
 import { agentView } from '../../../ports/data-folder'
 import type { ImplOf } from '../../../../shared/capabilities'
-import type { PrReason } from '../../../../shared/pull-requests'
+import type { AbsolutePath } from '../../../../shared/brands'
+import type { PrInspection, PrReason } from '../../../../shared/pull-requests'
 import { glanceOf, MAX_TICKETS, prTickets, viewOf, type createPullRequests, type PrParts } from '../../../pull-requests'
 import { workflowConfigOf } from '../../../workflow'
 import type { PackageSources } from '../../routes/package-sources'
 
-type Service = Pick<ReturnType<typeof createPullRequests>, 'readingFor'>
+type Service = Pick<ReturnType<typeof createPullRequests>, 'readingFor' | 'checkOutcome'>
+/** Zu so vielen Checks geht die Ausgabe mit. */
+const MAX_OUTCOMES = 20
 type Parts = Pick<PrParts, 'git' | 'files'> &
   Pick<PackageSources, 'boardConfig'> & { workContexts: Pick<PrParts['workContexts'], 'projectId'> }
 
@@ -19,6 +22,13 @@ const refusal = (reason: PrReason | 'outside-scope') =>
 export function pullRequestViews(parts: Parts, service: Service): ImplOf<'pull-request-view', 'main'> {
   const viewer = { kind: 'device' } as const
   const files = agentView(parts.files, viewer)
+  /** Die Läufe hinter den Checks des Projekts; was sich nicht lesen lässt, fehlt. */
+  async function outcomesOf(root: AbsolutePath, id: string, inspection: PrInspection | undefined) {
+    const runs = (inspection?.projectChecks ?? []).flatMap(({ run }) => run ?? []).slice(0, MAX_OUTCOMES)
+    const read = await Promise.all(runs.map(async (run) => [run, await service.checkOutcome(root, id, run)] as const))
+    return new Map(read.flatMap(([run, answer]) => ('value' in answer ? [[run, answer.value] as const] : [])))
+  }
+
   return {
     async list({ root }) {
       const [project, listed] = await Promise.all([
@@ -45,7 +55,10 @@ export function pullRequestViews(parts: Parts, service: Service): ImplOf<'pull-r
       ])
       if (signal.aborted || ('reason' in inspection && inspection.reason === 'outside-scope'))
         return refusal('unavailable')
-      return { value: { glance: glanceOf(pr, listed.value.login), view: viewOf(pr, tickets, config, inspection) } }
+      const outcomes = await outcomesOf(root, id, 'value' in inspection ? inspection.value : undefined)
+      if (signal.aborted) return refusal('unavailable')
+      const view = viewOf(pr, tickets, config, inspection, outcomes)
+      return { value: { glance: glanceOf(pr, listed.value.login), view } }
     }
   }
 }

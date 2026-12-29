@@ -11,12 +11,13 @@ import {
   type PrFileView,
   type PrGlance,
   type PrView,
-  type PrViewProblem
+  type PrViewProblem,
+  type ProjectCheckView
 } from '../../shared/pull-request-view'
 import type { PrInspection, PrMessage, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { columnOf } from '../../shared/workflow/board'
-import type { PlatformCheck } from '../../shared/pr-checks'
+import type { CheckOutcome, PlatformCheck } from '../../shared/pr-checks'
 import { startOf } from '../../shared/util/cut-text'
 import { changedFiles, type ChangedFile } from './changed-files'
 
@@ -27,6 +28,9 @@ export const MAX_TICKETS = 100
 const MAX_NAME = 500
 const MAX_DESCRIPTION = 20_000
 const MAX_CHECKS = 300
+/** So viele Teile eines Checks, mit so viel vom Ende ihrer Ausgabe. */
+const MAX_PARTS = 20
+const MAX_OUTPUT = 4_000
 const MAX_COMMENTS = 100
 const MAX_COMMENT = 4_000
 const MAX_FILES = 300
@@ -114,6 +118,33 @@ function checksOf(inspection: PrInspection): Pick<PrView, 'checks'> {
   }
 }
 
+/** Die Checks des Projekts; `outcomes` sind die gelesenen Läufe nach ihrer Kennung. */
+function projectChecksIn(
+  { projectChecks = [] }: PrInspection,
+  outcomes: ReadonlyMap<string, CheckOutcome>
+): Pick<PrView, 'projectChecks'> {
+  if (!projectChecks.length) return {}
+  return {
+    projectChecks: projectChecks.slice(0, MAX_CHECKS).map((check): ProjectCheckView => {
+      const { required, state, because, commit, durationMs, run } = check
+      const parts = run === undefined ? undefined : outcomes.get(run)?.parts
+      return {
+        ...{ title: name(check.title), required, state },
+        ...(because && { because }),
+        ...(commit !== undefined && { commit: commit.slice(0, 7) }),
+        ...(durationMs !== undefined && { ms: Math.round(durationMs) }),
+        ...(parts && { parts: parts.slice(0, MAX_PARTS).map(shortPart) })
+      }
+    })
+  }
+}
+
+function shortPart({ title, output, ...part }: CheckOutcome['parts'][number]): CheckOutcome['parts'][number] {
+  if (output === undefined) return { ...part, title: name(title) }
+  const long = output.length > MAX_OUTPUT
+  return { ...part, title: name(title), output: long ? output.slice(-MAX_OUTPUT) : output, ...(long && { cut: true }) }
+}
+
 function commentsOf(messages: PrMessage[] | undefined): Pick<PrView, 'comments'> {
   if (!messages) return {}
   const items = [...messages]
@@ -167,7 +198,7 @@ const NAMED: Partial<Record<PrReason | 'differs', PrViewProblem>> = {
   unsupported: 'unsupported'
 }
 
-function inspected(result: PrResult<PrInspection>): Partial<PrView> {
+function inspected(result: PrResult<PrInspection>, outcomes: ReadonlyMap<string, CheckOutcome>): Partial<PrView> {
   if ('reason' in result) return { problem: NAMED[result.reason] ?? 'unavailable' }
   const { commits, files, remoteProblem, messages, diffMissing } = result.value
   return {
@@ -176,6 +207,7 @@ function inspected(result: PrResult<PrInspection>): Partial<PrView> {
       ...filesOf(result.value)
     }),
     ...checksOf(result.value),
+    ...projectChecksIn(result.value, outcomes),
     ...commentsOf(messages),
     ...(remoteProblem && { problem: NAMED[remoteProblem] ?? 'unavailable' })
   }
@@ -200,7 +232,8 @@ export function viewOf(
   pr: PullRequest,
   tickets: readonly PrTicket[],
   config: WorkflowConfig,
-  result: PrResult<PrInspection>
+  result: PrResult<PrInspection>,
+  outcomes: ReadonlyMap<string, CheckOutcome> = new Map()
 ): PrView {
   const { assignees, branch, base, platform } = pr
   // Die Liste der Plattform kann den Text kürzen; ohne eigenen Datensatz gilt der volle aus den Einzelheiten.
@@ -214,6 +247,6 @@ export function viewOf(
     branch,
     base,
     tickets: { items: tickets.map((ticket) => ticketView(ticket, config)), total: pr.tickets.length },
-    ...inspected(result)
+    ...inspected(result, outcomes)
   }
 }

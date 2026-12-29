@@ -4,6 +4,7 @@
  * reicht es ans Handy.
  */
 import * as v from 'valibot'
+import { checkOutcomeSchema, projectCheckSchema } from './pr-checks'
 import { prPlatformSchema } from './pr-platform'
 import { prStages } from './pull-requests'
 import type { PullRequest } from './pull-requests'
@@ -69,6 +70,17 @@ const comment = v.object({
   place: v.exactOptional(v.string())
 })
 
+const projectCheckView = v.object({
+  title: v.string(),
+  required: v.boolean(),
+  state: projectCheckSchema.entries.state,
+  because: projectCheckSchema.entries.because,
+  commit: v.exactOptional(v.string()),
+  ms: v.exactOptional(count),
+  parts: v.exactOptional(checkOutcomeSchema.entries.parts)
+})
+export type ProjectCheckView = v.InferOutput<typeof projectCheckView>
+
 export const prView = v.object({
   description: v.string(),
   descriptionCut: v.exactOptional(v.literal(true)),
@@ -90,6 +102,8 @@ export const prView = v.object({
   checks: v.exactOptional(
     v.array(v.object({ name: v.string(), state: v.picklist(checkStates), ms: v.exactOptional(count) }))
   ),
+  /** Die Checks des Projekts auf dem Rechner (checks/06), `parts` mit dem Ende der Ausgaben; fehlt ohne solche. */
+  projectChecks: v.exactOptional(v.array(projectCheckView)),
   /** Die jüngsten; `total` zählt alle. */
   comments: v.exactOptional(v.object({ items: v.array(comment), total: count }))
 })

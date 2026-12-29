@@ -6,6 +6,43 @@ export const prChecks = {
   pending: 'Pflichtprüfungen offen',
   none: 'Keine Pflichtprüfungen',
   unreadable: 'Ticket nicht lesbar',
+  local: {
+    title: 'Checks auf diesem Rechner',
+    allPassed: 'Alle Pflicht-Checks bestanden',
+    progress: (done: number, all: number) => `${done} von ${all} Pflicht-Checks bestanden`,
+    optionalOnly: 'Keine Pflicht-Checks',
+    missing: (names: string) => `Es fehlt noch: ${names}`,
+    unreadable: 'Checks nicht lesbar',
+    commit: (hash: string) => `Commit ${hash}`,
+    older: (hash: string) => `Commit ${hash}, nicht der neueste`,
+    states: {
+      passed: 'Bestanden',
+      failed: 'Durchgefallen',
+      running: 'Läuft',
+      held: 'Wartet',
+      approval: 'Wartet auf Freigabe',
+      cancelled: 'Abgebrochen',
+      broken: 'Ohne Ergebnis',
+      stale: 'Veraltet',
+      missing: 'Nicht gelaufen',
+      'not-run': 'Nicht gelaufen',
+      unavailable: 'Nicht lesbar'
+    },
+    because: {
+      commit: 'Für den neuesten Commit gibt es noch kein Ergebnis.',
+      definition: 'Er lief in einer anderen Fassung als der im Ziel-Branch.',
+      uncommitted: 'Beim Lauf gab es Änderungen ohne Commit.'
+    },
+    approval: 'Du hast diese Fassung auf diesem Rechner noch nicht freigegeben.',
+    absent: 'Für diesen Pull Request ist er noch nicht gelaufen.',
+    cut: 'Anfang gekürzt',
+    noOutput: 'Keine Ausgabe',
+    notRead:
+      'Ergebnis nicht lesbar. Der Lauf liegt in einem Ordner, der gerade nicht offen ist, oder ist älter als 90 Tage.',
+    review: 'Prüfen',
+    openCheck: 'Check öffnen',
+    openRun: 'Lauf öffnen'
+  },
   states: {
     missing: 'Fehlt',
     running: 'Läuft',

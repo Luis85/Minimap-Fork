@@ -5,7 +5,7 @@
  */
 import * as v from 'valibot'
 import { MAX_PATH } from '../contract/values'
-import { projectCheckSchema } from '../pr-checks'
+import { checkOutcomeSchema, projectCheckSchema } from '../pr-checks'
 import { defineCapability, method } from './define'
 
 const folder = v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_PATH), v.brand('AbsolutePath'))
@@ -29,6 +29,13 @@ export const projectChecks = defineCapability({
         }),
         output: v.array(projectCheckSchema),
         reasons: [],
+        sync: false
+      }),
+      /** Was ein Lauf ergab, den `standing` nannte, mit dem Ende der Ausgaben. */
+      outcome: method({
+        input: v.object({ environment: folder, checkout: v.exactOptional(folder), run: v.string() }),
+        output: checkOutcomeSchema,
+        reasons: ['missing'],
         sync: false
       })
     }

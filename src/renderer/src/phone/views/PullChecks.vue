@@ -2,7 +2,7 @@
 /** Die Prüfungen der Plattform mit Ergebnis und Dauer. */
 import type { RemotePullView } from '../../../../shared/remote/pulls'
 import { useRemoteText } from '../composables/use-remote-text'
-import { durationWord } from '../pull-words'
+import { durationWord } from '../../pull-requests/project-checks'
 
 defineProps<{ checks: RemotePullView['view']['checks'] }>()
 const t = useRemoteText()

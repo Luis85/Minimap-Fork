@@ -1,5 +1,5 @@
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
-import { passed, type PrCheck, type ProjectCheck } from '../../shared/pr-checks'
+import { passed, type CheckOutcome, type PrCheck, type ProjectCheck } from '../../shared/pr-checks'
 import type { PullRequest } from '../../shared/pull-requests'
 import type { Ticket } from '../../shared/workflow/model'
 import type { WorkflowRun } from '../../shared/workflows/journal'
@@ -80,6 +80,24 @@ export async function prTickets(parts: TicketSources, root: AbsolutePath, pr: Pu
   )
 }
 
+/** Wo sein Branch ausgecheckt ist. */
+async function checkoutOf(parts: Pick<PrParts, 'git'>, environment: AbsolutePath, { branch }: PullRequest) {
+  const checkout = branch ? (await checkouts(environment, parts.git)).get(branch) : undefined
+  return checkout ? { checkout } : {}
+}
+
+/** Was ein Lauf eines Checks ergab; ohne die Erweiterung oder den Lauf `missing`. */
+export async function checkOutcomeOf(
+  parts: Pick<PrParts, 'git' | 'projectChecks'>,
+  environment: AbsolutePath,
+  pr: PullRequest,
+  run: string
+): Promise<{ value: CheckOutcome } | { reason: 'missing' }> {
+  const provider = parts.projectChecks?.()
+  const read = await provider?.outcome({ environment, run, ...(await checkoutOf(parts, environment, pr)) })
+  return read && 'value' in read ? read : { reason: 'missing' }
+}
+
 /** Die Checks des Projekts für diesen Stand; ohne die Erweiterung keine. `base` ist die Spitze des Ziel-Branches. */
 export async function projectChecksOf(
   parts: Pick<PrParts, 'git' | 'projectChecks'>,
@@ -89,10 +107,9 @@ export async function projectChecksOf(
 ): Promise<ProjectCheck[] | undefined> {
   const provider = parts.projectChecks?.()
   if (!provider) return undefined
-  const checkout = pr.branch ? (await checkouts(environment, parts.git)).get(pr.branch) : undefined
   const read = await provider.standing({
     ...{ environment, head, base: pr.base, baseHead: base },
-    ...(checkout && { checkout }),
+    ...(await checkoutOf(parts, environment, pr)),
     ...(pr.platform && { number: String(pr.platform.number) })
   })
   return 'value' in read ? read.value : [unknown]

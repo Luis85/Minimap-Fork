@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: d62c18fdda62416181ba5606d97502f0739f0fd238cbfd10d11129e9811ff25a
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 24e5a9d7f5963ace9835de883af44b574c4fefabff61de4adfcc5d3c109f7c9a
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11449,7 +11449,31 @@ const projectCheckSchema = object({
 	/** Der Lauf dahinter, der geprüfte Commit und die Dauer ohne Warten. */
 	run: exactOptional(string()),
 	commit: exactOptional(string()),
-	durationMs: exactOptional(number$1())
+	durationMs: exactOptional(number$1()),
+	/** Unter dieser Datei steht seine Fassung bei den Workflows; fehlt, wenn es sie in diesem Ordner nicht gibt. */
+	file: exactOptional(string())
+});
+const PART_STATES = [
+	"passed",
+	"failed",
+	"running",
+	"held",
+	"cancelled",
+	"broken",
+	"not-run"
+];
+/** Was ein Lauf eines Checks ergab: ein Skript als ein Teil, eine Gruppe mit jedem ihrer Skripte der Reihe nach. */
+const checkOutcomeSchema = object({
+	/** Ob das Laufjournal dieses Ordners den Lauf führt; sonst das des Ordners, in dem der Branch liegt. */
+	here: boolean(),
+	parts: array(object({
+		title: string(),
+		state: picklist(PART_STATES),
+		durationMs: exactOptional(number$1()),
+		/** Das Ende dessen, was das Skript schrieb; `cut`: Der Anfang fehlt. */
+		output: exactOptional(string()),
+		cut: exactOptional(literal(true))
+	}))
 });
 /**
 * Ein Check, wie ihn die Plattform meldet (azure-devops/07): bei GitHub ein Check-Run oder Commit-Status, bei Azure DevOps

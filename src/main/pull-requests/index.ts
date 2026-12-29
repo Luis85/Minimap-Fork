@@ -8,7 +8,8 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { FastlaneTarget } from '../../shared/pull-request-claim'
 import { writesRemote, type PrRemote } from '../../shared/pr-remote'
 import { changeDependencies } from './dependencies'
-import { allowed } from './checks'
+import type { CheckOutcome, ProjectCheck } from '../../shared/pr-checks'
+import { allowed, checkOutcomeOf, projectChecksOf } from './checks'
 import { samePullRequest, type PrPlatform } from '../../shared/pr-platform'
 import {
   checksBeforeResend,
@@ -397,6 +398,18 @@ export function createPullRequests(parts: PrParts) {
     /** `local`: nur der Vergleich aus lokalen Commits, ohne auf die Plattform zu warten. */
     inspect: (root: AbsolutePath, id: string, signal?: AbortSignal, local = false) =>
       whole.inspect(root, id, local, signal),
+    /** Nur der Stand der Projekt-Checks, ohne die Plattform zu fragen; `at` nennt, was das Fenster zeigt. */
+    projectChecks: (root: AbsolutePath, id: string, at: { head: string; base: string }) =>
+      using<ProjectCheck[]>(root, false, async (w) => {
+        const hit = foundIn(w, id)
+        return 'reason' in hit ? hit : { value: (await projectChecksOf(parts, root, hit.value, at)) ?? [] }
+      }),
+    /** Was ein Lauf eines Checks ergab, mit Ausgabe. */
+    checkOutcome: (root: AbsolutePath, id: string, run: string) =>
+      using<CheckOutcome>(root, false, async (w) => {
+        const hit = foundIn(w, id)
+        return 'reason' in hit ? hit : checkOutcomeOf(parts, root, hit.value, run)
+      }),
     /** Hält die Sperre des Projekts erst beim Übernehmen, nicht während des Abrufs. */
     sync: (root: AbsolutePath, signal: AbortSignal) =>
       guarded<PrSnapshot>(async () => {

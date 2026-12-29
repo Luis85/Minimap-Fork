@@ -184,6 +184,14 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           if ('value' in outcome) await service.watch.readNow(path)
           return outcome
         },
+        projectChecks: ({ id, ...at }, sender) => {
+          const path = root(sender)
+          return path ? service.projectChecks(path, id, at) : Promise.resolve(absent)
+        },
+        checkOutcome: ({ id, run }, sender) => {
+          const path = root(sender)
+          return path ? service.checkOutcome(path, id, run) : Promise.resolve(absent)
+        },
         fetchCommits: ({ id }, sender) => {
           const path = root(sender)
           return path ? service.fetchCommits(path, id) : Promise.resolve(absent)

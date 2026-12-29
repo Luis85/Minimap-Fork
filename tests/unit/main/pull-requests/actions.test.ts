@@ -180,11 +180,17 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     const { pr, parts } = setup()
     const check = { name: 'lint', title: 'Lint', required: true, state: 'stale' } as ProjectCheck
     const standing = vi.fn(async () => ({ value: [check, { ...check, name: 'links', required: false }] }))
-    const service = createPullRequests({ ...parts, projectChecks: () => ({ standing }) })
+    const outcome = vi.fn(async () => ({ value: { here: true, parts: [] } }))
+    const service = createPullRequests({ ...parts, projectChecks: () => ({ standing, outcome }) })
     const change = async (action: PrAction) => service.change(root, value(await service.list(root)).revision, action)
     expect(pr.tickets).toEqual([])
     expect(await change(approve)).toEqual({ reason: 'blocked' })
     expect(standing).toHaveBeenLastCalledWith({ environment: root, checkout: root, head, base: 'main', baseHead: base })
+
+    expect(await service.projectChecks(root, id, { head, base })).toMatchObject({ value: [{ name: 'lint' }, {}] })
+    expect(await service.checkOutcome(root, id, 'lauf')).toEqual({ value: { here: true, parts: [] } })
+    expect(outcome).toHaveBeenLastCalledWith({ environment: root, checkout: root, run: 'lauf' })
+    expect(await service.checkOutcome(root, 'fehlt', 'lauf')).toEqual({ reason: 'missing' })
 
     check.state = 'passed'
     value(await change(approve))
