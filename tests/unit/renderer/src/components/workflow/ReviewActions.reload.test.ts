@@ -1,0 +1,209 @@
+/**
+ * Die Schnellabnahme, während Git den Worktree neu meldet (testarchitektur/113): Ein Klick auf „Abnehmen“ darf dabei
+ * nicht verfallen, und die Leiste der Entscheidung bleibt stehen.
+ */
+import { afterEach, expect, it } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { mountWithApp } from '@tests/unit/mount'
+import { createFakeApi } from '@tests/unit/fake-api'
+import { workflow } from '@src/shared/contract/workflow'
+import { git } from '@src/shared/contract/git'
+import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
+import { useWorkflowRunsStore } from '@src/renderer/src/stores/workflow-runs'
+import { useReviewSeriesStore } from '@src/renderer/src/stores/review-series'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import type { MonitoredRun } from '@src/shared/contract/workflow-runs'
+import ReviewPage from '@src/renderer/src/components/workflow/ReviewPage.vue'
+import { openBoard, ticket } from './workflow-fixture'
+
+const FIRST = 'a'.repeat(40)
+const SECOND = 'b'.repeat(40)
+const next = ticket('03', { stage: 'verify' })
+const item = ticket('02', {
+  stage: 'verify',
+  criteria: [
+    {
+      label: 'Farbe',
+      checked: true,
+      plan: { kind: 'standard', expectation: 'Blau', reference: { kind: 'workflow', id: 'check', version: 'v1' } }
+    }
+  ]
+})
+const tree = {
+  path: '/wt',
+  owner: { kind: 'ticket', feature: 'alpha', number: '02' },
+  base: 'main',
+  branch: 'x',
+  since: 1,
+  state: null
+} as const
+
+function proof(head: string) {
+  const version = { id: 'check', version: 'v1' }
+  return {
+    run: {
+      runId: 'lauf',
+      review: { ...version, path: item.path, index: 0, head, hash: item.hash },
+      approved: version,
+      checkpoints: [{ state: { status: 'completed' } }]
+    }
+  } as unknown as MonitoredRun
+}
+
+let close: () => void
+afterEach(() => close?.())
+
+/** Eine Antwort, die der Test festhält und einzeln freigibt. */
+function gate() {
+  const waiting: (() => void)[] = []
+  let held = false
+  return {
+    hold: () => {
+      held = true
+    },
+    pass: <T>(value: () => T) =>
+      held ? new Promise<T>((resolve) => waiting.push(() => resolve(value()))) : Promise.resolve(value()),
+    release: async () => {
+      held = false
+      for (const go of waiting.splice(0)) go()
+      await flushPromises()
+    }
+  }
+}
+
+async function show() {
+  const api = createFakeApi()
+  let head = FIRST
+  const gates = { details: gate(), assignment: gate(), extras: gate(), notes: gate() }
+  api.answer(workflow.reviewNotes, () => gates.notes.pass(() => ({ notes: [], journal: [] })))
+  api.answer(workflow.assignment, () => gates.assignment.pass(() => ({ original: null, current: null })))
+  api.answer(workflow.extraChoices, () => gates.extras.pass(() => []))
+  api.answer(workflow.independentReview, () => ({ enabled: false, head: null, state: 'idle', report: null }))
+  api.answer(workflow.quickAccept, () => ({
+    ticket: { ...item, status: 'resolved' },
+    token: crypto.randomUUID(),
+    expiresAt: Date.now() + 15000
+  }))
+  api.answer(workflow.undoQuick, () => ({ ticket: item }))
+  api.answer(git.worktreeDetails, () =>
+    gates.details.pass(() => ({
+      ok: true,
+      locked: false,
+      head,
+      ahead: 1,
+      behind: 0,
+      commits: [],
+      files: [],
+      fileCount: 0,
+      uncommitted: []
+    }))
+  )
+  const { wrapper } = mountWithApp(ReviewPage, { api, attach: true })
+  close = () => wrapper.unmount()
+  const board = openBoard({ tickets: [item, next] })
+  useWorkflowRunsStore().items = [proof(FIRST)]
+  const trees = useWorktreesStore()
+  trees.worktrees = [{ ...tree }]
+  useReviewSeriesStore().start([item, next])
+  await flushPromises()
+  const view = useViewStore()
+  return {
+    api,
+    wrapper,
+    gates,
+    shown: () => (view.view.kind === 'review' ? view.view.path : undefined),
+    busy: () => wrapper.find('.ticket-decisions').attributes('aria-busy'),
+    accept: async () => {
+      await wrapper.get('.accept-ticket').trigger('click')
+      await flushPromises()
+    },
+    undo: async () => {
+      await wrapper.get('.undo-quick').trigger('click')
+      await flushPromises()
+    },
+    /** Der Wächter des Boards meldet das Ticket nach dem Schreiben noch einmal, mit derselben Fassung. */
+    reread: async () => {
+      const { snapshot } = board
+      board.snapshot = { ...snapshot!, tickets: snapshot!.tickets.map((one) => ({ ...one })) }
+      await flushPromises()
+    },
+    /** Git meldet den Worktree neu, wie nach dem Zurückschreiben des Tickets; `to` ist der Commit danach. */
+    report: async (to = head) => {
+      head = to
+      trees.worktrees = [{ ...tree }]
+      await flushPromises()
+    }
+  }
+}
+
+it('lädt die Belege nicht neu, wenn das Board nach „Rückgängig“ dieselbe Fassung noch einmal meldet', async () => {
+  const { api, wrapper, gates, shown, busy, accept, undo, reread } = await show()
+  await accept()
+  await undo()
+  expect(shown()).toBe(item.path)
+  const asked = api.workflow.extraChoices.mock.calls.length
+  gates.extras.hold()
+  await reread()
+  expect(busy()).toBe('false')
+  expect(api.workflow.extraChoices).toHaveBeenCalledTimes(asked)
+  await accept()
+  expect(wrapper.find('dialog').exists()).toBe(false)
+  expect(shown()).toBe(next.path)
+})
+
+it.each(['details', 'assignment', 'extras'] as const)(
+  'nimmt nach „Rückgängig“ ab, auch wenn beim Klick neu geladen wird und %s auf sich warten lässt',
+  async (slow) => {
+    const { api, wrapper, gates, shown, busy, accept, undo, report } = await show()
+    await accept()
+    expect(shown()).toBe(next.path)
+    await undo()
+    expect(shown()).toBe(item.path)
+    expect(busy()).toBe('false')
+    gates[slow].hold()
+    await report()
+    expect(busy()).toBe('true')
+    await accept()
+    expect(api.workflow.quickAccept).toHaveBeenCalledTimes(1)
+    await gates[slow].release()
+    expect(wrapper.find('dialog').exists()).toBe(false)
+    expect(api.workflow.quickAccept).toHaveBeenCalledTimes(2)
+    expect(shown()).toBe(next.path)
+  }
+)
+
+it('verliert den Klick nicht, wenn das Neuladen erst danach beginnt', async () => {
+  const { api, gates, shown, accept, report } = await show()
+  gates.notes.hold()
+  gates.details.hold()
+  await accept()
+  await report()
+  await gates.notes.release()
+  await gates.details.release()
+  expect(api.workflow.quickAccept).toHaveBeenCalledTimes(1)
+  expect(shown()).toBe(next.path)
+})
+
+it('fragt über den Dialog, wenn nach dem Neuladen ein anderer Stand gilt', async () => {
+  const { api, wrapper, gates, shown, accept, report } = await show()
+  gates.details.hold()
+  await report(SECOND)
+  useWorkflowRunsStore().items = [proof(SECOND)]
+  await accept()
+  await gates.details.release()
+  expect(api.workflow.quickAccept).not.toHaveBeenCalled()
+  expect(wrapper.find('dialog').exists()).toBe(true)
+  expect(shown()).toBe(item.path)
+})
+
+it('lässt einen offenen Dialog der Entscheidung beim Neuladen stehen', async () => {
+  const { wrapper, gates, report } = await show()
+  await wrapper.get('.return-ticket').trigger('click')
+  await flushPromises()
+  await wrapper.get('textarea').setValue('Abstände')
+  gates.details.hold()
+  await report()
+  expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toBe('Abstände')
+  await gates.details.release()
+  expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toBe('Abstände')
+})
