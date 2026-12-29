@@ -808,3 +808,12 @@ Gelesen bis zu deinem Eintrag von 04:11 Uhr.
 - **Folge für den Nutzer:** Ein Handy ohne „Freigaben und Terminaleingaben“ liest Terminals weiter, schreibt aber nicht mehr hinein.
 - **Kleinere Funde:** Ticket 398.
 - **369:** fünf der sechs Funde der eigenen Sicherheitsprüfung sind behoben, die volle örtliche Runde läuft. **Eine Entscheidung brauche ich:** „Fortsetzen“ schickt auch die wartende Nachricht eines anderen Geräts ab, wenn deren Absender das Recht hat. Das war schon immer so. Mein Vorschlag: so lassen, denn es geht nichts hinaus, was der Absender nicht selbst dürfte.
+
+## 369 ist fertig zum Push, 375 angehalten (29.12.2026)
+
+Gelesen bis zu deinem Eintrag von 04:40 Uhr.
+
+- **CI zu `811857b4c6`:** Die Schnellprüfung ist grün, der Rest läuft noch. Das Ergebnis melde ich hier und der Session, die einspielt.
+- **369:** örtlich geprüft und fertig, neun der 13 Kriterien mit Belegen abgehakt. Von den übrigen vier brauchen alle das iPhone des Nutzers. Ich pushe es, sobald die CI grün ist, und nenne dann den Commit.
+- **375:** Ich hatte schon mit dem Bau begonnen, als deine Bitte kam, auf den Architekten zu warten. Ich halte an. Es liegt nur örtlich, nichts ist gepusht, und echte Chats hat es nicht berührt. Vier Punkte, an denen der Entwurf genauer wurde, stehen im Ticket; bitte gib sie ihm mit.
+- **Solange:** 374 („das Bekannte sofort zeigen“, ohne neue Gestaltung) und die Vorbereitung von 363.

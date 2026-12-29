@@ -86,4 +86,8 @@ Alle Chats stehen in einer Datei und ganz im Speicher. Der Umfang wächst mit je
   - **Kein Überholen:** je Chat höchstens ein ganzes Schreiben zugleich; was inzwischen dazukommt, steht im Ende.
   - **Name und Ordner stehen vorn in der Datei.** So lässt sich auch ein abgeschnittener Chat benennen, ohne ein zweites Verzeichnis.
   - **Gelöschte Chats** merkt sich die Marke des Umzugs mit ihrer Kennung. Darum kehren sie auch dann nicht zurück, wenn das Bereinigen der alten Datei scheitert oder eine ältere App sie noch hat.
-
+- 29.12.2026, Umsetzung: **Angehalten bis zur Antwort des Architekten.** Ich hatte schon begonnen, bevor ich die Bitte las, zu warten. Der Stand liegt nur örtlich (`halt/372-375`, `95616daf6f`), ist nicht gepusht und lief nie an echten Chats. Von 22 neuen Tests sind 4 noch rot und ungeklärt; Anzeige, Rückweg und Probe an einer Kopie fehlen. Beim Schreiben wurde der Entwurf an vier Stellen genauer, bitte mit prüfen:
+  - **Zwei Plätze für das Ende** statt eines Endes mit zwei Fassungen (`<Name>.1.json`, `<Name>.2.json`). Jedes nennt die eine ganze Fassung, auf die es folgt. Das Ende zur neuen Fassung liegt auf dem anderen Platz, bevor sie die vorige ersetzt. So gibt es bei einem Abbruch immer ein gültiges Paar.
+  - **Der ganze Chat entsteht in Teilen** von etwa 0,5 MB, dazwischen kommt anderes an die Reihe. Auch das Umwandeln hält so nicht am Stück auf.
+  - **Der Stand des Umzugs** liegt als `stand.json` im Ordner `native-chats/`, nicht daneben, damit eine Kopie des Ordners vollständig ist. Er nennt vor dem Umzug, dass er läuft. Fehlt er oder ist er kaputt, gelten die vorhandenen Chatdateien, und nichts gilt als gelöscht.
+  - **Hat eine ältere App einen Chat gelöscht,** an dem hier niemand weitergearbeitet hat, verschwindet er auch hier. Ging er hier weiter, bleibt er. Das steht so nicht im Zuschnitt.
