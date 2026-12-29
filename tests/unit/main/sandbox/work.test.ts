@@ -65,3 +65,14 @@ it('beendet nach Widerruf beim ersten Stopp keine weitere Hintergrundsession', a
   await target.workers.release([path], never(), () => target.work.stopped.length === 0)
   expect(target.work.stopped).toHaveLength(1)
 })
+
+it('meldet eine abgelehnte lokale Beendigung ohne Ordner oder Fehlertext', async () => {
+  const target = deletionIn(root)
+  const path = await target.sandbox()
+  target.work.open = true
+  target.work.onEnd = async () => {
+    throw new Error(`${path}: privater Inhalt`)
+  }
+  expect(await target.workers.release([path], never())).toBe('left')
+  expect(target.log.error.mock.calls).toEqual([['sandbox.stop', 'local']])
+})
