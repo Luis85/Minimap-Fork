@@ -63,7 +63,19 @@ export function createFeedbackService({ store, github, text }: Parts) {
     }
   )
 
-  function remove(ref: FeedbackRef) {
+  /** Auch ein anderes Fenster muss vor dem Löschen den noch ungesicherten Link sehen können. */
+  function read(id: string): { value: FeedbackDraft; unsaved?: Receipt } | { reason: FeedbackDraftFailure } {
+    const row = drafts.read(id)
+    if ('reason' in row) return row
+    const known = unsaved.get(id)
+    if (known?.revision !== row.value.revision) return row
+    return { ...row, unsaved: structuredClone(known.receipt) }
+  }
+
+  function remove(ref: FeedbackRef, confirmedIssue?: number) {
+    const known = unsaved.get(ref.id)
+    if (known?.revision === ref.revision && known.receipt.issue.number !== confirmedIssue)
+      return { reason: 'feedback-changed' } as const
     const result = drafts.remove(ref)
     if ('value' in result) {
       unsaved.delete(ref.id)
@@ -270,7 +282,7 @@ export function createFeedbackService({ store, github, text }: Parts) {
     return lookup(attempt, search, signal)
   }
 
-  const { list, read, save } = drafts
+  const { list, save } = drafts
   const { prepareRestart, restart } = recovery
   return { drafts: { list, read, save, remove }, preview, publish, reconcile, forget, prepareRestart, restart }
 }
