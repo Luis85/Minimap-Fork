@@ -216,16 +216,14 @@ nordlicht(({ startPage }) => {
         await expect(issue()).toBeHidden()
       })
       await test.step('Den sendenden Dialog mit Esc vor der Antwort schließen', async () => {
-        const closingNotice = dialog()
-          .getByRole('status')
-          .and(
-            text(
-              'Sendet an GitHub … Beim Schließen des Fensters oder Beenden von Minimap kann die Bestätigung ausbleiben.'
-            )
-          )
+        const warning =
+          'Sendet an GitHub … Beim Schließen des Fensters oder Beenden von Minimap kann die Bestätigung ausbleiben.'
+        const closingNotice = dialog().getByRole('status').filter({ hasText: warning })
         await expect(dialog()).toBeVisible()
         await expect(closingNotice).toBeVisible()
+        await expect(closingNotice).toHaveText(warning)
         await expect(closingNotice).toBeInViewport({ ratio: 1 })
+        await expect(text(warning)).toBeInViewport({ ratio: 1 })
         await keys(Key.Escape)
         await expect(dialog()).toBeHidden()
         expect(await savedStatus()).toMatchObject({ kind: 'unclear' })
