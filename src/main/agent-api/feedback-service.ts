@@ -89,6 +89,12 @@ export function createFeedbackService({ store, github, text }: Parts) {
     return result
   }
 
+  function beginInput(window: ConnectionId, registration: number) {
+    // Auch beim selben Fenster darf eine neue Anmeldung keine alte Rückfrage übernehmen.
+    forgetOffers(window)
+    inputs.begin(window, registration)
+  }
+
   function forget(window: ConnectionId): void {
     inputs.forget(window)
     forgetOffers(window)
@@ -279,7 +285,8 @@ export function createFeedbackService({ store, github, text }: Parts) {
   const { prepareRestart, restart } = recovery
   return {
     drafts: { list, read, save, remove },
-    beginInput: inputs.begin,
+    beginInput,
+    hasInput: inputs.has,
     saveInput: inputs.record,
     preview,
     publish,

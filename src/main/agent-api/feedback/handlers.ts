@@ -52,11 +52,11 @@ export function feedbackHandlers({ feedback }: FeedbackHandlerParts) {
     'feedback.remove': atWindow<typeof feedbackRemove>((service, _window, { ref, confirmedIssue }) =>
       service.drafts.remove(ref, confirmedIssue)
     ),
-    'feedback.prepare-restart': atWindow<typeof feedbackPrepareRestart>((service, window) =>
-      service.prepareRestart(window)
+    'feedback.prepare-restart': atWindow<typeof feedbackPrepareRestart>((service, window, { registration }) =>
+      service.hasInput(window, registration) ? service.prepareRestart(window) : { reason: 'expired' }
     ),
-    'feedback.restart': atWindow<typeof feedbackRestart>((service, window, { token }) =>
-      service.restart(window, token)
+    'feedback.restart': atWindow<typeof feedbackRestart>((service, window, { registration, token }) =>
+      service.hasInput(window, registration) ? service.restart(window, token) : { reason: 'expired' }
     ),
     'feedback.preview': atWindow<typeof feedbackPreview>((service, window, input, signal) =>
       service.preview(window, input, signal)

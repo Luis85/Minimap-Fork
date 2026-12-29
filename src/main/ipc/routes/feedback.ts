@@ -65,7 +65,10 @@ function dialogs(parts: Parts, operations: AgentOperationParts, reload: Pick<Pag
     !editors.alive || unavailable(sender) || parts.quitting() || reload.leavingPage(sender)
   const current = (sender: WindowConnection) =>
     unavailable(sender) ? undefined : editors.find(scopeOf(sender))?.current
-  const matches = (sender: WindowConnection, id: number) => current(sender)?.registration === id
+  function registered(sender: WindowConnection, registration: number) {
+    const active = current(sender)
+    return active?.registration === registration ? active : undefined
+  }
 
   /** Die Anmeldung schützt bereits die erste Eingabe und endet auch bei einer überholten Antwort. */
   async function open(sender: WindowConnection) {
@@ -77,7 +80,7 @@ function dialogs(parts: Parts, operations: AgentOperationParts, reload: Pick<Pag
     let keep = false
     try {
       const drafts = await list({}, sender, stop.signal)
-      if (!scope.alive || blocked(sender) || !matches(sender, registration)) return closed
+      if (!scope.alive || blocked(sender) || !registered(sender, registration)) return closed
       if ('reason' in drafts) {
         keep = drafts.reason === 'feedback-corrupt' || drafts.reason === 'feedback-newer'
         return keep ? { ...drafts, registration } : drafts
@@ -89,7 +92,7 @@ function dialogs(parts: Parts, operations: AgentOperationParts, reload: Pick<Pag
       if (!keep) session.close(registration)
     }
   }
-  return { editors, list, open, current, matches }
+  return { editors, list, open, current, registered }
 }
 
 export function routeFeedback(
@@ -99,7 +102,7 @@ export function routeFeedback(
   reload: Pick<PageReload, 'leavingPage'>
 ) {
   const { scopeOf } = operations
-  const { editors, list, open, current, matches } = dialogs(parts, operations, reload)
+  const { editors, list, open, current, registered } = dialogs(parts, operations, reload)
   const read = askOperation(operations, feedbackRead)
   const save = askOperation(operations, feedbackSave)
   const remove = askOperation(operations, feedbackRemove)
@@ -112,38 +115,41 @@ export function routeFeedback(
     open: (_input, sender) => open(sender),
     close: ({ registration }, sender) => editors.find(scopeOf(sender))?.close(registration) ?? false,
     changed({ registration }, sender) {
-      if (matches(sender, registration)) parts.leave.changed(scopeOf(sender), registration)
+      if (registered(sender, registration)) parts.leave.changed(scopeOf(sender), registration)
     },
     async list({ registration }, sender) {
-      if (!matches(sender, registration)) return closed
-      const value = await list({}, sender)
+      const active = registered(sender, registration)
+      if (!active) return closed
+      const value = await list({}, sender, active.stop.signal)
       return 'reason' in value ? value : { value }
     },
     async read({ registration, id }, sender) {
-      if (!matches(sender, registration)) return closed
-      const row = await read({ id }, sender)
+      const active = registered(sender, registration)
+      if (!active) return closed
+      const row = await read({ id }, sender, active.stop.signal)
       if ('reason' in row) return row
       return { value: row.draft, ...(row.unsaved && { unsaved: row.unsaved }) }
     },
     async save(input, sender) {
-      const active = current(sender)
-      if (!active || input.registration !== active.registration) return closed
+      const active = registered(sender, input.registration)
+      if (!active) return closed
       parts.leave.changed(scopeOf(sender), input.registration)
       const value = await save(input, sender, active.stop.signal)
       return 'reason' in value ? value : { value }
     },
     async remove({ registration, ...input }, sender) {
-      if (!matches(sender, registration)) return closed
-      const value = await remove(input, sender)
+      const active = registered(sender, registration)
+      if (!active) return closed
+      const value = await remove(input, sender, active.stop.signal)
       return value === true ? { value } : value
     },
     prepareRestart(input, sender) {
-      const active = current(sender)
-      return active?.registration === input.registration ? prepareRestart(input, sender, active.stop.signal) : expired
+      const active = registered(sender, input.registration)
+      return active ? prepareRestart(input, sender, active.stop.signal) : expired
     },
     restart(input, sender) {
-      const active = current(sender)
-      return active?.registration === input.registration ? restart(input, sender, active.stop.signal) : expired
+      const active = registered(sender, input.registration)
+      return active ? restart(input, sender, active.stop.signal) : expired
     },
     preview(input, sender) {
       const active = current(sender)

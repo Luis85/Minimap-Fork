@@ -40,10 +40,13 @@ export function createFeedbackInputs(save: Save) {
   function begin(window: ConnectionId, registration: number) {
     editors.set(window, { registration, write: writes(save) })
   }
+  function has(window: ConnectionId, registration: number) {
+    return editors.get(window)?.registration === registration
+  }
   function record(window: ConnectionId, input: FeedbackSave) {
     const current = editors.get(window)
     if (!current || current.registration !== input.registration) return changed
     return current.write(input)
   }
-  return { begin, record, forget: (window: ConnectionId) => editors.delete(window) }
+  return { begin, has, record, forget: (window: ConnectionId) => editors.delete(window) }
 }
