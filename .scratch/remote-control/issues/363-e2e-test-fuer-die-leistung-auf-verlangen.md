@@ -36,21 +36,21 @@ Eine weitere Stufe nach dem Vorbild von `latenz`, etwa `--stage=leistung`. Wege:
 
 ## Abnahmekriterien
 
-- [ ] Ein Befehl misst alle genannten Wege, in Ruhe und unter Last, und gibt je Weg Anzahl, Median, 90-%-Wert und längsten Lauf aus, dazu die Rangliste aus 361 und die Stillstände des Hauptprozesses.
+- [x] Ein Befehl misst alle genannten Wege, in Ruhe und unter Last, und gibt je Weg Anzahl, Median, 90-%-Wert und längsten Lauf aus, dazu die Rangliste aus 361 und die Stillstände des Hauptprozesses.
   - Prüfung: review · Befehl einmal ausführen, Ergebnis im Ticket ablegen · manual
 - [ ] Das Testprojekt ist künstlich, bei jedem Lauf gleich und groß genug, um die Last aus 350 zu zeigen. Zahl der Tickets, Pull Requests, Chats und Nachrichten steht im Ergebnis.
   - Prüfung: review · Auf dem Stand vor der Behebung von 350 ist das zu häufige Lesen des Boards in der Rangliste zu sehen · manual
 - [ ] Der Lauf nutzt ein eigenes Profil, den nachgestellten Agenten und keine Verbindung zu GitHub oder einem Anbieter. Er kostet keine Tokens und berührt die laufende App nicht.
   - Prüfung: critical · Lauf neben einer offenen App; deren Profil und Sessions bleiben unverändert · manual
-- [ ] Der Test läuft nur auf Verlangen, am Rechner und von Hand gestartet in der CI. In den Prüfungen eines Pull Requests läuft er nicht mit.
+- [x] Der Test läuft nur auf Verlangen, am Rechner und von Hand gestartet in der CI. In den Prüfungen eines Pull Requests läuft er nicht mit.
   - Prüfung: standard · Test des Laufplans: Ohne den Schalter ist die Stufe nicht dabei · standard
-- [ ] Zeiten lassen den Lauf nicht scheitern, weil Rechner verschieden schnell sind. Er scheitert, wenn ein Weg nicht ans Ziel kommt oder die Messung fehlt.
+- [x] Zeiten lassen den Lauf nicht scheitern, weil Rechner verschieden schnell sind. Er scheitert, wenn ein Weg nicht ans Ziel kommt oder die Messung fehlt.
   - Prüfung: standard · Test mit einem Weg, der nicht ankommt, und mit einer langsamen, vollständigen Messung · standard
-- [ ] Das Ergebnis liegt auch als Datei vor, mit Commit, Betriebssystem, Prozessorkernen und Speicher, damit zwei Läufe auf demselben Rechner vergleichbar sind.
+- [x] Das Ergebnis liegt auch als Datei vor, mit Commit, Betriebssystem, Prozessorkernen und Speicher, damit zwei Läufe auf demselben Rechner vergleichbar sind.
   - Prüfung: standard · Test des Dateiformats, ohne Pfade und Rechnernamen · standard
-- [ ] Drei Läufe hintereinander auf demselben Stand sind durchgeführt, und ihre Streuung steht im Ticket. Daraus geht hervor, ab welchem Unterschied eine Änderung zählt.
+- [x] Drei Läufe hintereinander auf demselben Stand sind durchgeführt, und ihre Streuung steht im Ticket. Daraus geht hervor, ab welchem Unterschied eine Änderung zählt.
   - Prüfung: review · Zahlen im Kommentar · manual
-- [ ] Die Anleitung aus 361 nennt den Befehl und die Grenze zum echten iPhone.
+- [x] Die Anleitung aus 361 nennt den Befehl und die Grenze zum echten iPhone.
   - Prüfung: standard · `docs/howto` · manual
 
 ## Comments
@@ -58,3 +58,20 @@ Eine weitere Stufe nach dem Vorbild von `latenz`, etwa `--stage=leistung`. Wege:
 - 28.12.2026, Feedback: angelegt aus FB-140. Feste Grenzwerte sind bewusst nicht dabei; sie lassen sich ergänzen, sobald die Streuung bekannt ist. Der Rechner des Nutzers hat wenig Speicher: Ob der Lauf dort neben der App Platz hat, ist beim Bau zu prüfen, sonst läuft er in der CI.
 - 28.12.2026, Projektleitung: Freigegeben, vor 0.1.0, als Erstes nach dem Merge von #372.
 - 28.12.2026, Projektleitung: Entscheidung des Nutzers: noch in #372, nach 361 in kleiner Fassung. Ersetzt den vorigen Eintrag.
+- 29.12.2026, Umsetzung: **Gebaut und dreimal gemessen** (`halt/372-363`, `0bdd4dc3b0`). Befehl: `node tests/e2e/run.mjs --stage=leistung`, Anleitung in `docs/howto/leistung-messen.md`. Testprojekt: 400 Tickets, 60 Pull Requests, 110 Chats, einer davon mit 4.000 Nachrichten; unter Last arbeiten 4 Chats. Rechner des Nutzers (Linux, 8 Kerne, 8 GB), eigenes Profil, je 10 Durchgänge. Drei Läufe, Median und höchster 90-%-Wert in ms:
+
+  | Weg | In Ruhe | 90 % | Unter Last | 90 % |
+  | --- | --- | --: | --- | --: |
+  | Projekt öffnen | 48 · 46 · 47 | 60 | 43 · 43 · 44 | 54 |
+  | Chatübersicht öffnen | 44 · 56 · 47 | 62 | 40 · 40 · 52 | 60 |
+  | Chat mit langem Verlauf öffnen | 125 · 129 · 130 | 141 | 127 · 122 · 120 | 147 |
+  | Backlog öffnen | 132 · 128 · 125 | 153 | 127 · 120 · 130 | 139 |
+  | Pull Request öffnen | 92 · 92 · 90 | 439 | 83 · 90 · 92 | 439 |
+  | Nachricht senden bis zur Antwort des Ersatzes | 480 · 480 · 491 | 531 | 488 · 497 · 482 | 615 |
+
+  - **Stillstände des Hauptprozesses: keine,** in allen sechs Abschnitten. Der längste einzelne Weg dauerte 716 ms (Pull Request unter Last).
+  - **Ab wann ein Unterschied zählt:** Die Mediane lagen höchstens 16 ms auseinander. Als Faustregel zählt eine Änderung ab 20 ms.
+  - **Erst falsch gemessen, dann berichtigt:** Die ersten drei Läufe zeigten für „Pull Request öffnen“ 0,9 s. Das lag am Testtreiber, der nach 270 ms erst bei 770 ms wieder nachsieht. Die Messung schaut jetzt alle 10 ms nach.
+  - **Bleibt als Befund:** Einen Pull Request zu öffnen dauert etwa jedes zweite Mal rund 350 bis 450 ms statt 25 bis 100 ms. In der Zeit wartet das Handy auf den Rechner (`/pull-at-once`). Vermutet: Der Rechner liest dann neu; Prüfweg: die Anfrage im Hauptprozess mit und ohne frisch Gelesenes vergleichen. Unter dem Zielwert von 1 s, aber über den 0,3 s für den Regelfall.
+  - **Grenzen:** Das Handy ist ein Electron-Fenster am selben Rechner, ohne Netz und ohne Safari. Es ist nicht der Server des Nutzers und nicht sein Bestand; den Nachweis dort ersetzt die Messung nicht.
+  - **Offen:** der Vergleich mit dem Stand vor 350 (zweites Kriterium) und der ausdrückliche Beleg, dass Profil und Sessions einer daneben laufenden App unverändert bleiben (drittes Kriterium).

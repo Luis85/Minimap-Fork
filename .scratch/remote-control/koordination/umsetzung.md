@@ -872,3 +872,10 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **Dieser Push stellt nur `node26` auf drei Teile,** samt Doku. Kein Test und kein Skript kannte die Zahl. Die Dauer von Teil 1 nenne ich nach dem Lauf.
 - **Die drei P3 der Cloud zu 369** stehen durch die Projektleitung schon in 398 und 366.
 - **Als Nächstes: 363.**
+
+## 363 geht auf den PR (29.12.2026, 07:50 Uhr)
+
+- **`bc695c1de2`: „CI grün“.** „Node 26“ in drei Teilen brauchte 14, 8 und 13 Minuten; Teil 1 also 14 statt über 20. Der macOS-Job lief nicht: GitHub hatte keinen Läufer frei. Er startet mit diesem Push neu.
+- **363:** Die Leistungsmessung läuft, dreimal nacheinander, die Zahlen stehen im Ticket. Keine Stillstände, auch nicht mit vier arbeitenden Chats; alle Wege unter 0,8 s. Künstliches Projekt und simuliertes Handy, also kein Nachweis für den Server des Nutzers.
+- **Offen in 363:** der Vergleich mit dem Stand vor 350 und der Beleg neben einer offenen App.
+- **375 ruht weiter** bis zur Wahl des Nutzers (Eintrag von 07:15 Uhr). Ich habe ihn hier auch direkt gefragt, eine Antwort steht aus.
