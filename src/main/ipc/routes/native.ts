@@ -3,15 +3,8 @@ import { nativeLogin } from './native-login'
 import { followSessionList } from './session-list-stream'
 import { nativeFollows } from './native-follows'
 import { isClaudeInstance } from '../../../shared/accounts/instance'
-import { remoteShares } from '../../remote-control'
-import {
-  answerDelivery,
-  forgetMessages,
-  offerToAgents,
-  serveShare,
-  shareSources,
-  type RemoteSources
-} from '../../device-sessions'
+import { nativeDevices } from './native-devices'
+import type { RemoteSources } from '../../device-sessions'
 import type { DeviceAdminOf } from './paired-devices'
 import type { DeviceAdmin } from '../../remote-control'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
@@ -65,15 +58,7 @@ export function routeNative(
   const gate = gates.length > 0 ? chainGates(gates) : undefined
   const reads = remote?.operations && nativePreflight(remote.operations)
   const commands = remote?.operations && nativeCommands(remote.operations)
-  const sharing = remote && shareSources(sessions, remote, gate)
-  const shares = remoteShares(sharing)
-  const forgetting = remote && forgetMessages(remote)
-  const answering = sharing && answerDelivery({ sessions, sources: remote, gate, share: sharing.answers })
-  offerToAgents(sessions, remote, (root) => sharing?.wakesOf(root), gate)
-  remote?.serveShare?.(
-    serveShare({ shares, sessions, sources: remote, admin: remote.terminalAdmin, allowances: sharing?.allowances })
-  )
-  if (remote?.autoStart) void shares.launch()
+  const devices = nativeDevices(sessions, remote, gate)
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
   const team = createNativeTeam(sessions)
@@ -200,7 +185,7 @@ export function routeNative(
   const nativeRoutes = router.area(native, {
     deviceActivity: commands?.activity ?? (async () => ({ reason: 'not-loaded' as const })),
     remote: (input, page) =>
-      page.isClosed() || !remote ? ({ reason: 'unavailable' } as const) : shares.change(input, remote.admin(page)),
+      page.isClosed() || !remote ? ({ reason: 'unavailable' } as const) : devices.change(input, remote.admin(page)),
     mail: (id, page) => run(page, id, (item) => mail.state(item, mailOwner(page, item))),
     mailCommand: (input, page) =>
       write(page, input.sessionId, (item) =>
@@ -412,10 +397,7 @@ export function routeNative(
   })
   return {
     dispose() {
-      shares.dispose()
-      sharing?.dispose()
-      forgetting?.dispose()
-      answering?.dispose()
+      devices.dispose()
       tools.dispose()
       mail.dispose()
       nativeRoutes.dispose()
