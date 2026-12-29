@@ -412,3 +412,59 @@ it.each(['bestätigt', 'abgelehnt'])(
     expect(api.feedback.reconcile).not.toHaveBeenCalled()
   }
 )
+
+it('schützt den Beleg nach der Anmeldung auch bei einem Lesefehler', async () => {
+  const { api, store, pending, operation } = await pendingPost()
+  expect(await store.close()).toBe(true)
+  const opening = deferred<Awaited<ReturnType<typeof api.feedback.open>>>()
+  api.answer(contract.feedback.open, () => opening.promise)
+  api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
+  const opened = store.open()
+  expect(store.activity).toBe('loading')
+  expect(store.rows).toEqual([])
+
+  pending.resolve(result)
+  await operation
+  await flushPromises()
+  expect(store.pendingIssues).toEqual([])
+  expect(api.feedback.read).not.toHaveBeenCalled()
+
+  opening.resolve({ value: { registration: 2, version: '1.2.3', drafts: [summaryOf(unclear)] } })
+  await opened
+  await flushPromises()
+  expect(api.feedback.read).toHaveBeenCalledExactlyOnceWith({ registration: 2, id: draft.id })
+  expect(store.pendingIssues).toEqual([issue])
+  expect(await store.close()).toBe(false)
+  expect(await store.leave(vi.fn())).toBe(false)
+})
+
+it('behält nach dem Aktualisieren den veröffentlichten Stand trotz älterer Leseantwort', async () => {
+  const { api, store, pending, operation } = await pendingPost()
+  expect(await store.close()).toBe(true)
+  api.answer(contract.feedback.open, () => ({
+    value: { registration: 2, version: '1.2.3', drafts: [summaryOf(unclear)] }
+  }))
+  const reading = deferred<Awaited<ReturnType<typeof api.feedback.read>>>()
+  api.answer(contract.feedback.read, () => reading.promise)
+  await store.open()
+  expect(store.rows).toEqual([summaryOf(unclear)])
+  expect(store.draft).toBeUndefined()
+
+  pending.resolve(result)
+  await operation
+  await flushPromises()
+  expect(api.feedback.read).toHaveBeenCalledExactlyOnceWith({ registration: 2, id: draft.id })
+  expect(store.pendingIssues).toEqual([issue])
+
+  api.answer(contract.feedback.list, () => ({ value: [summaryOf(published)] }))
+  await store.reload()
+  expect(store.rows).toEqual([summaryOf(published)])
+  reading.resolve({ value: unclear, unsaved })
+  await flushPromises()
+  expect(store.rows).toEqual([summaryOf(published)])
+  expect(store.pendingIssues).toEqual([])
+  expect(store.draft).toBeUndefined()
+  expect(await store.close()).toBe(true)
+  expect(api.feedback.publish).toHaveBeenCalledOnce()
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+})
