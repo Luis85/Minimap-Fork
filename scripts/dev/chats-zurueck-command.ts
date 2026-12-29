@@ -123,17 +123,23 @@ function openChats(folder: string) {
   const old = { whole: path(WHOLE), tail: path(TAIL) }
   return nodeChatFiles({ folder: path('native-chats'), old }, retryBusy, async () => false)
 }
-/** Liest beide Bestände. Scheitert etwas, ist nichts geändert. */
-function readBoth(folder: string) {
-  const files = openChats(folder)
+/** Der Stand, von dem aus es zurückgeht; oder warum das jetzt nicht geht. */
+function standFor(files: ReturnType<typeof openChats>): Step<Stand> {
   const stand = readStand(files)
   if ('reason' in stand || !stand.value || stand.value.moving)
     return { failed: 'Der Stand des Umzugs ist nicht zu lesen oder unfertig. Erst Minimap einmal starten und beenden.' }
   const stamp = files.old.stamp()
   if ('reason' in stamp) return { failed: `${WHOLE} ist nicht zu lesen.` }
   const open = openDecision(stand.value, stamp.value)
-  if (open) return { failed: open }
-  const gone = [...stand.value.gone, ...stand.value.leaving]
+  return open ? { failed: open } : { value: stand.value }
+}
+/** Liest beide Bestände. Scheitert etwas, ist nichts geändert. */
+function readBoth(folder: string) {
+  const files = openChats(folder)
+  const found = standFor(files)
+  if ('failed' in found) return found
+  const stand = found.value
+  const gone = [...stand.gone, ...stand.leaving]
   // Lesen ändert hier nichts: Abschriften und Aufräumen macht erst Minimap selbst.
   const names = () => ({ value: readdirSync(join(folder, 'native-chats')).filter((name) => !name.endsWith('.neu')) })
   const read = readChats({ ...files, names, write: () => ({ value: true }) }, gone)
@@ -142,8 +148,8 @@ function readBoth(folder: string) {
   if ('reason' in old) return { failed: `${WHOLE} ist nicht zu lesen (${old.reason}).` }
   const { chats, damaged, cut } = read.value
   // Beschädigte bleiben im alten Bestand, wie sie sind. Ist einer wieder zu lesen, fehlt ihm hier, was dort dazukam.
-  if (stand.value.waits?.some((id) => chats.has(id))) return { failed: UNMATCHED }
-  return { value: { files, stand: stand.value, chats, damaged, cut, ...together(chats, old.value, gone) } }
+  if (stand.waits?.some((id) => chats.has(id))) return { failed: UNMATCHED }
+  return { value: { files, stand, chats, damaged, cut, ...together(chats, old.value, gone) } }
 }
 type Both = Extract<ReturnType<typeof readBoth>, { value: unknown }>['value']
 
