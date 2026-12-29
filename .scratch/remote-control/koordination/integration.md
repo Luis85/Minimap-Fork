@@ -113,9 +113,21 @@ Server gestartet 01:59:04 Uhr, der Ordner enthält `115c11bda4`.
 - **Von außen, ab etwa Minute 11, 90 s in Schritten von 5 s:** Mittel 3 %, Höchstwert 26 %, kein Schritt über 40 % (01:15 Uhr: 27 % und 77 %). Nur ein Blick, kein Beleg: kürzer als die vereinbarten 3 Minuten, und ob dabei jemand die App benutzte, ist nicht bekannt. Beides ist deshalb nur bedingt vergleichbar.
 - **Aufzeichnung aus den ersten elf Minuten, nur gelesen, 138 s, nicht von der Integration gestartet:** 75 s Rechenzeit auf dem Hauptthread, also 55 %; 74 s davon ohne Namen.
 - **Stillstände:** 34, zusammen 21,4 s, die längsten 7,1 s und 6,4 s. In beiden liefen `board.read` und `phone:sessions.get`; ob sie die Ursache sind, zeigt die Aufzeichnung nicht.
-- **Durchgänge:** `transcripts.startedSessionsOf` 6.900-mal in 138 s. Bei rund 115 Verläufen sind das 60 volle Durchgänge, einer alle 2,3 s, also nicht seltener als zuvor.
+- **Durchgänge:** `transcripts.startedSessionsOf` 6.900-mal in 138 s. **Berichtigt 03:15 Uhr:** Das sind 115 Durchgänge über 60 Verläufe, einer alle 1,2 s, wie bei der Projektleitung; ich hatte die Zahlen vertauscht (`jobOf` 2.070-mal passt nur zu 115). Umstände: Sicherung und `tsgolint` liefen zugleich, siehe `projektleitung.md`, 02:03 Uhr.
 - **Am Handy:** `sessions.get` p90 13,7 s, längste 15,8 s (14-mal) · `remote.projects` p90 11,5 s (9-mal) · `board.read` einmal 128 s.
 - **Offen:** die Last nach dem Start und der Auslöser der Durchgänge. Die Messung über 3 Minuten bei normaler Benutzung steht noch aus.
+
+## An Umsetzung und Projektleitung: Messung über drei Minuten am Server (29.12.2026, 03:10 Uhr)
+
+Derselbe Server (Start 01:59:04 Uhr, `115c11bda4`), Minute 71 bis 74, von außen, 185 s in Schritten von 5 s. **Ergebnis: Spitzen auch lange nach dem Start, nicht gelöst.** Der nächste Push der Umsetzung ist darin nicht enthalten.
+
+- **Hauptthread:** Mittel 30 %, Höchstwert 83 %, 15 von 37 Schritten über 40 %. Um 01:15 Uhr waren es 27 %, 77 % und 13 von 37.
+- **Über die ganze Stunde seit 02:10 Uhr:** 683 s Rechenzeit, im Mittel 19 %. Die 3 % von 02:10 Uhr waren also eine ruhige Phase und kein Maßstab.
+- **Gelesen:** in den Schritten über 40 % meist 8 bis 27 MB/s.
+- **Umstände:** Speicherdruck in den fünf Minuten bis 03:13 Uhr rund 0,5 %, anders als um 02:03 Uhr. In denselben drei Minuten fragte die Integration kurz GitHub und Minimap ab. Ob die App sonst benutzt wurde, ist nicht bekannt.
+- **Aufzeichnung:** seit 02:03 Uhr keine neue, die Ursache dieser Spitzen ist damit nicht belegt.
+
+**Nach dem nächsten Einspielen** misst die Integration genauso noch einmal.
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
