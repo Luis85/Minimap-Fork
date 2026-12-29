@@ -89,6 +89,11 @@ function hiddenWindow(state: ViewState) {
   return state.visibility === 'tray' || state.visibility === 'minimized'
 }
 
+/** Beim Fokus kann die Seite dieselbe Ansicht noch einmal melden. Nur der Inhalt zählt. */
+function sameView(state: ViewState, current: ReturnType<StateFor>): boolean {
+  return !('reason' in current) && isDeepStrictEqual(state, { ...current, observedAt: state.observedAt })
+}
+
 export function captureHandler({ views, capture, stateFor, snapshotOf, hiddenFor, shownFiles, now }: CaptureParts) {
   // Das Tor reicht dasselbe Ziel an run. Der Fensterstand bleibt beim Handler, auch bei parallelen Aufrufen.
   const targets = new WeakMap<AccessScope, Target>()
@@ -116,7 +121,7 @@ export function captureHandler({ views, capture, stateFor, snapshotOf, hiddenFor
         !signal.aborted &&
         watch.current(pageId, environment) &&
         views.pageOf(state.window.windowId) === pageId &&
-        isDeepStrictEqual(state, stateFor(caller.environment, input.window))
+        sameView(state, stateFor(caller.environment, input.window))
 
       // Nur die Prüfung des Datenordners entfällt für den Nutzer am eigenen Fenster (agenten-zugriff/43).
       const hidden = isOwner(caller) ? undefined : hiddenFor?.(caller)
