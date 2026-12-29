@@ -76,6 +76,7 @@ Was gerade jemand behebt und sonst niemand ändern soll: zurzeit nichts.
 - **Fremder Bereich:** Eine kleine Ergänzung macht ihr selbst und nennt sie. Einen Umbau dort sprecht ihr vorher mit der Rolle ab.
 - **Dateien, die alle ändern** (`docs/architecture.md`, `docs/breaking-changes.md`, Kataloge der Texte, `tests/lint/core-glieder-erlaubt.ts`, `tests/unit/main/app/face-examples.testutil.ts`, `tests/files/data-folder-operations.ts`): nur eigene Zeilen ergänzen, nichts umsortieren.
 - **Nummern:** Entscheidungen (E…) und ADR vergibt nur der Delivery Manager, nächste freie sind E404 und ADR 0067. Tickets nehmen die nächste freie Nummer ihres Bereichs. `AGENT_API_VERSION` ändert nur er.
+- **Hooks und Prüfungen** umgeht niemand, auch nicht für lokale Commits und nicht in Unteragenten: kein `--no-verify`, kein anderer Hook-Pfad, keine Git-Konfiguration, die sie abschaltet. Jeder Auftrag an einen Unteragenten sagt das ausdrücklich (Coach, 29.12., Nr. 18 im Improvement Backlog). Weglassen dürft ihr nur, was oben unter „Vor jedem Push“ steht.
 - **Qualität vor Tempo:** Alle Befunde werden behoben, auch kleine. Keine Regel wird gelockert, keine Erlaubnisliste verlängert.
 - **Nur der Nutzer** gibt Übertrag, Mergen, Bereitsetzen, Veröffentlichen, Schließen von Tickets, Rechte, Push-Ziele und Geld frei, selbst in der Session, die es ausführt.
 - **Öffentlich:** Der Fork ist für alle lesbar. Keine Zugangsdaten, privaten Angaben oder Pfade vom eigenen Rechner.
@@ -84,5 +85,8 @@ Weitere Vereinbarungen zum Ablauf stehen in [VERBESSERUNGEN.md](VERBESSERUNGEN.m
 
 ## Wartet auf eine Entscheidung
 
+- **Handy-Freigabe (#372, `4820cc7763`):** aus Sicherheitssicht merge-reif, sobald der Nutzer die Grenze aus dem P2 zu 369 annimmt. Der Merge braucht sein eigenes Ja.
+- **Entferntes Handy:** Sollen seine Erlaubnisse in Chats gleich mit enden? Empfehlung ja.
+- **Update-Test (updates/07):** eigenes öffentliches Test-Repository, das der Nutzer anlegt? Empfehlung ja.
 - **Codex 2 übernimmt auch Git und Board** von der beendeten Umsetzung. Der Nutzer sagt es ihm selbst in seiner Session. Daran hängen git/09, 15, 16 und workflow-board/98; keines davon ist gerade an der Reihe.
 - Alles Weitere steht im Improvement Backlog unter „Braucht den Nutzer“.
