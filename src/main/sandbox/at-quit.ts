@@ -186,7 +186,10 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
       afterCancel: () => AbortSignal.any([end, AbortSignal.timeout(limits.lookMs)])
     }
     // Alle Fenster sofort freigeben. Die bereits gestarteten Stopps liefern ihren Hinweis später.
-    const hide = () => parts.showMoving([])
+    const hide = () => {
+      if (signal.aborted && !end.aborted) effects?.moveCancelled?.()
+      parts.showMoving([])
+    }
     signal.addEventListener('abort', hide, { once: true })
     try {
       for (const [index, { entry, place }] of kept.entries()) {
