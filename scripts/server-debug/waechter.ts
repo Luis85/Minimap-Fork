@@ -2,9 +2,9 @@
  * Entscheidet, was ein lauschender Agent erfährt: je Ereignis eine Zeile, Zustände nur an ihrem Anfang und Ende. Rein.
  * Was bekannt und kurz ist, weckt niemanden; es steht weiter im Protokoll.
  */
-import { clock, seconds } from './ausgabe.ts'
+import { clock, seconds, stallText } from './ausgabe.ts'
 import type { Step } from './messung.ts'
-import { isProblem, stallIn, textOf, wasBusy, type LogEntry } from './protokoll.ts'
+import { isProblem, stallIn, textOf, type LogEntry } from './protokoll.ts'
 
 interface Limits {
   /** Ab dieser Dauer meldet er einen Stillstand. */
@@ -17,6 +17,16 @@ interface Limits {
 }
 export const LIMITS: Limits = { stallMs: 1_000, busyLoad: 80, busyForMs: 30_000, lowMb: 600 }
 const EASED = 1.25
+
+const LIFE: Record<string, (time: string) => string> = {
+  'app.start': (time) => `START ${time}`,
+  'app.quit': (time) => `ENDE ${time} geordnet`
+}
+
+function problemText({ at, level, operation, fields }: LogEntry): string {
+  const text = textOf(fields)
+  return `${level === 'warn' ? 'WARNUNG' : 'FEHLER'} ${clock(at)} ${operation}${text ? `: ${text}` : ''}`
+}
 
 export function createWatch(limits: Limits = LIMITS) {
   let isAway = false
@@ -52,18 +62,9 @@ export function createWatch(limits: Limits = LIMITS) {
   return {
     /** Was diese Zeile des Protokolls zu melden gibt. */
     heard(entry: LogEntry): string | undefined {
-      const { at, level, operation, fields } = entry
       const stall = stallIn(entry)
-      if (stall) {
-        if (stall.ms < limits.stallMs) return undefined
-        const how = wasBusy(stall) ? 'rechnete' : 'wartete'
-        return `STILLSTAND ${clock(at)} ${seconds(stall.ms)}, ${how}: ${stall.during.join(', ') || 'ohne Namen'}`
-      }
-      if (operation === 'app.start') return `START ${clock(at)}`
-      if (operation === 'app.quit') return `ENDE ${clock(at)} geordnet`
-      if (!isProblem(entry)) return undefined
-      const text = textOf(fields)
-      return `${level === 'warn' ? 'WARNUNG' : 'FEHLER'} ${clock(at)} ${operation}${text ? `: ${text}` : ''}`
+      if (stall) return stall.ms < limits.stallMs ? undefined : `STILLSTAND ${clock(stall.at)} ${stallText(stall)}`
+      return isProblem(entry) ? problemText(entry) : LIFE[entry.operation]?.(clock(entry.at))
     },
     /** Was dieser Blick auf den Prozess zu melden gibt. */
     saw(step: Step): string[] {

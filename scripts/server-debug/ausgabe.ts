@@ -1,26 +1,37 @@
 /** Texte von `npm run server:debug`. Rein. */
 import type { Measurement, Step } from './messung.ts'
-import { wasBusy, type LogReport } from './protokoll.ts'
+import { wasBusy, type LogReport, type Stall } from './protokoll.ts'
 
 export const clock = (at: number): string => new Date(at).toLocaleTimeString('de-DE', { hour12: false })
 const day = (at: number): string => new Date(at).toLocaleString('de-DE', { hour12: false })
 export const seconds = (ms: number): string => `${(ms / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} s`
 
+export const stallText = (stall: Stall): string =>
+  `${seconds(stall.ms)}, ${wasBusy(stall) ? 'rechnete' : 'wartete'}: ${stall.during.join(', ') || 'ohne Namen'}`
+
+/** Eine Überschrift mit eingerückten Zeilen; ohne Zeilen nichts. */
+const block = (head: string, rows: readonly string[]): string[] =>
+  rows.length ? [head, ...rows.map((row) => `  ${row}`)] : []
+
 export function reportText({ starts, afterCrash, stalls, problems }: LogReport, from: number): string {
-  const lines = [`Protokoll seit ${day(from)}`, `Starts: ${starts.map(day).join(', ') || 'keiner'}`]
-  if (afterCrash.length) lines.push(`Davor ohne geordnetes Ende: ${afterCrash.map(day).join(', ')}`)
-  lines.push(`Stillstände ab 1 s: ${stalls.count}, zusammen ${seconds(stalls.totalMs)}`)
-  for (const stall of stalls.longest)
-    lines.push(
-      `  ${day(stall.at)}  ${seconds(stall.ms)}, ${wasBusy(stall) ? 'rechnete' : 'wartete'}: ${stall.during.join(', ') || 'ohne Namen'}`
-    )
-  if (stalls.operations.length) lines.push('Dabei liefen am häufigsten (ein Hinweis, keine Ursache):')
-  for (const { name, count, ms } of stalls.operations)
-    lines.push(`  ${name}: ${count}-mal, Stillstände von ${seconds(ms)}`)
-  lines.push(`Warnungen und Fehler: ${problems.reduce((sum, { count }) => sum + count, 0)}`)
-  for (const { level, operation, count, last, message } of problems)
-    lines.push(`  ${count}-mal ${level} ${operation}${message ? `: ${message}` : ''} (zuletzt ${day(last)})`)
-  return lines.join('\n')
+  const count = problems.reduce((sum, problem) => sum + problem.count, 0)
+  return [
+    `Protokoll seit ${day(from)}`,
+    `Starts: ${starts.map(day).join(', ') || 'keiner'}`,
+    ...block('Davor ohne geordnetes Ende:', afterCrash.map(day)),
+    `Stillstände ab 1 s: ${stalls.count}, zusammen ${seconds(stalls.totalMs)}`,
+    ...stalls.longest.map((stall) => `  ${day(stall.at)}  ${stallText(stall)}`),
+    ...block(
+      'Dabei liefen am häufigsten (ein Hinweis, keine Ursache):',
+      stalls.operations.map(({ name, count: times, ms }) => `${name}: ${times}-mal, Stillstände von ${seconds(ms)}`)
+    ),
+    `Warnungen und Fehler: ${count}`,
+    ...problems.map(problemText)
+  ].join('\n')
+}
+
+function problemText({ level, operation, count, last, message }: LogReport['problems'][number]): string {
+  return `  ${count}-mal ${level} ${operation}${message ? `: ${message}` : ''} (zuletzt ${day(last)})`
 }
 
 export function stepText({ load, memoryMb, phones, agents, freeMb }: Step): string {

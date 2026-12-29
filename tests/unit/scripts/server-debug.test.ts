@@ -8,7 +8,8 @@ import { measurementText, reportText } from '../../../scripts/server-debug/ausga
 import { followLog } from '../../../scripts/server-debug/folgen.ts'
 import { measurementIn, measurementOf, stepper, type Step } from '../../../scripts/server-debug/messung.ts'
 import { entriesIn, entryIn, lastStart, reportOf } from '../../../scripts/server-debug/protokoll.ts'
-import { isAgent, phonesIn, readServer, type Reading } from '../../../scripts/server-debug/prozess.ts'
+import { isAgent, phonesIn, readServer, type Reading, type ServerState } from '../../../scripts/server-debug/prozess.ts'
+import { sessionOn } from '../../../scripts/server-debug/sitzung.ts'
 import { createWatch, LIMITS } from '../../../scripts/server-debug/waechter.ts'
 
 const START = Date.parse('2026-12-29T12:00:00.000Z')
@@ -254,6 +255,84 @@ describe('Folgen', () => {
     expect(added()).toEqual([])
     writeFileSync(join(logs, 'main.log'), 'eins\n')
     expect(added()).toEqual(['eins'])
+  })
+})
+
+describe('Sitzung', () => {
+  const running = (cpuMs: number): ServerState => ({
+    value: { pid: 7, cpuMs, memoryMb: 500, phones: 1, agents: 0, freeMb: 3000 }
+  })
+  /** Eine Sitzung mit gestellter Uhr; `during` geschieht bei jedem Warten. */
+  function session(read: (at: number) => ServerState, during: (at: number, log: string) => void = () => undefined) {
+    const logs = folder()
+    const log = join(logs, 'main.log')
+    writeFileSync(log, line(0, 'app.start') + '\n')
+    let at = START
+    const printed: string[] = []
+    const made = sessionOn({
+      logs,
+      read: () => read(at - START),
+      now: () => at,
+      sleep: async (ms) => {
+        at += ms
+        during(at - START, log)
+      },
+      print: (text) => printed.push(text)
+    })
+    return { ...made, printed }
+  }
+
+  it('zeigt, wer läuft, mit Last und Protokoll', async () => {
+    const { showState, printed } = session((at) => running(at / 4))
+    await showState('0.1.0+abc', entriesIn(line(0, 'app.start')))
+    expect(printed[0]).toBe('Server läuft, Prozess 7, Stand 0.1.0+abc')
+    expect(printed[1]).toContain('Hauptthread 25 %')
+    expect(printed[2]).toContain('Stillstände ab 1 s: 0')
+  })
+
+  it('zeigt das Protokoll auch ohne Server', async () => {
+    const { showState, printed } = session(() => ({ reason: 'not-running' }))
+    await showState('x', [])
+    expect(printed[0]).toBe('Kein Server läuft auf diesem Profil.')
+    expect(printed).toHaveLength(2)
+  })
+
+  it('lauscht bis zum Ende der Zeit und meldet Protokoll und Prozess', async () => {
+    const { listen, printed } = session(
+      (at) => (at > 20_000 ? { reason: 'not-running' } : running(0)),
+      (at, log) => at === 10_000 && appendFileSync(log, stall(10, 6000, 6000, ['chats.save']) + '\n')
+    )
+    await listen({ minutes: 1, once: false, stallMs: 1000 })
+    expect(printed.map((text) => text.split(' ').slice(0, 2).join(' '))).toEqual([
+      'LAUSCHT höchstens',
+      expect.stringMatching(/^STILLSTAND/),
+      'SERVER WEG',
+      'ENDE DER'
+    ])
+  })
+
+  it('endet auf Wunsch mit dem ersten Ereignis', async () => {
+    const { listen, printed } = session(() => ({ reason: 'not-running' }))
+    await listen({ minutes: 60, once: true, stallMs: 1000 })
+    expect(printed).toHaveLength(2)
+  })
+
+  it('lauscht ohne Werte des Prozesses nur am Protokoll und sagt es', async () => {
+    const { listen, printed } = session(() => ({ reason: 'not-measurable' }))
+    await listen({ minutes: 1, once: false, stallMs: 1000 })
+    expect(printed).toEqual([expect.stringContaining('nur unter Linux'), 'ENDE DER ZEIT'])
+  })
+
+  it('misst Last und Stillstände', async () => {
+    const { measure } = session(
+      (at) => running(at / 2),
+      (at, log) => at === 30_000 && appendFileSync(log, stall(30, 1500, 1500, []) + '\n')
+    )
+    expect(await measure(1)).toMatchObject({ value: { steps: 12, meanLoad: 50, away: 0, stalls: 1, stallMs: 1500 } })
+  })
+
+  it('misst nicht ohne Server', async () => {
+    expect(await session(() => ({ reason: 'not-running' })).measure(1)).toEqual({ reason: 'not-running' })
   })
 })
 

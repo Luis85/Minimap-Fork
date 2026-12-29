@@ -7,7 +7,7 @@ export interface LogEntry {
   operation: string
   fields: Record<string, unknown>
 }
-interface Stall {
+export interface Stall {
   at: number
   ms: number
   cpuMs: number

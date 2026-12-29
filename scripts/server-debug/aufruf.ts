@@ -53,30 +53,31 @@ function positive(text: string | undefined, otherwise: number, most: number): nu
   return value > 0 && value <= most ? value : undefined
 }
 
+/** Die Schalter dieses Befehls; `undefined`, wenn einer nicht dazugehört oder ihm der Wert fehlt. */
+function flagsFrom(args: readonly string[], allowed: readonly string[]): Map<string, string> | undefined {
+  const given = new Map<string, string>()
+  for (const arg of args) {
+    const [, name = '', value] = /^--([a-z]+)(?:=(.+))?$/.exec(arg) ?? []
+    if (!allowed.includes(name) || (value === undefined) !== (name === 'einmal')) return undefined
+    given.set(name, value ?? '')
+  }
+  return given
+}
+
 /** `undefined` bei einem falschen Aufruf. */
 export function callFrom(args: readonly string[], profile: string, now: number): Call | undefined {
   const [command, ...rest] = args
   if (!isCommand(command)) return undefined
   const { flags, minutes: usual } = COMMANDS[command]
-  const given = new Map<string, string>()
-  for (const arg of rest) {
-    const [, name, value] = /^--([a-z]+)(?:=(.+))?$/.exec(arg) ?? []
-    if (!name || ![...flags, 'profil'].includes(name) || (value === undefined) !== (name === 'einmal')) return undefined
-    given.set(name, value ?? '')
-  }
-  const minutes = positive(given.get('minuten'), usual, MOST_MINUTES)
-  const stallMs = positive(given.get('ab'), LIMITS.stallMs, Number.MAX_SAFE_INTEGER)
-  const seit = given.get('seit')
-  const since = seit === undefined ? undefined : momentIn(seit, now)
-  if (minutes === undefined || stallMs === undefined || (seit !== undefined && since === undefined)) return undefined
+  const given = flagsFrom(rest, [...flags, 'profil'])
+  const minutes = positive(given?.get('minuten'), usual, MOST_MINUTES)
+  const stallMs = positive(given?.get('ab'), LIMITS.stallMs, Number.MAX_SAFE_INTEGER)
+  if (!given || minutes === undefined || stallMs === undefined) return undefined
+  const call: Call = { command, profile: given.get('profil') ?? profile, minutes, once: given.has('einmal'), stallMs }
   const compare = given.get('vergleich')
-  return {
-    command,
-    profile: given.get('profil') ?? profile,
-    minutes,
-    once: given.has('einmal'),
-    stallMs,
-    ...(compare !== undefined && { compare }),
-    ...(since !== undefined && { since })
-  }
+  if (compare !== undefined) call.compare = compare
+  const seit = given.get('seit')
+  if (seit === undefined) return call
+  const since = momentIn(seit, now)
+  return since === undefined ? undefined : { ...call, since }
 }
