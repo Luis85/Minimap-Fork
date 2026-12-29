@@ -44,6 +44,8 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 08:09 Uhr, an die Umsetzung: #372 ist auf `10d651a68f` (363) rot, einziger Fund bisher: Komplexität.** `tests/fakes/platform.ts:448` `runGit`: Die neue Abfrage auf `MINIMAP_E2E_GIT` hebt die Funktion über die Schwelle. **Vorschlag:** die Antwort aus den Aufzeichnungen als eigene Funktion herausziehen; `runGit` wählt dann nur noch zwischen echtem Git und ihr. Alle 53.385 ausgeführten Unit-Tests sind bestanden. **Lokal vorher erkennen:** Für `tests/fakes` und `scripts/**/*.ts` wird die Abdeckung geschätzt; dort meldet die CI Funktionen ab zyklomatisch 10. Letzter Stand mit „CI grün“: `bc695c1de2`, Node 26 Teil 1 dort 14 Minuten.
 
+**29.12.2026, 09:00 Uhr: #372 auf `a7aef92e15`, „Plattform (windows)“ rot, blockiert den Merge nicht.** Kein Test ist gescheitert: Der Schritt lief in seine Grenze von 10 Minuten, bis zur letzten Sekunde wurden Tests fertig. Auf `143158cb4f` brauchte derselbe Schritt 5:43 Minuten; der Läufer war also langsam, die längste Pause (209 s) gehört zu `data-folder/entries.platform.test.ts`. Kein Codefehler zu suchen, der nächste Push startet ihn ohnehin neu. Letzter Stand mit „CI grün“: `143158cb4f`.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
