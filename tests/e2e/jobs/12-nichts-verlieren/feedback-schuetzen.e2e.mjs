@@ -143,7 +143,7 @@ nordlicht(({ startPage }) => {
     // 1. Im kleinen Fenster eine lange Rückmeldung schreiben → im Profil gespeichert.
     // 2. Vorschau öffnen → Warnung, Konto und der ganze Veröffentlichungsknopf sind ohne Scrollen zu sehen.
     // 3. Einmal veröffentlichen → der Ersatz legt genau ein Issue an und hält die gültige Antwort zurück.
-    // 4. Esc drücken → der Dialog ist geschlossen, während im Profil noch kein bestätigter Link steht.
+    // 4. Den sichtbaren Sendestatus prüfen und Esc drücken → Dialog geschlossen, noch kein bestätigter Link.
     // 5. Nach Freigabe der Antwort die Rückmeldung erneut öffnen → Link im Profil und im Dialog, weiterhin ein POST.
     test('Im kleinen Fenster bleibt der Issue-Link nach Esc während des Versands erhalten', async () => {
       const details = 'Im kleinen Fenster soll die lange Rückmeldung veröffentlicht werden können.\n'
@@ -184,6 +184,7 @@ nordlicht(({ startPage }) => {
         await expect(publicBody).toBeVisible()
         expect(await publicBody.textContent()).toBe(body)
       })
+      let stepsPassed = false
       try {
         await test.step('Einmal veröffentlichen, während der Ersatz die gültige Antwort zurückhält', async () => {
           await expectFakeAccount()
@@ -197,17 +198,29 @@ nordlicht(({ startPage }) => {
           ])
           await expect(issue()).toBeHidden()
         })
-        await test.step('Den Dialog mit Esc vor der Antwort schließen', async () => {
+        await test.step('Den sendenden Dialog mit Esc vor der Antwort schließen', async () => {
+          await expect(dialog()).toBeVisible()
+          await expect(
+            dialog()
+              .getByRole('status')
+              .filter({ hasText: /^Sendet an GitHub …/ })
+          ).toBeVisible()
           await keys(Key.Escape)
           await expect(dialog()).toBeHidden()
           expect(await savedStatus()).toMatchObject({ kind: 'unclear' })
         })
+        stepsPassed = true
       } finally {
-        // Auch bei einem gescheiterten Schritt soll der nachgebildete Prozess nicht auf die Freigabe warten.
+        // Vor dem Abräumen auf das Speichern warten. Bei einem Fehler im Schritt hat dieser Vorrang.
         await releaseFeedbackResponse()
+          .then(() =>
+            expect.poll(savedStatus).toMatchObject({ kind: 'published', issue: { number: 42, url: issueUrl } })
+          )
+          .catch((error) => {
+            if (stepsPassed) throw error
+          })
       }
       await test.step('Die Rückmeldung erneut öffnen und den im Profil gesicherten Link sehen', async () => {
-        await expect.poll(savedStatus).toMatchObject({ kind: 'published', issue: { number: 42, url: issueUrl } })
         await openFromMenu()
         await openDraft(pendingTitle)
         await expect(issue()).toBeVisible()
