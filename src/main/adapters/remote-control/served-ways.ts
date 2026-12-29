@@ -5,8 +5,9 @@
  */
 import { idIn, remoteItems, remotePaths, type RemoteAction } from '../../../shared/remote'
 
-const { sessions, projects, switcher, pulls, pullFeatures, waiting, prompt, start, action, outcome, seen } = remotePaths
-const LISTS: readonly string[] = [sessions, projects, switcher, pulls, pullFeatures, waiting]
+const { sessions, projects, switcher, pulls, pullFeatures, waiting, pages, prompt, start, action, outcome, seen } =
+  remotePaths
+const LISTS: readonly string[] = [sessions, projects, switcher, pulls, pullFeatures, waiting, pages]
 const ITEMS: readonly string[] = [
   remoteItems.events,
   remoteItems.chat,
@@ -18,7 +19,9 @@ const ITEMS: readonly string[] = [
   remoteItems.pastPulls,
   remoteItems.pull,
   remoteItems.pullAtOnce,
-  remoteItems.pullSessions
+  remoteItems.pullSessions,
+  remoteItems.page,
+  remoteItems.pageTicket
 ]
 /** `outcome` sagt einem Gerät nur, wie sein eigener Auftrag ausging, und bricht seinen eigenen Start ab; ohne ihn bliebe jeder langsame Start ungewiss. `seen`: Was am Handy gelesen ist, gilt danach auch in der App (369). */
 const ORDERS: readonly string[] = [prompt, start, action, outcome, seen]

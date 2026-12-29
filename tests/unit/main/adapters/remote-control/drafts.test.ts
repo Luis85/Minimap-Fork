@@ -14,7 +14,7 @@ afterEach(async () => {
 })
 
 const row = { id: 'entwurf', title: 'Entwurf', purpose: 'report' as const, project: 'shop', changedMs: 1 }
-async function computer() {
+async function computer(served = false) {
   const state = { version: 1 }
   const file = vi.fn<RemotePages['file']>(async (_id, version, name) =>
     name === 'index.html'
@@ -26,7 +26,7 @@ async function computer() {
     read: async () => ({ row, links: {}, drawn: { version: state.version, entry: 'index.html' } }),
     file
   }
-  const device = await pairedDevice(fakeRemoteChat({ pages }), cleanups)
+  const device = await pairedDevice(fakeRemoteChat({ pages }), cleanups, undefined, undefined, served)
   const address = async () => (JSON.parse((await device.call('/page/entwurf')).data) as { draft: string }).draft
   /** Wie der Rahmen: ohne Zugang im Kopf. */
   const load = (path: string) =>
@@ -42,17 +42,20 @@ async function computer() {
   return { device, state, file, address, load }
 }
 
-it('liefert die veröffentlichte Fassung unter einer Adresse, die gleich bleibt, bis es eine neue gibt', async () => {
-  const { state, address, load } = await computer()
-  const first = await address()
-  expect(await address()).toBe(first)
-  expect(await load(first)).toMatchObject({ status: 200, data: '<h1>Fassung 1</h1>' })
-  state.version = 2
-  const second = await address()
-  expect(second).not.toBe(first)
-  expect((await load(second)).data).toBe('<h1>Fassung 2</h1>')
-  expect((await load(first)).data).toBe('<h1>Fassung 1</h1>')
-})
+it.each([false, true])(
+  'liefert die veröffentlichte Fassung unter einer Adresse, die gleich bleibt, bis es eine neue gibt (Server: %s)',
+  async (served) => {
+    const { state, address, load } = await computer(served)
+    const first = await address()
+    expect(await address()).toBe(first)
+    expect(await load(first)).toMatchObject({ status: 200, data: '<h1>Fassung 1</h1>' })
+    state.version = 2
+    const second = await address()
+    expect(second).not.toBe(first)
+    expect((await load(second)).data).toBe('<h1>Fassung 2</h1>')
+    expect((await load(first)).data).toBe('<h1>Fassung 1</h1>')
+  }
+)
 
 it('gibt der Seite nur ihre eigenen Dateien, keinen Ursprung und keine Verbindung', async () => {
   const { device, address, load } = await computer()

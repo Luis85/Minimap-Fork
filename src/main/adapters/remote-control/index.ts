@@ -129,7 +129,7 @@ async function respond(
   if (!trusted(request, host) || !chat.current()) return finish(403)
   if (method === 'HEAD' && url === remotePaths.health) return finish(204)
   const { patienceMs = PATIENCE_MS, outcomes: kept, unfetched, cards, version, served = false } = serving
-  if (method === 'GET' && drawn && !served) return readDraft(url, { cards, chat, devices, finish })
+  if (method === 'GET' && drawn) return readDraft(url, { cards, chat, devices, finish })
   if (method === 'GET' && assets(url, devices, finish, serving) !== false) return
   const token = tokenOf(headers)
   return answer(request, response, {

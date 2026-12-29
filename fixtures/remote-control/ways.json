@@ -364,17 +364,17 @@
     {
       "way": "GET /pages",
       "refused": true,
-      "why": "Die Interaktionsseiten haben keinen Eintrag in der Liste je Gerät (E4)."
+      "why": "Die Interaktionsseiten haben keinen Eintrag in der Liste je Gerät (E4).", "shortPath": "Am Server wie in der App (Nutzer, 29.12.2026): nur lesen, nur die Berichte der gewählten Projekte."
     },
     {
       "way": "GET /page/",
       "refused": true,
-      "why": "Die Interaktionsseiten haben keinen Eintrag in der Liste je Gerät (E4)."
+      "why": "Die Interaktionsseiten haben keinen Eintrag in der Liste je Gerät (E4).", "shortPath": "Am Server wie in der App (Nutzer, 29.12.2026): nur lesen, nur ein Bericht der gewählten Projekte; sein Entwurf hängt an einer Adresse, die nur für dieses Gerät gilt."
     },
     {
       "way": "GET /page-ticket/",
       "refused": true,
-      "why": "Die Interaktionsseiten haben keinen Eintrag in der Liste je Gerät (E4)."
+      "why": "Die Interaktionsseiten haben keinen Eintrag in der Liste je Gerät (E4).", "shortPath": "Am Server wie in der App (Nutzer, 29.12.2026): nur lesen, nur ein Ticket, das ein Bericht der gewählten Projekte nennt."
     },
     {
       "way": "POST /pages",

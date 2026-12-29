@@ -25,7 +25,7 @@ const idOf = (session: Pick<Session, 'id' | 'kind'>) => nameOf('session', identi
  * Der Kern hat `/root` und `/other` offen, auch mit Fenstern; gewählt ist nur `/root`. In beiden steht ein Chat und eine
  * Session der CLI, in `/third` läuft noch eine.
  */
-async function server() {
+async function server(agentPages: RemoteSources['agentPages'] = () => undefined) {
   const parts = nativeComputer({ mode: 'complete' })
   const { sessions, sources, provider } = parts
   provider.capabilities = async () => ({ value: startable })
@@ -36,6 +36,7 @@ async function server() {
   sources.list.environmentList = async (path) => ({ revision: 1, sessions: rows.get(path) ?? [] })
   const elsewhere = vi.fn(async () => [{ project: third, session: inTerminal('dritte', { cwd: third }) }])
   sources.list.runningElsewhere = elsewhere
+  sources.agentPages = agentPages
   sources.recentEnvironments = () => [
     { path: third, name: 'Third' },
     { path: other, name: 'Other' }
@@ -110,6 +111,33 @@ it('gibt eine fremde Session oder ein fremdes Projekt auch mit bekannter Kennung
     })
   }
   expect(openProject).not.toHaveBeenCalled()
+})
+
+it('gibt nur Berichte der gewählten Projekte her (remote-control/369)', async () => {
+  const ids = new Map([
+    [root as string, 'eigener'],
+    [other as string, 'fremder']
+  ])
+  const pageIn = (folder: string) => ({
+    ...{ id: ids.get(folder)!, title: 'Stand', purpose: 'report' as const, session: 's' },
+    ...{ createdAt: 1, changedAt: 1, revised: false, savedAt: [1] }
+  })
+  const drawn = { version: 1, entry: 'index.html' }
+  const { chat, chosen } = await server(() => ({
+    list: async ({ root: folder }) => ({ value: { access: 'on', pages: [pageIn(folder)], gone: [] } }),
+    read: async ({ root: folder, id }) =>
+      ids.get(folder) === id
+        ? { value: { page: pageIn(folder), folder: absolutePath(folder), drawn } }
+        : { reason: 'missing' },
+    file: async () => ({ value: { data: new Uint8Array([1]), type: 'text/html' } }),
+    allow: async () => ({ reason: 'unsaved' })
+  }))
+  expect((await chat.pages.list()).rows.map(({ id }) => id)).toEqual(['eigener'])
+  expect(await chat.pages.read('eigener')).toMatchObject({ row: { id: 'eigener' }, drawn })
+  expect(await chat.pages.read('fremder')).toBeUndefined()
+  expect(await chat.pages.file('fremder', 1, 'index.html')).toBeUndefined()
+  chosen.splice(0)
+  expect(await chat.pages.read('eigener')).toBeUndefined()
 })
 
 it('lässt ein Projekt weg, sobald es nicht mehr offen ist', async () => {
