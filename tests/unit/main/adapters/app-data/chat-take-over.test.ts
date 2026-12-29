@@ -100,3 +100,45 @@ it('ging es dort wirklich weiter, gilt der Stand von dort ohne Hinweis', () => {
   expect(lastTexts(now).at(-1)).toBe('dort')
   expect(notices).toEqual([])
 })
+
+describe('fehlte der Chat hier, kommt kein Zugriff ohne Freigaben zurück', () => {
+  const full = { model: 'm', effort: null, profile: 'full' as const }
+  const readOnly = { ownerOptions: { ...full, profile: 'read-only' } }
+  /** Ein Chat mit einem Auftrag, der beim Umzug noch lief. */
+  function working(): NativeEntry {
+    const entry = chat(0, 2)
+    const { snapshot } = entry.conversation
+    const running = { phase: 'active', config: { ...full, cwd: '/repo' }, runId: 'lauf-1', pending: [] }
+    entry.conversation.snapshot = { ...snapshot, ...running } as never
+    return entry
+  }
+  function withoutFile(entry: NativeEntry): Data {
+    const data = changed(entry, entry, entry)
+    memoryChatFiles(data).remove(wholeName(chatName(idOf(entry))))
+    // Erst mit einer Änderung dort gleicht der Start ab.
+    older(data, { ...entry, title: 'Dort' })
+    return data
+  }
+
+  it.each<[string, NativeEntry]>([
+    ['„workspace“', { ...chat(0, 2), ownerOptions: { ...full, profile: 'workspace' } }],
+    ['der Auftrag, der gerade lief', working()]
+  ])('%s', (_name, entry) => {
+    expect(opened(withoutFile(entry)).entry).toMatchObject(readOnly)
+  })
+
+  it('auch nicht, wenn der Abgleich zwischen Chat und Stand abbricht', () => {
+    const entry: NativeEntry = { ...chat(0, 2), ownerOptions: full, allowsAll: true }
+    for (let stop = 1, isDone = false; !isDone; stop += 1) {
+      const data = withoutFile(entry)
+      const dying = dyingAt(memoryChatFiles(data), stop)
+      chatHistory(data, dying.files).load()
+      isDone = dying.isDone()
+      for (const _start of [1, 2]) {
+        const now = opened(data).entry
+        expect(now, `Schritt ${stop}`).toMatchObject(readOnly)
+        expect(now).not.toHaveProperty('allowsAll')
+      }
+    }
+  })
+})

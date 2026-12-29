@@ -3,6 +3,7 @@
  * zurückgelesen und verglichen ist; bis der Stand geschrieben ist, gilt der alte Bestand. Er bleibt danach als Sicherung.
  */
 import { createHash } from 'node:crypto'
+import { isUnattended } from '../../../shared/sessions/native-values'
 import type { ChatFiles } from '../../ports/chat-files'
 import type { NativeReply } from '../../ports/native-agent-provider'
 import type { StoredChatNotice, NativeEntry } from '../../ports/native-history'
@@ -36,7 +37,10 @@ function placeChat(files: ChatFiles, entry: NativeEntry, through: number): Nativ
 
 /** Vom engsten zum weitesten. */
 const PROFILES = ['read-only', 'approval', 'workspace', 'full'] as const
-const chosenIn = ({ ownerOptions, conversation }: NativeEntry) => ownerOptions ?? conversation.snapshot.lastRun?.config
+/** Womit der nächste Auftrag liefe: die Wahl des Nutzers, sonst die des laufenden oder des letzten. */
+function chosenIn({ ownerOptions, conversation: { snapshot } }: NativeEntry) {
+  return ownerOptions ?? (snapshot.phase === 'active' ? snapshot.config : snapshot.lastRun?.config)
+}
 
 /** Die engere der beiden Wahlen; die Shell nur, wenn beide sie erlauben. `undefined`: Die eigene ist nicht weiter. */
 function narrower(entry: NativeEntry, other: NativeEntry): NativeEntry['ownerOptions'] {
@@ -67,7 +71,7 @@ function withAgreedRights(entry: NativeEntry, other: NativeEntry): NativeEntry {
  */
 function withoutRights({ allowsAll: _all, allowedBy: _device, ...entry }: NativeEntry): NativeEntry {
   const chosen = chosenIn(entry)
-  if (chosen?.profile !== 'full') return entry
+  if (!chosen || !isUnattended(chosen.profile)) return entry
   return { ...entry, ownerOptions: { model: chosen.model, effort: chosen.effort, profile: 'read-only' } }
 }
 
