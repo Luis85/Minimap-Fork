@@ -244,9 +244,14 @@ async function pendingPost() {
     const result = await sending
     expect(cli.mock.calls.map(([args]) => args[4])).toEqual(['GET', 'GET'])
     expect(result).toEqual({ reason: 'expired' })
-    expect(await invoke(feedback.open.channel)).toEqual({ reason: 'feedback-closed' })
   }
-  return { window, invoke, finish }
+  return { window, invoke, finish, preview, publish, token }
+}
+
+function approveLeave(window: FakeWindow, invoke: Awaited<ReturnType<typeof draftInWindow>>['invoke']) {
+  const asked = window.webContents.send.mock.calls.findLast(([name]) => name === app.leaveRequested.channel)
+  expect(asked).toBeDefined()
+  invoke(app.answerLeave.channel, { requestId: asked![1], allowed: true })
 }
 
 it('startet nach bestätigtem Fensterschluss keinen POST mehr, auch wenn die Seite noch lebt', async () => {
@@ -258,13 +263,12 @@ it('startet nach bestätigtem Fensterschluss keinen POST mehr, auch wenn die Sei
   })
   window.emit('close', first)
   expect(first.preventDefault).toHaveBeenCalledOnce()
-  const asked = window.webContents.send.mock.calls.findLast(([name]) => name === app.leaveRequested.channel)
-  expect(asked).toBeDefined()
-  invoke(app.answerLeave.channel, { requestId: asked![1], allowed: true })
+  approveLeave(window, invoke)
   await settle()
   expect(window.close).toHaveBeenCalledOnce()
   expect(last.preventDefault).not.toHaveBeenCalled()
   await finish()
+  expect(await invoke(feedback.open.channel)).toEqual({ reason: 'feedback-closed' })
   window.destroy()
   window.emit('closed')
 })
@@ -275,9 +279,41 @@ it('stoppt den Versand sofort beim bestätigten Neuladen einer hängenden Seite'
   await settle()
   expect(window.webContents.reload).toHaveBeenCalledOnce()
   await finish()
+  expect(await invoke(feedback.open.channel)).toEqual({ reason: 'feedback-closed' })
   window.webContents.emit('did-navigate')
   const opened = await invoke(feedback.open.channel)
   expect(valueOf(v.parse(feedback.open.output, opened)).drafts).toMatchObject([{ state: 'draft' }])
+})
+
+it('verwirft die Zustimmung auch wenn Electron das beschlossene Beenden später abbricht', async () => {
+  const { window, invoke, finish, preview, publish, token } = await pendingPost()
+  const preventDefault = vi.fn()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    shell.emit('before-quit', { preventDefault })
+    expect(preventDefault).toHaveBeenCalledOnce()
+    approveLeave(window, invoke)
+    await vi.waitFor(() => expect(shell.spy.quit).toHaveBeenCalledOnce())
+    shell.emit('before-quit', { preventDefault })
+    expect(preventDefault).toHaveBeenCalledOnce()
+    expect(await invoke(feedback.open.channel)).toEqual({ reason: 'feedback-closed' })
+    // Ohne will-quit kehrt die App nach der Frist zu ihren offenen Fenstern zurück.
+    vi.advanceTimersByTime(10_001)
+    await finish()
+    expect(await publish(token)).toEqual({ reason: 'expired' })
+    expect(cli).toHaveBeenCalledTimes(2)
+    cli.mockReset()
+    githubReplies()
+    const fresh = valueOf(v.parse(feedback.preview.output, await preview()))
+    expect(fresh.token).not.toBe(token)
+    expect(await publish(fresh.token)).toMatchObject({
+      ok: true,
+      value: { draft: { status: { kind: 'published', issue } } }
+    })
+    expect(cli.mock.calls.map(([args]) => args[4])).toEqual(['GET', 'GET', 'POST'])
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 it('öffnet mit serve erst beim Desktop-Zweitstart ein Fenster und veröffentlicht erst dort', async () => {

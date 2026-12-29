@@ -19,6 +19,7 @@ function setup(project = false) {
   const environment = { name: 'Ordner', path: absolutePath('/projekt') }
   const projects = project ? [{ page: folder, environment }] : []
   const confirm = vi.fn()
+  const onAllowed = vi.fn()
   const withdraw = vi.fn()
   const history = vi.fn(async (decision: Promise<boolean>) => decision)
   const systemQuiet = vi.fn((): boolean | undefined => undefined)
@@ -66,6 +67,7 @@ function setup(project = false) {
     log: { info: vi.fn(), error: vi.fn() },
     historyGuard: { ask: history },
     dialog: fakeSystemHost().dialog,
+    onAllowed,
     steps: () => [],
     systemQuiet
   })
@@ -73,7 +75,7 @@ function setup(project = false) {
     expect(page.send).toHaveBeenLastCalledWith(app.leaveRequested.channel, expect.any(Number))
     leave.answerLeave(Number(page.send.mock.lastCall![1]), allowed, page)
   }
-  return { ...fake, flow, history, confirm, withdraw, answer, start, folder, leave, scope, systemQuiet }
+  return { ...fake, flow, history, confirm, onAllowed, withdraw, answer, start, folder, leave, scope, systemQuiet }
 }
 
 it('prüft einen Widerruf während der Verlaufsfrage vor der Bestätigung der Sandbox-Löschung', async () => {
@@ -114,7 +116,7 @@ it('lässt eine geschützte Startseite trotz früherer stiller Freigabe den Abbr
 })
 
 it('vergisst einen abgebrochenen Neustart und fragt beim nächsten Mal beide Fenster erneut', async () => {
-  const { start, folder, leave, scope, flow, answer, confirm, quitted } = setup(true)
+  const { start, folder, leave, scope, flow, answer, confirm, onAllowed, quitted } = setup(true)
   for (const page of [start, folder]) leave.protect(page, scope.scopeOf(page))
   const cancelled = vi.fn()
   flow.request(cancelled)
@@ -124,6 +126,7 @@ it('vergisst einen abgebrochenen Neustart und fragt beim nächsten Mal beide Fen
   await vi.waitFor(() => expect(cancelled).toHaveBeenCalledOnce())
   expect(quitted()).toBe(false)
   expect(confirm).not.toHaveBeenCalled()
+  expect(onAllowed).not.toHaveBeenCalled()
   flow.request()
   expect(folder.send).toHaveBeenCalledTimes(2)
   answer(folder, true)
@@ -131,6 +134,7 @@ it('vergisst einen abgebrochenen Neustart und fragt beim nächsten Mal beide Fen
   answer(start, true)
   await vi.waitFor(() => expect(quitted()).toBe(true))
   expect(confirm).toHaveBeenCalledOnce()
+  expect(onAllowed).toHaveBeenCalledOnce()
   expect(cancelled).toHaveBeenCalledOnce()
 })
 
