@@ -26,3 +26,4 @@ Plan: [Lokale Checks](../spec.md)
 ## Comments
 
 - 2026-12-29 · Aus dem Wunsch des Nutzers geschnitten.
+- 2026-12-29 · [Clickdummy](../prototype/checks/README.md) liegt zur Abnahme bereit. Vorschlag darin: Typische und längste Laufzeit zählen nur bestandene Läufe, weil ein durchgefallener oft früh endet.
