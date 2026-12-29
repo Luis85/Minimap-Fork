@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { expect, it, vi } from 'vitest'
 import { mayQuit } from '@src/main/quit/quit'
 import { fakePage } from '@tests/fakes/connection'
+import { deferred } from '@tests/support/deferred'
 import { sandboxAtQuit } from './at-quit.testutil'
 import { agent, changed, tempPlace } from './deletion.testutil'
 
@@ -102,3 +103,43 @@ it.each(['Vorbereitung', 'Abschluss'])('meldet beim Abbrechen eines Umzugs die T
     await clean()
   }
 })
+
+it.each(['gestoppt', 'gescheitert', 'ohne Antwort'])(
+  'beachtet beim Abbrechen den noch laufenden Stopp (%s)',
+  async (state) => {
+    const { root, temp, clean } = await tempPlace()
+    const result = deferred<void>()
+    try {
+      const target = sandboxAtQuit(root, { lookMs: 1_000, removeMs: 5_000 })
+      const path = await target.sandbox()
+      target.work.changes = async () => changed(1)
+      target.work.started.add('aaaa1111')
+      target.work.agents = [agent(path)]
+      target.chooseFolder.mockResolvedValue(temp)
+      target.work.ends = state !== 'gescheitert'
+      const started = deferred<void>()
+      target.work.onStop = () => {
+        started.resolve()
+        return result.promise
+      }
+      const quit = ask(target, [path], () => true)
+      await started.promise
+      target.quitting.stopMoving()
+      await new Promise((resolve) => setImmediate(resolve))
+      if (state !== 'ohne Antwort') result.resolve()
+      const { accepted, page } = await quit
+      expect(accepted).toBe(false)
+      expect(existsSync(path)).toBe(true)
+      expect(target.planData).not.toHaveBeenCalled()
+      expect(target.refused).not.toHaveBeenCalled()
+      if (state === 'ohne Antwort') expect(page.send).not.toHaveBeenCalled()
+      else {
+        const text = state === 'gestoppt' ? '1 Session ist schon beendet.' : '1 Session ließ sich nicht beenden.'
+        expect(page.send.mock.calls).toEqual([['app.notice', { calm: true, message: 'Beenden abgebrochen. ' + text }]])
+      }
+    } finally {
+      result.resolve()
+      await clean()
+    }
+  }
+)

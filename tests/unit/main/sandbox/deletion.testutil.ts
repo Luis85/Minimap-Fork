@@ -71,6 +71,7 @@ function fakeWork() {
     ends: true,
     stopped: [] as SessionId[],
     onEnd: async () => {},
+    onStop: undefined as (() => Promise<void>) | undefined,
     /** Was die Zählung der Änderungen sagt. */
     changes: (async () => changed(0)) as SandboxChangesOf
   }
@@ -88,6 +89,7 @@ function fakeWork() {
         return work.ends
       },
       async stop(sessionId, _valid, outcome) {
+        if (work.onStop) await work.onStop()
         outcome?.(sessionId, work.ends ? 'stopped' : 'failed')
         work.stopped.push(sessionId)
         if (work.ends) work.agents = work.agents.filter((one) => one.sessionId !== sessionId)
