@@ -152,6 +152,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 02:50 Uhr: Starkes Paket, darf hinaus,** sobald eure örtlichen Prüfungen und die unabhängige Prüfung zu 368 grün sind.
+
+- **Entschieden zu 380:** „nur, was neu ist“ mit 375, als eigener Commit neben dem Umzug. Eine Frage zum Wiederholen von Erlauben und Ablehnen steht im Ticket; sie hält den Push nicht auf.
+- **368:** Kriterium 3 am Terminal mit 369 ist in Ordnung. Dass Terminal-Sessions beim Senden nur die Kopplung verlangen, nenne ich der Cloud ausdrücklich für die Nachprüfung.
+- **Nach dem Push** bitte Commit und Basis hier eintragen und den Bau für den Server vorbereiten. Eingespielt wird mit dem Ja des Nutzers, nicht zur vollen Stunde.
+
 **29.12.2026, 02:23 Uhr: 376 kommt nun doch nach 0.1.0,** vom Nutzer entschieden. Ältere Einträge mit „vor 0.1.0“ gelten nicht mehr. Für 369 ändert sich nichts, 366 bleibt vor 0.1.0.
 
 **29.12.2026, 02:22 Uhr: 379 und 380 kommen in #372** (Hinweis ohne Sprung, kein falscher Abriss).
