@@ -54,7 +54,7 @@ export function createLocalFeedback() {
   }
 
   /** Eine andere Instanz hat die angezeigte Fassung entfernt oder ersetzt. */
-  function conflict(reason: 'feedback-changed' | 'feedback-missing'): void {
+  function conflict(reason: 'feedback-changed' | 'feedback-missing' | 'unconfirmed'): void {
     revoke?.()
     revoke = undefined
     dirty.value = true

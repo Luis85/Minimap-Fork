@@ -187,7 +187,7 @@ onBeforeUnmount(() => {
             <p>{{ feedback.message }}</p>
             <p v-if="feedback.reason === 'signed-out'">{{ words.signedOutHelp }}</p>
           </div>
-          <template v-if="feedback.dirty && feedback.failure !== 'over-limit'">
+          <template v-if="feedback.dirty && !feedback.verifying && feedback.failure !== 'over-limit'">
             <button
               v-if="
                 !['unconfirmed', 'feedback-changed', 'feedback-missing', 'feedback-locked'].includes(
@@ -225,7 +225,7 @@ onBeforeUnmount(() => {
       </div>
       <footer v-if="feedback.registration" class="actions">
         <button
-          v-if="feedback.draft && !feedback.preview && !feedback.unread"
+          v-if="feedback.draft && !feedback.preview && !feedback.unread && !feedback.verifying"
           ref="deleteButton"
           type="button"
           class="button quiet"
@@ -251,7 +251,7 @@ onBeforeUnmount(() => {
           {{ words.edit }}
         </button>
         <button
-          v-else-if="feedback.unread && feedback.draft"
+          v-else-if="(feedback.unread || feedback.verifying) && feedback.draft"
           type="button"
           class="button"
           :disabled="feedback.blocked"

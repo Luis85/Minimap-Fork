@@ -1,11 +1,11 @@
 /** Bewahrt den angezeigten Feedbackentwurf bei Änderungen in einem anderen Fenster (release/08). */
 import { flushPromises } from '@vue/test-utils'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { summaryOf } from '@src/renderer/src/frame/feedback'
 import { contract } from '@src/shared/contract'
 import { refOf } from '@src/shared/feedback'
 import { deferred } from '@tests/support/deferred'
-import { draft, issue, openFeedback, preview, published } from './feedback.testutil'
+import { draft, issue, openFeedback, preview, published, unclear } from './feedback.testutil'
 
 const foreign = {
   ...draft,
@@ -151,4 +151,61 @@ it('verwirft die ausstehende Konfliktlektüre nach erneutem Öffnen desselben En
   expect(store.reason).toBeUndefined()
   expect(store.unsaved()).toBe(false)
   expect(store.canPreview).toBe(true)
+})
+
+it('behält beim abgelehnten Schließen die Sperre der ausstehenden Konfliktlektüre', async () => {
+  const { api, store } = await openFeedback(draft)
+  const pending = deferred<{ value: typeof published }>()
+  api.answer(contract.feedback.preview, () => ({ reason: 'feedback-changed' }))
+  api.answer(contract.feedback.read, () => pending.promise)
+  api.answer(contract.feedback.save, () => ({ reason: 'feedback-changed' }))
+  const check = store.previewDraft()
+  await flushPromises()
+  expect(await store.close()).toBe(false)
+  store.update({ description: 'Neuer Zusatz nach der Rückfrage' })
+  await flushPromises()
+  pending.resolve({ value: published })
+  await check
+  expect(api.feedback.save).not.toHaveBeenCalled()
+  expect(store.issue).toEqual(issue)
+  expect(store.unsaved()).toBe(false)
+})
+
+it('liest nach gescheiterter Konfliktlektüre den offenen Versand vor jeder Rettung als Kopie nach', async () => {
+  const { api, store } = await openFeedback(draft)
+  const withdraw = vi.fn()
+  expect(await store.leave(withdraw)).toBe(true)
+  api.answer(contract.feedback.preview, () => ({ reason: 'feedback-changed' }))
+  api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
+  await store.previewDraft()
+  expect(withdraw).toHaveBeenCalledOnce()
+  store.retry(true)
+  expect(api.feedback.save).not.toHaveBeenCalled()
+  expect(await store.close()).toBe(false)
+  api.answer(contract.feedback.list, () => ({ value: [summaryOf(unclear)] }))
+  api.answer(contract.feedback.read, () => ({ value: unclear }))
+  await store.reload()
+  expect(store.draft).toEqual(unclear)
+  expect(store.unsaved()).toBe(false)
+  expect(store.canPreview).toBe(false)
+  api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: published } }))
+  await store.submit('check')
+  expect(store.issue).toEqual(issue)
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
+it('schützt nach abgewiesener Zustimmung die eigene Fassung auch bei gescheiterter Konfliktlektüre', async () => {
+  const { api, store } = await openFeedback(draft)
+  api.answer(contract.feedback.publish, () => ({ reason: 'feedback-changed' }))
+  api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
+  await store.previewDraft()
+  await store.submit('publish', preview.token)
+  api.answer(contract.feedback.read, () => ({ value: foreign }))
+  expect(await store.select(draft.id)).toBe(false)
+  expect(store.fields).toEqual(draft.fields)
+  expect(store.reason).toBe('feedback-changed')
+  expect(store.unsaved()).toBe(true)
+  expect(store.locked).toBe(false)
+  expect(await store.close()).toBe(false)
+  expect(api.feedback.publish).toHaveBeenCalledOnce()
 })

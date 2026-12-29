@@ -23,6 +23,8 @@ export const useFeedbackStore = defineStore('feedback', () => {
   const receipt = shallowRef<Receipt>()
   const receipts = new Map<string, { revision: number; link: Receipt }>()
   const unread = shallowRef<Preview['post']>()
+  // Erst nachlesen, ob ein anderes Fenster genau diesen Text schon gesendet hat.
+  const verifying = shallowRef(false)
   const copied = shallowRef<boolean>()
   let session = 0
 
@@ -44,7 +46,9 @@ export const useFeedbackStore = defineStore('feedback', () => {
   const message = computed(() => feedbackNotice(reason.value, api.host.id))
   const blocked = computed(() => !!activity.value || !registration.value)
   const tooLarge = computed(() => text.value.body.length > FEEDBACK_LIMITS.description)
-  const locked = computed(() => blocked.value || !editable.value || !!preview.value || !!unread.value)
+  const locked = computed(
+    () => blocked.value || !editable.value || !!preview.value || !!unread.value || verifying.value
+  )
   const canPreview = computed(
     () => ready.value && !tooLarge.value && !locked.value && !dirty.value && !!draft.value && !saving.value
   )
@@ -56,6 +60,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
 
   function show(row?: FeedbackDraft, unsaved?: Receipt) {
     clearNotice()
+    verifying.value = false
     preview.value = undefined
     unread.value = undefined
     if (row && unsaved) receipts.set(row.id, { revision: row.revision, link: unsaved })
@@ -96,6 +101,8 @@ export const useFeedbackStore = defineStore('feedback', () => {
 
   async function close(discard = false) {
     if (activity.value === 'closing') return false
+    // Eine Verwerfensfrage unterbricht das Nachlesen nicht und entsperrt die Felder nicht vorzeitig.
+    if (!discard && dirty.value && !saving.value) return false
     const here = session
     activity.value = 'closing'
     const saved = await local.settled()
@@ -124,24 +131,31 @@ export const useFeedbackStore = defineStore('feedback', () => {
     rows.value = rows.value.filter((row) => row.id !== id)
     receipts.delete(id)
     const current = draft.value
-    if (current?.id === id && current.status.kind === 'draft' && !unread.value) local.conflict('feedback-missing')
-    else notice.value = 'feedback-missing'
+    if (current?.id === id && current.status.kind === 'draft' && !unread.value) {
+      verifying.value = false
+      local.conflict('feedback-missing')
+    } else notice.value = 'feedback-missing'
   }
 
   /** Bei gleicher Kennung kann der angezeigte Text inzwischen nur noch in diesem Fenster stehen. */
   function keepText(row: FeedbackDraft, latest: FeedbackDraft) {
-    if (unread.value || row.status.kind !== 'draft' || sameFields(latest.fields, row.fields)) return false
+    if (row.status.kind !== 'draft' || sameFields(latest.fields, row.fields)) return false
+    verifying.value = false
+    unread.value = undefined
     local.conflict('feedback-changed')
     return true
   }
 
-  async function rejected(row: FeedbackDraft, here: number, reason: string) {
+  async function rejected(row: FeedbackDraft, here: number, reason: string, sent?: Preview) {
     if (reason === 'feedback-missing') return missing(row.id)
-    if (reason === 'feedback-changed' || reason === 'feedback-locked') {
-      if (row.status.kind === 'draft') local.conflict('feedback-changed')
+    if (['feedback-changed', 'feedback-locked', 'feedback-busy', 'expired'].includes(reason)) {
+      if (row.status.kind === 'draft') {
+        verifying.value = true
+        local.conflict('unconfirmed')
+      }
       await refresh(row, here, reason)
-    } else if (reason === 'expired' || reason === 'feedback-busy' || reason === 'unconfirmed') {
-      await refresh(row, here, reason)
+    } else if (sent || reason === 'unconfirmed' || activity.value === 'checking') {
+      await refresh(row, here, reason, sent)
     } else notice.value = reason
   }
 
@@ -158,17 +172,19 @@ export const useFeedbackStore = defineStore('feedback', () => {
       rows.value = result.value
       clearNotice()
       const current = draft.value
-      if (current && !dirty.value && !unread.value) {
+      if (current && (!dirty.value || verifying.value) && !unread.value) {
         const latest = rows.value.find((row) => row.id === current.id)
         if (!latest) missing(current.id)
-        else if (latest.revision !== current.revision) await rejected(current, here, 'feedback-changed')
+        else if (verifying.value || latest.revision !== current.revision)
+          await rejected(current, here, 'feedback-changed')
       }
     }
     if (here === session) activity.value = undefined
   }
 
   async function select(id?: string) {
-    if (blocked.value || dirty.value || preview.value || saving.value) return false
+    if (blocked.value || preview.value || saving.value) return false
+    if (dirty.value && !(verifying.value && id && id === draft.value?.id)) return false
     if (!id) {
       show()
       return true
@@ -274,7 +290,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     )
     if (session !== here) return
     preview.value = undefined
-    if ('reason' in result) await refresh(row, here, result.reason, consent)
+    if ('reason' in result) await rejected(row, here, result.reason, consent)
     else {
       const { draft: next, unsaved } = result.value
       show(next, unsaved)
@@ -313,6 +329,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     failure,
     preview,
     unread,
+    verifying,
     tooLarge,
     ready,
     blocked,
