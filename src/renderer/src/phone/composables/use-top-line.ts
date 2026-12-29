@@ -3,16 +3,21 @@
  * in der zweiten Zeile der Titelleiste, statt der Angaben zur Ansicht, immer an derselben Stelle; so verschiebt sich
  * nichts. Von mehreren gilt das wichtigste. Mehr dazu und was zu tun ist, zeigt ein Blatt (`TopSheet.vue`).
  */
+import { CircleAlert, RefreshCw, WifiOff } from '@lucide/vue'
 import { computed, inject, provide, ref, watch, type InjectionKey } from 'vue'
 import { useConnection } from './use-connection'
 import { useRemoteText } from './use-remote-text'
+import { provideTitleLine, type TitleLine } from './use-title-line'
 
-export interface TopLine {
+interface TopLine extends TitleLine {
   kind: 'offline' | 'news' | 'newer'
-  text: string
   /** Überschrift des Blatts, wo sie mehr sagt. */
   title?: string
 }
+
+const offline = { kind: 'offline', icon: WifiOff, warns: true } as const
+const failure = { kind: 'news', icon: CircleAlert, warns: true } as const
+const version = { kind: 'newer', icon: RefreshCw, warns: false } as const
 
 /** `news`: was eben nicht ging; gilt für das Geöffnete, in den Listen steht es im Inhalt. */
 function createTop(news: () => string | undefined) {
@@ -25,11 +30,9 @@ function createTop(news: () => string | undefined) {
   const lines = computed((): TopLine[] => {
     const said = news()
     return [
-      ...(online.value ? [] : [{ kind: 'offline' as const, text: t.value.cut, title: t.value.disconnected }]),
-      ...(said && said !== closed.value.news ? [{ kind: 'news' as const, text: said }] : []),
-      ...(newer.value && newer.value !== closed.value.newer
-        ? [{ kind: 'newer' as const, text: t.value.update.newer }]
-        : [])
+      ...(online.value ? [] : [{ ...offline, text: t.value.cut, title: t.value.disconnected }]),
+      ...(said && said !== closed.value.news ? [{ ...failure, text: said }] : []),
+      ...(newer.value && newer.value !== closed.value.newer ? [{ ...version, text: t.value.update.newer }] : [])
     ]
   })
   function close(): void {
@@ -45,7 +48,7 @@ function createTop(news: () => string | undefined) {
   return {
     sheet,
     close,
-    open: (kind: TopLine['kind']) => void (opened.value = kind),
+    open: ({ kind }: TitleLine) => void (opened.value = lines.value.find((line) => line.kind === kind)?.kind),
     /** `root`: im Kopf einer Liste. */
     lineOf: (root: boolean) => lines.value.find(({ kind }) => !root || kind !== 'news')
   }
@@ -54,12 +57,14 @@ type Top = ReturnType<typeof createTop>
 const key: InjectionKey<Top> = Symbol('top-line')
 
 /** Einmal je Seite (`PhoneApp.vue`). */
-export const provideTopLine = (news: () => string | undefined): void => provide(key, createTop(news))
+export function provideTopLine(news: () => string | undefined): void {
+  const top = createTop(news)
+  provide(key, top)
+  provideTitleLine(top)
+}
 
 export function useTop(): Top {
   const top = inject(key)
   if (!top) throw new Error('Kein Hinweis: PhoneApp.vue stellt ihn bereit.')
   return top
 }
-/** Für die Titelleiste: Außerhalb der Handyseite gibt es dazu nichts zu sagen. */
-export const useTopLine = (): Top | undefined => inject(key, undefined)

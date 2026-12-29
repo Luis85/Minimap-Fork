@@ -13,6 +13,7 @@ import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import LoadingState from '../ui/LoadingState.vue'
+import StaleNotice from '../ui/StaleNotice.vue'
 import AgentDock from './AgentDock.vue'
 import AgentFields from './AgentFields.vue'
 import AgentReviewCard from './AgentReviewCard.vue'
@@ -44,6 +45,7 @@ const widens = computed(() =>
   asking.value && draft.value ? t.value.agents.right[draft.value.fields.capabilityProfile] : undefined
 )
 const saved = ref(false)
+const stale = computed(() => !!draft.value && failed.value)
 /** Es wurde versucht, ohne Namen zu speichern. */
 const nameless = ref(false)
 /** Ein Fehler, der zu einem Feld gehört, steht dort; der Rest steht über dem Formular. */
@@ -103,9 +105,7 @@ const back = (): void => navigation.openAgents(place.id === undefined ? undefine
           t.agents.reload
         }}</UButton>
       </ScreenNotice>
-      <ScreenNotice v-if="draft && failed" alert :text="t.notLoaded">
-        <UButton color="neutral" variant="ghost" @click="load">{{ t.retry }}</UButton>
-      </ScreenNotice>
+      <StaleNotice :stale="stale" @retry="load" />
     </template>
     <ScreenContent chat>
       <LoadingState v-if="!draft" :failed="failed" @retry="load" />

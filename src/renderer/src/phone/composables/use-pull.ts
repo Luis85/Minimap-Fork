@@ -2,7 +2,7 @@
  * Die Einzelheiten eines geöffneten Pull Requests: erst, was der Rechner sofort hat, dann der volle Stand. Lebt so lange
  * wie seine Ansicht; wer sie verlässt, bricht das Laden ab.
  */
-import { onScopeDispose, ref, shallowRef, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import type { RemotePullView } from '../../../../shared/remote/pulls'
 import { readPull, readPullAtOnce } from '../api/pulls'
 import { useConnection } from './use-connection'
@@ -10,7 +10,7 @@ import { useReturn } from './use-return'
 import { useSureGone } from './use-sure-gone'
 
 export function usePull(id: string, gone: () => void) {
-  const { send, online } = useConnection()
+  const { send, online, cut } = useConnection()
   const answer = shallowRef<RemotePullView>()
   const loading = ref(false)
   /** Der letzte Versuch brachte nichts; Gelesenes bleibt stehen. */
@@ -46,5 +46,7 @@ export function usePull(id: string, gone: () => void) {
     void load()
   })
   onScopeDispose(() => left.abort())
-  return { answer, loading, failed, load }
+  /** Es lädt, oder es lädt weiter, sobald der Rechner wieder antwortet. */
+  const awaited = computed(() => loading.value || (failed.value && cut.value))
+  return { answer, loading, awaited, failed, load }
 }

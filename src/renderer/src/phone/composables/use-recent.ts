@@ -33,7 +33,8 @@ export function useRecent<T extends object>(...of: readonly [kind: string, ...id
   // Nach dem Entzug des Zugangs gilt ein neuer Speicher; eine späte Antwort landet im alten.
   const own = store.current
   const place = JSON.stringify(of)
-  const value = shallowRef(own.get(place) as T | undefined)
+  const value: ShallowRef<T | undefined> = shallowRef()
+  value.value = own.get(place) as T | undefined
   const fresh = ref(false)
   return {
     value,

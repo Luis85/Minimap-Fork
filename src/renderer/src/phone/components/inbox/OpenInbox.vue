@@ -16,6 +16,7 @@ import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import ConfirmDock from '../sessions/ConfirmDock.vue'
 import LoadingState from '../ui/LoadingState.vue'
+import StaleNotice from '../ui/StaleNotice.vue'
 import InboxDock from './InboxDock.vue'
 import InboxThread from './InboxThread.vue'
 
@@ -34,6 +35,7 @@ const scrolled = useFollowEnd(
   useTemplateRef<{ $el: HTMLElement }>('content'),
   () => `${chat.value?.messages.at(-1)?.id} ${chat.value?.orders.length}`
 )
+const stale = computed(() => failed.value && !fresh.value)
 const locked = computed(() => acting.value || !online.value || !fresh.value)
 /** Was dieses Gerät an der Unterhaltung ändern darf; im Archiv nichts. */
 const allowed = computed(() => device.value.start && !!chat.value && !chat.value.row.archived)
@@ -90,9 +92,7 @@ async function archive(): Promise<void> {
     </ScreenContent>
     <template v-if="chat" #footer>
       <ScreenNotice alert :text="problem && t.inbox.problem[problem]" />
-      <ScreenNotice v-if="failed && !fresh" alert :text="t.notLoaded">
-        <UButton color="neutral" variant="ghost" @click="refresh">{{ t.retry }}</UButton>
-      </ScreenNotice>
+      <StaleNotice :stale="stale" @retry="refresh" />
       <ConfirmDock
         v-if="asked"
         :question="t.inbox.confirm[asked.action](asked.order.agent)"

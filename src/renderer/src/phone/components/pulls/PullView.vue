@@ -69,7 +69,7 @@ const t = useRemoteText()
 const messages = usePrMessages()
 const { online, cut, device } = useConnection()
 const { sessions, noWorktree, startIn } = usePullSessions(props.pull.id, () => props.rows)
-const { answer, loading, failed, load } = usePull(props.pull.id, () => emit('gone'))
+const { answer, loading, awaited, failed, load } = usePull(props.pull.id, () => emit('gone'))
 
 const {
   running: handing,
@@ -79,7 +79,6 @@ const {
   await load()
   emit('handed')
 })
-const mayHand = computed(() => device.value.start)
 /** Solange hier jemand am Pull Request arbeitet, bekommt ihn der Autopilot nicht. */
 const working = computed(() => sessions.value.some(({ status }) => status === 'running' || status === 'needs-you'))
 
@@ -132,7 +131,7 @@ const answerIn = computed(() => (row.value.handover === 'question' && !working.v
 /** Solange der Autopilot ihn hat, beginnt hier sonst nichts. */
 const beginIn = computed(() => (row.value.handover || done.value ? undefined : startIn.value))
 const chat = computed(() => chatOf(sessions.value))
-const giving = computed(() => !!row.value.ready && mayHand.value && overview.value)
+const giving = computed(() => !!row.value.ready && device.value.start && overview.value)
 /** Die Antwort auf die Frage steht hinter einem Knopf: in einem anderen Reiter oder statt der verknüpften Session. */
 const asks = computed(() => !!answerIn.value && (props.linked || !overview.value))
 const { fix, solve, suggestFix, suggestSolution } = useCheckFix({
@@ -185,7 +184,7 @@ const unread = computed(() => {
         v-if="overview"
         v-model:picked="picked"
         :pull="now"
-        :allowed="mayHand"
+        :allowed="device.start"
         :locked="locked"
         :question="question"
         :failed="failing"
@@ -208,7 +207,7 @@ const unread = computed(() => {
         @retry="load"
         @fix="suggestFix"
       />
-      <LoadingState v-else-if="loading" />
+      <LoadingState v-else-if="awaited" />
     </ScreenContent>
     <template #footer>
       <ScreenDock v-if="asks" choice>

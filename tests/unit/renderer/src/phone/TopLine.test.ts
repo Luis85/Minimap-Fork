@@ -133,3 +133,18 @@ it('lässt die Zeilen des Backlogs stehen: Ihr Menü bleibt und ist nur gesperrt
   // Der Weg zu GitHub braucht den Rechner nicht.
   expect(all.map(([, disabled]) => disabled)).toEqual(all.map((_, at) => at < all.length - 1))
 })
+
+it('zeigt einen Pull Request ohne Einzelheiten wie jede andere Seite, ohne zweite Meldung im Kopf', async () => {
+  const row = computer.addPull({ id: 'p', number: 12, title: 'CSV-Export' })
+  const view = { description: 'Listen exportieren.', author: 'kim', assignees: [], branch: 'csv', base: 'main' }
+  computer.pullViews.set('p', { row, view: { ...view, tickets: { items: [], total: 0 } } })
+  const page = await pairedPage()
+  await openTab(page, 'Backlog')
+  await lose()
+  await open(page)
+  await settle(20_000)
+  expect(page.get('[role=tabpanel]').text()).toContain('Nicht geladen')
+  expect(page.text()).not.toContain('Arbeit nicht lesbar')
+  await find()
+  expect(page.get('[role=tabpanel]').text()).toContain('Listen exportieren.')
+})

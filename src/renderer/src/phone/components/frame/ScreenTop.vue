@@ -8,7 +8,7 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import { ArrowLeft } from '@lucide/vue'
 import { computed, onMounted, useTemplateRef } from 'vue'
 import { useRemoteText } from '../../composables/use-remote-text'
-import { useTopLine } from '../../composables/use-top-line'
+import { useTitleLine } from '../../composables/use-title-line'
 import { offerWayBack } from '../../composables/use-way-back'
 import TopLine from './TopLine.vue'
 
@@ -25,7 +25,7 @@ const emit = defineEmits<{ back: [] }>()
 const slots = defineSlots<{ default?(): unknown; end?(): unknown }>()
 const t = useRemoteText()
 const heading = useTemplateRef('heading')
-const top = useTopLine()
+const top = useTitleLine()
 const line = computed(() => top?.lineOf(!!props.root))
 if (!props.root) offerWayBack(() => emit('back'))
 // Der Reiter selbst öffnet sich nicht: Beim Laden der Seite bleibt der Fokus, wo er ist.
@@ -61,7 +61,7 @@ onMounted(() => props.root || heading.value?.focus())
         >
           <slot />
         </div>
-        <TopLine v-if="line" :line="line" @open="top?.open(line.kind)" />
+        <TopLine v-if="line" :line="line" @open="top?.open(line)" />
       </div>
     </div>
     <div v-if="slots.end" class="flex flex-none">

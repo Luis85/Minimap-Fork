@@ -175,7 +175,7 @@ export const remote = {
   asOf: (time: string): string => `As of ${time}`,
   disconnected: 'Connection lost',
   cut: 'Offline',
-  since: (time) => `Since ${time}`,
+  since: (time: string): string => `Since ${time}`,
   byTerminal: 'Turned on at the terminal',
   back: 'Back',
   cancel: 'Cancel',
