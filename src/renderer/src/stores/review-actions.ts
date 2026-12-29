@@ -38,6 +38,8 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
   const templates = useWorkflowTemplatesStore()
   const receipts = shallowReactive(new Map<string, Receipt>())
   const busy = ref(new Set<string>())
+  /** Das Ticket, dessen Klick auf „Abnehmen“ verfiel, weil sich der Stand beim Warten änderte. */
+  const missed = ref<string>()
   // Eigene IDs für den stillen Start ohne Startfeld und ohne weiteren Dialog.
   let requestId = Number.MIN_SAFE_INTEGER
   async function startRework(ticket: Ticket, linkedChat: boolean): Promise<Receipt['session']> {
@@ -137,5 +139,5 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
       busy.value.delete(path)
     }
   }
-  return { busy, receipts, submit, ...quickActions(receipts, busy.value) }
+  return { busy, receipts, missed, submit, ...quickActions(receipts, busy.value) }
 })

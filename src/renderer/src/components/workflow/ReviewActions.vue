@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useDecisionAvailable } from '../../composables/use-decision-available'
 import { useReviewActions, type ReviewContext } from '../../composables/use-review-actions'
 import { useReviewActionsStore } from '../../stores/review-actions'
@@ -28,7 +28,13 @@ watch(
   },
   { immediate: true }
 )
-const { running, settling, settled, offered, quickRequest } = useReviewActions(props)
+const { running, settling, waiting, slow, settled, drop, offered, quickRequest } = useReviewActions(props)
+/** Ein Klick auf „Abnehmen“ ist noch nicht entschieden. Nimmt ein neuer Punkt die Leiste weg, sagt es die Prüfseite. */
+let asked = false
+store.missed = undefined
+onBeforeUnmount(() => {
+  if (asked) store.missed = props.ticket.path
+})
 const acceptFirst = computed(
   () =>
     props.tab === 'overview' && props.decision.next === 'accept' && !props.notes.notes.some((n) => n.status !== 'done')
@@ -54,15 +60,29 @@ async function prepareNotes() {
   if (ready || !editing) ready = await notes.reload()
   return ready
 }
+/**
+ * Meldet Git den Worktree gerade neu, gilt der Klick weiter und wartet auf den Stand (testarchitektur/113). „Zurückgeben“
+ * bleibt dabei frei und löst ihn ab. `false`: abgelöst, oder die Leiste ist fort.
+ */
+async function standRead() {
+  preparing.value = false
+  const how = await settled()
+  if (how === 'dropped') return false
+  preparing.value = true
+  return true
+}
 async function open(kind: 'accept' | 'return') {
-  if (busy.value || dialog.value) return
+  if (kind === 'return') drop()
+  if (busy.value || waiting.value || dialog.value) return
   preparing.value = true
   const seen = kind === 'accept' ? offered.value : undefined
+  asked = !!seen
   const ready = await prepareNotes()
-  // Meldet Git den Worktree gerade neu, gilt der Klick weiter und wartet auf den Stand (testarchitektur/113).
-  if (ready && seen) await settled()
   failed.value = !ready
   inconclusive.value = false
+  const read = !ready || !seen || (await standRead())
+  asked = false
+  if (!read) return
   const saved = ready && kind === 'accept' && (await tryQuick(seen))
   preparing.value = false
   if (ready && !saved) dialog.value = kind
@@ -73,6 +93,7 @@ async function open(kind: 'accept' | 'return') {
   <div v-else-if="available" class="ticket-decisions" :aria-busy="settling">
     <p v-if="failed" role="alert">{{ t.workflow.ticketNotes.error }}</p>
     <span v-if="running">{{ words.running }}</span>
+    <span v-if="slow" role="status">{{ t.workflow.quickAccept.reading }}</span>
     <button
       type="button"
       class="button return-ticket"
@@ -88,7 +109,7 @@ async function open(kind: 'accept' | 'return') {
       type="button"
       class="button accept-ticket"
       :class="{ primary: acceptFirst }"
-      :disabled="busy || running"
+      :disabled="busy || waiting || running"
       @click="open('accept')"
     >
       {{ tab === 'changes' ? words.acceptTicket : t.workflow.review.accept }}
