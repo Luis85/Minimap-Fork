@@ -6,4 +6,6 @@ export type SessionOutcome = (id: SessionId, state: 'stopped' | 'failed') => voi
 export interface QuitEffects {
   session: SessionOutcome
   sandbox(state: 'moved' | 'failed'): void
+  /** Meldet nur tatsächliche Teilwirkungen einer abgebrochenen Rückfrage. */
+  notify(): void
 }

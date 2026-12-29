@@ -226,6 +226,8 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
       return false
     }
     if (signal.aborted || !valid()) return false
+    // Nur „Abbrechen“ beim Verschieben bleibt hier übrig. Ein Umzug kann bereits fertig sein.
+    if (problem) effects?.notify()
     return !problem
   }
 
