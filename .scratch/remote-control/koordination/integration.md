@@ -190,6 +190,14 @@ Der Server läuft seit 09:51:43 Uhr neu; der Ordner steht seit 04:18 Uhr auf `81
 - **Zum Vergleich der alte Prozess:** in den ersten 11 Minuten 179 s, in der Stunde danach im Mittel 19 %.
 - **Noch kein Beleg:** Ob die App dabei benutzt wurde, ist nicht bekannt, und Wartezeiten am Handy sind nicht gemessen. Dafür läuft seit 10:36 Uhr eine Aufzeichnung über 10 Minuten (von der Integration gestartet, bitte nicht ersetzen).
 
+**Aufzeichnung 10:36 bis 10:46 Uhr, 600 s, derselbe Server auf `811857b4c6`:**
+
+- **Kein einziger Stillstand** (01:59 Uhr, alter Stand: 34 in 138 s, zusammen 21,4 s). Hauptthread 18,2 s, also 3 %.
+- **Volle Durchgänge über die Verläufe:** 12 in 10 Minuten, einer alle 50 s, statt einer alle 1,2 s.
+- **`board.read`:** 20-mal, Median 0,33 s, längste 1,9 s; vorher einmal 128 s, damals aber bei Speichermangel und gleich nach dem Start.
+- **Auffällig, nicht schlimm:** `git.status` 234-mal, zusammen 22 s außerhalb des Hauptthreads.
+- **Grenze:** In der Aufzeichnung steht kein einziger Vorgang `phone:…`. Das Handy wurde also nicht benutzt. Belegt ist damit der Betrieb im Hintergrund, nicht das Öffnen von Chats und nicht die Startphase. **Der Merge bleibt gesperrt,** es fehlt eine Aufzeichnung mit Handy.
+
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
 `tests/unit/main/app/delivery-emergency.test.ts:153` fiel in #387 (`bfa64b2d9a`) und in #372 (`aee6e44c87`), derselbe Code war in #385 grün. Beide Läufe hat die Integration neu gestartet. `settled()` wartet fest 60 ms; auf einem langsamen Läufer steht die Zustellung dann noch auf „running“. Besser mit `vi.waitFor` auf „canceled“ warten. **Behoben** in #369 mit `aae51f3808`; kommt mit dem nächsten Merge von #369.
