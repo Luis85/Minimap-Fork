@@ -243,6 +243,12 @@ const coreAppMenuCommands = {
     section: 'keys',
     window: true
   },
+  'give-feedback': {
+    title: (m) => m.menu.help.feedback,
+    menu: 'help',
+    section: 'feedback',
+    window: true
+  },
   // Unter macOS steht der ganze Abschnitt im App-Menü statt unter „Hilfe“.
   about: { title: (m) => m.menu.help.about, visible: ({ host }) => host !== 'darwin', menu: 'help', section: 'about' },
   'check-updates': {
