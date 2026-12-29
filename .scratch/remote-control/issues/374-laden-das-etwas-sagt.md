@@ -36,3 +36,4 @@ Plan: [Eigene Daten zuerst](../specs/eigene-daten-zuerst.md)
 
 - 29.12.2026, Projektleitung: Wartet auf den Nutzer: vorher ein Entwurf zum Ausprobieren am Handy? Bau nach #372, vor 0.1.0, zusammen mit 339, 357 und 358. Ob die Fenster am Rechner dasselbe brauchen, ist noch nicht untersucht.
 - 29.12.2026, Projektleitung: **Kommt in #372, Entscheidung des Nutzers:** „wir machen die besseren ladeansichten und die getrennten chats vor dem merge. UX/UI ist wichtig und blockiert, genau wie performance“ Die Projektleitung legt ihm einen Entwurf zum Ausprobieren aufs Handy; das Bekannte sofort zu zeigen (Punkt 1) hängt nicht daran und kann beginnen.
+- 29.12.2026, Projektleitung: Entwurf: `prototype/laden/`, geprüft bei 360 px, hell und dunkel; beim Nachladen und im Fehlerfall verrutscht nichts. Der Nutzer probiert ihn aus. Wunsch des Architekten, darin enthalten: Das Alter der Angaben steht als Wort da.

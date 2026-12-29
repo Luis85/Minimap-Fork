@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Laden, das etwas sagt</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root { color-scheme: dark; --base:#111419; --surface:#1a1f27; --line:#2b333e; --edge:#45536b; --text:#ebeff5; --muted:#a4afbf; --accent:#b7ceff; --selected:#23344e; --amber:#f0bf78; --green:#83d6af; --red:#f2a3a3; --glow:#323c4a; }
+@media (prefers-color-scheme: light) { :root { color-scheme: light; --base:#fbfcfe; --surface:#eef1f6; --line:#d9dfe8; --edge:#8995a8; --text:#1a2230; --muted:#586477; --accent:#2b539c; --selected:#dbe6fb; --amber:#875500; --green:#176b45; --red:#a93232; --glow:#dde3ec; } }
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; color: var(--text); background: var(--base); font: 15px/1.5 Inter, system-ui, sans-serif; }
+button, select { margin: 0; color: inherit; font: inherit; }
+button { padding: 0; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 520px; margin: 0 auto; padding: 0 16px 40px; }
+.test { margin: 0 -16px 8px; padding: 10px 16px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.seg { display: flex; gap: 4px; padding: 4px; background: var(--base); border-radius: 14px; }
+.seg button { flex: 1; min-height: 44px; border-radius: 10px; color: var(--muted); }
+.seg button[aria-pressed=true] { color: var(--text); background: var(--selected); font-weight: 600; }
+.line2 { display: flex; gap: 8px; margin-top: 8px; }
+select { flex: 1; min-height: 44px; padding: 0 10px; background: var(--base); border: 1px solid var(--line); border-radius: 12px; font-size: 16px; }
+.again { flex: none; padding: 0 16px; min-height: 44px; border-radius: 12px; background: var(--selected); }
+.tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--line); }
+.tabs button { min-height: 44px; color: var(--muted); border-bottom: 2px solid transparent; }
+.tabs button[aria-pressed=true] { color: var(--text); border-color: var(--accent); font-weight: 600; }
+h1 { margin: 16px 0 4px; font-size: 20px; line-height: 1.3; }
+h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0; font-size: 15px; font-weight: 650; }
+h2 small, .meta, .note { color: var(--muted); font-size: 13px; font-weight: 400; }
+.meta { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 0; }
+.ok { color: var(--green); } .wait { color: var(--amber); } .bad { color: var(--red); }
+.card { margin-top: 12px; padding: 12px 14px; background: var(--surface); border-radius: 14px; }
+.rows { height: 96px; margin-top: 6px; }
+.rows > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 32px; }
+.rows > div > span:first-child { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rows .right { flex: none; font-size: 13px; }
+.note { min-height: 44px; margin: 6px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.note button { flex: none; min-height: 44px; padding: 0 14px; color: var(--accent); border: 1px solid var(--edge); border-radius: 22px; }
+.old { color: var(--muted); }
+.fresh { animation: settle .35s ease-out; }
+@keyframes settle { from { opacity: .35; } }
+.b { display: inline-block; height: 11px; border-radius: 6px; background: linear-gradient(100deg, var(--line) 30%, var(--glow) 50%, var(--line) 70%); background-size: 300% 100%; animation: glide 1.6s ease-in-out infinite; }
+@keyframes glide { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.dot { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--accent); animation: breathe 1.4s ease-in-out infinite alternate; }
+@keyframes breathe { to { opacity: .25; } }
+.today i { display: block; height: 14px; margin-top: 14px; background: var(--surface); border-radius: 8px; }
+.today i:nth-child(even) { width: 62%; }
+.msg { margin: 10px 0 0; } .me { margin-left: 18%; padding: 10px 14px; background: var(--selected); border-radius: 16px; }
+.older { height: 76px; padding-top: 10px; }
+.item { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.item b { display: block; font-weight: 600; } .item .meta { min-height: 20px; align-items: center; }
+.clock { margin: 10px 0 0; color: var(--muted); font-size: 13px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .b, .dot, .fresh { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="test" aria-label="Zum Ausprobieren">
+    <div class="seg" id="look"><button data-v="neu" aria-pressed="true">Neu</button><button data-v="heute" aria-pressed="false">Heute</button></div>
+    <div class="line2">
+      <select id="net" aria-label="Wie schnell GitHub antwortet"><option value="normal">GitHub normal</option><option value="slow">GitHub langsam</option><option value="fail">GitHub fällt aus</option></select>
+      <button class="again" id="again">Nochmal</button>
+    </div>
+  </div>
+  <div class="tabs" id="page"><button data-v="pr" aria-pressed="true">Pull Request</button><button data-v="list" aria-pressed="false">Backlog</button><button data-v="chat" aria-pressed="false">Chat</button></div>
+  <main id="out"></main>
+  <p class="clock" id="clock"></p>
+</div>
+<script>
+const $ = (id) => document.getElementById(id)
+const st = { look: 'neu', net: 'normal', page: 'pr' }
+let timers = [], tick, state = {}
+const NET = { normal: [1200, 2000, 2800], slow: [6000, 8500, 11000], fail: [5000, 5000, 5000] }
+const bar = (w) => `<span class="b" style="width:${w}"></span>`
+const row = (a, b, c = '') => `<div><span>${a}</span><span class="right ${c}">${b}</span></div>`
+const bars4 = '<div class="today" role="status" aria-label="Lädt"><i></i><i></i><i></i><i></i></div>'
+
+const PARTS = [
+  { title: 'Prüfungen', word: 'Prüfungen kommen von GitHub', done: '12 von 12 grün',
+    old: row('Tests', 'lief noch', 'old') + row('Typen und Lint', 'grün', 'old') + row('macOS und Windows', 'grün', 'old'),
+    now: row('Tests', 'grün', 'ok') + row('Typen und Lint', 'grün', 'ok') + row('macOS und Windows', 'grün', 'ok') },
+  { title: 'Kommentare', word: 'Kommentare kommen von GitHub', done: '2 neue',
+    old: row(bar('70%'), bar('44px')) + row(bar('52%'), bar('44px')) + row(bar('64%'), bar('44px')), unknown: true,
+    now: row('Passt so, danke.', 'vor 5 Min.', 'old') + row('Bitte den Text kürzen.', 'vor 20 Min.', 'old') + row('Test ergänzt.', 'vor 1 Std.', 'old') },
+  { title: 'Dateien', word: 'Dateien kommen aus dem Projekt', done: '3 geändert', local: true,
+    now: row('LoadingState.vue', '+48 −20', 'old') + row('PullView.vue', '+31 −12', 'old') + row('use-pull.ts', '+9 −4', 'old') }
+]
+function note(i, p) {
+  const s = state[i]
+  if (s === 'done') return ''
+  if (s === 'fail') return `<span>${p.unknown ? 'GitHub antwortet nicht. Kommentare fehlen gerade.' : 'GitHub antwortet nicht. Du siehst den Stand von vor 3 Min.'}</span><button data-retry="${i}">Erneut</button>`
+  if (state.late) return `<span><span class="dot"></span>GitHub braucht länger. Alles andere geht schon.</span>`
+  return `<span><span class="dot"></span>${p.word}</span>`
+}
+function section(p, i) {
+  const s = state[i], done = s === 'done'
+  const head = done ? p.done : p.unknown ? '' : 'vor 3 Min.'
+  const rows = done ? p.now : s === 'fail' && p.unknown ? row('<span class="old">Noch nichts geladen</span>', '') : p.old
+  return `<section class="card"><h2>${p.title}<small>${head}</small></h2><div class="rows ${done && !p.local ? 'fresh' : ''}">${rows}</div>${p.local ? '' : `<div class="note" role="status">${note(i, p)}</div>`}</section>`
+}
+function pr() {
+  const top = `<h1>Laden, das etwas sagt</h1><p class="meta"><span class="ok">offen</span><span>#418</span><span>feature/laden</span>`
+  if (st.look === 'heute') return `${top}</p>` + (state[0] === 'done' ? PARTS.map((p) => `<section class="card"><h2>${p.title}<small>${p.done}</small></h2><div class="rows">${p.now}</div></section>`).join('') : state[0] === 'fail' ? '<p class="clock">Nicht geladen</p>' : bars4)
+  return `${top}<span>Ticket 374</span></p>
+  <section class="card"><h2>Chats<small>vom Rechner</small></h2>${`<div class="rows" style="height:64px">${row('Umsetzung', 'arbeitet', 'wait')}${row('Entwurf Ladeansichten', 'bereit', 'ok')}</div>`}</section>` + PARTS.map(section).join('')
+}
+function list() {
+  const items = [['Schnellere Freigaben', '#416', 'Umsetzung arbeitet'], ['Laden, das etwas sagt', '#418', 'wartet auf dich'], ['Chats einzeln speichern', '#419', 'Entwurf'], ['Ein Weg für App und Server', '#420', 'Entwurf']]
+  if (st.look === 'heute' && state[0] !== 'done') return '<h1>Backlog</h1>' + (state[0] === 'fail' ? '<p class="clock">Nicht geladen</p>' : bars4)
+  const s = state[0], done = s === 'done'
+  const say = st.look === 'heute' ? '' : done ? 'Gerade aktualisiert' : s === 'fail' ? '<span>GitHub antwortet nicht. Stand von vor 3 Min.</span><button data-retry="0">Erneut</button>' : `<span><span class="dot"></span>${state.late ? 'GitHub braucht länger. Alles andere geht schon.' : 'Stand von vor 3 Min., Neues kommt von GitHub'}</span>`
+  return `<h1>Backlog</h1><div class="note" role="status">${say}</div>` + items.map(([a, b, c], i) => `<div class="item"><b>${a}</b><span class="meta"><span>${b}</span><span>${c}</span><span class="${done ? 'ok fresh' : 'old'}">${done ? 'Prüfungen grün' : i === 0 ? 'Prüfungen liefen noch' : 'Prüfungen grün'}</span></span></div>`).join('')
+}
+function chat() {
+  const newest = `<p class="msg me">Wie weit bist du mit den Ladeansichten?</p><p class="msg">Der Entwurf steht. Bekanntes ist sofort da, der Rest kommt an seinen Platz nach.</p><p class="msg me">Und wenn GitHub ausfällt?</p><p class="msg">Dann sagt das nur der eine Bereich, und du kannst alles andere benutzen.</p>`
+  const done = state.local
+  if (st.look === 'heute' && !done) return '<h1>Umsetzung</h1>' + bars4
+  const older = done ? `<p class="msg fresh">Ich lese zuerst, wo die Seite heute wartet.</p>` : `<div class="note" role="status"><span><span class="dot"></span>Ältere Nachrichten kommen vom Rechner</span></div>${bar('68%')}`
+  return `<h1>Umsetzung</h1><p class="meta"><span class="wait">arbeitet</span><span>seit 2 Min.</span></p><div class="older">${older}</div>${newest}`
+}
+const draw = () => { $('out').innerHTML = { pr, list, chat }[st.page]() }
+function run() {
+  timers.forEach(clearTimeout); clearInterval(tick); timers = []
+  state = { 2: 'done' }
+  const [a, b, c] = NET[st.net], end = st.net === 'fail' ? 'fail' : 'done', t0 = performance.now()
+  const at = (ms, f) => timers.push(setTimeout(() => { f(); draw() }, ms))
+  const total = st.page === 'chat' ? 2200 : st.look === 'heute' ? c : st.page === 'list' ? a : b
+  if (st.page === 'chat') at(2200, () => (state.local = true))
+  else if (st.look === 'heute') at(c, () => (state[0] = end))
+  else { at(a, () => (state[0] = end)); at(b, () => (state[1] = end)); if (total > 3000) at(3000, () => (state.late = true)) }
+  draw()
+  const show = () => { const s = Math.min(performance.now() - t0, total); const left = s < total
+    $('clock').textContent = st.look === 'heute' ? (left ? `Du wartest seit ${(s / 1000).toFixed(0)} s` : `Erst nach ${(total / 1000).toFixed(0)} s stand etwas da`) : left ? 'Lesen und Tippen geht schon' : 'Fertig, nichts ist verrutscht'
+    if (!left) clearInterval(tick) }
+  show(); tick = setInterval(show, 250)
+}
+for (const key of ['look', 'page']) $(key).onclick = (e) => { const v = e.target.dataset.v; if (!v) return; st[key] = v; for (const b of $(key).children) b.setAttribute('aria-pressed', String(b.dataset.v === v)); run() }
+$('net').onchange = (e) => { st.net = e.target.value; run() }
+$('again').onclick = run
+$('out').onclick = (e) => { const i = e.target.dataset.retry; if (i === undefined) return
+  state[i] = undefined; draw(); timers.push(setTimeout(() => { state[i] = 'done'; draw() }, 1500)) }
+run()
+</script>
+</body>
+</html>
