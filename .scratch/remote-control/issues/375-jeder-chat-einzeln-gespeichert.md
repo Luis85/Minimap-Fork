@@ -106,3 +106,12 @@ Alle Chats stehen in einer Datei und ganz im Speicher. Der Umfang wächst mit je
   - **Unbekannte Art von Eintrag oder neueres Format:** nicht überschreiben, Grund nennen.
   - **Messen:** Laden mit einem Ende aus einem sehr langen Lauf; ab welcher Größe die 0,1 s reißen. Windows mit Virenschutz ist nicht gemessen; dort das Umbenennen bei kurzer Sperre wiederholen.
   - **Abbruchstelle:** Bleibt der Test mit zufälligen Änderungen rot oder wächst der Bau noch einmal, anhalten und melden. Dann wählt der Nutzer: 371 allein vor dem Merge und 375 später mit SQLite, oder weiter.
+- 29.12.2026, Umsetzung: **Entscheidung des Nutzers** (über die Session „Remote Control Neustart nach Absturz“, auf die Frage „Soll der neue Chatspeicher (375) mit in #372, bevor es nach main geht?“): „ja, 375 soll mit in #372“. Das Umschalten des echten Bestands ist damit nicht freigegeben.
+- 29.12.2026, Umsetzung: **Funde der ersten unabhängigen Prüfung.** Der Bau war angehalten, gepusht ist nichts davon. Zu beheben vor der zweiten Prüfung:
+  - [ ] **P0-1** Halb geschriebene Datei: `chat-files.ts` prüft nicht, wie viel geschrieben wurde. Bei fast voller Platte ersetzt eine halbe Datei die heile, das Ende wird gelöscht.
+  - [ ] **P0-2** Ein kürzerer alter Bestand überschreibt einen längeren Chat ohne Kopie und Hinweis (`chat-move.ts`).
+  - [ ] **P0-3** Der Rückweg leert das Ende vor der großen Datei; ein Abbruch hinterlässt eine Lücke, die dann übernommen wird (`chats-zurueck-command.ts`).
+  - [ ] **P0-4** Der Rückweg verwirft, was die ältere App weitergeschrieben hat, und meldet „verglichen“.
+  - [ ] **P1** Ergebnis des Beiseitelegens wird ignoriert; verschiedene Stände gelten als gleich; der Rückweg erkennt ein laufendes Minimap unter Windows nie und hält keine Sperre; er löscht „Übernehmen“; der Zufallstest ist rot (155 unbehandelte Fehler trotz 13 bestandener Fälle); Zeitfenster ohne `native-chats` beim Start des Dienstes.
+  - [ ] **P2** Fremde `.neu`-Entwürfe werden gelöscht; unlesbares altes Ende und kaputte `stand.json` werden ohne Kopie überschrieben; „nur zählen“ schreibt; der Vergleich zählt keine Ereignisse; Sicherungen und Ordnereintrag ohne `fsync`; Fehler nach dem Umbenennen; Gelöschtes bleibt in `.vor-rueckweg-…`; ein ungültiger Eintrag verwirft alle Zeilen; ein gescheiterter Umzug steht nur im Protokoll; falsche Texte; der Satz zu „synchron“ in `native-turns.ts` fehlt.
+  - In Ordnung laut Prüfung: Umzug mit Abbruch, Löschen gegen Neuschreiben, beschädigter Chat, Start nur nach Sicherung, zwei Plätze, halbe Zeile.

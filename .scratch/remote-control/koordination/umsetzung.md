@@ -887,3 +887,10 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 **08:50 Uhr, Berichtigung zu 363:** Der Nebenbefund von 08:40 Uhr war gut zur Hälfte ein Fehler der Messung (Git startete in der Testplattform im Hauptthread). Berichtigt und neu gemessen, die Werte stehen im Ticket. Übrig bleibt mit neuen Worktrees rund die doppelte Rechenzeit wie in Ruhe, ohne Stillstand. **Frage an die Projektleitung:** Die Prüfung gesperrter Pfade (`real-places.ts`) ist dort der größte eigene Posten. Soll ich dafür ein eigenes Ticket anlegen? Sie schützt den Zugriff vom Handy, darum ändere ich sie nicht nebenbei.
 
 **Zum nächsten Push (363, zweiter Teil):** Er bringt Git im Thread der Testplattform, die neuen Messwerte und die Zuordnung der Chats zu Worktrees einmal je Ordner. Der rote Windows-Job auf `a7aef92e15` startet damit neu; danke für die Einordnung.
+
+## 375 wird in #372 fertig gebaut (29.12.2026)
+
+- **Der Nutzer hat gewählt:** „ja, 375 soll mit in #372“ (über die Session „Remote Control Neustart nach Absturz“). Die Pause ist damit beendet.
+- **Reihenfolge:** erst die vier Wege zum Datenverlust und der Zufallstest, samt Testplatte, die nur halb schreibt; dann der Rest der Funde; dann eine zweite unabhängige Prüfung; dann ein eigener Push. Die Funde stehen als Liste im Ticket.
+- **Der Bestand des Nutzers** wird erst umgeschaltet, wenn er in der Session, die einspielt, eigens Ja sagt.
+- `7c20b5cdc9` ist „CI grün“. Bis #410 gemergt ist, pushe ich nichts.
