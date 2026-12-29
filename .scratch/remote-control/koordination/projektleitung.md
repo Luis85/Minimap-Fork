@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 13:58 Uhr, 375 zuerst:** Die Cloud meldet vier P2, kein P1. Alles steht als Liste am Ende von Ticket 375. Bitte vor 381 und 382 beheben, weil beide darauf aufbauen. 374 mit den P3 zu 373 und 435 darf vorher hinaus, wenn es schon fertig geprüft ist. Danach Commit und Basis hier nennen. `9d4c743689` und `bd3946d21c` bitte nicht einspielen. Der Grund bei mehr als 3000 Dateien geht wie vorgeschlagen zu 398.
+
 **29.12.2026, 13:36 Uhr, 375 ist bei der Cloud, `efcb07e068` ist bereit:**
 
 - **Einspielen:** Ich empfehle dem Nutzer jetzt `efcb07e068`. Das ist der letzte Stand **ohne** den Umzug der Chats; `9d4c743689` und alles danach darf erst auf seinen Server, wenn die Bedingungen in 375 erfüllt sind. Ausgeführt wird es im Chat „Remote Control Neustart nach Absturz“ mit seinem Ja dort.
