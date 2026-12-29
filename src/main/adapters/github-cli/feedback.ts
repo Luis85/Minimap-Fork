@@ -68,10 +68,21 @@ export function createFeedbackGitHub(program?: GhProgram): FeedbackGitHub {
       const signal = external ? AbortSignal.any([external, deadline]) : deadline
       const checked = await check(post.author, 'read', signal)
       if ('reason' in checked) return checked
-      const found = await findIssue(post, (path) => requests.page(path, signal), attemptedAt)
+      const checkedAt = checked.value
+      let checkedUntil = checkedAt
+      // Nur eine lückenlose Zeitfolge ab der Kontoprüfung zählt, auch über einen Wechsel der Seitengröße hinweg.
+      async function read(path: string) {
+        const page = await requests.page(path, signal)
+        if ('value' in page && checkedUntil !== undefined) {
+          checkedUntil = page.at !== undefined && page.at >= checkedUntil ? page.at : undefined
+        }
+        return page
+      }
+      const found = await findIssue(post, read, attemptedAt)
       if (signal.aborted) return { reason: 'unavailable' }
-      if (checked.value === undefined || !('value' in found || 'candidates' in found)) return found
-      return { ...found, checkedAt: checked.value }
+      if (checkedAt === undefined || checkedUntil === undefined || !('value' in found || 'candidates' in found))
+        return found
+      return { ...found, checkedAt, ...(checkedUntil > checkedAt && { checkedUntil }) }
     }
   }
 }

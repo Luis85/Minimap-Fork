@@ -380,7 +380,61 @@ it.each(
 it('übernimmt die Zeit der Kontoprüfung auch bei späterer Antwort im zweiten Durchgang', async () => {
   const later = { ...emptyPage, headers: ['Date: Tue, 29 Dec 2026 05:40:15 GMT'] }
   const gh = client(current, later, later)
-  expect(await gh.find(post, checkedAt)).toStrictEqual({ value: null, checkedAt })
+  expect(await gh.find(post, checkedAt)).toStrictEqual({
+    value: null,
+    checkedAt,
+    checkedUntil: Date.parse('2026-12-29T05:40:15Z')
+  })
+})
+
+it('nimmt bei fortschreitender Uhr die letzte Seite als Suchende', async () => {
+  const first = { ...emptyPage, headers: ['Date: Tue, 29 Dec 2026 05:10:16 GMT'] }
+  const last = { ...emptyPage, headers: ['Date: Tue, 29 Dec 2026 05:10:17 GMT'] }
+  expect(await client(current, first, last).find(post, checkedAt)).toStrictEqual({
+    value: null,
+    checkedAt,
+    checkedUntil: Date.parse('2026-12-29T05:10:17Z')
+  })
+})
+
+it('verwirft den Zeitbeleg bei Leerseiten vor der Kontoprüfung', async () => {
+  const user = { ...current, headers: ['Date: Tue, 29 Dec 2026 05:20:16 GMT'] }
+  const early = { ...emptyPage, headers: ['Date: Tue, 29 Dec 2026 05:10:14 GMT'] }
+  expect(await client(user, early, early).find(post, checkedAt)).toStrictEqual({ value: null })
+})
+
+it('verwirft den Zeitbeleg bei einem Rücksprung zwischen den Durchgängen', async () => {
+  const later = { ...emptyPage, headers: ['Date: Tue, 29 Dec 2026 05:10:16 GMT'] }
+  expect(await client(current, later, emptyPage).find(post, checkedAt)).toStrictEqual({ value: null })
+})
+
+it('behält den Treffer ohne Zeitbeleg bei fehlendem Datum einer Zwischenseite', async () => {
+  const match = { ...saved, user: author, title: post.title, body: post.body, created_at }
+  const page = { stdout: JSON.stringify([match]) }
+  const gh = client(current, { ...page, headers: [] }, emptyPage, page, emptyPage)
+  expect(await gh.find(post, checkedAt)).toStrictEqual({ value: { number: 42, url } })
+})
+
+it('behält die manuelle Wahl bei ungültigem Datum der letzten Seite', async () => {
+  const edited = { ...saved, user: author, title: 'Geändert', body: post.body, created_at }
+  const page = { stdout: JSON.stringify([edited]) }
+  const gh = client(current, page, emptyPage, page, { ...emptyPage, headers: ['Date: gestern'] })
+  expect(await gh.find(post, checkedAt)).toStrictEqual({
+    reason: 'ambiguous',
+    candidates: [{ number: 42, url, own: true }],
+    fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/)
+  })
+})
+
+it('prüft beim Wechsel der Seitengröße auch die Zeit der zuvor gelesenen Seiten', async () => {
+  const first = { ...saved, user: { id: 9 }, title: 'Anderes', body: null, created_at }
+  const second = { ...first, number: 41, html_url: 'https://github.com/MichaelKayos/Minimap/issues/41' }
+  const later = { stdout: JSON.stringify([first]), headers: ['Date: Tue, 29 Dec 2026 05:10:16 GMT'] }
+  const large = { stdout: ' []', expand: { symbol: ' ', count: 2 * 1024 * 1024 } }
+  const smaller = [{ stdout: JSON.stringify([first, second]) }, emptyPage]
+  const gh = client(current, later, large, ...smaller, ...smaller)
+  expect(await gh.find(post, checkedAt)).toStrictEqual({ value: null })
+  expect(calls()).toEqual([checkedUser, readPage(1), readPage(2), ...[1, 2, 1, 2].map((n) => readPage(n, 10))])
 })
 
 it('beendet die Suche bei einer leeren Seite mit Verweis auf die nächste Seite ohne Freigabe', async () => {
