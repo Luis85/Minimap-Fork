@@ -132,21 +132,17 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
       safe(api.workContexts.access({ id }))
     ])
     if (!('value' in read && 'value' in structure && 'value' in access)) return undefined
-    let next: Preview | null = null
-    if ((read.value.state ?? 'active') === 'active') {
-      const base = baseContext(read.value.entries, structure.value, access.value.sections)
-      if (!emptyBase(base)) {
-        const words = m().workContextStructure
-        const text = baseText(read.value.title, read.value.revision, base, {
-          kinds: words.kinds,
-          priorityName: words.tasks.priorityName,
-          progress: words.tasks.progress
-        })
-        const { title, revision } = read.value
-        next = { id, title, revision, digest: baseDigest(base), text, grants: access.value.grants }
-      }
-    }
-    return next
+    if ((read.value.state ?? 'active') !== 'active') return null
+    const base = baseContext(read.value.entries, structure.value, access.value.sections)
+    if (emptyBase(base)) return null
+    const { title, revision } = read.value
+    const words = m().workContextStructure
+    const text = baseText(title, revision, base, {
+      kinds: words.kinds,
+      priorityName: words.tasks.priorityName,
+      progress: words.tasks.progress
+    })
+    return { id, title, revision, digest: baseDigest(base), text, grants: access.value.grants }
   }
 
   /** Der Anhang und die Wahl verschwinden sofort. Bis zum Neulesen verlangt ein verlorenes Ziel eine Entscheidung. */
@@ -327,17 +323,20 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
   const choose = (session: string, id: string) => attach(session, id, fresh(session))
   /** Zwischen Wahl und angezeigtem Chat kann eine Meldung die Rechte erneut abfragen.
    * Bleibt die Antwort aus, verweigert chosenTarget den Start mit dem alten Anhang. */
-  function waitForPreview(id: string) {
+  function waitForPreview(id: string, until?: number) {
     const pending = reading.get(id)
     if (!pending) return
-    return new Promise<void>((resolve) => {
-      const timer = setTimeout(finish, LIST_WAIT_MS)
-      function finish() {
+    const remaining = until === undefined ? LIST_WAIT_MS : Math.ceil(until - performance.now())
+    if (remaining <= 0) return Promise.resolve(false)
+    return new Promise<boolean>((resolve) => {
+      const read = () => finish(until === undefined || performance.now() < until)
+      const timer = setTimeout(() => finish(false), remaining)
+      function finish(onTime: boolean) {
         clearTimeout(timer)
-        pending?.waiting.delete(finish)
-        resolve()
+        pending?.waiting.delete(read)
+        resolve(onTime)
       }
-      pending.waiting.add(finish)
+      pending.waiting.add(read)
     })
   }
   /** PR-Auftrag und Übergabe gehören nur zu genau dieser Zuordnung und diesem Anhang.
@@ -355,7 +354,15 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     const same = attached
       ? matchingTarget(session, attached.id)
       : () => !blocks(session) && targetOf(session)?.contextId === target && !attachedFor(session)
-    return () => change === changes.get(session) && same?.() === true
+    // Ein Zeitrahmen pro Klick, auch wenn während der Markdown-Prüfung erneut
+    // eine Meldung ankommt. Nur auf den ursprünglich bestätigten Anhang warten.
+    let until: number | undefined
+    function wait() {
+      if (!attached || change !== changes.get(session) || !reading.has(attached.id)) return
+      until ??= performance.now() + LIST_WAIT_MS
+      return waitForPreview(attached.id, until)
+    }
+    return { current: () => change === changes.get(session) && same?.() === true, wait }
   }
   function matchingTarget(session: string, id: string) {
     const chosen = targetOf(session)
