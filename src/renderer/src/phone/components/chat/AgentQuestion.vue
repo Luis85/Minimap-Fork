@@ -79,7 +79,7 @@ function close(): void {
   <AskCard :label="t.question" :data-question="question.id">
     <template #title>{{ heading }}</template>
     <p class="subject">{{ subject }}</p>
-    <ul v-if="question.outline" class="outline">
+    <ul v-if="question.outline" class="points">
       <li v-for="(line, index) in question.outline" :key="index" :class="{ under: line.depth }">{{ line.text }}</li>
     </ul>
     <p v-if="open && !question.options" class="note">{{ t.questions.onComputer }}</p>
@@ -131,19 +131,19 @@ function close(): void {
   white-space: pre-wrap;
 }
 
-.outline {
+.points {
   margin: 10px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.outline li {
+.points li {
   margin-top: 6px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-.outline .under {
+.points .under {
   margin-top: 2px;
   padding-left: 12px;
   color: var(--muted);
