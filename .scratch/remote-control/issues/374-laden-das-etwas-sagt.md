@@ -1,0 +1,37 @@
+# 374: Laden, das etwas sagt
+
+**What to build:** Beim Warten zeigt die Seite schon ihr Gerüst mit allem Bekannten und sagt, was noch kommt.
+
+**Type:** task
+
+**Status:** needs-info
+
+Verwandt: 339, 348, 357, 358 (Laden und Senden), 373
+
+Plan: [Eigene Daten zuerst](../specs/eigene-daten-zuerst.md)
+
+## Befund
+
+**Belegt im Code** (`phone/components/ui/LoadingState.vue`): Alle Seiten am Handy benutzen dieselben vier grauen Balken. Sie bewegen sich nicht, sehen auf jeder Seite gleich aus und nennen weder Inhalt noch Grund. Sie stehen auch dort, wo die Liste davor schon Titel und Stand kannte.
+
+## Vorschlag
+
+1. **Bekanntes sofort:** Titel, Stand und Zeit aus der Liste oder dem letzten Besuch.
+2. **Gerüst wie die Seite:** Platzhalter nur dort, wo noch etwas kommt, in der Form des späteren Inhalts. Nichts springt, wenn es ankommt.
+3. **Ein Satz statt Rätsel:** „Prüfungen kommen von GitHub“, nach einigen Sekunden „GitHub braucht länger. Alles andere kannst du schon benutzen.“
+4. **Ruhige Bewegung,** die zeigt, dass es weitergeht; mit weniger Bewegung steht sie still.
+
+## Abnahmekriterien
+
+- [ ] Keine Seite am Handy zeigt nur Balken, wenn der Rechner oder das Handy schon etwas über ihren Inhalt weiß.
+  - Prüfung: critical · Liste aller Verwendungen von `LoadingState`, Komponententests · Nutzer
+- [ ] Dauert etwas länger als drei Sekunden, sagt die Seite, worauf sie wartet, ohne den Rest zu sperren.
+  - Prüfung: standard · Komponententest mit verzögerter Antwort · Nutzer
+- [ ] Beim Eintreffen verschiebt sich nichts, was schon zu lesen war.
+  - Prüfung: critical · E2E
+- [ ] Screenreader hören den Satz einmal; mit weniger Bewegung steht alles still.
+  - Prüfung: standard · Review
+
+## Comments
+
+- 29.12.2026, Projektleitung: Wartet auf den Nutzer: vorher ein Entwurf zum Ausprobieren am Handy? Bau nach #372, vor 0.1.0, zusammen mit 339, 357 und 358. Ob die Fenster am Rechner dasselbe brauchen, ist noch nicht untersucht.
