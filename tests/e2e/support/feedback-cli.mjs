@@ -1,14 +1,14 @@
 /** Steuert den GitHub-CLI-Ersatz für Rückmeldungen im Testprofil. */
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { e2eRoot } from './harness.mjs'
 
 const home = join(e2eRoot, 'feedback-cli')
 
 /**
- * Wählt die Antwort für künftige Aufrufe. `lost` speichert ein Issue und verliert dessen Antwort. Aufrufe und Issues
- * aus früheren Aufrufen bleiben beim Wechsel erhalten.
- * @param {'online' | 'signed-out' | 'lost' | 'offline' | 'limited'} mode
+ * Wählt die Antwort für künftige Aufrufe. `lost` speichert ein Issue und verliert dessen Antwort. `held` hält die
+ * gültige Antwort nach dem Anlegen bis zur Freigabe zurück. Aufrufe und Issues bleiben beim Wechsel erhalten.
+ * @param {'online' | 'signed-out' | 'lost' | 'held' | 'offline' | 'limited'} mode
  */
 export async function configureFeedback(mode = 'online') {
   await mkdir(home, { recursive: true })
@@ -31,6 +31,20 @@ export async function feedbackCalls() {
         .map((line) => JSON.parse(line))
     : []
 }
+
+/** Meldet, ob der Ersatz das Issue im Modus `held` bereits gespeichert hat. */
+export async function heldFeedbackIssueCreated() {
+  try {
+    await access(join(home, 'issue-created'))
+    return true
+  } catch (error) {
+    if (error.code === 'ENOENT') return false
+    throw error
+  }
+}
+
+/** Gibt die zurückgehaltene Antwort frei, auch wenn der Prozess noch auf dem Weg zum Signal ist. */
+export const releaseFeedbackResponse = () => writeFile(join(home, 'release-response'), '')
 
 /** Entfernt die Konfiguration, das Aufrufprotokoll und alle nachgebildeten Issues. */
 export const removeFeedback = () => rm(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
