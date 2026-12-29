@@ -154,6 +154,11 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 21:55 Uhr: `01d77b4350` ist zur Nachprüfung bei der Cloud, Basis `942923d020`.** Danke, die ganze Liste in einem Push.
+
+- **Bitte keinen Push, bis die CI samt Windows durch ist und die Cloud geantwortet hat.** Dann 431 und 432, gern zusammen, als getrennte Commits. Damit ist der Umfang vor dem Merge zu Ende.
+- **Offen beim Aufteilen, mit dem nächsten Push:** Ist Teil 1 rot, entfallen in „Plattform (windows)“ weiter PTY-Test, Paket und Paketstart. Ein roter Test verdeckt dann wieder alles danach. Bitte diese Schritte auch dann laufen lassen (`!cancelled()`, solange die Einrichtung gelang); Wunsch der Leitung. Keine Frist erhöhen, das Tor bleibt, wie es ist.
+
 **29.12.2026, 21:22 Uhr: Windows zuerst, vor der Prüfliste von 21:00 Uhr.** Unter Windows sind 16 von 18 Fällen in `chat-removal.platform.test.ts` rot, genau die mit Löschen (`integration.md`, 21:25 Uhr).
 
 - **Klären, ob das Löschen selbst betroffen ist oder nur der Test.** Bis das belegt ist, gilt es als Fehler im Löschen und hält den Merge auf.
