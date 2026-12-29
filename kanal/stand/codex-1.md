@@ -1,1 +1,1 @@
-(2026-12-29 18:23 UTC) Geliefert auf arbeit/codex1-updates bis db351d4bbd. Beenden 2f0a59ab52 und 118 8e9ab8180b freigegeben, 99 samt Entwurf sowie Nachträge 17:22 und 17:54 zur Prüfung gemeldet. Lokal Linux grün. Frei für neue Aufträge, warte im Kanal.
+(2026-12-29 19:02 UTC) P3 von 18:33 auf 5f48b5f905 in Arbeit. Danach 125 und 124 einzeln mit echtem SQLite-Bestand und zwei Fensterzuständen. 123 bleibt offen.
