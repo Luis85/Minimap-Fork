@@ -31,7 +31,7 @@ function quittingWindow({ feedback, leave, page, scopeOf, quitting }: ReturnType
   return { ...fake, flow, ask }
 }
 
-it('verwirft beim zweiten Beschluss auch eine neue Zustimmung mit noch offener Kontoprüfung', async () => {
+it.each([false, true])('entwertet beim zweiten Beenden die Zustimmung (Abbruch: %s)', async (cancelAgain) => {
   const box = setup()
   const { call, page, leave, github, store } = box
   const { ref } = await box.begin()
@@ -63,16 +63,22 @@ it('verwirft beim zweiten Beschluss auch eine neue Zustimmung mit noch offener K
     expect(github.create).toHaveBeenCalledOnce()
 
     // Beim erneuten Fragen kommt noch der Abbruch der ersten Frage zurück.
-    abort(false)
+    abort(cancelAgain)
     const second = ask()
     expect(second).not.toBe(first)
     await vi.advanceTimersByTimeAsync(0)
     leave.answerLeave(second, true, page)
     await vi.advanceTimersByTimeAsync(0)
+    expect(flow.isQuitting()).toBe(true)
+    if (cancelAgain) {
+      // Erst wenn die vorübergehende Sperre weg ist, ist die Entwertung der Zustimmung allein ausschlaggebend.
+      await vi.advanceTimersByTimeAsync(quitTimeouts.allowedLimitMs + 1)
+      expect(flow.isQuitting()).toBe(false)
+    }
     checked.resolve()
     const reply = await pending
     expect(post).not.toHaveBeenCalled()
-    expect(quitted()).toBe(true)
+    expect(quitted()).toBe(!cancelAgain)
     expect(reply).toEqual(expired)
     expect(store.read()).toEqual(before)
   } finally {
