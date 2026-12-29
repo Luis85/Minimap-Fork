@@ -191,7 +191,8 @@ export function remoteStarts(parts: StartsParts): DeviceStarts {
     input: RemoteStart,
     authorized: () => boolean,
     report?: (progress: StartProgress) => void,
-    cancelled?: AbortSignal
+    cancelled?: AbortSignal,
+    by?: string
   ): Promise<RemoteStarted> {
     const environment = await projects.checked(input.project)
     if (!environment) return { reason: 'closed' }
@@ -204,6 +205,7 @@ export function remoteStarts(parts: StartsParts): DeviceStarts {
     const order = {
       ...{ provider, model, effort, profile, images, files },
       request,
+      by,
       root,
       place,
       tree: !pull && !input.source,

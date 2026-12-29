@@ -2,6 +2,9 @@ import * as v from 'valibot'
 import type { NativeEvent, NativeSnapshot } from './native-session'
 import { identifier, requestSubject } from './native-values'
 
+/** Das gekoppelte Gerät, das sie gab (remote-control/368); am Rechner keines. */
+const by = v.optional(identifier)
+
 /**
  * Eine Erlaubnis „Für diese Session erlauben“ (G15): gilt bis zum Schließen der Session und wird nie gespeichert, außer `all`.
  * `file` für alle Dateiänderungen; `tool` je Werkzeug über seinen Namen (ollama-integration/11, G13), für jede
@@ -14,10 +17,10 @@ import { identifier, requestSubject } from './native-values'
  * Chat wecken dürfen, fragt er einmal (remote-control/138). Allein gehalten und am Chat gespeichert (remote-control/57).
  */
 export const nativeGrant = v.variant('kind', [
-  v.strictObject({ kind: v.literal('all') }),
-  v.strictObject({ kind: v.literal('file') }),
-  v.strictObject({ kind: v.literal('command'), command: requestSubject }),
-  v.strictObject({ kind: v.literal('tool'), name: identifier, serverEntry: v.optional(identifier) })
+  v.strictObject({ kind: v.literal('all'), by }),
+  v.strictObject({ kind: v.literal('file'), by }),
+  v.strictObject({ kind: v.literal('command'), command: requestSubject, by }),
+  v.strictObject({ kind: v.literal('tool'), name: identifier, serverEntry: v.optional(identifier), by })
 ])
 export type NativeGrant = v.InferOutput<typeof nativeGrant>
 
@@ -34,6 +37,9 @@ export function grantFor(request: Request): NativeGrant | undefined {
   const { tool: name, serverEntry } = request
   return { kind: 'tool', name, ...(serverEntry !== undefined && { serverEntry }) }
 }
+
+export const givenBy = (grant: NativeGrant, by: string | undefined): NativeGrant =>
+  by === undefined ? grant : { ...grant, by }
 
 export const allowsAll = (grants: readonly NativeGrant[]): boolean => grants.some(({ kind }) => kind === 'all')
 
@@ -61,12 +67,14 @@ export function granted(grants: readonly NativeGrant[], request: Request): boole
 
 /**
  * Der Stand der Erlaubnisse nach einem bestätigten Ereignis: Erst das bestätigte Ende einer Anfrage mit der neuen
- * Entscheidung erteilt sie, nur das Schließen der Session nimmt sie zurück; „Alles erlauben“ schaltet der Nutzer selbst. `state` ist der Stand vor dem Ereignis.
+ * Entscheidung erteilt sie, nur das Schließen der Session nimmt sie zurück; „Alles erlauben“ schaltet der Nutzer selbst. `state` ist der Stand vor dem Ereignis,
+ * `by` das Gerät, das entschied.
  */
 export function nextGrants(
   grants: readonly NativeGrant[],
   state: NativeSnapshot,
-  event: NativeEvent
+  event: NativeEvent,
+  by?: string
 ): readonly NativeGrant[] {
   if (event.kind === 'closed') return grants.length ? [] : grants
   if (event.kind !== 'resolved' || event.decision !== 'approve-session' || state.phase !== 'active') return grants
@@ -76,5 +84,5 @@ export function nextGrants(
   if (!grant || grants.some((item) => sameGrant(item, grant))) return grants
   // Eine Erlaubnis desselben Werkzeugs für einen früheren Servereintrag ist erloschen (G35); die neue ersetzt sie.
   const name = grant.kind === 'tool' ? grant.name : undefined
-  return [...grants.filter((item) => item.kind !== 'tool' || item.name !== name), grant]
+  return [...grants.filter((item) => item.kind !== 'tool' || item.name !== name), givenBy(grant, by)]
 }

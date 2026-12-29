@@ -13,6 +13,10 @@ export const actsUnasked = (item: Pick<NativeItem, 'grants'>): boolean => item.g
 export const mayOrder = (item: Pick<NativeItem, 'grants'>, approves: () => boolean): boolean =>
   !actsUnasked(item) || approves()
 
+/** Das Gerät mit dieser Kennung aus dem Bestand der App oder des Servers; ein entferntes gibt es nicht. */
+export const deviceOf = ({ devices, serving }: Pick<RemoteSources, 'devices' | 'serving'>, id: string) =>
+  [devices, serving?.devices].flatMap((stock) => stock?.list() ?? []).find((device) => device.id === id)
+
 /** Ob das Gerät mit dieser Kennung jetzt das Recht für Freigaben hat; ein entferntes hat keines. */
-export const controlsOf = ({ devices, serving }: Pick<RemoteSources, 'devices' | 'serving'>, device: string): boolean =>
-  [devices, serving?.devices].some((stock) => stock?.list().some(({ id, control }) => id === device && control))
+export const controlsOf = (sources: Pick<RemoteSources, 'devices' | 'serving'>, device: string): boolean =>
+  !!deviceOf(sources, device)?.control

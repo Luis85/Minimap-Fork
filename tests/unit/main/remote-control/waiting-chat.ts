@@ -14,6 +14,7 @@ export async function running(
 ) {
   const provider = fakeNativeProvider('wait')
   provider.capabilities = async () => ({ value: startable })
+  provider.answer = async () => ({ value: true })
   const begin = provider.start.bind(provider)
   const start = vi.spyOn(provider, 'start')
   const parts = await shared({ provider, sources, ...(folders && { folders }) })

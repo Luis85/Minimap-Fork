@@ -52,13 +52,17 @@ describe('ohne das Recht für Freigaben', () => {
   })
 
   it('gilt dasselbe für eine einzelne gemerkte Erlaubnis, nach dem Zurücknehmen geht es wieder', async () => {
-    const { item, report, control, finish, send, prompts } = await chat()
-    const request = { requestId: 'r', actionId: 'r', kind: 'command', subject: 'npm test' }
+    const { chat: phone, id, item, report, control, finish, send, read, prompts } = await chat()
+    const request = { requestId: 'r', actionId: 'r', kind: 'tool', tool: 'suche', subject: 'Suche' }
     report({ kind: 'requested', request })
-    report({ kind: 'resolved', requestId: 'r', actionId: 'r', decision: 'approve-session' })
+    const { sequence, runId } = await read()
+    const answer = { id, sequence, runId: runId!, requestId: 'r', actionId: 'r', decision: 'approve-session' as const }
+    expect(await phone.act(answer, () => true)).toEqual({ value: true })
+    report({ kind: 'resolved', requestId: 'r', actionId: 'r', decision: 'approve' })
     await finish()
     await control(false)
-    if (item.grants().length) expect(await send('Weiter')).toEqual({ reason: 'forbidden' })
+    expect(item.grants()).toHaveLength(1)
+    expect(await send('Weiter')).toEqual({ reason: 'forbidden' })
     item.allowAll(false)
     expect(await send('Weiter')).toEqual({ value: true })
     expect(prompts().slice(1)).toEqual(['Weiter'])

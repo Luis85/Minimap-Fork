@@ -46,6 +46,7 @@ function show(reply: Reply) {
   stock.value = {
     devices: reply.devices,
     notices: reply.notices,
+    left: reply.left,
     unsaved: reply.unsaved,
     certificate: reply.certificate
   }

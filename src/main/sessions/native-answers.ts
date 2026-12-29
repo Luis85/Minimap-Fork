@@ -1,6 +1,13 @@
 import { providerDecision, type NativeAnswer } from '../../shared/sessions/native-provider'
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
-import { allowsAll, grantFor, granted, nextGrants, type NativeGrant } from '../../shared/sessions/native-grants'
+import {
+  allowsAll,
+  givenBy,
+  grantFor,
+  granted,
+  nextGrants,
+  type NativeGrant
+} from '../../shared/sessions/native-grants'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import { nativeAsks, type AskOutcome, type OwnAsk } from './native-asks'
@@ -58,10 +65,10 @@ export function nativeAnswers({
     refresh(snapshot)
     listed()
   })
-  // Anfragen, die Minimap mit „Für diese Session erlauben“ beantwortet hat, und schon einmal selbst beantwortete.
-  const forSession = new Set<string>()
+  // Anfragen, die jemand mit „Für diese Session erlauben“ beantwortet hat, je mit seinem Gerät, und schon einmal selbst beantwortete.
+  const forSession = new Map<string, string | undefined>()
   const followed = new Set<string>()
-  const lastingGrants = (): readonly NativeGrant[] => (lasting.on() ? [{ kind: 'all' }] : [])
+  const lastingGrants = (): readonly NativeGrant[] => (lasting.on() ? [givenBy({ kind: 'all' }, lasting.by())] : [])
   let grants = lastingGrants()
   /** Kann gerade niemand antworten? */
   let unattended = () => false
@@ -103,12 +110,12 @@ export function nativeAnswers({
       return stillAllowed() ? sent.result : { reason: 'permission-required' }
     }
     // Vorgemerkt, bevor `send` beginnt: Schon dessen erste Schritte fragen, was unterwegs ist.
-    const result = Promise.resolve().then(() => send(input, checked.value, stillAllowed))
+    const result = Promise.resolve().then(() => send(input, checked.value, stillAllowed, by))
     answering.set(input.requestId, { input, result })
     return result
   }
 
-  async function send(input: NativeAnswer, pending: Pending, stillAllowed: () => boolean): Reply {
+  async function send(input: NativeAnswer, pending: Pending, stillAllowed: () => boolean, by?: string): Reply {
     if (input.decision === 'approve' || input.decision === 'approve-session') {
       const approved = await approvable(input, pending)
       if ('reason' in approved) {
@@ -123,7 +130,7 @@ export function nativeAnswers({
       return { reason: 'permission-required' }
     }
     // Vor dem Versand vormerken: Das bestätigte Ende kann vor der Antwort des Aufrufs eintreffen.
-    if (input.decision === 'approve-session') forSession.add(input.requestId)
+    if (input.decision === 'approve-session') forSession.set(input.requestId, by)
     const result = await provider.answer(providerDecision(input))
     if ('reason' in result) forSession.delete(input.requestId)
     else answered(input.requestId)
@@ -177,11 +184,13 @@ export function nativeAnswers({
    */
   function settle(state: NativeSnapshot, event: NativeEvent): NativeEvent {
     let shown = event
+    let by: string | undefined
     if (event.kind === 'resolved' && (event.decision === 'approve' || event.decision === 'approve-session')) {
+      by = forSession.get(event.requestId)
       const decision = forSession.delete(event.requestId) ? 'approve-session' : 'approve'
       if (decision !== event.decision) shown = { ...event, decision }
     }
-    grants = nextGrants(grants, state, shown)
+    grants = nextGrants(grants, state, shown, by)
     if (shown.kind === 'closed') {
       forSession.clear()
       grants = lastingGrants()
@@ -244,10 +253,10 @@ export function nativeAnswers({
    * „Alles erlauben“ gilt sofort, auch für offene Anfragen; „Wieder fragen“ nimmt jede Erlaubnis zurück. Rechte und
    * Ordner prüft jede Freigabe selbst. Offene Ansichten lesen danach den neuen Stand.
    */
-  function allowAll(on: boolean): NativeReply<true> {
+  function allowAll(on: boolean, by?: string): NativeReply<true> {
     // Das Zurücknehmen speichert immer: Beim letzten Mal kann genau das gescheitert sein.
     if (on && allowsAll(grants)) return { value: true }
-    const saved = lasting.set(on)
+    const saved = lasting.set(on, by)
     // Ungespeichert gälte es nach einem Neustart nicht mehr. Das Zurücknehmen gilt trotzdem sofort.
     if (on && 'reason' in saved) return saved
     grants = lastingGrants()
