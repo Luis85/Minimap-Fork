@@ -138,6 +138,17 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     return { rows: asked.map(({ row }) => row), outside }
   }
 
+  async function chooseFor(entry: Entry, page: WindowConnection | null, current: () => boolean): Promise<boolean> {
+    const chosen = await keeping.choosePlace(entry.path, page, current)
+    if (!current()) return false
+    if ('place' in chosen) {
+      kept.push({ entry, place: chosen.place })
+      return true
+    }
+    if ('reason' in chosen && chosen.reason !== 'aborted') await parts.refused(entry.row.name, chosen.reason)
+    return false
+  }
+
   async function choosePlaces(
     answers: readonly QuitSandboxAnswer[] | undefined,
     page: WindowConnection | null,
@@ -156,13 +167,7 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
         answered.push(entry.path)
         continue
       }
-      const chosen = await keeping.choosePlace(entry.path, page, current)
-      if (!current()) return false
-      if ('place' in chosen) kept.push({ entry, place: chosen.place })
-      else {
-        if ('reason' in chosen && chosen.reason !== 'aborted') await parts.refused(entry.row.name, chosen.reason)
-        return false
-      }
+      if (!(await chooseFor(entry, page, current)) || !current()) return false
     }
     return true
   }
