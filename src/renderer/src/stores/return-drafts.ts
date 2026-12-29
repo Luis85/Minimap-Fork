@@ -57,26 +57,29 @@ export const useReturnDraftsStore = defineStore('return-drafts', () => {
         mark({ worktree })
         // Das Board kann den neuen Stand schon vorher gemeldet haben.
         // Das noch unveränderte Ticket in der Prüfspalte ist dagegen keine neue Meldung.
-        sweep(false)
+        sweep()
       }
     }
   }
   const written = (path: string) => !!drafts.get(keyOf(path))?.task?.trim()
-  function sweep(fresh: boolean) {
+  function sweep(previous?: readonly Ticket[]) {
     const { config, snapshot } = board
     if (!snapshot || !config || !drafts.size) return
+    // Lokale Schreibvorgänge am Feature oder an anderen Tickets ersetzen auch den Snapshot.
+    // Nur ein neues Ticketobjekt bestätigt die Prüfspalte für diesen Entwurf.
+    const unchanged = previous && new Set(previous)
     for (const ticket of snapshot.tickets) {
       const key = keyOf(ticket.path)
       const draft = drafts.get(key)
       // Aus einem anderen Ordner ist es eine andere Fassung, etwa wenn sich der Worktree gerade nicht lesen lässt.
       if (!draft?.unclear || draft.unclear.worktree !== ticket.worktree) continue
       if (!inReview(ticket, config)) drafts.delete(key)
-      else if (fresh) draft.unclear = undefined
+      else if (unchanged && !unchanged.has(ticket)) draft.unclear = undefined
     }
   }
   watch(
     () => board.snapshot,
-    () => sweep(true),
+    (_, previous) => sweep(previous?.tickets ?? []),
     { flush: 'sync' }
   )
   return { open, edited, deciding, written }

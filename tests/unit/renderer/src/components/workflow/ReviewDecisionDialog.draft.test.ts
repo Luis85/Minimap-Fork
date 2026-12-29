@@ -46,7 +46,7 @@ async function show() {
     await flushPromises()
   }
   return {
-    ...{ api, wrapper, go, click },
+    ...{ api, wrapper, go, click, board },
     task: () => (wrapper.get('dialog textarea').element as HTMLTextAreaElement).value,
     write: async (text: string) => {
       await click('.return-ticket')
@@ -242,6 +242,16 @@ it('behält den Auftrag nach einem unklaren Ende, wenn die Fassung aus einem and
 
 it('löscht den Auftrag nach einem unklaren Ende, wenn derselbe Ordner das Ticket außerhalb zeigt', async () => {
   const { click, task, reread } = await unclear()
+  await reread({ stage: 'build' })
+  await reread({ stage: 'verify' })
+  await click('.cancel-decision')
+  await click('.return-ticket')
+  expect(task()).not.toBe('Abstände richten')
+})
+
+it('wertet das lokale Speichern eines anderen Tickets nicht als Bestätigung der Prüfspalte', async () => {
+  const { board, click, task, reread } = await unclear()
+  board.replaceTicket({ ...other, title: 'Neuer Titel' })
   await reread({ stage: 'build' })
   await reread({ stage: 'verify' })
   await click('.cancel-decision')
