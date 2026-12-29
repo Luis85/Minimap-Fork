@@ -3,14 +3,14 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useShownSurface } from '../../composables/use-shown-surface'
-import { copyOf } from '../../frame/feedback'
 import { useFeedbackStore } from '../../stores/feedback'
 import { useWindowLeave } from '../../stores/leave-guards'
 import AppIcon from '../ui/AppIcon.vue'
-import LoadingNotice from '../ui/LoadingNotice.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import FeedbackActions from './FeedbackActions.vue'
 import FeedbackDraftList from './FeedbackDraftList.vue'
 import FeedbackEditor from './FeedbackEditor.vue'
+import FeedbackNotice from './FeedbackNotice.vue'
 import FeedbackPost from './FeedbackPost.vue'
 
 const emit = defineEmits<{ close: [] }>()
@@ -23,10 +23,10 @@ useShownSurface(() => ({ root: undefined }))
 
 const editor = useTemplateRef('editor')
 const post = useTemplateRef('post')
-const manual = useTemplateRef('manual')
+const notice = useTemplateRef('notice')
 const cancel = useTemplateRef('cancel')
 const closeButton = useTemplateRef('closeButton')
-const deleteButton = useTemplateRef('deleteButton')
+const actions = useTemplateRef('actions')
 const question = ref<'remove' | 'discard'>()
 const closing = ref(false)
 // Ein natives close (etwa bei erneutem Esc) darf die Eingabe oder Rückfrage nicht verstecken.
@@ -35,10 +35,13 @@ const visiblePost = computed(() => {
   const state = feedback.state
   return feedback.preview?.post ?? (state && state.kind !== 'draft' ? state.post : undefined)
 })
-const progress = computed(() => {
-  const action = feedback.activity
-  if (action === 'reading') return words.value.loadingDraft
-  return action ? words.value[action] : undefined
+const cannotClose = computed(() => closing.value || feedback.activity === 'removing')
+const prompt = computed(() => {
+  const t = words.value
+  if (question.value === 'discard') return { title: t.discardQuestion, hint: t.unsavedClose, confirm: t.discard }
+  if (question.value !== 'remove') return
+  const hint = feedback.issue ? t.keepIssue : feedback.state?.kind === 'unclear' ? t.keepUnknown : undefined
+  return { title: t.confirmRemove, hint, confirm: t.removeQuestion }
 })
 const saved = computed(() => {
   if (feedback.saving) return words.value.saving
@@ -60,7 +63,7 @@ const confirmation = computed(() => {
 
 async function focusText() {
   await nextTick()
-  if (manual.value && document.activeElement === manual.value) return
+  if (notice.value?.copyFocused()) return
   if (post.value) post.value.focus()
   else editor.value?.focus()
 }
@@ -74,6 +77,11 @@ async function select(id?: string) {
   if (await feedback.select(id)) await focusText()
 }
 
+function edit() {
+  feedback.edit()
+  void focusText()
+}
+
 async function ask(kind: 'remove' | 'discard') {
   question.value = kind
   await nextTick()
@@ -81,10 +89,11 @@ async function ask(kind: 'remove' | 'discard') {
 }
 
 async function back() {
-  const target = question.value === 'remove' ? deleteButton : closeButton
+  const removing = question.value === 'remove'
   question.value = undefined
   await nextTick()
-  target.value?.focus()
+  if (removing) actions.value?.focusRemove()
+  else closeButton.value?.focus()
 }
 
 // Das Nachlesen kann während der Rückfrage doch noch die Sicherung in einem anderen Fenster bestätigen.
@@ -96,7 +105,7 @@ watch(
 )
 
 async function close(discard = false) {
-  if (closing.value || feedback.activity === 'removing') return
+  if (cannotClose.value) return
   if (question.value && !discard) return back()
   closing.value = true
   if (await feedback.close(discard)) emit('close')
@@ -106,7 +115,8 @@ async function close(discard = false) {
   }
 }
 
-async function remove() {
+async function confirmQuestion() {
+  if (question.value === 'discard') return close(true)
   if (question.value !== 'remove') return
   question.value = undefined
   await run(() => feedback.remove())
@@ -115,10 +125,7 @@ async function remove() {
 async function copy() {
   if ((await feedback.copy()) !== false) return
   await nextTick()
-  if (feedback.copied === false) {
-    manual.value?.focus()
-    manual.value?.select()
-  }
+  notice.value?.selectCopy()
 }
 
 onMounted(() => void run(() => feedback.open()))
@@ -131,7 +138,7 @@ onBeforeUnmount(() => {
   <ModalDialog
     class="modal-dialog form-dialog feedback"
     aria-labelledby="feedback-title"
-    :busy="protectedInput || closing || feedback.activity === 'removing'"
+    :busy="protectedInput || cannotClose"
     @cancel="protectedInput && close()"
     @close="close()"
   >
@@ -143,7 +150,7 @@ onBeforeUnmount(() => {
         type="button"
         class="icon-button square close"
         :aria-label="words.close"
-        :disabled="closing || feedback.activity === 'removing'"
+        :disabled="cannotClose"
         @click="close()"
       >
         <AppIcon name="close" />
@@ -172,125 +179,35 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div v-if="question" class="question" role="alertdialog" aria-labelledby="feedback-question">
-      <p id="feedback-question">{{ question === 'remove' ? words.confirmRemove : words.discardQuestion }}</p>
-      <p v-if="question === 'discard'" class="hint">{{ words.unsavedClose }}</p>
-      <p v-else-if="feedback.issue" class="hint">{{ words.keepIssue }}</p>
-      <p v-else-if="feedback.state?.kind === 'unclear'" class="hint">{{ words.keepUnknown }}</p>
-      <div class="choices">
-        <button ref="cancel" type="button" class="button" :disabled="closing" @click="back">{{ words.cancel }}</button>
-        <button v-if="question === 'remove'" type="button" class="button danger" @click="remove">
-          {{ words.removeQuestion }}
-        </button>
-        <button v-else type="button" class="button danger" :disabled="closing" @click="close(true)">
-          {{ words.discard }}
-        </button>
+    <div
+      v-if="prompt"
+      class="dialog-actions"
+      role="alertdialog"
+      aria-labelledby="feedback-question"
+      :aria-describedby="prompt.hint ? 'feedback-hint' : undefined"
+    >
+      <div class="question">
+        <p id="feedback-question">{{ prompt.title }}</p>
+        <p v-if="prompt.hint" id="feedback-hint" class="hint">{{ prompt.hint }}</p>
       </div>
+      <button ref="cancel" type="button" class="button" :disabled="closing" @click="back">{{ words.cancel }}</button>
+      <button type="button" class="button danger" :disabled="closing" @click="confirmQuestion">
+        {{ prompt.confirm }}
+      </button>
     </div>
     <template v-else>
-      <div
-        v-if="progress || feedback.message || feedback.staying || feedback.copied !== undefined"
-        class="feedback-notice"
-      >
-        <LoadingNotice v-if="progress" :label="progress" />
-        <p v-if="feedback.staying && feedback.dirty" role="alert">{{ words.staysOpen }}</p>
-        <p v-if="feedback.reason === 'not-found'" role="status">{{ feedback.message }}</p>
-        <div v-else-if="feedback.message" class="error-row">
-          <div class="error" role="alert">
-            <p>{{ feedback.message }}</p>
-            <p v-if="feedback.reason === 'signed-out'">{{ words.signedOutHelp }}</p>
-          </div>
-          <template v-if="feedback.dirty && !feedback.verifying && feedback.failure !== 'over-limit'">
-            <button
-              v-if="
-                !['unconfirmed', 'feedback-changed', 'feedback-missing', 'feedback-locked'].includes(
-                  feedback.failure ?? ''
-                )
-              "
-              type="button"
-              class="button"
-              :disabled="feedback.locked || feedback.saving"
-              @click="feedback.retry()"
-            >
-              {{ words.retry }}
-            </button>
-            <button
-              type="button"
-              class="button"
-              :disabled="feedback.locked || feedback.saving"
-              @click="feedback.retry(true)"
-            >
-              {{ words.saveAsNew }}
-            </button>
-          </template>
-        </div>
-        <p v-if="feedback.copied" role="status">{{ words.copied }}</p>
-        <template v-else-if="feedback.copied === false">
-          <p role="alert">{{ words.copyFailed }}</p>
-          <textarea
-            ref="manual"
-            readonly
-            rows="3"
-            :aria-label="words.manualCopy"
-            :value="copyOf(feedback.text)"
-          ></textarea>
-        </template>
-      </div>
-      <footer v-if="feedback.registration" class="actions">
-        <button
-          v-if="feedback.draft && !feedback.removed && !feedback.preview && !feedback.unread && !feedback.verifying"
-          ref="deleteButton"
-          type="button"
-          class="button quiet"
-          :disabled="feedback.blocked || feedback.dirty || feedback.saving"
-          @click="ask('remove')"
-        >
-          {{ words.remove }}
-        </button>
-        <p v-if="!visiblePost && (!feedback.ready || feedback.tooLarge)" class="dialog-note">
-          {{ feedback.tooLarge ? words.tooLong : words.incomplete }}
-        </p>
-        <button type="button" class="button quiet copy" @click="copy">{{ words.copy }}</button>
-        <button
-          v-if="feedback.preview"
-          type="button"
-          class="button"
-          :disabled="feedback.blocked"
-          @click="
-            feedback.edit();
-            focusText()
-          "
-        >
-          {{ words.edit }}
-        </button>
-        <button
-          v-else-if="(feedback.unread || feedback.verifying) && feedback.draft && !feedback.removed"
-          type="button"
-          class="button"
-          :disabled="feedback.blocked"
-          @click="select(feedback.draft.id)"
-        >
-          {{ words.savedDraft }}
-        </button>
-        <button
-          v-else-if="feedback.state?.kind === 'unclear' && !feedback.removed"
-          type="button"
-          class="button primary"
-          :disabled="feedback.blocked"
-          @click="run(() => feedback.submit('check'))"
-        >
-          {{ feedback.receipt ? words.saveLink : words.check }}
-        </button>
-        <button
-          v-else-if="!visiblePost"
-          type="button"
-          class="button primary"
-          :disabled="!feedback.canPreview"
-          @click="run(() => feedback.previewDraft())"
-        >
-          {{ words.preview }}
-        </button>
-      </footer>
+      <FeedbackNotice ref="notice" />
+      <FeedbackActions
+        v-if="feedback.registration"
+        ref="actions"
+        :has-post="!!visiblePost"
+        @remove="ask('remove')"
+        @copy="copy"
+        @edit="edit"
+        @select="select"
+        @check="run(() => feedback.submit('check'))"
+        @preview="run(() => feedback.previewDraft())"
+      />
       <footer v-else-if="!feedback.activity && !closing" class="actions">
         <button type="button" class="button" @click="run(() => feedback.open())">{{ words.retryOpen }}</button>
       </footer>
@@ -307,12 +224,8 @@ onBeforeUnmount(() => {
   overflow: auto;
 }
 
-.saved,
-.copy {
-  margin-inline-start: auto;
-}
-
 .saved {
+  margin-inline-start: auto;
   color: var(--muted);
   font-size: var(--text-s);
 }
@@ -333,8 +246,7 @@ onBeforeUnmount(() => {
   padding: 16px;
 }
 
-.feedback-notice,
-.question {
+.feedback-notice {
   display: grid;
   flex-shrink: 0;
   gap: 8px;
@@ -346,11 +258,10 @@ p {
   margin: 0;
 }
 
-.choices {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
+.question {
+  display: grid;
+  flex-basis: 100%;
+  gap: 4px;
 }
 
 .publish {
@@ -369,11 +280,6 @@ p {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     min-height: min(320px, 55dvh);
-  }
-
-  .actions .dialog-note {
-    flex-basis: 100%;
-    order: -1;
   }
 }
 </style>

@@ -118,8 +118,11 @@ legend {
 .detail {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
   gap: 4px 12px;
+}
+
+.detail {
+  align-items: baseline;
 }
 
 .details {

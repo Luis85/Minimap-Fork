@@ -136,7 +136,7 @@ const { rows, retry } = useWindowStart()
   <!-- Die Titelzeile über jeder Ansicht (app-rahmen/28); darunter rollt nur die Ansicht. -->
   <!-- `data-claude`: der Stand der Prüfung, für die E2E (app-rahmen/32). -->
   <div class="app-frame" :data-claude="startup.claude?.state">
-    <TitleBar v-if="view === 'environment' && environment" :environment="environment" />
+    <TitleBar v-if="environment" :environment="environment" />
     <TitleBarShell v-else />
     <GitRequirement
       v-if="view !== 'loading'"
@@ -147,7 +147,7 @@ const { rows, retry } = useWindowStart()
     <!-- `lined`: die eine Linie unter der Titelzeile, in jeder Ansicht über die ganze Breite (app-rahmen/67). -->
     <div class="app-view lined" :class="{ fixed: view === 'environment' }" :inert="locked">
       <StartupChecklist v-if="view === 'loading'" :label="t.environment.app.opening" :rows="rows" :retry="retry" />
-      <EnvironmentView v-else-if="view === 'environment' && environment" :environment="environment" />
+      <EnvironmentView v-else-if="environment" :environment="environment" />
       <StartPage v-else :initial-steps="rows" />
     </div>
   </div>

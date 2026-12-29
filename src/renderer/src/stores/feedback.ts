@@ -208,6 +208,16 @@ export const useFeedbackStore = defineStore('feedback', () => {
     } else notice.value = reason
   }
 
+  /** Die neue Liste darf weder eine eigene Eingabe verdrängen noch einen fehlenden Eintrag verschweigen. */
+  async function checkSelection(here: number) {
+    const current = draft.value
+    if (!current || (dirty.value && !verifying.value)) return
+    const latest = rows.value.find((row) => row.id === current.id)
+    if (!latest) return missing(current.id)
+    if (!unread.value && (verifying.value || latest.revision !== current.revision))
+      await rejected(current, here, 'feedback-changed')
+  }
+
   /** Aus anderen Fenstern hinzugekommene Rückmeldungen zeigen, ohne den angefangenen Text auszutauschen. */
   async function reload() {
     const active = registration.value
@@ -220,13 +230,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     else {
       rows.value = result.value
       clearNotice()
-      const current = draft.value
-      if (current && (!dirty.value || verifying.value)) {
-        const latest = rows.value.find((row) => row.id === current.id)
-        if (!latest) missing(current.id)
-        else if (!unread.value && (verifying.value || latest.revision !== current.revision))
-          await rejected(current, here, 'feedback-changed')
-      }
+      await checkSelection(here)
     }
     if (here === session) activity.value = undefined
   }
