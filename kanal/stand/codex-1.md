@@ -1,1 +1,1 @@
-(2026-12-29 15:46 UTC) Beenden und drei P3 in Prüfung auf 26099c73cb. Rotproben für überholte Stopps, zweite und dritte Frage, Verlauf und Sandboxen belegt. Beide Weitergaben im Zusammenbau einzeln nachgewiesen. Update-Neustart prüft nach dem Warten vor der Anforderung, eine blockierte Anfrage bleibt dort still.
+(2026-12-29 15:53 UTC) 77ba475b71 behebt auch Folgefrage nach abgebrochenem Kernende. Gegenprüfung grün. Breiter Lauf 684 grün, 4 Windows-Fälle übersprungen. Abschließender Lauf auf fixem Stand aktiv. Danach 118 und 99.
