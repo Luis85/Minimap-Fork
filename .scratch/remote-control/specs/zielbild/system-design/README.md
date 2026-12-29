@@ -1,5 +1,7 @@
 # System Design Minimap
 
+**[Stand 04 · Mobile Prüfung und Übernahme](stand-04/README.md)** · [Ein Bild fürs Handy](stand-04/weg.png) · [Nutzerprobleme und Quellen](stand-04/recherche.md) · [PDF](stand-04/Stand-04.pdf)
+
 **[Stand 03 · Die erste Idee ist schon ein Vorhaben](stand-03/README.md)** · [Am Handy ansehen](stand-03/weg.png) · [PDF](stand-03/Stand-03.pdf)
 
 Stand 03 beschreibt den aktuellen Einstieg. Die folgenden Stände dokumentieren den Weg dahin.
@@ -57,3 +59,4 @@ Das Produkttrio erkundet die nächste Idee, während die Umsetzung läuft. Jeder
 | 01 | Drei Phasen, Einstieg, Vorhaben, Work und Features, Produkttrio | Idee → Vorhaben → Ergebnis |
 | [02](stand-02/README.md) | Erststart und manuelle Anlage des Vorhabens | Durch Stand 03 abgelöst |
 | [03](stand-03/README.md) | Sofortiges Vorhaben, lebender Entwurf und letzter Chat | Ist die Übersicht über den Titel auffindbar? |
+| [04](stand-04/README.md) | Fachliche Prüfung, technische Freigabe, Übernahme und Veröffentlichung | Was bewirkt die eigene Entscheidung? |
