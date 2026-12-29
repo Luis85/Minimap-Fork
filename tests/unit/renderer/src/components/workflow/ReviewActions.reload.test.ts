@@ -286,16 +286,35 @@ it('gibt zurück, auch wenn nur die Entscheidungen noch laden, dann ohne Bestät
   expect(api.workflow.decide.mock.calls[0]![0]).toMatchObject({ confirmed: [], review: { head: SECOND } })
 })
 
-it('zeigt eine alte Bestätigung beim Laden nicht als gültig und verliert sie für denselben Commit nicht', async () => {
+it('gibt mit der Bestätigung zurück, wenn derselbe Commit noch einmal lädt', async () => {
+  const { api, wrapper, gates, click, submit, report } = await show(manual)
+  await click('.fulfil')
+  await click('.return-ticket')
+  await wrapper.get('textarea').setValue('Abstände')
+  gates.extras.hold()
+  await report()
+  await submit()
+  expect(api.workflow.decide.mock.calls[0]![0]).toMatchObject({ confirmed: [0], review: { head: FIRST } })
+})
+
+it('lässt eine Bestätigung beim Nachladen desselben Commits stehen und zeigt sie nie neben einem neuen', async () => {
   const { wrapper, gates, click, report } = await show(manual)
   await click('.fulfil')
   const mark = () => wrapper.get('.guide-summary li strong').text()
-  expect(mark()).toBe('Erfüllt · manuell')
+  const fulfilled = 'Erfüllt · manuell'
+  expect(mark()).toBe(fulfilled)
+  for (const slow of ['details', 'assignment', 'extras'] as const) {
+    gates[slow].hold()
+    await report()
+    expect(mark(), slow).toBe(fulfilled)
+    await gates[slow].release()
+    expect(mark(), slow).toBe(fulfilled)
+  }
   gates.extras.hold()
-  await report()
-  expect(mark()).not.toBe('Erfüllt · manuell')
+  await report(SECOND)
+  expect(mark()).not.toBe(fulfilled)
   await gates.extras.release()
-  expect(mark()).toBe('Erfüllt · manuell')
+  expect(mark()).not.toBe(fulfilled)
 })
 
 it('sagt beim Warten bald, dass der Stand gelesen wird, und fragt nach einigen Sekunden über den Dialog', async () => {
@@ -338,6 +357,7 @@ it('sagt, dass nichts abgenommen wurde, wenn das Neuladen einen offenen Punkt br
   expect(api.workflow.quickAccept).not.toHaveBeenCalled()
 })
 
+const KEPT = 'Neuer offener Punkt. Dein Auftrag bleibt erhalten.'
 it('behält den Auftrag, wenn ein neuer Punkt den Dialog „Zurückgeben“ wegnimmt (workflow-board/100)', async () => {
   const { wrapper, click, addFile, dropFile, report } = await show()
   await click('.return-ticket')
@@ -345,10 +365,33 @@ it('behält den Auftrag, wenn ein neuer Punkt den Dialog „Zurückgeben“ wegn
   addFile()
   await report(SECOND)
   expect(wrapper.find('dialog').exists()).toBe(false)
+  expect(wrapper.text()).toContain(KEPT)
   dropFile()
   await report(FIRST)
+  expect(wrapper.text()).not.toContain(KEPT)
   await click('.return-ticket')
   expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toBe('Abstände')
+})
+
+it('sagt nichts über einen Auftrag, wenn noch keiner geschrieben ist', async () => {
+  const { wrapper, click, addFile, report } = await show()
+  await click('.return-ticket')
+  addFile()
+  await report(SECOND)
+  expect(wrapper.find('dialog').exists()).toBe(false)
+  expect(wrapper.text()).not.toContain('Neuer offener Punkt')
+})
+
+it('vergisst den Auftrag nach der Schnellabnahme, auch wenn sie zurückgenommen wird', async () => {
+  const { wrapper, click, accept, undo, shown } = await show()
+  await click('.return-ticket')
+  await wrapper.get('textarea').setValue('Abstände')
+  await click('.cancel-decision')
+  await accept()
+  expect(shown()).toBe(next.path)
+  await undo()
+  await click('.return-ticket')
+  expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).not.toBe('Abstände')
 })
 
 const MISSED = 'Das Ticket wurde nicht abgenommen.'

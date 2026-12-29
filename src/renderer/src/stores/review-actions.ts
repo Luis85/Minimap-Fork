@@ -12,6 +12,7 @@ import { m } from '../composables/use-i18n'
 import { fileProblemMessage } from '../errors/readable-error'
 import { useWorkflowTemplatesStore } from './workflow-templates'
 import { useWorkflowWritesStore } from './workflow-writes'
+import { useReturnDraftsStore } from './return-drafts'
 
 interface Submission {
   confirmed?: number[]
@@ -22,6 +23,8 @@ interface Submission {
   start: boolean
   stand: string
   warnings: string[]
+  /** Der Start der Session ist entschieden; `submit` wartet darauf nicht. */
+  started?: () => void
 }
 export interface Receipt {
   quick?: boolean
@@ -33,15 +36,20 @@ export interface Receipt {
   handedOff: boolean
   session: 'none' | 'pending' | 'started' | 'unlinked' | 'failed' | 'statusFailed'
 }
+interface Asked {
+  path: string
+  kind: DecisionAction['kind']
+}
 export const useReviewActionsStore = defineStore('review-actions', () => {
   const writes = useWorkflowWritesStore()
   const templates = useWorkflowTemplatesStore()
+  const drafts = useReturnDraftsStore()
   const receipts = shallowReactive(new Map<string, Receipt>())
   const busy = ref(new Set<string>())
-  /** Das Ticket, dessen „Abnehmen“ noch wartet oder im offenen Dialog fragt. */
-  const asking = ref<string>()
-  /** Das Ticket, dessen Klick auf „Abnehmen“ verfiel, weil ein neuer offener Punkt die Entscheidung wegnahm. */
-  const missed = ref<string>()
+  /** Die Entscheidung, die noch wartet oder im offenen Dialog fragt. */
+  const asking = ref<Asked>()
+  /** Die Entscheidung, die ein neuer offener Punkt wegnahm. */
+  const missed = ref<Asked>()
   // Eigene IDs für den stillen Start ohne Startfeld und ohne weiteren Dialog.
   let requestId = Number.MIN_SAFE_INTEGER
   async function startRework(ticket: Ticket, linkedChat: boolean): Promise<Receipt['session']> {
@@ -95,7 +103,7 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
     }
   }
 
-  async function record(input: Submission, ticket: Ticket, handedOff: boolean) {
+  function record(input: Submission, ticket: Ticket, handedOff: boolean) {
     const { action, stand, warnings } = input
     const { path } = ticket
     const start = input.start && action.kind === 'return' && handedOff
@@ -110,10 +118,18 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
     }
     receipts.set(path, receipt)
     writes.replaceTicket(ticket)
-    if (!start) return
+    if (start) void followRework(input, ticket, receipt)
+  }
+  /** Startet die Nacharbeit, ohne das Ticket zu sperren: Der Start kann hängen. */
+  async function followRework(input: Submission, ticket: Ticket, receipt: Receipt) {
+    const { action } = input
+    const { path } = ticket
     const session = await startRework(ticket, action.kind === 'return' && !!action.handoff?.chat)
     const changed = session === 'failed' || (await beginSelected(input))
-    receipts.set(path, { ...receipt, session: changed || session === 'unlinked' ? session : 'statusFailed' })
+    // Eine neue Runde hat die Quittung schon gelöscht; die späte Antwort gehört nicht zu ihr.
+    if (receipts.get(path) === receipt)
+      receipts.set(path, { ...receipt, session: changed || session === 'unlinked' ? session : 'statusFailed' })
+    input.started?.()
   }
   async function submit(input: Submission) {
     const { ticket, action, notes } = input
@@ -121,6 +137,7 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
     const { delivery, ticket: labels } = m().workflow
     if (busy.value.has(path) || writes.isBusy(path)) return labels.saving
     busy.value.add(path)
+    const discard = drafts.discarding(path)
     try {
       const { write, handedOff, revisionChanged, chatPending } = await api.workflow.decide({
         review: input.review,
@@ -133,7 +150,8 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
       if (revisionChanged) return delivery.stateChanged
       if (chatPending) return delivery.chatPending
       if (write.kind !== 'saved') return refusal(write)
-      await record(input, write.ticket, handedOff)
+      discard()
+      record(input, write.ticket, handedOff)
       return undefined
     } catch {
       return delivery.failed

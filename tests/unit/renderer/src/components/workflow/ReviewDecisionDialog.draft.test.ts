@@ -5,6 +5,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { uid } from '@tests/fakes/inbox-snapshot'
 import { workflow } from '@src/shared/contract/workflow'
+import type { ReviewNote } from '@src/shared/workflow/review-notes'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import ReviewPage from '@src/renderer/src/components/workflow/ReviewPage.vue'
@@ -27,12 +28,13 @@ afterEach(() => close?.())
 
 async function show() {
   const api = createFakeApi()
-  api.answer(workflow.reviewNotes, () => ({ notes: [note], journal: [] }))
+  let shownNote: ReviewNote = note
+  api.answer(workflow.reviewNotes, () => ({ notes: [shownNote], journal: [] }))
   api.answer(workflow.assignment, () => ({ original: null, current: null }))
   api.answer(workflow.pointEvidence, () => ({ entries: [] }))
   const { wrapper } = mountWithApp(ReviewPage, { api, attach: true })
   close = () => wrapper.unmount()
-  openBoard({ tickets: [item, other] })
+  const board = openBoard({ tickets: [item, other] })
   useEnvironmentStore().environment = { name: 'eins', path: '/eins' }
   const go = async (path: string) => {
     useWorkflowNavigationStore().openReview(path)
@@ -49,6 +51,16 @@ async function show() {
     write: async (text: string) => {
       await click('.return-ticket')
       await wrapper.get('dialog textarea').setValue(text)
+    },
+    edit: (fields: Partial<ReviewNote>) => {
+      shownNote = { ...shownNote, ...fields }
+    },
+    /** Das Board liest das Ticket mit anderen Angaben neu. */
+    reread: async (fields: Partial<typeof item>) => {
+      const { snapshot } = board
+      const tickets = snapshot!.tickets.map((one) => (one.path === item.path ? { ...one, ...fields } : one))
+      board.snapshot = { ...snapshot!, tickets }
+      await flushPromises()
     },
     submit: async () => {
       await wrapper.get('dialog form').trigger('submit')
@@ -109,4 +121,84 @@ it('behält den Entwurf nach einem Fehlschlag und löscht ihn erst nach dem Zur�
   await go(item.path)
   await click('.return-ticket')
   expect(task()).not.toBe('Abstände richten')
+})
+
+it('löscht den Entwurf auch nach „Abnehmen“', async () => {
+  const { api, click, go, write, task, submit } = await show()
+  await write('Abstände richten')
+  await click('.cancel-decision')
+  api.workflow.decide.mockResolvedValue({ write: { kind: 'saved', ticket: item }, handedOff: true })
+  await click('.accept-ticket')
+  await submit()
+  await go(other.path)
+  await go(item.path)
+  await click('.return-ticket')
+  expect(task()).not.toBe('Abstände richten')
+})
+
+it('löscht den Entwurf nach einem unklaren Ende, sobald das Ticket die Prüfspalte verlässt', async () => {
+  const { api, click, write, task, submit, reread } = await show()
+  await write('Abstände richten')
+  api.workflow.decide.mockRejectedValueOnce(new Error('weg'))
+  await submit()
+  await reread({ title: 'Neuer Titel' })
+  await click('.cancel-decision')
+  await click('.return-ticket')
+  expect(task()).toBe('Abstände richten')
+  await click('.cancel-decision')
+  await reread({ stage: 'build' })
+  await reread({ stage: 'verify' })
+  await click('.return-ticket')
+  expect(task()).not.toBe('Abstände richten')
+})
+
+it('übernimmt eine Wahl im Umfang nicht für eine neue Fassung der Notiz', async () => {
+  const { wrapper, click, write, edit } = await show()
+  await write('Abstände richten')
+  const box = () => wrapper.get('dialog .choice-list input').element as HTMLInputElement
+  const preselected = box().checked
+  await wrapper.get('dialog .choice-list input').setValue(!preselected)
+  await click('.cancel-decision')
+  edit({ text: 'Rand oben prüfen', version: 2 })
+  await click('.return-ticket')
+  expect(box().checked).toBe(preselected)
+})
+
+it('schlägt nach einem geleerten Auftrag beim nächsten Öffnen wieder vor', async () => {
+  const { wrapper, click, write, task, edit } = await show()
+  edit({ kind: 'objection' })
+  await click('.return-ticket')
+  const proposed = task()
+  expect(proposed).not.toBe('')
+  await click('.cancel-decision')
+  await write('  ')
+  expect(task()).toBe('  ')
+  await click('.cancel-decision')
+  await click('.return-ticket')
+  expect(task()).toBe(proposed)
+  expect(wrapper.find('dialog').exists()).toBe(true)
+})
+
+it('gibt Entwurf und Knöpfe frei, auch wenn der Start der Session hängt', async () => {
+  const { api, wrapper, click, write, task, submit, reread } = await show()
+  await write('Abstände richten')
+  api.workflow.decide.mockResolvedValue({
+    write: { kind: 'saved', ticket: { ...item, stage: 'build' } },
+    handedOff: true
+  })
+  api.newSession.choices.mockResolvedValue({ model: 'opus' } as never)
+  let answer: (value: never) => void = () => undefined
+  api.newSession.start.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+  await submit()
+  expect(api.newSession.start).toHaveBeenCalledOnce()
+  expect(wrapper.find('dialog').exists()).toBe(false)
+  expect(wrapper.get('.rework-state').text()).toBe('Nacharbeit wird gestartet …')
+  await reread({ stage: 'verify' })
+  expect(wrapper.get('.accept-ticket').attributes('disabled')).toBeUndefined()
+  await click('.return-ticket')
+  expect(task()).not.toBe('Abstände richten')
+  // Die späte Antwort gehört zur vorigen Runde und nimmt die Knöpfe nicht wieder weg.
+  answer({ ok: false, failure: { kind: 'cli-failed', message: 'Fehler' } } as never)
+  await flushPromises()
+  expect(wrapper.find('.ticket-decisions').exists()).toBe(true)
 })

@@ -31,11 +31,10 @@ watch(
 const { running, settling, waiting, slow, settled, drop, offered, quickRequest } = useReviewActions(props)
 let gone = false
 store.asking = store.missed = undefined
-// Nimmt ein neuer Punkt die Leiste samt „Abnehmen“ weg, sagt es die Prüfseite (`MissedAccept.vue`).
+// Nimmt ein neuer Punkt die Leiste samt offener Entscheidung weg, sagt es die Prüfseite (`MissedAccept.vue`).
 onBeforeUnmount(() => {
   gone = true
-  const { path } = props.ticket
-  if (store.asking === path && !store.receipts.has(path)) store.missed = path
+  if (store.asking && !store.receipts.has(store.asking.path)) store.missed = store.asking
   store.asking = undefined
 })
 const acceptFirst = computed(
@@ -70,7 +69,7 @@ const occupied = () => busy.value || waiting.value || !!dialog.value
 function settle(next?: 'accept' | 'return') {
   preparing.value = false
   dialog.value = next
-  if (!gone) store.asking = next === 'accept' ? props.ticket.path : undefined
+  if (!gone) store.asking = next && { path: props.ticket.path, kind: next }
 }
 /**
  * Meldet Git den Worktree gerade neu, gilt der Klick weiter und wartet auf den Stand (testarchitektur/113). „Zurückgeben“
@@ -86,7 +85,7 @@ async function accept() {
   if (occupied()) return
   preparing.value = true
   const seen = offered.value
-  if (seen) store.asking = props.ticket.path
+  if (seen) store.asking = { path: props.ticket.path, kind: 'accept' }
   if (!(await prepareNotes())) return settle()
   if (seen && !(await standRead())) return
   settle((await tryQuick(seen)) ? undefined : 'accept')

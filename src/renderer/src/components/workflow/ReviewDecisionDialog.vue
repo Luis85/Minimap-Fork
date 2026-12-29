@@ -45,8 +45,8 @@ onBeforeUnmount(() => {
   if (paused.value) chat.paused = false
 })
 const waiting = computed(() => chat.waiting(props.context.ticket.path).length > 0)
-/** Übersteht das Schließen des Dialogs, bis zurückgegeben ist (workflow-board/100). */
-const { draft, discard } = useReturnDraftsStore().open(props.context.ticket.path)
+/** Übersteht das Schließen des Dialogs, bis entschieden ist (workflow-board/100). */
+const draft = useReturnDraftsStore().open(props.context.ticket.path)
 const message = ref('')
 const committing = ref(false)
 const ticket = shallowRef(props.context.ticket)
@@ -77,8 +77,8 @@ const warnings = computed(() => {
   return list
 })
 /**
- * Der Stand des Worktrees steht schon da, die Entscheidungen dazu laden noch. „Zurückgeben“ wartet darauf nicht: Es geht
- * dann ohne Bestätigungen hinaus.
+ * Der Stand des Worktrees steht schon da, die Entscheidungen dazu laden noch. „Zurückgeben“ wartet darauf nicht: Mit
+ * geht nur, was für den gezeigten Commit bestätigt ist.
  */
 const settling = computed(() => !returning && !props.context.changes.loading && !!props.context.extras?.loading)
 const loading = computed(() => props.context.changes.loading || settling.value)
@@ -132,14 +132,15 @@ async function submit() {
       start: draft.start,
       stand: stand.value,
       notes: options.value,
-      warnings: warnings.value
+      warnings: warnings.value,
+      // Mit der gestarteten Session bekamen die Notizen neue Fassungen.
+      started: () => void context.notes.reload()
     })
     if (failure) {
       await showFailure(context, failure)
       return
     }
     if (returning) {
-      discard()
       context.notes.close()
       await context.notes.reload()
     }

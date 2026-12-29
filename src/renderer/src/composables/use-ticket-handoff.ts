@@ -42,6 +42,9 @@ function label(item: HandoffItem) {
   }
 }
 
+/** Eine Wahl gilt für die gezeigte Fassung der Notiz, nicht für eine spätere. */
+const choiceKey = (item: HandoffItem) => (item.kind === 'note' ? item.key + ':' + item.note.version : item.key)
+
 export function useTicketHandoff(path: string, notes: () => ReviewNote[], returning: boolean, draft: ReturnDraft) {
   const board = useWorkflowStateStore()
   const chat = useReviewChatStore()
@@ -75,8 +78,11 @@ export function useTicketHandoff(path: string, notes: () => ReviewNote[], return
   function choose(key: string, checked: boolean) {
     if (!checked) linked.value = false
     // Neu eingereiht: Beim Wiederherstellen gilt die letzte Wahl zuletzt.
-    draft.choices.delete(key)
-    draft.choices.set(key, checked)
+    const item = items.value.find((one) => one.key === key)
+    if (item) {
+      draft.choices.delete(choiceKey(item))
+      draft.choices.set(choiceKey(item), checked)
+    }
     apply(key, checked)
   }
   function action() {
@@ -94,8 +100,11 @@ export function useTicketHandoff(path: string, notes: () => ReviewNote[], return
     failed.value = !!result && 'reason' in result
     files.value = result && 'entries' in result ? result.entries : []
     selected.value = items.value.filter((item) => item.selected).map((item) => item.key)
-    const present = new Set(items.value.map((item) => item.key))
-    for (const [key, checked] of draft.choices) if (present.has(key)) apply(key, checked)
+    const present = new Map(items.value.map((item) => [choiceKey(item), item.key]))
+    for (const [choice, checked] of draft.choices) {
+      const key = present.get(choice)
+      if (key) apply(key, checked)
+    }
     loading.value = false
   }
   if (returning) void load()
