@@ -317,7 +317,7 @@ export function defineOperation<
 >(
   operation: AgentCall<Id, Input, Output, Reason> & WindowMark<Direct>
 ): AgentCall<Id, Input, Output, Reason> & WindowMark<Direct>
-export function defineOperation(operation: AgentOperation): AgentOperation {
+export function defineOperation<Op extends AgentOperation>(operation: Op): Op {
   return operation
 }
 
