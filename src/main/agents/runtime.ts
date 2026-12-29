@@ -473,7 +473,7 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
       const answer = await parts.chats()?.rootOf(environment, agent.id)
       if (!question.open()) continue
       if (typeof answer !== 'object') windows.settled(environment)
-      else if (!known && question.sameAttempt()) unsure?.(environment)
+      else if (!known && unsure) question.unanswered(unsure)
       const root = typeof answer === 'object' ? known?.root : answer
       if (!root) continue
       const key = JSON.stringify([root, agent.id])

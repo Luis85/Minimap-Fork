@@ -66,7 +66,13 @@ export function createWindows({ wake, changed, report }: WindowParts) {
       const attempt = entry?.attempts
       return {
         open: () => !!entry && opened.get(environment) === entry,
-        sameAttempt: () => entry?.attempts === attempt
+        unanswered(unsure: (environment: AbsolutePath) => void) {
+          if (!entry || opened.get(environment) !== entry) return
+          if (entry.attempts === attempt) unsure(environment)
+          // Die Übersicht hat inzwischen den Stamm gefunden, aber keine Nachrichten abgeholt.
+          // Nur den Weckruf nachholen, die alte Antwort bestätigt keine neue Sperre.
+          else if (entry.attempts === undefined) entry.retry.later()
+        }
       }
     },
 

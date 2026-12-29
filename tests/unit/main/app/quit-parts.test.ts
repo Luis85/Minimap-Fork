@@ -175,3 +175,19 @@ it('behält einen beim nativen Stopp erkannten Widerruf für diesen Versuch bei'
   expect(sandboxes.confirm).not.toHaveBeenCalled()
   expect(fake.quitted()).toBe(false)
 })
+
+it.each(['System', 'Kern'])('meldet beim erzwungenen Ende im Verlauf keinen Abbruch (%s)', async (end) => {
+  const { fake, native, page, registry, flow, sandboxes } = setup()
+  native.stop.mockImplementationOnce(async (_root, _valid, session) => {
+    session?.(sid('native'), 'stopped')
+    registry.focusedPage.mockReturnValue(page)
+    if (end === 'System') fake.passes('session-end')
+    else flow.end()
+  })
+  fake.requestQuit()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(native.stop).toHaveBeenCalledOnce()
+  expect(sandboxes.sessionEnds).toHaveBeenCalledOnce()
+  expect(fake.quitted()).toBe(true)
+  expect(page.send).not.toHaveBeenCalled()
+})

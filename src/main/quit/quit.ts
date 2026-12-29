@@ -169,7 +169,7 @@ export async function mayQuit(deps: QuitDependencies): Promise<boolean> {
   let revoked = false
   const valid = () => !(revoked ||= deps.isCurrent?.() === false || !approved())
   if (!valid()) return false
-  const effects = quitEffects(deps.windows)
+  const effects = quitEffects(deps.windows, deps.isCurrent)
   const finished = await finishQuit(deps, valid, transition, effects)
   if (valid()) {
     if (finished) deps.watchApproval?.(valid, effects.notify, effects.session)

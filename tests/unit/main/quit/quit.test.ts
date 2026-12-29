@@ -359,7 +359,7 @@ describe('Hinweis nach Widerruf während des Stopps', () => {
     ])
   })
 
-  it('bleibt ohne durchgeführten Stopp still', async () => {
+  it.each([true, false])('bleibt beim erzwungenen Ende still (Stopp erfolgreich: %s)', async (stopped) => {
     const page = fakePage(1)
     windows.pages.mockReturnValue([page])
     sessions = [running('a')]
@@ -367,7 +367,7 @@ describe('Hinweis nach Widerruf während des Stopps', () => {
     question.askQuit.mockResolvedValueOnce({ choice: 'stop' })
     stop.stopRunning.mockImplementation(async () => {
       current = false
-      return { ok: true, stopped: false }
+      return { ok: true, stopped }
     })
     expect(
       await ask(
@@ -376,6 +376,7 @@ describe('Hinweis nach Widerruf während des Stopps', () => {
         () => current
       )
     ).toBe(false)
+    expect(stop.stopRunning).toHaveBeenCalledOnce()
     expect(page.send).not.toHaveBeenCalled()
     expect(host.dialog.message).not.toHaveBeenCalled()
   })

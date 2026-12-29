@@ -433,6 +433,29 @@ describe('Zustellung wartet auf das Journal (testarchitektur/118)', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  it('verwirft nach Wiederöffnung die alte Journalantwort schon vor der ersten neuen Antwort', async () => {
+    const { bench, window } = await blocked()
+    const old = deferred<typeof waiting>()
+    bench.chats.halt.mockClear().mockReturnValueOnce(old.promise)
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(bench.chats.halt).toHaveBeenCalledOnce()
+    window.dispose()
+
+    const current = deferred<{ chats: [] }>()
+    bench.chats.halt.mockClear().mockReturnValue(current.promise)
+    const reopened = bench.runtime.environmentOpened(ROOT)
+    await settle()
+    expect(bench.chats.halt).toHaveBeenCalled()
+    old.resolve(waiting)
+    await settle()
+    expect(await bench.overview()).not.toHaveProperty('halted')
+    expect(vi.getTimerCount()).toBe(0)
+    current.resolve({ chats: [] })
+    await settle()
+    expect(bench.log.error).not.toHaveBeenCalled()
+    reopened.dispose()
+  })
+
   it('räumt die Frist beim Schließen auf und beginnt beim Wiederöffnen neu', async () => {
     const { bench, window } = await blocked()
     await vi.advanceTimersByTimeAsync(2_999)

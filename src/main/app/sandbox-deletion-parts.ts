@@ -149,7 +149,7 @@ export function sandboxEndings(
       },
       async end(inside, valid, outcome) {
         const { terminals, nativeSessions } = running()
-        const ended = await Promise.all([
+        const ended = await Promise.allSettled([
           valid() && terminals.closeShellsIn(inside),
           valid() && nativeSessions.inFolders.end(inside, valid, outcome),
           ...terminals.directTerminalsIn(inside).map(async (id) => {
@@ -162,7 +162,7 @@ export function sandboxEndings(
             return !failure
           })
         ])
-        return ended.every(Boolean)
+        return ended.every((result) => result.status === 'fulfilled' && result.value)
       },
       async running(inside, listed) {
         const { terminals, nativeSessions } = running()

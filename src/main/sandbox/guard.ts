@@ -7,13 +7,12 @@ import type { AbsolutePath } from '../../shared/brands'
 import { worktreesFolderName } from '../../shared/sandbox/folder-name'
 import type { SandboxMarker } from '../../shared/sandbox/marker'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { SessionOutcome } from '../ports/quit-effects'
 import type { SandboxFolders } from '../ports/sandbox-folders'
 import { folderIn } from './folder-in'
 import { linkedWorktrees } from './linked-worktrees'
 import type { SandboxPlace } from './place'
 import type { Sandboxes } from './sandboxes'
-import type { SandboxUse, SandboxWorkers } from './workers'
+import type { SandboxUse, SandboxWorkers, StopReport } from './workers'
 
 interface GuardParts {
   files: Pick<EnvironmentFiles, 'readText'>
@@ -78,10 +77,10 @@ export function createSandboxGuard({ files, folders, place, markerOf, workers }:
     checked: CheckedSandbox,
     signal: AbortSignal,
     valid?: () => boolean,
-    outcome?: SessionOutcome
+    report?: StopReport
   ): Promise<'foreign-writer' | 'busy' | undefined> {
     const { reach, linked } = await reachOf(checked)
-    const ended = linked ? await workers.release(reach, signal, valid, outcome) : 'foreign'
+    const ended = linked ? await workers.release(reach, signal, valid, report) : 'foreign'
     if (ended === 'foreign') return 'foreign-writer'
     // Reicht die Zeit nicht mehr zum Nachsehen, lag es am Beenden, nicht an Fremdem.
     if (signal.aborted || (valid && !valid())) return 'busy'

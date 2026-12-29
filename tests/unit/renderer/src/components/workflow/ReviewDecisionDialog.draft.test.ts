@@ -46,7 +46,7 @@ async function show() {
     await flushPromises()
   }
   return {
-    ...{ api, wrapper, go, click },
+    ...{ api, wrapper, go, click, board },
     task: () => (wrapper.get('dialog textarea').element as HTMLTextAreaElement).value,
     write: async (text: string) => {
       await click('.return-ticket')
@@ -136,21 +136,25 @@ it('löscht den Entwurf auch nach „Abnehmen“', async () => {
   expect(task()).not.toBe('Abstände richten')
 })
 
-it('löscht den Entwurf nach einem unklaren Ende, sobald das Ticket die Prüfspalte verlässt', async () => {
-  const { api, click, write, task, submit, reread } = await show()
-  await write('Abstände richten')
-  api.workflow.decide.mockRejectedValueOnce(new Error('weg'))
-  await submit()
-  await reread({ title: 'Neuer Titel' })
-  await click('.cancel-decision')
-  await click('.return-ticket')
-  expect(task()).toBe('Abstände richten')
-  await click('.cancel-decision')
-  await reread({ stage: 'build' })
-  await reread({ stage: 'verify' })
-  await click('.return-ticket')
-  expect(task()).not.toBe('Abstände richten')
-})
+it.each([true, false])(
+  'wertet nach unklarem Ende die erste Meldung desselben Ordners aus (noch in Prüfung: %s)',
+  async (stillInReview) => {
+    const { api, click, write, task, submit, reread } = await show()
+    await write('Abstände richten')
+    api.workflow.decide.mockRejectedValueOnce(new Error('weg'))
+    await submit()
+    if (stillInReview) await reread({ title: 'Neuer Titel' })
+    await click('.cancel-decision')
+    await click('.return-ticket')
+    expect(task()).toBe('Abstände richten')
+    await click('.cancel-decision')
+    await reread({ stage: 'build' })
+    await reread({ stage: 'verify' })
+    await click('.return-ticket')
+    if (stillInReview) expect(task()).toBe('Abstände richten')
+    else expect(task()).not.toBe('Abstände richten')
+  }
+)
 
 it('übernimmt eine Wahl im Umfang nicht für eine neue Fassung der Notiz', async () => {
   const { wrapper, click, write, edit } = await show()
@@ -239,6 +243,26 @@ it('behält den Auftrag nach einem unklaren Ende, wenn die Fassung aus einem and
 it('löscht den Auftrag nach einem unklaren Ende, wenn derselbe Ordner das Ticket außerhalb zeigt', async () => {
   const { click, task, reread } = await unclear()
   await reread({ stage: 'build' })
+  await reread({ stage: 'verify' })
+  await click('.cancel-decision')
+  await click('.return-ticket')
+  expect(task()).not.toBe('Abstände richten')
+})
+
+it('wertet das lokale Speichern eines anderen Tickets nicht als Bestätigung der Prüfspalte', async () => {
+  const { board, click, task, reread } = await unclear()
+  board.replaceTicket({ ...other, title: 'Neuer Titel' })
+  await reread({ stage: 'build' })
+  await reread({ stage: 'verify' })
+  await click('.cancel-decision')
+  await click('.return-ticket')
+  expect(task()).not.toBe('Abstände richten')
+})
+
+it('wertet einen neuen Titel in einem anderen Ordner nicht als Bestätigung der Prüfspalte', async () => {
+  const { click, task, reread } = await unclear()
+  await reread({ title: 'Neuer Titel', worktree: undefined })
+  await reread({ stage: 'build', worktree: '/wt' })
   await reread({ stage: 'verify' })
   await click('.cancel-decision')
   await click('.return-ticket')

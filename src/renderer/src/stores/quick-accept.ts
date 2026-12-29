@@ -6,7 +6,7 @@ import { useReturnDraftsStore } from './return-drafts'
 import { useWorkflowStateStore } from './workflow-state'
 import { useWorkflowWritesStore } from './workflow-writes'
 
-type Undo = { path: string; title: string; expiresAt: number; token: string }
+type Undo = { path: string; hash: string; title: string; expiresAt: number; token: string }
 type Reason = 'changed' | 'expired' | 'failed' | 'confirm'
 
 /** Fenstereigener Teil des Entscheidungsstores. Der Zeitgeber überlebt den Wechsel zum nächsten Ticket. */
@@ -39,7 +39,7 @@ export function quickActions(receipts: Map<string, Receipt>, busy: Set<string>) 
       const { ticket, token, expiresAt } = reply
       clear()
       undoReason.value = undefined
-      undoable.value = { path, title: '#' + ticket.number + ' ' + ticket.title, token, expiresAt }
+      undoable.value = { path, hash: ticket.hash, title: '#' + ticket.number + ' ' + ticket.title, token, expiresAt }
       timer = setTimeout(clear, Math.max(0, expiresAt - Date.now()))
       receipts.set(path, {
         kind: 'accept',
@@ -64,12 +64,13 @@ export function quickActions(receipts: Map<string, Receipt>, busy: Set<string>) 
     if (!item || undoing.value || Date.now() >= item.expiresAt) return false
     undoing.value = true
     try {
+      const restore = board.beginUndo(item.path, item.hash)
       const result = await api.workflow.undoQuick(item.token)
       if ('reason' in result) {
         undoReason.value = result.reason
         return false
       }
-      writes.replaceTicket(result.ticket)
+      restore(result.ticket)
       receipts.delete(item.path)
       return true
     } catch {
