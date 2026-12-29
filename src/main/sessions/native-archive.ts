@@ -27,9 +27,7 @@ export function nativeArchive<T extends ArchiveItem>(
   registry: () => NativeReply<Map<SessionId, T>>,
   save: (item: T) => NativeReply<true>,
   remove: (items: readonly T[]) => NativeReply<true>,
-  changed: (root: AbsolutePath) => void,
-  /** Nach dem Löschen des Verlaufs: was der Anbieter selbst zur Session hält, mit vergessen (ollama-integration/10). */
-  forgotten?: (id: SessionId, item: T) => void
+  changed: (root: AbsolutePath) => void
 ) {
   function owned(root: AbsolutePath, id: SessionId) {
     const all = registry()
@@ -66,7 +64,6 @@ export function nativeArchive<T extends ArchiveItem>(
       return saved
     }
     item.dispose()
-    forgotten?.(id, item)
     changed(root)
     return saved
   }

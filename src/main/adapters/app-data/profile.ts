@@ -1,4 +1,5 @@
 import { turnProcess } from '../turn-process'
+import { sessionRemains } from './session-remains'
 import { sessionLinks } from './session-links'
 import { jsonPullRequests } from './pull-request-profile'
 import { jsonReviews } from './review-profile'
@@ -54,7 +55,20 @@ export function jsonProfile(
   places?: ProjectPlaces
 ): Omit<Profile, 'history'> {
   const linked = sessionLinks(data, paths)
+  const ofChats = {
+    automations: automationStore(data),
+    sessionFavorites: jsonSessionFavorites(data),
+    chatReads: jsonChatReads(data),
+    chatGroups: jsonChatGroups(data),
+    chatOrder: jsonChatOrder(data),
+    heldMessages: jsonHeldMessages(data),
+    chatWakes: jsonChatWakes(data),
+    chatLinks: jsonChatLinks(data),
+    boardSessions: jsonBoardSessions(data, paths)
+  }
   return {
+    ...ofChats,
+    sessionRemains: sessionRemains(data, ofChats),
     pullRequests: jsonPullRequests(data),
     extensions: jsonExtensions(data, log),
     reviews: jsonReviews(data),
@@ -81,18 +95,9 @@ export function jsonProfile(
       agents: createAutomaticSessionsStore(linked, AGENTS_KEPT, APP_FILES.agentSessions)
     },
     bindings: { ...jsonDirectBindings(linked), accounts: jsonAccountBindings(linked) },
-    automations: automationStore(data),
     sessionChoices: jsonSessionChoices(data),
-    sessionFavorites: jsonSessionFavorites(data),
-    chatReads: jsonChatReads(data),
-    chatGroups: jsonChatGroups(data),
-    chatOrder: jsonChatOrder(data),
     pullOrder: jsonPullOrder(data),
-    heldMessages: jsonHeldMessages(data),
     phoneKey: jsonPhoneKey(data),
-    chatWakes: jsonChatWakes(data),
-    chatLinks: jsonChatLinks(data),
-    boardSessions: jsonBoardSessions(data, paths),
     settings: jsonSettings(data),
     recents: jsonRecents(data),
     openProjects: jsonOpenProjects(data),

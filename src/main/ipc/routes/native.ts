@@ -60,7 +60,7 @@ export function routeNative(
   const commands = remote?.operations && nativeCommands(remote.operations)
   const sharing = remote && shareSources(sessions, remote, gate)
   const shares = remoteShares(sharing)
-  const forgetting = remote && forgetMessages(sessions, remote)
+  const forgetting = remote && forgetMessages(remote)
   offerToAgents(sessions, remote, (root) => sharing?.wakesOf(root), gate)
   remote?.serveShare?.(
     serveShare({ shares, sessions, sources: remote, admin: remote.terminalAdmin, allowances: sharing?.allowances })

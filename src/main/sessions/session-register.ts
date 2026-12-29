@@ -248,16 +248,25 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       ...(get(id)?.observers.length && { observers: [] })
     })
   }
-  /** Der Nutzer hat die Session gelöscht: Auch ihre unlesbare Zeile geht, sonst ging sie nie. */
-  function forget(id: SessionId) {
+  /**
+   * Der Nutzer hat die Session gelöscht: Ihre Zeilen gehen, auch unlesbare, die sonst nie gingen. `false`: Sie stehen noch in
+   * der Datei; der nächste Aufruf versucht es wieder.
+   */
+  function forget(id: SessionId): boolean {
     const row = get(id)
-    if (!row || !unread.delete(row.id)) return
-    evict(row)
-    for (const handle of row.backend.handles) deleted.add(handle)
-    // Auch Kennungen aus weiteren Zeilen und Nachfolger, die der Anbieter nannte.
-    for (const [handle, owner] of handles) if (owner === row.id && handles.delete(handle)) deleted.add(handle)
-    compact = true
-    schedule()
+    if (row) {
+      unread.delete(row.id)
+      dirty.delete(row.id)
+      evict(row)
+      for (const handle of row.backend.handles) deleted.add(handle)
+      // Auch Kennungen aus weiteren Zeilen und Nachfolger, die der Anbieter nannte.
+      for (const [handle, owner] of handles) if (owner === row.id && handles.delete(handle)) deleted.add(handle)
+    }
+    if (deleted.size) {
+      compact = true
+      flush()
+    }
+    return !deleted.has(row?.id ?? id)
   }
   function activity(id: SessionId, value: SessionRecord['activity']) {
     return change(id, { activity: value }, false)

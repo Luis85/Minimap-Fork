@@ -136,6 +136,7 @@ export function composeInteractions(
     deliveryGrant,
     library,
     lives,
+    isDeleted,
     retention: retentionSetting,
     credentialFiles
   }: {
@@ -155,6 +156,8 @@ export function composeInteractions(
     library?: TemplateLibrary
     /** Ob es eine Session noch gibt: Solange bleiben ihre Seiten (remote-control/255). */
     lives?: SessionLives
+    /** Ob jemand sie löschte: Dann enden ihre offenen Fragen (remote-control/382). */
+    isDeleted?: SessionLives
     /** Wie lange Seiten bleiben (remote-control/256); ohne gilt die Vorgabe. */
     retention?: RetentionSetting
     /** Die Liste „Dateien mit Zugangsdaten“, wie die Einstellungen sie jetzt halten; ohne liest die Regel sie aus der Datei. */
@@ -163,7 +166,7 @@ export function composeInteractions(
 ) {
   const platform = pathPlatformFor(parts.platform.id)
   const setting = retentionSetting ?? DEFAULT_RETENTION
-  const keeping = pageKeeping(setting, lives ?? (() => false))
+  const keeping = pageKeeping(setting, lives ?? (() => false), isDeleted)
   const controller = own(
     createStoredController(
       {

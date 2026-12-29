@@ -78,6 +78,8 @@ export type SessionLives = (sessionId: SessionId) => boolean
 /** Was über die Aufbewahrung entscheidet (remote-control/256). */
 export interface PageKeeping {
   lives: SessionLives
+  /** Ob jemand die Session ausdrücklich löschte: Auf ihre Fragen und Antworten wartet niemand mehr (remote-control/382). */
+  isDeleted?: SessionLives
   /** Die Wahl des Nutzers; `undefined`, wenn sie sich nicht lesen lässt: Dann fällt nichts nach Frist weg. */
   retention(): PageRetention | undefined
   /** Diese Interaktionen stehen nicht mehr in der Datei. */
@@ -104,15 +106,16 @@ const isAwaited = ({ state, mode }: Interaction, jobs: readonly DeliveryJob[]): 
  * Ist die Frist eines Eintrags um? Sie zählt ab der letzten Änderung (Stand, Versuch, Zustellung) und gilt auch für
  * offene Berichte. Wer auf eine Antwort wartet, bleibt. Mit der Wahl `session` bleibt alles, solange es die Session
  * gibt, und ein offener Bericht auch danach: Ob es eine Session im Terminal noch gibt, weiß Minimap nicht. Ohne
- * Session gilt für Erledigtes höchstens `RETENTION_MS`.
+ * Session gilt für Erledigtes höchstens `RETENTION_MS`. Mit einer gelöschten Session endet auch das Warten.
  */
 export function outlived(
   latest: Restored,
   jobs: readonly DeliveryJob[],
   now: number,
-  { lives, retention }: { lives: SessionLives; retention: PageRetention | undefined }
+  { lives, isDeleted, retention }: Pick<PageKeeping, 'lives' | 'isDeleted'> & { retention: PageRetention | undefined }
 ): boolean {
   const { interaction, savedAt } = latest
+  if (isAwaited(interaction, jobs) && isDeleted?.(interaction.owner.sessionId)) return true
   if (retention === undefined || isAwaited(interaction, jobs)) return false
   const idle = now - Math.max(savedAt, ...jobs.map((job) => Math.max(job.deliveredAt ?? 0, job.lastAttemptAt ?? 0)))
   if (retention !== 'session' && idle > RETENTION_LIMIT_MS[retention]) return true

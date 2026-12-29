@@ -1,0 +1,45 @@
+/**
+ * Räumt auf, was außerhalb der Chats zu gelöschten Chats gehört (remote-control/382). Der Speicher ruft es auf, solange er
+ * sie als „gelöscht, aber noch nicht aufgeräumt“ führt: nach dem Löschen und beim nächsten Start.
+ */
+import type { SessionId } from '../../shared/brands'
+import type { NativeAgentProvider } from '../ports/native-agent-provider'
+import type { RestOfChats } from '../ports/native-history'
+import type { GoneThread, SessionRemains } from '../ports/session-remains'
+
+interface Around {
+  /** In dieser Reihenfolge: zuerst, was sonst noch etwas auslöst. */
+  remains: readonly SessionRemains[]
+  register: { forget(id: SessionId): boolean } | undefined
+  providerFor(id: GoneThread['providerId']): NativeAgentProvider | undefined
+}
+
+export function chatRemains({ remains, register, providerFor }: Around): RestOfChats {
+  /** Ohne Anbieter, etwa nach dem Entfernen eines Kontos, hält auch niemand mehr etwas. */
+  const forgotten = async (id: SessionId, { providerId, threadId }: GoneThread): Promise<boolean> =>
+    (await providerFor(providerId)?.forget?.(id, threadId)) !== false
+
+  return async (chats) => {
+    const ids = new Set(chats.keys())
+    const steps: readonly SessionRemains[] = [
+      ...remains,
+      { name: 'session-register', clear: () => [...ids].every((id) => register?.forget(id) ?? true) },
+      {
+        name: 'provider',
+        clear: async () =>
+          (await Promise.all([...chats].map(([id, thread]) => !thread || forgotten(id, thread)))).every(Boolean)
+      }
+    ]
+    // Einer, der scheitert, hält die anderen nicht auf.
+    const done = await Promise.all(
+      steps.map(async ({ name, clear }) => {
+        try {
+          return (await clear(ids)) ? undefined : name
+        } catch {
+          return name
+        }
+      })
+    )
+    return done.filter((name) => name !== undefined)
+  }
+}

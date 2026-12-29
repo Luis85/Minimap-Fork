@@ -246,6 +246,11 @@ const wayToBeta9 = (suffix: string): string[] => [
   'Darin fehlt, was seit dem Umzug dazukam.'
 ]
 
+const startedMeanwhile = (isRestored: boolean, suffix: string): string =>
+  isRestored
+    ? 'Minimap wurde währenddessen gestartet. Der alte Bestand steht wieder da wie vorher. Minimap beenden und den Befehl wiederholen.'
+    : `Minimap wurde währenddessen gestartet. Der alte Bestand liegt in den Dateien, die auf ${suffix} enden.`
+
 function putBack(folder: string, both: Both, writeFile: WriteFile): Step<string> {
   const suffix = `.vor-rueckweg-${new Date().toISOString().replaceAll(/[:.]/g, '-')}`
   const saved = backUp(folder, suffix)
@@ -257,6 +262,8 @@ function putBack(folder: string, both: Both, writeFile: WriteFile): Step<string>
   }
   try {
     const back = writeOld(folder, both.entries, writeFile)
+    // Startet Minimap währenddessen, gehört der Stand ihm: Den schreibt der Befehl dann nicht mehr.
+    if (isInUse(folder)) return { failed: startedMeanwhile(restore(folder, suffix), suffix) }
     if (back && isNoted(both, back))
       return {
         value: [

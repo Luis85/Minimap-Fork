@@ -3,15 +3,16 @@
  * alte gemeinsame Bestand einmal um. Was gelöscht ist, steht zuerst im Stand, dann verschwinden die Dateien, auch aus dem
  * alten Bestand: So kehrt es nach einem Abbruch nicht zurück.
  */
+import type { SessionId } from '../../../shared/brands'
 import type { AppData } from '../../ports/app-data'
 import type { ChatFiles } from '../../ports/chat-files'
 import type { Logger } from '../../ports/logger'
 import type { NativeReply } from '../../ports/native-agent-provider'
-import type { StoredChatNotice, NativeEntry, NativeHistory } from '../../ports/native-history'
+import type { NativeEntry, NativeHistory, RestOfChats, StoredChatNotice } from '../../ports/native-history'
 import { moveChats, takeOver, type Chats } from './chat-move'
 import { layAside, readChats } from './chat-reading'
 import { chatRenewal } from './chat-renewal'
-import { readStand, STAND, writeStand, type Stand } from './chat-stand'
+import { withoutLeaving, readStand, STAND, writeStand, type Stand } from './chat-stand'
 import { chatIn, chatName, idOf } from './chat-text'
 import { chatWriter, LONG_END, type ChatWriter } from './chat-writer'
 import { growingPause } from './growing-pause'
@@ -38,6 +39,8 @@ export function chatHistory(
   let isCopyLeft = false
   /** Es räumt gerade auf; `again`: Inzwischen kam etwas dazu. */
   let sweeping: { again: boolean } | undefined
+  /** Ohne ihn bleibt jeder gelöschte Chat vermerkt. */
+  let clearRest: RestOfChats | undefined
   const renewal = chatRenewal(now, log)
   /** Ein Umzug liest und schreibt alle Chats. Scheitert er, darf nicht jede Sicherung wieder so lange dauern. */
   const moving = growingPause(now)
@@ -204,21 +207,26 @@ export function chatHistory(
     // Schrieb eine ältere App dort inzwischen, bleibt der alte Stempel: Der nächste Start gleicht ab.
     return { value: stamp.value === old ? dropped.value : undefined }
   }
+  /** Alles außerhalb der Chats. Erst im nächsten Zug: Wer hier aufräumt, darf nach den Chats fragen. */
+  async function restGone({ leaving, threads }: Stand): Promise<boolean> {
+    await Promise.resolve()
+    if (!clearRest) return false
+    const failed = await clearRest(new Map(leaving.map((id) => [id as SessionId, threads?.[id]])))
+    if (failed.length) log?.error('native-chats.rest', failed.join(', '))
+    return failed.length === 0
+  }
   /** Nimmt Gelöschtes aus allen Dateien; was nicht gelingt, folgt beim nächsten Löschen oder Start. */
   async function sweep(): Promise<void> {
     while (stand?.leaving.length) {
       const before = stand
       const ids = before.leaving
+      const isRestGone = await restGone(before)
       if ('reason' in cleared(new Set(ids.map(chatName)))) return
       const dropped = await droppedThere(before)
       if ('reason' in dropped) return
-      const next: Stand = {
-        ...stand,
-        old: dropped.value ?? stand.old,
-        seen: Object.fromEntries(Object.entries(stand.seen).filter(([id]) => !ids.includes(id))),
-        leaving: stand.leaving.filter((id) => !ids.includes(id))
-      }
-      if ('reason' in settle(next)) return
+      const next = { ...stand, old: dropped.value ?? stand.old }
+      // Bleibt vom Rest etwas, bleiben sie vermerkt; der Stempel des alten Bestands gilt trotzdem.
+      if ('reason' in settle(isRestGone ? withoutLeaving(next, new Set(ids)) : next) || !isRestGone) return
     }
   }
   /** Räumt auf, was von einem gelöschten Chat noch daliegt. */
@@ -314,7 +322,7 @@ export function chatHistory(
       if ('value' in known) renewal(writer)
       return known
     },
-    remove(ids) {
+    remove(ids, threads) {
       const current = ready()
       if ('reason' in current) return current
       const { gone, leaving } = current.value
@@ -322,7 +330,8 @@ export function chatHistory(
       const left = settle({
         ...current.value,
         gone: [...new Set([...gone, ...ids])],
-        leaving: [...new Set([...leaving, ...ids])]
+        leaving: [...new Set([...leaving, ...ids])],
+        ...(threads && { threads: { ...current.value.threads, ...threads } })
       })
       if ('reason' in left) return left
       for (const id of ids) {
@@ -331,6 +340,10 @@ export function chatHistory(
       }
       clear()
       return left
+    },
+    clearRest(rest) {
+      clearRest = rest
+      clear()
     },
     fateOf(id) {
       if (deleted.has(id)) return 'deleted'

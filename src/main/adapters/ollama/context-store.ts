@@ -74,9 +74,14 @@ export function contextStore(folder: string) {
     return 'ok' in (await writePrivateFile(file, JSON.stringify({ version: VERSION, ...context })))
   }
 
-  async function remove(thread: string): Promise<void> {
+  /** `false`: Die Datei liegt vielleicht noch da. */
+  async function remove(thread: string): Promise<boolean> {
     const file = fileOf(thread)
-    if (file) await rm(file, { force: true }).catch(() => undefined)
+    if (!file) return true
+    return rm(file, { force: true }).then(
+      () => true,
+      () => false
+    )
   }
 
   return { read, write, remove }

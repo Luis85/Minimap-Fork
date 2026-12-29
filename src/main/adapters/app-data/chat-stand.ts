@@ -4,6 +4,7 @@
  * nennt Gelöschtes, damit es aus dem alten Bestand nie zurückkommt.
  */
 import * as v from 'valibot'
+import { providerId, threadId } from '../../../shared/sessions/native-values'
 import type { ChatFiles } from '../../ports/chat-files'
 import type { NativeReply } from '../../ports/native-agent-provider'
 
@@ -20,8 +21,10 @@ const fields = {
   seen: v.record(v.string(), v.object({ there: v.string(), here: v.number() })),
   /** Gelöschte Chats. Sie bleiben gemerkt. */
   gone: ids,
-  /** Gelöschte Chats, von denen noch etwas dasein kann. */
+  /** Gelöschte Chats, zu denen irgendwo noch etwas dasein kann. */
   leaving: ids,
+  /** Zu denen aus `leaving` das Gespräch beim Anbieter: Die Datei, in der es stand, geht vor ihm. */
+  threads: v.optional(v.record(v.string(), v.object({ providerId, threadId }))),
   /** Beschädigte Chats, an denen eine ältere App weiterarbeitete. Der Abgleich folgt, sobald sie wieder zu lesen sind. */
   waits: v.optional(ids),
   /** Der Umzug läuft: Die Dateien daneben sind Abschriften, der alte Bestand gilt noch. */
@@ -53,3 +56,16 @@ export function readStand(files: Pick<ChatFiles, 'read'>): NativeReply<Stand | u
 
 export const writeStand = (files: Pick<ChatFiles, 'write'>, stand: Stand): NativeReply<true> =>
   files.write(STAND, JSON.stringify({ format: 1, ...stand }))
+
+/** Der Stand, wenn zu diesen gelöschten Chats nichts mehr daliegt; `gone` nennt sie weiter. */
+export function withoutLeaving(stand: Stand, ids: ReadonlySet<string>): Stand {
+  const others = <T>(all: Readonly<Record<string, T>>) =>
+    Object.fromEntries(Object.entries(all).filter(([id]) => !ids.has(id)))
+  const threads = others(stand.threads ?? {})
+  return {
+    ...stand,
+    threads: Object.keys(threads).length ? threads : undefined,
+    seen: others(stand.seen),
+    leaving: stand.leaving.filter((id) => !ids.has(id))
+  }
+}

@@ -32,6 +32,11 @@ export function jsonChatReads(data: Pick<AppData, 'read' | 'setKey'>, now: () =>
       if (writeFailure(data.setKey(file, session, sequence))) return false
       known().set(session, sequence)
       return true
+    },
+    forget(session) {
+      if (writeFailure(data.setKey(file, session, undefined))) return false
+      known().delete(session)
+      return true
     }
   }
 }

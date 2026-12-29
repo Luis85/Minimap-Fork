@@ -21,118 +21,150 @@ interface Store {
   compact?: true
   /** Fassung 1 war eine Liste; gelesen steht sie unter diesem Schlüssel. */
   listAs?: string
+  chat: ChatRule
 }
 
+/**
+ * Was mit den Einträgen eines Chats geschieht, den jemand löscht (remote-control/382). `none`: Der Bestand nennt keine Chats.
+ * `key`: Die Schlüssel ganz oben sind Kennungen von Sessions; der Eintrag geht, und unter einer gelöschten Kennung entsteht
+ * keiner mehr. `rows`: Er nennt Chats anders und hat einen eigenen Schritt (`adapters/app-data/session-remains.ts`). `by`:
+ * Jemand anderes räumt auf. `stays`: Es bleibt, und warum.
+ */
+type ChatRule = 'none' | 'key' | 'rows' | { by: string } | { stays: string }
+
+const RECORD = { stays: 'belegt Arbeit, die auch ohne ihren Chat gilt, und geht mit ihr' } as const
+const ORIGIN = { stays: 'begrenzte Liste; sagt, woher andere Sessions kommen, und löst nichts aus' } as const
+const TERMINAL = { stays: 'nur Sessions im Terminal; endet mit ihnen' } as const
+const WITH_CHAT = { by: 'der Speicher der Chats, mit dem alten Bestand' } as const
+
 /** Eine neue Datei in `APP_FILES` ohne Zeile ist ein Typfehler. */
-const FILES: Readonly<Record<keyof typeof APP_FILES, Store>> = {
-  settings: { grows: 'choices' },
-  settingValues: { grows: 'choices', shared: true },
-  folderSettings: { grows: 'folders', shared: true },
-  secrets: { grows: 'choices', shared: true },
-  windowState: { grows: 'folders' },
-  environments: { grows: 'folders', listAs: 'entries' },
-  openProjects: { grows: 'folders' },
-  lastStand: { grows: 'choices' },
-  newSession: { grows: 'folders' },
-  workflow: { grows: 'folders' },
-  reviewHistory: { grows: 'content' },
-  reviewHistoryOff: { grows: 'folders' },
-  reviewTimes: { grows: 'content' },
-  assignments: { grows: 'content' },
-  independentReviews: { grows: 'content' },
-  reviewChatLinks: { grows: 'sessions' },
-  pointEvidence: { grows: 'content' },
-  reviewNotes: { grows: 'content' },
-  workflowWorkspaces: { grows: 'folders' },
-  workflowPolicy: { grows: 'folders' },
-  workflowRuns: { grows: 'content' },
-  startedFrom: { grows: 'sessions' },
-  sessionRegister: { grows: 'sessions', shared: true },
-  nativeSessions: { grows: 'nothing', compact: true },
-  nativeSessionsTail: { grows: 'nothing', compact: true },
-  nativeOwnerOptions: { grows: 'sessions' },
-  nativeAllowedBy: { grows: 'sessions' },
-  nativeAutomations: { grows: 'sessions' },
-  automaticSessions: { grows: 'sessions' },
-  agentSessions: { grows: 'sessions' },
-  epicSessions: { grows: 'sessions' },
-  sessionFavorites: { grows: 'sessions' },
-  chatReads: { grows: 'sessions' },
-  chatGroups: { grows: 'choices' },
-  chatOrder: { grows: 'sessions' },
-  pullOrder: { grows: 'content' },
-  remoteIds: { grows: 'choices' },
-  heldMessages: { grows: 'sessions' },
-  chatWakes: { grows: 'sessions' },
-  chatLinks: { grows: 'sessions' },
-  boardSessions: { grows: 'sessions' },
-  prices: { grows: 'choices' },
-  machineLabel: { grows: 'choices' },
-  layouts: { grows: 'folders' },
-  rightSidebar: { grows: 'folders' },
-  workspaceLibrary: { grows: 'folders' },
-  pullRequestWatch: { grows: 'folders' },
-  worktrees: { grows: 'folders', shared: true },
-  worktreeSetup: { grows: 'folders' },
-  extraChoices: { grows: 'folders' },
-  fileReviews: { grows: 'content' },
-  reviewCompletions: { grows: 'content' },
-  markdownDrafts: { grows: 'content' },
-  directAliases: { grows: 'sessions' },
-  providerPolicy: { grows: 'folders' },
-  providerSettings: { grows: 'folders' },
-  workflowTriggers: { grows: 'folders' },
-  workflowProposals: { grows: 'content' },
-  autopilot: { grows: 'folders', shared: true },
-  autopilotRuns: { grows: 'content', shared: true },
-  autopilotRunCounts: { grows: 'content', shared: true },
-  autopilotDecisions: { grows: 'content' },
-  autopilotQuestions: { grows: 'content' },
-  inboxDeferrals: { grows: 'content' },
-  inboxBackground: { grows: 'choices' },
-  inboxView: { grows: 'folders' },
-  inboxTemplates: { grows: 'choices' },
-  inboxDrafts: { grows: 'content' },
-  browserTabs: { grows: 'folders' },
-  studio: { grows: 'sessions' },
-  personaEvidence: { grows: 'content' },
-  personaDrafts: { grows: 'content' },
-  interviews: { grows: 'content' },
-  researchPool: { grows: 'content' },
-  studioHandoffs: { grows: 'sessions' },
-  studioTool: { grows: 'sessions' },
-  studioRules: { grows: 'folders' },
-  interactionSettings: { grows: 'folders' },
-  sessionServerFiles: { grows: 'sessions' },
-  interactionSessions: { grows: 'sessions' },
-  recentItems: { grows: 'folders' },
-  interactions: { grows: 'content', compact: true },
-  interactionLinks: { grows: 'content' },
-  interactionPins: { grows: 'choices' },
-  interactionTemplates: { grows: 'content' },
-  interactionComponents: { grows: 'content' },
-  extensionTrust: { grows: 'folders' },
-  extensionTools: { grows: 'sessions' },
-  extensionDevelopment: { grows: 'choices' },
-  prompts: { grows: 'choices' },
-  cliCalls: { grows: 'choices' },
-  accounts: { grows: 'choices' },
-  sessionAccounts: { grows: 'sessions' },
-  whiteboardsPersonal: { grows: 'choices' },
-  whiteboardViews: { grows: 'folders' }
-}
+const FILES = {
+  settings: { grows: 'choices', chat: 'none' },
+  settingValues: { grows: 'choices', shared: true, chat: 'none' },
+  folderSettings: { grows: 'folders', shared: true, chat: 'none' },
+  secrets: { grows: 'choices', shared: true, chat: 'none' },
+  windowState: { grows: 'folders', chat: 'none' },
+  environments: { grows: 'folders', listAs: 'entries', chat: 'none' },
+  openProjects: { grows: 'folders', chat: 'none' },
+  lastStand: { grows: 'choices', chat: 'none' },
+  newSession: { grows: 'folders', chat: 'none' },
+  workflow: { grows: 'folders', chat: 'none' },
+  reviewHistory: { grows: 'content', chat: 'none' },
+  reviewHistoryOff: { grows: 'folders', chat: 'none' },
+  reviewTimes: { grows: 'content', chat: 'none' },
+  assignments: { grows: 'content', chat: RECORD },
+  independentReviews: { grows: 'content', chat: RECORD },
+  reviewChatLinks: { grows: 'sessions', chat: RECORD },
+  pointEvidence: { grows: 'content', chat: 'none' },
+  reviewNotes: { grows: 'content', chat: 'none' },
+  workflowWorkspaces: { grows: 'folders', chat: 'none' },
+  workflowPolicy: { grows: 'folders', chat: 'none' },
+  workflowRuns: { grows: 'content', chat: RECORD },
+  startedFrom: { grows: 'sessions', chat: ORIGIN },
+  sessionRegister: { grows: 'sessions', shared: true, chat: { by: '`forget` des Registers' } },
+  nativeSessions: { grows: 'nothing', compact: true, chat: WITH_CHAT },
+  nativeSessionsTail: { grows: 'nothing', compact: true, chat: WITH_CHAT },
+  nativeOwnerOptions: { grows: 'sessions', chat: 'rows' },
+  nativeAllowedBy: { grows: 'sessions', chat: 'rows' },
+  nativeAutomations: { grows: 'sessions', chat: 'rows' },
+  automaticSessions: { grows: 'sessions', chat: ORIGIN },
+  agentSessions: { grows: 'sessions', chat: ORIGIN },
+  epicSessions: { grows: 'sessions', chat: ORIGIN },
+  sessionFavorites: { grows: 'sessions', chat: 'key' },
+  chatReads: { grows: 'sessions', chat: 'key' },
+  chatGroups: { grows: 'choices', chat: 'rows' },
+  chatOrder: { grows: 'sessions', chat: 'rows' },
+  pullOrder: { grows: 'content', chat: 'none' },
+  remoteIds: { grows: 'choices', chat: 'none' },
+  heldMessages: { grows: 'sessions', chat: 'key' },
+  chatWakes: { grows: 'sessions', chat: 'key' },
+  chatLinks: { grows: 'sessions', chat: 'key' },
+  boardSessions: { grows: 'sessions', chat: 'rows' },
+  prices: { grows: 'choices', chat: 'none' },
+  machineLabel: { grows: 'choices', chat: 'none' },
+  layouts: { grows: 'folders', chat: 'none' },
+  rightSidebar: { grows: 'folders', chat: 'none' },
+  workspaceLibrary: { grows: 'folders', chat: 'none' },
+  pullRequestWatch: { grows: 'folders', chat: 'none' },
+  worktrees: { grows: 'folders', shared: true, chat: 'none' },
+  worktreeSetup: { grows: 'folders', chat: 'none' },
+  extraChoices: { grows: 'folders', chat: 'none' },
+  fileReviews: { grows: 'content', chat: 'none' },
+  reviewCompletions: { grows: 'content', chat: 'none' },
+  markdownDrafts: { grows: 'content', chat: 'none' },
+  directAliases: { grows: 'sessions', chat: ORIGIN },
+  providerPolicy: { grows: 'folders', chat: 'none' },
+  providerSettings: { grows: 'folders', chat: 'none' },
+  workflowTriggers: { grows: 'folders', chat: 'none' },
+  workflowProposals: { grows: 'content', chat: 'none' },
+  autopilot: { grows: 'folders', shared: true, chat: 'none' },
+  autopilotRuns: { grows: 'content', shared: true, chat: RECORD },
+  autopilotRunCounts: { grows: 'content', shared: true, chat: 'none' },
+  autopilotDecisions: { grows: 'content', chat: RECORD },
+  autopilotQuestions: { grows: 'content', chat: RECORD },
+  inboxDeferrals: { grows: 'content', chat: 'none' },
+  inboxBackground: { grows: 'choices', chat: 'none' },
+  inboxView: { grows: 'folders', chat: 'none' },
+  inboxTemplates: { grows: 'choices', chat: 'none' },
+  inboxDrafts: { grows: 'content', chat: 'none' },
+  browserTabs: { grows: 'folders', chat: 'none' },
+  studio: { grows: 'sessions', chat: RECORD },
+  personaEvidence: { grows: 'content', chat: 'none' },
+  personaDrafts: { grows: 'content', chat: 'none' },
+  interviews: { grows: 'content', chat: 'none' },
+  researchPool: { grows: 'content', chat: 'none' },
+  studioHandoffs: { grows: 'sessions', chat: RECORD },
+  studioTool: { grows: 'sessions', chat: 'key' },
+  studioRules: { grows: 'folders', chat: 'none' },
+  interactionSettings: { grows: 'folders', chat: 'none' },
+  sessionServerFiles: { grows: 'sessions', chat: TERMINAL },
+  interactionSessions: { grows: 'sessions', chat: TERMINAL },
+  recentItems: { grows: 'folders', chat: 'none' },
+  interactions: {
+    grows: 'content',
+    compact: true,
+    chat: { by: 'die Frist der Seiten: Offenes geht sofort, Erledigtes nach 30 Tagen' }
+  },
+  interactionLinks: { grows: 'content', chat: 'none' },
+  interactionPins: { grows: 'choices', chat: 'none' },
+  interactionTemplates: { grows: 'content', chat: 'none' },
+  interactionComponents: { grows: 'content', chat: 'none' },
+  extensionTrust: { grows: 'folders', chat: 'none' },
+  extensionTools: { grows: 'sessions', chat: 'none' },
+  extensionDevelopment: { grows: 'choices', chat: 'none' },
+  prompts: { grows: 'choices', chat: 'none' },
+  cliCalls: { grows: 'choices', chat: 'none' },
+  accounts: { grows: 'choices', chat: 'none' },
+  sessionAccounts: { grows: 'sessions', chat: ORIGIN },
+  whiteboardsPersonal: { grows: 'choices', chat: 'none' },
+  whiteboardViews: { grows: 'folders', chat: 'none' }
+} as const satisfies Readonly<Record<keyof typeof APP_FILES, Store>>
+type Files = typeof FILES
+/** Die Bestände, für die `rule` gilt. */
+export type StoresWith<Rule extends ChatRule> = {
+  [Name in keyof Files]: Files[Name]['chat'] extends Rule ? Name : never
+}[keyof Files]
+
+/** Die Bestände mit einem Schlüssel je Chat. */
+export const STORES_BY_CHAT = (Object.keys(FILES) as (keyof Files)[]).filter(
+  (name): name is StoresWith<'key'> => FILES[name].chat === 'key'
+)
 
 /** Reihen von Dateien: Was nach dem Namen kommt, ist eine Kennung und steht nirgends im Protokoll. */
 const SERIES = {
-  'inbox-roles': { grows: 'choices' },
-  'inbox-access': { grows: 'choices' },
-  'inbox-setup': { grows: 'choices' },
-  'inbox-stop': { grows: 'choices' },
-  'inbox-history': { grows: 'content' },
-  'cost-book': { grows: 'sessions', compact: true },
-  'settings-before': { grows: 'nothing' },
-  'markdown-history': { grows: 'content' },
-  'extension-data': { grows: 'content' }
+  'inbox-roles': { grows: 'choices', chat: 'none' },
+  'inbox-access': { grows: 'choices', chat: 'none' },
+  'inbox-setup': { grows: 'choices', chat: 'none' },
+  'inbox-stop': { grows: 'choices', chat: 'none' },
+  'inbox-history': { grows: 'content', chat: 'none' },
+  'cost-book': {
+    grows: 'sessions',
+    compact: true,
+    chat: { stays: 'was die Umgebung kostete, gilt auch ohne ihre Chats' }
+  },
+  'settings-before': { grows: 'nothing', chat: 'none' },
+  'markdown-history': { grows: 'content', chat: 'none' },
+  'extension-data': { grows: 'content', chat: 'none' }
 } as const satisfies Readonly<Record<string, Store>>
 type Series = keyof typeof SERIES
 
@@ -162,7 +194,7 @@ const NAMED: Readonly<Record<string, NamedStore>> = Object.fromEntries(
   ])
 )
 const ROWS: readonly NamedStore[] = Object.entries(SERIES).map(([name, store]) => ({ ...store, name }))
-const UNKNOWN: NamedStore = { name: 'unknown', grows: 'content' }
+const UNKNOWN: NamedStore = { name: 'unknown', grows: 'content', chat: 'none' }
 
 /** Ab dieser Größe meldet der Adapter den Bestand. */
 export const expectedBytes = ({ grows }: Pick<Store, 'grows'>): number => EXPECTED_BYTES[grows]

@@ -30,9 +30,10 @@ export function nativeFolderWork<T extends FolderItem>(
     remove: (items: readonly T[]) => NativeReply<true>
   },
   changed: (root: AbsolutePath) => void,
-  forgotten: (id: SessionId, item: T) => void,
   /** Für den Umzug: die Kennungen der Ordner am neuen Ort und eine Session aus ihrem Eintrag. */
-  renewal: { list: NativeFolders['list']; restore: (entry: NativeEntry) => T }
+  renewal: { list: NativeFolders['list']; restore: (entry: NativeEntry) => T },
+  /** Ob darin Chats liegen können, die sich nicht lesen lassen. */
+  hasUnreadable: (inside: Inside) => boolean = () => false
 ) {
   function itemsIn(inside: Inside): [SessionId, T][] {
     const all = registry()
@@ -59,7 +60,7 @@ export function nativeFolderWork<T extends FolderItem>(
     runningIn: (inside: Inside): number => itemsIn(inside).filter(([, item]) => item.running()).length,
     /** Wie viele darin einen Entwurf halten; ein Register, das sich nicht lesen lässt, ist nie „keiner“. */
     draftsIn(inside: Inside): number | { reason: 'unreadable' } {
-      if ('reason' in registry()) return { reason: 'unreadable' }
+      if ('reason' in registry() || hasUnreadable(inside)) return { reason: 'unreadable' }
       return itemsIn(inside).filter(([, { entry }]) => isWritten(entry)).length
     },
     /** Schließt nur die freien; keine Arbeit hört auf. */
@@ -114,10 +115,7 @@ export function nativeFolderWork<T extends FolderItem>(
         for (const [id, item] of gone) all.value.set(id, item)
         return saved
       }
-      for (const [id, item] of gone) {
-        item.dispose()
-        forgotten(id, item)
-      }
+      for (const [, item] of gone) item.dispose()
       for (const root of new Set(gone.map(([, { entry }]) => entry.environment))) changed(root)
       return saved
     }

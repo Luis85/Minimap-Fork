@@ -13,6 +13,15 @@ export const chatNotices = (store: Pick<NativeHistory, 'notices' | 'adopt'>) => 
       .notices()
       .filter(({ environment }) => environment === undefined || environment === root)
       .map(({ name, reason }) => (name === undefined ? { reason } : { name, reason })),
+  /** Ob darin ein Chat liegen kann, der sich nicht lesen lässt; einer ohne bekannten Ordner kann überall liegen. */
+  mayHideIn: (inside: (folder: string) => boolean): boolean =>
+    store
+      .notices()
+      .some(
+        ({ reason, environment }) =>
+          (reason === 'corrupt' || reason === 'unsupported-version') &&
+          (environment === undefined || inside(environment))
+      ),
   /** Nur die Zahl je Art, ohne Namen: So viel darf jedes gekoppelte Gerät wissen. */
   count(): Count | undefined {
     const found: Count = {}

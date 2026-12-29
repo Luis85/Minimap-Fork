@@ -255,7 +255,7 @@ export function createInteractionStore(
     const document = readDocument(checked.value)
     if (document === 'newer') return refuse('unsupported-version')
     const at = now()
-    const rule = { lives: keeping.lives, retention }
+    const rule = { ...keeping, retention }
     return Object.keys(document.environments)
       .flatMap((key) => [...readEnvironment(document, key, at, keeping).records.values()])
       .filter(({ revisions, outbox }) => {

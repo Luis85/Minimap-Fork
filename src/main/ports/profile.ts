@@ -66,6 +66,8 @@ export interface Profile {
   lastStand: import('./last-stand').LastStand
   calls: CallFiles
   sessionRegister: Required<SessionFile>
+  /** Was daraus mit einem gelöschten Chat geht (remote-control/382). */
+  sessionRemains: readonly import('./session-remains').SessionRemains[]
   /** Die Konten der Anbieter (mehrere-konten/02). */
   accounts: StoredFile
   /** Welche Session aus `claude --bg` welche Datei mit dem Server `minimap` hat (agenten-zugriff/27). */
