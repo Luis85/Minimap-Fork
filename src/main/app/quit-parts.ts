@@ -54,28 +54,34 @@ export function appQuitFlow(app: Parameters<typeof quitFlow>[0], parts: AppQuitP
   const { quit, terminals, nativeSessions, contributions, sandboxes, dialog, registry, log } = parts
   return quitFlow(app, {
     async ask(decided) {
+      const transition = Symbol()
       const allowed = await parts.historyGuard.ask(
-        quit.mayQuit({
-          ...parts.stop,
-          openSessions: parts.sessions.openWindowSessions,
-          runningShells: () => runningShells(terminals),
-          runningNative: nativeSessions.runningCount,
-          runningWork: contributions.runningWork,
-          sandboxes,
-          decided,
-          dialog,
-          windows: registry,
-          log
-        })
+        quit.mayQuit(
+          {
+            ...parts.stop,
+            openSessions: parts.sessions.openWindowSessions,
+            runningShells: () => runningShells(terminals),
+            runningNative: nativeSessions.runningCount,
+            runningWork: contributions.runningWork,
+            sandboxes,
+            decided,
+            dialog,
+            windows: registry,
+            log
+          },
+          transition
+        )
       )
-      // Erst jetzt gilt „Löschen“: Auch der Verlauf konnte das Beenden noch abbrechen.
-      if (allowed) sandboxes.confirm()
-      return allowed
+      // Während der Verlaufsfrage kann ein Fenster seine Zustimmung noch zurücknehmen.
+      if (!allowed || !quit.stillAllowed(registry, transition)) return false
+      sandboxes.confirm()
+      return true
     },
     cancelled: sandboxes.withdraw,
     sessionEnds: sandboxes.sessionEnds,
     quiet: nothingToAsk({
       openEnvironments: parts.openEnvironments,
+      hasProtectedPage: quit.hasProtectedPage,
       terminals,
       contributions,
       nativeSessions,
@@ -83,7 +89,8 @@ export function appQuitFlow(app: Parameters<typeof quitFlow>[0], parts: AppQuitP
     }),
     steps: parts.steps,
     ...(parts.systemEnding && { systemEnding: parts.systemEnding }),
-    ...(parts.systemQuiet && { systemQuiet: parts.systemQuiet }),
+    // Hinter einer stillen Prüfung auf dem Mac kann schon der nächste Tastendruck liegen.
+    systemQuiet: () => (quit.hasProtectedPage() ? false : parts.systemQuiet?.()),
     ...(parts.withoutWindow && { withoutWindow: parts.withoutWindow }),
     ...(parts.takes && { takes: parts.takes }),
     log,

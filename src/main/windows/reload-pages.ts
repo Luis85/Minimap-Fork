@@ -73,6 +73,8 @@ export function createPageReload({ leave, dialog, scopeOf, registry }: ReloadPar
   return {
     /** Lädt gerade eine Seite dieses Ordners neu, deren alter Code noch laufen kann? Ohne `root`: irgendeine. */
     leaving: (root?: AbsolutePath): boolean => (root ? [...unloading.values()].includes(root) : unloading.size > 0),
+    /** Gilt auch für die Startseite ohne Ordner, bis die alte Seite ihren Bereich abgibt. */
+    leavingPage: (page: WindowConnection): boolean => unloading.has(page.id),
     /** Dieses eine Fenster. */
     one: (page: WindowConnection) =>
       reloadPages(

@@ -1,5 +1,10 @@
 /** Beenden im Kern ohne Fenster (agenten-zugriff/32, 33): ohne Rückfrage, und wer ein fremdes Beenden übernimmt. */
-import { expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import type { Leave } from '@src/main/windows'
+import { fakePage } from '@tests/fakes/connection'
+import { app as appContract } from '@src/shared/contract/app'
+import { serve } from './serve-core.testutil'
+import { host, parts, settle, started, useComposeFolder } from './compose-fakes'
 import { setup } from './quit-flow.testutil'
 
 const step = (log: string[]) => [{ name: 'Schritt', run: () => void log.push('Schritt') }]
@@ -110,4 +115,43 @@ it('sagt, solange die Rückfrage offen ist', async () => {
   expect(flow.isAsking()).toBe(true)
   answer(false)
   await vi.waitFor(() => expect(flow.isAsking()).toBe(false))
+})
+
+describe('Entwurf auf einer verborgenen Startseite im Kern ohne Fenster', () => {
+  useComposeFolder()
+
+  it('fragt beim Stoppen auch die geschützte Startseite im Tray nach Ungespeichertem', async () => {
+    const core = serve()
+    await settle()
+    const page = fakePage(7)
+    const { leave, scopeOf } = host.windowParts[0]!
+    const protection = leave as Leave
+    started.pages.push(page)
+    page.send.mockImplementation((channel, requestId) => {
+      if (channel === appContract.unsavedQuestion.channel) protection.answerUnsaved(Number(requestId), true, page)
+    })
+    protection.protect(page, scopeOf(page))
+    core.events.length = 0
+    core.on.signal('stop')
+    await settle()
+    expect(core.events).toEqual([{ event: 'busy', reason: 'unsaved-changes' }])
+    expect(core.spy.quit).not.toHaveBeenCalled()
+    core.app.dispose()
+  })
+
+  it('vertraut am Mac nicht der stillen Prüfung vor dem Öffnen des Dialogs im Tray', async () => {
+    const given = parts('darwin')
+    const core = serve(given)
+    await settle()
+    const page = fakePage(7)
+    const { leave, scopeOf } = host.windowParts[0]!
+    started.pages.push(page)
+    ;(leave as Leave).protect(page, scopeOf(page))
+    const event = { preventDefault: vi.fn() }
+    core.emit('before-quit', event)
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+    await vi.waitFor(() => expect(given.system.dialog.message).toHaveBeenCalledOnce())
+    expect(core.spy.quit).not.toHaveBeenCalled()
+    core.app.dispose()
+  })
 })
