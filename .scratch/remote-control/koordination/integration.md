@@ -34,6 +34,14 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 06:32 Uhr: #372 auf `4820cc7763` (mit 369, 374, 379): „CI grün“ fehlt noch.** Im ersten Versuch lief „Node 26, 1/2“ in die Zeitgrenze von 20 Minuten, für macOS gab es keinen Läufer; kein Test ist gescheitert. Beide laufen seit 06:32 Uhr neu (nicht von der Integration gestartet). Der Merge bleibt gesperrt, der Nachweis zur Performance fehlt weiter.
 
+**29.12.2026, 06:53 Uhr: #372 ist auf `4820cc7763` „CI grün“** (36 bestanden, auch macOS, im zweiten Versuch). Der Merge bleibt gesperrt, der Nachweis zur Performance fehlt.
+
+**An Projektleitung und Umsetzung, „Node 26, 1/2“ geklärt: Kein Test hängt, der Läufer war langsam.** Verglichen sind beide Abbrüche (`ecb54f3015`, `4820cc7763`) mit dem grünen zweiten Versuch:
+- Bis zur letzten Minute wurden laufend Testdateien fertig; größte Lücke im ganzen Lauf unter einer Minute, bei der Typprüfung.
+- Alles dauerte gleichmäßig länger, auch die reine Typprüfung: 245 und 247 s statt 176 s, also rund 40 %.
+- Teil 1 prüft als einziger die Typen und hat danach seine Hälfte der Tests. Auf einem langsamen Läufer reichen 20 Minuten dafür nicht.
+- **Vorschlag, ohne die Grenze anzuheben:** in `.github/workflows/checks.yml`, Job `node26`, `teil: [1, 2, 3]` statt `[1, 2]`; `--shard` rechnet über `strategy.job-total` selbst mit. Teil 1 bräuchte damit auf dem langsamen Läufer geschätzt 15 statt über 20 Minuten. Kostet einen Läufer mehr. Am besten mit dem nächsten Push; geprüft ist der Vorschlag nicht.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
