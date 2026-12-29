@@ -23,7 +23,7 @@ export function createFeedbackPublication(
 ) {
   function showsAttempt(row: FeedbackDraft) {
     const current = local.draft.value
-    if (current?.id !== row.id || local.receipt.value || !selection.available()) return false
+    if (current?.id !== row.id || !selection.available()) return false
     // Der gesicherte Versuch folgt der Zustimmung. Nach einem Lesefehler steht noch der Entwurf im Fenster.
     if (selection.unread()) return current.revision === row.revision
     return current.status.kind === 'unclear' && current.revision === row.revision + 1
