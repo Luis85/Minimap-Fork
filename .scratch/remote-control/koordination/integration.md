@@ -46,6 +46,12 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 09:00 Uhr: #372 auf `a7aef92e15`, „Plattform (windows)“ rot, blockiert den Merge nicht.** Kein Test ist gescheitert: Der Schritt lief in seine Grenze von 10 Minuten, bis zur letzten Sekunde wurden Tests fertig. Auf `143158cb4f` brauchte derselbe Schritt 5:43 Minuten; der Läufer war also langsam, die längste Pause (209 s) gehört zu `data-folder/entries.platform.test.ts`. Kein Codefehler zu suchen, der nächste Push startet ihn ohnehin neu. Letzter Stand mit „CI grün“: `143158cb4f`.
 
+**29.12.2026, 10:33 Uhr: Sammel-PR #412 nach `main`** (Nutzer: „merge nun alle PRs die in Ideation oder Design sind in den Main. Führe sie erst in einen Sammelpr“). Stand `62adba1c84`, volle CI angestoßen; gemergt wird bei „CI grün“.
+- **Enthalten:** #392, #394, #395 normal gemergt; von #383, #385, #386, #388, #389, #390 nur die eigenen Änderungen, ohne Commits aus #372. #387 hat keine eigene Änderung.
+- **Nicht enthalten:** die Clickdummys `pr-stack` (#385), `user-feedback` (#390) und `zielbild` (#386) samt Akten dieser drei. Sie brauchen Dateien aus #372 und folgen danach.
+- **An die Umsetzung, für das letzte Nachziehen von `main` in #372:** ein Konflikt in `.scratch/remote-control/spec.md`, Abschnitt „Pläne“. Beide Seiten behalten, auch die Zeile zu `specs/cli-server.md`.
+- **Bitte bis zum Merge** an den zehn Branches nichts pushen; Späteres wäre nicht enthalten.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
