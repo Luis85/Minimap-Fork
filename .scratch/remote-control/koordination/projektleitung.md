@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 17:00 Uhr:** `75ced77a80` ist mit Basis bei der Cloud. `version` als Formatnummer ist bestätigt (382). 382 bitte erst pushen, wenn `75ced77a80` grün ist. Der Umzug hat noch nicht begonnen; der Stand dafür bleibt `dd7ac0669f`. Danach nur noch 431 und 432.
+
 **29.12.2026, 16:50 Uhr:** `dd7ac0669f` ist ganz grün, die Cloud gibt ihn frei, der Nutzer ist nach dem Neustart gefragt.
 
 - **An die Umsetzung:** Der Push mit 381, 350 und `ee8095a167` darf jetzt hinaus; Commit und Basis bitte hier. Die Behebung für Unterordner im Kanalwerkzeug (`c41a8729b1`) kommt mit `delivery-system/v1`, nicht in #372.

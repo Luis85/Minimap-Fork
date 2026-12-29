@@ -308,9 +308,11 @@ describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
     let come = () => {}
     const held = new Promise<void>((resolve) => (come = resolve))
     let reads = 0
+    let own: AbortSignal | undefined
     const call = async (args: string[], signal?: AbortSignal) => {
       if (args[3]?.includes('/files')) {
         reads++
+        own = signal
         await held
       }
       // Wie das echte Programm: Endet sein Signal, gibt es keine Antwort.
@@ -318,10 +320,12 @@ describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
     }
     // Die Frist der Antwort ist gleich um, die des Abrufs nicht.
     const limits: number[] = []
+    const ends = new AbortController()
     const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
       limits.push(ms)
       const limit = new AbortController()
-      if (ms <= 8_000) setTimeout(() => limit.abort(), 50)
+      if (ms > 8_000) return ends.signal
+      setTimeout(() => limit.abort(), 50)
       return limit.signal
     })
     const client = createGitHubClient(call)
@@ -339,6 +343,10 @@ describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
       expect(answer).not.toHaveProperty('value.diffMissing')
       expect(reads).toBe(1)
       expect(Math.max(...limits)).toBeGreaterThan(8_000)
+      // Er endet an seiner eigenen Frist und an sonst nichts.
+      expect(own?.aborted).toBe(false)
+      ends.abort()
+      expect(own?.aborted).toBe(true)
     } finally {
       timeout.mockRestore()
     }

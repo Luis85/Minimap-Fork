@@ -60,6 +60,14 @@ export function rememberTranscripts(index: TranscriptIndex): RememberedTranscrip
     if (time !== undefined) times.set(id, time)
     return time
   }
+  function forgetAll(): void {
+    for (const memory of all) memory.clear()
+    times.clear()
+  }
+  function forgetSession(id: SessionId): void {
+    for (const memory of all) memory.forget(id)
+    times.delete(id)
+  }
   /** Ohne Verlauf bleibt nichts gemerkt: Wem eine neue Session gehört, steht oft erst nach der nächsten Liste fest. */
   const isKnown = (ids: readonly SessionId[]): boolean => ids.every((id) => modifiedAt(id) !== undefined)
   const read = <T>(memory: Remembered<T>, ids: readonly SessionId[], ask: () => Promise<T>): Promise<T> =>
@@ -78,13 +86,8 @@ export function rememberTranscripts(index: TranscriptIndex): RememberedTranscrip
     clearedFrom: (id) => read(cleared, [id], () => index.clearedFrom(id)),
     jobOf: (id) => read(jobs, [id], () => index.jobOf(id)),
     forget(change) {
-      if (!change || change.kind === 'ambiguous') {
-        for (const memory of all) memory.clear()
-        times.clear()
-        return
-      }
-      for (const memory of all) memory.forget(change.sessionId)
-      times.delete(change.sessionId)
+      if (!change || change.kind === 'ambiguous') forgetAll()
+      else forgetSession(change.sessionId)
     }
   }
 }

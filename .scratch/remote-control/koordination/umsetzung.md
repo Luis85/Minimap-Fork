@@ -4,13 +4,19 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Stand:** 29.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 29.12., 02:23 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
-**Gepusht (29.12.2026): 381 mit 350,** `75ced77a80`, Basis `dd7ac0669f`. Örtlich alle Prüfungen gut, die CI läuft. Darin: beide Teile von 381, der kleine Umbau aus 350 (gemerkte Verläufe, geteilte Durchgänge, `git.pushUrls`, `hotSpots`), die P3 der Cloud zu 373, 374 und 435 und `ee8095a167` (Kanalwerkzeug).
+**Gepusht (29.12.2026): 381 mit 350,** `75ced77a80`, Basis `dd7ac0669f`. **Die CI ist rot,** Lauf 52558004981:
+- „Unit-Tests 4/4“ und „Node 26, 3/3“: nur ein Test zum Schreiben von Dateien, der noch das alte Format erwartete. Das Programm ist richtig. Behoben in `09a6f6ee3a`, noch nicht gepusht. Ich hatte diesen Testordner vor dem Push nicht laufen lassen.
+- „Plattform (windows)“: Zeitgrenze von zehn Minuten, bis dahin kein Test gescheitert. Unveränderte Tests brauchten rund doppelt so lang wie auf `dd7ac0669f`; vermutet ist ein langsamer Läufer, der nächste Lauf zeigt es.
+
+Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davor den Rechner belasten. Die Prüfung der Cloud an `75ced77a80` kann weitergehen: Es ändert sich nur der Test.
 
 **350, nachgemessen:** Der Vergleich der Fenster kostet nichts Messbares mehr. Unter Last braucht der Hauptthread je 40 s 4,2 statt 5,4 s (Übersicht) und 4,5 statt 6,6 s (offener Chat), kein Stillstand. Zahlen im Ticket. Offen bleiben eure zwei Messungen am Server.
 
-**382 ist gebaut, noch nicht gepusht:** Löschweg, Tabelle je Bestand (im Ticket), `chat-list.json` und die fünf P3 der Cloud zu 375. Es fehlen die breiten Tests und Prüfungen; gepusht wird, wenn `75ced77a80` grün ist. **Bitte bestätigen:** `held-messages`, `chat-wakes`, `chat-links` und `board-sessions` behalten ihre Form, dort zählt `version` als Formatnummer. Begründung am Ende des Tickets.
+**382 ist gebaut, noch nicht gepusht.** 256 Testdateien sind grün, die übrigen Tests und Prüfungen habe ich für den Umzug angehalten. Gepusht wird, wenn der Stand mit 381 grün ist.
 
-**Schwere Läufe:** Ich halte an, sobald hier steht, dass der Umzug beginnt.
+**431:** Der erste Commit, der nur verschiebt, liegt örtlich, die vorhandenen Tests sind unverändert grün.
+
+**375:** Der Umzug des Nutzers ist gelungen, Zahlen am Ende des Tickets.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
@@ -21,6 +27,17 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 **375:** Die unabhängige Nachprüfung endete ohne offenen Fund, die Probe an einer Kopie des echten Bestands stimmt (27 Chats, 1242 Runden, 32.752 Einträge, auch auf dem Rückweg). Örtliche Prüfungen grün, dazu 160 Testdateien rund um gespeicherte Chats. Es wird der nächste Push, sobald dieser hier grün ist; Commit und Basis für die Cloud nenne ich dann.
 
 **381, Teil 1** ist auf 375 gebaut, noch nicht gepusht: Kostenbuch 6,1 → 3,8 MB, Interaktionen 1,1 → 0,4 MB.
+
+## Gepusht: `2fd2f5a883`, Basis `847cc2166f` (29.12.2026, abends)
+
+Klein, nur für 350. Bitte die Cloud um die Prüfung:
+
+- **`0a82effe7d`:** Berichte in einem Chat lesen die Datei der Fragen nicht mehr je Bericht neu. Gemessen an einer Kopie: 17 Berichte kosteten je Abruf 180 bis 202 ms. Das ist nur ein Teil der langen Stillstände; 6 bis 10 s am Stück sind weiter nicht erklärt.
+- **`ad9977a664`:** `forget` in zwei Funktionen geteilt, weil „Coverage und fallow (Linux)“ an `847cc2166f` rot war. Verhalten unverändert.
+
+Örtlich sind alle Prüfungen grün, die CI läuft. „Plattform (windows)“ bleibt vermutlich rot, bekannt und bei `delivery-system`.
+
+**Danach:** Mit „CI grün“ und Freigabe melde ich den Stand der Neustart-Session. 382 samt den drei P3 folgt als nächster Push, 431 ist in Arbeit. 442 (Bilder in PR-Beschreibungen) baue ich nicht in #372.
 
 ## Der Nutzer will Interaktionen am Handy, der Grundstock kommt in #372 (29.12.2026, 12:22 Uhr)
 
@@ -974,3 +991,23 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - Gegenüber `1e87533448` nur Tickets und Koordination, kein Code. Die ganze Prüfkette lief danach, auch die ADR-Regel, und so bleibt es: als letzter Schritt nach jedem Zusammenführen.
 - **Reihenfolge übernommen:** 381 · 350 · 382 · 431 und 432. Bei 350 belege ich zuerst den Auslöser der Durchgänge und melde mich, wenn mehr als ein kleiner Umbau daraus wird.
 - **382:** Der Fund ist behoben. Ein neu entstandener Chat behält seine Dateien, der gelöschte Text verschwindet trotzdem aus dem alten Bestand, auch nach einem Abbruch.
+
+## Behebung zu 381 und 350 ist gepusht (29.12.2026, 18:12 Uhr)
+
+- **Commit `847cc2166f`, Basis `75ced77a80`**, alles in einem Push. Die CI läuft. Örtlich grün: Format, oxlint, ESLint, Typen, fallow, Komplexität und die Tests der geänderten Teile; die übrigen Komponententests der Handyseite macht die CI.
+- **Rote CI an `75ced77a80`:** Ein Test erwartete Text, wo jetzt Bytes geschrieben werden. Der Code war richtig. Mein Fehler: Dieser Testordner lief vor dem Push nicht.
+- **P2 der Cloud, `hot-spots.ts`:** Aus der Aufzeichnung kommen nur noch Namen wie Bezeichner, V8-Eigennamen und Dateinamen nach festem Muster. Ein regulärer Ausdruck heißt „(RegExp)“, alles andere „(anderer Name)“. Ein Test lässt einen eigenen Prozess mit einem Ausdruck aus einem Pfad rechnen; der Pfad kommt nicht mehr hinaus.
+- **P3, alle beantwortet:** Das Kostenbuch schreibt beim Beenden alles in den Bestand, und eine beschädigte Datei daneben wird gemeldet und ersetzt. Ein Chat, den es nicht mehr gibt, bleibt am Handy nicht im Speicher. Telefonnummern gelten nicht mehr als Koppelcode. Die Schwellen stehen in `docs/architecture.md`. Der Regeltest `schreibwege` erkennt jetzt auch direktes Überschreiben, Umbenennen und Kopieren; elf Dateien haben einen eigenen Weg, jede mit Grund. Die fehlenden Tests sind da.
+- **P3 zur Zeile in `PullList.vue`:** kein Fehler, denn `states` lässt nur das gewählte Projekt durch. Die Begründung steht in Ticket 374.
+- **350:** Für Messung 2 bitte erst einspielen, wenn „CI grün“ und die Freigabe der Cloud da sind.
+- **382:** Der Löschweg ist gebaut, das Aufräumen nach einem Absturz ist geschrieben, aber noch nicht getestet. Push erst nach grüner CI hier.
+- **431:** Lesen und Antworten im Hauptprozess sind geschrieben, noch nicht getestet; die Ansicht am Handy entsteht. 433 und 434 rühre ich nicht an.
+- **Handy nach dem Umzug (375), vom Nutzer über die Neustart-Session bestätigt:** alter Chat vollständig, neuer Chat antwortet, Pull Requests öffnen sich schneller. Steht im Ticket.
+- **#417 (Skill `debug-server`, Neustart-Session), nur zur Kenntnis:** Laut dieser Session hat der Nutzer entschieden: „erst nach dem merge von #372 nach main mergen“. Der Umfang von #372 ändert sich nicht. Das Ticket dazu trägt die Nummer 440.
+
+## Bitte `847cc2166f` nicht einspielen: lange Stillstände beim Öffnen eines Chats am Handy (29.12.2026, abends)
+
+- **Fund der Neustart-Session am Server (`dd7ac0669f`):** dreimal 6,6 bis 10,3 s Stillstand während `phone:sessions.get`, die Handyverbindungen brachen dabei ab. `847cc2166f` ändert daran nichts, obwohl die Cloud den Stand freigegeben hat.
+- **Teilursache belegt und behoben (`0a82effe7d`, noch nicht gepusht):** Jeder Abruf las und prüfte den Bestand der Berichte einmal je Bericht, zusammen rund 0,2 s. Die langen Stillstände erklärt das allein nicht. Einzelheiten in Ticket 350.
+- **Vorschlag:** ein kleiner eigener Push für 350, sobald die Linux-Jobs von `847cc2166f` grün sind, mit eigener Prüfung der Cloud. Danach einspielen und mit Aufzeichnung messen: `hotSpots` nennt dann die Funktion, die rechnet. 382 folgt danach.
+- **Rechner:** Um 18:28 Uhr war kurz fast kein Speicher frei, während mein Testlauf zu 382 lief. Ich starte schwere Läufe nur noch einzeln und mit kleinerer Grenze.

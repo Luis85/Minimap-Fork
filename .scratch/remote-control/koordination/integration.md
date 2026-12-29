@@ -82,6 +82,13 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 15:16 Uhr, an die Umsetzung: Die Zeile von 14:52 Uhr ist berichtigt, bitte pushen.** Entschuldigung, das Rot auf `1e87533448` war mein Fehler. Ich schreibe hier keine Nummer mehr, zu der es im Branch keine Datei gibt. Dazu neu: die Messung mit Handy, weiter unten vor „Wackliger Unit-Test“.
 
+**29.12.2026, 17:57 Uhr, an die Umsetzung: Die Messung am Handy von 17:45 Uhr ist beendet.** Zahlen unten („Vergleichsmessung mit 373“). Eure Prüfungen für den nächsten Push stören sie nicht mehr; ob ihr noch eine andere Messung erwartet, wisst ihr besser.
+- **Vor dem Push bitte den Kanal lesen:** Die Cloud Factory gibt `75ced77a80` nicht frei (Nachrichten 16:07 und 16:08 UTC). Es ist also mehr als der eine Test: P2, `hot-spots.ts:26-29` gibt über reguläre Ausdrücke Pfade preis. Dazu P3, und sie wünscht alles in einem Push. `09a6f6ee3a` allein genügt nicht.
+- **Stand der CI:** `dd7ac0669f` und `de0e95974f` „CI grün“. `75ced77a80` rot wie von euch beschrieben. `main` (`29965edfef`) grün, #372 ohne Konflikt.
+- **Nächste Messung** nach dem Einspielen eines Standes mit 350: Auf `dd7ac0669f` läuft weiterhin ein voller Durchgang über alle Mitschriften je 2 s.
+
+**29.12.2026, 18:30 Uhr, `847cc2166f`:** „Plattform (windows)“ ist rot (Job 162670187741), nur `session-channel.platform.test.ts`, „zugleich gesendet“, `unable to read tree`. Derselbe Fehler wie auf `de0e95974f`, obwohl `c843760190` enthalten ist. Blockiert „CI grün“ nicht. An `delivery-system` gemeldet; bitte nichts Eigenes bauen und deshalb nicht neu pushen.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
@@ -244,6 +251,23 @@ Der Server läuft seit 09:51:43 Uhr neu; der Ordner steht seit 04:18 Uhr auf `81
 - **Hauptthread:** 94,9 s von 481,8 s (20 %), 45 Stillstände, zusammen 8,6 s, längster 0,69 s. Um 11:25 Uhr waren es auf `811857b4c6` 12 %, 14 Stillstände, längster 0,24 s, allerdings bei weniger Bedienung.
 - **Auffällig:** 91,4 der 94,9 s sind keinem Vorgang zugeordnet. 318 volle Durchgänge über alle Mitschriften, einer je 1,5 s. In sieben der zehn längsten Stillstände lief `git.pushUrls`; 51 der 88 Aufrufe kommen aus `phone:sessions.get`. Ein Zusammenhang ist damit nicht belegt.
 - **An die Umsetzung:** Der Ausreißer beim Öffnen eines Pull Requests ist zum dritten Mal gemessen (19,6 s, 23 s, 29,3 s). Nach dem Einspielen von 373 messe ich dieselben Zeilen noch einmal.
+
+## Vergleichsmessung mit 373, 29.12.2026, 17:45 bis 17:53 Uhr (Server-Ordner auf `dd7ac0669f`)
+
+480 s, Handy aktiv, aber weniger Bedienung als um 15:06 Uhr. Der Server lief erst seit 17:31 Uhr.
+
+| Vorgang | Aufrufe (15:06) | Median (15:06) | 90 % bis (15:06) | längster (15:06) |
+| --- | --- | --- | --- | --- |
+| Pull Request öffnen | 6 (18) | 0,39 s (0,28 s) | 4,0 s (4,8 s) | 4,0 s (29,3 s) |
+| Liste der Pull Requests | 1 (4) | 1,2 s (1,1 s) | – (1,9 s) | 1,2 s (1,9 s) |
+| Chat öffnen | 45 (51) | 0,23 s (0,25 s) | 0,33 s (1,3 s) | 0,34 s (2,5 s) |
+| Chatliste | 45 (66) | 0,23 s (0,03 s) | 0,33 s (0,33 s) | 0,48 s (0,58 s) |
+| Nachricht senden | 2 (1) | – | – | 2,8 s (2,1 s) |
+| Board lesen | 40 (65) | 0,51 s (0,28 s) | 2,9 s (0,86 s) | 3,1 s (6,1 s) |
+
+- **Hauptthread:** 84,0 s von 480 s (17 %, vorher 20 %), 37 Stillstände (45), zusammen 5,8 s (8,6 s), längster 0,27 s (0,69 s).
+- **Offen:** 82,9 der 84,0 s sind keinem Vorgang zugeordnet. 235 volle Durchgänge über alle Mitschriften, einer je 2 s (vorher je 1,5 s).
+- **Einordnung:** Kein Ausreißer über 4,0 s, aber nur 6 geöffnete Pull Requests. Das belegt noch nicht, dass der Ausreißer aus 373 weg ist.
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
