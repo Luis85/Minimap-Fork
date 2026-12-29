@@ -17,8 +17,9 @@ Plan: [Lokale Checks](../spec.md)
 
 ## Abnahmekriterien
 
-- [ ] Eine Messung mit 100, 1.000 und 5.000 Läufen nennt Größe und Dauer eines Prüfpunkts.
+- [x] Eine Messung mit 100, 1.000 und 5.000 Läufen nennt Größe und Dauer eines Prüfpunkts.
   - Prüfung: review · Messprotokoll · manual
+  - Beleg: Messprotokoll · Tabelle unter „Messung“
 - [ ] Dauer und Wartezeit sind getrennt; ein Halt zählt nicht als Laufzeit.
   - Prüfung: standard · Unit-Test · manual
 - [ ] Gruppe und enthaltene Checks haben je eigene Werte.
@@ -26,6 +27,19 @@ Plan: [Lokale Checks](../spec.md)
 - [ ] Die Werte überstehen das Entfernen alter Läufe, liegen nur auf diesem Rechner und enthalten weder Ausgaben noch Namen von Personen.
   - Prüfung: review · Unit-Test · manual
 
+## Messung
+
+2026-12-29, Linux, 7 GB RAM, echtes Journal in einem leeren Ordner. Jeder Lauf ist ein Check mit einem Skript und 4 KB Ausgabe, zwei Prüfpunkte je Lauf. Ohne hinterlegte Geheimnisse; mit ihnen dauert es länger.
+
+| Läufe | Datei   | Liste lesen | ein Prüfpunkt |
+| ----- | ------- | ----------- | ------------- |
+| 100   | 0,9 MB  | 14 ms       | 35 ms         |
+| 1.000 | 9,0 MB  | 105 ms      | 260 ms        |
+| 5.000 | 44,9 MB | 430 ms      | 1.220 ms      |
+
+Lesen und Schreiben halten so lange den ganzen Hauptprozess an. Vorschlag: je Projekt die letzten 200 beendeten Läufe behalten, dazu alle offenen, und zusammengehörende Läufe nur gemeinsam entfernen. Entscheidet der Nutzer.
+
 ## Comments
 
 - 2026-12-29 · Aus dem Wunsch des Nutzers geschnitten.
+- 2026-12-29 · Gemessen. Die Grenze gilt für alle Workflows und wartet auf die Entscheidung des Nutzers.
