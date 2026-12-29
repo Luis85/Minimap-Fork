@@ -135,5 +135,3 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
   }
   return { list, read, save, remove, transition, uniqueMatch, removedReceipts: () => removed }
 }
-
-export type FeedbackDrafts = ReturnType<typeof createFeedbackDrafts>

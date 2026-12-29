@@ -14,9 +14,7 @@ export type FeedbackFailure =
 export type FeedbackReply<T> = { value: T } | { reason: FeedbackFailure }
 
 /** Das Issue besteht auch dann, wenn GitHub nach einem späten Kontowechsel einen anderen Autor nennt. */
-export type FeedbackCreated =
-  | { value: FeedbackIssue; postedBy?: FeedbackAccount }
-  | { reason: FeedbackFailure | 'unclear' }
+type FeedbackCreated = { value: FeedbackIssue; postedBy?: FeedbackAccount } | { reason: FeedbackFailure | 'unclear' }
 
 export interface FeedbackGitHub {
   account(signal?: AbortSignal): Promise<FeedbackReply<FeedbackAccount>>

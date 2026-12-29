@@ -61,6 +61,13 @@ const installed: GhProgram = () => {
 
 const strictUtf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
 
+/** Auch eine Ablehnung gilt nur bei vollständig lesbarer Antwort. */
+function decodeFailure(error: unknown) {
+  if (!isRecord(error)) return
+  if (Buffer.isBuffer(error['stdout'])) error['stdout'] = strictUtf8.decode(error['stdout'])
+  if (Buffer.isBuffer(error['stderr'])) error['stderr'] = strictUtf8.decode(error['stderr'])
+}
+
 /**
  * Wirft wie `execFile`. Fehlt das gewählte Programm, gibt es keinen zweiten Suchweg.
  * Im strengen UTF-8-Modus führen ungültige Bytes zu einem Fehler.
@@ -96,10 +103,7 @@ export async function runGh(
     if (incomplete) return ''
     return typeof stdout === 'string' ? stdout : strictUtf8.decode(stdout)
   } catch (error) {
-    if (decoding === 'strict-utf8' && isRecord(error)) {
-      if (Buffer.isBuffer(error['stdout'])) error['stdout'] = strictUtf8.decode(error['stdout'])
-      if (Buffer.isBuffer(error['stderr'])) error['stderr'] = strictUtf8.decode(error['stderr'])
-    }
+    if (decoding === 'strict-utf8') decodeFailure(error)
     throw error
   }
 }
