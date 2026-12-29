@@ -1,14 +1,12 @@
 /** Einen unbrauchbaren Feedbackbestand erst auf Bestätigung lokal sichern und ersetzen. */
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import {
   type BigIntStats,
   closeSync,
-  fstatSync,
   fsyncSync,
   linkSync,
   lstatSync,
   openSync,
-  renameSync,
   unlinkSync,
   writeFileSync
 } from 'node:fs'
@@ -19,38 +17,13 @@ import type { StoredRead } from '../../ports/stored-content'
 import { platform } from '../platform'
 import { readFeedbackFile } from './feedback-file'
 import { feedbackFile } from './feedback-profile'
+import { writeJsonFile } from './json-file'
 
 function compare(path: string, expected: Buffer): 'changed' | 'unavailable' | undefined {
   const current = readFeedbackFile(path)
   if (current === 'missing') return 'changed'
   if (typeof current === 'string') return 'unavailable'
   return current.equals(expected) ? undefined : 'changed'
-}
-
-function stillOurs(path: string, created: BigIntStats) {
-  const entry = lstatSync(path, { bigint: true, throwIfNoEntry: false })
-  return entry?.isFile() && entry.nlink === 1n && entry.dev === created.dev && entry.ino === created.ino
-}
-
-// Das leere neue Profil enthält keine Entwürfe. Für die Sicherung gilt die gesonderte Prüfung in clearStaging.
-function discardEmpty(fd: number, path: string, bytes: Buffer) {
-  const part = readFeedbackFile(path, 'private')
-  if (!Buffer.isBuffer(part) || !part.equals(bytes.subarray(0, part.length))) return
-  if (stillOurs(path, fstatSync(fd, { bigint: true }))) unlinkSync(path)
-}
-
-function writePrivate(path: string, bytes: Buffer, kind: 'backup' | 'empty') {
-  const fd = openSync(path, 'wx', 0o600)
-  try {
-    writeFileSync(fd, bytes)
-    fsyncSync(fd)
-    return fstatSync(fd, { bigint: true })
-  } catch (error) {
-    if (kind === 'empty') discardEmpty(fd, path, bytes)
-    throw error
-  } finally {
-    closeSync(fd)
-  }
 }
 
 // Auch der Name der Sicherung muss vor dem Ersetzen feststehen. Windows öffnet Ordner dafür nicht.
@@ -92,7 +65,7 @@ function ensureBackup(recovery: Recovery) {
   const previous = readFeedbackFile(backup, { syncIfEqual: expected })
   if (previous !== 'missing') return Buffer.isBuffer(previous) && previous.equals(expected)
   try {
-    writePrivate(staging, expected, 'backup')
+    writeFileSync(staging, expected, { flag: 'wx', mode: 0o600, flush: true })
     if (!intact(staging, expected)) return false
     linkSync(staging, backup)
   } finally {
@@ -108,24 +81,20 @@ function intact(path: string, expected: Buffer) {
 
 function replace(recovery: Recovery, version: number): 'saved' | 'changed' | 'unavailable' {
   const { path, backup, expected } = recovery
-  const refusal = compare(path, expected)
+  let refusal = compare(path, expected)
   if (refusal) return refusal
   if (!ensureBackup(recovery)) return 'unavailable'
-  const temp = `${path}.${randomUUID()}.tmp`
-  const empty = Buffer.from(JSON.stringify({ version, drafts: [] }, null, 2))
-  const created = writePrivate(temp, empty, 'empty')
-  const ownTemp = () => stillOurs(temp, created) && intact(temp, empty)
-  let replaced = false
+  syncFolder(path)
+  // Das Schreiben des leeren Bestands dauert: Erst danach zeigt sich, ob Sicherung und Original noch die gelesenen sind.
+  const beforeReplace = () => {
+    refusal = intact(backup, expected) ? compare(path, expected) : 'unavailable'
+    if (refusal) throw new Error(refusal)
+  }
   try {
-    syncFolder(path)
-    if (!ownTemp() || !intact(backup, expected)) return 'unavailable'
-    const changed = compare(path, expected)
-    if (changed) return changed
-    renameSync(temp, path)
-    replaced = true
+    writeJsonFile(path, { version, drafts: [] }, { beforeReplace })
     return 'saved'
-  } finally {
-    if (!replaced && ownTemp()) unlinkSync(temp)
+  } catch {
+    return refusal ?? 'unavailable'
   }
 }
 
