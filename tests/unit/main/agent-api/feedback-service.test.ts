@@ -154,6 +154,29 @@ it.each(['gh-missing', 'signed-out', 'offline', 'rate-limit', 'account-changed']
   }
 )
 
+it('behält nach Ablehnung das Bearbeitungsdatum, sperrt alte Zustimmungen und erlaubt das Weiterschreiben', async () => {
+  const { service, github, read, consent, draft } = setup()
+  const pending = await consent(second)
+  const input = await consent()
+  github.create.mockResolvedValueOnce({ reason: 'signed-out' })
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(draft.updatedAt + 10_000)
+  try {
+    expect(await service.publish(first, input)).toEqual({ reason: 'signed-out' })
+    const restored = read()
+    expect(restored).toEqual({ ...draft, revision: restored.revision })
+    expect(restored.revision).toBeGreaterThan(draft.revision)
+    expect(await service.publish(second, pending)).toEqual({ reason: 'feedback-changed' })
+    expect(github.create).toHaveBeenCalledOnce()
+    const edit = { ...fields, title: 'Neuer Titel' }
+    expect(valueOf(service.drafts.save({ ref: refOf(restored), fields: edit }))).toMatchObject({
+      fields: edit,
+      updatedAt: draft.updatedAt + 10_000
+    })
+  } finally {
+    clock.mockRestore()
+  }
+})
+
 it('sendet bei einem Schreibfehler vor dem Versuch nichts und verbraucht die Zustimmung', async () => {
   const { service, store, draft, github, read, consent } = setup()
   const input = await consent()

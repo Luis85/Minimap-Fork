@@ -65,7 +65,9 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
       }
       const next = change(row)
       if ('reason' in next) return next
-      const value = { ...next.value, revision: row.revision + 1, updatedAt: Date.now() }
+      // Jeder Versandversuch entwertet ältere Zustimmungen. Das Bearbeitungsdatum
+      // gehört dagegen zum Text und bleibt auch bei einer Ablehnung erhalten.
+      const value = { ...next.value, revision: row.revision + 1 }
       rows[index] = value
       return { value }
     })
@@ -74,7 +76,9 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
   function save({ ref, fields }: FeedbackEdit): DraftReply {
     if (ref) {
       return revise(ref, (row) =>
-        row.status.kind === 'draft' ? { value: { ...row, fields } } : { reason: 'feedback-locked' }
+        row.status.kind === 'draft'
+          ? { value: { ...row, fields, updatedAt: Date.now() } }
+          : { reason: 'feedback-locked' }
       )
     }
     return write((rows) => {
