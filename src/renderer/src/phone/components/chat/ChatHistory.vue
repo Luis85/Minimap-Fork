@@ -141,7 +141,7 @@ const settled = computed(() => props.sending === undefined && !props.awaited)
       :disabled="loading"
       @click="$emit('earlier')"
     >
-      {{ t.earlier }}
+      {{ loading ? t.waits.earlier : t.earlier }}
     </UButton>
     <ViewEmpty v-if="empty" :icon="MessageCircle" :title="t.empty" />
     <template v-for="row in rows" :key="row.key">

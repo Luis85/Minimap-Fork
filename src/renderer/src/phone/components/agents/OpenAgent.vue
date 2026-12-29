@@ -108,7 +108,7 @@ const back = (): void => navigation.openAgents(place.id === undefined ? undefine
       <StaleNotice :stale="stale" @retry="load" />
     </template>
     <ScreenContent chat>
-      <LoadingState v-if="!draft" :failed="failed" @retry="load" />
+      <LoadingState v-if="!draft" :text="t.waits.details" form="fields" :failed="failed" @retry="load" />
       <div v-else class="grid gap-5 py-4">
         <AgentReviewCard v-if="loaded?.review && !changed" :review="loaded.review" />
         <AgentFields

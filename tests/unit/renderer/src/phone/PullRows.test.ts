@@ -153,7 +153,7 @@ it('zeigt im geöffneten denselben Status und dieselbe Stufe und den ganzen Tite
 it('gleicht im Kopf ab: zwei Knöpfe nur als Zeichen, während des Abgleichs gesperrt', async () => {
   computer.addPull({ id: 'a', title: 'CSV' })
   const page = await backlog()
-  expect(page.get('.master header [data-slot=sync]').text()).toBe('Abgeglichen vor 5 Min.')
+  expect(page.get('.master [data-slot=sync]').text()).toBe('Abgeglichen vor 5 Min.')
   for (const name of ['Abgleichen', 'Neue Idee']) expect(label(page, name).text()).toBe('')
   const sync = label(page, 'Abgleichen')
   let release = () => {}

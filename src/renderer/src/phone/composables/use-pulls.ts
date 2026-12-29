@@ -64,6 +64,8 @@ export function usePulls(wanted: () => boolean, seen: () => boolean = () => fals
   const read = () => answer.value?.list.rows
   /** Der letzte Versuch schlug fehl; eine ältere Liste bleibt stehen. */
   const failed = ref(false)
+  /** Der Rechner hat seit dem Öffnen oder der Rückkehr geantwortet; bis dahin steht der letzte Stand da. */
+  const fresh = ref(false)
   /** Eine Abfrage läuft, gleich wer sie wollte. */
   const loading = ref(false)
   /** Zählt die Antworten, mit denen die Liste anders aussieht. */
@@ -97,6 +99,7 @@ export function usePulls(wanted: () => boolean, seen: () => boolean = () => fals
     const { epics, features } = answer.value?.list ?? {}
     const list = { ...(epics && { epics }), ...(features && { features }), ...read }
     if (seen() && answer.value && looksOf(answer.value.list) !== looksOf(list)) arrived.value++
+    fresh.value = true
     answer.value = { list, at }
     storePulls(answer.value)
   }
@@ -139,16 +142,23 @@ export function usePulls(wanted: () => boolean, seen: () => boolean = () => fals
     syncing.value = false
   }
 
+  /** Jemand kommt zur Liste zurück: Sie ist um die Zeit seitdem gealtert und gilt, bis die neue da ist. */
+  function again(): void {
+    const at = Date.now()
+    if (answer.value) answer.value = { list: agedPulls(answer.value.list, at - answer.value.at), at }
+    fresh.value = false
+    void refresh()
+  }
   watch(
     active,
     (on) => {
-      if (on) void refresh()
+      if (on) again()
       else clearTimeout(next)
     },
     { immediate: true }
   )
   useReturn(() => {
-    if (active()) void refresh()
+    if (active()) again()
   })
   onScopeDispose(() => {
     disposed = true
@@ -161,6 +171,7 @@ export function usePulls(wanted: () => boolean, seen: () => boolean = () => fals
   /** Vergisst alles Gelesene; Filter und Sortierung gelten weiter. */
   function reset(): void {
     answer.value = undefined
+    fresh.value = false
     checked.clear()
     order.forget()
     ranking.forget()
@@ -187,6 +198,7 @@ export function usePulls(wanted: () => boolean, seen: () => boolean = () => fals
     choose,
     read,
     failed,
+    fresh,
     refresh,
     arrived,
     loading,

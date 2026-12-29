@@ -159,7 +159,7 @@ describe('Liste', () => {
     const page = await pairedPage()
     await click(page, 'Backlog')
     expect(page.get('[data-slot=sync-problems]').text()).toBe(word)
-    expect(page.get('[data-slot=sync]').text()).toMatch(/Abgeglichen vor 5 Min/)
+    expect(page.get('[data-slot=sync-age]').text()).toMatch(/Abgeglichen vor 5 Min/)
     expect(titles(page)).toEqual(['CSV-Export'])
   })
 
@@ -215,7 +215,7 @@ describe('Liste', () => {
     computer.pulls.projects.push({ name: 'minimap', ...state })
     const page = await pairedPage()
     await click(page, 'Backlog')
-    expect(page.get('fetchedMs' in state ? '[data-slot=sync]' : '[data-slot=sync-problems]').text()).toBe(words)
+    expect(page.get('fetchedMs' in state ? '[data-slot=sync-age]' : '[data-slot=sync-problems]').text()).toBe(words)
     expect(page.find('[aria-label="Abgleichen"]').exists()).toBe(true)
     expect(page.text()).toContain('Keine Arbeit')
   })
@@ -281,13 +281,13 @@ describe('Pull Request', () => {
   ] as const)('nennt bei „%s“ den Grund, zeigt Lokales und versucht es erneut', async (problem, word) => {
     csv({ problem })
     const page = await openPull()
-    expect(page.get('.view .notice').text()).toContain(word)
+    expect(page.get('[data-slot=part-state]').text()).toContain(word)
     expect(page.get('[role="tabpanel"]').text()).toContain('export/04 CSV schreiben')
     await click(page, 'Prüfungen')
     expect(page.get('[role="tabpanel"]').text()).toMatch(new RegExp('^' + word))
     csv()
-    await click(page, 'Erneut versuchen')
-    expect(page.find('.view .notice').exists()).toBe(false)
+    await click(page, 'Erneut')
+    expect(page.get('[data-slot=part-state]').text()).toBe('Aktualisiert')
     expect(page.get('[role="tabpanel"]').text()).toContain('Unit-Tests')
   })
 
@@ -300,7 +300,7 @@ describe('Pull Request', () => {
     await click(page, 'Diskussion')
     expect(page.get('[role="tabpanel"]').text()).toMatch(/^Nicht verfügbar/)
     csv()
-    await click(page, 'Erneut versuchen')
+    await click(page, 'Erneut')
     expect(page.find('[role="tabpanel"] [data-slot=comment-text]').exists()).toBe(true)
   })
 
@@ -308,7 +308,7 @@ describe('Pull Request', () => {
     csv()
     computer.pullViews.set('a', 'pending')
     const page = await openPull()
-    expect(page.get('[role="tabpanel"]').text()).toBe('Lädt …')
+    expect(page.get('[role="tabpanel"]').text()).toBe('Angaben kommen vom Rechner')
     const reads = () => computer.reads.filter((path) => path === '/pull/a').length
     await settle(3_000)
     expect(reads()).toBeGreaterThan(1)

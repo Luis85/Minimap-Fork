@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Ein Ticket oder ein anderes Dokument des Projekts zum Lesen. */
 import { usePhone } from '../../composables/use-phone'
+import { useRemoteText } from '../../composables/use-remote-text'
 import MessageText from '../chat/MessageText.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
@@ -17,6 +18,7 @@ defineProps<{
 defineEmits<{ back: []; retry: [] }>()
 const { navigation, sessions } = usePhone()
 const { rows } = sessions
+const t = useRemoteText()
 </script>
 
 <template>
@@ -28,7 +30,7 @@ const { rows } = sessions
       </ScreenTop>
     </template>
     <ScreenContent chat>
-      <LoadingState v-if="!read" :failed="failed" @retry="$emit('retry')" />
+      <LoadingState v-if="!read" :text="t.waits.document" form="text" :failed="failed" @retry="$emit('retry')" />
       <MessageText v-else :text="read.text" />
     </ScreenContent>
   </ScreenView>

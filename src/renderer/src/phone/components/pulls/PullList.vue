@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Das Backlog: die Pull Requests des gewählten Projekts als Baum, gefiltert als flache Liste (remote-control/317). Wie alt der Abgleich ist, steht im Kopf. */
+/** Das Backlog: die Pull Requests des gewählten Projekts als Baum, gefiltert als flache Liste (remote-control/317). */
 import { computed, shallowRef, watch } from 'vue'
 import { pullNeedsYou, type RemotePull } from '../../../../../shared/remote/pulls'
 import { useChosenProject } from '../../composables/use-chosen-project'
@@ -25,7 +25,7 @@ import PullMenu from './PullMenu.vue'
 import PullsNone from './PullsNone.vue'
 import PullsTop from './PullsTop.vue'
 import PullTree from './PullTree.vue'
-import SyncProblems from './SyncProblems.vue'
+import SyncLine from './SyncLine.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
@@ -145,12 +145,12 @@ const elsewhere = computed(
 <template>
   <ScreenView>
     <template #header>
-      <PullsTop :chosen="chosen" :elsewhere="elsewhere" :projects="states" :folded="folded" @fold="foldAll" />
+      <PullsTop :chosen="chosen" :elsewhere="elsewhere" :folded="folded" @fold="foldAll" />
       <PullFilters v-if="list?.projects.length" v-model:filter="filter" :rows="all" :waiting="needing" />
     </template>
     <ScreenContent :steady="list" :fresh="arrived">
       <template v-if="list">
-        <SyncProblems :projects="states" />
+        <SyncLine :projects="states" />
         <PullsNone v-if="empty" :why="empty" @clear="showAll" />
         <PastPulls v-else-if="done" />
         <FeatureTree v-else-if="byFeature" :features="features" :arrangeable="arrangeable && online" :note="note">
