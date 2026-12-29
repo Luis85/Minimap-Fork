@@ -24,7 +24,7 @@ const sendOf = ({ version, eventId, ...answer }: QuestionAnswer): FrameSend => {
 }
 
 export function agentQuestionsOf(
-  controller: Pick<StoredController, 'interactionsOf' | 'versions' | 'book' | 'submit' | 'viewOf'>,
+  controller: Pick<StoredController, 'interactionsOf' | 'versionTimes' | 'book' | 'submit' | 'viewOf'>,
   now: () => number
 ): Questions {
   const answers = createAnswers(controller, now)
@@ -48,7 +48,7 @@ export function agentQuestionsOf(
       title: typeof heading === 'string' ? heading : '',
       state: stateOf(interaction),
       blocking: mode === 'blocking',
-      askedAt: controller.versions(id).at(-1)?.savedAt ?? 0
+      askedAt: controller.versionTimes(interaction).at(-1)?.savedAt ?? 0
     }
   }
 
