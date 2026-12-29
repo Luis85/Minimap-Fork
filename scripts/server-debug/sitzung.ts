@@ -65,7 +65,7 @@ export function sessionOn({ logs, read, now, sleep, print }: Surroundings) {
       print(`LAUSCHT höchstens ${minutes} Minuten${isBlind ? `. ${MISSING['not-measurable']}` : ''}`)
       while (now() < until) {
         const said = [...entries().flatMap((entry) => watch.heard(entry) ?? []), ...seen()]
-        said.forEach(print)
+        for (const line of said) print(line)
         if (once && said.length) return
         await sleep(LOOK_MS)
       }

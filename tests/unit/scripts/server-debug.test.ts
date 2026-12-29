@@ -277,7 +277,8 @@ describe('Sitzung', () => {
         at += ms
         during(at - START, log)
       },
-      print: (text) => printed.push(text)
+      // Wie `console.log`: Weitere Argumente ständen mit in der Zeile.
+      print: (...texts: unknown[]) => printed.push(texts.join(' '))
     })
     return { ...made, printed }
   }
@@ -314,7 +315,7 @@ describe('Sitzung', () => {
   it('endet auf Wunsch mit dem ersten Ereignis', async () => {
     const { listen, printed } = session(() => ({ reason: 'not-running' }))
     await listen({ minutes: 60, once: true, stallMs: 1000 })
-    expect(printed).toHaveLength(2)
+    expect(printed).toEqual([expect.stringMatching(/^LAUSCHT/), expect.stringMatching(/^SERVER WEG [\d:]+$/)])
   })
 
   it('lauscht ohne Werte des Prozesses nur am Protokoll und sagt es', async () => {
