@@ -40,8 +40,9 @@ it('trennt Zeichen ohne eigenen sichtbaren Wortlaut mit einzeln lesbaren Codepun
 it('unterscheidet eine wortwörtlich geschriebene Markierung von einem sichtbaren Codepunkt', () => {
   const { wrapper } = mountWithApp(FeedbackVisibleText, { props: { text: '⟦U+200B⟧\u200B' } })
 
-  expect(wrapper.element.textContent).toBe('⟦U+200B⟧⟦U+200B⟧')
+  expect(wrapper.element.textContent).toBe('⟦⟦U+200B⟧⟦U+200B⟧')
   expect(wrapper.findAll('bdi')).toHaveLength(1)
+  expect(wrapper.get('bdi').text()).toBe('⟦U+200B⟧')
 })
 
 it('zeigt eine Folge gleicher unsichtbarer Zeichen an der Längengrenze mit genauer Anzahl', () => {
@@ -73,8 +74,17 @@ describe('mögliche GitHub-Erwähnungen', () => {
     (text) => expect(hasFeedbackMention(text)).toBe(true)
   )
 
+  it.each(['_@lea_', '__@lea__'])('erkennt Markdown-Erwähnung %s', (text) => {
+    expect(hasFeedbackMention(text)).toBe(true)
+  })
+
   it.each([
     'mail@example.org',
+    '_@example.org',
+    'wort_@lea_',
+    '__@lea_',
+    '_@lea__',
+    '_@name_weiter',
     'vor.name+tag@example.org',
     'name+@example.org',
     'mail@localhost',

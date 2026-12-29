@@ -65,6 +65,66 @@ it('prüft den Titel auf Erwähnungen, ohne die Kontoanzeige mitzuzählen', asyn
   expect(wrapper.text()).not.toContain(de.hiddenCharacters)
 })
 
+it('unterscheidet ausgeschriebene Marker von 257 unsichtbaren Zeichen im Dialog', async () => {
+  const { wrapper, api, click, select } = await openDialog(draft)
+  const title = 'Vor\u200bnach'
+  const invisible = 'a\u200B'.repeat(257)
+  const literal = 'a⟦U+200B⟧'.repeat(257)
+  let body = invisible
+  api.answer(contract.feedback.preview, () => ({
+    ok: true,
+    value: { ...preview, post: { ...preview.post, title, body } }
+  }))
+  api.answer(contract.clipboard.writeText, () => ({ ok: true }))
+  await select(draft)
+  await click(de.preview)
+
+  const first = wrapper.get('pre').element.textContent
+  expect(first).toBe(literal)
+  expect(wrapper.get('#feedback-post-info').text()).not.toContain('als ⟦⟦')
+  await click(de.copy)
+  expect(api.clipboard.writeText).toHaveBeenNthCalledWith(1, title + '\n\n' + invisible)
+  await click(de.edit)
+  body = literal
+  await click(de.preview)
+
+  expect(wrapper.get('pre').element.textContent).not.toBe(first)
+  expect(wrapper.get('pre').element.textContent).toBe('a⟦⟦U+200B⟧'.repeat(257))
+  expect(wrapper.get('#feedback-post-info').text()).toContain('als ⟦⟦')
+  expect(wrapper.get('#feedback-post-info').text()).toContain(de.copy)
+  await click(de.copy)
+  expect(api.clipboard.writeText).toHaveBeenNthCalledWith(2, title + '\n\n' + literal)
+})
+
+it('warnt im Dialog vor einer Markdown-Erwähnung mit Unterstrichen', async () => {
+  const { wrapper, api, click, select } = await openDialog(draft)
+  const post = { ...preview.post, title: 'Bitte __@lea__ fragen.', body: 'Nur Text' }
+  api.answer(contract.feedback.preview, () => ({ ok: true, value: { ...preview, post } }))
+  await select(draft)
+  await click(de.preview)
+
+  expect(wrapper.get('#feedback-post-info').text()).toContain(de.mentions)
+})
+
+it('fokussiert zuerst den öffentlichen Hinweis am Anfang der Vorschau', async () => {
+  const { wrapper } = await openPreview()
+  const notice = wrapper.get('#feedback-post-info > p')
+
+  expect(notice.text()).toBe(de.publicNote)
+  expect(notice.isVisible()).toBe(true)
+  expect(document.activeElement).toBe(notice.element)
+})
+
+it('fokussiert zuerst den Hinweis auf den unklaren Versand', async () => {
+  const { wrapper, select } = await openDialog(unclear)
+  await select(unclear)
+  const notice = wrapper.get('#feedback-post-info > p')
+
+  expect(notice.text()).toBe(de.unknown)
+  expect(notice.isVisible()).toBe(true)
+  expect(document.activeElement).toBe(notice.element)
+})
+
 type Dialog = Awaited<ReturnType<typeof openDialog>>
 
 async function openPreview(language: 'de' | 'en' = 'de') {
@@ -207,6 +267,7 @@ it('zeigt beide Konten am Issue-Link auch mit ungesichertem Beleg', async () => 
 
   expect(wrapper.get('[role="status"]').text()).toBe(de.published)
   expect(wrapper.text()).toContain(de.receipt)
+  expect(document.activeElement).toBe(wrapper.get('#feedback-post-info > p').element)
   expect(button(de.saveLink).element.disabled).toBe(false)
   expectDifferentAuthor(wrapper)
   expect(api.feedback.reconcile).not.toHaveBeenCalled()
