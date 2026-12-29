@@ -115,11 +115,15 @@ it('erlaubt nach einer Umbenennung nur die Suche bei unveränderter Konto-ID', a
   const renamed = { ...author, login: 'Neu' }
   const changed = { stdout: JSON.stringify(renamed) }
   const published = { ...saved, user: renamed, title: post.title, body: post.body }
-  const gh = client(current, changed, changed, { stdout: JSON.stringify([published]) }, emptyPage)
+  const page = { stdout: JSON.stringify([published]) }
+  const gh = client(current, changed, changed, page, emptyPage, page, emptyPage)
   expect(await gh.account()).toEqual({ value: author })
   expect(await gh.create(post)).toEqual({ reason: 'account-changed' })
   expect(await gh.find(post)).toEqual({ value: { number: saved.number, url } })
-  expect(calls()).toEqual([...Array(3).fill({ args: getUser, input: null, isolated: true }), readPage(1), readPage(2)])
+  expect(calls()).toEqual([
+    ...Array(3).fill({ args: getUser, input: null, isolated: true }),
+    ...[1, 2, 1, 2].map(readPage)
+  ])
 })
 
 function invalidUtf8(value: unknown) {
@@ -145,9 +149,10 @@ it('lässt den Versand bei ungültigem UTF-8 trotz Issue-Link offen', async () =
 it('erkennt einen gültig kodierten U+FFFD im Issue-Text', async () => {
   const replacementPost = { ...post, body: post.body + '�' }
   const published = { ...saved, user: author, title: post.title, body: replacementPost.body }
-  const gh = client(current, { stdout: JSON.stringify([published]) }, emptyPage)
+  const page = { stdout: JSON.stringify([published]) }
+  const gh = client(current, page, emptyPage, page, emptyPage)
   expect(await gh.find(replacementPost)).toEqual({ value: { number: saved.number, url } })
-  expect(calls()).toEqual([{ args: getUser, input: null, isolated: true }, readPage(1), readPage(2)])
+  expect(calls()).toEqual([{ args: getUser, input: null, isolated: true }, ...[1, 2, 1, 2].map(readPage)])
 })
 
 it('ohne Testprogramm oder nach Abbruch startet nichts', async () => {
@@ -215,6 +220,16 @@ it.each<[object, string]>([
 ])('prüft den API-Fehler unter Exit 1 gegen stdout (Fall %#)', async (answer, reason) => {
   const gh = client(current, { code: 1, stderr: 'gh: Forbidden (HTTP 403)', ...answer })
   expect(await gh.create(post)).toEqual({ reason })
+  expect(calls()).toHaveLength(2)
+})
+
+it('nennt die bestätigte Anfragegrenze auch ohne Dokumentationslink', async () => {
+  const gh = client(current, {
+    code: 1,
+    stderr: 'gh: Too many requests (HTTP 429)',
+    stdout: JSON.stringify({ message: 'Too many requests', status: '429' })
+  })
+  expect(await gh.create(post)).toEqual({ reason: 'rate-limit' })
   expect(calls()).toHaveLength(2)
 })
 
