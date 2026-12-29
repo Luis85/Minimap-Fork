@@ -58,7 +58,7 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
   }
 
   /** Ein einziger Treffer auf GitHub kann im Profil zu mehreren Versuchen passen. */
-  function uniqueMatch(ref: FeedbackRef, number: number): Reply<boolean> {
+  function uniqueMatch(ref: FeedbackRef, number: number, confirmed = false): Reply<boolean> {
     const data = store.read()
     if ('reason' in data) return failure(data.reason)
     const rows = data.value?.drafts ?? []
@@ -66,12 +66,13 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
     if (!current) return { reason: 'feedback-missing' }
     if (current.revision !== ref.revision) return { reason: 'feedback-changed' }
     if (current.status.kind !== 'unclear') return { reason: 'feedback-locked' }
-    if (data.value?.ambiguous?.includes(ref.id)) return { value: false }
+    // Der Mensch darf zwei mögliche Versuche unterscheiden, aber denselben Beleg nie zweimal zuordnen.
+    if (!confirmed && data.value?.ambiguous?.includes(ref.id)) return { value: false }
     const { post } = current.status
     for (const { id, status } of rows) {
       if (id === ref.id) continue
       if (status.kind === 'published' && status.issue.number === number) return { value: false }
-      if (samePendingText(status, post)) return { value: false }
+      if (!confirmed && samePendingText(status, post)) return { value: false }
     }
     return { value: true }
   }

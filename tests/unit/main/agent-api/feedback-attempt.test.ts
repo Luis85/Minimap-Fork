@@ -38,11 +38,11 @@ it.each([-60_000, 0, tenMinutes - 1000, tenMinutes])(
     const clock = vi.spyOn(Date, 'now').mockReturnValue(attemptedAt + 86_400_000)
     try {
       github.find.mockResolvedValueOnce({ value: null, checkedAt: attemptedAt + elapsed })
-      expect(await next.reconcile(attempt)).toEqual({ reason: 'feedback-wait' })
+      expect(await next.reconcile(first, attempt)).toEqual({ reason: 'feedback-wait' })
       expect(read()).toEqual(attempt)
       expect(await next.preview(first, read())).toEqual({ reason: 'feedback-locked' })
       github.find.mockResolvedValueOnce({ value: issue })
-      expect(valueOf(await next.reconcile(attempt)).draft.status).toEqual({ kind: 'published', post, issue })
+      expect(valueOf(await next.reconcile(first, attempt)).draft.status).toEqual({ kind: 'published', post, issue })
       expect(github.create).toHaveBeenCalledOnce()
     } finally {
       clock.mockRestore()
@@ -53,7 +53,7 @@ it.each([-60_000, 0, tenMinutes - 1000, tenMinutes])(
 it('gibt eine neue Vorschau erst nach der Wartezeit und erneuter Suche frei', async () => {
   const { github, attempt, next } = await interrupted()
   github.find.mockResolvedValueOnce({ value: null, checkedAt: attemptedAt + tenMinutes + 1000 })
-  const ready = valueOf(await next.reconcile(attempt)).draft
+  const ready = valueOf(await next.reconcile(first, attempt)).draft
   expect(ready.status).toEqual({ kind: 'draft' })
   expect(ready.fields).toEqual(attempt.fields)
   const { token } = valueOf(await next.preview(first, ready))
@@ -66,7 +66,7 @@ it('zeigt den Link zum geänderten Issue, ohne Entwurf oder Zustimmung wieder fr
   const { github, next, attempt, read } = await interrupted()
   const candidates = [{ ...issue, own: true }]
   github.find.mockResolvedValueOnce({ reason: 'ambiguous', candidates, checkedAt: attemptedAt })
-  expect(await next.reconcile(attempt)).toEqual({
+  expect(await next.reconcile(first, attempt)).toEqual({
     value: { draft: attempt, review: { token: expect.any(String), candidates, canRelease: false, timeUnknown: false } }
   })
   expect(read()).toEqual(attempt)
@@ -79,7 +79,7 @@ it('bietet bei einem älteren offenen Versuch ohne Uhrzeit keine automatische Zu
   const older = { ...draft, status: { kind: 'unclear' as const, post } }
   expect(store.change(() => ({ drafts: [older] }))).toBe('saved')
   const next = start()
-  expect(await next.reconcile(older)).toEqual({
+  expect(await next.reconcile(first, older)).toEqual({
     value: { draft: older, review: { token: expect.any(String), candidates: [], canRelease: true, timeUnknown: true } }
   })
   expect(next.drafts.read(older.id)).toEqual({ value: older })

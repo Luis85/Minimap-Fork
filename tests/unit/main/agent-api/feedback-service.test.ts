@@ -3,7 +3,7 @@ import * as v from 'valibot'
 import { expect, it, vi } from 'vitest'
 import { feedbackId, refOf } from '@src/shared/feedback'
 import { deferred } from '@tests/support/deferred'
-import { first, second, setup } from './feedback-service.testutil'
+import { attemptedAt, checkedAt, reviewOf, first, second, setup } from './feedback-service.testutil'
 import { author, fields, issue, post, valueOf } from './feedback.testutil'
 
 const postedBy = { id: 12, login: 'other' }
@@ -22,7 +22,7 @@ it('sendet genau den angezeigten Text mit dem bestätigten Konto, auch wenn der 
   expect(reply).not.toHaveProperty('unsaved')
   expect(start().drafts.read(ref.id)).toEqual({ value: reply.draft })
   expect(await service.preview(first, reply.draft)).toEqual({ reason: 'feedback-locked' })
-  expect(await service.reconcile(reply.draft)).toEqual({ reason: 'feedback-locked' })
+  expect(await service.reconcile(first, reply.draft)).toEqual({ reason: 'feedback-locked' })
 })
 
 it('erlaubt weder Nutzung noch Entzug der Zustimmung durch ein anderes Fenster', async () => {
@@ -97,7 +97,7 @@ it('sichert den offenen Versuch vor dem Aufruf und sperrt Doppelklick, zweites F
   const b = await consent(second)
   const waiting = deferred<{ value: typeof issue }>()
   github.create.mockImplementationOnce(() => {
-    expect(valueOf(start().drafts.read(a.id)).status).toEqual({ kind: 'unclear', post })
+    expect(valueOf(start().drafts.read(a.id)).status).toEqual({ kind: 'unclear', post, attemptedAt })
     return waiting.promise
   })
   const sending = service.publish(first, a)
@@ -105,7 +105,7 @@ it('sichert den offenen Versuch vor dem Aufruf und sperrt Doppelklick, zweites F
   expect(await service.publish(first, a)).toEqual({ reason: 'expired' })
   expect(await service.publish(second, b)).toEqual({ reason: 'feedback-busy' })
   expect(service.drafts.remove(attempt)).toEqual({ reason: 'feedback-busy' })
-  expect(await service.reconcile(attempt)).toEqual({ reason: 'feedback-busy' })
+  expect(await service.reconcile(first, attempt)).toEqual({ reason: 'feedback-busy' })
   expect(github.find).not.toHaveBeenCalled()
   waiting.resolve({ value: issue })
   const done = valueOf(await sending).draft
@@ -169,7 +169,7 @@ it('liefert bei einem Schreibfehler nach dem Erfolg den Beleg zusätzlich zum da
   })
   const result = await service.publish(first, input)
   const draft = valueOf(start().drafts.read(input.id))
-  expect(draft.status).toEqual({ kind: 'unclear', post })
+  expect(draft.status).toEqual({ kind: 'unclear', post, attemptedAt })
   expect(result).toEqual({ value: { draft, unsaved: { issue, postedBy } } })
 })
 
@@ -180,16 +180,16 @@ it('nimmt nach einem Ausfall nur die Suche auf ausdrückliche Anfrage wieder auf
   expect(await service.publish(first, input)).toEqual({ reason: 'unclear' })
   const next = start()
   const attempt = valueOf(next.drafts.read(input.id))
-  expect(attempt.status).toEqual({ kind: 'unclear', post })
+  expect(attempt.status).toEqual({ kind: 'unclear', post, attemptedAt })
   expect(await next.preview(first, attempt)).toEqual({ reason: 'feedback-locked' })
   expect(await next.publish(first, input)).toEqual({ reason: 'expired' })
   expect(github.find).not.toHaveBeenCalled()
   const search = deferred<{ value: typeof issue }>()
   github.find.mockReturnValueOnce(search.promise)
-  const pending = next.reconcile(attempt)
-  expect(github.find).toHaveBeenCalledWith(post, undefined)
+  const pending = next.reconcile(first, attempt)
+  expect(github.find).toHaveBeenCalledWith(post, attemptedAt, undefined)
   expect(next.drafts.remove(attempt)).toEqual({ reason: 'feedback-busy' })
-  expect(await next.reconcile(attempt)).toEqual({ reason: 'feedback-busy' })
+  expect(await next.reconcile(first, attempt)).toEqual({ reason: 'feedback-busy' })
   search.resolve({ value: issue })
   const done = valueOf(await pending).draft
   expect(done.status).toEqual({ kind: 'published', issue, post })
@@ -205,10 +205,10 @@ it('gibt erst nach vollständiger Negativsuche und erneuter Zustimmung einen zwe
   expect(await service.publish(first, old)).toEqual({ reason: 'unclear' })
   const attempt = read()
   github.find.mockResolvedValueOnce({ reason: 'ambiguous' }).mockRejectedValueOnce(new Error('privat'))
-  expect(await service.reconcile(attempt)).toEqual({ reason: 'ambiguous' })
-  expect(await service.reconcile(attempt)).toEqual({ reason: 'unavailable' })
+  expect(await service.reconcile(first, attempt)).toEqual({ reason: 'ambiguous' })
+  expect(await service.reconcile(first, attempt)).toEqual({ reason: 'unavailable' })
   expect(read()).toEqual(attempt)
-  const ready = valueOf(await service.reconcile(attempt)).draft
+  const ready = valueOf(await service.reconcile(first, attempt)).draft
   expect(ready.status).toEqual({ kind: 'draft' })
   expect(await service.publish(first, { ...refOf(ready), token: old.token })).toEqual({ reason: 'expired' })
   expect(github.create).toHaveBeenCalledTimes(1)
@@ -230,11 +230,11 @@ it('behält nach abgebrochenem Versand und abgebrochener Negativsuche den offene
   expect(github.create).toHaveBeenCalledWith(post, send.signal)
   const attempt = read()
   const search = new AbortController()
-  const finding = service.reconcile(attempt, search.signal)
+  const finding = service.reconcile(first, attempt, search.signal)
   search.abort()
   expect(await finding).toEqual({ reason: 'unclear' })
-  expect(github.find).toHaveBeenCalledWith(post, search.signal)
-  expect(read().status).toEqual({ kind: 'unclear', post })
+  expect(github.find).toHaveBeenCalledWith(post, attemptedAt, search.signal)
+  expect(read().status).toEqual({ kind: 'unclear', post, attemptedAt })
   expect(service.drafts.remove(attempt)).toEqual({ value: true })
 })
 
@@ -257,9 +257,9 @@ it('bewahrt bei fehlgeschlagenem Sichern auch einen erst bei der Suche gefundene
   github.create.mockResolvedValueOnce({ reason: 'unclear' })
   await service.publish(first, await consent())
   const draft = read()
-  github.find.mockResolvedValueOnce({ value: issue })
+  github.find.mockResolvedValueOnce({ value: issue, checkedAt })
   vi.spyOn(store, 'change').mockReturnValueOnce('unavailable')
-  expect(await service.reconcile(draft)).toEqual({ value: { draft, unsaved: { issue } } })
+  expect(await service.reconcile(first, draft)).toEqual({ value: { draft, unsaved: { issue } } })
   expect(read()).toEqual(draft)
   expect(github.create).toHaveBeenCalledTimes(1)
 })
@@ -294,7 +294,7 @@ it.each(['Versand', 'Suchtreffer'])(
       })
     }
     const sent = await service.publish(first, input)
-    const result = valueOf(source === 'Versand' ? sent : await service.reconcile(read()))
+    const result = valueOf(source === 'Versand' ? sent : await service.reconcile(first, read()))
     const attempt = read()
     expect(result).toEqual({ draft: attempt, unsaved: receipt })
     result.draft.revision++
@@ -303,12 +303,12 @@ it.each(['Versand', 'Suchtreffer'])(
     service.forget(first)
 
     change.mockReturnValueOnce('unavailable')
-    const retry = valueOf(await service.reconcile(attempt))
+    const retry = valueOf(await service.reconcile(first, attempt))
     expect(github.find).toHaveBeenCalledTimes(source === 'Versand' ? 0 : 1)
     expect(retry).toEqual({ draft: attempt, unsaved: receipt })
     if (retry.unsaved) retry.unsaved.issue.url = 'falsch'
     expect(await service.preview(second, attempt)).toEqual({ reason: 'feedback-locked' })
-    const done = valueOf(await service.reconcile(attempt))
+    const done = valueOf(await service.reconcile(first, attempt))
     expect(done).not.toHaveProperty('unsaved')
     expect(done.draft.status).toEqual({ kind: 'published', post, ...receipt })
     expect(start().drafts.read(attempt.id)).toEqual({ value: done.draft })
@@ -351,7 +351,7 @@ it.each(['vor', 'während'])(
     const attempt = valueOf(service.drafts.read(b.id))
     const waiting = deferred<{ value: typeof issue }>()
     github.find.mockReturnValueOnce(waiting.promise)
-    const pending = service.reconcile(attempt)
+    const pending = service.reconcile(first, attempt)
     expect(github.find).toHaveBeenCalledOnce()
     const a = previous ?? (await send())
     expect(service.drafts.remove(a)).toEqual({ value: true })
@@ -371,11 +371,11 @@ it('prüft vor der Zuordnung den aktuellen Profilbestand und behält bei einem L
     vi.spyOn(store, 'read').mockReturnValueOnce({ reason: 'unavailable' })
     return { value: issue }
   })
-  expect(await service.reconcile(attempt)).toEqual({ reason: 'feedback-storage' })
+  expect(await service.reconcile(first, attempt)).toEqual({ reason: 'feedback-storage' })
   expect(read()).toEqual(attempt)
   valueOf(service.drafts.save({ fields }))
-  github.find.mockResolvedValueOnce({ value: issue })
-  const done = valueOf(await service.reconcile(attempt))
+  github.find.mockResolvedValueOnce({ value: issue, checkedAt })
+  const done = valueOf(await service.reconcile(first, attempt))
   expect(done.draft.status).toEqual({ kind: 'published', issue, post })
   expect(github.find).toHaveBeenCalledTimes(2)
 })
@@ -388,8 +388,8 @@ it('ordnet einen bereits belegten Link nach Neustart keinem zweiten Entwurf mit 
   expect(await service.publish(second, await consent(second, other))).toEqual({ reason: 'unclear' })
   const again = start()
   const attempt = valueOf(again.drafts.read(other.id))
-  github.find.mockResolvedValueOnce({ value: issue })
-  expect(await again.reconcile(attempt)).toEqual({ reason: 'ambiguous' })
+  github.find.mockResolvedValueOnce({ value: issue, checkedAt })
+  expect(await again.reconcile(first, attempt)).toEqual({ value: { draft: attempt, review: reviewOf() } })
   expect(read()).toEqual(published)
   expect(again.drafts.read(other.id)).toEqual({ value: attempt })
   expect(github.create).toHaveBeenCalledTimes(2)
@@ -404,11 +404,11 @@ it('lässt bei zwei offenen Versuchen und einem einzigen Treffer beide Zuordnung
   const again = start()
   const a = read()
   const b = valueOf(again.drafts.read(other.id))
-  const waiting = deferred<{ value: typeof issue }>()
+  const waiting = deferred<{ value: typeof issue; checkedAt: number }>()
   github.find.mockReturnValue(waiting.promise)
-  const both = Promise.all([again.reconcile(a), again.reconcile(b)])
-  waiting.resolve({ value: issue })
-  expect(await both).toEqual([{ reason: 'ambiguous' }, { reason: 'ambiguous' }])
+  const both = Promise.all([again.reconcile(first, a), again.reconcile(second, b)])
+  waiting.resolve({ value: issue, checkedAt })
+  expect(await both).toEqual([{ value: { draft: a, review: reviewOf() } }, { value: { draft: b, review: reviewOf() } }])
   expect(read()).toEqual(a)
   expect(again.drafts.read(other.id)).toEqual({ value: b })
   expect(github.create).toHaveBeenCalledTimes(2)
@@ -426,9 +426,9 @@ it('schützt den noch ungesicherten Link auch vor der Zuordnung zu einem anderen
   github.create.mockResolvedValueOnce({ reason: 'unclear' })
   await service.publish(second, await consent(second, other))
   const attempt = valueOf(service.drafts.read(other.id))
-  github.find.mockResolvedValueOnce({ value: issue })
-  expect(await service.reconcile(attempt)).toEqual({ reason: 'ambiguous' })
-  expect(valueOf(await service.reconcile(read())).draft.status).toEqual({ kind: 'published', issue, post })
+  github.find.mockResolvedValueOnce({ value: issue, checkedAt })
+  expect(await service.reconcile(first, attempt)).toEqual({ value: { draft: attempt, review: reviewOf() } })
+  expect(valueOf(await service.reconcile(first, read())).draft.status).toEqual({ kind: 'published', issue, post })
   expect(service.drafts.read(other.id)).toEqual({ value: attempt })
 })
 
@@ -442,7 +442,7 @@ it('verhindert eine Freigabe durch den leeren Suchbefund eines anderen Fensters 
   const { unsaved } = valueOf(await service.publish(first, input))
   expect(unsaved).toEqual({ issue })
   service.forget(first)
-  const { draft } = valueOf(await service.reconcile(read()))
+  const { draft } = valueOf(await service.reconcile(first, read()))
   expect(draft.status.kind).toBe('published')
   expect(await service.preview(second, draft)).toEqual({ reason: 'feedback-locked' })
   expect(github.find).not.toHaveBeenCalled()

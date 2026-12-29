@@ -16,7 +16,9 @@ export type FeedbackReply<T> = { value: T } | { reason: FeedbackFailure }
 type Candidates = { reason: 'ambiguous'; candidates: FeedbackCandidate[] }
 export type FeedbackSearch = FeedbackReply<FeedbackIssue | null> | Candidates
 /** Der Zeitpunkt vor Beginn der Suche belegt frühestens den Ablauf der Wartezeit. */
-export type FeedbackChecked = FeedbackReply<FeedbackIssue> | ((Candidates | { value: null }) & { checkedAt?: number })
+export type FeedbackChecked =
+  | { reason: FeedbackFailure }
+  | ((Candidates | { value: FeedbackIssue | null }) & { checkedAt?: number })
 
 /** Das Issue besteht auch dann, wenn GitHub nach einem späten Kontowechsel einen anderen Autor nennt. */
 type FeedbackCreated = { value: FeedbackIssue; postedBy?: FeedbackAccount } | { reason: FeedbackFailure | 'unclear' }
