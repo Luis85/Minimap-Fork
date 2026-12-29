@@ -26,22 +26,26 @@ const ABORTED = -3
 
 export function watchPageHealth(
   page: WatchedPage,
-  ask: (trouble: PageTrouble) => Promise<TroubleAnswer>,
+  ask: (trouble: PageTrouble, signal?: AbortSignal) => Promise<TroubleAnswer>,
   close: () => void,
   log: HealthLog
 ): void {
   /** Höchstens eine Rückfrage je Seite: Eine hängende Seite meldet sich sonst wieder, während die Frage offen ist. */
   let asking = false
-  let incident: { trouble: PageTrouble } | undefined
+  let incident: { trouble: PageTrouble; controller?: AbortController } | undefined
 
   function offerReload(trouble: PageTrouble): void {
     // Ein weiterer Hänger nach der Erholung braucht eine eigene Antwort, auch wenn
     // der erste Dialog noch offen ist. Ein Absturz hat Vorrang vor einem Hänger.
-    if (!incident || (incident.trouble === 'unresponsive' && trouble !== 'unresponsive')) incident = { trouble }
+    if (!incident || (incident.trouble === 'unresponsive' && trouble !== 'unresponsive')) {
+      const previous = incident
+      incident = trouble === 'unresponsive' ? { trouble, controller: new AbortController() } : { trouble }
+      previous?.controller?.abort()
+    }
     if (asking) return
     const question = incident
     asking = true
-    void ask(question.trouble)
+    void ask(question.trouble, question.controller?.signal)
       .then(
         (answer) => {
           if (incident !== question || page.isClosed()) return
@@ -73,7 +77,11 @@ export function watchPageHealth(
     offerReload('unresponsive')
   })
   page.on('responsive', () => {
-    if (incident?.trouble === 'unresponsive') incident = undefined
+    if (incident?.trouble === 'unresponsive') {
+      const recovered = incident
+      incident = undefined
+      recovered.controller?.abort()
+    }
     log.info('Oberfläche reagiert wieder', {})
   })
 }

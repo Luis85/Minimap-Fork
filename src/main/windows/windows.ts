@@ -196,10 +196,10 @@ export function createWindows(
     // Nach einem Absturz, beim Hängen und wenn das Laden scheitert nicht leer stehen bleiben (A15, security/07).
     watchPageHealth(
       window.page,
-      (trouble) => {
+      (trouble, signal) => {
         // Eine Rückfrage zu einem verborgenen Fenster soll man sehen.
         if (!window.isVisible()) window.bringToFront()
-        return askAboutPage(window.page, trouble)
+        return askAboutPage(window.page, trouble, signal)
       },
       () => closeHides.closeForReal(window),
       log
@@ -208,7 +208,11 @@ export function createWindows(
   }
 
   /** Die Rückfrage über dem Fenster: neu laden, oder schließen bzw. bei einer hängenden Seite warten. */
-  async function askAboutPage(page: WindowConnection, trouble: PageTrouble): Promise<TroubleAnswer> {
+  async function askAboutPage(
+    page: WindowConnection,
+    trouble: PageTrouble,
+    signal?: AbortSignal
+  ): Promise<TroubleAnswer> {
     const text = messages().dialogs
     const { message, detail, reload, other, otherAnswer } =
       trouble === 'crashed'
@@ -222,6 +226,7 @@ export function createWindows(
               otherAnswer: 'close' as const
             }
     const answer = await dialog.message(page, {
+      ...(signal && { signal }),
       kind: 'error',
       message,
       detail,

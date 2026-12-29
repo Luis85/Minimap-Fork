@@ -178,3 +178,16 @@ it('erlaubt mit der Zusage zum normalen Beenden keinen später angefragten Neust
   expect(ask).toHaveBeenCalledOnce()
   expect(port.install).toHaveBeenCalledExactlyOnceWith(false, expect.any(Function))
 })
+
+it('behält bei erneuter Rückfrage die Abmeldung bis zum endgültigen Beschluss bei', async () => {
+  const { port, service, flow, ask, app } = setup()
+  await service.check()
+  const first = pending<boolean>()
+  ask.mockReturnValueOnce(first.promise).mockResolvedValueOnce(true)
+  app.passes('query-session-end')
+  flow.request()
+  first.resolve(false)
+  await vi.waitFor(() => expect(app.quitted()).toBe(true))
+  expect(ask).toHaveBeenCalledTimes(2)
+  expect(port.install).not.toHaveBeenCalled()
+})
