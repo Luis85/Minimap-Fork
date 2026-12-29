@@ -17,7 +17,7 @@ const hasInbox = ({ inbox }: RemoteChat) => inbox.available()
 function changes(
   response: ServerResponse,
   id: string,
-  { devices, token, finish, chat, allowed, version, served }: RequestScope
+  { devices, token, finish, chat, allowed, version }: RequestScope
 ) {
   if (id && !v.is(v.pipe(v.string(), v.uuid()), id)) return finish(400)
   response.setHeader(remoteHeaders.page, version)
@@ -29,10 +29,9 @@ function changes(
   response.setHeader(remoteHeaders.start, String(start))
   const pulls = hasPulls(chat)
   response.setHeader(remoteHeaders.pulls, String(pulls))
-  const inbox = !served && hasInbox(chat)
+  const inbox = hasInbox(chat)
   response.setHeader(remoteHeaders.inbox, String(inbox))
-  response.setHeader(remoteHeaders.served, String(!!served))
-  const same = () => hasPulls(chat) === pulls && (served || hasInbox(chat) === inbox)
+  const same = () => hasPulls(chat) === pulls && hasInbox(chat) === inbox
   const unchanged = () => devices.controls(token) === control && devices.starts(token) === start && same()
   return stream(response, chat, id, { allowed: () => allowed() && unchanged(), onChange: devices.onChange })
 }

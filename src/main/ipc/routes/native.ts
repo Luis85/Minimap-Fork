@@ -5,6 +5,7 @@ import { isClaudeInstance } from '../../../shared/accounts/instance'
 import { remoteShares } from '../../remote-control'
 import { forgetMessages, offerToAgents, serveShare, shareSources, type RemoteSources } from '../../device-sessions'
 import type { DeviceAdminOf } from './paired-devices'
+import type { DeviceAdmin } from '../../remote-control'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { LaunchTransfer } from './handoff-terminal'
 import { createHandoffs, verifyPreview } from '../../sessions'
@@ -42,7 +43,11 @@ export function routeNative(
   jobs?: NativeAutomations,
   preview?: ChatPreview,
   extensions?: NativeExtensions,
-  remote?: RemoteSources & { operations?: AgentOperationParts; admin: DeviceAdminOf },
+  remote?: RemoteSources & {
+    operations?: AgentOperationParts
+    admin: DeviceAdminOf
+    terminalAdmin?: DeviceAdmin | undefined
+  },
   glance?: WindowGlance,
   // Die Prompttexte aus dem einen Dienst, für die Zusammenfassung der Mail (cli-aufrufe/22).
   promptText?: PromptTextOf,
@@ -55,8 +60,10 @@ export function routeNative(
   const sharing = remote && shareSources(sessions, remote, gate)
   const shares = remoteShares(sharing)
   const forgetting = remote && forgetMessages(sessions, remote)
-  offerToAgents(sessions, remote, gate)
-  if (remote?.serving) remote.serving.offer(serveShare(remote.serving, sessions, remote, gate))
+  offerToAgents(sessions, remote, (root) => sharing?.wakesOf(root), gate)
+  remote?.serveShare?.(
+    serveShare({ shares, sessions, sources: remote, admin: remote.terminalAdmin, allowances: sharing?.allowances })
+  )
   if (remote?.autoStart) void shares.launch()
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()

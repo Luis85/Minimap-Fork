@@ -55,7 +55,12 @@ import { chatWakes, type Wakes } from './wakes'
 import type { BesideGate } from './ways'
 
 /** Eine laufende Freigabe: ohne Token sieht und tut sie nichts; `known` liest vorab, welche Sessions es gibt. */
-export type SharedChat = RemoteChat & Disposable & { wakes: Wakes; known(): Promise<unknown> }
+export type SharedChat = RemoteChat &
+  Disposable & {
+    /** Das Wecken, solange die Freigabe läuft und dieses Projekt offen ist. */
+    wakesOf(root: string): Wakes | undefined
+    known(): Promise<unknown>
+  }
 
 export function directory(
   sessions: NativeSessions,
@@ -180,7 +185,7 @@ export function directory(
   const wakes = chatWakes({
     store: sources.wakes,
     sources,
-    ...{ current, isOpen: remote.isOpen, wakers: sources.wakers },
+    current,
     find(session) {
       for (const { path } of remote.openProjects()) {
         const found = sessions.find(path, session as SessionId)
@@ -246,7 +251,6 @@ export function directory(
         goesOn: stays,
         held: () => pullSessions.isHeld(target),
         order: order && { ...order, valid: () => current() && order.valid(), ...(stopped && { stopped }) },
-        served: !!sources.served,
         pathsAllowed: async () =>
           (await remote.allowed(target)) &&
           found.value.entry.environment === environment.path &&
@@ -400,7 +404,7 @@ export function directory(
   })
   return {
     ...chats,
-    wakes,
+    wakesOf: (root) => (current() && remote.isOpen(root) ? wakes : undefined),
     known: list,
     dispose() {
       projectsChanged.dispose()

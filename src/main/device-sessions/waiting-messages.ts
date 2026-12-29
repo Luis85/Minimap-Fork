@@ -51,8 +51,6 @@ interface Message {
   start: StartWaiting
   /** Das Gerät, das sie schickte. */
   device?: string | undefined
-  /** Das Gerät, dem sie gehört; ohne gehört sie allen (die App mit Fenster). */
-  sender: string | undefined
   /** Sie geht nicht mehr ab, weil ihr Gerät oder die Freigabe weg ist (E234, E336). */
   expired?: (() => void) | undefined
 }
@@ -90,10 +88,6 @@ interface Queue {
   retry: ReturnType<typeof setTimeout> | undefined
   listening: Disposable
 }
-
-/** Ohne `sender` fragt niemand nach dem Gerät. */
-const belongs = (message: Message | undefined, sender: string | undefined): boolean =>
-  sender === undefined || message?.sender === sender
 
 const MOST = 10
 /** So oft und in diesem Abstand geht eine Nachricht noch einmal los, wenn der Chat seinen Lauf noch abschließt. */
@@ -347,9 +341,9 @@ export function waitingMessages(
       changed()
       return { value: true }
     },
-    withdraw(item: NativeItem, id: string, sender?: string): RemoteReceipt {
+    withdraw(item: NativeItem, id: string): RemoteReceipt {
       const queue = queues.get(item)
-      const at = queue?.messages.findIndex((message) => message.id === id && belongs(message, sender)) ?? -1
+      const at = queue?.messages.findIndex((message) => message.id === id) ?? -1
       if (!queue || at < 0 || (queue.sending && at === 0)) return { reason: 'changed' }
       const { request } = queue.messages[at]!
       const answered = at === 0 && (queue.unclear || queue.paused === 'missing' || retries(queue))
@@ -374,10 +368,10 @@ export function waitingMessages(
         }
         drop(item, queue)
       }),
-    /** Setzt pausierte fort, wenn die erste diesem Gerät gehört; die übrigen gehen danach der Reihe nach. */
-    goOn(item: NativeItem, sender?: string): RemoteReceipt {
+    /** Setzt pausierte fort; sie gehen danach der Reihe nach. */
+    goOn(item: NativeItem): RemoteReceipt {
       const queue = queues.get(item)
-      if (!queue?.paused || queue.sending || !belongs(queue.messages[0], sender)) return { reason: 'changed' }
+      if (!queue?.paused || queue.sending) return { reason: 'changed' }
       resume(item, queue)
       changed()
       return { value: true }

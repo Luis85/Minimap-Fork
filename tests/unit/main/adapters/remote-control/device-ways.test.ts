@@ -1,7 +1,7 @@
-/** Was ein Handy am Server darf (remote-control/146): jeder gesperrte Weg endet vor dem Dienst, auch mit allen Rechten. */
+/** Die Wege des Handys am lokalen Server: Jeder erreicht seinen Dienst, für App und `minimap serve --remote` gleich (369). */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import table from '@fixtures/remote-control/ways.json'
-import { imagePath, remoteHeaders, remoteItems } from '@src/shared/remote'
+import { findPath, imagePath, remoteItems } from '@src/shared/remote'
 import type { RemoteChat } from '@src/main/ports/remote-control'
 import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 import { pairedDevice } from './paired-device'
@@ -12,13 +12,17 @@ const tails: Record<string, string> = {
   [remoteItems.history]: id + '/5',
   [remoteItems.agent]: id + '/reviewer',
   [remoteItems.pageTicket]: id + '/shop/12',
-  [remoteItems.linked]: id + '/ticket/a'
+  [remoteItems.linked]: id + '/ticket/a',
+  [remoteItems.image]: imagePath(id, request, 0).slice(remoteItems.image.length),
+  [remoteItems.find]: findPath({ session: id }, 'a').slice(remoteItems.find.length)
 }
 /** Gültige Aufträge, damit nicht schon die Form sie abweist. */
 const bodies: Record<string, object> = {
   'approve-session': { requestId: 'r', actionId: 'a', runId: 'l' },
   daily: {},
   events: { change: 'allow' },
+  'allow-all': { on: true },
+  withdraw: { message: crypto.randomUUID() },
   unlink: { link: { kind: 'ticket', id: 'a/1' } },
   rename: { name: 'Neu' },
   // Ohne den gezeigten Stand.
@@ -55,30 +59,29 @@ function recorded() {
   return { chat, calls }
 }
 
-describe('Wege am Server', () => {
+describe('Wege des Handys', () => {
   const cleanups: (() => unknown)[] = []
   const { chat, calls } = recorded()
   let device: Awaited<ReturnType<typeof pairedDevice>>
   beforeAll(async () => {
-    device = await pairedDevice(chat, cleanups, { control: true, start: true }, undefined, true)
+    device = await pairedDevice(chat, cleanups, { control: true, start: true })
   })
   afterAll(async () => {
     for (const cleanup of cleanups.reverse()) await cleanup()
   })
 
-  const refused = table.ways.filter((entry) => 'refused' in entry && !('shortPath' in entry))
-
-  it.each(refused.map(({ way }) => way))('%s ist gesperrt, bevor ein Dienst etwas davon erfährt', async (way) => {
+  /** Was die übrigen Aufträge verlangen, prüfen ihre eigenen Tests. */
+  const plain = table.ways.filter(({ way, beside }) => beside && !/^POST \/(?!action)/.test(way))
+  it.each(plain.map(({ way }) => way))('%s kommt beim Dienst an', async (way) => {
     const [method = '', path = '', decision] = way.split(' ')
     calls.splice(0)
-    const order = decision ? { id, sequence: 1, decision, ...bodies[decision] } : { request, project: id }
-    const { status, data } = await device.call(
+    const order = decision && { id, sequence: 1, decision, ...bodies[decision] }
+    const { status } = await device.call(
       path.endsWith('/') ? path + (tails[path] ?? id) : path,
-      method === 'POST' ? order : undefined
+      method === 'POST' && order ? order : undefined
     )
-    expect(status).toBe(404)
-    expect(data).toBe('{"reason":"not-served"}')
-    expect(calls).toEqual([])
+    expect(status, 'die Form der Anfrage').not.toBe(400)
+    expect(calls).not.toEqual([])
   })
 
   it('lässt Lesen, gesendete Bilder, Schreiben und die eigene wartende Nachricht durch', async () => {
@@ -101,7 +104,7 @@ describe('Wege am Server', () => {
       }
       return fakeRemoteChat({ send: received, act: received })
     }
-    const first = await pairedDevice(fakeRemoteChat({ withToken }), cleanups, undefined, undefined, true)
+    const first = await pairedDevice(fakeRemoteChat({ withToken }), cleanups, undefined)
     const other = await first.another()
     await first.call('/prompt', { id, prompt: 'Hallo', sequence: 1, request })
     expect(from).toEqual([first.token])
@@ -128,9 +131,7 @@ describe('Wege am Server', () => {
     const parts = await pairedDevice(
       { ...own, starts: { ...own.starts, start: start as never, offer: async () => offer } },
       cleanups,
-      { start: true },
-      undefined,
-      true
+      { start: true }
     )
     const order = { request: crypto.randomUUID(), project: id, provider: 'fake', model: 'm', effort: null }
     const begin = async (profile: string) =>
@@ -143,26 +144,13 @@ describe('Wege am Server', () => {
     expect((await parts.call('/offer/' + id)).data).toContain('allow-all')
   })
 
-  it.each([true, false])('bietet „Alles erlauben“ und „Für diesen Chat erlauben“ an (Server: %s)', async (served) => {
+  it('bietet „Alles erlauben“ und „Für diesen Chat erlauben“ an', async () => {
     const request = { kind: 'command' as const, subject: 'ls', requestId: 'r', actionId: 'a', runId: 'l' }
     const view = { status: 'needs-you', writable: true, allowsAll: false, sequence: 1 }
     const read = async () => ({ ...view, requests: [{ ...request, canApprove: true, forSession: true }] }) as never
-    const parts = await pairedDevice(
-      { ...fakeRemoteChat(), read },
-      cleanups,
-      { control: true, start: true },
-      undefined,
-      served
-    )
+    const parts = await pairedDevice({ ...fakeRemoteChat(), read }, cleanups, { control: true, start: true })
     const shown = JSON.parse((await parts.call('/chat/' + id)).data)
     expect(shown.requests[0]).toMatchObject({ ...request, canApprove: true })
     expect([shown.allowsAll, shown.requests[0].forSession]).toEqual([false, true])
-  })
-
-  it('nennt dem Handy keine Inbox', async () => {
-    const { headers } = await device.follow()
-    expect(headers[remoteHeaders.inbox.toLowerCase()]).toBe('false')
-    expect(headers[remoteHeaders.served.toLowerCase()]).toBe('true')
-    expect(headers[remoteHeaders.pulls.toLowerCase()]).toBe('true')
   })
 })

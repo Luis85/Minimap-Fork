@@ -46,7 +46,7 @@ export type RemoteDetails = v.InferOutput<typeof remoteDetails>
  */
 const withdrawal = v.picklist(['removal-unsaved', 'right-unsaved'])
 /** Ein Chat, in dem noch eine Erlaubnis gilt, die ihr Gerät nicht mehr geben dürfte; ohne `device` ist es entfernt. */
-const remoteLeft = v.strictObject({
+export const remoteLeft = v.strictObject({
   session: v.string(),
   title: v.string(),
   project: v.string(),
@@ -81,8 +81,13 @@ const remoteLaunch = v.picklist([
 ])
 export type RemoteLaunch = v.InferOutput<typeof remoteLaunch>
 export const remoteLaunching = { launch: v.optional(remoteLaunch) }
+/** Weshalb die Freigabe läuft: in der App eingeschaltet, oder ein `minimap serve --remote` ist offen (remote-control/369). */
+export const remoteReason = v.picklist(['app', 'terminal'])
+export type RemoteReason = v.InferOutput<typeof remoteReason>
 export const remoteInfo = v.strictObject({
   ...remoteStock,
+  /** Jeder Grund, aus dem sie läuft. */
+  by: v.array(remoteReason),
   url: v.string(),
   code: v.string(),
   remembered: v.boolean(),

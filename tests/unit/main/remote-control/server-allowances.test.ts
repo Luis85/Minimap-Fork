@@ -8,11 +8,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import { serveRemote } from '@src/main/adapters/remote-control'
-import { nodeCertificateFile } from '@src/main/adapters/app-data/certificate-file'
-import { nodeDeviceFile } from '@src/main/adapters/app-data/device-file'
-import { fileGrantJournal } from '@src/main/adapters/grant-journal'
-import { createStateSource } from '@src/main/page/state-source'
-import { createServedPairing, serveShare } from '@src/main/device-sessions'
+import { serveShare, shareSources } from '@src/main/device-sessions'
+import { localOwner } from '@src/main/ports/connection'
+import type { RemoteControl } from '@src/main/ports/remote-control'
+import { remoteShares } from '@src/main/remote-control'
 import { phoneNames } from '@src/main/device-sessions/phone-ids'
 import { absolutePath } from '@src/shared/brands'
 import type { RemoteAction } from '@src/shared/remote'
@@ -39,14 +38,6 @@ async function served({ rights, before }: { rights: Right[]; before?: 'allow-all
   await mkdir(join(at, 'assets'))
   await writeFile(join(at, 'index.html'), '<html></html>')
   await writeFile(join(at, 'assets', 'a.js'), '')
-  const pairing = createServedPairing(
-    {
-      devices: nodeDeviceFile(join(at, 'devices.json'), join(at, 'alt.json')),
-      journal: fileGrantJournal(join(at, 'grants')),
-      certificate: nodeCertificateFile(join(at, 'certificate.json'))
-    },
-    { platform: 'posix', now: Date.now, changes: createStateSource(), log: { warn: vi.fn(), error: vi.fn() } }
-  )
   const provider = fakeNativeProvider('wait')
   provider.capabilities = async () => ({ value: startable })
   const answer = vi.spyOn(provider, 'answer').mockResolvedValue({ value: true })
@@ -60,7 +51,7 @@ async function served({ rights, before }: { rights: Right[]; before?: 'allow-all
     await held
     return claim(...asked)
   }
-  const { sessions, sources } = nativeComputer({ provider, folders, served: pairing })
+  const { sessions, sources, stock, windows } = nativeComputer({ provider, folders })
 
   const opened = await sessions.open(root, undefined, provider.id)
   if ('reason' in opened) throw Error(opened.reason)
@@ -71,21 +62,20 @@ async function served({ rights, before }: { rights: Right[]; before?: 'allow-all
   item.entry.branch = { from: [] }
   if (before) expect(item.allowAll(true)).toEqual({ value: true })
 
-  const share = await serveShare(
-    {
-      ...pairing,
-      offer() {},
-      host: (chat, devices, certificate, log, invites) =>
-        serveRemote({ chat, devices, certificate, log, invites }, () => Buffer.from(''), 'linux', {
-          ...{ pageRoot: at, folder: join(at, 'geraete'), addresses: ['127.0.0.1'], port: 0, served: true }
-        })
-    },
-    sessions,
-    sources
-  )({ projects: [root], pair: true })
+  // Wie am Server: Das Projekt ist offen, hat aber kein Fenster.
+  windows.splice(0)
+  sources.openEnvironments = () => [root]
+  sources.ownerOf = () => localOwner(() => true)
+  await stock.devices.start()
+  const host: RemoteControl = (chat, devices, certificate, log, invites) =>
+    serveRemote({ chat, devices, certificate, log, invites }, () => Buffer.from(''), 'linux', {
+      ...{ pageRoot: at, folder: join(at, 'geraete'), addresses: ['127.0.0.1'], port: 0 }
+    })
+  const shares = remoteShares(shareSources(sessions, Object.assign(sources, { host })))
+  cleanups.push(shares.dispose)
+  const share = await serveShare({ shares, sessions, sources, admin: stock.admin })({ pair: true })
   if ('reason' in share) throw Error(share.reason)
-  cleanups.push(share.dispose)
-  const { url, code } = share.state()!
+  const { url, code } = share.state().open!
 
   function call(path: string, bearer: string, body?: object) {
     const text = body && JSON.stringify(body)
@@ -105,7 +95,7 @@ async function served({ rights, before }: { rights: Right[]; before?: 'allow-all
     })
   }
   const token = (await call('/pair', code!)).data
-  const { id: device } = share.state()!.devices[0]!
+  const { id: device } = share.state().devices[0]!
   const set = (right: Right, on: boolean) => share.order({ do: on ? 'allow' : 'forbid', device, right })
   for (const right of rights) await set(right, true)
 
@@ -119,7 +109,7 @@ async function served({ rights, before }: { rights: Right[]; before?: 'allow-all
   }
   const listed = async () => JSON.parse((await call(remotePaths.sessions, token)).data)[0]
   const row = await listed()
-  /** Ein Chat in einem Projekt, das am Server nicht gewählt ist, unter der Kennung, die das Handy dafür hätte. */
+  /** Ein Chat in einem Projekt, das am Server nicht offen ist, unter der Kennung, die das Handy dafür hätte. */
   async function foreign() {
     const other = await sessions.open(absolutePath('/other'), undefined, provider.id)
     if ('reason' in other) throw Error(other.reason)
@@ -289,7 +279,7 @@ it('ein am Handy gelesener Chat gilt danach als gelesen, bis der Agent wieder et
   expect((await chat.listed()).unread).toBeUndefined()
 })
 
-it('ein Chat in einem nicht gewählten Projekt bleibt unerreichbar', async () => {
+it('ein Chat in einem Projekt, das nicht offen ist, bleibt unerreichbar', async () => {
   const chat = await served({ rights: ['answer', 'start'] })
   const { item, id } = await chat.foreign()
   expect(await chat.see(1, id)).not.toBe(204)

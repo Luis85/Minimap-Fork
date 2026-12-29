@@ -3,6 +3,7 @@
  * Übergang, Abweichung von E167). Ein neuer Weg, den niemand einordnet, macht diese Datei rot; die Liste wird nur kürzer.
  */
 import { expect, it, vi } from 'vitest'
+import table from '@fixtures/remote-control/ways.json'
 import type { PairedDevice, RemoteChat } from '@src/main/ports/remote-control'
 import { besideDecisions, besideWays, deviceWays, isBesideGate, type BesideGate } from '@src/main/device-sessions/ways'
 import { deviceInput } from '@src/shared/agent-api/device-inputs'
@@ -136,4 +137,28 @@ it('bricht eine Aktion ab, wenn das Recht währenddessen fällt', async () => {
   const run = vi.fn(async () => ({ value: true as const }))
   expect(await ways.act({ decision: 'rename' }, 'rename', () => true, run)).toEqual({ reason: 'gone' })
   expect(run).not.toHaveBeenCalled()
+})
+
+it('die Wegeliste nennt je Weg das Recht, das der Kern verlangt, und worauf er sich beschränkt', () => {
+  const catalog: Record<string, string> = table.catalog
+  const listed: Record<string, string> = { ...besideWays, ...besideDecisions }
+  for (const entry of table.ways) {
+    if ('beforeSignIn' in entry) continue
+    expect(['projects', 'computer', 'device'], entry.way).toContain(entry.within)
+    if (entry.beside === 'find') expect(entry.right).toBe('control or start')
+    else if (entry.beside) expect(entry.right, entry.way).toBe(listed[entry.beside])
+    // Führt ein Weg auf mehrere Operationen, zählt das stärkste Recht.
+    const needed = new Set((entry.operations ?? []).map((operation) => catalog[operation]))
+    if (needed.size > 1) needed.delete('paired')
+    if (needed.size) expect([entry.right], entry.way).toEqual([...needed])
+  }
+})
+
+it('lässt keinen Weg der Liste aus `ways.ts` weg', () => {
+  const named = table.ways.flatMap((entry) => entry.beside ?? [])
+  // Diese gehören zu einem anderen Weg: Sie sagen, ob es den Bereich gibt, und liefern die Dateien einer Seite.
+  const inside = ['inbox.available', 'agents.available', 'pages.file']
+  expect([...named, ...inside].toSorted()).toEqual(
+    [...Object.keys(besideWays), ...Object.keys(besideDecisions)].toSorted()
+  )
 })

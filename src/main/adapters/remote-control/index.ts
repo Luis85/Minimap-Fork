@@ -1,6 +1,6 @@
 import { X509Certificate } from 'node:crypto'
 import { processLanguage } from '../../../shared/i18n/current'
-import { idIn, NOT_SERVED, remoteItems, remotePaths } from '../../../shared/remote'
+import { idIn, remoteItems, remotePaths } from '../../../shared/remote'
 import { checkLocal, firewall } from './diagnostics'
 import { draftCards, type DraftCards } from './draft-cards'
 import { draftHeaders, readDraft } from './drafts'
@@ -11,7 +11,6 @@ import { outcomes, type Outcomes } from './outcomes'
 import type { RemoteLog } from './pairing-log'
 import { read } from './reads'
 import type { Devices, Finish, RequestScope, Unfetched } from './scope'
-import { servedWay } from './served-ways'
 import { limitPerSender } from './sender-limit'
 import { addresses, identity, privateAddress } from './identity'
 import { pairing } from './pairing'
@@ -61,8 +60,6 @@ interface Serving {
   icons?: Icons | undefined
   /** Ohne Angabe `PATIENCE_MS`. */
   patienceMs?: number | undefined
-  /** Für `minimap serve --remote`: Nur was `served-ways.ts` nennt, gibt es. */
-  served?: boolean | undefined
 }
 /** Dazu, was für die ganze Freigabe gleich bleibt. */
 interface Served extends Serving {
@@ -125,7 +122,7 @@ async function respond(
   )
   if (!trusted(request, host) || !chat.current()) return finish(403)
   if (method === 'HEAD' && url === remotePaths.health) return finish(204)
-  const { patienceMs = PATIENCE_MS, outcomes: kept, unfetched, cards, version, served = false } = serving
+  const { patienceMs = PATIENCE_MS, outcomes: kept, unfetched, cards, version } = serving
   if (method === 'GET' && drawn) return readDraft(url, { cards, chat, devices, finish })
   if (method === 'GET' && assets(url, devices, finish, serving) !== false) return
   const token = tokenOf(headers)
@@ -141,7 +138,6 @@ async function respond(
     outcomes: kept,
     cards,
     version,
-    served,
     allowed: () => chat.current() && devices.allows(token)
   })
 }
@@ -149,10 +145,9 @@ async function respond(
 /** Beantwortet, was nur mit einem Token geht: das Koppeln und danach jeden Weg der Handyseite. */
 async function answer(request: IncomingMessage, response: ServerResponse, scope: RequestScope) {
   const { method, url = '' } = request
-  const { finish, served } = scope
+  const { finish } = scope
   if (method === 'POST' && url === remotePaths.pair) return pair(request, scope)
   if (!scope.allowed()) return finish(401)
-  if (served && !servedWay(method, url)) return finish(404, NOT_SERVED, 'application/json')
   if (method === 'GET')
     return read(url, response, scope).catch(() => {
       if (response.headersSent) return response.destroy()
@@ -170,8 +165,6 @@ export interface RemotePlace {
   /** Die Adressen zur Wahl, die beste zuerst. */
   addresses: string[]
   port: number
-  /** Die Freigabe von `minimap serve --remote`; die App lässt es weg. */
-  served: boolean
 }
 
 /**
@@ -228,7 +221,7 @@ export async function serveRemote(
     const credentials = await inTurn(() => approved(certificate, folder, ips))
     if ('reason' in credentials) return credentials
     devices = pairing(paired, chat.id, log, invites)
-    return await listen(chat, credentials, devices, { icons, page, served: place.served }, port, platform)
+    return await listen(chat, credentials, devices, { icons, page }, port, platform)
   } catch {
     // Wirft schon das Anlegen des Servers, gab es kein `dispose`; die Einladung liefe ohne Freigabe weiter.
     devices?.close()

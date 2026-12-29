@@ -86,7 +86,6 @@ export function nativeAccess(
     goesOn,
     held,
     order,
-    served,
     pathsAllowed,
     isCredential
   }: Pick<RemoteSources, 'promptText' | 'files'> & {
@@ -102,8 +101,6 @@ export function nativeAccess(
     held: () => Promise<boolean>
     /** Das Gerät, das ihn benutzt, und ob seine Kopplung noch gilt; ohne liest nur der Rechner selbst. */
     order: DeviceOrder | undefined
-    /** Am Server gehört eine wartende Nachricht nur ihrem Gerät. */
-    served: boolean
     /** Ob Umgebung und Ordner für Geräte noch offen sind (E267, E278). */
     pathsAllowed: () => Promise<boolean>
     /** Enthält die Datei einer Anfrage Zugangsdaten (agenten-zugriff/73)? Ihre Änderung nennte dem Gerät den Inhalt. */
@@ -139,7 +136,6 @@ export function nativeAccess(
   }
   const authorized = () => !order || order.valid()
   const approves = () => !order || order.approves()
-  const sender = served ? order?.id : undefined
   /** Noch einmal geschickt, etwa nach einem Neustart: Er ist schon da. */
   const already = (request: string) => arrivals.has(item, request) || waiting.took(item, request)
   async function hand(
@@ -181,7 +177,7 @@ export function nativeAccess(
       pathsAllowed
     })
     const expired = order && (() => order.expired())
-    return waiting.add(item, { request, text: prompt, attached, named, start, device: order?.id, sender, expired })
+    return waiting.add(item, { request, text: prompt, attached, named, start, device: order?.id, expired })
   }
   /** Wartet schon etwas, kommt sie dahinter (remote-control/244), auch wenn der Chat gerade fertig wird oder frei ist. */
   function mustWait(sequence: number): boolean {
@@ -277,9 +273,9 @@ export function nativeAccess(
       case 'rename':
         return rename(input.name)
       case 'withdraw':
-        return waiting.withdraw(item, input.message, sender)
+        return waiting.withdraw(item, input.message)
       case 'go-on':
-        return mayOrder(item, approves) ? waiting.goOn(item, sender) : { reason: 'forbidden' }
+        return mayOrder(item, approves) ? waiting.goOn(item) : { reason: 'forbidden' }
       case 'wake':
         return wakes.set(item, input, order?.id)
       case 'daily':
@@ -294,7 +290,8 @@ export function nativeAccess(
   }
   async function answer(input: Exclude<Answer, { decision: 'interrupt' }>, state: ActiveState): Promise<RemoteReceipt> {
     // Sie gilt der Anfrage, die beim Tippen zu sehen war; was daneben dazukam oder endete, hindert sie nicht (367).
-    const seen = () => (askedAt(item, input.requestId) ?? Infinity) <= input.sequence
+    // Minimaps eigene Fragen stehen nicht im Verlauf: Ihre zufällige Kennung kennt nur, wer sie sah.
+    const seen = () => (askedAt(item, input.requestId) ?? 0) <= input.sequence
     if (!seen()) return { reason: 'changed' }
     const request = state.pending.find(
       (value) => value.requestId === input.requestId && value.actionId === input.actionId
@@ -368,7 +365,7 @@ export function nativeAccess(
       sequence: number,
       { request = crypto.randomUUID(), attached, mayStart }: DeviceMessage
     ): Promise<RemoteReceipt> =>
-      waiting.resend(item, { request, attached, sender }, (id, all) =>
+      waiting.resend(item, { request, attached }, (id, all) =>
         hand(prompt, sequence, { request: id, attached: all, mayStart })
       )
   }

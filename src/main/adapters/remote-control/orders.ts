@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import * as v from 'valibot'
 import {
-  NOT_SERVED,
   remoteAction,
   remoteCommand,
   remoteOutcome,
@@ -27,7 +26,6 @@ import { remoteSeen } from '../../../shared/remote/seen'
 import { remoteSight } from '../../../shared/remote/sight'
 import { progressOf, type Outcome, type OrderProgress } from './outcomes'
 import { mayInterrupt, reply, soon, type RequestScope } from './scope'
-import { servedDecision } from './served-ways'
 
 /** Größer als ein Text sind nur Nachrichten, die Bilder und Dateien tragen können. */
 const BODY_BYTES = 32_768
@@ -132,7 +130,6 @@ async function act(input: unknown, scope: RequestScope) {
   const action = v.safeParse(remoteAction, input)
   if (!action.success) return finish(400)
   const { decision } = action.output
-  if (scope.served && !servedDecision(decision)) return finish(404, NOT_SERVED, 'application/json')
   const authorized = () => allowed() && mayAct(decision, scope)
   if (!authorized()) {
     await chat.refused(action.output)

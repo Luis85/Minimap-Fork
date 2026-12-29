@@ -39,8 +39,8 @@ interface Built {
   /** Das Menü der App; es entsteht erst nach den Routen, darum erst beim Aufruf gefragt. */
   appMenu: () => AppCommands
   aroundUpdate: RouteDependencies['aroundUpdate']
-  sharesAtStart: RouteDependencies['sharesAtStart']
-  serving?: RouteDependencies['serving']
+  openProject: RouteDependencies['openProject']
+  serveShare?: RouteDependencies['serveShare']
   agentBranches: RouteDependencies['agentBranches']
   agentWakes: RouteDependencies['agentWakes']
   askForPages: RouteDependencies['askForPages']
@@ -159,8 +159,8 @@ export function routeRequests(built: Built): void {
     sessions: work.actions,
     ...nativeTools(parts),
     aroundUpdate: built.aroundUpdate,
-    sharesAtStart: built.sharesAtStart,
-    serving: built.serving,
+    openProject: built.openProject,
+    serveShare: built.serveShare,
     agentBranches: built.agentBranches,
     agentWakes: built.agentWakes,
     askForPages: built.askForPages,

@@ -16,11 +16,23 @@ Der Kern bleibt alleiniger Besitzer des Profils. Die Bedienung durch den Mensche
 
 Eine Geräteidentität allein gibt im Servermodus keinen Projektzugriff. Umgekehrt darf eine hier erfolgte Kopplung im Fenster keine profilweiten Leserechte erzeugen. Das erfordert eine unterscheidbare, projektgebundene Erteilung auch beim Wechsel des Betriebsmodus. Wenn die Bindung nicht darstellbar oder ungültig ist, wird der Zugriff verweigert. Erst nach der Nachprüfung der Gerätetickets in #369 darf die Ausnahme auf diesen Wegen wirksam werden (E229, E230).
 
-## Zuerst der kurze Weg
+## Nachtrag: Ein Weg für App und Server
 
-27. Dezember 2026, vom Nutzer entschieden. Bis das Tor für Geräte in #369 steht, trägt der Server das heutige Remote Control (Tickets 145 bis 147). Dafür gelten zwei Abweichungen: Die Rechte gelten je Gerät für alle am Server freigegebenen Projekte zusammen, und ein richtiger Einmalcode genügt zum Koppeln, ohne Bestätigung der Kennung am Rechner. Rechte je Projekt kommen mit 86 bis 89.
+29. Dezember 2026. Vorgabe des Nutzers: „Ich will hier keine 2 wege gehen, was die app kann kann der server“ und „wir haben app/server remote control parität vor dem merge“. Den Wortlaut nimmt der Nutzer mit #372 an. Der Nachtrag ersetzt den Abschnitt „Zuerst der kurze Weg“ vom 27. Dezember und dessen drei Grenzen (eigene Geräte, nur die Startauswahl, Profilweites gesperrt) sowie die Bindung der Rechte an ausgewählte Projekte unter „Entscheidung“ und „Folgen“.
 
-Drei Grenzen gelten dabei ohne Ausnahme: Der Server hat einen eigenen Gerätebestand, sodass kein in der App gekoppeltes Gerät am Server gilt und umgekehrt. Er zeigt nur die beim Start gewählten Projekte, auch keine laufenden Sessions oder zuletzt geöffneten Projekte außerhalb der Auswahl. Was das ganze Profil betrifft, ist gesperrt. Terminals bleiben nur lesbar.
+- **Ein Weg.** App und Server nutzen denselben Code, dieselbe Adresse und dasselbe Zertifikat. Was ein Handy an der App darf, darf es am Server, mit denselben Rechten des Geräts. Eine eigene Erlaubnisliste des Servers gibt es nicht mehr.
+- **Ein Gerätebestand.** Ein in der App gekoppeltes Handy arbeitet am Server ohne neue Kopplung weiter, mit seinen Rechten, und umgekehrt (vom Nutzer am 29. Dezember bestätigt). Ein Entzug gilt sofort überall, auch für offene Verbindungen. Geräte aus dem bisherigen Bestand des Servers werden neu gekoppelt.
+- **Projekte wie in der App.** Die Projekte beim Start sind die, die der Server öffnet, keine Grenze mehr. Ein gekoppeltes Handy sieht auch zuletzt geöffnete Projekte des Profils und kann sie öffnen, soweit die App das erlaubt (vom Nutzer am 29. Dezember bestätigt).
+- **Erlaubnisse wie in der App.** „Alles erlauben“ verlangt beide Rechte des Geräts und fragt vorher nach. Es bleibt am Chat sichtbar und lässt sich zurücknehmen. Ein Auftrag vom Gerät läuft höchstens mit dem Profil, das am Rechner gewählt ist, oder mit einer so erteilten Erlaubnis.
+- **Eine Freigabe je Kern.** App und Terminal schalten dieselbe Freigabe ein. Sie läuft, solange der Schalter in der App an ist oder ein `serve --remote` offen ist. Endet das Terminal, endet nur sein Grund; ist der Schalter in der App an, läuft sie ohne Unterbrechung weiter. `serve --remote` ändert den Schalter der App nicht. Ausdrückliches Ausschalten an einem der beiden Orte beendet sie ganz. Fenster und Terminal zeigen, dass sie läuft und wer sie eingeschaltet hat.
+
+**Bleibt.** Geräte koppeln und Rechte erteilen darf nur ein Mensch am Rechner, im Fenster oder am interaktiven Terminal, kein Agent, Client-Token, Plugin, Skript und kein Handy. Jeder Weg nennt das Recht, das er verlangt; ein Weg ohne Angabe ist gesperrt. Terminals, die ein Fenster brauchen, lehnt der Server mit einem Grund ab. Der Zugang bleibt auf das lokale Netz beschränkt ([ADR 0053](0053-fernzugriff-vom-handy-im-lokalen-netz.md)). Der Aufruf von `minimap serve` ohne `--remote` ändert sich nicht: Er schaltet die Freigabe ein, wenn in der App „Beim Start von Minimap aktivieren“ gewählt ist, und verwaltet keine Geräte.
+
+**Offen.** Ein Prozess mit den Rechten des Benutzers kann ein Terminal nachbilden oder die Dateien des Profils ändern. Eine Bestätigung außerhalb des Terminals kommt mit remote-control/366.
+
+**Folgen.** Ein gekoppeltes Handy ist ein Zugang zum ganzen Profil, auch wenn am Rechner niemand sitzt. Mit „Alles erlauben“ arbeitet ein Agent dort ohne Rückfrage. Wer ein Handy verliert, entzieht ihm die Rechte am Rechner. Rechte je Projekt (86 bis 89) engen das später ein.
+
+**Verworfen.** Ein eigener, engerer Weg für den Server: Er war als Übergang gedacht, verlangte ein zweites Koppeln und blieb bei jeder neuen Funktion zurück.
 
 ## Verworfene Möglichkeiten
 

@@ -18,6 +18,8 @@ export interface RunningCore {
   end(cancelled: () => void): void
   /** Der Schalter `mcpServerMinimap`; aus antwortet die Tür `server-disabled`. */
   serverOn: boolean
+  /** Der Schalter `remoteControlAutoStart`: Die Freigabe beginnt auch ohne `--remote`. */
+  sharesWithApp?: boolean
   /** Das System beendet den Dienst auch über eine offene Rückfrage hinweg. */
   sessionEnd(): void
   waiting?: boolean
@@ -44,9 +46,8 @@ export interface ServeRun {
   /** Die Ordner aus `--folder` (agenten-zugriff/47); offen, bevor er „bereit“ ist. */
   folders: readonly string[]
   /**
-   * `--remote` (remote-control/85): Die Ordner sind zugleich die Auswahl der Freigabe. `doorOpen`: ob die lokale Tür
-   * aufging, sobald das feststeht. Das Einschalten mit der App (`remoteControlAutoStart`) ruht in diesem Lauf, denn es
-   * gäbe jedes offene Projekt frei; die Einstellung bleibt.
+   * `--remote` (remote-control/85, 369): schaltet die Freigabe für dieses Terminal ein. `doorOpen`: ob die lokale Tür
+   * aufging, sobald das feststeht.
    */
   remote?: { pair: boolean; doorOpen: Promise<boolean> } | undefined
   /**

@@ -20,6 +20,7 @@ import { closeNativeWindow } from '../native-lifecycle'
 import { composeSandboxes } from '../sandbox-wiring'
 import { createPreviewFields } from '../preview-fields'
 import { createTicketCopyViews } from '../ticket-copy-views'
+import { rememberOpenProjects } from '../open-projects'
 import { closeBehavior } from '../window-lifecycle'
 import type { Base, Start } from './base'
 import type { ProviderPhase } from './providers'
@@ -110,10 +111,17 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       }
     )
   )
+  /** Für `minimap serve --remote` ohne `--folder`. */
+  const rememberOpen = rememberOpenProjects({
+    projects: profile.openProjects,
+    open: () => late.get('opener').openEnvironments(),
+    quitting: () => late.get('quitting').isQuitting()
+  })
   /** Eine Umgebung ist offen, mit Fenster oder ohne: Der Status der Sessions wird gefragt, Quellen und Dienste beginnen. */
   function environmentOpened(): void {
     late.get('sessions').watchStatus()
     services.environmentOpened()
+    rememberOpen()
   }
   const windows = parts.windows(
     {
@@ -131,7 +139,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
         const shown = core.windowOpened(root)
         // Beim Schließen steht das Fenster schon nicht mehr in der Liste der offenen Umgebungen. Zuerst enden Quellen und
         // Dienste, wenn niemand sonst die Umgebung offen hält.
-        return disposeAll([shown, { dispose: () => services.environmentClosed() }], log)
+        return disposeAll([shown, { dispose: () => services.environmentClosed() }, { dispose: rememberOpen }], log)
       },
       events,
       log,
@@ -198,7 +206,6 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       deviceJournal: headless ? undefined : parts.deviceJournal(appFiles, log),
       deviceFile: headless ? undefined : parts.deviceFile(appFiles),
       certificateFile: headless ? undefined : parts.certificateFile(appFiles),
-      servedPairing: serve?.remote ? parts.servedPairing?.(appFiles) : undefined,
       canonicalPath: (path) => parts.canonicalPath(path),
       views: windows.views,
       steering: windows.steering,

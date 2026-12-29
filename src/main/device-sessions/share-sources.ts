@@ -1,9 +1,10 @@
-/** Was eine Freigabe vom Kern bekommt: den Zugang zum Tor und die Teile der Kopplung, in der App wie am Server. */
+/** Was eine Freigabe vom Kern bekommt: den Zugang zum Tor und die Teile der Kopplung. */
 import type { NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { RemoteSources as ShareSources } from '../remote-control'
 import type { Disposable } from '../ports/disposable'
 import type { RemoteSources } from './sources'
+import type { WakesOf } from './wake-subscribe'
 import { directory, type SharedChat } from './directory'
 import { leftAllowances } from './left-allowances'
 import { ideaPublisher } from './idea-publisher'
@@ -16,7 +17,7 @@ export function shareSources(
   sessions: NativeSessions,
   sources: RemoteSources,
   context?: ContextGate
-): ShareSources & Disposable {
+): ShareSources & Disposable & { wakesOf: WakesOf } {
   // Unabhängig von der Freigabe: Ein Gespräch geht auch am Rechner weiter.
   const publisher = ideaPublisher(sessions, sources)
   let running: SharedChat | undefined
@@ -43,6 +44,7 @@ export function shareSources(
       prepare: async () => running?.known(),
       keepWatching: () => sources.list.keepWatching()
     },
+    wakesOf: (root) => running?.wakesOf(root),
     dispose: () => publisher.dispose()
   }
 }

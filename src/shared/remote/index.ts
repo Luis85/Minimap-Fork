@@ -117,12 +117,6 @@ export const findPath = (scope: FindScope, query: string): string => {
 export const idIn = (item: string, url: string): string | undefined =>
   url.startsWith(item) ? url.slice(item.length) : undefined
 
-/**
- * Die Antwort (404) auf einen Weg, den `minimap serve --remote` nicht anbietet; die App schickt sie nie.
- * Es geschah sicher nichts, und das Handy kann sagen, warum.
- */
-export const NOT_SERVED = JSON.stringify({ reason: 'not-served' })
-
 /** Was der Strom der Änderungen beim Öffnen über das Gerät und den Rechner sagt. */
 export const remoteHeaders = {
   device: 'X-Minimap-Device',
@@ -132,8 +126,6 @@ export const remoteHeaders = {
   pulls: 'X-Minimap-Pulls',
   /** Ob er eine Inbox und ihre Agenten anbietet. */
   inbox: 'X-Minimap-Inbox',
-  /** Er läuft als `minimap serve --remote` und bietet weniger an (remote-control/146). */
-  served: 'X-Minimap-Served',
   /** Die Fassung der Seite, die der Rechner jetzt ausliefert (remote-control/123). */
   page: 'X-Minimap-Page'
 } as const

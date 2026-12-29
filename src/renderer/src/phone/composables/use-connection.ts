@@ -3,7 +3,7 @@
  * je Seite gebaut (`main.ts`), jede Ansicht holt sie mit `useConnection`.
  */
 import { computed, inject, ref, type InjectionKey } from 'vue'
-import { NOT_SERVED, remotePaths } from '../../../../shared/remote'
+import { remotePaths } from '../../../../shared/remote'
 import { follow, request, tell, type Answer } from '../api/client'
 import type { Invitation } from '../pairing/invitation'
 import { storedDevice, storedToken, storeDevice, storeToken } from '../token-store'
@@ -31,10 +31,8 @@ export function createConnection(scope: string, version = '') {
   const cut = ref(false)
   /** Wann der Rechner zuletzt geantwortet hat (ms seit 1970). */
   const seenAt = ref<number>()
-  const unknown = { label: '', control: false, start: false, pulls: false, inbox: false, served: false, page: '' }
+  const unknown = { label: '', control: false, start: false, pulls: false, inbox: false, page: '' }
   const device = ref(unknown)
-  /** Der letzte Auftrag ging an etwas, das der Rechner im Servermodus nicht anbietet (remote-control/146). */
-  const barred = ref(false)
   const streams = ref(0)
   /** So viele Aufträge sind unterwegs; ein Neuladen nähme ihnen die Antwort. */
   const writes = ref(0)
@@ -73,7 +71,6 @@ export function createConnection(scope: string, version = '') {
     // Eine abgebrochene Anfrage sagt nichts über die Verbindung.
     if (used !== token.value || left?.aborted) return answer
     heard(answer)
-    if (body !== undefined && 'status' in answer) barred.value = answer.status === 404 && answer.text === NOT_SERVED
     // Abgelaufen oder am Rechner entfernt: neu koppeln.
     if ('status' in answer && answer.status === 401) {
       token.value = ''
@@ -148,7 +145,6 @@ export function createConnection(scope: string, version = '') {
     pairing,
     offered,
     unsaved,
-    barred,
     online,
     cut,
     seenAt,

@@ -35,12 +35,15 @@ export function shareable({ sources: own, ...options }: NativeComputer & { sourc
   const { sessions, sources, stock } = parts
   const server = fakeRemoteShare()
   const host = vi.fn<RemoteControl>(async () => server)
-  const all = remoteShares(shareSources(sessions, Object.assign(sources, { host }, own)))
+  const made = shareSources(sessions, Object.assign(sources, { host }, own))
+  const all = remoteShares(made)
   /** Die Freigabe, wie ein Fenster sie ändert: Geräte über das Tor. */
   const shares = {
     change: (settings: Parameters<typeof all.change>[0]) => all.change(settings, stock.admin),
     launch: all.launch,
-    dispose: all.dispose
+    dispose: all.dispose,
+    join: all.join,
+    leave: all.leave
   }
   /** Ein leerer Chat in `/root` und sein erster Auftrag, wie aus einem Fenster. */
   async function open(prompt = 'Test', profile: 'read-only' | 'approval' = 'read-only') {
@@ -53,7 +56,7 @@ export function shareable({ sources: own, ...options }: NativeComputer & { sourc
     const draft = { sessionId, commandId: 'one', options, references: [], prompt }
     return { sessionId, start: () => startNative(found.value, draft, { current: () => true }) }
   }
-  return { ...parts, server, host, shares, open }
+  return { ...parts, server, host, shares, open, wakesOf: made.wakesOf }
 }
 
 /** Ein Rechner mit laufender Freigabe; `chat` ist, was sein Server dem Handy anbietet. */

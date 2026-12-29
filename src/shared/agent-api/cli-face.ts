@@ -269,6 +269,7 @@ interface CliWords {
     readonly busy: (reason: string) => string
     readonly folder: string
     readonly remoteFlag: string
+    readonly remoteWithApp: string
     readonly pairFlag: string
     readonly remote: ServedWords
     readonly serviceEnding: (reason?: string) => string

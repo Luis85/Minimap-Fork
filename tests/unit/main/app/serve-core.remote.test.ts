@@ -1,8 +1,8 @@
 /**
- * `minimap serve --remote` im ganzen Zusammenbau (remote-control/85) mit einer Freigabe aus dem Test: Die Auswahl steht
- * mit dem Start fest, und bei jedem Fehler ist nichts freigegeben.
+ * `minimap serve --remote` im ganzen Zusammenbau (remote-control/85) mit einer Freigabe aus dem Test: Bei
+ * jedem Fehler ist nichts freigegeben.
  */
-import { mkdirSync, realpathSync, renameSync, statSync, symlinkSync } from 'node:fs'
+import { mkdirSync, realpathSync, renameSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { platform } from '@src/main/adapters/platform'
@@ -10,6 +10,7 @@ import { createClientTokens } from '@src/main/agent-api'
 import type { AppParts } from '@src/main/app/app-parts'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
 import { serveCore } from '@src/main/app/serve-core'
+import type { RemoteControl } from '@src/main/ports/remote-control'
 import type { ServedShare, ServeShare } from '@src/main/ports/served-share'
 import { readCoreEvent, servedOrderLine } from '@src/shared/agent-api/core-events'
 import { doorTokenRequest } from '@src/shared/agent-api/door-frames'
@@ -17,6 +18,7 @@ import { absolutePath } from '@src/shared/brands'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { fakeRemoteShare } from '@tests/fakes/remote-share'
 import { fakeShell, parts, run, settle, started, useComposeFolder } from './compose-fakes'
 
 useComposeFolder()
@@ -26,7 +28,7 @@ const freed = vi.fn()
 const sharing = () =>
   vi.fn<ServeShare>(async () => ({
     dispose: freed,
-    state: () => undefined,
+    state: () => ({ devices: [] }),
     order: async () => undefined,
     watch: () => ({ dispose() {} })
   }))
@@ -69,7 +71,7 @@ function served(
 const named = (event: string) => expect.objectContaining({ event })
 
 describe('Kern mit --remote (remote-control/85)', () => {
-  it('gibt vor „bereit“ genau die gewählten Projekte frei, auch wenn ein Client-Token ein drittes öffnet', async () => {
+  it('schaltet die Freigabe vor „bereit“ ein, wenn die genannten Projekte offen sind; ein Client-Token öffnet ein drittes', async () => {
     for (const name of ['a', 'b', 'c']) mkdirSync(pathOf(name))
     const file = memoryClientTokenFile()
     const clients = createClientTokens({ file, endAllOf: () => {}, now: () => 1_000 })
@@ -78,16 +80,15 @@ describe('Kern mit --remote (remote-control/85)', () => {
     if ('reason' in created) throw new Error(created.reason)
     const serveShare = sharing()
     const { app, door, events } = served(['a', 'b', 'a'], { serveShare, clientTokenFile: () => file }, { pair: true })
-    await vi.waitFor(() => expect(events).toEqual([named('ready')]))
+    await vi.waitFor(() => expect(events).toEqual([named('ready'), named('remote-state')]))
     const [client] = clients.list()
     await door.client.ask(doorTokenRequest({ grant: { client: client!.clientId } }))
     const third = await runMinimapCli({
       ...{ argv: ['core', 'status', '--json'], env: { MINIMAP_CLIENT_TOKEN: created.token } },
       ...{ cwd: '/', locale: 'de', door: door.client }
     })
-    // Der dritte Ordner ist offen, gehört aber nicht zur Freigabe.
     expect(String(third.stdout)).toContain(pathOf('c'))
-    expect(serveShare.mock.calls).toEqual([[{ projects: [pathOf('a'), pathOf('b')], pair: true }]])
+    expect(serveShare.mock.calls).toEqual([[{ pair: true }]])
     expect(freed).not.toHaveBeenCalled()
     app.dispose()
     expect(freed).toHaveBeenCalledOnce()
@@ -96,7 +97,10 @@ describe('Kern mit --remote (remote-control/85)', () => {
   it('nennt der CLI die Geräte, führt ihre Aufträge aus und endet mit ihr (remote-control/146)', async () => {
     mkdirSync(pathOf('a'))
     const device = { id: crypto.randomUUID(), name: 'iPhone', answer: false, start: false }
-    const state = { url: 'https://10.0.0.2:47832', fingerprint: 'AB', devices: [device] }
+    const state = {
+      open: { by: ['terminal' as const], url: 'https://10.0.0.2:47831', fingerprint: 'AB' },
+      devices: [device]
+    }
     const order = vi.fn<ServedShare['order']>(async ({ do: what }) => (what === 'remove' ? 'not-saved' : undefined))
     let changed = () => {}
     const watch: ServedShare['watch'] = (heard) => {
@@ -137,7 +141,7 @@ describe('Kern mit --remote (remote-control/85)', () => {
     failed.app.dispose()
     mkdirSync(pathOf('b'))
     const again = served(['a', 'b'], { serveShare })
-    await vi.waitFor(() => expect(again.events).toEqual([named('ready')]))
+    await vi.waitFor(() => expect(again.events).toEqual([named('ready'), named('remote-state')]))
     expect(serveShare).toHaveBeenCalledOnce()
   })
 
@@ -179,5 +183,17 @@ describe('Kern mit --remote (remote-control/85)', () => {
     await vi.waitFor(() => expect(events).toEqual([named('ready')]))
     await settle()
     expect(serveShare).not.toHaveBeenCalled()
+    expect(events).toEqual([expect.not.objectContaining({ shares: 'app' })])
+  })
+
+  it('beginnt auch ohne --remote, wenn die App sie mit dem Start einschaltet, und sagt es (369)', async () => {
+    mkdirSync(pathOf('a'))
+    writeFileSync(pathOf('settings.json'), JSON.stringify({ remoteControlAutoStart: true }))
+    const remote = vi.fn<RemoteControl>(async () => fakeRemoteShare())
+    const { events } = served(['a'], { native: { ...parts(platform.id).native, remote } }, null)
+    await vi.waitFor(() => expect(remote).toHaveBeenCalledOnce())
+    await vi.waitFor(() => expect(events).toEqual([expect.objectContaining({ event: 'ready', shares: 'app' })]))
+    // Niemand muss davorsitzen: Es öffnet sich keine Einladung.
+    expect(remote.mock.lastCall?.[4]).toBe(false)
   })
 })

@@ -57,17 +57,13 @@ it('löscht sie mit dem Verlauf ihres Chats', () => {
 
 it('löscht die eines entfernten Geräts, auch bei ausgeschalteter Freigabe, und lässt die der anderen', async () => {
   const app = await stockWith(2)
-  const server = await stockWith(1)
   const [gone, kept] = app.ids
-  heldMessages.save('a', [held('Geheim', gone), held('Bleibt', kept), held('Vom Server', server.ids[0])])
-  const serving = { devices: server.devices } as unknown as Parameters<typeof forgetMessages>[1]['serving']
-  forgetMessages(chats('a'), { heldMessages, devices: app.devices, serving })
+  heldMessages.save('a', [held('Geheim', gone), held('Bleibt', kept)])
+  forgetMessages(chats('a'), { heldMessages, devices: app.devices })
   await app.devices.revoke(gone!)
-  expect(heldMessages.of('a').map(({ text }) => text)).toEqual(['Bleibt', 'Vom Server'])
+  expect(heldMessages.of('a').map(({ text }) => text)).toEqual(['Bleibt'])
   expect(onDisk()).not.toContain('Geheim')
   await app.devices.revokeAll()
-  expect(heldMessages.of('a').map(({ text }) => text)).toEqual(['Vom Server'])
-  await server.devices.revoke(server.ids[0]!)
   expect(heldMessages.sessions()).toEqual([])
 })
 
@@ -75,7 +71,7 @@ it('löscht nichts, solange sich der Bestand der Geräte nicht lesen ließ', () 
   const { devices } = deviceStock()
   heldMessages.save('a', [held('Bleibt', 'g')])
   const sessions = chats('a', 'b')
-  forgetMessages(sessions, { heldMessages, devices, serving: undefined })
+  forgetMessages(sessions, { heldMessages, devices })
   sessions.delete('b')
   expect(heldMessages.of('a')).toHaveLength(1)
 })
@@ -83,7 +79,7 @@ it('löscht nichts, solange sich der Bestand der Geräte nicht lesen ließ', () 
 it('merkt sich zu jeder Nachricht ihr Gerät und verliert sie, wenn der Nutzer es entfernt', async () => {
   const { chat, sessions, open, stock } = await shared({ sources: { heldMessages } })
   await (await open()).start()
-  forgetMessages(sessions, { heldMessages, devices: stock.devices, serving: undefined })
+  forgetMessages(sessions, { heldMessages, devices: stock.devices })
   const { id } = (await chat.list())[0]!
   const { sequence } = (await chat.read(id))!
   await chat.send(id, 'Geheim', sequence, () => true)

@@ -33,27 +33,29 @@ Eine Kopplung gilt 90 Tage für das jeweilige Browserprofil. Sobald Minimap den 
 
 ## Ohne Fenster freigeben: `minimap serve --remote`
 
-Auf einem Rechner ohne offenes Fenster gibt das Terminal genau die genannten Projekte frei:
+App und Terminal schalten dieselbe Freigabe ein. Adresse, Geräte, Rechte, Zertifikat, Projekte und Chats sind gleich; ein gekoppeltes Handy arbeitet nach dem Wechsel ohne neue Kopplung weiter.
 
 ```bash
+minimap serve --remote
 minimap serve --folder ~/projekte/website --folder ~/projekte/shop --remote --pair
 ```
 
-`--remote` geht nur an einem interaktiven Terminal und nur mit `--folder`. `--pair` zeigt gleich Adresse, QR-Code, sechsstelligen Code und den Fingerabdruck des Zertifikats. Danach nimmt dasselbe Terminal Befehle an: `koppeln`, `geräte`, `erlaube 1 antworten`, `erlaube 1 starten`, `verbiete 1 starten`, `entferne 1`, `hilfe`. Die Nummer eines Geräts gilt, bis der Kern endet. Fragt gleichzeitig ein Agent nach Zugriff, geht die Eingabe zuerst an diese Frage.
+`--remote` geht nur an einem interaktiven Terminal. Ohne `--folder` öffnet Minimap die zuletzt offenen Projekte; gibt es keine, startet es trotzdem, und das Handy öffnet ein zuletzt benutztes. `--pair` zeigt gleich Adresse, QR-Code, sechsstelligen Code und den Fingerabdruck des Zertifikats. Danach nimmt dasselbe Terminal Befehle an: `koppeln`, `geräte`, `einschalten`, `ausschalten`, `erlaube 1 antworten`, `erlaube 1 starten`, `verbiete 1 starten`, `entferne 1`, `zurücknehmen 1`, `hilfe`. Eine Nummer gilt, bis der Kern endet. Fragt gleichzeitig ein Agent nach Zugriff, geht die Eingabe zuerst an diese Frage.
 
-- **Eigene Geräte.** Der Server führt seinen eigenen Bestand im Profil (`remote-server`) und lauscht auf TCP-Port 47832. Ein in der App gekoppeltes Handy hat hier keinen Zugriff und umgekehrt; es koppelt am Server einmal neu und bekommt dort eigene Rechte. Sie gelten für alle freigegebenen Projekte zusammen. Code, Fehlversuche, Frist und Höchstzahl sind wie in der App.
-- **Nur die Auswahl.** Das Handy sieht und bedient Chats der genannten Projekte. Sessions anderer Projekte und zuletzt geöffnete Projekte sieht es nicht. Terminals sind nur lesbar.
-- **Nicht am Server:** Inbox, Agenten, Berichte, eigene Gruppen, Umbenennen, Archiv, Favoriten, Wecken, Draft-PRs anlegen und Übergaben an den Autopiloten.
-- **Ende.** Strg+C beendet den Kern, wenn ihn nichts hält; ein Chat, der arbeitet oder auf eine Antwort wartet, hält ihn. Ein zweites Strg+C beendet ihn trotzdem und unterbricht den Auftrag; eine offene Rückfrage gilt dann nicht mehr. Schließt das Terminal, endet die Freigabe sofort, und begonnene Arbeit läuft zu Ende. Eine offene Rückfrage lehnt Minimap dann ab, ebenso jede weitere im selben Auftrag, außer was der Chat mit **Alles erlauben** ohnehin nicht fragt; der Chat sagt es beim nächsten Verbinden. Danach endet der Kern von selbst, und ein neuer Start geht.
-- **Freigaben.** Am Server gilt dasselbe wie in der App: mit dem Recht **antworten** „Einmal erlauben“, „Für diese Session erlauben“ und „Ablehnen“, dazu mit dem Recht **starten** **Alles erlauben** je Chat. Der Chat führt dann jeden Befehl ohne Rückfrage aus, bis du es zurücknimmst. Das gilt auch für eine Wahl, die du vorher in der App getroffen hast.
+- **Wie lange sie läuft.** Solange sie in der App eingeschaltet ist oder dieses Terminal offen ist. Endet nur eines davon, bleiben die Handys verbunden. **Ausschalten** beendet sie an beiden Orten sofort; das Terminal bleibt offen und kann sie wieder einschalten. Fenster und Terminal zeigen, wenn auch der andere Ort sie eingeschaltet hat. Den Haken **Beim Start von Minimap aktivieren** ändert das Terminal nicht.
+- **`minimap serve` ohne `--remote`** schaltet sie ein, wenn dieser Haken gesetzt ist, und sagt es beim Start in einer Zeile.
+- **Geräte und Rechte** gibt nur ein Mensch am Rechner, im Fenster oder an diesem Terminal. Der Server nimmt keine umgeleitete Eingabe an.
+- **Übrige Erlaubnisse.** Verliert ein Gerät ein Recht oder wird es entfernt, nennt `geräte` die Chats, in denen eine Erlaubnis von ihm noch gilt. `zurücknehmen 1` beendet sie.
+- **Ende.** Strg+C beendet den Kern, wenn ihn nichts hält; ein Chat, der arbeitet oder auf eine Antwort wartet, hält ihn. Das Terminal sagt vorher, wenn danach niemand mehr Rückfragen beantworten kann. Ein zweites Strg+C beendet ihn trotzdem und unterbricht den Auftrag; eine offene Rückfrage gilt dann nicht mehr. Schließt das Terminal und ist sie in der App nicht eingeschaltet, endet die Freigabe sofort, und begonnene Arbeit läuft zu Ende. Eine offene Rückfrage in einem Projekt ohne Fenster lehnt Minimap dann ab, ebenso jede weitere im selben Auftrag, außer was der Chat mit **Alles erlauben** ohnehin nicht fragt; der Chat sagt es beim nächsten Verbinden. Danach endet der Kern von selbst, und ein neuer Start geht.
 
-Aus dem Quellstand gibt es `minimap` nicht im `PATH`. Dort startet `npm run serve -- --folder … --remote --pair` denselben Server aus dem Bau unter `out/` (`npm run build`). Mit `--probe` bekommt er ein eigenes Profil unter `artifacts/tmp/server-probe`, und die App kann daneben weiterlaufen; ihre Chats gibt es dort nicht.
+**Was ohne Fenster anders ist:** Terminals bedient nur ein Fenster. Ohne eines sind Sessions im Terminal am Handy lesbar, aber nicht zu bedienen, auch die von Codex und Gemini. Alles andere geht wie in der App.
 
-Zwischen App und Server wechseln: Beide benutzen dasselbe Profil mit denselben Chats, und je Profil läuft nur ein Kern.
+Aus dem Quellstand gibt es `minimap` nicht im `PATH`. Dort startet `npm run serve -- --folder … --remote --pair` denselben Server aus dem Bau unter `out/` (`npm run build`). Mit `--probe` bekommt er ein eigenes Profil unter `artifacts/tmp/server-probe` mit eigenen Geräten, eigenem Zertifikat und Port 47832, und die App kann daneben weiterlaufen; ihre Chats gibt es dort nicht.
 
-1. Von der App zum Server: Minimap ganz beenden (**Beenden** im Menü oder im Tray, nicht nur das Fenster schließen), dann `minimap serve … --remote` starten. Läuft die App noch, endet der Befehl mit `core-running` und gibt nichts frei.
-2. Vom Server zur App: im Terminal Strg+C, bis der Befehl endet, dann Minimap starten. Startet jemand Minimap vorher, öffnet sich ein Fenster am laufenden Server; er bleibt an seinem Terminal.
-3. Am Handy je Rechneradresse ein eigenes Lesezeichen verwenden: Port 47831 ist die App, Port 47832 der Server.
+Zwischen App und Server wechseln: Beide benutzen dasselbe Profil, und je Profil läuft nur ein Kern.
+
+1. Von der App zum Server: Minimap ganz beenden (**Beenden** im Menü oder im Tray, nicht nur das Fenster schließen), dann `minimap serve --remote` starten. Läuft die App noch, endet der Befehl mit `core-running`; dann Remote Control in der App einschalten.
+2. Vom Server zur App: im Terminal Strg+C, bis der Befehl endet, dann Minimap starten. Startet jemand Minimap vorher, öffnet sich ein Fenster am laufenden Server und zeigt dieselbe Freigabe.
 
 ## Installation und Benachrichtigungen
 

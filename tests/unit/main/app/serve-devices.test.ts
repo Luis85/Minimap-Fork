@@ -1,4 +1,4 @@
-/** Geräte des Servers am Terminal (remote-control/146): was getippt wird, was der Kern bekommt und was dasteht. */
+/** Remote Control am Terminal (remote-control/146, 369): was getippt wird, was der Kern bekommt und was dasteht. */
 import { expect, it, vi } from 'vitest'
 import { createServeDevices } from '@src/main/app/serve-devices'
 import { createServeQuestions } from '@src/main/app/serve-questions'
@@ -9,9 +9,10 @@ import { fakeTerminalInput } from '@tests/fakes/terminal-input'
 
 const [first, second] = [crypto.randomUUID(), crypto.randomUUID()]
 const phone = (id: string, over = {}) => ({ id, name: 'iPhone', answer: false, start: false, ...over })
-const news = (over: Partial<ServedNews> = {}): ServedNews => ({
-  ...{ event: 'remote-state', url: 'https://192.168.1.2:47832', fingerprint: 'AB:CD', devices: [], ...over }
-})
+const open = { by: ['terminal' as const], url: 'https://192.168.1.2:47831', fingerprint: 'AB:CD' }
+const news = (over: Partial<ServedNews> = {}): ServedNews => ({ event: 'remote-state', open, devices: [], ...over })
+/** Die Freigabe ist aus. */
+const off = (over: Partial<ServedNews> = {}): ServedNews => ({ event: 'remote-state', devices: [], ...over })
 
 function setup(language: 'de' | 'en' = 'de') {
   const said: string[] = []
@@ -28,18 +29,18 @@ it('zeigt zu Beginn Adresse, Geräte und Befehle, mit Einladung auch Code und Bi
   const plain = setup()
   plain.devices.heard(news())
   expect(plain.said.join('')).toBe(
-    'Adresse: https://192.168.1.2:47832\nKein Gerät gekoppelt\n' +
-      'Befehle: koppeln, geräte, erlaube oder verbiete <Nummer> <antworten|starten>, entferne <Nummer>, hilfe\n'
+    'Adresse: https://192.168.1.2:47831\nKein Gerät gekoppelt\n' +
+      'Befehle: koppeln, geräte, einschalten, ausschalten, erlaube oder verbiete <Nummer> <antworten|starten>, entferne <Nummer>, zurücknehmen <Nummer>, hilfe\n'
   )
   const inviting = setup()
-  inviting.devices.heard(news({ code: '123456' }))
+  inviting.devices.heard(news({ open: { ...open, code: '123456' } }))
   expect(inviting.said.join('')).toContain('Code: 123 456 (gilt 30 Minuten für ein Gerät)\nZertifikat · SHA-256: AB:CD')
   expect(inviting.said.join('')).toMatch(/[▀▄█]/u)
 })
 
 it('meldet ein neues Gerät ohne Zusatzrechte und schickt jeden Befehl für genau dieses', () => {
   const { devices, said, orders } = setup()
-  devices.heard(news({ code: '123456' }))
+  devices.heard(news({ open: { ...open, code: '123456' } }))
   devices.heard(news({ devices: [phone(first)] }))
   expect(said.at(-1)).toBe('Gerät gekoppelt\n  1: iPhone (lesen und Nachrichten senden)\n')
   for (const line of [
@@ -59,6 +60,44 @@ it('meldet ein neues Gerät ohne Zusatzrechte und schickt jeden Befehl für gena
     { do: 'show' },
     { do: 'pair' }
   ])
+})
+
+it('schaltet aus und wieder ein, bleibt dazwischen offen und sagt, wenn auch die App sie einschaltete', () => {
+  const { devices, said, orders } = setup()
+  devices.heard(news())
+  devices.line('ausschalten')
+  devices.heard(off({ to: 'off' }))
+  expect(said.at(-1)).toBe('Remote Control ist aus, wieder an mit: einschalten\n')
+  devices.line('einschalten')
+  devices.heard(news({ open: { ...open, by: ['app', 'terminal'] }, to: 'on' }))
+  expect(said.at(-1)).toBe('Adresse: https://192.168.1.2:47831\nAuch in der App eingeschaltet\n')
+  expect(orders()).toEqual([{ do: 'off' }, { do: 'on' }])
+})
+
+it('nennt Erlaubnisse, deren Gerät sie nicht mehr geben dürfte, und nimmt genau die gewählte zurück', () => {
+  const { devices, said, orders } = setup()
+  const chat = (session: string, title: string) => ({ session, title, project: 'minimap' })
+  devices.heard(news({ devices: [phone(first)] }))
+  devices.heard(news({ to: 'remove', left: [chat(first, 'Export'), chat(second, 'Import')] }))
+  expect(said.at(-1)).toBe(
+    'Kein Gerät gekoppelt\nErlaubnisse gelten noch: zurücknehmen\n' +
+      '  1: Export (minimap, entferntes Gerät)\n  2: Import (minimap, entferntes Gerät)\n'
+  )
+  devices.line('zurücknehmen 2')
+  devices.heard(news({ to: 'take-back', left: [chat(first, 'Export')] }))
+  devices.line('zurücknehmen 2')
+  expect(orders()).toEqual([{ do: 'take-back', session: second }])
+})
+
+it('sagt vor dem Ende, dass danach niemand mehr antworten kann, nur solange die Freigabe läuft', () => {
+  const { devices } = setup()
+  const warned: string[] = []
+  const leave = () => devices.leaving((text) => void warned.push(text))
+  devices.heard(news())
+  leave()
+  devices.heard(off())
+  leave()
+  expect(warned).toEqual(['Danach kann niemand mehr Rückfragen beantworten\n'])
 })
 
 it('behält die Nummern, wenn ein Gerät geht: Ein Befehl trifft nie ein anderes', () => {

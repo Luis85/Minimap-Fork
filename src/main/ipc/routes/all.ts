@@ -34,7 +34,7 @@ import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { worktreeHoldChecks } from './worktree-holds'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
-import { chatWorktrees, createChatReads, createWakers, openToAgents, startOwner } from '../../device-sessions'
+import { chatWorktrees, createChatReads, openToAgents, startOwner } from '../../device-sessions'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import { scheduledChecks } from './native-automation'
@@ -61,7 +61,7 @@ import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeEnvironmentFile } from './environment-file'
 import { routeWhiteboards } from './whiteboards'
 import { routeMcpProject } from './mcp-project'
-import { deviceAdminOf } from './paired-devices'
+import { deviceAdminOf, terminalDeviceAdmin } from './paired-devices'
 import { routeSandbox } from './sandbox'
 import { routeSetup } from './setup'
 import { routeBrowser } from './browser'
@@ -252,7 +252,7 @@ export function routeAll(
           clock: { now: Date.now, wait: (ms) => delay(ms) },
           screenChanges: createStateSource<[]>,
           profile: appFiles.file('remote-control'),
-          autoStart: parts.sharesAtStart && settings.get('remoteControlAutoStart'),
+          autoStart: settings.get('remoteControlAutoStart'),
           ...parts.aroundUpdate,
           agentBranches: parts.agentBranches,
           agentWakes: parts.agentWakes,
@@ -271,7 +271,8 @@ export function routeAll(
           registry,
           ownerOf: startOwner(registry, parts.opener),
           recentEnvironments: parts.opener.recentEnvironments,
-          openProject: (path) => parts.opener.openRecentEnvironment(path, null),
+          openEnvironments: parts.opener.openEnvironments,
+          openProject: parts.openProject,
           list,
           terminals,
           permitted: parts.policy?.terminal ?? (() => false),
@@ -282,7 +283,6 @@ export function routeAll(
           heldMessages: parts.heldMessages,
           phoneKey: parts.phoneKey,
           wakes: parts.chatWakes,
-          wakers: createWakers(),
           events: feed && {
             ...openToAgents(feed, closedEvent),
             accepts: (name) => pluginEvents.refusal(name) === undefined
@@ -315,7 +315,8 @@ export function routeAll(
           branches: parts.handedPulls,
           log,
           host: parts.remote,
-          serving: parts.serving,
+          serveShare: parts.serveShare,
+          terminalAdmin: terminalDeviceAdmin(parts),
           dataFolder: files.dataFolder,
           deviceGate: parts.deviceGate,
           devices: parts.devices,

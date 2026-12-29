@@ -174,7 +174,7 @@ export const remote = {
   // Nur auf der Handyseite (src/renderer/src/phone/).
   asOf: (time: string): string => `As of ${time}`,
   disconnected: 'Connection lost',
-  notServed: 'On a server, this cannot be done from the phone.',
+  byTerminal: 'Turned on at the terminal',
   back: 'Back',
   cancel: 'Cancel',
   /** Wo eine Session läuft (`RemoteRow.place`). */

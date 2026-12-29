@@ -8,12 +8,9 @@ import type { RemoteSources } from './sources'
 
 export function forgetMessages(
   sessions: { exists: NativeSessions['exists']; overview: Pick<NativeSessions['overview'], 'onChanged'> },
-  { heldMessages, devices, serving }: Pick<RemoteSources, 'heldMessages' | 'devices' | 'serving'>
+  { heldMessages, devices }: Pick<RemoteSources, 'heldMessages' | 'devices'>
 ): Disposable {
-  // App und Server haben je einen eigenen Bestand; ein Gerät steht nur in einem.
-  const stocks = [devices, serving?.devices].filter((stock) => stock !== undefined)
-  const isGone = (device: string | undefined): boolean =>
-    device !== undefined && stocks.length > 0 && stocks.every((stock) => stock.isGone(device))
+  const isGone = (device: string | undefined): boolean => device !== undefined && !!devices?.isGone(device)
   function sweep(): void {
     for (const session of heldMessages.sessions()) {
       const all = heldMessages.of(session)
@@ -21,7 +18,12 @@ export function forgetMessages(
       if (left.length < all.length) heldMessages.save(session, left)
     }
   }
-  const stops = [...stocks.map((stock) => stock.onChange(sweep)), () => changes.dispose()]
+  const stop = devices?.onChange(sweep)
   const changes = sessions.overview.onChanged(sweep)
-  return { dispose: () => stops.forEach((stop) => stop()) }
+  return {
+    dispose() {
+      stop?.()
+      changes.dispose()
+    }
+  }
 }

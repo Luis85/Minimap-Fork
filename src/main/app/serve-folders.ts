@@ -36,8 +36,8 @@ function folderIn(argument: string, next: string | undefined): string | undefine
 }
 
 /**
- * Was hinter `serve` steht; `undefined`, wenn dort etwas anderes oder kein Wert steht. `--remote` verlangt einen Ordner,
- * `--pair` verlangt `--remote`.
+ * Was hinter `serve` steht; `undefined`, wenn dort etwas anderes oder kein Wert steht. `--pair` verlangt
+ * `--remote`; ohne Ordner öffnet `--remote` die zuletzt offenen Projekte.
  */
 export function readServeChoice(argv: readonly string[]): ServeChoice | undefined {
   const folders: string[] = []
@@ -56,7 +56,7 @@ export function readServeChoice(argv: readonly string[]): ServeChoice | undefine
   }
   const pair = flags.has('--pair')
   if (!flags.has('--remote')) return pair ? undefined : { folders }
-  return folders.length > 0 ? { folders, remote: { pair } } : undefined
+  return { folders, remote: { pair } }
 }
 
 /**
