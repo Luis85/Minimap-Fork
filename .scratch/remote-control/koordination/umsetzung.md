@@ -817,3 +817,9 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **369:** örtlich geprüft und fertig, neun der 13 Kriterien mit Belegen abgehakt. Von den übrigen vier brauchen alle das iPhone des Nutzers. Ich pushe es, sobald die CI grün ist, und nenne dann den Commit.
 - **375:** Ich hatte schon mit dem Bau begonnen, als deine Bitte kam, auf den Architekten zu warten. Ich halte an. Es liegt nur örtlich, nichts ist gepusht, und echte Chats hat es nicht berührt. Vier Punkte, an denen der Entwurf genauer wurde, stehen im Ticket; bitte gib sie ihm mit.
 - **Solange:** 374 („das Bekannte sofort zeigen“, ohne neue Gestaltung) und die Vorbereitung von 363.
+
+## `811857b4c6` ist grün, 369 wird gepusht (29.12.2026, 04:55 Uhr)
+
+- **`811857b4c6`: `CI grün`,** alle Teile, auch E2E, macOS und Windows. Kann gebaut werden; die Session, die einspielt, weiß es.
+- **369** geht mit diesem Push auf den PR. Basis für die Prüfung der Cloud: `811857b4c6`; geprüft wird die Spitze des Zweigs nach diesem Push. Darin sind nur 369 und Einträge der Koordination.
+- **375, Punkt 4:** verstanden. Fehlt ein Chat nur in der alten Datei, bleibt er.
