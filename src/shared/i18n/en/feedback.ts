@@ -111,8 +111,8 @@ export const feedback = {
   backupBusy: 'The file is in use. Wait a moment and select “Reload feedback”.',
   savedDraftChanged: 'Another window changed this draft. You’re now viewing the saved version.',
   searchChanged: 'The match is out of date. Check the text and search GitHub again before choosing an issue.',
-  signedOutSearch: 'Run “gh auth login” in a terminal and search for the issue again.',
-  signedOutHelp: 'Run “gh auth login” in a terminal and open the preview again.',
+  signedOutSearch: 'Run “gh auth login --hostname github.com” in a terminal and search for the issue again.',
+  signedOutHelp: 'Run “gh auth login --hostname github.com” in a terminal and open the preview again.',
   refresh: 'Refresh list',
   errors: {
     'feedback-storage': 'Minimap can’t access your profile. Check free space and write permissions, then try again.',
@@ -135,7 +135,7 @@ export const feedback = {
     'feedback-send-clock': 'GitHub did not return a valid time. Open a new preview later.',
     'feedback-check-clock': 'GitHub’s time is unavailable. Search again to make the draft editable.',
     'feedback-wait':
-      'To edit this draft again, search at least ten minutes after the attempt. The waiting period uses GitHub’s time.',
+      'Search again when more than ten minutes have passed since the attempt according to GitHub’s clock. You can then release the draft for editing.',
     'feedback-package-required':
       'Only the packaged Minimap app connects to GitHub for feedback. You can save or copy the text here.',
     expired: 'This confirmation has expired. Review the details again before continuing.'

@@ -116,8 +116,8 @@ export const feedback = {
   savedDraftChanged: 'Ein anderes Fenster hat den Entwurf geändert. Du siehst jetzt die gespeicherte Fassung.',
   searchChanged:
     'Die Zuordnung ist nicht mehr aktuell. Prüfe den Text und die Treffer. Suche erneut auf GitHub, bevor du dich entscheidest.',
-  signedOutSearch: 'Melde dich im Terminal mit „gh auth login“ an und suche das Issue erneut.',
-  signedOutHelp: 'Melde dich im Terminal mit „gh auth login“ an und öffne die Vorschau erneut.',
+  signedOutSearch: 'Melde dich im Terminal mit „gh auth login --hostname github.com“ an und suche das Issue erneut.',
+  signedOutHelp: 'Melde dich im Terminal mit „gh auth login --hostname github.com“ an und öffne die Vorschau erneut.',
   refresh: 'Liste aktualisieren',
   errors: {
     'feedback-storage':
@@ -145,7 +145,7 @@ export const feedback = {
     'feedback-send-clock': 'GitHub hat keine gültige Uhrzeit gemeldet. Öffne später eine neue Vorschau.',
     'feedback-check-clock': 'Die Uhrzeit von GitHub fehlt. Suche erneut, um den Entwurf wieder bearbeiten zu können.',
     'feedback-wait':
-      'Suche frühestens zehn Minuten nach dem Versandversuch erneut, um den Entwurf wieder bearbeiten zu können. Es gilt die Zeit von GitHub.',
+      'Suche erneut, wenn seit dem Versandversuch laut GitHub mehr als zehn Minuten vergangen sind. Dann kannst du den Entwurf wieder freigeben.',
     'feedback-package-required':
       'Nur die ausgelieferte Minimap-App verbindet sich für Feedback mit GitHub. Du kannst deinen Text hier speichern oder kopieren.',
     expired: 'Diese Bestätigung gilt nicht mehr. Prüfe die Angaben erneut, bevor du fortfährst.'
