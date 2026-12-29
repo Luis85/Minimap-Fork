@@ -7,11 +7,13 @@ import type { AppParts } from '@src/main/app/app-parts'
 import type { runGh } from '@src/main/adapters/github-cli/command'
 import { APP_PAGE_URL } from '@src/main/adapters/electron/app-protocol'
 import { issuesPath } from '@src/main/adapters/github-cli/feedback-process'
+import { app } from '@src/shared/contract/app'
 import { feedback } from '@src/shared/contract/feedback'
 import { refOf } from '@src/shared/feedback'
 import { devArgs } from '@scripts/lib/live-app.mjs'
 import { directProvider } from '@tests/fakes/direct-provider'
-import type { FakeWebContents, FakeWindow } from '../../fake-window'
+import { deferred } from '@tests/support/deferred'
+import { asContents, type FakeWebContents, type FakeWindow } from '../../fake-window'
 import { author, fields, issue, valueOf } from '../agent-api/feedback.testutil'
 import { fakeShell, parts, run, settle, useComposeFolder } from './compose-fakes'
 // Die großen, passiven Module vor den Fallfristen laden. Nur der jeweilige Einstieg startet den Zusammenbau.
@@ -49,7 +51,7 @@ vi.mock('electron', async () => ({
     handle: (channel: string, handler: (event: InvokeEvent, input: unknown) => unknown) =>
       handlers.set(channel, handler),
     removeHandler: (channel: string) => handlers.delete(channel),
-    on: vi.fn(),
+    on: (channel: string, handler: (event: InvokeEvent, input: unknown) => void) => handlers.set(channel, handler),
     removeListener: vi.fn()
   }
 }))
@@ -159,6 +161,7 @@ async function draftInWindow() {
   const saved = await invoke(feedback.save.channel, edit)
   const ref = refOf(valueOf(v.parse(feedback.save.output, saved)))
   return {
+    invoke,
     preview: () => invoke(feedback.preview.channel, ref),
     publish: (token: string) => invoke(feedback.publish.channel, { ...ref, token })
   }
@@ -218,6 +221,63 @@ it('veröffentlicht im Paketfenster erst nach der bestätigten Vorschau', async 
   await settle()
   await publishInWindow()
   expect(cli.mock.calls.map(([, , program]) => program)).toEqual([undefined, undefined, undefined])
+})
+
+/** Eine alte Seite kann noch ihre letzten IPC-Aufrufe schicken, bis Electron die Navigation bestätigt. */
+async function pendingPost() {
+  runtime(true)
+  await import('@src/main/index')
+  await settle()
+  const window = electron.created[0]!
+  shell.emit('web-contents-created', {}, asContents(window.webContents))
+  const { preview, publish, invoke } = await draftInWindow()
+  const checked = deferred<string>()
+  cli
+    .mockResolvedValueOnce(JSON.stringify(author))
+    .mockReturnValueOnce(checked.promise)
+    .mockResolvedValueOnce(JSON.stringify({ number: issue.number, html_url: issue.url, user: author }))
+  const { token } = valueOf(v.parse(feedback.preview.output, await preview()))
+  const sending = publish(token)
+  expect(cli).toHaveBeenCalledTimes(2)
+  async function finish() {
+    checked.resolve(`HTTP/2 200 OK\r\nDate: Tue, 29 Dec 2026 10:00:00 GMT\r\n\r\n${JSON.stringify(author)}`)
+    const result = await sending
+    expect(cli.mock.calls.map(([args]) => args[4])).toEqual(['GET', 'GET'])
+    expect(result).toEqual({ reason: 'expired' })
+    expect(await invoke(feedback.open.channel)).toEqual({ reason: 'feedback-closed' })
+  }
+  return { window, invoke, finish }
+}
+
+it('startet nach bestätigtem Fensterschluss keinen POST mehr, auch wenn die Seite noch lebt', async () => {
+  const { window, invoke, finish } = await pendingPost()
+  const first = { preventDefault: vi.fn() }
+  const last = { preventDefault: vi.fn() }
+  window.close.mockImplementation(() => {
+    window.emit('close', last)
+  })
+  window.emit('close', first)
+  expect(first.preventDefault).toHaveBeenCalledOnce()
+  const asked = window.webContents.send.mock.calls.findLast(([name]) => name === app.leaveRequested.channel)
+  expect(asked).toBeDefined()
+  invoke(app.answerLeave.channel, { requestId: asked![1], allowed: true })
+  await settle()
+  expect(window.close).toHaveBeenCalledOnce()
+  expect(last.preventDefault).not.toHaveBeenCalled()
+  await finish()
+  window.destroy()
+  window.emit('closed')
+})
+
+it('stoppt den Versand sofort beim bestätigten Neuladen einer hängenden Seite', async () => {
+  const { window, finish, invoke } = await pendingPost()
+  window.webContents.emit('unresponsive')
+  await settle()
+  expect(window.webContents.reload).toHaveBeenCalledOnce()
+  await finish()
+  window.webContents.emit('did-navigate')
+  const opened = await invoke(feedback.open.channel)
+  expect(valueOf(v.parse(feedback.open.output, opened)).drafts).toMatchObject([{ state: 'draft' }])
 })
 
 it('öffnet mit serve erst beim Desktop-Zweitstart ein Fenster und veröffentlicht erst dort', async () => {
