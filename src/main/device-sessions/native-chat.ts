@@ -18,6 +18,7 @@ import { treePage } from './branches'
 import type { ChatLinks } from './chat-links'
 import { ideaDraft } from './idea-draft'
 import type { MessageQueue } from './message-queue'
+import { actsUnasked, mayOrder } from './order-right'
 import type { GoesOn } from './resting'
 import { optionsFor } from './run-options'
 import { requestFiles } from './request-files'
@@ -137,6 +138,7 @@ export function nativeAccess(
     return receipt(sessions.overview.rename(item.entry.environment, item.snapshot.sessionId, name))
   }
   const authorized = () => !order || order.valid()
+  const approves = () => !order || order.approves()
   const sender = served ? order?.id : undefined
   /** Noch einmal geschickt, etwa nach einem Neustart: Er ist schon da. */
   const already = (request: string) => arrivals.has(item, request) || waiting.took(item, request)
@@ -153,6 +155,7 @@ export function nativeAccess(
     if (!(await pathsAllowed()) || !current()) return { reason: 'gone' }
     // Inzwischen noch einmal geschickt.
     if (already(request)) return { value: true }
+    if (!mayOrder(item, approves)) return { reason: 'forbidden' }
     return deliver({ ...message, ...mentioned.value, prompt, sequence })
   }
   /**
@@ -172,6 +175,7 @@ export function nativeAccess(
       held,
       authorized,
       mayStart,
+      approves,
       gate,
       promptText,
       pathsAllowed
@@ -200,7 +204,9 @@ export function nativeAccess(
   async function steer(message: Handed, { sessionId, runId }: ActiveState): Promise<RemoteReceipt> {
     // Bis sie an der Reihe ist, kann der Zugang weg oder der Lauf vorbei sein.
     const steered = await arrivals.steer(item, message.request, async () =>
-      current() ? item.steer({ sessionId, runId, text: message.prompt }) : { reason: 'wrong-run' as const }
+      current() && mayOrder(item, approves)
+        ? item.steer({ sessionId, runId, text: message.prompt })
+        : { reason: 'wrong-run' as const }
     )
     // Ein Adapter kann Nachreichen anbieten, obwohl die laufende Version es nicht unterstützt.
     const unknown = 'reason' in steered && steered.reason === 'unsupported'
@@ -208,13 +214,14 @@ export function nativeAccess(
   }
   async function begin(message: Handed, options: Options): Promise<RemoteReceipt> {
     const { sequence, mayStart } = message
-    const valid = () => current() && messageVersion(item) === sequence && writable()
+    const valid = () => current() && mayOrder(item, approves) && messageVersion(item) === sequence && writable()
     if (!valid()) return enqueue(message)
     if (!resting()) return startWith(message, options, sequence, valid)
     const resumed = await item.resume()
     if ('reason' in resumed) return receipt(resumed)
     const version = messageVersion(item)
-    const still = () => current() && mayStart() && messageVersion(item) === version && writable()
+    const still = () =>
+      current() && mayStart() && mayOrder(item, approves) && messageVersion(item) === version && writable()
     return startWith(message, options, version, still)
   }
   async function startWith(
@@ -234,7 +241,7 @@ export function nativeAccess(
       }
     )
     // Vor der Übergabe abgelehnt: ein Anhang, das der Anbieter oder das Modell nicht nimmt.
-    if (missed(started)) return enqueue(message)
+    if (missed(started) || ('reason' in started && !mayOrder(item, approves))) return enqueue(message)
     const refused = 'reason' in started && (started.reason === 'unsupported' || started.reason === 'invalid')
     return attached && refused ? { reason: 'unsuited' } : receipt(started)
   }
@@ -270,13 +277,13 @@ export function nativeAccess(
       case 'withdraw':
         return waiting.withdraw(item, input.message, sender)
       case 'go-on':
-        return waiting.goOn(item, sender)
+        return mayOrder(item, approves) ? waiting.goOn(item, sender) : { reason: 'forbidden' }
       case 'wake':
-        return wakes.set(item, input)
+        return wakes.set(item, input, order?.id)
       case 'daily':
-        return wakes.setDaily(item, input)
+        return wakes.setDaily(item, input, order?.id)
       case 'events':
-        return wakes.manage(item, input)
+        return wakes.manage(item, input, order?.id)
       case 'unlink':
         return links.disconnect(item, input.link).then((done) => (done ? { value: true } : { reason: 'failed' }))
       case 'allow-all':
@@ -301,7 +308,8 @@ export function nativeAccess(
       input.decision === 'reply'
         ? { ...target, decision: input.decision, text: input.text }
         : { ...target, decision: input.decision },
-      current
+      current,
+      order?.id
     )
     return receipt(answered)
   }
@@ -332,6 +340,7 @@ export function nativeAccess(
         ...(runMs !== undefined && { runMs }),
         ...contextOf(item.snapshot),
         ...(options?.profile === 'approval' && options.shell && { allowsAll: allowsAll(item.grants()) }),
+        ...(actsUnasked(item) && { unasked: true as const }),
         ...(images !== undefined && { images }),
         ...(resting() && { restarts: true as const }),
         ...(options && queues() && { queues: true as const }),

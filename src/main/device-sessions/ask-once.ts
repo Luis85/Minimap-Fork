@@ -7,6 +7,8 @@ import type { SessionId } from '../../shared/brands'
 import type { NativeItem, RemoteSources } from './sources'
 
 type AskDenied = 'declined' | 'pending' | 'unavailable'
+/** `by`: das gekoppelte Gerät, das Ja sagte; am Rechner keines. */
+type Approved = (by: string | undefined) => boolean | Promise<boolean>
 
 export function askOnce(kind: 'events' | 'pages' | 'links', { clock, log }: Pick<RemoteSources, 'clock' | 'log'>) {
   /** Offene Bitten je Chat; eine beantwortete bleibt nicht stehen. */
@@ -14,23 +16,20 @@ export function askOnce(kind: 'events' | 'pages' | 'links', { clock, log }: Pick
   /** In welchem Auftrag der Mensch ablehnte. */
   const declined = new Map<SessionId, string>()
 
-  async function ask(item: NativeItem, subject: string, approved: () => boolean | Promise<boolean>) {
+  async function ask(item: NativeItem, subject: string, approved: Approved) {
     const { snapshot } = item
     if (snapshot.phase !== 'active') return 'unavailable'
     const { sessionId, runId } = snapshot
     if (declined.get(sessionId) === runId) return 'declined'
-    const answer = await item.ask(kind, subject)
+    let answeredBy: string | undefined
+    const answer = await item.ask(kind, subject, (by) => (answeredBy = by))
     if (answer === 'declined') declined.set(sessionId, runId)
     if (answer !== 'approved') return answer === 'declined' ? 'declined' : 'pending'
-    return (await approved()) ? 'approved' : 'unavailable'
+    return (await approved(answeredBy)) ? 'approved' : 'unavailable'
   }
 
   /** `approved` hält das Ja fest und sagt, ob es gelang. */
-  return async (
-    item: NativeItem,
-    subject: string,
-    approved: () => boolean | Promise<boolean>
-  ): Promise<'approved' | AskDenied> => {
+  return async (item: NativeItem, subject: string, approved: Approved): Promise<'approved' | AskDenied> => {
     const { sessionId } = item.snapshot
     let open = asking.get(sessionId)
     if (!open) {

@@ -90,10 +90,11 @@ export function nativeAnswers({
     return reason ? { reason } : { value: true }
   }
 
-  async function answer(input: NativeAnswer, stillAllowed: () => boolean = () => true): Reply {
+  /** `by`: das gekoppelte Gerät, das antwortet; am Rechner keines. */
+  async function answer(input: NativeAnswer, stillAllowed: () => boolean = () => true, by?: string): Reply {
     const checked = checkedAnswer(current(), input)
     if ('reason' in checked) return checked
-    if (asks.owns(input.requestId)) return answerOwn(input, stillAllowed)
+    if (asks.owns(input.requestId)) return answerOwn(input, stillAllowed, by)
     // Auch nach der RPC-Antwort bis zum bestätigten Ende nicht wiederholen: Dieselbe Antwort noch einmal, etwa ein
     // Doppeltipp, teilt ihr Ergebnis, eine andere kommt zu spät (remote-control/364).
     const sent = answering.get(input.requestId)
@@ -142,18 +143,18 @@ export function nativeAnswers({
   }
 
   /** Minimaps eigene Frage beantwortet kein Anbieter; das Recht dazu ist dasselbe. */
-  function answerOwn(input: NativeAnswer, stillAllowed: () => boolean): NativeReply<true> {
+  function answerOwn(input: NativeAnswer, stillAllowed: () => boolean, by?: string): NativeReply<true> {
     if (!stillAllowed()) return { reason: 'permission-required' }
     if (input.decision === 'approve' && !approvalAllowed(current())) return { reason: 'permission-required' }
-    asks.answer(input)
+    asks.answer(input, by)
     return { value: true }
   }
 
   /** Fragt den Nutzer im laufenden Auftrag; unter „Alles erlauben“ entfällt die Frage, außer der nach Ereignissen. */
-  async function ask(kind: OwnAsk, subject: string): Promise<AskOutcome> {
+  async function ask(kind: OwnAsk, subject: string, heard?: (by: string | undefined) => void): Promise<AskOutcome> {
     const state = current()
     if (granted(grants, { kind, subject }) && approvalAllowed(state)) return 'approved'
-    if (state.phase !== 'active' || !unattended()) return asks.ask(kind, subject)
+    if (state.phase !== 'active' || !unattended()) return asks.ask(kind, subject, heard)
     unanswered(state.runId)
     return 'declined'
   }

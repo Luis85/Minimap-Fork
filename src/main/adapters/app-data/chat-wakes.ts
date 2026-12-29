@@ -14,7 +14,8 @@ const fileWake = v.object({
   text: v.string(),
   seen: v.string(),
   sent: v.optional(v.object({ id: v.string(), content: v.string() })),
-  ids: v.array(v.string())
+  ids: v.array(v.string()),
+  by: v.optional(v.string())
 })
 const linksHeard = v.object({
   links: v.union([v.literal('all'), v.object(linkRef)]),
@@ -39,6 +40,7 @@ const woken = v.array(v.object({ id: v.string(), at: v.number() }))
 const eventWakes = v.object({
   environment: absolutePathSchema,
   allowed: v.boolean(),
+  by: v.optional(v.string()),
   outsiders: v.optional(v.boolean()),
   items: v.array(subscription),
   news: v.array(
@@ -59,7 +61,8 @@ const dailyWake = v.object({
   text: v.string(),
   since: v.number(),
   sent: v.optional(v.object({ id: v.string(), at: v.number() })),
-  woken
+  woken,
+  by: v.optional(v.string())
 })
 const stored = v.union([
   // Bis 138 stand die Datei ohne Hülle da.

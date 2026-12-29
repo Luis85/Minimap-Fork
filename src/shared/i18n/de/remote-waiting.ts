@@ -12,7 +12,8 @@ export const remoteWaiting = {
   why: {
     failed: 'Angehalten, weil zwei Aufträge nacheinander scheiterten.',
     blocked: 'Angehalten, weil der Chat sie gerade nicht annimmt.',
-    missing: 'Angehalten, weil ein Eintrag nicht mehr da ist.'
+    missing: 'Angehalten, weil ein Eintrag nicht mehr da ist.',
+    right: 'Angehalten, weil dem Gerät das Recht für Freigaben fehlt.'
   },
   unclear: 'Offen, ob deine Nachricht ankam.',
   send: 'Jetzt senden',

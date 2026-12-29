@@ -46,6 +46,7 @@ function select(pass: DevicePass | undefined, id: string, signal: AbortSignal) {
   return pass.targets.writer?.(id, valid, {
     id: pass.caller.id,
     valid: () => !signal.aborted && !pass.recheck('delivery'),
+    approves: () => pass.controls(),
     expired: () => pass.expired?.(id)
   })
 }

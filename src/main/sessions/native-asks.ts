@@ -18,32 +18,36 @@ type Request = Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]
 export type AskOutcome = 'approved' | 'declined' | 'gone'
 
 export function nativeAsks(current: () => NativeSnapshot, refresh: (snapshot: NativeSnapshot) => void) {
-  const open = new Map<string, (outcome: AskOutcome) => void>()
+  const open = new Map<string, (outcome: AskOutcome, by?: string) => void>()
 
-  function finish(id: string, outcome: AskOutcome) {
+  function finish(id: string, outcome: AskOutcome, by?: string) {
     const settle = open.get(id)
     if (!settle) return
     open.delete(id)
     const state = current()
     if (state.phase === 'active' && state.pending.some(({ requestId }) => requestId === id))
       refresh({ ...state, pending: state.pending.filter(({ requestId }) => requestId !== id) })
-    settle(outcome)
+    settle(outcome, by)
   }
 
   return {
     owns: (id: string): boolean => open.has(id),
-    ask(kind: OwnAsk, subject: string): Promise<AskOutcome> {
+    /** `heard` erfährt vor dem Ergebnis, welches gekoppelte Gerät antwortete; am Rechner keines. */
+    ask(kind: OwnAsk, subject: string, heard?: (by: string | undefined) => void): Promise<AskOutcome> {
       const state = current()
       if (state.phase !== 'active' || state.control) return Promise.resolve('gone')
       const requestId = parse(nativeRequestId, randomUUID())
       const request: Request = { requestId, actionId: parse(actionId, requestId), kind, subject }
       return new Promise((settle) => {
-        open.set(requestId, settle)
+        open.set(requestId, (outcome, by) => {
+          heard?.(by)
+          settle(outcome)
+        })
         refresh({ ...state, pending: [...state.pending, request] })
       })
     },
-    answer: ({ requestId, decision }: Pick<NativeAnswer, 'requestId' | 'decision'>) =>
-      finish(requestId, decision === 'approve' ? 'approved' : 'declined'),
+    answer: ({ requestId, decision }: Pick<NativeAnswer, 'requestId' | 'decision'>, by?: string) =>
+      finish(requestId, decision === 'approve' ? 'approved' : 'declined', by),
     /** Nimmt jede offene Frage zurück. Ein Auftrag endet nicht, solange eine dasteht. */
     withdraw: () => [...open.keys()].forEach((id) => finish(id, 'gone'))
   }

@@ -19,6 +19,8 @@ export interface FileWake {
   sent?: { id: string; content: string } | undefined
   /** Die Aufträge der letzten Weckungen; daran erkennt Minimap, ob dazwischen ein Mensch schrieb. */
   ids: string[]
+  /** Das gekoppelte Gerät, das es festlegte; fehlt, wenn es am Rechner geschah oder vor remote-control/368. */
+  by?: string | undefined
 }
 
 export interface HeardEvent {
@@ -79,6 +81,8 @@ export interface EventWakes {
   environment: AbsolutePath
   /** Der Mensch hat zugestimmt; `false`, seit er es entzog. */
   allowed: boolean
+  /** Das gekoppelte Gerät, das zustimmte; fehlt, wenn es am Rechner geschah oder vor remote-control/368. */
+  by?: string | undefined
   /** Das Ja galt ausdrücklich auch für Kommentare Fremder (236). */
   outsiders?: boolean | undefined
   items: Subscription[]
@@ -103,6 +107,8 @@ export interface DailyWake {
   sent?: { id: string; at: number } | undefined
   /** Wie bei `EventWakes`. */
   woken: { id: string; at: number }[]
+  /** Das gekoppelte Gerät, das es festlegte; fehlt, wenn es am Rechner geschah oder vor remote-control/368. */
+  by?: string | undefined
 }
 
 export interface ChatWake {

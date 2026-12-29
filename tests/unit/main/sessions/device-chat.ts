@@ -61,10 +61,10 @@ export async function chat({ isCredential = async (_path: string) => false, cont
     }
   })
   const { open, waiting } = deviceAccess(registry, item, isCredential)
-  const access = { open: true, connected: true, paired: true }
+  const access = { open: true, connected: true, paired: true, approves: true }
   const expired = vi.fn()
   function device(id: string) {
-    const order: DeviceOrder = { id, valid: () => access.paired, expired }
+    const order: DeviceOrder = { id, valid: () => access.paired, approves: () => access.approves, expired }
     return open(() => access.open && access.connected, order)
   }
   async function begin(profile: NativeProfile = 'read-only', by = 'interactive') {

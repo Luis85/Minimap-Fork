@@ -229,6 +229,8 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     :place="view?.place ?? session.place"
     :continuable="!!view?.continueIn"
     :locked="!online"
+    :interruptible="!view?.closed && session.kind === 'native' && !!view?.runId"
+    @interrupt="halt"
     @device="$emit('device')"
     @continue="continueChat"
   />

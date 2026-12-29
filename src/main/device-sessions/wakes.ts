@@ -13,6 +13,7 @@ import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remot
 import type { WokenBy } from '../../shared/sessions/woken-by'
 import type { ChatWake, ChatWakes, DailyWake, EventWakes, FileWake, SubscribedTo } from '../ports/chat-wakes'
 import type { Disposable } from '../ports/disposable'
+import { mayOrder } from './order-right'
 import { listens } from './resting'
 import type { NativeItem, RemoteSources } from './sources'
 import type { StartWaiting } from './waiting-messages'
@@ -39,7 +40,9 @@ interface WakeParts {
   /** Die nativen Chats der offenen Projekte unter ihrer Kennung. */
   find(session: string): NativeItem | undefined
   /** Übergibt den Text wie eine wartende Nachricht (64). */
-  starter(item: NativeItem, prompt: string, woken: WokenBy[]): StartWaiting
+  starter(item: NativeItem, prompt: string, woken: WokenBy[], approves: () => boolean): StartWaiting
+  /** Ob dieses Gerät jetzt noch das Recht für Freigaben hat. */
+  controls(device: string): boolean
   /** Es warten noch Nachrichten eines Menschen; sie gehen vor. */
   waits(item: NativeItem): boolean
   /** Ob die Freigabe noch läuft. */
@@ -105,12 +108,17 @@ function settled({ file, daily, events }: ChatWake, id: string, arrived: boolean
 }
 
 export function chatWakes(parts: WakeParts) {
-  const { store, sources, starter, waits, current, isOpen, wakers, linksOf, onLinked } = parts
+  const { store, sources, starter, waits, current, isOpen, wakers, linksOf, onLinked, controls } = parts
   const { now } = sources.clock
   const followed = new Map<string, Followed>()
   const listeners = new Set<() => void>()
   const changed = (): void => listeners.forEach((listener) => listener())
   const accepts = (event: string): boolean => !!sources.events?.accepts(event)
+  /** Wer am Rechner zustimmte, durfte es. */
+  const approves = (one: { by?: string | undefined } | undefined): boolean => one?.by === undefined || controls(one.by)
+  /** Was ein Gerät wecken lässt, das im Chat selbst nichts mehr auslösen dürfte (`order-right.ts`). */
+  const barred = (item: NativeItem, one: { by?: string | undefined } | undefined): 'right' | undefined =>
+    mayOrder(item, () => approves(one)) ? undefined : 'right'
   const linked = onLinked((session) => followed.get(session)?.look())
 
   function follow(session: string, item: NativeItem, begun: ChatWake): Followed {
@@ -164,8 +172,8 @@ export function chatWakes(parts: WakeParts) {
     /** Die Neuigkeiten und die tägliche Uhrzeit, wenn sie jetzt gehen dürfen; sonst stellt es den Wecker. */
     function dueNow(wake: ChatWake): Omit<Due, 'content'> {
       const { daily, events: own } = wake
-      const next = own?.news.length ? nextAt(own) : Infinity
-      const rings = daily ? nextDaily(daily) : Infinity
+      const next = own?.news.length && !barred(item, own) ? nextAt(own) : Infinity
+      const rings = daily && !barred(item, daily) ? nextDaily(daily) : Infinity
       const halted = eventsHalt(item, wake, now())
       const waiting = [next, rings].some((time) => time <= now())
       const times = [next, rings, own?.again?.at ?? Infinity].filter((time) => time > now())
@@ -188,7 +196,10 @@ export function chatWakes(parts: WakeParts) {
       const wake = store.of(session)
       if (disposed || !wake) return
       const fresh = content !== undefined && wake.file?.file === file?.file && content !== wake.file?.seen
-      const due: Due = { content: fresh && !fileHalt(item, wake) ? content : undefined, ...dueNow(wake) }
+      const due: Due = {
+        content: fresh && !barred(item, wake.file) && !fileHalt(item, wake) ? content : undefined,
+        ...dueNow(wake)
+      }
       // Nach dem Lauf, nach einer Nachricht oder beim nächsten Anlass sieht `look` wieder nach.
       if ((!due.content && !due.news && !due.daily) || item.snapshot.phase === 'active' || waits(item)) return changed()
       sending = true
@@ -201,7 +212,9 @@ export function chatWakes(parts: WakeParts) {
       // Lässt es sich nicht speichern, ginge dieselbe Weckung nach einem Neustart noch einmal ab.
       if (!store.save(session, marked(wake, due, { id, at }))) return
       const { prompt, woken } = messageFor(wake, due, sources.promptText)
-      const outcome = await starter(item, prompt, woken)(id, undefined).catch(() => 'unclear' as const)
+      const reasons = [due.content && wake.file, due.news && wake.events, due.daily && wake.daily]
+      const all = () => reasons.every((one) => !one || approves(one))
+      const outcome = await starter(item, prompt, woken, all)(id, undefined).catch(() => 'unclear' as const)
       const after = store.of(session)
       // Ob sie ankam, ist bei `unclear` offen: Dann geht sie wie jede Nachricht nicht von selbst noch einmal ab.
       if (after) store.save(session, settled(after, id, outcome === 'sent' || outcome === 'unclear'))
@@ -301,21 +314,22 @@ export function chatWakes(parts: WakeParts) {
       listeners.add(listener)
       return { dispose: () => void listeners.delete(listener) }
     },
-    async set(item: NativeItem, { on }: Order): Promise<RemoteReceipt> {
+    /** `by`: das Gerät, das es festlegt. */
+    async set(item: NativeItem, { on }: Order, by?: string): Promise<RemoteReceipt> {
       const session = item.snapshot.sessionId
       const file = on && withinProject(item.entry.environment, on.file)
       const seen = file && (await markOf(sources.files, item.entry.environment, file))
       if (on && (!file || !seen)) return { reason: 'no-file' }
       if (!current()) return { reason: 'gone' }
-      const wake = on && file && seen ? { file, text: on.text, seen, ids: [] } : undefined
+      const wake = on && file && seen ? { file, text: on.text, seen, ids: [], by } : undefined
       return save(session, { ...store.of(session), file: wake })
     },
     /** Die tägliche Uhrzeit, ab jetzt; heute nur noch, wenn sie erst kommt. */
-    setDaily(item: NativeItem, { on }: DailyOrder): RemoteReceipt {
+    setDaily(item: NativeItem, { on }: DailyOrder, by?: string): RemoteReceipt {
       if (!current()) return { reason: 'gone' }
       const session = item.snapshot.sessionId
       const wake = store.of(session)
-      return save(session, { ...wake, daily: on && { ...on, since: now(), woken: wake?.daily?.woken ?? [] } })
+      return save(session, { ...wake, daily: on && { ...on, since: now(), woken: wake?.daily?.woken ?? [], by } })
     },
     /** Schreibt die Abos eines Chats, wie sie jetzt gelten sollen. */
     setEvents: (item: NativeItem, events: EventWakes): RemoteReceipt => {
@@ -323,7 +337,7 @@ export function chatWakes(parts: WakeParts) {
       return save(session, { ...store.of(session), events })
     },
     /** Was der Mensch am Handy an den Abos ändert; ein Entzug beendet alle sofort. */
-    manage(item: NativeItem, { change, subscription }: EventsOrder): RemoteReceipt {
+    manage(item: NativeItem, { change, subscription }: EventsOrder, by?: string): RemoteReceipt {
       const session = item.snapshot.sessionId
       const wake = store.of(session)
       if (!wake?.events) return { reason: 'changed' }
@@ -334,6 +348,7 @@ export function chatWakes(parts: WakeParts) {
         events: {
           ...wake.events,
           allowed: change === 'end' ? wake.events.allowed : change === 'allow',
+          by: change === 'allow' ? by : wake.events.by,
           items: wake.events.items.filter(({ id }) => kept(id)),
           again: wake.events.again && kept(wake.events.again.id) ? wake.events.again : undefined,
           news: wake.events.news.filter((one) => kept(one.subscription))
@@ -345,12 +360,13 @@ export function chatWakes(parts: WakeParts) {
       if (!wake) return {}
       const { file, daily, events } = wake
       const halt = eventsHalt(item, wake, now())
-      const halted = file && fileHalt(item, wake)
+      const ringing = barred(item, daily) ?? halt
+      const halted = file && (barred(item, file) ?? fileHalt(item, wake))
       const items = events?.items.filter(({ until }) => until > now()) ?? []
-      const held = items.length || events?.news.length || events?.again ? halt : undefined
+      const held = items.length || events?.news.length || events?.again ? (barred(item, events) ?? halt) : undefined
       return {
         ...(file && { wake: { file: file.file, text: file.text, ...(halted && { halted }) } }),
-        ...(daily && { daily: { time: daily.time, text: daily.text, ...(halt && { halted: halt }) } }),
+        ...(daily && { daily: { time: daily.time, text: daily.text, ...(ringing && { halted: ringing }) } }),
         ...(events && {
           events: {
             allowed: events.allowed,

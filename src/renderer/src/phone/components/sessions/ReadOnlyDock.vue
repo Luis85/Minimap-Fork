@@ -17,8 +17,10 @@ const props = defineProps<{
   place?: RemoteRow['place']
   continuable: boolean
   locked: boolean
+  /** Es läuft etwas, das dieses Gerät anhalten darf. */
+  interruptible: boolean
 }>()
-defineEmits<{ device: []; continue: [] }>()
+defineEmits<{ device: []; continue: []; interrupt: [] }>()
 const t = useRemoteText()
 const messages = useMessages()
 const opening = useOpenProjects()?.opening
@@ -34,6 +36,9 @@ const why = computed(() => readOnlyWords(props.reason, props.place, t.value))
       <Lock :size="16" aria-hidden="true" />
       <span><b>{{ t.readOnly }}</b>{{ why }}</span>
     </div>
+    <UButton v-if="interruptible" color="neutral" variant="outline" :disabled="locked" @click="$emit('interrupt')">{{
+      t.interruptRun
+    }}</UButton>
     <UButton v-if="reason === 'right'" color="neutral" variant="outline" @click="$emit('device')">{{
       t.toDevice
     }}</UButton>

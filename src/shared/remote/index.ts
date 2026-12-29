@@ -238,6 +238,7 @@ export type RemoteSessionAction = Exclude<RemoteAction, { decision: 'favorite' |
  * Auftrag beginnt, läse der Anbieter ihn als Befehl. `handed`: Der Autopilot arbeitet in ihrem Pull Request. `failed`: Beim Übergeben scheiterte es.
  * `no-file`: Die Datei, bei der er geweckt werden soll, fehlt im Projekt oder ist kein Text.
  * `no-name`: Der neue Name ist leer. `no-item`: Einträge, die mitgehen sollten (`missing`), gibt es nicht mehr.
+ * `forbidden`: Dieser Chat handelt ohne Rückfrage, und dem Gerät fehlt das Recht für Freigaben.
  */
 export const remoteRefused = v.object({
   reason: v.picklist([
@@ -251,14 +252,15 @@ export const remoteRefused = v.object({
     'failed',
     'no-file',
     'no-name',
-    'no-item'
+    'no-item',
+    'forbidden'
   ]),
   missing: v.optional(v.array(missingRef))
 })
 export type RemoteInputRefusal = v.InferOutput<typeof remoteRefused>['reason']
 export type RemoteReceipt = { value: true } | v.InferOutput<typeof remoteRefused>
 /** Warum ein Terminal eine Eingabe nicht annahm; Autopilot, Weckruf, Name und Einträge gibt es nur an Chats der App. */
-export type TerminalRefusal = Exclude<RemoteInputRefusal, 'handed' | 'no-file' | 'no-name' | 'no-item'>
+export type TerminalRefusal = Exclude<RemoteInputRefusal, 'handed' | 'no-file' | 'no-name' | 'no-item' | 'forbidden'>
 export type TerminalReceipt = { value: true } | { reason: TerminalRefusal }
 
 // Was der Rechner dem Handy zeigt. Die Handyseite liest es mit diesen Schemas; mehr Felder lässt sie fallen.
@@ -413,9 +415,10 @@ export type RemoteContext = v.InferOutput<typeof remoteContext>
 /**
  * Warum wartende Nachrichten pausieren (remote-control/244, 251). `failed`: Zwei Läufe scheiterten nacheinander.
  * `blocked`: Der Chat nimmt sie gerade nicht an; sobald er es wieder kann, geht es von selbst weiter. `missing`: Ein
- * Eintrag, der mitgehen soll, ist nicht mehr da.
+ * Eintrag, der mitgehen soll, ist nicht mehr da. `right`: Der Chat handelt ohne Rückfrage, und dem Gerät fehlt das Recht
+ * für Freigaben.
  */
-const remotePause = v.picklist(['failed', 'blocked', 'missing'])
+const remotePause = v.picklist(['failed', 'blocked', 'missing', 'right'])
 export type RemotePause = v.InferOutput<typeof remotePause>
 
 const waitingMessage = v.object({
@@ -461,10 +464,15 @@ export const remoteView = v.object({
   /**
    * Minimap weckt den Chat, wenn sich `file` ändert (remote-control/124). `limit`: zu oft in Folge ohne Nachricht eines
    * Menschen. `run`: Der letzte Lauf endete nicht mit einer Antwort. Beides endet mit der nächsten Nachricht.
+   * `right`: Der Chat handelt ohne Rückfrage, und dem Gerät, das ihn wecken lässt, fehlt inzwischen das Recht (368).
    */
-  wake: v.optional(v.object({ file: v.string(), text: v.string(), halted: v.optional(v.picklist(['limit', 'run'])) })),
+  wake: v.optional(
+    v.object({ file: v.string(), text: v.string(), halted: v.optional(v.picklist(['limit', 'run', 'right'])) })
+  ),
   /** Die tägliche Uhrzeit, zu der Minimap ihn weckt (139); `halted` wie bei `events`. */
-  daily: v.optional(v.object({ time: v.string(), text: v.string(), halted: v.optional(v.picklist(['day', 'run'])) })),
+  daily: v.optional(
+    v.object({ time: v.string(), text: v.string(), halted: v.optional(v.picklist(['day', 'run', 'right'])) })
+  ),
   /**
    * Was der Agent dieses Chats abonniert hat (remote-control/138); fehlt, solange er nie durfte. `day`: Die Tagesgrenze ist
    * erreicht, bis ein Mensch schreibt oder sie abläuft. `run`: wie bei `wake`.
@@ -472,7 +480,7 @@ export const remoteView = v.object({
   events: v.optional(
     v.object({
       allowed: v.boolean(),
-      halted: v.optional(v.picklist(['day', 'run'])),
+      halted: v.optional(v.picklist(['day', 'run', 'right'])),
       /** Seine offene Wiedervorlage (139). */
       again: v.optional(v.object({ id: v.string(), at: v.number(), reason: v.string() })),
       items: v.array(
@@ -511,6 +519,8 @@ export const remoteView = v.object({
   requests: v.optional(v.array(remoteRequest)),
   /** Ob der Chat ohne Freigaben arbeitet; fehlt, wo es nichts zu erlauben gibt oder dieses Gerät es nicht darf. */
   allowsAll: v.optional(v.boolean()),
+  /** In diesem Chat geht etwas ohne Rückfrage; ein Gerät ohne das Recht für Freigaben schreibt dort nicht (368). */
+  unasked: v.optional(v.literal(true)),
   /** Der Entwurf, wenn die Session eine Idee ist (remote-control/21). */
   draft: v.optional(remoteDraft),
   /** Der Draft-PR dieser Idee (remote-control/22). */

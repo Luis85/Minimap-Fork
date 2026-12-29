@@ -5,7 +5,7 @@
 import type { RemoteAction, RemoteReceipt } from '../../shared/remote'
 import type { DeviceConnection, DeviceGate, DeviceTargets } from '../ports/device-gate'
 import type { DevicePulls } from '../ports/device-pulls'
-import type { PairedDevices, RemoteChat } from '../ports/remote-control'
+import type { PairedDevice, PairedDevices, RemoteChat } from '../ports/remote-control'
 import { pullClient, sessionClient, startClient, writeClient } from '../agent-api'
 import { deviceWays, isBesideGate, type BesideGate } from './ways'
 
@@ -23,7 +23,7 @@ interface Shared {
   actBeside: (
     input: RemoteAction,
     authorized: () => boolean,
-    device: () => string | undefined
+    device: () => PairedDevice | undefined
   ) => Promise<RemoteReceipt>
   pulls: { backend: DevicePulls; available: () => boolean }
   kind: Parameters<typeof sessionClient>[2]
@@ -70,9 +70,7 @@ export function connectedChats(shared: Shared): RemoteChat {
             : atGate.send(id, ...message),
         act: (input, authorized) =>
           isBesideGate(input.decision)
-            ? ways.act(input, input.decision, authorized, (allowed) =>
-                shared.actBeside(input, allowed, () => device()?.id)
-              )
+            ? ways.act(input, input.decision, authorized, (allowed) => shared.actBeside(input, allowed, device))
             : atGate.act(input, authorized)
       },
       shared.kind

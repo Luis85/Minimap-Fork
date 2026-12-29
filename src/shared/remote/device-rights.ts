@@ -14,7 +14,12 @@ export function viewFor(view: RemoteView, { control, start }: { control: boolean
   if (!control) {
     delete shown.requests
     delete shown.allowsAll
-  }
+    // Es dürfte nicht freigeben, was der Agent hier ohne Rückfrage täte.
+    if (shown.unasked) {
+      shown.writable = false
+      delete shown.queues
+    }
+  } else delete shown.unasked
   // „Alles erlauben“ einschalten braucht beide Rechte (E329), wieder fragen lassen nur eines.
   if (!start && !shown.allowsAll) delete shown.allowsAll
   if (!start) delete shown.continueIn

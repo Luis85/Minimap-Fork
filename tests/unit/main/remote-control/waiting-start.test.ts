@@ -9,7 +9,7 @@ async function waiting() {
   const found = sessions.find(root, sessionId)
   if ('reason' in found) throw Error(found.reason)
   const item = found.value
-  const state = { authorized: true, current: true, held: false, paths: true, mayStart: true }
+  const state = { authorized: true, current: true, held: false, paths: true, mayStart: true, approves: true }
   type Resolve = NonNullable<NonNullable<Parameters<typeof startWaiting>[1]['mentions']>['resolve']>
   const mentions: { resolve: Resolve } = { resolve: async () => ({ value: { items: [], named: [] } }) }
   const send = startWaiting(item, {
@@ -18,7 +18,8 @@ async function waiting() {
     authorized: () => state.authorized,
     held: async () => state.held,
     pathsAllowed: async () => state.paths,
-    mayStart: () => state.mayStart
+    mayStart: () => state.mayStart,
+    approves: () => state.approves
   })
   /** Etwas ändert sich, während die angehängten Einträge gelesen werden. */
   const during = (change: () => void) => {
@@ -47,6 +48,17 @@ describe('Übergabe einer wartenden Nachricht', () => {
     const { send, state, runs } = await waiting()
     Object.assign(state, change)
     expect(await send('a', undefined)).toBe(outcome)
+    expect(runs()).toBe(0)
+  })
+
+  it('hält an, wenn der Chat ohne Rückfrage handelt und dem Gerät das Recht fehlt, auch währenddessen', async () => {
+    const { item, send, state, during, runs } = await waiting()
+    item.allowAll(true)
+    state.approves = false
+    expect(await send('a', undefined)).toBe('forbidden')
+    state.approves = true
+    during(() => Object.assign(state, { approves: false }))
+    expect(await send('b', undefined)).toBe('forbidden')
     expect(runs()).toBe(0)
   })
 

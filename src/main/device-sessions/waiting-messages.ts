@@ -27,7 +27,8 @@ type Missing = Extract<Mentioned, { reason: unknown }>
  * `early`: Es ging nichts hinaus, gleich noch einmal. `occupied`: Der Ordner ist zu, weil dort jemand schreibt, der ihn
  * nicht teilt, oder eine Session gerade startet oder stoppt. `refused`: Es geht gerade nicht, etwa weil das Projekt zu ist.
  * `declined`: Der Anbieter nahm sie nicht an, etwa weil das Konto abgemeldet ist. `unsuited`: So nimmt er sie nie an.
- * `unclear`: Ob sie ankam, ist offen. `revoked`: Der Zugang des Geräts ist entzogen.
+ * `unclear`: Ob sie ankam, ist offen. `revoked`: Der Zugang des Geräts ist entzogen. `forbidden`: Der Chat handelt ohne
+ * Rückfrage, und dem Gerät fehlt dafür das Recht (`order-right.ts`).
  */
 export type WaitingOutcome =
   | 'sent'
@@ -38,6 +39,7 @@ export type WaitingOutcome =
   | 'unsuited'
   | 'unclear'
   | 'revoked'
+  | 'forbidden'
   | Missing
 /** Mit `after` geht sie von selbst auf diesen Lauf; ohne hat gerade jemand „Fortsetzen“ gewählt. */
 export type StartWaiting = (commandId: string, after: RunId | undefined) => Promise<WaitingOutcome>
@@ -63,6 +65,8 @@ interface Waiting extends Message {
   missing?: ReadonlySet<string>
   /** Sie ging schon einmal hinaus; der nächste Versuch ist ein neuer Auftrag. */
   tried?: boolean
+  /** Ihrem Gerät fehlte beim letzten Versuch das Recht; die übrigen gehen ihr vor. */
+  barred?: boolean
 }
 interface Queue {
   messages: Waiting[]
@@ -171,7 +175,18 @@ export function waitingMessages(
     clearTimeout(queue.retry)
     queue.retry = delay === undefined ? undefined : setTimeout(() => again(item, queue), delay)
   }
-  const retries = ({ paused, shut }: Queue): boolean => paused === 'blocked' || shut > 0
+  /** Dem Gerät der ersten fehlt das Recht: Die übrigen gehen vor. Fehlt es allen, warten sie, bis es wieder da ist. */
+  function setAside(item: NativeItem, queue: Queue, first: Waiting): boolean {
+    first.barred = true
+    if (queue.messages.every(({ barred }) => barred)) {
+      pause(queue, 'right')
+      retryAfter(item, queue, AGAIN_MS)
+      return false
+    }
+    queue.messages.push(...queue.messages.splice(0, 1))
+    return true
+  }
+  const retries = ({ paused, shut }: Queue): boolean => paused === 'blocked' || paused === 'right' || shut > 0
   function again(item: NativeItem, queue: Queue): void {
     if (queues.get(item) === queue && retries(queue)) resume(item, queue, true)
   }
@@ -201,6 +216,7 @@ export function waitingMessages(
     clearTimeout(queue.retry)
     queue.unclear = false
     queue.paused = undefined
+    for (const message of queue.messages) message.barred = false
     const state = item.snapshot
     queue.after = state.phase === 'active' ? state.runId : undefined
     if (state.phase !== 'active') void next(item, queue, alone)
@@ -230,6 +246,10 @@ export function waitingMessages(
       changed()
       return next(item, queue, alone)
     }
+    if (outcome === 'forbidden') {
+      if (setAside(item, queue, first)) return next(item, queue, alone)
+      return
+    }
     goAfter(item, queue, outcome)
     if (outcome === 'sent') queue.declines = 0
     if (outcome !== 'occupied') queue.shut = 0
@@ -238,7 +258,7 @@ export function waitingMessages(
     changed()
   }
   /** Worauf die nächste jetzt wartet. */
-  function goAfter(item: NativeItem, queue: Queue, outcome: Exclude<WaitingOutcome, 'revoked'>): void {
+  function goAfter(item: NativeItem, queue: Queue, outcome: Exclude<WaitingOutcome, 'revoked' | 'forbidden'>): void {
     const { snapshot } = item
     const running = snapshot.phase === 'active' ? snapshot.runId : undefined
     // Kam ihr jemand mit einem eigenen Auftrag zuvor, wartet sie auch den ab.

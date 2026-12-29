@@ -36,6 +36,11 @@ describe('unterer Rand einer Session', () => {
     expect(dockOf('terminal', view(closed))).toBe('closed')
   })
 
+  it('liest nur, wo der Chat ohne Rückfrage handelt und dem Gerät das Recht für Freigaben fehlt', () => {
+    expect(dockOf('native', view({ unasked: true }))).toBe('right')
+    expect(dockOf('native', view({ unasked: true, status: 'running' }))).toBe('right')
+  })
+
   it('schreibt in einen Chat und hält das Feld im Lauf für danach bereit', () => {
     expect(dockOf('native', view({ writable: true }))).toBe('compose')
     expect(dockOf('native', view({ status: 'running' }))).toBe('compose')

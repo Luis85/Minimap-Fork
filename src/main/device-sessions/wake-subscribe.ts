@@ -192,12 +192,12 @@ export function agentWakes(
     const kept = wakes.store.of(item.snapshot.sessionId)?.events
     if (kept && !kept.allowed) return 'not-allowed'
     if (kept && (!outsiders || kept.outsiders)) return 'approved'
-    return ask(item, subject, () => {
+    return ask(item, subject, (by) => {
       const now = wakers.of(item.entry.environment)
       return (
         !!now &&
         'value' in
-          now.setEvents(item, { ...eventsOf({ item, wakes: now }), allowed: true, ...(outsiders && { outsiders }) })
+          now.setEvents(item, { ...eventsOf({ item, wakes: now }), allowed: true, by, ...(outsiders && { outsiders }) })
       )
     })
   }

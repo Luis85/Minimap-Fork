@@ -160,6 +160,14 @@ async function served({ rights, before }: { rights: Right[]; before?: 'allow-all
       const { sequence } = await read()
       return (await call(remotePaths.action, token, { id, sequence, ...decision })).status
     },
+    /** Schickt eine Nachricht wie das Handy, für den Stand, den es zuletzt sah. */
+    async say(prompt: string) {
+      const { sequence } = await read()
+      const { status, data } = await call(remotePaths.prompt, token, { id: row.id, sequence, prompt })
+      return data ? { status, ...JSON.parse(data) } : { status }
+    },
+    /** Der laufende Auftrag wird fertig. */
+    finish: () => provider.report(sessionId, { kind: 'completed', runId: running().runId }),
     /** Hält die Verbindung offen; endet, wenn der Server sie beendet. */
     follow() {
       let begun = () => {}
@@ -243,6 +251,31 @@ it('ein entzogenes Recht wirkt sofort, auch bei offener Verbindung', async () =>
   await chat.set('start', false)
   expect(await chat.act({ decision: 'allow-all', on: true })).toBe(409)
   expect(await chat.act({ ...target(chat, 'eins'), decision: 'approve' })).toBe(204)
+})
+
+it('in einem Chat mit „Alles erlauben“ beauftragt ein Gerät ohne das Recht für Freigaben nichts', async () => {
+  const chat = await served({ rights: ['start'], before: 'allow-all' })
+  expect(await chat.read()).toMatchObject({ writable: false, unasked: true })
+  expect(await chat.say('Weiter')).toEqual({ status: 409, reason: 'forbidden' })
+  chat.finish()
+  expect(await chat.say('Weiter')).toEqual({ status: 409, reason: 'forbidden' })
+  expect(chat.item.entry.conversation.history).toHaveLength(1)
+
+  await chat.set('answer', true)
+  expect(await chat.say('Weiter')).toEqual({ status: 204 })
+  expect(chat.item.entry.conversation.history).toHaveLength(2)
+})
+
+it('eine wartende Nachricht bleibt sichtbar stehen, wenn ihrem Gerät inzwischen das Recht fehlt', async () => {
+  const chat = await served({ rights: ['answer'], before: 'allow-all' })
+  expect(await chat.say('Weiter')).toEqual({ status: 204 })
+  await chat.set('answer', false)
+  chat.finish()
+  await vi.waitFor(async () =>
+    expect((await chat.read()).waiting).toMatchObject({ why: 'right', messages: [{ text: 'Weiter' }] })
+  )
+  expect(await chat.act({ decision: 'go-on' })).toBe(409)
+  expect(chat.item.entry.conversation.history).toHaveLength(1)
 })
 
 it('ein am Handy gelesener Chat gilt danach als gelesen, bis der Agent wieder etwas will', async () => {
