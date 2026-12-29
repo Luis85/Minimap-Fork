@@ -104,6 +104,7 @@ export const feedback = {
     'Minimap konnte den gespeicherten Stand nicht bestätigen. Kopiere den Text und überprüfe die Liste, bevor du ihn erneut sicherst.',
   retryOpen: 'Rückmeldungen erneut laden',
   publishedBy: 'Veröffentlicht von',
+  previewAccount: 'Konto in der Vorschau',
   differentAuthor: (expected: string, actual: string) =>
     `In der Vorschau stand @${expected}. GitHub hat das Issue unter @${actual} veröffentlicht.`,
   differentAccount: (login: string) =>

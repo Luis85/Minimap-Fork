@@ -100,6 +100,7 @@ export const feedback = {
   unconfirmed: 'Minimap could not confirm the saved version. Copy the text and check the list before saving it again.',
   retryOpen: 'Reload feedback',
   publishedBy: 'Published by',
+  previewAccount: 'Account in the preview',
   differentAuthor: (expected: string, actual: string) =>
     `The preview showed @${expected}. GitHub published the issue under @${actual}.`,
   differentAccount: (login: string) =>
