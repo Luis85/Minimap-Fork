@@ -1028,3 +1028,12 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **Neuer Fehler, Ticket 445, bitte dem Nutzer vorlegen:** Jeder Lauf von Claude endet nach genau 30 Minuten, auch mitten in der Arbeit, und heißt dann „Verbindung verloren“. Das trifft den Nutzer heute mehrmals. Alt, nicht aus #372. **Meine Empfehlung:** als kleiner eigener Push in #372, denn ohne das reißen lange Chats am Handy weiter ab. Ich fange erst an, wenn der Nutzer Ja sagt.
 - **431:** Der Nachweis im Server ohne Fenster ist grün und fand eine echte Lücke: Nach einem Neustart fehlte am Handy der Chat, dessen Agent noch auf eine Antwort wartet. Behoben. Es fehlen noch E2E, Bilder und die Prüfkette.
 
+## 382, Kanalwerkzeug und 445 sind gepusht: `8def87ec13` (29.12.2026, abends)
+
+- **Basis für die Cloud:** `2fd2f5a883`. Örtliche Prüfkette ganz grün; nur `ein-weg-in-die-terminals` lief hier nicht durch, dafür reicht der Speicher nicht, das prüft die CI. Die CI läuft.
+- **382:** von `7e96fdfd0d` bis `1f7f2afc20`, dazu alle drei P3 der Leitung in `45996d5443` und `b8d9492794`: Test für das Leeren in `restore`, die Zeiten aller Fassungen kommen in einem Lesen, gemerkt bleiben nur Zeiten. Mein früherer Hinweis, der zweite Punkt komme später, gilt nicht mehr; in 446 ist das zweite Kriterium damit gebaut.
+- **445:** `648cb0dee0` und `8def87ec13`. Mit der echten Claude-CLI über 30 Minuten ist es noch nicht geprüft.
+- **Kanalwerkzeug:** `972f971858`.
+- **Pull Request öffnen (350) ist zerlegt und verbessert,** `fa4c56e7a1`, noch nicht gepusht: beim größten Pull Request 5,9 auf 1,8 s, sonst rund 1,9 auf 1,4 s. Er geht als eigener kleiner Push hinaus, sobald dieser Stand grün ist. Zahlen und Grenzen in Ticket 350.
+- **Senden (3,4 s):** Vermutlich liest die Prüfung „hat der Autopilot diesen Pull Request?“ die ganze Liste neu, danach startet Claude. **Bitte entscheiden:** Soll ich das vor dem Merge messen und beschleunigen, oder nach dem Merge zu 446? Meine Empfehlung: zu 446, denn die Prüfung schützt vor zwei Schreibern.
+- **Als Nächstes:** 431 abschließen, dann 432.
