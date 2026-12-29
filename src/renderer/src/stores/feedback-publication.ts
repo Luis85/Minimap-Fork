@@ -13,7 +13,7 @@ type Selection = {
   select: (id: string) => Promise<boolean>
   available: () => boolean
   unread: () => boolean
-  approved: () => (() => void) | undefined
+  staying: ShallowRef<boolean>
 }
 
 export function createFeedbackPublication(
@@ -39,29 +39,29 @@ export function createFeedbackPublication(
     else if ('reason' in reply && current?.status.kind === 'draft' && current.revision === row.revision + 2) {
       selection.notice.value = reply.reason
     }
+    return true
   }
 
   function latePost(row: FeedbackDraft, reply: Reply) {
     if ('reason' in reply && reply.reason === 'unconfirmed') return
     const here = dialog.session
-    const explain = selection.approved()
+    const protectedBefore = selection.staying.value
+    const post = 'value' in reply ? reply.value : undefined
+    if (post?.unsaved) local.protectPending(post.draft, post.unsaved)
+    const revoked = !protectedBefore && selection.staying.value
     async function checkReceipt() {
-      await reread(row, here, reply)
-      if (!('value' in reply) || !reply.value.unsaved) return
-      const { number } = reply.value.unsaved.issue
-      const known = () => local.pendingIssues.value.some((entry) => entry.number === number)
-      if (here === dialog.session && local.registration.value) {
-        const current = local.draft.value
-        if (current?.status.kind === 'published' && current.status.issue.number === number) return
-        if (!known() && (await local.checkPending(row.id)) && !known()) return
-        if (known() && here === dialog.session) {
-          // Das Nachlesen gehört noch zur Auswahl, die den Abgang vorläufig erlaubt hat.
-          explain?.()
-          return
-        }
+      // Eine zwischenzeitlich begonnene Anmeldung kann jetzt erst die Liste haben.
+      if (post?.unsaved && here === dialog.session) local.protectPending(post.draft, post.unsaved)
+      const updated = await reread(row, here, reply)
+      if (!post?.unsaved) return
+      if (here !== dialog.session || !local.registration.value) {
+        // Nach dem Schließen fehlt die Rückfrage beim Beenden. Keine privaten Angaben im Fensterhinweis.
+        receiveNotice({ message: m().feedback.lateReceipt })
+        return
       }
-      // Nach dem Schließen fehlt die Rückfrage beim Beenden. Keine privaten Angaben im Fensterhinweis.
-      receiveNotice({ message: m().feedback.lateReceipt })
+      if (!updated) await local.checkPending(row.id)
+      // Die nachträgliche Auswahl darf den Grund für den widerrufenen Abgang nicht verdecken.
+      if (revoked && here === dialog.session && local.pendingIssues.value.length) selection.staying.value = true
     }
     // Eine laufende Auswahl oder das Nachlesen nach der Frist kann noch den alten Stand zurückgeben.
     if (dialog.activity.value && dialog.activity.value !== 'closing')

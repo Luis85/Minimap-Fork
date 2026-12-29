@@ -349,7 +349,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     select,
     available: () => available.value && !offers.review.value && !preview.value,
     unread: () => !!unread.value,
-    approved: () => (approvedWhileBusy ? explainStay : undefined)
+    staying
   })
 
   async function sendOrCheck(consent?: Preview, decision?: FeedbackDecision) {
