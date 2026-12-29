@@ -206,8 +206,14 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     const links = useWorkContextSessionsStore()
     if (!(await links.choose(sessionId, contextId))) return undefined
     const chosen = links.chosenTarget(sessionId, contextId)
-    if (!chosen || !(await showSession(sessionId, path)) || !chosen()) return undefined
-    if (pr && !(await associate(pr, sessionId))) return undefined
+    if (!chosen || !(await showSession(sessionId, path))) return undefined
+    await links.waitForPreview(contextId)
+    if (!chosen()) return undefined
+    if (pr) {
+      if (!(await associate(pr, sessionId))) return undefined
+      // Auch während der Zuordnung am PR kann die Liste die Rechte neu abfragen.
+      await links.waitForPreview(contextId)
+    }
     return chosen
   }
   async function start(
