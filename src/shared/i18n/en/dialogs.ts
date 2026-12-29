@@ -48,7 +48,7 @@ export const dialogs: DialogsMessages = {
   },
   updateFailure: {
     replaced: 'Update not confirmed. Minimap will restart with the new file.',
-    restart: 'Update failed. The current version will restart.',
+    restart: 'Update failed. Minimap will restart.',
     reasons: {
       'no-release': 'No release has been published yet',
       offline: 'No internet connection',

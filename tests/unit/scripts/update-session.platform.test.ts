@@ -16,3 +16,24 @@ it.each([true, false])('hält die Session nur in der Updateprobe dauerhaft besch
   expect(first.status).toBe(busy ? 'running' : undefined)
   expect(track(session, first, 6000).status).toBe(busy ? 'running' : 'free')
 })
+
+it('liest die MCP-Antwort nach einer leeren Windows-Zeile und verwirft ungültige Daten', () => {
+  const script = `
+    process.env.TEST_MINIMAP_SERVER = 'simuliert'
+    const child = require('node:child_process')
+    const spawn = child.spawn
+    const server = "process.stdin.once('data', () => { console.log(process.argv[1]); process.stdin.once('data', () => process.exit(0)) })"
+    child.spawn = () => spawn(process.execPath, ['-e', server, process.argv[3]])
+    require('./tests/e2e/updates/claude-server.cjs')
+  `
+  const run = (reply: string) =>
+    execFileSync(process.execPath, ['-e', script, 'claude', 'attach', reply], {
+      encoding: 'utf8',
+      stdio: 'pipe',
+      timeout: 5000
+    })
+  const response = JSON.stringify({ id: 1, result: { serverInfo: { name: 'minimap' } } })
+  expect(run('\r\n' + response)).toContain('MCP verbunden')
+  expect(() => run('\r\n\r\n' + response)).toThrow()
+  expect(() => run('kein JSON\n' + response)).toThrow()
+})

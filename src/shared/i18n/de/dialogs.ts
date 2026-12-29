@@ -47,7 +47,7 @@ export const dialogs = {
   },
   updateFailure: {
     replaced: 'Update nicht bestätigt. Minimap startet mit der neuen Datei.',
-    restart: 'Update fehlgeschlagen. Die bisherige Version startet erneut.',
+    restart: 'Update fehlgeschlagen. Minimap startet erneut.',
     reasons: {
       'no-release': 'Noch kein Release veröffentlicht',
       offline: 'Keine Internetverbindung',

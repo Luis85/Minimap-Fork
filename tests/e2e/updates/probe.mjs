@@ -51,7 +51,7 @@ shell.openExternal = async (url) => {
 dialog.showErrorBox = (title, detail) => {
   if (
     process.env.TEST_UPDATE_ACTION === 'reject' &&
-    title === 'Update fehlgeschlagen. Die bisherige Version startet erneut.' &&
+    title === 'Update fehlgeschlagen. Minimap startet erneut.' &&
     detail
   )
     signal('rejected', String(process.pid))
