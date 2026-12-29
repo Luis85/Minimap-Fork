@@ -105,16 +105,16 @@ function inTerminal(processes: object[], own: number[] = []) {
   return programsInPackage({ files: [...files, consoleHost.Name], processes }, app, main.ProcessId, own)
 }
 
-it('erkennt nur die paketierte OpenConsole über ihre Eltern bis zur App oder einer bestätigten Electron-PID', () => {
+it('erkennt nur die paketierte OpenConsole als direktes Kind der App oder einer bestätigten Electron-PID', () => {
   // CIM garantiert keine Reihenfolge und zwei Prozesse können in derselben Millisekunde starten.
-  expect(inTerminal([consoleHost, { ...terminal, Started: consoleHost.Started }, main])).toEqual([])
+  expect(inTerminal([consoleHost, { ...terminal, Started: consoleHost.Started }, main])).toEqual([consoleHost.Name])
   expect(inTerminal([main, { ...consoleHost, ParentProcessId: main.ProcessId }])).toEqual([])
   const closing = { files: [...files, consoleHost.Name], processes: [main, terminal, consoleHost] }
   expect(programsInPackage(closing, app, main.ProcessId, [], undefined, [], undefined, true)).toEqual([
     consoleHost.Name
   ])
   const electron = { ...main, ProcessId: 33, ParentProcessId: 99 }
-  const chain = [main, electron, { ...terminal, ParentProcessId: electron.ProcessId }, consoleHost]
+  const chain = [main, electron, { ...consoleHost, ParentProcessId: electron.ProcessId }]
   expect(inTerminal(chain, [electron.ProcessId])).toEqual([])
   expect(inTerminal(chain)).toEqual([main.Name, consoleHost.Name])
 })
@@ -135,10 +135,11 @@ it('zählt OpenConsole bei fehlenden Eltern, Kreisen und ungesicherten oder neu 
 })
 
 it('zählt fremde Konsolen und die aus dem eigenen Terminal gestartete CLI weiterhin einzeln', () => {
+  const ownHost = { ...consoleHost, ParentProcessId: main.ProcessId }
   const other = { ...consoleHost, ProcessId: 34, ParentProcessId: 99 }
-  expect(inTerminal([main, terminal, consoleHost, other])).toEqual([consoleHost.Name])
+  expect(inTerminal([main, ownHost, other])).toEqual([consoleHost.Name])
   const wrongPath = consoleHost.ExecutablePath.replace('node-pty', 'anderes-paket')
-  expect(inTerminal([main, terminal, { ...consoleHost, ExecutablePath: wrongPath }])).toEqual([consoleHost.Name])
+  expect(inTerminal([main, { ...ownHost, ExecutablePath: wrongPath }])).toEqual([consoleHost.Name])
   const cli = {
     ProcessId: 35,
     ParentProcessId: consoleHost.ProcessId,
@@ -146,7 +147,7 @@ it('zählt fremde Konsolen und die aus dem eigenen Terminal gestartete CLI weite
     ExecutablePath: 'C:\\Programme\\Minimap\\resources\\bin\\minimap.exe',
     Started: consoleHost.Started + 1
   }
-  expect(inTerminal([main, terminal, consoleHost, cli])).toEqual([cli.Name])
+  expect(inTerminal([main, ownHost, cli])).toEqual([cli.Name])
 })
 
 const metrics = vi.hoisted(() => vi.fn())
@@ -170,6 +171,17 @@ const crashpad = {
   ParentProcessId: owner.ProcessId,
   CommandLine: `"${app}" --type=crashpad-handler --database="C:\\App Data\\Crashpad"`
 }
+
+it('gibt die Windows-Prozessliste aus recheck mit offenem Terminal frei (Lauf 52427688898)', () => {
+  const metricsPids = [41, 42, 43, 44] // GPU, zwei Utility-Prozesse und Renderer
+  const children = metricsPids.map((ProcessId) => ({ ...main, ProcessId, ParentProcessId: main.ProcessId }))
+  const processes = [{ ...main, ParentProcessId: 6 }, crashpad, ...children]
+  for (const ParentProcessId of [main.ProcessId, 42]) {
+    const host = { ...consoleHost, ParentProcessId }
+    expect(inTerminal([...processes, host], metricsPids)).toEqual([])
+    expect(inTerminal([...processes, { ...host, Name: 'other.exe' }], metricsPids)).toEqual([consoleHost.Name])
+  }
+})
 
 it('erkennt den eigenen Crashpad-Prozess auch ohne Eintrag in getAppMetrics', () => {
   expect(known(crashpad)).toEqual([])

@@ -113,18 +113,12 @@ interface Inventory {
 }
 
 // OpenConsole wird von ConPTY gestartet und fehlt in getAppMetrics. Nur die mitgelieferte
-// Datei darf der App gehören. Eine PID ohne zeitlich passende Elternkette genügt nicht.
+// Datei darf der App gehören. Eine PID ohne zeitlich passende Eltern-PID genügt nicht.
 function ownConsole(item: Entry, processes: Entry[], owner: Entry, own: readonly number[]) {
-  const seen = new Set<number>()
-  let child = item
-  while (child.ParentProcessId && !seen.has(child.ProcessId)) {
-    seen.add(child.ProcessId)
-    const parent = processes.find((entry) => entry.ProcessId === child.ParentProcessId)
-    if (!parent || parent.Started == null || child.Started == null || parent.Started > child.Started) return false
-    if (parent === owner || own.includes(parent.ProcessId)) return true
-    child = parent
-  }
-  return false
+  if (item.Name.toLowerCase() !== 'openconsole.exe') return false
+  const parent = processes.find((entry) => entry.ProcessId === item.ParentProcessId)
+  if (!parent || parent.Started == null || item.Started == null || parent.Started > item.Started) return false
+  return parent === owner || own.includes(parent.ProcessId)
 }
 
 function consolePath(root: string) {
