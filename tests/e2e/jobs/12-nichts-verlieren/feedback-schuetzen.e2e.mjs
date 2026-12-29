@@ -1,5 +1,6 @@
 // Job 12 „Nichts verlieren“, Use Case 12 (job.md), release/08. Native Dialogtasten, Maus und Profilspeicher.
 // Der Ersatz für `gh` protokolliert die Kontoabfrage und einen etwaigen Versand.
+import { host } from '../../support/driver.mjs'
 import { configureFeedback, feedbackCalls } from '../../support/feedback-cli.mjs'
 import { Key, byRole, expect, keys, pointer, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
@@ -27,8 +28,8 @@ nordlicht(({ startPage }) => {
   useFeedbackStartState(startPage, [protectedTitle, oversizedTitle])
 
   test.describe('Nichts verlieren › Feedback beim Bearbeiten schützen', () => {
-    // 1. Auf der Startseite Feedback öffnen und 257 Zeichen in den Titel eingeben → Überlänge, Vorschau gesperrt.
-    // 2. Esc drücken → Rückfrage zum Verwerfen, „Abbrechen“ hat den Fokus.
+    // 1. Im kleinen Fenster Feedback öffnen und 257 Zeichen eingeben → Kopieren bleibt sichtbar, Vorschau gesperrt.
+    // 2. Esc drücken und mit Umschalt+Tab und Tab durch die Rückfrage gehen → der Fokus bleibt bei den Antworten.
     // 3. Noch einmal Esc drücken → nur die Rückfrage verschwindet, der ganze Titel bleibt.
     // 4. Titel kürzen und Beschreibung schreiben → im Profil gespeichert, Vorschau bedienbar.
     // 5. Auf „Vorschau“ klicken → öffentliches Ziel und Konto, genau eine Kontoabfrage beim Ersatz.
@@ -41,16 +42,23 @@ nordlicht(({ startPage }) => {
       const entry = () => dialog().getByRole('button', { name: protectedTitle })
       await configureFeedback('online')
 
-      await test.step('Auf der Startseite Feedback öffnen und einen Titel mit 257 Zeichen eingeben', async () => {
+      await test.step('Im kleinen Fenster Feedback öffnen und einen Titel mit 257 Zeichen eingeben', async () => {
+        await host.viewport.set(640, 420)
         await openFromMenu()
         await title().fill(oversizedTitle)
         await expect(overLimit()).toBeVisible()
         await expect(preview()).toBeDisabled()
+        await expect(button('Text kopieren')).toBeInViewport({ ratio: 1 })
       })
-      await test.step('Esc drücken und die Rückfrage zum Verwerfen sehen', async () => {
+      await test.step('Esc drücken und mit der Tastatur in der Rückfrage bleiben', async () => {
         await keys(Key.Escape)
         await expect(discardQuestion()).toBeVisible()
-        await expect(byRole('button', 'Abbrechen', discardQuestion())).toBeFocused()
+        const cancel = byRole('button', 'Abbrechen', discardQuestion())
+        await expect(cancel).toBeFocused()
+        await keys(Key.Shift, Key.Tab)
+        await expect(byRole('button', 'Änderungen verwerfen', discardQuestion())).toBeFocused()
+        await keys(Key.Tab)
+        await expect(cancel).toBeFocused()
       })
       await test.step('Noch einmal Esc drücken und den vollständigen Titel wiedersehen', async () => {
         await keys(Key.Escape)
@@ -58,6 +66,7 @@ nordlicht(({ startPage }) => {
         await expect(title()).toBeVisible()
         await expect(title()).toHaveValue(oversizedTitle)
         await expect(overLimit()).toBeVisible()
+        await host.viewport.clear()
       })
       await test.step('Den Titel kürzen und die Beschreibung eingeben', async () => {
         await title().fill(protectedTitle)
