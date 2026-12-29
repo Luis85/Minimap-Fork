@@ -6,20 +6,11 @@ import { chatHistory } from '@src/main/adapters/app-data/chat-history'
 import { chatName, idOf, wholeName } from '@src/main/adapters/app-data/chat-text'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { memoryChatFiles, memoryHistory, savedChats } from '@tests/fakes/native-history'
-import { answer, chat, lastTexts } from './native-history.testutil'
+import { answer, chat, entriesOf, lastTexts, older } from './native-history.testutil'
 
 type Data = ReturnType<typeof nativeAppData>
 const idFor = (entry: NativeEntry) => entry.conversation.snapshot.sessionId
 
-/** Der alte Bestand, wie ihn die vorige App schrieb. */
-function older(data: Data, entries: readonly NativeEntry[]): void {
-  data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [...entries] }))
-}
-function entriesOf(data: Data, log?: { error: (event: string) => void }): NativeEntry[] {
-  const read = memoryHistory(data, log).load()
-  if ('reason' in read) throw Error(read.reason)
-  return read.value
-}
 const settled = () => new Promise((resolve) => setTimeout(resolve, 5))
 
 function moved(entries: NativeEntry[]) {
