@@ -29,3 +29,6 @@ Gemeldet von der Nachprüfung der Cloud auf `ecb54f3015`; von der Umsetzung noch
 - 29.12.2026, Projektleitung: Zwei Funde aus der Nachprüfung der Cloud (`ecb54f3015` bis `811857b4c6`), beide P3:
   - `src/main/agent-api/device-terminal-client.ts:14`: Beim Entzug mitten im Senden meldet das Tor `access-revoked`, nur `no-access` wird zu `forbidden`. Das Handy bekommt `gone` statt des richtigen Grundes.
   - Fällt der Entzug zwischen Einfügen und Enter, bleibt der Text im Terminal stehen. Vertretbar; ein Satz dazu genügt.
+- 29.12.2026, Projektleitung: Zwei weitere P3 der Cloud aus der Nachprüfung zu 369 (`888e2f6b2e`):
+  - `src/main/ipc/routes/native.ts:67`: Beim abgelehnten Start den Autostart der Freigabe auslassen.
+  - `src/main/sessions/sessions.ts:346`: CLI-Sessions in einem Ordner, den nur ein Client-Token öffnete, stehen in keiner Liste am Handy. Dort soll `chosenEnvironments` zählen, sonst kann ein Client eine Session vor dem Handy verbergen.
