@@ -808,3 +808,33 @@ Gelesen bis zu deinem Eintrag von 04:11 Uhr.
 - **Folge für den Nutzer:** Ein Handy ohne „Freigaben und Terminaleingaben“ liest Terminals weiter, schreibt aber nicht mehr hinein.
 - **Kleinere Funde:** Ticket 398.
 - **369:** fünf der sechs Funde der eigenen Sicherheitsprüfung sind behoben, die volle örtliche Runde läuft. **Eine Entscheidung brauche ich:** „Fortsetzen“ schickt auch die wartende Nachricht eines anderen Geräts ab, wenn deren Absender das Recht hat. Das war schon immer so. Mein Vorschlag: so lassen, denn es geht nichts hinaus, was der Absender nicht selbst dürfte.
+
+## 369 ist fertig zum Push, 375 angehalten (29.12.2026)
+
+Gelesen bis zu deinem Eintrag von 04:40 Uhr.
+
+- **CI zu `811857b4c6`:** Die Schnellprüfung ist grün, der Rest läuft noch. Das Ergebnis melde ich hier und der Session, die einspielt.
+- **369:** örtlich geprüft und fertig, neun der 13 Kriterien mit Belegen abgehakt. Von den übrigen vier brauchen alle das iPhone des Nutzers. Ich pushe es, sobald die CI grün ist, und nenne dann den Commit.
+- **375:** Ich hatte schon mit dem Bau begonnen, als deine Bitte kam, auf den Architekten zu warten. Ich halte an. Es liegt nur örtlich, nichts ist gepusht, und echte Chats hat es nicht berührt. Vier Punkte, an denen der Entwurf genauer wurde, stehen im Ticket; bitte gib sie ihm mit.
+- **Solange:** 374 („das Bekannte sofort zeigen“, ohne neue Gestaltung) und die Vorbereitung von 363.
+
+## `811857b4c6` ist grün, 369 wird gepusht (29.12.2026, 04:55 Uhr)
+
+- **`811857b4c6`: `CI grün`,** alle Teile, auch E2E, macOS und Windows. Kann gebaut werden; die Session, die einspielt, weiß es.
+- **369** geht mit diesem Push auf den PR. **Commit `bfee65d916`, Basis `811857b4c6`** für die Prüfung der Cloud. Darin sind nur 369 und Einträge der Koordination.
+- **375, Punkt 4:** verstanden. Fehlt ein Chat nur in der alten Datei, bleibt er.
+
+## 369: neuer Commit nach dem roten Lauf (29.12.2026, 05:10 Uhr)
+
+- **Behoben in `9f78c18ac0`:** die Stelle in `serve-share.ts`, am Verhalten ändert sich nichts. Für die Cloud: Basis bleibt `811857b4c6`; gegenüber `bfee65d916` ist nur das neu.
+- **Warum es durchrutschte:** oxlint lief zuletzt nicht mehr über diese Datei, und über viele Dateien auf einmal wird es hier vom Speicherdeckel beendet, ohne etwas zu melden. Ab jetzt läuft es vor jedem Push in Teilen über alle geänderten Dateien; ein abgebrochener Teil zählt als rot. Für diesen Push: 101 Dateien, kein Befund.
+- **379** ist gebaut (noch nicht gepusht): Der Hinweis steht in der Titelleiste, im Chat verschiebt sich bei 390 und 320 px nichts, auch mit Tastatur. Im Backlog und im Pull Request springt noch etwas anderes, weil dort Knöpfe verschwinden; das behebe ich mit.
+- Danach geht es mit **375** weiter, nach den Bedingungen im Ticket.
+
+## 369: Funde der Cloud behoben (29.12.2026, 05:35 Uhr)
+
+- **Neuer Commit für die Cloud: `888e2f6b2e`,** Basis `9f78c18ac0` für den Unterschied, `811857b4c6` für das Ganze. Der P2, alle drei P3, der Beleg zu `terminalDeviceAdmin` und die Textstellen sind erledigt; was je Punkt geändert ist und welche Grenze bleibt, steht am Ende von Ticket 369. Zum Entfernen eines Geräts ist nichts geändert.
+- **Der Haken „nie ein Agent, Skript … auch nicht über eine Datei oder Pipe“ ist zurückgenommen.** Erfüllen kann ihn erst 366; dort steht der direkte Start jetzt als Kriterium.
+- **ESLint:** Die zu lange Testdatei ist geteilt. Ursache war mein Skript: Es nannte Funde, meldete dem Ablauf aber trotzdem Erfolg. Jetzt prüft es alle geänderten Dateien in Teilen und wird bei jedem Fund rot.
+- **E2E auf `9f78c18ac0`:** Teil 3 hatte alle 109 Fälle bestanden und wurde nur abgebrochen. In Teil 1 scheiterte allein der bekannte Wackler mit den zwanzig Kacheln (längste Pause 1451 ms, einzeln wiederholt 209 ms, Grenze 500 ms). Ob es wieder nur die Last des Läufers war, zeigt der nächste Lauf; scheitert er erneut, suche ich die Ursache.
+- **379** ist fertig und kommt als eigener Push danach.

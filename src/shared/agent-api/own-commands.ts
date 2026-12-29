@@ -76,8 +76,14 @@ export type TokenRefusal =
  * - `folder-not-found`: Einer der gewählten Ordner ließ sich nicht öffnen.
  * - `remote-unavailable`: Dieses Programm kann Remote Control noch nicht am Terminal freigeben.
  * - `remote-failed`: Die Freigabe begann nicht, etwa weil ihre Adresse belegt ist.
+ * - `session-token`: In der Umgebung des Kerns liegt das Token einer Session von Minimap; das prüft er auch ohne die CLI.
  */
-export const REMOTE_SERVE_REASONS = ['folder-not-found', 'remote-unavailable', 'remote-failed'] as const
+export const REMOTE_SERVE_REASONS = [
+  'folder-not-found',
+  'remote-unavailable',
+  'remote-failed',
+  'session-token'
+] as const
 export type RemoteServeReason = (typeof REMOTE_SERVE_REASONS)[number]
 
 /** Warum `minimap serve` keinen Kern hat; `core-running`: Es läuft schon einer, und `--remote` gilt nur beim Start. */

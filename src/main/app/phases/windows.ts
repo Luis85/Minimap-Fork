@@ -114,12 +114,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   /** Für `minimap serve --remote` ohne `--folder`. */
   const rememberOpen = rememberOpenProjects({
     projects: profile.openProjects,
-    open: () => late.get('opener').openEnvironments(),
-    shown: () =>
-      late
-        .get('windows')
-        .registry.environmentPages()
-        .map(({ environment }) => environment.path),
+    open: () => late.get('opener').chosenEnvironments(),
     quitting: () => late.get('quitting').isQuitting()
   })
   /** Eine Umgebung ist offen, mit Fenster oder ohne: Der Status der Sessions wird gefragt, Quellen und Dienste beginnen. */
@@ -253,10 +248,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       ...(serve && {
         doorChanged: (state) => serve.doorChanged(state),
         stop: (gone) => serve.stopAsked(gone),
-        openWithoutWindow(path, stillWanted) {
-          rememberOpen.guest(path)
-          return late.get('opener').openWithoutWindow(path, stillWanted)
-        }
+        openWithoutWindow: (path, stillWanted) => late.get('opener').openWithoutWindow(path, stillWanted, 'client')
       })
     }
   )

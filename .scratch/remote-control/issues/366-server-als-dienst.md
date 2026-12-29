@@ -39,9 +39,12 @@ Der Nutzer hat die App am 28.12.2026 beendet und arbeitet über den Server. „d
   - Prüfung: standard · Einstellung der Unit · manual
 - [ ] Geräte, Rechte und Entfernen gehen nach den Kriterien von 148, und kein Agent kann diesen Weg benutzen.
   - Prüfung: critical · Aufruf aus einer Session wird abgewiesen · manual
+- [ ] Auch der direkte Start des Programms der App mit einer eigenen Leitung (`serve --serve-remote --serve-pair` über Pipes) koppelt kein Gerät und gibt keine Rechte ohne die Bestätigung außerhalb des Terminals.
+  - Prüfung: critical · Test mit dem Kern und einer nachgebildeten Leitung, ohne Token in der Umgebung · standard
 - [ ] Ein Chat am Server kann abzweigen, Berichte erbitten und Verknüpfungen setzen wie in der App; was ohne Fenster nicht geht, nennt den Grund.
   - Prüfung: standard · Test je Operation am Server (`chat.branch`, `chat.request-pages`, `chat.links`) · standard
 
 ## Comments
 
 - 29.12.2026, Projektleitung: Angelegt und freigegeben, als Erstes nach dem Merge von #372, vor 0.1.0. Bis dahin bleibt der Server, wie er ist; neue Stände spielt der Chat „Remote Control Neustart nach Absturz“ mit dem Nutzer ein. Das Einrichten auf dem Rechner braucht ein eigenes Ja des Nutzers.
+- 29.12.2026, Umsetzung: Kriterium zum direkten Start aufgenommen (P2 der Cloud zu 369). Bis dahin lehnt der Kern nur ab, wenn das Token einer Minimap-Session in seiner Umgebung liegt.

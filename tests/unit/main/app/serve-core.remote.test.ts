@@ -10,6 +10,7 @@ import { createClientTokens } from '@src/main/agent-api'
 import type { AppParts } from '@src/main/app/app-parts'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
 import { serveCore } from '@src/main/app/serve-core'
+import type { RemoteChoice } from '@src/main/app/serve-folders'
 import type { RemoteControl } from '@src/main/ports/remote-control'
 import type { ServedShare, ServeShare } from '@src/main/ports/served-share'
 import { readCoreEvent, servedOrderLine } from '@src/shared/agent-api/core-events'
@@ -36,7 +37,7 @@ const sharing = () =>
 function served(
   folders: readonly string[],
   over: Partial<AppParts> = {},
-  remote: { pair: boolean } | null = { pair: false }
+  remote: RemoteChoice | null = { pair: false }
 ) {
   freed.mockClear()
   // Ohne Fenster ist keins offen.
@@ -165,6 +166,17 @@ describe('Kern mit --remote (remote-control/85)', () => {
     const { events, quit } = served(['a'], { serveShare })
     await vi.waitFor(() => expect(quit).toHaveBeenCalled())
     expect(events).toEqual([{ event: 'remote-closed', reason }])
+  })
+
+  it('von einer Session gestartet öffnet der Kern nichts, gibt nichts frei und führt keinen Auftrag aus (369)', async () => {
+    mkdirSync(pathOf('a'))
+    const serveShare = sharing()
+    const { events, cli, quit } = served(['a'], { serveShare }, { pair: true, refused: 'session-token' })
+    await vi.waitFor(() => expect(quit).toHaveBeenCalled())
+    cli.line(servedOrderLine({ do: 'pair' }))
+    await settle()
+    expect(events).toEqual([{ event: 'remote-closed', reason: 'session-token' }])
+    expect(serveShare).not.toHaveBeenCalled()
   })
 
   it('bleibt die lokale Tür zu, beginnt keine Freigabe', async () => {

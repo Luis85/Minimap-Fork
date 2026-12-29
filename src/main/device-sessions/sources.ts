@@ -192,7 +192,7 @@ export interface RemoteSources {
    * beginnt dort nichts.
    */
   ownerOf(root: AbsolutePath): Connection | undefined
-  /** Alle offenen Projekte, auch die ohne Fenster (`minimap serve`). */
+  /** Alle offenen Projekte, auch die ohne Fenster (`minimap serve`), aber keines, das nur ein Client-Token öffnete. */
   openEnvironments(): readonly AbsolutePath[]
   /** Die zuletzt geöffneten Projekte, für die Namen der geschlossenen. */
   recentEnvironments(): readonly (OpenEnvironment & Pick<RecentEnvironment, 'missing'>)[]

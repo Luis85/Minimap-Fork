@@ -48,6 +48,7 @@ export async function startServed({
     await Promise.all(folders.map(open))
     return {}
   }
+  if (remote.refused) return { notShared: remote.refused }
   if (!share) return { notShared: 'remote-unavailable' }
   const projects: AbsolutePath[] = [...new Set(folders)].map(absolutePath)
   const all = await Promise.all((projects.length > 0 ? projects : lastOpen()).map(open))

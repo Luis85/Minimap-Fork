@@ -7,13 +7,12 @@ import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 const [a, b] = [absolutePath('/a'), absolutePath('/b')]
 
 function setup() {
-  const now = { open: [] as AbsolutePath[], shown: [] as AbsolutePath[], quitting: false }
+  const now = { open: [] as AbsolutePath[], quitting: false }
   let stored: readonly AbsolutePath[] = []
   const save = vi.fn((paths: readonly AbsolutePath[]) => void (stored = paths))
   const { changed, ...rest } = rememberOpenProjects({
     projects: { save, read: () => [...stored] },
     open: () => now.open,
-    shown: () => now.shown,
     quitting: () => now.quitting
   })
   return {
@@ -40,18 +39,6 @@ it('behält das letzte Projekt, wenn es zugeht, und den Stand beim Beenden', () 
   to([], true)
   to([])
   expect(save.mock.calls).toEqual([[[a, b]]])
-})
-
-it('merkt sich nicht, was nur ein Client-Token öffnete, bis es ein Fenster hat', () => {
-  const { save, to, guest, now } = setup()
-  to([a])
-  guest(a)
-  guest(b)
-  to([a, b])
-  expect(save.mock.calls).toEqual([[[a]]])
-  now.shown = [b]
-  to([a, b])
-  expect(save).toHaveBeenLastCalledWith([a, b])
 })
 
 it('vergisst ein Projekt, das der Nutzer aus „Zuletzt geöffnet“ nimmt', () => {

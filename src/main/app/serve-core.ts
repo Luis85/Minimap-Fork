@@ -48,6 +48,7 @@ import type { Disposable } from '../ports/disposable'
 import type { AppParts } from './app-parts'
 import { foldersFrom, remoteFrom, type RemoteChoice } from './serve-folders'
 import { compose } from './compose'
+import { fromSession } from './own-command'
 import { remoteTerminal, type RemoteTerminal } from './serve-remote'
 import type { RunningCore } from './serve-run'
 
@@ -75,15 +76,22 @@ function presses(): () => boolean {
   }
 }
 
-/** Startargumente der CLI im Paket und im Testbau gleich auswerten. */
+/**
+ * Startargumente der CLI im Paket und im Testbau gleich auswerten. Wer das Programm der App selbst startet, umgeht die
+ * Prüfung der CLI; darum sieht auch der Kern nach dem Token einer Session. Das hält einen irrenden Agenten auf, keinen
+ * Angreifer: Der nimmt es aus der Umgebung (ADR 0063).
+ */
 export function serveProgram(
   parts: AppParts,
   shell: AppShell<AppIpcEvent>,
   channel: CoreChannel,
-  args: readonly string[]
+  args: readonly string[],
+  env: Parameters<typeof fromSession>[0]
 ) {
   const service = parts.platform.id === 'linux' && args.includes(SERVICE_ARGUMENT)
-  return serveCore(parts, shell, channel, foldersFrom(args), service ? process : undefined, remoteFrom(args))
+  const asked = remoteFrom(args)
+  const remote = asked && fromSession(env) ? { ...asked, refused: 'session-token' as const } : asked
+  return serveCore(parts, shell, channel, foldersFrom(args), service ? process : undefined, remote)
 }
 
 export function serveCore(
