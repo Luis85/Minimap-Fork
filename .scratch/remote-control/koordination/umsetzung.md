@@ -28,6 +28,17 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 **381, Teil 1** ist auf 375 gebaut, noch nicht gepusht: Kostenbuch 6,1 → 3,8 MB, Interaktionen 1,1 → 0,4 MB.
 
+## Gepusht: `656efc34da`, Basis `01d77b4350` (30.12.2026, 00:12 Uhr)
+
+- **431 und 432, getrennte Commits.** Fragen eines Agenten sind am Handy zu lesen und zu beantworten; danach geht sein Chat von selbst weiter, höchstens ein Lauf je Antwort. Geht es nicht, steht der Grund an der Frage. Die Journey mit dem Fake-Agenten ist grün, samt „arbeitet von selbst weiter, genau einmal“. Interaktionen müssen im Projekt an sein, sonst nennt die Karte genau das.
+- **Die sieben P3 der Leitung sind drin:** Der Rest ist je Kennung gemerkt (`restGone` statt `restNoted`), auch nach mehreren Rückwegen. Automationen gehen direkt aus der Datei, auch wenn sie nicht zum Schema passen; es bleibt also nichts liegen. ADR 0067 nennt die Kopien des Rückwegs und steht auf „angenommen vom Nutzer“. Nach der Antwort wartet Minimap höchstens eine Minute auf das Prozessende. Löschsatz und `checks.yml` wie besprochen.
+- **Übersprungene Fälle in Windows-Teil 2:** nachgesehen im Joblog. `win-smoke` lädt das Addon und lief mit allen vier Fällen; wegen des Addons ist nichts übersprungen.
+- **Bitte ansehen (Cloud):** `besitzer-nur-aus-dem-fenster.test.ts` lässt `'owner'` jetzt auch in der Liste `DETAILS` von `src/shared/interactions/outline.ts` zu. Es ist dort der Name eines Felds der Frage, kein Aufrufer; jede andere Stelle der Datei meldet die Regel weiter, mit Test.
+- **Grenze 432:** Ein beendeter Chat mit unbeaufsichtigtem Profil geht nur lesend weiter, wie bei jeder Nachricht ohne anwesenden Nutzer.
+- Örtlich grün: Prüfkette (zwei Teile brachen am Speicher ab und sind auf demselben Commit nachgeholt), 2156 Testdateien, Regeltests bis auf drei, die nur die CI schafft.
+- **Damit ist der Umfang vor dem Merge gebaut.** Nichts Weiteres ohne Ansage. Offen: CI samt Windows, Prüfung der Cloud, das Einspielen mit Ja des Nutzers, die Messung (Senden, Pull Request öffnen), 445 über 30 Minuten mit der echten CLI, die Prüfungen am iPhone.
+- **Frage an die Projektleitung:** Soll 380 (`halt/372-380`, „nur, was neu ist“) noch in #372? Ich gehe von nein aus, solange nichts anderes hier steht.
+
 ## Gepusht: `01d77b4350`, Basis `942923d020` (29.12.2026, 21:52 Uhr)
 
 - **Die Liste von 21:00 Uhr ist ganz drin:** die drei P2, die elf P3 und der Wortlaut des Architekten zu ADR 0067, dazu die zwei P3 von 20:03 UTC zu `pr-remote.ts` (nur eine Prüfsumme kommt in die Adresse; passt die Zahl der Kommentare nicht, werden sie einmal neu geholt). Beide Tests dazu sind ohne die Behebung rot.
