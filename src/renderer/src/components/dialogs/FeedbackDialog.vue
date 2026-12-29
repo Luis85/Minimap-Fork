@@ -6,6 +6,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { usePrivateShownSurface, useShownSurface } from '../../composables/use-shown-surface'
 import { useFeedbackStore } from '../../stores/feedback'
 import { useWindowLeave } from '../../stores/leave-guards'
+import { cancelableTimer } from '../../util/timer'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import FeedbackActions from './FeedbackActions.vue'
@@ -48,7 +49,19 @@ const visiblePost = computed(() => {
 })
 const cannotClose = computed(() => closing.value || feedback.activity === 'removing')
 const canRetry = computed(() => !feedback.activity && !closing.value)
+// Jede Eingabe wird sofort gesichert und angezeigt. Die Live-Region wartet, bis das Tippen ruht.
+const settling = ref(false)
+watch(
+  () => feedback.saving,
+  (saving, _previous, onCleanup) => {
+    settling.value = true
+    if (!saving) onCleanup(cancelableTimer(() => (settling.value = false), 600))
+  },
+  { flush: 'sync' }
+)
+const sending = computed(() => feedback.activity === 'publishing')
 const saved = computed(() => {
+  if (sending.value) return words.value.sending
   if (feedback.saving) return words.value.saving
   if (feedback.dirty) return words.value.notSaved
   if (feedback.state?.kind === 'draft') return words.value.saved
@@ -151,7 +164,7 @@ onBeforeUnmount(() => {
   >
     <header class="dialog-heading" :inert="asking">
       <h1 id="feedback-title">{{ words.heading }}</h1>
-      <span class="saved" role="status">{{ saved }}</span>
+      <span class="saved" role="status" :aria-busy="settling || sending">{{ saved }}</span>
       <button
         ref="closeButton"
         type="button"

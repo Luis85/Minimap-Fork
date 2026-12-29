@@ -9,6 +9,7 @@ const emit = defineEmits<{ select: [id?: string] }>()
 const feedback = useFeedbackStore()
 const t = useMessages()
 const disabled = computed(() => feedback.blocked || !!feedback.preview || feedback.saving)
+const sending = computed(() => (feedback.activity === 'publishing' ? feedback.draft?.id : undefined))
 </script>
 
 <template>
@@ -38,7 +39,7 @@ const disabled = computed(() => feedback.blocked || !!feedback.preview || feedba
           @click="emit('select', row.id)"
         >
           <span>{{ row.title.trim() || t.feedback.untitled }}</span>
-          <small>{{ t.feedback[row.state] }}</small>
+          <small>{{ row.id === sending ? t.feedback.sending : t.feedback[row.state] }}</small>
           <small>{{ feedbackDate(row.updatedAt) }}</small>
         </button>
       </li>
