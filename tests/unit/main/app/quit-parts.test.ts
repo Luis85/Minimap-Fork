@@ -160,3 +160,18 @@ it('meldet bereits beendete native Sessions beim Abbruch in der Verlaufsfrage', 
     ['app.notice', { calm: true, message: 'Beenden abgebrochen. 1 Session ist schon beendet.' }]
   ])
 })
+
+it('behält einen beim nativen Stopp erkannten Widerruf für diesen Versuch bei', async () => {
+  const { fake, native, stillAllowed, sandboxes } = setup()
+  const checks: boolean[] = []
+  native.stop.mockImplementationOnce(async (_root, valid) => {
+    stillAllowed.mockReturnValue(false)
+    if (valid) checks.push(valid())
+    stillAllowed.mockReturnValue(true)
+  })
+  fake.requestQuit()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(checks).toEqual([false])
+  expect(sandboxes.confirm).not.toHaveBeenCalled()
+  expect(fake.quitted()).toBe(false)
+})

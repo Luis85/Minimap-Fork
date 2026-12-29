@@ -172,7 +172,7 @@ export async function mayQuit(deps: QuitDependencies): Promise<boolean> {
   const effects = quitEffects(deps.windows)
   const finished = await finishQuit(deps, valid, transition, effects)
   if (valid()) {
-    if (finished) deps.watchApproval?.(approved, effects.notify, effects.session)
+    if (finished) deps.watchApproval?.(valid, effects.notify, effects.session)
     return finished
   }
   effects.notify()
