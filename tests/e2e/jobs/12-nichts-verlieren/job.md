@@ -243,7 +243,7 @@ Datei: `feedback-geben.e2e.mjs` (release/08)
 
 ## 12. Feedback beim Bearbeiten schützen
 
-Datei: `feedback-geben.e2e.mjs` (release/08)
+Datei: `feedback-schuetzen.e2e.mjs` (release/08)
 
 - **Auslöser:** Im Feedback-Dialog auf der Startseite einen zu langen Titel eingeben und Esc drücken, dann nach der Korrektur die Vorschau öffnen und an derselben Stelle noch einmal klicken.
 - **Ergebnis:** Esc bricht die Rückfrage ab, der gesamte Titel bleibt erhalten. Der zweite Klick lässt die Rückmeldung im Profil als Entwurf stehen.
