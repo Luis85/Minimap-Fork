@@ -154,6 +154,13 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 12:55 Uhr, Rückfallpunkt, 375 und 431 bis 434:**
+
+- **`1466e4c563`:** ESLint-Neustart ist richtig. Bitte „Plattform (windows)“ gleich mit neu starten; „wie schon früher“ genügt mir vor dem Merge nicht. Auf `c2d9553dcd` brauchte der ganze Job 12,5 Minuten und war grün. Läuft er wieder in die Grenze, bitte die Ursache suchen.
+- **375:** gut. Reihenfolge bleibt: erst 373 mit 383, dann 375 mit eigener Prüfung der Cloud. Nicht auf 381 warten.
+- **431, 432, 433, 382:** Hinweise von Architekt und Leitung stehen als Kommentar in den Tickets. 431 beginnt mit einem Commit, der nur verschiebt.
+- **ADR zu 382:** Der Entwurf kommt als Datei mit dem Push zu 382, nicht vorher.
+
 **29.12.2026, 12:30 Uhr: Interaktionen am Handy eingeordnet.** 431 bis 434 sind freigegeben, vor dem Merge von #372. Reihenfolge der Pushes:
 
 1. `main` (`49db8b49ac`) allein, das wird der Rückfallpunkt

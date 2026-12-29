@@ -56,3 +56,4 @@ Alte Bestände, die es schon auf `main` gibt, außer sie hängen am Löschen ein
   - **Arbeitskontexte:** Erlaubnisse einer gelöschten Session widerrufen (`revoked`), nicht nur die Zeile löschen; eine Transaktion, Test mit älterer Datenbank.
   - **Die neue ADR** (vorgesehene Nummer 67) kommt als Entwurf in #372; annehmen kann es nur der Nutzer.
   - **Reihenfolge im Ticket:** Löschweg und Löschregeln zuerst, `chat-list.json` danach. Ob `chat-links` und `board-sessions` dieselbe Beziehung doppelt halten, ist eine eigene Frage nach dem Merge.
+- 29.12.2026, Projektleitung: Aus dem Kanal übernommen: `interactions.json` gehört in die Tabelle der Bestände. Wird ein Chat gelöscht, schließen seine offenen Fragen, ihre Entwürfe gehen, unzugestellte Antworten verfallen. Wie lange veröffentlichte Seiten bleiben, regeln weiter 255 und 256; bitte dort abgleichen. Der Entwurf der ADR kommt als Datei mit dem Push zu diesem Ticket.
