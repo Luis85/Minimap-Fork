@@ -1,6 +1,9 @@
 /** Verläufe für die Tests ihrer Sicherung (remote-control/313). */
 import { decodeNative } from '@src/main/adapters/app-data/native-history'
+import { APP_FILES } from '@src/main/ports/app-data'
 import type { NativeEntry } from '@src/main/ports/native-history'
+import type { nativeAppData } from '@tests/fakes/native-app-data'
+import { memoryHistory } from '@tests/fakes/native-history'
 
 const IDS = [
   'b26ed63f-8ae6-4daa-9320-9e234eacb754',
@@ -45,3 +48,15 @@ export function answer(entry: NativeEntry, text: string): void {
 /** Der Text der letzten Runde in der Reihenfolge, in der er ankam. */
 export const lastTexts = (entry: NativeEntry | undefined): string[] =>
   (entry?.conversation.history.at(-1)?.events ?? []).map((event) => (event.kind === 'text-delta' ? event.text : ''))
+
+type Data = ReturnType<typeof nativeAppData>
+/** Der alte Bestand, wie ihn die vorige App schrieb. */
+export function older(data: Data, entries: readonly NativeEntry[]): void {
+  data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [...entries] }))
+}
+/** Die Chats, wie eine neu gestartete App sie liest. */
+export function entriesOf(data: Data, log?: { error: (event: string) => void }): NativeEntry[] {
+  const read = memoryHistory(data, log).load()
+  if ('reason' in read) throw Error(read.reason)
+  return read.value
+}

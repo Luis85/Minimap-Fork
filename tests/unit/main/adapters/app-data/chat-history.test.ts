@@ -1,4 +1,4 @@
-/** Jeder Chat in eigenen Dateien (remote-control/375): Sichern, neu Schreiben, Löschen, Umzug und der Weg einer älteren App. */
+/** Jeder Chat in eigenen Dateien (remote-control/375): Sichern, neu Schreiben und Löschen. Umzug: chat-first-move.test.ts. */
 import { describe, expect, it, vi } from 'vitest'
 import { APP_FILES } from '@src/main/ports/app-data'
 import type { NativeEntry } from '@src/main/ports/native-history'
@@ -6,21 +6,12 @@ import { chatHistory } from '@src/main/adapters/app-data/chat-history'
 import { chatName, idOf } from '@src/main/adapters/app-data/chat-text'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { memoryChatFiles, memoryHistory, savedChats } from '@tests/fakes/native-history'
-import { answer, chat } from './native-history.testutil'
+import { answer, chat, entriesOf, older } from './native-history.testutil'
 
 type Data = ReturnType<typeof nativeAppData>
 const nameOf = (entry: NativeEntry) => chatName(idOf(entry))
 const idFor = (entry: NativeEntry) => entry.conversation.snapshot.sessionId
 
-/** Der alte Bestand, wie ihn die vorige App schrieb. */
-function older(data: Data, entries: readonly NativeEntry[]): void {
-  data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [...entries] }))
-}
-function entriesOf(data: Data, log?: { error: (event: string) => void }): NativeEntry[] {
-  const read = memoryHistory(data, log).load()
-  if ('reason' in read) throw Error(read.reason)
-  return read.value
-}
 /** So lang ist ein Ende hier schon lang: Danach entsteht der ganze Chat neu. */
 const LONG = 2_000
 /** Ein Profil mit diesen Chats im neuen Bestand; `written` nennt danach nur, was seitdem geschrieben wurde. */
@@ -439,68 +430,5 @@ describe('Löschen', () => {
     expect(entriesOf(data)).toEqual([other, again])
     await settled()
     expect(JSON.stringify(data.read(APP_FILES.nativeSessions))).not.toContain('geheim')
-  })
-})
-
-describe('Umzug', () => {
-  it('schreibt jeden Chat einzeln, lässt den alten Bestand liegen und geschieht einmal', () => {
-    const data = nativeAppData()
-    const entries = [chat(0, 5), chat(1, 3)]
-    older(data, entries)
-    const before = data.read(APP_FILES.nativeSessions)
-    expect(entriesOf(data)).toEqual(expect.arrayContaining(entries))
-    expect(data.read(APP_FILES.nativeSessions)).toEqual(before)
-    const update = vi.spyOn(data, 'update')
-    expect(entriesOf(data)).toEqual(expect.arrayContaining(entries))
-    expect(update).not.toHaveBeenCalled()
-  })
-
-  it('bricht an jeder Stelle ab, ohne dass etwas fehlt: Der alte Bestand gilt, und der nächste Start beginnt von vorn', () => {
-    const entries = [chat(0, 5), chat(1, 3)]
-    for (let stop = 0; ; stop += 1) {
-      const data = nativeAppData()
-      older(data, entries)
-      const write = data.update
-      let writes = 0
-      data.update = (file, change) => ((writes += 1) <= stop ? write(file, change) : { ok: false, reason: 'io' })
-      // Die volle Platte lässt lesen, aber nichts sichern.
-      const history = memoryHistory(data)
-      const read = history.load()
-      expect('value' in read && read.value).toEqual(expect.arrayContaining(entries))
-      if (writes <= stop) return expect(stop).toBeGreaterThan(5)
-      expect(history.save(entries[0]!)).toEqual({ reason: 'storage' })
-      // Dazwischen löscht der Nutzer in der älteren App einen Chat.
-      data.update = write
-      older(data, [entries[1]!])
-      expect(entriesOf(data)).toEqual([entries[1]])
-    }
-  })
-
-  it('holt den Umzug beim Sichern nach, sobald wieder Platz ist', () => {
-    const data = nativeAppData()
-    const entries = [chat(0, 5), chat(1, 3)]
-    older(data, entries)
-    const update = vi.spyOn(data, 'update').mockReturnValue({ ok: false, reason: 'io' })
-    let time = 0
-    const history = memoryHistory(data, undefined, { now: () => time })
-    history.load()
-    answer(entries[0]!, 'neu')
-    expect(history.save(entries[0]!)).toEqual({ reason: 'storage' })
-    update.mockRestore()
-    // Erst nach dem Abstand: Ein Anlauf liest und schreibt alle Chats.
-    expect(history.save(entries[0]!)).toEqual({ reason: 'storage' })
-    time = 10_000
-    expect(history.save(entries[0]!)).toEqual({ value: true })
-    expect(entriesOf(data)).toEqual(expect.arrayContaining(entries))
-  })
-
-  it('nennt einen alten Bestand, den niemand lesen kann, und schreibt nichts', () => {
-    const data = nativeAppData()
-    data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [{}] }))
-    const update = vi.spyOn(data, 'update')
-    const history = memoryHistory(data)
-    expect(history.load()).toEqual({ reason: 'corrupt' })
-    expect(history.save(chat(0, 1))).toEqual({ reason: 'corrupt' })
-    expect(update).not.toHaveBeenCalled()
   })
 })
