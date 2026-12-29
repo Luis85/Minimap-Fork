@@ -140,7 +140,7 @@ export async function setupWithContext() {
     }))
     await contexts.load()
   }
-  return { ...world, contextId, attached, contexts, detach }
+  return { ...world, contextId, attached, contexts, detach, sections }
 }
 
 export { path, prompt, source, id, base, initial, sessionId, config, session, setup }

@@ -11,6 +11,7 @@ import * as messages from '../sessions/native-queue'
 import { beginPlan, rejectPlan } from '../sessions/native-plan'
 import { api } from '../app/api'
 import { accountAllowed } from '../../../shared/accounts/instance'
+import { latest } from '../util/latest'
 import { isProjectStop } from '../../../shared/cli-calls/types'
 import { useProviderSettingsStore } from '../stores/provider-settings'
 import { useSessionsStore } from '../stores/sessions'
@@ -41,13 +42,22 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   const reason = ref<NativeReason>()
   const status = computed(() => snapshot.value && nativeStatus(snapshot.value))
   const disconnected = computed(() => feed.disconnected.value)
-  const available = () =>
+  const connected = () =>
     !disposed &&
     !feed.observing.value &&
-    !busy.value &&
-    !queue.sending &&
     !disconnected.value &&
+    !feed.persisted.readingConflict.value &&
     !feed.persisted.conflict.value
+  // Auch eine bereits entschiedene Entwurfskollision entwertet den früheren Klick.
+  const nextSend = latest()
+  watch(
+    connected,
+    () => {
+      nextSend()
+    },
+    { flush: 'sync' }
+  )
+  const available = () => connected() && !busy.value && !queue.sending
   const canSend = computed(
     () =>
       status.value === 'free' &&
@@ -135,22 +145,24 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   /** Beim Klick steht fest, ob der Auftrag einen Anhang mitnimmt. Eine verspätete
    * Sessionliste darf ihn beim Einlesen der Dateien weder anhängen noch austauschen. */
   function sendContext(review?: Draft['review']) {
-    return { review, current: contexts.confirmAttachment(sessionId) }
+    const valid = nextSend()
+    return { review, ...contexts.confirmAttachment(sessionId), active: () => valid() && connected() }
   }
   async function sendMessage(
     message: ReturnType<typeof messages.capture>,
     commandId: string,
     after?: NativeDraft['after'],
-    { review, current } = sendContext()
+    { review, current, wait, active } = sendContext()
   ) {
     const { attachments } = message
     const pending = review && { review, unchanged: messages.captureContext(draft, attachments) }
     const input = messages.createNativeInput(sessionId, commandId, message, after)
     const contents = await readAttachments(attachments)
     if ('reason' in contents) return { reason: 'invalid' } as const
+    const reading = wait()
+    if (reading && !(await reading)) return { reason: 'wrong-request', contextChanged: true } as const
     if (message.planAction && draft.plan?.commandId !== commandId) return { reason: 'busy' } as const
-    if (disposed || feed.observing.value || disconnected.value || status.value !== 'free')
-      return { reason: 'busy' } as const
+    if (!active() || status.value !== 'free') return { reason: 'busy' } as const
     if (queue.sending && !messages.queueReady(message, draft.options, !!after))
       return { reason: 'permission-required' } as const
     if (attachments.length) input.attachments = contents.value
@@ -162,15 +174,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       input,
       pending.review,
       () => snapshot.value,
-      {
-        context: current,
-        draft: () =>
-          !disposed &&
-          !feed.observing.value &&
-          !disconnected.value &&
-          !feed.persisted.conflict.value &&
-          pending.unchanged()
-      },
+      { context: current, wait, draft: () => active() && pending.unchanged() },
       feed.persisted.commit
     )
   }
