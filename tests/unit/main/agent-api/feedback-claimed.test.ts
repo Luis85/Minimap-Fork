@@ -118,6 +118,32 @@ it('verhindert eine Freigabe durch den leeren Suchbefund eines anderen Fensters 
   expect(github.create).toHaveBeenCalledTimes(1)
 })
 
+it.each(['anderes Issue', 'keines'])(
+  'verwirft nach bestätigter Wahl auch bei Speicherfehler die alte Entscheidung im zweiten Fenster (%s)',
+  async (step) => {
+    const { service, consent, github, store, read } = setup()
+    github.create.mockResolvedValueOnce({ reason: 'unclear' })
+    expect(await service.publish(first, await consent())).toEqual({ reason: 'unclear' })
+    const draft = read()
+    const other = { number: 43, url: 'https://github.com/MichaelKayos/Minimap/issues/43' }
+    github.find.mockResolvedValue(matches(issue, other))
+    const a = valueOf(await service.reconcile(first, draft)).review!
+    const b = valueOf(await service.reconcile(second, draft)).review!
+    vi.spyOn(store, 'change').mockReturnValueOnce('unavailable')
+    const confirmed = valueOf(await service.reconcile(first, choose(draft, a, issue.number)))
+    expect(confirmed.unsaved).toEqual({ issue })
+    service.forget(first)
+    github.find.mockResolvedValue({ reason: 'account-changed' })
+    const stale = choose(draft, b, step === 'anderes Issue' ? other.number : undefined)
+    expect(await service.reconcile(second, stale)).toEqual({ reason: 'expired' })
+    expect(service.drafts.read(draft.id)).toEqual({ value: draft, unsaved: { issue } })
+    const saved = valueOf(await service.reconcile(second, draft))
+    expect(saved.draft.status).toEqual({ kind: 'published', post, issue })
+    expect(github.find).toHaveBeenCalledTimes(3)
+    expect(github.create).toHaveBeenCalledOnce()
+  }
+)
+
 it('zeigt den ungesicherten Link auch nach dem Schließen im anderen Fenster und löscht ihn nur nach Bestätigung', async () => {
   const { service, consent, github, store, draft } = setup()
   github.create.mockImplementationOnce(async () => {
