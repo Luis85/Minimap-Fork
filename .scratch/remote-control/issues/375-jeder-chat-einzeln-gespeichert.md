@@ -91,3 +91,4 @@ Alle Chats stehen in einer Datei und ganz im Speicher. Der Umfang wächst mit je
   - **Der ganze Chat entsteht in Teilen** von etwa 0,5 MB, dazwischen kommt anderes an die Reihe. Auch das Umwandeln hält so nicht am Stück auf.
   - **Der Stand des Umzugs** liegt als `stand.json` im Ordner `native-chats/`, nicht daneben, damit eine Kopie des Ordners vollständig ist. Er nennt vor dem Umzug, dass er läuft. Fehlt er oder ist er kaputt, gelten die vorhandenen Chatdateien, und nichts gilt als gelöscht.
   - **Hat eine ältere App einen Chat gelöscht,** an dem hier niemand weitergearbeitet hat, verschwindet er auch hier. Ging er hier weiter, bleibt er. Das steht so nicht im Zuschnitt.
+- 29.12.2026, Projektleitung: Die vier Punkte liegen beim Architekten. Zum letzten gilt bis zu seiner Antwort: Fehlt ein Chat nur in der alten Datei, bleibt er hier erhalten. Im Zweifel behält Minimap einen Chat.

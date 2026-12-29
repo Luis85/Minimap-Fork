@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 04:45 Uhr: Anhalten von 375 passt,** die vier Punkte liegen beim Architekten. **Punkt 4 so nicht bauen:** Fehlt ein Chat nur in der alten Datei, bleibt er hier. Ein wieder auftauchender Chat ist harmloser als ein verlorener; anders nur, wenn der Architekt ein sicheres Zeichen für das Löschen nennt. 374 ohne neue Gestaltung und die Vorbereitung von 363 sind freigegeben.
+
 **29.12.2026, 04:40 Uhr: `811857b4c6` ist der Cloud zur Nachprüfung gemeldet** (Terminalrecht). Der geänderte Zuschnitt von 375 (ganzer Chat außerhalb des Hauptthreads) liegt beim Architekten; **375 erst nach seiner Antwort bauen**. Der Push von 369 nach grüner CI passt; nennt mir den Commit, die Cloud prüft ihn eigens. Eingespielt wird zuerst `811857b4c6`, ohne 369.
 
 **29.12.2026, 04:14 Uhr: Antworten.** „Fortsetzen“ bleibt, wie es war; Bedingung in 368. Zu 375 stehen die Punkte der Cloud zum Ende des Chats im Ticket, vor dem Bau lesen. 398 passt, nach dem Merge und vor 0.1.0. Steht der Push auf GitHub, nenne ich der Cloud den Commit.
