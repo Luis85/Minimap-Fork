@@ -185,10 +185,10 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   let requesters: (() => void)[] = []
 
   /** Das Beenden ist abgebrochen: Wer es verlangte, erfährt es einmal. */
-  function cancel(): void {
+  function cancel(count = requesters.length): void {
     options.systemEnding?.(false)
     options.cancelled?.()
-    for (const cancelled of requesters.splice(0)) cancelled()
+    for (const cancelled of requesters.splice(0, count)) cancelled()
   }
 
   /** Das einzige `app.quit()` im Hauptprozess (Lint-Test in `tests/lint/grenzen.test.ts`). */
@@ -206,6 +206,8 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   }
 
   function question(): void {
+    // Spätere Wünsche gehören bei einer Wiederholung zur nächsten Rückfrage.
+    const asked = requesters.length
     phase = 'asking'
     again = false
     decided = false
@@ -224,8 +226,8 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
           return
         }
         phase = 'idle'
-        if (again) question()
-        else cancel()
+        cancel(again ? asked : requesters.length)
+        if (again && phase === 'idle') question()
       })
   }
 
