@@ -6,18 +6,22 @@ import { EventEmitter } from 'node:events'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createUpdater } from '@src/main/adapters/electron-updater'
 
-const { cachedInstaller, firstTurn } = vi.hoisted(() => ({
+const { cachedInstaller, firstTurn, windowsProcesses, checkWindows } = vi.hoisted(() => ({
+  windowsProcesses: vi.fn<typeof import('@src/main/adapters/electron-updater/windows-processes').windowsProcesses>(),
+  checkWindows: vi.fn<() => Promise<{ isUpdateAvailable: boolean; updateInfo?: unknown }>>(),
   cachedInstaller: vi.fn<(version: string) => boolean>(),
   firstTurn: vi.fn<(mode: string) => void>()
 }))
 
+vi.mock('@src/main/adapters/electron-updater/windows-processes', () => ({ windowsProcesses }))
 vi.mock('@src/main/adapters/electron-updater/cache', () => ({ cachedInstaller }))
 vi.mock('electron-updater', () => ({
   NsisUpdater: class {
     autoInstallEvent = 'onNextLaunch'
     on = vi.fn()
     installAsync = async () => true
-    checkForUpdates = async () => ({ isUpdateAvailable: false })
+    checkForUpdates = checkWindows
+    downloadUpdate = async () => ({ updateFile: 'Minimap.exe' })
 
     constructor() {
       // v7 kann sich gleich nach dem Konstruktor den vorgemerkten Installer ansehen.
@@ -41,6 +45,8 @@ const installed = () => ({ minimapRelease: 'github', version: '1.2.3' })
 beforeEach(() => {
   cachedInstaller.mockReset()
   firstTurn.mockClear()
+  windowsProcesses.mockReset()
+  checkWindows.mockReset().mockResolvedValue({ isUpdateAvailable: false })
 })
 
 describe('Windows-Installer beim Start', () => {
@@ -48,6 +54,25 @@ describe('Windows-Installer beim Start', () => {
     cachedInstaller.mockReturnValue(cached)
     expect(createUpdater('win32', installed)?.cached).toBe(cached)
     expect(cachedInstaller).toHaveBeenCalledExactlyOnceWith('1.2.3')
+  })
+
+  it('übergibt die Frist und closing nur zur Installation beim normalen Beenden', async () => {
+    const own = () => [7]
+    const report = vi.fn()
+    checkWindows.mockResolvedValueOnce({
+      isUpdateAvailable: true,
+      updateInfo: { version: '2.0.0', releaseDate: '2026-12-28' }
+    })
+    windowsProcesses.mockResolvedValueOnce(['minimap.exe']).mockResolvedValueOnce([])
+    const updater = createUpdater('win32', installed, own, undefined, report)!
+    await updater.check(false)
+    expect(await updater.download('2.0.0')).toEqual({ value: true })
+    expect(await updater.windowsProcesses()).toEqual(['minimap.exe'])
+    expect(windowsProcesses).toHaveBeenCalledOnce()
+    expect(windowsProcesses.mock.calls[0]?.[3]).toBeUndefined()
+    expect(await updater.install(false, () => false)).toEqual({ value: true })
+    expect(windowsProcesses).toHaveBeenCalledTimes(2)
+    expect(windowsProcesses).toHaveBeenNthCalledWith(2, own, report, undefined, { closing: true, timeout: 15_000 })
   })
 
   it('fragt bei lokalen Builds und auf macOS keinen Windows-Installer ab', () => {
