@@ -58,7 +58,7 @@ Vom Nutzer am 28.12. bestätigt (über den Product Manager). Das Ziel oben geht 
 | --- | --- | --- |
 | **`main` im Hauptprojekt** | `main` | `6c910c4fc4` (29.12.): #369, #357 und Phase 1 (#415) sind drin. Offen sind #372 und #416 (Coding-Guidelines) |
 | Ansichten des App-Rahmens, nach dem Release | `arbeit/leitung-rahmen` | `802d53230a` (oberflaechen-architektur/21, 22, 26) |
-| Gemeinsamer Stand im Fork, Grundlage für neue Arbeit | `arbeit/leitung-stand-release` | Phase 1, Updates, Feedback Teil 1 und main `cb7917d1d4`; den Commit nennt der Delivery Manager im Kanal. Zuletzt voll geprüft: `6826c0bcd6` (Linux grün, Windows bis auf testarchitektur/113, inzwischen behoben) |
+| Gemeinsamer Stand im Fork, Grundlage für neue Arbeit | `arbeit/leitung-stand-release` | Phase 1, Updates, Feedback Teil 1 und main `29965edfef`; den Commit nennt der Delivery Manager im Kanal. Zuletzt voll geprüft: `d4766948bd` (Linux und Windows grün, ein doppelter Windows-Lauf riss die Zeitgrenze, testarchitektur/119) |
 
 ## Vergebene Dateien
 
