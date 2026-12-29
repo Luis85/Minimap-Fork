@@ -201,13 +201,18 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   /** Beschlossen: Die Fenster gehen zu. Kommt `will-quit` nicht, gilt das Beenden als abgebrochen. */
   function allow(): void {
     phase = 'allowed'
-    options.onAllowed?.()
     clearTimeout(deadline)
     deadline = setTimeout(() => {
       if (phase !== 'allowed') return
       phase = 'idle'
       cancel()
     }, options.allowedLimitMs)
+    // Ein Fehler beim Verwerfen der Zustimmungen darf die App weder aufhalten noch die Frist aufheben.
+    try {
+      options.onAllowed?.()
+    } catch (error) {
+      log.error('App beenden', error)
+    }
   }
 
   function question(): void {
