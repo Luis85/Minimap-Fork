@@ -139,7 +139,7 @@ it('öffnet http und https im Browser (A2)', () => {
   expect(openExternal.mock.calls).toEqual([['http://example.com/a'], ['https://example.com/b']])
 })
 
-it.each(['Wurf', 'Ablehnung'])('protokolliert bei %s beim Öffnen keine Linkadresse', async (kind) => {
+it.each(['Wurf', 'Ablehnung'])('gibt bei %s beim Öffnen weder Link noch Token aus', async (kind) => {
   const deps = dependencies({ showStartPage: vi.fn(), showMenu: vi.fn() })
   const opened: string[] = []
   // Ein Mock mit vi.fn würde die Ablehnung selbst behandeln und damit im Test verdecken.
@@ -147,23 +147,31 @@ it.each(['Wurf', 'Ablehnung'])('protokolliert bei %s beim Öffnen keine Linkadre
     openUrl(address) {
       opened.push(address)
       const failure = new Error(`Öffnen fehlgeschlagen: ${address}`)
+      failure.stack = `Error: ${failure.message}\n    at openUrl (${address}:42:7)`
       if (kind === 'Wurf') throw failure
       return Promise.reject(failure)
     }
   }
   const route = routeHarness<WindowConnection>((router) => routeApp(router, deps))
-  const url = 'https://example.org/issues/privater-link-734'
-  route.send(app.openExternal, { url }, page())
+  const link = 'https://example.org/issues/privater-link-734'
+  const token = 'PrivaterLinkToken829'
+  const url = `${link}?token=${token}`
+  const sender = fakePage(++lastId)
+  route.send(app.openExternal, { url }, sender)
   await new Promise<void>((done) => setImmediate(done))
 
   expect(opened).toEqual([url])
   expect(route.log).not.toHaveBeenCalled()
   expect(route.messageFailed).not.toHaveBeenCalled()
+  expect(sender.send).not.toHaveBeenCalled()
   expect(log.info).not.toHaveBeenCalled()
   expect(log.uiError).not.toHaveBeenCalled()
   expect(log.error).toHaveBeenCalledExactlyOnceWith('Link im Browser öffnen', expect.any(Error))
   const [operation, error] = log.error.mock.calls[0]!
-  expect(errorLine(operation, error, new Date(0))).not.toContain('privater-link-734')
+  expect(error).toMatchObject({ message: 'Öffnen fehlgeschlagen' })
+  const line = errorLine(operation, error, new Date(0))
+  expect(line).not.toContain('privater-link-734')
+  expect(line).not.toContain(token)
 })
 
 it('öffnet weder andere Schemas noch Adressen mit Zugangsdaten', () => {
