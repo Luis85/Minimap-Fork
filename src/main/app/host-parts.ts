@@ -46,9 +46,7 @@ import { agentPrograms } from '../adapters/agent-programs'
 import { electronAppShell } from '../adapters/electron/app-shell'
 import { coreConnectionIpc } from '../adapters/electron/core-connection'
 import { electronHostSpawn, extensionHostIpc } from '../adapters/electron/extension-host-port'
-import { relaunchApp, scheduleAppImageRestart } from '../adapters/electron/relaunch'
-import { ownUpdateProcesses, updateWait } from '../adapters/electron/update-processes'
-import { createUpdater, releaseBuild } from '../adapters/electron-updater'
+import { relaunchApp } from '../adapters/electron/relaunch'
 import { electronBrowserHost } from '../adapters/electron/browser-host'
 import { createSourcePolicy } from '../adapters/electron/guest-policy'
 import { createDenyProxy } from '../adapters/electron/guest-proxy'
@@ -129,6 +127,7 @@ import { dataFolderOf, dataFolderPlaces } from './data-folder-parts'
 import { claudeAgentsOn, quotaParts } from './claude-host-parts'
 import { costParts } from './cost-parts'
 import { settingsLayerOver } from './settings-layer-parts'
+import { updateHostParts } from './update-host-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
 
@@ -158,11 +157,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
-    releaseBuild,
-    updateWait,
-    updater: (folder, report) =>
-      createUpdater(platform.id, undefined, ownUpdateProcesses, folder, report, scheduleAppImageRestart),
-    recoverUpdate: (image) => relaunchApp(process.argv.includes(SAFE_MODE_SWITCH), platform.id, image),
+    ...updateHostParts(platform.id),
     agentPrograms: (appFiles) => agentPrograms(platform, undefined, appFiles.file('codex')),
     ...directTerminalOn(platform, mainEntry),
     ...(host === systemPlatform && quotaParts(accounts)),
