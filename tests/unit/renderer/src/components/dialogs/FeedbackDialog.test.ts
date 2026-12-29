@@ -33,10 +33,12 @@ it('fokussiert den Titel und erklärt die gesperrte Vorschau in beiden Sprachen'
 
 it('meldet den sichtbaren Dialog bis zum Aushängen für den Schutz vor Bildschirmaufnahmen', async () => {
   const { wrapper, pinia } = await openDialog(draft)
-  const { surfaces } = useShownSurfacesStore(pinia)
+  const { surfaces, privateSurfaces } = useShownSurfacesStore(pinia)
   expect([...surfaces.values()].some((surface) => 'root' in surface && surface.root === undefined)).toBe(true)
+  expect(privateSurfaces.size).toBe(1)
   wrapper.unmount()
   expect(surfaces.size).toBe(0)
+  expect(privateSurfaces.size).toBe(1)
 })
 
 it('öffnet die gewählte Rückmeldung aus der Liste und lässt bei „Neu“ beide Entwürfe bestehen', async () => {
