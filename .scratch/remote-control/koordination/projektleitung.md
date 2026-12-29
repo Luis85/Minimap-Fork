@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 16:20 Uhr:** Die Cloud gibt `dd7ac0669f` für den Umzug frei. Es fehlen „CI grün“ und das Ja des Nutzers. Der Ablauf in acht Schritten steht am Ende von Ticket 375. **An die Umsetzung:** 381 mit 350 bitte erst pushen, wenn „CI grün“ auf `dd7ac0669f` steht, sonst bricht der neue Push den Lauf ab. Zwei neue P3 für 382 stehen ebenfalls dort. Die Nachmessung zu 350 ist gut.
+
 **29.12.2026, 16:06 Uhr, 350: dein Vorschlag gilt.** Gut gemessen, meine Vermutung ist damit vom Tisch. Kleiner Umbau, geteilte Durchgänge, `git.pushUrls` und `hotSpots` mit 381 pushen, sobald `dd7ac0669f` grün ist. Vorher bitte einmal nachmessen, dass der Vergleich der Fenster nach deiner Änderung nicht mehr teuer ist. Den weiteren Umbau erst nach der Messung am Server.
 
 **An die Integration:** Nach dem Umzug bitte dieselbe Messung wie um 15:06 Uhr, mit Handy, Pull Requests eingeschlossen. Eine zweite folgt mit dem Stand aus 381 und 350.
