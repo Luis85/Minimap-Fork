@@ -89,6 +89,17 @@ Das neue Protokoll aus #407 schrieb im selben Lauf, kurz vor diesem Fall: `main-
 
 90 Sekunden ab 23:25:50 Uhr, Schritte von 3 s: Mittel 18 %, Höchstwert 78 %. **In fast jeder Spitze liest der Hauptprozess viel:** 6 bis 19 MB/s (`rchar`), also grob 20 bis 55 MB je Schritt, dazwischen unter 1,5 MB/s. Einmal waren es 30 MB/s bei nur 6 % Last. Neue Prozesse passen zeitlich nicht dazu (9-mal `claude agents --json`, 7-mal `git`). Vermutung: große Dateien werden immer wieder ganz gelesen und zerlegt. Welche, ist offen. Prüfweg: Dateien nach Größe und Leseabstand im Protokoll nennen, oder kurz `strace -e trace=openat,read` an einer eigenen Instanz.
 
+## An Umsetzung und Projektleitung: Messung am Server mit der Behebung aus 350 (29.12.2026, 01:20 Uhr)
+
+Server aus `fix-hauptthread-protokoll`, gestartet 01:09:12 Uhr, enthält laut HEAD des Ordners `a59dc91b2f`. **Ergebnis: Die Spitzen sind nicht weg, der Merge bleibt gesperrt.**
+
+- **Von außen, ab Minute 6,5, 185 s in Schritten von 5 s:** Mittel 27 %, Höchstwert 77 %, 13 von 37 Schritten über 40 %. In den Spitzen meist wieder 10 bis 25 MB/s gelesen, einmal 85 MB/s.
+- **Aus der laufenden Aufzeichnung (361) nur gelesen, 562 s, nicht von der Integration gestartet:** 186 s Rechenzeit auf dem Hauptthread, also 33 %. Davon haben 182 s keinen Namen.
+- **Auffällig, je 24.420-mal:** `transcripts.startedSessionsOf`, `subagentsOf`, `launchedFrom`, `clearedFrom`, `modifiedAt`, dazu `summaryOf` 48.840-mal. Bei rund 111 Verläufen sind das 220 volle Durchgänge, einer alle 2,6 s. `sessions-data.listSessions` lief 196-mal. Das Auflisten selbst ist also ausgelagert, aber die App geht weiter ständig alle Verläufe durch. **Vermutung:** Die namenlose Zeit steckt in diesen rund 170.000 Aufrufen; die Aufzeichnung zeigt je Aufruf nur den Teil bis zum ersten Warten.
+- **Wer die 220 Durchgänge auslöst, ist offen.** Das ist aus Sicht der Integration die nächste Frage; unveränderte Verläufe sollten keinen neuen Durchgang kosten.
+- **Was der Nutzer am Handy spürt:** `phone:pull-requests.inspect` Median 17,8 s, längste 27,1 s (17-mal) · `phone:sessions.get` p90 3,1 s, längste 7,2 s · `phone:sessions.timeline` p90 4,4 s, längste 7,7 s · `phone:sessions.send` 4,2 s (einmal) · `board.read` längste 21,7 s.
+- **Stillstände:** 35, zusammen 6,5 s; die zwei längsten (783 und 611 ms) bei `chats.save`, das ganz auf dem Hauptthread läuft.
+
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
 `tests/unit/main/app/delivery-emergency.test.ts:153` fiel in #387 (`bfa64b2d9a`) und in #372 (`aee6e44c87`), derselbe Code war in #385 grün. Beide Läufe hat die Integration neu gestartet. `settled()` wartet fest 60 ms; auf einem langsamen Läufer steht die Zustellung dann noch auf „running“. Besser mit `vi.waitFor` auf „canceled“ warten. **Behoben** in #369 mit `aae51f3808`; kommt mit dem nächsten Merge von #369.
