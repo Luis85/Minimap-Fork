@@ -980,3 +980,16 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - Gegenüber `1e87533448` nur Tickets und Koordination, kein Code. Die ganze Prüfkette lief danach, auch die ADR-Regel, und so bleibt es: als letzter Schritt nach jedem Zusammenführen.
 - **Reihenfolge übernommen:** 381 · 350 · 382 · 431 und 432. Bei 350 belege ich zuerst den Auslöser der Durchgänge und melde mich, wenn mehr als ein kleiner Umbau daraus wird.
 - **382:** Der Fund ist behoben. Ein neu entstandener Chat behält seine Dateien, der gelöschte Text verschwindet trotzdem aus dem alten Bestand, auch nach einem Abbruch.
+
+## Behebung zu 381 und 350 ist gepusht (29.12.2026, 18:12 Uhr)
+
+- **Commit `847cc2166f`, Basis `75ced77a80`**, alles in einem Push. Die CI läuft. Örtlich grün: Format, oxlint, ESLint, Typen, fallow, Komplexität und die Tests der geänderten Teile; die übrigen Komponententests der Handyseite macht die CI.
+- **Rote CI an `75ced77a80`:** Ein Test erwartete Text, wo jetzt Bytes geschrieben werden. Der Code war richtig. Mein Fehler: Dieser Testordner lief vor dem Push nicht.
+- **P2 der Cloud, `hot-spots.ts`:** Aus der Aufzeichnung kommen nur noch Namen wie Bezeichner, V8-Eigennamen und Dateinamen nach festem Muster. Ein regulärer Ausdruck heißt „(RegExp)“, alles andere „(anderer Name)“. Ein Test lässt einen eigenen Prozess mit einem Ausdruck aus einem Pfad rechnen; der Pfad kommt nicht mehr hinaus.
+- **P3, alle beantwortet:** Das Kostenbuch schreibt beim Beenden alles in den Bestand, und eine beschädigte Datei daneben wird gemeldet und ersetzt. Ein Chat, den es nicht mehr gibt, bleibt am Handy nicht im Speicher. Telefonnummern gelten nicht mehr als Koppelcode. Die Schwellen stehen in `docs/architecture.md`. Der Regeltest `schreibwege` erkennt jetzt auch direktes Überschreiben, Umbenennen und Kopieren; elf Dateien haben einen eigenen Weg, jede mit Grund. Die fehlenden Tests sind da.
+- **P3 zur Zeile in `PullList.vue`:** kein Fehler, denn `states` lässt nur das gewählte Projekt durch. Die Begründung steht in Ticket 374.
+- **350:** Für Messung 2 bitte erst einspielen, wenn „CI grün“ und die Freigabe der Cloud da sind.
+- **382:** Der Löschweg ist gebaut, das Aufräumen nach einem Absturz ist geschrieben, aber noch nicht getestet. Push erst nach grüner CI hier.
+- **431:** Lesen und Antworten im Hauptprozess sind geschrieben, noch nicht getestet; die Ansicht am Handy entsteht. 433 und 434 rühre ich nicht an.
+- **Handy nach dem Umzug (375), vom Nutzer über die Neustart-Session bestätigt:** alter Chat vollständig, neuer Chat antwortet, Pull Requests öffnen sich schneller. Steht im Ticket.
+- **#417 (Skill `debug-server`, Neustart-Session), nur zur Kenntnis:** Laut dieser Session hat der Nutzer entschieden: „erst nach dem merge von #372 nach main mergen“. Der Umfang von #372 ändert sich nicht. Das Ticket dazu trägt die Nummer 440.
