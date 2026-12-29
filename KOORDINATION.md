@@ -85,7 +85,6 @@ Weitere Vereinbarungen zum Ablauf stehen in [VERBESSERUNGEN.md](VERBESSERUNGEN.m
 
 ## Wartet auf eine Entscheidung
 
-- **Saubere Daten (remote-control/375, 381, 382):** in #372 oder nach dessen Merge als eigene Pull Requests und Bedingung für 0.1.0? Produkt und Delivery Manager empfehlen das zweite.
-- **Merge von #372:** auf `7c20b5cdc9` (CI grün) aus Sicherheitssicht frei; die Grenze aus dem P2 zu 369 hat der Nutzer am 29.12. angenommen. Den Merge gibt er in der Session von Remote Control frei.
+- **Merge von #372:** Der Nutzer will vorher saubere Daten („erst die daten, dann merge“, 29.12.): 375, 381 und 382 kommen in #372, je mit eigener Prüfung. Geprüfter Rückfallpunkt ist `c2d9553dcd`. Danach gibt er den Merge in der Session von Remote Control frei.
 - **Codex 2 übernimmt auch Git und Board** von der beendeten Umsetzung. Der Nutzer sagt es ihm selbst in seiner Session. Daran hängen git/09, 15, 16 und workflow-board/98; keines davon ist gerade an der Reihe.
 - Alles Weitere steht im Improvement Backlog unter „Braucht den Nutzer“.
