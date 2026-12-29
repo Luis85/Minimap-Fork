@@ -150,7 +150,13 @@ function createInstance(
     return found === root
   }
 
-  const { pauses, halted, ask: askHalt, known: halts } = createPauses(parts, root, initial.id)
+  const {
+    pauses,
+    halted,
+    ask: askHalt,
+    known: halts,
+    stop: stopPauses
+  } = createPauses(parts, root, initial.id, () => environments.size > 0 && !stop.signal.aborted)
   const waiting = createWaiting({ world: () => memory.world, isOpen, halts, files: parts.files, changed, wake: wakeUp })
 
   const running = createHalts(stop.signal)
@@ -367,6 +373,7 @@ function createInstance(
       environments.delete(environment)
       // Was dort wartet, nennt jetzt sein geschlossenes Fenster.
       if (environments.size) return changed()
+      stopPauses()
       retry.stop()
       replies.stop()
       memory.idle()
@@ -412,6 +419,7 @@ function createInstance(
     /** Die App endet: Laufende Gedanken brechen ab; ihr Ende steht nicht im Journal, beim Start gelten sie als unterbrochen. */
     dispose() {
       stop.abort()
+      stopPauses()
       retry.stop()
       replies.stop()
     }
@@ -436,10 +444,8 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
   const failed = (error: unknown) => parts.log.error('agents.runtime', error)
   const windows = createWindows({
     wake: (environment) => void wake(environment).catch(failed),
-    changed(locked) {
-      if (locked) parts.log.error('agents.halted', 'delivery-waiting')
-      parts.changed()
-    }
+    changed: () => parts.changed(),
+    report: () => parts.log.error('agents.halted', 'delivery-waiting')
   })
 
   let followed: { chats: AgentChats; watch: Disposable } | undefined
@@ -473,11 +479,13 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
     const found: Instance[] = []
     for (const agent of parts.definitions(environment)) {
       const known = instanceIn(environment, agent.id)
+      const question = windows.question(environment)
       const answer = await parts.chats()?.rootOf(environment, agent.id)
+      if (!question.open()) continue
       if (typeof answer !== 'object') windows.settled(environment)
-      else if (!known) unsure?.(environment)
+      else if (!known && question.sameAttempt()) unsure?.(environment)
       const root = typeof answer === 'object' ? known?.root : answer
-      if (!root || !windows.isOpen(environment)) continue
+      if (!root) continue
       const key = JSON.stringify([root, agent.id])
       const instance = instances.get(key) ?? createInstance(parts, root, agent, brain, windows.isOpen)
       instances.set(key, instance)
