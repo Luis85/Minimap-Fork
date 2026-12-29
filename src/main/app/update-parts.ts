@@ -69,8 +69,9 @@ export function composeUpdates(
       updater: port && withReleaseNotes(port),
       recovery(reason) {
         const words = messages().dialogs.updateFailure
-        parts.recoverUpdate?.()
-        dialog.fatal(words.restart, words.reasons[reason])
+        const replacement = port?.replacementImage?.()
+        parts.recoverUpdate?.(replacement)
+        dialog.fatal(replacement ? words.replaced : words.restart, words.reasons[reason])
       },
       automatic: () => settings.get('updateAutomatically'),
       prereleases: () => settings.get('updatePrereleases'),
@@ -113,17 +114,22 @@ export function composeUpdates(
 }
 
 /** Kurze Abfragen bleiben unsichtbar. Nur das normale Beenden wartet auf die Windows-Prozessliste. */
-export function waitForUpdate(
+export async function waitForUpdate(
   pending: Promise<void>,
   show: (message: string, signal: AbortSignal) => Promise<void>,
   log: Pick<Base['log'], 'warn'>
 ) {
   const hint = new AbortController()
+  let closed: Promise<void> | undefined
   const timer = setTimeout(() => {
-    void show(messages().dialogs.updates.waiting, hint.signal).catch(() => log.warn('updates.wait', {}))
+    closed = show(messages().dialogs.updates.waiting, hint.signal).catch(() => log.warn('updates.wait', {}))
   }, 1200)
-  return pending.finally(() => {
+  try {
+    await pending
+  } finally {
     clearTimeout(timer)
     hint.abort()
-  })
+    // Vor dispose auch die native Antwort abwarten. Die Frist des Installationsschritts gilt weiter.
+    await closed
+  }
 }

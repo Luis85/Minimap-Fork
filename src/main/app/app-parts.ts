@@ -99,7 +99,7 @@ export interface ClaudeTurnParts {
 }
 
 export interface AppParts {
-  recoverUpdate?(): void
+  recoverUpdate?(replacement?: string): void
   releaseBuild?(): boolean
   updateWait?(message: string, signal: AbortSignal): Promise<void>
   updater?(

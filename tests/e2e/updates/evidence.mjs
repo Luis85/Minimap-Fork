@@ -10,7 +10,7 @@ const signals = new Set(
   reject-ready reject-install rejected return-pid verify-return returned abort-ready abort-install abort-installer aborted
   first-start second-start hold-installer installer-running during-install stop-installer installer-ended
   defer-cli-ready defer-cli-quit defer-ready defer-quit recheck-ready recheck-quit normal-ready normal-quit normal-updated
-  stop-apps error safe-start safe-entered safe-returned
+  slow-dispose stop-apps error safe-start safe-entered safe-returned
 `
     .trim()
     .split(/\s+/)
@@ -34,6 +34,7 @@ function trace(folder) {
 const operations = new Set([
   'app.start',
   'app.quit',
+  'app.relaunch',
   'updates.state',
   'updates.processes',
   'updates.unverified',

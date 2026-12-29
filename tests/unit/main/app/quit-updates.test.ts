@@ -2,9 +2,9 @@ import { expect, it, vi } from 'vitest'
 import { updateService } from '@src/main/updates'
 import { restartUpdate } from '@src/main/app/update-parts'
 import { quitFlow, quitTimeouts } from '@src/main/app/quit-flow'
-import { fakeApp } from './quit-flow.testutil'
-import { fakeUpdater } from '@tests/fakes/updater'
-function setup(quiet = false) {
+import { fakeApp, pending } from './quit-flow.testutil'
+import { fakeUpdater, release } from '@tests/fakes/updater'
+function setup(quiet = false, prereleases = () => false) {
   const port = fakeUpdater()
   const recovery = vi.fn()
   const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
@@ -12,7 +12,7 @@ function setup(quiet = false) {
     updater: port,
     recovery,
     automatic: () => true,
-    prereleases: () => false,
+    prereleases,
     changed: vi.fn(),
     log
   })
@@ -109,3 +109,36 @@ it('lässt nur eine Neustartabfrage gleichzeitig zu und gibt sie nach Abbruch wi
   await restart()
   expect(message).toHaveBeenCalledTimes(2)
 })
+
+it.each(['Rückfrage', 'Beenden', 'Kanalwechsel'])(
+  'zeigt nach der Prozessabfrage keine Neustartwarnung mehr bei %s',
+  async (change) => {
+    let beta = true
+    const { port, service, flow, app, ask } = setup(change === 'Beenden', () => beta)
+    port.check.mockResolvedValueOnce({ value: { ...release, version: '0.2.0-beta.1' } })
+    await service.check()
+    const processes = pending<string[]>()
+    port.windowsProcesses.mockClear().mockReturnValueOnce(processes.promise)
+    const message = vi.fn(async () => 1)
+    const restart = restartUpdate(service, { message }, () => flow)()
+    expect(port.windowsProcesses).toHaveBeenCalledOnce()
+
+    const question = pending<boolean>()
+    if (change === 'Kanalwechsel') {
+      beta = false
+      service.channelChanged()
+      expect(service.state().status).toBe('idle')
+    } else {
+      ask.mockReturnValueOnce(question.promise)
+      app.requestQuit()
+      if (change === 'Rückfrage') expect(flow.isAsking()).toBe(true)
+      else expect(flow.isQuitting()).toBe(true)
+    }
+    processes.resolve(['minimap.exe'])
+    await restart
+    question.resolve(false)
+    expect(message).not.toHaveBeenCalled()
+    expect(service.restarting()).toBe(false)
+    if (change === 'Beenden') await vi.waitFor(() => expect(app.quitted()).toBe(true))
+  }
+)

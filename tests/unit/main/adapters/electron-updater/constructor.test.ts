@@ -1,4 +1,8 @@
 /** Vom installierten Paket bis zum ersten eigenen Start des v7-Updaters (updates/03). */
+import { tmpdir } from 'node:os'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { EventEmitter } from 'node:events'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createUpdater } from '@src/main/adapters/electron-updater'
 
@@ -21,7 +25,14 @@ vi.mock('electron-updater', () => ({
       queueMicrotask(() => firstTurn(this.autoInstallEvent))
     }
   },
-  AppImageUpdater: class {},
+  AppImageUpdater: class extends EventEmitter {
+    installAsync = install
+    downloadUpdate = async () => ({ updateFile: 'Minimap.AppImage' })
+    checkForUpdates = async () => ({
+      isUpdateAvailable: true,
+      updateInfo: { version: '2.0.0', releaseDate: '2026-12-28' }
+    })
+  },
   MacUpdater: class {}
 }))
 
@@ -54,4 +65,68 @@ describe('Windows-Installer beim Start', () => {
     expect(firstTurn).toHaveBeenCalledExactlyOnceWith('manual')
     expect(await updater.install(true, () => false)).toEqual({ reason: 'install' })
   })
+})
+
+const install = vi.fn<(silent: boolean, restart: boolean) => Promise<boolean>>()
+
+describe('AppImage bei noch gesperrtem Profil', () => {
+  it.each([
+    { renamed: true, restart: true, success: true },
+    { renamed: false, restart: true, success: true },
+    { renamed: true, restart: false, success: true },
+    { renamed: true, restart: true, success: false }
+  ])('installiert ohne Sofortstart und plant erst nach Erfolg %j', async ({ renamed, restart, success }) => {
+    const folder = dirname(process.execPath)
+    const image = join(tmpdir(), 'Minimap-1.2.3.AppImage')
+    const destination = join(tmpdir(), 'Minimap-2.0.0.AppImage')
+    const schedule = vi.fn()
+    vi.stubEnv('APPDIR', folder)
+    vi.stubEnv('APPIMAGE', image)
+    try {
+      install.mockReset().mockImplementation(async function (this: EventEmitter) {
+        if (renamed) this.emit('appimage-filename-updated', destination)
+        expect(schedule).not.toHaveBeenCalled()
+        return success
+      })
+      const updater = createUpdater('linux', installed, undefined, undefined, undefined, schedule)!
+      await updater.check(false)
+      expect(await updater.download('2.0.0')).toEqual({ value: true })
+      expect(await updater.install(restart, () => false)).toEqual(success ? { value: true } : { reason: 'install' })
+      expect(install).toHaveBeenCalledExactlyOnceWith(true, false)
+      if (restart && success) expect(schedule).toHaveBeenCalledExactlyOnceWith(renamed ? destination : image)
+      else expect(schedule).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+})
+
+it('bietet nach gescheitertem Probeaufruf nur bei fehlender alter Datei das umbenannte AppImage an', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'minimap-image-'))
+  const image = join(folder, 'Alt.AppImage')
+  const destination = join(folder, 'Neu.AppImage')
+  vi.stubEnv('APPDIR', dirname(process.execPath))
+  vi.stubEnv('APPIMAGE', image)
+  try {
+    writeFileSync(image, 'alt')
+    install.mockReset().mockImplementation(async function (this: EventEmitter) {
+      writeFileSync(destination, 'neu')
+      this.emit('appimage-filename-updated', destination)
+      rmSync(image)
+      throw new Error('Probeaufruf')
+    })
+    const updater = createUpdater('linux', installed, undefined, undefined, undefined, vi.fn())!
+    await updater.check(false)
+    await updater.download('2.0.0')
+    expect(await updater.install(true, () => false)).toEqual({ reason: 'install' })
+    expect(updater.replacementImage?.()).toBe(destination)
+    writeFileSync(image, 'alt')
+    expect(updater.replacementImage?.()).toBeUndefined()
+    rmSync(image)
+    rmSync(destination)
+    expect(updater.replacementImage?.()).toBeUndefined()
+  } finally {
+    vi.unstubAllEnvs()
+    rmSync(folder, { recursive: true, force: true })
+  }
 })

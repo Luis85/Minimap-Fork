@@ -51,30 +51,36 @@ it.each(['will-quit', 'session-end'] as const)('Installation bei %s im echten Ab
   }
 })
 
-it('meldet den Fehler der bestätigten Installation und startet die alte Fassung wieder', async () => {
-  const { shell, spy, emit, invoke } = packaged()
-  const updater = fakeUpdater()
-  updater.install.mockResolvedValue({ reason: 'checksum' })
-  const given = parts('win32')
-  const recoverUpdate = vi.fn()
-  const app = compose({ ...given, updater: () => updater, recoverUpdate }, shell)
-  try {
-    await settle()
-    await invoke('updates.restart', { id: 1, pageId: 1 })
-    expect(spy.quit).toHaveBeenCalledOnce()
-    const quit = { preventDefault: vi.fn() }
-    emit('before-quit', quit)
-    emit('will-quit', quit)
-    await settle()
-    expect(recoverUpdate).toHaveBeenCalledOnce()
-    expect(given.system.dialog.fatal).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.stringMatching(/Prüfsumme|checksum/i)
+it.each([undefined, '/apps/Neu.AppImage'])(
+  'meldet den Installationsfehler und berücksichtigt die Ersatzdatei %s',
+  async (replacement) => {
+    const { shell, spy, emit, invoke } = packaged()
+    const updater = fakeUpdater()
+    updater.install.mockResolvedValue({ reason: 'checksum' })
+    const given = parts(replacement ? 'linux' : 'win32')
+    const recoverUpdate = vi.fn()
+    const app = compose(
+      { ...given, updater: () => ({ ...updater, replacementImage: () => replacement }), recoverUpdate },
+      shell
     )
-  } finally {
-    app.dispose()
+    try {
+      await settle()
+      await invoke('updates.restart', { id: 1, pageId: 1 })
+      expect(spy.quit).toHaveBeenCalledOnce()
+      const quit = { preventDefault: vi.fn() }
+      emit('before-quit', quit)
+      emit('will-quit', quit)
+      await settle()
+      expect(recoverUpdate).toHaveBeenCalledExactlyOnceWith(replacement)
+      expect(given.system.dialog.fatal).toHaveBeenCalledWith(
+        replacement ? expect.stringMatching(/neuen Datei|new file/i) : expect.any(String),
+        expect.stringMatching(/Prüfsumme|checksum/i)
+      )
+    } finally {
+      app.dispose()
+    }
   }
-})
+)
 
 it.each([0, 1])('meldet eine verfehlte Zielversion und öffnet GitHub nur auf Wunsch (%s)', async (answer) => {
   const { shell } = packaged()
@@ -156,6 +162,36 @@ it('überspringt die Installation ohne Empfänger für Abmeldeanfragen', async (
     await settle()
     expect(updater.download).toHaveBeenCalledOnce()
     expect(updater.install).not.toHaveBeenCalled()
+  } finally {
+    app.dispose()
+  }
+})
+
+it.each(['query-session-end', 'session-end'])('stoppt die Übergabe bei %s am letzten Fenster', async (event) => {
+  const { shell, emit } = packaged()
+  const dispose = vi.fn()
+  let notify: (() => void) | undefined
+  shell.watchSessionEnd = (_system, end, query) => {
+    notify = event === 'session-end' ? end : query
+    return { dispose }
+  }
+  const updater = fakeUpdater()
+  const cancelled: boolean[] = []
+  updater.install.mockImplementation(async (_restart, stop) => {
+    cancelled.push(stop())
+    notify?.()
+    cancelled.push(stop())
+    return { reason: 'unknown' }
+  })
+  const app = compose({ ...parts('win32'), updater: () => updater }, shell)
+  try {
+    await settle()
+    const quit = { preventDefault: vi.fn() }
+    emit('before-quit', quit)
+    emit('will-quit', quit)
+    await settle()
+    expect(cancelled).toEqual([false, true])
+    expect(dispose).toHaveBeenCalledOnce()
   } finally {
     app.dispose()
   }

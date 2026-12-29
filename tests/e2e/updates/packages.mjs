@@ -53,10 +53,12 @@ export async function buildPackages({ folder, profile, project, url }) {
   const { main } = JSON.parse(readFileSync('package.json', 'utf8'))
   accessSync(main)
   const entry = 'out/main/update-probe.mjs'
+  const processes = 'out/main/update-process.mjs'
   const setup = 'out/main/probe.json'
   const packages = { local: '', old: '', new: '' }
-  copyFileSync(join(import.meta.dirname, 'probe.mjs'), entry)
   try {
+    copyFileSync(join(import.meta.dirname, 'probe.mjs'), entry)
+    copyFileSync(join(import.meta.dirname, 'update-process.mjs'), processes)
     for (const stage of ['local', 'old', 'new']) {
       const version = stage === 'new' ? target : '0.1.1'
       const output = join(folder, stage + '-build')
@@ -83,6 +85,7 @@ export async function buildPackages({ folder, profile, project, url }) {
     }
   } finally {
     await cleanup(() => rmSync(entry, { force: true }))
+    await cleanup(() => rmSync(processes, { force: true }))
     await cleanup(() => rmSync(setup, { force: true }))
   }
   return { ...packages, target }

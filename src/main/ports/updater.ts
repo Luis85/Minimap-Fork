@@ -8,6 +8,8 @@ export type ProcessFailure = 'timeout' | 'unreadable' | 'failed'
 export interface Updater {
   readonly missedVersion?: string | undefined
   readonly cached?: boolean
+  /** Ist die bisherige Datei nach einem Fehler beim Probeaufruf schon ersetzt? */
+  replacementImage?(): string | undefined
   /** Ohne neuere, zugelassene Version ist der Wert null. */
   check(prerelease: boolean): Result<UpdateRelease | null>
   download(version: string): Result<true>
