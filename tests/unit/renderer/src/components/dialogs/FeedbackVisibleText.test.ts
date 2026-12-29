@@ -73,7 +73,7 @@ describe('mögliche GitHub-Erwähnungen', () => {
     for (const text of ['_Bitte @lea_', '__Frage an @lea__', '_@lea bitte_', '__@lea bitte__']) {
       expect(hasFeedbackMention(text), text).toBe(true)
     }
-    for (const text of ['mail_@lea', '@lea_weiter', 'mail__@lea', '@lea__weiter']) {
+    for (const text of ['mail_@lea', 'mail__@lea', '@lea__weiter']) {
       expect(hasFeedbackMention(text), text).toBe(false)
     }
   })
@@ -83,17 +83,26 @@ describe('mögliche GitHub-Erwähnungen', () => {
     (text) => expect(hasFeedbackMention(text)).toBe(true)
   )
 
-  it.each(['_@lea_', '__@lea__'])('erkennt Markdown-Erwähnung %s', (text) => {
+  it.each(['@octo_corp', '@lea_weiter', '@name_weiter', '@octo_corp/release-team'])(
+    'erkennt %s mit einem inneren Unterstrich im Kontonamen',
+    (text) => expect(hasFeedbackMention(text)).toBe(true)
+  )
+
+  it.each(['_@lea_', '__@lea__', '_@lea_weiter_'])('erkennt Markdown-Erwähnung %s', (text) => {
     expect(hasFeedbackMention(text)).toBe(true)
   })
 
   it.each([
     'mail@example.org',
+    'mail@octo_corp.example',
     '_@example.org',
     'wort_@lea_',
+    'wort_@lea_weiter',
     '__@lea_',
     '_@lea__',
     '_@name_weiter',
+    '__@lea_weiter',
+    '@lea_',
     'vor.name+tag@example.org',
     'name+@example.org',
     'mail@localhost',
@@ -102,13 +111,17 @@ describe('mögliche GitHub-Erwähnungen', () => {
     '@',
     '@@name',
     '@ä',
-    '@name_weiter',
     '@nameé',
     '@a--b',
     '@' + 'a'.repeat(40),
     '@org/',
     '@org/team/anders'
   ])('wertet %s als Text ohne Erwähnung', (text) => expect(hasFeedbackMention(text)).toBe(false))
+
+  it('zählt den inneren Unterstrich zur Grenze von 39 Zeichen im Kontonamen', () => {
+    expect(hasFeedbackMention('@' + 'a'.repeat(37) + '_b')).toBe(true)
+    expect(hasFeedbackMention('@' + 'a'.repeat(38) + '_b')).toBe(false)
+  })
 
   it('findet die Erwähnung nach langem Adresstext und überspringt einen überlangen Namen', () => {
     const addresses = 'x@beispiel.org '.repeat(4400)
