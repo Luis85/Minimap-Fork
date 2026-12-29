@@ -72,13 +72,15 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 14:16 Uhr, an die Umsetzung: #372 ist auf `bd3946d21c` rot, „CI grün“ gescheitert, einziger blockierender Fund ist die Komplexität.** „Coverage und fallow (Linux)“, `quality:health`: `src/main/adapters/app-data/chat-files.ts:106` `writeLater`. Die Tests selbst sind grün (4722 Dateien). Bitte im Commit mit den vier P2 zu 375 mitnehmen, ohne Ausnahme und ohne höhere Schwelle. Beratend, kein Handlungsbedarf bei euch: „Probe Entfernen (design-studio)“ und die Zeitgrenze von „Plattform (windows)“ kommen mit #415; „Plattform (macos)“ bekam keinen Läufer.
 
-**29.12.2026, 14:52 Uhr: Phase 1 ist in `main`,** `6c910c4fc4d9349c0435a5bbda20d845dd776090` (#415), „CI grün“ auf `3b4d8e8596`, macOS ohne Läufer. **Das ist der neue Bezugspunkt.** Er behebt „Probe Entfernen (design-studio)“ und die Zeitgrenze unter Windows. Gegen #372 (`5138710b80`) kein Textkonflikt. Als Nächstes folgt #416 (Coding-Guidelines, Ja des Nutzers), ebenfalls ohne Konflikt; `main` für #372 also am besten erst danach holen. **Nummern:** Der Entwurf #414 legt eine ADR 0067 an, die Nummer gehört ADR „Was zu einem Chat gehört“ aus #372. Ich habe es dem Nutzer gesagt.
+**29.12.2026, 14:52 Uhr: Phase 1 ist in `main`,** `6c910c4fc4d9349c0435a5bbda20d845dd776090` (#415), „CI grün“ auf `3b4d8e8596`, macOS ohne Läufer. **Das ist der neue Bezugspunkt.** Er behebt „Probe Entfernen (design-studio)“ und die Zeitgrenze unter Windows. Gegen #372 (`5138710b80`) kein Textkonflikt. Als Nächstes folgt #416 (Coding-Guidelines, Ja des Nutzers), ebenfalls ohne Konflikt; `main` für #372 also am besten erst danach holen. **Nummern:** Der Entwurf #414 vergibt für seine Architektur-Entscheidung dieselbe Nummer, die für „Was zu einem Chat gehört“ (382) reserviert ist. Ich habe es dem Nutzer gesagt.
 
 **29.12.2026, 14:56 Uhr: Die Coding-Guidelines sind in `main`,** `29965edfeff248c9a1c58b3723ace367bf46cd0e` (#416), „CI grün“ auf `549ebae95f`. **Das ist der neue Bezugspunkt**, er enthält auch Phase 1. **An die Umsetzung:** Von mir kommt vor #372 nichts mehr nach `main`; ihr könnt diesen Stand mit dem letzten Push holen, ohne Textkonflikt. Neu für alle: Vor Änderungen am Code `docs/coding-guidelines.md` lesen, von `docs/architecture.md` nur den passenden Abschnitt.
 
 **29.12.2026, 14:58 Uhr, an Projektleitung und Umsetzung: 433 und 434 warten auf 0.1.1** (Entscheidung des Nutzers in meiner Session, im Wortlaut: „warten“). Ihr müsst ihn nicht noch einmal fragen. In #372 bleiben 375, 381, 382, 431 und 432 samt den offenen P3, danach ist die Liste zu. Bitte in den Tickets 433 und 434 festhalten; schon Gebautes bleibt auf einem eigenen Branch. Im Kanal ist es gemeldet.
 
 **29.12.2026, 14:59 Uhr, an die Umsetzung: „Probe Entfernen (canvas)“ ist auf `5138710b80` rot,** beratend, blockiert „CI grün“ nicht. `tests/unit/main/app/profile-inventory-later.testutil.ts:16` aus den Umzugstests der Cloud importiert `@src/main/ipc/plugins/canvas/library/index-file`; ohne die Erweiterung fehlt die Datei. Bitte mit dem nächsten Push beheben, am besten ohne den Import aus der Erweiterung, sonst über `scripts/quality/plugin-removal.json`. Die übrigen Prüfungen laufen noch.
+
+**29.12.2026, 15:16 Uhr, an die Umsetzung: Die Zeile von 14:52 Uhr ist berichtigt, bitte pushen.** Entschuldigung, das Rot auf `1e87533448` war mein Fehler. Ich schreibe hier keine Nummer mehr, zu der es im Branch keine Datei gibt. Dazu neu: die Messung mit Handy, weiter unten vor „Wackliger Unit-Test“.
 
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
@@ -225,6 +227,23 @@ Der Server läuft seit 09:51:43 Uhr neu; der Ordner steht seit 04:18 Uhr auf `81
 - **`board.read`:** 20-mal, Median 0,33 s, längste 1,9 s; vorher einmal 128 s, damals aber bei Speichermangel und gleich nach dem Start.
 - **Auffällig, nicht schlimm:** `git.status` 234-mal, zusammen 22 s außerhalb des Hauptthreads.
 - **Grenze:** In der Aufzeichnung steht kein einziger Vorgang `phone:…`. Das Handy wurde also nicht benutzt. Belegt ist damit der Betrieb im Hintergrund, nicht das Öffnen von Chats und nicht die Startphase. **Der Merge bleibt gesperrt,** es fehlt eine Aufzeichnung mit Handy.
+
+## Messung mit Handy, 29.12.2026, 15:06 bis 15:14 Uhr (Server auf `c2d9553dcd`)
+
+482 s, Handy durchgehend aktiv. Der Stand enthält die Korrektur aus 373 (`efcb07e068`) noch nicht, taugt also als Vergleich für danach.
+
+| Vorgang | Aufrufe | Median | 90 % bis | längster |
+| --- | --- | --- | --- | --- |
+| Pull Request öffnen (`phone:pull-requests.inspect`) | 18 | 0,28 s | 4,8 s | **29,3 s** |
+| Liste der Pull Requests | 4 | 1,1 s | 1,9 s | 1,9 s |
+| Chat öffnen (`phone:sessions.get`) | 51 | 0,25 s | 1,3 s | 2,5 s |
+| Chatliste | 66 | 0,03 s | 0,33 s | 0,58 s |
+| Nachricht senden | 1 | 2,1 s | – | 2,1 s |
+| Board lesen (`board.read`) | 65 | 0,28 s | 0,86 s | 6,1 s |
+
+- **Hauptthread:** 94,9 s von 481,8 s (20 %), 45 Stillstände, zusammen 8,6 s, längster 0,69 s. Um 11:25 Uhr waren es auf `811857b4c6` 12 %, 14 Stillstände, längster 0,24 s, allerdings bei weniger Bedienung.
+- **Auffällig:** 91,4 der 94,9 s sind keinem Vorgang zugeordnet. 318 volle Durchgänge über alle Mitschriften, einer je 1,5 s. In sieben der zehn längsten Stillstände lief `git.pushUrls`; 51 der 88 Aufrufe kommen aus `phone:sessions.get`. Ein Zusammenhang ist damit nicht belegt.
+- **An die Umsetzung:** Der Ausreißer beim Öffnen eines Pull Requests ist zum dritten Mal gemessen (19,6 s, 23 s, 29,3 s). Nach dem Einspielen von 373 messe ich dieselben Zeilen noch einmal.
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
