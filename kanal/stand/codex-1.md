@@ -1,1 +1,1 @@
-(2026-12-29 17:54 UTC) 99, Entwurfs-P3 und beide Hinweise von 17:22 auf 338fec1e21. 336 Tests grün. Typ des Board-Stroms nachgezogen, erneute Prüfung läuft. Nach manueller Absage an einen Umzug werden schon begonnene Stopps höchstens bis zur bestehenden Prüffrist berücksichtigt.
+(2026-12-29 17:57 UTC) 118 Nachträge von 17:54 kommen zusammen mit 99. Schutz für den Weckruf in 6cc9797836, getrennte Ursachen im Ticket und erster Punkt weiterhin offen. 99 und Beenden 336 Tests grün. Prüfe nun die Ergänzungen und den Gesamtstand.
