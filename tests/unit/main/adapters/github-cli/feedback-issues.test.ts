@@ -278,10 +278,13 @@ it.each([
   expect(await findIssue(post, read, attemptedAt)).toEqual({ reason: 'unavailable' })
 })
 
-it.each([NaN, Infinity, attemptedAt + 1])('sperrt ohne gültige Versuchssekunde (Fall %#)', async (timestamp) => {
-  const read = readShortScans([different(1)])
-  expect(await findIssue(post, read, timestamp)).toEqual({ reason: 'unavailable' })
-})
+it.each([NaN, Infinity, attemptedAt + 1, -1000, 0, 8_640_000_000_001_000])(
+  'sperrt ohne gültige Versuchssekunde (Fall %#)',
+  async (timestamp) => {
+    const read = readShortScans([different(1)])
+    expect(await findIssue(post, read, timestamp)).toEqual({ reason: 'unavailable' })
+  }
+)
 
 it('erkennt eine falsche Reihenfolge auch hinter der Zeitgrenze auf derselben Seite', async () => {
   const read = readShortScans([issue(1, before), issue(2, after)])
@@ -341,7 +344,7 @@ it('findet hinter neun großen fremden Issues den Treffer trotz der Ausgabegrenz
   ])
 })
 
-it('beginnt auch bei Übergröße im zweiten Durchgang beide Durchgänge wieder auf Seite eins', async () => {
+it('sperrt, wenn hinter dem bestätigten Seitenende plötzlich eine übergroße Seite liegt', async () => {
   const read = vi
     .fn()
     .mockResolvedValueOnce({ value: [different(1)] })
@@ -350,17 +353,33 @@ it('beginnt auch bei Übergröße im zweiten Durchgang beide Durchgänge wieder 
     .mockResolvedValueOnce(tooLarge)
   for (let pass = 0; pass < 2; pass++)
     read.mockResolvedValueOnce({ value: [different(1)] }).mockResolvedValueOnce(empty)
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ value: null })
+  expect(await findIssue(post, read, attemptedAt)).toEqual({ reason: 'unavailable' })
   expect(read.mock.calls.map(([path]) => pageOf(path))).toEqual([
     [20, 1],
     [20, 2],
     [20, 1],
-    [20, 2],
-    [10, 1],
-    [10, 2],
-    [10, 1],
-    [10, 2]
+    [20, 2]
   ])
+})
+
+it.each([true, false])(
+  'lehnt ein plötzliches Ende statt einer übergroßen ersten Seite ab (Fall %#)',
+  async (firstEmpty) => {
+    const read = vi.fn()
+    if (firstEmpty) read.mockResolvedValueOnce(empty)
+    read.mockResolvedValueOnce(tooLarge).mockResolvedValue(empty)
+    expect(await findIssue(post, read, attemptedAt)).toEqual({ reason: 'unavailable' })
+  }
+)
+
+it('erkennt im zweiten Durchgang auch hinter einem Präfix, wenn die zu große Seite verschwindet', async () => {
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce({ value: [different(1)] })
+    .mockResolvedValueOnce(tooLarge)
+  for (let pass = 0; pass < 2; pass++)
+    read.mockResolvedValueOnce({ value: [different(1)] }).mockResolvedValueOnce(empty)
+  expect(await findIssue(post, read, attemptedAt)).toEqual({ reason: 'unavailable' })
 })
 
 it('vergisst beim Verkleinern keinen bereits gelesenen Treffer', async () => {
