@@ -50,9 +50,15 @@ export const feedbackEdit = v.strictObject({ ref: v.optional(feedbackRef), field
 export type FeedbackEdit = v.InferOutput<typeof feedbackEdit>
 
 const updatedAt = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(8_640_000_000_000_000))
+/** Der Date-Kopf von GitHub liefert ganze Sekunden. Die Rechneruhr belegt keinen Versand. */
+export function validFeedbackTime(time: number): boolean {
+  return Number.isSafeInteger(time) && time > 0 && time <= 8_640_000_000_000_000 && time % 1000 === 0
+}
+
+const attemptedAt = v.pipe(v.number(), v.check(validFeedbackTime))
 const status = v.variant('kind', [
   v.strictObject({ kind: v.literal('draft') }),
-  v.strictObject({ kind: v.literal('unclear'), post: feedbackPost }),
+  v.strictObject({ kind: v.literal('unclear'), post: feedbackPost, attemptedAt }),
   v.strictObject({
     kind: v.literal('published'),
     post: feedbackPost,
@@ -62,6 +68,16 @@ const status = v.variant('kind', [
 ])
 export const feedbackDraft = v.strictObject({ ...feedbackRef.entries, updatedAt, fields: feedbackFields, status })
 export type FeedbackDraft = v.InferOutput<typeof feedbackDraft>
+
+/** Nur eigene Issues ohne schon vorhandenen Beleg darf das Fenster zur Zuordnung anbieten. */
+export type FeedbackCandidate = FeedbackIssue & { own: boolean; exact: boolean; assigned: boolean; login?: string }
+export type FeedbackReview = {
+  token: string
+  candidates: FeedbackCandidate[]
+  canRelease: boolean
+  timeUnknown: boolean
+}
+export type FeedbackDecision = { token: string } & ({ kind: 'mine'; number: number } | { kind: 'none' })
 
 type Status = FeedbackDraft['status']
 export type FeedbackTransition =

@@ -1,8 +1,9 @@
 /** Die REST-Aufrufe für Rückmeldungen. Nach dem Schreibversuch zählt nur eine eindeutige Antwort. */
 import * as v from 'valibot'
 import { FEEDBACK_REPOSITORY, type FeedbackPost } from '../../../shared/feedback'
-import type { FeedbackFailure, FeedbackReply } from '../../ports/feedback-github'
+import type { FeedbackFailure } from '../../ports/feedback-github'
 import { cliFailure, failureReason, runGh, type GhProgram } from './command'
+import { parseFeedbackResponse } from './feedback-response'
 
 const api = ['api', '--hostname', 'github.com', '-X']
 export const issuesPath = `repos/${FEEDBACK_REPOSITORY}/issues`
@@ -50,14 +51,23 @@ function rejection({ code, stdout, stderr, killed }: Failure): FeedbackFailure |
 }
 
 // Die Leseanfrage kann den vermuteten Grund nennen. Beim Schreiben bleibt der Ausgang dann offen.
-type Outcome = FeedbackReply<unknown> | { uncertain: FeedbackFailure }
+type Outcome =
+  | { value: unknown; at?: number }
+  | { reason: FeedbackFailure }
+  | { uncertain: FeedbackFailure }
+  | { overflow: true }
 
 function failure(error: unknown): Outcome {
   const parsed = v.safeParse(cliFailure, error)
   if (!parsed.success) return { uncertain: 'unavailable' }
+  if (parsed.output.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') return { overflow: true }
   if (parsed.output.code === 'ENOENT') return { reason: 'gh-missing' }
   const reason = rejection(parsed.output)
-  return reason ? { reason } : { uncertain: failureReason(parsed.output) }
+  if (reason) return { reason }
+  // Mit --include enthält stdout zusätzlich Kopfzeilen. Beim Lesen genügt der Hinweis
+  // von gh auf HTTP 429, beim Schreiben belegt er allein weiterhin keine Ablehnung.
+  if (/\bHTTP 429\b/.test(parsed.output.stderr)) return { uncertain: 'rate-limit' }
+  return { uncertain: failureReason(parsed.output) }
 }
 
 export function feedbackRequests(program?: GhProgram) {
@@ -66,21 +76,28 @@ export function feedbackRequests(program?: GhProgram) {
     try {
       const stdout = await runGh([...api, ...args], signal, program, input, 'strict-utf8')
       if (stdout === undefined) return { reason: 'gh-missing' }
-      const parsed = v.safeParse(json, stdout)
-      return parsed.success ? { value: parsed.output } : { uncertain: 'unavailable' }
+      // Nach einem vollständig beantworteten POST bleibt der Beleg auch beim Schließen gültig.
+      if (signal?.aborted && input === undefined) return { uncertain: 'unavailable' }
+      return parseFeedbackResponse(stdout, args.includes('--include')) ?? { uncertain: 'unavailable' }
     } catch (error) {
       return signal?.aborted ? { uncertain: 'unavailable' } : failure(error)
     }
   }
 
   return {
-    async read(path: string, signal?: AbortSignal): Promise<FeedbackReply<unknown>> {
-      const reply = await request(['GET', path], signal)
+    async user(include: boolean, signal?: AbortSignal) {
+      const reply = await request(include ? ['GET', 'user', '--include'] : ['GET', 'user'], signal)
+      if ('overflow' in reply) return { reason: 'unavailable' } as const
+      return 'uncertain' in reply ? { reason: reply.uncertain } : reply
+    },
+    async page(path: string, signal: AbortSignal) {
+      const reply = await request(['GET', path, '--include'], signal)
+      if ('overflow' in reply) return { reason: 'page-too-large' } as const
       return 'uncertain' in reply ? { reason: reply.uncertain } : reply
     },
     async send({ title, body }: FeedbackPost, signal?: AbortSignal) {
       const reply = await request(['POST', issuesPath, '--input', '-'], signal, JSON.stringify({ title, body }))
-      return 'uncertain' in reply ? ({ reason: 'unclear' } as const) : reply
+      return 'uncertain' in reply || 'overflow' in reply ? ({ reason: 'unclear' } as const) : reply
     }
   }
 }

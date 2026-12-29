@@ -1,8 +1,8 @@
 /** Eindeutigkeit eines Suchtreffers nach dem lokalen Löschen eines konkurrierenden Versuchs (release/08). */
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import type { FeedbackRef } from '@src/shared/feedback'
-import { first, setup } from './feedback-service.testutil'
+import { refOf, type FeedbackRef } from '@src/shared/feedback'
+import { attemptedAt, choose, matches, reviewOf, first, setup } from './feedback-service.testutil'
 import { fields, issue, post, valueOf } from './feedback.testutil'
 
 const otherIssue = { number: 43, url: 'https://github.com/MichaelKayos/Minimap/issues/43' }
@@ -34,18 +34,20 @@ it.each(['veröffentlicht', 'unklar'])(
     const { service, github, start, ref, sendWithoutReply, publish, remove } = attempts()
     const a = state === 'veröffentlicht' ? await publish() : await sendWithoutReply(ref)
     const b = await sendWithoutReply(valueOf(service.drafts.save({ fields })))
-    expect(b.status).toEqual({ kind: 'unclear', post })
-    github.find.mockResolvedValue({ value: issue })
-    expect(await service.reconcile(b)).toEqual({ reason: 'ambiguous' })
+    expect(b.status).toEqual({ kind: 'unclear', post, attemptedAt })
+    github.find.mockResolvedValue(matches(issue))
+    expect(await service.reconcile(first, b)).toEqual({
+      value: { draft: b, review: reviewOf(issue, state === 'veröffentlicht') }
+    })
     remove(a)
     valueOf(service.drafts.save({ fields: { ...fields, title: 'Neuer Entwurf' } }))
 
     const next = start()
     expect(next.drafts.read(a.id)).toEqual({ reason: 'feedback-missing' })
     expect(next.drafts.read(b.id)).toEqual({ value: b })
-    expect(await next.reconcile(b)).toEqual({ reason: 'ambiguous' })
+    expect(await next.reconcile(first, b)).toEqual({ value: { draft: b, review: reviewOf() } })
     expect(github.find).toHaveBeenCalledTimes(2)
-    expect(github.find).toHaveBeenLastCalledWith(post, undefined)
+    expect(github.find).toHaveBeenLastCalledWith(post, attemptedAt, undefined)
     expect(next.drafts.read(b.id)).toEqual({ value: b })
     expect(await next.preview(first, b)).toEqual({ reason: 'feedback-locked' })
     expect(github.create).toHaveBeenCalledTimes(2)
@@ -53,7 +55,7 @@ it.each(['veröffentlicht', 'unklar'])(
 )
 
 it.each([{ title: 'Anderer Titel' }, { description: 'Anderer Text' }])(
-  'ordnet den Treffer für einen abweichenden offenen Versuch nach dem Löschen weiter zu (%#)',
+  'ordnet einen abweichenden offenen Versuch nach dem Löschen nur nach erneuter Bestätigung zu (%#)',
   async (difference) => {
     const { service, github, start, sendWithoutReply, publish, remove } = attempts()
     const a = await publish()
@@ -61,28 +63,42 @@ it.each([{ title: 'Anderer Titel' }, { description: 'Anderer Text' }])(
     const other = await sendWithoutReply(valueOf(service.drafts.save({ fields: { ...fields, ...difference } })))
     remove(a)
     const next = start()
-    github.find.mockResolvedValueOnce({ value: otherIssue })
-    const done = valueOf(await next.reconcile(other)).draft
+    github.find.mockResolvedValue(matches(otherIssue))
+    const { draft, review } = valueOf(await next.reconcile(first, other))
+    expect(draft).toEqual(other)
+    expect(review).toEqual(reviewOf(otherIssue))
+    expect(next.drafts.read(other.id)).toEqual({ value: other })
+    const decision = { kind: 'mine' as const, number: otherIssue.number, token: review!.token }
+    const done = valueOf(await next.reconcile(first, { ...refOf(other), decision })).draft
     expect(done.status).toMatchObject({ kind: 'published', issue: otherIssue })
     expect(next.drafts.read(b.id)).toEqual({ value: b })
+    expect(github.find).toHaveBeenCalledTimes(2)
     expect(github.create).toHaveBeenCalledTimes(3)
   }
 )
 
-it('gibt B nach vollständiger Negativsuche frei und ordnet einen neuen Versuch mit demselben Text zu', async () => {
+it('verlangt jeweils die ausdrückliche Freigabe und Zuordnung bei einem neuen Versuch mit demselben Text', async () => {
   const { service, github, start, sendWithoutReply, publish, remove } = attempts()
   const a = await publish()
   const b = await sendWithoutReply(valueOf(service.drafts.save({ fields })))
   remove(a)
 
-  github.find.mockResolvedValueOnce({ value: null })
-  const ready = valueOf(await service.reconcile(b)).draft
+  github.find.mockResolvedValue(matches())
+  const empty = valueOf(await service.reconcile(first, b))
+  expect(empty.review?.candidates).toEqual([])
+  expect(empty.draft).toEqual(b)
+  const ready = valueOf(await service.reconcile(first, choose(b, empty.review!))).draft
   expect(ready.status).toEqual({ kind: 'draft' })
-  expect(github.find).toHaveBeenCalledWith(post, undefined)
+  expect(github.find).toHaveBeenCalledWith(post, attemptedAt, undefined)
   expect(github.create).toHaveBeenCalledTimes(2)
   const retry = await sendWithoutReply(ready)
-  github.find.mockResolvedValueOnce({ value: otherIssue })
-  const done = valueOf(await start().reconcile(retry)).draft
+  github.find.mockResolvedValue(matches(otherIssue))
+  const next = start()
+  const shown = valueOf(await next.reconcile(first, retry))
+  expect(shown.draft).toEqual(retry)
+  expect(shown.review).toEqual(reviewOf(otherIssue))
+  const done = valueOf(await next.reconcile(first, choose(retry, shown.review!, otherIssue.number))).draft
+  expect(github.find).toHaveBeenCalledTimes(4)
   expect(done.status).toEqual({ kind: 'published', post, issue: otherIssue })
   expect(github.create).toHaveBeenCalledTimes(3)
 })

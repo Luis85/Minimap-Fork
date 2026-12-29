@@ -23,6 +23,11 @@ export function readJsonFileChecked(file: string, { strictUtf8 = false } = {}): 
     if (code === 'ENOENT' || code === 'ENOTDIR') return { value: undefined, corrupt: false }
     throw error
   }
+  return parseJsonContent(content)
+}
+
+/** Prüft bei Rohdaten auch UTF-8. So lässt sich exakt der gelesene Stand vor einer Sicherung beurteilen. */
+export function parseJsonContent(content: string | Buffer): { value: unknown; corrupt: boolean } {
   try {
     const text =
       typeof content === 'string' ? content : new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(content)
