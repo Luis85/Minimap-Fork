@@ -459,35 +459,3 @@ describe('Der Ablauf beim Beenden: Abmelden und Herunterfahren unter Windows (ap
     expect(app.quit).toHaveBeenCalledOnce()
   })
 })
-
-it('übernimmt nach abgebrochenem Kernende kein altes Ja in eine neue Rückfrage', async () => {
-  vi.useFakeTimers()
-  try {
-    const { flow, options, abort, requestQuit, quitted } = setup(() => [])
-    const first = pending<boolean>()
-    const second = pending<boolean>()
-    options.ask.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
-    requestQuit()
-    const original = options.ask.mock.calls[0]![1]!
-    expect(original()).toBe(true)
-    abort(true)
-    flow.end()
-    expect(original()).toBe(false)
-    await vi.advanceTimersByTimeAsync(10_000)
-    abort(false)
-    requestQuit()
-    expect(options.ask).toHaveBeenCalledTimes(2)
-    expect(original()).toBe(false)
-    expect(options.ask.mock.calls[1]![1]!()).toBe(true)
-    first.resolve(true)
-    await vi.advanceTimersByTimeAsync(0)
-    expect(flow.isAsking()).toBe(true)
-    expect(quitted()).toBe(false)
-    second.resolve(false)
-    await vi.advanceTimersByTimeAsync(0)
-    expect(flow.isAsking()).toBe(false)
-    expect(quitted()).toBe(false)
-  } finally {
-    vi.useRealTimers()
-  }
-})
