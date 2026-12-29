@@ -72,6 +72,30 @@ exec '${real}' "$@"
   writeFileSync(join(folder, 'git'), script, { mode: 0o755 })
   return `${folder}:${process.env['PATH']}`
 }
+/**
+ * Ein `git` davor, dessen erster Push ankommt und trotzdem mit einer abgerissenen Verbindung endet; mit `followed` legt
+ * gleich danach jemand anders einen Commit darauf. Mit `offline` bleibt das Netz danach weg.
+ */
+export function lostPush({ followed = false, offline = false } = {}) {
+  const folder = join(root, 'bin')
+  mkdirSync(folder)
+  const done = join(root, 'verloren')
+  const real = execFileSync('which', ['git'], { encoding: 'utf8' }).trim()
+  const next = `n=$('${real}' commit-tree "\${ref%%:*}^{tree}" -p "\${ref%%:*}" -m fremd); '${real}' push -q "$remote" "$n:\${ref#*:}"`
+  const script = `#!/bin/sh
+case " $* " in
+  *" ls-remote "*) if [ -e '${done}' ] && ${offline}; then echo 'fatal: unable to access: Could not resolve host' >&2; exit 128; fi;;
+  *" push "*) if [ ! -e '${done}' ]; then
+    : > '${done}'; '${real}' "$@" || exit; for ref; do :; done; remote=origin
+    ${followed ? next : ':'}
+    echo 'fatal: the remote end hung up unexpectedly' >&2; exit 128
+  fi;;
+esac
+exec '${real}' "$@"
+`
+  writeFileSync(join(folder, 'git'), script, { mode: 0o755 })
+  return `${folder}:${process.env['PATH']}`
+}
 export const idOf = (out: string) => /Gesendet: (\S+)/.exec(out)?.[1] ?? ''
 
 /** Ein leeres Repository und der Klon der Leitung, je Test neu. */

@@ -168,6 +168,21 @@ function openChannel({ repo, branch }) {
     }
   }
 
+  /**
+   * Was aus einem gescheiterten Push wurde. Reißt die Verbindung erst nach dem Ankommen ab, liegt der eigene Commit schon
+   * im Branch: Noch einmal geschrieben stünde derselbe Eintrag zweimal da.
+   */
+  function outcomeOf(next, parent, err) {
+    try {
+      const head = remoteHead() && fetch()
+      const arrived = head && (head === next || run(['merge-base', '--is-ancestor', next, head]).ok)
+      return { arrived, moved: head !== (parent ?? '') }
+    } catch (error) {
+      const again = 'Lies zuerst, ob es dasteht, bevor du es noch einmal schickst.'
+      return refuse(`Ungewiss, ob es ankam. ${again}\n${err}\n${error instanceof Error ? error.message : error}`)
+    }
+  }
+
   /** Schreibt auf dem neuesten Kopf. Kam jemand dazwischen, noch einmal auf dem neuen; eine Funktion rechnet dann neu. */
   async function write(files, message) {
     for (let attempt = 1; ; attempt += 1) {
@@ -175,7 +190,8 @@ function openChannel({ repo, branch }) {
       const next = commit(parent, typeof files === 'function' ? files(parent) : files, message)
       const pushed = run(['push', '-q', remote, `${next}:refs/heads/${branch}`])
       if (pushed.ok) return next
-      const moved = remoteHead() !== (parent ?? '')
+      const { arrived, moved } = outcomeOf(next, parent, pushed.err)
+      if (arrived) return next
       if (!(moved || LOCKED.test(pushed.err)) || attempt >= ATTEMPTS) refuse(`Nicht gesendet, der Push scheiterte: ${pushed.err}`)
       await sleep(200 * attempt + Math.random() * 500)
     }
@@ -203,11 +219,19 @@ function readMessages(channel, commit) {
 const isFor = (role) => (message) =>
   message.von !== role && (message.an.includes(role) || message.an.includes('alle'))
 
+/** Die Nachrichten, die es am Lesezeichen schon gab. Fehlt der Commit, etwa in einem flachen Klon, gilt alles als neu. */
+function knownAt(mark) {
+  try {
+    return git(['ls-tree', '--full-tree', '--name-only', mark, `${FOLDER}/nachrichten/`]).split('\n')
+  } catch {
+    return []
+  }
+}
+
 /** Was seit dem Lesezeichen dazukam. Zählt nach Commit statt nach Uhrzeit: Uhren gehen auseinander. */
 function unreadOf(channel, commit, role, messages) {
   const mark = channel.read(commit, `gelesen/${role}`)?.trim()
-  const known = mark && run(['ls-tree', '--full-tree', '--name-only', mark, `${FOLDER}/nachrichten/`])
-  const before = new Set(known?.ok ? known.out.split('\n') : [])
+  const before = new Set(mark ? knownAt(mark) : [])
   return messages.filter((one) => isFor(role)(one) && !before.has(`${FOLDER}/nachrichten/${one.id}.md`))
 }
 
