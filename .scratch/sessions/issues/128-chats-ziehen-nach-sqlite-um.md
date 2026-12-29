@@ -32,6 +32,8 @@ Brauchbar aus agent-providers/08 und 09 bleiben Ereignisse, Inhalte, der Arbeits
   - Prüfung: critical · Test und Review · manual
 - [ ] Keine Nachricht und keine Freigabe wird durch den Umzug wiederholt.
   - Prüfung: critical · Test zählt die Läufe am Fake-Anbieter · manual
+- [ ] Speichern antwortet jetzt verzögert: Vor dem Start eines Laufs wartet Minimap auf das bestätigte Speichern und prüft danach Schreibrecht, Erlaubnis, Verbindung und Beenden noch einmal. Bei Nein startet nichts, und die Nachricht steht noch da.
+  - Prüfung: critical · Test je Grund, der sich während des Speicherns ändert (mit remote-control/375 ist das Speichern noch synchron) · manual
 - [ ] Mit einem Bestand in echter Größe (Kopie, nie das Original) sind Start, Öffnen eines langen Chats und Sichern gemessen und nicht langsamer als vorher.
   - Prüfung: critical · Messung mit Zahlen im Ticket · manual
 
