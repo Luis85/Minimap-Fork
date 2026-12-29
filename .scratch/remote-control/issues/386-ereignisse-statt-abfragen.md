@@ -37,3 +37,4 @@ Nur gelesen, am Stand `1e87533448`, nichts gemessen:
 ## Comments
 
 - 29.12.2026, Projektleitung: angelegt aus der Frage des Nutzers. Vorschlag: nach 0.1.0, weil es viele Stellen berührt; der Teil zur Sessionliste kommt mit 350 vor den Merge von #372.
+- 29.12.2026, Projektleitung: **Vom Nutzer entschieden („accepted“ auf die Empfehlung): kommt nach 0.1.0.** Bleibt bis dahin auf `needs-triage`. Der Teil zur Sessionliste bleibt in 350, vor dem Merge von #372.
