@@ -13,7 +13,7 @@ branch: "docs/idee-lokale-checks"
 base: "main"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-29T11:58:52.888Z"
-updated_at: "2026-12-29T14:10:35.102Z"
+updated_at: "2026-12-29T14:28:42.478Z"
 github:
   number: 414
   url: "https://github.com/MichaelKayos/Minimap/pull/414"
@@ -27,7 +27,7 @@ github:
     - "claimed"
     - "stage:in-review"
   milestone: null
-  head_sha: "120a5e6ef763879a934b8b0726a584c8d0504562"
+  head_sha: "5cc02664679b8d82b5ede966570cee0de9fefe8e"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,25 +38,23 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 2
-    failing: 2
-    pending: 0
-    skipped: 20
-    failing_names:
-      - "Schnellprüfung / Format, oxlint, fallow und Typprüfung"
-      - "CI grün"
-  additions: 4067
+    passing: 29
+    failing: 0
+    pending: 3
+    skipped: 12
+    failing_names: []
+  additions: 4086
   deletions: 88
   changed_files: 117
-  commits: 20
+  commits: 23
   comments: 0
   closing_issues: []
   created_at: "2026-12-29T11:58:57Z"
-  updated_at: "2026-12-29T14:09:07Z"
+  updated_at: "2026-12-29T14:10:39Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-29T14:10:35.102Z"
+  synced_at: "2026-12-29T14:28:42.478Z"
 ---
 
 # Lokale Checks über die Workflow Runtime
