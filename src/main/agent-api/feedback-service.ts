@@ -136,6 +136,16 @@ export function createFeedbackService({ store, github, text }: Parts) {
     }
   }
 
+  /** Nach der Suche prüfen und im selben synchronen Schritt festhalten. Alle Fenster teilen diesen Dienst. */
+  function foundIssue(attempt: FeedbackDraft, issue: FeedbackIssue): Outcome {
+    for (const [id, known] of unsaved) {
+      if (id !== attempt.id && known.receipt.issue.number === issue.number) return { reason: 'ambiguous' }
+    }
+    const unique = drafts.uniqueMatch(attempt, issue.number)
+    if ('reason' in unique) return unique
+    return unique.value ? published(attempt, { issue }) : { reason: 'ambiguous' }
+  }
+
   /** Nur die ausdrücklich angeforderte, vollständige Suche ohne Treffer gibt den Entwurf wieder frei. */
   async function reconcile(ref: FeedbackRef, signal?: AbortSignal): Promise<Outcome> {
     if (signal?.aborted) return { reason: 'expired' }
@@ -149,7 +159,7 @@ export function createFeedbackService({ store, github, text }: Parts) {
     try {
       const found = await github.find(attempt.status.post, signal)
       if ('reason' in found) return found
-      if (found.value !== null) return published(attempt, { issue: found.value })
+      if (found.value !== null) return foundIssue(attempt, found.value)
       if (signal?.aborted) return { reason: 'unclear' }
       const restored = drafts.transition(attempt, { kind: 'draft' })
       return 'reason' in restored ? restored : { value: { draft: restored.value } }
