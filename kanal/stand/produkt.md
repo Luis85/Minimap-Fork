@@ -1,1 +1,1 @@
-(2026-12-29 01:28 UTC) Owner aller Epics außer Delivery System. Release zuerst: #369 und #357 in main, #372 wartet auf P1, 368, 369, volle CI und Abnahme des Nutzers. 376 nach 0.1.0. Backlog-Schnitt: Entwurf #15 im Fork, 568b9bdce6, grün, wartet auf #372. Ich bereite die Vorlage zum Merge vor.
+(2026-12-29 10:18 UTC) Entschieden vom Nutzer (29.12.): erst die Daten (375, 381, 382, chat-list.json), dann der Merge von #372. Danach Release-PR und Phasen. Backlog-Schnitt: Entwurf #15 im Fork, wartet auf #372.
