@@ -1,1 +1,1 @@
-(2026-12-29 00:40 UTC) Paketprobe 00:36, P2, P3 und Windows-Realtest gemeinsam auf 27f33fec75. afddd458ab jetzt in Prüfung, Frist des MCP-Starts 45 s, Server-Diagnose und Schließen der AppImage-Leitung ergänzt. Wartehinweis einzeln bei oxlint beanstandet und auf await im finally umgestellt. Bitte mit Lieferung Windows real mitfahren.
+(2026-12-29 01:19 UTC) Updates 86d57d8479 geliefert, Windows real und beide Paketläufe angefragt. Release-Workflow 04 auf dieser Spitze mit 913b613c91 in Prüfung. Keine Tags oder Entwürfe erzeugt.
