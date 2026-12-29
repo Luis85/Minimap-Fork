@@ -447,6 +447,7 @@ export function createWorkflowRuns(data: WorkflowProfile, environment: AbsoluteP
     fork,
     release,
     get: storage.get,
-    list: storage.list
+    list: storage.list,
+    older: storage.older
   }
 }

@@ -2,12 +2,17 @@
  * Ein Handler, zwei Wege (workflow-board/88): Fenster und CLI bekommen für jede lesende Operation der Workflow-Läufe
  * dieselbe Antwort, ein Aufrufer unter „Sehen“ einen Grund, und keine startet einen Lauf oder erteilt ein Recht.
  */
-import { describe, expect, it, vi } from 'vitest'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { fileRunArchive } from '@src/main/adapters/run-archive'
 import type { EnvironmentServices } from '@src/main/ports/environment-services'
 import { createWorkflowLibrary } from '@src/main/workflows'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import * as reading from '@src/shared/agent-api/operations/read-the-workflow-runs'
 import { targets } from '@src/shared/provider-settings'
+import type { WorkflowRun } from '@src/shared/workflows/journal'
 import { activateGranted } from '@tests/support/granted-runs'
 import { boardFaces } from '@tests/support/board-faces'
 import { gateOfBoard } from '@tests/support/window-operations'
@@ -97,6 +102,37 @@ it('ein Lauf nennt Schritte, Ausgaben und Dauer, für Fenster und CLI gleich', a
   }
   const pending = await (await made.faces('view')).cli('workflows.show-run', { run })
   expect(pending).toEqual({ reason: 'access-pending' })
+})
+
+it('nach dem Journal folgen die abgelegten Läufe, Seite für Seite, und jeder lässt sich ansehen (checks/07)', async () => {
+  const made = await world()
+  const folder = await mkdtemp(join(tmpdir(), 'minimap-abgelegt-'))
+  onTestFinished(() => rm(folder, { recursive: true, force: true, maxRetries: 3 }))
+  const archive = fileRunArchive({ folder, log: { error: vi.fn() } })
+  made.workflows.archive = archive
+  const [first] = made.runs()
+  const at = Date.now() - 24 * 60 * 60 * 1000
+  const old = (runId: string, end: number, id = 'bauen') => {
+    const text = JSON.stringify(first).replaceAll(first!.runId, runId).replaceAll('"bauen"', JSON.stringify(id))
+    const run = JSON.parse(text) as WorkflowRun
+    return { at: end, runs: [{ ...run, checkpoints: run.checkpoints.map((point) => ({ ...point, at: end })) }] }
+  }
+  archive.add(root, [old('alt-1', at), old('alt-2', at + 1), old('fremd', at + 2, 'anderer')])
+  const { window, cli } = await made.faces('see')
+  const page = async (input: object) => {
+    const shown = await window('workflows.list-runs', input)
+    expect(await cli('workflows.list-runs', input)).toEqual(JSON.parse(JSON.stringify(shown)))
+    const { runs, more } = shown as { runs: { runId: string }[]; more: boolean }
+    return [runs.map(({ runId }) => runId), more]
+  }
+  const run = first!.runId
+  expect(await page({})).toEqual([[run, 'fremd', 'alt-2', 'alt-1'], false])
+  expect(await page({ limit: 1 })).toEqual([[run], true])
+  expect(await page({ limit: 2, after: run })).toEqual([['fremd', 'alt-2'], true])
+  expect(await page({ limit: 2, after: 'alt-2' })).toEqual([['alt-1'], false])
+  expect(await page({ workflow: 'bauen', limit: 2 })).toEqual([[run, 'alt-2'], true])
+  expect(await window('workflows.show-run', { run: 'alt-1' })).toMatchObject({ run: { runId: 'alt-1' } })
+  expect(await window('workflows.watch-runs', { run: 'alt-1' })).toMatchObject({ runs: [{ run: { runId: 'alt-1' } }] })
 })
 
 it('der Wirkungsplan sagt je aufgerufenem Workflow, ob seine Fassung freigegeben ist, und erteilt nichts', async () => {

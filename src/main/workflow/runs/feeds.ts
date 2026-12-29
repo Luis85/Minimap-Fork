@@ -4,6 +4,7 @@
  */
 import { basename } from 'node:path'
 import type { AbsolutePath } from '../../../shared/brands'
+import type { MonitoredRun } from '../../../shared/contract/workflow-runs'
 import type { StackView } from '../../../shared/workflows/autopilots/stack-view'
 import {
   runsViewChange,
@@ -32,6 +33,8 @@ interface FeedParts extends Pick<WorkflowRuns, 'list' | 'triggers' | 'watch'> {
   /** Die Arbeit aller offenen Umgebungen; `onTick`: Sie kann jetzt anders sein. */
   overview(): Overview
   onTick(tell: () => void): Disposable
+  /** Ein Lauf, den das Journal schon abgelegt hat (checks/07). */
+  archived(run: string): MonitoredRun | undefined
   log: Pick<Logger, 'error'>
 }
 
@@ -76,10 +79,10 @@ export function createRunFeeds(parts: FeedParts) {
     const listed = await parts.list()
     if ('reason' in listed) return { runs: [], background: [], ...problemOf(listed.reason) }
     const { items, background = [] } = listed
-    return run === undefined
-      ? // Kopien: Die Prüfläufe ändern ihren Stand an Ort und Stelle, und verglichen wird mit dem letzten.
-        { runs: items, background: background.map((row) => ({ ...row })) }
-      : { runs: items.filter((item) => item.run.runId === run), background: [] }
+    // Kopien: Die Prüfläufe ändern ihren Stand an Ort und Stelle, und verglichen wird mit dem letzten.
+    if (run === undefined) return { runs: items, background: background.map((row) => ({ ...row })) }
+    const found = items.find((item) => item.run.runId === run) ?? parts.archived(run)
+    return { runs: found ? [found] : [], background: [] }
   }
   async function readTriggers(): Promise<TriggersView> {
     const status = await parts.triggers()

@@ -7,6 +7,7 @@ import { name } from './values'
 import { wholeRecord } from '../util/whole-record'
 import { effectPlanSchema, secretName, usageSchema } from '../workflows/effects'
 import { workflowRunSchema, holdReasonSchema } from '../workflows/journal'
+import { runSummarySchema } from '../workflows/run-report'
 import { workflowDefinitionSchema } from '../workflows/model'
 import { claimWaitSchema } from '../pull-request-claim'
 import { providerTarget } from '../sessions/provider-target'
@@ -217,6 +218,18 @@ export const workflowRuns = {
       v.object({ items: v.array(monitoredRun), background: v.optional(v.array(backgroundStatus)) }),
       issue
     ]),
+    reads: true
+  }),
+  /** Läufe in Kurzform, die auf `after` folgen; nach denen des Journals die abgelegten der letzten 90 Tage (checks/07). */
+  older: request('workflow-runs.older', {
+    in: v.object({ after: v.optional(key) }),
+    out: v.union([v.object({ runs: v.array(runSummarySchema), more: v.boolean() }), issue]),
+    reads: true
+  }),
+  /** Ein Lauf mit seinem ganzen Ablauf, auch ein abgelegter; ohne `item` gibt es ihn nicht. */
+  one: request('workflow-runs.one', {
+    in: v.object({ runId: key }),
+    out: v.union([v.object({ item: v.optional(monitoredRun) }), issue]),
     reads: true
   }),
   /** Womit ein Auftrag gerade starten kann (workflows/82). */

@@ -23,6 +23,7 @@ import { createFastlane, runningInJournal } from '../../workflows'
 import { createBackgroundChecks } from '../background-checks'
 import { workflowConfigOf } from '../follow'
 import { createRunFeeds } from './feeds'
+import { olderSeen } from './older'
 import { librarySeenBy, viewsSeenBy } from './library-seen'
 import { laneSeat, runMonitor, type RunMonitor, type RunSurroundings } from './monitor'
 import { currentReview, reviewedHead } from './review'
@@ -198,7 +199,10 @@ export function createEnvironmentRuns(parts: RunParts) {
       catchUp: monitor.triggers.catchUp,
       watch: changes.on
     }
-    const feeds = createRunFeeds({ ...shared, ...stack, registry, environment, log })
+    const feeds = createRunFeeds({
+      ...{ ...shared, ...stack, registry, environment, log },
+      archived: monitor.archived.one
+    })
     return {
       for(caller) {
         running.begin()
@@ -208,6 +212,7 @@ export function createEnvironmentRuns(parts: RunParts) {
           control: (input) => monitor.control(input, isOwner(caller)),
           ...librarySeenBy(parts, caller, environment, { ...monitor, repeat: shared.repeat }),
           readRuns: (run) => feeds.readRuns(seen, run),
+          readOlder: olderSeen(monitor, seen),
           readTriggers: () => feeds.readTriggers(seen),
           followRuns: (run) => feeds.runs(seen, run),
           followTriggers: () => feeds.triggers(seen),

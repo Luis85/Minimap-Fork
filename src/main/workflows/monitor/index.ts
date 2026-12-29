@@ -15,6 +15,7 @@ import type { RunControl, RunGrant, MonitoredRun, VersionStart } from '../../../
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import { inputs } from './inputs'
 import { knownCheck } from './known-check'
+import { archivedRuns } from './older'
 import { ruleBasis } from './rule-basis'
 import { createChildCalls } from './children'
 import { controlEvent } from './control-event'
@@ -430,6 +431,7 @@ export function createRunMonitor(given: MonitorParts) {
     /** Die Sessions sind neu gelesen: Auslöser, die auf ihren Status warten, versuchen es noch einmal (workflows/28). */
     listed: counted(triggers.listed),
     list,
+    archived: archivedRuns(runs, policy),
     preview,
     grant: counted(grant),
     start: counted(start),

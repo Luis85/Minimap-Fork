@@ -24,6 +24,7 @@ import type {
   workflowRuns
 } from '../../shared/contract/workflow-runs'
 import type { RepeatInput } from '../../shared/workflow/repeat-check'
+import type { WorkflowRun } from '../../shared/workflows/journal'
 import type { StackView } from '../../shared/workflows/autopilots/stack-view'
 import type { RunsView, RunsViewChange, TriggersView } from '../../shared/workflows/runs-view'
 import type { Disposable } from './disposable'
@@ -35,6 +36,13 @@ type Answer<Name extends keyof typeof workflowRuns> = Promise<OutputOf<(typeof w
 export interface RunsChange {
   part: 'runs' | 'triggers'
   revision: number
+}
+
+interface OlderRuns {
+  after?: string | undefined
+  /** Nur die Läufe dieses Workflows. */
+  workflow?: string | undefined
+  limit: number
 }
 
 export interface WorkflowRuns {
@@ -64,6 +72,11 @@ export interface WorkflowRuns {
   followRuns(run?: string): Feed<RunsView, RunsViewChange>
   /** Der Stand, mit dem `followRuns` beginnt, einmal gelesen (checks/10). */
   readRuns(run?: string): Promise<RunsView>
+  /**
+   * Läufe, die das Journal schon in die Tagesdateien ablegte (checks/07), der zuletzt beendete zuerst; `after`: erst nach
+   * diesem. `undefined`, wenn `after` nicht abgelegt ist.
+   */
+  readOlder(input: OlderRuns): Promise<{ runs: WorkflowRun[]; more: boolean } | undefined>
   /** Der Stand, mit dem `followTriggers` beginnt, einmal gelesen. */
   readTriggers(): Promise<TriggersView>
   /** Die Aktivierungen der Auslöser als Stand mit Änderungen. */

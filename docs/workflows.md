@@ -296,11 +296,14 @@ Zwei Angaben sind für Workflows, die andere aufrufen oder ein bestimmtes Skript
 
 ## Wie lange Läufe bleiben
 
-Das Laufjournal behält je Umgebung die letzten 200 beendeten Läufe (checks/07, `src/main/workflows/runs/retention.ts`). Jeder Prüfpunkt liest und schreibt es ganz; ohne Grenze stünde die App dabei immer länger. Immer bleiben:
+Beendete Läufe bleiben 90 Tage, mit Ablauf und Ausgaben (checks/07). Zu sehen sind sie unter **Workflows** in der Liste „Läufe“ über **Frühere Läufe**, nach Tagen geordnet; Agenten blättern mit `workflows.list-runs` und lesen einen mit `workflows.show-run`. Danach sind sie weg. Die Laufzeiten der Checks bleiben länger, siehe unten.
 
-- offene Läufe, und mit ihnen alle, die sie aufriefen, neu starteten oder abzweigten
-- Läufe, die eine Entscheidung genutzt haben, sonst gälte dieselbe Antwort ein zweites Mal
-- wiederholte Prüfungen eines Tickets, sonst fehlte ihr Ergebnis
+Gespeichert sind sie an zwei Orten, weil jeder Prüfpunkt das Laufjournal ganz liest und schreibt:
+
+- **Laufjournal** (`workflow-runs.json`): alle offenen Läufe und die jüngsten beendeten, mindestens 50, aus den letzten 24 Stunden bis zu 200. Dort suchen sie das Tageslimit der Auslöser und der Schutz vor Schleifen.
+- **Tagesdateien** (`workflow-runs/<Umgebung>/<Tag>.jsonl` in den Nutzerdaten): alle übrigen, unter dem Tag (UTC), an dem sie endeten. Läufe, die einander aufriefen, neu starteten oder abzweigten, wandern nur zusammen. Wer einen abgelegten Lauf neu startet oder abzweigt, holt ihn ins Journal zurück.
+
+Zwei Arten verlassen das Journal nie: Läufe, die eine Entscheidung genutzt haben, sonst gälte dieselbe Antwort ein zweites Mal, und wiederholte Prüfungen eines Tickets, sonst fehlte ihr Ergebnis. Umgesetzt in `src/main/workflows/runs/retention.ts` und `src/main/adapters/run-archive/`.
 
 ## Lokale Checks
 

@@ -161,6 +161,8 @@ async function fillFiles(root: AbsolutePath, name: string) {
   await writeFile(file('inbox-roots', sha(root)), JSON.stringify(binding))
   await mkdir(file('studio-captures', sha(root)), { recursive: true })
   await writeFile(file('studio-captures', sha(root), 'a.png'), 'png')
+  await mkdir(file('workflow-runs', sha(root)), { recursive: true })
+  await writeFile(file('workflow-runs', sha(root), '2026-12-29.jsonl'), JSON.stringify({ ids: ['a'], runs: [root] }))
   const locks = autopilotLocks(file('autopilot-locks'))
   expect(locks.acquire(root)).toBe(true)
   locks.dispose()

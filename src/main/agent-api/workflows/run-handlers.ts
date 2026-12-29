@@ -49,10 +49,20 @@ export function workflowRunHandlers(parts: WorkflowRunHandlerParts) {
         const { runs, problem } = await service.readRuns()
         if (problem) return { reason: problem }
         const at = after === undefined ? -1 : runs.findIndex(({ run }) => run.runId === after)
-        if (after !== undefined && at < 0) return { reason: 'not-found' }
-        const found = runs.slice(at + 1).filter(({ run }) => !workflow || run.definition.id === workflow)
-        const rows = found.slice(0, limit).map((one) => summarizeRun(one, Date.now()))
-        return { ok: true, value: { runs: rows.filter((row) => row !== undefined), more: found.length > limit } }
+        // Ein Lauf, den das Journal nicht mehr nennt, liegt in den Tagesdateien; dort geht es nach ihm weiter.
+        const archived = after !== undefined && at < 0
+        const found = archived
+          ? []
+          : runs.slice(at + 1).filter(({ run }) => !workflow || run.definition.id === workflow)
+        const left = limit - found.length
+        const older =
+          left < 0
+            ? { runs: [], more: true }
+            : await service.readOlder({ workflow, limit: left, ...(archived && { after }) })
+        if (!older) return { reason: 'not-found' }
+        const rows = [...found.slice(0, limit), ...older.runs.map((run) => ({ run }))]
+        const short = rows.map((one) => summarizeRun(one, Date.now())).filter((row) => row !== undefined)
+        return { ok: true, value: { runs: short, more: older.more } }
       })
   }
   const showRun: OperationHandler<typeof workflowsShowRun> = {

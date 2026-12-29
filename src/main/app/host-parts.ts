@@ -27,6 +27,7 @@ import { inboxHttpServer } from '../adapters/inbox-stdio/http-server'
 import { imageNetwork } from '../adapters/node-https/image'
 import { inboxJournal } from '../adapters/app-data/inbox-journal'
 import { fileEventJournal } from '../adapters/event-journal'
+import { fileRunArchive } from '../adapters/run-archive'
 import { studioCaptures } from '../adapters/app-data/studio-captures'
 import { createAppData } from '../adapters/app-data'
 import { jsonWhiteboards } from '../adapters/app-data/whiteboard-profile'
@@ -189,7 +190,14 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     startTurn: (userData, run) => startTurn(join(userData, 'start.lock'), run),
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
-    profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths, projectPlaces),
+    profile: (file, log, paths) =>
+      jsonProfile(
+        createAppData(file, log),
+        log,
+        paths,
+        projectPlaces,
+        fileRunArchive({ folder: file('workflow-runs'), log })
+      ),
     settingsLayer: settingsLayerOver(settingStoresOn(platform, cipher), projectPlaces),
     workContexts: (file) => createSqliteWorkContexts(file('work-contexts.sqlite')),
     // Der optionale MCP-Zugang (M15, Ticket 69): Pipe und Dateien erst nach ausdrücklicher Aktivierung.

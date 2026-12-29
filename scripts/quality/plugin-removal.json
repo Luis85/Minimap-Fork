@@ -615,6 +615,7 @@
       "tests/unit/shared/checks/**",
       "tests/unit/shared/plugins/checks.test.ts",
       "tests/unit/main/checks/**",
+      "tests/unit/main/ipc/plugins/checks/**",
       "tests/unit/main/app/serve-core.checks.test.ts"
     ]
   },

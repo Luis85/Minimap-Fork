@@ -6,6 +6,7 @@
 import { expect } from 'vitest'
 import type { ServiceViewer } from '../../src/main/ports/environment-services'
 import { createRunFeeds } from '../../src/main/workflow/runs/feeds'
+import { olderSeen } from '@src/main/workflow/runs/older'
 import { librarySeenBy, viewsSeenBy } from '../../src/main/workflow/runs/library-seen'
 import { WORKFLOW_FOLDER } from '../../src/shared/contract/workflows'
 import type { AgentApiHandlerParts } from '../../src/main/agent-api'
@@ -166,6 +167,10 @@ const followed = (gateOver: GateOver, operation: string, input: object = {}): Op
       const quiet = { dispose: () => {} }
       // Ein Strom prüft das ganze Journal; ihm genügt der Prüflauf im Hintergrund.
       const listed = operation.includes('.watch-') ? [] : [finishedRun('lauf', SECRET_NAME, VERSION)]
+      const archived = {
+        older: () => [[finishedRun('abgelegt', SECRET_NAME, VERSION).run]],
+        one: () => undefined
+      }
       const entry = { id: 'a', version: '1', file: VERSION, status: 'active' as const }
       const create = (environment: AbsolutePath) => {
         const feeds = createRunFeeds({
@@ -179,6 +184,7 @@ const followed = (gateOver: GateOver, operation: string, input: object = {}): Op
           watch: () => quiet,
           overview: () => ({ lane: undefined, works: [], haltedTickets: [] }),
           onTick: () => quiet,
+          archived: archived.one,
           log: { error: () => {} }
         })
         return {
@@ -188,6 +194,8 @@ const followed = (gateOver: GateOver, operation: string, input: object = {}): Op
               followRuns: () => feeds.runs(seen),
               followTriggers: () => feeds.triggers(seen),
               readRuns: () => feeds.readRuns(seen),
+              // Auch ein abgelegter Lauf nennt die Datei (checks/07).
+              readOlder: olderSeen({ ready: undefined, archived }, seen),
               readTriggers: () => feeds.readTriggers(seen)
             } as never
           },

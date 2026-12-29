@@ -54,6 +54,12 @@ export const workflowMonitor = {
   },
   title: 'Run monitor',
   history: 'Runs',
+  older: {
+    show: 'Earlier runs',
+    more: 'Load more',
+    none: 'No earlier runs in the last 90 days.',
+    failed: 'Earlier runs cannot be read.'
+  },
   metrics: {
     title: 'Metrics',
     step: 'Step',

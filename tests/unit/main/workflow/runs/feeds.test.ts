@@ -52,7 +52,8 @@ function setup() {
     watch: (changed) => listen(listeners, changed),
     overview,
     log: { error: vi.fn() },
-    onTick: (tell) => listen(ticks, tell)
+    onTick: (tell) => listen(ticks, tell),
+    archived: () => undefined
   })
   return {
     ...{ feeds, state, list, overview, listeners, ticks },

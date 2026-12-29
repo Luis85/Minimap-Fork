@@ -56,6 +56,12 @@ export const workflowMonitor = {
   },
   title: 'Laufmonitor',
   history: 'Läufe',
+  older: {
+    show: 'Frühere Läufe',
+    more: 'Weitere laden',
+    none: 'Keine früheren Läufe in den letzten 90 Tagen.',
+    failed: 'Frühere Läufe nicht lesbar.'
+  },
   metrics: {
     title: 'Kennzahlen',
     step: 'Schritt',

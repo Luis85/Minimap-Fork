@@ -1,15 +1,18 @@
 /**
- * Wie viele beendete Läufe das Journal je Umgebung behält (checks/07): Jeder Prüfpunkt liest und schreibt es ganz, und
- * so lange steht die App. Offene Läufe bleiben immer. Läufe, die einander aufriefen, neu starteten oder abzweigten, gehen
- * nur zusammen. Zwei Arten bleiben, weil nur das Journal etwas belegt: Läufe, die eine Entscheidung genutzt haben, sonst
+ * Welche beendeten Läufe das Journal je Umgebung behält (checks/07): Jeder Prüfpunkt liest und schreibt es ganz, und so
+ * lange steht die App. Alle anderen wandern in die Tagesdateien (`ports/run-archive.ts`). Offene Läufe bleiben immer.
+ * Läufe, die einander aufriefen, neu starteten oder abzweigten, gehen nur zusammen. Die jüngsten bleiben noch, weil das
+ * Tageslimit der Auslöser, der Schleifenschutz und das Schließen der Sessions sie dort suchen. Zwei Arten bleiben, weil nur das Journal etwas belegt: Läufe, die eine Entscheidung genutzt haben, sonst
  * gälte sie ein zweites Mal (E322), und wiederholte Prüfungen eines Tickets, sonst fehlte ihr Ergebnis. Rein.
  */
 import { readDecisionQuestion } from '../../../shared/workflows/decision-question'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
+import type { EndedFamily } from '../../ports/run-archive'
 import { ongoing } from './ongoing'
 
-/** So viele beendete Läufe bleiben mindestens. */
-const KEPT_RUNS = 200
+/** So viele beendete Läufe bleiben immer, und so viele höchstens, wenn sie im letzten Tag endeten. */
+const KEPT = { always: 50, lastDay: 200 }
+const DAY_MS = 24 * 60 * 60 * 1000
 
 interface Entry {
   environment: string
@@ -41,18 +44,30 @@ function families(runs: readonly WorkflowRun[]): WorkflowRun[][] {
 
 const lastAt = (family: readonly WorkflowRun[]) => Math.max(...family.map((run) => run.checkpoints.at(-1)?.at ?? 0))
 
-/** Die Einträge ohne die ältesten beendeten Läufe von `environment`; andere Umgebungen bleiben, wie sie sind. */
-export function retained<E extends Entry>(entries: E[], environment: string, kept = KEPT_RUNS): E[] {
+/** Was im Journal bleibt, und die Familien von `environment`, die es verlassen; andere Umgebungen bleiben ganz. */
+export function settled<E extends Entry>(
+  entries: E[],
+  environment: string,
+  now: number,
+  kept = KEPT
+): { stay: E[]; leave: EndedFamily[] } {
   const local = entries.flatMap(({ environment: at, run }) => (at === environment ? [run] : []))
-  if (local.length <= kept) return entries
+  if (local.length <= kept.always) return { stay: entries, leave: [] }
   const over = families(local)
     .filter((family) => !family.some((run) => ongoing(run) || proves(run)))
-    .toSorted((a, b) => lastAt(b) - lastAt(a))
-  const gone = new Set<string>()
+    .map((runs) => ({ runs, at: lastAt(runs) }))
+    .toSorted((a, b) => b.at - a.at)
   let count = 0
-  for (const family of over) {
-    if (count >= kept) for (const { runId } of family) gone.add(runId)
-    count += family.length
+  const leave = over.filter(({ runs, at }) => {
+    const stays = count < (at > now - DAY_MS ? kept.lastDay : kept.always)
+    count += runs.length
+    return !stays
+  })
+  const gone = new Set(leave.flatMap(({ runs }) => runs.map(({ runId }) => runId)))
+  return {
+    stay: gone.size
+      ? entries.filter(({ environment: at, run }) => at !== environment || !gone.has(run.runId))
+      : entries,
+    leave
   }
-  return gone.size ? entries.filter(({ environment: at, run }) => at !== environment || !gone.has(run.runId)) : entries
 }

@@ -197,7 +197,14 @@ export const noWorkflowRuns = (): SharedService<WorkflowRuns> => ({
       isOpen: () => true,
       watch: () => ({ dispose: () => {} })
     },
-    ...{ followRuns: refuse, followTriggers: refuse, followStack: refuse, readRuns: unasked, readTriggers: unasked }
+    ...{
+      followRuns: refuse,
+      followTriggers: refuse,
+      followStack: refuse,
+      readRuns: unasked,
+      readOlder: unasked,
+      readTriggers: unasked
+    }
   })
 })
 

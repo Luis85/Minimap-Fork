@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: ea2d4499108b26860068f718c174af936f1c1322401766e121e6acb0ce41b908
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: d62c18fdda62416181ba5606d97502f0739f0fd238cbfd10d11129e9811ff25a
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11414,6 +11414,44 @@ const prCheckSchema = object({
 	runId: exactOptional(string())
 });
 /**
+* `missing`: für diesen Pull Request noch nicht gelaufen; `stale`: gelaufen, aber nicht so, dass es zählt (`because`);
+* `approval`: Der Mensch hat diese Fassung hier noch nicht freigegeben; `held`: Er wartet; `broken`: Er endete ohne
+* Ergebnis; `unavailable`: nicht zu ermitteln.
+*/
+const PROJECT_CHECK_STATES = [
+	"passed",
+	"failed",
+	"running",
+	"held",
+	"approval",
+	"cancelled",
+	"broken",
+	"stale",
+	"missing",
+	"unavailable"
+];
+/**
+* Warum ein Ergebnis veraltet ist: `commit`, es gilt einem anderen; `definition`, einer anderen Fassung des Checks als der
+* des Ziel-Branches; `uncommitted`, der Ordner hatte auch Änderungen, die in keinem Commit stehen.
+*/
+const STALE_REASONS = [
+	"commit",
+	"definition",
+	"uncommitted"
+];
+/** Ein Check des Projekts beim Pull Request (checks/06). Ob es ihn gibt und ob er Pflicht ist, sagt der Ziel-Branch. */
+const projectCheckSchema = object({
+	name: string(),
+	title: string(),
+	required: boolean(),
+	state: picklist(PROJECT_CHECK_STATES),
+	because: exactOptional(picklist(STALE_REASONS)),
+	/** Der Lauf dahinter, der geprüfte Commit und die Dauer ohne Warten. */
+	run: exactOptional(string()),
+	commit: exactOptional(string()),
+	durationMs: exactOptional(number$1())
+});
+/**
 * Ein Check, wie ihn die Plattform meldet (azure-devops/07): bei GitHub ein Check-Run oder Commit-Status, bei Azure DevOps
 * eine Policy, ein Lauf oder ein externer Status. `required` fehlt, wenn die Plattform die Pflicht nicht nennt.
 */
@@ -11725,6 +11763,8 @@ const prInspectionSchema = object({
 	commits: array(string()),
 	checks: array(platformCheckSchema),
 	workflows: exactOptional(array(prCheckSchema)),
+	/** Die Checks des Projekts auf diesem Rechner (checks/06); fehlt ohne die Erweiterung. */
+	projectChecks: exactOptional(array(projectCheckSchema)),
 	discussion: exactOptional(prDiscussionSchema),
 	comments: array(string()),
 	/** Was die Liste nicht wusste, etwa offene Threads; gilt danach auch dort. */

@@ -63,6 +63,7 @@ function filesOf(hash: string): string[][] {
   return [
     ['markdown-history', hash],
     ['studio-captures', hash],
+    ['workflow-runs', hash],
     ['agent-inbox', `${hash}.jsonl`],
     [inboxStopFile(hash)],
     // Journal und Kennzeichen gehen zusammen: Eines ohne das andere gilt als beschädigt.

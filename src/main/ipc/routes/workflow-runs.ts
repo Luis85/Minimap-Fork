@@ -35,6 +35,8 @@ export function routeWorkflowRuns(router: AppRouter, operations: AgentOperationP
     deactivate: inEnvironment(starts.deactivate),
     catchUp: inEnvironment(starts.catchUp),
     list: inEnvironment(reading.list),
+    older: inEnvironment(reading.older),
+    one: inEnvironment(reading.one),
     agents: inEnvironment(reading.agents),
     preview: inEnvironment(reading.preview),
     testService: inEnvironment(starts.testService),

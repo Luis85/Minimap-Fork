@@ -83,7 +83,7 @@ export const workflowsListRuns = defineOperation({
   description:
     'The workflow runs of your environment, newest first, each in short: workflow, status, start, end, "durationMs" ' +
     '(without the time Minimap halted it) and "blockedBy", why it does not go on. "workflow" (its id) keeps only its ' +
-    `runs. "limit": 1 to ${REPORT_ROWS}, default 20; if "more" is true, pass the last "runId" as "after". ` +
+    `runs. Ended runs stay for 90 days; the older ones follow by the time they ended. "limit": 1 to ${REPORT_ROWS}, default 20; if "more" is true, pass the last "runId" as "after". ` +
     `not-found: there is no such run in "after". ${UNREADABLE}`,
   example: { workflow: 'review', limit: 5 }
 })

@@ -49,7 +49,7 @@ export const runSummarySchema = v.object({
   /** Der Lauf, der diesen aufrief. */
   calledBy: v.optional(v.string())
 })
-type RunSummary = v.InferOutput<typeof runSummarySchema>
+export type RunSummary = v.InferOutput<typeof runSummarySchema>
 
 const stepSchema = v.object({
   invocationId: v.number(),
@@ -90,7 +90,7 @@ function waited({ checkpoints }: Run, to: number): number {
   return Math.max(0, still - haltedFor({ checkpoints }, checkpoints[0]?.at ?? to, to))
 }
 
-export function summarizeRun({ run }: MonitoredRun, now: number): RunSummary | undefined {
+export function summarizeRun({ run }: Pick<MonitoredRun, 'run'>, now: number): RunSummary | undefined {
   const [first] = run.checkpoints
   const last = run.checkpoints.at(-1)
   if (!first || !last) return undefined

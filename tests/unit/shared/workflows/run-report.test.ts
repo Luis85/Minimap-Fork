@@ -97,10 +97,10 @@ describe('Ein Lauf in Kurzform', () => {
   })
 
   it('nennt Aufrufer und Pull Request', () => {
-    const { run, usage } = begin()
+    const { run } = begin()
     const source = { runId: 'eltern', sequence: 1, kind: 'call' as const }
     const pull = v.parse(pullOriginSchema, { number: '7', branch: 'b' })
-    const summary = summarizeRun({ usage, run: { ...run, source, pull } }, 2000)
+    const summary = summarizeRun({ run: { ...run, source, pull } }, 2000)
     expect(summary).toMatchObject({ calledBy: 'eltern', pull: '7' })
   })
 })

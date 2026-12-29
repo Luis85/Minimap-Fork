@@ -7,6 +7,7 @@ import { triggerSchema } from '../../shared/workflows/triggers'
 import { workflowRunSchema } from '../../shared/workflows/journal'
 import { pullOriginSchema } from '../../shared/workflows/pull-origin'
 import type { AtomicStore } from './atomic-store'
+import type { RunArchive } from './run-archive'
 import { renameStored } from '../../shared/util/rename-stored'
 
 const text = v.pipe(v.string(), v.nonEmpty())
@@ -112,6 +113,8 @@ export const proposals = v.strictObject({ entries: v.array(v.unknown()) })
 
 export interface WorkflowProfile {
   runs: AtomicStore<v.InferOutput<typeof journal>>
+  /** Die Tagesdateien beendeter Läufe (checks/07); ohne sie bleiben alle in `runs`. */
+  archive?: RunArchive | undefined
   policy: AtomicStore<v.InferOutput<typeof policies>>
   triggers: AtomicStore<v.InferOutput<typeof activations>>
   workspaces: AtomicStore<v.InferOutput<typeof workspaceSlots>>
