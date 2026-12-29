@@ -162,7 +162,7 @@ export function prepareFeedbackRestart(
     const id = createHash('sha256').update(bytes).digest('hex').slice(0, 32)
     const backup = `${path}.corrupt-${id}`
     const recovery = { path, backup, expected: bytes, staging: `${path}.${id}.tmp` }
-    return { value: { kind: 'backup', path: backup, reason, restart: restartOnce(recovery, version) } }
+    return { value: { kind: 'backup', path: backup, source: path, reason, restart: restartOnce(recovery, version) } }
   } catch {
     return { reason: 'unavailable' }
   }

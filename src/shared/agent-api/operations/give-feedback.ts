@@ -113,6 +113,7 @@ export const feedbackPrepareRestart = defineOperation({
     v.strictObject({
       kind: v.literal('backup'),
       path,
+      source: path,
       token: feedbackId,
       reason: v.picklist(['feedback-corrupt', 'feedback-newer'])
     })

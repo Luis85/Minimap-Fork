@@ -6,7 +6,7 @@ import type { FeedbackDraftStore } from '../ports/feedback-drafts'
 type Failed = { reason: 'feedback-busy' | 'feedback-storage' | 'feedback-changed' | 'expired' }
 type Offer =
   | { kind: 'move'; path: string }
-  | { kind: 'backup'; path: string; reason: 'feedback-newer' | 'feedback-corrupt'; token: string }
+  | { kind: 'backup'; path: string; source: string; reason: 'feedback-newer' | 'feedback-corrupt'; token: string }
 type Prepared = { token: string; restart: () => 'saved' | 'changed' | 'unavailable' }
 
 function failure(reason: 'changed' | 'unavailable'): Failed {
@@ -24,10 +24,16 @@ export function createFeedbackRestart(store: FeedbackDraftStore, blocked: () => 
     if ('reason' in prepared) return failure(prepared.reason)
     if (prepared.value.kind === 'move') return { value: prepared.value }
     const token = randomUUID()
-    const { path, reason, restart } = prepared.value
+    const { path, source, reason, restart } = prepared.value
     offers.set(window, { token, restart })
     return {
-      value: { kind: 'backup', path, token, reason: reason === 'corrupt' ? 'feedback-corrupt' : 'feedback-newer' }
+      value: {
+        kind: 'backup',
+        path,
+        source,
+        token,
+        reason: reason === 'corrupt' ? 'feedback-corrupt' : 'feedback-newer'
+      }
     }
   }
 
