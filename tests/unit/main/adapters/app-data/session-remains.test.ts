@@ -154,6 +154,14 @@ describe('Mit dem gelöschten Chat', () => {
   )
 })
 
+it('wartet nicht auf eine kaputte alte Datei: Sie bleibt liegen, und niemand schreibt sie mehr', async () => {
+  const { appData } = memoryAppData(files())
+  const corrupt = { ok: false, reason: 'corrupt' } as const
+  const update: AppData['update'] = (file, change, how) =>
+    file === APP_FILES.chatOrder ? corrupt : appData.update(file, change, how)
+  expect((await cleared({ ...appData, update }))['chatOrder']).toBe(true)
+})
+
 it('unter einer gelöschten Kennung entsteht nichts mehr, unter jeder anderen schon', () => {
   const memory = memoryAppData()
   const profile = profileOver(withoutDeleted(memory.appData, (id) => id === GONE))

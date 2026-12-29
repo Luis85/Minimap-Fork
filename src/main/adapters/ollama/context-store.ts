@@ -10,7 +10,7 @@ import * as v from 'valibot'
 import { absolutePathSchema, type AbsolutePath } from '../../../shared/brands'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { OllamaMessage } from '../../ports/ollama-api'
-import { writePrivateFile } from '../private-file'
+import { removePrivateFile, writePrivateFile } from '../private-file'
 
 const VERSION = 1
 const text = v.pipe(v.string(), v.maxLength(16 * 1024 * 1024))
@@ -74,14 +74,10 @@ export function contextStore(folder: string) {
     return 'ok' in (await writePrivateFile(file, JSON.stringify({ version: VERSION, ...context })))
   }
 
-  /** `false`: Die Datei liegt vielleicht noch da. */
+  /** Samt den Entwürfen, die ein Absturz liegen ließ. `false`: Es liegt vielleicht noch etwas da. */
   async function remove(thread: string): Promise<boolean> {
     const file = fileOf(thread)
-    if (!file) return true
-    return rm(file, { force: true }).then(
-      () => true,
-      () => false
-    )
+    return !file || removePrivateFile(file)
   }
 
   return { read, write, remove }

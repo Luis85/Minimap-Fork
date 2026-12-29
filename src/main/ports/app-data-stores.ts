@@ -28,7 +28,8 @@ interface Store {
  * Was mit den Einträgen eines Chats geschieht, den jemand löscht (remote-control/382). `none`: Der Bestand nennt keine Chats.
  * `key`: Die Schlüssel ganz oben sind Kennungen von Sessions; der Eintrag geht, und unter einer gelöschten Kennung entsteht
  * keiner mehr. `rows`: Er nennt Chats anders und hat einen eigenen Schritt (`adapters/app-data/session-remains.ts`). `by`:
- * Jemand anderes räumt auf. `stays`: Es bleibt, und warum.
+ * Jemand anderes räumt auf. `stays`: Es bleibt, und warum. Für alle gilt: Eine kaputte Datei und ihre beiseitegelegte Kopie
+ * (`….corrupt-<Zeit>`) bleiben, denn sie sind vielleicht das Einzige, woraus sich noch etwas retten lässt.
  */
 type ChatRule = 'none' | 'key' | 'rows' | { by: string } | { stays: string }
 

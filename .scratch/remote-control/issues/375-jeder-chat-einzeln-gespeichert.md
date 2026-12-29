@@ -24,17 +24,17 @@ Alle Chats stehen in einer Datei und ganz im Speicher. Der Umfang wächst mit je
 
 ## Abnahmekriterien
 
-- [ ] Eine Änderung in einem Chat liest und schreibt keinen anderen.
+- [x] Eine Änderung in einem Chat liest und schreibt keinen anderen.
   - Prüfung: critical · Vertragstest · standard
 - [ ] Ein Chat mit 15 MB öffnet am Handy mit seinem Ende in höchstens einer Sekunde; Älteres lädt beim Hochscrollen nach.
   - Prüfung: critical · Messung mit nachgebautem Bestand · Nutzer
-- [ ] Die Übernahme sichert zuerst den alten Bestand, prüft danach Zahl der Chats, Runden und Ereignisse und schaltet erst dann um. Ein Abbruch an jeder Stufe lässt den alten Bestand gültig.
+- [x] Die Übernahme sichert zuerst den alten Bestand, prüft danach Zahl der Chats, Runden und Ereignisse und schaltet erst dann um. Ein Abbruch an jeder Stufe lässt den alten Bestand gültig.
   - Prüfung: critical · Tests mit Abbruch an jeder Stufe, Probelauf mit einer Kopie des echten Bestands · standard
-- [ ] Es gibt einen geprüften Rückweg auf die vorige App, der auch seitdem geschriebene Nachrichten mitnimmt.
+- [x] Es gibt einen geprüften Rückweg auf die vorige App, der auch seitdem geschriebene Nachrichten mitnimmt.
   - Prüfung: critical · Test · standard
-- [ ] Ein beschädigter Chat ist als solcher benannt und hält keinen anderen auf.
+- [x] Ein beschädigter Chat ist als solcher benannt und hält keinen anderen auf.
   - Prüfung: critical · Test
-- [ ] Gelöscht wird nichts ohne Zustimmung des Nutzers, auch die Sicherung nicht.
+- [x] Gelöscht wird nichts ohne Zustimmung des Nutzers, auch die Sicherung nicht.
   - Prüfung: critical · review
 
 ## Comments
@@ -228,3 +228,10 @@ Alle Chats stehen in einer Datei und ganz im Speicher. Der Umfang wächst mit je
   7. **Weicht etwas ab:** nichts weiter schreiben, Server beenden, den neuen Stand beiseitelegen statt löschen, Sicherung zurückspielen, `c2d9553dcd` starten, melden.
   8. Die Sicherung bleibt, bis der Nutzer sagt, dass sie weg kann. Ab jetzt gehört `native-chats/` samt `stand.json` in jede Sicherung.
 - 29.12.2026, Projektleitung: „CI grün“ auf `dd7ac0669f`, Lauf 52547498942, auch Windows samt Paket und alle Proben; nur macOS ohne Läufer. Alle Bedingungen vor dem Umzug sind erfüllt bis auf sein Ja zum Neustart und die Sicherung unmittelbar vorher.
+- 29.12.2026, Umsetzung: **Die Chats des Nutzers sind umgezogen,** berichtet von der Session „Remote Control Neustart nach Absturz“; der Nutzer hatte dort zugestimmt. Der Server läuft seit 17:31:49 Uhr auf `dd7ac0669f`.
+  - Nachgezählt gegen die Sicherung unmittelbar vorher, vorher und nachher gleich: 27 Chats, 1323 Runden, 10 archivierte, 2 Geräte. Keine Runde fehlt (verglichen nach `commandId`); die einzelnen Einträge der Verläufe sind nicht gezählt.
+  - Prüfsummen gleich: `native-sessions.json`, `native-sessions-tail.json`, `session-favorites.json`, `workspace-library.json`, `held-messages.json`, `chat-links.json`, `chat-order.json`.
+  - Erster Start: bereit nach 9 s, ein Halt von 1,6 s mit `chats.load` (erwartet waren 1,3 bis 1,7 s) und einer von 1,1 s mit `board.read`.
+  - Offen am Handy: Verbindung, ein alter und ein neuer Chat öffnen sich. Danach folgt die Messung mit Pull Requests.
+- 29.12.2026, Umsetzung: Fünf Kriterien abgehakt, belegt durch die Tests in „CI grün“ auf `dd7ac0669f`, die Probe an der Kopie und die Freigabe der Cloud ohne P1 und P2. Offen bleibt der Chat mit 15 MB am Handy.
+- 29.12.2026, Umsetzung: Rückmeldung des Nutzers vom Handy zu `dd7ac0669f`, berichtet von der Session „Remote Control Neustart nach Absturz“: In einem alten Chat ist der Verlauf vollständig da, auch weiter oben; im neuen Chat kam eine Antwort an; Pull Requests öffnen sich schneller, vor allem #372. Schritt 6 des Ablaufs ist damit erfüllt. Die Sicherung bleibt liegen, bis der Nutzer sie freigibt. Ein Chat mit 15 MB ist dabei nicht eigens gemessen, das Kriterium bleibt offen.

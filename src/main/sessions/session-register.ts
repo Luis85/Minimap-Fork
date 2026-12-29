@@ -10,6 +10,7 @@ import { sessionIdSchema, type SessionId } from '../../shared/brands'
 import type { SessionEndReason, SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
 import { runningElsewhere, turnOwners } from './session-owners'
+import { startedRecord, type SessionStart } from './session-start'
 import { mergeRows, savedIds, storedRows } from './stored-rows'
 import type { SessionFile } from '../ports/session-file'
 import type { Session } from '../../shared/session'
@@ -17,15 +18,6 @@ import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
 import { createStateSource } from '../page/state-source'
 import type { Logger } from '../ports/logger'
 
-type Start = Pick<SessionRecord, 'kind' | 'place' | 'holder'> & {
-  handle?: SessionId
-  provider: string
-  account?: string | undefined
-  terminalId?: string | undefined
-  title?: string | undefined
-  createdAt?: number | undefined
-  origin?: SessionRecord['origin'] | undefined
-}
 type Change = Partial<
   Pick<
     SessionRecord,
@@ -203,34 +195,13 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       return publish(refreshed, true)
     return found
   }
-  function start(input: Start) {
+  function start(input: SessionStart) {
     const id = input.handle ?? v.parse(sessionIdSchema, randomUUID())
     const found = get(id)
     if (found) return unread.has(found.id) ? found : decorated(found)
     const writer = pendingWriters.get(id) ?? null
     pendingWriters.delete(id)
-    const { provider, account, terminalId, kind, place, holder } = input
-    return publish(
-      {
-        id,
-        kind,
-        place,
-        holder,
-        backend: { provider, handles: [id], ...(account && { account }), ...(terminalId && { terminalId }) },
-        origin: input.origin ?? {},
-        title: input.title ?? '',
-        createdAt: Math.trunc(input.createdAt ?? now()),
-        updatedAt: 0,
-        seq: 0,
-        lifecycle: 'starting',
-        activity: 'unknown',
-        source: kind === 'native' ? 'harness' : 'provider-poll',
-        fence: writer?.fence ?? 0,
-        writer,
-        observers: []
-      },
-      true
-    )
+    return publish(startedRecord(input, { id, writer, at: now() }), true)
   }
   function moved(id: SessionId, handle: SessionId) {
     const row = get(id)
@@ -266,7 +237,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       compact = true
       flush()
     }
-    return !deleted.has(row?.id ?? id)
+    return writable && !deleted.has(row?.id ?? id)
   }
   function activity(id: SessionId, value: SessionRecord['activity']) {
     return change(id, { activity: value }, false)

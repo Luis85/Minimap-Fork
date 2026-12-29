@@ -20,7 +20,7 @@ it('nennt die Schritte in ihrer Reihenfolge und jedem alle Gelöschten', async (
   const forget = vi.fn(async () => true)
   const register = { forget: vi.fn(() => true) }
   const clear = chatRemains({ remains: steps, register, providerFor: () => provider(forget) })
-  expect(await clear(chats)).toEqual([])
+  expect(await clear(chats, 'first')).toEqual([])
   expect(order).toEqual(['Wecken', 'Nachrichten', 'Rest'])
   for (const one of steps) expect(one.clear).toHaveBeenCalledExactlyOnceWith(new Set([first, second]))
   expect(register.forget.mock.calls).toEqual([[first], [second]])
@@ -46,12 +46,27 @@ it('nennt, was scheiterte, und lässt alles andere trotzdem geschehen', async ()
     register: { forget: (id) => (forgotten.push(id), id !== first) },
     providerFor: () => provider(async () => false)
   })
-  expect(await clear(chats)).toEqual(['verweigert', 'wirft', 'bricht ab', 'session-register', 'provider'])
+  expect(await clear(chats, 'first')).toEqual(['verweigert', 'wirft', 'bricht ab', 'session-register', 'provider'])
   expect(last).toHaveBeenCalledOnce()
   expect(forgotten).toEqual([first, second])
 })
 
 it('ohne Anbieter oder ohne sein Vergessen ist nichts offen', async () => {
   for (const found of [undefined, provider()])
-    expect(await chatRemains({ remains: [], register: undefined, providerFor: () => found })(chats)).toEqual([])
+    expect(await chatRemains({ remains: [], register: undefined, providerFor: () => found })(chats, 'first')).toEqual(
+      []
+    )
+})
+
+it('wartet mit dem, was erst nach dem alten Bestand gehen darf, und lässt dann alles andere in Ruhe', async () => {
+  const order: string[] = []
+  const step = (name: string) => ({ name, clear: () => (order.push(name), true) })
+  const register = { forget: vi.fn(() => true) }
+  const remains = [{ ...step('Wahl'), afterOld: true as const }, step('Wecken')]
+  const clear = chatRemains({ remains, register, providerFor: () => undefined })
+  await clear(chats, 'first')
+  expect(order).toEqual(['Wecken'])
+  await clear(chats, 'last')
+  expect(order).toEqual(['Wecken', 'Wahl'])
+  expect(register.forget).toHaveBeenCalledTimes(2)
 })

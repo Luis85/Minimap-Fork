@@ -208,12 +208,12 @@ export function chatHistory(
     return { value: stamp.value === old ? dropped.value : undefined }
   }
   /** Alles außerhalb der Chats. Erst im nächsten Zug: Wer hier aufräumt, darf nach den Chats fragen. */
-  async function restGone({ threads, ...known }: Stand): Promise<boolean> {
+  async function restGone({ threads, ...known }: Stand, part: 'first' | 'last'): Promise<boolean> {
     const chats = leavingWhole(known)
     if (!chats.length) return true
     await Promise.resolve()
     if (!clearRest) return false
-    const failed = await clearRest(new Map(chats.map((id) => [id as SessionId, threads?.[id]])))
+    const failed = await clearRest(new Map(chats.map((id) => [id as SessionId, threads?.[id]])), part)
     if (failed.length) log?.error('native-chats.rest', failed.join(', '))
     return failed.length === 0
   }
@@ -222,11 +222,14 @@ export function chatHistory(
     while (stand?.leaving.length) {
       added.clear()
       const before = stand
-      const isRestGone = await restGone(before)
+      const isFirstGone = await restGone(before, 'first')
       // Erst jetzt fragen, wer noch gelöscht ist: Wer inzwischen neu entstand, behält seine Dateien.
       if ('reason' in cleared(new Set(leavingWhole(stand).map(chatName)))) return
       const dropped = await droppedThere(before)
       if ('reason' in dropped) return
+      // Wer hier inzwischen neu entstand, behält auch das.
+      const isLastGone = await restGone({ ...stand, leaving: before.leaving }, 'last')
+      const isRestGone = isFirstGone && isLastGone
       const done = new Set(before.leaving.filter((id) => !added.has(id)))
       const next = { ...stand, old: dropped.value ?? stand.old }
       // Bleibt vom Rest etwas, bleiben sie vermerkt; der Stempel des alten Bestands gilt trotzdem.

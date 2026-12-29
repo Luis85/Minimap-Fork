@@ -17,6 +17,16 @@ it.each([
   ['Tel. 0171 1234567, Code 123 456', '123456'],
   ['123 456\n29.12.', '123456'],
   ['1234567', undefined],
+  ['0171/123456', undefined],
+  ['(0171) 123456', undefined],
+  ['0171 - 123456', undefined],
+  ['0171.123456', undefined],
+  ['0171 123\n456', undefined],
+  ['Rechner 7\n123456', '123456'],
+  ['Rechner 7\r\n123 456', '123456'],
+  ['123456/78', undefined],
+  ['Code 123456. 10 Minuten', '123456'],
+  ['Code 123456 (10 Minuten)', '123456'],
   ['', undefined],
   ['kein Code', undefined]
 ])('findet in „%s“ %s', (text, code) => expect(codeIn(text)).toBe(code))

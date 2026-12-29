@@ -1,6 +1,6 @@
 /** JSON-Dateien lesen und die eigenen der App schreiben. */
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 
 /**
  * `undefined`, wenn es die Datei nicht gibt oder sie kein JSON enthält.
@@ -80,6 +80,34 @@ export function writeJsonFiles(
   } catch (error) {
     for (const { draft } of all) rmSync(draft, { force: true })
     throw error
+  }
+}
+
+/** Ein Entwurf von `writeJsonFiles` mit dem Prozess, der ihn schrieb. */
+const DRAFT = /\.json\.(\d+)\.\d+\.tmp$/
+/** So lange schreibt niemand; danach gehört die Nummer eines laufenden Prozesses einem anderen. */
+const LEFT_MS = 60 * 60 * 1000
+
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== 'ESRCH'
+  }
+}
+
+/** Entfernt die Entwürfe, die ein Absturz in diesem Ordner liegen ließ (remote-control/382); was nicht geht, bleibt. */
+export function removeLeftDrafts(folder: string): void {
+  try {
+    for (const name of readdirSync(folder)) {
+      const pid = DRAFT.exec(name)?.[1]
+      if (pid === undefined) continue
+      const path = join(folder, name)
+      if (!isRunning(Number(pid)) || Date.now() - statSync(path).mtimeMs > LEFT_MS) rmSync(path, { force: true })
+    }
+  } catch {
+    // Beim nächsten Start wieder.
   }
 }
 

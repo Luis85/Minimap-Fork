@@ -64,9 +64,12 @@ export interface StoredChatNotice extends ChatNotice {
 
 /**
  * Räumt alles übrige zu gelöschten Chats auf und nennt, was dabei scheiterte. Ohne Gespräch ist nicht bekannt, bei welchem
- * Anbieter der Chat lief.
+ * Anbieter der Chat lief. `part`: `last` erst, wenn der alte Bestand die Chats nicht mehr nennt.
  */
-export type RestOfChats = (chats: ReadonlyMap<SessionId, GoneThread | undefined>) => Promise<readonly string[]>
+export type RestOfChats = (
+  chats: ReadonlyMap<SessionId, GoneThread | undefined>,
+  part: 'first' | 'last'
+) => Promise<readonly string[]>
 
 /** Der Speicher der Chats, je Chat einer (remote-control/375). `value` heißt: Es liegt sicher auf der Platte. */
 export interface NativeHistory {

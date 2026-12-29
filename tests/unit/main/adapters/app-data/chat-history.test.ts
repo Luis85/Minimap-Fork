@@ -396,6 +396,32 @@ describe('Löschen', () => {
     expect(entriesOf(data)).toEqual([other, again])
   })
 
+  it('räumt die Wahl des Nutzers erst auf, wenn der alte Bestand den Chat nicht mehr nennt', async () => {
+    const data = nativeAppData()
+    const entry = chat(0, 2)
+    older(data, [entry, chat(1, 2)])
+    const files = memoryChatFiles(data)
+    const order: string[] = []
+    let isStuck = true
+    const drop: typeof files.old.drop = async (ids) => {
+      order.push('drop')
+      return isStuck ? { reason: 'storage' } : files.old.drop(ids)
+    }
+    const opened = () => {
+      const history = chatHistory(data, { ...files, old: { ...files.old, drop } })
+      history.clearRest(async (_chats, part) => (order.push(part), []))
+      history.load()
+      return history
+    }
+    opened().remove([idFor(entry)])
+    await settled()
+    expect(order).toEqual(['first', 'drop'])
+    isStuck = false
+    opened()
+    await settled()
+    expect(order).toEqual(['first', 'drop', 'first', 'drop', 'last'])
+  })
+
   it('auch nach einem Abbruch gleich nach dem Neuentstehen kehrt der gelöschte Text nicht zurück', async () => {
     const data = nativeAppData()
     const [entry, other] = [chat(0, 2, 'geheim'), chat(1, 2)]
