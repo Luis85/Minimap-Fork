@@ -1,8 +1,9 @@
-/** Prüft Issue-Links und sucht nach der bestätigten Rückmeldung auch unter geschlossenen Issues. */
+/** Prüft Issue-Links und sammelt Vorschläge zur manuellen Zuordnung auch unter geschlossenen Issues. */
 import { isDeepStrictEqual } from 'node:util'
 import * as v from 'valibot'
 import {
   FEEDBACK_REPOSITORY,
+  feedbackAccount,
   feedbackIssue,
   validFeedbackTime,
   type FeedbackCandidate,
@@ -10,6 +11,7 @@ import {
   type FeedbackPost
 } from '../../../shared/feedback'
 import { sameText } from '../../../shared/pr-remote'
+import { orUndefined } from '../../../shared/util/lenient'
 import type { FeedbackFailure, FeedbackReply, FeedbackSearch } from '../../ports/feedback-github'
 import { sha256OfText } from '../node-hash'
 import { issuesPath } from './feedback-process'
@@ -36,7 +38,7 @@ const row = v.pipe(
   v.object({
     ...linkFields,
     pull_request: v.optional(v.object({ html_url: v.optional(v.string()) })),
-    user: v.object({ id: positive }),
+    user: v.object({ id: positive, login: orUndefined(feedbackAccount.entries.login) }),
     created_at: createdAt,
     title: v.string(),
     body: v.nullable(v.string())
@@ -55,6 +57,7 @@ type Entry = {
   number: number
   createdAt: number
   authorId: number
+  login: string | undefined
   exact: boolean
   version: string
   link: FeedbackIssue | null
@@ -63,13 +66,17 @@ type Entry = {
 function entry(issue: v.InferOutput<typeof row>, post: FeedbackPost): Entry {
   const { number, created_at, user, title, body } = issue
   const exact = title === post.title && body !== null && sameText(body, post.body)
+  const login = exact && user.id !== post.author.id ? user.login : undefined
   // Für erneute Entscheidungen weder den fremden Wortlaut aufbewahren noch an das Fenster geben.
   const version =
-    user.id === post.author.id || exact ? sha256OfText(JSON.stringify([number, created_at, user.id, title, body])) : ''
+    user.id === post.author.id || exact
+      ? sha256OfText(JSON.stringify([number, created_at, user.id, login, title, body]))
+      : ''
   return {
     number,
     createdAt: created_at,
     authorId: user.id,
+    login,
     exact,
     version,
     link: issue.pull_request ? null : { number, url: issue.html_url }
@@ -126,23 +133,21 @@ function consistent(history: History, entries: Entry[], complete: boolean, attem
 }
 
 function result(entries: Entry[], { post, attemptedAt }: Search): FeedbackSearch {
-  const candidates: FeedbackCandidate[] = []
+  const candidates: Omit<FeedbackCandidate, 'assigned'>[] = []
   const versions: string[] = []
-  let match: FeedbackIssue | null = null
-  for (const { link, authorId, exact, createdAt, version } of entries) {
+  for (const { link, authorId, login, exact, createdAt, version } of entries) {
     if (!link || createdAt < attemptedAt) continue
     // Ein Kontowechsel kann denselben Text unter fremdem Namen veröffentlichen.
     // Am eigenen Issue könnten Titel und Text inzwischen bearbeitet sein.
     const own = authorId === post.author.id
-    if (own || exact) {
-      candidates.push({ ...link, own })
-      versions.push(version)
-    }
-    if (own && exact && createdAt > attemptedAt) match = link
+    if (!own && !exact) continue
+    if (!own && !login) return { reason: 'unavailable' }
+    candidates.push({ ...link, own, exact, ...(login && { login }) })
+    versions.push(version)
   }
-  if (!candidates.length) return { value: null }
-  if (candidates.length === 1 && match) return { value: match }
-  return { reason: 'ambiguous', candidates, fingerprint: sha256OfText(versions.join(',')) }
+  // Stabil sortieren, damit in jeder Gruppe die neuesten Issues vorne bleiben.
+  candidates.sort((a, b) => Number(b.own) - Number(a.own) || Number(b.exact) - Number(a.exact))
+  return { candidates, fingerprint: sha256OfText(versions.join(',')) }
 }
 
 // Nur die Ausgabegrenze verlangt einen Neustart mit kleineren Seiten.
@@ -161,7 +166,7 @@ async function verify(search: Search, size: number, history: History): Promise<F
 
 /**
  * Sucht ab der GitHub-Zeit unmittelbar vor dem POST (Unix-Millisekunden, volle Sekunde).
- * In derselben Sekunde kann ein Issue schon vor dem Versuch entstanden sein.
+ * Auch ein einzelner wortgleicher Treffer ist nur ein Vorschlag, einschließlich der Versuchssekunde.
  * Erst zwei vollständige Durchgänge mit gleicher Nummernfolge und gleichem Befund zählen.
  */
 export async function findIssue(post: FeedbackPost, read: Read, attemptedAt: number): Promise<FeedbackSearch> {

@@ -1,4 +1,4 @@
-/** Eine fehlerhafte oder mehrdeutige Suche darf den Versand nicht wieder freigeben. */
+/** Nur eine vollständige Suche liefert Vorschläge für die Entscheidung des Nutzers. */
 import { expect, it, vi } from 'vitest'
 import { findIssue } from '@src/main/adapters/github-cli/feedback-issues'
 import {
@@ -11,8 +11,9 @@ import {
   post,
   url,
   pullUrl,
-  link,
   candidate,
+  foreignCandidate,
+  selection,
   issue,
   foreignIssue,
   different,
@@ -47,7 +48,7 @@ it('prüft Titel und Wortlaut und zählt keine Pull Requests', async () => {
     }
   ]
   const read = readShortScans(value)
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ value: null })
+  expect(await findIssue(post, read, attemptedAt)).toEqual(selection())
   expect(read.mock.calls).toEqual(pageCalls(1, 2, 1, 2))
 })
 
@@ -64,32 +65,45 @@ it.each([18, 19])('bestätigt den Treffer nach einer kurzen Seite mit %s Einträ
       .mockResolvedValueOnce({ value: others.slice(0, size) })
       .mockResolvedValueOnce({ value: [issue(21)] })
       .mockResolvedValueOnce(empty)
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ value: { number: 21, url: url(21) } })
+  expect(await findIssue(post, read, attemptedAt)).toEqual(selection(candidate(21)))
   expect(read.mock.calls).toEqual(pageCalls(1, 2, 3, 1, 2, 3))
 })
 
-it('meldet nach einem Kontowechsel den exakten Treffer unter fremder Autor-ID als mehrdeutig', async () => {
+it('nennt beim wortgleichen fremden Issue den geprüften Login', async () => {
   const foreign = foreignIssue(1)
   const read = vi.fn(async (path: string) => {
     const query = new URL(path, 'https://api.github.com/').searchParams
     return { value: query.get('creator') === author.login || query.get('page') !== '1' ? [] : [foreign] }
   })
-  expect(await findIssue(post, read, attemptedAt)).toEqual({
-    reason: 'ambiguous',
-    fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/),
-    candidates: [candidate(1, false)]
-  })
+  expect(await findIssue(post, read, attemptedAt)).toStrictEqual(selection(foreignCandidate(1)))
   expect(read.mock.calls).toEqual(pageCalls(1, 2, 1, 2))
 })
 
-it('sperrt einen exakten Treffer unter fremder Autor-ID auch neben einem Treffer des erwarteten Kontos', async () => {
+it.each([{ id: 17 }, { id: 17, login: '@Lin' }])(
+  'verwirft ein wortgleiches fremdes Issue ohne gültigen Login (Fall %#)',
+  async (user) => {
+    const read = readShortScans([{ ...foreignIssue(1), user }])
+    expect(await findIssue(post, read, attemptedAt)).toStrictEqual({ reason: 'unavailable' })
+  }
+)
+
+it('zeigt ein wortgleiches fremdes Issue nach allen eigenen an, auch bei gleichem Login', async () => {
   const foreign = { ...issue(1), user: { ...author, id: 17 } }
-  const read = readShortScans([foreign, issue(2)])
-  expect(await findIssue(post, read, attemptedAt)).toEqual({
-    reason: 'ambiguous',
-    fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/),
-    candidates: [candidate(1, false), candidate(2)]
-  })
+  const read = readShortScans([foreign, { ...issue(3), body: null }, issue(2)])
+  expect(await findIssue(post, read, attemptedAt)).toStrictEqual(
+    selection(candidate(2), candidate(3, false), foreignCandidate(1, author.login))
+  )
+})
+
+it('braucht den Login nur für einen wortgleichen fremden Vorschlag', async () => {
+  const value = [
+    { ...different(1), user: { id: 17, login: 2 } },
+    { ...issue(2), user: { id: author.id } },
+    { ...issue(3, before), user: { id: 17 } }
+  ]
+  const read = vi.fn().mockResolvedValue({ value })
+  expect(await findIssue(post, read, attemptedAt)).toStrictEqual(selection(candidate(2)))
+  expect(read.mock.calls).toEqual(pageCalls(1, 1))
 })
 
 it('bestätigt ein geschlossenes Issue auf der nächsten Seite nach einem zweiten vollständigen Durchgang', async () => {
@@ -99,20 +113,33 @@ it('bestätigt ein geschlossenes Issue auf der nächsten Seite nach einem zweite
       .mockResolvedValueOnce({ value: others })
       .mockResolvedValueOnce({ value: [{ ...issue(21), state: 'closed' }] })
       .mockResolvedValueOnce(empty)
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ value: { number: 21, url: url(21) } })
+  expect(await findIssue(post, read, attemptedAt)).toEqual(selection(candidate(21)))
   expect(read.mock.calls).toEqual(pageCalls(1, 2, 3, 1, 2, 3))
 })
 
-it('bestätigt auch eine leere erste Seite im zweiten Durchgang', async () => {
+it('stellt wortgleiche eigene Issues vor die übrigen und erhält die Reihenfolge jeder Gruppe', async () => {
+  const read = readShortScans([
+    { ...issue(8), title: 'Neuer' },
+    issue(3),
+    issue(7),
+    { ...issue(2, during), body: null },
+    issue(1, during)
+  ])
+  expect(await findIssue(post, read, attemptedAt)).toStrictEqual(
+    selection(candidate(3), candidate(7), candidate(1), candidate(8, false), candidate(2, false))
+  )
+})
+
+it('liefert nach zwei leeren ersten Seiten eine leere Auswahl mit Prüfwert', async () => {
   const read = vi.fn().mockResolvedValueOnce(empty).mockResolvedValueOnce(empty)
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ value: null })
+  expect(await findIssue(post, read, attemptedAt)).toStrictEqual(selection())
   expect(read.mock.calls).toEqual(pageCalls(1, 1))
 })
 
 it('bestätigt einen leeren Befund über mehrere Seiten nur nach einem zweiten vollständigen Durchgang', async () => {
   const read = vi.fn()
   for (let pass = 0; pass < 2; pass++) read.mockResolvedValueOnce({ value: others }).mockResolvedValueOnce(empty)
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ value: null })
+  expect(await findIssue(post, read, attemptedAt)).toEqual(selection())
   expect(read.mock.calls).toEqual(pageCalls(1, 2, 1, 2))
 })
 
@@ -134,7 +161,7 @@ it.each([
 })
 
 it.each([
-  [{ value: [issue(21)] }, 'ambiguous'],
+  [{ value: [issue(21)] }, undefined],
   [{ value: others }, 'unavailable'],
   [{ value: [{}] }, 'unavailable'],
   [{ reason: 'rate-limit' }, 'rate-limit']
@@ -143,17 +170,13 @@ it.each([
     .fn()
     .mockResolvedValueOnce({ value: [...others.slice(0, 19), issue(20)] })
     .mockResolvedValueOnce(last)
-  if (reason === 'ambiguous') {
+  if (reason === undefined) {
     read
       .mockResolvedValueOnce(empty)
       .mockResolvedValueOnce({ value: [...others.slice(0, 19), issue(20)] })
       .mockResolvedValueOnce(last)
       .mockResolvedValueOnce(empty)
-    expect(await findIssue(post, read, attemptedAt)).toEqual({
-      reason,
-      fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/),
-      candidates: [candidate(20), candidate(21)]
-    })
+    expect(await findIssue(post, read, attemptedAt)).toStrictEqual(selection(candidate(20), candidate(21)))
   } else expect(await findIssue(post, read, attemptedAt)).toEqual({ reason })
 })
 
@@ -227,7 +250,7 @@ it('sperrt einen gleich gebliebenen Treffer bei geänderter Nummernfolge', async
 it('erkennt eine Beschreibung auch mit CRLF statt LF', async () => {
   const value = [{ ...issue(1), body: 'Erste\r\nzweite Zeile' }]
   const read = readShortScans(value)
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ value: { number: 1, url: url(1) } })
+  expect(await findIssue(post, read, attemptedAt)).toEqual(selection(candidate(1)))
   expect(read.mock.calls).toEqual(pageCalls(1, 2, 1, 2))
 })
 
@@ -237,38 +260,30 @@ it.each([
   { body: null },
   { title: 'Anderer Titel', body: 'Anderer Text' },
   { created_at: during }
-])('sperrt bei möglicher Bearbeitung oder derselben Sekunde und nennt nur den Link (Fall %#)', async (change) => {
+])('bietet eigene Issues auch bei Bearbeitung oder in derselben Sekunde zur Wahl an (Fall %#)', async (change) => {
   const read = readShortScans([{ ...issue(12), ...change }])
-  expect(await findIssue(post, read, attemptedAt)).toEqual({
-    reason: 'ambiguous',
-    fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/),
-    candidates: [candidate(12)]
-  })
+  expect(await findIssue(post, read, attemptedAt)).toStrictEqual(selection(candidate(12, 'created_at' in change)))
   expect(read.mock.calls).toEqual(pageCalls(1, 2, 1, 2))
 })
 
-it('lässt neben dem exakten Treffer ein weiteres Issue desselben Kontos offen', async () => {
+it('bietet neben dem exakten Treffer ein weiteres Issue desselben Kontos zur Wahl an', async () => {
   const read = readShortScans([issue(13), different(12), { ...issue(11, during), title: 'Andere Idee' }])
-  expect(await findIssue(post, read, attemptedAt)).toEqual({
-    reason: 'ambiguous',
-    fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/),
-    candidates: [candidate(13), candidate(11)]
-  })
+  expect(await findIssue(post, read, attemptedAt)).toStrictEqual(selection(candidate(13), candidate(11, false)))
 })
 
 it('zählt ein älteres wortgleiches Issue nicht und beendet beide Durchgänge an der Zeitgrenze', async () => {
   const read = vi.fn().mockResolvedValue({ value: [issue(10, before)] })
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ value: null })
+  expect(await findIssue(post, read, attemptedAt)).toEqual(selection())
   expect(read.mock.calls).toEqual(pageCalls(1, 1))
 })
 
-it('liest nach einer kurzen Seite bis zur ersten älteren Erstellung und ordnet nur den neueren Treffer zu', async () => {
+it('liest nach einer kurzen Seite bis zur ersten älteren Erstellung und schlägt nur den neueren Treffer vor', async () => {
   const read = vi.fn()
   for (let pass = 0; pass < 2; pass++)
     read
       .mockResolvedValueOnce({ value: [different(13)] })
       .mockResolvedValueOnce({ value: [issue(12), issue(11, before)] })
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ value: link(12) })
+  expect(await findIssue(post, read, attemptedAt)).toEqual(selection(candidate(12)))
   expect(read.mock.calls).toEqual(pageCalls(1, 2, 1, 2))
 })
 
@@ -336,11 +351,11 @@ it('erkennt einen geänderten Treffer unter mehreren eigenen Issues auch bei gle
   const now = await findIssue(post, read(post.title), attemptedAt)
   expect(first).toEqual(same)
   expect(first).not.toEqual(now)
-  expect(first).toEqual({
-    reason: 'ambiguous',
-    candidates: [candidate(42), candidate(41)],
-    fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/)
-  })
+  expect(first).toStrictEqual(selection(candidate(42, false), candidate(41, false)))
+  expect(now).toStrictEqual(selection(candidate(42), candidate(41, false)))
+  const edited = await findIssue(post, read('Nochmals geändert'), attemptedAt)
+  expect(edited).toStrictEqual(selection(candidate(42, false), candidate(41, false)))
+  expect(edited).not.toEqual(first)
 })
 
 it('verwirft einen zweiten Durchgang auch bei einem weiterhin nicht wortgleichen eigenen Treffer mit neuem Text', async () => {
@@ -351,4 +366,13 @@ it('verwirft einen zweiten Durchgang auch bei einem weiterhin nicht wortgleichen
     .mockResolvedValueOnce({ value: [{ ...issue(42), title: 'B' }] })
     .mockResolvedValueOnce(empty)
   expect(await findIssue(post, read, attemptedAt)).toEqual({ reason: 'unavailable' })
+})
+
+it('ändert den Prüfwert bei einem neuen Login des wortgleichen fremden Autors', async () => {
+  const read = (login: string) => readShortScans([{ ...foreignIssue(42), user: { ...foreignAuthor, login } }])
+  const first = await findIssue(post, read('Lin'), attemptedAt)
+  const renamed = await findIssue(post, read('Leo'), attemptedAt)
+  expect(first).toStrictEqual(selection(foreignCandidate(42, 'Lin')))
+  expect(renamed).toStrictEqual(selection(foreignCandidate(42, 'Leo')))
+  if ('candidates' in first && 'candidates' in renamed) expect(first.fingerprint).not.toBe(renamed.fingerprint)
 })
