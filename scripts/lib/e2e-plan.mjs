@@ -28,7 +28,7 @@ export function stageSpecs(e2e) {
 }
 
 /** Messungen: Sie laufen nur, wenn `--stage=<name>` genau sie verlangt, nie in den Prüfungen eines Pull Requests. */
-export const ON_DEMAND_STAGES = ['latenz', 'leistung']
+const ON_DEMAND_STAGES = ['latenz', 'leistung']
 
 /**
  * Ob eine Stufe in diesem Lauf dran ist. `firstOnly`: Der Lauf nennt Dateien, dann zählt ohne `--stage` nur die erste.
