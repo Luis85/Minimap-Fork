@@ -25,8 +25,9 @@ Plan: [Lokale Checks](../spec.md)
 - [x] Es zeigt, wie die Freigabe am Inhalt von YAML-Datei und Skripten hängt, ohne einen zweiten Freigabeweg.
   - Prüfung: review · ADR · manual
   - Beleg: ADR · docs/adr/0067-checks-als-kern-erweiterung.md
-- [ ] Es führt je Leitsatz L2 bis L5 und je Anforderung A1, A2, A3, A10 und A23 auf, wie sie erfüllt ist. Eine Abweichung geht vor dem Bau an den Nutzer.
+- [x] Es führt je Leitsatz L2 bis L5 und je Anforderung A1, A2, A3, A10 und A23 auf, wie sie erfüllt ist. Eine Abweichung geht vor dem Bau an den Nutzer.
   - Prüfung: review · Entscheidung des Nutzers · Nutzer
+  - Beleg: Nutzer · Zustimmung am 29.12.2026, keine Abweichung
 - [x] Ein kleiner Versuch belegt, dass die Runtime einen Workflow aus einem Beitrag findet, startet und als Aufruf in einem anderen ausführt.
   - Prüfung: standard · Versuch mit Test · manual
   - Beleg: test · tests/unit/main/workflows/monitor/contributed-definitions.test.ts
@@ -35,3 +36,4 @@ Plan: [Lokale Checks](../spec.md)
 
 - 2026-12-29 · Aus der Vorgabe des Nutzers geschnitten, dass Agenten Workflows und Checks vollständig bedienen und beide in die Zielarchitektur passen.
 - 2026-12-29 · ADR 0067 geschrieben, der Versuch gelingt. Er nennt zwei allgemeine Erweiterungen der Runtime, die 04 baut: ein benanntes Ergebnis und den erwarteten Inhalt eines Skripts. Offen ist die Zustimmung des Nutzers.
+- 2026-12-29 · Der Nutzer hat ADR 0067 angenommen.

@@ -1,6 +1,6 @@
 # Checks als Kern-Erweiterung über der Workflow Runtime
 
-29. Dezember 2026 · [Lokale Checks](../../.scratch/checks/spec.md) · vorgeschlagen, Zustimmung des Nutzers offen
+29. Dezember 2026 · [Lokale Checks](../../.scratch/checks/spec.md) · vom Nutzer angenommen am 29. Dezember 2026
 
 ## Ausgangslage
 
