@@ -76,7 +76,8 @@ export function feedbackRequests(program?: GhProgram) {
     try {
       const stdout = await runGh([...api, ...args], signal, program, input, 'strict-utf8')
       if (stdout === undefined) return { reason: 'gh-missing' }
-      if (signal?.aborted) return { uncertain: 'unavailable' }
+      // Nach einem vollständig beantworteten POST bleibt der Beleg auch beim Schließen gültig.
+      if (signal?.aborted && input === undefined) return { uncertain: 'unavailable' }
       return parseFeedbackResponse(stdout, args.includes('--include')) ?? { uncertain: 'unavailable' }
     } catch (error) {
       return signal?.aborted ? { uncertain: 'unavailable' } : failure(error)
