@@ -46,7 +46,8 @@ const STORED = {
   chatGroups: { groups: { g: 'Gruppe' }, sessions: both('g', row) },
   chatOrder: { order: [row(GONE), row(KEPT)] },
   nativeOwnerOptions: { format: 1, sessions: both({ turn: null, options }) },
-  nativeAllowedBy: { format: 1, sessions: both('geraet') }
+  nativeAllowedBy: { format: 1, sessions: both('geraet') },
+  nativeAutomations: { format: 1, jobs: [job(GONE, JOBS[0]), job(KEPT, JOBS[1])] }
 } as const
 const files = (without: readonly (keyof typeof STORED)[] = []) =>
   Object.fromEntries(
@@ -70,7 +71,7 @@ describe('Mit dem gelöschten Chat', () => {
     const done = await cleared(memory.appData)
     expect(new Set(Object.values(done))).toEqual(new Set([true]))
     // Was hier fehlt, prüfte dieser Test nicht.
-    expect(Object.keys(done).filter((name) => !(name in STORED))).toEqual(['nativeAutomations'])
+    expect(Object.keys(done).filter((name) => !(name in STORED))).toEqual([])
     expect(text(memory)).not.toContain(GONE)
     for (const name of Object.keys(STORED) as (keyof typeof STORED)[])
       expect(JSON.stringify(memory.files.get(APP_FILES[name])), name).toContain(KEPT)
@@ -99,10 +100,16 @@ describe('Mit dem gelöschten Chat', () => {
     expect(memory.files.get(APP_FILES.chatWakes)).toEqual({ [KEPT]: { spaeter: true } })
   })
 
+  it('gehen seine Automationen, auch wenn diese Fassung eine davon nicht versteht', async () => {
+    const strange = { ...job(KEPT, JOBS[1]), spaeter: true }
+    const jobs = [{ ...job(GONE, JOBS[0]), spaeter: true }, job(GONE, JOBS[1]), strange, 'kaputt']
+    const memory = memoryAppData({ [APP_FILES.nativeAutomations]: { format: 1, jobs, neu: 1 } })
+    expect((await cleared(memory.appData))['nativeAutomations']).toBe(true)
+    expect(memory.files.get(APP_FILES.nativeAutomations)).toEqual({ format: 1, jobs: [strange, 'kaputt'], neu: 1 })
+  })
+
   it('gehen seine Automationen, auch eine, die gerade lief', async () => {
-    const memory = memoryAppData({
-      [APP_FILES.nativeAutomations]: { format: 1, jobs: [job(GONE, JOBS[0]), job(KEPT, JOBS[1])] }
-    })
+    const memory = memoryAppData({ [APP_FILES.nativeAutomations]: STORED.nativeAutomations })
     const { automations, sessionRemains } = profileOver(memory.appData)
     const read = automations.read()
     if ('reason' in read) throw new Error(read.reason)

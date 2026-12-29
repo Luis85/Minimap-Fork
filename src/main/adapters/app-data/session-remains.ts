@@ -53,7 +53,7 @@ export function withoutDeleted(data: AppData, isDeleted: (session: string) => bo
 }
 
 type AppFileName = keyof typeof APP_FILES
-type Stores = Pick<Profile, 'heldMessages' | 'chatWakes' | 'chatLinks' | 'boardSessions' | 'automations'> & {
+type Stores = Pick<Profile, 'heldMessages' | 'chatWakes' | 'chatLinks' | 'boardSessions'> & {
   chatList: { forget(rows: ReadonlySet<string>): boolean }
 }
 
@@ -84,36 +84,34 @@ export function sessionRemains(data: AppData, stores: Stores): readonly SessionR
       return keys.map(drop[name]).every(Boolean)
     }
   })
+  /** Schreibt, was `change` übrig lässt, `undefined` nichts; eine kaputte Datei bleibt, wie sie ist (wie in `entriesOf`). */
+  function rewritten(name: AppFileName, change: (stored: Record<string, unknown>) => unknown): boolean {
+    const written = data.update(APP_FILES[name], (current) => change(asObject(current)), { onCorrupt: 'preserve' })
+    return !writeFailure(written) || (!written.ok && written.reason === 'corrupt')
+  }
   /**
-   * Ein alter Bestand, den niemand mehr schreibt: Nur dieser Eintrag geht, eine kaputte Datei bleibt, wie sie ist. `at`:
-   * Die Einträge stehen unter diesem Schlüssel, sonst ganz oben.
+   * Ein alter Bestand, den niemand mehr schreibt: Nur dieser Eintrag geht. `at`: Die Einträge stehen unter diesem
+   * Schlüssel, sonst ganz oben.
    */
   const fromOld =
     (name: StoresWith<'rows'>, at?: 'sessions' | 'order'): SessionRemains['clear'] =>
     (sessions) => {
       const gone = keysIn(sessions)
-      const written = data.update(
-        APP_FILES[name],
-        (current) => {
-          const stored = asObject(current)
-          const before = at ? stored[at] : stored
-          const left = without(before, gone)
-          if (sizeOf(left) === sizeOf(before)) return undefined
-          return at ? { ...stored, [at]: left } : left
-        },
-        { onCorrupt: 'preserve' }
-      )
-      // Wie in `entriesOf`.
-      return !writeFailure(written) || (!written.ok && written.reason === 'corrupt')
+      return rewritten(name, (stored) => {
+        const before = at ? stored[at] : stored
+        const left = without(before, gone)
+        if (sizeOf(left) === sizeOf(before)) return undefined
+        return at ? { ...stored, [at]: left } : left
+      })
     }
   const rows: Record<StoresWith<'rows'>, SessionRemains['clear']> = {
+    // Am Port vorbei: Passt ein Eintrag nicht zum Schema, liest er keinen, und ihre Texte blieben liegen.
     nativeAutomations(sessions) {
-      const read = entriesOf('nativeAutomations')
-      if ('isDone' in read) return read.isDone
-      const all = stores.automations.read()
-      if ('reason' in all) return all.reason === 'corrupt'
-      const gone = all.value.filter(({ job }) => sessions.has(job.sessionId))
-      return gone.map((row) => 'value' in stores.automations.write(row, row.job.revision, true)).every(Boolean)
+      const isGone = (one: unknown): boolean => sessions.has(String(asObject(asObject(one)['job'])['sessionId']))
+      return rewritten('nativeAutomations', (stored) => {
+        const jobs = Array.isArray(stored['jobs']) ? stored['jobs'] : []
+        return jobs.some(isGone) ? { ...stored, jobs: jobs.filter((one) => !isGone(one)) } : undefined
+      })
     },
     boardSessions(sessions) {
       const read = entriesOf('boardSessions')
