@@ -1,5 +1,7 @@
-/** Eine ruhende Verbindung schließt der Rechner nicht, bevor das Handy wieder fragt (remote-control/380). */
+/** Ruhende Verbindungen, Abrisse und kleine Antworten am Server (remote-control/380). */
 import { randomUUID } from 'node:crypto'
+import { request } from 'node:https'
+import { gunzipSync } from 'node:zlib'
 import { afterEach, expect, it, vi } from 'vitest'
 import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 import { pairedDevice } from './paired-device'
@@ -30,4 +32,29 @@ it('führt einen Auftrag nur einmal aus, wenn die Verbindung nach der Annahme ab
   const again = await phone.call('/prompt', order)
   expect(await phone.call('/outcome', { request: order.request })).toEqual(again)
   expect(send).toHaveBeenCalledOnce()
+})
+
+it('komprimiert lange Antworten für ein Handy, das es annimmt, und lässt kurze, wie sie sind', async () => {
+  const chat = fakeRemoteChat()
+  const phone = await pairedDevice(chat, cleanups)
+  const fetched = (path: string, encoding: string) =>
+    new Promise<{ encoding: string | undefined; body: Buffer }>((resolve, reject) => {
+      const headers = { Authorization: `Bearer ${phone.token}`, 'Accept-Encoding': encoding }
+      const sent = request(phone.url + path, { headers, rejectUnauthorized: false }, (response) => {
+        const parts: Buffer[] = []
+        response.on('data', (part: Buffer) => parts.push(part))
+        response.on('end', () =>
+          resolve({ encoding: response.headers['content-encoding'], body: Buffer.concat(parts) })
+        )
+      })
+      sent.on('error', reject).end()
+    })
+  expect((await fetched('/sessions', 'gzip, br')).encoding).toBeUndefined()
+  const title = 'Ein langer Titel. '.repeat(500)
+  chat.list = async () => [{ id: 'a', title, project: 'P', provider: 'codex', status: 'free', kind: 'native' }] as never
+  const whole = await fetched('/sessions', 'identity')
+  const small = await fetched('/sessions', 'gzip, br')
+  expect([whole.encoding, small.encoding]).toEqual([undefined, 'gzip'])
+  expect(small.body.length).toBeLessThan(whole.body.length / 10)
+  expect(gunzipSync(small.body)).toEqual(whole.body)
 })

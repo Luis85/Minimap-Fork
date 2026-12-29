@@ -6,6 +6,7 @@ import { draftCards, type DraftCards } from './draft-cards'
 import { draftHeaders, readDraft } from './drafts'
 import { manifest, worker } from './install'
 import { post } from './orders'
+import { finishResponse } from './finish'
 import { outcomes, type Outcomes } from './outcomes'
 import type { RemoteLog } from './pairing-log'
 import { read } from './reads'
@@ -54,18 +55,6 @@ const PATIENCE_MS = 4000
  */
 const IDLE_MS = 25_000
 
-function finishResponse(response: ServerResponse, headers: Record<string, string>): Finish {
-  return (status, data = '', kind = 'text/plain') => {
-    response.writeHead(status, {
-      'Content-Type': /^(image|font)\//.test(kind) ? kind : kind + '; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer',
-      ...headers
-    })
-    response.end(data)
-  }
-}
 /** Die Seite selbst, die der Server ohne Anmeldung und ohne Daten aus Sessions liefert, und wie lange er wartet. */
 interface Serving {
   page: PageFiles
@@ -130,6 +119,7 @@ async function respond(
   const origin = 'https://' + host
   const drawn = idIn(remoteItems.draft, url) !== undefined
   const finish = finishResponse(
+    request,
     response,
     drawn ? draftHeaders(url, origin) : { 'Content-Security-Policy': policyFor(origin) }
   )
