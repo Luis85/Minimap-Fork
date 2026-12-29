@@ -21,8 +21,8 @@ export interface ChatFiles {
   remove(name: string): NativeReply<true>
   /** Der Bestand vor dem Umzug, in dem alle Chats zusammen standen. */
   old: {
-    /** Ändert sich mit jedem Schreiben; ohne den alten Bestand leer. */
-    stamp(): string
+    /** Ändert sich mit jedem Schreiben; ohne den alten Bestand leer. Nicht zu lesen heißt nicht, dass es ihn nicht gibt. */
+    stamp(): NativeReply<string>
     /** Nimmt diese Chats auch dort heraus und nennt den neuen Stempel. */
     drop(ids: readonly string[]): Promise<NativeReply<string>>
   }

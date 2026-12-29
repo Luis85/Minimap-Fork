@@ -59,7 +59,9 @@ export const nativeChat = {
     unsure: () => 'Ältere Chats fehlen vielleicht.',
     'next-start': () => 'Ältere Chats folgen beim nächsten Start.',
     'copy-left': () => 'Gelöscht. In der alten Chatdatei blieb eine Kopie.',
-    'not-imported': () => 'Neues aus einer älteren Version fehlt noch. Nächster Versuch beim Start.'
+    'not-imported': () => 'Neues aus einer älteren Version fehlt noch. Nächster Versuch beim Start.',
+    'not-moved': () =>
+      'Chats lassen sich gerade nicht speichern. Der Umzug in eigene Dateien scheiterte; Minimap versucht ihn weiter.'
   },
   nativeManagement: {
     close: 'Agenten-Session beenden',

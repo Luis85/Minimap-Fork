@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "{{ordner:Projekt Übersicht}}": {
+    "tabs": [
+      {
+        "source": {
+          "kind": "file",
+          "path": "Entwürfe/start.html"
+        },
+        "viewport": {
+          "preset": "fit"
+        }
+      },
+      {
+        "source": {
+          "kind": "url",
+          "origin": "http://localhost:5173",
+          "route": "/"
+        },
+        "viewport": {
+          "preset": "mobile"
+        }
+      }
+    ],
+    "active": 1,
+    "draft": {
+      "tab": {
+        "source": {
+          "kind": "file",
+          "path": "Entwürfe/start.html"
+        },
+        "viewport": {
+          "preset": "fit"
+        }
+      },
+      "text": "Kommentar, noch offen"
+    }
+  },
+  "{{ordner:werkzeug}}": {
+    "tabs": [
+      {
+        "source": {
+          "kind": "file",
+          "path": "a.html"
+        },
+        "viewport": {
+          "preset": "custom",
+          "width": 800,
+          "height": 600
+        }
+      }
+    ],
+    "active": 0,
+    "draft": null
+  }
+}

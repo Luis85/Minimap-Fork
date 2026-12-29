@@ -420,11 +420,15 @@ describe('Umzug', () => {
     const entries = [chat(0, 5), chat(1, 3)]
     older(data, entries)
     const update = vi.spyOn(data, 'update').mockReturnValue({ ok: false, reason: 'io' })
-    const history = memoryHistory(data)
+    let time = 0
+    const history = memoryHistory(data, undefined, { now: () => time })
     history.load()
     answer(entries[0]!, 'neu')
     expect(history.save(entries[0]!)).toEqual({ reason: 'storage' })
     update.mockRestore()
+    // Erst nach dem Abstand: Ein Anlauf liest und schreibt alle Chats.
+    expect(history.save(entries[0]!)).toEqual({ reason: 'storage' })
+    time = 10_000
     expect(history.save(entries[0]!)).toEqual({ value: true })
     expect(entriesOf(data)).toEqual(expect.arrayContaining(entries))
   })

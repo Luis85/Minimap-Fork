@@ -286,6 +286,8 @@ export function createNativeSessions(
     const saved = save(item.entry)
     if ('reason' in saved) {
       all.delete(id)
+      // Sofort: Das Schließen dauert, und inzwischen versuchte es die Sicherung noch einmal.
+      discard(item.entry)
       await item.close()
       await forgetThread(provider, snapshot)
       discard(item.entry)

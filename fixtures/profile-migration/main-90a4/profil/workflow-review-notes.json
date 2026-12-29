@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "[\"{{ordner:Projekt Übersicht}}\",\".scratch/übersicht/issues/01.md\"]": {
+    "notes": [
+      {
+        "id": "00000000-0000-4000-8000-000000001101",
+        "version": 1,
+        "kind": "note",
+        "revision": "r1",
+        "anchor": {
+          "kind": "ticket"
+        },
+        "text": "Notiz ä 1101",
+        "status": "open"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000001102",
+        "version": 1,
+        "kind": "note",
+        "revision": "r1",
+        "anchor": {
+          "kind": "ticket"
+        },
+        "text": "Notiz ä 1102",
+        "status": "open"
+      }
+    ],
+    "journal": []
+  },
+  "[\"{{ordner:werkzeug}}\",\".scratch/übersicht/issues/01.md\"]": {
+    "notes": [
+      {
+        "id": "00000000-0000-4000-8000-000000001101",
+        "version": 1,
+        "kind": "note",
+        "revision": "r1",
+        "anchor": {
+          "kind": "ticket"
+        },
+        "text": "Notiz ä 1101",
+        "status": "open"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000001102",
+        "version": 1,
+        "kind": "note",
+        "revision": "r1",
+        "anchor": {
+          "kind": "ticket"
+        },
+        "text": "Notiz ä 1102",
+        "status": "open"
+      }
+    ],
+    "journal": []
+  }
+}

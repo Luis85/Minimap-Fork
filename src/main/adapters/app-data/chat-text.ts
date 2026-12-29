@@ -13,6 +13,7 @@ import { decodeNative } from './native-history'
 import { joinedHistory } from './native-history-text'
 
 type Turn = NativeEntry['conversation']['history'][number]
+type Row = ReadEnd['lines'][number]
 
 const newer = v.object({ format: v.pipe(v.number(), v.minValue(2)) })
 const turnRow = v.looseObject({ commandId: v.string(), events: v.array(v.unknown()) })
@@ -36,6 +37,9 @@ export type Slot = (typeof SLOTS)[number]
 export const endName = (chat: string, slot: Slot): string => `${chat}.${slot}.jsonl`
 /** Der Chat zu einer ganzen Datei; `undefined` bei jeder anderen. */
 export const chatIn = (name: string): string | undefined => /^([a-f0-9]{40})\.json$/.exec(name)?.[1]
+
+/** Eine Datei, die Minimap selbst zu einem Chat angelegt hat. Anderes in dem Ordner fasst es nicht an. */
+export const isOwnName = (name: string): boolean => /^[a-f0-9]{40}\.[\w.]+$/.test(name)
 
 /** So viel wandelt der Hauptthread am Stück um, bevor anderes an die Reihe kommt. */
 const PART = 512 * 1024
@@ -101,14 +105,20 @@ function decoded(entry: unknown): NativeEntry | undefined {
   return 'value' in read ? read.value[0] : undefined
 }
 
-/** Die Enden in der Reihenfolge ihrer Nummern, bis die erste fehlt. */
+/**
+ * Die Enden in der Reihenfolge ihrer Nummern, bis die erste fehlt. Steht eine Nummer zweimal da, mit verschiedenem Inhalt,
+ * weiß niemand, welche gilt: Der Chat endet davor, wie bei einer Lücke.
+ */
 function chained(ends: readonly ReadEnd[], through: number) {
   const rows = ends.flatMap(({ lines }) => lines).toSorted((one, other) => one.n - other.n)
+  const isTwice = (row: Row, index: number): boolean =>
+    row.n > through && rows[index + 1]?.n === row.n && JSON.stringify(rows[index + 1]) !== JSON.stringify(row)
+  const unsure = rows.find(isTwice)?.n
   const next = []
   let at = through
   for (const row of rows) {
     if (row.n <= at) continue
-    if (row.n !== at + 1) break
+    if (row.n !== at + 1 || row.n === unsure) break
     next.push(row)
     at = row.n
   }
@@ -142,7 +152,7 @@ export function readChat(chat: string, text: string, texts: Partial<Record<Slot,
 }
 
 /** Der Chat mit so vielen Zeilen, wie zusammen gültig sind; gesucht durch Halbieren, jeder Versuch liest ihn neu. */
-function validUntil(chat: string, text: string, rows: ReadEnd['lines']): NativeEntry | undefined {
+function validUntil(chat: string, text: string, rows: readonly Row[]): NativeEntry | undefined {
   function entryWith(count: number): NativeEntry | undefined {
     const whole = wholeIn(chat, text)
     if ('reason' in whole) return undefined

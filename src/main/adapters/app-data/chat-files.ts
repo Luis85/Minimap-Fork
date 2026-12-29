@@ -59,7 +59,8 @@ export function nodeChatFiles(
     const found = statSync(path, { throwIfNoEntry: false })
     return found ? `${found.size}:${found.mtimeMs}` : ''
   }
-  const stamp = (): string => (stampAt(old.whole) ? `${stampAt(old.whole)}|${stampAt(old.tail)}` : '')
+  const stamp = (): NativeReply<string> =>
+    attempt('native-chats.stamp', () => (stampAt(old.whole) ? `${stampAt(old.whole)}|${stampAt(old.tail)}` : ''))
 
   return {
     names: () =>
@@ -143,7 +144,7 @@ export function nodeChatFiles(
       stamp,
       async drop(ids) {
         if (!(await drop({ files: old, ids: [...ids], retryBusy }))) return { reason: 'storage' }
-        return { value: stamp() }
+        return stamp()
       }
     }
   }

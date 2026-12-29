@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "models": {
+    "eigenes-modell": {
+      "input": 1,
+      "output": 2,
+      "cacheWrite5m": 1,
+      "cacheWrite1h": 2,
+      "cacheRead": 0.1,
+      "asOf": "2026-12-01"
+    },
+    "zweites-modell": {
+      "input": 3,
+      "output": 4,
+      "cacheWrite5m": 1,
+      "cacheWrite1h": 2,
+      "cacheRead": 0.1
+    }
+  }
+}

@@ -76,7 +76,7 @@ export function memoryChatFiles(data: Data): ChatFiles {
     old: {
       stamp: () => {
         const read = data.read(APP_FILES.nativeSessions)
-        return read.ok && read.value === undefined ? '' : stamp()
+        return { value: read.ok && read.value === undefined ? '' : stamp() }
       },
       async drop(ids) {
         const [whole, tail] = [data.read(APP_FILES.nativeSessions), data.read(APP_FILES.nativeSessionsTail)]

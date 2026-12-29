@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "tokens": [
+    {
+      "clientId": "c1",
+      "name": "Client 1",
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "hash": "d0f631ca1ddba8db3bcfcb9e057cdc98d0379f1bee00e75a545147a27dadd982",
+      "hint": "mm_…1",
+      "createdAt": 1797757200000
+    },
+    {
+      "clientId": "c2",
+      "name": "Client 2",
+      "environment": "{{ordner:werkzeug}}",
+      "hash": "9c0abe51c6e6655d81de2d044d4fb194931f058c0426c67c7285d8f5657ed64a",
+      "hint": "mm_…2",
+      "createdAt": 1797757200000
+    }
+  ]
+}

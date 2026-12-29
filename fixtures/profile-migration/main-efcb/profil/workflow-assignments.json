@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "[\"{{ordner:Projekt Übersicht}}\",\".scratch/übersicht/issues/01.md\"]": {
+    "format": 1,
+    "startedAt": 1797757200000,
+    "path": ".scratch/übersicht/issues/01.md",
+    "hash": "e3b98a4da31a127d4bde6e43033f66ba274cab0eb7eb1c70ec41402bf6273dd8",
+    "commit": null,
+    "title": "Erstes",
+    "description": "ä",
+    "criteria": [
+      "Geht"
+    ],
+    "sections": [],
+    "sources": []
+  },
+  "[\"{{ordner:werkzeug}}\",\".scratch/übersicht/issues/01.md\"]": {
+    "format": 1,
+    "startedAt": 1797757200000,
+    "path": ".scratch/übersicht/issues/01.md",
+    "hash": "e3b98a4da31a127d4bde6e43033f66ba274cab0eb7eb1c70ec41402bf6273dd8",
+    "commit": null,
+    "title": "Erstes",
+    "description": "ä",
+    "criteria": [
+      "Geht"
+    ],
+    "sections": [],
+    "sources": []
+  }
+}

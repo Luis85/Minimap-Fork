@@ -26,6 +26,7 @@ export const remoteUpdateText = {
     unsure: () => 'Ältere Chats fehlen vielleicht. Am Rechner übernehmen',
     'next-start': () => 'Ältere Chats folgen beim nächsten Start',
     'copy-left': () => 'Gelöscht, Kopie in der alten Chatdatei',
-    'not-imported': () => 'Neues aus einer älteren Version fehlt noch'
+    'not-imported': () => 'Neues aus einer älteren Version fehlt noch',
+    'not-moved': () => 'Chats lassen sich gerade nicht speichern'
   }
 }

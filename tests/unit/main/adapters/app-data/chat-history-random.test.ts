@@ -1,8 +1,11 @@
 /**
  * Zufällige Folgen aller Änderungen an Chats, mit Abbruch an jeder Stelle (remote-control/375, kritisch): Nach dem Laden
  * steht da, was zuletzt bestätigt gesichert war, oder die eine Sicherung danach, deren Bestätigung nicht mehr ankam.
+ * Dazwischen zieht der alte Bestand um, Minimap startet neu, Lesen und Schreiben scheitern einzeln, und Abgelehntes wird
+ * zurückgenommen: Danach steht auch davon nichts mehr da.
  */
 import { expect, it } from 'vitest'
+import { APP_FILES } from '@src/main/ports/app-data'
 import type { NativeEntry } from '@src/main/ports/native-history'
 import { chatHistory } from '@src/main/adapters/app-data/chat-history'
 import { decodeNative } from '@src/main/adapters/app-data/native-history'
@@ -10,7 +13,6 @@ import { Gone, memoryDisk } from './chat-disk.testutil'
 import { answer, chat } from './native-history.testutil'
 
 type Turn = NativeEntry['conversation']['history'][number]
-const nothingOld = { read: () => ({ ok: true as const, value: undefined }) }
 
 /** Ein Zufall, der sich mit seiner Zahl wiederholen lässt. */
 function dice(seed: number) {
@@ -108,61 +110,137 @@ async function pause(ticks: number): Promise<void> {
   for (let count = ticks; count > 0; count -= 1) await new Promise((resolve) => setImmediate(resolve))
 }
 
+type Disk = ReturnType<typeof memoryDisk>
+type Allowed = (string | undefined)[][]
+const idIn = (entry: NativeEntry) => entry.conversation.snapshot.sessionId
+
+/** Der gemeinsame Bestand vor dem Umzug, mit dem ersten Chat darin. */
+function oldStore(first: NativeEntry) {
+  let entries = [structuredClone(first)]
+  let changes = 1
+  const stamp = () => ({ value: `alt-${changes}` })
+  return {
+    data: {
+      read: (file: string) => ({
+        ok: true as const,
+        value: file === APP_FILES.nativeSessions ? { format: 1, entries: structuredClone(entries) } : undefined
+      })
+    },
+    files: {
+      stamp,
+      drop: async (ids: readonly string[]) => {
+        entries = entries.filter((entry) => !ids.includes(idIn(entry)))
+        changes += 1
+        return stamp()
+      }
+    }
+  }
+}
+
+/** Startet Minimap auf dieser Platte. Scheitert ein Schritt beim Laden, folgt der nächste Start. */
+function started(disk: Disk, old: ReturnType<typeof oldStore>, now: () => number) {
+  for (let count = 0; count < 50; count += 1) {
+    const history = chatHistory(old.data, disk.port, undefined, { now, longEnd: LONG_END })
+    const read = history.load()
+    if ('value' in read && !history.notices().length) return { history, entries: read.value }
+  }
+  throw Error('startet nie')
+}
+
 /** Spielt eine Folge bis zum Abbruch; nennt je Chat, was danach dastehen darf. */
 async function play(seed: number, dieAt: number, flaky: 'nie' | 'vorher' | 'nachher') {
   const roll = dice(seed)
-  const disk = memoryDisk()
-  disk.dieAt(dieAt)
-  if (flaky !== 'nie') disk.failWhen(() => roll(6) === 0 && (flaky === 'vorher' || 'nachher'))
-  let time = 0
-  const history = chatHistory(nothingOld, disk.port, undefined, { now: () => (time += 5_000), longEnd: LONG_END })
   const entries = [chat(0, 5), chat(1, 2)]
-  /** `undefined`: Den Chat gibt es nicht. */
-  const allowed = entries.map((): (string | undefined)[] => [undefined])
+  const ids = entries.map(idIn)
+  const old = oldStore(entries[0]!)
+  /** `undefined`: Den Chat gibt es nicht. Der erste kommt aus dem alten Bestand und darf nie fehlen. */
+  const allowed: Allowed = [[shape(entries[0]!)], [undefined]]
+  let steps = 0
+  let time = 0
+  const now = () => (time += 5_000)
+  /** Dieselbe Platte unter einem neuen Minimap: Vom vorigen kommt nichts mehr an. */
+  function plugged(files?: Map<string, string>): Disk {
+    const next = memoryDisk(files, old.files)
+    next.dieAt(dieAt - steps)
+    if (flaky === 'nie') return next
+    next.failWhen(() => roll(6) === 0 && (flaky === 'vorher' || 'nachher'))
+    return next
+  }
+  let disk = plugged()
+  let history: ReturnType<typeof chatHistory> | undefined
+
+  function restart(): void {
+    const files = new Map(disk.files)
+    if (history) {
+      steps += disk.steps()
+      disk.dieAt(0)
+      disk = plugged(files)
+    }
+    const next = started(disk, old, now)
+    history = next.history
+    if (flaky !== 'nie') disk.failReadWhen(() => roll(8) === 0)
+    for (const [index, id] of ids.entries()) {
+      const entry = next.entries.find((one) => idIn(one) === id)
+      if (entry) entries[index] = entry
+      const shown = entry && shape(entry)
+      expect(allowed[index], `Folge ${seed}, Neustart`).toContain(shown)
+      allowed[index] = [shown]
+    }
+  }
+  /** Sichert; abgelehnt, nimmt der Aufrufer es manchmal zurück und sichert noch einmal, wie der Kern. */
+  function save(index: number, entry: NativeEntry, before: NativeEntry): void {
+    const next = shape(entry)
+    if ('value' in history!.save(entry)) {
+      allowed[index] = [next]
+      return
+    }
+    if (roll(2) === 0 || !allowed[index]!.includes(shape(before))) return
+    entries[index] = before
+    if ('value' in history!.save(before)) allowed[index] = [shape(before)]
+  }
+  function turn(): void {
+    const index = roll(2)
+    const entry = entries[index]!
+    if (roll(25) === 0) {
+      allowed[index]!.push(undefined)
+      if ('value' in history!.remove([ids[index]!])) allowed[index] = [undefined]
+      return
+    }
+    const before = structuredClone(entry)
+    allowed[index]!.push(change(entry, roll))
+    // Manche Sicherung wartet noch; der ganze Chat kann ihr zuvorkommen.
+    if (roll(4) > 0) save(index, entry, before)
+  }
+
   try {
-    history.load()
-    for (let turn = 0; turn < 60; turn += 1) {
-      const index = roll(2)
-      const entry = entries[index]!
-      const id = entry.conversation.snapshot.sessionId
-      if (roll(25) === 0) {
-        allowed[index]!.push(undefined)
-        if ('value' in history.remove([id])) allowed[index] = [undefined]
-      } else {
-        const next = change(entry, roll)
-        allowed[index]!.push(next)
-        // Manche Sicherung wartet noch; der ganze Chat kann ihr zuvorkommen.
-        if (roll(4) > 0 && 'value' in history.save(entry)) allowed[index] = [next]
-      }
+    restart()
+    for (let count = 0; count < 60; count += 1) {
+      if (roll(20) === 0) restart()
+      else turn()
       await pause(roll(4))
     }
   } catch (error) {
     if (!(error instanceof Gone)) throw error
   }
-  return {
-    files: new Map(disk.files),
-    steps: disk.steps(),
-    allowed,
-    ids: entries.map((one) => one.conversation.snapshot.sessionId)
-  }
+  return { files: new Map(disk.files), steps: steps + disk.steps(), allowed, ids, old }
 }
 
-function check(found: Awaited<ReturnType<typeof play>>, where: string): NativeEntry[] {
-  const disk = memoryDisk(found.files)
-  const history = chatHistory(nothingOld, disk.port, undefined, { longEnd: LONG_END })
+function check({ files, allowed, ids, old }: Awaited<ReturnType<typeof play>>, where: string): NativeEntry[] {
+  const disk = memoryDisk(files, old.files)
+  const history = chatHistory(old.data, disk.port, undefined, { longEnd: LONG_END })
   const read = history.load()
   if ('reason' in read) throw Error(`${where}: ${read.reason}`)
   expect(history.notices(), where).toEqual([])
-  for (const [index, id] of found.ids.entries()) {
-    const entry = read.value.find((one) => one.conversation.snapshot.sessionId === id)
+  for (const [index, id] of ids.entries()) {
+    const entry = read.value.find((one) => idIn(one) === id)
     const now = entry && shape(entry)
-    if (!found.allowed[index]!.includes(now)) expect(now, where).toEqual(found.allowed[index]!.at(-1))
+    if (!allowed[index]!.includes(now)) expect(now, where).toEqual(allowed[index]!.at(-1))
     if (!entry) continue
     // Und es geht dort weiter: sichern, noch einmal laden.
     entry.title = 'danach'
     expect(history.save(entry), where).toEqual({ value: true })
   }
-  const again = chatHistory(nothingOld, memoryDisk(new Map(disk.files)).port).load()
+  const again = chatHistory(old.data, memoryDisk(new Map(disk.files), old.files).port).load()
   expect('value' in again && again.value.map(shape), where).toEqual(read.value.map(shape))
   return read.value
 }

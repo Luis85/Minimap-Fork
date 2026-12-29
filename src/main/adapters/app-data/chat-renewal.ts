@@ -5,13 +5,11 @@
  */
 import type { Logger } from '../../ports/logger'
 import type { ChatWriter } from './chat-writer'
-
-const FIRST_PAUSE_MS = 10_000
-const LONGEST_PAUSE_MS = 10 * 60_000
+import { growingPause, type GrowingPause } from './growing-pause'
 
 export function chatRenewal(now: () => number, log?: Pick<Logger, 'error'>) {
   const due = new Set<ChatWriter>()
-  const failed = new WeakMap<ChatWriter, { pause: number; until: number }>()
+  const failed = new WeakMap<ChatWriter, GrowingPause>()
   let isBusy = false
 
   async function work(): Promise<void> {
@@ -28,17 +26,16 @@ export function chatRenewal(now: () => number, log?: Pick<Logger, 'error'>) {
         failed.delete(writer)
         continue
       }
-      const before = failed.get(writer)
-      if (!before) log?.error('native-chats.renew', 'storage')
-      const pause = before ? Math.min(before.pause * 2, LONGEST_PAUSE_MS) : FIRST_PAUSE_MS
-      failed.set(writer, { pause, until: now() + pause })
+      const pause = failed.get(writer) ?? growingPause(now)
+      failed.set(writer, pause)
+      if (pause.failed()) log?.error('native-chats.renew', 'storage')
     }
     isBusy = false
   }
 
   /** Nach jeder Sicherung. */
   return (writer: ChatWriter): void => {
-    if (!writer.isDue() || now() < (failed.get(writer)?.until ?? 0)) return
+    if (!writer.isDue() || failed.get(writer)?.isOver() === false) return
     due.add(writer)
     if (!isBusy) void work()
   }

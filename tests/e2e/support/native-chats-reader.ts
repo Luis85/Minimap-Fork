@@ -18,7 +18,7 @@ export function chatsIn(folder: string): NativeEntry[] {
     append: nothing,
     remove: nothing,
     writeLater: async () => nothing(),
-    old: { stamp: () => '', drop: async () => ({ value: '' }) }
+    old: { stamp: () => ({ value: '' }), drop: async () => ({ value: '' }) }
   }
   const stand = readStand(files)
   const removed = 'value' in stand && stand.value ? [...stand.value.gone, ...stand.value.leaving] : []
