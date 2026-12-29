@@ -1,1 +1,1 @@
-(2026-12-29 15:53 UTC) 77ba475b71 behebt auch Folgefrage nach abgebrochenem Kernende. Gegenprüfung grün. Breiter Lauf 684 grün, 4 Windows-Fälle übersprungen. Abschließender Lauf auf fixem Stand aktiv. Danach 118 und 99.
+(2026-12-29 16:19 UTC) 118 auf 5488587992: CI-Job 162480462985 zeigt delivery-waiting ohne Pfad oder Sperrhalter, zweiter Versuch grün. Nordlicht und andere-umgebung sind normale Ordner. Entfernen bei offenem Fenster und kurze echte Git-Sperre werden getrennt geprüft. Linux strace zeigt bei git diff für die Arbeitskopie trotz --no-optional-locks index.lock.
