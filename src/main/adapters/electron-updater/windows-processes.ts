@@ -16,8 +16,11 @@ $files = @(Get-ChildItem -LiteralPath $env:UPDATE_INSTALL_FOLDER -Recurse -Force
 $command = @{ Name = 'CommandLine'; Expression = {
   if ($_.ParentProcessId -eq [uint32]$env:UPDATE_PARENT_PID -and $_.CommandLine -like '*--type=crashpad-handler*') { $_.CommandLine } else { $null }
 } }
-$processes = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, Name, ExecutablePath, CommandLine |
-  Select-Object ProcessId, ParentProcessId, Name, ExecutablePath, $command)
+$started = @{ Name = 'Started'; Expression = {
+  if ($null -ne $_.CreationDate) { ([DateTimeOffset]$_.CreationDate).ToUnixTimeMilliseconds() } else { $null }
+} }
+$processes = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, Name, ExecutablePath, CommandLine, CreationDate |
+  Select-Object ProcessId, ParentProcessId, Name, ExecutablePath, $command, $started)
 ConvertTo-Json -Compress -Depth 3 -InputObject @{ files = $files; processes = $processes }
 `
 const snapshot = v.object({
@@ -26,6 +29,7 @@ const snapshot = v.object({
     v.object({
       ProcessId: v.number(),
       ParentProcessId: v.optional(v.number()),
+      Started: v.nullish(v.number()),
       CommandLine: v.nullish(v.string()),
       Name: v.string(),
       ExecutablePath: v.nullable(v.string())
@@ -79,7 +83,8 @@ export function programsInPackage(
   own: readonly number[] = [],
   resolve: ResolvePath = (path) => path,
   previous: readonly number[] = [],
-  onNull?: () => void
+  onNull?: () => void,
+  closing = false
 ): readonly string[] | undefined {
   const result = v.safeParse(snapshot, raw)
   if (!result.success) return undefined
@@ -94,7 +99,7 @@ export function programsInPackage(
   const owner = processes.find((item) => item.ProcessId === pid)
   if (!owner?.ExecutablePath || !win32.isAbsolute(owner.ExecutablePath)) return undefined
   if (resolve(owner.ExecutablePath)?.toLowerCase() !== app.toLowerCase()) return undefined
-  return runningPrograms(processes, owner, { root, app, packaged, resolve, own, previous })
+  return runningPrograms(processes, owner, { root, app, packaged, resolve, own, previous, closing })
 }
 
 interface Inventory {
@@ -104,9 +109,39 @@ interface Inventory {
   resolve: ResolvePath
   own: readonly number[]
   previous: readonly number[]
+  closing: boolean
 }
 
-function runningPrograms(processes: Entry[], owner: Entry, { root, app, packaged, resolve, own, previous }: Inventory) {
+// OpenConsole wird von ConPTY gestartet und fehlt in getAppMetrics. Nur die mitgelieferte
+// Datei darf der App gehören. Eine PID ohne zeitlich passende Eltern-PID genügt nicht.
+function ownConsole(item: Entry, processes: Entry[], owner: Entry, own: readonly number[]) {
+  if (item.Name.toLowerCase() !== 'openconsole.exe') return false
+  const parent = processes.find((entry) => entry.ProcessId === item.ParentProcessId)
+  if (!parent || parent.Started == null || item.Started == null || parent.Started > item.Started) return false
+  return parent === owner || own.includes(parent.ProcessId)
+}
+
+function consolePath(root: string) {
+  return win32
+    .join(
+      root,
+      'resources',
+      'app.asar.unpacked',
+      'node_modules',
+      'node-pty',
+      'prebuilds',
+      'win32-x64',
+      'conpty',
+      'OpenConsole.exe'
+    )
+    .toLowerCase()
+}
+
+function runningPrograms(
+  processes: Entry[],
+  owner: Entry,
+  { root, app, packaged, resolve, own, previous, closing }: Inventory
+) {
   const running = new Set<string>()
   // Auch eine gekürzte Datei wie MINIMA~1.EXE könnte ein Helfer sein.
   const possible = (name: string) => packaged.has(name.toLowerCase()) || /~\d+\.exe$/i.test(name)
@@ -117,6 +152,7 @@ function runningPrograms(processes: Entry[], owner: Entry, { root, app, packaged
     if (!real) return undefined
     // Ein Agentenserver unter resources/bin heißt ebenfalls minimap.exe. Die PID allein genügt nicht.
     if (real.toLowerCase() === app.toLowerCase() && ownChild(item, owner.ProcessId, own, previous)) continue
+    if (!closing && real.toLowerCase() === consolePath(root) && ownConsole(item, processes, owner, own)) continue
     if (containsPath(root, real, 'win32')) running.add(win32.basename(real))
   }
   return [...running].sort()
@@ -134,7 +170,8 @@ function parseAnswer(text: string): unknown {
 export async function windowsProcesses(
   own: () => readonly number[],
   report?: (reason: 'timeout' | 'unreadable' | 'failed') => void,
-  onNull?: () => void
+  onNull?: () => void,
+  closingTimeout?: number
 ): Promise<readonly string[] | undefined> {
   try {
     const shell = win32.join(
@@ -154,7 +191,7 @@ export async function windowsProcesses(
       windowsHide: true,
       encoding: 'utf8',
       // Schon der erste CIM-Aufruf in der Windows-Probe brauchte fast fünf Sekunden.
-      timeout: 15_000
+      timeout: closingTimeout ?? 15_000
     })
     const after = own()
     const programs = programsInPackage(
@@ -164,7 +201,8 @@ export async function windowsProcesses(
       after,
       canonicalPath,
       before,
-      onNull
+      onNull,
+      closingTimeout !== undefined
     )
     if (!programs) report?.('unreadable')
     return programs
