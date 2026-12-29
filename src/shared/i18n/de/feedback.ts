@@ -80,6 +80,8 @@ export const feedback = {
   outgoingLength: 'Gesamter Issue-Text',
   receipt:
     'Das Issue ist veröffentlicht. Der Link konnte noch nicht im Profil gespeichert werden. Sichere ihn jetzt, ohne erneut zu senden.',
+  lateReceipt:
+    'GitHub hat die Rückmeldung veröffentlicht. Der Link ließ sich nicht speichern. Öffne „Feedback geben“ und sichere den Link vor dem Beenden.',
   saveLink: 'Link im Profil sichern',
   copy: 'Text kopieren',
   copied: 'Text kopiert',

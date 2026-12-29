@@ -77,6 +77,8 @@ export const feedback = {
   pendingStay: 'Minimap will stay open. Save the issue links in your feedback or close this form.',
   outgoingLength: 'Full issue text',
   receipt: 'The issue is public. Its link could not be saved to your profile yet. Save it now without sending again.',
+  lateReceipt:
+    'GitHub published your feedback, but Minimap couldn’t save the link. Open “Give feedback” and save the link before quitting.',
   saveLink: 'Save link to profile',
   copy: 'Copy text',
   copied: 'Text copied',
