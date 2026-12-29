@@ -47,7 +47,9 @@ import type { ConnectionScopes } from '../page/connection-scope'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
 import type { LocalEvents } from '../page/local-events'
-import type { Broadcast } from '../page/publish'
+import { app as contract } from '../../shared/contract/app'
+import { messages } from '../../shared/i18n/current'
+import { publish, type Broadcast } from '../page/publish'
 import { createUserMenu, type UserMenu } from '../ipc/plugins/user-menu'
 import type { ExtensionToolsHttpParts, McpToolServer } from '../ports/mcp-endpoint'
 import type { DataFolder, KnowsDataFolder } from '../ports/data-folder'
@@ -117,12 +119,12 @@ interface Options {
    * Die offenen Ordner: Wartet ein Haupt-Teil auf `environment.opened`, startet er dann gleich (erweiterungen/19); nur
    * deren Ordner zählen am MCP-Endpunkt (mcp-server/04, Q18).
    */
-  registry: Pick<WindowRegistry, 'environmentPages'>
+  registry: Pick<WindowRegistry, 'environmentPages' | 'focusedPage'>
   /**
    * Der Ablauf zum Beenden (`quitFlow`): `request` beendet die App; bricht die Rückfrage ab, ruft er `cancelled`.
    * `isQuitting`: ob sie gerade endet (für die Erweiterungs-Entwicklung, erweiterungen/32).
    */
-  quit(): { request(cancelled: () => void): void; isQuitting?(): boolean }
+  quit(): { request(cancelled: () => void): void; isQuitting(): boolean; isAsking(): boolean }
   /** Minimaps Datenordner für die Werkzeuge „extensions“ (agenten-zugriff/65). */
   dataFolder?: DataFolder | undefined
 }
@@ -332,10 +334,17 @@ export function extensionHostParts(options: Options): Disposable &
     status: (key, word) => status.set(key, word),
     statusOf: (key) => status.wordOf(key),
     restart(safeMode) {
-      if (relaunch !== undefined || options.quit().isQuitting?.()) return
+      const quit = options.quit()
+      if (relaunch !== undefined || quit.isAsking() || quit.isQuitting()) {
+        const page = options.registry.focusedPage()
+        const notice = { message: messages().extensions.safeMode.restartBlocked, calm: true } as const
+        if (page) publish(page, contract.notice, notice)
+        else options.broadcast(contract.notice, notice)
+        return
+      }
       relaunch = safeMode
       // Bricht der Nutzer das Beenden ab, gilt der Neustart nicht mehr: Ein späteres Beenden endet einfach.
-      options.quit().request(() => (relaunch = undefined))
+      quit.request(() => (relaunch = undefined))
     }
   }
   return {
@@ -345,7 +354,7 @@ export function extensionHostParts(options: Options): Disposable &
       extensionHost: routed,
       extensionToolAnswers: tools,
       coreApi,
-      quitting: () => options.quit().isQuitting?.() ?? false
+      quitting: () => options.quit().isQuitting()
     },
     inProcess,
     userMenu,
