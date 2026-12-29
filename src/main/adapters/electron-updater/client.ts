@@ -25,7 +25,7 @@ interface Options {
   current: string
   mode: UpdateRelease['mode']
   load(): Promise<Client>
-  windowsProcesses: Updater['windowsProcesses']
+  windowsProcesses(closingTimeout?: number): ReturnType<Updater['windowsProcesses']>
 }
 
 const info = v.object({
@@ -48,6 +48,18 @@ function releaseOf(data: unknown, current: string, mode: UpdateRelease['mode'], 
       url: 'https://github.com/MichaelKayos/Minimap/releases/tag/v' + version
     }
   }
+}
+
+// Nach dem Abbau der Terminals muss auch die letzte eigene Konsole verschwinden.
+// Beide Messungen zusammen bleiben innerhalb der bisherigen 15 Sekunden.
+async function atQuit(measure: Options['windowsProcesses'], cancelled: () => boolean) {
+  const deadline = performance.now() + 15_000
+  const active = await measure(15_000)
+  if (active?.length !== 1 || active[0]?.toLowerCase() !== 'openconsole.exe' || cancelled()) return active
+  await new Promise<void>((done) => setTimeout(done, 250))
+  const remaining = Math.floor(deadline - performance.now())
+  if (remaining <= 0 || cancelled()) return undefined
+  return measure(remaining)
 }
 
 export function updateClient({ current, mode, load, windowsProcesses, expected, restartImage }: Options): Updater {
@@ -119,7 +131,7 @@ export function updateClient({ current, mode, load, windowsProcesses, expected, 
       busy = true
       try {
         if (!restart) {
-          const running = await windowsProcesses()
+          const running = await atQuit(windowsProcesses, cancelled)
           if (!running) return { reason: 'unknown' }
           if (running.length) return { reason: 'busy' }
         }

@@ -69,7 +69,7 @@ dialog.showMessageBox = async (...args) => {
   }
   if (
     options.message === 'Neu starten und aktualisieren' &&
-    ['defer-cli', 'defer', 'recheck'].includes(process.env.TEST_UPDATE_ACTION)
+    ['defer-cli', 'defer', 'recheck'].includes(process.env.TEST_UPDATE_ACTION ?? '')
   ) {
     assert.equal(options.buttons[0], 'Abbrechen')
     return { response: 0, checkboxChecked: false }
@@ -191,7 +191,7 @@ async function attempt(evaluate, action) {
 
 // check() wartet auf die Prozessaufnahme. Eine bereits laufende Aufnahme kann noch
 // vor dem Helfer gestartet sein. Bei Abweichung deshalb eine frische Aufnahme abwarten.
-async function checkProcesses(page, action, blocker) {
+async function checkProcesses(page, action, blocker = undefined) {
   const expected = blocker ? 'busy' : undefined
   const check = () => page('window.minimap.updates.check()')
   let current = await check()

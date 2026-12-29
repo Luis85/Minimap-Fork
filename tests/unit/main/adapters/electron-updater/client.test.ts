@@ -15,7 +15,7 @@ const fresh = () => ({ isUpdateAvailable: true, updateInfo })
 const active = () => false
 
 function setup(mode: 'notice' | 'download' = 'download') {
-  const windowsProcesses = vi.fn<() => Promise<readonly string[] | undefined>>().mockResolvedValue([])
+  const windowsProcesses = vi.fn<(timeout?: number) => Promise<readonly string[] | undefined>>().mockResolvedValue([])
   let emitError: (error: Error) => void = () => {}
   const client = {
     autoDownload: true,
@@ -134,6 +134,38 @@ describe('Update-Paket', () => {
     expect(client.installAsync).not.toHaveBeenCalled()
     expect(await port.install(false, active)).toEqual({ value: true })
     expect(client.installAsync).toHaveBeenCalledExactlyOnceWith(true, false)
+  })
+
+  it.each([
+    { remaining: [] },
+    { remaining: ['OpenConsole.exe'] },
+    { remaining: ['minimap.exe'] },
+    { remaining: undefined }
+  ])('misst eine auslaufende Konsole beim Beenden genau einmal nach: %j', async ({ remaining }) => {
+    vi.useFakeTimers()
+    try {
+      const { port, client, windowsProcesses, ready } = setup()
+      await ready()
+      windowsProcesses.mockResolvedValueOnce(['OpenConsole.exe']).mockResolvedValueOnce(remaining)
+      const installing = port.install(false, active)
+      await vi.advanceTimersByTimeAsync(249)
+      expect(windowsProcesses).toHaveBeenCalledOnce()
+      expect(client.installAsync).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      const result = await installing
+      expect(windowsProcesses).toHaveBeenCalledTimes(2)
+      expect(windowsProcesses.mock.calls[0]?.[0]).toBe(15000)
+      expect(windowsProcesses.mock.calls[1]?.[0]).toBeLessThan(15000)
+      if (remaining?.length === 0) {
+        expect(result).toEqual({ value: true })
+        expect(client.installAsync).toHaveBeenCalledExactlyOnceWith(true, false)
+      } else {
+        expect(result).toEqual({ reason: remaining ? 'busy' : 'unknown' })
+        expect(client.installAsync).not.toHaveBeenCalled()
+      }
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('beginnt keine Installation, wenn das Abmelden während der Prozessprüfung einsetzt', async () => {

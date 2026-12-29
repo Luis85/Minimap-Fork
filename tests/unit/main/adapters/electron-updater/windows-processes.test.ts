@@ -109,6 +109,10 @@ it('erkennt nur die paketierte OpenConsole über ihre Eltern bis zur App oder ei
   // CIM garantiert keine Reihenfolge und zwei Prozesse können in derselben Millisekunde starten.
   expect(inTerminal([consoleHost, { ...terminal, Started: consoleHost.Started }, main])).toEqual([])
   expect(inTerminal([main, { ...consoleHost, ParentProcessId: main.ProcessId }])).toEqual([])
+  const closing = { files: [...files, consoleHost.Name], processes: [main, terminal, consoleHost] }
+  expect(programsInPackage(closing, app, main.ProcessId, [], undefined, [], undefined, true)).toEqual([
+    consoleHost.Name
+  ])
   const electron = { ...main, ProcessId: 33, ParentProcessId: 99 }
   const chain = [main, electron, { ...terminal, ParentProcessId: electron.ProcessId }, consoleHost]
   expect(inTerminal(chain, [electron.ProcessId])).toEqual([])
