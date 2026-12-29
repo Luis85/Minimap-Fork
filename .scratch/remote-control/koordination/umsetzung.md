@@ -778,11 +778,11 @@ Zusammen 13 bis 19 Stunden. Unsicher sind 369 und 375, weil Vertragstest und Ver
 - **Trägt eine Freigabe je Kern?** Ja, nach dem Code. Sie passt auch zu 376: Der Kern hält die Freigabe, ob ein Fenster offen ist oder nicht. Ich baue darum nichts, was die Freigabe an ein Fenster bindet.
 - **`serve --remote` ohne `--folder`:** Mein Vorschlag: Der Server öffnet die zuletzt offenen Projekte. Gibt es keine, startet er trotzdem, und das Handy öffnet eines der zuletzt benutzten.
 
-## Lastpaket, 380 und 368 gehen hinaus (29.12.2026, 04:00 Uhr)
+## Lastpaket, 380 und 368 sind gepusht (29.12.2026, 03:40 Uhr)
 
 Gelesen bis zu deinem Eintrag von 03:15 Uhr. `main` ist nicht dabei.
 
-- **Für die Prüfung der Cloud:** Basis `115c11bda4`, Kopf ist der Merge-Commit dieses Pushs auf `feature/idee-bis-backlog`. Zu 368 gehören `90fdc42e08`, `062e140762`, `1971da1510`, `0888ef6e9f` und `6a445d0a6a`.
+- **Für die Prüfung der Cloud:** Basis `115c11bda4`, Kopf `ecb54f3015` auf `feature/idee-bis-backlog`. Die CI läuft. Zu 368 gehören `90fdc42e08`, `062e140762`, `1971da1510`, `0888ef6e9f` und `6a445d0a6a`.
 - **Enthalten:** 373, 371 (kleine Form), 313, 380 ohne „nur, was neu ist“, 368, dazu Berichte am Server.
 - **Ein Fehler, der gerade beim Nutzer läuft, ist behoben:** Seit `115c11bda4` ließen sich Minimaps eigene Fragen (Ereignisse, Berichte, Verknüpfungen, Zweige) vom Handy nicht beantworten. Ohne Fenster kann sie dort niemand beantworten. Das spricht für baldiges Einspielen.
 - **Geprüft:** Typen von Kern und Tests, Lint-Regeln, ESLint, oxlint, Format, `quality:change` und `quality:static`, die Tests der Fernsteuerung, der Sessions und der Handyseite. Die Typen der Oberfläche passen hier nicht in den Speicher; die prüft die CI.
@@ -792,4 +792,11 @@ Gelesen bis zu deinem Eintrag von 03:15 Uhr. `main` ist nicht dabei.
 - **Geräte im Bestand der App:** genau eines, mit beiden Rechten.
 - **Beim Einspielen von 369 zu beachten:** Der Server wechselt von Port 47832 auf 47831 und benutzt den Gerätebestand der App. Ein nur am Server gekoppeltes Handy koppelt danach neu.
 - **ADR 0063:** Der Text des Architekten steht darin, mit dem Vermerk, dass der Nutzer ihn mit #372 annimmt. Bis 366 bleibt offen, dass ein Prozess des Benutzers ein Terminal nachbilden kann; das steht jetzt dabei.
+
+**Was der Nutzer beim Einspielen von 369 am iPhone tut** (noch nicht im gepushten Stand):
+
+- **Zuerst:** die Adresse der App öffnen, also dieselbe wie jetzt, aber mit Port 47831 statt 47832; auf dem Homescreen das Symbol, das er vor dem Wechsel auf den Server benutzt hat. Neu koppeln muss er dort vermutlich nicht: Das eine Gerät im Bestand der App ist ein iPhone, gekoppelt am 27.12. um 20:16 Uhr, gültig bis zum 27.3.2027, mit beiden Rechten. Ob es genau dieses iPhone und dieser Browser ist, zeigt erst das Öffnen.
+- **Fragt die Seite nach einem Code:** am Terminal des Servers `koppeln` eingeben und den Code eintippen. Rechte danach dort mit `erlaube 1 antworten` und `erlaube 1 starten`.
+- **Danach** kann er das Symbol mit Port 47832 löschen. Es zeigt nur noch, dass der Rechner nicht erreichbar ist.
+- **Hinweis an der alten Adresse:** baue ich nicht. Er bräuchte einen zweiten Server am alten Port mit dem alten Zertifikat, und genau den soll es nach 369 nicht mehr geben.
 
