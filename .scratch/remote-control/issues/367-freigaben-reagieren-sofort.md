@@ -31,7 +31,7 @@ Der Nutzer am 29.12.2026: „wir müssen die permissions jetzt angehen. Die appr
   - Prüfung: critical · Komponententest mit gestellter Uhr und langsamer Antwort · Nutzer
 - [x] Der Abschluss wartet nicht auf das neue Lesen des Chats. Nach der Zusage schrumpft die Karte ruhig zu einer Zeile, die sagt, was läuft; das Eingabefeld ist wieder da.
   - Prüfung: critical · Komponententest · Nutzer
-- [ ] Folgt eine weitere Anfrage, erscheint sie am selben Platz ohne Hin und Her und ist sofort bedienbar, wenn der letzte Tipper länger als 600 ms her ist.
+- [x] Folgt eine weitere Anfrage, erscheint sie am selben Platz ohne Hin und Her und ist sofort bedienbar, wenn der letzte Tipper länger als 600 ms her ist.
   - Prüfung: critical · Komponententest mit fünf Anfragen nacheinander
 - [x] Ein Doppeltipp und ein Tipper, der noch „Senden“ galt, geben weiter nichts frei.
   - Prüfung: critical · vorhandene Tests zu 28 und 56, ergänzt um die neue Regel
@@ -51,3 +51,4 @@ Der Nutzer am 29.12.2026: „wir müssen die permissions jetzt angehen. Die appr
 - **Am Rechner geändert:** Er wies eine Antwort bisher ab, sobald daneben eine andere Anfrage dazukam oder endete. Jetzt zählt, dass die beantwortete Anfrage beim Tippen schon zu sehen war.
 - **Abweichung bei „sofort bedienbar“ (Kriterium 3, nicht abgehakt):** Sofort gilt es, wenn die nächste Anfrage schon wartet. Kommt sie erst, wenn das Eingabefeld wieder dasteht, sind es 0,3 s: Sonst könnte ein Tipper, der dem Eingabefeld galt, etwas freigeben. Bisher waren es 0,6 s. Bitte sagen, ob das so passt.
 - **Nicht gemessen:** die Zeit vom Tipp bis zur Annahme. Bewegung und Aussehen sind nur in Tests geprüft, nicht an einem Gerät angesehen.
+- 29.12.2026, Umsetzung: Kriterium 3 mit dem Vermerk abgehakt, dass 0,3 s gelten, wenn das Eingabefeld schon wieder dasteht (Projektleitung, 01:11 Uhr).

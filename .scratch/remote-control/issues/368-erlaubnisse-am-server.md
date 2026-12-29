@@ -27,7 +27,7 @@ Der Nutzer arbeitet seit dem 28.12.2026, 23:56 Uhr, über den Server und wird do
 
 - [x] „Alles erlauben“ lässt sich am Server am Chat und beim Start wählen, braucht beide Rechte des Geräts und fragt vorher nach, wie in der App.
   - Prüfung: critical · Vertragstest mit und ohne jedes der Rechte · standard
-- [ ] Ein früher gewähltes „Alles erlauben“ gilt am Server nur, wenn der Nutzer es an einem Gerät mit beiden Rechten gewählt hat oder am Rechner; „Wieder fragen“ nimmt es zurück.
+- [x] Ein früher gewähltes „Alles erlauben“ gilt am Server nur, wenn der Nutzer es an einem Gerät mit beiden Rechten gewählt hat oder am Rechner; „Wieder fragen“ nimmt es zurück.
   - Prüfung: critical · Test mit Wechsel zwischen App und Server · standard
 - [x] „Für diesen Chat erlauben“ gilt am Server mit derselben Reichweite wie in der App.
   - Prüfung: critical · Vertragstest · standard
@@ -46,3 +46,4 @@ Der Nutzer arbeitet seit dem 28.12.2026, 23:56 Uhr, über den Server und wird do
   1. **Früher gewähltes „Alles erlauben“ (Kriterium 2, nicht abgehakt).** Gespeichert ist nur „an“, nicht von wem. Zwischen dem 26.12., 01:02 Uhr und dem 27.12., 17:49 Uhr genügte im Stand dieses Branches dafür das Recht **Freigaben und Terminaleingaben**. Ein Chat aus dieser Zeit gilt jetzt auch am Server, ohne dass sich die Quelle prüfen lässt. Vorschlag: so lassen, wenn alle gekoppelten Geräte dem Nutzer gehören; sonst einmal alle zurücksetzen.
   2. **Ein Gerät ohne Zusatzrechte in einem Chat mit „Alles erlauben“.** Senden darf jedes gekoppelte Gerät. Was es dort beauftragt, führt der Chat ohne Rückfrage aus, auch Befehle. In der App ist das schon so, am Server ist es neu. Vorschlag: In solchen Chats braucht auch das Senden das Recht für Freigaben, in App und Server gleich.
   3. **Bestand, unverändert:** „Für diesen Chat erlauben“ für eine harmlose Datei gilt auch für `.env`, und „Alles erlauben“ gibt eine am Handy zurückgehaltene `.env`-Änderung frei. Beides ist in der App ebenso.
+- 29.12.2026, Umsetzung: Kriterium 2 nach der Antwort der Projektleitung von 01:11 Uhr abgehakt: Frühere Wahlen gelten, die Quelle steht nicht im Bestand. Senden in Chats mit „Alles erlauben“ verlangt künftig das Recht für Freigaben, gebaut wird das mit 369. Zu `.env` gibt es 370.
