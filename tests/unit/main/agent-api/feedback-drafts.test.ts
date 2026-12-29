@@ -135,7 +135,7 @@ it('der Beleg enthält auch bei einer verspäteten Antwort den Wortlaut der best
   expect(valueOf(start().read(done.id)).status).toEqual({ kind: 'published', post, issue })
 })
 
-it('merkt sich nach einer Löschung nur die noch offenen wortgleichen Versuche im Profil', () => {
+it('merkt sich nach einer Löschung nur die noch offenen Versuche, auch bei inzwischen geändertem Wortlaut', () => {
   const { first, start, path } = windows()
   function attempt(body: string) {
     const row = valueOf(first.save({ fields: { ...fields, description: body } }))
@@ -149,15 +149,19 @@ it('merkt sich nach einer Löschung nur die noch offenen wortgleichen Versuche i
   expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({
     version: 1,
     drafts: [b, c, other],
-    ambiguous: [b.id, c.id]
+    ambiguous: [b.id, c.id, other.id]
   })
   const reopened = start()
   expect(reopened.uniqueMatch(b, issue.number)).toEqual({ value: false })
-  expect(reopened.uniqueMatch(other, issue.number)).toEqual({ value: true })
+  expect(reopened.uniqueMatch(other, issue.number)).toEqual({ value: false })
+  expect(reopened.uniqueMatch(other, issue.number, true)).toEqual({ value: true })
   expect(reopened.remove(b)).toEqual({ value: true })
   expect(reopened.uniqueMatch(c, issue.number)).toEqual({ value: false })
   const saved = valueOf(reopened.transition(c, { kind: 'published', issue }))
-  expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ version: 1, drafts: [saved, other] })
+  expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ version: 1, drafts: [saved, other], ambiguous: [other.id] })
+  expect(reopened.uniqueMatch(other, issue.number, true)).toEqual({ value: false })
+  const ready = valueOf(reopened.transition(other, { kind: 'draft' }))
+  expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ version: 1, drafts: [saved, ready] })
 })
 
 it('lehnt doppelte oder verwaiste Verweise und Verweise auf bearbeitbare Entwürfe ohne Überschreiben ab', () => {
