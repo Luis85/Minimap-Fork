@@ -1,0 +1,53 @@
+# System Design Minimap
+
+**Stand 01 · Idee → Vorhaben → Ergebnis**
+
+Ein Beispiel aus einer WG führt vom ersten Gespräch bis zur nutzbaren Einkaufsliste. Das Board ist ein eigenständiger Konzeptentwurf zur Diskussion. Die Bilder und Fragen lassen sich direkt auf GitHub lesen.
+
+![Von der Idee zum Ergebnis](uebersicht.png)
+
+## Was soll im Alltag leichter werden?
+
+1. **Idee** – „Wir kaufen oft doppelt ein.“ Der erste Satz bleibt als Gespräch auf der Projektkarte erhalten.
+2. **Vorhaben** – „Einkäufe gemeinsam abhaken.“ In Work laufen Entwurf, Vorschau, Aufgaben und Prüfungen zusammen. Der Mensch entscheidet über die Übernahme.
+3. **Ergebnis** – „Alle sehen, was schon im Korb liegt.“ Unter Features bleiben die Funktion, die Entscheidungen und ihre Geschichte nachvollziehbar.
+
+## Was möchtest du prüfen?
+
+- **Einstieg** – Fühlt sich die Einrichtung noch wie ein Gespräch an? Wer sie überspringt, startet mit Standardwerten und kann ohne KI arbeiten.
+- **Vorhaben** – Ist klar, was als Nächstes zu tun ist und wer entscheidet?
+- **Ergebnis** – Was muss am Feature erhalten bleiben, damit das nächste Vorhaben darauf aufbauen kann?
+
+<details>
+<summary>Die zwölf Schritte auf dem Handy ansehen</summary>
+
+![Zwölf Schritte mit Rückwegen](ablauf.png)
+
+</details>
+
+<details>
+<summary>Die Detailansicht des Vorhabens ansehen</summary>
+
+![Vorhaben mit Fortschritt, Prüfungen, Material und Sitzungen](vorhaben.png)
+
+</details>
+
+## Durchgehen und kommentieren
+
+- [PDF mit Übersicht und 25 Detailseiten](Minimap.pdf) direkt auf GitHub öffnen.
+- [Interaktives Board](Minimap.html) über „Download raw file“ herunterladen und lokal im Browser öffnen. Die GitHub-Dateiansicht zeigt den Quelltext. Die Demo benötigt kein Netz und speichert Eingaben nur bis zum Neuladen.
+- Im Entwurfs-PR einen Kommentar mit Stand, Schritt, Beobachtung und Verbesserungsidee hinterlassen. Für eine konkrete Textstelle unter „Files changed“ die Zeile auswählen. Der PR kann dabei im Entwurf bleiben.
+
+## Systemblick
+
+Ein Feature kann mehrere Vorhaben umfassen. Sobald das Ziel feststeht, erhält ein Vorhaben bei angebundener Infrastruktur einen Draft PR mit einem gemeinsamen Fortschritt und einem eigenen Worktree. Ohne Git bleibt das Vorhaben lokal. Ein lokaler Abschluss bestätigt keine externe Übernahme.
+
+Das Produkttrio erkundet die nächste Idee, während die Umsetzung läuft. Jeder Chat erweitert den Wissensgraphen. KI-Verbindung, Agenten, Studio und Übernahme sind im Board simuliert. Die Klickwege verwenden die Einkaufsliste als festes Beispiel.
+
+## Zwischenstände
+
+| Stand | Gegenstand | Review |
+| --- | --- | --- |
+| 01 | Drei Phasen, Einstieg, Vorhaben, Work und Features, Produkttrio | Offen |
+
+Weitere Stände als eigene Commits im selben Draft ergänzen. Für jeden Stand die Änderungen und die konkrete Reviewfrage in dieser Tabelle festhalten.
