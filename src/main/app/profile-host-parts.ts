@@ -22,6 +22,11 @@ export function profileOn(system: PlatformId): AppParts['profile'] {
     )
     const history = chatHistory(data, chats, log)
     const own = withoutDeleted(data, (session) => history.fateOf(session as SessionId) === 'deleted')
-    return { ...jsonProfile(own, log, paths, projectPlaces), history }
+    const profile = jsonProfile(own, log, paths, projectPlaces)
+    const notices = () => [
+      ...history.notices(),
+      ...(profile.wasChatListBroken() ? [{ reason: 'list-broken' } as const] : [])
+    ]
+    return { ...profile, history: { ...history, notices } }
   }
 }

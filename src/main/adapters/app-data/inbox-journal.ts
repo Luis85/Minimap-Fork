@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { link, lstat, mkdir, open, readdir, readFile, stat, unlink, type FileHandle } from 'node:fs/promises'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { InboxJournal, JournalRefusal, OpenInboxJournal } from '../../ports/inbox-journal'
-import { removeDrafts } from '../private-file'
+import { removeDrafts, removeLeft } from '../private-file'
 
 type FileFor = (...parts: string[]) => AbsolutePath
 
@@ -107,6 +107,8 @@ async function saveBackup(parent: string, token: string, archive: string): Promi
   const final = join(dir, token + '.json')
   // Ein Entwurf hält das ganze Archiv; nach einem Absturz nimmt ihn die nächste Sicherung mit.
   await removeDrafts(dir, (name) => /^[a-f0-9]{64}\.json$/.test(name))
+  // So hießen die Entwürfe früher, ohne die Datei zu nennen.
+  await removeLeft(dir, (name) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.tmp$/.test(name))
   const temp = `${final}.${randomUUID()}`
   const handle = await open(temp, 'wx', 0o600)
   try {

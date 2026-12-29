@@ -61,7 +61,8 @@ export const nativeChat = {
     'next-start': () => 'Older chats will be imported at the next start.',
     'copy-left': () => 'Deleted. A copy remains in the old chat file.',
     'not-imported': () => 'Changes from an older version are still missing. Minimap retries at the next start.',
-    'not-moved': () => 'Chats cannot be saved right now. Moving them to separate files failed; Minimap keeps trying.'
+    'not-moved': () => 'Chats cannot be saved right now. Moving them to separate files failed; Minimap keeps trying.',
+    'list-broken': () => 'Favorites, groups and order were damaged. An older state applies.'
   },
   nativeManagement: {
     close: 'End agent session',
@@ -69,7 +70,7 @@ export const nativeChat = {
     interruptFirst: 'Interrupt the current task first.',
     deleteHistory: 'Delete local history',
     deleteHistoryHint:
-      'Minimap will permanently delete the session and its history on this device. No copy will remain in the archive. Waiting messages, wake-ups, automations and ticket links go with it. Provider data and working folder files will stay intact.',
+      'The chat will be permanently deleted, with waiting messages, wake-ups and automations. Reports from it stay for up to 30 days. Backup copies may still contain it.',
     busy: 'End the session and close its chat panes in all windows.',
     failed: 'The action failed. Try again.',
     archiveBusy: 'You can archive the session once it has ended.',

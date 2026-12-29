@@ -69,6 +69,8 @@ export interface Profile {
   sessionRegister: Required<SessionFile>
   /** Was daraus mit einem gelöschten Chat geht (remote-control/382). */
   sessionRemains: readonly import('./session-remains').SessionRemains[]
+  /** Favorit, Gelesen, Gruppen und Reihenfolge waren nicht zu lesen; es gilt ihr älterer Stand. */
+  wasChatListBroken: () => boolean
   /** Die Konten der Anbieter (mehrere-konten/02). */
   accounts: StoredFile
   /** Welche Session aus `claude --bg` welche Datei mit dem Server `minimap` hat (agenten-zugriff/27). */

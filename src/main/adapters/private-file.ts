@@ -63,20 +63,27 @@ const DRAFT = /\.(?:part|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/
 /** Jüngere kann noch jemand schreiben, auch ein zweites Minimap. */
 const LEFT_MS = 60 * 60 * 1000
 
-/**
- * Entfernt in diesem Ordner die Entwürfe der Dateien, die `isOwn` nennt, sobald sie älter als `olderThanMs` sind.
- * `false`: Vielleicht liegt noch einer da.
- */
-export async function removeDrafts(
+/** Wie `removeLeft`, für die Entwürfe der Dateien, die `isOwn` nennt. */
+export const removeDrafts = (
   folder: string,
   isOwn: (file: string) => boolean,
+  olderThanMs = LEFT_MS
+): Promise<boolean> => removeLeft(folder, (name) => DRAFT.test(name) && isOwn(name.replace(DRAFT, '')), olderThanMs)
+
+/**
+ * Entfernt in diesem Ordner, was `isDraft` nennt, sobald es älter als `olderThanMs` ist. `false`: Vielleicht liegt noch
+ * etwas da.
+ */
+export async function removeLeft(
+  folder: string,
+  isDraft: (name: string) => boolean,
   olderThanMs = LEFT_MS
 ): Promise<boolean> {
   const isLeft = async (path: string): Promise<boolean> =>
     Date.now() - (await stat(path).catch(() => ({ mtimeMs: 0 }))).mtimeMs >= olderThanMs
   try {
     for (const name of await readdir(folder)) {
-      if (!DRAFT.test(name) || !isOwn(name.replace(DRAFT, ''))) continue
+      if (!isDraft(name)) continue
       const path = join(folder, name)
       if (olderThanMs === 0 || (await isLeft(path))) await rm(path, { force: true })
     }

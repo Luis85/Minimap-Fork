@@ -52,6 +52,7 @@ export function withoutDeleted(data: AppData, isDeleted: (session: string) => bo
   }
 }
 
+type AppFileName = keyof typeof APP_FILES
 type Stores = Pick<Profile, 'heldMessages' | 'chatWakes' | 'chatLinks' | 'boardSessions' | 'automations'> & {
   chatList: { forget(rows: ReadonlySet<string>): boolean }
 }
@@ -65,14 +66,21 @@ export function sessionRemains(data: AppData, stores: Stores): readonly SessionR
     answerSenders: (key) => !writeFailure(data.setKey(APP_FILES.answerSenders, key, undefined)),
     studioTool: (key) => !writeFailure(data.setKey(APP_FILES.studioTool, key, undefined))
   }
+  /**
+   * Der Inhalt; oder ob damit schon alles getan ist. In einer kaputten Datei findet niemand mehr einen Eintrag: Sie bleibt
+   * liegen, bis das nächste Schreiben sie beiseitelegt, und darauf zu warten hielte den Vermerk für immer offen.
+   */
+  function entriesOf(name: AppFileName): { there: Record<string, unknown> } | { isDone: boolean } {
+    const read = data.read(APP_FILES[name])
+    return read.ok ? { there: read.value ?? {} } : { isDone: read.reason === 'corrupt' }
+  }
   /** Was in der Datei steht, zählt: Einen Eintrag, den diese Fassung nicht versteht, kennt der Port nicht. */
   const byKey = (name: StoresWith<'key'>): SessionRemains => ({
     name,
     clear(sessions) {
-      const read = data.read(APP_FILES[name])
-      if (!read.ok) return false
-      const there = asObject(read.value)
-      const keys = [...sessions].flatMap(keysOf).filter((key) => Object.hasOwn(there, key))
+      const read = entriesOf(name)
+      if ('isDone' in read) return read.isDone
+      const keys = [...sessions].flatMap(keysOf).filter((key) => Object.hasOwn(read.there, key))
       return keys.map(drop[name]).every(Boolean)
     }
   })
@@ -95,20 +103,22 @@ export function sessionRemains(data: AppData, stores: Stores): readonly SessionR
         },
         { onCorrupt: 'preserve' }
       )
-      // Eine kaputte bleibt liegen wie jede andere, und niemand schreibt sie je wieder heil: Darauf zu warten endete nie.
+      // Wie in `entriesOf`.
       return !writeFailure(written) || (!written.ok && written.reason === 'corrupt')
     }
   const rows: Record<StoresWith<'rows'>, SessionRemains['clear']> = {
     nativeAutomations(sessions) {
+      const read = entriesOf('nativeAutomations')
+      if ('isDone' in read) return read.isDone
       const all = stores.automations.read()
-      if ('reason' in all) return false
+      if ('reason' in all) return all.reason === 'corrupt'
       const gone = all.value.filter(({ job }) => sessions.has(job.sessionId))
       return gone.map((row) => 'value' in stores.automations.write(row, row.job.revision, true)).every(Boolean)
     },
     boardSessions(sessions) {
-      const read = data.read(APP_FILES.boardSessions)
-      if (!read.ok) return false
-      return Object.keys(read.value ?? {})
+      const read = entriesOf('boardSessions')
+      if ('isDone' in read) return read.isDone
+      return Object.keys(read.there)
         .map((root) => stores.boardSessions.unlink(root as AbsolutePath, ({ session }) => sessions.has(session)))
         .every(Boolean)
     },

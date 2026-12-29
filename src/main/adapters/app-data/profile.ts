@@ -53,7 +53,7 @@ export function jsonProfile(
   places?: ProjectPlaces
 ): Omit<Profile, 'history'> {
   const linked = sessionLinks(data, paths)
-  const { forget, ...ordered } = jsonChatList(data)
+  const { forget, wasBroken, ...ordered } = jsonChatList(data)
   const ofChats = {
     ...ordered,
     automations: automationStore(data),
@@ -65,6 +65,7 @@ export function jsonProfile(
   }
   return {
     ...ofChats,
+    wasChatListBroken: wasBroken,
     sessionRemains: sessionRemains(data, { ...ofChats, chatList: { forget } }),
     pullRequests: jsonPullRequests(data),
     extensions: jsonExtensions(data, log),

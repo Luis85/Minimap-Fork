@@ -106,7 +106,8 @@ const isAwaited = ({ state, mode }: Interaction, jobs: readonly DeliveryJob[]): 
  * Ist die Frist eines Eintrags um? Sie zählt ab der letzten Änderung (Stand, Versuch, Zustellung) und gilt auch für
  * offene Berichte. Wer auf eine Antwort wartet, bleibt. Mit der Wahl `session` bleibt alles, solange es die Session
  * gibt, und ein offener Bericht auch danach: Ob es eine Session im Terminal noch gibt, weiß Minimap nicht. Ohne
- * Session gilt für Erledigtes höchstens `RETENTION_MS`. Mit einer gelöschten Session endet auch das Warten.
+ * Session gilt für Erledigtes höchstens `RETENTION_MS`, und ist sie gelöscht, für jeden Bericht. Mit ihr endet auch das
+ * Warten.
  */
 export function outlived(
   latest: Restored,
@@ -115,11 +116,12 @@ export function outlived(
   { lives, isDeleted, retention }: Pick<PageKeeping, 'lives' | 'isDeleted'> & { retention: PageRetention | undefined }
 ): boolean {
   const { interaction, savedAt } = latest
-  if (isAwaited(interaction, jobs) && isDeleted?.(interaction.owner.sessionId)) return true
+  const isOwnerDeleted = isDeleted?.(interaction.owner.sessionId) === true
+  if (isAwaited(interaction, jobs) && isOwnerDeleted) return true
   if (retention === undefined || isAwaited(interaction, jobs)) return false
   const idle = now - Math.max(savedAt, ...jobs.map((job) => Math.max(job.deliveredAt ?? 0, job.lastAttemptAt ?? 0)))
   if (retention !== 'session' && idle > RETENTION_LIMIT_MS[retention]) return true
-  const settled = retention !== 'session' || !isOpen(interaction.state)
+  const settled = retention !== 'session' || isOwnerDeleted || !isOpen(interaction.state)
   return settled && idle > RETENTION_MS && !lives(interaction.owner.sessionId)
 }
 

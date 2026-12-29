@@ -100,6 +100,8 @@ interface ChatList {
   chatOrder: ChatOrder
   /** Nimmt die Einträge dieser Zeilen weg. `false`: Es steht vielleicht noch etwas da. */
   forget(sessions: ReadonlySet<string>): boolean
+  /** Die Datei war kaputt: Es gilt, was die vier von vorher noch sagen. */
+  wasBroken(): boolean
 }
 
 export function jsonChatList(data: Pick<AppData, 'read' | 'update'>, now: () => number = Date.now): ChatList {
@@ -107,6 +109,7 @@ export function jsonChatList(data: Pick<AppData, 'read' | 'update'>, now: () => 
   const began = now()
   /** Nur dieser Prozess schreibt die Datei; gelesen wird sie einmal. */
   let kept: List | undefined
+  let isBroken = false
 
   function save(next: List): boolean {
     if (writeFailure(data.update(file, () => ({ ...next, format: FORMAT })))) return false
@@ -119,9 +122,11 @@ export function jsonChatList(data: Pick<AppData, 'read' | 'update'>, now: () => 
     const read = data.read(file)
     const usable = usableContent(read)
     if (usable.reason || Number(usable.value?.['format'] ?? FORMAT) > FORMAT) return undefined
-    const isNew = read.ok && !usable.value
-    const found = isNew ? fromOld(data) : v.parse(list, usable.value ?? {})
+    // Auch statt einer kaputten: Ein älterer Stand ist mehr als keiner. Das Speichern legt sie beiseite.
+    const isNew = !usable.value
+    const found = usable.value ? v.parse(list, usable.value) : fromOld(data)
     if (!found) return undefined
+    isBroken = !read.ok
     // Ohne Anfang gilt alles Vorhandene als gelesen.
     kept = { ...found, since: found.since ?? began }
     if (isNew) save(kept)
@@ -134,6 +139,7 @@ export function jsonChatList(data: Pick<AppData, 'read' | 'update'>, now: () => 
   const entryOf = (session: string): Entry | undefined => own(known()?.sessions ?? {}, session)
 
   return {
+    wasBroken: () => !!known() && isBroken,
     sessionFavorites: {
       has: (session) => entryOf(session)?.favorite === true,
       mark: (session, on) => change((before) => withEntry(before, session, { favorite: on || undefined }))

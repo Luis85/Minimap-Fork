@@ -137,6 +137,29 @@ it('nennt nach einem zweiten Rückweg weiter die Kopie von vor dem Umzug', async
   expect(shared(copy)).toEqual(before)
 })
 
+it('nimmt beim zweiten Rückweg auch aus der ersten Kopie, was dazwischen gelöscht wurde', async () => {
+  const { grown, fresh } = await moved()
+  const [gone, kept] = [grown, fresh].map(({ conversation }) => conversation.snapshot.sessionId)
+  run('.', '--einspielen')
+  const { history } = opened()
+  history.remove([gone!])
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  const { out } = run('.', '--einspielen')
+  const copies = readdirSync(folder).filter((name) => name.startsWith('native-sessions.json.vor-rueckweg-'))
+  expect(copies).toHaveLength(2)
+  for (const copy of copies) expect(readFileSync(join(folder, copy), 'utf8')).not.toContain(gone)
+  expect(copies.some((copy) => readFileSync(join(folder, copy), 'utf8').includes(kept!))).toBe(true)
+  expect(out).not.toContain('Nicht bereinigt')
+})
+
+it('nennt eine Kopie, die sich nicht bereinigen lässt, und lässt sie liegen', async () => {
+  await moved()
+  const broken = 'native-sessions.json.vor-rueckweg-2026-01-01T00-00-00-000Z'
+  writeFileSync(join(folder, broken), '{"entries":')
+  expect(run('.', '--einspielen').out).toContain(`Nicht bereinigt, darin können gelöschte Chats stehen: ${broken}`)
+  expect(readFileSync(join(folder, broken), 'utf8')).toBe('{"entries":')
+})
+
 it('nennt die älteste Kopie, auch wenn Beta 9 die jüngere ebenso liest', async () => {
   const entry = chat(0, 2)
   data().update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [entry] }))

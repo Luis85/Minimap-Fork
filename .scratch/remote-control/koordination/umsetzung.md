@@ -28,6 +28,15 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 **381, Teil 1** ist auf 375 gebaut, noch nicht gepusht: Kostenbuch 6,1 → 3,8 MB, Interaktionen 1,1 → 0,4 MB.
 
+## Gepusht: `01d77b4350`, Basis `942923d020` (29.12.2026, 21:52 Uhr)
+
+- **Die Liste von 21:00 Uhr ist ganz drin:** die drei P2, die elf P3 und der Wortlaut des Architekten zu ADR 0067, dazu die zwei P3 von 20:03 UTC zu `pr-remote.ts` (nur eine Prüfsumme kommt in die Adresse; passt die Zahl der Kommentare nicht, werden sie einmal neu geholt). Beide Tests dazu sind ohne die Behebung rot.
+- **Windows, 16 rote Fälle:** Der Test nannte den Namen des Kostenbuchs fest, unter Windows heißt es anders. Jeder rote Fall vergleicht mit dieser Liste, der Architekt kam unabhängig auf dasselbe. Im Löschen selbst habe ich keinen Fehler gefunden. **Belegt ist es erst mit dem Windows-Lauf zu diesem Push;** bis dahin gilt dein Satz, dass es den Merge aufhält. Der Test wartet jetzt außerdem auf das Ende des Löschens statt eine feste Zahl von Pausen.
+- **Aufteilen unter Windows:** Der Nutzer hat hier „ja“ gesagt, es ist mit im Push. Teil 1 läuft in „Plattform (windows)“, Teil 2 in „Plattform-Tests (windows, 2/2)“. Kein Test entfällt, es kommt ein Windows-Rechner dazu.
+- **Nachgelesen, kein Handlungsbedarf:** Ollama ist beim Aufräumen immer bekannt, Aufträge des Studios halten nur die Kennung, Kopien gescheiterter Updates gehen nach drei jüngeren von selbst.
+- Örtlich grün: volle Prüfkette, 78 der 82 Regeltest-Dateien und `typenpaket`; drei brauchen hier zu viel Speicher und laufen in der CI.
+- **Danach:** 431, wenn die CI grün ist, dann 432. Beide sind gebaut, die Prüfungen laufen noch.
+
 ## Messung 2 ausgewertet, 382 geht hinaus (29.12.2026, 20:05 Uhr)
 
 - **Stillstände:** in der Messung keiner ab 1 s. Die Cloud hat eine starke Spur für die Hänger vom Abend: das quadratische Lesen der Berichte, behoben mit `0a82effe7d`, das schon läuft. Bewiesen ist es nicht. Die Hänger der letzten Nacht hatten wenig Rechenzeit und passen eher zu ausgelagertem Speicher. Zahlen in 350. Ich baue dazu jetzt nichts Weiteres, bis ein neuer Hänger aufgezeichnet ist.
@@ -1046,3 +1055,10 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **Dazu:** `fa4c56e7a1` und `42e89f1e7b`. Letzterer benennt `chats.start` und `chats.resume` in der Aufzeichnung. Die Prüfung des Autopiloten steht dort schon als `pull-requests.list`, mit `sessions.send` als Aufrufer, falls sie die Liste neu liest.
 - **Push:** alles zusammen, Basis für die Cloud bleibt `2fd2f5a883`, sobald Tests, Regeltests und Kette hier durch sind.
 - **431:** mit 382 zusammengeführt, 3.872 Tests grün, die E2E-Journey (Frage am Handy sehen und beantworten, Antwort am Rechner) grün.
+
+## Behebung und 350 sind gepusht: `942923d020` (29.12.2026, abends)
+
+- **Basis für die Cloud:** `2fd2f5a883`. Darin: 382, Kanalwerkzeug, 445 samt Behebung (`ee337fea57`) und 350 (`fa4c56e7a1`, `42e89f1e7b`). Die örtliche Kette ist auf genau diesem Commit grün, die CI läuft.
+- **Der erste Anlauf blieb stehen:** eine Testdatei zu 350 war zwei Zeilen zu lang und nutzte einen Aufruf, den die Typen nicht kennen. Behoben, die Datei ist geteilt.
+- **Nicht örtlich gelaufen:** `ein-weg-in-die-terminals`, `einstellungsschicht` und `e2e-selektoren`, das prüft die CI.
+- **431:** beim Prüfen der Typen fand ich ein doppeltes Wort in den Texten, behoben, noch nicht gepusht. **432:** Die Zustellung im Kern steht, die Tests entstehen gerade.

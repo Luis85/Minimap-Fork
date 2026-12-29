@@ -155,6 +155,22 @@ describe('Mit dem gelöschten Chat', () => {
   )
 })
 
+it.each(Object.keys(STORED) as (keyof typeof STORED)[])(
+  'wartet nicht auf %s, wenn die Datei kaputt ist',
+  async (name) => {
+    const { appData } = memoryAppData(files())
+    const file = APP_FILES[name]
+    const corrupt = { ok: false, reason: 'corrupt' } as const
+    const broken: AppData = {
+      ...appData,
+      read: (one) => (one === file ? corrupt : appData.read(one)),
+      update: (one, change, how) =>
+        one === file && how?.onCorrupt === 'preserve' ? corrupt : appData.update(one, change, how)
+    }
+    expect((await cleared(broken))[name]).toBe(true)
+  }
+)
+
 it('wartet nicht auf eine kaputte alte Datei: Sie bleibt liegen, und niemand schreibt sie mehr', async () => {
   const { appData } = memoryAppData(files())
   const corrupt = { ok: false, reason: 'corrupt' } as const

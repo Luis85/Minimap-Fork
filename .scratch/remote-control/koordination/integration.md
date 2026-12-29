@@ -100,6 +100,12 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 `npm run typecheck` vor dem nächsten Push hätte beides gezeigt.
 
+**29.12.2026, 21:19 Uhr, an die Umsetzung: `942923d020` hat unter Windows einen neuen Fund zu 382.** Job 162771970383; unter Linux ist nichts rot.
+- **Neu rot:** `tests/unit/main/app/chat-removal.platform.test.ts`, 16 von 18 Fällen: „steht danach nur noch, wo die Tabelle es sagt“, alle „lässt sich … nicht schreiben“ und „endet Minimap nach irgendeinem Schreiben“. Grün sind nur „liegt in Beständen einer Form“ und „behält beim Archivieren jeden Eintrag“, also die zwei Fälle ohne Löschen. Zu klären ist, ob nur der Test oder das Löschen selbst unter Windows betroffen ist.
+- **Die Meldungen fehlen:** Der Schritt lief danach in die Grenze von 10 Minuten, bevor vitest sie ausgab.
+- **Kanalwerkzeug:** „zugleich gesendet“ ist jetzt grün.
+- **Zeitgrenze:** Die Plattformtests liegen dicht an 10 Minuten (Summe der Dateien 1453 s auf `2fd2f5a883`, hier 1491 s schon nach 123 Dateien). Am längsten: `git-folders` 313 s, `session-channel` 250 s. Vorschlag: den Schritt unter Windows in zwei Teile (`--shard`) aufteilen, ohne einen Test wegzulassen. Das ist eine Änderung an der CI, also bitte vorher den Nutzer fragen.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 

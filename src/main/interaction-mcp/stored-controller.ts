@@ -99,7 +99,7 @@ type Touched = Map<string, number>
  * (remote-control/350): Der Speicher prüft bei jeder Frage seine ganze Datei, und ein Chat am Handy fragt bei jedem neuen
  * Stand nach allen Seiten des Projekts. Nur das bleibt gemerkt; die Inhalte sind groß.
  */
-type KnownTimes = Map<string, readonly VersionTime[]>
+type KnownTimes = Map<string, { environmentId: string; times: readonly VersionTime[] }>
 
 function storeKeeping(
   store: InteractionStore,
@@ -122,13 +122,13 @@ function storeKeeping(
     scope,
     refuses: (interaction) => outOfScope(scope, interaction),
     restore(environmentId) {
-      known.clear()
+      for (const [id, one] of known) if (one.environmentId === environmentId) known.delete(id)
       const loaded = store.load(environmentId)
       // Eine ganz unlesbare Datei gilt als leer: Erst das nächste Schreiben sichert sie und nennt den Verlust.
       if ('reason' in loaded) return loaded.reason === 'corrupt' ? [] : undefined
       gone.set(environmentId, loaded.gone)
       for (const { interaction, view, savedAt, times } of loaded.interactions) {
-        known.set(interaction.id, times)
+        known.set(interaction.id, { environmentId, times })
         views.set(interaction.id, view)
         if (!touched.has(interaction.id)) touched.set(interaction.id, savedAt)
       }
@@ -196,11 +196,11 @@ export function createStoredController(parts: ControllerParts, store: Interactio
     /** Die Zeiten der Fassungen, die der Speicher noch hat, die älteste zuerst; leer, wenn er sich nicht lesen lässt. */
     versionTimes: ({ id, owner }: Interaction): readonly VersionTime[] => {
       const before = known.get(id)
-      if (before) return before
+      if (before) return before.times
       const versions = store.versions(owner.environmentId, id)
       if ('reason' in versions) return []
       const times = timesOf(versions)
-      known.set(id, times)
+      known.set(id, { environmentId: owner.environmentId, times })
       return times
     },
     /** Entfernt es etwas, liest danach `reload` neu (`retention.ts`). */
