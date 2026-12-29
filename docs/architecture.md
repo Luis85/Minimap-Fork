@@ -95,6 +95,8 @@ flowchart TB
 
 ### Ebene 4: Querschnitte
 
+- Wie wir Code schneiden und abwägen, steht in den [Coding-Guidelines](coding-guidelines.md); was davon prüfbar ist, prüft ein Werkzeug ([Richtung → Werkzeug](#richtung--werkzeug)) (Nutzer, 29.12.2026; prüft: `tests/lint/coding-guidelines.test.ts` die Seite selbst).
+
 **Erweiterungen und Ereignisse**
 
 ```mermaid
