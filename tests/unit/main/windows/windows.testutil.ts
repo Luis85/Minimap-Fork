@@ -56,7 +56,12 @@ export type Windows = typeof import('@src/main/adapters/electron/windows') & App
 export const appData = jsonWindowProfile(fakeAppData(), { error: vi.fn() }).bounds
 export const dialog = { message: vi.fn() }
 /** Die Rückfrage vor dem Schließen, ersetzt; der Zusammenbau reicht sie (architecture/94). */
-export const leave = { askToLeave: vi.fn(), stillAllowed: vi.fn(() => true), closed: vi.fn() }
+export const leave = {
+  registration: vi.fn((): number | undefined => undefined),
+  askToLeave: vi.fn(),
+  stillAllowed: vi.fn(() => true),
+  closed: vi.fn()
+}
 /** Die Rückfrage nach Shells mit laufendem Programm (terminal/44), ersetzt; ohne solche `true`. */
 export const mayCloseShells = vi.fn(async (_page: unknown) => true)
 /** Die Bereiche der Fenster, wie der Zusammenbau sie reicht. */

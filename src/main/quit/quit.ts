@@ -35,7 +35,7 @@ interface QuitSandboxes {
 export type QuitDependencies = StopDependencies &
   QuitQuestionHost & {
     /** Die Rückfragen, mit ihrem Zustand aus dem Zusammenbau. */
-    leave: Pick<Leave, 'askToLeave' | 'stillAllowed'>
+    leave: Pick<Leave, 'askToLeave' | 'stillAllowed' | 'registration'>
     quitQuestion: Pick<QuitQuestions, 'askQuit'>
     sandboxes?: QuitSandboxes
     /** Der Nutzer hat geantwortet und will beenden; ab hier fragt ein weiteres Beenden nicht noch einmal. */
@@ -127,6 +127,27 @@ async function stopAll(deps: QuitDependencies, sessions: Session[]): Promise<boo
   return false
 }
 
+/** Beim Beenden zählen auch geschützte Eingaben ohne Ordner. Jede Verbindung wird nur einmal gefragt. */
+export function quitPages(
+  windows: Pick<WindowRegistry, 'environmentPages' | 'pages'>,
+  leave: Pick<Leave, 'registration'>
+): WindowConnection[] {
+  const pages = new Map(windows.environmentPages().map(({ page }) => [page.id, page]))
+  for (const page of windows.pages()) {
+    if (!pages.has(page.id) && leave.registration(page)) pages.set(page.id, page)
+  }
+  return [...pages.values()]
+}
+
+/** Nach jeder weiteren Rückfrage zählt die jetzige Liste mit der Zustimmung zu genau diesem Beenden. */
+export function stillAllowed(
+  windows: QuitDependencies['windows'],
+  leave: QuitDependencies['leave'],
+  transition: symbol
+): boolean {
+  return quitPages(windows, leave).every((page) => leave.stillAllowed(page, transition))
+}
+
 /**
  * Jedes Fenster mit ungespeicherten Änderungen fragt selbst nach, eines nach
  * dem anderen. Bricht der Nutzer in einem ab, bleibt die App offen.
@@ -135,18 +156,17 @@ async function noUnsavedChanges(
   { dialog, windows, scopeOf, leave }: QuitDependencies,
   transition: symbol
 ): Promise<boolean> {
-  for (const { page } of windows.environmentPages()) {
+  for (const page of quitPages(windows, leave)) {
     if (!(await leave.askToLeave(page, dialog, scopeOf, transition))) return false
   }
   return true
 }
 
 /** `true`: Die App darf sich beenden. `false`: Sie bleibt offen. */
-export async function mayQuit(deps: QuitDependencies): Promise<boolean> {
+export async function mayQuit(deps: QuitDependencies, transition = Symbol()): Promise<boolean> {
   // Zuerst die Dateien: Ein „Abbrechen“ dort lässt auch die Sessions in Ruhe.
-  const transition = Symbol()
   if (!(await noUnsavedChanges(deps, transition))) return false
-  const valid = () => deps.windows.environmentPages().every(({ page }) => deps.leave.stillAllowed(page, transition))
+  const valid = () => stillAllowed(deps.windows, deps.leave, transition)
   return (await finishQuit(deps, valid, transition)) && valid()
 }
 
