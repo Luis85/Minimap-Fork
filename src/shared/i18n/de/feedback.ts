@@ -45,7 +45,7 @@ export const feedback = {
   edit: 'Weiter bearbeiten',
   publish: 'Öffentliches Issue erstellen',
   publishing:
-    'Sendet an GitHub … Wenn du das Fenster schließt oder Minimap beendest, erfährt Minimap vielleicht nicht, ob die Veröffentlichung geklappt hat.',
+    'Sendet an GitHub … Beim Schließen des Fensters oder Beenden von Minimap kann die Bestätigung ausbleiben.',
   checking: 'Sucht das Issue auf GitHub …',
   check: 'Issue auf GitHub suchen',
   unknown: 'GitHub hat das Erstellen nicht bestätigt.',

@@ -52,8 +52,8 @@ const canRetry = computed(() => !feedback.activity && !closing.value)
 // Jede Eingabe wird sofort gesichert und angezeigt. Die Live-Region wartet, bis das Tippen ruht.
 const settling = ref(false)
 watch(
-  () => feedback.saving,
-  (saving, _previous, onCleanup) => {
+  [() => feedback.saving, () => feedback.fields],
+  ([saving], _previous, onCleanup) => {
     settling.value = true
     if (!saving) onCleanup(cancelableTimer(() => (settling.value = false), 600))
   },

@@ -43,8 +43,7 @@ export const feedback = {
   account: 'GitHub account',
   edit: 'Continue editing',
   publish: 'Create public issue',
-  publishing:
-    'Sending to GitHub… If you close the window or quit Minimap, Minimap may not learn whether your issue was published.',
+  publishing: 'Sending to GitHub… Closing the window or quitting Minimap can interrupt confirmation.',
   checking: 'Looking for the issue on GitHub…',
   check: 'Look for issue on GitHub',
   unknown: 'GitHub did not confirm creation.',
