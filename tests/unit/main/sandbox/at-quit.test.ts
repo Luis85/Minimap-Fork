@@ -257,6 +257,7 @@ describe('Löschen in den Schritten des Beendens', () => {
 })
 
 describe('Behalten beim Beenden', () => {
+  const effects = () => ({ session: vi.fn(), sandbox: vi.fn(), notify: vi.fn(), moveCancelled: vi.fn() })
   async function chosen(target: ReturnType<typeof setup>, count = 1) {
     const place = join(temp, 'projekte')
     await mkdir(place, { recursive: true })
@@ -275,7 +276,9 @@ describe('Behalten beim Beenden', () => {
     expect(placed).toBe(true)
     expect(target.chooseFolder).toHaveBeenCalledTimes(2)
     expect(target.calls).toEqual([])
-    expect(await target.quitting.moveKept(Symbol())).toBe(true)
+    const report = effects()
+    expect(await target.quitting.moveKept(Symbol(), undefined, report)).toBe(true)
+    expect(report.moveCancelled).not.toHaveBeenCalled()
     expect(target.calls).toEqual([
       'fenster',
       'zeigt 2',
@@ -368,7 +371,9 @@ describe('Behalten beim Beenden', () => {
     const target = setup()
     const { paths } = await chosen(target)
     target.forget.mockImplementationOnce(async () => (target.quitting.stopMoving(), true))
-    expect(await target.quitting.moveKept(Symbol())).toBe(false)
+    const report = effects()
+    expect(await target.quitting.moveKept(Symbol(), undefined, report)).toBe(false)
+    expect(report.moveCancelled).toHaveBeenCalledOnce()
     expect(target.refused).not.toHaveBeenCalled()
     expect(existsSync(paths[0]!)).toBe(false)
     expect(target.calls).toContain('liste')
@@ -385,12 +390,14 @@ describe('Behalten beim Beenden', () => {
       await new Promise<void>((resolve) => (release = resolve))
       return target.forget
     })
-    const moving = target.quitting.moveKept(Symbol())
+    const report = effects()
+    const moving = target.quitting.moveKept(Symbol(), undefined, report)
     await started
     target.quitting.sessionEnds()
     const ended = target.quitting.shutdown()
     release()
     expect(await moving).toBe(false)
+    expect(report.moveCancelled).not.toHaveBeenCalled()
     target.quitting.confirm()
     await ended
     expect(target.refused).not.toHaveBeenCalled()
