@@ -267,6 +267,24 @@ const startedMeanwhile = (isRestored: boolean, suffix: string): string =>
     ? 'Minimap wurde währenddessen gestartet. Der alte Bestand steht wieder da wie vorher. Minimap beenden und den Befehl wiederholen.'
     : `Minimap wurde währenddessen gestartet. Der alte Bestand liegt in den Dateien, die auf ${suffix} enden.`
 
+/** `undefined`: Es gelang nicht ganz; der vorige Bestand gehört zurück an seinen Platz. */
+function writeBack(
+  folder: string,
+  both: Both,
+  { writeFile, suffix, source }: { writeFile: WriteFile; suffix: string; source: string }
+): Step<string> | undefined {
+  const back = writeOld(folder, both.entries, writeFile)
+  // Startet Minimap währenddessen, gehört der Stand ihm: Den schreibt der Befehl dann nicht mehr.
+  if (isInUse(folder)) return { failed: startedMeanwhile(restore(folder, suffix), suffix) }
+  if (!back || !isNoted(both, back)) return undefined
+  const lines = [
+    `Zurückgeschrieben und verglichen: ${WHOLE}.`,
+    `Was vorher dastand, liegt in ${folder} und endet auf ${suffix}; darin können auch gelöschte Chats stehen.`,
+    ...wayToBeta9(folder, source)
+  ]
+  return { value: lines.join('\n') }
+}
+
 function putBack(folder: string, both: Both, writeFile: WriteFile, source: string): Step<string> {
   const suffix = `${COPY}${new Date().toISOString().replaceAll(/[:.]/g, '-')}`
   const saved = backUp(folder, suffix)
@@ -277,17 +295,8 @@ function putBack(folder: string, both: Both, writeFile: WriteFile, source: strin
     return { failed: 'Minimap wurde inzwischen gestartet. Geändert ist nichts.' }
   }
   try {
-    const back = writeOld(folder, both.entries, writeFile)
-    // Startet Minimap währenddessen, gehört der Stand ihm: Den schreibt der Befehl dann nicht mehr.
-    if (isInUse(folder)) return { failed: startedMeanwhile(restore(folder, suffix), suffix) }
-    if (back && isNoted(both, back))
-      return {
-        value: [
-          `Zurückgeschrieben und verglichen: ${WHOLE}.`,
-          `Was vorher dastand, liegt in ${folder} und endet auf ${suffix}; darin können auch gelöschte Chats stehen.`,
-          ...wayToBeta9(folder, source)
-        ].join('\n')
-      }
+    const done = writeBack(folder, both, { writeFile, suffix, source })
+    if (done) return done
   } catch {
     // Unten steht, wie es danach aussieht.
   }
