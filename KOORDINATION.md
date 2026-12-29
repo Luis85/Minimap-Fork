@@ -75,7 +75,7 @@ Was gerade jemand behebt und sonst niemand ändern soll: zurzeit nichts.
 - **Gemeinsamer Stand:** vor jedem neuen Ticket mergen, nie rebasen. Ändert er sich während einer Prüfung, trotzdem liefern und die Grundlage nennen. Auf `pr-369/stand-m3` und `pr-357/stand` pusht nur der Delivery Manager.
 - **Fremder Bereich:** Eine kleine Ergänzung macht ihr selbst und nennt sie. Einen Umbau dort sprecht ihr vorher mit der Rolle ab.
 - **Dateien, die alle ändern** (`docs/architecture.md`, `docs/breaking-changes.md`, Kataloge der Texte, `tests/lint/core-glieder-erlaubt.ts`, `tests/unit/main/app/face-examples.testutil.ts`, `tests/files/data-folder-operations.ts`): nur eigene Zeilen ergänzen, nichts umsortieren.
-- **Nummern:** Entscheidungen (E…) und ADR vergibt nur der Delivery Manager, nächste freie sind E404 und ADR 0067. Tickets nehmen die nächste freie Nummer ihres Bereichs. `AGENT_API_VERSION` ändert nur er.
+- **Nummern:** Entscheidungen (E…) und ADR vergibt nur der Delivery Manager, nächste freie sind E404 und ADR 0068 (0067: Was zu einem Chat gehört und wie er gelöscht wird, Architekt). Tickets nehmen die nächste freie Nummer ihres Bereichs. `AGENT_API_VERSION` ändert nur er.
 - **Hooks und Prüfungen** umgeht niemand, auch nicht für lokale Commits und nicht in Unteragenten: kein `--no-verify`, kein anderer Hook-Pfad, keine Git-Konfiguration, die sie abschaltet. Jeder Auftrag an einen Unteragenten sagt das ausdrücklich (Coach, 29.12., Nr. 18 im Improvement Backlog). Weglassen dürft ihr nur, was oben unter „Vor jedem Push“ steht.
 - **Qualität vor Tempo:** Alle Befunde werden behoben, auch kleine. Keine Regel wird gelockert, keine Erlaubnisliste verlängert.
 - **Nur der Nutzer** gibt Übertrag, Mergen, Bereitsetzen, Veröffentlichen, Schließen von Tickets, Rechte, Push-Ziele und Geld frei, selbst in der Session, die es ausführt.
@@ -85,6 +85,7 @@ Weitere Vereinbarungen zum Ablauf stehen in [VERBESSERUNGEN.md](VERBESSERUNGEN.m
 
 ## Wartet auf eine Entscheidung
 
+- **Saubere Daten (remote-control/375, 381, 382):** in #372 oder nach dessen Merge als eigene Pull Requests und Bedingung für 0.1.0? Produkt und Delivery Manager empfehlen das zweite.
 - **Merge von #372:** auf `7c20b5cdc9` (CI grün) aus Sicherheitssicht frei; die Grenze aus dem P2 zu 369 hat der Nutzer am 29.12. angenommen. Den Merge gibt er in der Session von Remote Control frei.
 - **Codex 2 übernimmt auch Git und Board** von der beendeten Umsetzung. Der Nutzer sagt es ihm selbst in seiner Session. Daran hängen git/09, 15, 16 und workflow-board/98; keines davon ist gerade an der Reihe.
 - Alles Weitere steht im Improvement Backlog unter „Braucht den Nutzer“.
