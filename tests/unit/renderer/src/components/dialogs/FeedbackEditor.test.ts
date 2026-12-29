@@ -94,6 +94,61 @@ it('erhält Titel, Beschreibung und Schritte beim Wechsel zwischen Problem und I
   await flushPromises()
 })
 
+it('sperrt den Wechsel zur Idee bis die Schritte wieder in die Längengrenze passen', async () => {
+  const { wrapper, store, api, title, description, steps } = mountEditor()
+  await store.open()
+  const problem = wrapper.get<HTMLInputElement>('input[value="problem"]')
+  const idea = wrapper.get<HTMLInputElement>('input[value="idea"]')
+  const hint = () =>
+    wrapper.findAll('[id]').find((node) => node.attributes('id') === idea.attributes('aria-describedby'))
+  const germanHint = 'Kürze die Schritte zum Nachstellen, bevor du zu „Idee“ wechselst.'
+  const englishHint = 'Shorten the steps to reproduce before switching to “Idea”.'
+  const atLimit = 'a'.repeat(FEEDBACK_LIMITS.steps - 2) + '🧪'
+  const oversized = atLimit + '!'
+
+  await steps().setValue(oversized)
+  expect(store.reason).toBe('over-limit')
+  idea.element.click()
+  await nextTick()
+
+  expect(store.fields.kind).toBe('problem')
+  expect(problem.element.checked).toBe(true)
+  expect(idea.element.checked).toBe(false)
+  expect(idea.element.disabled).toBe(true)
+  expect(wrapper.findAll('[disabled]').map((node) => node.element)).toEqual([idea.element])
+  expect(steps().isVisible()).toBe(true)
+  expect(steps().element.value).toBe(oversized)
+  expect(store.fields.steps).toBe(oversized)
+  expect(store.text.body).toContain(oversized)
+  expect(hint()?.isVisible()).toBe(true)
+  expect(hint()?.text()).toBe(germanHint)
+
+  setLanguage('en')
+  await nextTick()
+  expect(hint()?.isVisible()).toBe(true)
+  expect(hint()?.text()).toBe(englishHint)
+
+  await title.setValue('Leere Liste')
+  await description.setValue('Die Liste bleibt leer.')
+  expect(store.fields).toMatchObject({ title: 'Leere Liste', description: 'Die Liste bleibt leer.' })
+  api.answer(contract.clipboard.writeText, () => ({ ok: true }))
+  expect(await store.copy()).toBe(true)
+  expect(api.clipboard.writeText).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(oversized))
+
+  await steps().setValue(atLimit)
+  expect(idea.element.disabled).toBe(false)
+  expect(hint()).toBeUndefined()
+  expect(wrapper.text()).not.toContain(englishHint)
+  idea.element.click()
+  await flushPromises()
+
+  expect(idea.element.checked).toBe(true)
+  expect(store.fields.kind).toBe('idea')
+  expect(wrapper.find('textarea:not([required])').exists()).toBe(false)
+  expect(store.draft?.fields).toMatchObject({ kind: 'idea', steps: atLimit })
+  expect(store.text.body).not.toContain(atLimit)
+})
+
 it('zeigt Version und Betriebssystem neben ihren standardmäßig gewählten Optionen', async () => {
   const { wrapper, store, api } = mountEditor()
   await store.open()
