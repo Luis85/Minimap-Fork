@@ -24,9 +24,13 @@ Der Nutzer am 29.12.2026: „die idee ist, über den composer die grundlagen des
 
 **Vermutet:** Dieser Auftrag lässt sich für das Handy wiederverwenden und um die Antworten aus den Karten ergänzen.
 
+## Entscheidung
+
+Der Nutzer am 29.12.2026 (a): Der Chat übernimmt erst, wenn man auf „Im Chat weitermachen“ tippt, nicht von selbst.
+
 ## Abnahmekriterien
 
-- [ ] Nach der letzten Karte bietet das Eingabefeld „Im Chat weitermachen“ an. Erst dieser Tipp startet eine Session. (Annahme, Frage an den Nutzer offen)
+- [ ] Nach der letzten Karte bietet das Eingabefeld „Im Chat weitermachen“ an. Erst dieser Tipp startet eine Session.
   - Prüfung: critical · Komponententest, Test am Hauptprozess · Nutzer
 - [ ] Es öffnet sich eine richtige Session im neuen Projekt. Sie steht in der Chat-Übersicht und am Rechner wie jede andere.
   - Prüfung: critical · Test am Hauptprozess · Nutzer
@@ -42,3 +46,4 @@ Der Nutzer am 29.12.2026: „die idee ist, über den composer die grundlagen des
 ## Comments
 
 - 29.12.2026, Feedback: Angelegt. Von 338 getrennt, damit das Anlegen ohne Session und KI für sich fertig werden kann. Offen beim Nutzer: Startet der Chat erst auf Tipp oder nach der letzten Karte von selbst? Annahme bis dahin: auf Tipp, weil ab da Tokens anfallen.
+- 29.12.2026, Feedback: Entscheidung a eingetragen, die offene Frage ist damit beantwortet.
