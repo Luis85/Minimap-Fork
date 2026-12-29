@@ -62,6 +62,9 @@ it('lässt nur die sichtbare Nummer bestätigen, bevor ein ungesicherter Link ge
 it('erklärt nach dem Entwurfswechsel den verhinderten Abgang und verlangt die Bestätigung am Link', async () => {
   const { wrapper, click, api, button } = await withLink()
   await click(de.create)
+  const warning = wrapper.get('.feedback-notice [role="alert"]')
+  expect(warning.isVisible()).toBe(true)
+  expect(warning.text()).toBe(de.pendingLink)
   api.emit('app.leaveRequested', 42)
   await flushPromises()
   expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 42, allowed: false })

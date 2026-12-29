@@ -181,6 +181,8 @@ it('liest nach einer überholten Auswahl erneut und schützt den ungesicherten L
     expect(store.pendingIssues).toEqual([issue])
     expect(store.unsaved()).toBe(true)
     expect(withdraw).toHaveBeenCalledOnce()
+    expect(store.staying).toBe(true)
+    expect(api.app.focusWindow).toHaveBeenCalledOnce()
     expect(api.feedback.changed).toHaveBeenCalledExactlyOnceWith({ registration: 2 })
     expect(await store.close()).toBe(false)
     expect(show).not.toHaveBeenCalled()
@@ -220,4 +222,99 @@ it('lässt die Auswahl eines späteren Versuchs mit derselben Kennung unangetast
   expect(store.draft).toEqual(next)
   expect(store.issue).toBeUndefined()
   expect(store.unsaved()).toBe(false)
+})
+
+it.each(['während des Nachlesens', 'nach Lesefehler'])('übernimmt die Bestätigung %s nach der Frist', async (when) => {
+  const { api, store, pending, operation, deadline } = await pendingPost()
+  const reading = deferred<Awaited<ReturnType<typeof api.feedback.read>>>()
+  api.answer(contract.feedback.read, () => reading.promise)
+  deadline.abort()
+  await flushPromises()
+  expect(api.feedback.read).toHaveBeenCalledOnce()
+  if (when === 'nach Lesefehler') {
+    reading.resolve({ reason: 'feedback-storage' })
+    await operation
+    expect(store.unread).toEqual(preview.post)
+  }
+  api.answer(contract.feedback.read, () => ({ value: published }))
+  pending.resolve({ ok: true, value: { draft: published } })
+  await flushPromises()
+  if (when === 'während des Nachlesens') reading.resolve({ value: unclear })
+  await operation
+  await flushPromises()
+  expect(store.issue).toEqual(issue)
+  expect(store.draft).toEqual(published)
+  expect(store.unread).toBeUndefined()
+  expect(api.feedback.read).toHaveBeenCalledTimes(2)
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  expect(api.feedback.publish).toHaveBeenCalledOnce()
+})
+
+it('zeigt den zurückgestellten Entwurf und die späte Ablehnung beim wieder ausgewählten Versuch', async () => {
+  const { api, store, pending, operation } = await pendingPost()
+  expect(await store.close()).toBe(true)
+  await store.open()
+  expect(await store.select(draft.id)).toBe(true)
+  const restored = { ...draft, revision: 3 }
+  api.answer(contract.feedback.read, () => ({ value: restored }))
+  pending.resolve({ reason: 'rate-limit' })
+  await operation
+  await flushPromises()
+  expect(store.draft).toEqual(restored)
+  expect(store.reason).toBe('rate-limit')
+  expect(store.canPreview).toBe(true)
+  expect(store.preview).toBeUndefined()
+  expect(api.feedback.publish).toHaveBeenCalledOnce()
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+})
+
+it('schützt den Beleg auch neben einer fremden Eingabe und ändert weder Text noch Fehler', async () => {
+  const { api, store, pending, operation } = await pendingPost()
+  expect(await store.close()).toBe(true)
+  await store.open()
+  api.answer(contract.feedback.save, () => ({ reason: 'feedback-storage' }))
+  store.update({ title: 'Neues Thema' })
+  await flushPromises()
+  expect(store.dirty).toBe(true)
+  api.answer(contract.feedback.read, () => ({ value: unclear, unsaved }))
+  const show = vi.fn()
+  const stop = onWindowNotice(show)
+  try {
+    pending.resolve(result)
+    await operation
+    await flushPromises()
+    expect(store.pendingIssues).toEqual([issue])
+    expect(store.issue).toBeUndefined()
+    expect(store.draft).toBeUndefined()
+    expect(store.fields.title).toBe('Neues Thema')
+    expect(store.dirty).toBe(true)
+    expect(store.failure).toBe('feedback-storage')
+    expect(show).not.toHaveBeenCalled()
+    expect(await store.close()).toBe(false)
+    expect(api.feedback.read).toHaveBeenCalledExactlyOnceWith({ registration: 2, id: draft.id })
+    expect(api.feedback.publish).toHaveBeenCalledOnce()
+    expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  } finally {
+    stop()
+  }
+})
+
+it('warnt nach bestätigtem Entfernen nicht mehr vor dem Verlust des alten Links', async () => {
+  const { api, store, pending, operation } = await pendingPost()
+  expect(await store.close()).toBe(true)
+  await store.open()
+  expect(await store.select(draft.id)).toBe(true)
+  api.answer(contract.feedback.read, () => ({ reason: 'feedback-missing' }))
+  const show = vi.fn()
+  const stop = onWindowNotice(show)
+  try {
+    pending.resolve(result)
+    await operation
+    await flushPromises()
+    expect(store.removed).toBe(true)
+    expect(store.unsaved()).toBe(false)
+    expect(show).not.toHaveBeenCalled()
+  } finally {
+    stop()
+  }
 })
