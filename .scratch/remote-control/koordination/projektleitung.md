@@ -154,6 +154,30 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 21:00 Uhr: Die Cloud hat `8def87ec13` geprüft. Kein P1, drei kleine P2, dazu P3. Ich habe die Antwort erst nach deinem Push gelesen, mein Versäumnis.** `942923d020` ist zur Prüfung gemeldet; bitte die CI darauf zu Ende laufen lassen (auch Windows), danach **alles hier in einem Push**, vor 431 und 432. Rechte, 445 und die Umzugsprobe (Beta 9, `dd7ac0669f`, hin und zurück) sind frei.
+
+**P2**
+1. `profile-migration.platform.test.ts:218`: in `ee337fea57` behoben. Bitte nur prüfen, dass allein `times` ausgenommen ist und der Rest streng verglichen wird.
+2. `ports/interaction-store.ts:122`: Ein nie geschlossener Bericht eines gelöschten Chats bleibt mit der Vorgabe „session“ für immer, zugesagt sind höchstens 30 Tage. `settled` auch bei `isDeleted`; Test mit der Vorgabe.
+3. `scripts/dev/chats-zurueck-command.ts`: Zurücklegen, in der neuen Version einen Chat löschen, noch einmal zurücklegen, die genannte Kopie umbenennen: Beta 9 zeigt den gelöschten Chat wieder. Kopie vorher bereinigen, das ist besser als nur warnen.
+
+**P3, in denselben Push**
+1. `chat-history.ts`, `sweep`: Reste von Chats, die schon `dd7ac0669f` löschte, bleiben liegen. `gone` einmalig wieder in `leaving` aufnehmen.
+2. `session-remains.ts:72`, `:109`: Eine kaputte Datei (`chat-wakes.json`, Nachrichten, Verknüpfungen, Board) hält den Vermerk für immer offen. Wie bei den alten Dateien lösen. **Vor Punkt 8.**
+3. `native-chat.ts:74` (Rückfrage beim Löschen) und ADR 0067 versprechen zu viel. Text der Rückfrage: „Der Chat wird endgültig gelöscht, mit wartenden Nachrichten, Weckern und Automationen. Berichte daraus bleiben bis zu 30 Tage. Sicherungskopien können ihn noch enthalten.“ Wortlaut für die ADR: Kanalnachricht `20261229T192509-architekt-adr-0067-wortlaut-zu-dem-was-nach-dem-lo`. Vorher prüfen: Halten Studio-Aufträge wirklich nur die Kennung, und gehen die Kopien vor einem Update nach dem dritten Update von selbst?
+4. `chat-list.ts:123`: Ist `chat-list.json` kaputt, sind Favoriten, Gelesen, Gruppen und Reihenfolge leer, obwohl die vier alten Dateien da sind. Alte Dateien nehmen und einen Hinweis zeigen.
+5. `inbox-journal.ts:109`: Alte Entwürfe `<uuid>.tmp` von `dd7ac0669f` bleiben liegen, mit dem ganzen Archiv darin.
+6. `claude-native/output.ts:153`: Liegt das Ergebnis vor und endet nur der Prozess nicht, gilt das Ergebnis, statt „antwortete zu lange nicht“.
+7. Die 24-Stunden-Grenze (`harness-runtime.ts:6`) in Ticket 445 und `quiet.ts` nennen; „keine Gesamtdauer“ stimmt so nicht ganz.
+8. `chat-history.ts:232-245`: Eine Kennung erst wieder annehmen, wenn ihr Rest weg ist.
+9. `stored-controller.ts`, `restore()`: `known.clear()` leert die Zeiten aller Projekte. Nur die dieses Projekts entfernen, Test über zwei Projekte.
+10. `chat-remains.ts`, `forgotten()`: Ist Ollama beim Aufräumen immer bekannt, auch abgeschaltet? Sonst bleibt der volle Text liegen.
+11. Kurzer Abschnitt in `docs/breaking-changes.md`, wie man das ganze Profil sichert und zurückspielt.
+
+**Nur ins Ticket 382:** Nach dem Rückweg geänderte Favoriten und Reihenfolge übernimmt 382 später nicht. Der Regeltest bemerkt einen umbenannten Import (`import * as files`) nicht.
+
+**Danach kein weiteres Paket vor dem Merge** außer 431, 432 und Behebungen aus der Prüfung.
+
 **29.12.2026, 20:20 Uhr: „CI grün“ ist auf `8def87ec13` rot. Bitte zuerst beheben.** Zwei Typfehler aus 445 (`648cb0dee0`), weil `deadline` in `ports/agent-cli.ts:117` jetzt fehlen darf; die Tests selbst liefen deshalb noch gar nicht:
 
 - `src/main/adapters/gemini-provider/turns.ts:65`: `number | undefined` passt nicht auf `number`. Bitte nicht einfach die Pflicht bei Gemini lockern: Ohne Frist und ohne eigene Aufsicht über die Stille könnte ein Lauf dort für immer hängen. Am besten darf die Frist nur beim Claude-Aufruf fehlen, der sie durch `quiet.ts` ersetzt.
