@@ -321,3 +321,57 @@ it('lässt nach Widerruf beim Schließen der Shells alle weiteren Sandbox-Sessio
   expect(calls).toEqual([])
   expect(result).toHaveProperty('reason')
 })
+
+it('protokolliert jeden abgelehnten Stopp nur mit der Art der Arbeit, auch bei parallelen Fehlern', async () => {
+  const { running, state, keeping, log } = setup()
+  const place = absolutePath(join(temp, 'projekte'))
+  await mkdir(place)
+  Object.assign(state, { claude: [agent(box)], startedHere: true, direct: [sid('s2')] })
+  const unsafe = new Error(`${box}: privater Inhalt`)
+  running.terminals.closeShellsIn.mockRejectedValueOnce(unsafe)
+  running.nativeSessions.inFolders.end.mockRejectedValueOnce({ path: box })
+  running.terminals.closeTerminal.mockRejectedValueOnce(unsafe.message)
+  vi.spyOn(running.terminals, 'stopSession').mockRejectedValueOnce(unsafe)
+  expect(await keeping.move(box, place, { signal: never(), endOwn: true })).toEqual({ reason: 'busy' })
+  expect(log.error).toHaveBeenCalledTimes(4)
+  expect(log.error.mock.calls).toEqual(
+    expect.arrayContaining([
+      ['sandbox.stop', 'shells'],
+      ['sandbox.stop', 'native'],
+      ['sandbox.stop', 'direct'],
+      ['sandbox.stop', 'background']
+    ])
+  )
+})
+
+it('protokolliert einen regulär verneinten Stopp nicht als Ausnahme', async () => {
+  const { running, state, keeping, log } = setup()
+  const place = absolutePath(join(temp, 'projekte'))
+  await mkdir(place)
+  Object.assign(state, { claude: [agent(box)], startedHere: true })
+  running.terminals.closeShellsIn.mockResolvedValueOnce(false)
+  expect(await keeping.move(box, place, { signal: never(), endOwn: true })).toEqual({ reason: 'busy' })
+  expect(log.error).not.toHaveBeenCalled()
+})
+
+it('meldet Ablehnungen auch wenn ein paralleler Stopp nicht antwortet', async () => {
+  const { running, state, keeping, log } = setup()
+  const place = absolutePath(join(temp, 'projekte'))
+  await mkdir(place)
+  Object.assign(state, { claude: [agent(box)], startedHere: true })
+  running.nativeSessions.inFolders.end.mockReturnValueOnce(new Promise<boolean>(() => {}))
+  running.terminals.closeShellsIn.mockRejectedValueOnce(new Error(box))
+  vi.spyOn(running.terminals, 'stopSession').mockRejectedValueOnce(new Error(box))
+  const controller = new AbortController()
+  const moving = keeping.move(box, place, { signal: controller.signal, endOwn: true })
+  try {
+    await vi.waitFor(() => expect(log.error).toHaveBeenCalledTimes(2), { timeout: 3000 })
+    expect(log.error.mock.calls).toEqual([
+      ['sandbox.stop', 'shells'],
+      ['sandbox.stop', 'background']
+    ])
+  } finally {
+    controller.abort()
+    await moving
+  }
+})
