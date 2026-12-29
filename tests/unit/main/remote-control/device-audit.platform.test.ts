@@ -125,7 +125,7 @@ it('schreibt bei einer Terminaleingabe nur Kennungen und Ergebnis, auch nach Ent
   const action = { id: session, sequence: state.sequence, decision: 'key', key } as const
   expect(await chat.act(action, () => true)).toEqual({ value: true })
   await devices.setRights(id, { control: false })
-  expect(await chat.act(action, () => true)).toEqual({ reason: 'gone' })
+  expect(await chat.act(action, () => true)).toEqual({ reason: 'forbidden' })
   expect(write).toHaveBeenCalledOnce()
   expect(await lines()).toEqual([row(id, 'remote.input', terminalId), row(id, 'remote.input', terminalId, 'no-access')])
 })
