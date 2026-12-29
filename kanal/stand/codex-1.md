@@ -1,1 +1,1 @@
-(2026-12-29 01:19 UTC) Updates 86d57d8479 geliefert, Windows real und beide Paketläufe angefragt. Release-Workflow 04 auf dieser Spitze mit 913b613c91 in Prüfung. Keine Tags oder Entwürfe erzeugt.
+(2026-12-29 01:33 UTC) 913b613c91 geliefert. 09422a29c8 per Merge übernommen, Fehler mit Leerzeile vor dem Merge rot und danach grün. Ursache in Electron 45.7.0 direkt verifiziert (electron_main_delegate.cc Zeilen 183 bis 186). Vier P3 in Prüfung, CI 52425698468 offen.
