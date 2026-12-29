@@ -1,5 +1,9 @@
 # System Design Minimap
 
+**[Stand 05 · Vom Feedback zum nächsten Vorhaben](stand-05/README.md)** · [Ein Bild fürs Handy](stand-05/weg.png) · [Entscheidungen](stand-05/entscheidungen.md) · [PDF](stand-05/Stand-05.pdf)
+
+Stand 05 vereinfacht den Ablauf aus Stand 04. Die Recherche bleibt als Grundlage verlinkt.
+
 **[Stand 04 · Mobile Prüfung und Übernahme](stand-04/README.md)** · [Ein Bild fürs Handy](stand-04/weg.png) · [Nutzerprobleme und Quellen](stand-04/recherche.md) · [PDF](stand-04/Stand-04.pdf)
 
 **[Stand 03 · Die erste Idee ist schon ein Vorhaben](stand-03/README.md)** · [Am Handy ansehen](stand-03/weg.png) · [PDF](stand-03/Stand-03.pdf)
@@ -60,3 +64,4 @@ Das Produkttrio erkundet die nächste Idee, während die Umsetzung läuft. Jeder
 | [02](stand-02/README.md) | Erststart und manuelle Anlage des Vorhabens | Durch Stand 03 abgelöst |
 | [03](stand-03/README.md) | Sofortiges Vorhaben, lebender Entwurf und letzter Chat | Ist die Übersicht über den Titel auffindbar? |
 | [04](stand-04/README.md) | Fachliche Prüfung, technische Freigabe, Übernahme und Veröffentlichung | Was bewirkt die eigene Entscheidung? |
+| [05](stand-05/README.md) | Feedback im Chat, Vollbildvorschau, Freigabekarte und Feature-Chat | Wie entsteht aus dem Ergebnis die nächste Idee? |
