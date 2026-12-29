@@ -9,6 +9,7 @@ import type { AppRouter } from '@src/main/ipc/sender'
 import { createCapabilities, type Capabilities } from '@src/main/ipc/plugins/capabilities'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { app } from '@src/shared/contract/app'
+import { useLanguage } from '@src/shared/i18n/current'
 import { fakeConnection, fakePage } from '@tests/fakes/connection'
 import { EXTENSION_API_CALLS } from '@src/shared/extension-api/base-calls'
 import { readManifest } from '@src/shared/extension-api/manifest'
@@ -247,7 +248,10 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
       if (state === 'Beenden') isQuitting.mockReturnValue(true)
       made.host.restart(true)
       expect(page.send).toHaveBeenCalledExactlyOnceWith(app.notice.channel, {
-        message: 'Minimap wird gerade beendet. Brich das Beenden ab und versuche es dann erneut.',
+        message:
+          state === 'Beenden'
+            ? 'Minimap wird gerade beendet.'
+            : 'Minimap wird gerade beendet. Brich das Beenden ab und versuche es dann erneut.',
         calm: true
       })
       expect(quit).toHaveBeenCalledTimes(state === 'Neustart' ? 1 : 0)
@@ -256,6 +260,19 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
       else expect(relaunch).not.toHaveBeenCalled()
     }
   )
+
+  it('bietet nach beschlossenem Neustart auch auf Englisch keinen Abbruch an', ({ onTestFinished }) => {
+    const { made, page, isQuitting } = built()
+    useLanguage('en')
+    onTestFinished(() => useLanguage('de'))
+    made.host.restart(false)
+    isQuitting.mockReturnValue(true)
+    made.host.restart(true)
+    expect(page.send).toHaveBeenCalledExactlyOnceWith(app.notice.channel, {
+      message: 'Minimap is quitting.',
+      calm: true
+    })
+  })
 
   it('bricht die Rückfrage das Beenden ab, ist der Neustart nicht mehr vorgemerkt', async () => {
     const { made, relaunch, quit } = built()

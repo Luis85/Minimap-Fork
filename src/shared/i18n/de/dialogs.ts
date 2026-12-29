@@ -13,6 +13,7 @@ export const dialogs = {
     crashFolderFailed: 'Der Ordner der Absturzberichte ließ sich nicht öffnen.'
   },
   updates: {
+    restartPending: 'Ein Neustart wurde bereits angefordert. Versuche es später erneut.',
     preparing: 'Neustart wird vorbereitet …',
     restartFailed: 'Der Neustart konnte nicht angefordert werden.',
     waiting: 'Minimap prüft vor der Installation, ob noch Programme aus dem Installationsordner laufen.',
@@ -103,6 +104,12 @@ export const dialogs = {
     cancel: 'Abbrechen',
     stopFailed: (count: number) =>
       count === 1 ? '1 Session ließ sich nicht beenden.' : `${count} Sessions ließen sich nicht beenden.`,
+    cancelled: 'Beenden abgebrochen.',
+    alreadyStopped: (count: number) =>
+      count === 1 ? '1 Session ist schon beendet.' : `${count} Sessions sind schon beendet.`,
+    alreadyMoved: (count: number) =>
+      count === 1 ? '1 Sandbox wurde schon verschoben.' : `${count} Sandboxes wurden schon verschoben.`,
+    moveFailed: 'Eine Sandbox ließ sich nicht verschieben.',
     stopFailedItem: (title: string, reason: string) => `„${title}“: ${reason}`,
     staysOpen: 'Minimap bleibt offen.'
   },

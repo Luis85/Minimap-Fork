@@ -10,6 +10,8 @@
 
 ## Abnahmekriterien
 
+- [ ] Ein Merkmal an der Operation kennzeichnet Antworten mit geschützten Daten. Die Sonderbehandlung für `workflows.ask-assistant` in `checked-reply.ts` entfällt, die erneute Prüfung bleibt.
+
 - [ ] Für jede betroffene Operation mit Wirkung ist im Antwortvertrag festgelegt, wie der Aufrufer eine bestätigte Ausführung ohne Nutzdaten erkennt. Auch Kennungen, Fassungen und Zähler auf Schutzbedarf prüfen. Die Bestätigung ist über alle unterstützten Zugänge eindeutig.
 - [ ] Unmittelbar vor der Ausgabe prüft das Tor die erforderliche Stufe für denselben Aufrufer am bereits ermittelten Ziel erneut. Die Prüfung erzeugt keine neue Freigabeanfrage und wahrt die Regeln für Weiterrufe.
 - [ ] Bei Entzug oder Ablauf nach bestätigter Ausführung erhält der Aufrufer nur die vereinbarte Bestätigung. Geschützte Felder erscheinen auch nicht in Text, Details oder verschachtelten Antworten. Bei unverändertem Zugriff bleibt die vollständige Antwort erhalten.

@@ -58,7 +58,8 @@ function setup() {
       hasShellsIn: () => false,
       directTerminalsIn: () => state.direct,
       programsIn: async () => state.programs,
-      closeShellsIn: async () => true,
+      closeShellsIn: vi.fn(async () => true),
+      closeTerminal: vi.fn(async (_id: string) => undefined),
       // `stopRunning` geht über den einen Weg der Terminals.
       stopSession: async (id: string) => {
         calls.push(`stop ${id}`)
@@ -72,7 +73,7 @@ function setup() {
         isOpen: () => false,
         runningIn: () => state.native,
         closeIdle: async () => void calls.push('chats zu'),
-        end: async () => true,
+        end: vi.fn(async () => true),
         moveDrafts: async (_inside: unknown, moved: (folder: string) => string | undefined) => {
           calls.push(`umzug ${moved(box)}`)
           return { value: true }
@@ -140,7 +141,7 @@ function setup() {
       changesOf: async () => changed(0)
     }
   )
-  return { state, calls, log, data, recents, keeping, workOf, closeIdle, ...deletion }
+  return { running, state, calls, log, data, recents, keeping, workOf, closeIdle, ...deletion }
 }
 type State = ReturnType<typeof setup>['state']
 
@@ -300,4 +301,23 @@ it('zählt fürs Beenden gelistete, direkte und native Sessions einmal und Shell
   expect(await target.workOf(box, never())).toEqual({ sessions: 3, terminals: 2 })
   await target.closeIdle(box)
   expect(target.calls).toEqual(['chats zu'])
+})
+
+it('lässt nach Widerruf beim Schließen der Shells alle weiteren Sandbox-Sessions laufen', async () => {
+  const { running, state, keeping, calls } = setup()
+  const place = absolutePath(join(temp, 'projekte'))
+  await mkdir(place)
+  Object.assign(state, { claude: [agent(box)], startedHere: true, direct: [sid('s2')] })
+  let current = true
+  running.terminals.closeShellsIn.mockImplementationOnce(async () => {
+    current = false
+    return true
+  })
+  const ending = { signal: never(), endOwn: true, valid: () => current }
+  const result = await keeping.move(box, place, ending)
+  expect(running.terminals.closeShellsIn).toHaveBeenCalledOnce()
+  expect(running.nativeSessions.inFolders.end).not.toHaveBeenCalled()
+  expect(running.terminals.closeTerminal).not.toHaveBeenCalled()
+  expect(calls).toEqual([])
+  expect(result).toHaveProperty('reason')
 })
