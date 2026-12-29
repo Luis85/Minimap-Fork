@@ -45,3 +45,4 @@ Der Nutzer am 28.12.2026 zur ersten Reihe: „Schalter um aktuelle View zu teile
 - 28.12.2026, Projektleitung: Angenommen, nach dem Umbau; gemeinsame Planung mit 268, zuerst Clickdummy.
 - 28.12.2026, Feedback: Der Nutzer: „kein clickdummy, mach die änderungen vor release“. Gilt mit 351 zusammen.
 - 28.12.2026, Projektleitung: Freigegeben, ohne Clickdummy, vor dem Release 0.1.0. Eigener Pull Request nach #372; Reihenfolge 356 mit 351, 353, 352.
+- 29.12.2026, Feedback: FB-156 baut darauf auf (443, 444): Kommt man von einer anderen Seite in den Chat, soll deren Ansicht mitgehen. Das Kriterium „Ist die Ansicht der Chat selbst …“ bleibt richtig, 443 ergänzt für diesen Fall die Herkunft.
