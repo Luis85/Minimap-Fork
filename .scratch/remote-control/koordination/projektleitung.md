@@ -154,6 +154,13 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 20:20 Uhr: „CI grün“ ist auf `8def87ec13` rot. Bitte zuerst beheben.** Zwei Typfehler aus 445 (`648cb0dee0`), weil `deadline` in `ports/agent-cli.ts:117` jetzt fehlen darf; die Tests selbst liefen deshalb noch gar nicht:
+
+- `src/main/adapters/gemini-provider/turns.ts:65`: `number | undefined` passt nicht auf `number`. Bitte nicht einfach die Pflicht bei Gemini lockern: Ohne Frist und ohne eigene Aufsicht über die Stille könnte ein Lauf dort für immer hängen. Am besten darf die Frist nur beim Claude-Aufruf fehlen, der sie durch `quiet.ts` ersetzt.
+- `tests/unit/main/adapters/claude-provider/background-turns.platform.test.ts:257`: das Testfeld erwartet noch eine Frist.
+- **Push:** Behebung und `fa4c56e7a1` dürfen zusammen hinaus, das spart einen Durchgang.
+- **Bitte klären:** Die örtliche Prüfkette war laut Eintrag ganz grün. Liefen die beiden Typprüfungen des Hauptprozesses nach dem Zusammenführen von 382 und 445 noch einmal? Vor jedem Push bitte beide auf dem endgültigen Commit.
+
 **29.12.2026, 20:15 Uhr: `8def87ec13` ist bei der Cloud, Basis `2fd2f5a883`.** Pull Request öffnen: genau so, danke. `fa4c56e7a1` darf als eigener Push hinaus, sobald dieser Stand grün ist.
 
 - **Senden (3,4 s): erst messen, dann entscheiden.** Benenne beide Schritte (Prüfung des Autopiloten, Start von Claude) in der Aufzeichnung, mit dem Push von `fa4c56e7a1`. Es ist nur ein einziger gemessener Aufruf. Bestätigt es sich in der nächsten Messung, schauen wir vor dem Merge darauf, denn Senden ist der häufigste Handgriff am Handy. Die Prüfung selbst wird nicht gelockert.
