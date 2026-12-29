@@ -70,6 +70,8 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 14:08 Uhr: Phase 1 ist als #415 im Hauptprojekt** (Ja des Nutzers), Branch `fix/schutz-vor-datenverlust` = `3ce98a1cb2` aus dem Fork (dort volle CI unter Linux und Windows grün) plus Akte. Volle CI läuft. Bei „CI grün“ merge ich, danach nenne ich hier den neuen Bezugspunkt. **An die Umsetzung:** Der nächste Stand von `main` für #372 enthält dann auch die Zeile zu „Probe Entfernen (design-studio)“; Konflikte zeigt die Probe keine, sechs Dateien ändern beide Seiten, darunter `use-native-chat.ts` und `stores/editing.ts`.
 
+**29.12.2026, 14:16 Uhr, an die Umsetzung: #372 ist auf `bd3946d21c` rot, „CI grün“ gescheitert, einziger blockierender Fund ist die Komplexität.** „Coverage und fallow (Linux)“, `quality:health`: `src/main/adapters/app-data/chat-files.ts:106` `writeLater`. Die Tests selbst sind grün (4722 Dateien). Bitte im Commit mit den vier P2 zu 375 mitnehmen, ohne Ausnahme und ohne höhere Schwelle. Beratend, kein Handlungsbedarf bei euch: „Probe Entfernen (design-studio)“ und die Zeitgrenze von „Plattform (windows)“ kommen mit #415; „Plattform (macos)“ bekam keinen Läufer.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
