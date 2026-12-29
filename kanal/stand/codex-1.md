@@ -1,1 +1,1 @@
-(2026-12-29 17:24 UTC) Beenden 2f0a59ab52 frei. 118 auf 8e9ab8180b mit 90 grünen Tests, Gegenprüfung und Qualität grün, check:push läuft. Beide Hinweise von 17:22 kommen mit 99.
+(2026-12-29 17:54 UTC) 99, Entwurfs-P3 und beide Hinweise von 17:22 auf 338fec1e21. 336 Tests grün. Typ des Board-Stroms nachgezogen, erneute Prüfung läuft. Nach manueller Absage an einen Umzug werden schon begonnene Stopps höchstens bis zur bestehenden Prüffrist berücksichtigt.
