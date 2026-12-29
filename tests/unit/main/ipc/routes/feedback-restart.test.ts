@@ -27,7 +27,13 @@ async function damaged({ raw, reason } = corrupt) {
   async function backup(input = dialog) {
     const offer = valueOf(await call(api.prepareRestart, input, page))
     if (offer.kind !== 'backup') throw new Error(offer.kind)
-    expect(offer).toEqual({ kind: 'backup', reason, token: expect.any(String), path: expect.any(String) })
+    expect(offer).toEqual({
+      kind: 'backup',
+      reason,
+      token: expect.any(String),
+      path: expect.any(String),
+      source: profile.path
+    })
     return offer
   }
   return { ...box, dialog, open, backup }
@@ -124,6 +130,8 @@ it('lehnt zusätzliche Pfade und gemischte Angebote im strengen Vertrag ab', asy
   expect(answer).not.toHaveBeenCalled()
   const { output } = feedbackPrepareRestart
   expect(v.is(output, { kind: 'move', path: profile.path, token })).toBe(false)
-  expect(v.is(output, { kind: 'backup', path: profile.path, reason: corrupt.reason })).toBe(false)
-  expect(v.is(output, { kind: 'backup', path: profile.path, reason: newer.reason, token, raw: newer.raw })).toBe(false)
+  const data = { kind: 'backup', path: 'Sicherung', reason: corrupt.reason }
+  expect(v.is(output, { ...data, token })).toBe(false)
+  expect(v.is(output, { ...data, source: profile.path })).toBe(false)
+  expect(v.is(output, { ...data, source: profile.path, reason: newer.reason, token, raw: newer.raw })).toBe(false)
 })
