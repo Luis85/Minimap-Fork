@@ -1,0 +1,13 @@
+diff --git a/tests/unit/main/app/profile-migration.platform.test.ts b/tests/unit/main/app/profile-migration.platform.test.ts
+index 5bc927694c..f5013240cf 100644
+--- a/tests/unit/main/app/profile-migration.platform.test.ts
++++ b/tests/unit/main/app/profile-migration.platform.test.ts
+@@ -267,7 +267,7 @@ function oldChats() {
+   return { rows: new Map([...rows].map(([id, row]) => [id, JSON.stringify(row)])), tail: tail.length }
+ }
+ 
+-it.each(FORMS.filter(({ name }) => name !== 'main-efcb'))(
++it.each(FORMS)(
+   'nimmt einen gelöschten Chat auch aus dem alten Bestand von $name und lässt dort jeden anderen, wie er war',
+   async (form) => {
+     layOut(form.name, run.folder)

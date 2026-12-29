@@ -1,0 +1,17 @@
+diff --git a/src/main/adapters/app-data/old-chats.ts b/src/main/adapters/app-data/old-chats.ts
+index 4ff35d4250..209fcd40e4 100644
+--- a/src/main/adapters/app-data/old-chats.ts
++++ b/src/main/adapters/app-data/old-chats.ts
+@@ -65,9 +65,10 @@ export function dropOldChats({ files, ids, retryBusy }: OldChatsJob): boolean {
+     if (end.corrupt) return false
+     const { version: _version, ...tail } = (end.value ?? {}) as Record<string, unknown>
+     if (!holdsAny(whole.value, tail, ids)) return true
+-    const next = withoutChats(whole.value, Object.keys(tail).length ? tail : undefined, ids)
++    const { version: wholeVersion, ...content } = whole.value as Record<string, unknown>
++    const next = withoutChats(content, Object.keys(tail).length ? tail : undefined, ids)
+     if (!next) return false
+-    writeJsonFile(files.whole, next.whole, options)
++    writeJsonFile(files.whole, { version: wholeVersion, ...next.whole }, options)
+     writeJsonFile(files.tail, { version: 1, ...next.tail }, options)
+     return true
+   } catch {
