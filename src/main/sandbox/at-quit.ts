@@ -212,12 +212,13 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     effects?: QuitEffects
   ): Promise<boolean> {
     const { signal } = ending
-    if (signal.aborted || !valid()) return false
+    const current = () => !signal.aborted && valid()
+    if (!current()) return false
     const [first] = kept
     if (!first) return true
     stopping = new AbortController()
     const closed = await parts.closeWindows((folder) => kept.some(({ entry }) => entry.inside(folder)), transition)
-    if (signal.aborted || !valid()) {
+    if (!current()) {
       if (!closed) effects?.sandbox('failed')
       return false
     }
@@ -225,13 +226,20 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
       ? moveAll(valid, effects)
       : Promise.resolve({ name: first.entry.row.name, reason: 'running' as const })
     moving = work
-    const problem = await work
+    return finishMove(await work, current, effects)
+  }
+
+  async function finishMove(
+    problem: Awaited<ReturnType<typeof moveAll>>,
+    current: () => boolean,
+    effects?: QuitEffects
+  ): Promise<boolean> {
     if (typeof problem === 'object' && problem.reason !== 'aborted') {
       effects?.sandbox('failed')
-      if (!signal.aborted && valid()) await parts.refused(problem.name, problem.reason)
+      if (current()) await parts.refused(problem.name, problem.reason)
       return false
     }
-    if (signal.aborted || !valid()) return false
+    if (!current()) return false
     // Nur „Abbrechen“ beim Verschieben bleibt hier übrig. Ein Umzug kann bereits fertig sein.
     if (problem) effects?.notify()
     return !problem
