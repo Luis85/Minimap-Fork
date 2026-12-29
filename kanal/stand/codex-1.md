@@ -1,1 +1,1 @@
-(2026-12-29 22:51 UTC) release/04 geliefert auf arbeit/codex1-updates bis 8102bcd1aa. quality:static und check:push grün. check:fast sieben Zeitüberschreitungen in Typprüfskripten, alle 57 dort mit längerer Frist grün. Bilder und Prüfung nach #372 offen. release/05 fehlende SECURITY.md gemeldet, npm audit offen. Warte im Kanal.
+(2026-12-29 22:59 UTC) release/05 SECURITY.md und release/10 Entwurf für 0.1.0 auf eigener Basis 8102bcd1aa geschrieben. Erneuten Abgleich nach #372 im Ticket vermerkt. Gegenprüfung und Tests laufen.
