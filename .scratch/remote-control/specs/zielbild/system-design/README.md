@@ -1,5 +1,9 @@
 # System Design Minimap
 
+**[Stand 03 · Die erste Idee ist schon ein Vorhaben](stand-03/README.md)** · [Am Handy ansehen](stand-03/weg.png) · [PDF](stand-03/Stand-03.pdf)
+
+Stand 03 beschreibt den aktuellen Einstieg. Die folgenden Stände dokumentieren den Weg dahin.
+
 **[Stand 02 · Vom Öffnen der App zum ersten Vorhaben](stand-02/README.md)** · [Neun Bilder](stand-02/uebersicht.png) · [PDF](stand-02/Stand-02.pdf)
 
 **Stand 01 · Idee → Vorhaben → Ergebnis**
@@ -50,7 +54,6 @@ Das Produkttrio erkundet die nächste Idee, während die Umsetzung läuft. Jeder
 
 | Stand | Gegenstand | Review |
 | --- | --- | --- |
-| 01 | Drei Phasen, Einstieg, Vorhaben, Work und Features, Produkttrio | Offen |
-
-Weitere Stände als eigene Commits im selben Draft ergänzen. Für jeden Stand die Änderungen und die konkrete Reviewfrage in dieser Tabelle festhalten.
-| [02](stand-02/README.md) | Erststart, Einrichtung, erstes Gespräch und erstes Vorhaben | Wann soll aus der Idee ein Vorhaben werden? |
+| 01 | Drei Phasen, Einstieg, Vorhaben, Work und Features, Produkttrio | Idee → Vorhaben → Ergebnis |
+| [02](stand-02/README.md) | Erststart und manuelle Anlage des Vorhabens | Durch Stand 03 abgelöst |
+| [03](stand-03/README.md) | Sofortiges Vorhaben, lebender Entwurf und letzter Chat | Ist die Übersicht über den Titel auffindbar? |
