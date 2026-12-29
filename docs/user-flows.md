@@ -1,8 +1,8 @@
 # User Flows
 
-Stand: 4. Dezember 2026 (nach den Plänen für Windows, Mehrsprachigkeit und Feinschliff). Die Texte stehen so, wie die deutsche Oberfläche sie zeigt; die englische hat dieselben Abläufe. Die Begriffe *Umgebung*, *Session*, *Status*, *Ort*, *Übernehmen*, *Fortsetzen* und *Beenden* stehen im [Glossar](../GLOSSARY.md).
+Die Abläufe verwenden die deutschen Bezeichnungen. Die Beispiele für Terminal-Sessions beziehen sich auf Claude Code. Die Begriffe *Umgebung*, *Session*, *Status*, *Ort*, *Übernehmen*, *Fortsetzen* und *Beenden* stehen im [Glossar](../GLOSSARY.md).
 
-Die Tastenkürzel sind für macOS angegeben. Unter Windows gilt Ctrl statt Cmd; Abweichungen stehen in der [Tabelle der Kürzel](#tastenkürzel).
+Die Pakete für 0.1.0 richten sich an Windows x64 und Linux x64. Die Kürzel im Text sind für macOS angegeben. Unter Windows und Linux gilt in der Regel Ctrl statt Cmd. Abweichungen stehen in der [Tabelle der Kürzel](#tastenkürzel).
 
 ## Sitemap
 
@@ -14,8 +14,8 @@ flowchart TD
     warning -. "Klick" .-> hint["Dialog: Claude Code ist nicht bereit"]
     hint -- "Erneut prüfen" --> check
 
-    start -- "Karte, Ordner öffnen oder Ordner wechseln" --> env
-    env -. "Logo in der Kopfzeile oder Datei › Startseite" .-> start
+    start -- "Karte oder Ordner öffnen" --> env
+    env -. "Ordnermenü › Startseite oder Datei › Startseite" .-> start
 
     subgraph env ["Umgebungsfenster"]
         direction TB
@@ -57,7 +57,7 @@ flowchart TD
     env -. "Cmd+Q bei laufenden Sessions" .-> quit["Rückfrage beim Beenden der App"]
 ```
 
-Durchgezogene Pfeile wechseln die Ansicht. Gestrichelte Pfeile öffnen einen Dialog oder ein anderes Fenster. Aus jeder Ansicht im Hauptbereich führt **← Raster** zurück ins Raster.
+Durchgezogene Pfeile wechseln die Ansicht. Gestrichelte Pfeile öffnen einen Dialog oder ein anderes Fenster. Mit **Gehe zu › Zurück zu den Sessions** kommst du zum Raster.
 
 ## Übersicht der Ansichten
 
@@ -65,16 +65,16 @@ Durchgezogene Pfeile wechseln die Ansicht. Gestrichelte Pfeile öffnen einen Dia
 | --- | --- | --- |
 | Statusbereich unten rechts | Solange nach dem Start noch etwas geprüft oder geladen wird | Verschwindet von selbst |
 | Dialog „Claude Code ist nicht bereit“ | Warnung **Claude Code nicht verfügbar** unten rechts, oder eine Session starten oder fortsetzen, solange Claude Code fehlt | **Erneut prüfen** (bei Erfolg), **Schließen**, Esc |
-| Startseite | App-Start, Logo in der Kopfzeile (Tooltip „Startseite“), **Datei › Startseite**, Klick aufs Dock ohne offenes Fenster | Eine Umgebung öffnen |
-| Umgebungsfenster | Karte auf der Startseite, **Ordner öffnen**, **Ordner wechseln** | Fenster schließen oder Ordner wechseln |
-| Raster | Standard im Umgebungsfenster, **← Raster** | Etwas anderes öffnen |
-| Vollbild-Terminal | Kachel mit Ort *App* oder *Hintergrund*, nach dem Aufbau | **Raster**, Cmd+Shift+R. Esc geht hier ans Terminal, nicht an die App |
-| Leseansicht | Kachel mit Ort *Terminal* oder *nirgends*, Titel in **Beendet** | **← Raster** oder Esc |
-| Aufbau einer Session | Schnellstart, **Starten** im Dialog, eine Session öffnen | Wird zum Terminal, sobald das Bild steht. Sonst **Raster** |
-| Liste „Beendet“ | **Beendet (n)** im Raster | **← Raster** |
-| Liste „Archiv“ | **Archiv (n)** im Raster | **← Raster** |
-| Datei-Vorschau | Datei im Explorer, Treffer der Suche | **← Raster**, Esc, ✕ in einer Hälfte |
-| Geteilte Ansicht | Datei oder Kachel an den Rand ziehen | ✕ an einer Hälfte, **← Raster** |
+| Startseite | App-Start, Ordnermenü › Startseite, **Datei › Startseite**, Klick aufs Dock ohne offenes Fenster | Eine Umgebung öffnen |
+| Umgebungsfenster | Karte auf der Startseite, **Ordner öffnen**, Ordnermenü | Fenster schließen oder Ordner wechseln |
+| Raster | Standard im Umgebungsfenster, **Sessions** | Etwas anderes öffnen |
+| Vollbild-Terminal | Kachel mit Ort *App* oder *Hintergrund*, nach dem Aufbau | **Zurück zu den Sessions**, Cmd+Shift+R. Esc geht hier ans Terminal, nicht an die App |
+| Leseansicht | Kachel mit Ort *Terminal* oder *nirgends*, Titel in **Beendet** | **Sessions** oder Esc |
+| Aufbau einer Session | Schnellstart, **Starten** im Dialog, eine Session öffnen | Wird zum Terminal, sobald das Bild steht. Sonst **Zurück zu den Sessions** |
+| Liste „Beendet“ | **Beendet (n)** im Raster | **Sessions** |
+| Liste „Archiv“ | **Archiv (n)** im Raster | **Sessions** |
+| Datei-Vorschau | Datei im Explorer, Treffer der Suche | **Sessions**, Esc, ✕ in einer Hälfte |
+| Geteilte Ansicht | Datei oder Kachel an den Rand ziehen | ✕ an einer Hälfte, **Sessions** |
 | Tab | Leiste über dem Hauptbereich: loser Tab beim Öffnen, „+“, Cmd+T, Cmd+Klick oder **In neuem Tab öffnen** (Abschnitt 20a) | ✕, Mittelklick, Cmd+W, anderer Tab |
 | Dialog „Neue Session“ | **Mit Optionen**, Alt-Klick auf **Neue Session**, Cmd+Shift+N | **Abbrechen**, Esc, **Starten** |
 | Dialog „Session umbenennen“ | ✎ oder Rechtsklick › **Umbenennen** | **Abbrechen**, Esc, **Umbenennen** |
@@ -89,12 +89,12 @@ Durchgezogene Pfeile wechseln die Ansicht. Gestrichelte Pfeile öffnen einen Dia
    - ob `claude agents --json` eine Liste liefert,
    - ob `claude attach` unterstützt wird.
 3. Schlägt ein Schritt fehl, steht unten rechts die Warnung **Claude Code nicht verfügbar**. Ein Klick öffnet den Dialog „Claude Code ist nicht bereit“ mit dem Problem und dem passenden Befehl zum Installieren oder Aktualisieren (`claude update`), mit **Kopieren** und **Hilfe zur Installation**. **Erneut prüfen** wiederholt die Prüfung; gelingt sie, verschwinden Dialog und Warnung in allen Fenstern.
-4. Solange die Prüfung läuft oder gescheitert ist, ist jeder Einstieg in eine neue Session aus (Karte, Menü und Kürzel, Dialog, Vorlagen, Session-Baum, Explorer, Board, die Haken „Session starten“), ebenso **Fortsetzen**. Der Tooltip sagt warum, die Karte **Neue Session** sagt es als Wort. Alles andere geht weiter.
+4. Eine Claude-Code-Session im Hintergrundterminal kannst du erst nach erfolgreicher Prüfung starten. Über **Mit Optionen** erreichst du weiterhin die **Session-Art** und kannst einen verfügbaren Anbieter wählen.
 5. Ist die Prüfung einmal gelungen, gilt sie bis zum Beenden der App.
 
 ## 2. Startseite und Umgebung öffnen
 
-1. Die Startseite zeigt einen Satz zur App, **Ordner öffnen** und darunter **Zuletzt geöffnet**, die neueste Umgebung zuerst. Braucht dich in einem Ordner eine Session, ist seine Karte gelb hervorgehoben und neben der Überschrift steht „1 Ordner braucht dich“ bzw. „N Ordner brauchen dich“. Ohne Einträge sagt ein leerer Kasten, was hier erscheinen wird und wie (Knopf oder Kürzel). Hinweise, Fehler und „Rückgängig“ stehen über der Liste.
+1. Die Startseite zeigt **Sandbox-Projekt**, **Ordner öffnen** und darunter **Zuletzt geöffnet**. Verwaiste Sandbox-Projekte stehen vor den zuletzt geöffneten Ordnern. Braucht dich in einem Ordner eine Session, ist seine Karte gelb hervorgehoben und neben der Überschrift steht „1 Ordner braucht dich“ bzw. „N Ordner brauchen dich“. Ohne Einträge sagt ein leerer Kasten, was hier erscheinen wird und wie (Knopf oder Kürzel). Hinweise, Fehler und „Rückgängig“ stehen über der Liste.
    Mit Pfeil hoch/runter, Pos1 und Ende gehst du durch die Karten; Entf (unter macOS ⌫) entfernt die fokussierte Karte aus der Liste, mit „Rückgängig“.
 2. Jede Karte zeigt Name, Pfad, Zahl der Sessions, einen zusammengefassten Status und wann du die Umgebung zuletzt geöffnet hast. Zahl und Status aktualisieren sich live.
 3. Ein Klick auf eine Karte oder die Wahl eines Ordners über **Ordner öffnen** öffnet die Umgebung in einem eigenen Fenster. Die Startseite schließt sich danach.
@@ -105,20 +105,16 @@ Durchgezogene Pfeile wechseln die Ansicht. Gestrichelte Pfeile öffnen einen Dia
 
 ## 3. Ordner wechseln
 
-1. **Ordner wechseln** steht unten im Explorer.
-2. Nach der Wahl eines Ordners öffnet sich dessen Fenster, und das bisherige schließt sich. Ist der Zielordner schon offen, kommt sein Fenster nach vorn.
-3. Bei Abbruch oder Fehler bleibt das Fenster, wie es ist. Derselbe Ordner noch einmal ändert nichts.
-4. Sessions des geschlossenen Fensters laufen im Hintergrund weiter.
+1. Über **Datei › Ordner öffnen …** wählst du einen anderen Ordner. Sobald sein Fenster offen ist, schließt sich das bisherige Fenster. Bei Abbruch oder Fehler bleibt es offen.
+2. Willst du beide Fenster offen halten, klicke in der Titelzeile auf den Ordnernamen. Wähle einen der zuletzt geöffneten Ordner oder **Ordner öffnen …**.
+3. Ist der Zielordner bereits offen, kommt sein Fenster nach vorn.
 
 ## 4. Fenster schließen und App beenden
 
-- **Fenster schließen** (**Datei → Fenster schließen**, das ✕ des Fensters; Cmd+W nur auf der Startseite und am letzten Tab, sonst schließt es den Tab, siehe „Tastenkürzel“): ohne Rückfrage, außer eine Datei hat ungespeicherte Änderungen (Ablauf 18a). Sessions laufen im Hintergrund weiter. Unter macOS bleibt die App im Dock; ein Klick aufs Dock zeigt wieder die Startseite. Unter Windows beendet das letzte Fenster die App.
-- **Minimap beenden** (Cmd+Q): Hat in einem Fenster eine Datei ungespeicherte Änderungen, fragt die App zuerst danach (Ablauf 18a); „Abbrechen“ lässt die App offen. Haben offene Umgebungen Sessions mit Status *läuft*, fragt die App „Minimap beenden? N Sessions arbeiten noch.“
-  - **Im Hintergrund weiterlaufen lassen** (Standard): Die App endet, die Sessions laufen weiter.
-  - **N laufende beenden**: Die App beendet genau diese Sessions und dann sich selbst. Solange steht „N Sessions werden beendet …“ im Fenstertitel. Scheitert eine, nennt die App sie, sagt „Minimap bleibt offen.“ und bleibt offen.
-  - **Abbrechen** oder Esc: Die App bleibt offen.
-
-Ohne Session mit Status *läuft* endet die App ohne Rückfrage. Sessions mit anderem Status laufen im Hintergrund weiter.
+- **Fenster schließen** über ✕ oder **Datei › Fenster schließen** richtet sich nach **Einstellungen › Allgemein › Fenster schließen**. Mit **In den Tray** und einem verfügbaren Symbol im Statusbereich wird das Fenster nur ausgeblendet. Der Ordner bleibt offen und die Arbeit läuft weiter. Cmd+W schließt den vorderen Tab, auf der Startseite und am letzten Tab das Fenster.
+- Beim tatsächlichen Schließen fragt Minimap nach ungespeicherten Dateien (Ablauf 18a) und laufenden Programmen in Shells. Laufende Agenten-Aufträge werden nach Rückfrage unterbrochen, wenn du das letzte Fenster für den Ordner schließt. Unter Windows und Linux beendet das letzte geschlossene Fenster normalerweise die App.
+- **Minimap beenden** fragt auch nach Arbeit im Hintergrund und nach offenen Sandbox-Projekten. Du kannst laufende Terminal-Sessions im Hintergrund lassen oder beenden. Native Agenten-Aufträge werden beim Beenden unterbrochen. Der gespeicherte Verlauf bleibt erhalten.
+- **Abbrechen** lässt Minimap offen. Brichst du den Umzug ab, bleiben verschobene Ordner am neuen Ort. Bereits gestoppte Sessions starten nicht von selbst neu.
 
 ## 5. Raster
 
@@ -138,7 +134,7 @@ Ohne Session mit Status *läuft* endet die App ohne Rückfrage. Sessions mit and
 1. Klick, Enter oder Leertaste auf eine Kachel. Ist der Ort noch unbekannt, lässt sie sich nicht öffnen.
 2. Ort *App* oder *Hintergrund*: Die Session öffnet sich im Vollbild. Ist ihr Terminal noch nicht angehängt, zeigt der Rahmen erst die letzten beiden Schritte des Aufbaus (siehe 8), dann das Terminal. Darin läuft das normale `claude`. Ist die Session in einem anderen Fenster offen, kommt jenes Fenster nach vorn.
 3. Ort *Terminal* oder *nirgends*: Die Leseansicht öffnet sich.
-4. Über der Session stehen **Raster** und der Session-Wechsel. Bei ausreichend Platz führen bis zu zwei benannte Schnellwechsel direkt zu anderen Sessions. Wartende Sessions stehen zuerst. **Sessions** zeigt, wie viele andere Sessions gerade deine Aufmerksamkeit brauchen. Im Menü sind die Sessions nach Status gruppiert und bei wartenden Sessions steht die letzte Nachricht. Der Wechsel bleibt auch in der Leseansicht und Datei-Vorschau verfügbar.
+4. Über **Gehe zu › Zurück zu den Sessions** erreichst du das Raster. Über der Session findest du den Session-Wechsel. Bei ausreichend Platz führen bis zu zwei benannte Schnellwechsel direkt zu anderen Sessions. Wartende Sessions stehen zuerst. **Sessions** zeigt, wie viele andere Sessions gerade deine Aufmerksamkeit brauchen. Im Menü sind die Sessions nach Status gruppiert und bei wartenden Sessions steht die letzte Nachricht. Der Wechsel bleibt auch in der Leseansicht und Datei-Vorschau verfügbar.
 5. Die Kopfzeile der Session zeigt in einer Zeile Titel, Status als Wort und die verfügbaren Aktionen. Unter dem Terminal steht die Fußzeile mit Anbieter, Worktree mit Zustand, Modell, Herkunft, Subagents und dem verknüpften Ticket, getrennt durch „│“; eine fehlende Angabe fehlt ganz. Das Terminal dazwischen behält seine eigene Darstellung.
 6. Scheitert das Anhängen vor dem ersten Bild, steht die Meldung am Schritt, mit **Erneut versuchen**. Später steht sie im Terminal: „Öffnen nicht möglich: …“ oder „„claude attach“ wurde beendet (Code n).“
 7. Bricht die Verbindung ab (unter Windows, wenn der PTY-Helfer endet), steht im Terminal „Die Terminalverbindung ist abgebrochen.“ Die App verbindet jedes Terminal einmal von selbst neu und sagt einmal je Fenster: „Die Verbindung zu den Terminals war kurz weg. Minimap verbindet sie neu, die Sessions liefen weiter.“ Klappt das nicht, bietet das Vollbild **Neu verbinden**.
@@ -155,8 +151,8 @@ Ohne Session mit Status *läuft* endet die App ohne Rückfrage. Sessions mit and
 Im nativen Chat führen [Direktnachrichten, Subsessions und Councils](session-kommunikation.md) zu weiteren Sessions.
 
 **Schnellstart**
-1. Klick auf **Neue Session** oder Cmd+N. Der Schnellstart nimmt die Wahl, die du zuletzt im Dialog getroffen hast, bei mehreren Konten immer das Standardkonto des Ordners.
-2. Sofort steht das Vollbild mit Kopfzeile: Status „startet“, Name „Neue Session“ oder der Name aus dem Dialog. Im Raster steht die Kachel der neuen Session schon an ihrem Platz, mit dem laufenden Schritt als einer Zeile.
+1. **Neue Session** oder Cmd+N richtet sich nach dem gewählten Standard. Ist **Letzte Auswahl pro Ordner merken** aktiv, hat die gemerkte Auswahl Vorrang. Ein nativer Schnellstart öffnet rechts einen Chat. Erst mit dem Senden gibst du einen Auftrag. Je nach Auswahl öffnet sich der Dialog mit den Optionen. Die folgenden Schritte zeigen den Start mit **Claude Code · Terminal**.
+2. In einem offenen Workspace kann die Session neben dem aktiven Feld starten. Im Vollbild zeigt die Kopfzeile den Status „startet“ und den Namen „Neue Session“ oder den Namen aus dem Dialog. Im Raster steht die Kachel der neuen Session schon an ihrem Platz, mit dem laufenden Schritt als einer Zeile.
 3. Auf der Fläche des Terminals erscheinen die Schritte des Aufbaus, jeder mit Zustand (offen, läuft, erledigt, gescheitert):
 
    | Schritt, laufend | fertig | Beginnt, wenn |
@@ -175,7 +171,7 @@ Eine vorhandene Session öffnen zeigt dieselbe Ansicht, nur mit den letzten beid
 
 **Mit Optionen**
 1. **Mit Optionen**, Alt-Klick auf **Neue Session** oder Cmd+Shift+N öffnet den Dialog „Neue Session“.
-2. Felder:
+2. Wähle die **Session-Art** und den Anbieter. Für eine Terminal-Session mit Claude Code gibt es unter anderem folgende Felder.
    - **Konto**: nur bei mehreren Konten von Claude Code, vorbelegt mit dem Standardkonto des Ordners, sonst dem für alle Ordner. Darunter stehen die Kontingentfenster des gewählten Kontos. Ist es abgemeldet, heißt der Knopf **Anmelden …**: Die Anmeldung läuft im Dialog, danach startet die Session mit allen Eingaben. Ein Konto am Limit, ein doppeltes oder nicht erreichbares steht mit seinem Zustand da und ist nicht wählbar; ist es das Standardkonto, bleibt es gewählt und **Starten** ist gesperrt. Die Wahl gilt nur für diesen Start.
    - **Startordner**: Suche über alle Ordner der Umgebung, mit Pfeiltasten und Enter. Die ganze Umgebung steht als „Name (ganzer Ordner)“ in der Liste.
    - **Modell** und **Aufwand (Effort)**, je mit „Standard“ oder „Standard – jetzt …“, wenn die Einstellungen von Claude Code einen Wert setzen.
@@ -212,7 +208,7 @@ Für jede Session, die sich in der Leseansicht nur lesen lässt, laufend oder be
 3. **Auftrag** schreiben. Als Arbeitsordner ist **Neuer Worktree** vorgewählt, bei einer beendeten Vorlage **Hauptordner**. Dazu Modell und Berechtigungen.
 4. **Session starten** öffnet den neuen Chat neben der Leseansicht. Scheitert es, bleibt der Dialog mit allen Eingaben stehen und nennt den Grund.
 
-Auf dem Handy steht derselbe Knopf neben **Nur lesen**, siehe [Remote Control](remote-control.md#fremde-session-in-neuem-chat-fortsetzen).
+Auf dem Handy ist für diese Aktion die Freigabe **Sessions starten erlauben** erforderlich. Der Knopf steht neben **Nur lesen**, siehe [Remote Control](remote-control.md#fremde-session-in-neuem-chat-fortsetzen).
 
 ## 11. Session beenden
 
@@ -254,13 +250,12 @@ Die Kachel zeigt die Subagents einer Session mit Name und Subagent-Status (*läu
 3. Klick auf eine Datei öffnet die Datei-Vorschau, in einer geteilten Ansicht in der aktiven Hälfte.
 4. Verweise tragen ein eigenes Symbol (vorgelesen als „Verweis“). Ein Verweis auf ein Ziel außerhalb der Umgebung lässt sich weder öffnen noch ziehen.
 5. Neue, geänderte und gelöschte Einträge erscheinen von selbst.
-6. Unten im Explorer steht, bis du zum ersten Mal etwas aus dem Baum ziehst, der Hinweis „Dateien in eine offene Session oder ein Ticket ziehen.“, darunter **Ordner wechseln**.
 
 **Rechtsklick auf einen Eintrag** (auch Umschalt+F10 oder die Kontextmenü-Taste)
 - **In Session einfügen**: setzt `@pfad` in das Terminal der aktiven Hälfte, ohne abzuschicken. Nur aktiv, wenn dort ein bedienbares Terminal offen ist.
 - **Daneben öffnen** (nur Dateien): öffnet die Datei in der zweiten Hälfte, wie das Ziehen an den rechten Rand. Ist schon geteilt, ersetzt sie den Inhalt der zweiten Hälfte. Zeigt der Hauptbereich nichts, öffnet sie sich dort.
 - **Im Standardprogramm öffnen**
-- **Im Finder zeigen** (Windows: **Im Datei-Explorer zeigen**)
+- **Im Finder zeigen** (unter Windows **Im Datei-Explorer zeigen**, unter Linux **Im Dateimanager zeigen**)
 - **Pfad kopieren**: kopiert den Pfad relativ zur Umgebung.
 
 ## 16a. Seitenleiste und Session-Baum
@@ -295,7 +290,7 @@ Die Kachel zeigt die Subagents einer Session mit Name und Subagent-Status (*läu
 
 ## 18. Datei-Vorschau
 
-1. Die Kopfzeile zeigt **← Raster**, Dateiname (mit `*`, solange es ungespeicherte Änderungen gibt), Pfad, bei Markdown und HTML **Gerendert** und **Quelltext**, dazu **Daneben**, **⋯** und in einer Hälfte ✕. **⋯** öffnet dasselbe Menü wie der Rechtsklick im Explorer: **In Session einfügen**, **Im Standardprogramm öffnen**, **Im Finder zeigen** (Windows: **Im Datei-Explorer zeigen**), **Pfad kopieren**.
+1. Die Kopfzeile zeigt **Sessions**, Dateiname (mit `*`, solange es ungespeicherte Änderungen gibt), Pfad, bei Markdown und HTML **Gerendert** und **Quelltext**, dazu **Daneben**, **⋯** und in einer Hälfte ✕. **⋯** öffnet dasselbe Menü wie der Rechtsklick im Explorer: **In Session einfügen**, **Im Standardprogramm öffnen**, **Im Finder zeigen** (unter Windows **Im Datei-Explorer zeigen**, unter Linux **Im Dateimanager zeigen**), **Pfad kopieren**.
 2. Text und Code erscheinen mit Syntaxfarben, wo die Sprache bekannt ist, und mit Zeilennummern. Die Nummern bleiben beim waagerechten Scrollen stehen und kommen beim Kopieren nicht mit.
 3. Markdown erscheint gerendert, ohne Zeilennummern. Links ins Netz öffnen den Browser. Bilder aus dem Netz lädt die App nicht.
 4. HTML-Dateien (`.html`, `.htm`) erscheinen gerendert wie im Browser, mit laufenden Skripten, in einem abgeschotteten Rahmen: ohne Netz, ohne Nachbardateien (`style.css` daneben lädt nicht), ohne Zugriff auf die App. Will die Seite einen Link nach außen öffnen, auch mit `target="_blank"`, erscheint darüber die Leiste „Die Seite möchte *Adresse* öffnen.“ mit **Im Browser öffnen** und **Schließen**; erst der Knopf öffnet den Browser. **Quelltext** zeigt den Code mit Farben. Über 20 MB: „Keine Vorschau“, der Quelltext zeigt den Anfang. Liegt der Fokus im Rahmen, holt ein Klick außerhalb Esc und die übrigen Tasten zurück.
@@ -313,7 +308,7 @@ Die Kachel zeigt die Subagents einer Session mit Name und Subagent-Status (*läu
 2. Nur lesbar sind gekürzte große Dateien (Hinweis im Banner), Dateien ohne Vorschau und Verweise nach außen.
 3. Ein `*` hinter dem Dateinamen zeigt ungespeicherte Änderungen. **Cmd+S** (oder **Datei › Speichern**) speichert die aktive Hälfte; danach verschwindet das `*`. Macht man die Änderung von Hand rückgängig, verschwindet es ebenfalls.
 4. Zeilenenden, BOM, der abschließende Zeilenumbruch und die Rechte der Datei bleiben erhalten. Scheitert das Speichern, nennt ein roter Hinweis den Grund; `*` und Text bleiben. Die Datei ist dabei zu jedem Zeitpunkt der alte oder der neue Stand: Die App schreibt in eine Temp-Datei daneben und ersetzt die Datei durch sie, wie Board, Canvas und Einrichtung. Ein harter Verweis auf die Datei zeigt danach auf den alten Stand (bewusst so gewählt, `dateien/25`).
-5. **Verlassen mit ungespeicherten Änderungen:** Bei Esc, **◀ Raster**, einer anderen Datei oder Session in derselben Hälfte, ✕, **Neue Session**, Umgebung wechseln oder schließen, Fenster schließen und Cmd+Q fragt die App: **Speichern**, **Verwerfen**, **Abbrechen** (Esc im Dialog = Abbrechen). Speichern geht erst weiter, wenn es gelang. Schreibt man nach der Antwort weiter, während noch gesichert wird, bleibt alles offen, ohne weiteren Hinweis (Fenster, Tab, Feld und Wechsel des Workspace; dateien/98). Schreibt Cmd+S beim Schließen noch genau diesen Text, wartet die App höchstens drei Sekunden darauf und fragt nur, wenn es scheitert oder länger dauert; bleibt die Platte nach **Speichern** ebenso lange stumm, fragt sie noch einmal. Nach **Verwerfen** oder **Abbrechen** schreibt dann kein noch wartender Auftrag mehr; nur ein schon laufendes Schreiben endet, wie es endet. Mehrere geänderte Dateien fragt die App nacheinander. Bei Cmd+Q kommt diese Rückfrage vor der zu den laufenden Sessions. Ohne ungespeicherte Änderungen fragt die App nie.
+5. **Verlassen mit ungespeicherten Änderungen.** Wenn du eine geänderte Datei verlässt, fragt Minimap, ob du **Speichern**, **Verwerfen** oder **Abbrechen** möchtest. Das gilt auch beim tatsächlichen Schließen des Fensters oder Beenden der App. Esc im Dialog bricht ab. Nach **Speichern** geht es erst weiter, wenn die Datei gesichert ist. Schreibt man nach der Antwort weiter, während noch gesichert wird, bleibt alles ohne weiteren Hinweis offen. Schreibt Cmd+S beim Schließen noch genau diesen Text, wartet die App höchstens drei Sekunden darauf und fragt nur, wenn es scheitert oder länger dauert. Bleibt die Platte nach **Speichern** ebenso lange stumm, fragt sie noch einmal. Nach **Verwerfen** oder **Abbrechen** verfallen die wartenden Schreibaufträge. Ein bereits laufender Schreibvorgang kann noch abschließen. Mehrere geänderte Dateien fragt die App nacheinander. Bei Cmd+Q kommt diese Rückfrage vor der zu den laufenden Sessions. Ohne ungespeicherte Änderungen entfällt die Rückfrage zur Datei.
 6. **Datei ändert sich von außen:** Ohne `*` lädt die Vorschau still nach. Mit `*` bleibt der eigene Text, und ein Hinweis „Die Datei wurde außerhalb geändert.“ bietet **Neu laden** und **Meine Fassung behalten**. Speichern über eine geänderte Datei fragt mit **Überschreiben** nach. Wird die Datei gelöscht oder unbearbeitbar, bleibt der Text, und ein Hinweis sagt es; Speichern legt eine gelöschte Datei neu an.
 7. **Datei › Automatisch speichern** (aus, solange man es nicht einschaltet; gilt für die ganze App und bleibt über den Neustart): Eine Sekunde nach der letzten Eingabe speichert die App von selbst, beim Verlassen sofort und ohne Rückfrage, auch Text, der dabei noch dazukommt. Scheitert es, kommt eine Meldung, und beim Verlassen fragt die App doch. Bei einer Änderung von außen pausiert es, bis man im Hinweis gewählt hat.
 8. Cmd+/ öffnet unter macOS auch im **Quelltext** einer Markdown-Datei die Übersicht **Tastenkürzel**; „Kommentar umschalten“ liegt dort darum nicht mehr auf Cmd+/. Unter Windows und Linux bleibt Ctrl+/ dort „Kommentar umschalten“, die Übersicht liegt auf F1.
@@ -341,7 +336,7 @@ Die Kachel zeigt die Subagents einer Session mit Name und Subagent-Status (*läu
 - Ein Klick in eine Hälfte macht sie aktiv. Nur die aktive Hälfte bekommt Tastatur, **In Session einfügen** und neu geöffnete Dateien.
 - Ziehe den Teiler stufenlos zwischen 15 % und 85 % oder verschiebe ihn mit den Pfeiltasten. Jede neue Teilung beginnt bei 50/50. In einem schmalen Fenster liegen die Hälften untereinander.
 - Der Session-Wechsel ersetzt die aktive Hälfte. Wenn die gewählte Session schon daneben geöffnet ist, wird diese Hälfte aktiv.
-- ✕ schließt eine Hälfte, die andere füllt wieder den Hauptbereich. **← Raster** schließt beide.
+- ✕ schließt eine Hälfte, die andere füllt wieder den Hauptbereich. **Sessions** schließt beide.
 - Mehr als zwei Hälften gibt es nicht: Bei geteilter Ansicht ist **Daneben** abgeblendet, und Randzonen erscheinen nicht.
 
 ## 20a. Tabs
@@ -364,7 +359,7 @@ Die Kachel zeigt die Subagents einer Session mit Name und Subagent-Status (*läu
 
 1. **Ansicht › Sprache** (macOS: **Darstellung › Sprache**) bietet „Wie das System“, „Deutsch“ und „English“.
 2. Die Wahl gilt sofort, ohne Neustart: Menü, offene Fenster, neue Fenster. Meldungen, die schon dastehen, bleiben in der alten Sprache.
-3. Die App merkt sich die Wahl über einen Neustart. „Wie das System“ folgt der Sprache von macOS oder Windows; ist sie nicht Deutsch, gilt Englisch.
+3. Die App merkt sich die Wahl über einen Neustart. „Wie das System“ verwendet Deutsch, wenn Deutsch die erste Sprache des Systems ist, sonst Englisch.
 4. Dieselbe Wahl steht auf der Seite **Einstellungen** unter **Allgemein** (Abschnitt 21a); beide Stellen zeigen dieselbe Wahl.
 
 ## 21a. Seite Einstellungen
@@ -424,9 +419,9 @@ Alle Kürzel zeigt die App selbst: **Hilfe → Tastenkürzel**, Cmd+/ (Windows u
 | Cmd+K | Ctrl+K | – | Jedes Fenster, auch aus dem Terminal | Suche mit dem Reiter **Alle** |
 | Cmd+P | Ctrl+P | Datei | Umgebungsfenster | Suche mit dem Reiter **Dateien** |
 | Cmd+F | Ctrl+F | – | Umgebungsfenster, auch aus dem Terminal | Suche mit dem Reiter **Sessions**; auf Board, Feature Backlog und Inbox der Filter der Seite |
-| Cmd+O | Ctrl+Shift+O | Datei | Jedes Fenster, auch aus dem Terminal | Ordner öffnen (wie **Ordner wechseln**) |
+| Cmd+O | Ctrl+Shift+O | Datei | Jedes Fenster, auch aus dem Terminal | Ordner öffnen (siehe Abschnitt 3) |
 | Cmd+S | Ctrl+S | Datei | Umgebungsfenster | Datei der aktiven Hälfte speichern |
-| Cmd+Shift+R | Ctrl+Shift+R | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Zurück zum Raster (bis git/06 Cmd+Shift+G) |
+| Cmd+Shift+R | Ctrl+Shift+R | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Zurück zu den Sessions |
 | Cmd+Shift+G | Ctrl+Shift+G | Ansicht | Umgebungsfenster, auch aus dem Terminal | Git-Leiste öffnen und schließen (git/06, G6) |
 | Cmd+Shift+F | Ctrl+Shift+F | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Feature Backlog |
 | Cmd+[, Cmd+] | Alt+←, Alt+→ | – | Umgebungsfenster | Zurück und Vor im Verlauf des vorderen Tabs: Jeder Tab hat seinen eigenen, ein Wechsel des Tabs ist kein Schritt, Schließen verwirft ihn (app-rahmen/96) |
