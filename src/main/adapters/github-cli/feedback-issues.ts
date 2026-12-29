@@ -1,6 +1,7 @@
 /** Prüft Issue-Links und sucht nach der bestätigten Rückmeldung auch unter geschlossenen Issues. */
 import * as v from 'valibot'
 import { feedbackIssue, type FeedbackIssue, type FeedbackPost } from '../../../shared/feedback'
+import { sameText } from '../../../shared/pr-remote'
 import type { FeedbackReply } from '../../ports/feedback-github'
 import { issuesPath } from './feedback-process'
 
@@ -23,27 +24,28 @@ const row = v.object({
 })
 const pageSchema = v.pipe(v.array(row), v.maxLength(pageSize))
 
-function collect(rows: v.InferOutput<typeof row>[], post: FeedbackPost, seen: Set<number>, hits: FeedbackIssue[]) {
+type Hit = { link: FeedbackIssue; authorId: number }
+
+function collect(rows: v.InferOutput<typeof row>[], post: FeedbackPost, seen: Set<number>, hits: Hit[]) {
   for (const issue of rows) {
     if (seen.has(issue.number)) return 'unavailable'
     seen.add(issue.number)
     if (issue.pull_request) continue
     const link = v.safeParse(issueLink, issue)
     if (!link.success) return 'unavailable'
-    if (issue.user.id === post.author.id && issue.title === post.title && issue.body === post.body)
-      hits.push(link.output)
+    if (issue.title === post.title && issue.body !== null && sameText(issue.body, post.body))
+      hits.push({ link: link.output, authorId: issue.user.id })
   }
   return
 }
 
-/** Nur das Ende der vollständigen Liste belegt, dass es keinen oder genau einen Treffer gibt. */
-export async function findIssue(
-  post: FeedbackPost,
-  read: (path: string) => Promise<FeedbackReply<unknown>>
-): Promise<FeedbackReply<FeedbackIssue | null>> {
-  const query = `creator=${encodeURIComponent(post.author.login)}&state=all&sort=created&direction=asc&per_page=${pageSize}`
+type Read = (path: string) => Promise<FeedbackReply<unknown>>
+type Scan = { numbers: number[]; hit: FeedbackIssue | null }
+
+async function scan(post: FeedbackPost, read: Read): Promise<FeedbackReply<Scan>> {
+  const query = `state=all&sort=created&direction=asc&per_page=${pageSize}`
   const seen = new Set<number>()
-  const hits: FeedbackIssue[] = []
+  const hits: Hit[] = []
   for (let page = 1; ; page++) {
     const reply = await read(`${issuesPath}?${query}&page=${page}`)
     if ('reason' in reply) return reply
@@ -51,7 +53,31 @@ export async function findIssue(
     if (!parsed.success) return { reason: 'unavailable' }
     const reason = collect(parsed.output, post, seen, hits)
     if (reason) return { reason }
-    if (hits.length > 1) return { reason: 'ambiguous' }
-    if (parsed.output.length < pageSize) return { value: hits[0] ?? null }
+    const hit = hits[0]
+    if (hits.length > 1 || (hit && hit.authorId !== post.author.id)) return { reason: 'ambiguous' }
+    if (parsed.output.length < pageSize) return { value: { numbers: [...seen], hit: hit?.link ?? null } }
   }
+}
+
+/**
+ * Ein Kontowechsel beim Senden kann denselben Text unter einem anderen Autor veröffentlichen.
+ * Ein gelöschtes Issue kann einen Treffer auf eine schon gelesene Seite verschieben.
+ * Einen mehrseitigen Befund bestätigen darum erst dieselbe Nummernfolge und derselbe Trefferstand.
+ */
+export async function findIssue(post: FeedbackPost, read: Read): Promise<FeedbackReply<FeedbackIssue | null>> {
+  const first = await scan(post, read)
+  if ('reason' in first) return first
+  const { numbers, hit } = first.value
+  if (numbers.length < pageSize) return { value: hit }
+
+  const again = await scan(post, read)
+  if ('reason' in again) return again
+  const { numbers: nextNumbers, hit: nextHit } = again.value
+  if (
+    hit?.number !== nextHit?.number ||
+    numbers.length !== nextNumbers.length ||
+    numbers.some((number, i) => number !== nextNumbers[i])
+  )
+    return { reason: 'unavailable' }
+  return { value: hit }
 }
