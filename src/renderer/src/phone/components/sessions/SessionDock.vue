@@ -225,6 +225,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
   <ReadOnlyDock
     v-else-if="readOnly"
     :reason="readOnly"
+    :text="draft"
     :project="session.project"
     :place="view?.place ?? session.place"
     :continuable="!!view?.continueIn"

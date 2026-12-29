@@ -92,7 +92,7 @@ export const remote = {
   forget: 'Forget all and stop',
   unsaved: 'Browser storage unavailable. Pair again on your next visit.',
   intro:
-    'Allow this phone to view all live sessions on this computer and the pull requests of open projects, and to message sessions in open projects, including later ones.',
+    'Allow this phone to view all live sessions on this computer and the pull requests of open projects, and to message chats in open projects, including later ones. In idea chats, the agent changes files in its own worktree without asking.',
   /** Ohne den Haken `autoStart`. */
   ends: 'Sharing stays on until you stop it or quit Minimap.',
   start: 'Enable Remote Control',

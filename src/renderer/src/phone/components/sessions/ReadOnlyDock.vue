@@ -13,6 +13,8 @@ import ScreenDock from '../frame/ScreenDock.vue'
 
 const props = defineProps<{
   reason: ReadOnlyReason
+  /** Schon Getipptes: Fehlt nur das Recht, bleibt es sichtbar, bis das Gerät wieder schreiben darf. */
+  text: string
   project: string
   place?: RemoteRow['place']
   continuable: boolean
@@ -31,6 +33,7 @@ const why = computed(() => readOnlyWords(props.reason, props.place, t.value))
 
 <template>
   <ScreenDock is="footer">
+    <p v-if="reason === 'right' && text.trim()" class="kept">{{ text }}</p>
     <div v-if="soon" class="reason" role="status">{{ t.projects.opening }}</div>
     <div v-else class="reason">
       <Lock :size="16" aria-hidden="true" />
@@ -58,6 +61,16 @@ const why = computed(() => readOnlyWords(props.reason, props.place, t.value))
   color: var(--muted);
   font-size: var(--text-m);
   line-height: 1.35;
+}
+
+.kept {
+  flex: 1 1 100%;
+  max-height: 30vh;
+  margin: 0;
+  overflow-y: auto;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 b {

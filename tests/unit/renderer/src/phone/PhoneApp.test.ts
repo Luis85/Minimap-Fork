@@ -327,12 +327,24 @@ describe('Terminal', () => {
     expect(computer.actions()).toEqual([{ id: ID, sequence: 1, decision: 'type', text: 'git status' }])
   })
 
-  it('schickt ohne das Recht nur ganze Aufträge an eine freie Eingabe', async () => {
+  it('sperrt ohne das Recht auch Aufträge, nennt den Grund und behält den getippten Text', async () => {
+    computer.state.control = true
     computer.add({ id: ID, kind: 'terminal' }, { terminal, writable: true })
     const page = await pairedPage()
     await open(page)
-    expect(page.find('.keys').exists()).toBe(false)
     await page.get('textarea').setValue('Weiter')
+    computer.state.control = false
+    Object.assign(computer.views.get(ID)!, { sequence: 2 })
+    computer.changed()
+    await settle()
+    expect(page.find('textarea').exists()).toBe(false)
+    expect(page.text()).toContain('Gerät nicht freigeschaltet')
+    expect(page.get('.kept').text()).toBe('Weiter')
+    computer.state.control = true
+    Object.assign(computer.views.get(ID)!, { sequence: 1 })
+    computer.changed()
+    await settle()
+    expect(page.get('textarea').element.value).toBe('Weiter')
     await click(page, 'Senden')
     expect(computer.sent).toMatchObject([{ path: '/prompt', body: { id: ID, sequence: 1, prompt: 'Weiter' } }])
   })

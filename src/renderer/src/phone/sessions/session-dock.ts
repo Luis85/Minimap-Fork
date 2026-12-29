@@ -12,7 +12,7 @@ export type ReadOnlyReason = 'right' | 'place' | 'closed'
 export function dockOf(kind: RemoteRow['kind'], view: RemoteView): SessionDock {
   if (view.closed) return 'closed'
   if (view.control && view.requests?.length) return 'decision'
-  if (view.terminal) return view.writable || (view.control && view.terminal.interactive) ? 'terminal' : 'right'
+  if (view.terminal) return view.control && (view.writable || view.terminal.interactive) ? 'terminal' : 'right'
   if (view.writable) return 'compose'
   if (kind === 'terminal') return 'place'
   if (view.restarts || view.unasked) return 'right'
