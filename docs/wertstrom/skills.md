@@ -1,6 +1,6 @@
 # Skills des Wertstroms
 
-58 Skills unter `.claude/skills/`: 39 kamen nicht aus dem Wertstrom, 19 sind neu. Neue entstanden nur, wo kein vorhandener die Fähigkeit abdeckte.
+59 Skills unter `.claude/skills/`: 39 kamen nicht aus dem Wertstrom, 20 sind neu. Neue entstanden nur, wo kein vorhandener die Fähigkeit abdeckte.
 
 ## Vertrag
 
@@ -23,6 +23,7 @@ Jeder neue Skill trägt oben eine Tabelle „Contract“: Auslöser, Voraussetzu
 | `deliver-pr` | Delivery Manager für große und kritische Pull Requests: führt ihn und den Nutzer bis zum Merge nach `main`, klärt Abhängigkeiten, lässt Inkremente von Factory Workern bauen, hält die CI im Fluss | Pull Request | Weg nach `main`, Lieferakte, Merge auf das Ja des Nutzers | `pr-retro`, `evaluate-outcome` |
 | `factory` | Delivery Manager eines großen Vorhabens: schneidet Pakete, gibt Startprompts für Sitzungen auf anderen Maschinen und Abos aus, prüft und übernimmt Lieferungen, spricht allein mit dem Nutzer. Gesteuert über Dateien auf dem Koordinationsbranch. Nicht für einzelne Tickets | Pull Request | Pakete, Koordination, übernommener Stand | `factory-worker`, `final-check`, `prepare-pr-review` |
 | `factory-worker` | Nimmt ein Paket einer Factory, baut es auf eigenem Branch und liefert es an den Delivery Manager | Pull Request, wahlweise Paket | Commits, Paket-PR, Ergebnis in der Paketdatei | `factory` |
+| `steer-architecture` | Solution Architektur: verantwortet Architekturdokument, ADRs und Architekturpläne, prüft regelmäßig die Konformität, schreibt den Verbesserungsplan und lässt die Zielarchitektur in Inkrementen bauen | Wahlweise Ebene oder Pull Request | Bericht mit Verbesserungsplan, Tickets, Aufträge, Architekturakte | `manage-product`, `deliver-pr` |
 | `session-channel` | Gemeinsamer Kanal für mehrere Sessions mit festen Rollen, auch verschiedener Werkzeuge: Nachrichten, Fragen, Aufträge und Stand über einen Git-Branch, ein Startprompt für alle. Für Pakete eines Pull Requests `factory` | Vorhaben, Rollen | Kanal auf eigenem Branch, Startprompt | – |
 | `product-team` | Setzt aus einer neuen Session ein ganzes Produkt-Team auf oder stellt es wieder her: Branches, Dokumente, Kanal, ein Auftrag je Rolle, Start der Sessions. Wird selbst zur Inbox und fragt, was als Nächstes gebaut wird | Repository, Rollen, Grenzen | Laufendes Team, `koordination/<thema>` | `intake-work` |
 | `support-users` | Support: hilft Nutzern, nimmt Feedback und Beschwerden auf, pflegt die FAQ, bereitet Nutzerprobleme auf | Meldung, Issue | Antwort, `feedback.md`, `docs/faq.md` | `manage-product`, `analyze-incident` |
