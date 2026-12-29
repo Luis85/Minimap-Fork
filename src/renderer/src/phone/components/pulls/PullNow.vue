@@ -24,6 +24,8 @@ const props = defineProps<{
   question: Pick<RemoteRequest, 'kind' | 'subject' | 'choices'> | undefined
   /** Die Namen der Prüfungen, die fehlschlugen; leer, solange nur bekannt ist, dass die CI rot ist. */
   failed: string[] | undefined
+  /** Die Einzelheiten sind noch unterwegs. */
+  loading: boolean
   /** Ob jemand hier einen Auftrag bekäme und das Eingabefeld ihn gerade annimmt. */
   solve: 'ready' | 'waits' | undefined
   sessions: RemoteRow[]
@@ -64,7 +66,7 @@ const picked = defineModel<string>('picked', { required: true })
     />
   </div>
   <RequestCard v-if="question" v-model="picked" :request="question" />
-  <FailedChecks v-if="failed" :names="failed" @open="$emit('checks')" />
+  <FailedChecks v-if="failed" :names="failed" :loading="loading" @open="$emit('checks')" />
   <PullNeed v-if="waits === 'answer'" :text="t.pulls.row.waits.answer">
     <UButton v-if="asking" block @click="$emit('open', asking)">{{ t.reply }}</UButton>
   </PullNeed>

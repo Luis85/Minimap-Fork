@@ -58,9 +58,12 @@ it('steht aus Git da, solange GitHub nicht antwortet; Prüfungen und Diskussion 
   expect(panel()).toMatch(/Prüfung fehlgeschlagen\s*Lädt ….*export\/04 CSV schreiben.*Listen exportieren.*csv → main/s)
   await click(page, 'Änderungen')
   expect(panel()).toContain('src/export.ts')
-  for (const tab of ['Prüfungen', 'Diskussion']) {
+  for (const [tab, sentence] of [
+    ['Prüfungen', 'Prüfungen kommen von GitHub'],
+    ['Diskussion', 'Kommentare kommen von GitHub']
+  ] as const) {
     await click(page, tab)
-    expect(panel()).toBe('Lädt …')
+    expect(panel()).toBe(sentence)
   }
   // Der gewählte Reiter bleibt, wenn der Rest kommt.
   await arrive({ checks, comments })
@@ -74,14 +77,15 @@ it('steht aus Git da, solange GitHub nicht antwortet; Prüfungen und Diskussion 
 
 it('nennt in einem Satz, was fehlt, und lässt stehen, was da ist', async () => {
   const { page, panel, arrive } = await openPull({ checks, problem: 'unavailable' })
-  expect(page.get('.view .notice').text()).toContain('Ohne Diskussion: Nicht verfügbar')
+  expect(panel()).toMatch(/^Nicht verfügbar\s*Erneut/)
+  expect(panel()).toContain('Listen exportieren.')
   await click(page, 'Prüfungen')
   expect(panel()).toContain('Lint')
   expect(panel()).not.toContain('Nicht verfügbar')
   await click(page, 'Diskussion')
-  expect(panel()).toMatch(/^Nicht verfügbar\s*Erneut versuchen$/)
+  expect(panel()).toMatch(/^Nicht verfügbar\s*Erneut$/)
   await arrive({ checks, comments })
-  await click(page, 'Erneut versuchen')
+  await click(page, 'Erneut')
   expect(panel()).toContain('Bitte prüfen')
 })
 
@@ -100,7 +104,7 @@ it.each([
   expect(panel()).toContain('src/export.ts')
   expect(panel()).not.toContain('Erneut versuchen')
   await click(page, 'Prüfungen')
-  expect(panel()).toMatch(/^(?!.*GitHub).*Lint/s)
+  expect(panel()).toMatch(/^Aktualisiert(?!.*GitHub).*Lint/s)
 })
 
 it('zeigt beim erneuten Öffnen den letzten Stand mit seinem Alter, bis der neue da ist', async () => {
@@ -108,14 +112,14 @@ it('zeigt beim erneuten Öffnen den letzten Stand mit seinem Alter, bis der neue
     view: { ...git, checks: [{ name: 'Lint', state: 'passed' }], comments },
     agoMs: 300_000
   })
-  expect(page.get('[data-slot=pull-state]').text()).toContain('vor 5 Min.')
+  expect(page.get('[data-slot=part-state]').text()).toMatch(/^Stand: vor 5 Min\.\s*Neues kommt von GitHub$/)
   // Gemerkte Prüfungen gehen dem Stand der Liste nicht vor.
   expect(page.get('[data-slot=pull-state]').text()).toContain('Prüfung fehlgeschlagen')
   await click(page, 'Prüfungen')
   expect(panel()).toMatch(/Lint.*Bestanden/s)
   await arrive({ checks, comments })
   expect(panel()).toMatch(/Lint.*Fehlgeschlagen/s)
-  expect(page.get('[data-slot=pull-state]').text()).not.toContain('vor 5 Min.')
+  expect(page.get('[data-slot=part-state]').text()).toBe('Aktualisiert')
 })
 
 it('schreibt die Nummer wie die Plattform', async () => {
@@ -126,4 +130,29 @@ it('schreibt die Nummer wie die Plattform', async () => {
   expect(page.get('[data-slot=row]').text()).toMatch(/!12/)
   await open(page)
   expect(page.get('[data-slot=pull-state]').text()).toMatch(/^!12/)
+})
+
+it('behält den Platz der roten Prüfungen, wenn die Plattform ausfällt', async () => {
+  const { page, arrive } = await openPull()
+  const failed = () => page.get('[data-slot=failed-checks]').text()
+  expect(failed()).toMatch(/Prüfung fehlgeschlagen\s*Lädt …/)
+  await arrive({ problem: 'offline' })
+  expect(failed()).toMatch(/Prüfung fehlgeschlagen\s*Kein Stand der Plattform/)
+  await arrive({ checks: [{ name: 'Lint', state: 'passed' }] })
+  await click(page, 'Erneut')
+  expect(page.find('[data-slot=failed-checks]').exists()).toBe(false)
+})
+
+it('fragt von selbst nach, wenn nur die Dateien zu spät kamen', async () => {
+  const { page, panel, arrive } = await openPull({
+    checks,
+    comments,
+    problem: 'unavailable',
+    files: undefined as never
+  })
+  await click(page, 'Änderungen')
+  expect(panel()).not.toContain('src/export.ts')
+  await arrive({ checks, comments })
+  await settle(3_000)
+  expect(panel()).toContain('src/export.ts')
 })

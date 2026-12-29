@@ -16,10 +16,9 @@ import { useHandover } from '../../composables/use-handover'
 import { usePull } from '../../composables/use-pull'
 import { usePullSessions } from '../../composables/use-pull-sessions'
 import { useRemoteText } from '../../composables/use-remote-text'
-import { ciOf, failedNames, missingParts, pullTabWord } from '../../pulls/pull-words'
+import { ciOf, failedNames, pullTabWord } from '../../pulls/pull-words'
 import { chatOf } from '../../pulls/pull-deeds'
 import type { PullTab } from '../../route'
-import LoadingState from '../ui/LoadingState.vue'
 import MapButton from '../sessions/MapButton.vue'
 import SessionStart from '../start/SessionStart.vue'
 import PullDock from './PullDock.vue'
@@ -69,7 +68,7 @@ const t = useRemoteText()
 const messages = usePrMessages()
 const { online, cut, device } = useConnection()
 const { sessions, noWorktree, startIn } = usePullSessions(props.pull.id, () => props.rows)
-const { answer, loading, awaited, failed, load } = usePull(props.pull.id, () => emit('gone'))
+const { answer, awaited, failed, load } = usePull(props.pull.id, () => emit('gone'))
 
 const {
   running: handing,
@@ -108,11 +107,10 @@ watch(answer, () => {
 /** An einem erledigten gibt es nichts mehr zu tun; er steht nur zum Lesen da. */
 const done = computed(() => !!row.value.done)
 const failedChecks = computed(() => (done.value ? [] : failedNames(view.value?.checks)))
-/** Rot ist die CI schon nach der Liste: Ihr Platz steht dann fest, bevor die Namen da sind. */
+/** Rot ist die CI schon nach der Liste: Ihr Platz steht dann fest, bevor die Namen da sind und auch, wenn sie ausbleiben. */
 const failing = computed(() => {
   if (failedChecks.value.length) return failedChecks.value
-  const settled = checked.value || !loading.value
-  return row.value.ci === 'failed' && !settled ? [] : undefined
+  return row.value.ci === 'failed' && !checked.value && !done.value ? [] : undefined
 })
 /** Arbeitet hier schon eine Session daran, steht die Frage nur noch zum Lesen da. */
 const question = computed(() => {
@@ -143,32 +141,18 @@ const { fix, solve, suggestFix, suggestSolution } = useCheckFix({
   toPull: (text) => emit('suggest', text)
 })
 const locked = computed(() => handing.value || !online.value || working.value || props.starting)
-const unread = computed(() => {
-  // Fehlt die Verbindung, sagt es schon die Titelleiste.
-  if (failed.value) return cut.value ? undefined : t.value.pulls.oneUnread
-  const problem = view.value?.problem
-  if (!view.value || !problem || !overview.value) return undefined
-  const words = messages.value.pullRequests
-  const parts = missingParts(view.value).map((part) => pullTabWord(part, words))
-  return t.value.pulls.without(parts, t.value.pulls.problem[problem])
-})
 </script>
 
 <template>
   <ScreenView>
     <template #header>
       <ScreenTop :title="row.title" whole @back="$emit('back')">
-        <PullHead :pull="row" :ci="done ? undefined : now.ci" :ago-ms="answer?.agoMs" />
+        <PullHead :pull="row" :ci="done ? undefined : now.ci" />
         <template #end
           ><MapButton :chats="sessions.map(({ id }) => id)" :rows="rows" @open="$emit('map', $event)"
         /></template>
       </ScreenTop>
       <PullTabs v-model="tab" :panel="panel" />
-      <ScreenNotice :text="unread">
-        <UButton class="flex-none" color="neutral" variant="ghost" :disabled="loading" @click="load">{{
-          t.retry
-        }}</UButton>
-      </ScreenNotice>
       <ScreenNotice alert :text="unhanded && t.autopilot.problem[unhanded]" />
     </template>
     <ScreenContent
@@ -180,34 +164,36 @@ const unread = computed(() => {
       tabindex="0"
       :aria-label="pullTabWord(tab, messages.pullRequests)"
     >
-      <PullNow
-        v-if="overview"
-        v-model:picked="picked"
-        :pull="now"
-        :allowed="device.start"
-        :locked="locked"
-        :question="question"
-        :failed="failing"
-        :solve="solve"
-        :sessions="sessions"
-        @hand="hand(row.id, $event)"
-        @checks="reveal('checks')"
-        @open="$emit('open', $event)"
-        @solve="suggestSolution(row.base)"
-      />
-      <PullFamily v-if="overview" :pull="row" />
       <PullPanel
-        v-if="answer"
         :tab="tab"
         :answer="answer"
         :row="now"
         :no-worktree="noWorktree"
-        :loading="loading"
+        :loading="awaited"
+        :failed="failed && !cut"
         :fix="fix"
         @retry="load"
         @fix="suggestFix"
-      />
-      <LoadingState v-else-if="awaited" />
+      >
+        <template v-if="overview">
+          <PullNow
+            v-model:picked="picked"
+            :pull="now"
+            :allowed="device.start"
+            :locked="locked"
+            :question="question"
+            :failed="failing"
+            :loading="awaited"
+            :solve="solve"
+            :sessions="sessions"
+            @hand="hand(row.id, $event)"
+            @checks="reveal('checks')"
+            @open="$emit('open', $event)"
+            @solve="suggestSolution(row.base)"
+          />
+          <PullFamily :pull="row" />
+        </template>
+      </PullPanel>
     </ScreenContent>
     <template #footer>
       <ScreenDock v-if="asks" choice>

@@ -87,7 +87,7 @@ async function archive(): Promise<void> {
       </ScreenTop>
     </template>
     <ScreenContent ref="content" chat @scroll.passive="scrolled">
-      <LoadingState v-if="!chat" :failed="failed" @retry="refresh" />
+      <LoadingState v-if="!chat" :text="t.waits.messages" form="chat" :failed="failed" @retry="refresh" />
       <InboxThread v-else v-model:option="option" :chat="chat" :allowed="allowed" :locked="locked" @order="act" />
     </ScreenContent>
     <template v-if="chat" #footer>

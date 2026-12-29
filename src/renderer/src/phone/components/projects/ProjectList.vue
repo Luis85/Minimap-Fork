@@ -46,7 +46,7 @@ async function pick(id: string): Promise<void> {
         :disabled="!place.ready || !!opening"
         @resume="resume"
       />
-      <LoadingState v-if="!known" :failed="failed" @retry="refresh" />
+      <LoadingState v-if="!known" :text="t.waits.projects" form="rows" :failed="failed" @retry="refresh" />
       <ViewEmpty
         v-else-if="!open.length"
         :icon="Folder"

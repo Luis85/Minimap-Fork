@@ -44,7 +44,7 @@ onMounted(() => {
       <img :src="url" :alt="t.images.nth(picture.index + 1, picture.count)" :style="style" draggable="false" />
     </div>
     <p v-else-if="problem === 'gone'" class="gone" role="status">{{ t.images.gone }}</p>
-    <LoadingState v-else class="loading" :failed="problem === 'failed'" @retry="load" />
+    <LoadingState v-else :text="t.waits.picture" class="loading" :failed="problem === 'failed'" @retry="load" />
   </dialog>
 </template>
 

@@ -36,8 +36,13 @@ function insert(text: string): void {
   if (found) code.value = found
   else unfit.value = t.value.codeNotFound
 }
+/** Die Zwischenablage wird gerade gelesen: Ein zweiter Tipp löste denselben Code noch einmal ein. */
+const reading = ref(false)
 async function paste(): Promise<void> {
+  if (reading.value) return
+  reading.value = true
   const found = await readClipboard()
+  reading.value = false
   if (pairing.value) return
   if ('images' in found) insert(found.text)
   else unfit.value = found.reason ? t.value.images.problem[found.reason] : ''
@@ -73,7 +78,7 @@ function connectHere(): void {
         class="mt-2 justify-self-start"
         color="neutral"
         variant="outline"
-        :disabled="pairing"
+        :disabled="pairing || reading"
         @mousedown.prevent
         @click="paste"
         >{{ t.images.paste }}</UButton

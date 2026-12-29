@@ -9,6 +9,11 @@ import { useConnection } from './use-connection'
 import { useReturn } from './use-return'
 import { useSureGone } from './use-sure-gone'
 
+/** Dateien, die für die Antwort zu spät kamen, lädt der Rechner weiter: So oft und in diesem Abstand fragt die Seite nach. */
+const LATE_FILES = { times: 3, ms: 5_000 }
+const lacksFiles = ({ view }: RemotePullView): boolean =>
+  view.problem === 'unavailable' && !!view.checks && !!view.comments && !view.files
+
 export function usePull(id: string, gone: () => void) {
   const { send, online, cut } = useConnection()
   const answer = shallowRef<RemotePullView>()
@@ -16,6 +21,8 @@ export function usePull(id: string, gone: () => void) {
   /** Der letzte Versuch brachte nichts; Gelesenes bleibt stehen. */
   const failed = ref(false)
   const left = new AbortController()
+  let asked = 0
+  let again: ReturnType<typeof setTimeout> | undefined
 
   /** Übernimmt eine Antwort; `true`, wenn damit nichts mehr aussteht. */
   async function take(ask: typeof readPull): Promise<boolean> {
@@ -25,8 +32,16 @@ export function usePull(id: string, gone: () => void) {
     const isGone = 'reason' in read && read.reason === 'gone'
     failed.value = 'reason' in read && ask === readPull && !isGone
     if (isGone) missing()
-    else if ('row' in read) found()
+    else if ('row' in read) {
+      found()
+      if (ask === readPull) askForFiles(read)
+    }
     return isGone || ('row' in read && !read.pending)
+  }
+  function askForFiles(read: RemotePullView): void {
+    clearTimeout(again)
+    if (!lacksFiles(read)) asked = 0
+    else if (asked++ < LATE_FILES.times) again = setTimeout(() => void load(), LATE_FILES.ms)
   }
   async function reading(work: () => Promise<unknown>): Promise<void> {
     if (loading.value) return
@@ -45,7 +60,10 @@ export function usePull(id: string, gone: () => void) {
     failed.value = false
     void load()
   })
-  onScopeDispose(() => left.abort())
+  onScopeDispose(() => {
+    clearTimeout(again)
+    left.abort()
+  })
   /** Es lädt, oder es lädt weiter, sobald der Rechner wieder antwortet. */
   const awaited = computed(() => loading.value || (failed.value && cut.value))
   return { answer, loading, awaited, failed, load }
