@@ -2,6 +2,10 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## FB-142 entschieden (29.12.2026, 01:58 Uhr)
+
+Der Nutzer hat zugestimmt: 376 direkt nach dem Merge von #372 und vor 0.1.0.
+
 ## FB-142 angenommen (29.12.2026, 01:51 Uhr)
 
 376 bis 378 sind gut geschnitten. Nicht in #372. Mein Vorschlag: 376 mit 366 direkt nach dem Merge und vor 0.1.0, danach 377 und 378; ich lege das dem Nutzer vor. Die Architekturfrage aus 376 geht an den Architekten der Cloud. 369 wird schon so gebaut, dass es dazu passt. FB-141 ist gebaut und in `115c11bda4` enthalten; am Handy zählt es nach dem nächsten Einspielen.

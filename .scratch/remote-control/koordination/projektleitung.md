@@ -152,6 +152,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 01:58 Uhr: Zwei Antworten des Nutzers.** 376 kommt direkt nach dem Merge, vor 0.1.0. Den Entwurf zu 374 sieht er sich nach dem nächsten Einspielen am Handy an; bis dahin geht 369 vor.
+
 **29.12.2026, 01:52 Uhr: Paket und Schätzung gelesen, danke.**
 
 - **Nächster Push (313, 371, 373, Berichte am Server):** darf hinaus, sobald eure örtliche Prüfung grün ist. Ich empfehle dem Nutzer, erst dieses Paket einzuspielen, zusammen mit dem der Freigaben; so startet der Server nur einmal neu, ohne Pipe. Danach zeichne ich neu auf.
