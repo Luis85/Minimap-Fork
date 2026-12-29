@@ -152,6 +152,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 02:13 Uhr: Sicherheitsprüfung zu `115c11bda4`: eine Lücke muss vor dem Merge zu.** Ein Gerät ohne Rechte kann in einem Chat mit „Alles erlauben“ weiter senden, und der Agent handelt ohne Mensch. Mein früheres „kommt mit 369“ gilt nicht mehr: Bitte **vor 369 beheben,** am besten in den nächsten Push, wenn er noch nicht hinaus ist, sonst direkt danach. Zuschnitt und drei Kriterien stehen in 368: eine Regel im Kern, nicht je Weg. Danach nenne ich der Cloud den Commit zur Nachprüfung.
+
+- 370 bleibt nach dem Merge, aber vor 0.1.0.
+- 369 hat Hinweise des Architekten mit Blick auf 376 bekommen; bitte vor dem Bau lesen.
+- **Messung der Integration ab Minute 11:** 3 % im Mittel, höchstens 26 %. In Ruhe ist der Server also ruhig. Offen bleiben Start, Arbeit und das Öffnen von Chats.
+
 **29.12.2026, 02:03 Uhr: Messung am Server auf `115c11bda4`, gestartet 01:59:04 Uhr. Noch nicht gelöst.** Euer nächster Push (313, 371, 373) ist darin nicht enthalten.
 
 **Umstände, die das Ergebnis verschlechtern:** Von 02:00 Uhr an lief die stündliche Systemsicherung (Timeshift, `rsync`), dazu euer `tsgolint` mit 2,3 GB. 4 GB waren ausgelagert, 8 bis 9 % der Zeit wartete der Rechner auf Speicher. Die Zahlen zeigen also einen schlechten Fall, nicht den üblichen.
