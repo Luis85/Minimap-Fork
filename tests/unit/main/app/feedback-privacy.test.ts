@@ -167,6 +167,31 @@ it('gibt auch bei einer Ausnahme des GitHub-Zugangs nur den Fehlergrund weiter',
   await checkPrivacy(app, submit.token, [failed])
 })
 
+it('hält den Versuch bei verlorener GitHub-Antwort unklar und seine Inhalte aus der Diagnose heraus', async () => {
+  const app = await setup()
+  const { call, github } = app
+  const { edit, submit, post } = await preview(app)
+  const attemptedAt = Date.parse('2026-12-29T10:00:00Z')
+  const recorded = vi.fn()
+  github.create.mockImplementationOnce(async (_post, record) => {
+    recorded(record(attemptedAt))
+    throw new Error([post.title, post.body, issue.url, submit.token].join(' '))
+  })
+
+  const failed = await call(feedback.publish, submit)
+  expect(recorded).toHaveBeenCalledExactlyOnceWith(true)
+  expect(failed).toEqual({ reason: 'unclear' })
+  const retry = await call(feedback.publish, submit)
+  expect(retry).toEqual({ reason: 'expired' })
+  expect(github.create).toHaveBeenCalledOnce()
+
+  const saved = await call(feedback.read, { registration: edit.registration, id: submit.id })
+  expect(saved).toMatchObject({
+    value: { id: submit.id, fields: draft, status: { kind: 'unclear', post, attemptedAt } }
+  })
+  await checkPrivacy(app, submit.token, [failed, retry])
+})
+
 it('weist einen erkannten MCP-Client mit „Steuern“ auch mit der gültigen Zustimmung des Fensters ab', async () => {
   const app = await setup()
   const { edit, ref, submit } = await preview(app)
