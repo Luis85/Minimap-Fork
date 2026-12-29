@@ -4,7 +4,7 @@
  */
 import type { WorkContextDraftState } from '../../../shared/work-contexts/entries'
 import type { createAncestry } from './ancestry'
-import type { LocalDraft } from './draft'
+import { withTitle, type LocalDraft } from './draft'
 import { localDraftOf } from './editor'
 
 export function createDraftRows({ inOrder, asSame, isUpTo, isFrom }: ReturnType<typeof createAncestry>) {
@@ -63,14 +63,23 @@ export function createDraftRows({ inOrder, asSame, isUpTo, isFrom }: ReturnType<
   }
 
   /** Erst eine weitere Eingabe beginnt einen neuen Vorgang. Der alte Titel ist keine neue Umbenennung. */
-  function edited(draft: LocalDraft, title?: string): LocalDraft {
+  function edited(draft: LocalDraft): LocalDraft {
     const revision = titleAt.get(draft)
-    if (revision === undefined || title === draft.title) return draft
+    if (revision === undefined) return draft
     const { title: _confirmed, ...rest } = draft
     return { ...rest, titleBase: revision, operationId: crypto.randomUUID() }
   }
 
+  function renamed(draft: LocalDraft, title: string, base: number) {
+    const revision = titleAt.get(draft)
+    if (revision === undefined || title.trim() !== draft.title?.trim()) return withTitle(edited(draft), title, base)
+    const same = withTitle(draft, title, draft.base)
+    titleAt.set(same, revision)
+    return same
+  }
+
   return {
+    renamed,
     read,
     edited,
     opened,

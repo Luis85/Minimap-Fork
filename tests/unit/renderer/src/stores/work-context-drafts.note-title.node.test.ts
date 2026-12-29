@@ -7,13 +7,18 @@ import { added, openWindow, saved, twoWindows } from './work-context-drafts.wind
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
 
-async function reopened() {
+async function reopened(variant = '') {
+  const title = variant === 'Randzeichen' ? '\tA\u00a0' : 'A'
   const { api, id, first, confirm } = await twoWindows()
   const read = () => api.workContexts.read({ id })
   expect(await read()).toMatchObject({ value: { title: 'S', revision: 1 } })
-  first.rename(id, 1, 'A')
+  first.rename(id, 1, title)
   await saved()
   const original = first.drafts[id]!
+  if (variant === 'ohne eigene Revision')
+    expect(await confirm({ id, base: 1, operationId: crypto.randomUUID(), changes: [], title: 'A' })).toMatchObject({
+      value: { revision: 2, title: 'A' }
+    })
   api.answer(contract.workContexts.update, async (request) => {
     api.answer(contract.workContexts.update, confirm)
     expect(await confirm(request)).toMatchObject({ value: { title: 'A', revision: 2 } })
@@ -28,12 +33,13 @@ async function reopened() {
   const right = openWindow()
   const left = openWindow()
   for (const window of [left, right]) {
-    expect(await window.restore(id)).toMatchObject({ id: original.id, operationId: original.operationId, title: 'A' })
+    expect(await window.restore(id)).toMatchObject({ id: original.id, operationId: original.operationId, title })
   }
   right.rename(id, 3, 'B')
   await saved()
   const other = { id: original.id, title: 'B' }
   expect(await right.loadStored(id)).toMatchObject([other])
+  if (variant === 'wiederholt') left.rename(id, 3, title)
   const note = added('X')
   left.change(id, 3, note)
   await saved()
@@ -84,5 +90,17 @@ it.each(['keep', 'other'] as const)(
     expect(await read()).toMatchObject({ value: { title: choice === 'keep' ? 'S' : 'C', entries, conflicts: [] } })
     expect(await left.loadStored(id)).toMatchObject([other])
     expect(right.drafts[id]).toMatchObject(other)
+  }
+)
+
+it.each(['Randzeichen', 'wiederholt', 'ohne eigene Revision'])(
+  'beachtet die Bestätigung von A auch bei besonderer Eingabe (%s)',
+  async (variant) => {
+    const { id, read, left, note, other } = await reopened(variant)
+    await left.commit(id)
+    expect(await read()).toMatchObject({
+      value: { title: 'S', revision: 4, entries: [{ id: note.entry.id, text: 'X' }], conflicts: [] }
+    })
+    expect(await left.loadStored(id)).toMatchObject([other])
   }
 )

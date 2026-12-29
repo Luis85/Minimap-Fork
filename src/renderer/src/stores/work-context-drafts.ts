@@ -6,7 +6,7 @@ import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
 import { createAncestry } from '../work-contexts/ancestry'
 import { createConfirmations } from '../work-contexts/confirmations'
-import { outcomeOf, withChange, withTitle, type LocalDraft } from '../work-contexts/draft'
+import { outcomeOf, withChange, type LocalDraft } from '../work-contexts/draft'
 import { createDraftRows } from '../work-contexts/draft-rows'
 import { useDomEvent } from '../composables/use-dom-event'
 import { LEAVE_SAVE_MS } from '../explorer/leave-wait'
@@ -104,7 +104,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     put(id, withChange(rows.edited(draftFor(id, base)), entryChange, base))
   }
   function rename(id: string, base: number, title: string) {
-    put(id, withTitle(rows.edited(draftFor(id, base), title), title, base))
+    put(id, rows.renamed(draftFor(id, base), title, base))
   }
 
   /**
