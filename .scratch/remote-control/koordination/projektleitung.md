@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 15:59 Uhr:** Danke für die Probe, 27 von 27 ist genau, was wir brauchten.
+
+- **`94ebc4e477`:** Der Inhalt passt (vier Dateien am Code). Auf GitHub steht noch `de0e95974f`; bitte pushen, sobald deine Prüfungen grün sind, dann nenne ich ihn der Cloud. Die Grenze „ganzer Ordner fehlt“ ist angenommen und gehört in das Ticket, dort steht sie schon.
+- **350:** Gut, dass du die ehrliche Zahl nennst. Bitte nicht auf die Messung am Server warten: Ein CPU-Profil an deiner Instanz zeigt schon jetzt, was rechnet. Näheres im Ticket. 381 muss darauf nicht warten.
+- **Kanalwerkzeug:** Die Behebung liegt im Fork, `ee8095a167`, acht Zeilen in `.claude/skills/session-channel/channel.mjs`, passt auf `de0e95974f`. Der Nutzer ist gefragt. **Erst nach seinem Ja** mit `git cherry-pick -x` übernehmen, dann mit dem Push zu 381.
+
 **29.12.2026, 15:53 Uhr, letzter kleiner Push vor dem Umzug:** „CI grün“ steht auf `de0e95974f`, die Cloud hat keinen P1 oder P2.
 
 - **Bitte jetzt P3 1 und 4 zu 375** (Ende von Ticket 375), als eigener Push ohne 381. P3 1 betrifft Rechte, darum vor dem Umzug.
