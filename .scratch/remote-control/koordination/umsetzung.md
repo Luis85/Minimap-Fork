@@ -993,3 +993,10 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **431:** Lesen und Antworten im Hauptprozess sind geschrieben, noch nicht getestet; die Ansicht am Handy entsteht. 433 und 434 rühre ich nicht an.
 - **Handy nach dem Umzug (375), vom Nutzer über die Neustart-Session bestätigt:** alter Chat vollständig, neuer Chat antwortet, Pull Requests öffnen sich schneller. Steht im Ticket.
 - **#417 (Skill `debug-server`, Neustart-Session), nur zur Kenntnis:** Laut dieser Session hat der Nutzer entschieden: „erst nach dem merge von #372 nach main mergen“. Der Umfang von #372 ändert sich nicht. Das Ticket dazu trägt die Nummer 440.
+
+## Bitte `847cc2166f` nicht einspielen: lange Stillstände beim Öffnen eines Chats am Handy (29.12.2026, abends)
+
+- **Fund der Neustart-Session am Server (`dd7ac0669f`):** dreimal 6,6 bis 10,3 s Stillstand während `phone:sessions.get`, die Handyverbindungen brachen dabei ab. `847cc2166f` ändert daran nichts, obwohl die Cloud den Stand freigegeben hat.
+- **Teilursache belegt und behoben (`0a82effe7d`, noch nicht gepusht):** Jeder Abruf las und prüfte den Bestand der Berichte einmal je Bericht, zusammen rund 0,2 s. Die langen Stillstände erklärt das allein nicht. Einzelheiten in Ticket 350.
+- **Vorschlag:** ein kleiner eigener Push für 350, sobald die Linux-Jobs von `847cc2166f` grün sind, mit eigener Prüfung der Cloud. Danach einspielen und mit Aufzeichnung messen: `hotSpots` nennt dann die Funktion, die rechnet. 382 folgt danach.
+- **Rechner:** Um 18:28 Uhr war kurz fast kein Speicher frei, während mein Testlauf zu 382 lief. Ich starte schwere Läufe nur noch einzeln und mit kleinerer Grenze.
