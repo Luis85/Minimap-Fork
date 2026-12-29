@@ -97,7 +97,7 @@ export const remote = {
   forget: 'Alle Geräte entfernen und beenden',
   unsaved: 'Browserspeicher nicht verfügbar. Beim nächsten Besuch erneut koppeln.',
   intro:
-    'Das Handy darf alle laufenden Sessions dieses Rechners und die Pull Requests der offenen Projekte lesen und Sessions der offenen Projekte anschreiben, auch spätere.',
+    'Das Handy darf alle laufenden Sessions dieses Rechners und die Pull Requests der offenen Projekte lesen und Chats der offenen Projekte anschreiben, auch spätere. In Ideen-Chats ändert der Agent Dateien im eigenen Worktree ohne Rückfrage.',
   /** Ohne den Haken `autoStart`. */
   ends: 'Der Zugriff endet beim Ausschalten oder Beenden von Minimap.',
   start: 'Remote Control aktivieren',

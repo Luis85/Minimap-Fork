@@ -20,7 +20,7 @@ const matrix = [
   ['remote.report-view', 'profile', 'paired', undefined],
   ['remote.mark-read', 'read', 'paired', undefined],
   ['remote.screen', 'session', 'paired', undefined],
-  ['remote.input', 'session', 'paired', 'prompt'],
+  ['remote.input', 'session', 'control', 'prompt'],
   ['remote.input', 'session', 'control', 'key'],
   ['remote.input', 'session', 'control', 'text'],
   ['sessions.answer', 'session', 'control', undefined],

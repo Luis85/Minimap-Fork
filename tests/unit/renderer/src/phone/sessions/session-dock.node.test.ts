@@ -18,9 +18,10 @@ describe('unterer Rand einer Session', () => {
     expect(dockOf('native', { ...waiting, control: false })).toBe('right')
   })
 
-  it('bedient ein Terminal mit dem Recht oder bei freier Eingabe', () => {
+  it('bedient ein Terminal nur mit dem Recht, auch bei freier Eingabe (remote-control/368)', () => {
     expect(dockOf('terminal', view({ terminal, control: true }))).toBe('terminal')
-    expect(dockOf('terminal', view({ terminal, writable: true }))).toBe('terminal')
+    expect(dockOf('terminal', view({ terminal, writable: true, control: true }))).toBe('terminal')
+    expect(dockOf('terminal', view({ terminal, writable: true, control: false }))).toBe('right')
     expect(dockOf('terminal', view({ terminal, control: false }))).toBe('right')
   })
 
