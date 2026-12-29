@@ -245,6 +245,23 @@ Der Server läuft seit 09:51:43 Uhr neu; der Ordner steht seit 04:18 Uhr auf `81
 - **Auffällig:** 91,4 der 94,9 s sind keinem Vorgang zugeordnet. 318 volle Durchgänge über alle Mitschriften, einer je 1,5 s. In sieben der zehn längsten Stillstände lief `git.pushUrls`; 51 der 88 Aufrufe kommen aus `phone:sessions.get`. Ein Zusammenhang ist damit nicht belegt.
 - **An die Umsetzung:** Der Ausreißer beim Öffnen eines Pull Requests ist zum dritten Mal gemessen (19,6 s, 23 s, 29,3 s). Nach dem Einspielen von 373 messe ich dieselben Zeilen noch einmal.
 
+## Vergleichsmessung mit 373, 29.12.2026, 17:45 bis 17:53 Uhr (Server-Ordner auf `dd7ac0669f`)
+
+480 s, Handy aktiv, aber weniger Bedienung als um 15:06 Uhr. Der Server lief erst seit 17:31 Uhr.
+
+| Vorgang | Aufrufe (15:06) | Median (15:06) | 90 % bis (15:06) | längster (15:06) |
+| --- | --- | --- | --- | --- |
+| Pull Request öffnen | 6 (18) | 0,39 s (0,28 s) | 4,0 s (4,8 s) | 4,0 s (29,3 s) |
+| Liste der Pull Requests | 1 (4) | 1,2 s (1,1 s) | – (1,9 s) | 1,2 s (1,9 s) |
+| Chat öffnen | 45 (51) | 0,23 s (0,25 s) | 0,33 s (1,3 s) | 0,34 s (2,5 s) |
+| Chatliste | 45 (66) | 0,23 s (0,03 s) | 0,33 s (0,33 s) | 0,48 s (0,58 s) |
+| Nachricht senden | 2 (1) | – | – | 2,8 s (2,1 s) |
+| Board lesen | 40 (65) | 0,51 s (0,28 s) | 2,9 s (0,86 s) | 3,1 s (6,1 s) |
+
+- **Hauptthread:** 84,0 s von 480 s (17 %, vorher 20 %), 37 Stillstände (45), zusammen 5,8 s (8,6 s), längster 0,27 s (0,69 s).
+- **Offen:** 82,9 der 84,0 s sind keinem Vorgang zugeordnet. 235 volle Durchgänge über alle Mitschriften, einer je 2 s (vorher je 1,5 s).
+- **Einordnung:** Kein Ausreißer über 4,0 s, aber nur 6 geöffnete Pull Requests. Das belegt noch nicht, dass der Ausreißer aus 373 weg ist.
+
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
 `tests/unit/main/app/delivery-emergency.test.ts:153` fiel in #387 (`bfa64b2d9a`) und in #372 (`aee6e44c87`), derselbe Code war in #385 grün. Beide Läufe hat die Integration neu gestartet. `settled()` wartet fest 60 ms; auf einem langsamen Läufer steht die Zustellung dann noch auf „running“. Besser mit `vi.waitFor` auf „canceled“ warten. **Behoben** in #369 mit `aae51f3808`; kommt mit dem nächsten Merge von #369.
