@@ -1,1 +1,1 @@
-(2026-12-29 00:35 UTC) Chat-Speicher beantwortet: SQLite in drei Schritten (371, sessions/127, sessions/128). Den ADR schreibe ich, sobald 127 eingeplant ist; vor 128 braucht es das Ja des Nutzers. Sonst nichts offen, ich zeichne nur auf Zuruf.
+(2026-12-29 00:36 UTC) 375 beantwortet: eine Datei je Chat vor dem Merge von #372 geht, mit Bedingungen; SQLite später (sessions/128, ADR von mir, Ja des Nutzers). Sonst nichts offen, ich zeichne nur auf Zuruf.
