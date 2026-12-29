@@ -11,7 +11,7 @@ import assert from 'node:assert/strict'
 const { folder, profile, project, stage, target, main } = JSON.parse(
   readFileSync(new URL('./probe.json', import.meta.url), 'utf8')
 )
-const restore = ['after-swap', 'reinstalled'].includes(process.env.TEST_UPDATE_ACTION)
+const restore = ['after-swap', 'reinstalled'].includes(process.env.TEST_UPDATE_ACTION ?? '')
 const mcp = process.argv.includes('--minimap-mcp-server=minimap')
 const signal = (name, value = 'ok') => writeFileSync(join(folder, name), value)
 if (!mcp) {

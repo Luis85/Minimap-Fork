@@ -16,3 +16,11 @@ Bezug: [Paketprobe](06-e2e-update-gegen-lokalen-feed.md), ADR 0020, Release Note
 - [ ] Abbruch vor und nach dem Austausch der Dateien unterscheiden. Ein erfolgreich gestarteter Installer belegt noch keine erfolgreiche Installation.
 - [ ] Die Anleitung zur manuellen Neuinstallation nennt die Release-Seite und beschreibt den Erhalt des Profils. Mit einem vorhandenen Testprofil prüfen.
 - [ ] Startet weiter die bisherige Fassung, erscheint die einmalige Meldung aus 05. Kein eigener Updater und kein zusätzlicher Wächter außerhalb der Installation.
+
+### Stand der Prüfung am 29.12.2026
+
+[Anleitung zur Neuinstallation](../../../docs/howto/update-wiederherstellen.md) für dieselbe oder eine neuere Version. Ein Wechsel zu einer älteren Version mit bereits umgezogenem Profil gehört zu release/10.
+
+- Windows vor dem Austausch, [Lauf 52424145085](https://github.com/Luis85/Minimap-Fork/actions/runs/52424145085). Die Paketprobe erreichte den späteren MCP-Schritt. Nach dem kontrollierten Abbruch startete die bisherige Minimap.exe in Version 0.1.1 mit dem bisherigen Testprofil. Der erste Start meldete das verfehlte Update, der zweite nicht mehr. Die Übergabe an NSIS war kein Nachweis der Installation.
+- Linux, gleicher Lauf. Ein vor der Installation entferntes Paket ließ das bisherige AppImage samt Testprofil erneut starten. Beim regulären Austausch startete die Zielfassung auch nach verzögertem Beenden. Es gibt keinen externen NSIS-Schritt. Ein Stromausfall während des Dateiaustauschs wurde nicht simuliert.
+- Die neue Windows-Probe startet den Test-Installer selbst mit `--updated /S`, bricht nach Kopie und Registrierung vor dem ersten Start ab und prüft das Ergebnis über Exitcode, Markierung und registrierte Version. Anschließend öffnet sie die Zielfassung und installiert sie manuell über den Bestand. Die Linux-Probe ersetzt das AppImage durch die geprüfte Kopie. Beide vergleichen vor dem nächsten Start die Bytes der Einstellungsdatei, der Projektliste und des Profilmarkers. Danach müssen Zielversion und gespeichertes Projekt im Fenster erreichbar sein. Der Nachweis auf den echten Paketen steht aus.
