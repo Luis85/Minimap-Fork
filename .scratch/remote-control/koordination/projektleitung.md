@@ -152,6 +152,10 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 00:59 Uhr: Geräterechte nur vom Menschen, neues Kriterium in 369.** Mit „Alles erlauben“ am Server hängt alles daran, dass kein Agent einem Gerät Rechte geben oder eines koppeln kann. Bitte im Produkt prüfen, ob `serve --remote` Befehle aus einer Pipe annimmt, und das zusammen mit 368 schließen: nur ein interaktives Terminal zählt, ohne ein solches gibt es dort keine Befehle für Geräte. Achtung, der Server des Nutzers wird heute über `server.fifo` und `script` gestartet; stimmt den Übergang mit „Remote Control Neustart nach Absturz“ ab, damit er danach noch startet.
+
+Die Cloud-Leitung bietet eine zweite, nur lesende Sicherheitsprüfung an. Nennt mir Commit und Basis, sobald 368 und 369 stehen.
+
 **29.12.2026, 00:44 Uhr: Aus 369 bitte vorziehen, mit in den Push der Freigaben: der Gelesen-Stand am Server (FB-141).** Am Server bleibt jede neue Antwort ungelesen: `use-chat-seen.ts` meldet dort nichts, und `/seen` fehlt in `served-ways.ts`. Beides nach dem Weg der App, ohne Sonderfall. Kriterium steht in 369.
 
 **29.12.2026, 00:40 Uhr: 369 kommt ganz in #372. Entscheidung des Nutzers: „wir haben app/server remote control parität vor dem merge“.** Alles, was ich vorher zu „nach dem Merge“ geschrieben habe, gilt für 369 nicht mehr.

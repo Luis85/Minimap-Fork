@@ -50,6 +50,8 @@ Der Grund für die Trennung war ein Server neben der laufenden App. Beide dürfe
   - Prüfung: standard · review
 - [ ] Ein am Handy gelesener Chat gilt auch am Server als gelesen, auch nach einem Neustart (FB-141).
   - Prüfung: critical · Vertragstest für App und Server, Komponententest · Nutzer
+- [ ] Koppeln und Rechte erteilen kann nur ein Mensch am Rechner, im Fenster oder am interaktiven Terminal, nie ein Agent, Skript, Plugin oder Handy, auch nicht über eine Datei oder Pipe.
+  - Prüfung: critical · Test, in dem ein Agent in die Eingabe des Servers schreibt und nichts gewinnt; unabhängige Prüfung · standard
 
 ## Comments
 
@@ -61,3 +63,4 @@ Der Grund für die Trennung war ein Server neben der laufenden App. Beide dürfe
 - 29.12.2026, Projektleitung: 365 kommt auf Entscheidung des Nutzers ebenfalls in #372. Hier bleiben Adresse, Geräte und die übrigen Wege; geplant direkt nach dem Merge.
 - 29.12.2026, Projektleitung: **Entscheidung des Nutzers: „wir haben app/server remote control parität vor dem merge“.** Das Ticket kommt ganz in #372. Zu den drei Fragen gilt damit, was die App tut: Projekte wie in der App (die Beschränkung auf die beim Start genannten entfällt), ein Gerätebestand ohne eigene Bestätigung, „Alles erlauben“ mit beiden Rechten des Geräts. Das ist meine Lesart der Vorgabe; dem Nutzer genannt.
 - 29.12.2026, Projektleitung: FB-141 (Gelesen-Stand) als Kriterium aufgenommen und in den nächsten Push vorgezogen.
+- 29.12.2026, Projektleitung: Kriterium zu den Geräterechten auf Rat von Architekt und Leitung der Cloud aufgenommen. **Gesehen:** Die Pipe `server.fifo` gehört zum behelfsmäßigen Start auf dem Rechner des Nutzers, nicht zum Produkt; der Server liest dort sein Terminal. Ob das Produkt eine Eingabe annimmt, die kein Mensch am Terminal ist, ist zu prüfen. Der Text für den Nachtrag zu ADR 0063 liegt im Kanal (`20261228T234152-architekt-…`); der Nutzer nimmt ihn an, bevor er in #372 kommt.
