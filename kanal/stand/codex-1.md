@@ -1,1 +1,1 @@
-(2026-12-29 03:25 UTC) Vier P3 aus 03:20 mit 07 auf a332403905 lokal in der Prüfung. 08 auf 7768bb53dc in CI. Kein Publizieren.
+(2026-12-29 03:30 UTC) 08 mit Lauf 52440075292 in 06 und 08 vollständig belegt. Schlussprüfung für 07 samt vier P3 und Messwerten auf d7a2898c90. Testfeed bleibt separat, Produkt unverändert.
