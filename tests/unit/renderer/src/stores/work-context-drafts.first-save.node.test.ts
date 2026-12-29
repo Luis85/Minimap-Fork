@@ -93,21 +93,29 @@ for (const field of ['Titel', 'Eintrag']) {
   )
 }
 
-it('der Abgleich eines alten Entwurfs ohne Titelbasis lässt fremden Text mit derselben Vorgangs-ID stehen', async () => {
-  const { first, id, api, save, confirm, adopt } = await twoWindows()
-  const draft = { id: crypto.randomUUID(), operationId: crypto.randomUUID(), base: 1, title: 'A', changes: [] }
-  expect(await save({ id, draft })).toHaveProperty('value')
-  expect(await confirm({ ...draft, id, draftId: draft.id })).toMatchObject({ value: { revision: 2 } })
-  await adopt(first)
-  expect(first.drafts[id]).toEqual(draft)
-  first.rename(id, 1, 'A')
-  expect(first.drafts[id]).toEqual({ ...draft, titleBase: draft.base })
-  const known = first.storedDrafts[id]![0]!.saved
-  expect(await save({ id, draft: { ...draft, known, title: 'F' } })).toHaveProperty('value')
-  expect(await first.commit(id)).toMatchObject({ title: 'A', revision: 2 })
-  expect(api.workContexts.update).toHaveBeenCalledOnce()
-  expect(await openWindow().loadStored(id)).toMatchObject([{ ...draft, title: 'F' }])
-})
+it.each([false, true])(
+  'der Altentwurf ohne Titelbasis lässt fremden Text stehen (erneute Eingabe: %s)',
+  async (again) => {
+    const { first, id, api, save, confirm, adopt } = await twoWindows()
+    const draft = { id: crypto.randomUUID(), operationId: crypto.randomUUID(), base: 1, title: 'A', changes: [] }
+    expect(await save({ id, draft })).toHaveProperty('value')
+    expect(await confirm({ ...draft, id, draftId: draft.id })).toMatchObject({ value: { revision: 2 } })
+    await adopt(first)
+    expect(first.drafts[id]).toEqual(draft)
+    if (again) {
+      first.rename(id, 1, 'A')
+      expect(first.drafts[id]).toEqual({ ...draft, operationId: expect.any(String), titleBase: 2 })
+      expect(first.drafts[id]!.operationId).not.toBe(draft.operationId)
+    }
+    const known = first.storedDrafts[id]![0]!.saved
+    expect(await save({ id, draft: { ...draft, known, title: 'F' } })).toHaveProperty('value')
+    expect(await first.commit(id)).toMatchObject({ title: 'A', revision: 2 })
+    expect(api.workContexts.update).toHaveBeenCalledOnce()
+    const operation = vi.mocked(api.workContexts.update).mock.calls[0]![0].operationId
+    expect(operation === draft.operationId).toBe(!again)
+    expect(await openWindow().loadStored(id)).toMatchObject([{ ...draft, title: 'F' }])
+  }
+)
 
 it('führt A nach einer hinzugefügten und sofort entfernten Notiz beim erneuten Klick nicht nochmals aus', async () => {
   const world = await savedAgain('Titel', 'unverändert')
