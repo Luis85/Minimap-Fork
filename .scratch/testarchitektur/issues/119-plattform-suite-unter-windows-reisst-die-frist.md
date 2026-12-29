@@ -20,3 +20,7 @@ Die längsten Dateien (langsamer Lauf, in Klammern der grüne): `main/git/git-fo
 - [ ] Gemessen ist, welche Schritte in den längsten Dateien die Zeit kosten (Aufbau der Repositorys, Prozessstarts, Warten).
 - [ ] Die Suite braucht unter Windows auf demselben Läufer höchstens sieben Minuten, oder sie läuft in zwei Teilen nebeneinander, die das Tor beide verlangt.
 - [ ] Kein Test ist übersprungen, gelockert oder entfernt, und die Zeitgrenze ist nicht erhöht.
+
+## Comments
+
+- 2026-12-29, Leitung: Das Teilen in zwei Läufe ist in #372 gebaut (`d6c062ee73`, 76 und 75 Dateien) und kommt mit dem Merge hierher. Auf `a68c3067a3` riss dazu ein einzelner Fall seine Grenze: `json-file.platform.test.ts`, „zwei Schreiber auf dieselbe Datei“, über 30 s im Job 162799813969, 3,3 s im gleichzeitigen Job 162799907396. Er schreibt 400-mal bis auf die Platte; vermutlich war sie auf dem Läufer langsam. Belegt ist das nicht. Tritt es wieder auf, die Dauer je Schreiben messen, statt die Grenze zu erhöhen.
