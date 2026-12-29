@@ -190,7 +190,7 @@ async function eachForItself<A, B, C>(
 }
 const arrived = <T>(part: OrLate<T>): T | undefined => (part === LATE ? undefined : part)
 /** Die Dateien kamen nicht rechtzeitig, oder es sind mehr, als GitHub nennt: Der Rest bleibt lesbar, freigeben lässt sich so nichts. */
-const NO_CHANGES = { diff: '', diffMissing: true, commits: [] } as const
+const NO_CHANGES: LocalChanges & { diffMissing: true } = { diff: '', diffMissing: true, commits: [] }
 async function changesOf(read: Parameters<typeof remoteDiff>[0], path: string, row: Entry, known?: LocalChanges) {
   if (known) return known
   return tooManyFiles(row) ? NO_CHANGES : remoteDiff(read, path, row)
