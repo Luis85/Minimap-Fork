@@ -70,6 +70,10 @@ async function started(disk: (own: AppData) => AppData = (own) => own) {
       const { snapshot } = chats.find(({ conversation }) => conversation.snapshot.sessionId === id)!.conversation
       expect(history!.remove([id], { [id]: snapshot })).toEqual({ value: true })
     },
+    archive(id: SessionId): void {
+      const entry = chats.find(({ conversation }) => conversation.snapshot.sessionId === id)!
+      expect(history!.save({ ...entry, archived: true })).toEqual({ value: true })
+    },
     async stop(): Promise<void> {
       for (let turn = 0; turn < 40; turn++) await settle()
       app.dispose()
@@ -115,6 +119,12 @@ const STAYS = [
   'interactions.json'
 ]
 
+/** Bestände mit einem Eintrag je Chat, die ein Archivieren nicht anfasst. */
+const HOLDS = [
+  ...['chat-wakes.json', 'held-messages.json', 'native-automations.json', 'chat-links.json', 'session-favorites.json'],
+  ...['chat-reads.json', 'studio-tool.json', 'board-sessions.json', 'chat-groups.json', 'chat-order.json']
+]
+
 describe('Ein gelöschter Chat', () => {
   beforeEach(() => {
     layOut('main-efcb', run.folder)
@@ -134,6 +144,22 @@ describe('Ein gelöschter Chat', () => {
     expect(rows).not.toContain(GONE)
     expect(rows).toContain(KEPT)
     expect(JSON.stringify(valueOf(readOldChats(data())).map(({ entry }) => entry.conversation))).not.toContain(GONE)
+  })
+
+  it('behält beim Archivieren jeden Eintrag', async () => {
+    await (await started()).stop()
+    const before = filesWith(GONE)
+    const held = () => Object.fromEntries(HOLDS.map((file) => [file, bytesIn(run.folder)[file]]))
+    const entries = held()
+    const app = await started()
+    app.archive(GONE)
+    await app.stop()
+    // Zu seinem Verlauf darf ein neuer Teil dazukommen.
+    expect(filesWith(GONE)).toEqual(expect.arrayContaining(before))
+    expect(held()).toEqual(entries)
+    const again = await started()
+    expect(again.ids).toContain(GONE)
+    await again.stop()
   })
 
   it.each([
