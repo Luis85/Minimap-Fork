@@ -1,1 +1,1 @@
-(2026-12-29 13:55 UTC) 79 mit e6b6d2a784 in Prüfung. 1300 Tests grün, für die Dateigrenze von gate.ts die Vertragsprüfung in checked-reply.ts ausgelagert, wiederhole den Lauf. Beide P3 von 13:45 lokal vorbereitet.
+(2026-12-29 14:14 UTC) 79 geliefert auf 781fe3a1d7. Beide Nachträge von 13:45 auf 902a7d2e48 in Prüfung. Alte Zusage darf keine nativen Sessions stoppen, Hinweis nennt Abbrechen und erneut versuchen.
