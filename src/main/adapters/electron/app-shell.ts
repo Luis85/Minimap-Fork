@@ -50,11 +50,12 @@ function onEveryWindow(event: string, listener: Parameters<NodeJS.EventEmitter['
  * Nur solange kein Browserfenster die Meldung empfängt. So bleibt das letzte echte Fenster auch für
  * Electron das letzte. Ein BaseWindow besitzt keine Seite und kommt nie ins Register der App.
  */
-function watchWindowsEnd(end: () => void): Disposable {
+function watchWindowsEnd(end: () => void, query?: () => void): Disposable {
   let receiver: BaseWindow | undefined
   function listen() {
     if (receiver || BrowserWindow.getAllWindows().length || app.isReady() === false) return
     receiver = new BaseWindow({ show: false, skipTaskbar: true, focusable: false })
+    if (query) receiver.on('query-session-end', query)
     receiver.on('session-end', () => end())
     receiver.on('closed', () => {
       receiver = undefined
@@ -160,8 +161,8 @@ export const electronAppShell: AppShell<PageIpcEvent> = {
     runtime: process.versions.electron
   }),
   whenReady: () => app.whenReady(),
-  watchSessionEnd(system, end) {
-    if (system === 'win32') return watchWindowsEnd(end)
+  watchSessionEnd(system, end, query) {
+    if (system === 'win32') return watchWindowsEnd(end, query)
     return watchShutdown(powerMonitor, end)
   },
   isReady: () => app.isReady(),

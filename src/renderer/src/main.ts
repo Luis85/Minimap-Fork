@@ -1,9 +1,10 @@
 import { createPinia } from 'pinia'
-import { createApp } from 'vue'
+import { createApp, defineAsyncComponent } from 'vue'
 import App from './App.vue'
 import { api } from './app/api'
 import { followLanguage } from './composables/use-follow-language'
 import { reportError, reportUncaught, sendErrorsTo } from './errors/report-error'
+import { messageMarkdownKey } from './composables/use-message-markdown'
 import { loadTerminalFont } from './composables/use-terminal-font'
 import { terminalDrawingFor } from './terminal/terminal-look'
 import './styles.css'
@@ -21,5 +22,10 @@ reportUncaught(window)
 api.onListenerError((error) => reportError('Abonnent eines Ereignisses', error))
 const app = createApp(App)
 app.config.errorHandler = (error, _instance, info) => reportError(`Vue: ${info}`, error)
+// Der App-Rahmen kennt die Vorschau nicht; hier bekommt er ihre Anzeige für Markdown.
+app.provide(
+  messageMarkdownKey,
+  defineAsyncComponent(() => import('./components/preview/MessageMarkdown.vue'))
+)
 // Das erste Bild misst `App.vue` gleich nach dem Einhängen (`minimap.start.first-paint`, performance/03).
 app.use(createPinia()).mount('#app')

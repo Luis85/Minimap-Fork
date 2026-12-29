@@ -24,6 +24,7 @@ import { useOverlaysStore } from './stores/overlays'
 import { useStartReportStore } from './stores/start-report'
 import { useAccountsStore } from './stores/accounts'
 import { useSettingsStore } from './stores/settings'
+import { useUpdatesStore } from './stores/updates'
 import { useStartupStore } from './stores/startup'
 import { useWhiteboardStore } from './stores/whiteboard'
 import { receiveNotice } from './frame/window-notices'
@@ -86,6 +87,7 @@ const locked = computed(() => whiteboard.blocking && overlays.stack.filter(({ ki
 useFollowers([
   startup,
   useSettingsStore(),
+  useUpdatesStore(),
   // Die Kontonamen an Sessions, Filter, Kontingent und Einstellungen (mehrere-konten/14).
   useAccountsStore(),
   moving,

@@ -10,6 +10,7 @@
     "src/renderer/src/components/dialogs/QuitQuestionDialog.vue",
     "src/renderer/src/components/dialogs/QuitSandboxRows.vue",
     "src/renderer/src/components/dialogs/SandboxMovingDialog.vue",
+    "src/renderer/src/components/dialogs/UpdateDetails.vue",
     "src/renderer/src/composables/use-announcer.ts",
     "src/renderer/src/composables/use-app-search.ts",
     "src/renderer/src/composables/use-closing-pane-kinds.ts",
@@ -26,6 +27,7 @@
     "src/renderer/src/composables/use-keys.ts",
     "src/renderer/src/composables/use-load-plan.ts",
     "src/renderer/src/composables/use-main-area.ts",
+    "src/renderer/src/composables/use-message-markdown.ts",
     "src/renderer/src/composables/use-new-tab-click.ts",
     "src/renderer/src/composables/use-new-terminal-key.ts",
     "src/renderer/src/composables/use-orphans.ts",
@@ -113,6 +115,7 @@
     "src/renderer/src/stores/sidebar.ts",
     "src/renderer/src/stores/start-report.ts",
     "src/renderer/src/stores/startup.ts",
+    "src/renderer/src/stores/updates.ts",
     "src/renderer/src/stores/user-extension-parts.ts",
     "src/renderer/src/stores/user-extension-status.ts",
     "src/renderer/src/stores/user-extensions.ts",
@@ -178,6 +181,7 @@
     "src/shared/setup/",
     "src/shared/sidebar-width.ts",
     "src/shared/text-search.ts",
+    "src/shared/updates/",
     "src/shared/util/"
   ]
 }

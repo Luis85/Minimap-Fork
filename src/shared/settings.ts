@@ -287,6 +287,8 @@ const CORE_SETTINGS = {
   setupOffered: v.optional(listOf(v.string()), (): string[] => []),
   /** `false`: Der Dialog geht nie von selbst auf (etwa in den Testprofilen der E2E-Tests). Kein Menü. */
   setupAutoOffer: v.optional(v.boolean(), true),
+  updateAutomatically: v.optional(v.boolean(), true),
+  updatePrereleases: v.optional(v.boolean(), false),
   /** Hinweise zur Kontextbelegung im nativen Chat in Prozent (M15, D41). */
   contextThresholds: v.optional(contextThresholdSchema, defaultContextThresholds),
   /** Der Hinweis beim ersten Verbergen eines Fensters kam schon (ADR 0025, app-rahmen/79). Kein Menü. */

@@ -10,6 +10,8 @@ import { sources } from './quellen'
 
 /** Datei → warum sie nach der Uhr sieht. */
 const TIMERS: Record<string, string> = {
+  'src/main/updates/index.ts':
+    'Prüfung alle sechs Stunden (Updates, Entscheidung 5). GitHub meldet neue Releases nicht von selbst.',
   'src/renderer/src/composables/use-turn-log.ts':
     'Nur auf der sichtbaren Harness-Seite: Werkzeugzeiten, Teilantworten und Terminalverlauf ohne Session-Übernahme lesen. Diese Zwischenstände meldet der Ereigniskatalog nicht.',
   'src/extension-host/run.ts':

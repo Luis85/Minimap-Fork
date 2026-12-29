@@ -22,6 +22,8 @@ Bezug: [Spezifikation](../spec.md) Entscheidungen 10 bis 18; [release/02](../../
 - [ ] Die Schritte für ein Release (Release-PR mit Version, Workflow starten, Entwurf ergänzen, veröffentlichen) stehen in `docs/howto/`.
 - [ ] Ein Probelauf mit einer Vorabversion legt einen vollständigen Entwurf an; Tag und Entwurf werden danach wieder gelöscht oder als erstes Pre-release behalten (Entscheidung unter `## Comments`).
 
+- [ ] Der Paketbau nutzt `--publish never`. Nur der letzte Job lädt die geprüften Dateien hoch. Die Voreinstellung für signierbare Manifeste bleibt erhalten, auch solange noch kein eigener Schlüssel eingerichtet ist.
+
 ## Comments
 
 - 2026-12-15, angelegt aus dem Grilling [01](01-grilling-release-workflow.md).

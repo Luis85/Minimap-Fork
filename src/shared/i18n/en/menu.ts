@@ -2,6 +2,9 @@ import type { MenuMessages } from '../de/menu'
 
 export const menu: MenuMessages = {
   app: {
+    checkUpdates: 'Check for Updates…',
+    updateAutomatically: 'Automatically check for updates',
+    updatePrereleases: 'Include prereleases',
     about: 'About Minimap',
     services: 'Services',
     hide: 'Hide Minimap',
