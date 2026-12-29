@@ -86,7 +86,7 @@ nordlicht(({ startPage }) => {
       await test.step('Nach einem Absturz die gespeicherte Rückmeldung per Befehlssuche öffnen', async () => {
         const previous = page()
         await host.process.crashMain()
-        await restartApp({ afterCrash: true })
+        await restartApp({ afterCrash: 'abrupt' })
         expect(previous.isClosed()).toBe(true)
         await expect(byRole('heading', 'Startseite')).toBeVisible()
         await host.window.pressKey(startTitle, 'K', [primaryModifier])
