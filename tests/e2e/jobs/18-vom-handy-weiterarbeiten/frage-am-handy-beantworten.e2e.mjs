@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { byRole, e2eRoot, expect, page as computer, test } from '../../support/harness.mjs'
 import { removeDecisions, storedQuestion } from '../../support/decisions.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { setSettings } from '../../support/start-state.mjs'
 import { allowControl, togglePanel, useStartState } from './ausgangslage.mjs'
 import { answer, chatWithAgent, order, publishInChat } from './seite-im-chat.mjs'
 
@@ -40,6 +41,7 @@ const eventsOf = async (id) => {
 
 nordlicht(({ restartAndOpenProject }) => {
   test.describe('Vom Handy aus weiterarbeiten › Eine Frage des Agenten beantworten', () => {
+    test.afterEach(() => setSettings({ interactionsDefault: false }))
     useStartState()
     test.afterEach(removeDecisions)
 
@@ -53,6 +55,8 @@ nordlicht(({ restartAndOpenProject }) => {
       test.setTimeout(120_000)
       const { page, port } = await test.step('Freigeben, koppeln, Auftrag vom Handy: die Antwort', () =>
         chatWithAgent(restartAndOpenProject))
+      // Nur wo Agenten Fragen lesen dürfen, bekommt er die Antwort.
+      await setSettings({ interactionsDefault: true })
       const card = (name) => page.getByRole('region', { name: 'Frage' }).filter({ hasText: name })
       const [asked, own] = [card('Wer testet zuerst?'), card('Entwurf ansehen')]
 
