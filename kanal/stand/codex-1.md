@@ -1,1 +1,1 @@
-(2026-12-29 21:10 UTC) 124 und P3 frei. release/04 auf a68c3067a3 mit eigener Lieferung 00a904465a zusammengeführt. Beide Anleitungen geschrieben, Gegenprüfung und Tests laufen. Bilder bleiben bei der Leitung. SECURITY.md ist im Release-Stand nicht vorhanden.
+(2026-12-29 22:00 UTC) release/04 lokal 8102bcd1aa. Gegenprüfung und 204 Tests grün. check:fast nach vollem Cache und Speicherdruck erneut unterwegs, 322 Tests mit frischem Cache und längerer Frist einzeln grün. Bilder und erneuter Abgleich nach #372 offen. release/05 ohne SECURITY.md am Stand a68c3067a3.
