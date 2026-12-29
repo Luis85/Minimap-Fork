@@ -33,6 +33,8 @@ if (!mcp) {
     if (existsSync(join(folder, 'stop-apps'))) app.exit(1)
   }, 250).unref()
 }
+// Nur unter Windows installiert der Läufer einen Claude mit einer beschäftigten Session.
+const hasSession = process.platform === 'win32'
 const observed = []
 const links = []
 shell.openExternal = async (url) => {
@@ -50,6 +52,10 @@ dialog.showErrorBox = (title, detail) => {
 dialog.showMessageBox = async (...args) => {
   const options = args.at(-1)
   observed.push(options)
+  if (options.buttons?.includes('Im Hintergrund weiterlaufen lassen')) {
+    signal('error', 'Unerwartete native Rückfrage statt der Prüfung im Fenster')
+    app.exit(1)
+  }
   if (options.message === 'Update nicht installiert') {
     return { response: options.buttons.indexOf('Release auf GitHub öffnen'), checkboxChecked: false }
   }
@@ -106,7 +112,20 @@ async function about(win) {
 async function openEnvironment(evaluate) {
   await evaluate('void window.minimap.environments.open(' + JSON.stringify(project) + '); true')
   const environment = await windowReady(true)
-  return (source) => environment.webContents.executeJavaScript(source)
+  const page = (source) => environment.webContents.executeJavaScript(source)
+  if (hasSession) {
+    await until('Laufende Claude-Session', () => page("Boolean(document.querySelector('.session.status-running'))"))
+  } else {
+    // Ohne Session darf auch der abgesicherte Start keine Rückfrage auslösen.
+    // Bis zum Schließen zuhören, aber danach nie das zerstörte Fenster abfragen.
+    environment.webContents.on('console-message', (event) => {
+      if (event.message !== 'unexpected-quit-question') return
+      signal('error', 'Rückfrage ohne laufende Session')
+      app.exit(1)
+    })
+    await page("window.minimap.app.onQuitQuestion(() => console.error('unexpected-quit-question')); true")
+  }
+  return page
 }
 
 async function openReady(evaluate) {
@@ -119,7 +138,7 @@ async function openReady(evaluate) {
 
 async function startInstallation(page) {
   await page("document.querySelector('.update-details button.primary').click()")
-  await until('Rückfrage', () => page("Boolean(document.querySelector('.quit-question .keep'))"))
+  if (hasSession) await waitForQuestion(page)
 }
 
 async function attempt(evaluate, action) {
@@ -144,7 +163,7 @@ async function attempt(evaluate, action) {
     )
     await until('Testfreigabe', () => existsSync(join(folder, action + '-install')))
     await startInstallation(page)
-    await page("document.querySelector('.quit-question .keep').click()")
+    if (hasSession) await keepRunning(page)
     return
   }
   // Vor dem Start des einzelnen Testprozesses darf noch kein anderer Grund zum Aufschub vorliegen.
@@ -163,16 +182,26 @@ async function attempt(evaluate, action) {
 
 async function normalQuit(page) {
   app.quit()
-  await confirmQuit(page)
+  if (hasSession) {
+    await waitForQuestion(page)
+    await keepRunning(page)
+  }
 }
 
-async function confirmQuit(page) {
-  await until('Rückfrage beim Beenden', () => page("Boolean(document.querySelector('.quit-question .keep'))"))
-  await page("document.querySelector('.quit-question .keep').click()")
+async function waitForQuestion(page) {
+  await until('Rückfrage zur laufenden Session', () =>
+    page(
+      "document.querySelector('dialog.quit-question[open] button.keep')?.textContent.trim() === 'Im Hintergrund weiterlaufen lassen'"
+    )
+  )
+}
+
+async function keepRunning(page) {
+  await page("document.querySelector('dialog.quit-question[open] button.keep').click()")
 }
 
 // Nur den ersten Prozess startet der Läufer. Beide Neustarts laufen über den echten
-// Befehl der Erweiterungseinstellungen und die Rückfrage bei offener Umgebung.
+// Befehl der Erweiterungseinstellungen ohne laufende Session.
 async function safeModeRestart(evaluate) {
   const started = existsSync(join(folder, 'safe-start'))
   const returned = existsSync(join(folder, 'safe-entered'))
@@ -190,8 +219,8 @@ async function safeModeRestart(evaluate) {
   }
   const page = await openEnvironment(evaluate)
   signal(safe ? 'safe-entered' : 'safe-start', info)
-  await page(`window.minimap.userExtensions.restart({ safeMode: ${!safe} })`)
-  await confirmQuit(page)
+  assert.equal(hasSession, false)
+  await page(`void window.minimap.userExtensions.restart({ safeMode: ${!safe} }); true`)
 }
 
 async function oldVersion(evaluate, action) {
@@ -245,7 +274,7 @@ async function exercise(win) {
     assert.equal(failure.reason, 'checksum')
     assert.equal(failure.manual, true)
     assert.equal(await evaluate("Boolean(document.querySelector('.update-details'))"), false)
-    // Die offene Umgebung erzwingt die normale Rückfrage, auch nach fehlerhaftem Download.
+    // Auch nach fehlerhaftem Download den normalen Weg mit bzw. ohne Session nehmen.
     const page = await openEnvironment(evaluate)
     signal('checksum')
     await normalQuit(page)
@@ -274,7 +303,7 @@ async function exercise(win) {
     if (next.status === 'failed') throw new Error(next.reason)
     return next.status === 'ready'
   })
-  // Eine offene Umgebung führt den Neustart durch die normale Rückfrage.
+  // Unter Windows muss die beschäftigte Session auch vor dem Neustart sichtbar sein.
   const page = await openReady(evaluate)
   await page("document.querySelector('.update-entry').click()")
   await until('Release-Notes', () =>
@@ -284,12 +313,13 @@ async function exercise(win) {
   assert.equal(await page("document.querySelector('.update-details')?.textContent.includes('<h2>')"), false)
   signal('ready')
   await until('Freigabe der Probe', () => existsSync(join(folder, 'install')))
+  if (!hasSession) app.once('will-quit', () => signal('confirmed'))
   await startInstallation(page)
-  if (process.platform === 'win32') {
+  if (hasSession) {
     assert.ok(observed.some((options) => options.detail?.toLowerCase().includes('minimap.exe')))
+    signal('confirmed')
+    await keepRunning(page)
   }
-  signal('confirmed')
-  await page("document.querySelector('.quit-question .keep').click()")
 }
 
 await import(pathToFileURL(join(app.getAppPath(), main)).href)

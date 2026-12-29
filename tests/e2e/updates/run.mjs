@@ -45,7 +45,7 @@ if (windows) {
   writeFileSync(join(bin, 'claude.cmd'), '@ECHO off\r\nnode "%~dp0\\claude.js" %*\r\n')
   writeFileSync(
     join(bin, 'claude.js'),
-    fakeClaude({ project, breakTerminal: false }) +
+    fakeClaude({ project, breakTerminal: false, busy: true }) +
       '\n' +
       readFileSync(join(import.meta.dirname, 'claude-server.cjs'), 'utf8')
   )
