@@ -127,6 +127,7 @@ it('empfiehlt bei fehlender Anmeldung während der Suche keine unmögliche Vorsc
   await click(search)
   const help = wrapper.get('[role="alert"]').text()
   expect(help).toContain('gh auth login --hostname github.com')
+  expect(help).toContain('suche das Issue erneut')
   expect(help).not.toContain('Vorschau')
   expect(button(search).element.disabled).toBe(false)
   expect(api.feedback.publish).not.toHaveBeenCalled()
@@ -134,6 +135,7 @@ it('empfiehlt bei fehlender Anmeldung während der Suche keine unmögliche Vorsc
   await flushPromises()
   const english = wrapper.get('[role="alert"]').text()
   expect(english).toContain('gh auth login --hostname github.com')
+  expect(english).toContain('search for the issue again')
   expect(english).not.toContain('preview')
 })
 
