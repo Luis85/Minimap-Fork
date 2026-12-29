@@ -13,7 +13,7 @@ branch: "docs/idee-lokale-checks"
 base: "main"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-29T11:58:52.888Z"
-updated_at: "2026-12-29T16:10:10.233Z"
+updated_at: "2026-12-29T16:26:02.547Z"
 github:
   number: 414
   url: "https://github.com/MichaelKayos/Minimap/pull/414"
@@ -27,34 +27,34 @@ github:
     - "claimed"
     - "stage:in-review"
   milestone: null
-  head_sha: "9b70a98c7ac7d5cad2a50af544a2ce4be71da14f"
+  head_sha: "b0318f7d9774484b813bc1e0c1499dd0f62be5ee"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "unknown"
-  merge_state: "unknown"
+  mergeable: "mergeable"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 21
     failing: 0
-    pending: 0
-    skipped: 0
+    pending: 10
+    skipped: 12
     failing_names: []
-  additions: 7283
+  additions: 7292
   deletions: 257
   changed_files: 204
-  commits: 30
+  commits: 31
   comments: 0
   closing_issues: []
   created_at: "2026-12-29T11:58:57Z"
-  updated_at: "2026-12-29T16:10:09Z"
+  updated_at: "2026-12-29T16:26:01Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-29T16:10:10.233Z"
+  synced_at: "2026-12-29T16:26:02.547Z"
 ---
 
 # Lokale Checks über die Workflow Runtime
@@ -73,11 +73,11 @@ github:
 - ADR 0067: Checks als Kern-Erweiterung, angenommen (12).
 
 - Checks starten von selbst bei neuen Pull Requests, sobald ein Mensch sie einschaltet (05).
-- Pflicht-Checks aus dem Ziel-Branch sperren Freigabe und Merge in Minimap; die Anzeige des Grundes fehlt noch (06).
+- Der Pull Request zeigt die Checks dieses Rechners mit Zustand, Commit, Dauer und Ausgabe, auch am Handy. Pflicht-Checks aus dem Ziel-Branch sperren Freigabe und Merge in Minimap und nennen, was fehlt (06).
 - Beendete Läufe **aller** Workflows bleiben 90 Tage, je Tag eine Datei, mit „Frühere Läufe“ im Fenster. Ein Prüfpunkt dauert damit auch bei 5.000 Läufen etwa 11 ms statt 1,2 s (07).
 - Laufzeiten je Check über `checks.metrics` (07).
 
-**Noch nicht:** Anzeige am Pull Request, Ansicht der Laufzeiten, Checks durch Agenten anlegen und freigeben lassen.
+**Noch nicht:** Ansicht der Laufzeiten, Checks durch Agenten anlegen und freigeben lassen.
 
 **Nutzen:** Ein Projekt kann seine Pull Requests prüfen, ohne auf eine CI zu warten oder eine zu haben.
 
@@ -103,8 +103,7 @@ Clickdummy mit erfundenen Daten, noch nicht gebaut.
 
 - `.scratch/checks/issues/` 01, 02, 04, 10, 12 · gebaut, in Prüfung
 - `.scratch/checks/issues/05` · gebaut bis auf den Start bei neuen Commits (wartet auf #372): Eingeschaltete Checks starten bei `opened` und `ready-for-review` und prüfen genau diesen Commit in einem eigenen Worktree, der danach verschwindet
-- `.scratch/checks/issues/` 03 und 07 · gebaut, in Prüfung
-- `.scratch/checks/issues/06` · Sperre gebaut, Anzeige offen
+- `.scratch/checks/issues/` 03, 06 und 07 · gebaut, in Prüfung
 - `.scratch/checks/issues/` 08, 09 und 11 · offen
 
 ## Von Hand prüfen
