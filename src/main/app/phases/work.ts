@@ -10,6 +10,7 @@ import { autopilotWiring, incrementsOf } from '../autopilot-parts'
 import { nativeOccupancy, nativeRegistry } from '../native-lifecycle'
 import { stopRunning } from '../../quit'
 import { createRemovalProtection } from '../pr-removal'
+import { namedChats } from '../named-chats'
 import { automaticTurns, composeStartupStatus, registeredChat } from '../provider-registry'
 import { endWithSessions } from '../session-servers'
 import { wireSessions } from '../session-wiring'
@@ -89,7 +90,10 @@ export function composeWorkPhase(
   )
   own(sessions)
   own(endWithSessions(core.sessionServerFiles, localEvents))
-  const chat = { ...registeredChat(providers, core.nativeProvider.id, policy.allows), accountStop: policy.accountStop }
+  const chat = {
+    ...namedChats(registeredChat(providers, core.nativeProvider.id, policy.allows), base.mainThread),
+    accountStop: policy.accountStop
+  }
   const nativeSessions = own(
     nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions, prompts, [
       ...profile.sessionRemains,

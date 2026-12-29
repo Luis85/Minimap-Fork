@@ -41,7 +41,12 @@ function reviewAnswer(path: string) {
   if (path.includes('/commits?')) return [{ sha: head, commit: { message: 'Nachricht' } }]
   return []
 }
-async function setup(override?: (path: string) => unknown) {
+const origin = 'git@github.com:' + repository + '.git\n'
+/** `known`: was `git` über `origin` hinaus beantwortet; alles andere gibt es auf diesem Rechner nicht. */
+async function setup(
+  override?: (path: string) => unknown,
+  known: (args: readonly string[]) => string | undefined = () => undefined
+) {
   const gh = vi.fn(async (args: string[]): Promise<unknown> => {
     const path = args[3]!
     const custom = override?.(path)
@@ -56,7 +61,10 @@ async function setup(override?: (path: string) => unknown) {
     if (path.endsWith('/merge')) return { merged: true }
     return reviewAnswer(path)
   })
-  const runGit = vi.fn(async () => ({ exitCode: 0, stdout: 'git@github.com:' + repository + '.git\n', stderr: '' }))
+  const runGit = vi.fn(async (args: readonly string[]) => {
+    const stdout = args.includes('get-url') ? origin : known(args)
+    return { exitCode: stdout === undefined ? 1 : 0, stdout: stdout ?? '', stderr: '' }
+  })
   const git = createPullRequestGit({ runGit }, createGitHubClient(gh))
   const list = await git.sync('env')
   if ('reason' in list) throw Error(list.reason)
@@ -170,6 +178,40 @@ describe('GitHub-PRs ohne Arbeitskopie', () => {
   })
 })
 
+describe('Schnelles Nachladen (remote-control/350)', () => {
+  const asked = (gh: Awaited<ReturnType<typeof setup>>['gh']) => gh.mock.calls.map(([args]) => args[3]!)
+  it('fragt Prüfungen, Diskussion und Konto schon neben dem Pull Request und keines davon doppelt', async () => {
+    const row = Promise.withResolvers<unknown>()
+    let held = false
+    const { git, pr, gh } = await setup((path) => (held && path === root + '/pulls/1' ? row.promise : undefined))
+    held = true
+    gh.mockClear()
+    const reading = git.inspect('env', pr)
+    const early = ['/check-runs', '/status', '/issues/1/comments', '/pulls/1/comments', 'user']
+    await vi.waitFor(() => expect(early.filter((part) => asked(gh).some((path) => path.includes(part)))).toEqual(early))
+    held = false
+    row.resolve(entry(1))
+    expect(await reading).toMatchObject({ value: { checksPassed: true, comments: ['Kim · Feedback'] } })
+    const once = asked(gh).filter((path) => path !== root + '/pulls/1')
+    expect(new Set(once).size).toBe(once.length)
+  })
+  it('zeigt die Prüfungen des neuen Stands, wenn seit dem letzten Abgleich gepusht wurde', async () => {
+    const { git, pr } = await setup()
+    const old = { ...pr, platform: { ...pr.platform!, head: 'c'.repeat(40) } }
+    expect(await git.inspect('env', old)).toMatchObject({ value: { head, checks: [{ name: 'CI', state: 'passed' }] } })
+  })
+  it('vergleicht auf dem Rechner, wenn beide Commits dort liegen, auch ohne den Branch', async () => {
+    const { git, pr, gh } = await setup(undefined, (args) => {
+      if (args.includes('diff')) return args.includes(base + '...' + head) ? 'diff --git a/file b/file\n' : undefined
+      return args.includes('log') ? 'aaaaaaaa Nachricht\n' : undefined
+    })
+    const read = await git.inspect('env', pr)
+    expect(read).toMatchObject({
+      value: { diff: 'diff --git a/file b/file\n', commits: ['aaaaaaaa Nachricht'], dirty: false }
+    })
+    expect(asked(gh).some((path) => path.includes('/files'))).toBe(false)
+  })
+})
 describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
   it('berücksichtigt auch die zweite Seite der Dateien, Kommentare und Checks', async () => {
     const { git, pr, action } = await setup((path) => {

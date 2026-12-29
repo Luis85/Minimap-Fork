@@ -42,6 +42,16 @@ const combined = v.object({ total_count: count, sha, statuses: v.array(status) }
 const counts = v.object({ changed_files: count, commits: count, additions: count, deletions: count })
 const comments = v.object({ comments: count, review_comments: count })
 
+const pageOf = (path: string, page: number) => path + '?per_page=100&page=' + page
+
+/** Was jeder geöffnete Pull Request braucht: die Prüfungen am Commit `head` und beide Teile der Diskussion. */
+export const firstPages = (root: string, number: number, head: string): string[] => [
+  pageOf(root + 'commits/' + head + '/check-runs', 1),
+  pageOf(root + 'commits/' + head + '/status', 1),
+  pageOf(root + 'issues/' + number + '/comments', 1),
+  pageOf(root + 'pulls/' + number + '/comments', 1)
+]
+
 /** So viele Seiten einer Liste kommen nebeneinander: 25 nacheinander brauchten 18 s (remote-control/373). */
 const PAGES_AT_ONCE = 6
 
@@ -92,7 +102,7 @@ function collection<T extends v.GenericSchema>(
   if (expected > max) return
   return countedPages(
     async (page) => {
-      const data = v.safeParse(v.array(schema), await read(path + '?per_page=100&page=' + page))
+      const data = v.safeParse(v.array(schema), await read(pageOf(path, page)))
       return data.success ? data.output : undefined
     },
     key,
@@ -174,7 +184,7 @@ async function checkPages(read: Read, root: string, head: string) {
   let total: number | undefined
   const data = await pages<v.InferOutput<typeof run>>(
     async (page) => {
-      const value = await read(root + '/check-runs?per_page=100&page=' + page)
+      const value = await read(pageOf(root + '/check-runs', page))
       if (!v.is(results, value)) return
       total ??= value.total_count
       if (total !== value.total_count || value.check_runs.some((r) => r.head_sha !== head)) return
@@ -190,7 +200,7 @@ async function statusPages(read: Read, root: string, head: string) {
   let total: number | undefined
   const data = await pages<v.InferOutput<typeof status>>(
     async (page) => {
-      const value = await read(root + '/status?per_page=100&page=' + page)
+      const value = await read(pageOf(root + '/status', page))
       if (!v.is(combined, value) || value.sha !== head) return
       total ??= value.total_count
       if (total !== value.total_count) return
