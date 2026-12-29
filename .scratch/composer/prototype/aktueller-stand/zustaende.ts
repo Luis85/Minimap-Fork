@@ -3,8 +3,13 @@
  * Agenten-Session ist eine eigene Session in den Daten; der Wechsel im Panel zeigt sie ohne Neuladen.
  */
 import type { ClickdummyData, EdgeCase } from '@clickdummy/kit'
-import { inboxDaten } from './inbox-daten'
 import { nativeDaten, type Optionen } from './native-daten'
+
+/** Beispieldaten des Orts „Inbox“. Er gehört zu dieser Erweiterung; ohne sie fehlt er mit seinem Zustand. */
+const inboxDaten = import.meta.glob<(last: boolean) => ClickdummyData>('./inbox/daten.ts', {
+  eager: true,
+  import: 'inboxDaten'
+})['./inbox/daten.ts']
 
 /** Der Chat der Inbox statt einer Agenten-Session. */
 export const inboxState = 'inbox'
@@ -18,7 +23,7 @@ export const states: Record<string, string> = {
   entwurf: 'Session: Entwurf mit Bezügen und Zitat',
   leer: 'Session: neu, ohne Verlauf',
   beendet: 'Session: beendet',
-  [inboxState]: 'Inbox: Chat mit zwei Agenten'
+  ...(inboxDaten && { [inboxState]: 'Inbox: Chat mit zwei Agenten' })
 }
 
 /** Titel der Session je Zustand: Inhalt der Beispieldaten, kein Text der App. */
@@ -43,7 +48,7 @@ const optionen = (hash: string): Optionen => ({
 export const data: ClickdummyData = (sample) => {
   const gewaehlt = optionen(location.hash)
   nativeDaten(gewaehlt)(sample)
-  inboxDaten(!!gewaehlt.last)(sample)
+  inboxDaten?.(!!gewaehlt.last)(sample)
 }
 
 export const edgeCases: Record<string, EdgeCase> = {

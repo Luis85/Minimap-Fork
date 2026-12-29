@@ -260,6 +260,7 @@
       "tests/unit/shared/i18n/inbox-*.test.ts",
       ".scratch/kontakte/prototype/kontakte/**",
       ".scratch/app-rahmen/prototype/einstellungen-neu/AbschnittInbox.vue",
+      ".scratch/composer/prototype/aktueller-stand/inbox/**",
       "src/shared/plugins/inbox/**",
       "src/main/ipc/plugins/inbox/**",
       "src/renderer/src/plugins/inbox/**",

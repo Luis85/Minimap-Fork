@@ -17,7 +17,7 @@ Clickdummy auf der Clickdummy-Werkbank für [composer/04](../../issues/04-clickd
 
 - Das Projekt „Nordlicht“, seine Dateien, Fragen und Antworten ([inhalte.ts](inhalte.ts)). Anbieter ist „Claude Code“ ohne echte Laufzeit.
 - Jeder Zustand ist eine eigene Session in [native-daten.ts](native-daten.ts). Senden spielt eine gestreamte Antwort ab, eine beantwortete Rückfrage oder Freigabe setzt den Lauf fort, Unterbrechen beendet ihn. Im Zustand „läuft“ streamt die Antwort nach dem Öffnen weiter.
-- Die Inbox ([inbox-daten.ts](inbox-daten.ts)) hat einen Chat mit den Agenten `architekt` und `tester`. Nach dem Senden antwortet `architekt` nach etwa einer Sekunde.
+- Die Inbox ([inbox/daten.ts](inbox/daten.ts)) hat einen Chat mit den Agenten `architekt` und `tester`. Nach dem Senden antwortet `architekt` nach etwa einer Sekunde.
 - Der Rand bei „Schmal“ ist nur die Breite der Seitenleiste; die App zeigt die Session dort im eigenen Feld.
 
 ## Zustände und Hash-Links
