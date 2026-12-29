@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { expect, it } from 'vitest'
 import { messages } from '@src/shared/i18n/current'
 import { track } from '@src/shared/sessions/listed-activity'
@@ -27,13 +27,18 @@ it('liest die MCP-Antwort nach einer leeren Windows-Zeile und verwirft ungültig
     require('./tests/e2e/updates/claude-server.cjs')
   `
   const run = (reply: string) =>
-    execFileSync(process.execPath, ['-e', script, 'claude', 'attach', reply], {
+    spawnSync(process.execPath, ['-e', script, 'claude', 'attach', reply], {
       encoding: 'utf8',
       stdio: 'pipe',
       timeout: 5000
     })
   const response = JSON.stringify({ id: 1, result: { serverInfo: { name: 'minimap' } } })
-  expect(run('\r\n' + response)).toContain('MCP verbunden')
-  expect(() => run('\r\n\r\n' + response)).toThrow()
-  expect(() => run('kein JSON\n' + response)).toThrow()
+  const valid = run('\r\n' + response)
+  expect(valid.status).toBe(0)
+  expect(valid.stdout).toContain('MCP verbunden')
+  for (const prefix of ['\r\n\r\n', 'kein JSON\n']) {
+    const invalid = run(prefix + response)
+    expect(invalid.status).toBe(1)
+    expect(invalid.stdout).not.toContain('MCP verbunden')
+  }
 })
