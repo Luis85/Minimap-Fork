@@ -227,3 +227,4 @@ Alle Chats stehen in einer Datei und ganz im Speicher. Der Umfang wächst mit je
   6. Nachzählen wie in 1. Dazu: Verbindung vom Handy, ein alter und ein neuer Chat öffnen sich, keine Meldung zu Chats im Protokoll.
   7. **Weicht etwas ab:** nichts weiter schreiben, Server beenden, den neuen Stand beiseitelegen statt löschen, Sicherung zurückspielen, `c2d9553dcd` starten, melden.
   8. Die Sicherung bleibt, bis der Nutzer sagt, dass sie weg kann. Ab jetzt gehört `native-chats/` samt `stand.json` in jede Sicherung.
+- 29.12.2026, Projektleitung: „CI grün“ auf `dd7ac0669f`, Lauf 52547498942, auch Windows samt Paket und alle Proben; nur macOS ohne Läufer. Alle Bedingungen vor dem Umzug sind erfüllt bis auf sein Ja zum Neustart und die Sicherung unmittelbar vorher.
