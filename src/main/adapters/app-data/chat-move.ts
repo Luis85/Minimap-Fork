@@ -34,13 +34,30 @@ function placeChat(files: ChatFiles, entry: NativeEntry, through: number): Nativ
   return history.length === expected.length && eventsIn(history) === eventsIn(expected) ? read : FAILED
 }
 
+/** Vom engsten zum weitesten. */
+const PROFILES = ['read-only', 'approval', 'workspace', 'full'] as const
+const chosenIn = ({ ownerOptions, conversation }: NativeEntry) => ownerOptions ?? conversation.snapshot.lastRun?.config
+
+/** Die engere der beiden Wahlen; die Shell nur, wenn beide sie erlauben. `undefined`: Die eigene ist nicht weiter. */
+function narrower(entry: NativeEntry, other: NativeEntry): NativeEntry['ownerOptions'] {
+  const [own, there] = [chosenIn(entry), chosenIn(other)]
+  if (!own || !there) return
+  const isWider = PROFILES.indexOf(own.profile) > PROFILES.indexOf(there.profile)
+  if (!isWider && (!own.shell || there.shell || own.profile !== there.profile)) return
+  const { model, effort } = own
+  const { profile } = isWider ? there : own
+  return { model, effort, profile, ...(isWider && there.shell && { shell: there.shell }) }
+}
+
 /**
- * Gilt „Alles erlauben“ nur auf einer Seite, gilt es nicht: Eine ältere App oder eine zurückgelegte Kopie weiß nicht,
- * dass der Nutzer es inzwischen zurücknahm. Dann fragt Minimap lieber noch einmal.
+ * Gilt ein Recht nur auf einer Seite, gilt es nicht: Eine ältere App oder eine zurückgelegte Kopie weiß nicht, dass der
+ * Nutzer es inzwischen zurücknahm. Dann fragt Minimap lieber noch einmal.
  */
 function withAgreedRights(entry: NativeEntry, other: NativeEntry): NativeEntry {
-  if (!entry.allowsAll || (other.allowsAll && other.allowedBy === entry.allowedBy)) return entry
-  const { allowsAll: _all, allowedBy: _device, ...rest } = entry
+  const ownerOptions = narrower(entry, other)
+  const agreed = ownerOptions ? { ...entry, ownerOptions } : entry
+  if (!agreed.allowsAll || (other.allowsAll && other.allowedBy === agreed.allowedBy)) return agreed
+  const { allowsAll: _all, allowedBy: _device, ...rest } = agreed
   return rest
 }
 
@@ -49,7 +66,7 @@ function withAgreedRights(entry: NativeEntry, other: NativeEntry): NativeEntry {
  * weder „Alles erlauben“ noch einen Zugriff ohne Freigaben; dafür gilt „Nur lesen“ bis zur nächsten Wahl (E133).
  */
 function withoutRights({ allowsAll: _all, allowedBy: _device, ...entry }: NativeEntry): NativeEntry {
-  const chosen = entry.ownerOptions ?? entry.conversation.snapshot.lastRun?.config
+  const chosen = chosenIn(entry)
   if (chosen?.profile !== 'full') return entry
   return { ...entry, ownerOptions: { model: chosen.model, effort: chosen.effort, profile: 'read-only' } }
 }
@@ -93,9 +110,9 @@ export function takeOver(
   stamp: string,
   old: readonly OldChat[]
 ): NativeReply<{ stand: Stand; notices: StoredChatNotice[] }> {
-  const { lost: _lost, waits: _waits, ...before } = stand
+  const { lost: _lost, waits: _waits, says = [], ...before } = stand
   const next = { ...before, old: stamp, seen: { ...stand.seen }, leaving: [...stand.leaving] }
-  const notices: StoredChatNotice[] = []
+  const notices: StoredChatNotice[] = [...says]
 
   /** Eine Abschrift neben dem Chat. Der Name hängt am Inhalt: Nach einem Abbruch entsteht keine zweite. */
   function copied(entry: NativeEntry, kind: 'weitere' | 'ersetzt'): NativeReply<true> {
@@ -105,7 +122,15 @@ export function takeOver(
   }
   function say({ title: name, ...entry }: NativeEntry, reason: StoredChatNotice['reason']): void {
     const { environment } = entry
-    notices.push({ id: idOf(entry), environment, ...(name === undefined ? {} : { name }), reason })
+    const id = idOf(entry)
+    const known = notices.findIndex((notice) => notice.id === id)
+    if (known >= 0) notices.splice(known, 1)
+    notices.push({ id, environment, ...(name === undefined ? {} : { name }), reason })
+  }
+  /** Steht der Chat erst ersetzt da, sieht ihm niemand mehr an, was zu sagen war: Darum kommt es vorher in den Stand. */
+  function placed(entry: NativeEntry, through: number, isNew: boolean): NativeReply<ReadChat> {
+    const noted = isNew ? writeStand(files, { ...stand, says: notices }) : { value: true }
+    return 'reason' in noted ? noted : placeChat(files, entry, through)
   }
   function setAside({ entry }: OldChat): NativeReply<true> {
     say(entry, 'two-versions')
@@ -141,11 +166,11 @@ export function takeOver(
   }
 
   /** Ersetzt den Chat von hier. Die Nummern seiner Enden stehen schon im neuen; bleibt eine Datei liegen, zählt sie nicht. */
-  function replaced(mine: ReadChat, entry: NativeEntry): NativeReply<ReadChat> {
-    const placed = placeChat(files, entry, mine.last + 1)
-    if ('value' in placed)
+  function replaced(mine: ReadChat, entry: NativeEntry, isNew: boolean): NativeReply<ReadChat> {
+    const written = placed(entry, mine.last + 1, isNew)
+    if ('value' in written)
       for (const slot of SLOTS) if (mine.ends[slot]) files.remove(endName(chatName(idOf(entry)), slot))
-    return placed
+    return written
   }
   /** Der Chat, der danach hier gilt. */
   function settled(chat: OldChat, id: string): NativeReply<ReadChat> {
@@ -153,14 +178,15 @@ export function takeOver(
     if (!mine) {
       // Seine Datei hier fehlt: Was nach dem Umzug dazukam, ist mit ihr fort.
       if (stand.seen[id]) say(chat.entry, 'incomplete')
-      return placeChat(files, withoutRights(chat.entry), 0)
+      return placed(withoutRights(chat.entry), 0, !!stand.seen[id])
     }
+    const told = notices.at(-1)
     const won = winner(chat, mine)
     if ('reason' in won) return won
-    if (won.value === 'there') return replaced(mine, withAgreedRights(chat.entry, mine.entry))
+    if (won.value === 'there') return replaced(mine, withAgreedRights(chat.entry, mine.entry), notices.at(-1) !== told)
     if (stand.seen[id]?.there === chat.mark) return { value: mine }
     const entry = withAgreedRights(mine.entry, chat.entry)
-    return entry === mine.entry ? { value: mine } : replaced(mine, entry)
+    return entry === mine.entry ? { value: mine } : replaced(mine, entry, notices.at(-1) !== told)
   }
 
   // Hier gelöscht, dort wieder hineingeschrieben: Es verschwindet noch einmal.

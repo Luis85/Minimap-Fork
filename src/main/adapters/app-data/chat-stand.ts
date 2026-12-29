@@ -5,6 +5,7 @@
  */
 import * as v from 'valibot'
 import { providerId, threadId } from '../../../shared/sessions/native-values'
+import { chatNotice } from '../../../shared/sessions/chat-notices'
 import type { ChatFiles } from '../../ports/chat-files'
 import type { NativeReply } from '../../ports/native-agent-provider'
 
@@ -27,6 +28,13 @@ const fields = {
   threads: v.optional(v.record(v.string(), v.object({ providerId, threadId }))),
   /** Beschädigte Chats, an denen eine ältere App weiterarbeitete. Der Abgleich folgt, sobald sie wieder zu lesen sind. */
   waits: v.optional(ids),
+  /** Was der laufende Abgleich dem Nutzer sagen will. Bricht er ab, sagt es der nächste Start. */
+  says: v.fallback(
+    v.optional(
+      v.array(v.object({ ...chatNotice.entries, id: v.optional(v.string()), environment: v.optional(v.string()) }))
+    ),
+    undefined
+  ),
   /** Der Umzug läuft: Die Dateien daneben sind Abschriften, der alte Bestand gilt noch. */
   moving: v.optional(v.literal(true)),
   /** Der vorige Stand ging verloren: Ob im alten Bestand noch ein Chat fehlt oder gelöscht ist, weiß nur der Nutzer. */

@@ -127,7 +127,8 @@ export function chatHistory(
     const stamp = found.value
     const isReadable = (id: string): boolean => !unread.has(chatName(id))
     // Fehlt die Datei eines Chats ganz, steht er vielleicht noch im alten Bestand.
-    const isDue = stamp !== known.old || known.waits?.some(isReadable) || damaged.size > unread.size
+    const isUnsettled = !!known.says?.length || known.waits?.some(isReadable)
+    const isDue = stamp !== known.old || isUnsettled || damaged.size > unread.size
     if (known.lost || !stamp || !isDue) return { value: chats }
     const old = readOldChats(data, log)
     const taken = 'reason' in old ? old : takeOver(files, { chats, stand, damaged: unread }, stamp, old.value)
