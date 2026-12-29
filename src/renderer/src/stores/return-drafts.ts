@@ -1,10 +1,11 @@
 /**
  * Ungesendete Aufträge aus dem Dialog „Zurückgeben“, je Umgebung und Ticket (workflow-board/100). Sie überstehen, dass
- * der Dialog schließt oder ein neuer Stand ihn wegnimmt, und gehen mit der Entscheidung oder sobald das Ticket die
- * Prüfspalte verlässt. Nur im Speicher des Fensters, nie auf der Platte.
+ * der Dialog schließt oder ein neuer Stand ihn wegnimmt, und gehen mit der Entscheidung. Endete sie hier
+ * unklar, gehen sie, sobald ihr Ordner das Ticket außerhalb der Prüfspalte zeigt; sonst bleiben sie im Zweifel. Nur im Speicher des Fensters, nie auf der Platte.
  */
 import { defineStore } from 'pinia'
 import { reactive, watch } from 'vue'
+import type { Ticket } from '../../../shared/workflow/model'
 import { inReview } from '../../../shared/workflow/review-list'
 import { useEnvironmentStore } from './environment'
 import { useWorkflowStateStore } from './workflow-state'
@@ -19,6 +20,8 @@ export interface ReturnDraft {
    * Schlüssel einer Notiz nennt ihre Fassung.
    */
   choices: Map<string, boolean>
+  /** Eine Entscheidung endete unklar; `worktree` ist der Ordner, aus dem das Ticket dabei kam. */
+  unclear?: { worktree: string | undefined } | undefined
 }
 
 export const useReturnDraftsStore = defineStore('return-drafts', () => {
@@ -34,21 +37,40 @@ export const useReturnDraftsStore = defineStore('return-drafts', () => {
     drafts.set(key, draft)
     return draft
   }
-  /** Löscht den Entwurf dieser Umgebung, auch wenn beim Aufruf schon eine andere offen ist. */
-  function discarding(path: string) {
+  /** Der Mensch schrieb weiter: Das bleibt, auch wenn die Entscheidung davor doch ankam. */
+  function edited(path: string, draft: ReturnDraft) {
+    draft.unclear = undefined
+    drafts.set(keyOf(path), draft)
+  }
+  /** Was mit dem Entwurf geschieht, je nachdem, wie die Entscheidung endet; gilt auch nach einem Wechsel der Umgebung. */
+  function deciding({ path, worktree }: Pick<Ticket, 'path' | 'worktree'>) {
     const key = keyOf(path)
-    return () => drafts.delete(key)
+    const mark = (unclear: ReturnDraft['unclear']) => {
+      const draft = drafts.get(key)
+      if (draft) draft.unclear = unclear
+    }
+    return {
+      saved: () => drafts.delete(key),
+      refused: () => mark(undefined),
+      unclear() {
+        mark({ worktree })
+        // Das Board kann den neuen Stand schon vorher gemeldet haben.
+        sweep()
+      }
+    }
   }
   const written = (path: string) => !!drafts.get(keyOf(path))?.task?.trim()
-  // Auch wer woanders oder mit unklarem Ende entscheidet: In einer späteren Runde taucht der alte Auftrag nicht auf.
-  watch(
-    () => board.snapshot,
-    (snapshot) => {
-      const { config } = board
-      if (!snapshot || !config || !drafts.size) return
-      for (const ticket of snapshot.tickets) if (!inReview(ticket, config)) drafts.delete(keyOf(ticket.path))
-    },
-    { flush: 'sync' }
-  )
-  return { open, discarding, written }
+  function sweep() {
+    const { config, snapshot } = board
+    if (!snapshot || !config || !drafts.size) return
+    for (const ticket of snapshot.tickets) {
+      const key = keyOf(ticket.path)
+      const unclear = drafts.get(key)?.unclear
+      // Aus einem anderen Ordner ist es eine andere Fassung, etwa wenn sich der Worktree gerade nicht lesen lässt.
+      if (unclear && unclear.worktree === ticket.worktree && !inReview(ticket, config)) drafts.delete(key)
+    }
+  }
+  watch(() => board.snapshot, sweep, { flush: 'sync' })
+  return { open, edited, deciding, written }
 })
+export type DraftEnding = ReturnType<ReturnType<typeof useReturnDraftsStore>['deciding']>

@@ -12,7 +12,7 @@ import { m } from '../composables/use-i18n'
 import { fileProblemMessage } from '../errors/readable-error'
 import { useWorkflowTemplatesStore } from './workflow-templates'
 import { useWorkflowWritesStore } from './workflow-writes'
-import { useReturnDraftsStore } from './return-drafts'
+import { useReturnDraftsStore, type DraftEnding } from './return-drafts'
 
 interface Submission {
   confirmed?: number[]
@@ -39,6 +39,12 @@ export interface Receipt {
 interface Asked {
   path: string
   kind: DecisionAction['kind']
+}
+/** „Geändert“ ohne Ticket: Geschrieben sein kann es trotzdem, nur lesen ließ es sich danach nicht. */
+function endDraft(ending: DraftEnding, write: TicketWriteResult) {
+  if (write.kind === 'saved') ending.saved()
+  else if (write.kind === 'changed' && !write.ticket) ending.unclear()
+  else ending.refused()
 }
 export const useReviewActionsStore = defineStore('review-actions', () => {
   const writes = useWorkflowWritesStore()
@@ -137,7 +143,7 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
     const { delivery, ticket: labels } = m().workflow
     if (busy.value.has(path) || writes.isBusy(path)) return labels.saving
     busy.value.add(path)
-    const discard = drafts.discarding(path)
+    const ending = drafts.deciding(ticket)
     try {
       const { write, handedOff, revisionChanged, chatPending } = await api.workflow.decide({
         review: input.review,
@@ -147,13 +153,14 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
         action,
         notes: notes.map(({ id, version }) => ({ id, version }))
       })
+      endDraft(ending, write)
       if (revisionChanged) return delivery.stateChanged
       if (chatPending) return delivery.chatPending
       if (write.kind !== 'saved') return refusal(write)
-      discard()
       record(input, write.ticket, handedOff)
       return undefined
     } catch {
+      ending.unclear()
       return delivery.failed
     } finally {
       busy.value.delete(path)

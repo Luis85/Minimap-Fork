@@ -2,7 +2,7 @@ import { computed, ref, shallowRef, watch, reactive } from 'vue'
 import { api } from '../app/api'
 import { useWorkflowStateStore } from '../stores/workflow-state'
 import { useReviewChatStore } from '../stores/review-chat'
-import type { ReturnDraft } from '../stores/return-drafts'
+import { useReturnDraftsStore, type ReturnDraft } from '../stores/return-drafts'
 import { reviewBugs } from '../../../shared/workflow/review-bug'
 import type { ReviewNote } from '../../../shared/workflow/review-notes'
 import type { PointEvidence } from '../../../shared/workflow/point-evidence'
@@ -48,6 +48,7 @@ const choiceKey = (item: HandoffItem) => (item.kind === 'note' ? item.key + ':' 
 export function useTicketHandoff(path: string, notes: () => ReviewNote[], returning: boolean, draft: ReturnDraft) {
   const board = useWorkflowStateStore()
   const chat = useReviewChatStore()
+  const drafts = useReturnDraftsStore()
   const files = shallowRef<PointEvidence[]>([])
   const loading = ref(returning)
   const failed = ref(false)
@@ -60,6 +61,7 @@ export function useTicketHandoff(path: string, notes: () => ReviewNote[], return
     get: () => draft.task ?? suggest(picked.value),
     set: (value: string) => {
       draft.task = value
+      drafts.edited(path, draft)
     }
   })
   const current = computed(() => {
@@ -82,6 +84,7 @@ export function useTicketHandoff(path: string, notes: () => ReviewNote[], return
     if (item) {
       draft.choices.delete(choiceKey(item))
       draft.choices.set(choiceKey(item), checked)
+      drafts.edited(path, draft)
     }
     apply(key, checked)
   }

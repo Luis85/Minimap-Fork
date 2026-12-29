@@ -46,7 +46,8 @@ onBeforeUnmount(() => {
 })
 const waiting = computed(() => chat.waiting(props.context.ticket.path).length > 0)
 /** Übersteht das Schließen des Dialogs, bis entschieden ist (workflow-board/100). */
-const draft = useReturnDraftsStore().open(props.context.ticket.path)
+const drafts = useReturnDraftsStore()
+const draft = drafts.open(props.context.ticket.path)
 const message = ref('')
 const committing = ref(false)
 const ticket = shallowRef(props.context.ticket)
@@ -174,9 +175,13 @@ async function submit() {
         </label>
         <ReviewHandoff :model="handoff" :path="ticket.path" :disabled="committing" />
         <label class="item"
-          ><input v-model="draft.start" type="checkbox" class="start-rework" :disabled="committing" /><span
-            >{{ words.start }} · {{ t.workflow.templates.builtin.nacharbeit.name }}</span
-          ></label
+          ><input
+            v-model="draft.start"
+            type="checkbox"
+            class="start-rework"
+            :disabled="committing"
+            @change="drafts.edited(ticket.path, draft)"
+          /><span>{{ words.start }} · {{ t.workflow.templates.builtin.nacharbeit.name }}</span></label
         >
       </template>
       <ul v-else-if="warnings.length">

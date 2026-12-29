@@ -202,3 +202,85 @@ it('gibt Entwurf und Knöpfe frei, auch wenn der Start der Session hängt', asyn
   await flushPromises()
   expect(wrapper.find('.ticket-decisions').exists()).toBe(true)
 })
+
+it.each([true, false])(
+  'behält den Auftrag, wenn das Board das Ticket ohne eigene Entscheidung kurz woanders zeigt (Dialog offen: %s)',
+  async (opened) => {
+    const { click, write, task, reread } = await show()
+    await write('Abstände richten')
+    if (!opened) await click('.cancel-decision')
+    await reread({ stage: 'build' })
+    await reread({ stage: 'verify' })
+    if (opened) await click('.cancel-decision')
+    await click('.return-ticket')
+    expect(task()).toBe('Abstände richten')
+  }
+)
+
+/** Schreibt einen Auftrag und gibt mit unklarem Ende zurück; der Dialog bleibt offen. */
+async function unclear() {
+  const shown = await show()
+  await shown.reread({ worktree: '/wt' })
+  await shown.write('Abstände richten')
+  shown.api.workflow.decide.mockRejectedValueOnce(new Error('weg'))
+  await shown.submit()
+  return shown
+}
+
+it('behält den Auftrag nach einem unklaren Ende, wenn die Fassung aus einem anderen Ordner kommt', async () => {
+  const { click, task, reread } = await unclear()
+  await reread({ stage: 'build', worktree: undefined })
+  await reread({ stage: 'verify', worktree: '/wt' })
+  await click('.cancel-decision')
+  await click('.return-ticket')
+  expect(task()).toBe('Abstände richten')
+})
+
+it('löscht den Auftrag nach einem unklaren Ende, wenn derselbe Ordner das Ticket außerhalb zeigt', async () => {
+  const { click, task, reread } = await unclear()
+  await reread({ stage: 'build' })
+  await reread({ stage: 'verify' })
+  await click('.cancel-decision')
+  await click('.return-ticket')
+  expect(task()).not.toBe('Abstände richten')
+})
+
+it('löscht ihn auch, wenn das Board den neuen Stand schon vor dem unklaren Ende meldete', async () => {
+  const { api, click, write, task, submit, reread } = await show()
+  await write('Abstände richten')
+  let fail: (reason: Error) => void = () => undefined
+  api.workflow.decide.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)))
+  await submit()
+  await reread({ stage: 'build' })
+  fail(new Error('weg'))
+  await flushPromises()
+  await reread({ stage: 'verify' })
+  await click('.cancel-decision')
+  await click('.return-ticket')
+  expect(task()).not.toBe('Abstände richten')
+})
+
+it.each(['vorher', 'nachher'])(
+  'behält, was nach einem unklaren Ende weitergeschrieben wurde (%s gemeldet)',
+  async (order) => {
+    const { wrapper, click, task, reread } = await unclear()
+    if (order === 'vorher') await reread({ stage: 'build' })
+    await wrapper.get('dialog textarea').setValue('Abstände und Rand')
+    if (order === 'nachher') await reread({ stage: 'build' })
+    await reread({ stage: 'verify' })
+    await click('.cancel-decision')
+    await click('.return-ticket')
+    expect(task()).toBe('Abstände und Rand')
+  }
+)
+
+it('behält den Auftrag, wenn nach dem unklaren Ende eine Entscheidung klar abgelehnt wird', async () => {
+  const { api, click, task, submit, reread } = await unclear()
+  api.workflow.decide.mockResolvedValueOnce({ write: { kind: 'refused', reason: 'gone' }, handedOff: false })
+  await submit()
+  await reread({ stage: 'build' })
+  await reread({ stage: 'verify' })
+  await click('.cancel-decision')
+  await click('.return-ticket')
+  expect(task()).toBe('Abstände richten')
+})
