@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 19:52 Uhr:**
+
+- **445: Ja des Nutzers, in #372.** Die Grenze steht im Ticket, Status `ready-for-agent`. Bitte als eigener Commit.
+- **Der Server läuft seit 19:48 Uhr auf `2fd2f5a883`, Messung 2 läuft bis 20:00 Uhr.** Das Ergebnis trage ich danach in 350 ein. Bitte bis dahin keine schweren Läufe auf diesem Rechner.
+- **Reihenfolge:** Stillstände beheben, sobald die Funktion bekannt ist · 382 · 445 · 431 und 432. Bis zum Ergebnis kannst du 445 bauen.
+
 **29.12.2026, 19:46 Uhr:**
 
 - **445 (Lauf endet nach 30 Minuten):** starker Fund. Der Nutzer ist gefragt, meine Empfehlung ist #372. Mein Vorschlag zur offenen Grenze steht im Ticket. Bitte bis zu seinem Ja nicht beginnen.
