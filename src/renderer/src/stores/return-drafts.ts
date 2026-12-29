@@ -1,7 +1,8 @@
 /**
  * Ungesendete Aufträge aus dem Dialog „Zurückgeben“, je Umgebung und Ticket (workflow-board/100). Sie überstehen, dass
  * der Dialog schließt oder ein neuer Stand ihn wegnimmt, und gehen mit der Entscheidung. Endete sie hier
- * unklar, gehen sie, sobald ihr Ordner das Ticket außerhalb der Prüfspalte zeigt; sonst bleiben sie im Zweifel. Nur im Speicher des Fensters, nie auf der Platte.
+ * unklar, entscheidet die nächste Meldung ihres Ordners, ob das Ticket die Prüfspalte verlassen hat.
+ * Nur im Speicher des Fensters, nie auf der Platte.
  */
 import { defineStore } from 'pinia'
 import { reactive, watch } from 'vue'
@@ -55,22 +56,29 @@ export const useReturnDraftsStore = defineStore('return-drafts', () => {
       unclear() {
         mark({ worktree })
         // Das Board kann den neuen Stand schon vorher gemeldet haben.
-        sweep()
+        // Das noch unveränderte Ticket in der Prüfspalte ist dagegen keine neue Meldung.
+        sweep(false)
       }
     }
   }
   const written = (path: string) => !!drafts.get(keyOf(path))?.task?.trim()
-  function sweep() {
+  function sweep(fresh: boolean) {
     const { config, snapshot } = board
     if (!snapshot || !config || !drafts.size) return
     for (const ticket of snapshot.tickets) {
       const key = keyOf(ticket.path)
-      const unclear = drafts.get(key)?.unclear
+      const draft = drafts.get(key)
       // Aus einem anderen Ordner ist es eine andere Fassung, etwa wenn sich der Worktree gerade nicht lesen lässt.
-      if (unclear && unclear.worktree === ticket.worktree && !inReview(ticket, config)) drafts.delete(key)
+      if (!draft?.unclear || draft.unclear.worktree !== ticket.worktree) continue
+      if (!inReview(ticket, config)) drafts.delete(key)
+      else if (fresh) draft.unclear = undefined
     }
   }
-  watch(() => board.snapshot, sweep, { flush: 'sync' })
+  watch(
+    () => board.snapshot,
+    () => sweep(true),
+    { flush: 'sync' }
+  )
   return { open, edited, deciding, written }
 })
 export type DraftEnding = ReturnType<ReturnType<typeof useReturnDraftsStore>['deciding']>
