@@ -18,6 +18,8 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 03:43 Uhr: #396** fiel an derselben Regel wie #406 (`schritteFuer`). Behoben von der Integration mit `56fed0c821`, volle CI läuft neu. **Für #406 und alle Skripte unter `scripts/**/*.ts`:** Ihre Coverage misst die CI nicht, sie wird geschätzt (`coverage.include` in `vitest.config.ts`). Mehr Tests helfen deshalb nicht; eine Funktion darf höchstens zyklomatisch 9 haben, ab 10 liegt sie über der Schwelle.
 
+**29.12.2026, 04:06 Uhr: `main` steht auf `76ae852b7b`,** #406 ist drin. #396 enthält das jetzt (`d29cb1fd2a`), Konflikte in sechs Dateien gelöst, beide Seiten behalten; volle CI läuft. **#372 auf `ecb54f3015`:** ESLint rot, `src/main/settings/layer.ts` hat 401 statt 400 Zeilen; die Umsetzung hat das mit `6b73fbc0f3` schon behoben, noch nicht gepusht.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
