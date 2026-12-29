@@ -270,29 +270,29 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   }
 
   /** Der Handler und sein Ziel, sobald der Zugriff darauf gilt, sonst der Grund. */
-  async function reached<Answer extends object>(
-    operation: AgentOperation,
-    request: OperationRequest,
-    { onward = false }: Passage,
-    use: (handler: AnyOperationHandler, scope: AccessScope<AbsolutePath | undefined>) => Promise<Answer | Refused>
-  ): Promise<Answer | Refused> {
+  function reached(operation: AgentOperation, request: OperationRequest, { onward = false }: Passage) {
     const { caller, signal } = request
     const ask = askFor(operation, onward)
-    if (!kernel[operation.id]) {
-      const reason = denied(ask, operation, caller, await callerScope({ caller }))
-      if (reason) return { reason }
+    function check(scope: AccessScope<AbsolutePath | undefined> | Refused) {
+      if ('reason' in scope) return unreachable(operation, caller, scope, ask)
+      const reason = denied(ask, operation, caller, scope)
+      if (reason) return reason === foreign.reason ? unreachable(operation, caller, foreign, ask) : { reason }
+      // Während das Ziel bestimmt wurde, ging der Aufrufer: Der Handler beginnt nicht mehr, niemand liest den Grund.
+      if (signal.aborted) return failed
+      const now = handlerFor(operation.id, caller.environment, caller)
+      return now ? { handler: now, scope } : off
     }
-    const handler = handlerFor(operation.id, caller.environment, caller)
-    if (!handler) return off
-    const target = handler.scope(request)
-    const scope = 'then' in target ? await target : target
-    if ('reason' in scope) return unreachable(operation, caller, scope, ask)
-    const reason = denied(ask, operation, caller, scope)
-    if (reason) return reason === foreign.reason ? unreachable(operation, caller, foreign, ask) : { reason }
-    // Während das Ziel bestimmt wurde, ging der Aufrufer: Der Handler beginnt nicht mehr, niemand liest den Grund.
-    if (signal.aborted) return failed
-    const now = handlerFor(operation.id, caller.environment, caller)
-    return now ? use(now, scope) : off
+    function target() {
+      const handler = handlerFor(operation.id, caller.environment, caller)
+      if (!handler) return off
+      const scope = handler.scope(request)
+      return 'then' in scope ? scope.then(check) : check(scope)
+    }
+    if (kernel[operation.id]) return target()
+    return callerScope({ caller }).then((local) => {
+      const reason = denied(ask, operation, caller, local)
+      return reason ? { reason } : target()
+    })
   }
 
   /**
@@ -314,19 +314,21 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   }
 
   async function run(operation: AgentCall, request: OperationRequest, passage: Passage): Promise<AgentApiAnswer> {
-    return reached<AgentApiAnswer>(operation, request, passage, async (handler, scope) => {
-      if (!('run' in handler)) return failed
-      const reason = passage.device?.recheck()
-      if (reason) return { reason }
-      const done = new AbortController()
-      const answer = await whileOn(operation.id, request, async (until) => {
-        const further = onwardOf(operation, request.caller, AbortSignal.any([until, done.signal]))
-        return handler.run({ ...request, ...further, signal: until, scope })
-      }).finally(() => done.abort())
-      if ('reason' in answer) return answer
-      const value = v.safeParse(operation.output, answer.value)
-      return value.success ? { ...answer, value: value.output } : failed
-    })
+    const pending = reached(operation, request, passage)
+    const target = 'then' in pending ? await pending : pending
+    if ('reason' in target) return target
+    const { handler, scope } = target
+    if (!('run' in handler)) return failed
+    const reason = passage.device?.recheck()
+    if (reason) return { reason }
+    const done = new AbortController()
+    const answer = await whileOn(operation.id, request, async (until) => {
+      const further = onwardOf(operation, request.caller, AbortSignal.any([until, done.signal]))
+      return handler.run({ ...request, ...further, signal: until, scope })
+    }).finally(() => done.abort())
+    if ('reason' in answer) return answer
+    const value = v.safeParse(operation.output, answer.value)
+    return value.success ? { ...answer, value: value.output } : failed
   }
 
   /** Öffnet einen Strom und nennt ihm, woran er sein Ende merkt; `ended` bricht mit dem Token des Aufrufers ab. */
@@ -334,33 +336,34 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const { ended } = passage
     const { peek, onChange } = parts.access
     if (!peek || !onChange) return failed
-    return reached<AsyncIterable<StreamElement>>(operation, request, passage, async (handler, scope) => {
-      if (!('open' in handler)) return failed
-      const { caller, signal } = request
-      const canControl = () => (caller.kind === 'device' ? caller.control : mayControl(peek, caller, scope))
-      return openStream<Refused>({
-        operation,
-        signal,
-        bufferBytes: parts.streamBufferBytes ?? STREAM_BUFFER_BYTES,
-        // Die Grenze gilt der Leitung zu einem Agenten; das Fenster zeigt auch ein Board, das größer ist.
-        snapshotBytes: hasHolder(caller) || caller.kind === 'device' ? MCP_REPLY_MAX_BYTES : undefined,
-        allowed: passage.device?.allowed,
-        open: (until) =>
-          handler.open({ ...request, ...onwardOf(operation, caller, until), signal: until, scope, canControl }),
-        watches: [
-          onChange,
-          ...(passage.device ? [passage.device.watch] : []),
-          ...(contributed ? [contributed.onChange] : [])
-        ],
-        verdict() {
-          const reason = passage.device?.recheck()
-          if (reason) return reason
-          if (ended?.aborted) return revoked.reason
-          if (!handlerFor(operation.id, caller.environment, caller)) return off.reason
-          if (caller.kind === 'plugin' && !contributed?.callsOf?.(caller.id, caller.environment)) return off.reason
-          return denied(peek, operation, caller, scope)
-        }
-      })
+    const target = await reached(operation, request, passage)
+    if ('reason' in target) return target
+    const { handler, scope } = target
+    if (!('open' in handler)) return failed
+    const { caller, signal } = request
+    const canControl = () => (caller.kind === 'device' ? caller.control : mayControl(peek, caller, scope))
+    return openStream<Refused>({
+      operation,
+      signal,
+      bufferBytes: parts.streamBufferBytes ?? STREAM_BUFFER_BYTES,
+      // Die Grenze gilt der Leitung zu einem Agenten; das Fenster zeigt auch ein Board, das größer ist.
+      snapshotBytes: hasHolder(caller) || caller.kind === 'device' ? MCP_REPLY_MAX_BYTES : undefined,
+      allowed: passage.device?.allowed,
+      open: (until) =>
+        handler.open({ ...request, ...onwardOf(operation, caller, until), signal: until, scope, canControl }),
+      watches: [
+        onChange,
+        ...(passage.device ? [passage.device.watch] : []),
+        ...(contributed ? [contributed.onChange] : [])
+      ],
+      verdict() {
+        const reason = passage.device?.recheck()
+        if (reason) return reason
+        if (ended?.aborted) return revoked.reason
+        if (!handlerFor(operation.id, caller.environment, caller)) return off.reason
+        if (caller.kind === 'plugin' && !contributed?.callsOf?.(caller.id, caller.environment)) return off.reason
+        return denied(peek, operation, caller, scope)
+      }
     })
   }
 
