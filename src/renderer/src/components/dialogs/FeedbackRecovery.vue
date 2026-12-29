@@ -18,6 +18,7 @@ const move = computed(() => (feedback.recovery?.kind === 'move' ? feedback.recov
 const progress = computed(() => {
   const action = feedback.activity
   if (action === 'preparing' || action === 'backingUp') return words.value[action]
+  return undefined
 })
 const problem = computed(() => {
   if (feedback.reason === 'feedback-changed') return words.value.backupChanged

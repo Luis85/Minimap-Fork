@@ -26,9 +26,10 @@ const savedId = computed(() =>
 )
 const checkable = computed(() => feedback.state?.kind === 'unclear' && !feedback.removed)
 const reason = computed(() => {
-  if (props.hasPost) return
+  if (props.hasPost) return undefined
   if (feedback.tooLarge) return words.value.tooLong
   if (!feedback.ready) return words.value.incomplete
+  return undefined
 })
 
 function readSaved() {

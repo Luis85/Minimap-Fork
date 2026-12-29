@@ -13,6 +13,7 @@ const differentAuthor = computed(() => {
   const { expected, author } = props
   if (author.login !== expected.login) return t.value.feedback.differentAuthor(expected.login, author.login)
   if (author.id !== expected.id) return t.value.feedback.differentAccount(author.login)
+  return undefined
 })
 
 defineExpose({ focus: () => notice.value?.focus() })

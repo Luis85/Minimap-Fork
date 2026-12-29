@@ -23,9 +23,10 @@ const showNotice = computed(() => progress.value || error.value || feedback.stay
 // Beim Kopieren von Hand erscheint hier der gesamte Text, unabhängig vom geöffneten Ordner.
 useShownSurface(() => (showNotice.value ? { root: undefined } : undefined))
 const staysOpen = computed(() => {
-  if (!feedback.staying) return
+  if (!feedback.staying) return undefined
   if (feedback.dirty) return words.value.staysOpen
   if (feedback.pendingIssues.length) return words.value.pendingStay
+  return undefined
 })
 
 function copyFocused(): boolean {
