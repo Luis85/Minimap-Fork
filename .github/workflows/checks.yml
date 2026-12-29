@@ -462,8 +462,8 @@ jobs:
   # Die Unit- und Komponententests unter Windows in zwei Teilen neben „Plattform (windows)“ (testarchitektur/72; vorher in
   # dessen Job, 445 s). Ohne Coverage und ohne Blob: Es gibt nichts zusammenzuführen. Alle Tests nur im Teil windows, also
   # vor einem Release und wöchentlich (testarchitektur/104); sonst, wann immer „Plattform (windows)“ läuft, der zweite Teil
-  # der Plattform-Suite (remote-control/382). Sie brauchen das Addon für das Job-Objekt nicht: Die Unit-Tests
-  # laden es nicht (Fakes), nur der PTY-Test und das Paket.
+  # der Plattform-Suite (remote-control/382). Sie bauen das Addon für das Job-Objekt nicht: Nur
+  # `win-smoke.platform.test.ts` lädt es, und zwar den eingecheckten Prebuild; den frischen Bau prüfen PTY-Test und Paket.
   plattform-tests:
     name: Plattform-Tests (windows, ${{ matrix.teil }}/2)
     needs: [schnellpruefung, umfang]
