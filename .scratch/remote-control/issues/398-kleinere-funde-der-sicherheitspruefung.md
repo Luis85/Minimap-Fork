@@ -26,3 +26,6 @@ Gemeldet von der Nachprüfung der Cloud auf `ecb54f3015`; von der Umsetzung noch
 ## Comments
 
 - 29.12.2026, Umsetzung: Auf Wunsch der Projektleitung angelegt.
+- 29.12.2026, Projektleitung: Zwei Funde aus der Nachprüfung der Cloud (`ecb54f3015` bis `811857b4c6`), beide P3:
+  - `src/main/agent-api/device-terminal-client.ts:14`: Beim Entzug mitten im Senden meldet das Tor `access-revoked`, nur `no-access` wird zu `forbidden`. Das Handy bekommt `gone` statt des richtigen Grundes.
+  - Fällt der Entzug zwischen Einfügen und Enter, bleibt der Text im Terminal stehen. Vertretbar; ein Satz dazu genügt.

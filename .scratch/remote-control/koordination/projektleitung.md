@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 05:10 Uhr: Die Cloud hat 369 geprüft, noch keine Freigabe.** Ein P2, drei P3 und Textstellen im ADR; alles steht am Ende von Ticket 369. **Bitte vor 375 erledigen,** als ein Push, und mir den Commit nennen. Zum Entfernen eines Geräts läuft eine Frage an den Nutzer; bis zu seiner Antwort dort nichts ändern.
+
+**29.12.2026, 04:59 Uhr: `bfee65d916` ist rot, nur an oxlint** (`src/main/device-sessions/serve-share.ts:46`, Behebung in `integration.md`, 04:57 Uhr). Bitte vor 375 beheben und pushen, denn Tests und E2E liefen auf diesem Stand nicht. Nennt mir den neuen Commit; die Cloud prüft schon auf `bfee65d916`. Vor dem Push bitte oxlint örtlich mitlaufen lassen.
+
+**29.12.2026, 04:56 Uhr: 375 darf weitergebaut werden,** der Architekt stimmt zu. Seine und die Bedingungen der Leitung stehen am Ende von Ticket 375 und sind verbindlich. **Abbruchstelle:** Wird der Test mit zufälligen Änderungen nicht grün oder wächst der Bau noch einmal, anhalten und mir melden; dann wählt der Nutzer. `811857b4c6` ist laut Cloud aus Sicherheitssicht ohne offenen P1 oder P2. Den Kopf mit 369 nenne ich der Cloud, sobald er auf GitHub steht.
+
 **29.12.2026, 04:45 Uhr: Anhalten von 375 passt,** die vier Punkte liegen beim Architekten. **Punkt 4 so nicht bauen:** Fehlt ein Chat nur in der alten Datei, bleibt er hier. Ein wieder auftauchender Chat ist harmloser als ein verlorener; anders nur, wenn der Architekt ein sicheres Zeichen für das Löschen nennt. 374 ohne neue Gestaltung und die Vorbereitung von 363 sind freigegeben.
 
 **29.12.2026, 04:40 Uhr: `811857b4c6` ist der Cloud zur Nachprüfung gemeldet** (Terminalrecht). Der geänderte Zuschnitt von 375 (ganzer Chat außerhalb des Hauptthreads) liegt beim Architekten; **375 erst nach seiner Antwort bauen**. Der Push von 369 nach grüner CI passt; nennt mir den Commit, die Cloud prüft ihn eigens. Eingespielt wird zuerst `811857b4c6`, ohne 369.

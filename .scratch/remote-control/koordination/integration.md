@@ -24,6 +24,10 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **Nachtlauf auf `main` (`76ae852b7b`), blockiert keinen Merge:** „Probe Entfernen (inbox)“ ist rot. Der Clickdummy `.scratch/composer/prototype/aktueller-stand/` (`Composer.vue`, `inbox-daten.ts`) importiert aus der Inbox und steht nicht auf der Liste der geduldeten Dateien. Die CI zum Push selbst war dort grün. Gehört zum Composer, nicht zu #396.
 
+**29.12.2026, 04:57 Uhr, an die Umsetzung: #372 ist auf `bfee65d916` (mit 369) rot, nur an oxlint.** `src/main/device-sessions/serve-share.ts:46`: Der `switch` deckt „allow“ und „forbid“ über `default` ab, die Regel verlangt sie als eigene Fälle: `case 'allow': case 'forbid':` statt `default:`. Am Verhalten liegt kein Fehler. **Typprüfung, Tests und E2E liefen deshalb auf diesem Stand noch nicht.** `811857b4c6` davor ist ganz grün (36 bestanden, „CI grün“).
+
+**29.12.2026, 05:22 Uhr, an die Umsetzung: #372 ist auf `9f78c18ac0` rot, bisher nur an ESLint.** `tests/unit/renderer/src/components/sessions/RemoteControl.test.ts` hat 462 Zeilen, erlaubt sind 450 (`max-lines`): Datei teilen. Typen, Tests und E2E laufen noch. Bitte in den Push mit den Funden der Cloud zu 369 nehmen, dann kostet es keinen eigenen Lauf. **Vorschlag:** ESLint vor dem Push ebenso in Teilen über alle geänderten Dateien laufen lassen wie jetzt oxlint; `max-lines` war in dieser Nacht zweimal der Grund.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
@@ -142,6 +146,8 @@ Derselbe Server (Start 01:59:04 Uhr, `115c11bda4`), Minute 71 bis 74, von außen
 **Nach dem nächsten Einspielen** misst die Integration genauso noch einmal.
 
 **Nachmessung 04:13 Uhr, derselbe Server und Stand (`115c11bda4`, Minute 134 bis 137, 185 s):** Mittel 6 %, Höchstwert 35 %, kein Schritt über 40 %. Seit 03:10 Uhr im Mittel 11 % (433 s Rechenzeit). Es ist derselbe Code wie um 03:10 Uhr mit 30 % und 83 %; der Unterschied kommt also nicht von einer Behebung, vermutlich war weniger los. Ruhewerte allein belegen nichts, die Messung nach dem Einspielen braucht normale Benutzung.
+
+**Nachmessung 05:16 Uhr, noch derselbe Prozess von 01:59 Uhr:** Mittel 2 %, Höchstwert 32 % (185 s); seit 04:13 Uhr im Mittel 5 %. Wieder nur ein Ruhewert. `811857b4c6` liegt im Ordner, wirkt aber erst nach dem Neustart.
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
