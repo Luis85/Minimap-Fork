@@ -66,8 +66,17 @@ function run(args, { input, env } = {}) {
   return { ok: result.status === 0, out: result.stdout, err: result.stderr.trim() }
 }
 
-/** Unter Windows sperren sich zwei Befehle im selben Klon kurz, wenn beide dasselbe Objekt ablegen. */
-const LOCKED = /unable to write file .*Permission denied/
+/**
+ * Unter Windows sperren sich zwei Befehle im selben Klon kurz, wenn beide dasselbe Objekt ablegen: Dann scheitert das
+ * Schreiben, oder ein vorhandenes Objekt gilt einen Augenblick lang als nicht lesbar.
+ */
+const LOCKED = /unable to write file .*Permission denied|unable to read (?:tree|[0-9a-f]{40})|failed to unpack tree|not a tree object|bad object/
+
+/**
+ * Diese Schritte wirken nur im eigenen Klon und dürfen darum bei jedem Fehler noch einmal laufen. Git nennt dieselbe Sperre
+ * mit vielen Worten; am Wortlaut allein ist sie nicht sicher zu erkennen.
+ */
+const REPEATABLE = ['read-tree', 'ls-tree', 'hash-object', 'update-index', 'write-tree', 'commit-tree']
 
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 
@@ -75,7 +84,7 @@ function git(args, options) {
   for (let attempt = 1; ; attempt += 1) {
     const { ok, out, err } = run(args, options)
     if (ok) return out.trim()
-    if (!LOCKED.test(err) || attempt >= ATTEMPTS) refuse(`git ${args[0]}: ${err}`)
+    if (!(LOCKED.test(err) || REPEATABLE.includes(args[0])) || attempt >= ATTEMPTS) refuse(`git ${args[0]}: ${err}`)
     pause(100 * attempt)
   }
 }
@@ -161,7 +170,7 @@ function openChannel({ repo, branch }) {
       const pushed = run(['push', '-q', remote, `${next}:refs/heads/${branch}`])
       if (pushed.ok) return next
       const moved = remoteHead() !== (parent ?? '')
-      if (!moved || attempt >= ATTEMPTS) refuse(`Nicht gesendet, der Push scheiterte: ${pushed.err}`)
+      if (!(moved || LOCKED.test(pushed.err)) || attempt >= ATTEMPTS) refuse(`Nicht gesendet, der Push scheiterte: ${pushed.err}`)
       await sleep(200 * attempt + Math.random() * 500)
     }
   }
