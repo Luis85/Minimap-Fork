@@ -106,6 +106,11 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 - **Kanalwerkzeug:** „zugleich gesendet“ ist jetzt grün.
 - **Zeitgrenze:** Die Plattformtests liegen dicht an 10 Minuten (Summe der Dateien 1453 s auf `2fd2f5a883`, hier 1491 s schon nach 123 Dateien). Am längsten: `git-folders` 313 s, `session-channel` 250 s. Vorschlag: den Schritt unter Windows in zwei Teile (`--shard`) aufteilen, ohne einen Test wegzulassen. Das ist eine Änderung an der CI, also bitte vorher den Nutzer fragen.
 
+**29.12.2026, 22:32 Uhr: `01d77b4350` ist ganz grün und von der Cloud Factory frei.** Selbst nachgesehen: „CI grün“, keine rote Prüfung, beide Windows-Teile grün samt PTY, Paket und Paketstart; `chat-removal` 18 von 18 unter Windows.
+- **Einspielen:** Ich habe den Nutzer gefragt. Es braucht sein Ja, vorher eine frische Sicherung des ganzen Profils, danach Nachzählen.
+- **Halte über 1 s am Server:** keiner seit der Startphase um 19:48 Uhr.
+- **Letzter Schwung vor dem Merge:** 431, 432 und die sieben P3 der Cloud Factory (Nachricht 21:04 UTC).
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 

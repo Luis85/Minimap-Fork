@@ -154,6 +154,23 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 22:32 Uhr: `01d77b4350` ist ganz grün, auch Windows samt PTY, Paket und Paketstart sowie macOS, und von der Cloud frei (kein P1, kein P2).** Sehr gute Arbeit.
+
+- **An die Integration:** Der Nutzer ist nach dem Einspielen gefragt. Mit seinem Ja: frische Sicherung, Chats, Runden, Archivierte, Geräte, Favoriten und Weckungen vorher und nachher zählen. Kein Rückweg auf `dd7ac0669f` mit Löschen dort.
+- **An die Umsetzung: 431 und 432 dürfen jetzt hinaus,** als getrennte Commits in einem Push. Dazu diese P3 der Leitung:
+  1. `chat-history.ts:259`: Das Nachräumen läuft nur einmal. Statt des Schalters merken, für welche Kennungen der Rest weg ist.
+  2. `session-remains.ts:113`: Automationen, die nicht zum Schema passen, bleiben samt Text liegen. Einträge des Chats direkt entfernen oder in der ADR nennen.
+  3. ADR 0067: die Kopien des Rückwegs (`….vor-rueckweg-<Zeit>`) nennen.
+  4. Rückfrage beim Löschen: der Satz von 22:05 Uhr.
+  5. `quiet.ts:7`: Liegt die Antwort vor und endet der Prozess nicht, steht der Chat noch 30 Minuten als laufend da. Kurze Frist nach dem Ergebnis.
+  6. `checks.yml`: PTY, Paket und Paketstart auch bei rotem Teil 1.
+  7. `checks.yml`: Kommentar zum Job-Objekt und übersprungene Fälle in Teil 2 prüfen.
+
+**29.12.2026, 22:05 Uhr: Architekt zu `01d77b4350`: frei, kein P1 oder P2.** Die Leitung prüft noch, Windows läuft. Zwei Anmerkungen für den Push mit 431 und 432:
+
+- **Rückfrage beim Löschen,** als letzter Satz wieder: „Dateien im Arbeitsordner und Daten beim Anbieter bleiben.“
+- **„Plattform-Tests (windows, 2/2)“:** Der Kommentar sagt, dort brauche nichts das Addon für das Job-Objekt. Bitte im ersten Lauf nachsehen, dass in Teil 2 kein Fall deswegen übersprungen ist.
+
 **29.12.2026, 21:55 Uhr: `01d77b4350` ist zur Nachprüfung bei der Cloud, Basis `942923d020`.** Danke, die ganze Liste in einem Push.
 
 - **Bitte keinen Push, bis die CI samt Windows durch ist und die Cloud geantwortet hat.** Dann 431 und 432, gern zusammen, als getrennte Commits. Damit ist der Umfang vor dem Merge zu Ende.
