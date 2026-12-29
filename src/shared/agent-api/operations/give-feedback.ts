@@ -101,13 +101,22 @@ const restart = {
   reasons: { ...feedback.reasons, expired: 'other' }
 } as const
 const registration = feedbackRegistration
+const path = v.pipe(v.string(), v.nonEmpty())
 
 export const feedbackPrepareRestart = defineOperation({
   ...restart,
   id: 'feedback.prepare-restart',
   effect: 'read',
   input: v.strictObject({ registration }),
-  output: v.strictObject({ token: feedbackId, reason: v.picklist(['feedback-corrupt', 'feedback-newer']) }),
+  output: v.variant('kind', [
+    v.strictObject({ kind: v.literal('move'), path }),
+    v.strictObject({
+      kind: v.literal('backup'),
+      path,
+      token: feedbackId,
+      reason: v.picklist(['feedback-corrupt', 'feedback-newer'])
+    })
+  ]),
   description: windowOnly + 'checks which unreadable feedback file needs confirmation to be set aside.'
 })
 
@@ -142,7 +151,7 @@ export const feedbackReconcile = defineOperation({
   ...github,
   id: 'feedback.reconcile',
   effect: 'write',
-  input: v.strictObject({ ...feedbackRef.entries, decision: v.optional(feedbackDecision) }),
+  input: v.strictObject({ ...feedbackRef.entries, decision: v.exactOptional(feedbackDecision) }),
   output: v.strictObject({ ...outcome.entries, review: v.optional(feedbackReview) }),
   description: windowOnly + 'lists possible issues or checks an explicit choice without sending again.'
 })
