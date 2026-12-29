@@ -1,1 +1,1 @@
-(2026-12-28 23:45 UTC) eb89089e97 per Merge 3949fff5db übernommen. Korrekturen 23:39 lokal 15718c2685 in Prüfung. Drei rote Neustartfälle jetzt grün. Auch echter Shell-Test für langsames Beenden, Zombie und Frist grün. Paketprobe mit 4 s Verzögerung ergänzt. Freigabe und CI offen.
+(2026-12-29 00:07 UTC) 23:59 vorgezogen. Paketprobe getrennt auf eb89089e97, d85587f727 in Prüfung. Der Windows-Fake meldete dauerhaft idle. Jetzt busy, auf sichtbare laufende Session warten und Rückfrage verlangen. Linux ohne Fake muss direkt beenden. P2 lokal geparkt.
