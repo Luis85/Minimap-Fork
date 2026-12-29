@@ -154,6 +154,10 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 22:35 Uhr: Der Nutzer hat ADR 0067 angenommen („accepted“, bei der Projektleitung, nach einer Zusammenfassung in einfachen Worten).** Bitte den Status mit dem Push von 431 und 432 auf angenommen setzen. Die Kopien des Rückwegs dürfen dort noch ergänzt werden, sie fallen unter die ihm genannten Sicherungskopien. Sollen Automationen, die nicht zum Schema passen, doch liegen bleiben, ist das eine neue Aussage und braucht ihn noch einmal; besser direkt entfernen.
+
+- **Nicht damit erteilt:** das Einspielen von `01d77b4350`. Dafür gilt nur sein Ja in der ausführenden Session.
+
 **29.12.2026, 22:32 Uhr: `01d77b4350` ist ganz grün, auch Windows samt PTY, Paket und Paketstart sowie macOS, und von der Cloud frei (kein P1, kein P2).** Sehr gute Arbeit.
 
 - **An die Integration:** Der Nutzer ist nach dem Einspielen gefragt. Mit seinem Ja: frische Sicherung, Chats, Runden, Archivierte, Geräte, Favoriten und Weckungen vorher und nachher zählen. Kein Rückweg auf `dd7ac0669f` mit Löschen dort.
