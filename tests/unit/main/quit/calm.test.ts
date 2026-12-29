@@ -9,6 +9,7 @@ const root = absolutePath('/projekt')
 function calm() {
   return {
     windows: { environmentPages: () => [{ environment: { path: root, name: 'Projekt' }, page: { id: 1 } }] },
+    pages: () => [{ id: 1 }],
     terminals: { anyStopping: () => false, shellPrograms: async () => [] as object[] },
     openSessions: async () => [session({ id: 'fertig', status: 'free', location: 'background' })],
     native: { runningCount: () => 0, outstanding: () => false },
@@ -17,7 +18,7 @@ function calm() {
     sandboxes: { mayAsk: () => false },
     autopilot: { runs: () => [] as object[], starting: () => 0 },
     workflows: { read: () => ({ value: undefined }) as object },
-    unsaved: async () => false
+    unsaved: async (_page: { id: number }) => false
   }
 }
 type Parts = ReturnType<typeof calm>
@@ -47,6 +48,11 @@ it.each<[string, Busy, Partial<Parts>]>([
   ['ein Workflow wartet auf eine Antwort', 'workflow', { workflows: workflowRun('waiting') }],
   ['die Läufe sind nicht lesbar', 'workflow', { workflows: { read: () => ({ reason: 'corrupt' }) } }],
   ['ein Fenster hat Ungespeichertes', 'unsaved', { unsaved: async () => true }],
+  [
+    'auf der Startseite steht ungesicherter Text',
+    'unsaved',
+    { pages: () => [{ id: 1 }, { id: 2 }], unsaved: async ({ id }) => id === 2 }
+  ],
   [
     'eine Session läuft',
     'session',

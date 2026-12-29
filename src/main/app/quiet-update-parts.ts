@@ -22,10 +22,11 @@ interface Built {
 
 export function quietUpdateOf({ request, base, core, window, work, quitting, share, opened }: Built) {
   const { registry, opener, sandboxes } = window
-  const { terminals, leave, scopeOf, contributions } = core
+  const { terminals, leave, quit, scopeOf, contributions } = core
   const { sessions, nativeSessions, autopilot } = work
   const { runs } = base.profile.autopilot
   const calm = {
+    pages: () => quit.pages(registry),
     ...{ windows: registry, terminals, messageWaits: () => share()?.messageWaits() ?? false },
     openSessions: sessions.openWindowSessions,
     native: nativeSessions,

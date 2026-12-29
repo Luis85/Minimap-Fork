@@ -29,6 +29,8 @@ export type Busy =
 
 interface CalmParts {
   windows: Pick<WindowRegistry, 'environmentPages'>
+  /** Jedes Fenster mit Eingaben, auch eine Startseite mit offenem Feedback (`quitPages`). */
+  pages(): readonly WindowConnection[]
   terminals: Pick<Terminals, 'anyStopping' | 'shellPrograms'> & QuitDependencies['terminals']
   openSessions: QuitDependencies['openSessions']
   /** Ein laufender nativer Chat; auch einer, der auf eine Freigabe oder Antwort wartet, läuft. */
@@ -78,7 +80,7 @@ function busyNow(parts: CalmParts): Busy | undefined {
 }
 
 async function busyAsked(parts: CalmParts): Promise<Busy | undefined> {
-  for (const { page } of parts.windows.environmentPages()) if (await parts.unsaved(page)) return 'unsaved'
+  for (const page of parts.pages()) if (await parts.unsaved(page)) return 'unsaved'
   if ((await runningSessions(parts)).length) return 'session'
   return (await runningShells(parts.terminals)) ? 'terminal' : undefined
 }
