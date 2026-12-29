@@ -4,13 +4,19 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Stand:** 29.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 29.12., 02:23 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
-**Gepusht (29.12.2026): 381 mit 350,** `75ced77a80`, Basis `dd7ac0669f`. Örtlich alle Prüfungen gut, die CI läuft. Darin: beide Teile von 381, der kleine Umbau aus 350 (gemerkte Verläufe, geteilte Durchgänge, `git.pushUrls`, `hotSpots`), die P3 der Cloud zu 373, 374 und 435 und `ee8095a167` (Kanalwerkzeug).
+**Gepusht (29.12.2026): 381 mit 350,** `75ced77a80`, Basis `dd7ac0669f`. **Die CI ist rot,** Lauf 52558004981:
+- „Unit-Tests 4/4“ und „Node 26, 3/3“: nur ein Test zum Schreiben von Dateien, der noch das alte Format erwartete. Das Programm ist richtig. Behoben in `09a6f6ee3a`, noch nicht gepusht. Ich hatte diesen Testordner vor dem Push nicht laufen lassen.
+- „Plattform (windows)“: Zeitgrenze von zehn Minuten, bis dahin kein Test gescheitert. Unveränderte Tests brauchten rund doppelt so lang wie auf `dd7ac0669f`; vermutet ist ein langsamer Läufer, der nächste Lauf zeigt es.
+
+Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davor den Rechner belasten. Die Prüfung der Cloud an `75ced77a80` kann weitergehen: Es ändert sich nur der Test.
 
 **350, nachgemessen:** Der Vergleich der Fenster kostet nichts Messbares mehr. Unter Last braucht der Hauptthread je 40 s 4,2 statt 5,4 s (Übersicht) und 4,5 statt 6,6 s (offener Chat), kein Stillstand. Zahlen im Ticket. Offen bleiben eure zwei Messungen am Server.
 
-**382 ist gebaut, noch nicht gepusht:** Löschweg, Tabelle je Bestand (im Ticket), `chat-list.json` und die fünf P3 der Cloud zu 375. Es fehlen die breiten Tests und Prüfungen; gepusht wird, wenn `75ced77a80` grün ist. **Bitte bestätigen:** `held-messages`, `chat-wakes`, `chat-links` und `board-sessions` behalten ihre Form, dort zählt `version` als Formatnummer. Begründung am Ende des Tickets.
+**382 ist gebaut, noch nicht gepusht.** 256 Testdateien sind grün, die übrigen Tests und Prüfungen habe ich für den Umzug angehalten. Gepusht wird, wenn der Stand mit 381 grün ist.
 
-**Schwere Läufe:** Ich halte an, sobald hier steht, dass der Umzug beginnt.
+**431:** Der erste Commit, der nur verschiebt, liegt örtlich, die vorhandenen Tests sind unverändert grün.
+
+**375:** Der Umzug des Nutzers ist gelungen, Zahlen am Ende des Tickets.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
