@@ -6,7 +6,7 @@ import { fromPlatform, onlyLocal, type PullRequest, type PrInspection } from '..
 import type { PrReply, PrWrite } from '../../ports/pull-request-git'
 import { changesAt, type KnownChanges, type LocalChanges } from '../../ports/pull-request-platform'
 import type { GitHubCall } from './command'
-import { ciState, remoteDiff, reviewNotes, timeOf } from './pr-pages'
+import { ciState, remoteDiff, reviewNotes, timeOf, tooManyFiles } from './pr-pages'
 import { oid } from '../git-cli/publish-status'
 
 const user = v.object({ login: v.string() })
@@ -189,8 +189,12 @@ async function eachForItself<A, B, C>(
   return Promise.all([inTime(status), inTime(comments), inTime(changes)])
 }
 const arrived = <T>(part: OrLate<T>): T | undefined => (part === LATE ? undefined : part)
-/** Die Dateien kamen nicht rechtzeitig: Der Rest bleibt lesbar, freigeben lässt sich so nichts. */
+/** Die Dateien kamen nicht rechtzeitig, oder es sind mehr, als GitHub nennt: Der Rest bleibt lesbar, freigeben lässt sich so nichts. */
 const NO_CHANGES = { diff: '', diffMissing: true, commits: [] } as const
+async function changesOf(read: Parameters<typeof remoteDiff>[0], path: string, row: Entry, known?: LocalChanges) {
+  if (known) return known
+  return tooManyFiles(row) ? NO_CHANGES : remoteDiff(read, path, row)
+}
 async function reviewData(
   gh: GitHubCall,
   repository: string,
@@ -205,7 +209,7 @@ async function reviewData(
     eachForItself(
       ciState(read, root, row.head.sha),
       reviewNotes(read, root, row.number, row),
-      known ? Promise.resolve(known) : remoteDiff(read, path, row)
+      changesOf(read, path, row, known)
     )
   ])
   const [status, comments] = [arrived(parts[0]), arrived(parts[1])]

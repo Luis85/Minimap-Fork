@@ -141,16 +141,24 @@ function fileOf(file: v.InferOutput<typeof changed>): PrFile {
 }
 const sum = (files: PrFile[], key: 'added' | 'removed') => files.reduce((total, file) => total + file[key], 0)
 
-/** Fehlt ein Patch oder passen die Zeilenzahlen nicht, ist der Diff trotzdem lesbar, aber kein Nachweis (`incomplete`). */
+/** Mehr nennt GitHub zu einem Pull Request nicht. */
+const MAX_FILES = 3000
+const MAX_COMMITS = 250
+
+/** Mehr Dateien, als GitHub nennt: Danach zu fragen, brächte nur einen Teil. */
+export const tooManyFiles = (row: { changed_files?: number | undefined }) => (row.changed_files ?? 0) > MAX_FILES
+
+/** Fehlt ein Patch oder ein Commit, oder passen die Zeilenzahlen nicht, ist der Diff lesbar, aber kein Nachweis (`incomplete`). */
 export async function remoteDiff(read: Read, path: string, row: unknown) {
   if (!v.is(counts, row)) return
   const [files, history] = await Promise.all([
-    collection(read, path + '/files', changed, (f) => f.filename, row.changed_files, 3000),
-    collection(read, path + '/commits', commit, (c) => c.sha, row.commits, 250)
+    collection(read, path + '/files', changed, (f) => f.filename, row.changed_files, MAX_FILES),
+    collection(read, path + '/commits', commit, (c) => c.sha, Math.min(row.commits, MAX_COMMITS), MAX_COMMITS)
   ])
   if (!files || !history) return
   const listed = files.map(fileOf)
   const complete =
+    history.length === row.commits &&
     listed.every((file) => file.complete) &&
     sum(listed, 'added') === row.additions &&
     sum(listed, 'removed') === row.deletions
