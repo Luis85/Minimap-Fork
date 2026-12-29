@@ -10,15 +10,15 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/studio-methoden"
-base: "main"
+base: "feature/app-rahmen-als-huelle"
 worktree: null
 created_at: "2026-12-19T10:27:31Z"
-updated_at: "2026-12-21T08:05:14.985Z"
+updated_at: "2026-12-27T11:38:11.880Z"
 github:
   number: 163
   url: "https://github.com/MichaelKayos/Minimap/pull/163"
   node_id: "PR_kwDOWAAyNc8AAAABYP0auQ"
-  state: "open"
+  state: "closed"
   draft: true
   author: "Luis85"
   assignees: []
@@ -39,20 +39,20 @@ github:
     passing: 11
     failing: 0
     pending: 0
-    skipped: 14
+    skipped: 18
     failing_names: []
   additions: 2904
   deletions: 0
   changed_files: 17
   commits: 3
-  comments: 0
+  comments: 1
   closing_issues: []
   created_at: "2026-12-19T10:27:31Z"
-  updated_at: "2026-12-21T08:05:12Z"
-  closed_at: null
+  updated_at: "2026-12-27T11:37:49Z"
+  closed_at: "2026-12-27T11:37:49Z"
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-21T08:05:14.985Z"
+  synced_at: "2026-12-27T11:38:11.880Z"
 ---
 
 # Studio-Methoden: Grilling zu Deliverables, Methoden und Artefakten
@@ -81,3 +81,7 @@ Nur Dokumentation, kein Code.
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 ## Übergaben
+
+## Kommentare auf GitHub
+
+- 2026-12-27 · Luis85 · Übernommen in #394 (Minimap Studio) mit allen Commits. Dort geht die Arbeit weiter. Der Branch bleibt bestehen. ([Link](https://github.com/MichaelKayos/Minimap/pull/163#issuecomment-8119383799))
