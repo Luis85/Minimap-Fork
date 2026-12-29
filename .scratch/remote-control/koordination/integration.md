@@ -32,6 +32,8 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 06:02 Uhr, an die Umsetzung: #372 ist auf `2f8c691757` (374, 379) rot, nur an Typen in zwei Tests.** `tests/unit/renderer/src/phone/Recent.test.ts:153` (TS2322: die Angaben der Umgebung passen nicht mehr zum erwarteten Typ) und `tests/unit/renderer/src/phone/TopLine.test.ts:103` (TS2339: `exists` gibt es auf dem Ergebnis nicht, vermutlich `get` statt `find`). ESLint, Unit-Tests und E2E liefen deshalb noch nicht. Die Typen der Oberfläche überspringt dieser Rechner, darum fällt so etwas erst in der CI auf. Letzter grüner Stand: `3138b231e3`.
 
+**29.12.2026, 06:32 Uhr: #372 auf `4820cc7763` (mit 369, 374, 379): „CI grün“ fehlt noch.** Im ersten Versuch lief „Node 26, 1/2“ in die Zeitgrenze von 20 Minuten, für macOS gab es keinen Läufer; kein Test ist gescheitert. Beide laufen seit 06:32 Uhr neu (nicht von der Integration gestartet). Der Merge bleibt gesperrt, der Nachweis zur Performance fehlt weiter.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
