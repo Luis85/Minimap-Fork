@@ -18,6 +18,14 @@ interface Input {
   notes: TicketNotes
 }
 
+/** Die Punkte einer Fassung des Tickets; `read`: Der Stand des Worktrees war dafür vollständig da. */
+interface Reading {
+  path: string
+  hash: string
+  read: boolean
+  points: GuidePoint[]
+}
+
 export function useGuidedReview({ ticket, original, changes, extras, notes }: Input) {
   const store = useGuideStore()
   const state = computed(() => store.of(ticket().path))
@@ -30,16 +38,23 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
   const head = computed(() => (changes.details?.uncommitted?.length === 0 ? (changes.details.head ?? null) : null))
   // Ohne lesbaren Patch darf eine neue Lesung keine älteren Belege übernehmen.
   const revision = computed(() => (changes.partial ? 'unknown:' + crypto.randomUUID() : changes.fingerprint))
-  const points = computed(() =>
-    guidePoints(
-      ticket(),
-      original.value,
-      head.value,
-      extras.open,
-      changes.details ? undefined : changes.label,
-      revision.value
-    )
-  )
+  /**
+   * Meldet Git den Worktree neu, fehlt sein Stand für einen Moment. Bis er da ist, bleiben die Punkte der Fassung davor
+   * stehen: Ein Punkt „Wird gelesen …“ nähme sonst die Entscheidung samt Klick oder offenem Dialog weg
+   * (testarchitektur/113). Bestätigungen gelten derweil nicht, sie brauchen einen gelesenen Stand.
+   */
+  const reading = computed<Reading>((before) => {
+    const { path, hash } = ticket()
+    if (extras.loading && before?.read && before.path === path && before.hash === hash) return before
+    const label = changes.details ? undefined : changes.label
+    return {
+      path,
+      hash,
+      read: !!changes.details && !extras.loading,
+      points: guidePoints(ticket(), original.value, head.value, extras.open, label, revision.value)
+    }
+  })
+  const points = computed(() => reading.value.points)
   const index = computed(() =>
     Math.max(
       0,

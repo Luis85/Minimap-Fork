@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, getCurrentScope, shallowRef, watch } from 'vue'
 import { useIndependentReviewStore } from '../stores/independent-review'
 import type { ExtraChange } from '../../../shared/workflow/extra-changes'
 import type { ExtraChanges } from './use-extra-changes'
@@ -23,10 +23,21 @@ export function useReviewActions(context: ReviewContext) {
   const independent = useIndependentReviewStore()
   const running = computed(() => context.decision.reasons.includes('running') || independent.state?.state === 'running')
   // Solange davon etwas lädt, kann `quickRequest` noch nichts liefern, und die Abnahme fragt über den Dialog.
-  const settling = computed(
-    () => independent.loading || (!!context.changes.details?.head && context.extras?.ready === false)
-  )
-  return { running, settling, quickRequest: () => quickRequest(context, independent.state) }
+  const settling = computed(() => independent.loading || !!context.extras?.loading)
+  const request = () => quickRequest(context, independent.state)
+  /** Die Auswahl des zuletzt vollständig gezeigten Stands; ein erneutes Laden lässt sie stehen. */
+  const offered = shallowRef(request())
+  watch([settling, request] as const, ([loading, current]) => {
+    if (!loading) offered.value = current
+  })
+  const scope = getCurrentScope()
+  /** Wartet, bis nichts mehr lädt. Endet die Ansicht vorher, geht es nicht weiter. */
+  const settled = () =>
+    new Promise<void>((resolve) => {
+      if (!settling.value) return resolve()
+      scope?.run(() => watch(settling, () => resolve(), { once: true }))
+    })
+  return { running, settling, settled, offered, quickRequest: request }
 }
 
 /** Nur die eindeutige Auswahl darf der Hauptprozess noch einmal zur Schnellabnahme prüfen. */

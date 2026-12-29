@@ -28,7 +28,7 @@ watch(
   },
   { immediate: true }
 )
-const { running, settling, quickRequest } = useReviewActions(props)
+const { running, settling, settled, offered, quickRequest } = useReviewActions(props)
 const acceptFirst = computed(
   () =>
     props.tab === 'overview' && props.decision.next === 'accept' && !props.notes.notes.some((n) => n.status !== 'done')
@@ -57,8 +57,10 @@ async function prepareNotes() {
 async function open(kind: 'accept' | 'return') {
   if (busy.value || dialog.value) return
   preparing.value = true
-  const seen = kind === 'accept' ? quickRequest() : undefined
+  const seen = kind === 'accept' ? offered.value : undefined
   const ready = await prepareNotes()
+  // Meldet Git den Worktree gerade neu, gilt der Klick weiter und wartet auf den Stand (testarchitektur/113).
+  if (ready && seen) await settled()
   failed.value = !ready
   inconclusive.value = false
   const saved = ready && kind === 'accept' && (await tryQuick(seen))
