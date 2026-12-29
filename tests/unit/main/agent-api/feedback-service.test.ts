@@ -448,3 +448,25 @@ it('verhindert eine Freigabe durch den leeren Suchbefund eines anderen Fensters 
   expect(github.find).not.toHaveBeenCalled()
   expect(github.create).toHaveBeenCalledTimes(1)
 })
+
+it('zeigt den ungesicherten Link auch nach dem Schließen im anderen Fenster und löscht ihn nur nach Bestätigung', async () => {
+  const { service, consent, github, store, draft } = setup()
+  github.create.mockImplementationOnce(async () => {
+    vi.spyOn(store, 'change').mockReturnValueOnce('unavailable')
+    return { value: issue }
+  })
+  const result = valueOf(await service.publish(first, await consent()))
+  expect(result.unsaved).toEqual({ issue })
+  const attempt = result.draft
+  service.forget(first)
+  const observed = service.drafts.read(draft.id)
+  expect(observed).toEqual({ value: attempt, unsaved: { issue } })
+  if ('value' in observed && observed.unsaved) observed.unsaved.issue.number = 13
+  expect(service.drafts.remove(attempt)).toEqual({ reason: 'feedback-changed' })
+  expect(service.drafts.remove(attempt, 13)).toEqual({ reason: 'feedback-changed' })
+  expect(service.drafts.read(attempt.id)).toEqual({ value: attempt, unsaved: { issue } })
+  expect(service.drafts.remove(attempt, issue.number)).toEqual({ value: true })
+  expect(service.drafts.read(attempt.id)).toEqual({ reason: 'feedback-missing' })
+  expect(github.create).toHaveBeenCalledOnce()
+  expect(github.find).not.toHaveBeenCalled()
+})
