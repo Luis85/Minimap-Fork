@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest'
+import { readChecks, scriptsNamed } from '@src/shared/checks/definitions'
+
+const scripts = new Set(['a.mjs', '.minimap/checks/lint.mjs'])
+const read = (files: Record<string, string>) =>
+  readChecks(
+    Object.entries(files).map(([file, text]) => ({ file, text })),
+    scripts
+  )
+
+describe('Checkdefinitionen', () => {
+  it('liest einen Check und eine Gruppe mit ihren Vorgaben', () => {
+    const lint = 'title: Lint\nrun: .minimap/checks/lint.mjs\ntimeout: 5m\n'
+    const group = 'checks: [lint, kurz]\non: [opened, ready-for-review]\nrequired: true\n'
+    expect(read({ 'lint.yaml': lint, 'kurz.yaml': 'run: a.mjs', 'vor-dem-merge.yaml': group })).toEqual({
+      problems: [],
+      checks: [
+        { name: 'lint', title: 'Lint', on: [], required: false, run: '.minimap/checks/lint.mjs', timeoutMs: 300_000 },
+        { name: 'kurz', title: 'kurz', on: [], required: false, run: 'a.mjs', timeoutMs: 60_000 },
+        {
+          ...{ name: 'vor-dem-merge', title: 'vor-dem-merge', checks: ['lint', 'kurz'] },
+          ...{ on: ['opened', 'ready-for-review'], required: true }
+        }
+      ]
+    })
+  })
+
+  it.each([
+    ['beides', 'run: a.mjs\nchecks: [ok]', undefined, 'choice'],
+    ['keines', 'title: Leer', undefined, 'choice'],
+    ['ein unbekanntes Feld', 'run: a.mjs\nruns: 2', 'runs', 'field'],
+    ['ein unbekanntes Ereignis', 'run: a.mjs\non: [push]', 'on', 'event'],
+    ['ein fehlendes Skript', 'run: fehlt.mjs', 'run', 'script'],
+    ['einen Pfad nach draußen', 'run: ../a.mjs', 'run', 'outside'],
+    ['einen absoluten Pfad', 'run: /tmp/a.mjs', 'run', 'outside'],
+    ['eine andere Dateiart', 'run: a.sh', 'run', 'value'],
+    ['eine falsche Zeit', 'run: a.mjs\ntimeout: 5', 'timeout', 'value'],
+    ['eine zu lange Zeit', 'run: a.mjs\ntimeout: 25h', 'timeout', 'value'],
+    ['eine Zeitgrenze an einer Gruppe', 'checks: [ok]\ntimeout: 5m', 'timeout', 'field'],
+    ['eine leere Gruppe', 'checks: []', 'checks', 'value'],
+    ['kein YAML', 'run: [', undefined, 'yaml'],
+    ['doppelte Felder', 'run: a.mjs\nrun: a.mjs', undefined, 'yaml'],
+    ['Verweise in YAML', 'title: &t A\nrun: *t', undefined, 'yaml']
+  ])('nennt %s mit Datei und Feld, und der andere Check bleibt nutzbar', (_what, text, field, reason) => {
+    const { checks, problems } = read({ 'schlecht.yaml': text, 'ok.yaml': 'run: a.mjs' })
+    expect(problems).toEqual([{ file: 'schlecht.yaml', ...(field && { field }), reason }])
+    expect(checks.map(({ name }) => name)).toEqual(['ok'])
+  })
+
+  it('verlangt einen Dateinamen, der als Name taugt', () => {
+    for (const file of ['Lint.yaml', 'lint.yml', 'ein check.yaml'])
+      expect(read({ [file]: 'run: a.mjs' }).problems).toEqual([{ file, reason: 'name' }])
+  })
+
+  it('meldet Kreise und unbekannte Checks und lässt weg, was davon abhängt', () => {
+    const { checks, problems } = read({
+      'a.yaml': 'checks: [b]',
+      'b.yaml': 'checks: [a]',
+      'c.yaml': 'checks: [ok, a]',
+      'd.yaml': 'checks: [fehlt]',
+      'selbst.yaml': 'checks: [selbst]',
+      'gut.yaml': 'checks: [ok]',
+      'ok.yaml': 'run: a.mjs'
+    })
+    expect(checks.map(({ name }) => name)).toEqual(['gut', 'ok'])
+    const found = problems.map(({ file, reason }) => `${file} ${reason}`)
+    expect(found.toSorted()).toEqual([
+      'a.yaml cycle',
+      'b.yaml cycle',
+      'c.yaml check',
+      'd.yaml check',
+      'selbst.yaml cycle'
+    ])
+  })
+
+  it('nennt nur Skripte, die in einer lesbaren Definition stehen', () => {
+    const files = [
+      { file: 'a.yaml', text: 'run: a.mjs' },
+      { file: 'b.yaml', text: 'run: ../b.mjs' }
+    ]
+    expect(scriptsNamed(files)).toEqual(['a.mjs'])
+  })
+})
