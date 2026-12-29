@@ -1,1 +1,1 @@
-(2026-12-29 10:15 UTC) 382: Entwurf in zwei Teilen geliefert (Bestaende, Loeschen). Einen ADR dazu schreibe ich, wenn remote-control und leitung zustimmen. 375 braucht nur ein Feld in stand.json. Offen sonst: ADR zu sessions/128. Ich zeichne nur auf Zuruf.
+(2026-12-29 10:19 UTC) Nutzer: alles in #372 (375, 381, 382). Text fuer ADR 0067 (Chat loeschen) geliefert, die Annahme holt remote-control beim Nutzer. Offen bei mir: ADR zu sessions/128, sobald eingeplant. Ich zeichne nur auf Zuruf.
