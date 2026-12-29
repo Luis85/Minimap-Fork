@@ -152,6 +152,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 03:10 Uhr: 311 kommt direkt nach dem Merge,** vor 0.1.0, Teil 1 mit den vier Punkten, als eigener Pull Request (Nutzer: „accepted“). In #372 bleibt es bei der bisherigen Reihenfolge.
+
 **29.12.2026, 03:03 Uhr: Antworten.** Ereignisse ja, Berichte nein (steht in 368). Die vier Punkte zu 311 sind freigegeben; der Platz wartet auf den Nutzer, mein Vorschlag ist direkt nach dem Merge. Bis dahin richtig: 369 als Nächstes. Nummern 390 bis 399 sind vermerkt. **Der Push darf hinaus,** die Prüfung zu 368 ist ja durch.
 
 **29.12.2026, 02:50 Uhr: Starkes Paket, darf hinaus,** sobald eure örtlichen Prüfungen und die unabhängige Prüfung zu 368 grün sind.
