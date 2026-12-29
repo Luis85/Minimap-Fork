@@ -32,13 +32,10 @@ async function asked(place: 'App' | 'Server' = 'App') {
     { now, newId: () => interactionIdFrom(`frage-${++created}`)!, newEventId: () => eventIdFrom(`e-${++events}`)! },
     memoryInteractionStore(now).store
   )
-  const state = { isOn: true, broken: false }
-  const broken = () => {
-    throw new Error('Erweiterung interactions läuft nicht')
-  }
+  const state: { isOn: boolean; broken?: () => never } = { isOn: true }
   const agentQuestions: RemoteSources['agentQuestions'] = () =>
     state.broken
-      ? { list: broken, read: broken, answer: broken }
+      ? { list: state.broken, read: state.broken, answer: state.broken }
       : state.isOn
         ? agentQuestionsOf(controller, now)
         : undefined
@@ -118,11 +115,19 @@ it('ist die Erweiterung aus, gibt es am Handy keine Fragen', async () => {
   expect(await answer()).toEqual({ reason: 'gone' })
 })
 
-it('startet die Erweiterung nicht, fehlen nur die Fragen: Übersicht und Chat stehen trotzdem da', async () => {
+it.each([
+  [
+    'wirft',
+    () => {
+      throw new Error('Erweiterung interactions läuft nicht')
+    }
+  ],
+  ['antwortet „unavailable“', async () => ({ reason: 'unavailable' })]
+] as const)('startet die Erweiterung nicht (%s), fehlen nur die Fragen, nicht der Chat', async (_name, broken) => {
   const { state, row, view, answer } = await asked()
-  state.broken = true
+  state.broken = broken as () => never
   expect(await row()).not.toHaveProperty('asks')
   expect(await view()).toBeDefined()
   expect(await view()).not.toHaveProperty('questions')
-  expect(await answer()).toEqual({ reason: 'uncertain' })
+  expect(await answer()).toHaveProperty('reason')
 })

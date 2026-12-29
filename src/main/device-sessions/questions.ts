@@ -29,8 +29,8 @@ export function questionsForDevice({ source, events, targetOf, current }: Questi
   /** Die Chats, die hier einmal eine offene Frage hatten: Sie verschwinden nicht mit der Antwort. */
   const asked = new Set<string>()
   /**
-   * Fragen ergänzen die Chats, sie tragen sie nicht: Startet die Erweiterung nicht, wirft ihr Stellvertreter sofort, auch
-   * vor dem ersten Versprechen. Dann fehlen nur die Fragen, Übersicht und Chat stehen trotzdem da.
+   * Fragen ergänzen die Chats, sie tragen sie nicht: Startet die Erweiterung nicht, antwortet ihr Stellvertreter ohne Wert
+   * oder wirft, auch vor dem ersten Versprechen. Dann fehlen nur die Fragen, Übersicht und Chat stehen trotzdem da.
    */
   async function unlessBroken<T>(ask: (from: AgentQuestions) => Promise<T>): Promise<T | undefined> {
     try {
@@ -42,7 +42,7 @@ export function questionsForDevice({ source, events, targetOf, current }: Questi
   }
   const listed = async (root: AbsolutePath) => {
     const answer = await unlessBroken((from) => from.list({ root }))
-    return answer && current() ? answer.value : []
+    return answer && 'value' in answer && current() ? answer.value : []
   }
 
   async function answer({ session, question, answer: given }: RemoteAnswer, authorized: () => boolean) {
