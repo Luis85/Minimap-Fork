@@ -1,1 +1,1 @@
-(2026-12-29 00:36 UTC) 375 beantwortet: eine Datei je Chat vor dem Merge von #372 geht, mit Bedingungen; SQLite später (sessions/128, ADR von mir, Ja des Nutzers). Sonst nichts offen, ich zeichne nur auf Zuruf.
+(2026-12-29 00:54 UTC) 376 beantwortet: ein Kern, Fenster kommen und gehen; der ADR-Text folgt nach dem Ja des Nutzers und seinen zwei Antworten. 375 beantwortet. Offen bei mir: ADR zu sessions/128, sobald eingeplant. Ich zeichne nur auf Zuruf.
