@@ -1,5 +1,7 @@
 # System Design Minimap
 
+**[Stand 02 · Vom Öffnen der App zum ersten Vorhaben](stand-02/README.md)** · [Neun Bilder](stand-02/uebersicht.png) · [PDF](stand-02/Stand-02.pdf)
+
 **Stand 01 · Idee → Vorhaben → Ergebnis**
 
 Ein Beispiel aus einer WG führt vom ersten Gespräch bis zur nutzbaren Einkaufsliste. Das Board ist ein eigenständiger Konzeptentwurf zur Diskussion. Die Bilder und Fragen lassen sich direkt auf GitHub lesen.
@@ -51,3 +53,4 @@ Das Produkttrio erkundet die nächste Idee, während die Umsetzung läuft. Jeder
 | 01 | Drei Phasen, Einstieg, Vorhaben, Work und Features, Produkttrio | Offen |
 
 Weitere Stände als eigene Commits im selben Draft ergänzen. Für jeden Stand die Änderungen und die konkrete Reviewfrage in dieser Tabelle festhalten.
+| [02](stand-02/README.md) | Erststart, Einrichtung, erstes Gespräch und erstes Vorhaben | Wann soll aus der Idee ein Vorhaben werden? |
