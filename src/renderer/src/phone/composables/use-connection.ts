@@ -11,7 +11,7 @@ import { storedDevice, storedToken, storeDevice, storeToken } from '../token-sto
 /** Was beim Koppeln schiefging: Code falsch oder Zugang widerrufen, oder der Rechner antwortet nicht. */
 type PairingProblem = 'denied' | 'offline'
 
-/** Ein kürzeres Funkloch bleibt unerwähnt; beim Lesen fragt die Seite ohnehin gleich noch einmal. */
+/** Ein kürzeres Funkloch bleibt unerwähnt: Die Seite fragt ohnehin gleich noch einmal, beim Lesen und nach einem Auftrag. */
 const GAP_MS = 3_000
 
 /** So lange gilt ein Lebenszeichen des Stroms: zwei seiner Takte und etwas Luft. */
@@ -42,15 +42,15 @@ export function createConnection(scope: string, version = '') {
   let aliveAt = -Infinity
 
   let missing: ReturnType<typeof setTimeout> | undefined
-  /** `awaited`: Jemand wartet auf diese Antwort; dann zählt schon die erste, die ausbleibt. */
-  function heard(answer: Answer, awaited = true): void {
+  /** Beim Koppeln zählt schon die erste Antwort, die ausbleibt; sonst erst eine Lücke, auch bei einem Auftrag (remote-control/380). */
+  function heard(answer: Answer, pairs = false): void {
     cut.value = 'reason' in answer
     if (!cut.value) {
       clearTimeout(missing)
       missing = undefined
       online.value = true
       seenAt.value = Date.now()
-    } else if (awaited || seenAt.value === undefined) online.value = false
+    } else if (pairs || seenAt.value === undefined) online.value = false
     else missing ??= setTimeout(() => (online.value = false), GAP_MS)
   }
 
@@ -72,7 +72,7 @@ export function createConnection(scope: string, version = '') {
     if (body !== undefined) writes.value--
     // Eine abgebrochene Anfrage sagt nichts über die Verbindung.
     if (used !== token.value || left?.aborted) return answer
-    heard(answer, body !== undefined)
+    heard(answer)
     if (body !== undefined && 'status' in answer) barred.value = answer.status === 404 && answer.text === NOT_SERVED
     // Abgelaufen oder am Rechner entfernt: neu koppeln.
     if ('status' in answer && answer.status === 401) {
@@ -103,7 +103,7 @@ export function createConnection(scope: string, version = '') {
     problem.value = undefined
     const answer = await request(code, remotePaths.pair, {})
     pairing.value = false
-    heard(answer)
+    heard(answer, true)
     if ('reason' in answer) {
       problem.value = answer.reason
       return

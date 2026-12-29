@@ -58,9 +58,8 @@ it('fragt nach einem Abriss nur nach der Kennung und schickt die Nachricht erneu
     sent.push([path, body])
     return replies.shift()!
   }
-  const result = sendPrompt(send, { id: 'a', sequence: 1 }, message)
-  await vi.advanceTimersByTimeAsync(2_000)
-  expect(await result).toBe('done')
+  // Ohne Pause: Nach dem ersten Abriss fragt es sofort nach (remote-control/380).
+  expect(await sendPrompt(send, { id: 'a', sequence: 1 }, message)).toBe('done')
   const order = { id: 'a', sequence: 1, request: message.request, prompt: 'Weiter' }
   const question = { request: message.request }
   expect(sent).toEqual([
@@ -69,4 +68,14 @@ it('fragt nach einem Abriss nur nach der Kennung und schickt die Nachricht erneu
     ['/prompt', order],
     ['/outcome', question]
   ])
+})
+
+it('wartet erst, wenn auch die Nachfrage abriss', async () => {
+  const replies: Answer[] = [{ reason: 'offline' }, { reason: 'offline' }, { status: 204, text: '' }]
+  const send = vi.fn(async () => replies.shift()!)
+  const result = sendPrompt(send, { id: 'a', sequence: 1 }, message)
+  await vi.advanceTimersByTimeAsync(1_900)
+  expect(send).toHaveBeenCalledTimes(2)
+  await vi.advanceTimersByTimeAsync(100)
+  expect(await result).toBe('done')
 })

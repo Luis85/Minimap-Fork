@@ -47,6 +47,13 @@ const policyFor = (origin: string) =>
  */
 const PATIENCE_MS = 4000
 
+/**
+ * So lange bleibt eine ruhende Verbindung offen: länger als die 15 s, in denen das Handy in Ruhe nachfragt (`use-live.ts`).
+ * Mit der Vorgabe von Node (5 s) schloss der Rechner sie gerade dann, wenn ein Auftrag kam (remote-control/380). Nicht viel
+ * länger: Was ein schlafendes Handy offen lässt, zählt gegen `CONNECTIONS_PER_SENDER`.
+ */
+const IDLE_MS = 25_000
+
 function finishResponse(response: ServerResponse, headers: Record<string, string>): Finish {
   return (status, data = '', kind = 'text/plain') => {
     response.writeHead(status, {
@@ -263,6 +270,7 @@ export function listen(
   server.maxConnections = 64
   limitPerSender(server)
   server.setTimeout(15000)
+  server.keepAliveTimeout = IDLE_MS
   function dispose(cause?: 'forgotten') {
     devices.close(cause)
     server.close()

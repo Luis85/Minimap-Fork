@@ -55,6 +55,9 @@ it('hält sie für verloren, wenn auch der Strom schweigt', async () => {
 it('lässt bei einem Auftrag offen, ob er ankam', async () => {
   const connection = await connected()
   expect(await connection.send('/action', {})).toMatchObject({ reason: 'offline' })
+  // Eine einzelne geschlossene Verbindung ist noch kein Abriss (remote-control/380).
+  expect(connection.online.value).toBe(true)
+  await vi.advanceTimersByTimeAsync(3_000)
   expect(connection.online.value).toBe(false)
 })
 

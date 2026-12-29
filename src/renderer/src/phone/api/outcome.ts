@@ -8,7 +8,7 @@ import { startProgress, type StartProgress } from '../../../../shared/remote/sta
 import type { Answer } from './client'
 import type { Send } from './sessions'
 
-/** Pause nach einem Abriss. */
+/** Pause, wenn auch die Nachfrage abriss. Nach dem ersten Abriss geht sie sofort hinaus: Oft schloss nur eine ruhende Verbindung. */
 const AGAIN_MS = 2_000
 
 const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, AGAIN_MS))
@@ -47,11 +47,13 @@ async function follow(
 ): Promise<Answer> {
   let seen: StartProgress['running'] | undefined
   let answer = first
+  let again = false
   for (;;) {
     if ('reason' in answer ? left <= 0 : answer.status !== 202) return answer
     if ('reason' in answer) {
       left -= 1
-      await pause()
+      if (again) await pause()
+      again = true
     } else seen = told(answer.text, onProgress)
     // Mit dem gezeigten Schritt antwortet der Rechner, sobald der nächste beginnt.
     answer = await send(remotePaths.outcome, { request, ...(seen && { seen }) })
