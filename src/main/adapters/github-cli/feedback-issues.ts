@@ -1,6 +1,6 @@
 /** Prüft Issue-Links und sucht nach der bestätigten Rückmeldung auch unter geschlossenen Issues. */
 import * as v from 'valibot'
-import { feedbackIssue, type FeedbackIssue, type FeedbackPost } from '../../../shared/feedback'
+import { FEEDBACK_REPOSITORY, feedbackIssue, type FeedbackIssue, type FeedbackPost } from '../../../shared/feedback'
 import { sameText } from '../../../shared/pr-remote'
 import type { FeedbackReply } from '../../ports/feedback-github'
 import { issuesPath } from './feedback-process'
@@ -15,13 +15,20 @@ export const issueLink = v.pipe(
 
 // Kleine Seiten wegen der Ausgabegrenze je Prozess. Eine Überschreitung beendet die Suche ohne Befund.
 const pageSize = 20
-const row = v.object({
-  ...linkFields,
-  pull_request: v.optional(v.object({})),
-  user: v.object({ id: positive }),
-  title: v.string(),
-  body: v.nullable(v.string())
-})
+const row = v.pipe(
+  v.object({
+    ...linkFields,
+    pull_request: v.optional(v.object({ html_url: v.optional(v.string()) })),
+    user: v.object({ id: positive }),
+    title: v.string(),
+    body: v.nullable(v.string())
+  }),
+  v.check(({ number, html_url, pull_request }) => {
+    if (!pull_request) return true
+    const url = `https://github.com/${FEEDBACK_REPOSITORY}/pull/${number}`
+    return html_url === url && (pull_request.html_url ?? url) === url
+  })
+)
 const pageSchema = v.pipe(v.array(row), v.maxLength(pageSize))
 
 type Hit = { link: FeedbackIssue; authorId: number }
@@ -40,7 +47,7 @@ function collect(rows: v.InferOutput<typeof row>[], post: FeedbackPost, seen: Se
 }
 
 type Read = (path: string) => Promise<FeedbackReply<unknown>>
-type Scan = { numbers: number[]; hit: FeedbackIssue | null }
+type Scan = { numbers: number[]; hit: FeedbackIssue | null; repeat: boolean }
 
 async function scan(post: FeedbackPost, read: Read): Promise<FeedbackReply<Scan>> {
   const query = `state=all&sort=created&direction=asc&per_page=${pageSize}`
@@ -55,7 +62,9 @@ async function scan(post: FeedbackPost, read: Read): Promise<FeedbackReply<Scan>
     if (reason) return { reason }
     const hit = hits[0]
     if (hits.length > 1 || (hit && hit.authorId !== post.author.id)) return { reason: 'ambiguous' }
-    if (parsed.output.length < pageSize) return { value: { numbers: [...seen], hit: hit?.link ?? null } }
+    // Auch nach einer kurzen Seite kann GitHub weitere Einträge liefern.
+    if (!parsed.output.length)
+      return { value: { numbers: [...seen], hit: hit?.link ?? null, repeat: page > 2 || seen.size >= pageSize } }
   }
 }
 
@@ -67,8 +76,8 @@ async function scan(post: FeedbackPost, read: Read): Promise<FeedbackReply<Scan>
 export async function findIssue(post: FeedbackPost, read: Read): Promise<FeedbackReply<FeedbackIssue | null>> {
   const first = await scan(post, read)
   if ('reason' in first) return first
-  const { numbers, hit } = first.value
-  if (numbers.length < pageSize) return { value: hit }
+  const { numbers, hit, repeat } = first.value
+  if (!repeat) return { value: hit }
 
   const again = await scan(post, read)
   if ('reason' in again) return again
