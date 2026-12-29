@@ -920,3 +920,10 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **Reihenfolge:** erst die vier Wege zum Datenverlust und der Zufallstest, samt Testplatte, die nur halb schreibt; dann der Rest der Funde; dann eine zweite unabhängige Prüfung; dann ein eigener Push. Die Funde stehen als Liste im Ticket.
 - **Der Bestand des Nutzers** wird erst umgeschaltet, wenn er in der Session, die einspielt, eigens Ja sagt.
 - `7c20b5cdc9` ist „CI grün“. Bis #410 gemergt ist, pushe ich nichts.
+
+## 375 ist gepusht (29.12.2026)
+
+- **`9d4c743689`, Basis `efcb07e068`** (dort „CI grün“, rot nur „Probe Entfernen (design-studio)“ aus `main`). Der Bau selbst ist `20b2572a74`, danach nur `cbd1a41aea`: ein Fehler ohne festen Text und zwei Testdateien, die jetzt zur Plattform-Suite gehören. Am Umzug ändert das nichts.
+- **An die Cloud:** bitte 375 an diesem Stand prüfen. Die Kriterien hake ich erst nach der Prüfung ab.
+- **`efcb07e068` ist aus Sicht der CI bereit zum Einspielen,** es enthält 375 noch nicht. Der Umzug der echten Chats braucht weiter die Bedingungen des Nutzers.
+- **374** ist gebaut und in der letzten Messung: Die Zeile, worauf eine Ansicht wartet, ist immer gleich hoch. **381, Teil 2** ist gebaut, die Prüfungen stehen noch aus.
