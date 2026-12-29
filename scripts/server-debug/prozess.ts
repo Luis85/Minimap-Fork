@@ -27,13 +27,12 @@ const MB = 1024 * 1024
 const ESTABLISHED = '01'
 
 /** Rechenzeit aus `/proc/<pid>/task/<tid>/stat`. Der Name in Klammern kann selbst Leerzeichen und Klammern enthalten. */
-export function cpuMsIn(stat: string): number {
+function cpuMsIn(stat: string): number {
   const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ')
   return (Number(fields[11]) + Number(fields[12])) * MS_PER_TICK
 }
 
-export const memoryMbIn = (status: string): number =>
-  Math.round(Number(/^VmRSS:\s+(\d+)/m.exec(status)?.[1] ?? 0) / 1024)
+const memoryMbIn = (status: string): number => Math.round(Number(/^VmRSS:\s+(\d+)/m.exec(status)?.[1] ?? 0) / 1024)
 
 /** Bestehende Verbindungen zu den Ports von Remote Control in `/proc/<pid>/net/tcp`. */
 export function phonesIn(tcp: string): number {

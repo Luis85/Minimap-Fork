@@ -83,7 +83,7 @@ flowchart LR
 
 ## Tickets
 
-- `.scratch/remote-control/issues/438-debug-session-am-server.md` · gebaut, der Skill ist noch in keiner eigenen Session benutzt
+- `.scratch/remote-control/issues/440-debug-session-am-server.md` · gebaut, der Skill ist noch in keiner eigenen Session benutzt
 
 ## Von Hand prüfen
 

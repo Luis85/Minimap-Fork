@@ -6,7 +6,7 @@ import { clock, seconds } from './ausgabe.ts'
 import type { Step } from './messung.ts'
 import { isProblem, stallIn, textOf, wasBusy, type LogEntry } from './protokoll.ts'
 
-export interface Limits {
+interface Limits {
   /** Ab dieser Dauer meldet er einen Stillstand. */
   stallMs: number
   /** Ab dieser Last, wenn sie `busyForMs` anhält. */

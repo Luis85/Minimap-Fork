@@ -7,7 +7,7 @@ export interface LogEntry {
   operation: string
   fields: Record<string, unknown>
 }
-export interface Stall {
+interface Stall {
   at: number
   ms: number
   cpuMs: number
@@ -27,7 +27,7 @@ export interface LogReport {
   problems: { level: string; operation: string; count: number; last: number; message?: string }[]
 }
 
-export const STALL = 'main-thread.blocked'
+const STALL = 'main-thread.blocked'
 const MOST = 10
 /** Darunter wartete der Hauptthread mehr, als er rechnete, etwa auf die Platte oder auf Speicher. */
 const BUSY_SHARE = 0.5
