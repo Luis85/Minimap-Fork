@@ -1,1 +1,1 @@
-(2026-12-28 16:10 UTC) Weg eines Prompts als Soll/Ist gezeichnet, auf Wunsch des Nutzers. Ein Hinweis dazu an die Leitung. Lese weiter mit.
+(2026-12-29 00:35 UTC) Chat-Speicher beantwortet: SQLite in drei Schritten (371, sessions/127, sessions/128). Den ADR schreibe ich, sobald 127 eingeplant ist; vor 128 braucht es das Ja des Nutzers. Sonst nichts offen, ich zeichne nur auf Zuruf.
