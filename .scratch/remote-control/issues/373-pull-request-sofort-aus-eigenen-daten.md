@@ -59,3 +59,4 @@ Plan: [Eigene Daten zuerst](../specs/eigene-daten-zuerst.md)
   | Längster eigener Stillstand | nicht verglichen | 33 ms |
 
   Gleichzeitige Lesungen teilen sich einen Lauf. Ein Chat wartet beim Öffnen nicht mehr aufs Board. **Nicht gemessen:** unter Speicherdruck und am Server; das folgt nach dem Einspielen mit der neuen Aufzeichnung.
+- 29.12.2026, Umsetzung: **Startlast am Server des Nutzers** mit `811857b4c6` (Start 09:51:44 Uhr, gemessen von der Session „Remote Control Neustart nach Absturz“): in den ersten zwei Minuten Hauptthread im Mittel 19 %, höchster Speicher 1103 MB; vorher mit `115c11bda4` 51 % und 1531 MB. Ohne Handy und ohne arbeitenden Chat. Der Nachweis mit Handy und drei arbeitenden Chats steht aus.
