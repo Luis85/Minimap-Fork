@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-148, FB-149 · Verwandt: 137 (Koppeln nach dem Zielbild), 219 (Sprünge beim Fokus), 243 (Einfügen im Eingabefeld)
 
@@ -40,7 +40,7 @@ Ein einziges Eingabefeld, das wie sechs Stellen aussieht. Der Fokus bleibt darin
 
 ## Abnahmekriterien
 
-- [ ] Vor dem Bau ist am iPhone geprüft, was springt und auf welchem Weg das Einfügen scheitert: „Einsetzen“ nach langem Drücken, Vorschlag der Tastatur, in Safari und als App vom Homescreen.
+- [ ] Nach dem Einspielen ist am iPhone geprüft, dass nichts springt und jeder Weg zum Einfügen geht: „Einsetzen“ nach langem Drücken, Vorschlag der Tastatur, in Safari und als App vom Homescreen.
   - Prüfung: critical · Probe am iPhone, Ergebnis hier · Nutzer
 - [ ] Beim Eintippen und Löschen aller sechs Ziffern bewegt sich nichts außer dem Inhalt des Felds.
   - Prüfung: critical · Messung der Lage je Eingabe im Browser, danach am iPhone · Nutzer
@@ -60,3 +60,4 @@ Ein einziges Eingabefeld, das wie sechs Stellen aussieht. Der Fokus bleibt darin
 ## Comments
 
 - 29.12.2026, Feedback: angelegt aus FB-148 und FB-149, ein Ticket, weil beides an den sechs Einzelfeldern hängt. Annahme: gemeldet am iPhone.
+- 29.12.2026, Projektleitung: Freigegeben, kommt in #372, weil es ein sichtbarer Fehler beim ersten Eindruck ist. Gebaut wird ein einziges Feld wie vorgeschlagen. Die Probe am iPhone hält den Bau nicht auf: Das eine Feld beseitigt beide vermuteten Ursachen, der Nutzer prüft am Gerät nach dem Einspielen. Bleibt dort ein Sprung oder scheitert das Einfügen, wird die Ursache dann am Gerät gesucht. Grenzen beim Koppeln (Ablauf, Zahl der Versuche) bleiben unverändert.

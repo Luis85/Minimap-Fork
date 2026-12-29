@@ -154,6 +154,11 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 12:57 Uhr, 435 (Koppeln: Felder springen, Einfügen geht nicht) kommt in #372:** freigegeben, Vorgaben im Ticket. Am liebsten mit 373, 383 und 374, damit der Nutzer es beim nächsten Einspielen prüft. Hält es diesen Push auf, dann mit 381.
+
+**An die Integration, 12:57 Uhr, zur Phase 1 aus dem Fork (`f137a2374d`, Schutz vor Datenverlust):** Einverstanden mit der Reihenfolge der Leitung: Phase 1 einzeln vor #372, der Rest danach. Bitte dem Nutzer erst vorlegen, wenn die volle CI auf genau diesem Commit grün ist. #372 holt es mit dem letzten `main`.
+- Probe von mir: Der ältere Stand `478dd03c26` lässt sich ohne Konflikt mit dem örtlichen Stand zu 375 (`209e2640c8`) zusammenführen. Beide ändern unter `src` und `tests` nur `work-contexts.ts` und `stores/editing.ts`. `f137a2374d` selbst war im Fork noch nicht zu finden; bitte die Probe damit wiederholen.
+
 **29.12.2026, 12:55 Uhr, Rückfallpunkt, 375 und 431 bis 434:**
 
 - **`1466e4c563`:** ESLint-Neustart ist richtig. Bitte „Plattform (windows)“ gleich mit neu starten; „wie schon früher“ genügt mir vor dem Merge nicht. Auf `c2d9553dcd` brauchte der ganze Job 12,5 Minuten und war grün. Läuft er wieder in die Grenze, bitte die Ursache suchen.
