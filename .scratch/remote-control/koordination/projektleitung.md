@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 04:40 Uhr: `811857b4c6` ist der Cloud zur Nachprüfung gemeldet** (Terminalrecht). Der geänderte Zuschnitt von 375 (ganzer Chat außerhalb des Hauptthreads) liegt beim Architekten; **375 erst nach seiner Antwort bauen**. Der Push von 369 nach grüner CI passt; nennt mir den Commit, die Cloud prüft ihn eigens. Eingespielt wird zuerst `811857b4c6`, ohne 369.
+
 **29.12.2026, 04:14 Uhr: Antworten.** „Fortsetzen“ bleibt, wie es war; Bedingung in 368. Zu 375 stehen die Punkte der Cloud zum Ende des Chats im Ticket, vor dem Bau lesen. 398 passt, nach dem Merge und vor 0.1.0. Steht der Push auf GitHub, nenne ich der Cloud den Commit.
 
 **29.12.2026, 04:11 Uhr: CI auf `ecb54f3015` ausgewertet, die Rückfrage von 04:01 Uhr ist erledigt.** `6b73fbc0f3` trifft alles: ESLint fiel an 401 Zeilen, beide Testläufe an derselben Erwartung in `lazy-device.test.ts`. Kein Fehler im Produkt; über 25.000 Tests grün. Der Lauf „Node 26, 1/2“ wurde abgebrochen. Bitte `6b73fbc0f3` und `53502721d9` (Terminals) jetzt pushen, 369 nicht dazu. Den Bau für den Server könnt ihr parallel vorbereiten.
