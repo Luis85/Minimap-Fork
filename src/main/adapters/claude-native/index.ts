@@ -168,7 +168,10 @@ async function run(
     settled: answers.settled,
     denied: answers.denied,
     refusal: answers.refusal,
-    result: answers.end,
+    result() {
+      answers.end()
+      quiet.answered()
+    },
     discarded
   })
   const { accountId, threadId } = session.state

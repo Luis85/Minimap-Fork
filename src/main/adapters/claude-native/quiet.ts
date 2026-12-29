@@ -4,10 +4,25 @@
  * Nach 24 Stunden unterbricht `sessions/harness-runtime.ts` jeden Lauf.
  */
 const QUIET_MS = 30 * 60 * 1000
+/** Liegt die Antwort vor, fehlt nur noch das Ende des Prozesses. Bis dahin steht der Chat als laufend da. */
+const ENDING_MS = 60 * 1000
 
-/** `silent` höchstens einmal, nach `QUIET_MS` ohne `heard`; ist der Lauf dann `busy`, beginnt die Zeit von vorn. */
+/**
+ * `silent` höchstens einmal, nach `QUIET_MS` ohne `heard`, nach `answered` schon nach `ENDING_MS`; ist der Lauf dann
+ * `busy`, beginnt die Zeit von vorn.
+ */
 export function quietWatch(busy: () => boolean, silent: () => void) {
-  const timer = setTimeout(() => (busy() ? timer.refresh() : silent()), QUIET_MS)
-  timer.unref()
-  return { heard: () => void timer.refresh(), end: () => clearTimeout(timer) }
+  const after = (time: number): NodeJS.Timeout => {
+    const next = setTimeout(() => (busy() ? next.refresh() : silent()), time)
+    return next.unref()
+  }
+  let timer = after(QUIET_MS)
+  return {
+    heard: () => void timer.refresh(),
+    answered() {
+      clearTimeout(timer)
+      timer = after(ENDING_MS)
+    },
+    end: () => clearTimeout(timer)
+  }
 }
