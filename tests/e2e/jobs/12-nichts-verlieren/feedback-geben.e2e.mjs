@@ -3,7 +3,7 @@
 import { holdClipboard } from '../../support/clipboard.mjs'
 import { host } from '../../support/driver.mjs'
 import { configureFeedback, feedbackCalls } from '../../support/feedback-cli.mjs'
-import { Key, byRole, expect, keys, page, restartApp, test } from '../../support/harness.mjs'
+import { Key, byRole, expect, keys, page, pointer, restartApp, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { startTitle } from '../../support/shared.mjs'
 import { primaryModifier } from '../../support/system.mjs'
@@ -46,12 +46,17 @@ async function omitDetails() {
   await byRole('checkbox', 'Betriebssystem hinzufügen', dialog()).uncheck()
 }
 
-/** Ein nur im laufenden Fenster bekannter Link genügt nicht. */
-async function expectSavedIssue(name) {
+async function savedStatus(name) {
   const rows = (await readProfile()).drafts.filter(({ fields }) => fields.title === name)
   expect(rows).toHaveLength(1)
-  expect(rows[0].status.kind).toBe('published')
-  expect(rows[0].status.issue).toEqual({ number: 42, url: issueUrl })
+  return rows[0].status
+}
+
+/** Ein nur im laufenden Fenster bekannter Link genügt nicht. */
+async function expectSavedIssue(name) {
+  const status = await savedStatus(name)
+  expect(status.kind).toBe('published')
+  expect(status.issue).toEqual({ number: 42, url: issueUrl })
 }
 
 nordlicht(({ startPage }) => {
@@ -199,10 +204,33 @@ nordlicht(({ startPage }) => {
     // 1. Eingaben sichern und Vorschau öffnen → der bestätigbare öffentliche Text steht da.
     // 2. Veröffentlichen → GitHub bestätigt das Erstellen nicht; einmaliger POST.
     // 3. App neu starten und Rückmeldung öffnen → unklar, noch kein weiterer POST und keine Suche.
-    // 4. Explizit auf GitHub suchen → Link zum schon angelegten Issue; weiterhin nur ein POST.
-    test('Nach einer verlorenen Antwort findet der Abgleich das vorhandene Issue ohne erneutes Senden', async () => {
+    // 4. Auf GitHub suchen → das wortgleiche Issue steht als Vorschlag da, der Entwurf bleibt unklar.
+    // 5. Nach der Antwort an derselben Stelle klicken → weiterhin unklar und nur ein POST.
+    // 6. Schließen und die Rückmeldung erneut öffnen → kein bestätigter Link, keine automatische Suche.
+    // 7. Erneut suchen → der wortgleiche Vorschlag steht wieder zur Auswahl.
+    // 8. „Das ist meine Meldung“ klicken → Minimap sucht erneut und speichert den bestätigten Link.
+    // 9. Die Rückmeldung erneut öffnen → der Link steht am Entwurf, weiterhin genau ein POST.
+    test('Nach einer verlorenen Antwort bleibt der zugeordnete Issue-Link am Entwurf', async () => {
       await configureFeedback('lost')
       const unclear = () => text('GitHub hat das Erstellen nicht bestätigt.')
+      const search = () => button('Issue auf GitHub suchen')
+      const assign = () => byRole('button', /Das ist meine Meldung/, dialog())
+
+      async function expectCandidate() {
+        await expect(issue()).toBeVisible()
+        await expect(issue()).toHaveAttribute('href', issueUrl)
+        await expect(text('Wortgleicher Text')).toBeVisible()
+        await expect(assign()).toBeEnabled()
+        await expect(unclear()).toBeVisible()
+      }
+
+      async function expectUnclearDraft() {
+        await expect(button('Link im Profil sichern')).toBeHidden()
+        const status = await savedStatus(lostTitle)
+        expect(status.kind).toBe('unclear')
+        expect(status).not.toHaveProperty('issue')
+        expect(await issuePosts()).toHaveLength(1)
+      }
 
       await test.step('Die Rückmeldung schreiben, sichern und die Vorschau öffnen', async () => {
         await openFromMenu()
@@ -231,16 +259,80 @@ nordlicht(({ startPage }) => {
         await openFromMenu()
         await openDraft(lostTitle)
         await expect(unclear()).toBeVisible()
-        await expect(button('Issue auf GitHub suchen')).toBeEnabled()
+        await expect(search()).toBeEnabled()
         await expect(publish()).toBeHidden()
-        expect(await issuePosts()).toHaveLength(1)
+        await expectUnclearDraft()
         expect(await issueSearches()).toEqual([])
       })
-      await test.step('Auf GitHub suchen und den Link des bereits angelegten Issues sehen', async () => {
-        await button('Issue auf GitHub suchen').click()
+      const searchPoint =
+        await test.step('Auf GitHub suchen und das wortgleiche Issue als Vorschlag sehen', async () => {
+          await search().scrollIntoViewIfNeeded()
+          const box = await search().boundingBox()
+          if (!box) throw new Error('Der Suchknopf fehlt vor dem Klick.')
+          const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+          await pointer.move(point.x, point.y)
+          await pointer.down()
+          await pointer.up()
+          await expectCandidate()
+          await expectUnclearDraft()
+          expect(await issueSearches()).toHaveLength(2)
+          return point
+        })
+      const searches = await test.step('Nach der Antwort an derselben Stelle erneut klicken', async () => {
+        await pointer.move(searchPoint.x, searchPoint.y)
+        const hitsCandidate = await assign()
+          .or(issue())
+          .evaluateAll((elements, { x, y }) => {
+            const target = document.elementFromPoint(x, y)
+            return elements.some((element) => element.contains(target))
+          }, searchPoint)
+        expect(hitsCandidate).toBe(false)
+        await pointer.down()
+        await pointer.up()
+        await expectCandidate()
+        await expectUnclearDraft()
+        // An der alten Position darf erneut gesucht werden. Jede Suche liest beide Seiten.
+        const count = (await issueSearches()).length
+        expect([2, 4]).toContain(count)
+        return count
+      })
+      await test.step('Schließen und die Rückmeldung ohne bestätigten Link erneut öffnen', async () => {
+        await button('Schließen').click()
+        await expect(dialog()).toBeHidden()
+        await openFromMenu()
+        await openDraft(lostTitle)
+        await expect(unclear()).toBeVisible()
+        await expect(search()).toBeEnabled()
+        await expect(issue()).toBeHidden()
+        await expectUnclearDraft()
+        expect(await issueSearches()).toHaveLength(searches)
+      })
+      await test.step('Erneut suchen und den wortgleichen Vorschlag wiedersehen', async () => {
+        await search().click()
+        await expectCandidate()
+        await expectUnclearDraft()
+        expect(await issueSearches()).toHaveLength(searches + 2)
+      })
+      await test.step('Das Issue ausdrücklich zuordnen und den bestätigten Link sehen', async () => {
+        await assign().click()
+        await expect(unclear()).toBeHidden()
+        await expect(assign()).toBeHidden()
+        await expect(issue()).toBeVisible()
         await expect(issue()).toHaveAttribute('href', issueUrl)
         await expectSavedIssue(lostTitle)
-        expect((await issueSearches()).length).toBeGreaterThan(0)
+        expect(await issueSearches()).toHaveLength(searches + 4)
+        expect(await issuePosts()).toHaveLength(1)
+      })
+      await test.step('Die Rückmeldung erneut öffnen und den gespeicherten Link nachlesen', async () => {
+        await button('Schließen').click()
+        await expect(dialog()).toBeHidden()
+        await openFromMenu()
+        await openDraft(lostTitle)
+        await expect(issue()).toBeVisible()
+        await expect(issue()).toHaveAttribute('href', issueUrl)
+        await expect(search()).toBeHidden()
+        await expectSavedIssue(lostTitle)
+        expect(await issueSearches()).toHaveLength(searches + 4)
         expect(await issuePosts()).toHaveLength(1)
         await button('Schließen').click()
         await expect(dialog()).toBeHidden()

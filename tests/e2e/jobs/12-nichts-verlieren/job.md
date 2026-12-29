@@ -211,7 +211,7 @@ Datei: `whiteboard-ueber-neustart.e2e.mjs` (app-whiteboards/06)
 Datei: `feedback-geben.e2e.mjs` (release/08)
 
 - **Auslöser:** Auf der Startseite im Hilfemenü oder in der Befehlssuche „Feedback geben …“ wählen.
-- **Ergebnis:** Die Rückmeldung bleibt beim Beenden und nach einem Absturz erhalten. Nach der Vorschau kann sie einmal veröffentlicht und bei verlorener Antwort wiedergefunden werden. Ohne Anmeldung lässt sich ihr Text kopieren.
+- **Ergebnis:** Die Rückmeldung bleibt beim Beenden und nach einem Absturz erhalten. Nach der Vorschau kann sie einmal veröffentlicht werden. Geht die Antwort verloren, kann der Nutzer ein gefundenes Issue zuordnen. Ohne Anmeldung lässt sich der Text kopieren.
 - **Grenzen:** Electron-Menü und Tastatur, Profilspeicher über einen Neustart, Zwischenablage, Aufrufe und Standardeingabe des nachgebildeten `gh`.
 
 ### Journey: Nach einem Absturz steht derselbe Entwurf zur Vorschau und wird genau einmal veröffentlicht
@@ -229,12 +229,17 @@ Datei: `feedback-geben.e2e.mjs` (release/08)
 3. Text kopieren und Entwurf wieder öffnen → die Zwischenablage enthält den vollständigen Text, der Entwurf bleibt unverändert.
 4. Löschen und bestätigen → beim erneuten Öffnen ist der Editor wieder leer.
 
-### Journey (Abzweig): Nach einer verlorenen Antwort findet der Abgleich das vorhandene Issue ohne erneutes Senden
+### Journey (Abzweig): Nach einer verlorenen Antwort bleibt der zugeordnete Issue-Link am Entwurf
 
 1. Rückmeldung schreiben und Vorschau öffnen → Veröffentlichung ist möglich.
 2. Einmal veröffentlichen → die Bestätigung fehlt, genau ein POST.
 3. Neu starten und Rückmeldung wieder öffnen → Stand unklar, noch keine Suche und kein weiterer POST.
-4. Auf GitHub suchen → der Link zum vorhandenen Issue erscheint, weiterhin genau ein POST.
+4. „Issue auf GitHub suchen“ → „Issue #42“ erscheint mit „Wortgleicher Text“, der Versand bleibt unklar.
+5. Nach der Antwort an derselben Stelle klicken → weiterhin unklar, weiterhin genau ein POST.
+6. Schließen und die Rückmeldung erneut öffnen → kein bestätigter Link, keine automatische Suche.
+7. Erneut suchen → der wortgleiche Vorschlag steht wieder zur Auswahl.
+8. „Das ist meine Meldung“ klicken → Minimap sucht erneut und speichert den bestätigten Link am Entwurf.
+9. Die Rückmeldung erneut öffnen → der bestätigte Link steht am Entwurf, weiterhin genau ein POST.
 
 ### Journey (Abzweig): Beim freiwilligen Beenden bleibt die letzte Eingabe im noch offenen Editor erhalten
 
