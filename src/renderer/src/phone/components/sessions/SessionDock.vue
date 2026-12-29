@@ -97,6 +97,7 @@ const terminal = computed(() => (dock.value === 'terminal' ? props.view : undefi
 /** Antworten gelten nur dem, was gerade wirklich offen ist. */
 const held = computed(() => props.locked || !props.fresh)
 const readOnly = computed(() => readOnlyReason(dock.value))
+const haltable = computed(() => props.session.kind === 'native' && !props.view?.closed && !!props.view?.runId)
 /** Das Eingabefeld steht schon da, während der Chat noch lädt; sonst spränge er danach nach oben. */
 const composes = computed(() => {
   const { kind, closed } = props.session
@@ -144,9 +145,8 @@ function regain({ text, mentions = [] }: RemoteQueued['messages'][number]): void
 }
 async function sendReply(): Promise<void> {
   const text = reply.value
-  if (props.request && (await props.orders.reply(props.request, answer.value))) {
-    props.delivered(answerKey(props.session.id), text)
-  }
+  if (!props.request || !(await props.orders.reply(props.request, answer.value))) return
+  props.delivered(answerKey(props.session.id), text)
 }
 async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void> {
   const text = draft.value
@@ -229,7 +229,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     :place="view?.place ?? session.place"
     :continuable="!!view?.continueIn"
     :locked="!online"
-    :interruptible="!view?.closed && session.kind === 'native' && !!view?.runId"
+    :interruptible="haltable"
     @interrupt="halt"
     @device="$emit('device')"
     @continue="continueChat"

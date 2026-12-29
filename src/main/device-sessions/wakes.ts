@@ -36,7 +36,7 @@ type EventsOrder = Extract<RemoteAction, { decision: 'events' }>
 
 interface WakeParts {
   store: ChatWakes
-  sources: Pick<RemoteSources, 'files' | 'watcher' | 'log' | 'clock' | 'promptText' | 'events'>
+  sources: Pick<RemoteSources, 'files' | 'watcher' | 'log' | 'clock' | 'devices' | 'serving' | 'promptText' | 'events'>
   /** Die nativen Chats der offenen Projekte unter ihrer Kennung. */
   find(session: string): NativeItem | undefined
   /** Übergibt den Text wie eine wartende Nachricht (64). */
@@ -189,6 +189,12 @@ export function chatWakes(parts: WakeParts) {
       const ripe = wake && ripened(wake, now(), sources.promptText)
       if (ripe && ripe !== wake) store.save(session, ripe)
     }
+    /** Was jetzt zu melden ist; `content`: der Inhalt der Datei `file`, wie er eben gelesen wurde. */
+    function dueOf(wake: ChatWake, file: string | undefined, content: string | undefined): Due {
+      const fresh = content !== undefined && wake.file?.file === file && content !== wake.file?.seen
+      const wakesNow = fresh && !barred(item, wake.file) && !fileHalt(item, wake)
+      return { content: wakesNow ? content : undefined, ...dueNow(wake) }
+    }
     async function check(): Promise<void> {
       if (sending || !current()) return
       prune(session)
@@ -199,11 +205,7 @@ export function chatWakes(parts: WakeParts) {
       if (!disposed) ripen()
       const wake = store.of(session)
       if (disposed || !wake) return
-      const fresh = content !== undefined && wake.file?.file === file?.file && content !== wake.file?.seen
-      const due: Due = {
-        content: fresh && !barred(item, wake.file) && !fileHalt(item, wake) ? content : undefined,
-        ...dueNow(wake)
-      }
+      const due = dueOf(wake, file?.file, content)
       // Nach dem Lauf, nach einer Nachricht oder beim nächsten Anlass sieht `look` wieder nach.
       if ((!due.content && !due.news && !due.daily) || item.snapshot.phase === 'active' || waits(item)) return changed()
       sending = true
