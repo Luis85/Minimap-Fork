@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-fix-schutz-vor-datenverlust-1e2abfe"
 title: "Schutz vor Datenverlust bei Dateien, Entwürfen und Arbeitsständen"
 stage: "in-review"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-29T13:04:55.494Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "fix/schutz-vor-datenverlust"
 base: "main"
 worktree: ".claude/worktrees/feature-integration-manager"
 created_at: "2026-12-29T13:04:55.494Z"
-updated_at: "2026-12-29T13:04:55.494Z"
-github: null
+updated_at: "2026-12-29T13:05:03.410Z"
+github:
+  number: 415
+  url: "https://github.com/MichaelKayos/Minimap/pull/415"
+  node_id: "PR_kwDOWAAyNc8AAAABbNBzAQ"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-review"
+  milestone: null
+  head_sha: "cbb86f392ff39b0bbe72f051a92e3bc8682cf483"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 8585
+  deletions: 1159
+  changed_files: 118
+  commits: 27
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-29T13:05:00Z"
+  updated_at: "2026-12-29T13:05:03Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-29T13:05:03.410Z"
 ---
 
 # Schutz vor Datenverlust bei Dateien, Entwürfen und Arbeitsständen
 
-`pr-fix-schutz-vor-datenverlust-1e2abfe` · noch nicht auf GitHub · Stufe: in-review
+`pr-fix-schutz-vor-datenverlust-1e2abfe` · [#415](https://github.com/MichaelKayos/Minimap/pull/415) · Stufe: in-review
 
 ## Worum es geht
 
