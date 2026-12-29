@@ -20,7 +20,7 @@ Open [Minimap releases](https://github.com/MichaelKayos/Minimap/releases). For v
 
 ### 2. Connect Claude Code
 
-Install [Git](https://git-scm.com/downloads) 2.45 or newer for starting sessions. Install [Claude Code](https://code.claude.com/docs/en/setup) separately. In Minimap, open **Settings → Providers → Accounts**. If you haven’t signed in, choose **Sign in …** for your Claude account, select **Subscription** or **Console (API)** and finish signing in from the embedded terminal.
+Install [Git](https://git-scm.com/downloads) 2.45 or newer for starting sessions. Install [Claude Code](https://code.claude.com/docs/en/setup) separately. In Minimap, open **Settings → Providers → Accounts**. If you haven’t signed in, choose **Sign in …** for your Claude account. If prompted, select **Subscription** or **Console (API)**. Finish signing in from the embedded terminal.
 
 ### 3. Start your first session
 
@@ -42,7 +42,7 @@ If the session fails to start, check whether Minimap can find Claude Code under 
 2. Scan the QR code with your phone. For a local certificate, compare the SHA-256 fingerprint in your browser with the one on your computer. Stop if you can’t verify it or the values differ. Choose **Connect here** if prompted.
 3. The phone can read running sessions on the computer and pull requests in open projects. It can send messages to sessions in open projects. You grant permission to start sessions and to approve actions or enter terminal input separately.
 
-**Stop Remote Control** ends access. To unpair a device, choose **Paired devices → Remove**.
+**Stop Remote Control** ends access. To unpair a device, choose **Paired devices → Revoke**.
 
 ## Updates and limitations
 

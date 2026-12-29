@@ -20,7 +20,7 @@ Deutsch · [English](README.md)
 
 ### 2. Claude Code verbinden
 
-Installiere für den Sessionstart [Git](https://git-scm.com/downloads) ab 2.45. Installiere [Claude Code](https://code.claude.com/docs/en/setup) separat. Öffne in Minimap **Einstellungen → Anbieter → Konten**. Falls du noch nicht angemeldet bist, wähle beim Claude-Konto **Anmelden …**, dann **Abo** oder **Console (API)**. Schließe die Anmeldung im eingebauten Terminal ab.
+Installiere für den Sessionstart [Git](https://git-scm.com/downloads) ab 2.45. Installiere [Claude Code](https://code.claude.com/docs/en/setup) separat. Öffne in Minimap **Einstellungen → Anbieter → Konten**. Falls du noch nicht angemeldet bist, wähle beim Claude-Konto **Anmelden …**. Falls mehrere Anmeldewege zur Wahl stehen, wähle **Abo** oder **Console (API)**. Schließe die Anmeldung im eingebauten Terminal ab.
 
 ### 3. Die erste Session starten
 
