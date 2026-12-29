@@ -1,56 +1,11 @@
-/** Vom Fenster ohne Ordner über den Router und das Tor bis zum Profil (release/08). */
-import { writeFileSync } from 'node:fs'
+/** Entwürfe im Fenster ohne Ordner und die Reihenfolge der Eingaben (release/08). */
 import * as v from 'valibot'
 import { expect, it, vi } from 'vitest'
-import { createAgentApiGate, createFeedbackService } from '@src/main/agent-api'
-import { feedbackHandlers } from '@src/main/agent-api/feedback/handlers'
-import { routeFeedback } from '@src/main/ipc/routes/feedback'
-import { createConnectionScopes } from '@src/main/page/connection-scope'
-import type { FeedbackGitHub } from '@src/main/ports/feedback-github'
-import { createLeave } from '@src/main/windows'
-import { feedbackPreview, feedbackPublish, feedbackReconcile } from '@src/shared/agent-api/operations/give-feedback'
 import { feedback as api, type FeedbackSave } from '@src/shared/contract/feedback'
 import { refOf } from '@src/shared/feedback'
 import { fakePage } from '@tests/fakes/connection'
-import { deferred } from '@tests/support/deferred'
-import { routeHarness } from '@tests/support/route-harness'
-import { author, feedbackProfile, fields, issue, post, valueOf } from '../../agent-api/feedback.testutil'
-
-const closed = { reason: 'feedback-closed' }
-
-function setup(profile = feedbackProfile(), store = profile.open()) {
-  const github = {
-    account: vi.fn<FeedbackGitHub['account']>().mockResolvedValue({ value: author }),
-    create: vi.fn<FeedbackGitHub['create']>().mockResolvedValue({ value: issue }),
-    find: vi.fn<FeedbackGitHub['find']>().mockResolvedValue({ value: issue })
-  }
-  const feedback = createFeedbackService({
-    github,
-    store,
-    text: ({ title, description }) => ({ title, body: description })
-  })
-  const { forWindow: gate } = createAgentApiGate({
-    operations: [feedbackPreview, feedbackPublish, feedbackReconcile] as const,
-    handlers: feedbackHandlers({ feedback }),
-    access: { check: vi.fn() }
-  })
-  const { scopeOf, endScopeOf } = createConnectionScopes(vi.fn())
-  const leave = createLeave()
-  const page = fakePage(1)
-  const registry = { environmentOf: () => undefined }
-  const quitting = vi.fn(() => false)
-  const leavingPage = vi.fn(() => false)
-  const appFiles = { info: () => ({ version: '1.0.0', packaged: true, runtime: '1' }) }
-  const { call, send } = routeHarness((router) =>
-    routeFeedback(router, { feedback, leave, quitting, appFiles }, { gate, registry, scopeOf }, { leavingPage })
-  )
-  async function begin() {
-    const { registration } = valueOf(await call(api.open, undefined, page))
-    const draft = valueOf(await call(api.save, { registration, sequence: 1, edit: { fields } }, page))
-    return { registration, ref: refOf(draft) }
-  }
-  return { github, page, leave, endScopeOf, call, send, quitting, leavingPage, begin, profile }
-}
+import { feedbackProfile, fields, valueOf } from '../../agent-api/feedback.testutil'
+import { closed, setup } from './feedback.testutil'
 
 async function editorWithStorageFailure() {
   const profile = feedbackProfile()
@@ -91,14 +46,12 @@ it('sichert schon die erste Eingabe, schützt vor dem Schließen und liest nach 
   expect(await fresh.call(api.list, here, fresh.page)).toEqual({ value: [] })
 })
 
-it('öffnet bei Neuladen, Beenden oder einem beschädigten Profil keinen ungeschützten Editor', async () => {
-  const { page, leave, call, quitting, leavingPage, profile } = setup()
+it('öffnet bei Neuladen, Beenden oder geschlossener Seite keinen Editor', async () => {
+  const { page, leave, call, quitting, leavingPage } = setup()
   quitting.mockReturnValueOnce(true)
   expect(await call(api.open, undefined, page)).toEqual(closed)
   leavingPage.mockReturnValueOnce(true)
   expect(await call(api.open, undefined, page)).toEqual(closed)
-  writeFileSync(profile.path, '{')
-  expect(await call(api.open, undefined, page)).toEqual({ reason: 'feedback-corrupt' })
   page.close()
   expect(await call(api.open, undefined, page)).toEqual(closed)
   expect(leave.hasProtectedPage()).toBe(false)
@@ -178,12 +131,19 @@ it('bezieht eine späte Folgeeingabe des ersten Entwurfs niemals auf den zweiten
 })
 
 it('sichert drei Eingaben schon vor der ersten Antwort und übersteht das Ende der Seite', async () => {
-  const { page, call, profile, endScopeOf } = setup()
+  const { page, call, profile, endScopeOf, store, answer } = setup()
   const { registration } = valueOf(await call(api.open, undefined, page))
   const pending = ['A', 'Ab', 'Abc'].map((title, i) => {
     const edit = { ref: i ? { after: i } : undefined, fields: { ...fields, title } }
     return call(api.save, { registration, sequence: i + 1, edit }, page)
   })
+  expect(store.read()).toMatchObject({ value: { drafts: [{ revision: 3, fields: { title: 'Abc' } }] } })
+  expect(answer.mock.calls.map(([request]) => request.operation)).toEqual([
+    'feedback.list',
+    'feedback.save',
+    'feedback.save',
+    'feedback.save'
+  ])
   endScopeOf(page)
   const fresh = setup(profile)
   const { drafts } = valueOf(await fresh.call(api.open, undefined, fresh.page))
@@ -272,86 +232,4 @@ it('rät bei fehlender Eingabe oder neuer Anmeldung keine Folgerevision', async 
     )
   )
   expect(saved).toMatchObject({ id: ref.id, fields: { title: 'Neue Eingabe' } })
-})
-
-it('begrenzt eine Anmeldung auf ihr Fenster und verweigert späte Eingaben, Löschungen und Abmeldungen', async () => {
-  const { page, leave, call, begin } = setup()
-  const { registration, ref } = await begin()
-  const other = fakePage(2)
-  const fresh = valueOf(await call(api.open, undefined, other))
-  expect(await call(api.read, { registration, id: ref.id }, other)).toEqual(closed)
-  expect(await call(api.close, { registration }, other)).toBe(false)
-  const current = valueOf(await call(api.open, undefined, page))
-  expect(await call(api.save, { registration, sequence: 1, edit: { fields } }, page)).toEqual(closed)
-  expect(await call(api.remove, { registration, ref }, page)).toEqual(closed)
-  expect(await call(api.close, { registration }, page)).toBe(false)
-  expect(leave.registration(page)).toBe(current.registration)
-  expect(leave.registration(other)).toBe(fresh.registration)
-  const edit = { ref, fields: { ...fields, title: 'Anders' } }
-  const updated = valueOf(await call(api.save, { registration: fresh.registration, sequence: 1, edit }, other))
-  expect(
-    await call(api.save, { registration: current.registration, sequence: 1, edit: { ref, fields } }, page)
-  ).toEqual({
-    reason: 'feedback-changed'
-  })
-  expect(await call(api.read, { registration: current.registration, id: ref.id }, page)).toEqual({ value: updated })
-})
-
-it.each(['Schließen', 'Neuladen'])(
-  'verwirft nach %s auch bei der gleichen Fensterkennung die frühere Zustimmung',
-  async (how) => {
-    const { page, leave, call, github, begin, endScopeOf } = setup()
-    const { registration, ref } = await begin()
-    const { token } = valueOf(await call(api.preview, ref, page))
-    if (how === 'Neuladen') endScopeOf(page, 'reload')
-    else expect(await call(api.close, { registration }, page)).toBe(true)
-    expect(leave.hasProtectedPage()).toBe(false)
-    expect(await call(api.preview, ref, page)).toEqual({ reason: 'expired' })
-    valueOf(await call(api.open, undefined, page))
-    expect(await call(api.publish, { ...ref, token }, page)).toEqual({ reason: 'expired' })
-    expect(github.create).not.toHaveBeenCalled()
-    expect(github.account).toHaveBeenCalledOnce()
-  }
-)
-
-it('bricht die Kontoabfrage beim Schließen ab und behält die neuere Vorschau', async () => {
-  const { page, call, github, begin } = setup()
-  const { registration, ref } = await begin()
-  const waiting = deferred<{ value: typeof author }>()
-  const started = deferred<AbortSignal | undefined>()
-  github.account.mockImplementationOnce((signal) => {
-    started.resolve(signal)
-    return waiting.promise
-  })
-  const pending = call(api.preview, ref, page)
-  const signal = await started.promise
-  expect(await call(api.close, { registration }, page)).toBe(true)
-  expect(signal?.aborted).toBe(true)
-  valueOf(await call(api.open, undefined, page))
-  const preview = valueOf(await call(api.preview, ref, page))
-  waiting.resolve({ value: author })
-  expect(await pending).toHaveProperty('reason')
-  expect(preview.post).toEqual(post)
-  expect(github.create).not.toHaveBeenCalled()
-  expect(await call(api.publish, { ...ref, token: preview.token }, page)).toMatchObject({
-    value: { draft: { status: { kind: 'published', issue } } }
-  })
-  expect(github.create).toHaveBeenCalledExactlyOnceWith(post, expect.any(AbortSignal))
-})
-
-it('sucht nach verlorener Antwort erst auf Wunsch und sendet weder beim Öffnen noch beim Abgleich erneut', async () => {
-  const { page, call, github, begin, endScopeOf } = setup()
-  const { ref } = await begin()
-  github.create.mockResolvedValueOnce({ reason: 'unclear' })
-  const { token } = valueOf(await call(api.preview, ref, page))
-  expect(await call(api.publish, { ...ref, token }, page)).toEqual({ reason: 'unclear' })
-  endScopeOf(page, 'reload')
-  const { drafts } = valueOf(await call(api.open, undefined, page))
-  expect(drafts[0]).toMatchObject({ id: ref.id, state: 'unclear' })
-  expect(github.find).not.toHaveBeenCalled()
-  expect(await call(api.reconcile, refOf(drafts[0]), page)).toMatchObject({
-    value: { draft: { status: { kind: 'published', issue } } }
-  })
-  expect(github.find).toHaveBeenCalledExactlyOnceWith(post, expect.any(AbortSignal))
-  expect(github.create).toHaveBeenCalledOnce()
 })
