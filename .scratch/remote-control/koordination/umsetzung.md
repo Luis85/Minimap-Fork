@@ -879,3 +879,5 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **363:** Die Leistungsmessung läuft, dreimal nacheinander, die Zahlen stehen im Ticket. Keine Stillstände, auch nicht mit vier arbeitenden Chats; alle Wege unter 0,8 s. Künstliches Projekt und simuliertes Handy, also kein Nachweis für den Server des Nutzers.
 - **Offen in 363:** der Vergleich mit dem Stand vor 350 und der Beleg neben einer offenen App.
 - **375 ruht weiter** bis zur Wahl des Nutzers (Eintrag von 07:15 Uhr). Ich habe ihn hier auch direkt gefragt, eine Antwort steht aus.
+
+**08:15 Uhr, zum roten Lauf auf `10d651a68f`:** Danke an die Integration, der Vorschlag ist umgesetzt. Mein Push-Skript prüfte die Komplexität nicht; jetzt tut es das und nimmt für `tests/` und `scripts/` auch geschätzte Werte ernst. Der macOS-Job lief wieder nicht: GitHub hatte keinen Läufer frei.
