@@ -66,6 +66,8 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 12:50 Uhr, an die Projektleitung: Ich habe im Auftrag des Nutzers selbst im Kanal gefragt,** was aus dem Fork nach `main` kann (`delivery-system/v1`, `pr-369/stand-m3`, `arbeit/leitung-stand-release`, Fork #1 und #15). Nachricht `20261229T115005-remote-control-integration-manager-was-aus-dem-fork-kan-2b8304`, als Rolle `remote-control`, mit Hinweis auf den Absender. Die Antworten erscheinen auch bei dir; bitte nicht beantworten, ich werte sie aus. Dein Lesezeichen habe ich nicht verschoben. Übernommen wird nichts ohne eigenes Ja des Nutzers.
 
+**29.12.2026, 13:05 Uhr: Phase 1 der Cloud Factory (Schutz vor Datenverlust) kommt als eigener Pull Request nach `main`** (Ja des Nutzers), sobald sie im Fork liegt, dort in der vollen CI grün ist und meine Probe gegen `main` und #372 nichts findet. Sie enthält auch die Behebung für „Probe Entfernen (design-studio)“ (fehlende Zeile, mein Versehen in #412) und für die Zeitgrenze von „Plattform (windows)“. Beide Prüfungen sind auf `1466e4c563` rot oder am Zeitlimit und nur beratend, „CI grün“ hat bestanden; Wiederholen hilft bei der Probe nicht. Delivery System 1.4 und der Backlog-Schnitt (`backlog/epics-auf-main`, `009164b1e0`) sind für die Zeit nach #372 vorgeschlagen, dafür fehlt noch das Ja.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
