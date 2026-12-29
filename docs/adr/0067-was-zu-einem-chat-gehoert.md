@@ -1,6 +1,6 @@
 # Was zu einem Chat gehört und wie er gelöscht wird
 
-Status: Entwurf, 29. Dezember 2026. Geschrieben vom Architekten; annehmen kann ihn nur der Nutzer. Betrifft remote-control/375, 381 und 382. Gilt später auch für die Ablage in SQLite (sessions/128) und den Session-Dienst (ADR 0066).
+Status: angenommen vom Nutzer, 29. Dezember 2026. Geschrieben vom Architekten. Betrifft remote-control/375, 381 und 382. Gilt später auch für die Ablage in SQLite (sessions/128) und den Session-Dienst (ADR 0066).
 
 **Ausgangslage.** Was zu einem Chat gehört, liegt in rund zehn Dateien. Beim Löschen verschwindet der Verlauf, die übrigen Einträge bleiben meist für immer liegen. Kein Bestand sagt, wem er gehört und wann seine Einträge gehen.
 
