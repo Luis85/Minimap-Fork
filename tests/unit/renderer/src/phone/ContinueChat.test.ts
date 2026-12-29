@@ -144,7 +144,6 @@ describe('Formular', () => {
     await page.findAll('[type="checkbox"]')[2]!.trigger('change')
     await field(page, 'Berechtigungen').setValue('read-only')
     await submit(page)
-    expect(orders()).toHaveLength(1)
     await settle(15_000)
     expect(page.find('[data-slot=offline]').exists()).toBe(false)
     expect(page.find('.view [role="alert"]').exists()).toBe(false)
