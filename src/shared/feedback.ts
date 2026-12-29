@@ -71,24 +71,19 @@ export function nextFeedbackStatus(current: Status, change: FeedbackTransition):
 }
 
 /** Die Liste überträgt weder die Beschreibungen noch die Konten aller früheren Rückmeldungen. */
-const feedbackSummary = v.strictObject({
-  ...feedbackRef.entries,
-  updatedAt,
-  title: v.string(),
-  state: v.picklist(['draft', 'unclear', 'published'])
-})
-export type FeedbackSummary = v.InferOutput<typeof feedbackSummary>
+export type FeedbackSummary = Pick<FeedbackDraft, 'id' | 'revision' | 'updatedAt'> & {
+  title: string
+  state: Status['kind']
+}
 
-const FEEDBACK_DRAFT_FAILURES = [
-  'feedback-storage',
-  'feedback-corrupt',
-  'feedback-newer',
-  'feedback-changed',
-  'feedback-missing',
-  'feedback-locked',
-  'feedback-busy'
-] as const
-export type FeedbackDraftFailure = (typeof FEEDBACK_DRAFT_FAILURES)[number]
+export type FeedbackDraftFailure =
+  | 'feedback-storage'
+  | 'feedback-corrupt'
+  | 'feedback-newer'
+  | 'feedback-changed'
+  | 'feedback-missing'
+  | 'feedback-locked'
+  | 'feedback-busy'
 
 export function refOf({ id, revision }: FeedbackRef): FeedbackRef {
   return { id, revision }
