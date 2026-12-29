@@ -137,11 +137,35 @@ function oldStore(first: NativeEntry) {
   }
 }
 
+/** Bringt die Felder von `target` auf den Stand von `source`; das Objekt bleibt dasselbe. */
+function takeFields(target: object, source: object): void {
+  for (const key of Object.keys(target)) if (!(key in source)) Reflect.deleteProperty(target, key)
+  Object.assign(target, source)
+}
+/** Nimmt eine Änderung zurück wie der Kern: Der Chat, seine Runden und ihre Ereignisse bleiben dieselben Objekte. */
+function takeBack(entry: NativeEntry, before: NativeEntry): void {
+  const { conversation } = entry
+  const { history } = conversation
+  const known = new Map(history.map((turn) => [turn.commandId, turn]))
+  const turns = before.conversation.history.map((turn) => {
+    const own = known.get(turn.commandId)
+    if (!own) return turn
+    // Ereignisse kommen nur hinten dazu.
+    own.events.length = turn.events.length
+    takeFields(own, { ...turn, events: own.events })
+    return own
+  })
+  history.splice(0, history.length, ...turns)
+  takeFields(entry, { ...before, conversation })
+  takeFields(conversation, { ...before.conversation, history })
+}
+
 /** Startet Minimap auf dieser Platte. Scheitert ein Schritt beim Laden, folgt der nächste Start. */
 function started(disk: Disk, old: ReturnType<typeof oldStore>, now: () => number) {
   for (let count = 0; count < 50; count += 1) {
     const history = chatHistory(old.data, disk.port, undefined, { now, longEnd: LONG_END })
     const read = history.load()
+    history.clearRest(async () => [])
     if ('value' in read && !history.notices().length) return { history, entries: read.value }
   }
   throw Error('startet nie')
@@ -195,8 +219,9 @@ async function play(seed: number, dieAt: number, flaky: 'nie' | 'vorher' | 'nach
       return
     }
     if (roll(2) === 0 || !allowed[index]!.includes(shape(before))) return
-    entries[index] = before
-    if ('value' in history!.save(before)) allowed[index] = [shape(before)]
+    // An Ort und Stelle, wie der Kern: Ein neues Objekt schriebe immer eine neue Zeile.
+    takeBack(entry, before)
+    if ('value' in history!.save(entry)) allowed[index] = [shape(entry)]
   }
   function turn(): void {
     const index = roll(2)
@@ -245,13 +270,17 @@ function check({ files, allowed, ids, old }: Awaited<ReturnType<typeof play>>, w
   return read.value
 }
 
+/** Bewusst viele Folgen; neben anderen Läufen dauert das länger als sonst ein Test. */
+const MANY_MS = 60_000
+
 it.each(Array.from({ length: 12 }, (_, seed) => seed))(
   'Folge %i: an jeder Stelle abgebrochen, geht nichts verloren',
   async (seed) => {
     const { steps } = await play(seed, Infinity, 'nie')
     expect(steps).toBeGreaterThan(20)
     for (let at = 1; at <= steps + 1; at += 1) check(await play(seed, at, 'nie'), `Folge ${seed}, Schritt ${at}`)
-  }
+  },
+  MANY_MS
 )
 
 it.each(['vorher', 'nachher'] as const)(
@@ -262,5 +291,6 @@ it.each(['vorher', 'nachher'] as const)(
       for (const at of [Infinity, Math.floor(steps / 3), Math.floor(steps / 2), steps - 1])
         check(await play(seed, at, way), `Folge ${seed}, Schritt ${at}`)
     }
-  }
+  },
+  MANY_MS
 )

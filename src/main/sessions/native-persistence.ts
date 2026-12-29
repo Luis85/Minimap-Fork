@@ -32,6 +32,7 @@ export function nativeCheckpoints(
   let timer: ReturnType<typeof setTimeout> | undefined
   let retry: ReturnType<typeof setTimeout> | undefined
   let pause = FIRST_RETRY_MS
+  let isOver = false
 
   const save: SaveEntry = (entry, { later = false, event = false } = {}) => {
     if (event) pending.set(entry, ++revision)
@@ -71,7 +72,7 @@ export function nativeCheckpoints(
   }
   /** Eigene Uhr: Ein Chat, der sich nicht schreiben lässt, verzögert keinen anderen. */
   function again(): void {
-    if (retry) return
+    if (retry || isOver) return
     retry = setTimeout(() => {
       retry = undefined
       if ('value' in store()) pause = FIRST_RETRY_MS
@@ -112,9 +113,16 @@ export function nativeCheckpoints(
     if (waiting.size) store()
     return !outstanding(root)
   }
+  /** Ein letztes Mal schreiben, dann läuft keine Uhr mehr: Nach dem Ende nimmt niemand mehr etwas an. */
+  function dispose(): void {
+    isOver = true
+    clearTimeout(retry)
+    flushHistory()
+  }
   return {
     save,
     saveAll,
+    dispose,
     discard,
     flushHistory,
     outstanding,

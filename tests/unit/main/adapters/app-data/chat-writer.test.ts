@@ -209,3 +209,14 @@ it('entsteht ein gelöschter Chat neu, kommen Reste seiner Dateien nicht hinzu',
   expect(disk.files.has(`${chatName(idOf(entry))}.1.jsonl`)).toBe(false)
   expect(afterwards(disk).entries).toEqual([again])
 })
+
+it('ein neuer Chat, dessen erste Sicherung als abgelehnt gilt, kommt auch beim nächsten Start nicht hervor', () => {
+  const disk = memoryDisk()
+  const { history } = opened(disk)
+  let steps = 0
+  // Die Datei steht schon da, als das Schreiben scheitert.
+  disk.failWhen(() => steps++ === 0 && 'nachher')
+  expect(history.save(chat(0, 2))).toEqual(REFUSED)
+  expect(afterwards(disk).entries).toEqual([])
+  disk.failWhen(undefined)
+})

@@ -379,6 +379,41 @@ describe('Löschen', () => {
     await settled()
     expect(entriesOf(data)).toEqual([entry])
   })
+
+  it('entsteht er neu, bevor oder während das Aufräumen läuft, geht der gelöschte Text trotzdem aus dem alten Bestand', async () => {
+    const data = nativeAppData()
+    const [entry, other] = [chat(0, 2, 'geheim'), chat(1, 2)]
+    older(data, [entry, other])
+    const history = memoryHistory(data)
+    history.load()
+    const again = chat(0, 1, 'neu')
+    // Mitten im Aufräumen der übrigen Bestände.
+    history.clearRest(async () => (expect(history.save(again)).toEqual({ value: true }), []))
+    expect(history.remove([idFor(entry)])).toEqual({ value: true })
+    await settled()
+    expect(history.fateOf(idFor(entry))).toBeUndefined()
+    expect(JSON.stringify(data.read(APP_FILES.nativeSessions))).not.toContain('geheim')
+    expect(entriesOf(data)).toEqual([other, again])
+  })
+
+  it('auch nach einem Abbruch gleich nach dem Neuentstehen kehrt der gelöschte Text nicht zurück', async () => {
+    const data = nativeAppData()
+    const [entry, other] = [chat(0, 2, 'geheim'), chat(1, 2)]
+    older(data, [entry, other])
+    const files = memoryChatFiles(data)
+    const stuck = { ...files, old: { ...files.old, drop: () => new Promise<never>(() => undefined) } }
+    const history = chatHistory(data, stuck)
+    history.load()
+    history.remove([idFor(entry)])
+    const again = chat(0, 1, 'neu')
+    expect(history.save(again)).toEqual({ value: true })
+    // Eine ältere App schreibt ihren Bestand danach noch einmal.
+    answer(other, 'dort')
+    older(data, [entry, other])
+    expect(entriesOf(data)).toEqual([other, again])
+    await settled()
+    expect(JSON.stringify(data.read(APP_FILES.nativeSessions))).not.toContain('geheim')
+  })
 })
 
 describe('Umzug', () => {

@@ -141,7 +141,7 @@ function readBoth(folder: string) {
   const found = standFor(files)
   if ('failed' in found) return found
   const stand = found.value
-  const gone = [...stand.gone, ...stand.leaving]
+  const { gone } = stand
   // Lesen ändert hier nichts: Abschriften und Aufräumen macht erst Minimap selbst.
   const names = () => ({ value: readdirSync(join(folder, 'native-chats')).filter((name) => !name.endsWith('.neu')) })
   const read = readChats({ ...files, names, write: () => ({ value: true }) }, gone)

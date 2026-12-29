@@ -21,7 +21,7 @@ const fields = {
   seen: v.record(v.string(), v.object({ there: v.string(), here: v.number() })),
   /** Gelöschte Chats. Sie bleiben gemerkt. */
   gone: ids,
-  /** Gelöschte Chats, zu denen irgendwo noch etwas dasein kann. */
+  /** Gelöschte Chats, zu denen irgendwo noch etwas dasein kann. Fehlt einer in `gone`, entstand er neu: Dann nur im alten Bestand. */
   leaving: ids,
   /** Zu denen aus `leaving` das Gespräch beim Anbieter: Die Datei, in der es stand, geht vor ihm. */
   threads: v.optional(v.record(v.string(), v.object({ providerId, threadId }))),
@@ -57,6 +57,10 @@ export function readStand(files: Pick<ChatFiles, 'read'>): NativeReply<Stand | u
 export const writeStand = (files: Pick<ChatFiles, 'write'>, stand: Stand): NativeReply<true> =>
   files.write(STAND, JSON.stringify({ format: 1, ...stand }))
 
+/** Die Gelöschten, zu denen auch hier noch etwas dasein kann. */
+export const leavingWhole = ({ gone, leaving }: Pick<Stand, 'gone' | 'leaving'>): string[] =>
+  leaving.filter((id) => gone.includes(id))
+
 /** Der Stand, wenn zu diesen gelöschten Chats nichts mehr daliegt; `gone` nennt sie weiter. */
 export function withoutLeaving(stand: Stand, ids: ReadonlySet<string>): Stand {
   const others = <T>(all: Readonly<Record<string, T>>) =>
@@ -65,7 +69,8 @@ export function withoutLeaving(stand: Stand, ids: ReadonlySet<string>): Stand {
   return {
     ...stand,
     threads: Object.keys(threads).length ? threads : undefined,
-    seen: others(stand.seen),
+    // Ein neu entstandener behält seinen Vermerk.
+    seen: Object.fromEntries(Object.entries(stand.seen).filter(([id]) => !ids.has(id) || !stand.gone.includes(id))),
     leaving: stand.leaving.filter((id) => !ids.has(id))
   }
 }

@@ -50,20 +50,35 @@ let drafts = 0
  * Zurück kommt die Größe der Datei in Byte.
  */
 export function writeJsonFile(file: string, value: unknown, { retryBusy = false, compact = false } = {}): number {
-  mkdirSync(dirname(file), { recursive: true })
+  return writeJsonFiles([[file, value]], { retryBusy, compact })
+}
+
+/**
+ * Mehrere Dateien, die zusammengehören: Erst liegen alle Entwürfe auf der Platte, dann ersetzen sie die Originale direkt
+ * nacheinander. Scheitert ein Entwurf, ändert sich keine. Zurück kommt die Größe aller in Byte.
+ */
+export function writeJsonFiles(
+  files: readonly (readonly [file: string, value: unknown])[],
+  { retryBusy = false, compact = false } = {}
+): number {
   // Erst daneben schreiben: Ein Abbruch lässt die alte Datei heil. Der Name ist
   // je Prozess und Aufruf eindeutig, damit zwei Schreiber sich den Entwurf
   // nicht gegenseitig wegnehmen.
-  const draft = `${file}.${process.pid}.${++drafts}.tmp`
+  const all = files.map(([file, value]) => ({ file, value, draft: `${file}.${process.pid}.${++drafts}.tmp` }))
+  let size = 0
   try {
     // `flush`: Der Entwurf liegt auf der Platte, bevor er das Original ersetzt; sonst kann die Datei
     // nach einem Stromausfall leer sein.
-    const content = Buffer.from(compact ? JSON.stringify(value) : JSON.stringify(value, null, 2))
-    writeFileSync(draft, content, { flush: true })
-    replaceWith(draft, file, retryBusy)
-    return content.length
+    for (const { file, value, draft } of all) {
+      mkdirSync(dirname(file), { recursive: true })
+      const content = Buffer.from(compact ? JSON.stringify(value) : JSON.stringify(value, null, 2))
+      writeFileSync(draft, content, { flush: true })
+      size += content.length
+    }
+    for (const { file, draft } of all) replaceWith(draft, file, retryBusy)
+    return size
   } catch (error) {
-    rmSync(draft, { force: true })
+    for (const { draft } of all) rmSync(draft, { force: true })
     throw error
   }
 }

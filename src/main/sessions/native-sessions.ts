@@ -349,7 +349,7 @@ export function createNativeSessions(
     return runningCount() ? stop().then(logs.flush) : logs.flush()
   }
   function dispose() {
-    history.flushHistory()
+    history.dispose()
     disposed = true
     for (const item of held.present()) item.dispose()
   }

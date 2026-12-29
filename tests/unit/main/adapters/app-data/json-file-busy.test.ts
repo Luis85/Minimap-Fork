@@ -55,7 +55,7 @@ describe('Entwurf einer App-Datei', () => {
     (retryBusy) => {
       folder = mkdtempSync(join(tmpdir(), 'minimap-json-flush-'))
       writeJsonFile(join(folder, 'a.json'), { x: 1 }, { retryBusy })
-      expect(fs.writeFileSync).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\.tmp$/), expect.any(String), {
+      expect(fs.writeFileSync).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\.tmp$/), expect.any(Buffer), {
         flush: true
       })
       const [written] = vi.mocked(fs.writeFileSync).mock.invocationCallOrder
