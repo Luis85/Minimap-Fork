@@ -17,7 +17,12 @@ function setup() {
   vi.useFakeTimers()
   const fake = fakeApp()
   const stillAllowed = vi.fn(() => true)
-  const quit = createQuit({ askToLeave: async () => true, stillAllowed })
+  const quit = createQuit({
+    askToLeave: async () => true,
+    stillAllowed,
+    registration: () => undefined,
+    hasProtectedPage: () => false
+  })
   const environment = { name: 'Repo', path: absolutePath('/repo') }
   const page = fakePage(1)
   const registry = {
@@ -72,6 +77,7 @@ function setup() {
     dialog,
     registry,
     openEnvironments: () => [environment],
+    onAllowed: vi.fn(),
     log: { error: vi.fn(), info: vi.fn() },
     steps: () => []
   })

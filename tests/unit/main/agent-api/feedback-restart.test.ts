@@ -29,10 +29,10 @@ it('verlangt eine Bestätigung im selben Fenster und vergisst sie beim Schließe
 })
 
 it('erkennt die neuere Fassung und bestätigt genau einmal, auch bei gleichzeitiger Rückfrage in zwei Fenstern', () => {
-  const { service, start } = damaged('{"version":123,"entwuerfe":[]}')
+  const { service, start, path } = damaged('{"version":123,"entwuerfe":[]}')
   const a = backup(service)
   const b = backup(service, second)
-  expect(a).toEqual({ kind: 'backup', path: b.path, reason: 'feedback-newer', token: expect.any(String) })
+  expect(a).toEqual({ kind: 'backup', path: b.path, source: path, reason: 'feedback-newer', token: expect.any(String) })
   expect(a.token).not.toBe(b.token)
   expect(service.restart(first, a.token)).toEqual({ value: true })
   expect(start().drafts.list()).toEqual({ value: [] })
@@ -73,7 +73,7 @@ it('übernimmt aus einem fehlgeschlagenen Neustart keine Fehlertexte und verlang
   const { service, store } = damaged()
   const fail = vi.fn(() => 'unavailable' as const)
   vi.spyOn(store, 'prepareRestart').mockReturnValueOnce({
-    value: { kind: 'backup', path: 'privat', reason: 'corrupt', restart: fail }
+    value: { kind: 'backup', path: 'privat', source: 'Original', reason: 'corrupt', restart: fail }
   })
   const { token } = backup(service)
   expect(service.restart(first, token)).toEqual({ reason: 'feedback-storage' })
@@ -82,8 +82,10 @@ it('übernimmt aus einem fehlgeschlagenen Neustart keine Fehlertexte und verlang
 })
 
 it('kündigt dem Fenster genau das Ziel der späteren Sicherung an', () => {
-  const { service, raw } = damaged()
+  const { service, raw, path } = damaged()
   const offer = backup(service)
+  expect(offer.source).toBe(path)
+  expect(offer.path).not.toBe(path)
   expect(service.restart(first, offer.token)).toStrictEqual({ value: true })
   expect(readFileSync(offer.path, 'utf8')).toBe(raw)
 })

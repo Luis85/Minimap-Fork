@@ -48,7 +48,7 @@
  * `operation-failed`.
  */
 import * as v from 'valibot'
-import { checkedReply, explained, needsReadCheck, type Refused } from './checked-reply'
+import { checkedReply, needsReadCheck, type Refused } from './checked-reply'
 import { hasHolder, type Caller, type HeldCaller, type Owner } from '../../shared/agent-api/caller'
 import {
   findOperation,
@@ -64,12 +64,12 @@ import type { AgentApiAnswer } from '../../shared/agent-api/mcp-face'
 import { refusalFields } from '../../shared/agent-api/refusal-detail'
 import type { AbsolutePath } from '../../shared/brands'
 import { untilAborted } from '../../shared/util/until-aborted'
-import { inputBreach } from '../../shared/interactions/reasons'
 import { MCP_REPLY_MAX_BYTES } from '../../shared/mcp/tool-content'
 import type { McpToolAsker } from '../ports/mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
 import type { AccessRegister } from './access-register'
 import { denied, mayControl, type AccessScope, type AskAccess } from './denied'
+import { checkedInput } from './operation-validation'
 import type { ContributedOperations } from './contributed-operations'
 import { endedStream, openStream, STREAM_BUFFER_BYTES, type StreamElement } from './operation-stream'
 import {
@@ -95,8 +95,8 @@ export type RecognizedCaller = HeldCaller & { readonly hold?: TokenHold }
 /** Der Aufrufer zu einem Werkzeugaufruf am Endpunkt, oder `no-caller` (Naht zu Ticket 15) bzw. `access-revoked`. */
 export type CallerOf = (asker: McpToolAsker) => RecognizedCaller | NoCaller
 
-import { callerScope } from './caller-scope'
-export { callerScope } from './caller-scope'
+import { callerScope, callerScopeNow } from './caller-scope'
+export { callerScope, callerScopeNow } from './caller-scope'
 /** Öffnet die Umgebung des erkannten Aufrufers, wenn sie es noch nicht ist; `false`: Es geht nicht. */
 export type OpensEnvironment = (caller: Caller) => Promise<boolean>
 
@@ -132,6 +132,8 @@ interface GateCall<By = RecognizedCaller | NoCaller> {
   /** Vom Gesicht: Verbindung zur Tür geschlossen, oder Aufruf im MCP-Client abgebrochen. */
   signal?: AbortSignal | undefined
 }
+
+type Target = Refused | { handler: AnyOperationHandler; scope: AccessScope<AbsolutePath | undefined> }
 
 const isDevice = (caller: Caller) => caller.kind === 'device'
 
@@ -169,6 +171,11 @@ function closedTo({ callers }: AgentOperation, caller: Caller | NoCaller): Refus
   if (callers === 'device') return known?.kind === 'device' ? undefined : notYours
   if (callers === 'human') return known?.kind === 'owner' ? undefined : humanOnly
   return known?.kind === 'minimap-agent' && known.run ? undefined : notYours
+}
+
+/** Nur direkte Profilaufrufe des Fensters können eine Eingabe noch vor dem Ende der Seite sichern. */
+function immediate(operation: AgentOperation, caller: Caller) {
+  return caller.kind === 'owner' && operation.directWindow && operation.wholeProfile && isCall(operation)
 }
 
 /** Der Aufrufer mit seiner Session, sobald der Halt seines Tokens den Aufruf zulässt, sonst der Grund. */
@@ -264,27 +271,35 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   }
 
   /** Der Handler und sein Ziel, sobald der Zugriff darauf gilt, sonst der Grund. */
-  async function reached(
-    operation: AgentOperation,
-    request: OperationRequest,
-    { onward = false }: Passage
-  ): Promise<{ handler: AnyOperationHandler; scope: AccessScope<AbsolutePath | undefined> } | Refused> {
+  function reached(operation: AgentOperation, request: OperationRequest, { onward = false }: Passage) {
     const { caller, signal } = request
     const ask = askFor(operation, onward)
-    if (!kernel[operation.id]) {
-      const reason = denied(ask, operation, caller, await callerScope({ caller }))
-      if (reason) return { reason }
+    function check(scope: AccessScope<AbsolutePath | undefined> | Refused): Target | Promise<Refused> {
+      if ('reason' in scope) return unreachable(operation, caller, scope, ask)
+      const reason = denied(ask, operation, caller, scope)
+      if (reason) return reason === foreign.reason ? unreachable(operation, caller, foreign, ask) : { reason }
+      // Während das Ziel bestimmt wurde, ging der Aufrufer: Der Handler beginnt nicht mehr, niemand liest den Grund.
+      if (signal.aborted) return failed
+      const now = handlerFor(operation.id, caller.environment, caller)
+      return now ? { handler: now, scope } : off
     }
-    const handler = handlerFor(operation.id, caller.environment, caller)
-    if (!handler) return off
-    const scope = await handler.scope(request)
-    if ('reason' in scope) return unreachable(operation, caller, scope, ask)
-    const reason = denied(ask, operation, caller, scope)
-    if (reason) return reason === foreign.reason ? unreachable(operation, caller, foreign, ask) : { reason }
-    // Während das Ziel bestimmt wurde, ging der Aufrufer: Der Handler beginnt nicht mehr, niemand liest den Grund.
-    if (signal.aborted) return failed
-    const now = handlerFor(operation.id, caller.environment, caller)
-    return now ? { handler: now, scope } : off
+    function select(local?: AccessScope<AbsolutePath | undefined>) {
+      const reason = local && denied(ask, operation, caller, local)
+      if (reason) return { reason }
+      return handlerFor(operation.id, caller.environment, caller) ?? off
+    }
+    // Bei Beiträgen gilt zuerst die Stufe am Ort des Aufrufers. Zwischen Zielprüfung und
+    // Abschaltwächter darf keine zusätzliche Promise-Kette den Aufruf verschieben.
+    async function later(): Promise<Target> {
+      const handler = select(kernel[operation.id] ? undefined : await callerScope(request))
+      if ('reason' in handler) return handler
+      return check(await handler.scope(request))
+    }
+    if (!immediate(operation, caller)) return later()
+    const handler = select(kernel[operation.id] ? undefined : callerScopeNow(request))
+    if ('reason' in handler) return handler
+    const scope = handler.scope(request)
+    return 'then' in scope ? scope.then<Target>(check) : check(scope)
   }
 
   /**
@@ -306,13 +321,16 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   }
 
   async function run(operation: AgentCall, request: OperationRequest, passage: Passage): Promise<AgentApiAnswer> {
-    const target = await reached(operation, request, passage)
+    const pending = reached(operation, request, passage)
+    const target = 'then' in pending ? await pending : pending
     if ('reason' in target) return target
     const { handler, scope } = target
     if (!('run' in handler)) return failed
     if (needsReadCheck(operation) && hasHolder(request.caller)) passage.readScope = { ...scope }
     const reason = passage.device?.recheck()
     if (reason) return { reason }
+    if (!kernel[operation.id] && handlerFor(operation.id, request.caller.environment, request.caller) !== handler)
+      return off
     const done = new AbortController()
     const answer = await whileOn(operation.id, request, async (until) => {
       const further = onwardOf(operation, request.caller, AbortSignal.any([until, done.signal]))
@@ -381,15 +399,11 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     go: Go<Op, Answer>,
     extra: Pick<OperationRequest, 'windowTurn'> = {}
   ): Promise<Answer | Refused> {
-    const barred = await barredFor(operation, caller)
+    const barred = immediate(operation, caller) ? closedTo(operation, caller) : await barredFor(operation, caller)
     if (barred) return barred
     if (!handlerFor(operation.id, caller.environment, caller)) return off
-    const input = v.safeParse(operation.input, given)
-    if (!input.success) {
-      const { path, rule } = inputBreach(input.issues)
-      const refused = { reason: 'invalid-input', detail: { ...(path && { path }), ...(rule && { rule }) } }
-      return refusalFields({ ...refused, detail: explained(operation, given, refused) })
-    }
+    const input = checkedInput(operation, given)
+    if ('reason' in input) return input
     if (passage.device && !passage.device.reserve()) return { reason: 'rate-limited' }
     const request = { caller, input: input.output, signal, device: passage.device, ...extra }
     const answer = await go(operation, request, passage)
@@ -429,7 +443,9 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const asked = call.signal ?? new AbortController().signal
     const signal = ended ? AbortSignal.any([asked, ended]) : asked
     try {
-      const caller = await admitted(operation, call.caller, call.folder, signal)
+      const caller = immediate(operation, call.caller)
+        ? call.caller
+        : await admitted(operation, call.caller, call.folder, signal)
       if ('reason' in caller) return caller
       const extra = composer(caller, operation, call)
       return await passed(operation, { caller, input: call.input, signal }, { ended }, go, extra)
@@ -448,7 +464,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const operation = findOperation(operations, call.operation)
     if (!operation || !ofKind(operation)) return { reason: 'unknown-operation' }
     if (!call.calls.includes(operation.id)) return notNamed
-    if (operation.callers === 'own-runs') return notYours
+    if (operation.directWindow || operation.callers === 'own-runs') return notYours
     if (signal.aborted) return failed
     const answer = passed(operation, call, { onward: true }, go).catch(() => failed)
     return untilAborted<Answer | Refused>(answer, signal, failed)

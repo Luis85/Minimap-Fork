@@ -78,6 +78,7 @@ export const menu: MenuMessages = {
   },
   help: {
     label: 'Help',
+    feedback: 'Give Feedback…',
     about: 'About Minimap',
     logFolder: 'Open Log Folder'
   },

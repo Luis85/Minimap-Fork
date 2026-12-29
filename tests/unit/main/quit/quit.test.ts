@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { deferred } from '@tests/support/deferred'
-import { fakePage } from '@tests/fakes/connection'
 import type { Session } from '@src/shared/session'
 
+import { fakePage, type FakePage } from '@tests/fakes/connection'
 import { fakeSystemHost } from '../../fake-system-host'
 import { session as buildSession } from '@tests/unit/builders'
 
@@ -13,7 +13,11 @@ const windows = {
   setProgress: vi.fn()
 }
 const host = fakeSystemHost()
-const leave = { stillAllowed: vi.fn((_page: unknown) => true), askToLeave: vi.fn(async (_page: unknown) => true) }
+const leave = {
+  registration: vi.fn((_page: Pick<FakePage, 'id'>): number | undefined => undefined),
+  stillAllowed: vi.fn((_page: unknown) => true),
+  askToLeave: vi.fn(async (_page: unknown) => true)
+}
 const question = {
   askQuit: vi.fn(async (_reasons: object, _host: unknown): Promise<{ choice: 'keep' | 'stop' | 'cancel' }> => ({
     choice: 'keep'
@@ -66,6 +70,7 @@ beforeEach(() => {
   sessions = []
   windows.environmentPages.mockReturnValue([])
   windows.pages.mockReturnValue([])
+  leave.registration.mockReset()
   leave.askToLeave.mockResolvedValue(true)
   stop.stopsSucceeded.mockResolvedValue(true)
   question.askQuit.mockResolvedValue({ choice: 'keep' })
@@ -172,7 +177,7 @@ describe('Die Rückfrage beim Beenden der App', () => {
 
   it('fragt zuerst jedes Fenster nach ungespeicherten Änderungen; „nein“ lässt die Sessions in Ruhe', async () => {
     sessions = [running('a')]
-    windows.environmentPages.mockReturnValue([{ page: 'p1' }, { page: 'p2' }])
+    windows.environmentPages.mockReturnValue([{ page: fakePage(1) }, { page: fakePage(2) }])
     leave.askToLeave.mockResolvedValueOnce(false)
     expect(await ask()).toBe(false)
     expect(leave.askToLeave).toHaveBeenCalledOnce()
@@ -209,7 +214,7 @@ describe('Die Rückfrage beim Beenden der App', () => {
 
 it('bricht nach Widerruf eines Fensters während der gemeinsamen Rückfrage vor dem Beenden ab', async () => {
   sessions = [running('a')]
-  windows.environmentPages.mockReturnValue([{ page: 'p1' }, { page: 'p2' }])
+  windows.environmentPages.mockReturnValue([{ page: fakePage(1) }, { page: fakePage(2) }])
   question.askQuit.mockImplementationOnce(async () => {
     leave.stillAllowed.mockReturnValueOnce(false)
     return { choice: 'stop' }
@@ -319,9 +324,10 @@ it('meldet einen Abfragefehler nach Überholung nicht mehr', async () => {
 })
 
 it('fragt nach Widerruf des ersten Fensters während der zweiten Frage kein drittes', async () => {
-  windows.environmentPages.mockReturnValue([{ page: 'a' }, { page: 'b' }, { page: 'c' }])
+  const first = fakePage(1)
+  windows.environmentPages.mockReturnValue([{ page: first }, { page: fakePage(2) }, { page: fakePage(3) }])
   leave.askToLeave.mockResolvedValueOnce(true).mockImplementationOnce(async () => {
-    leave.stillAllowed.mockImplementation((page) => page !== 'a')
+    leave.stillAllowed.mockImplementation((page) => page !== first)
     return true
   })
   expect(await ask()).toBe(false)
@@ -380,4 +386,32 @@ describe('Hinweis nach Widerruf während des Stopps', () => {
     expect(page.send).not.toHaveBeenCalled()
     expect(host.dialog.message).not.toHaveBeenCalled()
   })
+})
+
+it('fragt beim Beenden die geschützte Startseite nach den Umgebungen und jedes Fenster nur einmal', async () => {
+  const page = fakePage(1)
+  const start = fakePage(2)
+  windows.environmentPages.mockReturnValue([{ page }])
+  windows.pages.mockReturnValue([start, { ...page }, fakePage(3)])
+  leave.registration.mockImplementation(({ id }) => (id === start.id || id === page.id ? 1 : undefined))
+  leave.askToLeave.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+  expect(await ask()).toBe(false)
+  expect(leave.askToLeave.mock.calls.map(([asked]) => asked)).toEqual([page, start])
+  expect(stop.stopsSucceeded).not.toHaveBeenCalled()
+})
+
+it('stoppt nichts mehr, wenn die Startseite während der späten Sitzungsantwort eine Eingabe schützt', async () => {
+  const page = fakePage(1)
+  const start = fakePage(2)
+  windows.environmentPages.mockReturnValue([{ page }])
+  windows.pages.mockReturnValue([page, start])
+  sessions = [running('a')]
+  question.askQuit.mockResolvedValueOnce({ choice: 'stop' })
+  stop.runningOf.mockImplementationOnce(async () => {
+    leave.registration.mockImplementation(({ id }) => (id === start.id ? 1 : undefined))
+    leave.stillAllowed.mockImplementation((asked) => asked !== start)
+    return { id: 'a' }
+  })
+  expect(await ask()).toBe(false)
+  expect(stop.stopRunning).not.toHaveBeenCalled()
 })

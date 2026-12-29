@@ -1,5 +1,5 @@
 import type { MenuItemConstructorOptions } from 'electron'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { menuTemplate } from '@src/main/adapters/electron/menu-template'
 import { actions, clickedPage, items, noPage, pageOf, state } from './menu-template.testutil'
 import { messagesFor, type Language } from '@src/shared/i18n'
@@ -95,6 +95,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       ['Absturzberichte-Ordner öffnen', undefined],
       ['Entwicklerwerkzeuge öffnen', undefined],
       ['Tastenkürzel', host === 'darwin' ? 'Command+/' : 'F1'],
+      ['Feedback geben …', undefined],
       ...(host === 'darwin'
         ? []
         : [
@@ -325,10 +326,12 @@ describe('Wörter, Entwickler-Einträge und Hilfe (Feinschliff 15)', () => {
     }
   )
 
-  it('hat unter Windows eine Hilfe mit Tastenkürzeln, „Über Minimap“, Protokoll und Neustart ohne Erweiterungen, ohne Diagnose', () => {
+  it('hat unter Windows eine Hilfe mit Tastenkürzeln, Feedback, „Über Minimap“, Protokoll und Neustart ohne Erweiterungen', () => {
     const help = menuTemplate('win32', actions, state('de'), pageOf).find((item) => item.role === 'help')!
     expect((help.submenu as MenuItemConstructorOptions[]).map((item) => item.label ?? '—')).toEqual([
       'Tastenkürzel',
+      '—',
+      'Feedback geben …',
       '—',
       'Über Minimap',
       'Nach Updates suchen …',
@@ -339,7 +342,8 @@ describe('Wörter, Entwickler-Einträge und Hilfe (Feinschliff 15)', () => {
       '—',
       'Ohne Erweiterungen neu starten'
     ])
-    ;(help.submenu as MenuItemConstructorOptions[])[2]!.click!(undefined as never, undefined, undefined as never)
+    const about = (help.submenu as MenuItemConstructorOptions[]).find(({ id }) => id === 'about')!
+    about.click!(undefined as never, undefined, undefined as never)
     expect(actions.run).toHaveBeenCalledWith(noPage, 'about')
     // Unter macOS steht „Über Minimap“ im App-Menü, nicht doppelt.
     expect(labels('darwin').filter((label) => label === 'Über Minimap')).toHaveLength(1)
@@ -364,6 +368,20 @@ describe('Wörter, Entwickler-Einträge und Hilfe (Feinschliff 15)', () => {
       const entry = items(menuTemplate(host, actions, state('de'), pageOf)).find((item) => item.id === 'key-overview')!
       entry.click!(undefined as never, {} as never, undefined as never)
       expect(actions.toWindow).toHaveBeenCalledWith(expect.anything(), 'key-overview')
+    }
+  )
+
+  it.each(['darwin', 'win32', 'linux'] as const)(
+    '„Hilfe → Feedback geben“ geht auf der Startseite ohne Kürzel ans Fenster (%s, release/08)',
+    (host) => {
+      const toWindow = vi.fn()
+      const menus = menuTemplate(host, { ...actions, toWindow }, state('en', { inEnvironment: false }), pageOf)
+      const help = menus.find((item) => item.role === 'help')!.submenu as MenuItemConstructorOptions[]
+      const feedback = help.filter(({ id }) => id === 'give-feedback')
+      expect(feedback).toEqual([expect.objectContaining({ label: 'Give Feedback…', enabled: true })])
+      expect(feedback[0]!.accelerator).toBeUndefined()
+      feedback[0]!.click!(undefined as never, {} as never, undefined as never)
+      expect(toWindow).toHaveBeenCalledExactlyOnceWith({ page: clickedPage, checked: false }, 'give-feedback')
     }
   )
 

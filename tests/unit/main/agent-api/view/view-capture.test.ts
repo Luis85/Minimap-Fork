@@ -23,6 +23,7 @@ import { agentId } from '@tests/support/agent-api-example'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
+import { clearShownFiles } from '@tests/support/window-glance'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture, solidBitmap, type FakeWindow } from '@tests/fakes/window-capture'
 
@@ -48,6 +49,7 @@ function setup(windows: Record<number, FakeWindow> = { 1: hiDpi }) {
   const handlers = agentApiHandlers({
     ...noShow,
     views: view.views,
+    shownFiles: clearShownFiles(view.views),
     autopilots: noProposals,
     capture: shots.capture,
     ecsModel: noEcsModel,
