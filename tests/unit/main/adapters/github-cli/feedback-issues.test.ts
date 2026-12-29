@@ -465,3 +465,31 @@ it('lässt die Suche auch bei einer stabilen großen Seite ohne passenden Treffe
     [5, 3]
   ])
 })
+
+it('erkennt einen geänderten Treffer unter mehreren eigenen Issues auch bei gleicher Nummer und Autor-ID', async () => {
+  const read = (title: string) =>
+    readShortScans([
+      { ...issue(42), title },
+      { ...issue(41), title: 'weitere Rückmeldung' }
+    ])
+  const first = await findIssue(post, read('Fremder Text'), attemptedAt)
+  const same = await findIssue(post, read('Fremder Text'), attemptedAt)
+  const now = await findIssue(post, read(post.title), attemptedAt)
+  expect(first).toEqual(same)
+  expect(first).not.toEqual(now)
+  expect(first).toEqual({
+    reason: 'ambiguous',
+    candidates: [candidate(42), candidate(41)],
+    fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/)
+  })
+})
+
+it('verwirft einen zweiten Durchgang auch bei einem weiterhin nicht wortgleichen eigenen Treffer mit neuem Text', async () => {
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce({ value: [{ ...issue(42), title: 'A' }] })
+    .mockResolvedValueOnce(empty)
+    .mockResolvedValueOnce({ value: [{ ...issue(42), title: 'B' }] })
+    .mockResolvedValueOnce(empty)
+  expect(await findIssue(post, read, attemptedAt)).toEqual({ reason: 'unavailable' })
+})
