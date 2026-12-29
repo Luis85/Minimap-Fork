@@ -350,3 +350,22 @@ it('protokolliert einen regulär verneinten Stopp nicht als Ausnahme', async () 
   expect(await keeping.move(box, place, { signal: never(), endOwn: true })).toEqual({ reason: 'busy' })
   expect(log.error).not.toHaveBeenCalled()
 })
+
+it('meldet Ablehnungen auch wenn ein paralleler Stopp nicht antwortet', async () => {
+  const { running, state, keeping, log } = setup()
+  const place = absolutePath(join(temp, 'projekte'))
+  await mkdir(place)
+  Object.assign(state, { claude: [agent(box)], startedHere: true })
+  running.nativeSessions.inFolders.end.mockReturnValueOnce(new Promise<boolean>(() => {}))
+  running.terminals.closeShellsIn.mockRejectedValueOnce(new Error(box))
+  vi.spyOn(running.terminals, 'stopSession').mockRejectedValueOnce(new Error(box))
+  const controller = new AbortController()
+  const moving = keeping.move(box, place, { signal: controller.signal, endOwn: true })
+  try {
+    await vi.waitFor(() => expect(log.error).toHaveBeenCalledTimes(2), { timeout: 3000 })
+    expect(log.error.mock.calls).toEqual([['sandbox.stop', 'shells'], ['sandbox.stop', 'background']])
+  } finally {
+    controller.abort()
+    await moving
+  }
+})
