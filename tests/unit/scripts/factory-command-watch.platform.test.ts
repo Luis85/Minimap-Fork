@@ -5,7 +5,7 @@ import { createServer, type AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { HEAD, packageFile, undertaking } from './factory-command.testutil'
+import { packageFile, undertaking } from './factory-command.testutil'
 
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 })
 let at: ReturnType<typeof undertaking>

@@ -2,7 +2,7 @@
 import { appendFileSync, chmodSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { HEAD, packageFile, undertaking } from './factory-command.testutil'
+import { packageFile, undertaking } from './factory-command.testutil'
 
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 })
 let at: ReturnType<typeof undertaking>
