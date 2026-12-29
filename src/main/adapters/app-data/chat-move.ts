@@ -101,6 +101,12 @@ export function takeOver(
     say(entry, 'two-versions')
     return copied(entry, 'weitere')
   }
+  /** Der Stand von hier weicht dem von dort, der andere Angaben hat. */
+  function outdated(mine: NativeEntry, there: NativeEntry): NativeReply<true> {
+    // Dort kam nichts dazu, und doch steht es anders da: vielleicht eine zurückgelegte Kopie. Das sieht der Nutzer.
+    if (continues(mine, there)) say(mine, 'older-state')
+    return copied(mine, 'ersetzt')
+  }
   /**
    * Welcher Stand gilt. Wer unterliegt und etwas Eigenes hat, liegt dann schon daneben; sonst scheitert der Abgleich.
    */
@@ -111,9 +117,7 @@ export function takeOver(
     if (known?.there === chat.mark || isSameChat(mine.entry, chat.entry)) return { value: 'here' }
     const isSameBeside = hasSameDetails(mine.entry, chat.entry)
     if (known?.here === mine.last && continues(chat.entry, mine.entry)) {
-      // Dort kam nichts dazu, und doch steht es anders da: vielleicht eine zurückgelegte Kopie. Das sieht der Nutzer.
-      if (!isSameBeside && continues(mine.entry, chat.entry)) say(mine.entry, 'older-state')
-      const kept = isSameBeside ? { value: true } : copied(mine.entry, 'ersetzt')
+      const kept = isSameBeside ? { value: true } : outdated(mine.entry, chat.entry)
       return 'reason' in kept ? kept : { value: 'there' }
     }
     // Hier steht alles von dort und mehr. Ohne früheren Abgleich ist nicht bekannt, wer wem folgt: Dann liegen die
