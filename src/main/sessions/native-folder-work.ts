@@ -16,6 +16,28 @@ interface FolderItem {
   dispose(): void
 }
 
+/** Der Stopp kann noch gelingen, während ein Fenster die Zustimmung zurücknimmt. */
+async function stopNativeItem(id: SessionId, item: FolderItem, outcome?: SessionOutcome): Promise<void> {
+  const running = item.running()
+  try {
+    await item.stop()
+  } finally {
+    if (running) outcome?.(id, item.running() ? 'failed' : 'stopped')
+  }
+}
+
+/** Alle laufenden Sessions oder nur die der angegebenen Umgebung anhalten. */
+export function nativeStop(active: (root?: AbsolutePath) => readonly (FolderItem & { snapshot: NativeSnapshot })[]) {
+  return async function stop(root?: AbsolutePath, valid: () => boolean = () => true, outcome?: SessionOutcome) {
+    await Promise.allSettled(
+      active(root).map((item) => {
+        if (valid()) return stopNativeItem(item.snapshot.sessionId, item, outcome)
+        return undefined
+      })
+    )
+  }
+}
+
 type Inside = (folder: string) => boolean
 type MovedFolder = (folder: string) => AbsolutePath | undefined
 
@@ -69,13 +91,7 @@ export function nativeFolderWork<T extends FolderItem>(
       await Promise.allSettled(
         open(inside).map(async ([id, item]) => {
           if (!valid()) return
-          const running = item.running()
-          try {
-            await item.stop()
-          } finally {
-            // Der Stopp kann noch gelingen, während ein Fenster die Zustimmung zurücknimmt.
-            if (running) outcome?.(id, item.running() ? 'failed' : 'stopped')
-          }
+          await stopNativeItem(id, item, outcome)
           if (valid()) await item.close()
         })
       )
