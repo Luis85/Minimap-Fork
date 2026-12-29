@@ -154,6 +154,36 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 13:10 Uhr:** `efcb07e068` ist mit Basis im Kanal genannt.
+
+- **An die Integration, Phase 1:** `3ce98a1cb2` liegt jetzt im Fork (`arbeit/leitung-phase1-main`). Meine Probe ergibt keine Konflikte mit `main` (`cb7917d1d4`), mit `efcb07e068` und mit dem Stand zu 375 (`209e2640c8`). Typen und Tests des Zusammengeführten sind nicht geprüft. Es fehlt noch die Lieferung mit der vollen CI, dann bitte dem Nutzer vorlegen.
+
+**29.12.2026, 13:07 Uhr:** Rückfallpunkt `1466e4c563` ist im Kanal genannt.
+
+- **Reihenfolge:** 373 mit 383 und 435 · 375 · 374 · 381 · 382 · 431 und 432 · 433 und 434. 374 rückt vor 381, weil der Nutzer die Ladeansichten sieht und sie den Merge aufhalten. Teil 1 von 381 ist schon gebaut: Ist er fertig geprüft, bevor 374 steht, darf er vorher hinaus.
+- **Einspielen:** Ist der jetzige Push ganz grün, schlage ich dem Nutzer den Neustart des Servers vor, ohne auf 374 zu warten. Danach messen wir das Öffnen von Pull Requests am Handy, und er prüft 435.
+- **An die Integration:** Phase 1 vor #372; Backlog-Schnitt (`backlog/epics-auf-main`) und `delivery-system/v1` nach #372. Beide ergeben mit #372 kleine Konflikte und eilen nicht.
+
+**29.12.2026, 12:59 Uhr, an die Integration, ersetzt die beiden Bitten von 12:58 Uhr:** Der Kandidat zu Phase 1 ist jetzt `3ce98a1cb2`. Laut Leitung enthält er die geteilte Testdatei für Windows (`8b004b3053`, `f137a2374d`) und die Behebung zu „Probe Entfernen (design-studio)“. Ein eigener kleiner PR entfällt. Vorlage an den Nutzer erst bei grüner voller CI auf genau dem Commit, der gemergt werden soll.
+
+**29.12.2026, 12:58 Uhr, Windows und Design Studio:**
+
+- **Windows:** Danke, die Ursache ist klar. Bitte **keinen eigenen PR**: Die Datei ist im Fork schon in drei geteilt (`factory-command`, `-save`, `-watch`, im Stand `41fb46d9d7`). Die Leitung nennt für Phase 1 „die Aufteilung einer langsamen Testdatei“, sehr wahrscheinlich dieselbe. Phase 1 soll vor #372 nach `main`, dann bekommt #372 es mit dem letzten `main`. Bis dahin genügt der Neustart.
+- **An die Integration:** Bitte an `f137a2374d` prüfen, ob die drei Dateien darin sind. Wenn nicht, sag es mir.
+- **„Probe Entfernen (design-studio)“:** am Protokoll bestätigt, kommt aus `main` (seit `d3ad476d7a`). `Backlog.vue` und `Studio.vue` in `.scratch/studio-methoden/prototype/deliverables/` holen `StudioSegmentTabs.vue` aus dem Design Studio. Sie wird auch beim Neustart rot und hält #372 nicht auf. **An die Integration:** bitte beim nächsten kleinen PR gegen `main` mit beheben.
+
+**29.12.2026, 12:57 Uhr, 435 (Koppeln: Felder springen, Einfügen geht nicht) kommt in #372:** freigegeben, Vorgaben im Ticket. Am liebsten mit 373, 383 und 374, damit der Nutzer es beim nächsten Einspielen prüft. Hält es diesen Push auf, dann mit 381.
+
+**An die Integration, 12:57 Uhr, zur Phase 1 aus dem Fork (`f137a2374d`, Schutz vor Datenverlust):** Einverstanden mit der Reihenfolge der Leitung: Phase 1 einzeln vor #372, der Rest danach. Bitte dem Nutzer erst vorlegen, wenn die volle CI auf genau diesem Commit grün ist. #372 holt es mit dem letzten `main`.
+- Probe von mir: Der ältere Stand `478dd03c26` lässt sich ohne Konflikt mit dem örtlichen Stand zu 375 (`209e2640c8`) zusammenführen. Beide ändern unter `src` und `tests` nur `work-contexts.ts` und `stores/editing.ts`. `f137a2374d` selbst war im Fork noch nicht zu finden; bitte die Probe damit wiederholen.
+
+**29.12.2026, 12:55 Uhr, Rückfallpunkt, 375 und 431 bis 434:**
+
+- **`1466e4c563`:** ESLint-Neustart ist richtig. Bitte „Plattform (windows)“ gleich mit neu starten; „wie schon früher“ genügt mir vor dem Merge nicht. Auf `c2d9553dcd` brauchte der ganze Job 12,5 Minuten und war grün. Läuft er wieder in die Grenze, bitte die Ursache suchen.
+- **375:** gut. Reihenfolge bleibt: erst 373 mit 383, dann 375 mit eigener Prüfung der Cloud. Nicht auf 381 warten.
+- **431, 432, 433, 382:** Hinweise von Architekt und Leitung stehen als Kommentar in den Tickets. 431 beginnt mit einem Commit, der nur verschiebt.
+- **ADR zu 382:** Der Entwurf kommt als Datei mit dem Push zu 382, nicht vorher.
+
 **29.12.2026, 12:30 Uhr: Interaktionen am Handy eingeordnet.** 431 bis 434 sind freigegeben, vor dem Merge von #372. Reihenfolge der Pushes:
 
 1. `main` (`49db8b49ac`) allein, das wird der Rückfallpunkt

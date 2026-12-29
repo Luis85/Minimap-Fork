@@ -149,8 +149,8 @@ export const remote = {
   unavailable: 'Remote Control ist nicht verfügbar.',
   pairTitle: 'Mit deinem Rechner verbinden',
   code: 'Zugangscode',
-  /** Zum Vorlesen; die Klammern füllt das Eingabefeld selbst. */
-  codeDigit: 'Ziffer {index} von {length}',
+  codeMissing: (digits: number): string => (digits === 1 ? 'Noch eine Ziffer' : `Noch ${digits} Ziffern`),
+  codeNotFound: 'Darin steht kein sechsstelliger Code.',
   openInSafari: 'In Safari öffnen',
   connectHere: 'Hier verbinden',
   send: 'Senden',

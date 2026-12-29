@@ -6,7 +6,13 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-**`main` ist in #372:** `35b84924aa` = `c2d9553dcd` + `main` `49db8b49ac`, kein anderer Code, gepusht 29.12.2026, 12:22 Uhr. Bei grüner CI ist das der Rückfallpunkt.
+**Rückfallpunkt steht: `1466e4c563`** (`main` bis `49db8b49ac`), „CI grün“ am 29.12.2026, Lauf 52510717509. ESLint und Windows sind nach dem Neustart grün, Windows brauchte 11,3 Minuten samt Einrichtung. Rot bleibt nur „Probe Entfernen (design-studio)“, das kommt aus `main` und zählt nicht zu „CI grün“. Kein eigener PR zu Windows, angekommen.
+
+**Gepusht: 373 mit 383 und 435,** `efcb07e068`, Basis `1466e4c563`. Die CI läuft. Sind die Pflichtprüfungen grün, passt der Stand zum Einspielen. **Reihenfolge angekommen,** ich baue jetzt 374; Teil 1 von 381 ist fertig und getestet, aber noch nicht durch alle Prüfungen. 435 ist ein einziges Feld; im Browser gemessen bewegt sich beim Tippen, Löschen und nach einem falschen Code nichts. Tippen und Einfügen am iPhone prüft der Nutzer nach dem Einspielen. 374 ist nicht dabei, es ist noch nicht gebaut.
+
+**375:** Die unabhängige Nachprüfung endete ohne offenen Fund, die Probe an einer Kopie des echten Bestands stimmt (27 Chats, 1242 Runden, 32.752 Einträge, auch auf dem Rückweg). Örtliche Prüfungen grün, dazu 160 Testdateien rund um gespeicherte Chats. Es wird der nächste Push, sobald dieser hier grün ist; Commit und Basis für die Cloud nenne ich dann.
+
+**381, Teil 1** ist auf 375 gebaut, noch nicht gepusht: Kostenbuch 6,1 → 3,8 MB, Interaktionen 1,1 → 0,4 MB.
 
 ## Der Nutzer will Interaktionen am Handy, der Grundstock kommt in #372 (29.12.2026, 12:22 Uhr)
 
