@@ -74,7 +74,8 @@ export function directory(
   const { now } = sources.clock
   const waiting = messageQueue(sources)
   /** Auch ein beendeter Chat, dem eine Nachricht fehlt, bleibt stehen, bis der Nutzer über sie entscheidet. */
-  const stays: GoesOn = (item) => waiting.isOpen(item) || goesOn(item, sources.wakes)
+  const stays: GoesOn = (item) =>
+    waiting.isOpen(item) || questions.hasAsked(item.snapshot.sessionId) || goesOn(item, sources.wakes)
   const remote = remoteSessions(sessions, sources, stays)
   const reading = remoteReading(sessions, sources, remote, stays)
   const nameOf = phoneNames(sources.phoneKey.read())

@@ -26,6 +26,8 @@ const QUESTION_EVENTS: readonly string[] = ['interactions.changed', 'environment
 const shown = ({ session: _session, ...question }: AgentQuestion): RemoteQuestion => question
 
 export function remoteQuestions({ source, events, targetOf, current }: QuestionParts) {
+  /** Die Chats, die hier einmal eine offene Frage hatten: Sie verschwinden nicht mit der Antwort. */
+  const asked = new Set<string>()
   const listed = async (root: AbsolutePath) => {
     const answer = await source()
       ?.list({ root })
@@ -49,10 +51,13 @@ export function remoteQuestions({ source, events, targetOf, current }: QuestionP
   }
 
   return {
+    /** Ob der Agent dieses Chats fragte, seit die Freigabe läuft: Auch beendet bleibt er am Handy stehen. */
+    hasAsked: (session: string): boolean => asked.has(session),
     /** Die Chats dieser Projekte, deren Agent auf eine Antwort wartet: je Session die erste offene Frage. */
     async waitingIn(roots: ReadonlySet<AbsolutePath>): Promise<ReadonlyMap<SessionId, string>> {
       const all = (await Promise.all([...roots].map(listed))).flat()
       const open = all.filter(({ state }) => state === 'open').sort((one, other) => other.askedAt - one.askedAt)
+      for (const { session } of open) asked.add(session)
       return new Map(open.map(({ session, title }) => [session as SessionId, title]))
     },
     /** Alle offenen Fragen dieses Chats, die älteste zuerst, danach die zuletzt beantworteten. */

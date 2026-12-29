@@ -19,7 +19,7 @@ import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
 interface RowParts {
   sessions: Pick<NativeSessions, 'overview' | 'relations'>
-  remote: Pick<ReturnType<typeof remoteSessions>, 'collect' | 'chatOf' | 'allowedLocation'>
+  remote: Pick<ReturnType<typeof remoteSessions>, 'collect' | 'chatOf' | 'allowedLocation' | 'openProjects'>
   ids: Pick<ReturnType<typeof sessionIds>, 'idOf' | 'knownId' | 'keepOnly'>
   projects: Pick<ReturnType<typeof projectIds>, 'idOf'>
   favorites: Pick<ReturnType<typeof remoteFavorites>, 'has'>
@@ -99,12 +99,13 @@ export function sessionRows(parts: RowParts) {
     },
     async list(): Promise<RemoteRow[]> {
       const forgetMissing = keepOnly()
+      // Zuerst: Ein beendeter Chat steht nur da, wenn sein Agent noch auf eine Antwort wartet (`stays`).
+      const questions = await parts.questionsIn(new Set(remote.openProjects().map(({ path }) => path)))
       const found = await remote.collect()
       if (!current()) return []
       forgetMissing(found)
       const targets = inOrder([...found.values()])
-      const open = targets.filter((target) => target.open).map(({ environment }) => environment.path)
-      const [linked, questions] = await Promise.all([parts.pullsOf(targets), parts.questionsIn(new Set(open))])
+      const linked = await parts.pullsOf(targets)
       if (!current()) return []
       // Erst jede kennen: Eine Zeile nennt andere.
       targets.forEach(idOf)
