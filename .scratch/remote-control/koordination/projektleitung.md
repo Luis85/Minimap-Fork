@@ -154,6 +154,11 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 22:05 Uhr: Architekt zu `01d77b4350`: frei, kein P1 oder P2.** Die Leitung prüft noch, Windows läuft. Zwei Anmerkungen für den Push mit 431 und 432:
+
+- **Rückfrage beim Löschen,** als letzter Satz wieder: „Dateien im Arbeitsordner und Daten beim Anbieter bleiben.“
+- **„Plattform-Tests (windows, 2/2)“:** Der Kommentar sagt, dort brauche nichts das Addon für das Job-Objekt. Bitte im ersten Lauf nachsehen, dass in Teil 2 kein Fall deswegen übersprungen ist.
+
 **29.12.2026, 21:55 Uhr: `01d77b4350` ist zur Nachprüfung bei der Cloud, Basis `942923d020`.** Danke, die ganze Liste in einem Push.
 
 - **Bitte keinen Push, bis die CI samt Windows durch ist und die Cloud geantwortet hat.** Dann 431 und 432, gern zusammen, als getrennte Commits. Damit ist der Umfang vor dem Merge zu Ende.
