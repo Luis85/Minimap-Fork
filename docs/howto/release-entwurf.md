@@ -36,6 +36,6 @@ gh api "repos/$repo/commits/$tag" --jq .sha
 gh release delete "$tag" --repo "$repo"
 ```
 
-Prüfe anschließend auf der Release-Seite, dass das Release verschwunden ist. **Bereits heruntergeladene Updates bleiben davon unberührt** und können noch installiert werden. Informiere betroffene Nutzer und verlinke die [Anleitung zur Wiederherstellung](update-wiederherstellen.md). Den Tag nicht nachträglich verschieben. Die Abweichung dokumentieren und vor einem neuen Versuch die Ursache klären.
+Prüfe anschließend auf der Release-Seite, dass das Release verschwunden ist. **Bereits heruntergeladene Updates bleiben davon unberührt** und können noch installiert werden. Informiere betroffene Nutzer und verlinke die [Anleitung zur Wiederherstellung](update-wiederherstellen.md). Den Tag nicht nachträglich verschieben. Die Abweichung dokumentieren und vor einem neuen Versuch die Ursache klären. Die zurückgenommene Version ist verbraucht. Für den nächsten Versuch eine neue Version verwenden.
 
 Für Test-Builds und die bisherigen Beta-Entwürfe gilt weiterhin [Beta-Release](beta-release.md). Deren Pakete prüfen keine Updates.
