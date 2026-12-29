@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { text } from 'node:stream/consumers'
 
 const [trace, answer, ...args] = process.argv.slice(2)
-const { stdout, stderr, code, hang } = JSON.parse(answer)
+const { stdout, stdoutBase64, stderr, code, hang } = JSON.parse(answer)
 const isolated =
   realpathSync(process.cwd()) === realpathSync(homedir()) &&
   process.env.GH_PROMPT_DISABLED === '1' &&
@@ -18,6 +18,7 @@ if (hang) {
   appendFileSync(trace + '.ready', '1')
   setTimeout(() => process.exit(1), 30000)
 }
-if (stdout) process.stdout.write(stdout)
+if (stdoutBase64) process.stdout.write(Buffer.from(stdoutBase64, 'base64'))
+else if (stdout) process.stdout.write(stdout)
 if (stderr) process.stderr.write(stderr)
 process.exitCode = code ?? 0

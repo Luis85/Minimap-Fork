@@ -38,6 +38,7 @@ it('beendet gh mit dem Signal und meldet den Abbruch als fehlende Antwort', asyn
   const stop = new AbortController()
   const answer = systemGh(['api', 'user'], stop.signal)
   expect(execFile).toHaveBeenCalledOnce()
+  expect(execFile.mock.lastCall?.[2]).toMatchObject({ encoding: 'utf8' })
   stop.abort()
   expect(await answer).toBeUndefined()
 })
@@ -67,6 +68,6 @@ it('behält beim Schreiben die Prozessgrenzen und wertet die Zeitgrenze als offe
   )
   expect(await gh.create({ author, title: 'Idee', body: 'Vorschlag' })).toEqual({ reason: 'unclear' })
   const options = execFile.mock.lastCall?.[2]
-  expect(options).toMatchObject({ timeout: 25000, maxBuffer: 2 * 1024 * 1024, windowsHide: true })
+  expect(options).toMatchObject({ timeout: 25000, maxBuffer: 2 * 1024 * 1024, windowsHide: true, encoding: 'buffer' })
   expect(options.shell).toBeFalsy()
 })

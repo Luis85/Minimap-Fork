@@ -38,7 +38,7 @@ export function feedbackRequests(program?: GhProgram) {
   async function request(args: string[], signal?: AbortSignal, input?: string): Promise<Outcome> {
     if (signal?.aborted) return { reason: 'unavailable' }
     try {
-      const stdout = await runGh([...api, ...args], signal, program, input)
+      const stdout = await runGh([...api, ...args], signal, program, input, 'strict-utf8')
       if (stdout === undefined) return { reason: 'gh-missing' }
       const parsed = v.safeParse(json, stdout)
       return parsed.success ? { value: parsed.output } : { uncertain: 'unavailable' }
