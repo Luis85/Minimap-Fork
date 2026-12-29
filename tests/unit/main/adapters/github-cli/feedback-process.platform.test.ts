@@ -349,16 +349,13 @@ it('findet hinter neun riesigen fremden Issues den Treffer mit kleineren Seiten'
     html_url: 'https://github.com/MichaelKayos/Minimap/issues/' + (51 - i),
     user: { id: 9 },
     title: 'Fremde', // Legt die Grenze von 2 MiB mitten in ein UTF-8-Zeichen.
-    body: '🌍'.repeat(65_000),
+    body: '🌍',
     created_at
   }))
   const match = { ...saved, user: author, title: post.title, body: post.body, created_at }
-  const large = { stdout: JSON.stringify([...rows, match]) }
-  const small = [
-    { stdout: JSON.stringify(rows.slice(0, 5)) },
-    { stdout: JSON.stringify([...rows.slice(5), match]) },
-    emptyPage
-  ]
+  const page = (issues: object[]) => ({ stdout: JSON.stringify(issues), expand: { symbol: '🌍', count: 65_000 } })
+  const large = page([...rows, match])
+  const small = [page(rows.slice(0, 5)), page([...rows.slice(5), match]), emptyPage]
   const gh = client(current, large, large, ...small, ...small)
   expect(await gh.find(post, checkedAt)).toEqual({ value: { number: 42, url }, checkedAt })
   expect(calls()).toEqual([checkedUser, readPage(1), readPage(1, 10), ...[1, 2, 3, 1, 2, 3].map((n) => readPage(n, 5))])
@@ -415,7 +412,7 @@ it('bricht auch den laufenden zweiten Suchdurchgang im Kind ab', async ({ signal
 })
 
 it('wertet eine zu große Konto- oder POST-Antwort niemals als Bestätigung oder Ablehnung', async () => {
-  const large = { stdout: ' '.repeat(2 * 1024 * 1024) + JSON.stringify(author) }
+  const large = { stdout: ' ' + JSON.stringify(author), expand: { symbol: ' ', count: 2 * 1024 * 1024 } }
   const save = vi.fn(record)
   expect(await client(large).create(post, save)).toEqual({ reason: 'unavailable' })
   expect(save).not.toHaveBeenCalled()

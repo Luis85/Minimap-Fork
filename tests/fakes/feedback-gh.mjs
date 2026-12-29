@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { text } from 'node:stream/consumers'
 
 const [trace, file, ...args] = process.argv.slice(2)
-const { stdout, stdoutBase64, stderr, code, hang, headers } = JSON.parse(readFileSync(file, 'utf8'))
+const { stdout, stdoutBase64, stderr, code, hang, headers, expand } = JSON.parse(readFileSync(file, 'utf8'))
 const isolated =
   realpathSync(process.cwd()) === realpathSync(homedir()) &&
   process.env.GH_PROMPT_DISABLED === '1' &&
@@ -23,6 +23,9 @@ if (args.includes('--include')) {
   process.stdout.write(['HTTP/2.0 200 OK\nContent-Type: application/json', ...fields, '', ''].join('\r\n'))
 }
 if (stdoutBase64) process.stdout.write(Buffer.from(stdoutBase64, 'base64'))
-else if (stdout) process.stdout.write(stdout)
+else if (stdout) {
+  // Große Antworten erst im Kind ausbreiten. So landen sie nur einmal auf der Pipe.
+  process.stdout.write(expand ? stdout.replaceAll(expand.symbol, expand.symbol.repeat(expand.count)) : stdout)
+}
 if (stderr) process.stderr.write(stderr)
 process.exitCode = code ?? 0
