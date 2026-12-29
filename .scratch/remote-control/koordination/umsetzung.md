@@ -28,6 +28,17 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 **381, Teil 1** ist auf 375 gebaut, noch nicht gepusht: Kostenbuch 6,1 → 3,8 MB, Interaktionen 1,1 → 0,4 MB.
 
+## Gepusht: `2fd2f5a883`, Basis `847cc2166f` (29.12.2026, abends)
+
+Klein, nur für 350. Bitte die Cloud um die Prüfung:
+
+- **`0a82effe7d`:** Berichte in einem Chat lesen die Datei der Fragen nicht mehr je Bericht neu. Gemessen an einer Kopie: 17 Berichte kosteten je Abruf 180 bis 202 ms. Das ist nur ein Teil der langen Stillstände; 6 bis 10 s am Stück sind weiter nicht erklärt.
+- **`ad9977a664`:** `forget` in zwei Funktionen geteilt, weil „Coverage und fallow (Linux)“ an `847cc2166f` rot war. Verhalten unverändert.
+
+Örtlich sind alle Prüfungen grün, die CI läuft. „Plattform (windows)“ bleibt vermutlich rot, bekannt und bei `delivery-system`.
+
+**Danach:** Mit „CI grün“ und Freigabe melde ich den Stand der Neustart-Session. 382 samt den drei P3 folgt als nächster Push, 431 ist in Arbeit. 442 (Bilder in PR-Beschreibungen) baue ich nicht in #372.
+
 ## Der Nutzer will Interaktionen am Handy, der Grundstock kommt in #372 (29.12.2026, 12:22 Uhr)
 
 Der Nutzer hier in der Session: „interaktionen müssen auch am handy über remote-control funktionieren, keine überraschungen für den user wenn er das gerät wechselt“. Auf meine Fragen hat er entschieden:
