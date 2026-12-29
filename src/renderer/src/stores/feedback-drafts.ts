@@ -1,5 +1,5 @@
 /** Entwürfe im offenen Fenster (release/08). Jede Eingabe geht unmittelbar an den Profilspeicher. */
-import { computed, shallowRef } from 'vue'
+import { computed, shallowReactive, shallowRef } from 'vue'
 import { refOf, type FeedbackDraft, type FeedbackFields, type FeedbackSummary } from '../../../shared/feedback'
 import { untilAborted } from '../../../shared/util/until-aborted'
 import { api } from '../app/api'
@@ -30,7 +30,8 @@ export function createLocalFeedback() {
   const draft = shallowRef<FeedbackDraft>()
   const fields = shallowRef<FeedbackFields>(blankFeedback())
   const version = shallowRef('')
-  const receipts = new Map<string, { revision: number; link: Receipt }>()
+  const receipts = shallowReactive(new Map<string, { revision: number; link: Receipt }>())
+  const pendingIssues = computed(() => Array.from(receipts.values(), ({ link }) => link.issue))
   const receipt = shallowRef<Receipt>()
   const dirty = shallowRef(false)
   const saving = shallowRef(false)
@@ -55,6 +56,15 @@ export function createLocalFeedback() {
     receipts.delete(id)
   }
 
+  /** Ein anderes Fenster kann den Link sichern oder die Rückmeldung bewusst entfernen. */
+  function replaceRows(list: FeedbackSummary[]) {
+    rows.value = list
+    for (const [id, known] of receipts) {
+      const current = list.find((entry) => entry.id === id)
+      if (current?.state !== 'unclear' || current.revision !== known.revision) receipts.delete(id)
+    }
+  }
+
   function select(row?: FeedbackDraft, unsaved?: Receipt): void {
     receipt.value = row && receiptOf(row, unsaved)
     input++
@@ -63,6 +73,7 @@ export function createLocalFeedback() {
     fields.value = row?.fields ?? blankFeedback()
     dirty.value = false
     failure.value = undefined
+    if (receipt.value) changed()
   }
 
   function remember(row: FeedbackDraft): void {
@@ -71,17 +82,21 @@ export function createLocalFeedback() {
     )
   }
 
-  function markUnsaved() {
+  function withdraw() {
     revoke?.()
     revoke = undefined
-    dirty.value = true
+  }
+
+  function changed() {
+    withdraw()
+    if (registration.value) api.feedback.changed({ registration: registration.value })
   }
 
   /** Ohne Speicherauftrag erfährt der Hauptprozess nur, welche stille Prüfung nicht mehr gilt. */
   function conflict(reason: 'feedback-changed' | 'feedback-missing' | 'unconfirmed' | 'over-limit'): void {
-    markUnsaved()
+    dirty.value = true
     failure.value = reason
-    if (registration.value) api.feedback.changed({ registration: registration.value })
+    changed()
   }
 
   function begin(dialog: { registration: number; drafts: FeedbackSummary[]; version: string }) {
@@ -123,7 +138,8 @@ export function createLocalFeedback() {
     // Ein laufender Folgeauftrag ist auch dann ein sicherer Bezug, wenn eine frühere Antwort ausblieb.
     // Ohne ihn würde eine blinde Wiederholung womöglich einen zweiten Entwurf anlegen.
     if (unconfirmed && !saving.value) return conflict('unconfirmed')
-    markUnsaved()
+    withdraw()
+    dirty.value = true
     const current = draft.value
     const ref = saving.value ? { after: sequence } : current && refOf(current)
     const edit = { ref, fields: fields.value }
@@ -153,7 +169,7 @@ export function createLocalFeedback() {
   }
 
   function unsaved() {
-    return dirty.value || saving.value
+    return dirty.value || saving.value || receipts.size > 0
   }
 
   async function settled(): Promise<boolean> {
@@ -173,6 +189,8 @@ export function createLocalFeedback() {
     rows,
     draft,
     receipt,
+    pendingIssues,
+    replaceRows,
     forget,
     version,
     fields,

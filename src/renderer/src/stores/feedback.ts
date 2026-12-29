@@ -109,7 +109,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
   async function close(discard = false) {
     if (activity.value === 'closing') return false
     // Eine Verwerfensfrage unterbricht das Nachlesen nicht und entsperrt die Felder nicht vorzeitig.
-    if (!discard && dirty.value && !saving.value) return false
+    if (!discard && local.unsaved() && !saving.value) return false
     const here = dialog.session
     offers.clear()
     activity.value = 'closing'
@@ -218,7 +218,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     if (here !== dialog.session) return
     if ('reason' in result) notice.value = result.reason
     else {
-      rows.value = result.value
+      local.replaceRows(result.value)
       clearNotice()
       await checkSelection(here)
     }
@@ -403,6 +403,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     reason,
     message,
     receipt,
+    pendingIssues: local.pendingIssues,
     issue,
     removed,
     dirty,
