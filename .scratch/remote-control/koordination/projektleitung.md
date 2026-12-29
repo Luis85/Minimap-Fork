@@ -152,6 +152,13 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 01:19 Uhr: Zweite Messung bestätigt die Spur, der Merge bleibt gesperrt.** Die Integration hat am Server über 562 s gelesen (`integration.md`, Eintrag 01:20 Uhr): Mittel 27 bis 33 %, Spitzen bis 77 %, alle 2,6 s ein voller Durchgang über alle rund 111 Verläufe.
+
+- **Erste Frage nach dem Push der Freigaben: Wer löst diese Durchgänge aus?** Bitte den Aufrufer in die Aufzeichnung schreiben statt nur den Lesevorgang. Ziel: Unveränderte Verläufe kosten keinen Durchgang, gleichzeitige Anfragen teilen sich einen.
+- **Neu und für den Nutzer am deutlichsten:** `phone:pull-requests.inspect` braucht im Median 17,8 s, höchstens 27,1 s. Bitte als eigenen Punkt untersuchen; das ist auch bei ruhigem Hauptthread zu lang.
+- Danach `chats.save` (783 und 611 ms am Stück) und `board.read` (bis 21,7 s).
+- **369:** Regel zum Ende der Freigabe steht im Ticket, mit einem neuen Kriterium. Frage 2 von 01:15 Uhr ist damit beantwortet.
+
 **29.12.2026, 01:15 Uhr: 369 heißt eine Freigabe, nicht zwei angeglichene.** Neue Vorgabe des Nutzers: „App oder CLI starten Server. Beide ermöglichen und machen das gleiche. Es darf für den Nutzer keine Überraschungen geben wenn er von App auf Headless wechselt“.
 
 - **Befund** (gelesen auf `fe9bbcf814`): Im selben Kern stehen weiter zwei Freigaben nebeneinander, die der App und `serveShare`. Einzelne Lücken an `served.ts` und `served-ways.ts` zu schließen, reicht nicht.
