@@ -14,11 +14,13 @@ import { targets } from '../../../shared/provider-settings'
 import type { Session } from '../../../shared/session'
 import type { ContextSuggestion } from '../../../shared/work-contexts/session-links'
 import { api } from '../app/api'
+import { m } from '../composables/use-i18n'
 import { showsSuggestion, subjectOfView, suggestFor, untouched, type StartFor } from '../work-contexts/quick-start'
 import { usePersonalTargetStore, type Destination } from './personal-target'
 import { useCheckoutSelectionStore } from './checkout-selection'
 import { useEnvironmentStore } from './environment'
 import { useNativeStartStore } from './native-start'
+import { NOTICE_TTL, useNoticesStore } from './notices'
 import { useProviderSettingsStore } from './provider-settings'
 import { useRightSidebarStore } from './right-sidebar'
 import { useSessionsStore } from './sessions'
@@ -151,7 +153,15 @@ export const useNativeQuickStartStore = defineStore('native-quick-start', () => 
     if (!session) return false
     if (!known) {
       if (destination?.contextId) {
-        if (!(await usePersonalTargetStore().attach(session.id, destination))) return false
+        // Der Chat ist bereits offen. Eine ausstehende Zuordnung darf keinen zweiten Start auslösen.
+        if (!(await usePersonalTargetStore().attach(session.id, destination, wanted))) {
+          useNoticesStore().show({
+            kind: 'window',
+            tone: 'error',
+            text: m().workContextSessions.linkUnconfirmed,
+            ttl: NOTICE_TTL.window
+          })
+        }
       } else await contexts.begin(session.id, wanted)
     }
     await sidebar.showSession(session)

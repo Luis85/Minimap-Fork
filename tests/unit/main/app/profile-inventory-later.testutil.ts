@@ -13,7 +13,6 @@ import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-work
 import { fileGrantJournal } from '@src/main/adapters/grant-journal'
 import { noSettingsEvents } from '@src/main/app/settings-events'
 import { settingsLayerOver } from '@src/main/app/settings-layer-parts'
-import { readIndex } from '@src/main/ipc/plugins/canvas/library/index-file'
 import { openSettings } from '@src/main/settings'
 import type { AppData } from '@src/main/ports/app-data'
 import type { Logger } from '@src/main/ports/logger'
@@ -32,7 +31,7 @@ import { readSessionRecord } from '@src/shared/sessions/session-record'
 import { SETTING_KEYS } from '@src/shared/settings'
 import { asObject } from '@src/shared/util/as-object'
 import { memoryFiles } from '@tests/fakes/memory-files'
-import { A, folder, paths, perRoot, ROOTS, valueOf, type Inventory } from './profile-migration.testutil'
+import { A, folder, paths, perRoot, ROOTS, valueOf, type Entries, type Inventory } from './profile-migration.testutil'
 
 /** Ohne die Chats: Sie haben seit remote-control/375 eigene Dateien und einen eigenen Speicher. */
 export type StoredProfile = Omit<Profile, 'history'>
@@ -42,6 +41,21 @@ const TICKET = '.scratch/übersicht/issues/01.md'
 /** Ein Schlüsselbund ohne System: Verschlüsselt ist hier nur umgedreht, wie beim Erzeugen der Beispiele. */
 const turned = async (text: string) => ({ value: [...text].toReversed().join('') })
 const turnedCipher: WorkflowCipher = { seal: turned, open: turned }
+
+/**
+ * Der Index der Whiteboards ohne den Leser der Erweiterung `canvas`: Die Probe „Entfernen“ lässt diesen Test auch ohne
+ * sie laufen. Was die Erweiterung daraus liest, prüfen ihre eigenen Tests.
+ */
+function whiteboardsIn(index: unknown): Entries {
+  const { boards, groups, templates } = asObject(index)
+  const rows = (section: unknown) =>
+    Object.entries(asObject(section)).map(([id, row]) => ({ id, ...asObject(row) }) as Record<string, unknown>)
+  return {
+    boards: rows(boards).map(({ id, path, archived = false, group }) => [id, { path, archived, group }]),
+    groups: rows(groups).map(({ id, name, parent }) => ({ id, name, parent })),
+    templates: rows(templates).map(({ id, name, path }) => ({ id, name, path }))
+  }
+}
 
 /** Die Einstellungsschicht eines Profils über den echten Ablagen. */
 export const settingsLayerOn = (dataOf: (file: Parameters<typeof createAppData>[0], log: Logger) => AppData) =>
@@ -95,7 +109,6 @@ function accountsAndSessions({
 
 function workLater({ workflows, interactions, calls }: StoredProfile, data: AppData): Inventory {
   const whiteboards = jsonWhiteboards(data)
-  const { boards, groups, templates } = readIndex(whiteboards.index.read())
   const questions = interactions.questions((stored, asked) => stored === asked, {
     lives: () => true,
     retention: () => 'session'
@@ -112,7 +125,7 @@ function workLater({ workflows, interactions, calls }: StoredProfile, data: AppD
     }),
     seitenZustellung: perRoot((root) => questions.pending(root)),
     seitenSchalter: perRoot((root) => interactions.settings.read(root)),
-    whiteboards: { boards: [...boards], groups, templates },
+    whiteboards: whiteboardsIn(whiteboards.index.read()),
     whiteboardAnsichten: { ...asObject(whiteboards.views.read()) },
     cliAufrufe: { ...readCliCallFile(cli).programs, ...readCliCallPaths(cli).paths },
     prompts: { ...readPromptFile(contentOf(calls.prompts.read()), PROMPT_CATALOGUE).overrides }

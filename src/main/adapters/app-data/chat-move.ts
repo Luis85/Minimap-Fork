@@ -34,6 +34,16 @@ function placeChat(files: ChatFiles, entry: NativeEntry, through: number): Nativ
   return history.length === expected.length && eventsIn(history) === eventsIn(expected) ? read : FAILED
 }
 
+/**
+ * Gilt „Alles erlauben“ nur auf einer Seite, gilt es nicht: Eine ältere App oder eine zurückgelegte Kopie weiß nicht,
+ * dass der Nutzer es inzwischen zurücknahm. Dann fragt Minimap lieber noch einmal.
+ */
+function withAgreedRights(entry: NativeEntry, other: NativeEntry): NativeEntry {
+  if (!entry.allowsAll || (other.allowsAll && other.allowedBy === entry.allowedBy)) return entry
+  const { allowsAll: _all, allowedBy: _device, ...rest } = entry
+  return rest
+}
+
 /** Der erste Umzug. Scheitert ein Chat, gilt weiter der alte Bestand, und der nächste Anlauf beginnt von vorn. */
 export function moveChats(
   files: ChatFiles,
@@ -91,6 +101,12 @@ export function takeOver(
     say(entry, 'two-versions')
     return copied(entry, 'weitere')
   }
+  /** Der Stand von hier weicht dem von dort, der andere Angaben hat. */
+  function outdated(mine: NativeEntry, there: NativeEntry): NativeReply<true> {
+    // Dort kam nichts dazu, und doch steht es anders da: vielleicht eine zurückgelegte Kopie. Das sieht der Nutzer.
+    if (continues(mine, there)) say(mine, 'older-state')
+    return copied(mine, 'ersetzt')
+  }
   /**
    * Welcher Stand gilt. Wer unterliegt und etwas Eigenes hat, liegt dann schon daneben; sonst scheitert der Abgleich.
    */
@@ -101,7 +117,7 @@ export function takeOver(
     if (known?.there === chat.mark || isSameChat(mine.entry, chat.entry)) return { value: 'here' }
     const isSameBeside = hasSameDetails(mine.entry, chat.entry)
     if (known?.here === mine.last && continues(chat.entry, mine.entry)) {
-      const kept = isSameBeside ? { value: true } : copied(mine.entry, 'ersetzt')
+      const kept = isSameBeside ? { value: true } : outdated(mine.entry, chat.entry)
       return 'reason' in kept ? kept : { value: 'there' }
     }
     // Hier steht alles von dort und mehr. Ohne früheren Abgleich ist nicht bekannt, wer wem folgt: Dann liegen die
@@ -131,14 +147,10 @@ export function takeOver(
     }
     const won = winner(chat, mine)
     if ('reason' in won) return won
-    if (won.value === 'there') return replaced(mine, chat.entry)
-    // Eine zurückgenommene Erlaubnis gilt, auch wenn sonst der Stand von hier gewinnt: Lieber fragt er noch einmal.
-    const isChanged = stand.seen[id]?.there !== chat.mark
-    if (isChanged && mine.entry.allowsAll && !chat.entry.allowsAll) {
-      const { allowsAll: _all, allowedBy: _device, ...entry } = mine.entry
-      return replaced(mine, entry)
-    }
-    return { value: mine }
+    if (won.value === 'there') return replaced(mine, withAgreedRights(chat.entry, mine.entry))
+    if (stand.seen[id]?.there === chat.mark) return { value: mine }
+    const entry = withAgreedRights(mine.entry, chat.entry)
+    return entry === mine.entry ? { value: mine } : replaced(mine, entry)
   }
 
   // Hier gelöscht, dort wieder hineingeschrieben: Es verschwindet noch einmal.

@@ -22,7 +22,7 @@ import { readStand, writeStand, type Stand } from '../../src/main/adapters/app-d
 import { idOf, type ReadChat } from '../../src/main/adapters/app-data/chat-text.ts'
 import { readJsonFileChecked, replaceWith, writeJsonFile } from '../../src/main/adapters/app-data/json-file.ts'
 import { readOldChats, type OldChat } from '../../src/main/adapters/app-data/old-history.ts'
-import { readersOf } from './older-readers.ts'
+import { isReadBy, readersOf } from './older-readers.ts'
 
 interface CommandResult {
   out: string
@@ -101,6 +101,8 @@ function together(here: ReadonlyMap<string, ReadChat>, old: readonly OldChat[], 
 }
 
 const WRITE = '--einspielen'
+/** Beginnt den Zusatz am Namen jeder Kopie, die ein Rückweg anlegt; danach folgt seine Zeit. */
+const COPY = '.vor-rueckweg-'
 /** Was in der gemeinsamen Datei steht, ohne ihre Versionsnummer. */
 const contentOf = (entries: readonly NativeEntry[]) => ({ format: 1, entries: entries.map(forOlder) })
 
@@ -239,20 +241,34 @@ function isNoted({ files, stand, chats }: Both, back: readonly OldChat[]): boole
   return isStamped(files, { ...stand, seen })
 }
 
-/** Beta 9 liest den Bestand von vor dem Umzug, nicht das Ergebnis. */
-const wayToBeta9 = (suffix: string): string[] => [
-  'Zurück zu Beta 9: Minimap beenden und den vorigen Bestand wieder an seinen Platz legen:',
-  `  ${WHOLE}${suffix} umbenennen in ${WHOLE}`,
-  'Darin fehlt, was seit dem Umzug dazukam.'
-]
+/** Liest Beta 9 diese Kopie? Eine unlesbare Datei zählt wie eine, die sie ablehnt. */
+function isForBeta9(folder: string, copy: string, source: string): boolean {
+  const { value } = readJsonFileChecked(join(folder, copy))
+  const { version: _version, ...content } = (value ?? {}) as { entries?: unknown; version?: unknown }
+  return Array.isArray(content.entries) && isReadBy('Beta 9', { ...content, entries: content.entries }, source)
+}
+/**
+ * Beta 9 liest den Bestand von vor dem Umzug, nicht das Ergebnis. Nach mehreren Rückwegen ist es die älteste Kopie, die
+ * sie versteht: Die jüngeren enthalten schon, was ein Rückweg hineinschrieb.
+ */
+function wayToBeta9(folder: string, source: string): string[] {
+  const copies = readdirSync(folder).filter((name) => name.startsWith(`${WHOLE}${COPY}`))
+  const copy = copies.toSorted().find((name) => isForBeta9(folder, name, source))
+  if (!copy) return []
+  return [
+    'Zurück zu Beta 9: Minimap beenden und den vorigen Bestand wieder an seinen Platz legen:',
+    `  ${copy} umbenennen in ${WHOLE}`,
+    'Darin fehlt, was seit dem Umzug dazukam.'
+  ]
+}
 
 const startedMeanwhile = (isRestored: boolean, suffix: string): string =>
   isRestored
     ? 'Minimap wurde währenddessen gestartet. Der alte Bestand steht wieder da wie vorher. Minimap beenden und den Befehl wiederholen.'
     : `Minimap wurde währenddessen gestartet. Der alte Bestand liegt in den Dateien, die auf ${suffix} enden.`
 
-function putBack(folder: string, both: Both, writeFile: WriteFile): Step<string> {
-  const suffix = `.vor-rueckweg-${new Date().toISOString().replaceAll(/[:.]/g, '-')}`
+function putBack(folder: string, both: Both, writeFile: WriteFile, source: string): Step<string> {
+  const suffix = `${COPY}${new Date().toISOString().replaceAll(/[:.]/g, '-')}`
   const saved = backUp(folder, suffix)
   if ('failed' in saved) return saved
   // Lesen und Sichern dauern: Inzwischen kann jemand Minimap gestartet haben.
@@ -269,7 +285,7 @@ function putBack(folder: string, both: Both, writeFile: WriteFile): Step<string>
         value: [
           `Zurückgeschrieben und verglichen: ${WHOLE}.`,
           `Was vorher dastand, liegt in ${folder} und endet auf ${suffix}; darin können auch gelöschte Chats stehen.`,
-          ...wayToBeta9(suffix)
+          ...wayToBeta9(folder, source)
         ].join('\n')
       }
   } catch {
@@ -308,7 +324,7 @@ export function runChatsBack(
   if ('failed' in both) return failed(`${both.failed} Geändert ist nichts.`)
   const readers = readersOf(contentOf(both.value.entries), source)
   const done = args.includes(WRITE)
-    ? putBack(folder, both.value, write)
+    ? putBack(folder, both.value, write, source)
     : { value: `Geschrieben ist nichts; dafür ${WRITE} anhängen.` }
   if ('failed' in done) return failed(done.failed)
   return { out: [...summaryOf(both.value), ...readers, done.value].join('\n'), err: '', exitCode: 0 }

@@ -63,7 +63,8 @@ describe('Auftrag', () => {
     const pfade = pfadeIn('Siehe `src/main/sessions/start.ts` und src/renderer/src/App.vue, nicht docs/x.md.')
     expect(pfade).toEqual(['src/main/sessions/start.ts', 'src/renderer/src/App.vue'])
     expect(lektuereZu(pfade)).toEqual([
-      'docs/architecture.md',
+      'docs/coding-guidelines.md',
+      'docs/howto/architektur-einstieg.md',
       'src/main/sessions/CLAUDE.md',
       'src/main/terminal/CLAUDE.md',
       'DESIGN.md',

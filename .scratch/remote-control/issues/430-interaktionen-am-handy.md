@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-Tickets vor dem Merge von #372: 431, 432, 433, 434
+Tickets vor dem Merge von #372: 431, 432 · in 0.1.1: 433, 434
 
 Verwandt: 143 (Berichte), 144 (eigene Seiten), 246 (Einträge), 369 (ein Weg für App und Server)
 
@@ -57,3 +57,4 @@ Der Nutzer am 29.12.2026, in der Session „Umsetzung“: „interaktionen müss
   1. Vor dem Merge von #372 kommt der Grundstock: Offene Fragen stehen unter „Braucht dich“, sind lesbar, Auswahlfragen und Grillings beantwortbar, Entwürfe wandern zwischen den Geräten, und die Antwort kommt beim Agenten an. Quiz, zusammengesetzte Fragen, C4 und eigene Seiten folgen direkt danach.
   2. Wartet der Agent nicht mehr, darf die Antwort ihn von selbst weiterarbeiten lassen, am Handy und am Rechner.
 - 29.12.2026, Projektleitung: Eingeordnet wie vorgeschlagen: 431 bis 434 kommen in #372, nach 375, 381 und 382. 432 baut auf dem Löschweg aus 382 auf. Quiz, zusammengesetzte Fragen, C4 und eigene Seiten kommen direkt nach dem Merge, vor 0.1.0; bis dahin sagt das Handy bei diesen Arten, was fehlt, und bietet eigene Antwort und Ablehnen an.
+- 29.12.2026, Projektleitung: **Geändert:** 433 und 434 kommen in 0.1.1 (Entscheidung des Nutzers: „warten“). In #372 bleiben 431 und 432.

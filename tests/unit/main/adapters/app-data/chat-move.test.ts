@@ -22,15 +22,15 @@ function entriesOf(data: Data, log?: { error: (event: string) => void }): Native
 }
 const settled = () => new Promise((resolve) => setTimeout(resolve, 5))
 
-describe('nach einer älteren App', () => {
-  function moved(entries: NativeEntry[]) {
-    const data = nativeAppData()
-    older(data, entries)
-    const history = memoryHistory(data)
-    history.load()
-    return { data, history }
-  }
+function moved(entries: NativeEntry[]) {
+  const data = nativeAppData()
+  older(data, entries)
+  const history = memoryHistory(data)
+  history.load()
+  return { data, history }
+}
 
+describe('nach einer älteren App', () => {
   it('gilt, was dort weiterging oder neu entstand; was dort fehlt, bleibt', () => {
     const [grown, missing] = [chat(0, 2), chat(1, 2)]
     const { data } = moved([missing])
@@ -181,6 +181,51 @@ describe('ändert die ältere App etwas anderes als Nachrichten', () => {
       expect(lastTexts(entry).at(-1)).toBe('hier')
       expect(entry).not.toHaveProperty('allowsAll')
     }
+  })
+})
+
+describe('legt der Nutzer eine ältere Kopie zurück', () => {
+  const rights = { allowsAll: true, allowedBy: 'telefon' } as const
+  /** Umgezogen mit `there`, danach hier zu `here` geändert, dann liegt wieder die Kopie von damals da, neu geschrieben. */
+  function putBack(there: Partial<NativeEntry>, here: Partial<NativeEntry>) {
+    const entry: NativeEntry = { ...chat(0, 2), title: 'Alter Name', ...there }
+    const { data, history: first } = moved([entry])
+    const mine: NativeEntry = { ...chat(0, 2), title: 'Neuer Name', ...here }
+    // Wie nach `chats:zurueck`: Beide Seiten kennen den neuen Stand.
+    expect(first.save(mine)).toEqual({ value: true })
+    older(data, [mine])
+    expect(entriesOf(data)).toEqual([mine])
+    older(data, [entry])
+    const history = memoryHistory(data)
+    const read = history.load()
+    if ('reason' in read) throw Error(read.reason)
+    return { data, entry: read.value[0]!, notices: history.notices() }
+  }
+
+  it('gilt ihr Name wieder, Minimap sagt es, und der bisherige Stand liegt daneben', () => {
+    const { data, entry, notices } = putBack({}, {})
+    expect(entry.title).toBe('Alter Name')
+    expect(notices).toEqual([{ id: idOf(entry), environment: '/repo', name: 'Neuer Name', reason: 'older-state' }])
+    expect(savedChats(data)).toContain('Neuer Name')
+    // Nur einmal, nicht bei jedem Start.
+    const later = memoryHistory(data)
+    later.load()
+    expect(later.notices()).toEqual([])
+  })
+
+  it.each<[string, Partial<NativeEntry>, Partial<NativeEntry>]>([
+    ['inzwischen zurückgenommen', rights, {}],
+    ['inzwischen von einem anderen Gerät erteilt', rights, { ...rights, allowedBy: 'tablet' }],
+    ['erst danach erteilt', {}, rights]
+  ])('gilt „Alles erlauben“ nicht: %s', (_name, there, here) => {
+    const { data, entry } = putBack(there, here)
+    expect(entry).not.toHaveProperty('allowsAll')
+    expect(entry).not.toHaveProperty('allowedBy')
+    expect(entriesOf(data)[0]).not.toHaveProperty('allowsAll')
+  })
+
+  it('gilt „Alles erlauben“ weiter, wenn es auf beiden Seiten galt', () => {
+    expect(putBack(rights, rights).entry).toMatchObject(rights)
   })
 })
 

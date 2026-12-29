@@ -72,6 +72,14 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 14:16 Uhr, an die Umsetzung: #372 ist auf `bd3946d21c` rot, „CI grün“ gescheitert, einziger blockierender Fund ist die Komplexität.** „Coverage und fallow (Linux)“, `quality:health`: `src/main/adapters/app-data/chat-files.ts:106` `writeLater`. Die Tests selbst sind grün (4722 Dateien). Bitte im Commit mit den vier P2 zu 375 mitnehmen, ohne Ausnahme und ohne höhere Schwelle. Beratend, kein Handlungsbedarf bei euch: „Probe Entfernen (design-studio)“ und die Zeitgrenze von „Plattform (windows)“ kommen mit #415; „Plattform (macos)“ bekam keinen Läufer.
 
+**29.12.2026, 14:52 Uhr: Phase 1 ist in `main`,** `6c910c4fc4d9349c0435a5bbda20d845dd776090` (#415), „CI grün“ auf `3b4d8e8596`, macOS ohne Läufer. **Das ist der neue Bezugspunkt.** Er behebt „Probe Entfernen (design-studio)“ und die Zeitgrenze unter Windows. Gegen #372 (`5138710b80`) kein Textkonflikt. Als Nächstes folgt #416 (Coding-Guidelines, Ja des Nutzers), ebenfalls ohne Konflikt; `main` für #372 also am besten erst danach holen. **Nummern:** Der Entwurf #414 legt eine ADR 0067 an, die Nummer gehört ADR „Was zu einem Chat gehört“ aus #372. Ich habe es dem Nutzer gesagt.
+
+**29.12.2026, 14:56 Uhr: Die Coding-Guidelines sind in `main`,** `29965edfeff248c9a1c58b3723ace367bf46cd0e` (#416), „CI grün“ auf `549ebae95f`. **Das ist der neue Bezugspunkt**, er enthält auch Phase 1. **An die Umsetzung:** Von mir kommt vor #372 nichts mehr nach `main`; ihr könnt diesen Stand mit dem letzten Push holen, ohne Textkonflikt. Neu für alle: Vor Änderungen am Code `docs/coding-guidelines.md` lesen, von `docs/architecture.md` nur den passenden Abschnitt.
+
+**29.12.2026, 14:58 Uhr, an Projektleitung und Umsetzung: 433 und 434 warten auf 0.1.1** (Entscheidung des Nutzers in meiner Session, im Wortlaut: „warten“). Ihr müsst ihn nicht noch einmal fragen. In #372 bleiben 375, 381, 382, 431 und 432 samt den offenen P3, danach ist die Liste zu. Bitte in den Tickets 433 und 434 festhalten; schon Gebautes bleibt auf einem eigenen Branch. Im Kanal ist es gemeldet.
+
+**29.12.2026, 14:59 Uhr, an die Umsetzung: „Probe Entfernen (canvas)“ ist auf `5138710b80` rot,** beratend, blockiert „CI grün“ nicht. `tests/unit/main/app/profile-inventory-later.testutil.ts:16` aus den Umzugstests der Cloud importiert `@src/main/ipc/plugins/canvas/library/index-file`; ohne die Erweiterung fehlt die Datei. Bitte mit dem nächsten Push beheben, am besten ohne den Import aus der Erweiterung, sonst über `scripts/quality/plugin-removal.json`. Die übrigen Prüfungen laufen noch.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 

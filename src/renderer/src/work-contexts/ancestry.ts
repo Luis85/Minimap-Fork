@@ -10,6 +10,8 @@ interface Ancestry {
   from?: Ancestry | undefined
   /** Der Rest nach einer Bestätigung: Was ihm gegenüber `from` fehlt, ist bestätigt, nicht entfernt. */
   isRest?: boolean
+  /** Ein beim selben Abgleich entstandener Rest einer früheren Klickfassung (120). */
+  earlier?: Ancestry | undefined
 }
 
 export function createAncestry() {
@@ -25,8 +27,10 @@ export function createAncestry() {
       return draft
     },
     /** `draft` ist der Rest, der nach einer Bestätigung von `from` blieb. */
-    asRest(draft: LocalDraft, from: LocalDraft) {
-      lineage.set(draft, { from: lineage.get(from), isRest: true })
+    asRest(draft: LocalDraft, from: LocalDraft, earlier?: LocalDraft) {
+      // Eine noch wartende Klickfassung bleibt vor jeder erst danach gesicherten Eingabe.
+      if (!order.has(draft)) order.set(draft, order.get(from) ?? 0)
+      lineage.set(draft, { from: lineage.get(from), isRest: true, earlier: earlier && lineage.get(earlier) })
     },
     /** `draft` ist derselbe wie `own`, nur neu geöffnet. */
     asSame(draft: LocalDraft, own: LocalDraft) {
@@ -42,7 +46,7 @@ export function createAncestry() {
     isFrom(now: LocalDraft, draft: LocalDraft, edited = false): boolean {
       const wanted = lineage.get(draft)
       for (let one = lineage.get(now); one; one = edited && one.isRest ? undefined : one.from)
-        if (one === wanted) return true
+        for (let step: Ancestry | undefined = one; step; step = step.earlier) if (step === wanted) return true
       return false
     }
   }
