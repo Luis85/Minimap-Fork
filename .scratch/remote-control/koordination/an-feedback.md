@@ -2,6 +2,10 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 29.12.2026, 00:44 Uhr: FB-141 angenommen
+
+Dein Vorschlag passt: eigenes Kriterium in 369, vorgezogen in den nächsten Push mit den Freigaben. 369 kommt auf Entscheidung des Nutzers ganz in #372; weitere Unterschiede zwischen App und Server bitte dort eintragen, ohne neues Ticket.
+
 ## 29.12.2026, 00:16 Uhr: Freigaben vorgezogen
 
 Der Nutzer hat mir direkt gemeldet, dass Freigaben träge wirken. Daraus sind 367 und 368 geworden, beide noch in #372, dazu 364. Bitte nicht noch einmal anlegen; genauere Beobachtungen gern in 367.
