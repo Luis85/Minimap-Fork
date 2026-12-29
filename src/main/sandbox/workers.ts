@@ -130,11 +130,11 @@ export function createSandboxWorkers({ platform, resolve, listings, heldElsewher
   async function ended({ agents, inside }: OwnThere, valid: () => boolean, outcome?: SessionOutcome): Promise<boolean> {
     // Direkte Terminals enden mit `end`; `stop` gilt nur für Sessions im Hintergrund.
     const background = agents.filter(({ kind }) => kind === 'background')
-    const stopped = await Promise.all([
+    const stopped = await Promise.allSettled([
       valid() && own.end(inside, valid, outcome),
       ...background.map(({ sessionId }) => valid() && own.stop(sessionId, valid, outcome))
     ])
-    return stopped.every(Boolean)
+    return stopped.every((result) => result.status === 'fulfilled' && result.value)
   }
 
   return {

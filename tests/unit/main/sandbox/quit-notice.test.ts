@@ -104,7 +104,7 @@ it.each(['Vorbereitung', 'Abschluss'])('meldet beim Abbrechen eines Umzugs die T
   }
 })
 
-it.each(['gestoppt', 'gescheitert', 'ohne Antwort'])(
+it.each(['gestoppt', 'gescheitert', 'ohne Antwort', 'paralleler Fehler'])(
   'beachtet beim Abbrechen den noch laufenden Stopp (%s)',
   async (state) => {
     const { root, temp, clean } = await tempPlace()
@@ -118,6 +118,10 @@ it.each(['gestoppt', 'gescheitert', 'ohne Antwort'])(
       target.chooseFolder.mockResolvedValue(temp)
       target.work.ends = state !== 'gescheitert'
       const started = deferred<void>()
+      if (state === 'paralleler Fehler')
+        target.work.onEnd = async () => {
+          throw new Error('belegt')
+        }
       target.work.onStop = () => {
         started.resolve()
         return result.promise
@@ -134,7 +138,7 @@ it.each(['gestoppt', 'gescheitert', 'ohne Antwort'])(
       expect(target.refused).not.toHaveBeenCalled()
       if (state === 'ohne Antwort') expect(page.send).not.toHaveBeenCalled()
       else {
-        const text = state === 'gestoppt' ? '1 Session ist schon beendet.' : '1 Session ließ sich nicht beenden.'
+        const text = state !== 'gescheitert' ? '1 Session ist schon beendet.' : '1 Session ließ sich nicht beenden.'
         expect(page.send.mock.calls).toEqual([['app.notice', { calm: true, message: 'Beenden abgebrochen. ' + text }]])
       }
     } finally {
