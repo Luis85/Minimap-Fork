@@ -147,12 +147,12 @@ export function sandboxEndings(
           nativeSessions.inFolders.isOpen(inside)
         )
       },
-      async end(inside) {
+      async end(inside, valid) {
         const { terminals, nativeSessions } = running()
         const ended = await Promise.all([
-          terminals.closeShellsIn(inside),
-          nativeSessions.inFolders.end(inside),
-          ...terminals.directTerminalsIn(inside).map(async (id) => !(await terminals.closeTerminal(id)))
+          valid() && terminals.closeShellsIn(inside),
+          valid() && nativeSessions.inFolders.end(inside),
+          ...terminals.directTerminalsIn(inside).map(async (id) => valid() && !(await terminals.closeTerminal(id)))
         ])
         return ended.every(Boolean)
       },
@@ -166,7 +166,7 @@ export function sandboxEndings(
         }
       },
       closeIdle: (inside) => running().nativeSessions.inFolders.closeIdle(inside),
-      stop: async (sessionId) => (await stopRunning(running().stop, sessionId)).ok
+      stop: async (sessionId, valid) => valid() && (await stopRunning(running().stop, sessionId)).ok
     }
   })
 

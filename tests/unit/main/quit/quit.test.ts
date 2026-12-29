@@ -12,7 +12,7 @@ const windows = {
   setProgress: vi.fn()
 }
 const host = fakeSystemHost()
-const leave = { stillAllowed: vi.fn(() => true), askToLeave: vi.fn(async (_page: unknown) => true) }
+const leave = { stillAllowed: vi.fn((_page: unknown) => true), askToLeave: vi.fn(async (_page: unknown) => true) }
 const question = {
   askQuit: vi.fn(async (_reasons: object, _host: unknown): Promise<{ choice: 'keep' | 'stop' | 'cancel' }> => ({
     choice: 'keep'
@@ -308,4 +308,15 @@ it('meldet einen Abfragefehler nach Überholung nicht mehr', async () => {
   })
   expect(await ask(undefined, undefined, () => current)).toBe(false)
   expect(host.dialog.message).not.toHaveBeenCalled()
+})
+
+it('fragt nach Widerruf des ersten Fensters während der zweiten Frage kein drittes', async () => {
+  windows.environmentPages.mockReturnValue([{ page: 'a' }, { page: 'b' }, { page: 'c' }])
+  leave.askToLeave.mockResolvedValueOnce(true).mockImplementationOnce(async () => {
+    leave.stillAllowed.mockImplementation((page) => page !== 'a')
+    return true
+  })
+  expect(await ask()).toBe(false)
+  expect(leave.askToLeave).toHaveBeenCalledTimes(2)
+  expect(runningShells).not.toHaveBeenCalled()
 })

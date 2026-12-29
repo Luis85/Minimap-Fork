@@ -140,9 +140,11 @@ async function noUnsavedChanges(
   { dialog, windows, scopeOf, leave, isCurrent }: QuitDependencies,
   transition: symbol
 ): Promise<boolean> {
+  const asked: WindowConnection[] = []
   for (const { page } of windows.environmentPages()) {
     if (isCurrent?.() === false || !(await leave.askToLeave(page, dialog, scopeOf, transition))) return false
-    if (isCurrent?.() === false || !leave.stillAllowed(page, transition)) return false
+    asked.push(page)
+    if (isCurrent?.() === false || !asked.every((prior) => leave.stillAllowed(prior, transition))) return false
   }
   return true
 }
