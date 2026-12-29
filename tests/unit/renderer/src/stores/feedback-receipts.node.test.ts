@@ -359,3 +359,27 @@ it.each(['Suche', 'Lesefehler'])('schützt den Beleg sofort neben einer anderen 
   expect(await store.close()).toBe(false)
   expect(store.pendingIssues).toEqual([issue])
 })
+
+it('ersetzt auch den vorläufigen Beleg einer laufenden Auswahl, wenn der Link inzwischen gespeichert ist', async () => {
+  const { api, store, pending, operation } = await pendingPost()
+  expect(await store.close()).toBe(true)
+  await store.open()
+  const old = deferred<{ value: typeof unclear }>()
+  api.answer(contract.feedback.read, () => old.promise)
+  const selecting = store.select(draft.id)
+  pending.resolve(result)
+  await flushPromises()
+  expect(store.pendingIssues).toEqual([issue])
+  api.answer(contract.feedback.read, () => ({ value: published }))
+  old.resolve({ value: unclear })
+  await selecting
+  await operation
+  await flushPromises()
+  expect(store.rows).toEqual([summaryOf(published)])
+  expect(store.unsaved()).toBe(false)
+  expect(store.state).toEqual(published.status)
+  expect(store.receipt).toBeUndefined()
+  expect(store.issue).toEqual(issue)
+  expect(api.feedback.publish).toHaveBeenCalledOnce()
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+})
