@@ -5,7 +5,7 @@
  */
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
 import * as v from 'valibot'
-import { entryChangeSchema, proposalSchema } from '../../../shared/work-contexts/entries'
+import { draftSchema, entryChangeSchema, proposalSchema } from '../../../shared/work-contexts/entries'
 import {
   idSchema,
   workContextSummarySchema,
@@ -13,6 +13,7 @@ import {
   type WorkContextSummary
 } from '../../../shared/work-contexts/model'
 import type { EntryState } from '../../../shared/work-contexts/merge'
+import { digestOf, draftOperation } from './work-context-operation'
 import { lifecycleStateSchema, sourceDefault } from '../../../shared/work-contexts/lifecycle'
 
 export const refuse = (reason: WorkContextReason) => ({ reason })
@@ -164,20 +165,25 @@ export function revisionOf(db: DatabaseSync, projectId: string, id: string, revi
 }
 
 const draftRow = v.object({ changes: v.string() })
-export function draftsOf(db: DatabaseSync, id: string) {
+export function draftsOf(db: DatabaseSync, projectId: string, id: string) {
   return db
     .prepare(
       'SELECT d.draftId AS id,d.base,d.operationId,d.title,d.titleBase,d.changes,d.saved,' +
-        'r.title AS writtenTitle,r.revision AS writtenAt FROM drafts d ' +
+        'o.digest,r.title AS writtenTitle,r.revision AS writtenAt FROM drafts d ' +
         'LEFT JOIN operations o ON o.operationId=d.operationId AND o.contextId=d.contextId ' +
         'LEFT JOIN revisions r ON r.contextId=d.contextId AND r.revision=o.revision ' +
-        'AND r.revision>=COALESCE(d.titleBase,d.base) WHERE d.contextId=? ORDER BY d.saved,d.rowid'
+        'WHERE d.contextId=? ORDER BY d.saved,d.rowid'
     )
     .all(id)
-    .map(({ writtenTitle, writtenAt, ...row }) => {
-      // Auch eine Bestätigung ohne neue Revision hat einen Vorgang. Wie beim Schreiben in JS trimmen.
-      const confirmed = typeof row['title'] === 'string' && row['title'].trim() === writtenTitle
+    .map(({ digest, writtenTitle, writtenAt, ...row }) => {
       const changes = json(v.array(entryChangeSchema), rowOf(draftRow, row)?.changes)
-      return { ...present(row), changes, ...(confirmed && { confirmedTitleAt: writtenAt }) }
+      const draft = rowOf(draftSchema, { ...present(row), changes })!
+      // Auch eine Bestätigung ohne neue Revision hat einen Vorgang. Eine geänderte Zeile kann dessen ID noch tragen.
+      if (
+        draft.title?.trim() !== writtenTitle ||
+        digest !== digestOf(draftOperation(projectId, id, draft, draft.saved))
+      )
+        return draft
+      return { ...draft, confirmedTitleAt: writtenAt }
     })
 }
