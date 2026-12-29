@@ -13,7 +13,7 @@ import { primaryModifier } from '../../support/system.mjs'
 const menuLabel = 'Feedback geben …'
 const repository = 'MichaelKayos/Minimap'
 const issueUrl = `https://github.com/${repository}/issues/42`
-const onlineTitle = 'E2E-Rückmeldung: „Größe“ für @name'
+const onlineTitle = 'E2E-Rückmeldung: „Größe“   für @name'
 const signedOutTitle = 'E2E-Rückmeldung ohne Anmeldung'
 const lostTitle = 'E2E-Rückmeldung ohne Antwort'
 const quitTitle = 'E2E-Rückmeldung beim Beenden'
@@ -43,6 +43,7 @@ async function publishWithFake() {
 
 async function openFromMenu() {
   await expect(byRole('heading', 'Startseite')).toBeVisible()
+  await expect.poll(() => host.menu.enabled('give-feedback')).toBe(true)
   await host.menu.click(['Hilfe', menuLabel], { window: startTitle })
   await expect(dialog()).toBeVisible()
 }
@@ -64,6 +65,14 @@ async function readProfile() {
     throw error
   })
   return data === undefined ? { drafts: [] } : JSON.parse(data)
+}
+
+/** Ein nur im laufenden Fenster bekannter Link genügt nicht. */
+async function expectSavedIssue(name) {
+  const rows = (await readProfile()).drafts.filter(({ fields }) => fields.title === name)
+  expect(rows).toHaveLength(1)
+  expect(rows[0].status.kind).toBe('published')
+  expect(rows[0].status.issue).toEqual({ number: 42, url: issueUrl })
 }
 
 /** Entfernt nur die Rückmeldungen dieses Specs aus dem Fake-Profil, auch wenn ein Fehler den Dialog geschlossen hat. */
@@ -132,7 +141,9 @@ nordlicht(({ startPage }) => {
         await expect(text('Alle können dieses Issue auf GitHub lesen.')).toBeVisible()
         await expect(dialog()).toContainText(repository)
         await expect(text('@Ada')).toBeVisible()
-        await expect(byRole('heading', onlineTitle, dialog())).toBeVisible()
+        const heading = byRole('heading', /^E2E-Rückmeldung/, dialog())
+        await expect(heading).toBeVisible()
+        expect(await heading.innerText()).toBe(onlineTitle)
         const publicBody = text(body)
         await expect(publicBody).toBeVisible()
         expect(await publicBody.textContent()).toBe(body)
@@ -141,6 +152,7 @@ nordlicht(({ startPage }) => {
       await test.step('Veröffentlichen und die Rückmeldung mit demselben Link erneut öffnen', async () => {
         await publishWithFake()
         await expect(issue()).toHaveAttribute('href', issueUrl)
+        await expectSavedIssue(onlineTitle)
         await button('Schließen').click()
         await expect(dialog()).toBeHidden()
         await openFromMenu()
@@ -231,8 +243,17 @@ nordlicht(({ startPage }) => {
         await title().fill(lostTitle)
         await description().fill('Das Issue wurde angelegt, aber die Bestätigung ging verloren.')
         await expect(text('Im Profil gespeichert')).toBeVisible()
+        await expect(preview()).toBeEnabled()
+        const before = await preview().boundingBox()
+        if (!before) throw new Error('Vorschau fehlt vor dem Klick.')
         await preview().click()
         await expect(publish()).toBeEnabled()
+        // Selbst bei einer schnellen Antwort darf der zweite Klick am selben Ort nicht veröffentlichen.
+        const samePlace = await publish().evaluate((button, box) => {
+          const target = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+          return target !== null && button.contains(target)
+        }, before)
+        expect(samePlace).toBe(false)
       })
       await test.step('Einmal veröffentlichen und die fehlende Bestätigung sehen', async () => {
         await publishWithFake()
@@ -252,6 +273,7 @@ nordlicht(({ startPage }) => {
       await test.step('Auf GitHub suchen und den Link des bereits angelegten Issues sehen', async () => {
         await button('Issue auf GitHub suchen').click()
         await expect(issue()).toHaveAttribute('href', issueUrl)
+        await expectSavedIssue(lostTitle)
         expect((await issueSearches()).length).toBeGreaterThan(0)
         expect(await issuePosts()).toHaveLength(1)
         await button('Schließen').click()

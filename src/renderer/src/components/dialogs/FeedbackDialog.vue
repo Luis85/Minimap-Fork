@@ -29,6 +29,8 @@ const closeButton = useTemplateRef('closeButton')
 const deleteButton = useTemplateRef('deleteButton')
 const question = ref<'remove' | 'discard'>()
 const closing = ref(false)
+// Ein natives close (etwa bei erneutem Esc) darf die Eingabe oder Rückfrage nicht verstecken.
+const protectedInput = computed(() => feedback.dirty || feedback.saving || !!question.value)
 const visiblePost = computed(() => {
   const state = feedback.state
   return feedback.preview?.post ?? (state && state.kind !== 'draft' ? state.post : undefined)
@@ -49,7 +51,11 @@ const saved = computed(() => {
 // Auch ein verspäteter Klick behält die Zustimmung genau der angezeigten Vorschau.
 const confirmation = computed(() => {
   const token = feedback.preview?.token
-  return { click: () => void run(() => feedback.submit('publish', token)) }
+  return {
+    click(event: MouseEvent) {
+      if (event.detail <= 1) void run(() => feedback.submit('publish', token))
+    }
+  }
 })
 
 async function focusText() {
@@ -116,7 +122,8 @@ onBeforeUnmount(() => {
   <ModalDialog
     class="modal-dialog form-dialog feedback"
     aria-labelledby="feedback-title"
-    :busy="closing || feedback.activity === 'removing'"
+    :busy="protectedInput || closing || feedback.activity === 'removing'"
+    @cancel="protectedInput && close()"
     @close="close()"
   >
     <header class="dialog-heading">
@@ -142,6 +149,17 @@ onBeforeUnmount(() => {
           <p class="hint">{{ words.privacy }}</p>
           <FeedbackEditor ref="editor" :system="feedback.system" />
         </template>
+        <!-- Nie an die Stelle des Vorschauknopfs rücken, auch bei sofortiger Antwort. -->
+        <button
+          v-if="feedback.preview"
+          :key="feedback.preview.token"
+          type="button"
+          class="button primary publish"
+          :disabled="feedback.blocked"
+          v-on="confirmation"
+        >
+          {{ words.publish }}
+        </button>
       </div>
     </div>
 
@@ -216,28 +234,18 @@ onBeforeUnmount(() => {
           {{ feedback.tooLarge ? words.tooLong : words.incomplete }}
         </p>
         <button type="button" class="button quiet copy" @click="copy">{{ words.copy }}</button>
-        <template v-if="feedback.preview">
-          <button
-            type="button"
-            class="button"
-            :disabled="feedback.blocked"
-            @click="
-              feedback.edit();
-              focusText()
-            "
-          >
-            {{ words.edit }}
-          </button>
-          <button
-            :key="feedback.preview.token"
-            type="button"
-            class="button primary"
-            :disabled="feedback.blocked"
-            v-on="confirmation"
-          >
-            {{ words.publish }}
-          </button>
-        </template>
+        <button
+          v-if="feedback.preview"
+          type="button"
+          class="button"
+          :disabled="feedback.blocked"
+          @click="
+            feedback.edit();
+            focusText()
+          "
+        >
+          {{ words.edit }}
+        </button>
         <button
           v-else-if="feedback.unread && feedback.draft"
           type="button"
@@ -328,6 +336,12 @@ p {
   gap: 8px;
 }
 
+.publish {
+  align-self: flex-end;
+  flex-shrink: 0;
+}
+
+.publish,
 .actions .button {
   max-width: 100%;
   white-space: normal;

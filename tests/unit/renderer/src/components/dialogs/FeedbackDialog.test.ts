@@ -185,6 +185,58 @@ it('zeigt den genauen Wortlaut samt Konto und Ziel und bestätigt nur diese Vors
   expect(wrapper.text()).not.toContain(de.publish)
 })
 
+it('wertet den zweiten Klick auf die Vorschau nicht als Zustimmung aus', async () => {
+  const { api, click, select, button } = await openDialog(draft)
+  api.answer(contract.feedback.preview, () => ({ ok: true, value: preview }))
+  api.answer(contract.feedback.publish, () => ({ ok: true, value: { draft: published } }))
+  await select(draft)
+  await click(de.preview)
+  const send = button(de.publish).element
+  send.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }))
+  await flushPromises()
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+  send.click()
+  await flushPromises()
+  expect(api.feedback.publish).toHaveBeenCalledExactlyOnceWith({ ...refOf(draft), token: preview.token })
+})
+
+it('behält nach nativem Schließen während der Rückfrage ungesicherten Text erreichbar', async () => {
+  const { api, wrapper, title, button, click } = await openDialog()
+  const long = 'a'.repeat(257)
+  await title().setValue(long)
+  await click(de.close)
+  expect(button(de.cancel).element).toBe(document.activeElement)
+  const dialog = wrapper.get('dialog').element as HTMLDialogElement
+  dialog.close()
+  dialog.dispatchEvent(new Event('close'))
+  await flushPromises()
+  expect(dialog.open).toBe(true)
+  expect(title().element.value).toBe(long)
+  expect(wrapper.emitted('close')).toBeUndefined()
+  expect(api.feedback.close).not.toHaveBeenCalled()
+  await click(de.cancel)
+  api.answer(contract.feedback.save, ({ edit }) => ({ value: { ...draft, fields: edit.fields } }))
+  await title().setValue('Fehlerfrei')
+  await flushPromises()
+  expect(api.feedback.save).toHaveBeenCalledOnce()
+  expect(wrapper.text()).toContain(de.saved)
+})
+
+it('markiert bei einem Fehler der Zwischenablage den ganzen Vorschautext zum Kopieren', async () => {
+  const { wrapper, api, click, select } = await openDialog(draft)
+  api.answer(contract.feedback.preview, () => ({ ok: true, value: preview }))
+  api.answer(contract.clipboard.writeText, () => ({ ok: false }))
+  await select(draft)
+  await click(de.preview)
+  await click(de.copy)
+  const manual = wrapper.get<HTMLTextAreaElement>('textarea[readonly]').element
+  expect(wrapper.text()).toContain(de.copyFailed)
+  expect(document.activeElement).toBe(manual)
+  expect(manual.value).toBe(preview.post.title + '\n\n' + preview.post.body)
+  expect([manual.selectionStart, manual.selectionEnd]).toEqual([0, manual.value.length])
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
 it('erlaubt bei unklarem Versand Kopieren und gibt erst nach erfolgloser Suche die Vorschau wieder frei', async () => {
   const { api, wrapper, click, entry, select, button } = await openDialog(unclear)
   api.answer(contract.clipboard.writeText, () => ({ ok: true }))

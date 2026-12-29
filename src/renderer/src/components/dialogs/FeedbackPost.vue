@@ -81,6 +81,7 @@ dt {
 h2 {
   border-top: 1px solid var(--line);
   padding-top: 12px;
+  white-space: pre-wrap;
 }
 
 pre {
