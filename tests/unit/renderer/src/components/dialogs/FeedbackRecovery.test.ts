@@ -104,6 +104,34 @@ it.each(reasonCases)('zeigt bei %s die Pfade und Folgen erst nach der Vorbereitu
   expectNoDraftChangesOrAccountCalls(api)
 })
 
+it.each(['feedback-changed', 'feedback-busy'] as const)(
+  'bietet bei %s eine hier mögliche Abhilfe an',
+  async (reason) => {
+    const { api, wrapper, click, action } = await openRecovery()
+    api.answer(contract.feedback.prepareRestart, () => ({ reason }))
+    await click(prepareLabel)
+    expect(wrapper.get('[role="alert"]').text()).toContain(de.retryOpen)
+    expect(wrapper.text()).not.toContain(de.saveAsNew)
+    api.answer(contract.feedback.open, () => healthy)
+    const retry = action(de.retryOpen)
+    retry.click()
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('input[type="text"]').element)
+    expectNoDraftChangesOrAccountCalls(api)
+  }
+)
+
+it('meldet den Fortschritt schon während der Vorbereitung', async () => {
+  const { api, wrapper, click } = await openRecovery()
+  const offer = deferred<OutputOf<typeof contract.feedback.prepareRestart>>()
+  api.answer(contract.feedback.prepareRestart, () => offer.promise)
+  await click(prepareLabel)
+  expect(wrapper.findAll('[role="status"]').map((item) => item.text())).toContain('Bereitet die Sicherung vor …')
+  offer.resolve({ ok: true, value: backup })
+  await flushPromises()
+  expect(wrapper.text()).not.toContain('Bereitet die Sicherung vor …')
+})
+
 it('verwirft Mehrfachklicks zur Bestätigung und liest nach einem erfolgreichen Neubeginn erneut', async () => {
   const { api, wrapper, action, click } = await openRecovery()
   const restarted = deferred<OutputOf<typeof contract.feedback.restart>>()
@@ -121,6 +149,7 @@ it('verwirft Mehrfachklicks zur Bestätigung und liest nach einem erfolgreichen 
   confirm.click()
   await flushPromises()
   expect(api.feedback.restart).toHaveBeenCalledExactlyOnceWith({ registration, token: backup.token })
+  expect(wrapper.findAll('[role="status"]').map((item) => item.text())).toContain('Sichert die Rückmeldungen …')
   expect(api.feedback.open).toHaveBeenCalledTimes(1)
   expect(wrapper.find(editor).exists()).toBe(false)
 
@@ -135,6 +164,7 @@ it('verwirft Mehrfachklicks zur Bestätigung und liest nach einem erfolgreichen 
   expect(description.isVisible()).toBe(true)
   expect(description.element.disabled).toBe(false)
   expect(description.element.value).toBe('')
+  expect(document.activeElement).toBe(wrapper.get('input[type="text"]').element)
   expect(wrapper.text()).not.toContain(backup.path)
   expectNoDraftChangesOrAccountCalls(api)
 })
@@ -187,6 +217,7 @@ it('nennt beim manuellen Verschieben den Originalpfad und wartet auf erneutes La
 
   expect(api.feedback.open).toHaveBeenCalledTimes(2)
   expect(wrapper.get(editor).isVisible()).toBe(true)
+  expect(document.activeElement).toBe(wrapper.get('input[type="text"]').element)
   expect(wrapper.text()).not.toContain(backup.source)
   expectNoDraftChangesOrAccountCalls(api)
 })

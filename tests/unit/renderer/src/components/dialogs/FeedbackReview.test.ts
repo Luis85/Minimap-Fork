@@ -82,6 +82,29 @@ it('bietet bei fehlender GitHub-Zeit keine Freigabe an', async () => {
   expect(button(chooseMine).element.disabled).toBe(false)
 })
 
+it('bietet nach geänderten GitHub-Treffern die erneute Suche am unveränderten Versuch an', async () => {
+  const { api, wrapper, click, button } = await showReview()
+  api.answer(contract.feedback.reconcile, () => ({ reason: 'feedback-changed' }))
+  await click(chooseMine)
+  expect(wrapper.get('[role="alert"]').text()).toContain('Suche erneut auf GitHub')
+  expect(wrapper.text()).not.toContain('In einem anderen Fenster')
+  expect(button(search).element.disabled).toBe(false)
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+  expect(api.feedback.save).not.toHaveBeenCalled()
+})
+
+it('empfiehlt bei fehlender Anmeldung während der Suche keine unmögliche Vorschau', async () => {
+  const { api, wrapper, select, click, button } = await openDialog(unclear)
+  api.answer(contract.feedback.reconcile, () => ({ reason: 'signed-out' }))
+  await select(unclear)
+  await click(search)
+  const help = wrapper.get('[role="alert"]').text()
+  expect(help).toContain('gh auth login')
+  expect(help).not.toContain('Vorschau')
+  expect(button(search).element.disabled).toBe(false)
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
 it('bindet Klicks an die sichtbare Auswahl und ignoriert Mehrfachklicks', async () => {
   const { api, wrapper, button, click } = await showReview()
   expect(wrapper.text()).toContain(release)
