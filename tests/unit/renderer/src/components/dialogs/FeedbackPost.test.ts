@@ -47,6 +47,19 @@ it.each(['de', 'en'] as const)(
   }
 )
 
+it.each(['de', 'en'] as const)('warnt in %s bei Kontonamen mit innerem Unterstrich', async (language) => {
+  const { api, wrapper, click, select } = await openDialog(draft)
+  setLanguage(language)
+  const words = language === 'de' ? de : en
+  const post = { ...preview.post, title: 'Frage an @octo_corp', body: 'Nur Text' }
+  api.answer(contract.feedback.preview, () => ({ ok: true, value: { ...preview, post } }))
+  await select(draft)
+  await click(words.preview)
+  expect(wrapper.get('#feedback-post-info').text()).toContain(words.mentions)
+  expect(wrapper.get('#feedback-post-title').text()).toBe(post.title)
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
 it('prüft den Titel auf Erwähnungen, ohne die Kontoanzeige mitzuzählen', async () => {
   const { wrapper, api, click, select } = await openDialog(draft)
   setLanguage('de')
