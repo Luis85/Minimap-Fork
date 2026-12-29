@@ -155,7 +155,7 @@ interface NamedStore extends Store {
   /** Nur Wörter aus dem Code, nie Pfad, Kennung oder Inhalt. */
   name: string
 }
-const NAMED: ReadonlyMap<string, NamedStore> = new Map(
+const NAMED: Readonly<Record<string, NamedStore>> = Object.fromEntries(
   (Object.keys(FILES) as (keyof typeof APP_FILES)[]).map((key) => [
     APP_FILES[key],
     { ...FILES[key], name: APP_FILES[key].slice(0, -'.json'.length) }
@@ -169,4 +169,4 @@ export const expectedBytes = ({ grows }: Pick<Store, 'grows'>): number => EXPECT
 
 /** Der Bestand, zu dem die Datei gehört. */
 export const storeOf = (file: StoreFile & AppFile): NamedStore =>
-  NAMED.get(file) ?? ROWS.find(({ name }) => file.startsWith(`${name}-`) || file.startsWith(`${name}/`)) ?? UNKNOWN
+  NAMED[file] ?? ROWS.find(({ name }) => file.startsWith(`${name}-`) || file.startsWith(`${name}/`)) ?? UNKNOWN

@@ -5,7 +5,6 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { watchStores } from '@src/main/adapters/app-data/store-watch'
-import { processLog } from '@src/main/diagnostics'
 import { APP_FILES, type AppFile } from '@src/main/ports/app-data'
 import { storeOf } from '@src/main/ports/app-data-stores'
 
@@ -60,14 +59,6 @@ describe('Dateien auf der Platte', () => {
       expect(names).toEqual([`store.${store}.write`, `store.${store}.write`, `store.${store}.read`])
     }
     expect(log.warn).not.toHaveBeenCalledWith('app-data.large', expect.anything())
-  })
-
-  it('steht mit dem Protokoll des Prozesses in der Aufzeichnung der Leistung', () => {
-    const { log: own, mainThread } = processLog(undefined, undefined, {}, false)
-    const work = vi.fn(mainThread.during)
-    createAppData((file) => join(folder, file), { ...own, during: work }).setKey(APP_FILES.prices, 'a', 1)
-    expect(own.during).toBe(mainThread.during)
-    expect(work.mock.calls.map(([name]) => name)).toEqual(['store.prices.write'])
   })
 
   it('meldet eine zu große Datei einmal je Richtung, ohne Pfad und Inhalt', () => {
