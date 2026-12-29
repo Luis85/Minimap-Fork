@@ -47,7 +47,7 @@ Am 28. Dezember 2026 zwischen Product Owner, Delivery Manager und Agile Coach ab
 
 **Umstieg:** Ein Projekt muss nichts tun, ein laufendes Team arbeitet unverändert weiter. Mit `erneuern` gilt für den Architekten der neue Auftrag; dann gehört in seine Rolle in der Teamdatei auch die neue `aufgabe` aus der Vorlage und, damit er schreiben kann, `"schreibt": true`. Den Integration Manager nimmt man genauso auf, zusammen mit `INTEGRATION.md`. Danach brauchen der Delivery Manager und die geänderten Rollen ihren neuen Startprompt vom Nutzer.
 
-### 1.3 · noch nicht im Einsatz
+### 1.3 · 28. Dezember 2026
 
 - **Dashboard:** Ein Befehl macht aus dem Kanal eine HTML-Seite für den Nutzer: was auf ihn wartet, wer woran arbeitet, jeder Auftrag mit allem, was darauf kam, Entscheidungen und Verlauf. Derselbe Stand des Kanals ergibt dieselbe Seite, kein Modell formuliert etwas.
 - **Datenverlust behoben:** Lässt sich eine Datei im Kanal kurz nicht lesen, gilt sie nicht mehr als leer. Bisher konnte der nächste Eintrag ein gemeinsames Dokument überschreiben. Der Befehl zeigt jetzt auch aus einem Unterordner alle Nachrichten.
