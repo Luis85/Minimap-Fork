@@ -89,7 +89,7 @@ defineExpose({ focusRemove: () => deleteButton.value?.focus() })
   white-space: normal;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 580px) {
   .actions .dialog-note {
     flex-basis: 100%;
     order: -1;

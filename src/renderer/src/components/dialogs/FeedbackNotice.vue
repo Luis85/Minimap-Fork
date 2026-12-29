@@ -60,6 +60,8 @@ defineExpose({ copyFocused, selectCopy })
 .feedback-notice {
   display: grid;
   flex-shrink: 0;
+  max-height: min(240px, 32dvh);
+  overflow: auto;
   gap: 8px;
   padding: 12px 16px;
   border-top: 1px solid var(--line);

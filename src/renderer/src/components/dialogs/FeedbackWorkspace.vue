@@ -70,8 +70,8 @@ defineExpose({ focus })
 <style scoped>
 .workspace {
   display: grid;
-  grid-template-columns: minmax(210px, 28%) minmax(0, 1fr);
-  min-height: min(210px, 45dvh);
+  grid-template-columns: minmax(236px, 28%) minmax(0, 1fr);
+  min-height: min(170px, 30dvh);
   height: min(570px, 68dvh);
 }
 
@@ -95,11 +95,11 @@ p {
   white-space: normal;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 580px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
-    min-height: min(320px, 55dvh);
+    min-height: min(265px, 47dvh);
   }
 }
 </style>

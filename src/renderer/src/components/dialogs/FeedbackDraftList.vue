@@ -53,6 +53,7 @@ aside {
   flex-direction: column;
   gap: 12px;
   min-height: 0;
+  overflow: auto;
   padding: 12px;
   border-inline-end: 1px solid var(--line);
 }
@@ -103,7 +104,7 @@ ul {
   cursor: default;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 580px) {
   aside {
     padding: 8px 12px;
     gap: 6px;
