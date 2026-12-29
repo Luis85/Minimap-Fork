@@ -1,6 +1,6 @@
 // Job 18 „Vom Handy aus weiterarbeiten“, Use Case 9 (job.md, remote-control/431): Der Agent fragt in seinem Chat, das Handy
 // antwortet, der Rechner zeigt die Antwort. Wie die Fragen in den Speicher kommen: seite-im-chat.mjs. Rechte, veraltete
-// Fassungen und gleichzeitige Antworten prüfen tests/unit/main/remote-control/agent-questions.test.ts und
+// Fassungen und gleichzeitige Antworten prüfen tests/unit/main/ipc/plugins/interactions/phone-questions.test.ts und
 // tests/unit/renderer/src/phone/AgentQuestions.test.ts.
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'

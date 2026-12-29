@@ -12,7 +12,7 @@ Gehört zu 430, vor dem Merge von #372.
 
 - [x] Wartet der Agent auf eine Entscheidung, steht der Chat am Handy unter „Braucht dich“, mit Mitteilung wie bei einer Freigabe. Nach der Antwort verschwindet beides auf allen Geräten.
   - Prüfung: standard · Test über Hauptprozess und Handyseite
-  - Beleg: test · tests/unit/main/remote-control/agent-questions.test.ts (App und Server), tests/unit/renderer/src/phone/AgentQuestions.test.ts
+  - Beleg: test · tests/unit/main/ipc/plugins/interactions/phone-questions.test.ts (App und Server), tests/unit/renderer/src/phone/AgentQuestions.test.ts
 - [x] Jede Frage ist am Handy zu lesen, auch bei Arten, die dort noch keine eigene Ansicht haben. Was fehlt, wird benannt.
   - Prüfung: critical · Test über alle Arten
   - Beleg: test · tests/unit/shared/interactions/outline.test.ts (alle Arten), agent-questions.test.ts der Erweiterung

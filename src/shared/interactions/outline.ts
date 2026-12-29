@@ -5,7 +5,7 @@
  */
 import { isRecord } from '../util/as-object'
 
-export interface OutlineLine {
+interface OutlineLine {
   text: string
   /** 0: ein Punkt der Frage; 1: gehört zum Punkt darüber. */
   depth: 0 | 1
@@ -46,16 +46,16 @@ const wordsOf = (value: unknown): string[] =>
 export function outlineOf(content: Readonly<Record<string, unknown>>, except: readonly string[] = []): OutlineLine[] {
   const lines: OutlineLine[] = []
   const known = new Set(except)
-  const add = (text: string, depth: 0 | 1) => {
-    if (!known.has(text)) lines.push({ text, depth })
+  const linesOf = (value: unknown, depth: 0 | 1): void => {
+    for (const text of wordsOf(value)) if (!known.has(text)) lines.push({ text, depth })
   }
   function walk(value: unknown): void {
     if (Array.isArray(value)) return value.forEach(walk)
     if (!isRecord(value)) return
     const head = HEADS.find((key) => typeof value[key] === 'string' && value[key].trim())
-    if (head) for (const text of wordsOf(value[head])) add(text, 0)
+    if (head) linesOf(value[head], 0)
     for (const [key, part] of Object.entries(value)) {
-      if (key !== head && READABLE.has(key)) for (const text of wordsOf(part)) add(text, head ? 1 : 0)
+      if (key !== head && READABLE.has(key)) linesOf(part, head ? 1 : 0)
       walk(part)
     }
   }

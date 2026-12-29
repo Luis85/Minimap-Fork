@@ -12,7 +12,8 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import { useTapGuard } from '../../composables/use-tap-guard'
 import AskCard from './AskCard.vue'
 import ChoiceRows from './ChoiceRows.vue'
-import CopyAnswer from './CopyAnswer.vue'
+import QuestionOutcome from './QuestionOutcome.vue'
+import QuestionText from './QuestionText.vue'
 
 const props = defineProps<{
   session: string
@@ -62,6 +63,7 @@ const settled = computed(() => {
 })
 /** Der eigene Text galt nicht; nach der eigenen Antwort steht er als Antwort da. */
 const unsent = computed(() => (!open.value && own.value.trim() && own.value.trim() !== settled.value ? own.value : ''))
+const sendsAnswer = computed(() => !!underway.value && underway.value !== 'decline')
 const inert = computed(() => props.locked || waiting.value || !!underway.value)
 
 async function submit(answered: GivenAnswer | undefined): Promise<void> {
@@ -78,12 +80,10 @@ function close(): void {
 <template>
   <AskCard :label="t.question" :data-question="question.id">
     <template #title>{{ heading }}</template>
-    <p class="subject">{{ subject }}</p>
-    <ul v-if="question.outline" class="points">
-      <li v-for="(line, index) in question.outline" :key="index" :class="{ under: line.depth }">{{ line.text }}</li>
-    </ul>
-    <p v-if="open && !question.options" class="note">{{ t.questions.onComputer }}</p>
-    <template v-if="open && permitted">
+    <QuestionText :question="question" :subject="subject" />
+    <QuestionOutcome v-if="!open" :hold="question.hold" :settled="settled" :unsent="unsent" />
+    <p v-else-if="!permitted" class="note">{{ t.questions.right }}</p>
+    <template v-else>
       <ChoiceRows v-if="choices.length" v-model="chosen" :label="subject" :choices="choices" :disabled="!!underway" />
       <textarea
         v-if="writes"
@@ -95,16 +95,11 @@ function close(): void {
         :readonly="!!underway"
       ></textarea>
     </template>
-    <p v-else-if="open" class="note">{{ t.questions.right }}</p>
-    <p v-else-if="settled" class="settled">{{ settled }}</p>
-    <p v-if="!open && question.hold" class="note">{{ t.questions.hold[question.hold] }}</p>
-    <div v-if="unsent" class="unsent">
-      <p class="note">{{ t.questions.unsent }}</p>
-      <p>{{ unsent }}</p>
-      <CopyAnswer :text="unsent" />
-    </div>
     <p v-if="problem" class="problem" role="alert">{{ t.questions.problem[problem] }}</p>
-    <div v-if="open && permitted" class="actions">
+    <div v-if="!open" class="actions">
+      <UButton color="neutral" variant="ghost" @click="close">{{ t.close }}</UButton>
+    </div>
+    <div v-else-if="permitted" class="actions">
       <UButton
         color="neutral"
         variant="ghost"
@@ -113,54 +108,16 @@ function close(): void {
         @click="submit({ action: 'decline' })"
         >{{ t.deny }}</UButton
       >
-      <UButton :disabled="inert || !given" :aria-busy="!!underway && underway !== 'decline'" @click="submit(given)">{{
-        t.reply
-      }}</UButton>
-    </div>
-    <div v-else-if="!open" class="actions">
-      <UButton color="neutral" variant="ghost" @click="close">{{ t.close }}</UButton>
+      <UButton :disabled="inert || !given" :aria-busy="sendsAnswer" @click="submit(given)">{{ t.reply }}</UButton>
     </div>
   </AskCard>
 </template>
 
 <style scoped>
-.subject {
-  margin: 4px 0 0;
-  font-size: var(--text-l);
-  font-weight: 650;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-.points {
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.points li {
-  margin-top: 6px;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-.points .under {
-  margin-top: 2px;
-  padding-left: 12px;
-  color: var(--muted);
-}
-
 .note {
   margin: 10px 0 0;
   color: var(--muted);
   font-size: var(--text-s);
-}
-
-.settled,
-.unsent p:not(.note) {
-  margin: 8px 0 0;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
 }
 
 .problem {

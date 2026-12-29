@@ -192,7 +192,7 @@ describe('Liste der Seite „Entscheidungen“', () => {
   it('nennt statt „ausstehend“ den Grund, wenn etwas im Weg steht', async () => {
     const waiting = item('i8', {
       state: 'answered',
-      sent: { kind: 'answer', optionId: 'side', delivery: 'outstanding' },
+      sent: { kind: 'answer', optionId: 'side', delivery: 'stored' },
       pendingDelivery: 'outstanding',
       deliveryHold: 'handed'
     })

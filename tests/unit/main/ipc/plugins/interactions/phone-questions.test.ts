@@ -13,7 +13,7 @@ import { eventIdFrom, interactionIdFrom } from '@src/shared/interactions/ids'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
 import type { RemoteAnswer } from '@src/shared/remote/question'
 import { memoryInteractionStore } from '@tests/fakes/interaction-store'
-import { inTerminal, root, shared } from './computer'
+import { inTerminal, root, shared } from '@tests/unit/main/remote-control/computer'
 
 const content = {
   type: 'choice',

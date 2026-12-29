@@ -169,7 +169,7 @@ Datei: `frage-am-handy-beantworten.e2e.mjs`
 - **Ergebnis:** Das Handy zeigt sie im Chat und beantwortet sie mit dem Recht für Freigaben; die Antwort gilt auch am Rechner.
 - **Grenzen:** Speicher der Fragen auf der Platte, die Erweiterung hinter der Fähigkeit `agent-questions`, Rechte je Gerät, HTTPS.
 
-Was darunter liegt: Rechte, Fassung, erste Antwort und Kennung je Antwort (`tests/unit/main/remote-control/agent-questions.test.ts`), jede Art von Frage (`tests/unit/main/ipc/plugins/interactions/agent-questions.test.ts`), angefangener Text bei einer Antwort von anderswo (`tests/unit/renderer/src/phone/AgentQuestions.test.ts`, `tests/unit/renderer/src/components/interactions/InteractionUnsent.test.ts`).
+Was darunter liegt: Rechte, Fassung, erste Antwort und Kennung je Antwort (`tests/unit/main/ipc/plugins/interactions/phone-questions.test.ts`), jede Art von Frage (`tests/unit/main/ipc/plugins/interactions/agent-questions.test.ts`), angefangener Text bei einer Antwort von anderswo (`tests/unit/renderer/src/phone/AgentQuestions.test.ts`, `tests/unit/renderer/src/components/interactions/InteractionUnsent.test.ts`).
 
 ### Journey: Die Antwort vom Handy gilt, steht im Speicher und am Rechner
 

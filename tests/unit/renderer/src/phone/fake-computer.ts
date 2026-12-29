@@ -4,7 +4,6 @@ import type { RemoteFound, RemoteMentionRef } from '@src/shared/remote/mentions'
 import { vi } from 'vitest'
 import {
   idIn,
-  remoteHeaders,
   remoteItems,
   remotePaths,
   type RemoteAction,
@@ -16,6 +15,7 @@ import {
   type RemoteStarted,
   type RemoteView
 } from '@src/shared/remote'
+import { remoteHeaders } from '@src/shared/remote/headers'
 import type { RemoteAbout, RemoteLinked } from '@src/shared/remote/about'
 import type { RemoteImage } from '@src/shared/remote/images'
 import { placed, placesAfter, placesOf } from '@src/renderer/src/phone/pulls/pull-order'

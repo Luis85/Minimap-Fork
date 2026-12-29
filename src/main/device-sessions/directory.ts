@@ -3,8 +3,7 @@
  * laufen die Teile zusammen; jede Eingabe prüft neu, ob das Projekt der Session noch ein Fenster hat.
  */
 import { resolve } from 'node:path'
-import type { AbsolutePath, SessionId } from '../../shared/brands'
-import type { AnswerHold } from '../../shared/interactions/answer-hold'
+import type { SessionId } from '../../shared/brands'
 import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
 import { continuable } from '../../shared/remote/rows'
 import type { DeviceMessage, DeviceOrder, DeviceWriter } from '../ports/device-orders'
@@ -15,6 +14,7 @@ import type { ContextGate } from '../work-contexts'
 import type { IdeaPublisher } from './idea-publisher'
 import { remoteAbouts } from './about'
 import { remoteAgents } from './agents'
+import { holdsAnswer } from './answer-hold'
 import { linkedChats } from './chat-links'
 import { chatReferences } from './chat-references'
 import { connectedChats } from './connected'
@@ -29,6 +29,7 @@ import { groupAccess } from './groups'
 import { remoteOrder } from './order'
 import { controlsOf, deviceOf } from './order-right'
 import { imageModels } from './image-models'
+import { inputKind } from './input-kind'
 import { goesOn, type GoesOn } from './resting'
 import { fileFinder } from './file-finder'
 import { remoteMentions } from './mentions'
@@ -61,8 +62,7 @@ export type SharedChat = RemoteChat &
   Disposable & {
     /** Das Wecken, solange die Freigabe läuft und dieses Projekt offen ist. */
     wakesOf(root: string): Wakes | undefined
-    /** Ob ein Gerät in diesem Chat jetzt nichts auslösen darf (432). */
-    answerHold(root: AbsolutePath, session: SessionId): Promise<AnswerHold | undefined>
+    answerHold: ReturnType<typeof holdsAnswer>
     known(): Promise<unknown>
   }
 
@@ -99,25 +99,7 @@ export function directory(
   const groups = groupAccess(sources.groups, sessionOf, current)
   const order = remoteOrder(sources.order, sessionOf, current)
   const chatsOf = knownChats(sessions, knownId)
-  function kind(id: string) {
-    const row = targetOf(id)
-    // Gleich nach dem Start der App fragt das Handy nach seinem offenen Chat, bevor jemand die Liste las (154).
-    if (!row || row.open !== remote.isOpen(row.environment.path)) return 'refresh'
-    if (!writable(row)) return
-    if (row.session.kind === 'native') return 'native'
-    const owner = sources.terminals.terminalOwner(row.session.id)
-    if (
-      owner &&
-      !owner.isClosed() &&
-      !sources.terminals.isChanging(row.session.id) &&
-      sources.registry
-        .environmentPages()
-        .some(({ page, environment }) => page.id === owner.id && environment.path === row.environment.path) &&
-      sources.terminals.terminalForInput(row.session.id)
-    )
-      return 'screen'
-    return undefined
-  }
+  const kind = inputKind({ sources, remote, targetOf, writable })
   const terminal = terminalService(sources, targetOf)
   /** Nur dann darf vom Handy etwas ankommen: Die Freigabe läuft, und das Projekt der Session hat ein Fenster. */
   function writable({ open, environment }: RemoteTarget) {
@@ -423,13 +405,7 @@ export function directory(
     ...chats,
     wakesOf: (root) => (current() && remote.isOpen(root) ? wakes : undefined),
     known: list,
-    async answerHold(root, id) {
-      const session = sessions.overview.list(root).sessions.find((one) => one.id === id)
-      if (!session || !current()) return 'paused'
-      const target: RemoteTarget = { environment: { path: root, name: '' }, open: true, session }
-      if (!(await remote.allowedLocation(target))) return 'right'
-      return (await pullSessions.isHeld(target)) ? 'handed' : undefined
-    },
+    answerHold: holdsAnswer({ sessions, remote, isHeld: pullSessions.isHeld, current }),
     dispose() {
       projectsChanged.dispose()
       waiting.dispose()

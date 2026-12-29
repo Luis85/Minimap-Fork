@@ -20,8 +20,8 @@ import { memoryInteractionStore } from '@tests/fakes/interaction-store'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { deviceStock } from '@tests/support/device-stock'
-import { directDevice } from '../adapters/remote-control/paired-device'
-import { root, shareable, startable } from './computer'
+import { directDevice } from '@tests/unit/main/adapters/remote-control/paired-device'
+import { root, shareable, startable } from '@tests/unit/main/remote-control/computer'
 
 const content = {
   type: 'choice',
@@ -88,7 +88,10 @@ async function app(place: Disk = disk(), { name = 'fake', isShared = false } = {
   }
   const pass = (ms: number) => {
     time += ms
-    for (const one of later.splice(0)) one.at <= time ? one.go() : later.push(one)
+    for (const one of later.splice(0)) {
+      if (one.at <= time) one.go()
+      else later.push(one)
+    }
   }
   await place.stock.devices.start()
   if (isShared) await parts.shares.change({ enabled: true })

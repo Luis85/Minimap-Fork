@@ -7,7 +7,13 @@ import { questionKey, useAgentQuestions } from '../../composables/use-agent-ques
 import { usePhone } from '../../composables/use-phone'
 import AgentQuestion from './AgentQuestion.vue'
 
-const props = defineProps<{ session: string; view: RemoteView | undefined; locked: boolean }>()
+const props = defineProps<{
+  session: string
+  view: RemoteView | undefined
+  locked: boolean
+  /** Der Chat zeigt den Stand des Rechners; vorher antwortet niemand. */
+  fresh: boolean
+}>()
 const emit = defineEmits<{ answered: [] }>()
 const { drafts, draftOf } = usePhone().sessions
 const { shown, renew, close } = useAgentQuestions(
@@ -31,7 +37,7 @@ function answered(question: RemoteQuestion): void {
     :session="session"
     :question="question"
     :permitted="!!view?.control"
-    :locked="locked"
+    :locked="locked || !fresh"
     :own="draftOf(questionKey(question.id))"
     @update:own="write(question.id, $event)"
     @renew="answered"

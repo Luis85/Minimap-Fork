@@ -134,9 +134,8 @@ async function act(action: 'send' | 'decline' | 'confirm', event: Event): Promis
   // `currentTarget` gilt nur, solange das Ereignis läuft.
   // Über das Kürzel ist der Abschnitt das Ziel; dann bleibt der Fokus auf dem Knopf, der ihn hatte.
   const target = event.currentTarget instanceof HTMLButtonElement ? event.currentTarget : document.activeElement
-  const button = target instanceof HTMLButtonElement ? target : undefined
   await (action === 'confirm' ? store.confirm(props.item) : store.act(props.item, action))
-  await settleFocus(button)
+  await settleFocus(target instanceof HTMLButtonElement ? target : undefined)
 }
 
 async function startOwn(): Promise<void> {
