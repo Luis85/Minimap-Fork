@@ -13,7 +13,7 @@ branch: "docs/idee-lokale-checks"
 base: "main"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-29T11:58:52.888Z"
-updated_at: "2026-12-29T12:09:55.250Z"
+updated_at: "2026-12-29T12:18:15.201Z"
 github:
   number: 414
   url: "https://github.com/MichaelKayos/Minimap/pull/414"
@@ -27,7 +27,7 @@ github:
     - "claimed"
     - "stage:in-review"
   milestone: null
-  head_sha: "a9308dcb98f00b402664f1704d860fec67f2375e"
+  head_sha: "d1edf31e8dc1a4111ac522477d241d5ef8a864b8"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -43,18 +43,18 @@ github:
     pending: 0
     skipped: 0
     failing_names: []
-  additions: 460
+  additions: 601
   deletions: 0
-  changed_files: 11
-  commits: 4
+  changed_files: 14
+  commits: 6
   comments: 0
   closing_issues: []
   created_at: "2026-12-29T11:58:57Z"
-  updated_at: "2026-12-29T12:09:54Z"
+  updated_at: "2026-12-29T12:18:14Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-29T12:09:55.250Z"
+  synced_at: "2026-12-29T12:18:15.201Z"
 ---
 
 # Lokale Checks: Plan und Tickets
@@ -63,7 +63,7 @@ github:
 
 ## Worum es geht
 
-**Was:** Plan und neun Tickets für lokale Checks. Ein Check ist eine YAML-Datei in `.minimap/checks/`, die auf ein Skript oder auf weitere Checks zeigt. Die Workflow Runtime führt ihn bei Ereignissen eines Pull Requests auf dem eigenen Rechner aus und misst seine Laufzeit. Dieser Stand enthält nur den Plan, noch keinen Code.
+**Was:** Plan und zwölf Tickets für lokale Checks. Ein Check ist eine YAML-Datei in `.minimap/checks/`, die auf ein Skript oder auf weitere Checks zeigt. Die Workflow Runtime führt ihn bei Ereignissen eines Pull Requests auf dem eigenen Rechner aus und misst seine Laufzeit. Agenten können Checks und Workflows über die Agenten-API bedienen; Checks werden eine Kern-Erweiterung nach der Zielarchitektur. Dieser Stand enthält nur den Plan, noch keinen Code.
 
 **Nutzen:** Ein Projekt kann seine Pull Requests prüfen, ohne auf eine CI zu warten oder eine zu haben.
 
@@ -71,12 +71,12 @@ github:
 
 ## Tickets
 
-- `.scratch/checks/issues/` 01 bis 03 · bereit
-- `.scratch/checks/issues/` 04 bis 09 · warten auf Triage und die offenen Vorschläge V1 bis V7 in `.scratch/checks/spec.md`
+- `.scratch/checks/issues/` 01, 02, 03, 10 und 12 · bereit
+- `.scratch/checks/issues/` 04 bis 09 und 11 · warten auf Triage und die offenen Vorschläge V1 bis V8 in `.scratch/checks/spec.md`
 
 ## Von Hand prüfen
 
-Die Vorschläge V1 bis V7 entscheiden.
+Die Vorschläge V1 bis V8 entscheiden.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
