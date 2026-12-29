@@ -8,11 +8,22 @@ import {
   type AnyOperationHandler,
   type OperationHandlers
 } from '@src/main/agent-api'
+import { workflowsAskAssistant } from '@src/shared/agent-api/operations/ask-the-workflow-assistant'
 import type { AccessVerdict } from '@src/shared/agent-api/access'
 import { absolutePath } from '@src/shared/brands'
 import { counterStream } from '@tests/fakes/agent-stream'
 import { recordingEvents } from '@tests/fakes/event-sink'
-import { codex, echo, EXAMPLE_OPERATIONS, follow, owner, ownAgent, peek, U } from '@tests/support/agent-api-example'
+import {
+  clientId,
+  codex,
+  echo,
+  EXAMPLE_OPERATIONS,
+  follow,
+  owner,
+  ownAgent,
+  peek,
+  U
+} from '@tests/support/agent-api-example'
 
 type Example = typeof EXAMPLE_OPERATIONS
 
@@ -328,4 +339,30 @@ it('verwirft eine Leseantwort ohne stille Nachprüfung und fragt nicht erneut an
     reason: 'operation-failed'
   })
   expect(check).toHaveBeenCalledOnce()
+})
+
+it('gibt den Vorschlag des Workflow-Assistenten nach Entzug von control nicht aus', async () => {
+  const access = createAccessRegister({
+    now: () => 1_000,
+    timer: () => ({ dispose: () => {} }),
+    events: recordingEvents(),
+    platform: 'posix',
+    preGranted: () => ({})
+  })
+  const holder = { kind: 'client', clientId } as const
+  access.grant(holder, U, 'control')
+  const operations = [workflowsAskAssistant] as const
+  const run = vi.fn<OperationHandlers<typeof operations>['workflows.ask-assistant']['run']>(async () => {
+    access.revoke(holder, U)
+    return { ok: true, value: { notes: ['Aus der Umgebung'] } }
+  })
+  const handlers = { 'workflows.ask-assistant': { scope: callerScope, run } }
+  const gate = createAgentApiGate({ operations, handlers, access })
+  const answer = await gate.answer({
+    caller: codex,
+    operation: workflowsAskAssistant.id,
+    input: workflowsAskAssistant.example
+  })
+  expect(run).toHaveBeenCalledOnce()
+  expect(answer).toEqual({ reason: 'access-revoked' })
 })

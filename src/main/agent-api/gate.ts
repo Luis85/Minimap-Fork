@@ -48,7 +48,7 @@
  * `operation-failed`.
  */
 import * as v from 'valibot'
-import { checkedReply, explained, type Refused } from './checked-reply'
+import { checkedReply, explained, needsReadCheck, type Refused } from './checked-reply'
 import { hasHolder, type Caller, type HeldCaller, type Owner } from '../../shared/agent-api/caller'
 import {
   findOperation,
@@ -310,7 +310,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     if ('reason' in target) return target
     const { handler, scope } = target
     if (!('run' in handler)) return failed
-    if (operation.effect === 'read' && hasHolder(request.caller)) passage.readScope = { ...scope }
+    if (needsReadCheck(operation) && hasHolder(request.caller)) passage.readScope = { ...scope }
     const reason = passage.device?.recheck()
     if (reason) return { reason }
     const done = new AbortController()
@@ -395,7 +395,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const answer = await go(operation, request, passage)
     if (passage.ended?.aborted) return revoked
     // Bei einem Strom prüft openStream selbst und meldet die Quelle bei Ablehnung gleich ab.
-    if (operation.effect === 'read' && isCall(operation) && passage.device) {
+    if (needsReadCheck(operation) && isCall(operation) && passage.device) {
       if (!(await passage.device.allowed())) return foreign
       const lost = passage.device.recheck()
       if (lost) return { reason: lost }
