@@ -35,6 +35,12 @@ nordlicht(({ startPage }) => {
 
   test.describe('Nichts verlieren › Feedback beim Bearbeiten schützen', () => {
     let viewportOverridden = false
+    let finishHeldFeedback
+
+    // Ein eigener Abbau läuft auch nach einem Testfehler oder nach Ablauf der Testzeit.
+    test.afterEach(async () => {
+      await finishHeldFeedback?.()
+    })
 
     // Vor der äußeren Startseiten-Bereinigung zurücksetzen, auch wenn ein Schritt abbricht.
     test.afterEach(async () => {
@@ -141,9 +147,9 @@ nordlicht(({ startPage }) => {
     })
 
     // 1. Im kleinen Fenster eine lange Rückmeldung schreiben → im Profil gespeichert.
-    // 2. Vorschau öffnen → Warnung, Konto und der ganze Veröffentlichungsknopf sind ohne Scrollen zu sehen.
+    // 2. Vorschau öffnen → Warnung, Konto und Veröffentlichung sind sichtbar, die Knöpfe liegen seitlich versetzt.
     // 3. Einmal veröffentlichen → der Ersatz legt genau ein Issue an und hält die gültige Antwort zurück.
-    // 4. Den sichtbaren Sendestatus prüfen und Esc drücken → Dialog geschlossen, noch kein bestätigter Link.
+    // 4. Den vollständigen Schließhinweis sehen und Esc drücken → Dialog geschlossen, noch kein bestätigter Link.
     // 5. Nach Freigabe der Antwort die Rückmeldung erneut öffnen → Link im Profil und im Dialog, weiterhin ein POST.
     test('Im kleinen Fenster bleibt der Issue-Link nach Esc während des Versands erhalten', async () => {
       const details = 'Im kleinen Fenster soll die lange Rückmeldung veröffentlicht werden können.\n'
@@ -154,7 +160,12 @@ nordlicht(({ startPage }) => {
       const issue = () => byRole('link', 'Issue #42', dialog())
       const savedStatus = async () =>
         (await readProfile()).drafts.find(({ fields }) => fields.title === pendingTitle)?.status
-      await configureFeedback('held')
+      const finishPublishing = async () => {
+        await releaseFeedbackResponse()
+        await expect.poll(savedStatus).toMatchObject({ kind: 'published', issue: { number: 42, url: issueUrl } })
+        finishHeldFeedback = undefined
+      }
+      await configureFeedback('online')
 
       await test.step('Im kleinen Fenster Feedback öffnen und eine lange Rückmeldung schreiben', async () => {
         viewportOverridden = true
@@ -170,6 +181,9 @@ nordlicht(({ startPage }) => {
       await test.step('Die Vorschau öffnen und Warnung, Konto und Veröffentlichungsknopf ohne Scrollen sehen', async () => {
         await expect(publish()).toBeHidden()
         expect(await feedbackCalls()).toEqual([])
+        await expect(feedbackPreviewButton()).toBeInViewport({ ratio: 1 })
+        const previewBox = await feedbackPreviewButton().boundingBox()
+        if (!previewBox) throw new Error('Vorschau fehlt vor dem Klick.')
         await feedbackPreviewButton().click()
         await expect(text('Alle können dieses Issue auf GitHub lesen.')).toBeInViewport({ ratio: 1 })
         await expect(dialog()).toContainText(repository)
@@ -177,6 +191,9 @@ nordlicht(({ startPage }) => {
         await expect(text('@Ada')).toBeInViewport({ ratio: 1 })
         await expect(publish()).toBeEnabled()
         await expect(publish()).toBeInViewport({ ratio: 1 })
+        const publishBox = await publish().boundingBox()
+        if (!publishBox) throw new Error('Veröffentlichung fehlt nach der Kontoantwort.')
+        expect(publishBox.x + publishBox.width).toBeLessThanOrEqual(previewBox.x)
         const heading = byRole('heading', pendingTitle, dialog())
         await expect(heading).toBeVisible()
         expect(await heading.textContent()).toBe(pendingTitle)
@@ -184,42 +201,36 @@ nordlicht(({ startPage }) => {
         await expect(publicBody).toBeVisible()
         expect(await publicBody.textContent()).toBe(body)
       })
-      let stepsPassed = false
-      try {
-        await test.step('Einmal veröffentlichen, während der Ersatz die gültige Antwort zurückhält', async () => {
-          await expectFakeAccount()
-          await publish().click()
-          await expect.poll(heldFeedbackIssueCreated).toBe(true)
-          expect(await issuePosts()).toEqual([
-            {
-              args: ['api', '--hostname', 'github.com', '-X', 'POST', `repos/${repository}/issues`, '--input', '-'],
-              input: { title: pendingTitle, body }
-            }
-          ])
-          await expect(issue()).toBeHidden()
-        })
-        await test.step('Den sendenden Dialog mit Esc vor der Antwort schließen', async () => {
-          await expect(dialog()).toBeVisible()
-          await expect(
-            dialog()
-              .getByRole('status')
-              .filter({ hasText: /^Sendet an GitHub …/ })
-          ).toBeVisible()
-          await keys(Key.Escape)
-          await expect(dialog()).toBeHidden()
-          expect(await savedStatus()).toMatchObject({ kind: 'unclear' })
-        })
-        stepsPassed = true
-      } finally {
-        // Vor dem Abräumen auf das Speichern warten. Bei einem Fehler im Schritt hat dieser Vorrang.
-        await releaseFeedbackResponse()
-          .then(() =>
-            expect.poll(savedStatus).toMatchObject({ kind: 'published', issue: { number: 42, url: issueUrl } })
+      await test.step('Einmal veröffentlichen, während der Ersatz die gültige Antwort zurückhält', async () => {
+        await expectFakeAccount()
+        await configureFeedback('held')
+        finishHeldFeedback = finishPublishing
+        await publish().click()
+        await expect.poll(heldFeedbackIssueCreated).toBe(true)
+        expect(await issuePosts()).toEqual([
+          {
+            args: ['api', '--hostname', 'github.com', '-X', 'POST', `repos/${repository}/issues`, '--input', '-'],
+            input: { title: pendingTitle, body }
+          }
+        ])
+        await expect(issue()).toBeHidden()
+      })
+      await test.step('Den sendenden Dialog mit Esc vor der Antwort schließen', async () => {
+        const closingNotice = dialog()
+          .getByRole('status')
+          .and(
+            text(
+              'Sendet an GitHub … Beim Schließen des Fensters oder Beenden von Minimap kann die Bestätigung ausbleiben.'
+            )
           )
-          .catch((error) => {
-            if (stepsPassed) throw error
-          })
-      }
+        await expect(dialog()).toBeVisible()
+        await expect(closingNotice).toBeVisible()
+        await expect(closingNotice).toBeInViewport({ ratio: 1 })
+        await keys(Key.Escape)
+        await expect(dialog()).toBeHidden()
+        expect(await savedStatus()).toMatchObject({ kind: 'unclear' })
+      })
+      await finishPublishing()
       await test.step('Die Rückmeldung erneut öffnen und den im Profil gesicherten Link sehen', async () => {
         await openFromMenu()
         await openDraft(pendingTitle)

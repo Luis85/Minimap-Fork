@@ -72,4 +72,17 @@ p {
     grid-template-rows: minmax(0, min(136px, 45%)) minmax(0, 1fr);
   }
 }
+
+@media (max-height: 380px) {
+  /* Bei wenig Höhe scrollt der Dialog, damit Vorschau und Aktionen Platz behalten. */
+  .workspace {
+    display: block;
+    flex: none;
+    height: auto;
+  }
+
+  .content {
+    overflow: visible;
+  }
+}
 </style>
