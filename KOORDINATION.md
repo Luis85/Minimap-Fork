@@ -12,8 +12,8 @@ Ablauf (Nutzer beim Product Manager und beim Delivery Manager, 28.12.): Ist alle
 
 | Phase | Tickets | Wer | Fertig, wenn |
 | --- | --- | --- | --- |
-| 1 Nichts geht verloren | dateien/99, native-agent-sessions/120, 121, dateien/101, native-agent-sessions/122; sessions/102, falls nicht schon mit #369 geliefert | Codex 2 | jeder Fall mit Test belegt |
-| 2 Updates und Release-Ablauf | updates/02 bis 06, release-workflow/04 | Codex 1 | Update gegen lokalen Feed läuft unter Windows und Linux |
+| 1 Nichts geht verloren | dateien/99, native-agent-sessions/120, 121, dateien/101, native-agent-sessions/122; sessions/102, falls nicht schon mit #369 geliefert | Codex 2 | **erledigt:** in `main` seit 29.12. (#415, `6c910c4fc4`) |
+| 2 Updates und Release-Ablauf | updates/02 bis 06, release-workflow/04 | Codex 1 | erreicht, Paketproben grün; kleine Reste laufen. Echter GitHub-Feed (updates/07) später (Nutzer) |
 | 3 Feedback | release/08 | Codex 2, nach Phase 1 | Weg bis zum Link mit nachgebildetem `gh` belegt |
 | 4 Abnahme | release/09, 10, 11 | Delivery Manager mit dem Nutzer, nach 1 bis 3 | der Nutzer hat etwa eine Stunde mit dem Paket gearbeitet |
 
@@ -56,9 +56,9 @@ Vom Nutzer am 28.12. bestätigt (über den Product Manager). Das Ziel oben geht 
 
 | Linie | Branch im Fork | Commit |
 | --- | --- | --- |
-| **`main` im Hauptprojekt** | `main` | `90a470280c`: #369 und #357 sind am 28.12. gemergt. Offen ist nur noch #372 (`d08f61f934`): CI, #405, Abnahme durch den Nutzer am Handy |
+| **`main` im Hauptprojekt** | `main` | `6c910c4fc4` (29.12.): #369, #357 und Phase 1 (#415) sind drin. Offen sind #372 und #416 (Coding-Guidelines) |
 | Ansichten des App-Rahmens, nach dem Release | `arbeit/leitung-rahmen` | `802d53230a` (oberflaechen-architektur/21, 22, 26) |
-| Gemeinsamer Stand im Fork, Grundlage für neue Arbeit | `pr-369/stand-m3` | `cf2e2248b8` (29.12., 03:20 UTC): `main` 90a470280c, Phase 1 (Datenverluste) und Phase 2 (Updates bis `1547c7cfc4`); volle CI unter Windows und Linux grün, macOS nicht geprüft |
+| Gemeinsamer Stand im Fork, Grundlage für neue Arbeit | `arbeit/leitung-stand-release` | Phase 1, Updates, Feedback Teil 1 und main `cb7917d1d4`; den Commit nennt der Delivery Manager im Kanal. Zuletzt voll geprüft: `6826c0bcd6` (Linux grün, Windows bis auf testarchitektur/113, inzwischen behoben) |
 
 ## Vergebene Dateien
 
