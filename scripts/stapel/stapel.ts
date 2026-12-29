@@ -76,41 +76,30 @@ export function ciAus(pruefungen: readonly Pruefung[] | undefined): Ci {
 
 const zurueck = ({ hinterBasis = 0, konflikte = [] }: Gelesen): boolean => hinterBasis > 0 || konflikte.length > 0
 
-function schritteFuer({
-  pr,
-  basisNummer,
-  ci,
-  hinterBasis = 0,
-  konflikte = [],
-  lieferung,
-  wartetAuf
-}: Glied): Schritt[] {
-  const basis = basisNummer === undefined ? `\`${pr.basis}\`` : `#${basisNummer}`
-  const schritte: (Schritt | false)[] = [
-    lieferung?.stand === 'neu' && {
-      amZug: 'Integration',
-      text: `#${pr.nummer}: Lieferung \`${kurz(lieferung.commit)}\` prüfen`
-    },
-    lieferung?.stand === 'auseinander' && {
-      amZug: 'Lieferant',
-      text: `#${pr.nummer}: Lieferung \`${kurz(lieferung.commit)}\` enthält \`${kurz(pr.kopf)}\` nicht, zuerst diesen Stand holen`
-    },
-    ci === 'rot' && { amZug: 'Umsetzung', text: `#${pr.nummer}: CI ist rot` },
-    // Wer auf einem wackeligen Unterbau auffrischt, tut es zweimal.
-    wartetAuf === undefined &&
-      konflikte.length > 0 && {
-        amZug: 'Umsetzung',
-        text: `#${pr.nummer}: Konflikt mit ${basis} in ${einige(konflikte)}`
-      },
-    wartetAuf === undefined &&
-      konflikte.length === 0 &&
-      hinterBasis > 0 && {
-        amZug: 'Integration',
-        text: `#${pr.nummer}: ${hinterBasis} Commits hinter ${basis}, ohne Konflikt`
-      }
-  ]
-  return schritte.filter((schritt) => schritt !== false)
+function lieferSchritte({ pr, lieferung }: Glied): Schritt[] {
+  if (!lieferung || lieferung.stand === 'gleich') return []
+  const kopf = `#${pr.nummer}: Lieferung \`${kurz(lieferung.commit)}\``
+  return lieferung.stand === 'neu'
+    ? [{ amZug: 'Integration', text: `${kopf} prüfen` }]
+    : [{ amZug: 'Lieferant', text: `${kopf} enthält \`${kurz(pr.kopf)}\` nicht, zuerst diesen Stand holen` }]
 }
+
+function basisSchritte({ pr, basisNummer, hinterBasis = 0, konflikte = [], wartetAuf }: Glied): Schritt[] {
+  // Wer auf einem wackeligen Unterbau auffrischt, tut es zweimal.
+  if (wartetAuf !== undefined) return []
+  const basis = basisNummer === undefined ? `\`${pr.basis}\`` : `#${basisNummer}`
+  if (konflikte.length > 0)
+    return [{ amZug: 'Umsetzung', text: `#${pr.nummer}: Konflikt mit ${basis} in ${einige(konflikte)}` }]
+  return hinterBasis > 0
+    ? [{ amZug: 'Integration', text: `#${pr.nummer}: ${hinterBasis} Commits hinter ${basis}, ohne Konflikt` }]
+    : []
+}
+
+const schritteFuer = (glied: Glied): Schritt[] => [
+  ...lieferSchritte(glied),
+  ...(glied.ci === 'rot' ? [{ amZug: 'Umsetzung' as const, text: `#${glied.pr.nummer}: CI ist rot` }] : []),
+  ...basisSchritte(glied)
+]
 
 /** Ein Glied mit mehr von der Wurzel als sein Unterbau: Die Konflikte sind dort gelöst und kämen darunter noch einmal. */
 function schonGeloest(glieder: readonly Glied[], wurzel: LieferPr): string[] {
