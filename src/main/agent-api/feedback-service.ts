@@ -96,8 +96,9 @@ export function createFeedbackService({ store, github, text }: Parts) {
   }
 
   function forget(window: ConnectionId): void {
-    inputs.forget(window)
+    // Ein Abbruch kann den Adapter noch im selben Aufruf benachrichtigen.
     forgetOffers(window)
+    inputs.forget(window)
   }
 
   function forgetOffers(window: ConnectionId) {
