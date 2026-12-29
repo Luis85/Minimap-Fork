@@ -30,7 +30,7 @@ export function deviceAccess(
     ...{ promptText: catalogueTexts('de'), files: {}, publisher: {}, links: {}, waiting, arrivals },
     ...{ readsImages: async () => undefined, wakes: { viewOf: () => ({}) } },
     mentions: { resolve: async () => ({ value: { items: [], named: [] } }) },
-    ...{ goesOn: () => false, held: async () => false, pathsAllowed: async () => true, served: false, isCredential }
+    ...{ goesOn: () => false, held: async () => false, pathsAllowed: async () => true, isCredential }
   }
   function open(current: () => boolean, order?: DeviceOrder) {
     const { send, ...access } = nativeAccess(registry, item, current, { ...parts, order } as never)
