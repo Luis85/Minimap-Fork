@@ -199,8 +199,17 @@ export function createWindows(
       if (lastUsed === window) lastUsed = undefined
     })
     // Nach einem Absturz, beim Hängen und wenn das Laden scheitert nicht leer stehen bleiben (A15, security/07).
+    const { page } = window
     watchPageHealth(
-      window.page,
+      {
+        on: page.on.bind(page),
+        isClosed: () => page.isClosed(),
+        // Erst der tatsächliche Auftrag zählt. Eine überholte Rückfrage lässt die Seite nutzbar.
+        reload() {
+          scopeOf(page).beginLeaving()
+          page.reload()
+        }
+      },
       (trouble) => {
         // Eine Rückfrage zu einem verborgenen Fenster soll man sehen.
         if (!window.isVisible()) window.bringToFront()
@@ -234,9 +243,7 @@ export function createWindows(
       defaultId: 0,
       cancelId: 1
     })
-    if (answer !== 0) return otherAnswer
-    if (!page.isClosed()) scopeOf(page).beginLeaving()
-    return 'reload'
+    return answer === 0 ? 'reload' : otherAnswer
   }
 
   /** Nach einem zweiten Start und aus dem Tray: das zuletzt genutzte Fenster nach vorn, sonst die Startseite. */
