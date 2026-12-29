@@ -12,7 +12,7 @@ Open [Minimap releases](https://github.com/MichaelKayos/Minimap/releases). For v
 
 | System | Package | Verify and run |
 | --- | --- | --- |
-| Windows x64 | `Minimap-Setup-…-x64.exe` | In PowerShell, run `Get-FileHash .\Minimap-Setup-*-x64.exe -Algorithm SHA256`. Compare the hash for your file with its line in `SHA256SUMS.txt`. Run the installer for your user account, then open Minimap from the Start menu. |
+| Windows x64 | `Minimap-Setup-…-x64.exe` | Open PowerShell in your download folder and run `Get-FileHash .\Minimap-Setup-*-x64.exe -Algorithm SHA256`. Compare the hash for your file with its line in `SHA256SUMS.txt`. Run the installer for your user account, then open Minimap from the Start menu. |
 | Linux x64 | `Minimap-…-x86_64.AppImage` | In the download folder, run `sha256sum --check --ignore-missing SHA256SUMS.txt`. Look for `OK` next to your file. Make it executable with `chmod +x FILENAME` and run `./FILENAME`. Replace FILENAME with the full filename. |
 | macOS | No package for 0.1.0 | This version has no macOS download. |
 

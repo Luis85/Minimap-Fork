@@ -12,7 +12,7 @@ Deutsch · [English](README.md)
 
 | System | Paket | Prüfen und starten |
 | --- | --- | --- |
-| Windows x64 | `Minimap-Setup-…-x64.exe` | Führe in PowerShell `Get-FileHash .\Minimap-Setup-*-x64.exe -Algorithm SHA256` aus. Vergleiche den Wert für deine Datei mit der passenden Zeile in `SHA256SUMS.txt`. Der Installer richtet Minimap für dein Benutzerkonto ein. Öffne Minimap im Startmenü. |
+| Windows x64 | `Minimap-Setup-…-x64.exe` | Führe im Download-Ordner in PowerShell `Get-FileHash .\Minimap-Setup-*-x64.exe -Algorithm SHA256` aus. Vergleiche den Wert für deine Datei mit der passenden Zeile in `SHA256SUMS.txt`. Starte den Installer für dein Benutzerkonto. Öffne Minimap danach im Startmenü. |
 | Linux x64 | `Minimap-…-x86_64.AppImage` | Führe im Download-Ordner `sha256sum --check --ignore-missing SHA256SUMS.txt` aus. Neben deiner Datei muss `OK` stehen. Mache die Datei mit `chmod +x DATEINAME` ausführbar und starte sie mit `./DATEINAME`. Ersetze DATEINAME durch den vollständigen Dateinamen. |
 | macOS | Kein Paket für 0.1.0 | Für diese Version gibt es keinen macOS-Download. |
 
