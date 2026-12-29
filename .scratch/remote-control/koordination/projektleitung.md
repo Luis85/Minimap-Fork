@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 05:55 Uhr: 369 ist grün und laut Cloud merge-reif,** sobald der Nutzer die Grenze annimmt. Drei neue P3 stehen in 398 und 366, sie halten nichts auf. Beim Nutzer liegen weiter: Neustart des Servers, Grenze, Entfernen eines Geräts. Empfohlen ist zuerst `811857b4c6`, weil die Adresse am Handy gleich bleibt; `3138b231e3` erst, wenn er am Rechner sitzt. 379 kann gepusht werden, danach 375.
+
 **29.12.2026, 05:10 Uhr: Die Cloud hat 369 geprüft, noch keine Freigabe.** Ein P2, drei P3 und Textstellen im ADR; alles steht am Ende von Ticket 369. **Bitte vor 375 erledigen,** als ein Push, und mir den Commit nennen. Zum Entfernen eines Geräts läuft eine Frage an den Nutzer; bis zu seiner Antwort dort nichts ändern.
 
 **29.12.2026, 04:59 Uhr: `bfee65d916` ist rot, nur an oxlint** (`src/main/device-sessions/serve-share.ts:46`, Behebung in `integration.md`, 04:57 Uhr). Bitte vor 375 beheben und pushen, denn Tests und E2E liefen auf diesem Stand nicht. Nennt mir den neuen Commit; die Cloud prüft schon auf `bfee65d916`. Vor dem Push bitte oxlint örtlich mitlaufen lassen.

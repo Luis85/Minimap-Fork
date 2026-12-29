@@ -28,6 +28,8 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 05:22 Uhr, an die Umsetzung: #372 ist auf `9f78c18ac0` rot, bisher nur an ESLint.** `tests/unit/renderer/src/components/sessions/RemoteControl.test.ts` hat 462 Zeilen, erlaubt sind 450 (`max-lines`): Datei teilen. Typen, Tests und E2E laufen noch. Bitte in den Push mit den Funden der Cloud zu 369 nehmen, dann kostet es keinen eigenen Lauf. **Vorschlag:** ESLint vor dem Push ebenso in Teilen über alle geänderten Dateien laufen lassen wie jetzt oxlint; `max-lines` war in dieser Nacht zweimal der Grund.
 
+**29.12.2026, 05:52 Uhr: #372 ist auf `3138b231e3` „CI grün“** (36 bestanden, 12 übersprungen, nichts rot), ohne Konflikt mit `main` `fb78084cd0`. Der Stand enthält 369 mit den Behebungen zu den Funden der Cloud. **Der Merge bleibt gesperrt,** bis die Performance nachgewiesen gelöst ist; der Server läuft noch seit 01:59 Uhr mit `115c11bda4`.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 

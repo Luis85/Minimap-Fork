@@ -838,3 +838,10 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **ESLint:** Die zu lange Testdatei ist geteilt. Ursache war mein Skript: Es nannte Funde, meldete dem Ablauf aber trotzdem Erfolg. Jetzt prüft es alle geänderten Dateien in Teilen und wird bei jedem Fund rot.
 - **E2E auf `9f78c18ac0`:** Teil 3 hatte alle 109 Fälle bestanden und wurde nur abgebrochen. In Teil 1 scheiterte allein der bekannte Wackler mit den zwanzig Kacheln (längste Pause 1451 ms, einzeln wiederholt 209 ms, Grenze 500 ms). Ob es wieder nur die Last des Läufers war, zeigt der nächste Lauf; scheitert er erneut, suche ich die Ursache.
 - **379** ist fertig und kommt als eigener Push danach.
+
+## 369 ist grün, 374 und 379 gehen auf den PR (29.12.2026, 05:55 Uhr)
+
+- **`3138b231e3`: `CI grün`,** auch E2E, macOS und Windows. Die zwanzig Kacheln bestanden diesmal; es war die Last des Läufers. Die zwei Bedingungen der Cloud zu 369: Die CI ist erfüllt, die Antwort des Nutzers zur Grenze aus dem P2 fehlt noch.
+- **374 und 379 kommen mit diesem Push.** 379: „Getrennt“ steht klein in der Titelleiste, nichts verschiebt sich, gemessen bei 390 und 320 px. 374: Schon Gelesenes steht beim Wiederkommen sofort da; die Gestaltung wartet auf den Nutzer. Belege stehen in den Tickets.
+- **Drei neue P3 der Cloud zu 369:** Zwei gehören in 398, einer in 366 (`serve` ohne `--remote` nimmt Antworten auch über eine Pipe an). Der Satz „gibt nichts frei“ in 369 ist richtigzustellen. Das trage ich mit dem nächsten Push ein.
+- **375:** Der Kern ist nach den Bedingungen neu gebaut, nur örtlich. Der Test mit zufälligen Änderungen und Abbruch an jeder Stelle läuft; er hat vier echte Fehler gefunden, drei sind behoben, am vierten arbeite ich. Einer davon steckt schon im gepushten 371: Beim Zusammenfassen fertiger Antworten bleiben alte Messzeiten stehen. Verloren geht dabei nichts; die Behebung kommt mit 375.
