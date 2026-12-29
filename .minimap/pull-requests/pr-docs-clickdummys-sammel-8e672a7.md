@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-docs-clickdummys-sammel-8e672a7"
 title: "Drei Clickdummys zu Remote Control nach main bringen"
 stage: "in-review"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-29T10:22:28.410Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "docs/clickdummys-sammel"
 base: "main"
 worktree: ".claude/worktrees/feature-integration-manager"
 created_at: "2026-12-29T10:22:28.410Z"
-updated_at: "2026-12-29T10:22:28.410Z"
-github: null
+updated_at: "2026-12-29T10:27:52.726Z"
+github:
+  number: 413
+  url: "https://github.com/MichaelKayos/Minimap/pull/413"
+  node_id: "PR_kwDOWAAyNc8AAAABbKlsOg"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-review"
+  milestone: null
+  head_sha: "ab038506bcfa07c4b180f18db4ec6b01dabb430e"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 6563
+  deletions: 0
+  changed_files: 67
+  commits: 6
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-29T10:27:49Z"
+  updated_at: "2026-12-29T10:27:52Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-29T10:27:52.726Z"
 ---
 
 # Drei Clickdummys zu Remote Control nach main bringen
 
-`pr-docs-clickdummys-sammel-8e672a7` · noch nicht auf GitHub · Stufe: in-review
+`pr-docs-clickdummys-sammel-8e672a7` · [#413](https://github.com/MichaelKayos/Minimap/pull/413) · Stufe: in-review
 
 ## Worum es geht
 
