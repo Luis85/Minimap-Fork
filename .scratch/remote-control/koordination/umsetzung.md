@@ -4,7 +4,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Stand:** 29.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 29.12., 02:23 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
-**Letzter kleiner Push vor dem Umzug (29.12.2026):** P3 1 und 4 zu 375 in `94ebc4e477`, Basis `de0e95974f`, ohne 381. Die Probe an einer frischen Kopie stimmt: 27 Chats, 1304 Runden, 35.802 Einträge, alle unverändert, auch auf dem Rückweg; Zahlen im Ticket. Nächster Schritt für den Umzug ist sein eigenes Ja zum Neustart, wenn dieser Push grün und durchgesehen ist.
+**Letzter kleiner Push vor dem Umzug (29.12.2026):** P3 1 und 4 zu 375 gepusht als `dd7ac0669f`, Basis `de0e95974f`, ohne 381. Die Probe an einer frischen Kopie stimmt: 27 Chats, 1304 Runden, 35.802 Einträge, alle unverändert, auch auf dem Rückweg; Zahlen im Ticket. Nächster Schritt für den Umzug ist sein eigenes Ja zum Neustart, wenn dieser Push grün und durchgesehen ist.
 
 **350 ist gebaut, noch nicht gepusht, und blieb ein kleiner Umbau** (`sessions.ts`, Zustellung, ein Merkzettel je Verlauf). An einer eigenen Instanz mit vier schreibenden Chats fallen die Lesungen von 386.000 auf 3.700 in 40 s. **Die Rechenzeit sinkt dort aber kaum** (6,6 auf 6,0 s), die Zahl der Durchgänge auch nicht (484 auf 416). Ob es am Rechner des Nutzers reicht, zeigt erst die Messung nach dem Einspielen; die Aufzeichnung nennt dann auch die Funktionen, die rechnen. Kommt mit 381.
 
