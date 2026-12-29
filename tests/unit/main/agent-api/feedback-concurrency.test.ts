@@ -3,11 +3,11 @@ import { expect, it } from 'vitest'
 import { createFeedbackDrafts } from '@src/main/agent-api/feedback-drafts'
 import { refOf } from '@src/shared/feedback'
 import { deferred } from '@tests/support/deferred'
-import { attemptedAt, checkedAt, first, second, setup } from './feedback-service.testutil'
+import { attemptedAt, checkedAt, first, matches, reviewOf, second, setup } from './feedback-service.testutil'
 import { fields, issue, post, valueOf } from './feedback.testutil'
 
-const own = { ...issue, own: true }
-const other = { number: 41, url: 'https://github.com/MichaelKayos/Minimap/issues/41', own: true }
+const own = { ...issue, own: true, exact: true }
+const other = { number: 41, url: 'https://github.com/MichaelKayos/Minimap/issues/41', own: true, exact: false }
 
 async function start() {
   const box = setup()
@@ -22,9 +22,9 @@ it('verhindert eine zweite Zuordnung während eines anderen POSTs mit ausstehend
   const reply = deferred<{ value: typeof issue }>()
   github.create.mockReturnValueOnce(reply.promise)
   const sent = service.publish(second, await consent(second, next))
-  github.find.mockResolvedValue({ value: issue, checkedAt })
+  github.find.mockResolvedValue(matches(issue))
   const { review } = valueOf(await service.reconcile(first, attempt))
-  expect(review?.candidates).toEqual([own])
+  expect(review).toEqual(reviewOf())
   const decision = { kind: 'mine' as const, token: review!.token, number: 42 }
   const result = await service.reconcile(first, { ...refOf(attempt), decision })
   reply.resolve({ value: issue })
@@ -35,9 +35,10 @@ it('verhindert eine zweite Zuordnung während eines anderen POSTs mit ausstehend
   expect(opened.drafts.read(attempt.id)).toEqual({ value: attempt })
   expect(result).toEqual({ reason: 'feedback-busy' })
   const shown = valueOf(await opened.reconcile(first, attempt))
+  expect(shown.review).toEqual(reviewOf(issue, true))
   expect(
     await opened.reconcile(first, { ...refOf(attempt), decision: { ...decision, token: shown.review!.token } })
-  ).toEqual({ reason: 'ambiguous' })
+  ).toEqual({ reason: 'expired' })
   expect(github.create).toHaveBeenCalledTimes(2)
 })
 
@@ -45,13 +46,18 @@ it('lässt auch keine automatische Zuordnung während eines POSTs mit später be
   const { service, github, consent, attempt, read } = await start()
   const next = valueOf(service.drafts.save({ fields: { ...fields, title: 'Ursprünglicher Titel' } }))
   const reply = deferred<{ value: typeof issue }>()
-  const search = deferred<{ value: typeof issue; checkedAt: number }>()
+  const search = deferred<ReturnType<typeof matches>>()
   github.find.mockReturnValueOnce(search.promise)
   const pending = service.reconcile(first, attempt)
   github.create.mockReturnValueOnce(reply.promise)
   const sent = service.publish(second, await consent(second, next))
-  search.resolve({ value: issue, checkedAt })
-  const result = await pending
+  search.resolve(matches(issue))
+  const shown = valueOf(await pending)
+  expect(shown.draft).toEqual(attempt)
+  expect(shown.review).toEqual(reviewOf())
+  github.find.mockResolvedValueOnce(matches(issue))
+  const decision = { kind: 'mine' as const, token: shown.review!.token, number: issue.number }
+  const result = await service.reconcile(first, { ...refOf(attempt), decision })
   reply.resolve({ value: issue })
   expect(valueOf(await sent).draft.status.kind).toBe('published')
   expect(read()).toEqual(attempt)
@@ -70,10 +76,10 @@ it.each(['offen', 'gelöscht'] as const)(
 
     // Nur der erste POST kam an. Dessen Titel entspricht nach der Bearbeitung jetzt dem zweiten.
     const opened = restart()
-    github.find.mockResolvedValue({ value: issue, checkedAt })
+    github.find.mockResolvedValue(matches(issue))
     const { draft, review } = valueOf(await opened.reconcile(second, changed))
     expect(draft).toEqual(changed)
-    expect(review?.candidates).toEqual([own])
+    expect(review).toEqual(reviewOf())
     expect(opened.drafts.read(next.id)).toEqual({ value: changed })
     expect(await opened.preview(second, changed)).toEqual({ reason: 'feedback-locked' })
     if (state === 'offen') expect(opened.drafts.read(attempt.id)).toEqual({ value: attempt })
@@ -99,9 +105,9 @@ it('vergleicht auch beim atomaren Ersetzen jeden anderen Beleg im Profil', () =>
 
 it('verwirft die alte Entscheidung, wenn bei mehreren Treffern einer nun wortgleich ist', async () => {
   const { service, github, attempt, read } = await start()
-  const hit = { reason: 'ambiguous' as const, candidates: [own, other], checkedAt }
+  const hit = { candidates: [own, other], checkedAt }
   const firstList = { ...hit, fingerprint: 'a'.repeat(64) }
-  const changed = { ...hit, fingerprint: 'b'.repeat(64) }
+  const changed = { ...hit, candidates: [own, { ...other, exact: true }], fingerprint: 'b'.repeat(64) }
   github.find.mockResolvedValueOnce(firstList).mockResolvedValueOnce(changed)
   const { review } = valueOf(await service.reconcile(first, attempt))
   const decision = { kind: 'none' as const, token: review!.token }

@@ -3,7 +3,7 @@ import * as v from 'valibot'
 import { expect, it, vi } from 'vitest'
 import { feedbackId, refOf } from '@src/shared/feedback'
 import { deferred } from '@tests/support/deferred'
-import { attemptedAt, checkedAt, reviewOf, first, second, setup } from './feedback-service.testutil'
+import { attemptedAt, choose, matches, reviewOf, first, second, setup } from './feedback-service.testutil'
 import { author, fields, issue, post, valueOf } from './feedback.testutil'
 
 const postedBy = { id: 12, login: 'other' }
@@ -95,7 +95,7 @@ it('sichert den offenen Versuch vor dem Aufruf und sperrt Doppelklick, zweites F
   const { service, github, start, consent, read } = setup()
   const a = await consent()
   const b = await consent(second)
-  const waiting = deferred<{ value: typeof issue }>()
+  const waiting = deferred<ReturnType<typeof matches>>()
   github.create.mockImplementationOnce(() => {
     expect(valueOf(start().drafts.read(a.id)).status).toEqual({ kind: 'unclear', post, attemptedAt })
     return waiting.promise
@@ -184,18 +184,22 @@ it('nimmt nach einem Ausfall nur die Suche auf ausdrückliche Anfrage wieder auf
   expect(await next.preview(first, attempt)).toEqual({ reason: 'feedback-locked' })
   expect(await next.publish(first, input)).toEqual({ reason: 'expired' })
   expect(github.find).not.toHaveBeenCalled()
-  const search = deferred<{ value: typeof issue; checkedAt: number }>()
+  const search = deferred<ReturnType<typeof matches>>()
   github.find.mockReturnValueOnce(search.promise)
   const pending = next.reconcile(first, attempt)
   expect(github.find).toHaveBeenCalledWith(post, attemptedAt, undefined)
   expect(next.drafts.remove(attempt)).toEqual({ reason: 'feedback-busy' })
   expect(await next.reconcile(first, attempt)).toEqual({ reason: 'feedback-busy' })
-  search.resolve({ value: issue, checkedAt })
-  const done = valueOf(await pending).draft
+  search.resolve(matches(issue))
+  const shown = valueOf(await pending)
+  expect(shown.draft).toEqual(attempt)
+  expect(shown.review).toEqual(reviewOf())
+  github.find.mockResolvedValueOnce(matches(issue))
+  const done = valueOf(await next.reconcile(first, choose(attempt, shown.review!, issue.number))).draft
   expect(done.status).toEqual({ kind: 'published', issue, post })
   expect(start().drafts.read(input.id)).toEqual({ value: done })
   expect(github.create).toHaveBeenCalledTimes(1)
-  expect(github.find).toHaveBeenCalledTimes(1)
+  expect(github.find).toHaveBeenCalledTimes(2)
 })
 
 it('gibt erst nach vollständiger Negativsuche und erneuter Zustimmung einen zweiten Versand frei', async () => {
@@ -204,11 +208,15 @@ it('gibt erst nach vollständiger Negativsuche und erneuter Zustimmung einen zwe
   github.create.mockResolvedValueOnce({ reason: 'unclear' })
   expect(await service.publish(first, old)).toEqual({ reason: 'unclear' })
   const attempt = read()
-  github.find.mockResolvedValueOnce({ reason: 'ambiguous' }).mockRejectedValueOnce(new Error('privat'))
-  expect(await service.reconcile(first, attempt)).toEqual({ reason: 'ambiguous' })
+  github.find.mockResolvedValueOnce({ reason: 'offline' }).mockRejectedValueOnce(new Error('privat'))
+  expect(await service.reconcile(first, attempt)).toEqual({ reason: 'offline' })
   expect(await service.reconcile(first, attempt)).toEqual({ reason: 'unavailable' })
   expect(read()).toEqual(attempt)
-  const ready = valueOf(await service.reconcile(first, attempt)).draft
+  const empty = valueOf(await service.reconcile(first, attempt))
+  expect(empty.review?.candidates).toEqual([])
+  expect(read()).toEqual(attempt)
+  expect(await service.preview(first, attempt)).toEqual({ reason: 'feedback-locked' })
+  const ready = valueOf(await service.reconcile(first, choose(attempt, empty.review!))).draft
   expect(ready.status).toEqual({ kind: 'draft' })
   expect(await service.publish(first, { ...refOf(ready), token: old.token })).toEqual({ reason: 'expired' })
   expect(github.create).toHaveBeenCalledTimes(1)
@@ -257,9 +265,12 @@ it('bewahrt bei fehlgeschlagenem Sichern auch einen erst bei der Suche gefundene
   github.create.mockResolvedValueOnce({ reason: 'unclear' })
   await service.publish(first, await consent())
   const draft = read()
-  github.find.mockResolvedValueOnce({ value: issue, checkedAt })
+  github.find.mockResolvedValue(matches(issue))
+  const selection = valueOf(await service.reconcile(first, draft))
+  expect(selection.draft).toEqual(draft)
   vi.spyOn(store, 'change').mockReturnValueOnce('unavailable')
-  expect(await service.reconcile(first, draft)).toEqual({ value: { draft, unsaved: { issue } } })
+  const result = await service.reconcile(first, choose(draft, selection.review!, issue.number))
+  expect(result).toEqual({ value: { draft, unsaved: { issue } } })
   expect(read()).toEqual(draft)
   expect(github.create).toHaveBeenCalledTimes(1)
 })
@@ -288,13 +299,16 @@ it.each(['Versand', 'Suchtreffer'])(
       })
     } else {
       github.create.mockResolvedValueOnce({ reason: 'unclear' })
-      github.find.mockImplementationOnce(async () => {
-        change.mockReturnValueOnce('unavailable')
-        return { value: { ...issue }, checkedAt }
-      })
+      github.find.mockResolvedValue(matches(issue))
     }
     const sent = await service.publish(first, input)
-    const result = valueOf(source === 'Versand' ? sent : await service.reconcile(first, read()))
+    async function confirm() {
+      const current = valueOf(await service.reconcile(first, read()))
+      expect(current.review).toEqual(reviewOf())
+      change.mockReturnValueOnce('unavailable')
+      return service.reconcile(first, choose(current.draft, current.review!, issue.number))
+    }
+    const result = valueOf(source === 'Versand' ? sent : await confirm())
     const attempt = read()
     expect(result).toEqual({ draft: attempt, unsaved: receipt })
     result.draft.revision++
@@ -304,7 +318,7 @@ it.each(['Versand', 'Suchtreffer'])(
 
     change.mockReturnValueOnce('unavailable')
     const retry = valueOf(await service.reconcile(first, attempt))
-    expect(github.find).toHaveBeenCalledTimes(source === 'Versand' ? 0 : 1)
+    expect(github.find).toHaveBeenCalledTimes(source === 'Versand' ? 0 : 2)
     expect(retry).toEqual({ draft: attempt, unsaved: receipt })
     if (retry.unsaved) retry.unsaved.issue.url = 'falsch'
     expect(await service.preview(second, attempt)).toEqual({ reason: 'feedback-locked' })
@@ -312,7 +326,7 @@ it.each(['Versand', 'Suchtreffer'])(
     expect(done).not.toHaveProperty('unsaved')
     expect(done.draft.status).toEqual({ kind: 'published', post, ...receipt })
     expect(start().drafts.read(attempt.id)).toEqual({ value: done.draft })
-    expect(github.find).toHaveBeenCalledTimes(source === 'Versand' ? 0 : 1)
+    expect(github.find).toHaveBeenCalledTimes(source === 'Versand' ? 0 : 2)
     expect(github.create).toHaveBeenCalledTimes(1)
   }
 )
@@ -337,136 +351,4 @@ it('behält die Vorschau bei einer abgelehnten Löschung', async () => {
   const input = await consent()
   expect(service.drafts.remove({ ...ref, revision: 2 })).toEqual({ reason: 'feedback-changed' })
   expect(valueOf(await service.publish(first, input)).draft.status.kind).toBe('published')
-})
-
-it.each(['vor', 'während'])(
-  'verwendet einen %s der Suche erstellten und dann gelöschten Beleg nicht erneut',
-  async (when) => {
-    const { service, github, consent } = setup()
-    const send = async () => valueOf(await service.publish(first, await consent())).draft
-    const previous = when === 'vor' ? await send() : undefined
-    const b = valueOf(service.drafts.save({ fields }))
-    github.create.mockResolvedValueOnce({ reason: 'unclear' })
-    await service.publish(second, await consent(second, b))
-    const attempt = valueOf(service.drafts.read(b.id))
-    const waiting = deferred<{ value: typeof issue }>()
-    github.find.mockReturnValueOnce(waiting.promise)
-    const pending = service.reconcile(first, attempt)
-    expect(github.find).toHaveBeenCalledOnce()
-    const a = previous ?? (await send())
-    expect(service.drafts.remove(a)).toEqual({ value: true })
-    waiting.resolve({ value: issue })
-    expect(await pending).toEqual({ reason: 'ambiguous' })
-    expect(service.drafts.read(a.id)).toEqual({ reason: 'feedback-missing' })
-    expect(service.drafts.read(b.id)).toEqual({ value: attempt })
-  }
-)
-
-it('prüft vor der Zuordnung den aktuellen Profilbestand und behält bei einem Lesefehler den offenen Versuch', async () => {
-  const { service, store, github, consent, read } = setup()
-  github.create.mockResolvedValueOnce({ reason: 'unclear' })
-  await service.publish(first, await consent())
-  const attempt = read()
-  github.find.mockImplementationOnce(async () => {
-    vi.spyOn(store, 'read').mockReturnValueOnce({ reason: 'unavailable' })
-    return { value: issue, checkedAt }
-  })
-  expect(await service.reconcile(first, attempt)).toEqual({ reason: 'feedback-storage' })
-  expect(read()).toEqual(attempt)
-  valueOf(service.drafts.save({ fields }))
-  github.find.mockResolvedValueOnce({ value: issue, checkedAt })
-  const done = valueOf(await service.reconcile(first, attempt))
-  expect(done.draft.status).toEqual({ kind: 'published', issue, post })
-  expect(github.find).toHaveBeenCalledTimes(2)
-})
-
-it('ordnet einen bereits belegten Link nach Neustart keinem zweiten Entwurf mit gleichem Text zu', async () => {
-  const { service, github, consent, start, read } = setup()
-  const published = valueOf(await service.publish(first, await consent())).draft
-  const other = valueOf(service.drafts.save({ fields }))
-  github.create.mockResolvedValueOnce({ reason: 'unclear' })
-  expect(await service.publish(second, await consent(second, other))).toEqual({ reason: 'unclear' })
-  const again = start()
-  const attempt = valueOf(again.drafts.read(other.id))
-  github.find.mockResolvedValueOnce({ value: issue, checkedAt })
-  expect(await again.reconcile(first, attempt)).toEqual({ value: { draft: attempt, review: reviewOf() } })
-  expect(read()).toEqual(published)
-  expect(again.drafts.read(other.id)).toEqual({ value: attempt })
-  expect(github.create).toHaveBeenCalledTimes(2)
-})
-
-it('lässt bei zwei offenen Versuchen und einem einzigen Treffer beide Zuordnungen offen', async () => {
-  const { service, github, consent, start, read } = setup()
-  const other = valueOf(service.drafts.save({ fields }))
-  github.create.mockResolvedValue({ reason: 'unclear' })
-  await service.publish(first, await consent())
-  await service.publish(second, await consent(second, other))
-  const again = start()
-  const a = read()
-  const b = valueOf(again.drafts.read(other.id))
-  const waiting = deferred<{ value: typeof issue; checkedAt: number }>()
-  github.find.mockReturnValue(waiting.promise)
-  const both = Promise.all([again.reconcile(first, a), again.reconcile(second, b)])
-  waiting.resolve({ value: issue, checkedAt })
-  expect(await both).toEqual([{ value: { draft: a, review: reviewOf() } }, { value: { draft: b, review: reviewOf() } }])
-  expect(read()).toEqual(a)
-  expect(again.drafts.read(other.id)).toEqual({ value: b })
-  expect(github.create).toHaveBeenCalledTimes(2)
-})
-
-it('schützt den noch ungesicherten Link auch vor der Zuordnung zu einem anderen Text', async () => {
-  const { service, store, github, consent, read } = setup()
-  github.create.mockImplementationOnce(async () => {
-    vi.spyOn(store, 'change').mockReturnValueOnce('unavailable')
-    return { value: issue }
-  })
-  const sent = valueOf(await service.publish(first, await consent()))
-  expect(sent.unsaved).toEqual({ issue })
-  const other = valueOf(service.drafts.save({ fields: { ...fields, title: 'Neuer Titel' } }))
-  github.create.mockResolvedValueOnce({ reason: 'unclear' })
-  await service.publish(second, await consent(second, other))
-  const attempt = valueOf(service.drafts.read(other.id))
-  github.find.mockResolvedValueOnce({ value: issue, checkedAt })
-  expect(await service.reconcile(first, attempt)).toEqual({ value: { draft: attempt, review: reviewOf() } })
-  expect(valueOf(await service.reconcile(first, read())).draft.status).toEqual({ kind: 'published', issue, post })
-  expect(service.drafts.read(other.id)).toEqual({ value: attempt })
-})
-
-it('verhindert eine Freigabe durch den leeren Suchbefund eines anderen Fensters bei bekanntem Link', async () => {
-  const { service, github, store, consent, read } = setup()
-  const input = await consent()
-  github.create.mockImplementationOnce(async () => {
-    vi.spyOn(store, 'change').mockReturnValueOnce('unavailable')
-    return { value: issue }
-  })
-  const { unsaved } = valueOf(await service.publish(first, input))
-  expect(unsaved).toEqual({ issue })
-  service.forget(first)
-  const { draft } = valueOf(await service.reconcile(first, read()))
-  expect(draft.status.kind).toBe('published')
-  expect(await service.preview(second, draft)).toEqual({ reason: 'feedback-locked' })
-  expect(github.find).not.toHaveBeenCalled()
-  expect(github.create).toHaveBeenCalledTimes(1)
-})
-
-it('zeigt den ungesicherten Link auch nach dem Schließen im anderen Fenster und löscht ihn nur nach Bestätigung', async () => {
-  const { service, consent, github, store, draft } = setup()
-  github.create.mockImplementationOnce(async () => {
-    vi.spyOn(store, 'change').mockReturnValueOnce('unavailable')
-    return { value: issue }
-  })
-  const result = valueOf(await service.publish(first, await consent()))
-  expect(result.unsaved).toEqual({ issue })
-  const attempt = result.draft
-  service.forget(first)
-  const observed = service.drafts.read(draft.id)
-  expect(observed).toEqual({ value: attempt, unsaved: { issue } })
-  if ('value' in observed && observed.unsaved) observed.unsaved.issue.number = 13
-  expect(service.drafts.remove(attempt)).toEqual({ reason: 'feedback-changed' })
-  expect(service.drafts.remove(attempt, 13)).toEqual({ reason: 'feedback-changed' })
-  expect(service.drafts.read(attempt.id)).toEqual({ value: attempt, unsaved: { issue } })
-  expect(service.drafts.remove(attempt, issue.number)).toEqual({ value: true })
-  expect(service.drafts.read(attempt.id)).toEqual({ reason: 'feedback-missing' })
-  expect(github.create).toHaveBeenCalledOnce()
-  expect(github.find).not.toHaveBeenCalled()
 })

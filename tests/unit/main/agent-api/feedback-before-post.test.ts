@@ -1,8 +1,8 @@
 /** Zwischen bestätigter Vorschau und POST liest der Adapter zunächst Konto und GitHub-Zeit. */
 import { expect, it, vi } from 'vitest'
 import { deferred } from '@tests/support/deferred'
-import { attemptedAt, first, second, setup } from './feedback-service.testutil'
-import { fields, post, valueOf } from './feedback.testutil'
+import { attemptedAt, first, matches, reviewOf, second, setup } from './feedback-service.testutil'
+import { fields, issue, post, valueOf } from './feedback.testutil'
 
 async function delayed() {
   const box = setup()
@@ -41,7 +41,7 @@ it.each(['Schließen', 'Abbruch', 'Änderung', 'Sprache'] as const)(
   }
 )
 
-it('verwirft eine langsame Kontoprüfung nach dem Löschen eines inzwischen eingegangenen Belegs', async () => {
+it('ordnet einen zwischenzeitlich gelöschten Beleg auch nach verspäteter Kontoprüfung nicht von selbst zu', async () => {
   const { service, consent, github, draft, user, pending, start } = await delayed()
   const other = valueOf(service.drafts.save({ fields }))
   const sent = valueOf(await service.publish(second, await consent(second, other))).draft
@@ -49,9 +49,14 @@ it('verwirft eine langsame Kontoprüfung nach dem Löschen eines inzwischen eing
   expect(service.drafts.remove(sent)).toEqual({ value: true })
   github.create.mockResolvedValueOnce({ reason: 'unclear' })
   user.resolve(attemptedAt)
-  expect(await pending).toEqual({ reason: 'expired' })
-  expect(github.create).toHaveBeenCalledOnce()
-  expect(start().drafts.read(draft.id)).toEqual({ value: draft })
+  expect(await pending).toEqual({ reason: 'unclear' })
+  const next = start()
+  const attempt = valueOf(next.drafts.read(draft.id))
+  expect(attempt.status).toEqual({ kind: 'unclear', post, attemptedAt })
+  github.find.mockResolvedValueOnce(matches(issue))
+  expect(await next.reconcile(second, attempt)).toEqual({ value: { draft: attempt, review: reviewOf() } })
+  expect(next.drafts.read(draft.id)).toEqual({ value: attempt })
+  expect(github.create).toHaveBeenCalledTimes(2)
 })
 
 it('lässt nur die erste gültige Zeit des Adapters zum POST zu', async () => {

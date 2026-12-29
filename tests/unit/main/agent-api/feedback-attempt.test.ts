@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { refOf } from '@src/shared/feedback'
-import { first, setup } from './feedback-service.testutil'
+import { choose, first, matches, setup } from './feedback-service.testutil'
 import { issue, post, valueOf } from './feedback.testutil'
 
 const attemptedAt = Date.parse('2026-12-29T05:10:15Z')
@@ -39,13 +39,19 @@ it.each([-60_000, 0, tenMinutes - 1000, tenMinutes])(
     const { github, attempt, next, read } = await interrupted()
     const clock = vi.spyOn(Date, 'now').mockReturnValue(attemptedAt + 86_400_000)
     try {
-      github.find.mockResolvedValueOnce({ value: null, checkedAt: attemptedAt + elapsed })
+      github.find.mockResolvedValueOnce({ ...matches(), checkedAt: attemptedAt + elapsed })
       const reason = elapsed < 0 ? 'feedback-check-clock' : 'feedback-wait'
-      expect(await next.reconcile(first, attempt)).toEqual({ reason })
+      const empty = valueOf(await next.reconcile(first, attempt))
+      expect(empty.review).toMatchObject({ candidates: [], canRelease: false, timeUnknown: elapsed < 0 })
+      expect(await next.reconcile(first, choose(attempt, empty.review!))).toEqual({ reason })
       expect(read()).toEqual(attempt)
       expect(await next.preview(first, read())).toEqual({ reason: 'feedback-locked' })
-      github.find.mockResolvedValueOnce({ value: issue, checkedAt: attemptedAt + 1000 })
-      expect(valueOf(await next.reconcile(first, attempt)).draft.status).toEqual({ kind: 'published', post, issue })
+      github.find.mockResolvedValue({ ...matches(issue), checkedAt: attemptedAt + 1000 })
+      const { review, draft } = valueOf(await next.reconcile(first, attempt))
+      expect(draft).toEqual(attempt)
+      expect(review?.candidates).toEqual([{ ...issue, exact: true, own: true, assigned: false }])
+      const found = valueOf(await next.reconcile(first, choose(attempt, review!, issue.number)))
+      expect(found.draft.status).toEqual({ kind: 'published', post, issue })
       expect(github.create).toHaveBeenCalledOnce()
     } finally {
       clock.mockRestore()
@@ -55,10 +61,10 @@ it.each([-60_000, 0, tenMinutes - 1000, tenMinutes])(
 
 it('ordnet bei rückläufiger GitHub-Zeit auch einen exakten Treffer erst nach Bestätigung zu', async () => {
   const { github, attempt, next, read } = await interrupted()
-  github.find.mockResolvedValue({ value: issue, checkedAt: attemptedAt - 1000 })
+  github.find.mockResolvedValue({ ...matches(issue), checkedAt: attemptedAt - 1000 })
   const { review } = valueOf(await next.reconcile(first, attempt))
   expect(review).toEqual({
-    candidates: [{ ...issue, own: true }],
+    candidates: [{ ...issue, own: true, exact: true, assigned: false }],
     token: expect.any(String),
     canRelease: false,
     timeUnknown: true
@@ -73,8 +79,13 @@ it('ordnet bei rückläufiger GitHub-Zeit auch einen exakten Treffer erst nach B
 
 it('gibt eine neue Vorschau erst nach der Wartezeit und erneuter Suche frei', async () => {
   const { github, attempt, next } = await interrupted()
-  github.find.mockResolvedValueOnce({ value: null, checkedAt: attemptedAt + tenMinutes + 1000 })
-  const ready = valueOf(await next.reconcile(first, attempt)).draft
+  github.find.mockResolvedValue({ ...matches(), checkedAt: attemptedAt + tenMinutes + 1000 })
+  const shown = valueOf(await next.reconcile(first, attempt))
+  expect(shown.draft).toEqual(attempt)
+  expect(shown.review).toMatchObject({ candidates: [], canRelease: true })
+  expect(await next.preview(first, attempt)).toEqual({ reason: 'feedback-locked' })
+  const ready = valueOf(await next.reconcile(first, choose(attempt, shown.review!))).draft
+  expect(github.find).toHaveBeenCalledTimes(2)
   expect(ready.status).toEqual({ kind: 'draft' })
   expect(ready.fields).toEqual(attempt.fields)
   const { token } = valueOf(await next.preview(first, ready))
@@ -85,10 +96,9 @@ it('gibt eine neue Vorschau erst nach der Wartezeit und erneuter Suche frei', as
 
 it('zeigt den Link zum geänderten Issue, ohne Entwurf oder Zustimmung wieder freizugeben', async () => {
   const { github, next, attempt, read } = await interrupted()
-  const candidates = [{ ...issue, own: true }]
+  const candidates = [{ ...issue, own: true, exact: false, assigned: false }]
   github.find.mockResolvedValueOnce({
-    reason: 'ambiguous',
-    candidates,
+    candidates: [{ ...issue, own: true, exact: false }],
     fingerprint: 'a'.repeat(64),
     checkedAt: attemptedAt
   })

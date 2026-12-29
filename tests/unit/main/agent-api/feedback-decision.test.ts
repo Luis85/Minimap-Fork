@@ -7,14 +7,31 @@ import { fields, issue, post, valueOf } from './feedback.testutil'
 
 const attemptedAt = Date.parse('2026-12-29T05:10:15Z')
 const later = attemptedAt + 601_000
-const own = { ...issue, own: true }
-const other = { number: 73, url: 'https://github.com/MichaelKayos/Minimap/issues/73', own: false }
+const own = { ...issue, own: true, exact: false, assigned: false }
+const exact = { ...own, exact: true }
+const other = {
+  number: 73,
+  url: 'https://github.com/MichaelKayos/Minimap/issues/73',
+  own: false,
+  login: 'Lin',
+  exact: true,
+  assigned: false
+}
 const found = (candidates: FeedbackCandidate[], checkedAt = later) => ({
-  reason: 'ambiguous' as const,
   fingerprint: 'a'.repeat(64),
-  candidates,
+  candidates: candidates.map(({ number, url, own, exact, login }) => ({
+    number,
+    url,
+    own,
+    exact,
+    ...(login && { login })
+  })),
   checkedAt
 })
+const noTime = (items: FeedbackCandidate[]) => {
+  const { candidates, fingerprint } = found(items)
+  return { candidates, fingerprint }
+}
 const mine = ({ token }: FeedbackReview, number = issue.number): FeedbackDecision => ({ kind: 'mine', number, token })
 const none = ({ token }: FeedbackReview): FeedbackDecision => ({ kind: 'none', token })
 
@@ -35,26 +52,29 @@ async function interrupted() {
   return { ...box, draft, next, check, decide }
 }
 
-it.each([true, false])('lässt die Auswahl auch bei einem einzelnen exakten Treffer oder einer leeren Liste offen (%s)', async (match) => {
-  const { github, next, read, draft, decide } = await interrupted()
-  const candidates = match ? [{ ...issue, exact: true, own: true }] : []
-  github.find.mockResolvedValue({ candidates, fingerprint: 'a'.repeat(64), checkedAt: later })
-  const result = valueOf(await next.reconcile(first, draft))
-  expect(result.draft).toEqual(draft)
-  expect(result.review).toEqual({
-    token: expect.any(String),
-    candidates: candidates.map((link) => ({ ...link, assigned: false })),
-    canRelease: true,
-    timeUnknown: false
-  })
-  expect(read()).toEqual(draft)
-  expect(await next.preview(first, draft)).toEqual({ reason: 'feedback-locked' })
-  const choice = match ? mine(result.review!) : none(result.review!)
-  const done = valueOf(await decide(choice)).draft
-  expect(done.status).toEqual(match ? { kind: 'published', post, issue } : { kind: 'draft' })
-  expect(github.find).toHaveBeenCalledTimes(2)
-  expect(github.create).toHaveBeenCalledOnce()
-})
+it.each([true, false])(
+  'lässt die Auswahl auch bei einem einzelnen exakten Treffer oder einer leeren Liste offen (%s)',
+  async (match) => {
+    const { github, next, read, draft, decide } = await interrupted()
+    const candidates = match ? [{ ...issue, exact: true, own: true }] : []
+    github.find.mockResolvedValue({ candidates, fingerprint: 'a'.repeat(64), checkedAt: later })
+    const result = valueOf(await next.reconcile(first, draft))
+    expect(result.draft).toEqual(draft)
+    expect(result.review).toEqual({
+      token: expect.any(String),
+      candidates: candidates.map((link) => ({ ...link, assigned: false })),
+      canRelease: true,
+      timeUnknown: false
+    })
+    expect(read()).toEqual(draft)
+    expect(await next.preview(first, draft)).toEqual({ reason: 'feedback-locked' })
+    const choice = match ? mine(result.review!) : none(result.review!)
+    const done = valueOf(await decide(choice)).draft
+    expect(done.status).toEqual(match ? { kind: 'published', post, issue } : { kind: 'draft' })
+    expect(github.find).toHaveBeenCalledTimes(2)
+    expect(github.create).toHaveBeenCalledOnce()
+  }
+)
 
 it('zeigt alle Links und ordnet genau die ausgewählte eigene Meldung nach erneuter Suche zu', async () => {
   const { github, check, decide, draft, start } = await interrupted()
@@ -106,8 +126,8 @@ it('bindet die Entscheidung an Fenster, Fassung, Anfrage und offenen Dialog', as
 it('beendet bei geänderter Konto-ID, verschwundenem Link oder gescheiterter Suche keine offene Meldung', async () => {
   const { github, check, decide, draft, read } = await interrupted()
   for (const fresh of [
-    found([{ ...own, own: false }]),
-    { value: null, checkedAt: later },
+    found([{ ...exact, own: false, login: 'Lin' }]),
+    found([]),
     { reason: 'account-changed' as const }
   ]) {
     github.find.mockResolvedValueOnce(found([own])).mockResolvedValueOnce(fresh)
@@ -145,33 +165,37 @@ it('sperrt bei zu früher Entscheidung oder zu früher Nachsuche und bei einem n
   expect(await decide(none(early))).toEqual({ reason: 'feedback-wait' })
   expect(github.find).toHaveBeenCalledOnce()
   github.find.mockResolvedValueOnce(found([own])).mockResolvedValueOnce(found([own], attemptedAt + 600_000))
-  expect(await decide(none(await check()))).toEqual({ reason: 'feedback-check-clock' })
+  expect(await decide(none(await check()))).toEqual({ reason: 'feedback-wait' })
   expect(read()).toEqual(draft)
   github.find.mockResolvedValueOnce(found([own])).mockResolvedValueOnce(found([own, other]))
   expect(await decide(none(await check()))).toEqual({ reason: 'feedback-changed' })
-  github.find.mockResolvedValueOnce(found([own])).mockResolvedValueOnce({ value: issue, checkedAt: later })
+  github.find.mockResolvedValueOnce(found([own])).mockResolvedValueOnce(found([exact]))
   expect(await decide(none(await check()))).toEqual({ reason: 'feedback-changed' })
   expect(read()).toEqual(draft)
   expect(github.create).toHaveBeenCalledOnce()
 })
 
-it('hält eine leere Suche ohne Zeit bis zur erneuten Prüfung mit Zeit offen', async () => {
-  const { github, next, draft, read } = await interrupted()
-  github.find.mockResolvedValueOnce({ value: null })
-  expect(await next.reconcile(first, draft)).toEqual({ reason: 'feedback-check-clock' })
+it('hält eine leere Suche ohne Zeit bis zur erneuten Prüfung mit Zeit und Zustimmung offen', async () => {
+  const { github, next, draft, read, check, decide } = await interrupted()
+  github.find.mockResolvedValueOnce(noTime([]))
+  const firstSearch = await check()
+  expect(firstSearch).toMatchObject({ timeUnknown: true, canRelease: false, candidates: [] })
+  expect(await decide(none(firstSearch))).toEqual({ reason: 'feedback-check-clock' })
   expect(read()).toEqual(draft)
   expect(await next.preview(first, draft)).toEqual({ reason: 'feedback-locked' })
-  github.find.mockResolvedValueOnce({ value: null, checkedAt: later })
-  expect(valueOf(await next.reconcile(first, draft)).draft.status.kind).toBe('draft')
-  expect(github.find).toHaveBeenCalledTimes(2)
+  github.find.mockResolvedValue(found([]))
+  const ready = await check()
+  expect(read()).toEqual(draft)
+  expect(valueOf(await decide(none(ready))).draft.status.kind).toBe('draft')
+  expect(github.find).toHaveBeenCalledTimes(3)
   expect(github.create).toHaveBeenCalledOnce()
 })
 
 it('lässt ohne aktuelle Zeit nur die bestätigte Zuordnung zu, niemals die Freigabe', async () => {
   const { github, check, decide, read, draft } = await interrupted()
-  github.find.mockResolvedValue({ value: issue })
+  github.find.mockResolvedValue(noTime([exact]))
   const review = await check()
-  expect(review).toEqual({ candidates: [own], canRelease: false, timeUnknown: true, token: expect.any(String) })
+  expect(review).toEqual({ candidates: [exact], canRelease: false, timeUnknown: true, token: expect.any(String) })
   expect(await decide(none(review))).toEqual({ reason: 'feedback-check-clock' })
   expect(github.find).toHaveBeenCalledOnce()
   expect(read()).toEqual(draft)
@@ -179,75 +203,73 @@ it('lässt ohne aktuelle Zeit nur die bestätigte Zuordnung zu, niemals die Frei
   expect(github.find).toHaveBeenCalledTimes(2)
 })
 
-it.each(['Konto', 'letzte Seite'])(
-  'verweigert die Freigabe bei rückläufiger Zeit gegenüber der ersten Suche (%s)',
-  async (source) => {
+it.each([600_000, 601_000])(
+  'prüft bei rückläufiger Zeit nach Bestätigung nur die aktuelle GitHub-Zeit (%i ms)',
+  async (elapsed) => {
     const { github, check, decide, read, draft } = await interrupted()
-    const end = attemptedAt + 3_600_000
-    const previous = source === 'Konto' ? found([own], end) : { ...found([own]), checkedUntil: end }
-    github.find.mockResolvedValueOnce(previous).mockResolvedValueOnce(found([own]))
+    github.find.mockResolvedValueOnce(found([own], attemptedAt + 3_600_000))
     const review = await check()
     expect(review.canRelease).toBe(true)
-    expect(await decide(none(review))).toEqual({ reason: 'feedback-check-clock' })
     expect(read()).toEqual(draft)
+    github.find.mockResolvedValueOnce(found([own], attemptedAt + elapsed))
+    const answer = await decide(none(review))
+    if (elapsed === 600_000) {
+      expect(answer).toEqual({ reason: 'feedback-wait' })
+      expect(read()).toEqual(draft)
+    } else {
+      expect(valueOf(answer).draft.status).toEqual({ kind: 'draft' })
+    }
     expect(github.find).toHaveBeenCalledTimes(2)
     expect(github.create).toHaveBeenCalledOnce()
   }
 )
 
 it.each(['gleiches', 'anderes'])(
-  'vergleicht auch die einfache Folgesuche mit dem Ende der letzten Leersuche (%s Fenster)',
+  'behält nach zwei Leersuchen mit rückläufiger Zeit den offenen Versuch bis zum Klick (%s Fenster)',
   async (window) => {
-    const { github, next, read, draft } = await interrupted()
-    const until = attemptedAt + 610_000
-    github.find.mockResolvedValueOnce({ value: null, checkedAt: attemptedAt + 599_000, checkedUntil: until })
-    expect(await next.reconcile(first, draft)).toEqual({ reason: 'feedback-wait' })
+    const { github, next, read, draft, decide } = await interrupted()
+    github.find.mockResolvedValueOnce(found([], attemptedAt + 610_000))
+    expect(valueOf(await next.reconcile(first, draft)).review?.canRelease).toBe(true)
     const page = window === 'gleiches' ? first : second
     if (page === second) next.forget(first)
-    github.find.mockResolvedValueOnce({ value: null, checkedAt: later })
-    expect(await next.reconcile(page, draft)).toEqual({ reason: 'feedback-check-clock' })
+    github.find.mockResolvedValue(found([]))
+    const { review } = valueOf(await next.reconcile(page, draft))
+    expect(review).toEqual({ token: expect.any(String), candidates: [], canRelease: true, timeUnknown: false })
     expect(read()).toEqual(draft)
     expect(await next.preview(page, draft)).toEqual({ reason: 'feedback-locked' })
-    github.find.mockResolvedValueOnce({ value: null, checkedAt: until })
-    expect(valueOf(await next.reconcile(page, draft)).draft.status.kind).toBe('draft')
+    expect(valueOf(await decide(none(review!), page)).draft.status.kind).toBe('draft')
+    expect(github.find).toHaveBeenCalledTimes(3)
     expect(github.create).toHaveBeenCalledOnce()
   }
 )
 
-it('bietet nach einem Rücksprung seit der Leersuche auch den genauen Treffer nur zur Zuordnung an', async () => {
+it('bietet nach einem Rücksprung seit der Leersuche den genauen Treffer nur zur Zuordnung an', async () => {
   const { github, next, draft, check, decide, read } = await interrupted()
-  github.find.mockResolvedValueOnce({
-    value: null,
-    checkedAt: attemptedAt + 599_000,
-    checkedUntil: attemptedAt + 610_000
-  })
-  expect(await next.reconcile(second, draft)).toEqual({ reason: 'feedback-wait' })
-  github.find.mockResolvedValue({ value: issue, checkedAt: later })
+  github.find.mockResolvedValueOnce(found([], attemptedAt + 610_000))
+  expect(valueOf(await next.reconcile(second, draft)).review?.candidates).toEqual([])
+  github.find.mockResolvedValue(found([exact]))
   const review = await check()
-  expect(review).toEqual({ token: expect.any(String), candidates: [own], canRelease: false, timeUnknown: true })
-  expect(await decide(none(review))).toEqual({ reason: 'feedback-check-clock' })
+  expect(review).toEqual({ token: expect.any(String), candidates: [exact], canRelease: true, timeUnknown: false })
   expect(read()).toEqual(draft)
   expect(valueOf(await decide(mine(review))).draft.status).toEqual({ kind: 'published', post, issue })
   expect(github.create).toHaveBeenCalledOnce()
 })
 
-it('kann die Sperre nicht mit einer neuen Suche nach einer angebotenen Wahl umgehen', async () => {
+it('ändert den Entwurf auch bei erneuter Suche nach einer angebotenen Wahl nicht', async () => {
   const { github, check, next, draft, read } = await interrupted()
   github.find.mockResolvedValueOnce(found([own], attemptedAt + 3_600_000))
   expect((await check()).canRelease).toBe(true)
   github.find.mockResolvedValue(found([own]))
   const { review } = valueOf(await next.reconcile(second, draft))
-  expect(review).toEqual({ token: expect.any(String), candidates: [own], canRelease: false, timeUnknown: true })
-  expect((await check()).canRelease).toBe(false)
+  expect(review).toEqual({ token: expect.any(String), candidates: [own], canRelease: true, timeUnknown: false })
+  expect((await check()).canRelease).toBe(true)
   expect(read()).toEqual(draft)
+  expect(github.create).toHaveBeenCalledOnce()
 })
 
 it('sperrt bei fehlender Zeit im zweiten Durchgang auch eine vorher erlaubte Freigabe', async () => {
   const { github, check, decide, read, draft } = await interrupted()
-  const result = found([own])
-  github.find
-    .mockResolvedValueOnce(result)
-    .mockResolvedValueOnce({ reason: 'ambiguous', candidates: [own], fingerprint: result.fingerprint })
+  github.find.mockResolvedValueOnce(found([own])).mockResolvedValueOnce(noTime([own]))
   expect(await decide(none(await check()))).toEqual({ reason: 'feedback-check-clock' })
   expect(read()).toEqual(draft)
   expect(github.create).toHaveBeenCalledOnce()

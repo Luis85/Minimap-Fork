@@ -135,7 +135,7 @@ it('der Beleg enthält auch bei einer verspäteten Antwort den Wortlaut der best
   expect(valueOf(start().read(done.id)).status).toEqual({ kind: 'published', post, issue })
 })
 
-it('merkt sich nach einer Löschung nur die noch offenen Versuche, auch bei inzwischen geändertem Wortlaut', () => {
+it('hält nach dem Löschen keine Merker und überlässt die Auswahl auch bei gleichem Wortlaut dem Fenster', () => {
   const { first, start, path } = windows()
   function attempt(body: string) {
     const row = valueOf(first.save({ fields: { ...fields, description: body } }))
@@ -148,23 +148,22 @@ it('merkt sich nach einer Löschung nur die noch offenen Versuche, auch bei inzw
   expect(first.remove(sent)).toEqual({ value: true })
   expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({
     version: 1,
-    drafts: [b, c, other],
-    ambiguous: [b.id, c.id, other.id]
+    drafts: [b, c, other]
   })
   const reopened = start()
-  expect(reopened.uniqueMatch(b, issue.number)).toEqual({ value: false })
-  expect(reopened.uniqueMatch(other, issue.number)).toEqual({ value: false })
-  expect(reopened.uniqueMatch(other, issue.number, true)).toEqual({ value: true })
+  expect(reopened.assigned(b)).toEqual({ value: new Set() })
+  expect(reopened.assigned(other)).toEqual({ value: new Set() })
   expect(reopened.remove(b)).toEqual({ value: true })
-  expect(reopened.uniqueMatch(c, issue.number)).toEqual({ value: false })
+  expect(reopened.assigned(c)).toEqual({ value: new Set() })
   const saved = valueOf(reopened.transition(c, { kind: 'published', issue }))
-  expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ version: 1, drafts: [saved, other], ambiguous: [other.id] })
-  expect(reopened.uniqueMatch(other, issue.number, true)).toEqual({ value: false })
+  expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ version: 1, drafts: [saved, other] })
+  expect(reopened.assigned(other)).toEqual({ value: new Set([issue.number]) })
+  expect(reopened.transition(other, { kind: 'published', issue })).toEqual({ reason: 'feedback-locked' })
   const ready = valueOf(reopened.transition(other, { kind: 'draft' }))
   expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ version: 1, drafts: [saved, ready] })
 })
 
-it('lehnt doppelte oder verwaiste Verweise und Verweise auf bearbeitbare Entwürfe ohne Überschreiben ab', () => {
+it('lehnt zusätzliche Verweise auf offene, gelöschte oder bearbeitbare Entwürfe ohne Überschreiben ab', () => {
   const { first, start, path } = windows()
   const draft = valueOf(first.save({ fields }))
   const pending = valueOf(first.transition(valueOf(first.save({ fields })), { kind: 'unclear', attemptedAt, post }))
