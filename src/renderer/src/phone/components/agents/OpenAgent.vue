@@ -21,11 +21,8 @@ const t = useRemoteText()
 const { online, device } = useConnection()
 const { navigation, agents } = usePhone()
 const place = navigation.route.value.agent ?? { project: '' }
-const { loaded, failed, problem, acting, draft, changed, load, edit, write, discard, save, approve } = useAgent(
-  place,
-  agents.drafts,
-  () => navigation.lost({ tab: 'device', agents: true }, t.value.agents.gone)
-)
+const { loaded, settled, failed, problem, acting, draft, changed, load, edit, write, discard, save, approve } =
+  useAgent(place, agents.drafts, () => navigation.lost({ tab: 'device', agents: true }, t.value.agents.gone))
 const project = computed(() => agents.projects.value?.find(({ id }) => id === place.project))
 const allowed = computed(() => device.value.control && device.value.start)
 const isNew = place.id === undefined
@@ -106,6 +103,9 @@ const back = (): void => navigation.openAgents(place.id === undefined ? undefine
           t.agents.reload
         }}</UButton>
       </ScreenNotice>
+      <ScreenNotice v-if="draft && failed" alert :text="t.notLoaded">
+        <UButton color="neutral" variant="ghost" @click="load">{{ t.retry }}</UButton>
+      </ScreenNotice>
     </template>
     <ScreenContent chat>
       <LoadingState v-if="!draft" :failed="failed" @retry="load" />
@@ -115,7 +115,7 @@ const back = (): void => navigation.openAgents(place.id === undefined ? undefine
           :draft="draft"
           :templates="templates"
           :targets="targets"
-          :locked="acting || asking || !allowed"
+          :locked="acting || asking || !allowed || !settled"
           :errors="errors"
           @write="write"
           @template="pickTemplate"
@@ -129,7 +129,7 @@ const back = (): void => navigation.openAgents(place.id === undefined ? undefine
         :changed="changed || isNew"
         :waits="!!loaded?.review"
         :widens="widens"
-        :locked="acting || !online"
+        :locked="acting || !online || !settled"
         @save="store"
         @discard="reset"
         @keep="asking = false"
