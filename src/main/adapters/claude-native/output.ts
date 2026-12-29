@@ -70,9 +70,10 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     extra?.discarded?.(reason)
     return { kind: 'connection-lost' }
   }
-  function tooLarge(): Outcome {
-    extra?.discarded?.('limit')
-    return { kind: 'failed', reason: 'output-limit', reusable: true }
+  /** Minimap brach selbst ab, und der Prozess ist beendet: Der Ausgang ist bekannt, der Chat geht weiter. */
+  function cutOff(reason: 'limit' | 'silent'): Outcome {
+    extra?.discarded?.(reason)
+    return { kind: 'failed', reason: reason === 'limit' ? 'output-limit' : 'timeout', reusable: true }
   }
   function delta(text: string) {
     if (!text) return
@@ -148,12 +149,12 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     if (actions.blocked() && 'reason' in result && result.reason === 'canceled') {
       return { kind: 'failed', reason: 'permission-required', reusable: true }
     }
-    // Minimap brach selbst ab, und der Prozess ist beendet: Der Ausgang ist bekannt, der Chat geht weiter.
-    if (invalid === 'limit' && !('reason' in result && result.reason !== 'canceled')) return tooLarge()
+    const isOver = !('reason' in result) || result.reason === 'canceled'
+    if ((invalid === 'limit' || invalid === 'silent') && isOver) return cutOff(invalid)
     if (invalid) return lost(invalid)
     if ('reason' in result) return stopped(result.reason)
     if (lines.open()) read('\n')
-    if (invalid === 'limit') return tooLarge()
+    if (invalid === 'limit') return cutOff(invalid)
     if (invalid || !finalResult) return lost(invalid ?? 'no-result')
     return confirmed(finalResult, result.exitCode)
   }
@@ -175,7 +176,7 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     if (response.is_error || (limit?.limited && !limit.model)) return failed(response)
     if (exitCode !== 0 || response.subtype !== 'success') return lost('exit')
     if (!content.answered() && response.result) delta(response.result)
-    if (invalid === 'limit') return tooLarge()
+    if (invalid === 'limit') return cutOff(invalid)
     return (streamed || actions.last()) && !invalid ? { kind: 'completed' } : lost(invalid ?? 'empty')
   }
   /** Eine Ablehnung wegen des Limits ist der Grund, auch wenn das Ergebnis ihn nicht nennt. */
@@ -186,5 +187,5 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   function denied(denials: unknown[]) {
     return actions.last() === 'declined' || (denials.length > 0 && actions.last() !== 'completed')
   }
-  return { read, end }
+  return { read, end, working: actions.working, silent: () => invalidate('silent') }
 }

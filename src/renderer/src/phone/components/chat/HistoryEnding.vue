@@ -14,12 +14,12 @@ const ending = computed(() => {
 })
 /**
  * Bei offenem Ausgang, dass der Auftrag ausgeführt sein kann, und wie es weitergeht (remote-control/223); das auch, wenn
- * Minimap wegen der Größe abbrach (153).
+ * Minimap selbst abbrach, wegen der Größe (153) oder weil sich der Agent nicht mehr rührte (445).
  */
 const afterwards = computed(() => {
   const end = props.view.ending
   const { maybeDone, goesOn } = t.value.ending
-  if (end?.reason === 'output-limit') return props.view.writable ? goesOn : undefined
+  if (end?.reason === 'output-limit' || end?.reason === 'timeout') return props.view.writable ? goesOn : undefined
   if (end?.kind !== 'unknown') return undefined
   return props.view.writable ? `${maybeDone} ${goesOn}` : maybeDone
 })
