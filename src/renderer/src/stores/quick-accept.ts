@@ -2,6 +2,8 @@ import { onScopeDispose, ref, shallowRef } from 'vue'
 import type { QuickRequest } from '../../../shared/contract/workflow-review'
 import { api } from '../app/api'
 import type { Receipt } from './review-actions'
+import { useReturnDraftsStore } from './return-drafts'
+import { useWorkflowStateStore } from './workflow-state'
 import { useWorkflowWritesStore } from './workflow-writes'
 
 type Undo = { path: string; title: string; expiresAt: number; token: string }
@@ -10,6 +12,8 @@ type Reason = 'changed' | 'expired' | 'failed' | 'confirm'
 /** Fenstereigener Teil des Entscheidungsstores. Der Zeitgeber überlebt den Wechsel zum nächsten Ticket. */
 export function quickActions(receipts: Map<string, Receipt>, busy: Set<string>) {
   const writes = useWorkflowWritesStore()
+  const board = useWorkflowStateStore()
+  const drafts = useReturnDraftsStore()
   const undoable = shallowRef<Undo>()
   const undoReason = ref<Reason>()
   const undoing = ref(false)
@@ -23,9 +27,15 @@ export function quickActions(receipts: Map<string, Receipt>, busy: Set<string>) 
     const { path } = input
     if (undoing.value || busy.has(path) || writes.isBusy(path)) return false
     busy.add(path)
+    const worktree = board.tickets.find((ticket) => ticket.path === path)?.worktree
+    const ending = drafts.deciding({ path, worktree })
     try {
       const reply = await api.workflow.quickAccept(input)
-      if ('reason' in reply) return false
+      if ('reason' in reply) {
+        ending.refused()
+        return false
+      }
+      ending.saved()
       const { ticket, token, expiresAt } = reply
       clear()
       undoReason.value = undefined
@@ -43,6 +53,7 @@ export function quickActions(receipts: Map<string, Receipt>, busy: Set<string>) 
       writes.replaceTicket(ticket)
       return true
     } catch {
+      ending.unclear()
       return false
     } finally {
       busy.delete(path)
