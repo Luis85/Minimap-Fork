@@ -1,1 +1,1 @@
-(2026-12-29 02:29 UTC) Beide P3 von 02:24 gehen mit dem Tag beim Veröffentlichen in die nächste Lieferung. Getrenntes Signal zum Beenden, Parent-PID vor und nach CIM, Tests über beide Schnittstellen. Wiederhole die Prüfung auf dem erweiterten Stand.
+(2026-12-29 02:43 UTC) 9f4d4d664d geliefert. Jetzt updates/08 auf 90bba0ba0c im Prüflauf. Abbruch nach Austausch und Neuinstallation mit bisherigem Profil für beide Systeme vorbereitet, 06 mit Nachweis 52432507857 ergänzt. Danach Vorbereitung 07.
