@@ -15,7 +15,9 @@ const fresh = () => ({ isUpdateAvailable: true, updateInfo })
 const active = () => false
 
 function setup(mode: 'notice' | 'download' = 'download') {
-  const windowsProcesses = vi.fn<(timeout?: number) => Promise<readonly string[] | undefined>>().mockResolvedValue([])
+  const windowsProcesses = vi
+    .fn<(options?: { closing: true; timeout: number }) => Promise<readonly string[] | undefined>>()
+    .mockResolvedValue([])
   let emitError: (error: Error) => void = () => {}
   const client = {
     autoDownload: true,
@@ -154,8 +156,9 @@ describe('Update-Paket', () => {
       await vi.advanceTimersByTimeAsync(1)
       const result = await installing
       expect(windowsProcesses).toHaveBeenCalledTimes(2)
-      expect(windowsProcesses.mock.calls[0]?.[0]).toBe(15000)
-      expect(windowsProcesses.mock.calls[1]?.[0]).toBeLessThan(15000)
+      expect(windowsProcesses.mock.calls[0]?.[0]).toEqual({ closing: true, timeout: 15000 })
+      expect(windowsProcesses.mock.calls[1]?.[0]?.closing).toBe(true)
+      expect(windowsProcesses.mock.calls[1]?.[0]?.timeout).toBeLessThan(15000)
       if (remaining?.length === 0) {
         expect(result).toEqual({ value: true })
         expect(client.installAsync).toHaveBeenCalledExactlyOnceWith(true, false)

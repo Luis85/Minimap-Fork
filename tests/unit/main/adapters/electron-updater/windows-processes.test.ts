@@ -101,8 +101,15 @@ const consoleHost = {
   Started: started + 200
 }
 
-function inTerminal(processes: object[], own: number[] = []) {
-  return programsInPackage({ files: [...files, consoleHost.Name], processes }, app, main.ProcessId, own)
+function inTerminal(processes: object[], own: number[] = [], previous = own) {
+  return programsInPackage(
+    { files: [...files, consoleHost.Name], processes },
+    app,
+    main.ProcessId,
+    own,
+    undefined,
+    previous
+  )
 }
 
 it('erkennt nur die paketierte OpenConsole als direktes Kind der App oder einer bestätigten Electron-PID', () => {
@@ -119,6 +126,8 @@ it('erkennt nur die paketierte OpenConsole als direktes Kind der App oder einer 
   const electron = { ...main, ProcessId: 33, ParentProcessId: 99 }
   const chain = [main, electron, { ...consoleHost, ParentProcessId: electron.ProcessId }]
   expect(inTerminal(chain, [electron.ProcessId])).toEqual([])
+  expect(inTerminal(chain, [electron.ProcessId], [])).toEqual([consoleHost.Name])
+  expect(inTerminal(chain, [], [electron.ProcessId])).toEqual([main.Name, consoleHost.Name])
   expect(inTerminal(chain)).toEqual([main.Name, consoleHost.Name])
 })
 
@@ -254,6 +263,19 @@ function powershellOutput(empty: '{}' | 'null') {
 function answer(stdout: string) {
   execFile.mockImplementationOnce((_file, _args, _options, done) => done(null, { stdout }))
 }
+
+it('zählt die eigene Konsole beim Beenden auch mit derselben Frist wie bei der Anzeige', async () => {
+  const processes = [
+    { ...main, ProcessId: process.pid },
+    { ...consoleHost, ProcessId: process.pid + 1, ParentProcessId: process.pid }
+  ]
+  for (const closing of [false, true]) {
+    answer(JSON.stringify({ files: [...files, consoleHost.Name], processes }))
+    const active = await windowsProcesses(() => [], undefined, undefined, { closing, timeout: 1234 })
+    expect(execFile.mock.lastCall?.[2].timeout).toBe(1234)
+    expect(active).toEqual(closing ? [consoleHost.Name] : [])
+  }
+})
 
 it('gibt für ausgeblendete Befehlszeilen ausdrücklich null zurück und lässt dem ersten Abruf 15 Sekunden', async () => {
   answer(powershellOutput('null'))

@@ -114,11 +114,17 @@ interface Inventory {
 
 // OpenConsole wird von ConPTY gestartet und fehlt in getAppMetrics. Nur die mitgelieferte
 // Datei darf der App gehören. Eine PID ohne zeitlich passende Eltern-PID genügt nicht.
-function ownConsole(item: Entry, processes: Entry[], owner: Entry, own: readonly number[]) {
+function ownConsole(
+  item: Entry,
+  processes: Entry[],
+  owner: Entry,
+  own: readonly number[],
+  previous: readonly number[]
+) {
   if (item.Name.toLowerCase() !== 'openconsole.exe') return false
   const parent = processes.find((entry) => entry.ProcessId === item.ParentProcessId)
   if (!parent || parent.Started == null || item.Started == null || parent.Started > item.Started) return false
-  return parent === owner || own.includes(parent.ProcessId)
+  return parent === owner || (own.includes(parent.ProcessId) && previous.includes(parent.ProcessId))
 }
 
 function consolePath(root: string) {
@@ -152,7 +158,8 @@ function runningPrograms(
     if (!real) return undefined
     // Ein Agentenserver unter resources/bin heißt ebenfalls minimap.exe. Die PID allein genügt nicht.
     if (real.toLowerCase() === app.toLowerCase() && ownChild(item, owner.ProcessId, own, previous)) continue
-    if (!closing && real.toLowerCase() === consolePath(root) && ownConsole(item, processes, owner, own)) continue
+    if (!closing && real.toLowerCase() === consolePath(root) && ownConsole(item, processes, owner, own, previous))
+      continue
     if (containsPath(root, real, 'win32')) running.add(win32.basename(real))
   }
   return [...running].sort()
@@ -171,7 +178,7 @@ export async function windowsProcesses(
   own: () => readonly number[],
   report?: (reason: 'timeout' | 'unreadable' | 'failed') => void,
   onNull?: () => void,
-  closingTimeout?: number
+  options?: { closing: boolean; timeout: number }
 ): Promise<readonly string[] | undefined> {
   try {
     const shell = win32.join(
@@ -191,7 +198,7 @@ export async function windowsProcesses(
       windowsHide: true,
       encoding: 'utf8',
       // Schon der erste CIM-Aufruf in der Windows-Probe brauchte fast fünf Sekunden.
-      timeout: closingTimeout ?? 15_000
+      timeout: options?.timeout ?? 15_000
     })
     const after = own()
     const programs = programsInPackage(
@@ -202,7 +209,7 @@ export async function windowsProcesses(
       canonicalPath,
       before,
       onNull,
-      closingTimeout !== undefined
+      options?.closing ?? false
     )
     if (!programs) report?.('unreadable')
     return programs

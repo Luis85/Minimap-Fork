@@ -29,7 +29,7 @@ Fehlt ein Paket, weil sein System rot war oder keinen Runner bekam, im **selben 
 gh run rerun <Lauf-ID> --failed
 ```
 
-GitHub startet die roten Jobs und alle, die von ihnen abhängen, neu: das Paket des Systems, „Pakete sammeln“ und „Beta-Release-Entwurf“. Die Pakete der anderen Systeme bleiben aus dem ersten Versuch und werden mitgesammelt. Der Entwurf-Job erkennt seinen Entwurf an der Lauf-ID in der letzten Zeile des Texts (`<!-- pakete-run: <Lauf-ID> -->`), hängt das neue Paket an, ersetzt `SHA256SUMS.txt`, bescheinigt die Herkunft neu und schreibt den Text neu. Ein Neustart aus einem neuen Lauf hätte eine neue Version; er ergänzt keinen alten Entwurf.
+GitHub startet die roten Jobs und alle, die von ihnen abhängen, neu: das Paket des Systems, „Pakete sammeln“ und „Release-Entwurf“. Die Pakete der anderen Systeme bleiben aus dem ersten Versuch und werden mitgesammelt. Der Entwurf-Job erkennt seinen Entwurf an der Lauf-ID in der letzten Zeile des Texts (`<!-- pakete-run: <Lauf-ID> -->`), hängt das neue Paket an, ersetzt `SHA256SUMS.txt`, bescheinigt die Herkunft neu und schreibt den Text neu. Ein Neustart aus einem neuen Lauf hätte eine neue Version; er ergänzt keinen alten Entwurf.
 
 - Der Text wird beim Nachliefern **überschrieben**. Eigenen Text darum erst ergänzen, wenn alle Systeme da sind, oder vorher sichern.
 - Die Markierung mit der Lauf-ID nicht aus dem Text löschen, solange noch etwas nachkommen soll; ohne sie bricht der Entwurf-Job ab.
