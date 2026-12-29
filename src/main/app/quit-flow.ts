@@ -185,8 +185,8 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   let requesters: (() => void)[] = []
 
   /** Das Beenden ist abgebrochen: Wer es verlangte, erfährt es einmal. */
-  function cancel(count = requesters.length): void {
-    options.systemEnding?.(false)
+  function cancel(count = requesters.length, repeating = false): void {
+    if (!repeating) options.systemEnding?.(false)
     options.cancelled?.()
     for (const cancelled of requesters.splice(0, count)) cancelled()
   }
@@ -228,7 +228,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
           return
         }
         phase = 'idle'
-        cancel(again ? asked : requesters.length)
+        cancel(again ? asked : requesters.length, again)
         if (again && phase === 'idle') question()
       })
   }
