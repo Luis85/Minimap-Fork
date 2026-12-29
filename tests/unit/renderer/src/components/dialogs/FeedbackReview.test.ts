@@ -45,22 +45,28 @@ async function mouseClick(button: HTMLButtonElement, detail: number) {
 it('zeigt einzelne Treffer mit Datum und legt den Fokus auf die Überschrift der Auswahl', async () => {
   const candidates = [
     hit,
-    candidate(43, { assigned: true, exact: false }),
-    candidate(44, { own: false, login: 'mia' }),
-    candidate(45, { own: false, createdAt: hit.createdAt + 2_000 })
+    candidate(43, { assigned: true, exact: false, createdAt: hit.createdAt + 1_000 }),
+    candidate(44, { own: false, login: 'mia', createdAt: hit.createdAt + 2_000 }),
+    candidate(45, { own: false, createdAt: hit.createdAt + 3_000 })
   ]
   const { wrapper, button } = await showReview({ ...review, candidates })
   expect(wrapper.text()).toContain(unconfirmed)
   expect(button(search).element.disabled).toBe(false)
   const rows = candidates.map((hit) => rowOf(wrapper.element, hit))
+  expect(wrapper.findAll('[aria-labelledby="feedback-review-title"] li')).toHaveLength(candidates.length)
   expect(new Set(rows).size).toBe(candidates.length)
   expect(rows.map((row) => row.querySelector('time')?.getAttribute('datetime'))).toEqual(
     candidates.map(({ createdAt }) => new Date(createdAt).toISOString())
+  )
+  const date = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'medium' })
+  expect(rows.map((row) => row.querySelector('time')?.textContent)).toEqual(
+    candidates.map(({ createdAt }) => date.format(createdAt))
   )
   const [own, assigned, foreign, anonymous] = rows
   if (!own || !assigned || !foreign || !anonymous) throw new Error('Die Liste muss alle vier Treffer enthalten')
   expect(own.textContent).toContain('Wortgleicher Text')
   expect(assigned.textContent).not.toContain('Wortgleicher Text')
+  expect(assigned.textContent).toContain('Schon einer anderen Rückmeldung zugeordnet')
   expect(foreign.textContent).toContain('Wortgleicher Text')
   expect(foreign.textContent).toContain('@mia')
   expect(anonymous.textContent).not.toContain('@')

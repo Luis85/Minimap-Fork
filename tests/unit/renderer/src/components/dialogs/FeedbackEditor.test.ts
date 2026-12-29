@@ -217,6 +217,8 @@ it('zeigt Version und Betriebssystem neben ihren standardmäßig gewählten Opti
   await store.open()
   const version = wrapper.get<HTMLInputElement>('input[aria-describedby$="-version"]')
   const system = wrapper.get<HTMLInputElement>('input[aria-describedby$="-system"]')
+  expect(version.element.labels?.[0]?.textContent?.trim()).toBe('Version hinzufügen')
+  expect(system.element.labels?.[0]?.textContent?.trim()).toBe('Betriebssystem hinzufügen')
   expect(version.element.checked).toBe(true)
   expect(system.element.checked).toBe(true)
   const description = (id: string | undefined) => id && document.getElementById(id)?.textContent
@@ -224,12 +226,15 @@ it('zeigt Version und Betriebssystem neben ihren standardmäßig gewählten Opti
   expect(description(system.attributes('aria-describedby'))).toBe('Linux')
 
   await version.setValue(false)
+  expect(store.fields).toMatchObject({ includeVersion: false, includeSystem: true })
+  expect(api.feedback.save.mock.lastCall?.[0].edit.fields).toEqual(store.fields)
   await system.setValue(false)
   expect(store.fields).toMatchObject({ includeVersion: false, includeSystem: false })
   expect(api.feedback.save).toHaveBeenCalledTimes(2)
   expect(api.feedback.save.mock.lastCall?.[0].edit.fields).toEqual(store.fields)
 
   await version.setValue(true)
+  expect(store.fields).toMatchObject({ includeVersion: true, includeSystem: false })
   await system.setValue(true)
   expect(store.fields).toMatchObject({ includeVersion: true, includeSystem: true })
   await flushPromises()
