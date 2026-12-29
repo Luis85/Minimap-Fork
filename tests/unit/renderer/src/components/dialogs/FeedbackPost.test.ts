@@ -18,6 +18,53 @@ const postedByOther: FeedbackDraft = {
   status: { kind: 'published', post: preview.post, issue, postedBy: actual }
 }
 
+it.each(['de', 'en'] as const)(
+  'zeigt bei der Zustimmung (%s) Erwähnungen und unsichtbare Zeichen ohne den Text zu ändern',
+  async (language) => {
+    const { api, wrapper, button, click, select } = await openDialog(draft)
+    setLanguage(language)
+    const words = language === 'de' ? de : en
+    const title = 'Vor\u200bnach'
+    const body = '<!-- Kommentar -->\n@lea\u202e <b>Text</b>'
+    const post = { ...preview.post, title, body }
+    api.answer(contract.feedback.preview, () => ({ ok: true, value: { ...preview, post } }))
+    api.answer(contract.clipboard.writeText, () => ({ ok: true }))
+    await select(draft)
+    await click(words.preview)
+
+    const info = wrapper.get('#feedback-post-info')
+    expect(info.isVisible()).toBe(true)
+    expect(info.text()).toContain(words.publicNote)
+    expect(info.text()).toContain(words.mentions)
+    expect(info.text()).toContain(words.hiddenCharacters)
+    expect(button(words.publish).attributes('aria-describedby')).toBe('feedback-post-info')
+    expect(wrapper.get('#feedback-post-title').text()).toBe('Vor⟦U+200B⟧nach')
+    expect(wrapper.get('pre').element.textContent).toBe('<!-- Kommentar -->\n@lea⟦U+202E⟧ <b>Text</b>')
+    expect(wrapper.find('pre b').exists()).toBe(false)
+    await click(words.copy)
+    expect(api.clipboard.writeText).toHaveBeenCalledExactlyOnceWith(title + '\n\n' + body)
+    expect(api.feedback.publish).not.toHaveBeenCalled()
+  }
+)
+
+it('prüft den Titel auf Erwähnungen, ohne die Kontoanzeige mitzuzählen', async () => {
+  const { wrapper, api, click, select } = await openDialog(draft)
+  setLanguage('de')
+  const plain = { ...preview.post, body: 'Nur Text' }
+  api.answer(contract.feedback.preview, () => ({ ok: true, value: { ...preview, post: plain } }))
+  await select(draft)
+  await click(de.preview)
+  expect(wrapper.text()).toContain('@' + plain.author.login)
+  expect(wrapper.text()).not.toContain(de.mentions)
+  expect(wrapper.text()).not.toContain(de.hiddenCharacters)
+  await click(de.edit)
+  const post = { ...plain, title: 'Frage an @team' }
+  api.answer(contract.feedback.preview, () => ({ ok: true, value: { ...preview, post } }))
+  await click(de.preview)
+  expect(wrapper.text()).toContain(de.mentions)
+  expect(wrapper.text()).not.toContain(de.hiddenCharacters)
+})
+
 type Dialog = Awaited<ReturnType<typeof openDialog>>
 
 async function openPreview(language: 'de' | 'en' = 'de') {
