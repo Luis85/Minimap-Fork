@@ -48,9 +48,13 @@ async function savedAgain(field: string, path: 'A' | 'F' | 'F-A' | 'unverändert
   expect(await first.commit(id)).toBeUndefined()
   await saved()
   expect(vi.mocked(api.workContexts.update).mock.calls[0]![0].draftSaved).toBeUndefined()
-  expect(await api.workContexts.read({ id })).toMatchObject({ value: { revision: 2 } })
+  const expected = field === 'Titel' ? { title: 'A', entries: [] } : { title: 'S', entries: [note.entry] }
+  async function checkConfirmed() {
+    expect(await api.workContexts.read({ id })).toMatchObject({ value: { ...expected, revision: 2, conflicts: [] } })
+  }
+  await checkConfirmed()
   expect(await first.loadStored(id)).toEqual([latest])
-  return { first, id, api, original, latest, save, confirm }
+  return { first, id, api, original, latest, save, confirm, checkConfirmed }
 }
 
 for (const field of ['Titel', 'Eintrag']) {
@@ -60,7 +64,7 @@ for (const field of ['Titel', 'Eintrag']) {
     ['Bestätigen', 'F'],
     ['Verwerfen', 'F']
   ] as const)(`${field} nach zwei verlorenen Antworten: %s schützt die fremde Sicherung (%s)`, async (action, path) => {
-    const { first, id, api, original, latest } = await savedAgain(field, path)
+    const { first, id, api, original, latest, checkConfirmed } = await savedAgain(field, path)
     if (action === 'Bestätigen') {
       expect(await first.commit(id)).toMatchObject({ revision: 2, conflicts: [] })
       expect(api.workContexts.update).toHaveBeenCalledTimes(2)
@@ -69,19 +73,21 @@ for (const field of ['Titel', 'Eintrag']) {
       expect(await first.discard(id)).toBe(false)
       expect(first.newer).toContain(original.id)
     }
+    await checkConfirmed()
     expect(await openWindow().loadStored(id)).toEqual([latest])
   })
 
   it.each(['A', 'unverändert'] as const)(
     `${field} nach zwei verlorenen Antworten: gleiches A bleibt ein Vorgang (%s)`,
     async (path) => {
-      const { first, id, api, original, latest } = await savedAgain(field, path)
+      const { first, id, api, original, latest, checkConfirmed } = await savedAgain(field, path)
       expect(await first.commit(id)).toMatchObject({ revision: 2, conflicts: [] })
       expect(api.workContexts.update).toHaveBeenCalledTimes(2)
       expect(vi.mocked(api.workContexts.update).mock.calls[1]![0]).toMatchObject({
         operationId: original.operationId,
         draftSaved: latest.saved
       })
+      await checkConfirmed()
       expect(await openWindow().loadStored(id)).toEqual([])
     }
   )
