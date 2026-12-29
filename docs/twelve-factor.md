@@ -32,10 +32,10 @@ Dieselben Faktoren für `minimap serve --remote`, geprüft am 29. Dezember 2026 
 |---|---|---|
 | I Codebasis | erfüllt | App und Server sind dasselbe Programm |
 | II Abhängigkeiten | teilweise | `git`, `claude` und `gh` müssen da sein, niemand prüft es vor dem Start: remote-control/395 |
-| III Konfiguration | teilweise | Adresse und Port stehen im Code: 390. Einstellungen mit Rechten liest der Kern bei jedem Zugriff neu: 396 |
+| III Konfiguration | teilweise | Adresse und Port stehen im Code: 390. Einstellungen mit Rechten wertete der Kern bei jedem Zugriff neu aus; in 373 geändert, Nachweis und Messung: 396 |
 | IV Unterstützende Dienste | erfüllt | hinter Ports, `gh` mit Zeitgrenze; wie das Handy eine langsame Antwort zeigt, behandelt 313 |
 | V Build, Release, Run | offen | Der Start aus dem Quellstand baut die CLI mit: 394. Eigener Ordner, richtige Version und Rückkehr: 366 |
-| VI Prozesse ohne Zustand | bewusst anders | Chats laufen als Kindprozesse des Kerns, ihr Stand liegt im Profil. `native-sessions.json` war 50 MB groß: performance/14 |
+| VI Prozesse ohne Zustand | bewusst anders | Chats laufen als Kindprozesse des Kerns, ihr Stand liegt im Profil. `native-sessions.json` war 50 MB groß: 371, 375, performance/14 |
 | VII Port-Bindung | teilweise | bringt seinen HTTPS-Server selbst mit; Wahl und Gründe: 390 |
 | VIII Nebenläufigkeit | teilweise | ein Kern je Profil ist gewollt (ADR 0059). Das Board liest auf demselben Thread, der dem Handy antwortet: 350, danach 397 |
 | IX Wegwerfbarkeit | offen | geordnetes Ende vorhanden. „Bereit“ sagt nichts über die Last: 392. Kein Budget: 393. Neustart nach Absturz: 366 |
