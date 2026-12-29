@@ -29,19 +29,24 @@ function computer(said: string, answer = '') {
     }),
     readText: vi.fn(async (folder: string) => ({ text: `# 07: Kasse\n\nInhalt aus ${folder}`, version: 'v' }))
   }
-  const state = { links: [] as ChatLink[], origin: repository as string | undefined }
+  const state = {
+    links: [] as ChatLink[],
+    read: async (): Promise<ChatLink[] | undefined> => state.links,
+    origin: repository as string | undefined
+  }
   const parts = {
     ...{ files, now: clock.now },
     pullsIn: async () => new Map([['p12', pull]]),
     repositoryOf: async () => state.origin
   } as unknown as Parameters<typeof projectReferences>[0]
   const turn = { commandId: 'a', prompt: said, events: [{ kind: 'text-delta', sequence: 1, text: answer }] }
-  const item = { entry: { environment: root, cwd: tree, conversation: { history: [turn] } } } as unknown as Parameters<
-    ReturnType<typeof chatReferences>['ticket']
-  >[0]
+  const item = {
+    snapshot: { sessionId: 's0' },
+    entry: { environment: root, cwd: tree, conversation: { history: [turn] } }
+  } as unknown as Parameters<ReturnType<typeof chatReferences>['ticket']>[0]
   const chat = chatReferences({
     references: projectReferences(parts),
-    links: { of: async () => state.links },
+    links: { of: () => state.read() },
     sessions: { find: () => ({ reason: 'missing' }) },
     sources: {
       files,
@@ -53,9 +58,15 @@ function computer(said: string, answer = '') {
     { kind: 'message' as const, role: 'user' as const, text: said },
     { kind: 'message' as const, role: 'assistant' as const, text: answer }
   ]
-  const linksNow = async () => (await chat.linked({ from: 0, entries }, item, project)).links
+  /** Wie das Handy: Es liest noch einmal, sobald der Bereich bekannt ist. */
+  const linksNow = async () => {
+    const open = async () => (await chat.linked({ from: 0, entries }, item, project)).links
+    await open()
+    await new Promise((settled) => setImmediate(settled))
+    return open()
+  }
   const read = (id: string) => chat.ticket(item, project, { kind: 'ticket', id })
-  return { linksNow, read, state, files, tickets, clock, pull }
+  return { chat, item, entries, linksNow, read, state, files, tickets, clock, pull }
 }
 const feature = (id: string): ChatLink => ({ kind: 'feature', id, by: 'human' })
 const kasse = { kind: 'ticket', ticket: 'shop/07' }
@@ -141,4 +152,23 @@ it('geht den ganzen Weg zum Handy, nur solange das Projekt offen ist', async () 
   await chat.list()
   expect(await ask()).toBeUndefined()
   expect((await chat.read(id))?.history?.links).toBeUndefined()
+})
+
+it('öffnet den Verlauf, während das Board noch liest, und meldet sich danach', async () => {
+  const { chat, item, entries, state } = computer('Ticket 7 bitte')
+  let answer: (links: ChatLink[] | undefined) => void = () => {}
+  state.read = () => new Promise((resolve) => (answer = resolve))
+  const changed = vi.fn()
+  const listening = chat.onChanged(changed)
+  const history = { from: 0, entries }
+  expect((await chat.linked(history, item, project)).links).toBeUndefined()
+  answer([feature('shop')])
+  await vi.waitFor(() => expect(changed).toHaveBeenCalledOnce())
+  expect((await chat.linked(history, item, project)).links).toEqual({ 'Ticket 7': kasse })
+  // Dieselbe Antwort meldet nichts, eine gescheiterte vergisst nichts.
+  answer(undefined)
+  await new Promise((settled) => setImmediate(settled))
+  expect((await chat.linked(history, item, project)).links).toEqual({ 'Ticket 7': kasse })
+  expect(changed).toHaveBeenCalledOnce()
+  listening.dispose()
 })

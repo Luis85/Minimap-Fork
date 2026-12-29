@@ -5,6 +5,7 @@
  * für `.minimap/workflow.json`.
  */
 import { join } from 'node:path'
+import { isOwner } from '../../shared/agent-api/caller'
 import type { AgentBoard } from '../ports/board-tickets'
 import { agentView, type PathCaller } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -13,8 +14,12 @@ import { createBoardTickets, type BoardTicketsParts } from './board-tickets'
 /**
  * `files` ohne die Verweise in den Datenordner. Der Datei-Port nennt einen solchen Verweis wie einen nach außen; auf dem
  * Board stünde er dann unter „nicht lesbar“. Nur zum Lesen: Beim Anlegen zählt sein Name, sonst wäre die Nummer doppelt.
+ * Für den Besitzer ist nichts zu: Er liest den Port selbst und teilt sich so die Lesungen des Boards.
  */
-export const withoutClosedLinks = (files: EnvironmentFiles, caller: PathCaller): EnvironmentFiles => ({
+export const withoutClosedLinks = (files: EnvironmentFiles, caller: PathCaller): EnvironmentFiles =>
+  isOwner(caller) ? files : withoutLinksClosedTo(files, caller)
+
+const withoutLinksClosedTo = (files: EnvironmentFiles, caller: PathCaller): EnvironmentFiles => ({
   ...files,
   async list(environment, folder, options) {
     const listed = await files.list(environment, folder, options)

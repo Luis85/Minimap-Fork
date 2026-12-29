@@ -1,7 +1,7 @@
 /** Der Speicher der App-Daten über JSON-Dateien im Nutzerdatenordner. */
 import { DatabaseSync } from 'node:sqlite'
 import { dirname } from 'node:path'
-import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { asObject, isRecord } from '../../../shared/util/as-object'
 import { APP_FILES, SHARED_FILES, type AppData, type AppFile } from '../../ports/app-data'
 import type { Logger } from '../../ports/logger'
@@ -34,6 +34,20 @@ function withoutVersion(value: Record<string, unknown> | undefined): Record<stri
 
 /** Die Chats: Von 49 MB waren 15 nur Einrückung, und jedes vollständige Sichern hält alles andere an (remote-control/371). */
 const COMPACT: ReadonlySet<AppFile> = new Set([APP_FILES.nativeSessions, APP_FILES.nativeSessionsTail])
+
+/** So lange nach einer Änderung trägt der Stempel nicht: Die Uhren der Dateisysteme sind grob. */
+const STAMP_SETTLE_MS = 3_000
+
+function stampAt(path: string): string | undefined {
+  try {
+    const { dev, ino, size, mtimeNs, ctimeNs } = statSync(path, { bigint: true })
+    const changedMs = Number((mtimeNs > ctimeNs ? mtimeNs : ctimeNs) / 1_000_000n)
+    if (Date.now() - changedMs < STAMP_SETTLE_MS) return undefined
+    return [dev, ino, size, mtimeNs, ctimeNs].join(':')
+  } catch {
+    return undefined
+  }
+}
 
 const UNREADABLE = { ok: false, reason: 'io' } as const
 
@@ -137,6 +151,7 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
       }
     },
     read,
+    stampOf: (file) => stampAt(pathOf(file)),
     setKey: (file, key, value) =>
       update(file, (current) => {
         const next = { ...asObject(current) }

@@ -155,6 +155,8 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
   const dropSecrets = createSecretRemover(secrets, log)
   /** Die Werte für alle Ordner, wie zuletzt gelesen; gilt nur, wo `isOwned` nicht gilt. */
   let app: StoredSettings | undefined
+  /** Was die Ablage dazu gab. Gibt sie dasselbe Objekt noch einmal, hat sich die Datei nicht geändert. */
+  let appSource: StoredSettings | undefined
   /** Alte Werte eines Schritts des Umzugs, der sich nicht schreiben ließ. */
   const carried = createCarried(paths)
   /** Schlüssel, deren alter Wert sich nicht lesen ließ: Fehlt der neue, ist er unlesbar, nicht die Vorgabe. */
@@ -162,12 +164,17 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
   /** Seit `app` wurde hier geschrieben: Das nächste Lesen holt die Datei neu. */
   let isStale = false
 
+  const hold: typeof carried.hold = (step) => {
+    carried.hold(step)
+    isStale = true
+  }
+
   const definitionOf = (key: string): SettingDefinition | undefined =>
     Object.hasOwn(definitions, key) ? (definitions as SettingDefinitions)[key as keyof SettingDefinitions] : undefined
 
   /** Die Ablage im Profil, wo ein Wert fehlt, mit dem alten: Ersetzt sie eine kaputte, ist sein Fehlen kein Fehlen. */
-  const readProfile = (profile: ProfilePlace): StoredSettings =>
-    carried.fill(store.read(profile), profile.storage === 'app' ? undefined : profile.folder)
+  const readProfile = (profile: ProfilePlace, source = store.read(profile)): StoredSettings =>
+    carried.fill(source, profile.storage === 'app' ? undefined : profile.folder)
 
   function storedOf(stored: StoredSettings, key: string): StoredSetting {
     const found = storedIn(stored, key)
@@ -244,11 +251,14 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
 
   /** Liest die Ablage im Profil neu und meldet, was abweicht. */
   function reload(profile: ProfilePlace): StoredSettings {
-    const stored = readProfile(profile)
+    const source = store.read(profile)
+    if (profile.storage === 'app' && app && !isStale && source === appSource) return app
+    const stored = readProfile(profile, source)
     // Gerade nicht lesbar merkt sich niemand, und was schon gemerkt ist, gilt so lange weiter, außer bei `isOwned`.
     const isKept = profile.storage === 'app' && isBusy(stored) && app !== undefined
     if (profile.storage === 'app' && !isBusy(stored)) {
       app = stored
+      appSource = source
       isStale = false
     }
     reportDeviations({ profile }, stored, isKept)
@@ -523,14 +533,14 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
       if (refused && refused.reason !== 'moved') {
         if (refused.reason === 'replaced') log.info('setting-values.move', { reason: refused.reason })
         else log.error('setting-values.move', refused.reason)
-        if (carry) carried.hold(step)
+        if (carry) hold(step)
       }
       reload({ storage: 'app' })
       return refused
     },
 
     /** Lässt alte Werte aus dem Speicher gelten, solange der neue fehlt, ohne sie zu schreiben. */
-    hold: carried.hold,
+    hold,
 
     /**
      * Die alten Werte dieser Schlüssel lassen sich gerade nicht lesen: Fehlt der neue, gilt bis zum Ende der App der
@@ -538,10 +548,14 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
      */
     withhold(keys: readonly string[]): void {
       for (const key of keys) withheld.add(key)
+      isStale = true
     },
 
     /** Die alten Werte sind inzwischen lesbar; was danach noch fehlt, sagt der nächste Lauf des Umzugs (`moveSettings`). */
-    release: (): void => withheld.clear(),
+    release(): void {
+      withheld.clear()
+      isStale = true
+    },
 
     /** Steht zu `key` in der Ablage selbst etwas, auch Unlesbares? Ohne Vorgabe, Erbe und alte Werte. */
     hasOwn(key: string, folder?: AbsolutePath): boolean {

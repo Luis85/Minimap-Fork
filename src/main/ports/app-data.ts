@@ -203,6 +203,11 @@ export interface AppData {
    */
   read(file: AppFile): StoredRead
   /**
+   * Der Stempel der Datei, für Leser, die sehr oft fragen: Ist er noch derselbe, steht noch dasselbe darin. `undefined`, wenn
+   * es sie nicht gibt oder ihre letzte Änderung so jung ist, dass eine weitere denselben Stempel haben könnte.
+   */
+  stampOf?(file: AppFile): string | undefined
+  /**
    * Setzt einen Schlüssel der Datei (ein Objekt); die übrigen bleiben. `undefined` entfernt ihn.
    * Lesen, Ändern und Schreiben laufen ohne Unterbrechung: Zwei Schreiber derselben Datei
    * verlieren einander keine Schlüssel. Eine Datei, die kein JSON enthält, bleibt vorher als

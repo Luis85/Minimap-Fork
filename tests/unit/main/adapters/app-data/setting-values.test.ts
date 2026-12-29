@@ -126,3 +126,43 @@ it('meldet eine Datei, die sich nicht lesen lässt, statt sie als leer zu nehmen
   expect(store.read(appPlace)).toEqual({ reason: 'io' })
   expect(store.write(appPlace, 'core.a', 1)).toEqual({ reason: 'io' })
 })
+
+describe('Wer sehr oft fragt', () => {
+  function counted() {
+    const profile = mkdtempSync(join(tmpdir(), 'minimap-setting-values-'))
+    onTestFinished(() => rmSync(profile, { recursive: true, force: true }))
+    const path = join(profile, 'setting-values.json')
+    const data = createAppData((name) => join(profile, name))
+    const read = vi.fn(data.read)
+    const store = jsonSettingValues({ ...data, read }, memoryFiles({}), 'posix')
+    /** Schreibt an der App vorbei. */
+    const put = (value: number) => writeFileSync(path, JSON.stringify({ version: 1, 'core.a': value }))
+    return { store, read, put }
+  }
+  const inAnHour = () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 3_600_000 })
+    onTestFinished(() => void vi.useRealTimers())
+  }
+
+  it('bekommt dasselbe Objekt, ohne dass die unveränderte Datei noch einmal gelesen wird', () => {
+    const { store, read, put } = counted()
+    put(1)
+    inAnHour()
+    const first = store.read(appPlace)
+    expect(first).toMatchObject({ values: { 'core.a': 1 } })
+    expect(store.read(appPlace)).toBe(first)
+    expect(read).toHaveBeenCalledOnce()
+    // Eine andere Fassung von außen gilt bei der nächsten Frage.
+    put(22)
+    expect(store.read(appPlace)).toMatchObject({ values: { 'core.a': 22 } })
+  })
+
+  it('bekommt eine eben erst geänderte Datei jedes Mal frisch: Ihr Stempel trägt noch nicht', () => {
+    const { store, read, put } = counted()
+    put(1)
+    store.read(appPlace)
+    put(2)
+    expect(store.read(appPlace)).toMatchObject({ values: { 'core.a': 2 } })
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+})

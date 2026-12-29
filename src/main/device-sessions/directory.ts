@@ -318,7 +318,10 @@ export function directory(
       const target = targetOf(id)
       const item = target && chatAt(target)
       const parts = item
-        ? [item.subscribe(changed, changed), ...[publisher, waiting, wakes, pages].map((own) => own.onChanged(changed))]
+        ? [
+            item.subscribe(changed, changed),
+            ...[publisher, waiting, wakes, pages, named].map((own) => own.onChanged(changed))
+          ]
         : [
             sources.list.onListed(changed),
             ...[sessions.overview, favorites, sources.reads, groups, order, waiting].map((own) =>
