@@ -37,3 +37,4 @@ Plan: [Eigene Daten zuerst](../specs/eigene-daten-zuerst.md)
 
 - 29.12.2026, Projektleitung: Angelegt für #372, weil es zur Merge-Bedingung „performance probleme gelöst“ gehört. Vorschlag für die Reihenfolge: Einrückung weg, `save()` mit Angabe des Chats, Textstücke zusammenfassen, dann das Schreiben aus dem Hauptthread. Reichen die ersten Schritte für das Ziel, genügt das hier; der Rest gehört in 375.
 - 29.12.2026, Projektleitung: Das ist nicht die ganze Last. Der größte Teil hat noch keinen Namen, vermutlich die ständigen Durchgänge über alle Verläufe (313).
+- 29.12.2026, Projektleitung: 375 kommt nun auch in #372. Hier darum nur bauen, was 375 behält: Textstücke zusammenfassen, `save()` mit Angabe des Chats, dazu die Einrückung als sofortige Entlastung. Kein eigener Umbau des Schreibens an der alten großen Datei.

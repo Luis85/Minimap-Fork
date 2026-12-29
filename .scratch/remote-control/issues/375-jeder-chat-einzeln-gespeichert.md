@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 **Blocked by:** 371
 
@@ -24,9 +24,21 @@ Alle Chats stehen in einer Datei und ganz im Speicher. Der Umfang wächst mit je
 
 ## Abnahmekriterien
 
-- [ ] Die offenen Punkte sind entschieden, danach folgen prüfbare Kriterien zu Übernahme, Rückweg, Öffnen eines großen Chats und Speicherbedarf.
+- [ ] Eine Änderung in einem Chat liest und schreibt keinen anderen.
+  - Prüfung: critical · Vertragstest · standard
+- [ ] Ein Chat mit 15 MB öffnet am Handy mit seinem Ende in höchstens einer Sekunde; Älteres lädt beim Hochscrollen nach.
+  - Prüfung: critical · Messung mit nachgebautem Bestand · Nutzer
+- [ ] Die Übernahme sichert zuerst den alten Bestand, prüft danach Zahl der Chats, Runden und Ereignisse und schaltet erst dann um. Ein Abbruch an jeder Stufe lässt den alten Bestand gültig.
+  - Prüfung: critical · Tests mit Abbruch an jeder Stufe, Probelauf mit einer Kopie des echten Bestands · standard
+- [ ] Es gibt einen geprüften Rückweg auf die vorige App, der auch seitdem geschriebene Nachrichten mitnimmt.
+  - Prüfung: critical · Test · standard
+- [ ] Ein beschädigter Chat ist als solcher benannt und hält keinen anderen auf.
+  - Prüfung: critical · Test
+- [ ] Gelöscht wird nichts ohne Zustimmung des Nutzers, auch die Sicherung nicht.
   - Prüfung: critical · review
 
 ## Comments
 
 - 29.12.2026, Projektleitung: Vorschlag: nach 0.1.0. Ein Wechsel des Speichers fasst alle Gespräche des Nutzers an; das gehört nicht kurz vor ein Release. 371 nimmt bis dahin den spürbaren Teil weg.
+- 29.12.2026, Projektleitung: **Kommt in #372, Entscheidung des Nutzers:** „wir machen die besseren ladeansichten und die getrennten chats vor dem merge. UX/UI ist wichtig und blockiert, genau wie performance“ Mein Vorschlag „nach 0.1.0“ gilt nicht mehr.
+- 29.12.2026, Projektleitung: **Zuerst ein kurzer Vergleich,** hier festzuhalten: die Vorarbeit mit SQLite (agent-providers/08, 09) oder eine Datei je Chat hinter demselben Speicherport. Maßstab: Sicherheit der Übernahme, Rückweg, Aufwand; nur ein Weg bleibt übrig. Die Antwort der Cloud zum Zielweg steht noch aus. Am Bestand des Nutzers wird erst umgeschaltet, wenn er in der Session, die einspielt, Ja gesagt hat.

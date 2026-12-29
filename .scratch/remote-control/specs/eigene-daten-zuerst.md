@@ -25,11 +25,13 @@ Der Nutzer am 29.12.2026: „wir sollten auch das speichern und handling von cha
 
 ## Teile
 
+Alle vier kommen vor dem Merge von #372. Der Nutzer am 29.12.2026: „wir machen die besseren ladeansichten und die getrennten chats vor dem merge. UX/UI ist wichtig und blockiert, genau wie performance“
+
 | Ticket | Was | Wann |
 | --- | --- | --- |
 | [371](../issues/371-chats-sichern-ohne-stillstand.md) | Chats sichern ohne Stillstand | #372 |
 | [373](../issues/373-pull-request-sofort-aus-eigenen-daten.md) | Pull Request sofort aus eigenen Daten | #372 |
-| [374](../issues/374-laden-das-etwas-sagt.md) | Laden, das etwas sagt | nach #372, vor 0.1.0 |
-| [375](../issues/375-jeder-chat-einzeln-gespeichert.md) | Jeder Chat einzeln gespeichert | nach 0.1.0 |
+| [374](../issues/374-laden-das-etwas-sagt.md) | Laden, das etwas sagt | #372 |
+| [375](../issues/375-jeder-chat-einzeln-gespeichert.md) | Jeder Chat einzeln gespeichert | #372 |
 
 Dazu gehören 313 und 350 (Last im Hauptprozess), 358 und 359 (Senden), 367 (Freigaben). Die Nummer 372 bleibt frei, damit niemand sie mit dem Pull Request verwechselt.
