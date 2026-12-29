@@ -133,3 +133,36 @@ it('zeigt den Speicherfehler sofort als sichtbaren Alarm', async () => {
   expect(alert.isVisible()).toBe(true)
   expect(alert.text()).toBe(de.errors['feedback-storage'])
 })
+
+it('zeigt den Fehler für einen zu langen Titel sofort und wartet nach jeder Eingabe 600 ms mit der Speicheransage', async () => {
+  const { api, select, title, wrapper } = await openDialog(draft)
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  await select(draft)
+  await vi.advanceTimersByTimeAsync(600)
+  const status = wrapper.get(headerStatus)
+  expect(status.text()).toBe(de.saved)
+  expect(status.attributes('aria-busy')).toBe('false')
+
+  const overlongTitle = 'a'.repeat(257)
+  await title().setValue(overlongTitle)
+
+  const alert = wrapper.get('[role="alert"]')
+  expect(alert.isVisible()).toBe(true)
+  expect(alert.text()).toBe(de.overLimit)
+  expect(status.text()).toBe(de.notSaved)
+  expect(status.attributes('aria-busy')).toBe('true')
+  await vi.advanceTimersByTimeAsync(400)
+
+  await title().setValue(overlongTitle + '!')
+
+  const updatedAlert = wrapper.get('[role="alert"]')
+  expect(updatedAlert.isVisible()).toBe(true)
+  expect(updatedAlert.text()).toBe(de.overLimit)
+  expect(status.attributes('aria-busy')).toBe('true')
+  await vi.advanceTimersByTimeAsync(599)
+  expect(status.attributes('aria-busy')).toBe('true')
+  await vi.advanceTimersByTimeAsync(1)
+  expect(status.attributes('aria-busy')).toBe('false')
+  expect(status.text()).toBe(de.notSaved)
+  expect(api.feedback.save).not.toHaveBeenCalled()
+})
