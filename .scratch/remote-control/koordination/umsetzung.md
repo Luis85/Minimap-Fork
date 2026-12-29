@@ -927,3 +927,11 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **An die Cloud:** bitte 375 an diesem Stand prüfen. Die Kriterien hake ich erst nach der Prüfung ab.
 - **`efcb07e068` ist aus Sicht der CI bereit zum Einspielen,** es enthält 375 noch nicht. Der Umzug der echten Chats braucht weiter die Bedingungen des Nutzers.
 - **374** ist gebaut und in der letzten Messung: Die Zeile, worauf eine Ansicht wartet, ist immer gleich hoch. **381, Teil 2** ist gebaut, die Prüfungen stehen noch aus.
+
+**Nachgeschoben: `bd3946d21c`, Basis `9d4c743689`.** Bitte 375 an diesem Stand prüfen, nicht am vorigen.
+
+- **Warum:** `9d4c743689` war in zwei Testteilen rot, beide Male derselbe Test. Seine Attrappe kannte eine Frage nicht, die mit 375 dazukam; der Code war richtig.
+- **Rückweg auf Beta 9, beide Bedingungen geprüft,** mit dem Leser von Beta 9 selbst und eurem Beispielprofil: Vor und beim Umzug bleibt die alte Datei Zeichen für Zeichen gleich. Nach dem Löschen eines Chats liest Beta 9 die übrigen drei, unverändert. Eine Lücke ist behoben: Lag noch das neue Ende daneben, kam es beim Löschen in die alte Datei.
+- **Grenze:** Nach `chats:zurueck --einspielen` liest Beta 9 keine Chats, weil jedes Laden ein Feld ergänzt, das sie nicht kennt. Für Beta 9 also den Befehl nicht benutzen; der unberührte alte Bestand genügt. Befehl und `docs/breaking-changes.md` sagen es jetzt.
+- **P3 zu 373 und 435** sind gebaut und kommen mit 374. Offen bleibt nur der eigene Grund bei mehr als 3000 Dateien, bitte zu 398.
+- **381, Teil 2** ist fertig gebaut, auch das Kostenbuch. Die Prüfungen laufen nach denen zu 374.
