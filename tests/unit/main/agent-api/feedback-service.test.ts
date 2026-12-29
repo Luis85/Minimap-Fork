@@ -349,6 +349,23 @@ it('gibt am Dienst nur Entwurfsfunktionen ohne freien Wechsel des Versandstands 
   expect(Object.keys(service.drafts).sort()).toEqual(['list', 'read', 'remove', 'save'])
 })
 
+it('verwirft nach dem Löschen die Vorschauen dieses Entwurfs in allen Fenstern', async () => {
+  const { service, consent, ref, github } = setup()
+  const a = await consent()
+  const b = await consent(second)
+  expect(service.drafts.remove(ref)).toEqual({ value: true })
+  expect(await service.publish(first, a)).toEqual({ reason: 'expired' })
+  expect(await service.publish(second, b)).toEqual({ reason: 'expired' })
+  expect(github.create).not.toHaveBeenCalled()
+})
+
+it('behält die Vorschau bei einer abgelehnten Löschung', async () => {
+  const { service, consent, ref } = setup()
+  const input = await consent()
+  expect(service.drafts.remove({ ...ref, revision: 2 })).toEqual({ reason: 'feedback-changed' })
+  expect(valueOf(await service.publish(first, input)).draft.status.kind).toBe('published')
+})
+
 it.each(['vor', 'während'])(
   'verwendet einen %s der Suche erstellten und dann gelöschten Beleg nicht erneut',
   async (when) => {

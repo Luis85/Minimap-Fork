@@ -37,7 +37,12 @@ export function createFeedbackService({ store, github, text }: Parts) {
 
   function remove(ref: FeedbackRef) {
     const result = drafts.remove(ref)
-    if ('value' in result) unsaved.delete(ref.id)
+    if ('value' in result) {
+      unsaved.delete(ref.id)
+      for (const [window, preview] of previews) {
+        if (preview.id === ref.id) forget(window)
+      }
+    }
     return result
   }
 
