@@ -28,22 +28,22 @@ const afterExit = String.raw`
   done
   running() {
     [ -n "$1" ] && kill -0 "$1" 2>/dev/null || return 1
-    ! /bin/grep -q '^State:[[:space:]]*Z' "/proc/$1/status" 2>/dev/null
+    ! grep -q '^State:[[:space:]]*Z' "/proc/$1/status" 2>/dev/null
   }
   tries=$4
   while running "$1" || running "$2"; do
     if [ "$tries" -le 0 ]; then
-      printf '{"at":"%s","level":"error","operation":"app.relaunch","reason":"timeout"}\n' "$(/bin/date -u +%FT%T.%3NZ)" >> "$3"
+      printf '{"at":"%s","level":"error","operation":"app.relaunch","reason":"timeout"}\n' "$(date -u +%FT%T.%3NZ)" >> "$3"
       exit 1
     fi
     tries=$((tries - 1))
-    /bin/sleep 0.1 || exit 1
+    sleep 0.1 || exit 1
   done
   shift 4
   exec "$@"
 `
 
-export function relaunchApp(safeMode: boolean, platform: PlatformId): void {
+export function relaunchApp(safeMode: boolean, platform: PlatformId, replacement?: string): void {
   // Beim Ende der ersten Instanz verschwindet das eingehängte Programm. Nur das eigene AppImage wieder öffnen.
   const image = process.env['APPIMAGE']
   const execPath =
@@ -52,7 +52,7 @@ export function relaunchApp(safeMode: boolean, platform: PlatformId): void {
       : undefined
   const args = relaunchArgs(process.argv, safeMode)
   if (!execPath) return app.relaunch({ args })
-  scheduleAppImageRestart(execPath, args)
+  scheduleAppImageRestart(replacement ?? execPath, args)
 }
 
 // Im Entpackmodus kann die alte Laufzeit nach dem Ende von Electron den gemeinsamen
@@ -60,7 +60,7 @@ export function relaunchApp(safeMode: boolean, platform: PlatformId): void {
 function extractionParent(): string {
   const pid = process.ppid
   const image = process.env['APPIMAGE']
-  if (!image || !process.env['APPIMAGE_EXTRACT_AND_RUN']) return ''
+  if (!image) return ''
   try {
     const parent = readlinkSync(`/proc/${pid}/exe`)
     return parent === image || parent === image + ' (deleted)' ? String(pid) : ''
@@ -94,12 +94,29 @@ function restartEnvironment() {
 export function scheduleAppImageRestart(image: string, args: string[] = []): void {
   app.once('quit', () => {
     const log = join(electronAppShell.info().logs, 'main.log')
-    const command = ['-c', afterExit, 'bash', String(process.pid), extractionParent(), log, '300', image, ...args]
-    const child = spawn('/bin/bash', command, {
+    const parent = extractionParent()
+    const env = restartEnvironment()
+    // Die Laufzeit kann --appimage-extract-and-run schon vor Electron aus den Argumenten
+    // nehmen. Dann verrät nur noch der wartende AppImage-Elternprozess den Entpackmodus.
+    const extract = '--appimage-extract-and-run'
+    if (parent || process.argv.includes(extract) || args.includes(extract)) env['APPIMAGE_EXTRACT_AND_RUN'] = '1'
+    const command = [
+      'bash',
+      '-c',
+      afterExit,
+      'bash',
+      String(process.pid),
+      parent,
+      log,
+      '300',
+      image,
+      ...args.filter((arg) => arg !== extract)
+    ]
+    const child = spawn('/usr/bin/env', command, {
       cwd: dirname(image),
       detached: true,
       stdio: 'ignore',
-      env: restartEnvironment()
+      env
     })
     child.once('error', () => process.emitWarning('AppImage restart failed'))
     child.unref()

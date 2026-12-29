@@ -31,7 +31,7 @@ function helper() {
   if (!call) throw new Error('Kein Helfer gestartet')
   const [shell, args] = call
   function run(pid: number | '', runtime = '', tries = 10) {
-    return spawnSync(shell, [...args.slice(0, 3), String(pid), runtime, log, String(tries), ...args.slice(7)], {
+    return spawnSync(shell, [...args.slice(0, 4), String(pid), runtime, log, String(tries), ...args.slice(8)], {
       encoding: 'utf8',
       timeout: 3000
     })
@@ -39,20 +39,20 @@ function helper() {
   return { log, literal, run, shell, args }
 }
 
-describe.runIf(process.platform === 'linux')('AppImage-Helfer mit /bin/bash', () => {
+describe.runIf(process.platform === 'linux')('AppImage-Helfer mit /usr/bin/env bash', () => {
   it('übergibt weder fd 3 noch einen zweistelligen Deskriptor an das neue AppImage', () => {
     const { shell, args, log } = helper()
     const inherit = 'exec 3</dev/null 23</dev/null; exec "$@"'
     const inspect = ['-c', 'for fd in 3 23; do if [[ -L /proc/$$/fd/$fd ]]; then echo "$fd"; fi; done; echo gestartet']
     const probe = (command: string[]) =>
-      spawnSync('/bin/bash', ['-c', inherit, 'bash', ...command, '/bin/bash', ...inspect], {
+      spawnSync('/usr/bin/env', ['bash', '-c', inherit, 'bash', ...command, '/usr/bin/env', 'bash', ...inspect], {
         encoding: 'utf8',
         timeout: 3000
       })
     const before = probe([])
     expect(before.status).toBe(0)
     expect(before.stdout).toBe('3\n23\ngestartet\n')
-    const after = probe([shell, ...args.slice(0, 3), '', '', log, '1'])
+    const after = probe([shell, ...args.slice(0, 4), '', '', log, '1'])
     expect(after.status).toBe(0)
     expect(after.stdout).toBe('gestartet\n')
   })

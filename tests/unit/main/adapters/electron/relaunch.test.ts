@@ -55,8 +55,8 @@ it.each([
     once.mock.lastCall?.[1]()
     const call = spawn.mock.lastCall
     if (!call) throw new Error('Kein Helfer gestartet')
-    expect(call[1][4]).toBe(pid)
-    expect(call[1][7]).toBe('/neu.AppImage')
+    expect(call[1][5]).toBe(pid)
+    expect(call[1][8]).toBe('/neu.AppImage')
     const { env } = call[2]
     expect(env).toMatchObject({
       APPIMAGE_EXTRACT_AND_RUN: '1',
@@ -71,3 +71,32 @@ it.each([
     vi.unstubAllEnvs()
   }
 })
+
+it.each([
+  { parent: '/alt.AppImage (deleted)', flag: false, extract: true },
+  { parent: '/bin/bash', flag: true, extract: true },
+  { parent: '/bin/bash', flag: false, extract: false }
+])(
+  'behält den Entpackmodus auch nach Verbrauch des Schalters bei (Elternprozess $parent, Schalter $flag)',
+  ({ parent, flag, extract }) => {
+    const argv = process.argv
+    const option = '--appimage-extract-and-run'
+    vi.stubEnv('APPIMAGE_EXTRACT_AND_RUN', undefined)
+    vi.stubEnv('APPIMAGE', '/alt.AppImage')
+    readlink.mockReturnValue(parent)
+    try {
+      process.argv = ['/app/minimap', ...(flag ? [option] : [])]
+      // Ein erfolgreicher Paketwechsel startet ohne die alten Anwendungsargumente.
+      scheduleAppImageRestart('/neu.AppImage')
+      once.mock.lastCall?.[1]()
+      const call = spawn.mock.lastCall
+      if (!call) throw new Error('Kein Helfer gestartet')
+      expect(call[1][5]).toBe(parent.startsWith('/alt.') ? String(process.ppid) : '')
+      expect(call[2].env['APPIMAGE_EXTRACT_AND_RUN']).toBe(extract ? '1' : undefined)
+      expect(call[1].slice(8)).toEqual(['/neu.AppImage'])
+    } finally {
+      process.argv = argv
+      vi.unstubAllEnvs()
+    }
+  }
+)

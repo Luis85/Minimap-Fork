@@ -64,7 +64,7 @@ it('bleibt beim Wiederherstellen der bisherigen Version im abgesicherten Modus',
   }
 })
 
-it('nimmt für Update-Rückkehr und Erweiterungsneustart dieselbe AppImage-Datei', () => {
+it('nimmt nur für die Update-Rückkehr das übergebene Ersatz-AppImage', () => {
   const directory = dirname(process.execPath)
   const image = join(directory, 'Minimap.AppImage')
   vi.stubEnv('APPIMAGE', image)
@@ -74,7 +74,8 @@ it('nimmt für Update-Rückkehr und Erweiterungsneustart dieselbe AppImage-Datei
   try {
     const host = hostParts(parts('linux').platform)
     app.relaunch.mockClear()
-    host.recoverUpdate?.()
+    const replacement = join(directory, 'Minimap-2.AppImage')
+    host.recoverUpdate?.(replacement)
     host.extensionHost?.relaunch(true)
     expect(app.relaunch).not.toHaveBeenCalled()
     expect(spawn).not.toHaveBeenCalled()
@@ -83,13 +84,18 @@ it('nimmt für Update-Rückkehr und Erweiterungsneustart dieselbe AppImage-Datei
       expect(event).toBe('quit')
       start()
     }
-    const prefix = ['-c', expect.any(String), 'bash', String(process.pid), '', join('/tmp', 'main.log'), '300', image]
+    const prefix = ['bash', '-c', expect.any(String), 'bash', String(process.pid), '', join('/tmp', 'main.log'), '300']
     const options = expect.objectContaining({ cwd: directory, detached: true, stdio: 'ignore' })
-    expect(spawn).toHaveBeenNthCalledWith(1, '/bin/bash', [...prefix, ...process.argv.slice(1)], options)
+    expect(spawn).toHaveBeenNthCalledWith(
+      1,
+      '/usr/bin/env',
+      [...prefix, replacement, ...process.argv.slice(1)],
+      options
+    )
     expect(spawn).toHaveBeenNthCalledWith(
       2,
-      '/bin/bash',
-      [...prefix, ...process.argv.slice(1), SAFE_MODE_SWITCH],
+      '/usr/bin/env',
+      [...prefix, image, ...process.argv.slice(1), SAFE_MODE_SWITCH],
       options
     )
     for (const [, , launch] of spawn.mock.calls) {
