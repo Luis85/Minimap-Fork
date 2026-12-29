@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Answer } from '@src/renderer/src/phone/api/client'
-import { listSessions, readSession, sendPrompt } from '@src/renderer/src/phone/api/sessions'
+import { listSessions, readSession, sendAnswer, sendPrompt } from '@src/renderer/src/phone/api/sessions'
 
 const answers = (answer: Answer) => async () => answer
 const message = { request: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11', text: 'Weiter', images: [], files: [], mentions: [] }
@@ -78,4 +78,25 @@ it('wartet erst, wenn auch die Nachfrage abriss', async () => {
   expect(send).toHaveBeenCalledTimes(2)
   await vi.advanceTimersByTimeAsync(100)
   expect(await result).toBe('done')
+})
+
+const ask = { id: 'a', sequence: 1, runId: 'r', requestId: 'f', actionId: 'a', decision: 'approve' } as const
+const offline: Answer = { reason: 'offline' }
+it.each<[string, Answer[], string]>([
+  ['angenommen', [offline, { status: 204, text: '' }], 'done'],
+  ['Die erste kam schon an', [offline, { status: 409, text: '{"reason":"changed"}' }], 'unconfirmed'],
+  ['Der Rechner ist weg', [offline, offline], 'offline'],
+  ['abgelehnt', [{ status: 409, text: '{"reason":"changed"}' }], 'changed']
+])('schickt eine abgerissene Antwort auf eine Anfrage genau einmal wieder: %s', async (_name, replies, result) => {
+  const send = vi.fn(async (_path: string, _body?: unknown) => replies.shift()!)
+  const expected = replies.length
+  expect(await sendAnswer(send, ask)).toBe(result)
+  expect(send).toHaveBeenCalledTimes(expected)
+  for (const [, body] of send.mock.calls) expect(body).toBe(ask)
+})
+
+it('wiederholt „Alles erlauben“ nicht: Es gilt mehr als einer Anfrage', async () => {
+  const send = vi.fn(async () => offline)
+  expect(await sendAnswer(send, { id: 'a', sequence: 1, decision: 'allow-all', on: true })).toBe('offline')
+  expect(send).toHaveBeenCalledOnce()
 })

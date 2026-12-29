@@ -122,3 +122,15 @@ export async function sendPrompt(
 export async function sendAction(send: Send, action: RemoteAction): Promise<Delivery> {
   return delivered(await send(remotePaths.action, action))
 }
+
+/**
+ * Eine Antwort auf eine Anfrage; riss die Verbindung ab, geht sie sofort noch einmal hinaus (remote-control/380). Sie gilt
+ * nur dieser einen Anfrage: Eine doppelte teilt am Rechner ihr Ergebnis, eine zu späte bewirkt nichts und heißt `changed`.
+ * Dann kann schon die erste angekommen sein. „Alles erlauben“ gilt mehr als einer Anfrage und geht nur einmal hinaus.
+ */
+export async function sendAnswer(send: Send, action: RemoteAction): Promise<Delivery> {
+  const first = await sendAction(send, action)
+  if (first !== 'offline' || action.decision === 'allow-all') return first
+  const second = await sendAction(send, action)
+  return second === 'changed' ? 'unconfirmed' : second
+}
