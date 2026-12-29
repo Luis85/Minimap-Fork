@@ -1,5 +1,5 @@
 /** Verhalten der Feedback-Routen beim Neuladen und Beenden (release/08). */
-import { expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import { feedback as api } from '@src/shared/contract/feedback'
 import { deferred } from '@tests/support/deferred'
 import { attemptedAt } from '../../agent-api/feedback-service.testutil'

@@ -45,7 +45,7 @@ onMounted(() => cancel.value?.focus())
     aria-modal="true"
     aria-labelledby="feedback-question"
     :aria-describedby="warning || links.length ? 'feedback-hint' : undefined"
-    @keydown.tab="trapTab(question, $event)"
+    @keydown.tab="trapTab(question, $event, { preventScroll: false })"
   >
     <div class="question">
       <p id="feedback-question">{{ title }}</p>

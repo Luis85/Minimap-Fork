@@ -68,7 +68,7 @@ defineExpose({ back })
     aria-modal="true"
     aria-labelledby="feedback-backup-title"
     aria-describedby="feedback-backup-effect feedback-backup-files"
-    @keydown.tab="trapTab(question, $event)"
+    @keydown.tab="trapTab(question, $event, { preventScroll: false })"
   >
     <h2 id="feedback-backup-title">{{ words.backupTitle }}</h2>
     <p id="feedback-backup-effect">{{ words.backupWarning }}</p>
