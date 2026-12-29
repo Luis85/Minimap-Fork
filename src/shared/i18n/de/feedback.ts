@@ -70,6 +70,8 @@ export const feedback = {
     'Minimap konnte den gespeicherten Stand nicht bestätigen. Kopiere den Text und überprüfe die Liste, bevor du ihn erneut sicherst.',
   retryOpen: 'Rückmeldungen erneut laden',
   publishedBy: 'Veröffentlicht von',
+  differentAuthor: (expected: string, actual: string) =>
+    `In der Vorschau stand @${expected}. GitHub hat das Issue unter @${actual} veröffentlicht.`,
   unknownHelp: 'Suche zuerst nach dem Issue. Minimap sendet nichts von selbst erneut.',
   signedOutHelp: 'Melde dich im Terminal mit „gh auth login“ an und öffne die Vorschau erneut.',
   refresh: 'Liste aktualisieren',

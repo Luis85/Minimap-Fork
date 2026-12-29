@@ -67,6 +67,8 @@ export const feedback = {
   unconfirmed: 'Minimap could not confirm the saved version. Copy the text and check the list before saving it again.',
   retryOpen: 'Reload feedback',
   publishedBy: 'Published by',
+  differentAuthor: (expected: string, actual: string) =>
+    `The preview showed @${expected}. GitHub published the issue under @${actual}.`,
   unknownHelp: 'Look for the issue first. Minimap never resends automatically.',
   signedOutHelp: 'Run “gh auth login” in a terminal and open the preview again.',
   refresh: 'Refresh list',

@@ -13,6 +13,12 @@ const postedBy = computed(
   () => feedback.receipt?.postedBy ?? (feedback.state?.kind === 'published' ? feedback.state.postedBy : undefined)
 )
 const author = computed(() => postedBy.value ?? props.post.author)
+const differentAuthor = computed(() => {
+  const expected = props.post.author
+  const actual = author.value
+  if (actual.id === expected.id && actual.login === expected.login) return
+  return t.value.feedback.differentAuthor(expected.login, actual.login)
+})
 defineExpose({ focus: () => title.value?.focus() })
 </script>
 
@@ -20,9 +26,12 @@ defineExpose({ focus: () => title.value?.focus() })
   <section class="post" aria-labelledby="feedback-post-title">
     <p v-if="feedback.preview" class="public-note">{{ t.feedback.publicNote }}</p>
     <template v-else-if="feedback.issue">
-      <a :href="feedback.issue.url" @click.prevent="feedback.openIssue()">
-        {{ t.feedback.issue }} #{{ feedback.issue.number }}
-      </a>
+      <p class="issue" :role="differentAuthor ? 'alert' : undefined">
+        <span v-if="differentAuthor" class="public-note">{{ differentAuthor }}</span>
+        <a :href="feedback.issue.url" @click.prevent="feedback.openIssue()">
+          {{ t.feedback.issue }} #{{ feedback.issue.number }}
+        </a>
+      </p>
       <p v-if="feedback.receipt" role="alert">{{ t.feedback.receipt }}</p>
     </template>
     <template v-else>
@@ -61,6 +70,11 @@ pre {
 .public-note,
 a {
   font-weight: 600;
+}
+
+.issue {
+  display: grid;
+  gap: 4px;
 }
 
 a {
