@@ -177,7 +177,11 @@ export async function online(
 ): Promise<PrReply<PrInspection>> {
   // Mit dem Stand des letzten Abgleichs: Wurde seitdem gepusht, fragen die Prüfungen unten noch einmal, am neuen Commit.
   const link = linkIn(repository, pr)
-  const gh = link ? begun(asking, ['user', ...firstPages('repos/' + repository + '/', link.number, link.head)]) : asking
+  // Der Commit kann aus einer Datei des Projekts stammen: Nur eine Prüfsumme kommt in eine Adresse.
+  const gh =
+    link && oid.test(link.head)
+      ? begun(asking, ['user', ...firstPages('repos/' + repository + '/', link.number, link.head)])
+      : asking
   const row = await current(gh, repository, pr)
   if (!row) return onlyLocal(await unreachable(gh), known.own)
   const { own } = known
@@ -218,6 +222,9 @@ async function changesOf(path: string, row: Entry, files: PullFiles) {
   if (tooManyFiles(row)) return NO_CHANGES
   return files([path, row.head.sha, row.base.sha].join(' '), (gh) => remoteDiff((route) => api(gh, route), path, row))
 }
+/** Die erste Seite kam womöglich vor dem Pull Request: Passt ihre Zahl nicht zu seiner, gilt sie nicht und wird einmal neu geholt. */
+const notesOf = async (read: (route: string) => Promise<unknown>, root: string, row: Entry) =>
+  (await reviewNotes(read, root, row.number, row)) ?? reviewNotes(read, root, row.number, row)
 async function reviewData(
   gh: GitHubCall,
   repository: string,
@@ -232,7 +239,7 @@ async function reviewData(
     loginOf(gh),
     eachForItself(
       ciState(read, root, row.head.sha),
-      reviewNotes(read, root, row.number, row),
+      notesOf(read, root, row),
       known ? Promise.resolve(known) : changesOf(path, row, files)
     )
   ])

@@ -81,8 +81,9 @@ async function started(disk: (own: AppData) => AppData = (own) => own) {
       const entry = chats.find(({ conversation }) => conversation.snapshot.sessionId === id)!
       expect(history!.save({ ...entry, archived: true })).toEqual({ value: true })
     },
-    async stop(): Promise<void> {
-      for (let turn = 0; turn < 40; turn++) await settle()
+    /** `isDone`: worauf das Ende wartet, auf einem langsamen Rechner auch länger. */
+    async stop(isDone: () => boolean = () => true): Promise<void> {
+      for (let turn = 0; turn < 40 || (turn < 1_000 && !isDone()); turn++) await settle()
       app.dispose()
       await settle()
     }
@@ -97,8 +98,10 @@ const filesWith = (id: string): string[] => {
     .map(([file]) => file)
     .toSorted()
 }
-const leaving = (): unknown =>
-  (JSON.parse(bytesIn(run.folder)['native-chats/stand.json']!) as { leaving: unknown }).leaving
+const leaving = (): unknown[] =>
+  (JSON.parse(readFileSync(join(run.folder, 'native-chats/stand.json'), 'utf8')) as { leaving: unknown[] }).leaving
+/** Das Löschen ist zu Ende. */
+const isGone = (): boolean => leaving().length === 0
 /** Die Kennungen der Zeilen im Register, über alle Umgebungen. */
 function readRegister() {
   const { byEnvironment } = JSON.parse(bytesIn(run.folder)['session-register.json']!) as {
@@ -142,7 +145,7 @@ describe('Ein gelöschter Chat', () => {
     const before = filesWith(GONE)
     const app = await started()
     app.remove(GONE)
-    await app.stop()
+    await app.stop(isGone)
     expect(before.length).toBeGreaterThan(15)
     expect(filesWith(GONE)).toEqual(STAYS.toSorted())
     expect(filesWith(KEPT).length).toBeGreaterThan(12)
@@ -212,7 +215,7 @@ describe('Ein gelöschter Chat', () => {
     const left = [...new Set([...STAYS, ...(filesWith(GONE).includes(file) ? [file] : [])])]
     expect(filesWith(GONE)).toEqual(left.toSorted())
     expect(leaving()).toEqual([GONE])
-    await (await started()).stop()
+    await (await started()).stop(isGone)
     expect(filesWith(GONE)).toEqual(STAYS.toSorted())
     expect(leaving()).toEqual([])
   })
@@ -243,7 +246,7 @@ describe('Ein gelöschter Chat', () => {
       writes = Math.min(writes, done > stop ? Infinity : stop)
       const next = await started()
       expect(next.ids, `nach ${stop}`).not.toContain(GONE)
-      await next.stop()
+      await next.stop(isGone)
       expect(filesWith(GONE), `nach ${stop}`).toEqual(STAYS.toSorted())
     }
     expect(writes).toBeGreaterThan(10)
