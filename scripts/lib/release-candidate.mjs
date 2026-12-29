@@ -76,6 +76,8 @@ Built from commit [\`${sha}\`](https://github.com/${repo}/commit/${sha}).
 
 These packages are unsigned. Windows SmartScreen may warn you when you run the installer. Verify your download first. This release has no macOS package, so Gatekeeper does not apply.
 
+If an update fails, [restore Minimap without losing your work](https://github.com/${repo}/blob/v${version}/docs/howto/update-recovery.md) ([Deutsch](https://github.com/${repo}/blob/v${version}/docs/howto/update-wiederherstellen.md)).
+
 ## Verify your download
 
 Save \`SHA256SUMS.txt\` beside your download.

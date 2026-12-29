@@ -118,6 +118,8 @@ describe('Dateien und Text des Entwurfs', () => {
       'Get-FileHash',
       'sha256sum',
       `gh attestation verify <file> --repo ${repo}`,
+      `https://github.com/${repo}/blob/v${version}/docs/howto/update-recovery.md`,
+      `https://github.com/${repo}/blob/v${version}/docs/howto/update-wiederherstellen.md`,
       "What's new"
     ])
       expect(notes).toContain(text)

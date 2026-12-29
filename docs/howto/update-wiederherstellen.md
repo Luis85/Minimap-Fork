@@ -1,12 +1,23 @@
 # Minimap nach einem abgebrochenen Update wieder starten
 
+[English](update-recovery.md)
+
 Warte, bis das Installationsfenster geschlossen ist. Öffne Minimap einmal und prüfe unter **Über Minimap** die Version. Stimmen Version und Arbeitsumgebung, ist keine Neuinstallation nötig. Erscheint **Update nicht installiert**, läuft noch die bisherige Fassung. Der Hinweis erscheint nur einmal. Auch wenn er ausbleibt, kann die Installation unvollständig sein.
 
 ## Vor der Neuinstallation
 
-1. Speichere deine Arbeit. Beende Minimap und laufende Agenten, die Programme aus der Installation verwenden. Warte, bis die Prozesse beendet sind.
-2. Sichere eine Kopie deines vollständigen Profils an einem privaten Ort. Unter Windows öffnest du dazu im Explorer `%APPDATA%\Minimap`, unter Linux normalerweise `~/.config/Minimap`. Ist `XDG_CONFIG_HOME` gesetzt, liegt der Linux-Ordner unter `$XDG_CONFIG_HOME/Minimap`. Bei einem eigenen Profil sichere den tatsächlich verwendeten Ordner. Lass das Original an seinem Ort. Die Kopie kann persönliche Daten enthalten.
-3. Lade das passende Paket der gewünschten Version von der [Release-Seite](https://github.com/MichaelKayos/Minimap/releases) herunter. Wähle dieselbe oder eine neuere Fassung. Prüfe Dateiname, SHA256-Prüfsumme und Herkunft anhand der Hinweise beim Release.
+Speichere deine Arbeit und beende laufende Agenten, die Programme aus der Installation verwenden. Wähle **Minimap beenden** im Menü oder am Minimap-Symbol im Infobereich. Wenn du nur das Fenster schließt, kann Minimap weiterlaufen. Prüfe unter Windows im **Task-Manager** (Strg+Umschalt+Esc) unter **Details**, dass kein `Minimap.exe` oder `minimap.exe` mehr läuft. Unter Linux suche in der Systemüberwachung nach Minimap. Läuft noch ein Prozess, beende ihn über die zugehörige Anwendung.
+
+**Lösche weder den Profilordner noch den Sandbox-Ordner.** Die Sandbox-Projekte und ihre Git-Worktrees können Änderungen enthalten, die du noch nicht ins Hauptprojekt übernommen hast. Kopiere beide Ordner, soweit vorhanden, vollständig an einen privaten Ort. Lass die Originale an ihrem Platz.
+
+| System  | Profil              | Sandbox-Projekte                   |
+| ------- | ------------------- | ---------------------------------- |
+| Windows | `%APPDATA%\Minimap` | `%LOCALAPPDATA%\Minimap\Sandboxes` |
+| Linux   | `~/.config/Minimap` | `~/.local/share/minimap/sandboxes` |
+
+Unter Linux gilt bei gesetztem `XDG_CONFIG_HOME` stattdessen `$XDG_CONFIG_HOME/Minimap`, bei gesetztem `XDG_DATA_HOME` für die Sandboxes `$XDG_DATA_HOME/minimap/sandboxes`. Verwendest du einen eigenen Profilpfad, sichere den vollständigen Profilordner einschließlich seines Unterordners `Sandboxes`.
+
+Lade das passende Paket der gewünschten Version von der [Release-Seite](https://github.com/MichaelKayos/Minimap/releases) herunter. Wähle dieselbe oder eine neuere Fassung. Prüfe Dateiname, SHA256-Prüfsumme und Herkunft anhand der Hinweise beim Release.
 
 ## Windows
 

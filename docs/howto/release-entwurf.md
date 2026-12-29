@@ -30,6 +30,12 @@ Sofort den Commit hinter dem veröffentlichten Tag mit dem vollständigen SHA de
 gh api "repos/$repo/commits/$tag" --jq .sha
 ```
 
-**Bei abweichendem Commit das Release sofort zurücknehmen.** Den Tag nicht nachträglich verschieben. Die Abweichung dokumentieren und vor einem neuen Versuch die Ursache klären.
+**Bei abweichendem Commit das Release sofort zurücknehmen.** Prüfe zuerst, dass `repo` und `tag` genau das betroffene Release bezeichnen. Entferne mit folgendem Befehl das Release samt Downloads. Prüfe die Rückfrage und bestätige sie. Der Git-Tag bleibt erhalten.
+
+```sh
+gh release delete "$tag" --repo "$repo"
+```
+
+Prüfe anschließend auf der Release-Seite, dass das Release verschwunden ist. **Bereits heruntergeladene Updates bleiben davon unberührt** und können noch installiert werden. Informiere betroffene Nutzer und verlinke die [Anleitung zur Wiederherstellung](update-wiederherstellen.md). Den Tag nicht nachträglich verschieben. Die Abweichung dokumentieren und vor einem neuen Versuch die Ursache klären.
 
 Für Test-Builds und die bisherigen Beta-Entwürfe gilt weiterhin [Beta-Release](beta-release.md). Deren Pakete prüfen keine Updates.
