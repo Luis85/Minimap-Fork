@@ -30,6 +30,14 @@ function moved(entries: NativeEntry[]) {
   return { data, history }
 }
 
+/** `stand.json` ist weg, und der Nutzer klickt auf „Übernehmen“. */
+function adoptedWithoutStand(data: Data): void {
+  memoryChatFiles(data).remove('stand.json')
+  const history = memoryHistory(data)
+  history.load()
+  expect(history.adopt()).toEqual({ value: true })
+}
+
 describe('nach einer älteren App', () => {
   it('gilt, was dort weiterging oder neu entstand; was dort fehlt, bleibt', () => {
     const [grown, missing] = [chat(0, 2), chat(1, 2)]
@@ -305,12 +313,54 @@ it('ist ein Chat hier beschädigt, kommt, was dort weiterging, sobald er wieder 
 it('fehlt die Datei eines Chats, sagt Minimap es und holt ihn aus dem alten Bestand', () => {
   const { data, entry } = changedThere(() => undefined)
   memoryChatFiles(data).remove(wholeName(chatName(idOf(entry))))
+  const { allowsAll: _all, ...back } = entry
   const next = memoryHistory(data)
-  expect(next.load()).toEqual({ value: [entry] })
+  expect(next.load()).toEqual({ value: [back] })
   expect(next.notices()).toEqual([{ id: idOf(entry), environment: '/repo', reason: 'incomplete' }])
   const later = memoryHistory(data)
-  expect(later.load()).toEqual({ value: [entry] })
+  expect(later.load()).toEqual({ value: [back] })
   expect(later.notices()).toEqual([])
+})
+
+describe('fehlt ein Chat hier, bringt der alte Bestand kein Recht mit', () => {
+  const rights = { allowsAll: true, allowedBy: 'telefon' } as const
+  const full = { model: 'm', effort: null, profile: 'full' } as const
+  const ways: [string, (data: Data) => void][] = [
+    ['seine Dateien sind weg', () => undefined],
+    ['auch stand.json, und der Nutzer übernimmt', adoptedWithoutStand]
+  ]
+  /** Umgezogen mit diesen Angaben; dann fehlen die Dateien des ersten von zwei Chats. */
+  function lost(entry: NativeEntry, then: (data: Data) => void): NativeEntry[] {
+    const { data } = moved([entry, chat(1, 2)])
+    memoryChatFiles(data).remove(wholeName(chatName(idOf(entry))))
+    then(data)
+    entriesOf(data)
+    return entriesOf(data).filter((one) => idOf(one) === idOf(entry))
+  }
+
+  it.each(ways)('weder „Alles erlauben“ noch den Zugriff ohne Freigaben: %s', (_name, then) => {
+    const [entry] = lost({ ...chat(0, 2), ...rights, ownerOptions: full }, then)
+    expect(entry).toMatchObject({ ownerOptions: { ...full, profile: 'read-only' } })
+    expect(entry).not.toHaveProperty('allowsAll')
+    expect(entry).not.toHaveProperty('allowedBy')
+    expect(lastTexts(entry)).toEqual(lastTexts(chat(0, 2)))
+  })
+
+  it.each(ways)('auch nicht aus dem letzten Lauf: %s', (_name, then) => {
+    const entry = chat(0, 2)
+    const { snapshot } = entry.conversation
+    const config = { ...full, cwd: '/repo' }
+    entry.conversation.snapshot = {
+      ...snapshot,
+      lastRun: { runId: 'lauf-1', config, result: { kind: 'completed' } }
+    } as never
+    expect(lost(entry, then)).toMatchObject([{ ownerOptions: { ...full, profile: 'read-only' } }])
+  })
+
+  it.each(ways)('eine engere Wahl bleibt: %s', (_name, then) => {
+    const ownerOptions = { ...full, profile: 'approval' as const }
+    expect(lost({ ...chat(0, 2), ownerOptions }, then)).toMatchObject([{ ownerOptions }])
+  })
 })
 
 it('steht er auch dort nicht mehr, sagt Minimap es bei jedem Start', () => {
@@ -403,10 +453,7 @@ it('ließ sich der Bestand nicht lesen, schreibt auch danach nichts über ihn', 
 
 it('ohne früheren Abgleich gilt eine dort zurückgenommene Erlaubnis nach dem Übernehmen auch hier', () => {
   const { data } = changedThere((old) => delete old.allowsAll)
-  memoryChatFiles(data).remove('stand.json')
-  const history = memoryHistory(data)
-  history.load()
-  expect(history.adopt()).toEqual({ value: true })
+  adoptedWithoutStand(data)
   expect(entriesOf(data)[0]).not.toHaveProperty('allowsAll')
 })
 

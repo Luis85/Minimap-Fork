@@ -37,6 +37,9 @@ export const namesPull = (named: ReadonlyMap<string, ReportLink>): boolean =>
 /** So lange gilt, welche Tickets ein Bereich hat: Während eine Antwort wächst, liest das Handy sie immer wieder. */
 const FRESH_MS = 5_000
 
+/** So lange gilt das eigene Repository eines Projekts: Es wechselt fast nie, und jede Antwort eines Chats fragt danach. */
+const HOME_FRESH_MS = 10 * 60_000
+
 async function namesIn(files: Files, root: AbsolutePath, area: string): Promise<string[]> {
   const folder = childEntry(ROOT_ENTRY, '.scratch', area, 'issues')
   const entries = folder ? await files.list(root, folder) : []
@@ -47,6 +50,8 @@ async function namesIn(files: Files, root: AbsolutePath, area: string): Promise<
 
 export function projectReferences({ files, pullsIn, repositoryOf, now }: ReferenceParts) {
   const listed = shortMemory<string[]>(() => FRESH_MS, now)
+  // Ohne Antwort fragt schon der nächste neu.
+  const homes = shortMemory<string | undefined>((home) => (home === undefined ? 0 : HOME_FRESH_MS), now)
 
   /** Die Datei eines Tickets im ersten dieser Ordner, der es hat. */
   async function ticketAt(
@@ -64,7 +69,10 @@ export function projectReferences({ files, pullsIn, repositoryOf, now }: Referen
 
   /** Die Pull Requests des Projekts und sein eigenes Repository. Das kann dauern: Die Liste sieht auch nach Worktrees. */
   async function pullsOf(project: Project): Promise<KnownPulls> {
-    const [rows, home] = await Promise.all([pullsIn(project), repositoryOf?.(project.path)])
+    const [rows, home] = await Promise.all([
+      pullsIn(project),
+      homes(project.path, async () => repositoryOf?.(project.path))
+    ])
     return { rows: [...rows.values()], home }
   }
 

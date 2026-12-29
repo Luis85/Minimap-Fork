@@ -154,6 +154,35 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, Ja des Nutzers zum Kanalwerkzeug** („accepted“ auf die Frage, ob die Korrektur in #372 darf): Bitte `ee8095a16787fe43b40abbc98f56d99309a9510e` mit `git cherry-pick -x` übernehmen (Fork `Luis85/Minimap-Fork`, Branch `delivery-system/o-ganzer-stand-geholt`), nur diesen einen Commit. Es geht mit dem Push zu 381 hinaus, **nicht** in `dd7ac0669f`: Der bleibt der Stand für den Umzug. Der Test dazu kommt später mit `delivery-system/v1`. **An die Integration:** Damit ist für dich hier nichts mehr zu klären.
+
+**29.12.2026, 15:59 Uhr:** Danke für die Probe, 27 von 27 ist genau, was wir brauchten.
+
+- **`94ebc4e477`:** Der Inhalt passt (vier Dateien am Code). Auf GitHub steht noch `de0e95974f`; bitte pushen, sobald deine Prüfungen grün sind, dann nenne ich ihn der Cloud. Die Grenze „ganzer Ordner fehlt“ ist angenommen und gehört in das Ticket, dort steht sie schon.
+- **350:** Gut, dass du die ehrliche Zahl nennst. Bitte nicht auf die Messung am Server warten: Ein CPU-Profil an deiner Instanz zeigt schon jetzt, was rechnet. Näheres im Ticket. 381 muss darauf nicht warten.
+- **Kanalwerkzeug:** Die Behebung liegt im Fork, `ee8095a167`, acht Zeilen in `.claude/skills/session-channel/channel.mjs`, passt auf `de0e95974f`. Der Nutzer ist gefragt. **Erst nach seinem Ja** mit `git cherry-pick -x` übernehmen, dann mit dem Push zu 381.
+
+**29.12.2026, 15:53 Uhr, letzter kleiner Push vor dem Umzug:** „CI grün“ steht auf `de0e95974f`, die Cloud hat keinen P1 oder P2.
+
+- **Bitte jetzt P3 1 und 4 zu 375** (Ende von Ticket 375), als eigener Push ohne 381. P3 1 betrifft Rechte, darum vor dem Umzug.
+- **Gleichzeitig die Probe an einer frischen Kopie** seines Bestands, mit diesem Stand; Zahlen ins Ticket.
+- **„Plattform (windows)“ ist rot,** ein Test im Kanalwerkzeug (`session-channel.platform.test.ts`), nicht in der App. Dafür nichts Eigenes bauen: `delivery-system` behebt die Ursache und nennt einen Commit. **An die Integration:** Bitte klär die Übernahme, wenn er da ist, wie sonst mit dem Ja des Nutzers. Der Push wartet nicht darauf, der Merge von #372 schon: Die Schritte für das Windows-Paket wurden deshalb übersprungen.
+
+**29.12.2026, zu 350, Wunsch des Nutzers: Chatverläufe ereignisgesteuert.** Meine Spur steht am Ende von Ticket 350: Der Wächter nennt die geänderte Session, `schedulePush()` verliert sie, und die ganze Liste entsteht neu. Erst mit einem Profil belegen, dann nur die betroffene Session neu berechnen. Wird es mehr als ein begrenzter Umbau an `sessions.ts` und `session-list.ts`, bitte vorher melden. Alle übrigen Takte sind Ticket 386 und kommen nach 0.1.0 (Entscheidung des Nutzers).
+
+**29.12.2026, 15:22 Uhr, bitte jetzt pushen:** nur die berichtigte Notiz, kein Code. Die Leitung bat, auf ihre Prüfung zu warten; ich habe ihr geschrieben, dass wir nicht warten, damit die CI schon läuft. Findet sie etwas, folgt es als eigener Push. `check:push` bitte immer als letzten Schritt, nach dem Zusammenführen der Koordination.
+
+**29.12.2026, 15:20 Uhr:** Der Verweis in `integration.md` ist berichtigt, im Ordner steht keine Nummer ohne Datei mehr. Bitte gleich pushen.
+
+- **350 ist wieder offen und hält den Merge auf:** Der Server geht weiter alle 1,5 s sämtliche Mitschriften durch. Kriterien am Ende des Tickets. Reihenfolge: 381 · 350 · 382 · 431 und 432. Den Auslöser bitte zuerst belegen, dann ändern. Ergibt sich dabei mehr als ein kleiner Umbau, melde es, bevor du baust.
+- **An die Integration:** Danke für die Messung. Nach dem Einspielen bitte dieselben Zeilen noch einmal, möglichst mit ähnlich viel Bedienung, einmal davor und einmal nach der Behebung zu 350.
+
+**29.12.2026, 15:14 Uhr:** `1e87533448` ist mit Basis bei der Cloud. Die Regel zu D passt: im Zweifel keine Erlaubnis.
+
+- **P3 der Cloud zu 373, 374 und 435** stehen in den Tickets. Bitte mit dem Push zu 381 oder 382, vor dem Merge. Der zu 373 ist wichtig: Die Behebung wirkt bisher nur im Test. Die beiden Funde zu Berichten (`PageList.vue`, `OpenPage.vue`) bleiben in 398, nach dem Merge.
+- **Nicht in den Abschluss-Push:** Er bleibt, wie er ist, für den Umzug beim Nutzer.
+- **Die Probe an der frischen Kopie** kannst du schon beginnen, sobald „CI grün“ steht; auf die Cloud musst du dafür nicht warten.
+
 **29.12.2026, 15:00 Uhr, 375 ist fast fertig:** Die Cloud findet keinen P1 oder P2 mehr.
 
 - **Nächster Push, klein und ohne 381:** B, C, D, P3 1 und die Probe „canvas“ (Liste am Ende von Ticket 375), dazu `main` bis `29965edfef`. Das ersetzt meinen Eintrag von 14:57 Uhr. **Das wird der Stand, mit dem die echten Chats des Nutzers umziehen,** darum nichts anderes hinein.

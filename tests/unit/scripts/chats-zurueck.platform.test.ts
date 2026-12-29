@@ -222,7 +222,7 @@ it.each(['native-sessions.json', 'native-sessions-tail.json', 'native-owner-opti
     const { exitCode, err } = runChatsBack(['.', '--einspielen'], folder, {
       write: (path, value, options) => {
         if (path.endsWith(name)) throw Error('voll')
-        writeJsonFile(path, value, options)
+        return writeJsonFile(path, value, options)
       }
     })
     expect(exitCode).toBe(1)

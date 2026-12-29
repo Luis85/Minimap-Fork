@@ -35,10 +35,11 @@ function computer(said: string, answer = '') {
     origin: repository as string | undefined,
     pulls: async (): Promise<Map<string, object>> => new Map([['p12', pull]])
   }
+  const repositoryOf = vi.fn(async () => state.origin)
   const parts = {
     ...{ files, now: clock.now },
     pullsIn: () => state.pulls(),
-    repositoryOf: async () => state.origin
+    repositoryOf
   } as unknown as Parameters<typeof projectReferences>[0]
   const turn = { commandId: 'a', prompt: said, events: [{ kind: 'text-delta', sequence: 1, text: answer }] }
   const item = {
@@ -67,10 +68,29 @@ function computer(said: string, answer = '') {
     return open()
   }
   const read = (id: string) => chat.ticket(item, project, { kind: 'ticket', id })
-  return { chat, item, entries, linksNow, read, state, files, tickets, clock, pull }
+  return { chat, item, entries, linksNow, read, state, files, tickets, clock, pull, repositoryOf }
 }
 const feature = (id: string): ChatLink => ({ kind: 'feature', id, by: 'human' })
 const kasse = { kind: 'ticket', ticket: 'shop/07' }
+
+it('fragt das eigene Repository nicht bei jedem Öffnen, ohne Antwort aber gleich wieder', async () => {
+  const { linksNow, repositoryOf, state, clock } = computer('siehe #12')
+  state.origin = undefined
+  await linksNow()
+  const unanswered = repositoryOf.mock.calls.length
+  state.origin = 'acme/shop'
+  await linksNow()
+  expect(repositoryOf.mock.calls.length).toBeGreaterThan(unanswered)
+  const asked = repositoryOf.mock.calls.length
+  for (let open = 0; open < 5; open++) {
+    clock.advance(60_000)
+    await linksNow()
+  }
+  expect(repositoryOf).toHaveBeenCalledTimes(asked)
+  clock.advance(6 * 60_000)
+  await linksNow()
+  expect(repositoryOf).toHaveBeenCalledTimes(asked + 1)
+})
 
 it('macht in eigenen Nachrichten und Antworten antippbar, was es im Projekt gibt', async () => {
   const { linksNow, pull } = computer(

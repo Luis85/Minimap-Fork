@@ -44,6 +44,16 @@ function withAgreedRights(entry: NativeEntry, other: NativeEntry): NativeEntry {
   return rest
 }
 
+/**
+ * Fehlt der Chat hier, ist mit ihm fort, was der Nutzer inzwischen zurücknahm. Dann bringt der alte Bestand kein Recht mit:
+ * weder „Alles erlauben“ noch einen Zugriff ohne Freigaben; dafür gilt „Nur lesen“ bis zur nächsten Wahl (E133).
+ */
+function withoutRights({ allowsAll: _all, allowedBy: _device, ...entry }: NativeEntry): NativeEntry {
+  const chosen = entry.ownerOptions ?? entry.conversation.snapshot.lastRun?.config
+  if (chosen?.profile !== 'full') return entry
+  return { ...entry, ownerOptions: { model: chosen.model, effort: chosen.effort, profile: 'read-only' } }
+}
+
 /** Der erste Umzug. Scheitert ein Chat, gilt weiter der alte Bestand, und der nächste Anlauf beginnt von vorn. */
 export function moveChats(
   files: ChatFiles,
@@ -143,7 +153,7 @@ export function takeOver(
     if (!mine) {
       // Seine Datei hier fehlt: Was nach dem Umzug dazukam, ist mit ihr fort.
       if (stand.seen[id]) say(chat.entry, 'incomplete')
-      return placeChat(files, chat.entry, 0)
+      return placeChat(files, withoutRights(chat.entry), 0)
     }
     const won = winner(chat, mine)
     if ('reason' in won) return won

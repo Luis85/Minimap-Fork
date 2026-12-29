@@ -56,7 +56,7 @@ export const nativeChat = {
     'two-versions': (chat: string) =>
       `${chat} was also continued in an older version. That version is kept as a separate file.`,
     'older-state': (chat: string) =>
-      `${chat} has its name and draft from an older version again. The previous state is kept as a separate file.`,
+      `${chat} took over details from an older version. The previous state is kept as a separate file.`,
     unsure: () => 'Older chats may be missing.',
     'next-start': () => 'Older chats will be imported at the next start.',
     'copy-left': () => 'Deleted. A copy remains in the old chat file.',

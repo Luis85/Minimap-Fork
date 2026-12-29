@@ -10,6 +10,7 @@
  * - **Ende:** nach der gewählten Zeit von selbst, spätestens nach zehn Minuten. Das Ergebnis bleibt bis zur nächsten.
  */
 import type { PerformanceRecording } from '../../shared/agent-api/operations/record-performance'
+import type { Sampler } from './hot-spots'
 
 const MOST_OPERATIONS = 200
 /** So viele Vorgänge nennt das Ergebnis; `more` zählt die übrigen. */
@@ -58,7 +59,7 @@ interface Run {
   until: number
   /** Rechenzeit des Hauptthreads beim Start. */
   cpu: number
-  ended?: { at: number; cpu: number }
+  ended?: { at: number; cpu: number; hotSpots: PerformanceRecording['hotSpots'] }
   totals: Map<string, Totals>
   namedMs: number
   dropped: number
@@ -80,12 +81,15 @@ function quantile({ classes, count, shortest, longestMs }: Totals, share: number
 
 export function createRecording(
   clock: { now(): number; threadMs(): number },
-  running: () => Iterable<Pick<EndedWork, 'name' | 'began'>>
+  running: () => Iterable<Pick<EndedWork, 'name' | 'began'>>,
+  sampler?: Sampler
 ) {
   let run: Run | undefined
 
   function finish(current: Run, at: number): void {
-    current.ended = { at, cpu: clock.threadMs() }
+    // Zuerst die Rechenzeit: Das Auswerten der Stichproben gehört nicht zum Gemessenen.
+    const cpu = clock.threadMs()
+    current.ended = { at, cpu, hotSpots: sampler?.stop() }
   }
 
   /** Die laufende Aufzeichnung; eine, deren Zeit um ist, endet dabei. */
@@ -142,6 +146,7 @@ export function createRecording(
         .map(({ name, began }) => ({ name, ms: round(at.at - began) }))
         .toSorted((a, b) => b.ms - a.ms)
         .slice(0, MOST_RUNNING),
+      ...(current.ended?.hotSpots && { hotSpots: current.ended.hotSpots }),
       stalls: { count, totalMs: round(totalMs), longest }
     }
   }
@@ -155,6 +160,7 @@ export function createRecording(
         ...{ began, until: began + minutes * 60_000, cpu: clock.threadMs() },
         ...{ totals: new Map(), namedMs: 0, dropped: 0, stalls: { count: 0, totalMs: 0, longest: [] } }
       }
+      sampler?.start()
       return result(run)
     },
     /** Beendet die laufende. `undefined`, wenn keine läuft. */
