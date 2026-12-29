@@ -306,3 +306,17 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
     expect(Object.keys(missing)).toEqual(['demo.echo'])
   })
 })
+
+it('prüft vor einer Leseantwort die Stufe am selben Ziel ohne neue Anfrage und ohne Wiederholung der Wirkung', async () => {
+  const { handlers, check, ran } = setup()
+  const inspect = vi.fn<AccessRegister['peek']>(() => ({ reason: 'access-expired', askable: true }))
+  const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers, access: { check, peek: inspect } })
+  expect(await gate.answer({ operation: 'demo.echo', caller: codex, input: { text: 'intern' } })).toEqual({
+    reason: 'access-expired'
+  })
+  expect(check).toHaveBeenCalledOnce()
+  expect(inspect.mock.calls).toEqual(check.mock.calls)
+  expect(await gate.answer({ operation: 'demo.peek', caller: codex, input: {} })).toMatchObject({ ok: true })
+  expect(ran).toEqual(['demo.echo', 'demo.peek'])
+  expect(inspect).toHaveBeenCalledOnce()
+})

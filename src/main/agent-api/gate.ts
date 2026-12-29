@@ -157,6 +157,8 @@ const notNamed = { reason: 'no-access', detail: { rule: 'allowed_value', docs: '
 
 /** Wie ein Aufruf nach dem Eingang weitergeht. */
 interface Passage {
+  /** Das bereits aufgelöste Ziel eines einmaligen Leseaufrufs, für die letzte Prüfung vor der Antwort. */
+  readScope?: AccessScope<AbsolutePath | undefined>
   device?: DevicePass
   /** Bricht mit dem Token des Aufrufers ab. */
   ended?: AbortSignal | undefined
@@ -334,6 +336,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     if ('reason' in target) return target
     const { handler, scope } = target
     if (!('run' in handler)) return failed
+    if (operation.effect === 'read' && hasHolder(request.caller)) passage.readScope = { ...scope }
     const reason = passage.device?.recheck()
     if (reason) return { reason }
     const done = new AbortController()
@@ -421,6 +424,12 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     if (operation.effect === 'read' && isCall(operation) && passage.device) {
       if (!(await passage.device.allowed())) return foreign
       const lost = passage.device.recheck()
+      if (lost) return { reason: lost }
+    }
+    if (passage.readScope) {
+      // Das echte Register prüft ohne neue Anfrage. Weiterrufe verraten keine frühere Stufe.
+      const inspect = passage.onward ? quietly : (parts.access.peek ?? parts.access.check)
+      const lost = denied(inspect, operation, caller, passage.readScope)
       if (lost) return { reason: lost }
     }
     return checkedReply(operation, given, answer)

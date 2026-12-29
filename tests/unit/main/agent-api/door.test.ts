@@ -207,7 +207,8 @@ describe('Lokale Tür der Agenten-API', () => {
       }
     }
     const check = vi.fn<AccessRegister['check']>(() => ({ ok: true, level: 'see' }))
-    const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers: listening, access: { check } })
+    const peek = vi.fn<AccessRegister['peek']>(() => ({ ok: true, level: 'see' }))
+    const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers: listening, access: { check, peek } })
     const door = createAgentDoor({ gate, callerOf: setup().callerOf })
     const forged = { kind: 'owner', caller: { kind: 'owner', environment: U }, forWindow: true }
     await door(frame(forged))
@@ -216,6 +217,7 @@ describe('Lokale Tür der Agenten-API', () => {
     expect(await door(frame({ ...forged, tokens: {} }))).toMatchObject({ reason: 'no-caller' })
     expect(seen).toEqual(['minimap-agent', 'external'])
     expect(check).toHaveBeenCalledTimes(2)
+    expect(peek.mock.calls).toEqual(check.mock.calls)
   })
 
   it('eine andere Hauptnummer ergibt api-version-mismatch, auch wenn der Rest nicht passt', async () => {
