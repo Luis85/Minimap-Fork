@@ -344,6 +344,10 @@ jobs:
   # Der einzige Job mit Schreibrechten (Entscheidung 18). Werte stehen in `env`, nie als Ausdruck in `run`.
   release:
     name: Release-Entwurf
+    # Auch Läufe verschiedener Branches müssen Tag und Entwürfe nacheinander prüfen.
+    concurrency:
+      group: minimap-release-${{ needs.version.outputs.version }}
+      cancel-in-progress: false
     needs: [version, windows, macos, linux, sammeln]
     if: >-
       !cancelled() && ((needs.version.outputs.kind == 'beta' && needs.sammeln.result == 'success') ||

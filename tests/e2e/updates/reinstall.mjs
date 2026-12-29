@@ -6,11 +6,11 @@ import { join } from 'node:path'
 
 function preserve(profile, install) {
   const files = ['setting-values.json', 'environments.json', 'probe.txt'].map((name) => join(profile, name))
-  const before = files.map((file) => readFileSync(file))
+  const before = files.map((file) => ({ file, bytes: readFileSync(file) }))
   install()
-  files.forEach((file, index) => {
-    assert.ok(before[index].equals(readFileSync(file)), 'Der Installer hat das Profil verändert')
-  })
+  for (const { file, bytes } of before) {
+    assert.ok(bytes.equals(readFileSync(file)), 'Der Installer hat das Profil verändert')
+  }
 }
 
 export async function reinstall({ folder, profile, packages, exe, entry, verify }) {
