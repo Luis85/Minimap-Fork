@@ -19,6 +19,7 @@ export const feedback = {
   published: 'Published',
   local: 'Drafts stay in your profile on this computer.',
   saving: 'Saving…',
+  sending: 'Sending…',
   saved: 'Saved to profile',
   notSaved: 'Not saved',
   loading: 'Loading feedback…',
@@ -38,11 +39,12 @@ export const feedback = {
   hiddenCharacters: 'Invisible characters appear here as ⟦U+…⟧.',
   literalBrackets: 'An opening bracket ⟦ you typed appears as ⟦⟦.',
   copyOriginal: 'Use “Copy text” to copy the original.',
-  repository: 'Repository',
+  repository: 'Target project',
   account: 'GitHub account',
   edit: 'Continue editing',
   publish: 'Create public issue',
-  publishing: 'Creating issue…',
+  publishing:
+    'Sending to GitHub… If you close the window or quit Minimap, Minimap may not learn whether your issue was published.',
   checking: 'Looking for the issue on GitHub…',
   check: 'Look for issue on GitHub',
   unknown: 'GitHub did not confirm creation.',
@@ -83,8 +85,9 @@ export const feedback = {
   tooLong: 'The text is too long for a GitHub issue. Shorten it before publishing.',
   failed: 'Could not process this feedback. Check the saved draft and try again.',
   missingUnix:
-    'GitHub CLI is missing. Install gh in /usr/local/bin, /opt/homebrew/bin or /usr/bin. Minimap looks in those folders.',
-  missingWindows: 'GitHub CLI is missing. Install gh.exe in %ProgramFiles%\\GitHub CLI. Minimap looks in that folder.',
+    'The GitHub CLI helper program is missing. Install gh in /usr/local/bin, /opt/homebrew/bin or /usr/bin. Minimap looks in those folders.',
+  missingWindows:
+    'The GitHub CLI helper program is missing. Install gh.exe in %ProgramFiles%\\GitHub CLI. Minimap looks in that folder.',
   removeQuestion: 'Confirm deletion',
   savedDraft: 'Open saved version',
   overLimit: 'Your text is too long to save. Shorten it or copy the text.',
@@ -92,7 +95,8 @@ export const feedback = {
   staysOpen: 'Minimap is staying open. Save or copy your feedback. To discard it, close the form.',
   discard: 'Discard changes',
   discardQuestion: 'Discard your unsaved changes?',
-  eligible: 'Only the details shown in this preview will be sent to GitHub.',
+  eligible:
+    'An issue is a public entry in the target project (repository) on GitHub. Only the details shown in this preview will be sent to GitHub.',
   loadingDraft: 'Opening draft…',
   issue: 'Issue',
   removing: 'Deleting feedback…',
@@ -112,8 +116,10 @@ export const feedback = {
   backupBusy: 'The file is in use. Wait a moment and select “Reload feedback”.',
   savedDraftChanged: 'Another window changed this draft. You’re now viewing the saved version.',
   searchChanged: 'The match is out of date. Check the text and search GitHub again before choosing an issue.',
-  signedOutSearch: 'Run “gh auth login --hostname github.com” in a terminal and search for the issue again.',
-  signedOutHelp: 'Run “gh auth login --hostname github.com” in a terminal and open the preview again.',
+  signedOutSearch:
+    'You need a GitHub account to search. Run “gh auth login --hostname github.com” in a terminal and search for the issue again. If you stay signed out, choose “Copy text”.',
+  signedOutHelp:
+    'You need a GitHub account to publish. Run “gh auth login --hostname github.com” in a terminal and open the preview again. If you stay signed out, choose “Copy text”.',
   refresh: 'Refresh list',
   errors: {
     'feedback-storage': 'Minimap can’t access your profile. Check free space and write permissions, then try again.',
