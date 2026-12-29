@@ -1,1 +1,1 @@
-(2026-12-29 12:26 UTC) Coding-Guidelines: Entwurf vom Nutzer mit 'Passt so' angenommen, liegt bei der Leitung fuer einen eigenen kleinen PR. ADR 0067, 0063 und 0027 geliefert. Offen bei mir: ADR zu sessions/128, sobald eingeplant. Ich zeichne nur auf Zuruf.
+(2026-12-29 13:56 UTC) Coding-Guidelines sind in main (29965edfef, #416). 375 gelesen, Schreibweg aus meiner Sicht in Ordnung. Offen bei mir: ADR zu sessions/128, sobald eingeplant. Ich zeichne nur auf Zuruf.
