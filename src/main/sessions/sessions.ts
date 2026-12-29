@@ -2,8 +2,6 @@ import { sessionListDelivery } from './session-list-delivery'
 import type { SessionSources } from './session-sources'
 /** Die Sessions-Daten für alle Fenster: abfragen und live melden. */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import { sessions as contract } from '../../shared/contract/sessions'
-import { publish } from '../page/publish'
 import { createStateSource } from '../page/state-source'
 import type { Session, SessionList, SessionOverviews } from '../../shared/session'
 import { inEnvironment } from '../../shared/git/worktrees'
@@ -17,6 +15,7 @@ import type { Disposable } from '../ports/disposable'
 import type { ListedNow } from '../../shared/sessions/listed-activity'
 import { watchActivity, type ActivityWatch, type Whereabouts } from './activity'
 import { pendingBackground } from './background-writer'
+import { rememberTranscripts, type RememberedTranscripts } from './remembered-transcripts'
 import { cacheSessionList } from './session-inventory'
 import { environmentFolders, inRemoved, isSessionInside, overviewsOf, type EnvironmentFolders } from './session-list'
 import { changedFolders, placesOf } from './session-folders'
@@ -95,8 +94,11 @@ export function createSessions({
 
   // Zugangsentscheidungen bleiben so frisch wie bisher, auch bei einem verpassten Ereignis.
   const accessReuseMs = platform.id === 'win32' ? 2_500 : 0
-  const { onList, reportList } = sessionListDelivery()
-  const sessionList = cacheSessionList(data, schedulePush)
+  const { onList, reportList, reportOverviews, sendAnyway } = sessionListDelivery()
+  /** Was die Verläufe sagen, je Session gemerkt; fehlt, bis der Wächter steht. */
+  let remembered: RememberedTranscripts | undefined
+  // Der seltene Abgleich fängt auch hier auf, was der Wächter verpasste.
+  const sessionList = cacheSessionList(data, invalidateTranscripts)
 
   const { markAutomatic, listedSessions: fromProvider } = sessionOrigins(
     origins,
@@ -131,7 +133,8 @@ export function createSessions({
       // Der erste Durchgang meldet keine Ereignisse. Eine frühere Abfrage für
       // den Zugang kann Änderungen aus dieser Zeit noch nicht enthalten.
       sessionList.invalidate()
-      return index
+      remembered = rememberTranscripts(index)
+      return remembered
     })
     return transcripts
   }
@@ -145,6 +148,7 @@ export function createSessions({
     // Auch Metadaten und Subagents: Jede Datei von Claude kann einen Statuswechsel bedeuten.
     activity?.wake()
     if (!change) return invalidateSessionMetadata()
+    remembered?.forget(change)
     sessionList.changed(change)
     schedulePush()
   }
@@ -281,11 +285,24 @@ export function createSessions({
     return [await inventory(), watched, desktop, liveActivity] as const
   }
 
+  /** Die laufenden Durchgänge je Umgebung: Wer währenddessen fragt, wartet mit, solange sich nichts geändert hat. */
+  const reading = new Map<AbsolutePath, { changes: number; sessions: Promise<Session[]> }>()
+  let changes = 0
+
   async function environmentSessions(
     environmentPath: AbsolutePath,
     { fresh = false }: { fresh?: boolean } = {}
   ): Promise<Session[]> {
-    return listedSessions(environmentPath, ...(await readings(fresh ? sessionList.fresh : sessionList.read)))
+    if (fresh) return listedSessions(environmentPath, ...(await readings(sessionList.fresh)))
+    const same = reading.get(environmentPath)
+    if (same?.changes === changes) return same.sessions
+    const own = { changes, sessions: readings().then((read) => listedSessions(environmentPath, ...read)) }
+    reading.set(environmentPath, own)
+    try {
+      return await own.sessions
+    } finally {
+      if (reading.get(environmentPath) === own) reading.delete(environmentPath)
+    }
   }
 
   /**
@@ -298,6 +315,7 @@ export function createSessions({
   /** Die Sessions der Umgebung samt Zähler, für die Anfrage des Fensters. */
   async function environmentList(environmentPath: AbsolutePath): Promise<SessionList> {
     const counted = ++revision
+    sendAnyway()
     const unavailable: SessionList = { revision: counted, sessions: [], unavailable: true }
     if (!enabled()) return unavailable
     const sessions = await environmentSessions(environmentPath)
@@ -349,6 +367,7 @@ export function createSessions({
 
   async function sessionOverviews(): Promise<SessionOverviews> {
     if (!enabled()) return {}
+    sendAnyway()
     // Neue Sessions ändern die Zahl auf der Startseite.
     return recentOverviews(...(await readings()))
   }
@@ -364,7 +383,7 @@ export function createSessions({
   /** Kennt die App den Status der Sessions schon? Vor der ersten gelungenen Abfrage gilt keine als lebend. */
   const statusKnown = (): boolean => activity?.known() ?? false
 
-  // Ohne Vergleich: Jeder gelesene Stand geht an alle offenen Fenster (sessions/49).
+  // Ob ein Stand für ein Fenster neu ist, vergleicht `sessionListDelivery` je Fenster.
   // `follow` schiebt bei neuen Änderungen nicht auf, liest nie zweimal zugleich
   // und liest nach einem Lesen noch einmal, wenn währenddessen etwas kam.
   const lists = follow<ListState | undefined>({
@@ -377,12 +396,19 @@ export function createSessions({
   })
 
   function schedulePush(): void {
+    changes++
     lists.touch()
   }
 
   /** Änderungen am Inventar, nicht bloß an Status oder Terminal. */
   function invalidateSessionMetadata(): void {
     sessionList.invalidate()
+    invalidateTranscripts()
+  }
+
+  /** Alles aus den Verläufen neu lesen. */
+  function invalidateTranscripts(): void {
+    remembered?.forget()
     schedulePush()
   }
 
@@ -393,6 +419,8 @@ export function createSessions({
   async function pushNow(): Promise<void> {
     // Ein laufendes Lesen kann vom Stand davor sein: `now` wartet es ab und liest dann frisch.
     sessionList.invalidate()
+    changes++
+    sendAnyway()
     await lists.now()
   }
 
@@ -462,7 +490,7 @@ export function createSessions({
     }
     announceListed(state)
     const { start } = state
-    if (start && !start.page.isClosed()) publish(start.page, contract.overviewsChanged, start.overviews)
+    if (start && !start.page.isClosed()) reportOverviews(start.page, start.overviews)
   }
 
   /**
