@@ -230,4 +230,22 @@ onBeforeUnmount(() => {
   color: var(--muted);
   font-size: var(--text-s);
 }
+
+@media (max-height: 380px) {
+  .feedback[open] {
+    max-height: calc(100dvh - 16px);
+  }
+
+  .feedback .dialog-heading {
+    padding-block: 4px;
+  }
+
+  .saved {
+    overflow-wrap: anywhere;
+  }
+
+  .close {
+    flex-shrink: 0;
+  }
+}
 </style>
