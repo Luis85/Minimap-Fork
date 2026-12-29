@@ -30,7 +30,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
   // Erst nachlesen, ob ein anderes Fenster genau diesen Text schon gesendet hat.
   const verifying = shallowRef(false)
   const copied = shallowRef<boolean>()
-  let copying = 0
+  let copyRevision = 0
   let session = 0
 
   const ready = computed(() => feedbackReady(fields.value))
@@ -48,7 +48,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     return feedbackText(fields.value, version.value, api.host.id, m().feedback)
   })
   // Während der Kontoabfrage kann sich die Sprache und damit der kopierte Wortlaut ändern.
-  watch([() => text.value.title, () => text.value.body], () => (copied.value = undefined), { flush: 'sync' })
+  watch([() => text.value.title, () => text.value.body], forgetCopy, { flush: 'sync' })
   const reason = computed(() => failure.value ?? notice.value)
   const message = computed(() => feedbackNotice(reason.value, api.host.id))
   const blocked = computed(() => !!activity.value || !registration.value)
@@ -60,6 +60,11 @@ export const useFeedbackStore = defineStore('feedback', () => {
     () => ready.value && !tooLarge.value && !locked.value && !dirty.value && !!draft.value && !saving.value
   )
 
+  function forgetCopy() {
+    copyRevision++
+    copied.value = undefined
+  }
+
   function clearNotice() {
     staying.value = false
     copied.value = undefined
@@ -67,6 +72,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
   }
 
   function show(row?: FeedbackDraft, unsaved?: Receipt) {
+    if (row?.id !== draft.value?.id) forgetCopy()
     clearNotice()
     verifying.value = false
     preview.value = undefined
@@ -331,11 +337,13 @@ export const useFeedbackStore = defineStore('feedback', () => {
   }
 
   async function copy() {
-    const order = ++copying
+    const order = ++copyRevision
     const here = session
     const source = text.value
     const result = await confirmed(() => api.clipboard.writeText(copyOf(source)))
-    if (order === copying && here === session && source === text.value) copied.value = 'ok' in result && result.ok
+    if (order !== copyRevision || here !== session) return
+    copied.value = 'ok' in result && result.ok
+    return copied.value
   }
 
   function openIssue() {

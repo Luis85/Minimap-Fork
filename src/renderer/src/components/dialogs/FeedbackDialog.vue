@@ -60,6 +60,7 @@ const confirmation = computed(() => {
 
 async function focusText() {
   await nextTick()
+  if (manual.value && document.activeElement === manual.value) return
   if (post.value) post.value.focus()
   else editor.value?.focus()
 }
@@ -112,7 +113,7 @@ async function remove() {
 }
 
 async function copy() {
-  await feedback.copy()
+  if ((await feedback.copy()) !== false) return
   await nextTick()
   if (feedback.copied === false) {
     manual.value?.focus()

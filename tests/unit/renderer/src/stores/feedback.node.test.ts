@@ -160,6 +160,7 @@ it.each([
   const activityBeforePreview = store.activity
 
   setLanguage(language)
+  expect(store.copied).toBe(staysCopied ? true : undefined)
   const response = { ...preview, post: { ...preview.post, title, body: `${heading}\n\n${description}` } }
   pending.resolve({ ok: true, value: response })
   await previewing
