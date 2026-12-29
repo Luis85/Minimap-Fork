@@ -13,7 +13,7 @@ branch: "docs/idee-lokale-checks"
 base: "main"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-29T11:58:52.888Z"
-updated_at: "2026-12-29T14:28:42.478Z"
+updated_at: "2026-12-29T16:10:10.233Z"
 github:
   number: 414
   url: "https://github.com/MichaelKayos/Minimap/pull/414"
@@ -27,34 +27,34 @@ github:
     - "claimed"
     - "stage:in-review"
   milestone: null
-  head_sha: "5cc02664679b8d82b5ede966570cee0de9fefe8e"
+  head_sha: "9b70a98c7ac7d5cad2a50af544a2ce4be71da14f"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "mergeable"
-  merge_state: "unstable"
+  mergeable: "unknown"
+  merge_state: "unknown"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 29
+    passing: 0
     failing: 0
-    pending: 3
-    skipped: 12
+    pending: 0
+    skipped: 0
     failing_names: []
-  additions: 4086
-  deletions: 88
-  changed_files: 117
-  commits: 23
+  additions: 7283
+  deletions: 257
+  changed_files: 204
+  commits: 30
   comments: 0
   closing_issues: []
   created_at: "2026-12-29T11:58:57Z"
-  updated_at: "2026-12-29T14:10:39Z"
+  updated_at: "2026-12-29T16:10:09Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-29T14:28:42.478Z"
+  synced_at: "2026-12-29T16:10:10.233Z"
 ---
 
 # Lokale Checks über die Workflow Runtime
@@ -72,7 +72,12 @@ github:
 - Agenten lesen Läufe und Auslöser mit einem Aufruf: `workflows.list-runs`, `workflows.show-run`, `workflows.list-triggers` (10).
 - ADR 0067: Checks als Kern-Erweiterung, angenommen (12).
 
-**Noch nicht:** automatischer Start am Pull Request, Metriken und eigene Oberfläche.
+- Checks starten von selbst bei neuen Pull Requests, sobald ein Mensch sie einschaltet (05).
+- Pflicht-Checks aus dem Ziel-Branch sperren Freigabe und Merge in Minimap; die Anzeige des Grundes fehlt noch (06).
+- Beendete Läufe **aller** Workflows bleiben 90 Tage, je Tag eine Datei, mit „Frühere Läufe“ im Fenster. Ein Prüfpunkt dauert damit auch bei 5.000 Läufen etwa 11 ms statt 1,2 s (07).
+- Laufzeiten je Check über `checks.metrics` (07).
+
+**Noch nicht:** Anzeige am Pull Request, Ansicht der Laufzeiten, Checks durch Agenten anlegen und freigeben lassen.
 
 **Nutzen:** Ein Projekt kann seine Pull Requests prüfen, ohne auf eine CI zu warten oder eine zu haben.
 
@@ -97,12 +102,16 @@ Clickdummy mit erfundenen Daten, noch nicht gebaut.
 ## Tickets
 
 - `.scratch/checks/issues/` 01, 02, 04, 10, 12 · gebaut, in Prüfung
-- `.scratch/checks/issues/` 03, 05 bis 09 und 11 · offen
+- `.scratch/checks/issues/05` · gebaut bis auf den Start bei neuen Commits (wartet auf #372): Eingeschaltete Checks starten bei `opened` und `ready-for-review` und prüfen genau diesen Commit in einem eigenen Worktree, der danach verschwindet
+- `.scratch/checks/issues/` 03 und 07 · gebaut, in Prüfung
+- `.scratch/checks/issues/06` · Sperre gebaut, Anzeige offen
+- `.scratch/checks/issues/` 08, 09 und 11 · offen
 
 ## Von Hand prüfen
 
 - `.minimap/checks/lint.yaml` mit `run: <skript>.mjs` anlegen, unter **Workflows** den Check öffnen, freigeben und starten. Dieser Weg im Fenster ist noch nicht geprüft.
 - Danach `minimap checks run --name=lint` und `minimap checks results --name=lint`.
+- Unter **Workflows** in „Läufe“ auf „Frühere Läufe“ klicken und einen alten Lauf öffnen.
 - Im Editor eines Workflows an einem Skriptschritt „Exit-Code als Ergebnis“ einschalten.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
