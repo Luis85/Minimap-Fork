@@ -1,7 +1,6 @@
 import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { describe, it, expect, vi } from 'vitest'
 import { createPullRequestGit } from '@src/main/adapters/git-cli/pr-git'
-import { createFetches } from '@src/main/pull-requests/fetches'
 import { isFastlane } from '@src/shared/pr-labels'
 
 const repository = 'org/example'
@@ -326,11 +325,10 @@ describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
       return limit.signal
     })
     const client = createGitHubClient(call)
-    const fetches = createFetches()
     // Wie in der App: Sobald niemand mehr wartet, bricht der geteilte Abruf ab.
     const inspect = () => {
-      const asked = { key: 'inspect', first: true, signal: new AbortController().signal }
-      return fetches.run('/projekt', asked, (signal) => client.inspect(repository, pr, {}, signal))
+      const reader = new AbortController()
+      return client.inspect(repository, pr, {}, reader.signal).finally(() => reader.abort())
     }
     try {
       expect(await inspect()).toMatchObject({ value: { diffMissing: true } })

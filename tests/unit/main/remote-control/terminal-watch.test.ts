@@ -29,19 +29,21 @@ async function setup() {
     sources.terminals.terminalOwner = () => other
     sources.terminals.terminalForInput = () => ({ identity: 'cli', screen, write: () => true })
   }
+  /** Etwas, das die Zeile am Handy zeigt: Ohne Unterschied geht nichts hinaus (remote-control/350). */
+  const rename = () => rows.splice(-1, 1, { ...rows.at(-1)!, title: 'Umbenannt' })
   const close = () => windows.splice(windows.indexOf(other), 1)
   async function watch() {
     const row = (await chat.list()).find((item) => item.kind === 'terminal')
     if (!row) throw Error('Session fehlt')
     return chat.watch(row.id, changed, ended)
   }
-  return { watch, changed, ended, close, attach, overview, changes, screen, stock }
+  return { watch, changed, ended, close, attach, overview, changes, screen, stock, rename }
 }
 
 it.each(['Hintergrund', 'geschlossenes Projekt', 'kein erster Bildschirm'])(
   'hört ohne verbundenes Terminal weiter auf Liste und Übersicht (%s)',
   async (kind) => {
-    const { watch, changed, ended, close, attach, overview, changes, screen } = await setup()
+    const { watch, changed, ended, close, attach, overview, changes, screen, rename } = await setup()
     if (kind !== 'Hintergrund') attach()
     if (kind === 'geschlossenes Projekt') close()
     if (kind === 'kein erster Bildschirm') screen.mockRejectedValueOnce(Error('getrennt'))
@@ -51,6 +53,7 @@ it.each(['Hintergrund', 'geschlossenes Projekt', 'kein erster Bildschirm'])(
       expect(ended).not.toHaveBeenCalled()
       if (kind !== 'kein erster Bildschirm') expect(screen).not.toHaveBeenCalled()
       changed.mockClear()
+      rename()
       for (const notify of changes) notify()
       await vi.waitFor(() => expect(changed).toHaveBeenCalled())
       expect(ended).not.toHaveBeenCalled()
