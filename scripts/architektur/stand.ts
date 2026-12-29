@@ -33,7 +33,7 @@ interface Abschnitt {
   fragen: Frage[]
 }
 /** Eine Quelle, die nicht antwortete, ist `undefined`. */
-export interface Angaben {
+export interface ArchitekturAngaben {
   jetzt: string
   abschnitt: Abschnitt
   /** Commits seit dem geprüften Stand. */
@@ -132,7 +132,7 @@ export function abschnittAus(dokument: string): Abschnitt | undefined {
 const tageSeit = (datum: string, jetzt: string): number =>
   Math.floor((Date.parse(jetzt.slice(0, 10)) - Date.parse(datum)) / TAG_MS)
 
-function faelligAus({ jetzt, abschnitt, seither, bericht }: Angaben): string[] {
+function faelligAus({ jetzt, abschnitt, seither, bericht }: ArchitekturAngaben): string[] {
   const { commit, datum } = abschnitt
   const alt = datum === undefined ? undefined : tageSeit(datum, jetzt)
   const commits = seither === undefined ? '' : `, seither ${seither} Commits`
@@ -152,7 +152,7 @@ function faelligAus({ jetzt, abschnitt, seither, bericht }: Angaben): string[] {
 
 const zeile = ({ ziel, stand }: Ziel): string => `${ziel} (${stand})`
 
-export function lageAus(angaben: Angaben): Lage {
+export function lageAus(angaben: ArchitekturAngaben): Lage {
   const { abschnitt, seither, tickets, vorgeschlageneAdrs } = angaben
   const offen = abschnitt.ziele.filter(({ stand }) => stand !== 'steht')
   const fertig = (id: string): boolean => tickets.get(id)?.fertig === true

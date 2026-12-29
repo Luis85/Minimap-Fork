@@ -7,7 +7,7 @@ import { readBpmn } from '@src/shared/workflows/bpmn'
 import { validateWorkflow } from '@src/shared/workflows/validation'
 import { alsMarkdown } from '../../../scripts/architektur/ausgabe.ts'
 import { leseArchitektur } from '../../../scripts/architektur/lesen.ts'
-import { abschnittAus, lageAus, ticketsIn, type Angaben } from '../../../scripts/architektur/stand.ts'
+import { abschnittAus, lageAus, ticketsIn, type ArchitekturAngaben } from '../../../scripts/architektur/stand.ts'
 
 const DOKUMENT = `# Architektur
 
@@ -45,7 +45,7 @@ const DOKUMENT = `# Architektur
 `
 const abschnitt = abschnittAus(DOKUMENT) ?? { ziele: [], regeln: [], fragen: [] }
 const ticket = (id: string, fertig: boolean) => [id, { id, fertig, offeneKriterien: 0 }] as const
-const angaben = (mehr: Partial<Angaben> = {}): Angaben => ({
+const angaben = (mehr: Partial<ArchitekturAngaben> = {}): ArchitekturAngaben => ({
   ...{ jetzt: '2026-12-22T10:00:00Z', abschnitt, seither: 3, vorgeschlageneAdrs: [] },
   bericht: { pfad: 'docs/review/b.md', datum: '2026-12-21', plan: true },
   tickets: new Map([

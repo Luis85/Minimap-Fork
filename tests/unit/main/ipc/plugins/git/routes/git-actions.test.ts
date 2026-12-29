@@ -4,7 +4,11 @@ import { instanceId } from '@src/shared/sessions/provider-target'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { routeGitActions, type GitActionsRouteParts } from '@src/main/ipc/plugins/git/routes/git-actions'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
+import type { CommitTurns } from '@src/main/ports/commit-turn'
+import type { GitCli } from '@src/main/ports/git-cli'
 import type { GitFiles } from '@src/main/ports/git-files'
+import type { HostPlatform } from '@src/main/ports/host-platform'
+import { createCommitSuggest, createGitActions } from '@src/main/git'
 import type { OpenEnvironment } from '@src/main/ports/window-registry'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
 import { absolutePath } from '@src/shared/brands'
@@ -30,54 +34,56 @@ const files: GitFiles = {
 }
 const status = gitOutput(['# branch.oid abc', '# branch.head main', '# branch.ab +0 -0', ''].join('\0'))
 
-/** `printClaude` der Plattform kommt als Startdienst in die Route (cli-aufrufe/03). */
-type Overrides = Partial<Omit<GitActionsRouteParts, 'platform' | 'operations'>> & {
+interface Services {
+  gitCli?: GitCli
+  commitTurns?: CommitTurns
+  authorize?: GitActionsRouteParts['authorize']
   /** Was die lesenden Einträge über ihre Operationen am Tor bekommen (git/08). */
   sessions?: GitReadingParts['sessions']
   installation?: GitReadingParts['installation']
-  platform?: GitActionsRouteParts['platform'] & Partial<Pick<ClaudeProcess, 'printClaude'>>
+  /** `printClaude` der Plattform kommt als Startdienst in den Dienst (cli-aufrufe/03). */
+  platform?: Pick<HostPlatform, 'gitTerminal'> & Partial<Pick<ClaudeProcess, 'printClaude'>>
 }
 
-function setup({ platform, sessions, installation, ...overrides }: Overrides = {}) {
+/** Vorschläge für die Nachricht; ohne eigene `turns` laufen sie über `printClaude` der Plattform im Standardkonto. */
+function suggestionsWith(cli: GitCli, turns: CommitTurns | undefined, platform: Services['platform']) {
+  const calls = platform?.printClaude ? cliCallsOver(platform.printClaude) : cliCallsOn({})
+  const account = { of: () => targets.background.instanceId, stopIn: () => undefined }
+  return createCommitSuggest({
+    ...{ cli, files, platform: 'posix', promptText: catalogueTexts('en') },
+    commitTurns: turns ?? commitTurns(undefined, calls, account, () => undefined)
+  })
+}
+
+function setup({ platform, sessions, installation, authorize, ...given }: Services = {}) {
   const page = fakePage(3)
   const other = fakePage(4)
   const elsewhere = fakePage(5)
   const ptys = fakePtyPort({ onKill: (pty) => pty.exit({ code: 143 }) })
   const checkouts = { refreshGitCheckout: vi.fn() }
   const scopes = createConnectionScopes(() => undefined)
-  const gitCli = overrides.gitCli ?? fakeGitCli({ status, stage: gitOutput('') })
+  const gitCli = given.gitCli ?? fakeGitCli({ status, stage: gitOutput('') })
   const registry: GitActionsRouteParts['registry'] = {
     environmentOf: (sender) =>
-      sender.id === windowConnectionId(3) || sender.id === windowConnectionId(4) ? environment : null,
-    environmentPages: () => [
-      { environment, page },
-      { environment, page: other },
-      { environment: { ...environment, path: absolutePath('/anders') }, page: elsewhere }
-    ]
+      sender.id === windowConnectionId(3) || sender.id === windowConnectionId(4) ? environment : null
   }
   const reading = { cli: gitCli, files, ...(sessions && { sessions }), ...(installation && { installation }) }
+  const terminal = async () => ({ file: '/usr/bin/git', args: [], env: {}, name: 'git' })
+  const actions = createGitActions({
+    ...{ cli: gitCli, files, platform: 'posix', refresh: checkouts.refreshGitCheckout },
+    visible: { pty: ptys.port, gitTerminal: platform?.gitTerminal ?? terminal }
+  })
+  const suggestions = suggestionsWith(gitCli, given.commitTurns, platform)
   const parts: GitActionsRouteParts = {
-    gitCli,
-    gitFiles: files,
-    pty: ptys.port,
-    platform: platform ?? { gitTerminal: async () => ({ file: '/usr/bin/git', args: [], env: {}, name: 'git' }) },
-    commitTurns: commitTurns(undefined, platform?.printClaude ? cliCallsOver(platform.printClaude) : cliCallsOn({}), {
-      of: () => targets.background.instanceId,
-      stopIn: () => undefined
-    }),
-    pathPlatform: 'posix',
-    promptText: catalogueTexts('en'),
-    registry,
-    scopeOf: scopes.scopeOf,
-    checkouts,
+    ...{ actions, suggestions, registry, scopeOf: scopes.scopeOf },
     operations: gitWindowOperations(reading, registry, scopes.scopeOf),
-    ...overrides
+    ...(authorize && { authorize })
   }
   let registration: { dispose(): void } | undefined
   const route = routeHarness<Page>((router) => {
     registration = routeGitActions(router, parts)
   })
-  return { route, dispose: () => registration?.dispose(), page, ptys, checkouts, scopes, other, elsewhere }
+  return { route, actions, dispose: () => registration?.dispose(), page, ptys, checkouts, scopes, other, elsewhere }
 }
 
 describe('Route git-actions (git-integration/04)', () => {
@@ -93,7 +99,12 @@ describe('Route git-actions (git-integration/04)', () => {
     const stopIn = vi.fn<() => 'account-off' | undefined>(() => undefined)
     const { route, page } = setup({
       gitCli: fakeGitCli({ status, stagedDiff: gitOutput('+neu') }),
-      commitTurns: commitTurns(undefined, { ...callsOf('claude'), forAccount: callsOf }, { of, stopIn })
+      commitTurns: commitTurns(
+        undefined,
+        { ...callsOf('claude'), forAccount: callsOf },
+        { of, stopIn },
+        () => undefined
+      )
     })
     expect(await route.call(gitActions.suggestCommit, { requestId: 1 }, page)).toEqual({
       ok: true,
@@ -141,7 +152,7 @@ describe('Route git-actions (git-integration/04)', () => {
     )
     expect(gitCli.calls).toEqual([])
   })
-  it('führt die Aktion im Hauptordner des Fensters aus und liest danach den Checkout des Ordners einmal neu, für alle, die ihm folgen', async () => {
+  it('führt die Aktion im Hauptordner des Fensters aus und liest danach den Checkout des Ordners einmal neu', async () => {
     const { route, page, checkouts } = setup()
     expect(await route.call(gitActions.run, { requestId: 1, action: { kind: 'stage', paths: ['m'] } }, page)).toEqual({
       ok: true

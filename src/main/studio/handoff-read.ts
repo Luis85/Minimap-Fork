@@ -4,13 +4,15 @@
  * Datei gilt (aktiver Worktree vor dem Hauptordner). Vorübergehende Gründe
  * (`missing`, `failed`, `read-only`, ein halber Text mitten im Speichern) sind
  * kein Befund: bis zu drei weitere Versuche über etwa 1 s, danach der zuletzt
- * gelesene Stand. Eine Datei mit unverändertem Stempel liest es nicht neu.
+ * gelesene Stand. Eine Datei mit unverändertem Stempel liest es nicht neu. Was für
+ * den Leser zu ist, fehlt sofort (agenten-zugriff/78).
  */
 import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { HandoffBodyWords, HandoffView } from '../../shared/studio/handoff-result'
 import { isStudioId } from '../../shared/studio/ids'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { readHandoffText } from './handoff-file'
+import { isShutFor } from './notes'
 import { STUDIO_FOLDER } from '../../shared/studio/folder'
 
 export const HANDOFFS_FOLDER = childEntry(STUDIO_FOLDER, 'handoffs')
@@ -46,7 +48,7 @@ export function createHandoffReader({ files, words, wait = sleep }: HandoffReade
     if ('reason' in read) {
       if (read.reason === 'not-text' || read.reason === 'too-large')
         return { id, frozen: [], problem: 'invalid-format' }
-      return 'again'
+      return isShutFor(read.reason) ? { id, frozen: [], problem: 'missing' } : 'again'
     }
     const parsed = readHandoffText(read.text, words())
     if ('reason' in parsed) return parsed.reason === 'conflicted' ? { id, frozen: [], problem: 'conflicted' } : 'again'

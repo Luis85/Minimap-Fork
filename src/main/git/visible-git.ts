@@ -51,9 +51,30 @@ interface VisibleGitListeners {
   validate?(): Promise<boolean>
   /** Jede Ausgabe, auch solange das Terminal zu ist: Die Oberfläche zeigt sie beim Aufklappen. */
   output(data: string): void
-  /** Git fragt etwas: Das Terminal klappt auf. Höchstens einmal je Lauf. */
-  prompt(): void
+  /**
+   * Git fragt etwas. Höchstens einmal je Lauf; `known` ist `false`, wenn nur eine angefangene Zeile stehen blieb.
+   */
+  prompt(known: boolean): void
+  /**
+   * `false`: Nur eine bekannte Abfrage zählt, nie eine angefangene Zeile. Für Läufe mit Hooks ohne Fenster: Ein langsamer
+   * Hook gibt „Tests laufen ...“ aus und rechnet weiter; ihn abzubrechen ließe Git mitten im Schreiben stehen.
+   */
+  guesses?: boolean
+  /** `false`: Kein Fenster zeigt den Lauf. Dann fragt Git nur im Terminal, nie über ein Programm mit eigenem Fenster. */
+  attended?: boolean
 }
+
+/**
+ * Ohne Fenster kostet ein falscher Treffer den Lauf statt nur ein aufgeklapptes Terminal; darum gilt eine angefangene
+ * Zeile dort erst nach längerer Ruhe als Abfrage.
+ */
+const UNATTENDED_QUIET_MS = 10_000
+
+/**
+ * Ohne Fenster: Ein Hilfsprogramm, das ein eigenes Fenster öffnet (`core.askPass`, ssh, Git Credential Manager), wartete auf
+ * niemanden. Git fragt dann im Terminal, und dort ist die Abfrage zu sehen.
+ */
+const UNATTENDED_ENV = { GIT_ASKPASS: '', SSH_ASKPASS: '', SSH_ASKPASS_REQUIRE: 'never', GCM_INTERACTIVE: 'never' }
 
 /** Startet `git <args>` im Ordner `repo` sichtbar in einer PTY. */
 export function runVisibleGit(
@@ -79,13 +100,15 @@ export function runVisibleGit(
         ...Object.fromEntries(
           Object.entries(command.env).filter((entry): entry is [string, string] => entry[1] !== undefined)
         ),
+        ...(listeners.attended === false && UNATTENDED_ENV),
         ...(listeners.indexFile && { GIT_INDEX_FILE: listeners.indexFile })
       },
       ...size,
       tree: 'session'
     })
     handle = started
-    return watch(started, parts.quietMs ?? PROMPT_QUIET_MS, listeners, () => cancelled)
+    const quietMs = parts.quietMs ?? (listeners.attended === false ? UNATTENDED_QUIET_MS : PROMPT_QUIET_MS)
+    return watch(started, quietMs, listeners, () => cancelled)
   })()
   return {
     input: (data) => handle?.input(data),
@@ -113,11 +136,11 @@ function watch(
   let output = ''
   let prompted = false
   let quiet: ReturnType<typeof setTimeout> | undefined
-  const prompt = (): void => {
+  const prompt = (known: boolean): void => {
     clearTimeout(quiet)
     if (prompted) return
     prompted = true
-    listeners.prompt()
+    listeners.prompt(known)
   }
   const data = handle.onData((text) => {
     output = (output + text).slice(-KEPT_OUTPUT_CHARS)
@@ -125,8 +148,8 @@ function watch(
     if (prompted) return
     clearTimeout(quiet)
     const state = promptState(promptTail(output))
-    if (state === 'prompt') prompt()
-    else if (state === 'partial') quiet = setTimeout(prompt, quietMs)
+    if (state === 'prompt') prompt(true)
+    else if (state === 'partial' && listeners.guesses !== false) quiet = setTimeout(() => prompt(false), quietMs)
   })
   return new Promise((resolve) => {
     const exit = handle.onExit((ended, proof) => {

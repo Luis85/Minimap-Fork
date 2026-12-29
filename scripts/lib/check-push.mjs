@@ -18,9 +18,15 @@ const ENTRY = [
 ]
 
 /** Die Regeltests, die ein Zweig oft bricht und die keine andere Prüfung hier abdeckt; sie starten kein ESLint. */
-export const RULE_TESTS = ['feste-texte', 'typenpaket', 'plugin-removal-list', 'adr-nummern', 'erzeugte-dateien'].map(
-  (name) => `tests/lint/${name}.test.ts`
-)
+export const RULE_TESTS = [
+  'feste-texte',
+  'typenpaket',
+  'plugin-removal-list',
+  'adr-nummern',
+  'erzeugte-dateien',
+  'rahmen-liste',
+  'importeure-der-rahmen-stores'
+].map((name) => `tests/lint/${name}.test.ts`)
 
 /** Zeichen je ESLint-Aufruf: Windows nimmt höchstens 32.767 je Befehlszeile, samt Programm und Schaltern. */
 const MAX_CHARS = 24_000
@@ -60,6 +66,16 @@ export function eslintSteps(node, root, changed, exists) {
   }))
 }
 
+/** Die Angaben von `npm run check:push`; was es nicht gibt, steht in `unknown`. */
+export function checkPushOptions(args) {
+  const isBase = (arg) => /^--basis=[^-]/.test(arg)
+  return {
+    full: args.includes('--voll'),
+    base: args.find(isBase)?.slice('--basis='.length),
+    unknown: args.filter((arg) => arg !== '--voll' && !isBase(arg))
+  }
+}
+
 /**
  * Die Bahnen von `check:push` (`runLanes` in parallel-steps.mjs): Bahnen laufen nebeneinander, ihre Glieder
  * nacheinander, damit Typprüfung und Build (beide speicherhungrig) sich nicht treffen. `changed` sind alle geänderten
@@ -71,7 +87,7 @@ export function checkPushLanes(node, root, npmCli, changed, exists, { full = fal
   const npm = (script) => ({ name: `npm run ${script}`, file: node, args: [npmCli, 'run', script] })
   const eslint = eslintSteps(node, root, changed, exists).map((step) => [step])
   const ruleTests = {
-    name: 'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen, ADR-Nummern, erzeugte Dateien)',
+    name: 'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen, ADR-Nummern, erzeugte Dateien, App-Rahmen)',
     file: node,
     args: [join(root, 'node_modules', 'vitest', 'vitest.mjs'), 'run', '--project', 'lint', ...RULE_TESTS]
   }

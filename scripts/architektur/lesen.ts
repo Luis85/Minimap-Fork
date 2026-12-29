@@ -4,13 +4,13 @@ import { join } from 'node:path'
 import { oder, systemLauf, vorhanden, type SystemLauf } from '../lib/system-lauf.ts'
 import { ticketAus } from '../lieferweg/weg.ts'
 import { ticketDatei } from '../werkbank/lesen.ts'
-import { abschnittAus, type Angaben } from './stand.ts'
+import { abschnittAus, type ArchitekturAngaben } from './stand.ts'
 
 const DOKUMENT = 'docs/architecture.md'
 const BERICHTE = 'docs/review'
 const ADRS = 'docs/adr'
 
-async function juengsterBericht(root: string): Promise<Angaben['bericht']> {
+async function juengsterBericht(root: string): Promise<ArchitekturAngaben['bericht']> {
   const namen = await readdir(join(root, BERICHTE)).catch(() => [])
   const berichte = namen.flatMap((name) => {
     const datum = /^architektur-soll-ist-(\d{4}-\d\d-\d\d)\.md$/.exec(name)?.[1]
@@ -39,7 +39,7 @@ export async function leseArchitektur(
   jetzt: Date,
   root = '.',
   lauf: SystemLauf = systemLauf
-): Promise<Angaben | undefined> {
+): Promise<ArchitekturAngaben | undefined> {
   const abschnitt = abschnittAus(await readFile(join(root, DOKUMENT), 'utf8').catch(() => ''))
   if (!abschnitt) return undefined
   const ids = [...new Set(abschnitt.ziele.flatMap(({ tickets }) => tickets))]

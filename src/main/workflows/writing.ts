@@ -4,13 +4,15 @@
  * Zusammenbau auch Skills und Einrichtung gibt.
  */
 import type { AbsolutePath } from '../../shared/brands'
+import { processLanguage } from '../../shared/i18n/current'
 import type { Serially } from '../../shared/util/serially'
 import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { SharedService } from '../ports/environment-services'
-import type { WorkflowWriting } from '../ports/workflow-writing'
+import type { SkillCommand, WorkflowWriting } from '../ports/workflow-writing'
 import { createWorkflowLibrary } from './library'
 import { createWorkflowImport } from './packages'
+import { createProjectSkills } from './skills'
 
 export interface WorkflowWritingParts {
   files: EnvironmentFiles
@@ -20,6 +22,9 @@ export interface WorkflowWritingParts {
   hasAgent(files: EnvironmentFiles, environment: AbsolutePath, id: string): Promise<boolean>
 }
 
+/** Ohne Angabe schreibt es in der Sprache der App (S10). */
+const inLanguage = ({ language = processLanguage(), ...command }: SkillCommand) => ({ ...command, language })
+
 export const createWorkflowWritings =
   ({ files, projectWrites, hasAgent }: WorkflowWritingParts) =>
   (environment: AbsolutePath): SharedService<WorkflowWriting> => ({
@@ -27,6 +32,7 @@ export const createWorkflowWritings =
       const seen = agentView(files, caller)
       const library = createWorkflowLibrary(seen, environment)
       const importDraft = createWorkflowImport(seen, environment, (id) => hasAgent(seen, environment, id))
+      const skills = createProjectSkills(seen, environment)
       const inTurn =
         <Input, Answer>(change: (input: Input) => Promise<Answer>) =>
         (input: Input): Promise<Answer> =>
@@ -43,7 +49,10 @@ export const createWorkflowWritings =
         restore: inTurn(library.restore),
         importDraft: inTurn(({ personal, ...input }) =>
           importDraft({ ...input, activateFor: personal ? environment : '' })
-        )
+        ),
+        skillWrite: inTurn((input) => skills.write(inLanguage(input))),
+        skillRename: inTurn((input) => skills.rename(inLanguage(input))),
+        skillRemove: inTurn(skills.remove)
       }
     }
   })

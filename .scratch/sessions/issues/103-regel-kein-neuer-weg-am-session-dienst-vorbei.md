@@ -1,0 +1,61 @@
+# 103: Regel: Kein neuer Weg am Session-Dienst vorbei
+
+**What to build:** Ein Regeltest nennt jede Stelle, die heute selbst ins Register der Sessions schreibt oder eine Session am Tor vorbei startet. Eine neue Stelle lässt ihn scheitern; die Liste wird nur kürzer.
+
+**Type:** task
+
+**Blocked by:** keine
+
+**Status:** ready-for-agent
+
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5, [Paket 20](../../architecture/pakete/20-session-kern-zielbild.md) Schritt 2 (davor) · Entscheidungen 375, 381
+
+**Anforderungen:** A9, A24
+
+ADR 0066 macht den Session-Dienst zur einzigen Stelle, die Sessions anlegt und ins Register schreibt. Bis dahin sind die alten Wege Ausnahmen (E381). Muster: `tests/lint/core-glieder-erlaubt.ts` und `tests/lint/kein-gesicht-am-tor-vorbei.test.ts`. Gelesen am Stand `99c7fabee6`; sessions/76 bis 79 ändern einige Stellen, darum zählt das Ticket beim Bau neu.
+
+**Wer ins Register schreibt** (sieben Dateien unter `src/main`):
+
+| Datei | Was |
+| --- | --- |
+| `sessions/sessions.ts` | `project`, `moved` |
+| `sessions/native-overview.ts` | `project` |
+| `sessions/session-events.ts` | `start`, `change`, `finish`, `activity`, `project` |
+| `sessions/single-run.ts` | `start`, `change`, `finish`; gerufen aus `harness-review.ts`, `harness-commit.ts` und `app/provider-registry.ts` |
+| `providers/ownership.ts` | `markWriter`, `finish` |
+| `app/catalog-session-commands.ts` | `background`, `change`, `finish` |
+| `app/phases/providers.ts` | reicht `terminal` und `background` als `trackSession` und `sessionStarted` an `terminal/terminal-observer.ts` und `terminal/terminals.ts` |
+
+Dazu schreibt `adapters/app-data/session-links.ts` die Tabellen unter `links` in dieselbe Datei, am Register vorbei. Bis 99 ist das der benannte zweite Schreiber der Datei.
+
+**Wer am Tor vorbei startet oder fortsetzt** (Pfade unter `src/main`):
+
+| Stelle | Weg |
+| --- | --- |
+| `ipc/routes/native.ts` | `open`, `fork`, `resume`, `acceptLogin`, dazu `transfer`, `teamLaunch`, `mailCommand`, `automation` |
+| `ipc/routes/new-session.ts` | `startNewSession` aus dem Dialog |
+| `ipc/routes/start-direct.ts` (Route `shell.startAgent`) | direkte PTY; 79 stellt sie um |
+| `ipc/routes/handoff-terminal.ts` | `startNewSession`, `startDirect` |
+| `ipc/routes/sessions.ts` | `resumeSession` |
+| `autopilot/start-ticket.ts`, `autopilot/ticket-turn.ts` | `startNewSession`; ein Lauf für andere Anbieter |
+| `app/workflow-interactive.ts`, `app/workflow-native-delivery.ts`, `app/workflow-session-halt.ts` | `startNewSession`, `resumeSession`, `sessions.open`, `resumeWithPrompt` |
+| `ipc/plugins/inbox/resume.ts`, `ipc/plugins/inbox/autopilot.ts` | `background.resume` mit der Antwort des Nutzers |
+| `agent-inbox/delivery-turn.ts` | setzt die Session eines Fadens mit einem Lauf fort |
+| `sessions/native-team.ts`, `native-handoff.ts`, `mail-delivery.ts`, `automation-run.ts` | `openLinked` im Kern, teils ohne Handlung des Nutzers |
+
+**Durch das Tor, aber mit eigenem Startcode** (ebenso): `device-sessions/session-start.ts` (Handy) und `app/catalog-session-commands.ts` (CLI, MCP).
+
+## Abnahmekriterien
+
+- [ ] Ein Regeltest unter `tests/lint/` vergleicht die Stellen im Code genau mit zwei Listen in einer eigenen Datei: Schreiber des Registers, darunter `session-links.ts` als benannter zweiter Schreiber der Datei bis 99, und Starts am Tor vorbei. Je Eintrag stehen Datei, Aufruf und das Ticket, das ihn abbaut.
+  - Prüfung: critical · Probe mit einer neuen Datei je Liste: Der Test scheitert und nennt Datei und Aufruf · manual
+- [ ] Ein Eintrag, den der Code nicht mehr braucht, lässt den Test ebenfalls scheitern. So wird die Liste nur kürzer.
+  - Prüfung: critical · Probe mit einem überzähligen Eintrag · manual
+- [ ] Auch ein umbenannter Import, ein weitergereichtes Register (`trackSession: sessionRegister.terminal`) und ein Aufruf über den Einstieg `src/main/sessions/index.ts` zählen.
+  - Prüfung: critical · Eine Probe je Form · manual
+- [ ] Eine dritte Liste führt, wer Sessions anhält, freigibt, archiviert oder löscht: die Aufrufer von `stopRunning`, `NativeConversation.close`, `confirmLost`, `archiveSession` und `deleteHistory`.
+  - Prüfung: standard · Liste im Diff, Probe mit einer neuen Stelle · manual
+- [ ] `docs/architecture.md` nennt die Regel in der Tabelle der Prüfer, `src/main/sessions/CLAUDE.md` in einem Satz. Am Verhalten der App ändert sich nichts.
+  - Prüfung: review · Dokumente im Diff; keine Änderung unter `src/` außer der Regeldatei · manual
+
+## Comments
