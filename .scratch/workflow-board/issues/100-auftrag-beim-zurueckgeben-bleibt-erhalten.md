@@ -13,7 +13,7 @@ Bringt ein neuer Commit eine nicht zugeordnete Datei, während „Zurückgeben�
 - [ ] Nimmt ein neuer offener Punkt den Dialog weg, steht der Auftrag beim nächsten Öffnen wieder da.
 - [ ] Ebenso nach „Abbrechen“ und nach einem Wechsel des Tickets, mit dem selbst gewählten Umfang und „Danach Session starten“.
 - [ ] Der Entwurf gilt je Umgebung und Ticket.
-- [ ] Er geht nach jeder erfolgreichen Entscheidung (Zurückgeben, Abnehmen, Schnellabnahme) und sobald das Ticket die Prüfspalte verlässt, nicht nach einem Fehlschlag, und liegt nie auf der Platte.
+- [ ] Er geht nach jeder erfolgreichen Entscheidung (Zurückgeben, Abnehmen, Schnellabnahme) und nach einem unklaren Ende, sobald derselbe Ordner das Ticket außerhalb der Prüfspalte zeigt. Nach einem Fehlschlag und im Zweifel bleibt er. Er liegt nie auf der Platte.
 - [ ] Nimmt ein neuer offener Punkt den Dialog mit geschriebenem Auftrag weg, sagt die Prüfseite, dass der Auftrag erhalten bleibt.
 - [ ] Ein hängender Start der Session sperrt die Knöpfe des Tickets nicht.
 
@@ -30,3 +30,8 @@ Bringt ein neuer Commit eine nicht zugeordnete Datei, während „Zurückgeben�
   - Eine Wahl im Umfang gilt für die gezeigte Fassung der Notiz.
   - Ein geleerter Auftrag zählt beim nächsten Öffnen als nicht geschrieben. Im offenen Dialog bleibt das Feld leer, sonst ließe es sich nicht neu beschreiben.
   - **Ungeprüft:** Windows, die CI, die Hinweise in der laufenden App und ein echter hängender Start.
+- 2026-12-29, zweiter Nachtrag, behoben in `1c87005a8d` (P2, neu durch `68fec99f35`): Zeigte das Board das Ticket ein einziges Mal außerhalb der Prüfspalte, war der Auftrag weg, etwa wenn sich sein Worktree kurz nicht lesen ließ oder jemand die Karte zog und zurückzog.
+  - Jetzt geht er dort nur, wenn in diesem Fenster eine Entscheidung unklar endete und die Fassung aus demselben Ordner kommt. Weiterschreiben oder eine klar beendete Entscheidung hebt das auf.
+  - Unklar heißt: Die Antwort blieb aus, oder sie sagt „geändert“, ohne das Ticket zu nennen. Bei der Schnellabnahme trennt die Antwort diese beiden Fälle von „geändert“ nicht; dort zählt nur die ausgebliebene Antwort, und der Auftrag bleibt im Zweifel stehen.
+  - Folge: Entscheidet jemand außerhalb dieses Fensters, bleibt ein ungesendeter Auftrag stehen und kann in einer späteren Runde wieder erscheinen.
+  - Belegt mit Komponententests. Ungeprüft: Windows, die CI und der App-Test auf diesem Stand.
