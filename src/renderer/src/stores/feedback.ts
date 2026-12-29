@@ -19,6 +19,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
   const { registration, fields, draft, rows, version, dirty, saving, failure, editable } = local
   const activity = shallowRef<Activity>()
   const notice = shallowRef<string>()
+  const staying = shallowRef(false)
   const preview = shallowRef<Preview>()
   const receipt = shallowRef<Receipt>()
   const receipts = new Map<string, { revision: number; link: Receipt }>()
@@ -54,6 +55,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
   )
 
   function clearNotice() {
+    staying.value = false
     copied.value = undefined
     notice.value = undefined
   }
@@ -113,6 +115,18 @@ export const useFeedbackStore = defineStore('feedback', () => {
     }
     await dispose()
     return true
+  }
+
+  /** Eine verborgene Seite darf das Beenden nicht ohne sichtbaren Grund aufhalten. */
+  async function leave(revoke: () => void, acknowledge?: () => void) {
+    const here = session
+    if (saving.value) acknowledge?.()
+    const allowed = await local.leave(revoke)
+    if (!allowed && here === session && local.unsaved()) {
+      staying.value = true
+      api.app.focusWindow()
+    }
+    return allowed
   }
 
   function update(patch: Partial<FeedbackFields>) {
@@ -350,7 +364,8 @@ export const useFeedbackStore = defineStore('feedback', () => {
     submit,
     copy,
     openIssue,
-    leave: local.leave,
+    staying,
+    leave,
     unsaved: local.unsaved
   }
 })

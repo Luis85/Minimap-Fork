@@ -58,6 +58,7 @@ export const feedback = {
   savedDraft: 'Gesicherte Fassung öffnen',
   overLimit: 'Deine Eingabe ist zu lang zum Speichern. Kürze sie oder kopiere den Text.',
   unsavedClose: 'Deine Änderungen sind nicht gespeichert. Sichere oder kopiere sie vor dem Schließen.',
+  staysOpen: 'Minimap bleibt offen. Sichere oder kopiere dein Feedback. Zum Verwerfen schließe das Formular.',
   discard: 'Änderungen verwerfen',
   discardQuestion: 'Ungesicherte Änderungen wirklich verwerfen?',
   eligible: 'Nur die Angaben in dieser Vorschau gehen an GitHub.',

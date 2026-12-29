@@ -131,6 +131,53 @@ it('wartet beim Schließen auf die Bestätigung der letzten Eingabe', async () =
   expect(wrapper.emitted('close')).toHaveLength(1)
 })
 
+it('holt das Fenster mit ungesichertem Text nur beim Beenden nach vorn, nie bei der stillen Prüfung', async () => {
+  const { wrapper, api, title, click } = await openDialog()
+  api.answer(contract.clipboard.writeText, () => ({ ok: true }))
+  const long = 'a'.repeat(257)
+  await title().setValue(long)
+  api.emit('app.unsavedQuestion', 1)
+  await flushPromises()
+  expect(api.app.answerUnsaved).toHaveBeenCalledExactlyOnceWith({ requestId: 1, unsaved: true })
+  expect(api.app.focusWindow).not.toHaveBeenCalled()
+  api.emit('app.leaveRequested', 2)
+  await flushPromises()
+  expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 2, allowed: false })
+  expect(api.app.focusWindow).toHaveBeenCalledOnce()
+  expect(wrapper.text()).toContain(de.staysOpen)
+  expect(title().element.value).toBe(long)
+  await click(de.copy)
+  expect(api.clipboard.writeText).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(long))
+
+  api.answer(contract.feedback.save, ({ edit }) => ({ value: { ...draft, fields: edit.fields } }))
+  await title().setValue('Kürzer')
+  await flushPromises()
+  expect(wrapper.text()).not.toContain(de.staysOpen)
+  api.emit('app.leaveRequested', 3)
+  await flushPromises()
+  expect(api.app.answerLeave).toHaveBeenLastCalledWith({ requestId: 3, allowed: true })
+  expect(api.app.focusWindow).toHaveBeenCalledOnce()
+})
+
+it('bestätigt die laufende Prüfung vor dem Warten und zeigt nach einem Schreibfehler den Entwurf', async () => {
+  const { wrapper, api, title } = await openDialog()
+  const saving = deferred<void>()
+  api.answer(contract.feedback.save, async () => {
+    await saving.promise
+    return { reason: 'feedback-storage' }
+  })
+  await title().setValue('Noch offen')
+  api.emit('app.leaveRequested', 1)
+  expect(api.app.checkingLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 1 })
+  expect(api.app.answerLeave).not.toHaveBeenCalled()
+  saving.resolve()
+  await flushPromises()
+  expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 1, allowed: false })
+  expect(api.app.focusWindow).toHaveBeenCalledOnce()
+  expect(wrapper.text()).toContain(de.staysOpen)
+  expect(title().element.value).toBe('Noch offen')
+})
+
 it('fragt nach einem Speicherfehler bei Esc nach und behält die Eingabe bis zum Verwerfen', async () => {
   const { wrapper, api, description, click, select } = await openDialog(draft)
   api.answer(contract.feedback.save, () => ({ reason: 'feedback-storage' }))

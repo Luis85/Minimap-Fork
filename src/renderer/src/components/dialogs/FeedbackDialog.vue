@@ -187,8 +187,12 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <template v-else>
-      <div v-if="progress || feedback.message || feedback.copied !== undefined" class="feedback-notice">
+      <div
+        v-if="progress || feedback.message || feedback.staying || feedback.copied !== undefined"
+        class="feedback-notice"
+      >
         <LoadingNotice v-if="progress" :label="progress" />
+        <p v-if="feedback.staying && feedback.dirty" role="alert">{{ words.staysOpen }}</p>
         <p v-if="feedback.reason === 'not-found'" role="status">{{ feedback.message }}</p>
         <div v-else-if="feedback.message" class="error-row">
           <div class="error" role="alert">

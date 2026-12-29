@@ -56,6 +56,7 @@ export const feedback = {
   savedDraft: 'Open saved version',
   overLimit: 'Your text is too long to save. Shorten it or copy the text.',
   unsavedClose: 'Your changes aren’t saved. Save or copy them before closing.',
+  staysOpen: 'Minimap is staying open. Save or copy your feedback. To discard it, close the form.',
   discard: 'Discard changes',
   discardQuestion: 'Discard your unsaved changes?',
   eligible: 'Only the details shown in this preview will be sent to GitHub.',
