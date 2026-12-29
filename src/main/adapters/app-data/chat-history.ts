@@ -186,25 +186,35 @@ export function chatHistory(
     return stamp.value ? moved() : { value: new Map() }
   }
 
+  /** Nimmt Gelöschtes aus dem alten Bestand; `value`: dessen neuer Stempel, wenn er danach gilt. */
+  async function droppedThere({ old, gone, leaving }: Stand): Promise<NativeReply<string | undefined>> {
+    const stamp = files.old.stamp()
+    if ('reason' in stamp) return stamp
+    const there = leaving.filter((id) => gone.includes(id))
+    if (!there.length || !stamp.value) {
+      isCopyLeft = false
+      return { value: undefined }
+    }
+    const dropped = await files.old.drop(there)
+    isCopyLeft = 'reason' in dropped
+    if ('reason' in dropped) {
+      log?.error('native-chats.drop-old', dropped.reason)
+      return dropped
+    }
+    // Schrieb eine ältere App dort inzwischen, bleibt der alte Stempel: Der nächste Start gleicht ab.
+    return { value: stamp.value === old ? dropped.value : undefined }
+  }
   /** Nimmt Gelöschtes aus allen Dateien; was nicht gelingt, folgt beim nächsten Löschen oder Start. */
   async function sweep(): Promise<void> {
     while (stand?.leaving.length) {
       const before = stand
       const ids = before.leaving
       if ('reason' in cleared(new Set(ids.map(chatName)))) return
-      const stamp = files.old.stamp()
-      if ('reason' in stamp) return
-      const there = ids.filter((id) => before.gone.includes(id))
-      const dropped = there.length && stamp.value ? await files.old.drop(there) : undefined
-      isCopyLeft = !!dropped && 'reason' in dropped
-      if (dropped && 'reason' in dropped) {
-        log?.error('native-chats.drop-old', dropped.reason)
-        return
-      }
+      const dropped = await droppedThere(before)
+      if ('reason' in dropped) return
       const next: Stand = {
         ...stand,
-        // Schrieb eine ältere App dort inzwischen, bleibt der alte Stempel: Der nächste Start gleicht ab.
-        old: dropped && stamp.value === before.old ? dropped.value : stand.old,
+        old: dropped.value ?? stand.old,
         seen: Object.fromEntries(Object.entries(stand.seen).filter(([id]) => !ids.includes(id))),
         leaving: stand.leaving.filter((id) => !ids.includes(id))
       }

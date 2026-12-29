@@ -45,22 +45,25 @@ export function nativeCheckpoints(
     if ('value' in saved && failed.size) store([...failed])
     return saved
   }
+  /** Merkt sich, ob der Chat jetzt dasteht; `true`, wenn sich damit die Warnung zu ihm ändert. */
+  function settled(entry: NativeEntry, isSaved: boolean): boolean {
+    if (isSaved) {
+      waiting.delete(entry)
+      pending.delete(entry)
+      return failed.delete(entry)
+    }
+    if (!pending.has(entry) || failed.has(entry)) return false
+    failed.add(entry)
+    return true
+  }
   /** Schreibt diese Chats, ohne Angabe alle vorgemerkten; der Grund des ersten, der scheitert. */
   function store(entries: readonly NativeEntry[] = stopTimer()): NativeReply<true> {
     let result: NativeReply<true> = { value: true }
     const roots = new Set<AbsolutePath>()
     for (const entry of entries) {
       const saved = write(entry)
-      if ('reason' in saved) {
-        if ('value' in result) result = saved
-        if (!pending.has(entry)) continue
-        if (!failed.has(entry)) roots.add(entry.environment)
-        failed.add(entry)
-        continue
-      }
-      waiting.delete(entry)
-      pending.delete(entry)
-      if (failed.delete(entry)) roots.add(entry.environment)
+      if ('reason' in saved && 'value' in result) result = saved
+      if (settled(entry, 'value' in saved)) roots.add(entry.environment)
     }
     for (const root of roots) changed(root)
     if ('reason' in result) again()
