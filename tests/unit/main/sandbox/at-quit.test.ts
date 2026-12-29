@@ -8,6 +8,7 @@ import { createSandboxesAtQuit, createSandboxOrphans } from '@src/main/sandbox'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { cwdMatches, pathPlatformFor } from '@src/shared/path-containment'
 import type { QuitSandboxChoice } from '@src/shared/sandbox/quitting'
+import { deferred } from '@tests/support/deferred'
 import { session } from '@tests/unit/builders'
 import { agent, changed, deletionIn, snapshot, tempPlace } from './deletion.testutil'
 
@@ -443,4 +444,56 @@ describe('Behalten beim Beenden', () => {
     expect(target.refused).not.toHaveBeenCalled()
     expect(existsSync(paths[0]!)).toBe(true)
   })
+})
+
+it('öffnet nach dem Widerruf im ersten Ordnerdialog keinen weiteren Dialog', async () => {
+  const target = setup()
+  const paths = [await target.sandbox(), await target.sandbox()]
+  change(target)
+  await target.look()
+  let valid = true
+  target.chooseFolder.mockImplementation(async () => {
+    valid = false
+    return temp
+  })
+  const answers = paths.map((path) => ({ id: idOf(path), choice: 'keep' as const }))
+  expect(await target.quitting.choosePlaces(answers, null, () => valid)).toBe(false)
+  expect(target.chooseFolder).toHaveBeenCalledOnce()
+  expect(target.refused).not.toHaveBeenCalled()
+})
+
+it('lässt nach Widerruf während der Umzugsvorbereitung beide Quellen unangetastet', async () => {
+  const target = setup()
+  const paths = [await target.sandbox(), await target.sandbox()]
+  change(target)
+  await target.look()
+  target.chooseFolder.mockResolvedValue(temp)
+  await target.answer(Object.fromEntries(paths.map((path) => [idOf(path), 'keep'])))
+  let valid = true
+  target.planData.mockImplementationOnce(async () => {
+    valid = false
+    return target.forget
+  })
+  expect(await target.quitting.moveKept(Symbol(), () => valid)).toBe(false)
+  expect(paths.map(existsSync)).toEqual([true, true])
+  expect(target.refused).not.toHaveBeenCalled()
+  expect(target.calls.filter((call) => call === 'verschieben')).toHaveLength(1)
+})
+
+it('überschreibt mit einer überholten Liste keine neue Rückfrage', async () => {
+  const target = setup()
+  const path = await target.sandbox()
+  change(target)
+  let valid = true
+  const list = deferred<Awaited<ReturnType<typeof target.all>>>()
+  target.listWith(() => list.promise)
+  const previous = target.quitting.look(() => valid)
+  valid = false
+  target.listWith(target.all)
+  await target.look()
+  list.resolve([])
+  const stale = await previous
+  expect(stale([]).rows).toEqual([])
+  expect(await target.answer({ [idOf(path)]: 'keep' })).toBe(false)
+  expect(target.chooseFolder).toHaveBeenCalledOnce()
 })
