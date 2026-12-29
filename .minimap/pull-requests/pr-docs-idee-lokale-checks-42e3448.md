@@ -1,7 +1,7 @@
 ---
 schema_version: 3
 id: "pr-docs-idee-lokale-checks-42e3448"
-title: "Lokale Checks: Plan und Tickets"
+title: "Lokale Checks über die Workflow Runtime"
 stage: "in-review"
 claim:
   status: "claimed"
@@ -13,7 +13,7 @@ branch: "docs/idee-lokale-checks"
 base: "main"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-29T11:58:52.888Z"
-updated_at: "2026-12-29T12:18:15.201Z"
+updated_at: "2026-12-29T12:46:02.740Z"
 github:
   number: 414
   url: "https://github.com/MichaelKayos/Minimap/pull/414"
@@ -27,7 +27,7 @@ github:
     - "claimed"
     - "stage:in-review"
   milestone: null
-  head_sha: "d1edf31e8dc1a4111ac522477d241d5ef8a864b8"
+  head_sha: "5412ae65c236fd2264a4ee229c671ce1a466ff50"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -43,27 +43,33 @@ github:
     pending: 0
     skipped: 0
     failing_names: []
-  additions: 601
-  deletions: 0
-  changed_files: 14
-  commits: 6
+  additions: 1802
+  deletions: 32
+  changed_files: 50
+  commits: 13
   comments: 0
   closing_issues: []
   created_at: "2026-12-29T11:58:57Z"
-  updated_at: "2026-12-29T12:18:14Z"
+  updated_at: "2026-12-29T12:46:02Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-29T12:18:15.201Z"
+  synced_at: "2026-12-29T12:46:02.740Z"
 ---
 
-# Lokale Checks: Plan und Tickets
+# Lokale Checks über die Workflow Runtime
 
 `pr-docs-idee-lokale-checks-42e3448` · [#414](https://github.com/MichaelKayos/Minimap/pull/414) · Stufe: in-review
 
 ## Worum es geht
 
-**Was:** Plan und zwölf Tickets für lokale Checks. Ein Check ist eine YAML-Datei in `.minimap/checks/`, die auf ein Skript oder auf weitere Checks zeigt. Die Workflow Runtime führt ihn bei Ereignissen eines Pull Requests auf dem eigenen Rechner aus und misst seine Laufzeit. Agenten können Checks und Workflows über die Agenten-API bedienen; Checks werden eine Kern-Erweiterung nach der Zielarchitektur. Dieser Stand enthält nur den Plan, noch keinen Code.
+**Was:** Lokale Checks: YAML-Dateien in `.minimap/checks/`, die auf ein Skript oder auf weitere Checks zeigen. Die Workflow Runtime führt sie aus, Agenten können sie bedienen. Dieser PR trägt Plan und Umsetzung und bleibt Entwurf, bis Checks von Hand laufen (Ticket 04).
+
+**Schon gebaut:**
+- Checkdefinitionen lesen und prüfen (01). Noch ruft es niemand auf.
+- Befehle und Skripte können ihren Exit-Code als Ergebnis liefern, für alle Workflows (02).
+- Agenten lesen Läufe und Auslöser mit einem Aufruf: `workflows.list-runs`, `workflows.show-run`, `workflows.list-triggers` (10).
+- ADR 0067: Checks als Kern-Erweiterung, mit einem Versuch als Test (12).
 
 **Nutzen:** Ein Projekt kann seine Pull Requests prüfen, ohne auf eine CI zu warten oder eine zu haben.
 
@@ -71,12 +77,14 @@ github:
 
 ## Tickets
 
-- `.scratch/checks/issues/` 01, 02, 03, 10 und 12 · bereit
-- `.scratch/checks/issues/` 04 bis 09 und 11 · warten auf Triage und die offenen Vorschläge V1 bis V8 in `.scratch/checks/spec.md`
+- `.scratch/checks/issues/` 01, 02, 10 · gebaut, in Prüfung
+- `.scratch/checks/issues/` 12 · geschrieben, wartet auf die Zustimmung des Nutzers
+- `.scratch/checks/issues/` 03 bis 09 und 11 · offen
 
 ## Von Hand prüfen
 
-Die Vorschläge V1 bis V8 entscheiden.
+- ADR 0067 lesen und zustimmen.
+- Im Editor eines Workflows an einem Skriptschritt „Exit-Code als Ergebnis“ einschalten.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
