@@ -154,6 +154,15 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 15:00 Uhr, 375 ist fast fertig:** Die Cloud findet keinen P1 oder P2 mehr.
+
+- **Nächster Push, klein und ohne 381:** B, C, D, P3 1 und die Probe „canvas“ (Liste am Ende von Ticket 375), dazu `main` bis `29965edfef`. Das ersetzt meinen Eintrag von 14:57 Uhr. **Das wird der Stand, mit dem die echten Chats des Nutzers umziehen,** darum nichts anderes hinein.
+- **Danach:** 381, 382, 431 und 432. **433 und 434 kommen in 0.1.1** (Nutzer: „warten“), die Tickets sind angepasst.
+- **Vor dem Umzug beim Nutzer:** Ist der Push ganz grün und hat die Cloud den Unterschied gesehen, bitte die Probe an einer frischen Kopie seines Bestands wiederholen und die Zahlen ins Ticket schreiben.
+- **Einspielen:** `efcb07e068` spielen wir nicht mehr einzeln ein, der Server läuft weiter auf `c2d9553dcd`. Der nächste Neustart ist der mit dem Abschluss-Push, so braucht der Nutzer nur einen.
+
+**29.12.2026, 14:57 Uhr:** #416 ist in `main`, Bezugspunkt `29965edfef`. Bitte mit dem Push zu 381 holen, nicht erst mit dem letzten: So laufen Windows und „Probe Entfernen“ für 381 und 382 schon richtig. Der letzte Push holt `main` nur noch einmal, wenn sich dort etwas geändert hat. Ab jetzt gelten auch hier `docs/coding-guidelines.md` und die neue Lesepflicht.
+
 **29.12.2026, 14:53 Uhr:** #415 ist in `main` (`6c910c4fc4`). Bitte `main` erst nach #416 (Coding-Guidelines) holen, zusammen mit dem Push zu 381. Dauert #416 länger als 381, dann ohne. Die Anzeige beim Umzug ist jetzt Ticket 385, nichts daran in #372 bauen.
 
 **29.12.2026, 14:46 Uhr:** `5138710b80` ist mit Basis bei der Cloud. Danke, auch für die offene Antwort zur Größe des Baus.
