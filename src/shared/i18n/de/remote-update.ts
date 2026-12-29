@@ -23,6 +23,7 @@ export const remoteUpdateText = {
     'unsupported-version': (count: number) => `${count} brauchen eine neuere Version von Minimap`,
     incomplete: (count: number) => `${count} am Ende unvollständig`,
     'two-versions': (count: number) => `${count} auch in einer älteren Version fortgesetzt`,
+    'older-state': (count: number) => `${count} mit Angaben aus einer älteren Version`,
     unsure: () => 'Ältere Chats fehlen vielleicht. Am Rechner übernehmen',
     'next-start': () => 'Ältere Chats folgen beim nächsten Start',
     'copy-left': () => 'Gelöscht, Kopie in der alten Chatdatei',

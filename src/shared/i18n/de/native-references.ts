@@ -35,6 +35,7 @@ export const nativeReferences = {
   noPath: 'Der lokale Dateipfad ist nicht verfügbar.',
   missing: 'Die ausgewählte Datei fehlt. Prüfe deine Bezüge.',
   outside: 'Die Datei ist in diesem Arbeitsordner nicht zugänglich.',
+  workContextChanged: 'Der Arbeitsstand hat sich geändert. Prüfe den Kontext und sende erneut.',
   stale: 'Der Zeilenbezug ist veraltet oder die Projektanweisung hat sich geändert. Wähle den Bezug erneut aus.',
   unsupported: 'Diese Eingabe ist bei der verbundenen Laufzeit nicht verfügbar.'
 }

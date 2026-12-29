@@ -126,6 +126,28 @@ it('zurück zu Beta 9: ohne den Befehl von selbst, danach mit der Kopie, deren W
   ])
 })
 
+it('nennt nach einem zweiten Rückweg weiter die Kopie von vor dem Umzug', async () => {
+  await moved()
+  const before = shared()
+  run('.', '--einspielen')
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  const { out } = run('.', '--einspielen')
+  const [, copy] = /^ {2}(\S+) umbenennen in/m.exec(out)!
+  expect(readdirSync(folder).filter((name) => name.startsWith('native-sessions.json.vor-rueckweg-'))).toHaveLength(2)
+  expect(shared(copy)).toEqual(before)
+})
+
+it('nennt keinen Weg zu Beta 9, wenn sie keine Kopie liest', async () => {
+  const entry: NativeEntry = { ...chat(0, 2), allowsAll: true }
+  data().update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [entry] }))
+  opened()
+  expect(isReadBy('Beta 9', shared(), DEV)).toBe(false)
+  const { out, exitCode } = run('.', '--einspielen')
+  expect(exitCode).toBe(0)
+  expect(out).not.toContain('Zurück zu Beta 9')
+  expect(out).not.toContain('umbenennen')
+})
+
 it('nimmt danach wieder auf, was die ältere App ergänzt hat, ohne eine zweite Fassung zu melden', async () => {
   const { grown } = await moved()
   run('.', '--einspielen')

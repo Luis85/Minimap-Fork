@@ -945,3 +945,12 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **374** ist vollständig, auch das dritte Kriterium; die P3 der Cloud zu 373 und 435 sind dabei.
 - `main` ist noch nicht dabei, #415 war beim Push offen.
 - **Als Nächstes:** 381 ist gebaut und liegt auf dem neuen Stand, 382 beginnt mit dem Löschweg.
+
+## Der kleine Abschluss-Push zu 375 ist gepusht (29.12.2026, 15:10 Uhr)
+
+- **Commit `1e87533448`, Basis `5138710b80`** („CI grün“). Darin nur B, C, D, P3 1, die Probe „canvas“ und `main` bis `29965edfef`. Die CI läuft. Örtlich grün: Format, oxlint, ESLint, Typen, fallow, Komplexität, die Tests zu Umzug, Rückweg und Registry.
+- **D:** „Alles erlauben“ gilt nach dem Übernehmen nur, wenn es auf beiden Seiten galt, und vom selben Gerät. Wer es erst in der älteren App erteilt, wird also noch einmal gefragt. Gilt aus einer zurückgelegten Kopie wieder ein älterer Name oder Entwurf, sagt Minimap es einmal.
+- **B und C:** Der Befehl nennt die älteste Kopie, die der Leser von Beta 9 selbst annimmt, sonst keine.
+- **Danach:** Bei ganz grüner CI und Antwort der Cloud wiederhole ich die Probe an einer frischen Kopie des Bestands. 381 folgt als eigener Push.
+- **382:** Der Löschweg ist gebaut, noch nicht gepusht. Ein Test löscht im ganzen Beispielprofil einen Chat, lässt dabei jeden Bestand einmal scheitern und bricht nach jedem Schreiben ab; der nächste Start räumt jeweils den Rest. A, E und P3 2 bis 6 der Cloud kommen dazu.
+- 433 und 434 rühre ich nicht an.

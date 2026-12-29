@@ -4,11 +4,11 @@
 
 **Type:** task
 
-**Status:** ready-for-agent
+**Status:** needs-triage
 
 **Blocked by:** 431, 433
 
-Gehört zu 430, vor dem Merge von #372.
+Gehört zu 430, kommt in 0.1.1.
 
 ## Abnahmekriterien
 
@@ -25,3 +25,4 @@ Gehört zu 430, vor dem Merge von #372.
 
 - 29.12.2026, Umsetzung: angelegt nach den Entscheidungen des Nutzers in 430.
 - 29.12.2026, Projektleitung: Freigegeben.
+- 29.12.2026, Projektleitung: **Kommt in 0.1.1, nicht in #372.** Entscheidung des Nutzers in der Session der Integration, im Wortlaut: „warten“. Vorher nicht beginnen.

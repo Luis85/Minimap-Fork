@@ -133,6 +133,7 @@ export const workContexts = {
     discard: 'Discard draft',
     confirmed: (revision: number) => `Confirmed · version ${revision}`,
     saved: 'Draft saved',
+    reconcile: 'Confirmed · pending sync',
     unsaved: 'Draft not saved',
     conflicts: (count: number) => (count === 1 ? '1 open conflict' : `${count} open conflicts`),
     otherDrafts: 'More drafts',
