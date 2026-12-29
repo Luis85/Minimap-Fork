@@ -100,8 +100,9 @@ export function createLocalFeedback() {
       unconfirmed = false
     }
     if (tooLong(fields.value)) return conflict('over-limit')
-    // Die letzte Antwort kann ausgefallen sein, während der Text zu lang für einen Folgeaufruf war.
-    if (unconfirmed && !asNew) return conflict('unconfirmed')
+    // Ein laufender Folgeauftrag ist auch dann ein sicherer Bezug, wenn eine frühere Antwort ausblieb.
+    // Ohne ihn würde eine blinde Wiederholung womöglich einen zweiten Entwurf anlegen.
+    if (unconfirmed && !saving.value) return conflict('unconfirmed')
     markUnsaved()
     const current = draft.value
     const ref = saving.value ? { after: sequence } : current && refOf(current)

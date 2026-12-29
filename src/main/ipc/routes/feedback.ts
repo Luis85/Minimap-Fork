@@ -21,13 +21,12 @@ const expired = { reason: 'expired' } as const
 const changed = { reason: 'feedback-changed' } as const
 
 /**
- * Eingaben kommen in Reihenfolge, die Antworten nicht. Eine Folgeeingabe darf ausschließlich auf der
- * gerade selbst gesicherten Fassung aufsetzen. Nach einem Fehler wartet sie auf einen ausdrücklichen
- * neuen Bezug. Sonst könnte sie die inzwischen aus einem anderen Fenster geänderte Fassung ersetzen.
+ * Eingaben kommen in Reihenfolge, die Antworten nicht. Eine Folgeeingabe darf nur auf derselben
+ * Fassung oder der gerade selbst gesicherten aufsetzen. Nach einem Konflikt ist ein neuer Bezug nötig.
  */
 function writes(drafts: FeedbackService['drafts']) {
   let latest = 0
-  let last: FeedbackRef | { reason: FeedbackDraftFailure } = changed
+  let last: FeedbackRef | { reason: FeedbackDraftFailure } | undefined = changed
   function target(sequence: number, ref: FeedbackSave['edit']['ref']) {
     if (!ref || !('after' in ref)) return ref
     return ref.after === latest && sequence === latest + 1 ? last : changed
@@ -42,7 +41,10 @@ function writes(drafts: FeedbackService['drafts']) {
     }
     last = changed
     const result = drafts.save({ ref, fields: edit.fields })
-    last = 'value' in result ? refOf(result.value) : result
+    // Bei einem E/A-Fehler hat das Profil nichts ersetzt. Die nächste Eingabe darf es selbst
+    // versuchen. Dabei prüft save dieselbe Revision noch einmal, auch nach einem fremden Schreibzugriff.
+    if ('value' in result) last = refOf(result.value)
+    else last = result.reason === 'feedback-storage' ? ref : result
     return result
   }
 }
