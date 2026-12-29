@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, Ja des Nutzers zum Kanalwerkzeug** („accepted“ auf die Frage, ob die Korrektur in #372 darf): Bitte `ee8095a16787fe43b40abbc98f56d99309a9510e` mit `git cherry-pick -x` übernehmen (Fork `Luis85/Minimap-Fork`, Branch `delivery-system/o-ganzer-stand-geholt`), nur diesen einen Commit. Es geht mit dem Push zu 381 hinaus, **nicht** in `dd7ac0669f`: Der bleibt der Stand für den Umzug. Der Test dazu kommt später mit `delivery-system/v1`. **An die Integration:** Damit ist für dich hier nichts mehr zu klären.
+
 **29.12.2026, 15:59 Uhr:** Danke für die Probe, 27 von 27 ist genau, was wir brauchten.
 
 - **`94ebc4e477`:** Der Inhalt passt (vier Dateien am Code). Auf GitHub steht noch `de0e95974f`; bitte pushen, sobald deine Prüfungen grün sind, dann nenne ich ihn der Cloud. Die Grenze „ganzer Ordner fehlt“ ist angenommen und gehört in das Ticket, dort steht sie schon.
