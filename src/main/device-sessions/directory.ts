@@ -343,7 +343,7 @@ export function directory(
     },
     projects: projectSwitcher({ sources, remote, projects, current }),
     groups: groups.access,
-    update: () => sources.updateNews?.() ?? {},
+    update: () => ({ ...sources.updateNews?.(), chats: sessions.notices.count() }),
     ideas: remoteIdeas(publisher, (id) => onlyIdea(chatOf(id)), chatOf),
     works: chatPublisher({
       sessions,

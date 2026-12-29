@@ -1,0 +1,316 @@
+/**
+ * Die Chats, je einer in eigenen Dateien (remote-control/375). Eine Änderung schreibt nur ihren Chat; beim Laden zieht der
+ * alte gemeinsame Bestand einmal um. Was gelöscht ist, steht zuerst im Stand, dann verschwinden die Dateien, auch aus dem
+ * alten Bestand: So kehrt es nach einem Abbruch nicht zurück.
+ */
+import type { AppData } from '../../ports/app-data'
+import type { ChatFiles } from '../../ports/chat-files'
+import type { Logger } from '../../ports/logger'
+import type { NativeReply } from '../../ports/native-agent-provider'
+import type { StoredChatNotice, NativeEntry, NativeHistory } from '../../ports/native-history'
+import { moveChats, takeOver, type Chats } from './chat-move'
+import { layAside, readChats } from './chat-reading'
+import { chatRenewal } from './chat-renewal'
+import { readStand, STAND, writeStand, type Stand } from './chat-stand'
+import { chatIn, chatName, idOf } from './chat-text'
+import { chatWriter, LONG_END, type ChatWriter } from './chat-writer'
+import { readOldChats } from './old-history'
+
+const startedAt = ({ conversation, lastActivity }: NativeEntry): number =>
+  conversation.history[0]?.submittedAt ?? lastActivity ?? 0
+
+export function chatHistory(
+  data: Pick<AppData, 'read'>,
+  files: ChatFiles,
+  log?: Pick<Logger, 'error'>,
+  { now = Date.now, longEnd = LONG_END }: { now?: () => number; longEnd?: number } = {}
+): NativeHistory {
+  /** Ohne ihn gilt noch der alte Bestand. */
+  let stand: Stand | undefined
+  let writers = new Map<string, ChatWriter>()
+  let damaged: ReadonlyMap<string, StoredChatNotice> = new Map()
+  let noted: readonly StoredChatNotice[] = []
+  let isAdopting = false
+  /** Warum sich nichts lesen ließ: Dann schreibt auch niemand etwas darüber. */
+  let refused: Extract<NativeReply<never>, { reason: unknown }> | undefined
+  /** Im alten Bestand steht noch, was hier gelöscht ist: Er ließ sich nicht ändern. */
+  let isCopyLeft = false
+  /** Es räumt gerade auf; `again`: Inzwischen kam etwas dazu. */
+  let sweeping: { again: boolean } | undefined
+  const renewal = chatRenewal(now, log)
+  /** Ein Schreiben des Standes galt als gescheitert und kann trotzdem dastehen: Erst muss er wieder feststehen. */
+  let isOpen = false
+  /** Von einem kaputten Stand gibt es noch keine Abschrift: Vorher schreibt niemand einen neuen. */
+  let isBroken = false
+  /** Ausdrücklich gelöscht. */
+  const deleted = new Set<string>()
+
+  function note(): void {
+    for (const id of [...(stand?.gone ?? []), ...(stand?.leaving ?? [])]) deleted.add(id)
+  }
+
+  /** Schreibt den Stand; erst dann gilt er. Scheitert es, soll der vorige dastehen. */
+  function settle(next: Stand): NativeReply<true> {
+    const kept = keepBroken()
+    if ('reason' in kept) return kept
+    const written = writeStand(files, next)
+    if ('value' in written) {
+      stand = next
+      isOpen = false
+    } else {
+      isOpen = true
+      firm()
+    }
+    note()
+    return written
+  }
+  /**
+   * Stellt sicher, dass der geltende Stand dasteht. Sonst löschte ein nur scheinbar gescheitertes Löschen den Chat beim
+   * nächsten Start doch, samt allem, was danach noch als gesichert galt.
+   */
+  function firm(): NativeReply<true> {
+    if (!isOpen || !stand) return { value: true }
+    const written = writeStand(files, stand)
+    if ('value' in written) isOpen = false
+    return written
+  }
+
+  /** Eine kaputte Fassung nennt vielleicht noch, was gelöscht war: Ohne Abschrift davon überschreibt sie niemand. */
+  function keepBroken(): NativeReply<true> {
+    if (!isBroken) return { value: true }
+    const broken = files.read(STAND)
+    if ('reason' in broken) return broken
+    const kept = broken.value === undefined ? { value: true as const } : layAside(files, 'stand', broken.value)
+    if ('value' in kept) isBroken = false
+    return kept
+  }
+
+  /** Der alte Bestand ist noch nicht umgezogen, oder sein Umzug brach ab. */
+  function moved(): NativeReply<Chats> {
+    const stamp = files.old.stamp()
+    const old = stamp ? readOldChats(data, log) : { value: [] }
+    if ('reason' in old) return old
+    const first = moveChats(files, stamp, old.value)
+    if ('value' in first) {
+      stand = first.value.stand
+      noted = []
+      return { value: first.value.chats }
+    }
+    log?.error('native-chats.move', first.reason)
+    noted = [{ reason: 'not-imported' }]
+    // Der alte Bestand gilt weiter. Gesichert wird erst wieder, wenn der Umzug gelingt.
+    const asRead = ({ entry }: { entry: NativeEntry }) =>
+      ({ entry, last: 0, size: 0, ends: {}, slot: 1, isCut: false }) as const
+    return { value: new Map(old.value.map((one) => [idOf(one.entry), asRead(one)])) }
+  }
+
+  /** Die Dateien je Chat gelten. */
+  function present(known: Stand): NativeReply<Chats> {
+    const read = readChats(files, [...known.gone, ...known.leaving], log)
+    if ('reason' in read) return read
+    const { chats, cut } = read.value
+    const unread = new Set(read.value.damaged.keys())
+    damaged = withMissing(read.value.damaged, chats, known)
+    noted = cut
+    stand = known
+    const stamp = files.old.stamp()
+    const isReadable = (id: string): boolean => !unread.has(chatName(id))
+    // Fehlt die Datei eines Chats ganz, steht er vielleicht noch im alten Bestand.
+    const isDue = stamp !== known.old || known.waits?.some(isReadable) || damaged.size > unread.size
+    if (known.lost || !stamp || !isDue) return { value: chats }
+    const old = readOldChats(data, log)
+    const taken = 'reason' in old ? old : takeOver(files, { chats, stand, damaged: unread }, stamp, old.value)
+    if ('reason' in taken) return untaken(known, taken.reason)
+    stand = taken.value.stand
+    damaged = withMissing(read.value.damaged, chats, stand)
+    noted = [...cut, ...taken.value.notices]
+    return { value: chats }
+  }
+
+  /** Dazu Chats, die der Stand nennt und von denen keine Datei mehr da ist. */
+  function withMissing(found: ReadonlyMap<string, StoredChatNotice>, chats: Chats, { seen, gone, leaving }: Stand) {
+    const all = new Map(found)
+    for (const id of Object.keys(seen)) {
+      const name = chatName(id)
+      if (chats.has(id) || all.has(name) || gone.includes(id) || leaving.includes(id)) continue
+      all.set(name, { id, reason: 'corrupt' })
+      log?.error('native-chats.missing', name)
+    }
+    return all
+  }
+
+  /**
+   * Der Abgleich mit dem alten Bestand gelang nicht ganz; der nächste Start versucht es wieder. Einzelne Chats können
+   * schon ersetzt sein, auch wenn ihr Schreiben als gescheitert galt. Darum zählt nur, was jetzt auf der Platte steht:
+   * Sonst bekäme die nächste Nachricht eine Nummer, die dort schon vergeben ist, und fehlte nach dem Neustart.
+   */
+  function untaken(known: Stand, reason: string): NativeReply<Chats> {
+    log?.error('native-chats.take-over', reason)
+    const again = readChats(files, [...known.gone, ...known.leaving], log)
+    if ('reason' in again) return again
+    damaged = withMissing(again.value.damaged, again.value.chats, known)
+    noted = [...again.value.cut, { reason: 'not-imported' }]
+    return { value: again.value.chats }
+  }
+
+  /** Der Stand fehlt oder ist nicht zu lesen, die Chats sind da: Sie gelten, und nichts wird von selbst übernommen. */
+  function withoutStand(): NativeReply<Chats> {
+    const stamp = files.old.stamp()
+    const next: Stand = { old: stamp, seen: {}, gone: [], leaving: [], ...(stamp ? { lost: true } : {}) }
+    const read = present(next)
+    isBroken = true
+    if ('value' in read) settle(next)
+    return read
+  }
+
+  function placed(): NativeReply<Chats> {
+    const found = readStand(files)
+    if ('reason' in found && found.reason !== 'corrupt') return found
+    if ('reason' in found) log?.error('native-chats.stand', found.reason)
+    else if (found.value?.moving) return moved()
+    else if (found.value) return present(found.value)
+    const names = files.names()
+    if ('reason' in names) return names
+    if (names.value.some(chatIn)) return withoutStand()
+    return files.old.stamp() ? moved() : { value: new Map() }
+  }
+
+  /** Nimmt Gelöschtes aus allen Dateien; was nicht gelingt, folgt beim nächsten Löschen oder Start. */
+  async function sweep(): Promise<void> {
+    while (stand?.leaving.length) {
+      const before = stand
+      const ids = before.leaving
+      if ('reason' in cleared(new Set(ids.map(chatName)))) return
+      const stamp = files.old.stamp()
+      const there = ids.filter((id) => before.gone.includes(id))
+      const dropped = there.length && stamp ? await files.old.drop(there) : undefined
+      isCopyLeft = !!dropped && 'reason' in dropped
+      if (dropped && 'reason' in dropped) {
+        log?.error('native-chats.drop-old', dropped.reason)
+        return
+      }
+      const next: Stand = {
+        ...stand,
+        // Schrieb eine ältere App dort inzwischen, bleibt der alte Stempel: Der nächste Start gleicht ab.
+        old: dropped && stamp === before.old ? dropped.value : stand.old,
+        seen: Object.fromEntries(Object.entries(stand.seen).filter(([id]) => !ids.includes(id))),
+        leaving: stand.leaving.filter((id) => !ids.includes(id))
+      }
+      if ('reason' in settle(next)) return
+    }
+  }
+  /** Räumt auf, was von einem gelöschten Chat noch daliegt. */
+  function cleared(chats: ReadonlySet<string>): NativeReply<true> {
+    const names = files.names()
+    if ('reason' in names) return names
+    const failed = names.value.filter((name) => chats.has(name.split('.')[0]!)).map((name) => files.remove(name))
+    return failed.find((one) => 'reason' in one) ?? { value: true }
+  }
+  /** Ein gelöschter Chat entsteht neu, etwa weil sein Löschen anderswo scheiterte. Reste seiner Enden kämen sonst hinzu. */
+  function returned(id: string, { gone, leaving, ...rest }: Stand): NativeReply<true> {
+    if (!gone.includes(id) && !leaving.includes(id)) return { value: true }
+    const removed = cleared(new Set([chatName(id)]))
+    if ('reason' in removed) return removed
+    const others = (ids: string[]) => ids.filter((one) => one !== id)
+    const settled = settle({ ...rest, gone: others(gone), leaving: others(leaving) })
+    if ('value' in settled) deleted.delete(id)
+    return settled
+  }
+  function clear(): void {
+    if (sweeping) {
+      sweeping.again = true
+      return
+    }
+    const mine = (sweeping = { again: false })
+    const done = (): void => {
+      sweeping = undefined
+      if (mine.again) clear()
+    }
+    // Scheitert es, bleibt es im Stand vermerkt, und der nächste Start räumt auf.
+    void sweep().then(done, (error: unknown) => {
+      log?.error('native-chats.sweep', error)
+      sweeping = undefined
+    })
+  }
+
+  function open(chats: Chats): void {
+    writers = new Map([...chats].map(([id, read]) => [id, chatWriter(files, longEnd, id, read)]))
+  }
+  /** Der erste Schreibvorgang nach einem gescheiterten oder noch nicht nötigen Umzug. */
+  function ready(): NativeReply<Stand> {
+    if (refused) return refused
+    if (stand) {
+      const settled = firm()
+      return 'reason' in settled ? settled : { value: stand }
+    }
+    const again = moved()
+    if ('reason' in again) return again
+    if (!stand) return { reason: 'storage' }
+    open(again.value)
+    return { value: stand }
+  }
+
+  return {
+    load() {
+      const read = placed()
+      refused = 'reason' in read ? read : undefined
+      if ('reason' in read) return read
+      if (stand) open(read.value)
+      note()
+      clear()
+      const entries = Array.from(read.value.values(), ({ entry }) => entry)
+      return { value: entries.toSorted((one, other) => startedAt(one) - startedAt(other)) }
+    },
+    save(entry) {
+      const id = idOf(entry)
+      // Zu dieser Kennung liegt eine Datei, die niemand lesen konnte. Sie wird nie überschrieben.
+      if (damaged.has(chatName(id))) return { reason: 'storage' }
+      const current = ready()
+      if ('reason' in current) return current
+      const back = returned(id, current.value)
+      if ('reason' in back) return back
+      const writer = writers.get(id) ?? chatWriter(files, longEnd, id)
+      writers.set(id, writer)
+      const saved = writer.save(entry)
+      if ('value' in saved) renewal(writer)
+      return saved
+    },
+    remove(ids) {
+      const current = ready()
+      if ('reason' in current) return current
+      const { gone, leaving } = current.value
+      // Jeder bleibt gemerkt: Sonst kehrte er aus einem alten Bestand zurück, oder was an ihm hing, bliebe für immer liegen.
+      const left = settle({
+        ...current.value,
+        gone: [...new Set([...gone, ...ids])],
+        leaving: [...new Set([...leaving, ...ids])]
+      })
+      if ('reason' in left) return left
+      for (const id of ids) {
+        writers.get(id)?.forget()
+        writers.delete(id)
+      }
+      clear()
+      return left
+    },
+    fateOf(id) {
+      if (deleted.has(id)) return 'deleted'
+      return damaged.has(chatName(id)) ? 'unreadable' : undefined
+    },
+    notices: () => [
+      ...damaged.values(),
+      ...noted,
+      ...(stand?.lost ? [{ reason: 'unsure' } as const] : []),
+      ...(isAdopting ? [{ reason: 'next-start' } as const] : []),
+      ...(isCopyLeft ? [{ reason: 'copy-left' } as const] : [])
+    ],
+    adopt() {
+      if (!stand?.lost) return { value: true }
+      const { lost: _lost, ...known } = stand
+      // Ein anderer Stempel als jeder echte: Der nächste Start gleicht jeden Chat mit dem alten Bestand ab.
+      const settled = settle({ ...known, old: '?' })
+      isAdopting = 'value' in settled
+      return settled
+    }
+  }
+}

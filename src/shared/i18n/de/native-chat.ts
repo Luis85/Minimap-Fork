@@ -46,6 +46,21 @@ export const nativeChat = {
   blocks: nativeBlocks,
   intent: nativeIntent,
   reading: nativeReading,
+  /** Chats, an denen beim Laden etwas auffiel (remote-control/375). */
+  notices: {
+    unnamed: 'Ein Chat',
+    named: (name: string) => `„${name}“`,
+    adopt: 'Übernehmen',
+    corrupt: (chat: string) => `${chat} ist beschädigt. Die Datei bleibt unverändert liegen.`,
+    'unsupported-version': (chat: string) => `${chat} braucht eine neuere Version von Minimap.`,
+    incomplete: (chat: string) => `${chat}: Am Ende fehlen Nachrichten.`,
+    'two-versions': (chat: string) =>
+      `${chat} ging auch in einer älteren Version weiter. Deren Stand liegt als Datei daneben.`,
+    unsure: () => 'Ältere Chats fehlen vielleicht.',
+    'next-start': () => 'Ältere Chats folgen beim nächsten Start.',
+    'copy-left': () => 'Gelöscht. In der alten Chatdatei blieb eine Kopie.',
+    'not-imported': () => 'Neues aus einer älteren Version fehlt noch. Nächster Versuch beim Start.'
+  },
   nativeManagement: {
     close: 'Agenten-Session beenden',
     closeHint: 'Der Verlauf bleibt unter „Beendet“ lesbar. Du kannst die Session dort fortsetzen.',

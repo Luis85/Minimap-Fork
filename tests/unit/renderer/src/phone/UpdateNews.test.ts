@@ -56,3 +56,11 @@ it('kommt später ganz unten dazu und verschiebt nichts (remote-control/287)', a
   expect(after).toHaveLength(before.length + 1)
   expect(after.at(-1)!.textContent).toContain('Letztes Update')
 })
+
+it('zählt Chats, an denen etwas fehlt, ohne ihre Namen', async () => {
+  computer.state.update = { chats: { corrupt: 2, 'next-start': 1 } }
+  page = await pairedPage()
+  await openTab(page, 'Einstellungen')
+  await settle()
+  expect(rows()).toContain('Chats2 beschädigtÄltere Chats folgen beim nächsten Start')
+})

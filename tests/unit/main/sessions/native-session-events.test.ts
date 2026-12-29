@@ -1,4 +1,4 @@
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 /**
  * Native Sessions melden Status und Ende über die eine Quelle `session-events.ts` (session-ereignisse/02): jeder
  * Wechsel von `nativeStatus` sofort, gleiche Werte nicht doppelt, nichts beim Laden des Registers.
@@ -35,7 +35,7 @@ function registryWith(
   const source = createSessionEvents({ sink, environments: () => [] })
   const readText = vi.fn(async () => ({ text: 'alt', version: '1' }))
   const registry = createNativeSessions(
-    jsonNativeHistory(data),
+    memoryHistory(data),
     provider,
     fakeNativeFolders(),
     { readText },

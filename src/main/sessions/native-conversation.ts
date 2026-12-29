@@ -24,15 +24,15 @@ import { observeGitActions, type NativeObserver } from './native-observer'
 import { acceptChangedLogin, conversationAccess, type NativeAccess } from './native-access'
 import { nativeAllowances } from './native-allowance'
 import { nativeCompactions } from './native-compactions'
+import type { SaveEntry } from './native-persistence'
 
 type Conversation = NativeEntry['conversation']
-type Save = (later?: boolean, entry?: NativeEntry, own?: NativeEntry) => NativeReply<true>
 
 export type NativeConversation = ReturnType<typeof createNativeConversation>
 export function createNativeConversation(
   entry: NativeEntry,
   provider: NativeAgentProvider,
-  store: Save,
+  store: SaveEntry,
   folders: NativeFolders,
   changed: (root: NativeEntry['environment']) => void,
   ownership: SessionOwnership,
@@ -43,8 +43,7 @@ export function createNativeConversation(
   sessions?: Pick<SessionEventSource, 'watchNative'>
 ) {
   const { allowed, denied } = conversationAccess(entry, access)
-  /** Hier ändert sich nur dieser Eintrag; die anderen Chats muss niemand neu schreiben. */
-  const save: Save = (later, item) => store(later, item, entry)
+  const save = () => store(entry)
   const events = nativeEvents(entry, sessions)
   const { subscribe, replay, refresh } = events
   const inspection = createReview(entry.cwd, contextFiles)
@@ -70,7 +69,7 @@ export function createNativeConversation(
     resume,
     idle: () => idling(),
     refusal: () => (allowed() ? undefined : denied()),
-    save: () => save()
+    save
   })
   /** Ein laufender Auftrag endet normal, auch wenn sein Konto inzwischen aus ist (mehrere-konten/19). */
   const approvalAllowed = (state: NativeSnapshot) =>
@@ -84,7 +83,7 @@ export function createNativeConversation(
     before: (run, action, proposal) =>
       inspection.before(run, action, (item, text) => changes.points.before(item, text, proposal)),
     approvalAllowed,
-    ...nativeAllowances(entry, () => save(), contextFiles)
+    ...nativeAllowances(entry, save, contextFiles)
   })
 
   function advance(confirmed: NativeEvent, next: NativeSnapshot) {
@@ -108,7 +107,7 @@ export function createNativeConversation(
     if (next.phase === 'free' && !starting) writer.finish()
     if (next.phase !== 'active') release()
     if (!transient) entry.lastActivity = Date.now()
-    save(transient, entry)
+    store(entry, { later: transient, event: true })
     if (!transient) changed(entry.environment)
     events.publish(event)
     answers.follow(next)

@@ -30,8 +30,8 @@ export function manageLogs(
   if (input.confirm === null) return { value: plan }
   if (nativeSessions.runningCount(root) || nativeSessions.logBusy(root)) return { reason: 'busy' }
   if (!input.policy || input.confirm !== plan.version) return { reason: 'stale' }
-  const undo = prune(entries, plan.rows)
-  if ('reason' in nativeSessions.saveLinks()) {
+  const { changed, undo } = prune(entries, plan.rows)
+  if ('reason' in nativeSessions.saveLinks(...changed)) {
     undo()
     return { reason: 'storage' }
   }

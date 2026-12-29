@@ -41,7 +41,6 @@ import { jsonDirectBindings } from './direct-bindings'
 import { createStartedFromStore } from './started-from'
 import { AGENTS_KEPT, createAutomaticSessionsStore } from './automatic-sessions'
 import { APP_FILES, type AppData } from '../../ports/app-data'
-import { jsonNativeHistory } from './native-history'
 import { jsonRecents } from './recents'
 import { jsonSettings } from './settings'
 import { jsonCallFiles, storedFile } from './call-files'
@@ -53,7 +52,7 @@ export function jsonProfile(
   log: Pick<Logger, 'error'>,
   paths: PathPlatform,
   places?: ProjectPlaces
-): Profile {
+): Omit<Profile, 'history'> {
   const linked = sessionLinks(data, paths)
   return {
     pullRequests: jsonPullRequests(data),
@@ -95,7 +94,6 @@ export function jsonProfile(
     chatLinks: jsonChatLinks(data),
     boardSessions: jsonBoardSessions(data, paths),
     settings: jsonSettings(data),
-    history: jsonNativeHistory(data, log),
     recents: jsonRecents(data),
     openProjects: jsonOpenProjects(data),
     lastStand: jsonLastStand(data),

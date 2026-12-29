@@ -10,6 +10,8 @@ import { parentLink } from '../../shared/sessions/native-team'
 import { compactionLog } from '../../shared/sessions/native-compaction'
 import { storedConversation } from '../../shared/contract/native'
 import { cwd, identifier, nativeReason, options } from '../../shared/sessions/native-values'
+import type { ChatNotice } from '../../shared/sessions/chat-notices'
+import type { SessionId } from '../../shared/brands'
 import type { NativeReply } from './native-agent-provider'
 
 export const nativeHistoryEntry = v.strictObject({
@@ -53,12 +55,26 @@ export const nativeHistoryEntry = v.strictObject({
 })
 export type NativeEntry = v.InferOutput<typeof nativeHistoryEntry>
 
-/** Ein Stand pro Profil. Das Register bestätigt einen Checkpoint erst nach dem Speichern. */
+/** Ein Hinweis mit dem Chat, den er meint, soweit bekannt; ohne Chat gilt er für alle. */
+export interface StoredChatNotice extends ChatNotice {
+  id?: string
+  environment?: string
+}
+
+/** Der Speicher der Chats, je Chat einer (remote-control/375). `value` heißt: Es liegt sicher auf der Platte. */
 export interface NativeHistory {
   load(): NativeReply<NativeEntry[]>
+  /** Sichert genau diesen Chat; die anderen bleiben unberührt. */
+  save(entry: NativeEntry): NativeReply<true>
+  /** Entfernt die Chats zusammen oder keinen. Danach kehren sie auch nach einem Abbruch nicht zurück. */
+  remove(ids: readonly SessionId[]): NativeReply<true>
   /**
-   * Sichert den Stand. `changed`: Nur diese Einträge sind anders als beim letzten Mal; der Speicher darf dann zunächst nur
-   * sie schreiben. Ohne Angabe schreibt er alles.
+   * Warum es einen Chat nicht gibt: `deleted` nur, wenn ihn jemand ausdrücklich löschte, `unreadable`, wenn seine Datei
+   * sich nicht lesen lässt oder fehlt, obwohl der Stand ihn nennt. `undefined`: Mehr ist nicht bekannt.
    */
-  replace(entries: NativeEntry[], changed?: ReadonlySet<NativeEntry>): NativeReply<true>
+  fateOf(id: string): 'deleted' | 'unreadable' | undefined
+  /** Was beim Laden auffiel; vor `load` nichts. */
+  notices(): readonly StoredChatNotice[]
+  /** Holt beim nächsten Start aus dem alten Bestand, was hier fehlt und nicht als gelöscht gemerkt ist. */
+  adopt(): NativeReply<true>
 }

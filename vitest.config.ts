@@ -79,7 +79,7 @@ const ioSuites = [
   'agent-inbox/delivery-control',
   'adapters/app-data/folder-data',
   'agent-inbox/delivery-crash',
-  'adapters/app-data/native-history-crash',
+  'adapters/app-data/chat-history-crash',
   'agent-inbox/publication',
   'agent-inbox/thread-writer',
   'app/sandbox-deletion-parts',

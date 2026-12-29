@@ -2,10 +2,14 @@
 import { decodeNative } from '@src/main/adapters/app-data/native-history'
 import type { NativeEntry } from '@src/main/ports/native-history'
 
-const IDS = ['b26ed63f-8ae6-4daa-9320-9e234eacb754', '0b2bcfa8-161a-4896-ae95-df56a14b722f'] as const
+const IDS = [
+  'b26ed63f-8ae6-4daa-9320-9e234eacb754',
+  '0b2bcfa8-161a-4896-ae95-df56a14b722f',
+  'c3d1f0a2-5b7e-4c1d-9a86-2f4e6b8d0c13'
+] as const
 
 /** Ein Chat mit so vielen Runden, je Runde ein Textstück. */
-export function chat(index: 0 | 1, turns: number, text = 'Antwort'): NativeEntry {
+export function chat(index: 0 | 1 | 2, turns: number, text = 'Antwort'): NativeEntry {
   const sessionId = IDS[index]
   const history = Array.from({ length: turns }, (_, turn) => ({
     commandId: `auftrag-${turn}`,

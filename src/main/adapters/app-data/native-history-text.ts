@@ -12,8 +12,11 @@ import type { NativeEntry } from '../../ports/native-history'
 type Turn = NativeEntry['conversation']['history'][number]
 type Text = Extract<NativeEvent, { kind: 'text-delta' }>
 
-/** Was aus einer fertigen Runde wurde. Sie ändert sich nicht mehr, und jede Sicherung fragt nach allen. */
-const joined = new WeakMap<Turn, { events: number; turn: Turn }>()
+/**
+ * Was aus den Ereignissen einer fertigen Runde wurde; jede Sicherung fragt nach allen. Nur die Ereignisse: Andere Angaben,
+ * etwa die gemessenen Zeiten, kommen und gehen auch danach noch.
+ */
+const joined = new WeakMap<Turn, { count: number; events: NativeEvent[] }>()
 
 function joinedEvents(events: readonly NativeEvent[]): NativeEvent[] {
   const kept: NativeEvent[] = []
@@ -47,12 +50,11 @@ function joinedEvents(events: readonly NativeEvent[]): NativeEvent[] {
 }
 
 function joinedTurn(turn: Turn): Turn {
-  const events = turn.events.length
+  const count = turn.events.length
   const before = joined.get(turn)
-  if (before?.events === events) return before.turn
-  const next = { ...turn, events: joinedEvents(turn.events) }
-  joined.set(turn, { events, turn: next })
-  return next
+  const events = before?.count === count ? before.events : joinedEvents(turn.events)
+  if (events !== before?.events) joined.set(turn, { count, events })
+  return { ...turn, events }
 }
 
 /** Der Verlauf, wie er in die Datei kommt. Die letzte Runde bleibt Stück für Stück: Dort liest vielleicht noch jemand mit. */

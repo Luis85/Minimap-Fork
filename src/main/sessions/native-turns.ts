@@ -7,7 +7,14 @@ import type { NativeInterrupt } from '../../shared/sessions/native-provider'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import { prepareContext, type ContextFiles, type GlanceSource } from './native-context'
-import { acceptsPlan, recordPrompt, checkCommand, refusedStart, type FramedDraft } from './native-commands'
+import {
+  acceptsPlan,
+  recordPrompt,
+  withdrawPrompt,
+  checkCommand,
+  refusedStart,
+  type FramedDraft
+} from './native-commands'
 import type { createReview } from './native-review'
 import { ownerOptions, type NativeEntry } from './native-store'
 import type { nativeWriter } from './native-writer'
@@ -208,10 +215,12 @@ export function nativeTurns({
     const sent = recordPrompt(history, draft)
     const previous = entry.ownerOptions
     entry.ownerOptions = owner
+    // `save` ist synchron: Zwischen der Prüfung oben und dem Start kommt nichts dazwischen, auch kein Beenden. Wer es
+    // je warten lässt, muss danach Schreibrecht, Verbindung und Beenden noch einmal prüfen.
     const saved = save()
     if ('reason' in saved) {
       entry.ownerOptions = previous
-      history.pop()
+      withdrawPrompt(history, draft.commandId)
       release()
       return saved
     }
@@ -226,7 +235,7 @@ export function nativeTurns({
       ...(context.value.length ? { contents: context.value } : {})
     })
     if ('reason' in result) {
-      const refusal = refusedStart(entry, result.reason)
+      const refusal = refusedStart(entry, draft.commandId, result.reason)
       if (refusal.reason === 'unclear') lost()
       else {
         entry.ownerOptions = previous

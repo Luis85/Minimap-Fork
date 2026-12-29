@@ -39,7 +39,7 @@ import { remoteRankBacklog } from '@src/shared/agent-api/operations/remote-rank-
 import { remoteMarkRead } from '@src/shared/agent-api/operations/remote-mark-read'
 import { remoteReportView } from '@src/shared/agent-api/operations/remote-report-view'
 import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
 import type { NativeAgentProvider } from '@src/main/ports/native-agent-provider'
 import type { FolderFactsReader } from '@src/main/ports/native-folder-facts'
@@ -100,16 +100,11 @@ export function nativeComputer({
   }
   const clock = fakeClock()
   const claude = fakeNativeProvider(mode, 'claude')
-  const sessions = createNativeSessions(
-    jsonNativeHistory(data),
-    provider,
-    folders,
-    files,
-    allows,
-    undefined,
-    [claude],
-    { index: reads.index, readInventory: reads.inventory, readFolderFacts: reads.folderFacts }
-  )
+  const sessions = createNativeSessions(memoryHistory(data), provider, folders, files, allows, undefined, [claude], {
+    index: reads.index,
+    readInventory: reads.inventory,
+    readFolderFacts: reads.folderFacts
+  })
   const windows = [a, b, other]
   const favorites = new Set<string>()
   const operations = [

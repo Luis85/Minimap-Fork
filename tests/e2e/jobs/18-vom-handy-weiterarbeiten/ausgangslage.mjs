@@ -13,8 +13,7 @@ const certificates = join(e2eRoot, 'remote-control')
 
 /** Was die Fälle im Profil hinterlassen. */
 const leftovers = [
-  'konten-native-sessions.json',
-  'konten-native-sessions-tail.json',
+  'konten-native-chats',
   'konten-layouts.json',
   'session-accounts.json',
   'open-projects.json',
@@ -33,7 +32,7 @@ export function useStartState() {
   test.afterEach(async () => {
     await restartApp({
       whileClosed: async () => {
-        for (const name of leftovers) await rm(join(profile, name), { force: true })
+        for (const name of leftovers) await rm(join(profile, name), { recursive: true, force: true })
         // Der Fingerabdruck geht mit dem Zertifikat: Allein fragte der nächste Start nach dem Wechsel (agenten-zugriff/63).
         for (const name of ['devices.json', 'remote-certificate.json'])
           await rm(join(profile, 'agent-api', name), { force: true })

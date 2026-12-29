@@ -1,40 +1,51 @@
-// Welches Gerät „Alles erlauben“ einschaltete (remote-control/368), in einer eigenen Datei: Die Verlaufsdatei bleibt lesbar.
-import { expect, it, vi } from 'vitest'
-import { allowedByFile } from '@src/main/adapters/app-data/native-allowed-by'
+// Welches Gerät „Alles erlauben“ einschaltete (remote-control/368): im alten Bestand eine eigene Datei, danach am Chat.
+import { expect, it } from 'vitest'
 import { APP_FILES } from '@src/main/ports/app-data'
-import type { NativeEntry } from '@src/main/ports/native-history'
-import { memoryAppData } from '@tests/fakes/app-data'
+import { restoreAllowedBy } from '@src/main/adapters/app-data/native-allowed-by'
+import { nativeAppData } from '@tests/fakes/native-app-data'
+import { memoryHistory } from '@tests/fakes/native-history'
+import { chat } from './native-history.testutil'
 
-const chat = (fields: Partial<NativeEntry>): NativeEntry =>
-  ({ conversation: { snapshot: { sessionId: 'eins' }, history: [] }, ...fields }) as never
+function moved(devices: unknown) {
+  const data = nativeAppData()
+  const entries = [{ ...chat(0, 1), allowsAll: true as const }, chat(1, 1)]
+  data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries }))
+  data.update(APP_FILES.nativeAllowedBy, () => ({ format: 1, sessions: devices }))
+  memoryHistory(data).load()
+  // Gelesen aus den neuen Dateien: Die alte zählt nicht mehr.
+  data.update(APP_FILES.nativeAllowedBy, () => ({ format: 1, sessions: {} }))
+  const read = memoryHistory(data).load()
+  if ('reason' in read) throw Error(read.reason)
+  return entries.map(({ conversation }) =>
+    read.value.find((one) => one.conversation.snapshot.sessionId === conversation.snapshot.sessionId)
+  )
+}
+const [first, second] = [chat(0, 1), chat(1, 1)].map(({ conversation }) => conversation.snapshot.sessionId)
 
-it('trägt das Gerät nur ein, solange „Alles erlauben“ gilt', () => {
-  const { appData } = memoryAppData()
-  expect(allowedByFile(appData).save([chat({ allowsAll: true, allowedBy: 'telefon' })])).toEqual({ value: true })
-  const [on, off] = [chat({ allowsAll: true }), chat({})]
-  allowedByFile(appData).restore([on, off])
-  expect(on.allowedBy).toBe('telefon')
+it('zieht mit um, aber nur, solange „Alles erlauben“ gilt', () => {
+  const [on, off] = moved({ [first!]: 'telefon', [second!]: 'telefon' })
+  expect(on?.allowedBy).toBe('telefon')
+  expect(off).toBeDefined()
   expect(off).not.toHaveProperty('allowedBy')
 })
 
-it('schreibt nur bei einer Änderung und meldet, wenn es nicht ging', () => {
-  const { appData } = memoryAppData()
-  const update = vi.fn(appData.update)
-  const file = allowedByFile({ ...appData, update })
-  file.restore([])
-  file.save([chat({})])
-  expect(update).not.toHaveBeenCalled()
-  file.save([chat({ allowsAll: true, allowedBy: 'telefon' })])
-  file.save([chat({ allowsAll: true, allowedBy: 'telefon' })])
-  expect(update).toHaveBeenCalledOnce()
-  update.mockReturnValue({ ok: false, reason: 'io' })
-  expect(file.save([chat({})])).toEqual({ reason: 'storage' })
+it('lässt keine Erlaubnis gelten, wenn die Datei unlesbar ist: Der Chat fragt wieder', () => {
+  const [on, off] = moved({ [first!]: 7 })
+  expect(on).toBeDefined()
+  expect(on).not.toHaveProperty('allowsAll')
+  expect(on).not.toHaveProperty('allowedBy')
+  expect(off).toBeDefined()
 })
 
-it('lässt eine unlesbare Datei außer Acht', () => {
-  const { appData } = memoryAppData()
-  appData.update(APP_FILES.nativeAllowedBy, () => ({ format: 1, sessions: { eins: 7 } }))
-  const entry = chat({ allowsAll: true })
-  allowedByFile(appData).restore([entry])
+it('lässt sie ebenso wenig gelten, wenn die Datei sich nicht lesen lässt', () => {
+  const entry = { ...chat(0, 1), allowsAll: true as const }
+  restoreAllowedBy({ read: () => ({ ok: false, reason: 'io' }) }, [entry])
+  expect(entry).not.toHaveProperty('allowsAll')
+})
+
+it('hält sie ohne Datei für am Rechner gegeben', () => {
+  const entry = { ...chat(0, 1), allowsAll: true as const }
+  restoreAllowedBy({ read: () => ({ ok: true, value: undefined }) }, [entry])
+  expect(entry).toMatchObject({ allowsAll: true })
   expect(entry).not.toHaveProperty('allowedBy')
 })

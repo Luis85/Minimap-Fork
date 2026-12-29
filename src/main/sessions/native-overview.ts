@@ -1,5 +1,6 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { IdeaPull } from '../../shared/sessions/native-idea'
+import type { ChatNotice } from '../../shared/sessions/chat-notices'
 import type { Session, SessionList } from '../../shared/session'
 import { nativeStatus, type NativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
 import { isAccountStop, type AccountStop } from '../../shared/cli-calls/types'
@@ -107,13 +108,14 @@ interface Attempts {
   start(...args: never[]): Promise<NativeReply<unknown>>
   resume(confirmLost?: boolean): Promise<NativeReply<unknown>>
 }
-type Overview = SessionList & { reason?: NativeReason }
+type Overview = SessionList & { reason?: NativeReason; notices?: ChatNotice[] }
 type Listener = (list: Overview) => void
 export function nativeOverview(
   entries: () => NativeReply<NativeEntry[]>,
   save: (only: NativeEntry) => NativeReply<true>,
   unsaved?: (entry: NativeEntry) => boolean,
-  sessionRegister?: import('./session-register').SessionRegister
+  sessionRegister?: import('./session-register').SessionRegister,
+  noticesOf?: (root: AbsolutePath) => ChatNotice[]
 ) {
   let revision = 0
   const accounts = new Map<string, number>()
@@ -138,8 +140,10 @@ export function nativeOverview(
     const read = entries()
     if ('reason' in read) return { revision, sessions: [], unavailable: true, reason: read.reason }
     const own = read.value.filter((item) => item.environment === root)
+    const notices = noticesOf?.(root) ?? []
     return {
       revision,
+      ...(notices.length > 0 && { notices }),
       sessions: own
         .map((entry) => ({ ...summarize(entry), ...originIn(entry) }))
         .sort((a, b) => b.lastActivity - a.lastActivity)
