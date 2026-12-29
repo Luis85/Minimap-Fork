@@ -65,6 +65,8 @@ async function save(name: string): Promise<void> {
     @events="navigation.go({ tab: 'chats', session: row, menu: 'events' })"
     @close="$emit('close')"
   >
-    <template v-if="!view" #default><LoadingState :failed="failed" @retry="refresh" /></template>
+    <template v-if="!view" #default
+      ><LoadingState :text="t.waits.details" form="rows" :failed="failed" @retry="refresh"
+    /></template>
   </ChatSheet>
 </template>

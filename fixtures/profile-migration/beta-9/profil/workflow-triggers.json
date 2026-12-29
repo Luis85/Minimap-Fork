@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "actor": "human:00000000-0000-4000-8000-000000000001",
+  "entries": [
+    {
+      "id": "ablauf-1",
+      "version": "1",
+      "file": ".minimap/workflows/ablauf-1.bpmn",
+      "actor": "human:00000000-0000-4000-8000-000000000001",
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "keys": [
+        "command:job"
+      ],
+      "trigger": {
+        "kind": "schedule",
+        "minutes": 60,
+        "limit": 1,
+        "missed": "skip"
+      },
+      "nonce": "n1",
+      "stamp": "st1",
+      "completed": [
+        "alt-1"
+      ],
+      "next": 4070908800000,
+      "missed": 0,
+      "status": "paused"
+    },
+    {
+      "id": "ablauf-2",
+      "version": "1",
+      "file": ".minimap/workflows/ablauf-2.bpmn",
+      "actor": "human:00000000-0000-4000-8000-000000000001",
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "keys": [
+        "command:job"
+      ],
+      "trigger": {
+        "kind": "file",
+        "path": "Notizen/Übersicht.md"
+      },
+      "nonce": "n2",
+      "stamp": "st2",
+      "completed": [
+        "alt-1"
+      ],
+      "next": 4070908800000,
+      "missed": 0,
+      "status": "active"
+    },
+    {
+      "id": "ablauf-3",
+      "version": "1",
+      "file": ".minimap/workflows/ablauf-3.bpmn",
+      "actor": "human:00000000-0000-4000-8000-000000000001",
+      "environment": "{{ordner:werkzeug}}",
+      "keys": [
+        "command:job"
+      ],
+      "trigger": {
+        "kind": "git"
+      },
+      "nonce": "n3",
+      "stamp": "st3",
+      "completed": [
+        "alt-1"
+      ],
+      "next": 4070908800000,
+      "missed": 0,
+      "status": "waiting"
+    }
+  ]
+}

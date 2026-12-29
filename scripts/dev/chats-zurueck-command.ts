@@ -22,6 +22,7 @@ import { readStand, writeStand, type Stand } from '../../src/main/adapters/app-d
 import { idOf, type ReadChat } from '../../src/main/adapters/app-data/chat-text.ts'
 import { readJsonFileChecked, replaceWith, writeJsonFile } from '../../src/main/adapters/app-data/json-file.ts'
 import { readOldChats, type OldChat } from '../../src/main/adapters/app-data/old-history.ts'
+import { readersOf } from './older-readers.ts'
 
 interface CommandResult {
   out: string
@@ -99,8 +100,9 @@ function together(here: ReadonlyMap<string, ReadChat>, old: readonly OldChat[], 
   return { entries: [...Array.from(here.values(), ({ entry }) => entry), ...only.map(({ entry }) => entry)], only }
 }
 
-/** Beta 9 lehnt Felder ab, die seitdem dazukamen, und zeigte dann keinen Chat mehr; unberührt liest sie ihren alten Bestand. */
-const NOT_FOR_BETA_9 = 'Nicht für Beta 9: Sie liest nur den unberührten alten Bestand, nicht den zurückgeschriebenen.'
+const WRITE = '--einspielen'
+/** Was in der gemeinsamen Datei steht, ohne ihre Versionsnummer. */
+const contentOf = (entries: readonly NativeEntry[]) => ({ format: 1, entries: entries.map(forOlder) })
 
 type Step<T> = { value: T } | { failed: string }
 type WriteFile = typeof writeJsonFile
@@ -127,7 +129,9 @@ function readBoth(folder: string) {
   const stand = readStand(files)
   if ('reason' in stand || !stand.value || stand.value.moving)
     return { failed: 'Der Stand des Umzugs ist nicht zu lesen oder unfertig. Erst Minimap einmal starten und beenden.' }
-  const open = openDecision(stand.value, files.old.stamp())
+  const stamp = files.old.stamp()
+  if ('reason' in stamp) return { failed: `${WHOLE} ist nicht zu lesen.` }
+  const open = openDecision(stand.value, stamp.value)
   if (open) return { failed: open }
   const gone = [...stand.value.gone, ...stand.value.leaving]
   // Lesen ändert hier nichts: Abschriften und Aufräumen macht erst Minimap selbst.
@@ -197,7 +201,7 @@ function restore(folder: string, suffix: string): boolean {
 function writeOld(folder: string, entries: readonly NativeEntry[], writeFile: WriteFile): OldChat[] | undefined {
   const write = (name: string, value: object) =>
     writeFile(join(folder, name), { version: 1, format: 1, ...value }, { retryBusy, compact: true })
-  write(WHOLE, { entries: entries.map(forOlder) })
+  write(WHOLE, contentOf(entries))
   write(TAIL, { base: '', entries: [] })
   write(OPTIONS, { sessions: optionsOf(entries) })
   write(DEVICES, { sessions: devicesOf(entries) })
@@ -211,6 +215,12 @@ function writeOld(folder: string, entries: readonly NativeEntry[], writeFile: Wr
   return entries.every(isBack) ? back.value : undefined
 }
 
+/** Merkt sich, wie der alte Bestand jetzt aussieht. */
+function isStamped(files: Both['files'], stand: Stand): boolean {
+  const stamp = files.old.stamp()
+  return 'value' in stamp && 'value' in writeStand(files, { ...stand, old: stamp.value })
+}
+
 /** Geht es später mit der neuen App weiter, übernimmt sie, was die ältere bis dahin ergänzt hat. */
 function isNoted({ files, stand, chats }: Both, back: readonly OldChat[]): boolean {
   // Wer hier fehlt oder beschädigt ist, bleibt genannt: Sonst wüsste niemand mehr, dass er auch im alten Bestand steht.
@@ -220,8 +230,15 @@ function isNoted({ files, stand, chats }: Both, back: readonly OldChat[]): boole
     const here = chats.get(id)?.last ?? stand.seen[id]?.here
     if (here !== undefined && !stand.waits?.includes(id)) seen[id] = { there: mark, here }
   }
-  return 'value' in writeStand(files, { ...stand, old: files.old.stamp(), seen })
+  return isStamped(files, { ...stand, seen })
 }
+
+/** Beta 9 liest den Bestand von vor dem Umzug, nicht das Ergebnis. */
+const wayToBeta9 = (suffix: string): string[] => [
+  'Zurück zu Beta 9: Minimap beenden und den vorigen Bestand wieder an seinen Platz legen:',
+  `  ${WHOLE}${suffix} umbenennen in ${WHOLE}`,
+  'Darin fehlt, was seit dem Umzug dazukam.'
+]
 
 function putBack(folder: string, both: Both, writeFile: WriteFile): Step<string> {
   const suffix = `.vor-rueckweg-${new Date().toISOString().replaceAll(/[:.]/g, '-')}`
@@ -236,14 +253,18 @@ function putBack(folder: string, both: Both, writeFile: WriteFile): Step<string>
     const back = writeOld(folder, both.entries, writeFile)
     if (back && isNoted(both, back))
       return {
-        value: `Zurückgeschrieben und verglichen: ${WHOLE}. Die Sicherungen enden auf ${suffix}; darin können auch gelöschte Chats stehen.`
+        value: [
+          `Zurückgeschrieben und verglichen: ${WHOLE}.`,
+          `Was vorher dastand, liegt in ${folder} und endet auf ${suffix}; darin können auch gelöschte Chats stehen.`,
+          ...wayToBeta9(suffix)
+        ].join('\n')
       }
   } catch {
     // Unten steht, wie es danach aussieht.
   }
   const isRestored = restore(folder, suffix)
   // Die Dateien haben jetzt eine neue Zeit; ohne den Vermerk hieße es beim nächsten Mal, eine ältere App war dort.
-  if (isRestored) writeStand(both.files, { ...both.stand, old: both.files.old.stamp() })
+  if (isRestored) isStamped(both.files, both.stand)
   return {
     failed: isRestored
       ? 'Das Zurückschreiben gelang nicht, vielleicht ist die Platte voll. Der alte Bestand steht wieder da wie vorher.'
@@ -259,22 +280,23 @@ function hindranceAt(folder: string): string | undefined {
   return undefined
 }
 
-/** `write`: schreibt eine Datei; im Test eine, die scheitert. */
+/** `write`: schreibt eine Datei; im Test eine, die scheitert. `source`: der Ordner dieser Datei, aus dem Bündel nicht zu finden. */
 export function runChatsBack(
   args: readonly string[],
   cwd: string,
-  { write = writeJsonFile }: { write?: WriteFile } = {}
+  { write = writeJsonFile, source = import.meta.dirname }: { write?: WriteFile; source?: string } = {}
 ): CommandResult {
-  const [place, ...rest] = args.filter((arg) => arg !== '--einspielen')
+  const [place, ...rest] = args.filter((arg) => arg !== WRITE)
   if (!place || rest.length) return failed(usage, 2)
   const folder = resolve(cwd, place)
   const hindrance = hindranceAt(folder)
   if (hindrance) return failed(hindrance)
   const both = readBoth(folder)
   if ('failed' in both) return failed(`${both.failed} Geändert ist nichts.`)
-  const done = args.includes('--einspielen')
+  const readers = readersOf(contentOf(both.value.entries), source)
+  const done = args.includes(WRITE)
     ? putBack(folder, both.value, write)
-    : { value: `Geschrieben ist nichts; dafür --einspielen anhängen.\n${NOT_FOR_BETA_9}` }
+    : { value: `Geschrieben ist nichts; dafür ${WRITE} anhängen.` }
   if ('failed' in done) return failed(done.failed)
-  return { out: [...summaryOf(both.value), done.value].join('\n'), err: '', exitCode: 0 }
+  return { out: [...summaryOf(both.value), ...readers, done.value].join('\n'), err: '', exitCode: 0 }
 }

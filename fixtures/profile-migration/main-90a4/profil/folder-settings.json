@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "{{schluessel:Projekt Übersicht}}": {
+    "core.markdownImageAccess": {
+      "bilder.example": "allow",
+      "werbung.example": "block"
+    },
+    "core.agentApiAccess": {
+      "client:x1": "see",
+      "client:x2": "control"
+    },
+    "$folder": "{{ordner:Projekt Übersicht}}"
+  },
+  "{{schluessel:werkzeug}}": {
+    "core.markdownImageAccess": {
+      "bilder.example": "block"
+    },
+    "core.agentApiAccess": {
+      "client:x1": "off"
+    },
+    "$folder": "{{ordner:werkzeug}}"
+  },
+  "$moved": [
+    3,
+    5
+  ]
+}

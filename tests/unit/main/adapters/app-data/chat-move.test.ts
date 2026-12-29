@@ -285,7 +285,7 @@ it('gelingt der erste Umzug nicht, sagt Minimap es', () => {
   const files = memoryChatFiles(data)
   const history = chatHistory(data, { ...files, write: () => ({ reason: 'storage' }) })
   expect(history.load()).toEqual({ value: [chat(0, 2)] })
-  expect(history.notices()).toEqual([{ reason: 'not-imported' }])
+  expect(history.notices()).toEqual([{ reason: 'not-moved' }])
 })
 
 it('ohne früheren Abgleich liegt ein anderer Entwurf von dort daneben, und Minimap sagt es', () => {

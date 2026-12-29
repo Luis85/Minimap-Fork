@@ -248,11 +248,13 @@ const NAMED: Partial<Record<PrReason, PrViewProblem>> = {
 
 function inspected(result: PrResult<PrInspection>): Partial<PrView> {
   if ('reason' in result) return { problem: NAMED[result.reason] ?? 'unavailable' }
-  const { head, commits, files, remoteProblem, messages, diffMissing, apart } = result.value
+  const { head, commits, files, remoteProblem, messages, diffMissing, apart, incomplete } = result.value
+  // Genau so viele, wie GitHub höchstens nennt, sind nur dann mehr, wenn etwas fehlt.
+  const isCapped = files ? !!incomplete && commits.length >= GITHUB_COMMITS : commits.length >= LOCAL_COMMITS
   return {
     ...(head && { head }),
     ...(!diffMissing && {
-      commits: { count: commits.length, more: commits.length >= (files ? GITHUB_COMMITS : LOCAL_COMMITS) },
+      commits: { count: commits.length, more: isCapped },
       ...filesOf(result.value)
     }),
     ...checksOf(result.value),

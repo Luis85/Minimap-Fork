@@ -20,6 +20,7 @@ import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
 import { remoteStarting } from './remote-start'
 import { remoteLapsed } from './remote-lapsed'
+import { remoteLoading } from './remote-loading'
 import { remoteWaiting } from './remote-waiting'
 import { remoteWake } from './remote-wake'
 import { remoteMenu } from './remote-menu'
@@ -153,6 +154,7 @@ export const remote = {
   working: 'Working',
   sending: 'Sending',
   images: remoteImages,
+  waits: remoteLoading,
   mentions: remoteMentions,
   /** Projekte wählen und am Rechner öffnen (remote-control/83). */
   projects: remoteProjects,

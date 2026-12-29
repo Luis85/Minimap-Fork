@@ -10,6 +10,7 @@ import type {
 } from '../../../../../shared/remote'
 import type { Message } from '../../api/sessions'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
+import { useRemoteText } from '../../composables/use-remote-text'
 import ChatHistory from '../chat/ChatHistory.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import TerminalScreen from './TerminalScreen.vue'
@@ -45,10 +46,11 @@ defineEmits<{
   resend: [message: RemoteLapsed]
   judge: [text: string]
 }>()
+const t = useRemoteText()
 </script>
 
 <template>
-  <LoadingState v-if="!view" :failed="failed" @retry="$emit('retry')" />
+  <LoadingState v-if="!view" :text="t.waits.messages" form="chat" :failed="failed" @retry="$emit('retry')" />
   <TerminalScreen v-else-if="view.terminal" :frame="view.terminal" />
   <ChatHistory
     v-else

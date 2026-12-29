@@ -7,8 +7,8 @@ import type { ChatFiles } from '../../ports/chat-files'
 import type { NativeReply } from '../../ports/native-agent-provider'
 import type { StoredChatNotice, NativeEntry } from '../../ports/native-history'
 import { continues, hasSameDetails, isSameChat } from './chat-compare'
-import { STAND, writeStand, type Stand } from './chat-stand'
-import { chatName, endName, idOf, readChat, SLOTS, wholeName, wholeParts, type ReadChat } from './chat-text'
+import { writeStand, type Stand } from './chat-stand'
+import { chatName, endName, idOf, isOwnName, readChat, SLOTS, wholeName, wholeParts, type ReadChat } from './chat-text'
 import { joinedHistory } from './native-history-text'
 import type { OldChat } from './old-history'
 
@@ -53,8 +53,9 @@ export function moveChats(
   // Reste eines abgebrochenen Umzugs: Ihr Chat kann inzwischen gelöscht sein und käme sonst zurück.
   const names = files.names()
   if ('reason' in names) return names
-  const kept = new Set([STAND, ...[...chats.keys()].map((id) => wholeName(chatName(id)))])
-  for (const name of names.value) if (!kept.has(name) && 'reason' in files.remove(name)) return FAILED
+  const kept = new Set([...chats.keys()].map((id) => wholeName(chatName(id))))
+  for (const name of names.value)
+    if (isOwnName(name) && !kept.has(name) && 'reason' in files.remove(name)) return FAILED
   const stand = { old: stamp, seen, gone: [], leaving: [] }
   const written = writeStand(files, stand)
   return 'reason' in written ? written : { value: { chats, stand } }
@@ -94,7 +95,9 @@ export function takeOver(
    * Welcher Stand gilt. Wer unterliegt und etwas Eigenes hat, liegt dann schon daneben; sonst scheitert der Abgleich.
    */
   function winner(chat: OldChat, mine: ReadChat): NativeReply<'here' | 'there'> {
-    const known = stand.seen[idOf(chat.entry)]
+    const before = stand.seen[idOf(chat.entry)]
+    // Ohne Stand von dort entstand er hier; ein Abgleich war das nicht.
+    const known = before?.there ? before : undefined
     if (known?.there === chat.mark || isSameChat(mine.entry, chat.entry)) return { value: 'here' }
     const isSameBeside = hasSameDetails(mine.entry, chat.entry)
     if (known?.here === mine.last && continues(chat.entry, mine.entry)) {

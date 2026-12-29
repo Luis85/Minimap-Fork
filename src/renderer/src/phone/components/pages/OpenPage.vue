@@ -39,7 +39,7 @@ provideReferences(computed(() => page.value?.links ?? {}))
     </template>
     <PageDraft v-if="page?.draft" :address="page.draft" :title="row.title || t.reports.purpose[row.purpose]" />
     <ScreenContent v-else>
-      <LoadingState v-if="!page" :failed="failed" @retry="refresh" />
+      <LoadingState v-if="!page" :text="t.waits.page" form="text" :failed="failed" @retry="refresh" />
       <PageReport v-else-if="page.report" :report="page.report" />
       <ViewEmpty v-else :icon="Monitor" :title="t.reports.onComputer" />
     </ScreenContent>

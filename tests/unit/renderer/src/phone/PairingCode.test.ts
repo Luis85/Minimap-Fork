@@ -134,6 +134,20 @@ it('fügt mit dem Knopf ein und sagt, warum es nicht ging', async () => {
   expect(page.find('nav').exists()).toBe(true)
 })
 
+it('liest die Zwischenablage bei einem Doppeltipp nur einmal', async () => {
+  let give = (_items: unknown[]) => {}
+  const read = vi.fn(() => new Promise((resolve) => (give = resolve)))
+  clipboard(read)
+  const page = await openPage()
+  await click(page, 'Einfügen')
+  await click(page, 'Einfügen')
+  expect(read).toHaveBeenCalledTimes(1)
+  give([{ types: ['text/plain'], getType: () => Promise.resolve(new Blob(['123456'])) }])
+  await settle()
+  await settle()
+  expect(codes).toHaveLength(1)
+})
+
 it('bietet den Knopf nur an, wo der Browser die Zwischenablage hergibt', async () => {
   clipboard()
   const page = await openPage()

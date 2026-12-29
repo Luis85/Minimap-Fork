@@ -7,12 +7,15 @@ import type { ChatFiles } from '@src/main/ports/chat-files'
 export class Gone extends Error {}
 const pause = () => new Promise((resolve) => setImmediate(resolve))
 
-export function memoryDisk(files = new Map<string, string>()) {
+const NOTHING_OLD: ChatFiles['old'] = { stamp: () => ({ value: '' }), drop: async () => ({ value: '' }) }
+
+export function memoryDisk(files = new Map<string, string>(), old = NOTHING_OLD) {
   let steps = 0
   let dies = Infinity
   let isDead = false
   let renewals = 0
   let fails: (() => boolean | 'nachher') | undefined
+  let failsReading: (() => boolean) | undefined
   const failed = { reason: 'storage' } as const
 
   /** `half`: was nach einem Abbruch mitten darin dasteht. */
@@ -38,7 +41,7 @@ export function memoryDisk(files = new Map<string, string>()) {
   }
   const port: ChatFiles = {
     names: () => ({ value: [...files.keys()].filter((name) => !name.endsWith('.neu')) }),
-    read: (name) => ({ value: files.get(name) }),
+    read: (name) => (failsReading?.() ? failed : { value: files.get(name) }),
     write: (name, text) => (step(() => files.set(name, text)) ? { value: true } : failed),
     append: (name, text) => {
       const before = files.get(name) ?? ''
@@ -72,7 +75,7 @@ export function memoryDisk(files = new Map<string, string>()) {
       }
     },
     remove: (name) => (step(() => files.delete(name)) ? { value: true } : failed),
-    old: { stamp: () => '', drop: async () => ({ value: '' }) }
+    old
   }
   return {
     port,
@@ -81,6 +84,7 @@ export function memoryDisk(files = new Map<string, string>()) {
     /** So oft ersetzte ein im Hintergrund geschriebener Chat den vorigen. */
     renewals: () => renewals,
     dieAt: (at: number) => (dies = at),
-    failWhen: (when: typeof fails) => (fails = when)
+    failWhen: (when: typeof fails) => (fails = when),
+    failReadWhen: (when: typeof failsReading) => (failsReading = when)
   }
 }

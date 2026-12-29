@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "{{ordner:Projekt Übersicht}}": {
+    "root": {
+      "kind": "split",
+      "direction": "row",
+      "shares": [
+        60,
+        40
+      ],
+      "children": [
+        {
+          "kind": "pane",
+          "content": {
+            "kind": "file",
+            "path": "Notizen/Übersicht.md"
+          }
+        },
+        {
+          "kind": "pane",
+          "content": {
+            "kind": "session",
+            "id": "00000000-0000-4000-8000-000000000011",
+            "reading": false
+          }
+        }
+      ]
+    },
+    "active": 1
+  },
+  "{{ordner:werkzeug}}": {
+    "root": {
+      "kind": "pane",
+      "content": {
+        "kind": "file",
+        "path": "README.md"
+      }
+    },
+    "active": 0,
+    "fixed": true
+  }
+}

@@ -27,6 +27,7 @@ export const remoteUpdateText: typeof german = {
     unsure: () => 'Older chats may be missing. Import them on the computer',
     'next-start': () => 'Older chats will be imported at the next start',
     'copy-left': () => 'Deleted, copy left in the old chat file',
-    'not-imported': () => 'Changes from an older version are still missing'
+    'not-imported': () => 'Changes from an older version are still missing',
+    'not-moved': () => 'Chats cannot be saved right now'
   }
 }

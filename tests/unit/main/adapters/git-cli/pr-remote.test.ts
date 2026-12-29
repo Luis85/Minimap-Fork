@@ -302,6 +302,35 @@ describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
     })
     expect(answer).not.toHaveProperty('value.checksPassed')
   })
+  it('lädt Dateien, die zu spät kommen, weiter und zeigt sie bei der nächsten Frage, ohne sie neu zu holen', async () => {
+    const { pr, gh } = await setup()
+    const complete = gh.getMockImplementation()!
+    let come = () => {}
+    const held = new Promise<void>((resolve) => (come = resolve))
+    let reads = 0
+    gh.mockImplementation(async (args) => {
+      if (!args[3]?.includes('/files')) return complete(args)
+      reads++
+      await held
+      return complete(args)
+    })
+    const limit = new AbortController()
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+      setTimeout(() => limit.abort(), 50)
+      return limit.signal
+    })
+    const client = createGitHubClient(gh)
+    try {
+      expect(await client.inspect(repository, pr, {})).toMatchObject({ value: { diffMissing: true } })
+    } finally {
+      timeout.mockRestore()
+    }
+    come()
+    const answer = await client.inspect(repository, pr, {})
+    expect(answer).toMatchObject({ value: { files: [{ path: 'file' }] } })
+    expect(answer).not.toHaveProperty('value.diffMissing')
+    expect(reads).toBe(1)
+  })
   it('liest auch mehr als 250 Commits: die Dateien stehen da, als Nachweis zählt es nicht', async () => {
     const { git, pr } = await setup((path) => {
       if (path === root + '/pulls/1') return { ...entry(1), commits: 1265 }

@@ -36,3 +36,4 @@ Gemeldet von der Nachprüfung der Cloud auf `ecb54f3015`; von der Umsetzung noch
   - `use-recent.ts:26-48`: Meldet der Rechner „gibt es nicht“, bleibt der Eintrag liegen und erscheint beim nächsten Öffnen kurz wieder.
   - `PageList.vue`: „Berichte erlauben“ ist nur ohne Verbindung gesperrt, nicht bis zur neuen Antwort.
   - `OpenPage.vue` und Berichtsliste: Scheitert das Neuladen, steht der alte Stand ohne Hinweis da.
+- 29.12.2026, Projektleitung: Aus der Prüfung der Cloud zu 373 hierher verschoben: Hat ein Pull Request mehr als 3000 Dateien, steht heute „nicht verfügbar“ da. Das klingt nach einer Störung; stattdessen den wahren Grund nennen.

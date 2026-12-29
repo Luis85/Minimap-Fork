@@ -5,6 +5,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  renameSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -14,6 +15,7 @@ import { hostname, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { runChatsBack } from '../../../scripts/dev/chats-zurueck-command'
+import { isReadBy } from '../../../scripts/dev/older-readers'
 import { createAppData } from '@src/main/adapters/app-data'
 import { chatName, wholeName } from '@src/main/adapters/app-data/chat-text'
 import { chatHistory } from '@src/main/adapters/app-data/chat-history'
@@ -78,6 +80,50 @@ it('bringt der älteren App alles, auch was nach dem Umzug kam, und hebt das Bis
   expect(readFileSync(join(folder, 'native-sessions.json'), 'utf8')).not.toMatch(/ownerOptions|allowedBy/)
   const kept = readdirSync(folder).find((name) => name.startsWith('native-sessions.json.vor-rueckweg-'))
   expect(readFileSync(join(folder, kept!), 'utf8')).toBe(whole)
+})
+
+/** Der Inhalt der gemeinsamen Datei ohne ihre Versionsnummer, wie jede Fassung ihn bekommt. */
+function shared(name = 'native-sessions.json') {
+  const { version: _version, ...content } = JSON.parse(readFileSync(join(folder, name), 'utf8'))
+  return content as { entries: { conversation: { snapshot: { sessionId: string } } }[] }
+}
+const DEV = join(import.meta.dirname, '../../../scripts/dev')
+
+it('sagt beim Zählen und beim Einspielen aus dem Ergebnis, welche Fassung es liest', async () => {
+  const { fresh } = await moved()
+  for (const args of [['.'], ['.', '--einspielen']]) {
+    const { out } = run(...args)
+    expect(out).toMatch(/ja +der letzte Stand vor dem Umzug/)
+    expect(out).toMatch(/nein +Beta 9/)
+    // „Alles erlauben“ kennt auch dieser Stand noch nicht.
+    expect(out).toMatch(/nein +main 90a470280c/)
+  }
+  expect(isReadBy('Beta 9', shared(), DEV)).toBe(false)
+  // Ohne das neue Feld liest er es, und dann steht auch das da.
+  const { history, entries } = opened()
+  for (const entry of entries) {
+    delete entry.allowsAll
+    history.save(entry)
+  }
+  expect(run('.').out).toMatch(/ja +main 90a470280c/)
+  expect(entries).toHaveLength(2)
+  expect(fresh.allowsAll).toBeUndefined()
+})
+
+it('zurück zu Beta 9: ohne den Befehl von selbst, danach mit der Kopie, deren Weg er nennt', async () => {
+  const { grown } = await moved()
+  const before = shared()
+  expect(isReadBy('Beta 9', before, DEV)).toBe(true)
+  const { out } = run('.', '--einspielen')
+  expect(isReadBy('Beta 9', shared(), DEV)).toBe(false)
+  const [, copy, name] = /^ {2}(\S+) umbenennen in (\S+)$/m.exec(out)!
+  expect(out).toContain(folder)
+  renameSync(join(folder, copy!), join(folder, name!))
+  expect(shared()).toEqual(before)
+  expect(isReadBy('Beta 9', shared(), DEV)).toBe(true)
+  expect(before.entries.map(({ conversation }) => conversation.snapshot.sessionId)).toEqual([
+    grown.conversation.snapshot.sessionId
+  ])
 })
 
 it('nimmt danach wieder auf, was die ältere App ergänzt hat, ohne eine zweite Fassung zu melden', async () => {

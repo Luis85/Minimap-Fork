@@ -62,5 +62,5 @@ function toTop(one: RemoteFeature | RemoteEpic): void {
   <ViewEmpty v-else-if="failed" role="alert" :icon="Layers" :title="t.pulls.features.unread">
     <UButton color="neutral" variant="outline" @click="backlog.refresh">{{ t.retry }}</UButton>
   </ViewEmpty>
-  <LoadingState v-else />
+  <LoadingState v-else :text="t.waits.features" form="rows" />
 </template>

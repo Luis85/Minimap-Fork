@@ -5,7 +5,10 @@ import { afterInput, codeIn } from '@src/renderer/src/phone/pairing/code'
 it.each([
   ['123456', '123456'],
   ['123 456', '123456'],
-  ['12-34-56\n', '123456'],
+  ['123-456\n', '123456'],
+  ['12-34-56', undefined],
+  ['2026-12', undefined],
+  ['2026-12-29, Code 123456', '123456'],
   ['123\n456', '123456'],
   ['Zugangscode: 123 456.', '123456'],
   ['12345', undefined],
@@ -21,4 +24,6 @@ it('unterscheidet Tippen, Löschen und einen Vorschlag der Tastatur', () => {
   expect(afterInput('123456', '')).toEqual({ typed: '' })
   expect(afterInput('12', '12654321')).toEqual({ inserted: '654321' })
   expect(afterInput('', '654321')).toEqual({ inserted: '654321' })
+  // Der Vorschlag ersetzt, was schon dasteht, und beginnt zufällig gleich.
+  expect(afterInput('123', '123456')).toEqual({ inserted: '123456' })
 })

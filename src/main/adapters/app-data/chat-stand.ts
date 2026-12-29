@@ -13,7 +13,10 @@ const fields = {
   format: v.literal(1),
   /** Der Stempel des alten Bestands. */
   old: v.string(),
-  /** Je Chat aus dem alten Bestand sein Stand dort und die Nummer seiner letzten Zeile hier, vom letzten Abgleich. */
+  /**
+   * Je Chat sein Stand im alten Bestand und die Nummer seiner letzten Zeile hier, vom letzten Abgleich. Entstand er erst
+   * hier, ist `there` leer; er steht trotzdem da, damit auffällt, wenn alle seine Dateien fehlen.
+   */
   seen: v.record(v.string(), v.object({ there: v.string(), here: v.number() })),
   /** Gelöschte Chats. Sie bleiben gemerkt. */
   gone: ids,

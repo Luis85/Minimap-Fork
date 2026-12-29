@@ -67,6 +67,6 @@ function back(): void {
   </FeatureView>
   <ScreenView v-else>
     <template #header><ScreenTop :title="t.pulls.features.one" @back="back" /></template>
-    <ScreenContent><LoadingState /></ScreenContent>
+    <ScreenContent><LoadingState :text="t.waits.details" form="text" /></ScreenContent>
   </ScreenView>
 </template>

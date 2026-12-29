@@ -24,6 +24,23 @@ const DRAFT = '.neu'
 const isOwnDraft = (name: string): boolean => /^(?:[a-f0-9]{40}\.|stand)[\w.]*\.neu$/.test(name)
 const isMissing = (error: unknown): boolean => (error as NodeJS.ErrnoException).code === 'ENOENT'
 
+/** Schreibt die Teile und wartet, bis sie auf der Platte liegen; wirft, wenn dort nicht alles ankam. */
+async function writeParts(path: string, parts: AsyncIterable<string>): Promise<void> {
+  const file = await open(path, 'w', 0o600)
+  try {
+    let size = 0
+    for await (const part of parts) {
+      // Nicht `write`: Auf einer fast vollen Platte schreibt es nur einen Teil und nennt das keinen Fehler.
+      await file.writeFile(part)
+      size += Buffer.byteLength(part)
+    }
+    await file.sync()
+    if ((await file.stat()).size !== size) throw new Error('incomplete')
+  } finally {
+    await file.close()
+  }
+}
+
 export function nodeChatFiles(
   { folder, old }: { folder: string; old: OldChatsJob['files'] },
   retryBusy: boolean,
@@ -59,7 +76,8 @@ export function nodeChatFiles(
     const found = statSync(path, { throwIfNoEntry: false })
     return found ? `${found.size}:${found.mtimeMs}` : ''
   }
-  const stamp = (): string => (stampAt(old.whole) ? `${stampAt(old.whole)}|${stampAt(old.tail)}` : '')
+  const stamp = (): NativeReply<string> =>
+    attempt('native-chats.stamp', () => (stampAt(old.whole) ? `${stampAt(old.whole)}|${stampAt(old.tail)}` : ''))
 
   return {
     names: () =>
@@ -108,19 +126,7 @@ export function nodeChatFiles(
       const draft = `${pathOf(name)}.spaeter${DRAFT}`
       underway.add(draft)
       try {
-        const file = await open(draft, 'w', 0o600)
-        try {
-          let size = 0
-          for await (const part of parts) {
-            // Nicht `write`: Auf einer fast vollen Platte schreibt es nur einen Teil und nennt das keinen Fehler.
-            await file.writeFile(part)
-            size += Buffer.byteLength(part)
-          }
-          await file.sync()
-          if ((await file.stat()).size !== size) throw new Error('incomplete')
-        } finally {
-          await file.close()
-        }
+        await writeParts(draft, parts)
         // Zwischen Frage und Ersetzen darf nichts anderes laufen.
         const isWanted = wanted()
         if (isWanted) replace(draft, name)
@@ -143,7 +149,7 @@ export function nodeChatFiles(
       stamp,
       async drop(ids) {
         if (!(await drop({ files: old, ids: [...ids], retryBusy }))) return { reason: 'storage' }
-        return { value: stamp() }
+        return stamp()
       }
     }
   }

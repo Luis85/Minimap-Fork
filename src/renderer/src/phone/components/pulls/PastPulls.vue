@@ -33,7 +33,13 @@ const next = computed(() => nextOf(project.value))
     </li>
   </ul>
   <ViewEmpty v-else-if="rows && !next && !failed" :icon="GitMerge" :title="t.pulls.noneDone" />
-  <LoadingState v-if="failed || loading || !rows" :failed="failed" @retry="more(project)" />
+  <LoadingState
+    :text="t.waits.done"
+    form="rows"
+    v-if="failed || loading || !rows"
+    :failed="failed"
+    @retry="more(project)"
+  />
   <!-- Nach jeder Seite ein neues: Steht es noch im Bild, lädt gleich die nächste. -->
   <ReachedEnd v-else-if="next" :key="next" @reached="more(project)" />
 </template>

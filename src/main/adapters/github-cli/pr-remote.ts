@@ -6,6 +6,7 @@ import { fromPlatform, onlyLocal, type PullRequest, type PrInspection } from '..
 import type { PrReply, PrWrite } from '../../ports/pull-request-git'
 import { changesAt, type KnownChanges, type LocalChanges } from '../../ports/pull-request-platform'
 import type { GitHubCall } from './command'
+import type { PullFiles } from './pr-files'
 import { ciState, remoteDiff, reviewNotes, timeOf, tooManyFiles } from './pr-pages'
 import { oid } from '../git-cli/publish-status'
 
@@ -153,14 +154,15 @@ export async function online(
   gh: GitHubCall,
   repository: string,
   pr: PullRequest,
-  known: KnownChanges = {}
+  known: KnownChanges = {},
+  files: PullFiles = (_state, load) => load()
 ): Promise<PrReply<PrInspection>> {
   const row = await current(gh, repository, pr)
   if (!row) return onlyLocal(await unreachable(gh), known.own)
   const { own } = known
   // Ohne den Branch auf dem Rechner nennt GitHub die Änderungen selbst, samt dem, was daran fehlt.
   const changes = own && (await changesAt(known, row.head.sha, row.base.sha))
-  const result = await reviewData(gh, repository, row, changes)
+  const result = await reviewData(gh, repository, row, files, changes)
   if ('reason' in result) return onlyLocal(result.reason, own)
   return { value: { ...result.value, dirty: own?.dirty ?? false } }
 }
@@ -191,14 +193,15 @@ async function eachForItself<A, B, C>(
 const arrived = <T>(part: OrLate<T>): T | undefined => (part === LATE ? undefined : part)
 /** Die Dateien kamen nicht rechtzeitig, oder es sind mehr, als GitHub nennt: Der Rest bleibt lesbar, freigeben lässt sich so nichts. */
 const NO_CHANGES: LocalChanges & { diffMissing: true } = { diff: '', diffMissing: true, commits: [] }
-async function changesOf(read: Parameters<typeof remoteDiff>[0], path: string, row: Entry, known?: LocalChanges) {
-  if (known) return known
-  return tooManyFiles(row) ? NO_CHANGES : remoteDiff(read, path, row)
+async function changesOf(read: Parameters<typeof remoteDiff>[0], path: string, row: Entry, files: PullFiles) {
+  if (tooManyFiles(row)) return NO_CHANGES
+  return files([path, row.head.sha, row.base.sha].join(' '), () => remoteDiff(read, path, row))
 }
 async function reviewData(
   gh: GitHubCall,
   repository: string,
   row: Entry,
+  files: PullFiles,
   known?: Partial<PrInspection> & LocalChanges
 ): Promise<{ value: PrInspection } | { reason: 'unavailable' | 'stale' }> {
   const root = 'repos/' + repository + '/'
@@ -209,7 +212,7 @@ async function reviewData(
     eachForItself(
       ciState(read, root, row.head.sha),
       reviewNotes(read, root, row.number, row),
-      changesOf(read, path, row, known)
+      known ? Promise.resolve(known) : changesOf(read, path, row, files)
     )
   ])
   const [status, comments] = [arrived(parts[0]), arrived(parts[1])]

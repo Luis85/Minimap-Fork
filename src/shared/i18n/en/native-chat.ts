@@ -58,7 +58,8 @@ export const nativeChat = {
     unsure: () => 'Older chats may be missing.',
     'next-start': () => 'Older chats will be imported at the next start.',
     'copy-left': () => 'Deleted. A copy remains in the old chat file.',
-    'not-imported': () => 'Changes from an older version are still missing. Minimap retries at the next start.'
+    'not-imported': () => 'Changes from an older version are still missing. Minimap retries at the next start.',
+    'not-moved': () => 'Chats cannot be saved right now. Moving them to separate files failed; Minimap keeps trying.'
   },
   nativeManagement: {
     close: 'End agent session',

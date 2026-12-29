@@ -97,7 +97,7 @@ onUnmounted(() => own.edit(undefined))
       />
     </template>
     <ScreenContent>
-      <LoadingState v-if="!rows" :failed="failed" @retry="sessions.refresh" />
+      <LoadingState v-if="!rows" :text="t.waits.chats" form="rows" :failed="failed" @retry="sessions.refresh" />
       <ViewEmpty
         v-else-if="!groups.length && !starting && begun === undefined"
         :icon="MessageCircle"

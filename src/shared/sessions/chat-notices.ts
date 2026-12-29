@@ -7,7 +7,8 @@ import * as v from 'valibot'
  * alle gilt `unsure`: Ob im alten Bestand noch Chats fehlen, weiß Minimap nicht mehr. Will der Nutzer sie haben,
  * übernimmt es sie beim nächsten Start (`next-start`). `copy-left`: Ein gelöschter Chat steht noch im alten Bestand, weil
  * der sich nicht ändern ließ; hier kommt er nicht zurück. `not-imported`: Der Abgleich mit einer
- * älteren App gelang nicht ganz und folgt beim nächsten Start.
+ * älteren App gelang nicht ganz und folgt beim nächsten Start. `not-moved`: Der Umzug in eigene Dateien scheitert, darum
+ * lassen sich alle Chats lesen, aber nicht sichern.
  */
 export const chatNoticeReasons = [
   'corrupt',
@@ -17,7 +18,8 @@ export const chatNoticeReasons = [
   'unsure',
   'next-start',
   'copy-left',
-  'not-imported'
+  'not-imported',
+  'not-moved'
 ] as const
 const reason = v.picklist(chatNoticeReasons)
 

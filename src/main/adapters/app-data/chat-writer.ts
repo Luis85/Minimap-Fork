@@ -33,7 +33,11 @@ export function chatWriter(files: Files, longEnd: number, id: string, start?: Re
   function writeWhole(entry: NativeEntry): NativeReply<true> {
     const text = [...wholeParts(entry, last + 1)()].join('')
     const saved = files.write(wholeName(chat), text)
-    if ('reason' in saved) return saved
+    if ('reason' in saved) {
+      // Ein neuer Chat, der nicht gesichert ist, entsteht nicht: Steht er doch da, käme er beim nächsten Start hervor.
+      if (!known) files.remove(wholeName(chat))
+      return saved
+    }
     last += 1
     size = text.length
     known = knownOf(entry)
@@ -43,30 +47,37 @@ export function chatWriter(files: Files, longEnd: number, id: string, start?: Re
     return saved
   }
 
-  function append(line: string): NativeReply<true> {
+  /**
+   * Bringt das Ende auf den Stand, der gilt, dazu `line`. Nach einem gescheiterten Schreiben ist es offen: Vielleicht steht
+   * dort eine halbe Zeile, vielleicht eine ganze, die als abgelehnt galt. Nur hier wird es wieder heil, und jede Sicherung
+   * kommt hier vorbei, auch eine ohne Neues. Vorher heißt nichts gespeichert, und kein Platz wechselt.
+   */
+  function put(line: string): NativeReply<true> {
     const name = endName(chat, slot)
     const end = ends[slot]
-    // Der erste Eintrag ersetzt, was von früher noch auf dem Platz liegt.
-    if (!end) {
-      const text = headOfEnd(id) + line
-      const saved = files.write(name, text)
-      if ('value' in saved) ends[slot] = { length: text.length, isTorn: false }
-      return saved
-    }
-    if (!end.isTorn) {
+    if (end && !end.isTorn) {
+      if (!line) return { value: true }
       const saved = files.append(name, line)
       if ('value' in saved) end.length += line.length
-      // Vielleicht steht die Zeile halb da. Dahinter darf nichts mehr kommen.
       else end.isTorn = true
       return saved
     }
-    // Das heile Stück und die neue Zeile zusammen, in einem Zug an derselben Stelle: kein drittes Ende.
+    if (!end && !line) return { value: true }
+    // Alles in einem Zug an derselben Stelle: das heile Stück, sonst ein neuer Anfang. Ein drittes Ende gibt es nicht.
+    const sound = soundPart(name, end?.length ?? 0)
+    if ('reason' in sound) return sound
+    const saved = files.write(name, sound.value + line)
+    const isTorn = 'reason' in saved
+    ends[slot] = { length: isTorn ? (end?.length ?? 0) : sound.value.length + line.length, isTorn }
+    return saved
+  }
+  /** So viel vom Ende ist bestätigt. Ohne ein bestätigtes Stück ersetzt der Kopf, was von früher auf dem Platz liegt. */
+  function soundPart(name: string, length: number): NativeReply<string> {
+    if (!length) return { value: headOfEnd(id) }
     const text = files.read(name)
     if ('reason' in text) return text
-    if (text.value === undefined || text.value.length < end.length) return { reason: 'storage' }
-    const saved = files.write(name, text.value.slice(0, end.length) + line)
-    if ('value' in saved) ends[slot] = { length: end.length + line.length, isTorn: false }
-    return saved
+    if (text.value === undefined || text.value.length < length) return { reason: 'storage' }
+    return { value: text.value.slice(0, length) }
   }
 
   function save(entry: NativeEntry): NativeReply<true> {
@@ -74,9 +85,8 @@ export function chatWriter(files: Files, longEnd: number, id: string, start?: Re
     if (!known || isCut) return writeWhole(entry)
     const now = knownOf(entry)
     const line = changeOf(entry, now, known, last + 1)
-    if (line === undefined) return { value: true }
-    const saved = append(line)
-    if ('reason' in saved) return saved
+    const saved = put(line ?? '')
+    if ('reason' in saved || line === undefined) return saved
     last += 1
     known = now
     return saved

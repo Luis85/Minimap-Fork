@@ -158,5 +158,5 @@ Was darunter liegt: wie der Agent verknüpft, Rückfragen und Rechte (`tests/uni
 
 1. Umgebung Nordlicht öffnen, freigeben, Handy koppeln, Auftrag vom Handy → die Antwort.
 2. Der Agent verknüpft den Chat mit einem Ticket (Dateien, Neustart der App); „Mehr zum Chat“ → das Ticket mit „Vom Agenten“, bei 390 und 320 px ohne Querrollen.
-3. Ticket antippen → sein Text; „Zurück“ → das Blatt.
+3. Ticket antippen → solange der Rechner sich Zeit lässt, sagt die Ansicht, worauf sie wartet; dann sein Text, ohne dass etwas verrutscht; „Zurück“ → das Blatt.
 4. Verknüpfung lösen → der Abschnitt ist fort, die Datei des Tickets nennt den Chat nicht mehr.

@@ -9,10 +9,15 @@ interface SaveOptions {
 }
 export type SaveEntry = (entry: NativeEntry, options?: SaveOptions) => NativeReply<true>
 
+/** Nach einem gescheiterten Schreiben; der Abstand verdoppelt sich, bis es gelingt. */
+const FIRST_RETRY_MS = 250
+const LONGEST_RETRY_MS = 60_000
+
 /**
  * Sichert je Chat (remote-control/375): Eine Änderung schreibt nur ihren Chat, und ein Chat, der sich nicht schreiben
  * lässt, hält keinen anderen auf. Er bleibt vorgemerkt, bis es gelingt. Nur erhaltene, noch nicht gesicherte Ereignisse
- * lösen eine Verlustwarnung aus.
+ * lösen eine Verlustwarnung aus. Nach jedem Scheitern sichert sie von selbst noch einmal: Nimmt der Aufrufer eine
+ * abgelehnte Nachricht, Post oder Erlaubnis zurück, steht danach auch auf der Platte nichts mehr davon.
  */
 export function nativeCheckpoints(
   write: (entry: NativeEntry) => NativeReply<true>,
@@ -25,6 +30,8 @@ export function nativeCheckpoints(
   const failed = new Set<NativeEntry>()
   let revision = 0
   let timer: ReturnType<typeof setTimeout> | undefined
+  let retry: ReturnType<typeof setTimeout> | undefined
+  let pause = FIRST_RETRY_MS
 
   const save: SaveEntry = (entry, { later = false, event = false } = {}) => {
     if (event) pending.set(entry, ++revision)
@@ -56,7 +63,17 @@ export function nativeCheckpoints(
       if (failed.delete(entry)) roots.add(entry.environment)
     }
     for (const root of roots) changed(root)
+    if ('reason' in result) again()
     return result
+  }
+  /** Eigene Uhr: Ein Chat, der sich nicht schreiben lässt, verzögert keinen anderen. */
+  function again(): void {
+    if (retry) return
+    retry = setTimeout(() => {
+      retry = undefined
+      if ('value' in store()) pause = FIRST_RETRY_MS
+    }, pause)
+    pause = Math.min(pause * 2, LONGEST_RETRY_MS)
   }
   function stopTimer(): NativeEntry[] {
     clearTimeout(timer)
@@ -68,7 +85,6 @@ export function nativeCheckpoints(
     const saved = store(entries)
     if ('value' in saved) return saved
     for (const entry of entries) waiting.add(entry)
-    timer ??= setTimeout(() => store(), 250)
     return saved
   }
   /** Jede Änderung erhält eine eigene Nummer, auch weitere Textteile derselben Antwort. */
