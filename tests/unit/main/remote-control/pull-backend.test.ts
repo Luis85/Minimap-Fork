@@ -211,3 +211,14 @@ it('nennt Erledigtes seitenweise und je Projekt einmal; lesen lässt es sich dan
   blocked.add('/repo0')
   expect((await backend.list(first, { past: 0 })).rows).toEqual([])
 })
+
+it('fragt für die Sessions nicht nach den Einzelheiten von GitHub und umgekehrt', async () => {
+  const { backend, first, read, place } = setup()
+  const { id } = (await backend.list(first)).rows[0]!
+  const { signal } = new AbortController()
+  expect(Object.keys((await backend.inspect(first, id, signal, 'sessions'))!)).toEqual(['sessions'])
+  expect(read).not.toHaveBeenCalled()
+  place.mockClear()
+  expect(Object.keys((await backend.inspect(first, id, signal, 'details'))!)).toEqual(['details'])
+  expect(place).not.toHaveBeenCalled()
+})

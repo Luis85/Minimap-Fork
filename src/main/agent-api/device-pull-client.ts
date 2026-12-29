@@ -7,7 +7,7 @@ import { arrangementRefusals, remotePullList, remoteInspection, type RemotePullL
 import { rankedReply, rankingRefusals } from '../../shared/remote/ranking'
 import type { RemotePulls } from '../ports/remote-control'
 import type { DeviceConnection } from '../ports/device-gate'
-import type { DevicePulls, PullListWish } from '../ports/device-pulls'
+import type { DevicePulls, PullListWish, PullPart } from '../ports/device-pulls'
 
 type ProjectResult = { project: string; value: RemotePullList } | { name: string; problem: 'unavailable' }
 
@@ -37,17 +37,17 @@ export function pullClient(
     for (const part of lists) if ('problem' in part) result.projects.push(part)
     return result
   }
-  async function inspect(id: string) {
+  async function inspect(id: string, part: PullPart) {
     const project = backend.project(id)
-    if (project) return read(await gate?.call('pull-requests.inspect', { project, id }), remoteInspection)
+    if (project) return read(await gate?.call('pull-requests.inspect', { project, id, part }), remoteInspection)
   }
   return {
     available,
     list: () => listAll(),
     withFeatures: () => listAll({ features: true }),
     past: (from) => listAll({ past: from }),
-    read: async (id) => (await inspect(id))?.details,
-    sessions: async (id) => (await inspect(id))?.sessions,
+    read: async (id) => (await inspect(id, 'details'))?.details,
+    sessions: async (id) => (await inspect(id, 'sessions'))?.sessions,
     async arrange(order, authorized) {
       const project = backend.project(order.pull)
       const reply =

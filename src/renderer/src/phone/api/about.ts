@@ -9,7 +9,7 @@ import {
 } from '../../../../shared/remote/about'
 import type { LinkRef } from '../../../../shared/sessions/chat-links'
 import { read, type Send, type Unread } from './sessions'
-import { patient } from './starts'
+import { patient } from './outcome'
 
 /** `atOnce`: was der Rechner schon weiß, statt auf das Kontingent zu warten. */
 export async function readAbout(

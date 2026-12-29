@@ -58,7 +58,12 @@ export const deviceInputs = Object.freeze({
     past: v.exactOptional(pastFrom),
     features: v.exactOptional(v.literal(true))
   }),
-  'pull-requests.inspect': v.strictObject({ project, id: project }),
+  'pull-requests.inspect': v.strictObject({
+    project,
+    id: project,
+    /** Nur dieser Teil; ohne Angabe beides. */
+    part: v.exactOptional(v.picklist(['details', 'sessions']))
+  }),
   'remote.arrange-pull': v.strictObject({ project, ...remoteArrangement.entries }),
   'remote.rank-backlog': remoteRanking,
   'remote.report-view': remoteSight,

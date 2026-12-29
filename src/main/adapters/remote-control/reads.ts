@@ -6,7 +6,7 @@ import { MAX_FIND } from '../../../shared/remote/mentions'
 import { linkRef } from '../../../shared/sessions/chat-links'
 import type { RemoteChat } from '../../ports/remote-control'
 import { viewFor } from '../../../shared/remote/device-rights'
-import { reply, soon, type RequestScope } from './scope'
+import { leave, reply, soon, type RequestScope } from './scope'
 import { stream } from './stream'
 
 /** Ob es den Bereich Pull Requests gibt: nur, solange eine Erweiterung sie anbietet. */
@@ -43,16 +43,18 @@ function shownTo(scope: RequestScope, view: RemoteView): RemoteView {
   return viewFor(view, { control: devices.controls(token), start: devices.starts(token) })
 }
 
-async function readSession(id: string, scope: RequestScope) {
-  const view = await scope.chat.read(id)
-  reply(scope, view && shownTo(scope, view))
+function readSession(id: string, scope: RequestScope) {
+  return readLater(scope, async () => {
+    const view = await scope.chat.read(id)
+    return () => view && shownTo(scope, view)
+  })
 }
 
 /** Die offenen Projekte oder das Angebot von `project` für eine neue Session: nur mit dem Recht dazu. */
 async function readStarts(scope: RequestScope, project?: string) {
   const { chat, allowed, devices, token, finish } = scope
   const { starts } = chat
-  if (project === undefined) return reply(scope, await starts.projects())
+  if (project === undefined) return readSlowly(scope, starts.projects)
   if (!devices.starts(token)) return finish(403)
   const offer = await soon(scope, starts.offer(project))
   if (!allowed()) return finish(401)
@@ -67,23 +69,32 @@ function readProjects(scope: RequestScope) {
   reply(scope, scope.devices.starts(scope.token) ? known : known.filter(({ closed }) => !closed))
 }
 
-/** Was lange dauern kann: Mit 202 fragt das Handy noch einmal. */
-async function readSlowly(scope: RequestScope, work: Promise<unknown>) {
+/** Was lange dauern kann: Mit 202 fragt das Handy noch einmal und bekommt dann, was inzwischen gelesen ist. */
+async function readLater(scope: RequestScope, begin: () => Promise<() => unknown>) {
+  const { unfetched, asked } = scope
+  const work = unfetched.get(asked) ?? begin()
+  unfetched.delete(asked)
   const answer = await soon(scope, work)
-  if (!answer && scope.allowed()) return scope.finish(202)
-  reply(scope, answer?.value)
+  if (answer) return reply(scope, answer.value())
+  if (!scope.allowed()) return scope.finish(401)
+  leave(scope, work)
+  scope.finish(202)
 }
+
+const readSlowly = (scope: RequestScope, read: () => unknown) =>
+  readLater(scope, async () => {
+    const value = await read()
+    return () => value
+  })
 
 /** Was zu einem Draft-PR vorab zu wissen ist: nur mit dem Recht zu starten. */
 async function readAhead(scope: RequestScope, work: () => Promise<unknown>) {
   const { devices, token, finish } = scope
-  return devices.starts(token) ? readSlowly(scope, work()) : finish(403)
+  return devices.starts(token) ? readSlowly(scope, work) : finish(403)
 }
 
 /** Die Liste der Sessions; was eine gerade fragt, nennt das Tor nur dem, der antworten darf. */
-async function listSessions(scope: RequestScope) {
-  reply(scope, await scope.chat.list())
-}
+const listSessions = (scope: RequestScope) => readSlowly(scope, scope.chat.list)
 
 /** Die laufenden Sessions eines Pull Requests; ob dort eine beginnen kann, erfährt nur, wer starten darf. */
 async function readPullSessions(id: string, scope: RequestScope) {
@@ -100,9 +111,10 @@ async function readPullSessions(id: string, scope: RequestScope) {
 /** Liest, was eine Erweiterung anbietet; ohne sie, auch wenn sie während des Lesens ausging, gibt es die Adresse nicht. */
 async function readOffered(scope: RequestScope, offer: { available(): boolean }, work: () => Promise<unknown>) {
   if (!offer.available()) return scope.finish(404)
-  const answer = await soon(scope, work())
-  if (!answer && scope.allowed()) return scope.finish(202)
-  reply(scope, offer.available() ? answer?.value : undefined)
+  return readLater(scope, async () => {
+    const value = await work()
+    return () => (offer.available() ? value : undefined)
+  })
 }
 
 /** `rest`: ab welcher Stelle. */
@@ -124,14 +136,14 @@ async function readAgent(rest: string, scope: RequestScope) {
 async function readEarlier(rest: string, scope: RequestScope) {
   const [, id, before] = rest.match(/^([0-9a-f-]{36})\/(\d{1,9})$/) ?? []
   if (!id || !before) return scope.finish(400)
-  reply(scope, await scope.chat.earlier(id, Number(before)))
+  return readSlowly(scope, () => scope.chat.earlier(id, Number(before)))
 }
 
 /** `rest`: Session, Auftrag und Nummer, wie `imagePath` sie schreibt. */
 async function readImage(rest: string, scope: RequestScope) {
   const [, id, turn, index] = rest.match(/^([0-9a-f-]{36})\/([\w-]{1,100})\/(\d)$/) ?? []
   if (!id || !turn || !index) return scope.finish(400)
-  return readSlowly(scope, scope.chat.image(id, turn, Number(index)))
+  return readSlowly(scope, () => scope.chat.image(id, turn, Number(index)))
 }
 
 /**
@@ -154,7 +166,7 @@ async function readFound(rest: string, scope: RequestScope) {
 async function readTicket(rest: string, scope: RequestScope) {
   const [, page, ticket] = rest.match(/^([\w-]{1,100})\/([a-z0-9][a-z0-9-]*\/\d{1,5})$/) ?? []
   if (!page || !ticket) return scope.finish(400)
-  return readSlowly(scope, scope.chat.pages.ticket(page, ticket))
+  return readSlowly(scope, () => scope.chat.pages.ticket(page, ticket))
 }
 
 /** `rest`: Session, Art und Kennung, wie `linkedPath` sie schreibt. */
@@ -162,7 +174,7 @@ async function readLinked(rest: string, scope: RequestScope) {
   const [, session, kind, id] = rest.match(/^([0-9a-f-]{36})\/([a-z-]{1,20})\/([^/]{1,600})$/) ?? []
   const link = v.safeParse(v.object(linkRef), { kind, id: decoded(id ?? '') })
   if (!session || !link.success) return scope.finish(400)
-  return readSlowly(scope, scope.chat.abouts.linked(session, link.output))
+  return readSlowly(scope, () => scope.chat.abouts.linked(session, link.output))
 }
 /** Leer, wenn die Adresse falsch geschrieben ist. */
 function decoded(part: string): string {
@@ -187,15 +199,15 @@ const items: readonly (readonly [item: string, way: ItemWay])[] = [
   [remoteItems.events, (topic, scope, response) => changes(response, topic, scope)],
   [remoteItems.chat, readSession],
   [remoteItems.history, readEarlier],
-  [remoteItems.aboutAtOnce, async (id, scope) => reply(scope, await scope.chat.abouts.readAtOnce(id))],
-  [remoteItems.about, (id, scope) => readSlowly(scope, scope.chat.abouts.read(id))],
+  [remoteItems.aboutAtOnce, (id, scope) => readSlowly(scope, () => scope.chat.abouts.readAtOnce(id))],
+  [remoteItems.about, (id, scope) => readSlowly(scope, () => scope.chat.abouts.read(id))],
   [remoteItems.offer, (project, scope) => readStarts(scope, project)],
   [remoteItems.place, (id, scope) => readAhead(scope, () => scope.chat.ideas.place(id))],
   [remoteItems.work, (id, scope) => readAhead(scope, () => scope.chat.works.look(id))],
   [remoteItems.pullSessions, readPullSessions],
   [remoteItems.inboxChat, (id, scope) => readOffered(scope, scope.chat.inbox, () => scope.chat.inbox.read(id))],
   [remoteItems.agent, readAgent],
-  [remoteItems.page, (id, scope) => readSlowly(scope, readPage(id, scope))],
+  [remoteItems.page, (id, scope) => readSlowly(scope, () => readPage(id, scope))],
   [remoteItems.pageTicket, readTicket],
   [remoteItems.linked, readLinked],
   [remoteItems.find, readFound],
@@ -225,7 +237,7 @@ export async function read(url: string, response: ServerResponse, scope: Request
   if (url === remotePaths.pullFeatures) return readOffered(scope, pulls, pulls.withFeatures)
   if (url === remotePaths.waiting) return readOffered(scope, pulls, pulls.waiting)
   if (url === remotePaths.inbox) return readOffered(scope, inbox, inbox.list)
-  if (url === remotePaths.pages) return readSlowly(scope, scope.chat.pages.list())
+  if (url === remotePaths.pages) return readSlowly(scope, scope.chat.pages.list)
   if (url === remotePaths.agents) return readOffered(scope, agents, agents.list)
   return readItem(url, response, scope)
 }

@@ -17,7 +17,7 @@ import {
 import type { RemoteFile } from '../../../../shared/remote/images'
 import { refOf, type RemoteMention, type RemoteMentionRef } from '../../../../shared/remote/mentions'
 import type { Answer } from './client'
-import { settled } from './outcome'
+import { patient, settled } from './outcome'
 
 export type Send = (path: string, body?: unknown, left?: AbortSignal) => Promise<Answer>
 export type Unread = { reason: 'offline' | 'gone' | 'failed' }
@@ -50,16 +50,16 @@ export function read<T>(schema: v.GenericSchema<unknown, T>, answer: Answer): T 
 }
 
 export async function listSessions(send: Send): Promise<RemoteRow[] | Unread> {
-  return read(remoteRows, await send(remotePaths.sessions))
+  return read(remoteRows, await patient(() => send(remotePaths.sessions)))
 }
 
 export async function readSession(send: Send, id: string): Promise<RemoteView | Unread> {
-  return read(remoteView, await send(remoteItems.chat + id))
+  return read(remoteView, await patient(() => send(remoteItems.chat + id)))
 }
 
 /** Was im Verlauf vor dem Eintrag `before` steht. */
 export async function readEarlier(send: Send, id: string, before: number): Promise<RemoteHistory | Unread> {
-  return read(remoteHistory, await send(historyPath(id, before)))
+  return read(remoteHistory, await patient(() => send(historyPath(id, before))))
 }
 
 function refusalIn(text: string) {

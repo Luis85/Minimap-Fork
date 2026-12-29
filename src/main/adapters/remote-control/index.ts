@@ -9,7 +9,7 @@ import { post } from './orders'
 import { outcomes, type Outcomes } from './outcomes'
 import type { RemoteLog } from './pairing-log'
 import { read } from './reads'
-import type { Devices, Finish, RequestScope } from './scope'
+import type { Devices, Finish, RequestScope, Unfetched } from './scope'
 import { servedWay } from './served-ways'
 import { limitPerSender } from './sender-limit'
 import { addresses, identity, privateAddress } from './identity'
@@ -45,7 +45,7 @@ const policyFor = (origin: string) =>
  * So lange wartet eine Antwort auf Angebot oder Start; danach sagt 202, dass es noch läuft, und das Handy fragt mit
  * derselben Kennung nach. Kürzer als die Leerlaufgrenze der Verbindung (`server.setTimeout`) und das Zeitlimit der Seite.
  */
-const PATIENCE_MS = 6000
+const PATIENCE_MS = 4000
 
 function finishResponse(response: ServerResponse, headers: Record<string, string>): Finish {
   return (status, data = '', kind = 'text/plain') => {
@@ -71,6 +71,7 @@ interface Serving {
 /** Dazu, was für die ganze Freigabe gleich bleibt. */
 interface Served extends Serving {
   outcomes: Outcomes
+  unfetched: Unfetched
   cards: DraftCards
   version: string
 }
@@ -127,7 +128,7 @@ async function respond(
   )
   if (!trusted(request, host) || !chat.current()) return finish(403)
   if (method === 'HEAD' && url === remotePaths.health) return finish(204)
-  const { patienceMs = PATIENCE_MS, outcomes: kept, cards, version, served = false } = serving
+  const { patienceMs = PATIENCE_MS, outcomes: kept, unfetched, cards, version, served = false } = serving
   if (method === 'GET' && drawn && !served) return readDraft(url, { cards, chat, devices, finish })
   if (method === 'GET' && assets(url, devices, finish, serving) !== false) return
   const token = tokenOf(headers)
@@ -138,6 +139,8 @@ async function respond(
     devices,
     finish,
     patienceMs,
+    asked: token + ' ' + url,
+    unfetched,
     outcomes: kept,
     cards,
     version,
@@ -244,7 +247,13 @@ export function listen(
   port = PORT,
   platform?: PlatformId
 ): ReturnType<RemoteControl> {
-  const serves = { ...serving, outcomes: outcomes(), cards: draftCards(), version: pageVersion(serving.page) }
+  const serves = {
+    ...serving,
+    outcomes: outcomes(),
+    unfetched: new Map(),
+    cards: draftCards(),
+    version: pageVersion(serving.page)
+  }
   const server = createServer(
     { key, cert, minVersion: 'TLSv1.2', requestTimeout: REQUEST_MS, headersTimeout: 5000, handshakeTimeout: 5000 },
     (req, res) => {

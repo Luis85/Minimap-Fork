@@ -14,6 +14,9 @@ type PairingProblem = 'denied' | 'offline'
 /** Ein kürzeres Funkloch bleibt unerwähnt; beim Lesen fragt die Seite ohnehin gleich noch einmal. */
 const GAP_MS = 3_000
 
+/** So lange gilt ein Lebenszeichen des Stroms: zwei seiner Takte und etwas Luft. */
+const ALIVE_MS = 12_000
+
 /** `version`: die Fassung dieser Seite, wie der Rechner sie auslieferte. */
 export function createConnection(scope: string, version = '') {
   const token = ref('')
@@ -35,6 +38,8 @@ export function createConnection(scope: string, version = '') {
   const streams = ref(0)
   /** So viele Aufträge sind unterwegs; ein Neuladen nähme ihnen die Antwort. */
   const writes = ref(0)
+  /** Wann der Strom zuletzt ein Lebenszeichen gab (ms seit 1970). */
+  let aliveAt = -Infinity
 
   let missing: ReturnType<typeof setTimeout> | undefined
   /** `awaited`: Jemand wartet auf diese Antwort; dann zählt schon die erste, die ausbleibt. */
@@ -49,12 +54,21 @@ export function createConnection(scope: string, version = '') {
     else missing ??= setTimeout(() => (online.value = false), GAP_MS)
   }
 
+  /**
+   * Beschäftigt ist nicht weg (remote-control/373): Kam eine Antwort nur zu spät und der Strom lebt, zählt sie wie „dauert
+   * noch“, und wer liest, fragt weiter. Bei einem Auftrag bleibt offen, ob er ankam.
+   */
+  function slowly(answer: Answer, order: boolean): Answer {
+    const isLate = 'reason' in answer && answer.late && !order && Date.now() - aliveAt < ALIVE_MS
+    return isLate ? { status: 202, text: '' } : answer
+  }
+
   async function send(path: string, body?: unknown, left?: AbortSignal): Promise<Answer> {
     const used = token.value
     // Abgemeldet, während ein Auftrag noch nachfragt.
     if (!used) return { reason: 'offline' }
     if (body !== undefined) writes.value++
-    const answer = await request(used, path, body, left)
+    const answer = slowly(await request(used, path, body, left), body !== undefined)
     if (body !== undefined) writes.value--
     // Eine abgebrochene Anfrage sagt nichts über die Verbindung.
     if (used !== token.value || left?.aborted) return answer
@@ -71,13 +85,14 @@ export function createConnection(scope: string, version = '') {
 
   async function followTopic(topic: string, signal: AbortSignal, changed: () => void): Promise<void> {
     let opened = false
+    const alive = () => (aliveAt = Date.now())
     const open = (info: typeof device.value): void => {
       opened = true
       streams.value++
       device.value = info
       storeDevice(scope, info)
     }
-    await follow(token.value, topic, signal, { open, changed })
+    await follow(token.value, topic, signal, { open, alive, changed })
     if (opened) streams.value--
   }
 

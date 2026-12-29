@@ -13,6 +13,13 @@ const AGAIN_MS = 2_000
 
 const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, AGAIN_MS))
 
+/** 202: Der Rechner arbeitet noch daran. Dieselbe Anfrage wartet weiter und beginnt nichts Neues. */
+export async function patient(ask: () => Promise<Answer>): Promise<Answer> {
+  let answer = await ask()
+  while ('status' in answer && answer.status === 202) answer = await ask()
+  return answer
+}
+
 const progressJson = v.pipe(v.string(), v.parseJson(), startProgress)
 
 interface Followed {

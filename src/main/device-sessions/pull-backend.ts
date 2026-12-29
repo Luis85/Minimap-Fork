@@ -1,6 +1,6 @@
 /** Eine Geräteoperation darf nur in ihrem geprüften Projekt lesen. Die Kennungen gelten für diese Freigabe. */
 import type { RemoteArranged, RemoteArrangement, RemotePullList } from '../../shared/remote/pulls'
-import type { DevicePulls, PullListWish } from '../ports/device-pulls'
+import type { DevicePulls, PullListWish, PullPart } from '../ports/device-pulls'
 import type { RemoteRanked, RemoteRanking } from '../../shared/remote/ranking'
 import type { BacklogFeatures } from '../ports/backlog-features'
 import type { projectIds } from './phone-ids'
@@ -29,12 +29,15 @@ export function createPullBackend(
     return (await projects.checked(project)) ? value : nothing()
   }
 
-  async function inspect(project: string, id: string, signal: AbortSignal) {
+  async function inspect(project: string, id: string, signal: AbortSignal, part?: PullPart) {
     const root = await projects.checked(project)
     if (signal.aborted || !root || !pulls.available()) return
     const target = pulls.targetOf(id, root.path)
     if (!target) return
-    const [details, sessions] = await Promise.all([pulls.readAt(id, target, signal), pullSessions.listAt(id, target)])
+    const [details, sessions] = await Promise.all([
+      part === 'sessions' ? undefined : pulls.readAt(id, target, signal),
+      part === 'details' ? undefined : pullSessions.listAt(id, target)
+    ])
     if (signal.aborted || (!details && !sessions)) return
     if (!(await projects.checked(project)) || !pulls.available() || !pulls.targetOf(id, root.path)) return
     return { ...(details && { details }), ...(sessions && { sessions }) }

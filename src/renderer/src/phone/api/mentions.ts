@@ -8,7 +8,7 @@ import {
   type RemoteMentionRef
 } from '../../../../shared/remote/mentions'
 import { read, type Send, type Unread } from './sessions'
-import { patient } from './starts'
+import { patient } from './outcome'
 
 export async function findMentions(
   send: Send,

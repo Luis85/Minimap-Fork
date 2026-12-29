@@ -30,7 +30,7 @@ const cases: readonly [string, 'session' | 'project' | undefined, object][] = [
   ['sessions.send', 'session', message],
   ['sessions.steer', 'session', message],
   ['pull-requests.list', 'project', { project }],
-  ['pull-requests.inspect', 'project', { project, id }],
+  ['pull-requests.inspect', 'project', { project, id, part: 'sessions' }],
   ['remote.arrange-pull', 'project', { project, pull: id, spot: { how: 'top' }, seen: [id] }],
   ['remote.rank-backlog', 'project', { project, kind: 'epic', id: 'bau', spot: { how: 'top' }, revision: 'r1' }],
   ['remote.report-view', undefined, { shown: true, session, step: 3 }],

@@ -4,7 +4,8 @@
  */
 import { remoteHeaders, remoteItems } from '../../../../shared/remote'
 
-export type Answer = { status: number; text: string } | { reason: 'offline' }
+/** `late`: Die Antwort kam nicht rechtzeitig; ob der Rechner noch da ist, sagt das nicht. */
+export type Answer = { status: number; text: string } | { reason: 'offline'; late?: true }
 
 /** Länger als eine Anfrage: Ein Auftrag prüft am Rechner erst Terminal und Berechtigungen. */
 const READ_MS = 8_000
@@ -26,7 +27,7 @@ export async function request(token: string, path: string, body?: unknown, left?
     })
     return { status: response.status, text: await response.text() }
   } catch {
-    return { reason: 'offline' }
+    return { reason: 'offline', ...(late.aborted && { late: true }) }
   }
 }
 
@@ -55,13 +56,14 @@ interface DeviceInfo {
 
 /**
  * Hört auf Änderungen, bis der Strom endet. Er meldet nur, dass sich etwas geändert hat; die Daten holt `request`.
+ * `alive`: Der Rechner gab ein Lebenszeichen, alle fünf Sekunden auch ohne Änderung.
  * `topic` leer: die Liste, sonst die ID einer Session.
  */
 export async function follow(
   token: string,
   topic: string,
   signal: AbortSignal,
-  on: { open(device: DeviceInfo): void; changed(): void }
+  on: { open(device: DeviceInfo): void; alive(): void; changed(): void }
 ): Promise<void> {
   try {
     const response = await fetch(remoteItems.events + topic, {
@@ -83,6 +85,7 @@ export async function follow(
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
     let rest = ''
     for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      on.alive()
       const events = (rest + chunk.value).split('\n\n')
       rest = events.pop() ?? ''
       if (events.some((event) => event.startsWith('data:'))) on.changed()

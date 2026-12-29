@@ -2,7 +2,7 @@
 import { imagePath } from '../../../../shared/remote'
 import { remoteImage, type RemoteImage } from '../../../../shared/remote/images'
 import { read, type Send, type Unread } from './sessions'
-import { patient } from './starts'
+import { patient } from './outcome'
 
 /** Das `index`-te Bild (ab 0) an der Nachricht, mit der der Auftrag `turn` begann. */
 export async function readImage(

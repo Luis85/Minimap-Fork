@@ -17,7 +17,7 @@ import {
   type WorkReason
 } from '../../../../shared/remote/work'
 import { read, type Send, type Unread } from './sessions'
-import { patient } from './starts'
+import { patient } from './outcome'
 
 /** `unconfirmed`: Ob er entstand, ist offen; derselbe Aufruf klärt es. */
 export type PublishProblem = PublishReason | 'unconfirmed'

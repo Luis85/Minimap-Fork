@@ -6,12 +6,20 @@ import type { Outcomes } from './outcomes'
 
 export type Devices = ReturnType<typeof pairing>
 export type Finish = (status: number, data?: string | Buffer, kind?: string) => void
+/**
+ * Was nach einem 202 weiterläuft: Dieselbe Frage desselben Geräts holt es ab, statt von vorn zu lesen (remote-control/373).
+ * Das Ergebnis ist eine Funktion: Was das Gerät davon sehen darf, zählt erst beim Abholen.
+ */
+export type Unfetched = Map<string, Promise<() => unknown>>
 export interface RequestScope {
   token: string
   chat: RemoteChat
   devices: Devices
   finish: Finish
   patienceMs: number
+  /** Zugang und Adresse dieser Anfrage, für `unfetched`. */
+  asked: string
+  unfetched: Unfetched
   outcomes: Outcomes
   cards: DraftCards
   /** Die Fassung der Seite, die der Server ausliefert. */
@@ -32,6 +40,20 @@ export async function soon<T>({ patienceMs }: RequestScope, work: Promise<T>): P
   } finally {
     clearTimeout(timer)
   }
+}
+
+/** So lange wartet Fertiges darauf, dass das Handy noch einmal fragt; länger wäre es alt. */
+const UNFETCHED_MS = 3_000
+
+/** Lässt `work` für die nächste gleiche Frage liegen. Was niemand abholt, verfällt; ein Fehler gilt nur dem, der ihn abholt. */
+export function leave({ unfetched, asked }: RequestScope, work: Promise<() => unknown>): void {
+  unfetched.set(asked, work)
+  const forget = () => {
+    setTimeout(() => {
+      if (unfetched.get(asked) === work) unfetched.delete(asked)
+    }, UNFETCHED_MS).unref()
+  }
+  void work.then(forget, forget)
 }
 
 /** Unterbrechen darf, wer Sessions starten oder laufende bedienen darf. */
