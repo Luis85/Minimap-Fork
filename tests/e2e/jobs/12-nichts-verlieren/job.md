@@ -205,3 +205,38 @@ Datei: `whiteboard-ueber-neustart.e2e.mjs` (app-whiteboards/06)
 5. Neu starten, Gehe zu › Feature Backlog, einschalten → Strich, Pfeil und Notiz.
 6. Gehe zu › Pull Requests → keine Zeichnung.
 7. „Whiteboard öffnen“, die Seite suchen und wählen → wieder auf ihr, mit Strich, Pfeil und Notiz.
+
+## 11. Feedback geben
+
+Datei: `feedback-geben.e2e.mjs` (release/08)
+
+- **Auslöser:** Auf der Startseite im Hilfemenü oder in der Befehlssuche „Feedback geben …“ wählen.
+- **Ergebnis:** Die Rückmeldung bleibt beim Beenden und nach einem Absturz erhalten. Nach der Vorschau kann sie einmal veröffentlicht und bei verlorener Antwort wiedergefunden werden. Ohne Anmeldung lässt sich ihr Text kopieren.
+- **Grenzen:** Electron-Menü und Tastatur, Profilspeicher über einen Neustart, Zwischenablage, Aufrufe und Standardeingabe des nachgebildeten `gh`.
+
+### Journey: Nach einem Absturz steht derselbe Entwurf zur Vorschau und wird genau einmal veröffentlicht
+
+1. Auf der Startseite Hilfe › Feedback geben öffnen → leerer Editor.
+2. Titel, lange Beschreibung und Schritte eingeben, Zusatzangaben abwählen → Eingabe im Profil gespeichert.
+3. Nach einem Absturz die Rückmeldung über die Befehlssuche öffnen → Eingaben und Schalter stehen wieder da.
+4. Vorschau öffnen → öffentliches Ziel, Konto und genauer Text, noch kein POST.
+5. Öffentliches Issue erstellen und die Rückmeldung wieder öffnen → derselbe Link und genau ein POST mit dem Text über stdin.
+
+### Journey (Abzweig): Ohne Anmeldung bleibt die Rückmeldung erhalten und ihr Text lässt sich kopieren
+
+1. Auf der Startseite eine Rückmeldung schreiben → im Profil gespeichert.
+2. Vorschau anfordern → Hinweis zur fehlenden Anmeldung, kein POST.
+3. Text kopieren und Entwurf wieder öffnen → die Zwischenablage enthält den vollständigen Text, der Entwurf bleibt unverändert.
+4. Löschen und bestätigen → beim erneuten Öffnen ist der Editor wieder leer.
+
+### Journey (Abzweig): Nach einer verlorenen Antwort findet der Abgleich das vorhandene Issue ohne erneutes Senden
+
+1. Rückmeldung schreiben und Vorschau öffnen → Veröffentlichung ist möglich.
+2. Einmal veröffentlichen → die Bestätigung fehlt, genau ein POST.
+3. Neu starten und Rückmeldung wieder öffnen → Stand unklar, noch keine Suche und kein weiterer POST.
+4. Auf GitHub suchen → der Link zum vorhandenen Issue erscheint, weiterhin genau ein POST.
+
+### Journey (Abzweig): Beim freiwilligen Beenden bleibt die letzte Eingabe im noch offenen Editor erhalten
+
+1. Auf der Startseite eine unvollständige Rückmeldung schreiben → Editor bleibt offen, Vorschau gesperrt.
+2. Minimap beenden, neu starten und Rückmeldung öffnen → der zuletzt eingegebene Titel steht im Editor, ohne Veröffentlichung.
