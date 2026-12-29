@@ -108,16 +108,62 @@ it('sperrt die erneute Veröffentlichung nach Verbindungsabbruch und zurückgewe
   ])
 })
 
-it.each([
-  { ...author, id: 9 },
-  { ...author, login: 'Neu' }
-])('stoppt Schreiben und Suche bei geändertem Konto (Fall %#)', async (other) => {
-  const changed = { stdout: JSON.stringify(other) }
+it('stoppt Schreiben und Suche bei geänderter Konto-ID', async () => {
+  const changed = { stdout: JSON.stringify({ ...author, id: 9 }) }
   const gh = client(current, changed, changed)
   expect(await gh.account()).toEqual({ value: author })
   expect(await gh.create(post)).toEqual({ reason: 'account-changed' })
   expect(await gh.find(post)).toEqual({ reason: 'account-changed' })
   expect(calls()).toEqual(Array(3).fill({ args: getUser, input: null, isolated: true }))
+})
+
+it('erlaubt nach einer Umbenennung nur die Suche bei unveränderter Konto-ID', async () => {
+  const renamed = { ...author, login: 'Neu' }
+  const changed = { stdout: JSON.stringify(renamed) }
+  const published = { ...saved, user: renamed, title: post.title, body: post.body }
+  const gh = client(current, changed, changed, { stdout: JSON.stringify([published]) })
+  expect(await gh.account()).toEqual({ value: author })
+  expect(await gh.create(post)).toEqual({ reason: 'account-changed' })
+  expect(await gh.find(post)).toEqual({ value: { number: saved.number, url } })
+  expect(calls()).toEqual([
+    ...Array(3).fill({ args: getUser, input: null, isolated: true }),
+    {
+      args: [
+        ...getUser.slice(0, -1),
+        'repos/MichaelKayos/Minimap/issues?state=all&sort=created&direction=asc&per_page=20&page=1'
+      ],
+      input: null,
+      isolated: true
+    }
+  ])
+})
+
+function invalidUtf8(value: unknown) {
+  const bytes = Buffer.from(JSON.stringify(value))
+  bytes[bytes.indexOf('!')] = 0xff
+  return { stdoutBase64: bytes.toString('base64') }
+}
+
+it('wertet ein ungültiges UTF-8-Byte im Issue-Text als fehlgeschlagene Suche', async () => {
+  const expected = { ...post, body: 'Eine Rückmeldung!' }
+  const published = { ...saved, user: author, title: expected.title, body: expected.body }
+  const gh = client(current, invalidUtf8([published]))
+  expect(await gh.find(expected)).toEqual({ reason: 'unavailable' })
+  expect(calls()).toHaveLength(2)
+})
+
+it('lässt den Versand bei ungültigem UTF-8 trotz Issue-Link offen', async () => {
+  const gh = client(current, invalidUtf8({ ...saved, body: '!' }))
+  expect(await gh.create(post)).toEqual({ reason: 'unclear' })
+  expect(calls()).toHaveLength(2)
+})
+
+it('erkennt einen gültig kodierten U+FFFD im Issue-Text', async () => {
+  const replacementPost = { ...post, body: post.body + '�' }
+  const published = { ...saved, user: author, title: post.title, body: replacementPost.body }
+  const gh = client(current, { stdout: JSON.stringify([published]) })
+  expect(await gh.find(replacementPost)).toEqual({ value: { number: saved.number, url } })
+  expect(calls()).toHaveLength(2)
 })
 
 it('ohne Testprogramm oder nach Abbruch startet nichts', async () => {

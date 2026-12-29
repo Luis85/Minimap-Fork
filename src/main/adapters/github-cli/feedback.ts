@@ -22,17 +22,19 @@ export function createFeedbackGitHub(program?: GhProgram): FeedbackGitHub {
     const parsed = v.safeParse(user, reply.value)
     return parsed.success ? { value: parsed.output } : { reason: 'unavailable' }
   }
-  async function check(author: FeedbackAccount, signal?: AbortSignal) {
+  async function check(author: FeedbackAccount, operation: 'read' | 'write', signal?: AbortSignal) {
     const fresh = await account(signal)
     if ('reason' in fresh) return fresh
-    if (!sameAccount(author, fresh.value)) return { reason: 'account-changed' } as const
+    // Die ID bleibt bei einer Umbenennung stabil. Der Versand setzt auch den angezeigten Login voraus.
+    if (fresh.value.id !== author.id || (operation === 'write' && fresh.value.login !== author.login))
+      return { reason: 'account-changed' } as const
     return
   }
 
   return {
     account,
     async create(post, signal) {
-      const refused = await check(post.author, signal)
+      const refused = await check(post.author, 'write', signal)
       if (refused) return refused
       const reply = await requests.send(post, signal)
       if ('reason' in reply) return reply
@@ -45,7 +47,7 @@ export function createFeedbackGitHub(program?: GhProgram): FeedbackGitHub {
       return { value: link.output }
     },
     async find(post, signal) {
-      const refused = await check(post.author, signal)
+      const refused = await check(post.author, 'read', signal)
       if (refused) return refused
       return findIssue(post, (path) => requests.read(path, signal))
     }

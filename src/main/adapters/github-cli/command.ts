@@ -6,6 +6,7 @@ import { join, sep } from 'node:path'
 import { promisify } from 'node:util'
 import * as v from 'valibot'
 import type { PrWatchReason } from '../../../shared/pull-request-watch'
+import { isRecord } from '../../../shared/util/as-object'
 import type { GitHubAsk } from './pr-watch'
 /** Ein Aufruf von `gh`; ohne Antwort `undefined`, und `failed` erfährt den Grund, wenn das Programm einen nennt. */
 export type GitHubCall = (
@@ -58,12 +59,18 @@ const installed: GhProgram = () => {
   return file ? { file, before: [] } : undefined
 }
 
-/** Wirft wie `execFile`. Fehlt das gewählte Programm, gibt es keinen zweiten Suchweg. */
+const strictUtf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
+
+/**
+ * Wirft wie `execFile`. Fehlt das gewählte Programm, gibt es keinen zweiten Suchweg.
+ * Im strengen UTF-8-Modus führen ungültige Bytes zu einem Fehler.
+ */
 export async function runGh(
   args: string[],
   signal?: AbortSignal,
   program: GhProgram = installed,
-  input?: string
+  input?: string,
+  decoding: 'utf8' | 'strict-utf8' = 'utf8'
 ): Promise<string | undefined> {
   const selected = program()
   if (!selected) return
@@ -74,7 +81,7 @@ export async function runGh(
     ...(signal && { signal }),
     timeout: 25000,
     maxBuffer: 2 * 1024 * 1024,
-    encoding: 'utf8'
+    encoding: decoding === 'strict-utf8' ? 'buffer' : 'utf8'
   })
   // Schließt gh die Pipe vorzeitig, kann auch nach dem Start noch EPIPE eintreffen.
   let incomplete = false
@@ -84,8 +91,15 @@ export async function runGh(
         incomplete = true
       })
       .end(input)
-  const { stdout } = await running
-  return incomplete ? '' : stdout
+  try {
+    const { stdout } = await running
+    if (incomplete) return ''
+    return typeof stdout === 'string' ? stdout : strictUtf8.decode(stdout)
+  } catch (error) {
+    if (decoding === 'strict-utf8' && isRecord(error) && Buffer.isBuffer(error.stderr))
+      error.stderr = strictUtf8.decode(error.stderr)
+    throw error
+  }
 }
 
 /** Authentifizierung und stille Aufträge liefern nur einen Exit-Code, Laufprotokolle reinen Text. */
