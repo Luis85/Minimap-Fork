@@ -6,9 +6,9 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-**`main` ist in #372:** `35b84924aa` = `c2d9553dcd` + `main` `49db8b49ac`, kein anderer Code, gepusht 29.12.2026, 12:30 Uhr. Bei grüner CI ist das der Rückfallpunkt.
+**`main` ist in #372:** `35b84924aa` = `c2d9553dcd` + `main` `49db8b49ac`, kein anderer Code, gepusht 29.12.2026, 12:22 Uhr. Bei grüner CI ist das der Rückfallpunkt.
 
-## Der Nutzer will Interaktionen am Handy, der Grundstock kommt in #372 (29.12.2026, 12:30 Uhr)
+## Der Nutzer will Interaktionen am Handy, der Grundstock kommt in #372 (29.12.2026, 12:22 Uhr)
 
 Der Nutzer hier in der Session: „interaktionen müssen auch am handy über remote-control funktionieren, keine überraschungen für den user wenn er das gerät wechselt“. Auf meine Fragen hat er entschieden:
 
