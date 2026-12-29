@@ -84,6 +84,7 @@ export function composeSurface(
     {
       ...{ quit, historyGuard, stop: actions.stop, sessions, terminals, nativeSessions, contributions },
       ...{ sandboxes: sandboxes.atQuit, dialog, registry, log },
+      onAllowed: base.feedback.expirePreviews,
       systemEnding: updates.sessionEnd,
       steps: () => {
         const steps = lifecycle.quitSteps()
@@ -115,17 +116,15 @@ export function composeSurface(
   )
   late.bind({ quitting })
   // Was den Kern aus `minimap serve` hält, für jeden Weg dieselbe Prüfung (E263).
+  const pages = () => quit.pages(registry)
   const held = coreHeld({
     ...{ sessions, terminals, nativeSessions, contributions, log, hasOpenWindow: windows.hasOpenWindow },
     workflowJobs: window.workflowJobs,
     claude: { chosen: () => base.programs.chosen('claude') !== undefined, missing: platform.claudeMissing },
     claudeOn: core.preferences.active,
     environmentOpen: () => opener.openEnvironments().length > 0,
-    unsaved: () =>
-      core.leave.hasUnsaved(
-        registry.environmentPages().map(({ page }) => page),
-        scopeOf
-      )
+    inputRevisions: core.leave.inputRevisions,
+    unsaved: () => core.leave.hasUnsaved(pages(), scopeOf)
   })
   const surroundings = serve && windowSurroundings(shell, () => own(tray.start()))
 
@@ -168,7 +167,7 @@ export function composeSurface(
           if (platform.id === 'darwin') {
             logout = own(
               logoutWork(held, core.sessionRegister, () =>
-                JSON.stringify([opener.openEnvironments(), registry.environmentPages().map(({ page }) => page.id)])
+                JSON.stringify([opener.openEnvironments(), pages().map((page) => page.id), core.leave.inputRevisions()])
               )
             )
             const logoutStatus = logout

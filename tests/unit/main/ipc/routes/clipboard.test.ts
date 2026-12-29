@@ -1,5 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { clipboard } from '@src/shared/contract/clipboard'
+import { errorLine } from '@src/main/diagnostics/logger'
+import type { Logger } from '@src/main/ports/logger'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { fakeSystemHost } from '../../../fake-system-host'
 import { routeClipboard } from '@src/main/ipc/routes/clipboard'
@@ -11,14 +13,13 @@ const host = fakeSystemHost()
 const writeText = host.clipboard.writeText
 
 /** Das Protokoll, das der Zusammenbau sonst reicht. */
-const log = { error: vi.fn(), info: vi.fn() }
+const log = { error: vi.fn<Logger['error']>(), info: vi.fn() }
 
-/** Die Anfrage „schreiben“, wie sie aus einem Fenster kommt. */
-function writeRoute(): (text: string, sender: Page) => Promise<{ ok: boolean }> {
-  const route = routeHarness<Page>((router) =>
+/** Meldet die Zwischenablage am echten Router an. */
+function routes() {
+  return routeHarness<Page>((router) =>
     routeClipboard(router, host.clipboard, { focusedPage: () => (focused.contents ?? null) as Page | null }, log)
   )
-  return (text, sender) => route.call(clipboard.writeText, text, sender)
 }
 
 beforeEach(() => {
@@ -30,18 +31,42 @@ it('schreibt nur aus dem Fenster mit Fokus in die Zwischenablage und meldet das 
   const active = fakePage(1)
   const other = fakePage(2)
   focused.contents = active
-  const write = writeRoute()
-  expect(await write('aus dem Hintergrund', other)).toEqual({ ok: false })
+  const route = routes()
+  expect(await route.call(clipboard.writeText, 'aus dem Hintergrund', other)).toEqual({ ok: false })
   expect(writeText).not.toHaveBeenCalled()
-  expect(await write('aus dem Fenster vorn', active)).toEqual({ ok: true })
+  expect(await route.call(clipboard.writeText, 'aus dem Fenster vorn', active)).toEqual({ ok: true })
   expect(writeText).toHaveBeenCalledExactlyOnceWith('aus dem Fenster vorn')
 })
 
-it('meldet ok: false, wenn das System das Schreiben ablehnt', async () => {
-  focused.contents = fakePage(1)
-  writeText.mockRejectedValueOnce(new Error('gesperrt'))
-  expect(await writeRoute()('x', fakePage(1))).toEqual({ ok: false })
-  expect(log.error).toHaveBeenCalledWith('In die Zwischenablage schreiben', expect.any(Error))
+it.each(['Wurf', 'Ablehnung'])('gibt bei %s der Zwischenablage weder Titel, Text noch Token aus', async (kind) => {
+  const sender = fakePage(1)
+  focused.contents = sender
+  const title = 'PrivaterTitel734'
+  const body = 'PrivaterText829'
+  const token = 'PrivaterKopierToken502'
+  const text = `${title}\n${body} ${token}`
+  writeText.mockImplementationOnce((content) => {
+    const failure = new Error(`Kopieren fehlgeschlagen: ${content}`)
+    failure.stack = `Error: ${failure.message}\n    at writeText (${title}/${body}/${token}:42:7)`
+    if (kind === 'Wurf') throw failure
+    return Promise.reject(failure)
+  })
+
+  const route = routes()
+  await expect(route.call(clipboard.writeText, text, sender)).resolves.toStrictEqual({ ok: false })
+  expect(route.log).not.toHaveBeenCalled()
+  expect(route.messageFailed).not.toHaveBeenCalled()
+  expect(sender.send).not.toHaveBeenCalled()
+  expect(log.info).not.toHaveBeenCalled()
+  expect(writeText).toHaveBeenCalledExactlyOnceWith(text)
+  expect(log.error).toHaveBeenCalledExactlyOnceWith('In die Zwischenablage schreiben', expect.any(Error))
+  const [operation, error] = log.error.mock.calls[0]!
+  expect(error).toMatchObject({ name: 'Error', message: '' })
+  const line = errorLine(operation, error, new Date(0))
+  expect(JSON.parse(line)).toMatchObject({ operation: 'In die Zwischenablage schreiben', level: 'error', message: '' })
+  expect(line).not.toContain(title)
+  expect(line).not.toContain(body)
+  expect(line).not.toContain(token)
 })
 
 it('kopiert nur PNG-Daten aus dem aktiven Fenster und meldet Schreibfehler', async () => {

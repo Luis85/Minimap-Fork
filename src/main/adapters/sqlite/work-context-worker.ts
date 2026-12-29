@@ -138,7 +138,9 @@ const handlers: Handlers = {
   history: (db, request) => guarded(db, request, 'history', () => historyOf(db, request.projectId, request.id)),
   update,
   drafts: (db, request) =>
-    'reason' in read(db, request.projectId, request.id) ? refuse('not-found') : draftsOf(db, request.id),
+    'reason' in read(db, request.projectId, request.id)
+      ? refuse('not-found')
+      : draftsOf(db, request.projectId, request.id),
   'save-draft': open(saveDraft),
   'discard-draft': discardDraft,
   access: accessOf,

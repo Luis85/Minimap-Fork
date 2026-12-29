@@ -5,6 +5,7 @@ import { text } from 'node:stream/consumers'
 import * as v from 'valibot'
 
 const [home, ...args] = process.argv.slice(2)
+const apiPrefix = ['api', '--hostname', 'github.com', '-X']
 const repository = 'MichaelKayos/Minimap'
 const issuesPath = `repos/${repository}/issues`
 const pagesPath = `${issuesPath}?state=all&sort=created&direction=desc&per_page=`
@@ -20,27 +21,41 @@ const issue = v.object({
 })
 const jsonIssue = v.pipe(v.string(), v.parseJson(), issue)
 const modes = v.picklist(['online', 'signed-out', 'lost', 'offline', 'limited'])
+const refusals = new Map([
+  ['signed-out', { message: 'gh auth login', code: 4 }],
+  ['offline', { message: 'network is unreachable', code: 1 }],
+  ['limited', { message: 'HTTP 429: API rate limit exceeded', code: 1 }]
+])
 
-async function request() {
-  const [api, hostnameFlag, hostname, methodFlag, method, path, ...options] = args
-  if (api !== 'api' || hostnameFlag !== '--hostname' || hostname !== 'github.com' || methodFlag !== '-X') return
-  if (
-    method === 'POST' &&
-    path === issuesPath &&
-    options.length === 2 &&
-    options[0] === '--input' &&
-    options[1] === '-'
-  ) {
-    const parsed = v.safeParse(jsonPost, await text(process.stdin))
-    return parsed.success ? { kind: 'create', input: parsed.output } : undefined
-  }
-  if (method !== 'GET' || (options.length && (options.length !== 1 || options[0] !== '--include'))) return
-  if (path === 'user') return { kind: 'account', input: null }
+function matchesArguments(actual, expected) {
+  return actual.length === expected.length && expected.every((argument, index) => argument === actual[index])
+}
+
+async function createRequest() {
+  const parsed = v.safeParse(jsonPost, await text(process.stdin))
+  return parsed.success ? { kind: 'create', input: parsed.output } : undefined
+}
+
+function listRequest(path) {
   if (!path?.startsWith(pagesPath)) return
   const match = /^(20|10|5|2|1)&page=([1-9]\d*)$/.exec(path.slice(pagesPath.length))
   if (!match) return
   const page = Number(match[2])
   if (Number.isSafeInteger(page)) return { kind: 'list', page, size: Number(match[1]), input: null }
+}
+
+function getRequest(path, options) {
+  if (options.length && !matchesArguments(options, ['--include'])) return
+  if (path === 'user') return { kind: 'account', input: null }
+  return listRequest(path)
+}
+
+async function request() {
+  if (!matchesArguments(args.slice(0, apiPrefix.length), apiPrefix)) return
+  const command = args.slice(apiPrefix.length)
+  const [method, path, ...options] = command
+  if (method === 'GET') return getRequest(path, options)
+  if (matchesArguments(command, ['POST', issuesPath, '--input', '-'])) return createRequest()
 }
 
 function reject(message, code = 1) {
@@ -53,36 +68,45 @@ function answer(value) {
   process.stdout.write(JSON.stringify(value))
 }
 
-async function run() {
-  const call = home && (await request())
-  if (!call) return reject('Unerwarteter Aufruf des Feedback-Ersatzes')
-  appendFileSync(join(home, 'calls.jsonl'), `${JSON.stringify({ args, input: call.input })}\n`)
-  const mode = v.parse(modes, readFileSync(join(home, 'mode'), 'utf8'))
-  if (mode === 'signed-out') return reject('gh auth login', 4)
-  if (mode === 'offline') return reject('network is unreachable')
-  if (mode === 'limited') return reject('HTTP 429: API rate limit exceeded')
-  if (call.kind === 'account') return answer(account)
+function readIssues(issueFile) {
+  if (!existsSync(issueFile)) return []
+  return readFileSync(issueFile, 'utf8')
+    .trimEnd()
+    .split('\n')
+    .map((line) => v.parse(jsonIssue, line))
+}
 
-  const issueFile = join(home, 'issues.jsonl')
-  const issues = existsSync(issueFile)
-    ? readFileSync(issueFile, 'utf8')
-        .trimEnd()
-        .split('\n')
-        .map((line) => v.parse(jsonIssue, line))
-    : []
-  if (call.kind === 'list') return answer(issues.reverse().slice((call.page - 1) * call.size, call.page * call.size))
-
-  const number = 42 + issues.length
+function createIssue(issueFile, count, input) {
+  const number = 42 + count
   const created = {
-    ...call.input,
+    ...input,
     number,
     html_url: `https://github.com/${repository}/issues/${number}`,
     created_at: '2026-12-29T05:10:16Z',
     user: account
   }
   appendFileSync(issueFile, `${JSON.stringify(created)}\n`)
+  return created
+}
+
+function answerRequest(call, mode) {
+  if (call.kind === 'account') return answer(account)
+  const issueFile = join(home, 'issues.jsonl')
+  const issues = readIssues(issueFile)
+  if (call.kind === 'list') return answer(issues.reverse().slice((call.page - 1) * call.size, call.page * call.size))
+  const created = createIssue(issueFile, issues.length, call.input)
   if (mode === 'lost') return reject('connection reset by peer')
   return answer(created)
+}
+
+async function run() {
+  const call = home && (await request())
+  if (!call) return reject('Unerwarteter Aufruf des Feedback-Ersatzes')
+  appendFileSync(join(home, 'calls.jsonl'), `${JSON.stringify({ args, input: call.input })}\n`)
+  const mode = v.parse(modes, readFileSync(join(home, 'mode'), 'utf8'))
+  const refusal = refusals.get(mode)
+  if (refusal) return reject(refusal.message, refusal.code)
+  return answerRequest(call, mode)
 }
 
 await run()

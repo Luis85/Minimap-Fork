@@ -3,7 +3,16 @@ import type { FeedbackDraft } from '../../shared/feedback'
 import type { AtomicStore } from './atomic-store'
 
 export type FeedbackRestart =
-  | { value: { reason: 'corrupt' | 'unsupported-version'; restart: () => 'saved' | 'changed' | 'unavailable' } }
+  | { value: { kind: 'move'; path: string } }
+  | {
+      value: {
+        kind: 'backup'
+        path: string
+        source: string
+        reason: 'corrupt' | 'unsupported-version'
+        restart: () => 'saved' | 'changed' | 'unavailable'
+      }
+    }
   | { reason: 'unavailable' | 'changed' }
 
 export type FeedbackDraftStore = AtomicStore<
@@ -12,6 +21,6 @@ export type FeedbackDraftStore = AtomicStore<
   },
   'unsupported-version'
 > & {
-  /** Nur für unbrauchbare Bestände. Erst `restart` sichert genau diesen Stand und ersetzt ihn einmalig. */
+  /** Der Nutzer verschiebt eine verknüpfte Entwurfsdatei selbst. Sonst sichert erst `restart` den Stand am genannten Ort. */
   prepareRestart?(): FeedbackRestart
 }

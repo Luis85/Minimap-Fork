@@ -67,6 +67,7 @@ interface AgentApiWiring {
   services: AgentApiHandlerParts['services']
   /** Die Felder der Fenster für `board.show-ticket-copy` (workflow-board/83). */
   ticketCopies?: AgentApiHandlerParts['ticketCopies']
+  feedback?: AgentApiHandlerParts['feedback']
   /** Der Ordner des Boards einer Umgebung, für `view.show` und `view.capture` (agenten-zugriff/65). */
   boardRoot: NonNullable<AgentApiHandlerParts['boardRoot']>
   /** Das Journal der Erteilungen für `access.journal` (agenten-zugriff/45). */
@@ -203,6 +204,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       core: parts.core,
       services: parts.services,
       ticketCopies: parts.ticketCopies,
+      feedback: parts.feedback,
       boardRoot: parts.boardRoot,
       grants: parts.grants,
       deviceJournal: parts.deviceJournal,

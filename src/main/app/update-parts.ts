@@ -1,3 +1,4 @@
+import type { UpdateRestart } from '../../shared/updates/types'
 import { fromHtml } from '../../shared/markdown/from-html'
 import type { Updater } from '../ports/updater'
 import { updates as contract } from '../../shared/contract/updates'
@@ -29,14 +30,22 @@ export function restartUpdate(
   quitting: () => Pick<ReturnType<typeof quitFlow>, 'request' | 'isQuitting' | 'isAsking'>
 ) {
   let pending = false
-  return async () => {
-    if (pending) return
+  return async (): Promise<UpdateRestart> => {
     const quit = quitting()
-    if (updates.state().status !== 'ready' || quit.isQuitting() || quit.isAsking()) return
+    function blocked(): UpdateRestart | undefined {
+      if (quit.isQuitting()) return 'quitting'
+      if (quit.isAsking()) return 'asking'
+      if (updates.state().status !== 'ready') return 'unavailable'
+      return undefined
+    }
+    const before = blocked()
+    if (before) return before
+    if (pending) return 'pending'
     pending = true
     try {
       const active = await updates.windowsProcesses()
-      if (quit.isQuitting() || quit.isAsking() || updates.state().status !== 'ready') return
+      const after = blocked()
+      if (after) return after
       if (!active || active.length) {
         const t = messages().dialogs.updateRestart
         const answer = await dialog.message(null, {
@@ -47,9 +56,9 @@ export function restartUpdate(
           defaultId: 0,
           cancelId: 0
         })
-        if (answer !== 1) return
+        if (answer !== 1) return 'cancelled'
       }
-      if (!quit.isQuitting() && !quit.isAsking()) updates.requestRestart(quit.request)
+      return blocked() ?? updates.requestRestart(quit.request)
     } finally {
       pending = false
     }

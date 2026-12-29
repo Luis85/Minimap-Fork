@@ -9,6 +9,7 @@ import { storeOf } from '../../ports/app-data-stores'
 import type { WatchedLogger } from '../../ports/logger'
 import type { StoredRead, StoredWrite } from '../../ports/stored-content'
 import { platform } from '../platform'
+import { readFeedbackFile } from './feedback-file'
 import { prepareFeedbackRestart } from './feedback-recovery'
 import { parseJsonContent, readJsonFileChecked, removeLeftDrafts, writeJsonFile } from './json-file'
 import { watchStores } from './store-watch'
@@ -62,6 +63,19 @@ function stampAt(path: string): string | undefined {
 
 const UNREADABLE = { ok: false, reason: 'io' } as const
 
+/** Der geprüfte Inhalt und die Größe der Datei für die Messung. */
+function readContent(file: AppFile, path: string): { read: StoredRead; bytes: number } {
+  if (file !== APP_FILES.feedbackDrafts) {
+    const stored = readJsonFileChecked(path)
+    return { read: checkedContent(file, stored), bytes: stored.bytes }
+  }
+  const bytes = readFeedbackFile(path)
+  if (bytes === 'missing') return { read: { ok: true, value: undefined }, bytes: 0 }
+  if (bytes === 'unavailable') return { read: UNREADABLE, bytes: 0 }
+  if (bytes === 'move') return { read: { ok: false, reason: 'corrupt' }, bytes: 0 }
+  return { read: checkedContent(file, parseJsonContent(bytes)), bytes: bytes.length }
+}
+
 function openLock(path: string): DatabaseSync {
   mkdirSync(dirname(path), { recursive: true })
   const lock = new DatabaseSync(path + '.lock')
@@ -87,12 +101,15 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: WatchedLo
     removeLeftDrafts(folder)
   }
 
-  /** Führt `work` aus; ein Fehler des Dateisystems wird zum Grund `io` und kommt ins Protokoll. */
-  function attempt<T>(event: string, work: () => T): T | typeof UNREADABLE {
+  /**
+   * Führt `work` aus; ein Fehler des Dateisystems wird zum Grund `io` und kommt ins Protokoll. Für private Rückmeldungen
+   * nennt auch das Protokoll nur den Grund.
+   */
+  function attempt<T>(event: string, work: () => T, file?: AppFile): T | typeof UNREADABLE {
     try {
       return work()
     } catch (error) {
-      log?.error(event, error)
+      log?.error(event, file === APP_FILES.feedbackDrafts ? 'io' : error)
       return UNREADABLE
     }
   }
@@ -132,34 +149,43 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: WatchedLo
   }
 
   function save(file: AppFile, path: string, value: unknown): StoredWrite {
-    if (!isRecord(value)) throw new TypeError(`app-data: ${path} must be a JSON object`)
-    return attempt('app-data.write', () => {
-      tidy(dirname(path))
-      const bytes = writeJsonFile(
-        path,
-        { version: VERSION, ...value },
-        { ...retry, compact: storeOf(file).compact === true }
-      )
-      watch.size(file, 'write', bytes)
-      return { ok: true }
-    })
+    if (!isRecord(value))
+      throw new TypeError(`app-data: ${file === APP_FILES.feedbackDrafts ? file : path} must be a JSON object`)
+    return attempt(
+      'app-data.write',
+      () => {
+        tidy(dirname(path))
+        const compact = storeOf(file).compact === true
+        const bytes = writeJsonFile(path, { version: VERSION, ...value }, { ...retry, compact })
+        watch.size(file, 'write', bytes)
+        return { ok: true }
+      },
+      file
+    )
   }
 
-  const readNow: AppData['read'] = (file) =>
-    attempt('app-data.read', () => {
-      const stored = readJsonFileChecked(pathOf(file), { strictUtf8: file === APP_FILES.feedbackDrafts })
-      watch.size(file, 'read', stored.bytes)
-      return checkedContent(file, stored)
-    })
+  function measured(file: AppFile, path: string): StoredRead {
+    const { read, bytes } = readContent(file, path)
+    watch.size(file, 'read', bytes)
+    return read
+  }
+
+  const readNow: AppData['read'] = (file) => attempt('app-data.read', () => measured(file, pathOf(file)), file)
 
   /** Lesen, `change` anwenden, schreiben. Was `change` wirft, ist ein Fehler im Code und bleibt einer. */
   const updateNow: AppData['update'] = (file, change, options) => {
-    const path = pathOf(file)
+    const feedback = file === APP_FILES.feedbackDrafts
+    const path = feedback ? attempt('app-data.read', () => pathOf(file), file) : pathOf(file)
+    if (typeof path !== 'string') return path
     return transaction(file, path, () => {
-      const current =
-        options?.onCorrupt === 'preserve'
-          ? readNow(file)
-          : attempt('app-data.read', () => contentToChange(file, path, options?.onCorrupt === 'copy'))
+      const current = attempt(
+        'app-data.read',
+        () =>
+          feedback || options?.onCorrupt === 'preserve'
+            ? measured(file, path)
+            : contentToChange(file, path, options?.onCorrupt === 'copy'),
+        file
+      )
       if (!current.ok) return current
       const next = change(current.value)
       return next === undefined ? { ok: false, reason: 'unchanged' } : save(file, path, next)

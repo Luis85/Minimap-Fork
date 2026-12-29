@@ -126,6 +126,7 @@ export function routeRequests(built: Built): void {
     commitTurns: commitTurns(core.sessionRegister, core.claudeCalls, core.unattendedAccount, policy.turnStop),
     preview: built.preview,
     updates: built.updates,
+    feedback: base.feedback,
     cli: core.session.cli,
     data: core.session.data,
     directTerminalFor: core.session.directTerminalFor,

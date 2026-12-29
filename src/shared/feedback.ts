@@ -13,25 +13,24 @@ export const feedbackAccount = v.strictObject({
 export type FeedbackAccount = v.InferOutput<typeof feedbackAccount>
 
 /** Nur Links auf die angegebene Nummer im festen Ziel dürfen aus dem Profil ins Fenster gelangen. */
-export const feedbackIssue = v.pipe(
-  v.strictObject({ number: positive, url: v.string() }),
-  v.check(({ number, url }) => url === `https://github.com/${FEEDBACK_REPOSITORY}/issues/${number}`)
-)
+function isIssueLink({ number, url }: { number: number; url: string }) {
+  return url === `https://github.com/${FEEDBACK_REPOSITORY}/issues/${number}`
+}
+export const feedbackIssue = v.pipe(v.strictObject({ number: positive, url: v.string() }), v.check(isIssueLink))
 export type FeedbackIssue = v.InferOutput<typeof feedbackIssue>
 
 /** In der Vorschau und bei der späteren Suche steht derselbe Wortlaut wie beim Senden. */
-const feedbackPost = v.strictObject({ author: feedbackAccount, title: v.string(), body: v.string() })
+export const feedbackPost = v.strictObject({ author: feedbackAccount, title: v.string(), body: v.string() })
 export type FeedbackPost = v.InferOutput<typeof feedbackPost>
 
-/** Beim Sichern gilt die Grenze je Feld. Für ein Issue zählt der ganze Text samt Überschriften und Zusätzen. */
-const FEEDBACK_LIMITS = { title: 256, description: 65_536, steps: 65_536 } as const
+export const FEEDBACK_LIMITS = { title: 256, body: 65_536 } as const
 
 export function feedbackTooLong({ title, body }: Pick<FeedbackPost, 'title' | 'body'>): boolean {
-  return title.length > FEEDBACK_LIMITS.title || body.length > FEEDBACK_LIMITS.description
+  return title.length > FEEDBACK_LIMITS.title || body.length > FEEDBACK_LIMITS.body
 }
 
 export const feedbackId = v.pipe(v.string(), v.uuid())
-const feedbackRef = v.strictObject({ id: feedbackId, revision: positive })
+export const feedbackRef = v.strictObject({ id: feedbackId, revision: positive })
 export type FeedbackRef = v.InferOutput<typeof feedbackRef>
 
 /** Titel und Beschreibung dürfen beim Schreiben und lokalen Sichern noch leer sein. */
@@ -45,6 +44,24 @@ const feedbackFields = v.strictObject({
 })
 export type FeedbackFields = v.InferOutput<typeof feedbackFields>
 
+/** Eine Folgeeingabe bezieht sich auf die letzte erfolgreich gesicherte Eingabe dieses Dialogs. */
+export const feedbackRegistration = positive
+export const feedbackInputFields = v.strictObject({
+  ...feedbackFields.entries,
+  title: v.pipe(v.string(), v.maxLength(FEEDBACK_LIMITS.title)),
+  description: v.pipe(v.string(), v.maxLength(FEEDBACK_LIMITS.body)),
+  steps: v.pipe(v.string(), v.maxLength(FEEDBACK_LIMITS.body))
+})
+export const feedbackSaveInput = v.strictObject({
+  registration: feedbackRegistration,
+  sequence: positive,
+  edit: v.strictObject({
+    ref: v.optional(v.union([feedbackRef, v.strictObject({ after: positive })])),
+    fields: feedbackInputFields
+  })
+})
+export type FeedbackSave = v.InferOutput<typeof feedbackSaveInput>
+
 /** Nur ohne Bezug entsteht eine neue Rückmeldung. ID, Versandstand und Link vergibt die App. */
 export const feedbackEdit = v.strictObject({ ref: v.optional(feedbackRef), fields: feedbackFields })
 export type FeedbackEdit = v.InferOutput<typeof feedbackEdit>
@@ -55,10 +72,10 @@ export function validFeedbackTime(time: number): boolean {
   return Number.isSafeInteger(time) && time > 0 && time <= 8_640_000_000_000_000 && time % 1000 === 0
 }
 
-const attemptedAt = v.pipe(v.number(), v.check(validFeedbackTime))
+const feedbackTime = v.pipe(v.number(), v.check(validFeedbackTime))
 const status = v.variant('kind', [
   v.strictObject({ kind: v.literal('draft') }),
-  v.strictObject({ kind: v.literal('unclear'), post: feedbackPost, attemptedAt }),
+  v.strictObject({ kind: v.literal('unclear'), post: feedbackPost, attemptedAt: feedbackTime }),
   v.strictObject({
     kind: v.literal('published'),
     post: feedbackPost,
@@ -70,14 +87,32 @@ export const feedbackDraft = v.strictObject({ ...feedbackRef.entries, updatedAt,
 export type FeedbackDraft = v.InferOutput<typeof feedbackDraft>
 
 /** Nur eigene Issues ohne schon vorhandenen Beleg darf das Fenster zur Zuordnung anbieten. */
-export type FeedbackCandidate = FeedbackIssue & { own: boolean; exact: boolean; assigned: boolean; login?: string }
-export type FeedbackReview = {
-  token: string
-  candidates: FeedbackCandidate[]
-  canRelease: boolean
-  timeUnknown: boolean
-}
-export type FeedbackDecision = { token: string } & ({ kind: 'mine'; number: number } | { kind: 'none' })
+const candidate = v.pipe(
+  v.strictObject({
+    ...feedbackIssue.entries,
+    createdAt: feedbackTime,
+    own: v.boolean(),
+    exact: v.boolean(),
+    assigned: v.boolean(),
+    login: v.optional(feedbackAccount.entries.login)
+  }),
+  v.check((item) => isIssueLink(item) && (item.own ? !item.login : item.exact))
+)
+export type FeedbackCandidate = v.InferOutput<typeof candidate>
+export const feedbackReview = v.strictObject({
+  token: feedbackId,
+  candidates: v.array(candidate),
+  canRelease: v.boolean(),
+  timeUnknown: v.boolean()
+})
+export type FeedbackReview = v.InferOutput<typeof feedbackReview>
+export const feedbackDecision = v.variant('kind', [
+  v.strictObject({ token: feedbackId, kind: v.literal('mine'), number: positive }),
+  v.strictObject({ token: feedbackId, kind: v.literal('none') })
+])
+export type FeedbackDecision = v.InferOutput<typeof feedbackDecision>
+export const feedbackReceipt = v.strictObject({ issue: feedbackIssue, postedBy: v.optional(feedbackAccount) })
+export const feedbackRemoval = v.strictObject({ ref: feedbackRef, confirmedIssue: v.optional(positive) })
 
 type Status = FeedbackDraft['status']
 export type FeedbackTransition =
@@ -94,19 +129,24 @@ export function nextFeedbackStatus(current: Status, change: FeedbackTransition):
 }
 
 /** Die Liste überträgt weder die Beschreibungen noch die Konten aller früheren Rückmeldungen. */
-export type FeedbackSummary = Pick<FeedbackDraft, 'id' | 'revision' | 'updatedAt'> & {
-  title: string
-  state: Status['kind']
-}
+export const feedbackSummary = v.strictObject({
+  ...feedbackRef.entries,
+  updatedAt,
+  title: v.string(),
+  state: v.picklist(['draft', 'unclear', 'published'])
+})
+export type FeedbackSummary = v.InferOutput<typeof feedbackSummary>
 
-export type FeedbackDraftFailure =
-  | 'feedback-storage'
-  | 'feedback-corrupt'
-  | 'feedback-newer'
-  | 'feedback-changed'
-  | 'feedback-missing'
-  | 'feedback-locked'
-  | 'feedback-busy'
+export const FEEDBACK_DRAFT_FAILURES = [
+  'feedback-storage',
+  'feedback-corrupt',
+  'feedback-newer',
+  'feedback-changed',
+  'feedback-missing',
+  'feedback-locked',
+  'feedback-busy'
+] as const
+export type FeedbackDraftFailure = (typeof FEEDBACK_DRAFT_FAILURES)[number]
 
 export function refOf({ id, revision }: FeedbackRef): FeedbackRef {
   return { id, revision }

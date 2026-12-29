@@ -11,14 +11,8 @@ export function readJsonFile(file: string): unknown {
   return readJsonFileChecked(file).value
 }
 
-/**
- * Wie `readJsonFile`, meldet aber beschädigte Dateien und nennt die Größe. Mit `strictUtf8` zählen auch ungültige
- * UTF-8-Bytes als beschädigt.
- */
-export function readJsonFileChecked(
-  file: string,
-  { strictUtf8 = false } = {}
-): { value: unknown; corrupt: boolean; bytes: number } {
+/** Wie `readJsonFile`, meldet aber beschädigte Dateien und nennt die Größe. */
+export function readJsonFileChecked(file: string): { value: unknown; corrupt: boolean; bytes: number } {
   let stored: Buffer
   try {
     stored = readFileSync(file)
@@ -29,7 +23,7 @@ export function readJsonFileChecked(
     if (code === 'ENOENT' || code === 'ENOTDIR') return { value: undefined, corrupt: false, bytes: 0 }
     throw error
   }
-  return { ...parseJsonContent(strictUtf8 ? stored : stored.toString('utf8')), bytes: stored.length }
+  return { ...parseJsonContent(stored.toString('utf8')), bytes: stored.length }
 }
 
 /** Prüft bei Rohdaten auch UTF-8. So lässt sich exakt der gelesene Stand vor einer Sicherung beurteilen. */

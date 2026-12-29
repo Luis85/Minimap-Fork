@@ -38,7 +38,7 @@ const gate = createAgentApiGate({
       run: async () => ({ ok: true, value: { width: 2 }, text: 'zwei' })
     }
   },
-  access: { check: () => verdict }
+  access: { check: () => verdict, peek: () => verdict }
 })
 
 /** Ein Katalog mit einem Aufruf und einem Strom. */
@@ -48,7 +48,7 @@ const withStream = createAgentApiGate({
     'demo.echo': { scope: callerScope, run: async () => ({ ok: true, value: { said: '' } }) },
     'demo.follow': { scope: callerScope, open: async () => counterStream() }
   },
-  access: { check: () => verdict }
+  access: { check: () => verdict, peek: () => verdict }
 })
 
 async function connected(

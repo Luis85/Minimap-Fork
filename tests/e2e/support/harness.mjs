@@ -271,19 +271,23 @@ export const launchedAt = () => session.launchedAt
 
 /**
  * Beendet die App und startet sie mit demselben Profil neu (früher `reloadSession`), mit `args` als Schaltern;
- * `whileClosed` läuft, solange die App zu ist. `afterCrash`: Der Fall ließ den Hauptprozess abstürzen; `afterExit`: Die App
- * muss von selbst enden, sonst scheitert der Fall.
- * @param {{ afterCrash?: boolean, afterExit?: boolean, env?: Record<string, string>, args?: string[], whileClosed?: () => Promise<void> }} [options]
+ * `whileClosed` läuft, solange die App zu ist. Bei `afterCrash` ließ der Fall den Hauptprozess abstürzen.
+ * `'abrupt'` verlangt dafür einen Fehlercode oder ein Signal. Bei `afterExit` muss die App von selbst enden,
+ * bei `'clean'` mit Exitcode 0 und ohne Signal.
+ * @param {{ afterCrash?: boolean | 'abrupt', afterExit?: boolean | 'clean', env?: Record<string, string>, args?: string[], whileClosed?: () => Promise<void> }} [options]
  */
 export async function restartApp({ afterCrash = false, afterExit = false, env = {}, args = [], whileClosed } = {}) {
   if (afterCrash) await withTime(crashTime, endCrashedApp)
-  if (afterExit) {
-    // Nicht über `electronApp()`: Ist die App schon zu Ende, kennt Playwright ihren Prozess nicht mehr.
+  if (afterExit || afterCrash === 'abrupt') {
+    // Nach dem Beenden hat Playwright die Verbindung zur App unter Umständen schon abgebaut.
     const { child } = session
-    await waitUntil(() => !child || hasEnded(child), {
-      timeout: 20_000,
-      timeoutMsg: 'Die App endete nicht von selbst.'
-    })
+    if (!child) throw new Error('Der gestartete App-Prozess fehlt.')
+    await waitUntil(() => hasEnded(child), { timeout: 20_000, timeoutMsg: 'Die App endete nicht von selbst.' })
+    if (afterCrash === 'abrupt') expect(child.exitCode).not.toBe(0)
+    if (afterExit === 'clean') {
+      expect(child.exitCode).toBe(0)
+      expect(child.signalCode).toBeNull()
+    }
   }
   await shutdown().then(whileClosed)
   await withTime(startTime, (keepTime) => launch(keepTime, env, args))

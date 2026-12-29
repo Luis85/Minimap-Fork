@@ -120,7 +120,16 @@ describe('jeder Eintrag hat genau eine Angabe', () => {
       'workflows.skill-rename',
       'workflows.skill-remove',
       'workflows.grant',
-      'workflows.activate'
+      'workflows.activate',
+      'feedback.list',
+      'feedback.read',
+      'feedback.save',
+      'feedback.remove',
+      'feedback.prepare-restart',
+      'feedback.restart',
+      'feedback.preview',
+      'feedback.publish',
+      'feedback.reconcile'
     ])
     for (const id of rows) {
       expect(KERNEL_OPERATIONS.find((one) => one.id === id)).toMatchObject({ callers: 'human' })

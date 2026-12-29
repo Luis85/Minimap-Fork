@@ -35,19 +35,42 @@ const shape = {
 const read = defineOperation({ ...shape, id: 'kern.read', access: 'see' })
 const write = defineOperation({ ...shape, id: 'kern.write', access: 'control' })
 const human = defineOperation({ ...shape, id: 'kern.human', access: 'view', callers: 'human' })
+const directHuman = defineOperation({
+  ...shape,
+  id: 'kern.direct-human',
+  access: 'control',
+  effect: 'write',
+  callers: 'human',
+  directWindow: true
+})
+const directFollow = defineOperation({ ...follow, id: 'kern.direct-follow', callers: 'human', directWindow: true })
 const run = defineOperation({ ...shape, id: 'kern.run', access: 'view', callers: 'own-runs' })
 const unnamed = defineOperation({ ...shape, id: 'kern.unnamed', access: 'view' })
 const profile = defineOperation({ ...shape, id: 'kern.profile', access: 'view', wholeProfile: true })
 const strict = defineOperation({ ...shape, id: 'kern.strict', access: 'view', input: v.object({ size: v.number() }) })
-const KERNEL: readonly AgentOperation[] = [read, write, human, run, unnamed, profile, strict, follow]
-const CALLS = [...[read, write, human, run, profile, strict, follow].map(({ id }) => id), 'kern.gibtsnicht']
+const KERNEL: readonly AgentOperation[] = [
+  read,
+  write,
+  human,
+  run,
+  unnamed,
+  profile,
+  strict,
+  follow,
+  directHuman,
+  directFollow
+]
+const CALLS = [
+  ...[read, write, human, run, profile, strict, follow, directHuman, directFollow].map(({ id }) => id),
+  'kern.gibtsnicht'
+]
 
 /** Die Operation der Erweiterung: Sie ruft `ask` weiter und nennt dessen Antwort. */
 const outer = defineOperation({ ...shape, id: 'demo.outer', access: 'view', input: v.object({ ask: v.string() }) })
 
 type Request = Parameters<Extract<AnyOperationHandler, { run: unknown }>['run']>[0]
 
-function world() {
+function world(beforeReply?: () => void) {
   const access = createAccessRegister({
     now: () => 1_000,
     timer: () => ({ dispose: () => {} }),
@@ -60,6 +83,9 @@ function world() {
   /** Hält jeden Aufruf des Kerns auf, bis sein Signal abbricht. */
   let waits = false
   const source = counterStream()
+  const directScope = vi.fn(callerScope)
+  const directRun = vi.fn(async () => ({ ok: true as const, value: { said: directHuman.id } }))
+  const directOpen = vi.fn(async () => source)
   const handler = (operation: AgentOperation): AnyOperationHandler =>
     operation.kind === 'stream'
       ? { scope: callerScope, open: async () => source }
@@ -69,6 +95,7 @@ function world() {
             seen.push(caller)
             signals.push(signal)
             if (waits) await new Promise((resolve) => signal.addEventListener('abort', resolve, { once: true }))
+            beforeReply?.()
             return { ok: true, value: { said: operation.id } }
           }
         }
@@ -88,13 +115,17 @@ function world() {
   const added = contributed.add(offer)
   const gate = createAgentApiGate({
     operations: KERNEL,
-    handlers: Object.fromEntries(KERNEL.map((operation) => [operation.id, handler(operation)])) as never,
+    handlers: {
+      ...Object.fromEntries(KERNEL.map((operation) => [operation.id, handler(operation)])),
+      [directHuman.id]: { scope: directScope, run: directRun },
+      [directFollow.id]: { scope: directScope, open: directOpen }
+    } as never,
     access,
     contributed,
     isOpen: (environment) => environment === U
   })
   return {
-    ...{ access, added, contributed, gate, inOuter, seen, signals, source },
+    ...{ access, added, contributed, directOpen, directRun, directScope, gate, inOuter, seen, signals, source },
     hold: () => void (waits = true),
     switchFor(on: (environment: string) => boolean) {
       enabled = on
@@ -152,6 +183,18 @@ describe('Weiterruf eines Handlers', () => {
     access.grant(holderOf(ownAgent as never), U, 'see')
     access.revoke(holderOf(ownAgent as never), U)
     expect(await onward(ownAgent, read.id)).toEqual({ reason: 'no-access' })
+  })
+
+  it('meldet einen Entzug während des Weiterrufs nur als no-access und fragt nicht neu an', async () => {
+    // Der eigene Agent behält „view“ für demo.outer. So sehen wir die Antwort des inneren Aufrufs.
+    const holder = holderOf(ownAgent)
+    const { access, onward, seen, gate } = world(() => access.revoke(holder, U))
+    access.grant(holder, U, 'see')
+    const answer = await onward(ownAgent, read.id)
+    expect(seen).toEqual([ownAgent])
+    expect(answer).toEqual({ reason: 'no-access' })
+    expect(access.overview(U).requests).toEqual([])
+    expect(await gate.answer({ caller: ownAgent, operation: read.id, input: {} })).toEqual({ reason: 'access-revoked' })
   })
 
   it('nur der Mensch: erreicht ihn der Handler für das Fenster, für jeden anderen nicht', async () => {
@@ -228,6 +271,50 @@ describe('Weiterruf eines Handlers', () => {
     const gate = createAgentApiGate({ operations: [read], handlers, access, contributed })
     await gate.forWindow.answer({ operation: read.id, caller: owner, input: {} })
     expect(asked.mock.calls[0]?.[0]).not.toHaveProperty('call')
+  })
+})
+
+describe('Operationen nur direkt vom Fenster', () => {
+  it('lehnt den Weiterruf eines Aufrufs vor der Zielbestimmung ab', async () => {
+    const { directRun, directScope, onward } = granted('control')
+    for (const caller of [owner, codex, ownAgent]) {
+      expect.soft(await onward(caller, directHuman.id), caller.kind).toEqual({ reason: 'no-access' })
+    }
+    expect.soft(directScope).not.toHaveBeenCalled()
+    expect(directRun).not.toHaveBeenCalled()
+  })
+
+  it('lehnt den Weiterruf eines Stroms vor der Zielbestimmung ab', async () => {
+    const { directOpen, directScope, inOuter, onward } = granted('control')
+    inOuter.mockImplementation(async ({ subscribe }: Request) => {
+      const stream = await subscribe?.(directFollow.id, {})
+      const answer = stream && 'reason' in stream ? stream : { opened: stream !== undefined }
+      return { ok: true, value: { said: JSON.stringify(answer) } }
+    })
+    for (const caller of [owner, codex, ownAgent]) {
+      expect.soft(await onward(caller, directFollow.id), caller.kind).toEqual({ reason: 'no-access' })
+    }
+    expect.soft(directScope).not.toHaveBeenCalled()
+    expect(directOpen).not.toHaveBeenCalled()
+  })
+
+  it('erlaubt dem Fenster den direkten Aufruf und das direkte Abonnieren', async () => {
+    const { directOpen, directRun, gate, source } = world()
+    expect(await gate.forWindow.answer({ operation: directHuman.id, caller: owner, input: {} })).toEqual({
+      ok: true,
+      value: { said: directHuman.id }
+    })
+    const stream = await gate.forWindow.subscribe({ operation: directFollow.id, caller: owner, input: {} })
+    if ('reason' in stream) throw new Error(stream.reason)
+    const elements = stream[Symbol.asyncIterator]()
+    try {
+      expect((await elements.next()).value).toEqual({ seq: 0, snapshot: { count: 0 } })
+    } finally {
+      await elements.return?.()
+    }
+    expect(directRun).toHaveBeenCalledOnce()
+    expect(directOpen).toHaveBeenCalledOnce()
+    expect(source.subscribers()).toBe(0)
   })
 })
 

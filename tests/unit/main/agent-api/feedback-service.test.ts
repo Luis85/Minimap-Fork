@@ -285,48 +285,57 @@ it('belässt die Rückmeldung bei fehlendem Konto lokal und gibt keine fremde Fe
   expect(github.find).not.toHaveBeenCalled()
 })
 
-it.each(['Versand', 'Suchtreffer'])(
-  'sichert den bestätigten %s bei erneutem Abgleich lokal nach, auch nach Änderungen an der Antwort',
-  async (source) => {
-    const { service, github, store, consent, read, start } = setup()
-    const input = await consent()
-    const change = vi.spyOn(store, 'change')
-    const receipt = source === 'Versand' ? { issue, postedBy } : { issue }
-    if (source === 'Versand') {
-      github.create.mockImplementationOnce(async () => {
-        change.mockReturnValueOnce('unavailable')
-        return { value: { ...issue }, postedBy: { ...postedBy } }
-      })
-    } else {
-      github.create.mockResolvedValueOnce({ reason: 'unclear' })
-      github.find.mockResolvedValue(matches(issue))
-    }
-    const sent = await service.publish(first, input)
-    async function confirm() {
-      const current = valueOf(await service.reconcile(first, read()))
-      expect(current.review).toEqual(reviewOf())
-      change.mockReturnValueOnce('unavailable')
-      return service.reconcile(first, choose(current.draft, current.review!, issue.number))
-    }
-    const result = valueOf(source === 'Versand' ? sent : await confirm())
+async function leaveDeliveryReceiptUnsaved({ service, github, store, consent }: ReturnType<typeof setup>) {
+  const input = await consent()
+  const change = vi.spyOn(store, 'change')
+  github.create.mockImplementationOnce(async () => {
+    change.mockReturnValueOnce('unavailable')
+    return { value: { ...issue }, postedBy: { ...postedBy } }
+  })
+  const result = valueOf(await service.publish(first, input))
+  return { change, result }
+}
+
+async function leaveSearchReceiptUnsaved({ service, github, store, consent, read }: ReturnType<typeof setup>) {
+  const input = await consent()
+  const change = vi.spyOn(store, 'change')
+  github.create.mockResolvedValueOnce({ reason: 'unclear' })
+  github.find.mockResolvedValue(matches(issue))
+  await service.publish(first, input)
+  const current = valueOf(await service.reconcile(first, read()))
+  expect(current.review).toEqual(reviewOf())
+  change.mockReturnValueOnce('unavailable')
+  const result = valueOf(await service.reconcile(first, choose(current.draft, current.review!, issue.number)))
+  return { change, result }
+}
+
+it.each([
+  { source: 'Versand', leaveUnsaved: leaveDeliveryReceiptUnsaved, receipt: { issue, postedBy }, searches: 0 },
+  { source: 'Suchtreffer', leaveUnsaved: leaveSearchReceiptUnsaved, receipt: { issue }, searches: 2 }
+])(
+  'sichert den bestätigten $source bei erneutem Abgleich lokal nach, auch nach Änderungen an der Antwort',
+  async ({ leaveUnsaved, receipt, searches }) => {
+    const context = setup()
+    const { service, github, read, start } = context
+    const { change, result } = await leaveUnsaved(context)
     const attempt = read()
     expect(result).toEqual({ draft: attempt, unsaved: receipt })
     result.draft.revision++
-    if (result.unsaved) result.unsaved.issue.number = 999
+    result.unsaved!.issue.number = 999
     if (result.unsaved?.postedBy) result.unsaved.postedBy.login = 'falsch'
     service.forget(first)
 
     change.mockReturnValueOnce('unavailable')
     const retry = valueOf(await service.reconcile(first, attempt))
-    expect(github.find).toHaveBeenCalledTimes(source === 'Versand' ? 0 : 2)
+    expect(github.find).toHaveBeenCalledTimes(searches)
     expect(retry).toEqual({ draft: attempt, unsaved: receipt })
-    if (retry.unsaved) retry.unsaved.issue.url = 'falsch'
+    retry.unsaved!.issue.url = 'falsch'
     expect(await service.preview(second, attempt)).toEqual({ reason: 'feedback-locked' })
     const done = valueOf(await service.reconcile(first, attempt))
     expect(done).not.toHaveProperty('unsaved')
     expect(done.draft.status).toEqual({ kind: 'published', post, ...receipt })
     expect(start().drafts.read(attempt.id)).toEqual({ value: done.draft })
-    expect(github.find).toHaveBeenCalledTimes(source === 'Versand' ? 0 : 2)
+    expect(github.find).toHaveBeenCalledTimes(searches)
     expect(github.create).toHaveBeenCalledTimes(1)
   }
 )

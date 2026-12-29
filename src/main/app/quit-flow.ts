@@ -45,17 +45,19 @@ interface QuitApp {
 interface QuietParts {
   /** Die offenen Umgebungen, auch ohne Fenster: Eine Session darin läuft vielleicht. */
   openEnvironments(): readonly unknown[]
+  hasProtectedPage(): boolean
   terminals: { anyStopping(): boolean }
   contributions: { running(): number }
   nativeSessions: { outstanding(): boolean; runningCount(): number }
   sandboxes?: { mayAsk(): boolean }
 }
 
-/** Ohne Umgebung, Stoppen und Sandbox-Projekte gibt es nichts zu fragen; dann hält nichts das Beenden an (`quiet`). */
+/** Ohne Umgebung, geschützte Eingabe, Stoppen und Sandbox-Projekte gibt es nichts zu fragen; dann hält nichts das Beenden an (`quiet`). */
 export const nothingToAsk =
-  ({ openEnvironments, terminals, contributions, nativeSessions, sandboxes }: QuietParts) =>
+  ({ openEnvironments, hasProtectedPage, terminals, contributions, nativeSessions, sandboxes }: QuietParts) =>
   (): boolean =>
     openEnvironments().length === 0 &&
+    !hasProtectedPage() &&
     !terminals.anyStopping() &&
     !contributions.running() &&
     !nativeSessions.outstanding() &&
@@ -72,15 +74,17 @@ export const quitTimeouts = {
 interface QuitFlowOptions {
   /**
    * Schritt 1, die Rückfrage: `true`, wenn die App enden darf; `false` bricht ab. Ab `decided` hat der Nutzer
-   * geantwortet: Ein weiteres Beenden, solange noch etwas läuft (eine Sandbox zieht um), fragt nicht noch einmal.
+   * geantwortet. Erst nach „Abbrechen“ beim Verschieben zählt ein weiteres Beenden wieder als neuer Wunsch.
    */
-  ask(decided: () => void): Promise<boolean>
+  ask(decided: (value?: boolean) => void, isCurrent: () => boolean): Promise<boolean>
+  /** Jetzt dürfen die Fenster schließen. Der Beschluss kann bei Electron noch an der Frist scheitern. */
+  onAllowed?(): void
   /** Das Beenden ist abgebrochen, vom Nutzer oder von Electron: Was er dafür zustimmte, gilt nicht mehr. */
   cancelled?(): void
   /** Die Sitzung von Windows endet, oder `end` überholt eine offene Rückfrage; gleich danach laufen die Schritte. */
   sessionEnds?(): void
   systemEnding?(ending: boolean): void
-  /** Nichts zu fragen: keine Umgebung offen, kein Stoppen im Gang. Dann hält nichts das Beenden an. */
+  /** Nichts zu fragen: keine Umgebung oder geschützte Eingabe offen, kein Stoppen im Gang. Dann hält nichts das Beenden an. */
   quiet(): boolean
   /**
    * Nur im Kern ohne Fenster (agenten-zugriff/32): `true`, wenn er dieses Beenden übernimmt. Dann hält der Ablauf es an,
@@ -181,7 +185,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   /** Ein Beenden kam, während die Rückfrage offen war: Endet sie ohne Beenden, kommt sie noch einmal. */
   let again = false
   /** Die offene Rückfrage ist beantwortet, das Beenden aber noch nicht beschlossen. */
-  let decided = false
+  let currentQuestion: { decided: boolean } | undefined
   /** Läuft, solange der Beschluss auf `will-quit` wartet. */
   let deadline: ReturnType<typeof setTimeout> | undefined
   /** Dieses `before-quit` kommt von `request`. */
@@ -190,10 +194,10 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   let requesters: (() => void)[] = []
 
   /** Das Beenden ist abgebrochen: Wer es verlangte, erfährt es einmal. */
-  function cancel(): void {
-    options.systemEnding?.(false)
+  function cancel(count = requesters.length, repeating = false): void {
+    if (!repeating) options.systemEnding?.(false)
     options.cancelled?.()
-    for (const cancelled of requesters.splice(0)) cancelled()
+    for (const cancelled of requesters.splice(0, count)) cancelled()
   }
 
   /** Das einzige `app.quit()` im Hauptprozess (Lint-Test in `tests/lint/grenzen.test.ts`). */
@@ -208,34 +212,52 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
       phase = 'idle'
       cancel()
     }, options.allowedLimitMs)
+    // Ein Fehler beim Verwerfen der Zustimmungen darf die App weder aufhalten noch die Frist aufheben.
+    try {
+      options.onAllowed?.()
+    } catch (error) {
+      log.error('App beenden', error)
+    }
   }
 
   function question(): void {
-    void decide(() => ask(() => (decided = true)), cancel)
+    // Spätere Wünsche gehören bei einer Wiederholung zur nächsten Rückfrage.
+    const asked = requesters.length
+    void decide(ask, {
+      // Eine Zusage gilt nur für die Wünsche, die beim Öffnen der Frage vorlagen.
+      accepted: () => requesters.splice(asked).forEach((withdraw) => withdraw()),
+      declined: (repeating) => cancel(repeating ? asked : requesters.length, repeating)
+    })
   }
 
   /** Beendet, wenn `answer` zustimmt; sonst `declined`. Fertig, sobald eines davon feststeht. */
-  function decide(answer: () => Promise<boolean>, declined: () => void): Promise<void> {
+  function decide(
+    answer: QuitFlowOptions['ask'],
+    { accepted, declined }: { accepted?(): void; declined?(repeating: boolean): void } = {}
+  ): Promise<void> {
     phase = 'asking'
     again = false
-    decided = false
-    return answer()
+    const current = { decided: false }
+    currentQuestion = current
+    const isCurrent = () => phase === 'asking' && currentQuestion === current
+    return answer((value = true) => (current.decided = value), isCurrent)
       .catch((error: unknown) => {
         log.error('App beenden', error)
         return false
       })
       .then((allowed) => {
         // Inzwischen endete die Sitzung von Windows; die Schritte laufen schon.
-        if (phase !== 'asking') return
+        if (!isCurrent()) return
         if (allowed) {
+          accepted?.()
           allow()
           // Electron meldet `before-quit` noch einmal; diesmal geht es durch.
           quit()
           return
         }
         phase = 'idle'
-        if (again) question()
-        else declined()
+        declined?.(again)
+        if (again && phase === 'idle') question()
       })
   }
 
@@ -278,7 +300,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
     }
     // Electron wartet nicht. Der Ablauf beendet die App danach selbst noch einmal.
     event.preventDefault()
-    if (phase === 'asking') again ||= !decided
+    if (phase === 'asking') again ||= !currentQuestion?.decided
     else question()
   })
 
@@ -331,7 +353,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
       quit()
     },
     quitWhen: async (calm) => {
-      if (phase === 'idle') await decide(calm, () => {})
+      if (phase === 'idle') await decide(calm)
     },
     isAsking: () => phase === 'asking',
     isQuitting: () => phase !== 'idle' && phase !== 'asking'

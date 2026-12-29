@@ -279,5 +279,7 @@ it('prüft bei Release beide Update-Pakete und vermeidet zusätzliche macOS-Baut
     expect(e2e[name]?.if).toContain("inputs.systeme == 'alle'")
     expect(e2e[name]?.if).not.toContain("inputs.systeme == 'release'")
   }
-  expect(e2e['linux']?.if).toBe("github.event_name != 'pull_request'")
+  // Linux läuft bei jeder Wahl von `systeme`, die Tests prüft; ausnehmen darf die Bedingung `release` nicht.
+  expect(e2e['linux']?.if).toContain("github.event_name != 'pull_request'")
+  expect(e2e['linux']?.if).not.toMatch(/systeme == |systeme != 'release'/)
 })

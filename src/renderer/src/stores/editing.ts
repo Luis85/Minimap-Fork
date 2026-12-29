@@ -1,7 +1,7 @@
 import { toLf } from '../../../shared/text-shape'
 import type { DraftReference } from '../../../shared/markdown-draft'
 import { defineStore } from 'pinia'
-import { computed, shallowReactive, shallowRef, watch } from 'vue'
+import { computed, effectScope, onScopeDispose, shallowReactive, shallowRef, watch, type EffectScope } from 'vue'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
@@ -11,6 +11,9 @@ import { createLeavingFiles, type DirtyFile, type UnsavedChoice } from '../explo
 import { createParkedDrafts } from '../explorer/parked-drafts'
 import { inScope, type PaneId, type PaneScope } from '../../../shared/pane'
 import { useSettingsStore } from './settings'
+
+/** Darf das Fenster schließen oder neu laden? Eine neue Eingabe kann die Zustimmung widerrufen. */
+export type LeaveCheck = (revoke: () => void, acknowledge: () => void, reloads?: boolean) => Promise<boolean>
 
 interface AskChoice {
   id: string
@@ -72,8 +75,6 @@ export const useEditingStore = defineStore('editing', () => {
   const asking = shallowRef<Ask>()
   let queue: Promise<unknown> = Promise.resolve()
   let askCount = 0
-  /** Weitere Ansichten, die vor dem Schließen gefragt werden, etwa eine Canvas (`terminals.registerLeaveGuard`). */
-  type LeaveCheck = (revoke: () => void, acknowledge: () => void, reloads?: boolean) => Promise<boolean>
   const leaveChecks = new Map<LeaveCheck, () => boolean>()
   /** Was gegen ein stilles Ende der App spricht, ohne dass beim Schließen jemand danach fragt (remote-control/121). */
   const holds: (() => boolean)[] = []
@@ -265,8 +266,22 @@ export const useEditingStore = defineStore('editing', () => {
   const isNewFile = (path: string) => newFiles.has(path)
   const forgetNewFile = (path: string) => void newFiles.delete(path)
 
-  /** Hört auf den Hauptprozess, solange das Fenster offen ist. */
-  const follow = followOnce(() => [
+  /** Umgebung und Dialog teilen sich die Fragen des Fensters. Der letzte Besitzer meldet sie ab. */
+  let owners = 0
+  let questions: EffectScope | undefined
+  function follow(): void {
+    if (owners++ === 0) {
+      questions = effectScope(true)
+      questions.run(listen)
+    }
+    onScopeDispose(() => {
+      if (--owners > 0) return
+      questions?.stop()
+      questions = undefined
+    }, true)
+  }
+
+  const listen = followOnce(() => [
     api.app.onUnsavedQuestion((requestId) => api.app.answerUnsaved({ requestId, unsaved: windowUnsaved() })),
     api.app.onLeaveForReload((requestId) => void (announcedReload = requestId)),
     // Fenster schließen und App beenden: Der Hauptprozess wartet auf die Antwort.

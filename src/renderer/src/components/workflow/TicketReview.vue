@@ -10,6 +10,7 @@ import type { ExtraChange } from '../../../../shared/workflow/extra-changes'
 import ReviewCoverage from './ReviewCoverage.vue'
 import { useReviewOverview } from '../../composables/use-review-overview'
 import QuickUndo from './QuickUndo.vue'
+import MissedAccept from './MissedAccept.vue'
 import GuidedReview from './GuidedReview.vue'
 import RecheckPanel from './RecheckPanel.vue'
 import type { ReviewNote } from '../../../../shared/workflow/review-notes'
@@ -173,6 +174,7 @@ function focusCriterion(index: number | undefined) {
     </ReviewTabs>
     <QuickUndo />
     <p v-if="unavailable" class="notice" role="status">{{ t.workflow.reviewChat.missing }}</p>
+    <MissedAccept :path="ticket.path" :guide="guide" />
     <GuidedReview
       @inspect="inspectCriterion"
       v-if="guide.active"

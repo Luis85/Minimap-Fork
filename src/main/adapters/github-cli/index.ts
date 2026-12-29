@@ -1,8 +1,9 @@
 import { workflows } from './actions'
+import type { FeedbackGitHub } from '../../ports/feedback-github'
 import type { GitHubClient } from '../../ports/github-client'
 import { createClaimRemotes } from './claims'
-import { createFeedbackGitHub } from './feedback'
 import { askGh, systemGh, type GitHubCall } from './command'
+import { createFeedbackGitHub } from './feedback'
 import { handedPulls } from './handed-pulls'
 import { handOver } from './handover'
 import { ideaPulls } from './idea-pulls'
@@ -29,7 +30,19 @@ function until(gh: GitHubCall, signal: AbortSignal | undefined): GitHubCall {
   return signal ? async (args, _own, failed) => (signal.aborted ? undefined : gh(args, signal, failed)) : gh
 }
 
-/** Eine Instanz pro App. Die Anmeldung wird bei jedem Zugriff neu ermittelt. */
+const packageRequired = async () => ({ reason: 'feedback-package-required' as const })
+const closedFeedback: FeedbackGitHub = Object.freeze({
+  account: packageRequired,
+  create: packageRequired,
+  find: packageRequired
+})
+
+/** Nur für den Fensterstart aus dem Paket. Der Test- und der kopflose Einstieg bekommen diesen Zugang nie. */
+export function createGitHubWithFeedback(): GitHubClient {
+  return { ...createGitHubClient(), feedback: createFeedbackGitHub() }
+}
+
+/** Eine Instanz pro App. Die Anmeldung wird bei jedem Zugriff neu ermittelt. Feedback braucht einen eigenen Zugang. */
 export function createGitHubClient(
   gh: GitHubCall = systemGh,
   ask: GitHubAsk = gh === systemGh ? askGh : askVia(gh),
@@ -38,8 +51,7 @@ export function createGitHubClient(
   const files = pullFiles((signal) => until(gh, signal))
   return {
     kind: 'github',
-    // Ein Testzugang darf für den eigenen Eingabekanal nie auf das installierte gh zurückfallen.
-    feedback: createFeedbackGitHub(gh === systemGh ? undefined : () => undefined),
+    feedback: closedFeedback,
     repositoryOf,
     async account(signal) {
       const login = await loginOf(until(gh, signal))
