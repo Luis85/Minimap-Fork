@@ -35,11 +35,11 @@ defineExpose({ focus: () => title.value?.focus() })
           {{ t.feedback.issue }} #{{ feedback.issue.number }}
         </a>
       </p>
-      <p v-if="feedback.receipt" role="alert">{{ t.feedback.receipt }}</p>
+      <p v-if="feedback.receipt && !feedback.removed" role="alert">{{ t.feedback.receipt }}</p>
     </template>
     <template v-else>
       <p class="public-note">{{ t.feedback.unknown }}</p>
-      <p v-if="!feedback.unread">{{ t.feedback.unknownHelp }}</p>
+      <p v-if="!feedback.unread && !feedback.removed">{{ t.feedback.unknownHelp }}</p>
     </template>
 
     <dl>

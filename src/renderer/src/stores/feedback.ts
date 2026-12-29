@@ -42,6 +42,11 @@ export const useFeedbackStore = defineStore('feedback', () => {
   const issue = computed(
     () => receipt.value?.issue ?? (state.value?.kind === 'published' ? state.value.issue : undefined)
   )
+  // Nach dem Löschen in einem anderen Fenster bleibt der angezeigte Beleg noch kopierbar.
+  const removed = computed(() => {
+    const current = draft.value
+    return !!current && !dirty.value && !rows.value.some((entry) => entry.id === current.id)
+  })
   const text = computed(() => {
     if (preview.value) return preview.value.post
     if (state.value && state.value.kind !== 'draft') return state.value.post
@@ -167,7 +172,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     if (current?.id === id && current.status.kind === 'draft' && !unread.value) {
       verifying.value = false
       local.conflict('feedback-missing')
-    } else notice.value = 'feedback-missing'
+    } else notice.value = current?.id === id ? 'feedback-removed' : 'feedback-gone'
   }
 
   /** Bei gleicher Kennung kann der angezeigte Text inzwischen nur noch in diesem Fenster stehen. */
@@ -205,10 +210,10 @@ export const useFeedbackStore = defineStore('feedback', () => {
       rows.value = result.value
       clearNotice()
       const current = draft.value
-      if (current && (!dirty.value || verifying.value) && !unread.value) {
+      if (current && (!dirty.value || verifying.value)) {
         const latest = rows.value.find((row) => row.id === current.id)
         if (!latest) missing(current.id)
-        else if (verifying.value || latest.revision !== current.revision)
+        else if (!unread.value && (verifying.value || latest.revision !== current.revision))
           await rejected(current, here, 'feedback-changed')
       }
     }
@@ -244,7 +249,8 @@ export const useFeedbackStore = defineStore('feedback', () => {
   async function remove() {
     const row = draft.value
     const current = registration.value
-    if (!current || !row || blocked.value || dirty.value || saving.value || preview.value || unread.value) return false
+    if (!current || !row || blocked.value || dirty.value || saving.value) return false
+    if (removed.value || preview.value || unread.value) return false
     const here = session
     activity.value = 'removing'
     const answer = await confirmed(() => api.feedback.remove({ registration: current, ref: refOf(row) }))
@@ -289,7 +295,8 @@ export const useFeedbackStore = defineStore('feedback', () => {
       if (sent && (reason === 'unclear' || reason === 'unconfirmed' || reason.startsWith('feedback-'))) {
         unread.value = sent.post
         rows.value = rows.value.map((item) => (item.id === row.id ? { ...item, state: 'unclear' } : item))
-      } else if (latest.reason === 'feedback-missing') return missing(row.id)
+      }
+      if (latest.reason === 'feedback-missing') return missing(row.id)
       notice.value = latest.reason
       return
     }
@@ -310,7 +317,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
   async function submit(action: 'publish' | 'check', token?: string) {
     const row = draft.value
     const consent = preview.value
-    if (!row || blocked.value || dirty.value || saving.value) return
+    if (!row || removed.value || blocked.value || dirty.value || saving.value) return
     if (action === 'publish' ? !consent || token !== consent.token : row.status.kind !== 'unclear') return
     const here = session
     clearNotice()
@@ -363,6 +370,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     message,
     receipt,
     issue,
+    removed,
     dirty,
     saving,
     failure,

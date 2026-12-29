@@ -85,6 +85,8 @@ export const feedback = {
     'feedback-changed':
       'In einem anderen Fenster hat sich der Entwurf geändert. Sichere deine Eingabe als neuen Entwurf oder kopiere sie.',
     'feedback-missing': 'Der Entwurf ist nicht mehr vorhanden. Du kannst deinen Text als neuen Entwurf sichern.',
+    'feedback-removed': 'Dieser Eintrag wurde aus dem Profil gelöscht. Du kannst den Text noch kopieren.',
+    'feedback-gone': 'Dieser Eintrag wurde aus dem Profil gelöscht.',
     'feedback-locked':
       'Dieser Stand kann nicht mehr geändert werden. Öffne den Eintrag erneut, um den Versandstand zu sehen.',
     'feedback-busy': 'Ein anderes Fenster bearbeitet den Versand. Warte kurz und öffne den Eintrag erneut.',

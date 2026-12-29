@@ -238,7 +238,7 @@ onBeforeUnmount(() => {
       </div>
       <footer v-if="feedback.registration" class="actions">
         <button
-          v-if="feedback.draft && !feedback.preview && !feedback.unread && !feedback.verifying"
+          v-if="feedback.draft && !feedback.removed && !feedback.preview && !feedback.unread && !feedback.verifying"
           ref="deleteButton"
           type="button"
           class="button quiet"
@@ -264,7 +264,7 @@ onBeforeUnmount(() => {
           {{ words.edit }}
         </button>
         <button
-          v-else-if="(feedback.unread || feedback.verifying) && feedback.draft"
+          v-else-if="(feedback.unread || feedback.verifying) && feedback.draft && !feedback.removed"
           type="button"
           class="button"
           :disabled="feedback.blocked"
@@ -273,7 +273,7 @@ onBeforeUnmount(() => {
           {{ words.savedDraft }}
         </button>
         <button
-          v-else-if="feedback.state?.kind === 'unclear'"
+          v-else-if="feedback.state?.kind === 'unclear' && !feedback.removed"
           type="button"
           class="button primary"
           :disabled="feedback.blocked"

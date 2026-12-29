@@ -80,6 +80,8 @@ export const feedback = {
     'feedback-newer': 'A newer version saved the feedback. Update Minimap.',
     'feedback-changed': 'Another window changed this draft. Save your changes as a new draft or copy the text.',
     'feedback-missing': 'This draft no longer exists. You can save the text as a new draft.',
+    'feedback-removed': 'This entry was deleted from your profile. You can still copy the text.',
+    'feedback-gone': 'This entry was deleted from your profile.',
     'feedback-locked': 'This version can no longer be edited. Reopen the entry to see its publication status.',
     'feedback-busy': 'Another window is processing this submission. Wait a moment and reopen the entry.',
     'feedback-closed': 'The form is no longer connected. Copy any unsaved text before reopening it.',
