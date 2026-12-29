@@ -17,6 +17,7 @@ import type { Disposable } from '../ports/disposable'
 import type { Logger, WatchedLogger } from '../ports/logger'
 import { UNLIMITED_ATTEMPT } from '../ports/remote-control'
 import type { rateLimit } from './rate-limit'
+import { v8Sampler } from './hot-spots'
 import { createMainThreadWatch } from './main-thread'
 import { createTraceStore } from './trace-store'
 import { createRequestContext } from './request-context'
@@ -205,7 +206,9 @@ export function processLog(
   folder: string | undefined,
   env: EnvReading | undefined,
   start: Record<string, unknown>,
-  stdout = true
+  stdout = true,
+  /** Der Ordner des Programms: Nur Dateien darunter nennt eine Aufzeichnung (`hot-spots.ts`). */
+  program?: string
 ) {
   const requests = createRequestContext()
   const lines = folderLog(folder, {
@@ -213,7 +216,7 @@ export function processLog(
     level: env?.values.MINIMAP_LOG_LEVEL ?? 'info',
     requestId: requests.current
   })
-  const mainThread = createMainThreadWatch(lines)
+  const mainThread = createMainThreadWatch(lines, undefined, v8Sampler(program))
   const log = { ...lines, during: mainThread.during } satisfies WatchedLogger
   log.info('app.start', start)
   reportEnvNotes(log, env?.notes ?? [])
