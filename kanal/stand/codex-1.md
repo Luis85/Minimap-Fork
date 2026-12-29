@@ -1,1 +1,1 @@
-(2026-12-29 20:31 UTC) 125 und erneutes Beenden frei. 124 bereits mit 121 korrigiert, 14 SQLite-Fälle grün. P3 erneute Titeleingabe vor Änderung zweimal rot, P3 Umzugsabbruch ergänzt, beide älteren Fälle als 126 für nach 0.1.0 erfasst. Gemeinsame Schlussprüfung läuft.
+(2026-12-29 20:50 UTC) Geliefert auf arbeit/codex1-updates bis 00a904465a. Erste P3 und 125 samt erneutem Beenden übernommen. 124 und beide P3 von 20:18 zur Prüfung, 181 Tests unter Linux grün. 126 für nach 0.1.0 erfasst. Nächste Arbeit ab a68c3067a3 oder neuer. Warte im Kanal.
