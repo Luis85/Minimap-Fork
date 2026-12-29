@@ -1,5 +1,5 @@
 /** Gemeinsame Konten, Zeitpunkte und Antworten für die Suche nach einer Rückmeldung. */
-import { vi } from 'vitest'
+import { expect, vi } from 'vitest'
 
 export const before = '2026-12-29T08:01:59Z'
 export const during = '2026-12-29T08:02:00Z'
@@ -10,8 +10,16 @@ export const author = { id: 8, login: 'Ada' }
 export const post = { title: 'Rückmeldung', body: 'Erste\nzweite Zeile', author }
 export const url = (number: number) => `https://github.com/MichaelKayos/Minimap/issues/${number}`
 export const pullUrl = (number: number) => `https://github.com/MichaelKayos/Minimap/pull/${number}`
-export const link = (number: number) => ({ number, url: url(number) })
-export const candidate = (number: number, own = true) => ({ ...link(number), own })
+export const candidate = (number: number, exact = true) => ({ number, url: url(number), own: true, exact })
+export const foreignCandidate = (number: number, login = foreignAuthor.login) => ({
+  ...candidate(number),
+  own: false,
+  login
+})
+export const selection = (...candidates: ReturnType<typeof candidate>[]) => ({
+  candidates,
+  fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/)
+})
 export const issue = (number: number, created_at = after) => ({
   number,
   created_at,

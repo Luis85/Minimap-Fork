@@ -5,7 +5,8 @@ import {
   before,
   attemptedAt,
   post,
-  link,
+  candidate,
+  selection,
   issue,
   different,
   others,
@@ -30,7 +31,7 @@ it('findet hinter neun großen fremden Issues den Treffer trotz der Ausgabegrenz
     const value = rows.slice((page - 1) * size, page * size)
     return Buffer.byteLength(JSON.stringify(value)) > 2 * 1024 * 1024 ? tooLarge : { value }
   })
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ value: link(22) })
+  expect(await findIssue(post, read, attemptedAt)).toEqual(selection(candidate(22)))
   expect(read.mock.calls.map(([path]) => pageOf(path))).toEqual([
     [20, 1],
     [10, 1],
@@ -91,14 +92,14 @@ it('vergisst beim Verkleinern keinen bereits gelesenen Treffer', async () => {
 })
 
 it.each([
-  [{ value: [issue(2, before)] }, { value: null }],
+  [{ value: [issue(2, before)] }, selection()],
   [{ value: [issue(2, before), issue(1, before)] }, { reason: 'unavailable' }],
   [tooLarge, { reason: 'unavailable' }]
 ])('verkleinert bis auf einen Eintrag und bleibt bei Übergröße gesperrt (Fall %#)', async (last, expected) => {
   const read = vi.fn(async (path: string) => (pageOf(path)[0] === 1 ? last : tooLarge))
   expect(await findIssue(post, read, attemptedAt)).toEqual(expected)
   const sizes = [20, 10, 5, 2, 1]
-  if ('value' in expected) sizes.push(1)
+  if ('candidates' in expected) sizes.push(1)
   expect(read.mock.calls.map(([path]) => pageOf(path))).toEqual(sizes.map((size) => [size, 1]))
 })
 
@@ -110,7 +111,7 @@ it('prüft beim Verkleinern bis zum ersten älteren Issue, auch wenn dahinter we
     .mockResolvedValueOnce(tooLarge)
     .mockResolvedValueOnce({ value: relevant })
     .mockResolvedValueOnce({ value: relevant })
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ value: null })
+  expect(await findIssue(post, read, attemptedAt)).toEqual(selection())
   expect(read.mock.calls.map(([path]) => pageOf(path))).toEqual([
     [20, 1],
     [20, 1],
@@ -144,7 +145,7 @@ it('lässt die Suche auch bei einer stabilen großen Seite ohne passenden Treffe
     const value = rows.slice((page - 1) * size, page * size)
     return Buffer.byteLength(JSON.stringify(value)) > 2 * 1024 * 1024 ? tooLarge : { value }
   })
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ value: null })
+  expect(await findIssue(post, read, attemptedAt)).toEqual(selection())
   expect(read.mock.calls.map(([path]) => pageOf(path))).toEqual([
     [20, 1],
     [10, 1],
