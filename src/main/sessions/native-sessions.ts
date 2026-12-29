@@ -23,6 +23,7 @@ import { fileContent } from './native-context'
 import { startNative } from './start-native'
 import { nativeOverview } from './native-overview'
 import { nativeArchive } from './native-archive'
+import { allowingIn, entriesIn } from './native-registry'
 import { nativeFolderWork } from './native-folder-work'
 import { nativeFolderCatalog } from './native-folder-catalog'
 import { nativeCheckpoints } from './native-persistence'
@@ -108,10 +109,7 @@ export function createNativeSessions(
   }
 
   const overview = nativeOverview(
-    () => {
-      const all = registry()
-      return 'reason' in all ? all : { value: Array.from(all.value.values(), (item) => item.entry) }
-    },
+    () => entriesIn(registry()),
     (only) => save(false, undefined, only),
     unsaved,
     sessionRegister
@@ -398,11 +396,7 @@ export function createNativeSessions(
     ...folderFactsOf(readFolderFacts),
     gitAllowed,
     find,
-    /** Die Chats, in denen eine gemerkte Erlaubnis gilt. */
-    allowing(): NativeConversation[] {
-      const all = registry()
-      return 'reason' in all ? [] : Array.from(all.value.values()).filter((item) => item.grants().length > 0)
-    },
+    allowing: () => allowingIn(registry()),
     ...shelf,
     inFolders: nativeFolderWork(registry, save, changed, forgotten, { list: folders.list, restore }),
     fork,
