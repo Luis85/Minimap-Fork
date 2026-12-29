@@ -1,0 +1,20 @@
+/** Zeigt je Profil und Schritt, welche Chats ein alter Leser bekommt und was sich gegenüber `vorher` änderte. */
+import { existsSync } from 'node:fs'
+export type Read = { reason: string } | { chats: any[] }
+const id = (e: any) => e.conversation.snapshot.sessionId as string
+export function report(who: string, read: (dir: string) => Read, names: string[], log = console.log) {
+  for (const name of names) {
+    let first: Map<string, string> | undefined
+    for (const step of ['vorher', 'umgezogen', 'geloescht', 'zurueck-unbenutzt', 'zurueck-benutzt']) {
+      const dir = `${process.env['Z']}/${name}/${step}`
+      if (!existsSync(dir)) continue
+      const r = read(dir)
+      if ('reason' in r) { log(`${who} | ${name} | ${step} | ${r.reason}`); continue }
+      const now = new Map(r.chats.map((e) => [id(e), JSON.stringify(e)]))
+      first ??= now
+      const missing = [...first.keys()].filter((k) => !now.has(k)), other = [...now].filter(([k, t]) => first!.get(k) !== t).map(([k]) => k)
+      const same = (k: string) => { const x = JSON.parse(first!.get(k) ?? '{}'), y = JSON.parse(now.get(k)!); return Object.keys({ ...x, ...y }).filter((f) => JSON.stringify(x[f]) !== JSON.stringify(y[f])).join(',') + ` Runden ${x.conversation?.history.length}→${y.conversation.history.length}` }
+      log(`${who} | ${name} | ${step} | ${now.size} Chats, fehlen ${missing.map((k) => k.slice(-3))}, anders ${other.map((k) => k.slice(-3) + '(' + same(k) + ')').join('; ') || 'keiner'}`)
+    }
+  }
+}

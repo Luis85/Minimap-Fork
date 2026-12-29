@@ -1,0 +1,12 @@
+import { cpSync, rmSync } from 'node:fs'
+import { it } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { nativeStore, saveNative } from '@src/main/sessions/native-store'
+it('arbeitet mit Beta 9 weiter', () => {
+  const dir = process.env['Z'] + '/beta-9/weiter-in-beta-9'; rmSync(dir, { recursive: true, force: true }); cpSync(process.env['Z'] + '/beta-9/umgezogen', dir, { recursive: true, preserveTimestamps: true })
+  const data = createAppData((n) => (dir + '/' + n) as never); const all = (nativeStore(data) as any).value as any[]
+  const c = all[0], s = c.conversation.snapshot, runId = 'in-beta-9'
+  c.conversation.history.push({ commandId: runId, prompt: 'In Beta 9', events: [{ sessionId: s.sessionId, runId, sequence: s.sequence + 1, kind: 'started', config: s.lastRun.config }, { sessionId: s.sessionId, runId, sequence: s.sequence + 2, kind: 'completed' }] }); s.sequence += 2
+  const n = structuredClone(all[3]); n.title = 'Neu in Beta 9'; n.conversation.snapshot.sessionId = '00000000-0000-4000-8000-000000000019'
+  console.log(JSON.stringify(saveNative(data, [c, ...all.slice(2), n])))
+})

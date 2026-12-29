@@ -1,0 +1,29 @@
+import { cpSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { it, vi } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { chatHistory } from '@src/main/adapters/app-data/chat-history'
+import { runChatsBack } from '../../../../scripts/dev/chats-zurueck-command'
+import { chatFilesIn } from '../adapters/app-data/chat-files.testutil'
+import { run, settle, useComposeFolder } from './compose-fakes'
+import { layOut } from './profile-migration.testutil'
+useComposeFolder()
+const Z = process.env['Z']!
+const log = { error: (e: string, x: unknown) => console.log('LOG', e, String(x)) }
+it.each(['beta-9', 'main-90a4', 'main-efcb'])('%s', async (name) => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 11, 29, 9) })
+  const keep = (step: string) => { rmSync(`${Z}/${name}/${step}`, { recursive: true, force: true }); cpSync(run.folder, `${Z}/${name}/${step}`, { recursive: true, preserveTimestamps: true }) }
+  const open = () => { const h = chatHistory(createAppData((n) => join(run.folder, n)), chatFilesIn(run.folder), log); const r = h.load(); if ('reason' in r) throw new Error(r.reason); return { h, all: r.value as any[] } }
+  layOut(name, run.folder); keep('vorher')
+  let { h, all } = open(); await settle(); keep('umgezogen')
+  const id = (e: any) => e.conversation.snapshot.sessionId
+  h.remove([id(all.find((e) => e.title === 'Leer') ?? all[0])]); for (let i = 0; i < 40; i++) await settle(); keep('geloescht')
+  // Einspielen ohne neue Felder: nur, was schon da war
+  console.log(name, 'nur umgezogen:', JSON.stringify(runChatsBack([run.folder, '--einspielen'], '/'))); keep('zurueck-unbenutzt')
+  ;({ h, all } = open()); const chat = all.find((e) => e.title === 'Übersicht planen')
+  const s = chat.conversation.snapshot, config = { ...(s.lastRun?.config), profile: 'full' }, runId = 'nach-umzug'; let q = s.sequence
+  chat.conversation.history.push({ commandId: 'nach-umzug', prompt: 'Nach dem Umzug', submittedAt: Date.now(), events: [{ sessionId: s.sessionId, runId, sequence: ++q, kind: 'started', config }, { sessionId: s.sessionId, runId, sequence: ++q, kind: 'text-delta', text: 'neu' }, { sessionId: s.sessionId, runId, sequence: ++q, kind: 'completed' }] })
+  Object.assign(s, { sequence: q, lastRun: { runId, config, result: { kind: 'completed' } } }); Object.assign(chat, { allowsAll: true, allowedBy: 'geraet-1', branch: { from: [], agent: true }, ownerOptions: { model: 'opus', effort: null, profile: 'full' } })
+  console.log(name, 'save', JSON.stringify(h.save(chat))); await settle()
+  console.log(name, 'benutzt:', JSON.stringify(runChatsBack([run.folder, '--einspielen'], '/'))); keep('zurueck-benutzt')
+})

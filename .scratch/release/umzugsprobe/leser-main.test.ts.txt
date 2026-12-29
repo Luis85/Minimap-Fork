@@ -1,0 +1,11 @@
+import { cpSync, mkdtempSync } from 'node:fs'
+import { it } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
+import { createSessionRegister } from '@src/main/sessions'
+import { report } from '../../../../../leser'
+it('x', () => report('main-90a4', (from) => { const dir = mkdtempSync('<ablage>/l-'); cpSync(from, dir, { recursive: true })
+  const p = jsonProfile(createAppData((n) => dir + '/' + n), { error: (e: string, x: unknown) => console.log('  LOG', e, String(x)) }, 'posix')
+  const r = p.history.load() as any
+  const s = createSessionRegister(p.sessionRegister, { error: console.log } as never).snapshot(); console.log('  Register', s.records.length, 'Wahl', r.value?.filter((e: any) => e.ownerOptions).length, 'Gerät', r.value?.filter((e: any) => e.allowedBy).length)
+  return r.reason ? r : { chats: r.value } }, ['beta-9', 'main-90a4', 'main-efcb']))

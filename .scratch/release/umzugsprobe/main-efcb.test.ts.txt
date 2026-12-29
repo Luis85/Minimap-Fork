@@ -1,0 +1,56 @@
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, it, vi } from 'vitest'
+import { compose } from '@src/main/app/compose'
+import { createAppData } from '@src/main/adapters/app-data'
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
+import { fakeShell, parts, run, settle, useComposeFolder } from './compose-fakes'
+import { A, layOut } from './profile-migration.testutil'
+import { settingsLayerOn, workContextsAt } from './profile-inventory-later.testutil'
+import { inventoryOf } from './profile-inventory.testutil'
+import { plain, save } from '../../../../../platzhalter'
+useComposeFolder()
+const T = Date.UTC(2026, 11, 28, 9)
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}` as never
+const ok = <X,>(x: X): X => { if (x && typeof x === 'object' && 'reason' in x) throw new Error(JSON.stringify(x)); return x }
+it('erzeugt main-efcb', async () => {
+  const Z = process.env['ZIEL']!
+  vi.useFakeTimers({ toFake: ['Date'], now: T })
+  layOut('main-90a4', run.folder)
+  const app = compose({ ...parts(), workContexts: (f) => workContextsAt(f('work-contexts.sqlite')), settingsLayer: settingsLayerOn(createAppData) }, fakeShell().shell); for (let i = 0; i < 20; i++) await settle(); app.dispose(); await settle()
+  const file = (n: string) => join(run.folder, n); const log = { error: (e: string, x: unknown) => { throw new Error(e + String(x)) } }
+  const { history } = jsonProfile(createAppData(file), log, 'posix')
+  const read = ok(history.load()) as any; const all = read.value as any[]; const chat = (n: number) => all.find((e) => e.conversation.snapshot.sessionId === id(n))
+  const opts = { model: 'opus', effort: 'high', profile: 'full' }
+  const turn = (e: any, text: string[]) => { const s = e.conversation.snapshot, n = e.conversation.history.length, runId = `neu-${s.sessionId.slice(-2)}-${n}`, config = { ...opts, cwd: e.cwd }; let q = s.sequence; const base = () => ({ sessionId: s.sessionId, runId, sequence: ++q })
+    const turn = { commandId: 'auftrag-' + runId, prompt: 'Weiter mit ä ' + n, submittedAt: Date.now(), events: [{ ...base(), kind: 'started', config }, ...text.map((t) => ({ ...base(), kind: 'text-delta', text: t })), { ...base(), kind: 'completed' }] }
+    e.conversation.history.push(turn); Object.assign(s, { sequence: q, phase: 'free', lastRun: { runId, config, result: { kind: 'completed' } }, contextUsage: { used: 500 + n, limit: 1000, origin: 'reported', model: 'opus', current: true, measuredAt: T } }); e.lastActivity = Date.now() }
+  Object.assign(chat(11), { allowsAll: true, allowedBy: id(1201), ownerOptions: opts }); chat(14).branch = { from: [{ sessionId: id(11), turn: chat(11).conversation.history[0].commandId }], agent: true }
+  turn(chat(14), ['Aus ', 'dem ', 'Zweig'])
+  const fresh = (n: number, more: object) => ({ kind: 'native', environment: A, cwd: A, lastActivity: T, conversation: { snapshot: { sessionId: id(n), providerId: 'claude', accountId: 'konto-claude', threadId: 'faden-' + n, sequence: 0, phase: 'free', lastRun: null }, history: [] }, ...more })
+  all.push(fresh(17, { title: 'Idee vom Handy ä', idea: { area: 'idee-vom-handy' }, allowsAll: true }) as never)
+  ok(history.replace(all))
+  // Ein Ende, das bald nicht mehr passt: Danach sichert die App wieder alles.
+  vi.setSystemTime(T + 60_000); chat(17).title = 'Zwischenstand'; ok(history.replace(all, new Set([chat(17)])))
+  copyFileSync(file('native-sessions-tail.json'), Z + '/veraltet.json')
+  chat(17).title = 'Idee, umbenannt'; turn(chat(17), ['Plan']); ok(history.replace(all))
+  // Und eines, das passt: neue Runde, neuer Entwurf, neuer Chat.
+  vi.setSystemTime(T + 120_000); turn(chat(11), ['Seit ', 'der ', 'letzten ', 'Sicherung ä']); chat(12).title = 'Nur im Ende umbenannt'
+  chat(11).draft = { ...chat(11).draft, revision: 'r2', text: 'Entwurf nur im Ende' }
+  all.push(fresh(18, { title: 'Nur im Ende' }) as never); turn(chat(18), ['Erste Antwort'])
+  ok(history.replace(all, new Set([11, 12, 18].map(chat))))
+  const tail = JSON.parse(readFileSync(file('native-sessions-tail.json'), 'utf8')); expect(tail.entries).toHaveLength(3); expect(tail.base).not.toBe('')
+  const db = JSON.parse(readFileSync('<worktrees>/umzug/fixtures/profile-migration/main-90a4/profil/work-contexts.sqlite.json', 'utf8'))
+  // Lesen führt das Ende zusammen; darum die Dateien davor festhalten.
+  mkdirSync(Z + '/chats', { recursive: true }); for (const n of ['native-sessions.json', 'native-sessions-tail.json', 'native-owner-options.json', 'native-allowed-by.json']) copyFileSync(file(n), Z + '/chats/' + n)
+  const seen = await inventoryOf(run.folder)
+  // Dieselbe große Datei mit dem veralteten Ende
+  copyFileSync(Z + '/chats/native-sessions.json', file('native-sessions.json')); copyFileSync(Z + '/veraltet.json', file('native-sessions-tail.json'))
+  const { history: other } = jsonProfile(createAppData(file), { error: () => {} }, 'posix'); void other
+  const alone = (await inventoryOf(run.folder, () => {}))['chats']
+  for (const n of ['native-sessions.json', 'native-sessions-tail.json', 'native-owner-options.json', 'native-allowed-by.json']) copyFileSync(Z + '/chats/' + n, file(n))
+  for (const e of ['', '-wal', '-shm']) rmSync(file('work-contexts.sqlite' + e), { force: true })
+  save(run.folder, Z + '/profil'); writeFileSync(Z + '/profil/work-contexts.sqlite.json', JSON.stringify(db, null, 2) + '\n')
+  mkdirSync(run.folder + '/v'); copyFileSync(Z + '/veraltet.json', run.folder + '/v/native-sessions-tail.json'); save(run.folder + '/v', Z + '/ende-passt-nicht')
+  writeFileSync(Z + '/gelesen.json', JSON.stringify(plain(seen), null, 2) + '\n'); writeFileSync(Z + '/ende-passt-nicht/gelesen.json', JSON.stringify(plain({ chats: alone }), null, 2) + '\n')
+})

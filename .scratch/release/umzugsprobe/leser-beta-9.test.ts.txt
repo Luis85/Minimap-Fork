@@ -1,0 +1,10 @@
+import { cpSync, mkdtempSync } from 'node:fs'
+import { join } from 'node:path'
+import * as v from 'valibot'
+import { it } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { entry, nativeStore } from '@src/main/sessions/native-store'
+import { report } from '../../../leser'
+it('x', () => report('Beta 9', (dir) => { const data = createAppData((n) => join(dir, n) as never); const r = nativeStore(data) as any
+  if (r.reason) { const raw = data.readChecked('native-sessions.json') as any; console.log('  Grund:', [...new Set(raw.value.entries.flatMap((e: any) => { const p = v.safeParse(entry, e); return p.success ? [] : Object.keys(v.flatten(p.issues).nested ?? {}) }))].join(' ')) }
+  return r.reason ? r : { chats: r.value } }, ['beta-9', 'main-90a4', 'main-efcb']))
