@@ -3,7 +3,7 @@
 // LF und CRLF bleiben als Umbrüche erhalten. Kombinierende Akzente sind Teil des sichtbaren Worts.
 const hiddenRuns = /(?:(?!\r?\n| )[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}\p{Z}\u2800])+/gu
 const hiddenCharacter = new RegExp(hiddenRuns.source, 'u')
-const hiddenRunOrBracket = new RegExp(`⟦|${hiddenRuns.source}`, 'gu')
+const markerStart = '⟦'
 const maxMarkerGroups = 256
 
 interface VisiblePart {
@@ -16,38 +16,50 @@ export function hasHiddenFeedbackCharacters(text: string): boolean {
   return hiddenCharacter.test(text)
 }
 
+export function hasLiteralFeedbackBracket(text: string): boolean {
+  return text.includes(markerStart)
+}
+
 function markedRun(run: string): string {
   const codepoints = run.replace(/(.)\1*/gsu, (same: string, point: string, offset: number) => {
     const code = point.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')
     const count = same.length / point.length
     return `${offset ? ' ' : ''}U+${code}${count > 1 ? ` ×${count}` : ''}`
   })
-  return `⟦${codepoints}⟧`
+  return `${markerStart}${codepoints}⟧`
 }
 
 /** Vorschautext in Anzeige-Reihenfolge. Der Wortlaut zum Senden und Kopieren bleibt beim Aufrufer. */
 export function feedbackVisibleParts(text: string): VisiblePart[] {
+  const escaped = text.replaceAll(markerStart, markerStart.repeat(2))
   const parts: VisiblePart[] = []
   let groups = 0
   let end = 0
-  for (const { 0: run, index } of text.matchAll(hiddenRuns)) {
+  for (const { 0: run, index } of escaped.matchAll(hiddenRuns)) {
     if (++groups > maxMarkerGroups) {
-      // Ein Textknoten statt Tausender Spannen. Eine eingegebene öffnende Klammer wird darin verdoppelt.
-      return [{ text: text.replace(hiddenRunOrBracket, (value) => (value === '⟦' ? '⟦⟦' : markedRun(value))) }]
+      // Ein Textknoten statt Tausender Elemente.
+      return [{ text: escaped.replace(hiddenRuns, markedRun) }]
     }
-    if (index > end) parts.push({ text: text.slice(end, index) })
+    if (index > end) parts.push({ text: escaped.slice(end, index) })
     parts.push({ text: markedRun(run), marked: true })
     end = index + run.length
   }
-  if (end < text.length) parts.push({ text: text.slice(end) })
+  if (end < escaped.length) parts.push({ text: escaped.slice(end) })
   return parts
 }
 
 // Ein Login hat bis zu 39 ASCII-Zeichen, und der Schrägstrich gehört zum möglichen Teamnamen.
-const mention =
-  /(?<![\p{L}\p{M}\p{N}\p{Pc}@])(?<![\p{L}\p{M}\p{N}\p{Pc}][+%-])@[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}(?:\/[A-Za-z0-9_][A-Za-z0-9_-]*)?(?![\p{L}\p{M}\p{N}\p{Pc}@/-])/u
+const mentionName = String.raw`@[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}(?:/[A-Za-z0-9_][A-Za-z0-9_-]*)?`
+const mention = new RegExp(
+  String.raw`(?<![\p{L}\p{M}\p{N}\p{Pc}@])(?<![\p{L}\p{M}\p{N}\p{Pc}][+%-])${mentionName}(?![\p{L}\p{M}\p{N}\p{Pc}@/-])`,
+  'u'
+)
+const emphasizedMention = new RegExp(
+  String.raw`(?<![\p{L}\p{M}\p{N}\p{Pc}@])(_{1,2})${mentionName}\1(?![\p{L}\p{M}\p{N}\p{Pc}@])`,
+  'u'
+)
 
 /** Erkennt mögliche Erwähnungen mit `@` an Wortgrenzen im wörtlichen Text. */
 export function hasFeedbackMention(text: string): boolean {
-  return mention.test(text)
+  return mention.test(text) || emphasizedMention.test(text)
 }
