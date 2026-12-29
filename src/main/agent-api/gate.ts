@@ -48,9 +48,9 @@
  * `operation-failed`.
  */
 import * as v from 'valibot'
+import { checkedReply, explained, type Refused } from './checked-reply'
 import { hasHolder, type Caller, type HeldCaller, type Owner } from '../../shared/agent-api/caller'
 import {
-  AGENT_API_REASONS,
   findOperation,
   isCall,
   isStream,
@@ -82,13 +82,7 @@ import {
 } from './onward'
 import { deviceCatalog } from './device-views'
 import { deviceEntrance, type DevicePass, type DeviceParts } from './device-entrance'
-import type {
-  AnyOperationHandler,
-  CallRefusal,
-  OperationHandler,
-  OperationHandlers,
-  OperationRequest
-} from './operation-handler'
+import type { AnyOperationHandler, OperationHandler, OperationHandlers, OperationRequest } from './operation-handler'
 export type { AnyOperationHandler, OperationHandler, OperationHandlers, StreamHandler } from './operation-handler'
 import type { TokenHold } from './token-hold'
 
@@ -139,11 +133,7 @@ interface GateCall<By = RecognizedCaller | NoCaller> {
   signal?: AbortSignal | undefined
 }
 
-/** Eine Ablehnung, bevor das Tor ihren Grund prüft. */
-type Refused = CallRefusal<string>
-
 const isDevice = (caller: Caller) => caller.kind === 'device'
-const isRefused = (answer: object): answer is Refused => 'reason' in answer
 
 const failed = { reason: 'operation-failed' } as const
 const revoked = { reason: 'access-revoked' } as const
@@ -157,6 +147,8 @@ const notNamed = { reason: 'no-access', detail: { rule: 'allowed_value', docs: '
 
 /** Wie ein Aufruf nach dem Eingang weitergeht. */
 interface Passage {
+  /** Das bereits aufgelöste Ziel eines einmaligen Leseaufrufs, für die letzte Prüfung vor der Antwort. */
+  readScope?: AccessScope<AbsolutePath | undefined>
   device?: DevicePass
   /** Bricht mit dem Token des Aufrufers ab. */
   ended?: AbortSignal | undefined
@@ -177,22 +169,6 @@ function closedTo({ callers }: AgentOperation, caller: Caller | NoCaller): Refus
   if (callers === 'device') return known?.kind === 'device' ? undefined : notYours
   if (callers === 'human') return known?.kind === 'owner' ? undefined : humanOnly
   return known?.kind === 'minimap-agent' && known.run ? undefined : notYours
-}
-
-/** Die Einzelheit einer Ablehnung samt dem Abschnitt der Dokumentation, den die Operation dazu nennt. */
-function explained(operation: AgentOperation, input: unknown, refused: Refused) {
-  const { reason, detail } = refused
-  const docs = operation.docsFor?.(input, { reason, ...(detail?.path !== undefined && { path: detail.path }) })
-  return docs === undefined ? detail : { ...detail, docs }
-}
-
-/** Nur Gründe des Vertrags erreichen den Aufrufer, keine fremden Einzelheiten aus dem Handler. */
-function checkedReply<T extends object>(operation: AgentOperation, input: unknown, answer: T | Refused): T | Refused {
-  if (!isRefused(answer)) return answer
-  const { reason } = answer
-  if (!Object.hasOwn(operation.reasons, reason) && !(AGENT_API_REASONS as readonly string[]).includes(reason))
-    return failed
-  return refusalFields({ reason, detail: explained(operation, input, answer) })
 }
 
 /** Der Aufrufer mit seiner Session, sobald der Halt seines Tokens den Aufruf zulässt, sonst der Grund. */
@@ -334,6 +310,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     if ('reason' in target) return target
     const { handler, scope } = target
     if (!('run' in handler)) return failed
+    if (operation.effect === 'read' && hasHolder(request.caller)) passage.readScope = { ...scope }
     const reason = passage.device?.recheck()
     if (reason) return { reason }
     const done = new AbortController()
@@ -423,7 +400,16 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       const lost = passage.device.recheck()
       if (lost) return { reason: lost }
     }
-    return checkedReply(operation, given, answer)
+    return readRefusal(operation, caller, passage) ?? checkedReply(operation, given, answer)
+  }
+
+  /** Am aufgelösten Ziel unmittelbar vor der Ausgabe prüfen, ohne eine neue Anfrage anzulegen. */
+  function readRefusal(operation: AgentOperation, caller: Caller, passage: Passage): Refused | undefined {
+    if (!passage.readScope) return undefined
+    const inspect = passage.onward ? quietly : parts.access.peek
+    if (!inspect) return failed
+    const lost = denied(inspect, operation, caller, passage.readScope)
+    return lost ? { reason: lost } : undefined
   }
 
   /**

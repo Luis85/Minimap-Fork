@@ -35,6 +35,7 @@ async function withApp(verdict: 'ok' | 'pending' = 'ok') {
     operations: EXAMPLE_OPERATIONS,
     handlers,
     access: {
+      peek: () => ({ ok: true, level: 'see' }),
       check: (): AccessVerdict =>
         verdict === 'ok' ? { ok: true, level: 'see' } : { reason: 'access-pending', askable: true }
     }
@@ -202,7 +203,7 @@ describe('minimap', () => {
     const gate = createAgentApiGate({
       operations,
       handlers: { 'demo.save': { scope: callerScope, run: async () => ({ reason: 'revision-changed' }) } },
-      access: { check: () => ({ ok: true, level: 'see' }) }
+      access: { check: () => ({ ok: true, level: 'see' }), peek: () => ({ ok: true, level: 'see' }) }
     })
     const door = memoryAgentDoor()
     await door.host.open(createAgentDoor({ gate, callerOf: () => ownAgent }))
@@ -241,7 +242,7 @@ describe('minimap mit Bild (agenten-zugriff/09)', () => {
             hidden ? { reason: 'window-hidden' } : { ok: true, value: { width: 7 }, text: 'Blick', images }
         }
       },
-      access: { check: () => ({ ok: true, level: 'see' }) }
+      access: { check: () => ({ ok: true, level: 'see' }), peek: () => ({ ok: true, level: 'see' }) }
     })
     const door = memoryAgentDoor()
     const asked: unknown[] = []
