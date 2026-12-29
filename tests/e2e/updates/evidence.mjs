@@ -10,6 +10,7 @@ const signals = new Set(
   reject-ready reject-install rejected return-pid verify-return returned abort-ready abort-install abort-installer aborted
   first-start second-start hold-installer installer-running during-install stop-installer installer-ended
   defer-cli-ready defer-cli-quit defer-ready defer-quit recheck-ready recheck-quit normal-ready normal-quit normal-updated
+  abort-after-swap aborted-after-swap after-swap reinstalled
   slow-dispose stop-apps error safe-start safe-entered safe-returned
 `
     .trim()

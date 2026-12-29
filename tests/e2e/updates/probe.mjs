@@ -11,6 +11,7 @@ import assert from 'node:assert/strict'
 const { folder, profile, project, stage, target, main } = JSON.parse(
   readFileSync(new URL('./probe.json', import.meta.url), 'utf8')
 )
+const restore = ['after-swap', 'reinstalled'].includes(process.env.TEST_UPDATE_ACTION)
 const mcp = process.argv.includes('--minimap-mcp-server=minimap')
 const signal = (name, value = 'ok') => writeFileSync(join(folder, name), value)
 if (!mcp) {
@@ -28,7 +29,12 @@ if (!mcp) {
       app.exit(1)
     }
   }
-  if (stage === 'new' && process.platform === 'linux' && process.env.TEST_UPDATE_ACTION !== 'normal-result') {
+  if (
+    stage === 'new' &&
+    !restore &&
+    process.platform === 'linux' &&
+    process.env.TEST_UPDATE_ACTION !== 'normal-result'
+  ) {
     const pid = Number(readFileSync(join(folder, 'original'), 'utf8'))
     if (!Number.isSafeInteger(pid) || pid <= 0 || alive(pid)) {
       signal('error', 'Das neue AppImage startete vor dem Ende der alten Fassung.')
@@ -98,7 +104,7 @@ function windowReady(environment = false) {
 async function about(win) {
   // Der Installer startet diesen Prozess ohne Hilfe des Läufers. Das Fenster muss auch
   // nach Ende des alten Prozesses und Freigabe der Profilsperre noch ansprechbar sein.
-  const restart = process.env.TEST_UPDATE_ACTION !== 'normal-result'
+  const restart = !restore && process.env.TEST_UPDATE_ACTION !== 'normal-result'
   if (restart) {
     signal('arrived', String(process.pid))
     await until('Ende der alten Fassung', () => existsSync(join(folder, 'old-ended')))
@@ -113,12 +119,30 @@ async function about(win) {
   )
   assert.equal(app.getVersion(), target)
   assert.equal(readFileSync(join(app.getPath('userData'), 'probe.txt'), 'utf8'), project)
+  if (restore) return verifyProfile(win)
   signal(restart ? 'updated' : 'normal-updated', target)
   app.exit(0)
 }
 
+async function verifyProfile(win) {
+  assert.equal(app.getPath('userData'), profile)
+  const evaluate = (source) => win.webContents.executeJavaScript(source)
+  assert.ok(['idle', 'cached'].includes((await evaluate('window.minimap.updates.state()')).status))
+  const card = "document.querySelector('button.card[data-entry]:enabled .path')"
+  await until('Gespeichertes Projekt', () => evaluate('Boolean(' + card + ')'))
+  assert.equal(await evaluate(card + '.title'), project)
+  await evaluate(card + ".closest('button').click(); true")
+  const page = await environmentPage()
+  signal(process.env.TEST_UPDATE_ACTION, target)
+  await normalQuit(page)
+}
+
 async function openEnvironment(evaluate) {
   await evaluate('void window.minimap.environments.open(' + JSON.stringify(project) + '); true')
+  return environmentPage()
+}
+
+async function environmentPage() {
   const environment = await windowReady(true)
   const page = (source) => environment.webContents.executeJavaScript(source)
   if (hasSession) {

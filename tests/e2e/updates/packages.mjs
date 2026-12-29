@@ -38,6 +38,15 @@ function abortableInstaller(folder) {
   Quit
   proceedWithUpdate:
 !macroend
+
+; Nach Kopie, Registrierung und Verknüpfungen, noch vor dem Start der neuen App.
+!macro customInstall
+  IfFileExists "${path}\\abort-after-swap" 0 finishInstallProbe
+  Rename "${path}\\abort-after-swap" "${path}\\aborted-after-swap"
+  SetErrorLevel 1
+  Quit
+  finishInstallProbe:
+!macroend
 `
   )
   return include
