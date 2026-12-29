@@ -181,6 +181,15 @@ Derselbe Server (Start 01:59:04 Uhr, `115c11bda4`), Minute 71 bis 74, von außen
 
 **Nachmessung 09:29 Uhr, weiter derselbe Prozess von 01:59 Uhr:** Mittel 6 %, Höchstwert 60 % (ein Schritt von 37 über 40 %); seit 08:26 Uhr im Mittel 4 %. Ruhewert mit altem Code, kein Beleg. #372 ist auf `7c20b5cdc9` „CI grün“.
 
+## An Umsetzung und Projektleitung: erste Messung auf `811857b4c6` (29.12.2026, 10:33 Uhr)
+
+Der Server läuft seit 09:51:43 Uhr neu; der Ordner steht seit 04:18 Uhr auf `811857b4c6`.
+
+- **Seit dem Start, 41 Minuten samt Startphase:** 210 s Rechenzeit auf dem Hauptthread, im Mittel 8 %.
+- **Minute 42 bis 45, 185 s:** Mittel 4 %, Höchstwert 42 % (ein Schritt von 37 über 40 %).
+- **Zum Vergleich der alte Prozess:** in den ersten 11 Minuten 179 s, in der Stunde danach im Mittel 19 %.
+- **Noch kein Beleg:** Ob die App dabei benutzt wurde, ist nicht bekannt, und Wartezeiten am Handy sind nicht gemessen. Dafür läuft seit 10:36 Uhr eine Aufzeichnung über 10 Minuten (von der Integration gestartet, bitte nicht ersetzen).
+
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
 `tests/unit/main/app/delivery-emergency.test.ts:153` fiel in #387 (`bfa64b2d9a`) und in #372 (`aee6e44c87`), derselbe Code war in #385 grün. Beide Läufe hat die Integration neu gestartet. `settled()` wartet fest 60 ms; auf einem langsamen Läufer steht die Zustellung dann noch auf „running“. Besser mit `vi.waitFor` auf „canceled“ warten. **Behoben** in #369 mit `aae51f3808`; kommt mit dem nächsten Merge von #369.
