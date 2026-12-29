@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Lokale Rückmeldungen in jedem Fenster, auch auf der Startseite ohne Umgebung (release/08). */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useShownSurface } from '../../composables/use-shown-surface'
 import { copyOf } from '../../frame/feedback'
@@ -86,6 +86,14 @@ async function back() {
   target.value?.focus()
 }
 
+// Das Nachlesen kann während der Rückfrage doch noch die Sicherung in einem anderen Fenster bestätigen.
+watch(
+  () => feedback.dirty,
+  (dirty) => {
+    if (!dirty && question.value === 'discard' && !closing.value) void back()
+  }
+)
+
 async function close(discard = false) {
   if (closing.value || feedback.activity === 'removing') return
   if (question.value && !discard) return back()
@@ -93,7 +101,7 @@ async function close(discard = false) {
   if (await feedback.close(discard)) emit('close')
   else {
     closing.value = false
-    await ask('discard')
+    if (feedback.unsaved()) await ask('discard')
   }
 }
 

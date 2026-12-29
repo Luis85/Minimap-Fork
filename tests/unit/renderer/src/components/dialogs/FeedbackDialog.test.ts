@@ -347,6 +347,24 @@ it('sperrt bei einer unlesbaren Konfliktfassung den Entwurf und erlaubt nach ern
   expect(api.feedback.save).not.toHaveBeenCalled()
 })
 
+it('zieht die Verwerfensfrage zurück, wenn beim Nachlesen doch schon alles veröffentlicht ist', async () => {
+  const { api, wrapper, click, select } = await openDialog(draft)
+  await select(draft)
+  const latest = deferred<{ value: typeof published }>()
+  api.answer(contract.feedback.preview, () => ({ reason: 'feedback-changed' }))
+  api.answer(contract.feedback.read, () => latest.promise)
+  await click(de.preview)
+  await click(de.close)
+  expect(wrapper.get('[role="alertdialog"]').text()).toContain(de.discardQuestion)
+  latest.resolve({ value: published })
+  await flushPromises()
+  expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
+  expect(wrapper.get('a').attributes('href')).toBe(issue.url)
+  expect(wrapper.emitted('close')).toBeUndefined()
+  expect(api.feedback.remove).not.toHaveBeenCalled()
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
 it('lässt beim Sichern des eigenen Texts als neuen Entwurf die Fassung des anderen Fensters bestehen', async () => {
   const { api, wrapper, click, description, entry, select } = await openDialog(draft)
   const foreign = {
