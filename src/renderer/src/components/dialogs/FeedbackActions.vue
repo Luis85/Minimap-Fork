@@ -94,7 +94,7 @@ defineExpose({ focusRemove: () => deleteButton.value?.focus() })
     <button
       v-else-if="!hasPost"
       type="button"
-      class="button primary"
+      class="button primary preview-trigger"
       :disabled="!feedback.canPreview"
       @click="emit('preview')"
     >
@@ -121,6 +121,11 @@ defineExpose({ focusRemove: () => deleteButton.value?.focus() })
   .actions .dialog-note {
     flex-basis: 100%;
     order: -1;
+  }
+
+  .actions :is(.publish, .preview-trigger) {
+    max-width: calc((100% - 8px) / 2);
+    overflow-wrap: anywhere;
   }
 }
 </style>
