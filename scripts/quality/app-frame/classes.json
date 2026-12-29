@@ -8,6 +8,7 @@
     "src/renderer/src/components/dialogs/FeedbackDraftList.vue",
     "src/renderer/src/components/dialogs/FeedbackEditor.vue",
     "src/renderer/src/components/dialogs/FeedbackIssue.vue",
+    "src/renderer/src/components/dialogs/FeedbackMatch.vue",
     "src/renderer/src/components/dialogs/FeedbackNotice.vue",
     "src/renderer/src/components/dialogs/FeedbackPost.vue",
     "src/renderer/src/components/dialogs/FeedbackQuestion.vue",

@@ -50,7 +50,8 @@ export class ConnectionScope extends Scope {
   /** Endet, weil die Seite neu lädt (`reloading`); eine Verbindung ohne Fenster endet nur. */
   reload(): void {
     if (!this.alive) return
-    this.reloaded = this.kind === 'window'
+    this.beginLeaving()
+    this.reloaded = this.leaving
     this.dispose()
   }
 }

@@ -3,8 +3,9 @@
 import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useFeedbackStore } from '../../stores/feedback'
+import LoadingNotice from '../ui/LoadingNotice.vue'
 
-const emit = defineEmits<{ ready: [] }>()
+const emit = defineEmits<{ retry: []; restart: [token: string] }>()
 const messages = useMessages()
 const words = computed(() => messages.value.feedback)
 const feedback = useFeedbackStore()
@@ -12,6 +13,15 @@ const retry = useTemplateRef('retry')
 const cancel = useTemplateRef('cancel')
 const backup = computed(() => (feedback.recovery?.kind === 'backup' ? feedback.recovery : undefined))
 const move = computed(() => (feedback.recovery?.kind === 'move' ? feedback.recovery : undefined))
+const progress = computed(() => {
+  const action = feedback.activity
+  if (action === 'preparing' || action === 'backingUp') return words.value[action]
+})
+const problem = computed(() => {
+  if (feedback.reason === 'feedback-changed') return words.value.backupChanged
+  if (feedback.reason === 'feedback-busy') return words.value.backupBusy
+  return feedback.message
+})
 
 function focus() {
   if (cancel.value) cancel.value.focus()
@@ -33,19 +43,13 @@ async function back() {
   focus()
 }
 
-async function readAgain() {
-  await feedback.open()
-  emit('ready')
-}
-
 // Der Klick muss zum gezeigten Sicherungsziel gehören, auch nach Abbruch und neuer Vorbereitung.
 const confirmation = computed(() => {
   const token = backup.value?.token
   return {
-    async click(event: MouseEvent) {
+    click(event: MouseEvent) {
       if (!token || event.detail > 1) return
-      await feedback.restart(token)
-      emit('ready')
+      emit('restart', token)
     }
   }
 })
@@ -76,7 +80,8 @@ defineExpose({ back })
     </div>
   </div>
   <div v-else class="recovery">
-    <p role="alert">{{ feedback.message }}</p>
+    <LoadingNotice v-if="progress" :label="progress" />
+    <p v-else role="alert">{{ problem }}</p>
     <template v-if="move">
       <p>{{ words.moveFile }}</p>
       <p class="path">{{ move.path }}</p>
@@ -92,7 +97,7 @@ defineExpose({ back })
       >
         {{ words.prepareBackup }}
       </button>
-      <button ref="retry" type="button" class="button" :disabled="!!feedback.activity" @click="readAgain">
+      <button ref="retry" type="button" class="button" :disabled="!!feedback.activity" @click="emit('retry')">
         {{ words.retryOpen }}
       </button>
     </div>

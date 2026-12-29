@@ -41,6 +41,7 @@ const visiblePost = computed(() => {
   return feedback.preview?.post ?? (state && state.kind !== 'draft' ? state.post : undefined)
 })
 const cannotClose = computed(() => closing.value || feedback.activity === 'removing')
+const canRetry = computed(() => !feedback.activity && !closing.value)
 const saved = computed(() => {
   if (feedback.saving) return words.value.saving
   if (feedback.dirty) return words.value.notSaved
@@ -101,6 +102,10 @@ async function close(discard = false) {
   }
 }
 
+function cancel() {
+  if (protectedInput.value) void close()
+}
+
 async function confirmQuestion() {
   const selected = question.value
   if (!selected) return
@@ -120,8 +125,11 @@ async function copy() {
 const check = () => run(() => feedback.submit('check'))
 const decide = (choice: FeedbackDecision) => run(() => feedback.decide(choice))
 const publish = (token: string) => run(() => feedback.submit('publish', token))
+// Die Wiederherstellung ist bereits abgebaut, wenn das Titelfeld für die Eingabe bereitsteht.
+const open = () => run(() => feedback.open())
+const restart = (token: string) => run(() => feedback.restart(token))
 
-onMounted(() => void run(() => feedback.open()))
+onMounted(() => void open())
 onBeforeUnmount(() => {
   if (feedback.registration || feedback.activity) void feedback.dispose()
 })
@@ -132,7 +140,7 @@ onBeforeUnmount(() => {
     class="modal-dialog form-dialog feedback"
     aria-labelledby="feedback-title"
     :busy="protectedInput || cannotClose"
-    @cancel="protectedInput && close()"
+    @cancel="cancel"
     @close="close()"
   >
     <header class="dialog-heading" :inert="asking">
@@ -149,7 +157,7 @@ onBeforeUnmount(() => {
         <AppIcon name="close" />
       </button>
     </header>
-    <FeedbackRecovery v-if="feedback.recoveryReason" ref="recovery" @ready="focusText" />
+    <FeedbackRecovery v-if="feedback.recoveryReason" ref="recovery" @retry="open" @restart="restart" />
     <template v-else>
       <FeedbackWorkspace
         v-if="feedback.registration"
@@ -180,8 +188,8 @@ onBeforeUnmount(() => {
           @check="check"
           @preview="run(() => feedback.previewDraft())"
         />
-        <footer v-else-if="!feedback.activity && !closing" class="actions">
-          <button type="button" class="button" @click="run(() => feedback.open())">{{ words.retryOpen }}</button>
+        <footer v-else-if="canRetry" class="actions">
+          <button type="button" class="button" @click="open">{{ words.retryOpen }}</button>
         </footer>
       </template>
     </template>

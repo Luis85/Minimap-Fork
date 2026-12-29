@@ -3,7 +3,16 @@ import { shallowRef, type ShallowRef } from 'vue'
 import { api } from '../app/api'
 import { answer, confirmed, type createLocalFeedback } from './feedback-drafts'
 
-type Activity = 'loading' | 'reading' | 'removing' | 'previewing' | 'publishing' | 'checking' | 'closing'
+type Activity =
+  | 'loading'
+  | 'preparing'
+  | 'backingUp'
+  | 'reading'
+  | 'removing'
+  | 'previewing'
+  | 'publishing'
+  | 'checking'
+  | 'closing'
 type Recovery = Extract<Awaited<ReturnType<typeof api.feedback.prepareRestart>>, { ok: true }>['value']
 type RecoveryReason = Extract<Recovery, { kind: 'backup' }>['reason']
 
@@ -18,7 +27,6 @@ export function createFeedbackDialog(
   const activity = shallowRef<Activity>()
   const recoveryReason = shallowRef<RecoveryReason>()
   const recovery = shallowRef<Recovery>()
-  let preparing = false
   let session = 0
 
   function invalidate() {
@@ -28,7 +36,6 @@ export function createFeedbackDialog(
 
   function reset() {
     invalidate()
-    preparing = false
     recoveryReason.value = undefined
     recovery.value = undefined
     notice.value = undefined
@@ -68,10 +75,7 @@ export function createFeedbackDialog(
 
   function cancelRestart() {
     recovery.value = undefined
-    if (preparing) {
-      preparing = false
-      invalidate()
-    }
+    if (activity.value === 'preparing') invalidate()
   }
 
   async function prepareRestart() {
@@ -79,11 +83,9 @@ export function createFeedbackDialog(
     if (!registration || !recoveryReason.value || activity.value) return
     const here = session
     recovery.value = undefined
-    preparing = true
-    activity.value = 'loading'
+    activity.value = 'preparing'
     const result = await confirmed(() => api.feedback.prepareRestart({ registration }))
     if (here !== session) return
-    preparing = false
     if ('reason' in result) notice.value = result.reason
     else {
       recovery.value = result.value
@@ -99,7 +101,7 @@ export function createFeedbackDialog(
     if (!registration || activity.value || offer?.kind !== 'backup' || offer.token !== token) return
     const here = session
     recovery.value = undefined
-    activity.value = 'loading'
+    activity.value = 'backingUp'
     const result = await confirmed(() => api.feedback.restart({ registration, token }))
     if (here !== session) return
     activity.value = undefined

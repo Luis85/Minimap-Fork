@@ -7,6 +7,11 @@ import { useFeedbackStore } from '../../stores/feedback'
 const messages = useMessages()
 const words = computed(() => messages.value.feedback)
 const feedback = useFeedbackStore()
+const searching = computed(() => !feedback.dirty && feedback.state?.kind === 'unclear')
+const problem = computed(() =>
+  searching.value && feedback.reason === 'feedback-changed' ? words.value.searchChanged : feedback.message
+)
+const signedOut = computed(() => (searching.value ? words.value.signedOutSearch : words.value.signedOutHelp))
 const showSaveAsNew = computed(() => feedback.dirty && !feedback.verifying && feedback.failure !== 'over-limit')
 const showRetry = computed(
   () =>
@@ -19,8 +24,8 @@ const retryDisabled = computed(() => feedback.locked || feedback.saving)
 <template>
   <div class="error-row">
     <div class="error" role="alert">
-      <p>{{ feedback.message }}</p>
-      <p v-if="feedback.reason === 'signed-out'">{{ words.signedOutHelp }}</p>
+      <p>{{ problem }}</p>
+      <p v-if="feedback.reason === 'signed-out'">{{ signedOut }}</p>
     </div>
     <button v-if="showRetry" type="button" class="button" :disabled="retryDisabled" @click="feedback.retry()">
       {{ words.retry }}

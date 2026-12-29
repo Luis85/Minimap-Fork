@@ -109,6 +109,13 @@ export const feedback = {
   differentAccount: (login: string) =>
     `GitHub hat das Issue unter einem anderen Konto veröffentlicht. Beide Konten haben den Anmeldenamen @${login}.`,
   unknownHelp: 'Suche zuerst nach dem Issue. Minimap sendet nichts von selbst erneut.',
+  preparing: 'Bereitet die Sicherung vor …',
+  backingUp: 'Sichert die Rückmeldungen …',
+  backupChanged: 'Die Datei hat sich geändert. Wähle „Rückmeldungen erneut laden“, um die Liste neu zu lesen.',
+  backupBusy: 'Die Datei ist gerade in Gebrauch. Warte kurz und wähle „Rückmeldungen erneut laden“.',
+  searchChanged:
+    'Die Zuordnung ist nicht mehr aktuell. Prüfe den Text und die Treffer. Suche erneut auf GitHub, bevor du dich entscheidest.',
+  signedOutSearch: 'Melde dich im Terminal mit „gh auth login“ an und suche das Issue erneut.',
   signedOutHelp: 'Melde dich im Terminal mit „gh auth login“ an und öffne die Vorschau erneut.',
   refresh: 'Liste aktualisieren',
   errors: {
