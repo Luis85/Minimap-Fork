@@ -60,3 +60,4 @@ Der Pfad geht nicht mit jeder Nachricht mit, weil er Platz im Kontext und Tokens
 - 29.12.2026, Feedback: Angelegt. Annahmen: Handy zuerst; 50 Schritte und 30 Minuten sind ein Vorschlag; `view_show` wird erweitert statt ein neues Werkzeug angelegt, wie bei 252. Zusammen mit Bildschirmfoto (292) und Fehlerereignissen (311) hat der Agent damit Seite, Weg, Bild und Fehler.
 - 29.12.2026, Feedback: Vom Nutzer entschieden (a): Aufgezeichnet und weitergegeben wird nur, solange „Ansicht teilen“ an ist.
 - 29.12.2026, Projektleitung: **Vom Nutzer entschieden („accepted“ auf die Empfehlung): kommt in 0.1.1,** nicht in #372 und nicht in 0.1.0.
+- 29.12.2026, Projektleitung: **Jetzt für 0.1.2 vorgesehen.** Laut Produkt hat der Nutzer dort mit „ja“ entschieden, dass 0.1.1 klein bleibt und die Wünsche fürs Handy direkt danach kommen.

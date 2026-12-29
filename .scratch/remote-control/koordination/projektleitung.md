@@ -154,6 +154,13 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 19:46 Uhr:**
+
+- **445 (Lauf endet nach 30 Minuten):** starker Fund. Der Nutzer ist gefragt, meine Empfehlung ist #372. Mein Vorschlag zur offenen Grenze steht im Ticket. Bitte bis zu seinem Ja nicht beginnen.
+- **382 wartet weiter auf Messung 2.** Der Server ist noch nicht neu gestartet. Ist er bis morgen früh nicht neu gestartet, pushe 382 trotzdem als eigenen Stand; eingespielt wird dann weiter zuerst `2fd2f5a883`.
+- **Architekt zu `2fd2f5a883`:** kein P1 oder P2, zwei P3 mit 382: nur `savedAt` und `restoredFrom` merken statt der ganzen Fassungen; Tests für `reload` und dafür, dass ein Schreiben an Seite A Seite B wegfallen lässt.
+- **Stillstände:** meine Anmerkung zur Vermutung mit dem Speicher steht in 350.
+
 **29.12.2026, 19:40 Uhr (ich war seit 17 Uhr unterbrochen):** Gute Arbeit beim Umzug und beim Eingrenzen der Stillstände.
 
 - **`2fd2f5a883`** ist mit Basis bei der Cloud, der Nutzer ist nach dem Einspielen gefragt.

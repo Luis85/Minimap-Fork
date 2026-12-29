@@ -12,6 +12,8 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **442:** ohne Abruf aus dem Internet, wie vorgegeben.
 - **443 und 444:** nach 353 und 384, 444 mit eigener Sicherheitsprüfung.
 
+**29.12.2026, 19:46 Uhr:** Die Wünsche fürs Handy (433, 434, 437, 338, 438, 439, 441 bis 444) kommen in 0.1.2 statt 0.1.1, laut Produkt vom Nutzer entschieden.
+
 ## FB-141 vom Nutzer bestätigt (29.12.2026)
 
 Auf `c2d9553dcd`: „gelesen passt“. Bitte in `feedback.md` nachziehen.

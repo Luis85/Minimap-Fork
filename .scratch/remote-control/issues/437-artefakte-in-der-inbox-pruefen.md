@@ -62,3 +62,4 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 - 29.12.2026, Feedback: angelegt aus FB-151. Annahmen: „Reviewen“ heißt abnehmen oder Änderungen verlangen. Der Name „Zu prüfen“ ist ein Vorschlag.
 - 29.12.2026, Projektleitung: Vorschlag an den Nutzer: 0.1.1, zuerst ein Clickdummy. Es braucht den Antwortweg aus 431 und 432; einen zweiten bauen wir nicht. Bleibt bis zu seiner Antwort auf `needs-triage`.
 - 29.12.2026, Projektleitung: **Vom Nutzer entschieden („accepted“): kommt in 0.1.1,** zuerst ein Clickdummy.
+- 29.12.2026, Projektleitung: **Jetzt für 0.1.2 vorgesehen.** Laut Produkt hat der Nutzer dort mit „ja“ entschieden, dass 0.1.1 klein bleibt und die Wünsche fürs Handy direkt danach kommen.
