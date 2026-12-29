@@ -11,6 +11,11 @@ import { sid, sids } from '@tests/fakes/session-id'
 
 vi.mock('@src/main/adapters/claude-data/watch-folder', () => ({ watchFolder: vi.fn() }))
 vi.mock('@src/main/adapters/claude-data/jsonl-reader', () => ({ readTranscriptSummary: vi.fn() }))
+const starts = vi.hoisted(() => vi.fn(async () => [{ attachId: 'b2818665' }]))
+vi.mock('@src/main/adapters/claude-data/started-sessions', async (original) => ({
+  ...(await original<object>()),
+  followStarts: () => starts
+}))
 vi.mock('@src/main/adapters/claude-data/history', () => ({ followHistory: vi.fn() }))
 
 const readHistoryFile = vi.fn<ReturnType<typeof followHistory>>()
@@ -113,6 +118,24 @@ describe('Änderungen an den Dateien', () => {
     update(['projekt', 'abc.jsonl'], transcript, false, stats(20))
     await index.summaryOf(sid('abc'))
     expect(readTranscriptSummary).toHaveBeenCalledTimes(2)
+  })
+
+  it('sucht Starts nur in Verläufen, die sich geändert haben, und nach einem Fehlschlag noch einmal', async () => {
+    const { index, update } = await watched()
+    const other = resolve(claudeDir, 'projects', 'projekt', 'def.jsonl')
+    update(['projekt', 'abc.jsonl'], transcript, false, stats(10))
+    update(['projekt', 'def.jsonl'], other, false, stats(10))
+    const both = [sid('abc'), sid('def')]
+    starts.mockClear()
+    const [first] = await Promise.all([index.startedSessionsOf(both), index.startedSessionsOf(both)])
+    expect(first).toHaveLength(2)
+    expect(await index.startedSessionsOf(both)).toEqual(first)
+    expect(starts).toHaveBeenCalledTimes(2)
+    update(['projekt', 'abc.jsonl'], transcript, false, stats(20))
+    starts.mockRejectedValueOnce(new Error('weg'))
+    await expect(index.startedSessionsOf(both)).rejects.toThrow('weg')
+    expect(await index.startedSessionsOf(both)).toEqual(first)
+    expect(starts).toHaveBeenCalledTimes(4)
   })
 
   it('frisch gelesen auch ohne Meldung des Wächters, danach gilt der neue Stand (N11)', async () => {

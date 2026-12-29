@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { dirname } from 'node:path'
 import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { asObject, isRecord } from '../../../shared/util/as-object'
-import { SHARED_FILES, type AppData, type AppFile } from '../../ports/app-data'
+import { APP_FILES, SHARED_FILES, type AppData, type AppFile } from '../../ports/app-data'
 import type { Logger } from '../../ports/logger'
 import type { StoredRead, StoredWrite } from '../../ports/stored-content'
 import { platform } from '../platform'
@@ -31,6 +31,9 @@ function withoutVersion(value: Record<string, unknown> | undefined): Record<stri
   const { version: _version, ...rest } = value
   return rest
 }
+
+/** Die Chats: Von 49 MB waren 15 nur Einrückung, und jedes vollständige Sichern hält alles andere an (remote-control/371). */
+const COMPACT: ReadonlySet<AppFile> = new Set([APP_FILES.nativeSessions, APP_FILES.nativeSessionsTail])
 
 const UNREADABLE = { ok: false, reason: 'io' } as const
 
@@ -92,10 +95,10 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
     return { ok: true, value: withoutVersion(value) }
   }
 
-  function save(path: string, value: unknown): StoredWrite {
+  function save(file: AppFile, path: string, value: unknown): StoredWrite {
     if (!isRecord(value)) throw new TypeError(`app-data: ${path} must be a JSON object`)
     return attempt('app-data.write', () => {
-      writeJsonFile(path, { version: VERSION, ...value }, retry)
+      writeJsonFile(path, { version: VERSION, ...value }, { ...retry, compact: COMPACT.has(file) })
       return { ok: true }
     })
   }
@@ -119,7 +122,7 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
           : attempt('app-data.read', () => contentToChange(file, path, options?.onCorrupt === 'copy'))
       if (!current.ok) return current
       const next = change(current.value)
-      return next === undefined ? { ok: false, reason: 'unchanged' } : save(path, next)
+      return next === undefined ? { ok: false, reason: 'unchanged' } : save(file, path, next)
     })
   }
 

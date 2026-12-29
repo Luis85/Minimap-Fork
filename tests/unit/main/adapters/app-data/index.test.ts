@@ -50,6 +50,11 @@ describe('App-Daten über JSON-Dateien', () => {
     expect(readFileSync(settingsFile(), 'utf8')).toBe(JSON.stringify({ version: 1, ...today, language: 'en' }, null, 2))
   })
 
+  it('schreibt die Chats ohne Einrückung, denn ihre Datei wird groß (remote-control/371)', () => {
+    data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [] }))
+    expect(readFileSync(join(folder, APP_FILES.nativeSessions), 'utf8')).toBe('{"version":1,"format":1,"entries":[]}')
+  })
+
   it('entfernt einen Schlüssel mit undefined und lässt die übrigen stehen', () => {
     data.setKey(APP_FILES.newSession, '/a', { folder: '' })
     data.setKey(APP_FILES.newSession, '/b', { folder: 'x' })
