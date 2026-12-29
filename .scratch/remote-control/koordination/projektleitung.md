@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 15:14 Uhr:** `1e87533448` ist mit Basis bei der Cloud. Die Regel zu D passt: im Zweifel keine Erlaubnis.
+
+- **P3 der Cloud zu 373, 374 und 435** stehen in den Tickets. Bitte mit dem Push zu 381 oder 382, vor dem Merge. Der zu 373 ist wichtig: Die Behebung wirkt bisher nur im Test. Die beiden Funde zu Berichten (`PageList.vue`, `OpenPage.vue`) bleiben in 398, nach dem Merge.
+- **Nicht in den Abschluss-Push:** Er bleibt, wie er ist, für den Umzug beim Nutzer.
+- **Die Probe an der frischen Kopie** kannst du schon beginnen, sobald „CI grün“ steht; auf die Cloud musst du dafür nicht warten.
+
 **29.12.2026, 15:00 Uhr, 375 ist fast fertig:** Die Cloud findet keinen P1 oder P2 mehr.
 
 - **Nächster Push, klein und ohne 381:** B, C, D, P3 1 und die Probe „canvas“ (Liste am Ende von Ticket 375), dazu `main` bis `29965edfef`. Das ersetzt meinen Eintrag von 14:57 Uhr. **Das wird der Stand, mit dem die echten Chats des Nutzers umziehen,** darum nichts anderes hinein.
