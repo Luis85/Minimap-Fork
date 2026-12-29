@@ -36,3 +36,9 @@ Aus dem Code, nicht nachgestellt: `ReviewActions.vue` schließt nur dann ohne Di
   - **Neuer offener Punkt beim Nachladen:** Die Prüfseite sagt „Prüfstand geändert. Das Ticket wurde nicht abgenommen.“
   - **Weiter offen:** Bringt das Nachladen einen neuen offenen Punkt, während der Dialog „Zurückgeben“ offen ist, verschwindet der Dialog samt Text wie schon vor diesem Ticket (aus dem Code, nicht nachgestellt).
   - **Ungeprüft:** Windows, die CI und die neuen Hinweise in der laufenden App; sie sind nur mit Komponententests belegt. Die Läufe mit künstlich verzögerten Nachrichten galten `0b79a8377d` und sind nicht wiederholt.
+- 2026-12-29, Nachträge aus der zweiten Prüfung, behoben in `be6b315161`:
+  - „Zurückgeben“ wartet nicht mehr auf die Entscheidungen zu zusätzlichen Dateien und geht dann ohne Bestätigungen hinaus; die Sperre gilt nur für „Abnehmen“.
+  - Der Hinweis „Das Ticket wurde nicht abgenommen“ erscheint auch, wenn ein neuer Punkt den offenen Dialog „Abnehmen“ wegnimmt, und nicht, wenn der Mensch beim Warten selbst zu einem Punkt geht. Ein Test hält fest, wann er wieder verschwindet.
+  - Beim Laden zeigt die geführte Prüfung eine Bestätigung des früheren Stands nicht als erfüllt; für denselben Commit gilt sie danach wieder.
+  - Der verlorene Auftrag im Dialog „Zurückgeben“ (oben als offen genannt) ist nachgestellt und mit workflow-board/100 behoben.
+  - **Ungeprüft:** Windows, die CI und die Hinweise in der laufenden App.
