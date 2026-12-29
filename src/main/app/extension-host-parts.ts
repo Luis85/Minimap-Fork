@@ -332,6 +332,7 @@ export function extensionHostParts(options: Options): Disposable &
     status: (key, word) => status.set(key, word),
     statusOf: (key) => status.wordOf(key),
     restart(safeMode) {
+      if (relaunch !== undefined || options.quit().isQuitting?.()) return
       relaunch = safeMode
       // Bricht der Nutzer das Beenden ab, gilt der Neustart nicht mehr: Ein späteres Beenden endet einfach.
       options.quit().request(() => (relaunch = undefined))

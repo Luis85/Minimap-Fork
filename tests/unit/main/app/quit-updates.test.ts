@@ -41,6 +41,29 @@ it('vergisst beim Abbruch den Neustart und installiert beim nächsten Beenden st
   expect(port.install).toHaveBeenCalledWith(false, expect.any(Function))
 })
 
+it.each([
+  { first: 'Neustart', then: 'Beenden', restart: false },
+  { first: 'Beenden', then: 'Neustart', restart: true }
+])('nach Abbruch von „$first“ gilt die zweite Antwort nur für „$then“', async ({ restart }) => {
+  const { port, service, flow, ask, app } = setup()
+  await service.check()
+  const first = pending<boolean>()
+  const second = pending<boolean>()
+  ask.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+  if (restart) flow.request()
+  service.requestRestart(flow.request)
+  if (!restart) flow.request()
+  expect(ask).toHaveBeenCalledOnce()
+  expect(service.restarting()).toBe(true)
+  first.resolve(false)
+  await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(2))
+  expect(service.restarting()).toBe(restart)
+  expect(port.install).not.toHaveBeenCalled()
+  second.resolve(true)
+  await vi.waitFor(() => expect(app.quitted()).toBe(true))
+  expect(port.install).toHaveBeenCalledExactlyOnceWith(restart, expect.any(Function))
+})
+
 it.each(['session-end', 'query-session-end'] as const)('installiert bei %s nicht', async (event) => {
   const { port, service, app } = setup()
   await service.check()
@@ -142,3 +165,29 @@ it.each(['Rückfrage', 'Beenden', 'Kanalwechsel'])(
     if (change === 'Beenden') await vi.waitFor(() => expect(app.quitted()).toBe(true))
   }
 )
+
+it('erlaubt mit der Zusage zum normalen Beenden keinen später angefragten Neustart', async () => {
+  const { port, service, flow, ask, app } = setup()
+  await service.check()
+  const first = pending<boolean>()
+  ask.mockReturnValueOnce(first.promise)
+  flow.request()
+  service.requestRestart(flow.request)
+  first.resolve(true)
+  await vi.waitFor(() => expect(app.quitted()).toBe(true))
+  expect(ask).toHaveBeenCalledOnce()
+  expect(port.install).toHaveBeenCalledExactlyOnceWith(false, expect.any(Function))
+})
+
+it('behält bei erneuter Rückfrage die Abmeldung bis zum endgültigen Beschluss bei', async () => {
+  const { port, service, flow, ask, app } = setup()
+  await service.check()
+  const first = pending<boolean>()
+  ask.mockReturnValueOnce(first.promise).mockResolvedValueOnce(true)
+  app.passes('query-session-end')
+  flow.request()
+  first.resolve(false)
+  await vi.waitFor(() => expect(app.quitted()).toBe(true))
+  expect(ask).toHaveBeenCalledTimes(2)
+  expect(port.install).not.toHaveBeenCalled()
+})
