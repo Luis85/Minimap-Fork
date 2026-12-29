@@ -19,6 +19,7 @@ const checkedUser = { args: [...getUser, '--include'], input: null, isolated: tr
 const record = () => true
 const current = { stdout: JSON.stringify({ ...author, extra: 'bleibt intern' }) }
 const emptyPage = { stdout: '[]' }
+const firstPage = { stdout: JSON.stringify([{ ...saved, user: { id: 9 }, title: 'Andere', body: null, created_at }]) }
 const readPage = (n: number, size = 20) => ({
   args: [
     ...getUser.slice(0, -1),
@@ -82,7 +83,7 @@ it('findet nach verloren gegangener Antwort auch im App-Testprofil genau ein Iss
   const open = () => createFeedbackGitHub(() => ({ file: process.execPath, before: [stub, folder] }))
   writeFileSync(join(folder, 'mode'), 'lost')
   expect(await open().create(post, record)).toEqual({ reason: 'unclear' })
-  expect(await open().find(post, checkedAt)).toEqual({ checkedAt, ...selection(candidate(42)) })
+  expect(await open().find(post, checkedAt)).toEqual({ checkedAt, ...selection(candidate(42, true, created_at)) })
   const sent = readFileSync(join(folder, 'issues.jsonl'), 'utf8').trimEnd().split('\n')
   expect(sent).toHaveLength(1)
   expect(JSON.parse(sent[0]!)).toEqual({ ...saved, created_at, user: author, title: post.title, body: post.body })
@@ -98,18 +99,18 @@ it('liest für die Suche das Konto neu und verwendet ausschließlich GET', async
     body: null
   }))
   const pages = [{ stdout: JSON.stringify(page) }, emptyPage]
-  const gh = client(current, ...pages, ...pages)
+  const gh = client(current, ...pages)
   expect(await gh.find(post, checkedAt)).toEqual({ checkedAt, ...selection() })
-  expect(calls()).toEqual([checkedUser, readPage(1), readPage(2), readPage(1), readPage(2)])
+  expect(calls()).toEqual([checkedUser, readPage(1), readPage(2)])
 })
 
 it('zeigt nach Verbindungsabbruch und zurückgewechseltem Konto den fremden Treffer mit Login', async () => {
   const published = { ...saved, created_at, user: { login: 'Lin', id: 19 }, title: post.title, body: post.body }
   const pages = [{ stdout: JSON.stringify([published]) }, emptyPage]
-  const gh = client(current, { code: 1, stderr: 'connection reset' }, current, ...pages, ...pages)
+  const gh = client(current, { code: 1, stderr: 'connection reset' }, current, ...pages)
   expect(await gh.create(post, record)).toEqual({ reason: 'unclear' })
   expect(await gh.find(post, checkedAt)).toEqual({
-    ...selection(foreignCandidate(42, 'Lin')),
+    ...selection(foreignCandidate(42, 'Lin', created_at)),
     checkedAt
   })
   expect(calls()).toEqual([
@@ -120,7 +121,7 @@ it('zeigt nach Verbindungsabbruch und zurückgewechseltem Konto den fremden Tref
       isolated: true
     },
     checkedUser,
-    ...[1, 2, 1, 2].map((n) => readPage(n))
+    ...[1, 2].map((n) => readPage(n))
   ])
 })
 
@@ -140,17 +141,17 @@ it('erlaubt nach einer Umbenennung nur die Suche bei unveränderter Konto-ID', a
   const changed = { stdout: JSON.stringify(renamed) }
   const published = { ...saved, created_at, user: renamed, title: post.title, body: post.body }
   const page = { stdout: JSON.stringify([published]) }
-  const gh = client(current, changed, changed, page, emptyPage, page, emptyPage)
+  const gh = client(current, changed, changed, page, emptyPage)
   expect(await gh.account()).toEqual({ value: author })
   const save = vi.fn(record)
   expect(await gh.create(post, save)).toEqual({ reason: 'account-changed' })
   expect(save).not.toHaveBeenCalled()
-  expect(await gh.find(post, checkedAt)).toEqual({ checkedAt, ...selection(candidate(saved.number)) })
+  expect(await gh.find(post, checkedAt)).toEqual({ checkedAt, ...selection(candidate(saved.number, true, created_at)) })
   expect(calls()).toEqual([
     { args: getUser, input: null, isolated: true },
     checkedUser,
     checkedUser,
-    ...[1, 2, 1, 2].map((n) => readPage(n))
+    ...[1, 2].map((n) => readPage(n))
   ])
 })
 
@@ -178,9 +179,12 @@ it('erkennt einen gültig kodierten U+FFFD im Issue-Text', async () => {
   const replacementPost = { ...post, body: post.body + '�' }
   const published = { ...saved, created_at, user: author, title: post.title, body: replacementPost.body }
   const page = { stdout: JSON.stringify([published]) }
-  const gh = client(current, page, emptyPage, page, emptyPage)
-  expect(await gh.find(replacementPost, checkedAt)).toEqual({ checkedAt, ...selection(candidate(saved.number)) })
-  expect(calls()).toEqual([checkedUser, ...[1, 2, 1, 2].map((n) => readPage(n))])
+  const gh = client(current, page, emptyPage)
+  expect(await gh.find(replacementPost, checkedAt)).toEqual({
+    checkedAt,
+    ...selection(candidate(saved.number, true, created_at))
+  })
+  expect(calls()).toEqual([checkedUser, ...[1, 2].map((n) => readPage(n))])
 })
 
 it('ohne Testprogramm oder nach Abbruch startet nichts', async () => {
@@ -356,9 +360,9 @@ it('findet hinter neun riesigen fremden Issues den Treffer mit kleineren Seiten'
   const page = (issues: object[]) => ({ stdout: JSON.stringify(issues), expand: { symbol: '🌍', count: 65_000 } })
   const large = page([...rows, match])
   const small = [page(rows.slice(0, 5)), page([...rows.slice(5), match]), emptyPage]
-  const gh = client(current, large, large, ...small, ...small)
-  expect(await gh.find(post, checkedAt)).toEqual({ checkedAt, ...selection(candidate(42)) })
-  expect(calls()).toEqual([checkedUser, readPage(1), readPage(1, 10), ...[1, 2, 3, 1, 2, 3].map((n) => readPage(n, 5))])
+  const gh = client(current, large, large, ...small)
+  expect(await gh.find(post, checkedAt)).toEqual({ checkedAt, ...selection(candidate(42, true, created_at)) })
+  expect(calls()).toEqual([checkedUser, readPage(1), readPage(1, 10), ...[1, 2, 3].map((n) => readPage(n, 5))])
 })
 
 it.each(
@@ -372,13 +376,13 @@ it.each(
     reason: 'feedback-send-clock'
   })
   expect(save).not.toHaveBeenCalled()
-  expect(await client(user, emptyPage, emptyPage).find(post, checkedAt)).toStrictEqual({ ...selection(), checkedAt })
-  expect(calls()).toEqual([checkedUser, checkedUser, readPage(1), readPage(1)])
+  expect(await client(user, emptyPage).find(post, checkedAt)).toStrictEqual({ ...selection(), checkedAt })
+  expect(calls()).toEqual([checkedUser, checkedUser, readPage(1)])
 })
 
 it('verwendet bei späterer Antwort die Seitenzeit statt der Zeit der Kontoprüfung', async () => {
   const later = { ...emptyPage, headers: ['Date: Tue, 29 Dec 2026 05:40:15 GMT'] }
-  const gh = client(current, later, later)
+  const gh = client(current, later)
   expect(await gh.find(post, checkedAt)).toStrictEqual({
     ...selection(),
     checkedAt: Date.parse('2026-12-29T05:40:15Z')
@@ -386,7 +390,7 @@ it('verwendet bei späterer Antwort die Seitenzeit statt der Zeit der Kontoprüf
 })
 
 it('nimmt bei fortschreitender Uhr die letzte Seite als Suchende', async () => {
-  const first = { ...emptyPage, headers: ['Date: Tue, 29 Dec 2026 05:10:16 GMT'] }
+  const first = { ...firstPage, headers: ['Date: Tue, 29 Dec 2026 05:10:16 GMT'] }
   const last = { ...emptyPage, headers: ['Date: Tue, 29 Dec 2026 05:10:17 GMT'] }
   expect(await client(current, first, last).find(post, checkedAt)).toStrictEqual({
     ...selection(),
@@ -397,34 +401,34 @@ it('nimmt bei fortschreitender Uhr die letzte Seite als Suchende', async () => {
 it('meldet auch eine vor der Kontoprüfung und dem Versuch liegende Seitenzeit unverändert', async () => {
   const user = { ...current, headers: ['Date: Tue, 29 Dec 2026 05:20:16 GMT'] }
   const early = { ...emptyPage, headers: ['Date: Tue, 29 Dec 2026 05:10:14 GMT'] }
-  expect(await client(user, early, early).find(post, checkedAt)).toStrictEqual({
+  expect(await client(user, early).find(post, checkedAt)).toStrictEqual({
     ...selection(),
     checkedAt: Date.parse('2026-12-29T05:10:14Z')
   })
 })
 
-it('nimmt auch bei einem Rücksprung zwischen den Durchgängen die letzte Seitenzeit', async () => {
-  const later = { ...emptyPage, headers: ['Date: Tue, 29 Dec 2026 05:10:16 GMT'] }
+it('nimmt auch bei einem Rücksprung zwischen den Seiten die letzte Seitenzeit', async () => {
+  const later = { ...firstPage, headers: ['Date: Tue, 29 Dec 2026 05:10:16 GMT'] }
   expect(await client(current, later, emptyPage).find(post, checkedAt)).toStrictEqual({ ...selection(), checkedAt })
 })
 
 it('meldet den Treffer mit der letzten Seitenzeit auch bei fehlendem Datum einer Zwischenseite', async () => {
   const match = { ...saved, user: author, title: post.title, body: post.body, created_at }
   const page = { stdout: JSON.stringify([match]) }
-  const gh = client(current, { ...page, headers: [] }, emptyPage, page, emptyPage)
-  expect(await gh.find(post, checkedAt)).toStrictEqual({ ...selection(candidate(42)), checkedAt })
+  const gh = client(current, { ...page, headers: [] }, emptyPage)
+  expect(await gh.find(post, checkedAt)).toStrictEqual({ ...selection(candidate(42, true, created_at)), checkedAt })
 })
 
 it('lässt bei leerer Auswahl und fehlendem Datum der letzten Seite die Prüfzeit weg', async () => {
-  const gh = client(current, emptyPage, { ...emptyPage, headers: [] })
+  const gh = client(current, { ...emptyPage, headers: [] })
   expect(await gh.find(post, checkedAt)).toStrictEqual(selection())
 })
 
 it('behält die manuelle Wahl bei ungültigem Datum der letzten Seite', async () => {
   const edited = { ...saved, user: author, title: 'Geändert', body: post.body, created_at }
   const page = { stdout: JSON.stringify([edited]) }
-  const gh = client(current, page, emptyPage, page, { ...emptyPage, headers: ['Date: gestern'] })
-  expect(await gh.find(post, checkedAt)).toStrictEqual(selection(candidate(42, false)))
+  const gh = client(current, page, { ...emptyPage, headers: ['Date: gestern'] })
+  expect(await gh.find(post, checkedAt)).toStrictEqual(selection(candidate(42, false, created_at)))
 })
 
 it('wendet beim Wechsel der Seitengröße nur die Zeit der letzten Seite an', async () => {
@@ -433,9 +437,9 @@ it('wendet beim Wechsel der Seitengröße nur die Zeit der letzten Seite an', as
   const later = { stdout: JSON.stringify([first]), headers: ['Date: Tue, 29 Dec 2026 05:10:16 GMT'] }
   const large = { stdout: ' []', expand: { symbol: ' ', count: 2 * 1024 * 1024 } }
   const smaller = [{ stdout: JSON.stringify([first, second]) }, emptyPage]
-  const gh = client(current, later, large, ...smaller, ...smaller)
+  const gh = client(current, later, large, ...smaller)
   expect(await gh.find(post, checkedAt)).toStrictEqual({ ...selection(), checkedAt })
-  expect(calls()).toEqual([checkedUser, readPage(1), readPage(2), ...[1, 2, 1, 2].map((n) => readPage(n, 10))])
+  expect(calls()).toEqual([checkedUser, readPage(1), readPage(2), ...[1, 2].map((n) => readPage(n, 10))])
 })
 
 it('beendet die Suche bei einer leeren Seite mit Verweis auf die nächste Seite ohne Freigabe', async () => {
@@ -457,12 +461,12 @@ it.each(['Fehler', 'Ausnahme', 'Abbruch'])('startet bei %s beim Sichern des Vers
   expect(calls()).toEqual([checkedUser])
 })
 
-it('bricht auch den laufenden zweiten Suchdurchgang im Kind ab', async ({ signal }) => {
+it('bricht die Suche auf der zweiten Seite im Kind ab', async ({ signal }) => {
   const controller = new AbortController()
-  const pending = client(current, emptyPage, { hang: true }).find(post, checkedAt, controller.signal)
+  const pending = client(current, firstPage, { hang: true }).find(post, checkedAt, controller.signal)
   try {
     while (!existsSync(trace + '.ready')) await pause(20, undefined, { signal })
-    expect(calls()).toEqual([checkedUser, readPage(1), readPage(1)])
+    expect(calls()).toEqual([checkedUser, readPage(1), readPage(2)])
   } finally {
     controller.abort()
   }

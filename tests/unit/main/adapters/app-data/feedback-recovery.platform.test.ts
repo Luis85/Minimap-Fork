@@ -1,6 +1,16 @@
 /** Erst nach Bestätigung darf ein unbrauchbarer Feedbackbestand einer leeren Datei weichen (release/08). */
-import { randomUUID } from 'node:crypto'
-import { fsyncSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  fsyncSync,
+  linkSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
 import { dirname, join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
@@ -8,17 +18,12 @@ import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { profileFolder } from '@tests/support/profile-folder'
 
-vi.mock('node:crypto', async (original) => {
-  const crypto = await original<typeof import('node:crypto')>()
-  return { ...crypto, randomUUID: vi.fn(crypto.randomUUID) }
-})
 vi.mock('node:fs', async (original) => {
   const fs = await original<typeof import('node:fs')>()
   return { ...fs, fsyncSync: vi.fn(fs.fsyncSync), renameSync: vi.fn(fs.renameSync) }
 })
 const actual = await vi.importActual<typeof import('node:fs')>('node:fs')
 afterEach(() => {
-  vi.mocked(randomUUID).mockReset()
   vi.mocked(fsyncSync).mockReset()
   vi.mocked(renameSync).mockReset()
 })
@@ -41,6 +46,7 @@ function damaged(raw: Buffer | string = '{') {
   const prepare = () => {
     const result = open().prepareRestart!()
     if ('reason' in result) throw new Error(result.reason)
+    if (result.value.kind !== 'backup') throw new Error(result.value.kind)
     return result.value
   }
   return { open, path, prepare }
@@ -129,10 +135,9 @@ it('verweigert den Neustart bei Verlust der Datei oder einem späteren Lesefehle
 
 it('überschreibt bei einer Namenskollision keine vorhandene Sicherung und versucht es nicht erneut', () => {
   const { path, prepare } = damaged()
-  vi.mocked(randomUUID).mockReturnValue('00000000-0000-4000-8000-000000000001')
-  const existing = path + '.corrupt-00000000-0000-4000-8000-000000000001'
-  writeFileSync(existing, 'ältere Sicherung')
-  expect(prepare().restart()).toBe('unavailable')
+  const { path: existing, restart } = prepare()
+  writeFileSync(existing, 'ältere Sicherung', { mode: 0o600 })
+  expect(restart()).toBe('unavailable')
   expect(readFileSync(existing, 'utf8')).toBe('ältere Sicherung')
   expect(readFileSync(path, 'utf8')).toBe('{')
   expect(readdirSync(dirname(path))).toHaveLength(2)
@@ -182,4 +187,120 @@ it('ersetzt erst nach der Sicherung und lässt bei gescheitertem Ersetzen das Or
   expect(readFileSync(path, 'utf8')).toBe('{')
   expect(backups(path).map((copy) => readFileSync(copy, 'utf8'))).toEqual(['{'])
   expect(readdirSync(dirname(path))).toHaveLength(2)
+})
+
+it('verwendet nach mehrfachem Fehlschlag dieselbe private Sicherung auch im neuen Profilzugriff', () => {
+  const { path, prepare } = damaged()
+  vi.mocked(renameSync).mockImplementation(() => {
+    throw new Error('EBUSY')
+  })
+  expect(prepare().restart()).toBe('unavailable')
+  const copies = backups(path)
+  expect(copies).toHaveLength(1)
+  expect(prepare().restart()).toBe('unavailable')
+  expect(backups(path)).toEqual(copies)
+  vi.mocked(renameSync).mockReset()
+  const retry = prepare()
+  expect(retry.path).toBe(copies[0])
+  expect(retry.restart()).toBe('saved')
+  expect(backups(path)).toEqual(copies)
+  expect(readFileSync(retry.path, 'utf8')).toBe('{')
+})
+
+it('bewahrt die einzige vollständige Kopie auch bei Fehler während der Synchronisation', () => {
+  const { path, prepare } = damaged()
+  vi.mocked(fsyncSync).mockImplementationOnce(() => {
+    rmSync(path)
+    throw new Error('EIO')
+  })
+  expect(prepare().restart()).toBe('unavailable')
+  expect(backups(path)).toEqual([])
+  const rest = readdirSync(dirname(path))
+  expect(rest).toEqual([expect.stringMatching(/\.tmp$/)])
+  expect(readFileSync(join(dirname(path), rest[0]!), 'utf8')).toBe('{')
+})
+
+it('löscht nach einem Fehler keinen fremden Stand am Ort des Entwurfs', () => {
+  const { path, prepare } = damaged()
+  vi.mocked(renameSync).mockImplementationOnce((temp) => {
+    rmSync(temp)
+    writeFileSync(temp, 'anderer Stand')
+    throw new Error('EBUSY')
+  })
+  expect(prepare().restart()).toBe('unavailable')
+  const temp = readdirSync(dirname(path)).find((name) => name.endsWith('.tmp'))
+  expect(temp).toBeDefined()
+  expect(readFileSync(join(dirname(path), temp!), 'utf8')).toBe('anderer Stand')
+})
+
+it('lehnt eine verknüpfte oder nicht mehr private Sicherung auch bei gleichen Bytes ab', () => {
+  const { path, prepare } = damaged()
+  const offer = prepare()
+  const other = path + '.andere'
+  writeFileSync(other, '{', { mode: 0o600 })
+  linkSync(other, offer.path)
+  expect(offer.restart()).toBe('unavailable')
+  expect(statSync(offer.path).nlink).toBe(2)
+  expect(prepare().restart()).toBe('unavailable')
+  rmSync(other)
+  if (process.platform !== 'win32') {
+    const beforeChange = prepare()
+    chmodSync(offer.path, 0o644)
+    expect(beforeChange.restart()).toBe('unavailable')
+    expect(prepare().restart()).toBe('unavailable')
+  }
+  expect(readFileSync(path, 'utf8')).toBe('{')
+  expect(readFileSync(offer.path, 'utf8')).toBe('{')
+  expect(renameSync).not.toHaveBeenCalled()
+})
+
+it.each([
+  { mode: 0o400, text: '{"abgebrochen"' },
+  { mode: 0o000, text: '{"ab' }
+])('überschreibt bei fehlendem Dateizugriff nie das belegte Sicherungsziel (Fall %#)', ({ mode, text }) => {
+  const { path, prepare } = damaged('{"abgebrochen"')
+  const target = prepare().path
+  writeFileSync(target, text, { flag: 'wx', mode: 0o600 })
+  chmodSync(target, mode)
+  try {
+    expect(prepare().restart()).toBe('unavailable')
+    expect(readFileSync(path, 'utf8')).toBe('{"abgebrochen"')
+  } finally {
+    chmodSync(target, 0o600)
+  }
+  const moved = target + '.verschoben'
+  renameSync(target, moved)
+  expect(prepare().restart()).toBe('saved')
+  expect(readFileSync(target, 'utf8')).toBe('{"abgebrochen"')
+  expect(readFileSync(moved, 'utf8')).toBe(text)
+})
+
+it('sichert bei einem späteren anderen Schaden unter neuem Namen und verwendet gleiche Inhalte wieder', () => {
+  const { path, prepare } = damaged('erster Schaden')
+  const first = prepare()
+  expect(first.restart()).toBe('saved')
+  writeFileSync(path, 'zweiter Schaden')
+  const second = prepare()
+  expect(second.path).not.toBe(first.path)
+  expect(second.restart()).toBe('saved')
+  writeFileSync(path, 'erster Schaden')
+  const same = prepare()
+  expect(same.path).toBe(first.path)
+  expect(same.restart()).toBe('saved')
+  expect(readFileSync(first.path, 'utf8')).toBe('erster Schaden')
+  expect(readFileSync(second.path, 'utf8')).toBe('zweiter Schaden')
+  expect(backups(path)).toHaveLength(2)
+})
+
+it('lässt bis zum erfolgreichen Synchronisieren das endgültige Ziel frei', () => {
+  const { path, prepare } = damaged()
+  const offer = prepare()
+  let atSync = false
+  vi.mocked(fsyncSync).mockImplementationOnce((fd) => {
+    atSync = backups(path).length === 0
+    actual.fsyncSync(fd)
+  })
+  expect(offer.restart()).toBe('saved')
+  expect(atSync).toBe(true)
+  expect(readFileSync(offer.path, 'utf8')).toBe('{')
 })

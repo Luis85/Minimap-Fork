@@ -6,8 +6,14 @@ import { deferred } from '@tests/support/deferred'
 import { attemptedAt, checkedAt, first, matches, reviewOf, second, setup } from './feedback-service.testutil'
 import { fields, issue, post, valueOf } from './feedback.testutil'
 
-const own = { ...issue, own: true, exact: true }
-const other = { number: 41, url: 'https://github.com/MichaelKayos/Minimap/issues/41', own: true, exact: false }
+const own = { ...issue, createdAt: attemptedAt, own: true, exact: true }
+const other = {
+  number: 41,
+  url: 'https://github.com/MichaelKayos/Minimap/issues/41',
+  createdAt: attemptedAt,
+  own: true,
+  exact: false
+}
 
 async function start() {
   const box = setup()
@@ -111,8 +117,12 @@ it('verwirft die alte Entscheidung, wenn bei mehreren Treffern einer nun wortgle
   github.find.mockResolvedValueOnce(firstList).mockResolvedValueOnce(changed)
   const { review } = valueOf(await service.reconcile(first, attempt))
   const decision = { kind: 'none' as const, token: review!.token }
-  const result = await service.reconcile(first, { ...refOf(attempt), decision })
-  expect(result).toEqual({ reason: 'feedback-changed' })
+  const input = { ...refOf(attempt), decision }
+  const result = valueOf(await service.reconcile(first, input))
+  expect(result.draft).toEqual(attempt)
+  expect(result.review?.candidates).toEqual(changed.candidates.map((item) => ({ ...item, assigned: false })))
+  expect(result.review!.token).not.toBe(decision.token)
+  expect(await service.reconcile(first, input)).toEqual({ reason: 'expired' })
   expect(read()).toEqual(attempt)
   expect(github.find).toHaveBeenCalledTimes(2)
   expect(github.create).toHaveBeenCalledOnce()
