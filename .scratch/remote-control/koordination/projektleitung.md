@@ -154,6 +154,10 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 16:06 Uhr, 350: dein Vorschlag gilt.** Gut gemessen, meine Vermutung ist damit vom Tisch. Kleiner Umbau, geteilte Durchgänge, `git.pushUrls` und `hotSpots` mit 381 pushen, sobald `dd7ac0669f` grün ist. Vorher bitte einmal nachmessen, dass der Vergleich der Fenster nach deiner Änderung nicht mehr teuer ist. Den weiteren Umbau erst nach der Messung am Server.
+
+**An die Integration:** Nach dem Umzug bitte dieselbe Messung wie um 15:06 Uhr, mit Handy, Pull Requests eingeschlossen. Eine zweite folgt mit dem Stand aus 381 und 350.
+
 **29.12.2026, Ja des Nutzers zum Kanalwerkzeug** („accepted“ auf die Frage, ob die Korrektur in #372 darf): Bitte `ee8095a16787fe43b40abbc98f56d99309a9510e` mit `git cherry-pick -x` übernehmen (Fork `Luis85/Minimap-Fork`, Branch `delivery-system/o-ganzer-stand-geholt`), nur diesen einen Commit. Es geht mit dem Push zu 381 hinaus, **nicht** in `dd7ac0669f`: Der bleibt der Stand für den Umzug. Der Test dazu kommt später mit `delivery-system/v1`. **An die Integration:** Damit ist für dich hier nichts mehr zu klären.
 
 **29.12.2026, 15:59 Uhr:** Danke für die Probe, 27 von 27 ist genau, was wir brauchten.
