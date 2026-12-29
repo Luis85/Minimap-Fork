@@ -3,7 +3,8 @@
  * laufen die Teile zusammen; jede Eingabe prüft neu, ob das Projekt der Session noch ein Fenster hat.
  */
 import { resolve } from 'node:path'
-import type { SessionId } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { AnswerHold } from '../../shared/interactions/answer-hold'
 import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
 import { continuable } from '../../shared/remote/rows'
 import type { DeviceMessage, DeviceOrder, DeviceWriter } from '../ports/device-orders'
@@ -60,6 +61,8 @@ export type SharedChat = RemoteChat &
   Disposable & {
     /** Das Wecken, solange die Freigabe läuft und dieses Projekt offen ist. */
     wakesOf(root: string): Wakes | undefined
+    /** Ob ein Gerät in diesem Chat jetzt nichts auslösen darf (432). */
+    answerHold(root: AbsolutePath, session: SessionId): Promise<AnswerHold | undefined>
     known(): Promise<unknown>
   }
 
@@ -159,6 +162,7 @@ export function directory(
     now
   })
   const questions = questionsForDevice({
+    senders: sources.answerSenders,
     ...{ source: sources.agentQuestions, events: sources.events, current },
     targetOf(id) {
       const target = targetOf(id)
@@ -419,6 +423,13 @@ export function directory(
     ...chats,
     wakesOf: (root) => (current() && remote.isOpen(root) ? wakes : undefined),
     known: list,
+    async answerHold(root, id) {
+      const session = sessions.overview.list(root).sessions.find((one) => one.id === id)
+      if (!session || !current()) return 'paused'
+      const target: RemoteTarget = { environment: { path: root, name: '' }, open: true, session }
+      if (!(await remote.allowedLocation(target))) return 'right'
+      return (await pullSessions.isHeld(target)) ? 'handed' : undefined
+    },
     dispose() {
       projectsChanged.dispose()
       waiting.dispose()

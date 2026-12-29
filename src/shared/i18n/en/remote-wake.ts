@@ -25,6 +25,7 @@ export const remoteWake: typeof german = {
   receivedMany: (count) => `${count} events received`,
   wokenDaily: 'Woken daily',
   wokenAgain: 'Follow-up',
+  wokenAnswer: 'Question answered',
   ask: {
     chat: (when) => `Wake this chat ${when}?`,
     on: (what) => `Wake this chat on “${what}”?`,

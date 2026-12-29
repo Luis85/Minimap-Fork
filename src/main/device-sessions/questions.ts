@@ -11,6 +11,8 @@ import type { AgentQuestions, RemoteSources } from './sources'
 import type { RemoteTarget } from './visible-sessions'
 
 interface QuestionParts {
+  /** Wer antwortete, bis der Agent die Antwort hat (432). */
+  senders: RemoteSources['answerSenders']
   source: () => AgentQuestions | undefined
   events: RemoteSources['events']
   /** Das Ziel, solange dort jemand schreiben darf. */
@@ -25,7 +27,7 @@ const QUESTION_EVENTS: readonly string[] = ['interactions.changed', 'environment
 
 const shown = ({ session: _session, ...question }: AgentQuestion): RemoteQuestion => question
 
-export function questionsForDevice({ source, events, targetOf, current }: QuestionParts) {
+export function questionsForDevice({ senders, source, events, targetOf, current }: QuestionParts) {
   /** Die Chats, die hier einmal eine offene Frage hatten: Sie verschwinden nicht mit der Antwort. */
   const asked = new Set<string>()
   /**
@@ -45,7 +47,7 @@ export function questionsForDevice({ source, events, targetOf, current }: Questi
     return answer && 'value' in answer && current() ? answer.value : []
   }
 
-  async function answer({ session, question, answer: given }: RemoteAnswer, authorized: () => boolean) {
+  async function answer({ session, question, answer: given }: RemoteAnswer, authorized: () => boolean, device: string) {
     const target = targetOf(session)
     const asked = source()
     const root = target?.environment.path
@@ -54,6 +56,8 @@ export function questionsForDevice({ source, events, targetOf, current }: Questi
     const found = await asked.read({ root, id: question })
     if ('reason' in found || found.value.session !== target.session.id) return { reason: 'gone' } as const
     if (!authorized() || !targetOf(session)) return { reason: 'gone' } as const
+    // Vor der Antwort: Endet Minimap dazwischen, gälte sie sonst als eine vom Rechner, die mehr darf als das Gerät.
+    if (!senders.note(target.session.id, given.eventId, device)) return { reason: 'failed' } as const
     const done = await asked.answer({ root, id: question, answer: given })
     if (!('reason' in done)) return { taken: done.value.taken, question: shown(done.value.question) }
     if (done.reason === 'invalid' || done.reason === 'uncertain') return { reason: done.reason } as const
@@ -83,8 +87,8 @@ export function questionsForDevice({ source, events, targetOf, current }: Questi
       )
       return current() ? read.flatMap((one) => (one && 'value' in one ? [shown(one.value)] : [])) : []
     },
-    answer: (order: RemoteAnswer, authorized: () => boolean): Promise<RemoteAnswered> =>
-      answer(order, authorized).catch(() => ({ reason: 'uncertain' }) as const),
+    answer: (order: RemoteAnswer, authorized: () => boolean, device: string): Promise<RemoteAnswered> =>
+      answer(order, authorized, device).catch(() => ({ reason: 'uncertain' }) as const),
     onChanged(changed: () => void): Disposable {
       const dispose = events?.every(({ name }) => {
         if (QUESTION_EVENTS.includes(name)) changed()

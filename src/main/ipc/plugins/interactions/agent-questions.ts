@@ -4,7 +4,12 @@
  * Gerät, das ihn schreibt; hier kommt nur an, was der Nutzer sendet.
  */
 import type { ImplOf } from '../../../../shared/capabilities'
-import type { AgentQuestion, QuestionAnswer, QuestionGlance } from '../../../../shared/capabilities/agent-questions'
+import type {
+  AgentQuestion,
+  PendingAnswer,
+  QuestionAnswer,
+  QuestionGlance
+} from '../../../../shared/capabilities/agent-questions'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { sentAnswerOf } from '../../../../shared/interactions/custom-page'
 import type { FrameSend } from '../../../../shared/interactions/frame'
@@ -12,7 +17,7 @@ import { frameQuestionOf } from '../../../../shared/interactions/frame-question'
 import { finalReason, type Interaction } from '../../../../shared/interactions/interaction'
 import { outlineOf } from '../../../../shared/interactions/outline'
 import { createAnswers } from '../../../interaction-frame'
-import type { StoredController } from '../../../interaction-mcp'
+import type { AnswerHolds, StoredController } from '../../../interaction-mcp'
 
 type Questions = ImplOf<'agent-questions', 'main'>
 
@@ -23,10 +28,18 @@ const sendOf = ({ version, eventId, ...answer }: QuestionAnswer): FrameSend => {
   return { ...shown, action: 'send', optionId: answer.optionId }
 }
 
-export function agentQuestionsOf(
-  controller: Pick<StoredController, 'interactionsOf' | 'versionTimes' | 'book' | 'submit' | 'viewOf'>,
+/** Was der Nutzer sagt. Ein Ablauf oder ein Schließen setzt keinen Agenten in Gang. */
+const ANSWERS: readonly string[] = ['answer', 'custom_answer', 'request', 'feedback', 'correction', 'declined']
+
+interface QuestionParts {
+  controller: Pick<StoredController, 'interactionsOf' | 'versionTimes' | 'book' | 'submit' | 'viewOf' | 'deliveries'>
   now: () => number
-): Questions {
+  /** Ob Agenten in diesem Projekt Fragen lesen dürfen. */
+  enabled(root: AbsolutePath): boolean
+  holds: AnswerHolds
+}
+
+export function agentQuestionsOf({ controller, now, enabled, holds }: QuestionParts): Questions {
   const answers = createAnswers(controller, now)
   // Berichte und Quiz haben eigene Wege, und was nur zur Kenntnis ist, fragt nichts.
   const asked = (root: AbsolutePath) =>
@@ -40,12 +53,21 @@ export function agentQuestionsOf(
     return finalReason(interaction, now())?.reason ?? 'open'
   }
 
+  const isOutstanding = ({ id, owner }: Interaction): boolean =>
+    controller
+      .deliveries(owner.environmentId)
+      .some(({ interactionId, status }) => interactionId === id && status === 'outstanding')
+
+  function titleOf(interaction: Interaction): string {
+    const heading = interaction.title ?? interaction.content['title'] ?? frameQuestionOf(interaction)?.question.text
+    return typeof heading === 'string' ? heading : ''
+  }
+
   function glanceOf(interaction: Interaction): QuestionGlance {
-    const { id, version, title, content, owner, mode } = interaction
-    const heading = title ?? content['title'] ?? frameQuestionOf(interaction)?.question.text
+    const { id, version, owner, mode } = interaction
     return {
       ...{ id, version, session: owner.sessionId },
-      title: typeof heading === 'string' ? heading : '',
+      title: titleOf(interaction),
       state: stateOf(interaction),
       blocking: mode === 'blocking',
       askedAt: controller.versionTimes(interaction).at(-1)?.savedAt ?? 0
@@ -58,6 +80,7 @@ export function agentQuestionsOf(
     const chosen = shown?.block === 'choice'
     const sent = sentAnswerOf(interaction, chosen ? id : undefined)
     const glance = glanceOf(interaction)
+    const hold = isOutstanding(interaction) ? holds.of(interaction.id) : undefined
     const outline = chosen ? [] : outlineOf(interaction.content, [glance.title, text ?? ''])
     return {
       ...glance,
@@ -71,11 +94,28 @@ export function agentQuestionsOf(
           ...(sent.optionId !== undefined && { optionId: sent.optionId }),
           ...(sent.text !== undefined && { text: sent.text })
         }
-      })
+      }),
+      ...(hold && { hold })
     }
   }
 
+  /** Was noch kein Lauf abholte. Ein angebotenes Ereignis hat sein Agent schon, auch wenn er es nicht bestätigte. */
+  function pendingIn(root: AbsolutePath): PendingAnswer[] {
+    const own = new Map(asked(root).map((one) => [one.id, one]))
+    return controller.deliveries(root).flatMap(({ interactionId, eventId, sessionId, status, kind }) => {
+      const interaction = own.get(interactionId)
+      if (!interaction || status === 'offered' || !ANSWERS.includes(kind)) return []
+      const state = status === 'waiting' ? 'waiting' : enabled(root) ? 'ready' : 'off'
+      return [{ id: interactionId, eventId, session: sessionId, title: titleOf(interaction), state }]
+    })
+  }
+
   return {
+    pending: async ({ root }) => ({ value: pendingIn(root) }),
+    async held({ id, hold }) {
+      holds.set(id, hold)
+      return { value: true }
+    },
     list: async ({ root }) => ({ value: asked(root).map(glanceOf) }),
     async read({ root, id }) {
       const interaction = found(root, id)

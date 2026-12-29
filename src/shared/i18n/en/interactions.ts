@@ -1,4 +1,5 @@
 import type { InteractionMessages } from '../de/interactions'
+import { answerHolds } from './answer-holds'
 import { interactionApi } from './interaction-api'
 import { interactionDatabase } from './interaction-database'
 import { interactionAccessMatrix } from './interaction-access-matrix'
@@ -112,6 +113,7 @@ export const interactions: InteractionMessages = {
   toSession: (name) => `Go to session ${name}`,
   components: 'Components',
   deliveryPending: 'Delivery pending',
+  deliveryHold: answerHolds,
   backToDecisions: 'Back to decisions',
   chat: interactionChat,
   /** Markierungen, Live-Übertragung und Kommunikationsleiste (Ticket 18). */

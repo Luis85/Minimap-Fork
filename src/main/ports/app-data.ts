@@ -60,6 +60,8 @@ export const APP_FILES = {
   remoteIds: 'remote-ids.json',
   /** Die Nachrichten vom Handy, die noch warten oder verfallen sind (remote-control/157). */
   heldMessages: 'held-messages.json',
+  /** Das Gerät je Antwort, die ihr Agent noch nicht hat (remote-control/432). */
+  answerSenders: 'answer-senders.json',
   /** Welche Chats Minimap bei einer Änderung weckt (remote-control/124). */
   chatWakes: 'chat-wakes.json',
   /** Was Agenten an ihren Chats verknüpft haben (remote-control/238). */

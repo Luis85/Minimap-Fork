@@ -8,7 +8,7 @@ export function answerQuestionHandler() {
     scope: callerScope,
     async run({ device, input, signal }) {
       const authorized = () => !signal.aborted && !device?.recheck() && (device?.current?.() ?? true)
-      const done = (await device?.targets.answer?.(input, authorized)) ?? { reason: 'gone' as const }
+      const done = (await device?.targets.answer?.(input, authorized, device.caller.id)) ?? { reason: 'gone' as const }
       return 'reason' in done ? { reason: done.reason } : { ok: true, value: done }
     }
   }

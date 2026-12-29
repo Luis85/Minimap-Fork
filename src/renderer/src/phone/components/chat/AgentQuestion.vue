@@ -97,6 +97,7 @@ function close(): void {
     </template>
     <p v-else-if="open" class="note">{{ t.questions.right }}</p>
     <p v-else-if="settled" class="settled">{{ settled }}</p>
+    <p v-if="!open && question.hold" class="note">{{ t.questions.hold[question.hold] }}</p>
     <div v-if="unsent" class="unsent">
       <p class="note">{{ t.questions.unsent }}</p>
       <p>{{ unsent }}</p>

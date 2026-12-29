@@ -5,7 +5,7 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { createInteractionFrame } from '@src/main/interaction-frame'
-import { createStoredController } from '@src/main/interaction-mcp'
+import { createAnswerHolds, createStoredController } from '@src/main/interaction-mcp'
 import { agentQuestionsOf } from '@src/main/ipc/plugins/interactions/agent-questions'
 import { absolutePath } from '@src/shared/brands'
 import { eventIdFrom, interactionIdFrom } from '@src/shared/interactions/ids'
@@ -35,7 +35,12 @@ async function setup(input: object = { content: choice }) {
     controller.call(caller, v.parse(interactionRequestSchema, { tool, input: given }), new AbortController().signal)
   expect(await call('create_interaction', { requestKey: 'k1', ...input })).not.toHaveProperty('reason')
   const frame = createInteractionFrame({ controller, newInstance: () => 'g1' })
-  const questions = agentQuestionsOf(controller, () => now)
+  const questions = agentQuestionsOf({
+    controller,
+    now: () => now,
+    enabled: () => true,
+    holds: createAnswerHolds(() => {})
+  })
   return { controller, frame, questions, call, later: (ms: number) => (now += ms) }
 }
 

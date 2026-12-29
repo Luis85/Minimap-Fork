@@ -27,7 +27,9 @@ export interface DeviceTargets {
   /** Beantwortet die Frage eines Agenten; `authorized` gilt noch einmal unmittelbar vor dem Speichern. */
   answer?(
     order: import('../../shared/remote/question').RemoteAnswer,
-    authorized: () => boolean
+    authorized: () => boolean,
+    /** Das Gerät, das antwortet. */
+    device: string
   ): Promise<import('../../shared/remote/question').RemoteAnswered>
   session(id: string): AbsolutePath | undefined
   project(id: string): AbsolutePath | undefined

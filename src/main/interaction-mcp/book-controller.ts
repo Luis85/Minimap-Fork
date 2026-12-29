@@ -257,6 +257,8 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     if ('reason' in page) return page
     // Holt der Agent die Antwort selbst ab, gilt sie wie im offenen Warten als beantwortet (Q94).
     if (page.events.length > 0) waits.announcer(ownerOf(caller))('answered', interaction)
+    // Auch ohne Bestätigung hat er sie nun: Ein zweiter Lauf für dieselbe Antwort beginnt nicht (remote-control/432).
+    for (const event of page.events) if (event.sequence > page.acknowledged) keeping.offered(interaction, event)
     if (page.interaction !== interaction) {
       const acked = keeping.acknowledge(interaction, page.acknowledged)
       if ('reason' in acked) return kept(acked)

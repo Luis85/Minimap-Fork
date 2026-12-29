@@ -1,5 +1,6 @@
 /** Der App-Rahmen der Interaktionsseiten (agent-driven-interactions/04, bedienung.md). */
 import type { NextVersion } from '../../interactions/frame'
+import { answerHolds } from './answer-holds'
 import type { InteractionState } from '../../interactions/interaction'
 import type { SentAnswer } from '../../interactions/custom-page'
 import type { QuickTypeName } from '../../interactions/quick/index'
@@ -137,6 +138,7 @@ export const interactions = {
   components: 'Komponenten',
   /** Neben dem Statuswort, solange ein Zustellauftrag der Frage (auch eine Korrektur) unbestätigt ist. */
   deliveryPending: 'Zustellung ausstehend',
+  deliveryHold: answerHolds,
   backToDecisions: 'Zu den Entscheidungen',
   chat: interactionChat,
   /** Markierungen, Live-Übertragung und Kommunikationsleiste (Ticket 18). */

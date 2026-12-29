@@ -5,6 +5,7 @@
  */
 import * as v from 'valibot'
 import { MAX_PATH } from '../contract/values'
+import { ANSWER_HOLDS } from '../interactions/answer-hold'
 import { interactionEventIdSchema } from '../interactions/ids'
 import { defineCapability, method } from './define'
 
@@ -37,7 +38,9 @@ export const agentQuestionSchema = v.object({
   /** Bei jeder anderen Frage: was der Agent dazu schrieb, zum Lesen. Beantworten lässt sie sich nur am Rechner. */
   outline: v.optional(v.array(v.object({ text: v.string(), depth: v.picklist([0, 1]) }))),
   /** Die Antwort, die gilt, gleich von welchem Gerät. */
-  answer: v.optional(v.object({ optionId: v.optional(v.string()), text: v.optional(v.string()) }))
+  answer: v.optional(v.object({ optionId: v.optional(v.string()), text: v.optional(v.string()) })),
+  /** Warum der Agent die Antwort noch nicht hat (remote-control/432); fehlt, wenn er sie hat oder gerade bekommt. */
+  hold: v.optional(v.picklist(ANSWER_HOLDS))
 })
 export type AgentQuestion = v.InferOutput<typeof agentQuestionSchema>
 
@@ -55,6 +58,17 @@ export const questionAnswerSchema = v.variant('action', [
   v.object({ ...shown, action: v.literal('decline') })
 ])
 export type QuestionAnswer = v.InferOutput<typeof questionAnswerSchema>
+
+/** Eine gespeicherte Antwort, die noch kein Lauf des Agenten abholte (remote-control/432). */
+const pendingAnswer = v.object({
+  id: v.string(),
+  eventId: v.string(),
+  session: v.string(),
+  title: v.string(),
+  /** `waiting`: Der Agent wartet gerade auf sie und bekommt sie gleich. `off`: Hier darf er keine Fragen lesen. */
+  state: v.picklist(['ready', 'waiting', 'off'])
+})
+export type PendingAnswer = v.InferOutput<typeof pendingAnswer>
 
 export const agentQuestions = defineCapability({
   name: 'agent-questions',
@@ -83,6 +97,20 @@ export const agentQuestions = defineCapability({
         reasons: ['missing', 'invalid', 'unsaved', 'uncertain'],
         sync: false,
         writes: { maybe: 'uncertain' }
+      }),
+      /** Was in diesem Projekt noch zu seinem Agenten muss, das Älteste zuerst. */
+      pending: method({
+        input: v.object({ root: path }),
+        output: v.array(pendingAnswer),
+        reasons: [],
+        sync: false
+      }),
+      /** Merkt sich, warum die Antwort noch nicht ankam, damit jede Oberfläche es zeigt; ohne `hold` ist nichts im Weg. */
+      held: method({
+        input: v.object({ root: path, id: v.string(), hold: v.optional(v.picklist(ANSWER_HOLDS)) }),
+        output: v.literal(true),
+        reasons: [],
+        sync: false
       })
     }
   }

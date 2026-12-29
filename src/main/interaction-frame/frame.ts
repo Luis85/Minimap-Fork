@@ -54,6 +54,7 @@ import { createGuestActivity } from './activity'
 import { createGuestStates } from './guest-states'
 import { keepsGuestState, keptView } from './kept-view'
 import type { SavedGuestState } from '../../shared/interactions/guest-checkpoint'
+import type { AnswerHold } from '../../shared/interactions/answer-hold'
 import type { GuestEnd, NextVersion } from '../../shared/interactions/frame'
 
 /** Das Fenster, dem ein Gast gehört; endet es, enden seine Gäste. */
@@ -62,6 +63,8 @@ type BrowserOwner = Pick<WindowConnection, 'id' | 'kind' | 'pageId' | 'isClosed'
 interface FrameParts {
   controller: Pick<StoredController, 'book' | 'submit' | 'interactionsOf' | 'onChange' | 'viewOf' | 'keepView'> &
     Partial<Pick<StoredController, 'changedAt' | 'deliveries'>>
+  /** Warum eine gespeicherte Antwort noch nicht beim Agenten ist (remote-control/432). */
+  holds?: { of(id: string): AnswerHold | undefined }
   /** Der eigene Browser-Host der Interaktionsseiten (`createInteractionPolicy`); ohne öffnet kein Gast. */
   host?: BrowserHost
   /** Die Stände der Pakete (`InteractionPackages`); ohne öffnet kein Gast. */
@@ -181,12 +184,14 @@ export function createInteractionFrame(parts: FrameParts) {
     const pendingDelivery = controller
       .deliveries?.(interaction.owner.environmentId)
       .find((delivery) => delivery.interactionId === interaction.id)?.status
+    const deliveryHold = pendingDelivery === 'outstanding' && parts.holds?.of(interaction.id)
     const draft = drafts.current(interaction)
     return frameItemOf(interaction, draft?.optionId, {
       ...quizRuns.partOf(interaction),
       ...draftParts(draft),
       ...(changedAt !== undefined && { changedAt }),
       ...(pendingDelivery && { pendingDelivery }),
+      ...(deliveryHold && { deliveryHold }),
       ...(proposal && { proposal }),
       ...states.droppedOf(interaction),
       ...(viewer && view && { shownHere: view.owner.id === viewer.id }),

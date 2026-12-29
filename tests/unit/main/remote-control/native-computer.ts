@@ -29,6 +29,7 @@ import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api
 import { vi } from 'vitest'
 import { jsonChatList } from '@src/main/adapters/app-data/chat-list'
 import { jsonPullOrder } from '@src/main/adapters/app-data/pull-order'
+import { jsonAnswerSenders } from '@src/main/adapters/app-data/answer-senders'
 import { jsonHeldMessages } from '@src/main/adapters/app-data/held-messages'
 import { jsonChatWakes } from '@src/main/adapters/app-data/chat-wakes'
 import { createAgentApiGate } from '@src/main/agent-api'
@@ -100,11 +101,20 @@ export function nativeComputer({
   }
   const clock = fakeClock()
   const claude = fakeNativeProvider(mode, 'claude')
-  const sessions = createNativeSessions(memoryHistory(data), provider, folders, files, allows, undefined, [claude], {
-    index: reads.index,
-    readInventory: reads.inventory,
-    readFolderFacts: reads.folderFacts
-  })
+  const sessions = createNativeSessions(
+    memoryHistory(data),
+    provider,
+    folders,
+    files,
+    allows,
+    undefined,
+    provider.id === claude.id ? [] : [claude],
+    {
+      index: reads.index,
+      readInventory: reads.inventory,
+      readFolderFacts: reads.folderFacts
+    }
+  )
   const windows = [a, b, other]
   const favorites = new Set<string>()
   const operations = [
@@ -199,6 +209,7 @@ export function nativeComputer({
     order: chatList.chatOrder,
     pullOrder: jsonPullOrder(memoryAppData().appData),
     heldMessages: jsonHeldMessages(memoryAppData().appData),
+    answerSenders: jsonAnswerSenders(memoryAppData().appData),
     profile: 'test',
     pathPlatform: 'posix',
     ownerOf: (root) => windows.find((page) => registry.environmentOf(page)?.path === root),

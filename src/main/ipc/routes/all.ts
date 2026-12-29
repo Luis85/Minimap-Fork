@@ -281,6 +281,7 @@ export function routeAll(
           order: parts.chatOrder,
           pullOrder: parts.pullOrder,
           heldMessages: parts.heldMessages,
+          answerSenders: parts.answerSenders,
           phoneKey: parts.phoneKey,
           wakes: parts.chatWakes,
           events: feed && {

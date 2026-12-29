@@ -62,6 +62,7 @@ export function sessionRemains(data: AppData, stores: Stores): readonly SessionR
     chatWakes: (key) => stores.chatWakes.save(key, undefined),
     heldMessages: (key) => stores.heldMessages.save(key, []),
     chatLinks: (key) => stores.chatLinks.save(key, []),
+    answerSenders: (key) => !writeFailure(data.setKey(APP_FILES.answerSenders, key, undefined)),
     studioTool: (key) => !writeFailure(data.setKey(APP_FILES.studioTool, key, undefined))
   }
   /** Was in der Datei steht, zählt: Einen Eintrag, den diese Fassung nicht versteht, kennt der Port nicht. */
