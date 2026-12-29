@@ -1,0 +1,172 @@
+/** Eingaben und Fokus für den Feedback-Entwurf im Fenster (release/08). */
+import { flushPromises } from '@vue/test-utils'
+import { nextTick } from 'vue'
+import { expect, it } from 'vitest'
+import FeedbackEditor from '@src/renderer/src/components/dialogs/FeedbackEditor.vue'
+import { setLanguage } from '@src/renderer/src/composables/use-i18n'
+import { useFeedbackStore } from '@src/renderer/src/stores/feedback'
+import { contract } from '@src/shared/contract'
+import { FEEDBACK_LIMITS } from '@src/shared/contract/feedback'
+import { feedbackExamples } from '@tests/support/feedback-examples'
+import { mountWithApp } from '@tests/unit/mount'
+
+function mountEditor() {
+  const { wrapper, api, pinia } = mountWithApp(FeedbackEditor, { props: { system: 'Linux' }, attach: true })
+  const store = useFeedbackStore(pinia)
+  api.answer(contract.feedback.open, () => ({ value: { registration: 1, version: '1.2.3', drafts: [] } }))
+  api.answer(contract.feedback.save, ({ sequence, edit }) => ({
+    value: {
+      id: feedbackExamples['feedback.preview'].id,
+      revision: sequence,
+      updatedAt: sequence,
+      status: { kind: 'draft' },
+      fields: edit.fields
+    }
+  }))
+
+  return {
+    wrapper,
+    api,
+    store,
+    title: wrapper.get<HTMLInputElement>('input[type="text"]'),
+    description: wrapper.get<HTMLTextAreaElement>('textarea[required]'),
+    steps: () => wrapper.get<HTMLTextAreaElement>('textarea:not([required])')
+  }
+}
+
+it('beschriftet die Eingaben in beiden Sprachen in ihrer natürlichen Reihenfolge', async () => {
+  const { wrapper, store, title, description, steps } = mountEditor()
+  await store.open()
+  const labels = () => wrapper.findAll('label').map((label) => label.text())
+
+  expect(labels()).toEqual([
+    'Problem',
+    'Idee',
+    'Titel',
+    'Beschreibung',
+    'Schritte zum Nachstellen freiwillig',
+    'Version hinzufügen',
+    'Betriebssystem hinzufügen'
+  ])
+  expect(title.element.required).toBe(true)
+  expect(description.element.required).toBe(true)
+  expect(steps().element.required).toBe(false)
+
+  setLanguage('en')
+  await nextTick()
+  expect(labels()).toEqual([
+    'Problem',
+    'Idea',
+    'Title',
+    'Description',
+    'Steps to reproduce optional',
+    'Include version',
+    'Include operating system'
+  ])
+})
+
+it('erhält Titel, Beschreibung und Schritte beim Wechsel zwischen Problem und Idee', async () => {
+  const { wrapper, store, title, description, steps } = mountEditor()
+  await store.open()
+  const problem = wrapper.get<HTMLInputElement>('input[value="problem"]')
+  const idea = wrapper.get<HTMLInputElement>('input[value="idea"]')
+  expect(problem.element.checked).toBe(true)
+  expect(idea.element.checked).toBe(false)
+
+  await title.setValue('Leere Liste')
+  await description.setValue('Die Liste bleibt leer.')
+  await steps().setValue('Öffnen\nAktualisieren')
+  await idea.setValue(true)
+  expect(store.fields).toMatchObject({
+    kind: 'idea',
+    title: 'Leere Liste',
+    description: 'Die Liste bleibt leer.',
+    steps: 'Öffnen\nAktualisieren'
+  })
+  expect(idea.element.checked).toBe(true)
+  expect(wrapper.findAll('textarea')).toHaveLength(1)
+
+  await problem.setValue(true)
+  expect(store.fields.kind).toBe('problem')
+  expect(title.element.value).toBe('Leere Liste')
+  expect(description.element.value).toBe('Die Liste bleibt leer.')
+  expect(steps().element.value).toBe('Öffnen\nAktualisieren')
+  await flushPromises()
+})
+
+it('zeigt Version und Betriebssystem neben ihren standardmäßig gewählten Optionen', async () => {
+  const { wrapper, store, api } = mountEditor()
+  await store.open()
+  const version = wrapper.get<HTMLInputElement>('input[aria-describedby$="-version"]')
+  const system = wrapper.get<HTMLInputElement>('input[aria-describedby$="-system"]')
+  expect(version.element.checked).toBe(true)
+  expect(system.element.checked).toBe(true)
+  expect(document.getElementById(version.attributes('aria-describedby'))?.textContent).toBe('1.2.3')
+  expect(document.getElementById(system.attributes('aria-describedby'))?.textContent).toBe('Linux')
+
+  await version.setValue(false)
+  await system.setValue(false)
+  expect(store.fields).toMatchObject({ includeVersion: false, includeSystem: false })
+  expect(api.feedback.save).toHaveBeenCalledTimes(2)
+  expect(api.feedback.save.mock.lastCall?.[0].edit.fields).toEqual(store.fields)
+
+  await version.setValue(true)
+  await system.setValue(true)
+  expect(store.fields).toMatchObject({ includeVersion: true, includeSystem: true })
+  await flushPromises()
+})
+
+it('übergibt einen eingefügten Text sofort und erhält auch einen zu langen Text vollständig', async () => {
+  const { store, api, description } = mountEditor()
+  await store.open()
+  const sample = 'Erste Zeile: „Größe“ für @name\nZweite Zeile\n'
+  const text = sample + 'x'.repeat(20_000 - sample.length)
+  const input = description.element
+
+  input.value = text
+  input.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste' }))
+  expect(store.fields.description).toBe(text)
+  expect(api.feedback.save).toHaveBeenCalledOnce()
+
+  const oversized = text.padEnd(FEEDBACK_LIMITS.description + 1, 'x')
+  input.value = oversized
+  input.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste' }))
+  expect(store.fields.description).toBe(oversized)
+  expect(store.reason).toBe('over-limit')
+  await flushPromises()
+  expect(input.value).toBe(oversized)
+  expect(api.feedback.save).toHaveBeenCalledOnce()
+})
+
+it('speichert bei einer IME-Eingabe den bestätigten Text', async () => {
+  const { store, api, title } = mountEditor()
+  await store.open()
+  const input = title.element
+
+  input.dispatchEvent(new CompositionEvent('compositionstart'))
+  input.value = 'に'
+  input.dispatchEvent(new InputEvent('input', { isComposing: true }))
+  expect(store.fields.title).toBe('')
+  expect(api.feedback.save).not.toHaveBeenCalled()
+
+  input.value = '日本語'
+  input.dispatchEvent(new CompositionEvent('compositionend', { data: input.value }))
+  expect(store.fields.title).toBe('日本語')
+  expect(api.feedback.save).toHaveBeenCalledOnce()
+  await flushPromises()
+})
+
+it('sperrt alle Eingaben bei gesperrtem Entwurf und setzt den Fokus nach dem Öffnen auf den Titel', async () => {
+  const { wrapper, store, title, description, steps } = mountEditor()
+  expect(wrapper.findAll('fieldset[disabled]')).toHaveLength(2)
+  expect([title.element, description.element, steps().element].map((element) => element.disabled)).toEqual([
+    true,
+    true,
+    true
+  ])
+
+  await store.open()
+  expect(wrapper.findAll('[disabled]')).toHaveLength(0)
+  wrapper.vm.focus()
+  expect(document.activeElement).toBe(title.element)
+})
