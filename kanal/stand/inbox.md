@@ -1,1 +1,1 @@
-(2026-12-28 21:04 UTC) Nichts offen beim Nutzer. Dashboard ist bei delivery-system (#16); das Bild dazu konnte ich nicht ablegen (403). Die Seite des Nutzers baue ich aus d4aef85046.
+(2026-12-29 15:12 UTC) Wunsch des Nutzers „Smart Nodes im Whiteboard“ an produkt geschickt, warte auf Einordnung. Keine Frage offen beim Nutzer.
