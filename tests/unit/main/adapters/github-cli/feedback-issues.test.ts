@@ -383,3 +383,32 @@ it.each([
   if ('value' in expected) sizes.push(1)
   expect(read.mock.calls.map(([path]) => pageOf(path))).toEqual(sizes.map((size) => [size, 1]))
 })
+
+it('prüft beim Verkleinern bis zum ersten älteren Issue, auch wenn dahinter weniger Platz bleibt', async () => {
+  const relevant = [...others.slice(0, 9), issue(21, before)]
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce({ value: [...relevant, issue(22, before)] })
+    .mockResolvedValueOnce(tooLarge)
+    .mockResolvedValueOnce({ value: relevant })
+    .mockResolvedValueOnce({ value: relevant })
+  expect(await findIssue(post, read, attemptedAt)).toEqual({ value: null })
+  expect(read.mock.calls.map(([path]) => pageOf(path))).toEqual([
+    [20, 1],
+    [20, 1],
+    [10, 1],
+    [10, 1]
+  ])
+})
+
+it('erkennt beim Verkleinern ein nachträglich hinzugekommenes Issue', async () => {
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce(empty)
+    .mockResolvedValueOnce(tooLarge)
+    .mockResolvedValueOnce({ value: [different(3)] })
+    .mockResolvedValueOnce(empty)
+    .mockResolvedValueOnce({ value: [different(3)] })
+    .mockResolvedValueOnce(empty)
+  expect(await findIssue(post, read, attemptedAt)).toEqual({ reason: 'unavailable' })
+})
