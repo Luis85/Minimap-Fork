@@ -36,7 +36,7 @@ function setup(verdict: AccessVerdict = { ok: true, level: 'see' }) {
       }
     }
   }
-  const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers, access: { check } })
+  const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers, access: { check, peek: check } })
   return { gate, check, ran, handlers }
 }
 
@@ -48,7 +48,7 @@ describe('die Umgebung des Aufrufers ohne Fenster (agenten-zugriff/47)', () => {
     // Dasselbe Beispiel; `demo.peek` gilt hier für das ganze Profil.
     const operations = [echo, { ...peek, wholeProfile: true as const }] as const
     return {
-      gate: createAgentApiGate({ operations, handlers, access: { check }, environmentOpen }),
+      gate: createAgentApiGate({ operations, handlers, access: { check, peek: check }, environmentOpen }),
       environmentOpen,
       ran
     }
@@ -102,7 +102,7 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
     const gate = createAgentApiGate({
       operations: EXAMPLE_OPERATIONS,
       handlers: { ...handlers, 'demo.echo': { ...handlers['demo.echo'], scope: async () => sneaky } },
-      access: { check }
+      access: { check, peek: check }
     })
     await gate.answer({ operation: 'demo.echo', caller: ownAgent, input: { text: 'hi' } })
     expect(check).toHaveBeenLastCalledWith({
@@ -159,7 +159,7 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
       createAgentApiGate({
         operations: EXAMPLE_OPERATIONS,
         handlers: { ...handlers, 'demo.echo': { scope: callerScope, run } },
-        access: { check }
+        access: { check, peek: check }
       }).answer({ operation: 'demo.echo', caller: ownAgent, input: { text: 'x' } })
     const failed = { reason: 'operation-failed' }
     await expect(broken(() => Promise.reject(new Error('kaputt')))).resolves.toEqual(failed)
@@ -176,7 +176,7 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
       createAgentApiGate({
         operations: EXAMPLE_OPERATIONS,
         handlers: { ...handlers, 'demo.peek': { ...handlers['demo.peek'], ...over } },
-        access: { check: () => verdict }
+        access: { check: () => verdict, peek: () => verdict }
       }).answer({ operation: 'demo.peek', caller: codex, input: {} })
     const refuse = async () => ({ reason: 'no-window', detail }) as const
     const granted: AccessVerdict = { ok: true, level: 'see' }
@@ -193,7 +193,7 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
     const gate = createAgentApiGate({
       operations: EXAMPLE_OPERATIONS,
       handlers: { ...handlers, 'demo.echo': { scope: callerScope, run } },
-      access: { check: () => ({ ok: true, level: 'see' }) }
+      access: { check: () => ({ ok: true, level: 'see' }), peek: () => ({ ok: true, level: 'see' }) }
     })
     const leaving = new AbortController()
     const call = { operation: 'demo.echo', caller: ownAgent, input: { text: 'x' }, signal: leaving.signal }
@@ -319,4 +319,13 @@ it('prüft vor einer Leseantwort die Stufe am selben Ziel ohne neue Anfrage und 
   expect(await gate.answer({ operation: 'demo.peek', caller: codex, input: {} })).toMatchObject({ ok: true })
   expect(ran).toEqual(['demo.echo', 'demo.peek'])
   expect(inspect).toHaveBeenCalledOnce()
+})
+
+it('verwirft eine Leseantwort ohne stille Nachprüfung und fragt nicht erneut an', async () => {
+  const { handlers, check } = setup()
+  const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers, access: { check } })
+  expect(await gate.answer({ operation: 'demo.echo', caller: codex, input: { text: 'intern' } })).toEqual({
+    reason: 'operation-failed'
+  })
+  expect(check).toHaveBeenCalledOnce()
 })

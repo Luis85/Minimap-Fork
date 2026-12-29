@@ -39,7 +39,7 @@ function setup(check: AccessRegister['check'] = () => ({ ok: true, level: 'see' 
   const callerOf = vi.fn<DoorCallerOf>(({ agentToken, clientToken }) =>
     agentToken === 'mma_gut' ? ownAgent : clientToken === 'mmc_gut' ? codex : { reason: 'no-caller' }
   )
-  const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers, access: { check } })
+  const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers, access: { check, peek: check } })
   return { door: createAgentDoor({ gate, callerOf }), callerOf, gate }
 }
 
@@ -256,7 +256,7 @@ describe('Lokale Tür der Agenten-API', () => {
     const gate = createAgentApiGate({
       operations: EXAMPLE_OPERATIONS,
       handlers,
-      access: { check: () => ({ ok: true, level: 'see' }) }
+      access: { check: () => ({ ok: true, level: 'see' }), peek: () => ({ ok: true, level: 'see' }) }
     })
     const door = createAgentDoor({
       gate,
@@ -297,7 +297,7 @@ describe('Lokale Tür der Agenten-API', () => {
             }
           }
         },
-        access: { check: () => ({ ok: true, level: 'see' }) }
+        access: { check: () => ({ ok: true, level: 'see' }), peek: () => ({ ok: true, level: 'see' }) }
       })
       const pair = memoryAgentDoor()
       await pair.host.open(createAgentDoor({ gate, callerOf: () => ownAgent }))

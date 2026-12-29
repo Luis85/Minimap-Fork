@@ -428,7 +428,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     }
     if (passage.readScope) {
       // Das echte Register prüft ohne neue Anfrage. Weiterrufe verraten keine frühere Stufe.
-      const inspect = passage.onward ? quietly : (parts.access.peek ?? parts.access.check)
+      const inspect = passage.onward ? quietly : parts.access.peek
+      if (!inspect) return failed
       const lost = denied(inspect, operation, caller, passage.readScope)
       if (lost) return { reason: lost }
     }
