@@ -104,6 +104,37 @@ it('zeigt nach einem vor dem Versand erkannten Kontowechsel den Entwurf und die 
   expect(button(de.preview).element.disabled).toBe(false)
 })
 
+it.each([
+  ['de', de],
+  ['en', en]
+] as const)('erklärt in %s ein anderes Konto auch bei gleichem Anmeldenamen', async (language, words) => {
+  const { wrapper, api, click } = await openPreview(language)
+  const postedBy = { ...expected, id: actual.id }
+  const result: FeedbackDraft = {
+    ...published,
+    status: { kind: 'published', post: preview.post, issue, postedBy }
+  }
+  api.answer(contract.feedback.publish, () => ({ ok: true, value: { draft: result } }))
+  await click(words.publish)
+  const alert = wrapper.get('[role="alert"]')
+  expect(alert.text()).not.toContain(words.differentAuthor(expected.login, expected.login))
+  expect(alert.text()).toContain(words.differentAccount(expected.login))
+  expect(alert.get('a').attributes('href')).toBe(issue.url)
+  expectIssueLink(wrapper)
+})
+
+it('zeigt eine Umbenennung desselben Kontos mit beiden Namen', async () => {
+  const { wrapper, api, click } = await openPreview()
+  const postedBy = { ...expected, login: actual.login }
+  const result: FeedbackDraft = {
+    ...published,
+    status: { kind: 'published', post: preview.post, issue, postedBy }
+  }
+  api.answer(contract.feedback.publish, () => ({ ok: true, value: { draft: result } }))
+  await click(de.publish)
+  expectDifferentAuthor(wrapper)
+})
+
 it('zeigt die beiden Konten und den Link erneut beim Öffnen des veröffentlichten Entwurfs', async () => {
   const { wrapper, api, select, click } = await openDialog(postedByOther)
   expect(wrapper.find('[role="alert"]').exists()).toBe(false)

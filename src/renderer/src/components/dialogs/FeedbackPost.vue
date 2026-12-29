@@ -16,7 +16,10 @@ const author = computed(() => postedBy.value ?? props.post.author)
 const differentAuthor = computed(() => {
   const expected = props.post.author
   const actual = author.value
-  if (actual.id === expected.id && actual.login === expected.login) return
+  if (actual.login === expected.login) {
+    if (actual.id === expected.id) return
+    return t.value.feedback.differentAccount(actual.login)
+  }
   return t.value.feedback.differentAuthor(expected.login, actual.login)
 })
 defineExpose({ focus: () => title.value?.focus() })

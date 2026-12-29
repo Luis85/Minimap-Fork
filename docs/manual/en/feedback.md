@@ -11,7 +11,7 @@ Report a problem or suggest an idea for Minimap. Open **Help** › **Give Feedba
 
 1. Fill in **Title** and **Description**, then select **Preview**. Minimap checks the GitHub account used by GitHub CLI (`gh`).
 2. Read the exact title and text and check the **GitHub account** shown. The issue will be public in the `MichaelKayos/Minimap` repository. Leave out personal details, local paths and credentials. The only details Minimap adds automatically are its version and your operating system. Select **Continue editing** to change the text or clear **Include version** and **Include operating system**.
-3. When you’ve checked the preview, select **Create public issue**. If it succeeds, Minimap shows the issue number and a link. You can also find the link in the **Published** entry.
+3. When you’ve checked the preview, select **Create public issue**. If it succeeds, Minimap shows the issue number and a link. Once saved, the link is also available in the **Published** entry. If Minimap couldn’t save it, select **Save link to profile**. The issue is already public. Saving the link won’t send it again.
 
 Just before sending, Minimap compares the login and account ID used by `gh` with the account in the preview. If either differs, Minimap stops the submission. If the account changes outside Minimap in the brief interval after that check, the issue can appear under a different name. If GitHub confirms the issue, Minimap then shows both names and the link.
 

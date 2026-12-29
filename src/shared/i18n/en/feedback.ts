@@ -69,6 +69,8 @@ export const feedback = {
   publishedBy: 'Published by',
   differentAuthor: (expected: string, actual: string) =>
     `The preview showed @${expected}. GitHub published the issue under @${actual}.`,
+  differentAccount: (login: string) =>
+    `GitHub published the issue under a different account. Both accounts have the username @${login}.`,
   unknownHelp: 'Look for the issue first. Minimap never resends automatically.',
   signedOutHelp: 'Run “gh auth login” in a terminal and open the preview again.',
   refresh: 'Refresh list',

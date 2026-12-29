@@ -11,7 +11,7 @@ Melde ein Problem oder schlage eine Idee für Minimap vor. Öffne im App-Menü *
 
 1. Fülle **Titel** und **Beschreibung** aus und wähle **Vorschau**. Minimap prüft dafür das GitHub-Konto der GitHub CLI (`gh`).
 2. Lies den genauen Titel und Text und prüfe das angezeigte **GitHub-Konto**. Das Issue erscheint öffentlich im Repository `MichaelKayos/Minimap`. Lass persönliche Angaben, lokale Pfade und Zugangsdaten weg. Die einzigen automatisch hinzugefügten Angaben sind Version und Betriebssystem. Mit **Weiter bearbeiten** kannst du den Text ändern oder die Häkchen bei **Version hinzufügen** und **Betriebssystem hinzufügen** entfernen.
-3. Wähle erst nach der Prüfung **Öffentliches Issue erstellen**. Bei Erfolg zeigt Minimap die Issue-Nummer und einen Link. Den Link findest du auch beim Eintrag **Veröffentlicht**.
+3. Wähle erst nach der Prüfung **Öffentliches Issue erstellen**. Bei Erfolg zeigt Minimap die Issue-Nummer und einen Link. Nach dem Speichern findest du den Link im Eintrag **Veröffentlicht**. Kann Minimap den Link noch nicht sichern, wähle **Link im Profil sichern**. Das Issue ist schon öffentlich. Minimap sendet es dabei kein zweites Mal.
 
 Direkt vor dem Senden vergleicht Minimap den Anmeldenamen und die Konto-ID bei `gh` mit dem Konto aus der Vorschau. Bei einer Abweichung stoppt der Versand. Falls das Konto außerhalb von Minimap in der kurzen Zeit danach wechselt, kann das Issue unter einem anderen Namen erscheinen. Bestätigt GitHub das Issue, zeigt Minimap dann beide Namen und den Link.
 
