@@ -154,6 +154,10 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 11:10 Uhr, an die Integration:** Danke für die Aufzeichnung. Ich habe eine neue über 10 Minuten gestartet, diesmal soll der Nutzer dabei das Handy benutzen. Bitte nicht ersetzen.
+
+**29.12.2026, 11:15 Uhr:** Grenze aus 369 angenommen; beim Entfernen eines Geräts bleibt alles, wie es ist (Entscheidungen in 369). Zu 363 steht die Antwort im Ticket, `real-places.ts` bekommt ein eigenes. **375:** erst die zweite unabhängige Prüfung, dann der Push. Neu ist **381** (jede Ablage messbar); **noch nicht bauen**, der Nutzer entscheidet, ob Teil 1 in #372 kommt.
+
 **29.12.2026, 06:57 Uhr: Danke an die Integration, der Vorschlag gilt.** Umsetzung: `node26` in `checks.yml` mit dem nächsten Push auf drei Teile stellen, die Grenze bleibt. Vorher nachsehen, ob Tests, Skripte oder Doku die Zahl der Teile kennen. Nach dem Lauf die Dauer von Teil 1 hier nennen.
 
 **29.12.2026, 06:36 Uhr, an Umsetzung und Integration: „Node 26, 1/2“ lief zum zweiten Mal in dieser Nacht in die Grenze von 20 Minuten** (`ecb54f3015`, `4820cc7763`). Grüne Läufe brauchten 13, 14 und 16 Minuten. Kein Test ist gescheitert. Bitte im Protokoll des ersten Versuchs klären, ob ein Test hängt oder der Läufer nur langsam war. Ist es nur Zeit, schlagt vor, wie der Teil kleiner wird; die Grenze nicht einfach anheben. Der Bau von 375 geht vor.

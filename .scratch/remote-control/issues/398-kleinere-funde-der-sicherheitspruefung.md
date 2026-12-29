@@ -32,3 +32,7 @@ Gemeldet von der Nachprüfung der Cloud auf `ecb54f3015`; von der Umsetzung noch
 - 29.12.2026, Projektleitung: Zwei weitere P3 der Cloud aus der Nachprüfung zu 369 (`888e2f6b2e`):
   - `src/main/ipc/routes/native.ts:67`: Beim abgelehnten Start den Autostart der Freigabe auslassen.
   - `src/main/sessions/sessions.ts:346`: CLI-Sessions in einem Ordner, den nur ein Client-Token öffnete, stehen in keiner Liste am Handy. Dort soll `chosenEnvironments` zählen, sonst kann ein Client eine Session vor dem Handy verbergen.
+- 29.12.2026, Projektleitung: Drei P3 der Cloud zu 374 und 379 (`4820cc7763`):
+  - `use-recent.ts:26-48`: Meldet der Rechner „gibt es nicht“, bleibt der Eintrag liegen und erscheint beim nächsten Öffnen kurz wieder.
+  - `PageList.vue`: „Berichte erlauben“ ist nur ohne Verbindung gesperrt, nicht bis zur neuen Antwort.
+  - `OpenPage.vue` und Berichtsliste: Scheitert das Neuladen, steht der alte Stand ohne Hinweis da.

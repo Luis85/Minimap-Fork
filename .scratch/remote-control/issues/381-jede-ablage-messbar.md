@@ -1,0 +1,51 @@
+# 381: Jede Ablage ist messbar und meldet sich, bevor sie bremst
+
+**What to build:** Minimap merkt selbst, wenn eine Datei zu groß wird oder ihr Lesen und Schreiben alles anhält, und niemand muss es erst am Handy spüren.
+
+**Type:** bug
+
+**Status:** needs-info: Der Nutzer entscheidet, ob Teil 1 vor dem Merge von #372 kommt.
+
+Verwandt: 361 (Aufzeichnung), 371, 375 (Chats), 397 (Board), [Plan Persistenz](../../architecture/specs/persistenz.md)
+
+## Anlass
+
+Frage des Nutzers, 29.12.2026: „Die implementierung der chats in nur einer datei macht mich stutzig. … Haben wir noch mehr solch problematische stellen die wir noch in 372 für dem merge angehen müssen? Sind unsere lese und schreiboperation gut gekapselt und gehen alle den gleichen weg und sind überwachbar?“
+
+## Befund (Code gelesen, Projektleitung, 29.12.2026)
+
+- **Gekapselt:** Die JSON-Dateien im Profil gehen über einen Adapter (`adapters/app-data/index.ts`), der erst daneben schreibt, auf die Platte wartet und dann ersetzt. `profilzugriffe.test.ts` hält Fachmodule und Oberfläche davon ab, daran vorbeizugehen.
+- **Kaum überwacht:** Von den Dateien im Profil haben nur die Chats einen Namen in der Messung (`chats.load`, `chats.save`); benannt sind sonst Git, Board und Transkripte. In der Aufzeichnung vom 29.12., 10:36 bis 10:46 Uhr, waren 18,1 von 18,2 s Rechenzeit des Hauptthreads ohne Namen. Ein Stillstand steht erst ab 1 s im Protokoll, in der Aufzeichnung ab 0,1 s.
+- **Dasselbe Muster wie bei den Chats,** ganze Datei lesen und neu schreiben, im Hauptthread. Gemessen am Rechner des Nutzers, Mitte aus 15 Durchgängen, Schreiben mit Fülltext:
+
+  | Datei | Größe | Lesen | Umwandeln | Schreiben (längstes) |
+  | --- | --- | --- | --- | --- |
+  | Kostenbuch | 6 MB | 11 ms | 12 ms | 20 (47) ms |
+  | `interactions.json` | 1 MB | 3 ms | 4 ms | 10 (16) ms |
+  | `review-times.json` | 0,1 MB | 1 ms | 1 ms | 7 (12) ms |
+
+  Das Kostenbuch wächst mit jeder Session (87 Sessions, davon 2 MB nur Nachrichtenkennungen) und wird bei Änderungen bis zu alle 15 s ganz geschrieben. Rund die Hälfte ist Einrückung. `interactions.json` wird je Änderung zweimal ganz gelesen.
+- **Mehrere Umsetzungen für dasselbe:** Neben dem Adapter schreiben mindestens sechs Stellen selbst „erst daneben, dann umbenennen“, ohne auf die Platte zu warten: `ollama/context-store.ts` (Gesprächsinhalt), `codex/credentials.ts`, `studio-tool/host.ts`, `app-data/studio-captures.ts`, `agent-api-door/host.ts`, `sqlite/work-context-removals.ts`. Nach einem Stromausfall kann so eine Datei leer sein.
+- **Sonderfälle im gemeinsamen Adapter:** Dateinamen stehen fest in `normalised`, `COMPACT` und `SHARED_FILES`. Eine neue Datei mit eigener Eigenschaft ändert den Adapter, statt sich selbst zu beschreiben.
+
+## Abnahmekriterien
+
+**Teil 1, Vorschlag: vor dem Merge von #372**
+
+- [ ] Jedes Lesen und Schreiben über den Adapter trägt in Aufzeichnung und Wächter einen Namen je Bestand, ohne Pfad und Inhalt.
+  - Prüfung: critical · Test an der einen Stelle, der jeden Bestand abdeckt · standard
+- [ ] Dauert ein Zugriff über 0,1 s oder überschreitet eine Datei eine festgelegte Größe, steht das begrenzt oft im Protokoll.
+  - Prüfung: standard · Test mit langsamer Ablage und großer Datei · standard
+- [ ] Kostenbuch und Interaktionen werden ohne Einrückung geschrieben; alte Dateien bleiben lesbar.
+  - Prüfung: standard · Test mit altem Bestand, Größe vorher und nachher · standard
+
+**Teil 2, Vorschlag: nach dem Merge, vor 0.1.0**
+
+- [ ] Die sechs eigenen Schreibwege nutzen eine gemeinsame Umsetzung, die auf die Platte wartet; ein Regeltest verhindert neue.
+  - Prüfung: critical · Regeltest und Test mit Abbruch · standard
+- [ ] Jeder Bestand beschreibt seine Eigenschaften selbst (geteilt, kompakt, alte Form, erwartete Größe, Aufbewahrung); der Adapter kennt keine Dateinamen mehr.
+  - Prüfung: standard · Review und vorhandene Vertragstests · standard
+- [ ] Das Kostenbuch schreibt nur, was sich änderte, oder begründet anhand der Messung, warum nicht.
+  - Prüfung: standard · Messung mit zehnfacher Größe · standard
+
+## Comments
