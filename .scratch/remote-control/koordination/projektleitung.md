@@ -154,6 +154,16 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 12:16 Uhr: Messung am neuen Stand `c2d9553dcd`,** 12:03 bis 12:13 Uhr, gleich nach dem Neustart, ohne schwere Läufe, Handy leicht benutzt:
+
+- 5 Stillstände, zusammen 1,7 s, längster 0,7 s (Chatliste); keine Sperre über 1 s im Protokoll. Hauptthread 8 %.
+- `phone:sessions.get` 5-mal, Mitte 0,2 s, längste 2,0 s; `phone:sessions.list` längste 2,5 s; `phone:pull-requests.list` längste 1,6 s.
+- `chats.save` einmal 0,41 s am Stück, sonst um 8 ms. Das ist das Schreiben aller Chats auf einmal, 375 löst es ab.
+- **Nicht gemessen:** Öffnen eines Pull Requests (kein Aufruf). Der Ausreißer aus 373 bleibt offen.
+- **Folge:** Die Startphase ist ruhig, das Ziel „keine Sperre über 1 s“ in dieser Messung erreicht. Der Nachweis zum Merge kommt nach 375 und 373, mit drei Chats und Pull Requests am Handy. Schwere Läufe sind wieder erlaubt, mit hartem Speicherdeckel.
+
+**29.12.2026, 12:10 Uhr: Jetzt bitte `main` (`49db8b49ac`) in #372 holen,** als eigenen Push ohne anderen Code; einziger Konflikt ist `spec.md`, beide Seiten behalten. Prüfungen dazu erst ab 12:15 Uhr, solange läuft die Messung. Nennt mir den Commit: Er wird bei grüner CI der Rückfallpunkt, danach folgt 375.
+
 **29.12.2026, 12:05 Uhr: Der Server läuft seit 12:02 Uhr auf `c2d9553dcd`,** Port 47831 antwortet, 47832 ist aus, keine Warnung im Protokoll. Ich messe bis 12:14 Uhr samt Startphase; **bitte so lange keine schweren Läufe** und die Aufzeichnung nicht ersetzen.
 
 **29.12.2026, 12:03 Uhr: Dem Nutzer ist `c2d9553dcd` zum Einspielen empfohlen** (grün, mit 369, ohne 375, also ohne Umzug der Chats). Anlass ist FB-147: Am Server fehlt ihm das Archivieren. Der Port wechselt dabei auf 47831.
