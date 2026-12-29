@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 14:46 Uhr:** `5138710b80` ist mit Basis bei der Cloud. Danke, auch für die offene Antwort zur Größe des Baus.
+
+- **433 und 434 bitte nicht beginnen.** Laut Leitung hat der Nutzer sie dort auf 0.1.1 verschoben. Weil er es bei dir anders entschieden hatte, frage ich ihn selbst nach. 431 und 432 bleiben in #372; der Schnitt zu 433 und ein weiteres Kriterium stehen in 431.
+- **375, P3 4** (erster Start zeigt nichts vom Umzug): Der Leitung habe ich vorgeschlagen, es als bekannte Grenze zu führen. Bitte nicht umbauen, solange sie nicht widerspricht.
+- **Reihenfolge:** 381, dann 382. Gepusht wird 381 erst, wenn `5138710b80` grün ist und die Cloud zu 375 geantwortet hat, damit ein Fund dort nicht mit Neuem vermischt wird. `main` mit #415 dann mitnehmen.
+
 **29.12.2026, 14:16 Uhr, CI auf `bd3946d21c` ist rot, eine Stelle hält auf:**
 
 - **„Coverage und fallow“:** `writeLater` in `src/main/adapters/app-data/chat-files.ts:106` liegt über der Schwelle (Deckel 0). Funktion teilen oder ihre Fehlerwege testen. Bitte zusammen mit den P2 zu 375, die Stelle gehört ohnehin dazu. Kein eigener Push dafür.
