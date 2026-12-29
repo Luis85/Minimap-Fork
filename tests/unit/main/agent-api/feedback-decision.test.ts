@@ -133,14 +133,38 @@ it('sperrt bei zu früher Entscheidung oder zu früher Nachsuche und bei einem n
   expect(github.create).toHaveBeenCalledOnce()
 })
 
-it('verlangt auch ohne verlässliche Uhr nach einer leeren Suche eine ausdrückliche zweite Entscheidung', async () => {
-  const { github, check, decide, draft, read } = await interrupted()
-  github.find.mockResolvedValue({ value: null })
-  const review = await check()
-  expect(review).toEqual({ canRelease: true, timeUnknown: true, token: expect.any(String), candidates: [] })
+it('hält eine leere Suche ohne Zeit bis zur erneuten Prüfung mit Zeit offen', async () => {
+  const { github, next, draft, read } = await interrupted()
+  github.find.mockResolvedValueOnce({ value: null })
+  expect(await next.reconcile(first, draft)).toEqual({ reason: 'feedback-check-clock' })
   expect(read()).toEqual(draft)
-  expect(valueOf(await decide(none(review))).draft.status.kind).toBe('draft')
+  expect(await next.preview(first, draft)).toEqual({ reason: 'feedback-locked' })
+  github.find.mockResolvedValueOnce({ value: null, checkedAt: later })
+  expect(valueOf(await next.reconcile(first, draft)).draft.status.kind).toBe('draft')
   expect(github.find).toHaveBeenCalledTimes(2)
+  expect(github.create).toHaveBeenCalledOnce()
+})
+
+it('lässt ohne aktuelle Zeit nur die bestätigte Zuordnung zu, niemals die Freigabe', async () => {
+  const { github, check, decide, read, draft } = await interrupted()
+  github.find.mockResolvedValue({ value: issue })
+  const review = await check()
+  expect(review).toEqual({ candidates: [own], canRelease: false, timeUnknown: true, token: expect.any(String) })
+  expect(await decide(none(review))).toEqual({ reason: 'feedback-check-clock' })
+  expect(github.find).toHaveBeenCalledOnce()
+  expect(read()).toEqual(draft)
+  expect(valueOf(await decide(mine(review))).draft.status).toEqual({ kind: 'published', post, issue })
+  expect(github.find).toHaveBeenCalledTimes(2)
+})
+
+it('sperrt bei fehlender Zeit im zweiten Durchgang auch eine vorher erlaubte Freigabe', async () => {
+  const { github, check, decide, read, draft } = await interrupted()
+  const result = found([own])
+  github.find
+    .mockResolvedValueOnce(result)
+    .mockResolvedValueOnce({ reason: 'ambiguous', candidates: [own], fingerprint: result.fingerprint })
+  expect(await decide(none(await check()))).toEqual({ reason: 'feedback-check-clock' })
+  expect(read()).toEqual(draft)
   expect(github.create).toHaveBeenCalledOnce()
 })
 

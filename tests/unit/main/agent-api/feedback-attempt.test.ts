@@ -1,4 +1,6 @@
 /** Eine ausbleibende Antwort darf nach Neustart und Zeitumstellung keinen Doppelversand ermöglichen. */
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { refOf } from '@src/shared/feedback'
 import { first, setup } from './feedback-service.testutil'
@@ -79,15 +81,21 @@ it('zeigt den Link zum geänderten Issue, ohne Entwurf oder Zustimmung wieder fr
   expect(github.create).toHaveBeenCalledOnce()
 })
 
-it('bietet bei einem älteren offenen Versuch ohne Uhrzeit keine automatische Zuordnung oder Wiederholung an', async () => {
-  const { store, start, draft, github } = setup()
-  const older = { ...draft, status: { kind: 'unclear' as const, post } }
-  expect(store.change(() => ({ drafts: [older] }))).toBe('saved')
+it('legt einen offenen Versuch ohne Zeit erst nach ausdrücklicher Bestätigung beiseite', () => {
+  const { path, start, draft, github } = setup()
+  const invalid = JSON.stringify({ version: 1, drafts: [{ ...draft, status: { kind: 'unclear', post } }] })
+  writeFileSync(path, invalid)
   const next = start()
-  expect(await next.reconcile(first, older)).toEqual({
-    value: { draft: older, review: { token: expect.any(String), candidates: [], canRelease: true, timeUnknown: true } }
-  })
-  expect(next.drafts.read(older.id)).toEqual({ value: older })
-  expect(github.find).toHaveBeenCalledOnce()
+  expect(next.drafts.list()).toEqual({ reason: 'feedback-corrupt' })
+  expect(next.drafts.save({ fields: draft.fields })).toEqual({ reason: 'feedback-corrupt' })
+  const offer = valueOf(next.prepareRestart(first))
+  expect(offer.reason).toBe('feedback-corrupt')
+  expect(readFileSync(path, 'utf8')).toBe(invalid)
+  expect(next.restart(first, offer.token)).toEqual({ value: true })
+  expect(start().drafts.list()).toEqual({ value: [] })
+  const copy = readdirSync(dirname(path)).find((name) => name.startsWith(basename(path) + '.corrupt-'))
+  expect(copy).toBeDefined()
+  expect(readFileSync(join(dirname(path), copy!), 'utf8')).toBe(invalid)
+  expect(github.find).not.toHaveBeenCalled()
   expect(github.create).not.toHaveBeenCalled()
 })
