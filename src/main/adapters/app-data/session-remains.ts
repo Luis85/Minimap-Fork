@@ -14,6 +14,14 @@ import { writeFailure } from '../../ports/stored-content'
 /** Unter diesen Schlüsseln kann ein Chat stehen: seiner Kennung und der einer Zeile in den Listen (`identityOf`). */
 const keysOf = (session: string): string[] => [session, identityOf({ kind: 'native', id: session as SessionId })]
 
+const keysIn = (sessions: ReadonlySet<string>): ReadonlySet<string> => new Set([...sessions].flatMap(keysOf))
+const sizeOf = (entries: unknown): number =>
+  Array.isArray(entries) ? entries.length : Object.keys(asObject(entries)).length
+const without = (entries: unknown, gone: ReadonlySet<unknown>): unknown =>
+  Array.isArray(entries)
+    ? entries.filter((one) => !gone.has(one))
+    : Object.fromEntries(Object.entries(asObject(entries)).filter(([key]) => !gone.has(key)))
+
 /** Unter einer gelöschten Kennung entsteht kein Eintrag mehr, auch nicht aus einer Arbeit, die noch unterwegs war. */
 export function withoutDeleted(data: AppData, isDeleted: (session: string) => boolean): AppData {
   const files: ReadonlySet<string> = new Set(STORES_BY_CHAT.map((name) => APP_FILES[name]))
@@ -26,27 +34,27 @@ export function withoutDeleted(data: AppData, isDeleted: (session: string) => bo
       return key
     }
   }
+  /** Die Liste schreibt sich im Ganzen: Gelöschtes fällt dabei heraus. */
+  function leftOf(next: unknown): unknown {
+    const { order, sessions } = asObject(next)
+    const gone = new Set([...Object.keys(asObject(sessions)), ...(Array.isArray(order) ? order.map(String) : [])])
+    for (const key of gone) if (!isDeleted(sessionIn(key))) gone.delete(key)
+    return gone.size ? { ...asObject(next), order: without(order, gone), sessions: without(sessions, gone) } : next
+  }
   return {
     ...data,
     setKey: (file, key, value) =>
       value !== undefined && files.has(file) && isDeleted(sessionIn(key))
         ? { ok: false, reason: 'io' }
-        : data.setKey(file, key, value)
+        : data.setKey(file, key, value),
+    update: (file, change, options) =>
+      data.update(file, file === APP_FILES.chatList ? (current) => leftOf(change(current)) : change, options)
   }
 }
 
-type Stores = Pick<
-  Profile,
-  | 'heldMessages'
-  | 'chatWakes'
-  | 'chatLinks'
-  | 'boardSessions'
-  | 'sessionFavorites'
-  | 'chatReads'
-  | 'chatGroups'
-  | 'chatOrder'
-  | 'automations'
->
+type Stores = Pick<Profile, 'heldMessages' | 'chatWakes' | 'chatLinks' | 'boardSessions' | 'automations'> & {
+  chatList: { forget(rows: ReadonlySet<string>): boolean }
+}
 
 export function sessionRemains(data: AppData, stores: Stores): readonly SessionRemains[] {
   /** Über den Port, nicht an ihm vorbei: Er merkt sich, was er las. */
@@ -54,8 +62,6 @@ export function sessionRemains(data: AppData, stores: Stores): readonly SessionR
     chatWakes: (key) => stores.chatWakes.save(key, undefined),
     heldMessages: (key) => stores.heldMessages.save(key, []),
     chatLinks: (key) => stores.chatLinks.save(key, []),
-    sessionFavorites: (key) => stores.sessionFavorites.mark(key, false),
-    chatReads: (key) => stores.chatReads.forget(key as SessionId),
     studioTool: (key) => !writeFailure(data.setKey(APP_FILES.studioTool, key, undefined))
   }
   /** Was in der Datei steht, zählt: Einen Eintrag, den diese Fassung nicht versteht, kennt der Port nicht. */
@@ -69,20 +75,27 @@ export function sessionRemains(data: AppData, stores: Stores): readonly SessionR
       return keys.map(drop[name]).every(Boolean)
     }
   })
-  /** Alter Bestand neben `native-sessions.json`: Nur dieser Eintrag geht, eine kaputte Datei bleibt, wie sie ist. */
-  function besideOld(file: AppFile, sessions: ReadonlySet<string>): boolean {
-    const written = data.update(
-      file,
-      (current) => {
-        const stored = asObject(current)
-        const before = Object.entries(asObject(stored['sessions']))
-        const left = before.filter(([id]) => !sessions.has(id))
-        return left.length < before.length ? { ...stored, sessions: Object.fromEntries(left) } : undefined
-      },
-      { onCorrupt: 'preserve' }
-    )
-    return !writeFailure(written)
-  }
+  /**
+   * Ein alter Bestand, den niemand mehr schreibt: Nur dieser Eintrag geht, eine kaputte Datei bleibt, wie sie ist. `at`:
+   * Die Einträge stehen unter diesem Schlüssel, sonst ganz oben.
+   */
+  const fromOld =
+    (name: StoresWith<'rows'>, at?: 'sessions' | 'order'): SessionRemains['clear'] =>
+    (sessions) => {
+      const gone = keysIn(sessions)
+      const written = data.update(
+        APP_FILES[name],
+        (current) => {
+          const stored = asObject(current)
+          const before = at ? stored[at] : stored
+          const left = without(before, gone)
+          if (sizeOf(left) === sizeOf(before)) return undefined
+          return at ? { ...stored, [at]: left } : left
+        },
+        { onCorrupt: 'preserve' }
+      )
+      return !writeFailure(written)
+    }
   const rows: Record<StoresWith<'rows'>, SessionRemains['clear']> = {
     nativeAutomations(sessions) {
       const all = stores.automations.read()
@@ -97,20 +110,13 @@ export function sessionRemains(data: AppData, stores: Stores): readonly SessionR
         .map((root) => stores.boardSessions.unlink(root as AbsolutePath, ({ session }) => sessions.has(session)))
         .every(Boolean)
     },
-    chatGroups(sessions) {
-      if (!data.read(APP_FILES.chatGroups).ok) return false
-      const put = [...sessions].flatMap(keysOf).filter((key) => stores.chatGroups.of(key) !== undefined)
-      return !put.length || stores.chatGroups.save({ put: { sessions: put, group: undefined } })
-    },
-    nativeOwnerOptions: (sessions) => besideOld(APP_FILES.nativeOwnerOptions, sessions),
-    nativeAllowedBy: (sessions) => besideOld(APP_FILES.nativeAllowedBy, sessions),
-    chatOrder(sessions) {
-      if (!data.read(APP_FILES.chatOrder).ok) return false
-      const gone = new Set([...sessions].flatMap(keysOf))
-      const order = stores.chatOrder.list()
-      const left = order.filter((key) => !gone.has(key))
-      return left.length === order.length || stores.chatOrder.save(left)
-    }
+    chatList: (sessions) => stores.chatList.forget(keysIn(sessions)),
+    sessionFavorites: fromOld('sessionFavorites'),
+    chatReads: fromOld('chatReads'),
+    chatGroups: fromOld('chatGroups', 'sessions'),
+    chatOrder: fromOld('chatOrder', 'order'),
+    nativeOwnerOptions: fromOld('nativeOwnerOptions', 'sessions'),
+    nativeAllowedBy: fromOld('nativeAllowedBy', 'sessions')
   }
   const byRow = (name: StoresWith<'rows'>): SessionRemains => ({ name, clear: rows[name] })
   return [
@@ -120,6 +126,9 @@ export function sessionRemains(data: AppData, stores: Stores): readonly SessionR
     byRow('nativeAutomations'),
     ...STORES_BY_CHAT.filter((name) => name !== 'chatWakes' && name !== 'heldMessages').map(byKey),
     byRow('boardSessions'),
+    byRow('chatList'),
+    byRow('sessionFavorites'),
+    byRow('chatReads'),
     byRow('chatGroups'),
     byRow('chatOrder'),
     byRow('nativeOwnerOptions'),

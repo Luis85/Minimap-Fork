@@ -64,6 +64,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   },
   startedFrom: BY_SESSION,
   automaticSessions: BY_SESSION,
+  chatList: BY_SESSION,
   sessionFavorites: BY_SESSION,
   chatReads: BY_SESSION,
   chatGroups: BY_SESSION,

@@ -71,7 +71,7 @@ function withProfile(old: unknown): Entries {
 }
 
 /** Seit remote-control/294 merkt sich Minimap, ab wann es „gelesen“ führt. */
-const CHAT_READS = 'chat-reads.json'
+const CHAT_LIST = 'chat-list.json'
 const approvals: Deviation = {
   why: 'zu einem Ordner gibt es mehrere erlaubte Listen; die bisherige ist die erste',
   now: (old) => [old]
@@ -131,7 +131,7 @@ const FORMS: readonly Form[] = [
     // Der Programmpfad von Codex zieht nach `cli-calls.json` (cli-aufrufe/07).
     changed: ['provider-settings.json'],
     added: [
-      CHAT_READS,
+      CHAT_LIST,
       'cli-calls.json',
       'folder-settings.json',
       'session-register.json',
@@ -140,9 +140,9 @@ const FORMS: readonly Form[] = [
       'settings-before-3.json'
     ]
   },
-  { name: 'main-90a4', deviations: { vorbereitung: approvals }, changed: [], added: [CHAT_READS] },
+  { name: 'main-90a4', deviations: { vorbereitung: approvals }, changed: [], added: [CHAT_LIST] },
   // Alle Chats in einer Datei mit ihrem Ende daneben, unmittelbar vor remote-control/375.
-  { name: 'main-efcb', deviations: {}, changed: [], added: [] }
+  { name: 'main-efcb', deviations: {}, changed: [], added: [CHAT_LIST] }
 ]
 
 const readBefore = (form: Form): Inventory =>

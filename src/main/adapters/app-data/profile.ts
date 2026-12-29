@@ -32,10 +32,7 @@ import { jsonBoardSessions } from './board-sessions'
 import { jsonChatLinks } from './chat-links'
 import { jsonChatWakes } from './chat-wakes'
 import { jsonHeldMessages } from './held-messages'
-import { jsonChatReads } from './chat-reads'
-import { jsonSessionFavorites } from './session-favorites'
-import { jsonChatGroups } from './chat-groups'
-import { jsonChatOrder } from './chat-order'
+import { jsonChatList } from './chat-list'
 import { jsonPullOrder } from './pull-order'
 import { jsonAccountBindings } from './account-bindings'
 import { jsonDirectBindings } from './direct-bindings'
@@ -55,12 +52,10 @@ export function jsonProfile(
   places?: ProjectPlaces
 ): Omit<Profile, 'history'> {
   const linked = sessionLinks(data, paths)
+  const { forget, ...ordered } = jsonChatList(data)
   const ofChats = {
+    ...ordered,
     automations: automationStore(data),
-    sessionFavorites: jsonSessionFavorites(data),
-    chatReads: jsonChatReads(data),
-    chatGroups: jsonChatGroups(data),
-    chatOrder: jsonChatOrder(data),
     heldMessages: jsonHeldMessages(data),
     chatWakes: jsonChatWakes(data),
     chatLinks: jsonChatLinks(data),
@@ -68,7 +63,7 @@ export function jsonProfile(
   }
   return {
     ...ofChats,
-    sessionRemains: sessionRemains(data, ofChats),
+    sessionRemains: sessionRemains(data, { ...ofChats, chatList: { forget } }),
     pullRequests: jsonPullRequests(data),
     extensions: jsonExtensions(data, log),
     reviews: jsonReviews(data),

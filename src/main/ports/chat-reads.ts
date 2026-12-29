@@ -8,6 +8,4 @@ export interface ChatReadStore {
   of(session: SessionId): number | undefined
   /** `false`: Es ließ sich nicht speichern; dann bleibt es, wie es war. */
   mark(session: SessionId, sequence: number): boolean
-  /** Der Chat ist gelöscht. `false`: Es ließ sich nicht speichern. */
-  forget(session: SessionId): boolean
 }

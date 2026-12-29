@@ -49,13 +49,12 @@ export const APP_FILES = {
   agentSessions: 'agent-sessions.json',
   /** Die Sessions je Umgebung und Epic, die „Neue Session in diesem Epic“ startete (kosten/13). */
   epicSessions: 'epic-sessions.json',
-  /** Die Favoriten unter den Sessions (remote-control/96). */
+  /** Favorit, Gelesen, Gruppe und Reihenfolge der Chats (remote-control/382). */
+  chatList: 'chat-list.json',
+  /** Die vier bis remote-control/382. Niemand schreibt sie mehr, nur Gelöschtes geht heraus. */
   sessionFavorites: 'session-favorites.json',
-  /** Bis wohin jeder Chat gelesen ist (remote-control/294). */
   chatReads: 'chat-reads.json',
-  /** Die eigenen Gruppen für Chats (remote-control/120). */
   chatGroups: 'chat-groups.json',
-  /** Die eigene Reihenfolge der Chats (remote-control/210). */
   chatOrder: 'chat-order.json',
   pullOrder: 'pull-order.json',
   remoteIds: 'remote-ids.json',

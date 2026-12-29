@@ -26,9 +26,7 @@ import { createPhoneViews } from '@src/main/agent-api/view/phone-views'
 import { projectHandlers } from '@src/main/agent-api/devices/project-handlers'
 import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { vi } from 'vitest'
-import { jsonChatGroups } from '@src/main/adapters/app-data/chat-groups'
-import { jsonChatReads } from '@src/main/adapters/app-data/chat-reads'
-import { jsonChatOrder } from '@src/main/adapters/app-data/chat-order'
+import { jsonChatList } from '@src/main/adapters/app-data/chat-list'
 import { jsonPullOrder } from '@src/main/adapters/app-data/pull-order'
 import { jsonHeldMessages } from '@src/main/adapters/app-data/held-messages'
 import { jsonChatWakes } from '@src/main/adapters/app-data/chat-wakes'
@@ -177,6 +175,7 @@ export function nativeComputer({
     }
   })
   const deviceGate = vi.fn(gate.forDevice)
+  const chatList = jsonChatList(memoryAppData().appData, clock.now)
   const sources: RemoteSources & { admin: () => DeviceAdmin } = {
     screenChanges: createStateSource<[]>,
     devices: stock.devices,
@@ -191,9 +190,9 @@ export function nativeComputer({
       has: (session) => favorites.has(session),
       mark: (session, on) => (on ? !!favorites.add(session) : favorites.delete(session))
     },
-    reads: createChatReads(jsonChatReads(memoryAppData().appData, clock.now)),
-    groups: jsonChatGroups(memoryAppData().appData),
-    order: jsonChatOrder(memoryAppData().appData),
+    reads: createChatReads(chatList.chatReads),
+    groups: chatList.chatGroups,
+    order: chatList.chatOrder,
     pullOrder: jsonPullOrder(memoryAppData().appData),
     heldMessages: jsonHeldMessages(memoryAppData().appData),
     profile: 'test',

@@ -34,6 +34,10 @@ const STORED = {
   chatWakes: both({ file: { file: 'a.md', text: 'Los', seen: 'x', ids: [] } }),
   heldMessages: both([{ request: 'r', id: 'm', text: 'Geheim' }]),
   chatLinks: both([{ kind: 'ticket', id: 't', title: 'Ticket' }]),
+  chatList: {
+    ...{ format: 1, since: 1, groups: { g: 'Gruppe' }, order: [row(GONE), row(KEPT)] },
+    sessions: both({ favorite: true, group: 'g', read: 7 }, row)
+  },
   sessionFavorites: both(true, row),
   chatReads: { since: 1, ...both(7) },
   studioTool: both({ key: 'k', environment: root, root }),
@@ -164,7 +168,9 @@ it('unter einer gelöschten Kennung entsteht nichts mehr, unter jeder anderen sc
     profile.studio.remember(id, { key: 'k', environment: root, root })
   ]
   // Die Werkzeuge des Studios schreiben die ganze Datei; dort räumt der nächste Lauf.
-  expect(writes(GONE).slice(0, 5)).toEqual([false, false, false, false, false])
+  expect(writes(GONE).slice(0, 3)).toEqual([false, false, false])
+  profile.chatOrder.save([row(GONE), row(KEPT)])
+  expect(JSON.stringify(memory.files.get(APP_FILES.chatList))).not.toContain(GONE)
   expect(new Set(writes(KEPT))).toEqual(new Set([true]))
   // Entfernen geht immer.
   expect(profile.heldMessages.save(GONE, [])).toBe(true)

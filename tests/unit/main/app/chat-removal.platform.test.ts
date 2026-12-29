@@ -17,6 +17,7 @@ import type { AppData } from '@src/main/ports/app-data'
 import type { PlatformId } from '@src/main/ports/host-platform'
 import type { NativeHistory } from '@src/main/ports/native-history'
 import type { SessionId } from '@src/shared/brands'
+import { APP_FILES } from '@src/main/ports/app-data'
 import { identityOf } from '@src/shared/remote/rows'
 import { chatFilesIn } from '../adapters/app-data/chat-files.testutil'
 import { fakeShell, parts, run, settle, useComposeFolder } from './compose-fakes'
@@ -45,6 +46,12 @@ function fill(): void {
   expect(profile.chatGroups.save({ groups: [{ id: 'g', name: 'Gruppe' }] })).toBe(true)
   expect(profile.chatGroups.save({ put: { sessions: [row(GONE), row(KEPT)], group: 'g' } })).toBe(true)
   expect(profile.chatOrder.save([row(GONE), row(KEPT)])).toBe(true)
+  // Die vier Dateien, die vorher dafür da waren, liegen noch daneben.
+  const rows = (value: unknown) => ({ [row(GONE)]: value, [row(KEPT)]: value })
+  data().update(APP_FILES.sessionFavorites, () => rows(true))
+  data().update(APP_FILES.chatReads, () => ({ since: 1, [GONE]: 1, [KEPT]: 1 }))
+  data().update(APP_FILES.chatGroups, () => ({ groups: { g: 'Gruppe' }, sessions: rows('g') }))
+  data().update(APP_FILES.chatOrder, () => ({ order: [row(GONE), row(KEPT)] }))
 }
 
 /** Die App auf dem Profil. `disk` legt sich zwischen sie und die Dateien. */
@@ -121,8 +128,8 @@ const STAYS = [
 
 /** Bestände mit einem Eintrag je Chat, die ein Archivieren nicht anfasst. */
 const HOLDS = [
-  ...['chat-wakes.json', 'held-messages.json', 'native-automations.json', 'chat-links.json', 'session-favorites.json'],
-  ...['chat-reads.json', 'studio-tool.json', 'board-sessions.json', 'chat-groups.json', 'chat-order.json']
+  ...['chat-wakes.json', 'held-messages.json', 'native-automations.json', 'chat-links.json', 'chat-list.json'],
+  ...['studio-tool.json', 'board-sessions.json']
 ]
 
 describe('Ein gelöschter Chat', () => {
@@ -167,6 +174,7 @@ describe('Ein gelöschter Chat', () => {
     'held-messages.json',
     'native-automations.json',
     'chat-links.json',
+    'chat-list.json',
     'session-favorites.json',
     'chat-reads.json',
     'studio-tool.json',
