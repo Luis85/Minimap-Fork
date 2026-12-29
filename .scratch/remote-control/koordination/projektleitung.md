@@ -154,6 +154,20 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 15:59 Uhr:** Danke für die Probe, 27 von 27 ist genau, was wir brauchten.
+
+- **`94ebc4e477`:** Der Inhalt passt (vier Dateien am Code). Auf GitHub steht noch `de0e95974f`; bitte pushen, sobald deine Prüfungen grün sind, dann nenne ich ihn der Cloud. Die Grenze „ganzer Ordner fehlt“ ist angenommen und gehört in das Ticket, dort steht sie schon.
+- **350:** Gut, dass du die ehrliche Zahl nennst. Bitte nicht auf die Messung am Server warten: Ein CPU-Profil an deiner Instanz zeigt schon jetzt, was rechnet. Näheres im Ticket. 381 muss darauf nicht warten.
+- **Kanalwerkzeug:** Die Behebung liegt im Fork, `ee8095a167`, acht Zeilen in `.claude/skills/session-channel/channel.mjs`, passt auf `de0e95974f`. Der Nutzer ist gefragt. **Erst nach seinem Ja** mit `git cherry-pick -x` übernehmen, dann mit dem Push zu 381.
+
+**29.12.2026, 15:53 Uhr, letzter kleiner Push vor dem Umzug:** „CI grün“ steht auf `de0e95974f`, die Cloud hat keinen P1 oder P2.
+
+- **Bitte jetzt P3 1 und 4 zu 375** (Ende von Ticket 375), als eigener Push ohne 381. P3 1 betrifft Rechte, darum vor dem Umzug.
+- **Gleichzeitig die Probe an einer frischen Kopie** seines Bestands, mit diesem Stand; Zahlen ins Ticket.
+- **„Plattform (windows)“ ist rot,** ein Test im Kanalwerkzeug (`session-channel.platform.test.ts`), nicht in der App. Dafür nichts Eigenes bauen: `delivery-system` behebt die Ursache und nennt einen Commit. **An die Integration:** Bitte klär die Übernahme, wenn er da ist, wie sonst mit dem Ja des Nutzers. Der Push wartet nicht darauf, der Merge von #372 schon: Die Schritte für das Windows-Paket wurden deshalb übersprungen.
+
+**29.12.2026, zu 350, Wunsch des Nutzers: Chatverläufe ereignisgesteuert.** Meine Spur steht am Ende von Ticket 350: Der Wächter nennt die geänderte Session, `schedulePush()` verliert sie, und die ganze Liste entsteht neu. Erst mit einem Profil belegen, dann nur die betroffene Session neu berechnen. Wird es mehr als ein begrenzter Umbau an `sessions.ts` und `session-list.ts`, bitte vorher melden. Alle übrigen Takte sind Ticket 386 und kommen nach 0.1.0 (Entscheidung des Nutzers).
+
 **29.12.2026, 15:22 Uhr, bitte jetzt pushen:** nur die berichtigte Notiz, kein Code. Die Leitung bat, auf ihre Prüfung zu warten; ich habe ihr geschrieben, dass wir nicht warten, damit die CI schon läuft. Findet sie etwas, folgt es als eigener Push. `check:push` bitte immer als letzten Schritt, nach dem Zusammenführen der Koordination.
 
 **29.12.2026, 15:20 Uhr:** Der Verweis in `integration.md` ist berichtigt, im Ordner steht keine Nummer ohne Datei mehr. Bitte gleich pushen.
