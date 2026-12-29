@@ -336,8 +336,8 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
-  # Nur bei einer Beta, sobald sammeln gelungen ist (Entscheidung 27): Herkunftsbescheinigung über die vorhandenen Pakete,
-  # dann ein Release-Entwurf als Pre-release mit allen Dateien. Der Tag `v<Version>` entsteht erst beim Veröffentlichen.
+  # Beim Release müssen beide Pakete vollständig sein. Bei einer Beta genügt der Erfolg von sammeln (Entscheidung 27):
+  # Dann entsteht ein Vorabentwurf mit den vorhandenen Dateien. Der Tag `v<Version>` entsteht erst beim Veröffentlichen.
   # Gibt es schon einen Entwurf dieser Version aus diesem Lauf (Markierung mit der Lauf-ID im Text), ergänzt der Job ihn:
   # Pakete und SHA256SUMS.txt mit `--clobber`, Text neu (Entscheidung 28). Ein veröffentlichtes Release oder ein Entwurf
   # eines anderen Laufs bricht ab. Hängt wie sammeln an allen drei Paket-Jobs, damit ein Neustart ihn mitnimmt.
@@ -392,12 +392,21 @@ jobs:
         id: plan
         shell: bash
         run: |
-          if gh api "repos/$REPO/git/ref/tags/v$VERSION" --silent 2>/dev/null; then
-            echo "::error::Den Tag v$VERSION gibt es schon."
+          # matching-refs liefert bei freiem Namen eine leere Liste. API-Fehler brechen den Schritt ab.
+          refs=$(gh api "repos/$REPO/git/matching-refs/tags/v$VERSION" --paginate --jq '.[].ref')
+          while IFS= read -r ref; do
+            if [[ "$ref" == "refs/tags/v$VERSION" ]]; then
+              echo "::error::Den Tag v$VERSION gibt es schon."
+              exit 1
+            fi
+          done <<< "$refs"
+          gh api "repos/$REPO/releases" --paginate --slurp > "$RUNNER_TEMP/releases.json"
+          plan=$(node scripts/package/release-draft.mjs plan "$RUNNER_TEMP/releases.json" "v$VERSION" "$RUN_ID")
+          if [[ "$KIND" == release && "$plan" != mode=create ]]; then
+            echo "::error::Den Entwurf v$VERSION gibt es schon."
             exit 1
           fi
-          gh api "repos/$REPO/releases" --paginate --slurp > "$RUNNER_TEMP/releases.json"
-          node scripts/package/release-draft.mjs plan "$RUNNER_TEMP/releases.json" "v$VERSION" "$RUN_ID" | tee -a "$GITHUB_OUTPUT"
+          echo "$plan" >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: artifacts/release/*
@@ -418,15 +427,11 @@ jobs:
           gh release upload "v$VERSION" artifacts/release/* --repo "$REPO" --clobber
           gh release edit "v$VERSION" --repo "$REPO" --notes-file "$RUNNER_TEMP/notes.md"
 
-      - name: Lege Tag und vollständigen Release-Entwurf an
+      - name: Lege den vollständigen Release-Entwurf am geprüften Commit an
         if: env.KIND == 'release'
         shell: bash
-        env:
-          MODE: ${{ steps.plan.outputs.mode }}
         run: |
-          test "$MODE" = create
-          gh api --method POST "repos/$REPO/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$COMMIT"
           flags=()
           if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "v$VERSION" artifacts/release/* --repo "$REPO" --draft --verify-tag "${flags[@]}" \
+          gh release create "v$VERSION" artifacts/release/* --repo "$REPO" --draft --target "$COMMIT" "${flags[@]}" \
             --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md"
