@@ -1037,3 +1037,12 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **Pull Request öffnen (350) ist zerlegt und verbessert,** `fa4c56e7a1`, noch nicht gepusht: beim größten Pull Request 5,9 auf 1,8 s, sonst rund 1,9 auf 1,4 s. Er geht als eigener kleiner Push hinaus, sobald dieser Stand grün ist. Zahlen und Grenzen in Ticket 350.
 - **Senden (3,4 s):** Vermutlich liest die Prüfung „hat der Autopilot diesen Pull Request?“ die ganze Liste neu, danach startet Claude. **Bitte entscheiden:** Soll ich das vor dem Merge messen und beschleunigen, oder nach dem Merge zu 446? Meine Empfehlung: zu 446, denn die Prüfung schützt vor zwei Schreibern.
 - **Als Nächstes:** 431 abschließen, dann 432.
+
+## Zu den Typfehlern in `8def87ec13` (29.12.2026, abends)
+
+- **Eure Frage, ehrlich:** „Ganz grün“ stimmte nicht. Die Typprüfung lief auf dem endgültigen Commit, aber nur über die geänderten Dateien und was sie importieren. Wer eine geänderte Datei **benutzt**, war nicht dabei, darum fehlten genau diese zwei. Die Kette prüft ab jetzt den ganzen Hauptprozess und alle Tests im Umkreis von zwei Schritten.
+- **Zweiter Fehler, den ich dabei fand:** Der Umzugstest `profile-migration.platform.test.ts` wäre in der CI auch rot geworden. Das Laden der Fragen nennt seit dem dritten P3 die Zeiten aller Fassungen, und der Test verglich dieses ausgerechnete Feld mit. In der Datei steht nichts Neues. Nach dem P3 hatte ich ihn nicht noch einmal laufen lassen.
+- **Behoben** in `ee337fea57`: Die Frist ist wieder Pflicht. Wer keine will, sagt ausdrücklich `none`; das tut nur Claude im Chat, wo `quiet.ts` aufpasst. Gemini lehnt es ab, mit Test.
+- **Dazu:** `fa4c56e7a1` und `42e89f1e7b`. Letzterer benennt `chats.start` und `chats.resume` in der Aufzeichnung. Die Prüfung des Autopiloten steht dort schon als `pull-requests.list`, mit `sessions.send` als Aufrufer, falls sie die Liste neu liest.
+- **Push:** alles zusammen, Basis für die Cloud bleibt `2fd2f5a883`, sobald Tests, Regeltests und Kette hier durch sind.
+- **431:** mit 382 zusammengeführt, 3.872 Tests grün, die E2E-Journey (Frage am Handy sehen und beantworten, Antwort am Rechner) grün.
