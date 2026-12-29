@@ -40,7 +40,7 @@ import { pullSessionAccess } from './pull-sessions'
 import { projectSwitcher } from './projects'
 import { decoratedHistory } from './decorated-history'
 import { remotePages } from './pages'
-import { remoteQuestions } from './questions'
+import { questionsForDevice } from './questions'
 import { pullFeatures } from './pull-features'
 import { remotePulls } from './pulls'
 import { createPullBackend } from './pull-backend'
@@ -158,7 +158,7 @@ export function directory(
     platform: sources.pathPlatform,
     now
   })
-  const questions = remoteQuestions({
+  const questions = questionsForDevice({
     ...{ source: sources.agentQuestions, events: sources.events, current },
     targetOf(id) {
       const target = targetOf(id)

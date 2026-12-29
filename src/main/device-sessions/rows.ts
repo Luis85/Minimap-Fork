@@ -13,7 +13,7 @@ import type { MessageQueue } from './message-queue'
 import type { remoteOrder } from './order'
 import type { projectIds, sessionIds } from './phone-ids'
 import type { pullLinks } from './pull-links'
-import type { remoteQuestions } from './questions'
+import type { questionsForDevice } from './questions'
 import type { NativeItem } from './sources'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
@@ -30,7 +30,7 @@ interface RowParts {
   waiting: Pick<MessageQueue, 'countOf' | 'statusOf'>
   pullsOf: ReturnType<typeof pullLinks>
   /** Die Chats, deren Agent auf die Antwort auf eine eigene Frage wartet, mit deren Titel (431). */
-  questionsIn: ReturnType<typeof remoteQuestions>['waitingIn']
+  questionsIn: ReturnType<typeof questionsForDevice>['waitingIn']
   chatAt: (target: RemoteTarget) => NativeItem | undefined
   writable: (target: RemoteTarget) => boolean
   current: () => boolean

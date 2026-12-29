@@ -25,7 +25,7 @@ const QUESTION_EVENTS: readonly string[] = ['interactions.changed', 'environment
 
 const shown = ({ session: _session, ...question }: AgentQuestion): RemoteQuestion => question
 
-export function remoteQuestions({ source, events, targetOf, current }: QuestionParts) {
+export function questionsForDevice({ source, events, targetOf, current }: QuestionParts) {
   /** Die Chats, die hier einmal eine offene Frage hatten: Sie verschwinden nicht mit der Antwort. */
   const asked = new Set<string>()
   const listed = async (root: AbsolutePath) => {
