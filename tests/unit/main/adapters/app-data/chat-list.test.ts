@@ -142,14 +142,17 @@ it('überschreibt weder eine neuere Form noch eine Datei, die sich gerade nicht 
   expect([unread.chatReads.mark(A, 1), unread.forget(new Set([row(A)]))]).toEqual([false, false])
 })
 
-it('beginnt neu, wenn die Datei kaputt ist; der Adapter legt sie beiseite', () => {
+it('nimmt statt einer kaputten Datei die vier von vorher und sagt es', () => {
   const { appData } = memoryAppData(OLD)
   const read: AppData['read'] = (file) =>
     file === APP_FILES.chatList ? { ok: false, reason: 'corrupt' } : appData.read(file)
+  expect(shown({ ...appData, read })).toEqual(TAKEN)
   const list = jsonChatList({ ...appData, read }, () => 900)
-  expect(list.sessionFavorites.has(row(A))).toBe(false)
-  expect(list.chatReads.since()).toBe(900)
-  expect(list.chatReads.mark(A, 7)).toBe(true)
+  expect(list.wasBroken()).toBe(true)
+  expect(list.chatReads.mark(A, 8)).toBe(true)
+  // Danach steht sie wieder heil da.
+  expect(jsonChatList(appData).wasBroken()).toBe(false)
+  expect(jsonChatList(appData).chatReads.of(A)).toBe(8)
 })
 
 it('sagt, wenn es sich nicht speichern lässt, und behält den alten Stand', () => {

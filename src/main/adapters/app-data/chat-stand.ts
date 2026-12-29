@@ -22,8 +22,10 @@ const fields = {
   seen: v.record(v.string(), v.object({ there: v.string(), here: v.number() })),
   /** Gelöschte Chats. Sie bleiben gemerkt. */
   gone: ids,
-  /** Gelöschte Chats, zu denen irgendwo noch etwas dasein kann. Fehlt einer in `gone`, entstand er neu: Dann nur im alten Bestand. */
+  /** Die aus `gone`, zu denen irgendwo noch etwas dasein kann. Solange entsteht unter ihrer Kennung nichts Neues. */
   leaving: ids,
+  /** `leaving` nennt auch, was außerhalb der Chats liegt. Ein Stand ohne das räumte nur die Chats selbst auf. */
+  restNoted: v.optional(v.literal(true)),
   /** Zu denen aus `leaving` das Gespräch beim Anbieter: Die Datei, in der es stand, geht vor ihm. */
   threads: v.optional(v.record(v.string(), v.object({ providerId, threadId }))),
   /** Beschädigte Chats, an denen eine ältere App weiterarbeitete. Der Abgleich folgt, sobald sie wieder zu lesen sind. */
@@ -56,7 +58,7 @@ export function readStand(files: Pick<ChatFiles, 'read'>): NativeReply<Stand | u
     const parsed = v.safeParse(stand, value)
     if (!parsed.success) return { reason: 'corrupt' }
     const { format: _format, ...rest }: Known = parsed.output
-    return { value: rest }
+    return { value: { ...rest, leaving: rest.leaving.filter((id) => rest.gone.includes(id)) } }
   } catch {
     return { reason: 'corrupt' }
   }
@@ -64,10 +66,6 @@ export function readStand(files: Pick<ChatFiles, 'read'>): NativeReply<Stand | u
 
 export const writeStand = (files: Pick<ChatFiles, 'write'>, stand: Stand): NativeReply<true> =>
   files.write(STAND, JSON.stringify({ format: 1, ...stand }))
-
-/** Die Gelöschten, zu denen auch hier noch etwas dasein kann. */
-export const leavingWhole = ({ gone, leaving }: Pick<Stand, 'gone' | 'leaving'>): string[] =>
-  leaving.filter((id) => gone.includes(id))
 
 /** Der Stand, wenn zu diesen gelöschten Chats nichts mehr daliegt; `gone` nennt sie weiter. */
 export function withoutLeaving(stand: Stand, ids: ReadonlySet<string>): Stand {
@@ -77,8 +75,7 @@ export function withoutLeaving(stand: Stand, ids: ReadonlySet<string>): Stand {
   return {
     ...stand,
     threads: Object.keys(threads).length ? threads : undefined,
-    // Ein neu entstandener behält seinen Vermerk.
-    seen: Object.fromEntries(Object.entries(stand.seen).filter(([id]) => !ids.has(id) || !stand.gone.includes(id))),
+    seen: others(stand.seen),
     leaving: stand.leaving.filter((id) => !ids.has(id))
   }
 }

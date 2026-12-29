@@ -29,6 +29,7 @@ export const remoteUpdateText: typeof german = {
     'next-start': () => 'Older chats will be imported at the next start',
     'copy-left': () => 'Deleted, copy left in the old chat file',
     'not-imported': () => 'Changes from an older version are still missing',
-    'not-moved': () => 'Chats cannot be saved right now'
+    'not-moved': () => 'Chats cannot be saved right now',
+    'list-broken': () => 'Favorites and groups damaged, an older state applies'
   }
 }

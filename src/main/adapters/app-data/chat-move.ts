@@ -199,8 +199,7 @@ export function takeOver(
   const waits: string[] = []
   for (const chat of old) {
     const id = idOf(chat.entry)
-    // Auch von einem neu entstandenen: Was dort steht, ist noch der gelöschte.
-    if (stand.gone.includes(id) || stand.leaving.includes(id)) continue
+    if (stand.gone.includes(id)) continue
     // Nicht lesbar heißt auch: Die Datei hier wird nie überschrieben. Was dort dazukam, folgt, sobald sie wieder zählt.
     if (damaged.has(chatName(id))) {
       if (stand.seen[id]?.there !== chat.mark) waits.push(id)
