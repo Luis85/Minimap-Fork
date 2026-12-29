@@ -133,7 +133,7 @@ export function deletionIn(
   })
   const { work, parts } = fakeWork()
   const platform = pathPlatformFor(process.platform)
-  const workers = createSandboxWorkers({ platform, resolve: folders.resolve, ...parts })
+  const workers = createSandboxWorkers({ platform, resolve: folders.resolve, log, ...parts })
   const forget = vi.fn(async (_to?: readonly AbsolutePath[]) => true)
   const planData = vi.fn(async (_folders: readonly AbsolutePath[]) => forget)
   const guard = createSandboxGuard({ files: environmentFiles, folders, place, markerOf: sandboxes.markerOf, workers })

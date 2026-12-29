@@ -119,6 +119,7 @@ export function sandboxEndings(
       .some(({ environment }) => inside(environment.path))
 
   const workers = createSandboxWorkers({
+    log,
     platform: paths,
     resolve: sandbox.folders.resolve,
     listings: () => listingsOf(running(), platform.claudeMissing),
@@ -162,6 +163,10 @@ export function sandboxEndings(
             return !failure
           })
         ])
+        // Die Art der Arbeit reicht für die Diagnose, keine Session-ID und kein Fehlertext.
+        for (const [index, result] of ended.entries()) {
+          if (result.status === 'rejected') log.error('sandbox.stop', ['shells', 'native'][index] ?? 'direct')
+        }
         return ended.every((result) => result.status === 'fulfilled' && result.value)
       },
       async running(inside, listed) {

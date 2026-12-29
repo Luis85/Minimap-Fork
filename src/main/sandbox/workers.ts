@@ -6,6 +6,7 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ListedAgent } from '../../shared/claude/claude-cli'
 import { cwdMatches, type PathPlatform } from '../../shared/path-containment'
+import type { Logger } from '../ports/logger'
 import type { SessionOutcome } from '../ports/quit-effects'
 import { fullPath } from './folder-in'
 import { gathered } from './gathered'
@@ -46,6 +47,7 @@ export interface StopReport {
 }
 
 export interface WorkerParts {
+  log: Pick<Logger, 'error'>
   platform: PathPlatform
   /** Der Ordner ohne Verweise; `undefined`, wenn es ihn nicht gibt. */
   resolve(folder: AbsolutePath): Promise<AbsolutePath | undefined>
@@ -69,7 +71,7 @@ export interface WorkerParts {
   }
 }
 
-export function createSandboxWorkers({ platform, resolve, listings, heldElsewhere, own }: WorkerParts) {
+export function createSandboxWorkers({ platform, resolve, listings, heldElsewhere, own, log }: WorkerParts) {
   /** Die Ordner, wie sie dastehen und ohne Verweise: Der Ordner der Worktrees kann selbst einer sein. */
   async function reachOf(folders: readonly AbsolutePath[]): Promise<{ existing: AbsolutePath[]; inside: Inside }> {
     const existing = (await Promise.all(folders.map(resolve))).filter((folder) => folder !== undefined)
@@ -134,6 +136,10 @@ export function createSandboxWorkers({ platform, resolve, listings, heldElsewher
       valid() && own.end(inside, valid, outcome),
       ...background.map(({ sessionId }) => valid() && own.stop(sessionId, valid, outcome))
     ])
+    // Alle Ablehnungen zählen, auch nach einem regulären false. Rohfehler können private Inhalte tragen.
+    for (const [index, result] of stopped.entries()) {
+      if (result.status === 'rejected') log.error('sandbox.stop', index === 0 ? 'local' : 'background')
+    }
     return stopped.every((result) => result.status === 'fulfilled' && result.value)
   }
 
