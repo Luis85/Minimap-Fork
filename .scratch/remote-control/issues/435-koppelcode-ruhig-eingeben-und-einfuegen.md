@@ -46,18 +46,19 @@ Ein einziges Eingabefeld, das wie sechs Stellen aussieht. Der Fokus bleibt darin
   - Prüfung: critical · Messung der Lage je Eingabe im Browser, danach am iPhone · Nutzer
 - [ ] Ein kopierter Code lässt sich an jeder Stelle einfügen, auch mit Leerzeichen, Bindestrich oder Umbruch, und koppelt sofort.
   - Prüfung: critical · Komponententest je Weg, danach am iPhone · Nutzer
-- [ ] Enthält die Zwischenablage keinen sechsstelligen Code, sagt die Seite das. Schon Getipptes bleibt stehen.
+- [x] Enthält die Zwischenablage keinen sechsstelligen Code, sagt die Seite das. Schon Getipptes bleibt stehen.
   - Prüfung: standard · Komponententest
-- [ ] Ein falscher Code leert das Feld und lässt sich ohne weiteren Tipp neu eingeben. Kein Code wird doppelt eingelöst.
+- [x] Ein falscher Code leert das Feld und lässt sich ohne weiteren Tipp neu eingeben. Kein Code wird doppelt eingelöst.
   - Prüfung: critical · Komponententest
-- [ ] Der eingefügte Code erscheint weder in Protokollen noch in der Adresse.
+- [x] Der eingefügte Code erscheint weder in Protokollen noch in der Adresse.
   - Prüfung: critical · Test · standard
-- [ ] Vorleser nennen das Feld und wie viele Ziffern fehlen; Zifferntastatur wie bisher.
+- [x] Vorleser nennen das Feld und wie viele Ziffern fehlen; Zifferntastatur wie bisher.
   - Prüfung: standard · Komponententest
-- [ ] Bei 390 und 320 px sind alle sechs Stellen ganz zu sehen.
+- [x] Bei 390 und 320 px sind alle sechs Stellen ganz zu sehen.
   - Prüfung: standard · Bilder
 
 ## Comments
 
 - 29.12.2026, Feedback: angelegt aus FB-148 und FB-149, ein Ticket, weil beides an den sechs Einzelfeldern hängt. Annahme: gemeldet am iPhone.
 - 29.12.2026, Projektleitung: Freigegeben, kommt in #372, weil es ein sichtbarer Fehler beim ersten Eindruck ist. Gebaut wird ein einziges Feld wie vorgeschlagen. Die Probe am iPhone hält den Bau nicht auf: Das eine Feld beseitigt beide vermuteten Ursachen, der Nutzer prüft am Gerät nach dem Einspielen. Bleibt dort ein Sprung oder scheitert das Einfügen, wird die Ursache dann am Gerät gesucht. Grenzen beim Koppeln (Ablauf, Zahl der Versuche) bleiben unverändert.
+- 29.12.2026, Umsetzung: Gebaut im selben Push wie 373 und 383. Ein Feld (`CodeField.vue`), das wie sechs Stellen aussieht; Einfügen über das Menü, einen Vorschlag der Tastatur oder den Knopf „Einfügen“. Gemessen im Browser bei 390 × 844, 390 × 400 und 320 × 568: Beim Tippen, beim Löschen und nach einem falschen Code bewegt sich nichts, alle sechs Stellen sind ganz zu sehen. 23 Tests zum Feld und zum Lesen des Codes sind grün. Der Code geht nur in der Kopfzeile der Anfrage an den Rechner; der Adapter für Remote Control schreibt nichts ins Protokoll (im Code nachgesehen, die Adresse prüft ein Test). Offen: Tippen und Einfügen am iPhone, beides prüft der Nutzer nach dem Einspielen.
