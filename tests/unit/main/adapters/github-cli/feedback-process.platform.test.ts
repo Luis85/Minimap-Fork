@@ -211,6 +211,26 @@ const apiError = (message: string, status: string) => ({
   status
 })
 
+const limit = 'API rate limit exceeded for user ID 8.'
+const limited = {
+  message: limit,
+  documentation_url: 'https://docs.github.com/rest/overview/resources-in-the-rest-api#rate-limiting'
+}
+
+it.each<[string, object, string]>([
+  [`gh: ${limit} (HTTP 403)`, limited, 'rate-limit'],
+  ['gh: Too many requests (HTTP 429)', { message: 'Too many requests' }, 'rate-limit'],
+  [`gh: ${limit} (HTTP 403)`, { ...limited, status: '503' }, 'unclear'],
+  [`gh: ${limit} (HTTP 403)`, { ...limited, ...saved }, 'unclear'],
+  [`gh: ${limit} (HTTP 403)`, { message: 'Forbidden' }, 'unclear'],
+  ['gh: Forbidden (HTTP 403)', limited, 'unclear'],
+  [`gh: ${limit} (HTTP 503)`, limited, 'unclear']
+])('erkennt ohne Status im JSON nur eine übereinstimmende Anfragegrenze (Fall %#)', async (stderr, error, reason) => {
+  const gh = client(current, { code: 1, stderr, stdout: JSON.stringify(error) })
+  expect(await gh.create(post)).toEqual({ reason })
+  expect(calls()).toHaveLength(2)
+})
+
 it.each<[object, string]>([
   [{ stdout: JSON.stringify(apiError('Forbidden', '403')) }, 'forbidden'],
   [{ stdout: JSON.stringify(apiError('Forbidden', '404')) }, 'unclear'],
