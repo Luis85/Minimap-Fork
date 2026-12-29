@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**29.12.2026, 03:15 Uhr: #396 und #406 vor #372 ist in Ordnung.** Zuerst #396, wie vom Nutzer gewünscht, danach zieht #406 `main` nach und behält beide Seiten. #372 holt `main` erst einmal am Ende, zusammen mit dem letzten Push, damit nicht jede Änderung eine volle CI kostet; nur bei einem Konflikt früher. Danke für die Messung über drei Minuten.
+
 **29.12.2026, 00:40 Uhr: 369 kommt ganz in #372,** Entscheidung des Nutzers: „wir haben app/server remote control parität vor dem merge“. Vor dem Merge fehlen damit: 364, 365, 367, 368, 369, 363, die Last nach dem Start, eine unabhängige Prüfung des Zugangs von außen, volle CI und das eigene Ja des Nutzers.
 
 **29.12.2026, 00:39 Uhr: Auch 365 (Wecken am Server) kommt in #372,** Entscheidung des Nutzers.
