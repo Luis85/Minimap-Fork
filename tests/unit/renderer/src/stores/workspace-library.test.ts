@@ -173,6 +173,22 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
     expect(view.activeFile).toBe('review.md')
   })
 
+  it('öffnet den Workspace auch, wenn der Befehl vor dem Laden des Projekts kommt', async () => {
+    fakeApi().app.workspaceLibrary.mockResolvedValue({
+      ok: true,
+      library: { active: null, presets: [], draft: null, views: [] }
+    })
+    fakeApi().app.layout.mockResolvedValue(legacyEntry(unnamed))
+    fakeApi().app.missingFiles.mockResolvedValue([])
+    const workspace = useWorkspaceLibraryStore()
+    const opening = workspace.openActive()
+    await flushPromises()
+    expect(useViewStore().arrangement).toBeUndefined()
+    workspace.follow()
+    expect(await opening).toEqual({ ok: true })
+    expect(useViewStore().activeFile).toBe('arbeit.md')
+  })
+
   it('öffnet die unbenannte Anordnung trotz eines Fehlers der Session-Liste und behält ihre Referenz', async () => {
     const remembered = row(file('arbeit.md'), {
       kind: 'pane',
