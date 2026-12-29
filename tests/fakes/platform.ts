@@ -348,6 +348,23 @@ function recordedAnswer(
   return recorded
 }
 
+/** Antwortet aus `git-antworten.json` im Testprofil; ohne Aufzeichnung scheitert der Befehl wie außerhalb eines Repositorys. */
+const recordedGit: HostPlatform['runGit'] = async (args, options) => {
+  const answers = await readFile(join(fixtureRoot, GIT_ANSWERS), 'utf8').then(
+    (text): RecordedGit[] => JSON.parse(text),
+    () => []
+  )
+  const recorded =
+    sandboxState(args, options.cwd) ??
+    (await sandboxAnswer(args, options.cwd)) ??
+    recordedAnswer(answers, args, options)
+  if (recorded?.addsWorktree) await addWorktree(args, answers, options.cwd)
+  if (recorded?.removesWorktree) await removeWorktree(args, answers)
+  return recorded
+    ? { stdout: recorded.stdout, stderr: '', exitCode: recorded.exitCode ?? 0 }
+    : { stdout: '', stderr: '', exitCode: 128 }
+}
+
 const realGit: HostPlatform['runGit'] = (args, { cwd, timeoutMs, signal, inspect }) =>
   new Promise((done) => {
     inspect?.('git-test')
@@ -446,20 +463,7 @@ export const platform: HostPlatform = {
   // Git ist installiert. Den Repository-Stand steuert git-antworten.json im Testprofil.
   // Mit MINIMAP_E2E_GIT=1 (Leistungsmessung, remote-control/363) antwortet das echte Git, ohne Einstellungen des Nutzers.
   async runGit(args, options) {
-    if (process.env['MINIMAP_E2E_GIT'] === '1') return realGit(args, options)
-    const answers = await readFile(join(fixtureRoot, GIT_ANSWERS), 'utf8').then(
-      (text): RecordedGit[] => JSON.parse(text),
-      () => []
-    )
-    const recorded =
-      sandboxState(args, options.cwd) ??
-      (await sandboxAnswer(args, options.cwd)) ??
-      recordedAnswer(answers, args, options)
-    if (recorded?.addsWorktree) await addWorktree(args, answers, options.cwd)
-    if (recorded?.removesWorktree) await removeWorktree(args, answers)
-    return recorded
-      ? { stdout: recorded.stdout, stderr: '', exitCode: recorded.exitCode ?? 0 }
-      : { stdout: '', stderr: '', exitCode: 128 }
+    return process.env['MINIMAP_E2E_GIT'] === '1' ? realGit(args, options) : recordedGit(args, options)
   },
   // Die Momentaufnahme fürs Team (kosten/09) heißt im E2E immer gleich.
   machineName: () => 'E2E-Rechner.local',
