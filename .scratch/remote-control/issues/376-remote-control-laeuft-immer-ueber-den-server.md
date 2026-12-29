@@ -68,3 +68,4 @@ Beide erfüllen die drei Vorgaben am Handy. Aufwand und Speicher sind hier nicht
 
 - 29.12.2026, Feedback: angelegt aus FB-142. Annahme: Der Server gehört zum Paket der App, eine getrennte Installation gibt es nicht.
 - 29.12.2026, Projektleitung: Angenommen als Ziel für Remote Control. Vorschlag an den Nutzer: direkt nach dem Merge von #372 zusammen mit 366, vor 0.1.0; seine Antwort steht aus. Zur Architektur neige ich zu Weg a, ein Kern, in dem Fenster kommen und gehen; der Architekt ist gefragt. **Für 369 heißt das:** eine Freigabe im Kern, ohne Teile, die nur die App hat. Damit ist 369 der erste Schritt hierher.
+- 29.12.2026, Projektleitung: **Vom Nutzer entschieden („ja“):** direkt nach dem Merge von #372, noch vor 0.1.0. Bleibt auf `needs-triage`, bis der Architekt die Architektur beantwortet hat und der Nachtrag zum ADR vorliegt.
