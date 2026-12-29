@@ -9,13 +9,29 @@ export const issuesPath = `repos/${FEEDBACK_REPOSITORY}/issues`
 const json = v.pipe(v.string(), v.parseJson())
 
 type Failure = v.InferOutput<typeof cliFailure>
+const apiError = v.pipe(
+  json,
+  v.strictObject({
+    message: v.pipe(v.string(), v.nonEmpty()),
+    documentation_url: v.pipe(v.string(), v.url()),
+    status: v.string(),
+    errors: v.optional(v.array(v.unknown()))
+  })
+)
 
-/** Eine Netzmeldung oder ein Serverfehler belegt bei einem POST keine Ablehnung. */
-function rejection({ code, stderr, killed }: Failure): FeedbackFailure | undefined {
+function confirmsRejection(stdout: string, status: string | undefined) {
+  if (!stdout) return true
+  const body = v.safeParse(apiError, stdout)
+  return body.success && body.output.status === status
+}
+
+/** Stdout darf nur leer sein oder denselben API-Fehler wie stderr belegen. */
+function rejection({ code, stdout, stderr, killed }: Failure): FeedbackFailure | undefined {
   if (killed || /\bHTTP 5\d{2}\b/.test(stderr)) return
-  if (code === 4) return 'signed-out'
+  if (code === 4 && !stdout) return 'signed-out'
   if (code !== 1) return
   const status = /\bHTTP (\d{3})\b/.exec(stderr)?.[1]
+  if (!confirmsRejection(stdout, status)) return
   if (status === '401') return 'signed-out'
   if (status === '429' || (status === '403' && /rate limit/i.test(stderr))) return 'rate-limit'
   if (status === '403' || status === '404' || status === '410') return 'forbidden'

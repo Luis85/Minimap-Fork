@@ -96,8 +96,10 @@ export async function runGh(
     if (incomplete) return ''
     return typeof stdout === 'string' ? stdout : strictUtf8.decode(stdout)
   } catch (error) {
-    if (decoding === 'strict-utf8' && isRecord(error) && Buffer.isBuffer(error.stderr))
-      error.stderr = strictUtf8.decode(error.stderr)
+    if (decoding === 'strict-utf8' && isRecord(error)) {
+      if (Buffer.isBuffer(error.stdout)) error.stdout = strictUtf8.decode(error.stdout)
+      if (Buffer.isBuffer(error.stderr)) error.stderr = strictUtf8.decode(error.stderr)
+    }
     throw error
   }
 }

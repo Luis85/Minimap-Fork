@@ -12,6 +12,15 @@ const url = 'https://github.com/MichaelKayos/Minimap/issues/42'
 const saved = { number: 42, html_url: url }
 const getUser = ['api', '--hostname', 'github.com', '-X', 'GET', 'user']
 const current = { stdout: JSON.stringify({ ...author, extra: 'bleibt intern' }) }
+const emptyPage = { stdout: '[]' }
+const readPage = (n: number) => ({
+  args: [
+    ...getUser.slice(0, -1),
+    'repos/MichaelKayos/Minimap/issues?state=all&sort=created&direction=asc&per_page=20&page=' + n
+  ],
+  input: null,
+  isolated: true
+})
 let folder: string
 let trace: string
 beforeEach(() => {
@@ -64,17 +73,9 @@ it('liest für die Suche das Konto neu und verwendet ausschließlich GET', async
     title: 'Anderes Issue',
     body: null
   }))
-  const pages = [{ stdout: JSON.stringify(page) }, { stdout: '[]' }]
+  const pages = [{ stdout: JSON.stringify(page) }, emptyPage]
   const gh = client(current, ...pages, ...pages)
   expect(await gh.find(post)).toEqual({ value: null })
-  const readPage = (n: number) => ({
-    args: [
-      ...getUser.slice(0, -1),
-      'repos/MichaelKayos/Minimap/issues?state=all&sort=created&direction=asc&per_page=20&page=' + n
-    ],
-    input: null,
-    isolated: true
-  })
   expect(calls()).toEqual([
     { args: getUser, input: null, isolated: true },
     readPage(1),
@@ -97,14 +98,7 @@ it('sperrt die erneute Veröffentlichung nach Verbindungsabbruch und zurückgewe
       isolated: true
     },
     { args: getUser, input: null, isolated: true },
-    {
-      args: [
-        ...getUser.slice(0, -1),
-        'repos/MichaelKayos/Minimap/issues?state=all&sort=created&direction=asc&per_page=20&page=1'
-      ],
-      input: null,
-      isolated: true
-    }
+    readPage(1)
   ])
 })
 
@@ -121,21 +115,11 @@ it('erlaubt nach einer Umbenennung nur die Suche bei unveränderter Konto-ID', a
   const renamed = { ...author, login: 'Neu' }
   const changed = { stdout: JSON.stringify(renamed) }
   const published = { ...saved, user: renamed, title: post.title, body: post.body }
-  const gh = client(current, changed, changed, { stdout: JSON.stringify([published]) })
+  const gh = client(current, changed, changed, { stdout: JSON.stringify([published]) }, emptyPage)
   expect(await gh.account()).toEqual({ value: author })
   expect(await gh.create(post)).toEqual({ reason: 'account-changed' })
   expect(await gh.find(post)).toEqual({ value: { number: saved.number, url } })
-  expect(calls()).toEqual([
-    ...Array(3).fill({ args: getUser, input: null, isolated: true }),
-    {
-      args: [
-        ...getUser.slice(0, -1),
-        'repos/MichaelKayos/Minimap/issues?state=all&sort=created&direction=asc&per_page=20&page=1'
-      ],
-      input: null,
-      isolated: true
-    }
-  ])
+  expect(calls()).toEqual([...Array(3).fill({ args: getUser, input: null, isolated: true }), readPage(1), readPage(2)])
 })
 
 function invalidUtf8(value: unknown) {
@@ -161,9 +145,9 @@ it('lässt den Versand bei ungültigem UTF-8 trotz Issue-Link offen', async () =
 it('erkennt einen gültig kodierten U+FFFD im Issue-Text', async () => {
   const replacementPost = { ...post, body: post.body + '�' }
   const published = { ...saved, user: author, title: post.title, body: replacementPost.body }
-  const gh = client(current, { stdout: JSON.stringify([published]) })
+  const gh = client(current, { stdout: JSON.stringify([published]) }, emptyPage)
   expect(await gh.find(replacementPost)).toEqual({ value: { number: saved.number, url } })
-  expect(calls()).toHaveLength(2)
+  expect(calls()).toEqual([{ args: getUser, input: null, isolated: true }, readPage(1), readPage(2)])
 })
 
 it('ohne Testprogramm oder nach Abbruch startet nichts', async () => {
@@ -207,6 +191,40 @@ it.each<[object, string]>([
   [{}, 'unclear']
 ])('unterscheidet Ablehnung und fehlende Bestätigung beim Senden (Fall %#)', async (answer, reason) => {
   expect(await client(current, answer).create(post)).toEqual({ reason })
+  expect(calls()).toHaveLength(2)
+})
+
+it('lässt den Versand bei Issue-Beleg und gleichzeitiger Ablehnung offen', async () => {
+  const gh = client(current, { code: 1, stdout: JSON.stringify(saved), stderr: 'gh: Forbidden (HTTP 403)' })
+  expect(await gh.create(post)).toEqual({ reason: 'unclear' })
+  expect(calls()).toHaveLength(2)
+})
+
+const apiError = (message: string, status: string) => ({
+  message,
+  documentation_url: 'https://docs.github.com/rest/issues/issues#create-an-issue',
+  status
+})
+
+it.each<[object, string]>([
+  [{ stdout: JSON.stringify(apiError('Forbidden', '403')) }, 'forbidden'],
+  [{ stdout: JSON.stringify(apiError('Forbidden', '404')) }, 'unclear'],
+  [{ stdout: JSON.stringify({ ...apiError('Forbidden', '403'), ...saved }) }, 'unclear'],
+  [{ stdout: '{"message":' }, 'unclear'],
+  [invalidUtf8(apiError('Forbidden!', '403')), 'unclear']
+])('prüft den API-Fehler unter Exit 1 gegen stdout (Fall %#)', async (answer, reason) => {
+  const gh = client(current, { code: 1, stderr: 'gh: Forbidden (HTTP 403)', ...answer })
+  expect(await gh.create(post)).toEqual({ reason })
+  expect(calls()).toHaveLength(2)
+})
+
+it('nennt auch einen bestätigten Validierungsfehler mit Details als Ablehnung', async () => {
+  const gh = client(current, {
+    code: 1,
+    stderr: 'gh: Validation Failed (HTTP 422)',
+    stdout: JSON.stringify({ ...apiError('Validation Failed', '422'), errors: [{ code: 'missing_field' }] })
+  })
+  expect(await gh.create(post)).toEqual({ reason: 'unavailable' })
   expect(calls()).toHaveLength(2)
 })
 
