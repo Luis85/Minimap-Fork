@@ -40,7 +40,8 @@ it.each([-60_000, 0, tenMinutes - 1000, tenMinutes])(
     const clock = vi.spyOn(Date, 'now').mockReturnValue(attemptedAt + 86_400_000)
     try {
       github.find.mockResolvedValueOnce({ value: null, checkedAt: attemptedAt + elapsed })
-      expect(await next.reconcile(first, attempt)).toEqual({ reason: 'feedback-wait' })
+      const reason = elapsed < 0 ? 'feedback-check-clock' : 'feedback-wait'
+      expect(await next.reconcile(first, attempt)).toEqual({ reason })
       expect(read()).toEqual(attempt)
       expect(await next.preview(first, read())).toEqual({ reason: 'feedback-locked' })
       github.find.mockResolvedValueOnce({ value: issue, checkedAt: attemptedAt + 1000 })
@@ -51,6 +52,24 @@ it.each([-60_000, 0, tenMinutes - 1000, tenMinutes])(
     }
   }
 )
+
+it('ordnet bei rückläufiger GitHub-Zeit auch einen exakten Treffer erst nach Bestätigung zu', async () => {
+  const { github, attempt, next, read } = await interrupted()
+  github.find.mockResolvedValue({ value: issue, checkedAt: attemptedAt - 1000 })
+  const { review } = valueOf(await next.reconcile(first, attempt))
+  expect(review).toEqual({
+    candidates: [{ ...issue, own: true }],
+    token: expect.any(String),
+    canRelease: false,
+    timeUnknown: true
+  })
+  expect(read()).toEqual(attempt)
+  const decision = { kind: 'mine', number: issue.number, token: review!.token } as const
+  const confirmed = valueOf(await next.reconcile(first, { ...refOf(attempt), decision }))
+  expect(confirmed.draft.status).toEqual({ kind: 'published', post, issue })
+  expect(github.find).toHaveBeenCalledTimes(2)
+  expect(github.create).toHaveBeenCalledOnce()
+})
 
 it('gibt eine neue Vorschau erst nach der Wartezeit und erneuter Suche frei', async () => {
   const { github, attempt, next } = await interrupted()
