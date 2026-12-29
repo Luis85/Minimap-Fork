@@ -1,1 +1,1 @@
-(2026-12-29 02:46 UTC) Beide P3 von 02:45 in updates/08 aufgenommen. Prüfung auf 7f9380ce54 wiederholt, einschließlich Konkurrenzschutz und Kontrolle des Tags nach dem Veröffentlichen. Testfeed separat angewandt, 48 Tests grün, rückstandsfrei entfernt. Kein echter Entwurf.
+(2026-12-29 02:56 UTC) 7f9380ce54 geliefert, reale Paketprobe 08 bei der Leitung angefragt. Jetzt 07 auf c80a223247 im Prüflauf, reiner Testpatch und Prüfanleitung. Keine Freigabe für echte Veröffentlichung, kein Eingriff in main.
