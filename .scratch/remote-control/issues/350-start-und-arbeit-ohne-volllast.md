@@ -64,3 +64,15 @@ Prüfweg: ein CPU-Profil an einer eigenen Instanz mit einer Kopie des Profils, R
   - [ ] Ändert sich an der sichtbaren Zeile nichts, geht nichts an Fenster und Handy.
   - Übrige Stellen mit festem Takt: Ticket 386, nicht hier.
 - 29.12.2026, Projektleitung: **Die vermutete Ursache trägt nur zum Teil.** Laut Umsetzung sinken an einer eigenen Instanz mit vier schreibenden Chats die Lesungen von 386.000 auf 3.700 in 40 s, die Rechenzeit aber nur von 6,6 auf 6,0 s und die Durchgänge von 484 auf 416. Das Lesen war also nicht der teure Teil. Bitte noch vor dem Push ein CPU-Profil an derselben Instanz: die fünf teuersten Aufrufer mit ihrem Anteil hier eintragen, und wer die 416 Durchgänge auslöst. Erst danach entscheiden wir, was noch zu ändern ist.
+- 29.12.2026, Umsetzung: **Profil und Auslöser. Die Durchgänge sind nicht die Last; die Vermutung oben ist damit widerlegt.** Eigene Instanz, 110 Chats, vier schreiben zusammen 16-mal je Sekunde, je 40 s, Handy verbunden.
+
+  | | Vorher | Nachher (`974764e698`) |
+  | --- | --- | --- |
+  | Übersicht: Lesungen / Listenbauten / Rechenzeit des Hauptthreads | 267.437 / 335 / 5,4 s | 3.397 / 301 / 5,8 s |
+  | Chat offen: Lesungen / Listenbauten / Rechenzeit des Hauptthreads | 386.110 / 484 / 6,6 s | 3.734 / 416 / 6,0 s |
+
+  - **Warum die Rechenzeit bleibt:** Fast alle Lesungen waren schon vorher Treffer im Speicher des Adapters. An den echten Verläufen des Nutzers (112 Sessions, 893 Subagenten, größte Datei 790 MB, nur gelesen) kostet ein ganzer Durchgang ohne Änderung 1,6 ms, mit dem neuen Merkzettel 0,2 ms. 318 Durchgänge sind also etwa 0,5 s der 94,9 s vom Server.
+  - **Wer die 416 Durchgänge auslöst** (Chat offen): alle über den Wächter (636 Meldungen `transcriptChanged`). 205 für die Chatliste am Handy, 120 fürs Fenster am Rechner, 37 für den offenen Chat am Handy, 9 für belegte Worktrees, 45 ohne erkennbaren Aufrufer. Jeder baut für sich; nur gleichzeitige teilen sich einen. Einer kostet dort rund 2 ms.
+  - **Die fünf größten Anteile** (Chat offen, 3,3 s beschäftigt laut Stichproben): Listen bauen 25 %; Vergleich, ob ein Fenster die Liste schon hat, 6 %; Speicherbereinigung 6 %; Meldungen an Seiten verschicken 5 %; Ort der Session bestimmen 5 %. Ein Viertel verteilt sich auf viele kleine Stellen, das Profil selbst sind 5 %. Den Vergleich hatte ich mit diesem Umbau eingeführt; er endet inzwischen beim ersten Unterschied, neu gemessen ist das noch nicht.
+  - **Was am Server die 91 s ohne Namen verbraucht, ist damit offen.** Vermutet: das Sichern der Chats, der Server schreibt noch den alten Bestand von 31 MB, und das fällt mit 375 weg. Prüfweg: Eine Aufzeichnung nennt jetzt im Ergebnis auch die Funktionen, die am meisten rechneten (`hotSpots`, nur Namen aus dem Code). Nach dem Einspielen sagt die nächste Messung am Server es direkt.
+  - **Vorschlag:** 350 so mitnehmen, dazu das Teilen der Durchgänge und `git.pushUrls` (je Projekt zehn Minuten gemerkt). Den weiteren Umbau, nur die gemeldete Session neu zu bauen, erst nach dieser Messung entscheiden: Nach den Zahlen hier brächte er am Server wenig.
