@@ -81,21 +81,24 @@ export function fakeComputer() {
     state.invitation = ''
     return new Response(state.token)
   }
+  function begin(): Response {
+    const answer = state.start ? starts.shift() : undefined
+    if (answer === 'lost') throw new TypeError('Failed to fetch')
+    if (answer === 'pending') return new Response('', { status: 202 })
+    return answer ? Response.json(answer) : new Response('', { status: 403 })
+  }
+  /** Angenommen, oder der Grund, warum nicht. */
+  const receipt = (reason: string | undefined): Response =>
+    reason ? Response.json({ reason }, { status: 409 }) : new Response(null, { status: 204 })
+  function decideGrant(): Response {
+    if (!state.control) return new Response('', { status: 403 })
+    if (!state.refuseGrant) grants.splice(0)
+    return receipt(state.refuseGrant)
+  }
   function receive(path: string, body: unknown): Response {
     sent.push({ path, body })
-    if (path === remotePaths.start) {
-      const answer = state.start ? starts.shift() : undefined
-      if (answer === 'lost') throw new TypeError('Failed to fetch')
-      if (answer === 'pending') return new Response('', { status: 202 })
-      return answer ? Response.json(answer) : new Response('', { status: 403 })
-    }
-    if (path === remotePaths.grants) {
-      if (!state.control) return new Response('', { status: 403 })
-      if (state.refuseGrant) return Response.json({ reason: state.refuseGrant }, { status: 409 })
-      grants.splice(0)
-      return new Response(null, { status: 204 })
-    }
-    return state.refuse ? Response.json({ reason: state.refuse }, { status: 409 }) : new Response(null, { status: 204 })
+    if (path === remotePaths.start) return begin()
+    return path === remotePaths.grants ? decideGrant() : receipt(state.refuse)
   }
   function readPullSessions(id: string): Response {
     const { startIn, ...rest } = pullSessions.get(id) ?? { sessions: [] }
@@ -130,18 +133,22 @@ export function fakeComputer() {
     // Was `undefined` ist, fehlt in der Antwort.
     return Response.json({ ...view, history: page(id), control: state.control, ...withRights(view) })
   }
+  /** Listen, die nur ein Gerät mit dem passenden Recht bekommt. */
+  const listFor = (right: boolean, list: readonly object[]): Response =>
+    right ? Response.json(list) : new Response('', { status: 403 })
+  function readOffer(project: string): Response {
+    const offer = offers.get(project)
+    return offer ? Response.json(offer) : new Response('', { status: 404 })
+  }
   function read(path: string): Response {
     reads.push(path)
-    if (path === remotePaths.grants) return state.control ? Response.json(grants) : new Response('', { status: 403 })
+    if (path === remotePaths.grants) return listFor(state.control, grants)
     if (path === remotePaths.sessions) return Response.json(rows)
-    if (path === remotePaths.projects) return state.start ? Response.json(projects) : new Response('', { status: 403 })
+    if (path === remotePaths.projects) return listFor(state.start, projects)
     const [id, before] = idIn(remoteItems.history, path)?.split('/') ?? []
     if (id) return Response.json(page(id, Number(before)))
     const project = idIn(remoteItems.offer, path)
-    if (project !== undefined) {
-      const offer = offers.get(project)
-      return offer ? Response.json(offer) : new Response('', { status: 404 })
-    }
+    if (project !== undefined) return readOffer(project)
     const chat = idIn(remoteItems.chat, path)
     return chat === undefined ? readPulls(path) : readChat(chat)
   }
