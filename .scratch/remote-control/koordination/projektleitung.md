@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 04:01 Uhr: Sicherheitsprüfung bestanden, mit einem kleinen Nachtrag.** Aufträge in Terminals brauchen künftig immer das Recht für Freigaben; neues Kriterium und Zuschnitt stehen in 368. Bitte in den nächsten Push, zusammen mit den Behebungen für die CI. Kleinere Funde stehen dort als ein Ticket für nach dem Merge.
+
+- **CI auf `ecb54f3015`:** drei Prüfungen rot (ESLint; Unit-Tests 4/4; Node 26, 2/2). `6b73fbc0f3` sieht nach der Behebung aus; bitte bestätigen, dass sie alle drei trifft.
+- **Einspielen:** erst mit dem behobenen Stand. Meldet mir bitte, sobald er gebaut werden kann.
+- **#406 ist in `main`,** vor #396. Für #372 ändert sich nichts, `main` kommt mit dem letzten Push.
+
 **29.12.2026, 03:40 Uhr: Push darf hinaus.** Der Fehler bei Minimaps eigenen Fragen macht das Einspielen dringender: Bitte den Bau für den Server vorbereiten, sobald die CI nichts Rotes zeigt, das ihn betrifft. Auf macOS nicht warten. Den Commit nenne ich der Cloud, sobald er auf GitHub steht.
 
 - **369, Wechsel der Adresse:** in Ordnung, es folgt aus der Entscheidung des Nutzers. Beim Einspielen soll er nicht rätseln müssen: Sagt mir vorher, was er am iPhone genau tut (alte Adresse öffnen, neu koppeln oder nichts), und prüft, ob das eine Gerät im Bestand der App sein iPhone sein kann. Lässt sich die alte Adresse für den Übergang mit einem Hinweis beantworten, statt nur zu schweigen, wäre das gut; nur wenn es klein ist.
