@@ -156,3 +156,16 @@ export const feedbackReconcile = defineOperation({
   output: v.strictObject({ ...outcome.entries, review: v.optional(feedbackReview) }),
   description: windowOnly + 'lists possible issues or checks an explicit choice without sending again.'
 })
+
+/** Die Feedback-Operationen in der Reihenfolge des Kernkatalogs. */
+export const feedbackOperations = [
+  feedbackList,
+  feedbackRead,
+  feedbackSave,
+  feedbackRemove,
+  feedbackPrepareRestart,
+  feedbackRestart,
+  feedbackPreview,
+  feedbackPublish,
+  feedbackReconcile
+] as const

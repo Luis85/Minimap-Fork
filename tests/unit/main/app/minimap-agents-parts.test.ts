@@ -190,9 +190,8 @@ describe('Minimap-Agenten im Zusammenbau', () => {
     const opened = contributions.windowOpened(root)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
     expect(replies[0]).toMatchObject({ chat: 'c1', message, text: 'Das Board.' })
-    const [turn, ...more] = seen
-    expect(more).toEqual([])
-    expect(turn!.agent).toMatchObject({ agentId: SHIPPED_AGENT_ID, environment: root })
+    expect(seen).toMatchObject([{ agent: { agentId: SHIPPED_AGENT_ID, environment: root } }])
+    const [turn] = seen
     const config = turn!.args[turn!.args.indexOf('--mcp-config') + 1]!
     expect(Object.keys((JSON.parse(config) as { mcpServers: object }).mcpServers)).toEqual(['minimap'])
     expect(turn!.args[turn!.args.indexOf('--allowedTools') + 1]).toBe('mcp__minimap__*')

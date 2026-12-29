@@ -7,7 +7,7 @@ import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { FeedbackGitHub } from '@src/main/ports/feedback-github'
 import { createLeave } from '@src/main/windows'
 import type { AgentCall } from '@src/shared/agent-api/define-operation'
-import * as operations from '@src/shared/agent-api/operations/give-feedback'
+import { feedbackOperations } from '@src/shared/agent-api/operations/give-feedback'
 import { feedback as api } from '@src/shared/contract/feedback'
 import { refOf } from '@src/shared/feedback'
 import { fakePage } from '@tests/fakes/connection'
@@ -48,7 +48,7 @@ export function setup(profile = feedbackProfile(), store = profile.open()) {
   })
   const handlers = feedbackHandlers({ feedback })
   const { forWindow: gate } = createAgentApiGate({
-    operations: Object.values(operations),
+    operations: feedbackOperations,
     handlers,
     access: { check: vi.fn() }
   })
