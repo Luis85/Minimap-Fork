@@ -25,15 +25,15 @@ Der Nutzer arbeitet seit dem 28.12.2026, 23:56 Uhr, über den Server und wird do
 
 ## Abnahmekriterien
 
-- [ ] „Alles erlauben“ lässt sich am Server am Chat und beim Start wählen, braucht beide Rechte des Geräts und fragt vorher nach, wie in der App.
+- [x] „Alles erlauben“ lässt sich am Server am Chat und beim Start wählen, braucht beide Rechte des Geräts und fragt vorher nach, wie in der App.
   - Prüfung: critical · Vertragstest mit und ohne jedes der Rechte · standard
 - [ ] Ein früher gewähltes „Alles erlauben“ gilt am Server nur, wenn der Nutzer es an einem Gerät mit beiden Rechten gewählt hat oder am Rechner; „Wieder fragen“ nimmt es zurück.
   - Prüfung: critical · Test mit Wechsel zwischen App und Server · standard
-- [ ] „Für diesen Chat erlauben“ gilt am Server mit derselben Reichweite wie in der App.
+- [x] „Für diesen Chat erlauben“ gilt am Server mit derselben Reichweite wie in der App.
   - Prüfung: critical · Vertragstest · standard
-- [ ] Wird dem Gerät ein Recht genommen, kann es sofort nichts mehr erlauben.
+- [x] Wird dem Gerät ein Recht genommen, kann es sofort nichts mehr erlauben.
   - Prüfung: critical · Test mit Entzug bei offener Verbindung · standard
-- [ ] E329 trägt die neue Entscheidung, die Anleitung stimmt.
+- [x] E329 trägt die neue Entscheidung, die Anleitung stimmt.
   - Prüfung: standard · review
 
 ## Comments
@@ -41,3 +41,8 @@ Der Nutzer arbeitet seit dem 28.12.2026, 23:56 Uhr, über den Server und wird do
 - 29.12.2026, Projektleitung: Angelegt und freigegeben, noch in #372. Bekannte Lücke bis 366: Rechte der Geräte nimmt der Server über eine Datei an, in die auch ein Agent schreiben kann.
 - 29.12.2026, Projektleitung: Geht in 369 auf (ein Weg für App und Server). Die Kriterien hier gelten dort mit.
 - 29.12.2026, Projektleitung: Entscheidung des Nutzers: „wir haben an den server freigaben bereits gearbeitet, sie kommen in den pr“. Kommt ganz in #372, unabhängig vom Rest aus 369.
+- 29.12.2026, Umsetzung: **Gebaut** (`d8fd416d38`, `40db773da9`, `fe9d7994c9`, noch nicht gepusht). Belege in `server-allowances.test.ts` an einem echten Server: jedes Recht einzeln und beide (403, 409, 403, 204), „Für diesen Chat erlauben“, Entzug bei offener Verbindung und während eine Antwort unterwegs ist, ein Chat außerhalb der gewählten Projekte. Das Einmal-Ja am Start prüft `served-ways.test.ts`. Mit im Commit: Der Gelesen-Stand vom Handy gilt am Server (FB-141).
+- 29.12.2026, Umsetzung: **Unabhängig geprüft** von einem frischen Subagenten, der nur las und nichts ausführte. Kein Fund, mit dem ein Gerät ohne die Rechte etwas erlauben kann. Behoben: Ein Start, dem beim Öffnen das Recht entzogen wird, konnte „Alles erlauben“ am liegen gebliebenen Chat speichern. Die Anleitung zum Ende des Servers und ADR 0053 stimmten nicht mehr. **Offen, bitte entscheiden:**
+  1. **Früher gewähltes „Alles erlauben“ (Kriterium 2, nicht abgehakt).** Gespeichert ist nur „an“, nicht von wem. Zwischen dem 26.12., 01:02 Uhr und dem 27.12., 17:49 Uhr genügte im Stand dieses Branches dafür das Recht **Freigaben und Terminaleingaben**. Ein Chat aus dieser Zeit gilt jetzt auch am Server, ohne dass sich die Quelle prüfen lässt. Vorschlag: so lassen, wenn alle gekoppelten Geräte dem Nutzer gehören; sonst einmal alle zurücksetzen.
+  2. **Ein Gerät ohne Zusatzrechte in einem Chat mit „Alles erlauben“.** Senden darf jedes gekoppelte Gerät. Was es dort beauftragt, führt der Chat ohne Rückfrage aus, auch Befehle. In der App ist das schon so, am Server ist es neu. Vorschlag: In solchen Chats braucht auch das Senden das Recht für Freigaben, in App und Server gleich.
+  3. **Bestand, unverändert:** „Für diesen Chat erlauben“ für eine harmlose Datei gilt auch für `.env`, und „Alles erlauben“ gibt eine am Handy zurückgehaltene `.env`-Änderung frei. Beides ist in der App ebenso.

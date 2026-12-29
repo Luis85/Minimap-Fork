@@ -27,23 +27,27 @@ Der Nutzer am 29.12.2026: „wir müssen die permissions jetzt angehen. Die appr
 
 ## Abnahmekriterien
 
-- [ ] Nach dem Tipp ist in höchstens 100 ms zu sehen, welche Antwort gewählt ist und dass sie unterwegs ist. „Erlaubt“ steht erst da, wenn der Rechner sie angenommen hat.
+- [x] Nach dem Tipp ist in höchstens 100 ms zu sehen, welche Antwort gewählt ist und dass sie unterwegs ist. „Erlaubt“ steht erst da, wenn der Rechner sie angenommen hat.
   - Prüfung: critical · Komponententest mit gestellter Uhr und langsamer Antwort · Nutzer
-- [ ] Der Abschluss wartet nicht auf das neue Lesen des Chats. Nach der Zusage schrumpft die Karte ruhig zu einer Zeile, die sagt, was läuft; das Eingabefeld ist wieder da.
+- [x] Der Abschluss wartet nicht auf das neue Lesen des Chats. Nach der Zusage schrumpft die Karte ruhig zu einer Zeile, die sagt, was läuft; das Eingabefeld ist wieder da.
   - Prüfung: critical · Komponententest · Nutzer
 - [ ] Folgt eine weitere Anfrage, erscheint sie am selben Platz ohne Hin und Her und ist sofort bedienbar, wenn der letzte Tipper länger als 600 ms her ist.
   - Prüfung: critical · Komponententest mit fünf Anfragen nacheinander
-- [ ] Ein Doppeltipp und ein Tipper, der noch „Senden“ galt, geben weiter nichts frei.
+- [x] Ein Doppeltipp und ein Tipper, der noch „Senden“ galt, geben weiter nichts frei.
   - Prüfung: critical · vorhandene Tests zu 28 und 56, ergänzt um die neue Regel
-- [ ] Eine Antwort gilt nur für die Anfrage, die beim Tippen zu sehen war. Warten mehrere, ist die Zahl zu sehen.
+- [x] Eine Antwort gilt nur für die Anfrage, die beim Tippen zu sehen war. Warten mehrere, ist die Zahl zu sehen.
   - Prüfung: critical · Komponententest
-- [ ] Kommt die Antwort nicht an oder lehnt der Rechner sie ab, steht die Karte wieder da, mit Grund und bedienbar. Ob sie ankam, wird vorher nachgesehen, damit nichts doppelt gilt.
+- [x] Kommt die Antwort nicht an oder lehnt der Rechner sie ab, steht die Karte wieder da, mit Grund und bedienbar. Ob sie ankam, wird vorher nachgesehen, damit nichts doppelt gilt.
   - Prüfung: critical · Komponententest, Test am Hauptprozess
 - [ ] Die Zeit vom Tipp bis zur Annahme ist mit 361 gemessen, in Ruhe und mit drei arbeitenden Chats, und steht hier.
   - Prüfung: review · Messung
-- [ ] Mit „Bewegung reduzieren“ entfällt die Bewegung. Vorleser hören Anfrage und Ergebnis je einmal.
+- [x] Mit „Bewegung reduzieren“ entfällt die Bewegung. Vorleser hören Anfrage und Ergebnis je einmal.
   - Prüfung: standard · Komponententest
 
 ## Comments
 
 - 29.12.2026, Projektleitung: Angelegt und freigegeben, noch in #372, weil der Nutzer es jetzt will. Die Gestaltung C aus 235 bleibt; kein Clickdummy, der Nutzer prüft am Gerät.
+- 29.12.2026, Umsetzung: **Gebaut** (`126f886894`, noch nicht gepusht), Belege in `ApprovalFlow.test.ts`, `use-asked.test.ts` und `server-allowances.test.ts`; alle Handytests grün. Die gewählte Zeile zeigt sofort ein Ladezeichen; „Erlaubt: …“ steht 3 s lang als Zeile über dem Eingabefeld, sobald der Rechner zusagt. Warten weitere Anfragen, steht „noch 2 weitere“ dabei.
+- **Am Rechner geändert:** Er wies eine Antwort bisher ab, sobald daneben eine andere Anfrage dazukam oder endete. Jetzt zählt, dass die beantwortete Anfrage beim Tippen schon zu sehen war.
+- **Abweichung bei „sofort bedienbar“ (Kriterium 3, nicht abgehakt):** Sofort gilt es, wenn die nächste Anfrage schon wartet. Kommt sie erst, wenn das Eingabefeld wieder dasteht, sind es 0,3 s: Sonst könnte ein Tipper, der dem Eingabefeld galt, etwas freigeben. Bisher waren es 0,6 s. Bitte sagen, ob das so passt.
+- **Nicht gemessen:** die Zeit vom Tipp bis zur Annahme. Bewegung und Aussehen sind nur in Tests geprüft, nicht an einem Gerät angesehen.
