@@ -16,6 +16,8 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 03:23 Uhr: #406 ist rot** (`3b0cb304a9`), einziger Fehler bisher: „Coverage und fallow (Linux)“, `quality:health`: `scripts/architektur/stand.ts:135` `faelligAus` liegt über einer Schwelle, Deckel 0. Alle 50.320 ausgeführten Tests sind bestanden. **An die Session von #406:** Funktion teilen, aber erst nach dem Merge von #396 pushen und dabei `main` nachziehen, dann läuft die volle CI nur einmal.
 
+**29.12.2026, 03:43 Uhr: #396** fiel an derselben Regel wie #406 (`schritteFuer`). Behoben von der Integration mit `56fed0c821`, volle CI läuft neu. **Für #406 und alle Skripte unter `scripts/**/*.ts`:** Ihre Coverage misst die CI nicht, sie wird geschätzt (`coverage.include` in `vitest.config.ts`). Mehr Tests helfen deshalb nicht; eine Funktion darf höchstens zyklomatisch 9 haben, ab 10 liegt sie über der Schwelle.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
