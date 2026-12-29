@@ -26,6 +26,22 @@ describe('Stichproben der Rechenzeit', () => {
     ])
   })
 
+  it.each([
+    ['RegExp: ^/home/jemand/geheim(?:/|$)', '', '(RegExp)'],
+    ['RegExp: ^geheim$', 'file:///home/jemand/index.js', '(RegExp) index.js:10'],
+    ['/home/jemand/geheim', '', '(anderer Name)'],
+    ['C:\\Users\\jemand', '', '(anderer Name)'],
+    ['jemand@example.org', '', '(anderer Name)'],
+    ['get #stand', 'node:internal/fs/utils', 'get #stand node:internal/fs/utils:10'],
+    ['Bestand.lesen', 'data:text/javascript;base64,AAA/geheim.js', 'Bestand.lesen'],
+    ['lesen', 'file:///home/jemand/mein%20Projekt', 'lesen'],
+    ['', 'C:\\Users\\jemand\\index.js', '(anonym) index.js:10']
+  ])('nennt zu „%s“ in „%s“ nur „%s“', (functionName, url, name) => {
+    const nodes = [node(1, '(root)', [2]), node(2, functionName, [], url)]
+    const spots = spotsIn({ nodes, startTime: 0, endTime: 0, samples: [2], timeDeltas: [1e4] })
+    expect(spots).toEqual([{ name, ownMs: 10, totalMs: 10 }])
+  })
+
   it('zählt eine Funktion, die sich selbst aufruft, in der Summe einmal', () => {
     const nodes = [node(1, '(root)', [2]), node(2, 'baum', [3]), node(3, 'baum')]
     expect(spotsIn({ nodes, startTime: 0, endTime: 0, samples: [3], timeDeltas: [1e4] })).toEqual([
@@ -41,6 +57,18 @@ describe('Stichproben der Rechenzeit', () => {
       node(4, 'dispatch')
     ]
     expect(spotsIn({ nodes, startTime: 0, endTime: 0, samples: [4], timeDeltas: [1e6] })).toEqual([])
+  })
+
+  it('verrät am eigenen Prozess nicht, wonach ein regulärer Ausdruck sucht', () => {
+    const path = '/home/jemand/geheim'
+    const slow = new RegExp(`^(?:${path}|a|aa)+$`)
+    const sampler = v8Sampler()
+    sampler.start()
+    const end = performance.now() + 300
+    while (performance.now() < end) slow.test('a'.repeat(22) + '!')
+    const names = sampler.stop().map(({ name }) => name)
+    expect(names.some((name) => name.startsWith('(RegExp)'))).toBe(true)
+    expect(names.join(' ')).not.toContain('jemand')
   })
 
   it('misst am eigenen Prozess und lässt sich ohne Beginn beenden', () => {

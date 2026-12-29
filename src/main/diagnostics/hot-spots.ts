@@ -3,7 +3,9 @@
  * nach, welche Funktion gerade dran ist. Benannte Vorgänge zählen nur bis zu ihrem ersten Warten; das meiste rechnet Minimap
  * danach, und das stand bisher ohne Namen da.
  *
- * Heraus kommen Namen von Funktionen mit Datei und Zeile des gebauten Programms, nie Ordner, Werte oder Texte.
+ * Heraus kommen Namen von Funktionen mit Datei und Zeile des gebauten Programms, nie Ordner, Werte oder Texte. V8 nennt
+ * auch anderes „Name“: bei einem regulären Ausdruck seinen Quelltext, bei einer Methode mit berechnetem Namen dessen Wert.
+ * Darin kann ein Pfad stehen. Darum gilt nur, was wie ein Name im Programm aussieht.
  */
 import { Session, type Profiler } from 'node:inspector'
 import type { PerformanceRecording } from '../../shared/agent-api/operations/record-performance'
@@ -21,9 +23,22 @@ const MOST_SPOTS = 30
 const FRAME: readonly string[] = ['(root)', '(idle)', '(program)']
 
 const isSampling = ({ url }: Profiler.ProfileNode['callFrame']): boolean => url === 'node:inspector'
+/** `lesen`, `Bestand.lesen`, `get #stand`, `async lesen`. */
+const NAME = /^(?:(?:get|set|async|static|bound|new) )*[\w$#]{1,80}(?:\.[\w$#]{1,80}){0,4}$/
+/** Was V8 selbst so nennt, etwa `(garbage collector)`. */
+const BUILT_IN = /^\([a-z ]{1,40}\)$/
+/** Eine Datei des Programms oder von Node, nicht der Inhalt einer `data:`-Adresse. */
+const FILE = /^(?:node:|file:|\/|[A-Za-z]:\\).*?([\w.@-]{1,80}\.[cm]?[jt]s)$|^(node:[\w/]{1,80})$/
+
+function nameOf(name: string): string {
+  if (!name) return '(anonym)'
+  if (name.startsWith('RegExp:')) return '(RegExp)'
+  return NAME.test(name) || BUILT_IN.test(name) ? name : '(anderer Name)'
+}
 const spotOf = ({ functionName, url, lineNumber }: Profiler.ProfileNode['callFrame']): string => {
-  const file = url.split(/[\\/]/).at(-1)
-  return `${functionName || '(anonym)'}${file ? ` ${file}:${lineNumber + 1}` : ''}`
+  const [, own, node] = FILE.exec(url) ?? []
+  const file = own ?? node
+  return `${nameOf(functionName)}${file ? ` ${file}:${lineNumber + 1}` : ''}`
 }
 
 /** Je Funktion ihre eigene Zeit und die samt allem, was sie aufrief; `ownMs` ordnet eingebaute mit ein. */
