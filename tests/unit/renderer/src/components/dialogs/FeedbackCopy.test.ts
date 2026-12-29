@@ -1,6 +1,7 @@
 /** Textkopie und Tastaturfokus bei verspäteten Antworten im Feedback-Dialog (release/08). */
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it } from 'vitest'
+import { useShownSurfacesStore } from '@src/renderer/src/composables/use-shown-surface'
 import { contract } from '@src/shared/contract'
 import { refOf } from '@src/shared/feedback'
 import { feedback as de } from '@src/shared/i18n/de/feedback'
@@ -19,6 +20,21 @@ function expectSelectedText(field: HTMLTextAreaElement) {
   expect([field.selectionStart, field.selectionEnd]).toEqual([0, copiedText.length])
   expect(document.activeElement).toBe(field)
 }
+
+it('meldet das eingeblendete Feld zum Kopieren und entfernt es zusammen mit dem Dialog', async () => {
+  const { api, wrapper, click, select, pinia } = await openDialog(draft)
+  await select(draft)
+  const { surfaces, privateSurfaces } = useShownSurfacesStore(pinia)
+  const dialog = new Set(surfaces.keys())
+  expect(privateSurfaces.size).toBe(1)
+  api.answer(contract.clipboard.writeText, () => ({ ok: false }))
+  await click(de.copy)
+  expectSelectedText(wrapper.get<HTMLTextAreaElement>(manualField).element)
+  const added = [...surfaces].filter(([key]) => !dialog.has(key))
+  expect(added.map(([, surface]) => surface)).toStrictEqual([{ root: undefined }])
+  wrapper.unmount()
+  expect(surfaces.size).toBe(0)
+})
 
 it('lässt nach dem verspäteten ersten Kopiererfolg den neu gewählten Fokus bestehen', async () => {
   const { api, wrapper, button, click, select } = await openDialog(draft)

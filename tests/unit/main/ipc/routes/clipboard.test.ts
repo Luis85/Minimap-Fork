@@ -61,8 +61,9 @@ it.each(['Wurf', 'Ablehnung'])('gibt bei %s der Zwischenablage weder Titel, Text
   expect(writeText).toHaveBeenCalledExactlyOnceWith(text)
   expect(log.error).toHaveBeenCalledExactlyOnceWith('In die Zwischenablage schreiben', expect.any(Error))
   const [operation, error] = log.error.mock.calls[0]!
-  expect(error).toMatchObject({ message: 'Schreiben fehlgeschlagen' })
+  expect(error).toMatchObject({ name: 'Error', message: '' })
   const line = errorLine(operation, error, new Date(0))
+  expect(JSON.parse(line)).toMatchObject({ operation: 'In die Zwischenablage schreiben', level: 'error', message: '' })
   expect(line).not.toContain(title)
   expect(line).not.toContain(body)
   expect(line).not.toContain(token)

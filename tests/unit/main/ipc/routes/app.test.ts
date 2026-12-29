@@ -168,8 +168,9 @@ it.each(['Wurf', 'Ablehnung'])('gibt bei %s beim Öffnen weder Link noch Token a
   expect(log.uiError).not.toHaveBeenCalled()
   expect(log.error).toHaveBeenCalledExactlyOnceWith('Link im Browser öffnen', expect.any(Error))
   const [operation, error] = log.error.mock.calls[0]!
-  expect(error).toMatchObject({ message: 'Öffnen fehlgeschlagen' })
+  expect(error).toMatchObject({ name: 'Error', message: '' })
   const line = errorLine(operation, error, new Date(0))
+  expect(JSON.parse(line)).toMatchObject({ operation: 'Link im Browser öffnen', level: 'error', message: '' })
   expect(line).not.toContain('privater-link-734')
   expect(line).not.toContain(token)
 })
