@@ -16,6 +16,21 @@ import type { ConnectionScope, ScopeOf } from '../page/connection-scope'
 /** Warum die Seite geht: Ihr Fenster schließt, oder es lädt neu (erweiterungen/96). */
 type Leaving = 'close' | 'reload'
 
+interface Approval {
+  requestId: number
+  transition: symbol
+  /** Eine Antwort ist schon da, bevor die zugehörigen Entwürfe im nächsten Schritt vorgemerkt sind. */
+  state: 'waiting' | 'accepted' | 'valid'
+}
+
+interface ProtectedInput {
+  id: ConnectionId
+  scope: ConnectionScope
+  registration: number
+  revision: number
+  dispose(): void
+}
+
 /** Antwortet die Oberfläche nicht, fragt das System, ob das Fenster trotzdem schließen oder neu laden soll. */
 async function askNatively(
   contents: WindowConnection,
@@ -46,21 +61,35 @@ export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference
   const questions = windowQuestions<boolean | DraftReference[]>(true)
   const unsavedQuestions = windowQuestions<boolean | 'unknown'>(false)
   const pending = new Map<ConnectionId, DraftReference[]>()
-  const approvals = new Map<ConnectionId, { requestId: number; transition: symbol; valid: boolean }>()
+  const approvals = new Map<ConnectionId, Approval>()
 
-  const protectedPages = new Map<ConnectionId, { registration: number; scope: ConnectionScope; dispose(): void }>()
-  let lastRegistration = 0
+  const protectedPages = new Map<ConnectionId, ProtectedInput>()
+  let lastRevision = 0
+
+  function active(scope: ConnectionScope, registration: number): ProtectedInput | undefined {
+    for (const entry of protectedPages.values()) {
+      if (entry.scope === scope && entry.registration === registration) return entry
+    }
+    return undefined
+  }
+
+  /** Beendet auch eine Frage, deren Anzeige die Seite schon bestätigt hat und für die keine Frist mehr läuft. */
+  function supersede(id: ConnectionId): void {
+    const previous = approvals.get(id)
+    if (previous) answerLeave(previous.requestId, false, { id })
+  }
 
   /** Eine neue Eingabe überholt auch eine noch unbeantwortete Rückfrage und vorgemerkte Löschungen. */
   function protect(page: WindowConnection, scope: ConnectionScope): number {
-    const registration = ++lastRegistration
+    const registration = ++lastRevision
     if (!scope.alive) return registration
     const id = page.id
     protectedPages.get(id)?.dispose()
-    const previous = approvals.get(id)
-    if (previous) answerLeave(previous.requestId, false, page)
+    supersede(id)
     const entry = {
+      id,
       registration,
+      revision: registration,
       scope,
       dispose() {
         scope.disown(entry)
@@ -73,9 +102,15 @@ export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference
 
   /** Nur die aktuelle Anmeldung ihres Bereichs darf den Schutz aufheben. */
   function release(scope: ConnectionScope, registration: number): void {
-    for (const entry of protectedPages.values()) {
-      if (entry.scope === scope && entry.registration === registration) return entry.dispose()
-    }
+    active(scope, registration)?.dispose()
+  }
+
+  /** Eine Eingabe entwertet jede Zusage. Eine noch offene Frage darf die Seite beim Speichern selbst abschließen. */
+  function changed(scope: ConnectionScope, registration: number): void {
+    const input = active(scope, registration)
+    if (!input) return
+    input.revision = ++lastRevision
+    if (approvals.get(input.id)?.state !== 'waiting') supersede(input.id)
   }
 
   /** Nur das Fenster, das gefragt wurde, antwortet. */
@@ -86,6 +121,7 @@ export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference
     drafts?: DraftReference[]
   ) {
     const approval = approvals.get(from.id)
+    if (allowed && approval?.requestId === requestId && approval.state === 'waiting') approval.state = 'accepted'
     if (!allowed && approval?.requestId === requestId) {
       approvals.delete(from.id)
       pending.delete(from.id)
@@ -103,11 +139,11 @@ export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference
   ): Promise<boolean> {
     if (contents.isClosed()) return Promise.resolve(true)
     const id = contents.id
-    pending.delete(id)
-    const approval = { requestId: 0, transition, valid: false }
+    supersede(id)
+    const approval: Approval = { requestId: 0, transition, state: 'waiting' }
     approvals.set(id, approval)
     if (contents.isCrashed() || (contents.isLoading() && !protectedPages.has(id))) {
-      approval.valid = true
+      approval.state = 'valid'
       return Promise.resolve(true)
     }
     return questions
@@ -124,7 +160,7 @@ export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference
       .then((answer) => {
         if (approvals.get(id) !== approval || answer === false) return false
         if (Array.isArray(answer)) pending.set(id, answer)
-        approval.valid = true
+        approval.state = 'valid'
         return true
       })
   }
@@ -152,6 +188,9 @@ export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference
   return {
     protect,
     release,
+    changed,
+    /** Jeder Stand hat eine eigene Nummer, auch nach erneutem Öffnen desselben Dialogs. */
+    inputRevisions: () => [...protectedPages.values()].map(({ revision }) => revision),
     registration: (page: WindowConnection) => protectedPages.get(page.id)?.registration,
     hasProtectedPage: () => protectedPages.size > 0,
     hasUnsaved,
@@ -169,7 +208,7 @@ export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference
     /** Eine spätere Einzelfrage darf nie die Zustimmung zum App-Ende ersetzen oder umgekehrt. */
     stillAllowed(page: WindowConnection, transition: symbol) {
       const approval = approvals.get(page.id)
-      return page.isClosed() || (approval?.transition === transition && approval.valid)
+      return page.isClosed() || (approval?.transition === transition && approval.state === 'valid')
     },
     answerLeave
   }
