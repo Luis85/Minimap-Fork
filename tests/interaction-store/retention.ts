@@ -69,6 +69,22 @@ export function retentionCases(make: () => StoreHarness): void {
       expect(harness.removed).toEqual(['i1'])
     })
 
+    it('mit der Vorgabe bleibt ein offener Bericht, bis jemand seinen Chat löscht, danach höchstens 30 Tage', () => {
+      const harness = make()
+      put(harness, report('i1'))
+      harness.advance(1000 * DAY)
+      harness.store.tidy()
+      expect(harness.removed).toEqual([])
+      put(harness, report('i2'))
+      harness.deleteSession()
+      harness.advance(30 * DAY)
+      harness.store.tidy()
+      expect(harness.removed).toEqual(['i1'])
+      harness.advance(1)
+      harness.store.tidy()
+      expect(harness.removed).toEqual(['i1', 'i2'])
+    })
+
     it('mit nicht lesbarer Wahl fällt nichts weg, auch nichts aus einer gelöschten Session', () => {
       const harness = make()
       harness.keepFor(undefined)

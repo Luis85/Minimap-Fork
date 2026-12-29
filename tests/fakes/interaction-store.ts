@@ -72,7 +72,7 @@ export function memoryInteractionStore(
   let removed: InteractionId[] = []
 
   const isOver = ({ restored, jobs }: Entry, retention: PageRetention | undefined): boolean =>
-    outlived(restored, jobs, now(), { lives: keeping.lives, retention })
+    outlived(restored, jobs, now(), { ...keeping, retention })
 
   function remove(environment: string, found: Map<string, Entry>, { restored, versions }: Entry): void {
     const { id, purpose, owner } = restored.interaction

@@ -174,6 +174,26 @@ describe('Zeiten der Fassungen für viele Ansichten', () => {
     expect(asked).toBe(3)
   })
 
+  it('kennt nach dem Neulesen die Zeiten aller Projekte, nicht nur des letzten', async () => {
+    const memory = memoryInteractionStore(() => T0)
+    let asked = 0
+    const { controller, tool } = controllerOver({
+      ...memory.store,
+      versions: (environment, id) => (asked++, memory.store.versions(environment, id))
+    })
+    const other = '/anderes'
+    await tool({ tool: 'create_interaction', input: { requestKey: 'k1', content } })
+    const there = v.parse(interactionRequestSchema, {
+      tool: 'create_interaction',
+      input: { requestKey: 'k1', content }
+    })
+    await controller.call({ ...caller, environmentId: other }, there, new AbortController().signal)
+    controller.reload()
+    const times = [ENV, other].map((root) => controller.versionTimes(controller.interactionsOf(root)[0]!))
+    expect(times).toEqual([[{ savedAt: T0 }], [{ savedAt: T0 }]])
+    expect(asked).toBe(0)
+  })
+
   it('nimmt nach dem Neulesen den Stand der Datei, nicht den gemerkten', async () => {
     let now = T0
     const memory = memoryInteractionStore(() => now)
