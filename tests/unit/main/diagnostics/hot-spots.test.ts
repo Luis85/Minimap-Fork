@@ -82,14 +82,14 @@ describe('Stichproben der Rechenzeit', () => {
   })
 
   it('misst am eigenen Prozess und lässt sich ohne Beginn beenden', () => {
-    const sampler = v8Sampler()
+    const sampler = v8Sampler(process.cwd())
     expect(sampler.stop()).toEqual([])
     sampler.start()
     const end = performance.now() + 300
     let sum = 0
     while (performance.now() < end) sum += Math.sqrt(sum + 1)
     const spots = sampler.stop()
-    // Der eigene Code nennt seine Datei: Der Ordner des Programms ist richtig erkannt.
+    // Der eigene Code liegt im Ordner des Programms und nennt seine Datei.
     expect(spots.some(({ name }) => name.includes('hot-spots.test.ts'))).toBe(true)
     expect(Math.max(...spots.map(({ totalMs }) => totalMs))).toBeGreaterThan(100)
     expect(sampler.stop()).toEqual([])

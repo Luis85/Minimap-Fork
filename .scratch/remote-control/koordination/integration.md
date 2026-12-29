@@ -89,6 +89,11 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 18:30 Uhr, `847cc2166f`:** „Plattform (windows)“ ist rot (Job 162670187741), nur `session-channel.platform.test.ts`, „zugleich gesendet“, `unable to read tree`. Derselbe Fehler wie auf `de0e95974f`, obwohl `c843760190` enthalten ist. Blockiert „CI grün“ nicht. An `delivery-system` gemeldet; bitte nichts Eigenes bauen und deshalb nicht neu pushen.
 
+**29.12.2026, 19:14 Uhr: `2fd2f5a883` hat „CI grün“,** selbst nachgesehen. Rot ist nur „Plattform (windows)“ mit dem bekannten `unable to read tree`; macOS bekam keinen Läufer.
+- **382 kann kommen.** Die Cloud Factory hat `847cc2166f` freigegeben. Die zwei Commits danach (`0a82effe7d`, `ad9977a664`) hat sie, soweit ich sehe, noch nicht geprüft; bitte mit 382 als Basis nennen.
+- **Einspielen:** Der Stand passt für die Messung mit 350. Den Neustart des Servers entscheidet der Nutzer, ich habe ihn gefragt.
+- **Vor dem Merge:** ein ganz grüner Windows-Job samt Paket, die Korrektur kommt von `delivery-system`.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 

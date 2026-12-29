@@ -33,26 +33,31 @@ const BUILT_IN = /^\([a-z ]{1,40}\)$/
 /** Der Name der Datei am Ende eines Orts im Programm. */
 const FILE = /[\w.@-]{1,80}\.[cm]?[jt]s$/
 const OF_NODE = /^node:[\w/]{1,80}$/
-/** Der Ordner des Programms samt seinen Paketen: Das gebaute liegt in `out…/main`, im Test in `src/main`. */
-const HOME = import.meta.dirname.replace(/[\\/](?:out[^\\/]*|src)[\\/]main(?:[\\/].*)?$/, '')
 
 function nameOf(name: string): string {
   if (!name) return '(anonym)'
   if (name.startsWith('RegExp:')) return '(RegExp)'
   return NAME.test(name) || BUILT_IN.test(name) ? name : '(anderer Name)'
 }
-function fileOf(url: string, home: string): string | undefined {
+function fileOf(url: string, home: string | undefined): string | undefined {
   if (OF_NODE.test(url)) return url
+  if (!home) return undefined
   const inside = url.startsWith(home + sep) || url.startsWith(`${pathToFileURL(home).href}/`)
   return inside ? FILE.exec(url)?.[0] : undefined
 }
-function spotOf({ functionName, url, lineNumber }: Profiler.ProfileNode['callFrame'], home: string): string {
+function spotOf(
+  { functionName, url, lineNumber }: Profiler.ProfileNode['callFrame'],
+  home: string | undefined
+): string {
   const file = fileOf(url, home)
   return `${nameOf(functionName)}${file ? ` ${file}:${lineNumber + 1}` : ''}`
 }
 
-/** Je Funktion ihre eigene Zeit und die samt allem, was sie aufrief; `ownMs` ordnet eingebaute mit ein. */
-export function spotsIn({ nodes, samples = [], timeDeltas = [] }: Profiler.Profile, home = HOME): HotSpots {
+/**
+ * Je Funktion ihre eigene Zeit und die samt allem, was sie aufrief; `ownMs` ordnet eingebaute mit ein. `home`: der Ordner
+ * des Programms samt seinen Paketen (`AppFiles.programFolder`); ohne ihn steht keine Datei da.
+ */
+export function spotsIn({ nodes, samples = [], timeDeltas = [] }: Profiler.Profile, home?: string): HotSpots {
   const own = new Map<number, number>()
   samples.forEach((id, at) => own.set(id, (own.get(id) ?? 0) + Math.max(0, timeDeltas[at] ?? 0) / 1_000))
   const parents = new Map(nodes.flatMap(({ id, children = [] }) => children.map((child) => [child, id] as const)))
@@ -84,7 +89,7 @@ export function spotsIn({ nodes, samples = [], timeDeltas = [] }: Profiler.Profi
   return [...new Set([...most('totalMs'), ...most('ownMs')])]
 }
 
-export function v8Sampler(): Sampler {
+export function v8Sampler(home?: string): Sampler {
   let session: Session | undefined
   return {
     start() {
@@ -99,7 +104,7 @@ export function v8Sampler(): Sampler {
       let spots: HotSpots = []
       // Am eigenen Prozess antwortet V8 noch während des Aufrufs.
       session?.post('Profiler.stop', (error, result) => {
-        if (!error) spots = spotsIn(result.profile)
+        if (!error) spots = spotsIn(result.profile, home)
       })
       session?.disconnect()
       session = undefined
