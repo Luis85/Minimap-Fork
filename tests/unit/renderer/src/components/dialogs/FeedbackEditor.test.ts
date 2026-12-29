@@ -28,6 +28,8 @@ function mountEditor() {
     wrapper,
     api,
     store,
+    counterFor: (field: HTMLInputElement | HTMLTextAreaElement) =>
+      wrapper.get(`[id="${field.getAttribute('aria-describedby')}"]`),
     title: wrapper.get<HTMLInputElement>('input[type="text"]'),
     description: wrapper.get<HTMLTextAreaElement>('textarea[required]'),
     steps: () => wrapper.get<HTMLTextAreaElement>('textarea:not([required])')
@@ -35,9 +37,10 @@ function mountEditor() {
 }
 
 it('beschriftet die Eingaben in beiden Sprachen in ihrer natürlichen Reihenfolge', async () => {
-  const { wrapper, store, title, description, steps } = mountEditor()
+  const { wrapper, store, counterFor, title, description, steps } = mountEditor()
   await store.open()
   const labels = () => wrapper.findAll('label').map((label) => label.text())
+  const fields = [title.element, description.element, steps().element]
 
   expect(labels()).toEqual([
     'Problem',
@@ -51,6 +54,9 @@ it('beschriftet die Eingaben in beiden Sprachen in ihrer natürlichen Reihenfolg
   expect(title.element.required).toBe(true)
   expect(description.element.required).toBe(true)
   expect(steps().element.required).toBe(false)
+  expect(fields.map((field) => field.labels?.[0]?.getAttribute('for'))).toEqual(fields.map((field) => field.id))
+  expect(fields.map((field) => counterFor(field).text())).toEqual(['0 / 256', '0 / 65.536', '0 / 65.536'])
+  expect(fields.every((field) => counterFor(field).isVisible())).toBe(true)
 
   setLanguage('en')
   await nextTick()
@@ -63,6 +69,8 @@ it('beschriftet die Eingaben in beiden Sprachen in ihrer natürlichen Reihenfolg
     'Include version',
     'Include operating system'
   ])
+  expect(fields.map((field) => counterFor(field).text())).toEqual(['0 / 256', '0 / 65,536', '0 / 65,536'])
+  expect(wrapper.find('[aria-live], [role="status"], [role="alert"]').exists()).toBe(false)
 })
 
 it('erhält Titel, Beschreibung und Schritte beim Wechsel zwischen Problem und Idee', async () => {
@@ -95,7 +103,7 @@ it('erhält Titel, Beschreibung und Schritte beim Wechsel zwischen Problem und I
 })
 
 it('sperrt den Wechsel zur Idee bis die Schritte wieder in die Längengrenze passen', async () => {
-  const { wrapper, store, api, title, description, steps } = mountEditor()
+  const { wrapper, store, api, counterFor, title, description, steps } = mountEditor()
   await store.open()
   const problem = wrapper.get<HTMLInputElement>('input[value="problem"]')
   const idea = wrapper.get<HTMLInputElement>('input[value="idea"]')
@@ -120,6 +128,7 @@ it('sperrt den Wechsel zur Idee bis die Schritte wieder in die Längengrenze pas
   expect(steps().element.value).toBe(oversized)
   expect(store.fields.steps).toBe(oversized)
   expect(store.text.body).toContain(oversized)
+  expect(counterFor(steps().element).text()).toBe('65.537 / 65.536')
   expect(hint()?.isVisible()).toBe(true)
   expect(hint()?.text()).toBe(germanHint)
 
@@ -136,6 +145,7 @@ it('sperrt den Wechsel zur Idee bis die Schritte wieder in die Längengrenze pas
   expect(api.clipboard.writeText).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(oversized))
 
   await steps().setValue(atLimit)
+  expect(counterFor(steps().element).text()).toBe('65,536 / 65,536')
   expect(idea.element.disabled).toBe(false)
   expect(hint()).toBeUndefined()
   expect(wrapper.text()).not.toContain(englishHint)
@@ -147,6 +157,56 @@ it('sperrt den Wechsel zur Idee bis die Schritte wieder in die Längengrenze pas
   expect(wrapper.find('textarea:not([required])').exists()).toBe(false)
   expect(store.draft?.fields).toMatchObject({ kind: 'idea', steps: atLimit })
   expect(store.text.body).not.toContain(atLimit)
+})
+
+it('zählt Titel und Beschreibung bis über ihre Feldgrenzen, ohne die Eingabe zu kürzen', async () => {
+  const { store, counterFor, title, description } = mountEditor()
+  await store.open()
+  const atTitleLimit = 't'.repeat(FEEDBACK_LIMITS.title - 2) + '🧪'
+  const atDescriptionLimit = 'd'.repeat(FEEDBACK_LIMITS.body)
+  await title.setValue(atTitleLimit)
+  await description.setValue(atDescriptionLimit)
+  expect(counterFor(title.element).text()).toBe('256 / 256')
+  expect(counterFor(description.element).text()).toBe('65.536 / 65.536')
+
+  await title.setValue(atTitleLimit + '!')
+  await description.setValue(atDescriptionLimit + '!')
+  expect(counterFor(title.element).text()).toBe('257 / 256')
+  expect(counterFor(description.element).text()).toBe('65.537 / 65.536')
+  expect(title.element.value).toBe(atTitleLimit + '!')
+  expect(description.element.value).toBe(atDescriptionLimit + '!')
+  expect(title.element.labels?.[0]?.textContent).toBe('Titel')
+  expect(description.element.labels?.[0]?.textContent).toBe('Beschreibung')
+  await flushPromises()
+})
+
+it('zählt den formatierten Issue-Text mit Überschriften, Schritten und Zusätzen', async () => {
+  const { wrapper, store, description, steps } = mountEditor()
+  await store.open()
+  const total = wrapper.get('.outgoing-length .length')
+  const englishCount = () => `${store.text.body.length.toLocaleString('en-US')} / 65,536`
+  await steps().setValue('Öffnen\nAktualisieren')
+  const atLimit = 'x'.repeat(FEEDBACK_LIMITS.body - store.text.body.length)
+  await description.setValue(atLimit)
+  expect(total.isVisible()).toBe(true)
+  expect(total.text()).toBe('65.536 / 65.536')
+  expect(total.classes('over-limit')).toBe(false)
+
+  await description.setValue(atLimit + '!')
+  expect(total.text()).toBe('65.537 / 65.536')
+  expect(total.classes('over-limit')).toBe(true)
+  setLanguage('en')
+  await nextTick()
+  expect(store.text.body.length).not.toBe(FEEDBACK_LIMITS.body + 1)
+  expect(total.text()).toBe(englishCount())
+
+  await wrapper.get('input[aria-describedby$="-version"]').setValue(false)
+  expect(total.text()).toBe(englishCount())
+  await wrapper.get('input[aria-describedby$="-system"]').setValue(false)
+  expect(total.text()).toBe(englishCount())
+  await wrapper.get('input[value="idea"]').setValue(true)
+  expect(total.text()).toBe(englishCount())
+  await flushPromises()
 })
 
 it('zeigt Version und Betriebssystem neben ihren standardmäßig gewählten Optionen', async () => {

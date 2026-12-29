@@ -1,8 +1,8 @@
 <script setup lang="ts">
-/** Eingabefelder für einen lokalen Feedback-Entwurf (release/08). */
+/** Eingabefelder und Längenzähler für einen lokalen Feedback-Entwurf (release/08). */
 import { computed, useId, useTemplateRef } from 'vue'
 import { FEEDBACK_LIMITS, type FeedbackFields } from '../../../../shared/feedback'
-import { useMessages } from '../../composables/use-i18n'
+import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useFeedbackStore } from '../../stores/feedback'
 
 defineProps<{ system: string }>()
@@ -28,6 +28,13 @@ const steps = field('steps')
 const stepsTooLong = computed(() => steps.value.length > FEEDBACK_LIMITS.body)
 const includeVersion = field('includeVersion')
 const includeSystem = field('includeSystem')
+const outgoingLength = computed(() => feedback.text.body.length)
+const numbers = computed(() => new Intl.NumberFormat(currentLocale()))
+
+function lengthCount(length: number, limit: number): string {
+  const { format } = numbers.value
+  return `${format(length)} / ${format(limit)}`
+}
 
 function focus() {
   titleField.value?.focus()
@@ -60,18 +67,65 @@ defineExpose({ focus })
       <p v-if="stepsTooLong" :id="`${id}-shorten`" class="hint">{{ t.feedback.shortenSteps }}</p>
     </fieldset>
 
-    <label class="field">
-      <span class="caption">{{ t.feedback.title }}</span>
-      <input ref="titleField" v-model="title" type="text" autocomplete="off" required :disabled="feedback.locked" />
-    </label>
-    <label class="field">
-      <span class="caption">{{ t.feedback.description }}</span>
-      <textarea v-model="description" rows="5" required :disabled="feedback.locked"></textarea>
-    </label>
-    <label v-if="kind === 'problem' || stepsTooLong" class="field">
-      <span class="caption"> {{ t.feedback.steps }} <small>{{ t.feedback.optional }}</small> </span>
-      <textarea v-model="steps" rows="3" :disabled="feedback.locked"></textarea>
-    </label>
+    <div class="field">
+      <div class="length-row">
+        <label :for="`${id}-title`" class="caption">{{ t.feedback.title }}</label>
+        <small
+          :id="`${id}-title-length`"
+          class="length"
+          :class="{ 'over-limit': title.length > FEEDBACK_LIMITS.title }"
+        >
+          {{ lengthCount(title.length, FEEDBACK_LIMITS.title) }}
+        </small>
+      </div>
+      <input
+        :id="`${id}-title`"
+        ref="titleField"
+        v-model="title"
+        type="text"
+        autocomplete="off"
+        required
+        :disabled="feedback.locked"
+        :aria-describedby="`${id}-title-length`"
+      />
+    </div>
+    <div class="field">
+      <div class="length-row">
+        <label :for="`${id}-description`" class="caption">{{ t.feedback.description }}</label>
+        <small
+          :id="`${id}-description-length`"
+          class="length"
+          :class="{ 'over-limit': description.length > FEEDBACK_LIMITS.body }"
+        >
+          {{ lengthCount(description.length, FEEDBACK_LIMITS.body) }}
+        </small>
+      </div>
+      <textarea
+        :id="`${id}-description`"
+        v-model="description"
+        rows="5"
+        required
+        :disabled="feedback.locked"
+        :aria-describedby="`${id}-description-length`"
+      ></textarea>
+    </div>
+    <div v-if="kind === 'problem' || stepsTooLong" class="field">
+      <div class="length-row">
+        <label :for="`${id}-steps`" class="caption">
+          {{ t.feedback.steps }} <small>{{ t.feedback.optional }}</small>
+        </label>
+        <small :id="`${id}-steps-length`" class="length" :class="{ 'over-limit': stepsTooLong }">
+          {{ lengthCount(steps.length, FEEDBACK_LIMITS.body) }}
+        </small>
+      </div>
+      <textarea
+        :id="`${id}-steps`"
+        v-model="steps"
+        rows="3"
+        :disabled="feedback.locked"
+        :aria-describedby="`${id}-steps-length`"
+      ></textarea>
+    </div>
 
     <fieldset :disabled="feedback.locked">
       <legend class="caption">{{ t.feedback.details }}</legend>
@@ -92,6 +146,13 @@ defineExpose({ focus })
         </div>
       </div>
     </fieldset>
+
+    <p class="length-row outgoing-length">
+      <span class="caption">{{ t.feedback.outgoingLength }}</span>
+      <small class="length" :class="{ 'over-limit': outgoingLength > FEEDBACK_LIMITS.body }">
+        {{ lengthCount(outgoingLength, FEEDBACK_LIMITS.body) }}
+      </small>
+    </p>
   </div>
 </template>
 
@@ -115,14 +176,31 @@ legend {
 }
 
 .kinds,
-.detail {
+.detail,
+.length-row {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
 }
 
-.detail {
+.detail,
+.length-row {
   align-items: baseline;
+}
+
+.length-row {
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.length {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.length.over-limit {
+  color: var(--red);
 }
 
 .details {
