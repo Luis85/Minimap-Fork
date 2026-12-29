@@ -1,6 +1,6 @@
 /** Eine Zustimmung je Fenster, ein laufender Versand oder Abgleich je Rückmeldung (release/08). */
 import { randomUUID } from 'node:crypto'
-import type { ConnectionId } from '../../../shared/brands'
+import type { ConnectionId } from '../../shared/brands'
 import {
   refOf,
   type FeedbackAccount,
@@ -10,10 +10,10 @@ import {
   type FeedbackIssue,
   type FeedbackPost,
   type FeedbackRef
-} from '../../../shared/feedback'
-import type { FeedbackDraftStore } from '../../ports/feedback-drafts'
-import type { FeedbackFailure, FeedbackGitHub } from '../../ports/feedback-github'
-import { createFeedbackDrafts } from './drafts'
+} from '../../shared/feedback'
+import type { FeedbackDraftStore } from '../ports/feedback-drafts'
+import type { FeedbackFailure, FeedbackGitHub } from '../ports/feedback-github'
+import { createFeedbackDrafts } from './feedback-drafts'
 
 type Wording = { title: string; body: string }
 interface Parts {

@@ -1,6 +1,7 @@
 import { workflows } from './actions'
 import type { GitHubClient } from '../../ports/github-client'
 import { createClaimRemotes } from './claims'
+import { createFeedbackGitHub } from './feedback'
 import { askGh, systemGh, type GitHubCall } from './command'
 import { createFastlaneWriter } from './labels'
 import { authenticatedInteraction, pairRemote } from './pr-interact'
@@ -30,6 +31,8 @@ export function createGitHubClient(
 ): GitHubClient {
   return {
     kind: 'github',
+    // Ein Testzugang darf für den eigenen Eingabekanal nie auf das installierte gh zurückfallen.
+    feedback: createFeedbackGitHub(gh === systemGh ? undefined : () => undefined),
     repositoryOf,
     async account(signal) {
       const login = await loginOf(until(gh, signal))

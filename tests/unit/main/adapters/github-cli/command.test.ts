@@ -15,6 +15,19 @@ vi.mock('node:fs', async (original) => ({
 }))
 afterEach(() => vi.unstubAllEnvs())
 
+it('verwendet mit einem Testzugang für Feedback nie das installierte gh', async () => {
+  const { createGitHubClient } = await import('@src/main/adapters/github-cli')
+  const gh = vi.fn(async () => ({ id: 8, login: 'Ada' }))
+  const { feedback } = createGitHubClient(gh)
+  const post = { author: { id: 8, login: 'Ada' }, title: 'Idee', body: 'Vorschlag' }
+  const before = execFile.mock.calls.length
+  expect(await feedback.account()).toEqual({ reason: 'gh-missing' })
+  expect(await feedback.create(post)).toEqual({ reason: 'gh-missing' })
+  expect(await feedback.find(post)).toEqual({ reason: 'gh-missing' })
+  expect(execFile.mock.calls).toHaveLength(before)
+  expect(gh).not.toHaveBeenCalled()
+})
+
 it('beendet gh mit dem Signal und meldet den Abbruch als fehlende Antwort', async () => {
   vi.stubEnv('ProgramFiles', 'C:\\Programme')
   execFile.mockImplementation(

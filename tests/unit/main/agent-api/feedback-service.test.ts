@@ -1,7 +1,7 @@
 /** Zustimmung, Versand und Wiederaufnahme mit echtem Profil und nachgebildetem GitHub (release/08). */
 import * as v from 'valibot'
 import { expect, it, vi } from 'vitest'
-import { createFeedbackService } from '@src/main/agent-api/feedback/service'
+import { createFeedbackService } from '@src/main/agent-api/feedback-service'
 import type { FeedbackGitHub } from '@src/main/ports/feedback-github'
 import { connectionIdSchema } from '@src/shared/brands'
 import { feedbackId, refOf, type FeedbackFields } from '@src/shared/feedback'

@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import * as v from 'valibot'
 import { expect, it } from 'vitest'
 import { jsonFeedbackDrafts } from '@src/main/adapters/app-data/feedback-profile'
-import { createFeedbackDrafts } from '@src/main/agent-api/feedback/drafts'
+import { createFeedbackDrafts } from '@src/main/agent-api/feedback-drafts'
 import { feedbackEdit, refOf } from '@src/shared/feedback'
 import { feedbackProfile, fields, issue, post, valueOf } from './feedback.testutil'
 

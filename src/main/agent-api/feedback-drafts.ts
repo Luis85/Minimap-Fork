@@ -8,8 +8,8 @@ import {
   type FeedbackRef,
   type FeedbackSummary,
   type FeedbackTransition
-} from '../../../shared/feedback'
-import type { FeedbackDraftStore } from '../../ports/feedback-drafts'
+} from '../../shared/feedback'
+import type { FeedbackDraftStore } from '../ports/feedback-drafts'
 
 type Reply<T> = { value: T } | { reason: FeedbackDraftFailure }
 type DraftReply = Reply<FeedbackDraft>
