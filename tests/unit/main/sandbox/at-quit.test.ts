@@ -497,3 +497,30 @@ it('überschreibt mit einer überholten Liste keine neue Rückfrage', async () =
   expect(await target.answer({ [idOf(path)]: 'keep' })).toBe(false)
   expect(target.chooseFolder).toHaveBeenCalledOnce()
 })
+
+it('nimmt nach abgebrochenem Kernende nur die neue Zustimmung an', async () => {
+  const target = setup()
+  const path = await target.sandbox()
+  change(target)
+  await target.look()
+  const opened = deferred<void>()
+  const pending = deferred<string>()
+  target.chooseFolder.mockImplementationOnce(() => {
+    opened.resolve()
+    return pending.promise
+  })
+  const stale = target.answer({ [idOf(path)]: 'keep' })
+  await opened.promise
+  target.quitting.sessionEnds()
+  target.quitting.withdraw()
+  await target.look()
+  const accepted = await target.answer({ [idOf(path)]: 'remove' })
+  pending.resolve(temp)
+  expect(await stale).toBe(false)
+  expect(accepted).toBe(true)
+  expect(await target.quitting.moveKept(Symbol())).toBe(true)
+  expect(target.calls).not.toContain('verschieben')
+  target.quitting.confirm()
+  await target.quitting.shutdown()
+  expect(existsSync(path)).toBe(false)
+})

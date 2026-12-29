@@ -137,6 +137,7 @@ export function createRelocation({ folders, report, newToken }: RelocationParts)
       if (!valid()) return refusal('aborted')
       const moved = await movePair(parts, checked, parent, basename(checked.path), signal)
       if (!('reason' in moved)) return moved
+      if (!valid()) return refusal('aborted')
       return moved.reason === 'other-drive' ? await copyOver(move, staging.path) : moveRefusal(moved)
     } finally {
       // Auch nach einem Abbruch: Die halbe Kopie gehört Minimap, und niemand sonst räumt sie weg.

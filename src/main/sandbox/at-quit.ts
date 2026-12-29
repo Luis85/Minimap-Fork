@@ -62,12 +62,15 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
   /** Mit „Löschen“ beantwortet; gilt erst, wenn das Beenden beschlossen ist (`confirm`). */
   let answered: AbsolutePath[] = []
   let agreed: ReadonlySet<AbsolutePath> = new Set()
-  const ending = new AbortController()
+  let ending = new AbortController()
   /** „Abbrechen“ während des Verschiebens; für jedes Verschieben eine neue. */
   let stopping = new AbortController()
   let moving: Promise<unknown> = Promise.resolve()
 
   function withdraw(): void {
+    // Nach abgebrochenem Kernende beginnt eine neue Runde. Alte Dialoge behalten ihr abgebrochenes Signal.
+    ending.abort()
+    ending = new AbortController()
     asked = []
     unlisted = false
     kept = []
@@ -102,20 +105,21 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
   const isActive = (): boolean => parts.present() && !parts.restarting()
 
   async function look(isCurrent: () => boolean = () => true) {
+    if (isCurrent()) withdraw()
+    const { signal: round } = ending
+    const current = () => !round.aborted && isCurrent()
     // Die übrigen Sessions können erst nach der nächsten Rückfrage eintreffen.
     function currentRows<T extends { cwd: string }>(running: readonly T[]) {
-      return isCurrent() ? rowsFor(running) : { rows: [], outside: [...running] }
+      return current() ? rowsFor(running) : { rows: [], outside: [...running] }
     }
-    if (!isCurrent()) return currentRows
-    withdraw()
-    if (!isActive()) return currentRows
+    if (!current() || !isActive()) return currentRows
     const signal = AbortSignal.timeout(limits.lookMs)
     const listed = await untilAborted(all(), signal, undefined)
-    if (!isCurrent()) return currentRows
+    if (!current()) return currentRows
     const entries = await Promise.all(
       (listed ?? []).filter(({ path }) => !parts.isOrphan(path)).map((one) => entryOf(one, signal))
     )
-    if (isCurrent()) {
+    if (current()) {
       unlisted = listed === undefined
       asked = entries.filter((entry) => entry !== undefined)
     }
@@ -139,7 +143,8 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     page: WindowConnection | null,
     valid: () => boolean = () => true
   ): Promise<boolean> {
-    const current = () => !ending.signal.aborted && valid()
+    const { signal } = ending
+    const current = () => !signal.aborted && valid()
     if (!current()) return false
     answered = []
     kept = []
@@ -181,16 +186,17 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
   }
 
   async function moveKept(transition: symbol, valid: () => boolean = () => true): Promise<boolean> {
-    if (!valid()) return false
+    const { signal } = ending
+    if (signal.aborted || !valid()) return false
     const [first] = kept
     if (!first) return true
     stopping = new AbortController()
     const closed = await parts.closeWindows((folder) => kept.some(({ entry }) => entry.inside(folder)), transition)
-    if (ending.signal.aborted || !valid()) return false
+    if (signal.aborted || !valid()) return false
     const work = closed ? moveAll(valid) : Promise.resolve({ name: first.entry.row.name, reason: 'running' as const })
     moving = work
     const problem = await work
-    if (ending.signal.aborted || !valid()) return false
+    if (signal.aborted || !valid()) return false
     if (typeof problem === 'object' && problem.reason !== 'aborted') await parts.refused(problem.name, problem.reason)
     return !problem
   }
