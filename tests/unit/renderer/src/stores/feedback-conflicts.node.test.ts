@@ -241,3 +241,56 @@ it('schützt nach abgewiesener Zustimmung die eigene Fassung auch bei gescheiter
   expect(await store.close()).toBe(false)
   expect(api.feedback.publish).toHaveBeenCalledOnce()
 })
+
+it.each(['beim Nachlesen', 'in der Liste'])('erkennt die fremde Löschung %s nach unklarem Versand', async (step) => {
+  const { api, store } = await openFeedback(draft)
+  api.answer(contract.feedback.publish, () => ({ reason: 'unclear' }))
+  api.answer(contract.feedback.read, () =>
+    step === 'beim Nachlesen' ? { reason: 'feedback-missing' } : { reason: 'feedback-storage' }
+  )
+  await store.previewDraft()
+  await store.submit('publish', preview.token)
+  if (step === 'in der Liste') {
+    expect(store.reason).toBe('feedback-storage')
+    api.answer(contract.feedback.list, () => ({ value: [] }))
+    await store.reload()
+  }
+  expect(store.rows).toEqual([])
+  expect(store.reason).toBe('feedback-removed')
+  expect(store.unread).toEqual(preview.post)
+  expect(store.text).toEqual(preview.post)
+  expect(store.canPreview).toBe(false)
+  expect(await store.remove()).toBe(false)
+  await store.submit('check')
+  await store.submit('publish', preview.token)
+  expect(api.feedback.remove).not.toHaveBeenCalled()
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  expect(api.feedback.publish).toHaveBeenCalledOnce()
+  expect(await store.close()).toBe(true)
+})
+
+it('verhindert nach fremder Löschung auch einen verspäteten Klick auf die Suche oder auf Löschen', async () => {
+  const { api, store } = await openFeedback(unclear)
+  api.answer(contract.feedback.list, () => ({ value: [] }))
+  api.answer(contract.feedback.reconcile, () => ({ reason: 'feedback-missing' }))
+  api.answer(contract.feedback.remove, () => ({ reason: 'feedback-missing' }))
+  await store.reload()
+  await store.submit('check')
+  expect.soft(api.feedback.reconcile).not.toHaveBeenCalled()
+  expect(await store.remove()).toBe(false)
+  expect(api.feedback.remove).not.toHaveBeenCalled()
+  expect(store.text).toEqual(preview.post)
+  expect(await store.select()).toBe(true)
+  expect(store.reason).toBeUndefined()
+})
+
+it('lässt nach fremder Löschung eines anderen Eintrags den ausgewählten Entwurf unverändert', async () => {
+  const { api, store } = await openFeedback(draft)
+  api.answer(contract.feedback.read, () => ({ reason: 'feedback-missing' }))
+  expect(await store.select('c4f64448-6b16-4391-9c4a-560fbf8baec1')).toBe(false)
+  expect(store.reason).toBe('feedback-gone')
+  expect(store.draft).toEqual(draft)
+  expect(store.rows).toEqual([summaryOf(draft)])
+  expect(store.canPreview).toBe(true)
+  expect(store.dirty).toBe(false)
+})
