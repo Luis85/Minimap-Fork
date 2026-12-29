@@ -4,9 +4,9 @@
 
 **Type:** bug
 
-**Status:** needs-info: Der Nutzer entscheidet, ob Teil 1 vor dem Merge von #372 kommt.
+**Status:** ready-for-agent
 
-Verwandt: 361 (Aufzeichnung), 371, 375 (Chats), 397 (Board), [Plan Persistenz](../../architecture/specs/persistenz.md)
+Verwandt: 361 (Aufzeichnung), 371, 375 (Chats), 382 (Daten je Chat), 397 (Board), [Plan Persistenz](../../architecture/specs/persistenz.md)
 
 ## Anlass
 
@@ -30,7 +30,7 @@ Frage des Nutzers, 29.12.2026: „Die implementierung der chats in nur einer dat
 
 ## Abnahmekriterien
 
-**Teil 1, Vorschlag: vor dem Merge von #372**
+**Teil 1: Messen und kompakt schreiben, vor dem Merge von #372**
 
 - [ ] Jedes Lesen und Schreiben über den Adapter trägt in Aufzeichnung und Wächter einen Namen je Bestand, ohne Pfad und Inhalt.
   - Prüfung: critical · Test an der einen Stelle, der jeden Bestand abdeckt · standard
@@ -39,7 +39,7 @@ Frage des Nutzers, 29.12.2026: „Die implementierung der chats in nur einer dat
 - [ ] Kostenbuch und Interaktionen werden ohne Einrückung geschrieben; alte Dateien bleiben lesbar.
   - Prüfung: standard · Test mit altem Bestand, Größe vorher und nachher · standard
 
-**Teil 2, Vorschlag: nach dem Merge, vor 0.1.0**
+**Teil 2: ein Weg zum Schreiben, ebenfalls vor dem Merge von #372**
 
 - [ ] Die sechs eigenen Schreibwege nutzen eine gemeinsame Umsetzung, die auf die Platte wartet; ein Regeltest verhindert neue.
   - Prüfung: critical · Regeltest und Test mit Abbruch · standard
@@ -49,3 +49,5 @@ Frage des Nutzers, 29.12.2026: „Die implementierung der chats in nur einer dat
   - Prüfung: standard · Messung mit zehnfacher Größe · standard
 
 ## Comments
+
+- 29.12.2026, Projektleitung: **Beide Teile sind beauftragt, vor dem Merge von #372.** Der Nutzer, 29.12.2026: „wir wollen vor dem merge einen sauberen stand und saubere datenstrukturen haben. Beauftrage diesen Improvement und Polishing auch noch“. Verhalten und Formate für den Nutzer bleiben gleich, alte Dateien bleiben lesbar. Je Teil ein eigener Push.

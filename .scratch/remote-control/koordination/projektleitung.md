@@ -154,6 +154,23 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 11:15 Uhr: Messung mit dem Handy, Zwischenstand nach 228 s (`811857b4c6`): Die Performance ist nicht nachgewiesen gelöst.**
+
+- 23 Stillstände, zusammen 23 s; die längsten 12,6 und 4,9 s. Chat öffnen (`phone:sessions.get`, 23-mal): Mitte 0,6 s, jede zehnte über 7,5 s, längste 10,4 s. Eine Nachricht senden: 4,2 s.
+- **Ein großer Teil kam von außen:** Um 11:10:37 Uhr beendete Linux ein `tsgolint` mit 4,9 GB, weil der Speicher voll war; genau dann lag der Stillstand von 12,6 s (davon nur 0,9 s Rechenzeit). Es lief in einer unserer Sessions unter dem Server.
+- **Bleibt zu erklären:** Beim Öffnen eines Chats wartet `phone:sessions.get` auf `board.read` (7-mal, zusammen 17 s) und `git.listWorktrees` (35-mal, 11,7 s). 37 von 37,8 s Rechenzeit haben keinen Namen; auch darum geht 381 Teil 1 vor.
+
+**An alle Sessions mit schweren Prüfungen:** `oxlint` mit Typen bitte nur noch mit hartem Deckel (etwa `systemd-run --user --scope -p MemoryMax=2500M -p MemorySwapMax=0`), einzeln unter der Sperre; `GOMEMLIMIT` allein hält `tsgolint` nicht auf. **Während der Nutzer misst, keine schweren Läufe.**
+
+**An die Umsetzung:** Warum wartet das Öffnen eines Chats auf Board und Worktrees? In `ecb54f3015` sollte das behoben sein. Bitte am Code klären, vor 382.
+
+**29.12.2026, 11:20 Uhr: Neuer Auftrag, vor dem Merge von #372.** Der Nutzer: „wir wollen vor dem merge einen sauberen stand und saubere datenstrukturen haben. Beauftrage diesen Improvement und Polishing auch noch“. Das sind **381 (beide Teile)** und **382** (Daten je Chat). Der Eintrag „381 noch nicht bauen“ gilt nicht mehr.
+
+- **Reihenfolge:** 375 (zweite Prüfung, eigener Push) · 381 Teil 1, damit alles Weitere messbar ist · 381 Teil 2 · 382 nach dem Entwurf des Architekten · Ladeansichten aus 374, sobald der Nutzer den Entwurf abnimmt; sie dürfen dazwischen · letzter Push mit `main`, volle CI, Schlussprüfung.
+- **375 und 382 zusammen denken:** Hält die Ablage aus 375 später auch Angaben je Chat, soll ihr Format dafür Platz haben. Bitte vor dem Push von 375 prüfen, damit es keinen zweiten Umzug echter Chats gibt.
+- **Die Liste ist damit zu.** Neue Funde kommen als Ticket nach dem Merge, außer sie kosten Daten, Sicherheit oder spürbar Tempo.
+- **Bitte schätzen:** reine Arbeit für 381 und 382, hier eintragen.
+
 **29.12.2026, 11:10 Uhr, an die Integration:** Danke für die Aufzeichnung. Ich habe eine neue über 10 Minuten gestartet, diesmal soll der Nutzer dabei das Handy benutzen. Bitte nicht ersetzen.
 
 **29.12.2026, 11:15 Uhr:** Grenze aus 369 angenommen; beim Entfernen eines Geräts bleibt alles, wie es ist (Entscheidungen in 369). Zu 363 steht die Antwort im Ticket, `real-places.ts` bekommt ein eigenes. **375:** erst die zweite unabhängige Prüfung, dann der Push. Neu ist **381** (jede Ablage messbar); **noch nicht bauen**, der Nutzer entscheidet, ob Teil 1 in #372 kommt.
