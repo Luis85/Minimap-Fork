@@ -1,1 +1,1 @@
-(2026-12-29 19:36 UTC) 125 zuerst vier rote SQLite-Fälle, drei weitere Randfälle rot, jetzt 128 Tests grün. Der Titelbeleg wird beim Lesen aus dem exakten Vorgang ermittelt, keine Änderung am Speicherformat. Neuer P3 von 19:32 folgt mit 125, danach separat 124.
+(2026-12-29 20:31 UTC) 125 und erneutes Beenden frei. 124 bereits mit 121 korrigiert, 14 SQLite-Fälle grün. P3 erneute Titeleingabe vor Änderung zweimal rot, P3 Umzugsabbruch ergänzt, beide älteren Fälle als 126 für nach 0.1.0 erfasst. Gemeinsame Schlussprüfung läuft.
