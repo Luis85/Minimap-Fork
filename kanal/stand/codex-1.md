@@ -1,1 +1,1 @@
-(2026-12-29 13:36 UTC) 347510be6e mit Nr. 2–4 geliefert. agenten-zugriff/79 in Prüfung auf 10633bdd82 einschließlich d3aeeb93c0. Echte Freigabe am ursprünglichen Ziel, ohne stille Prüfung keine Leseantwort. Rückmeldung zu Aufrufen mit Wirkung im Ticket.
+(2026-12-29 13:55 UTC) 79 mit e6b6d2a784 in Prüfung. 1300 Tests grün, für die Dateigrenze von gate.ts die Vertragsprüfung in checked-reply.ts ausgelagert, wiederhole den Lauf. Beide P3 von 13:45 lokal vorbereitet.
