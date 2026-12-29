@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-docs-konformitaet-2026-12-29-52a22f7"
 title: "Konformitätsprüfung der Architektur mit Verbesserungsplan"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-29T17:41:26.378Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "docs/konformitaet-2026-12-29"
 base: "feature/architektur-kennzahlen"
 worktree: ".claude/worktrees/docs-konformitaet-2026-12-29"
 created_at: "2026-12-29T17:41:26.378Z"
-updated_at: "2026-12-29T17:41:26.378Z"
-github: null
+updated_at: "2026-12-29T17:41:45.839Z"
+github:
+  number: 419
+  url: "https://github.com/MichaelKayos/Minimap/pull/419"
+  node_id: "PR_kwDOWAAyNc8AAAABbR4QKQ"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "f4422c1591d4d869099a9efda0a018c2e77f4e92"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 245
+  deletions: 9
+  changed_files: 8
+  commits: 2
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-29T17:41:42Z"
+  updated_at: "2026-12-29T17:41:45Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-29T17:41:45.839Z"
 ---
 
 # Konformitätsprüfung der Architektur mit Verbesserungsplan
 
-`pr-docs-konformitaet-2026-12-29-52a22f7` · noch nicht auf GitHub · Stufe: in-development
+`pr-docs-konformitaet-2026-12-29-52a22f7` · [#419](https://github.com/MichaelKayos/Minimap/pull/419) · Stufe: in-development
 
 ## Worum es geht
 
@@ -40,7 +78,7 @@ github: null
 
 ## Von Hand prüfen
 
-- Den [Bericht](docs/review/architektur-soll-ist-2026-12-29.md) lesen, vor allem „Verbesserungsplan“
+- Den [Bericht](https://github.com/MichaelKayos/Minimap/blob/docs/konformitaet-2026-12-29/docs/review/architektur-soll-ist-2026-12-29.md) lesen, vor allem „Verbesserungsplan“
 
 ## Offen
 
@@ -68,5 +106,9 @@ Nur Dokumente und Tickets, kein Code.
 - [ ] `CI grün` auf dem letzten Commit
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-docs-konformitaet-2026-12-29-52a22f7 -->
 
 ## Kommentare
