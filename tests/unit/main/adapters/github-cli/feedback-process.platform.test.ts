@@ -70,7 +70,7 @@ it('liest für die Suche das Konto neu und verwendet ausschließlich GET', async
   const readPage = (n: number) => ({
     args: [
       ...getUser.slice(0, -1),
-      'repos/MichaelKayos/Minimap/issues?creator=Ada&state=all&sort=created&direction=asc&per_page=20&page=' + n
+      'repos/MichaelKayos/Minimap/issues?state=all&sort=created&direction=asc&per_page=20&page=' + n
     ],
     input: null,
     isolated: true
@@ -81,6 +81,30 @@ it('liest für die Suche das Konto neu und verwendet ausschließlich GET', async
     readPage(2),
     readPage(1),
     readPage(2)
+  ])
+})
+
+it('sperrt die erneute Veröffentlichung nach Verbindungsabbruch und zurückgewechseltem Konto', async () => {
+  const published = { ...saved, user: { login: 'Lin', id: 19 }, title: post.title, body: post.body }
+  const gh = client(current, { code: 1, stderr: 'connection reset' }, current, { stdout: JSON.stringify([published]) })
+  expect(await gh.create(post)).toEqual({ reason: 'unclear' })
+  expect(await gh.find(post)).toEqual({ reason: 'ambiguous' })
+  expect(calls()).toEqual([
+    { args: getUser, input: null, isolated: true },
+    {
+      args: ['api', '--hostname', 'github.com', '-X', 'POST', 'repos/MichaelKayos/Minimap/issues', '--input', '-'],
+      input: JSON.stringify({ title: post.title, body: post.body }),
+      isolated: true
+    },
+    { args: getUser, input: null, isolated: true },
+    {
+      args: [
+        ...getUser.slice(0, -1),
+        'repos/MichaelKayos/Minimap/issues?state=all&sort=created&direction=asc&per_page=20&page=1'
+      ],
+      input: null,
+      isolated: true
+    }
   ])
 })
 

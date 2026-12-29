@@ -8,9 +8,8 @@ const url = (number: number) => `https://github.com/MichaelKayos/Minimap/issues/
 const issue = (number: number) => ({ number, html_url: url(number), user: author, title: post.title, body: post.body })
 const others = Array.from({ length: 20 }, (_, i) => ({ ...issue(i + 1), title: 'Anders' }))
 
-it('prüft Autor-ID, Titel und Wortlaut und zählt keine Pull Requests', async () => {
+it('prüft Titel und Wortlaut und zählt keine Pull Requests', async () => {
   const value = [
-    { ...issue(1), user: { ...author, id: 17 } },
     { ...issue(2), title: post.title + '!' },
     { ...issue(3), body: post.body + '!' },
     { ...issue(4), body: null },
@@ -23,6 +22,24 @@ it('prüft Autor-ID, Titel und Wortlaut und zählt keine Pull Requests', async (
   expect(read).toHaveBeenCalledOnce()
 })
 
+it('meldet nach einem Kontowechsel den exakten Treffer unter fremder Autor-ID als mehrdeutig', async () => {
+  const foreign = { ...issue(1), user: { login: 'Lin', id: 17 } }
+  const read = vi.fn(async (path: string) => {
+    const query = new URL(path, 'https://api.github.com/').searchParams
+    return { value: query.get('creator') === author.login ? [] : [foreign] }
+  })
+  expect(await findIssue(post, read)).toEqual({ reason: 'ambiguous' })
+  expect(read.mock.calls).toEqual([
+    ['repos/MichaelKayos/Minimap/issues?state=all&sort=created&direction=asc&per_page=20&page=1']
+  ])
+})
+
+it('sperrt einen exakten Treffer unter fremder Autor-ID auch neben einem Treffer des erwarteten Kontos', async () => {
+  const foreign = { ...issue(1), user: { ...author, id: 17 } }
+  const read = vi.fn(async () => ({ value: [foreign, issue(2)] }))
+  expect(await findIssue(post, read)).toEqual({ reason: 'ambiguous' })
+})
+
 it('bestätigt ein geschlossenes Issue auf der nächsten Seite nach einem zweiten vollständigen Durchgang', async () => {
   const read = vi.fn()
   for (let pass = 0; pass < 2; pass++)
@@ -30,7 +47,7 @@ it('bestätigt ein geschlossenes Issue auf der nächsten Seite nach einem zweite
   expect(await findIssue(post, read)).toEqual({ value: { number: 21, url: url(21) } })
   expect(read.mock.calls).toEqual(
     [1, 2, 1, 2].map((page) => [
-      `repos/MichaelKayos/Minimap/issues?creator=Ada&state=all&sort=created&direction=asc&per_page=20&page=${page}`
+      `repos/MichaelKayos/Minimap/issues?state=all&sort=created&direction=asc&per_page=20&page=${page}`
     ])
   )
 })
@@ -42,7 +59,7 @@ it('bestätigt einen leeren Befund über mehrere Seiten nur nach einem zweiten v
   expect(await findIssue(post, read)).toEqual({ value: null })
   expect(read.mock.calls).toEqual(
     [1, 2, 1, 2].map((page) => [
-      `repos/MichaelKayos/Minimap/issues?creator=Ada&state=all&sort=created&direction=asc&per_page=20&page=${page}`
+      `repos/MichaelKayos/Minimap/issues?state=all&sort=created&direction=asc&per_page=20&page=${page}`
     ])
   )
 })
