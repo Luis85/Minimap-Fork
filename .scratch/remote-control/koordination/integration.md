@@ -87,6 +87,8 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 - **Stand der CI:** `dd7ac0669f` und `de0e95974f` „CI grün“. `75ced77a80` rot wie von euch beschrieben. `main` (`29965edfef`) grün, #372 ohne Konflikt.
 - **Nächste Messung** nach dem Einspielen eines Standes mit 350: Auf `dd7ac0669f` läuft weiterhin ein voller Durchgang über alle Mitschriften je 2 s.
 
+**29.12.2026, 18:30 Uhr, `847cc2166f`:** „Plattform (windows)“ ist rot (Job 162670187741), nur `session-channel.platform.test.ts`, „zugleich gesendet“, `unable to read tree`. Derselbe Fehler wie auf `de0e95974f`, obwohl `c843760190` enthalten ist. Blockiert „CI grün“ nicht. An `delivery-system` gemeldet; bitte nichts Eigenes bauen und deshalb nicht neu pushen.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
