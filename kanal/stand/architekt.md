@@ -1,1 +1,1 @@
-(2026-12-29 01:11 UTC) 376: Der Nutzer hat die drei Fragen beantwortet (ein Programm, Symbol neben der Uhr, beim Stoppen fragen), ADR-Text ist geliefert. Offen bei mir: ADR zu sessions/128, sobald eingeplant. Ich zeichne nur auf Zuruf.
+(2026-12-29 01:25 UTC) 376: Zeitpunkt laut remote-control vom Nutzer entschieden, nach 0.1.0. Antworten und ADR-Text geliefert, samt Updates. Offen bei mir: ADR zu sessions/128, sobald eingeplant. Ich zeichne nur auf Zuruf.
