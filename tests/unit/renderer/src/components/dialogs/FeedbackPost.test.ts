@@ -127,17 +127,35 @@ it('fokussiert zuerst den Hinweis auf den unklaren Versand', async () => {
 
 type Dialog = Awaited<ReturnType<typeof openDialog>>
 
-async function openPreview(language: 'de' | 'en' = 'de') {
+const languages = ['de', 'en'] as const
+type Language = (typeof languages)[number]
+const catalogs = { de, en }
+const accountLabels = {
+  de: { account: 'GitHub-Konto', previewAccount: 'Konto in der Vorschau', publishedBy: 'Veröffentlicht von' },
+  en: { account: 'GitHub account', previewAccount: 'Account in the preview', publishedBy: 'Published by' }
+}
+
+async function openPreview(language: Language = 'de') {
   const dialog = await openDialog(draft)
   setLanguage(language)
-  const words = language === 'de' ? de : en
+  const words = catalogs[language]
   dialog.api.answer(contract.feedback.preview, () => ({ ok: true, value: preview }))
   await dialog.select(draft)
   await dialog.click(words.preview)
   expect(dialog.wrapper.text()).toContain(`@${expected.login}`)
+  expectAccount(dialog.wrapper, accountLabels[language].account, expected.login)
   expect(dialog.wrapper.find('[role="alert"]').exists()).toBe(false)
   expect(dialog.api.feedback.publish).not.toHaveBeenCalled()
   return dialog
+}
+
+function expectAccount(wrapper: Dialog['wrapper'], label: string, login: string) {
+  const accountLabel = wrapper.get('#feedback-post-info dl dt:last-of-type')
+  const accountLogin = wrapper.get('#feedback-post-info dl dt:last-of-type + dd')
+  expect(accountLabel.isVisible()).toBe(true)
+  expect(accountLabel.text()).toBe(label)
+  expect(accountLogin.isVisible()).toBe(true)
+  expect(accountLogin.text()).toBe(`@${login}`)
 }
 
 function expectIssueLink(wrapper: Dialog['wrapper']) {
@@ -147,7 +165,15 @@ function expectIssueLink(wrapper: Dialog['wrapper']) {
   expect(links[0]!.isVisible()).toBe(true)
 }
 
-function expectDifferentAuthor(wrapper: Dialog['wrapper'], words: Pick<typeof de, 'differentAuthor'> = de) {
+function expectPreviewAccountWithIssue(wrapper: Dialog['wrapper'], language: Language) {
+  const labels = accountLabels[language]
+  expectIssueLink(wrapper)
+  expectAccount(wrapper, labels.previewAccount, expected.login)
+  expect(wrapper.text()).not.toContain(labels.publishedBy)
+}
+
+function expectDifferentAuthor(wrapper: Dialog['wrapper'], language: Language = 'de') {
+  const words = catalogs[language]
   const alerts = wrapper.findAll('[role="alert"]')
   const authorAlerts = alerts.filter((alert) => alert.text().includes(`@${actual.login}`))
   expect(
@@ -161,6 +187,7 @@ function expectDifferentAuthor(wrapper: Dialog['wrapper'], words: Pick<typeof de
   expect(alert!.get('a').text()).toMatch(/#42\b/)
   expect(alert!.get('a').attributes('href')).toBe(issue.url)
   expectIssueLink(wrapper)
+  expectAccount(wrapper, accountLabels[language].publishedBy, actual.login)
 }
 
 it('zeigt beim bestätigten Konto den Issue-Link ohne Kontohinweis', async () => {
@@ -178,7 +205,23 @@ it('zeigt beim bestätigten Konto den Issue-Link ohne Kontohinweis', async () =>
   expect(wrapper.text()).toContain(`@${expected.login}`)
   expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   expectIssueLink(wrapper)
+  expectAccount(wrapper, accountLabels.de.publishedBy, expected.login)
 })
+
+it.each(languages)(
+  'zeigt nach erfolgreicher Veröffentlichung ohne belegten Autor in %s das Vorschaukonto',
+  async (language) => {
+    const { wrapper, api, click } = await openPreview(language)
+    const words = catalogs[language]
+    api.answer(contract.feedback.publish, () => ({ ok: true, value: { draft: published } }))
+
+    await click(words.publish)
+
+    expect(wrapper.get('[role="status"]').text()).toBe(words.published)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expectPreviewAccountWithIssue(wrapper, language)
+  }
+)
 
 it.each([
   ['de', de],
@@ -190,7 +233,7 @@ it.each([
   await click(words.publish)
 
   expect(wrapper.get('[role="status"]').text()).toBe(words.published)
-  expectDifferentAuthor(wrapper, words)
+  expectDifferentAuthor(wrapper, language)
 })
 
 it('zeigt nach einem vor dem Versand erkannten Kontowechsel den Entwurf und die Fehlermeldung', async () => {
@@ -242,33 +285,71 @@ it('zeigt eine Umbenennung desselben Kontos mit beiden Namen', async () => {
   expectDifferentAuthor(wrapper)
 })
 
-it('zeigt die beiden Konten und den Link erneut beim Öffnen des veröffentlichten Entwurfs', async () => {
-  const { wrapper, api, select, click } = await openDialog(postedByOther)
-  expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+it.each(languages)(
+  'zeigt die beiden Konten und den Link erneut beim Öffnen des veröffentlichten Entwurfs in %s',
+  async (language) => {
+    const { wrapper, api, select, click } = await openDialog(postedByOther)
+    setLanguage(language)
+    const words = catalogs[language]
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
 
-  await select(postedByOther)
+    await select(postedByOther)
 
-  expect(wrapper.get('[role="status"]').text()).toBe(de.published)
-  expectDifferentAuthor(wrapper)
-  expect(api.feedback.publish).not.toHaveBeenCalled()
-  await click(de.create)
-  expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-  expect(wrapper.find('a').exists()).toBe(false)
-})
+    expect(wrapper.get('[role="status"]').text()).toBe(words.published)
+    expectDifferentAuthor(wrapper, language)
+    expect(api.feedback.publish).not.toHaveBeenCalled()
+    await click(words.create)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.find('a').exists()).toBe(false)
+  }
+)
 
-it('zeigt beide Konten am Issue-Link auch mit ungesichertem Beleg', async () => {
-  const { wrapper, api, click, button } = await openPreview()
+it.each(languages)(
+  'zeigt beim Wiederöffnen ohne belegten Autor in %s das Vorschaukonto am Issue-Link',
+  async (language) => {
+    const { wrapper, api, select } = await openDialog(published)
+    setLanguage(language)
+
+    await select(published)
+
+    expect(wrapper.get('[role="status"]').text()).toBe(catalogs[language].published)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expectPreviewAccountWithIssue(wrapper, language)
+    expect(api.feedback.publish).not.toHaveBeenCalled()
+  }
+)
+
+it.each(languages)('zeigt beide Konten am Issue-Link auch mit ungesichertem Beleg in %s', async (language) => {
+  const { wrapper, api, click, button } = await openPreview(language)
+  const words = catalogs[language]
   api.answer(contract.feedback.publish, () => ({
     ok: true,
     value: { draft: unclear, unsaved: { issue, postedBy: actual } }
   }))
 
-  await click(de.publish)
+  await click(words.publish)
 
-  expect(wrapper.get('[role="status"]').text()).toBe(de.published)
-  expect(wrapper.text()).toContain(de.receipt)
+  expect(wrapper.get('[role="status"]').text()).toBe(words.published)
+  expect(wrapper.text()).toContain(words.receipt)
   expect(document.activeElement).toBe(wrapper.get('#feedback-post-info > p').element)
-  expect(button(de.saveLink).element.disabled).toBe(false)
-  expectDifferentAuthor(wrapper)
+  expect(button(words.saveLink).element.disabled).toBe(false)
+  expectDifferentAuthor(wrapper, language)
   expect(api.feedback.reconcile).not.toHaveBeenCalled()
 })
+
+it.each(languages)(
+  'zeigt am ungesicherten Issue-Link ohne belegten Autor in %s das Vorschaukonto',
+  async (language) => {
+    const { wrapper, api, click, button } = await openPreview(language)
+    const words = catalogs[language]
+    api.answer(contract.feedback.publish, () => ({ ok: true, value: { draft: unclear, unsaved: { issue } } }))
+
+    await click(words.publish)
+
+    expect(wrapper.get('[role="status"]').text()).toBe(words.published)
+    expect(wrapper.get('[role="alert"]').text()).toBe(words.receipt)
+    expect(button(words.saveLink).element.disabled).toBe(false)
+    expectPreviewAccountWithIssue(wrapper, language)
+    expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  }
+)
