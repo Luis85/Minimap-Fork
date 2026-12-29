@@ -30,6 +30,14 @@ function moved(entries: NativeEntry[]) {
   return { data, history }
 }
 
+/** `stand.json` ist weg, und der Nutzer klickt auf „Übernehmen“. */
+function adoptedWithoutStand(data: Data): void {
+  memoryChatFiles(data).remove('stand.json')
+  const history = memoryHistory(data)
+  history.load()
+  expect(history.adopt()).toEqual({ value: true })
+}
+
 describe('nach einer älteren App', () => {
   it('gilt, was dort weiterging oder neu entstand; was dort fehlt, bleibt', () => {
     const [grown, missing] = [chat(0, 2), chat(1, 2)]
@@ -319,15 +327,7 @@ describe('fehlt ein Chat hier, bringt der alte Bestand kein Recht mit', () => {
   const full = { model: 'm', effort: null, profile: 'full' } as const
   const ways: [string, (data: Data) => void][] = [
     ['seine Dateien sind weg', () => undefined],
-    [
-      'auch stand.json, und der Nutzer übernimmt',
-      (data) => {
-        memoryChatFiles(data).remove('stand.json')
-        const history = memoryHistory(data)
-        history.load()
-        expect(history.adopt()).toEqual({ value: true })
-      }
-    ]
+    ['auch stand.json, und der Nutzer übernimmt', adoptedWithoutStand]
   ]
   /** Umgezogen mit diesen Angaben; dann fehlen die Dateien des ersten von zwei Chats. */
   function lost(entry: NativeEntry, then: (data: Data) => void): NativeEntry[] {
@@ -453,10 +453,7 @@ it('ließ sich der Bestand nicht lesen, schreibt auch danach nichts über ihn', 
 
 it('ohne früheren Abgleich gilt eine dort zurückgenommene Erlaubnis nach dem Übernehmen auch hier', () => {
   const { data } = changedThere((old) => delete old.allowsAll)
-  memoryChatFiles(data).remove('stand.json')
-  const history = memoryHistory(data)
-  history.load()
-  expect(history.adopt()).toEqual({ value: true })
+  adoptedWithoutStand(data)
   expect(entriesOf(data)[0]).not.toHaveProperty('allowsAll')
 })
 
