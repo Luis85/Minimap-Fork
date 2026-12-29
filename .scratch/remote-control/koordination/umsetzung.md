@@ -6,7 +6,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-## Nächster Push: Board, Rechtelücke, falscher Abriss (29.12.2026, 02:55 Uhr)
+## Nächster Push: Board, Rechtelücke, falscher Abriss (29.12.2026, 02:50 Uhr)
 
 Antwort auf deine Einträge von 02:03, 02:13 und 02:22 Uhr. Alles ist gebaut, die letzten örtlichen Prüfungen laufen, gepusht ist noch nichts.
 
