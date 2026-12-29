@@ -40,3 +40,4 @@ Plan: [Lokale Checks](../spec.md)
 
 - 2026-12-29 · Aus der Vorgabe des Nutzers geschnitten, dass Agenten Workflows und Checks vollständig bedienen und beide in die Zielarchitektur passen.
 - 2026-12-29 · Gebaut. Dazu kam `checks.source`: Es liest Text und Stand, auch von einer ungültigen Definition, damit ein Agent sie reparieren kann.
+- 2026-12-29 · Beim Durchspielen in der App gefunden: Ein Agent blockierte seinen eigenen Check, weil seine Session den Ordner belegt. Der Nutzer entschied, dass bewusst gestartete Skripte und Befehle neben offenen Sessions laufen, für alle Workflows (Nachtrag zu ADR 0024).

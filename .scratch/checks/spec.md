@@ -131,6 +131,7 @@ Diese Lücken werden für alle Workflows geschlossen, nicht nur für Checks (E4)
 ## Grenzen
 
 - **Die Freigabe deckt nicht alles ab.** Sie gilt für YAML-Datei und Skript. Was das Skript aufruft, etwa `npm test`, kommt aus dem Branch und läuft mit allen Rechten des Benutzerkontos. Darum startet bei Forks nichts von selbst. Eine Abschottung ist Sache von [agentenrechte](../agentenrechte/spec.md).
+- **Start von Hand teilt den Ordner.** Ein von einem Menschen oder Agenten gestarteter Check läuft neben offenen Sessions in demselben Ordner. Ändert sein Skript Dateien, kann es ihnen dazwischenkommen ([ADR 0024](../../docs/adr/0024-geteilter-ordner-informiert-statt-zu-blockieren.md#nachtrag-vom-29-dezember-2026-bewusst-gestartete-skripte)).
 - **Minimap muss laufen.** Ist die App zu, wartet der Check.
 - **Verzögerung:** Minimap liest GitHub in Abständen. Ein Check beginnt darum nicht sofort.
 - **Frischer Worktree:** Dort fehlen zunächst die Abhängigkeiten. Sie kommen über die vorhandene Vorbereitung (`.minimap/worktree.json` oder die Lockdatei).

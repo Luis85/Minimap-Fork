@@ -37,3 +37,4 @@ Plan: [Lokale Checks](../spec.md)
 - 2026-12-29 · Aus der Vorgabe des Nutzers geschnitten, dass Agenten Workflows und Checks vollständig bedienen und beide in die Zielarchitektur passen.
 - 2026-12-29 · Der Nutzer entschied: Freigeben geht auch am Handy, mit derselben Ansicht von Rechten und Änderungen und einer zusätzlichen Bestätigung.
 - 2026-12-29 · Gebaut. Am Handy braucht es das Recht „Freigaben und Terminaleingaben“; fehlt dort Inhalt, geht es nur am Rechner. Keine Benachrichtigung aufs Handy. Von Hand noch nicht geprüft.
+- 2026-12-29 · Der ganze Weg läuft als E2E-Test in der App mit offenen Sessions im Ordner: Bitte über MCP, Freigabe am Rechner, geändertes Skript, Freigabe am gekoppelten Handy (`tests/e2e/jobs/18-vom-handy-weiterarbeiten/check-vom-handy-freigeben.e2e.mjs`).

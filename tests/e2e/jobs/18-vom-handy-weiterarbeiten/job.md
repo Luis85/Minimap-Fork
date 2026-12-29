@@ -50,3 +50,22 @@ Datei: `fremde-session-fortsetzen.e2e.mjs`
 2. Wartende Session auf dem Handy öffnen → ihr Verlauf, „Nur lesen“ und „In neuem Chat fortsetzen“.
 3. „In neuem Chat fortsetzen“, Auftrag, „Senden“ → die Antwort im neuen Chat auf dem Handy.
 4. Den Chat am Rechner öffnen → Auftrag mit dem Zitat der Vorlage; `agents.json` ist unverändert.
+
+## 3. Einen Check freigeben, um den ein Agent bittet
+
+Datei: `check-vom-handy-freigeben.e2e.mjs`
+
+- **Auslöser:** Ein Agent bittet über MCP um die Freigabe eines Checks, den er angelegt oder geändert hat.
+- **Ergebnis:** Der Check läuft erst, wenn ein Mensch genau diesen Inhalt freigab, am Rechner oder mit zweiter Bestätigung am Handy.
+- **Grenzen:** MCP-Endpunkt mit Client-Token, Fenster, Handyseite, Prozess des Skripts, Dateien unter `.minimap/checks/`. In Nordlicht sind dabei Sessions offen; der Check läuft daneben.
+
+Was darunter liegt: Bitte, Verfall und Obergrenze (`tests/unit/main/checks/grant-requests.test.ts`), Anlegen und Ändern (`tests/unit/main/checks/writing.test.ts`), die Rechte des Handys (`tests/unit/main/remote-control/grants.test.ts`), wer einen Ordner teilt (`tests/unit/main/app/workflow-actors.test.ts`).
+
+### Journey: Der Check läuft erst nach der Freigabe am Rechner und nach einer Änderung erst nach der am Handy
+
+1. Nordlicht öffnen; der Agent legt „lint“ an und startet ihn → `denied`, und er bittet um die Freigabe.
+2. Workflows am Rechner → die Bitte; „Prüfen“ → Grund, Rechte und Skript; „Freigeben“ → der Check besteht, obwohl in Nordlicht Sessions offen sind.
+3. Das Skript ändert sich → wieder `denied`, der Agent bittet erneut.
+4. Handy koppeln → keine Bitte. „Freigaben und Terminaleingaben erlauben“ → sie steht über den Sessions.
+5. Bitte auf dem Handy öffnen → die Änderung am Skript. „Freigeben“ → „Wirklich freigeben?“, noch ist nichts erteilt.
+6. „Ja, freigeben“ → „Freigegeben.“; der Agent startet den Check, er besteht.

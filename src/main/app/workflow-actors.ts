@@ -5,7 +5,7 @@ import { permitsSessionReuse, promptLevel } from '../../shared/workflows/effects
 import { targets } from '../../shared/provider-settings'
 import { folderKey, pathPlatformFor } from '../../shared/path-containment'
 import { gitAction } from '../../shared/workflows/git'
-import { writesCheckout } from '../../shared/workflows/checkout'
+import { sharesCheckout, writesCheckout } from '../../shared/workflows/checkout'
 import type { RouteDependencies } from '../ipc/routes/all'
 import type { SetupShell } from '../ports/setup-shell'
 import {
@@ -122,6 +122,7 @@ async function reserveStep(input: WorkflowExecution, parts: RouteDependencies, a
     const claim = await parts.nativeSessions.claimWriter(input.environment, input.cwd ?? input.environment, {
       kind: 'workflow',
       label: input.run.runId,
+      attended: sharesCheckout(input.run, input.node) || undefined,
       canShare: () => input.node.kind !== 'prompt' && !input.signal?.aborted
     })
     return 'value' in claim ? claim.value : claim.reason === 'busy' ? 'checkout-busy' : undefined
