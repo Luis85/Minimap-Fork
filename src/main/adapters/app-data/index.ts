@@ -2,15 +2,18 @@
 import { DatabaseSync } from 'node:sqlite'
 import { dirname } from 'node:path'
 import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs'
+import * as v from 'valibot'
 import { asObject, isRecord } from '../../../shared/util/as-object'
-import { SHARED_FILES, type AppData, type AppFile } from '../../ports/app-data'
+import { APP_FILES, SHARED_FILES, type AppData, type AppFile } from '../../ports/app-data'
 import type { Logger } from '../../ports/logger'
 import type { StoredRead, StoredWrite } from '../../ports/stored-content'
 import { platform } from '../platform'
-import { readJsonFileChecked, writeJsonFile } from './json-file'
+import { prepareFeedbackRestart } from './feedback-recovery'
+import { parseJsonContent, readJsonFileChecked, writeJsonFile } from './json-file'
 
 /** Die Fassung der Dateien, die diese App schreibt. Eine Datei ohne `version` gilt als Fassung 1. */
 const VERSION = 1
+const feedbackVersion = v.optional(v.pipe(v.number(), v.integer(), v.minValue(1)))
 
 function isNewer(value: unknown): boolean {
   const version = asObject(value)['version']
@@ -30,6 +33,17 @@ function withoutVersion(value: Record<string, unknown> | undefined): Record<stri
   if (!value) return undefined
   const { version: _version, ...rest } = value
   return rest
+}
+
+// Für das Lesen und die Rückfrage zum Beiseitelegen gelten dieselben Versionsregeln.
+function checkedContent(file: AppFile, stored: ReturnType<typeof parseJsonContent>): StoredRead {
+  const value = normalised(file, stored.value)
+  if (file === APP_FILES.feedbackDrafts && !v.is(feedbackVersion, asObject(value)['version'])) {
+    return { ok: false, reason: 'corrupt' }
+  }
+  if (isNewer(value)) return { ok: false, reason: 'unsupported-version' }
+  if (stored.corrupt || (value !== undefined && !isRecord(value))) return { ok: false, reason: 'corrupt' }
+  return { ok: true, value: withoutVersion(value) }
 }
 
 const UNREADABLE = { ok: false, reason: 'io' } as const
@@ -101,13 +115,9 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
   }
 
   const read: AppData['read'] = (file) =>
-    attempt('app-data.read', () => {
-      const stored = readJsonFileChecked(pathOf(file))
-      const value = normalised(file, stored.value)
-      if (isNewer(value)) return { ok: false, reason: 'unsupported-version' }
-      if (stored.corrupt || (value !== undefined && !isRecord(value))) return { ok: false, reason: 'corrupt' }
-      return { ok: true, value: withoutVersion(value) }
-    })
+    attempt('app-data.read', () =>
+      checkedContent(file, readJsonFileChecked(pathOf(file), { strictUtf8: file === APP_FILES.feedbackDrafts }))
+    )
 
   /** Lesen, `change` anwenden, schreiben. Was `change` wirft, ist ein Fehler im Code und bleibt einer. */
   const update: AppData['update'] = (file, change, options) => {
@@ -124,6 +134,12 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
   }
 
   return {
+    prepareFeedbackRestart: () =>
+      prepareFeedbackRestart(
+        () => pathOf(APP_FILES.feedbackDrafts),
+        (bytes) => checkedContent(APP_FILES.feedbackDrafts, parseJsonContent(bytes)),
+        VERSION
+      ),
     removeHistoryVersion(file) {
       if (!/^markdown-history\/[a-f0-9]{64}\/v-[a-f0-9-]{36}\.json$/.test(file)) return { reason: 'unavailable' }
       try {

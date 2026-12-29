@@ -163,6 +163,8 @@
     "src/shared/environment.ts",
     "src/shared/extension-api/",
     "src/shared/failure.ts",
+    "src/shared/feedback-text.ts",
+    "src/shared/feedback.ts",
     "src/shared/file-problem.ts",
     "src/shared/git/git-requirement.ts",
     "src/shared/host.ts",

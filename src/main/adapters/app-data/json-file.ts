@@ -11,11 +11,11 @@ export function readJsonFile(file: string): unknown {
   return readJsonFileChecked(file).value
 }
 
-/** Wie `readJsonFile`, sagt aber dazu, ob die Datei da war und kein JSON enthielt. */
-export function readJsonFileChecked(file: string): { value: unknown; corrupt: boolean } {
-  let text: string
+/** Wie `readJsonFile`, meldet aber beschädigte Dateien. Mit `strictUtf8` zählen auch ungültige UTF-8-Bytes dazu. */
+export function readJsonFileChecked(file: string, { strictUtf8 = false } = {}): { value: unknown; corrupt: boolean } {
+  let content: string | Buffer
   try {
-    text = readFileSync(file, 'utf8')
+    content = readFileSync(file, { encoding: strictUtf8 ? null : 'utf8' })
   } catch (error) {
     // ENOTDIR: Ein Teil des Pfads ist eine Datei, also gibt es diese nicht. Windows
     // meldet das als ENOENT, macOS und Linux als ENOTDIR.
@@ -23,7 +23,14 @@ export function readJsonFileChecked(file: string): { value: unknown; corrupt: bo
     if (code === 'ENOENT' || code === 'ENOTDIR') return { value: undefined, corrupt: false }
     throw error
   }
+  return parseJsonContent(content)
+}
+
+/** Prüft bei Rohdaten auch UTF-8. So lässt sich exakt der gelesene Stand vor einer Sicherung beurteilen. */
+export function parseJsonContent(content: string | Buffer): { value: unknown; corrupt: boolean } {
   try {
+    const text =
+      typeof content === 'string' ? content : new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(content)
     return { value: JSON.parse(text.replace(LEADING_BOM, '')), corrupt: false }
   } catch {
     return { value: undefined, corrupt: true }

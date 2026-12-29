@@ -5,6 +5,7 @@ import { jsonReviews } from './review-profile'
 import { jsonExtensions } from './extension-profile'
 import { jsonCosts } from './cost-profile'
 import type { Profile } from '../../ports/profile'
+import { jsonFeedbackDrafts } from './feedback-profile'
 import { jsonInbox } from './inbox-profile'
 import { jsonStudio } from './studio-profile'
 import { jsonResearch } from './research-profile'
@@ -44,6 +45,7 @@ export function jsonProfile(
 ): Profile {
   const linked = sessionLinks(data, paths)
   return {
+    feedbackDrafts: jsonFeedbackDrafts(data),
     pullRequests: jsonPullRequests(data),
     extensions: jsonExtensions(data, log),
     reviews: jsonReviews(data),

@@ -47,6 +47,7 @@ const BY_SESSION: Rule = { fate: 'kept', because: 'nur Kennungen von Sessions od
 
 export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   settings: GLOBAL,
+  feedbackDrafts: GLOBAL,
   settingValues: GLOBAL,
   /** Nur Verweise und verschlüsselte Werte; was zu einem verschwundenen Ordner gehört, bleibt verschlüsselt liegen. */
   secrets: GLOBAL,
