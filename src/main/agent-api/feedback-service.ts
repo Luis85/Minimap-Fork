@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 import type { ConnectionId } from '../../shared/brands'
 import {
+  feedbackTooLong,
   refOf,
   type FeedbackAccount,
   type FeedbackDraft,
@@ -22,7 +23,13 @@ interface Parts {
   text: (fields: FeedbackFields) => Wording | undefined
 }
 
-type Reason = FeedbackDraftFailure | FeedbackFailure | 'feedback-incomplete' | 'expired' | 'unclear'
+type Reason =
+  | FeedbackDraftFailure
+  | FeedbackFailure
+  | 'feedback-incomplete'
+  | 'feedback-too-long'
+  | 'expired'
+  | 'unclear'
 type Reply<T> = { value: T } | { reason: Reason }
 type Preview = { token: string; post: FeedbackPost }
 type Receipt = { issue: FeedbackIssue; postedBy?: FeedbackAccount }
@@ -63,7 +70,9 @@ export function createFeedbackService({ store, github, text }: Parts) {
     if ('reason' in row) return row
     if (row.value.status.kind !== 'draft') return { reason: 'feedback-locked' }
     const value = text(row.value.fields)
-    return value ? { value } : { reason: 'feedback-incomplete' }
+    if (!value) return { reason: 'feedback-incomplete' }
+    // Ein Sprachwechsel kann selbst bei unverändertem Entwurf die Überschriften verlängern.
+    return feedbackTooLong(value) ? { reason: 'feedback-too-long' } : { value }
   }
 
   async function preview(window: ConnectionId, ref: FeedbackRef, signal?: AbortSignal): Promise<Reply<Preview>> {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Eingabefelder für einen lokalen Feedback-Entwurf (release/08). */
 import { computed, useId, useTemplateRef } from 'vue'
-import type { FeedbackFields } from '../../../../shared/feedback'
+import { FEEDBACK_LIMITS, type FeedbackFields } from '../../../../shared/feedback'
 import { useMessages } from '../../composables/use-i18n'
 import { useFeedbackStore } from '../../stores/feedback'
 
@@ -25,6 +25,7 @@ const kind = field('kind')
 const title = field('title')
 const description = field('description')
 const steps = field('steps')
+const stepsTooLong = computed(() => steps.value.length > FEEDBACK_LIMITS.steps)
 const includeVersion = field('includeVersion')
 const includeSystem = field('includeSystem')
 
@@ -45,10 +46,18 @@ defineExpose({ focus })
           {{ t.feedback.problem }}
         </label>
         <label class="check-toggle">
-          <input v-model="kind" type="radio" :name="id" value="idea" />
+          <input
+            v-model="kind"
+            type="radio"
+            :name="id"
+            value="idea"
+            :disabled="stepsTooLong"
+            :aria-describedby="stepsTooLong ? `${id}-shorten` : undefined"
+          />
           {{ t.feedback.idea }}
         </label>
       </div>
+      <p v-if="stepsTooLong" :id="`${id}-shorten`" class="hint">{{ t.feedback.shortenSteps }}</p>
     </fieldset>
 
     <label class="field">
@@ -59,7 +68,7 @@ defineExpose({ focus })
       <span class="caption">{{ t.feedback.description }}</span>
       <textarea v-model="description" rows="5" required :disabled="feedback.locked"></textarea>
     </label>
-    <label v-if="kind === 'problem'" class="field">
+    <label v-if="kind === 'problem' || stepsTooLong" class="field">
       <span class="caption"> {{ t.feedback.steps }} <small>{{ t.feedback.optional }}</small> </span>
       <textarea v-model="steps" rows="3" :disabled="feedback.locked"></textarea>
     </label>

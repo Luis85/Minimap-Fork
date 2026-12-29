@@ -6,7 +6,7 @@ import FeedbackEditor from '@src/renderer/src/components/dialogs/FeedbackEditor.
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import { useFeedbackStore } from '@src/renderer/src/stores/feedback'
 import { contract } from '@src/shared/contract'
-import { FEEDBACK_LIMITS } from '@src/shared/contract/feedback'
+import { FEEDBACK_LIMITS } from '@src/shared/feedback'
 import { feedbackExamples } from '@tests/support/feedback-examples'
 import { mountWithApp } from '@tests/unit/mount'
 

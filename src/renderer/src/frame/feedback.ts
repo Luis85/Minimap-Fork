@@ -1,6 +1,11 @@
 /** Entwürfe und Versandstand in der Oberfläche (release/08). */
-import { FEEDBACK_LIMITS } from '../../../shared/contract/feedback'
-import type { FeedbackDraft, FeedbackFields, FeedbackPost, FeedbackSummary } from '../../../shared/feedback'
+import {
+  FEEDBACK_LIMITS,
+  type FeedbackDraft,
+  type FeedbackFields,
+  type FeedbackPost,
+  type FeedbackSummary
+} from '../../../shared/feedback'
 import type { HostInfo } from '../../../shared/host'
 import { currentLocale, m } from '../composables/use-i18n'
 
@@ -48,6 +53,7 @@ export function feedbackNotice(reason: string | undefined, platform: HostInfo['i
   if (reason === 'over-limit') return words.overLimit
   if (reason === 'unconfirmed') return words.unconfirmed
   if (reason === 'feedback-incomplete') return words.incomplete
+  if (reason === 'feedback-too-long') return words.tooLong
   if (reason === 'unclear') return words.unknown
   if (reason === 'not-found') return words.notFound
   const messages: Readonly<Record<string, string>> = words.errors

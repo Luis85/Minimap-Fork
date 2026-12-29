@@ -8,6 +8,7 @@ export const feedback = {
   title: 'Title',
   description: 'Description',
   optional: 'optional',
+  shortenSteps: 'Shorten the steps to reproduce before switching to “Idea”.',
   details: 'Minimap details',
   includeVersion: 'Include version',
   includeSystem: 'Include operating system',

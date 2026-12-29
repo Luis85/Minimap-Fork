@@ -61,6 +61,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'feedback-locked': 'Rückmeldung nicht mehr bearbeitbar',
   'feedback-busy': 'Versand oder Suche läuft',
   'feedback-incomplete': 'Titel oder Beschreibung fehlt',
+  'feedback-too-long': 'Rückmeldung zu lang für ein GitHub-Issue',
   'gh-missing': 'GitHub CLI nicht gefunden',
   'rate-limit': 'Anfragegrenze erreicht',
   forbidden: 'GitHub hat den Zugriff verweigert',

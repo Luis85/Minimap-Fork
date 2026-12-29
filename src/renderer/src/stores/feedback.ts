@@ -1,8 +1,7 @@
 /** Rückmeldungen im Profil. Für GitHub gelten die drei Operationen am Tor (release/08). */
 import { computed, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
-import { FEEDBACK_LIMITS } from '../../../shared/contract/feedback'
-import { refOf, type FeedbackFields, type FeedbackDraft } from '../../../shared/feedback'
+import { feedbackTooLong, refOf, type FeedbackFields, type FeedbackDraft } from '../../../shared/feedback'
 import { feedbackReady, feedbackText } from '../../../shared/feedback-text'
 import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
@@ -57,7 +56,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
   const reason = computed(() => failure.value ?? notice.value)
   const message = computed(() => feedbackNotice(reason.value, api.host.id))
   const blocked = computed(() => !!activity.value || !registration.value)
-  const tooLarge = computed(() => text.value.body.length > FEEDBACK_LIMITS.description)
+  const tooLarge = computed(() => feedbackTooLong(text.value))
   const locked = computed(
     () => blocked.value || !editable.value || !!preview.value || !!unread.value || verifying.value
   )
@@ -185,6 +184,10 @@ export const useFeedbackStore = defineStore('feedback', () => {
   }
 
   async function rejected(row: FeedbackDraft, here: number, reason: string, sent?: Preview) {
+    if (reason === 'feedback-too-long') {
+      notice.value = reason
+      return
+    }
     if (reason === 'feedback-missing') return missing(row.id)
     if (['feedback-changed', 'feedback-locked', 'feedback-busy', 'expired'].includes(reason)) {
       if (row.status.kind === 'draft') {

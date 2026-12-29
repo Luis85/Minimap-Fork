@@ -23,6 +23,13 @@ export type FeedbackIssue = v.InferOutput<typeof feedbackIssue>
 export const feedbackPost = v.strictObject({ author: feedbackAccount, title: v.string(), body: v.string() })
 export type FeedbackPost = v.InferOutput<typeof feedbackPost>
 
+/** Beim Sichern gilt die Grenze je Feld. Für ein Issue zählt der ganze Text samt Überschriften und Zusätzen. */
+export const FEEDBACK_LIMITS = { title: 256, description: 65_536, steps: 65_536 } as const
+
+export function feedbackTooLong({ title, body }: Pick<FeedbackPost, 'title' | 'body'>): boolean {
+  return title.length > FEEDBACK_LIMITS.title || body.length > FEEDBACK_LIMITS.description
+}
+
 export const feedbackId = v.pipe(v.string(), v.uuid())
 export const feedbackRef = v.strictObject({ id: feedbackId, revision: positive })
 export type FeedbackRef = v.InferOutput<typeof feedbackRef>

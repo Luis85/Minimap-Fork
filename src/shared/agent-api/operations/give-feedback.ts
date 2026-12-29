@@ -18,6 +18,7 @@ const feedback = {
     'feedback-locked': 'conflict',
     'feedback-busy': 'conflict',
     'feedback-incomplete': 'other',
+    'feedback-too-long': 'other',
     'gh-missing': 'absent',
     'signed-out': 'other',
     offline: 'other',

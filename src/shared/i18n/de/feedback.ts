@@ -8,6 +8,7 @@ export const feedback = {
   title: 'Titel',
   description: 'Beschreibung',
   optional: 'freiwillig',
+  shortenSteps: 'Kürze die Schritte zum Nachstellen, bevor du zu „Idee“ wechselst.',
   details: 'Angaben zu Minimap',
   includeVersion: 'Version hinzufügen',
   includeSystem: 'Betriebssystem hinzufügen',

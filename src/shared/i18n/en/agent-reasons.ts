@@ -54,6 +54,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'feedback-locked': 'Feedback can no longer be edited',
   'feedback-busy': 'Submission or search in progress',
   'feedback-incomplete': 'Missing title or description',
+  'feedback-too-long': 'Feedback too long for a GitHub issue',
   'gh-missing': 'GitHub CLI not found',
   'rate-limit': 'Request limit reached',
   forbidden: 'GitHub denied access',

@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { feedbackPreview, feedbackPublish, feedbackReconcile } from '../agent-api/operations/give-feedback'
 import {
   FEEDBACK_DRAFT_FAILURES,
+  FEEDBACK_LIMITS,
   feedbackDraft,
   feedbackFields,
   feedbackId,
@@ -19,8 +20,7 @@ const drafts = v.array(feedbackSummary)
 const failed = v.object({ reason: v.picklist([...FEEDBACK_DRAFT_FAILURES, 'feedback-closed'] as const) })
 const result = <Value extends v.GenericSchema>(value: Value) => v.union([v.object({ value }), failed])
 
-/** Wie andere GitHub-Texte mit Platz für lange Beispiele. Im Profil darf auch ein älterer Text lesbar bleiben. */
-export const FEEDBACK_LIMITS = { title: 256, description: 65_536, steps: 65_536 } as const
+/** Im Profil darf auch ein älterer, längerer Text lesbar bleiben. */
 const fields = schemaOf<FeedbackFields>()(
   v.object({
     ...feedbackFields.entries,
