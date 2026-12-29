@@ -1,9 +1,9 @@
 /** Ein neues Fenster mit vollständigem Feedback-Vertrag und steuerbaren Antworten (release/08). */
 import { createPinia } from 'pinia'
-import { expect } from 'vitest'
+import { expect, vi } from 'vitest'
 import { useFeedbackStore } from '@src/renderer/src/stores/feedback'
 import { contract } from '@src/shared/contract'
-import type { FeedbackDraft } from '@src/shared/feedback'
+import type { FeedbackDraft, FeedbackReview } from '@src/shared/feedback'
 import { feedbackExamples } from '@tests/support/feedback-examples'
 import { useFakeApi } from '@tests/unit/api-module'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -29,8 +29,32 @@ const post = {
 }
 export const preview = { token: feedbackExamples['feedback.publish'].token, post }
 export const issue = { number: 42, url: 'https://github.com/MichaelKayos/Minimap/issues/42' }
-export const unclear: FeedbackDraft = { ...draft, revision: 2, status: { kind: 'unclear', post } }
+export const unclear: FeedbackDraft = {
+  ...draft,
+  revision: 2,
+  status: { kind: 'unclear', post, attemptedAt: 1_800_000_000_000 }
+}
 export const published: FeedbackDraft = { ...draft, revision: 3, status: { kind: 'published', post, issue } }
+
+export const hit = { ...issue, createdAt: 1_800_000_001_000, own: true, exact: true, assigned: false }
+export const review: FeedbackReview = {
+  token: '84afb875-96f9-4add-ac08-91eab831e4cb',
+  candidates: [hit],
+  canRelease: true,
+  timeUnknown: false
+}
+export const mine = { kind: 'mine', number: issue.number, token: review.token } as const
+export const none = { kind: 'none', token: review.token } as const
+
+export function withDeadline<T>(start: () => Promise<T>) {
+  const deadline = new AbortController()
+  const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(deadline.signal)
+  try {
+    return { operation: start(), deadline }
+  } finally {
+    timeout.mockRestore()
+  }
+}
 
 export async function openFeedback(row?: FeedbackDraft) {
   const api = useFakeApi(createFakeApi())

@@ -329,7 +329,7 @@ it.each(['title', 'description', 'steps'] as const)(
   'bewahrt zu lange Eingaben in %s vollständig bis zur Kopie und Kürzung',
   async (field) => {
     const { store, api } = await openFeedback(draft)
-    const limit = 'ü'.repeat(FEEDBACK_LIMITS[field])
+    const limit = 'ü'.repeat(field === 'title' ? FEEDBACK_LIMITS.title : FEEDBACK_LIMITS.body)
     const long = limit + '!'
     store.update({ [field]: long })
     expect(store.fields[field]).toBe(long)

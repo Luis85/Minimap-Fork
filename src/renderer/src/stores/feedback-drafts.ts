@@ -5,6 +5,8 @@ import { untilAborted } from '../../../shared/util/until-aborted'
 import { api } from '../app/api'
 import { blankFeedback, summaryOf, tooLong } from '../frame/feedback'
 
+type Receipt = NonNullable<Extract<Awaited<ReturnType<typeof api.feedback.read>>, { value: FeedbackDraft }>['unsaved']>
+
 const unknown = { reason: 'unconfirmed' } as const
 const closed = { reason: 'feedback-closed' } as const
 
@@ -28,6 +30,8 @@ export function createLocalFeedback() {
   const draft = shallowRef<FeedbackDraft>()
   const fields = shallowRef<FeedbackFields>(blankFeedback())
   const version = shallowRef('')
+  const receipts = new Map<string, { revision: number; link: Receipt }>()
+  const receipt = shallowRef<Receipt>()
   const dirty = shallowRef(false)
   const saving = shallowRef(false)
   const failure = shallowRef<string>()
@@ -38,7 +42,21 @@ export function createLocalFeedback() {
   let waiting = Promise.resolve()
   let revoke: (() => void) | undefined
 
-  function select(row?: FeedbackDraft): void {
+  // Bei einer Rückkehr aus der Liste bleibt ein bekannter Link bis zum Wechsel der Fassung sichtbar.
+  function receiptOf(row: FeedbackDraft, unsaved?: Receipt) {
+    if (unsaved) receipts.set(row.id, { revision: row.revision, link: unsaved })
+    const known = receipts.get(row.id)
+    if (row.status.kind === 'unclear' && known?.revision === row.revision) return known.link
+    receipts.delete(row.id)
+  }
+
+  function forget(id: string) {
+    rows.value = rows.value.filter((row) => row.id !== id)
+    receipts.delete(id)
+  }
+
+  function select(row?: FeedbackDraft, unsaved?: Receipt): void {
+    receipt.value = row && receiptOf(row, unsaved)
     input++
     unconfirmed = false
     draft.value = row
@@ -77,6 +95,8 @@ export function createLocalFeedback() {
   function reset(): void {
     registration.value = undefined
     rows.value = []
+    receipts.clear()
+    version.value = ''
     waiting = Promise.resolve()
     saving.value = false
     revoke = undefined
@@ -152,6 +172,8 @@ export function createLocalFeedback() {
     registration,
     rows,
     draft,
+    receipt,
+    forget,
     version,
     fields,
     dirty,
