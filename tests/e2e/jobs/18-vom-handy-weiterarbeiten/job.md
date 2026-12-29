@@ -175,6 +175,6 @@ Was darunter liegt: Rechte, Fassung, erste Antwort und Kennung je Antwort (`test
 
 1. Umgebung Nordlicht öffnen, freigeben, Handy koppeln, Auftrag vom Handy → die Antwort.
 2. Der Agent stellt zwei Fragen (Datei des Speichers, Neustart der App) → im selben Chat stehen beide, ohne das Recht nur zum Lesen.
-3. „Freigaben und Terminaleingaben erlauben“ am Rechner, „Alle“, „Antworten“ → „Beantwortet“, im Speicher eine Antwort.
+3. „Freigaben und Terminaleingaben erlauben“ am Rechner, „Alle“, „Antworten“ → „Beantwortet“, im Speicher eine Antwort. Der Chat des Agenten geht von selbst weiter, genau einmal; dafür sind Interaktionen im Projekt an.
 4. Eigene Seite → „Vollständig nur am Rechner“; eigene Worte → „Beantwortet“, ebenso im Speicher.
 5. „Entscheidungen“ am Rechner → „Alle“ ist gewählt und fest.
