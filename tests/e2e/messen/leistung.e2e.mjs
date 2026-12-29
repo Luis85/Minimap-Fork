@@ -23,6 +23,7 @@ import { nordlicht } from '../support/nordlicht.mjs'
 import { project } from '../support/shared.mjs'
 import { setSettings } from '../support/start-state.mjs'
 import {
+  addWorktrees,
   firstPull,
   keepChatsWorking,
   lastMessage,
@@ -164,9 +165,10 @@ nordlicht(({ restartAndOpenProject }) => {
       .click()
 
     const ways = waysOn(page)
-    /** @param {string} name */
-    const phase = async (name) => {
+    /** `begin` läuft schon in der Aufzeichnung. */
+    const phase = async (/** @type {string} */ name, begin = () => {}) => {
       await record('core.start-recording')
+      begin()
       const times = await measureWays(ways, rounds)
       return { name, ways: times, recording: await record('core.stop-recording') }
     }
@@ -174,7 +176,7 @@ nordlicht(({ restartAndOpenProject }) => {
     const rest = keepChatsWorking()
     const busy = await phase('Unter Last').finally(rest)
 
-    const phases = [quiet, busy]
+    const phases = [quiet, busy, await phase('Während Worktrees dazukommen', addWorktrees)]
     expect(missingParts(phases), 'Was der Messung fehlt').toEqual([])
     const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: import.meta.dirname, encoding: 'utf8' }).trim()
     const report = performanceReport(

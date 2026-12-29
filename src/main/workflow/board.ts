@@ -125,6 +125,8 @@ interface BoardParts {
   worktreesKnown?: BoardState['worktreesKnown']
   followWorktrees?: BoardState['followWorktrees']
   worktreesLooked?: BoardState['worktreesLooked']
+  /** Lässt das Lesen eines Ordners unter seinem Namen in der Rangliste des Hauptprozesses zählen (remote-control/363). */
+  during?: <T>(name: string, run: () => T) => T
 }
 
 export function createBoard({
@@ -139,13 +141,16 @@ export function createBoard({
   worktreesOf,
   worktreesKnown,
   followWorktrees,
-  worktreesLooked
+  worktreesLooked,
+  during = (_name, run) => run()
 }: BoardParts) {
+  const readFolder = createWorkflowReader()
   const active = (environmentPath: string) => boardWorktrees(worktreesOf?.(environmentPath) ?? [])
   const state: BoardState = {
     reviewHistory: reviewProfile?.history,
     assignments,
-    readWorkflow: createWorkflowReader(),
+    readWorkflow: (files, path, root, options) =>
+      during(options?.worktree ? 'board.worktree' : 'board.folder', () => readFolder(files, path, root, options)),
     serially: createSerially(),
     linked: linkedOnly(),
     sessions,

@@ -13,7 +13,8 @@ export const size = {
   Chats: 110,
   'Nachrichten je Chat': 40,
   'Nachrichten im langen Chat': 4_000,
-  'Arbeitende Chats unter Last': 4
+  'Arbeitende Chats unter Last': 4,
+  'Neue Worktrees': 12
 }
 export const longChat = 'Langer Verlauf'
 export const lastMessage = 'Das ist die letzte Nachricht des langen Verlaufs.'
@@ -131,6 +132,15 @@ export async function writeProject() {
   // Ein eigener Commit je Branch: Ohne ihn gölte die Arbeit als schon in `main` und damit als erledigt.
   for (const branch of branches)
     git('branch', branch, git('commit-tree', 'HEAD^{tree}', '-p', 'HEAD', '-m', `Arbeit an ${branch}`))
+}
+
+/**
+ * Legt für die ersten Pull Requests je einen Worktree an, alle kurz nacheinander. Jeder bringt sein eigenes Board mit allen
+ * Tickets mit; so häufte sich das Lesen in 350.
+ */
+export function addWorktrees() {
+  for (let index = 1; index <= size['Neue Worktrees']; index++)
+    git('worktree', 'add', '-q', join(e2eRoot, 'worktrees', `arbeit-${two(index)}`), `feature/arbeit-${two(index)}`)
 }
 
 /** Lässt mehrere Chats arbeiten: Jeder schreibt viermal je Sekunde eine Zeile, wie Claude Code. Der Rückgabewert hält sie an. */

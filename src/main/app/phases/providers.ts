@@ -122,7 +122,10 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
   const quit = createQuit(leave)
   const reviewBoard = createReviewBoard(
     parts,
-    { reviewProfile, boardConfig, boardSessions, log, localTemplates: localTemplatesFolder({ appFiles }) },
+    {
+      ...{ reviewProfile, boardConfig, boardSessions, log, during: base.mainThread.during },
+      localTemplates: localTemplatesFolder({ appFiles })
+    },
     () => late.get('git')
   )
   // Es liest alle Tickets aller Worktrees (remote-control/313).

@@ -24,7 +24,7 @@ Die Ergebnisse stehen in der Zusammenfassung des Laufs und als Artefakt `leistun
 
 ## Lesen
 
-`leistung.md` und `leistung.json` nennen je Weg Anzahl, Median, 90-%-Wert und längsten Lauf, einmal in Ruhe und einmal, während mehrere Chats arbeiten. Dazu kommen die Rangliste des Hauptprozesses, seine Stillstände, die Größe des Testprojekts, Commit, Betriebssystem, Kerne und Speicher.
+`leistung.md` und `leistung.json` nennen je Weg Anzahl, Median, 90-%-Wert und längsten Lauf, einmal in Ruhe, einmal, während mehrere Chats arbeiten, und einmal, während zwölf Worktrees dazukommen. `board.worktree` in der Rangliste zählt, wie oft das Board eines Worktrees neu gelesen wurde. Dazu kommen die Rangliste des Hauptprozesses, seine Stillstände, die Größe des Testprojekts, Commit, Betriebssystem, Kerne und Speicher.
 
 - **Nur Läufe vom selben Rechner vergleichen.** In der CI nennt das Ergebnis den Läufer.
 - **Erst die Streuung ansehen.** Ein Unterschied zählt, wenn er größer ist als der zwischen drei Läufen auf demselben Stand.
