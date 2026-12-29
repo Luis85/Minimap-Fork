@@ -52,6 +52,7 @@ import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { memoryTokenFile } from '@tests/fakes/mcp-endpoint'
 import { sid } from '@tests/fakes/session-id'
+import { clearShownFiles } from '@tests/support/window-glance'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
@@ -74,6 +75,7 @@ function door() {
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
       ...noShow,
+      shownFiles: clearShownFiles(windows.views),
       ...{ views: windows.views, capture, ecsModel: noEcsModel, autopilots: noProposals, core: windowlessCore() },
       services: noServices,
       catalog: noCatalog
