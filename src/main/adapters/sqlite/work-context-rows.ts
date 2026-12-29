@@ -167,7 +167,10 @@ const draftRow = v.object({ changes: v.string() })
 export function draftsOf(db: DatabaseSync, id: string) {
   return db
     .prepare(
-      'SELECT draftId AS id,base,operationId,title,titleBase,changes,saved FROM drafts WHERE contextId=? ORDER BY saved,rowid'
+      'SELECT d.draftId AS id,d.base,d.operationId,d.title,d.titleBase,d.changes,d.saved,r.revision AS confirmedTitleAt ' +
+        'FROM drafts d LEFT JOIN revisions r ON r.contextId=d.contextId AND r.operationId=d.operationId ' +
+        'AND r.title=trim(d.title) AND r.revision>COALESCE(d.titleBase,d.base) ' +
+        'WHERE d.contextId=? ORDER BY d.saved,d.rowid'
     )
     .all(id)
     .map((row) => ({ ...present(row), changes: json(v.array(entryChangeSchema), rowOf(draftRow, row)?.changes) }))
