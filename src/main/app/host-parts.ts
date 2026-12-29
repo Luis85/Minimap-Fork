@@ -109,7 +109,7 @@ import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
-import type { AppShell } from '../ports/app-shell'
+import type { AppShell, StartKind } from '../ports/app-shell'
 import type { CoreChannel } from '../ports/core-channel'
 import { processCoreChannel } from '../adapters/core-channel'
 import type { BrowserHost } from '../ports/browser-host'
@@ -137,13 +137,16 @@ import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
 /**
  * `platform`: das System, nach dem sich CLI, Dateien von Claude Code und PTY
  * richten. Der E2E-Einstieg gibt einen Ersatz (`tests/fakes/platform.ts`).
- * Nur der reguläre Desktop-Einstieg fragt nach dem öffentlichen Feedback-Zugang.
+ * Nur der Desktop-Einstieg und `minimap serve` können den Feedback-Zugang für ein Fenster brauchen.
  */
-export function hostParts(host: HostPlatform = systemPlatform, start?: 'desktop'): AppParts {
+export function hostParts(host: HostPlatform = systemPlatform, start?: StartKind): AppParts {
   const platform = withRequiredGit(host)
   const client = host === systemPlatform ? createGitHubClient() : createGitHubClient(async () => undefined)
   const github =
-    start === 'desktop' && host === systemPlatform && isPackagedFeedbackApp() && electronAppShell.canShowWindows()
+    (start === 'app' || start === 'serve') &&
+    host === systemPlatform &&
+    isPackagedFeedbackApp() &&
+    electronAppShell.canShowWindows()
       ? { ...client, feedback: createFeedbackGitHub() }
       : client
   // Das Hauptbündel neben `extension-host.js`: Beim Entwickeln startet Electron damit die MCP-Prozesse (P1-9).

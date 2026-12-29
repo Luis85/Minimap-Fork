@@ -61,19 +61,27 @@ const appFiles = { info: () => ({ packaged: true }), bundled: vi.fn() } as unkno
 const platformOf = (id: HostPlatform['id']) => ({ id }) as unknown as HostPlatform
 
 describe('Verdrahtung des öffentlichen Feedbacks', () => {
-  it('öffnet den Zugang erst beim regulären Desktop-Start des Pakets', () => {
-    fake.packagedFeedback.mockReturnValue(true)
+  it.each([
+    ['beim regulären Desktop-Start des Pakets', 'app'],
+    ['beim Paketstart mit serve für ein später geöffnetes Fenster', 'serve']
+  ] as const)('hält den Zugang %s bereit', (_kind, start) => {
+    fake.packagedFeedback.mockClear().mockReturnValue(true)
     fake.windowMode.mockReturnValue('')
-    const { feedback } = hostParts(systemPlatform, 'desktop').github
+    const adapterCount = fake.feedbackAdapter.mock.calls.length
+    const { feedback } = hostParts(systemPlatform, start).github
     expect(fake.packagedFeedback).toHaveBeenCalledOnce()
+    expect(fake.feedbackAdapter.mock.calls).toHaveLength(adapterCount + 1)
     expect(feedback).toBe(fake.feedbackAdapter.mock.results.at(-1)?.value)
   })
 
   it.each([
-    ['ungepackter Desktop-Start', systemPlatform, 'desktop', false, ''],
-    ['Desktop-Start ohne Anzeige', systemPlatform, 'desktop', true, 'headless'],
+    ['ungepackter Desktop-Start', systemPlatform, 'app', false, ''],
+    ['Desktop-Start ohne Anzeige', systemPlatform, 'app', true, 'headless'],
     ['Aufruf ohne Desktop-Freigabe', systemPlatform, undefined, true, ''],
-    ['Ersatz-Plattform beim Desktop-Start', { ...systemPlatform }, 'desktop', true, '']
+    ['Ersatz-Plattform beim Desktop-Start', { ...systemPlatform }, 'app', true, ''],
+    ['ungepackter Start mit serve', systemPlatform, 'serve', false, ''],
+    ['Start mit serve ohne Anzeige', systemPlatform, 'serve', true, 'headless'],
+    ['Ersatz-Plattform beim Start mit serve', { ...systemPlatform }, 'serve', true, '']
   ] as const)('schließt den Zugang bei %s', async (_kind, platform, start, packaged, windowMode) => {
     fake.packagedFeedback.mockReturnValue(packaged)
     fake.windowMode.mockReturnValue(windowMode)
