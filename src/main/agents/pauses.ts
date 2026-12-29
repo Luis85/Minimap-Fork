@@ -7,7 +7,27 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { AgentHalt } from '../../shared/contract/minimap-agents'
 import type { AgentChats, AgentHalts } from '../ports/agent-chats'
+import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
+
+/** Beim Wechsel der Inbox müssen Pausen und Notstopp aus den neuen Chats kommen. */
+export function followChats(
+  current: () => AgentChats | undefined,
+  changed: (root: AbsolutePath) => void,
+  emergency: (root: AbsolutePath) => void
+) {
+  let followed: { chats: AgentChats; watch: Disposable } | undefined
+  return {
+    chats() {
+      const now = current()
+      if (now === followed?.chats) return now
+      followed?.watch.dispose()
+      followed = now && { chats: now, watch: now.follow({ changed, emergency }) }
+      return now
+    },
+    dispose: () => followed?.watch.dispose()
+  }
+}
 
 interface PauseParts {
   chats(): AgentChats | undefined

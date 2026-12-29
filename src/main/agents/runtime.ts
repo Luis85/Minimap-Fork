@@ -62,7 +62,7 @@ import { createBrain, type AgentBrain } from './brain'
 import { createHalts } from './halts'
 import { openAgentJournal } from './journal'
 import { createMemory } from './memory'
-import { createPauses } from './pauses'
+import { createPauses, followChats } from './pauses'
 import { think, type ThoughtSession } from './think'
 import type { AgentThoughts } from './thought'
 import { createWaiting, type Due } from './waiting'
@@ -448,24 +448,14 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
     report: () => parts.log.error('agents.halted', 'delivery-waiting')
   })
 
-  let followed: { chats: AgentChats; watch: Disposable } | undefined
-  /** Die Chats, und mit ihnen Pausen und Notstopp: Schaltet der Nutzer die Inbox aus und ein, sind es andere. */
-  function chats(): AgentChats | undefined {
-    const now = given.chats()
-    if (now === followed?.chats) return now
-    followed?.watch.dispose()
-    followed = now && {
-      chats: now,
-      watch: now.follow({
-        changed: messageReceived,
-        emergency(root) {
-          for (const instance of instances.values()) if (instance.root === root) instance.stopThoughts()
-        }
-      })
+  const followed = followChats(
+    () => given.chats(),
+    messageReceived,
+    (root) => {
+      for (const instance of instances.values()) if (instance.root === root) instance.stopThoughts()
     }
-    return now
-  }
-  const parts: AgentRuntimeParts = { ...given, chats }
+  )
+  const parts: AgentRuntimeParts = { ...given, chats: followed.chats }
   const brain = createBrain(given.thoughts, given)
 
   const instanceIn = (environment: AbsolutePath, agentId: string) =>
@@ -540,7 +530,7 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
     running: () => [...instances.values()].reduce((sum, instance) => sum + instance.thinking(), 0),
     ownSessions: () => new Set([...instances.values()].flatMap((instance) => instance.sessions())),
     dispose() {
-      followed?.watch.dispose()
+      followed.dispose()
       windows.dispose()
       for (const instance of instances.values()) instance.dispose()
     }
