@@ -63,3 +63,5 @@ Wer ein neues Projekt öffnet, soll wissen, was ein Agent dort darf: zuerst nich
 4. `bash`, dann mit Abschottung: 07, 08, 09
 5. Optionale Werkzeuge: 10
 6. Agenten außerhalb von Minimap: 11
+
+Noch nicht eingeplant: ganze Agenten in einer VM oder Sandbox ([12](issues/12-agenten-in-vm-oder-sandbox.md)).
