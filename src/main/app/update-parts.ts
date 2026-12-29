@@ -119,11 +119,14 @@ export function waitForUpdate(
   log: Pick<Base['log'], 'warn'>
 ) {
   const hint = new AbortController()
+  let closed: Promise<void> | undefined
   const timer = setTimeout(() => {
-    void show(messages().dialogs.updates.waiting, hint.signal).catch(() => log.warn('updates.wait', {}))
+    closed = show(messages().dialogs.updates.waiting, hint.signal).catch(() => log.warn('updates.wait', {}))
   }, 1200)
   return pending.finally(() => {
     clearTimeout(timer)
     hint.abort()
+    // Vor dispose auch die native Antwort abwarten. Die Frist des Installationsschritts gilt weiter.
+    return closed
   })
 }
