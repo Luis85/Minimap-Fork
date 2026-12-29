@@ -71,7 +71,7 @@ it('erreicht nur die Handyansichten einer angemeldeten und für das Projekt lauf
     ok: true,
     value: { sessions: { sessions: ['eine'] } }
   })
-  expect(inspect).toHaveBeenCalledWith(project, id, expect.any(AbortSignal))
+  expect(inspect).toHaveBeenCalledWith(project, id, expect.any(AbortSignal), undefined)
   real.dispose()
   expect(await read()).toEqual({ reason: 'no-access' })
   register('fremd')
