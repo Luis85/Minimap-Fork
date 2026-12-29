@@ -37,7 +37,11 @@ afterEach(() => {
 function client(...answers: object[]) {
   return createFeedbackGitHub(() => {
     const next = answers.shift()
-    return next && { file: process.execPath, before: [standIn, trace, JSON.stringify(next)] }
+    if (!next) return
+    // Auch große Testantworten passen so unter Windows durch die Prozessgrenze.
+    const file = join(folder, 'answer.json')
+    writeFileSync(file, JSON.stringify(next))
+    return { file: process.execPath, before: [standIn, trace, file] }
   })
 }
 function calls() {
@@ -308,3 +312,39 @@ it.each([author, { ...author, login: 'ungültiger Name' }, { ...author, id: -1 }
     expect(calls()).toHaveLength(2)
   }
 )
+
+const checkedAt = Date.parse('2026-12-29T05:10:15Z')
+const created_at = '2026-12-29T05:10:16Z'
+const checkedUser = { args: [...getUser, '--include'], input: null, isolated: true }
+
+it('hält die GitHub-Zeit vor dem POST fest', async () => {
+  const record = vi.fn((_at: number) => {
+    expect(calls()).toEqual([checkedUser])
+    return true
+  })
+  const gh = client({ ...current, headers: ['dAtE: Tue, 29 Dec 2026 05:10:15 GMT'] }, { stdout: JSON.stringify(saved) })
+  expect(await gh.create(post, record)).toEqual({ value: { number: 42, url } })
+  expect(record.mock.calls).toEqual([[checkedAt]])
+  expect(calls()).toHaveLength(2)
+})
+
+it('findet hinter neun riesigen fremden Issues den Treffer mit kleineren Seiten', async () => {
+  const rows = Array.from({ length: 9 }, (_, i) => ({
+    number: 51 - i,
+    html_url: 'https://github.com/MichaelKayos/Minimap/issues/' + (51 - i),
+    user: { id: 9 },
+    title: 'Fremde', // Legt die Grenze von 2 MiB mitten in ein UTF-8-Zeichen.
+    body: '🌍'.repeat(65_000),
+    created_at
+  }))
+  const match = { ...saved, user: author, title: post.title, body: post.body, created_at }
+  const large = { stdout: JSON.stringify([...rows, match]) }
+  const small = [
+    { stdout: JSON.stringify(rows.slice(0, 5)) },
+    { stdout: JSON.stringify([...rows.slice(5), match]) },
+    emptyPage
+  ]
+  const gh = client(current, large, large, ...small, ...small)
+  expect(await gh.find(post, checkedAt)).toEqual({ value: { number: 42, url }, checkedAt })
+  expect(calls()).toHaveLength(9)
+})

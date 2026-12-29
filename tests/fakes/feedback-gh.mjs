@@ -1,10 +1,10 @@
 /** Ersatz für gh im Prozesstest. Hält nur die Testanfrage und das Ergebnis der Umgebungsprüfung fest. */
-import { appendFileSync, realpathSync } from 'node:fs'
+import { appendFileSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { text } from 'node:stream/consumers'
 
-const [trace, answer, ...args] = process.argv.slice(2)
-const { stdout, stdoutBase64, stderr, code, hang } = JSON.parse(answer)
+const [trace, file, ...args] = process.argv.slice(2)
+const { stdout, stdoutBase64, stderr, code, hang, headers } = JSON.parse(readFileSync(file, 'utf8'))
 const isolated =
   realpathSync(process.cwd()) === realpathSync(homedir()) &&
   process.env.GH_PROMPT_DISABLED === '1' &&
@@ -17,6 +17,10 @@ appendFileSync(trace, JSON.stringify({ args, input, isolated }) + '\n')
 if (hang) {
   appendFileSync(trace + '.ready', '1')
   setTimeout(() => process.exit(1), 30000)
+}
+if (args.includes('--include')) {
+  const fields = headers ?? ['Date: Tue, 29 Dec 2026 05:10:15 GMT']
+  process.stdout.write(['HTTP/2.0 200 OK\nContent-Type: application/json', ...fields, '', ''].join('\r\n'))
 }
 if (stdoutBase64) process.stdout.write(Buffer.from(stdoutBase64, 'base64'))
 else if (stdout) process.stdout.write(stdout)
