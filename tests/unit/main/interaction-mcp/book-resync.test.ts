@@ -139,9 +139,10 @@ describe('Unlesbarer Speicher beim ersten Laden', () => {
   })
 })
 
-describe('Fassungen für viele Ansichten', () => {
+describe('Zeiten der Fassungen für viele Ansichten', () => {
   it('liest sie einmal, bis sich die Frage ändert, und nach einem Fehlschlag wieder', async () => {
-    const memory = memoryInteractionStore(() => T0)
+    let now = T0
+    const memory = memoryInteractionStore(() => now)
     let asked = 0
     let readable = false
     const { controller, tool } = controllerOver({
@@ -151,24 +152,45 @@ describe('Fassungen für viele Ansichten', () => {
         return readable ? memory.store.versions(environment, id) : { reason: 'unavailable' }
       }
     })
-    const shown = () => controller.versions(I1).map(({ version }) => version)
+    const shown = () => controller.versionTimes(controller.interactionsOf(ENV)[0]!)
     await tool({ tool: 'create_interaction', input: { requestKey: 'k1', content } })
     expect(shown()).toEqual([])
     readable = true
-    expect([shown(), shown(), shown()]).toEqual([[1], [1], [1]])
+    const first = { savedAt: T0 }
+    expect([shown(), shown(), shown()]).toEqual([[first], [first], [first]])
     expect(asked).toBe(2)
 
+    now = T0 + 5
     const update = { requestKey: 'k2', interactionId: 'i1', baseVersion: 1, content }
     expect(await tool({ tool: 'update_interaction', input: update })).toMatchObject({ value: { version: 2 } })
-    expect([shown(), shown()]).toEqual([
-      [1, 2],
-      [1, 2]
-    ])
+    const both = [first, { savedAt: T0 + 5 }]
+    expect([shown(), shown()]).toEqual([both, both])
     expect(asked).toBe(3)
 
     // Danach kann die Frist Seiten entfernt haben.
     controller.tidy()
     shown()
     expect(asked).toBe(4)
+    controller.reload()
+    shown()
+    expect(asked).toBe(5)
+  })
+
+  it('zeigt eine Seite nicht mehr, deren Frist beim Schreiben einer anderen ablief', async () => {
+    let now = T0
+    const memory = memoryInteractionStore(() => now)
+    const { controller, tool } = controllerOver(memory.store)
+    await tool({ tool: 'create_interaction', input: { requestKey: 'k1', content } })
+    expect(controller.submit(I1, answer)).toHaveProperty('value')
+    memory.store.acknowledge(ENV, I1, 1)
+    const [old] = controller.interactionsOf(ENV)
+    expect(controller.versionTimes(old!)).toEqual([{ savedAt: T0 }])
+
+    now = T0 + RETENTION_MS + 1
+    await tool({ tool: 'create_interaction', input: { requestKey: 'k2', content } })
+    // Das meldet der Speicher über `onRemoved` (`retention.ts`).
+    controller.reload()
+    expect(controller.interactionsOf(ENV).map(({ id }) => id)).toEqual(['i2'])
+    expect(controller.versionTimes(old!)).toEqual([])
   })
 })
