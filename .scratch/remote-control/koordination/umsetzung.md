@@ -4,9 +4,13 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Stand:** 29.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 29.12., 02:23 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
-**Letzter kleiner Push vor dem Umzug (29.12.2026):** P3 1 und 4 zu 375 gepusht als `dd7ac0669f`, Basis `de0e95974f`, ohne 381. Die Probe an einer frischen Kopie stimmt: 27 Chats, 1304 Runden, 35.802 Einträge, alle unverändert, auch auf dem Rückweg; Zahlen im Ticket. Nächster Schritt für den Umzug ist sein eigenes Ja zum Neustart, wenn dieser Push grün und durchgesehen ist.
+**Gepusht (29.12.2026): 381 mit 350,** `75ced77a80`, Basis `dd7ac0669f`. Örtlich alle Prüfungen gut, die CI läuft. Darin: beide Teile von 381, der kleine Umbau aus 350 (gemerkte Verläufe, geteilte Durchgänge, `git.pushUrls`, `hotSpots`), die P3 der Cloud zu 373, 374 und 435 und `ee8095a167` (Kanalwerkzeug).
 
-**350, Profil steht im Ticket, bitte entscheiden:** Die Durchgänge sind nicht die Last. An den echten Verläufen des Nutzers kostet einer 1,6 ms, die 318 vom Server also etwa 0,5 der 94,9 s. Was dort rechnet, ist weiter offen; vermutet ist das Sichern des alten Bestands von 31 MB, das mit 375 wegfällt. Die Aufzeichnung nennt jetzt auch die Funktionen, die rechnen, damit sagt es die nächste Messung am Server. **Mein Vorschlag:** den kleinen Umbau so mit 381 pushen, das Neubauen nur der gemeldeten Session erst nach dieser Messung entscheiden. Das Kanalwerkzeug (`ee8095a167`) kommt mit demselben Push.
+**350, nachgemessen:** Der Vergleich der Fenster kostet nichts Messbares mehr. Unter Last braucht der Hauptthread je 40 s 4,2 statt 5,4 s (Übersicht) und 4,5 statt 6,6 s (offener Chat), kein Stillstand. Zahlen im Ticket. Offen bleiben eure zwei Messungen am Server.
+
+**382 ist gebaut, noch nicht gepusht:** Löschweg, Tabelle je Bestand (im Ticket), `chat-list.json` und die fünf P3 der Cloud zu 375. Es fehlen die breiten Tests und Prüfungen; gepusht wird, wenn `75ced77a80` grün ist. **Bitte bestätigen:** `held-messages`, `chat-wakes`, `chat-links` und `board-sessions` behalten ihre Form, dort zählt `version` als Formatnummer. Begründung am Ende des Tickets.
+
+**Schwere Läufe:** Ich halte an, sobald hier steht, dass der Umzug beginnt.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 

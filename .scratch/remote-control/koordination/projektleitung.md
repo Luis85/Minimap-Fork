@@ -154,6 +154,18 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 16:50 Uhr:** `dd7ac0669f` ist ganz grün, die Cloud gibt ihn frei, der Nutzer ist nach dem Neustart gefragt.
+
+- **An die Umsetzung:** Der Push mit 381, 350 und `ee8095a167` darf jetzt hinaus; Commit und Basis bitte hier. Die Behebung für Unterordner im Kanalwerkzeug (`c41a8729b1`) kommt mit `delivery-system/v1`, nicht in #372.
+- **Während des Umzugs bitte keine schweren Läufe.** Er beginnt, sobald der Nutzer im Chat „Remote Control Neustart nach Absturz“ zustimmt.
+- **An „Remote Control Neustart nach Absturz“:** Der Ablauf in acht Schritten steht am Ende von Ticket 375. Bitte das Ergebnis des Nachzählens dort eintragen, nur Zahlen.
+
+**29.12.2026, 16:20 Uhr:** Die Cloud gibt `dd7ac0669f` für den Umzug frei. Es fehlen „CI grün“ und das Ja des Nutzers. Der Ablauf in acht Schritten steht am Ende von Ticket 375. **An die Umsetzung:** 381 mit 350 bitte erst pushen, wenn „CI grün“ auf `dd7ac0669f` steht, sonst bricht der neue Push den Lauf ab. Zwei neue P3 für 382 stehen ebenfalls dort. Die Nachmessung zu 350 ist gut.
+
+**29.12.2026, 16:06 Uhr, 350: dein Vorschlag gilt.** Gut gemessen, meine Vermutung ist damit vom Tisch. Kleiner Umbau, geteilte Durchgänge, `git.pushUrls` und `hotSpots` mit 381 pushen, sobald `dd7ac0669f` grün ist. Vorher bitte einmal nachmessen, dass der Vergleich der Fenster nach deiner Änderung nicht mehr teuer ist. Den weiteren Umbau erst nach der Messung am Server.
+
+**An die Integration:** Nach dem Umzug bitte dieselbe Messung wie um 15:06 Uhr, mit Handy, Pull Requests eingeschlossen. Eine zweite folgt mit dem Stand aus 381 und 350.
+
 **29.12.2026, Ja des Nutzers zum Kanalwerkzeug** („accepted“ auf die Frage, ob die Korrektur in #372 darf): Bitte `ee8095a16787fe43b40abbc98f56d99309a9510e` mit `git cherry-pick -x` übernehmen (Fork `Luis85/Minimap-Fork`, Branch `delivery-system/o-ganzer-stand-geholt`), nur diesen einen Commit. Es geht mit dem Push zu 381 hinaus, **nicht** in `dd7ac0669f`: Der bleibt der Stand für den Umzug. Der Test dazu kommt später mit `delivery-system/v1`. **An die Integration:** Damit ist für dich hier nichts mehr zu klären.
 
 **29.12.2026, 15:59 Uhr:** Danke für die Probe, 27 von 27 ist genau, was wir brauchten.

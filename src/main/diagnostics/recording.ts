@@ -155,12 +155,13 @@ export function createRecording(
     /** Beginnt eine Aufzeichnung und verwirft die vorige. `undefined`, wenn schon eine läuft. */
     start(minutes: number): PerformanceRecording | undefined {
       if (active()) return undefined
+      // Das Einschalten hält den Thread selbst kurz an (hier 0,25 s). Danach erst beginnt die Messung.
+      sampler?.start()
       const began = clock.now()
       run = {
         ...{ began, until: began + minutes * 60_000, cpu: clock.threadMs() },
         ...{ totals: new Map(), namedMs: 0, dropped: 0, stalls: { count: 0, totalMs: 0, longest: [] } }
       }
-      sampler?.start()
       return result(run)
     },
     /** Beendet die laufende. `undefined`, wenn keine läuft. */

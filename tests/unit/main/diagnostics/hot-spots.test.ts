@@ -33,6 +33,16 @@ describe('Stichproben der Rechenzeit', () => {
     ])
   })
 
+  it('zählt nicht, was das Messen selbst kostet', () => {
+    const nodes = [
+      node(1, '(root)', [2]),
+      node(2, 'start', [3]),
+      node(3, 'post', [4], 'node:inspector'),
+      node(4, 'dispatch')
+    ]
+    expect(spotsIn({ nodes, startTime: 0, endTime: 0, samples: [4], timeDeltas: [1e6] })).toEqual([])
+  })
+
   it('misst am eigenen Prozess und lässt sich ohne Beginn beenden', () => {
     const sampler = v8Sampler()
     expect(sampler.stop()).toEqual([])

@@ -133,6 +133,24 @@ it('`fresh` liest am Gemerkten vorbei, und danach gilt das Neue', async () => {
   expect(await remembered.summaryOf(ids[0]!)).toMatchObject({ lastMessage: 'Neu' })
 })
 
+/** Ändert oder entfernt einen Verlauf und nennt die Meldung dazu. */
+function changeAtRandom(files: ReturnType<typeof world>['files'], pick: (below: number) => number, step: number) {
+  const id = ids[pick(ids.length)]!
+  const other = ids[pick(ids.length)]!
+  if (files.has(id) && pick(6) === 0) {
+    files.delete(id)
+    return { kind: 'removed', sessionId: id } as const
+  }
+  files.set(id, {
+    at: step,
+    subagents: pick(3),
+    lastMessage: `Schritt ${step}`,
+    ...(pick(4) === 0 && other < id && { clearedFrom: other }),
+    ...(pick(4) === 0 && other > id && { continuedIn: other })
+  })
+  return { kind: 'metadata', sessionId: id } as const
+}
+
 it.each([1, 2, 3, 4])(
   'ergibt nach zufälligen Änderungen dieselbe Liste wie ganz neu gelesen (Lauf %i)',
   async (run) => {
@@ -140,20 +158,7 @@ it.each([1, 2, 3, 4])(
     const pick = numbers(run)
     const remembered = rememberTranscripts(index)
     for (let step = 0; step < 150; step++) {
-      const id = ids[pick(ids.length)]!
-      const before = files.get(id)
-      const other = ids[pick(ids.length)]!
-      const kind = before && pick(6) === 0 ? 'removed' : 'metadata'
-      if (kind === 'removed') files.delete(id)
-      else
-        files.set(id, {
-          at: step,
-          subagents: pick(3),
-          lastMessage: `Schritt ${step}`,
-          ...(pick(4) === 0 && other < id && { clearedFrom: other }),
-          ...(pick(4) === 0 && other > id && { continuedIn: other })
-        })
-      remembered.forget({ kind, sessionId: id })
+      remembered.forget(changeAtRandom(files, pick, step))
       // Nicht nach jeder Änderung liest jemand.
       if (pick(3)) expect(await listOf(remembered)).toEqual(await listOf(index))
     }
