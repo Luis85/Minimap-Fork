@@ -1,0 +1,130 @@
+import { isDeepStrictEqual } from 'node:util'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, dirname } from 'node:path'
+import { createHash } from 'node:crypto'
+import * as v from 'valibot'
+import { it, expect, vi } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { inboxJournal } from '@src/main/adapters/app-data/inbox-journal'
+import { APP_FILES as F, type AppFile } from '@src/main/ports/app-data'
+import { listRecentItems, rememberRecentItem } from '@src/main/environment/recent-items'
+import { listRecentEnvironments } from '@src/main/environment/recent-environments'
+import { writeMarkdownDraft, readMarkdownDraft } from '@src/main/explorer/markdown-drafts'
+import * as history from '@src/main/explorer/markdown-history'
+import { createProviderPreferences } from '@src/main/providers/preferences'
+import { createWorktreeMemory } from '@src/main/git/worktree-memory'
+import { createSetupApprovals } from '@src/main/git/setup-approval'
+import { automationStore } from '@src/main/sessions/automation-store'
+import { createAutomaticSessionsStore } from '@src/main/sessions/automatic-sessions'
+import { windowStateOf } from '@src/main/windows/window-state-store'
+import { environmentPolicy } from '@src/shared/sessions/provider-policy'
+import { createStartedFromStore, pairsFrom } from '@src/main/sessions/started-from'
+import { rememberChoices, rememberedChoices } from '@src/main/sessions/new-session-choices'
+import { entry as nativeEntry, nativeStore, saveNative } from '@src/main/sessions/native-store'
+import { createLayoutStore } from '@src/main/windows/layout-store'
+import { createWorkspaceLibrary } from '@src/main/windows/workspace-library'
+import { saveWorkflowConfig, workflowConfig, workflowDefaults } from '@src/main/workflow/config-store'
+import { createHandoffJournal } from '@src/main/studio/handoff-journal'
+import { createStudioAssignments } from '@src/main/studio/assignments'
+import { createAutopilotStore } from '@src/main/autopilot/autopilot-store'
+import { createRunsStore } from '@src/main/autopilot/runs-store'
+import { createWorkflowRuns } from '@src/main/workflows'
+import { createActivations } from '@src/main/workflows/triggers/storage'
+import { createLedger } from '@src/main/workflows/policy/ledger'
+import { loadDeliveryJournal } from '@src/main/agent-inbox/delivery-journal'
+import { readInboxMemory } from '@src/main/agent-inbox/notices'
+import { readInboxDeferrals } from '@src/main/agent-inbox/deferrals'
+import { chatDraftSchema } from '@src/shared/agent-inbox/chat-writes'
+import { globalTemplate } from '@src/shared/agent-inbox/exchange'
+import { roleBaseline } from '@src/shared/agent-inbox/role-review'
+import { agentProfileSchema } from '@src/shared/agent-inbox/model'
+import { accessGrantSchema } from '@src/shared/agent-inbox/access'
+import { initialMemory } from '@src/shared/agent-inbox/view-memory'
+import { targets } from '@src/shared/provider-settings'
+import { readSettings } from '@src/shared/settings'
+import { readStoredBrowserTabs } from '@src/shared/browser'
+import { absolutePath } from '@src/shared/brands'
+import { A as a, B as b, save, plain } from '../../../platzhalter'
+
+const A = absolutePath(a), B = absolutePath(b)
+const T = Date.UTC(2026, 11, 10, 9)
+const FERN = Date.UTC(2099, 0, 1)
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+const sha = (t: string) => createHash('sha256').update(t).digest('hex')
+const ok = <X,>(x: X): X => { if (x && typeof x === 'object' && 'reason' in x) throw new Error(JSON.stringify(x)); return x }
+
+
+const LIMITS = { enabled: true, days: 90, perFile: 20, bytes: 1e8 }
+it.each(['beta-9', 'benutzt', 'main-90a4'])('Beta 9 liest %s', async (name) => {
+  vi.useFakeTimers({ toFake: ['Date'], now: T })
+  const dir = mkdtempSync(join(tmpdir(), 'rueck-')); cpSync(process.env['Z'] + '/' + name, dir, { recursive: true })
+  const file = (...n: string[]) => absolutePath(join(dir, ...n)); const data = createAppData((n) => file(n)); const log = { error: (e: string) => console.log('LOG', e), info: vi.fn() } as never
+  const prefs = createProviderPreferences(data, () => targets.background, () => Object.values(targets)); const lib = createWorkspaceLibrary(data, log)
+  const st = createStudioAssignments(data), ho = createHandoffJournal(data), auto = createAutopilotStore(data, log, 'posix' as never), runs = createRunsStore(data, log, 'posix' as never)
+  const versions = history.createMarkdownHistory(data, () => LIMITS), approvals = createSetupApprovals(data, log, 'posix' as never)
+  const versionsRead = (r: typeof A) => ok(versions.run(r, { action: 'list', path: 'Notizen/Übersicht.md' } as never)) as { entries: unknown[] }
+  // Was Beta 9 selbst daraus liest, in der Form der Umzugsprobe.
+  const entriesOf = (f: AppFile) => (data.read(f) as Record<string, unknown>) ?? {}
+  const per = (read: (root: typeof A) => unknown) => Object.fromEntries([['A', A], ['B', B]].flatMap(([n, r]) => { const x = read(r as typeof A); return x == null ? [] : [[n, x]] }))
+  const tuples = (f: AppFile) => Object.keys(entriesOf(f)).map((k) => JSON.parse(k) as [typeof A, string])
+  const label = (r: string, n: string) => (r === A ? 'A ' : 'B ') + n
+  const by = <X,>(rows: X[], key: (x: X) => string) => Object.fromEntries(rows.map((x) => [key(x), x]))
+  const boxes = Object.keys(entriesOf(F.inboxBackground))
+  const each = (read: (b: string) => unknown) => Object.fromEntries(boxes.map((x) => [x, read(x)]))
+  const journals: Record<string, unknown> = {}
+  for (const [n, r] of [['A', A], ['B', B]] as const) { const j = await loadDeliveryJournal(inboxJournal(file), r); if ('reason' in j) throw new Error('journal')
+    journals[n] = { rows: [...j.deliveries.values()].map((d) => [d.id, d.status]), seeds: [...j.seeds.keys()], settings: j.settings, paused: [j.pausedAgents, j.pausedThreads] }; await j.close() }
+  const nr = nativeStore(data) as any; console.log(name, 'native-sessions:', nr.reason ?? 'lesbar ' + nr.value.length); const nativ = nr.value ?? []
+  const old = JSON.parse(readFileSync(process.env['ALT'] + '/gelesen.json', 'utf8').replaceAll(/\{\{(?:ordner|schluessel):([^}]*)\}\}/g, '/heim/$1')) as Record<string, any>
+  const settings = old['einstellungen']
+  const read: Record<string, () => unknown> = {}
+  read['herkunft'] = () => (pairsFrom(data.read(F.startedFrom)))
+  read['automatisch'] = () => (Object.fromEntries([...createAutomaticSessionsStore(data).ids()].map((x) => [x, true])))
+  read['codexGespraeche'] = () => (entriesOf(F.directAliases))
+  read['kontoJeSession'] = () => ({})
+  read['neueSession'] = () => (per((r) => rememberedChoices(data, r)))
+  read['chats'] = () => (Object.fromEntries(nativ.map((e) => { const s = e.conversation.snapshot; return [s.sessionId, { title: e.title, cwd: e.cwd, phase: s.phase, sequence: s.sequence, provider: [s.providerId, s.accountId, s.threadId], profile: s.lastRun?.config.profile, draft: e.draft?.text, queue: e.draft?.items.map((i: any) => i.text), parent: e.parentLink?.sessionId, refusals: e.refusals?.length,
+      turns: e.conversation.history.map((t: any) => ({ prompt: t.prompt, references: t.references?.length, text: t.events.map((x: any) => x.kind === 'text-delta' ? x.text : '').join(''), tools: t.events.flatMap((x: any) => x.kind === 'tool' ? [x.tool.target] : []) })) }] })))
+  read['chatAuftraege'] = () => (by((ok(automationStore(data).read()) as { value: any[] }).value, (r) => r.job.id))
+  read['umgebungen'] = () => (Object.fromEntries(listRecentEnvironments(data).map((e) => [e.path, e.openedAt])))
+  read['zuletzt'] = () => (per((r) => listRecentItems(data, r)))
+  read['dateiEntwuerfe'] = () => (Object.fromEntries(tuples(F.markdownDrafts).map(([r, p]) => [label(r, p), ok(readMarkdownDraft(data, r, p))])))
+  read['dateiVersionen'] = () => (per((r) => (versionsRead(r).entries as any[]).map((e) => ({ ...e, text: (ok(versions.run(r, { action: 'open', path: e.path, id: e.id } as never)) as { text: string }).text }))))
+  read['pruefAbschluesse'] = () => (Object.fromEntries(tuples(F.reviewCompletions).map(([r, n]) => [label(r, n), true])))
+  read['fenster'] = () => (per((r) => windowStateOf(data, r, [{ x: 0, y: 0, width: 1920, height: 1040 }], log)))
+  read['anordnungen'] = () => (per((r) => createLayoutStore(data, log).remembered(r)))
+  read['arbeitsstaende'] = () => (per((r) => lib.read(r)))
+  read['browserTabs'] = () => (per((r) => readStoredBrowserTabs(entriesOf(F.browserTabs)[r])))
+  read['ordnerregeln'] = () => (Object.fromEntries(Object.entries(entriesOf(F.providerPolicy)).map(([k, x]) => [k, v.parse(environmentPolicy, x)])))
+  read['anbieter'] = () => (per((r) => (ok(prefs.get(r)) as { value: unknown }).value))
+  read['board'] = () => (per((r) => workflowConfig(data, r, 'de').columns))
+  read['worktrees'] = () => (entriesOf(F.worktrees))
+  read['vorbereitung'] = () => (per((r) => approvals.commandsOf(r)))
+  read['autopilot'] = () => (per((r) => ({ config: auto.config(r), memory: auto.memory(r) })))
+  read['autopilotLaeufe'] = () => (per((r) => runs.runs(r)))
+  read['workflowLaeufe'] = () => (Object.fromEntries([A, B].flatMap((r) => (ok(createWorkflowRuns(data, r).list()) as { runs: any[] }).runs.map((x) => [label(r, x.runId), { definition: x.definition.name, points: x.checkpoints.map((c: any) => [c.kind, c.state.status]) }]))))
+  read['workflowFreigaben'] = () => (Object.fromEntries([A, B].map((r) => [r, createLedger(data, r).read()])))
+  read['workflowAusloeser'] = () => (by([A, B].flatMap((r) => createActivations(data, r).read()!.entries), (x) => x.id))
+  read['workflowOrdner'] = () => ((entriesOf(F.workflowWorkspaces) as { slots: object }).slots)
+  read['prototypen'] = () => (per((r) => st.of(r)))
+  read['studioAuftraege'] = () => (per((r) => ho.of(r)))
+  read['studioWerkzeug'] = () => (entriesOf(F.studioTool))
+  read['inboxAnsicht'] = () => (per((r) => readInboxMemory(data, r)))
+  read['inboxZurueckgestellt'] = () => (per((r) => readInboxDeferrals(data, r, T)))
+  read['inboxEntwuerfe'] = () => (Object.fromEntries(tuples(F.inboxDrafts).map(([r, n]) => [label(r, n), v.parse(chatDraftSchema, entriesOf(F.inboxDrafts)[JSON.stringify([r, n])])])))
+  read['inboxVorlagen'] = () => (by(entriesOf(F.inboxTemplates)['items'] as { id: string }[], (x) => x.id))
+  read['inboxHintergrund'] = () => (entriesOf(F.inboxBackground))
+  read['inboxZugang'] = () => (each((x) => entriesOf(`inbox-access-${x}.json`)[x]))
+  read['inboxRollen'] = () => (each((x) => ['pruefer', 'schreiber'].map((n) => entriesOf(`inbox-roles-${x}.json`)['agent:' + n])))
+  read['inboxEinrichtung'] = () => (each((x) => entriesOf(`inbox-setup-${x}.json`)[x]))
+  read['inboxZustellungen'] = () => (journals)
+  read['einstellungen'] = () => (Object.fromEntries(Object.keys(settings).map((k) => [k, readSettings(entriesOf(F.settings)).values[k as 'autoSave']])))
+  for (const [k, f] of Object.entries(read)) {
+    let now: any; try { now = JSON.parse(JSON.stringify(f())) } catch (e) { console.log('##', name, k, 'WIRFT', String(e).slice(0, 120)); continue }
+    if (name === 'main-90a4') { console.log('--', k, JSON.stringify(now)?.length, 'Einträge', Object.keys(now ?? {}).length, 'alt', Object.keys(old[k] ?? {}).length); }
+    for (const n of new Set([...Object.keys(old[k] ?? {}), ...Object.keys(now ?? {})])) if (!isDeepStrictEqual(old[k]?.[n], now?.[n])) console.log('##', name, k, n, '\n   ALT', JSON.stringify(old[k]?.[n])?.slice(0, 260), '\n   NEU', JSON.stringify(now?.[n])?.slice(0, 260))
+  }
+  // Was ein Schreiben der Beta 9 mit der Chat-Datei macht
+  const before = readFileSync(file('native-sessions.json'), 'utf8'); const r = saveNative(data, []); console.log(name, 'saveNative([])', JSON.stringify(r), 'Datei', before === readFileSync(file('native-sessions.json'), 'utf8') ? 'unverändert' : 'ERSETZT')
+})

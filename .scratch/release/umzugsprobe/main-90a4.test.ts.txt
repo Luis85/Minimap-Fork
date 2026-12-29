@@ -1,0 +1,172 @@
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { dirname, join } from 'node:path'
+import * as v from 'valibot'
+import { expect, it, vi } from 'vitest'
+import { compose } from '@src/main/app/compose'
+import { createAppData } from '@src/main/adapters/app-data'
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
+import { jsonWhiteboards } from '@src/main/adapters/app-data/whiteboard-profile'
+import { nodeClientTokenFile } from '@src/main/adapters/app-data/client-token-file'
+import { nodeDeviceFile } from '@src/main/adapters/app-data/device-file'
+import { fileGrantJournal } from '@src/main/adapters/grant-journal'
+import { createSessionRegister } from '@src/main/sessions'
+import { openSettings } from '@src/main/settings'
+import { APP_FILES as F } from '@src/main/ports/app-data'
+import { noSettingsEvents } from '@src/main/app/settings-events'
+import { activations, journal as runJournal } from '@src/main/ports/workflow-profile'
+import { nativeHistoryEntry } from '@src/main/ports/native-history'
+import { EMPTY_VIEW } from '@src/shared/interactions/checkpoint'
+import { openInteraction, readCreateRequest } from '@src/shared/interactions/interaction'
+import { interactionIdSchema } from '@src/shared/interactions/ids'
+import { submitResponse } from '@src/shared/interactions/responses'
+import { fakeShell, parts, run, settle, useComposeFolder } from './compose-fakes'
+import { A, B, layOut, filesIn } from './profile-migration.testutil'
+import { DatabaseSync } from 'node:sqlite'
+import { checkoutFacts, settingsLayer, workContextsAt } from './profile-inventory-later.testutil'
+import { inventoryOf } from './profile-inventory.testutil'
+import { plain, save } from '../../../../../platzhalter'
+useComposeFolder()
+const T = Date.UTC(2026, 11, 20, 9), FERN = Date.UTC(2099, 0, 1)
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}` as never
+const sha = (t: string) => createHash('sha256').update(t).digest('hex')
+const ok = <X,>(x: X): X => { if (x === false || (x && typeof x === 'object' && 'reason' in x)) throw new Error(JSON.stringify(x)); return x }
+
+it('erzeugt main-90a4', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: T })
+  layOut('beta-9', run.folder)
+  // Wie beim Nutzer: erst der Umzug von Beta 9 durch den damaligen Stand.
+  const app = compose(parts(), fakeShell().shell); for (let i = 0; i < 20; i++) await settle(); app.dispose(); await settle()
+  const file = (...n: string[]) => join(run.folder, ...n) as never as typeof A
+  const data = createAppData((n) => file(n))
+  const log = { error: (e: string, x?: unknown) => { throw new Error(e + JSON.stringify(x)) }, info: vi.fn(), warn: vi.fn() } as never
+  const profile = jsonProfile(data, log, 'posix' as never)
+  const kontoB = 'claude:' + id(1001) as never
+
+  // Konten
+  ok(profile.accounts.update(() => ({ accounts: [{ id: 'claude', provider: 'claude', name: 'Claude', folder: '/heim/.claude', accountId: sha('erstes') }, { id: kontoB, provider: 'claude', name: 'Arbeit äöü', folder: '/heim/.claude arbeit', accountId: sha('zweites') }], removed: [{ id: 'claude:' + id(1002), provider: 'claude', folder: '/heim/.claude alt' }] })))
+  profile.bindings.accounts.insert(id(21), kontoB); profile.bindings.accounts.insert(id(12), 'claude')
+  data.setKey(F.providerSettings, 'account', kontoB); data.setKey(F.providerSettings, 'account:' + A, 'claude'); data.setKey(F.providerSettings, 'accounts:' + B, [kontoB]); data.setKey(F.providerSettings, 'accounts:' + A, ['claude', kontoB])
+  for (const [r, e, n] of [[A, 'epic-1', 11], [A, 'epic-1', 21], [B, 'epic-2', 12]] as const) expect(profile.costs.epics.link(r, e, id(n))).toEqual({ kind: 'saved' })
+  profile.origins.agents.add(id(31)); profile.origins.agents.add(id(32)); profile.origins.automatic.add(id(22)); profile.origins.startedFrom.add({ [id(22)]: id(21) } as never)
+
+  // Chats dieses Stands
+  const chats = (ok(profile.history.load()) as { value: any[] }).value
+  const opts = { model: 'opus', effort: 'high', profile: 'full' as const }; const s14 = id(15); const config = { ...opts, cwd: A }
+  chats.push(v.parse(nativeHistoryEntry, { kind: 'native', environment: A, cwd: A, title: 'Alles erlaubt', archived: true, ownerOptions: { ...opts, profile: 'approval' }, lastActivity: T, omittedDiffs: [3], retainedThrough: 1,
+    conversation: { snapshot: { sessionId: s14, providerId: kontoB, accountId: 'arbeit', threadId: 'faden-15', sequence: 5, phase: 'free', lastRun: { runId: 'lauf-15', config, result: { kind: 'failed', reason: 'rate-limited', until: FERN } } },
+      history: [{ commandId: 'auftrag-15', prompt: 'Baue es', events: [{ sessionId: s14, runId: 'lauf-15', sequence: 2, kind: 'started', config }, { sessionId: s14, runId: 'lauf-15', sequence: 4, kind: 'text-delta', text: 'Angefangen' }, { sessionId: s14, runId: 'lauf-15', sequence: 5, kind: 'failed', reason: 'rate-limited', until: FERN, reusable: true }] }] } }))
+  const s16 = id(16)
+  chats.push(v.parse(nativeHistoryEntry, { kind: 'native', environment: B, cwd: B, title: 'Lief beim Beenden', ownerOptions: { ...opts, profile: 'workspace' }, lastActivity: T,
+    conversation: { snapshot: { sessionId: s16, providerId: 'codex', accountId: 'konto-codex', threadId: 'faden-16', sequence: 3, phase: 'active', lastRun: null, runId: 'lauf-16', config: { ...opts, cwd: B }, pending: [{ requestId: 'anfrage-1', actionId: 'aktion-1', kind: 'command', subject: 'npm test' }] },
+      history: [{ commandId: 'auftrag-16', prompt: 'Prüfe', events: [{ sessionId: s16, runId: 'lauf-16', sequence: 1, kind: 'started', config: { ...opts, cwd: B } }, { sessionId: s16, runId: 'lauf-16', sequence: 2, kind: 'text-delta', text: 'Ich prüfe' }, { sessionId: s16, runId: 'lauf-16', sequence: 3, kind: 'requested', request: { requestId: 'anfrage-1', actionId: 'aktion-1', kind: 'command', subject: 'npm test' } }] }] } }))
+  ok(profile.history.replace(chats))
+
+  // Register
+  const register = createSessionRegister(profile.sessionRegister, log)
+  const start = (n: number, kind: string, root: string, more: object = {}) => register.start({ handle: id(n), kind, provider: 'claude', place: { environment: root, cwd: root }, holder: kind === 'native' ? 'core' : 'external', title: 'Session ' + n, createdAt: T, ...more } as never)
+  for (const [n, r] of [[11, A], [12, B], [14, A], [15, A], [16, B]] as const) { start(n, 'native', r, { provider: n === 12 || n === 15 ? 'claude' : 'codex' }); register.change(id(n), { lifecycle: 'live', activity: 'free' } as never) }
+  start(13, 'native', A, { provider: 'codex', place: { environment: A, cwd: '/heim/Projekt Übersicht.worktrees/entwurf', worktree: '/heim/Projekt Übersicht.worktrees/entwurf' } })
+  start(21, 'terminal', A, { account: kontoB, origin: { source: 'app' } }); register.change(id(21), { lifecycle: 'live', activity: 'running' } as never)
+  start(22, 'terminal', B, { terminalId: 'pty-1' }); register.finish(id(22), 'exited')
+  register.finish(id(12), 'closed')
+  await settle(); register.shutdown()
+  // Eine Zeile, wie sie eine andere Fassung schreibt: fremdes Feld in lesbarer, fremdes Wort in unlesbarer Zeile.
+  data.update(F.sessionRegister, (now: any) => { const rows = now.byEnvironment[A]; rows[0] = { ...rows[0], fremdesFeld: { ausFassung: 'unbekannt' } }; rows.push({ ...rows[1], id: id(41), backend: { ...rows[1].backend, handles: [id(41)] }, lifecycle: 'fremdes-wort' }); return now })
+
+  // Einstellungen über die Schicht
+  const geheim = id(1301), zeichen = (t: string) => [...t].reverse().join('')
+  data.update(F.settingValues, (now: any) => ({ ...now, 'core.pluginSwitches': { 'pull-requests': 'off', probe: 'on' }, 'core.mcpEndpointAutoStart': false, 'core.mcpServerInbox': false, 'core.ollamaPort': 11500, 'core.ollamaModel': 'qwen3:8b', 'core.ollamaContexts': { 'qwen3:8b': 8192 },
+    'core.mcpEndpointPort': 45111, 'core.closeButton': 'tray', 'core.fremd': 'unbekannt', 'core.ollamaMcpServers': [{ name: 'suche', transport: { type: 'stdio', command: 'node', args: ['ä.js'], env: { SCHLUESSEL: { secret: geheim } } } }] }))
+  data.update(F.secrets, () => ({ [geheim as string]: zeichen('erfunden-geheim'), [id(1302) as string]: zeichen('zweites') }))
+  data.update(F.folderSettings, (now: any) => ({ ...now, [A]: { ...now[A], 'core.agentApiAccess': { 'client:x1': 'see', 'client:x2': 'control' } }, [B]: { ...now[B], 'core.agentApiAccess': { 'client:x1': 'off' } } }))
+  const base = settingsLayer(file, log, 'posix' as never, noSettingsEvents)
+  const settings = openSettings({ store: profile.settings, base, broadcast: () => {}, log })
+  const set = (key: string, value: unknown) => { settings.set(key as never, value as never); expect(settings.get(key as never), key).toEqual(value) }
+  for (const [k, x] of Object.entries({ pluginSwitches: { 'pull-requests': 'off', probe: 'on' }, mcpServerInbox: false, ollamaPort: 11500, closeButton: 'tray', agentApiAccess: { [A]: { 'client:x1': 'see', 'client:x2': 'control' }, [B]: { 'client:x1': 'off' } } })) expect(settings.get(k as never), k).toEqual(x)
+  set('gitBar', { [A]: { open: true, width: 340, firstParent: false, collapsed: [] } })
+  // Whiteboards
+  const wb = jsonWhiteboards(data)
+  ok(wb.index.change(() => ({ boards: { b1: { path: 'whiteboards/skizze.canvas', group: 'g1' }, b2: { path: 'whiteboards/alt.canvas', archived: true, fremdesFeld: 1 } }, groups: { g1: { name: 'Produkt ä' }, g2: { name: 'Teil', parent: 'g1' } }, templates: { t1: { name: 'Retro', path: 'whiteboards/templates/retro.canvas' } } })))
+  ok(wb.views.change(() => ({ project: { [A]: { all: { pinned: ['x'], order: ['y', 'x'] } }, [B]: { ungrouped: { pinned: [], order: ['z'] } } }, personal: { all: { pinned: ['b1'], order: ['b2', 'b1'] } } })))
+  const files: [string, string][] = [['whiteboards/skizze.canvas', '{"nodes":[{"id":"n1","type":"text","text":"Idee ä","x":0,"y":0,"width":100,"height":50}],"edges":[]}'], ['whiteboards/alt.canvas', '{"nodes":[],"edges":[]}'], ['mcp-endpoint/token', 'f'.repeat(64)], ['minimap-agents/journal-key', 'a'.repeat(64)]]
+  for (const [n, t] of files) { mkdirSync(dirname(file(n)), { recursive: true }); writeFileSync(file(n), t + '\n') }
+
+  // CLI-Aufrufe und Prompttexte
+  data.update(F.cliCalls, (now: any) => ({ ...now, programs: { ...now.programs, claude: '/heim/Programme/claude neu/claude' }, paths: { 'claude.chat': { entries: { 'safe-mode': 'present' } }, 'claude.probe': { entries: { 'safe-mode': 'present' } } } }))
+  data.update(F.prompts, () => ({ texts: { 'commit.suggest': { de: { text: 'Fasse knapp zusammen, ä.', base: 'frühere Vorgabe' }, en: { text: 'Be brief.', base: 'former' } } } }))
+
+  // Workflows
+  data.update(F.workflowRuns, (now: any) => { const runs = now.runs; const last = JSON.parse(JSON.stringify(runs[1]).replaceAll('lauf-offen', 'lauf-konto')); last.run.checkpoints[0].blockedBy = 'account-off'; last.run.unattended = true; const next = { runs: [...runs, last] }; v.parse(runJournal, next); return next })
+  data.update(F.workflowPolicy, (now: any) => { now.projects[0].grants.push({ file: '.minimap/workflows/befristet.bpmn', keys: ['command:job'], expiresAt: FERN }); return now })
+  data.update(F.workflowTriggers, (now: any) => { const [a] = now.entries; const next = { ...now, entries: [...now.entries, { ...a, id: 'ablauf-4', trigger: { kind: 'event', event: 'files.changed' }, cursor: 'kern1:3', parallel: 2, unattended: true, since: T, status: 'paused', reason: 'rights', deferred: [{ key: 'k1', lineage: ['l'], at: T, values: { zweig: 'ä' } }] }] }; v.parse(activations, next); return next })
+  profile.workflows.workspaces.change((now: any) => ({ slots: { ...now.slots, 'lauf-konto:job': { path: '/heim/Projekt Übersicht.worktrees/lauf', branch: 'lauf', made: true } } }) as never)
+  profile.workflows.proposals.change(() => ({ entries: [{ id: 'vorschlag-1', environment: A, file: '.minimap/workflows/Prüfung.bpmn' }, { id: 'vorschlag-2', environment: B }] }))
+
+  // Autopilot
+  const { store, runs: autoRuns, decisions, questions } = profile.autopilot
+  ok(store.saveMemory(B, { streak: 0, failures: [], limit: { instance: kontoB, at: T, until: FERN }, continuedAt: T } as never)); ok(store.saveConfig(B, { ...store.config(B), profile: 'approval' } as never))
+  ok(autoRuns.update(A, (now) => [...now, { ticket: '.scratch/übersicht/issues/03.md', sessionId: id(22), start: T, end: T + 9, result: 'in-review' }] as never))
+  const waiting = { ticket: '.scratch/übersicht/issues/04.md', startedAt: T, checkout: 'main', cwd: A, sessionId: id(22), actor: 'agent:autopilot' }
+  for (const [root, n] of [[A, 'seite-1'], [B, 'seite-2']] as const) { expect(await decisions.register(root, { ...waiting, cwd: root, interactionId: n, release: { field: 'optionId', values: ['ja'] } } as never)).toBe('registered'); expect(await questions.register(root, { ...waiting, cwd: root, threadId: id(601), questionId: id(602), line: 3 } as never)).toBe('registered') }
+
+  // Interaktionsseiten
+  const pages = profile.interactions.questions((a, b) => a === b)
+  for (const [root, n, answer] of [[A, 'seite-1', true], [A, 'seite-3', false], [B, 'seite-2', false]] as const) {
+    const request = readCreateRequest({ requestKey: 'anlage-' + n, content: { type: 'choice', question: 'Übernehmen?', options: [{ id: 'ja', label: 'Ja' }, { id: 'nein', label: 'Nein' }] }, schema: { type: 'object', properties: { optionId: { enum: ['ja', 'nein'] } }, required: ['optionId'] } }); if ('reason' in request) throw new Error(request.reason)
+    const page = openInteraction(v.parse(interactionIdSchema, n), { environmentId: root, principal: 'claude:1', sessionId: id(11) }, request); ok(pages.save(root, { interaction: page, view: EMPTY_VIEW, base: 0 }))
+    if (answer) { const s = submitResponse(page, { eventId: 'antwort-1', version: page.version, kind: 'answer', payload: { optionId: 'ja' } }, T); if ('reason' in s) throw new Error(s.reason); ok(pages.commit(root, { interaction: s.interaction, event: s.event, view: EMPTY_VIEW, base: page.revision, recipient: 'claude:1' })) }
+  }
+  profile.interactions.settings.update(A, () => ({ enabled: true })); profile.interactions.settings.update(B, () => ({ enabled: false }))
+
+  // Prüfdaten
+  const TICKET = '.scratch/übersicht/issues/01.md', { reviews } = profile
+  for (const root of [A, B]) {
+    ok(reviews.capture(root, { format: 1, startedAt: T, path: TICKET, hash: sha('t'), commit: null, title: 'Erstes', description: 'ä', criteria: ['Geht'], sections: [], sources: [] } as never))
+    const note = (n: number) => ({ id: id(n), version: 1, kind: 'note', revision: 'r1', anchor: { kind: 'ticket' }, text: 'Notiz ä ' + n, status: 'open' }); ok(reviews.documents.notes(root, TICKET, () => ({ notes: [note(1101), note(1102)], journal: [] }) as never))
+    ok(reviews.saveTimes(root, '.scratch', { [TICKET]: T, 'zweites.md': null })); ok(reviews.history.set(root, true))
+    ok(reviews.evidence(root, TICKET, () => ({ entries: [{ pointId: 'p1', revision: 'r1', anchorKey: 'k', target: 'point', text: 'Beleg', files: [] }] }) as never))
+    const ind = reviews.independent(() => T); ok(ind.setEnabled(root, true)); ok(ind.write(root, TICKET, { head: 'abc', revision: 'r1', report: { sessionId: id(12), revision: 'r1', verdict: { date: '2026-12-20', verdict: 'accept', reason: 'gut' }, observations: ['geht'], unchecked: [] } } as never))
+    data.setKey(F.reviewChatLinks, JSON.stringify([root, TICKET]), { threadId: id(601), last: id(602) })
+  }
+
+  // Kosten, Erweiterungen, Seitenleiste, Dateien der Sessions
+  const count = { size: 10, offset: 10, headBytes: 5 }; void count
+  ok(profile.costs.saveBook(A, { sessions: {}, links: { [id(11)]: { tickets: [TICKET], features: ['übersicht'], epics: ['epic-1'] }, [id(21)]: { tickets: [], features: [], epics: ['epic-1'] } } } as never)); ok(profile.costs.saveBook(B, { sessions: {}, links: { [id(12)]: { tickets: [], features: [], epics: ['epic-2'] } } } as never))
+  data.update(F.prices, () => ({ models: { 'eigenes-modell': { input: 1, output: 2, cacheWrite5m: 1, cacheWrite1h: 2, cacheRead: 0.1, asOf: '2026-12-01' }, 'zweites-modell': { input: 3, output: 4, cacheWrite5m: 1, cacheWrite1h: 2, cacheRead: 0.1 } } })); ok(profile.costs.saveMachine({ label: 'Testrechner', machineId: 'rechner-1' } as never))
+  ok(profile.extensions.saveTrust(A as never, { probe: 'a'.repeat(64), zweite: 'b'.repeat(64) })); ok(profile.extensions.saveDevelopment({ folder: B })); ok(profile.extensions.saveData('probe', { [A]: { notiz: 'ä' }, zaehler: 3 }))
+  for (const [k, root] of [['s1', A], ['s2', B]] as const) ok(profile.extensions.grant(k, { environment: root, target: { id: 'probe', place: 'folder' } } as never))
+  profile.windows.sidebar.remember(A, { kind: 'session', id: id(11), reading: false } as never); profile.windows.sidebar.remember(B, { kind: 'shell', shell: 'test' })
+  ok(profile.windows.layouts.save(A, { version: 2, front: 1, workspace: 2, tabs: [{ kind: 'loose', view: { kind: 'page', page: { kind: 'grid' } } }, { kind: 'kept', view: { kind: 'layout', layout: { root: { kind: 'pane', content: { kind: 'file', path: 'Notizen/Übersicht.md' } }, active: 0 } } }, { kind: 'workspace', number: 2, layout: { root: { kind: 'pane' }, active: 0 } }, { kind: 'saved', workspace: id(303) }] } as never))
+  data.setKey(F.interactionSessions, id(21), { key: 'session-alt', cwd: A }); data.setKey(F.sessionServerFiles, id(22), { key: 'session-neu', cwd: B })
+  ok(profile.inbox.setStopped(B, true))
+
+  // Zugänge
+  mkdirSync(file('agent-api'), { recursive: true, mode: 0o700 })
+  const device = (n: number) => ({ id: id(1200 + n), name: 'Handy ' + n, hash: sha('g' + n), pairedAt: T, until: T + 90 * 86_400_000, control: n === 1, start: false })
+  ok(await nodeDeviceFile(file('agent-api', 'devices.json'), file('gibt-es-nicht')).write([device(1), device(2)]))
+  const token = (n: number, root: string) => ({ clientId: 'c' + n, name: 'Client ' + n, environment: root, hash: sha('c' + n), hint: 'mm_…' + n, createdAt: T })
+  ok(await nodeClientTokenFile(file('agent-api', 'clients.json')).write([token(1, A), token(2, B)] as never))
+  ok(fileGrantJournal(file('agent-api')).append([{ kind: 'began', at: T }, { kind: 'granted', at: T, holder: 'client:x1', environment: A, level: 'see', term: 'stored', way: 'settings' }, { kind: 'blocked', at: T, holder: 'client:x1', environment: B, term: 'stored', way: 'settings' }, ...[1, 2].map((n) => ({ kind: 'device-paired', at: T, device: id(1200 + n), hash: sha('g' + n) })), { kind: 'device-right-granted', at: T, device: id(1201), hash: sha('g1'), right: 'control' }] as never))
+
+  // Arbeitsstände, danach als JSON statt als Datenbank
+  const contexts = workContextsAt(file('work-contexts.sqlite')); let eintrag = 1400
+  for (const [n, root, count] of [['A', A, 2], ['B', B, 1]] as const) {
+    const bound = (ok(await contexts.bind(checkoutFacts(n, root))) as any).value
+    for (let i = 0; i < count; i++) {
+      const entry = { id: id(++eintrag) as string, section: 'notes', text: '# Ziel ä ' + n + i + '\n' }
+      const made = (ok(await contexts.create(bound.projectId, { operationId: id(++eintrag), title: 'Release ' + n + i, entries: [entry], provenance: { origin: 'user' }, ...(i && { purpose: 'package' as const }) })) as any).value
+      ok(await contexts.update(bound.projectId, made.id, { operationId: id(++eintrag), base: made.revision, title: 'Umbenannt ' + n + i, changes: [{ kind: 'edit', id: entry.id, text: '# Ziel, zweite Fassung\n' }], provenance: { origin: 'user' } }))
+      for (const d of [1, 2]) ok(await contexts.saveDraft(bound.projectId, made.id, { id: id(++eintrag), operationId: id(++eintrag), base: 2, title: 'Entwurf ä ' + d, changes: [{ kind: 'edit', id: entry.id, text: 'noch offen ' + d }] } as never))
+    }
+  }
+  ok(await contexts.close())
+  const db = new DatabaseSync(file('work-contexts.sqlite')); const tables = db.prepare("SELECT name,sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY rowid").all() as { name: string; sql: string }[]
+  const dump = { userVersion: db.prepare('PRAGMA user_version').get()!['user_version'], schema: tables.map((t) => t.sql), rows: Object.fromEntries(tables.filter((t) => /^CREATE TABLE/i.test(t.sql)).flatMap((t) => { const rows = db.prepare('SELECT * FROM ' + t.name).all(); return rows.length ? [[t.name, rows]] : [] })) }
+  db.close()
+
+  const seen = await inventoryOf(run.folder)
+  for (const end of ['', '-wal', '-shm']) rmSync(file('work-contexts.sqlite' + end), { force: true }); writeFileSync(file('work-contexts.sqlite.json'), JSON.stringify(dump))
+  save(run.folder, process.env['ZIEL'] + '/profil')
+  writeFileSync(process.env['ZIEL'] + '/gelesen.json', JSON.stringify(plain(seen), null, 2) + '\n')
+})

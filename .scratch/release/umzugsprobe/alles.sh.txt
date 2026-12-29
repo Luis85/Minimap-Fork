@@ -1,0 +1,10 @@
+cd <worktrees>/umzug; bash <ablage>/umzug-alt/erz9.sh 6; rm -rf fixtures/profile-migration/beta-9; cp -r <ablage>/umzug-alt/aus/beta-9 fixtures/profile-migration/
+bash <ablage>/umzug-alt/erz90.sh 14; rm -rf fixtures/profile-migration/main-90a4; cp -r <ablage>/umzug-alt/aus/main-90a4 fixtures/profile-migration/; rm -f fixtures/profile-migration/main-90a4/zwischen.json
+python3 - <<'P'
+import json
+p='fixtures/profile-migration/main-90a4/profil/folder-settings.json'
+d=json.load(open(p))
+for k,v in d.items():
+    if k.startswith('{{'): v['$folder']=k.replace('schluessel','ordner')
+open(p,'w').write(json.dumps(d,indent=2,ensure_ascii=False)+'\n')
+P

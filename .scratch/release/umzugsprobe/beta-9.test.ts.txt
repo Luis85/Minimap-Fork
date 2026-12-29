@@ -1,0 +1,272 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, dirname } from 'node:path'
+import { createHash } from 'node:crypto'
+import * as v from 'valibot'
+import { it, expect, vi } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { inboxJournal } from '@src/main/adapters/app-data/inbox-journal'
+import { APP_FILES as F, type AppFile } from '@src/main/ports/app-data'
+import { listRecentItems, rememberRecentItem } from '@src/main/environment/recent-items'
+import { listRecentEnvironments } from '@src/main/environment/recent-environments'
+import { writeMarkdownDraft, readMarkdownDraft } from '@src/main/explorer/markdown-drafts'
+import * as history from '@src/main/explorer/markdown-history'
+import { createProviderPreferences } from '@src/main/providers/preferences'
+import { createWorktreeMemory } from '@src/main/git/worktree-memory'
+import { createSetupApprovals } from '@src/main/git/setup-approval'
+import { automationStore } from '@src/main/sessions/automation-store'
+import { createAutomaticSessionsStore } from '@src/main/sessions/automatic-sessions'
+import { windowStateOf } from '@src/main/windows/window-state-store'
+import { environmentPolicy } from '@src/shared/sessions/provider-policy'
+import { createStartedFromStore, pairsFrom } from '@src/main/sessions/started-from'
+import { rememberChoices, rememberedChoices } from '@src/main/sessions/new-session-choices'
+import { entry as nativeEntry, nativeStore, saveNative } from '@src/main/sessions/native-store'
+import { createLayoutStore } from '@src/main/windows/layout-store'
+import { createWorkspaceLibrary } from '@src/main/windows/workspace-library'
+import { saveWorkflowConfig, workflowConfig, workflowDefaults } from '@src/main/workflow/config-store'
+import { createHandoffJournal } from '@src/main/studio/handoff-journal'
+import { createStudioAssignments } from '@src/main/studio/assignments'
+import { createAutopilotStore } from '@src/main/autopilot/autopilot-store'
+import { createRunsStore } from '@src/main/autopilot/runs-store'
+import { createWorkflowRuns } from '@src/main/workflows'
+import { createActivations } from '@src/main/workflows/triggers/storage'
+import { createLedger } from '@src/main/workflows/policy/ledger'
+import { loadDeliveryJournal } from '@src/main/agent-inbox/delivery-journal'
+import { readInboxMemory } from '@src/main/agent-inbox/notices'
+import { readInboxDeferrals } from '@src/main/agent-inbox/deferrals'
+import { chatDraftSchema } from '@src/shared/agent-inbox/chat-writes'
+import { globalTemplate } from '@src/shared/agent-inbox/exchange'
+import { roleBaseline } from '@src/shared/agent-inbox/role-review'
+import { agentProfileSchema } from '@src/shared/agent-inbox/model'
+import { accessGrantSchema } from '@src/shared/agent-inbox/access'
+import { initialMemory } from '@src/shared/agent-inbox/view-memory'
+import { targets } from '@src/shared/provider-settings'
+import { readSettings } from '@src/shared/settings'
+import { readStoredBrowserTabs } from '@src/shared/browser'
+import { absolutePath } from '@src/shared/brands'
+import { A as a, B as b, save, plain } from '../../../platzhalter'
+
+const A = absolutePath(a), B = absolutePath(b)
+const T = Date.UTC(2026, 11, 10, 9)
+const FERN = Date.UTC(2099, 0, 1)
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+const sha = (t: string) => createHash('sha256').update(t).digest('hex')
+const ok = <X,>(x: X): X => { if (x && typeof x === 'object' && 'reason' in x) throw new Error(JSON.stringify(x)); return x }
+
+it('erzeugt Beta 9', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: T })
+  const dir = mkdtempSync(join(tmpdir(), 'beta9-'))
+  const file = (...n: string[]) => absolutePath(join(dir, ...n))
+  const data = createAppData((n) => file(n))
+  const log = { error: (e: string, x?: unknown) => { throw new Error(e + x) }, info: vi.fn() } as never
+  const fremd = (f: AppFile) => data.setKey(f, 'fremdesFeld', { ausFassung: 'unbekannt' })
+
+  // Einstellungen: je Schlüssel der Fassung ein Wert, der von der Vorgabe abweicht.
+  const settings = {
+    markdownImageAccess: { [A]: { 'bilder.example': 'allow', 'werbung.example': 'block' }, [B]: { 'bilder.example': 'block' } },
+    markdownSelection: false, markdownLinkPreview: false, markdownShortCode: false, markdownShare: 35, markdownMode: 'split',
+    markdownDoubleClick: false, markdownPositions: { [JSON.stringify([A, 'Notizen/Übersicht.md'])]: 120, [JSON.stringify([B, 'README.md'])]: 4 },
+    markdownHistory: { enabled: true, days: 90, perFile: 20, mib: 100 }, markdownFolds: { [JSON.stringify([A, 'Notizen/Übersicht.md'])]: ['kapitel-1', 'kapitel-2'] },
+    markdownReader: { font: 'serif', size: 17, width: 'narrow', leading: 'relaxed', metadata: true, theme: 'paper' },
+    autoSave: true, language: 'de', sidebarWidth: 300, rightSidebarWidth: 320, sidebarCollapsed: true, ribbonExpanded: true,
+    ribbonOrder: ['features', 'sessions'], ribbonHidden: ['inbox'], sidebarTabs: { [A]: 'features', [B]: 'sessions' },
+    gitBar: { [A]: { open: true, width: 320, firstParent: true, collapsed: ['stashes'] } }, nativeCompanions: { [A]: 'plan', [B]: 'changes' },
+    defaultProvider: 'gemini', preferredSessionKind: 'native', providerActions: { 'provider-first': targets.claudeChat, 'provider-second': 'dialog' },
+    recentSessionTemplates: ['pruefen', 'umsetzen'], sessionsLayout: 'table', backlogCollapsed: {}, sessionTreeCollapsed: { [A]: ['f:release', 't:release/01'] },
+    sessionTreeGrouping: { [A]: 'flat' }, worktreeSections: { commits: false, files: true }, workflowOpenOnly: true, workflowLibraryLayout: 'list',
+    workflowLayout: 'list', workflowTicketSession: false, workflowBugSession: true, setupHintDismissed: [A, B], setupOffered: [A], setupAutoOffer: false
+  }
+  const read = readSettings(settings)
+  expect(read.invalid).toEqual([])
+  for (const [k, value] of Object.entries(settings)) { expect(read.values[k as 'autoSave'], k).toEqual(value); data.setKey(F.settings, k, value) }
+  fremd(F.settings)
+
+  for (const [root, n] of [[A, 2], [B, 1]] as const) {
+    data.update(F.environments, (now) => ({ entries: [...((now as { entries?: unknown[] })?.entries ?? []), { path: root, openedAt: T + n }] }))
+    data.setKey(F.windowState, root, { x: 10 * n, y: 20, width: 1200, height: 800, maximized: n === 1 })
+    rememberRecentItem(data, root, { kind: 'file', id: n === 2 ? 'Notizen/Übersicht.md' : 'README.md' }, T + 1)
+    rememberRecentItem(data, root, { kind: 'session', id: id(n) }, T + 2)
+  }
+  const drafts = [[A, 'Notizen/Übersicht.md', '# Entwurf\nnoch nicht gespeichert: äöü'], [A, 'README.md', 'zweiter'], [B, 'README.md', 'dritter']] as const
+  for (const [root, path, text] of drafts) ok(writeMarkdownDraft(data, root, { path, expected: null, draft: { text, baseText: 'vorher', baseHash: sha('vorher') } }))
+  const limits = { enabled: true, days: 90, perFile: 20, bytes: 1e8 }
+
+  const all = Object.values(targets)
+  data.setKey(F.providerSettings, 'defaults', { primary: targets.chat, remember: true, direct: true, disabled: ['gemini'] })
+  data.setKey(F.providerSettings, 'folder:' + A, targets.claudeChat)
+  data.setKey(F.providerSettings, 'last:' + A, targets.chat)
+  data.setKey(F.providerSettings, 'last:' + B, targets.direct)
+  data.setKey(F.providerSettings, 'file', '/heim/Programme/codex neu/codex')
+  data.setKey(F.providerPolicy, A, { trusted: true, readOnly: true, instances: ['claude', 'codex'], kinds: ['native'], autonomous: false })
+  data.setKey(F.providerPolicy, B, { trusted: false })
+  const prefs = createProviderPreferences(data, () => targets.background, () => all)
+
+  createStartedFromStore(data).add({ [id(2)]: id(1), [id(3)]: id(1) } as never)
+  data.update(F.automaticSessions, () => ({ ids: [id(3), id(4)] }))
+  data.setKey(F.directAliases, id(5), { instanceId: 'codex', conversation: id(105) })
+  data.setKey(F.directAliases, id(6), { instanceId: 'codex', conversation: id(106) })
+  rememberChoices(data, A, { folder: 'Unterordner ä', providerId: 'claude', model: 'opus', effort: 'high', permissionMode: 'plan' } as never)
+  rememberChoices(data, B, { folder: '', providerId: 'gemini', mode: 'accept-edits' } as never)
+
+  // Chats
+  const opts = { model: 'gpt-5.5', effort: 'high', profile: 'workspace' as const }
+  const chat = (n: number, root: string, title: string, extra: object, state: object, turns: number, provider = 'codex') => {
+    const sessionId = id(n); let sequence = 0
+    const config = { ...opts, cwd: root }
+    const history = Array.from({ length: turns }, (_x, t) => {
+      const runId = `lauf-${n}-${t}`; const next = () => ({ sessionId, runId, sequence: ++sequence })
+      return { commandId: `auftrag-${n}-${t}`, prompt: `Frage ${t} zu ${title}`, references: [{ kind: 'file', entry: 'Notizen/Übersicht.md' }], events: [
+        { ...next(), kind: 'started', config }, { ...next(), kind: 'text-delta', text: 'Ant' }, { ...next(), kind: 'text-delta', text: 'wort ' }, { ...next(), kind: 'text-delta', text: 'ä' },
+        { ...next(), kind: 'tool', tool: { actionId: 'a' + t, action: 'command', target: 'npm test', status: 'completed', output: { text: 'grün', truncated: false }, exitCode: 0, provenance: 'provider' } },
+        { ...next(), kind: 'completed' } ] }
+    })
+    return { kind: 'native', environment: root, cwd: root, title, lastActivity: T + n, ...extra,
+      conversation: { snapshot: { sessionId, providerId: provider, accountId: 'konto-' + provider, threadId: 'faden-' + n, sequence, phase: 'free',
+        lastRun: turns ? { runId: `lauf-${n}-${turns - 1}`, config, result: { kind: 'completed' } } : null, contextUsage: { used: 100, limit: 1000 }, ...state }, history } }
+  }
+  const draft = { revision: 'r1', quote: '', references: [], text: 'Entwurf im Chat: übrig', options: { model: 'gpt-5.5', effort: null, profile: 'approval', shell: true },
+    items: [{ id: 'warteschlange-1', quote: 'Zitat', references: [], text: 'wartender Auftrag', options: { model: 'gpt-5.5', effort: 'low', profile: 'read-only' } }] }
+  const entries = [
+    chat(11, A, 'Übersicht planen', { draft }, {}, 2),
+    chat(12, B, 'Werkzeug prüfen', { parentLink: { sessionId: id(11), id: 'teil-1', kind: 'review' } }, { phase: 'ended' }, 1, 'claude'),
+    { ...chat(13, '/heim/Projekt Übersicht.worktrees/entwurf', 'Im Worktree', { folder: 'entwurf', refusals: [{ commandId: 'abgelehnt-1', reason: 'busy' }] }, {}, 1), environment: A },
+    chat(14, A, 'Leer', {}, {}, 0)
+  ]
+  for (const e of entries) { const r = v.safeParse(nativeEntry, e); if (!r.success) throw new Error(JSON.stringify(v.flatten(r.issues))) }
+  ok(saveNative(data, entries as never)); ok(nativeStore(data))
+  const job = (n: number, config: object) => ({ confirmed: true, root: A, cwd: A, folder: 'haupt', providerId: 'codex', accountId: 'konto-codex', job: { sessionId: id(11), id: id(200 + n), revision: 1, config, enabled: false, next: FERN } })
+  ok(automationStore(data).write(job(1, { kind: 'agent', instruction: 'Täglich prüfen', minutes: 1440, providerId: 'codex', accountId: 'konto-codex', model: 'gpt-5.5', profile: 'read-only' }) as never, 0))
+  ok(automationStore(data).write(job(2, { kind: 'tickets', instruction: 'Offene Tickets', minutes: 60 }) as never, 0))
+
+  // Fenster
+  const pane = (content?: object) => ({ kind: 'pane', ...(content && { content }) })
+  const layout = { root: { kind: 'split', direction: 'row', shares: [60, 40], children: [pane({ kind: 'file', path: 'Notizen/Übersicht.md' }), pane({ kind: 'session', id: id(11), reading: false })] }, active: 1 }
+  data.setKey(F.layouts, A, layout); data.setKey(F.layouts, B, { root: pane({ kind: 'file', path: 'README.md' }), active: 0, fixed: true })
+  const lib = createWorkspaceLibrary(data, log)
+  const empty = { root: { kind: 'split', direction: 'column', shares: [50, 50], children: [pane(), pane()] }, active: 0, durable: true }
+  for (const [n, name] of [[301, 'Zwei übereinander'], [302, 'Prüfen']] as const) ok(lib.change(A, { kind: 'create-preset', preset: { id: id(n), name, layout: empty } } as never))
+  ok(lib.change(A, { kind: 'create-view', view: { id: id(303), name: 'Meine Ansicht', layout } } as never)); ok(lib.change(B, { kind: 'create-view', view: { id: id(304), name: 'Werkzeug', layout: empty } } as never))
+  ok(lib.change(A, { kind: 'open-draft', draft: { id: id(305), name: 'Arbeitsstand', presetId: id(301), initial: empty, layout } } as never))
+  data.setKey(F.browserTabs, A, { tabs: [{ source: { kind: 'file', path: 'Entwürfe/start.html' }, viewport: { preset: 'fit' } }, { source: { kind: 'url', origin: 'http://localhost:5173', route: '/' }, viewport: { preset: 'mobile' } }], active: 1,
+    draft: { tab: { source: { kind: 'file', path: 'Entwürfe/start.html' }, viewport: { preset: 'fit' } }, text: 'Kommentar, noch offen' } })
+  data.setKey(F.browserTabs, B, { tabs: [{ source: { kind: 'file', path: 'a.html' }, viewport: { preset: 'custom', width: 800, height: 600 } }], active: 0, draft: null })
+
+  // Board, Worktrees
+  const config = workflowDefaults('de')
+  saveWorkflowConfig(data, B, config, 'de')
+  saveWorkflowConfig(data, A, { ...config, columns: config.columns.map((c, i) => (i ? c : { ...c, name: 'Eigene Spalte ä' })) }, 'de')
+  data.update(F.workflow, (now) => ({ ...(now as object), [A]: { ...(now as Record<string, object>)[A], fremdesFeld: 'bleibt' } }))
+  data.setKey(F.worktrees, A, { [a + '.worktrees/entwurf']: { owner: { kind: 'ticket', feature: 'übersicht', number: '01' }, base: 'main', commitsOn: 'ticket/01', seen: T, portBase: 41010 }, [a + '.worktrees/weg']: { owner: { kind: 'none' }, removed: true, prepared: false } })
+  data.setKey(F.worktrees, B, { [b + '.worktrees/x']: { owner: { kind: 'feature', feature: 'werk' }, seen: T } })
+  data.setKey(F.worktreeSetup, A, { commands: ['npm install', 'npm run build'] }); data.setKey(F.worktreeSetup, B, { commands: ['make'] })
+  data.setKey(F.reviewCompletions, JSON.stringify([A, id(401)]), { id: id(401), version: sha('v') }); data.setKey(F.reviewCompletions, JSON.stringify([B, id(402)]), { id: id(402), version: sha('w') })
+
+  // Autopilot
+  const auto = createAutopilotStore(data, log, 'posix' as never); const runs = createRunsStore(data, log, 'posix' as never)
+  auto.saveConfig(A, { trigger: 'ready', scope: { kind: 'picked', features: ['übersicht'], epics: ['e1'] }, on: false, concurrency: 2, templates: { 'auto-ticket': 'umsetzen' }, provider: 'claude', model: 'opus', effort: 'high', permissionMode: 'plan' } as never)
+  auto.saveMemory(A, { streak: 1, failures: [{ ticket: '.scratch/übersicht/issues/02.md', reason: 'no-template', at: T }] } as never)
+  auto.saveConfig(B, { trigger: 'ready', scope: { kind: 'all' }, on: true, concurrency: 1, templates: {}, permissionMode: 'acceptEdits' } as never)
+  for (const root of [A, B]) runs.update(root, () => [
+    { ticket: '.scratch/übersicht/issues/01.md', title: 'Erstes', start: T, end: T + 5, result: 'in-review', sessionId: id(3) },
+    { ticket: '.scratch/übersicht/issues/02.md', start: T + 6, end: T + 7, result: 'start-failed', reason: 'no-template' }] as never)
+
+  // Workflows
+  const box = { x: 0, y: 0, width: 20, height: 30 }
+  const def = { id: 'pruefung', version: '1', name: 'Prüfung mit Umlaut', nodes: [{ ...box, id: 's', kind: 'start' }, { ...box, id: 'job', kind: 'service', settings: { completion: 'result' } }, { ...box, id: 'e', kind: 'end' }],
+    flows: [{ id: 'one', sourceId: 's', targetId: 'job' }, { id: 'two', sourceId: 'job', targetId: 'e' }], lanes: [] }
+  const wf = createWorkflowRuns(data, A, { now: () => T })
+  for (const run of ['lauf-fertig', 'lauf-offen', 'lauf-frage']) {
+    const r = ok(wf.start(def as never, run)) as { commands: { revision: number; invocationId: number }[] }; const c = r.commands[0]!
+    const ref = { runId: run, revision: c.revision, invocationId: c.invocationId }
+    if (run === 'lauf-fertig') ok(wf.apply({ ...ref, kind: 'complete' }, 1)); if (run === 'lauf-frage') ok(wf.apply({ ...ref, kind: 'ask', questionId: 'q1' }, 1))
+  }
+  ok(createWorkflowRuns(data, B, { now: () => T }).start(def as never, 'lauf-b'))
+  const act = (n: number, root: string, trigger: object, status: string) => ({ id: 'ablauf-' + n, version: '1', file: `.minimap/workflows/ablauf-${n}.bpmn`, actor: 'human:' + id(1), environment: root, keys: ['command:job'], trigger, nonce: 'n' + n, stamp: 'st' + n, completed: ['alt-1'], next: FERN, missed: 0, status })
+  data.update(F.workflowTriggers, () => ({ actor: 'human:' + id(1), entries: [act(1, A, { kind: 'schedule', minutes: 60, limit: 1, missed: 'skip' }, 'paused'), act(2, A, { kind: 'file', path: 'Notizen/Übersicht.md' }, 'active'), act(3, B, { kind: 'git' }, 'waiting')] }))
+  for (const root of [A, B]) { expect(ok(createActivations(data, root).read())!.entries).toHaveLength(root === A ? 2 : 1) }
+  for (const root of [A, B]) { const l = createLedger(data, root); ok(l.grant('.minimap/workflows/ablauf-1.bpmn', ['command:job'])); ok(l.grant('.minimap/workflows/Prüfung.bpmn', ['http:api', 'secret:zugang']))
+    ok(l.update((p) => { p.secrets.push({ name: 'zugang', ciphertext: 'ZXJmdW5kZW4=' }); p.entries.push({ runId: 'lauf-fertig', nodeId: 'job', revision: 1, invocationId: 1, estimate: { cost: 1 }, measured: { cost: 0.5, tokens: 10 } }); return undefined })) }
+  data.update(F.workflowWorkspaces, () => ({ slots: { 'lauf-offen:job': { path: a + '.worktrees/entwurf', branch: 'ticket/01' }, 'lauf-b:job': null } }))
+
+  // Studio
+  const pr = 'pr-000000000000000001', pr2 = 'pr-000000000000000002'
+  const st = createStudioAssignments(data); st.assign(A, pr, id(11) as never); st.assign(A, pr2, id(1) as never); st.assign(B, pr, id(12) as never)
+  const ho = createHandoffJournal(data); for (const [n, state] of [[1, 'sent'], [2, 'waiting']] as const) ok(ho.put(A, { id: 'ho-00000000000000000' + n, prototype: pr, session: id(11), notes: ['an-000000000000000001'], state, path: 'Entwürfe/auftrag.md', where: 'session', updatedAt: '2026-12-10T09:00:0' + n + '.000Z', via: { kind: 'tool' } } as never))
+  data.setKey(F.studioTool, id(1), { key: 'a1', environment: A, root: A }); data.setKey(F.studioTool, id(12), { key: 'b2', environment: B, root: B })
+
+  // Inbox
+  const inboxA = id(501), inboxB = id(502)
+  const memory = { ...initialMemory(), pinned: [id(601)], seen: [id(602), id(603)], labels: { [id(601)]: [{ name: 'Wichtig ä', accent: 'teal' }] }, archiveDays: 30, notices: { enabled: true, kinds: ['question'] }, saved: [{ name: 'Offen', filter: 'needs', search: 'über' }], positions: { [id(601)]: 40 } }
+  data.setKey(F.inboxView, A, memory); data.setKey(F.inboxView, B, initialMemory())
+  data.setKey(F.inboxDeferrals, A, { [id(602)]: FERN, [id(603)]: FERN + 1 }); data.setKey(F.inboxDeferrals, B, { [id(604)]: FERN })
+  data.setKey(F.inboxBackground, inboxA, true); data.setKey(F.inboxBackground, inboxB, false)
+  const mail = (body: string) => ({ body, to: ['agent:pruefer'], kind: 'message', expectsResponse: true, title: 'Entwurf ä', mode: 'addressed' })
+  data.setKey(F.inboxDrafts, JSON.stringify([A, id(601)]), mail('halb geschrieben')); data.setKey(F.inboxDrafts, JSON.stringify([A, 'new']), mail('neuer Chat')); data.setKey(F.inboxDrafts, JSON.stringify([B, id(604)]), mail('drüben'))
+  const template = (n: string) => ({ id: n, name: 'Vorlage ' + n, provider: 'claude-code', body: 'Prüfe gründlich.', description: 'kurz', capabilities: ['review'] })
+  for (const n of ['pruefer', 'schreiber']) v.parse(globalTemplate, template(n)); data.setKey(F.inboxTemplates, 'items', [template('pruefer'), template('schreiber')])
+  for (const box of [inboxA, inboxB]) {
+    for (const n of ['pruefer', 'schreiber']) { const profile = v.parse(agentProfileSchema, { ...template(n), schemaVersion: 2, capabilityProfile: 'read-only' }); const base = { profile, fingerprint: sha(JSON.stringify([profile, undefined])) }; v.parse(roleBaseline, base); data.setKey(`inbox-roles-${box}.json`, 'agent:' + n, base) }
+    const grant = (n: number, state: string) => ({ connectionId: 'verbindung-' + n, principalId: 'p' + n, grant: v.parse(accessGrantSchema, { generation: id(700 + n), client: 'Claude Code', state, persistent: state === 'approved', canPersist: true, requested: { actor: 'agent:pruefer', name: 'Prüfer', provider: 'claude-code', role: 'pruefer', rights: ['read'], targets: ['human:owner'] } }) })
+    data.setKey(`inbox-access-${box}.json`, box, { trust: 'approval', entries: [grant(1, 'approved'), grant(2, 'revoked')] })
+    data.setKey(`inbox-setup-${box}.json`, box, { '.minimap/agents/pruefer.md': { hash: sha('1') }, '.minimap/agents/schreiber.md': { hash: sha('2'), prior: 1 } })
+  }
+  for (const [root, box] of [[A, inboxA], [B, inboxB]] as const) {
+    mkdirSync(file('inbox-roots'), { recursive: true, mode: 0o700 }); writeFileSync(file('inbox-roots', sha(root)), JSON.stringify({ id: box, root, context: root, identity: '1:1', git: true }), { mode: 0o600 })
+    const j = await loadDeliveryJournal(inboxJournal(file), root); if ('reason' in j) throw new Error('journal')
+    const row = (n: number, status: string) => ({ id: id(800 + n), threadId: id(601), messageId: id(610 + n), recipient: 'pruefer', status, correlationId: id(610 + n), responseId: id(620 + n), attempt: 1, updatedAt: T + n, fingerprint: 'f' + n, checkout: 'main', delegated: false, round: false, approved: true })
+    expect(await j.append({ settings: { paused: true, activations: 8, delegations: 4, chainMinutes: 30, concurrent: 2, turnMinutes: 10 }, seeds: [{ id: id(610), checkout: null }] })).toBe(true)
+    expect(await j.append({ deliveries: [row(1, 'completed'), row(2, 'queued')], pausedAgents: ['schreiber'], pausedThreads: [id(601)] } as never)).toBe(true)
+    await j.close()
+  }
+  // Eigene Vorlagen im Profil und Versionen einer Datei
+  for (const [name, text] of [['templates/eigene-vorlage.md', '---\nname: Eigene Vorlage ä\n---\nPrüfe {{ticket}}\n'], ['templates/zweite.md', '---\nname: Zweite\n---\nBaue\n'], ['setup-templates/agents.de.md', '# Eigene Regeln\n'], ['setup-templates/ticket.md', '# Zweite\n']] as const) { mkdirSync(dirname(file(name)), { recursive: true }); writeFileSync(file(name), text) }
+  for (const root of [A, B]) {
+    const entry = (n: number, kind: string, name: string | null) => ({ id: id(n), path: 'Notizen/Übersicht.md', at: T + n, bytes: 5, kind, name })
+    const rows = [entry(902, 'named', 'Vor dem Umbau'), entry(901, 'automatic', null)]
+    data.setKey(`markdown-history/${sha(root)}/index.json`, 'catalog', { entries: rows, pending: [] })
+    for (const r of rows) data.setKey(`markdown-history/${sha(root)}/v-${r.id}.json`, 'text', 'Stand ' + r.id)
+  }
+
+  const versions = history.createMarkdownHistory(data, () => limits)
+  const memoryOf = createWorktreeMemory(data, log, 'posix' as never), approvals = createSetupApprovals(data, log, 'posix' as never)
+  void memoryOf
+  const versionsRead = (r: typeof A) => ok(versions.run(r, { action: 'list', path: 'Notizen/Übersicht.md' } as never)) as { entries: unknown[] }
+  // Was Beta 9 selbst daraus liest, in der Form der Umzugsprobe.
+  const entriesOf = (f: AppFile) => (data.read(f) as Record<string, unknown>) ?? {}
+  const per = (read: (root: typeof A) => unknown) => Object.fromEntries([['A', A], ['B', B]].flatMap(([n, r]) => { const x = read(r as typeof A); return x == null ? [] : [[n, x]] }))
+  const tuples = (f: AppFile) => Object.keys(entriesOf(f)).map((k) => JSON.parse(k) as [typeof A, string])
+  const label = (r: string, n: string) => (r === A ? 'A ' : 'B ') + n
+  const by = <X,>(rows: X[], key: (x: X) => string) => Object.fromEntries(rows.map((x) => [key(x), x]))
+  const boxes = Object.keys(entriesOf(F.inboxBackground))
+  const each = (read: (b: string) => unknown) => Object.fromEntries(boxes.map((x) => [x, read(x)]))
+  const journals: Record<string, unknown> = {}
+  for (const [n, r] of [['A', A], ['B', B]] as const) { const j = await loadDeliveryJournal(inboxJournal(file), r); if ('reason' in j) throw new Error('journal')
+    journals[n] = { rows: [...j.deliveries.values()].map((d) => [d.id, d.status]), seeds: [...j.seeds.keys()], settings: j.settings, paused: [j.pausedAgents, j.pausedThreads] }; await j.close() }
+  const nativ = (ok(nativeStore(data)) as { value: any[] }).value
+  const seen = {
+    herkunft: pairsFrom(data.read(F.startedFrom)), automatisch: Object.fromEntries([...createAutomaticSessionsStore(data).ids()].map((x) => [x, true])), codexGespraeche: entriesOf(F.directAliases), kontoJeSession: {},
+    neueSession: per((r) => rememberedChoices(data, r)),
+    chats: Object.fromEntries(nativ.map((e) => { const s = e.conversation.snapshot; return [s.sessionId, { title: e.title, cwd: e.cwd, phase: s.phase, sequence: s.sequence, provider: [s.providerId, s.accountId, s.threadId], profile: s.lastRun?.config.profile, draft: e.draft?.text, queue: e.draft?.items.map((i: any) => i.text), parent: e.parentLink?.sessionId, refusals: e.refusals?.length,
+      turns: e.conversation.history.map((t: any) => ({ prompt: t.prompt, references: t.references?.length, text: t.events.map((x: any) => x.kind === 'text-delta' ? x.text : '').join(''), tools: t.events.flatMap((x: any) => x.kind === 'tool' ? [x.tool.target] : []) })) }] })),
+    chatAuftraege: by((ok(automationStore(data).read()) as { value: any[] }).value, (r) => r.job.id),
+    umgebungen: Object.fromEntries(listRecentEnvironments(data).map((e) => [e.path, e.openedAt])), zuletzt: per((r) => listRecentItems(data, r)),
+    dateiEntwuerfe: Object.fromEntries(tuples(F.markdownDrafts).map(([r, p]) => [label(r, p), ok(readMarkdownDraft(data, r, p))])),
+    dateiVersionen: per((r) => (versionsRead(r).entries as any[]).map((e) => ({ ...e, text: (ok(versions.run(r, { action: 'open', path: e.path, id: e.id } as never)) as { text: string }).text }))),
+    pruefAbschluesse: Object.fromEntries(tuples(F.reviewCompletions).map(([r, n]) => [label(r, n), true])),
+    fenster: per((r) => windowStateOf(data, r, [{ x: 0, y: 0, width: 1920, height: 1040 }], log)), anordnungen: per((r) => createLayoutStore(data, log).remembered(r)), arbeitsstaende: per((r) => lib.read(r)), browserTabs: per((r) => readStoredBrowserTabs(entriesOf(F.browserTabs)[r])),
+    ordnerregeln: Object.fromEntries(Object.entries(entriesOf(F.providerPolicy)).map(([k, x]) => [k, v.parse(environmentPolicy, x)])), anbieter: per((r) => (ok(prefs.get(r)) as { value: unknown }).value),
+    board: per((r) => workflowConfig(data, r, 'de').columns), worktrees: entriesOf(F.worktrees), vorbereitung: per((r) => approvals.commandsOf(r)),
+    autopilot: per((r) => ({ config: auto.config(r), memory: auto.memory(r) })), autopilotLaeufe: per((r) => runs.runs(r)),
+    workflowLaeufe: Object.fromEntries([A, B].flatMap((r) => (ok(createWorkflowRuns(data, r).list()) as { runs: any[] }).runs.map((x) => [label(r, x.runId), { definition: x.definition.name, points: x.checkpoints.map((c: any) => [c.kind, c.state.status]) }]))),
+    workflowFreigaben: Object.fromEntries([A, B].map((r) => [r, createLedger(data, r).read()])), workflowAusloeser: by([A, B].flatMap((r) => createActivations(data, r).read()!.entries), (x) => x.id), workflowOrdner: (entriesOf(F.workflowWorkspaces) as { slots: object }).slots,
+    prototypen: per((r) => st.of(r)), studioAuftraege: per((r) => ho.of(r)), studioWerkzeug: entriesOf(F.studioTool),
+    inboxAnsicht: per((r) => readInboxMemory(data, r)), inboxZurueckgestellt: per((r) => readInboxDeferrals(data, r, T)),
+    inboxEntwuerfe: Object.fromEntries(tuples(F.inboxDrafts).map(([r, n]) => [label(r, n), v.parse(chatDraftSchema, entriesOf(F.inboxDrafts)[JSON.stringify([r, n])])])),
+    inboxVorlagen: by(entriesOf(F.inboxTemplates)['items'] as { id: string }[], (x) => x.id), inboxHintergrund: entriesOf(F.inboxBackground),
+    inboxZugang: each((x) => entriesOf(`inbox-access-${x}.json`)[x]), inboxRollen: each((x) => ['pruefer', 'schreiber'].map((n) => entriesOf(`inbox-roles-${x}.json`)['agent:' + n])), inboxEinrichtung: each((x) => entriesOf(`inbox-setup-${x}.json`)[x]),
+    inboxZustellungen: journals, einstellungen: Object.fromEntries(Object.keys(settings).map((k) => [k, readSettings(entriesOf(F.settings)).values[k as 'autoSave']]))
+  }
+  expect(seen.anordnungen).not.toContain('unavailable')
+  save(dir, process.env['ZIEL'] + '/profil')
+  writeFileSync(process.env['ZIEL'] + '/gelesen.json', JSON.stringify(plain(seen), null, 2) + '\n')
+})
