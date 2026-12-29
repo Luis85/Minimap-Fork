@@ -69,6 +69,15 @@ it('unterscheidet eine geschriebene Markierung auch bei vielen Markergruppen', (
 })
 
 describe('mögliche GitHub-Erwähnungen', () => {
+  it('erkennt die Grenze einer längeren Hervorhebung vor oder nach dem Konto', () => {
+    for (const text of ['_Bitte @lea_', '__Frage an @lea__', '_@lea bitte_', '__@lea bitte__']) {
+      expect(hasFeedbackMention(text), text).toBe(true)
+    }
+    for (const text of ['mail_@lea', '@lea_weiter', 'mail__@lea', '@lea__weiter']) {
+      expect(hasFeedbackMention(text), text).toBe(false)
+    }
+  })
+
   it.each(['@anna', 'Hallo, (@Ada-Lovelace)!', 'Siehe „@org/release-team“.', '\n@a, @b', 'mail@example.org, @hilfe'])(
     'erkennt %s an Wortgrenzen',
     (text) => expect(hasFeedbackMention(text)).toBe(true)
