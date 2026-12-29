@@ -6,7 +6,9 @@ if (process.env.TEST_MINIMAP_SERVER && process.argv[2] === 'attach') {
     { windowsHide: true }
   )
   // Nur Klassifikation, keine Nutzdaten, Pfade oder Umgebungsvariablen ins Protokoll.
+  let rejected = false
   function failed(error) {
+    rejected = true
     console.error('Serverfehler', error.code ?? error.name)
     server.kill()
     process.exitCode = 1
@@ -24,6 +26,7 @@ if (process.env.TEST_MINIMAP_SERVER && process.argv[2] === 'attach') {
   const lines = require('node:readline').createInterface({ input: server.stdout })
   let first = true
   lines.on('line', (line) => {
+    if (rejected) return
     // Electron schreibt unter Windows beim Start eine Leerzeile. Der Client des MCP-SDK übergeht sie ebenso.
     const startup = first
     first = false
