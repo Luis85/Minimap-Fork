@@ -30,6 +30,12 @@ export function messageVersion({ snapshot, entry }: Chat): number {
   return last?.sequence ?? snapshot.sequence
 }
 
+/** Der Stand, mit dem diese Anfrage erschien; wer einen späteren sah, sah auch sie. */
+export function askedAt({ entry }: Chat, requestId: string): number | undefined {
+  const events = entry.conversation.history.at(-1)?.events ?? []
+  return events.findLast((event) => event.kind === 'requested' && event.request.requestId === requestId)?.sequence
+}
+
 /** Offene Anfragen und der laufende Lauf; keine, wenn sein Ende schon verlangt ist. */
 export function runningState(state: NativeSnapshot): { runId?: string; requests?: RemoteRequest[] } {
   if (state.phase !== 'active' || state.control) return {}

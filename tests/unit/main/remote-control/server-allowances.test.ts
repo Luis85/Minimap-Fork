@@ -153,6 +153,9 @@ async function served({ rights, before }: { rights: Right[]; before?: 'allow-all
       provider.report(sessionId, {
         ...{ kind: 'resolved', runId: running().runId, requestId, actionId: requestId, decision }
       }),
+    /** Wie `act`, für den Stand, den das Handy zuletzt sah. */
+    actAt: async (sequence: number, decision: Decision) =>
+      (await call(remotePaths.action, token, { id: row.id, sequence, ...decision })).status,
     async act(decision: Decision, id: string = row.id) {
       const { sequence } = await read()
       return (await call(remotePaths.action, token, { id, sequence, ...decision })).status
@@ -275,3 +278,15 @@ it.each(['approve', 'approve-session'] as const)(
     expect(chat.answer).not.toHaveBeenCalled()
   }
 )
+
+it('eine Antwort gilt der gesehenen Anfrage, auch wenn daneben eine dazukam; einer später gestellten nie', async () => {
+  const chat = await served({ rights: ['answer'] })
+  chat.ask('eins', 'npm test')
+  const seen = await chat.read()
+  chat.ask('zwei', 'npm run lint')
+  const answer = (requestId: string, sequence: number) =>
+    chat.actAt(sequence, { ...target(chat, requestId), decision: 'approve' })
+  expect(await answer('zwei', seen.sequence)).toBe(409)
+  expect(await answer('eins', seen.sequence)).toBe(204)
+  expect(chat.answer.mock.calls.map(([{ requestId }]) => requestId)).toEqual(['eins'])
+})

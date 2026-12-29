@@ -6,7 +6,7 @@
 import type { Disposable } from '../ports/disposable'
 import type { Wakes } from './wakes'
 
-export interface Waker {
+interface Waker {
   /** Ob die Freigabe läuft und dieses Projekt zeigt. */
   covers(root: string): boolean
   wakes: Wakes

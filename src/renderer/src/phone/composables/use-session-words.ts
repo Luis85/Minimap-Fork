@@ -1,20 +1,24 @@
 /** Was der Kopf einer Session über ihren Stand sagt, und was dazu vorgelesen wird. */
 import { computed, type Ref } from 'vue'
-import type { RemoteView } from '../../../../shared/remote'
+import type { RemoteHistory, RemoteView } from '../../../../shared/remote'
 import { questionParts } from '../../../../shared/sessions/native-question'
-import { askWords, heldWords } from '../chat/ask-words'
+import { answeredWords, askWords, heldWords, type Given } from '../chat/ask-words'
 import { sessionStatusWord } from '../../sessions/status'
 import type { useAsked } from './use-asked'
 import { useRemoteText } from './use-remote-text'
+import { useSpokenAnswer } from './use-spoken-answer'
 
-interface Told extends Pick<ReturnType<typeof useAsked>, 'request' | 'answered'> {
+interface Told extends Pick<ReturnType<typeof useAsked>, 'request'> {
   view: Readonly<Ref<RemoteView | undefined>>
+  history: Readonly<Ref<RemoteHistory | undefined>>
   status: Readonly<Ref<RemoteView['status']>>
+  /** Die eben angenommene Antwort auf eine Anfrage. */
+  told: Readonly<Ref<Given | undefined>>
   /** Der Entwurf der Idee hat keine offene Frage mehr. */
   complete: Readonly<Ref<boolean>>
 }
 
-export function useSessionWords({ view, status, complete, request, answered }: Told) {
+export function useSessionWords({ view, history, status, complete, request, told }: Told) {
   const t = useRemoteText()
   const word = computed(() =>
     complete.value && status.value === 'free' ? t.value.idea.complete : sessionStatusWord(status.value)
@@ -26,10 +30,16 @@ export function useSessionWords({ view, status, complete, request, answered }: T
   /** Vorgelesen, sobald sie dasteht, auch wenn der Fokus woanders ist. */
   const question = computed(() => {
     const asked = request.value
-    if (!asked || answered.value) return undefined
+    if (!asked) return undefined
     if (asked.kind === 'question') return questionParts(asked).question
     const held = heldWords(asked, t.value.held)
     return [askWords(asked, t.value.approval).sentence, asked.subject, ...(held ? [held] : [])].join(' ')
   })
-  return { word, heading, question }
+  const result = computed(() => told.value && answeredWords(told.value, t.value.approval))
+  /** Was eben erlaubt oder abgelehnt wurde; steht schon die nächste Anfrage da, geht sie vor. */
+  const verdict = computed(() => (request.value ? undefined : result.value))
+  const finished = useSpokenAnswer(status, history)
+  /** Einmal vorgelesen: das Ergebnis einer Freigabe oder die fertige Antwort. */
+  const spoken = computed(() => result.value ?? finished.value)
+  return { word, heading, question, verdict, spoken }
 }

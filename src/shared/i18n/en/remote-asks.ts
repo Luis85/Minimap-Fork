@@ -12,5 +12,10 @@ export const remoteAsks = {
   forChat: 'Allow for this chat',
   forProject: 'Allow for this project',
   halt: 'Stop the run',
+  more: (count: number): string => `${count} more`,
+  allowed: 'Allowed',
+  denied: 'Denied',
+  allAllowed: 'Everything allowed',
+  replied: 'Reply sent',
   rest: (lines: number): string => (lines === 1 ? '1 more line' : `${lines} more lines`)
 }

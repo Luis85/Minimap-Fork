@@ -5,7 +5,7 @@
  */
 import type { RemoteHeld, RemoteReceipt, RemoteRequest, RemoteSessionAction, RemoteView } from '../../shared/remote'
 import { attachmentsOf } from '../../shared/remote/images'
-import { contextOf, endingOf, messageVersion, runningState } from '../../shared/remote/native-state'
+import { askedAt, contextOf, endingOf, messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
 import { allowsAll } from '../../shared/sessions/native-grants'
 import { chatName } from '../../shared/sessions/native-name'
@@ -284,7 +284,9 @@ export function nativeAccess(
     }
   }
   async function answer(input: Exclude<Answer, { decision: 'interrupt' }>, state: ActiveState): Promise<RemoteReceipt> {
-    if (messageVersion(item) !== input.sequence) return { reason: 'changed' }
+    // Sie gilt der Anfrage, die beim Tippen zu sehen war; was daneben dazukam oder endete, hindert sie nicht (367).
+    const seen = () => (askedAt(item, input.requestId) ?? Infinity) <= input.sequence
+    if (!seen()) return { reason: 'changed' }
     const request = state.pending.find(
       (value) => value.requestId === input.requestId && value.actionId === input.actionId
     )
@@ -292,7 +294,7 @@ export function nativeAccess(
     // Auch wenn ein Gerät die Anzeige umgeht: Was es nicht sah, gibt es nicht frei.
     const approves = input.decision === 'approve' || input.decision === 'approve-session'
     if (approves && (await withheld(request)) !== undefined) return { reason: 'unsuited' }
-    if (messageVersion(item) !== input.sequence) return { reason: 'changed' }
+    if (!seen()) return { reason: 'changed' }
     const { subject, actionId, requestId } = request
     const target = { sessionId: state.sessionId, runId: state.runId, subject, actionId, requestId }
     const answered = await item.answer(

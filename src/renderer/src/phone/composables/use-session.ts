@@ -12,6 +12,8 @@ import {
   type Delivery,
   type Message
 } from '../api/sessions'
+import type { Given } from '../chat/ask-words'
+import { requestKeyOf, useAnswers } from './use-answers'
 import { useConnection } from './use-connection'
 import { useHistory } from './use-history'
 import { useLive } from './use-live'
@@ -37,6 +39,7 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   const busy = ref(false)
   /** Warum der letzte Auftrag nicht sicher ankam. */
   const refused = ref<Exclude<Delivery, 'done'>>()
+  const answers = useAnswers()
   /** Hier wurde gerade eine Anfrage beantwortet; mit der nächsten Nachricht ist das vorbei. */
   const decided = ref(false)
   /** Die eigene Nachricht: Sie steht sofort im Verlauf, bis der Rechner sie dort oder als wartend zeigt. */
@@ -59,8 +62,11 @@ export function useSession(id: string, gone: () => void, following: () => boolea
 
   const { missing, found } = useSureGone(gone, () => refresh())
 
+  /** Zählt, wie oft der Rechner einen Stand nannte. */
+  let readings = 0
   const { refresh } = useLive(id, async () => {
     const settles = handed
+    const compare = answers.reading()
     const read = await readSession(send, id)
     failed.value = 'reason' in read && read.reason === 'failed'
     if ('reason' in read) {
@@ -68,8 +74,10 @@ export function useSession(id: string, gone: () => void, following: () => boolea
       return
     }
     found()
+    readings++
     if (read.history) await receive(read.history)
     view.value = read
+    compare(read)
     if (settles) underway.value = undefined
     fresh.value = true
     keep({ view: read, history: history.value })
@@ -157,16 +165,45 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     if (!busy.value) await hand({ ...nothingAttached, request, text, mentions })
   }
 
-  async function answer(order: (target: { id: string; sequence: number }) => Promise<Delivery>): Promise<boolean> {
-    return deliver(async (target) => {
-      const result = await order(target)
-      // Vor dem neuen Stand: Fehlt die Anfrage darin schon, bleibt sie trotzdem kurz stehen (`useAsked`).
-      decided.value ||= result === 'done'
-      return result
-    })
+  const isOpen = (request: RemoteRequest): boolean =>
+    !!view.value?.requests?.some((one) => requestKeyOf(one) === requestKeyOf(request))
+  /** Fertig mit der Zusage des Rechners: Das neue Lesen des Chats hält niemanden auf (remote-control/367). */
+  async function answer(given: Given, action: RemoteAction): Promise<boolean> {
+    if (busy.value) return false
+    busy.value = true
+    refused.value = undefined
+    answers.underway.value = given
+    const result = await sendAction(send, action)
+    let done: boolean
+    if (result === 'done') {
+      answers.accept(given)
+      done = true
+    } else {
+      const before = readings
+      await refresh()
+      // Riss die Verbindung ab, kann sie angekommen sein: Dann ist die Anfrage nicht mehr offen.
+      const lost = result === 'offline' || result === 'unconfirmed'
+      done = lost && readings > before && !isOpen(given.request)
+      if (!done) refused.value = lost && readings > before ? 'unconfirmed' : result
+    }
+    decided.value ||= done
+    answers.underway.value = undefined
+    busy.value = false
+    void refresh()
+    return done
   }
 
-  const binding = ({ runId, requestId, actionId }: RemoteRequest) => ({ runId, requestId, actionId })
+  /** Gebunden an das, was beim Tippen zu sehen war. */
+  const binding = ({ runId, requestId, actionId }: RemoteRequest) => ({
+    ...{ id, sequence: view.value?.sequence ?? 0 },
+    ...{ runId, requestId, actionId }
+  })
+  /** `request`: die Anfrage, aus der heraus es gewählt wurde; ohne sie am Eingabefeld. */
+  function allowAll(on: boolean, request?: RemoteRequest): Promise<boolean> {
+    if (!request) return deliver((target) => sendAction(send, { ...target, decision: 'allow-all', on }))
+    const { sequence } = binding(request)
+    return answer({ request, decision: 'all' }, { id, sequence, decision: 'allow-all', on })
+  }
   /** Legt den Chat mit seinen Zweigen ins Archiv; `true`, sobald es geschah. */
   async function archive(): Promise<boolean> {
     if (busy.value || !view.value) return false
@@ -180,7 +217,7 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   }
 
   return {
-    view,
+    view: computed(() => answers.without(view.value)),
     fresh,
     failed,
     refresh,
@@ -194,14 +231,15 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     awaited,
     handing,
     decided,
+    answers,
     prompt,
     judge,
     resend,
     decide: (request: RemoteRequest, decision: 'approve' | 'approve-session' | 'deny') =>
-      answer((target) => sendAction(send, { ...target, ...binding(request), decision })),
+      answer({ request, decision }, { ...binding(request), decision }),
     reply: (request: RemoteRequest, text: string) =>
-      answer((target) => sendAction(send, { ...target, ...binding(request), decision: 'reply', text })),
-    allowAll: (on: boolean) => answer((target) => sendAction(send, { ...target, decision: 'allow-all', on })),
+      answer({ request, decision: 'reply' }, { ...binding(request), decision: 'reply', text }),
+    allowAll,
     wake: (on: { file: string; text: string } | undefined) =>
       deliver((target) => sendAction(send, { ...target, decision: 'wake', ...(on && { on }) })),
     daily: (on: { time: string; text: string } | undefined) =>
