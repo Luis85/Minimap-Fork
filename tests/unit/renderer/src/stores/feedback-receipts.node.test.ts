@@ -1,9 +1,12 @@
 /** Ein bestätigter Link, den das Profil noch nicht hat, darf beim Beenden nicht still verloren gehen. */
+import { flushPromises } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
+import { m } from '@src/renderer/src/composables/use-i18n'
+import { onWindowNotice } from '@src/renderer/src/frame/window-notices'
 import { summaryOf } from '@src/renderer/src/frame/feedback'
 import { contract } from '@src/shared/contract'
 import { deferred } from '@tests/support/deferred'
-import { draft, issue, openFeedback, preview, published, unclear } from './feedback.testutil'
+import { draft, issue, openFeedback, preview, published, unclear, withDeadline } from './feedback.testutil'
 
 const unsaved = { issue, postedBy: preview.post.author }
 const result = { ok: true, value: { draft: unclear, unsaved } } as const
@@ -83,3 +86,138 @@ it.each(['entfernt', 'gesichert'])(
     expect(await store.close()).toBe(true)
   }
 )
+
+async function pendingPost() {
+  const { api, store } = await openFeedback(draft)
+  const pending = deferred<Awaited<ReturnType<typeof api.feedback.publish>>>()
+  api.answer(contract.feedback.publish, () => pending.promise)
+  await store.previewDraft()
+  const { operation, deadline } = withDeadline(() => store.submit('publish', preview.token))
+  expect(api.feedback.publish).toHaveBeenCalledOnce()
+  api.feedback.read.mockClear()
+  api.answer(contract.feedback.read, () => ({ value: unclear }))
+  return { api, store, pending, operation, deadline }
+}
+
+it.each(['geschlossen', 'Frist abgelaufen'])(
+  'warnt im Fenster ohne Inhalt vor dem Verlust eines erst spät bestätigten Links (%s)',
+  async (when) => {
+    const { api, store, pending, operation, deadline } = await pendingPost()
+    expect(await store.close()).toBe(true)
+    if (when === 'Frist abgelaufen') {
+      deadline.abort()
+      await operation
+    }
+    const show = vi.fn()
+    const stop = onWindowNotice(show)
+    try {
+      pending.resolve(result)
+      await operation
+      await flushPromises()
+      expect(show).toHaveBeenCalledExactlyOnceWith({ message: m().feedback.lateReceipt })
+      expect(m().feedback.lateReceipt).toContain(m().feedback.heading)
+      expect(m().feedback.lateReceipt).not.toContain(issue.url)
+      expect(m().feedback.lateReceipt).not.toContain(draft.fields.title)
+      expect(m().feedback.lateReceipt).not.toContain(preview.post.author.login)
+      expect(store.registration).toBeUndefined()
+      expect(store.unsaved()).toBe(false)
+      expect(api.app.focusWindow).not.toHaveBeenCalled()
+      expect(api.feedback.read).not.toHaveBeenCalled()
+      expect(api.feedback.changed).not.toHaveBeenCalled()
+      expect(api.feedback.reconcile).not.toHaveBeenCalled()
+    } finally {
+      stop()
+    }
+  }
+)
+
+it('liest den wieder ausgewählten Versuch frisch, auch wenn der bestätigte Link inzwischen gesichert ist', async () => {
+  const { api, store, pending, operation } = await pendingPost()
+  expect(await store.close()).toBe(true)
+  await store.open()
+  expect(await store.select(draft.id)).toBe(true)
+  expect(store.state).toEqual(unclear.status)
+  api.answer(contract.feedback.read, () => ({ value: published }))
+  const show = vi.fn()
+  const stop = onWindowNotice(show)
+  try {
+    pending.resolve(result)
+    await operation
+    await flushPromises()
+    expect(api.feedback.read).toHaveBeenLastCalledWith({ registration: 2, id: draft.id })
+    expect(api.feedback.read).toHaveBeenCalledTimes(2)
+    expect(store.draft).toEqual(published)
+    expect(store.rows).toEqual([summaryOf(published)])
+    expect(store.unsaved()).toBe(false)
+    expect(show).not.toHaveBeenCalled()
+    expect(api.feedback.publish).toHaveBeenCalledOnce()
+    expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  } finally {
+    stop()
+  }
+})
+
+it('liest nach einer überholten Auswahl erneut und schützt den ungesicherten Link in der neuen Anmeldung', async () => {
+  const { api, store, pending, operation } = await pendingPost()
+  expect(await store.close()).toBe(true)
+  await store.open()
+  const old = deferred<{ value: typeof unclear }>()
+  api.answer(contract.feedback.read, () => old.promise)
+  const selecting = store.select(draft.id)
+  const withdraw = vi.fn()
+  expect(await store.leave(withdraw)).toBe(true)
+  const show = vi.fn()
+  const stop = onWindowNotice(show)
+  try {
+    pending.resolve(result)
+    await flushPromises()
+    expect(api.feedback.read).toHaveBeenCalledOnce()
+    api.answer(contract.feedback.read, () => ({ value: unclear, unsaved }))
+    old.resolve({ value: unclear })
+    await selecting
+    await operation
+    await flushPromises()
+    expect(store.receipt).toEqual(unsaved)
+    expect(store.pendingIssues).toEqual([issue])
+    expect(store.unsaved()).toBe(true)
+    expect(withdraw).toHaveBeenCalledOnce()
+    expect(api.feedback.changed).toHaveBeenCalledExactlyOnceWith({ registration: 2 })
+    expect(await store.close()).toBe(false)
+    expect(show).not.toHaveBeenCalled()
+    expect(api.feedback.publish).toHaveBeenCalledOnce()
+    expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  } finally {
+    stop()
+  }
+})
+
+it('übernimmt bei einer Bestätigung nach Ablauf der Frist nur den nachgelesenen Stand', async () => {
+  const { api, store, pending, operation, deadline } = await pendingPost()
+  deadline.abort()
+  await operation
+  expect(store.state).toEqual(unclear.status)
+  api.answer(contract.feedback.read, () => ({ value: published }))
+  pending.resolve({ ok: true, value: { draft: published } })
+  await flushPromises()
+  expect(api.feedback.read).toHaveBeenCalledTimes(2)
+  expect(store.issue).toEqual(issue)
+  expect(store.activity).toBeUndefined()
+  expect(api.feedback.publish).toHaveBeenCalledOnce()
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+})
+
+it('lässt die Auswahl eines späteren Versuchs mit derselben Kennung unangetastet', async () => {
+  const { api, store, pending, operation } = await pendingPost()
+  expect(await store.close()).toBe(true)
+  await store.open()
+  const next = { ...unclear, revision: 5 }
+  api.answer(contract.feedback.read, () => ({ value: next }))
+  expect(await store.select(draft.id)).toBe(true)
+  pending.resolve({ ok: true, value: { draft: published } })
+  await operation
+  await flushPromises()
+  expect(api.feedback.read).toHaveBeenCalledOnce()
+  expect(store.draft).toEqual(next)
+  expect(store.issue).toBeUndefined()
+  expect(store.unsaved()).toBe(false)
+})
