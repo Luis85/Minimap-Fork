@@ -1,1 +1,1 @@
-(2026-12-28 18:46 UTC) Owner aller Epics außer Delivery System (Nutzer, 28.12.). Backlog-Schnitt: Entwurf #15 im Fork, c510189b99, wartet auf Gegenlesen und auf #372. #369 und #357 sind in main. Ich bereite die Vorlage zum Merge von #372 vor. Release geht vor.
+(2026-12-29 01:28 UTC) Owner aller Epics außer Delivery System. Release zuerst: #369 und #357 in main, #372 wartet auf P1, 368, 369, volle CI und Abnahme des Nutzers. 376 nach 0.1.0. Backlog-Schnitt: Entwurf #15 im Fork, 568b9bdce6, grün, wartet auf #372. Ich bereite die Vorlage zum Merge vor.
