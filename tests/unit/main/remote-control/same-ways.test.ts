@@ -10,7 +10,7 @@ import type { RemoteAction, RemoteStart } from '@src/shared/remote'
 import { memoryLinks } from '@tests/fakes/chat-links'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
-import { root, shared, startable } from './computer'
+import { inTerminal, root, shared, startable } from './computer'
 
 type Act = RemoteAction extends infer One ? (One extends RemoteAction ? Omit<One, 'id' | 'sequence'> : never) : never
 
@@ -103,4 +103,15 @@ it('beantwortet am Server jeden Auftrag wie in der App', async () => {
   // Gleich heißt nicht: beide lehnen ab.
   const refused = Object.entries(app).filter(([, answer]) => answer && typeof answer === 'object' && 'reason' in answer)
   expect(refused).toEqual([['fremder Chat', { reason: 'gone' }]])
+})
+
+it('zeigt ein Terminal am Server ohne Fenster nur zum Lesen', async () => {
+  const { chat, parts } = await phone('Server')
+  const { sources, a } = parts
+  sources.list.environmentList = async () => ({ revision: 1, sessions: [inTerminal('eigene', { cwd: root })] })
+  sources.terminals.terminalOwner = () => a
+  const row = (await chat.list()).find(({ kind }) => kind !== 'native')
+  const view = await chat.read(row!.id)
+  expect(view?.writable).toBe(false)
+  expect(await chat.send(row!.id, 'Hallo', view!.sequence, () => true)).toHaveProperty('reason')
 })

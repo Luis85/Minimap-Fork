@@ -20,6 +20,8 @@ const PAIR_ARGUMENT = '--serve-pair'
 /** Die Freigabe am Terminal; `pair`: gleich eine Einladung öffnen. */
 export interface RemoteChoice {
   pair: boolean
+  /** Der Kern gibt trotzdem nichts frei: Eine Session von Minimap hat ihn gestartet (ADR 0063). */
+  refused?: 'session-token' | undefined
 }
 
 export interface ServeChoice {

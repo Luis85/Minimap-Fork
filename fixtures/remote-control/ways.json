@@ -1,5 +1,5 @@
 {
-  "about": "Jeder Weg, den Remote Control der Handyseite anbietet, für App und `minimap serve --remote` gleich (remote-control/84, 369). `right`: das Recht des Geräts, das er verlangt (`paired`: jedes gekoppelte). `within`: worauf er sich beschränkt; `projects`: offene und zuletzt geöffnete Projekte, und angenommen wird nur etwas für ein offenes; `computer`: gilt für den ganzen Rechner und nennt nichts aus einem Projekt außerhalb davon; `device`: nur der eigene Auftrag dieses Geräts. `operations`: die Kennungen des Katalogs, auf die er führt; `beside`: sein Eintrag in `src/main/device-sessions/ways.ts`, solange er noch keine Operation hat; `beforeSignIn`: gilt ohne Anmeldung und ohne Projektdaten. E mit Zahl steht in .scratch/remote-control/specs/cli-server.md, Z mit Zahl ist die E-Nummer der Zielarchitektur (#369). `catalog` ist die Liste je Gerät aus agenten-zugriff/49, Kriterium 2, mit dem Recht, das sie verlangt; sie steht hier nur zum Vergleich, das Tor besitzt sie.",
+  "about": "Jeder Weg, den Remote Control der Handyseite anbietet, für App und `minimap serve --remote` gleich (remote-control/84, 369). `right`: das Recht des Geräts, das er verlangt (`paired`: jedes gekoppelte); `atTerminal`: das Recht, wenn die Session ein Terminal ist. `within`: worauf er sich beschränkt; `projects`: offene und zuletzt geöffnete Projekte, und angenommen wird nur etwas für ein offenes; `computer`: gilt für den ganzen Rechner und nennt nichts aus einem Projekt außerhalb davon; `device`: nur der eigene Auftrag dieses Geräts. `operations`: die Kennungen des Katalogs, auf die er führt; `beside`: sein Eintrag in `src/main/device-sessions/ways.ts`, solange er noch keine Operation hat; `beforeSignIn`: gilt ohne Anmeldung und ohne Projektdaten. E mit Zahl steht in .scratch/remote-control/specs/cli-server.md, Z mit Zahl ist die E-Nummer der Zielarchitektur (#369). `catalog` ist die Liste je Gerät aus agenten-zugriff/49, Kriterium 2, mit dem Recht, das sie verlangt; sie steht hier nur zum Vergleich, das Tor besitzt sie (`src/main/agent-api/device-admission.ts`), und `ways.test.ts` vergleicht beide.",
   "catalog": {
     "sessions.list": "paired",
     "sessions.get": "paired",
@@ -14,7 +14,7 @@
     "remote.report-view": "paired",
     "remote.mark-read": "paired",
     "remote.screen": "paired",
-    "remote.input (order)": "paired",
+    "remote.input (order)": "control",
     "sessions.answer": "control",
     "remote.input (key, text)": "control",
     "remote.arrange-pull": "control",
@@ -194,7 +194,9 @@
         "sessions.send",
         "sessions.steer",
         "remote.input (order)"
-      ]
+      ],
+      "atTerminal": "control",
+      "why": "Im Terminal ist ein Auftrag Text mit Enter und kann eine Rückfrage beantworten (368)."
     },
     {
       "way": "POST /start",
