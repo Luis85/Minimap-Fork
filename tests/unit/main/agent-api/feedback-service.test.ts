@@ -95,7 +95,7 @@ it('sichert den offenen Versuch vor dem Aufruf und sperrt Doppelklick, zweites F
   const { service, github, start, consent, read } = setup()
   const a = await consent()
   const b = await consent(second)
-  const waiting = deferred<ReturnType<typeof matches>>()
+  const waiting = deferred<{ value: typeof issue }>()
   github.create.mockImplementationOnce(() => {
     expect(valueOf(start().drafts.read(a.id)).status).toEqual({ kind: 'unclear', post, attemptedAt })
     return waiting.promise

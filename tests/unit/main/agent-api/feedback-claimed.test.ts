@@ -14,7 +14,7 @@ it.each(['vor', 'während'])(
     github.create.mockResolvedValueOnce({ reason: 'unclear' })
     await service.publish(second, await consent(second, b))
     const attempt = valueOf(service.drafts.read(b.id))
-    const waiting = deferred<{ value: typeof issue }>()
+    const waiting = deferred<ReturnType<typeof matches>>()
     github.find.mockReturnValueOnce(waiting.promise)
     const pending = service.reconcile(first, attempt)
     expect(github.find).toHaveBeenCalledOnce()
