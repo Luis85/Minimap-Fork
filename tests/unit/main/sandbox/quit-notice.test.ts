@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import { ask } from './quit-notice.testutil'
 import { deferred } from '@tests/support/deferred'
 import { sandboxAtQuit } from './at-quit.testutil'
