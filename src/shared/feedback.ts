@@ -34,7 +34,7 @@ export const feedbackRef = v.strictObject({ id: feedbackId, revision: positive }
 export type FeedbackRef = v.InferOutput<typeof feedbackRef>
 
 /** Titel und Beschreibung dürfen beim Schreiben und lokalen Sichern noch leer sein. */
-export const feedbackFields = v.strictObject({
+const feedbackFields = v.strictObject({
   kind: v.picklist(['problem', 'idea']),
   title: v.string(),
   description: v.string(),

@@ -89,10 +89,10 @@ export function createFeedbackService({ store, github, text }: Parts) {
     return result
   }
 
-  function beginInput(window: ConnectionId, registration: number) {
+  function beginInput(window: ConnectionId, registration: number, leaving = () => false) {
     // Auch beim selben Fenster darf eine neue Anmeldung keine alte Rückfrage übernehmen.
     forgetOffers(window)
-    inputs.begin(window, registration)
+    inputs.begin(window, registration, leaving)
   }
 
   function forget(window: ConnectionId): void {
@@ -225,7 +225,8 @@ export function createFeedbackService({ store, github, text }: Parts) {
     // Während der Kontoabfrage darf ein Fensterschluss die Zustimmung noch zurücknehmen.
     const request = { ...refOf(preview), token: preview.token }
     previews.set(window, request)
-    const valid = () => !signal?.aborted && previews.get(window) === request
+    // Nach bestätigtem Neuladen läuft die alte Seite noch bis zur Navigation.
+    const valid = () => !signal?.aborted && previews.get(window) === request && !inputs.leaving(window)
     active.add(preview.id)
     sending++
     try {

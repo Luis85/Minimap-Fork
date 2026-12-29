@@ -36,9 +36,10 @@ function writes(save: Save) {
 }
 
 export function createFeedbackInputs(save: Save) {
-  const editors = new Map<ConnectionId, { registration: number; write: ReturnType<typeof writes> }>()
-  function begin(window: ConnectionId, registration: number) {
-    editors.set(window, { registration, write: writes(save) })
+  type Editor = { registration: number; leaving: () => boolean; write: ReturnType<typeof writes> }
+  const editors = new Map<ConnectionId, Editor>()
+  function begin(window: ConnectionId, registration: number, leaving: () => boolean) {
+    editors.set(window, { registration, leaving, write: writes(save) })
   }
   function has(window: ConnectionId, registration: number) {
     return editors.get(window)?.registration === registration
@@ -48,5 +49,6 @@ export function createFeedbackInputs(save: Save) {
     if (!current || current.registration !== input.registration) return changed
     return current.write(input)
   }
-  return { begin, has, record, forget: (window: ConnectionId) => editors.delete(window) }
+  const leaving = (window: ConnectionId) => editors.get(window)?.leaving() ?? false
+  return { begin, has, record, leaving, forget: (window: ConnectionId) => editors.delete(window) }
 }

@@ -39,11 +39,11 @@ function editor({ feedback, leave }: Parts, scope: ConnectionScope, sender: Wind
   }
   return {
     dispose,
-    open() {
+    open(leaving: () => boolean) {
       dispose()
       const registration = leave.protect(sender, scope)
       active = { registration, stop: new AbortController() }
-      feedback.beginInput(sender.id, registration)
+      feedback.beginInput(sender.id, registration, leaving)
       return active
     },
     close(registration: number) {
@@ -76,7 +76,7 @@ function dialogs(parts: Parts, operations: AgentOperationParts, reload: Pick<Pag
     const scope = scopeOf(sender)
     if (!scope.alive) return closed
     const session = editors.of(scope, () => editor(parts, scope, sender))
-    const { registration, stop } = session.open()
+    const { registration, stop } = session.open(() => blocked(sender))
     let keep = false
     try {
       const drafts = await list({}, sender, stop.signal)
@@ -92,7 +92,9 @@ function dialogs(parts: Parts, operations: AgentOperationParts, reload: Pick<Pag
       if (!keep) session.close(registration)
     }
   }
-  return { editors, list, open, current, registered }
+  // Die letzte lokale Eingabe darf die Seite noch sichern. Einen neuen GitHub-Auftrag darf sie nicht beginnen.
+  const forGitHub = (sender: WindowConnection) => (blocked(sender) ? undefined : current(sender))
+  return { editors, list, open, forGitHub, registered }
 }
 
 export function routeFeedback(
@@ -102,7 +104,7 @@ export function routeFeedback(
   reload: Pick<PageReload, 'leavingPage'>
 ) {
   const { scopeOf } = operations
-  const { editors, list, open, current, registered } = dialogs(parts, operations, reload)
+  const { editors, list, open, forGitHub, registered } = dialogs(parts, operations, reload)
   const read = askOperation(operations, feedbackRead)
   const save = askOperation(operations, feedbackSave)
   const remove = askOperation(operations, feedbackRemove)
@@ -152,15 +154,15 @@ export function routeFeedback(
       return active ? restart(input, sender, active.stop.signal) : expired
     },
     preview(input, sender) {
-      const active = current(sender)
+      const active = forGitHub(sender)
       return active ? preview(input, sender, active.stop.signal) : expired
     },
     publish(input, sender) {
-      const active = current(sender)
+      const active = forGitHub(sender)
       return active ? publish(input, sender, active.stop.signal) : expired
     },
     reconcile(input, sender) {
-      const active = current(sender)
+      const active = forGitHub(sender)
       return active ? reconcile(input, sender, active.stop.signal) : expired
     }
   })
