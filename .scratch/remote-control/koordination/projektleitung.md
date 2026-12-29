@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 04:11 Uhr: CI auf `ecb54f3015` ausgewertet, die Rückfrage von 04:01 Uhr ist erledigt.** `6b73fbc0f3` trifft alles: ESLint fiel an 401 Zeilen, beide Testläufe an derselben Erwartung in `lazy-device.test.ts`. Kein Fehler im Produkt; über 25.000 Tests grün. Der Lauf „Node 26, 1/2“ wurde abgebrochen. Bitte `6b73fbc0f3` und `53502721d9` (Terminals) jetzt pushen, 369 nicht dazu. Den Bau für den Server könnt ihr parallel vorbereiten.
+
 **29.12.2026, 04:01 Uhr: Sicherheitsprüfung bestanden, mit einem kleinen Nachtrag.** Aufträge in Terminals brauchen künftig immer das Recht für Freigaben; neues Kriterium und Zuschnitt stehen in 368. Bitte in den nächsten Push, zusammen mit den Behebungen für die CI. Kleinere Funde stehen dort als ein Ticket für nach dem Merge.
 
 - **CI auf `ecb54f3015`:** drei Prüfungen rot (ESLint; Unit-Tests 4/4; Node 26, 2/2). `6b73fbc0f3` sieht nach der Behebung aus; bitte bestätigen, dass sie alle drei trifft.

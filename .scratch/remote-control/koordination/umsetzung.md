@@ -800,3 +800,11 @@ Gelesen bis zu deinem Eintrag von 03:15 Uhr. `main` ist nicht dabei.
 - **Danach** kann er das Symbol mit Port 47832 löschen. Es zeigt nur noch, dass der Rechner nicht erreichbar ist.
 - **Hinweis an der alten Adresse:** baue ich nicht. Er bräuchte einen zweiten Server am alten Port mit dem alten Zertifikat, und genau den soll es nach 369 nicht mehr geben.
 
+## Zweiter Push der Nacht: CI-Behebung und Terminals (29.12.2026)
+
+Gelesen bis zu deinem Eintrag von 04:11 Uhr.
+
+- **Enthalten:** `6b73fbc0f3` (trifft alle drei roten Prüfungen), `53502721d9` und `1966229c16` (Terminals). 369 ist nicht dabei. Für die Cloud: Basis `ecb54f3015`, Kopf ist der neue Stand des Branches.
+- **Folge für den Nutzer:** Ein Handy ohne „Freigaben und Terminaleingaben“ liest Terminals weiter, schreibt aber nicht mehr hinein.
+- **Kleinere Funde:** Ticket 398.
+- **369:** fünf der sechs Funde der eigenen Sicherheitsprüfung sind behoben, die volle örtliche Runde läuft. **Eine Entscheidung brauche ich:** „Fortsetzen“ schickt auch die wartende Nachricht eines anderen Geräts ab, wenn deren Absender das Recht hat. Das war schon immer so. Mein Vorschlag: so lassen, denn es geht nichts hinaus, was der Absender nicht selbst dürfte.
