@@ -118,6 +118,19 @@ it('meldet eine abgewiesene Kopie und bestätigt eine verspätete Kopie nie für
   expect(store.copied).toBeUndefined()
 })
 
+it('lässt nur die jüngste Kopie über den Hinweis im Dialog entscheiden', async () => {
+  const { api, store } = await openFeedback(draft)
+  const older = deferred<{ ok: boolean }>()
+  api.answer(contract.clipboard.writeText, () => older.promise)
+  const first = store.copy()
+  api.answer(contract.clipboard.writeText, () => ({ ok: false }))
+  await store.copy()
+  expect(store.copied).toBe(false)
+  older.resolve({ ok: true })
+  await first
+  expect(store.copied).toBe(false)
+})
+
 it.each([
   {
     scenario: 'bei englischer Vorschau verwerfen',
@@ -156,7 +169,7 @@ it.each([
   expect(copiedBeforePreview).toBe(true)
   expect(store.preview).toEqual(response)
   expect(store.text).toEqual(response.post)
-  expect(store.copied === true).toBe(staysCopied)
+  expect(store.copied).toBe(staysCopied ? true : undefined)
 })
 
 it('übernimmt nach einer Ablehnung die neue Revision, aber keine frühere Zustimmung', async () => {

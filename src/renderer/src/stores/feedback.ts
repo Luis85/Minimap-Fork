@@ -1,5 +1,5 @@
 /** Rückmeldungen im Profil. Für GitHub gelten die drei Operationen am Tor (release/08). */
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { FEEDBACK_LIMITS } from '../../../shared/contract/feedback'
 import { refOf, type FeedbackFields, type FeedbackDraft } from '../../../shared/feedback'
@@ -27,6 +27,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
   // Erst nachlesen, ob ein anderes Fenster genau diesen Text schon gesendet hat.
   const verifying = shallowRef(false)
   const copied = shallowRef<boolean>()
+  let copying = 0
   let session = 0
 
   const ready = computed(() => feedbackReady(fields.value))
@@ -43,6 +44,8 @@ export const useFeedbackStore = defineStore('feedback', () => {
     if (state.value && state.value.kind !== 'draft') return state.value.post
     return feedbackText(fields.value, version.value, api.host.id, m().feedback)
   })
+  // Während der Kontoabfrage kann sich die Sprache und damit der kopierte Wortlaut ändern.
+  watch([() => text.value.title, () => text.value.body], () => (copied.value = undefined), { flush: 'sync' })
   const reason = computed(() => failure.value ?? notice.value)
   const message = computed(() => feedbackNotice(reason.value, api.host.id))
   const blocked = computed(() => !!activity.value || !registration.value)
@@ -315,10 +318,11 @@ export const useFeedbackStore = defineStore('feedback', () => {
   }
 
   async function copy() {
+    const order = ++copying
     const here = session
     const source = text.value
     const result = await confirmed(() => api.clipboard.writeText(copyOf(source)))
-    if (here === session && source === text.value) copied.value = 'ok' in result && result.ok
+    if (order === copying && here === session && source === text.value) copied.value = 'ok' in result && result.ok
   }
 
   function openIssue() {
