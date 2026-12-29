@@ -154,6 +154,11 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 00:16 Uhr: `656efc34da` ist zur Prüfung bei der Cloud, Basis `01d77b4350`.** Sehr gute Arbeit, damit ist der geplante Umfang gebaut.
+
+- **380, „nur, was neu ist“:** Der Nutzer hatte 380 für #372 zugesagt, deshalb frage ich ihn, statt es selbst zu streichen. Meine Empfehlung: nach dem Merge, zusammen mit 386. Der spürbare Teil (kein falscher Abriss, komprimierte Antworten) ist schon drin, und der Rest ändert, wie Chats laufend ans Handy kommen. Bitte bis zu seiner Antwort nichts daran tun.
+- **Sonst kein Push** außer Behebungen aus CI und Prüfung.
+
 **29.12.2026, 22:35 Uhr: Der Nutzer hat ADR 0067 angenommen („accepted“, bei der Projektleitung, nach einer Zusammenfassung in einfachen Worten).** Bitte den Status mit dem Push von 431 und 432 auf angenommen setzen. Die Kopien des Rückwegs dürfen dort noch ergänzt werden, sie fallen unter die ihm genannten Sicherungskopien. Sollen Automationen, die nicht zum Schema passen, doch liegen bleiben, ist das eine neue Aussage und braucht ihn noch einmal; besser direkt entfernen.
 
 - **Nicht damit erteilt:** das Einspielen von `01d77b4350`. Dafür gilt nur sein Ja in der ausführenden Session.
