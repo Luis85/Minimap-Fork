@@ -35,9 +35,9 @@ async function deepInside(role: string) {
 }
 
 /** Führt `work` mit einem `git` aus, bei dem der Aufruf `pattern` scheitert, einmal oder immer. */
-async function whileFailing<T>(pattern: string, once: boolean, work: () => Promise<T>) {
+async function whileFailing<T>(pattern: string, once: boolean, work: () => Promise<T>, message = LOCKED) {
   const path = env['PATH']
-  env['PATH'] = failingGit(pattern, LOCKED, once)
+  env['PATH'] = failingGit(pattern, message, once)
   return work().finally(() => (env['PATH'] = path))
 }
 
@@ -112,4 +112,28 @@ it.each([
   expect(read).toMatchObject({ code: 0, err: '', out: expect.stringContaining('Neu für codex-1: 2') })
   expect(await one.send('leitung', 'info', 'Danke')).toMatchObject({ code: 0, err: '' })
   expect((await lead.call('lesen')).out).toContain('Danke')
+})
+
+it.skipIf(process.platform === 'win32').each([
+  ['read-tree', '*" read-tree "*', `fatal: unable to read tree (${'a'.repeat(40)})`],
+  ['read-tree mit anderem Wortlaut', '*" read-tree "*', 'fatal: irgendetwas anderes'],
+  ['commit-tree', '*" commit-tree "*', `fatal: not a tree object: ${'a'.repeat(40)}`],
+  ['push', '*" push "*', `fatal: unable to read ${'a'.repeat(40)}`]
+])('sendet, wenn %s ein Objekt nur kurz nicht lesen kann, und genau einmal', async (_, pattern, message) => {
+  await setUp()
+  const lead = await enter('leitung')
+  const one = await enter('codex-1')
+  const send = () => one.send('leitung', 'info', 'Hallo')
+  expect(await whileFailing(pattern, true, send, message)).toMatchObject({ code: 0, err: '' })
+  expect((await lead.call('lesen')).out).toContain('Neu für leitung: 1')
+})
+
+it.skipIf(process.platform === 'win32')('meldet ein dauerhaft unlesbares Objekt, statt zu senden', async () => {
+  await setUp()
+  const lead = await enter('leitung')
+  const one = await enter('codex-1')
+  const message = `fatal: unable to read tree (${'a'.repeat(40)})`
+  const ran = await whileFailing('*" read-tree "*', false, () => one.send('leitung', 'info', 'Hallo'), message)
+  expect(ran).toMatchObject({ code: 2, err: expect.stringContaining('unable to read tree') })
+  expect((await lead.call('lesen')).out).toContain('Neu für leitung: 0')
 })
