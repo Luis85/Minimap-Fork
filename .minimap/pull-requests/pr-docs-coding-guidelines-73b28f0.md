@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-docs-coding-guidelines-73b28f0"
 title: "Coding-Guidelines: eine Seite für alle, die Code ändern"
 stage: "in-review"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-29T13:28:35.266Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "docs/coding-guidelines"
 base: "main"
 worktree: ".claude/worktrees/feature-integration-manager"
 created_at: "2026-12-29T13:28:35.266Z"
-updated_at: "2026-12-29T13:28:35.266Z"
-github: null
+updated_at: "2026-12-29T13:28:42.243Z"
+github:
+  number: 416
+  url: "https://github.com/MichaelKayos/Minimap/pull/416"
+  node_id: "PR_kwDOWAAyNc8AAAABbNazWw"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-review"
+  milestone: null
+  head_sha: "7973de5593e94e90c0bcdf0cf7fb902073671682"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 275
+  deletions: 12
+  changed_files: 15
+  commits: 3
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-29T13:28:39Z"
+  updated_at: "2026-12-29T13:28:41Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-29T13:28:42.243Z"
 ---
 
 # Coding-Guidelines: eine Seite für alle, die Code ändern
 
-`pr-docs-coding-guidelines-73b28f0` · noch nicht auf GitHub · Stufe: in-review
+`pr-docs-coding-guidelines-73b28f0` · [#416](https://github.com/MichaelKayos/Minimap/pull/416) · Stufe: in-review
 
 ## Worum es geht
 
