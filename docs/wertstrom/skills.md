@@ -47,6 +47,7 @@ Ihre Dateien sind unverändert. Der Vertrag steht hier, soweit die Kette ihn bra
 | `ready-for-orchestrator` | Bereitschaft je Ticket, nach G6 auf Wunsch Übergabe an den Autopilot | Bereich | baubar oder nicht | vor G6 nur Schritte 1 und 3 |
 | `implement-ticket`, `implement-feature` | Umsetzung mit Subagenten | Ticket, Bereich | Commits, Belege | kein Merge |
 | `testing` | Teststrategie, richtige Ebene | Änderung | Tests | Referenz, kein Ablauf |
+| `debug-server` | Am laufenden Server lauschen, messen und auswerten | Server, Verdacht | Befunde mit Zahlen | nur lesen, kein Neustart |
 | `live-check` | Ansehen in der echten App | Änderung | Bilder | eigenes Profil |
 | `integration-review` | Zusammenspiel, unabhängig | Commitbereich | Befunde | ändert nichts am Produkt; in der Kette „nur im Chat“ |
 | `product-review` | Nutzersicht und Politur | Feature | Korrekturen | vor den Prüfungen |

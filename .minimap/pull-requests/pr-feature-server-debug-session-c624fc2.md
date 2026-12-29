@@ -1,0 +1,84 @@
+---
+schema_version: 3
+id: "pr-feature-server-debug-session-c624fc2"
+title: "Debug-Session am laufenden Server: Skill und Befehl"
+stage: "in-development"
+assignees:
+  - "Luis85"
+collaborators: []
+claim:
+  status: "claimed"
+  since: "2026-12-29T17:06:14.640Z"
+blocked_by: []
+arbeitsstand: null
+branch: "feature/server-debug-session"
+base: "feature/idee-bis-backlog"
+worktree: ".claude/worktrees/feature-server-debug-session"
+created_at: "2026-12-29T17:06:14.640Z"
+updated_at: "2026-12-29T17:06:14.640Z"
+github: null
+---
+
+# Debug-Session am laufenden Server: Skill und Befehl
+
+`pr-feature-server-debug-session-c624fc2` · noch nicht auf GitHub · Stufe: in-development
+
+## Worum es geht
+
+**Was:** Ein Agent kann sich an den laufenden Server von Minimap hängen, bekommt jedes Problem sofort als eine Zeile gemeldet und misst, wie schnell der Server arbeitet. Der Server läuft dabei unverändert weiter.
+
+**Nutzen:** Bisher schrieb sich jede Session eigene Skripte zum Beobachten und Messen, und eines davon verschwieg über Stunden alle Meldungen. Jetzt gibt es einen Befehl und eine Anleitung, und Messungen lassen sich vergleichen.
+
+**Outcome:** Annahme: Ein langsamer oder abgestürzter Server ist in einer Sitzung untersucht, mit Zahlen statt Vermutungen. Erkennbar daran, dass Sessions keine eigenen Messskripte mehr anlegen.
+
+```mermaid
+flowchart LR
+  S[Laufender Server] -->|Protokoll| B[npm run server:debug]
+  S -->|Werte des Prozesses| B
+  B -->|lauschen: je Ereignis eine Zeile| A[Agent mit Skill debug-server]
+  B -->|messen und vergleichen| A
+  B -->|auswerten| A
+  A -->|Befund in einfachen Worten| N[Nutzer]
+```
+
+**Vorhaben:** Von unterwegs weiterarbeiten
+
+## Tickets
+
+- `.scratch/remote-control/issues/438-debug-session-am-server.md` · gebaut, der Skill ist noch in keiner eigenen Session benutzt
+
+## Von Hand prüfen
+
+- Eine Session bitten: „Starte eine Debug-Session am Server.“ Sie dockt an, lauscht und berichtet.
+
+## Offen
+
+- Last, Speicher und Verbindungen gibt es nur unter Linux. Unter macOS und Windows bleibt das Protokoll; dort nicht ausprobiert.
+- Ein echter Absturz ist nur im Test nachgestellt.
+- Ereignisse, die Minimap selbst meldet, bleiben Sache von remote-control/311.
+
+## Änderungen
+
+<details>
+<summary>Für Reviewer</summary>
+
+- Kein Produktcode. Neu: `scripts/server-debug/`, `npm run server:debug`, der Skill `debug-server`, `docs/howto/server-debuggen.md`.
+- Liest nur: `main.log` samt voriger Datei, `SingletonLock` und `/proc`. Schreibt nur Messungen unter `artifacts/logs/`.
+- Der Skill verbietet, den Server zu beenden oder Zugangsdaten aus dem Profil zu lesen.
+- Basis ist #372, weil `main` weder `npm run serve` noch `main-thread.blocked` kennt.
+
+</details>
+
+## Prüfung
+
+<details>
+<summary>Checks auf dem letzten Commit</summary>
+
+- [x] Unit-Tests des Befehls (43), Typprüfung und ESLint der neuen Dateien, Regeltests
+- [ ] `npm run quality:change`
+- [ ] `node tests/e2e/run.mjs --affected`: entfällt, kein Produktcode
+- [ ] `CI grün` auf dem letzten Commit
+
+</details>
+
+## Kommentare
