@@ -8,7 +8,7 @@ export const CODE_DIGITS = 6
  */
 export function codeIn(text: string): string | undefined {
   const [, first, second] =
-    /(?<![\-–]|\d[\s()/.\-–]*)(\d{3})[\s\-–]?(\d{3})(?![\d\-–]|\.\d|[^\S\n]*[/\-–]*[^\S\n]*\d)/.exec(text) ?? []
+    /(?<![-–]|\d[\s()/.\-–]*)(\d{3})[\s\-–]?(\d{3})(?![\d\-–]|\.\d|[^\S\n]*[/\-–]*[^\S\n]*\d)/.exec(text) ?? []
   return first && second && first + second
 }
 
