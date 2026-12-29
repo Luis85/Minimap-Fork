@@ -7,7 +7,11 @@ Melde ein Problem oder schlage eine Idee für Minimap vor. Öffne im App-Menü *
 1. Wähle unter **Art** zwischen **Problem** und **Idee**. Gib einen kurzen **Titel** ein und beschreibe, was passiert ist oder was dir helfen würde. Bei einem Problem kannst du **Schritte zum Nachstellen** ergänzen.
 2. Minimap speichert deine Eingaben automatisch im lokalen Profil. Sobald **Im Profil gespeichert** erscheint, kannst du das Formular schließen und den Entwurf später wieder aus der Liste öffnen. Die Liste zeigt Titel, Datum und Stand. Mit **Neue Rückmeldung** beginnst du einen weiteren Entwurf.
 
+Zum Speichern darf der Titel bis zu 256 Zeichen haben, die Beschreibung und die Schritte zum Nachstellen jeweils bis zu 65.536 Zeichen. Ein Emoji kann als mehrere Zeichen zählen. Ist eine Eingabe zu lang, kürze sie oder kopiere sie vor dem Schließen.
+
 ## Vorschau
+
+Für Vorschau und Versand brauchst du die ausgelieferte Minimap-App. Für den gesamten Issue-Text gilt die Grenze von 65.536 Zeichen einschließlich Überschriften, Schritten und ausgewählten Zusätzen.
 
 1. Fülle **Titel** und **Beschreibung** aus und wähle **Vorschau**. Minimap prüft dafür das GitHub-Konto der GitHub CLI (`gh`).
 2. Lies den genauen Titel und Text und prüfe das angezeigte **GitHub-Konto**. Das Issue erscheint öffentlich im Repository `MichaelKayos/Minimap`. Lass persönliche Angaben, lokale Pfade und Zugangsdaten weg. Die einzigen automatisch hinzugefügten Angaben sind Version und Betriebssystem. Mit **Weiter bearbeiten** kannst du den Text ändern oder die Häkchen bei **Version hinzufügen** und **Betriebssystem hinzufügen** entfernen.
@@ -17,7 +21,17 @@ Direkt vor dem Senden vergleicht Minimap den Anmeldenamen und die Konto-ID bei `
 
 ## Unklar
 
-Wenn GitHub den Versand nicht bestätigt, öffne den Eintrag **Unklar** und wähle **Issue auf GitHub suchen**. Findet Minimap ein eindeutiges Issue, zeigt es den Link. Gibt die Suche den Entwurf wieder frei, prüfe zuerst auf GitHub, ob das Issue inzwischen erschienen ist. Minimap sendet nie automatisch erneut. Ein neuer Versand erfordert wieder **Vorschau** und **Öffentliches Issue erstellen**.
+1. Wenn GitHub den Versand nicht bestätigt, öffne den Eintrag **Unklar** und wähle **Issue auf GitHub suchen**. Verwende dasselbe GitHub-Konto wie beim Versandversuch. Minimap zeigt mögliche Issues ab fünf Minuten vor dem Versuch mit Nummer, Link und Erstellungszeit. **Wortgleicher Text** ist ein Hinweis. Auch eine leere Liste lässt offen, ob das Issue angelegt wurde.
+2. Prüfe die Links. Wähle **Das ist meine Meldung** bei einem eigenen Issue, das zu dieser Rückmeldung gehört und noch keiner anderen zugeordnet ist. Bereits zugeordnete Issues und wortgleiche Issues anderer Konten werden mit Link als Hinweise angezeigt.
+3. Wähle **Keine davon ist meine**, wenn du den Entwurf wieder bearbeiten willst und kein Treffer zu deiner Rückmeldung gehört. Die Schaltfläche steht erst nach einer Suche zur Verfügung, die nach GitHubs Zeit mindestens zehn Minuten nach dem Versandversuch abgeschlossen wurde. Ein erneuter Versand kann eine doppelte Meldung erzeugen, auch nach einer leeren Suche.
+
+Minimap sucht nach jeder Auswahl erneut. Prüfe die Treffer erneut, wenn sich die Auswahl geändert hat. Nur deine bestätigte Wahl ordnet ein Issue zu oder gibt den Entwurf frei. Für einen erneuten Versand brauchst du eine neue **Vorschau** und musst dort erneut **Öffentliches Issue erstellen** wählen.
+
+## Rückmeldungen sichern und neu beginnen
+
+Ist die Datei mit den Rückmeldungen beschädigt, stelle sie aus einer Sicherung wieder her. Stammt sie aus einer neueren Version, aktualisiere Minimap.
+
+Willst du mit einer leeren Liste beginnen, wähle **Sicherung vorbereiten** und prüfe den angezeigten Speicherort. Erst mit **Sichern und neu beginnen** sichert Minimap die Datei dort und leert die Liste. Fordert Minimap dich auf, die Datei selbst zu verschieben, nutze den angezeigten Pfad und lade die Rückmeldungen danach erneut.
 
 ## Text kopieren
 

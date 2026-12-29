@@ -7,7 +7,11 @@ Report a problem or suggest an idea for Minimap. Open **Help** › **Give Feedba
 1. Under **Type**, choose **Problem** or **Idea**. Enter a short **Title** and describe what happened or what would help. For a problem, you can add **Steps to reproduce**.
 2. Minimap saves your input automatically in your local profile. When you see **Saved to profile**, you can close the form and reopen the draft from the list later. The list shows each entry’s title, date and status. Select **New feedback** to start another draft.
 
+To save a draft, keep the title within 256 characters and the description and steps to reproduce within 65,536 characters each. An emoji can count as more than one character. If your input is too long, shorten it or copy it before closing.
+
 ## Preview
+
+You need the packaged Minimap app to preview and send an issue. The full issue text can be up to 65,536 characters, including headings, steps and any details you choose to include.
 
 1. Fill in **Title** and **Description**, then select **Preview**. Minimap checks the GitHub account used by GitHub CLI (`gh`).
 2. Read the exact title and text and check the **GitHub account** shown. The issue will be public in the `MichaelKayos/Minimap` repository. Leave out personal details, local paths and credentials. The only details Minimap adds automatically are its version and your operating system. Select **Continue editing** to change the text or clear **Include version** and **Include operating system**.
@@ -17,7 +21,17 @@ Just before sending, Minimap compares the login and account ID used by `gh` with
 
 ## Unclear
 
-If GitHub doesn’t confirm the submission, open the **Unclear** entry and select **Look for issue on GitHub**. If Minimap can uniquely match the issue, it shows the link. If the search returns the entry to a draft, check GitHub first in case the issue has since appeared. Minimap never resends automatically. To send again, open **Preview** and select **Create public issue**.
+1. If GitHub doesn’t confirm the submission, open the **Unclear** entry and select **Look for issue on GitHub**. Use the same GitHub account as for the submission. Minimap shows possible matches as far back as five minutes before the attempt, with each issue’s number, link and creation time. **Identical text** is a clue. An empty list leaves the submission unconfirmed.
+2. Check the links. Select **This is my issue** for your own issue if it belongs to this feedback and is still unlinked. Issues already linked to other feedback and issues from other accounts with identical text appear as links for reference.
+3. Select **None of these are mine** if you want to edit the draft again and none of the matches belongs to this feedback. The button becomes available after a search that finishes at least ten minutes after the attempt according to GitHub’s time. Sending again can create a duplicate issue, even after an empty search.
+
+Minimap searches again after each choice. Review the matches again if they change. Only your confirmed choice links an issue or makes the draft editable again. To send again, open a fresh **Preview** and select **Create public issue** again.
+
+## Back up feedback and start over
+
+If the feedback file is damaged, restore it from a backup. If a newer version saved the file, update Minimap.
+
+To start with an empty list, select **Prepare backup** and check the location shown. Selecting **Back up and start over** saves the file there and clears the list. If Minimap asks you to move the file yourself, use the path shown and reload feedback afterward.
 
 ## Copy text
 
