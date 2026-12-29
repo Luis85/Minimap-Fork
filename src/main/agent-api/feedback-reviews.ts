@@ -25,7 +25,8 @@ export type ReviewRequest = {
 }
 
 function permission(attemptedAt: number, checkedAt: number | undefined) {
-  if (checkedAt === undefined || !validFeedbackTime(checkedAt)) return { canRelease: false, timeUnknown: true }
+  if (checkedAt === undefined || !validFeedbackTime(checkedAt) || checkedAt < attemptedAt)
+    return { canRelease: false, timeUnknown: true }
   // Date liefert nur Sekunden. Bei genau zehn Minuten kann noch ein Sekundenbruchteil fehlen.
   return { canRelease: checkedAt - attemptedAt > 600_000, timeUnknown: false }
 }
