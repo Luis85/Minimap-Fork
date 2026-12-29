@@ -7,6 +7,8 @@ import { createFeedbackDrafts } from '@src/main/agent-api/feedback-drafts'
 import { feedbackEdit, refOf } from '@src/shared/feedback'
 import { feedbackProfile, fields, issue, post, valueOf } from './feedback.testutil'
 
+const attemptedAt = Date.parse('2026-12-29T05:10:15Z')
+
 function windows() {
   const { open, path } = feedbackProfile()
   const active = new Set<string>()
@@ -45,7 +47,7 @@ it('schützt die neuere Eingabe vor verspätetem Schreiben, Löschen und Wiedera
 it('behält nach Neustart den offenen Versuch und später den Link, ohne das Konto in der Liste zu zeigen', () => {
   const { first, second, active, start } = windows()
   const draft = valueOf(first.save({ fields }))
-  const sent = valueOf(first.transition(draft, { kind: 'unclear', post }))
+  const sent = valueOf(first.transition(draft, { kind: 'unclear', attemptedAt, post }))
   active.add(draft.id)
   expect(second.remove(sent)).toEqual({ reason: 'feedback-busy' })
   expect(second.save({ ref: refOf(sent), fields })).toEqual({ reason: 'feedback-locked' })
@@ -54,7 +56,7 @@ it('behält nach Neustart den offenen Versuch und später den Link, ohne das Kon
   const done = valueOf(second.transition(sent, { kind: 'published', issue }))
   expect(start().read(done.id)).toEqual({ value: done })
   expect(first.save({ ref: refOf(done), fields })).toEqual({ reason: 'feedback-locked' })
-  expect(first.transition(done, { kind: 'unclear', post })).toEqual({ reason: 'feedback-locked' })
+  expect(first.transition(done, { kind: 'unclear', attemptedAt, post })).toEqual({ reason: 'feedback-locked' })
   expect(valueOf(start().list())).toEqual([
     { ...refOf(done), updatedAt: done.updatedAt, title: fields.title, state: 'published' }
   ])
@@ -87,7 +89,7 @@ it.each([
 it('schützt den Versandbeleg mit einem ungültigen UTF-8-Byte vor Überschreiben', () => {
   const { path, first } = windows()
   const draft = valueOf(first.save({ fields }))
-  const sent = valueOf(first.transition(draft, { kind: 'unclear', post }))
+  const sent = valueOf(first.transition(draft, { kind: 'unclear', attemptedAt, post }))
   const done = valueOf(first.transition(sent, { kind: 'published', issue }))
   const [before, after] = JSON.stringify({ version: 1, drafts: [done] }).split(`"body":"${post.body}"`)
   const raw = Buffer.concat([Buffer.from(`${before}"body":"`), Buffer.from([0xff]), Buffer.from(`"${after}`)])
@@ -127,7 +129,7 @@ it('liest und sichert gültigen Unicode trotz BOM und fehlender Versionsangabe',
 it('der Beleg enthält auch bei einer verspäteten Antwort den Wortlaut der bestätigten Vorschau', () => {
   const { first, start } = windows()
   const draft = valueOf(first.save({ fields }))
-  const sent = valueOf(first.transition(draft, { kind: 'unclear', post }))
+  const sent = valueOf(first.transition(draft, { kind: 'unclear', attemptedAt, post }))
   const answer = { kind: 'published' as const, post: { ...post, title: 'Neuer Text' }, issue }
   const done = valueOf(first.transition(sent, answer))
   expect(valueOf(start().read(done.id)).status).toEqual({ kind: 'published', post, issue })
@@ -137,7 +139,7 @@ it('merkt sich nach einer Löschung nur die noch offenen wortgleichen Versuche i
   const { first, start, path } = windows()
   function attempt(body: string) {
     const row = valueOf(first.save({ fields: { ...fields, description: body } }))
-    return valueOf(first.transition(row, { kind: 'unclear', post: { ...post, body } }))
+    return valueOf(first.transition(row, { kind: 'unclear', attemptedAt, post: { ...post, body } }))
   }
   const sent = valueOf(first.transition(attempt('A\r\nB'), { kind: 'published', issue }))
   const b = attempt('A\nB')
@@ -161,7 +163,7 @@ it('merkt sich nach einer Löschung nur die noch offenen wortgleichen Versuche i
 it('lehnt doppelte oder verwaiste Verweise und Verweise auf bearbeitbare Entwürfe ohne Überschreiben ab', () => {
   const { first, start, path } = windows()
   const draft = valueOf(first.save({ fields }))
-  const pending = valueOf(first.transition(valueOf(first.save({ fields })), { kind: 'unclear', post }))
+  const pending = valueOf(first.transition(valueOf(first.save({ fields })), { kind: 'unclear', attemptedAt, post }))
   const gone = valueOf(first.save({ fields }))
   for (const ambiguous of [[pending.id, pending.id], [gone.id], [draft.id]]) {
     const raw = JSON.stringify({ version: 1, drafts: [draft, pending], ambiguous })
@@ -198,7 +200,7 @@ it('trennt Profile und speichert einen abweichenden bestätigten Autor nur beim 
   const { first, start } = windows()
   const other = windows().first
   const draft = valueOf(first.save({ fields }))
-  const sent = valueOf(first.transition(draft, { kind: 'unclear', post }))
+  const sent = valueOf(first.transition(draft, { kind: 'unclear', attemptedAt, post }))
   const postedBy = { id: 9, login: 'Lin' }
   const done = valueOf(first.transition(sent, { kind: 'published', issue, postedBy }))
   expect(valueOf(start().read(done.id)).status).toEqual({ kind: 'published', post, issue, postedBy })

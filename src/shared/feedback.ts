@@ -58,8 +58,7 @@ export function validFeedbackTime(time: number): boolean {
 const attemptedAt = v.pipe(v.number(), v.check(validFeedbackTime))
 const status = v.variant('kind', [
   v.strictObject({ kind: v.literal('draft') }),
-  // Ältere offene Versuche besitzen keine belegte Zeit. Sie brauchen eine Entscheidung im Fenster.
-  v.strictObject({ kind: v.literal('unclear'), post: feedbackPost, attemptedAt: v.exactOptional(attemptedAt) }),
+  v.strictObject({ kind: v.literal('unclear'), post: feedbackPost, attemptedAt }),
   v.strictObject({
     kind: v.literal('published'),
     post: feedbackPost,

@@ -138,7 +138,7 @@ function result(entries: Entry[], { post, attemptedAt }: Search): FeedbackSearch
       candidates.push({ ...link, own })
       versions.push(version)
     }
-    if (own && exact && attemptedAt > 0 && createdAt > attemptedAt) match = link
+    if (own && exact && createdAt > attemptedAt) match = link
   }
   if (!candidates.length) return { value: null }
   if (candidates.length === 1 && match) return { value: match }
@@ -164,14 +164,9 @@ async function verify(search: Search, size: number, history: History): Promise<F
  * In derselben Sekunde kann ein Issue schon vor dem Versuch entstanden sein.
  * Erst zwei vollständige Durchgänge mit gleicher Nummernfolge und gleichem Befund zählen.
  */
-export async function findIssue(
-  post: FeedbackPost,
-  read: Read,
-  attemptedAt: number | undefined
-): Promise<FeedbackSearch> {
-  if (attemptedAt !== undefined && !validFeedbackTime(attemptedAt)) return { reason: 'unavailable' }
-  // Beim Lesen alter Profile fehlt der Beginn. Dann vollständig suchen und nur Links anbieten.
-  const search = { post, read, attemptedAt: attemptedAt ?? 0 }
+export async function findIssue(post: FeedbackPost, read: Read, attemptedAt: number): Promise<FeedbackSearch> {
+  if (!validFeedbackTime(attemptedAt)) return { reason: 'unavailable' }
+  const search = { post, read, attemptedAt }
   const history: History = { entries: [], complete: false, minimum: 0 }
   for (const size of [20, 10, 5, 2, 1]) {
     const checked = await verify(search, size, history)

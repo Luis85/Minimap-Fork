@@ -184,13 +184,13 @@ it('nimmt nach einem Ausfall nur die Suche auf ausdrückliche Anfrage wieder auf
   expect(await next.preview(first, attempt)).toEqual({ reason: 'feedback-locked' })
   expect(await next.publish(first, input)).toEqual({ reason: 'expired' })
   expect(github.find).not.toHaveBeenCalled()
-  const search = deferred<{ value: typeof issue }>()
+  const search = deferred<{ value: typeof issue; checkedAt: number }>()
   github.find.mockReturnValueOnce(search.promise)
   const pending = next.reconcile(first, attempt)
   expect(github.find).toHaveBeenCalledWith(post, attemptedAt, undefined)
   expect(next.drafts.remove(attempt)).toEqual({ reason: 'feedback-busy' })
   expect(await next.reconcile(first, attempt)).toEqual({ reason: 'feedback-busy' })
-  search.resolve({ value: issue })
+  search.resolve({ value: issue, checkedAt })
   const done = valueOf(await pending).draft
   expect(done.status).toEqual({ kind: 'published', issue, post })
   expect(start().drafts.read(input.id)).toEqual({ value: done })
@@ -290,7 +290,7 @@ it.each(['Versand', 'Suchtreffer'])(
       github.create.mockResolvedValueOnce({ reason: 'unclear' })
       github.find.mockImplementationOnce(async () => {
         change.mockReturnValueOnce('unavailable')
-        return { value: { ...issue } }
+        return { value: { ...issue }, checkedAt }
       })
     }
     const sent = await service.publish(first, input)
@@ -369,7 +369,7 @@ it('prüft vor der Zuordnung den aktuellen Profilbestand und behält bei einem L
   const attempt = read()
   github.find.mockImplementationOnce(async () => {
     vi.spyOn(store, 'read').mockReturnValueOnce({ reason: 'unavailable' })
-    return { value: issue }
+    return { value: issue, checkedAt }
   })
   expect(await service.reconcile(first, attempt)).toEqual({ reason: 'feedback-storage' })
   expect(read()).toEqual(attempt)

@@ -9,6 +9,8 @@ export type FeedbackFailure =
   | 'forbidden'
   | 'unavailable'
   | 'account-changed'
+  | 'feedback-send-clock'
+  | 'feedback-check-clock'
   | 'ambiguous'
 
 export type FeedbackReply<T> = { value: T } | { reason: FeedbackFailure }
@@ -29,5 +31,5 @@ export interface FeedbackGitHub {
   /** Erst Konto und Zeit prüfen, dann synchron den Versuch festhalten. Nur bei Erfolg darf der POST starten. */
   create(post: FeedbackPost, record: (at: number) => boolean, signal?: AbortSignal): Promise<FeedbackCreated>
   /** Nur eine vollständige Suche ohne Treffer liefert `null`. Ein Fehler erlaubt keine Wiederholung. */
-  find(post: FeedbackPost, attemptedAt: number | undefined, signal?: AbortSignal): Promise<FeedbackChecked>
+  find(post: FeedbackPost, attemptedAt: number, signal?: AbortSignal): Promise<FeedbackChecked>
 }

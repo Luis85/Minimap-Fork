@@ -43,7 +43,7 @@ it.each([-60_000, 0, tenMinutes - 1000, tenMinutes])(
       expect(await next.reconcile(first, attempt)).toEqual({ reason: 'feedback-wait' })
       expect(read()).toEqual(attempt)
       expect(await next.preview(first, read())).toEqual({ reason: 'feedback-locked' })
-      github.find.mockResolvedValueOnce({ value: issue })
+      github.find.mockResolvedValueOnce({ value: issue, checkedAt: attemptedAt + 1000 })
       expect(valueOf(await next.reconcile(first, attempt)).draft.status).toEqual({ kind: 'published', post, issue })
       expect(github.create).toHaveBeenCalledOnce()
     } finally {

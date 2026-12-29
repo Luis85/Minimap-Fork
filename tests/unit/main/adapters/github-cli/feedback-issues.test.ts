@@ -454,14 +454,10 @@ it('erkennt beim Verkleinern ein nachträglich hinzugekommenes Issue', async () 
   expect(await findIssue(post, read, attemptedAt)).toEqual({ reason: 'unavailable' })
 })
 
-it('sucht bei alten Versuchen ohne Zeit vollständig und ordnet nie selbst zu', async () => {
+it('beginnt ohne belegte Versuchszeit auch bei vorhandenem Treffer keine Suche', async () => {
   const read = readShortScans([issue(2, before)])
-  expect(await findIssue(post, read, undefined)).toEqual({
-    reason: 'ambiguous',
-    fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/),
-    candidates: [candidate(2)]
-  })
-  expect(read.mock.calls).toEqual(pageCalls(1, 2, 1, 2))
+  expect(await findIssue(post, read, Date.parse(''))).toEqual({ reason: 'unavailable' })
+  expect(read).not.toHaveBeenCalled()
 })
 
 it('lässt die Suche auch bei einer stabilen großen Seite ohne passenden Treffer zu', async () => {

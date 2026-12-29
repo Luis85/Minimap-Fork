@@ -369,7 +369,9 @@ it.each(
 )('ohne eindeutige GitHub-Zeit gibt es nur die Suche ohne Zeitbeleg (Fall %#)', async ({ headers }) => {
   const user = { ...current, headers }
   const save = vi.fn(record)
-  expect(await client(user, { stdout: JSON.stringify(saved) }).create(post, save)).toEqual({ reason: 'unavailable' })
+  expect(await client(user, { stdout: JSON.stringify(saved) }).create(post, save)).toEqual({
+    reason: 'feedback-send-clock'
+  })
   expect(save).not.toHaveBeenCalled()
   expect(await client(user, emptyPage, emptyPage).find(post, checkedAt)).toStrictEqual({ value: null })
   expect(calls()).toEqual([checkedUser, checkedUser, readPage(1), readPage(1)])

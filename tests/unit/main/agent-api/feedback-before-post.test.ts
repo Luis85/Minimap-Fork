@@ -65,7 +65,7 @@ it('verlangt eine brauchbare Zeit für einen neuen Versand und bewahrt bei fehle
       tried(record(timestamp))
       return { reason: 'unavailable' }
     })
-    expect(await service.publish(first, await consent())).toEqual({ reason: 'unavailable' })
+    expect(await service.publish(first, await consent())).toEqual({ reason: 'feedback-send-clock' })
     expect(tried).toHaveBeenCalledExactlyOnceWith(false)
     expect(read()).toEqual(draft)
   }

@@ -61,7 +61,7 @@ it.each([{ title: 'Anderer Titel' }, { description: 'Anderer Text' }])(
     const other = await sendWithoutReply(valueOf(service.drafts.save({ fields: { ...fields, ...difference } })))
     remove(a)
     const next = start()
-    github.find.mockResolvedValueOnce({ value: otherIssue })
+    github.find.mockResolvedValueOnce({ value: otherIssue, checkedAt })
     const done = valueOf(await next.reconcile(first, other)).draft
     expect(done.status).toMatchObject({ kind: 'published', issue: otherIssue })
     expect(next.drafts.read(b.id)).toEqual({ value: b })
@@ -81,7 +81,7 @@ it('gibt B nach vollständiger Negativsuche frei und ordnet einen neuen Versuch 
   expect(github.find).toHaveBeenCalledWith(post, attemptedAt, undefined)
   expect(github.create).toHaveBeenCalledTimes(2)
   const retry = await sendWithoutReply(ready)
-  github.find.mockResolvedValueOnce({ value: otherIssue })
+  github.find.mockResolvedValueOnce({ value: otherIssue, checkedAt })
   const done = valueOf(await start().reconcile(first, retry)).draft
   expect(done.status).toEqual({ kind: 'published', post, issue: otherIssue })
   expect(github.create).toHaveBeenCalledTimes(3)

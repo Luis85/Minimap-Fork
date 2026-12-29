@@ -138,7 +138,7 @@ export function createFeedbackService({ store, github, text }: Parts) {
 
   /** Das Konto ist geprüft. Erst ein dauerhaft gespeicherter Versuch erlaubt dem Adapter den POST. */
   function record(ref: FeedbackRef, post: FeedbackPost, attemptedAt: number): Reply<FeedbackDraft> {
-    if (!validFeedbackTime(attemptedAt)) return { reason: 'unavailable' }
+    if (!validFeedbackTime(attemptedAt)) return { reason: 'feedback-send-clock' }
     const row = drafts.read(ref.id)
     if ('reason' in row) return row
     if (row.value.revision !== ref.revision) return { reason: 'feedback-changed' }

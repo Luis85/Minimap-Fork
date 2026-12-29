@@ -26,7 +26,7 @@ it('verwendet mit einem Testzugang für Feedback nie das installierte gh', async
   const before = execFile.mock.calls.length
   expect(await feedback.account()).toEqual({ reason: 'gh-missing' })
   expect(await feedback.create(post, () => true)).toEqual({ reason: 'gh-missing' })
-  expect(await feedback.find(post, undefined)).toEqual({ reason: 'gh-missing' })
+  expect(await feedback.find(post, Date.parse('2026-12-29T05:10:15Z'))).toEqual({ reason: 'gh-missing' })
   expect(execFile.mock.calls).toHaveLength(before)
   expect(gh).not.toHaveBeenCalled()
 })

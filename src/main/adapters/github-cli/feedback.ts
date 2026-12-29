@@ -37,7 +37,8 @@ export function createFeedbackGitHub(program?: GhProgram): FeedbackGitHub {
     async create(post, record, signal) {
       const checked = await check(post.author, 'write', signal)
       if ('reason' in checked) return checked
-      if (signal?.aborted || checked.at === undefined) return { reason: 'unavailable' }
+      if (signal?.aborted) return { reason: 'unavailable' }
+      if (checked.at === undefined) return { reason: 'feedback-send-clock' }
       try {
         if (record(checked.at) !== true) return { reason: 'unavailable' }
       } catch {
