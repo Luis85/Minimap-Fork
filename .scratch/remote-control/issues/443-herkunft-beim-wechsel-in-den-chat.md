@@ -62,3 +62,4 @@ Der Nutzer am 29.12.2026 (a): Die Herkunft geht nur mit, wenn „Ansicht teilen�
 - 29.12.2026, Feedback: Angelegt. Annahme: Es geht um das Handy. Am Rechner nennt `view_show` nur die gegenwärtige Ansicht; eine Herkunft dort wäre ein eigenes Ticket.
 - 29.12.2026, Feedback: Anwendungsfall des Nutzers als Leitfall ergänzt. Annahme: „Die Session weiß“ heißt mit der ersten Nachricht, nicht schon beim Öffnen.
 - 29.12.2026, Feedback: Entscheidung a eingetragen; sie gilt auch für den Klickpfad in 444.
+- 29.12.2026, Projektleitung: **Vom Nutzer entschieden („accepted“ auf die Empfehlung): kommt in 0.1.1,** nicht in #372 und nicht in 0.1.0.
