@@ -100,7 +100,13 @@ function placeOf(subject: ViewSubject) {
       return { kind: subject.kind, sessionId: subject.sessionId }
     case 'shell':
       return { kind: subject.kind, terminalId: subject.terminalId }
-    default:
+    case 'board':
+    case 'diff':
+    case 'features':
+    case 'page':
+    case 'review':
+    case 'run':
+    case 'worktree':
       return subject
   }
 }
