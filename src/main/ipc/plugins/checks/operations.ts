@@ -19,7 +19,7 @@ import { checkOfWorkflow, workflowOfCheck, type CheckWorkflow } from '../../../.
 import { metricsOf, type RunOrigin } from '../../../../shared/checks/measurements'
 import type { checkOperations } from '../../../../shared/plugins/checks/operations'
 import type { WithOnward } from '../../../agent-api'
-import { readProjectChecks, type Measurements } from '../../../checks'
+import { checkFiles, readProjectChecks, type InvalidCheck, type Measurements, type WriteFailed } from '../../../checks'
 import { agentView } from '../../../ports/data-folder'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { HandlersOf } from '../core-operations'
@@ -63,12 +63,27 @@ function checkedState({ run, commit }: CheckReport, kept: Awaited<ReturnType<Mea
   return found?.commit ? { commit: found.commit, ...(found.uncommitted && { uncommitted: found.uncommitted }) } : {}
 }
 
+/** Welches Feld im Text nicht gilt, in den Worten der Operation. */
+function invalid({ problem: { field, reason } }: InvalidCheck) {
+  const detail = { path: field === undefined ? '/text' : `/text/${field}` }
+  if (reason === 'outside') return { reason: 'outside-scope' as const, detail }
+  // Der Name ist schon geprüft, und der Text kommt aus der Eingabe.
+  return { reason: reason === 'name' || reason === 'unreadable' ? ('yaml' as const) : reason, detail }
+}
+const writeFailed = ({ reason, file }: WriteFailed) => ({ reason, detail: { file } })
+
 export function checkHandlers(
   files: EnvironmentFiles,
   measurements: Measurements,
   originOf: OriginOf
 ): HandlersOf<typeof checkOperations> {
   const readFor = ({ caller, scope: { environment } }: Call) => readProjectChecks(agentView(files, caller), environment)
+
+  const writer = ({ caller }: Call) => checkFiles(agentView(files, caller))
+  const namedIn = ({ scope: { environment }, input }: Call & { input: { name: string } }) => ({
+    environment,
+    name: input.name
+  })
 
   async function find(call: Call, name: string): Promise<CheckWorkflow | typeof unavailable | typeof notFound> {
     const read = await readFor(call)
@@ -148,6 +163,32 @@ export function checkHandlers(
           ...calls.flatMap((called) => (called.granted ? [] : (checkOfWorkflow(called.definition.id) ?? [])))
         ]
         return { ok: true, value: { ...rowOf(one), approved: !missing.length, missing } }
+      }
+    },
+    'checks.source': {
+      scope,
+      async run(call) {
+        const read = await writer(call).source(namedIn(call))
+        if ('reason' in read) return { reason: read.reason }
+        const problems = read.value.problems.map(({ file: _file, ...problem }) => problem)
+        return { ok: true, value: { ...read.value, problems } }
+      }
+    },
+    'checks.save': {
+      scope,
+      async run(call) {
+        const saved = await writer(call).save(namedIn(call), call.input.text, call.input.revision)
+        if ('value' in saved) return { ok: true, value: saved.value }
+        if (saved.reason === 'invalid') return invalid(saved)
+        return saved.reason === 'write-failed' ? writeFailed(saved) : { reason: saved.reason }
+      }
+    },
+    'checks.remove': {
+      scope,
+      async run(call) {
+        const removed = await writer(call).remove(namedIn(call), call.input.revision)
+        if ('value' in removed) return { ok: true, value: removed.value }
+        return removed.reason === 'write-failed' ? writeFailed(removed) : { reason: removed.reason }
       }
     },
     'checks.run': {

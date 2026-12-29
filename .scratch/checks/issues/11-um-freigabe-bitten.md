@@ -21,16 +21,16 @@ Plan: [Lokale Checks](../spec.md)
 
 - [x] Die Bitte nennt Workflow, Fassung, verlangte Rechte und Grund und erscheint in der Inbox, auch am Handy.
   - Prüfung: standard · Unit- und Komponententest · manual
-  - Beleg: test · tests/unit/main/workflow/grant-requests.test.ts, tests/unit/renderer/src/components/workflows/grants/GrantRequests.test.ts, tests/unit/renderer/src/phone/Grants.test.ts
+  - Beleg: test · tests/unit/main/checks/grant-requests.test.ts, tests/unit/renderer/src/components/workflows/grants/GrantRequests.test.ts, tests/unit/renderer/src/phone/Grants.test.ts
 - [x] Sie erteilt nichts. Der Nutzer sieht vor dem Klick dieselben Rechte wie im Startdialog.
   - Prüfung: critical · Unit-Test · manual
-  - Beleg: test · tests/unit/main/workflow/grant-requests.test.ts „erteilt nichts und zeigt dem Menschen Grund, Rechte und die Dateien hinter der Fassung“; GrantRequests.test.ts, Grants.test.ts, tests/unit/main/remote-control/grants.test.ts
+  - Beleg: test · tests/unit/main/checks/grant-requests.test.ts „erteilt nichts und zeigt dem Menschen Grund, Rechte und die Dateien hinter der Fassung“; GrantRequests.test.ts, Grants.test.ts, tests/unit/main/remote-control/grants.test.ts
 - [x] Ändert sich die Fassung, verfällt die Bitte. Dieselbe Bitte steht nicht zweimal da, und je Agent gibt es eine Obergrenze.
   - Prüfung: standard · Unit-Test · manual
-  - Beleg: test · tests/unit/main/workflow/grant-requests.test.ts
+  - Beleg: test · tests/unit/main/checks/grant-requests.test.ts
 - [x] Der Agent erfährt, ob der Nutzer erteilt oder abgelehnt hat.
   - Prüfung: standard · Aufruf über MCP · manual
-  - Beleg: test · tests/unit/main/app/serve-core.checks.test.ts „ein Agent bedient Checks über MCP wie über die CLI“ (Bitte und Stand über MCP), tests/unit/main/workflow/grant-requests.test.ts (erteilt und abgelehnt)
+  - Beleg: test · tests/unit/main/app/serve-core.checks.test.ts „ein Agent bedient Checks über MCP wie über die CLI“ (Bitte und Stand über MCP), tests/unit/main/checks/grant-requests.test.ts (erteilt und abgelehnt)
 
 ## Comments
 

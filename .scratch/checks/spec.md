@@ -79,12 +79,27 @@ Genau eines von `run` und `checks` steht in der Datei. Exit-Code 0 heißt bestan
 | Aufgabe                  | Workflows heute                                                           | Checks                                                                              |
 | ------------------------ | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | Finden und lesen         | ja                                                                        | `checks.list`, `checks.inspect` ([04](issues/04-checks-als-workflow-ausfuehren.md)) |
-| Anlegen, ändern, löschen | ja, auch veröffentlichen                                                  | `checks.save`, `checks.remove` ([09](issues/09-checks-ueber-die-agenten-api.md))    |
+| Anlegen, ändern, löschen | ja, auch veröffentlichen                                                  | `checks.source`, `checks.save`, `checks.remove` ([09](issues/09-checks-ueber-die-agenten-api.md))    |
 | Starten und abbrechen    | ja, nach Freigabe                                                         | `checks.run`, `checks.cancel` ([04](issues/04-checks-als-workflow-ausfuehren.md))   |
 | Lauf und Ergebnis lesen  | nur als Strom, über MCP nicht ([10](issues/10-laeufe-ueber-mcp-lesen.md)) | `checks.results` ([04](issues/04-checks-als-workflow-ausfuehren.md))                |
 | Laufzeiten auswerten     | nein                                                                      | `checks.metrics` ([08](issues/08-laufzeiten-auswerten.md))                          |
 | Um Freigabe bitten | `workflows.request-grant` ([11](issues/11-um-freigabe-bitten.md)) | Inbox, Workflows und Handy; erteilen bleibt beim Menschen |
 | Rechte erteilen          | nur der Mensch                                                            | nur der Mensch                                                                      |
+
+### Ansicht und Operation
+
+Was die Ansichten für Checks anbieten, kann ein Agent über dieselbe oder eine gleichwertige Operation ([09](issues/09-checks-ueber-die-agenten-api.md)):
+
+| In der Ansicht | Operation |
+| --- | --- |
+| Laufzeiten: Zeitraum, Check wählen, Verlauf | `checks.metrics` |
+| Pull Request: Ergebnis, Commit, Dauer, Ausgabe | `checks.results` |
+| Pull Request: Pflicht-Check und Fassung | `checks.inspect` |
+| Workflows: Check als Workflow ansehen | `workflows.effect-plan`, `checks.source` |
+| Workflows: starten, abbrechen, Lauf ansehen | `checks.run`, `checks.cancel`, `workflows.show-run` |
+| Inbox: Bitte lesen | `workflows.list-grant-requests` (nur die eigenen) |
+
+Ausnahmen nach V8, nur für den Menschen: freigeben oder ablehnen (`workflows.grant`, `workflows.decide-grant-request`), Freigabe entziehen (`workflows.revoke`), Geheimnisse speichern (`workflows.save-secret`), den Start bei Pull Requests einschalten (`workflows.activate`) und menschliche Freigabeschritte in einem Lauf. Um eine Freigabe bitten Agenten mit `workflows.request-grant`.
 
 ## Offene Architekturarbeit an den Workflows
 

@@ -12,6 +12,7 @@ export const checksPlugin = definePlugin({
   title: (m) => m.checks.title,
   catalog: catalogType<typeof checksMessages>(),
   settings: {},
+  reasonWords: (m) => m.checks.reasons,
   menuCommands: {
     'check-durations': {
       title: (m) => m.checks.durations,

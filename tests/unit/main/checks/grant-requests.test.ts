@@ -9,7 +9,7 @@ import type { InferOutput } from 'valibot'
 import { fakeWorkflowCipher } from '@tests/fakes/workflow-cipher'
 import { codex, ownAgent } from '@tests/support/agent-api-example'
 import { gateOfBoard } from '@tests/support/window-operations'
-import { root, runsWorld, service, workflow } from './runs/runs-harness'
+import { root, runsWorld, service, workflow } from '../workflow/runs/runs-harness'
 
 type Shown = InferOutput<typeof grantRequestSchema>
 const LINT = '.minimap/checks/lint.yaml'

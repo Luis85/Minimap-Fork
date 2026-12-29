@@ -5,7 +5,7 @@
 import * as v from 'valibot'
 import { COMMON_REASONS, defineOperation } from '../../agent-api/define-operation'
 import { planReasons, startReasons, steerReasons } from '../../agent-api/workflow-run-reasons'
-import { CHECK_EVENTS, CHECK_PROBLEMS } from '../../checks/model'
+import { CHECK_EVENTS, CHECK_NAME, CHECK_PROBLEMS, MAX_CHECK_BYTES } from '../../checks/model'
 import { MEASURED_STATES } from '../../checks/measurements'
 import { CHECK_STATES, STEP_STATES } from '../../checks/results'
 import { runKey, versionFields } from '../../contract/workflow-runs'
@@ -52,8 +52,80 @@ const checksList = defineOperation({
     '("run", with "timeout" such as 90s or 5m) or other checks ("checks", a group, run in order until one fails), and ' +
     'optionally "title", "on" (opened, ready-for-review) and "required". With "on" a check runs by itself on the exact ' +
     'commit of a pull request, in a worktree of its own, once the human switched it on under Autopilots. To add or ' +
-    'change a check, edit its file. ' +
+    'change a check, use checks.save or edit its file. ' +
     `"problems" names each file and field that is not valid; the other checks still work. ${UNREADABLE}`
+})
+
+const checkName = v.pipe(v.string(), v.regex(CHECK_NAME))
+const revision = v.pipe(v.string(), v.nonEmpty())
+/** Warum der Text keine gültige Definition ist: die Worte aus `CHECK_PROBLEMS`; ein Pfad nach draußen heißt überall `outside-scope`. */
+const textReasons = {
+  yaml: 'other',
+  field: 'other',
+  choice: 'other',
+  value: 'other',
+  event: 'other',
+  script: 'other',
+  check: 'other',
+  cycle: 'other'
+} as const
+const WRITE_FAILED = 'write-failed: the file could not be written or is a link; "file" in "detail" says why. '
+
+const checksSource = defineOperation({
+  ...read,
+  id: 'checks.source',
+  input: v.strictObject({ name: checkName }),
+  output: v.strictObject({
+    file: v.string(),
+    text: v.string(),
+    revision: v.string(),
+    problems: v.array(v.strictObject({ field: v.optional(v.string()), reason: v.picklist(CHECK_PROBLEMS) }))
+  }),
+  reasons: unknown,
+  description:
+    'The YAML text of one check, also of one that is not valid ("problems" says why), and its "revision" for ' +
+    'checks.save and checks.remove. not-found: there is no file for this name. unavailable: it cannot be read, or it is a link.',
+  example: { name: 'lint' }
+})
+
+const checksSave = defineOperation({
+  ...change,
+  id: 'checks.save',
+  input: v.strictObject({
+    name: checkName,
+    text: v.pipe(v.string(), v.maxBytes(MAX_CHECK_BYTES)),
+    /** `null` legt neu an. */
+    revision: v.nullable(revision)
+  }),
+  output: v.strictObject({ file: v.string(), revision: v.string() }),
+  reasons: {
+    ...textReasons,
+    ...{ exists: 'conflict', changed: 'conflict', 'write-failed': 'other' },
+    unavailable: planReasons.unavailable
+  },
+  description:
+    'Writes .minimap/checks/<name>.yaml in the folder of your environment, only if "text" is valid there; its fields ' +
+    'are described in checks.list. "revision" comes from checks.source, or is null for a new check. Write the script ' +
+    'first. Nothing is approved: new content needs a new approval by the human (workflows.request-grant). Not valid, ' +
+    'nothing written, "detail.path" names the field: yaml: not a YAML mapping. field: no such field here. choice: ' +
+    'exactly one of "run" and "checks" is needed. value: it does not fit. event: unknown event in "on". script: no ' +
+    'script at "run". check: a check in "checks" does not exist or is not valid. cycle: the group contains itself. ' +
+    `exists: there is one already. changed: it has another revision by now, read it again. ${WRITE_FAILED}${UNREADABLE}`,
+  example: { name: 'lint', text: 'title: Lint\nrun: scripts/lint.mjs\n', revision: null }
+})
+
+const checksRemove = defineOperation({
+  ...change,
+  id: 'checks.remove',
+  destructive: true,
+  input: v.strictObject({ name: checkName, revision }),
+  output: v.strictObject({ file: v.string() }),
+  reasons: { ...{ referenced: 'other', changed: 'conflict', 'write-failed': 'other' }, ...unknown },
+  description:
+    'Deletes the YAML file of a check; its script, its runs and its measurements stay. "revision" comes from ' +
+    'checks.source. referenced: a group still names it. changed: it has another revision by now, read it again. ' +
+    `not-found: there is no file for this name. ${WRITE_FAILED}${UNREADABLE}`,
+  example: { name: 'lint', revision: 'a1b2c3' }
 })
 
 const checksInspect = defineOperation({
@@ -218,6 +290,9 @@ export const checksMetrics = defineOperation({
 export const checkOperations = [
   checksList,
   checksInspect,
+  checksSource,
+  checksSave,
+  checksRemove,
   checksRun,
   checksCancel,
   checksResults,

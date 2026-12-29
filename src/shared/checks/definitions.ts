@@ -7,13 +7,20 @@ import * as v from 'valibot'
 import { parseDocument } from 'yaml'
 import { isRecord } from '../util/as-object'
 import { relativePath } from '../workflow/paths'
-import { CHECK_EVENTS, type CheckDefinition, type CheckEvent, type CheckProblem, type Checks } from './model'
+import {
+  CHECK_EVENTS,
+  CHECK_NAME,
+  checkFileOf,
+  type CheckDefinition,
+  type CheckEvent,
+  type CheckProblem,
+  type Checks
+} from './model'
 
 /** Die Zeitgrenze ohne Angabe: die eines Skriptschritts. */
 const DEFAULT_TIMEOUT_MS = 60_000
 const LONGEST_MS = 24 * 3_600_000
 
-const NAME = /^[a-z0-9][a-z0-9-]{0,63}$/
 const SCRIPT = /^[a-zA-Z0-9._/-]+\.(?:js|cjs|mjs)$/
 const UNITS = { s: 1000, m: 60_000, h: 3_600_000 } as const
 
@@ -34,7 +41,7 @@ const list = <T extends v.GenericSchema>(item: T) =>
 const FIELDS = {
   title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(200)),
   run: v.string(),
-  checks: list(v.pipe(v.string(), v.regex(NAME))),
+  checks: list(v.pipe(v.string(), v.regex(CHECK_NAME))),
   on: list(v.string()),
   timeout: v.pipe(
     v.string(),
@@ -86,7 +93,7 @@ function definitionOf(name: string, { title = name, run, checks = [], on = [], t
 /** Eine Datei für sich; Verweise auf andere Checks prüft `readChecks`. */
 function readOne(file: string, text: string): CheckDefinition | CheckProblem[] {
   const name = file.replace(/\.yaml$/, '')
-  if (name === file || !NAME.test(name)) return [{ file, reason: 'name' }]
+  if (name === file || !CHECK_NAME.test(name)) return [{ file, reason: 'name' }]
   const raw = parsed(text)
   if (!raw) return [{ file, reason: 'yaml' }]
   const problems = fieldProblems(raw)
@@ -100,8 +107,6 @@ function readOne(file: string, text: string): CheckDefinition | CheckProblem[] {
   }
   return problems.map((problem) => ({ file, ...problem }))
 }
-
-const fileOf = (name: string) => `${name}.yaml`
 
 /** Die Checks, die sich selbst enthalten, auch über andere. */
 function cyclic(known: ReadonlyMap<string, CheckDefinition>): Set<string> {
@@ -129,7 +134,7 @@ export function readChecks(
   }
   for (const name of cyclic(known)) {
     known.delete(name)
-    problems.push({ file: fileOf(name), field: 'checks', reason: 'cycle' })
+    problems.push({ file: checkFileOf(name), field: 'checks', reason: 'cycle' })
   }
   // Fällt eine Gruppe weg, gelten auch die nicht mehr, die sie nennen.
   for (let changed = true; changed;) {
@@ -137,7 +142,7 @@ export function readChecks(
     for (const one of known.values()) {
       if (!('checks' in one) || one.checks.every((name) => known.has(name))) continue
       known.delete(one.name)
-      problems.push({ file: fileOf(one.name), field: 'checks', reason: 'check' })
+      problems.push({ file: checkFileOf(one.name), field: 'checks', reason: 'check' })
       changed = true
     }
   }

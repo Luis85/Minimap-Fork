@@ -332,7 +332,9 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
       'workflows.remove',
       'workflows.skill-write',
       'workflows.skill-rename',
-      'workflows.skill-remove'
+      'workflows.skill-remove',
+      // Die Datei eines Checks (checks/09); Skript und Läufe bleiben.
+      'checks.remove'
     ])
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([
       'board.set-status',

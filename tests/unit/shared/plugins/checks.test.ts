@@ -14,6 +14,7 @@ it('jede Operation steht im Katalog; Starten und Abbrechen verlangen â€žSteuernâ
   const levels = Object.fromEntries(checkOperations.map(({ id, access }) => [id, access]))
   expect(levels).toEqual({
     ...{ 'checks.list': 'see', 'checks.inspect': 'see', 'checks.results': 'see', 'checks.metrics': 'see' },
+    ...{ 'checks.source': 'see', 'checks.save': 'control', 'checks.remove': 'control' },
     ...{ 'checks.run': 'control', 'checks.cancel': 'control' }
   })
 })

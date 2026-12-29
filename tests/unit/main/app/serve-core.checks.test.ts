@@ -217,6 +217,50 @@ it('ein Agent bedient Checks über MCP wie über die CLI', { timeout: LIMIT }, a
   expect(await call('checks.cancel', { run: id })).toMatchObject({ ok: false, reason: 'invalid-transition' })
 })
 
+/** Beide Wege nach draußen, mit denselben Schritten. */
+it.each(['MCP', 'CLI'] as const)(
+  'ein Agent legt über %s einen Check an, bittet um Freigabe, startet ihn und liest Ergebnis und Laufzeit (checks/09)',
+  { timeout: LIMIT },
+  async (way) => {
+    const { folder, mcp, ask, approve, write } = await world()
+    const tool = mcp(folder)
+    const call = (operation: string, input: object = {}) => {
+      const [area = '', verb = ''] = operation.split('.')
+      return way === 'MCP' ? tool(operation, input) : ask(folder, [area, verb, JSON.stringify(input)])
+    }
+    write('pruefen/neu.mjs', script('neu', 0))
+    const text = 'title: Neu\nrun: pruefen/neu.mjs\n'
+    expect(await call('checks.save', { name: 'neu', text: 'run: fehlt.mjs\n', revision: null })).toMatchObject({
+      ok: false,
+      reason: 'script'
+    })
+    expect(await call('checks.save', { name: 'neu', text, revision: null })).toMatchObject({ ok: true })
+    expect(await call('checks.run', { name: 'neu' })).toMatchObject({ ok: false, reason: 'denied' })
+    const { workflow } = (await call('checks.inspect', { name: 'neu' })).result as unknown as Inspected
+    // Freigeben kann er nicht, auch nicht mit der höchsten Stufe.
+    const plan = { ...workflow, permissions: [] }
+    expect((await call('workflows.grant', plan)).ok).toBe(false)
+    expect(await call('workflows.request-grant', { ...workflow, reason: 'Vor dem Push' })).toMatchObject({ ok: true })
+    await approve('neu')
+    const { run: id } = (await call('checks.run', { name: 'neu' })).result
+    await vi.waitFor(
+      async () =>
+        expect(await call('checks.results', { run: id })).toMatchObject({
+          result: { results: [{ state: 'passed', output: expect.stringContaining('neu fertig') }] }
+        }),
+      { timeout: 20_000, interval: 200 }
+    )
+    await vi.waitFor(async () =>
+      expect(await call('checks.metrics', { name: 'neu' })).toMatchObject({
+        result: { checks: [{ name: 'neu', runs: 1, typicalMs: expect.any(Number) }] }
+      })
+    )
+    const { revision } = (await call('checks.source', { name: 'neu' })).result
+    expect(await call('checks.remove', { name: 'neu', revision })).toMatchObject({ ok: true })
+    expect(await call('checks.run', { name: 'neu' })).toMatchObject({ ok: false, reason: 'not-found' })
+  }
+)
+
 it('der Pull Request zeigt den Pflicht-Check aus dem Ziel-Branch und seinen Lauf', { timeout: LIMIT }, async () => {
   const { cli, git, repo, env } = await realGitRepo()
   const runGit: World['runGit'] = (args, options) => spawnGit('git', args, { ...options, env })

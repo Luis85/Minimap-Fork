@@ -2,5 +2,16 @@ import type { checks as de } from '../de/checks'
 
 export const checks: typeof de = {
   title: 'Checks',
-  durations: 'Check durations'
+  durations: 'Check durations',
+  /** Warum `checks.save` einen Text nicht annimmt (checks/09). */
+  reasons: {
+    yaml: 'not valid YAML',
+    field: 'unknown field',
+    choice: 'either run or checks',
+    value: 'value does not fit',
+    event: 'unknown event',
+    script: 'script missing',
+    check: 'named check missing or not valid',
+    cycle: 'contains itself'
+  }
 }
