@@ -13,7 +13,7 @@ branch: "docs/idee-lokale-checks"
 base: "main"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-29T11:58:52.888Z"
-updated_at: "2026-12-29T19:32:25.745Z"
+updated_at: "2026-12-29T20:34:06.128Z"
 github:
   number: 414
   url: "https://github.com/MichaelKayos/Minimap/pull/414"
@@ -27,37 +27,34 @@ github:
     - "claimed"
     - "stage:in-review"
   milestone: null
-  head_sha: "c0e5bfb18ceaa229f1b166cc1eedb15e4ee5cbc8"
+  head_sha: "a443ca0623bd32e8d99067b0fe76ebaf7a915ddc"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 31
-    failing: 3
+    passing: 35
+    failing: 0
     pending: 0
-    skipped: 14
-    failing_names:
-      - "Coverage und fallow (Linux)"
-      - "Probe Entfernen (checks)"
-      - "CI grün"
-  additions: 11456
-  deletions: 354
-  changed_files: 307
-  commits: 36
+    skipped: 13
+    failing_names: []
+  additions: 11964
+  deletions: 367
+  changed_files: 310
+  commits: 39
   comments: 0
   closing_issues: []
   created_at: "2026-12-29T11:58:57Z"
-  updated_at: "2026-12-29T19:32:25Z"
+  updated_at: "2026-12-29T20:34:05Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-29T19:32:25.745Z"
+  synced_at: "2026-12-29T20:34:06.128Z"
 ---
 
 # Lokale Checks über die Workflow Runtime
@@ -104,6 +101,20 @@ Clickdummy mit erfundenen Daten, vor dem Bau abgenommen.
 **Laufzeiten**
 
 ![Laufzeiten je Check mit Verlauf](https://raw.githubusercontent.com/MichaelKayos/Minimap/ea411ba2780d19a6a4534c6d23aefa1858252517/checks-laufzeiten.png)
+
+## Aus der gebauten App
+
+Ein automatischer Durchlauf in einer getrennten Testinstanz mit erfundenen Daten: Ein Agent legt einen Check an und bittet um Freigabe, der Rechner gibt frei, der Check besteht. Dann ändert sich das Skript, der Agent bittet erneut, das Handy gibt frei, der Check besteht wieder.
+
+![Am Rechner: Bitte um Freigabe mit Rechten und Inhalt](https://raw.githubusercontent.com/MichaelKayos/Minimap/53272af0e045929902d32e71355b0464f6ffbd20/1-rechner-bitte.png)
+
+![Am Handy: Bitte um Freigabe über den Sessions](https://raw.githubusercontent.com/MichaelKayos/Minimap/632d7d86b94bd6f1bae5937bb49aced2524cfc7c/3-handy-liste.png)
+
+![Am Handy: Änderung am Skript prüfen](https://raw.githubusercontent.com/MichaelKayos/Minimap/430dabdd0ad50f89fe843e3bf85189ef9384382c/4-handy-pruefen.png)
+
+![Am Handy: zweite Bestätigung](https://raw.githubusercontent.com/MichaelKayos/Minimap/0494589b538d2e1eca2e5cf6a8b1d7f0752391ee/5-handy-nachfrage.png)
+
+**Dabei gefunden und behoben:** Ein von einem Menschen oder Agenten gestarteter Check wartete auf jede offene Session in seinem Ordner, auch auf die des Agenten selbst. Skripte und Befehle bewusst gestarteter Workflows laufen jetzt daneben; Läufe aus Auslösern warten weiter (Nachtrag zu ADR 0024). Der Durchlauf ist jetzt ein fester E2E-Test mit offenen Sessions im Ordner.
 
 ## Tickets
 
