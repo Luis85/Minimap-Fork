@@ -34,6 +34,15 @@ nordlicht(({ startPage }) => {
   useFeedbackStartState(startPage, [protectedTitle, oversizedTitle, pendingTitle])
 
   test.describe('Nichts verlieren › Feedback beim Bearbeiten schützen', () => {
+    let viewportOverridden = false
+
+    // Vor der äußeren Startseiten-Bereinigung zurücksetzen, auch wenn ein Schritt abbricht.
+    test.afterEach(async () => {
+      if (!viewportOverridden) return
+      viewportOverridden = false
+      await host.viewport.clear()
+    })
+
     // 1. Im kleinen Fenster Feedback öffnen und 257 Zeichen eingeben → Kopieren bleibt sichtbar, Vorschau gesperrt.
     // 2. Esc drücken und mit Umschalt+Tab und Tab durch die Rückfrage gehen → der Fokus bleibt bei den Antworten.
     // 3. Noch einmal Esc drücken → nur die Rückfrage verschwindet, der ganze Titel bleibt.
@@ -49,6 +58,7 @@ nordlicht(({ startPage }) => {
       await configureFeedback('online')
 
       await test.step('Im kleinen Fenster Feedback öffnen und einen Titel mit 257 Zeichen eingeben', async () => {
+        viewportOverridden = true
         await host.viewport.set(640, 420)
         await openFromMenu()
         await title().fill(oversizedTitle)
@@ -73,6 +83,7 @@ nordlicht(({ startPage }) => {
         await expect(title()).toHaveValue(oversizedTitle)
         await expect(overLimit()).toBeVisible()
         await host.viewport.clear()
+        viewportOverridden = false
       })
       await test.step('Den Titel kürzen und die Beschreibung eingeben', async () => {
         await title().fill(protectedTitle)
@@ -138,6 +149,7 @@ nordlicht(({ startPage }) => {
       const details = 'Im kleinen Fenster soll die lange Rückmeldung veröffentlicht werden können.\n'
         .repeat(300)
         .trimEnd()
+      const body = `## Problem\n\n${details}`
       const issueUrl = `https://github.com/${repository}/issues/42`
       const issue = () => byRole('link', 'Issue #42', dialog())
       const savedStatus = async () =>
@@ -145,10 +157,13 @@ nordlicht(({ startPage }) => {
       await configureFeedback('held')
 
       await test.step('Im kleinen Fenster Feedback öffnen und eine lange Rückmeldung schreiben', async () => {
+        viewportOverridden = true
         await host.viewport.set(640, 420)
         await openFromMenu()
         await title().fill(pendingTitle)
         await description().fill(details)
+        await byRole('checkbox', 'Version hinzufügen', dialog()).uncheck()
+        await byRole('checkbox', 'Betriebssystem hinzufügen', dialog()).uncheck()
         await expect(text('Im Profil gespeichert')).toBeVisible()
         await expect(feedbackPreviewButton()).toBeEnabled()
       })
@@ -156,11 +171,18 @@ nordlicht(({ startPage }) => {
         await expect(publish()).toBeHidden()
         expect(await feedbackCalls()).toEqual([])
         await feedbackPreviewButton().click()
-        await expect(text('Alle können dieses Issue auf GitHub lesen.')).toBeInViewport()
+        await expect(text('Alle können dieses Issue auf GitHub lesen.')).toBeInViewport({ ratio: 1 })
         await expect(dialog()).toContainText(repository)
-        await expect(text('@Ada')).toBeInViewport()
+        await expect(text(repository)).toBeInViewport({ ratio: 1 })
+        await expect(text('@Ada')).toBeInViewport({ ratio: 1 })
         await expect(publish()).toBeEnabled()
         await expect(publish()).toBeInViewport({ ratio: 1 })
+        const heading = byRole('heading', pendingTitle, dialog())
+        await expect(heading).toBeVisible()
+        expect(await heading.textContent()).toBe(pendingTitle)
+        const publicBody = text(body)
+        await expect(publicBody).toBeVisible()
+        expect(await publicBody.textContent()).toBe(body)
       })
       try {
         await test.step('Einmal veröffentlichen, während der Ersatz die gültige Antwort zurückhält', async () => {
@@ -170,7 +192,7 @@ nordlicht(({ startPage }) => {
           expect(await issuePosts()).toEqual([
             {
               args: ['api', '--hostname', 'github.com', '-X', 'POST', `repos/${repository}/issues`, '--input', '-'],
-              input: { title: pendingTitle, body: expect.stringContaining(details) }
+              input: { title: pendingTitle, body }
             }
           ])
           await expect(issue()).toBeHidden()
