@@ -63,18 +63,22 @@ async function scan(post: FeedbackPost, read: Read): Promise<FeedbackReply<Scan>
 
 /**
  * Ein gelöschtes Issue kann einen Treffer auf eine schon gelesene Seite verschieben.
- * Einen mehrseitigen Negativbefund bestätigt darum erst dieselbe Folge von Nummern ohne Treffer.
+ * Einen mehrseitigen Befund bestätigen darum erst dieselbe Nummernfolge und derselbe Trefferstand.
  */
 export async function findIssue(post: FeedbackPost, read: Read): Promise<FeedbackReply<FeedbackIssue | null>> {
   const first = await scan(post, read)
   if ('reason' in first) return first
   const { numbers, hit } = first.value
-  if (hit || numbers.length < pageSize) return { value: hit }
+  if (numbers.length < pageSize) return { value: hit }
 
   const again = await scan(post, read)
   if ('reason' in again) return again
-  const next = again.value.numbers
-  if (again.value.hit || numbers.length !== next.length || numbers.some((number, i) => number !== next[i]))
+  const { numbers: nextNumbers, hit: nextHit } = again.value
+  if (
+    hit?.number !== nextHit?.number ||
+    numbers.length !== nextNumbers.length ||
+    numbers.some((number, i) => number !== nextNumbers[i])
+  )
     return { reason: 'unavailable' }
-  return { value: null }
+  return { value: hit }
 }

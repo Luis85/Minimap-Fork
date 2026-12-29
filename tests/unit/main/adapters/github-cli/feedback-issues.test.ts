@@ -23,14 +23,13 @@ it('prüft Autor-ID, Titel und Wortlaut und zählt keine Pull Requests', async (
   expect(read).toHaveBeenCalledOnce()
 })
 
-it('findet auch ein geschlossenes Issue auf der nächsten Seite', async () => {
-  const read = vi
-    .fn()
-    .mockResolvedValueOnce({ value: others })
-    .mockResolvedValueOnce({ value: [{ ...issue(21), state: 'closed' }] })
+it('bestätigt ein geschlossenes Issue auf der nächsten Seite nach einem zweiten vollständigen Durchgang', async () => {
+  const read = vi.fn()
+  for (let pass = 0; pass < 2; pass++)
+    read.mockResolvedValueOnce({ value: others }).mockResolvedValueOnce({ value: [{ ...issue(21), state: 'closed' }] })
   expect(await findIssue(post, read)).toEqual({ value: { number: 21, url: url(21) } })
   expect(read.mock.calls).toEqual(
-    [1, 2].map((page) => [
+    [1, 2, 1, 2].map((page) => [
       `repos/MichaelKayos/Minimap/issues?creator=Ada&state=all&sort=created&direction=asc&per_page=20&page=${page}`
     ])
   )
@@ -97,7 +96,39 @@ it('erkennt den Seitenversatz, wenn nach der ersten Seite das erste Issue versch
   expect(await findIssue(post, read)).toEqual({ reason: 'unavailable' })
 })
 
+it('meldet einen zweiten Treffer, der nach einer Löschung auf die erste Seite rückt', async () => {
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce({ value: [...others.slice(0, 19), issue(20)] })
+    .mockResolvedValueOnce({ value: [] })
+    .mockResolvedValueOnce({ value: [...others.slice(1, 19), issue(20), issue(21)] })
+  expect(await findIssue(post, read)).toEqual({ reason: 'ambiguous' })
+})
+
+it('sperrt einen anderen Treffer bei derselben Folge von Issue-Nummern', async () => {
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce({ value: [...others.slice(0, 19), issue(20)] })
+    .mockResolvedValueOnce({ value: [] })
+    .mockResolvedValueOnce({ value: [issue(1), ...others.slice(1)] })
+    .mockResolvedValueOnce({ value: [] })
+  expect(await findIssue(post, read)).toEqual({ reason: 'unavailable' })
+})
+
+it('sperrt einen gleich gebliebenen Treffer bei geänderter Nummernfolge', async () => {
+  const firstPage = [...others.slice(0, 19), issue(20)]
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce({ value: firstPage })
+    .mockResolvedValueOnce({ value: [] })
+    .mockResolvedValueOnce({ value: firstPage })
+    .mockResolvedValueOnce({ value: [{ ...issue(21), title: 'Anders' }] })
+  expect(await findIssue(post, read)).toEqual({ reason: 'unavailable' })
+})
+
 it('erkennt eine Beschreibung auch mit CRLF statt LF', async () => {
   const value = [{ ...issue(1), body: 'Erste\r\nzweite Zeile' }]
-  expect(await findIssue(post, async () => ({ value }))).toEqual({ value: { number: 1, url: url(1) } })
+  const read = vi.fn(async () => ({ value }))
+  expect(await findIssue(post, read)).toEqual({ value: { number: 1, url: url(1) } })
+  expect(read).toHaveBeenCalledOnce()
 })
