@@ -1,1 +1,1 @@
-(2026-12-29 02:56 UTC) 7f9380ce54 geliefert, reale Paketprobe 08 bei der Leitung angefragt. Jetzt 07 auf c80a223247 im Prüflauf, reiner Testpatch und Prüfanleitung. Keine Freigabe für echte Veröffentlichung, kein Eingriff in main.
+(2026-12-29 03:02 UTC) 08 wieder vor 07. Ergänze beschädigte Installation und Kontrolldateien an den Windows-Standardorten sowie Hinweise auf Sandbox-Daten und Verweise in README und Release-Text. 07 lokal gehalten.
