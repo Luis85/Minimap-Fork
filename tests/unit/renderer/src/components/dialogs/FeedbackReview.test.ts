@@ -58,6 +58,7 @@ it('zeigt einzelne Treffer mit Datum und legt den Fokus auf die Überschrift der
     candidates.map(({ createdAt }) => new Date(createdAt).toISOString())
   )
   const [own, assigned, foreign, anonymous] = rows
+  if (!own || !assigned || !foreign || !anonymous) throw new Error('Die Liste muss alle vier Treffer enthalten')
   expect(own.textContent).toContain('Wortgleicher Text')
   expect(assigned.textContent).not.toContain('Wortgleicher Text')
   expect(foreign.textContent).toContain('Wortgleicher Text')

@@ -219,8 +219,9 @@ it('zeigt Version und Betriebssystem neben ihren standardmäßig gewählten Opti
   const system = wrapper.get<HTMLInputElement>('input[aria-describedby$="-system"]')
   expect(version.element.checked).toBe(true)
   expect(system.element.checked).toBe(true)
-  expect(document.getElementById(version.attributes('aria-describedby'))?.textContent).toBe('1.2.3')
-  expect(document.getElementById(system.attributes('aria-describedby'))?.textContent).toBe('Linux')
+  const description = (id: string | undefined) => id && document.getElementById(id)?.textContent
+  expect(description(version.attributes('aria-describedby'))).toBe('1.2.3')
+  expect(description(system.attributes('aria-describedby'))).toBe('Linux')
 
   await version.setValue(false)
   await system.setValue(false)
