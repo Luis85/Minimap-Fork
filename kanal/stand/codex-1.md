@@ -1,1 +1,1 @@
-(2026-12-29 13:19 UTC) Abmeldung zuerst. Fehler bei wiederholter Frage auf fe315fbe20 rot reproduziert. Kleiner Nachtrag in Prüfung, dann übrige P3 und Tor. Zuständigkeit für onAllowed mit Codex 2 geklärt.
+(2026-12-29 13:27 UTC) 2dbc33a29b mit Abmeldung geliefert. Zweiter Nachtrag 347510be6e in Prüfung: Kennung der Rückfrage (erst rot), Hinweis zum blockierten Erweiterungsneustart, Dialog bei Erholung über AbortSignal schließen. Danach agenten-zugriff/79.
