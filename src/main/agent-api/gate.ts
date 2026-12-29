@@ -100,7 +100,7 @@ export type RecognizedCaller = HeldCaller & { readonly hold?: TokenHold }
 /** Der Aufrufer zu einem Werkzeugaufruf am Endpunkt, oder `no-caller` (Naht zu Ticket 15) bzw. `access-revoked`. */
 export type CallerOf = (asker: McpToolAsker) => RecognizedCaller | NoCaller
 
-import { callerScope } from './caller-scope'
+import { callerScope, callerScopeNow } from './caller-scope'
 export { callerScope, callerScopeNow } from './caller-scope'
 /** Öffnet die Umgebung des erkannten Aufrufers, wenn sie es noch nicht ist; `false`: Es geht nicht. */
 export type OpensEnvironment = (caller: Caller) => Promise<boolean>
@@ -175,6 +175,11 @@ function closedTo({ callers }: AgentOperation, caller: Caller | NoCaller): Refus
   if (callers === 'device') return known?.kind === 'device' ? undefined : notYours
   if (callers === 'human') return known?.kind === 'owner' ? undefined : humanOnly
   return known?.kind === 'minimap-agent' && known.run ? undefined : notYours
+}
+
+/** Nur direkte Profilaufrufe des Fensters können eine Eingabe noch vor dem Ende der Seite sichern. */
+function immediate(operation: AgentOperation, caller: Caller) {
+  return caller.kind === 'owner' && operation.directWindow && operation.wholeProfile && isCall(operation)
 }
 
 /** Der Aufrufer mit seiner Session, sobald der Halt seines Tokens den Aufruf zulässt, sonst der Grund. */
@@ -282,17 +287,23 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       const now = handlerFor(operation.id, caller.environment, caller)
       return now ? { handler: now, scope } : off
     }
-    function target() {
-      const handler = handlerFor(operation.id, caller.environment, caller)
-      if (!handler) return off
-      const scope = handler.scope(request)
-      return 'then' in scope ? scope.then(check) : check(scope)
+    function select(local?: AccessScope<AbsolutePath | undefined>) {
+      const reason = local && denied(ask, operation, caller, local)
+      if (reason) return { reason }
+      return handlerFor(operation.id, caller.environment, caller) ?? off
     }
-    if (kernel[operation.id]) return target()
-    return callerScope({ caller }).then((local) => {
-      const reason = denied(ask, operation, caller, local)
-      return reason ? { reason } : target()
-    })
+    // Bei Beiträgen gilt zuerst die Stufe am Ort des Aufrufers. Zwischen Zielprüfung und
+    // Abschaltwächter darf keine zusätzliche Promise-Kette den Aufruf verschieben.
+    async function later() {
+      const handler = select(kernel[operation.id] ? undefined : await callerScope(request))
+      if ('reason' in handler) return handler
+      return check(await handler.scope(request))
+    }
+    if (!immediate(operation, caller)) return later()
+    const handler = select(kernel[operation.id] ? undefined : callerScopeNow(request))
+    if ('reason' in handler) return handler
+    const scope = handler.scope(request)
+    return 'then' in scope ? scope.then(check) : check(scope)
   }
 
   /**
@@ -321,6 +332,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     if (!('run' in handler)) return failed
     const reason = passage.device?.recheck()
     if (reason) return { reason }
+    if (!kernel[operation.id] && handlerFor(operation.id, request.caller.environment, request.caller) !== handler)
+      return off
     const done = new AbortController()
     const answer = await whileOn(operation.id, request, async (until) => {
       const further = onwardOf(operation, request.caller, AbortSignal.any([until, done.signal]))
@@ -368,17 +381,10 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   }
 
   /** Warum der Aufrufer die Operation gar nicht erreicht. Hier öffnet der Kern ohne Fenster dessen Umgebung. */
-  function barredFor(operation: AgentOperation, caller: Caller) {
+  async function barredFor(operation: AgentOperation, caller: Caller): Promise<Refused | undefined> {
     const closed = closedTo(operation, caller)
     if (closed) return closed
     if (caller.kind === 'device') return handlerFor(operation.id, caller.environment, caller) ? undefined : notYours
-    // Ein direktes Fenster braucht für das Profil keine Umgebung. Beim Sichern darf keine Eingabe
-    // bis zum nächsten Ereignis warten, denn die Seite könnte bereits geschlossen sein.
-    if (operation.directWindow && operation.wholeProfile) return undefined
-    return checkEnvironment(operation, caller)
-  }
-
-  async function checkEnvironment(operation: AgentOperation, caller: Caller) {
     const opened = caller.environment !== undefined && ((await parts.environmentOpen?.(caller)) ?? true)
     return opened || operation.wholeProfile ? undefined : notOpen
   }
@@ -396,8 +402,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     go: Go<Op, Answer>,
     extra: Pick<OperationRequest, 'windowTurn'> = {}
   ): Promise<Answer | Refused> {
-    const guard = barredFor(operation, caller)
-    const barred = guard && 'then' in guard ? await guard : guard
+    const barred = immediate(operation, caller) ? closedTo(operation, caller) : await barredFor(operation, caller)
     if (barred) return barred
     if (!handlerFor(operation.id, caller.environment, caller)) return off
     const input = checkedInput(operation, given)
@@ -432,10 +437,9 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const asked = call.signal ?? new AbortController().signal
     const signal = ended ? AbortSignal.any([asked, ended]) : asked
     try {
-      const caller =
-        call.caller.kind === 'owner' && operation.directWindow
-          ? call.caller
-          : await admitted(operation, call.caller, call.folder, signal)
+      const caller = immediate(operation, call.caller)
+        ? call.caller
+        : await admitted(operation, call.caller, call.folder, signal)
       if ('reason' in caller) return caller
       const extra = composer(caller, operation, call)
       return await passed(operation, { caller, input: call.input, signal }, { ended }, go, extra)
