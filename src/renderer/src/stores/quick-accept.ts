@@ -64,12 +64,13 @@ export function quickActions(receipts: Map<string, Receipt>, busy: Set<string>) 
     if (!item || undoing.value || Date.now() >= item.expiresAt) return false
     undoing.value = true
     try {
+      const restore = board.beginUndo(item.path, item.hash)
       const result = await api.workflow.undoQuick(item.token)
       if ('reason' in result) {
         undoReason.value = result.reason
         return false
       }
-      writes.replaceTicket(result.ticket, item.hash)
+      restore(result.ticket)
       receipts.delete(item.path)
       return true
     } catch {

@@ -41,35 +41,49 @@ export const useWorkflowStateStore = defineStore('workflow-state', () => {
   const mainView = useViewStore()
 
   const snapshot = shallowRef<WorkflowSnapshot>()
-  // Antwort und Board-Strom kommen unabhängig an (workflow-board/99). Auch eine Änderung an
-  // einem anderen Ticket kann im Strom noch die gerade zurückgenommene Abnahme enthalten.
-  const restored = new Map<string, { root: string; hash: string; ticket: Ticket }>()
-  function replaceTicket(next: Ticket, undoHash?: string) {
+  // Der Strom baut Änderungen auf der letzten Meldung auf, nicht auf lokalen Schreibantworten.
+  let received: WorkflowSnapshot | undefined
+  const restored = new Map<string, { hash: string; ticket: Ticket }>()
+  function replaceTicket(next: Ticket) {
     const current = snapshot.value
     if (!current) return
     restored.delete(next.path)
-    const tickets = current.tickets.map((one) => {
-      if (one.path !== next.path) return one
-      if (undoHash !== undefined && one.hash === undoHash && one.worktree === next.worktree)
-        restored.set(next.path, { root: current.root, hash: undoHash, ticket: next })
-      return next
-    })
-    snapshot.value = { ...current, tickets }
+    snapshot.value = { ...current, tickets: current.tickets.map((one) => (one.path === next.path ? next : one)) }
+  }
+
+  /** Ein neuer Stand kann die Rücknahme vor der Antwort bestätigen oder die Abnahme erst danach melden. */
+  function beginUndo(path: string, hash: string) {
+    const incoming = () => received?.tickets.find((one) => one.path === path)
+    const before = incoming()
+    const root = snapshot.value?.root
+    return (ticket: Ticket) => {
+      if (!snapshot.value || snapshot.value.root !== root || !snapshot.value.tickets.some((one) => one.path === path))
+        return
+      const now = incoming()
+      replaceTicket(ticket)
+      if (now !== before && now?.hash === ticket.hash && now.worktree === ticket.worktree) return
+      restored.set(path, { hash, ticket })
+    }
   }
 
   function receive(next: WorkflowSnapshot) {
+    const previous = received
+    received = next
+    if (previous?.root !== next.root) restored.clear()
     if (!restored.size) {
       snapshot.value = next
       return
     }
     const missing = new Set(restored.keys())
+    // Unveränderte Einträge bleiben bei applyBoardChange dasselbe Objekt. Eine Änderung an
+    // einem Nachbarticket bestätigt weder die Abnahme noch ihre Rücknahme (workflow-board/99).
+    const unchanged = new Set(previous?.tickets)
     const tickets = next.tickets.map((ticket) => {
       const undo = restored.get(ticket.path)
       if (!undo) return ticket
       missing.delete(ticket.path)
-      if (next.root === undo.root && ticket.worktree === undo.ticket.worktree && ticket.hash === undo.hash)
+      if (ticket.worktree === undo.ticket.worktree && (ticket.hash === undo.hash || unchanged.has(ticket)))
         return undo.ticket
-      // Der Strom hat die Rücknahme eingeholt oder eine andere Fassung geliefert.
       restored.delete(ticket.path)
       return ticket
     })
@@ -217,6 +231,7 @@ export const useWorkflowStateStore = defineStore('workflow-state', () => {
     beginAssignment,
     snapshot,
     receive,
+    beginUndo,
     replaceTicket,
     config,
     configSource,
