@@ -5,7 +5,7 @@ import { idIn, remoteHeaders, remoteItems, remotePaths, type RemoteView } from '
 import { MAX_FIND } from '../../../shared/remote/mentions'
 import { linkRef } from '../../../shared/sessions/chat-links'
 import type { RemoteChat } from '../../ports/remote-control'
-import { asking, viewFor } from '../../../shared/remote/device-rights'
+import { viewFor } from '../../../shared/remote/device-rights'
 import { reply, soon, type RequestScope } from './scope'
 import { stream } from './stream'
 
@@ -40,13 +40,7 @@ function changes(
 /** Die Session, wie dieses Gerät sie sehen darf. */
 function shownTo(scope: RequestScope, view: RemoteView): RemoteView {
   const { devices, token } = scope
-  const shown = viewFor(view, { control: devices.controls(token), start: devices.starts(token) })
-  if (scope.served) {
-    // Was über die eine Antwort hinaus gilt, nimmt der Server nicht an (`servedDecision`); die Seite bietet es dann nicht an.
-    delete shown.allowsAll
-    if (shown.requests) shown.requests = shown.requests.map(({ forSession: _, ...request }) => request)
-  }
-  return shown
+  return viewFor(view, { control: devices.controls(token), start: devices.starts(token) })
 }
 
 async function readSession(id: string, scope: RequestScope) {
@@ -64,9 +58,7 @@ async function readStarts(scope: RequestScope, project?: string) {
   if (!allowed()) return finish(401)
   if (!devices.starts(token)) return finish(403)
   if (!offer) return finish(202)
-  const { value } = offer
-  // „Alles erlauben“ bietet der Server niemandem an.
-  reply(scope, value && scope.served ? { ...value, providers: asking(value.providers) } : value)
+  reply(scope, offer.value)
 }
 
 /** Die Projekte zur Wahl; die geschlossenen erfährt nur, wer sie auch öffnen darf. */

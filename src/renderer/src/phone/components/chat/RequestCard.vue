@@ -11,6 +11,8 @@ const props = defineProps<{
   request: Pick<RemoteRequest, 'subject' | 'choices'>
   /** Statt „Frage“, etwa wie viele noch folgen. */
   heading?: string | undefined
+  /** So viele Anfragen warten dahinter. */
+  more?: number
 }>()
 /** Die gewählte Antwort. */
 const answer = defineModel<string>({ required: true })
@@ -20,7 +22,9 @@ const question = computed(() => questionParts(props.request))
 
 <template>
   <AskCard class="request" :label="t.question">
-    <template #title>{{ heading ?? t.question }}</template>
+    <template #title
+      >{{ heading ?? t.question }}<template v-if="more"> · {{ t.approval.more(more) }}</template></template
+    >
     <p class="subject">{{ question.question }}</p>
     <ChoiceRows
       v-if="question.choices.length"

@@ -21,8 +21,11 @@ const view = (path: string): ViewWithChanges => ({
   ...{ path, branch: 'b', base: 'main', owner: { kind: 'none' }, state: { kind: 'clean' }, since: 0 }
 })
 
-/** Ein Board mit zwei Worktrees, dem jemand folgt; `listed` nennt die Ordner, die seit dem letzten Aufruf gelistet wurden. */
-async function followed() {
+/**
+ * Ein Board mit zwei Worktrees, dem jemand folgt; `listed` nennt die Ordner, die seit dem letzten Aufruf gelistet wurden,
+ * `times`, wie oft. Ohne `ready` meldet der Test selbst, wann ein Wächter angeschlossen ist.
+ */
+async function followed(ready = true) {
   const inside = new Map(
     [ENV, ONE, TWO].map((folder) => [
       folder as string,
@@ -31,6 +34,7 @@ async function followed() {
   )
   const of = (folder: string) => inside.get(folder)!
   let seen = new Set<string>()
+  const times = new Map<string, number>()
   const files: EnvironmentFiles = {
     ...of(ENV),
     kind: (folder, ...rest) => of(folder).kind(folder, ...rest),
@@ -42,10 +46,11 @@ async function followed() {
     },
     list: (folder, ...rest) => {
       seen.add(folder)
+      if (rest[0] === '.scratch') times.set(folder, (times.get(folder) ?? 0) + 1)
       return of(folder).list(folder, ...rest)
     }
   }
-  const watcher = fakeFileWatcher()
+  const watcher = fakeFileWatcher({ ready })
   const views = [view(ONE), view(TWO)]
   const parts = boardParts(files, [], views, watcher)
   const feed = createBoardFeeds(parts)(ENV).for({ kind: 'owner' }).board()
@@ -55,7 +60,7 @@ async function followed() {
   const settle = () => vi.advanceTimersByTimeAsync(2_000)
   await settle()
   return {
-    ...{ parts, titles, settle },
+    ...{ parts, titles, settle, times },
     /** Ab jetzt sind dies die Worktrees. */
     async show(...folders: string[]) {
       views.splice(0, views.length, ...folders.map(view))
@@ -73,6 +78,52 @@ async function followed() {
     }
   }
 }
+
+// remote-control/350: Bei vierzig Worktrees las sonst jede dieser Meldungen alle übrigen neu, minutenlang nach dem Start.
+describe('Solange die Wächter noch anschließen', () => {
+  it('gilt ein gelesener Stand, bis der Wächter dieses Worktrees sich meldet', async () => {
+    const board = await followed(false)
+    board.at(ENV).emit({ kind: 'ready' })
+    await board.settle()
+    board.listed()
+    board.at(ENV).touch()
+    await board.settle()
+    expect(board.listed()).toEqual([ENV])
+
+    // Was vor dem Anschluss geschah, liest er danach einmal nach, und nur dort.
+    await board.write(ONE, '02: vorher')
+    board.at(ONE).emit({ kind: 'ready' })
+    await board.settle()
+    expect(board.listed()).toEqual([ENV, ONE])
+    expect(board.titles.at(-1)).toContain('02: vorher')
+    board.at(TWO).emit({ kind: 'ready' })
+    await board.settle()
+    expect(board.listed()).toEqual([ENV, TWO])
+  })
+
+  it('zählt ein eigenes Schreiben trotzdem sofort', async () => {
+    const board = await followed(false)
+    board.at(ENV).emit({ kind: 'ready' })
+    await board.settle()
+    await board.write(TWO, '02: selbst')
+    board.parts.board.watch.refresh(ENV)
+    await board.settle()
+    expect(board.titles.at(-1)).toContain('02: selbst')
+  })
+
+  it('lösen viele Anschlüsse kurz nacheinander nur ein Nachlesen aus', async () => {
+    const board = await followed(false)
+    board.at(ENV).emit({ kind: 'ready' })
+    await board.settle()
+    const before = board.times.get(ENV) ?? 0
+    for (const folder of [ONE, TWO]) {
+      board.at(folder).emit({ kind: 'ready' })
+      await vi.advanceTimersByTimeAsync(400)
+    }
+    await board.settle()
+    expect((board.times.get(ENV) ?? 0) - before).toBe(1)
+  })
+})
 
 describe('Worktrees, in denen sich nichts tat', () => {
   it('bleiben ungelesen, wenn sich im Hauptordner oder in einem anderen etwas ändert', async () => {

@@ -22,9 +22,10 @@ const held = (...files: string[]) => ({ reason: 'credential-file', files })
 /** Der Chat mit diesen Anfragen, wie ihn ein Gerät sieht. */
 function chatWith(pending: object[]) {
   const answer = vi.fn(async () => ({ value: true }))
+  const events = pending.map((request) => ({ kind: 'requested', sequence: 3, request }))
   const item = {
     snapshot: { phase: 'active', sessionId: 's', runId: 'r', sequence: 3, providerId: 'x', config, pending },
-    entry: { environment: '/projekt', conversation: { history: [{ prompt: '', events: [] }] } },
+    entry: { environment: '/projekt', conversation: { history: [{ prompt: '', events }] } },
     writer: () => 'interactive',
     permits: () => true,
     grants: () => [],

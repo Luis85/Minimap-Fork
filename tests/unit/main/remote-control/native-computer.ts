@@ -46,7 +46,13 @@ import type { FolderFactsReader } from '@src/main/ports/native-folder-facts'
 import type { NativeIndex } from '@src/main/ports/native-index'
 import type { InventoryReader } from '@src/main/ports/native-inventory'
 import type { DeviceAdmin } from '@src/main/remote-control'
-import { createChatReads, eitherStock, type RemoteSources, type ServedPairing } from '@src/main/device-sessions'
+import {
+  createChatReads,
+  createWakers,
+  eitherStock,
+  type RemoteSources,
+  type ServedPairing
+} from '@src/main/device-sessions'
 import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import { absolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
@@ -194,6 +200,7 @@ export function nativeComputer({
     clock,
     phoneKey: { read: () => 'schluessel' },
     wakes: jsonChatWakes(memoryAppData().appData),
+    wakers: createWakers(),
     watcher: fakeFileWatcher(),
     favorites: {
       has: (session) => favorites.has(session),

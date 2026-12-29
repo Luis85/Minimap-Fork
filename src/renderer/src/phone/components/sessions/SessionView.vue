@@ -17,7 +17,6 @@ import { useChatScroll } from '../../composables/use-chat-scroll'
 import { useIdeaDraft } from '../../composables/use-idea-draft'
 import { useRefusal } from '../../composables/use-refusal'
 import { useSession } from '../../composables/use-session'
-import { useSpokenAnswer } from '../../composables/use-spoken-answer'
 import { useSessionWords } from '../../composables/use-session-words'
 import type { useTreeStart } from '../../composables/use-tree-start'
 import ChatMenu from './ChatMenu.vue'
@@ -35,6 +34,7 @@ import SessionContent from './SessionContent.vue'
 import SessionOver from './SessionOver.vue'
 import SessionTop from './SessionTop.vue'
 import ToEnd from './ToEnd.vue'
+import VerdictLine from './VerdictLine.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
@@ -95,6 +95,7 @@ const {
   awaited,
   handing,
   decided,
+  answers,
   ...orders
 } = useSession(
   props.session.id,
@@ -105,10 +106,10 @@ const {
 const tree = useBranches(props, view)
 const status = computed(() => view.value?.status ?? props.session.status)
 const locked = computed(() => busy.value || !online.value || props.starting)
-/** Anfragen kommen nacheinander: Nach der Antwort steht die nächste da. */
-const { request, requestKey, answered } = useAsked(view, decided)
+const { underway, told } = answers
+const { request, requestKey, more, guard } = useAsked(view, answers)
 /** Nach der letzten Antwort hier geht es bei der nächsten Session weiter. */
-const upcoming = computed(() => (decided.value && !request.value ? props.next : undefined))
+const upcoming = computed(() => (decided.value && !request.value && !told.value ? props.next : undefined))
 /** Die gewählte Antwort auf die offene Anfrage. */
 const choice = ref('')
 const dock = useTemplateRef<InstanceType<typeof SessionDock>>('dock')
@@ -123,7 +124,7 @@ const { archives, archiveChat, menuShown } = useChatMenu(props, menu, {
   archived: () => emit('archived'),
   leads: () => !!known.value || tree.others !== undefined
 })
-const { word, heading, question } = useSessionWords({ view, status, complete, request, answered })
+const { word, heading, question, verdict, spoken } = useSessionWords({ view, history, status, complete, request, told })
 const settled = computed(() => fresh.value && !request.value)
 const offersDraft = computed(() => complete.value && !request.value)
 /** Unter der letzten Antwort stehen die Daumen. */
@@ -151,7 +152,6 @@ async function withdraw(message: RemoteQueued['messages'][number]): Promise<void
 }
 useChatSeen(props, { view, fresh, status, atEnd, over: [showsDraft, about, menu] })
 const toLast = (): void => (requestBelow.value ? toRequest() : toEnd())
-const finished = useSpokenAnswer(status, history)
 </script>
 
 <template>
@@ -166,7 +166,7 @@ const finished = useSpokenAnswer(status, history)
         :menu="menuShown"
         :view="view"
         :about="about"
-        :finished="finished"
+        :finished="spoken"
         @back="$emit('back')"
         @about="about = true"
         @menu="menu = 'list'"
@@ -212,6 +212,7 @@ const finished = useSpokenAnswer(status, history)
           v-model="choice"
           :request="request"
           :heading="heading"
+          :more="more"
         />
         <UButton v-else-if="offersDraft" class="mt-4" block variant="soft" @click="showsDraft = true">
           {{ t.idea.show }}
@@ -238,6 +239,7 @@ const finished = useSpokenAnswer(status, history)
         @withdraw="withdraw"
         @go-on="orders.goOn"
       />
+      <VerdictLine :words="verdict" />
       <NextSession v-if="upcoming" :row="upcoming" @open="$emit('next', upcoming)" />
       <ChatSheet
         v-if="about"
@@ -291,7 +293,8 @@ const finished = useSpokenAnswer(status, history)
         :locked="locked"
         :fresh="fresh"
         :failed="failed"
-        :settled="answered"
+        :answering="!!underway"
+        :turn="{ more, guard }"
         :below="requestBelow"
         @look="toRequest"
         :orders="orders"

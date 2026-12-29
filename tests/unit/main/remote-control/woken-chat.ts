@@ -1,7 +1,7 @@
 /** Ein Chat, dessen Agent Ereignisse abonniert (remote-control/138), mit gestellter Uhr, Strom und Journal. */
 import { vi } from 'vitest'
 import { jsonChatWakes } from '@src/main/adapters/app-data/chat-wakes'
-import type { AgentWakes, RemoteSources } from '@src/main/device-sessions'
+import { offerToAgents, type AgentWakes, type RemoteSources } from '@src/main/device-sessions'
 import type { WakeFeed } from '@src/main/device-sessions/sources'
 import { QUIET_MS } from '@src/main/device-sessions/wakes'
 import { eventIdOf } from '@src/shared/brands'
@@ -73,6 +73,7 @@ export async function wokenChat(own: Partial<RemoteSources> = {}) {
     sources: { watcher, wakes, files: files as never, events: events.feed, agentWakes, ...own }
   })
   const { sessions, shares, clock, host, stock } = parts
+  offerToAgents(sessions, parts.sources)
   const token = await deviceToken(stock)
   now = clock.now
   // Der Aufruf gibt nur auf, wenn ein Test es sagt.

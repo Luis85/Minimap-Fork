@@ -6,7 +6,6 @@ import type { Disposable } from '../ports/disposable'
 import type { RemoteSources } from './sources'
 import { directory, type SharedChat } from './directory'
 import { ideaPublisher } from './idea-publisher'
-import { agentWakes } from './wake-subscribe'
 
 /**
  * Die Fachdienste bleiben auf der Seite des Kerns. Erst das Token öffnet eine Sitzung am Tor. Abzubauen, wenn es keine
@@ -20,7 +19,6 @@ export function shareSources(
   // Unabhängig von der Freigabe: Ein Gespräch geht auch am Rechner weiter.
   const publisher = ideaPublisher(sessions, sources)
   let running: SharedChat | undefined
-  sources.agentWakes?.(agentWakes(sessions, sources, () => running?.wakes))
   const { host, devices, certificate, log, clock, projectsOpened } = sources
   return {
     host,

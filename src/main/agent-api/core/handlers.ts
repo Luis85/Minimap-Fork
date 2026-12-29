@@ -12,7 +12,7 @@ import { hasHolder, type Caller } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
 import { messages } from '../../../shared/i18n/current'
 import { sameFolder } from '../../../shared/path-containment'
-import type { RecordingControl } from '../../diagnostics'
+import type { RecordingControl } from '../../ports/performance-recording'
 import { callerScope, type OperationHandler } from '../gate'
 
 export interface CoreHandlerParts {

@@ -17,8 +17,12 @@ import ComposerDock from '../composer/ComposerDock.vue'
 
 const props = defineProps<{
   request: RemoteRequest
-  /** Eine Antwort ist unterwegs, oder diese Anfrage ist schon beantwortet. */
+  /** Eine Antwort ist unterwegs. */
   locked: boolean
+  /** So viele Anfragen warten dahinter. */
+  more: number
+  /** Wie lange sie beim Erscheinen noch keinen Tipper annimmt. */
+  guard: () => number
   /** Ob eine Antwort dasteht, gewählt, geschrieben oder beides. */
   answered: boolean
   /** Ob sich hier alles Weitere erlauben lässt. */
@@ -37,13 +41,19 @@ const answer = defineModel<string>('answer', { required: true })
 const t = useRemoteText()
 const messages = useMessages()
 const confirming = ref(false)
-const waiting = useTapGuard()
-const pressed = usePressed<'deny' | 'approve' | 'approve-session'>(() => props.locked)
+const waiting = useTapGuard(undefined, () => props.guard())
+const pressed = usePressed<'deny' | 'approve' | 'approve-session' | 'all'>(() => props.locked)
 const inert = computed(() => props.locked || waiting.value)
 
 function decide(decision: 'approve' | 'approve-session' | 'deny'): void {
   pressed.value = decision
   emit('decide', decision)
+}
+/** Die Karte zeigt danach, dass es unterwegs ist. */
+function allowAll(): void {
+  confirming.value = false
+  pressed.value = 'all'
+  emit('allow-all')
 }
 function answerWith(chosen: 'approve' | 'approve-session' | 'all' | 'deny' | 'halt'): void {
   if (chosen === 'all') confirming.value = true
@@ -58,7 +68,7 @@ function answerWith(chosen: 'approve' | 'approve-session' | 'all' | 'deny' | 'ha
     :question="t.confirmAll"
     :action="messages.nativeDecision.all"
     :locked="locked"
-    @confirm="$emit('allow-all')"
+    @confirm="allowAll"
     @cancel="confirming = false"
   />
   <ComposerDock
@@ -87,6 +97,7 @@ function answerWith(chosen: 'approve' | 'approve-session' | 'all' | 'deny' | 'ha
     :request="request"
     :inert="inert"
     :pressed="pressed"
+    :more="more"
     :allowable="allowable && !lastingAsk(request.kind)"
     :interruptible="interruptible"
     @answer="answerWith"

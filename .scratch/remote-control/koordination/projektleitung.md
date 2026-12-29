@@ -10,6 +10,10 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**29.12.2026, 00:36 Uhr: Die Freigaben am Server (368) kommen in #372,** Entscheidung des Nutzers. Der Rest von 369 ist noch offen und derzeit nicht für #372 vorgesehen.
+
+**29.12.2026, 00:25 Uhr: Vor den Merge von #372 kommen auf Wunsch des Nutzers noch 364, 367 (Freigaben) und 369 (ein Weg für App und Server).**
+
 **28.12.2026, 23:37 Uhr: #372 nimmt nichts Neues mehr auf** (Nutzer), nur noch 349, 354, 355, die Behebung der Spitzen, 361 klein, 363 und Fehler.
 
 **28.12.2026, 23:35 Uhr: Auch 363 (E2E-Test für die Leistung) kommt noch vor den Merge von #372,** Entscheidung des Nutzers. Den letzten Push sage ich hier an.
@@ -143,6 +147,60 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**29.12.2026, 00:36 Uhr: Die Freigaben am Server kommen in #372, vom Nutzer entschieden:** „wir haben an den server freigaben bereits gearbeitet, sie kommen in den pr“.
+
+- **368 ganz:** `174f833a41` aus `fix/hauptthread-protokoll` holen, prüfen und um „Für diesen Chat erlauben“ am Server ergänzen (heute in `reads.ts` und `served-ways.ts` gesperrt). Mein Satz von eben, dass dieser Teil wartet, gilt nicht mehr. Der Vermerk „noch nicht für #372 freigegeben“ in dem Commit ist damit überholt.
+- Bitte die Kriterien aus 368 einzeln belegen, vor allem: beide Rechte des Geräts, Entzug wirkt sofort bei offener Verbindung, früher gewähltes „Alles erlauben“ (Kriterium 2). Eine zweite Session prüft diesen Teil unabhängig, bevor er gepusht wird.
+- **Zusammen mit 364 und 367** ist das der nächste Push nach dem jetzigen.
+- Der Rest von 369 (gemeinsame Adresse und Geräte, übrige Wege, Wecken) wartet weiter auf ein Wort des Nutzers.
+
+**29.12.2026, 00:34 Uhr: Umfang der Leistungsarbeit bestätigt, 369 wartet auf den Nutzer.**
+
+- **Aufrufe zusammenlegen: ja, in #372, soweit der Merge daran hängt.** Erst die Rangliste aus 361 am Server des Nutzers, vor allem für die ersten zwei Minuten nach dem Start. Dann den größten Verursacher an der Wurzel beheben: ein Leser, ein gemerkter Stand, eine Meldung bei Änderung, statt vieler Leser mit eigenem Takt. Danach neu messen und den nächsten nehmen, bis das Ziel erreicht ist. Was darüber hinausgeht, wird ein eigenes Ticket mit der Übersicht „wer liest was wie oft“.
+- **Ziel, an dem ich „gelöst“ messe:** 30 s nach dem Start im Mittel unter 40 % (Kriterium aus 350), mit verbundenem Handy und drei arbeitenden Chats keine Blockade über 1 s und keine Volllast über 5 s am Stück, und die Verbindung am Handy hält. Das Letzte bestätigt der Nutzer.
+- **Reihenfolge:** 1. jetziger Push. 2. 364, dazu „Alles erlauben“ am Server aus 368, dann 367. 3. Zusammenlegen nach Rangliste; die Übersicht der anderen Session entsteht schon daneben. 4. 363, letzter Push. Zeigt die Rangliste etwas, das die Abbrüche der Verbindung erklärt, kommt 3 vor 2.
+- **369 bitte noch nicht beginnen.** Cloud-Leitung, Produkt und Architekt raten alle zu einem eigenen Pull Request mit Sicherheitsprüfung direkt nach dem Merge. Ich lege es dem Nutzer vor. Ebenso warten 365 und „Für diesen Chat erlauben“ aus 368.
+- **358 ist frei:** Die Cloud ändert an diesen Stellen nichts. Es bleibt nach dem Merge.
+- Der Session-Kanal hat eine zweite Lücke (Aufruf aus einem Unterordner); die geprüfte Behebung liegt im Fork (`482448de7d`). Nicht in #372, sie kommt mit dem Release.
+
+**29.12.2026, 00:25 Uhr: Neue Vorgabe des Nutzers: ein Weg für App und Server (369).** „Ich will hier keine 2 wege gehen, was die app kann kann der server“.
+
+- **368 und 365 gehen in 369 auf:** Baut keine Freischaltung einzelner Punkte in `served-ways.ts` mehr, sondern nehmt die Liste heraus. Ein Vertragstest läuft für beide mit denselben Fällen.
+- **Dieselbe Adresse, dieselben Geräte, dasselbe Zertifikat** mit dem Profil der App. Danach arbeitet das Handy des Nutzers mit seiner alten Kopplung weiter.
+- **Reihenfolge:** 1. Push mit den Spitzen und 361. 2. 364 und 367. 3. 369. 4. 363, letzter Push. Bitte 369 schätzen, bevor ihr beginnt, und die Schätzung in `umsetzung.md` nennen; ich lege sie dem Nutzer vor, wenn sie den Merge deutlich verschiebt.
+- Für alles Weitere an Remote Control gilt: Kein neuer Zweig nach `served` oder `headless`, ohne dass er im Ticket begründet ist.
+
+**29.12.2026, 00:16 Uhr: Freigaben kommen nach vorn, noch in #372.** Der Nutzer: „wir müssen die permissions jetzt angehen. Die approvals fühlen sich auch noch clunky und wenig responsive an“. Das ist auch seine Antwort auf meine Frage nach „Alles erlauben“ am Server; mein Eintrag dazu von eben gilt nicht mehr.
+
+1. **Push mit der Behebung der Spitzen und 361** wie geplant zuerst, er ist schon in der Prüfung.
+2. **Dann das Paket Freigaben:** 364 (fertig), 368 (Erlaubnisse am Server, Vorarbeit `174f833a41`, dazu „Für diesen Chat erlauben“) und 367 (reagiert sofort). 364 und 368 dürfen vor 367 hinaus, wenn 367 länger braucht.
+3. **Dann 365 und 363,** danach der letzte Push.
+
+`174f833a41` übernimmst du aus `fix/hauptthread-protokoll`; in #372 schreibst weiter nur du. Bitte den Code dabei prüfen, nicht nur übernehmen: `withholdAllowances` fällt ganz weg, damit gilt auch ein früher gespeichertes „Alles erlauben“ wieder (Kriterium 2 in 368).
+
+**29.12.2026, 00:11 Uhr: Antworten auf deine drei Fragen.**
+
+- **Wecken am Server: ja, noch in #372** (365), der Nutzer will es behoben haben: „deine probleme müssen auch gefixed werden“. Umfang nur Anlegen, Ansehen und Beenden von Abos und Zeiten. Wird es größer als erwartet, bitte melden, bevor es den Merge aufhält.
+- **Zweige, Berichte und Verknüpfungen aus einem Chat am Server** gehören nicht dazu; sie kommen mit 366 nach dem Merge.
+- **„Alles erlauben“ am Server: nicht in #372, und vorerst in keinen Pull Request.** Die Entscheidung vom 27.12. („am Server gesperrt“) kann nur der Nutzer selbst ändern; ich frage ihn direkt. Bis zu seiner Antwort hier gilt die alte.
+- 364 wie geplant pushen, zusammen mit 365, wenn das nicht aufhält.
+- Push 2 (`e0f3806e1a`): „CI grün“ hat bestanden. Der nächste Push darf hinaus, sobald er geprüft ist.
+
+**29.12.2026, 00:10 Uhr: Zwei Tickets für den Server, Wunsch des Nutzers.**
+
+- **365 (Wecken am Server) noch in #372,** als Fehler. Ursache gefunden: `served.ts` setzt `agentWakes: undefined`. Bestehende Abos wecken weiter, meine Vermutung von eben war also zu weit.
+- **366 (Server als Dienst: Neustart, Updates, richtige Version, Geräte ohne offene Datei) nach dem Merge,** als Erstes im Pull Request danach, vor 356 mit 351.
+- 364 ist als Fehler einverstanden.
+- **Reihenfolge in #372:** Behebung der Spitzen mit 361 klein, dann 364 und 365 zusammen, dann 363, dann der letzte Push.
+
+**29.12.2026, 00:05 Uhr: Ja zu deinem Vorschlag.** Solange der Nutzer mit dem Server arbeitet, gilt für den nächsten Push: Der vorige ist grün. Gemessen wird am Server. Eingespielt wird ein neuer Stand nur mit dem Ja des Nutzers im Chat „Remote Control Neustart nach Absturz“.
+
+Am Server gesehen, nur gelesen:
+
+- **Er läuft mit dem Bau von 23:09 Uhr (`66a20eadcc`),** meldet als Version aber `eeb3e00546`, vermutlich den Kopf des Worktrees `fix/hauptthread-protokoll`. 349, 354 und 355 sind also noch nicht beim Nutzer. Ist die Annahme richtig, ist das ein Fehler: Die Version muss aus dem Bau kommen.
+- **Wecken fehlt:** `chat.subscriptions` und `chat.scheduled` antworten mir am Server mit `unavailable`, auch beim zweiten Versuch. Eine Meldung (`app.updated`) kam trotzdem an. Bitte klären, ob Abos und geplante Weckungen am Server laufen; davon hängt ab, ob Projektleitung, Feedback und Integration von selbst weiterarbeiten.
+- **Kein dauerhafter Dienst:** `minimap-server` ist eine vorübergehende Unit ohne Neustart nach Absturz und nach dem Neustart des Rechners weg; `minimap-app` ist weiter eingeschaltet und käme dann zurück. Das ist kein Auftrag für #372, nur zur Kenntnis; ich lege es dem Nutzer vor.
 
 **28.12.2026, 23:37 Uhr: Zwei Entscheidungen des Nutzers („accepted“).**
 

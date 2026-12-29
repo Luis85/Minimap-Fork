@@ -216,7 +216,8 @@ it('erlaubt nach fehlender Ordnerbindung einen neuen Versuch und sendet die Frei
   expect(answer).not.toHaveBeenCalled()
   expect(await approve()).toEqual({ value: true })
   expect(readText).toHaveBeenCalledBefore(answer)
-  expect(await approve()).toEqual({ reason: 'busy' })
+  // Dieselbe Freigabe noch einmal ist kein Fehler (remote-control/364), der Anbieter bekommt sie nicht.
+  expect(await approve()).toEqual({ value: true })
   expect(answer).toHaveBeenCalledOnce()
 })
 

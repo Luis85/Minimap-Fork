@@ -1,6 +1,7 @@
 /**
- * „Alles erlauben“ vom Handy (Ergänzung zu E329, Entscheidung des Nutzers vom 27.12.2026): in der App ja, mit beiden Rechten
- * des Geräts, am Server nie. Ein Folgeauftrag schreibt in beiden Fällen weiter, statt nur noch zu lesen.
+ * „Alles erlauben“ vom Handy (Ergänzung zu E329, Entscheidung des Nutzers vom 27.12.2026, für den Server vom
+ * 29.12.2026): in der App und am Server, mit beiden Rechten des Geräts. Ein Folgeauftrag schreibt weiter, statt nur noch zu
+ * lesen.
  */
 import { expect, it, vi } from 'vitest'
 import type { RemoteStart } from '@src/shared/remote'
@@ -33,8 +34,6 @@ async function allowed(served = false) {
     provider.report(sessionId, { runId: state.runId, ...fields })
   }
   report({ kind: 'completed' })
-  // Was der Server beim Beginn der Freigabe tut (`serve-share.ts`).
-  if (served) sessions.withholdAllowances()
   /** Der nächste Auftrag vom Handy, der nach einem Befehl fragt. */
   async function goOn() {
     expect(await chat.send(id, 'Weiter', (await chat.read(id))!.sequence)).toEqual({ value: true })
@@ -44,8 +43,11 @@ async function allowed(served = false) {
   return { ...parts, id, item, start, answer, goOn }
 }
 
-it('App: Der Folgeauftrag schreibt weiter, und Minimap erlaubt seinen Befehl selbst', async () => {
-  const { start, answer, goOn } = await allowed()
+it.each([
+  ['App', false],
+  ['Server', true]
+])('%s: Der Folgeauftrag schreibt weiter, und Minimap erlaubt seinen Befehl selbst', async (_place, served) => {
+  const { start, answer, goOn } = await allowed(served)
   expect(start.mock.calls[0]![0].config.profile).toBe('approval')
   await goOn()
   expect(start.mock.calls[1]![0].config).toEqual(start.mock.calls[0]![0].config)
@@ -53,19 +55,11 @@ it('App: Der Folgeauftrag schreibt weiter, und Minimap erlaubt seinen Befehl sel
   expect(answer.mock.calls[0]![0]).toMatchObject({ requestId: 'q', decision: 'approve' })
 })
 
-it('Server: Der Folgeauftrag schreibt weiter, fragt aber wieder vor jedem Befehl', async () => {
-  const { start, answer, goOn, chat, id, item } = await allowed(true)
-  await goOn()
-  expect(start.mock.calls[1]![0].config).toEqual(start.mock.calls[0]![0].config)
-  await vi.waitFor(async () => expect((await chat.read(id))?.requests).toHaveLength(1))
-  expect(answer).not.toHaveBeenCalled()
-  expect((await chat.read(id))?.allowsAll).toBe(false)
-  // Gespeichert bleibt es: In der App gilt es danach wieder.
-  expect(item.entry.allowsAll).toBe(true)
-})
-
-it('einschalten braucht beide Rechte, wieder fragen lassen nur das für Freigaben', async () => {
-  const { chat, id, stock, item } = await allowed()
+it.each([
+  ['App', false],
+  ['Server', true]
+])('%s: einschalten braucht beide Rechte, wieder fragen lassen nur das für Freigaben', async (_place, served) => {
+  const { chat, id, stock, item } = await allowed(served)
   const { id: device } = stock.devices.list()[0]!
   const set = (on: boolean) => chat.act({ id, sequence: 0, decision: 'allow-all', on }, () => true)
   await stock.devices.setRights(device, { control: true, start: false })

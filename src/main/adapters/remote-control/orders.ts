@@ -27,7 +27,7 @@ import { remoteSeen } from '../../../shared/remote/seen'
 import { remoteSight } from '../../../shared/remote/sight'
 import { progressOf, type Outcome, type OrderProgress } from './outcomes'
 import { mayInterrupt, reply, soon, type RequestScope } from './scope'
-import { servedDecision, servedStart } from './served-ways'
+import { servedDecision } from './served-ways'
 
 /** Größer als ein Text sind nur Nachrichten, die Bilder und Dateien tragen können. */
 const BODY_BYTES = 32_768
@@ -217,7 +217,7 @@ const mayChangeAgents = (scope: RequestScope) => mayStart(scope) && scope.device
 function startSession(input: unknown, scope: RequestScope) {
   return begin(remoteStart, input, scope, async (order, authorized, { report, cancelled }) => {
     if (!attachesFew(order)) return { reason: 'changed' }
-    const approves = () => servedStart(order) || (!scope.served && scope.devices.controls(scope.token))
+    const approves = () => order.profile !== 'allow-all' || scope.devices.controls(scope.token)
     let step: StartStep | undefined
     const value = await scope.chat.starts.start(
       order,

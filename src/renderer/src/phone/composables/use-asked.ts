@@ -1,42 +1,49 @@
 /**
- * Die Anfrage, die gerade zu beantworten ist (remote-control/56). Der Agent stellt oft mehrere nacheinander: Eine
- * beantwortete bleibt darum kurz stehen, bis die nächste da ist, sonst spränge der untere Rand bei jeder hin und her.
+ * Die Anfrage, die gerade zu beantworten ist (remote-control/56, 367). Der Agent stellt oft mehrere nacheinander: Die
+ * nächste steht am selben Platz, sobald der Rechner die Antwort auf die vorige angenommen hat.
  */
-import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
-import type { RemoteRequest, RemoteView } from '../../../../shared/remote'
+import { computed, ref, watch, type Ref } from 'vue'
+import type { RemoteView } from '../../../../shared/remote'
+import { useDomEvent } from '../../composables/use-dom-event'
+import { requestKeyOf, type useAnswers } from './use-answers'
+import { GUARD_MS } from './use-tap-guard'
 
-/** So lange wartet der untere Rand nach einer Antwort auf die nächste Anfrage. */
-export const NEXT_MS = 1200
+/** Erscheint die nächste, während wieder das Eingabefeld dasteht, kann noch ein Tipper unterwegs sein, der ihm galt. */
+export const SOON_MS = 300
 
-const keyOf = ({ requestId, actionId }: RemoteRequest): string => `${requestId} ${actionId}`
+type Answers = Pick<ReturnType<typeof useAnswers>, 'underway' | 'told' | 'quiet'>
 
-/** `decided`: Hier wurde eine Anfrage beantwortet. */
-export function useAsked(view: Readonly<Ref<RemoteView | undefined>>, decided: Readonly<Ref<boolean>>) {
-  const open = computed(() => (view.value?.control ? view.value.requests?.[0] : undefined))
-  const held = shallowRef<RemoteRequest>()
-  let timer: ReturnType<typeof setTimeout> | undefined
-  function release(): void {
-    clearTimeout(timer)
-    held.value = undefined
-  }
-  watch(open, (now, before) => {
-    if (now) return release()
-    if (!before || !decided.value || view.value?.status !== 'running') return
-    held.value = before
-    timer = setTimeout(release, NEXT_MS)
-  })
-  // Endet der Lauf, folgt keine mehr.
+/** `view`: der Stand ohne das hier schon Beantwortete. */
+export function useAsked(view: Readonly<Ref<RemoteView | undefined>>, { underway, told, quiet }: Answers) {
+  const open = computed(() => (view.value?.control ? (view.value.requests ?? []) : []))
+  const request = computed(() => underway.value?.request ?? open.value[0])
+  const requestKey = computed(() => (request.value ? requestKeyOf(request.value) : ''))
+  let tapped = -Infinity
+  const tap = (): void => void (tapped = performance.now())
+  useDomEvent('document', 'pointerdown', tap, { capture: true })
+  useDomEvent('document', 'click', tap, { capture: true })
+  /** Wie lange die Anfrage nach ihrem Erscheinen mindestens nichts annimmt. */
+  let least = GUARD_MS
+  watch(
+    requestKey,
+    (now, before) => {
+      if (!now) return
+      least = before ? 0 : told.value ? SOON_MS : GUARD_MS
+    },
+    { flush: 'sync' }
+  )
+  // Endet der Lauf, läuft auch das Erlaubte nicht mehr.
   watch(
     () => view.value?.status,
-    (status) => status !== 'running' && release()
+    (status) => status !== 'running' && status !== 'needs-you' && quiet()
   )
-  onScopeDispose(release)
-  const request = computed(() => open.value ?? held.value)
   return {
     request,
-    requestKey: computed(() => (request.value ? keyOf(request.value) : '')),
-    /** Sie ist beantwortet und steht nur noch da. */
-    answered: computed(() => !open.value && !!held.value)
+    requestKey,
+    /** So viele warten hinter ihr. */
+    more: computed(() => open.value.filter((one) => requestKeyOf(one) !== requestKey.value).length),
+    /** Wie lange sie jetzt noch nichts annimmt: Ein Doppeltipp auf die vorige gilt ihr nicht (`useTapGuard`). */
+    guard: (): number => Math.max(least, GUARD_MS - (performance.now() - tapped))
   }
 }
 

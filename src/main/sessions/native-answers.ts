@@ -6,6 +6,17 @@ import type { Disposable } from '../ports/disposable'
 import { nativeAsks, type AskOutcome, type OwnAsk } from './native-asks'
 import { checkedAnswer, claimReason } from './native-recovery'
 
+type Reply = Promise<NativeReply<true>>
+/** Eine Antwort, die unterwegs oder angenommen ist; ihr Ende meldet der Anbieter erst mit dem Werkzeug. */
+interface Sent {
+  input: NativeAnswer
+  result: Reply
+}
+
+const textOf = (input: NativeAnswer) => (input.decision === 'reply' ? input.text : undefined)
+const sameAnswer = (one: NativeAnswer, other: NativeAnswer) =>
+  one.decision === other.decision && textOf(one) === textOf(other)
+
 type Pending = Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]
 
 interface AnswerContext {
@@ -42,7 +53,7 @@ export function nativeAnswers({
   unanswered,
   unasked
 }: AnswerContext) {
-  const answering = new Set<string>()
+  const answering = new Map<string, Sent>()
   const asks = nativeAsks(current, (snapshot) => {
     refresh(snapshot)
     listed()
@@ -50,9 +61,7 @@ export function nativeAnswers({
   // Anfragen, die Minimap mit „Für diese Session erlauben“ beantwortet hat, und schon einmal selbst beantwortete.
   const forSession = new Set<string>()
   const followed = new Set<string>()
-  /** „Alles erlauben“ ruht, bis es jemand neu wählt; gespeichert bleibt es (remote-control/138, E329). */
-  let withheld = false
-  const lastingGrants = (): readonly NativeGrant[] => (lasting.on() && !withheld ? [{ kind: 'all' }] : [])
+  const lastingGrants = (): readonly NativeGrant[] => (lasting.on() ? [{ kind: 'all' }] : [])
   let grants = lastingGrants()
   /** Kann gerade niemand antworten? */
   let unattended = () => false
@@ -81,15 +90,26 @@ export function nativeAnswers({
     return reason ? { reason } : { value: true }
   }
 
-  async function answer(input: NativeAnswer, stillAllowed: () => boolean = () => true): Promise<NativeReply<true>> {
+  async function answer(input: NativeAnswer, stillAllowed: () => boolean = () => true): Reply {
     const checked = checkedAnswer(current(), input)
     if ('reason' in checked) return checked
     if (asks.owns(input.requestId)) return answerOwn(input, stillAllowed)
-    if (answering.has(input.requestId)) return { reason: 'busy' }
-    answering.add(input.requestId)
-    // Auch nach der RPC-Antwort bis zum bestätigten Ende nicht wiederholen.
+    // Auch nach der RPC-Antwort bis zum bestätigten Ende nicht wiederholen: Dieselbe Antwort noch einmal, etwa ein
+    // Doppeltipp, teilt ihr Ergebnis, eine andere kommt zu spät (remote-control/364).
+    const sent = answering.get(input.requestId)
+    if (sent) {
+      if (!sameAnswer(sent.input, input)) return { reason: 'busy' }
+      return stillAllowed() ? sent.result : { reason: 'permission-required' }
+    }
+    // Vorgemerkt, bevor `send` beginnt: Schon dessen erste Schritte fragen, was unterwegs ist.
+    const result = Promise.resolve().then(() => send(input, checked.value, stillAllowed))
+    answering.set(input.requestId, { input, result })
+    return result
+  }
+
+  async function send(input: NativeAnswer, pending: Pending, stillAllowed: () => boolean): Reply {
     if (input.decision === 'approve' || input.decision === 'approve-session') {
-      const approved = await approvable(input, checked.value)
+      const approved = await approvable(input, pending)
       if ('reason' in approved) {
         answering.delete(input.requestId)
         declineOpen()
@@ -105,7 +125,20 @@ export function nativeAnswers({
     if (input.decision === 'approve-session') forSession.add(input.requestId)
     const result = await provider.answer(providerDecision(input))
     if ('reason' in result) forSession.delete(input.requestId)
+    else answered(input.requestId)
     return result
+  }
+
+  /** Der Agent hat die Antwort, das Werkzeug läuft noch: Dem Nutzer stellt sich die Anfrage nicht mehr. */
+  function answered(requestId: string) {
+    const state = current()
+    if (state.phase !== 'active' || !state.pending.some((item) => item.requestId === requestId && !item.automatic))
+      return
+    refresh({
+      ...state,
+      pending: state.pending.map((item) => (item.requestId === requestId ? { ...item, automatic: true } : item))
+    })
+    listed()
   }
 
   /** Minimaps eigene Frage beantwortet kein Anbieter; das Recht dazu ist dasselbe. */
@@ -216,7 +249,6 @@ export function nativeAnswers({
     const saved = lasting.set(on)
     // Ungespeichert gälte es nach einem Neustart nicht mehr. Das Zurücknehmen gilt trotzdem sofort.
     if (on && 'reason' in saved) return saved
-    withheld = false
     grants = lastingGrants()
     // Auch, was Minimap schon einmal selbst geprüft und dem Nutzer überlassen hat; `answering` verhindert Doppeltes.
     if (on) followed.clear()
@@ -240,11 +272,6 @@ export function nativeAnswers({
       allowAll,
       ask,
       grants: () => grants,
-      /** Ab jetzt fragt der Chat wieder, ohne dass seine gespeicherte Wahl verloren geht. */
-      withhold() {
-        withheld = true
-        grants = grants.filter(({ kind }) => kind !== 'all')
-      },
       /** `alone`: ob gerade niemand antworten kann; gilt ab jetzt, auch für offene Anfragen. */
       unattend(alone: () => boolean) {
         unattended = alone
@@ -260,7 +287,12 @@ export function nativeAnswers({
     /** Der Lauf ist nach einem Abriss wieder da: Seine offenen Anfragen sind neu. */
     recovered(snapshot: NativeSnapshot) {
       reset()
-      refresh(snapshot)
+      // Was vorher beantwortet war, ist nicht belegt: Der Nutzer sieht jede offene Anfrage wieder.
+      refresh(
+        snapshot.phase === 'active'
+          ? { ...snapshot, pending: snapshot.pending.map(({ automatic: _, ...asked }) => asked) }
+          : snapshot
+      )
       declineOpen()
     }
   }

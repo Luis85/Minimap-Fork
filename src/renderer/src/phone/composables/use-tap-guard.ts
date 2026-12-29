@@ -9,17 +9,21 @@ export const GUARD_MS = 600
 
 /**
  * `true`, solange der Knopf noch nichts annimmt. `appeared`: Wechselt der Wert, beginnt die Zeit neu. Ohne Angabe zählt
- * sie, seit es die Komponente gibt.
+ * sie, seit es die Komponente gibt. `ms`: wie lange, gefragt beim Erscheinen.
  */
-export function useTapGuard(appeared: () => unknown = () => undefined): Readonly<Ref<boolean>> {
+export function useTapGuard(
+  appeared: () => unknown = () => undefined,
+  ms: () => number = () => GUARD_MS
+): Readonly<Ref<boolean>> {
   const waiting = ref(true)
   let timer: ReturnType<typeof setTimeout> | undefined
   watch(
     appeared,
     () => {
-      waiting.value = true
+      const left = ms()
+      waiting.value = left > 0
       clearTimeout(timer)
-      timer = setTimeout(() => (waiting.value = false), GUARD_MS)
+      if (left > 0) timer = setTimeout(() => (waiting.value = false), left)
     },
     { immediate: true, flush: 'sync' }
   )

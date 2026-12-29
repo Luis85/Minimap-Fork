@@ -23,10 +23,10 @@ function setup() {
 
 /** Ein Vorgang, der wartet: `finish` beendet ihn. */
 function waiting<T>(watch: Pick<ReturnType<typeof setup>, 'during'>, name: string) {
-  const { promise, resolve } = Promise.withResolvers<T>()
-  const done = watch.during(name, () => promise)
+  let finish: (value: T) => void = () => {}
+  const done = watch.during(name, () => new Promise<T>((resolve) => (finish = resolve)))
   return async (value: T) => {
-    resolve(value)
+    finish(value)
     await done
   }
 }
