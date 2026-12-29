@@ -1,6 +1,7 @@
 /**
- * Merkt, wenn sich ein Lauf gar nicht mehr rührt (remote-control/445). Eine Grenze für die ganze Dauer gibt es nicht: Ein
- * Lauf arbeitet, so lange er arbeitet. Während ein Werkzeug läuft oder eine Rückfrage offen ist, zählt die Stille nicht.
+ * Merkt, wenn sich ein Lauf gar nicht mehr rührt (remote-control/445). Während ein Werkzeug
+ * läuft oder eine Rückfrage offen ist, zählt die Stille nicht. Für die ganze Dauer gilt nur die Grenze aller Anbieter:
+ * Nach 24 Stunden unterbricht `sessions/harness-runtime.ts` jeden Lauf.
  */
 const QUIET_MS = 30 * 60 * 1000
 

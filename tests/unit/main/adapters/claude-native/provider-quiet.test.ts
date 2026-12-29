@@ -90,3 +90,12 @@ it('endet nach 30 Minuten ohne jede Regung mit eigenem Grund, und die nächste N
   expect(await run.provider.start(next)).toEqual({ value: true })
   expect(run.turn.mock.calls[1]?.[0]).toContain('--resume')
 })
+
+it('liegt das Ergebnis vor und nur der Prozess endet nicht, gilt das Ergebnis', async () => {
+  const run = await running()
+  run.say(delta)
+  run.say(result)
+  await minutes(31)
+  expect(run.events.at(-1)?.kind).toBe('completed')
+  expect(run.warn).not.toHaveBeenCalled()
+})

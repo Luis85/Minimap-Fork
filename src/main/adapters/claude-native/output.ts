@@ -150,6 +150,11 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
       return { kind: 'failed', reason: 'permission-required', reusable: true }
     }
     const isOver = !('reason' in result) || result.reason === 'canceled'
+    if (invalid === 'silent' && finalResult && isOver) {
+      // Die Antwort ist da; nur der Prozess endete nicht, etwa weil ein Befehl im Hintergrund seine Ausgabe offen hält.
+      invalid = undefined
+      return confirmed(finalResult, 0)
+    }
     if ((invalid === 'limit' || invalid === 'silent') && isOver) return cutOff(invalid)
     if (invalid) return lost(invalid)
     if ('reason' in result) return stopped(result.reason)
