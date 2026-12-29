@@ -15,7 +15,7 @@ import {
 import type { FeedbackChecked, FeedbackFailure } from '../ports/feedback-github'
 
 export type FeedbackLookup = FeedbackRef & { decision?: FeedbackDecision }
-type Selection = { review: FeedbackReview; fingerprint: string | undefined }
+type Selection = { review: FeedbackReview; fingerprint: string | undefined; checkedUntil: number | undefined }
 type Request = FeedbackRef & { selection?: Selection }
 type Refusal = { reason: FeedbackFailure | 'feedback-wait' | 'feedback-changed' | 'expired' }
 type Action = Refusal | { issue: FeedbackIssue; manual: boolean } | { release: true } | { review: FeedbackReview }
@@ -24,8 +24,8 @@ export type ReviewRequest = {
   decide: (answer: FeedbackChecked, unique: boolean, attemptedAt: number) => Action
 }
 
-function permission(attemptedAt: number, checkedAt: number | undefined) {
-  if (checkedAt === undefined || !validFeedbackTime(checkedAt) || checkedAt < attemptedAt)
+function permission(attemptedAt: number, checkedAt: number | undefined, previous = attemptedAt) {
+  if (checkedAt === undefined || !validFeedbackTime(checkedAt) || checkedAt < Math.max(attemptedAt, previous))
     return { canRelease: false, timeUnknown: true }
   // Date liefert nur Sekunden. Bei genau zehn Minuten kann noch ein Sekundenbruchteil fehlen.
   return { canRelease: checkedAt - attemptedAt > 600_000, timeUnknown: false }
@@ -69,12 +69,13 @@ function choose(
 ): Action | Selection {
   if ('reason' in answer && !('candidates' in answer)) return answer
   const match = 'value' in answer ? answer.value : null
-  const time = permission(attemptedAt, answer.checkedAt)
+  const time = permission(attemptedAt, answer.checkedAt, choice && previous?.checkedUntil)
   if (match && unique && !time.timeUnknown && !choice) return { issue: match, manual: false }
   const candidates: FeedbackCandidate[] =
     'candidates' in answer ? answer.candidates : match ? [{ ...match, own: true }] : []
   const fingerprint = 'candidates' in answer ? answer.fingerprint : undefined
-  const current = { fingerprint, review: { token: randomUUID(), candidates, ...time } }
+  const checkedUntil = answer.checkedUntil ?? answer.checkedAt
+  const current = { fingerprint, checkedUntil, review: { token: randomUUID(), candidates, ...time } }
   if (choice && previous) return confirm(choice, previous, current)
   if (candidates.length) return current
   return refusalToRelease(current.review) ?? { release: true }

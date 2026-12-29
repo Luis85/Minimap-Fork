@@ -5,12 +5,10 @@ import {
   type FeedbackDraft,
   type FeedbackDraftFailure,
   type FeedbackEdit,
-  type FeedbackPost,
   type FeedbackRef,
   type FeedbackSummary,
   type FeedbackTransition
 } from '../../shared/feedback'
-import { sameText } from '../../shared/pr-remote'
 import type { FeedbackDraftStore } from '../ports/feedback-drafts'
 
 type Reply<T> = { value: T } | { reason: FeedbackDraftFailure }
@@ -26,17 +24,13 @@ function summary({ id, revision, updatedAt, fields, status }: FeedbackDraft): Fe
   return { id, revision, updatedAt, title: fields.title, state: status.kind }
 }
 
-/** Das Konto konnte nach der Vorschau wechseln. Der Name allein trennt zwei Versuche nicht. */
-function samePendingText(status: FeedbackDraft['status'], post: FeedbackPost): boolean {
-  return status.kind === 'unclear' && status.post.title === post.title && sameText(status.post.body, post.body)
-}
-
-function otherMatch(rows: FeedbackDraft[], id: string, number: number, pending: FeedbackPost | undefined) {
+/** Auch der Wortlaut und das Konto eines anderen offenen Versuchs können sich geändert haben. */
+function otherMatch(rows: FeedbackDraft[], id: string, number: number, includePending: boolean) {
   return rows.some((row) => {
     if (row.id === id) return false
     const { status } = row
     if (status.kind === 'published') return status.issue.number === number
-    return pending !== undefined && samePendingText(status, pending)
+    return includePending && status.kind === 'unclear'
   })
 }
 
@@ -44,7 +38,7 @@ function otherMatch(rows: FeedbackDraft[], id: string, number: number, pending: 
 function markAmbiguous(rows: FeedbackDraft[], removed: FeedbackDraft, ambiguous: Set<string>) {
   if (removed.status.kind === 'draft') return
   for (const { id, status } of rows) {
-    if (samePendingText(status, removed.status.post)) ambiguous.add(id)
+    if (status.kind === 'unclear') ambiguous.add(id)
   }
 }
 
@@ -77,7 +71,7 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
     if (current.status.kind !== 'unclear') return { reason: 'feedback-locked' }
     // Der Mensch darf zwei mögliche Versuche unterscheiden, aber denselben Beleg nie zweimal zuordnen.
     if (!confirmed && data.value?.ambiguous?.includes(ref.id)) return { value: false }
-    return { value: !otherMatch(rows, ref.id, number, confirmed ? undefined : current.status.post) }
+    return { value: !otherMatch(rows, ref.id, number, !confirmed) }
   }
 
   function write(apply: (rows: FeedbackDraft[], ambiguous: Set<string>) => DraftReply): DraftReply {
@@ -112,7 +106,7 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
       if ('reason' in next) return next
       // Die Eindeutigkeit im selben Schritt wie das Speichern prüfen, auch bei einer späten Antwort.
       const { status } = next.value
-      if (status.kind === 'published' && otherMatch(rows, row.id, status.issue.number, undefined)) {
+      if (status.kind === 'published' && otherMatch(rows, row.id, status.issue.number, false)) {
         return { reason: 'feedback-locked' }
       }
       // Jeder Versandversuch entwertet ältere Zustimmungen. Das Bearbeitungsdatum

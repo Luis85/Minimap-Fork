@@ -210,7 +210,9 @@ export function createFeedbackService({ store, github, text }: Parts) {
     // Während der Kontoabfrage darf ein Fensterschluss die Zustimmung noch zurücknehmen.
     const request = { ...refOf(preview), token: preview.token }
     previews.set(window, request)
-    const valid = () => !signal?.aborted && previews.get(window) === request
+    // Ein inzwischen entfernter Beleg könnte neuer sein als die verzögerte Antwort der Kontoabfrage.
+    const before = drafts.removedReceipts()
+    const valid = () => !signal?.aborted && previews.get(window) === request && before === drafts.removedReceipts()
     active.add(preview.id)
     sending++
     try {
@@ -252,12 +254,15 @@ export function createFeedbackService({ store, github, text }: Parts) {
     if (attempt.status.kind !== 'unclear') return { reason: 'feedback-locked' }
     const { post, attemptedAt } = attempt.status
     const before = drafts.removedReceipts()
+    const inFlight = sending
     active.add(attempt.id)
     try {
       const found = await github.find(post, attemptedAt, signal)
       if (signal?.aborted) return { reason: 'unclear' }
       if (!search.current()) return { reason: 'expired' }
       if (before !== drafts.removedReceipts()) return { reason: 'ambiguous' }
+      // Ein neu begonnener Versand kann die laufende Suche schon beeinflussen, noch bevor sein Beleg vorliegt.
+      if (sending > inFlight) return { reason: 'feedback-busy' }
       const single = 'value' in found && found.value ? unique(attempt, found.value) : { value: false }
       if ('reason' in single) return single
       return applySearch(attempt, search.decide(found, single.value, attemptedAt))

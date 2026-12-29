@@ -18,10 +18,10 @@ export type FeedbackReply<T> = { value: T } | { reason: FeedbackFailure }
 /** Nur intern zum Vergleich zweier Suchen. Der Prüfwert verlässt den Hauptprozess nicht. */
 type Candidates = { reason: 'ambiguous'; candidates: FeedbackCandidate[]; fingerprint: string }
 export type FeedbackSearch = FeedbackReply<FeedbackIssue | null> | Candidates
-/** Der Zeitpunkt vor Beginn der Suche belegt frühestens den Ablauf der Wartezeit. */
+/** Nur der Beginn der Suche zählt für die Wartezeit. Die nächste Suche darf nicht vor der letzten Seite beginnen. */
 export type FeedbackChecked =
   | { reason: FeedbackFailure }
-  | ((Candidates | { value: FeedbackIssue | null }) & { checkedAt?: number })
+  | ((Candidates | { value: FeedbackIssue | null }) & { checkedAt?: number; checkedUntil?: number })
 
 /** Das Issue besteht auch dann, wenn GitHub nach einem späten Kontowechsel einen anderen Autor nennt. */
 type FeedbackCreated = { value: FeedbackIssue; postedBy?: FeedbackAccount } | { reason: FeedbackFailure | 'unclear' }
