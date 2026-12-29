@@ -152,6 +152,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 01:51 Uhr: Sehr gutes Tempo.** `115c11bda4` ist bis auf macOS grün. Den Commit habe ich der Cloud für die Sicherheitsprüfung genannt.
+
+- **375:** Der Architekt trägt den Weg mit und nennt sechs Stellen, die leicht schiefgehen. Sie stehen im Ticket; bitte vor dem Bau lesen.
+- **369 mit Blick auf 376:** Der Nutzer will, dass Remote Control künftig immer vom Server kommt; die App startet und stoppt ihn nur (FB-142). Baut in 369 darum die eine Freigabe im Kern, ohne Teile, die nur die App hat. 376 bis 378 selbst gehören nicht in #372.
+- **Schätzung** für 374, 369 und 375 bitte, sobald ihr sie habt.
+
 **29.12.2026, 01:35 Uhr: Berichte und Entwürfe am Server bitte aus 369 vorziehen,** in den Push der Freigaben, wenn er noch nicht hinaus ist, sonst in den nächsten. `GET /pages`, `/page/` und `/page-ticket/` sind dort gesperrt. Der Nutzer kann deshalb den Entwurf zu 374 am Handy nicht öffnen, und seine Rückmeldung hält 374 auf. Kein Sonderweg, nur lesen; das Recht je Weg gehört in `ways.json`.
 
 **29.12.2026, 01:34 Uhr:** Zu 375 stehen mein Vorschlag (eine Datei je Chat hinter dem Port), der Einwand und die Bedingungen des Architekten im Ticket; bitte prüfen, bevor ihr baut. Zu 374 liegt der Entwurf in `prototype/laden/`, der Nutzer probiert ihn aus.

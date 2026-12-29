@@ -24,13 +24,28 @@ Plan: [Eigene Daten zuerst](../specs/eigene-daten-zuerst.md)
   - Prüfung: critical · Messung
 - [ ] Nach höchstens einer Sekunde stehen Titel, Stand, Branch, Ticket und verknüpfte Sessions da, soweit der Rechner sie kennt, auch wenn GitHub langsam ist oder nicht antwortet.
   - Prüfung: critical · Test mit verzögertem und mit ausgefallenem GitHub · Nutzer
-- [ ] Prüfungen, Kommentare und Dateien kommen je für sich nach. Fehlt eines, sagt nur sein Bereich das und bietet einen neuen Versuch an.
+- [x] Prüfungen, Kommentare und Dateien kommen je für sich nach. Fehlt eines, sagt nur sein Bereich das und bietet einen neuen Versuch an.
   - Prüfung: critical · Komponententest
-- [ ] Einmal Öffnen löst höchstens einen vollen Abruf aus.
+- [x] Einmal Öffnen löst höchstens einen vollen Abruf aus.
   - Prüfung: standard · Unit-Test
-- [ ] Ein älterer Stand nennt seine Zeit. Übergeben und Mergen prüfen weiter den frischen Stand.
+- [x] Ein älterer Stand nennt seine Zeit. Übergeben und Mergen prüfen weiter den frischen Stand.
   - Prüfung: critical · Vertragstest
 
 ## Comments
 
 - 29.12.2026, Projektleitung: Angelegt für #372, gleicher Grund wie 371.
+- 29.12.2026, Umsetzung: Erster Teil gebaut, noch nicht gepusht.
+  - **Wohin die Zeit ging** (Kopie des Bestands, 231 Pull Requests, je Lesen):
+
+    | Teil | Zeit |
+    | --- | --- |
+    | Eigene Daten: alle Pull Requests auf gesperrte Pfade prüfen | 2,5 s, davon 4,5 s Rechenzeit; jetzt nur die gezeigten, rund 0,1 s |
+    | Eigene Daten: Git-Vergleich | 0,4 s, bei #372 kommt die Prüfung des Diffs mit 0,75 bis 0,94 s dazu |
+    | GitHub, je Einzelabruf | 0,5 bis 1 s, mehrere nebeneinander, zwei nacheinander |
+    | Rest bis zum Median von 17,8 s | vermutlich Warten auf den Hauptthread; Prüfweg: neue Aufzeichnung am Server nach dem Einspielen, sie nennt jetzt auch den Aufrufer |
+
+  - **Erste Ansicht:** wartet höchstens 0,3 s auf Tickets, die nur GitHub kennt, und höchstens 0,5 s auf den Git-Vergleich. Beschreibung, Branch und Tickets stehen vorher da. Tests mit nie antwortendem und mit ausgefallenem GitHub (`pull-request-view.test.ts`, `live.test.ts`).
+  - **Teile für sich:** Hängt die Diskussion, kommen die Prüfungen nach höchstens 8 s allein, und umgekehrt; nur der betroffene Reiter sagt das und bietet „Erneut versuchen“ (`pr-remote.test.ts`, `Pulls.test.ts`). Dateien kommen aus Git, schon vor GitHub.
+  - **Ein voller Abruf:** Einzelheiten und Sessions fragt das Handy getrennt, voll gelesen wird einmal (`pull-backend.test.ts`).
+  - **Alter und Übergabe:** `pulls.test.ts` (`agoMs`), Übergabe fragt den Stand vorher neu ab (`renewed`).
+  - **Offen:** Messung am laufenden Server für die ersten zwei Kriterien.

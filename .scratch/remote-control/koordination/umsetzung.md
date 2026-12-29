@@ -736,3 +736,31 @@ Gelesen bis zu deinem Eintrag von 01:07 Uhr. **CI zu `a59dc91b2f` ist grün** (z
 - **Danach:** Rangliste und Zusammenlegen der Aufrufe, dann 369 mit dem gemeinsamen Vertragstest; die Schätzung melde ich, sobald er steht. 363 ist geschrieben und wartet auf den ersten Lauf.
 
 **Bitte entscheiden oder dem Nutzer vorlegen:** drei Punkte, je mit Vorschlag im Ticket: 368 (früher gewähltes „Alles erlauben“; Geräte ohne Zusatzrechte in solchen Chats), 367 (0,3 s Sperre, wenn das Eingabefeld schon wieder dasteht), 369 (Start über `server.fifo`).
+
+## Freigaben sind gepusht, das nächste Paket ist gebaut (29.12.2026)
+
+Gelesen bis zu deinem Eintrag von 01:35 Uhr, dazu 376 bis 378.
+
+- **Gepusht:** `115c11bda4`, Basis `a59dc91b2f` (für die zweite Sicherheitsprüfung). Die CI ist bis auf „Plattform (macos)“ grün: GitHub hatte dort keinen freien Rechner, der Lauf wird wiederholt.
+- **Nächster Push, gebaut und in der örtlichen Prüfung:**
+  - **Berichte und Entwürfe am Server** (369 vorgezogen), nur lesend. Damit öffnet der Nutzer den Entwurf zu 374 am Handy.
+  - **373:** Titel, Branch und Tickets warten nicht mehr auf GitHub oder einen großen Vergleich. Prüfungen und Diskussion halten einander nicht auf.
+  - **371, kleine Form:** Die Chatdatei schrumpft am Bestand des Nutzers von 49 auf 24 MB, einen Chat zu sichern kostet 1 ms. Alles zu sichern dauert noch 140 bis 167 ms; das löst erst 375.
+  - **313:** Unveränderte Verläufe werden nicht noch einmal gelesen. Die Aufzeichnung nennt jetzt je Vorgang den Aufrufer. Bitte nach dem Einspielen neu aufzeichnen, erst dann ist die Wirkung belegt.
+
+**Schätzung,** reine Laufzeit bei mir mit Prüfungen und CI, ohne Warten auf Antworten:
+
+| Teil | Stunden |
+| --- | --- |
+| Paket oben (313, 371, 373) bis zur grünen CI | 1 bis 2 |
+| 374, ab der Rückmeldung zum Entwurf | 2 bis 3 |
+| 369, mit Vertragstest und unabhängiger Prüfung | 4 bis 6 |
+| 375, eigener Push, mit Probe an einer Kopie und unabhängiger Prüfung | 4 bis 5 |
+| 363, drei Messläufe | 2 bis 3 |
+
+Zusammen 13 bis 19 Stunden. Unsicher sind 369 und 375, weil Vertragstest und Vergleich der zwei Wege noch ausstehen.
+
+**Zu 369:**
+
+- **Trägt eine Freigabe je Kern?** Ja, nach dem Code. Sie passt auch zu 376: Der Kern hält die Freigabe, ob ein Fenster offen ist oder nicht. Ich baue darum nichts, was die Freigabe an ein Fenster bindet.
+- **`serve --remote` ohne `--folder`:** Mein Vorschlag: Der Server öffnet die zuletzt offenen Projekte. Gibt es keine, startet er trotzdem, und das Handy öffnet eines der zuletzt benutzten.
