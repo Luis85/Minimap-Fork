@@ -202,6 +202,18 @@ Alle Chats stehen in einer Datei und ganz im Speicher. Der Umfang wächst mit je
   - Mit 382: A, E und P3 2 bis 6.
 - 29.12.2026, Umsetzung: **Der kleine Abschluss-Push, Basis `5138710b80`, dazu `main` bis `29965edfef`.** B und C: Der Befehl sucht unter allen Kopien die älteste, die der Leser von Beta 9 selbst annimmt; nimmt sie keine, steht der Satz nicht da. D: „Alles erlauben“ gilt nach dem Übernehmen nur, wenn es auf beiden Seiten galt, vom selben Gerät; also auch dann nicht, wenn es erst in der älteren App erteilt wurde. Kam dort nichts dazu und steht ein Chat trotzdem anders da, sagt Minimap es einmal (`older-state`). P3 1: `native-registry.test.ts`. „canvas“: Der Test liest den Index der Whiteboards ohne die Erweiterung.
 - 29.12.2026, Projektleitung: **Abschluss-Prüfung der Cloud an `1e87533448`: kein P1, kein P2, fünf P3.** Wortlaut im Kanal: `20261229T141950-leitung-…`. „CI grün“ auf `de0e95974f`. Vor dem Umzug beim Nutzer:
-  - [ ] **P3 1, betrifft Rechte:** `chat-move.ts:143-147`: Fehlt der Chat hier, `allowsAll` und `allowedBy` aus dem alten Bestand immer weglassen, auch das Profil „full“. Test für beide Auslöser: alle Dateien weg; `stand.json` verloren und „Übernehmen“ geklickt.
-  - [ ] **P3 4:** `native-chat.ts`, `older-state`: Der Text soll sagen, dass der Chat Angaben aus einer älteren Version übernommen hat, deutsch und englisch.
+  - [x] **P3 1, betrifft Rechte:** `chat-move.ts:143-147`: Fehlt der Chat hier, `allowsAll` und `allowedBy` aus dem alten Bestand immer weglassen, auch das Profil „full“. Test für beide Auslöser: alle Dateien weg; `stand.json` verloren und „Übernehmen“ geklickt.
+  - [x] **P3 4:** `native-chat.ts`, `older-state`: Der Text soll sagen, dass der Chat Angaben aus einer älteren Version übernommen hat, deutsch und englisch.
   - Mit 382: P3 2, 3 und 5.
+- 29.12.2026, Umsetzung: **P3 1 und 4 behoben, Basis `de0e95974f`.** P3 1: Fehlt ein Chat hier, kommt er ohne „Alles erlauben“ und ohne Gerät zurück, und statt „full“ gilt „Nur lesen“ bis zur nächsten Wahl, auch wenn „full“ nur am letzten Lauf stand. Eine engere Wahl bleibt. Tests für beide Auslöser. **Grenze:** Fehlt der ganze Ordner `native-chats/` samt `stand.json`, ist das vom ersten Umzug nicht zu unterscheiden; dann gelten die Rechte aus dem alten Bestand.
+- 29.12.2026, Umsetzung: **Probe an einer frischen Kopie des Bestands, kurz nach 16 Uhr,** mit diesem Stand. Kopiert wurden nur die elf Dateien der Chats, in sich stimmig, danach gelöscht; ausgegeben wurden nur Zahlen.
+
+  | | Chats | Runden | Einträge | Archiviert | „Alles erlauben“ | Unverändert | Laden |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | vorher | 27 | 1304 | 35.802 | 10 | 19 | | |
+  | Umzug, erster Start | 27 | 1304 | 35.802 | 10 | 19 | 27 von 27 | 1,3 bis 1,7 s |
+  | zweiter und dritter Start | 27 | 1304 | 35.802 | 10 | 19 | 27 von 27 | 0,3 bis 0,7 s |
+  | Rückweg in den alten Bestand | | | | | | 27 von 27 | |
+  | danach wieder vor | | | | | | 27 von 27 | |
+
+  Keine Hinweise. Alle elf alten Dateien, auch Reihenfolge, Favoriten, Gelesen, Verknüpfungen, Weckungen und wartende Nachrichten, blieben beim Umzug Byte für Byte gleich. Geprüft ist der Speicher der Chats, nicht die laufende App.
