@@ -58,3 +58,30 @@ Alte Bestände, die es schon auf `main` gibt, außer sie hängen am Löschen ein
   - **Reihenfolge im Ticket:** Löschweg und Löschregeln zuerst, `chat-list.json` danach. Ob `chat-links` und `board-sessions` dieselbe Beziehung doppelt halten, ist eine eigene Frage nach dem Merge.
 - 29.12.2026, Projektleitung: Aus dem Kanal übernommen: `interactions.json` gehört in die Tabelle der Bestände. Wird ein Chat gelöscht, schließen seine offenen Fragen, ihre Entwürfe gehen, unzugestellte Antworten verfallen. Wie lange veröffentlichte Seiten bleiben, regeln weiter 255 und 256; bitte dort abgleichen. Der Entwurf der ADR kommt als Datei mit dem Push zu diesem Ticket.
 - 29.12.2026, Projektleitung: **Rückweg auf Beta 9, zwei Bedingungen (Architekt, Produkt):** Vor dem Umzug schreibt Minimap nichts in die alte Chat-Datei, auch nicht beim Lesen oder Aufräumen. Löscht der Nutzer später einen Chat, verschwindet dort nur dieser Eintrag; alle anderen bleiben Zeichen für Zeichen, ohne neue Felder wie `allowsAll` oder `contextUsage.current`. Gilt auch für den gemeinsamen Löschweg; `native-owner-options.json` und `session-register.json` gehören in dieselbe Probe.
+- 29.12.2026, Umsetzung: **Entwurf, wie er gebaut ist** (`halt/372-382`, noch nicht gepusht). Die Regel je Bestand steht im Code neben seiner übrigen Beschreibung (`src/main/ports/app-data-stores.ts`, Feld `chat`); eine neue Datei ohne diese Angabe ist ein Typfehler, eine mit „geht mit dem Chat“ ohne Aufräumschritt auch.
+
+  | Bestand | Gehört zu | Schlüssel | Beim Löschen des Chats | Warum eine eigene Datei |
+  | --- | --- | --- | --- | --- |
+  | `native-chats/` (alt: `native-sessions` mit Ende) | Chat | Kennung | geht | der Chat selbst |
+  | `native-owner-options`, `native-allowed-by` | Chat | Kennung | nur dieser Eintrag geht | alt; neue Angaben stehen in der Chat-Datei |
+  | `held-messages`, `chat-wakes` | Chat | Kennung | geht zuerst, denn es löst etwas aus | ein anderes Modul schreibt sie, auch zu Sessions, die nur aufgelistet sind |
+  | `native-automations` | Chat | Kennung der Automation | geht zuerst | läuft nach eigenem Zeitplan und wird für sich gelesen |
+  | `chat-links`, `board-sessions` | Chat und Ziel | Kennung, Projekt | geht | gilt auch für Sessions ohne Chat-Datei |
+  | Favorit, Gelesen, Gruppe, Reihenfolge | Chat, Reihenfolge und Gruppen dem Profil | Kennung, Zeile der Liste | geht; die Gruppe selbst bleibt | gilt auch für aufgelistete Sessions; wird `chat-list.json` |
+  | `studio-tool` | Chat | Kennung | geht | gehört der Erweiterung |
+  | `interactions` | Chat | Seite | Offenes, Entwürfe und unzugestellte Antworten gehen sofort, Erledigtes nach 30 Tagen (255, 256) | gehört der Erweiterung |
+  | `session-register` | Session | Kennung | geht (`forget`) | gemeinsam mit dem Autopiloten |
+  | Arbeitskontexte (SQLite) | Projekt | Session | Verknüpfungen, Quellen, Übergaben und offene Vorschläge gehen, Freigaben gelten als widerrufen | Fakten behalten ihre Herkunft (ADR 0027) |
+  | Ollama-Kontext | Anbieter | Gespräch | geht (`forget`) | gehört dem Anbieter |
+  | `started-from`, `automatic-sessions`, `agent-sessions`, `epic-sessions`, `direct-aliases`, `session-accounts` | Session | Kennung | bleibt | begrenzte Listen, nennen nur die Herkunft und lösen nichts aus |
+  | `assignments`, `independent-reviews`, `review-chat-links`, Läufe und Entscheidungen von Workflow und Autopilot, `studio`, `studio-handoffs` | Arbeit | Lauf oder Datei | bleibt | belegt Arbeit, die auch ohne den Chat gilt |
+  | Anordnung der Fenster, rechte Leiste, Ablagen | Profil | Projekt | bleibt | eine Ansicht des Nutzers; an der Stelle steht, dass es den Chat nicht mehr gibt |
+  | `session-server-files`, `interaction-sessions` | Terminal | Kennung | bleibt | nur Sessions im Terminal, endet mit ihnen |
+
+  **Stellen, die etwas ändern, weil ein Chat fehlt.** Durchgesehen sind `sessions`, `device-sessions`, `app` und die Ablagen der App-Daten:
+  - Automationen: löschten sich, wenn ihr Chat nicht zu finden war, also auch bei einem beschädigten. Jetzt warten sie; mit einem gelöschten Chat gehen sie im Löschweg.
+  - Nachrichten an einen anderen Chat: gelten als gescheitert, wenn der Empfänger fehlt oder beendet ist. Ein beschädigter zählt als vorhanden; dann warten sie. Bleibt so.
+  - Reihenfolge der Chats: vergisst über 2.000 Plätzen die untersten von Sessions, die es gerade nicht gibt. Bleibt so, es ist nur eine Grenze.
+
+  **Offene Frage für nach dem Merge:** Halten `chat-links` und `board-sessions` dieselbe Beziehung doppelt, und ließe sich eine aus der anderen ableiten?
+- 29.12.2026, Umsetzung: Die drei übrigen und die zwei neuen P3 der Cloud zu 375 sind auf `halt/372-382` behoben, mit Tests: Beim Abgleich gilt der engere Zugriff; ein Hinweis übersteht einen Abbruch des Abgleichs; „workspace“ und der Zugriff eines laufenden Auftrags zählen beim Zurückholen wie „full“; Tests zur ältesten Kopie beim Rückweg, zum echten Weiterarbeiten in der älteren App und zum Start von Minimap mitten im Rückweg.
