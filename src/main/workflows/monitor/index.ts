@@ -62,7 +62,8 @@ export function createRunMonitor(given: MonitorParts) {
   const runs = createWorkflowRuns(data, environment, {
     now: () => source.now(),
     containsSecret: secrets.contains,
-    events: parts.events
+    events: parts.events,
+    ended: parts.runEnded
   })
   const lineage = lineageOf(runs)
   const policy = createWorkflowPolicy({

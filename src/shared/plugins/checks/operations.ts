@@ -6,6 +6,7 @@ import * as v from 'valibot'
 import { COMMON_REASONS, defineOperation } from '../../agent-api/define-operation'
 import { planReasons, startReasons, steerReasons } from '../../agent-api/workflow-run-reasons'
 import { CHECK_EVENTS, CHECK_PROBLEMS } from '../../checks/model'
+import { MEASURED_STATES } from '../../checks/measurements'
 import { CHECK_STATES, STEP_STATES } from '../../checks/results'
 import { runKey, versionFields } from '../../contract/workflow-runs'
 import { holdReasonSchema } from '../../workflows/journal'
@@ -120,10 +121,13 @@ const checksResults = defineOperation({
         blockedBy: v.optional(holdReasonSchema),
         startedAt: v.number(),
         endedAt: v.optional(v.number()),
+        /** Ohne `waitedMs`, die Zeit, in der er auf etwas wartete. */
         durationMs: v.number(),
-        /** Der Pull Request und der Commit, die ein automatischer Start prüfte; ohne sie der Ordner, wie er war. */
+        waitedMs: v.number(),
+        /** Den Pull Request nennt nur ein automatischer Start; `uncommitted`: Der Ordner hatte auch andere Änderungen. */
         pull: v.optional(v.string()),
         commit: v.optional(v.string()),
+        uncommitted: v.optional(v.literal(true)),
         /** Der Lauf der Gruppe, die ihn aufrief. */
         calledBy: v.optional(v.string()),
         steps: v.optional(
@@ -146,10 +150,68 @@ const checksResults = defineOperation({
     'Results of checks, newest first: "state" is running, held (it or a check it called waits; "blockedBy" says why), passed, failed (the ' +
     'script ended with another code than 0), cancelled or broken (it never came to a result). "name" keeps one check, ' +
     '"run" one run; only with "run" the answer has "output", the end of what the script printed. For a group "steps" ' +
-    'lists its checks in order; after a failed one the rest is not-run. "pull" and "commit" say what an automatic run checked; without them it was the folder as it was. "current" is false if the check has changed ' +
+    'lists its checks in order; after a failed one the rest is not-run. "commit" says what was checked, "uncommitted" that the folder also had changes that are not in it; "pull" is the pull request that started the run. "durationMs" leaves out "waitedMs". "current" is false if the check has changed ' +
     `since. "limit": 1 to ${RESULT_ROWS}, default ${RESULT_ROWS / 2}. not-found: no run of a check has this id. corrupt, sensitive: the ` +
     `journal of the runs cannot be read. ${UNREADABLE}`,
   example: { name: 'lint', limit: 5 }
 })
 
-export const checkOperations = [checksList, checksInspect, checksRun, checksCancel, checksResults] as const
+const DAYS = 365
+const MOST_HISTORY = 100
+const optionalMs = v.optional(v.number())
+const checksMetrics = defineOperation({
+  ...read,
+  id: 'checks.metrics',
+  input: v.strictObject({
+    name: v.optional(runKey),
+    days: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(DAYS)))
+  }),
+  output: v.strictObject({
+    checks: v.array(
+      v.strictObject({
+        name: v.string(),
+        runs: v.number(),
+        passed: v.number(),
+        failed: v.number(),
+        cancelled: v.number(),
+        broken: v.number(),
+        lastMs: optionalMs,
+        typicalMs: optionalMs,
+        longestMs: optionalMs,
+        slowerSince: v.optional(v.string()),
+        parts: v.optional(v.array(v.strictObject({ name: v.string(), typicalMs: v.number() }))),
+        history: v.optional(
+          v.array(
+            v.strictObject({
+              run: v.string(),
+              startedAt: v.number(),
+              durationMs: v.number(),
+              waitedMs: v.number(),
+              state: v.picklist(MEASURED_STATES),
+              commit: v.optional(v.string()),
+              uncommitted: v.optional(v.literal(true))
+            })
+          )
+        )
+      })
+    )
+  }),
+  reasons: { unavailable: planReasons.unavailable },
+  description:
+    'How long checks take on this computer, from every finished run of the last "days" (1 to 365, default 30), also of ' +
+    'runs that checks.results no longer lists. "typicalMs" is the median and "longestMs" the maximum of the passed ' +
+    'runs only; "lastMs" is the last passed or failed run. "cancelled" and "broken" runs (no result, for example the ' +
+    'time limit) count separately. Waiting never counts as duration. "slowerSince" names the commit from which the ' +
+    `check takes clearly longer. With "name" only this check, with "history" (at most the last ${MOST_HISTORY} runs, oldest ` +
+    'first) and, for a group, "parts": the typical duration of each check in it. unavailable: the measurements cannot be read.',
+  example: { name: 'lint', days: 30 }
+})
+
+export const checkOperations = [
+  checksList,
+  checksInspect,
+  checksRun,
+  checksCancel,
+  checksResults,
+  checksMetrics
+] as const

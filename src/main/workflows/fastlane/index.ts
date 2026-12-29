@@ -13,7 +13,7 @@
 import { byRank } from '../../../shared/workflows/autopilots/stack'
 import { sharesPull } from '../../../shared/workflows/pull-origin'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
-import { ongoing } from '../triggers/admission'
+import { ongoing } from '../runs/ongoing'
 import type { Deferred } from '../triggers/deferred'
 import type { LaneSource, Turn } from '../triggers/lane'
 import { createStack } from '../triggers/stack'

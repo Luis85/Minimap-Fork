@@ -27,9 +27,11 @@ export function serviceContributions<O>(
   activate: () => O | undefined,
   facade: MainContributions
 ): void {
-  const { switchOffWork, isGuest, decisionWaits, askAutopilotQuestion } = contributes
+  const { switchOffWork, isGuest, decisionWaits, workflowRunEnded, askAutopilotQuestion } = contributes
   if (switchOffWork) facade.switchOffWork = () => withOwn(started(), switchOffWork, 0)
   if (isGuest) facade.isGuest = (page) => withOwn(started(), (own) => isGuest(own, page), false)
+  if (workflowRunEnded)
+    facade.workflowRunEnded = (...of) => withOwn(activate(), (own) => workflowRunEnded(own, ...of), undefined)
   if (decisionWaits) facade.decisionWaits = (wait) => withOwn(activate(), (own) => decisionWaits(own, wait), undefined)
   if (askAutopilotQuestion)
     facade.askAutopilotQuestion = (root, ask) =>

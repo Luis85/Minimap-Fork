@@ -294,6 +294,14 @@ Zwei Angaben sind für Workflows, die andere aufrufen oder ein bestimmtes Skript
 - **Benanntes Ergebnis:** `result` in den Einstellungen der Definition nennt, was ein Aufrufer bekommt, je Name mit den Schritten, aus denen der Wert kommt (`{ "name": "exitCode", "from": ["a.exitCode", "b.exitCode"] }`). Es gilt der zuletzt erledigte. Ohne die Angabe bekommt er wie bisher die Ausgaben aller Schritte, und gleiche Namen machen das Ergebnis ungewiss.
 - **Erwarteter Inhalt:** `sha256` an einem Skriptschritt verlangt genau diesen Inhalt der Datei. Minimap vergleicht unmittelbar vor dem Start; weicht er ab, beginnt nichts, und der Schritt scheitert.
 
+## Wie lange Läufe bleiben
+
+Das Laufjournal behält je Umgebung die letzten 200 beendeten Läufe (checks/07, `src/main/workflows/runs/retention.ts`). Jeder Prüfpunkt liest und schreibt es ganz; ohne Grenze stünde die App dabei immer länger. Immer bleiben:
+
+- offene Läufe, und mit ihnen alle, die sie aufriefen, neu starteten oder abzweigten
+- Läufe, die eine Entscheidung genutzt haben, sonst gälte dieselbe Antwort ein zweites Mal
+- wiederholte Prüfungen eines Tickets, sonst fehlte ihr Ergebnis
+
 ## Lokale Checks
 
 Ein Check ist eine Datei `.minimap/checks/<name>.yaml`. Sie zeigt auf ein Node-Skript oder auf weitere Checks:
@@ -314,6 +322,8 @@ checks: [lint, format]
 - **Ergebnis:** Exit-Code 0 ist bestanden, jeder andere durchgefallen. Nach einem durchgefallenen Check laufen die übrigen der Gruppe nicht.
 - **Freigabe:** Sie gilt für genau diesen Inhalt von YAML-Datei und Skript, bei einer Gruppe auch ihrer Checks. Ändert sich etwas daran, braucht es eine neue, und nur ein Mensch erteilt sie. Was das Skript selbst lädt oder aufruft, gehört nicht zum geprüften Inhalt.
 - **Bedienung:** `checks.list`, `checks.inspect`, `checks.run`, `checks.cancel` und `checks.results`, über die CLI (`minimap checks run --name=lint`) und für Agenten über MCP, auch ohne Fenster.
+
+- **Laufzeiten:** `checks.metrics` nennt je Check letzte, typische (Median) und längste Dauer, die Zahl der Läufe je Ergebnis und ab welchem Commit er deutlich langsamer ist. Typisch und längste zählen nur bestandene Läufe. Warten zählt nie als Laufzeit; wird für einen Pull Request erst ein Worktree vorbereitet, gehört das zur Dauer des ersten Checks. Die Zeiten liegen in den Daten der Erweiterung auf diesem Rechner, höchstens 3.000 Läufe über alle Projekte, ohne Ausgaben (`src/main/checks/measurements.ts`).
 
 ### Checks an Pull Requests
 

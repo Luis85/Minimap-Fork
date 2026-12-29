@@ -27,6 +27,8 @@ import type { PullRequestClaims } from '../../ports/pull-request-claims'
 import type { PullRequestFacts } from '../../ports/pull-request-facts'
 import type { WorkflowDecisions } from '../../ports/workflow-decisions'
 import type { AutopilotTemplatesOf } from '../../../shared/workflows/autopilot-template'
+import type { WorkflowRun } from '../../../shared/workflows/journal'
+import { reportRun, type RunReport } from '../../../shared/workflows/run-report'
 
 /** Was eine Erweiterung zu Diensten des Kerns beiträgt; jedes Feld ist frei. */
 export interface MainContributions {
@@ -77,6 +79,11 @@ export interface MainContributions {
    * nimmt der Kern nicht.
    */
   workflowDefinitions?: { readonly of: ContributedDefinitions }
+  /**
+   * Hört jeden beendeten Lauf eines Workflows, den sie beiträgt, synchron nach dem Schreiben des Journals (checks/07):
+   * Dort bleiben beendete Läufe nur eine Zeit lang.
+   */
+  workflowRunEnded?(environment: AbsolutePath, report: RunReport): void
   /** Erfährt jedes Warten einer Session auf ihre Seite (Inbox: Autopilot-Läufe, agent-driven-interactions/22, Q94). */
   decisionWaits?(wait: InteractionWait): void
   /** Stellt dem Nutzer die Rückfrage eines Autopilot-Laufs (Inbox, agent-inbox/13). */
@@ -197,6 +204,13 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
           ? [async (...of) => (await workflowDefinitions.of(...of)).filter((one) => one.id.startsWith(`${id}:`))]
           : []
       ),
+    /** Gibt einen beendeten Lauf der Erweiterung, unter deren Vorsilbe sein Workflow steht. */
+    workflowRunEnded(environment: AbsolutePath, run: WorkflowRun): void {
+      const owner = [...all].find(({ id }) => run.definition.id.startsWith(`${id}:`))?.contributions
+      if (!owner?.workflowRunEnded) return
+      const report = reportRun({ run, usage: [] }, Date.now())
+      if (report) owner.workflowRunEnded(environment, report)
+    },
     /** Meldet ein Warten auf eine Seite an jede Erweiterung, die davon erfahren will. */
     decisionWaits: (wait: InteractionWait): void => each().forEach((one) => one.decisionWaits?.(wait)),
     /** Stellt gerade eine Erweiterung Rückfragen (die Inbox ist an)? */
@@ -227,4 +241,5 @@ export type CoreContributions = Pick<
   | 'autopilotTemplates'
   | 'workflowDefinitions'
   | 'decisionWaits'
+  | 'workflowRunEnded'
 >

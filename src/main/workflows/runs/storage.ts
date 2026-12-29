@@ -1,6 +1,8 @@
 import { hasCredentials } from '../../../shared/util/credentials'
 import { caller, inheritedEnd, interruptChildren } from './family'
 import { claimsUsed } from './used-answers'
+import { ongoing } from './ongoing'
+import { retained } from './retention'
 import * as v from 'valibot'
 import { isRecord } from '../../../shared/util/as-object'
 import type { AbsolutePath } from '../../../shared/brands'
@@ -69,7 +71,9 @@ export function createRunStorage(
   data: WorkflowProfile,
   environment: AbsolutePath,
   containsSecret: ContainsSecret,
-  events?: Pick<EventSink, 'publish'>
+  events?: Pick<EventSink, 'publish'>,
+  /** Hört jeden Lauf, der mit diesem Schreiben zu Ende ging, bevor das Journal ihn irgendwann entfernt. */
+  ended?: (run: WorkflowRun) => void
 ) {
   function list(): { runs: WorkflowRun[] } | Problem {
     const read = data.runs.read()
@@ -89,7 +93,7 @@ export function createRunStorage(
 
   // Das Journal liest und ersetzt in einem Zug. Erst nach erfolgreichem Ersetzen
   // erhält der Aufrufer die freizugebenden Aufträge. Ein neuerer Stand gewinnt immer.
-  function save(change: Change, expected: number, reports: RunEvent[]): Change {
+  function save(change: Change, expected: number, reports: RunEvent[], over: WorkflowRun[]): Change {
     if ('reason' in change) return change
     let result: Change = { reason: 'unavailable' }
     try {
@@ -118,10 +122,12 @@ export function createRunStorage(
         else entries[index] = entry
         result = { run, commands: change.commands, ...(interrupted.length ? { interrupted } : {}) }
         // Erst der Lauf selbst, dann die Aufgerufenen, die mit ihm endeten; nur neue Prüfpunkte melden.
-        if (events)
-          for (const item of [run, ...local.filter((other) => interrupted.includes(other.runId))])
+        for (const item of [run, ...local.filter((other) => interrupted.includes(other.runId))]) {
+          if (events)
             reports.push(...runEvents(environment, item, item === run ? expected : (known.get(item.runId) ?? 0)))
-        return { runs: entries }
+          if (!ongoing(item)) over.push(item)
+        }
+        return { runs: retained(entries, environment) }
       })
       if (saved === 'unavailable' || saved === 'corrupt') return { reason: saved }
       return result
@@ -131,9 +137,11 @@ export function createRunStorage(
   }
   function commit(change: Change, expected: number): Change {
     const reports: RunEvent[] = []
-    const result = save(change, expected, reports)
+    const over: WorkflowRun[] = []
+    const result = save(change, expected, reports, over)
     // Nach dem Schreiben des Journals, in der Folge der Prüfpunkte (architecture/128).
     if (events && 'run' in result) publishRunEvents(events, reports)
+    if (ended && 'run' in result) for (const run of over) ended(run)
     return result
   }
   return { list, get, commit }

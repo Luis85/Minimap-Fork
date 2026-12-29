@@ -9,7 +9,7 @@ type Summary = v.InferOutput<typeof runSummarySchema>
 
 const summary = (over: Partial<Summary> = {}): Summary => ({
   ...{ runId: 'lauf', workflow: { id: 'checks:lint', name: 'Lint', version: 'v1' }, status: 'completed' },
-  ...{ startedAt: 1, durationMs: 5, sequence: 3 },
+  ...{ startedAt: 1, durationMs: 5, waitedMs: 0, sequence: 3 },
   ...over
 })
 const step = (name: string, state: Report['steps'][number]['state'], invocationId = 1) => ({

@@ -92,6 +92,7 @@ export function runMonitor(
     executors: actors?.executors ?? [],
     authority: actors?.authority ?? (() => ({ allowed: false, connected: false, level: 'read-only' })),
     // Ohne Lauf meldet der Monitor die Aktivierungen.
+    runEnded: (run) => parts.contributions?.workflowRunEnded?.(environment, run),
     changed: (runId) => changed(environment, runId ? 'runs' : 'triggers')
   })
 }

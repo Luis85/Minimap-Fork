@@ -124,6 +124,19 @@ it(
       { name: 'lint', state: 'passed' },
       { name: 'format', state: 'failed' }
     ])
+    // Jeder der Läufe hat eigene Zeiten.
+    await vi.waitFor(async () => {
+      const { checks } = (await say('metrics')).result as { checks: object[] }
+      expect(checks).toMatchObject([
+        { name: 'alles', runs: 1, failed: 1 },
+        { name: 'format', runs: 1, failed: 1 },
+        { name: 'lint', runs: 1, passed: 1, typicalMs: expect.any(Number) },
+        { name: 'schnell', runs: 1, failed: 1 }
+      ])
+    })
+    expect((await say('metrics', { name: 'lint' })).result).toMatchObject({
+      checks: [{ history: [{ state: 'passed', durationMs: expect.any(Number) }] }]
+    })
     // Dieselben Läufe stehen in der Ansicht der Workflows.
     const { runs } = (await ask(folder, ['workflows', 'list-runs'])).result as { runs: { workflow: { id: string } }[] }
     expect(runs.map(({ workflow }) => workflow.id).toSorted()).toEqual(

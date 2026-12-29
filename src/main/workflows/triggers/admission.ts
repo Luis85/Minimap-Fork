@@ -20,6 +20,7 @@ import { stillLabelled } from '../../../shared/workflows/trigger-events'
 import { STARTS_PER_DAY } from '../../../shared/workflows/autopilots/limits'
 import { sharesPull } from '../../../shared/workflows/pull-origin'
 import type { FactsReading, PullRequestFacts } from '../../ports/pull-request-facts'
+import { ongoing } from '../runs/ongoing'
 import type { Deferred } from './deferred'
 import type { Turn } from './lane'
 import type { Activation } from './storage'
@@ -29,20 +30,6 @@ type Admission = 'start' | 'wait' | 'drop' | 'loop'
 const DAY = 24 * 60 * 60_000
 /** So oft startet ein Autopilot je Pull Request in 24 Stunden; wie oft insgesamt, steht in der Aktivierung. */
 const STARTS_PER_PULL = 3
-
-const ENDED: readonly string[] = ['completed', 'stopped', 'cancelled']
-const OPEN: readonly string[] = ['running', 'waiting', 'unknown']
-
-/**
- * Auch ein Lauf, der jemanden braucht, ist nicht zu Ende: Seine Session und ihr Worktree sind nicht fertig. Scheitert
- * ein Zweig oder lehnt jemand ihn ab, während ein anderer noch offen ist, geht er ebenso weiter.
- */
-export function ongoing(run: WorkflowRun): boolean {
-  const state = run.checkpoints.at(-1)?.state
-  if (!state || ENDED.includes(state.status)) return false
-  if (state.status !== 'failed' && state.status !== 'rejected') return true
-  return state.pending.some(({ status }) => OPEN.includes(status))
-}
 
 /** Ob ein Schritt mehr darf als lesen; ein aufgerufener Workflow könnte es. */
 function writes(definition: WorkflowDefinition): boolean {

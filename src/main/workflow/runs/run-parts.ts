@@ -88,6 +88,7 @@ export interface RunParts {
         pullRequestFacts(): PullRequestFacts | undefined
         pullRequestClaims(): PullRequestClaims | undefined
         workflowDefinitions?: ContributedWorkflows | undefined
+        workflowRunEnded?: ((environment: AbsolutePath, run: WorkflowRun) => void) | undefined
       }
     | undefined
   /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */

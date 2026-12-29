@@ -16,10 +16,11 @@ import type { CallerInEnvironment } from '../../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { checkResult, heldWith, type CheckReport } from '../../../../shared/checks/results'
 import { checkOfWorkflow, workflowOfCheck, type CheckWorkflow } from '../../../../shared/checks/workflows'
+import { metricsOf, type RunOrigin } from '../../../../shared/checks/measurements'
 import type { checkOperations } from '../../../../shared/plugins/checks/operations'
 import { contributedFile } from '../../../../shared/workflows/contributed'
 import type { WithOnward } from '../../../agent-api'
-import { readProjectChecks } from '../../../checks'
+import { readProjectChecks, type Measurements } from '../../../checks'
 import { agentView } from '../../../ports/data-folder'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { HandlersOf } from '../core-operations'
@@ -66,7 +67,25 @@ function rowOf(one: CheckWorkflow) {
   return { ...{ name, title, on, required }, ...body, workflow: versionOf(one) }
 }
 
-export function checkHandlers(files: EnvironmentFiles): HandlersOf<typeof checkOperations> {
+/** Der Stand des Ordners für einen Lauf von Hand; ohne Repository oder Commit keiner. */
+type OriginOf = (environment: AbsolutePath) => Promise<Omit<RunOrigin, 'run'> | undefined>
+
+const DAY = 24 * 60 * 60_000
+const DEFAULT_DAYS = 30
+const HISTORY = 100
+
+/** Welchen Commit ein Lauf von Hand prüfte; ein automatischer nennt ihn selbst. */
+function checkedState({ run, commit }: CheckReport, kept: Awaited<ReturnType<Measurements['read']>>) {
+  if (commit || !kept) return {}
+  const found = kept.origins.find((one) => one.run === run) ?? kept.runs.find((one) => one.run === run)
+  return found?.commit ? { commit: found.commit, ...(found.uncommitted && { uncommitted: found.uncommitted }) } : {}
+}
+
+export function checkHandlers(
+  files: EnvironmentFiles,
+  measurements: Measurements,
+  originOf: OriginOf
+): HandlersOf<typeof checkOperations> {
   const readFor = ({ caller, scope: { environment } }: Call) => readProjectChecks(agentView(files, caller), environment)
 
   async function find(call: Call, name: string): Promise<CheckWorkflow | typeof unavailable | typeof notFound> {
@@ -137,8 +156,13 @@ export function checkHandlers(files: EnvironmentFiles): HandlersOf<typeof checkO
       async run(call) {
         const one = await find(call, call.input.name)
         if ('reason' in one) return one
+        const { environment } = call.scope
+        const origin = await originOf(environment)
         const started = await ask(workflowsStart, call, versionOf(one))
-        return 'reason' in started ? started : { ok: true, value: { run: started.value.runId } }
+        if ('reason' in started) return started
+        const { runId } = started.value
+        if (origin) await measurements.begun(environment, { ...origin, run: runId })
+        return { ok: true, value: { run: runId } }
       }
     },
     'checks.cancel': {
@@ -167,7 +191,25 @@ export function checkHandlers(files: EnvironmentFiles): HandlersOf<typeof checkO
           if (result && (name === undefined || result.name === name)) results.push(result)
         }
         const known = await withHeld(call, results)
-        return 'reason' in known ? known : { ok: true, value: { results: known } }
+        if ('reason' in known) return known
+        const kept = await measurements.read(call.scope.environment)
+        return { ok: true, value: { results: known.map((one) => ({ ...one, ...checkedState(one, kept) })) } }
+      }
+    },
+    'checks.metrics': {
+      scope,
+      async run({ scope: { environment }, input: { name, days = DEFAULT_DAYS } }) {
+        const kept = await measurements.read(environment)
+        if (!kept) return unavailable
+        const names = name === undefined ? new Set(kept.runs.map(({ check }) => check)) : [name]
+        const since = Date.now() - days * DAY
+        const checks = [...names].toSorted().map((one) => {
+          const { history, parts, ...metrics } = metricsOf(one, kept.runs, since)
+          if (name === undefined) return metrics
+          const rows = history.slice(-HISTORY).map(({ check: _check, calledBy: _calledBy, ...row }) => row)
+          return { ...metrics, ...(parts && { parts }), history: rows }
+        })
+        return { ok: true, value: { checks: checks.filter(({ runs }) => runs > 0 || name !== undefined) } }
       }
     }
   }

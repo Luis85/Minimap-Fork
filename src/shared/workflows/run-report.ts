@@ -36,6 +36,8 @@ export const runSummarySchema = v.object({
   endedAt: v.optional(time),
   /** Ohne die Zeit, in der Minimap den Lauf anhielt; ein offener zählt bis jetzt. */
   durationMs: time,
+  /** Davon hat er gewartet, statt zu arbeiten: auf einen Menschen, einen freien Ordner oder ein Ereignis. */
+  waitedMs: time,
   /** Der Prüfpunkt, den das Steuern des Laufs verlangt. */
   sequence: v.number(),
   /** Warum er gerade nicht weitergeht. */
@@ -70,13 +72,22 @@ export const runReportSchema = v.object({
   /** Diese Werte sind gekürzt; geblieben ist ihr Ende. */
   shortened: v.array(v.string())
 })
-type RunReport = v.InferOutput<typeof runReportSchema>
+export type RunReport = v.InferOutput<typeof runReportSchema>
 type Step = v.InferOutput<typeof stepSchema>
 
 /** Die Zeit von `from` bis zum Prüfpunkt `last` oder bis `now`, ohne jeden Halt. */
 function worked(run: Run, from: number, to: number, last = run.checkpoints.length) {
   const upTo = { checkpoints: run.checkpoints.slice(0, last) }
   return Math.max(0, to - from - haltedFor(upTo, from, to))
+}
+
+/** Die Zeit bis `to`, in der er weder arbeitete noch von Minimap angehalten war; ein Halt steht immer als `paused`. */
+function waited({ checkpoints }: Run, to: number): number {
+  const still = checkpoints.reduce((sum, { at, state }, index) => {
+    const until = checkpoints[index + 1]?.at ?? to
+    return state.status === 'running' ? sum : sum + Math.max(0, until - at)
+  }, 0)
+  return Math.max(0, still - haltedFor({ checkpoints }, checkpoints[0]?.at ?? to, to))
 }
 
 export function summarizeRun({ run }: MonitoredRun, now: number): RunSummary | undefined {
@@ -92,6 +103,7 @@ export function summarizeRun({ run }: MonitoredRun, now: number): RunSummary | u
     startedAt: first.at,
     ...(over && { endedAt: last.at }),
     durationMs: worked(run, first.at, over ? last.at : now),
+    waitedMs: waited(run, over ? last.at : now),
     sequence: last.sequence,
     ...(last.blockedBy && { blockedBy: last.blockedBy }),
     ...(run.pull && { pull: run.pull.number }),

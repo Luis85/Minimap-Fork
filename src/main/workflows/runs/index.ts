@@ -33,6 +33,8 @@ interface Options {
   containsSecret?: ContainsSecret
   /** Meldet die Übergänge der Läufe nach jedem Prüfpunkt (architecture/128); ohne ihn meldet nichts. */
   events?: Pick<EventSink, 'publish'> | undefined
+  /** Hört jeden beendeten Lauf, synchron nach dem Schreiben. */
+  ended?: ((run: WorkflowRun) => void) | undefined
 }
 /**
  * Ein Ereignis der Ausführung, fürs Journal mit dem Grund des Scheiterns, der Antwort, die den Schritt freigab, oder dem
@@ -197,7 +199,13 @@ function notBegun(
 
 export function createWorkflowRuns(data: WorkflowProfile, environment: AbsolutePath, options: Options = {}) {
   const now = options.now ?? Date.now
-  const storage = createRunStorage(data, environment, options.containsSecret ?? (() => false), options.events)
+  const storage = createRunStorage(
+    data,
+    environment,
+    options.containsSecret ?? (() => false),
+    options.events,
+    options.ended
+  )
 
   /** Ein Lauf, den die Eingreifer anhalten oder ablehnen: ein Prüfpunkt `intercepted`, `expected` davor. */
   function hold(

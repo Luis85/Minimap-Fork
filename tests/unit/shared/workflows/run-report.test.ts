@@ -61,6 +61,17 @@ describe('Ein Lauf in Kurzform', () => {
     expect(report?.steps[0]?.durationMs).toBe(2000)
   })
 
+  it('nennt getrennt, wie lange er auf jemanden wartete', () => {
+    const made = begin()
+    const [first] = made.run.checkpoints
+    const held: Point = { ...first!, sequence: 2, at: 2000, kind: 'blocked', issued: [] }
+    held.state = { ...first!.state, status: 'blocked' }
+    made.run.checkpoints.push(held)
+    expect(summarizeRun(made, 9000)).toMatchObject({ durationMs: 8000, waitedMs: 7000 })
+    made.run.checkpoints.push({ ...first!, sequence: 3, at: 5000, kind: 'retry', issued: [] })
+    expect(summarizeRun(made, 9000)).toMatchObject({ durationMs: 8000, waitedMs: 3000 })
+  })
+
   it('kürzt lange Texte auf ihr Ende und nennt sie', () => {
     const made = begin()
     made.run.checkpoints[0]!.state.values = { 'test.output': 'x'.repeat(9000) + 'Ende', kurz: 'ja' }
