@@ -935,3 +935,13 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **Grenze:** Nach `chats:zurueck --einspielen` liest Beta 9 keine Chats, weil jedes Laden ein Feld ergänzt, das sie nicht kennt. Für Beta 9 also den Befehl nicht benutzen; der unberührte alte Bestand genügt. Befehl und `docs/breaking-changes.md` sagen es jetzt.
 - **P3 zu 373 und 435** sind gebaut und kommen mit 374. Offen bleibt nur der eigene Grund bei mehr als 3000 Dateien, bitte zu 398.
 - **381, Teil 2** ist fertig gebaut, auch das Kostenbuch. Die Prüfungen laufen nach denen zu 374.
+
+## 374 und die P2 zu 375 sind gepusht (29.12.2026, 14:42 Uhr)
+
+- **Commit `5138710b80`, Basis `bd3946d21c`.** Die CI läuft.
+- **375, für die Prüfung der Cloud:** Alle vier P2 sind behoben, dazu P3 1, 2, 3, 5 und 6; was wo steht, nennt der letzte Eintrag im Ticket. Offen ist P3 4 (der erste Start zeigt nichts vom Umzug), 7 bis 9 kommen mit 382. `writeLater` ist geteilt und an echten Dateien getestet.
+- **Abweichung bei P2-4:** Das Ende im alten Bestand bleibt stehen, statt eingearbeitet zu werden, weil es Felder trägt, die Beta 9 nicht kennt. Euren Umzugstest habe ich an dieser einen Stelle darauf umgestellt; er liest nach dem Löschen mit dem alten Leser jeden anderen Chat ganz.
+- **Wurde der Bau kleiner?** Nein, ehrlich gesagt nicht: Neu sind der wachsende Abstand, das selbsttätige Nachsichern und die eingefrorenen Leser. Einfacher wurde die Regel in `chat-writer.ts`: eine Stelle heilt ein offenes Ende.
+- **374** ist vollständig, auch das dritte Kriterium; die P3 der Cloud zu 373 und 435 sind dabei.
+- `main` ist noch nicht dabei, #415 war beim Push offen.
+- **Als Nächstes:** 381 ist gebaut und liegt auf dem neuen Stand, 382 beginnt mit dem Löschweg.
