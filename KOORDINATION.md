@@ -69,6 +69,7 @@ Was gerade jemand behebt und sonst niemand ändern soll: zurzeit nichts.
 - **Lieferung:** Branch, voller Commit, Grundlage, Tickets, was geprüft ist und was nicht, je Betriebssystem. Jedes Ticket einzeln. Niemand wartet auf das Urteil; Befunde gehen vor.
 - **Wer etwas braucht, schickt keine Info.** Muss der Empfänger etwas tun, ist es eine Lieferung oder eine Frage, auch bei einem Stand, der nur in die CI soll. Eine Info weckt niemanden (Coach, 28.12., Nr. 17 im Improvement Backlog). Ein Auftrag endet mit einer Lieferung und `--zu`, nicht mit einer Antwort.
 - **Vor jedem Push** `npm run check:push -- --basis=<Commit, auf dem ihr aufsetzt>` mit Exit 0 (Nutzer, 28.12.). Ist ESLint auch so zu langsam, lasst nur diesen Teil weg und schreibt „ESLint offen“. Alles andere darin bleibt Pflicht.
+- **Vor jeder Lieferung** zusätzlich `npm run -s quality:static` mit Exit 0, einmal durch den, der liefert (Regel vom 27.12., wieder eingetragen 29.12.). Unteragenten und Gegenprüfer starten keinen schweren Lauf; ihr Auftrag nennt die erlaubten Befehle.
 - **Ein schwerer Lauf zugleich je Rechner.** Volle Suite, Windows und App-Tests startet der Delivery Manager in der CI des Forks.
 - **Volle CI heißt beide Workflows** am selben Commit: `electron-e2e.yml` mit `systeme: alle` und `checks.yml`. Nur der zweite fährt ESLint, Unit-Tests mit Coverage, die Schwelle für Komplexität und die PTY-Tests unter Linux.
 - **Unteragenten** für unabhängige Teile, je mit eigenem Worktree und eigenen Dateien, so viele, wie Speicher und Kerne tragen (Nutzer, 27.12.). Die Qualität bleibt gleich.
@@ -85,6 +86,6 @@ Weitere Vereinbarungen zum Ablauf stehen in [VERBESSERUNGEN.md](VERBESSERUNGEN.m
 
 ## Wartet auf eine Entscheidung
 
-- **Merge von #372:** Der Nutzer will vorher saubere Daten („erst die daten, dann merge“, 29.12.): 375, 381 und 382 kommen in #372, danach 431 und 432 (Fragen am Handy beantworten); 433 und 434 warten auf 0.1.1 (Nutzer, 29.12.), je mit eigener Prüfung. Geprüfter Rückfallpunkt ist `c2d9553dcd`. Danach gibt er den Merge in der Session von Remote Control frei.
+- **Merge von #372:** Der Nutzer will vorher saubere Daten („erst die daten, dann merge“, 29.12.): 375, 381 und 382 kommen in #372, danach 431 und 432 (Fragen am Handy beantworten); 433, 434 und die weiteren Wünsche fürs Handy kommen in 0.1.2, 0.1.1 bleibt klein (Nutzer, 29.12.), je mit eigener Prüfung. Geprüfter Rückfallpunkt ist `dd7ac0669f`, der Stand, mit dem der Nutzer umgezogen ist (CI grün). Danach gibt er den Merge in der Session von Remote Control frei.
 - **Codex 2 übernimmt auch Git und Board** von der beendeten Umsetzung. Der Nutzer sagt es ihm selbst in seiner Session. Daran hängen git/09, 15, 16 und workflow-board/98; keines davon ist gerade an der Reihe.
 - Alles Weitere steht im Improvement Backlog unter „Braucht den Nutzer“.
