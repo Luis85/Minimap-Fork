@@ -44,6 +44,7 @@ const refusal = (reason: PrReason | 'outside-scope') =>
   ({ reason: reason === 'busy' ? 'busy' : 'unavailable' }) as const
 /** Gelesen wird für ein Gerät: Was dafür zu ist, fehlt überall. */
 const viewer = { kind: 'device' } as const
+const only = (id: string) => (items: readonly PullRequest[]) => items.filter((pr) => pr.id === id)
 /** So viele erledigte nennt eine Seite. */
 const PAST = 30
 
@@ -78,10 +79,10 @@ export function pullRequestViews(
     root: AbsolutePath,
     id: string
   ): Promise<{ project: string; pr: PullRequest } | { reason: 'busy' | 'unavailable' | 'missing' }> {
-    const [project, listed] = await Promise.all([parts.workContexts.projectId(root), reading(root).list()])
+    const [project, listed] = await Promise.all([parts.workContexts.projectId(root), reading(root).list(only(id))])
     if (!('value' in project)) return refusal('unavailable')
     if ('reason' in listed) return refusal(listed.reason)
-    const pr = listed.value.items.find((item) => item.id === id)
+    const [pr] = listed.value.items
     return pr ? { project: project.value, pr } : { reason: 'missing' }
   }
   const inspectLocally = (root: AbsolutePath, id: string, signal: AbortSignal) =>
@@ -99,17 +100,14 @@ export function pullRequestViews(
   }
   const view: ImplOf<'pull-request-view', 'main'> = {
     async list({ root }) {
-      const [project, listed, config] = await Promise.all([
-        parts.workContexts.projectId(root),
-        reading(root).backlog(),
-        workflowConfigOf(parts, root)
-      ])
+      const [project, config] = await Promise.all([parts.workContexts.projectId(root), workflowConfigOf(parts, root)])
       if (!('value' in project)) return refusal('unavailable')
+      const isOpen = (pr: PullRequest) => !isSettled(pr) && !service.isGone(project.value, pr)
+      const listed = await reading(root).backlog((items) => items.filter(isOpen))
       if ('reason' in listed) return refusal(listed.reason)
       const { items, syncedAt, unassigned } = listed.value
       const problem = service.syncProblem(project.value)
-      const open = items.filter((pr) => !isSettled(pr) && !service.isGone(project.value, pr))
-      const glances = await Promise.all(open.map((pr) => openRow(root, project.value, pr, config)))
+      const glances = await Promise.all(items.map((pr) => openRow(root, project.value, pr, config)))
       const git = service.fetched(project.value)
       const branches = unassigned.map(({ name, at, ahead, behind }) => ({ name, updatedAt: at, ahead, behind }))
       return {
@@ -126,15 +124,15 @@ export function pullRequestViews(
     async past({ root, from }) {
       const [project, listed, config] = await Promise.all([
         parts.workContexts.projectId(root),
-        reading(root).list(),
+        // Einer mehr als die Seite: Er sagt, ob es eine weitere gibt.
+        reading(root).list((items) => lastDone(items).slice(from, from + PAST + 1)),
         workflowConfigOf(parts, root)
       ])
       if (!('value' in project)) return refusal('unavailable')
       if ('reason' in listed) return refusal(listed.reason)
-      const done = lastDone(listed.value.items)
-      const next = from + PAST
-      const items = done.slice(from, next).map((pr) => glanceOf(pr, [], config))
-      return { value: { project: project.value, items, ...(next < done.length && { next }) } }
+      const done = listed.value.items
+      const items = done.slice(0, PAST).map((pr) => glanceOf(pr, [], config))
+      return { value: { project: project.value, items, ...(done.length > PAST && { next: from + PAST }) } }
     },
     async refresh({ root, now }) {
       const done = await service.refresh(root, now)
