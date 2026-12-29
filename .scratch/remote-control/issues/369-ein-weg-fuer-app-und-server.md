@@ -32,31 +32,31 @@ Der Grund für die Trennung war ein Server neben der laufenden App. Beide dürfe
 
 ## Abnahmekriterien
 
-- [ ] Je Kern gibt es genau eine Freigabe, und App wie CLI schalten dieselbe ein. Die CLI ist nur ein zweiter Bedienort (Terminal statt Fenster).
+- [x] Je Kern gibt es genau eine Freigabe, und App wie CLI schalten dieselbe ein. Die CLI ist nur ein zweiter Bedienort (Terminal statt Fenster).
   - Prüfung: critical · Test: `serve --remote`, dann ein Fenster am selben Kern; es zeigt dieselbe laufende Freigabe, ein zweiter Listener entsteht nicht · standard
-- [ ] Die Freigabe läuft, solange sie in der App eingeschaltet ist oder ein `serve --remote` offen ist. Fällt nur einer der beiden Gründe weg, reißt keine Verbindung ab. Ausdrückliches Ausschalten beendet sie an beiden Orten sofort.
+- [x] Die Freigabe läuft, solange sie in der App eingeschaltet ist oder ein `serve --remote` offen ist. Fällt nur einer der beiden Gründe weg, reißt keine Verbindung ab. Ausdrückliches Ausschalten beendet sie an beiden Orten sofort.
   - Prüfung: critical · Je Reihenfolge ein Test mit verbundenem Gerät: App zuerst, Terminal zuerst, Terminal allein, Aus an jedem Ort, Absturz des Terminals; der gespeicherte Schalter der App bleibt dabei, wie er war · standard
 - [ ] Der Wechsel App, Server, App überrascht nicht: Adresse, Kopplung, Rechte, Vorgaben des Geräts, Projekte, Chats samt Gelesen-Stand, Weckungen und Aufträge an den Agenten bleiben gleich. Was sich unterscheiden muss, steht mit Grund in der Anleitung.
   - Prüfung: critical · Vertragstest für beide Starter und ein Durchlauf mit dem iPhone · Nutzer
-- [ ] Mit dem Profil der App bietet der Server jeden Weg, jede Antwort und jeden Auftrag an, den die App anbietet, mit denselben Rechten des Geräts. Eine zweite Erlaubnisliste gibt es nicht mehr.
+- [x] Mit dem Profil der App bietet der Server jeden Weg, jede Antwort und jeden Auftrag an, den die App anbietet, mit denselben Rechten des Geräts. Eine zweite Erlaubnisliste gibt es nicht mehr.
   - Prüfung: critical · Ein Vertragstest läuft für App und Server mit denselben Fällen; ein neuer Weg, der nur in einem von beiden geht, macht ihn rot · standard
 - [ ] App und Server benutzen dieselbe Adresse, denselben Gerätebestand und dasselbe Zertifikat. Ein mit der App gekoppeltes Handy arbeitet am Server ohne neue Kopplung weiter, mit seinen Vorgaben.
   - Prüfung: critical · Wechsel App, Server, App mit einem gekoppelten Gerät · Nutzer
-- [ ] Läuft schon einer von beiden mit diesem Profil, beginnt der andere nicht und sagt, warum.
+- [x] Läuft schon einer von beiden mit diesem Profil, beginnt der andere nicht und sagt, warum.
   - Prüfung: critical · Test in beiden Richtungen · standard
-- [ ] Die Handyseite unterscheidet nicht mehr nach `served`. Was wirklich ein Fenster braucht, ist einzeln benannt, begründet und sagt es am Handy.
+- [x] Die Handyseite unterscheidet nicht mehr nach `served`. Was wirklich ein Fenster braucht, ist einzeln benannt, begründet und sagt es am Handy.
   - Prüfung: critical · Suche im Code, Liste in diesem Ticket · review
 - [ ] Am Schild steht im Eingabefeld kein Wort, wenn „Alles erlauben“ die Vorgabe des Geräts ist, am Server wie in der App.
   - Prüfung: standard · Komponententest · Nutzer
-- [ ] Rechte eines Geräts gibt weiter nur ein Mensch am Rechner. Am Handy ist jedes Recht einzeln entziehbar, und der Entzug wirkt sofort.
+- [x] Rechte eines Geräts gibt weiter nur ein Mensch am Rechner. Am Handy ist jedes Recht einzeln entziehbar, und der Entzug wirkt sofort.
   - Prüfung: critical · Vertragstest · standard
-- [ ] Ein Server mit eigenem Profil (`--probe`) behält Adresse und Geräte für sich.
+- [x] Ein Server mit eigenem Profil (`--probe`) behält Adresse und Geräte für sich.
   - Prüfung: critical · vorhandene Tests zu 147
-- [ ] E329, `cli-server.md` und die Anleitung nennen den einen Weg.
+- [x] E329, `cli-server.md` und die Anleitung nennen den einen Weg.
   - Prüfung: standard · review
 - [ ] Ein am Handy gelesener Chat gilt auch am Server als gelesen, auch nach einem Neustart (FB-141).
   - Prüfung: critical · Vertragstest für App und Server, Komponententest · Nutzer
-- [ ] Koppeln und Rechte erteilen kann nur ein Mensch am Rechner, im Fenster oder am interaktiven Terminal, nie ein Agent, Skript, Plugin oder Handy, auch nicht über eine Datei oder Pipe.
+- [x] Koppeln und Rechte erteilen kann nur ein Mensch am Rechner, im Fenster oder am interaktiven Terminal, nie ein Agent, Skript, Plugin oder Handy, auch nicht über eine Datei oder Pipe.
   - Prüfung: critical · Test, in dem ein Agent in die Eingabe des Servers schreibt und nichts gewinnt; unabhängige Prüfung · standard
 
 ## Comments
@@ -83,3 +83,12 @@ Der Grund für die Trennung war ein Server neben der laufenden App. Beide dürfe
 - 29.12.2026, Projektleitung: `serve --remote` ohne `--folder` öffnet die zuletzt offenen Projekte; gibt es keine, startet der Server trotzdem, und das Handy öffnet ein zuletzt benutztes. So macht es die App auch.
 - 29.12.2026, Projektleitung: **Hinweise des Architekten mit Blick auf 376,** übernommen: Die Gründe der Freigabe sind eine erweiterbare Menge. Die Freigabe gehört dem Kern, kein Fenster und kein Terminal besitzt sie. Sie lässt sich zur Laufzeit einschalten, nicht nur beim Start. Koppeln und Rechte laufen über den einen `DeviceAdmin`, ohne Ersatz-Eingabe über Datei oder Pipe. Nicht vorziehen: Beenden, Dienst und Übergabe.
 - 29.12.2026, Projektleitung: Aus der Sicherheitsprüfung: Am Server kann das Handy dem Wecken zustimmen, es aber nicht beenden. Beenden muss dort gehen. 369 bekommt danach eine eigene Sicherheitsprüfung.
+- 29.12.2026, Umsetzung: **Gebaut, noch nicht gepusht** (Zweig `halt/372-einweg`; geht hinaus, sobald die CI zu `811857b4c6` grün ist). Belege je Kriterium:
+  - **Eine Freigabe, Gründe, Ausschalten:** `serve-share.test.ts` (App zuerst, Terminal zuerst, Terminal allein, Aus an jedem Ort, Ende des Terminals, gleichzeitiger Beginn), `serve-remote.test.ts`, `serve-core.remote.test.ts`.
+  - **Dieselben Wege:** `same-ways.test.ts` schickt jeden Auftrag an App und Server und vergleicht die Antworten; `server-contract.test.ts` macht einen Weg ohne Recht in `ways.json` rot.
+  - **Läuft schon einer:** `minimap-serve.remote.test.ts` (`core-running` mit dem Hinweis auf die App). In der anderen Richtung zeigt derselbe Kern ein Fenster mit derselben Freigabe.
+  - **Rechte:** `serve-share.test.ts` (ein Handy ändert weder Geräte noch Rechte), `server-allowances.test.ts` (Entzug wirkt sofort), `minimap-serve.remote.test.ts` (umgeleitete Eingabe oder Ausgabe und das Token einer Minimap-Session: kein Start). **Grenze:** Ein Programm unter demselben Benutzer kann ein Terminal nachbilden. Das steht in ADR 0063 und kommt mit 366.
+  - **Eigenes Profil:** `probe-place.test.ts`.
+- 29.12.2026, Umsetzung: **Was wirklich ein Fenster braucht,** vollständige Liste: Sessions im Terminal bedienen, auch die von Codex und Gemini. Ohne Fenster sind sie am Handy lesbar, das Eingabefeld ist gesperrt und nennt den Grund. Die Abfrage nach `served` und der Kopf `X-Minimap-Served` sind weg.
+- 29.12.2026, Umsetzung: **Eigene Sicherheitsprüfung** (unabhängiger Durchgang, nur lesend): nichts Kritisches, sechs mittlere Funde. Fünf sind behoben (`33b18c7e12`). Der sechste ist die Frage an die Projektleitung in `umsetzung.md`: „Fortsetzen“ schickt auch die wartende Nachricht eines anderen Geräts ab, wenn deren Absender das Recht hat.
+- 29.12.2026, Umsetzung: **Offen für den Nutzer am iPhone,** gebaut und durch Tests gedeckt: Wechsel App, Server, App; das Wort am Schild; der Gelesen-Stand nach einem Neustart.

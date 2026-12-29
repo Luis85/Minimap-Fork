@@ -44,7 +44,7 @@ Der Nutzer arbeitet seit dem 28.12.2026, 23:56 Uhr, über den Server und wird do
   - Prüfung: critical · Test · standard
 - [x] Ein Auftrag in ein Terminal verlangt immer das Recht für Freigaben, geprüft am Tor und noch einmal bei der Zustellung. Ohne das Recht ist das Eingabefeld dort am Handy gesperrt und nennt den Grund; getippter Text bleibt stehen.
   - Prüfung: critical · Test am Tor; Test mit Entzug zwischen Annahme und Zustellung; Komponententest · standard
-- [ ] Jede gemerkte Erlaubnis kennt das Gerät, das sie gab. Beim Entziehen eines Rechts oder Entfernen des Geräts nennt Minimap die Chats, in denen sie noch gilt, und bietet das Zurücknehmen an.
+- [x] Jede gemerkte Erlaubnis kennt das Gerät, das sie gab. Beim Entziehen eines Rechts oder Entfernen des Geräts nennt Minimap die Chats, in denen sie noch gilt, und bietet das Zurücknehmen an.
   - Prüfung: critical · Test · standard
 
 ## Comments
@@ -71,3 +71,4 @@ Der Nutzer arbeitet seit dem 28.12.2026, 23:56 Uhr, über den Server und wird do
 - 29.12.2026, Umsetzung: **Aufträge in Terminals** gebaut (`53502721d9`, Testerwartung `1966229c16`). Das Tor verlangt das Recht bei der Annahme und bei der Zustellung; wird es nach dem Einfügen entzogen, folgt kein Enter. Belege: `terminal-gate.test.ts` (Entzug zwischen Annahme und Zustellung, Entzug vor Enter), `device-admission.test.ts`, `PhoneApp.test.ts`. Am Handy steht an der Stelle des Feldes „Nur lesen · Gerät nicht freigeschaltet“ mit dem Weg zu den Rechten; schon getippter Text bleibt darüber sichtbar und steht wieder im Feld, sobald das Recht da ist. Anleitung, `breaking-changes.md`, ADR 0054 und der Satz zu Ideen-Chats sind nachgezogen.
 - 29.12.2026, Umsetzung: Die kleineren Funde stehen in 398.
 - 29.12.2026, Projektleitung: „Fortsetzen“ darf die wartende Nachricht eines anderen Geräts weiter abschicken, wenn deren Absender das Recht hat und das fortsetzende Gerät es ebenfalls hat. Es bleibt, wie es war.
+- 29.12.2026, Umsetzung: Die gemerkten Erlaubnisse mit ihrem Gerät sind mit 369 gebaut, auch die zu Ereignissen. In der App stehen sie in der Geräteliste, am Terminal unter `geräte` mit `zurücknehmen 1`. Tests: `left-allowances.test.ts`, `RemoteDevices.test.ts`, `serve-devices.test.ts`, `server-wakes.test.ts`. Noch nicht gepusht.
