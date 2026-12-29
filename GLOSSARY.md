@@ -378,9 +378,29 @@ _English_: Orchestrator (Code)
 Eine Arbeitsweise der Entwicklung für große Vorhaben (Skill `factory`): Der *Delivery Manager* teilt einen Pull Request in *Pakete*, die Sitzungen auf mehreren Rechnern und Abos nebeneinander bauen, abgestimmt nur über Dateien und Branches. Kein Teil der App.
 _Avoid_: Fabrik, Schwarm
 
+**Integration Manager**:
+Die Sitzung, die einen *PR-Stapel* mergebar hält und *Lieferungen* annimmt (Skill `integrate-stack`). Sie legt fest, in welcher Reihenfolge nachgezogen wird, und sorgt dafür, dass ein Konflikt nur einmal gelöst wird. Einen einzelnen Pull Request nach `main` führt der *Delivery Manager*. Nur in Skills und Doku.
+_Avoid_: Merge-Manager
+
+**PR-Stapel**:
+Offene Pull Requests, die aufeinander aufbauen: Die Basis des einen ist der Branch des anderen, der unterste geht nach `main`. `npm run stapel` zeigt seinen Stand. Nur in Skills und Doku.
+_Avoid_: *Stapel* allein (das ist die Arbeitsliste eines Rechners)
+
+**Lieferung**:
+Ein fertiger, geprüfter Stand, den eine Sitzung auf einem Fork für einen Pull Request bereitlegt (`pr-<nr>/uebertrag`). Übertragen wird er erst mit dem Ja des Nutzers. Nur in Skills und Doku.
+_Avoid_: Übertrag (das ist der Push)
+
 **Delivery Manager**:
 Die Sitzung, die einen großen oder kritischen Pull Request bis zum Merge nach `main` führt und den Nutzer dabei berät (Skill `deliver-pr`). Sie klärt Abhängigkeiten, lässt *Inkremente* bauen und prüfen und ist dafür der einzige Ansprechpartner des Nutzers. Normale Features führt das Produktmanagement mit eigenem Team selbst. Bei großen Vorhaben schneidet sie mit dem Skill `factory` *Pakete* für *Umsetzer*. Ziele, Bereitsetzen und Merge entscheidet der Nutzer. Nur in Skills und Doku.
 _Avoid_: Haupt-Orchestrator
+
+**Solution Architekt**:
+Die Sitzung, die das Architekturdokument mit seinen ADRs und Plänen verantwortet (Skill `steer-architecture`). Sie hält den Code regelmäßig gegen die Zielarchitektur (*Konformitätsprüfung*), schreibt den Verbesserungsplan und lässt das Ziel in *Inkrementen* von *Umsetzern* bauen. Das Ziel selbst entscheidet der Nutzer. Nur in Skills und Doku.
+_Avoid_: Architekt allein, Chefarchitekt
+
+**Konformitätsprüfung**:
+Der regelmäßige Vergleich des Codes mit der Zielarchitektur an einem genannten Commit. Ergebnis ist ein Bericht `docs/review/architektur-soll-ist-<Datum>.md` mit Verbesserungsplan. `npm run architektur` sagt, wann die nächste fällig ist. Nur in Skills und Doku.
+_Avoid_: Architektur-Audit, *Fundament-Review* (der prüft die ganze Codebasis, nicht nur das Ziel)
 
 **Paket**:
 Eine Gesamtlieferung der *Factory*: mehrere Tickets mit einem Ziel, eigenem Branch und einem *Umsetzer*. Nur in Skills und Doku.
@@ -822,6 +842,21 @@ _Avoid_: Design, Variante, Preview
 **Designsystem** (_English_: Design system):
 Die verbindliche Gestaltung, nach der Prototypen im Studio entstehen: eine `DESIGN.md` (Tokens im Frontmatter, Leitlinien als Text) mit erzeugter `tokens.css` und einer Musterseite `preview.html`, abgelegt unter `.minimap/studio/design-systems/ds-<id>/` oder mit einer vorhandenen `DESIGN.md` verknüpft. Im Studio ein Prototyp der Art `design-system` mit eigener Session. Eines ist der *Standard* des Projekts; jeder Prototyp ist mit höchstens einem verknüpft. Plan in `.scratch/design-systems/spec.md`.
 _Avoid_: Theme, Styleguide, Vorlage
+
+**Artefakt** (Studio, _English_: Artifact):
+Etwas, das im Studio als Tab geöffnet, markiert und über Aufträge bearbeitet wird; der Oberbegriff für die Arten `prototype` (**Prototyp**), `design-system` (**Designsystem**), `user-flow`, `architecture` und `decision`. Ein Datensatz `prototypes/pr-<id>.json` mit `kind` und genau einer Session. Flows, Architektur und Entscheidungen sind Markdown mit Frontmatter und Mermaid; Minimap rendert sie mit den IDs der Quelle als Anker. Erfüllt ein **Deliverable**. Plan in `.scratch/studio-methoden/spec.md` (M1–M5).
+_Avoid_: Prototyp (für andere Arten als `prototype`), Dokument, Asset
+
+**Methode** (Studio, _English_: Method):
+Eine Vorlage, nach der ein **Deliverable** entsteht: Name, Zweck, Disziplin, Phase, erzeugte Artefaktart, Startauftrag mit Platzhaltern, vorgeschlagene Abnahmekriterien und eine Folge benannter Schritte, von denen einzelne als Halt auf den Nutzer warten. Sie führt nichts selbst aus, erteilt keine Rechte und bindet keinen Agenten. Mitgelieferte Methoden kommen aus dem Katalog, eigene liegen eingecheckt unter `.minimap/studio/methods/`. Plan in `.scratch/studio-methoden/spec.md` (M6–M9).
+_Avoid_: Skill, Vorlage (allein; das sind die Startvorlagen des Boards), Workflow
+
+**Deliverable** (_English_: Deliverable):
+Ein zugesagtes Ergebnis des Studios: was vorliegen soll, wofür und woran die Abnahme erkennbar ist (etwa ein User Flow, ein Designsystem, eine Architekturentscheidung). Ein Ticket der Art `deliverable` unter `.scratch/<bereich>/issues/` mit den Zeilen `**Art:**` und `**Methode:**`; ein oder mehrere Artefakte in `references` erfüllen es. Seine Zustände *beschrieben*, *in Arbeit*, *zur Prüfung*, *abgenommen* und *verworfen* leitet das Studio aus Status und Spalte des Tickets ab. Die Abnahme fixiert je Artefakt den Inhalts-Hash (`**Abgenommen:**`); Umsetzungstickets verweisen mit `**Grundlage:**` darauf. Das Studio-Backlog ist eine Ansicht auf diese Tickets. Plan in `.scratch/studio-methoden/spec.md` (M17–M23).
+_Avoid_: Arbeitsergebnis (kollidiert mit dem Ergebnis eines Auftrags), Liefergegenstand, Artefakt (das ist die Datei, die es erfüllt)
+
+**Grundlage geändert** (_English_: Basis changed):
+Das Zustandswort an einem **Artefakt**, wenn sich ein Artefakt geändert hat, auf das es sich mit `based_on` stützt, gemessen am Hash, den Minimap in seinem Datensatz merkt. „Übernehmen“ stellt der Session die Änderung als Auftrag zu, „Ignorieren“ lässt den Stand gelten. Wirkt nur eine Stufe weit. Am Umsetzungsticket heißt `**Grundlage:**` dagegen der Verweis auf ein **Deliverable**. Plan in `.scratch/studio-methoden/spec.md` (M13, M15).
 
 **Token-Block** (_English_: Token block):
 Der Block `<style data-design-system="ds-…">` mit den `--ds-*`-Variablen eines **Designsystems** in der Quelle eines damit verknüpften Prototyps. Er gehört Minimap: Es ersetzt nur seinen Inhalt, deterministisch und ohne Auftrag, und schreibt ihn nur ohne Session oder bei *frei*, mit `expect` auf den gelesenen Stand; alles außerhalb bleibt, wie es war. Bis dahin steht der Prototyp auf **Tokens warten**. Im Code `src/shared/studio/token-block.ts`, `src/main/studio/token-blocks.ts`.

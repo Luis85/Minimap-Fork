@@ -1,7 +1,7 @@
 ---
 title: "Agents, Actors, and Personas"
 description: "Mit KI-Teammitgliedern Ideen ausarbeiten, Akteure und Teams modellieren und Personas anhand von Forschungsnotizen weiterentwickeln."
-epic: "agentic-development"
+epic: "minimap-studio"
 ---
 
 # Agents, Actors, and Personas
