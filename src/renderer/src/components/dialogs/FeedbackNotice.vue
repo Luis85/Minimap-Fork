@@ -2,6 +2,7 @@
 /** Fortschritt, Fehler und Kopierrückmeldung im Feedbackdialog (release/08). */
 import { computed, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
+import { useShownSurface } from '../../composables/use-shown-surface'
 import { copyOf } from '../../frame/feedback'
 import { useFeedbackStore } from '../../stores/feedback'
 import LoadingNotice from '../ui/LoadingNotice.vue'
@@ -19,6 +20,8 @@ const progress = computed(() => {
 })
 const error = computed(() => (feedback.review && feedback.reason === 'feedback-changed' ? '' : feedback.message))
 const showNotice = computed(() => progress.value || error.value || feedback.staying || feedback.copied !== undefined)
+// Beim Kopieren von Hand erscheint hier der gesamte Text, unabhängig vom geöffneten Ordner.
+useShownSurface(() => (showNotice.value ? { root: undefined } : undefined))
 const staysOpen = computed(() => {
   if (!feedback.staying) return
   if (feedback.dirty) return words.value.staysOpen

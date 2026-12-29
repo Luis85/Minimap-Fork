@@ -23,7 +23,7 @@ export function routeClipboard(
       return { ok: true }
     } catch {
       // Der Systemfehler kann den kopierten Inhalt in der Meldung und im Stack enthalten.
-      log.error('In die Zwischenablage schreiben', new Error('Schreiben fehlgeschlagen'))
+      log.error('In die Zwischenablage schreiben', new Error())
       return { ok: false }
     }
   }

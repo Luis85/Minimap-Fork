@@ -102,7 +102,7 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     try {
       await shell.openUrl(address)
     } catch {
-      dependencies.log.error('Link im Browser öffnen', new Error('Öffnen fehlgeschlagen'))
+      dependencies.log.error('Link im Browser öffnen', new Error())
     }
   }
 
