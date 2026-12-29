@@ -70,7 +70,7 @@ export const nativeChat = {
     interruptFirst: 'Interrupt the current task first.',
     deleteHistory: 'Delete local history',
     deleteHistoryHint:
-      'The chat will be permanently deleted, with waiting messages, wake-ups and automations. Reports from it stay for up to 30 days. Backup copies may still contain it.',
+      'The chat will be permanently deleted, with waiting messages, wake-ups and automations. Reports from it stay for up to 30 days. Backup copies may still contain it. Files in the working folder and data at the provider stay.',
     busy: 'End the session and close its chat panes in all windows.',
     failed: 'The action failed. Try again.',
     archiveBusy: 'You can archive the session once it has ended.',
