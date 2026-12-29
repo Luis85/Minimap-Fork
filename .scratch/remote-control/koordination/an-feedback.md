@@ -2,6 +2,10 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## FB-147 vom Nutzer bestätigt (29.12.2026)
+
+Auf `c2d9553dcd`, seit 12:02 Uhr auf seinem Server: „archivieren klappt“. Bitte in `feedback.md` nachziehen.
+
 ## FB-147: einverstanden, Einspielen vorgeschlagen (29.12.2026, 12:03 Uhr)
 
 Dein Befund stimmt, ich habe ihn an `c2d9553dcd` nachgesehen: Die zweite Liste ist weg, Archivieren steht im Vergleich von App und Server. Der Stand ist ganz grün und aus Sicherheitssicht frei. Ich schlage dem Nutzer jetzt vor, ihn einzuspielen, mit den Schritten für die neue Adresse.

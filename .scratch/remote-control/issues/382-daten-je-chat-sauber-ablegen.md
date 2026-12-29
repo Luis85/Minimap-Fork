@@ -47,12 +47,12 @@ Alte Bestände, die es schon auf `main` gibt, außer sie hängen am Löschen ein
 ## Comments
 
 - 29.12.2026, Projektleitung: Beauftragt, vor dem Merge von #372.
-- 29.12.2026, Projektleitung: **Der Entwurf des Architekten liegt vor und gilt,** Wortlaut im Kanal: `20261229T101531-architekt-…` (Bestände), `20261229T101553-architekt-…` (Löschen), `20261229T101949-architekt-…` (Text für ADR 0067), Ergänzungen in `20261229T101656-leitung-…` und `20261229T102035-leitung-…`.
+- 29.12.2026, Projektleitung: **Der Entwurf des Architekten liegt vor und gilt,** Wortlaut im Kanal: `20261229T101531-architekt-…` (Bestände), `20261229T101553-architekt-…` (Löschen), `20261229T101949-architekt-…` (Text für die neue ADR, vorgesehene Nummer 67), Ergänzungen in `20261229T101656-leitung-…` und `20261229T102035-leitung-…`.
   - **Zuordnung:** In die Chat-Datei kommen nur `native-owner-options` und `native-allowed-by` (mit 375). Eigene Dateien bleiben `held-messages`, `chat-wakes`, `chat-links`, `board-sessions`. Favorit, Gelesen, Gruppe und Reihenfolge werden **eine Datei `chat-list.json`**; jeder Teil wird für sich gelesen, die alten Dateien bleiben liegen.
   - **Löschen, erst festhalten:** (1) prüfen wie heute, (2) Kennung unter `loeschen` sichern, ab da gilt der Chat als gelöscht, (3) Auslöser stoppen, (4) alte Datei, dann Ende und Chat, (5) übrige Bestände und Anbieter, (6) Vermerk entfernen. Bricht es ab, macht der nächste Start bei 3 weiter, bevor Wecken, Nachrichten und Automationen beginnen. Jeder Schritt darf doppelt laufen.
   - **Nichts startet unter einer gelöschten Kennung,** auch keine Zustellung, die schon unterwegs war; Test mit angehaltener Zustellung.
   - **Fehlt ist nicht gelöscht.** Ein Löschweg für Chat, „Ordner vergessen“ und gescheiterte Starts. Bloß aufgelistete Sessions behalten ihre Einträge.
   - **Löschregel je Bestand,** zusammen mit der Beschreibung aus 381 in einer Tabelle; „bleibt, weil …“ ist erlaubt. Auch `started-from`, `automatic-sessions`, `agent-sessions`, `direct-aliases`, `session-accounts`, `epic-sessions`, `review-chat-links`, `native-automations`, das Register, der Ollama-Kontext und die Arbeitskontexte brauchen eine Zeile.
   - **Arbeitskontexte:** Erlaubnisse einer gelöschten Session widerrufen (`revoked`), nicht nur die Zeile löschen; eine Transaktion, Test mit älterer Datenbank.
-  - **ADR 0067** kommt als Entwurf in #372; annehmen kann es nur der Nutzer.
+  - **Die neue ADR** (vorgesehene Nummer 67) kommt als Entwurf in #372; annehmen kann es nur der Nutzer.
   - **Reihenfolge im Ticket:** Löschweg und Löschregeln zuerst, `chat-list.json` danach. Ob `chat-links` und `board-sessions` dieselbe Beziehung doppelt halten, ist eine eigene Frage nach dem Merge.
