@@ -20,6 +20,7 @@ function setup(project = false) {
   const projects = project ? [{ page: folder, environment }] : []
   const confirm = vi.fn()
   const onAllowed = vi.fn()
+  const logError = vi.fn()
   const withdraw = vi.fn()
   const history = vi.fn(async (decision: Promise<boolean>) => decision)
   const systemQuiet = vi.fn((): boolean | undefined => undefined)
@@ -64,7 +65,7 @@ function setup(project = false) {
       withdraw,
       sessionEnds: vi.fn()
     },
-    log: { info: vi.fn(), error: vi.fn() },
+    log: { info: vi.fn(), error: logError },
     historyGuard: { ask: history },
     dialog: fakeSystemHost().dialog,
     onAllowed,
@@ -75,8 +76,44 @@ function setup(project = false) {
     expect(page.send).toHaveBeenLastCalledWith(app.leaveRequested.channel, expect.any(Number))
     leave.answerLeave(Number(page.send.mock.lastCall![1]), allowed, page)
   }
-  return { ...fake, flow, history, confirm, onAllowed, withdraw, answer, start, folder, leave, scope, systemQuiet }
+  return {
+    ...fake,
+    flow,
+    history,
+    confirm,
+    onAllowed,
+    logError,
+    withdraw,
+    answer,
+    start,
+    folder,
+    leave,
+    scope,
+    systemQuiet
+  }
 }
+
+it('hält selbst bei einem Fehler im Rückruf die Frist ein und protokolliert den Fehler', () => {
+  const { flow, onAllowed, abort, logError } = setup()
+  const failure = new Error('Rückruf gescheitert')
+  const timers = vi.fn()
+  onAllowed.mockImplementation(() => {
+    timers(vi.getTimerCount(), flow.isQuitting())
+    throw failure
+  })
+  vi.useFakeTimers()
+  try {
+    abort(true)
+    flow.end()
+    expect(timers).toHaveBeenCalledWith(1, true)
+    expect(logError).toHaveBeenCalledWith('App beenden', failure)
+    expect(flow.isQuitting()).toBe(true)
+    vi.advanceTimersByTime(10_001)
+    expect(flow.isQuitting()).toBe(false)
+  } finally {
+    vi.useRealTimers()
+  }
+})
 
 it('prüft einen Widerruf während der Verlaufsfrage vor der Bestätigung der Sandbox-Löschung', async () => {
   const { flow, history, answer, folder, confirm, withdraw, quitted } = setup(true)

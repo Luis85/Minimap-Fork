@@ -68,5 +68,20 @@ export function setup(profile = feedbackProfile(), store = profile.open()) {
     const draft = valueOf(await routes.call(api.save, { registration, sequence: 1, edit: { fields } }, page))
     return { registration, ref: refOf(draft) }
   }
-  return { ...routes, github, page, leave, endScopeOf, quitting, leavingPage, begin, profile, store, handlers, answer }
+  return {
+    ...routes,
+    github,
+    page,
+    leave,
+    scopeOf,
+    endScopeOf,
+    quitting,
+    leavingPage,
+    begin,
+    profile,
+    store,
+    handlers,
+    answer,
+    feedback
+  }
 }
