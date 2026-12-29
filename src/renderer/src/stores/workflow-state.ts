@@ -41,6 +41,41 @@ export const useWorkflowStateStore = defineStore('workflow-state', () => {
   const mainView = useViewStore()
 
   const snapshot = shallowRef<WorkflowSnapshot>()
+  // Antwort und Board-Strom kommen unabhängig an (workflow-board/99). Auch eine Änderung an
+  // einem anderen Ticket kann im Strom noch die gerade zurückgenommene Abnahme enthalten.
+  const restored = new Map<string, { root: string; hash: string; ticket: Ticket }>()
+  function replaceTicket(next: Ticket, undoHash?: string) {
+    const current = snapshot.value
+    if (!current) return
+    restored.delete(next.path)
+    const tickets = current.tickets.map((one) => {
+      if (one.path !== next.path) return one
+      if (undoHash !== undefined && one.hash === undoHash && one.worktree === next.worktree)
+        restored.set(next.path, { root: current.root, hash: undoHash, ticket: next })
+      return next
+    })
+    snapshot.value = { ...current, tickets }
+  }
+
+  function receive(next: WorkflowSnapshot) {
+    if (!restored.size) {
+      snapshot.value = next
+      return
+    }
+    const missing = new Set(restored.keys())
+    const tickets = next.tickets.map((ticket) => {
+      const undo = restored.get(ticket.path)
+      if (!undo) return ticket
+      missing.delete(ticket.path)
+      if (next.root === undo.root && ticket.worktree === undo.ticket.worktree && ticket.hash === undo.hash)
+        return undo.ticket
+      // Der Strom hat die Rücknahme eingeholt oder eine andere Fassung geliefert.
+      restored.delete(ticket.path)
+      return ticket
+    })
+    for (const path of missing) restored.delete(path)
+    snapshot.value = { ...next, tickets }
+  }
   const config = shallowRef<WorkflowConfig>()
   /** Woher `config` kommt: `.minimap/workflow.json` im Ordner (`repo`) oder diesem Rechner (`local`), workflow-board/41. */
   const configSource = ref<ConfigSource>('local')
@@ -181,6 +216,8 @@ export const useWorkflowStateStore = defineStore('workflow-state', () => {
   return {
     beginAssignment,
     snapshot,
+    receive,
+    replaceTicket,
     config,
     configSource,
     worktreeDefault,
