@@ -132,21 +132,23 @@ export function abschnittAus(dokument: string): Abschnitt | undefined {
 const tageSeit = (datum: string, jetzt: string): number =>
   Math.floor((Date.parse(jetzt.slice(0, 10)) - Date.parse(datum)) / TAG_MS)
 
-function faelligAus({ jetzt, abschnitt, seither, bericht }: ArchitekturAngaben): string[] {
+function abschnittFaellig({ jetzt, abschnitt, seither }: ArchitekturAngaben): string[] {
   const { commit, datum } = abschnitt
-  const alt = datum === undefined ? undefined : tageSeit(datum, jetzt)
+  const ohneStand = 'Abschnitt auffrischen: Er nennt keinen geprüften Stand.'
+  if (datum === undefined) return [ohneStand]
+  const faellig = commit === undefined ? [ohneStand] : []
+  const zuAlt = tageSeit(datum, jetzt) >= TAKT_TAGE || (seither ?? 0) >= TAKT_COMMITS
+  if (seither === 0 || !zuAlt) return faellig
   const commits = seither === undefined ? '' : `, seither ${seither} Commits`
-  const pruefung = bericht ? tageSeit(bericht.datum, jetzt) : undefined
+  return [...faellig, `Abschnitt auffrischen: zuletzt am ${datum} geprüft${commits}.`]
+}
+
+function pruefungFaellig({ jetzt, bericht }: ArchitekturAngaben): string[] {
+  if (bericht === null) return ['Konformitätsprüfung: Es gibt noch keine.']
+  const tage = tageSeit(bericht.datum, jetzt)
   return [
-    ...(commit === undefined || alt === undefined ? ['Abschnitt auffrischen: Er nennt keinen geprüften Stand.'] : []),
-    ...(alt !== undefined && seither !== 0 && (alt >= TAKT_TAGE || (seither ?? 0) >= TAKT_COMMITS)
-      ? [`Abschnitt auffrischen: zuletzt am ${datum} geprüft${commits}.`]
-      : []),
-    ...(bericht === null ? ['Konformitätsprüfung: Es gibt noch keine.'] : []),
-    ...(bericht && pruefung !== undefined && pruefung >= TAKT_TAGE
-      ? [`Konformitätsprüfung: die letzte ist ${pruefung} Tage alt (${bericht.pfad}).`]
-      : []),
-    ...(bericht && !bericht.plan ? [`Verbesserungsplan: ${bericht.pfad} hat keinen.`] : [])
+    ...(tage >= TAKT_TAGE ? [`Konformitätsprüfung: die letzte ist ${tage} Tage alt (${bericht.pfad}).`] : []),
+    ...(bericht.plan ? [] : [`Verbesserungsplan: ${bericht.pfad} hat keinen.`])
   ]
 }
 
@@ -161,7 +163,7 @@ export function lageAus(angaben: ArchitekturAngaben): Lage {
   const ungeprueft: Record<string, string[]> = {}
   for (const { ebene, text, ungeprueft: ohne } of abschnitt.regeln) if (ohne) (ungeprueft[ebene] ??= []).push(text)
   return {
-    faellig: faelligAus(angaben),
+    faellig: [...abschnittFaellig(angaben), ...pruefungFaellig(angaben)],
     fertigGebaut: gebaut.map(zeile),
     ohneTicket: offen.filter((ziel) => ziel.tickets.length === 0).map(zeile),
     inArbeit: offen
