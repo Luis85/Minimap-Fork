@@ -148,7 +148,7 @@ it('zeigt einen Agenten sofort und lässt ihn erst mit dem neuen Stand ändern',
 })
 
 it('zeigt die Umgebung einer Session sofort, die hier zuletzt offen oder angesehen war', async () => {
-  const about = { project: 'minimap', branch: 'feature/csv', folder: 'project' as const, quota: [] }
+  const about = { project: 'minimap', branch: 'feature/csv', folder: 'main' as const, quota: [] }
   computer.add({ id: 'a', title: 'Export', projectId: project }, { writable: true, control: true })
   computer.abouts.set('a', { known: about, fresh: about })
   const page = await pairedPage()

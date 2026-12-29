@@ -100,7 +100,7 @@ it('sagt Vorlesern Abriss und Rückkehr je einmal', async () => {
   await settle(30_000)
   heard.disconnect()
   expect(said).toEqual(['Verbindung verloren', 'Verbunden'])
-  expect(page.get('[data-slot=row]').exists()).toBe(true)
+  expect(page.find('[data-slot=row]').exists()).toBe(true)
 })
 
 it('geht vor der neuen Fassung, die danach dort steht', async () => {
