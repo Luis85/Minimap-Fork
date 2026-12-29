@@ -47,7 +47,8 @@ export const feedback = {
   saveLink: 'Link im Profil sichern',
   copy: 'Text kopieren',
   copied: 'Text kopiert',
-  copyFailed: 'Text konnte nicht kopiert werden. Aktiviere das Fenster und versuche es erneut.',
+  copyFailed: 'Die Zwischenablage ist nicht verfügbar. Kopiere den markierten Text im Feld.',
+  manualCopy: 'Text zum Kopieren',
   tooLong: 'Der Text ist zu lang für ein GitHub-Issue. Kürze ihn vor der Veröffentlichung.',
   failed: 'Die Rückmeldung konnte nicht verarbeitet werden. Prüfe den gespeicherten Stand und versuche es erneut.',
   missingUnix:
@@ -62,13 +63,12 @@ export const feedback = {
   eligible: 'Nur die Angaben in dieser Vorschau gehen an GitHub.',
   loadingDraft: 'Öffnet den Entwurf …',
   issue: 'Issue',
-  charLimit: 'Zeichen',
-  selectDraft: 'Rückmeldung öffnen',
+  removing: 'Löscht die Rückmeldung …',
+  closing: 'Schließt die Rückmeldung …',
   unconfirmed:
     'Minimap konnte den gespeicherten Stand nicht bestätigen. Kopiere den Text und überprüfe die Liste, bevor du ihn erneut sicherst.',
   retryOpen: 'Rückmeldungen erneut laden',
   publishedBy: 'Veröffentlicht von',
-  wording: 'So erscheint der Text auf GitHub',
   unknownHelp: 'Suche zuerst nach dem Issue. Minimap sendet nichts von selbst erneut.',
   signedOutHelp: 'Melde dich im Terminal mit „gh auth login“ an und öffne die Vorschau erneut.',
   refresh: 'Liste aktualisieren',
@@ -92,7 +92,8 @@ export const feedback = {
     unavailable:
       'GitHub konnte die Anfrage nicht beantworten. Prüfe den Status von GitHub und versuche es später erneut.',
     'account-changed': 'Das GitHub-Konto hat gewechselt. Prüfe das angemeldete Konto vor dem nächsten Versuch.',
-    ambiguous: 'Mehrere Issues passen. Prüfe sie auf GitHub. Minimap sendet nichts erneut.',
+    ambiguous:
+      'Das Issue lässt sich nicht eindeutig zuordnen. Prüfe die Issues auf GitHub. Minimap sendet nichts erneut.',
     expired: 'Die Vorschau ist nicht mehr gültig. Öffne sie erneut und prüfe den Inhalt.'
   },
   problem: 'Problem',
