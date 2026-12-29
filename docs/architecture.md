@@ -2,7 +2,7 @@
 
 ## Zielarchitektur
 
-<!-- zielarchitektur: stand=3777d5512 datum=2026-12-24 -->
+<!-- zielarchitektur: stand=29965edfef datum=2026-12-29 -->
 
 Was noch nicht entschieden ist, steht unter [Offen](#offen). Minimap ist ein Kern im Hauptprozess, der auch ohne Fenster läuft und sich über seine API bedienen lässt. Fenster, CLI, Agenten und Erweiterungen sind Clients dieses Kerns und erreichen ihn nur über geprüfte Verträge. Alles Fremde oder Langsame liegt hinter Ports. Herleitung und Einzelheiten der Entscheidungen vom 24.12.2026 stehen im [Plan Zielarchitektur](../.scratch/architecture/specs/zielarchitektur.md). Der Abschnitt gehört dem Skill `target-architecture`.
 
@@ -227,25 +227,25 @@ flowchart LR
 | Ziel | Heute | Stand | Ticket |
 | --- | --- | --- | --- |
 | Zusammenbau ohne Fachlogik, ohne Sammeldatei | `compose.ts` in Phasen geteilt; 26 Dateien mit Fachlogik und 10 gemischte liegen noch in `src/main/app/` | im Bau | prozesse-und-zusammenbau/16 bis 27 |
-| Routen reichen nur weiter | `routes/workflow.ts` entscheidet; drei Einmal-Freigaben mit eigener Uhr | im Bau | vertrag-und-ipc/04, 05 |
-| Je Aufgabe ein Store | `stores/view.ts` in vier Stores geteilt, höchstens 30 Glieder je Store; aus `stores/terminals.ts` ist das Platzieren in Feldern heraus (`stores/session-panes.ts`), es gibt noch 40 Glieder zurück | gebaut, Prüfung offen | oberflaechen-architektur/02, 03 |
-| Rahmen als reine Hülle ([Plan](../.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md)) | die Grenze ist gemessen: 356 Importe des Rahmens in Bereiche (25.12.2026, `68c54c1da`), neue sind gesperrt; neue Importe seiner Stores von außen werden nur gemeldet; Ansichtsregister, `ViewHost`, Fensterliste und schmale API fehlen | im Bau | oberflaechen-architektur/21, 22, 25, 41 |
-| Domäne kennt den Vertrag nicht | 83 Dateien importieren in Gegenrichtung, 46 davon außerhalb der Ordner für Erweiterungen (`plugins/`, `capabilities/`, `extension-api/`, `extension-tools/`). Gezählt am 25. Dezember 2026 unter `src/shared/` ohne `contract/`, je Datei einmal, auch reine Typimporte: `git grep -lE "from '\.[./]*/contract/" -- src/shared ':!src/shared/contract'` | im Bau | geteilte-domaene/04, 06 |
+| Routen reichen nur weiter | `routes/workflow.ts` reicht nur noch weiter; zwei Einmal-Freigaben lesen die Uhr selbst (`extension-flow.ts`, `terminal-focus.ts`) | im Bau | vertrag-und-ipc/04, 05 |
+| Je Aufgabe ein Store | `stores/view.ts` in vier Stores geteilt, höchstens 30 Glieder je Store; aus `stores/terminals.ts` ist das Platzieren in Feldern heraus (`stores/session-panes.ts`), es gibt noch 35 Glieder zurück | gebaut, Prüfung offen | oberflaechen-architektur/02, 03 |
+| Rahmen als reine Hülle ([Plan](../.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md)) | die Grenze ist gemessen: 362 Importe des Rahmens in Bereiche (29.12.2026, `29965edfef`; am 25.12. waren es 356), neue sind gesperrt; neue Importe seiner Stores von außen werden nur gemeldet; Ansichtsregister, `ViewHost`, Fensterliste und schmale API fehlen | im Bau | oberflaechen-architektur/21, 22, 25, 41 |
+| Domäne kennt den Vertrag nicht | 114 Dateien importieren in Gegenrichtung (am 25.12. waren es 83), 74 davon außerhalb der Ordner für Erweiterungen (`plugins/`, `capabilities/`, `extension-api/`, `extension-tools/`). Gezählt am 29. Dezember 2026 unter `src/shared/` ohne `contract/`, je Datei einmal, auch reine Typimporte: `git grep -lE "from '\.[./]*/contract/" -- src/shared ':!src/shared/contract'` | im Bau | geteilte-domaene/04, 06 |
 | Fachliche Ports je Bestand, sicheres Schreiben | Ports gebaut, Review offen; der Port `AppData` meldet Ergebnisse, `json-file.ts` schreibt mit `flush` | im Bau | architecture/166 |
 | Erweiterungs-Host übersteht Wechsel und Neustart | Host läuft; Lebenszyklus und Status im Fenster offen | im Bau | erweiterungen/48, 49 |
-| API v1 trägt auch die Kern-Erweiterungen | 144 begründete Freigaben auf `core`, die Ports der Interaktionen mitgezählt | im Bau | erweiterungen/38 |
+| API v1 trägt auch die Kern-Erweiterungen | 147 begründete Freigaben auf `core`, die Ports der Interaktionen mitgezählt | im Bau | erweiterungen/57 bis 93, 95 |
 | Ein Server `minimap` | erreicht; Prüfung mit echtem Programm offen | im Bau | agenten-zugriff/27 |
 | Verläufe der Sessions in SQLite | JSON; SQLite-Speicher gebaut, nicht umgeschaltet | geplant, nach architecture/166 | kein Ticket |
 | `src/main/git/` als drei Funktionen: Worktrees, Git-Leiste, Prüfen | ein Ordner, eine Zone, keine geprüften Richtungen | geplant | kern-und-ports/08 |
 | Der Kern bietet HTTP, API, CLI und MCP; die Oberfläche ist nur ein Client | ein Katalog der Agenten-API (`src/shared/agent-api/catalog.ts`) für Ansicht, Zeigen, Autopiloten, ECS und Interaktionsseiten; das Fenster über den eigenen Vertrag; fünf Türen mit vier Arten der Anmeldung | im Bau | agenten-zugriff/24, 28 |
 | Kern ohne Fenster mit API | `minimap serve` startet den ganzen Kern ohne Fenster, noch in Electron, mit lokaler Tür, `minimap stop`, `minimap token` und `core.status`; App und Kern teilen einen Prozess; `minimap autopilot` bleibt ein eigener Prozess ohne Türen; im Spike läuft der Kern samt lokaler Tür auch unter reinem Node | im Bau | agenten-zugriff/31 bis 37 |
 | CLI kann, was die App kann | Client der Agenten-API mit den Operationen ihres Katalogs, die der Interaktionsseiten nur in eigenen Sessions, dazu `minimap autopilot` | im Bau | kein Ticket |
-| HTTP auf Loopback über die API | MCP über HTTP auf Loopback; Remote Control mit eigenen Pfaden im LAN | geplant | kein Ticket |
+| HTTP auf Loopback über die API | MCP über HTTP auf Loopback; Remote Control mit eigenen Pfaden im LAN, seine Fachdienste gehen durch das Tor | im Bau | agenten-zugriff/49, 51 bis 53, 55 bis 63 |
 | Harness-Laufzeit für jede native Session | Native Sessions und einzelne Turns haben einen Eintrag im Register. Die unabhängige Prüfung endet mit der Auswertung des Urteils. | im Bau | agent-harness/10 bis 18 |
 | Agent-Runtime über der Harness-Laufzeit | Der mitgelieferte Agent führt seine Gedanken über den Harness aus. Takt und Journal liegen in `src/main/agents/`. | im Bau | agents-actors-and-personas/71, 75 bis 78 |
-| Modell-Backend mit API-Schlüssel | eigene Schleife nur für Ollama | geplant | kein Ticket |
+| Modell-Backend mit API-Schlüssel | eigene Schleife nur für Ollama | geplant | agent-providers/43 bis 46 |
 | ACP als Agent-Backend | kein Adapter; Spike gegen `agy acp` steht aus | geplant | native-agent-sessions/14 |
-| Session-Kern | Ein Register mit Einträgen und Schreibreservierung steht; fünf ältere Ablagen liegen darin als eigene Tabellen und werden noch über ihre alten Ports genutzt, direkte Terminal-Sessions hängen noch am Fenster; sieben Dateien schreiben ins Register, und viele Stellen starten Sessions selbst | im Bau | sessions/76 bis 79, 99 bis 124, 126 ([Paket 20](../.scratch/architecture/pakete/20-session-kern-zielbild.md)) |
+| Session-Kern | Ein Register mit Einträgen und Schreibreservierung steht; fünf ältere Ablagen liegen darin als eigene Tabellen und werden noch über ihre alten Ports genutzt, direkte Terminal-Sessions hängen noch am Fenster; acht Dateien schreiben ins Register, und viele Stellen starten Sessions selbst | im Bau | sessions/76 bis 79, 99 bis 124, 126 ([Paket 20](../.scratch/architecture/pakete/20-session-kern-zielbild.md)) |
 | Alle Fachbereiche als feste Kern-Erweiterungen | Git und die schaltbaren Erweiterungen melden sich an, die fünfzehn übrigen Bereiche nicht; ihre Routen stehen direkt in `routes/all.ts` | geplant | Oberfläche: oberflaechen-architektur/26, 44 bis 61; Hauptprozess: kein Ticket |
 | Projekt-Kit | Vorlage von `.minimap/kit.mjs` gebaut: Stand, Board, Tickets, Blocker, Pull Requests, Workflows, Agenten, Spur, Umgebung; Minimap [schreibt sie auf Klick ins Projekt](projekt-kit.md), nach einem Diff | im Bau | geteilte-domaene/11 |
 | Einstellungen als Schicht, deklarativ je Erweiterung | Format der Definitionen und Schicht stehen und laufen in der App mit 32 Schlüsseln des Kerns, zehn davon mit Rechten; auch die Einstellungen der Nutzer-Erweiterungen laufen darüber (je Erweiterung eine Schicht über ihrem Manifest, geprüft im Kern); die übrigen Schlüssel in `settings.json` und die Einstellungen der Kern-Erweiterungen laufen weiter auf ihren alten Wegen; Seite und Suchindex von Hand ([Plan](../.scratch/architecture/specs/zielarchitektur.md#einstellungen)) | im Bau | app-rahmen/117 bis 120, 123, 133 und erweiterungen/52 gebaut; app-rahmen/121, 122, 134 bis 140, erweiterungen/94 |
@@ -266,6 +266,7 @@ flowchart LR
 
 ### Verlauf
 
+- 2026-12-29: Aufgefrischt nach der [Konformitätsprüfung](review/architektur-soll-ist-2026-12-29.md) auf `29965edfef`; nur beobachteter Stand geändert, keine Regel und kein Ziel.
 - 2026-12-29: Coding-Guidelines als eine Seite für Agenten (Nutzer): Grundsätze mit Grund, wenige harte Grenzen, Prüfbares bleibt bei den Werkzeugen; vor einer Änderung liest man nur noch den Abschnitt zur eigenen Schicht.
 - 2026-12-28: Zielbild der Session (ADR 0066, Nutzer) und Entwurf des Session-Dienstes; acht Antworten des Nutzers dazu (E395 bis E402 im Plan Zielarchitektur).
 - 2026-12-25: Der App-Rahmen wird eine Hülle (Nutzer; ADR 0060): acht Regionen, Ansichtsregister, Vertrag zwischen Ansicht und Rahmen, alle Fachbereiche als feste Kern-Erweiterungen, vier Ausnahmen nur für den Kern. Erstes Inkrement sind Register, Vertrag, Felder und rechte Leiste, danach „weiter oder parken“. Grund: Heute ändert jede neue Ansicht den Rahmen. Geprüft ist nur dieses Thema, darum bleibt der Stand oben unverändert.

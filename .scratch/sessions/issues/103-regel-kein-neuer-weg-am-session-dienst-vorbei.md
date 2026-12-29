@@ -59,3 +59,5 @@ Dazu schreibt `adapters/app-data/session-links.ts` die Tabellen unter `links` in
   - Prüfung: review · Dokumente im Diff; keine Änderung unter `src/` außer der Regeldatei · manual
 
 ## Comments
+
+- 2026-12-29, Konformitätsprüfung auf `29965edfef`: Es sind acht Dateien. Neu gegenüber der Tabelle ist `sessions/native-sessions.ts:117` (`forget`).

@@ -1,0 +1,34 @@
+# 167: Regel: Fünf Bestandslisten für Architekturregeln, die niemand prüft
+
+**What to build:** Ein Regeltest nennt je Regel die Stellen, die heute dagegen verstoßen oder als Einzige dürfen. Eine neue Stelle lässt ihn scheitern, eine überholte Zeile auch; die Listen werden nur kürzer.
+
+**Type:** task
+
+**Blocked by:** keine
+
+**Status:** needs-triage
+
+Plan: [Zielarchitektur](../specs/zielarchitektur.md) · Anlass: [Konformitätsprüfung vom 29. Dezember 2026](../../../docs/review/architektur-soll-ist-2026-12-29.md), Befunde 4 bis 7
+
+**Anforderungen:** A2, A9
+
+Die Regeln stehen in `docs/architecture.md`, geprüft hat sie bisher niemand. Der Import vom Vertrag in die Domäne ist in vier Tagen von 83 auf 114 Dateien gewachsen, ohne dass es auffiel. Muster: `tests/lint/core-glieder-erlaubt.ts`.
+
+## Abnahmekriterien
+
+- [ ] Domäne importiert Vertrag: Die Dateien unter `src/shared/` ohne `contract/`, die heute aus `contract/` importieren, stehen in der Liste (114 auf `29965edfef`). Das Auflösen bleibt bei geteilte-domaene/04 und 06.
+  - Prüfung: standard · Regeltest mit gutem und schlechtem Fall · manual
+- [ ] Routen lesen keine Uhr für eine Entscheidung: `Date.now()` in einem Vergleich oder als Ablauf steht unter `src/main/ipc/routes/` nur in den gelisteten Dateien; ein Zeitstempel in einer Meldung zählt nicht.
+  - Prüfung: standard · Regeltest mit gutem und schlechtem Fall · manual
+- [ ] Wer lauscht: Jeder Aufruf von `listen` auf einem Server in `src/main` steht mit Adresse und Grund in der Liste.
+  - Prüfung: critical · Regeltest mit gutem und schlechtem Fall · manual
+- [ ] Wer Prozesse startet: `node:child_process`, `node:worker_threads` und `utilityProcess` stehen nur in `src/main/adapters/`.
+  - Prüfung: standard · Regeltest mit gutem und schlechtem Fall · manual
+- [ ] Dateinamen des Profils stehen nur in Adaptern und in den gelisteten Dateien, darunter `src/main/ports/app-data.ts`.
+  - Prüfung: standard · Regeltest mit gutem und schlechtem Fall · manual
+- [ ] `docs/architecture.md` nennt den Test bei jeder der fünf Regeln statt „niemand“.
+  - Prüfung: standard · Zeilen im Diff · manual
+
+## Comments
+
+- 2026-12-29: Angelegt vom Solution Architect nach der Konformitätsprüfung. Zu klären bei der Triage: eine Regeldatei oder, wo es genügt, ein Regelpaket von fallow (`banned-import`, `banned-call`).
