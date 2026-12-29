@@ -123,7 +123,8 @@ defineExpose({ focusRemove: () => deleteButton.value?.focus() })
     order: -1;
   }
 
-  .actions :is(.publish, .preview-trigger) {
+  .actions .publish,
+  .actions .preview-trigger {
     max-width: calc((100% - 8px) / 2);
     overflow-wrap: anywhere;
   }

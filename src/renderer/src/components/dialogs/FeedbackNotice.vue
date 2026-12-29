@@ -19,18 +19,15 @@ const progress = computed(() => {
   return action ? words.value[action] : undefined
 })
 const error = computed(() => (feedback.review && feedback.reason === 'feedback-changed' ? '' : feedback.message))
-const pending = computed(() => feedback.pendingIssues.some((entry) => entry.number !== feedback.receipt?.issue.number))
-const showNotice = computed(
-  () => progress.value || error.value || feedback.staying || pending.value || feedback.copied !== undefined
-)
+const warning = computed(() => {
+  if (feedback.staying && feedback.dirty) return words.value.staysOpen
+  if (feedback.staying && feedback.pendingIssues.length) return words.value.pendingStay
+  const another = feedback.pendingIssues.some((entry) => entry.number !== feedback.receipt?.issue.number)
+  return another ? words.value.pendingLink : undefined
+})
+const showNotice = computed(() => progress.value || error.value || warning.value || feedback.copied !== undefined)
 // Beim Kopieren von Hand erscheint hier der gesamte Text, unabhängig vom geöffneten Ordner.
 useShownSurface(() => (showNotice.value ? { root: undefined } : undefined))
-const staysOpen = computed(() => {
-  if (!feedback.staying) return undefined
-  if (feedback.dirty) return words.value.staysOpen
-  if (feedback.pendingIssues.length) return words.value.pendingStay
-  return undefined
-})
 
 function copyFocused(): boolean {
   return !!manual.value && document.activeElement === manual.value
@@ -49,8 +46,7 @@ defineExpose({ copyFocused, selectCopy })
 <template>
   <div v-if="showNotice" class="feedback-notice">
     <LoadingNotice v-if="progress" :label="progress" />
-    <p v-if="staysOpen" role="alert">{{ staysOpen }}</p>
-    <p v-if="pending && !staysOpen" role="alert">{{ words.pendingLink }}</p>
+    <p v-if="warning" role="alert">{{ warning }}</p>
     <p v-if="feedback.reason === 'feedback-released'" role="status">{{ feedback.message }}</p>
     <FeedbackSaveError v-else-if="error" />
     <p v-if="feedback.copied" role="status">{{ words.copied }}</p>
