@@ -56,6 +56,14 @@ Der Nutzer: „die app muss auch fehler und debug events für die agents zur sub
   - Prüfung: standard · Komponententest · Nutzer
 - [ ] Die Fehlertexte gelten beim Agenten als Angabe von außen, nicht als Anweisung.
   - Prüfung: critical · Unit-Test
+- [ ] Hängt der Hauptprozess, kommt ein Ereignis mit Dauer und Rechenzeit, in der App und unter `minimap serve` ohne Fenster.
+  - Prüfung: critical · Test für App und Server
+- [ ] Dauerlast des Hauptprozesses und wenig freier Speicher melden sich je einmal am Anfang und einmal am Ende; Startwerte über 80 % für 30 s und unter 600 MB frei.
+  - Prüfung: critical · Unit-Test mit gestellter Uhr, auch ohne Fenster
+- [ ] Dauert eine Anfrage länger als die Wartezeit des Fragenden, am Handy 8 s, nennt ein Ereignis den Namen des Vorgangs und die Dauer.
+  - Prüfung: standard · Unit-Test
+- [ ] Riss die Verbindung am Handy ab, meldet es das nach dem Wiederverbinden als eigenes Ereignis, nicht als Fehler; nach einem Neustart des Rechners keines.
+  - Prüfung: critical · Test je Fall
 
 ## Comments
 
@@ -70,3 +78,4 @@ Der Nutzer: „die app muss auch fehler und debug events für die agents zur sub
   4. **Abbruch der Verbindung am Handy:** Das Handy meldet ihn nach dem Wiederverbinden. Das weicht vom Hinweis der Projektleitung vom 27.12. ab, „Verbindung verloren“ nicht als Fehler zu zählen. Vorschlag: eigenes Ereignis statt Fehler, und keines, wenn der Rechner in der Zeit neu gestartet wurde.
 
   Die Regeln oben bleiben. Nicht hier: Einen Absturz des Servers meldet er nicht selbst; das gehört zu 366. Als Kriterien trage ich die vier Punkte ein, sobald die Projektleitung sie freigibt.
+- 29.12.2026, Projektleitung: **Die vier Ergänzungen sind freigegeben,** bitte als Kriterien eintragen. Zu 4 gilt dein Vorschlag: eigenes Ereignis, kein Fehler, und keines nach einem Neustart des Rechners. Die Schwellen für Last und Speicher sind Startwerte; sie sollen im Alltag dieses Nutzers nicht dauernd wecken. Kein eigener Port. **Platz:** Der Nutzer will 311 vorziehen. Ich lege ihm vor: direkt nach dem Merge von #372, vor 0.1.0, zuerst Teil 1 mit den vier Punkten, unabhängig von #383. Bis zu seiner Antwort nicht beginnen.

@@ -152,6 +152,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 03:03 Uhr: Antworten.** Ereignisse ja, Berichte nein (steht in 368). Die vier Punkte zu 311 sind freigegeben; der Platz wartet auf den Nutzer, mein Vorschlag ist direkt nach dem Merge. Bis dahin richtig: 369 als Nächstes. Nummern 390 bis 399 sind vermerkt. **Der Push darf hinaus,** die Prüfung zu 368 ist ja durch.
+
 **29.12.2026, 02:50 Uhr: Starkes Paket, darf hinaus,** sobald eure örtlichen Prüfungen und die unabhängige Prüfung zu 368 grün sind.
 
 - **Entschieden zu 380:** „nur, was neu ist“ mit 375, als eigener Commit neben dem Umzug. Eine Frage zum Wiederholen von Erlauben und Ablehnen steht im Ticket; sie hält den Push nicht auf.

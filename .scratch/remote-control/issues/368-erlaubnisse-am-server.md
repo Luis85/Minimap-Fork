@@ -62,3 +62,4 @@ Der Nutzer arbeitet seit dem 28.12.2026, 23:56 Uhr, über den Server und wird do
   - **Erlaubnis kennt ihr Gerät:** auch nach einem Neustart. Die Geräteansicht nennt die Chats, in denen sie noch gilt, mit „Zurücknehmen“.
   - **Bleibt so:** Frühere Erlaubnisse und Weckungen nennen kein Gerät und gelten wie am Rechner gegeben. Terminal-Sessions verlangen beim Senden weiter nur die Kopplung, denn Minimap weiß nicht, ob ein fremdes Terminal ohne Rückfrage arbeitet.
   - **Offen:** Am Terminal des Servers steht die Liste erst mit 369, wo es dieselbe Freigabe bedient. Das dritte Kriterium bleibt darum bis dahin offen.
+- 29.12.2026, Projektleitung: **Liste der Geräte:** Das Ja zu Ereignissen zählt als gemerkte Erlaubnis, denn es löst spätere Läufe aus. Das Ja zu Berichten zählt nicht, es bleibt in den Einstellungen des Projekts widerrufbar. Kommt mit 369.
