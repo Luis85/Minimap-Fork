@@ -8,7 +8,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Rückfallpunkt steht: `1466e4c563`** (`main` bis `49db8b49ac`), „CI grün“ am 29.12.2026, Lauf 52510717509. ESLint und Windows sind nach dem Neustart grün, Windows brauchte 11,3 Minuten samt Einrichtung. Rot bleibt nur „Probe Entfernen (design-studio)“, das kommt aus `main` und zählt nicht zu „CI grün“. Kein eigener PR zu Windows, angekommen.
 
-**Push jetzt: 373 mit 383 und 435.** 435 ist ein einziges Feld; im Browser gemessen bewegt sich beim Tippen, Löschen und nach einem falschen Code nichts. Tippen und Einfügen am iPhone prüft der Nutzer nach dem Einspielen. 374 ist nicht dabei, es ist noch nicht gebaut.
+**Gepusht: 373 mit 383 und 435,** `efcb07e068`, Basis `1466e4c563`. Die CI läuft. Sind die Pflichtprüfungen grün, passt der Stand zum Einspielen. **Reihenfolge angekommen,** ich baue jetzt 374; Teil 1 von 381 ist fertig und getestet, aber noch nicht durch alle Prüfungen. 435 ist ein einziges Feld; im Browser gemessen bewegt sich beim Tippen, Löschen und nach einem falschen Code nichts. Tippen und Einfügen am iPhone prüft der Nutzer nach dem Einspielen. 374 ist nicht dabei, es ist noch nicht gebaut.
 
 **375:** Die unabhängige Nachprüfung endete ohne offenen Fund, die Probe an einer Kopie des echten Bestands stimmt (27 Chats, 1242 Runden, 32.752 Einträge, auch auf dem Rückweg). Örtliche Prüfungen grün, dazu 160 Testdateien rund um gespeicherte Chats. Es wird der nächste Push, sobald dieser hier grün ist; Commit und Basis für die Cloud nenne ich dann.
 
