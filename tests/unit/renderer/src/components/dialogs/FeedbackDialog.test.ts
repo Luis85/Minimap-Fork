@@ -2,51 +2,18 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it } from 'vitest'
 import { nextTick } from 'vue'
-import FeedbackDialog from '@src/renderer/src/components/dialogs/FeedbackDialog.vue'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import { useShownSurfacesStore } from '@src/renderer/src/composables/use-shown-surface'
-import { summaryOf } from '@src/renderer/src/frame/feedback'
 import { contract } from '@src/shared/contract'
-import { refOf, type FeedbackDraft } from '@src/shared/feedback'
+import { refOf } from '@src/shared/feedback'
 import { feedback as de } from '@src/shared/i18n/de/feedback'
 import { feedback as en } from '@src/shared/i18n/en/feedback'
 import { deferred } from '@tests/support/deferred'
-import { fakeApi } from '@tests/unit/api-module'
-import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
+import { unmountLeftovers } from '@tests/unit/mount'
 import { draft, issue, preview, published, unclear } from '../../stores/feedback.testutil'
+import { openDialog } from './feedback-dialog.testutil'
 
 afterEach(unmountLeftovers)
-
-async function openDialog(...rows: FeedbackDraft[]) {
-  const api = fakeApi()
-  api.answer(contract.feedback.open, () => ({
-    value: { registration: 7, version: '1.2.3', drafts: rows.map(summaryOf) }
-  }))
-  api.answer(contract.feedback.close, () => true)
-  api.answer(contract.feedback.read, ({ id }) => {
-    const row = rows.find((item) => item.id === id)
-    return row ? { value: row } : { reason: 'feedback-missing' }
-  })
-  const { wrapper, pinia } = mountWithApp(FeedbackDialog, { api, attach: true })
-  await flushPromises()
-
-  const title = () => wrapper.get<HTMLInputElement>('input[type="text"]')
-  const description = () => wrapper.get<HTMLTextAreaElement>('textarea[required]')
-  const entry = (row: FeedbackDraft) => wrapper.findAll('button').find((item) => item.text().includes(row.fields.title))
-  const button = (label: string) =>
-    wrapper.findAll('button').find((item) => item.text() === label || item.attributes('aria-label') === label)!
-  async function click(label: string) {
-    const action = button(label).element
-    action.focus()
-    action.click()
-    await flushPromises()
-  }
-  async function select(row: FeedbackDraft) {
-    await entry(row)!.trigger('click')
-    await flushPromises()
-  }
-  return { wrapper, api, pinia, title, description, button, click, entry, select }
-}
 
 it('fokussiert den Titel und erklärt die gesperrte Vorschau in beiden Sprachen', async () => {
   const { wrapper, title, button, api } = await openDialog()
