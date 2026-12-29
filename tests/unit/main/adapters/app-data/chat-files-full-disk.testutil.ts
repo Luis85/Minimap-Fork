@@ -1,4 +1,4 @@
-/** Der Prozess, dem `chat-files-full-disk.test.ts` das Schreiben großer Dateien verbietet. */
+/** Der Prozess, dem `chat-files-full-disk.platform.test.ts` das Schreiben großer Dateien verbietet. */
 import { chatFilesIn } from './chat-files.testutil'
 
 /** Schreibt eine große Datei im Hintergrund und nennt, was dabei herauskam. */

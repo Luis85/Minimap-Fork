@@ -117,7 +117,7 @@ export function nodeChatFiles(
             size += Buffer.byteLength(part)
           }
           await file.sync()
-          if ((await file.stat()).size !== size) throw new Error('Die Datei ist unvollständig.')
+          if ((await file.stat()).size !== size) throw new Error('incomplete')
         } finally {
           await file.close()
         }

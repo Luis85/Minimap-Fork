@@ -58,7 +58,7 @@ export function memoryDisk(files = new Map<string, string>()) {
       await pause()
       if (!wanted()) return { value: false }
       try {
-        // Halb geschrieben bleibt nur der Entwurf; dass er nie die heile Datei ersetzt, prüft `chat-files-full-disk.test.ts`.
+        // Halb geschrieben bleibt nur der Entwurf; dass er nie die heile Datei ersetzt, prüft `chat-files-full-disk.platform.test.ts`.
         const isDone = step(
           () => files.set(name, text),
           () => files.set(`${name}.spaeter.neu`, text.slice(0, text.length / 2))
