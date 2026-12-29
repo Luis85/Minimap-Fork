@@ -113,7 +113,8 @@ export interface AgentCliOptions {
   /** Hält stdin nach der ersten Eingabe offen. Eine Zeile enthält ihr Zeilenende, null schließt.
    * true heißt zur Übertragung angenommen, nicht von der CLI bestätigt. */
   onInput?: (write: (line: string | null) => boolean) => void
-  deadline: number
+  /** Dann endet der Aufruf; ohne Angabe begrenzt ihn nur `signal` (remote-control/445). */
+  deadline?: number | undefined
   signal: AbortSignal
 }
 

@@ -23,6 +23,7 @@ type Tool = v.InferOutput<typeof tool>
  * oder Steuerung passt nicht. `order`: Meldung vor dem init oder nach dem Ergebnis. `message`, `stream`: Inhalt nicht
  * erkannt. `result`: Ergebnis unlesbar. `open-tool`: Werkzeug ohne Ergebnis. `process`: Prozessende unklar.
  * `no-result`: ohne Ergebnis beendet. `exit`: Fehler ohne Meldung. `empty`: ohne Antwort. `waiting`: Anfrage noch offen.
+ * `silent`: Der Lauf rührte sich zu lange nicht (`quiet.ts`).
  */
 export type Discard =
   | 'line'
@@ -40,6 +41,7 @@ export type Discard =
   | 'exit'
   | 'empty'
   | 'waiting'
+  | 'silent'
 export interface OutputHooks {
   profile: NativeProfile
   shell?: boolean
@@ -310,5 +312,7 @@ export function activities(hooks: OutputHooks | undefined) {
     }
     return true
   }
-  return { initialize, use, result, denied, settle, last: () => lastResult, blocked: () => blocked }
+  /** Läuft gerade ein Werkzeug? Auch eine Rückfrage an den Nutzer ist eines. */
+  const working = (): boolean => Array.from(entries.values()).some(({ running, done }) => running && !done)
+  return { initialize, use, result, denied, settle, working, last: () => lastResult, blocked: () => blocked }
 }

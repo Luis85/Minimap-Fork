@@ -206,6 +206,7 @@ export const nativeChat = {
     'step-limit': 'Schrittgrenze erreicht',
     'context-full': 'Kontext voll',
     'output-limit': 'Ausgabe zu groß. Die nächste Nachricht setzt den Chat fort.',
+    timeout: 'Der Agent antwortete zu lange nicht. Die nächste Nachricht setzt den Chat fort.',
     'server-crashed': 'Ollama abgestürzt (vermutlich zu wenig Speicher)'
   },
   closed: 'Session beendet',

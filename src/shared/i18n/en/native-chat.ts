@@ -199,6 +199,7 @@ export const nativeChat = {
     'step-limit': 'Step limit reached',
     'context-full': 'Context full',
     'output-limit': 'Output too large. Your next message continues the chat.',
+    timeout: 'The agent did not respond for too long. Your next message continues the chat.',
     'server-crashed': 'Ollama crashed (probably out of memory)'
   },
   claudeExpired: 'Claude Code sign-in expired. Sign in to the account under Settings → Accounts, then retry the task.',
