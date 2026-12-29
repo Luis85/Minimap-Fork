@@ -1,7 +1,8 @@
 /** Erkennt für öffentliches Feedback, ob Electron die Anwendung aus dem Paket geladen hat. */
 import { posix, win32 } from 'node:path'
-import { app } from 'electron'
 import { pathPlatformFor, samePath } from '../../../shared/path-containment'
+import type { PlatformId } from '../../ports/host-platform'
+import { electronAppShell } from './app-shell'
 
 interface FeedbackPackage {
   readonly development: boolean
@@ -26,13 +27,14 @@ export function allowsPackagedFeedback({
   return samePath(paths.join(resourcesPath, 'app.asar'), appPath, pathPlatformFor(platform))
 }
 
-export function isPackagedFeedbackApp(): boolean {
+export function isPackagedFeedbackApp(platform: PlatformId): boolean {
+  const { packaged, appPath } = electronAppShell.info()
   return allowsPackagedFeedback({
     development: import.meta.env.DEV,
-    packaged: app.isPackaged,
+    packaged,
     defaultApp: process.defaultApp,
-    appPath: app.getAppPath(),
+    appPath,
     resourcesPath: process.resourcesPath,
-    platform: process.platform
+    platform
   })
 }

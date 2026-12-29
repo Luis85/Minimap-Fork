@@ -2,8 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { allowsPackagedFeedback, isPackagedFeedbackApp } from '@src/main/adapters/electron/feedback-package'
 
-const app = vi.hoisted(() => ({ isPackaged: true, getAppPath: vi.fn(() => '') }))
-vi.mock('electron', () => ({ app }))
+const info = vi.hoisted(() => vi.fn(() => ({ packaged: true, appPath: '' })))
+vi.mock('@src/main/adapters/electron/app-shell', () => ({ electronAppShell: { info } }))
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -54,16 +54,15 @@ describe('Angaben des Electron-Prozesses', () => {
     ['Entwicklungsbau mit Paketstatus und ASAR-Pfad', true, undefined, false],
     ['Standard-Electron mit Paketstatus und ASAR-Pfad', false, true, false]
   ] as const)('bewertet die Startumgebung %s', (_kind, development, defaultApp, allowed) => {
-    app.getAppPath.mockReturnValue(packaged.appPath)
+    info.mockReturnValue({ packaged: true, appPath: packaged.appPath })
     vi.stubEnv('DEV', development)
     vi.stubGlobal(
       'process',
       Object.create(process, {
         defaultApp: { value: defaultApp },
-        resourcesPath: { value: packaged.resourcesPath },
-        platform: { value: packaged.platform }
+        resourcesPath: { value: packaged.resourcesPath }
       })
     )
-    expect(isPackagedFeedbackApp()).toBe(allowed)
+    expect(isPackagedFeedbackApp(packaged.platform)).toBe(allowed)
   })
 })
