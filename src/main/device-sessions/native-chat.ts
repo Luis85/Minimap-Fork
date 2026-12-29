@@ -241,7 +241,9 @@ export function nativeAccess(
       }
     )
     // Vor der Übergabe abgelehnt: ein Anhang, das der Anbieter oder das Modell nicht nimmt.
-    if (missed(started) || ('reason' in started && !mayOrder(item, approves))) return enqueue(message)
+    // Ist offen, ob er ankam, reiht ihn auch ein fehlendes Recht nicht noch einmal ein.
+    const kept = 'reason' in started && started.reason !== 'unclear' && !mayOrder(item, approves)
+    if (missed(started) || kept) return enqueue(message)
     const refused = 'reason' in started && (started.reason === 'unsupported' || started.reason === 'invalid')
     return attached && refused ? { reason: 'unsuited' } : receipt(started)
   }

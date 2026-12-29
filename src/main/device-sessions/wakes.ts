@@ -120,6 +120,10 @@ export function chatWakes(parts: WakeParts) {
   const barred = (item: NativeItem, one: { by?: string | undefined } | undefined): 'right' | undefined =>
     mayOrder(item, () => approves(one)) ? undefined : 'right'
   const linked = onLinked((session) => followed.get(session)?.look())
+  // Was wegen eines fehlenden Rechts anhielt, geht weiter, sobald es wieder da ist.
+  const allowedAgain = [sources.devices, sources.serving?.devices].map((stock) =>
+    stock?.onChange(() => followed.forEach((one) => one.look()))
+  )
 
   function follow(session: string, item: NativeItem, begun: ChatWake): Followed {
     const { environment } = item.entry
@@ -382,6 +386,7 @@ export function chatWakes(parts: WakeParts) {
     },
     dispose(): void {
       linked.dispose()
+      allowedAgain.forEach((stop) => stop?.())
       followed.forEach((one) => one.dispose())
       followed.clear()
       joined.dispose()

@@ -20,6 +20,7 @@ export function allowedByFile(data: Pick<AppData, 'read' | 'update'>) {
       if (read.ok && read.value === undefined) written = JSON.stringify({})
       const parsed = v.safeParse(file, read.ok ? read.value : undefined)
       if (!parsed.success) return
+      written = JSON.stringify(parsed.output.sessions)
       for (const entry of entries) {
         const device = parsed.output.sessions[entry.conversation.snapshot.sessionId]
         if (entry.allowsAll && device) entry.allowedBy = device

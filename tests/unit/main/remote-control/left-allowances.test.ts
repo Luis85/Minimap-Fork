@@ -63,6 +63,19 @@ it('kennt das Gerät auch bei „Für diesen Chat erlauben“; dafür genügt da
   expect((await set({ control: false })).left).toEqual([{ ...named, device: 'iPhone' }])
 })
 
+it('nimmt auch zurück, was ein noch laufendes Werkzeug sonst wieder erlaubte', async () => {
+  const { allowAll, item, report, settle } = await chat()
+  await allowAll()
+  report({
+    kind: 'requested',
+    request: { requestId: 'r', actionId: 'r', kind: 'tool', tool: 'suche', subject: 'Suche' }
+  })
+  await settle()
+  item.allowAll(false)
+  report({ kind: 'resolved', requestId: 'r', actionId: 'r', decision: 'approve' })
+  expect(item.grants()).toEqual([])
+})
+
 it('nennt keine Erlaubnis vom Rechner', async () => {
   const { item, set } = await chat()
   item.allowAll(true)

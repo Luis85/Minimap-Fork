@@ -67,6 +67,8 @@ interface Waiting extends Message {
   tried?: boolean
   /** Ihrem Gerät fehlte beim letzten Versuch das Recht; die übrigen gehen ihr vor. */
   barred?: boolean
+  /** Als wievielte sie kam: Die eines Geräts gehen immer in dieser Reihenfolge ab. */
+  place: number
 }
 interface Queue {
   messages: Waiting[]
@@ -110,6 +112,9 @@ const failedTwice = (item: NativeItem): boolean => {
   const last = item.entry.conversation.history.slice(-2)
   return last.length === 2 && last.every(({ events }) => events.some(({ kind }) => kind === 'failed'))
 }
+/** Gesperrte hinter die übrigen, sonst wie sie kamen. */
+const inOrder = (one: Waiting, other: Waiting): number =>
+  Number(!!one.barred) - Number(!!other.barred) || one.place - other.place
 const missingIn = (outcome: WaitingOutcome): ReadonlySet<string> =>
   new Set(typeof outcome === 'object' ? outcome.missing.map(mentionKey) : [])
 const standOf = ({ snapshot }: NativeItem): string => `${snapshot.phase} ${snapshot.lastRun?.runId}`
@@ -129,6 +134,7 @@ export function waitingMessages(
   log: Pick<Logger, 'info'>
 ) {
   const queues = new Map<NativeItem, Queue>()
+  let places = 0
   /** Was schon in der Warteschlange stand: Noch einmal geschickt, geht es nicht doppelt ab. */
   const taken = new WeakMap<NativeItem, Set<string>>()
   const listeners = new Set<() => void>()
@@ -177,13 +183,13 @@ export function waitingMessages(
   }
   /** Dem Gerät der ersten fehlt das Recht: Die übrigen gehen vor. Fehlt es allen, warten sie, bis es wieder da ist. */
   function setAside(item: NativeItem, queue: Queue, first: Waiting): boolean {
-    first.barred = true
+    for (const message of queue.messages) if (message.device === first.device) message.barred = true
+    queue.messages.sort(inOrder)
     if (queue.messages.every(({ barred }) => barred)) {
       pause(queue, 'right')
       retryAfter(item, queue, AGAIN_MS)
       return false
     }
-    queue.messages.push(...queue.messages.splice(0, 1))
     return true
   }
   const retries = ({ paused, shut }: Queue): boolean => paused === 'blocked' || paused === 'right' || shut > 0
@@ -217,6 +223,7 @@ export function waitingMessages(
     queue.unclear = false
     queue.paused = undefined
     for (const message of queue.messages) message.barred = false
+    queue.messages.sort(inOrder)
     const state = item.snapshot
     queue.after = state.phase === 'active' ? state.runId : undefined
     if (state.phase !== 'active') void next(item, queue, alone)
@@ -332,7 +339,7 @@ export function waitingMessages(
       if (known.has(request)) return { value: true }
       if ((queues.get(item)?.messages.length ?? 0) >= MOST) return { reason: 'unsuited' }
       const queue = open(item)
-      const added = { ...message, request, id: request }
+      const added = { ...message, request, id: request, place: places++ }
       queue.messages.push(added)
       held.hold(item, heldOf(added, false))
       taken.set(item, known.add(request))

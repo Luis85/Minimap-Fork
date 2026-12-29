@@ -68,6 +68,8 @@ export function nativeAnswers({
   // Anfragen, die jemand mit „Für diese Session erlauben“ beantwortet hat, je mit seinem Gerät, und schon einmal selbst beantwortete.
   const forSession = new Map<string, string | undefined>()
   const followed = new Set<string>()
+  /** Wie oft „Wieder fragen“ alles zurücknahm: Was davor begann, legt danach keine Erlaubnis mehr an. */
+  let takenBack = 0
   const lastingGrants = (): readonly NativeGrant[] => (lasting.on() ? [givenBy({ kind: 'all' }, lasting.by())] : [])
   let grants = lastingGrants()
   /** Kann gerade niemand antworten? */
@@ -116,6 +118,7 @@ export function nativeAnswers({
   }
 
   async function send(input: NativeAnswer, pending: Pending, stillAllowed: () => boolean, by?: string): Reply {
+    const era = takenBack
     if (input.decision === 'approve' || input.decision === 'approve-session') {
       const approved = await approvable(input, pending)
       if ('reason' in approved) {
@@ -130,7 +133,7 @@ export function nativeAnswers({
       return { reason: 'permission-required' }
     }
     // Vor dem Versand vormerken: Das bestätigte Ende kann vor der Antwort des Aufrufs eintreffen.
-    if (input.decision === 'approve-session') forSession.set(input.requestId, by)
+    if (input.decision === 'approve-session' && era === takenBack) forSession.set(input.requestId, by)
     const result = await provider.answer(providerDecision(input))
     if ('reason' in result) forSession.delete(input.requestId)
     else answered(input.requestId)
@@ -262,6 +265,11 @@ export function nativeAnswers({
     grants = lastingGrants()
     // Auch, was Minimap schon einmal selbst geprüft und dem Nutzer überlassen hat; `answering` verhindert Doppeltes.
     if (on) followed.clear()
+    else {
+      // Ein Werkzeug, das noch läuft, endet erst jetzt; sein bestätigtes Ende brächte die Erlaubnis sonst zurück.
+      forSession.clear()
+      takenBack++
+    }
     const state = current()
     refresh(on && state.phase === 'active' ? { ...state, pending: state.pending.map(marked) } : state)
     if (!on) return saved

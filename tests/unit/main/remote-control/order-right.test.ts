@@ -97,6 +97,33 @@ describe('eine wartende Nachricht', () => {
     expect((await read()).waiting).toBeUndefined()
   })
 
+  it('behält unter mehreren desselben Geräts die Reihenfolge', async () => {
+    const { item, control, finish, send, read, prompts } = await chat()
+    item.allowAll(true)
+    await send('Eins')
+    await send('Zwei')
+    await control(false)
+    await finish()
+    expect(texts(await read())).toEqual(['Eins', 'Zwei'])
+    await vi.advanceTimersByTimeAsync(3 * again)
+    await control(true)
+    await vi.advanceTimersByTimeAsync(2 * again)
+    await finish()
+    expect(prompts().slice(1)).toEqual(['Eins', 'Zwei'])
+  })
+
+  it('entsteht nicht aus einem Auftrag, bei dem offen ist, ob er ankam', async () => {
+    const { item, provider, control, finish, send } = await chat()
+    await finish()
+    item.allowAll(true)
+    vi.spyOn(provider, 'start').mockImplementation(async () => {
+      await control(false)
+      return { reason: 'connection-lost' }
+    })
+    // Eingereiht hieße: angenommen.
+    expect(await send('Weiter')).toHaveProperty('reason')
+  })
+
   it('hält die eines anderen Geräts nicht auf', async () => {
     const { item, control, finish, send, read, prompts, another } = await chat()
     item.allowAll(true)
@@ -145,6 +172,17 @@ describe('eine Weckung', () => {
     expect(prompts()).toHaveLength(1)
     expect((await read()).wake).toMatchObject({ halted: 'right' })
     item.allowAll(false)
+    await vi.advanceTimersByTimeAsync(QUIET_MS + 1_000)
+    expect(prompts().slice(1)).toEqual(['Lies.'])
+  })
+
+  it('geht von selbst ab, sobald das Recht wieder da ist', async () => {
+    const { item, control, write, prompts } = await woken()
+    item.allowAll(true)
+    await control(false)
+    await write('zwei')
+    expect(prompts()).toHaveLength(1)
+    await control(true)
     await vi.advanceTimersByTimeAsync(QUIET_MS + 1_000)
     expect(prompts().slice(1)).toEqual(['Lies.'])
   })
