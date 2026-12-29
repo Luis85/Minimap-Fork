@@ -20,6 +20,12 @@ export function relaunchArgs(argv: readonly string[], safeMode: boolean): string
 // AppImage nicht erneut einhängen. Die Shell bekommt Pfad und Argumente einzeln.
 // Nach höchstens 300 Versuchen aufgeben, ohne ein zweites Profil zu öffnen.
 const afterExit = String.raw`
+  # Die geerbte Leitung der alten AppImage-Laufzeit hält sonst deren Mount offen.
+  for path in /proc/$$/fd/*; do
+    [[ $path =~ /([0-9]+)$ ]] || continue
+    fd=$((BASH_REMATCH[1]))
+    if (( fd > 2 )); then exec {fd}>&-; fi
+  done
   running() {
     [ -n "$1" ] && kill -0 "$1" 2>/dev/null || return 1
     ! /bin/grep -q '^State:[[:space:]]*Z' "/proc/$1/status" 2>/dev/null
@@ -88,8 +94,8 @@ function restartEnvironment() {
 export function scheduleAppImageRestart(image: string, args: string[]): void {
   app.once('quit', () => {
     const log = join(electronAppShell.info().logs, 'main.log')
-    const command = ['-c', afterExit, 'sh', String(process.pid), extractionParent(), log, '300', image, ...args]
-    const child = spawn('/bin/sh', command, {
+    const command = ['-c', afterExit, 'bash', String(process.pid), extractionParent(), log, '300', image, ...args]
+    const child = spawn('/bin/bash', command, {
       cwd: dirname(image),
       detached: true,
       stdio: 'ignore',

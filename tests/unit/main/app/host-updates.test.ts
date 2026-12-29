@@ -83,12 +83,12 @@ it('nimmt für Update-Rückkehr und Erweiterungsneustart dieselbe AppImage-Datei
       expect(event).toBe('quit')
       start()
     }
-    const prefix = ['-c', expect.any(String), 'sh', String(process.pid), '', join('/tmp', 'main.log'), '300', image]
+    const prefix = ['-c', expect.any(String), 'bash', String(process.pid), '', join('/tmp', 'main.log'), '300', image]
     const options = expect.objectContaining({ cwd: directory, detached: true, stdio: 'ignore' })
-    expect(spawn).toHaveBeenNthCalledWith(1, '/bin/sh', [...prefix, ...process.argv.slice(1)], options)
+    expect(spawn).toHaveBeenNthCalledWith(1, '/bin/bash', [...prefix, ...process.argv.slice(1)], options)
     expect(spawn).toHaveBeenNthCalledWith(
       2,
-      '/bin/sh',
+      '/bin/bash',
       [...prefix, ...process.argv.slice(1), SAFE_MODE_SWITCH],
       options
     )
