@@ -1,0 +1,108 @@
+---
+title: "Lokale Checks"
+description: "Eigene Prüfungen als kleine YAML-Dateien, die Minimap bei Pull Requests von selbst auf dem eigenen Rechner ausführt und deren Laufzeit es misst."
+epic: "pruefen-und-abnehmen"
+---
+
+# Lokale Checks
+
+Ein Projekt beschreibt seine Prüfungen in `.minimap/checks/`. Minimap führt sie bei Ereignissen eines Pull Requests auf dem Rechner des Nutzers aus, zeigt das Ergebnis bei den Checks und misst, wie lange jeder dauert. Ausgeführt wird mit der vorhandenen Workflow Runtime.
+
+**Stand am 29. Dezember 2026.** Wunsch und Entscheidungen vom Nutzer, die Vorschläge sind offen. Nichts gebaut.
+
+## Wunsch des Nutzers (2026-12-29)
+
+„Ich möchte bei den Checks eines PRs auch eine lokale pipeline anbieten. Der user soll in der lage sein eigene skripte als deterministische probe/verification auf seiner lokalen maschine laufen zu lassen. Dazu können in .minimap/checks scripts abgelegt werden die der check runner bei PR events triggern kann. Der User kann grundlegend für sein Projekt checks definieren und schreiben und als Check Definition zur lokalen Verifikation über node ausführen.“
+
+## Entscheidungen des Nutzers (2026-12-29)
+
+- **E1 Von selbst:** Checks laufen automatisch.
+- **E2 Definition:** Eine Checkdefinition ist eine einfache YAML-Datei. Sie zeigt auf ein Skript oder auf weitere Checks.
+- **E3 Gruppen:** Checks lassen sich verketten und gruppieren. Eine Gruppe ist selbst ein Check.
+- **E4 Workflow Runtime:** Ein Workflow führt die Checkdefinitionen aus. Checks führen keine Sonderlocken ein.
+- **E5 Metriken:** Checks sammeln Metriken. Die Laufzeit lässt sich zu jedem Check auswerten.
+
+## So sieht eine Definition aus
+
+Der Dateiname ist der Name des Checks. Ein einzelner Check, `.minimap/checks/lint.yaml`:
+
+```yaml
+title: Lint
+run: .minimap/checks/lint.mjs
+timeout: 5m
+```
+
+Eine Gruppe, `.minimap/checks/vor-dem-merge.yaml`:
+
+```yaml
+title: Vor dem Merge
+checks: [format, lint, tests]
+on: [opened, ready-for-review]
+required: true
+```
+
+| Feld       | Bedeutung                                                 | Ohne Angabe                               |
+| ---------- | --------------------------------------------------------- | ----------------------------------------- |
+| `title`    | Name in der Oberfläche                                    | Dateiname                                 |
+| `run`      | Skript (`.js`, `.cjs`, `.mjs`), Pfad ab dem Projektordner |                                           |
+| `checks`   | weitere Checks, der Reihe nach                            |                                           |
+| `on`       | Ereignisse des Pull Requests, die ihn starten             | startet nur von Hand oder in einer Gruppe |
+| `timeout`  | Zeitgrenze                                                | die des Skriptschritts, 60 Sekunden       |
+| `required` | Pflicht vor dem Merge in Minimap                          | nein                                      |
+
+Genau eines von `run` und `checks` steht in der Datei. Exit-Code 0 heißt bestanden, jeder andere durchgefallen.
+
+## Vorschläge (noch nicht entschieden)
+
+- **V1 Übersetzen statt neuer Runner:** Minimap übersetzt jede Definition in einen Workflow. Aus `run` wird ein Schritt `script`, aus `checks` werden Aufrufe von Workflows. Es gibt keine neue Schrittart und kein zweites Journal, und eigene Workflows können Checks aufrufen.
+- **V2 Durchgefallen ist ein Ergebnis:** Der Lauf eines durchgefallenen Checks endet normal und trägt „durchgefallen“ als Ausgabe. Heute hält ein Skript mit Exit-Code ungleich 0 den Lauf mit ungewissem Ausgang an.
+- **V3 Reihenfolge:** Eine Gruppe läuft der Reihe nach und endet beim ersten durchgefallenen Check. Die übrigen heißen „nicht gelaufen“. Parallel läuft zunächst nichts, das schont den Rechner.
+- **V4 Pflicht sperrt:** Ein Pflicht-Check sperrt den Merge in Minimap, bis er für den aktuellen Commit bestanden ist. Das gilt heute schon für kritische Prüfungen aus Tickets. Auf GitHub sperrt er nichts.
+- **V5 Freigabe je Inhalt:** Ein Check läuft von selbst, sobald der Nutzer ihn auf diesem Rechner freigegeben hat. Ändert sich die YAML-Datei oder ihr Skript, fragt Minimap erneut.
+- **V6 Node des Nutzers:** Checks nutzen `node` aus dem PATH, wie jeder Skriptschritt. Fehlt es, steht das als Grund da. Bringt Minimap später Node mit ([agentenrechte/10](../agentenrechte/issues/10-optionale-werkzeuge.md)), gilt es auch hier.
+- **V7 Ergebnis bleibt lokal:** Ein Status auf GitHub kommt frühestens danach. Er wäre für alle sichtbar, ließe sich aber nur auf einem Rechner nachvollziehen.
+
+## Was die Workflow Runtime schon kann
+
+- Skripte mit Zeitgrenze und Abbruch ausführen, Workflows aufrufen, Kreise im Lauf erkennen.
+- Bei `pull-requests.opened` und `ready-for-review` starten. Forks lösen nichts aus ([workflows/71](../workflows/issues/71-pull-request-ereignisse.md)).
+- Einen eigenen Worktree vom Stand des Pull Requests anlegen ([workflows/74](../workflows/issues/74-unbeaufsichtigter-agentenschritt.md)).
+- Je Lauf und Schritt Zeitpunkte ins Journal schreiben. Daraus folgt die Laufzeit.
+- Ergebnisse je Commit bei den Checks zeigen, bisher nur für Prüfungen aus Tickets ([native-pull-requests/11](../native-pull-requests/issues/11-checks.md)).
+
+## Was ihr fehlt
+
+Diese Lücken werden für alle Workflows geschlossen, nicht nur für Checks (E4).
+
+- **Exit-Code:** Ein Skript mit Exit-Code ungleich 0 oder mit mehr als 64 KB Ausgabe gilt als „ungewiss“ (`src/main/workflows/services/local.ts`). → [02](issues/02-exit-code-als-ergebnis.md)
+- **Neuer Commit:** Das Ereignis `pull-requests.commit-pushed` gibt es erst mit [PR #372](https://github.com/MichaelKayos/Minimap/pull/372). Bis dahin startet ein weiterer Commit nichts. → [05](issues/05-bei-pull-requests-starten.md)
+- **Wachsendes Journal:** Alle Läufe liegen in einem Speicher, den jeder Prüfpunkt neu liest und schreibt. Eine Obergrenze war im Code nicht zu finden. Häufige Checks lassen ihn schnell wachsen. → [07](issues/07-laufzeiten-aufbewahren.md)
+
+## Grenzen
+
+- **Die Freigabe deckt nicht alles ab.** Sie gilt für YAML-Datei und Skript. Was das Skript aufruft, etwa `npm test`, kommt aus dem Branch und läuft mit allen Rechten des Benutzerkontos. Darum startet bei Forks nichts von selbst. Eine Abschottung ist Sache von [agentenrechte](../agentenrechte/spec.md).
+- **Minimap muss laufen.** Ist die App zu, wartet der Check.
+- **Verzögerung:** Minimap liest GitHub in Abständen. Ein Check beginnt darum nicht sofort.
+- **Frischer Worktree:** Dort fehlen zunächst die Abhängigkeiten. Sie kommen über die vorhandene Vorbereitung (`.minimap/worktree.json` oder die Lockdatei).
+
+## Abgrenzung
+
+- [workflows](../workflows/spec.md): die Runtime. 02 schneidet den Exit-Code aus [workflows/45](../workflows/issues/45-befehle-als-vollwertige-schritte.md) heraus.
+- [entwicklungsmetriken](../entwicklungsmetriken/spec.md): Zahlen je Woche aus Git und GitHub. Hier geht es um die Laufzeit einzelner Checks auf diesem Rechner.
+- [verified-delivery](../verified-delivery/spec.md): Prüfungen, die an einem Abnahmekriterium hängen. Hier gelten sie für das ganze Projekt.
+
+## Reihenfolge
+
+| Ticket                                            | Inhalt                                              | Wartet auf |
+| ------------------------------------------------- | --------------------------------------------------- | ---------- |
+| [01](issues/01-checkdefinitionen-lesen.md)        | YAML lesen und prüfen                               |            |
+| [02](issues/02-exit-code-als-ergebnis.md)         | Exit-Code als Ergebnis eines Schritts               |            |
+| [03](issues/03-clickdummy.md)                     | Clickdummy                                          |            |
+| [04](issues/04-checks-als-workflow-ausfuehren.md) | Checks und Gruppen von Hand ausführen, mit Freigabe | 01, 02     |
+| [05](issues/05-bei-pull-requests-starten.md)      | Von selbst bei Pull Requests                        | 04         |
+| [06](issues/06-ergebnis-beim-pull-request.md)     | Ergebnis und Pflicht beim Pull Request              | 03, 04     |
+| [07](issues/07-laufzeiten-aufbewahren.md)         | Laufzeiten aufbewahren, Journal begrenzen           | 04         |
+| [08](issues/08-laufzeiten-auswerten.md)           | Laufzeiten auswerten                                | 03, 07     |
+| [09](issues/09-checks-ueber-die-agenten-api.md)   | Agenten starten Checks vor dem Push                 | 04         |
+
+Nach 04 ist der erste nutzbare Stand erreicht: Checks laufen auf Klick. Nach 05 und 06 ist E1 erfüllt, nach 08 E5.
