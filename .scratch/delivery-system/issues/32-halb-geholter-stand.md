@@ -30,3 +30,4 @@ Plan: [Delivery System](../spec.md)
 ## Comments
 
 - Der Fehler ist mit einem halben Abruf nachgestellt, nicht mit echter Gleichzeitigkeit: Ein Belastungslauf unter Linux (je 45 Sekunden, acht Befehle zugleich, rund 370 Läufe) zeigte ihn weder mit der alten noch mit der neuen Fassung. Dass er unter Windows genau so entstand, ist nach der Meldung sehr wahrscheinlich, aber nicht bewiesen.
+- 2026-12-29: Die volle CI von #372 blieb mit der Behebung unter Windows rot, gleiche Meldung. Es gibt also einen zweiten Auslöser, siehe Ticket 33. Der halbe Abruf hier ist trotzdem echt: Der Delivery Manager hat ihn mit gebremstem Auspacken nachgestellt.
