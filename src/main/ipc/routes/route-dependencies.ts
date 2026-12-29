@@ -111,10 +111,10 @@ export interface RouteDependencies
   ideaPublish?: import('../../ports/idea-publish').IdeaPublish | undefined
   workPublish?: import('../../ports/work-publish').WorkPublish | undefined
   handedPulls?: import('../../ports/handed-pulls').HandedPulls | undefined
-  /** Darf die Freigabe mit der App beginnen (`remoteControlAutoStart`)? Nicht mit `serve --remote` (remote-control/85). */
-  sharesAtStart: boolean
-  /** Bei `minimap serve --remote`: der eigene Server (`RemoteSources.serving`). */
-  serving?: import('../../device-sessions').RemoteSources['serving']
+  /** Öffnet ein Projekt für das Handy, am Server ohne Fenster (`RemoteSources.openProject`). */
+  openProject: import('../../device-sessions').RemoteSources['openProject']
+  /** Bei `minimap serve --remote`: nimmt entgegen, womit das Terminal die Freigabe bedient. */
+  serveShare?: import('../../device-sessions').RemoteSources['serveShare']
   /** Was Remote Control mit dem stillen Update abspricht (remote-control/121). */
   aroundUpdate?:
     | Pick<import('../../device-sessions').RemoteSources, 'shared' | 'projectsOpened' | 'updateNews'>
@@ -128,9 +128,9 @@ export interface RouteDependencies
   /** Ebenso den, auf dem er seinen Chat verknüpft (remote-control/238). */
   linkOwnChat?: import('../../device-sessions').RemoteSources['linkOwnChat']
   /** Die gekoppelten Geräte von Remote Control (agenten-zugriff/59); ohne sie lässt sich nichts freigeben. */
-  devices?: import('../../remote-control').RemoteDeviceStock | undefined
+  devices?: import('../../agent-api').Devices | undefined
   /** Das bekannte Zertifikat dazu (agenten-zugriff/63); ohne es lässt sich nichts freigeben. */
-  remoteCertificate?: import('../../remote-control').RemoteCertificateStock | undefined
+  remoteCertificate?: import('../../agent-api').RemoteCertificate | undefined
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined

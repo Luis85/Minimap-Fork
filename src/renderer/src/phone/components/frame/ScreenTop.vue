@@ -2,13 +2,15 @@
 /**
  * Die Titelleiste jeder Ansicht: links zurück, daneben der Name mit seinem Stand, rechts höchstens zwei Aktionen, mit
  * dem Weg zu einer Mindmap (274) oder dem Zuklappen einer Liste (317) drei.
- * Beim Öffnen geht der Fokus auf den Namen.
+ * Beim Öffnen geht der Fokus auf den Namen. Ein Hinweis zur ganzen Seite steht statt des Stands da (379).
  */
 import UButton from '@nuxt/ui/components/Button.vue'
 import { ArrowLeft } from '@lucide/vue'
-import { onMounted, useTemplateRef } from 'vue'
-import { offerWayBack } from '../../composables/use-way-back'
+import { computed, onMounted, useTemplateRef } from 'vue'
 import { useRemoteText } from '../../composables/use-remote-text'
+import { useTitleLine } from '../../composables/use-title-line'
+import { offerWayBack } from '../../composables/use-way-back'
+import TopLine from './TopLine.vue'
 
 const props = defineProps<{
   title: string
@@ -23,6 +25,8 @@ const emit = defineEmits<{ back: [] }>()
 const slots = defineSlots<{ default?(): unknown; end?(): unknown }>()
 const t = useRemoteText()
 const heading = useTemplateRef('heading')
+const top = useTitleLine()
+const line = computed(() => top?.lineOf(!!props.root))
 if (!props.root) offerWayBack(() => emit('back'))
 // Der Reiter selbst öffnet sich nicht: Beim Laden der Seite bleibt der Fokus, wo er ist.
 onMounted(() => props.root || heading.value?.focus())
@@ -49,8 +53,15 @@ onMounted(() => props.root || heading.value?.focus())
       >
         {{ title }}
       </h1>
-      <div v-if="slots.default" class="flex min-w-0 items-center gap-2.5 text-sm whitespace-nowrap text-muted">
-        <slot />
+      <div class="relative">
+        <div
+          v-if="slots.default"
+          class="flex min-w-0 items-center gap-2.5 text-sm whitespace-nowrap text-muted"
+          :class="{ 'opacity-0': line }"
+        >
+          <slot />
+        </div>
+        <TopLine v-if="line" :line="line" @open="top?.open(line)" />
       </div>
     </div>
     <div v-if="slots.end" class="flex flex-none">

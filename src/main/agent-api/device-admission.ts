@@ -80,13 +80,13 @@ function budget(limit: number) {
   }
 }
 
-/** Bei einer Ansicht bleiben die schon gezeigten Felder geschützt. Schreiben benötigt nur das jeweilige Recht. */
-function permissionFor(
-  right: Rule['right'],
-  sendsPrompt: boolean,
-  initial: PairedDevice
-): (current: PairedDevice) => boolean {
-  if (sendsPrompt) return () => true
+/**
+ * Bei einer Ansicht bleiben die schon gezeigten Felder geschützt. Schreiben benötigt nur das jeweilige Recht; ein Auftrag
+ * an einen Chat nur die Kopplung, was er dort auslösen darf, prüft der Chat selbst (remote-control/368). Im Terminal ist
+ * ein Auftrag Text mit Enter und kann eine Rückfrage beantworten: Er braucht das Recht wie jede andere Eingabe.
+ */
+function permissionFor({ right, prompt }: Rule, initial: PairedDevice): (current: PairedDevice) => boolean {
+  if (prompt) return () => true
   switch (right) {
     case 'either':
       return (current) => current.control || current.start
@@ -108,7 +108,7 @@ function accessFor(operation: string, input: unknown, device: PairedDevice) {
   const { right } = rule
   if (right === 'native' && field(input, 'kind') !== 'native') return
   const sendsPrompt = rule.prompt || (right === 'input' && field(input, 'kind') === 'prompt')
-  const permits = permissionFor(right, !!sendsPrompt, device)
+  const permits = permissionFor(rule, device)
   return permits(device) ? { rule, sendsPrompt, permits } : undefined
 }
 

@@ -30,7 +30,7 @@ export function deviceAccess(
     ...{ promptText: catalogueTexts('de'), files: {}, publisher: {}, links: {}, waiting, arrivals },
     ...{ readsImages: async () => undefined, wakes: { viewOf: () => ({}) } },
     mentions: { resolve: async () => ({ value: { items: [], named: [] } }) },
-    ...{ goesOn: () => false, held: async () => false, pathsAllowed: async () => true, served: false, isCredential }
+    ...{ goesOn: () => false, held: async () => false, pathsAllowed: async () => true, isCredential }
   }
   function open(current: () => boolean, order?: DeviceOrder) {
     const { send, ...access } = nativeAccess(registry, item, current, { ...parts, order } as never)
@@ -61,10 +61,10 @@ export async function chat({ isCredential = async (_path: string) => false, cont
     }
   })
   const { open, waiting } = deviceAccess(registry, item, isCredential)
-  const access = { open: true, connected: true, paired: true }
+  const access = { open: true, connected: true, paired: true, approves: true }
   const expired = vi.fn()
   function device(id: string) {
-    const order: DeviceOrder = { id, valid: () => access.paired, expired }
+    const order: DeviceOrder = { id, valid: () => access.paired, approves: () => access.approves, expired }
     return open(() => access.open && access.connected, order)
   }
   async function begin(profile: NativeProfile = 'read-only', by = 'interactive') {

@@ -10,9 +10,8 @@ import {
   type RemoteInboxList,
   type RemoteInboxOrder
 } from '../../../../shared/remote/inbox'
-import { settled } from './outcome'
+import { patient, settled } from './outcome'
 import { read, type Send, type Unread } from './sessions'
-import { patient } from './starts'
 
 export async function listInbox(send: Send): Promise<RemoteInboxList | Unread> {
   return read(remoteInboxList, await patient(() => send(remotePaths.inbox)))

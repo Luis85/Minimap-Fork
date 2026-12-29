@@ -27,3 +27,4 @@ Zugangsdaten am Handy anzeigen bleibt, wie der Nutzer es entschieden hat („So 
 ## Comments
 
 - 29.12.2026, Umsetzung: Auf Wunsch der Projektleitung angelegt, nach dem Merge von #372.
+- 29.12.2026, Projektleitung: Nach der Sicherheitsprüfung kein Hindernis für den Merge, aber vor 0.1.0. Schwerer als „Alles erlauben“ wiegt „Für diesen Chat“ (`native-grants.ts:31`): Ein Ja zu einer harmlosen Datei gilt danach auch für `.env`. Zugangsdaten fallen nie unter eine gemerkte Erlaubnis.

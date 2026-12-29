@@ -7,6 +7,7 @@ import type { WokenBy } from '../../shared/sessions/woken-by'
 import { startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { Mentioned, Mentions } from './mentions'
+import { mayOrder } from './order-right'
 import { optionsFor } from './run-options'
 import type { NativeItem } from './sources'
 import type { StartWaiting, WaitingOutcome } from './waiting-messages'
@@ -22,6 +23,8 @@ interface Order {
   authorized: () => boolean
   /** Ob das Gerät einen beendeten Chat fortsetzen darf. */
   mayStart: () => boolean
+  /** Ob jeder, der sie auslöste, jetzt das Recht für Freigaben hat (`order-right.ts`). */
+  approves: () => boolean
   gate: ContextGate | undefined
   promptText: PromptTextOf
   /** Warum Minimap den Chat weckt; fehlt bei der Nachricht eines Menschen. */
@@ -56,12 +59,13 @@ function unfitAlone(
 }
 
 export function startWaiting(item: NativeItem, order: Order): StartWaiting {
-  const { sessions, prompt, attached, current, held, authorized, mayStart, gate, promptText, woken } = order
+  const { sessions, prompt, attached, current, held, authorized, mayStart, approves, gate, promptText, woken } = order
   const { pathsAllowed = async () => true } = order
   const mentioned = async () =>
     (await order.mentions?.resolve(item.entry.environment, attached?.mentions)) ?? { value: { items: [] } }
   return async (commandId, after) => {
     if (!authorized()) return 'revoked'
+    if (!mayOrder(item, approves)) return 'forbidden'
     if (!current() || (await held()) || !(await pathsAllowed())) return 'refused'
     const options = await optionsFor(item, sessions)
     if (!options) return 'refused'
@@ -84,7 +88,7 @@ export function startWaiting(item: NativeItem, order: Order): StartWaiting {
   ): Promise<WaitingOutcome> {
     const { snapshot } = item
     const { sessionId, sequence } = snapshot
-    const goes = () => authorized() && current()
+    const goes = () => authorized() && current() && mayOrder(item, approves)
     const unfit = after === undefined ? undefined : unfitAlone(snapshot, after, options)
     if (unfit) return unfit
     const started = await startNative(
@@ -105,6 +109,8 @@ export function startWaiting(item: NativeItem, order: Order): StartWaiting {
         ...{ current: goes, permission: goes, checkReferences: pathsAllowed, profileSource: 'device' as const }
       }
     )
-    return 'reason' in started ? outcomeOf(started.reason) : 'sent'
+    if (!('reason' in started)) return 'sent'
+    const outcome = outcomeOf(started.reason)
+    return outcome !== 'unclear' && !mayOrder(item, approves) ? 'forbidden' : outcome
   }
 }

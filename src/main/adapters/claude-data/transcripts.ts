@@ -77,6 +77,18 @@ function rewritten(previous: WatchedStats, stats: WatchedStats): boolean {
   return previous.dev !== stats.dev || previous.ino !== stats.ino || stats.size < previous.size
 }
 
+/** Das Ergebnis zu `file`, gelesen nur, wenn `known` keines hat; ein Fehlschlag bleibt nicht. */
+function keptUntilChange<T>(known: Map<string, Promise<T>>, file: string, read: () => Promise<T>): Promise<T> {
+  const before = known.get(file)
+  if (before) return before
+  const reading = read()
+  known.set(file, reading)
+  reading.catch(() => {
+    if (known.get(file) === reading) known.delete(file)
+  })
+  return reading
+}
+
 /**
  * Wo solche Dateien liegen können: Tiefe 0 die Projekte, 1 die Transkripte und
  * die Ordner der Sessions, 2 darin, 3 in `subagents/`.
@@ -130,6 +142,12 @@ export async function watchTranscripts(
   const endingReaders = new Map<string, () => Promise<Endings>>()
   /** Liest die Starts mit `claude --bg` aus einem Transkript, nach dessen Pfad. */
   const startReaders = new Map<string, () => Promise<StartedSession[]>>()
+  /**
+   * Was beide zuletzt fanden, bis der Wächter eine Änderung meldet: Jede Liste fragt danach für alle Sessions, und schon das
+   * Nachsehen öffnet je Transkript die Datei (remote-control/313).
+   */
+  const endingsRead = new Map<string, Promise<Endings>>()
+  const startsRead = new Map<string, Promise<StartedSession[]>>()
   /** Woher ein Transkript kommt, nach dessen Pfad. Die erste Zeile ändert sich nicht. */
   const origins = new Map<string, DerivedFrom>()
 
@@ -158,6 +176,8 @@ export async function watchTranscripts(
   /** Was aus der Datei gelesen war, gilt nach einer Änderung nicht mehr. */
   function forgetRead(file: string): void {
     summaries.delete(file)
+    endingsRead.delete(file)
+    startsRead.delete(file)
   }
 
   /** Starts, Herkunft und Job neu lesen, wenn die Datei ersetzt, gekürzt oder entfernt wurde. */
@@ -219,7 +239,7 @@ export async function watchTranscripts(
     const read = transcriptFiles.map((file) => {
       const readEndings = endingReaders.get(file) ?? followEndings(file)
       endingReaders.set(file, readEndings)
-      return readEndings()
+      return keptUntilChange(endingsRead, file, readEndings)
     })
     for (const endings of await Promise.all(read)) {
       for (const [id, ending] of endings) addEnding(merged, id, ending)
@@ -280,7 +300,7 @@ export async function watchTranscripts(
         .map((file) => {
           const readStarts = startReaders.get(file) ?? followStarts(file)
           startReaders.set(file, readStarts)
-          return readStarts()
+          return keptUntilChange(startsRead, file, readStarts)
         })
       return (await Promise.all(read)).flat()
     },

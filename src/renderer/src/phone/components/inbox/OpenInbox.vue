@@ -16,6 +16,7 @@ import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import ConfirmDock from '../sessions/ConfirmDock.vue'
 import LoadingState from '../ui/LoadingState.vue'
+import StaleNotice from '../ui/StaleNotice.vue'
 import InboxDock from './InboxDock.vue'
 import InboxThread from './InboxThread.vue'
 
@@ -24,7 +25,7 @@ const { online, device } = useConnection()
 const { navigation, opened, inbox } = usePhone()
 const row = opened.inbox
 const id = row.value?.id ?? ''
-const { chat, failed, problem, acting, refresh, move } = useInboxChat(id, {
+const { chat, fresh, failed, problem, acting, refresh, move } = useInboxChat(id, {
   gone: () => navigation.lost({ tab: 'inbox' }, t.value.inbox.gone),
   changed: () => void inbox.refresh()
 })
@@ -34,7 +35,8 @@ const scrolled = useFollowEnd(
   useTemplateRef<{ $el: HTMLElement }>('content'),
   () => `${chat.value?.messages.at(-1)?.id} ${chat.value?.orders.length}`
 )
-const locked = computed(() => acting.value || !online.value)
+const stale = computed(() => failed.value && !fresh.value)
+const locked = computed(() => acting.value || !online.value || !fresh.value)
 /** Was dieses Gerät an der Unterhaltung ändern darf; im Archiv nichts. */
 const allowed = computed(() => device.value.start && !!chat.value && !chat.value.row.archived)
 /** Die gewählte Möglichkeit gilt nur für ihre Frage. */
@@ -90,6 +92,7 @@ async function archive(): Promise<void> {
     </ScreenContent>
     <template v-if="chat" #footer>
       <ScreenNotice alert :text="problem && t.inbox.problem[problem]" />
+      <StaleNotice :stale="stale" @retry="refresh" />
       <ConfirmDock
         v-if="asked"
         :question="t.inbox.confirm[asked.action](asked.order.agent)"
@@ -98,7 +101,7 @@ async function archive(): Promise<void> {
         @confirm="confirm"
         @cancel="asked = undefined"
       />
-      <InboxDock v-else :chat="chat" :locked="acting" :option="option" :move="move" />
+      <InboxDock v-else :chat="chat" :locked="acting || !fresh" :option="option" :move="move" />
     </template>
   </ScreenView>
 </template>

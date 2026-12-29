@@ -18,6 +18,7 @@ import { treePage } from './branches'
 import type { ChatLinks } from './chat-links'
 import { ideaDraft } from './idea-draft'
 import type { MessageQueue } from './message-queue'
+import { actsUnasked, mayOrder } from './order-right'
 import type { GoesOn } from './resting'
 import { optionsFor } from './run-options'
 import { requestFiles } from './request-files'
@@ -85,7 +86,6 @@ export function nativeAccess(
     goesOn,
     held,
     order,
-    served,
     pathsAllowed,
     isCredential
   }: Pick<RemoteSources, 'promptText' | 'files'> & {
@@ -101,8 +101,6 @@ export function nativeAccess(
     held: () => Promise<boolean>
     /** Das Gerät, das ihn benutzt, und ob seine Kopplung noch gilt; ohne liest nur der Rechner selbst. */
     order: DeviceOrder | undefined
-    /** Am Server gehört eine wartende Nachricht nur ihrem Gerät. */
-    served: boolean
     /** Ob Umgebung und Ordner für Geräte noch offen sind (E267, E278). */
     pathsAllowed: () => Promise<boolean>
     /** Enthält die Datei einer Anfrage Zugangsdaten (agenten-zugriff/73)? Ihre Änderung nennte dem Gerät den Inhalt. */
@@ -137,7 +135,7 @@ export function nativeAccess(
     return receipt(sessions.overview.rename(item.entry.environment, item.snapshot.sessionId, name))
   }
   const authorized = () => !order || order.valid()
-  const sender = served ? order?.id : undefined
+  const approves = () => !order || order.approves()
   /** Noch einmal geschickt, etwa nach einem Neustart: Er ist schon da. */
   const already = (request: string) => arrivals.has(item, request) || waiting.took(item, request)
   async function hand(
@@ -153,6 +151,7 @@ export function nativeAccess(
     if (!(await pathsAllowed()) || !current()) return { reason: 'gone' }
     // Inzwischen noch einmal geschickt.
     if (already(request)) return { value: true }
+    if (!mayOrder(item, approves)) return { reason: 'forbidden' }
     return deliver({ ...message, ...mentioned.value, prompt, sequence })
   }
   /**
@@ -172,12 +171,13 @@ export function nativeAccess(
       held,
       authorized,
       mayStart,
+      approves,
       gate,
       promptText,
       pathsAllowed
     })
     const expired = order && (() => order.expired())
-    return waiting.add(item, { request, text: prompt, attached, named, start, device: order?.id, sender, expired })
+    return waiting.add(item, { request, text: prompt, attached, named, start, device: order?.id, expired })
   }
   /** Wartet schon etwas, kommt sie dahinter (remote-control/244), auch wenn der Chat gerade fertig wird oder frei ist. */
   function mustWait(sequence: number): boolean {
@@ -200,7 +200,9 @@ export function nativeAccess(
   async function steer(message: Handed, { sessionId, runId }: ActiveState): Promise<RemoteReceipt> {
     // Bis sie an der Reihe ist, kann der Zugang weg oder der Lauf vorbei sein.
     const steered = await arrivals.steer(item, message.request, async () =>
-      current() ? item.steer({ sessionId, runId, text: message.prompt }) : { reason: 'wrong-run' as const }
+      current() && mayOrder(item, approves)
+        ? item.steer({ sessionId, runId, text: message.prompt })
+        : { reason: 'wrong-run' as const }
     )
     // Ein Adapter kann Nachreichen anbieten, obwohl die laufende Version es nicht unterstützt.
     const unknown = 'reason' in steered && steered.reason === 'unsupported'
@@ -208,13 +210,14 @@ export function nativeAccess(
   }
   async function begin(message: Handed, options: Options): Promise<RemoteReceipt> {
     const { sequence, mayStart } = message
-    const valid = () => current() && messageVersion(item) === sequence && writable()
+    const valid = () => current() && mayOrder(item, approves) && messageVersion(item) === sequence && writable()
     if (!valid()) return enqueue(message)
     if (!resting()) return startWith(message, options, sequence, valid)
     const resumed = await item.resume()
     if ('reason' in resumed) return receipt(resumed)
     const version = messageVersion(item)
-    const still = () => current() && mayStart() && messageVersion(item) === version && writable()
+    const still = () =>
+      current() && mayStart() && mayOrder(item, approves) && messageVersion(item) === version && writable()
     return startWith(message, options, version, still)
   }
   async function startWith(
@@ -234,7 +237,9 @@ export function nativeAccess(
       }
     )
     // Vor der Übergabe abgelehnt: ein Anhang, das der Anbieter oder das Modell nicht nimmt.
-    if (missed(started)) return enqueue(message)
+    // Ist offen, ob er ankam, reiht ihn auch ein fehlendes Recht nicht noch einmal ein.
+    const kept = 'reason' in started && started.reason !== 'unclear' && !mayOrder(item, approves)
+    if (missed(started) || kept) return enqueue(message)
     const refused = 'reason' in started && (started.reason === 'unsupported' || started.reason === 'invalid')
     return attached && refused ? { reason: 'unsuited' } : receipt(started)
   }
@@ -268,24 +273,25 @@ export function nativeAccess(
       case 'rename':
         return rename(input.name)
       case 'withdraw':
-        return waiting.withdraw(item, input.message, sender)
+        return waiting.withdraw(item, input.message)
       case 'go-on':
-        return waiting.goOn(item, sender)
+        return mayOrder(item, approves) ? waiting.goOn(item) : { reason: 'forbidden' }
       case 'wake':
-        return wakes.set(item, input)
+        return wakes.set(item, input, order?.id)
       case 'daily':
-        return wakes.setDaily(item, input)
+        return wakes.setDaily(item, input, order?.id)
       case 'events':
-        return wakes.manage(item, input)
+        return wakes.manage(item, input, order?.id)
       case 'unlink':
         return links.disconnect(item, input.link).then((done) => (done ? { value: true } : { reason: 'failed' }))
       case 'allow-all':
-        return receipt(item.allowAll(input.on))
+        return receipt(item.allowAll(input.on, order?.id))
     }
   }
   async function answer(input: Exclude<Answer, { decision: 'interrupt' }>, state: ActiveState): Promise<RemoteReceipt> {
     // Sie gilt der Anfrage, die beim Tippen zu sehen war; was daneben dazukam oder endete, hindert sie nicht (367).
-    const seen = () => (askedAt(item, input.requestId) ?? Infinity) <= input.sequence
+    // Minimaps eigene Fragen stehen nicht im Verlauf: Ihre zufällige Kennung kennt nur, wer sie sah.
+    const seen = () => (askedAt(item, input.requestId) ?? 0) <= input.sequence
     if (!seen()) return { reason: 'changed' }
     const request = state.pending.find(
       (value) => value.requestId === input.requestId && value.actionId === input.actionId
@@ -301,9 +307,21 @@ export function nativeAccess(
       input.decision === 'reply'
         ? { ...target, decision: input.decision, text: input.text }
         : { ...target, decision: input.decision },
-      current
+      current,
+      order?.id
     )
     return receipt(answered)
+  }
+  /** Was der Chat mit seinen Einstellungen anbietet; ohne sie nichts davon. */
+  async function offered(options: Awaited<ReturnType<typeof optionsFor>>) {
+    if (!options) return {}
+    const provider = sessions.providerFor(item.snapshot.providerId)
+    const images = await readsImages(provider, options.model, item.snapshot.sessionId)
+    return {
+      ...(options.profile === 'approval' && options.shell && { allowsAll: allowsAll(item.grants()) }),
+      ...(images !== undefined && { images }),
+      ...(queues() && { queues: true as const })
+    }
   }
   return {
     /** Ob die nächste Nachricht in den laufenden Auftrag geht. */
@@ -313,8 +331,7 @@ export function nativeAccess(
       const draft = idea && (await ideaDraft(files, cwd, idea))
       const before = messageVersion(item)
       const options = await optionsFor(item, sessions)
-      const provider = sessions.providerFor(item.snapshot.providerId)
-      const images = options && (await readsImages(provider, options.model, item.snapshot.sessionId))
+      const offers = await offered(options)
       const running = runningState(item.snapshot)
       const requests = running.requests && (await requestsSeen(openRequests(item.snapshot), running.requests))
       if (!current()) return
@@ -331,10 +348,9 @@ export function nativeAccess(
         ...(unanswered(item) && { unanswered: true as const }),
         ...(runMs !== undefined && { runMs }),
         ...contextOf(item.snapshot),
-        ...(options?.profile === 'approval' && options.shell && { allowsAll: allowsAll(item.grants()) }),
-        ...(images !== undefined && { images }),
+        ...offers,
+        ...(actsUnasked(item) && { unasked: true as const }),
         ...(resting() && { restarts: true as const }),
-        ...(options && queues() && { queues: true as const }),
         ...waiting.viewOf(item),
         ...wakes.viewOf(item),
         writable: !!options && writable() && item.permits(options) && before === messageVersion(item)
@@ -357,7 +373,7 @@ export function nativeAccess(
       sequence: number,
       { request = crypto.randomUUID(), attached, mayStart }: DeviceMessage
     ): Promise<RemoteReceipt> =>
-      waiting.resend(item, { request, attached, sender }, (id, all) =>
+      waiting.resend(item, { request, attached }, (id, all) =>
         hand(prompt, sequence, { request: id, attached: all, mayStart })
       )
   }

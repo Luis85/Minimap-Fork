@@ -23,6 +23,7 @@ import type { createAssignments } from './assignment'
 import { linkedOnly } from './linked-only'
 import { readBoard } from './worktree-board'
 import { createWorktreeCopies } from './worktree-copies'
+import { createOneAtATime } from '../../shared/util/one-at-a-time'
 import { createSerially, type Serially } from '../../shared/util/serially'
 
 /**
@@ -124,6 +125,8 @@ interface BoardParts {
   worktreesKnown?: BoardState['worktreesKnown']
   followWorktrees?: BoardState['followWorktrees']
   worktreesLooked?: BoardState['worktreesLooked']
+  /** Lässt das Lesen eines Ordners unter seinem Namen in der Rangliste des Hauptprozesses zählen (remote-control/363). */
+  during?: <T>(name: string, run: () => T) => T
 }
 
 export function createBoard({
@@ -138,29 +141,45 @@ export function createBoard({
   worktreesOf,
   worktreesKnown,
   followWorktrees,
-  worktreesLooked
+  worktreesLooked,
+  during = (_name, run) => run()
 }: BoardParts) {
+  const readFolder = createWorkflowReader()
   const active = (environmentPath: string) => boardWorktrees(worktreesOf?.(environmentPath) ?? [])
   const state: BoardState = {
     reviewHistory: reviewProfile?.history,
     assignments,
-    readWorkflow: createWorkflowReader(),
+    readWorkflow: (files, path, root, options) =>
+      during(options?.worktree ? 'board.worktree' : 'board.folder', () => readFolder(files, path, root, options)),
     serially: createSerially(),
     linked: linkedOnly(),
     sessions,
     worktreesOf: active,
     ...{ worktreesKnown, followWorktrees, worktreesLooked }
   }
-  const inFiles = (
+  /**
+   * Je Blick auf die Dateien: Wer dasselbe Board liest, während es schon jemand tut, teilt sich danach eine Lesung mit
+   * allen, die inzwischen fragten (remote-control/373). Vier zugleich hielten einander und die App auf.
+   */
+  const shared = new WeakMap<EnvironmentFiles, ReturnType<typeof createOneAtATime<WorkflowSnapshot>>>()
+  const inFiles = async (
     environmentPath: AbsolutePath,
     root: string,
     seen: EnvironmentFiles = files,
     { follows = false }: { follows?: boolean } = {}
   ): Promise<WorkflowSnapshot> => {
-    const worktrees = active(environmentPath)
-    const paths = worktrees.map(({ path }) => path)
-    const copy = follows ? copies.pass(seen, environmentPath, root, paths) : undefined
-    return readBoard(state.readWorkflow, seen, environmentPath, root, worktrees, log, copy)
+    // Wer nur einen Teil der Dateien lesen darf, prüft jede einzeln: Das erste Lesen von 44 Worktrees dauerte so 74 statt
+    // 11 Sekunden. Liest Minimap zuerst selbst, kommt der Text aus dem gemeinsamen Gedächtnis, aber nur für Dateien, denen
+    // auch die geprüfte Auflistung einen Stempel gibt (siehe `read`).
+    if (seen !== files) await inFiles(environmentPath, root, files, { follows: true }).catch(() => undefined)
+    const one = shared.get(seen) ?? createOneAtATime<WorkflowSnapshot>()
+    shared.set(seen, one)
+    return one(JSON.stringify([environmentPath, root, follows]), '', () => {
+      const worktrees = active(environmentPath)
+      const paths = worktrees.map(({ path }) => path)
+      const copy = follows ? copies.pass(seen, environmentPath, root, paths) : undefined
+      return readBoard(state.readWorkflow, seen, environmentPath, root, worktrees, log, copy)
+    })
   }
   const watch = createBoardWatch({
     ...{ files, watcher, log, localTemplates, worktreesOf: active },

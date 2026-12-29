@@ -111,6 +111,12 @@ it('öffnet einen Pull Request aus Git, auch wenn GitHub nie antwortet, und beh�
   expect(
     await view()!.read({ root, id: 'pr-csv', local: true, signal: new AbortController().signal })
   ).not.toHaveProperty('value.view.problem')
+  // Ein sehr großer Vergleich hält Beschreibung und Tickets nicht auf.
+  local.mockImplementationOnce(() => new Promise(() => {}))
+  const early = await view()!.read({ root, id: 'pr-csv', local: true, signal: new AbortController().signal })
+  expect(early).toMatchObject({ value: { view: { description: fromGit.description, tickets: fromGit.tickets } } })
+  expect(early).not.toHaveProperty('value.view.problem')
+  expect(early).not.toHaveProperty('value.view.files')
   remote.inspect.mockResolvedValue({ reason: 'signed-out' })
   expect(await view()!.read({ root, id: 'pr-csv', signal: new AbortController().signal })).toMatchObject({
     value: { view: { ...fromGit, problem: 'signed-out' } }

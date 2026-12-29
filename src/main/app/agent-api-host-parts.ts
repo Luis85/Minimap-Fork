@@ -61,7 +61,6 @@ export function agentApiHostParts(
   | 'deviceFile'
   | 'deviceJournal'
   | 'certificateFile'
-  | 'servedPairing'
   | 'agentDoorHost'
   | 'runningCore'
   | 'windowCapture'
@@ -82,15 +81,6 @@ export function agentApiHostParts(
         join(homedir(), '.minimap-remote', `${sha256OfText(remoteProfileId(appFiles.file('remote-control')))}.json`)
       ),
     certificateFile: (appFiles: AppFiles) => nodeCertificateFile(appFiles.file('agent-api', 'remote-certificate.json')),
-    // Neben Zertifikat und Schlüssel des Servers (`servedRemote`); bis zum Umzug lag sein Bestand dort wie der der App.
-    servedPairing: (appFiles: AppFiles) => ({
-      devices: nodeDeviceFile(
-        appFiles.file('remote-server', 'devices.json'),
-        appFiles.file('remote-server', `${sha256OfText(remoteProfileId(appFiles.file('remote-control')))}.json`)
-      ),
-      journal: fileGrantJournal(appFiles.file('remote-server', 'grants')),
-      certificate: nodeCertificateFile(appFiles.file('remote-server', 'certificate.json'))
-    }),
     agentDoorHost: (appFiles, id, windowless = false) =>
       agentDoorHost({ ...agentDoorOptions(appFiles.file(...AGENT_DOOR_FILE), id), windowless }),
     ...(system === 'linux' && {

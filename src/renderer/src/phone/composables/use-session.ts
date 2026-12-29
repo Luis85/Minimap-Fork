@@ -7,6 +7,7 @@ import {
   nothingAttached,
   readSession,
   sendAction,
+  sendAnswer,
   sendPrompt,
   type Attached,
   type Delivery,
@@ -173,7 +174,7 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     busy.value = true
     refused.value = undefined
     answers.underway.value = given
-    const result = await sendAction(send, action)
+    const result = await sendAnswer(send, action)
     let done: boolean
     if (result === 'done') {
       answers.accept(given)

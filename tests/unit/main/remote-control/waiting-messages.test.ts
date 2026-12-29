@@ -1,6 +1,5 @@
 /** Nachrichten, die auf das Ende des Laufs warten (remote-control/64): genau einmal und der Reihe nach. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { root } from './computer'
 import { running, texts } from './waiting-chat'
 
 beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }))
@@ -273,37 +272,4 @@ describe('Status mit wartender Nachricht (remote-control/245)', () => {
     expect(await row()).toMatchObject({ status: 'free' })
     watching.dispose()
   })
-})
-
-it('gehört am Server dem Gerät, das sie schickte: Ein anderes nimmt sie nicht zurück und setzt sie nicht fort', async () => {
-  const {
-    send,
-    read,
-    fail,
-    act,
-    prompts,
-    settle,
-    chat: mine,
-    another
-  } = await running({ served: () => [{ path: root, name: 'root' }] })
-  const theirs = await another()
-  const request = crypto.randomUUID()
-  await send('Vorab', undefined, undefined, mine)
-  expect(await send('Eins', undefined, request, mine)).toEqual({ value: true })
-  // Dieselbe Kennung noch einmal macht das andere Gerät nicht zum Besitzer.
-  expect(await send('Eins', undefined, request, theirs)).toEqual({ value: true })
-  const { id: message } = (await read()).waiting!.messages[1]!
-  expect(await act('withdraw', message, theirs)).toEqual({ reason: 'changed' })
-  // Zwei gescheiterte Läufe halten sie an; „Vorab“ ging dazwischen hinaus.
-  fail()
-  await settle()
-  fail()
-  await settle()
-  expect((await read()).waiting).toMatchObject({ paused: true, why: 'failed' })
-  expect(await act('go-on', '', theirs)).toEqual({ reason: 'changed' })
-  expect(texts(await read())).toEqual(['Eins'])
-  expect(prompts()).toHaveLength(2)
-  expect(await act('go-on', '', mine)).toEqual({ value: true })
-  await settle()
-  expect(prompts().slice(2)).toEqual(['Eins'])
 })

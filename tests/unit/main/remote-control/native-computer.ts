@@ -46,13 +46,7 @@ import type { FolderFactsReader } from '@src/main/ports/native-folder-facts'
 import type { NativeIndex } from '@src/main/ports/native-index'
 import type { InventoryReader } from '@src/main/ports/native-inventory'
 import type { DeviceAdmin } from '@src/main/remote-control'
-import {
-  createChatReads,
-  createWakers,
-  eitherStock,
-  type RemoteSources,
-  type ServedPairing
-} from '@src/main/device-sessions'
+import { createChatReads, type RemoteSources } from '@src/main/device-sessions'
 import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import { absolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
@@ -84,8 +78,6 @@ export interface NativeComputer {
   folderFacts?: FolderFactsReader | undefined
   /** Die gekoppelten Geräte, sonst im Speicher. */
   stock?: ReturnType<typeof deviceStock>
-  /** Dazu die von `minimap serve --remote`. */
-  served?: ServedPairing
 }
 
 /** `/root` ist in den Fenstern `a` und `b` offen, `/other` in `other`. */
@@ -97,7 +89,6 @@ export function nativeComputer({
   files,
   provider = fakeNativeProvider(mode),
   stock = deviceStock(),
-  served,
   ...reads
 }: NativeComputer = {}) {
   const [a, b, other] = [page(1), page(2), page(3)] as const
@@ -162,7 +153,7 @@ export function nativeComputer({
   )
   const gate = createAgentApiGate({
     deviceJournal: reads.deviceJournal,
-    devices: eitherStock(stock.devices, served?.devices)!,
+    devices: stock.devices,
     operations,
     contributed: {
       extensionOf: () => 'pull-requests',
@@ -200,7 +191,6 @@ export function nativeComputer({
     clock,
     phoneKey: { read: () => 'schluessel' },
     wakes: jsonChatWakes(memoryAppData().appData),
-    wakers: createWakers(),
     watcher: fakeFileWatcher(),
     favorites: {
       has: (session) => favorites.has(session),
@@ -214,6 +204,7 @@ export function nativeComputer({
     profile: 'test',
     pathPlatform: 'posix',
     ownerOf: (root) => windows.find((page) => registry.environmentOf(page)?.path === root),
+    openEnvironments: () => [],
     recentEnvironments: () => [],
     openProject: async () => {},
     registry: { environmentPages: () => windows.map((page) => ({ page, environment: registry.environmentOf(page)! })) },

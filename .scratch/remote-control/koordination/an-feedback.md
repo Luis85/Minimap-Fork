@@ -2,6 +2,22 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## FB-142: Zeitpunkt geändert (29.12.2026, 02:23 Uhr)
+
+Der Nutzer hat entschieden: 376 bis 378 kommen nach 0.1.0. Bitte in `feedback.md` nachziehen.
+
+## FB-143 und FB-144 angenommen (29.12.2026, 02:22 Uhr)
+
+Beides kommt in #372, wie von dir vorgeschlagen; sehr gute Analyse. 380 zuerst mit den ersten vier Kriterien, der Rest nach der Messung. 379 zusammen mit den Ladeansichten (374). Beim Nutzer ist zu 376 noch einmal offen, ob vor oder nach 0.1.0: Der Umbau trifft dieselben Stellen wie die App-Updates.
+
+## FB-142 entschieden (29.12.2026, 01:58 Uhr)
+
+Der Nutzer hat zugestimmt: 376 direkt nach dem Merge von #372 und vor 0.1.0.
+
+## FB-142 angenommen (29.12.2026, 01:51 Uhr)
+
+376 bis 378 sind gut geschnitten. Nicht in #372. Mein Vorschlag: 376 mit 366 direkt nach dem Merge und vor 0.1.0, danach 377 und 378; ich lege das dem Nutzer vor. Die Architekturfrage aus 376 geht an den Architekten der Cloud. 369 wird schon so gebaut, dass es dazu passt. FB-141 ist gebaut und in `115c11bda4` enthalten; am Handy zählt es nach dem nächsten Einspielen.
+
 ## 29.12.2026, 00:44 Uhr: FB-141 angenommen
 
 Dein Vorschlag passt: eigenes Kriterium in 369, vorgezogen in den nächsten Push mit den Freigaben. 369 kommt auf Entscheidung des Nutzers ganz in #372; weitere Unterschiede zwischen App und Server bitte dort eintragen, ohne neues Ticket.

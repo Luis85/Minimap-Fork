@@ -1,44 +1,24 @@
 /**
- * Wecken am Server (remote-control/365): derselbe Weg wie in der App, derselbe Bestand. Laufen beide Freigaben in einem
- * Kern, weckt und antwortet nur eine.
+ * Wecken, wenn die Freigabe vom Terminal kommt (remote-control/365, 369): derselbe Weg wie in der App, derselbe Bestand,
+ * auch über einen Wechsel hinweg.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { RemoteControl } from '@src/main/ports/remote-control'
-import { remoteShares } from '@src/main/remote-control'
-import { shareSources } from '@src/main/device-sessions'
-import { servedSources } from '@src/main/device-sessions/served'
-import { fakeRemoteShare } from '@tests/fakes/remote-share'
-import { deviceToken } from '../adapters/remote-control/paired-device'
-import { root } from './computer'
 import { checks, plan, pull, wokenChat } from './woken-chat'
 
 const MINUTE = 60_000
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
-/** Ein Chat, den die App freigibt, und daneben die Freigabe eines Servers im selben Kern. */
+/** Ein Chat, den die App freigibt; das Terminal schaltet dieselbe Freigabe ein. */
 async function beside() {
   const parts = await wokenChat()
-  const { sessions, sources, stock, shares } = parts
-  const { devices, certificate, admin } = stock
-  const host = vi.fn<RemoteControl>(async () => fakeRemoteShare())
-  const server = remoteShares(
-    shareSources(
-      sessions,
-      servedSources(sources, { host, devices, certificate }, () => [root])
-    )
-  )
-  const token = await deviceToken(stock)
+  const { shares, chat, id } = parts
   return {
     ...parts,
     app: (enabled: boolean) => shares.change({ enabled }),
-    server: (enabled: boolean) => server.change({ enabled }, admin),
-    /** Was das Handy am Server von diesem Chat sieht. */
-    async atServer() {
-      const chat = host.mock.lastCall![0].withToken(token)
-      const [row] = await chat.list()
-      return (await chat.read(row!.id))!
-    }
+    server: async (on: boolean) => (on ? shares.join('terminal') : shares.leave('terminal')),
+    /** Was das Handy von diesem Chat sieht. */
+    atServer: async () => (await chat().read(id))!
   }
 }
 
@@ -96,8 +76,8 @@ it('Abo und Wiedervorlage überstehen Neustart und Wechsel, und jedes weckt gena
   expect(prompts()).toHaveLength(3)
 })
 
-it('laufen App und Server zugleich, weckt nur eine; endet sie, übernimmt die andere', async () => {
-  const { app, server, agent, mine, subscribed, publish, finish, pass, prompts } = await beside()
+it('gelten beide Gründe, weckt Minimap einmal; fällt einer weg, geht es weiter', async () => {
+  const { server, agent, mine, subscribed, publish, finish, pass, prompts } = await beside()
   await server(true)
   await subscribed({ event: checks })
   await finish()
@@ -106,9 +86,37 @@ it('laufen App und Server zugleich, weckt nur eine; endet sie, übernimmt die an
   expect(prompts()).toHaveLength(1)
   await finish()
 
-  await app(false)
+  await server(false)
   expect(agent.list(mine)).toMatchObject({ value: { subscriptions: [{ event: checks }] } })
   publish(checks, { ...pull, commit: 'b'.repeat(40), outcome: 'failed' })
   await pass(3 * MINUTE)
   expect(prompts()).toHaveLength(2)
+})
+
+it('das Handy beendet einzelne Abos und das Wecken, auch wenn nur das Terminal freigibt', async () => {
+  const { app, server, agent, mine, id, subscribed, chat, atServer } = await beside()
+  await subscribed({ event: checks }, { file: plan })
+  await app(false)
+  await server(true)
+  const order = (part: object) => chat().act({ id, sequence: 0, decision: 'events', ...part } as never, () => true)
+  const [first] = (await atServer()).events!.items
+  expect(await order({ change: 'end', subscription: first!.id })).toEqual({ value: true })
+  expect((await atServer()).events).toMatchObject({ allowed: true, items: [expect.anything()] })
+  expect(await order({ change: 'forbid' })).toEqual({ value: true })
+  expect((await atServer()).events).toMatchObject({ allowed: false, items: [] })
+  expect(agent.list(mine)).toMatchObject({ value: { allowed: false, subscriptions: [] } })
+})
+
+it('ein Ja zu Ereignissen gilt als gemerkte Erlaubnis: Fehlt das Recht, nennt der Rechner den Chat und nimmt es zurück', async () => {
+  const { shares, stock, id, item, subscribed, chat, wakes } = await beside()
+  await subscribed({ event: checks })
+  const change = (settings: object) => shares.change({ enabled: true, inspect: true, ...settings })
+  expect((await change({})).left).toBeUndefined()
+  await chat().act({ id, sequence: 0, decision: 'events', change: 'allow' }, () => true)
+  const device = stock.devices.list().at(-1)!.id
+  await stock.devices.setRights(device, { control: false, start: true })
+  const { sessionId } = item().snapshot
+  expect((await change({})).left).toMatchObject([{ session: sessionId, project: 'root' }])
+  expect((await change({ inspect: false, takeBack: sessionId })).left).toBeUndefined()
+  expect(wakes.of(sessionId)?.events).toMatchObject({ allowed: false, items: [], news: [] })
 })

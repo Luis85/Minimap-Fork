@@ -206,8 +206,6 @@ export interface AppParts {
   deviceFile(appFiles: AppFiles): DeviceFile
   /** Der Fingerabdruck des Zertifikats, mit dem Remote Control zuletzt lief (agenten-zugriff/63). */
   certificateFile(appFiles: AppFiles): CertificateFile
-  /** Die eigenen Dateien der Kopplung zu `minimap serve --remote`, im Ordner seines Servers (remote-control/147). */
-  servedPairing?(appFiles: AppFiles): import('../device-sessions').ServedPairingFiles
   /** Das Geheimnis dieses Rechners für die Namen der Journale der Minimap-Agenten (agents-actors-and-personas/71). */
   agentJournalKey(appFiles: AppFiles): McpTokenFile
   /** Die lokale Tür der Agenten-API für die CLI (agenten-zugriff/16): Pipe oder Socket, Adresse unter den Nutzerdaten. */
@@ -229,8 +227,6 @@ export interface AppParts {
   agentApiServer?(appFiles: AppFiles): SessionServerCommand
   native: {
     remote?: import('../ports/remote-control').RemoteControl
-    /** Der Server zu `minimap serve --remote`, mit eigenem Port; `folder`: sein Zertifikat und seine Geräte (remote-control/147). */
-    servedRemote?(folder: string): import('../ports/remote-control').RemoteControl
     /** Der Draft-PR einer Idee vom Handy (remote-control/22). */
     ideaPublish?: import('../ports/idea-publish').IdeaPublish | undefined
     workPublish?: import('../ports/work-publish').WorkPublish | undefined
@@ -320,7 +316,7 @@ export interface AppParts {
   env?: EnvReading
   /** Das Update, das der Dienst beim Entwickeln vormerkt (remote-control/121); ohne ihn fehlt es. */
   updateRequest?: import('../ports/app-update').UpdateRequest | undefined
-  /** Die Freigabe zu `minimap serve --remote`, nur in Tests; sonst entsteht sie mit den Routen. */
+  /** Die Bedienung der Freigabe am Terminal (`minimap serve --remote`), nur in Tests; sonst entsteht sie mit den Routen. */
   serveShare?: import('../ports/served-share').ServeShare | undefined
   /** `MINIMAP_LANGUAGE`, bei jeder Frage gelesen: Die E2E-Suite ändert sie im laufenden Prozess (`shared/env-catalog.ts`). */
   fixedLanguage?: () => EnvValues['MINIMAP_LANGUAGE']

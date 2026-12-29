@@ -275,7 +275,7 @@ describe('minimap serve', () => {
       stdout:
         'Aufruf: minimap serve [--folder <path>]… [--remote [--pair]]\n\nMinimap ohne Fenster starten, Ende mit Strg+C\n\n' +
         'Optionen:\n  --folder <path>  Umgebung in diesem Ordner öffnen, mehrfach möglich\n' +
-        '  --remote         Genau diese Ordner fürs Handy freigeben, nur an einem Terminal\n' +
+        '  --remote         Remote Control einschalten, solange dieses Terminal offen ist; ohne „--folder“ mit den zuletzt offenen Projekten\n' +
         '  --pair           Mit „--remote“: gleich einen Code zum Koppeln zeigen\n',
       exitCode: 0
     })

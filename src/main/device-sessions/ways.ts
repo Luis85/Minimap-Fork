@@ -2,8 +2,7 @@
  * Die Wege des Handys, für die es am Tor noch keine Operation gibt: eine feste Liste (Übergang, Abweichung von E167; Grund
  * im Plan `.scratch/remote-control/specs/`). Jeder Aufruf erkennt das Gerät neu und prüft sein Recht, auch nach einem
  * Entzug bei offener Verbindung; was während des Lesens endet, geht nicht mehr hinaus. Die Liste darf nur kürzer werden,
- * ein neuer Weg bekommt eine Operation (`tests/unit/main/remote-control/ways.test.ts`). Am Server von
- * `minimap serve --remote` sperrt sie zusätzlich `adapters/remote-control/served-ways.ts`.
+ * ein neuer Weg bekommt eine Operation (`tests/unit/main/remote-control/ways.test.ts`).
  */
 import type { RemoteAction, RemoteReceipt } from '../../shared/remote'
 import type { PairedDevice, RemoteChat } from '../ports/remote-control'

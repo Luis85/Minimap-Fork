@@ -97,7 +97,7 @@ export const remote = {
   forget: 'Alle Geräte entfernen und beenden',
   unsaved: 'Browserspeicher nicht verfügbar. Beim nächsten Besuch erneut koppeln.',
   intro:
-    'Das Handy darf alle laufenden Sessions dieses Rechners und die Pull Requests der offenen Projekte lesen und Sessions der offenen Projekte anschreiben, auch spätere.',
+    'Das Handy darf alle laufenden Sessions dieses Rechners und die Pull Requests der offenen Projekte lesen und Chats der offenen Projekte anschreiben, auch spätere. In Ideen-Chats ändert der Agent Dateien im eigenen Worktree ohne Rückfrage.',
   /** Ohne den Haken `autoStart`. */
   ends: 'Der Zugriff endet beim Ausschalten oder Beenden von Minimap.',
   start: 'Remote Control aktivieren',
@@ -126,6 +126,13 @@ export const remote = {
   'removal-unsaved': 'Getrennt, aber nicht gespeichert: Nach einem Neustart von Minimap gilt die Kopplung wieder.',
   'right-unsaved': 'Recht entzogen, aber nicht gespeichert: Nach einem Neustart von Minimap gilt es wieder.',
   'right-not-granted': 'Recht nicht gegeben: Es ließ sich nicht speichern.',
+  /** Chats mit einer Erlaubnis, deren Gerät sie nicht mehr geben dürfte (`RemoteLeft`). */
+  left: {
+    title: 'Erlaubnisse gelten noch',
+    removed: 'Entferntes Gerät',
+    takeBack: 'Zurücknehmen',
+    takeBackFrom: (chat: string): string => `Erlaubnisse zurücknehmen: ${chat}`
+  },
   /** Was im Bestand der Geräte steht und nicht gilt (`DeviceNotice`); `device` ist der Anfang der Kennung. */
   notice: {
     unpaired: (device: string): string => `Gerät ${device} gilt nicht: außerhalb von Minimap eingetragen.`,
@@ -177,8 +184,11 @@ export const remote = {
   // Nur auf der Handyseite (src/renderer/src/phone/).
   asOf: (time: string): string => `Stand ${time}`,
   disconnected: 'Verbindung verloren',
-  /** Der Rechner läuft als Server und bietet das vom Handy aus nicht an. */
-  notServed: 'Am Server geht das nicht vom Handy aus.',
+  /** Dasselbe in einem Wort, für die Titelleiste. */
+  cut: 'Getrennt',
+  since: (time: string): string => `Seit ${time}`,
+  /** Die Freigabe läuft, weil ein `minimap serve --remote` offen ist. */
+  byTerminal: 'Am Terminal eingeschaltet',
   back: 'Zurück',
   cancel: 'Abbrechen',
   /** Wo eine Session läuft (`RemoteRow.place`). */

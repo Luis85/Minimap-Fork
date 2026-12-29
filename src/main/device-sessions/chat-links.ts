@@ -334,7 +334,7 @@ export function linkedChats(
       target: LinkRef
     ): Promise<{ read: RemoteLinked; sessions: readonly string[] } | undefined> {
       const { environment } = item.entry
-      const { links, targets } = await read(item, true)
+      const { links, targets } = await read(item, true, { follows: true })
       const attached = mentionedIn(item, target) ? targets.find((one) => sameLink(one, target)) : undefined
       const link = links.find((one) => sameLink(one, target)) ?? attached
       const source = link && link.state !== 'gone' && (await places.sourceOf(environment, refOf(link)))

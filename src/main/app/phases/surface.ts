@@ -22,6 +22,7 @@ import { confirmLogout } from '../unseen-dialog'
 import { windowSurroundings } from '../serve-windows'
 import { quitsWhenAllClosed } from '../window-lifecycle'
 import type { ServeShare } from '../../ports/served-share'
+import type { AbsolutePath } from '../../../shared/brands'
 import type { Base, Start } from './base'
 import type { ProviderPhase } from './providers'
 import type { WindowPhase } from './windows'
@@ -114,12 +115,11 @@ export function composeSurface(
     windows.bringAppToFront()
   })
 
-  const servedRemote = serve?.remote && parts.native.servedRemote?.(appFiles.file('remote-server'))
-  const pairing = window.agentApi.servedPairing
-  const serving = servedRemote && {
-    host: servedRemote,
-    ...{ devices: pairing?.devices, certificate: pairing?.certificate, admin: pairing?.admin },
-    offer: (serveShare: ServeShare) => late.bind({ serveShare })
+  /** Am Server ohne Fenster geht ein Projekt vom Handy auch ohne auf, sonst wie beim Klick auf seine Karte. */
+  async function openProject(path: AbsolutePath): Promise<void> {
+    if (!serve || windows.hasOpenWindow()) return opener.openRecentEnvironment(path, null)
+    // Seit das Handy die Liste las, kann der Nutzer es herausgenommen haben.
+    if (opener.recentEnvironments().some((recent) => recent.path === path)) await opener.openWithoutWindow(path)
   }
 
   const appMenu = () => late.get('menu')
@@ -155,7 +155,11 @@ export function composeSurface(
           if (platform.id !== 'darwin' && shell.watchSessionEnd)
             own(shell.watchSessionEnd(platform.id, quitting.sessionEnd))
           void Promise.all([
-            startServed({ serve, opener, share: parts.serveShare ?? (serving && late.get('serveShare')), own, log }),
+            startServed({
+              ...{ serve, opener, own, log },
+              lastOpen: profile.openProjects.read,
+              share: parts.serveShare ?? (serve.remote && late.get('serveShare'))
+            }),
             hosted.waitingForTrust()
           ]).then(([{ notShared, share: served }, waiting]) => {
             void logout?.refresh()
@@ -171,6 +175,7 @@ export function composeSurface(
               sessionEnd: quitting.sessionEnd,
               end: quitting.end,
               serverOn: settings.get('mcpServerMinimap'),
+              sharesWithApp: settings.get('remoteControlAutoStart'),
               requests: own(window.agentApi.accessRequests())
             })
           })
@@ -195,8 +200,8 @@ export function composeSurface(
             hosted,
             appMenu,
             aroundUpdate,
-            sharesAtStart: !serve?.remote,
-            serving
+            openProject,
+            ...(serve?.remote && { serveShare: (serveShare: ServeShare) => late.bind({ serveShare }) })
           },
           agentBranches: (chatBranches) => late.bind({ chatBranches }),
           agentWakes: (chatWakes) => late.bind({ chatWakes }),

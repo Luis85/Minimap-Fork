@@ -96,13 +96,21 @@ export function linkPlaces(all: PlaceParts, pulls: () => PullLinks | undefined):
       if (onlyMarked(target.kind)) return git.sourceOf(root, target, (await knownPulls(root)) ?? [])
       const write = await boardWriteOf(parts, root)
       if (target.kind !== 'epic')
-        return boardSource(write, await parts.board.read(root, write.config.root, parts.files), target)
+        return boardSource(
+          write,
+          await parts.board.read(root, write.config.root, parts.files, { follows: true }),
+          target
+        )
       const epic = write.config.epics.find(({ id }) => id === target.id)
       return epic && { title: epic.title, text: epic.description }
     },
     async ticketSessions(root, id) {
       const config = await workflowConfigOf(parts, root)
-      const targets = boardTargets(root, await parts.board.inFiles(root, config.root), boardSessions(root))
+      const targets = boardTargets(
+        root,
+        await parts.board.inFiles(root, config.root, parts.files, { follows: true }),
+        boardSessions(root)
+      )
       return targets.find((one) => sameLink(one, { kind: 'ticket', id }))?.sessions ?? []
     },
     async onlyInWorktree(root, target) {

@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createChatReads } from '@src/main/device-sessions'
 import type { NativeEntry } from '@src/main/ports/native-history'
+import { localOwner } from '@src/main/ports/connection'
 import { computer, root, route } from './computer'
 
 type Turn = NativeEntry['conversation']['history'][number]
@@ -90,8 +91,13 @@ describe('Ungelesen', () => {
   })
 })
 
-it('steht an der Zeile jedes Geräts, bis eines das Ende gesehen hat', async () => {
-  const { chat: phones, sessions } = await computer()
+// Nach einem Neustart gilt es aus der Datei weiter: `adapters/app-data/chat-reads.test.ts`.
+it.each(['App', 'Server ohne Fenster'])('%s: steht an der Zeile, bis ein Gerät das Ende gesehen hat', async (place) => {
+  const { chat: phones, sessions, sources, windows } = await computer()
+  if (place !== 'App') {
+    windows.splice(0)
+    Object.assign(sources, { openEnvironments: () => [root], ownerOf: () => localOwner(() => true) })
+  }
   const phone = await route(phones)
   const [row] = await phone.rows()
   const [own] = sessions.overview.list(root).sessions

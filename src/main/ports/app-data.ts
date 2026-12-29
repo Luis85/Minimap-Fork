@@ -40,6 +40,8 @@ export const APP_FILES = {
   nativeSessionsTail: 'native-sessions-tail.json',
   /** Die letzte Wahl des Besitzers je nativer Session (E329), getrennt, damit eine ältere App ihre Chats weiter liest. */
   nativeOwnerOptions: 'native-owner-options.json',
+  /** Welches Gerät „Alles erlauben“ an einer nativen Session einschaltete (remote-control/368), getrennt aus demselben Grund. */
+  nativeAllowedBy: 'native-allowed-by.json',
   nativeAutomations: 'native-automations.json',
   automaticSessions: 'automatic-sessions.json',
   /** Jede Session, in der ein Minimap-Agent je dachte (agents-actors-and-personas/71); die Liste zeigt sie nicht. */
@@ -202,6 +204,11 @@ export interface AppData {
    * überall die Vorgabe, und die Datei bleibt, wie sie ist.
    */
   read(file: AppFile): StoredRead
+  /**
+   * Der Stempel der Datei, für Leser, die sehr oft fragen: Ist er noch derselbe, steht noch dasselbe darin. `undefined`, wenn
+   * es sie nicht gibt oder ihre letzte Änderung so jung ist, dass eine weitere denselben Stempel haben könnte.
+   */
+  stampOf?(file: AppFile): string | undefined
   /**
    * Setzt einen Schlüssel der Datei (ein Objekt); die übrigen bleiben. `undefined` entfernt ihn.
    * Lesen, Ändern und Schreiben laufen ohne Unterbrechung: Zwei Schreiber derselben Datei

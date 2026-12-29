@@ -11,9 +11,8 @@ import {
   type RemoteAgentOrder,
   type RemoteAgentProject
 } from '../../../../shared/remote/agents'
-import { settled } from './outcome'
+import { patient, settled } from './outcome'
 import { read, type Send, type Unread } from './sessions'
-import { patient } from './starts'
 
 export async function listAgents(send: Send): Promise<RemoteAgentProject[] | Unread> {
   return read(remoteAgentProjects, await patient(() => send(remotePaths.agents)))

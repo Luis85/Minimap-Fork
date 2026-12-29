@@ -47,6 +47,8 @@ In den Dateien mit dem Rahmen `tests/e2e/support/nordlicht.mjs` beginnt jeder Fa
 | `sprache` | ersetzt | ersetzt | ohne `MINIMAP_LANGUAGE`: die im Menü gewählte Sprache bleibt über einen Neustart |
 | `englisch` | ersetzt | ersetzt | mit `MINIMAP_LANGUAGE=en`: die Einrichtung eines Projekts schreibt deutsche Dateien, obwohl die App englisch ist (`setup-onboarding/05`); Startseite und Menü auf Englisch prüfen die Unit- und Komponententests |
 
+Zwei Stufen messen und prüfen nicht. Sie laufen nur mit ihrem Namen: `--stage=latenz` misst die Eingabe im Terminal, `--stage=leistung` die Wege am Handy ([Leistung am Handy messen](howto/leistung-messen.md)).
+
 Die zweite Stufe kam mit Ticket `testarchitektur/08` dazu. Nur sie nutzt node-pty wirklich; die erste läuft mit einem nachgebauten `attach` (`terminal-fixture.cjs` (tests/e2e/fixtures)), das Ausgabe schreibt und Eingabe mitschreibt. Unter Linux und macOS läuft sie mit eigenem `HOME` (und `ZDOTDIR`) im Testordner, mit leeren Startdateien der Shell (`scripts/lib/login-home.mjs`): Die App sucht `claude` über eine Login-Shell, und mit den Profilen des Nutzers stünde dort sein echtes `claude` vor dem nachgebauten (`testing/10`). `run.mjs` setzt sonst `MINIMAP_LANGUAGE=de`, damit die Sprache des Rechners nicht mitspielt.
 
 ### Schneller Weg
@@ -199,7 +201,7 @@ Workflow „Prüfungen“ (`.github/workflows/checks.yml`) bei jedem Pull Reques
   - „Build und PTY (Linux)“: Build mit dem Budget des Einstiegs, der Lauf `kern` am selben Build (`npm run test:kern`), der Pilot der Clickdummy-Werkbank und PTY-Konformität. Nichts davon braucht die Coverage.
 
   Lokal bleibt `npm test` ein Lauf; Teile lohnen sich nur auf mehreren Runnern. Nachstellen lässt sich der Weg der CI mit `npm run test:shard -- 1/4` bis `4/4` und danach `npm run test:merge` (vorher `.vitest/blob/` leeren: Der Merge liest jeden Blob im Ordner). Lokal nebeneinander braucht jeder Teil einen eigenen Coverage-Ordner (`--coverage.reportsDirectory=<ordner>`), sonst bricht der zweite ab: Vitest sperrt `coverage/` für einen Lauf.
-- „Typprüfung und Unit-Tests (Linux, Node 26)“, der zweiten Version aus `engines` (`infrastructure/20`), in zwei Teilen und ohne Coverage: auf `main`, nachts, von Hand und im bereiten Pull Request bei neuen Abhängigkeiten.
+- „Typprüfung und Unit-Tests (Linux, Node 26)“, der zweiten Version aus `engines` (`infrastructure/20`), in drei Teilen und ohne Coverage: auf `main`, nachts, von Hand und im bereiten Pull Request bei neuen Abhängigkeiten.
 - „Betroffene Unit-Tests (Linux, …)“ nur im Entwurf, statt der vier Teile mit Coverage (siehe unten).
 - „E2E (Linux)“ bei jedem Pull Request: der Strang aus `electron-e2e-plattform.yml` (siehe unten), im Entwurf nur mit den betroffenen Specs der Fake-Stufe.
 - Das Tor fasst die Linux-Jobs zusammen, jeden Teil der Unit-Tests und den Sammeljob eingeschlossen. Es heißt „CI grün“, im Entwurf „Entwurf grün“ (`testarchitektur/99`); den Merge gibt nur „CI grün“ frei. Pflichtprüfung im Ruleset von `main` ist es noch nicht (`testarchitektur/107`). Übersprungene Jobs zählen als bestanden, `failure` und `cancelled` machen es rot; ein roter Teil macht das Tor rot, auch wenn der Sammeljob dann übersprungen ist.

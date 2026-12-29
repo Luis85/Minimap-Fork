@@ -23,6 +23,7 @@ import { fileContent } from './native-context'
 import { startNative } from './start-native'
 import { nativeOverview } from './native-overview'
 import { nativeArchive } from './native-archive'
+import { allowingIn, entriesIn } from './native-registry'
 import { nativeFolderWork } from './native-folder-work'
 import { nativeFolderCatalog } from './native-folder-catalog'
 import { nativeCheckpoints } from './native-persistence'
@@ -108,11 +109,8 @@ export function createNativeSessions(
   }
 
   const overview = nativeOverview(
-    () => {
-      const all = registry()
-      return 'reason' in all ? all : { value: Array.from(all.value.values(), (item) => item.entry) }
-    },
-    save,
+    () => entriesIn(registry()),
+    (only) => save(false, undefined, only),
     unsaved,
     sessionRegister
   )
@@ -125,7 +123,7 @@ export function createNativeSessions(
     sessionRegister?.forget(id)
     void forgetThread(providerFor(item.snapshot.providerId), item.snapshot)
   }
-  const shelf = nativeArchive(registry, save, changed, forgotten)
+  const shelf = nativeArchive(registry, (only) => save(false, undefined, only?.entry), changed, forgotten)
 
   function list(root: AbsolutePath): NativeReply<NativeSnapshot[]> {
     const entries = relations(root)
@@ -398,6 +396,7 @@ export function createNativeSessions(
     ...folderFactsOf(readFolderFacts),
     gitAllowed,
     find,
+    allowing: () => allowingIn(registry()),
     ...shelf,
     inFolders: nativeFolderWork(registry, save, changed, forgotten, { list: folders.list, restore }),
     fork,
@@ -414,7 +413,8 @@ export function createNativeSessions(
     /** Warum das Konto im Projekt nicht gilt, sonst nichts (mehrere-konten/23). */
     accountStop: (root: AbsolutePath, id: NativeSnapshot['providerId'], cwd: AbsolutePath) =>
       accountStop?.(root, id, cwd),
-    saveLinks: () => save(),
+    /** Sichert, was andere an den Einträgen änderten; `only`: Es ist nur dieser. */
+    saveLinks: (only?: NativeEntry) => save(false, undefined, only),
     dispose,
     folders: folders.list
   }

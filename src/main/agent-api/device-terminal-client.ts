@@ -11,6 +11,7 @@ export function terminalClient(gate: DeviceConnection | undefined, id: string, a
     if (!('reason' in result)) return { value: true }
     if (result.reason === 'no-window') return { reason: 'closed' }
     if (result.reason === 'rate-limited') return { reason: 'busy' }
+    if (result.reason === 'no-access') return { reason: 'forbidden' }
     const known = v.safeParse(remoteRefused, result)
     return known.success ? known.output : { reason: 'gone' }
   }

@@ -9,6 +9,7 @@ import type { EventSink } from '../ports/event-sink'
 import type { ReviewProfile } from '../ports/review-profile'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Logger } from '../ports/logger'
+import type { MainThreadWatch } from '../diagnostics'
 import { RECIPIENT } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { createAutomaticReview, reviewMaterial } from '../independent-review'
@@ -79,8 +80,13 @@ export function createReviewBoard(
     boardConfig,
     boardSessions,
     log,
-    localTemplates
-  }: Pick<Parts, 'reviewProfile' | 'boardConfig' | 'log'> & { boardSessions: BoardSessions; localTemplates?: string },
+    localTemplates,
+    during
+  }: Pick<Parts, 'reviewProfile' | 'boardConfig' | 'log'> & {
+    boardSessions: BoardSessions
+    localTemplates?: string
+    during?: MainThreadWatch['during']
+  },
   /** Der Port `Git` entsteht nach dem Board; es fragt Worktrees und HEAD erst beim Lesen (architecture/134). */
   git: () => {
     worktrees: Pick<GitWorktrees, 'viewsOf' | 'hasViews' | 'follow' | 'looked'>
@@ -95,6 +101,7 @@ export function createReviewBoard(
     watcher,
     log,
     localTemplates,
+    ...(during && { during }),
     worktreesOf: (path) => git().worktrees.viewsOf(path),
     worktreesKnown: (path) => git().worktrees.hasViews(path),
     followWorktrees: (path) => git().worktrees.follow(path),

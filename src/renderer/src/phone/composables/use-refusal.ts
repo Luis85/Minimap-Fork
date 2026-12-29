@@ -6,8 +6,8 @@ import { useRemoteText } from './use-remote-text'
 export function useRefusal(refused: Readonly<Ref<Exclude<Delivery, 'done'> | undefined>>) {
   const t = useRemoteText()
   return computed(() => {
-    // Dass die Verbindung fehlt oder der Rechner etwas nicht anbietet, sagt schon der Rahmen.
-    if (!refused.value || refused.value === 'offline' || refused.value === 'not-served') return undefined
+    // Dass die Verbindung fehlt, sagt schon der Rahmen.
+    if (!refused.value || refused.value === 'offline') return undefined
     return { ...t.value.inputRefused, unconfirmed: t.value.refused }[refused.value]
   })
 }

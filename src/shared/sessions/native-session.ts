@@ -77,6 +77,8 @@ export const nativeSnapshot = v.variant('phase', [
 export type NativeSnapshot = v.InferOutput<typeof nativeSnapshot>
 
 const event = { sessionId, sequence }
+/** So lang ist ein Textstück höchstens; ein längeres gälte beim Lesen als beschädigt, und mit ihm alle Chats. */
+export const LONGEST_TEXT = 100_000
 const runEvent = { ...event, runId }
 // Überlegung des Modells (native-agent-sessions/56): leerer Text markiert Beginn oder Ende, `redacted` eine
 // verschlüsselte Überlegung, die nur als Wort und Dauer erscheint. Die Grenze gleicht der des Antworttexts.
@@ -109,7 +111,7 @@ export const nativeEvent = v.variant('kind', [
   v.strictObject({
     ...runEvent,
     kind: v.literal('text-delta'),
-    text: v.pipe(v.string(), v.nonEmpty(), v.maxLength(100000))
+    text: v.pipe(v.string(), v.nonEmpty(), v.maxLength(LONGEST_TEXT))
   }),
   reasoning,
   // Verbrauch eines Laufs in Tokens, ohne Preis (G21): bei lokalen Modellen gibt es keinen. `costUSD` und `meter.models`

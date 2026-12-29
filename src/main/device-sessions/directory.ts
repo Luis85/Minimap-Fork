@@ -8,7 +8,7 @@ import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remot
 import { continuable } from '../../shared/remote/rows'
 import type { DeviceMessage, DeviceOrder, DeviceWriter } from '../ports/device-orders'
 import type { Disposable } from '../ports/disposable'
-import { remoteProfileId, type RemoteChat } from '../ports/remote-control'
+import { remoteProfileId, type PairedDevice, type RemoteChat } from '../ports/remote-control'
 import type { NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { IdeaPublisher } from './idea-publisher'
@@ -26,6 +26,7 @@ import { remoteContinuation } from './continuation'
 import { remoteFavorites } from './favorites'
 import { groupAccess } from './groups'
 import { remoteOrder } from './order'
+import { controlsOf, deviceOf } from './order-right'
 import { imageModels } from './image-models'
 import { goesOn, type GoesOn } from './resting'
 import { fileFinder } from './file-finder'
@@ -49,12 +50,17 @@ import { sessionRows } from './rows'
 import type { NativeItem, RemoteSources } from './sources'
 import { remoteStarts } from './starts'
 import { openRootOf, remoteSessions, type RemoteTarget } from './visible-sessions'
-import { startWaiting } from './waiting-start'
+import { wokenStart } from './woken-start'
 import { chatWakes, type Wakes } from './wakes'
 import type { BesideGate } from './ways'
 
 /** Eine laufende Freigabe: ohne Token sieht und tut sie nichts; `known` liest vorab, welche Sessions es gibt. */
-export type SharedChat = RemoteChat & Disposable & { wakes: Wakes; known(): Promise<unknown> }
+export type SharedChat = RemoteChat &
+  Disposable & {
+    /** Das Wecken, solange die Freigabe läuft und dieses Projekt offen ist. */
+    wakesOf(root: string): Wakes | undefined
+    known(): Promise<unknown>
+  }
 
 export function directory(
   sessions: NativeSessions,
@@ -179,7 +185,7 @@ export function directory(
   const wakes = chatWakes({
     store: sources.wakes,
     sources,
-    ...{ current, isOpen: remote.isOpen, wakers: sources.wakers },
+    current,
     find(session) {
       for (const { path } of remote.openProjects()) {
         const found = sessions.find(path, session as SessionId)
@@ -190,17 +196,9 @@ export function directory(
     waits: waiting.has,
     linksOf: links.known,
     onLinked: sources.links.marks.onSaved,
-    starter(item, prompt, woken) {
-      const { environment } = item.entry
-      const session = sessions.overview.list(environment).sessions.find(({ id }) => id === item.snapshot.sessionId)
-      const open = () => current() && remote.isOpen(environment)
-      return startWaiting(item, {
-        ...{ sessions, prompt, woken, gate, promptText: sources.promptText, attached: undefined },
-        ...{ current: open, authorized: open, mayStart: () => true },
-        held: async () =>
-          !!session && pullSessions.isHeld({ environment: { path: environment, name: '' }, open: true, session })
-      })
-    }
+    controls: (device) => controlsOf(sources, device),
+    paired: (device) => !!deviceOf(sources, device),
+    starter: wokenStart({ sessions, sources, remote, pullSessions, gate, current })
   })
   const projectsChanged = sessions.overview.onChanged(wakes.sync)
   wakes.sync()
@@ -254,7 +252,6 @@ export function directory(
         goesOn: stays,
         held: () => pullSessions.isHeld(target),
         order: order && { ...order, valid: () => current() && order.valid(), ...(stopped && { stopped }) },
-        served: !!sources.served,
         pathsAllowed: async () =>
           (await remote.allowed(target)) &&
           found.value.entry.environment === environment.path &&
@@ -318,7 +315,10 @@ export function directory(
       const target = targetOf(id)
       const item = target && chatAt(target)
       const parts = item
-        ? [item.subscribe(changed, changed), ...[publisher, waiting, wakes, pages].map((own) => own.onChanged(changed))]
+        ? [
+            item.subscribe(changed, changed),
+            ...[publisher, waiting, wakes, pages, named].map((own) => own.onChanged(changed))
+          ]
         : [
             sources.list.onListed(changed),
             ...[sessions.overview, favorites, sources.reads, groups, order, waiting].map((own) =>
@@ -371,11 +371,11 @@ export function directory(
   async function actBeside(
     input: RemoteAction,
     authorized: () => boolean,
-    device: () => string | undefined
+    device: () => PairedDevice | undefined
   ): Promise<RemoteReceipt> {
     if (input.decision === 'favorite') return favorites.mark(input, authorized)
     if (input.decision === 'move') return order.move(input, authorized)
-    const sender = { id: device() ?? '', valid: authorized, expired() {} }
+    const sender = { id: device()?.id ?? '', valid: authorized, approves: () => !!device()?.control, expired() {} }
     const chosen = select(input.id, authorized, sender)
     return 'reason' in chosen ? chosen : chosen.act(input)
   }
@@ -405,7 +405,7 @@ export function directory(
   })
   return {
     ...chats,
-    wakes,
+    wakesOf: (root) => (current() && remote.isOpen(root) ? wakes : undefined),
     known: list,
     dispose() {
       projectsChanged.dispose()

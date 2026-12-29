@@ -2,7 +2,7 @@
  * Was die Fernsteuerung vom übrigen Hauptprozess braucht. Der Zusammenbau der Routen (`src/main/ipc/routes/all.ts`)
  * füllt es; hier stehen nur Typen.
  */
-import type { DeviceAdmin, RemoteCertificateStock, RemoteDeviceStock } from '../remote-control'
+import type { RemoteCertificateStock, RemoteDeviceStock } from '../remote-control'
 import type { BranchRefusal } from '../../shared/agent-api/operations/branch-your-own-chat'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
@@ -28,7 +28,6 @@ import type { HeldMessages } from '../ports/held-messages'
 import type { IdeaPublish } from '../ports/idea-publish'
 import type { Logger } from '../ports/logger'
 import type { MentionPlaces } from '../ports/mention-places'
-import type { Wakers } from './wakers'
 import type { PhoneKey } from '../ports/phone-key'
 import type { RemoteControl } from '../ports/remote-control'
 import type { ChatGroups } from '../ports/chat-groups'
@@ -161,19 +160,8 @@ export interface RemoteSources {
   /** Die gekoppelten Geräte und das Zertifikat; fehlt eines, lässt sich nichts freigeben. */
   devices?: RemoteDeviceStock | undefined
   certificate?: RemoteCertificateStock | undefined
-  /**
-   * Bei `minimap serve --remote` (147): der eigene Server mit eigenem Bestand und eigenem Zertifikat, und wer die Freigabe
-   * entgegennimmt, sobald es sie geben kann. Ein in der App gekoppeltes Gerät gilt dort nicht.
-   */
-  serving?:
-    | {
-        host: RemoteControl
-        devices: RemoteDeviceStock | undefined
-        certificate: RemoteCertificateStock | undefined
-        admin: DeviceAdmin | undefined
-        offer(share: ServeShare): void
-      }
-    | undefined
+  /** Nimmt entgegen, womit das Terminal von `minimap serve --remote` die Freigabe bedient, sobald es sie gibt (369). */
+  serveShare?: ((share: ServeShare) => void) | undefined
   profile: string
   /** Nimmt entgegen, wo die laufende Freigabe steht und ob in ihr Nachrichten warten (64); die jüngste gilt. */
   shared?: ((current: () => { messageWaits(): boolean } | undefined) => void) | undefined
@@ -181,8 +169,6 @@ export interface RemoteSources {
   agentBranches?: ((branch: AgentBranches) => void) | undefined
   /** Nimmt entgegen, womit ein Agent seinen eigenen Chat wecken lässt (138). */
   agentWakes?: ((wakes: AgentWakes) => void) | undefined
-  /** Welche Freigabe dieses Kerns einen Chat weckt; App und Server teilen ihn. */
-  wakers: Wakers
   /** Nimmt entgegen, womit ein Agent um das Anlegen von Berichten bittet (143); unabhängig von der Freigabe. */
   askForPages?: ((ask: AskForPages) => void) | undefined
   /** Nimmt entgegen, womit ein Agent seinen eigenen Chat verknüpft (238); unabhängig von der Freigabe. */
@@ -206,11 +192,11 @@ export interface RemoteSources {
    * beginnt dort nichts.
    */
   ownerOf(root: AbsolutePath): Connection | undefined
-  /** Die Projekte, auf die sich die Freigabe beschränkt (`served.ts`); fehlt es, gelten die Fenster. */
-  served?: (() => readonly OpenEnvironment[]) | undefined
+  /** Alle offenen Projekte, auch die ohne Fenster (`minimap serve`), aber keines, das nur ein Client-Token öffnete. */
+  openEnvironments(): readonly AbsolutePath[]
   /** Die zuletzt geöffneten Projekte, für die Namen der geschlossenen. */
   recentEnvironments(): readonly (OpenEnvironment & Pick<RecentEnvironment, 'missing'>)[]
-  /** Öffnet ein zuletzt geöffnetes Projekt in seinem Fenster; ob es gelang, sagt danach das Register der Fenster. */
+  /** Öffnet ein zuletzt geöffnetes Projekt, in seinem Fenster oder am Server ohne; ob es gelang, sagt danach `openEnvironments`. */
   openProject(path: AbsolutePath): Promise<void>
   /** Der ausgecheckte Branch eines Ordners; ohne Git oder ohne Branch nichts. */
   branchOf?: ((cwd: string) => Promise<string | undefined>) | undefined

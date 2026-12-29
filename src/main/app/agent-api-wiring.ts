@@ -63,7 +63,6 @@ import { pathPlatformFor, sameFolder, samePath, type PathPlatform } from '../../
 import { composeAccess } from './access-parts'
 import { composeAgentApi, gateWhileOn, minimapSwitch } from './agent-api-parts'
 import { composeAgentDoor } from './agent-door-parts'
-import { createServedPairing, eitherStock, type ServedPairing, type ServedPairingFiles } from '../device-sessions'
 
 type ShowParts = Parameters<typeof composeAgentApi>[0]['show']
 type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clientsIn' | 'journal'> & {
@@ -87,8 +86,6 @@ interface AgentApiSources {
   onWindowClosed(listener: () => void): () => void
   /** Der Fingerabdruck des bekannten Zertifikats von Remote Control (agenten-zugriff/63); ebenso. */
   certificateFile?: CertificateFile | undefined
-  /** Nur bei `minimap serve --remote`: die eigenen Dateien seiner Kopplung (remote-control/147). */
-  servedPairing?: ServedPairingFiles | undefined
   /** Der Pfad in kanonischer Form (`AppParts.canonicalPath`): So speichert auch das Fenster den Ordner eines Tokens. */
   canonicalPath(path: string): Promise<string | undefined>
   views: Parameters<typeof composeAgentApi>[0]['views']
@@ -188,8 +185,6 @@ export function composeAgentApiWiring(
   devices: Devices | undefined
   /** Das Zertifikat, mit dem Remote Control startet; ohne Geräte keines. */
   remoteCertificate: RemoteCertificate | undefined
-  /** Die Kopplung von `minimap serve --remote`; sonst nichts. */
-  servedPairing: ServedPairing | undefined
   /** Nimmt den Dienst der Vorschläge an; er entsteht erst mit den Routen (workflows/78). */
   connectProposals(service: AutopilotProposals): void
   doorVariables(): Record<string, string>
@@ -250,16 +245,6 @@ export function composeAgentApiWiring(
       devicesNamed: devices.named,
       onRecorded: () => composed.refresh()
     })
-  const servedPairing =
-    api.servedPairing &&
-    createServedPairing(api.servedPairing, { platform, now, log: api.log, changes: createStateSource() })
-  if (servedPairing)
-    sources.own<Shutdown & Disposable>({
-      name: 'devices.save-served',
-      shutdown: () => servedPairing.devices.save(),
-      dispose() {}
-    })
-  const recognized = eitherStock(devices, servedPairing?.devices)
   const loaded = clients.load().then((read) => {
     if ('reason' in read) api.log.error('agent-api.client-tokens', read.reason)
     return !('reason' in read)
@@ -303,7 +288,7 @@ export function composeAgentApiWiring(
       boardRoot: api.boardRoot,
       grants: journal,
       deviceJournal: api.deviceJournal,
-      paired: recognized && { recognize: recognized.recognize, onChange: changesOf(recognized, api.onWindowClosed) },
+      paired: devices && { recognize: devices.recognize, onChange: changesOf(devices, api.onWindowClosed) },
       deciding: {
         granting: { grant: composed.agentAccess.window.grant, preGrant: composed.access.preGrant },
         clientTokens: { tokens: clientTokens, platform },
@@ -352,7 +337,6 @@ export function composeAgentApiWiring(
     clientTokens,
     devices,
     remoteCertificate,
-    servedPairing,
     doorVariables: () => door?.variables() ?? {},
     operationsIn: (environment) => operationsOfRun(gate, environment),
     // Ohne Tür gibt es kein Fenster, das nach ihr fragt.

@@ -1,6 +1,13 @@
 import { providerDecision, type NativeAnswer } from '../../shared/sessions/native-provider'
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
-import { allowsAll, grantFor, granted, nextGrants, type NativeGrant } from '../../shared/sessions/native-grants'
+import {
+  allowsAll,
+  givenBy,
+  grantFor,
+  granted,
+  nextGrants,
+  type NativeGrant
+} from '../../shared/sessions/native-grants'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import { nativeAsks, type AskOutcome, type OwnAsk } from './native-asks'
@@ -29,7 +36,7 @@ interface AnswerContext {
   before(run: string, action: string, proposal: Pending['change']): Promise<void>
   provider: Pick<NativeAgentProvider, 'answer'>
   /** „Alles erlauben“, wie es am Chat gespeichert ist; `set` sichert es (remote-control/57). */
-  lasting: { on(): boolean; set(on: boolean): NativeReply<true> }
+  lasting: { on(): boolean; by(): string | undefined; set(on: boolean, by?: string): NativeReply<true> }
   /** Merkt am Chat, dass Minimap in diesem Lauf ablehnte, weil niemand antworten konnte (remote-control/151). */
   unanswered(run: string): void
   /** Was Minimap selbst einmal erlaubt: Dateien einer Idee (`native-idea.ts`) und lesende Befehle. */
@@ -58,10 +65,12 @@ export function nativeAnswers({
     refresh(snapshot)
     listed()
   })
-  // Anfragen, die Minimap mit „Für diese Session erlauben“ beantwortet hat, und schon einmal selbst beantwortete.
-  const forSession = new Set<string>()
+  // Anfragen, die jemand mit „Für diese Session erlauben“ beantwortet hat, je mit seinem Gerät, und schon einmal selbst beantwortete.
+  const forSession = new Map<string, string | undefined>()
   const followed = new Set<string>()
-  const lastingGrants = (): readonly NativeGrant[] => (lasting.on() ? [{ kind: 'all' }] : [])
+  /** Wie oft „Wieder fragen“ alles zurücknahm: Was davor begann, legt danach keine Erlaubnis mehr an. */
+  let takenBack = 0
+  const lastingGrants = (): readonly NativeGrant[] => (lasting.on() ? [givenBy({ kind: 'all' }, lasting.by())] : [])
   let grants = lastingGrants()
   /** Kann gerade niemand antworten? */
   let unattended = () => false
@@ -90,10 +99,11 @@ export function nativeAnswers({
     return reason ? { reason } : { value: true }
   }
 
-  async function answer(input: NativeAnswer, stillAllowed: () => boolean = () => true): Reply {
+  /** `by`: das gekoppelte Gerät, das antwortet; am Rechner keines. */
+  async function answer(input: NativeAnswer, stillAllowed: () => boolean = () => true, by?: string): Reply {
     const checked = checkedAnswer(current(), input)
     if ('reason' in checked) return checked
-    if (asks.owns(input.requestId)) return answerOwn(input, stillAllowed)
+    if (asks.owns(input.requestId)) return answerOwn(input, stillAllowed, by)
     // Auch nach der RPC-Antwort bis zum bestätigten Ende nicht wiederholen: Dieselbe Antwort noch einmal, etwa ein
     // Doppeltipp, teilt ihr Ergebnis, eine andere kommt zu spät (remote-control/364).
     const sent = answering.get(input.requestId)
@@ -102,12 +112,13 @@ export function nativeAnswers({
       return stillAllowed() ? sent.result : { reason: 'permission-required' }
     }
     // Vorgemerkt, bevor `send` beginnt: Schon dessen erste Schritte fragen, was unterwegs ist.
-    const result = Promise.resolve().then(() => send(input, checked.value, stillAllowed))
+    const result = Promise.resolve().then(() => send(input, checked.value, stillAllowed, by))
     answering.set(input.requestId, { input, result })
     return result
   }
 
-  async function send(input: NativeAnswer, pending: Pending, stillAllowed: () => boolean): Reply {
+  async function send(input: NativeAnswer, pending: Pending, stillAllowed: () => boolean, by?: string): Reply {
+    const era = takenBack
     if (input.decision === 'approve' || input.decision === 'approve-session') {
       const approved = await approvable(input, pending)
       if ('reason' in approved) {
@@ -122,7 +133,7 @@ export function nativeAnswers({
       return { reason: 'permission-required' }
     }
     // Vor dem Versand vormerken: Das bestätigte Ende kann vor der Antwort des Aufrufs eintreffen.
-    if (input.decision === 'approve-session') forSession.add(input.requestId)
+    if (input.decision === 'approve-session' && era === takenBack) forSession.set(input.requestId, by)
     const result = await provider.answer(providerDecision(input))
     if ('reason' in result) forSession.delete(input.requestId)
     else answered(input.requestId)
@@ -142,18 +153,18 @@ export function nativeAnswers({
   }
 
   /** Minimaps eigene Frage beantwortet kein Anbieter; das Recht dazu ist dasselbe. */
-  function answerOwn(input: NativeAnswer, stillAllowed: () => boolean): NativeReply<true> {
+  function answerOwn(input: NativeAnswer, stillAllowed: () => boolean, by?: string): NativeReply<true> {
     if (!stillAllowed()) return { reason: 'permission-required' }
     if (input.decision === 'approve' && !approvalAllowed(current())) return { reason: 'permission-required' }
-    asks.answer(input)
+    asks.answer(input, by)
     return { value: true }
   }
 
   /** Fragt den Nutzer im laufenden Auftrag; unter „Alles erlauben“ entfällt die Frage, außer der nach Ereignissen. */
-  async function ask(kind: OwnAsk, subject: string): Promise<AskOutcome> {
+  async function ask(kind: OwnAsk, subject: string, heard?: (by: string | undefined) => void): Promise<AskOutcome> {
     const state = current()
     if (granted(grants, { kind, subject }) && approvalAllowed(state)) return 'approved'
-    if (state.phase !== 'active' || !unattended()) return asks.ask(kind, subject)
+    if (state.phase !== 'active' || !unattended()) return asks.ask(kind, subject, heard)
     unanswered(state.runId)
     return 'declined'
   }
@@ -176,11 +187,13 @@ export function nativeAnswers({
    */
   function settle(state: NativeSnapshot, event: NativeEvent): NativeEvent {
     let shown = event
+    let by: string | undefined
     if (event.kind === 'resolved' && (event.decision === 'approve' || event.decision === 'approve-session')) {
+      by = forSession.get(event.requestId)
       const decision = forSession.delete(event.requestId) ? 'approve-session' : 'approve'
       if (decision !== event.decision) shown = { ...event, decision }
     }
-    grants = nextGrants(grants, state, shown)
+    grants = nextGrants(grants, state, shown, by)
     if (shown.kind === 'closed') {
       forSession.clear()
       grants = lastingGrants()
@@ -243,15 +256,20 @@ export function nativeAnswers({
    * „Alles erlauben“ gilt sofort, auch für offene Anfragen; „Wieder fragen“ nimmt jede Erlaubnis zurück. Rechte und
    * Ordner prüft jede Freigabe selbst. Offene Ansichten lesen danach den neuen Stand.
    */
-  function allowAll(on: boolean): NativeReply<true> {
+  function allowAll(on: boolean, by?: string): NativeReply<true> {
     // Das Zurücknehmen speichert immer: Beim letzten Mal kann genau das gescheitert sein.
     if (on && allowsAll(grants)) return { value: true }
-    const saved = lasting.set(on)
+    const saved = lasting.set(on, by)
     // Ungespeichert gälte es nach einem Neustart nicht mehr. Das Zurücknehmen gilt trotzdem sofort.
     if (on && 'reason' in saved) return saved
     grants = lastingGrants()
     // Auch, was Minimap schon einmal selbst geprüft und dem Nutzer überlassen hat; `answering` verhindert Doppeltes.
     if (on) followed.clear()
+    else {
+      // Ein Werkzeug, das noch läuft, endet erst jetzt; sein bestätigtes Ende brächte die Erlaubnis sonst zurück.
+      forSession.clear()
+      takenBack++
+    }
     const state = current()
     refresh(on && state.phase === 'active' ? { ...state, pending: state.pending.map(marked) } : state)
     if (!on) return saved
