@@ -462,7 +462,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const operation = findOperation(operations, call.operation)
     if (!operation || !ofKind(operation)) return { reason: 'unknown-operation' }
     if (!call.calls.includes(operation.id)) return notNamed
-    if (operation.callers === 'own-runs') return notYours
+    if (operation.directWindow || operation.callers === 'own-runs') return notYours
     if (signal.aborted) return failed
     const answer = passed(operation, call, { onward: true }, go).catch(() => failed)
     return untilAborted<Answer | Refused>(answer, signal, failed)
