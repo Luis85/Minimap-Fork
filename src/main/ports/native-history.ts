@@ -58,8 +58,8 @@ export type NativeEntry = v.InferOutput<typeof nativeHistoryEntry>
 
 /** Ein Hinweis mit dem Chat, den er meint, soweit bekannt; ohne Chat gilt er für alle. */
 export interface StoredChatNotice extends ChatNotice {
-  id?: string
-  environment?: string
+  id?: string | undefined
+  environment?: string | undefined
 }
 
 /**

@@ -78,8 +78,9 @@ function regrouped(before: List, { groups, put }: ChatGroupsChange): List {
 function fromOld(data: Pick<AppData, 'read'>): List | undefined {
   const names = ['sessionFavorites', 'chatReads', 'chatGroups', 'chatOrder'] as const
   const reads = names.map((name) => usableContent(data.read(APP_FILES[name])))
-  if (reads.some(({ reason }) => reason !== undefined)) return undefined
-  const [favorites, reading, groups, order] = reads.map(({ value }) => value ?? {})
+  const contents = reads.flatMap((read) => (read.reason ? [] : [read.value ?? {}]))
+  if (contents.length < names.length) return undefined
+  const [favorites, reading, groups, order] = contents
   const { since, ...read } = reading!
   let found = v.parse(list, { since, groups: groups!['groups'], order: order!['order'], sessions: {} })
   const add = (all: unknown, name: 'favorite' | 'group' | 'read', key = (id: string) => id) => {
