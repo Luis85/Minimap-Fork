@@ -10,12 +10,12 @@ import { relativePath } from '../workflow/paths'
 
 export const CHECK_FOLDER = '.minimap/checks'
 /** Die Ereignisse eines Pull Requests, die einen Check starten können, wie `on` sie nennt. */
-export const CHECK_EVENTS = ['opened', 'ready-for-review'] as const
+const CHECK_EVENTS = ['opened', 'ready-for-review'] as const
 /** Die Zeitgrenze ohne Angabe: die eines Skriptschritts. */
-export const DEFAULT_TIMEOUT_MS = 60_000
+const DEFAULT_TIMEOUT_MS = 60_000
 const LONGEST_MS = 24 * 3_600_000
 
-export type CheckEvent = (typeof CHECK_EVENTS)[number]
+type CheckEvent = (typeof CHECK_EVENTS)[number]
 interface CheckBase {
   /** Der Dateiname ohne Endung. */
   name: string
@@ -23,9 +23,9 @@ interface CheckBase {
   on: CheckEvent[]
   required: boolean
 }
-export type ScriptCheck = CheckBase & { run: string; timeoutMs: number }
-export type CheckGroup = CheckBase & { checks: string[] }
-export type CheckDefinition = ScriptCheck | CheckGroup
+type ScriptCheck = CheckBase & { run: string; timeoutMs: number }
+type CheckGroup = CheckBase & { checks: string[] }
+type CheckDefinition = ScriptCheck | CheckGroup
 
 /**
  * Warum eine Definition nicht gilt: `name`, der Dateiname taugt nicht als Name; `yaml`, der Text ist keines; `field`, das
@@ -33,7 +33,7 @@ export type CheckDefinition = ScriptCheck | CheckGroup
  * unbekanntes Ereignis; `outside`, der Pfad liegt nicht im Projekt; `script`, dort liegt kein Skript; `check`, diesen Check
  * gibt es nicht oder er gilt nicht; `cycle`, er enthält sich selbst; `unreadable`, die Datei ließ sich nicht lesen.
  */
-export type CheckProblemReason =
+type CheckProblemReason =
   | 'name'
   | 'yaml'
   | 'field'

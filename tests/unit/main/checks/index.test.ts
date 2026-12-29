@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { readProjectChecks } from '@src/main/checks/read'
+import { readProjectChecks } from '@src/main/checks'
 import { absolutePath } from '@src/shared/brands'
 import { memoryFiles } from '@tests/fakes/memory-files'
 

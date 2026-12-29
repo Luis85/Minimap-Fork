@@ -45,7 +45,7 @@ export const runSummarySchema = v.object({
   /** Der Lauf, der diesen aufrief. */
   calledBy: v.optional(v.string())
 })
-export type RunSummary = v.InferOutput<typeof runSummarySchema>
+type RunSummary = v.InferOutput<typeof runSummarySchema>
 
 const stepSchema = v.object({
   invocationId: v.number(),
@@ -68,7 +68,7 @@ export const runReportSchema = v.object({
   /** Diese Werte sind gekürzt; geblieben ist ihr Ende. */
   shortened: v.array(v.string())
 })
-export type RunReport = v.InferOutput<typeof runReportSchema>
+type RunReport = v.InferOutput<typeof runReportSchema>
 type Step = v.InferOutput<typeof stepSchema>
 
 /** Die Zeit von `from` bis zum Prüfpunkt `last` oder bis `now`, ohne jeden Halt. */

@@ -21,15 +21,15 @@ Plan: [Lokale Checks](../spec.md)
 
 - [x] Ein Check mit `run` und eine Gruppe mit `checks` werden gelesen, mit den Vorgaben aus der Spec.
   - Prüfung: standard · Unit-Test · manual
-  - Beleg: test · tests/unit/shared/checks/definitions.test.ts, tests/unit/main/checks/read.test.ts
+  - Beleg: test · tests/unit/shared/checks/definitions.test.ts, tests/unit/main/checks/index.test.ts
 - [x] Beides oder keines von `run` und `checks`, unbekannte Felder und Ereignisse, ein fehlendes Skript und ein Pfad außerhalb des Projekts sind je ein eigener Fehler mit Datei und Feld.
   - Prüfung: standard · Unit-Test · manual
-  - Beleg: test · tests/unit/shared/checks/definitions.test.ts, tests/unit/main/checks/read.test.ts
+  - Beleg: test · tests/unit/shared/checks/definitions.test.ts, tests/unit/main/checks/index.test.ts
 - [x] Ein unbekannter Check in einer Gruppe und ein Kreis werden gemeldet; die übrigen Definitionen bleiben nutzbar.
   - Prüfung: standard · Unit-Test · manual
-  - Beleg: test · tests/unit/shared/checks/definitions.test.ts, tests/unit/main/checks/read.test.ts
+  - Beleg: test · tests/unit/shared/checks/definitions.test.ts, tests/unit/main/checks/index.test.ts
 
 ## Comments
 
 - 2026-12-29 · Aus dem Wunsch des Nutzers geschnitten.
-- 2026-12-29 · Gebaut in `src/shared/checks/definitions.ts` und `src/main/checks/read.ts`. Noch ruft es niemand auf; das kommt mit 04. Eine Gruppe nimmt keine Zeitgrenze, und Verweise in YAML sind ein Fehler.
+- 2026-12-29 · Gebaut in `src/shared/checks/definitions.ts` und `src/main/checks/index.ts`. Noch ruft es niemand auf; das kommt mit 04. Eine Gruppe nimmt keine Zeitgrenze, und Verweise in YAML sind ein Fehler.
