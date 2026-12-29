@@ -191,6 +191,15 @@ it('dupliziert nach ausgebliebener Bestätigung auch bei weiterer Eingabe keinen
   expect(await store.close(true)).toBe(true)
 })
 
+it('widerruft die stille Prüfung auch bei einem erst im Fenster erkannten Konflikt', () => {
+  const { local, api } = writing()
+  local.select(draft)
+  local.conflict('feedback-missing')
+  expect(local.unsaved()).toBe(true)
+  expect(api.feedback.changed).toHaveBeenCalledExactlyOnceWith({ registration: 7 })
+  expect(api.feedback.save).not.toHaveBeenCalled()
+})
+
 it.each(['title', 'description', 'steps'] as const)(
   'bewahrt zu lange Eingaben in %s vollständig bis zur Kopie und Kürzung',
   async (field) => {
@@ -201,6 +210,7 @@ it.each(['title', 'description', 'steps'] as const)(
     expect(store.fields[field]).toBe(long)
     expect(store.reason).toBe('over-limit')
     expect(store.canPreview).toBe(false)
+    expect(api.feedback.changed).toHaveBeenCalledExactlyOnceWith({ registration: 1 })
     expect(await store.close()).toBe(false)
     expect(api.feedback.save).not.toHaveBeenCalled()
     await store.copy()

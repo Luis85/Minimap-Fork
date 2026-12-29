@@ -10,7 +10,7 @@ import {
   feedbackSummary,
   type FeedbackFields
 } from '../feedback'
-import { none, request, schemaOf } from './define'
+import { message, none, request, schemaOf } from './define'
 import { operationRequest } from './operation-request'
 
 const registration = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
@@ -44,6 +44,8 @@ export const feedback = {
     reads: true
   }),
   close: request('feedback.close', { in: dialog, out: v.boolean(), reads: true }),
+  /** Entwertet die stille Prüfung auch dann, wenn der Inhalt das Fenster nicht verlassen darf. */
+  changed: message('feedback.changed', { in: dialog }),
   list: request('feedback.list', { in: dialog, out: result(drafts), reads: true }),
   read: request('feedback.read', {
     in: v.object({ registration, id: feedbackId }),

@@ -53,12 +53,17 @@ export function createLocalFeedback() {
     )
   }
 
-  /** Eine andere Instanz hat die angezeigte Fassung entfernt oder ersetzt. */
-  function conflict(reason: 'feedback-changed' | 'feedback-missing' | 'unconfirmed'): void {
+  function markUnsaved() {
     revoke?.()
     revoke = undefined
     dirty.value = true
+  }
+
+  /** Ohne Speicherauftrag erfährt der Hauptprozess nur, welche stille Prüfung nicht mehr gilt. */
+  function conflict(reason: 'feedback-changed' | 'feedback-missing' | 'unconfirmed' | 'over-limit'): void {
+    markUnsaved()
     failure.value = reason
+    if (registration.value) api.feedback.changed({ registration: registration.value })
   }
 
   function begin(dialog: { registration: number; drafts: FeedbackSummary[]; version: string }) {
@@ -88,24 +93,16 @@ export function createLocalFeedback() {
   function save(asNew = false): void {
     const active = registration.value
     if (!active || !editable.value) return
-    revoke?.()
-    revoke = undefined
     const mine = ++input
-    dirty.value = true
     if (asNew) {
       // Auch bei einem weiteren Schreibfehler oder zu langem Text bleibt das Original unangetastet.
       draft.value = undefined
       unconfirmed = false
     }
-    if (tooLong(fields.value)) {
-      failure.value = 'over-limit'
-      return
-    }
+    if (tooLong(fields.value)) return conflict('over-limit')
     // Die letzte Antwort kann ausgefallen sein, während der Text zu lang für einen Folgeaufruf war.
-    if (unconfirmed && !asNew) {
-      failure.value = 'unconfirmed'
-      return
-    }
+    if (unconfirmed && !asNew) return conflict('unconfirmed')
+    markUnsaved()
     const current = draft.value
     const ref = saving.value ? { after: sequence } : current && refOf(current)
     const edit = { ref, fields: fields.value }

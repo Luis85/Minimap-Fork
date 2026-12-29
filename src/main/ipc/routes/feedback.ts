@@ -105,6 +105,9 @@ export function routeFeedback(
       return { value: { registration, drafts: list.value, version: parts.appFiles.info().version } }
     },
     close: ({ registration }, sender) => editors.find(scopeOf(sender))?.close(registration) ?? false,
+    changed({ registration }, sender) {
+      if (matches(sender, registration)) parts.leave.changed(scopeOf(sender), registration)
+    },
     list: ({ registration }, sender) => (matches(sender, registration) ? parts.feedback.drafts.list() : closed),
     read: ({ registration, id }, sender) => (matches(sender, registration) ? parts.feedback.drafts.read(id) : closed),
     save(input, sender) {

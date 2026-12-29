@@ -126,24 +126,26 @@ it('sagt, solange die Rückfrage offen ist', async () => {
 describe('Entwurf auf einer verborgenen Startseite im Kern ohne Fenster', () => {
   useComposeFolder()
 
-  /** Die Tür ist offen, die Verbindung bleibt bis zur Zustellung der Antwort bestehen. */
-  async function hidden() {
-    const door = memoryAgentDoor()
-    const open = vi.spyOn(door.host, 'open')
-    const page = fakePage(7)
+  function tray(page: ReturnType<typeof fakePage>): Parameters<typeof serve>[0] {
     const given = parts()
-    const core = serve({
-      ...given,
-      agentDoorHost: () => door.host,
+    return {
       appTray: fakeAppTray().port,
       windows(windowParts) {
         const windows = given.windows(windowParts)
         const registry = { ...windows.registry, startPage: () => page, environmentOf: () => null }
         return { ...windows, registry }
       }
-    })
+    }
+  }
+
+  /** Die Tür ist offen, die Verbindung bleibt bis zur Zustellung der Antwort bestehen. */
+  async function hidden(withTray = false) {
+    const door = memoryAgentDoor()
+    const open = vi.spyOn(door.host, 'open')
+    const page = fakePage(7)
+    const core = serve({ ...(withTray && tray(page)), agentDoorHost: () => door.host })
     await settle()
-    core.emit('second-instance', 'app')
+    if (withTray) core.emit('second-instance', 'app')
     started.pages.push(page)
     const { leave: protection, scopeOf } = host.windowParts[0]!
     const leave = protection as Leave
@@ -187,8 +189,32 @@ describe('Entwurf auf einer verborgenen Startseite im Kern ohne Fenster', () => 
     }
   })
 
+  it('gibt eine geänderte Eingabe nach neuer stiller Prüfung wieder frei', async () => {
+    const { core, page, leave, scope, stop } = await hidden()
+    const registration = leave.protect(page, scope)
+    page.send.mockImplementation((channel, id) => {
+      if (channel === appContract.unsavedQuestion.channel) leave.answerUnsaved(Number(id), false, page)
+    })
+    const first = new AbortController()
+    const second = new AbortController()
+    try {
+      expect(await stop(first)).toMatchObject({ ok: true })
+      leave.changed(scope, registration)
+      first.abort()
+      expect(core.spy.quit).not.toHaveBeenCalled()
+      expect(await stop(second)).toMatchObject({ ok: true })
+      second.abort()
+      expect(core.spy.quit).toHaveBeenCalledOnce()
+      await settle()
+    } finally {
+      first.abort()
+      second.abort()
+      core.app.dispose()
+    }
+  })
+
   it('hält minimap stop nach einem zu langen Feedbacktitel bis zur nächsten stillen Prüfung an', async () => {
-    const { core, page, stop } = await hidden()
+    const { core, page, stop } = await hidden(true)
     const first = new AbortController()
     const second = new AbortController()
     try {
