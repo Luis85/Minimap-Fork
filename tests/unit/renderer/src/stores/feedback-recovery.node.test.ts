@@ -10,7 +10,13 @@ import { createFakeApi } from '@tests/unit/fake-api'
 import { draft, preview, withDeadline } from './feedback.testutil'
 
 const reasons = ['feedback-corrupt', 'feedback-newer'] as const
-const backup = { kind: 'backup', path: 'feedback.backup.json', token: preview.token, reason: reasons[0] } as const
+const backup = {
+  kind: 'backup',
+  source: 'feedback.json',
+  path: 'feedback.backup.json',
+  token: preview.token,
+  reason: reasons[0]
+} as const
 const healthy = { value: { registration: 2, version: '2', drafts: [] } }
 
 function dialog() {
@@ -102,7 +108,24 @@ it('zeigt beim manuellen Verschieben nur den Pfad und lässt auch mit einem alte
   expect(store.recoveryReason).toBeUndefined()
 })
 
-it.each(['expired', 'feedback-changed', 'feedback-storage'] as const)(
+it('nennt nach einer gescheiterten Sicherung das Original zum Verschieben und verwirft die Zustimmung', async () => {
+  const { api, store } = await damaged()
+  await store.prepareRestart()
+  api.answer(contract.feedback.restart, () => ({ reason: 'feedback-storage' }))
+  await store.restart(backup.token)
+  await store.restart(backup.token)
+  expect(store.reason).toBe('feedback-storage')
+  expect(store.recoveryReason).toBe(backup.reason)
+  expect(store.recovery).toEqual({ kind: 'move', path: backup.source })
+  expect(store.locked).toBe(true)
+  expect(api.feedback.restart).toHaveBeenCalledOnce()
+  expect(await store.close()).toBe(true)
+  expect(api.feedback.close).toHaveBeenCalledExactlyOnceWith({ registration: 1 })
+  expect(store.recoveryReason).toBeUndefined()
+  expect(store.recovery).toBeUndefined()
+})
+
+it.each(['expired', 'feedback-changed', 'feedback-busy'] as const)(
   'verbraucht die Freigabe auch bei %s',
   async (reason) => {
     const { api, store } = await damaged()
