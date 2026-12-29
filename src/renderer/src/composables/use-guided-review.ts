@@ -41,7 +41,7 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
   /**
    * Meldet Git den Worktree neu, fehlt sein Stand für einen Moment. Bis er da ist, bleiben die Punkte der Fassung davor
    * stehen: Ein Punkt „Wird gelesen …“ nähme sonst die Entscheidung samt Klick oder offenem Dialog weg
-   * (testarchitektur/113). Bestätigungen gelten derweil nicht, sie brauchen einen gelesenen Stand.
+   * (testarchitektur/113). Solange das so ist (`outdated`), zählt keine Bestätigung daraus.
    */
   const reading = computed<Reading>((before) => {
     const { path, hash } = ticket()
@@ -55,6 +55,8 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
     }
   })
   const points = computed(() => reading.value.points)
+  /** Die gezeigten Punkte gehören zum früheren Stand; der neue lädt noch. */
+  const outdated = computed(() => extras.loading && reading.value.read)
   const index = computed(() =>
     Math.max(
       0,
@@ -189,6 +191,7 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
     scroll,
     started,
     points,
+    outdated,
     index,
     current,
     decision,
@@ -220,7 +223,9 @@ export type GuidedReview = ReturnType<typeof useGuidedReview>
 /** Die Entscheidung wertet manuelle Belege wie jeden anderen Beleg für genau diesen Stand aus. */
 export function withConfirmations(options: ReviewOptions, guide: GuidedReview, ticket: Ticket, head: string | null) {
   const checks = new Map(options.checks)
-  for (const point of guide.points) {
+  // Der Commit kann schon der neue sein, die Punkte sind es noch nicht: nichts davon übernehmen.
+  const points = guide.outdated ? [] : guide.points
+  for (const point of points) {
     if (!point.confirmation || point.index === undefined || guide.mark(point) !== 'confirmed') continue
     const criterion = ticket.criteria[point.index]
     if (criterion === undefined) continue
