@@ -1,6 +1,7 @@
 /** Rückmeldungen im Profil. Für GitHub gelten die drei Operationen am Tor (release/08). */
 import { computed, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
+import { FEEDBACK_LIMITS } from '../../../shared/contract/feedback'
 import { refOf, type FeedbackFields, type FeedbackDraft } from '../../../shared/feedback'
 import { feedbackReady, feedbackText } from '../../../shared/feedback-text'
 import { api } from '../app/api'
@@ -10,6 +11,7 @@ import { answer as response, confirmed, createLocalFeedback } from './feedback-d
 
 type Preview = Extract<Awaited<ReturnType<typeof api.feedback.preview>>, { ok: true }>['value']
 type Outcome = Extract<Awaited<ReturnType<typeof api.feedback.publish>>, { ok: true }>['value']
+type Receipt = NonNullable<Outcome['unsaved']>
 type Activity = 'loading' | 'reading' | 'removing' | 'previewing' | 'publishing' | 'checking' | 'closing'
 
 export const useFeedbackStore = defineStore('feedback', () => {
@@ -18,12 +20,17 @@ export const useFeedbackStore = defineStore('feedback', () => {
   const activity = shallowRef<Activity>()
   const notice = shallowRef<string>()
   const preview = shallowRef<Preview>()
-  const receipt = shallowRef<Outcome['unsaved']>()
+  const receipt = shallowRef<Receipt>()
+  const receipts = new Map<string, { revision: number; link: Receipt }>()
+  const unread = shallowRef<Preview['post']>()
   const copied = shallowRef<boolean>()
   let session = 0
 
   const ready = computed(() => feedbackReady(fields.value))
-  const state = computed(() => draft.value?.status)
+  // Nach dem Klick ist die alte Fassung kein Beweis mehr für den Versandstand.
+  const state = computed<FeedbackDraft['status'] | undefined>(() =>
+    unread.value ? { kind: 'unclear', post: unread.value } : draft.value?.status
+  )
   const issue = computed(
     () => receipt.value?.issue ?? (state.value?.kind === 'published' ? state.value.issue : undefined)
   )
@@ -35,27 +42,25 @@ export const useFeedbackStore = defineStore('feedback', () => {
   const reason = computed(() => failure.value ?? notice.value)
   const message = computed(() => feedbackNotice(reason.value, api.host.id))
   const blocked = computed(() => !!activity.value || !registration.value)
+  const tooLarge = computed(() => text.value.body.length > FEEDBACK_LIMITS.description)
+  const locked = computed(() => blocked.value || !editable.value || !!preview.value || !!unread.value)
   const canPreview = computed(
-    () =>
-      ready.value &&
-      editable.value &&
-      !blocked.value &&
-      !dirty.value &&
-      !!draft.value &&
-      !preview.value &&
-      !saving.value
+    () => ready.value && !tooLarge.value && !locked.value && !dirty.value && !!draft.value && !saving.value
   )
-  const locked = computed(() => blocked.value || !editable.value || !!preview.value)
 
   function clearNotice() {
     copied.value = undefined
     notice.value = undefined
   }
 
-  function show(row?: FeedbackDraft) {
+  function show(row?: FeedbackDraft, unsaved?: Receipt) {
     clearNotice()
     preview.value = undefined
-    receipt.value = undefined
+    unread.value = undefined
+    if (row && unsaved) receipts.set(row.id, { revision: row.revision, link: unsaved })
+    const known = row && receipts.get(row.id)
+    if (row && known && (row.status.kind !== 'unclear' || row.revision !== known.revision)) receipts.delete(row.id)
+    receipt.value = row && receipts.get(row.id)?.link
     local.select(row)
   }
 
@@ -64,11 +69,15 @@ export const useFeedbackStore = defineStore('feedback', () => {
     const here = ++session
     activity.value = 'loading'
     clearNotice()
-    const result = await response(() => api.feedback.open())
-    if (session !== here) {
-      if ('value' in result) void confirmed(() => api.feedback.close({ registration: result.value.registration }))
-      return
+    const opening = response(() => api.feedback.open())
+    const result = await confirmed(() => opening)
+    if (session !== here || ('reason' in result && result.reason === 'unconfirmed')) {
+      // Kommt die Registrierung erst nach dem Schließen oder der Frist an, nur diese abmelden.
+      void opening.then((late) => {
+        if ('value' in late) void confirmed(() => api.feedback.close({ registration: late.value.registration }))
+      })
     }
+    if (session !== here) return
     activity.value = undefined
     if ('reason' in result) notice.value = result.reason
     else local.begin(result.value)
@@ -149,7 +158,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
   async function remove() {
     const row = draft.value
     const current = registration.value
-    if (!current || !row || blocked.value || dirty.value || saving.value || preview.value) return false
+    if (!current || !row || blocked.value || dirty.value || saving.value || preview.value || unread.value) return false
     const here = session
     activity.value = 'removing'
     const answer = await confirmed(() => api.feedback.remove({ registration: current, ref: refOf(row) }))
@@ -160,6 +169,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
       return false
     }
     rows.value = rows.value.filter((other) => other.id !== row.id)
+    receipts.delete(row.id)
     show()
     return true
   }
@@ -176,7 +186,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     clearNotice()
     activity.value = 'previewing'
     const here = session
-    const answer = await response(() => api.feedback.preview(refOf(row)))
+    const answer = await confirmed(() => api.feedback.preview(refOf(row)), 30_000)
     if (session !== here) return
     activity.value = undefined
     if ('value' in answer) preview.value = answer.value
@@ -184,17 +194,27 @@ export const useFeedbackStore = defineStore('feedback', () => {
   }
 
   /** Eine Ablehnung kann die Revision trotzdem erhöhen. Fremden Text nie über die eigene Anzeige legen. */
-  async function refresh(row: FeedbackDraft, here: number, reason: string) {
+  async function refresh(row: FeedbackDraft, here: number, reason: string, sent?: Preview) {
     const latest = await local.read(row.id)
     if (here !== session) return
     if ('reason' in latest) {
+      if (sent && (reason === 'unclear' || reason === 'unconfirmed')) {
+        unread.value = sent.post
+        rows.value = rows.value.map((item) => (item.id === row.id ? { ...item, state: 'unclear' } : item))
+      }
       notice.value = latest.reason
       return
     }
     local.remember(latest.value)
     if (!sameFields(latest.value.fields, row.fields)) {
-      dirty.value = true
-      failure.value = 'feedback-changed'
+      if (row.status.kind === 'draft') {
+        dirty.value = true
+        failure.value = 'feedback-changed'
+      } else {
+        // Im schreibgeschützten Abgleich gibt es keine eigene Änderung zu retten.
+        show(latest.value)
+        notice.value = 'feedback-changed'
+      }
       return
     }
     show(latest.value)
@@ -202,28 +222,30 @@ export const useFeedbackStore = defineStore('feedback', () => {
   }
 
   /** Nur die gezeigte Zustimmung aus diesem Dialog kann diesen Weg einmal nehmen. */
-  async function submit(action: 'publish' | 'check') {
+  async function submit(action: 'publish' | 'check', token?: string) {
     const row = draft.value
     const consent = preview.value
     if (!row || blocked.value || dirty.value || saving.value) return
-    if (action === 'publish' ? !consent : row.status.kind !== 'unclear') return
+    if (action === 'publish' ? !consent || token !== consent.token : row.status.kind !== 'unclear') return
     const here = session
     clearNotice()
     activity.value = action === 'publish' ? 'publishing' : 'checking'
     const ref = refOf(row)
-    const result = await response(() =>
-      action === 'publish' && consent
-        ? api.feedback.publish({ ...ref, token: consent.token })
-        : api.feedback.reconcile(ref)
+    // Beim Senden können zwei gh-Aufrufe je 25 Sekunden brauchen. Die Suche liest mehrere Seiten.
+    const result = await confirmed(
+      () =>
+        action === 'publish' && consent
+          ? api.feedback.publish({ ...ref, token: consent.token })
+          : api.feedback.reconcile(ref),
+      action === 'publish' ? 60_000 : 120_000
     )
     if (session !== here) return
     preview.value = undefined
-    if ('reason' in result) await refresh(row, here, result.reason)
+    if ('reason' in result) await refresh(row, here, result.reason, consent)
     else {
       const { draft: next, unsaved } = result.value
-      show(next)
+      show(next, unsaved)
       local.remember(next)
-      receipt.value = unsaved
       if (next.status.kind === 'draft') notice.value = 'not-found'
     }
     if (session === here) activity.value = undefined
@@ -256,6 +278,8 @@ export const useFeedbackStore = defineStore('feedback', () => {
     saving,
     failure,
     preview,
+    unread,
+    tooLarge,
     ready,
     blocked,
     locked,

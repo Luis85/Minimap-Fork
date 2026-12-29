@@ -17,9 +17,9 @@ export async function answer<T>(call: () => Promise<T>): Promise<T | typeof unkn
   }
 }
 
-/** Nur bei lokalen Antworten begrenzen. Für GitHub gelten die Fristen des Adapters. */
-export function confirmed<T>(call: () => Promise<T>) {
-  return untilAborted(answer(call), AbortSignal.timeout(10_000), unknown)
+/** Auch die Rückmeldung über IPC kann fehlen, nachdem der Aufruf selbst schon beendet ist. */
+export function confirmed<T>(call: () => Promise<T>, timeout = 10_000) {
+  return untilAborted(answer(call), AbortSignal.timeout(timeout), unknown)
 }
 
 export function createLocalFeedback() {
@@ -34,11 +34,13 @@ export function createLocalFeedback() {
   const editable = computed(() => !draft.value || draft.value.status.kind === 'draft')
   let sequence = 0
   let input = 0
+  let unconfirmed = false
   let waiting = Promise.resolve()
   let revoke: (() => void) | undefined
 
   function select(row?: FeedbackDraft): void {
     input++
+    unconfirmed = false
     draft.value = row
     fields.value = row?.fields ?? blankFeedback()
     dirty.value = false
@@ -82,14 +84,22 @@ export function createLocalFeedback() {
     revoke = undefined
     const mine = ++input
     dirty.value = true
-    // Nach einer ausgebliebenen Bestätigung ist ungewiss, ob der allererste Aufruf bereits einen Eintrag angelegt hat.
-    if (failure.value === 'unconfirmed' && !asNew) return
     if (tooLong(fields.value)) {
       failure.value = 'over-limit'
       return
     }
+    // Die letzte Antwort kann ausgefallen sein, während der Text zu lang für einen Folgeaufruf war.
+    if (unconfirmed && !asNew) {
+      failure.value = 'unconfirmed'
+      return
+    }
+    if (asNew) {
+      // Auch bei einem weiteren Schreibfehler bleibt die ursprüngliche Fassung unangetastet.
+      draft.value = undefined
+      unconfirmed = false
+    }
     const current = draft.value
-    const ref = asNew ? undefined : saving.value ? { after: sequence } : current && refOf(current)
+    const ref = saving.value ? { after: sequence } : current && refOf(current)
     const edit = { ref, fields: fields.value }
     const order = ++sequence
     saving.value = true
@@ -99,12 +109,13 @@ export function createLocalFeedback() {
       const result = await sent
       if (active !== registration.value) return
       if ('value' in result) {
+        unconfirmed = false
         draft.value = result.value
         remember(result.value)
-      }
+      } else if (result.reason === 'unconfirmed') unconfirmed = true
       if (order === sequence) saving.value = false
       if (mine !== input) return
-      if ('reason' in result) failure.value = result.reason
+      if ('reason' in result) failure.value = unconfirmed ? 'unconfirmed' : result.reason
       else dirty.value = false
     })
   }
