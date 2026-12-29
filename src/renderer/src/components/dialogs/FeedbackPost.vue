@@ -3,12 +3,19 @@
 import { computed, useTemplateRef } from 'vue'
 import { FEEDBACK_REPOSITORY, type FeedbackPost as Post } from '../../../../shared/feedback'
 import { useMessages } from '../../composables/use-i18n'
+import { hasFeedbackMention, hasHiddenFeedbackCharacters } from '../../frame/feedback-visible'
 import { useFeedbackStore } from '../../stores/feedback'
+import FeedbackVisibleText from './FeedbackVisibleText.vue'
 
 const props = defineProps<{ post: Post }>()
 const feedback = useFeedbackStore()
 const t = useMessages()
 const title = useTemplateRef('title')
+const info = useTemplateRef('info')
+const mentions = computed(() => hasFeedbackMention(props.post.title) || hasFeedbackMention(props.post.body))
+const hidden = computed(
+  () => hasHiddenFeedbackCharacters(props.post.title) || hasHiddenFeedbackCharacters(props.post.body)
+)
 const postedBy = computed(
   () => feedback.receipt?.postedBy ?? (feedback.state?.kind === 'published' ? feedback.state.postedBy : undefined)
 )
@@ -22,40 +29,51 @@ const differentAuthor = computed(() => {
   }
   return t.value.feedback.differentAuthor(expected.login, actual.login)
 })
-defineExpose({ focus: () => title.value?.focus() })
+function focus() {
+  title.value?.focus({ preventScroll: true })
+  info.value?.scrollIntoView?.({ block: 'start' })
+}
+defineExpose({ focus })
 </script>
 
 <template>
   <section class="post" aria-labelledby="feedback-post-title">
-    <p v-if="feedback.preview" class="public-note">{{ t.feedback.publicNote }}</p>
-    <template v-else-if="feedback.issue">
-      <p class="issue" :role="differentAuthor ? 'alert' : undefined">
-        <span v-if="differentAuthor" class="public-note">{{ differentAuthor }}</span>
-        <a :href="feedback.issue.url" @click.prevent="feedback.openIssue()">
-          {{ t.feedback.issue }} #{{ feedback.issue.number }}
-        </a>
-      </p>
-      <p v-if="feedback.receipt && !feedback.removed" role="alert">{{ t.feedback.receipt }}</p>
-    </template>
-    <template v-else>
-      <p class="public-note">{{ t.feedback.unknown }}</p>
-      <p v-if="!feedback.unread && !feedback.removed">{{ t.feedback.unknownHelp }}</p>
-    </template>
+    <div id="feedback-post-info" ref="info" class="post-info">
+      <p v-if="feedback.preview" class="public-note">{{ t.feedback.publicNote }}</p>
+      <template v-else-if="feedback.issue">
+        <p class="issue" :role="differentAuthor ? 'alert' : undefined">
+          <span v-if="differentAuthor" class="public-note">{{ differentAuthor }}</span>
+          <a :href="feedback.issue.url" @click.prevent="feedback.openIssue()">
+            {{ t.feedback.issue }} #{{ feedback.issue.number }}
+          </a>
+        </p>
+        <p v-if="feedback.receipt && !feedback.removed" role="alert">{{ t.feedback.receipt }}</p>
+      </template>
+      <template v-else>
+        <p class="public-note">{{ t.feedback.unknown }}</p>
+        <p v-if="!feedback.unread && !feedback.removed">{{ t.feedback.unknownHelp }}</p>
+      </template>
 
-    <dl>
-      <dt>{{ t.feedback.repository }}</dt>
-      <dd>{{ FEEDBACK_REPOSITORY }}</dd>
-      <dt>{{ feedback.issue ? t.feedback.publishedBy : t.feedback.account }}</dt>
-      <dd>@{{ author.login }}</dd>
-    </dl>
-    <p v-if="feedback.preview" class="hint">{{ t.feedback.eligible }}</p>
-    <h2 id="feedback-post-title" ref="title" tabindex="-1">{{ post.title }}</h2>
-    <pre>{{ post.body }}</pre>
+      <dl>
+        <dt>{{ t.feedback.repository }}</dt>
+        <dd>{{ FEEDBACK_REPOSITORY }}</dd>
+        <dt>{{ feedback.issue ? t.feedback.publishedBy : t.feedback.account }}</dt>
+        <dd>@{{ author.login }}</dd>
+      </dl>
+      <p v-if="feedback.preview" class="hint">{{ t.feedback.eligible }}</p>
+      <p v-if="feedback.preview && mentions">{{ t.feedback.mentions }}</p>
+      <p v-if="hidden" class="hint">{{ t.feedback.hiddenCharacters }}</p>
+    </div>
+    <h2 id="feedback-post-title" ref="title" tabindex="-1" aria-describedby="feedback-post-info">
+      <FeedbackVisibleText :text="post.title" />
+    </h2>
+    <pre><FeedbackVisibleText :text="post.body" /></pre>
   </section>
 </template>
 
 <style scoped>
-.post {
+.post,
+.post-info {
   display: grid;
   gap: 12px;
   min-width: 0;

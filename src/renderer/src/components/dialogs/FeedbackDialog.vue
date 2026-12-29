@@ -172,6 +172,7 @@ onBeforeUnmount(() => {
           :key="feedback.preview.token"
           type="button"
           class="button primary publish"
+          aria-describedby="feedback-post-info"
           :disabled="feedback.blocked"
           v-on="confirmation"
         >
