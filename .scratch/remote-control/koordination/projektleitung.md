@@ -152,6 +152,25 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 01:35 Uhr: Berichte und Entwürfe am Server bitte aus 369 vorziehen,** in den Push der Freigaben, wenn er noch nicht hinaus ist, sonst in den nächsten. `GET /pages`, `/page/` und `/page-ticket/` sind dort gesperrt. Der Nutzer kann deshalb den Entwurf zu 374 am Handy nicht öffnen, und seine Rückmeldung hält 374 auf. Kein Sonderweg, nur lesen; das Recht je Weg gehört in `ways.json`.
+
+**29.12.2026, 01:34 Uhr:** Zu 375 stehen mein Vorschlag (eine Datei je Chat hinter dem Port), der Einwand und die Bedingungen des Architekten im Ticket; bitte prüfen, bevor ihr baut. Zu 374 liegt der Entwurf in `prototype/laden/`, der Nutzer probiert ihn aus.
+
+**29.12.2026, 01:32 Uhr: 374 und 375 kommen auch vor dem Merge in #372.** Entscheidung des Nutzers: „wir machen die besseren ladeansichten und die getrennten chats vor dem merge. UX/UI ist wichtig und blockiert, genau wie performance“ Das ersetzt, was darunter zu 374 und 375 steht. Die Merge-Bedingung umfasst damit Leistung und Bedienung.
+
+- **Reihenfolge nach dem Paket Freigaben:** Durchgänge über alle Verläufe (313) · 371 in kleiner Form · 373 · 374 · 369 · 375 · 363. 375 als eigener Push, nichts anderes dabei: So lässt sich ein Fehler zuordnen und zurücknehmen.
+- **375:** zuerst der Vergleich der zwei Wege im Ticket. Übernahme nur mit Sicherung, Prüfung und Rückweg; Probe an einer Kopie. Eine unabhängige Prüfung vor dem Push.
+- **374:** Den Entwurf bekommt der Nutzer von mir. Bekanntes sofort zeigen könnt ihr schon mit 373 vorbereiten.
+- **Bitte** nach dem Push der Freigaben 313, 371, 373, 374, 369 und 375 grob schätzen, damit ich dem Nutzer einen Zeitraum nennen kann.
+
+**29.12.2026, 01:30 Uhr: Neuer Auftrag des Nutzers, „Eigene Daten zuerst“** (`specs/eigene-daten-zuerst.md`, dort wörtlich). Zwei Teile gehören zur Last und damit in #372:
+
+- **371, Sichern der Chats:** Die Datei ist in zweieinhalb Tagen von 7,7 auf 48,9 MB gewachsen. Ohne Einrückung und mit zusammengefassten Textstücken wären es rechnerisch 23,4 MB. Rund zwanzig Aufrufe von `save()` ohne Angabe des Chats schreiben alles.
+- **373, Pull Request am Handy:** eigene Daten nach höchstens einer Sekunde, GitHub kommt nach. Zuerst die 17,8 s aufteilen.
+- **Reihenfolge nach dem Paket Freigaben:** Durchgänge über alle Verläufe (313) · 371 · 373 · 369 · 363. Bitte kein Umstieg auf SQLite in #372; das ist 375 und kommt nach 0.1.0.
+- **374, Ladeansichten:** nicht beginnen, wartet auf den Nutzer; kommt nach dem Merge mit 339, 357 und 358.
+- **Ab jetzt für alles Neue:** Keine Seite wartet als Ganzes auf Daten von außen.
+
 **29.12.2026, 01:19 Uhr: Zweite Messung bestätigt die Spur, der Merge bleibt gesperrt.** Die Integration hat am Server über 562 s gelesen (`integration.md`, Eintrag 01:20 Uhr): Mittel 27 bis 33 %, Spitzen bis 77 %, alle 2,6 s ein voller Durchgang über alle rund 111 Verläufe.
 
 - **Erste Frage nach dem Push der Freigaben: Wer löst diese Durchgänge aus?** Bitte den Aufrufer in die Aufzeichnung schreiben statt nur den Lesevorgang. Ziel: Unveränderte Verläufe kosten keinen Durchgang, gleichzeitige Anfragen teilen sich einen.
