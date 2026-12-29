@@ -13,7 +13,7 @@ branch: "docs/idee-lokale-checks"
 base: "main"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-29T11:58:52.888Z"
-updated_at: "2026-12-29T12:46:02.740Z"
+updated_at: "2026-12-29T13:32:57.871Z"
 github:
   number: 414
   url: "https://github.com/MichaelKayos/Minimap/pull/414"
@@ -27,12 +27,12 @@ github:
     - "claimed"
     - "stage:in-review"
   milestone: null
-  head_sha: "5412ae65c236fd2264a4ee229c671ce1a466ff50"
+  head_sha: "17828021f9a3043c42d45529ba630cea922a7720"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "unknown"
-  merge_state: "unknown"
+  mergeable: "mergeable"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
@@ -40,21 +40,21 @@ github:
   checks:
     passing: 0
     failing: 0
-    pending: 0
-    skipped: 0
+    pending: 2
+    skipped: 9
     failing_names: []
-  additions: 1802
-  deletions: 32
-  changed_files: 50
-  commits: 13
+  additions: 3353
+  deletions: 88
+  changed_files: 107
+  commits: 16
   comments: 0
   closing_issues: []
   created_at: "2026-12-29T11:58:57Z"
-  updated_at: "2026-12-29T12:46:02Z"
+  updated_at: "2026-12-29T13:32:57Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-29T12:46:02.740Z"
+  synced_at: "2026-12-29T13:32:57.871Z"
 ---
 
 # Lokale Checks über die Workflow Runtime
@@ -63,13 +63,16 @@ github:
 
 ## Worum es geht
 
-**Was:** Lokale Checks: YAML-Dateien in `.minimap/checks/`, die auf ein Skript oder auf weitere Checks zeigen. Die Workflow Runtime führt sie aus, Agenten können sie bedienen. Dieser PR trägt Plan und Umsetzung und bleibt Entwurf, bis Checks von Hand laufen (Ticket 04).
+**Was:** Lokale Checks: YAML-Dateien in `.minimap/checks/`, die auf ein Skript oder auf weitere Checks zeigen. Die Workflow Runtime führt sie aus, Nutzer und Agenten starten sie von Hand. Dieser PR trägt Plan und Umsetzung.
 
 **Schon gebaut:**
-- Checkdefinitionen lesen und prüfen (01). Noch ruft es niemand auf.
+- Checkdefinitionen lesen und prüfen (01).
 - Befehle und Skripte können ihren Exit-Code als Ergebnis liefern, für alle Workflows (02).
+- Checks und Gruppen, auch verschachtelt, laufen als gewöhnliche Workflows, auch ohne Fenster: `checks.list`, `checks.inspect`, `checks.run`, `checks.cancel`, `checks.results` (04). Eine Freigabe gilt für genau diesen Inhalt von YAML-Datei und Skript; nur ein Mensch erteilt sie.
 - Agenten lesen Läufe und Auslöser mit einem Aufruf: `workflows.list-runs`, `workflows.show-run`, `workflows.list-triggers` (10).
-- ADR 0067: Checks als Kern-Erweiterung, mit einem Versuch als Test (12).
+- ADR 0067: Checks als Kern-Erweiterung, angenommen (12).
+
+**Noch nicht:** automatischer Start am Pull Request, Metriken und eigene Oberfläche.
 
 **Nutzen:** Ein Projekt kann seine Pull Requests prüfen, ohne auf eine CI zu warten oder eine zu haben.
 
@@ -77,13 +80,13 @@ github:
 
 ## Tickets
 
-- `.scratch/checks/issues/` 01, 02, 10 · gebaut, in Prüfung
-- `.scratch/checks/issues/` 12 · geschrieben, wartet auf die Zustimmung des Nutzers
-- `.scratch/checks/issues/` 03 bis 09 und 11 · offen
+- `.scratch/checks/issues/` 01, 02, 04, 10, 12 · gebaut, in Prüfung
+- `.scratch/checks/issues/` 03, 05 bis 09 und 11 · offen
 
 ## Von Hand prüfen
 
-- ADR 0067 lesen und zustimmen.
+- `.minimap/checks/lint.yaml` mit `run: <skript>.mjs` anlegen, unter **Workflows** den Check öffnen, freigeben und starten. Dieser Weg im Fenster ist noch nicht geprüft.
+- Danach `minimap checks run --name=lint` und `minimap checks results --name=lint`.
 - Im Editor eines Workflows an einem Skriptschritt „Exit-Code als Ergebnis“ einschalten.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
