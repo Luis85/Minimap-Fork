@@ -74,9 +74,7 @@ const warnings = computed(() => {
   if (props.inconclusive) list.push(t.value.workflow.quickAccept.reason.confirm)
   return list
 })
-const loading = computed(
-  () => 'reason' in props.context.changes.summary && props.context.changes.summary.reason === 'loading'
-)
+const loading = computed(() => props.context.changes.loading)
 const blocked = computed(
   () => loading.value || committing.value || (returning ? handoff.loading || !task.value.trim() : props.running)
 )

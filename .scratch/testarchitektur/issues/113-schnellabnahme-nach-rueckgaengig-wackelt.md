@@ -15,9 +15,18 @@ Aus dem Code, nicht nachgestellt: `ReviewActions.vue` schließt nur dann ohne Di
 ## Abnahmekriterien
 
 - [x] Die Ursache ist nachgestellt, etwa mit einer verzögerten Antwort auf den Stand der Änderungen, oder widerlegt und ersetzt.
+  - Beleg: test · tests/unit/renderer/src/components/workflow/ReviewActions.reload.test.ts: 7 Fälle, ohne Behebung alle rot, mit ihr alle grün · 0b79a8377d
+  - Beleg: manuell · App-Test unter Linux mit zufällig verzögerten IPC-Nachrichten (bis 60 ms), je Lauf 25-mal Abnehmen und Rückgängig: ohne Behebung 2 von 4 Läufen rot mit derselben Meldung wie in der CI, mit ihr 4 von 4 grün · 0b79a8377d
 - [x] Der Test wartet auf einen sichtbaren Zustand, keine feste Zeit, und verlängert keine Frist.
+  - Beleg: befehl · node tests/e2e/run.mjs --files=08 unter Linux: 16 bestanden; der App-Test wartet unverändert auf aria-busy · 0b79a8377d
 - [ ] Zeigt die Nachstellung, dass ein Klick ganz ohne Wirkung bleibt, wird das in der App behoben, nicht im Test.
 
 ## Comments
 
 - 2026-12-28, zum zweiten Mal rot (Lauf 52324483502, `b5de35f3aa`, einzeln grün). Ursache am Code belegt: „0 Dateien“ und „nachgewiesen“ stehen schon da, während die Entscheidungen zu zusätzlichen Dateien (`extras.ready`) und der Stand der unabhängigen Prüfung noch laden. So lange liefert `quickRequest` nichts, und die App öffnet den Dialog. Verloren geht nichts. Die Leiste der Entscheidung trägt jetzt `aria-busy`, bis beides da ist, und der Test wartet darauf. Der Ladezustand hat je einen Komponententest. Nicht nachgestellt: der App-Test selbst unter Last; das zeigt die CI unter Windows.
+- 2026-12-29, zum dritten Mal rot (nur Windows, Lauf 52523956476), Ursache jetzt im laufenden Programm gesehen, behoben in `0b79a8377d`:
+  - **Ursache:** Nach „Rückgängig“ meldet der Wächter des Boards das Ticket noch einmal, als neues Objekt mit derselben Fassung. `useExtraChanges` baute daraus einen neuen, inhaltsgleichen Bereich und lud die Entscheidungen erneut. `aria-busy` ging so auf „false“, 15 bis 40 ms später wieder auf „true“ und dann auf „false“. Ein Klick in der zweiten Ladezeit fand keine Auswahl und öffnete den Dialog „Ticket abnehmen?“; begann das Laden erst nach dem Klick, hieß er „Trotzdem abnehmen?“. Unter Windows kommt die Meldung vermutlich später an als unter Linux. Das Warten auf `aria-busy` im Test konnte die Lücke nicht schließen.
+  - **Behebung in der App:** Ein inhaltsgleicher Stand lädt nicht neu. Ein Klick auf „Abnehmen“, während neu geladen wird, wartet auf den Stand und nimmt ab, wenn es derselbe ist; sonst fragt der Dialog.
+  - **Dabei gefunden und behoben:** Meldet Git den Worktree neu, verschwand in der geführten Prüfung kurz die ganze Leiste. Ein Klick verfiel dabei ohne jede Wirkung, und ein offener Dialog „Zurückgeben“ verlor seinen Text. Belegt mit Komponententests, im App-Test trat es nicht auf.
+  - **Offen, nicht behoben:** Kommt die Meldung „abgenommen“ des Boards erst nach „Rückgängig“ an, hält die Serie das Ticket für fremd erledigt, springt weiter und führt es nicht mehr. Das zeigte sich nur mit künstlich verzögerten Nachrichten und ohne Pause vor „Rückgängig“ (auch ohne die Behebung); in der CI war es nie der Fehler. Ob die Reihenfolge ohne Eingriff vorkommt, ist offen.
+  - **Ungeprüft:** Windows und die CI. Der Dialog im roten CI-Lauf ist aus dem gleichen Fehlerbild geschlossen, die Diagnose des Laufs (Artefakt 18146043745) ist nicht angesehen. Das dritte Kriterium ist örtlich erfüllt und bleibt bis zum grünen CI-Lauf offen.
