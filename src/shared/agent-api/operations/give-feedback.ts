@@ -33,6 +33,7 @@ const feedback = {
 
 const receipt = v.strictObject({ issue: feedbackIssue, postedBy: v.optional(feedbackAccount) })
 const outcome = v.strictObject({ draft: feedbackDraft, unsaved: v.optional(receipt) })
+const windowOnly = 'For the human only, in the Minimap window: '
 
 export const feedbackPreview = defineOperation({
   ...feedback,
@@ -40,7 +41,7 @@ export const feedbackPreview = defineOperation({
   effect: 'read',
   input: feedbackRef,
   output: v.strictObject({ token: feedbackId, post: feedbackPost }),
-  description: 'Shows the exact issue and GitHub account for one saved revision in this window.'
+  description: windowOnly + 'shows the exact issue and GitHub account for one saved revision.'
 })
 
 export const feedbackPublish = defineOperation({
@@ -49,7 +50,7 @@ export const feedbackPublish = defineOperation({
   effect: 'write',
   input: v.strictObject({ ...feedbackRef.entries, token: feedbackId }),
   output: outcome,
-  description: 'Publishes the confirmed preview once as a public issue in MichaelKayos/Minimap.'
+  description: windowOnly + 'publishes the confirmed preview once as a public issue in MichaelKayos/Minimap.'
 })
 
 export const feedbackReconcile = defineOperation({
@@ -58,5 +59,5 @@ export const feedbackReconcile = defineOperation({
   effect: 'write',
   input: feedbackRef,
   output: outcome,
-  description: 'Checks a submission with an unknown outcome and records the result without sending again.'
+  description: windowOnly + 'checks a submission with an unknown outcome and records the result without sending again.'
 })
