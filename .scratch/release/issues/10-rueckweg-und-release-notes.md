@@ -19,3 +19,4 @@
 ## Comments
 
 - 2026-12-28, angelegt vom Delivery Manager für Phase 4 des ersten Release.
+- 2026-12-29, Delivery Manager: Beobachtet mit den Lesefunktionen der älteren Fassungen: Nach der Nutzung der neuen Fassung zeigt Beta 9 keine Chats mehr, wegen `contextUsage.current` in der Chat-Datei; `90a470280c` nicht mehr, sobald ein Chat `allowsAll` trägt. Überschrieben wird die Datei laut Code nicht. Workflows (Läufe, Auslöser, Freigaben) und die Ansicht der Inbox können in Beta 9 ebenfalls ausfallen. Textvorschlag des Product Managers: „Nach dem Update zeigt eine ältere Version deine Chats nicht mehr an. Wenn du zurückwechseln willst, sichere vorher deinen Profilordner.“ Dazu den Ort des Profilordners je System nennen und das Zurückspielen an einem Beispielprofil proben. Eine Sicherung durch die App selbst steht in 12.
