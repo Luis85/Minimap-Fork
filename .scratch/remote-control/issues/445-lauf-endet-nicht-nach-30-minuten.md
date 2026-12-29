@@ -27,3 +27,4 @@ Area: [remote-control](../spec.md)
   - Endet er, heißt es am Rechner „Der Agent antwortete zu lange nicht. Die nächste Nachricht setzt den Chat fort.“ und am Handy „Auftrag fehlgeschlagen · Agent antwortete zu lange nicht“. Gespeichert wird der Grund `timeout`, den auch Beta 9 liest.
   - Der Ausgang gilt als fehlgeschlagen statt als offen. Damit geht eine wartende Nachricht von selbst ab; nach zwei Fehlern hintereinander hält die Schlange wie bisher an.
   - Tests: über zwei Stunden Arbeit, 200 Minuten langes Werkzeug, 10 Stunden offene Rückfrage, Ende nach 30 stillen Minuten samt nächster Nachricht (`provider-quiet.test.ts`); Prozess ohne Frist; Texte am Rechner und am Handy. Mit der echten CLI ist es nicht geprüft.
+- 29.12.2026, Umsetzung: Die Frist bleibt im gemeinsamen Startweg Pflicht; „keine“ sagt nur Claude im Chat ausdrücklich, Gemini lehnt es ab (`ee337fea57`). Offen: der Nachweis mit der echten Claude-CLI über 30 Minuten am Server.
