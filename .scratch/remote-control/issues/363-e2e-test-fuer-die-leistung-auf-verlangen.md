@@ -58,7 +58,7 @@ Eine weitere Stufe nach dem Vorbild von `latenz`, etwa `--stage=leistung`. Wege:
 - 28.12.2026, Feedback: angelegt aus FB-140. Feste Grenzwerte sind bewusst nicht dabei; sie lassen sich ergänzen, sobald die Streuung bekannt ist. Der Rechner des Nutzers hat wenig Speicher: Ob der Lauf dort neben der App Platz hat, ist beim Bau zu prüfen, sonst läuft er in der CI.
 - 28.12.2026, Projektleitung: Freigegeben, vor 0.1.0, als Erstes nach dem Merge von #372.
 - 28.12.2026, Projektleitung: Entscheidung des Nutzers: noch in #372, nach 361 in kleiner Fassung. Ersetzt den vorigen Eintrag.
-- 29.12.2026, Umsetzung: **Gebaut und dreimal gemessen,** noch nicht gepusht (`halt/372-363`, `0bdd4dc3b0`). Befehl: `node tests/e2e/run.mjs --stage=leistung`, Anleitung in `docs/howto/leistung-messen.md`. Testprojekt: 400 Tickets, 60 Pull Requests, 110 Chats, einer davon mit 4.000 Nachrichten; unter Last arbeiten 4 Chats. Rechner des Nutzers (Linux, 8 Kerne, 8 GB), eigenes Profil, je 10 Durchgänge. Drei Läufe, Median und höchster 90-%-Wert in ms:
+- 29.12.2026, Umsetzung: **Gebaut und dreimal gemessen** (`halt/372-363`, `0bdd4dc3b0`). Befehl: `node tests/e2e/run.mjs --stage=leistung`, Anleitung in `docs/howto/leistung-messen.md`. Testprojekt: 400 Tickets, 60 Pull Requests, 110 Chats, einer davon mit 4.000 Nachrichten; unter Last arbeiten 4 Chats. Rechner des Nutzers (Linux, 8 Kerne, 8 GB), eigenes Profil, je 10 Durchgänge. Drei Läufe, Median und höchster 90-%-Wert in ms:
 
   | Weg | In Ruhe | 90 % | Unter Last | 90 % |
   | --- | --- | --: | --- | --: |
