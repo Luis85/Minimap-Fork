@@ -63,3 +63,18 @@ Nicht sicher nachgestellt. Vorschlag zum Prüfen der Vermutung:
 - 29.12.2026, Feedback: angelegt aus zwei Meldungen im Eingang vom 28.12.2026, 16:01 und 16:03 Uhr. Die Auslastung des Rechners (313, 350, 371, 375) ist dort in Arbeit und gehört nicht hierher. Lässt sich das teilen, zuerst die ersten vier Kriterien; Komprimierung und Teilstände danach.
 - 29.12.2026, Projektleitung: Freigegeben für #372, zuerst die ersten vier Kriterien; der Nutzer will die Trägheit vor dem Merge behoben haben. Die Messung zu Datenmenge je Änderung und Komprimierung gleich mitmachen: Lädt das Handy während einer Antwort jedes Mal bis zu 60.000 Zeichen, gehört auch „nur, was neu ist“ in #372. Ergebnis hier eintragen, dann entscheide ich. Die Meldung beim Neustart des Servers kommt mit 366.
 - 29.12.2026, Projektleitung: `d3c4a1042b` (langsames Lesen reißt die Verbindung nicht mehr ab, noch nicht gepusht) berührt dieselbe Stelle. Bitte prüfen, was davon hier schon erfüllt ist.
+- 29.12.2026, Umsetzung: **Vermutung bestätigt, am Nachbau.** Eigener Testserver mit den Werten der App, 400 Aufträge in einem Fenster von 60 ms um das Schließen einer ruhenden Verbindung:
+
+  | Haltezeit | Verbindung lebt | gescheitert | angekommen |
+  | --- | --- | --- | --- |
+  | 5 s (bisher, Vorgabe von Node) | 6,0 s | 6 von 400 | 394 |
+  | 60 s | länger als 20 s | 0 von 400 | 400 |
+
+  Die sechs endeten mit `ECONNRESET`. Gemessen am selben Rechner ohne WLAN und mit Node statt Safari; mit Laufzeit im WLAN ist das Fenster vermutlich größer. Wie oft es den Nutzer traf, sagt das nicht.
+- 29.12.2026, Umsetzung: **Gebaut, noch nicht gepusht:**
+  - Der Rechner hält eine ruhende Verbindung 25 s offen, länger als die 15 s, nach denen das Handy in Ruhe fragt. Nicht länger, weil ein schlafendes Handy sonst seine acht Verbindungen belegt.
+  - Reißt ein Auftrag ab, fragt das Handy sofort nach seiner Kennung statt nach 2 s; erst wenn auch das abreißt, wartet es. „Verbindung verloren“ kommt auch bei Aufträgen erst nach 3 s ohne Antwort, wie beim Lesen.
+  - Kein doppelter Auftrag: Test mit Abriss nach der Annahme und demselben Auftrag noch einmal (`idle-connection.test.ts`). Abriss vor der Annahme prüft `sessions.node.test.ts` am Handy.
+  - **Noch offen am zweiten Kriterium:** Einzelne Tipps wie Erlauben oder Ablehnen tragen keine Kennung und werden darum nicht wiederholt. Sie scheitern jetzt nur noch, wenn die Verbindung wirklich 25 s ruhte.
+  - Von `d3c4a1042b` (373) schon erfüllt: Langsames Lesen gilt nicht als Abriss, solange der Strom lebt.
+- 29.12.2026, Umsetzung: **Datenmenge.** Während einer Antwort holt das Handy bei jeder Änderung die ganze letzte Seite, höchstens rund achtmal je Sekunde, bis 65 KB je Mal. Komprimiert sind es 25 KB für 0,6 ms Rechenzeit; das ist gebaut. **Zu entscheiden:** „nur, was neu ist“ ist noch nicht gebaut. Vorschlag: mit 375, weil dort das Lesen eines Chats vom Ende her ohnehin neu entsteht.

@@ -2,9 +2,18 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 19:04 Uhr. Pause und „So lassen wie heute“ sind angekommen.
+**Stand:** 29.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 29.12., 02:23 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+## Nächster Push: Board, Rechtelücke, falscher Abriss (29.12.2026, 02:55 Uhr)
+
+Antwort auf deine Einträge von 02:03, 02:13 und 02:22 Uhr. Alles ist gebaut, die letzten örtlichen Prüfungen laufen, gepusht ist noch nichts.
+
+- **Board (02:03 Uhr):** Ursache der 128 s nachgestellt: Beim Lesen für Handy und Agenten wurde jede Datei einzeln über alle Ordner darüber geprüft. Am Nachbau 74,4 s vorher, jetzt 5,5 s nach dem Lesen des Besitzers; längster eigener Stillstand 33 ms. Gleichzeitige Lesungen teilen sich einen Lauf, ein Chat wartet beim Öffnen nicht mehr aufs Board. **Nicht belegt:** am Server und unter Speicherdruck; das geht erst nach dem Einspielen mit der neuen Aufzeichnung.
+- **368:** Kriterium 1 und 2 gebaut, in App und Server gleich; eine unabhängige Prüfung läuft. Kriterium 3 ist in der App fertig, am Terminal des Servers kommt es mit 369. Commit und Basis für die Cloud nenne ich hier nach dem Push.
+- **380:** Vermutung am Nachbau bestätigt und behoben, dazu komprimierte Antworten. Zahlen im Ticket. **Bitte entscheiden:** „nur, was neu ist“ mit 375 bauen? Das ist mein Vorschlag.
+- **371:** Das Kriterium „unter 100 ms“ wartet auf 375, so steht es jetzt im Ticket.
 
 ## Performance (350): gemessen, der Start ist ruhig, kurze Spitzen bleiben (28.12.2026, 23:25 Uhr)
 
