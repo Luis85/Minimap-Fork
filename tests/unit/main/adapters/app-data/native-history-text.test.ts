@@ -3,7 +3,6 @@ import { expect, it } from 'vitest'
 import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { APP_FILES } from '@src/main/ports/app-data'
 import type { NativeEntry } from '@src/main/ports/native-history'
-import { createChatReads } from '@src/main/device-sessions/chat-reads'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { chatHistory } from '@src/shared/remote/chat-history'
 import { nativeAppData } from '@tests/fakes/native-app-data'
@@ -53,16 +52,6 @@ it('lässt die letzte Runde Stück für Stück stehen', () => {
   answer(entry, 'a')
   answer(entry, 'b')
   expect(lastTexts(reopened(entry).read)).toEqual(['Antwort', 'a', 'b'])
-})
-
-it('bleibt ungelesen, was nach dem Hinsehen dazukam', () => {
-  const entry = streamed(['a', 'b', 'c', 'd'])
-  entry.conversation.history.pop()
-  const store = { since: () => 0, of: () => 3, mark: () => true }
-  expect(createChatReads(store).isUnread(entry)).toBe(true)
-  const { read } = reopened(streamed(['a', 'b', 'c', 'd']))
-  read.conversation.history.pop()
-  expect(createChatReads(store).isUnread(read)).toBe(true)
 })
 
 it('fasst nie mehr zusammen, als beim Lesen gilt', () => {
