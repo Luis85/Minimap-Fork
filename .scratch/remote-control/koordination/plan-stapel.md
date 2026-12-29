@@ -6,6 +6,8 @@ Schreibt nur die Session „Projektleitung“. **Stand:** 27.12.2026, 21:55 Uhr.
 
 Den restlichen Stapel angehen, mit den Feedback-Tickets neu planen und auf dem App-Rahmen (#357) aufbauen. Die Sitemap (#386) kommt als Letztes und nimmt alles auf, was bis dahin gebaut und gelernt ist. Auf Feedback wird weiter so schnell reagiert wie bisher.
 
+**Nachtrag 29.12.2026, dritter:** 311 Teil 1 (Server überwachen, Fehler und Last als Ereignisse) kommt direkt nach dem Merge von #372, vor 0.1.0, aus #383 herausgelöst (Nutzer: „accepted“).
+
 **Nachtrag 29.12.2026, zweiter:** 376 (Remote Control immer vom Server) kommt nach 0.1.0 als erstes größeres Stück, danach 377 und 378 (Nutzer: „accepted“). 366 bleibt vor 0.1.0.
 
 **Nachtrag 29.12.2026:** Neuer Plan `specs/eigene-daten-zuerst.md`. In #372, vor dem Merge (Nutzer): 371, 373, 374 und 375, dazu 379 und 380. 339, 357 und 358 bleiben im Pull Request danach.

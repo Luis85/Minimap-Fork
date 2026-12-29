@@ -312,6 +312,17 @@ export function nativeAccess(
     )
     return receipt(answered)
   }
+  /** Was der Chat mit seinen Einstellungen anbietet; ohne sie nichts davon. */
+  async function offered(options: Awaited<ReturnType<typeof optionsFor>>) {
+    if (!options) return {}
+    const provider = sessions.providerFor(item.snapshot.providerId)
+    const images = await readsImages(provider, options.model, item.snapshot.sessionId)
+    return {
+      ...(options.profile === 'approval' && options.shell && { allowsAll: allowsAll(item.grants()) }),
+      ...(images !== undefined && { images }),
+      ...(queues() && { queues: true as const })
+    }
+  }
   return {
     /** Ob die nächste Nachricht in den laufenden Auftrag geht. */
     canSteer: () => working() && steers() && mine(),
@@ -320,8 +331,7 @@ export function nativeAccess(
       const draft = idea && (await ideaDraft(files, cwd, idea))
       const before = messageVersion(item)
       const options = await optionsFor(item, sessions)
-      const provider = sessions.providerFor(item.snapshot.providerId)
-      const images = options && (await readsImages(provider, options.model, item.snapshot.sessionId))
+      const offers = await offered(options)
       const running = runningState(item.snapshot)
       const requests = running.requests && (await requestsSeen(openRequests(item.snapshot), running.requests))
       if (!current()) return
@@ -338,11 +348,9 @@ export function nativeAccess(
         ...(unanswered(item) && { unanswered: true as const }),
         ...(runMs !== undefined && { runMs }),
         ...contextOf(item.snapshot),
-        ...(options?.profile === 'approval' && options.shell && { allowsAll: allowsAll(item.grants()) }),
+        ...offers,
         ...(actsUnasked(item) && { unasked: true as const }),
-        ...(images !== undefined && { images }),
         ...(resting() && { restarts: true as const }),
-        ...(options && queues() && { queues: true as const }),
         ...waiting.viewOf(item),
         ...wakes.viewOf(item),
         writable: !!options && writable() && item.permits(options) && before === messageVersion(item)

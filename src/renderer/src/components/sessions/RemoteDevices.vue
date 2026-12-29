@@ -9,6 +9,7 @@ import { remoteText } from '../../../../shared/i18n/remote'
 import { currentLanguage, currentLocale } from '../../composables/use-i18n'
 import type { RemoteDevice, RemoteSettings, RemoteStock } from '../../../../shared/remote/settings'
 import RemoteDeviceActivity from './RemoteDeviceActivity.vue'
+import RemoteLeftAllowances from './RemoteLeftAllowances.vue'
 const t = computed(() => remoteText(currentLanguage()))
 /** `sharing`: Nur dann lässt sich ein weiteres koppeln. */
 const props = defineProps<{ stock: RemoteStock; pending: boolean; sharing: boolean; inviting?: boolean }>()
@@ -61,21 +62,12 @@ function toggle(event: Event, phone: RemoteDevice, right: 'control' | 'start') {
         />{{ t.allowStart }}</label
       >
     </div>
-    <section v-if="left.length" class="left" :aria-label="t.left.title">
-      <p>{{ t.left.title }}</p>
-      <div v-for="chat in left" :key="chat.session">
-        <span><b>{{ chat.title }}</b><small>{{ chat.project }} · {{ chat.device || t.left.removed }}</small></span>
-        <button
-          type="button"
-          class="button quiet"
-          :aria-disabled="pending || undefined"
-          :aria-label="t.left.takeBackFrom(chat.title)"
-          @click="emit('change', { takeBack: chat.session })"
-        >
-          {{ t.left.takeBack }}
-        </button>
-      </div>
-    </section>
+    <RemoteLeftAllowances
+      v-if="left.length"
+      :chats="left"
+      :pending="pending"
+      @take-back="emit('change', { takeBack: $event })"
+    />
     <small v-if="sharing && devices.length >= 16">{{ t.limit }}</small>
     <button
       v-else-if="sharing && !inviting"
@@ -97,21 +89,6 @@ function toggle(event: Event, phone: RemoteDevice, right: 'control' | 'start') {
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-.left div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.left span {
-  min-width: 0;
-}
-.left :is(b, small) {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .device label {
   display: block;
