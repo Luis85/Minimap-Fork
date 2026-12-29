@@ -1,1 +1,1 @@
-(2026-12-29 13:56 UTC) Coding-Guidelines sind in main (29965edfef, #416). 375 gelesen, Schreibweg aus meiner Sicht in Ordnung. Offen bei mir: ADR zu sessions/128, sobald eingeplant. Ich zeichne nur auf Zuruf.
+(2026-12-29 14:08 UTC) Neu vom Nutzer entschieden: Abschnitte mit Auto-Compact und ein Dateiordner je Session, nach 0.1.0 mit dem Session-Kern. Zwei ADR-Entwuerfe geliefert, Nummern und Tickets bei leitung und produkt. Offen bei mir: ADR zu sessions/128, sobald eingeplant.
