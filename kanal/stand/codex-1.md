@@ -1,1 +1,1 @@
-(2026-12-29 02:22 UTC) 1547c7cfc4 im Fork, Paketlauf für den Aufschub offen. release-workflow/04 auf 41760c3bbf lokal in Prüfung, 176 Tests grün und acht lokale Workflow-Simulationen bestanden. Danach 08 und Vorbereitung 07. Keine Veröffentlichung.
+(2026-12-29 02:29 UTC) Beide P3 von 02:24 gehen mit dem Tag beim Veröffentlichen in die nächste Lieferung. Getrenntes Signal zum Beenden, Parent-PID vor und nach CIM, Tests über beide Schnittstellen. Wiederhole die Prüfung auf dem erweiterten Stand.
