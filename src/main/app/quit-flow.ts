@@ -187,10 +187,10 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   let requesters: (() => void)[] = []
 
   /** Das Beenden ist abgebrochen: Wer es verlangte, erfährt es einmal. */
-  function cancel(): void {
-    options.systemEnding?.(false)
+  function cancel(count = requesters.length, repeating = false): void {
+    if (!repeating) options.systemEnding?.(false)
     options.cancelled?.()
-    for (const cancelled of requesters.splice(0)) cancelled()
+    for (const cancelled of requesters.splice(0, count)) cancelled()
   }
 
   /** Das einzige `app.quit()` im Hauptprozess (Lint-Test in `tests/lint/grenzen.test.ts`). */
@@ -208,6 +208,8 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   }
 
   function question(): void {
+    // Spätere Wünsche gehören bei einer Wiederholung zur nächsten Rückfrage.
+    const asked = requesters.length
     phase = 'asking'
     again = false
     decided = false
@@ -220,14 +222,16 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
         // Inzwischen endete die Sitzung von Windows; die Schritte laufen schon.
         if (phase !== 'asking') return
         if (allowed) {
+          // Eine Zusage gilt nur für die Wünsche, die beim Öffnen der Frage vorlagen.
+          for (const withdraw of requesters.splice(asked)) withdraw()
           allow()
           // Electron meldet `before-quit` noch einmal; diesmal geht es durch.
           quit()
           return
         }
         phase = 'idle'
-        if (again) question()
-        else cancel()
+        cancel(again ? asked : requesters.length, again)
+        if (again && phase === 'idle') question()
       })
   }
 

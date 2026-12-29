@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
-import { watchPageHealth } from '@src/main/page/page-health'
+import { deferred } from '@tests/support/deferred'
+import { watchPageHealth, type TroubleAnswer } from '@src/main/page/page-health'
 
 function page() {
   return Object.assign(new EventEmitter(), { reload: vi.fn(), isClosed: () => false })
@@ -61,6 +62,50 @@ describe('Hängende Oberfläche (security/07)', () => {
     contents.emit('unresponsive')
     await vi.waitFor(() => expect(contents.reload).toHaveBeenCalledOnce())
     expect(ask).toHaveBeenCalledWith('unresponsive')
+  })
+
+  it('ignoriert die verspätete Zustimmung zum Neuladen nach der Erholung', async () => {
+    const contents = page()
+    const answer = deferred<'reload'>()
+    const ask = vi.fn(() => answer.promise)
+    watchPageHealth(contents, ask, vi.fn(), { error: vi.fn(), info: vi.fn() })
+
+    contents.emit('unresponsive')
+    expect(ask).toHaveBeenCalledWith('unresponsive')
+    contents.emit('responsive')
+    answer.resolve('reload')
+    await answer.promise
+    expect(contents.reload).not.toHaveBeenCalled()
+  })
+
+  it('fragt für einen neuen Hänger nach der Erholung erst nach der alten Antwort erneut', async () => {
+    const contents = page()
+    const first = deferred<'reload'>()
+    const ask = vi.fn(async (): Promise<TroubleAnswer> => 'wait').mockImplementationOnce(() => first.promise)
+    watchPageHealth(contents, ask, vi.fn(), { error: vi.fn(), info: vi.fn() })
+
+    contents.emit('unresponsive')
+    contents.emit('responsive')
+    contents.emit('unresponsive')
+    expect(ask).toHaveBeenCalledOnce()
+    first.resolve('reload')
+    await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(2))
+    expect(ask).toHaveBeenLastCalledWith('unresponsive')
+    expect(contents.reload).not.toHaveBeenCalled()
+  })
+
+  it('behält eine Absturzfrage trotz einer verspäteten Erholungsmeldung bei', async () => {
+    const contents = page()
+    const first = deferred<'wait'>()
+    const ask = vi.fn(async (): Promise<TroubleAnswer> => 'reload').mockImplementationOnce(() => first.promise)
+    watchPageHealth(contents, ask, vi.fn(), { error: vi.fn(), info: vi.fn() })
+
+    contents.emit('unresponsive')
+    contents.emit('render-process-gone', {}, { reason: 'crashed', exitCode: 1 })
+    contents.emit('responsive')
+    first.resolve('wait')
+    await vi.waitFor(() => expect(contents.reload).toHaveBeenCalledOnce())
+    expect(ask).toHaveBeenLastCalledWith('crashed')
   })
 
   it('lässt die Seite nach „Warten“, wie sie ist', async () => {
