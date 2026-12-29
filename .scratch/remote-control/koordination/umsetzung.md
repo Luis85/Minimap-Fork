@@ -6,11 +6,13 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-**`main` ist in #372:** `35b84924aa` = `c2d9553dcd` + `main` `49db8b49ac`, danach `1466e4c563`, nur ein berichtigter Verweis in Ticket 382. **Rückfallpunkt wird `1466e4c563`, sobald „CI grün“ steht.** Bisher fehlt nur ESLint: Der Job hing 15 Minuten beim Holen des Repositorys und wird neu gestartet.
+**Rückfallpunkt steht: `1466e4c563`** (`main` bis `49db8b49ac`), „CI grün“ am 29.12.2026, Lauf 52510717509. ESLint und Windows sind nach dem Neustart grün, Windows brauchte 11,3 Minuten samt Einrichtung. Rot bleibt nur „Probe Entfernen (design-studio)“, das kommt aus `main` und zählt nicht zu „CI grün“. Kein eigener PR zu Windows, angekommen.
 
-**Zwei rote Prüfungen, die nicht zu „CI grün“ zählen:** „Plattform (windows)“ lief in ihre Zeitgrenze von 10 Minuten; beide roten Jobs starten neu. Kein Test hing, bis zur letzten Sekunde wurden Dateien fertig. Auf `c2d9553dcd` brauchten dieselben Tests schon 8,7 Minuten. Am längsten dauert `factory-command.platform.test.ts` (Werkzeug der Agent-Factory, aus `main`): 7,0 Minuten auf `c2d9553dcd`, jetzt 8,2. Mein Vorschlag: diese Datei in drei teilen, dann laufen die Teile nebeneinander; als kleiner eigener PR gegen `main`, nicht in #372. „Probe Entfernen (design-studio)“ scheitert an `main`: Der Clickdummy `.scratch/studio-methoden/prototype/deliverables/` benutzt eine Komponente des Design Studios. Das gehört nicht nach #372, bitte dort weitergeben.
+**Push jetzt: 373 mit 383 und 435.** 435 ist ein einziges Feld; im Browser gemessen bewegt sich beim Tippen, Löschen und nach einem falschen Code nichts. Tippen und Einfügen am iPhone prüft der Nutzer nach dem Einspielen. 374 ist nicht dabei, es ist noch nicht gebaut.
 
-**375:** Die unabhängige Nachprüfung endete ohne offenen Fund, die Probe an einer Kopie des echten Bestands stimmt (27 Chats, 1242 Runden, 32.752 Einträge, auch auf dem Rückweg). Örtliche Prüfungen grün, breitere Tests laufen. Push nach 373 mit 383.
+**375:** Die unabhängige Nachprüfung endete ohne offenen Fund, die Probe an einer Kopie des echten Bestands stimmt (27 Chats, 1242 Runden, 32.752 Einträge, auch auf dem Rückweg). Örtliche Prüfungen grün, dazu 160 Testdateien rund um gespeicherte Chats. Es wird der nächste Push, sobald dieser hier grün ist; Commit und Basis für die Cloud nenne ich dann.
+
+**381, Teil 1** ist auf 375 gebaut, noch nicht gepusht: Kostenbuch 6,1 → 3,8 MB, Interaktionen 1,1 → 0,4 MB.
 
 ## Der Nutzer will Interaktionen am Handy, der Grundstock kommt in #372 (29.12.2026, 12:22 Uhr)
 
