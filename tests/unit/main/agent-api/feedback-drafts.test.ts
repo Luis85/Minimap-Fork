@@ -133,6 +133,45 @@ it('der Beleg enthält auch bei einer verspäteten Antwort den Wortlaut der best
   expect(valueOf(start().read(done.id)).status).toEqual({ kind: 'published', post, issue })
 })
 
+it('merkt sich nach einer Löschung nur die noch offenen wortgleichen Versuche im Profil', () => {
+  const { first, start, path } = windows()
+  function attempt(body: string) {
+    const row = valueOf(first.save({ fields: { ...fields, description: body } }))
+    return valueOf(first.transition(row, { kind: 'unclear', post: { ...post, body } }))
+  }
+  const sent = valueOf(first.transition(attempt('A\r\nB'), { kind: 'published', issue }))
+  const b = attempt('A\nB')
+  const c = attempt('A\nB')
+  const other = attempt('C')
+  expect(first.remove(sent)).toEqual({ value: true })
+  expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({
+    version: 1,
+    drafts: [b, c, other],
+    ambiguous: [b.id, c.id]
+  })
+  const reopened = start()
+  expect(reopened.uniqueMatch(b, issue.number)).toEqual({ value: false })
+  expect(reopened.uniqueMatch(other, issue.number)).toEqual({ value: true })
+  expect(reopened.remove(b)).toEqual({ value: true })
+  expect(reopened.uniqueMatch(c, issue.number)).toEqual({ value: false })
+  const saved = valueOf(reopened.transition(c, { kind: 'published', issue }))
+  expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ version: 1, drafts: [saved, other] })
+})
+
+it('lehnt doppelte oder verwaiste Verweise und Verweise auf bearbeitbare Entwürfe ohne Überschreiben ab', () => {
+  const { first, start, path } = windows()
+  const draft = valueOf(first.save({ fields }))
+  const pending = valueOf(first.transition(valueOf(first.save({ fields })), { kind: 'unclear', post }))
+  const gone = valueOf(first.save({ fields }))
+  for (const ambiguous of [[pending.id, pending.id], [gone.id], [draft.id]]) {
+    const raw = JSON.stringify({ version: 1, drafts: [draft, pending], ambiguous })
+    writeFileSync(path, raw)
+    expect(start().list()).toEqual({ reason: 'feedback-corrupt' })
+    expect(first.save({ fields })).toEqual({ reason: 'feedback-corrupt' })
+    expect(readFileSync(path, 'utf8')).toBe(raw)
+  }
+})
+
 it('hält ungültige Kalenderdaten von der Entwurfsliste fern', () => {
   const { first, path } = windows()
   const draft = valueOf(first.save({ fields }))
