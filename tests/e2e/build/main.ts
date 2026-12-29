@@ -5,6 +5,7 @@
 import './impact'
 import './profile'
 import { azurePortsE2E } from './azure-cli'
+import { feedbackE2E } from './feedback-cli'
 import { observableBrowserHost } from './browser-host'
 import { emptyProviders } from './empty-provider'
 import { isolatedRemote } from './remote-host'
@@ -79,6 +80,7 @@ else
     {
       ...parts,
       native,
+      github: { ...parts.github, feedback: feedbackE2E },
       profile: (file, log, paths) =>
         parts.profile(
           (...path) =>
