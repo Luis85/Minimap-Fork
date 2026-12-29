@@ -38,7 +38,8 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
       'visual-check': 'one',
       'design-studio.tabs': 'many',
       'pull-request-view': 'one',
-      'pull-request-sessions': 'one'
+      'pull-request-sessions': 'one',
+      'project-checks': 'one'
     })
   })
 

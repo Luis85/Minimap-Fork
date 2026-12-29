@@ -10,10 +10,17 @@ import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { platform } from '@src/main/adapters/platform'
 import { setupShellOn } from '@src/main/adapters/setup-shell/setup-shell'
+import { createGitHubClient } from '@src/main/adapters/github-cli'
+import { createPullRequestGit } from '@src/main/adapters/git-cli/pr-git'
+import { spawnGit } from '@src/main/adapters/platform/git-launch'
+import type { AppParts } from '@src/main/app/app-parts'
+import type { HostPlatform } from '@src/main/ports/host-platform'
+import { newRecord, writeRecord } from '@src/main/pull-requests/records'
 import { createLedger } from '@src/main/workflows/policy/ledger'
 import { absolutePath } from '@src/shared/brands'
 import { done } from '@tests/support/autopilot-world'
-import { run, started, useComposeFolder } from './compose-fakes'
+import { parts, run, started, useComposeFolder } from './compose-fakes'
+import { realGitRepo } from '../git/real-git'
 import { project, serveFolders } from './serve-core.board.testutil'
 
 useComposeFolder()
@@ -50,14 +57,25 @@ interface Result {
   steps?: { name: string; state: string }[]
 }
 
-async function world() {
-  const folder = project()
+/** Mit echtem Git in einem eigenen Ordner; sonst genügt ein Ordner ohne. */
+interface World {
+  folder?: string
+  gitCli?: AppParts['gitCli']
+  runGit?: Pick<HostPlatform, 'runGit'>['runGit']
+}
+
+const github = createGitHubClient(async () => undefined)
+
+async function world({ folder = project(), gitCli, runGit }: World = {}) {
   const write = (path: string, text: string) => {
     mkdirSync(dirname(join(folder, path)), { recursive: true })
     writeFileSync(join(folder, path), text)
   }
   for (const [path, text] of Object.entries(FILES)) write(path, text)
-  const over = { setupShell: setupShellOn(platform), gitFiles: nodeGitFiles }
+  const over = {
+    ...{ setupShell: setupShellOn(platform), gitFiles: nodeGitFiles, ...(gitCli && { gitCli }) },
+    ...(runGit && { pluginPorts: { ...parts().pluginPorts, pullRequestGit: createPullRequestGit({ runGit }, github) } })
+  }
   const { ask, mcp } = await serveFolders([folder], { level: 'control', over })
   const say = (verb: string, input: object = {}) => ask(folder, ['checks', verb, JSON.stringify(input)])
   const inspect = async (name: string) => (await say('inspect', { name })).result as unknown as Inspected
@@ -188,4 +206,41 @@ it('ein Agent bedient Checks über MCP wie über die CLI', { timeout: LIMIT }, a
     { timeout: 20_000, interval: 200 }
   )
   expect(await call('checks.cancel', { run: id })).toMatchObject({ ok: false, reason: 'invalid-transition' })
+})
+
+it('der Pull Request zeigt den Pflicht-Check aus dem Ziel-Branch und seinen Lauf', { timeout: LIMIT }, async () => {
+  const { cli, git, repo, env } = await realGitRepo()
+  const runGit: World['runGit'] = (args, options) => spawnGit('git', args, { ...options, env })
+  const { ask, say, approve, write, finish } = await world({ folder: repo, gitCli: cli, runGit })
+  for (const [key, value] of [
+    ['user.name', 'Test'],
+    ['user.email', 'test@example.invalid'],
+    ['core.excludesFile', join(repo, 'ignoriert')]
+  ] as const)
+    await git('config', key, value)
+  write('ignoriert', 'lief.txt\n')
+  write('.minimap/checks/lint.yaml', 'run: pruefen/lint.mjs\nrequired: true\n')
+  await git('add', '-A')
+  await git('commit', '-m', 'main')
+  await git('switch', '-c', 'feature')
+  const draft = { title: 'CSV', description: '', branch: 'feature', base: 'main', tickets: [], contextId: 'a' }
+  write('.minimap/pull-requests/pr-csv.md', writeRecord(newRecord('pr-csv', draft)))
+  await git('add', '-A')
+  await git('commit', '-m', 'feature')
+  const head = (await git('rev-parse', 'HEAD')).trim()
+  const lint = async () => {
+    const { result } = await ask(repo, ['pull-requests', 'inspect', JSON.stringify({ id: 'pr-csv', local: true })])
+    const { projectChecks } = result as { projectChecks: { name: string }[] }
+    return projectChecks.find(({ name }) => name === 'lint')
+  }
+
+  // Die Freigabe fragt die Erweiterung am Tor, als sie selbst.
+  expect(await lint()).toMatchObject({ required: true, state: 'approval' })
+  await approve('lint')
+  expect(await lint()).toMatchObject({ state: 'missing' })
+  const { run: id } = await finish('lint')
+  await vi.waitFor(async () => expect(await lint()).toMatchObject({ state: 'passed', run: id, commit: head }))
+  expect((await say('results', { run: id })).result).toMatchObject({ results: [{ commit: head }] })
+  await git('commit', '--allow-empty', '-m', 'weiter')
+  expect(await lint()).toMatchObject({ state: 'stale', because: 'commit' })
 })

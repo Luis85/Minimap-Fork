@@ -8,50 +8,102 @@ import { readChecks, scriptsNamed } from '../../shared/checks/definitions'
 import { CHECK_FOLDER, type CheckProblem, type Checks } from '../../shared/checks/model'
 import { checkWorkflows, type CheckWorkflow } from '../../shared/checks/workflows'
 import type { EnvironmentFiles, Refused } from '../ports/environment-files'
+import type { GitWorkflow } from '../ports/git'
 
 type Files = Pick<EnvironmentFiles, 'list' | 'readText' | 'kind' | 'hash'>
+type CommittedFiles = Pick<GitWorkflow, 'namesAt' | 'textAt'>
+type Sha256 = EnvironmentFiles['hash']['sha256OfText']
 /** Je Skript der SHA-256 seines Texts, so wie ihn der Skriptschritt vor dem Start wieder rechnet. */
 type Scripts = ReadonlyMap<string, string>
+type ProjectChecks = { checks: CheckWorkflow[]; problems: CheckProblem[] }
 const MAX_BYTES = 64 * 1024
+
+/** Woher die Definitionen kommen: aus einem Ordner oder aus einem Commit. */
+interface Source {
+  names(): Promise<readonly string[] | Refused>
+  definition(path: string): Promise<string | undefined>
+  script(path: string): Promise<string | undefined>
+}
 
 const entryOf = (path: string): EntryPath | undefined => childEntry(ROOT_ENTRY, ...path.split('/'))
 
-async function readAll(files: Files, environment: AbsolutePath): Promise<(Checks & { scripts: Scripts }) | Refused> {
-  const folder = entryOf(CHECK_FOLDER)
-  const listed = folder ? await files.list(environment, folder) : []
-  if ('reason' in listed) return listed.reason === 'missing' ? { checks: [], problems: [], scripts: new Map() } : listed
-  const names = listed.filter(({ name }) => /\.ya?ml$/i.test(name)).map(({ name }) => name)
+function inFolder(files: Files, environment: AbsolutePath): Source {
+  async function text(path: string, options?: { maxBytes: number }) {
+    const entry = entryOf(path)
+    const read = entry && (await files.readText(environment, entry, options))
+    return read && 'text' in read ? read.text : undefined
+  }
+  return {
+    async names() {
+      const folder = entryOf(CHECK_FOLDER)
+      const listed = folder ? await files.list(environment, folder) : []
+      if ('reason' in listed) return listed.reason === 'missing' ? [] : listed
+      return listed.map(({ name }) => name)
+    },
+    definition: (path) => text(path, { maxBytes: MAX_BYTES }),
+    async script(path) {
+      const entry = entryOf(path)
+      // Einem Verweis folgt auch der Skriptschritt nicht.
+      if (!entry || (await files.kind(environment, entry, { follow: false })) !== 'file') return undefined
+      return text(path)
+    }
+  }
+}
+
+function inCommit(git: CommittedFiles, environment: AbsolutePath, commit: string): Source {
+  async function text(path: string) {
+    const read = await git.textAt(environment, commit, path)
+    return 'value' in read ? read.value : undefined
+  }
+  return {
+    async names() {
+      const listed = await git.namesAt(environment, commit, CHECK_FOLDER)
+      return 'value' in listed ? listed.value : { reason: 'failed' }
+    },
+    definition: async (path) => {
+      const read = await text(path)
+      return read !== undefined && read.length <= MAX_BYTES ? read : undefined
+    },
+    script: text
+  }
+}
+
+async function readFrom(source: Source, sha256: Sha256): Promise<ProjectChecks | Refused> {
+  const listed = await source.names()
+  if ('reason' in listed) return listed
+  const names = listed.filter((name) => /\.ya?ml$/i.test(name))
   const problems: CheckProblem[] = []
   const texts: { file: string; text: string }[] = []
   await Promise.all(
     names.toSorted().map(async (file) => {
-      const entry = entryOf(`${CHECK_FOLDER}/${file}`)
-      const read = entry && (await files.readText(environment, entry, { maxBytes: MAX_BYTES }))
-      if (read && 'text' in read) texts.push({ file, text: read.text })
-      else problems.push({ file, reason: 'unreadable' })
+      const text = await source.definition(`${CHECK_FOLDER}/${file}`)
+      if (text === undefined) problems.push({ file, reason: 'unreadable' })
+      else texts.push({ file, text })
     })
   )
   texts.sort((a, b) => a.file.localeCompare(b.file, 'en'))
   const scripts = new Map<string, string>()
   await Promise.all(
     scriptsNamed(texts).map(async (path) => {
-      const entry = entryOf(path)
-      // Einem Verweis folgt auch der Skriptschritt nicht.
-      if (!entry || (await files.kind(environment, entry, { follow: false })) !== 'file') return
-      const read = await files.readText(environment, entry)
-      if ('text' in read) scripts.set(path, files.hash.sha256OfText(read.text))
+      const text = await source.script(path)
+      if (text !== undefined) scripts.set(path, sha256(text))
     })
   )
   const read = readChecks(texts, scripts)
-  return { checks: read.checks, problems: [...problems, ...read.problems], scripts }
+  return translated(read, scripts, problems, sha256)
+}
+
+function translated(read: Checks, scripts: Scripts, unread: CheckProblem[], sha256: Sha256): ProjectChecks {
+  return { checks: checkWorkflows(read.checks, scripts, sha256), problems: [...unread, ...read.problems] }
 }
 
 /** Ohne Ordner gibt es keine Checks; ein Ordner, der sich nicht lesen lässt, ist ein Grund. */
-export async function readProjectChecks(
-  files: Files,
-  environment: AbsolutePath
-): Promise<{ checks: CheckWorkflow[]; problems: CheckProblem[] } | Refused> {
-  const read = await readAll(files, environment)
-  if ('reason' in read) return read
-  return { checks: checkWorkflows(read.checks, read.scripts, files.hash.sha256OfText), problems: read.problems }
-}
+export const readProjectChecks = (files: Files, environment: AbsolutePath): Promise<ProjectChecks | Refused> =>
+  readFrom(inFolder(files, environment), files.hash.sha256OfText)
+
+/** Die Checks, wie sie in diesem Commit stehen, ohne ihn auszuchecken; ein Grund, wenn Git ihn hier nicht kennt. */
+export const readCommittedChecks = (
+  { git, sha256 }: { git: CommittedFiles; sha256: Sha256 },
+  environment: AbsolutePath,
+  commit: string
+): Promise<ProjectChecks | Refused> => readFrom(inCommit(git, environment, commit), sha256)

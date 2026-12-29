@@ -20,7 +20,7 @@ interface ExtensionData {
 }
 
 /** So viele Läufe bleiben über alle Ordner; danach gehen die ältesten. */
-const KEPT = 3000
+const KEPT = 2500
 /** So viele Stände von Hand gestarteter Läufe bleiben je Ordner. */
 const KEPT_ORIGINS = 500
 

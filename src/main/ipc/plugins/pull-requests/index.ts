@@ -94,6 +94,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
       ...core,
       fetches,
       ports: { ...core.ports, pullRequestGit: everyPlatform(core) },
+      projectChecks: () => core.capabilities?.get('project-checks'),
       packageTickets: (root, target, id) => packageTickets(core, root, target, id)
     })
     const claims = createPullRequestClaims({

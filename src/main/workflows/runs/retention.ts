@@ -9,7 +9,7 @@ import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { ongoing } from './ongoing'
 
 /** So viele beendete Läufe bleiben mindestens. */
-export const KEPT_RUNS = 200
+const KEPT_RUNS = 200
 
 interface Entry {
   environment: string

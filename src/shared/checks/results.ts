@@ -21,6 +21,8 @@ interface CheckStep {
   state: StepState
   exitCode?: number
   durationMs?: number
+  /** Der Lauf dieses Checks. */
+  run?: string
 }
 
 const verdict = (exitCode: number | undefined) => {
@@ -99,14 +101,38 @@ export function checkResult(report: Report, known: readonly CheckWorkflow[], det
 export type CheckReport = NonNullable<ReturnType<typeof checkResult>>
 type Summary = v.InferOutput<typeof runSummarySchema>
 
-/** Eine Gruppe, deren Check anhält, hält selbst an; ihr eigener Lauf hieße sonst für immer `running`. */
-export function heldWith(result: CheckReport, runs: readonly Summary[]): CheckReport {
-  const { steps } = result
-  if (result.state !== 'running' || !steps) return result
-  const below = (id: string): Summary[] =>
-    runs.filter(({ calledBy }) => calledBy === id).flatMap((run) => [run, ...below(run.runId)])
-  const held = below(result.run).find(({ status }) => OPEN[status] === 'held')
-  if (!held) return result
+const isHeld = ({ status }: Summary) => OPEN[status] === 'held'
+
+/** Der Lauf unter `id`, der gerade anhält. */
+function heldBelow(id: string, runs: readonly Summary[]): Summary | undefined {
+  const below = runs.filter(({ calledBy }) => calledBy === id)
+  return below.find(isHeld) ?? below.map((run) => heldBelow(run.runId, runs)).find(Boolean)
+}
+
+/** Ob ein Check noch läuft oder wartet, aus der Kurzform seines Laufs; `undefined`, wenn er beendet ist. */
+export function openState(run: Summary, runs: readonly Summary[]): 'running' | 'held' | undefined {
+  if (isHeld(run)) return 'held'
+  if (run.status !== 'running') return undefined
+  return heldBelow(run.runId, runs) ? 'held' : 'running'
+}
+
+/**
+ * Eine Gruppe mit den Läufen ihrer Checks aus `runs`. Hält einer davon an, hält auch sie an; ihr eigener Lauf hieße sonst
+ * für immer `running`.
+ */
+export function partsWith(result: CheckReport, runs: readonly Summary[]): CheckReport {
+  if (!result.steps) return result
+  const below = new Map(
+    runs.flatMap(({ calledBy, workflow, runId }) =>
+      calledBy === result.run ? [[checkOfWorkflow(workflow.id), runId] as const] : []
+    )
+  )
+  const steps = result.steps.map((step) => {
+    const run = below.get(step.name)
+    return { ...step, ...(run !== undefined && { run }) }
+  })
+  const held = result.state === 'running' ? heldBelow(result.run, runs) : undefined
+  if (!held) return { ...result, steps }
   return {
     ...result,
     state: 'held',

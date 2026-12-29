@@ -3,7 +3,7 @@
  * läuft, fragen sie als er am Tor nach (`request.call`): So gelten für einen Check dieselben Rechte und Gründe wie für
  * jeden Workflow.
  */
-import * as v from 'valibot'
+import type * as v from 'valibot'
 import {
   workflowsEffectPlan,
   workflowsListRuns,
@@ -11,26 +11,25 @@ import {
 } from '../../../../shared/agent-api/operations/read-the-workflow-runs'
 import { workflowsStart } from '../../../../shared/agent-api/operations/start-a-workflow'
 import { workflowsCancel } from '../../../../shared/agent-api/operations/steer-a-workflow-run'
-import { AGENT_API_REASONS, type AgentApiReason, type AgentCall } from '../../../../shared/agent-api/define-operation'
+import type { AgentCall } from '../../../../shared/agent-api/define-operation'
 import type { CallerInEnvironment } from '../../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../../shared/brands'
-import { checkResult, heldWith, type CheckReport } from '../../../../shared/checks/results'
+import { checkResult, partsWith, type CheckReport } from '../../../../shared/checks/results'
 import { checkOfWorkflow, workflowOfCheck, type CheckWorkflow } from '../../../../shared/checks/workflows'
 import { metricsOf, type RunOrigin } from '../../../../shared/checks/measurements'
 import type { checkOperations } from '../../../../shared/plugins/checks/operations'
-import { contributedFile } from '../../../../shared/workflows/contributed'
 import type { WithOnward } from '../../../agent-api'
 import { readProjectChecks, type Measurements } from '../../../checks'
 import { agentView } from '../../../ports/data-folder'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { HandlersOf } from '../core-operations'
+import { askWorkflows, versionOf } from './ask-workflows'
 
 interface Call extends WithOnward {
   caller: CallerInEnvironment
   scope: { environment: AbsolutePath }
   signal: AbortSignal
 }
-type OwnReason<Op extends AgentCall> = keyof Op['reasons'] & string
 
 const DEFAULT_ROWS = 10
 const unavailable = { reason: 'unavailable' } as const
@@ -41,26 +40,9 @@ const scope = async ({ caller: { environment } }: { caller: CallerInEnvironment 
   pageIncluded: true
 })
 
-/** Ruft eine Operation der Workflows als der Aufrufer; ihre Gründe und die des Tors kommen unverändert zurück. */
-async function ask<Op extends AgentCall>(
-  operation: Op,
-  { call, signal }: Call,
-  input: v.InferInput<Op['input']>
-): Promise<{ value: v.InferOutput<Op['output']> } | { reason: OwnReason<Op> | AgentApiReason }> {
-  const answer = await call?.(operation.id, input, { signal })
-  if (!answer) return { reason: 'operation-failed' }
-  if ('reason' in answer) {
-    const known = [...Object.keys(operation.reasons), ...AGENT_API_REASONS].includes(answer.reason)
-    return { reason: known ? (answer.reason as OwnReason<Op> | AgentApiReason) : 'operation-failed' }
-  }
-  const read = v.safeParse(operation.output, answer.value)
-  return read.success ? { value: read.output } : { reason: 'operation-failed' }
-}
-
-const versionOf = ({ definition: { id, version } }: CheckWorkflow) => ({
-  ...{ id, version },
-  file: contributedFile({ id, version })
-})
+/** Ruft eine Operation der Workflows als der Aufrufer. */
+const ask = <Op extends AgentCall>(operation: Op, { call, signal }: Call, input: v.InferInput<Op['input']>) =>
+  askWorkflows((id, asked) => call?.(id, asked, { signal }))(operation, input)
 
 function rowOf(one: CheckWorkflow) {
   const { name, title, on, required, ...body } = one.check
@@ -120,11 +102,28 @@ export function checkHandlers(
     }
   }
 
-  /** Läuft eine Gruppe noch, sagt erst die Liste der Läufe, ob ein Check darunter anhält. */
-  async function withHeld(call: Call, results: CheckReport[]) {
-    if (!results.some(({ state, steps }) => state === 'running' && steps)) return results
+  /** Bei einer Gruppe sagt erst die Liste der Läufe, welcher zu welchem Schritt gehört und ob einer anhält. */
+  async function withParts(call: Call, results: CheckReport[]) {
+    if (!results.some(({ steps }) => steps)) return { value: results }
     const recent = await ask(workflowsListRuns, call, { limit: 100 })
-    return 'reason' in recent ? recent : results.map((one) => heldWith(one, recent.value.runs))
+    return 'reason' in recent ? recent : { value: results.map((one) => partsWith(one, recent.value.runs)) }
+  }
+
+  /** Die Ergebnisse dieser Läufe, die zu Checks gehören, bei `name` nur die von diesem. */
+  async function reports(
+    call: Call & { input: { name?: string | undefined; run?: string | undefined } },
+    ids: readonly string[],
+    known: readonly CheckWorkflow[]
+  ) {
+    const { name, run } = call.input
+    const results: CheckReport[] = []
+    for (const id of ids) {
+      const report = await reportOf(call, id)
+      if ('reason' in report) return report
+      const result = checkResult(report.value, known, run !== undefined)
+      if (result && (name === undefined || result.name === name)) results.push(result)
+    }
+    return withParts(call, results)
   }
 
   return {
@@ -183,17 +182,10 @@ export function checkHandlers(
         if ('reason' in read) return unavailable
         const ids = run === undefined ? await latest(call, name, limit) : { value: [run] }
         if ('reason' in ids) return ids
-        const results: CheckReport[] = []
-        for (const id of ids.value) {
-          const report = await reportOf(call, id)
-          if ('reason' in report) return report
-          const result = checkResult(report.value, read.checks, run !== undefined)
-          if (result && (name === undefined || result.name === name)) results.push(result)
-        }
-        const known = await withHeld(call, results)
+        const known = await reports(call, ids.value, read.checks)
         if ('reason' in known) return known
         const kept = await measurements.read(call.scope.environment)
-        return { ok: true, value: { results: known.map((one) => ({ ...one, ...checkedState(one, kept) })) } }
+        return { ok: true, value: { results: known.value.map((one) => ({ ...one, ...checkedState(one, kept) })) } }
       }
     },
     'checks.metrics': {
@@ -206,7 +198,9 @@ export function checkHandlers(
         const checks = [...names].toSorted().map((one) => {
           const { history, parts, ...metrics } = metricsOf(one, kept.runs, since)
           if (name === undefined) return metrics
-          const rows = history.slice(-HISTORY).map(({ check: _check, calledBy: _calledBy, ...row }) => row)
+          const rows = history
+            .slice(-HISTORY)
+            .map(({ check: _check, calledBy: _by, version: _version, pull: _pull, ...row }) => row)
           return { ...metrics, ...(parts && { parts }), history: rows }
         })
         return { ok: true, value: { checks: checks.filter(({ runs }) => runs > 0 || name !== undefined) } }

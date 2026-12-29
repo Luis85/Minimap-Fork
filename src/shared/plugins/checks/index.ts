@@ -15,6 +15,8 @@ export const checksPlugin = definePlugin({
   menuCommands: {},
   pages: {},
   events: [],
+  // Ergebnis und Pflicht für Pull Requests (checks/06).
+  capabilities: ['project-checks'],
   // Freigeben (`workflows.grant`) fehlt mit Absicht: Das tut nur der Mensch.
   calls: ['workflows.effect-plan', 'workflows.start', 'workflows.list-runs', 'workflows.show-run', 'workflows.cancel']
 })

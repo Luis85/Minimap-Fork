@@ -1,5 +1,5 @@
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
-import type { PrCheck } from '../../shared/pr-checks'
+import { passed, type PrCheck, type ProjectCheck } from '../../shared/pr-checks'
 import type { PullRequest } from '../../shared/pull-requests'
 import type { Ticket } from '../../shared/workflow/model'
 import type { WorkflowRun } from '../../shared/workflows/journal'
@@ -78,6 +78,38 @@ export async function prTickets(parts: TicketSources, root: AbsolutePath, pr: Pu
   return Promise.all(
     paths.map(async (path) => ({ path, ticket: anchor && (await readCriterionSource(parts, anchor, path)) }))
   )
+}
+
+/** Die Checks des Projekts für diesen Stand; ohne die Erweiterung keine. `base` ist die Spitze des Ziel-Branches. */
+export async function projectChecksOf(
+  parts: Pick<PrParts, 'git' | 'projectChecks'>,
+  environment: AbsolutePath,
+  pr: PullRequest,
+  { head, base }: { head: string; base: string | null }
+): Promise<ProjectCheck[] | undefined> {
+  const provider = parts.projectChecks?.()
+  if (!provider) return undefined
+  const checkout = pr.branch ? (await checkouts(environment, parts.git)).get(pr.branch) : undefined
+  const read = await provider.standing({
+    ...{ environment, head, base: pr.base, baseHead: base },
+    ...(checkout && { checkout }),
+    ...(pr.platform && { number: String(pr.platform.number) })
+  })
+  return 'value' in read ? read.value : [unknown]
+}
+
+/** Antwortet die Erweiterung nicht, ist auch keine Pflicht erfüllt. */
+const unknown: ProjectCheck = { name: '', title: '', required: true, state: 'unavailable' }
+
+/** Ob Prüfungen aus Tickets und Pflicht-Checks des Projekts für diesen Stand bestanden sind. */
+export async function allowed(
+  parts: Sources & Pick<PrParts, 'projectChecks'>,
+  root: AbsolutePath,
+  pr: PullRequest,
+  at: { head: string; base: string }
+): Promise<boolean> {
+  if (!passed(await prChecks(parts, root, pr, at.head))) return false
+  return passed((await projectChecksOf(parts, root, pr, at)) ?? [])
 }
 
 export async function prChecks(parts: Sources, root: AbsolutePath, pr: PullRequest, head: string): Promise<PrCheck[]> {

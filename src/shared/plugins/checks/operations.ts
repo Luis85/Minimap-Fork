@@ -136,7 +136,9 @@ const checksResults = defineOperation({
               name: v.string(),
               state: v.picklist(STEP_STATES),
               exitCode: v.optional(v.number()),
-              durationMs: v.optional(v.number())
+              durationMs: v.optional(v.number()),
+              /** Der Lauf dieses Checks, solange ihn das Journal unter den letzten hundert nennt. */
+              run: v.optional(v.string())
             })
           )
         ),
@@ -150,7 +152,7 @@ const checksResults = defineOperation({
     'Results of checks, newest first: "state" is running, held (it or a check it called waits; "blockedBy" says why), passed, failed (the ' +
     'script ended with another code than 0), cancelled or broken (it never came to a result). "name" keeps one check, ' +
     '"run" one run; only with "run" the answer has "output", the end of what the script printed. For a group "steps" ' +
-    'lists its checks in order; after a failed one the rest is not-run. "commit" says what was checked, "uncommitted" that the folder also had changes that are not in it; "pull" is the pull request that started the run. "durationMs" leaves out "waitedMs". "current" is false if the check has changed ' +
+    'lists its checks in order; after a failed one the rest is not-run, and "run" is the run of each, to read its output. "commit" says what was checked, "uncommitted" that the folder also had changes that are not in it; "pull" is the pull request that started the run. "durationMs" leaves out "waitedMs". "current" is false if the check has changed ' +
     `since. "limit": 1 to ${RESULT_ROWS}, default ${RESULT_ROWS / 2}. not-found: no run of a check has this id. corrupt, sensitive: the ` +
     `journal of the runs cannot be read. ${UNREADABLE}`,
   example: { name: 'lint', limit: 5 }

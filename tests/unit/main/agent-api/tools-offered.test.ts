@@ -242,6 +242,7 @@ const WITHOUT_TOOL = [
   'checks.run',
   'checks.cancel',
   'checks.results',
+  'checks.metrics',
   'pull-requests.list',
   'pull-requests.inspect',
   'pull-requests.workflow-runs',

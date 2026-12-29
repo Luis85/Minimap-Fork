@@ -1,7 +1,7 @@
 /** Was ein Aufrufer aus dem Bericht eines Laufs über den Check erfährt (checks/04). */
 import type * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { checkResult, heldWith } from '@src/shared/checks/results'
+import { checkResult, partsWith } from '@src/shared/checks/results'
 import type { runReportSchema, runSummarySchema } from '@src/shared/workflows/run-report'
 
 type Report = v.InferOutput<typeof runReportSchema>
@@ -48,7 +48,7 @@ describe('checkResult', () => {
   })
 })
 
-describe('heldWith', () => {
+describe('partsWith', () => {
   const running = () =>
     checkResult(
       report({
@@ -65,7 +65,7 @@ describe('heldWith', () => {
       summary({ runId: 'mitte', status: 'running', calledBy: 'oben' }),
       summary({ runId: 'unten', status: 'blocked', blockedBy: 'checkout-busy', calledBy: 'mitte' })
     ]
-    expect(heldWith(running(), runs)).toMatchObject({
+    expect(partsWith(running(), runs)).toMatchObject({
       ...{ state: 'held', blockedBy: 'checkout-busy' },
       steps: [{ state: 'passed' }, { state: 'held' }]
     })
@@ -73,6 +73,14 @@ describe('heldWith', () => {
 
   it('ein fremder angehaltener Lauf ändert nichts', () => {
     const one = running()
-    expect(heldWith(one, [summary({ runId: 'fremd', status: 'blocked', calledBy: 'anderer' })])).toBe(one)
+    expect(partsWith(one, [summary({ runId: 'fremd', status: 'blocked', calledBy: 'anderer' })])).toEqual(one)
+  })
+
+  it('jeder Schritt nennt den Lauf seines Checks, damit sich dessen Ausgabe lesen lässt', () => {
+    const { steps } = partsWith(running(), [summary({ runId: 'lint-lauf', calledBy: 'oben' })])
+    expect(steps?.map(({ name, run }) => [name, run])).toEqual([
+      ['lint', 'lint-lauf'],
+      ['schnell', undefined]
+    ])
   })
 })

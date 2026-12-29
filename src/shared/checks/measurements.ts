@@ -19,6 +19,9 @@ const measurement = v.object({
   state: v.picklist(MEASURED_STATES),
   commit: v.optional(text),
   uncommitted: v.optional(v.literal(true)),
+  /** Der Anfang der Fassung (`shortVersion`) und der Pull Request, dessen Ereignis ihn startete. */
+  version: v.optional(text),
+  pull: v.optional(text),
   /** Der Lauf der Gruppe, die ihn aufrief. */
   calledBy: v.optional(text)
 })
@@ -37,14 +40,19 @@ const readable = <T>(schema: v.GenericSchema<unknown, T>, value: unknown): T[] =
 export const readMeasurements = (value: unknown) => readable(measurement, value)
 export const readOrigins = (value: unknown) => readable(origin, value)
 
+/** Genug, um zwei Fassungen zu trennen; die ganze machte jede Zeile um ein Drittel länger. */
+export const shortVersion = (version: string) => version.slice(0, 16)
+
 /** `undefined`, solange er läuft oder wartet. */
 export function measured(result: CheckReport): Measurement | undefined {
   const state = MEASURED_STATES.find((one) => one === result.state)
   if (!state) return undefined
-  const { run, name: check, startedAt, durationMs, waitedMs, commit, calledBy } = result
+  const { run, name: check, startedAt, durationMs, waitedMs, commit, calledBy, version, pull } = result
   return {
     ...{ run, check, startedAt, durationMs, waitedMs, state },
     ...(commit && { commit }),
+    ...(version && { version: shortVersion(version) }),
+    ...(pull && { pull }),
     ...(calledBy && { calledBy })
   }
 }

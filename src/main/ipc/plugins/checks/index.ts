@@ -8,32 +8,54 @@ import type { AbsolutePath } from '../../../../shared/brands'
 import { measured } from '../../../../shared/checks/measurements'
 import { checkResult } from '../../../../shared/checks/results'
 import { createMeasurements, readProjectChecks } from '../../../checks'
+import { checksPlugin } from '../../../../shared/plugins/checks'
+import type { AgentApiGate } from '../../../agent-api'
+import type { GitCheckout, GitWorkflow } from '../../../ports/git'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { CoreContext } from '../core-context'
 import type { CoreFields } from '../core-fields'
 import { defineMainPlugin } from '../define'
 import { checkHandlers } from './operations'
+import { projectStanding } from './standing'
 
 interface ChecksCore {
   files: EnvironmentFiles
+  git: {
+    workflow: Pick<GitWorkflow, 'namesAt' | 'textAt' | 'tip' | 'remoteTip'>
+    checkout: Pick<GitCheckout, 'state'>
+  }
+  extensionGate: AgentApiGate['forExtension']
 }
 
 type Context = CoreContext<ChecksCore>
 
-/** Der Commit und ob noch etwas anderes im Ordner steht, bevor ein Check darin läuft. */
-async function originIn({ api }: Context, environment: AbsolutePath) {
-  const state = await api.git.state(environment).catch(() => undefined)
-  if (!state || 'reason' in state || !state.head) return undefined
-  return { commit: state.head, ...(state.status !== 'clean' && { uncommitted: true as const }) }
+/** Der Commit und ob noch etwas anderes im Ordner steht, bevor ein Check darin läuft; auch ohne Fenster. */
+async function originIn({ git }: ChecksCore, environment: AbsolutePath) {
+  const read = await git.checkout.state(environment, undefined).catch(() => undefined)
+  if (!read || 'reason' in read || !read.value.head) return undefined
+  const { head, status } = read.value
+  return { commit: head, ...(status !== 'clean' && { uncommitted: true as const }) }
 }
 
 export const checksMain = defineMainPlugin(checksWithContract, {
-  fields: { files: true } satisfies CoreFields<ChecksCore>,
-  provides: (context: Context) => ({
-    files: context.core.files,
-    measurements: createMeasurements(() => context.api.data),
-    originOf: (environment: AbsolutePath) => originIn(context, environment)
-  }),
+  fields: {
+    files: true,
+    git: { workflow: { namesAt: true, textAt: true, tip: true, remoteTip: true }, checkout: { state: true } },
+    extensionGate: true
+  } satisfies CoreFields<ChecksCore>,
+  provides(context: Context) {
+    const { files, git, extensionGate } = context.core
+    const measurements = createMeasurements(() => context.api.data)
+    return {
+      ...{ files, measurements },
+      originOf: (environment: AbsolutePath) => originIn(context.core, environment),
+      standing: projectStanding({
+        ...{ files, measurements, git: git.workflow },
+        gate: extensionGate(checksPlugin.id)
+      })
+    }
+  },
+  capabilities: { 'project-checks': ({ provided: { standing } }) => standing },
   routes: () => ({}),
   operations: ({ provided: { files, measurements, originOf } }) => checkHandlers(files, measurements, originOf),
   contributes: {

@@ -29,3 +29,4 @@ Plan: [Lokale Checks](../spec.md)
 ## Comments
 
 - 2026-12-29 · Aus dem Wunsch des Nutzers geschnitten.
+- 2026-12-29 · Kern gebaut: Die Erweiterung `checks` liest Definition und Pflicht aus dem Ziel-Branch und nennt den Stand über die Fähigkeit `project-checks`; Freigabe und Merge in Minimap prüfen ihn, auch ohne Ticket. Ein Check, der im Pull Request selbst geändert ist, erfüllt die Pflicht nicht: Es gilt die Fassung des Ziel-Branches. Die Ansichten am Rechner und am Handy fehlen noch.
