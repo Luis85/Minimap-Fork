@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Entwurf, Vorschau und Treffer teilen sich den Bereich oberhalb der festen Aktionen. */
-import { computed, useTemplateRef } from 'vue'
+import { useTemplateRef } from 'vue'
 import type { FeedbackDecision, FeedbackPost as Post } from '../../../../shared/feedback'
 import { useMessages } from '../../composables/use-i18n'
 import { useFeedbackStore } from '../../stores/feedback'
@@ -10,22 +10,12 @@ import FeedbackPost from './FeedbackPost.vue'
 import FeedbackReview from './FeedbackReview.vue'
 
 defineProps<{ post: Post | undefined }>()
-const emit = defineEmits<{ select: [id?: string]; publish: [token: string]; decide: [choice: FeedbackDecision] }>()
+const emit = defineEmits<{ select: [id?: string]; decide: [choice: FeedbackDecision] }>()
 const messages = useMessages()
 const feedback = useFeedbackStore()
 const editor = useTemplateRef('editor')
 const displayed = useTemplateRef('displayed')
 const review = useTemplateRef('review')
-
-// Auch ein verspäteter Klick behält die Zustimmung genau der angezeigten Vorschau.
-const confirmation = computed(() => {
-  const token = feedback.preview?.token
-  return {
-    click(event: MouseEvent) {
-      if (token && event.detail <= 1) emit('publish', token)
-    }
-  }
-})
 
 function focus() {
   const target = review.value ?? displayed.value ?? editor.value
@@ -51,18 +41,6 @@ defineExpose({ focus })
         <p class="hint">{{ messages.feedback.privacy }}</p>
         <FeedbackEditor ref="editor" :system="feedback.system" />
       </template>
-      <!-- Nie an die Stelle des Vorschauknopfs rücken, auch bei sofortiger Antwort. -->
-      <button
-        v-if="feedback.preview"
-        :key="feedback.preview.token"
-        type="button"
-        class="button primary publish"
-        aria-describedby="feedback-post-info"
-        :disabled="feedback.blocked"
-        v-on="confirmation"
-      >
-        {{ messages.feedback.publish }}
-      </button>
     </div>
   </div>
 </template>
@@ -71,7 +49,7 @@ defineExpose({ focus })
 .workspace {
   display: grid;
   grid-template-columns: minmax(236px, 28%) minmax(0, 1fr);
-  min-height: min(170px, 30dvh);
+  min-height: 0;
   height: min(570px, 68dvh);
 }
 
@@ -88,18 +66,10 @@ p {
   margin: 0;
 }
 
-.publish {
-  align-self: flex-end;
-  flex-shrink: 0;
-  max-width: 100%;
-  white-space: normal;
-}
-
 @media (max-width: 580px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    min-height: min(265px, 47dvh);
+    grid-template-rows: minmax(0, min(136px, 45%)) minmax(0, 1fr);
   }
 }
 </style>

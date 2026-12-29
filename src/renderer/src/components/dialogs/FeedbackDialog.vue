@@ -184,7 +184,6 @@ onBeforeUnmount(() => {
         :inert="!!question"
         :post="visiblePost"
         @select="select"
-        @publish="publish"
         @decide="decide"
       />
       <FeedbackQuestion
@@ -207,6 +206,7 @@ onBeforeUnmount(() => {
           @select="select"
           @check="check"
           @preview="run(() => feedback.previewDraft())"
+          @publish="publish"
         />
         <footer v-else-if="canRetry" class="actions">
           <button type="button" class="button" @click="open">{{ words.retryOpen }}</button>
