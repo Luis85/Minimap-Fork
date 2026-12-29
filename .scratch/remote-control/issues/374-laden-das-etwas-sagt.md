@@ -38,3 +38,11 @@ Plan: [Eigene Daten zuerst](../specs/eigene-daten-zuerst.md)
 - 29.12.2026, Projektleitung: **Kommt in #372, Entscheidung des Nutzers:** „wir machen die besseren ladeansichten und die getrennten chats vor dem merge. UX/UI ist wichtig und blockiert, genau wie performance“ Die Projektleitung legt ihm einen Entwurf zum Ausprobieren aufs Handy; das Bekannte sofort zu zeigen (Punkt 1) hängt nicht daran und kann beginnen.
 - 29.12.2026, Projektleitung: Entwurf: `prototype/laden/`, geprüft bei 360 px, hell und dunkel; beim Nachladen und im Fehlerfall verrutscht nichts. Der Nutzer probiert ihn aus. Wunsch des Architekten, darin enthalten: Das Alter der Angaben steht als Wort da.
 - 29.12.2026, Projektleitung: Der Nutzer wartet mit seinem Urteil zum Entwurf, bis er ihn am Handy öffnen kann, also bis zum nächsten Einspielen. Die Gestaltung bis dahin nicht bauen.
+- 29.12.2026, Umsetzung: **Punkt 1 „Bekanntes sofort“ ist gebaut,** ohne neue Gestaltung. Die Punkte 2 bis 4 und das Alter der Angaben als Wort warten auf das Urteil des Nutzers zum Entwurf; deshalb ist noch kein Kriterium abgehakt.
+  - **Neu gemerkt** (`use-recent.ts`, nur im Speicher der Seite, mit dem Zugang vergessen): Berichte und Dokumente, Unterhaltungen der Inbox, Agenten und die Übersicht eines Chats. Wer zurückkehrt, sieht sie sofort. Bis der Rechner geantwortet hat, ist gesperrt, was vom Stand abhängt; bleibt die Antwort aus, sagt die Ansicht das und bietet einen neuen Versuch.
+  - **Alle Verwendungen von `LoadingState`** (18). Überall steht der Titel der Ansicht im Kopf, die Balken nur im Inhalt:
+    - schon Gelesenes steht sofort da: `OpenPage`, `DocumentView`, `PageList`, `OpenInbox`, `OpenAgent`, `RowSheet`, `SessionContent`; im Backlog `PullsNone` und `FeatureTree` aus der gemerkten Liste; `PullView` und `PullPanel` zeigen die Zeile der Liste, bis die Einzelheiten da sind
+    - Balken nur, bis die Liste einmal gelesen ist: `SessionList`, `InboxList`, `ProjectList`, `AgentList`, `OpenFeature`
+    - auf Wunsch nachgeladen, vorher ist nichts bekannt: `PastPulls`, `OpenImage`
+  - **Eigene Seiten** merkt sich das Handy nicht, weil ihre Adresse nur eine Weile gilt.
+  - **Belege:** `Recent.test.ts`, `use-recent.test.ts`.
