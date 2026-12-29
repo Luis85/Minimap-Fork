@@ -10,7 +10,7 @@ import { feedback as de } from '@src/shared/i18n/de/feedback'
 import { feedback as en } from '@src/shared/i18n/en/feedback'
 import { deferred } from '@tests/support/deferred'
 import { unmountLeftovers } from '@tests/unit/mount'
-import { draft, issue, preview, published, unclear } from '../../stores/feedback.testutil'
+import { draft, issue, mine, none, preview, published, review, unclear } from '../../stores/feedback.testutil'
 import { openDialog } from './feedback-dialog.testutil'
 
 afterEach(unmountLeftovers)
@@ -276,10 +276,13 @@ it('markiert bei einem Fehler der Zwischenablage den ganzen Vorschautext zum Kop
   expect(api.feedback.publish).not.toHaveBeenCalled()
 })
 
-it('erlaubt bei unklarem Versand Kopieren und gibt erst nach erfolgloser Suche die Vorschau wieder frei', async () => {
+it('erlaubt bei unklarem Versand Kopieren und verlangt nach leerer Suche eine Wahl und neue Vorschau', async () => {
   const { api, wrapper, click, entry, select, button } = await openDialog(unclear)
   api.answer(contract.clipboard.writeText, () => ({ ok: true }))
-  api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: { ...draft, revision: 3 } } }))
+  api.answer(contract.feedback.reconcile, () => ({
+    ok: true,
+    value: { draft: unclear, review: { ...review, candidates: [] } }
+  }))
   expect(entry(unclear)!.text()).toContain(de.unclear)
   await select(unclear)
   expect(wrapper.text()).toContain(de.unknown)
@@ -293,9 +296,21 @@ it('erlaubt bei unklarem Versand Kopieren und gibt erst nach erfolgloser Suche d
   await click(de.check)
   expect(api.feedback.reconcile).toHaveBeenCalledExactlyOnceWith(refOf(unclear))
   expect(wrapper.text()).toContain(de.notFound)
+  expect(wrapper.text()).toContain(de.duplicate)
+  expect(button(de.preview)).toBeUndefined()
+  const restored = { ...draft, revision: 3 }
+  api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: restored } }))
+  await click(de.none)
+  expect(api.feedback.reconcile).toHaveBeenLastCalledWith({ ...refOf(unclear), decision: none })
+  expect(wrapper.text()).toContain(de.released)
   expect(button(de.preview).element.disabled).toBe(false)
   expect(wrapper.text()).not.toContain(de.publish)
   expect(api.feedback.preview).not.toHaveBeenCalled()
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+  api.answer(contract.feedback.preview, () => ({ ok: true, value: preview }))
+  await click(de.preview)
+  expect(api.feedback.preview).toHaveBeenCalledExactlyOnceWith(refOf(restored))
+  expect(button(de.publish).element.disabled).toBe(false)
   expect(api.feedback.publish).not.toHaveBeenCalled()
 })
 
@@ -378,9 +393,13 @@ it('sperrt bei einer unlesbaren Konfliktfassung den Entwurf und erlaubt nach ern
   expect(enabled()).not.toContain(de.preview)
   expect(enabled()).not.toContain(de.publish)
   expect(api.feedback.reconcile).not.toHaveBeenCalled()
-  api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: published } }))
+  api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: unclear, review } }))
   await click(de.check)
   expect(api.feedback.reconcile).toHaveBeenCalledExactlyOnceWith(refOf(unclear))
+  expect(wrapper.text()).toContain(de.unknown)
+  api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: published } }))
+  await click(de.mine)
+  expect(api.feedback.reconcile).toHaveBeenLastCalledWith({ ...refOf(unclear), decision: mine })
   expect(wrapper.get('a[href="' + issue.url + '"]').text()).toContain('#42')
   expect(api.feedback.publish).not.toHaveBeenCalled()
   expect(api.feedback.save).not.toHaveBeenCalled()
