@@ -5,13 +5,17 @@ import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
 import { isEmpty } from '../work-contexts/draft'
+import { useNativeContinuationStore } from './native-continuation'
 import { NOTICE_TTL, useNoticesStore } from './notices'
 import { useViewStore } from './view'
+import { useWorkContextAssignmentsStore } from './work-context-assignments'
+import { useWorkContextDerivationsStore } from './work-context-derivations'
 import { useWorkContextDraftsStore } from './work-context-drafts'
 import { useWorkContextExchangeStore } from './work-context-exchange'
 import { useWorkContextExchangeReconcileStore } from './work-context-exchange-reconcile'
 import { useWorkContextLifecycleStore } from './work-context-lifecycle'
 import { useWorkContextSessionsStore } from './work-context-sessions'
+import { useWorkContextSourcesStore } from './work-context-sources'
 import { useWorkContextsStore } from './work-contexts'
 
 /**
@@ -22,8 +26,8 @@ import { useWorkContextsStore } from './work-contexts'
  */
 export const useWorkContextDeletionStore = defineStore('work-context-deletion', () => {
   const contexts = useWorkContextsStore()
-  /** Der gezeigte Umfang, solange die Bestätigung offen ist. */
-  const scope = ref<{ id: string; value: DeletionScope } | null>(null)
+  /** Der gezeigte Umfang geht bei der Bestätigung unverändert und ohne Vue-Proxy zurück an den Bestand. */
+  const scope = shallowRef<{ id: string; value: DeletionScope } | null>(null)
   /** Der Umfang hat sich seit der Anzeige geändert und wurde neu gelesen. */
   const changed = ref(false)
   /** Stände, deren Löschung dieses Fenster gerade bestätigt. */
@@ -38,13 +42,21 @@ export const useWorkContextDeletionStore = defineStore('work-context-deletion', 
     info.value = 'value' in reply ? reply.value : undefined
   }
 
+  let asking: symbol | undefined
   async function ask(id: string) {
+    const request = Symbol()
+    asking = request
+    if (scope.value?.id !== id) scope.value = null
+    const valid = contexts.stillPresent(id)
     changed.value = false
-    const read = contexts.settle(await safe(api.workContextDeletion.scope({ id })))
+    const reply = await safe(api.workContextDeletion.scope({ id }))
+    if (request !== asking || !valid()) return undefined
+    const read = contexts.settle(reply)
     scope.value = read ? { id, value: read } : null
     return read
   }
   function cancel() {
+    asking = undefined
     scope.value = null
     changed.value = false
   }
@@ -52,14 +64,12 @@ export const useWorkContextDeletionStore = defineStore('work-context-deletion', 
   /** Nimmt den Stand aus allem, was dieses Fenster zeigt; der Editor kehrt zur Übersicht. */
   function purge(id: string) {
     const lifecycle = useWorkContextLifecycleStore()
-    contexts.contexts = contexts.contexts.filter((item) => item.id !== id)
+    contexts.forget(id)
     lifecycle.archived = lifecycle.archived.filter((item) => item.id !== id)
-    contexts.knowArchived(contexts.archivedIds.filter((item) => item !== id))
     if (id in lifecycle.links) {
       const { [id]: _gone, ...rest } = lifecycle.links
       lifecycle.links = rest
     }
-    if (contexts.current?.id === id) contexts.current = null
     const drafts = useWorkContextDraftsStore()
     const open = drafts.drafts[id]
     // Ein offener Entwurf geht mit dem Stand (ADR 0028), aber nie still (S-62); ohne Namen, nur mit Kennung.
@@ -73,7 +83,11 @@ export const useWorkContextDeletionStore = defineStore('work-context-deletion', 
       })
     drafts.forget(id)
     // Die Vorschau des Grundkontexts am Chat enthält Inhalt: Sie geht mit.
-    useWorkContextSessionsStore().previews.delete(id)
+    useWorkContextSessionsStore().forget(id)
+    useNativeContinuationStore().forget(id)
+    useWorkContextSourcesStore().forget(id)
+    useWorkContextDerivationsStore().forget(id)
+    useWorkContextAssignmentsStore().forget(id)
     // Export- und Abgleich-Vorschau zeigen Inhalt des Stands (72.2).
     useWorkContextExchangeStore().forget(id)
     useWorkContextExchangeReconcileStore().forget(id)
@@ -87,13 +101,13 @@ export const useWorkContextDeletionStore = defineStore('work-context-deletion', 
     const shown = scope.value
     if (!shown) return false
     // Das Ereignis der Löschung kann vor der Antwort eintreffen.
+    const valid = contexts.stillPresent(shown.id)
     confirming.add(shown.id)
     const reply = await safe(api.workContextDeletion.remove({ id: shown.id, scope: shown.value })).finally(() =>
       confirming.delete(shown.id)
     )
     if ('reason' in reply && reply.reason === 'stale') {
-      await ask(shown.id)
-      changed.value = true
+      if (valid() && scope.value === shown && (await ask(shown.id))) changed.value = true
       return false
     }
     if (!contexts.settle(reply)) return false
