@@ -14,8 +14,8 @@ Die Meldung schreibt `src/main/agents/runtime.ts` (`createAgentRuntime`, `change
 
 ## Abnahmekriterien
 
-- [ ] Geklärt ist, welcher Aufruf die Sperre hielt und wie lange Minimap vor der Meldung wartet.
-- [ ] Löst sich die Sperre kurz danach, bleibt das Protokoll ohne Fehler; bleibt sie, steht er einmal da.
+- [ ] Offen bleibt, welcher Aufruf im ursprünglichen Windows-Lauf die Sperre hielt. Die Wartezeit bis zur Meldung ist gemessen.
+- [ ] Eine kurze Sperre bleibt ohne Fehler im Protokoll. Eine anhaltende Sperre wird einmal je Ursache gemeldet. Die Zuordnung zum Stamm und das Zustelljournal sind getrennte Ursachen.
 - [ ] Kein App-Test erlaubt die Meldung pauschal.
 
 ## Messung und Änderung am 29.12.2026
