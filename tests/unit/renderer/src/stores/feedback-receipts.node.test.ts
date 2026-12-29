@@ -318,3 +318,44 @@ it('warnt nach bestätigtem Entfernen nicht mehr vor dem Verlust des alten Links
     stop()
   }
 })
+
+it.each(['Suche', 'Lesefehler'])('schützt den Beleg sofort neben einer anderen Rückmeldung (%s)', async (mode) => {
+  const { api, store, pending, operation } = await pendingPost()
+  expect(await store.close()).toBe(true)
+  await store.open()
+  const other = { ...unclear, id: '84afb875-96f9-4add-ac08-91eab831e4cb' }
+  api.answer(contract.feedback.read, () => ({ value: other }))
+  expect(await store.select(other.id)).toBe(true)
+  const search = deferred<Awaited<ReturnType<typeof api.feedback.reconcile>>>()
+  api.answer(contract.feedback.reconcile, () => search.promise)
+  const started = mode === 'Suche' ? store.submit('check') : undefined
+  const reading = deferred<Awaited<ReturnType<typeof api.feedback.read>>>()
+  api.answer(contract.feedback.read, () => reading.promise)
+  const show = vi.fn()
+  const stop = onWindowNotice(show)
+  try {
+    pending.resolve(result)
+    await operation
+    await flushPromises()
+    expect(store.pendingIssues).toEqual([issue])
+    expect(await store.leave(vi.fn())).toBe(false)
+    expect(store.draft).toEqual(other)
+    expect(store.issue).toBeUndefined()
+    if (started) expect(store.activity).toBe('checking')
+    reading.resolve(mode === 'Suche' ? { value: unclear, unsaved } : { reason: 'feedback-storage' })
+    await flushPromises()
+    expect(store.pendingIssues).toEqual([issue])
+    expect(store.draft).toEqual(other)
+    expect(store.unsaved()).toBe(true)
+    expect(api.feedback.publish).toHaveBeenCalledOnce()
+    expect(show).not.toHaveBeenCalled()
+  } finally {
+    reading.resolve({ reason: 'feedback-storage' })
+    search.resolve({ ok: true, value: { draft: other } })
+    await started
+    await flushPromises()
+    stop()
+  }
+  expect(await store.close()).toBe(false)
+  expect(store.pendingIssues).toEqual([issue])
+})
