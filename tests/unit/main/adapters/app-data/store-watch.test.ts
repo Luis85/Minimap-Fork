@@ -7,7 +7,7 @@ import { createAppData } from '@src/main/adapters/app-data'
 import { watchStores } from '@src/main/adapters/app-data/store-watch'
 import { processLog } from '@src/main/diagnostics'
 import { APP_FILES, type AppFile } from '@src/main/ports/app-data'
-import { storeNameOf } from '@src/main/ports/app-data-stores'
+import { storeOf } from '@src/main/ports/app-data-stores'
 
 const ID = '7c3828148ef371e5496c1fac306f04c9'
 const SERIES: AppFile[] = [
@@ -28,7 +28,7 @@ beforeEach(() => vi.clearAllMocks())
 
 describe('Namen der Bestände', () => {
   it.each([...Object.values(APP_FILES), ...SERIES])('%s bekommt einen Namen ohne Pfad und Kennung', (file) => {
-    const name = storeNameOf(file)
+    const { name } = storeOf(file)
     expect(name).toMatch(/^[a-z]+(-[a-z]+)*$/)
     expect(name).not.toBe('unknown')
     expect(file.startsWith(name)).toBe(true)
@@ -56,7 +56,7 @@ describe('Dateien auf der Platte', () => {
       data.setKey(file, 'a', 1)
       data.update(file, () => ({ b: 2 }), { onCorrupt: 'preserve' })
       expect(data.read(file)).toEqual({ ok: true, value: { b: 2 } })
-      const store = storeNameOf(file)
+      const store = storeOf(file).name
       expect(names).toEqual([`store.${store}.write`, `store.${store}.write`, `store.${store}.read`])
     }
     expect(log.warn).not.toHaveBeenCalledWith('app-data.large', expect.anything())

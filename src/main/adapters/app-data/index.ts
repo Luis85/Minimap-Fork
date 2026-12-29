@@ -3,8 +3,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { dirname } from 'node:path'
 import { copyFileSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { asObject, isRecord } from '../../../shared/util/as-object'
-import { SHARED_FILES, type AppData, type AppFile } from '../../ports/app-data'
-import { isCompact } from '../../ports/app-data-stores'
+import type { AppData, AppFile } from '../../ports/app-data'
+import { storeOf } from '../../ports/app-data-stores'
 import type { WatchedLogger } from '../../ports/logger'
 import type { StoredRead, StoredWrite } from '../../ports/stored-content'
 import { platform } from '../platform'
@@ -19,12 +19,10 @@ function isNewer(value: unknown): boolean {
   return typeof version === 'number' && version > VERSION
 }
 
-/**
- * Jede Datei ist ein Objekt und trägt `version`. Fassung 1 ohne `version` kannte
- * `environments.json` als Liste; sie wird beim Lesen zu `{ entries }`.
- */
+/** Jede Datei ist ein Objekt und trägt `version`. Fassung 1 ohne `version` kannte Listen; sie bekommen ihren Schlüssel. */
 function normalised(file: AppFile, value: unknown): unknown {
-  return file === 'environments.json' && Array.isArray(value) ? { entries: value } : value
+  const { listAs } = storeOf(file)
+  return listAs && Array.isArray(value) ? { [listAs]: value } : value
 }
 
 /** Der Inhalt ohne `version`: Die Aufrufer sehen nur ihre Schlüssel. */
@@ -78,7 +76,7 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: WatchedLo
 
   /** Mehrere Wächter teilen die Dateien. Die Sperre gilt vom Lesen bis zum atomaren Umbenennen. */
   function transaction(file: AppFile, path: string, write: () => StoredWrite): StoredWrite {
-    if (!SHARED_FILES.includes(file)) return write()
+    if (!storeOf(file).shared) return write()
     const opened = attempt('app-data.lock', () => ({ lock: openLock(path) }))
     if (!('lock' in opened)) return opened
     try {
@@ -113,7 +111,11 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: WatchedLo
   function save(file: AppFile, path: string, value: unknown): StoredWrite {
     if (!isRecord(value)) throw new TypeError(`app-data: ${path} must be a JSON object`)
     return attempt('app-data.write', () => {
-      const bytes = writeJsonFile(path, { version: VERSION, ...value }, { ...retry, compact: isCompact(file) })
+      const bytes = writeJsonFile(
+        path,
+        { version: VERSION, ...value },
+        { ...retry, compact: storeOf(file).compact === true }
+      )
       watch.size(file, 'write', bytes)
       return { ok: true }
     })

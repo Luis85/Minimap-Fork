@@ -1,6 +1,6 @@
 /** Beobachtet jeden Zugriff auf die Dateien der App: Name in der Messung, Meldung bei langsam oder zu groß (remote-control/381). */
 import type { AppFile } from '../../ports/app-data'
-import { storeNameOf } from '../../ports/app-data-stores'
+import { storeOf } from '../../ports/app-data-stores'
 import type { WatchedLogger } from '../../ports/logger'
 
 /** Ab dieser Dauer hält ein Zugriff alles andere spürbar an. */
@@ -17,7 +17,7 @@ export function watchStores(log: WatchedLogger | undefined, now: () => number = 
   const told = new Map<string, number>()
 
   function warn(operation: string, file: AppFile, action: Action, details: Record<string, number>): void {
-    const store = storeNameOf(file)
+    const store = storeOf(file).name
     const key = [operation, store, action].join(' ')
     const last = told.get(key)
     if (!log || (last !== undefined && now() - last < QUIET_MS)) return
@@ -30,7 +30,7 @@ export function watchStores(log: WatchedLogger | undefined, now: () => number = 
     during<T>(file: AppFile, action: Action, run: () => T): T {
       const began = now()
       try {
-        return log?.during ? log.during(`store.${storeNameOf(file)}.${action}`, run) : run()
+        return log?.during ? log.during(`store.${storeOf(file).name}.${action}`, run) : run()
       } finally {
         const ms = now() - began
         if (ms > SLOW_MS) warn('app-data.slow', file, action, { ms: Math.round(ms) })
