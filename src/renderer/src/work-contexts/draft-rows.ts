@@ -4,7 +4,7 @@
  */
 import type { WorkContextDraftState } from '../../../shared/work-contexts/entries'
 import type { createAncestry } from './ancestry'
-import { withTitle, type LocalDraft } from './draft'
+import type { LocalDraft } from './draft'
 import { localDraftOf } from './editor'
 
 export function createDraftRows({ inOrder, asSame, isUpTo, isFrom }: ReturnType<typeof createAncestry>) {
@@ -70,16 +70,7 @@ export function createDraftRows({ inOrder, asSame, isUpTo, isFrom }: ReturnType<
     return { ...rest, titleBase: revision, operationId: crypto.randomUUID() }
   }
 
-  function renamed(draft: LocalDraft, title: string, base: number) {
-    const revision = titleAt.get(draft)
-    if (revision === undefined || title.trim() !== draft.title?.trim()) return withTitle(edited(draft), title, base)
-    const same = withTitle(draft, title, draft.base)
-    titleAt.set(same, revision)
-    return same
-  }
-
   return {
-    renamed,
     read,
     edited,
     opened,
