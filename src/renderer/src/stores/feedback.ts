@@ -13,8 +13,8 @@ import { feedbackReady, feedbackText } from '../../../shared/feedback-text'
 import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
 import { copyOf, feedbackNotice, sameFields } from '../frame/feedback'
-import { receiveNotice } from '../frame/window-notices'
-import { answer, confirmed, createLocalFeedback } from './feedback-drafts'
+import { confirmed, createLocalFeedback } from './feedback-drafts'
+import { createFeedbackPublication } from './feedback-publication'
 import { createFeedbackDialog } from './feedback-recovery'
 import { createFeedbackReview } from './feedback-review'
 
@@ -344,36 +344,13 @@ export const useFeedbackStore = defineStore('feedback', () => {
     return sendOrCheck(preview.value)
   }
 
-  /** Eine alte Antwort ist nur Anlass zum Nachlesen. Sie darf keine spätere Auswahl ersetzen. */
-  function latePost(row: FeedbackDraft, unsaved?: Outcome['unsaved']) {
-    const here = dialog.session
-    async function checkReceipt() {
-      const current = draft.value
-      // Der gespeicherte Versuch ist die erste Fassung nach der Zustimmung.
-      const sameAttempt =
-        current?.id === row.id && current.revision === row.revision + 1 && current.status.kind === 'unclear'
-      if (dialog.session === here && sameAttempt && available.value && !receipt.value && !offers.review.value) {
-        await select(row.id)
-      }
-      // Nach dem Schließen fehlt die Rückfrage beim Beenden. Keine privaten Angaben im Fensterhinweis.
-      if (unsaved && issue.value?.number !== unsaved.issue.number) receiveNotice({ message: m().feedback.lateReceipt })
-    }
-    // Eine laufende Auswahl kann noch den Stand vor der Bestätigung zurückgeben.
-    if (activity.value === 'reading' || activity.value === 'checking') watch(activity, checkReceipt, { once: true })
-    else void checkReceipt()
-  }
-
-  async function publish(row: FeedbackDraft, token: string) {
-    const sending = answer(() => api.feedback.publish({ ...refOf(row), token }))
-    // Beim Senden können zwei gh-Aufrufe je 25 Sekunden brauchen.
-    const result = await confirmed(() => sending, 60_000)
-    if ('reason' in result && result.reason === 'unconfirmed') {
-      void sending.then((late) => {
-        if ('value' in late) latePost(row, late.value.unsaved)
-      })
-    }
-    return result
-  }
+  const { publish, latePost } = createFeedbackPublication(local, dialog, {
+    notice,
+    select,
+    available: () => available.value && !offers.review.value && !preview.value,
+    unread: () => !!unread.value,
+    approved: () => (approvedWhileBusy ? explainStay : undefined)
+  })
 
   async function sendOrCheck(consent?: Preview, decision?: FeedbackDecision) {
     const row = draft.value
@@ -388,7 +365,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
       ? await publish(row, consent.token)
       : await confirmed(() => api.feedback.reconcile(decision ? { ...ref, decision } : ref), 120_000)
     if (dialog.session !== here) {
-      if (consent && 'value' in result) latePost(row, result.value.unsaved)
+      if (consent) latePost(row, result)
       return
     }
     preview.value = undefined

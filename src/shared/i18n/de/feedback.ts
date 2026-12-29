@@ -76,6 +76,8 @@ export const feedback = {
   pendingWarning:
     'Diese Links sind noch nicht im Profil gespeichert. Beim Beenden gehen sie verloren. Sichere sie am jeweiligen Eintrag oder kopiere sie vorher.',
   pendingClose: 'Trotzdem schließen',
+  pendingLink:
+    'Mindestens ein Issue-Link ist noch nicht gespeichert. Sichere offene Links an den Rückmeldungen vor dem Beenden.',
   pendingStay: 'Minimap bleibt offen. Sichere die Links an den Rückmeldungen oder schließe das Formular.',
   outgoingLength: 'Gesamter Issue-Text',
   receipt:

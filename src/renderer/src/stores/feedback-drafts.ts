@@ -124,6 +124,23 @@ export function createLocalFeedback() {
     return confirmed(() => api.feedback.read({ registration: active, id }))
   }
 
+  /** Auch neben einer anderen Eingabe bleibt ein neu bestätigter Link durch die Rückfrage geschützt. */
+  async function checkPending(id: string) {
+    const active = registration.value
+    const reply = await read(id)
+    if (!active || active !== registration.value) return false
+    if ('reason' in reply) return reply.reason === 'feedback-missing'
+    const latest = rows.value.find((item) => item.id === id)
+    if (!reply.unsaved || !latest || latest.revision > reply.value.revision) return true
+    if (receipts.get(id)?.revision !== reply.value.revision) {
+      remember(reply.value)
+      const link = receiptOf(reply.value, reply.unsaved)
+      if (draft.value?.id === id && draft.value.revision === reply.value.revision) receipt.value = link
+      changed()
+    }
+    return true
+  }
+
   /** Sofort abschicken, nur die Antworten in Aufrufreihenfolge auswerten. Keinen Text aus einer Antwort zurück ins Feld schreiben. */
   function save(asNew = false): void {
     const active = registration.value
@@ -202,6 +219,7 @@ export function createLocalFeedback() {
     reset,
     select,
     remember,
+    checkPending,
     conflict,
     read,
     save,

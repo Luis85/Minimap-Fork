@@ -19,7 +19,10 @@ const progress = computed(() => {
   return action ? words.value[action] : undefined
 })
 const error = computed(() => (feedback.review && feedback.reason === 'feedback-changed' ? '' : feedback.message))
-const showNotice = computed(() => progress.value || error.value || feedback.staying || feedback.copied !== undefined)
+const pending = computed(() => feedback.pendingIssues.some((entry) => entry.number !== feedback.receipt?.issue.number))
+const showNotice = computed(
+  () => progress.value || error.value || feedback.staying || pending.value || feedback.copied !== undefined
+)
 // Beim Kopieren von Hand erscheint hier der gesamte Text, unabhängig vom geöffneten Ordner.
 useShownSurface(() => (showNotice.value ? { root: undefined } : undefined))
 const staysOpen = computed(() => {
@@ -47,6 +50,7 @@ defineExpose({ copyFocused, selectCopy })
   <div v-if="showNotice" class="feedback-notice">
     <LoadingNotice v-if="progress" :label="progress" />
     <p v-if="staysOpen" role="alert">{{ staysOpen }}</p>
+    <p v-if="pending && !staysOpen" role="alert">{{ words.pendingLink }}</p>
     <p v-if="feedback.reason === 'feedback-released'" role="status">{{ feedback.message }}</p>
     <FeedbackSaveError v-else-if="error" />
     <p v-if="feedback.copied" role="status">{{ words.copied }}</p>

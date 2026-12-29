@@ -73,6 +73,8 @@ export const feedback = {
   pendingWarning:
     'These links have not been saved to your profile yet. They will be lost when you quit. Save them in each entry or copy them first.',
   pendingClose: 'Close anyway',
+  pendingLink:
+    'At least one issue link is still unsaved. Select the corresponding feedback and save the link before quitting.',
   pendingStay: 'Minimap will stay open. Save the issue links in your feedback or close this form.',
   outgoingLength: 'Full issue text',
   receipt: 'The issue is public. Its link could not be saved to your profile yet. Save it now without sending again.',
