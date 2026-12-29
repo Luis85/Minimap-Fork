@@ -63,7 +63,7 @@ export function createFeedbackGitHub(program?: GhProgram): FeedbackGitHub {
       return { value: link.output }
     },
     async find(post, attemptedAt, external) {
-      // Die Kontoprüfung, beide Durchgänge und alle Seitenwechsel teilen dieselbe Frist.
+      // Die Kontoprüfung und alle Seitenwechsel der Suche teilen dieselbe Frist.
       const deadline = AbortSignal.timeout(100_000)
       const signal = external ? AbortSignal.any([external, deadline]) : deadline
       const checked = await check(post.author, 'read', signal)

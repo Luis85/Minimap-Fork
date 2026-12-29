@@ -23,11 +23,10 @@ export type FeedbackIssue = v.InferOutput<typeof feedbackIssue>
 const feedbackPost = v.strictObject({ author: feedbackAccount, title: v.string(), body: v.string() })
 export type FeedbackPost = v.InferOutput<typeof feedbackPost>
 
-/** Beim Sichern gilt die Grenze je Feld. Für ein Issue zählt der ganze Text samt Überschriften und Zusätzen. */
-const FEEDBACK_LIMITS = { title: 256, description: 65_536, steps: 65_536 } as const
+const FEEDBACK_LIMITS = { title: 256, body: 65_536 } as const
 
 export function feedbackTooLong({ title, body }: Pick<FeedbackPost, 'title' | 'body'>): boolean {
-  return title.length > FEEDBACK_LIMITS.title || body.length > FEEDBACK_LIMITS.description
+  return title.length > FEEDBACK_LIMITS.title || body.length > FEEDBACK_LIMITS.body
 }
 
 export const feedbackId = v.pipe(v.string(), v.uuid())
@@ -70,7 +69,13 @@ export const feedbackDraft = v.strictObject({ ...feedbackRef.entries, updatedAt,
 export type FeedbackDraft = v.InferOutput<typeof feedbackDraft>
 
 /** Nur eigene Issues ohne schon vorhandenen Beleg darf das Fenster zur Zuordnung anbieten. */
-export type FeedbackCandidate = FeedbackIssue & { own: boolean; exact: boolean; assigned: boolean; login?: string }
+export type FeedbackCandidate = FeedbackIssue & {
+  createdAt: number
+  own: boolean
+  exact: boolean
+  assigned: boolean
+  login?: string
+}
 export type FeedbackReview = {
   token: string
   candidates: FeedbackCandidate[]

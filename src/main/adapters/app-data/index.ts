@@ -8,6 +8,7 @@ import { APP_FILES, SHARED_FILES, type AppData, type AppFile } from '../../ports
 import type { Logger } from '../../ports/logger'
 import type { StoredRead, StoredWrite } from '../../ports/stored-content'
 import { platform } from '../platform'
+import { readFeedbackFile } from './feedback-file'
 import { prepareFeedbackRestart } from './feedback-recovery'
 import { parseJsonContent, readJsonFileChecked, writeJsonFile } from './json-file'
 
@@ -48,6 +49,15 @@ function checkedContent(file: AppFile, stored: ReturnType<typeof parseJsonConten
 
 const UNREADABLE = { ok: false, reason: 'io' } as const
 
+function readContent(file: AppFile, path: string): StoredRead {
+  if (file !== APP_FILES.feedbackDrafts) return checkedContent(file, readJsonFileChecked(path))
+  const bytes = readFeedbackFile(path)
+  if (bytes === 'missing') return { ok: true, value: undefined }
+  if (bytes === 'unavailable') return UNREADABLE
+  if (bytes === 'move') return { ok: false, reason: 'corrupt' }
+  return checkedContent(APP_FILES.feedbackDrafts, parseJsonContent(bytes))
+}
+
 function openLock(path: string): DatabaseSync {
   mkdirSync(dirname(path), { recursive: true })
   const lock = new DatabaseSync(path + '.lock')
@@ -63,12 +73,12 @@ function openLock(path: string): DatabaseSync {
 export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): AppData {
   const retry = { retryBusy: platform.id === 'win32' }
 
-  /** Führt `work` aus; ein Fehler des Dateisystems wird zum Grund `io` und kommt ins Protokoll. */
-  function attempt<T>(event: string, work: () => T): T | typeof UNREADABLE {
+  /** Für private Rückmeldungen nennt auch das Protokoll nur den Grund `io`. */
+  function attempt<T>(event: string, work: () => T, file?: AppFile): T | typeof UNREADABLE {
     try {
       return work()
     } catch (error) {
-      log?.error(event, error)
+      log?.error(event, file === APP_FILES.feedbackDrafts ? 'io' : error)
       return UNREADABLE
     }
   }
@@ -106,30 +116,38 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
     return { ok: true, value: withoutVersion(value) }
   }
 
-  function save(path: string, value: unknown): StoredWrite {
-    if (!isRecord(value)) throw new TypeError(`app-data: ${path} must be a JSON object`)
-    return attempt('app-data.write', () => {
-      writeJsonFile(path, { version: VERSION, ...value }, retry)
-      return { ok: true }
-    })
+  function save(file: AppFile, path: string, value: unknown): StoredWrite {
+    if (!isRecord(value))
+      throw new TypeError(`app-data: ${file === APP_FILES.feedbackDrafts ? file : path} must be a JSON object`)
+    return attempt(
+      'app-data.write',
+      () => {
+        writeJsonFile(path, { version: VERSION, ...value }, retry)
+        return { ok: true }
+      },
+      file
+    )
   }
 
-  const read: AppData['read'] = (file) =>
-    attempt('app-data.read', () =>
-      checkedContent(file, readJsonFileChecked(pathOf(file), { strictUtf8: file === APP_FILES.feedbackDrafts }))
-    )
+  const read: AppData['read'] = (file) => attempt('app-data.read', () => readContent(file, pathOf(file)), file)
 
   /** Lesen, `change` anwenden, schreiben. Was `change` wirft, ist ein Fehler im Code und bleibt einer. */
   const update: AppData['update'] = (file, change, options) => {
-    const path = pathOf(file)
+    const feedback = file === APP_FILES.feedbackDrafts
+    const path = feedback ? attempt('app-data.read', () => pathOf(file), file) : pathOf(file)
+    if (typeof path !== 'string') return path
     return transaction(file, path, () => {
-      const current =
-        options?.onCorrupt === 'preserve'
-          ? read(file)
-          : attempt('app-data.read', () => contentToChange(file, path, options?.onCorrupt === 'copy'))
+      const current = attempt(
+        'app-data.read',
+        () =>
+          feedback || options?.onCorrupt === 'preserve'
+            ? readContent(file, path)
+            : contentToChange(file, path, options?.onCorrupt === 'copy'),
+        file
+      )
       if (!current.ok) return current
       const next = change(current.value)
-      return next === undefined ? { ok: false, reason: 'unchanged' } : save(path, next)
+      return next === undefined ? { ok: false, reason: 'unchanged' } : save(file, path, next)
     })
   }
 

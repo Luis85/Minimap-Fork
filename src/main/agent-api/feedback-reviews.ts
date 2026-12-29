@@ -60,11 +60,14 @@ function verify(request: Request | undefined, input: FeedbackLookup): Refusal | 
   return
 }
 
-function confirm(choice: FeedbackDecision, prior: Selection, current: Selection): Action {
+function confirm(choice: FeedbackDecision, prior: Selection, current: Selection): Action | undefined {
   const { candidates } = current.review
   // Auch bei unveränderten Links können der Text und damit die Zuordnung inzwischen anders sein.
-  if (prior.fingerprint !== current.fingerprint || !isDeepStrictEqual(prior.review.candidates, candidates))
+  if (prior.fingerprint !== current.fingerprint || !isDeepStrictEqual(prior.review.candidates, candidates)) {
+    // „Keine davon“ bezog sich auf die alte Auswahl. Die neue zuerst vollständig zeigen.
+    if (choice.kind === 'none') return
     return { reason: 'feedback-changed' }
+  }
   if (choice.kind === 'none') return refusalToRelease(current.review) ?? { release: true }
   const found = candidates.find((item) => eligible(item, choice.number))
   if (!found) return { reason: 'feedback-changed' }
@@ -84,7 +87,10 @@ export function createFeedbackReviews() {
     function decide(answer: Found, assigned: ReadonlySet<number>, attemptedAt: number): Action {
       if (!current()) return { reason: 'expired' }
       const result = offer(answer, assigned, attemptedAt)
-      if (input.decision && previous?.selection) return confirm(input.decision, previous.selection, result)
+      if (input.decision && previous?.selection) {
+        const action = confirm(input.decision, previous.selection, result)
+        if (action) return action
+      }
       request.selection = result
       return { review: structuredClone(result.review) }
     }

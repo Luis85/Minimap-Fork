@@ -4,7 +4,9 @@ import type { ConnectionId } from '../../shared/brands'
 import type { FeedbackDraftStore } from '../ports/feedback-drafts'
 
 type Failed = { reason: 'feedback-busy' | 'feedback-storage' | 'feedback-changed' | 'expired' }
-type Offer = { reason: 'feedback-newer' | 'feedback-corrupt'; token: string }
+type Offer =
+  | { kind: 'move'; path: string }
+  | { kind: 'backup'; path: string; reason: 'feedback-newer' | 'feedback-corrupt'; token: string }
 type Prepared = { token: string; restart: () => 'saved' | 'changed' | 'unavailable' }
 
 function failure(reason: 'changed' | 'unavailable'): Failed {
@@ -20,10 +22,13 @@ export function createFeedbackRestart(store: FeedbackDraftStore, blocked: () => 
     const prepared = store.prepareRestart?.()
     if (!prepared) return { reason: 'feedback-storage' }
     if ('reason' in prepared) return failure(prepared.reason)
+    if (prepared.value.kind === 'move') return { value: prepared.value }
     const token = randomUUID()
-    const { reason, restart } = prepared.value
+    const { path, reason, restart } = prepared.value
     offers.set(window, { token, restart })
-    return { value: { token, reason: reason === 'corrupt' ? 'feedback-corrupt' : 'feedback-newer' } }
+    return {
+      value: { kind: 'backup', path, token, reason: reason === 'corrupt' ? 'feedback-corrupt' : 'feedback-newer' }
+    }
   }
 
   function restart(window: ConnectionId, token: string): { value: true } | Failed {
