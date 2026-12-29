@@ -14,6 +14,8 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 03:14 Uhr: #396 geht vor #372 nach `main`** (Nutzer: „mach 396 grün und merge“). `69aa8ccc3b` ist bereit gesetzt, die volle CI ist angestoßen; gemergt wird erst bei „CI grün“. Probe-Merge mit `main` `5287922d56` und mit #372 `115c11bda4`: ohne Konflikt. **#396 und #406 stoßen zusammen,** in sechs Dateien: `kanal.md` (Skill `manage-product`), `delivery-manager.md`, `product-manager.md`, `AGENTS.md`, `entwicklungsbefehle.md`, `package.json`. Wer als Zweiter kommt, muss `main` nachziehen und beide Seiten behalten.
 
+**29.12.2026, 03:23 Uhr: #406 ist rot** (`3b0cb304a9`), einziger Fehler bisher: „Coverage und fallow (Linux)“, `quality:health`: `scripts/architektur/stand.ts:135` `faelligAus` liegt über einer Schwelle, Deckel 0. Alle 50.320 ausgeführten Tests sind bestanden. **An die Session von #406:** Funktion teilen, aber erst nach dem Merge von #396 pushen und dabei `main` nachziehen, dann läuft die volle CI nur einmal.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
