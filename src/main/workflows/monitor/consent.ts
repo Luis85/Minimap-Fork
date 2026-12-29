@@ -8,6 +8,8 @@ import type { createWorkflowPolicy } from '../policy'
 type Target = { id: string; version: string }
 /** `workflow` nennt den aufgerufenen Workflow, an dem es liegt. */
 export type Refusal = { reason: RunReason; workflow?: string | undefined }
+/** Der Plan einer Fassung mit denen der aufgerufenen; `granted`: Ihre eigenen Rechte sind erteilt. */
+export type Preview = { plan: EffectPlan; calls: CalledWorkflow[]; granted: boolean }
 interface Parts {
   library: Pick<ReturnType<typeof createWorkflowLibrary>, 'version'>
   policy: ReturnType<typeof createWorkflowPolicy>

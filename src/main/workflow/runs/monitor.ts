@@ -86,7 +86,7 @@ export function runMonitor(
           .some((item) => item.page.id === page.id && item.environment.path === environment)
     },
     data: parts.workflows,
-    library: createWorkflowLibrary(files, environment),
+    library: createWorkflowLibrary(files, environment, parts.contributions?.workflowDefinitions),
     cipher: parts.workflowCipher,
     prepareWorkspace: actors?.prepareWorkspace,
     executors: actors?.executors ?? [],

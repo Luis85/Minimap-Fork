@@ -40,7 +40,13 @@ const shell = {
 }
 export const serviceActionSchema = v.variant('kind', [
   v.strictObject({ ...shell, kind: v.literal('command'), target: fixed }),
-  v.strictObject({ ...shell, kind: v.literal('script'), target: script }),
+  v.strictObject({
+    ...shell,
+    kind: v.literal('script'),
+    target: script,
+    /** Der erwartete SHA-256 des Skripts (checks/04): Weicht es direkt vor dem Start ab, beginnt nichts. */
+    sha256: v.optional(v.pipe(v.string(), v.regex(/^[0-9a-f]{64}$/)))
+  }),
   v.strictObject({
     ...common,
     kind: v.literal('file'),

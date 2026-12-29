@@ -133,11 +133,11 @@ export const workflowsEffectPlan = defineOperation({
   ...read,
   id: 'workflows.effect-plan',
   input: v.strictObject({ id: runKey, version: runKey, file: runKey }),
-  output: v.strictObject({ plan: effectPlanSchema, calls: v.array(calledWorkflow) }),
+  output: v.strictObject({ plan: effectPlanSchema, granted: v.boolean(), calls: v.array(calledWorkflow) }),
   reasons: planReasons,
   description:
     'What a published version of a workflow would do: the rights each step needs ("permissions"), and the same for ' +
-    'every workflow it calls, with "granted": whether the human already allowed that version on this computer. It ' +
+    'every workflow it calls, each with "granted": whether the human already allowed that version on this computer. It ' +
     'grants and starts nothing. "id", "version" and "file" come from workflows.list. changed: no such version in this ' +
     'file, or a workflow it calls is not there. denied: assigned to someone else, or a step may not run here. ' +
     'profile: the rights of an agent step cannot be determined. target: a step has no valid target. unavailable: a ' +

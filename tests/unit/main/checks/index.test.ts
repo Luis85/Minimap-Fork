@@ -17,7 +17,7 @@ it('liest die Definitionen, übergeht andere Dateien und meldet ein fehlendes Sk
     '.minimap/checks/zu-gross.yaml': '#'.repeat(70_000)
   })
   const read = await readProjectChecks(files, root)
-  expect(read).toMatchObject({ checks: [{ name: 'lint' }] })
+  expect(read).toMatchObject({ checks: [{ check: { name: 'lint' }, definition: { id: 'checks:lint' } }] })
   expect('problems' in read && read.problems).toEqual([
     { file: 'zu-gross.yaml', reason: 'unreadable' },
     { file: 'tests.yaml', field: 'run', reason: 'script' }

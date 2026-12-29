@@ -289,6 +289,34 @@ Für neue interaktive Sessions kann Minimap die Startoptionen festlegen. Bei vor
 
 Schlägt ein Befehl oder Skript fehl, hält der Lauf mit ungewissem Ausgang. Mit **Exit-Code als Ergebnis** (`exitCode: 'output'` an der Aktion) endet der Schritt stattdessen normal und liefert `exitCode`; auf Wunsch auch `output`, die letzten 64 KB der Ausgabe, und `truncated`. Eine Bedingung danach entscheidet, wie es weitergeht. Zeitlimit und Abbruch bleiben ungewiss, und ein Skript ohne installiertes `node` gilt als nicht begonnen.
 
+Zwei Angaben sind für Workflows, die andere aufrufen oder ein bestimmtes Skript verlangen (checks/04):
+
+- **Benanntes Ergebnis:** `result` in den Einstellungen der Definition nennt, was ein Aufrufer bekommt, je Name mit den Schritten, aus denen der Wert kommt (`{ "name": "exitCode", "from": ["a.exitCode", "b.exitCode"] }`). Es gilt der zuletzt erledigte. Ohne die Angabe bekommt er wie bisher die Ausgaben aller Schritte, und gleiche Namen machen das Ergebnis ungewiss.
+- **Erwarteter Inhalt:** `sha256` an einem Skriptschritt verlangt genau diesen Inhalt der Datei. Minimap vergleicht unmittelbar vor dem Start; weicht er ab, beginnt nichts, und der Schritt scheitert.
+
+## Lokale Checks
+
+Ein Check ist eine Datei `.minimap/checks/<name>.yaml`. Sie zeigt auf ein Node-Skript oder auf weitere Checks:
+
+```yaml
+# .minimap/checks/lint.yaml
+title: Lint
+run: scripts/lint.mjs
+timeout: 5m
+```
+
+```yaml
+# .minimap/checks/schnell.yaml: eine Gruppe, der Reihe nach bis zum ersten Fehler
+checks: [lint, format]
+```
+
+- **Ausführung:** Minimap übersetzt jeden Check in einen gewöhnlichen Workflow (`checks:<name>`), ohne Datei im Repository. Läufe, Rechte, Zeitgrenze und Abbruch sind die der Workflows.
+- **Ergebnis:** Exit-Code 0 ist bestanden, jeder andere durchgefallen. Nach einem durchgefallenen Check laufen die übrigen der Gruppe nicht.
+- **Freigabe:** Sie gilt für genau diesen Inhalt von YAML-Datei und Skript, bei einer Gruppe auch ihrer Checks. Ändert sich etwas daran, braucht es eine neue, und nur ein Mensch erteilt sie. Was das Skript selbst lädt oder aufruft, gehört nicht zum geprüften Inhalt.
+- **Bedienung:** `checks.list`, `checks.inspect`, `checks.run`, `checks.cancel` und `checks.results`, über die CLI (`minimap checks run --name=lint`) und für Agenten über MCP, auch ohne Fenster.
+
+Automatischer Start am Pull Request, Metriken und Oberfläche folgen ([Plan](../.scratch/checks/spec.md)).
+
 Ein tatsächlicher Einzeltest einer Dienstaufgabe kann eine Wirkung auslösen. Vorher Eingaben, Ziel und Freigabe prüfen. Ein Kostenlimit kann Arbeit mit unbekanntem Verbrauch blockieren. Geheimnisse ausschließlich über die lokale Eingabe hinterlegen. Vor dem Teilen auch Freitext, Dateinamen und Berichte durchsehen.
 
 Die Vorlage **Autopilot** ist ein Ausgangspunkt für einen eigenen Prozess. Die Umstellung des automatischen Ticketwächters ist separat geplant. Für externen Versand müssen Ziel und Daten bestätigt werden. Ein Pull-Request-Entwurf setzt einen bereits veröffentlichten Quellzweig voraus.

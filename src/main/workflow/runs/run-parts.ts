@@ -6,6 +6,7 @@ import type { CoreEvent } from '../../../shared/contract/events'
 import type { TrackActivity } from '../../../shared/registration'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { BoardConfig } from '../../ports/board-config'
+import type { ContributedWorkflows } from '../../ports/contributed-workflows'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { EventSink } from '../../ports/event-sink'
@@ -76,13 +77,14 @@ export interface RunParts {
    * Benannte Entscheidungen der Interaktionsseiten für wartende Zweige (agent-driven-interactions/22), aus dem Behälter
    * der Beiträge; fehlt er, startet kein Workflow mit einem Entscheidungsschritt. Der Stand der Pull Requests für
    * geprüfte Bedingungen (workflows/73) kommt ebenso; fehlt er, gilt keine als erfüllt. Die Ansprüche auf Pull Requests
-   * (workflows/85) auch; fehlen sie, startet dort kein Autopilot.
+   * (workflows/85) auch; fehlen sie, startet dort kein Autopilot. Dazu die Fassungen aus Erweiterungen (ADR 0067).
    */
   contributions?:
     | {
         workflowDecisions(): WorkflowDecisions | undefined
         pullRequestFacts(): PullRequestFacts | undefined
         pullRequestClaims(): PullRequestClaims | undefined
+        workflowDefinitions?: ContributedWorkflows | undefined
       }
     | undefined
   /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */

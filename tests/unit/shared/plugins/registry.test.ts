@@ -103,10 +103,10 @@ describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () =>
       const added = corePlugins[index]?.operations ? {} : { operations: undefined }
       expect({ ...plugin, contract: undefined, ...added }).toEqual({ ...corePlugins[index], contract: undefined })
     })
-    // Nur die reinen Ansichts-Erweiterungen nutzen ausschließlich vorhandene Kanäle.
+    // Ohne eigene Kanäle: die reinen Ansichts-Erweiterungen und Checks, die nur Operationen haben.
     expect(
       corePluginsWithContract.filter((plugin) => Object.keys(plugin.contract).length === 0).map((plugin) => plugin.id)
-    ).toEqual(['git-control-center', 'diagrams', 'github-control-center'])
+    ).toEqual(['git-control-center', 'diagrams', 'checks', 'github-control-center'])
     // Die Daten ohne Vertrag lädt die Oberfläche vor dem ersten Bild; die Schemas bleiben draußen.
     for (const plugin of corePlugins) expect(plugin.contract).toBeUndefined()
   })

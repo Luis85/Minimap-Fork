@@ -83,7 +83,7 @@ export function workflowRunHandlers(parts: WorkflowRunHandlerParts) {
       ask(call, async (runs) => {
         const read = await runs.preview(call.input)
         if ('reason' in read) return { reason: runRefusal(workflowsEffectPlan, read.reason) }
-        return { ok: true, value: { plan: read.plan, calls: read.calls ?? [] } }
+        return { ok: true, value: { plan: read.plan, granted: read.granted ?? false, calls: read.calls ?? [] } }
       })
   }
   const runBasis: OperationHandler<typeof workflowsRunBasis> = {

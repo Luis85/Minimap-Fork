@@ -1,0 +1,178 @@
+/**
+ * Checks gegen den Kern ohne Fenster (checks/04): Die CLI listet, startet und liest sie; ausgeführt werden echte Skripte
+ * mit der Shell dieses Systems. Freigeben kann sie nicht, das tut hier der Test an ihrer Stelle im Profil.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { expect, it, vi } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
+import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
+import { platform } from '@src/main/adapters/platform'
+import { setupShellOn } from '@src/main/adapters/setup-shell/setup-shell'
+import { createLedger } from '@src/main/workflows/policy/ledger'
+import { absolutePath } from '@src/shared/brands'
+import { done } from '@tests/support/autopilot-world'
+import { run, started, useComposeFolder } from './compose-fakes'
+import { project, serveFolders } from './serve-core.board.testutil'
+
+useComposeFolder()
+
+const LIMIT = 45_000
+/** Schreibt seinen Namen in `lief.txt` und endet mit dem Code. */
+const script = (name: string, exit: number) =>
+  `import { appendFileSync } from 'node:fs'\nappendFileSync('lief.txt', '${name} ')\nconsole.log('${name} fertig')\nprocess.exit(${exit})\n`
+const FILES = {
+  'pruefen/lint.mjs': script('lint', 0),
+  'pruefen/format.mjs': script('format', 3),
+  'pruefen/tests.mjs': script('tests', 0),
+  '.minimap/checks/lint.yaml': 'run: pruefen/lint.mjs\n',
+  '.minimap/checks/format.yaml': 'title: Format\nrun: pruefen/format.mjs\n',
+  '.minimap/checks/tests.yaml': 'run: pruefen/tests.mjs\n',
+  '.minimap/checks/schnell.yaml': 'checks: [lint, format]\n',
+  '.minimap/checks/alles.yaml': 'checks: [schnell, tests]\n',
+  '.minimap/checks/kaputt.yaml': 'run: fehlt.mjs\n'
+}
+interface Plan {
+  file: string
+  permissions: { key: string }[]
+}
+interface Inspected {
+  approved: boolean
+  missing: string[]
+  workflow: object
+}
+interface Result {
+  run: string
+  name: string
+  state: string
+  output?: string
+  steps?: { name: string; state: string }[]
+}
+
+async function world() {
+  const folder = project()
+  const write = (path: string, text: string) => {
+    mkdirSync(dirname(join(folder, path)), { recursive: true })
+    writeFileSync(join(folder, path), text)
+  }
+  for (const [path, text] of Object.entries(FILES)) write(path, text)
+  const over = { setupShell: setupShellOn(platform), gitFiles: nodeGitFiles }
+  const { ask, mcp } = await serveFolders([folder], { level: 'control', over })
+  const say = (verb: string, input: object = {}) => ask(folder, ['checks', verb, JSON.stringify(input)])
+  const inspect = async (name: string) => (await say('inspect', { name })).result as unknown as Inspected
+  /** Am Fenster täte es der Mensch: jede Fassung mit allen Rechten ihres Plans. */
+  async function approve(name: string) {
+    const { workflow } = await inspect(name)
+    const { plan, calls } = (await ask(folder, ['workflows', 'effect-plan', JSON.stringify(workflow)])).result as {
+      plan: Plan
+      calls: { plan: Plan }[]
+    }
+    const ledger = createLedger(jsonWorkflows(createAppData((file) => join(run.folder, file))), absolutePath(folder))
+    for (const { file, permissions } of [plan, ...calls.map((call) => call.plan)])
+      done(
+        ledger.grant(
+          file,
+          permissions.map(({ key }) => key)
+        )
+      )
+  }
+  const resultsOf = async (input: object) => (await say('results', input)).result['results'] as Result[]
+  /** Startet und wartet auf das Ende. */
+  async function finish(name: string): Promise<Result> {
+    const begun = await say('run', { name })
+    expect(begun).toMatchObject({ ok: true, result: { run: expect.any(String) } })
+    return vi.waitFor(
+      async () => {
+        const [one] = await resultsOf({ run: begun.result['run'] })
+        expect(one?.state).not.toBe('running')
+        return one!
+      },
+      { timeout: 30_000, interval: 200 }
+    )
+  }
+  const ran = () => readFileSync(join(folder, 'lief.txt'), 'utf8').trim().split(' ')
+  return { ...{ folder, mcp, write, ask, say, inspect, approve, resultsOf, finish, ran } }
+}
+
+it(
+  'eine Gruppe in einer Gruppe läuft bis zum durchgefallenen Check, als gewöhnliche Läufe',
+  { timeout: LIMIT },
+  async () => {
+    const { folder, ask, say, approve, inspect, resultsOf, finish, ran } = await world()
+    const listed = (await say('list')).result as { checks: { name: string }[]; problems: object[] }
+    expect(listed.checks.map(({ name }) => name).toSorted()).toEqual(['alles', 'format', 'lint', 'schnell', 'tests'])
+    expect(listed.problems).toEqual([{ file: 'kaputt.yaml', field: 'run', reason: 'script' }])
+
+    // Ohne Freigabe läuft nichts, und die Antwort nennt, was fehlt.
+    expect(await say('run', { name: 'alles' })).toMatchObject({ ok: false, reason: 'denied' })
+    expect((await inspect('alles')).missing.toSorted()).toEqual(['alles', 'format', 'lint', 'schnell', 'tests'])
+    await approve('alles')
+    expect(await inspect('alles')).toMatchObject({ approved: true, missing: [] })
+
+    const all = await finish('alles')
+    expect(all).toMatchObject({ state: 'failed', exitCode: 3, current: true })
+    expect(all.steps).toMatchObject([
+      { name: 'schnell', state: 'failed', exitCode: 3 },
+      { name: 'tests', state: 'not-run' }
+    ])
+    expect(ran()).toEqual(['lint', 'format'])
+
+    const [inner] = await resultsOf({ name: 'schnell' })
+    expect(inner).toMatchObject({ state: 'failed', calledBy: all.run })
+    expect(inner?.steps).toMatchObject([
+      { name: 'lint', state: 'passed' },
+      { name: 'format', state: 'failed' }
+    ])
+    // Dieselben Läufe stehen in der Ansicht der Workflows.
+    const { runs } = (await ask(folder, ['workflows', 'list-runs'])).result as { runs: { workflow: { id: string } }[] }
+    expect(runs.map(({ workflow }) => workflow.id).toSorted()).toEqual(
+      ['alles', 'format', 'lint', 'schnell'].map((name) => `checks:${name}`)
+    )
+    expect(started.order).not.toContain('fenster.start')
+  }
+)
+
+it('eine Änderung an YAML oder Skript nimmt die Freigabe, auch in der Gruppe', { timeout: LIMIT }, async () => {
+  const { write, say, approve, inspect, finish } = await world()
+  await approve('schnell')
+  const lint = await finish('lint')
+  expect(lint).toMatchObject({ state: 'passed', exitCode: 0, output: expect.stringContaining('lint fertig') })
+
+  write('pruefen/lint.mjs', script('lint', 1))
+  expect(await say('run', { name: 'lint' })).toMatchObject({ reason: 'denied' })
+  expect((await inspect('schnell')).missing.toSorted()).toEqual(['lint', 'schnell'])
+  expect((await say('results', { run: lint.run })).result).toMatchObject({ results: [{ current: false }] })
+
+  write('.minimap/checks/format.yaml', 'title: Format\nrun: pruefen/format.mjs\ntimeout: 5m\n')
+  expect((await inspect('format')).missing).toEqual(['format'])
+})
+
+it('ein laufender Check lässt sich abbrechen, ein fremder Lauf nicht', { timeout: LIMIT }, async () => {
+  const { write, say, approve, resultsOf } = await world()
+  write('pruefen/lint.mjs', 'setTimeout(() => {}, 20_000)\n')
+  await approve('lint')
+  const { run: id } = (await say('run', { name: 'lint' })).result
+  await vi.waitFor(async () => expect(await say('cancel', { run: id })).toMatchObject({ ok: true }), { timeout: 5_000 })
+  expect(await resultsOf({ run: id })).toMatchObject([{ state: 'cancelled' }])
+  expect(await say('cancel', { run: 'fehlt' })).toMatchObject({ reason: 'not-found' })
+  expect(await say('run', { name: 'fehlt' })).toMatchObject({ reason: 'not-found' })
+})
+
+it('ein Agent bedient Checks über MCP wie über die CLI', { timeout: LIMIT }, async () => {
+  const { folder, mcp, say, approve } = await world()
+  const call = mcp(folder)
+  expect(await call('checks.list')).toEqual(await say('list'))
+  expect(await call('checks.run', { name: 'lint' })).toMatchObject({ ok: false, reason: 'denied' })
+  await approve('lint')
+  expect(await call('checks.inspect', { name: 'lint' })).toMatchObject({ ok: true, result: { approved: true } })
+  const { run: id } = (await call('checks.run', { name: 'lint' })).result
+  await vi.waitFor(
+    async () =>
+      expect(await call('checks.results', { run: id })).toMatchObject({
+        result: { results: [{ name: 'lint', state: 'passed', output: expect.stringContaining('lint fertig') }] }
+      }),
+    { timeout: 20_000, interval: 200 }
+  )
+  expect(await call('checks.cancel', { run: id })).toMatchObject({ ok: false, reason: 'invalid-transition' })
+})

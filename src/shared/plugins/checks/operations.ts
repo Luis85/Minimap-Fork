@@ -1,0 +1,150 @@
+/**
+ * Anwendungsfall „Checks bedienen“ (checks/04): auflisten, ansehen, starten, abbrechen und Ergebnisse lesen. Für Fenster,
+ * CLI und Agenten dieselben Einträge; die Handler stehen in `src/main/ipc/plugins/checks/operations.ts`. Rein.
+ */
+import * as v from 'valibot'
+import { COMMON_REASONS, defineOperation } from '../../agent-api/define-operation'
+import { planReasons, startReasons, steerReasons } from '../../agent-api/workflow-run-reasons'
+import { CHECK_EVENTS, CHECK_PROBLEMS } from '../../checks/model'
+import { CHECK_STATES, STEP_STATES } from '../../checks/results'
+import { runKey, versionFields } from '../../contract/workflow-runs'
+import { holdReasonSchema } from '../../workflows/journal'
+
+const common = { useCase: 'use-checks', needsApp: true } as const
+const read = { ...common, access: 'see', effect: 'read' } as const
+const change = { ...common, access: 'control', effect: 'write' } as const
+const named = v.strictObject({ name: runKey })
+const run = v.strictObject({ run: runKey })
+const RESULT_ROWS = 20
+
+const checkFields = {
+  name: v.string(),
+  title: v.string(),
+  /** Das Skript, oder bei einer Gruppe ihre Checks der Reihe nach. */
+  run: v.optional(v.string()),
+  checks: v.optional(v.array(v.string())),
+  timeoutMs: v.optional(v.number()),
+  on: v.array(v.picklist(CHECK_EVENTS)),
+  required: v.boolean(),
+  /** Als dieser Workflow läuft er; so gibt ihn der Mensch frei. */
+  workflow: v.strictObject(versionFields)
+}
+
+const unreadable = { unavailable: planReasons.unavailable } as const
+const unknown = { 'not-found': COMMON_REASONS['not-found'], ...unreadable } as const
+const UNREADABLE = 'unavailable: the folder with the checks cannot be read. '
+const NO_CHECK = 'not-found: there is no valid check with this name; checks.list also names the problems. '
+
+const checksList = defineOperation({
+  ...read,
+  id: 'checks.list',
+  input: v.strictObject({}),
+  output: v.strictObject({
+    checks: v.array(v.strictObject(checkFields)),
+    problems: v.array(
+      v.strictObject({ file: v.string(), field: v.optional(v.string()), reason: v.picklist(CHECK_PROBLEMS) })
+    )
+  }),
+  reasons: unreadable,
+  description:
+    'The checks of your project: each is a YAML file .minimap/checks/<name>.yaml that names either a Node script ' +
+    '("run", with "timeout" such as 90s or 5m) or other checks ("checks", a group, run in order until one fails), and ' +
+    'optionally "title", "on" (opened, ready-for-review) and "required". To add or change a check, edit its file. ' +
+    `"problems" names each file and field that is not valid; the other checks still work. ${UNREADABLE}`
+})
+
+const checksInspect = defineOperation({
+  ...read,
+  id: 'checks.inspect',
+  input: named,
+  output: v.strictObject({ ...checkFields, approved: v.boolean(), missing: v.array(v.string()) }),
+  reasons: { ...planReasons, ...unknown },
+  description:
+    'One check and whether it may run: "approved" is true once the human allowed exactly this content (YAML and ' +
+    'script, for a group also those of its checks) on this computer; "missing" names the checks whose content is not ' +
+    'allowed yet. Any change needs a new approval, and only the human gives it. ' +
+    `${NO_CHECK}${UNREADABLE}changed: the check changed while it was read, ask again. denied, profile, target, ` +
+    'sensitive: as in workflows.effect-plan.',
+  example: { name: 'lint' }
+})
+
+const checksRun = defineOperation({
+  ...change,
+  id: 'checks.run',
+  idempotent: false,
+  input: named,
+  output: v.strictObject({ run: runKey }),
+  reasons: { ...startReasons, ...unknown },
+  description:
+    'Runs a check or a group in the folder of your environment as it is now, uncommitted changes included, and answers ' +
+    'at once with the id of the run; read the result with checks.results. It approves nothing: denied means that the ' +
+    'human has not allowed this content yet (checks.inspect says which), and nothing starts. ' +
+    `${NO_CHECK}${UNREADABLE}changed: the check changed meanwhile, ask again. Other reasons: as in workflows.start.`,
+  example: { name: 'lint' }
+})
+
+const checksCancel = defineOperation({
+  ...change,
+  id: 'checks.cancel',
+  input: run,
+  output: run,
+  reasons: { ...steerReasons, ...unknown },
+  description:
+    'Cancels a run of a check for good, with the checks it called; a script that already works is asked to end. "run" ' +
+    'comes from checks.run or checks.results. not-found: no run of a check has this id. conflict: the run moved on, ' +
+    'try again. invalid-transition: it is already over. Other reasons: as in workflows.cancel.',
+  example: { run: '3f0c1d2e-0000-4000-8000-000000000000' }
+})
+
+const checksResults = defineOperation({
+  ...read,
+  id: 'checks.results',
+  input: v.strictObject({
+    name: v.optional(runKey),
+    run: v.optional(runKey),
+    limit: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(RESULT_ROWS)))
+  }),
+  output: v.strictObject({
+    results: v.array(
+      v.strictObject({
+        run: v.string(),
+        name: v.string(),
+        title: v.string(),
+        version: v.optional(v.string()),
+        /** Ob der Check heute noch genau diesen Inhalt hat. */
+        current: v.boolean(),
+        state: v.picklist(CHECK_STATES),
+        exitCode: v.optional(v.number()),
+        blockedBy: v.optional(holdReasonSchema),
+        startedAt: v.number(),
+        endedAt: v.optional(v.number()),
+        durationMs: v.number(),
+        /** Der Lauf der Gruppe, die ihn aufrief. */
+        calledBy: v.optional(v.string()),
+        steps: v.optional(
+          v.array(
+            v.strictObject({
+              name: v.string(),
+              state: v.picklist(STEP_STATES),
+              exitCode: v.optional(v.number()),
+              durationMs: v.optional(v.number())
+            })
+          )
+        ),
+        output: v.optional(v.string()),
+        shortened: v.optional(v.boolean())
+      })
+    )
+  }),
+  reasons: { ...unknown, corrupt: startReasons.corrupt, sensitive: planReasons.sensitive },
+  description:
+    'Results of checks, newest first: "state" is running, held (it or a check it called waits; "blockedBy" says why), passed, failed (the ' +
+    'script ended with another code than 0), cancelled or broken (it never came to a result). "name" keeps one check, ' +
+    '"run" one run; only with "run" the answer has "output", the end of what the script printed. For a group "steps" ' +
+    'lists its checks in order; after a failed one the rest is not-run. "current" is false if the check has changed ' +
+    `since. "limit": 1 to ${RESULT_ROWS}, default ${RESULT_ROWS / 2}. not-found: no run of a check has this id. corrupt, sensitive: the ` +
+    `journal of the runs cannot be read. ${UNREADABLE}`,
+  example: { name: 'lint', limit: 5 }
+})
+
+export const checkOperations = [checksList, checksInspect, checksRun, checksCancel, checksResults] as const

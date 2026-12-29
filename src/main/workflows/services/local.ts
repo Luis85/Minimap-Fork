@@ -91,6 +91,14 @@ async function line(files: EnvironmentFiles, input: WorkflowExecution, action: S
   return 'node ./' + action.target
 }
 
+/** Ob das Skript noch den Inhalt hat, den der Schritt verlangt; ohne Angabe immer. */
+async function unchanged(files: EnvironmentFiles, input: WorkflowExecution, action: ShellAction) {
+  if (action.kind !== 'script' || !action.sha256) return true
+  const entry = relativePath(action.cwd ? action.cwd + '/' + action.target : action.target)
+  const read = entry && (await files.readText(input.environment, entry))
+  return !!read && 'text' in read && files.hash.sha256OfText(read.text) === action.sha256
+}
+
 /** Sammelt die Ausgabe: für ein Ergebnis aus der Ausgabe ihren Anfang, neben einem Exit-Code ihr Ende. */
 function collector(tail: boolean) {
   let text = ''
@@ -165,8 +173,12 @@ export async function launch(
   const output = collector(exitCode)
   // Unmittelbar vor dem Start fragt die Shell noch einmal; danach nicht mehr.
   let withheld = false
-  const { stillAllowed } = input
-  const canLaunch = stillAllowed && (async () => !(withheld = !(await stillAllowed())))
+  let changed = false
+  const canLaunch = async () => {
+    changed = !(await unchanged(files, input, action))
+    withheld = !changed && !!input.stillAllowed && !(await input.stillAllowed())
+    return !changed && !withheld
+  }
   const start = (text: string, add: (chunk: string) => void) =>
     shell.run(text, {
       cwd,
@@ -188,7 +200,7 @@ export async function launch(
   }
   return runCommand(input, retries, {
     invoke,
-    done: (result) => ended(result, output, exitCode),
+    done: (result) => (changed ? { kind: 'fail' } : ended(result, output, exitCode)),
     withheld: () => withheld
   })
 }

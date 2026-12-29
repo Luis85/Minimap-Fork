@@ -443,6 +443,7 @@
           "agent-inbox",
           "agent-profiles",
           "chat-preview",
+          "checks",
           "azure-devops",
           "autopilot",
           "claude-check",

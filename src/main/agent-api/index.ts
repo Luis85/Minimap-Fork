@@ -22,6 +22,7 @@ export {
   type OperationHandlers,
   type StreamHandler
 } from './gate'
+export type { WithOnward } from './onward'
 export type { StreamElement, StreamSource } from './operation-stream'
 export { createDevices, type Devices } from './paired-devices'
 export { createRemoteCertificate, type RemoteCertificate } from './remote-certificate'

@@ -7,53 +7,11 @@ import * as v from 'valibot'
 import { parseDocument } from 'yaml'
 import { isRecord } from '../util/as-object'
 import { relativePath } from '../workflow/paths'
+import { CHECK_EVENTS, type CheckDefinition, type CheckEvent, type CheckProblem, type Checks } from './model'
 
-export const CHECK_FOLDER = '.minimap/checks'
-/** Die Ereignisse eines Pull Requests, die einen Check starten können, wie `on` sie nennt. */
-const CHECK_EVENTS = ['opened', 'ready-for-review'] as const
 /** Die Zeitgrenze ohne Angabe: die eines Skriptschritts. */
 const DEFAULT_TIMEOUT_MS = 60_000
 const LONGEST_MS = 24 * 3_600_000
-
-type CheckEvent = (typeof CHECK_EVENTS)[number]
-interface CheckBase {
-  /** Der Dateiname ohne Endung. */
-  name: string
-  title: string
-  on: CheckEvent[]
-  required: boolean
-}
-type ScriptCheck = CheckBase & { run: string; timeoutMs: number }
-type CheckGroup = CheckBase & { checks: string[] }
-type CheckDefinition = ScriptCheck | CheckGroup
-
-/**
- * Warum eine Definition nicht gilt: `name`, der Dateiname taugt nicht als Name; `yaml`, der Text ist keines; `field`, das
- * Feld gibt es nicht; `choice`, `run` und `checks` stehen beide da oder keines; `value`, der Wert passt nicht; `event`,
- * unbekanntes Ereignis; `outside`, der Pfad liegt nicht im Projekt; `script`, dort liegt kein Skript; `check`, diesen Check
- * gibt es nicht oder er gilt nicht; `cycle`, er enthält sich selbst; `unreadable`, die Datei ließ sich nicht lesen.
- */
-type CheckProblemReason =
-  | 'name'
-  | 'yaml'
-  | 'field'
-  | 'choice'
-  | 'value'
-  | 'event'
-  | 'outside'
-  | 'script'
-  | 'check'
-  | 'cycle'
-  | 'unreadable'
-export interface CheckProblem {
-  file: string
-  field?: string
-  reason: CheckProblemReason
-}
-export interface Checks {
-  checks: CheckDefinition[]
-  problems: CheckProblem[]
-}
 
 const NAME = /^[a-z0-9][a-z0-9-]{0,63}$/
 const SCRIPT = /^[a-zA-Z0-9._/-]+\.(?:js|cjs|mjs)$/
@@ -100,7 +58,7 @@ function parsed(text: string): Record<string, unknown> | undefined {
 }
 
 /** Der Pfad des Skripts oder warum er nicht geht; ob es dort liegt, weiß nur, wer die Dateien liest. */
-function scriptProblem(run: string): CheckProblemReason | undefined {
+function scriptProblem(run: string): CheckProblem['reason'] | undefined {
   if (relativePath(run) !== run) return 'outside'
   return SCRIPT.test(run) ? undefined : 'value'
 }
@@ -157,7 +115,10 @@ function cyclic(known: ReadonlyMap<string, CheckDefinition>): Set<string> {
 }
 
 /** `scripts`: welche der genannten Skripte es gibt, als Pfade ab dem Projekt. */
-export function readChecks(files: readonly { file: string; text: string }[], scripts: ReadonlySet<string>): Checks {
+export function readChecks(
+  files: readonly { file: string; text: string }[],
+  scripts: Pick<ReadonlySet<string>, 'has'>
+): Checks {
   const known = new Map<string, CheckDefinition>()
   const problems: CheckProblem[] = []
   for (const { file, text } of files) {

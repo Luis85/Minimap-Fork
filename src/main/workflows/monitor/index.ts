@@ -11,13 +11,7 @@ import { automaticQuestion } from '../../../shared/workflows/triggers'
 import { createFactsWait } from '../triggers/facts-wait'
 import { decisionExecutor, manualRelease, waitsForDecision, type DecisionSource } from '../triggers/decision-wait'
 import { claimedControl } from '../triggers/ticket-runs'
-import type {
-  CalledWorkflow,
-  RunControl,
-  RunGrant,
-  MonitoredRun,
-  VersionStart
-} from '../../../shared/contract/workflow-runs'
+import type { RunControl, RunGrant, MonitoredRun, VersionStart } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import { inputs } from './inputs'
 import { knownCheck } from './known-check'
@@ -26,7 +20,7 @@ import { createChildCalls } from './children'
 import { controlEvent } from './control-event'
 import { createHalts } from '../halts'
 import { createGrants } from './grant'
-import { createConsent, type Refusal as Problem } from './consent'
+import { createConsent, type Preview, type Refusal as Problem } from './consent'
 import type { CoreEvent } from '../../../shared/contract/events'
 import { createWorkflowPolicy } from '../policy'
 import { createSecretGuard } from '../policy/secret-guard'
@@ -149,13 +143,13 @@ export function createRunMonitor(given: MonitorParts) {
   const consent = createConsent({ library, policy, plan: ownPlan })
 
   /** Der Plan einer Fassung samt den Workflows, die sie aufruft (workflows/64). */
-  async function preview(version: VersionRef): Promise<{ plan: EffectPlan; calls: CalledWorkflow[] } | Problem> {
+  async function preview(version: VersionRef): Promise<Preview | Problem> {
     const own = await ownPlan(version)
     if ('reason' in own) return own
     const doc = await library.version(version)
     if ('reason' in doc || doc.file !== own.plan.file) return { reason: 'changed' }
     const called = await consent.calls(doc.definition)
-    return 'reason' in called ? called : { plan: own.plan, calls: called.calls }
+    return 'reason' in called ? called : { ...own, calls: called.calls, granted: policy.granted(own.plan) }
   }
 
   const grantRights = createGrants({ ...parts, preview, consent, policy, runs })

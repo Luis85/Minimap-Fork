@@ -17,6 +17,7 @@ import type { AgentChats } from '../../ports/agent-chats'
 import type { AppTraySection } from '../../ports/app-tray'
 import type { AskAutopilotQuestion } from '../../ports/autopilot-questions'
 import type { WindowConnection } from '../../ports/connection'
+import type { ContributedDefinitions } from '../../ports/contributed-workflows'
 import type { Disposable } from '../../ports/disposable'
 import type { EcsModel } from '../../ports/ecs-model'
 import type { HandoverInbox } from '../../ports/handover-inbox'
@@ -71,6 +72,11 @@ export interface MainContributions {
   pullRequestClaims?: PullRequestClaims
   /** Ihre Vorlagen für Autopiloten, damit ein Agent eine vorschlagen kann (Pull Requests, workflows/78). */
   autopilotTemplates?: { readonly of: AutopilotTemplatesOf }
+  /**
+   * Workflows, die sie aus eigenen Dateien ableitet (ADR 0067), nur lesbar. Jede Kennung beginnt mit `<id>:`; eine andere
+   * nimmt der Kern nicht.
+   */
+  workflowDefinitions?: { readonly of: ContributedDefinitions }
   /** Erfährt jedes Warten einer Session auf ihre Seite (Inbox: Autopilot-Läufe, agent-driven-interactions/22, Q94). */
   decisionWaits?(wait: InteractionWait): void
   /** Stellt dem Nutzer die Rückfrage eines Autopilot-Laufs (Inbox, agent-inbox/13). */
@@ -184,6 +190,13 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
     /** Die Vorlagen aller laufenden Erweiterungen, die welche mitbringen. */
     autopilotTemplates: (): readonly AutopilotTemplatesOf[] =>
       each().flatMap((one) => one.autopilotTemplates?.of ?? []),
+    /** Die Workflows aller laufenden Erweiterungen, die welche ableiten; je Erweiterung nur unter ihrer Vorsilbe. */
+    workflowDefinitions: (): readonly ContributedDefinitions[] =>
+      [...all].flatMap(({ id, contributions: { workflowDefinitions } }) =>
+        workflowDefinitions
+          ? [async (...of) => (await workflowDefinitions.of(...of)).filter((one) => one.id.startsWith(`${id}:`))]
+          : []
+      ),
     /** Meldet ein Warten auf eine Seite an jede Erweiterung, die davon erfahren will. */
     decisionWaits: (wait: InteractionWait): void => each().forEach((one) => one.decisionWaits?.(wait)),
     /** Stellt gerade eine Erweiterung Rückfragen (die Inbox ist an)? */
@@ -212,5 +225,6 @@ export type CoreContributions = Pick<
   | 'pullRequestFacts'
   | 'pullRequestClaims'
   | 'autopilotTemplates'
+  | 'workflowDefinitions'
   | 'decisionWaits'
 >

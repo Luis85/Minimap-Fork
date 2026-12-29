@@ -19,6 +19,7 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
   'git-control-center': [],
   'github-control-center': [],
   diagrams: [],
+  checks: [{ member: 'files', reason: 'Checks mit der Sicht des Aufrufers lesen; `api.files` kennt keinen Aufrufer.' }],
   git: [
     {
       member: 'registry',

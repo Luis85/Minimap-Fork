@@ -602,6 +602,20 @@
       "tests/unit/renderer/src/components/diagrams/**"
     ]
   },
+  "checks": {
+    "files": [
+      "src/shared/plugins/checks/**",
+      "src/main/ipc/plugins/checks/**",
+      "src/renderer/src/plugins/checks/**",
+      "src/shared/checks/**",
+      "src/main/checks/**",
+      "src/shared/i18n/*/checks.ts",
+      "tests/unit/shared/checks/**",
+      "tests/unit/shared/plugins/checks.test.ts",
+      "tests/unit/main/checks/**",
+      "tests/unit/main/app/serve-core.checks.test.ts"
+    ]
+  },
   "worktrees": {
     "files": [
       "src/renderer/src/components/work-contexts/WorktreeGroup.vue",

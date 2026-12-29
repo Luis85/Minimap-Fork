@@ -2,8 +2,8 @@
  * Die Beiträge der Interaktionsseiten und der Inbox an den Kern (agent-driven-interactions), vor und nach dem Start
  * ihrer Erweiterung (erweiterungen/19, Regel in `./core-activation.ts`): Was nur fragt (`switchOffWork`, `isGuest`),
  * liest nur eine gestartete Erweiterung und bleibt sonst neutral; ohne Start gibt es weder Arbeit noch Gäste. Wer einen
- * Dienst braucht (`workflowDecisions`, `pullRequestFacts`, `pullRequestClaims`, `autopilotTemplates`, `handoverInbox`,
- * `agentChats`, `ecsModel`), ein Warten meldet (`decisionWaits`: die Inbox merkt es für ihren Autopilot-Lauf) oder fragt
+ * Dienst braucht (`workflowDecisions`, `pullRequestFacts`, `pullRequestClaims`, `autopilotTemplates`, `workflowDefinitions`,
+ * `handoverInbox`, `agentChats`, `ecsModel`), ein Warten meldet (`decisionWaits`: die Inbox merkt es für ihren Autopilot-Lauf) oder fragt
  * (`askAutopilotQuestion`), startet sie; startet sie nicht
  * (abgeschaltet), fehlt der Dienst wie ohne die Erweiterung.
  */
@@ -17,7 +17,8 @@ const SERVICES = [
   'workflowDecisions',
   'pullRequestFacts',
   'pullRequestClaims',
-  'autopilotTemplates'
+  'autopilotTemplates',
+  'workflowDefinitions'
 ] as const
 
 export function serviceContributions<O>(

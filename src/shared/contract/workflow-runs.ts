@@ -223,7 +223,15 @@ export const workflowRuns = {
   agents: request('workflow-runs.agents', { in: none, out: v.array(startableAgent), reads: true }),
   preview: request('workflow-runs.preview', {
     in: v.object(versionFields),
-    out: v.union([v.object({ plan: effectPlanSchema, calls: v.optional(v.array(calledWorkflow)) }), issue]),
+    out: v.union([
+      v.object({
+        plan: effectPlanSchema,
+        calls: v.optional(v.array(calledWorkflow)),
+        /** Ob der Mensch genau diese Fassung auf diesem Rechner freigab. */
+        granted: v.optional(v.boolean())
+      }),
+      issue
+    ]),
     reads: true
   }),
   testService: request('workflow-runs.test-service', { in: serviceTest, out: status }),

@@ -28,13 +28,13 @@ type Unseen = Pick<RunMonitor, 'preview' | 'basis' | 'list'> & Pick<WorkflowRuns
 const changed = { reason: 'changed' } as const
 
 export function librarySeenBy(
-  { files, board }: Pick<RunParts, 'files' | 'board'>,
+  { files, board, contributions }: Pick<RunParts, 'files' | 'board' | 'contributions'>,
   caller: ServiceViewer,
   environment: AbsolutePath,
   { preview, basis, list, repeat }: Unseen
 ): Seen {
   if (isOwner(caller)) return { preview, basis, repeat }
-  const library = createWorkflowLibrary(agentView(files, caller), environment)
+  const library = createWorkflowLibrary(agentView(files, caller), environment, contributions?.workflowDefinitions)
   /** Prüft auch die Fassungen, die sie aufruft. */
   const hidden = async (version: { id: string; version: string }) => 'reason' in (await library.version(version))
   /** Was kein Eintrag der Umgebung ist, steht auf keinem Board; das sagt die Wiederholung selbst. */

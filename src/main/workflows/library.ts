@@ -1,3 +1,4 @@
+import { contributedFile } from '../../shared/workflows/contributed'
 import { workflowCall } from '../../shared/workflows/service'
 import { archived, frozenName, publicationFile, readWorkflowFile, workflowSummary } from '../../shared/workflows/file'
 import type { AbsolutePath } from '../../shared/brands'
@@ -11,6 +12,8 @@ import { writeBpmn, type BpmnMetadata } from '../../shared/workflows/bpmn'
 import type { WorkflowDefinition } from '../../shared/workflows/model'
 import { triggerOf } from '../../shared/workflows/triggers'
 import { validateWorkflow } from '../../shared/workflows/validation'
+import type { ContributedWorkflows } from '../ports/contributed-workflows'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { createWorkflowFiles } from './files'
 import { boundDefinition, uniqueVersion } from './publications'
@@ -30,12 +33,37 @@ function summary(document: WorkflowDocument) {
   return { ...workflowSummary(document), ...(trigger && { trigger }) }
 }
 
-/** Ein Projekt, ohne Autorität für Starts oder Rechte. Nur die Veröffentlichung darf eine Fassung anlegen. */
-export function createWorkflowLibrary(files: EnvironmentFiles, environment: AbsolutePath) {
+/** Eine beigetragene Fassung als Dokument; ihr Name sagt, dass nichts sie ändern darf. */
+function contributedDocument(definition: WorkflowDefinition): WorkflowDocument[] {
+  const { id, version } = definition
+  if (!version) return []
+  const file = contributedFile({ id, version })
+  return [{ file, revision: version, definition, metadata: { targetNamespace: 'http://minimap.dev/workflows' } }]
+}
+
+/**
+ * Ein Projekt, ohne Autorität für Starts oder Rechte. Nur die Veröffentlichung darf eine Fassung anlegen. `contributed`:
+ * Fassungen aus Erweiterungen (ADR 0067), gelesen mit denselben Dateien wie die des Projekts.
+ */
+export function createWorkflowLibrary(
+  files: EnvironmentFiles,
+  environment: AbsolutePath,
+  contributed: ContributedWorkflows = () => []
+) {
   const entries = createWorkflowFiles(files, environment)
   const snapshotName = (text: string) => publicationFile(files.hash.sha256OfText(text))
 
+  async function contributions(): Promise<WorkflowDocument[]> {
+    // Auch aus ihnen werden Aufträge: Minimaps Datenordner bleibt außen vor, wie bei `createWorkflowFiles`.
+    const read = await Promise.all(contributed().map((of) => of(agentView(files), environment)))
+    return read.flat().flatMap(contributedDocument)
+  }
+
   async function read(file: string): Promise<DocumentRead> {
+    if (frozenName(file) && file.includes('@')) {
+      const found = (await contributions()).find((one) => one.file === file)
+      if (found) return found
+    }
     const item = await entries.read(file)
     if ('reason' in item) return failed(file, item.reason)
     const doc = readWorkflowFile(file, item.text, files.hash.sha256OfText)
@@ -46,7 +74,7 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
   async function scan(): Promise<Library | LibraryProblem> {
     const names = await entries.list()
     if (!Array.isArray(names)) return failed(WORKFLOW_FOLDER, names.reason)
-    const result: Library = { documents: [], problems: [] }
+    const result: Library = { documents: await contributions(), problems: [] }
     // Gleichzeitig: Nacheinander stünde jede Datei einzeln hinter dem Lesen der Tickets an, das Einschalten Minuten.
     for (const item of await Promise.all(names.map(read))) {
       if ('reason' in item) result.problems.push(item)

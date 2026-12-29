@@ -98,6 +98,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
         },
         projectWrites,
         assistant: () => assistant,
+        contributedWorkflows: core.contributions.workflowDefinitions,
         workflowRuns: (environment) => late.get('workflowRuns')(environment)
       },
       {
