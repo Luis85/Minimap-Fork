@@ -258,7 +258,8 @@ function wayToBeta9(folder: string, source: string): string[] {
   return [
     'Zurück zu Beta 9: Minimap beenden und den vorigen Bestand wieder an seinen Platz legen:',
     `  ${copy} umbenennen in ${WHOLE}`,
-    'Darin fehlt, was seit dem Umzug dazukam.'
+    'Darin fehlt, was seit dem Umzug dazukam; was seitdem gelöscht wurde, steht wieder da. Bei diesen Chats vor der',
+    'nächsten Nachricht den Zugriff prüfen: Es kann der des letzten Laufs sein statt des zuletzt gewählten.'
   ]
 }
 

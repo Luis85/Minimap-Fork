@@ -27,13 +27,13 @@ Der Nutzer, 29.12.2026: „wir wollen vor dem merge einen sauberen stand und sau
 
 ## Abnahmekriterien
 
-- [ ] Der Entwurf steht hier im Ticket, mit Begründung für jeden Bestand, der getrennt bleibt.
+- [x] Der Entwurf steht hier im Ticket, mit Begründung für jeden Bestand, der getrennt bleibt.
   - Prüfung: standard · Review durch Architekt und Projektleitung · standard
-- [ ] Jede der neuen Dateien folgt einer Form: Formatnummer, ein Schema, Kennungen und Angaben zur Datei getrennt.
+- [x] Jede der neuen Dateien folgt einer Form: Formatnummer, ein Schema, Kennungen und Angaben zur Datei getrennt.
   - Prüfung: standard · Test, der alle neuen Bestände abdeckt · standard
-- [ ] Wird ein Chat endgültig gelöscht, bleibt zu ihm in keinem Bestand etwas liegen. Archivieren behält alles.
+- [x] Wird ein Chat endgültig gelöscht, bleibt zu ihm in keinem Bestand etwas liegen. Archivieren behält alles.
   - Prüfung: critical · Test über alle Bestände; ein neuer Bestand ohne Aufräumen macht ihn rot · standard
-- [ ] Scheitert ein Teil beim Löschen oder Ändern, bleibt kein halber Stand, der später etwas auslöst, etwa eine Weckung.
+- [x] Scheitert ein Teil beim Löschen oder Ändern, bleibt kein halber Stand, der später etwas auslöst, etwa eine Weckung.
   - Prüfung: critical · Test mit Fehler an jeder Stelle · standard
 - [ ] Der Bestand des Nutzers wird übernommen: Weckungen, Verknüpfungen, Lesestand, Favoriten und Reihenfolge sind danach dieselben. Vorher liegt eine Sicherung daneben; umgeschaltet wird erst mit seinem Ja.
   - Prüfung: critical · Probe an einer Kopie · standard
@@ -93,3 +93,13 @@ Alte Bestände, die es schon auf `main` gibt, außer sie hängen am Löschen ein
   - Bestände (`json-file.ts`): Vor dem ersten Schreiben nach dem Start gehen im Ordner die Entwürfe beendeter Prozesse, auch von `secrets.json` und den wartenden Nachrichten.
   - Sicherung des Inbox-Journals: Sie nimmt alte Entwürfe mit. Die Entwürfe in `inbox-host.ts` halten nur Kennungen und Prüfsummen, keinen Text; sie bleiben, wie sie sind.
   - Die Löschregel je Session steht wie gewünscht in `app-data-stores.ts` (`chat`) und ist dort für jeden Bestand Pflicht, nicht nur für die mit `grows: 'sessions'`. Eine dritte Tabelle gibt es nicht.
+- 29.12.2026, Umsetzung: **Probe an einer Kopie des echten Bestands** (27 Chats, danach gelöscht; ausgegeben wurden nur Zahlen):
+  - Übernahme in `chat-list.json`: Favoriten 1 von 1, Gelesen 9 von 9, Beginn und Reihenfolge (21) gleich, die alten Dateien unverändert.
+  - Zwei Chats gelöscht: Im alten Bestand sind alle 25 übrigen Zeichen für Zeichen gleich, ebenso alle übrigen Einträge in Register (85), Weckungen (4), Verknüpfungen (6), wartenden Nachrichten (1), Wahl (8) und Erlaubnis (1). Nach neuem Start sind es 25 Chats.
+  - Die gelöschten Kennungen stehen danach nur noch im Löschvermerk und als Herkunft in Chats, die aus ihnen entstanden. `interactions.json` räumt die Erweiterung auf; das prüfte die Probe nicht, dafür gibt es eigene Tests.
+  - Nicht geprüft: das Umschalten am Server. Es braucht das Ja des Nutzers; bis dahin bleibt das Kriterium offen.
+- 29.12.2026, Umsetzung: **Unabhängige Prüfung des Löschwegs** (ein eigener Prüfer, nur gelesen): kein Verlust an lebenden Chats, vier Funde behoben, mit Tests:
+  - **Rechte beim Rückweg (P2):** Die Wahl des Nutzers (`native-owner-options`, `native-allowed-by`) ging vor dem Chat im alten Bestand. Brach es dazwischen ab, hätte eine ältere App den Chat mit dem weiteren Zugriff des letzten Laufs gezeigt. Jetzt gehen beide erst danach. Der Hinweis zum Weg zu Beta 9 nennt jetzt, dass Gelöschtes dort wieder dasteht und der Zugriff zu prüfen ist.
+  - **P3:** Das Register meldete „weg“, obwohl es gerade nicht zu lesen war. Eine kaputte alte Datei hielt den Löschvermerk für immer offen. Dass kaputte Dateien und ihre Kopien (`….corrupt-<Zeit>`) liegen bleiben, steht jetzt in der Löschregel und in der ADR.
+  - **Bleibt als bekannte Grenze (P3):** Die zwei alten Dateien werden nacheinander ersetzt. Endet Minimap genau dazwischen, fehlen einer älteren App die letzten Minuten der übrigen Chats; die neue verliert nichts.
+- 29.12.2026, Umsetzung: Die drei P3 der Cloud zu 381 sind mit in diesem Stand: Regel zu den Schreibwegen, Zugangscode nach einer Zahl in der Zeile davor, Dateinamen in Aufzeichnungen.

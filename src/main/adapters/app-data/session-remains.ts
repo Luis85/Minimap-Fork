@@ -94,7 +94,8 @@ export function sessionRemains(data: AppData, stores: Stores): readonly SessionR
         },
         { onCorrupt: 'preserve' }
       )
-      return !writeFailure(written)
+      // Eine kaputte bleibt liegen wie jede andere, und niemand schreibt sie je wieder heil: Darauf zu warten endete nie.
+      return !writeFailure(written) || (!written.ok && written.reason === 'corrupt')
     }
   const rows: Record<StoresWith<'rows'>, SessionRemains['clear']> = {
     nativeAutomations(sessions) {
@@ -131,7 +132,7 @@ export function sessionRemains(data: AppData, stores: Stores): readonly SessionR
     byRow('chatReads'),
     byRow('chatGroups'),
     byRow('chatOrder'),
-    byRow('nativeOwnerOptions'),
-    byRow('nativeAllowedBy')
+    { ...byRow('nativeOwnerOptions'), afterOld: true },
+    { ...byRow('nativeAllowedBy'), afterOld: true }
   ]
 }

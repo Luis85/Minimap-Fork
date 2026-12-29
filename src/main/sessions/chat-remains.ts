@@ -19,20 +19,22 @@ export function chatRemains({ remains, register, providerFor }: Around): RestOfC
   const forgotten = async (id: SessionId, { providerId, threadId }: GoneThread): Promise<boolean> =>
     (await providerFor(providerId)?.forget?.(id, threadId)) !== false
 
-  return async (chats) => {
+  const steps = (chats: Parameters<RestOfChats>[0], ids: ReadonlySet<SessionId>): readonly SessionRemains[] => [
+    ...remains.filter(({ afterOld }) => !afterOld),
+    { name: 'session-register', clear: () => [...ids].map((id) => register?.forget(id) ?? true).every(Boolean) },
+    {
+      name: 'provider',
+      clear: async () =>
+        (await Promise.all([...chats].map(([id, thread]) => !thread || forgotten(id, thread)))).every(Boolean)
+    }
+  ]
+
+  return async (chats, part) => {
     const ids = new Set(chats.keys())
-    const steps: readonly SessionRemains[] = [
-      ...remains,
-      { name: 'session-register', clear: () => [...ids].map((id) => register?.forget(id) ?? true).every(Boolean) },
-      {
-        name: 'provider',
-        clear: async () =>
-          (await Promise.all([...chats].map(([id, thread]) => !thread || forgotten(id, thread)))).every(Boolean)
-      }
-    ]
+    const due = part === 'first' ? steps(chats, ids) : remains.filter(({ afterOld }) => afterOld)
     // Einer, der scheitert, hält die anderen nicht auf.
     const done = await Promise.all(
-      steps.map(async ({ name, clear }) => {
+      due.map(async ({ name, clear }) => {
         try {
           return (await clear(ids)) ? undefined : name
         } catch {

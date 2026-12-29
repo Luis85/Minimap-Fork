@@ -237,7 +237,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       compact = true
       flush()
     }
-    return !deleted.has(row?.id ?? id)
+    return writable && !deleted.has(row?.id ?? id)
   }
   function activity(id: SessionId, value: SessionRecord['activity']) {
     return change(id, { activity: value }, false)

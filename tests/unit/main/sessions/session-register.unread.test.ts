@@ -190,6 +190,13 @@ describe.each(UNREAD)('unlesbare Zeile: %s', (_name, raw) => {
   })
 })
 
+it('sagt beim Löschen, dass die Zeile noch dasteht, solange die Datei nicht zu lesen ist', () => {
+  const { file } = setup({ [place.environment]: [line('a')] })
+  const unread = { ...file, read: () => ({ ok: false, reason: 'io' }) as const }
+  expect(createSessionRegister(unread, { error: vi.fn() }).forget(sid('a'))).toBe(false)
+  expect(createSessionRegister(file, { error: vi.fn() }).forget(sid('a'))).toBe(true)
+})
+
 it('eine lesbare Zeile zur selben Session gibt eine unlesbare nicht frei, und beide bleiben stehen', async () => {
   const raw = line('neu', { lifecycle: 'paused', backend: { provider: 'claude', handles: [sid('alt'), sid('neu')] } })
   const { book, rows } = setup({ [place.environment]: [line('alt'), raw] })
