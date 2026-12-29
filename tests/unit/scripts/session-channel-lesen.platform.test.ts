@@ -1,5 +1,5 @@
 /** Der Kanal meldet nie „nichts da“, wenn er nur nicht lesen konnte oder im falschen Ordner sucht (delivery-system/24). */
-import { copyFileSync, mkdirSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import {
@@ -92,7 +92,8 @@ function halfFetched(cwd: string, kinds: string[]) {
   for (const id of ids.filter((one) => kinds.includes(git(bare, 'cat-file', '-t', one)))) {
     mkdirSync(join(cwd, '.git', 'objects', id.slice(0, 2)), { recursive: true })
     const place = join('objects', id.slice(0, 2), id.slice(2))
-    copyFileSync(join(bare, place), join(cwd, '.git', place))
+    // Git legt Objekte schreibgeschützt ab; was schon da ist, bleibt.
+    if (!existsSync(join(cwd, '.git', place))) copyFileSync(join(bare, place), join(cwd, '.git', place))
   }
 }
 
