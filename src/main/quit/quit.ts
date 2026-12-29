@@ -22,14 +22,18 @@ import type { WindowRegistry } from '../ports/window-registry'
 /** Die Sandbox-Projekte beim Beenden (sandbox-projekt/09, `sandbox/at-quit.ts`). Gelöscht wird erst in den Schritten. */
 interface QuitSandboxes {
   /** Sieht nach; zu den laufenden Sessions dann die Zeilen und die Sessions, über die keine Zeile entscheidet. */
-  look(): Promise<(running: readonly Session[]) => { rows: QuitSandbox[]; outside: Session[] }>
+  look(isCurrent?: () => boolean): Promise<(running: readonly Session[]) => { rows: QuitSandbox[]; outside: Session[] }>
   /**
    * Merkt sich die Antwort und fragt für jede behaltene nach dem Ort. `false`: abgebrochen oder der Ort geht nicht;
    * geändert ist nichts. Ohne `answers` stimmte der Nutzer nichts zu.
    */
-  choosePlaces(answers: readonly QuitSandboxAnswer[] | undefined, page: WindowConnection | null): Promise<boolean>
+  choosePlaces(
+    answers: readonly QuitSandboxAnswer[] | undefined,
+    page: WindowConnection | null,
+    valid?: () => boolean
+  ): Promise<boolean>
   /** Schließt die Fenster der behaltenen und verschiebt sie. `false`: Eine blieb, der Nutzer kennt den Grund. */
-  moveKept(transition: symbol): Promise<boolean>
+  moveKept(transition: symbol, valid?: () => boolean): Promise<boolean>
 }
 
 export type QuitDependencies = StopDependencies &
@@ -42,6 +46,8 @@ export type QuitDependencies = StopDependencies &
     decided?(): void
     /** Eine vom Kern überholte Rückfrage darf keine Sessions mehr stoppen. */
     isCurrent?(): boolean
+    /** Beim Sichern des Verlaufs muss auch die Zustimmung der Fenster weiter gelten. */
+    watchApproval?(approved: () => boolean): void
     /** Die Sessions aller offenen Umgebungs-Fenster. */
     openSessions(): Promise<Session[]>
     /** Wie viele Shells aller Fenster gerade ein Programm laufen lassen (terminal/44); sie enden mit der App. */
@@ -94,9 +100,9 @@ function showProgress(windows: QuitDependencies['windows'], text: string): () =>
 
 /**
  * Beendet alle zugleich. Scheitert eines, kommen die anderen trotzdem dran.
- * `false`: Mindestens eines ging nicht, und die Meldung dazu ist bestätigt.
+ * `false`: Die Zustimmung erlosch oder mindestens ein Stopp scheiterte.
  */
-async function stopAll(deps: QuitDependencies, sessions: Session[]): Promise<boolean> {
+async function stopAll(deps: QuitDependencies, sessions: Session[], valid: () => boolean): Promise<boolean> {
   const failures: string[] = []
   const done = showProgress(deps.windows, messages().dialogs.quit.stopping(sessions.length))
   await Promise.all(
@@ -106,20 +112,17 @@ async function stopAll(deps: QuitDependencies, sessions: Session[]): Promise<boo
         failures.push(messages().dialogs.quit.stopFailedItem(title, failure.message))
       }
       try {
-        if (deps.terminals.isDirectTerminal?.(session.id)) {
-          const result = await stopRunning(deps, session.id)
-          if (!result.ok) failed(result.failure)
-          return
-        }
-        const running = await runningOf(deps, session.id)
-        const result = running && (await stopRunning(deps, running.id))
-        if (result && !result.ok) failed(result.failure)
+        const target = deps.terminals.isDirectTerminal?.(session.id) ? session : await runningOf(deps, session.id)
+        if (!target || !valid()) return
+        const result = await stopRunning(deps, target.id)
+        if (!result.ok) failed(result.failure)
       } catch (error) {
         // Was nicht vorkommen darf, etwa eine gescheiterte Abfrage der Liste.
         failed(failureOf(error))
       }
     })
   ).finally(done)
+  if (!valid()) return false
   if (!failures.length) return true
   await deps.dialog.message(deps.windows.focusedPage(), {
     kind: 'error',
@@ -134,11 +137,12 @@ async function stopAll(deps: QuitDependencies, sessions: Session[]): Promise<boo
  * dem anderen. Bricht der Nutzer in einem ab, bleibt die App offen.
  */
 async function noUnsavedChanges(
-  { dialog, windows, scopeOf, leave }: QuitDependencies,
+  { dialog, windows, scopeOf, leave, isCurrent }: QuitDependencies,
   transition: symbol
 ): Promise<boolean> {
   for (const { page } of windows.environmentPages()) {
-    if (!(await leave.askToLeave(page, dialog, scopeOf, transition))) return false
+    if (isCurrent?.() === false || !(await leave.askToLeave(page, dialog, scopeOf, transition))) return false
+    if (isCurrent?.() === false || !leave.stillAllowed(page, transition)) return false
   }
   return true
 }
@@ -148,9 +152,10 @@ export async function mayQuit(deps: QuitDependencies): Promise<boolean> {
   // Zuerst die Dateien: Ein „Abbrechen“ dort lässt auch die Sessions in Ruhe.
   const transition = Symbol()
   if (!(await noUnsavedChanges(deps, transition))) return false
-  const valid = () =>
-    deps.isCurrent?.() !== false &&
-    deps.windows.environmentPages().every(({ page }) => deps.leave.stillAllowed(page, transition))
+  const approved = () => deps.windows.environmentPages().every(({ page }) => deps.leave.stillAllowed(page, transition))
+  const valid = () => deps.isCurrent?.() !== false && approved()
+  if (!valid()) return false
+  deps.watchApproval?.(approved)
   return (await finishQuit(deps, valid, transition)) && valid()
 }
 
@@ -186,7 +191,7 @@ async function pendingOf(deps: QuitDependencies): Promise<Pending> {
       deps.log.error('Laufende Programme in Terminals vor dem Beenden lesen', error)
       return 0
     }),
-    deps.sandboxes?.look()
+    deps.sandboxes?.look(deps.isCurrent)
   ])
   const { rows, outside } = rowsFor?.(running) ?? { rows: [], outside: running }
   return { running, outside, rows, shells, work: deps.runningWork?.() ?? [], native: deps.runningNative?.() ?? 0 }
@@ -195,20 +200,30 @@ async function pendingOf(deps: QuitDependencies): Promise<Pending> {
 async function finishQuit(deps: QuitDependencies, valid: () => boolean, transition: symbol): Promise<boolean> {
   // Sonst endete die App vielleicht vor einem schon verlangten `claude stop`.
   // Scheitert es, bleibt sie offen; die Meldung kommt vom Fenster.
-  if (!(await deps.terminals.stopsSucceeded())) return false
+  if (!(await deps.terminals.stopsSucceeded()) || !valid()) return false
   const pending = await pendingOf(deps)
-  if (deps.isCurrent?.() === false) return false
+  if (!valid()) return false
   const reply = await askOnce(deps, pending)
-  if (deps.isCurrent?.() === false) return false
+  if (!valid()) return false
   if (!reply) return true
   if (reply.choice === 'cancel') return false
+  return applyReply(deps, pending, reply, valid, transition)
+}
+
+async function applyReply(
+  deps: QuitDependencies,
+  pending: Pending,
+  reply: QuitReply,
+  valid: () => boolean,
+  transition: symbol
+): Promise<boolean> {
   deps.decided?.()
   // Zuerst alle Orte: „Abbrechen“ im Ordnerdialog lässt Sessions und Sandboxes, wie sie sind.
   const { sandboxes } = deps
-  if (sandboxes && !(await sandboxes.choosePlaces(reply.sandboxes, deps.windows.focusedPage()))) return false
+  if (sandboxes && !(await sandboxes.choosePlaces(reply.sandboxes, deps.windows.focusedPage(), valid))) return false
   if (!valid()) return false
   // Das System nannte alle Sessions, das Fenster nur die ohne Zeile.
-  if (reply.choice === 'stop' && !(await stopAll(deps, reply.sandboxes ? pending.outside : pending.running)))
+  if (reply.choice === 'stop' && !(await stopAll(deps, reply.sandboxes ? pending.outside : pending.running, valid)))
     return false
-  return !sandboxes || (valid() && (await sandboxes.moveKept(transition)))
+  return !sandboxes || (valid() && (await sandboxes.moveKept(transition, valid)))
 }
