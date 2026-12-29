@@ -109,6 +109,7 @@ export const feedback = {
   backingUp: 'Backing up feedback…',
   backupChanged: 'The file has changed. Select “Reload feedback” to read the list again.',
   backupBusy: 'The file is in use. Wait a moment and select “Reload feedback”.',
+  savedDraftChanged: 'Another window changed this draft. You’re now viewing the saved version.',
   searchChanged: 'The match is out of date. Check the text and search GitHub again before choosing an issue.',
   signedOutSearch: 'Run “gh auth login” in a terminal and search for the issue again.',
   signedOutHelp: 'Run “gh auth login” in a terminal and open the preview again.',

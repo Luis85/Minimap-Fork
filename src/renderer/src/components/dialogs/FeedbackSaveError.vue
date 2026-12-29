@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Fehlermeldung im Feedbackdialog mit den verfügbaren Aktionen zum erneuten Sichern (release/08). */
+/** Fehlermeldung im Feedbackdialog passend zum angezeigten Stand und den verfügbaren Speicheraktionen (release/08). */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useFeedbackStore } from '../../stores/feedback'
@@ -8,9 +8,12 @@ const messages = useMessages()
 const words = computed(() => messages.value.feedback)
 const feedback = useFeedbackStore()
 const searching = computed(() => !feedback.dirty && feedback.state?.kind === 'unclear')
-const problem = computed(() =>
-  searching.value && feedback.reason === 'feedback-changed' ? words.value.searchChanged : feedback.message
-)
+const problem = computed(() => {
+  if (feedback.reason !== 'feedback-changed') return feedback.message
+  if (searching.value) return words.value.searchChanged
+  if (!feedback.dirty && feedback.state?.kind === 'draft') return words.value.savedDraftChanged
+  return feedback.message
+})
 const signedOut = computed(() => (searching.value ? words.value.signedOutSearch : words.value.signedOutHelp))
 const showSaveAsNew = computed(() => feedback.dirty && !feedback.verifying && feedback.failure !== 'over-limit')
 const showRetry = computed(
