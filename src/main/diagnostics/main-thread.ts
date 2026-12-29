@@ -11,6 +11,7 @@
  * Agenten-API und Zusammenbau (`named`); die Fachmodule wissen nichts davon. Aus denselben Vorgängen entsteht die
  * Aufzeichnung (`recording`, remote-control/361), solange jemand eine gestartet hat.
  */
+import { AsyncLocalStorage } from 'node:async_hooks'
 import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
 import { rateLimit } from './rate-limit'
@@ -54,10 +55,14 @@ export function createMainThreadWatch(log: Pick<Logger, 'warn'>, clock = process
   const recording = createRecording(clock, () => running)
   /** Wie viele benannte Vorgänge gerade ineinander am Stück laufen. */
   let depth = 0
+  /** Der Vorgang, aus dem ein Aufruf kommt, auch nach `await`. Ein beendeter zählt nicht: Seine Zeitgeber leben weiter. */
+  const within = new AsyncLocalStorage<Work>()
 
   function during<T>(name: string, run: () => T): T {
     const began = clock.now()
-    const work: Work = { name, began, atOnce: 0, nested: depth > 0 }
+    const outer = within.getStore()
+    const caller = outer && running.has(outer) ? outer.name : undefined
+    const work: Work = { name, began, atOnce: 0, nested: depth > 0, caller }
     const end = (failed: boolean) => {
       if (!running.delete(work)) return
       ended.push(work)
@@ -71,7 +76,7 @@ export function createMainThreadWatch(log: Pick<Logger, 'warn'>, clock = process
     depth++
     let result: T
     try {
-      result = run()
+      result = within.run(work, run)
     } catch (error) {
       returned()
       end(true)

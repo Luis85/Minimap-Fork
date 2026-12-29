@@ -15,6 +15,8 @@ const MOST_OPERATIONS = 200
 /** So viele Vorgänge nennt das Ergebnis; `more` zählt die übrigen. */
 const MOST_LISTED = 50
 const MOST_RUNNING = 20
+/** So viele Aufrufer nennt das Ergebnis je Vorgang. */
+const MOST_CALLERS = 5
 const MOST_STALLS = 10
 /** Ab so viel Verspätung zählt ein Takt als Stillstand. */
 const STALL_MS = 100
@@ -31,6 +33,8 @@ export interface EndedWork {
   atOnce: number
   /** Lief er in einem anderen benannten Vorgang? Dann steckt `atOnce` schon in dessen Zeit. */
   nested: boolean
+  /** Der benannte Vorgang, aus dem er kam, auch nach einem Warten; fehlt, wenn keiner mehr lief. */
+  caller?: string | undefined
   failed: boolean
 }
 
@@ -43,6 +47,8 @@ interface Totals {
   longestMs: number
   errors: number
   classes: Uint32Array
+  /** Aufrufer kommen aus denselben Namen, also höchstens `MOST_OPERATIONS`. */
+  callers: Map<string, { count: number; totalMs: number }>
 }
 
 type Stall = PerformanceRecording['stalls']['longest'][number]
@@ -96,7 +102,8 @@ export function createRecording(
     if (current.totals.size >= MOST_OPERATIONS) return undefined
     const fresh: Totals = {
       ...{ name, count: 0, totalMs: 0, onThreadMs: 0, shortest: Infinity, longestMs: 0, errors: 0 },
-      classes: new Uint32Array(CLASSES)
+      classes: new Uint32Array(CLASSES),
+      callers: new Map()
     }
     current.totals.set(name, fresh)
     return fresh
@@ -123,7 +130,11 @@ export function createRecording(
         medianMs: quantile(totals, 0.5),
         p90Ms: quantile(totals, 0.9),
         longestMs: round(totals.longestMs),
-        errors: totals.errors
+        errors: totals.errors,
+        callers: [...totals.callers]
+          .toSorted(([, a], [, b]) => b.totalMs - a.totalMs)
+          .slice(0, MOST_CALLERS)
+          .map(([name, { count: calls, totalMs: ms }]) => ({ name, count: calls, totalMs: round(ms) }))
       })),
       more: Math.max(0, ranked.length - MOST_LISTED),
       dropped: current.dropped,
@@ -159,7 +170,7 @@ export function createRecording(
       return run && result(run)
     },
     /** Zählt einen beendeten Vorgang; einer, der vor der Aufzeichnung begann, zählt nicht. */
-    add({ name, began, atOnce, nested, failed }: EndedWork): void {
+    add({ name, began, atOnce, nested, caller, failed }: EndedWork): void {
       const current = active()
       if (!current || began < current.began) return
       if (!nested) current.namedMs += atOnce
@@ -175,6 +186,10 @@ export function createRecording(
       totals.shortest = Math.min(totals.shortest, ms)
       totals.longestMs = Math.max(totals.longestMs, ms)
       if (failed) totals.errors++
+      if (caller !== undefined) {
+        const from = totals.callers.get(caller) ?? { count: 0, totalMs: 0 }
+        totals.callers.set(caller, { count: from.count + 1, totalMs: from.totalMs + ms })
+      }
       const at = classOf(ms)
       totals.classes[at] = (totals.classes[at] ?? 0) + 1
     },
