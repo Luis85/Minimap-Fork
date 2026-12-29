@@ -1,0 +1,271 @@
+// Job 12 „Nichts verlieren“, Use Case 11 (job.md), release/08. Electron, Profil, IPC und Zwischenablage sind echt.
+// Der Feedback-Adapter startet ausschließlich den nachgebildeten `gh`-Prozess und protokolliert Argumente und stdin.
+import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { holdClipboard } from '../../support/clipboard.mjs'
+import { host } from '../../support/driver.mjs'
+import { configureFeedback, feedbackCalls, removeFeedback } from '../../support/feedback-cli.mjs'
+import { Key, byRole, e2eRoot, expect, keys, page, restartApp, test } from '../../support/harness.mjs'
+import { nordlicht } from '../../support/nordlicht.mjs'
+import { startTitle } from '../../support/shared.mjs'
+import { primaryModifier } from '../../support/system.mjs'
+
+const menuLabel = 'Feedback geben …'
+const repository = 'MichaelKayos/Minimap'
+const issueUrl = `https://github.com/${repository}/issues/42`
+const onlineTitle = 'E2E-Rückmeldung: „Größe“ für @Ada'
+const signedOutTitle = 'E2E-Rückmeldung ohne Anmeldung'
+const lostTitle = 'E2E-Rückmeldung ohne Antwort'
+const quitTitle = 'E2E-Rückmeldung beim Beenden'
+const titles = new Set([onlineTitle, signedOutTitle, lostTitle, quitTitle])
+const draftsFile = join(e2eRoot, 'profile', 'feedback-drafts.json')
+
+const dialog = () => byRole('dialog', 'Feedback geben')
+const text = (value) => dialog().getByText(value, { exact: true })
+const button = (label) => byRole('button', label, dialog())
+const title = () => byRole('textbox', 'Titel', dialog())
+const description = () => byRole('textbox', 'Beschreibung', dialog())
+const steps = () => byRole('textbox', /^Schritte zum Nachstellen/, dialog())
+const preview = () => button('Vorschau')
+const publish = () => button('Öffentliches Issue erstellen')
+const issue = () => byRole('link', 'Issue #42', dialog())
+const issuePosts = async () => (await feedbackCalls()).filter(({ args }) => args[3] === 'POST')
+const issueSearches = async () =>
+  (await feedbackCalls()).filter(({ args }) => args[3] === 'GET' && args[4]?.startsWith(`repos/${repository}/issues?`))
+
+async function openFromMenu() {
+  await expect(byRole('heading', 'Startseite')).toBeVisible()
+  await host.menu.click(['Hilfe', menuLabel], { window: startTitle })
+  await expect(dialog()).toBeVisible()
+}
+
+async function openDraft(name) {
+  const entry = dialog().getByRole('button', { name })
+  await expect(entry).toHaveCount(1)
+  await entry.click()
+}
+
+async function omitDetails() {
+  await byRole('checkbox', 'Version hinzufügen', dialog()).uncheck()
+  await byRole('checkbox', 'Betriebssystem hinzufügen', dialog()).uncheck()
+}
+
+/** Entfernt nur die Rückmeldungen dieses Specs aus dem Fake-Profil, auch wenn ein Fehler den Dialog geschlossen hat. */
+async function removeOwnDrafts() {
+  const data = await readFile(draftsFile, 'utf8').catch((error) => {
+    if (error.code === 'ENOENT') return undefined
+    throw error
+  })
+  if (!data) return
+  const file = JSON.parse(data)
+  const drafts = file.drafts.filter(({ fields }) => !titles.has(fields.title))
+  if (drafts.length !== file.drafts.length) await writeFile(draftsFile, JSON.stringify({ ...file, drafts }))
+}
+
+nordlicht(({ startPage }) => {
+  test.describe('Nichts verlieren › Feedback geben', () => {
+    test.beforeEach(async () => {
+      await startPage()
+      await removeFeedback()
+    })
+    test.afterEach(async () => {
+      await removeOwnDrafts().finally(removeFeedback)
+    })
+
+    // 1. Auf der Startseite das Hilfemenü wählen → leerer Editor.
+    // 2. Problem beschreiben und Zusatzangaben abwählen → vollständige Eingabe im Profil gesichert.
+    // 3. App abstürzen lassen, neu starten, Rückmeldung per Tastatur aus der Suche öffnen → Eingaben sind wieder da.
+    // 4. Vorschau öffnen → öffentliches Ziel, Konto und genauer Text. Noch kein POST.
+    // 5. Öffentliches Issue erstellen → Link; beim nächsten Öffnen bleibt es bei diesem einen POST.
+    test('Nach einem Absturz steht derselbe Entwurf zur Vorschau und wird genau einmal veröffentlicht', async () => {
+      const sample = 'Erste Zeile mit Umlauten: äöü.\nZweite Zeile mit "Zitat" und @name.\n'
+      const details = sample + 'x'.repeat(20_000 - sample.length)
+      const instructions = '„Öffnen“ wählen\nDanach den Dialog schließen.'
+      const body = `## Problem\n\n${details}\n\n## Schritte zum Nachstellen\n\n${instructions}`
+      await configureFeedback('online')
+
+      await test.step('Auf der Startseite Hilfe › Feedback geben öffnen', async () => {
+        await openFromMenu()
+        await expect(title()).toHaveValue('')
+        await expect(byRole('radio', 'Problem', dialog())).toBeChecked()
+      })
+      await test.step('Titel, lange Beschreibung und Schritte eingeben und Zusatzangaben abwählen', async () => {
+        await title().fill(onlineTitle)
+        await description().fill(details)
+        await steps().fill(instructions)
+        await omitDetails()
+        await expect(text('Im Profil gespeichert')).toBeVisible()
+        await expect(await issuePosts()).toEqual([])
+      })
+      await test.step('Nach einem Absturz die gespeicherte Rückmeldung per Befehlssuche öffnen', async () => {
+        const previous = page()
+        await host.process.crashMain()
+        await restartApp({ afterCrash: true })
+        expect(previous.isClosed()).toBe(true)
+        await expect(byRole('heading', 'Startseite')).toBeVisible()
+        await host.window.pressKey(startTitle, 'K', [primaryModifier])
+        const search = byRole('dialog', 'Suche')
+        await byRole('combobox', 'Suchen', search).fill('Feedback geben')
+        await expect(search.getByRole('option', { name: /^Feedback geben/, selected: true })).toBeVisible()
+        await keys(Key.Enter)
+        await expect(dialog()).toBeVisible()
+        await openDraft(onlineTitle)
+        await expect(title()).toHaveValue(onlineTitle)
+        await expect(description()).toHaveValue(details)
+        await expect(steps()).toHaveValue(instructions)
+        await expect(byRole('checkbox', 'Version hinzufügen', dialog())).not.toBeChecked()
+        await expect(byRole('checkbox', 'Betriebssystem hinzufügen', dialog())).not.toBeChecked()
+      })
+      await test.step('Die Vorschau mit öffentlichem Ziel, Konto und genauem Text lesen', async () => {
+        await preview().click()
+        await expect(text('Alle können dieses Issue auf GitHub lesen.')).toBeVisible()
+        await expect(dialog()).toContainText(repository)
+        await expect(dialog()).toContainText('@Ada')
+        await expect(text(onlineTitle).last()).toBeVisible()
+        const publicBody = text(body)
+        await expect(publicBody).toBeVisible()
+        expect(await publicBody.textContent()).toBe(body)
+        expect(await issuePosts()).toEqual([])
+      })
+      await test.step('Veröffentlichen und die Rückmeldung mit demselben Link erneut öffnen', async () => {
+        await publish().click()
+        await expect(issue()).toHaveAttribute('href', issueUrl)
+        await button('Schließen').click()
+        await expect(dialog()).toBeHidden()
+        await openFromMenu()
+        await openDraft(onlineTitle)
+        await expect(issue()).toHaveAttribute('href', issueUrl)
+        await expect(publish()).toBeHidden()
+        expect(await issuePosts()).toEqual([
+          {
+            args: ['api', '--hostname', 'github.com', '-X', 'POST', `repos/${repository}/issues`, '--input', '-'],
+            input: { title: onlineTitle, body }
+          }
+        ])
+        await button('Schließen').click()
+        await expect(dialog()).toBeHidden()
+      })
+    })
+
+    // 1. Eingaben sichern → die Rückmeldung ist bereit für eine Vorschau.
+    // 2. Vorschau anfordern → Hinweis zur fehlenden Anmeldung; kein POST.
+    // 3. Text kopieren → bestätigte Kopie mit dem vollständigen Text; der Entwurf bleibt unverändert.
+    // 4. Löschen und bestätigen → beim erneuten Öffnen ist der Entwurf fort.
+    test('Ohne Anmeldung bleibt die Rückmeldung erhalten und ihr Text lässt sich kopieren', async () => {
+      const details = '„Kopieren“ ist auch ohne Anmeldung möglich.\nZweite Zeile für @Ada.'
+      await configureFeedback('signed-out')
+      await holdClipboard()
+
+      await test.step('Auf der Startseite eine Rückmeldung eingeben und sichern', async () => {
+        await openFromMenu()
+        await title().fill(signedOutTitle)
+        await description().fill(details)
+        await omitDetails()
+        await expect(text('Im Profil gespeichert')).toBeVisible()
+      })
+      await test.step('Vorschau anfordern und den Hinweis zur fehlenden Anmeldung lesen', async () => {
+        await preview().click()
+        await expect(text('Es ist kein GitHub-Konto angemeldet.')).toBeVisible()
+        await expect(dialog()).toContainText('gh auth login')
+        await expect(publish()).toBeHidden()
+        expect(await feedbackCalls()).toContainEqual({
+          args: ['api', '--hostname', 'github.com', '-X', 'GET', 'user'],
+          input: null
+        })
+        expect(await issuePosts()).toEqual([])
+      })
+      await test.step('Den Entwurf kopieren und den unveränderten Text wieder öffnen', async () => {
+        await button('Text kopieren').click()
+        await expect(text('Text kopiert')).toBeVisible()
+        await expect.poll(host.clipboard.read).toBe(`${signedOutTitle}\n\n## Problem\n\n${details}`)
+        await button('Schließen').click()
+        await expect(dialog()).toBeHidden()
+        await openFromMenu()
+        await openDraft(signedOutTitle)
+        await expect(title()).toHaveValue(signedOutTitle)
+        await expect(description()).toHaveValue(details)
+        expect(await issuePosts()).toEqual([])
+      })
+      await test.step('Den Entwurf ausdrücklich löschen und den leeren Editor wieder öffnen', async () => {
+        await button('Löschen').click()
+        const confirm = byRole('button', 'Löschen bestätigen')
+        await expect(confirm).toBeVisible()
+        await confirm.click()
+        await expect(dialog().getByRole('button', { name: signedOutTitle })).toHaveCount(0)
+        if (await dialog().isVisible()) await button('Schließen').click()
+        await expect(dialog()).toBeHidden()
+        await openFromMenu()
+        await expect(title()).toHaveValue('')
+        await button('Schließen').click()
+        await expect(dialog()).toBeHidden()
+      })
+    })
+
+    // 1. Eingaben sichern und Vorschau öffnen → der bestätigbare öffentliche Text steht da.
+    // 2. Veröffentlichen → GitHub bestätigt das Erstellen nicht; einmaliger POST.
+    // 3. App neu starten und Rückmeldung öffnen → unklar, noch kein weiterer POST und keine Suche.
+    // 4. Explizit auf GitHub suchen → Link zum schon angelegten Issue; weiterhin nur ein POST.
+    test('Nach einer verlorenen Antwort findet der Abgleich das vorhandene Issue ohne erneutes Senden', async () => {
+      await configureFeedback('lost')
+      const unclear = () => text('GitHub hat das Erstellen nicht bestätigt.')
+
+      await test.step('Die Rückmeldung schreiben, sichern und die Vorschau öffnen', async () => {
+        await openFromMenu()
+        await title().fill(lostTitle)
+        await description().fill('Das Issue wurde angelegt, aber die Bestätigung ging verloren.')
+        await expect(text('Im Profil gespeichert')).toBeVisible()
+        await preview().click()
+        await expect(publish()).toBeEnabled()
+      })
+      await test.step('Einmal veröffentlichen und die fehlende Bestätigung sehen', async () => {
+        await publish().click()
+        await expect(unclear()).toBeVisible()
+        expect(await issuePosts()).toHaveLength(1)
+      })
+      await test.step('Neu starten und die weiterhin unklare Rückmeldung öffnen', async () => {
+        await restartApp()
+        await openFromMenu()
+        await openDraft(lostTitle)
+        await expect(unclear()).toBeVisible()
+        await expect(button('Issue auf GitHub suchen')).toBeEnabled()
+        await expect(publish()).toBeHidden()
+        expect(await issuePosts()).toHaveLength(1)
+        expect(await issueSearches()).toEqual([])
+      })
+      await test.step('Auf GitHub suchen und den Link des bereits angelegten Issues sehen', async () => {
+        await button('Issue auf GitHub suchen').click()
+        await expect(issue()).toHaveAttribute('href', issueUrl)
+        expect((await issueSearches()).length).toBeGreaterThan(0)
+        expect(await issuePosts()).toHaveLength(1)
+        await button('Schließen').click()
+        await expect(dialog()).toBeHidden()
+      })
+    })
+
+    // 1. Eine unvollständige Rückmeldung tippen und den Editor offen lassen → Vorschau gesperrt.
+    // 2. Minimap beenden, neu starten und die Rückmeldung öffnen → die Eingaben stehen im Profil, ohne Veröffentlichung.
+    test('Beim freiwilligen Beenden bleibt die letzte Eingabe im noch offenen Editor erhalten', async () => {
+      await configureFeedback('online')
+      await test.step('Eine unvollständige Rückmeldung tippen und den Editor offen lassen', async () => {
+        await openFromMenu()
+        await expect(preview()).toBeDisabled()
+        await title().fill(quitTitle)
+        await expect(title()).toHaveValue(quitTitle)
+      })
+      await test.step('Minimap beenden, neu starten und den gesicherten Entwurf öffnen', async () => {
+        const previous = page()
+        await host.quit()
+        await restartApp({ afterExit: true })
+        expect(previous.isClosed()).toBe(true)
+        await openFromMenu()
+        await openDraft(quitTitle)
+        await expect(title()).toHaveValue(quitTitle)
+        await expect(description()).toHaveValue('')
+        await expect(preview()).toBeDisabled()
+        expect(await issuePosts()).toEqual([])
+        await button('Schließen').click()
+        await expect(dialog()).toBeHidden()
+      })
+    })
+  })
+})
