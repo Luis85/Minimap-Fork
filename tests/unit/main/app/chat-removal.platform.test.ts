@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { chatHistory } from '@src/main/adapters/app-data/chat-history'
+import { costBookFile } from '@src/main/adapters/app-data/cost-book-file'
 import { chatName } from '@src/main/adapters/app-data/chat-text'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { readOldChats } from '@src/main/adapters/app-data/old-history'
@@ -108,7 +109,7 @@ function readRegister() {
 /** Diese nennen ihn weiter. */
 const STAYS = [
   // Mit ihrem Grund in der Tabelle (`stays`).
-  'cost-book-7122fa6d7c9e7a276cf8e7a93c1a7f1a.json',
+  costBookFile(A, paths),
   'right-sidebar.json',
   'studio-handoffs.json',
   'studio.json',
