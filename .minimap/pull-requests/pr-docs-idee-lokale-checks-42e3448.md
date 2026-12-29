@@ -1,7 +1,7 @@
 ---
 schema_version: 3
 id: "pr-docs-idee-lokale-checks-42e3448"
-title: "Idee: Lokale Checks aus eigenen Skripten"
+title: "Lokale Checks: Plan und Tickets"
 stage: "in-review"
 claim:
   status: "claimed"
@@ -13,7 +13,7 @@ branch: "docs/idee-lokale-checks"
 base: "main"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-29T11:58:52.888Z"
-updated_at: "2026-12-29T11:59:00.109Z"
+updated_at: "2026-12-29T12:09:55.250Z"
 github:
   number: 414
   url: "https://github.com/MichaelKayos/Minimap/pull/414"
@@ -27,12 +27,12 @@ github:
     - "claimed"
     - "stage:in-review"
   milestone: null
-  head_sha: "a3603e8864ee56d149e8415bbcc92692e40f9497"
+  head_sha: "a9308dcb98f00b402664f1704d860fec67f2375e"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "mergeable"
-  merge_state: "clean"
+  mergeable: "unknown"
+  merge_state: "unknown"
   auto_merge: false
   review_decision: null
   review_requests: []
@@ -43,39 +43,40 @@ github:
     pending: 0
     skipped: 0
     failing_names: []
-  additions: 113
+  additions: 460
   deletions: 0
-  changed_files: 2
-  commits: 2
+  changed_files: 11
+  commits: 4
   comments: 0
   closing_issues: []
   created_at: "2026-12-29T11:58:57Z"
-  updated_at: "2026-12-29T11:58:59Z"
+  updated_at: "2026-12-29T12:09:54Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-29T11:59:00.109Z"
+  synced_at: "2026-12-29T12:09:55.250Z"
 ---
 
-# Idee: Lokale Checks aus eigenen Skripten
+# Lokale Checks: Plan und Tickets
 
 `pr-docs-idee-lokale-checks-42e3448` · [#414](https://github.com/MichaelKayos/Minimap/pull/414) · Stufe: in-review
 
 ## Worum es geht
 
-**Was:** Ein Ticket hält den Gedanken fest, eigene Skripte aus `.minimap/checks/` bei Ereignissen eines Pull Requests auf dem eigenen Rechner laufen zu lassen. Gebaut wird hier noch nichts.
+**Was:** Plan und neun Tickets für lokale Checks. Ein Check ist eine YAML-Datei in `.minimap/checks/`, die auf ein Skript oder auf weitere Checks zeigt. Die Workflow Runtime führt ihn bei Ereignissen eines Pull Requests auf dem eigenen Rechner aus und misst seine Laufzeit. Dieser Stand enthält nur den Plan, noch keinen Code.
 
-**Nutzen:** Ein Projekt könnte seine Pull Requests prüfen, ohne auf eine CI zu warten oder eine zu haben.
+**Nutzen:** Ein Projekt kann seine Pull Requests prüfen, ohne auf eine CI zu warten oder eine zu haben.
 
 **Vorhaben:** neben der Roadmap
 
 ## Tickets
 
-- `.scratch/native-pull-requests/issues/41-lokale-checks-aus-eigenen-skripten.md` · wartet auf Triage
+- `.scratch/checks/issues/` 01 bis 03 · bereit
+- `.scratch/checks/issues/` 04 bis 09 · warten auf Triage und die offenen Vorschläge V1 bis V7 in `.scratch/checks/spec.md`
 
 ## Von Hand prüfen
 
-nichts
+Die Vorschläge V1 bis V7 entscheiden.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
