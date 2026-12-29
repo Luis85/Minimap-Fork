@@ -35,6 +35,27 @@ async function interrupted() {
   return { ...box, draft, next, check, decide }
 }
 
+it.each([true, false])('lässt die Auswahl auch bei einem einzelnen exakten Treffer oder einer leeren Liste offen (%s)', async (match) => {
+  const { github, next, read, draft, decide } = await interrupted()
+  const candidates = match ? [{ ...issue, exact: true, own: true }] : []
+  github.find.mockResolvedValue({ candidates, fingerprint: 'a'.repeat(64), checkedAt: later })
+  const result = valueOf(await next.reconcile(first, draft))
+  expect(result.draft).toEqual(draft)
+  expect(result.review).toEqual({
+    token: expect.any(String),
+    candidates: candidates.map((link) => ({ ...link, assigned: false })),
+    canRelease: true,
+    timeUnknown: false
+  })
+  expect(read()).toEqual(draft)
+  expect(await next.preview(first, draft)).toEqual({ reason: 'feedback-locked' })
+  const choice = match ? mine(result.review!) : none(result.review!)
+  const done = valueOf(await decide(choice)).draft
+  expect(done.status).toEqual(match ? { kind: 'published', post, issue } : { kind: 'draft' })
+  expect(github.find).toHaveBeenCalledTimes(2)
+  expect(github.create).toHaveBeenCalledOnce()
+})
+
 it('zeigt alle Links und ordnet genau die ausgewählte eigene Meldung nach erneuter Suche zu', async () => {
   const { github, check, decide, draft, start } = await interrupted()
   github.find.mockResolvedValue(found([other, own]))
