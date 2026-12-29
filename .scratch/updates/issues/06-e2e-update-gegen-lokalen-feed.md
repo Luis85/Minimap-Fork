@@ -59,3 +59,5 @@ Die erste Leerzeile vor der MCP-Antwort unter Windows stammt aus [Electron 45.7.
 Unter Windows wurde bei der ausdrücklichen Installation mit dem nachgebildeten Claude und dem echten MCP-Server gewarnt. Beim normalen Beenden bewirkten CLI und Server einzeln den Aufschub. Nach erneuter Prüfung mit sichtbarer Terminalausgabe installierte NSIS beim Beenden die neue Version. Der Windows-Lauf der Stufe `real` bestand mit 33 von 33 Tests einschließlich Abmeldeanfrage und Wartehinweis. Unter Linux gelangen der abgesicherte Start und der Rückweg, der automatische Neustart nach verzögertem Beenden und die Installation beim normalen Beenden.
 
 Der Hinweis auf macOS ist durch `tests/unit/main/adapters/electron-updater/client.test.ts` abgedeckt. Es gab keinen macOS-Paketlauf. Die Einschränkungen zum Testprofil, zur Abmeldung und zum echten GitHub-Feed gelten weiter.
+
+[Die erneuten Paketproben auf `7768bb53dc`](https://github.com/Luis85/Minimap-Fork/actions/runs/52440075292) bestanden unter Windows und Linux einschließlich der [Wiederherstellung beschädigter Installationen](08-abbruch-nach-installer-uebergabe.md).
