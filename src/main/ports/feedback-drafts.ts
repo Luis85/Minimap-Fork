@@ -2,6 +2,10 @@
 import type { FeedbackDraft } from '../../shared/feedback'
 import type { AtomicStore } from './atomic-store'
 
+export type FeedbackRestart =
+  | { value: { reason: 'corrupt' | 'unsupported-version'; restart: () => 'saved' | 'changed' | 'unavailable' } }
+  | { reason: 'unavailable' | 'changed' }
+
 export type FeedbackDraftStore = AtomicStore<
   {
     drafts: FeedbackDraft[]
@@ -9,4 +13,7 @@ export type FeedbackDraftStore = AtomicStore<
     ambiguous?: string[]
   },
   'unsupported-version'
->
+> & {
+  /** Nur für unbrauchbare Bestände. Erst `restart` sichert genau diesen Stand und ersetzt ihn einmalig. */
+  prepareRestart?(): FeedbackRestart
+}

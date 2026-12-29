@@ -3,6 +3,7 @@
  * Claude Code). Lesen, einen Schlüssel setzen, eine Datei ändern.
  * Umgesetzt in `adapters/app-data/`.
  */
+import type { FeedbackRestart } from './feedback-drafts'
 import type { StoredRead, StoredWrite } from './stored-content'
 
 /** Die Dateien der App. `settings.json` schreibt nur `createSettings` (`src/main/settings/`, app-rahmen/50). */
@@ -171,6 +172,8 @@ export const SHARED_FILES: readonly AppFile[] = [
  * Kein Aufruf wirft wegen der Datei; das Protokoll nennt den Fehler des Systems.
  */
 export interface AppData {
+  /** Bindet die einmalige Bestätigung ausschließlich an die Rückmeldungen dieses Profils. */
+  prepareFeedbackRestart?(): FeedbackRestart
   /** Entfernt genau eine vom Index freigegebene lokale Markdown-Version. */
   removeHistoryVersion(file: HistoryFile): { reason: 'unavailable' } | undefined
   /**
