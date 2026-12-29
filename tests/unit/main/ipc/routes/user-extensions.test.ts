@@ -29,7 +29,6 @@ const fakeReload = (over: Partial<PageReload> = {}): PageReload => ({
   one: vi.fn(async () => ({ reloaded: true as const })),
   ofEnvironment: async (_root, commit) => commit(),
   everyWindow: async (commit) => commit(),
-  leavingPage: () => false,
   leaving: () => false,
   ...over
 })

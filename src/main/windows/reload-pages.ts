@@ -59,7 +59,9 @@ export function createPageReload({ leave, dialog, scopeOf, registry }: ReloadPar
       const root: AbsolutePath | undefined = registry.environmentOf(page)?.path
       // Verworfene Entwürfe gehen erst mit der alten Seite: Bis dahin könnte sie sie noch einmal schreiben.
       unloading.set(page.id, root)
-      scopeOf(page).own({
+      const scope = scopeOf(page)
+      scope.beginLeaving()
+      scope.own({
         dispose() {
           unloading.delete(page.id)
           leave.closed(page.id, root)
@@ -73,8 +75,6 @@ export function createPageReload({ leave, dialog, scopeOf, registry }: ReloadPar
   return {
     /** Lädt gerade eine Seite dieses Ordners neu, deren alter Code noch laufen kann? Ohne `root`: irgendeine. */
     leaving: (root?: AbsolutePath): boolean => (root ? [...unloading.values()].includes(root) : unloading.size > 0),
-    /** Gilt auch für die Startseite ohne Ordner, bis die alte Seite ihren Bereich abgibt. */
-    leavingPage: (page: WindowConnection): boolean => unloading.has(page.id),
     /** Dieses eine Fenster. */
     one: (page: WindowConnection) =>
       reloadPages(

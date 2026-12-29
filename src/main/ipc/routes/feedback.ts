@@ -10,7 +10,7 @@ import type { FeedbackService } from '../../agent-api'
 import type { AppFiles } from '../../host'
 import { WindowPart, type ConnectionScope } from '../../page/connection-scope'
 import type { WindowConnection } from '../../ports/connection'
-import type { Leave, PageReload } from '../../windows'
+import type { Leave } from '../../windows'
 import type { AppRouter } from '../sender'
 import { askGate, type AgentOperationParts } from './agent-operations'
 import { askOperation } from './gate-answers'
@@ -57,12 +57,12 @@ function editor({ feedback, leave }: Parts, scope: ConnectionScope, sender: Wind
   }
 }
 
-function dialogs(parts: Parts, operations: AgentOperationParts, reload: Pick<PageReload, 'leavingPage'>) {
+function dialogs(parts: Parts, operations: AgentOperationParts) {
   const editors = new WindowPart<ReturnType<typeof editor>>()
   const { scopeOf } = operations
   const list = askOperation(operations, feedbackList)
   const blocked = (sender: WindowConnection) =>
-    !editors.alive || unavailable(sender) || parts.quitting() || reload.leavingPage(sender)
+    !editors.alive || unavailable(sender) || parts.quitting() || scopeOf(sender).leaving
   const current = (sender: WindowConnection) =>
     unavailable(sender) ? undefined : editors.find(scopeOf(sender))?.current
   function registered(sender: WindowConnection, registration: number) {
@@ -97,14 +97,9 @@ function dialogs(parts: Parts, operations: AgentOperationParts, reload: Pick<Pag
   return { editors, list, open, forGitHub, registered }
 }
 
-export function routeFeedback(
-  router: AppRouter,
-  parts: Parts,
-  operations: AgentOperationParts,
-  reload: Pick<PageReload, 'leavingPage'>
-) {
+export function routeFeedback(router: AppRouter, parts: Parts, operations: AgentOperationParts) {
   const { scopeOf } = operations
-  const { editors, list, open, forGitHub, registered } = dialogs(parts, operations, reload)
+  const { editors, list, open, forGitHub, registered } = dialogs(parts, operations)
   const read = askOperation(operations, feedbackRead)
   const save = askOperation(operations, feedbackSave)
   const remove = askOperation(operations, feedbackRemove)

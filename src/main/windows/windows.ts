@@ -136,12 +136,12 @@ export function createWindows(
     }
     window.on('close', (event) => {
       if (quitting() || closeHides.hides(window)) return
-      if (confirmed && leave.stillAllowed(window.page, confirmed)) return
+      if (confirmed && leave.stillAllowed(window.page, confirmed)) return scopeOf(window.page).beginLeaving()
       confirmed = undefined
       // Gilt nur für dieses eine Schließen, auch wenn schon eine Frage aussteht; ein abgelehntes fragt beim nächsten Mal wieder.
       const prior = permissions.get(window.page.pageId)
       permissions.delete(window.page.pageId)
-      if (!root && !leave.registration(window.page)) return
+      if (!root && !leave.registration(window.page)) return scopeOf(window.page).beginLeaving()
       event.preventDefault()
       if (asking) return
       asking = true
@@ -234,7 +234,9 @@ export function createWindows(
       defaultId: 0,
       cancelId: 1
     })
-    return answer === 0 ? 'reload' : otherAnswer
+    if (answer !== 0) return otherAnswer
+    if (!page.isClosed()) scopeOf(page).beginLeaving()
+    return 'reload'
   }
 
   /** Nach einem zweiten Start und aus dem Tray: das zuletzt genutzte Fenster nach vorn, sonst die Startseite. */

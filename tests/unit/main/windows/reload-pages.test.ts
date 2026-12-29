@@ -278,13 +278,13 @@ it('sperrt bis zum Seitenwechsel nur die neu ladende Startseite für neue Eingab
   const page = asContents(start)
   start.reload.mockImplementation(() => undefined)
   const done = reload.one(page)
-  expect(reload.leavingPage(page)).toBe(false)
+  expect(scopes.scopeOf(page).leaving).toBe(false)
   await answer(start, true)
   expect(await done).toEqual({ reloaded: true })
-  expect(reload.leavingPage(page)).toBe(true)
-  expect(reload.leavingPage(asContents(other))).toBe(false)
+  expect(scopes.scopeOf(page).leaving).toBe(true)
+  expect(scopes.scopeOf(asContents(other)).leaving).toBe(false)
   start.emit('did-navigate')
-  expect(reload.leavingPage(page)).toBe(false)
+  expect(scopes.scopeOf(page).leaving).toBe(false)
 })
 
 it('unterlässt das Neuladen, wenn nach der ersten Zustimmung ein neuer Dialog öffnet', async () => {

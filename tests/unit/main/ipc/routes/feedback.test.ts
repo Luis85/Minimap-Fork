@@ -50,7 +50,7 @@ it('öffnet bei Neuladen, Beenden oder geschlossener Seite keinen Editor', async
   const { page, leave, call, quitting, leavingPage } = setup()
   quitting.mockReturnValueOnce(true)
   expect(await call(api.open, undefined, page)).toEqual(closed)
-  leavingPage.mockReturnValueOnce(true)
+  leavingPage()
   expect(await call(api.open, undefined, page)).toEqual(closed)
   page.close()
   expect(await call(api.open, undefined, page)).toEqual(closed)

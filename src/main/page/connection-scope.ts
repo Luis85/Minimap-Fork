@@ -30,7 +30,17 @@ export class ConnectionScope extends Scope {
     this.kind = kind
   }
 
+  private departing = false
   private reloaded = false
+
+  /** Nach dem Beschluss kann die alte Seite noch Eingaben sichern, aber keine neuen Aufträge mehr freigeben. */
+  beginLeaving(): void {
+    if (this.kind === 'window') this.departing = true
+  }
+
+  get leaving(): boolean {
+    return this.departing
+  }
 
   /** Der Bereich endet, weil die Seite seines Fensters neu lädt, nicht weil es schließt oder abstürzt. Nur bei Fenstern. */
   get reloading(): boolean {

@@ -204,7 +204,7 @@ export function routeAll(
       plugins,
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
       routeProjectKit(router, operations),
-      routeFeedback(router, parts, operations, reload),
+      routeFeedback(router, parts, operations),
       routeProjectMap(router, operations),
       routeClipboard(router, system.clipboard, registry, log),
       routeCosts(router, costRequestsOf(parts, machine), parts.registry),

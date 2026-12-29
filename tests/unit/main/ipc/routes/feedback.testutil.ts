@@ -58,10 +58,10 @@ export function setup(profile = feedbackProfile(), store = profile.open()) {
   const page = fakePage(1)
   const registry = { environmentOf: () => null }
   const quitting = vi.fn(() => false)
-  const leavingPage = vi.fn(() => false)
+  const leavingPage = () => scopeOf(page).beginLeaving()
   const appFiles = { info: () => ({ version: '1.0.0', packaged: true, runtime: '1' }) }
   const routes = routeHarness((router) =>
-    routeFeedback(router, { feedback, leave, quitting, appFiles }, { gate, registry, scopeOf }, { leavingPage })
+    routeFeedback(router, { feedback, leave, quitting, appFiles }, { gate, registry, scopeOf })
   )
   async function begin() {
     const { registration } = valueOf(await routes.call(api.open, undefined, page))

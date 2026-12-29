@@ -19,7 +19,8 @@ it.each(['leavingPage', 'quitting'] as const)(
     const box = await preview()
     const { page, registration, call, github, consent, ref, store } = box
     const before = store.read()
-    box[phase].mockReturnValue(true)
+    if (phase === 'quitting') box.quitting.mockReturnValue(true)
+    else box.leavingPage()
     expect(await call(api.publish, consent, page)).toEqual(expired)
     expect(await call(api.preview, ref, page)).toEqual(expired)
     expect(await call(api.reconcile, ref, page)).toEqual(expired)
@@ -48,7 +49,8 @@ it.each(['leavingPage', 'quitting'] as const)(
     })
     const pending = call(api.publish, consent, page)
     expect(github.create).toHaveBeenCalledOnce()
-    box[phase].mockReturnValue(true)
+    if (phase === 'quitting') box.quitting.mockReturnValue(true)
+    else box.leavingPage()
     wait.resolve()
     expect(await recorded.promise).toBe(false)
     expect(await pending).toEqual(expired)
@@ -66,7 +68,7 @@ it('bewahrt den bestätigten Link, wenn der POST vor dem Neuladen schon begonnen
   })
   const pending = call(api.publish, consent, page)
   expect(store.read()).toMatchObject({ value: { drafts: [{ status: { kind: 'unclear', attemptedAt } }] } })
-  leavingPage.mockReturnValue(true)
+  leavingPage()
   endScopeOf(page, 'reload')
   wait.resolve()
   await pending
