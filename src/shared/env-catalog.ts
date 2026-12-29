@@ -50,6 +50,11 @@ export const ENV_CATALOG = {
     kind: 'diagnostics',
     secret: false
   },
+  /**
+   * Der Ordner, über den der Dienst `scripts/dev/app-dienst.mjs` ein Update vormerkt (remote-control/121). Nur mit ihm
+   * beendet sich die App bei Ruhe von selbst und öffnet nach dem Start die vorher offenen Projekte.
+   */
+  MINIMAP_UPDATE_FOLDER: { schema: v.string(), fallback: undefined, kind: 'development', secret: false },
   /** `1`: Der PTY-Helfer unter Windows tut so, als fehle ConPTY; wirkt nur im E2E-Build (reliability/15). */
   MINIMAP_E2E_HIDE_CONPTY: { schema: flag, fallback: false, kind: 'test', secret: false },
   /** `1`: Fenster öffnen im Hintergrund, ohne unter macOS den Fokus zu nehmen; wirkt nur im E2E-Build (`tests/e2e/run.mjs`). */

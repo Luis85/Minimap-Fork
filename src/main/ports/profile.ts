@@ -15,6 +15,10 @@ import type { AutopilotProfile } from './autopilot-profile'
 import type { WindowProfile } from './window-profile'
 import type { AutomationStore } from './automation-store'
 import type { SessionChoices } from './session-choices'
+import type { OpenProjects } from './app-update'
+import type { SessionFavorites } from './session-favorites'
+import type { ChatReadStore } from './chat-reads'
+import type { ChatGroups } from './chat-groups'
 import type { SessionBindings, OriginStores } from './session-origins'
 import type { Recents } from './recents'
 import type { NativeHistory } from './native-history'
@@ -45,11 +49,23 @@ export interface Profile {
   windows: WindowProfile
   automations: AutomationStore
   sessionChoices: SessionChoices
+  sessionFavorites: SessionFavorites
+  chatReads: ChatReadStore
+  chatGroups: ChatGroups
+  chatOrder: import('./chat-order').ChatOrder
+  pullOrder: import('./pull-order').PullOrder
+  heldMessages: import('./held-messages').HeldMessages
+  phoneKey: import('./phone-key').PhoneKey
+  chatWakes: import('./chat-wakes').ChatWakes
+  chatLinks: import('./chat-links').LinkMarks
+  boardSessions: import('./board-sessions').BoardSessions
   origins: OriginStores
   bindings: SessionBindings
   history: NativeHistory
   settings: SettingsStore & SettingsSource
   recents: Recents
+  openProjects: OpenProjects
+  lastStand: import('./last-stand').LastStand
   calls: CallFiles
   sessionRegister: Required<SessionFile>
   /** Die Konten der Anbieter (mehrere-konten/02). */

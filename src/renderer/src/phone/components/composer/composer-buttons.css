@@ -1,0 +1,135 @@
+/* Die Knöpfe des Eingabefelds (`PhoneComposer.vue`), auch die aus seiner Auswahl (`options`) und vor „Senden“. */
+
+/* Fingerbreit als Ziel, zu sehen ist eine kleinere runde Fläche. */
+.round,
+:is(.beside, .options) :deep(.way),
+.options :deep(:is(.choice, .pull)) {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-round);
+}
+
+.round::before,
+:is(.beside, .options) :deep(.way)::before,
+.options :deep(.pull)::before,
+.phone-composer :deep(.choice.differs)::before {
+  position: absolute;
+  inset: 4px;
+  z-index: -1;
+  background: var(--composer-control);
+  border-radius: var(--radius-round);
+  content: '';
+}
+
+/* Nur was von der Vorgabe abweicht, hat eine Fläche; das Übliche ist ein ruhiges Zeichen (remote-control/283). */
+.phone-composer :deep(.choice.differs) {
+  isolation: isolate;
+  color: var(--text);
+}
+
+.phone-composer :deep(.choice.differs)::before {
+  background: var(--selected);
+}
+
+.round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  font: inherit;
+  font-size: var(--text-m);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add[aria-expanded='true']::before {
+  filter: brightness(1.25);
+}
+
+.round:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.round svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Ein gesperrter Knopf gibt den Tipper weiter; `keepFocus` fängt ihn, sonst verlöre das Feld Fokus und Tastatur. */
+.phone-composer :deep(button:disabled) {
+  pointer-events: none;
+}
+
+.send {
+  color: var(--on-primary);
+}
+
+.send::before {
+  background: var(--primary-fill);
+}
+
+.round:disabled {
+  color: var(--composer-label);
+}
+
+.round:disabled::before {
+  background: var(--composer-control);
+}
+
+.interrupt[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+/* Mit seinem Wort statt des Pfeils. */
+.worded {
+  padding: 0 18px;
+}
+
+/* Ein gefülltes Quadrat im Kreis: anhalten, nicht ankreuzen. */
+.interrupt svg {
+  width: 14px;
+  height: 14px;
+  fill: currentcolor;
+}
+
+/* Alle Zeichen gleich groß und in der Mitte. */
+.options :deep(.choice) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--composer-label);
+  cursor: pointer;
+}
+
+/* Mit seinem Wort. */
+.phone-composer :deep(.choice.differs:not([data-tight])) {
+  padding: 0 8px;
+}
+
+.options :deep(svg),
+.place :deep(.choice svg),
+.beside :deep(svg) {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+:is(.beside, .options) :deep(.way),
+.options :deep(.pull) {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.options :deep(:is(.pull, .split)) {
+  margin-left: auto;
+}

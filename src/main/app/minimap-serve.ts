@@ -15,6 +15,9 @@
  * Bittet ein Aufrufer um eine Stufe, fragt der Befehl den Menschen im Terminal (`serve-questions.ts`, agenten-zugriff/46),
  * aber nur an einem interaktiven; sonst bleibt die Anfrage offen.
  *
+ * `--remote` gibt genau diese Ordner frei (remote-control/85). Läuft der Kern schon, bekommt er die Auswahl nicht, und der
+ * Befehl endet mit `core-running`: Eine Freigabe entsteht nur mit dem Start.
+ *
  * Scheitert der Start, nennt sie einen Grund aus einer geschlossenen Menge (`ServeReason` in
  * `shared/agent-api/own-commands.ts`): `app-not-found` mit Exitcode 4, alles andere mit 1.
  */
@@ -29,11 +32,13 @@ import { cliOutput, type CliOutput } from '../../shared/agent-api/cli-face'
 import { refusedReply } from '../../shared/agent-api/door-frames'
 import { doorListRequest } from '../../shared/agent-api/door-list'
 import type { AgentDoorClosedReason } from '../../shared/agent-api/door-state'
+import type { RemoteServeReason } from '../../shared/agent-api/own-commands'
 import type { AgentDoorClient } from '../ports/agent-api-door'
 import type { CoreEnd, CoreLauncher, CoreProcess } from '../ports/core-launcher'
 import type { TerminalInput } from '../ports/terminal-input'
 import { ownRefusal, shown, type Words } from './own-command'
-import { folderArguments, openableFolders, openFolders } from './serve-folders'
+import { openableFolders, openFolders, serveArguments, type ServeChoice } from './serve-folders'
+import { createServeDevices } from './serve-devices'
 import { createServeQuestions } from './serve-questions'
 
 export interface ServeParts {
@@ -73,26 +78,50 @@ interface Watched {
   ready: boolean
   /** Der Nutzer hat ihn um sein Ende gebeten. */
   stopping: boolean
-  failed?: 'start-timeout' | AgentDoorClosedReason
+  failed?: 'start-timeout' | AgentDoorClosedReason | RemoteServeReason
   questions?: ReturnType<typeof createServeQuestions>
+  devices?: ReturnType<typeof createServeDevices>
 }
 
 /** Sagt ein Ereignis des Kerns als Wort und merkt sich, was am Ende zählt. */
 function heard(event: CoreEvent | undefined, watched: Watched, say: ServeParts['say'], words: Words): void {
-  if (event?.event === 'ready') {
-    watched.ready = true
-    say.out(`${words.serve.ready}\n`)
-    if (event.waiting) say.error(words.serve.waiting + '\n')
-    if (event.server === 'off') say.error(`${words.reasons['server-disabled'] ?? 'server-disabled'}\n`)
-  } else if (event?.event === 'service-ending') {
-    watched.stopping = true
-    say.error(words.serve.serviceEnding(event.reason && words.reasons[event.reason]) + '\n')
-  } else if (event?.event === 'busy') {
-    watched.stopping = false
-    const reason = words.reasons[event.reason] ?? event.reason
-    say.error(`${words.serve.busy(event.cause ? `${reason} (${words.causes[event.cause]})` : reason)}\n`)
-  } else if (event?.event === 'closed') watched.failed = event.reason
-  else if (event) watched.questions?.heard(event)
+  if (!event) return
+  switch (event.event) {
+    case 'ready':
+      watched.ready = true
+      return sayReady(event, say, words)
+    case 'service-ending':
+      watched.stopping = true
+      return say.error(words.serve.serviceEnding(event.reason && words.reasons[event.reason]) + '\n')
+    case 'busy':
+      watched.stopping = false
+      say.error(`${words.serve.busy(heldBy(event, words))}\n`)
+      return watched.devices?.leaving(say.error)
+    case 'closed':
+    case 'remote-closed':
+      watched.failed = event.reason
+      return
+    case 'remote-state':
+      watched.devices?.heard(event)
+      return watched.questions?.rest()
+    case 'access-asked':
+    case 'access-answered':
+    case 'access-closed':
+      return watched.questions?.heard(event)
+  }
+}
+
+function sayReady(event: Extract<CoreEvent, { event: 'ready' }>, say: ServeParts['say'], words: Words): void {
+  say.out(`${words.serve.ready}\n`)
+  if (event.waiting) say.error(words.serve.waiting + '\n')
+  if (event.shares) say.out(`${words.serve.remoteWithApp}\n`)
+  if (event.server === 'off') say.error(`${words.reasons['server-disabled'] ?? 'server-disabled'}\n`)
+}
+
+/** Was den Kern hält, mit der Ursache, wenn sie feststeht. */
+function heldBy({ reason, cause }: Extract<CoreEvent, { event: 'busy' }>, words: Words): string {
+  const held = words.reasons[reason] ?? reason
+  return cause ? `${held} (${words.causes[cause]})` : held
 }
 
 /** Bittet den Kern um sein Ende, je Strg+C einmal. */
@@ -104,7 +133,12 @@ const stopper = (core: Pick<CoreProcess, 'send'>, watched: Watched) => () => {
 /** Die Rückfragen an diesem Terminal; der Kern entsteht erst danach. */
 function questionsFor(watched: Watched, { input, say }: ServeParts, words: Words, send: CoreProcess['send']): void {
   if (!input) return
-  watched.questions = createServeQuestions({ input, words, send, say: say.out, interrupt: stopper({ send }, watched) })
+  const devices = createServeDevices({ words, send, say: say.out })
+  watched.devices = devices
+  watched.questions = createServeQuestions({
+    ...{ input, words, send, say: say.out, idle: devices.line },
+    interrupt: stopper({ send }, watched)
+  })
 }
 
 /** Wartet auf das Ende des Kerns; wird er nicht rechtzeitig bereit, bittet sie ihn darum und setzt es dann durch. */
@@ -146,10 +180,10 @@ async function coreComes(door: AgentDoorClient): Promise<boolean> {
 }
 
 /** Ein Start des Kerns bis zu dessen Ende; `held`: Ein anderer Kern hält die Instanz, dieser startete darum nicht. */
-async function serveOnce(parts: ServeParts, words: Words, folders: readonly string[]): Promise<CliOutput | 'held'> {
+async function serveOnce(parts: ServeParts, words: Words, choice: ServeChoice): Promise<CliOutput | 'held'> {
   const watched: Watched = { ready: false, stopping: false }
   const onLine = (line: string) => heard(readCoreEvent(line), watched, parts.say, words)
-  const args = folderArguments(folders)
+  const args = serveArguments(choice)
   if (parts.service) args.push(SERVICE_ARGUMENT)
   const core = await parts.launcher.launch(onLine, args)
   if ('reason' in core) return ownRefusal(core.reason, words)
@@ -189,7 +223,7 @@ async function alreadyRuns(door: AgentDoorClient, folders: readonly string[], wo
 export async function runServe(
   parts: ServeParts,
   words: Words,
-  given: { folders: readonly string[]; cwd: string }
+  given: ServeChoice & { cwd: string }
 ): Promise<CliOutput> {
   if (parts.linuxRoot) return ownRefusal('linux-root', words)
   const checked = await openableFolders(given.folders, given.cwd)
@@ -198,10 +232,10 @@ export async function runServe(
   const until = performance.now() + (parts.readyWithinMs ?? READY_WITHIN_MS)
   let comes = await coreRuns(parts.door)
   while (!comes) {
-    const served = await serveOnce(parts, words, folders)
+    const served = await serveOnce(parts, words, { folders, remote: given.remote })
     if (served !== 'held') return served
     comes = await coreComes(parts.door)
     if (!comes && performance.now() > until) return ownRefusal('start-failed', words)
   }
-  return alreadyRuns(parts.door, folders, words)
+  return given.remote ? ownRefusal('core-running', words) : alreadyRuns(parts.door, folders, words)
 }

@@ -2,6 +2,8 @@
  * Die Glieder von `core`, die jede Kern-Erweiterung nutzen darf, jedes mit Grund (erweiterungen/19, Kriterium 7);
  * geprüft in `core-glieder.test.ts`. Eine eigene Datei, weil die Liste mit jeder Kern-Erweiterung wächst.
  */
+import { PULL_REQUESTS } from './core-glieder-pull-requests'
+
 export interface Allowed {
   readonly member: string
   readonly reason: string
@@ -290,6 +292,11 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
   ],
   // Die Interaktionsseiten (agent-driven-interactions): Speicher im Profil, MCP-Server, Gäste und Übernahme ins Projekt.
   interactions: [
+    {
+      member: 'nativeSessions',
+      reason:
+        'Ob es den Chat einer Seite noch gibt: So lange bleibt sie über die Frist hinaus (remote-control/255); die API v1 nennt gelöschte Chats nicht.'
+    },
     // Die Ports aus `InteractionPorts` (`interactions/parts.ts`), seit erweiterungen/63 mitgezählt.
     {
       member: 'ports.interactionGuests',
@@ -369,62 +376,7 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     { member: 'system', reason: 'Speicherdialog des Exports (Ticket 24); außerhalb der Gurte von Q6.' }
   ],
   // Die Pull Requests (native-pull-requests): Datensätze im Ordner, private Rangfolge, GitHub-Abgleich.
-  'pull-requests': [
-    {
-      member: 'git',
-      reason: 'Der Port `Git` für Branches, Worktrees und Merge (architecture/134); rohes Git schließt Q21 aus.'
-    },
-    {
-      member: 'files',
-      reason: 'Versionierte Datensätze unter `.minimap/pull-requests/` mit Schreibregeln; `api.files` liest nur Text.'
-    },
-    {
-      member: 'prProfile',
-      reason: 'Private Rangfolge und Favoriten (Port `PullRequestProfile`); die API v1 hat nur eigene Einstellungen.'
-    },
-    {
-      member: 'workflows',
-      reason: 'Läufe des Workflows je Ordner (Port `WorkflowProfile`); Innenleben des Workflows.'
-    },
-    { member: 'workContexts', reason: 'Arbeitsstände und ihre Zuordnung (M15); Innenleben des Kerns.' },
-    {
-      member: 'ports.pullRequestGit',
-      reason: 'GitHub-Abgleich, Push und Merge über `gh` und Git; außerhalb der Gurte von Q6.'
-    },
-    {
-      member: 'machine',
-      reason: 'Kennung und Name dieses Rechners für seinen Anspruch auf einen Pull Request (workflows/85, ADR 0052).'
-    },
-    {
-      member: 'ports.prPersonalGit',
-      reason: 'Der persönliche Stand je Arbeitsbereich über Git und `gh` (native-pull-requests/20); außerhalb von Q6.'
-    },
-    {
-      member: 'board',
-      reason: 'Liest das Board für die Tickets eines Arbeitspakets (native-pull-requests/19); Innenleben des Workflows.'
-    },
-    {
-      member: 'boardConfig',
-      reason:
-        'Die Board-Einstellung des Ordners für das Arbeitspaket (native-pull-requests/19); Innenleben des Workflows.'
-    },
-    {
-      member: 'autopilot',
-      reason: 'Weckt den Autopiloten nach einer Änderung am PR (`touch`); Innenleben des Workflows.'
-    },
-    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`): Ein Abruf bei der Plattform endet mit ihr.' },
-    {
-      member: 'capabilities',
-      reason:
-        'Die Plattform einer anderen Erweiterung (`pull-request-source`, ADR 0058); die API v1 liest keine Fähigkeiten.'
-    },
-    {
-      member: 'settings',
-      reason: 'Abstand der Abfragen mit `onSet` (workflows/86); `api.settings` meldet keine Änderung.'
-    },
-    { member: 'agentGate', reason: 'Das Tor für die Operationen des Fensters (git/14, E84); die API v1 hat keins.' },
-    { member: 'registry', reason: 'Ordner einer Verbindung (`environmentOf`); die API v1 kennt keine Fenster.' }
-  ],
+  'pull-requests': PULL_REQUESTS,
   // Azure DevOps (azure-devops/02): Verbindung eines Ordners mit einem Projekt, gelesen über `az`.
   'azure-devops': [
     {

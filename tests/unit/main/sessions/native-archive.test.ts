@@ -36,6 +36,18 @@ describe('Archiv der Agenten-Sessions', () => {
     expect(changed).toHaveBeenCalledTimes(2)
     expect(changed).toHaveBeenCalledWith(root)
   })
+  it('kennt eine Session auch im Archiv und aus jedem Projekt, bis sie gelöscht ist; Unlesbares gilt als vorhanden', () => {
+    const { shelf } = setup(item('ended', { environment: absolutePath('/anders') }))
+    expect(shelf.exists(id)).toBe(true)
+    const own = setup(item('ended')).shelf
+    own.archive(root, id)
+    expect(own.exists(id)).toBe(true)
+    own.unarchive(root, id)
+    expect(own.exists(id)).toBe(true)
+    own.deleteHistory(root, id)
+    expect(own.exists(id)).toBe(false)
+    expect(nativeArchive(() => ({ reason: 'corrupt' }), vi.fn(), vi.fn()).exists(id)).toBe(true)
+  })
   it.each(['free', 'active'] as const)('verweigert das Archivieren einer Session in Phase %s', (phase) => {
     const open = item(phase)
     const { shelf, save } = setup(open)

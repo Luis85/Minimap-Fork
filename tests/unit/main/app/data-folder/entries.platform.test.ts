@@ -135,8 +135,8 @@ describe('jeder Eintrag hat genau eine Angabe', () => {
     }
   })
 
-  it('eine eigene Regel haben nur view.show und view.capture', () => {
-    expect(ownRules({ ...KERNEL_ROWS, ...EXTENSION_API_ROWS })).toEqual(['view.show', 'view.capture'])
+  it('eine eigene Regel haben nur view.show, view.capture und chat.subscribe', () => {
+    expect(ownRules({ ...KERNEL_ROWS, ...EXTENSION_API_ROWS })).toEqual(['view.show', 'view.capture', 'chat.subscribe'])
   })
 })
 
@@ -150,11 +150,12 @@ describe('Gegenproben der Angaben', () => {
     expect(gaps(linesOf('x', schema), { 'x#app': 1 }).without).toEqual(['x#folder'])
     expect(linesOf('x', { properties: { kind: { enum: ['eine'] } } })).toEqual(['x'])
   })
-  it('eine „eigene Regel“ an einem dritten Eintrag', () => {
+  it('eine „eigene Regel“ an einem weiteren Eintrag', () => {
     expect(ownRules({ ...KERNEL_ROWS, 'open.file': { files: 'own' } })).toEqual([
       'view.show',
       'view.capture',
-      'open.file'
+      'open.file',
+      'chat.subscribe'
     ])
   })
 })

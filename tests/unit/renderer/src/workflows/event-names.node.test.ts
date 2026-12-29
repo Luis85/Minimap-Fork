@@ -87,7 +87,9 @@ describe('Felder des Filters', () => {
       value: 'a.md',
       options: []
     })
-    expect(filterRows('ticket.moved', {}, {}).map(({ kind }) => kind)).toEqual(['text', 'text', 'text'])
+    expect(filterRows('ticket.moved', {}, {}).map(({ name, kind }) => `${name} ${kind}`)).toEqual(
+      expect.arrayContaining(['ticket text', 'from text', 'to text', 'feature text', 'epic text'])
+    )
   })
 
   it('nennt kein Feld, das kein Text ist', () => {

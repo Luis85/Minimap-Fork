@@ -41,7 +41,7 @@ describe('Zeile', () => {
   it('nennt Nummer, Entwurf, CI und Blocker, ohne Arbeitskopie', () => {
     const signals = { ci: 'failed', requested: false, changesRequested: false, unresolved: 0, partial: false } as const
     const pr = pull({ platform: { ...platform, signals }, blockers: ['#9'], worktree: '/home/ich/csv', updatedAt: 5 })
-    const glance = glanceOf(pr, 'kim')
+    const glance = glanceOf(pr, [], config)
     expect(glance).toEqual({
       id: 'csv',
       number: 12,
@@ -49,10 +49,11 @@ describe('Zeile', () => {
       title: 'CSV',
       stage: 'ideation',
       draft: true,
-      mine: true,
       review: false,
       blocked: true,
       blockers: ['#9'],
+      branch: 'csv',
+      base: 'main',
       ci: 'failed',
       updatedAt: 5
     })
@@ -63,14 +64,36 @@ describe('Zeile', () => {
     [{ kind: 'newer-version', unread: true }, 'newer-version'],
     [{ kind: 'copies' }, 'copies']
   ] as const)('nennt, dass nichts speicherbar ist, ohne Datei und Ordner: %o', (damage, word) => {
-    const glance = glanceOf(pull({ damage: { ...damage, file: 'a.md', folder: '/home/ich/csv' } }), null)
+    const glance = glanceOf(pull({ damage: { ...damage, file: 'a.md', folder: '/home/ich/csv' } }), [], config)
     expect(glance.damage).toBe(word)
-    expect(glanceOf(pull({}), null)).not.toHaveProperty('damage')
+    expect(glanceOf(pull({}), [], config)).not.toHaveProperty('damage')
   })
-  it('rät nichts, was es nicht weiß: unbekannte CI, fremdes Konto, Blocker nur als Label', () => {
+  it('zählt als gebaut, was in der Prüfspalte steht oder geschlossen ist, von allen genannten', () => {
+    const at = (text: string) => {
+      const path = entryPath('.scratch/export/issues/04-csv.md')
+      return { path, ticket: readTicket(path, text, 'h') }
+    }
+    const tickets = [
+      at('---\nstage: verify\n---\n\n# 04: A\n\n**Status:** ready-for-agent\n'),
+      at('# 04: A\n\n**Status:** resolved\n'),
+      at('---\nstage: build\n---\n\n# 04: A\n\n**Status:** ready-for-agent\n'),
+      { path: 'weg', ticket: undefined }
+    ]
+    expect(glanceOf(pull(), tickets, config).progress).toEqual({ built: 2, total: 4 })
+    expect(glanceOf(pull(), [], config)).not.toHaveProperty('progress')
+  })
+  it.each([
+    [['autopilot'], 'queued'],
+    [['autopilot', 'autopilot:running'], 'running'],
+    [['autopilot', 'autopilot:running', 'autopilot:question'], 'question'],
+    [['blocked'], undefined]
+  ] as const)('liest aus den Labels %j die Übergabe „%s“', (labels, handover) => {
+    expect(glanceOf(pull({ platform: { ...platform, labels: [...labels] } }), [], config).handover).toBe(handover)
+  })
+  it('rät nichts, was es nicht weiß: unbekannte CI, Blocker nur als Label', () => {
     const pr = pull({ platform: { ...platform, labels: ['blocked'] }, blockers: ['blocked'] })
-    const glance = glanceOf(pr, null)
-    expect(glance).toMatchObject({ mine: false, blocked: true, blockers: [] })
+    const glance = glanceOf(pr, [], config)
+    expect(glance).toMatchObject({ blocked: true, blockers: [] })
     expect(glance).not.toHaveProperty('ci')
   })
 })
@@ -109,7 +132,7 @@ describe('Einzelheiten', () => {
   it('nennt Gründe, die nur Azure DevOps kennt, als nicht verfügbar', () => {
     expect(viewOf(pull(), [], config, { reason: 'not-connected' })).toMatchObject({ problem: 'unavailable' })
     expect(view({ remoteProblem: 'timeout' })).toMatchObject({ problem: 'unavailable' })
-    expect(view({ remoteProblem: 'differs' })).toMatchObject({ problem: 'differs' })
+    expect(view({ apart: { ahead: 2 } })).toMatchObject({ apart: { ahead: 2 } })
   })
   it('zeigt ohne Diff keine leere Dateiliste', () => {
     const shown = view({ diffMissing: true, commits: [], messages: [] })

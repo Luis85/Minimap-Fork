@@ -7,13 +7,13 @@ import type { NativeInterrupt } from '../../shared/sessions/native-provider'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import { prepareContext, type ContextFiles, type GlanceSource } from './native-context'
-import { acceptsPlan, recordPrompt, checkCommand, refusedStart } from './native-commands'
+import { acceptsPlan, recordPrompt, checkCommand, refusedStart, type FramedDraft } from './native-commands'
 import type { createReview } from './native-review'
 import { ownerOptions, type NativeEntry } from './native-store'
 import type { nativeWriter } from './native-writer'
 import type { nativeFirstMessage } from './native-first-message'
 import type { conversationAccess } from './native-access'
-import { startAllowed } from './native-recovery'
+import { claimReason, startAllowed } from './native-recovery'
 
 type Conversation = NativeEntry['conversation']
 interface Turn {
@@ -24,21 +24,29 @@ interface Turn {
 /** Nur der Besitzer legt das Profil fest. Ohne bisherige Wahl bleiben Folgeaufträge im Lesemodus. */
 function turnOptions(
   entry: NativeEntry,
-  draft: NativeDraft,
+  draft: FramedDraft,
   by: string | undefined,
   profileSource?: 'device' | 'preserve'
 ): NativeDraft['options'] {
   if (by === 'interactive' && !profileSource && !draft.after && !draft.planAction) return draft.options
-  return ownerOptions(entry) ?? { model: draft.options.model, effort: null, profile: 'read-only' }
+  const owner = ownerOptions(entry)
+  // Vor dem ersten Auftrag wählte noch niemand: Vom Gerät gilt „Erst fragen“, wie bei jedem neuen Chat.
+  if (!owner && profileSource === 'device') return draft.options
+  return owner ?? { model: draft.options.model, effort: null, profile: 'read-only' }
 }
 
+/** Ein Gerät darf das Profil des Besitzers nur einengen: Unbeaufsichtigtes und ein selbst gewählter Lesemodus lesen nur. */
 function deliveryDraft(
-  draft: NativeDraft,
-  { model, effort, profile }: NativeDraft['options'],
+  draft: FramedDraft,
+  { model, effort, profile, shell }: NativeDraft['options'],
   source?: 'device' | 'preserve'
-): NativeDraft {
+): FramedDraft {
   if (source !== 'device') return draft
-  return { ...draft, options: { model, effort, profile: isUnattended(profile) ? 'read-only' : profile } }
+  const reads = isUnattended(profile) || draft.options.profile === 'read-only'
+  return {
+    ...draft,
+    options: { model, effort, profile: reads ? 'read-only' : profile, ...(shell && !reads && { shell }) }
+  }
 }
 
 interface Parts extends ReturnType<typeof conversationAccess> {
@@ -101,7 +109,7 @@ export function nativeTurns({
     if (!running() && writer.accepts(fence)) writer.finish()
   }
   async function start(
-    draft: NativeDraft,
+    draft: FramedDraft,
     guard?: () => Promise<boolean>,
     attended = false,
     currentPermission?: () => boolean,
@@ -142,7 +150,7 @@ export function nativeTurns({
   }
 
   async function dispatch(
-    draft: NativeDraft,
+    draft: FramedDraft,
     turn: Turn,
     guard: (() => Promise<boolean>) | undefined,
     attended: boolean,
@@ -156,7 +164,7 @@ export function nativeTurns({
       const result = await startAllowed(harness, current(), draft.options)
       if ('reason' in result) return result
       const checked = await claim(draft.options.profile !== 'read-only', attended)
-      if ('reason' in checked) return checked
+      if ('reason' in checked) return { reason: claimReason(checked.reason) }
       hold(checked.value)
       if (guard && !(await guard().catch(() => false))) {
         release()
@@ -168,7 +176,7 @@ export function nativeTurns({
     }
   }
   async function send(
-    draft: NativeDraft,
+    draft: FramedDraft,
     { fence, owner }: Turn,
     currentPermission?: () => boolean,
     handover?: () => void,

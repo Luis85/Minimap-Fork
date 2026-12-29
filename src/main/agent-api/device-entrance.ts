@@ -11,13 +11,15 @@ import type { DeviceJournal } from '../ports/device-journal'
 import { deviceStartAudits } from './device-start-audits'
 import { deviceAudit } from './device-audit'
 import type { OperationRequest } from './operation-handler'
-import type { Onward } from './onward'
+import type { Onward, OnwardOptions } from './onward'
 import { createAdmission, type Admission } from './device-admission'
 import type { DeviceTargets } from '../ports/device-gate'
 
 export type DevicePass = Exclude<Admission, { reason: string }> & {
   targets: DeviceTargets
   current?: (() => boolean) | undefined
+  onProgress?: OnwardOptions['onProgress']
+  cancelled?: OnwardOptions['cancelled']
   expired?: (session: string) => void
 }
 
@@ -63,13 +65,9 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
       if (id && id !== opening) journal?.seen(id)
       opening = undefined
       const audit = deviceAudit(journal, id, operation, targets)
-      // Lenken kann auf einen vorgemerkten Folgeauftrag zurückfallen. Die Quittung
-      // muss auch ohne Geräteprotokoll schon beim Ausschalten der Freigabe ankommen.
+      // Lenken kann auf einen vorgemerkten Folgeauftrag zurückfallen.
       const queued = operation === 'sessions.send' || operation === 'sessions.steer'
-      function expired() {
-        audit?.expired()
-        options?.deviceExpired?.()
-      }
+      const expired = () => audit?.expired()
       let report: ReturnType<typeof startAudit>
       let actual: object | undefined
       function observed(result: object) {
@@ -94,6 +92,8 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
               ...pass,
               targets,
               current: options?.deviceCurrent,
+              onProgress: options?.onProgress,
+              cancelled: options?.cancelled,
               ...(queued && { expired })
             },
             observed

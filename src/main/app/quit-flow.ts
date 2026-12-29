@@ -109,6 +109,11 @@ interface QuitFlow {
    */
   readonly request: (cancelled?: () => void) => void
   /**
+   * Beendet die App ohne Rückfrage, wenn `calm` zustimmt (remote-control/121). Sonst bleibt alles, wie es war. Verlangt
+   * inzwischen jemand das Beenden, kommt danach dessen Rückfrage.
+   */
+  readonly quitWhen: (calm: () => Promise<boolean>) => Promise<void>
+  /**
    * Beendet die App ohne Rückfrage, auch über eine offene hinweg, mit allen Schritten. Nur für den Kern ohne Fenster
    * (`serve-core.ts`): Er hat vorher selbst geprüft, was ihn hält, oder der Nutzer beendet ihn trotzdem. Bricht Electron
    * das Ende ab, ruft der Ablauf `cancelled` einmal, wie bei `request`.
@@ -206,10 +211,15 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   }
 
   function question(): void {
+    void decide(() => ask(() => (decided = true)), cancel)
+  }
+
+  /** Beendet, wenn `answer` zustimmt; sonst `declined`. Fertig, sobald eines davon feststeht. */
+  function decide(answer: () => Promise<boolean>, declined: () => void): Promise<void> {
     phase = 'asking'
     again = false
     decided = false
-    void ask(() => (decided = true))
+    return answer()
       .catch((error: unknown) => {
         log.error('App beenden', error)
         return false
@@ -225,7 +235,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
         }
         phase = 'idle'
         if (again) question()
-        else cancel()
+        else declined()
       })
   }
 
@@ -319,6 +329,9 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
       // Schon beschlossen, bevor Electron `before-quit` meldet: Dieses Beenden kommt vom Kern selbst (`takes`).
       allow()
       quit()
+    },
+    quitWhen: async (calm) => {
+      if (phase === 'idle') await decide(calm, () => {})
     },
     isAsking: () => phase === 'asking',
     isQuitting: () => phase !== 'idle' && phase !== 'asking'

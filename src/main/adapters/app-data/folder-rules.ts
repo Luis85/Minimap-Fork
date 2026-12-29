@@ -53,6 +53,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   secrets: GLOBAL,
   prices: GLOBAL,
   machineLabel: GLOBAL,
+  lastStand: GLOBAL,
   cliCalls: GLOBAL,
   prompts: GLOBAL,
   inboxTemplates: GLOBAL,
@@ -64,7 +65,17 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   },
   startedFrom: BY_SESSION,
   automaticSessions: BY_SESSION,
+  sessionFavorites: BY_SESSION,
+  chatReads: BY_SESSION,
+  chatGroups: BY_SESSION,
+  chatOrder: BY_SESSION,
+  pullOrder: { fate: 'kept', because: 'nur Kennungen von Projekten und Pull Requests, kein Ordner' },
+  remoteIds: GLOBAL,
+  heldMessages: BY_SESSION,
+  /** Die Datei darin steht ab dem Projekt des Chats. */
+  chatWakes: BY_SESSION,
   agentSessions: BY_SESSION,
+  chatLinks: BY_SESSION,
   directAliases: BY_SESSION,
   sessionAccounts: BY_SESSION,
   interactionLinks: BY_SESSION,
@@ -82,8 +93,13 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
     fate: 'kept',
     because: 'das Register im Speicher zählt, vergisst und schreibt sie selbst (`inFolders`)'
   },
+  nativeSessionsTail: {
+    fate: 'kept',
+    because: 'das Ende von `nativeSessions`; jede vollständige Sicherung des Registers leert es'
+  },
   /** Folgt dem Verlauf: Mit der Session verschwindet beim nächsten Schreiben auch ihre Wahl. */
   nativeOwnerOptions: BY_SESSION,
+  nativeAllowedBy: BY_SESSION,
 
   markdownDrafts: text(one),
   inboxDrafts: text(texts('title', 'body')),
@@ -117,6 +133,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   worktreeSetup: setting(),
   interactionSettings: setting(),
   environments: setting(listOf('entries', 'path')),
+  openProjects: setting(listOf('entries', 'path')),
   workflowTriggers: setting(listOf('entries', 'environment')),
   workflowPolicy: setting(listOf('projects', 'environment')),
   /** Je Umgebung ihr Pfad als Schlüssel; was unter `personal` steht, gehört keinem Ordner. */
@@ -136,6 +153,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   extraChoices: trace(),
   fileReviews: trace(),
   epicSessions: trace(),
+  boardSessions: trace(),
   worktrees: trace(),
   autopilot: trace(),
   autopilotRuns: trace(),

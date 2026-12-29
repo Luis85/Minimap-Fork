@@ -11,20 +11,22 @@ import { createActivations } from './storage'
 import { listensToPulls } from '../../../shared/workflows/autopilots/list'
 import { factsOf } from '../../../shared/workflows/facts'
 import { carriesPull } from '../../../shared/workflows/trigger-events'
+import { branchOf } from '../../../shared/workflows/required-filter'
 import { factTargets } from './facts'
 import { checksFacts } from './facts-wait'
 import { openPoint } from './open-point'
 import { questionOf } from './wait'
 
-function waitsOnPulls(run: WorkflowRun) {
-  const state = openPoint(run)?.state
-  if (!state) return false
-  if (checksFacts(run)) return true
-  return state.pending.some((item) => {
+/** Die Ereignisse, auf die ein Lauf gerade wartet. */
+function waitsOf(run: WorkflowRun) {
+  return (openPoint(run)?.state.pending ?? []).flatMap((item) => {
     const wait = questionOf(run, item)?.wait
-    return wait?.kind === 'event' && carriesPull(wait.event)
+    return wait?.kind === 'event' ? [wait] : []
   })
 }
+
+const waitsOnPulls = (run: WorkflowRun): boolean =>
+  !!openPoint(run) && (checksFacts(run) || waitsOf(run).some(({ event }) => carriesPull(event)))
 
 /** Ob ein eingeschalteter Autopilot auf Pull Requests hört; nur dann schreibt Minimap von selbst auf GitHub (ADR 0052). */
 export const autopilotOnPulls = (data: WorkflowProfile, environment: AbsolutePath): boolean =>
@@ -39,6 +41,16 @@ export function awaitsPulls(data: WorkflowProfile, environment: AbsolutePath): b
   if ('reason' in listed) return undefined
   if (listed.runs.some((run) => waitsOnPulls(run))) return true
   return activations ? false : undefined
+}
+
+/** Die Branches auf GitHub, auf deren Commits eine aktive Aktivierung oder ein wartender Lauf hört (remote-control/236). */
+export function awaitedBranches(data: WorkflowProfile, environment: AbsolutePath): string[] {
+  const active = createActivations(data, environment)
+    .read()
+    ?.entries.flatMap(({ status, trigger }) => (status === 'active' && trigger.kind === 'event' ? [trigger] : []))
+  const listed = createWorkflowRuns(data, environment).list()
+  const waits = 'reason' in listed ? [] : listed.runs.flatMap(waitsOf)
+  return [...(active ?? []), ...waits].flatMap((heard) => branchOf(heard) ?? [])
 }
 
 /** Der Pull Request, dessen Bedingungen ein Lauf gerade prüft. */

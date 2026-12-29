@@ -8,10 +8,14 @@
  * (`capabilities: ['<name>']`) und gibt die Umsetzung in ihrem Teil (`capabilities: { '<name>': … }`).
  */
 import { agentDirectory } from './agent-directory'
+import { agentPages } from './agent-pages'
+import { agentProfiles } from './agent-profiles'
 import type { CapabilitySpec, SideImpl } from './define'
 import { designStudioTabs } from './design-studio-tabs'
+import { inboxChats } from './inbox-chats'
 import { messageDelivery } from './message-delivery'
 import type { CapabilityName, OFFERED_BY } from './names'
+import { pullRequestHandover } from './pull-request-handover'
 import { pullRequestSource } from './pull-request-source'
 import { pullRequestSessions } from './pull-request-sessions'
 import { pullRequestView } from './pull-request-view'
@@ -32,7 +36,11 @@ export const capabilities = {
   'design-studio.tabs': designStudioTabs,
   'pull-request-source': pullRequestSource,
   'pull-request-view': pullRequestView,
-  'pull-request-sessions': pullRequestSessions
+  'pull-request-sessions': pullRequestSessions,
+  'pull-request-handover': pullRequestHandover,
+  'inbox-chats': inboxChats,
+  'agent-profiles': agentProfiles,
+  'agent-pages': agentPages
 } as const satisfies { readonly [N in CapabilityName]: CapabilitySpec<N> }
 
 type Catalog = typeof capabilities

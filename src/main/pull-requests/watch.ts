@@ -9,7 +9,14 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { PrWatchReason, PrWatchState } from '../../shared/pull-request-watch'
 import type { Disposable } from '../ports/disposable'
 import type { FactsReading, PullRequestFacts } from '../ports/pull-request-facts'
-import type { KnownPulls, PullRequestWatchStore, PullsReply, WatchedPull } from '../ports/pull-request-watch'
+import type {
+  KnownBranch,
+  KnownPulls,
+  PullRequestWatchStore,
+  PullsReply,
+  WatchedPull
+} from '../ports/pull-request-watch'
+import { compareBranches, type BranchChange } from './branch-compare'
 import { comparePulls, readWatchedState, type PullChange, type WatchedState } from './watch-compare'
 
 /** Bis hierhin wächst die Pause nach Fehlern; kürzer als der eingestellte Abstand ist sie nie. */
@@ -19,13 +26,16 @@ const FRESH = 10 * 60_000
 const TIDY_INTERVAL = 24 * 60 * 60_000
 
 interface PullRequestWatchParts {
-  read(root: AbsolutePath, known: KnownPulls | undefined): Promise<PullsReply>
+  read(root: AbsolutePath, known: KnownPulls | undefined, branches: readonly KnownBranch[]): Promise<PullsReply>
+  /** Die Branches, auf deren Commits in der Umgebung etwas hört (remote-control/236). */
+  branches?(root: AbsolutePath): readonly KnownBranch['branch'][]
   /** Der eingestellte Abstand in Millisekunden. */
   interval(): number
   store: PullRequestWatchStore
   /** Ob in der Umgebung etwas auf Pull Requests hört; `undefined`, wenn es sich gerade nicht sagen lässt. */
   needed(root: AbsolutePath): boolean | undefined
   publish(root: AbsolutePath, change: PullChange): void
+  publishBranch?(root: AbsolutePath, change: BranchChange): void
   /** Höchstens einmal am Tag nach einem gelungenen Lesen; `wanted` wird falsch, sobald nichts mehr zuhört. */
   tidy?(root: AbsolutePath, wanted: () => boolean): Promise<void>
   /** Der Stand für die Ansicht ist anders als der zuletzt gesagte (workflows/76). */
@@ -43,6 +53,8 @@ interface Watched {
   heard: number
   /** Wechselt, wenn nichts mehr zuhört: Ein Lesen von davor zählt nicht mehr. */
   generation: number
+  /** Die Branches des letzten Durchgangs: Ein neuer wird sofort gelesen, sonst fehlte, was bis zum Takt geschieht. */
+  asked: ReadonlySet<string>
   /** Der gespeicherte Stand gilt nicht, auch wenn er sich nicht löschen ließ. */
   fresh: boolean
   failures: number
@@ -61,7 +73,12 @@ interface Watched {
 }
 
 function knownOf(state: WatchedState | undefined): KnownPulls | undefined {
-  return state && { repository: state.repository, highest: state.highest, open: Object.keys(state.pulls).map(Number) }
+  if (!state) return undefined
+  const pulls = Object.values(state.pulls)
+  return {
+    ...{ repository: state.repository, highest: state.highest, open: Object.keys(state.pulls).map(Number) },
+    comments: new Set(pulls.flatMap((pull) => pull?.comments?.ids ?? []))
+  }
 }
 
 const unread = (root: AbsolutePath): Watched => ({
@@ -70,6 +87,7 @@ const unread = (root: AbsolutePath): Watched => ({
   on: false,
   heard: 0,
   generation: 0,
+  asked: new Set(),
   fresh: false,
   failures: 0,
   since: 0,
@@ -142,7 +160,10 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
       return stored.reason
     }
     const previous = entry.fresh ? undefined : readWatchedState(stored.value)
-    const reply = await parts.read(root, knownOf(previous))
+    const names = parts.branches?.(root) ?? []
+    entry.asked = new Set(names)
+    const heads = names.map((branch) => ({ branch, commit: previous?.branches?.[branch] }))
+    const reply = await parts.read(root, knownOf(previous), heads)
     if (entry.generation !== generation) return entry.reason
     if ('reason' in reply) {
       entry.latest = { at, reason: reply.reason }
@@ -152,9 +173,12 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
     entry.pulls = reply.value.pulls
     const { state, changes } = comparePulls(previous, reply.value, now())
     const { due, tidied } = tidying(previous)
-    if (!store.write(root, { ...state, tidied })) return 'unavailable'
+    const seen = previous?.repository === reply.value.repository ? previous.branches : undefined
+    const { branches, changes: moved } = compareBranches(seen, reply.value.branches ?? [])
+    if (!store.write(root, { ...state, tidied, ...(names.length && { branches }) })) return 'unavailable'
     entry.fresh = false
     for (const change of changes) parts.publish(root, change)
+    for (const change of moved) parts.publishBranch?.(root, change)
     if (due) await parts.tidy?.(root, () => entry.generation === generation)
     return undefined
   }
@@ -218,7 +242,9 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
     const entry = watched.get(root)
     if (!entry) return
     const before = entry.on
-    const starting = wanted(entry) && !before
+    const names = parts.branches?.(root) ?? []
+    const starting = wanted(entry) && (!before || names.some((name) => !entry.asked.has(name)))
+    if (entry.on) entry.asked = new Set(names)
     tell(entry)
     if (starting) void request(entry)
   }

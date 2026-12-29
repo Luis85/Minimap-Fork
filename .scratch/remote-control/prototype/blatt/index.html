@@ -1,0 +1,50 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mehr zum Chat: drei Entwürfe</title><style>
+:root{--bg:#0f1316;--sheet:#171c20;--card:#20262b;--line:#30373d;--text:#eceff1;--muted:#a3adb5;--blue:#7fb2ff;--amber:#f0b95b;--track:#353d44;color-scheme:dark}
+:root.hell{--bg:#dfe3e6;--sheet:#f4f5f6;--card:#fff;--line:#dadfe3;--text:#1a1e21;--muted:#59636b;--blue:#1f62c9;--amber:#8f5a00;--track:#dfe4e8;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+button:focus{outline:none}button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.proto{position:sticky;top:0;z-index:2;display:flex;gap:6px;padding:8px 12px;background:var(--bg);border-bottom:1px dashed var(--muted)}
+.proto button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);text-align:center;font-size:15px}.proto button[aria-pressed=true]{background:var(--text);color:var(--bg);font-weight:600}.proto .w{flex:1.7;border-style:dashed}
+.sheet{max-width:560px;margin:12px auto 0;background:var(--sheet);border-radius:18px 18px 0 0;padding:14px 16px 32px;min-height:calc(100vh - 74px)}
+header{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:8px}header h1{font-size:18px;margin:0;flex:1;line-height:1.25}header span{color:var(--muted);font-size:14px;display:block;font-weight:400}.x{width:44px;height:44px;text-align:center;color:var(--muted);font-size:20px}
+.m{color:var(--muted);font-size:14px}.warn{color:var(--amber)}h2{font-size:14px;font-weight:500;color:var(--muted);margin:18px 0 6px}
+.bar{display:block;height:8px;border-radius:4px;background:var(--track);overflow:hidden;margin:8px 0 6px}.bar i{display:block;height:100%;background:var(--blue);border-radius:4px}.bar.hi i{background:var(--amber)}
+.card{background:var(--card);border-radius:14px;padding:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.big{font-size:30px;font-weight:650;line-height:1.1;display:block}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.tile{background:var(--card);border-radius:14px;padding:12px 14px;min-height:76px;width:100%}.tile b{display:block;font-size:18px;font-weight:600}.tile.open{grid-column:1/-1}.tile .rows{margin-top:8px}
+.rows>*{display:flex;justify-content:space-between;gap:14px;min-height:44px;align-items:center;border-top:1px solid var(--line);width:100%;padding:6px 0}.rows>*>:first-child{color:var(--muted);flex:none;max-width:55%}.rows>*>:last-child{text-align:right}.rows .go>:first-child{color:var(--text);max-width:75%}.rows .go>:last-child{color:var(--muted)}
+.group{background:var(--card);border-radius:14px;padding:0 14px;margin-top:12px}.group .rows>:first-child{border-top:0}.gauge{padding:12px 0;border-top:1px solid var(--line)}.gauge:first-child{border-top:0}.gauge div{display:flex;justify-content:space-between;gap:10px}
+.tabs{display:flex;background:var(--card);border-radius:12px;padding:4px;margin:4px 0 14px}.tabs button{flex:1;min-height:44px;text-align:center;border-radius:9px;color:var(--muted)}.tabs button[aria-selected=true]{background:var(--track);color:var(--text);font-weight:600}
+.back{min-height:44px;color:var(--blue)}
+</style>
+<div class="proto" role="group" aria-label="Prototyp"><button data-v="a">a</button><button data-v="b">b</button><button data-v="c">c</button><button class="w" data-w></button><button class="w" data-h></button></div><main class="sheet"></main>
+<script>
+const voll={titel:'Suche im Archiv schneller machen',stand:'Claude · arbeitet',ctx:[23,'234.000 von 1 Mio.'],quota:[['5 Stunden',41,'neu um 15:00 Uhr'],['Woche',83,'neu am Montag, 08:00 Uhr']],
+ verbrauch:['82,4 Mio. Token',[['Token ein','82,4 Mio.'],['davon Zwischenspeicher','79,6 Mio.'],['Token aus','373.155'],['Kosten','48,20 $'],['Aufträge','64'],['Zeit','9 Std. 12 Min.']]],
+ aktiv:['23 Dateien geändert',[['Dateien geändert','23'],['Befehle','310'],['Rückfragen','12'],['Subagenten','4'],['Weckungen eingerichtet','5']]],
+ erstellt:['7 Seiten',[['Fortschritt Archivsuche','heute, 11:20'],['Drei Entwürfe für die Trefferliste','heute, 09:05'],['Messung der Ladezeiten','gestern'],['Vergleich der Suchindizes','gestern'],['Ablauf der Umstellung','24.12.'],['Alle 7 anzeigen','']]],
+ links:['4 Verknüpfungen',[['#212 Archivsuche','offen'],['#219 Index im Hintergrund','Entwurf'],['suche/14 Treffer gruppieren','in Arbeit'],['suche/15 Leere Suche','bereit']]],
+ stand2:['3 Änderungen',[['Branch','feature/archivsuche'],['Änderungen','3 Dateien'],['Pull Request','#212']]],
+ umg:['Claude Opus · Nordlicht',[['Modell','Claude Opus'],['Denkaufwand','hoch'],['Rechte','Fragt vor Befehlen'],['Projekt','Nordlicht'],['Ordner','.worktrees/archivsuche'],['Begonnen','24.12., 08:14 Uhr']]]};
+const wenig={titel:'Tippfehler im Impressum',stand:'Claude · frei',ctx:[4,'38.000 von 1 Mio.'],quota:[['5 Stunden',12,'neu um 15:00 Uhr'],['Woche',35,'neu am Montag, 08:00 Uhr']],
+ verbrauch:['118.400 Token',[['Token ein','118.400'],['davon Zwischenspeicher','97.000'],['Token aus','1.204'],['Kosten','0,21 $'],['Aufträge','1'],['Zeit','42 Sek.']]],
+ aktiv:['1 Datei geändert',[['Dateien geändert','1'],['Befehle','2']]],erstellt:null,links:null,stand2:['1 Änderung',[['Branch','main'],['Änderungen','1 Datei']]],umg:voll.umg};
+const N={verbrauch:'Verbrauch',aktiv:'Aktivität',erstellt:'Erstellt',links:'Verknüpft mit',stand2:'Arbeitsstand',umg:'Womit und wo'};
+let v='a',d=voll,open='',tab='s',sub='';const M=document.querySelector('main');
+const LINK={erstellt:1,links:1};
+const rows=(k)=>`<div class="rows">${d[k][1].map(([a,b])=>LINK[k]?`<button class="go"><span>${a}</span><span>${b} ›</span></button>`:`<div><span>${a}</span><span>${b}</span></div>`).join('')}</div>`;
+const hinweis='<p class="m">Verbrauch zählt alle Aufträge zusammen, Kontext nur den jetzigen Stand.</p>';
+const bar=p=>`<span class="bar ${p>=80?'hi':''}"><i style="width:${p}%"></i></span>`;
+const head=()=>`<header><h1>${d.titel}<span>${d.stand}</span></h1><button class="x" aria-label="Schließen">✕</button></header>`;
+const gauges=()=>`<div class="group"><div class="gauge"><div><b>Kontext</b><b>${d.ctx[0]} %</b></div>${bar(d.ctx[0])}<span class="m">${d.ctx[1]} Token</span></div>${d.quota.map(([n,p,r])=>`<div class="gauge"><div><b>Kontingent, ${n}</b><b class="${p>=80?'warn':''}">${p} %</b></div>${bar(p)}<span class="m">${r}</span></div>`).join('')}</div>`;
+const keys=()=>Object.keys(N).filter(k=>d[k]);
+const V={a(){const q=[...d.quota].sort((x,y)=>y[1]-x[1])[0],o=d.quota.find(x=>x!==q);
+ return `<div class="two"><div class="card"><span class="m">Kontext</span><span class="big">${d.ctx[0]} %</span>${bar(d.ctx[0])}<span class="m">${d.ctx[1]}</span></div><div class="card"><span class="m">Kontingent, ${q[0]}</span><span class="big ${q[1]>=80?'warn':''}">${q[1]} %</span>${bar(q[1])}<span class="m">${o[0]}: ${o[1]} %</span></div></div><div class="tiles">${keys().map(k=>open===k?`<div class="tile open"><button data-o="" style="width:100%;min-height:44px"><span class="m">${N[k]} ⌃</span><b>${d[k][0]}</b></button>${rows(k)}${k==='verbrauch'?hinweis:''}</div>`:`<button class="tile" data-o="${k}" aria-expanded="false"><span class="m">${N[k]}</span><b>${d[k][0]}</b></button>`).join('')}</div>`},
+b(){if(sub)return `<button class="back" data-s="">‹ Mehr zum Chat</button><h2>${N[sub]}</h2><div class="group">${rows(sub)}</div>${sub==='verbrauch'?hinweis:''}`;
+ return gauges()+`<div class="group"><div class="rows">${keys().map(k=>`<button class="go" data-s="${k}"><span>${N[k]}</span><span>${d[k][0]} ›</span></button>`).join('')}</div></div>`},
+c(){const T={s:'Stand',v:'Verlauf',u:'Umgebung'},I={s:['stand2','links'],v:['erstellt','aktiv','verbrauch'],u:['umg']};
+ return `<div class="tabs" role="tablist">${Object.keys(T).map(k=>`<button role="tab" data-t="${k}" aria-selected="${tab===k}">${T[k]}</button>`).join('')}</div>${tab==='s'?gauges():''}${I[tab].filter(k=>d[k]).map(k=>`<h2>${N[k]}</h2><div class="group" style="margin-top:0">${rows(k)}</div>${k==='verbrauch'?hinweis:''}`).join('')}`}};
+function draw(){M.innerHTML=head()+V[v]();document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));document.querySelector('[data-w]').textContent=d===voll?'voller Chat':'kurzer Chat';document.querySelector('[data-h]').textContent=document.documentElement.classList.contains('hell')?'hell':'dunkel'}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;
+ if('v'in s){v=s.v;open=sub='';scrollTo(0,0)}else if('w'in s){d=d===voll?wenig:voll;open=sub=''}else if('h'in s)document.documentElement.classList.toggle('hell');else if('o'in s)open=s.o;else if('s'in s)sub=s.s;else if('t'in s)tab=s.t;else return;draw()});
+draw()</script></html>

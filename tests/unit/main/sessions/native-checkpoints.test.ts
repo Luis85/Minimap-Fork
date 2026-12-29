@@ -1,5 +1,6 @@
 import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { afterEach, expect, it, vi } from 'vitest'
+import { APP_FILES } from '@src/main/ports/app-data'
 import { absolutePath } from '@src/shared/brands'
 import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
@@ -58,6 +59,21 @@ it('speichert Laufzeiten ohne geöffnete Detailseite im normalen Journal', async
   registry.saveLinks()
   expect(enabled).not.toHaveBeenCalled()
   registry.dispose()
+})
+it('schreibt ein Ereignis nur ans Ende und beim Beenden wieder alles in die große Datei', async () => {
+  const { data, registry, failure, complete } = await setup()
+  failure.mockRestore()
+  const update = vi.spyOn(data, 'update')
+  const written = () => update.mock.calls.map(([file]) => file).filter((file) => file !== APP_FILES.nativeOwnerOptions)
+  complete()
+  expect(written()).toEqual([APP_FILES.nativeSessionsTail])
+  const before = data.read(APP_FILES.nativeSessions)
+  registry.dispose()
+  const whole = data.read(APP_FILES.nativeSessions)
+  expect(whole).not.toEqual(before)
+  expect(JSON.stringify(whole)).toContain('completed')
+  // Eine ältere App kennt das Ende nicht und liest trotzdem alles.
+  expect(data.read(APP_FILES.nativeSessionsTail)).toEqual({ ok: true, value: { format: 1, base: '', entries: [] } })
 })
 it.each([true, false])(
   'meldet den ungesicherten Verlauf und sichert ohne erneuten Auftrag (Timer %s)',

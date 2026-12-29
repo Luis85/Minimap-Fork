@@ -19,6 +19,8 @@ const TIMERS: Record<string, string> = {
   'src/main/adapters/electron/diagnostics.ts': 'Messwerte jede Sekunde, solange die Diagnose aufzeichnet.',
   'src/main/adapters/remote-control/stream.ts':
     'Das Lebenszeichen hält die Verbindung zum Handy offen und beendet sie auch ohne weitere Ausgabe nach Ablauf der Berechtigung.',
+  'src/main/app/quiet-update.ts':
+    'Ob gerade Ruhe für ein Update ist und ob der Dienst eines bereitgelegt hat; beides steht außerhalb des Katalogs (remote-control/121).',
   'src/main/app/test-remote-control.ts':
     'Die isolierte Paketprobe beobachtet die Kopplung und erste Testnachricht ohne Anwendungsfenster oder Ereigniskatalog.',
   'src/renderer/src/components/sessions/RemoteControl.vue':
@@ -33,6 +35,8 @@ const TIMERS: Record<string, string> = {
     'Der Branch der Arbeitskopie für die Ablage der Inbox, auch ohne Fenster (Agenten über MCP); git.branch-changed kommt nur vom Wächter eines Fensters.',
   'src/main/autopilot/guard-store.ts':
     'Die Sperre des Ordners kann ein anderer Prozess ohne Fenster freigeben, auch durch einen Absturz. Dafür gibt es kein Ereignis im Prozess der App.',
+  'src/main/diagnostics/main-thread.ts':
+    'Misst, ob der Hauptthread rechtzeitig wieder da ist (remote-control/313): Kommt der Takt zu spät, war er blockiert; das kann kein Ereignis melden.',
   'src/main/explorer/preview-watch.ts':
     'Stand der einen offenen Vorschau, auch bei Ersetzen und Verweisen (performance/01); files.changed folgt keinem Verweis.',
   'src/main/git/branch-watch.ts':
@@ -41,6 +45,8 @@ const TIMERS: Record<string, string> = {
     'Quelle von git.* für den Hauptordner (architecture/131): Sie liest den Stand von Git.',
   'src/main/git/worktree-watch.ts':
     'Quelle von worktrees.* und git.* der verknüpften Arbeitskopien: Sie liest die Liste von Git.',
+  'src/main/interaction-mcp/retention.ts':
+    'Räumt Seiten auf, deren Frist um ist (remote-control/256); dass Zeit vergeht, meldet kein Ereignis.',
   'src/main/ipc/plugins/canvas/watch.ts':
     'Stand der offenen Canvas und ihrer Dateiknoten im ganzen Vault, auch bei Ersetzen und Verweisen (wie die Vorschau).',
   'src/main/ipc/plugins/core-context.ts':
@@ -48,6 +54,8 @@ const TIMERS: Record<string, string> = {
   'src/main/ipc/plugins/extension-host.ts': 'Lebenszeichen an den Erweiterungs-Host: Bleibt alive aus, hängt er.',
   'src/main/sessions/launch-background.ts':
     'Wartet, bis der Nutzer den Hinweis zum Umgehen der Rückfragen bestätigt; das steht in den Daten von Claude Code.',
+  'src/main/device-sessions/wakes.ts':
+    'Verknüpfungen eines Chats mit Abo (239): Was jemand am Rechner verknüpft, meldet kein Ereignis.',
   'src/main/sessions/native-automations.ts': 'Zeitpläne der Automationen nativer Sessions.',
   'src/main/sessions/native-verification.ts':
     'Sicherung neben dem Abo der Unterhaltung, bis der eigene Zug läuft; ein Zug ist keine Tatsache des Katalogs.',
@@ -69,6 +77,10 @@ const TIMERS: Record<string, string> = {
   'src/renderer/src/components/sessions/StartSteps.vue': 'Uhr für „dauert länger“ beim Aufbau einer Session.',
   'src/renderer/src/components/sessions/NativePreview.vue':
     'Bild der Vorschau einer nativen Session, solange sie offen ist und nachsehen darf.',
+  'src/renderer/src/phone/components/chat/ChatActivity.vue':
+    'Uhr am Handy, wie lange der laufende Auftrag schon dauert; sie zählt nur und fragt nichts ab.',
+  'src/renderer/src/phone/composables/use-sight.ts':
+    'Meldet alle 20 s, welche Session das Handy zeigt, solange die Seite zu sehen ist; bleibt es still, verfällt es am Rechner (remote-control/252).',
   'src/renderer/src/composables/use-git-bar-refresh.ts':
     'Stashes alle 5 s, solange der Abschnitt offen ist; git.* meldet Branch, Stand und Arbeitskopien, keinen Stash.',
   'src/renderer/src/composables/use-now.ts': 'Die eine Uhr der Oberfläche für relative Zeiten.',

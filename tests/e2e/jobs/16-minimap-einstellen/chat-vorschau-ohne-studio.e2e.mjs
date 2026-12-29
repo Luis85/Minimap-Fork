@@ -8,6 +8,7 @@ import { createServer } from 'node:http'
 import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, expect, page, restartApp, test } from '../../support/harness.mjs'
+import { removeNativeChats } from '../../support/native-chats.mjs'
 import { host } from '../../support/driver.mjs'
 import { openProject } from '../../support/session-tree.mjs'
 import { project } from '../../support/shared.mjs'
@@ -63,14 +64,15 @@ test.describe('Minimap einstellen › Die App-Vorschau ohne Design-Studio', () =
     await restoreAgents()
     await writeSettingsFile({ pluginSwitches: {} })
     await restartApp()
-    for (const file of ['ollama-native-sessions.json', 'ollama-layouts.json', 'ollama'])
+    await removeNativeChats('ollama-')
+    for (const file of ['ollama-layouts.json', 'ollama'])
       await rm(join(profile, file), { recursive: true, force: true })
     await rm(note, { force: true })
   })
 
   // 1. Das Design-Studio in den Einstellungen aus, App mit dem Ersatz für Ollama, Nordlicht öffnen → „Studio“ fehlt
   //    im Ribbon.
-  // 2. „Mit Optionen“, Ollama, `qwen3:1.7b`, Erste Nachricht, „Starten“ → die Antwort des Modells im Chat.
+  // 2. „Mit Optionen“, Ollama, `qwen3:1.7b`, „Nur lesen“, Erste Nachricht, „Starten“ → die Antwort des Modells im Chat.
   // 3. „Weitere Aktionen“, „App-Vorschau“ → der Dialog „App-Vorschau“ mit dem Feld „Lokale Adresse“.
   // 4. Die Adresse eines lokalen Servers, „Vorschau öffnen“ → ein Gast lädt die Seite, ihr Titel ist „Vorschau ohne
   //    Studio“.
@@ -89,6 +91,7 @@ test.describe('Minimap einstellen › Die App-Vorschau ohne Design-Studio', () =
       await byRole('button', 'Mit Optionen').click()
       await combobox('Anbieter').selectOption({ label: 'Ollama' })
       await combobox('Modell').selectOption('qwen3:1.7b')
+      await combobox('Berechtigungen').selectOption({ label: 'Nur lesen' })
       await byRole('textbox', /^Erste Nachricht/).fill('Lege eine Notiz an')
       await byRole('button', /^Starten/).click()
       await expect(text('The title of the README.md file is "Minimap".')).toBeVisible()

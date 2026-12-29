@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { isOccupied } from '../../shared/sessions/native-reason'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ProjectStop } from '../../shared/cli-calls/types'
 import type { MailJob, MailSummary } from '../../shared/sessions/native-mail'
@@ -82,7 +83,7 @@ export function mailQueue(
     for (const v of job.voices) if (v.sessionId) notify(v.sessionId)
   }
   function persist(source: NativeConversation, job: MailJob) {
-    const saved = sessions.saveLinks()
+    const saved = sessions.saveLinks(source.entry)
     publish(job)
     schedule(source.entry.environment)
     return 'value' in saved
@@ -111,7 +112,7 @@ export function mailQueue(
         allowed: (id) => part.status === 'starting' && valid(source, part, id)
       })
       if ('reason' in result) {
-        if (result.reason === 'busy' && sessionsBusy(source, job, part)) part.status = 'waiting'
+        if (isOccupied(result.reason) && sessionsBusy(source, job, part)) part.status = 'waiting'
         else fail(part, result.reason)
       } else {
         reservations.delete(part)

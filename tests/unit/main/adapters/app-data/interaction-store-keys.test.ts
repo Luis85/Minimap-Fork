@@ -40,7 +40,7 @@ it('findet dieselbe Umgebung in anderer Schreibung und legt keinen zweiten Eintr
 it('hält eine verschachtelte Umgebung getrennt', () => {
   const store = storeOver()
   store.save('C:/Projekt', { interaction: opened('i1'), view: EMPTY_VIEW, base: 0 })
-  expect(store.load('C:/Projekt/sub')).toEqual({ interactions: [], pending: [], losses: [] })
+  expect(store.load('C:/Projekt/sub')).toEqual({ interactions: [], pending: [], losses: [], gone: [] })
   store.save('C:/Projekt/sub', { interaction: opened('i2'), view: EMPTY_VIEW, base: 0 })
   expect(keys()).toEqual(['C:/Projekt', 'C:/Projekt/sub'])
 })

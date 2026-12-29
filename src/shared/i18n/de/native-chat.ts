@@ -165,6 +165,15 @@ export const nativeChat = {
     failed: 'fehlgeschlagen',
     unknown: 'unbekannt'
   },
+  /** Minimap lehnte selbst ab, nicht der Nutzer. */
+  refusedBy: (reason: string) => `von Minimap abgelehnt: ${reason}`,
+  refusal: {
+    protected: 'geschützter Ordner',
+    outside: 'außerhalb des Arbeitsordners',
+    linked: 'Verweis oder mehrfach verlinkt',
+    'missing-folder': 'Ordner fehlt',
+    unsupported: 'hier nicht erlaubt'
+  },
   exit: 'Exit-Code',
   truncated: 'Ausgabe gekürzt',
   unknown: 'Unbekannte Nachricht',
@@ -173,10 +182,11 @@ export const nativeChat = {
   claudeExpired:
     'Die Anmeldung bei Claude Code ist abgelaufen. Melde das Konto unter Einstellungen → Konten an und versuche den Auftrag erneut.',
   failed: 'Auftrag fehlgeschlagen',
-  // Die Enden eines Laufs der eigenen Schleife von Ollama (ollama-integration/06, G7, G18, G27).
+  // Die Enden eines Laufs der eigenen Schleife von Ollama (ollama-integration/06, G7, G18, G27) und die Grenze der Ausgabe.
   runEnds: {
     'step-limit': 'Schrittgrenze erreicht',
     'context-full': 'Kontext voll',
+    'output-limit': 'Ausgabe zu groß. Die nächste Nachricht setzt den Chat fort.',
     'server-crashed': 'Ollama abgestürzt (vermutlich zu wenig Speicher)'
   },
   closed: 'Session beendet',

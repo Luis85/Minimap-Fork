@@ -27,6 +27,7 @@ import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { allRefuse, FACES, facesOver } from '@tests/support/agent-api-faces'
 import { agentId, U } from '@tests/support/agent-api-example'
 import { routeHarness } from '@tests/support/route-harness'
+import { noChats } from '@tests/fakes/own-chat'
 
 const V = absolutePath('/v')
 const ending: (() => unknown)[] = []
@@ -48,6 +49,7 @@ function setup() {
     ...noShow,
     services: noServices,
     autopilots: noProposals,
+    chats: noChats,
     catalog: noCatalog,
     views,
     capture: fakeWindowCapture().capture,

@@ -2,13 +2,18 @@
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
 import { remoteAction, remoteCommand, remoteStart, remoteTerminalKey, remoteTerminalText } from '../remote'
+import { pastFrom, remoteArrangement } from '../remote/pulls'
+import { remoteRanking } from '../remote/ranking'
+import { remoteSeen } from '../remote/seen'
+import { remoteSight } from '../remote/sight'
 
 const profile = v.strictObject({})
 const session = sessionIdSchema
 const one = v.strictObject({ session })
 const before = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(999_999_999))
-const { sequence, prompt } = remoteCommand.entries
-const message = v.strictObject({ session, sequence, prompt })
+const { id: _id, ...command } = remoteCommand.entries
+const { sequence, prompt } = command
+const message = v.strictObject({ session, ...command })
 const action = v.pipe(
   v.strictObject({ session, action: remoteAction }),
   v.check((input) => input.action.id === input.session)
@@ -47,13 +52,27 @@ export const deviceInputs = Object.freeze({
   'sessions.timeline': one,
   'sessions.send': message,
   'sessions.steer': message,
-  'pull-requests.list': inProject,
-  'pull-requests.inspect': v.strictObject({ project, id: project }),
+  // `past`: statt der offenen eine Seite der erledigten, ab dieser Stelle. `features`: dazu Epics und Features.
+  'pull-requests.list': v.strictObject({
+    project,
+    past: v.exactOptional(pastFrom),
+    features: v.exactOptional(v.literal(true))
+  }),
+  'pull-requests.inspect': v.strictObject({
+    project,
+    id: project,
+    /** Nur dieser Teil; ohne Angabe beides. */
+    part: v.exactOptional(v.picklist(['details', 'sessions']))
+  }),
+  'remote.arrange-pull': v.strictObject({ project, ...remoteArrangement.entries }),
+  'remote.rank-backlog': remoteRanking,
+  'remote.report-view': remoteSight,
+  'remote.mark-read': remoteSeen,
   'remote.screen': one,
   'remote.input': terminalInput,
   'sessions.answer': v.pipe(
     action,
-    v.check(({ action: { decision } }) => decision === 'approve' || decision === 'deny' || decision === 'reply')
+    v.check(({ action: { decision } }) => ['approve', 'approve-session', 'deny', 'reply'].includes(decision))
   ),
   'sessions.interrupt': v.pipe(
     action,

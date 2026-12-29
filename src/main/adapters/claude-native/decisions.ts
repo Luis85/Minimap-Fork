@@ -4,8 +4,16 @@ import * as v from 'valibot'
 import { entryInside, type PathPlatform, sameFolder } from '../../../shared/path-containment'
 import { catalogueTexts, type PromptTextOf } from '../../../shared/prompts/text-of'
 import type { ProviderAnswer, NativeStart } from '../../../shared/sessions/native-provider'
-import { actionId, identifier, nativeRequestId, subject } from '../../../shared/sessions/native-values'
+import {
+  actionId,
+  identifier,
+  nativeRequestId,
+  requestSubject,
+  subject,
+  type NativeRefusal
+} from '../../../shared/sessions/native-values'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
+import { questionCard } from '../../../shared/sessions/native-question'
 import type { NativeReply } from '../../ports/native-agent-provider'
 
 type Card = Extract<NativeEvent, { kind: 'requested' }>['request']
@@ -56,23 +64,12 @@ type Pending = {
 }
 
 function ask(item: Question, id: string, action: Command['tool_use_id']): Card | undefined {
-  const labels = item.options.map((o) => o.label)
-  const descriptions = item.options
-    .filter((o) => item.multiSelect || o.description)
-    .map((o) => (o.description ? o.label + ' — ' + o.description : o.label))
-  const text = [item.question, ...descriptions].join('\n')
-  if (!v.is(subject, text) || new Set(labels).size !== labels.length) return
-  return {
-    kind: 'question',
-    subject: text,
-    requestId: v.parse(nativeRequestId, id),
-    actionId: action,
-    ...(item.multiSelect ? {} : { choices: labels })
-  }
+  const card = questionCard(item.question, item.options, item.multiSelect)
+  return card && { ...card, requestId: v.parse(nativeRequestId, id), actionId: action }
 }
 
 const bash = v.strictObject({
-  command: subject,
+  command: requestSubject,
   description: v.optional(v.string()),
   timeout: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(600000))),
   run_in_background: v.optional(v.literal(false)),
@@ -107,28 +104,32 @@ function proposal(tool: Command) {
   return { input, operation, body: [...before, ...after].join('\n') }
 }
 
-function prepare(input: NativeStart, id: string, tool: Command, platform: PathPlatform): Pending | undefined {
+/** Die Anfrage an den Nutzer oder der Grund, aus dem Minimap selbst ablehnt. */
+function prepare(input: NativeStart, id: string, tool: Command, platform: PathPlatform): Pending | NativeRefusal {
   const action = tool.tool_use_id
   const answers = new Map<string, string>()
   if (tool.tool_name === 'AskUserQuestion') {
     const parsed = v.safeParse(questions, tool.input)
-    if (!parsed.success) return
+    if (!parsed.success) return 'unsupported'
     const list = parsed.output.questions
     const card = ask(list[0]!, id, action)
-    if (!card || new Set(list.map((item) => item.question)).size !== list.length) return
+    if (!card || new Set(list.map((item) => item.question)).size !== list.length) return 'unsupported'
     return { id, card, input: parsed.output, questions: list, answers }
   }
-  if (input.config.profile !== 'approval') return
-  if (tool.tool_name === 'Bash' && input.config.shell) return shellRequest(id, tool)
+  if (input.config.profile !== 'approval') return 'unsupported'
+  if (tool.tool_name === 'Bash' && input.config.shell) return shellRequest(id, tool) ?? 'unsupported'
   const change = proposal(tool)
-  if (!change) return
-  const path = target(input.config.cwd, change.input.file_path, platform)
-  if (!v.is(subject, path) || change.body.length > 262144) return
+  if (!change) return 'unsupported'
+  const place = target(input.config.cwd, change.input.file_path, platform)
+  if (typeof place === 'string') return place
+  const { path } = place
+  if (!v.is(subject, path) || change.body.length > 262144) return 'unsupported'
   return {
     id,
     card: {
       kind: 'file',
       subject: path,
+      files: [{ path: place.relative }],
       change: { operation: change.operation, preview: change.body },
       actionId: action,
       requestId: v.parse(nativeRequestId, id)
@@ -139,29 +140,43 @@ function prepare(input: NativeStart, id: string, tool: Command, platform: PathPl
   }
 }
 
+const guarded = /^(?:\.git|\.claude|\.claude\.json)$/i
+
+/**
+ * Git-Daten und Einstellungen von Claude, in jeder Tiefe und Schreibweise. Einzige Ausnahme sind die Dateien in einem
+ * Worktree unter `.claude/worktrees/<name>/` (remote-control/200); darin gilt derselbe Schutz noch einmal.
+ */
+function isProtected(relative: string) {
+  const parts = relative.split('/')
+  const inWorktree = parts[0] === '.claude' && parts[1] === 'worktrees' && parts.length > 3
+  return (inWorktree ? parts.slice(2) : parts).some((part) => guarded.test(part))
+}
+
 function target(cwd: string, raw: string, platform: PathPlatform) {
-  if (/[\p{Cc}\p{Bidi_Control}]/u.test(raw) || raw.split(/[\\/]/).includes('..')) return
+  if (/[\p{Cc}\p{Bidi_Control}]/u.test(raw)) return 'unsupported'
+  if (raw.split(/[\\/]/).includes('..')) return 'outside'
   const path = resolve(cwd, raw)
   const relative = entryInside(cwd, path, platform)
-  if (!relative || relative.split('/').some((part) => /^(?:\.git|\.claude|\.claude\.json)$/i.test(part))) return
-  return path
+  if (!relative) return 'outside'
+  return isProtected(relative) ? 'protected' : { path, relative }
 }
 
 // Unmittelbar vor der einmaligen Zustimmung auch vorhandene Verweise und
 // Mehrfachverlinkungen prüfen. Die CLI prüft ihre Ordnergrenze unabhängig davon.
-async function safeFile(path: string, platform: PathPlatform) {
-  try {
-    const parent = dirname(path)
-    if (!sameFolder(parent, await realpath(parent), platform)) return false
-    const info = await lstat(path).catch((error: NodeJS.ErrnoException) => (error.code === 'ENOENT' ? null : undefined))
-    if (info === null) return true
-    return !!info && info.isFile() && info.nlink === 1 && sameFolder(path, await realpath(path), platform)
-  } catch {
-    return false
-  }
+async function fileRefusal(path: string, platform: PathPlatform): Promise<NativeRefusal | undefined> {
+  const missing = (error: NodeJS.ErrnoException) => (error.code === 'ENOENT' ? null : undefined)
+  const parent = dirname(path)
+  const folder = await realpath(parent).catch(missing)
+  if (folder === null) return 'missing-folder'
+  if (!folder || !sameFolder(parent, folder, platform)) return 'linked'
+  const info = await lstat(path).catch(missing)
+  if (info === null) return
+  if (!info?.isFile() || info.nlink !== 1) return 'linked'
+  const real = await realpath(path).catch(missing)
+  return real && sameFolder(path, real, platform) ? undefined : 'linked'
 }
 
-/** `text`: die Prompttexte in der Sprache der App, je Ablehnung gefragt (`claude.result.denied`, cli-aufrufe/42). */
+/** `text`: die Prompttexte in der Sprache der App, je Ablehnung gefragt (`claude.result.*`, cli-aufrufe/42). */
 export function decisions(
   input: NativeStart,
   emit: (change: Update) => void,
@@ -172,7 +187,8 @@ export function decisions(
   const pending = new Map<string, Pending>()
   const seen = new Set<string>()
   const actions = new Set<string>()
-  const denied = new Set<string>()
+  /** Abgelehnte Aufrufe; der Grund steht nur da, wenn Minimap selbst ablehnte. */
+  const denied = new Map<string, NativeRefusal | undefined>()
   let write: Writer | undefined
   let ended = false
   function invalidate() {
@@ -180,10 +196,10 @@ export function decisions(
     pending.clear()
     stop()
   }
-  function reply(id: string, updatedInput?: object) {
+  function reply(id: string, updatedInput?: object, refusal?: NativeRefusal) {
     const response = updatedInput
       ? { behavior: 'allow', updatedInput }
-      : { behavior: 'deny', message: text('claude.result.denied') }
+      : { behavior: 'deny', message: text(refusal ? `claude.result.refused.${refusal}` : 'claude.result.denied') }
     const line =
       JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: id, response } }) + '\n'
     if (!ended && write?.(line)) return true
@@ -211,10 +227,10 @@ export function decisions(
       if (actions.has(tool.output.tool_use_id)) return invalidate()
       actions.add(tool.output.tool_use_id)
     }
-    const item = tool.success ? prepare(input, id, tool.output, platform) : undefined
-    if (!item) {
-      if (tool.success) denied.add(tool.output.tool_use_id)
-      reply(id)
+    const item = tool.success ? prepare(input, id, tool.output, platform) : 'unsupported'
+    if (typeof item === 'string') {
+      if (tool.success) denied.set(tool.output.tool_use_id, item)
+      reply(id, undefined, item)
       return
     }
     pending.set(id, item)
@@ -238,21 +254,21 @@ export function decisions(
     if (answer.decision === 'reply') return respond(item, answer.text)
     if (answer.decision === 'approve' && item.card.kind === 'question') return { reason: 'unsupported' }
     item.checking = true
-    const permit =
-      answer.decision === 'approve' && (item.path ? await safeFile(item.path, platform) : item.card.kind === 'command')
+    const approved = answer.decision === 'approve'
+    const refusal = approved && item.path ? await fileRefusal(item.path, platform) : undefined
+    const permit = approved && !refusal
     if (pending.get(item.id) !== item || ended) return { reason: 'wrong-request' }
     item.decision = answer.decision
     if (!permit) {
       item.decision = 'deny'
-      denied.add(item.card.actionId)
+      denied.set(item.card.actionId, refusal)
     }
-    return reply(item.id, permit ? item.input : undefined) ? { value: true } : { reason: 'connection-lost' }
+    return reply(item.id, permit ? item.input : undefined, refusal) ? { value: true } : { reason: 'connection-lost' }
   }
   function respond(item: Pending, text: string): NativeReply<true> {
     const list = item.questions
     const current = list?.[item.answers.size]
     if (!list || !current || !text.trim() || !v.is(subject, text)) return { reason: 'invalid-input' }
-    if (item.card.choices && !item.card.choices.includes(text)) return { reason: 'invalid-input' }
     item.answers.set(current.question, text)
     const next = list[item.answers.size]
     if (next) {
@@ -283,6 +299,7 @@ export function decisions(
     settled,
     end,
     denied: (id: string) => denied.has(id),
+    refusal: (id: string) => denied.get(id),
     waiting: () => pending.size > 0,
     onInput: (writer: Writer) => {
       write = writer

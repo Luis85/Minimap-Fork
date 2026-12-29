@@ -247,18 +247,49 @@ describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
     )
     expect(await git.inspect('env', pr)).toMatchObject({ value: { runs: [{ name: 'CI', result: 'in_progress' }] } })
   })
-  it('behält den lokalen Vergleich und nennt den Grund, wenn GitHub fehlt oder abweicht', async () => {
+  it('behält den lokalen Vergleich und nennt den Grund, wenn GitHub fehlt; weicht es ab, gilt GitHub', async () => {
     const { pr, gh } = await setup()
     const client = createGitHubClient(gh)
     const local = { head, base, diff: 'lokal', dirty: false, commits: [], checks: [], comments: [] }
-    expect(await client.inspect(repository, pr, { ...local, head: base })).toMatchObject({
-      value: { diff: 'lokal', remoteProblem: 'differs' }
+    const other = await client.inspect(repository, pr, { own: { ...local, head: base } })
+    expect(other).toMatchObject({
+      value: { head, base, diff: 'file\n' + file.patch, messages: [{ body: 'Feedback' }] }
     })
+    expect(other).not.toHaveProperty('value.remoteProblem')
     const complete = gh.getMockImplementation()!
     gh.mockImplementation(async (args) => (args[3]?.includes('/check-runs') ? undefined : complete(args)))
-    expect(await client.inspect(repository, pr, local)).toEqual({ value: { ...local, remoteProblem: 'unavailable' } })
+    // Ohne die Prüfungen bleibt die Diskussion lesbar; als Nachweis für eine Freigabe zählt das nicht.
+    const partial = await client.inspect(repository, pr, { own: local })
+    expect(partial).toMatchObject({ value: { diff: 'lokal', checks: [], messages: [{ body: 'Feedback' }] } })
+    expect(partial).toMatchObject({ value: { remoteProblem: 'unavailable' } })
+    expect(partial).not.toHaveProperty('value.checksPassed')
+    gh.mockImplementation(async (args) => (args[3]?.includes('/comments') ? undefined : complete(args)))
+    const silent = await client.inspect(repository, pr, { own: local })
+    expect(silent).toMatchObject({ value: { runs: [{ name: 'CI' }], remoteProblem: 'unavailable' } })
+    expect(silent).not.toHaveProperty('value.messages')
+    expect(silent).not.toHaveProperty('value.checksPassed')
     gh.mockImplementation(async () => undefined)
-    expect(await client.inspect(repository, pr, local)).toEqual({ value: { ...local, remoteProblem: 'signed-out' } })
+    expect(await client.inspect(repository, pr, { own: local })).toEqual({
+      value: { ...local, remoteProblem: 'signed-out' }
+    })
+  })
+  it('zeigt die Prüfungen, auch wenn die Diskussion hängt', async () => {
+    const { pr, gh } = await setup()
+    const complete = gh.getMockImplementation()!
+    gh.mockImplementation((args) => (args[3]?.includes('/comments') ? new Promise(() => {}) : complete(args)))
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+      const limit = new AbortController()
+      setTimeout(() => limit.abort(), 50)
+      return limit.signal
+    })
+    try {
+      const answer = await createGitHubClient(gh).inspect(repository, pr, {})
+      expect(answer).toMatchObject({ value: { runs: [{ name: 'CI' }], remoteProblem: 'unavailable' } })
+      expect(answer).not.toHaveProperty('value.messages')
+      expect(answer).not.toHaveProperty('value.checksPassed')
+    } finally {
+      timeout.mockRestore()
+    }
   })
   it('unterscheidet offline und nicht angemeldet', async () => {
     const { git, pr, gh } = await setup()

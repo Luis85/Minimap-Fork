@@ -1,0 +1,74 @@
+/*
+ * Was die Inhalte der Handyseite teilen: Felder, Filter und Überschriften. Tokens und Grundregeln kommen aus styles.css;
+ * Rahmen, Kopf, Inhalt und Fuß bringen ihre Stile selbst mit (`components/frame/`).
+ */
+/* Der Knopf der App zum Kopieren von Code (`CodeCopy.vue`) ist hier fingerbreit. */
+.remote .icon-button {
+  width: 44px;
+  height: 44px;
+}
+
+/* Fingerbreite Felder ab 16 px: Darunter vergrößert iOS die Seite beim Tippen. */
+.remote :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  min-height: 44px;
+  font-size: var(--text-l);
+}
+
+.remote .ui-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.remote :is(button, summary, label, select) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/*
+ * Dorthin geht der Fokus nur von der Seite aus, für Vorleser und die Tab-Taste (remote-control/258); ein Rahmen sähe wie
+ * ausgewählt aus. Knöpfe behalten ihren, auch die ruhenden Reiter mit `tabindex="-1"`.
+ */
+.remote [tabindex='-1']:not(button):focus {
+  outline: none;
+}
+
+/* Filter in einer Zeile, die seitlich rollt; der angeschnittene Knopf zeigt, dass es weitergeht. */
+.remote .chips {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 6px 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.remote :where(h2) {
+  margin: 22px 0 6px;
+  font-size: var(--text-base);
+  font-weight: 650;
+}
+
+/* Ein anderer Chat des Gesprächs, mitten im Verlauf. */
+.remote .chat-link {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  color: inherit;
+  font-size: var(--text-m);
+  text-align: left;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+  cursor: pointer;
+}
+
+.remote .chat-link .name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

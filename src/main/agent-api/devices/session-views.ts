@@ -7,7 +7,8 @@ import {
   sessionsRead,
   sessionsWatch
 } from '../../../shared/agent-api/operations/read-sessions'
-import { remoteHistory, remoteRows, remoteView, type RemoteView } from '../../../shared/remote'
+import { remoteHistory, remoteRows, remoteView, type RemoteRow, type RemoteView } from '../../../shared/remote'
+import { viewFor, withoutRequest } from '../../../shared/remote/device-rights'
 import { callerScope, type OperationHandlers } from '../gate'
 import type { StreamSource } from '../operation-stream'
 import type { DevicePass } from '../device-entrance'
@@ -25,12 +26,13 @@ export const deviceSessionOperations = [
 async function viewOf(device: DevicePass, id: string): Promise<RemoteView | undefined> {
   const view = await device.targets.sessions?.read(id)
   if (!view || view.terminal) return
-  const { control, start } = device.caller
-  const shown = { ...view, control }
-  if (!control) delete shown.requests
-  if (!start) delete shown.continueIn
-  if (!start && !control) delete shown.runId
-  return shown
+  return viewFor(view, device.caller)
+}
+
+/** Die offene Anfrage erfährt nur, wer sie beantworten darf. */
+async function rowsFor(device: DevicePass): Promise<RemoteRow[] | undefined> {
+  const rows = await device.targets.sessions?.list()
+  return device.caller.control ? rows : rows?.map(withoutRequest)
 }
 
 /** Während der ersten Lesung eingegangene Änderungen folgen ihr. Bei mehreren genügt der neueste ganze Stand. */
@@ -97,8 +99,8 @@ export const deviceSessionHandlers: OperationHandlers<typeof deviceSessionOperat
   'sessions.list': {
     ...atDevice,
     async run({ device }) {
-      if (!device?.targets.sessions) return { reason: 'unavailable' }
-      const value = await device.targets.sessions.list()
+      const value = device && (await rowsFor(device))
+      if (!value) return { reason: 'unavailable' }
       const reason = device.recheck()
       return reason ? { reason } : { ok: true, value }
     }
@@ -126,9 +128,8 @@ export const deviceSessionHandlers: OperationHandlers<typeof deviceSessionOperat
   'sessions.watch': {
     ...atDevice,
     async open({ device, signal }) {
-      const sessions = device?.targets.sessions
-      if (!device || !sessions) return { reason: 'unavailable' }
-      return changes(device, '', signal, () => sessions.list())
+      if (!device?.targets.sessions) return { reason: 'unavailable' }
+      return changes(device, '', signal, () => rowsFor(device))
     }
   },
   'sessions.timeline': {

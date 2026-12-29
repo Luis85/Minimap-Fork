@@ -108,4 +108,23 @@ describe('Kennung je Vorgang (architecture/120)', () => {
 
     expect(lines()[0]?.requestId).toEqual(expect.any(String))
   })
+
+  it('nennt dem Vorgang den Kanal, damit das Protokoll einen blockierten Hauptthread zuordnen kann', async () => {
+    const { ipc, handlers, listeners } = fakeIpc()
+    const channels: string[] = []
+    const router = createRouter(
+      ipc,
+      () => true,
+      () => {},
+      () => {},
+      (_id, run, channel) => (channels.push(channel), run())
+    )
+    router.handle(open, (name) => name)
+    router.on(write, () => {})
+
+    await handlers.get('test.open')?.(fromApp, 'a')
+    listeners.get('test.write')?.(fromApp, 'x')
+
+    expect(channels).toEqual(['test.open', 'test.write'])
+  })
 })

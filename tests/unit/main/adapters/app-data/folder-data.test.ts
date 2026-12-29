@@ -48,6 +48,7 @@ type Stores = ReturnType<typeof stores>
 function fillProfile({ profile, data }: Stores, root: AbsolutePath, name: string) {
   const { reviews, windows, extensions, worktrees, studio, inbox, editor } = profile
   profile.recents.environments.remember(root, 1)
+  profile.openProjects.save([...profile.openProjects.read(), root])
   profile.recents.items.remember(root, { kind: 'file', id: 'a.md' }, 1)
   reviews.history.set(root, true)
   reviews.saveTimes(root, '.scratch', { a: 1 })
@@ -56,6 +57,7 @@ function fillProfile({ profile, data }: Stores, root: AbsolutePath, name: string
   // Auch eine alte Installation kann nach dem Umzug noch eine Verknüpfung hinterlassen.
   data.setKey(APP_FILES.epicSessions, root, { epic: [sid(`epic-${name}`)] })
   profile.costs.epics.link(root, 'epic', sid(`epic-${name}`))
+  profile.boardSessions.link(root, { kind: 'feature', id: 'a', title: 'A', session: sid(`board-${name}`) })
   profile.interactions.settings.update(root, () => ({ enabled: true }))
   windows.sidebar.remember(root, { kind: 'shell', shell: 'test' })
   windows.tabs.save(root, { tabs: [], active: null } as unknown as Parameters<typeof windows.tabs.save>[1])
@@ -64,7 +66,7 @@ function fillProfile({ profile, data }: Stores, root: AbsolutePath, name: string
     typeof extensions.grant
   >[1])
   worktrees.save(root, { [`${folderKey(root, platform)}.worktrees/ast`]: { portBase: 4000 } })
-  worktrees.approve(root, ['npm install'])
+  worktrees.saveApprovals(root, [['npm install']])
   studio.assignments.assign(root, 'prototyp', sid(`studio-${name}`))
   studio.selectRule(root, { gap: 4, revision: 1, definition: 'x' })
   studio.remember(sid(`tool-${name}`), { key: 'a', environment: root, root })

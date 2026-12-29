@@ -15,7 +15,14 @@ import AppIcon from '../ui/AppIcon.vue'
 import { useUpdatesStore } from '../../stores/updates'
 const updates = useUpdatesStore()
 const UpdateEntry = defineAsyncComponent(() => import('./UpdateEntry.vue'))
-defineProps<{ environment?: Environment | undefined; drawerOpen?: boolean; sidebarClosed?: boolean }>()
+defineProps<{
+  environment?: Environment | undefined
+  drawerOpen?: boolean
+  sidebarClosed?: boolean
+  /** Mit Remote Control: Es gilt für den ganzen Rechner, darum auch auf der Startseite (remote-control/82), nur nicht beim Laden. */
+  remote?: boolean
+}>()
+const RemoteControl = defineAsyncComponent(() => import('../sessions/RemoteControl.vue'))
 const t = useStartMessages()
 const dialogs = useDialogsStore()
 const whiteboard = useWhiteboardStore()
@@ -149,6 +156,7 @@ if (!mac) {
     >
       <AppIcon name="search" />
     </button>
+    <RemoteControl v-if="remote" :inert="drawerOpen ?? false" />
     <slot name="end" />
   </header>
 </template>
@@ -229,7 +237,8 @@ if (!mac) {
   margin-inline-start: auto;
 }
 
-.app-search-toggle.alone {
+.app-search-toggle.alone:last-child,
+.app-search-toggle.alone ~ :deep(.remote-toggle) {
   margin-inline-end: 8px;
 }
 

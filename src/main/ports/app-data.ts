@@ -18,6 +18,10 @@ export const APP_FILES = {
   secrets: 'secrets.json',
   windowState: 'window-state.json',
   environments: 'environments.json',
+  /** Die offenen Projekte für den Start nach einem stillen Update (remote-control/121). */
+  openProjects: 'open-projects.json',
+  /** Der Stand, mit dem die App zuletzt lief (remote-control/142). */
+  lastStand: 'last-stand.json',
   newSession: 'new-session.json',
   workflow: 'workflow.json',
   reviewHistory: 'review-history.json',
@@ -35,14 +39,36 @@ export const APP_FILES = {
   startedFrom: 'started-from.json',
   sessionRegister: 'session-register.json',
   nativeSessions: 'native-sessions.json',
+  /** Was seit der letzten Fassung davon dazukam (remote-control/313). */
+  nativeSessionsTail: 'native-sessions-tail.json',
   /** Die letzte Wahl des Besitzers je nativer Session (E329), getrennt, damit eine ältere App ihre Chats weiter liest. */
   nativeOwnerOptions: 'native-owner-options.json',
+  /** Welches Gerät „Alles erlauben“ an einer nativen Session einschaltete (remote-control/368), getrennt aus demselben Grund. */
+  nativeAllowedBy: 'native-allowed-by.json',
   nativeAutomations: 'native-automations.json',
   automaticSessions: 'automatic-sessions.json',
   /** Jede Session, in der ein Minimap-Agent je dachte (agents-actors-and-personas/71); die Liste zeigt sie nicht. */
   agentSessions: 'agent-sessions.json',
   /** Die Sessions je Umgebung und Epic, die „Neue Session in diesem Epic“ startete (kosten/13). */
   epicSessions: 'epic-sessions.json',
+  /** Die Favoriten unter den Sessions (remote-control/96). */
+  sessionFavorites: 'session-favorites.json',
+  /** Bis wohin jeder Chat gelesen ist (remote-control/294). */
+  chatReads: 'chat-reads.json',
+  /** Die eigenen Gruppen für Chats (remote-control/120). */
+  chatGroups: 'chat-groups.json',
+  /** Die eigene Reihenfolge der Chats (remote-control/210). */
+  chatOrder: 'chat-order.json',
+  pullOrder: 'pull-order.json',
+  remoteIds: 'remote-ids.json',
+  /** Die Nachrichten vom Handy, die noch warten oder verfallen sind (remote-control/157). */
+  heldMessages: 'held-messages.json',
+  /** Welche Chats Minimap bei einer Änderung weckt (remote-control/124). */
+  chatWakes: 'chat-wakes.json',
+  /** Was Agenten an ihren Chats verknüpft haben (remote-control/238). */
+  chatLinks: 'chat-links.json',
+  /** Welche Tickets und Features sie dabei meinen, je Umgebung (remote-control/265). */
+  boardSessions: 'board-sessions.json',
   prices: 'prices.json',
   /** Bezeichnung und Kennung dieses Rechners für die Momentaufnahme fürs Team (kosten/09). */
   machineLabel: 'machine-label.json',
@@ -183,6 +209,11 @@ export interface AppData {
    * überall die Vorgabe, und die Datei bleibt, wie sie ist.
    */
   read(file: AppFile): StoredRead
+  /**
+   * Der Stempel der Datei, für Leser, die sehr oft fragen: Ist er noch derselbe, steht noch dasselbe darin. `undefined`, wenn
+   * es sie nicht gibt oder ihre letzte Änderung so jung ist, dass eine weitere denselben Stempel haben könnte.
+   */
+  stampOf?(file: AppFile): string | undefined
   /**
    * Setzt einen Schlüssel der Datei (ein Objekt); die übrigen bleiben. `undefined` entfernt ihn.
    * Lesen, Ändern und Schreiben laufen ohne Unterbrechung: Zwei Schreiber derselben Datei

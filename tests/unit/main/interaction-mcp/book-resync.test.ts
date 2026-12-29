@@ -51,7 +51,9 @@ function swappable(first: InteractionStore) {
     save: (environment, write) => current.save(environment, write),
     commit: (environment, write) => current.commit(environment, write),
     markAttempt: (environment, id, eventId) => current.markAttempt(environment, id, eventId),
-    acknowledge: (environment, id, through) => current.acknowledge(environment, id, through)
+    acknowledge: (environment, id, through) => current.acknowledge(environment, id, through),
+    tidy: () => current.tidy(),
+    countOutlived: (retention) => current.countOutlived(retention)
   }
   return { store, swap: (next: InteractionStore) => void (current = next) }
 }

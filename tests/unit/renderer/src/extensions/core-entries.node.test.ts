@@ -238,4 +238,10 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
       { key: 'probeOn', label: { en: 'probeOn' }, kind: 'boolean', value: true }
     ])
   })
+
+  it('eine Einstellung mit eigenem Platz fehlt in der Liste (remote-control/256)', () => {
+    const elsewhere = { ...probe, settingsElsewhere: ['probeLimit', 'probeName'] }
+    const [entry] = coreEntries([elsewhere], switchedOrder([elsewhere], []).states, { probeLimit: 5 }, 'de')
+    expect(entry?.settings?.map(({ key }) => key)).toEqual(['probeTheme', 'probeOn'])
+  })
 })

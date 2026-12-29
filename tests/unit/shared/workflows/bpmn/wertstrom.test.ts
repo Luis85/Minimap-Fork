@@ -140,6 +140,7 @@ const NEW_SKILLS = [
   'review-quality-attributes',
   'run-value-stream',
   'slice-tickets',
+  'steer-architecture',
   'technical-discovery',
   'trace-value'
 ]

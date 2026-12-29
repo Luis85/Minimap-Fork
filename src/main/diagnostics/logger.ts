@@ -17,6 +17,7 @@ import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
 import { UNLIMITED_ATTEMPT } from '../ports/remote-control'
 import type { rateLimit } from './rate-limit'
+import { createMainThreadWatch } from './main-thread'
 import { createTraceStore } from './trace-store'
 import { createRequestContext } from './request-context'
 import { reportEnvNotes, type EnvReading } from '../../shared/env-catalog'
@@ -197,7 +198,7 @@ export function folderLog(
  * Das eine Protokoll des Prozesses mit dem Kontext der Vorgänge, den der Router
  * bekommt (architecture/120). Die Stufe kommt aus `MINIMAP_LOG_LEVEL` (ohne Katalog:
  * `info`). Es beginnt mit der Zeile `app.start`, `start` sind Werte der App wie
- * Version und System; danach die Befunde des Katalogs (`reportEnvNotes`).
+ * Version und System; danach die Befunde des Katalogs (`reportEnvNotes`). `mainThread` misst erst nach `start()`.
  */
 export function processLog(
   folder: string | undefined,
@@ -209,7 +210,7 @@ export function processLog(
   const log = folderLog(folder, { stdout, level: env?.values.MINIMAP_LOG_LEVEL ?? 'info', requestId: requests.current })
   log.info('app.start', start)
   reportEnvNotes(log, env?.notes ?? [])
-  return { log, requests, traces: createTraceStore(requests.current) }
+  return { log, requests, traces: createTraceStore(requests.current), mainThread: createMainThreadWatch(log) }
 }
 
 /**

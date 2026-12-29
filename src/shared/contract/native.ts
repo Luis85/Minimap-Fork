@@ -1,6 +1,6 @@
 import { devicesActivity } from '../agent-api/operations/manage-paired-devices'
 import { operationRequest } from './operation-request'
-import { remoteInfo, remoteStock, remoteSettings, remoteUnsaved } from '../remote'
+import { remoteInfo, remoteLaunching, remoteStock, remoteSettings, remoteUnsaved } from '../remote/settings'
 import { verificationRequest, verificationOutcome } from '../sessions/native-verification'
 import * as v from 'valibot'
 import {
@@ -36,6 +36,7 @@ import {
   sequence,
   nativeSessionId as sessionId
 } from '../sessions/native-values'
+import { wokenList } from '../sessions/woken-by'
 import { sessionList } from './sessions'
 import { name } from './values'
 import { attachments, skillId } from '../sessions/native-context'
@@ -65,6 +66,15 @@ const eventList = (compact: boolean, item: typeof nativeEvent | typeof storedNat
     )
   )
 const events = eventList(false)
+/**
+ * Verweise einer gespeicherten Nachricht: Was eine neuere App dazulernte und diese nicht kennt, fällt einzeln weg.
+ * Sonst wäre nach einem Schritt zurück der ganze Bestand unlesbar.
+ */
+const storedReferences = v.pipe(
+  v.array(v.unknown()),
+  v.transform((items) => items.filter((item) => v.is(nativeMessage.references, [item]))),
+  nativeMessage.references
+)
 const historyOf = (item?: typeof storedNativeEvent) =>
   v.array(
     v.strictObject({
@@ -72,8 +82,10 @@ const historyOf = (item?: typeof storedNativeEvent) =>
       submittedAt: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
       observed: v.optional(v.record(v.string(), v.pipe(v.number(), v.safeInteger(), v.minValue(0)))),
       promptPrefix: v.optional(nativeMessage.prompt),
+      /** Kein Mensch schrieb ihn: Minimap weckte den Chat (remote-control/233). */
+      woken: v.optional(v.fallback(v.optional(wokenList), undefined)),
       prompt: nativeMessage.prompt,
-      references: v.optional(nativeMessage.references),
+      references: v.optional(item ? storedReferences : nativeMessage.references),
       events: eventList(true, item)
     })
   )
@@ -128,6 +140,7 @@ export const native = {
       /** `right-not-granted`: Ein Recht ließ sich nicht speichern und gilt nicht; die Freigabe läuft weiter. */
       v.strictObject({
         ...remoteStock,
+        ...remoteLaunching,
         reason: v.picklist([
           'certificate',
           'certificate-changed',
@@ -221,8 +234,12 @@ export const native = {
   compactionDone: request('native.compaction-done', { in: sessionId, out: reply(compactionLog) }),
   compactions: request('native.compactions', { in: sessionId, out: reply(compactionLog), reads: true }),
   answer: request('native.answer', { in: nativeAnswer, out: accepted }),
+  /** „Alles erlauben“ (`on`) oder „Wieder fragen“; gilt für diesen Chat, bis der Nutzer es zurücknimmt. */
+  allowAll: request('native.allow-all', { in: v.strictObject({ sessionId, on: v.boolean() }), out: accepted }),
   close: request('native.close', { in: sessionId, out: accepted }),
   deleteHistory: request('native.delete-history', { in: sessionId, out: accepted }),
+  /** Bis zu diesem Ereignis war der Chat im Fenster zu sehen (remote-control/294); für die Handys gilt er damit als gelesen. */
+  seen: message('native.seen', { in: v.object({ sessionId, sequence }) }),
   /** Nur eine beendete Session; `busy` sonst, `gone`, wenn es sie in dieser Umgebung nicht gibt. */
   archive: request('native.archive', { in: sessionId, out: shelved }),
   unarchive: request('native.unarchive', { in: sessionId, out: shelved }),

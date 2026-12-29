@@ -143,6 +143,15 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     expect((await perform({ kind: 'schedule', id, tickets: [b] })).scheduledTickets).toEqual([b])
     expect((await perform({ kind: 'assign', id, contextId: null })).scheduledTickets).toEqual([])
   })
+  it('ändert die Features, ohne die Beschreibung anzufassen, und behält sie sonst (remote-control/324)', async () => {
+    const { perform } = setup()
+    const { title, description, tickets } = await perform({ kind: 'stage', id, stage: 'design' })
+    const same = { kind: 'edit', id, title, description, tickets } as const
+    const set = await perform({ ...same, features: ['kosten', 'gibt-es-nicht', 'kosten'] })
+    expect(set).toMatchObject({ features: ['kosten', 'gibt-es-nicht'], description, tickets })
+    expect((await perform({ ...same, title: 'Neu' })).features).toEqual(['kosten', 'gibt-es-nicht'])
+    expect((await perform({ ...same, features: [] })).features).toEqual([])
+  })
   it('bewahrt Entwurf, Verlauf und ausgewählte Tickets getrennt von einer neuen Stufe', async () => {
     const { perform, change } = setup()
     const tickets = ['.scratch/example/issues/01-csv.md']
@@ -157,6 +166,20 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     expect(await change({ kind: 'assign', id, contextId: 'missing' })).toEqual({ reason: 'missing' })
     expect((await perform({ kind: 'link-session', id, session: 'chat' })).sessions).toEqual(['chat'])
     expect((await perform({ kind: 'link-session', id, session: 'chat' })).sessions).toEqual(['chat'])
+  })
+  it('schreibt eine verknüpfte Session nie in die Akte im Repository (remote-control/238)', async () => {
+    const { perform, parts } = setup()
+    const record = () => new TextDecoder().decode(parts.files.contents().get(`.minimap/pull-requests/${id}.md`))
+    const before = record()
+    expect((await perform({ kind: 'link-session', id, session: 'geheime-session' })).sessions).toEqual([
+      'geheime-session'
+    ])
+    expect(record()).toBe(before)
+    // Auch wenn die Akte danach aus anderem Grund neu geschrieben wird.
+    await perform({ kind: 'stage', id, stage: 'design' })
+    expect(record()).not.toBe(before)
+    for (const bytes of parts.files.contents().values())
+      expect(new TextDecoder().decode(bytes)).not.toContain('geheime-session')
   })
   it('bindet Diskussion, Antworten und Freigabe an den Stand und trennt sie vom Merge', async () => {
     const { perform, change, dispose, parts } = setup()

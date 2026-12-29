@@ -1,8 +1,10 @@
 import * as v from 'valibot'
 import { enrichReviews } from './review-signals'
+import { untilAborted } from '../../../shared/util/until-aborted'
 import { sameRepository } from '../../../shared/pr-platform'
 import { fromPlatform, onlyLocal, type PullRequest, type PrInspection } from '../../../shared/pull-requests'
 import type { PrReply, PrWrite } from '../../ports/pull-request-git'
+import { changesAt, type KnownChanges, type LocalChanges } from '../../ports/pull-request-platform'
 import type { GitHubCall } from './command'
 import { ciState, remoteDiff, reviewNotes, timeOf } from './pr-pages'
 import { oid } from '../git-cli/publish-status'
@@ -23,6 +25,7 @@ const pull = v.object({
   draft: v.boolean(),
   state: v.picklist(['open', 'closed']),
   merged_at: v.nullable(v.string()),
+  closed_at: v.nullish(v.string()),
   updated_at: v.nullish(v.string()),
   user: v.nullable(user),
   assignees: v.optional(v.array(user), []),
@@ -44,6 +47,7 @@ export function api(gh: GitHubCall, path: string, ...args: string[]) {
 export function item(repository: string, p: Entry): PullRequest {
   const labels = p.labels.map((l) => l.name)
   const updatedAt = timeOf(p.updated_at)
+  const endedAt = timeOf(p.merged_at ?? p.closed_at)
   return {
     ...fromPlatform(labels),
     id: 'github-' + repository.toLowerCase().replace('/', '--') + '-' + p.number,
@@ -60,27 +64,30 @@ export function item(repository: string, p: Entry): PullRequest {
       head: p.head.sha,
       draft: p.draft,
       labels,
-      author: p.user?.login ?? ''
+      author: p.user?.login ?? '',
+      ...(p.head.repo?.full_name.toLowerCase() !== repository.toLowerCase() && { fork: true as const })
     },
     merged: p.merged_at !== null,
     closed: p.state === 'closed',
+    ...(endedAt !== undefined && { endedAt }),
     ...(updatedAt !== undefined && { updatedAt })
   }
 }
 
 export async function list(
   gh: GitHubCall,
-  repository: string
-): Promise<PrReply<{ items: PullRequest[]; login: string | null }>> {
+  repository: string,
+  state: 'all' | 'open' = 'all'
+): Promise<PrReply<{ items: PullRequest[]; login: string }>> {
   const me = v.safeParse(user, await api(gh, 'user'))
   if (!me.success) return { reason: 'offline' }
   const byNumber = new Map<number, PullRequest>()
   for (let page = 1; page <= 1000; page++) {
     const result = await api(
       gh,
-      'repos/' + repository + '/pulls?state=all&sort=created&direction=asc&per_page=50&page=' + page,
+      'repos/' + repository + '/pulls?state=' + state + '&sort=created&direction=asc&per_page=50&page=' + page,
       '--jq',
-      'map({number,title,body,draft,state,merged_at,updated_at,user:{login:.user.login},assignees:[.assignees[]|{login}],labels:[.labels[]|{name}],head:{ref:.head.ref,sha:.head.sha,repo:.head.repo|if . then {full_name} else null end},base:{ref:.base.ref,sha:.base.sha,repo:{full_name:.base.repo.full_name}}})'
+      'map({number,title,body,draft,state,merged_at,closed_at,updated_at,user:{login:.user.login},assignees:[.assignees[]|{login}],labels:[.labels[]|{name}],head:{ref:.head.ref,sha:.head.sha,repo:.head.repo|if . then {full_name} else null end},base:{ref:.base.ref,sha:.base.sha,repo:{full_name:.base.repo.full_name}}})'
     )
     const pulls = v.safeParse(v.array(pull), result)
     if (!pulls.success) return { reason: 'offline' }
@@ -146,13 +153,16 @@ export async function online(
   gh: GitHubCall,
   repository: string,
   pr: PullRequest,
-  local?: PrInspection
+  known: KnownChanges = {}
 ): Promise<PrReply<PrInspection>> {
   const row = await current(gh, repository, pr)
-  if (!row) return onlyLocal(await unreachable(gh), local)
-  if (local && (local.head !== row.head.sha || local.base !== row.base.sha)) return onlyLocal('differs', local)
-  const result = await reviewData(gh, repository, row, local)
-  return 'reason' in result ? onlyLocal(result.reason, local) : result
+  if (!row) return onlyLocal(await unreachable(gh), known.own)
+  const { own } = known
+  // Ohne den Branch auf dem Rechner nennt GitHub die Änderungen selbst, samt dem, was daran fehlt.
+  const changes = own && (await changesAt(known, row.head.sha, row.base.sha))
+  const result = await reviewData(gh, repository, row, changes)
+  if ('reason' in result) return onlyLocal(result.reason, own)
+  return { value: { ...result.value, dirty: own?.dirty ?? false } }
 }
 /** Der Exit-Code sagt ohne Netz, ob ein Zugang hinterlegt ist; das Token selbst verlässt `command.ts` nicht. */
 export async function unreachable(gh: GitHubCall) {
@@ -162,22 +172,29 @@ export async function loginOf(gh: GitHubCall) {
   const account = await api(gh, 'user')
   return v.is(user, account) ? account.login : undefined
 }
+/** So lange wartet der eine Teil noch auf den anderen. */
+const OTHER_PART_MS = 8_000
+/** Prüfungen und Diskussion: Hängt eins von beiden, kommt das andere trotzdem (remote-control/373). */
+async function eachForItself<A, B>(one: Promise<A>, other: Promise<B>): Promise<[A | undefined, B | undefined]> {
+  await Promise.race([one, other])
+  const late = AbortSignal.timeout(OTHER_PART_MS)
+  return Promise.all([untilAborted(one, late, undefined), untilAborted(other, late, undefined)])
+}
 async function reviewData(
   gh: GitHubCall,
   repository: string,
   row: Entry,
-  local?: PrInspection
+  known?: Partial<PrInspection> & LocalChanges
 ): Promise<{ value: PrInspection } | { reason: 'unavailable' | 'stale' }> {
   const root = 'repos/' + repository + '/'
   const path = root + 'pulls/' + row.number
   const read = (route: string) => api(gh, route)
-  const [login, status, comments, changes] = await Promise.all([
+  const [login, [status, comments], changes] = await Promise.all([
     loginOf(gh),
-    ciState(read, root, row.head.sha),
-    reviewNotes(read, root, row.number, row),
-    local ?? remoteDiff(read, path, row)
+    eachForItself(ciState(read, root, row.head.sha), reviewNotes(read, root, row.number, row)),
+    known ?? remoteDiff(read, path, row)
   ])
-  if (!changes || !comments || !status || !login) return { reason: 'unavailable' }
+  if (!changes || !login || !(comments || status)) return { reason: 'unavailable' }
   const latest = await readPull(gh, repository, row.number)
   if (!latest || !sameReview(row, latest)) return { reason: 'stale' }
   return {
@@ -187,10 +204,16 @@ async function reviewData(
       repository,
       dirty: false,
       ...changes,
-      ...discussion({ login }, repository, row, comments.inline),
-      comments: comments.comments,
-      messages: comments.messages,
-      ...status,
+      comments: [],
+      checks: [],
+      ...(comments && {
+        ...discussion({ login }, repository, row, comments.inline),
+        comments: comments.comments,
+        messages: comments.messages
+      }),
+      ...(status && { checks: status.checks, runs: status.runs }),
+      // Fehlt eins von beiden, bleibt das andere lesbar, aber es ist kein Nachweis für eine Freigabe.
+      ...(comments && status ? { checksPassed: status.checksPassed } : { remoteProblem: 'unavailable' as const }),
       login
     }
   }

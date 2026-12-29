@@ -11,7 +11,6 @@ import { containsPath } from '../../shared/path-containment'
 import { pathPlatform } from '../adapters/platform'
 import { timeOperation } from '../../shared/util/timing'
 import { follow } from '../../shared/util/follow'
-import { sameList } from '../../shared/util/same-list'
 import type { DesktopArchive, LocatedSession, TranscriptChange, TranscriptIndex } from '../ports/claude-data'
 import type { AttachId } from '../ports/claude-cli'
 import type { Disposable } from '../ports/disposable'
@@ -20,6 +19,7 @@ import { watchActivity, type ActivityWatch, type Whereabouts } from './activity'
 import { pendingBackground } from './background-writer'
 import { cacheSessionList } from './session-inventory'
 import { environmentFolders, inRemoved, isSessionInside, overviewsOf, type EnvironmentFolders } from './session-list'
+import { changedFolders, placesOf } from './session-folders'
 import { createSessionEvents } from './session-events'
 import { sessionOrigins, unreadAccounts } from './session-origins'
 import { sessionsElsewhere } from './sessions-elsewhere'
@@ -203,13 +203,18 @@ export function createSessions({
     return watchedActivity().whereabouts(sessionId)
   }
 
+  /** Diese eine Session frisch aus ihrer Datei; nichts, wenn nur die ganze Liste sicher sagt, welche gilt. */
+  async function singleInfo(sessionId: SessionId): Promise<LocatedSession | undefined> {
+    const watched = await transcripts
+    if (!watched || !(await watched.canReadSingle(sessionId))) return undefined
+    const info = await data.getSessionInfo(sessionId).catch(() => undefined)
+    return info?.sessionId === sessionId ? info : undefined
+  }
+
   /** Die Leseansicht fragt bei jeder neuen Nachricht. Niemals den zwischengespeicherten Ordner verwenden. */
   async function freshInfo(sessionId: SessionId): Promise<LocatedSession | undefined> {
-    const watched = await transcripts
-    if (watched && (await watched.canReadSingle(sessionId))) {
-      const info = await data.getSessionInfo(sessionId).catch(() => undefined)
-      if (info?.sessionId === sessionId) return info
-    }
+    const single = await singleInfo(sessionId)
+    if (single) return single
     return (await sessionList.fresh()).find((listed) => listed.sessionId === sessionId)
   }
 
@@ -288,7 +293,7 @@ export function createSessions({
    * Fenster (worktree-management/08), in einem Worktree mit Status (worktree-management/21):
    * Ändern sie sich, sehen die Worktrees gleich nach.
    */
-  let pushedCwds = new Map<string, readonly string[]>()
+  let pushedCwds = new Map<string, ReturnType<typeof placesOf>>()
 
   /** Die Sessions der Umgebung samt Zähler, für die Anfrage des Fensters. */
   async function environmentList(environmentPath: AbsolutePath): Promise<SessionList> {
@@ -300,13 +305,16 @@ export function createSessions({
   }
 
   /**
-   * Gehört die Session zur Umgebung? Erst aus der zwischengespeicherten Liste,
-   * sonst frisch: Eine eben gestartete steht oft noch nicht darin.
+   * Gehört die Session zur Umgebung? Zuerst nur aus ihrer eigenen Datei: Der Bildschirm eines Terminals am Handy fragt
+   * das bei jedem Bild, und die ganze Liste öffnet jeden Verlauf (remote-control/350). Sagt die Datei nicht Ja, zählt
+   * die zwischengespeicherte Liste, sonst eine frische: Eine eben gestartete steht oft noch nicht darin.
    */
   async function sessionInEnvironment(environmentPath: AbsolutePath, sessionId: SessionId): Promise<boolean> {
     const folders = await visibleFoldersOf(environmentPath)
     if (folders.hiddenSessionIds?.has(sessionId)) return false
     const liveActivity = watchedActivity()
+    const single = await singleInfo(sessionId)
+    if (single && isSessionInside(folders, sessionId, [single], liveActivity)) return true
     return (
       isSessionInside(folders, sessionId, await sessionList.forAccess(accessReuseMs), liveActivity) ||
       isSessionInside(folders, sessionId, await sessionList.fresh(), liveActivity)
@@ -438,13 +446,9 @@ export function createSessions({
   /** Schickt jedem Fenster seinen Stand. */
   function sendListState(state: ListState | undefined): void {
     if (!state) return
-    const cwds = new Map<string, readonly string[]>()
+    const cwds: typeof pushedCwds = new Map()
     for (const { page, path, name, sessions } of state.windows) {
-      // In einem Worktree zählt auch der Status: Wechselt er, hat der Agent wohl committet (worktree-management/21).
-      cwds.set(
-        path,
-        sessions.map((session) => (session.worktree ? `${session.cwd}\n${session.status ?? ''}` : session.cwd))
-      )
+      cwds.set(path, placesOf(sessions))
       // Das Fenster kann inzwischen zu sein.
       if (page.isClosed()) continue
       reportList(page, path, { revision: state.revision, sessions, ...unreadAccounts(data) })
@@ -452,7 +456,10 @@ export function createSessions({
     }
     const before = pushedCwds
     pushedCwds = cwds
-    for (const [path, now] of cwds) if (!sameList(before.get(path), now)) sessionCwdsChanged(path)
+    for (const [path, now] of cwds) {
+      const folders = changedFolders(before.get(path) ?? [], now)
+      if (folders.length) sessionCwdsChanged(path, folders)
+    }
     announceListed(state)
     const { start } = state
     if (start && !start.page.isClosed()) publish(start.page, contract.overviewsChanged, start.overviews)

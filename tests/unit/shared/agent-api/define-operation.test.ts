@@ -42,7 +42,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     defineOperation({ ...peek, id: 'demo.off', access: 'off' })
   })
 
-  it('der Kern hat Anwendungsfall 1, 2, das ECS (studio-ecs/33, 35), die Autopiloten (workflows/78), core.status (agenten-zugriff/34), catalog.* (agenten-zugriff/39) und board.* (workflow-board/67, 71), die Fassung Hauptnummer.Nebennummer', () => {
+  it('der Kern hat Anwendungsfall 1, 2, das ECS (studio-ecs/33, 35), die Autopiloten (workflows/78), core.status (agenten-zugriff/34), catalog.* (agenten-zugriff/39), board.* (workflow-board/67, 71) und den eigenen Chat (remote-control/127, 138, 139, 143, 211), die Fassung Hauptnummer.Nebennummer', () => {
     // Bewusst wörtlich: Eine neue Operation fällt hier auf, auch eine, die einschaltet oder Rechte erweitert.
     expect(KERNEL_OPERATIONS.map(({ id }) => id)).toEqual([
       'view.windows',
@@ -64,7 +64,20 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'autopilots.list',
       'autopilots.propose',
       'autopilots.withdraw',
+      'chat.rename',
+      'chat.branch',
+      'chat.subscribe',
+      'chat.subscriptions',
+      'chat.unsubscribe',
+      'chat.schedule',
+      'chat.scheduled',
+      'chat.unschedule',
+      'chat.request-pages',
+      'chat.links',
       'core.status',
+      'core.start-recording',
+      'core.stop-recording',
+      'core.recording',
       'catalog.list',
       'catalog.describe',
       'board.show',
@@ -231,7 +244,11 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'sessions.rename',
       'remote.screen',
       'remote.input',
-      'remote.projects'
+      'remote.projects',
+      'remote.arrange-pull',
+      'remote.rank-backlog',
+      'remote.report-view',
+      'remote.mark-read'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })
@@ -256,6 +273,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'devices.accept-certificate',
       'devices.activity',
       'remote.projects',
+      'remote.report-view',
       'git.watch-requirement'
     ])
     expect(REASON_EXIT_CODES[reasonClass(AGENT_OPERATIONS, 'environment-not-open')]).toBe(4)

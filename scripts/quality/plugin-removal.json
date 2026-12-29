@@ -259,6 +259,7 @@
       "tests/unit/renderer/src/components/settings/SettingsInbox.test.ts",
       "tests/unit/shared/i18n/inbox-*.test.ts",
       ".scratch/kontakte/prototype/kontakte/**",
+      ".scratch/composer/prototype/aktueller-stand/**",
       ".scratch/app-rahmen/prototype/einstellungen-neu/AbschnittInbox.vue",
       ".scratch/composer/prototype/aktueller-stand/inbox/**",
       "src/shared/plugins/inbox/**",
@@ -743,6 +744,8 @@
       "tests/unit/renderer/src/components/workflows/autopilots/AutopilotPulls.test.ts",
       "tests/unit/renderer/src/plugins/pull-requests/**",
       "tests/unit/shared/plugins/pull-requests/**",
+      "tests/unit/main/ipc/plugins/pull-request-capabilities.testutil.ts",
+      "tests/unit/main/ipc/plugins/pull-request-sessions.test.ts",
       "tests/unit/main/ipc/plugins/pull-request-view.test.ts",
       "tests/web/plugins/pull-requests.ts"
     ],

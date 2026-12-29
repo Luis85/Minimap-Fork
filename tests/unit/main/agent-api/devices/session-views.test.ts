@@ -25,7 +25,6 @@ function setup({ control, start }: (typeof rights)[number]) {
     sequence: 1,
     status: 'running',
     writable: false,
-    turns: [],
     requests: pending,
     runId: 'run',
     continueIn: 'project',
@@ -106,7 +105,6 @@ it.each(rights)('zeigt je Recht dieselben Felder in Antworten und beiden Ströme
     sequence: 1,
     status: 'running',
     writable: false,
-    turns: [],
     control,
     ...(control && { requests: pending }),
     ...((control || start) && { runId: 'run' }),
@@ -252,4 +250,18 @@ it('holt Meldungen während eines langsamen Lesens einmal nach', async () => {
   expect((await timeline.next()).value.change).toMatchObject({ sequence: 2 })
   expect((await timeline.next()).value.change).toMatchObject({ sequence: 3 })
   await timeline.return?.()
+})
+
+it.each([true, false])('nennt offene Anfragen in der Liste nur mit dem Recht für Freigaben (%s)', async (control) => {
+  const { device, sessions, row, follow } = setup({ control, start: true })
+  const asks = { kind: 'question' as const, subject: 'Welches Format?' }
+  // Bei einer Idee steht die Anfrage auch als Frage da; was ihr Entwurf offen lässt, dürfen alle wissen.
+  const asking = { ...row, asks, idea: { question: 'Welches Format?' } }
+  const drafted = { ...row, id: 't', idea: { question: 'Trennzeichen?' } }
+  sessions.list.mockResolvedValue([asking, drafted] as never)
+  const value = control ? [asking, drafted] : [{ ...row, idea: {} }, drafted]
+  expect(await device.call('sessions.list', {})).toEqual({ ok: true, value })
+  const list = await follow('')
+  expect((await list.next()).value.snapshot).toEqual(value)
+  await list.return?.()
 })

@@ -25,6 +25,18 @@ import type { Logger } from '../../ports/logger'
 import { jsonWindowProfile } from './window-profile'
 import { automationStore } from './automation-store'
 import { jsonSessionChoices } from './session-choices'
+import { jsonLastStand } from './last-stand'
+import { jsonOpenProjects } from './open-projects'
+import { jsonPhoneKey } from './phone-key'
+import { jsonBoardSessions } from './board-sessions'
+import { jsonChatLinks } from './chat-links'
+import { jsonChatWakes } from './chat-wakes'
+import { jsonHeldMessages } from './held-messages'
+import { jsonChatReads } from './chat-reads'
+import { jsonSessionFavorites } from './session-favorites'
+import { jsonChatGroups } from './chat-groups'
+import { jsonChatOrder } from './chat-order'
+import { jsonPullOrder } from './pull-order'
 import { jsonAccountBindings } from './account-bindings'
 import { jsonDirectBindings } from './direct-bindings'
 import { createStartedFromStore } from './started-from'
@@ -74,9 +86,21 @@ export function jsonProfile(
     bindings: { ...jsonDirectBindings(linked), accounts: jsonAccountBindings(linked) },
     automations: automationStore(data),
     sessionChoices: jsonSessionChoices(data),
+    sessionFavorites: jsonSessionFavorites(data),
+    chatReads: jsonChatReads(data),
+    chatGroups: jsonChatGroups(data),
+    chatOrder: jsonChatOrder(data),
+    pullOrder: jsonPullOrder(data),
+    heldMessages: jsonHeldMessages(data),
+    phoneKey: jsonPhoneKey(data),
+    chatWakes: jsonChatWakes(data),
+    chatLinks: jsonChatLinks(data),
+    boardSessions: jsonBoardSessions(data, paths),
     settings: jsonSettings(data),
-    history: jsonNativeHistory(data),
+    history: jsonNativeHistory(data, log),
     recents: jsonRecents(data),
+    openProjects: jsonOpenProjects(data),
+    lastStand: jsonLastStand(data),
     calls: jsonCallFiles(data),
     sessionRegister: {
       ...storedFile(data, APP_FILES.sessionRegister),

@@ -1,0 +1,54 @@
+# 350: Nach dem Start und während der Arbeit liest die App das Board zu oft
+
+**What to build:** Die App antwortet auch in den ersten Minuten nach dem Start und während Chats arbeiten sofort.
+
+**Type:** bug
+
+**Status:** ready-for-agent
+
+Verwandt: 313 (Hauptprozess ausgelastet), 348 (Ladezeichen)
+
+## Was passiert
+
+Der Nutzer, 28.12.2026: „das hochfahren/laden einer session dauert auch auf dem pc sehr lange, die app sieht dann wie eingefroren aus“.
+
+## Ursache
+
+**Belegt** (App auf `ec751cc6e2`, rund 30 Worktrees, nur gelesen):
+
+- Laut Projektleitung liegt der Hauptthread in den ersten zwei Minuten nach dem Start bei 87 bis 96 Prozent.
+- Danach wird es ruhig: ab Minute 4,5 vier Minuten lang im Mittel 3 bis 6 Prozent. Die Spitze aus 313 zu jeder vollen Minute gibt es nicht mehr.
+- Ab Minute 9 schwankte es wieder zwischen 1 und 97 Prozent, im Mittel je Minute zwischen 19 und 55. In fünf weiteren Minuten waren dabei fast nur Dateien unter `.scratch` offen, gut zwei Drittel davon in Worktrees.
+- `native-sessions.json` (45 MB) zu lesen und zu zerlegen dauert zusammen 0,3 Sekunden. Die Prüfung mit Valibot ist nicht gemessen.
+
+**Vermutet, aus dem Code:**
+
+- Beim Start meldet sich je Worktree ein Wächter bereit, und jede Meldung lässt das Board neu lesen. Bis alle bereit sind, zählen dabei auch die übrigen Worktrees als unbekannt.
+- Leser mit eigenem Blick auf die Dateien halten je einen eigenen Stand: Jeder liest einmal alles.
+- Autopilot und Kosten lesen jedes Mal frisch (`boardOf` in `autopilot-parts.ts` und `cost-requests-parts.ts`).
+
+Prüfweg: ein CPU-Profil an einer eigenen Instanz mit einer Kopie des Profils, Remote Control aus, danach löschen; dazu ein Zähler, wer wie oft liest.
+
+## Abnahmekriterien
+
+- [x] Ein CPU-Profil der ersten drei Minuten nennt die größten Verursacher mit Anteil.
+  - Prüfung: critical · Messung
+- [x] 30 Sekunden nach dem Start liegt der Hauptthread mit 30 Worktrees im Mittel unter 40 Prozent.
+  - Prüfung: critical · Messung in der laufenden App
+- [ ] Ändert sich ein Ticket im Hauptordner, liest kein Leser unberührte Worktrees neu.
+  - Prüfung: standard · Unit-Test
+
+## Comments
+
+- 28.12.2026, 22:16 Uhr, Umsetzung: **Gemessen** an einer abgeschotteten eigenen Instanz mit einer Kopie des Profils (danach gelöscht), je 150 Sekunden ab dem Öffnen des Projekts, 28 Worktrees mit 106.000 Dateien unter `.scratch`. Von rund 35 Sekunden Arbeit des Hauptthreads gingen 11,5 in das Starten von gut 600 Git-Prozessen, rund 4 in das Einlesen der Gesprächsverläufe von Claude Code, der Rest vor allem in das erste Lesen der Dateiwächter und der Tickets.
+- **Behoben:** (1) Git startet unter macOS und Linux in einem Arbeits-Thread (`git-thread.ts`, `git-worker.ts`). (2) Die Zahl der Commits voraus und zurück bleibt auch gegen `origin/main` gemerkt; bisher zählte jeder Blick neu. (3) Aus den Verläufen werden nur noch passende Zeilen in Text umgewandelt. (4) Die Wächter prüfen Pfade ohne Umweg.
+- **Ergebnis in der Testinstanz:** Stillstände über 100 ms zusammen 14,4 s vorher, 6,7 bis 8,3 s nachher; Volllast nach dem Öffnen rund 40 s vorher, 30 s nachher. Danach mit einem geänderten Ticket alle drei Sekunden 12 bis 17 Prozent. Laufende Chats und ein verbundenes Handy waren nicht dabei: Die Messung in der echten App steht aus.
+- Windows startet Git weiter im Hauptthread. Der Aufruf `claude agents` alle zwei Sekunden auch, je Start rund 15 ms.
+- 28.12.2026, Projektleitung: Freigegeben, vor dem Merge von #372 und vor allem Kleinen.
+- 28.12.2026, Umsetzung: **Vergleichswert ohne die Behebung**, App auf `329e125769` ab etwa 25 s nach dem Start, 13 Minuten in Schritten von 5 s, nur gelesen. Hauptthread im Mittel je Minute ab Minute 0: 72, 29, 67, 38, 51, 27, 28, 31, 25, 12, 9, 5, 5 %. Über 80 %: in den ersten drei Minuten zusammen 45 s, danach bis Minute 7 noch 20 s, später nie. `main-thread.blocked` stand genau einmal im Protokoll (1102 ms, gleich nach dem Start). **Einschränkung:** In den ersten Minuten bauten und testeten Agenten in den Worktrees; ein Teil der Last kommt davon. Der Vergleich mit `66a20eadcc` braucht darum denselben Zeitraum nach dem Start, möglichst ohne solche Arbeit daneben.
+- 28.12.2026, 23:25 Uhr, Umsetzung: **Mit der Behebung gemessen**, App auf `66a20eadcc`, Start 23:09:59 Uhr, Minute 2:30 bis 13:25 in Schritten von 5 s, nur gelesen, ohne Prüfungen oder Builds von mir daneben. Hauptthread im Mittel je Minute, in Klammern ohne Behebung: Minute 2: 3 (67), 3: 5 (38), 4: 4 (51), 5: 3 (27), 6: 19 (28), 7: 25 (31), 8: 38 (25), 9: 26 (12), 10: 26 (9), 11: 26 (5), 12: 25 (5) %. Über 80 %: zusammen 15 s in einzelnen Schritten, nie zwei nacheinander. Kein `main-thread.blocked` seit dem Start. Die ersten 95 s stammen von der Projektleitung: 33 s Rechenzeit in den ersten 41 s, danach im Mittel 7 %.
+- **Was das heißt:** Die lange Last nach dem Start ist weg. Ab Minute 6 kommen aber alle 10 bis 25 s kurze Spitzen von 40 bis 90 %, mehr als im Vergleichslauf zur selben Zeit. Die Ursache ist **offen**: Das Protokoll nennt in dieser Zeit nichts, und was der Nutzer oder andere Sessions dort taten, war nicht zu sehen. Prüfweg: dieselbe Zeit mit der Aufzeichnung aus 361 messen.
+- `raster-zwanzig-kacheln` in der CI: `mainMaxDelayMs` 285, innerhalb der üblichen 136 bis 321. Eine Verbesserung belegt das nicht. **Noch nicht geprüft:** ob Weckungen über Verknüpfungen in der App weiter ankommen.
+- 28.12.2026, Umsetzung: **Vergleichswert am Server ohne Fenster, vor der Behebung** (`66a20eadcc`, Start 23:56:54 Uhr; gemessen von der Session „Remote Control Neustart nach Absturz“). Kein Handy gekoppelt. Ab etwa Sekunde 12 je 5 s: 94, 86, 89, 88, 86, 77, 1, 6, 0 %. `main-thread.blocked` meldete 1032 ms (1512 ms Rechenzeit) während `chats.save` und `board.read`. Die Minuten 1 bis 3 sind nicht lückenlos erfasst, der Wert im Betrieb folgt.
+- 29.12.2026, Umsetzung: **Derselbe Server mit und ohne Handy, vor der Behebung** (`66a20eadcc`, 28.12. 23:58:34 bis 29.12. rund 0:01:40 Uhr, Schritte von 5 s, gemessen von derselben Session). Ohne Handy (rund 70 s) im Mittel 3 %, Spitze 34 %; mit verbundenem Handy (rund 110 s) im Mittel 26 %, Spitze 82 %, keine Blockade über 1 s. Das passt zum vermuteten Auslöser, belegt ihn aber nicht: Ob das Handy ein Terminal zeigte und ob ein Chat arbeitete, ist nicht erfasst.
+  - Der Speicher des Hauptprozesses (RSS) stieg dabei von 743 auf rund 1340 MB und lag um 0:01:46 Uhr wieder bei 512 MB. Ursache offen. Der Dienst hat keine Speichergrenze.

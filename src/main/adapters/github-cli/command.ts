@@ -7,7 +7,7 @@ import { promisify } from 'node:util'
 import * as v from 'valibot'
 import type { PrWatchReason } from '../../../shared/pull-request-watch'
 import { isRecord } from '../../../shared/util/as-object'
-import type { GitHubAsk } from './pr-watch'
+import type { GitHubAsk } from './query'
 /** Ein Aufruf von `gh`; ohne Antwort `undefined`, und `failed` erfährt den Grund, wenn das Programm einen nennt. */
 export type GitHubCall = (
   args: string[],

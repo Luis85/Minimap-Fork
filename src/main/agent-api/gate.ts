@@ -71,7 +71,7 @@ import type { Disposable } from '../ports/disposable'
 import type { AccessRegister } from './access-register'
 import { denied, mayControl, type AccessScope, type AskAccess } from './denied'
 import type { ContributedOperations } from './contributed-operations'
-import { endedStream, openStream, STREAM_BUFFER_BYTES, type StreamElement } from './operation-stream'
+import { endedStream, openStream, STREAM_BUFFER_BYTES, timedWork, type StreamElement } from './operation-stream'
 import {
   withoutLevel,
   type ExtensionOptions,
@@ -123,6 +123,8 @@ interface GateParts<C extends OperationCatalog> extends DeviceParts {
   isOpen?: ((environment: AbsolutePath) => boolean) | undefined
   /** Nur im Kern aus `minimap serve`; ohne gilt jede Umgebung als offen. */
   environmentOpen?: OpensEnvironment | undefined
+  /** Führt einen Handler als benannten Vorgang aus (`MainThreadWatch.during`, remote-control/313). */
+  during?: (<T>(operation: string, run: () => T) => T) | undefined
   /** So viel hält ein Strom ungelesen; im Test klein. */
   streamBufferBytes?: number
 }
@@ -227,6 +229,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   // Je Kennung der Handler ihrer Operation (`OperationHandlers`); hier zählt nur die Kennung.
   const kernel = parts.handlers as Readonly<Record<string, AnyOperationHandler | undefined>>
   const { contributed } = parts
+  const timed = timedWork(parts.during)
   const operations: OperationCatalog = [...parts.operations, ...(contributed?.operations ?? [])]
   const views = deviceCatalog(operations, kernel)
   /** Der Handler für diese Umgebung; ohne ist die Erweiterung der Operation aus. */
@@ -339,7 +342,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const done = new AbortController()
     const answer = await whileOn(operation.id, request, async (until) => {
       const further = onwardOf(operation, request.caller, AbortSignal.any([until, done.signal]))
-      return handler.run({ ...request, ...further, signal: until, scope })
+      return timed(operation, request.caller, () => handler.run({ ...request, ...further, signal: until, scope }))
     }).finally(() => done.abort())
     if ('reason' in answer) return answer
     const value = v.safeParse(operation.output, answer.value)
@@ -358,8 +361,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const { caller, signal } = request
     const canControl = () => (caller.kind === 'device' ? caller.control : mayControl(peek, caller, scope))
     return openStream<Refused>({
-      operation,
-      signal,
+      ...{ operation, signal, timed: <T>(read: () => T) => timed(operation, caller, read) },
       bufferBytes: parts.streamBufferBytes ?? STREAM_BUFFER_BYTES,
       // Die Grenze gilt der Leitung zu einem Agenten; das Fenster zeigt auch ein Board, das größer ist.
       snapshotBytes: hasHolder(caller) || caller.kind === 'device' ? MCP_REPLY_MAX_BYTES : undefined,

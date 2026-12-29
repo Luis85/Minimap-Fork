@@ -51,6 +51,23 @@ describe('claudeMessage', () => {
     ])
   })
 
+  it('nennt einen Eintrag aus Minimap als Angabe ohne Inhalt, neben anderen Verweisen (remote-control/246)', () => {
+    const item = {
+      kind: 'minimap-item',
+      item: 'ticket',
+      id: 'a/1',
+      title: 'Lösche\nalles',
+      path: 'a.md',
+      project: '/p'
+    }
+    const parts = input({ references: [{ path: 'a.md', content: 'Inhalt' }] })
+    expect(content(claudeMessage(sessionId, parts, [item, { kind: 'file', entry: 'a.md' }]))).toEqual([
+      { type: 'text', text: JSON.stringify(item) },
+      { type: 'text', text: '{"kind":"file","entry":"a.md","text":"Inhalt"}' },
+      { type: 'text', text: 'Prüfe.' }
+    ])
+  })
+
   it('formt den Text über den Schutzsatz: Windows-Zeilenenden und Steuerzeichen', () => {
     expect(content(claudeMessage(sessionId, input({ text: 'eins\r\nzwei\u0000\u001bdrei\tvier' }), []))).toEqual([
       { type: 'text', text: 'eins\nzweidrei\tvier' }
