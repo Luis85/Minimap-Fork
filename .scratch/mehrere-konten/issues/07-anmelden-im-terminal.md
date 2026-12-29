@@ -35,3 +35,5 @@ stage: verify
 2026-12-23: Gebaut in Welle 5, Prüfung am Ende. Commits `53da49505`, `27210c23c`, `213c809d5`, `7661c22b1`. „Abmelden …“ läuft auf Klick ohne eigene Rückfrage und ist bei laufenden Sessions des Kontos gesperrt. Offen für 13: eine echte Anmeldung mit Browserlink und eingefügtem Code im Terminal der App. Grenze: Eine Session, die zwischen der Prüfung und dem Befehl beginnt, hält das Abmelden nicht auf.
 
 2026-12-24: Prüfung: alle Kriterien erfüllt. Nach der Prüfung behoben: Das Abmelden des ersten Kontos fragt jetzt auch `claude agents` (`e6fa8ff25`), arbeitende Chats aller Ordner und Läufe ohne Terminal zählen mit, ruhende Chats nicht (`b123c41b7`). Grenzen: Eine Session, die genau zwischen Prüfung und Befehl startet, verliert ihre Anmeldung. Die echte Anmeldung im Browser prüft 13. `CI grün` auf `9f9dceb29` (Lauf 51530868447: Unit-Tests, ganze E2E-Suite und Coverage unter Linux, Plattform-Tests unter Windows; für macOS war bei GitHub kein Rechner frei).
+
+2026-12-26: Die Anmeldekarte ([26](26-anmeldekarte-am-rechner.md)) nutzt denselben Befehl und zeigt das Terminal erst auf Klick (D31). Die Kriterien hier bleiben gültig.
