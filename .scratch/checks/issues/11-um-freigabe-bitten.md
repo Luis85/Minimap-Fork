@@ -6,12 +6,12 @@ Plan: [Lokale Checks](../spec.md)
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Hinweise
 
 - Gilt für alle Workflows. Für Autopiloten gibt es das schon als Vorschlag (`autopilots.propose`); Vorbild und möglichst derselbe Weg in die Inbox.
-- Wartet auf die Entscheidung V8. Erteilen bleibt `workflows.grant`, nur für den Menschen (Zielarchitektur A23, E51).
+- Erteilen bleibt `workflows.grant`, nur für den Menschen (Zielarchitektur A23, E51).
 
 ## Abnahmekriterien
 

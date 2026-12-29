@@ -8,11 +8,11 @@ Plan: [Lokale Checks](../spec.md)
 
 **Blocked by:** 01, 02, 12
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Hinweise
 
-- Übersetzung nach V1. Wartet auf die Entscheidungen V1 bis V3, V5 und V6.
+- Übersetzung nach V1.
 - Die Fassung des übersetzten Workflows entsteht aus dem Inhalt von YAML-Datei und Skripten. So hängt die Freigabe am Inhalt, ohne eigenen Weg neben den Freigaben der Workflows.
 - Aufgerufene Workflows findet die Runtime heute nur unter den veröffentlichten (`library.version`). Übersetzte Checks müssen dort auffindbar sein, ohne dass Dateien im Repository entstehen.
 - Ausgaben gleichen Namens aus mehreren Schritten machen das Ergebnis eines Aufrufs ungewiss; eine Gruppe braucht genau ein Ergebnisfeld.

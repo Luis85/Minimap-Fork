@@ -8,7 +8,7 @@ epic: "pruefen-und-abnehmen"
 
 Ein Projekt beschreibt seine Prüfungen in `.minimap/checks/`. Minimap führt sie bei Ereignissen eines Pull Requests auf dem Rechner des Nutzers aus, zeigt das Ergebnis bei den Checks und misst, wie lange jeder dauert. Ausgeführt wird mit der vorhandenen Workflow Runtime.
 
-**Stand am 29. Dezember 2026.** Wunsch und Entscheidungen vom Nutzer, die Vorschläge sind offen. Nichts gebaut.
+**Stand am 29. Dezember 2026.** Wunsch und Entscheidungen vom Nutzer, V1 bis V8 hat er am selben Tag angenommen.
 
 ## Wunsch des Nutzers (2026-12-29)
 
@@ -54,7 +54,7 @@ required: true
 
 Genau eines von `run` und `checks` steht in der Datei. Exit-Code 0 heißt bestanden, jeder andere durchgefallen.
 
-## Vorschläge (noch nicht entschieden)
+## Vorschläge, vom Nutzer angenommen (2026-12-29)
 
 - **V1 Übersetzen statt neuer Runner:** Minimap übersetzt jede Definition in einen Workflow. Aus `run` wird ein Schritt `script`, aus `checks` werden Aufrufe von Workflows. Es gibt keine neue Schrittart und kein zweites Journal, und eigene Workflows können Checks aufrufen.
 - **V2 Durchgefallen ist ein Ergebnis:** Der Lauf eines durchgefallenen Checks endet normal und trägt „durchgefallen“ als Ausgabe. Heute hält ein Skript mit Exit-Code ungleich 0 den Lauf mit ungewissem Ausgang an.

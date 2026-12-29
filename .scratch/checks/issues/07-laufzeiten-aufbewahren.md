@@ -8,7 +8,7 @@ Plan: [Lokale Checks](../spec.md)
 
 **Blocked by:** 04
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Hinweise
 
