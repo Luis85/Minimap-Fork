@@ -101,16 +101,25 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
   /** Ob es beim Beenden um Sandboxes gehen kann; ohne Warten. */
   const isActive = (): boolean => parts.present() && !parts.restarting()
 
-  async function look() {
+  async function look(isCurrent: () => boolean = () => true) {
+    // Die übrigen Sessions können erst nach der nächsten Rückfrage eintreffen.
+    function currentRows<T extends { cwd: string }>(running: readonly T[]) {
+      return isCurrent() ? rowsFor(running) : { rows: [], outside: [...running] }
+    }
+    if (!isCurrent()) return currentRows
     withdraw()
-    if (!isActive()) return rowsFor
+    if (!isActive()) return currentRows
     const signal = AbortSignal.timeout(limits.lookMs)
     const listed = await untilAborted(all(), signal, undefined)
-    unlisted = listed === undefined
-    asked = (
-      await Promise.all((listed ?? []).filter(({ path }) => !parts.isOrphan(path)).map((one) => entryOf(one, signal)))
-    ).filter((entry) => entry !== undefined)
-    return rowsFor
+    if (!isCurrent()) return currentRows
+    const entries = await Promise.all(
+      (listed ?? []).filter(({ path }) => !parts.isOrphan(path)).map((one) => entryOf(one, signal))
+    )
+    if (isCurrent()) {
+      unlisted = listed === undefined
+      asked = entries.filter((entry) => entry !== undefined)
+    }
+    return currentRows
   }
 
   /** Die Zeilen, und die Sessions, über die keine entscheidet. Eine Session in einer Zeile zählt dort mit. */
@@ -127,8 +136,11 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
 
   async function choosePlaces(
     answers: readonly QuitSandboxAnswer[] | undefined,
-    page: WindowConnection | null
+    page: WindowConnection | null,
+    valid: () => boolean = () => true
   ): Promise<boolean> {
+    const current = () => !ending.signal.aborted && valid()
+    if (!current()) return false
     answered = []
     kept = []
     for (const entry of asked) {
@@ -139,7 +151,8 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
         answered.push(entry.path)
         continue
       }
-      const chosen = await keeping.choosePlace(entry.path, page)
+      const chosen = await keeping.choosePlace(entry.path, page, current)
+      if (!current()) return false
       if ('place' in chosen) kept.push({ entry, place: chosen.place })
       else {
         if ('reason' in chosen && chosen.reason !== 'aborted') await parts.refused(entry.row.name, chosen.reason)
@@ -150,13 +163,13 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
   }
 
   /** Nacheinander: Kopieren auf ein anderes Laufwerk wird nebeneinander nicht schneller. */
-  async function moveAll(): Promise<{ name: string; reason: KeepRefusal } | 'aborted' | undefined> {
+  async function moveAll(valid: () => boolean): Promise<{ name: string; reason: KeepRefusal } | 'aborted' | undefined> {
     const signal = AbortSignal.any([ending.signal, stopping.signal])
     try {
       for (const [index, { entry, place }] of kept.entries()) {
-        if (signal.aborted) break
+        if (signal.aborted || !valid()) return 'aborted'
         parts.showMoving(kept.slice(index).map((one) => one.entry.row.name))
-        const result = await keeping.move(entry.path, place, { signal, endOwn: true })
+        const result = await keeping.move(entry.path, place, { signal, endOwn: true, valid })
         if ('reason' in result) return { name: entry.row.name, reason: result.reason }
         parts.moved(entry.path)
       }
@@ -167,15 +180,17 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     }
   }
 
-  async function moveKept(transition: symbol): Promise<boolean> {
+  async function moveKept(transition: symbol, valid: () => boolean = () => true): Promise<boolean> {
+    if (!valid()) return false
     const [first] = kept
     if (!first) return true
     stopping = new AbortController()
     const closed = await parts.closeWindows((folder) => kept.some(({ entry }) => entry.inside(folder)), transition)
-    if (ending.signal.aborted) return false
-    const work = closed ? moveAll() : Promise.resolve({ name: first.entry.row.name, reason: 'running' as const })
+    if (ending.signal.aborted || !valid()) return false
+    const work = closed ? moveAll(valid) : Promise.resolve({ name: first.entry.row.name, reason: 'running' as const })
     moving = work
     const problem = await work
+    if (ending.signal.aborted || !valid()) return false
     if (typeof problem === 'object' && problem.reason !== 'aborted') await parts.refused(problem.name, problem.reason)
     return !problem
   }

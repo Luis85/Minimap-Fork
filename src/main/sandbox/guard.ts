@@ -73,12 +73,16 @@ export function createSandboxGuard({ files, folders, place, markerOf, workers }:
    * Beendet Eigenes und sieht dann noch einmal nach; der Grund, wenn noch etwas läuft oder Fremdes da ist. Lief nichts,
    * genügt der eine Blick: Jeder fragt alle Anbieter und dauert Sekunden.
    */
-  async function freed(checked: CheckedSandbox, signal: AbortSignal): Promise<'foreign-writer' | 'busy' | undefined> {
+  async function freed(
+    checked: CheckedSandbox,
+    signal: AbortSignal,
+    valid?: () => boolean
+  ): Promise<'foreign-writer' | 'busy' | undefined> {
     const { reach, linked } = await reachOf(checked)
-    const ended = linked ? await workers.release(reach, signal) : 'foreign'
+    const ended = linked ? await workers.release(reach, signal, valid) : 'foreign'
     if (ended === 'foreign') return 'foreign-writer'
     // Reicht die Zeit nicht mehr zum Nachsehen, lag es am Beenden, nicht an Fremdem.
-    if (signal.aborted) return 'busy'
+    if (signal.aborted || (valid && !valid())) return 'busy'
     if (ended === 'free') return undefined
     const { use: after } = await look(checked, signal)
     if (after === 'foreign') return signal.aborted ? 'busy' : 'foreign-writer'
