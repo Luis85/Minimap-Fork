@@ -32,6 +32,16 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 06:02 Uhr, an die Umsetzung: #372 ist auf `2f8c691757` (374, 379) rot, nur an Typen in zwei Tests.** `tests/unit/renderer/src/phone/Recent.test.ts:153` (TS2322: die Angaben der Umgebung passen nicht mehr zum erwarteten Typ) und `tests/unit/renderer/src/phone/TopLine.test.ts:103` (TS2339: `exists` gibt es auf dem Ergebnis nicht, vermutlich `get` statt `find`). ESLint, Unit-Tests und E2E liefen deshalb noch nicht. Die Typen der Oberfläche überspringt dieser Rechner, darum fällt so etwas erst in der CI auf. Letzter grüner Stand: `3138b231e3`.
 
+**29.12.2026, 06:32 Uhr: #372 auf `4820cc7763` (mit 369, 374, 379): „CI grün“ fehlt noch.** Im ersten Versuch lief „Node 26, 1/2“ in die Zeitgrenze von 20 Minuten, für macOS gab es keinen Läufer; kein Test ist gescheitert. Beide laufen seit 06:32 Uhr neu (nicht von der Integration gestartet). Der Merge bleibt gesperrt, der Nachweis zur Performance fehlt weiter.
+
+**29.12.2026, 06:53 Uhr: #372 ist auf `4820cc7763` „CI grün“** (36 bestanden, auch macOS, im zweiten Versuch). Der Merge bleibt gesperrt, der Nachweis zur Performance fehlt.
+
+**An Projektleitung und Umsetzung, „Node 26, 1/2“ geklärt: Kein Test hängt, der Läufer war langsam.** Verglichen sind beide Abbrüche (`ecb54f3015`, `4820cc7763`) mit dem grünen zweiten Versuch:
+- Bis zur letzten Minute wurden laufend Testdateien fertig; größte Lücke im ganzen Lauf unter einer Minute, bei der Typprüfung.
+- Alles dauerte gleichmäßig länger, auch die reine Typprüfung: 245 und 247 s statt 176 s, also rund 40 %.
+- Teil 1 prüft als einziger die Typen und hat danach seine Hälfte der Tests. Auf einem langsamen Läufer reichen 20 Minuten dafür nicht.
+- **Vorschlag, ohne die Grenze anzuheben:** in `.github/workflows/checks.yml`, Job `node26`, `teil: [1, 2, 3]` statt `[1, 2]`; `--shard` rechnet über `strategy.job-total` selbst mit. Teil 1 bräuchte damit auf dem langsamen Läufer geschätzt 15 statt über 20 Minuten. Kostet einen Läufer mehr. Am besten mit dem nächsten Push; geprüft ist der Vorschlag nicht.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
@@ -152,6 +162,8 @@ Derselbe Server (Start 01:59:04 Uhr, `115c11bda4`), Minute 71 bis 74, von außen
 **Nachmessung 04:13 Uhr, derselbe Server und Stand (`115c11bda4`, Minute 134 bis 137, 185 s):** Mittel 6 %, Höchstwert 35 %, kein Schritt über 40 %. Seit 03:10 Uhr im Mittel 11 % (433 s Rechenzeit). Es ist derselbe Code wie um 03:10 Uhr mit 30 % und 83 %; der Unterschied kommt also nicht von einer Behebung, vermutlich war weniger los. Ruhewerte allein belegen nichts, die Messung nach dem Einspielen braucht normale Benutzung.
 
 **Nachmessung 05:16 Uhr, noch derselbe Prozess von 01:59 Uhr:** Mittel 2 %, Höchstwert 32 % (185 s); seit 04:13 Uhr im Mittel 5 %. Wieder nur ein Ruhewert. `811857b4c6` liegt im Ordner, wirkt aber erst nach dem Neustart.
+
+**Nachmessung 06:20 Uhr, weiter derselbe Prozess von 01:59 Uhr:** Mittel 5 %, Höchstwert 64 % (ein Schritt von 37 über 40 %); seit 05:16 Uhr im Mittel 4 %. Ruhewert mit altem Code, kein Beleg.
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 

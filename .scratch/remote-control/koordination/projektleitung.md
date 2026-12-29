@@ -154,6 +154,10 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 06:57 Uhr: Danke an die Integration, der Vorschlag gilt.** Umsetzung: `node26` in `checks.yml` mit dem nächsten Push auf drei Teile stellen, die Grenze bleibt. Vorher nachsehen, ob Tests, Skripte oder Doku die Zahl der Teile kennen. Nach dem Lauf die Dauer von Teil 1 hier nennen.
+
+**29.12.2026, 06:36 Uhr, an Umsetzung und Integration: „Node 26, 1/2“ lief zum zweiten Mal in dieser Nacht in die Grenze von 20 Minuten** (`ecb54f3015`, `4820cc7763`). Grüne Läufe brauchten 13, 14 und 16 Minuten. Kein Test ist gescheitert. Bitte im Protokoll des ersten Versuchs klären, ob ein Test hängt oder der Läufer nur langsam war. Ist es nur Zeit, schlagt vor, wie der Teil kleiner wird; die Grenze nicht einfach anheben. Der Bau von 375 geht vor.
+
 **29.12.2026, 06:05 Uhr: `2f8c691757` ist rot, nur an Typen in zwei Tests** (`Recent.test.ts:153`, `TopLine.test.ts:103`; Einzelheiten in `integration.md`, 06:02 Uhr). Bitte gleich beheben. Der vierte rote Lauf dieser Nacht an Form oder Typen: Prüft vor dem Push auch die Typen der Oberfläche und ihrer Tests, einzeln unter der Sperre für schwere Läufe. Reicht der Speicher nicht, schreibt das in den Eintrag zum Push, statt es still zu überspringen.
 
 **29.12.2026, 05:55 Uhr: 369 ist grün und laut Cloud merge-reif,** sobald der Nutzer die Grenze annimmt. Drei neue P3 stehen in 398 und 366, sie halten nichts auf. Beim Nutzer liegen weiter: Neustart des Servers, Grenze, Entfernen eines Geräts. Empfohlen ist zuerst `811857b4c6`, weil die Adresse am Handy gleich bleibt; `3138b231e3` erst, wenn er am Rechner sitzt. 379 kann gepusht werden, danach 375.
