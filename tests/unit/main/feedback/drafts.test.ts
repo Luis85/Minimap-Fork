@@ -67,16 +67,35 @@ it('nimmt vom Fenster weder Versanddaten noch fremde Felder für die Sicherung a
   }
 })
 
-it.each(['{kaputt', '{"version":2,"drafts":[]}', '{"version":1,"drafts":[{}]}'])(
-  'ersetzt einen unlesbaren oder neueren Bestand nicht durch eine leere Liste (%s)',
-  (raw) => {
+it.each([
+  ['{kaputt', 'feedback-corrupt'],
+  ['{"version":2,"drafts":[]}', 'feedback-newer'],
+  ['{"version":1,"drafts":[{}]}', 'feedback-corrupt']
+])('benennt den Grund und lässt den Bestand stehen (Fall %#)', (raw, reason) => {
     const { path, first } = windows()
     writeFileSync(path, raw)
-    expect(first.list()).toHaveProperty('reason')
-    expect(first.save({ fields })).toHaveProperty('reason')
+    expect(first.list()).toEqual({ reason })
+    expect(first.save({ fields })).toEqual({ reason })
     expect(readFileSync(path, 'utf8')).toBe(raw)
-  }
-)
+})
+
+it('der Beleg enthält auch bei einer verspäteten Antwort den Wortlaut der bestätigten Vorschau', () => {
+  const { first, start } = windows()
+  const draft = valueOf(first.save({ fields }))
+  const sent = valueOf(first.transition(draft, { kind: 'unclear', post }))
+  const answer = { kind: 'published' as const, post: { ...post, title: 'Neuer Text' }, issue }
+  const done = valueOf(first.transition(sent, answer))
+  expect(valueOf(start().read(done.id)).status).toEqual({ kind: 'published', post, issue })
+})
+
+it('hält ungültige Kalenderdaten von der Entwurfsliste fern', () => {
+  const { first, path } = windows()
+  const draft = valueOf(first.save({ fields }))
+  const raw = JSON.stringify({ version: 1, drafts: [{ ...draft, updatedAt: 8_640_000_000_000_001 }] })
+  writeFileSync(path, raw)
+  expect(first.list()).toEqual({ reason: 'feedback-corrupt' })
+  expect(readFileSync(path, 'utf8')).toBe(raw)
+})
 
 it('verweigert mehrdeutige IDs und den falschen Link aus einer veränderten Profildatei', () => {
   const { first, path } = windows()
