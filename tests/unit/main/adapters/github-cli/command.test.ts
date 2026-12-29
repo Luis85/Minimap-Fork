@@ -117,3 +117,22 @@ it('teilt eine Gesamtfrist über Konto, Seitenwechsel und beide Suchläufe', asy
     timer.mockRestore()
   }
 })
+
+it('bewahrt den bestätigten Link, auch wenn unmittelbar nach dem POST das Fenster schließt', async () => {
+  const author = { id: 8, login: 'Ada' }
+  const url = 'https://github.com/MichaelKayos/Minimap/issues/42'
+  const stop = new AbortController()
+  const gh = createFeedbackGitHub(() => ({ file: process.execPath, before: [] }))
+  const headers = 'HTTP/2.0 200 OK\nDate: Tue, 29 Dec 2026 05:10:15 GMT\r\n\r\n'
+  const record = vi.fn(() => true)
+  execFile.mockResolvedValueOnce({ stdout: headers + JSON.stringify(author) }).mockImplementationOnce(() => {
+    const sent = Promise.resolve({ stdout: JSON.stringify({ number: 42, html_url: url, user: author }) })
+    // Die CLI lieferte eine vollständige Antwort. Erst vor ihrer Auswertung endete das Fenster.
+    queueMicrotask(() => stop.abort())
+    return Object.assign(sent, { child: { stdin: new PassThrough() } })
+  })
+  const result = await gh.create({ author, title: 'Idee', body: 'Vorschlag' }, record, stop.signal)
+  expect(stop.signal.aborted).toBe(true)
+  expect(record).toHaveBeenCalledExactlyOnceWith(Date.parse('2026-12-29T05:10:15Z'))
+  expect(result).toEqual({ value: { number: 42, url } })
+})
