@@ -53,13 +53,13 @@ export function createFeedbackPublication(
       // Eine zwischenzeitlich begonnene Anmeldung kann jetzt erst die Liste haben.
       if (post?.unsaved && here === dialog.session) local.protectPending(post.draft, post.unsaved)
       const updated = await reread(row, here, reply)
+      if (!updated && here === dialog.session) await local.checkPosted(row)
       if (!post?.unsaved) return
       if (here !== dialog.session || !local.registration.value) {
         // Nach dem Schließen fehlt die Rückfrage beim Beenden. Keine privaten Angaben im Fensterhinweis.
         receiveNotice({ message: m().feedback.lateReceipt })
         return
       }
-      if (!updated) await local.checkPending(row.id)
       // Die nachträgliche Auswahl darf den Grund für den widerrufenen Abgang nicht verdecken.
       if (revoked && here === dialog.session && local.pendingIssues.value.length) selection.staying.value = true
     }

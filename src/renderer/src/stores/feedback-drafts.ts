@@ -135,20 +135,23 @@ export function createLocalFeedback() {
   }
 
   /** Keine Änderung an der Auswahl oder ihrer Fehlermeldung. Bei einem Lesefehler bleibt der Beleg erhalten. */
-  async function checkPending(id: string) {
+  async function checkPosted({ id, revision }: FeedbackDraft) {
     const active = registration.value
     const known = receipts.get(id)
-    if (!active || !known) return
+    const listed = rows.value.find((item) => item.id === id)
+    // Ohne Auswahl kann die Liste seit dem Wiederöffnen noch den laufenden Versuch zeigen.
+    const pending = listed?.state === 'unclear' && listed.revision === revision + 1
+    if (!active || !listed || (!known && (!pending || draft.value?.id === id))) return
     const reply = await read(id)
-    if (active !== registration.value || receipts.get(id) !== known) return
+    if (active !== registration.value || !rows.value.includes(listed) || receipts.get(id) !== known) return
     if ('reason' in reply) {
       if (reply.reason === 'feedback-missing') forget(id)
       return
     }
-    const latest = rows.value.find((item) => item.id === id)
-    if (!latest || latest.revision > reply.value.revision) return
+    if (listed.revision > reply.value.revision) return
     remember(reply.value)
     const link = receiptOf(reply.value, reply.unsaved)
+    if (link && !known) changed()
     if (draft.value?.id === id && draft.value.revision === reply.value.revision) receipt.value = link
   }
 
@@ -231,7 +234,7 @@ export function createLocalFeedback() {
     select,
     remember,
     protectPending,
-    checkPending,
+    checkPosted,
     conflict,
     read,
     save,
