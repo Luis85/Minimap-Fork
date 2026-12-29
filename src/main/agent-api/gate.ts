@@ -140,6 +140,7 @@ interface GateCall<By = RecognizedCaller | NoCaller> {
 
 /** Eine Ablehnung, bevor das Tor ihren Grund prüft. */
 type Refused = CallRefusal<string>
+type Target = Refused | { handler: AnyOperationHandler; scope: AccessScope<AbsolutePath | undefined> }
 
 const isDevice = (caller: Caller) => caller.kind === 'device'
 
@@ -278,7 +279,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   function reached(operation: AgentOperation, request: OperationRequest, { onward = false }: Passage) {
     const { caller, signal } = request
     const ask = askFor(operation, onward)
-    function check(scope: AccessScope<AbsolutePath | undefined> | Refused) {
+    function check(scope: AccessScope<AbsolutePath | undefined> | Refused): Target | Promise<Refused> {
       if ('reason' in scope) return unreachable(operation, caller, scope, ask)
       const reason = denied(ask, operation, caller, scope)
       if (reason) return reason === foreign.reason ? unreachable(operation, caller, foreign, ask) : { reason }
@@ -294,7 +295,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     }
     // Bei Beiträgen gilt zuerst die Stufe am Ort des Aufrufers. Zwischen Zielprüfung und
     // Abschaltwächter darf keine zusätzliche Promise-Kette den Aufruf verschieben.
-    async function later() {
+    async function later(): Promise<Target> {
       const handler = select(kernel[operation.id] ? undefined : await callerScope(request))
       if ('reason' in handler) return handler
       return check(await handler.scope(request))
@@ -303,7 +304,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const handler = select(kernel[operation.id] ? undefined : callerScopeNow(request))
     if ('reason' in handler) return handler
     const scope = handler.scope(request)
-    return 'then' in scope ? scope.then(check) : check(scope)
+    return 'then' in scope ? scope.then<Target>(check) : check(scope)
   }
 
   /**

@@ -1,0 +1,49 @@
+/** Eine Folge von Eingaben gehört genau zu einem Dialog an einer Verbindung (release/08). */
+import type { ConnectionId } from '../../shared/brands'
+import { refOf, type FeedbackDraftFailure, type FeedbackRef, type FeedbackSave } from '../../shared/feedback'
+import type { createFeedbackDrafts } from './feedback-drafts'
+
+type Save = ReturnType<typeof createFeedbackDrafts>['save']
+const changed = { reason: 'feedback-changed' } as const
+
+/**
+ * Eingaben kommen in Reihenfolge, die Antworten nicht. Eine Folgeeingabe darf nur auf derselben
+ * Fassung oder der gerade selbst gesicherten aufsetzen. Nach einem Konflikt ist ein neuer Bezug nötig.
+ */
+function writes(save: Save) {
+  let latest = 0
+  let last: FeedbackRef | { reason: FeedbackDraftFailure } | undefined = changed
+  function target(sequence: number, ref: FeedbackSave['edit']['ref']) {
+    if (!ref || !('after' in ref)) return ref
+    return ref.after === latest && sequence === latest + 1 ? last : changed
+  }
+  return ({ sequence, edit }: FeedbackSave) => {
+    if (sequence <= latest) return changed
+    const ref = target(sequence, edit.ref)
+    latest = sequence
+    if (ref && 'reason' in ref) {
+      last = ref
+      return ref
+    }
+    last = changed
+    const result = save({ ref, fields: edit.fields })
+    // Bei einem E/A-Fehler hat das Profil nichts ersetzt. Die nächste Eingabe darf es selbst
+    // versuchen. Dabei prüft save dieselbe Revision noch einmal, auch nach einem fremden Schreibzugriff.
+    if ('value' in result) last = refOf(result.value)
+    else last = result.reason === 'feedback-storage' ? ref : result
+    return result
+  }
+}
+
+export function createFeedbackInputs(save: Save) {
+  const editors = new Map<ConnectionId, { registration: number; write: ReturnType<typeof writes> }>()
+  function begin(window: ConnectionId, registration: number) {
+    editors.set(window, { registration, write: writes(save) })
+  }
+  function record(window: ConnectionId, input: FeedbackSave) {
+    const current = editors.get(window)
+    if (!current || current.registration !== input.registration) return changed
+    return current.write(input)
+  }
+  return { begin, record, forget: (window: ConnectionId) => editors.delete(window) }
+}

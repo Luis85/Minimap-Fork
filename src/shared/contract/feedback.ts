@@ -1,46 +1,51 @@
-/** Dialog und lokale Entwürfe im Fenster (release/08). Für GitHub gelten die drei Operationen am Tor. */
+/** Dialog und lokale Entwürfe im Fenster (release/08). Jede fachliche Anfrage läuft über das Tor. */
 import * as v from 'valibot'
-import { feedbackPreview, feedbackPublish, feedbackReconcile } from '../agent-api/operations/give-feedback'
+import {
+  feedbackPrepareRestart,
+  feedbackPreview,
+  feedbackPublish,
+  feedbackReconcile,
+  feedbackRestart
+} from '../agent-api/operations/give-feedback'
 import {
   FEEDBACK_DRAFT_FAILURES,
-  FEEDBACK_LIMITS,
   feedbackDraft,
-  feedbackFields,
   feedbackId,
+  feedbackInputFields,
+  feedbackReceipt,
   feedbackRef,
-  feedbackSummary,
-  type FeedbackFields
+  feedbackRegistration as registration,
+  feedbackRemoval,
+  feedbackSaveInput,
+  feedbackSummary
 } from '../feedback'
-import { message, none, request, schemaOf } from './define'
+import { message, none, request } from './define'
 import { operationRequest } from './operation-request'
 
-const registration = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 const dialog = v.object({ registration })
 const drafts = v.array(feedbackSummary)
 const failed = v.object({ reason: v.picklist([...FEEDBACK_DRAFT_FAILURES, 'feedback-closed'] as const) })
 const result = <Value extends v.GenericSchema>(value: Value) => v.union([v.object({ value }), failed])
 
-/** Im Profil darf auch ein älterer, längerer Text lesbar bleiben. */
-const fields = schemaOf<FeedbackFields>()(
-  v.object({
-    ...feedbackFields.entries,
-    title: v.pipe(v.string(), v.maxLength(FEEDBACK_LIMITS.title)),
-    description: v.pipe(v.string(), v.maxLength(FEEDBACK_LIMITS.description)),
-    steps: v.pipe(v.string(), v.maxLength(FEEDBACK_LIMITS.steps))
-  })
-)
+// Der Router entfernt fremde Felder aus den Eingaben, das Tor sieht nur den Vertrag.
 const ref = v.object(feedbackRef.entries)
-const sequence = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
-/** Noch keine Antwort auf die letzte Eingabe: Die Nummer bindet die Fortsetzung an genau diese Eingabe. */
-const edit = v.object({ ref: v.optional(v.union([ref, v.object({ after: sequence })])), fields })
+const { sequence } = feedbackSaveInput.entries
+const edit = v.object({
+  ref: v.optional(v.union([ref, v.object({ after: sequence })])),
+  fields: v.object(feedbackInputFields.entries)
+})
 const save = v.object({ registration, sequence, edit })
-export type FeedbackSave = v.InferOutput<typeof save>
+export type { FeedbackSave } from '../feedback'
 
 export const feedback = {
-  /** Vor der ersten Eingabe schützt das Fenster auch ohne Ordner die laufende Bearbeitung. */
+  /** Auch der Weg zur Wiederherstellung ist nur bis zum Schließen des Dialogs gültig. */
   open: request('feedback.open', {
     in: none,
-    out: result(v.object({ registration, drafts, version: v.string() })),
+    out: v.union([
+      v.object({ value: v.object({ registration, drafts, version: v.string() }) }),
+      v.object({ reason: v.picklist(['feedback-corrupt', 'feedback-newer']), registration }),
+      failed
+    ]),
     reads: true
   }),
   close: request('feedback.close', { in: dialog, out: v.boolean(), reads: true }),
@@ -49,7 +54,7 @@ export const feedback = {
   list: request('feedback.list', { in: dialog, out: result(drafts), reads: true }),
   read: request('feedback.read', {
     in: v.object({ registration, id: feedbackId }),
-    out: result(feedbackDraft),
+    out: v.union([v.object({ value: feedbackDraft, unsaved: v.optional(feedbackReceipt) }), failed]),
     reads: true
   }),
   save: request('feedback.save', {
@@ -57,9 +62,11 @@ export const feedback = {
     out: result(feedbackDraft)
   }),
   remove: request('feedback.remove', {
-    in: v.object({ registration, ref }),
+    in: v.object({ registration, ref, confirmedIssue: feedbackRemoval.entries.confirmedIssue }),
     out: result(v.literal(true))
   }),
+  prepareRestart: operationRequest(feedbackPrepareRestart),
+  restart: operationRequest(feedbackRestart),
   preview: operationRequest(feedbackPreview),
   publish: operationRequest(feedbackPublish),
   reconcile: operationRequest(feedbackReconcile)

@@ -17,6 +17,7 @@ import {
 import type { FeedbackDraftStore } from '../ports/feedback-drafts'
 import type { FeedbackFailure, FeedbackGitHub } from '../ports/feedback-github'
 import { createFeedbackDrafts } from './feedback-drafts'
+import { createFeedbackInputs } from './feedback-input'
 import { createFeedbackRestart } from './feedback-restart'
 import { createFeedbackReviews, type FeedbackLookup, type ReviewRequest } from './feedback-reviews'
 
@@ -50,6 +51,7 @@ export function createFeedbackService({ store, github, text }: Parts) {
   const active = new Set<string>()
   let sending = 0
   const drafts = createFeedbackDrafts(store, active)
+  const inputs = createFeedbackInputs(drafts.save)
   const unsaved = new Map<string, { revision: number; receipt: Receipt }>()
   const previews = new Map<ConnectionId, FeedbackRef & { token: string; post?: FeedbackPost }>()
 
@@ -81,13 +83,18 @@ export function createFeedbackService({ store, github, text }: Parts) {
       unsaved.delete(ref.id)
       reviews.remove(ref.id)
       for (const [window, preview] of previews) {
-        if (preview.id === ref.id) forget(window)
+        if (preview.id === ref.id) forgetOffers(window)
       }
     }
     return result
   }
 
   function forget(window: ConnectionId): void {
+    inputs.forget(window)
+    forgetOffers(window)
+  }
+
+  function forgetOffers(window: ConnectionId) {
     previews.delete(window)
     reviews.forget(window)
     recovery.forget(window)
@@ -270,7 +277,17 @@ export function createFeedbackService({ store, github, text }: Parts) {
 
   const { list, save } = drafts
   const { prepareRestart, restart } = recovery
-  return { drafts: { list, read, save, remove }, preview, publish, reconcile, forget, prepareRestart, restart }
+  return {
+    drafts: { list, read, save, remove },
+    beginInput: inputs.begin,
+    saveInput: inputs.record,
+    preview,
+    publish,
+    reconcile,
+    forget,
+    prepareRestart,
+    restart
+  }
 }
 
 export type FeedbackService = ReturnType<typeof createFeedbackService>
