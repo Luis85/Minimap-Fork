@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 **Blocked by:** 431
 
@@ -26,3 +26,4 @@ Der Teil zum Lesen, Wählen und Senden wird aus `interaction-frame/frame.ts` gel
 ## Comments
 
 - 29.12.2026, Umsetzung: angelegt nach den Entscheidungen des Nutzers in 430.
+- 29.12.2026, Projektleitung: Freigegeben.

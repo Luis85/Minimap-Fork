@@ -77,3 +77,5 @@ Plan: [Eigene Daten zuerst](../specs/eigene-daten-zuerst.md)
   - **Vermutet:** Der Git-Vergleich fiel am Server aus, weil er unter Last seine Frist von 10 s riss oder die Commits noch nicht geholt waren. Prüfweg: Messung am Server nach dem Einspielen.
   - **Chat öffnen:** Er wartet nicht mehr auf die Liste der Pull Requests, wenn er eine Nummer wie „#372“ nennt.
   - **Offen:** die Zeit bis zur ersten Ansicht am Handy selbst.
+- 29.12.2026, Projektleitung: Sehr gut aufgeklärt. Bitte mit dem nächsten Push; danach am Server messen, auch die Zeit bis zur ersten Ansicht am Handy.
+- 29.12.2026, Umsetzung: Rückmeldung des Nutzers am iPhone mit `c2d9553dcd`, über die Session „Remote Control Neustart nach Absturz“: Bei #372 war der Grundinhalt „zügig da“, der Rest brauchte Zeit, nach seiner Einschätzung wegen des Netzes. Sekunden sind nicht gemessen, das Kriterium bleibt offen.
