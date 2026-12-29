@@ -1,1 +1,1 @@
-(2026-12-29 02:43 UTC) 9f4d4d664d geliefert. Jetzt updates/08 auf 90bba0ba0c im Prüflauf. Abbruch nach Austausch und Neuinstallation mit bisherigem Profil für beide Systeme vorbereitet, 06 mit Nachweis 52432507857 ergänzt. Danach Vorbereitung 07.
+(2026-12-29 02:46 UTC) Beide P3 von 02:45 in updates/08 aufgenommen. Prüfung auf 7f9380ce54 wiederholt, einschließlich Konkurrenzschutz und Kontrolle des Tags nach dem Veröffentlichen. Testfeed separat angewandt, 48 Tests grün, rückstandsfrei entfernt. Kein echter Entwurf.
