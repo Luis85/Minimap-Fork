@@ -67,6 +67,13 @@ dialog.showMessageBox = async (...args) => {
   if (options.message === 'Update nicht installiert') {
     return { response: options.buttons.indexOf('Release auf GitHub öffnen'), checkboxChecked: false }
   }
+  if (
+    options.message === 'Neu starten und aktualisieren' &&
+    ['defer-cli', 'defer', 'recheck'].includes(process.env.TEST_UPDATE_ACTION ?? '')
+  ) {
+    assert.equal(options.buttons[0], 'Abbrechen')
+    return { response: 0, checkboxChecked: false }
+  }
   // Entscheidung 19: Den ausdrücklichen Neustart erst nach der Warnung zulassen.
   return { response: options.message === 'Neu starten und aktualisieren' ? 1 : 0, checkboxChecked: false }
 }
@@ -174,18 +181,40 @@ async function attempt(evaluate, action) {
     if (hasSession) await keepRunning(page)
     return
   }
-  // Vor dem Start des einzelnen Testprozesses darf noch kein anderer Grund zum Aufschub vorliegen.
-  assert.equal((await page('window.minimap.updates.state()')).deferred, undefined)
+  if (hasSession && action === 'recheck') {
+    await until('Angehängtes Terminal vor der erneuten Prüfung', () =>
+      page("document.querySelector('article.has-live .xterm-rows')?.innerText.includes('Rauchzeichen aus dem Paket')")
+    )
+  }
+  await checkProcesses(page, action)
   signal(action + '-ready')
   await until('Normales Beenden', () => existsSync(join(folder, action + '-quit')))
-  // state() antwortet sofort. Eine vor dem Prozessstart begonnene Messung darf noch eintreffen.
-  // check() wartet beim fertigen Paket auf die Prozessaufnahme und lädt es nicht erneut.
-  await until('Prozessaufnahme nach Freigabe', async () => {
-    const current = await page('window.minimap.updates.check()')
-    assert.equal(current.status, 'ready')
-    return current.deferred === (action === 'recheck' || action === 'normal' ? undefined : 'busy')
-  })
+  const blocker = { 'defer-cli': 'minimap.exe', defer: 'Minimap.exe' }[action]
+  await checkProcesses(page, action, blocker)
   await normalQuit(page)
+}
+
+// check() wartet auf die Prozessaufnahme. Eine bereits laufende Aufnahme kann noch
+// vor dem Helfer gestartet sein. Bei Abweichung deshalb eine frische Aufnahme abwarten.
+async function checkProcesses(page, action, blocker = undefined) {
+  const expected = blocker ? 'busy' : undefined
+  const check = () => page('window.minimap.updates.check()')
+  let current = await check()
+  if (current.deferred !== expected) current = await check()
+  const label = action + (blocker ? ' mit ' + blocker : ' ohne fremdes Programm')
+  assert.equal(current.status, 'ready', label + ': Update nicht bereit, Stand ' + current.status)
+  if (current.deferred !== undefined && hasSession) {
+    // Der Dialog nennt die Dateinamen. Nur den einzelnen Testprozess zulassen,
+    // damit etwa ein mitlaufendes OpenConsole.exe den Nachweis nicht verdeckt.
+    const start = observed.length
+    await page('window.minimap.updates.restart()')
+    const warning = observed.slice(start).find((options) => options.message === 'Neu starten und aktualisieren')
+    assert.ok(warning, label + ': Keine Prozesswarnung trotz ' + current.deferred)
+    const names = /Installationsordner: (.+?)\. Laufende Agenten/.exec(warning.detail)?.[1]
+    assert.ok(blocker && names === blocker, label + ': ' + warning.detail)
+    assert.ok(await page("Boolean(document.querySelector('.session.status-running'))"), label + ': Session beendet')
+  }
+  assert.equal(current.deferred, expected, label + ': Aufschub ' + (current.deferred ?? 'fehlt'))
 }
 
 async function normalQuit(page) {
