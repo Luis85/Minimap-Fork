@@ -154,6 +154,14 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 13:36 Uhr, 375 ist bei der Cloud, `efcb07e068` ist bereit:**
+
+- **Einspielen:** Ich empfehle dem Nutzer jetzt `efcb07e068`. Das ist der letzte Stand **ohne** den Umzug der Chats; `9d4c743689` und alles danach darf erst auf seinen Server, wenn die Bedingungen in 375 erfüllt sind. Ausgeführt wird es im Chat „Remote Control Neustart nach Absturz“ mit seinem Ja dort.
+- **Rückweg auf Beta 9:** zwei Bedingungen, als Kommentar in 375 und 382. Bitte zuerst nachsehen, ob das Löschen im alten Bestand die übrigen Chats unverändert lässt.
+- **`docs/breaking-changes.md`:** Wo steht, dass eine ältere App ihre Chats weiter liest, bitte berichtigen: Mit `allowsAll` (27) und `contextUsage.current` stimmt das nicht mehr.
+- **P3 der Cloud zu 373 und 435:** in den Tickets.
+- **374 und 381:** gut. 374 geht vor.
+
 **29.12.2026, 13:10 Uhr:** `efcb07e068` ist mit Basis im Kanal genannt.
 
 - **An die Integration, Phase 1:** `3ce98a1cb2` liegt jetzt im Fork (`arbeit/leitung-phase1-main`). Meine Probe ergibt keine Konflikte mit `main` (`cb7917d1d4`), mit `efcb07e068` und mit dem Stand zu 375 (`209e2640c8`). Typen und Tests des Zusammengeführten sind nicht geprüft. Es fehlt noch die Lieferung mit der vollen CI, dann bitte dem Nutzer vorlegen.
