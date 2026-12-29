@@ -45,3 +45,31 @@ it('startet nach Abschalten zwischen Zielprüfung und Aufruf keinen Handler mehr
 it('beendet bei Abschaltung direkt im Anschluss auch den gerade gestarteten Handler', async () => {
   expect(await afterTarget('during')).toEqual(['run', 'off', 'abort'])
 })
+
+it.each(['Kern', 'Erweiterung'])(
+  'beachtet beim synchron gelieferten Ziel ohne direkte Fenstermarkierung den unmittelbar folgenden Abbruch (%s)',
+  async (source) => {
+    const stop = new AbortController()
+    const events: string[] = []
+    const scope = () => {
+      events.push('scope')
+      queueMicrotask(() => stop.abort())
+      return { environment: owner.environment, pageIncluded: true }
+    }
+    const run = async () => {
+      events.push('run')
+      return { ok: true, value: { width: 12 } } as const
+    }
+    const handlers = { [peek.id]: { scope, run } }
+    const access = { check: () => ({ ok: true, level: 'control' }) as const }
+    const contributed = createContributedOperations([peek])
+    contributed.add({ handlers, extension: { id: 'demo', calls: [] } })
+    const gate =
+      source === 'Kern'
+        ? createAgentApiGate({ operations: [peek] as const, handlers, access })
+        : createAgentApiGate({ operations: [] as const, handlers: {}, access, contributed })
+    const answer = await gate.forWindow.answer({ caller: owner, input: {}, operation: peek.id, signal: stop.signal })
+    expect(answer).toEqual({ reason: 'operation-failed' })
+    expect(events).toEqual(['scope'])
+  }
+)
