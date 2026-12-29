@@ -166,3 +166,11 @@ it('reißt die Verbindung ab, geht dieselbe Antwort unter derselben Kennung noch
   expect(orders()).toHaveLength(3)
   expect(new Set(orders().map(({ answer }) => answer.eventId)).size).toBe(1)
 })
+
+it('nennt nach der Antwort, warum der Agent sie noch nicht hat, bis er sie bekommt', async () => {
+  const page = await chat({ ...choice, state: 'answered', answer: { optionId: 'all' }, hold: 'occupied' })
+  expect(card(page).text()).toContain('Noch nicht zugestellt: Eine andere Session schreibt in diesem Ordner')
+  await atComputer({ hold: undefined })
+  expect(card(page).text()).toContain('Beantwortet')
+  expect(card(page).text()).not.toContain('zugestellt')
+})

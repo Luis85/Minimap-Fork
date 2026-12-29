@@ -8,7 +8,7 @@ import { byRole, e2eRoot, expect, page as computer, test } from '../../support/h
 import { removeDecisions, storedQuestion } from '../../support/decisions.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { allowControl, togglePanel, useStartState } from './ausgangslage.mjs'
-import { chatWithAgent, publishInChat } from './seite-im-chat.mjs'
+import { answer, chatWithAgent, order, publishInChat } from './seite-im-chat.mjs'
 
 const choice = {
   type: 'choice',
@@ -46,6 +46,7 @@ nordlicht(({ restartAndOpenProject }) => {
     // 1. Umgebung öffnen, freigeben, Handy koppeln, Auftrag vom Handy → die Antwort.
     // 2. Der Agent stellt zwei Fragen → im selben Chat stehen beide, ohne „Freigaben“ nur zum Lesen.
     // 3. „Freigaben und Terminaleingaben erlauben“ am Rechner, „Alle“, „Antworten“ → „Beantwortet“, im Speicher eine Antwort.
+    //    Der Agent wartet längst nicht mehr: Sein Chat geht von selbst weiter, genau einmal (remote-control/432).
     // 4. Die eigene Seite nennt, dass sie nur am Rechner vollständig ist; eigene Worte → „Beantwortet“, ebenso im Speicher.
     // 5. „Entscheidungen“ am Rechner → „Alle“ ist gewählt und lässt sich nicht mehr ändern.
     test('Die Antwort vom Handy gilt, steht im Speicher und am Rechner', async () => {
@@ -71,6 +72,13 @@ nordlicht(({ restartAndOpenProject }) => {
         await byRole('button', 'Antworten', asked).click()
         await expect(asked.getByText('Beantwortet')).toBeVisible()
         await expect.poll(() => eventsOf('auswahl')).toEqual([{ kind: 'answer', payload: { optionId: 'alle' } }])
+      })
+
+      await test.step('Der Agent arbeitet von selbst weiter, genau einmal', async () => {
+        const log = byRole('log', order, page)
+        await expect(log.getByText('Frage beantwortet')).toHaveCount(1, { timeout: 15_000 })
+        await expect(log.getByText(answer)).toHaveCount(2)
+        await expect(asked.getByText(/zugestellt|laufenden Auftrag/)).toHaveCount(0)
       })
 
       await test.step('Die eigene Seite: der Hinweis auf den Rechner, eigene Worte kommen an', async () => {
