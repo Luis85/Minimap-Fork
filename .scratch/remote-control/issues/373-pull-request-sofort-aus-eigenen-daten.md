@@ -62,3 +62,18 @@ Plan: [Eigene Daten zuerst](../specs/eigene-daten-zuerst.md)
 - 29.12.2026, Umsetzung: **Startlast am Server des Nutzers** mit `811857b4c6` (Start 09:51:44 Uhr, gemessen von der Session „Remote Control Neustart nach Absturz“): in den ersten zwei Minuten Hauptthread im Mittel 19 %, höchster Speicher 1103 MB; vorher mit `115c11bda4` 51 % und 1531 MB. Ohne Handy und ohne arbeitenden Chat. Der Nachweis mit Handy und drei arbeitenden Chats steht aus.
 - 29.12.2026, Projektleitung: In der Messung mit dem Handy (11:08 bis 11:18 Uhr, `811857b4c6`) brauchte `phone:pull-requests.inspect` einmal 23 s, sonst um 0,4 s. Gelesen: Ohne `local` wartet `inspect` in `plugins/pull-requests/view.ts` auf GitHub und nimmt den örtlichen Stand erst danach; vermutlich war das der Grund, belegt ist es nicht. Bitte die zwei offenen Kriterien (Aufteilung der Zeit, eigene Daten nach höchstens 1 s) vor dem Merge belegen, auch mit einem GitHub, das 30 s nicht antwortet.
 - 29.12.2026, Projektleitung: **Muss vor dem Merge von #372 geklärt sein** (Entscheidung des Nutzers, über die Integration). Zweite Messung, rund 11:25 bis 11:35 Uhr: wieder ein Ausreißer, 19,6 s bei 6 Aufrufen, Median 0,51 s; der längste Stillstand des Hauptthreads war 0,24 s. Minimap wartet also auf etwas außerhalb.
+- 29.12.2026, Umsetzung: **Der Ausreißer von 19,6 s ist erklärt und behoben,** noch nicht gepusht.
+  - **Was so lange dauerte:** der zweite, volle Abruf. Was der Rechner selbst weiß, holt das Handy vorher über einen eigenen Weg (`pulls.readAtOnce`); er zählt nicht als `phone:pull-requests.inspect`.
+  - **Aufteilung am echten #372,** gemessen auf dem Rechner des Nutzers, nur gelesen:
+
+    | Fall | Eigene Daten | GitHub | Zusammen |
+    | --- | --- | --- | --- |
+    | Commits liegen auf dem Rechner | 0,6 bis 0,9 s | 1,5 bis 2 s | 2,1 bis 2,7 s |
+    | Git-Vergleich fehlt, vorher | – | 25 Seiten Dateien nacheinander | 18,0 bis 18,8 s, danach verworfen |
+    | Git-Vergleich fehlt, jetzt | – | 6 Seiten zugleich | 4,4 bis 4,8 s, alle 2469 Dateien |
+
+  - **Zwei Fehler:** Die Seiten kamen einzeln nacheinander. Und bei mehr als 250 Commits (so viele nennt GitHub höchstens) galt danach der ganze Abruf als gescheitert.
+  - **Jetzt:** Seiten nebeneinander; hängen die Dateien, kommen Prüfungen und Diskussion nach höchstens 8 s allein. Ein unvollständiger Stand zählt weiter nicht als Nachweis für eine Freigabe.
+  - **Vermutet:** Der Git-Vergleich fiel am Server aus, weil er unter Last seine Frist von 10 s riss oder die Commits noch nicht geholt waren. Prüfweg: Messung am Server nach dem Einspielen.
+  - **Chat öffnen:** Er wartet nicht mehr auf die Liste der Pull Requests, wenn er eine Nummer wie „#372“ nennt.
+  - **Offen:** die Zeit bis zur ersten Ansicht am Handy selbst.

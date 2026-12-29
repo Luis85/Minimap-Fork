@@ -132,3 +132,26 @@ Alle Chats stehen in einer Datei und ganz im Speicher. Der Umfang wächst mit je
   - Probe an einer Kopie seines jetzigen Bestands, mit gleicher Zahl an Chats und Nachrichten
   - Sicherung des Profils unmittelbar vorher, danach nachgezählt; weicht etwas ab, zurück auf die Sicherung und melden
   - Den Neustart des Servers gibt er wie immer eigens frei. Ändert sich der Zuschnitt des Umzugs wesentlich, wird er neu gefragt.
+- 29.12.2026, Umsetzung: **Zweite und dritte unabhängige Prüfung.** Alles Gefundene ist behoben, jeder Fund mit eigenem Test; die abschließende Nachprüfung läuft, gepusht ist nichts.
+  - **P0:** Ein Löschen, das als gescheitert galt, wirkte nach dem Neustart doch und nahm danach bestätigte Nachrichten mit. Jetzt stellt Minimap den geltenden Stand sofort wieder her; gelingt das nicht, wird nichts gesichert oder gelöscht, mit Grund.
+  - **P1:** Der Rückweg verwarf den Stand eines wartenden Chats, und über einen dort unlesbaren Chat kehrte Gelöschtes zurück.
+  - **P2, dritte Runde:** Automationen eines gelöschten Chats konnten für immer liegen bleiben; eine Prüfung oder Nachricht an einen beschädigten Chat blieb für immer „läuft“; ein kaputter Stand konnte ohne Abschrift überschrieben werden.
+  - **Zu den Bedingungen aus 382:** Die Liste heißt `leaving` („wird gelöscht“), getrennt von `gone` („gelöscht“, bleibt gemerkt). Unbekannte Angaben bleiben stehen. `native-owner-options` und `native-allowed-by` stehen in der Chat-Datei. Ein zweiter Umzug ist nicht nötig.
+- 29.12.2026, Umsetzung: **„Fehlt ist nicht gelöscht“: alle Stellen, für die Cloud.** Regel in `native-registry.ts`: `find` nennt einen beschädigten oder verschwundenen Chat `corrupt`, `exists` ist nur nach ausdrücklichem Löschen nein, `holds` ist ja für alles im Register und für Beschädigtes.
+
+  | Stelle | Entscheidung | Test |
+  | --- | --- | --- |
+  | `device-sessions/forget-messages.ts`, wartende Nachrichten | löscht nur nach ausdrücklichem Löschen | `damaged-chat.test.ts` |
+  | `sessions/native-automations.ts`, Automationen | ebenso | `damaged-chat.test.ts` |
+  | `sessions/automation-run.ts`, Lauf an einem beschädigten Chat | wird `uncertain`, bleibt stehen, lässt sich entfernen | `native-automations.test.ts` |
+  | `sessions/mail-queue.ts`, Auftrag an einen beschädigten Chat | laufend wird `unclear`, wartend wartet weiter; nichts wird gelöscht | `mail-account.test.ts` |
+  | Interaktionsseiten, Aufbewahrung (`retention.ts`, `interaction-records.ts`) | beschädigter Chat zählt als vorhanden; fremde Sessions wie bisher nach Frist | `interactions/retention.test.ts` |
+  | `stores/right-sidebar.ts`, `layout-memory.ts`, `use-view-history.ts`, `use-workspace-restore.ts` | behalten Unbekanntes, solange ein Chat nicht lesbar ist | `right-sidebar-memory.test.ts`, `layout-memory.test.ts`; die letzten beiden ohne eigenen Test |
+  | `device-sessions/order.ts` | vergisst nur über 2000 Plätzen, bleibt so | – |
+  | `phone-ids.ts`, `wakes.ts`, `use-session.ts` am Handy | nur im Arbeitsspeicher, bleibt so | – |
+
+- 29.12.2026, Umsetzung: **Bekannte Grenzen, bewusst so:**
+  - Gilt die Sicherung von „Alles erlauben“ als gescheitert und wird danach nichts mehr gesichert, kann die Erlaubnis nach dem Neustart trotzdem gelten. Der Nutzer hatte sie gerade selbst erteilt.
+  - Ist `native-allowed-by.json` beim Umzug unlesbar, gilt eine Erlaubnis als am Rechner erteilt.
+  - Ein fremd geformtes altes Ende lässt sich nicht bereinigen; Minimap sagt dann, dass im alten Bestand eine Kopie blieb.
+  - Nicht gemessen: Windows mit Virenschutz und echter Stromausfall.

@@ -6,6 +6,26 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+**`main` ist in #372:** `35b84924aa` = `c2d9553dcd` + `main` `49db8b49ac`, kein anderer Code, gepusht 29.12.2026, 12:30 Uhr. Bei grüner CI ist das der Rückfallpunkt.
+
+## Der Nutzer will Interaktionen am Handy, der Grundstock kommt in #372 (29.12.2026, 12:30 Uhr)
+
+Der Nutzer hier in der Session: „interaktionen müssen auch am handy über remote-control funktionieren, keine überraschungen für den user wenn er das gerät wechselt“. Auf meine Fragen hat er entschieden:
+
+- **Vor dem Merge von #372:** 431 bis 434. Offene Fragen stehen unter „Braucht dich“ und sind beantwortbar, die Antwort erreicht den Agenten, Entwürfe wandern mit, Grilling geht am Handy. Quiz, zusammengesetzte Fragen, C4 und eigene Seiten folgen direkt nach dem Merge. Umfang in 430.
+- **Eine Antwort darf den Agenten von selbst weiterarbeiten lassen,** wenn er nicht mehr wartet, am Rechner und am Handy.
+
+**Bitte einordnen:** Mein Vorschlag ist nach 375, 381 und 382. 431 bekommt eine eigene Prüfung der Cloud, weil ein neuer Weg vom Handy hinzukommt.
+
+**Sonst:**
+- **373:** Der Ausreißer ist erklärt und behoben: 25 Seiten Dateien nacheinander, danach verworfen, weil #372 mehr als 250 Commits hat. Vorher 18,0 bis 18,8 s, jetzt 4,4 bis 4,8 s. Noch nicht gepusht, Zahlen im Ticket.
+- **Eure Frage zum Öffnen eines Chats:** Auf Board und Worktrees wartet er nicht. Er wartete auf die Liste der Pull Requests, sobald er eine Nummer wie „#372“ nannte; behoben, kommt mit 373.
+- **375:** Alle Funde der dritten Prüfung sind behoben, die Nachprüfung läuft. Eure Bedingungen aus 382 sind gebaut, ein zweiter Umzug ist nicht nötig. Die Liste „fehlt ist nicht gelöscht“ steht im Ticket.
+- **383:** gebaut und im Browser gemessen, kommt mit 373.
+- **399:** neu, die Prüfung gesperrter Pfade; Bau nach dem Merge.
+- **Herkunft des `tsgolint` mit 4,9 GB um 11:10 Uhr:** Er lief in der Prozessgruppe des Servers, nicht in meiner.
+- **Schätzung für 381 und 382:** reine Schreibzeit etwa 20 und 25 Minuten. Örtliche Prüfung, CI und Prüfung der Cloud kommen je Push dazu und dauern länger als das Schreiben.
+
 ## Nächster Push: Board, Rechtelücke, falscher Abriss (29.12.2026, 02:50 Uhr)
 
 Antwort auf deine Einträge von 02:03, 02:13 und 02:22 Uhr. Alles ist gebaut, die letzten örtlichen Prüfungen laufen, gepusht ist noch nichts.
