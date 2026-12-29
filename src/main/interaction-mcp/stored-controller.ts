@@ -23,7 +23,7 @@ import { defaultPurpose } from '../../shared/interactions/purposes'
 import { CONTENT_TYPES, type CapabilityScope } from '../../shared/interactions/mcp-results'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { PageRetention } from '../../shared/interactions/retention'
-import type { StoredVersion } from '../../shared/interactions/versions'
+import { timesOf, type VersionTime } from '../../shared/interactions/versions'
 import type { GonePage, InteractionStore, InteractionStoreReason } from '../ports/interaction-store'
 import { createBookController } from './book-controller'
 import type { BookKeeping } from './book-keeping'
@@ -95,23 +95,24 @@ const recipientOf = (interaction: Interaction): string =>
 type Touched = Map<string, number>
 
 /**
- * Die gelesenen Fassungen je Interaktion, bis jemand sie ändert (remote-control/350): Der Speicher prüft bei jeder Frage
- * seine ganze Datei, und ein Chat am Handy fragt bei jedem neuen Stand nach allen Seiten des Projekts.
+ * Wann der Speicher jede Fassung zuerst sah und ob sie wiederhergestellt ist, je Interaktion, bis jemand sie ändert
+ * (remote-control/350): Der Speicher prüft bei jeder Frage seine ganze Datei, und ein Chat am Handy fragt bei jedem neuen
+ * Stand nach allen Seiten des Projekts. Nur das bleibt gemerkt; die Inhalte sind groß.
  */
-type KnownVersions = Map<string, readonly StoredVersion[]>
+type KnownTimes = Map<string, readonly VersionTime[]>
 
 function storeKeeping(
   store: InteractionStore,
   scope: CapabilityScope,
   touched: Touched,
-  known: KnownVersions,
+  known: KnownTimes,
   gone: Map<string, readonly GonePage[]>,
   now: () => number
 ): BookKeeping {
   /** Die Ansicht je Interaktion (lokale Auswahl); jeder Schreibschritt nimmt sie mit, keiner setzt sie zurück. */
   const views = new Map<string, CheckpointView>()
   const viewOf = (id: string): CheckpointView => views.get(id) ?? EMPTY_VIEW
-  /** Merkt die Zeit eines gelungenen Schreibschritts und gibt sein Ergebnis weiter. Die Fassungen gelten danach nicht mehr. */
+  /** Merkt die Zeit eines gelungenen Schreibschritts und gibt sein Ergebnis weiter. Die gemerkten Zeiten gelten danach nicht mehr. */
   const touch = (id: string, refused: Refusal | undefined): Refusal | undefined => {
     known.delete(id)
     if (!refused) touched.set(id, now())
@@ -126,7 +127,8 @@ function storeKeeping(
       // Eine ganz unlesbare Datei gilt als leer: Erst das nächste Schreiben sichert sie und nennt den Verlust.
       if ('reason' in loaded) return loaded.reason === 'corrupt' ? [] : undefined
       gone.set(environmentId, loaded.gone)
-      for (const { interaction, view, savedAt } of loaded.interactions) {
+      for (const { interaction, view, savedAt, times } of loaded.interactions) {
+        known.set(interaction.id, times)
         views.set(interaction.id, view)
         if (!touched.has(interaction.id)) touched.set(interaction.id, savedAt)
       }
@@ -142,12 +144,8 @@ function storeKeeping(
       return touch(after.id, 'reason' in saved ? reasonOf(saved) : undefined)
     },
     versions(interaction) {
-      const before = known.get(interaction.id)
-      if (before) return before
       const versions = store.versions(interaction.owner.environmentId, interaction.id)
-      if ('reason' in versions) return undefined
-      known.set(interaction.id, versions)
-      return versions
+      return 'reason' in versions ? undefined : versions
     },
     viewOf: (id) => views.get(id),
     keepView(interaction, view) {
@@ -189,16 +187,24 @@ export function createStoredController(parts: ControllerParts, store: Interactio
   const touched: Touched = new Map()
   /** Die Zeit einer Antwort ändert sich nie; der Takt wartender Läufe fragt sie oft. */
   const answered = new Map<string, number>()
-  const known: KnownVersions = new Map()
+  const known: KnownTimes = new Map()
   const gone = new Map<string, readonly GonePage[]>()
   const controller = createBookController(parts, storeKeeping(store, scope, touched, known, gone, parts.now))
   return Object.assign(controller, {
     /** Was die Frist aus Sessions dieser Umgebung entfernt hat (remote-control/256), Stand des letzten Lesens. */
     goneOf: (environmentId: string): readonly GonePage[] => gone.get(environmentId) ?? [],
-    tidy: () => {
-      known.clear()
-      return store.tidy()
+    /** Die Zeiten der Fassungen, die der Speicher noch hat, die älteste zuerst; leer, wenn er sich nicht lesen lässt. */
+    versionTimes: ({ id, owner }: Interaction): readonly VersionTime[] => {
+      const before = known.get(id)
+      if (before) return before
+      const versions = store.versions(owner.environmentId, id)
+      if ('reason' in versions) return []
+      const times = timesOf(versions)
+      known.set(id, times)
+      return times
     },
+    /** Entfernt es etwas, liest danach `reload` neu (`retention.ts`). */
+    tidy: () => store.tidy(),
     countOutlived: (retention: PageRetention) => store.countOutlived(retention),
     changedAt: (id: string): number | undefined => touched.get(id),
     /** Wann eine Antwort gespeichert wurde (workflow-board/94), aus ihrem Zustellauftrag. */

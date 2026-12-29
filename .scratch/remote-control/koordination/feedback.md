@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 29.12.2026, 19:37 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
+**Gelesen bis:** 29.12.2026, 19:43 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
 
 ## Meldungen
 
@@ -158,12 +158,12 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-148 | 29.12.2026 | Bug | Koppeln: Die Codefelder springen bei jeder Eingabe | stört | remote-control/435 | übergeben (angenommen: in #372, Probe am iPhone nach dem Einspielen) |
 | FB-149 | 29.12.2026 | Bug | Koppeln: Ein kopierter Code lässt sich nicht einfügen | stört | remote-control/435 | übergeben (angenommen: in #372, Probe am iPhone nach dem Einspielen) |
 | FB-150 | 29.12.2026 | Verbesserung | Unter „Berichte“ nur Berichte, keine Dokumente und Clickdummys | stört | remote-control/436 | übergeben (angenommen: nach #372, vor 0.1.0) |
-| FB-151 | 29.12.2026 | Verbesserung | Erstellte Artefakte als eigene Threads in einer Gruppe der Inbox prüfen | stört | remote-control/437 | übergeben (Nutzer: in 0.1.1, zuerst ein Clickdummy; Frage zu Berichten dort klären) |
-| FB-152 | 29.12.2026 | Verbesserung | Befehle im Verlauf gruppiert und als „Werkzeug: Argument“ aufklappbar | stört | remote-control/438 | übergeben (angenommen, 0.1.1; gemeinsamer Entwurf mit 439 zuerst) |
-| FB-153 | 29.12.2026 | Verbesserung | Freigaben zeigen die Schritte eines Befehls statt eines Textblocks | stört | remote-control/439 | übergeben (angenommen, 0.1.1; gemeinsamer Entwurf mit 438 zuerst) |
-| FB-154 | 29.12.2026 | Verbesserung | Eingabefeld auf der Startseite, um ein neues Projekt zu beginnen | stört | remote-control/338 (ergänzt) | übergeben (angenommen, 0.1.1; gemeinsamer Clickdummy für 338 und 441 zuerst, mit 351 geplant) |
-| FB-155 | 29.12.2026 | Bug | Bilder in PR-Beschreibungen von GitHub fehlen am Handy | stört | remote-control/442 | übergeben (angenommen, 0.1.1; Bilder aus dem lokalen Repository, fehlende per Git) |
-| FB-156 | 29.12.2026 | Verbesserung | Agent erfährt die Seite vor dem Chat und den Klickpfad, um die Bedienung gemeinsam zu verbessern | stört | remote-control/443, 444 | übergeben (angenommen, 0.1.1; nach 353 und 384; 444 mit Sicherheitsprüfung) |
+| FB-151 | 29.12.2026 | Verbesserung | Erstellte Artefakte als eigene Threads in einer Gruppe der Inbox prüfen | stört | remote-control/437 | übergeben (Nutzer: in 0.1.2, zuerst ein Clickdummy; Frage zu Berichten dort klären) |
+| FB-152 | 29.12.2026 | Verbesserung | Befehle im Verlauf gruppiert und als „Werkzeug: Argument“ aufklappbar | stört | remote-control/438 | übergeben (angenommen, 0.1.2; gemeinsamer Entwurf mit 439 zuerst) |
+| FB-153 | 29.12.2026 | Verbesserung | Freigaben zeigen die Schritte eines Befehls statt eines Textblocks | stört | remote-control/439 | übergeben (angenommen, 0.1.2; gemeinsamer Entwurf mit 438 zuerst) |
+| FB-154 | 29.12.2026 | Verbesserung | Eingabefeld auf der Startseite, um ein neues Projekt zu beginnen | stört | remote-control/338 (ergänzt) | übergeben (angenommen, 0.1.2; gemeinsamer Clickdummy für 338 und 441 zuerst, mit 351 geplant) |
+| FB-155 | 29.12.2026 | Bug | Bilder in PR-Beschreibungen von GitHub fehlen am Handy | stört | remote-control/442 | übergeben (angenommen, 0.1.2; Bilder aus dem lokalen Repository, fehlende per Git) |
+| FB-156 | 29.12.2026 | Verbesserung | Agent erfährt die Seite vor dem Chat und den Klickpfad, um die Bedienung gemeinsam zu verbessern | stört | remote-control/443, 444 | übergeben (angenommen, 0.1.2; nach 353 und 384; 444 mit Sicherheitsprüfung) |
 
 ## Retro 27.12.2026
 

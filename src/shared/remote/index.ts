@@ -383,6 +383,8 @@ export const endingReasons = [
   'step-limit',
   'context-full',
   'output-limit',
+  // Der Agent rührte sich zu lange nicht (remote-control/445).
+  'timeout',
   'server-crashed'
 ] as const
 

@@ -46,7 +46,7 @@ export async function probeLogin(
 ): Promise<{ login: ClaudeLogin } | { reason: NativeReason }> {
   const probe = { path: 'claude.probe', request: { values: CLAUDE_AUTH_STATUS } }
   let stdout = ''
-  const deadline = Math.min(options.deadline, Date.now() + LOGIN_LIMIT)
+  const deadline = Math.min(options.deadline ?? Infinity, Date.now() + LOGIN_LIMIT)
   const result = await startPrint(print, probe, { ...options, deadline }, (part) => {
     stdout += part.slice(0, OUTPUT_LIMIT + 1 - stdout.length)
   }).catch(() => ({ reason: 'failed' }) as const)

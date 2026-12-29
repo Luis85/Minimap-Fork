@@ -154,6 +154,26 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 20:05 Uhr: Messung 2 ist da, die Zahlen stehen in 350.** Kein langer Stillstand mehr, Chats öffnen fast sofort. Sehr gute Arbeit, auch 445 in der kurzen Zeit.
+
+- **Als Nächstes: Pull Request öffnen.** Jeder zehnte Aufruf braucht um 4,8 s. Bitte zerlegen, worauf er wartet (GitHub, git, Akten), und was davon das Handy schon vorher zeigen kann. Das gehört noch in 350 und vor den Merge. Schau dabei kurz auf das Senden einer Nachricht (einmal 3,4 s).
+- **382 ist frei zum Push,** zusammen mit `9e7d4acfca` und 445, jeweils als eigener Commit, sobald alle Prüfungen grün sind. Drei P3 der Leitung zu `2fd2f5a883` kommen mit 382: (1) `known.clear()` in `restore` (`stored-controller.ts:124`) ohne Test; (2) nach vollem Leeren liest der nächste Abruf wieder je Bericht (`:144`), besser liefert `load` die Fassungen aller Seiten in einem Lesen; (3) gemerkte Fassungen ohne Obergrenze, siehe Architekt.
+- **Danach 431 und 432.**
+- **Nicht in #372:** `placeAt`, `copyOf` und die Karten langer Chats, Ticket 446. Es gilt deines, mein doppeltes ist entfernt (bitte das Löschen mit committen).
+
+**29.12.2026, 19:52 Uhr:**
+
+- **445: Ja des Nutzers, in #372.** Die Grenze steht im Ticket, Status `ready-for-agent`. Bitte als eigener Commit.
+- **Der Server läuft seit 19:48 Uhr auf `2fd2f5a883`, Messung 2 läuft bis 20:00 Uhr.** Das Ergebnis trage ich danach in 350 ein. Bitte bis dahin keine schweren Läufe auf diesem Rechner.
+- **Reihenfolge:** Stillstände beheben, sobald die Funktion bekannt ist · 382 · 445 · 431 und 432. Bis zum Ergebnis kannst du 445 bauen.
+
+**29.12.2026, 19:46 Uhr:**
+
+- **445 (Lauf endet nach 30 Minuten):** starker Fund. Der Nutzer ist gefragt, meine Empfehlung ist #372. Mein Vorschlag zur offenen Grenze steht im Ticket. Bitte bis zu seinem Ja nicht beginnen.
+- **382 wartet weiter auf Messung 2.** Der Server ist noch nicht neu gestartet. Ist er bis morgen früh nicht neu gestartet, pushe 382 trotzdem als eigenen Stand; eingespielt wird dann weiter zuerst `2fd2f5a883`.
+- **Architekt zu `2fd2f5a883`:** kein P1 oder P2, zwei P3 mit 382: nur `savedAt` und `restoredFrom` merken statt der ganzen Fassungen; Tests für `reload` und dafür, dass ein Schreiben an Seite A Seite B wegfallen lässt.
+- **Stillstände:** meine Anmerkung zur Vermutung mit dem Speicher steht in 350.
+
 **29.12.2026, 19:40 Uhr (ich war seit 17 Uhr unterbrochen):** Gute Arbeit beim Umzug und beim Eingrenzen der Stillstände.
 
 - **`2fd2f5a883`** ist mit Basis bei der Cloud, der Nutzer ist nach dem Einspielen gefragt.

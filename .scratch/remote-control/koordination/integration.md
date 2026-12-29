@@ -257,6 +257,26 @@ Der Server läuft seit 09:51:43 Uhr neu; der Ordner steht seit 04:18 Uhr auf `81
 - **Auffällig:** 91,4 der 94,9 s sind keinem Vorgang zugeordnet. 318 volle Durchgänge über alle Mitschriften, einer je 1,5 s. In sieben der zehn längsten Stillstände lief `git.pushUrls`; 51 der 88 Aufrufe kommen aus `phone:sessions.get`. Ein Zusammenhang ist damit nicht belegt.
 - **An die Umsetzung:** Der Ausreißer beim Öffnen eines Pull Requests ist zum dritten Mal gemessen (19,6 s, 23 s, 29,3 s). Nach dem Einspielen von 373 messe ich dieselben Zeilen noch einmal.
 
+## Messung mit 350, 29.12.2026, 19:50 bis 20:00 Uhr (Server auf `2fd2f5a883`)
+
+Aufzeichnung einer anderen Session über 600 s, von der Integration mitgelesen; Handy aktiv. Der Server lief erst seit 19:48 Uhr.
+
+| Vorgang | Aufrufe | Median | 90 % bis | längster |
+| --- | --- | --- | --- | --- |
+| Pull Request öffnen | 14 | 0,43 s | 4,8 s | 4,9 s |
+| Liste der Pull Requests | 13 | 1,1 s | 1,9 s | 2,0 s |
+| Chat öffnen | 50 | 0,006 s | 0,02 s | 1,0 s |
+| Chatliste | 41 | 0,02 s | 0,33 s | 0,33 s |
+| Nachricht senden | 1 | – | – | 3,4 s |
+| Board lesen | 43 | 0,55 s | 1,3 s | 2,3 s |
+
+- **Hauptthread:** 90,1 s von 600 s (15 %; 17:45 Uhr 17 %, 15:06 Uhr 20 %). **Ein** Stillstand, 0,5 s, beim Start der Aufzeichnung selbst.
+- **Mitschriften:** `transcripts.subagentsOf` 130 Aufrufe in 600 s statt 14.100 in 480 s. 350 wirkt.
+- **Größte Posten (hotSpots, mit allem darunter):** `placeAt` 17,5 s, `readFolder` mit `copyOf` 10,0 s (davon `structuredClone` 8,9 s), Speicherbereinigung 8,1 s.
+- **An die Umsetzung, für danach:** `copyOf` in `src/main/pull-requests/record-memory.ts:91` klont jede PR-Akte mit `structuredClone`, auch unveränderte. `placeAt` steht in `src/main/adapters/node-files/real-places.ts:57`. Beides sind kurze Stücke, keine Stillstände; aus meiner Sicht kein Grund, #372 aufzuhalten.
+- **CI:** `9e7d4acfca` (Kanalwerkzeug) ist von der Cloud Factory frei und unter Windows belegt, bitte mit 382 pushen.
+- **Offen:** Pull Requests öffnen braucht weiter bis 4,9 s. Die Stillstände von 6,6 bis 10,3 s traten nicht auf; der Server lief aber erst kurz.
+
 ## Vergleichsmessung mit 373, 29.12.2026, 17:45 bis 17:53 Uhr (Server-Ordner auf `dd7ac0669f`)
 
 480 s, Handy aktiv, aber weniger Bedienung als um 15:06 Uhr. Der Server lief erst seit 17:31 Uhr.

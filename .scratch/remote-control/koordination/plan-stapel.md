@@ -6,6 +6,8 @@ Schreibt nur die Session „Projektleitung“. **Stand:** 27.12.2026, 21:55 Uhr.
 
 Den restlichen Stapel angehen, mit den Feedback-Tickets neu planen und auf dem App-Rahmen (#357) aufbauen. Die Sitemap (#386) kommt als Letztes und nimmt alles auf, was bis dahin gebaut und gelernt ist. Auf Feedback wird weiter so schnell reagiert wie bisher.
 
+**Nachtrag 29.12.2026, sechster:** Laut Produkt vom Nutzer entschieden („ja“): 0.1.1 bleibt klein, nur Reste aus der Abnahme von 0.1.0. 433, 434, 437, 338, 438, 439, 441, 442, 443 und 444 kommen in 0.1.2. Das ersetzt den vierten und fünften Nachtrag, soweit dort 0.1.1 steht.
+
 **Nachtrag 29.12.2026, fünfter:** In 0.1.1 (Nutzer: „accepted“): 438 und 439 (Befehle im Verlauf und in Freigaben, gemeinsamer Entwurf zuerst), 338 und 441 (neues Projekt von der Startseite, gemeinsamer Clickdummy zuerst), 442 (Bilder in Pull Requests), 443 und 444 (Herkunft und Klickpfad, nach 353 und 384).
 
 **Nachtrag 29.12.2026, vierter:** Nach dem Merge von #372, vor 0.1.0: 436 (nur Berichte unter „Berichte“) mit 351, 353, 356 und 384. In 0.1.1 (Nutzer): 433, 434 und 437 (Artefakte in der Inbox prüfen, zuerst Clickdummy). Nach 0.1.0 (Nutzer): 386 (Ereignisse statt Abfragen).

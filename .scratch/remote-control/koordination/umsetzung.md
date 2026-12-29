@@ -28,6 +28,14 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 **381, Teil 1** ist auf 375 gebaut, noch nicht gepusht: Kostenbuch 6,1 → 3,8 MB, Interaktionen 1,1 → 0,4 MB.
 
+## Messung 2 ausgewertet, 382 geht hinaus (29.12.2026, 20:05 Uhr)
+
+- **Stillstände:** in der Messung keiner ab 1 s. Die Cloud hat eine starke Spur für die Hänger vom Abend: das quadratische Lesen der Berichte, behoben mit `0a82effe7d`, das schon läuft. Bewiesen ist es nicht. Die Hänger der letzten Nacht hatten wenig Rechenzeit und passen eher zu ausgelagertem Speicher. Zahlen in 350. Ich baue dazu jetzt nichts Weiteres, bis ein neuer Hänger aufgezeichnet ist.
+- **Für die Cloud, Zahlen vom Server:** `interactions.json` 1,1 MB, 15 Berichte, 61 Fassungen. In keiner der drei Protokollzeilen steht `board.worktree`.
+- **382:** Tests und Prüfkette laufen, danach Push auf Basis `2fd2f5a883`. Enthalten sind das Kanalwerkzeug und die P3 zu den gemerkten Fassungen: Gemerkt bleiben nur noch Zeiten, mit Tests für das Neulesen und die Frist. Der P3 „liest nach dem Leeren wieder je Bericht“ ist nicht dabei, er steht in 446. Den Commit nenne ich nach dem Push.
+- **445 ist gebaut und getestet,** noch nicht gepusht. Es wird der nächste kleine Push nach 382.
+- **Neu: 446** mit den übrigen Vorschlägen der Cloud und den zwei größten Posten der Messung. Mein Vorschlag: nach dem Merge. Bitte einordnen.
+
 ## Gepusht: `2fd2f5a883`, Basis `847cc2166f` (29.12.2026, abends)
 
 Klein, nur für 350. Bitte die Cloud um die Prüfung:
@@ -1020,3 +1028,12 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **Neuer Fehler, Ticket 445, bitte dem Nutzer vorlegen:** Jeder Lauf von Claude endet nach genau 30 Minuten, auch mitten in der Arbeit, und heißt dann „Verbindung verloren“. Das trifft den Nutzer heute mehrmals. Alt, nicht aus #372. **Meine Empfehlung:** als kleiner eigener Push in #372, denn ohne das reißen lange Chats am Handy weiter ab. Ich fange erst an, wenn der Nutzer Ja sagt.
 - **431:** Der Nachweis im Server ohne Fenster ist grün und fand eine echte Lücke: Nach einem Neustart fehlte am Handy der Chat, dessen Agent noch auf eine Antwort wartet. Behoben. Es fehlen noch E2E, Bilder und die Prüfkette.
 
+## 382, Kanalwerkzeug und 445 sind gepusht: `8def87ec13` (29.12.2026, abends)
+
+- **Basis für die Cloud:** `2fd2f5a883`. Örtliche Prüfkette ganz grün; nur `ein-weg-in-die-terminals` lief hier nicht durch, dafür reicht der Speicher nicht, das prüft die CI. Die CI läuft.
+- **382:** von `7e96fdfd0d` bis `1f7f2afc20`, dazu alle drei P3 der Leitung in `45996d5443` und `b8d9492794`: Test für das Leeren in `restore`, die Zeiten aller Fassungen kommen in einem Lesen, gemerkt bleiben nur Zeiten. Mein früherer Hinweis, der zweite Punkt komme später, gilt nicht mehr; in 446 ist das zweite Kriterium damit gebaut.
+- **445:** `648cb0dee0` und `8def87ec13`. Mit der echten Claude-CLI über 30 Minuten ist es noch nicht geprüft.
+- **Kanalwerkzeug:** `972f971858`.
+- **Pull Request öffnen (350) ist zerlegt und verbessert,** `fa4c56e7a1`, noch nicht gepusht: beim größten Pull Request 5,9 auf 1,8 s, sonst rund 1,9 auf 1,4 s. Er geht als eigener kleiner Push hinaus, sobald dieser Stand grün ist. Zahlen und Grenzen in Ticket 350.
+- **Senden (3,4 s):** Vermutlich liest die Prüfung „hat der Autopilot diesen Pull Request?“ die ganze Liste neu, danach startet Claude. **Bitte entscheiden:** Soll ich das vor dem Merge messen und beschleunigen, oder nach dem Merge zu 446? Meine Empfehlung: zu 446, denn die Prüfung schützt vor zwei Schreibern.
+- **Als Nächstes:** 431 abschließen, dann 432.
