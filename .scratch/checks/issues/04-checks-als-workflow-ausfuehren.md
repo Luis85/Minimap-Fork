@@ -1,12 +1,12 @@
 # 04: Checks als Workflow ausführen
 
-**What to build:** Der Nutzer startet einen Check oder eine Gruppe von Hand, und die Workflow Runtime führt sie aus.
+**What to build:** Nutzer und Agenten starten einen Check oder eine Gruppe über dieselbe Operation, und die Workflow Runtime führt sie aus.
 
 Plan: [Lokale Checks](../spec.md)
 
 **Type:** task
 
-**Blocked by:** 01, 02
+**Blocked by:** 01, 02, 12
 
 **Status:** needs-triage
 
@@ -27,8 +27,12 @@ Plan: [Lokale Checks](../spec.md)
   - Prüfung: standard · Engine-Test · manual
 - [ ] Ohne Freigabe läuft nichts. Ändert sich YAML-Datei oder Skript, auch das eines Checks in der Gruppe, braucht es eine neue. Erteilen kann sie nur der Mensch.
   - Prüfung: critical · Unit-Test · manual
-- [ ] Ein ADR hält Übersetzung und Freigabe fest.
-  - Prüfung: review · ADR · manual
+- [ ] `checks.list`, `checks.inspect`, `checks.run`, `checks.cancel` und `checks.results` sind Operationen der Kern-Erweiterung. Fenster, CLI und MCP rufen sie durch das Tor, ohne eigenen Code je Gesicht.
+  - Prüfung: critical · Registertest des Katalogs, Aufruf über CLI und MCP · manual
+- [ ] Unter `src/main/workflows` und `src/shared/workflows` kommt das Wort Check für diese Funktion nicht vor; die Runtime kennt nur den allgemeinen Beitrag.
+  - Prüfung: standard · Regeltest · manual
+- [ ] Ein Check läuft auch ohne Fenster unter `minimap serve`.
+  - Prüfung: standard · Test ohne Fenster · manual
 
 ## Comments
 

@@ -13,6 +13,7 @@ Plan: [Lokale Checks](../spec.md)
 ## Hinweise
 
 - `src/main/pull-requests/checks.ts` kennt bisher nur Prüfungen aus Tickets. Ergebnis und Regel (`PrCheck`, `passed`) mitnutzen. Wartet auf V4.
+- Ergebnisse kommen über `checks.results`, nicht durch einen Griff ins Journal.
 
 ## Abnahmekriterien
 

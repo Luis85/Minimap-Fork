@@ -22,6 +22,8 @@ Plan: [Lokale Checks](../spec.md)
   - Prüfung: standard · Komponententest · manual
 - [ ] Eine Gruppe zeigt den Anteil jedes Checks an ihrer Laufzeit.
   - Prüfung: standard · Komponententest · manual
+- [ ] Ein Agent liest dieselben Werte über `checks.metrics`; Ansicht und Operation rechnen nicht getrennt.
+  - Prüfung: standard · Unit-Test · manual
 - [ ] Abgebrochene Läufe und Läufe mit Zeitüberschreitung verfälschen die typische Laufzeit nicht und stehen getrennt.
   - Prüfung: standard · Unit-Test · manual
 

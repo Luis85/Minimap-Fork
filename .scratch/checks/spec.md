@@ -21,6 +21,8 @@ Ein Projekt beschreibt seine Prüfungen in `.minimap/checks/`. Minimap führt si
 - **E3 Gruppen:** Checks lassen sich verketten und gruppieren. Eine Gruppe ist selbst ein Check.
 - **E4 Workflow Runtime:** Ein Workflow führt die Checkdefinitionen aus. Checks führen keine Sonderlocken ein.
 - **E5 Metriken:** Checks sammeln Metriken. Die Laufzeit lässt sich zu jedem Check auswerten.
+- **E6 Bedienbar durch Agenten:** Agenten können Workflows und Checks vollständig bedienen.
+- **E7 Saubere Architektur:** Workflows sind architektonisch sauber gebaut und passen in die [Zielarchitektur](../architecture/specs/zielarchitektur.md). Für Checks gilt dasselbe.
 
 ## So sieht eine Definition aus
 
@@ -62,6 +64,39 @@ Genau eines von `run` und `checks` steht in der Datei. Exit-Code 0 heißt bestan
 - **V6 Node des Nutzers:** Checks nutzen `node` aus dem PATH, wie jeder Skriptschritt. Fehlt es, steht das als Grund da. Bringt Minimap später Node mit ([agentenrechte/10](../agentenrechte/issues/10-optionale-werkzeuge.md)), gilt es auch hier.
 - **V7 Ergebnis bleibt lokal:** Ein Status auf GitHub kommt frühestens danach. Er wäre für alle sichtbar, ließe sich aber nur auf einem Rechner nachvollziehen.
 
+- **V8 Rechte bleiben beim Menschen:** „Vollständig bedienbar“ (E6) heißt alles außer Rechte erteilen, Geheimnisse ablegen, Auslöser einschalten, menschliche Freigabeschritte beantworten und Workflows als Skill in die Dateien der Agentenwerkzeuge schreiben. So ist es heute gebaut (workflow-board/87, 89, 91), nach der Regel A23 der Zielarchitektur. Ein Agent kann aber darum bitten, und der Nutzer entscheidet mit einem Klick.
+
+## Einordnung in die Zielarchitektur
+
+- **Checks sind eine Kern-Erweiterung** `checks` mit eigenem Vertrag, Operationen, Ereignissen und Ansichten. Sie lässt sich abschalten (A10).
+- **Die Runtime kennt keine Checks.** Die Erweiterung liefert ihr übersetzte Definitionen über einen allgemeinen Beitrag, so wie heute `pull-requests` Vorlagen für Autopiloten beiträgt. Andere Erweiterungen können ihn ebenso nutzen.
+- **API zuerst (L2, A2):** Jede Fähigkeit ist zuerst eine Operation des Katalogs. Fenster, CLI, MCP und Handy rufen dieselbe durch dasselbe Tor.
+- **Keine Abkürzungen:** `pull-requests` liest Ergebnisse über eine Operation von `checks`, nicht aus dem Journal. Heute greift `src/main/pull-requests/checks.ts` direkt auf die Läufe zu.
+- **Ohne Fenster:** Checks laufen auch unter `minimap serve` (A1).
+
+## Was Agenten bedienen können
+
+| Aufgabe                  | Workflows heute                                                           | Checks                                                                              |
+| ------------------------ | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Finden und lesen         | ja                                                                        | `checks.list`, `checks.inspect` ([04](issues/04-checks-als-workflow-ausfuehren.md)) |
+| Anlegen, ändern, löschen | ja, auch veröffentlichen                                                  | `checks.save`, `checks.remove` ([09](issues/09-checks-ueber-die-agenten-api.md))    |
+| Starten und abbrechen    | ja, nach Freigabe                                                         | `checks.run`, `checks.cancel` ([04](issues/04-checks-als-workflow-ausfuehren.md))   |
+| Lauf und Ergebnis lesen  | nur als Strom, über MCP nicht ([10](issues/10-laeufe-ueber-mcp-lesen.md)) | `checks.results` ([04](issues/04-checks-als-workflow-ausfuehren.md))                |
+| Laufzeiten auswerten     | nein                                                                      | `checks.metrics` ([08](issues/08-laufzeiten-auswerten.md))                          |
+| Um Freigabe bitten       | nur für Autopiloten ([11](issues/11-um-freigabe-bitten.md))               | über 11                                                                             |
+| Rechte erteilen          | nur der Mensch                                                            | nur der Mensch                                                                      |
+
+## Offene Architekturarbeit an den Workflows
+
+Fenster und Agenten rufen Workflows bereits über Katalog und Tor (workflow-board/85 bis 91, gebaut, Abnahme offen). Es fehlen diese vorhandenen Tickets. Sie bleiben in ihren Bereichen und blockieren Checks nicht:
+
+- [oberflaechen-architektur/50](../oberflaechen-architektur/issues/50-workflows-zieht-um.md): Die Oberfläche der Workflows wird eine eigene Erweiterung.
+- [sessions/109](../sessions/issues/109-autopilot-und-workflows-starten-durch-das-tor.md): Workflows starten Sessions durch das Tor.
+- [erweiterungen/81](../erweiterungen/issues/81-pull-requests-und-inbox-rufen-board-workflows-arbeitsstaende.md): Pull Requests und Inbox rufen Workflows über den Katalog.
+- [geteilte-domaene/04](../geteilte-domaene/issues/04-domaene-ohne-vertrag.md): Die Domäne hängt nicht mehr am Vertrag. Wartet auf Triage.
+
+[workflows/25](../workflows/issues/25-workflow-zugriff-ueber-mcp.md) und [workflows/54](../workflows/issues/54-agenten-api-bereich-workflows.md) stammen aus der Zeit vor diesem Umbau und sind vermutlich teilweise überholt. Vor dem Bau abgleichen.
+
 ## Was die Workflow Runtime schon kann
 
 - Skripte mit Zeitgrenze und Abbruch ausführen, Workflows aufrufen, Kreise im Lauf erkennen.
@@ -93,16 +128,19 @@ Diese Lücken werden für alle Workflows geschlossen, nicht nur für Checks (E4)
 
 ## Reihenfolge
 
-| Ticket                                            | Inhalt                                              | Wartet auf |
-| ------------------------------------------------- | --------------------------------------------------- | ---------- |
-| [01](issues/01-checkdefinitionen-lesen.md)        | YAML lesen und prüfen                               |            |
-| [02](issues/02-exit-code-als-ergebnis.md)         | Exit-Code als Ergebnis eines Schritts               |            |
-| [03](issues/03-clickdummy.md)                     | Clickdummy                                          |            |
-| [04](issues/04-checks-als-workflow-ausfuehren.md) | Checks und Gruppen von Hand ausführen, mit Freigabe | 01, 02     |
-| [05](issues/05-bei-pull-requests-starten.md)      | Von selbst bei Pull Requests                        | 04         |
-| [06](issues/06-ergebnis-beim-pull-request.md)     | Ergebnis und Pflicht beim Pull Request              | 03, 04     |
-| [07](issues/07-laufzeiten-aufbewahren.md)         | Laufzeiten aufbewahren, Journal begrenzen           | 04         |
-| [08](issues/08-laufzeiten-auswerten.md)           | Laufzeiten auswerten                                | 03, 07     |
-| [09](issues/09-checks-ueber-die-agenten-api.md)   | Agenten starten Checks vor dem Push                 | 04         |
+| Ticket                                             | Inhalt                                                         | Wartet auf     |
+| -------------------------------------------------- | -------------------------------------------------------------- | -------------- |
+| [12](issues/12-adr-checks-als-kern-erweiterung.md) | ADR: Checks als Kern-Erweiterung                               |                |
+| [01](issues/01-checkdefinitionen-lesen.md)         | YAML lesen und prüfen                                          |                |
+| [02](issues/02-exit-code-als-ergebnis.md)          | Exit-Code als Ergebnis eines Schritts                          |                |
+| [10](issues/10-laeufe-ueber-mcp-lesen.md)          | Agenten lesen Läufe auch über MCP                              |                |
+| [11](issues/11-um-freigabe-bitten.md)              | Agenten bitten um eine Freigabe                                |                |
+| [03](issues/03-clickdummy.md)                      | Clickdummy                                                     |                |
+| [04](issues/04-checks-als-workflow-ausfuehren.md)  | Checks und Gruppen ausführen, als Operationen und mit Freigabe | 01, 02, 12     |
+| [05](issues/05-bei-pull-requests-starten.md)       | Von selbst bei Pull Requests                                   | 04             |
+| [06](issues/06-ergebnis-beim-pull-request.md)      | Ergebnis und Pflicht beim Pull Request                         | 03, 04         |
+| [07](issues/07-laufzeiten-aufbewahren.md)          | Laufzeiten aufbewahren, Journal begrenzen                      | 04             |
+| [08](issues/08-laufzeiten-auswerten.md)            | Laufzeiten auswerten                                           | 03, 07         |
+| [09](issues/09-checks-ueber-die-agenten-api.md)    | Ein Agent bedient Checks von Anfang bis Ende                   | 04, 08, 10, 11 |
 
-Nach 04 ist der erste nutzbare Stand erreicht: Checks laufen auf Klick. Nach 05 und 06 ist E1 erfüllt, nach 08 E5.
+Nach 04 ist der erste nutzbare Stand erreicht: Mensch und Agent starten Checks von Hand. Nach 05 und 06 ist E1 erfüllt, nach 08 E5, nach 09 E6.
