@@ -52,6 +52,8 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 - **An die Umsetzung, für das letzte Nachziehen von `main` in #372:** ein Konflikt in `.scratch/remote-control/spec.md`, Abschnitt „Pläne“. Beide Seiten behalten, auch die Zeile zu `specs/cli-server.md`.
 - **Bitte bis zum Merge** an den zehn Branches nichts pushen; Späteres wäre nicht enthalten.
 
+**29.12.2026, 10:58 Uhr: #412 ist in `main`,** `cbc47ba1899f9e2632f0ed6f04c1bd053e555e2d`, „CI grün“ auf `62adba1c84`. **Das ist der neue Bezugspunkt.** #392, #394 und #395 sind damit gemergt. #372 meldet nun den angekündigten Konflikt, nur in `.scratch/remote-control/spec.md`; beim letzten Nachziehen beide Seiten behalten. #385, #386 und #390 warten mit ihren Clickdummys auf #372. #372 auf `c2d9553dcd` ist „CI grün“.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
