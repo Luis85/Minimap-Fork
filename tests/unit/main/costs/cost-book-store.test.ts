@@ -86,18 +86,41 @@ it('liest einen Bestand ohne Kennung und schreibt ihn einmal ganz, damit Änderu
   expect(doneOf()).toEqual([id(1)])
 })
 
-it('übergeht Änderungen, wenn eine ältere App den Bestand neu schrieb oder sie beschädigt sind', () => {
+it('übergeht Änderungen, wenn eine ältere App den Bestand neu schrieb', () => {
   const store = costs()
   store.saveBook(ENVIRONMENT, content([]))
   store.saveBook(ENVIRONMENT, content([id(1)]), new Set([id(1)]))
   const later = text(changes)
-  writeFileSync(changes, later.slice(0, 40))
-  expect(doneOf()).toEqual([])
   writeFileSync(changes, later)
   expect(doneOf()).toEqual([id(1)])
   const { stand: _stand, ...older } = JSON.parse(text(whole))
   writeFileSync(whole, JSON.stringify(older))
   expect(doneOf()).toEqual([])
+})
+
+it('meldet beschädigte Änderungen einmal und ersetzt sie mit dem nächsten Speichern', () => {
+  const store = costs()
+  store.saveBook(ENVIRONMENT, content([]))
+  store.saveBook(ENVIRONMENT, content([id(1)]), new Set([id(1)]))
+  writeFileSync(changes, text(changes).slice(0, 40))
+  const next = costs()
+  const read = next.readBook(ENVIRONMENT)
+  expect(read).toMatchObject({ ok: true, value: { dropped: true } })
+  expect(read.ok && Object.keys(read.value.content.sessions)).toHaveLength(40)
+  next.saveBook(ENVIRONMENT, content([id(2)]))
+  expect(doneOf()).toEqual([id(2)])
+})
+
+it('nimmt beim Beenden alles in den Bestand, und nur dann, wenn etwas daneben steht', () => {
+  const store = costs()
+  store.saveBook(ENVIRONMENT, content([]))
+  const before = text(whole)
+  expect(store.settleBook(ENVIRONMENT, content([]))).toBe('stored')
+  expect(text(whole)).toBe(before)
+  store.saveBook(ENVIRONMENT, content([id(1)]), new Set([id(1)]))
+  expect(store.settleBook(ENVIRONMENT, content([id(1)]))).toBe('stored')
+  expect(JSON.parse(text(whole)).sessions[id(1)].missing).toBe(true)
+  expect(doneOf()).toEqual([id(1)])
 })
 
 it('liest nichts, solange die Änderungen nicht lesbar sind, damit niemand sie überschreibt', () => {

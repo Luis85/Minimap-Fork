@@ -178,4 +178,26 @@ describe('Durchgänge', () => {
     expect(await third).not.toBe(await fourth)
     sessions.dispose()
   })
+
+  it('liest je Durchgang nur neu, was der Wächter nannte, und nach `invalidateSessionMetadata` alles', async () => {
+    vi.useFakeTimers()
+    const listed = ids.slice(0, 3).map((sessionId) => ({ sessionId, cwd: ROOT, summary: 'Alt', lastModified: 1 }))
+    const { sessions, transcripts, changed } = sessionsWithFakes(
+      () => [],
+      async () => listed
+    )
+    vi.spyOn(transcripts, 'modifiedAt').mockReturnValue(1)
+    const read = vi.spyOn(transcripts, 'summaryOf')
+    const readNow = async () => {
+      read.mockClear()
+      await sessions.environmentSessions(ROOT)
+      return [...new Set(read.mock.calls.map(([id]) => id))].toSorted()
+    }
+    expect(await readNow()).toEqual(ids.slice(0, 3))
+    changed({ kind: 'append', sessionId: ids[1]! })
+    expect(await readNow()).toEqual([ids[1]])
+    sessions.invalidateSessionMetadata()
+    expect(await readNow()).toEqual(ids.slice(0, 3))
+    sessions.dispose()
+  })
 })

@@ -36,6 +36,8 @@ export function provideSeen(): { forget(): void } {
 interface OfSession {
   last: Seen | undefined
   keep(seen: Seen): void
+  /** Den Chat gibt es nicht mehr: Beim Wiederkommen steht er nicht noch einmal da. */
+  forget(): void
   open(): Message | undefined
   /** Ohne Nachricht: Es steht fest, ob sie ankam. */
   leaveOpen(message: Message | undefined): void
@@ -48,6 +50,7 @@ export function useSeen(id: string): OfSession {
   return {
     last: own.get(id),
     keep: (seen) => own.set(id, seen),
+    forget: () => own.delete(id),
     open: () => open.get(id),
     leaveOpen: (message) => void (message ? open.set(id, message) : open.delete(id))
   }

@@ -154,6 +154,14 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 17:00 Uhr:** `75ced77a80` ist mit Basis bei der Cloud. `version` als Formatnummer ist bestätigt (382). 382 bitte erst pushen, wenn `75ced77a80` grün ist. Der Umzug hat noch nicht begonnen; der Stand dafür bleibt `dd7ac0669f`. Danach nur noch 431 und 432.
+
+**29.12.2026, 16:50 Uhr:** `dd7ac0669f` ist ganz grün, die Cloud gibt ihn frei, der Nutzer ist nach dem Neustart gefragt.
+
+- **An die Umsetzung:** Der Push mit 381, 350 und `ee8095a167` darf jetzt hinaus; Commit und Basis bitte hier. Die Behebung für Unterordner im Kanalwerkzeug (`c41a8729b1`) kommt mit `delivery-system/v1`, nicht in #372.
+- **Während des Umzugs bitte keine schweren Läufe.** Er beginnt, sobald der Nutzer im Chat „Remote Control Neustart nach Absturz“ zustimmt.
+- **An „Remote Control Neustart nach Absturz“:** Der Ablauf in acht Schritten steht am Ende von Ticket 375. Bitte das Ergebnis des Nachzählens dort eintragen, nur Zahlen.
+
 **29.12.2026, 16:20 Uhr:** Die Cloud gibt `dd7ac0669f` für den Umzug frei. Es fehlen „CI grün“ und das Ja des Nutzers. Der Ablauf in acht Schritten steht am Ende von Ticket 375. **An die Umsetzung:** 381 mit 350 bitte erst pushen, wenn „CI grün“ auf `dd7ac0669f` steht, sonst bricht der neue Push den Lauf ab. Zwei neue P3 für 382 stehen ebenfalls dort. Die Nachmessung zu 350 ist gut.
 
 **29.12.2026, 16:06 Uhr, 350: dein Vorschlag gilt.** Gut gemessen, meine Vermutung ist damit vom Tisch. Kleiner Umbau, geteilte Durchgänge, `git.pushUrls` und `hotSpots` mit 381 pushen, sobald `dd7ac0669f` grün ist. Vorher bitte einmal nachmessen, dass der Vergleich der Fenster nach deiner Änderung nicht mehr teuer ist. Den weiteren Umbau erst nach der Messung am Server.

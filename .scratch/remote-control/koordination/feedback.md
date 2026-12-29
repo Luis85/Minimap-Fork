@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 29.12.2026, 16:19 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
+**Gelesen bis:** 29.12.2026, 17:53 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
 
 ## Meldungen
 
@@ -157,8 +157,10 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-147 | 29.12.2026 | Bug | Am Server lässt sich keine Session archivieren; App und Server dürfen nicht auseinandergehen | stört | remote-control/369 (Dublette, gebaut) | erledigt (vom Nutzer am 29.12.2026 bestätigt: „archivieren klappt“) |
 | FB-148 | 29.12.2026 | Bug | Koppeln: Die Codefelder springen bei jeder Eingabe | stört | remote-control/435 | übergeben (angenommen: in #372, Probe am iPhone nach dem Einspielen) |
 | FB-149 | 29.12.2026 | Bug | Koppeln: Ein kopierter Code lässt sich nicht einfügen | stört | remote-control/435 | übergeben (angenommen: in #372, Probe am iPhone nach dem Einspielen) |
-| FB-150 | 29.12.2026 | Verbesserung | Unter „Berichte“ nur Berichte, keine Dokumente und Clickdummys | stört | remote-control/436 | übergeben |
-| FB-151 | 29.12.2026 | Verbesserung | Erstellte Artefakte als eigene Threads in einer Gruppe der Inbox prüfen | stört | remote-control/437 | übergeben (eine Frage an den Nutzer offen) |
+| FB-150 | 29.12.2026 | Verbesserung | Unter „Berichte“ nur Berichte, keine Dokumente und Clickdummys | stört | remote-control/436 | übergeben (angenommen: nach #372, vor 0.1.0) |
+| FB-151 | 29.12.2026 | Verbesserung | Erstellte Artefakte als eigene Threads in einer Gruppe der Inbox prüfen | stört | remote-control/437 | übergeben (Nutzer: in 0.1.1, zuerst ein Clickdummy; Frage zu Berichten dort klären) |
+| FB-152 | 29.12.2026 | Verbesserung | Befehle im Verlauf gruppiert und als „Werkzeug: Argument“ aufklappbar | stört | remote-control/438 | übergeben |
+| FB-153 | 29.12.2026 | Verbesserung | Freigaben zeigen die Schritte eines Befehls statt eines Textblocks | stört | remote-control/439 | übergeben |
 
 ## Retro 27.12.2026
 
@@ -177,7 +179,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-150 und FB-151:** Neue Wünsche, nicht für #372. Vorschlag: 436 ist klein und kommt vor 0.1.0. 437 danach, abgestimmt mit 430 bis 432, weil beide dem Agenten über denselben Weg antworten sollten; zuerst ein Clickdummy. Offen beim Nutzer: ob auch Berichte in die neue Gruppe kommen. Passt das?
+- **FB-152 und FB-153:** Neue Wünsche, nicht für #372. 99 % der gespeicherten Befehle haben mehrere Teile, im Median 613 Zeichen; es betrifft also fast jeden Aufruf. Vorschlag: zuerst ein gemeinsamer Entwurf, dann 438, danach 439 mit eigener Sicherheitsprüfung. Einordnung: 0.1.1, sofern der Nutzer es nicht vorzieht. Passt das, und genügt in 439 die lückenlose Liste der Schritte für die Regel aus 235?
 - **Abnahme des Backlogs, 28.12.2026:** Der Nutzer schreibt: „Ansonsten passt das Backlog erstmal“. Einzelne Kriterien, das Ziehen am iPhone oder die Knöpfe aus 342 hat er nicht genannt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
