@@ -20,7 +20,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import { composeGuests, fitLongEdge, GLANCE_LONG_EDGE, type Glance } from '../../../shared/agent-api/glance'
 import type { viewCapture } from '../../../shared/agent-api/operations/see-what-the-human-sees'
-import type { ViewSnapshot } from '../../../shared/agent-api/view'
+import type { ViewSnapshot, ViewSubject } from '../../../shared/agent-api/view'
 import { isOwner, type Caller, type CallerInEnvironment } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
 import { untilAborted } from '../../../shared/util/until-aborted'
@@ -89,9 +89,37 @@ function hiddenWindow(state: ViewState) {
   return state.visibility === 'tray' || state.visibility === 'minimized'
 }
 
-/** Beim Fokus kann die Seite dieselbe Ansicht noch einmal melden. Nur der Inhalt zählt. */
+/** Was auf der Fläche steht, ohne das, was sich darauf laufend ändert: Cursor, Auswahl, Zähler, Status und Titel. */
+function placeOf(subject: ViewSubject) {
+  switch (subject.kind) {
+    case 'grid':
+      return { kind: subject.kind }
+    case 'file':
+      return { kind: subject.kind, entry: subject.entry }
+    case 'session':
+      return { kind: subject.kind, sessionId: subject.sessionId }
+    case 'shell':
+      return { kind: subject.kind, terminalId: subject.terminalId }
+    case 'board':
+    case 'diff':
+    case 'features':
+    case 'page':
+    case 'review':
+    case 'run':
+    case 'worktree':
+      return subject
+  }
+}
+
+/** Dasselbe Fenster zeigt noch dieselben Flächen. Die Zeit der Meldung und Änderungen auf einer Fläche zählen nicht. */
 function sameView(state: ViewState, current: ReturnType<StateFor>): boolean {
-  return !('reason' in current) && isDeepStrictEqual(state, { ...current, observedAt: state.observedAt })
+  if ('reason' in current) return false
+  const places = ({ observedAt: _observedAt, subject, panes, ...rest }: ViewState) => ({
+    ...rest,
+    subject: placeOf(subject),
+    panes: panes?.map(placeOf)
+  })
+  return isDeepStrictEqual(places(state), places(current))
 }
 
 export function captureHandler({ views, capture, stateFor, snapshotOf, hiddenFor, shownFiles, now }: CaptureParts) {

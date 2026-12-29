@@ -117,11 +117,14 @@ export function updateService({ updater, recovery, automatic, prereleases, chang
   }
 
   function requestRestart(request: (cancelled: () => void) => void) {
-    if (stopped || ending || restart || state.status !== 'ready') return
+    if (stopped || ending) return 'quitting' as const
+    if (restart) return 'pending' as const
+    if (state.status !== 'ready') return 'unavailable' as const
     restart = true
     request(() => {
       restart = false
     })
+    return 'accepted' as const
   }
 
   async function install(port: Updater) {

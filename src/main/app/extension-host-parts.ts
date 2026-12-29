@@ -335,9 +335,11 @@ export function extensionHostParts(options: Options): Disposable &
     statusOf: (key) => status.wordOf(key),
     restart(safeMode) {
       const quit = options.quit()
-      if (relaunch !== undefined || quit.isAsking() || quit.isQuitting()) {
+      const quitting = quit.isQuitting()
+      if (relaunch !== undefined || quit.isAsking() || quitting) {
         const page = options.registry.focusedPage()
-        const notice = { message: messages().extensions.safeMode.restartBlocked, calm: true } as const
+        const text = messages().extensions.safeMode
+        const notice = { message: quitting ? text.quitting : text.restartBlocked, calm: true } as const
         if (page) publish(page, contract.notice, notice)
         else options.broadcast(contract.notice, notice)
         return

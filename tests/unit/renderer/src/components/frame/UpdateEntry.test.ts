@@ -36,7 +36,7 @@ function mountEntry(
   })
   api.updates.state.mockResolvedValue(initial)
   api.updates.check.mockResolvedValue({ status: 'idle', checked: true })
-  api.updates.restart.mockResolvedValue(undefined)
+  api.updates.restart.mockResolvedValue('accepted')
   const store = useUpdatesStore()
   const scope = effectScope()
   scope.run(() => store.follow())
@@ -194,8 +194,8 @@ it('behält die Details bis zur Antwort sichtbar und sperrt weitere Neustarts im
   const restart = dialog.get('button.primary')
   let finish!: () => void
   api.updates.restart.mockReturnValueOnce(
-    new Promise<void>((resolve) => {
-      finish = resolve
+    new Promise<'accepted'>((resolve) => {
+      finish = () => resolve('accepted')
     })
   )
   await restart.trigger('click')
@@ -268,4 +268,36 @@ it('zeigt den Eintrag schon in der Titelzeile der Startseite und setzt beim erne
   await flushPromises()
   expect(wrapper.find('.update-entry').exists()).toBe(false)
   expect(document.activeElement).toBe(wrapper.get('button.app-search-toggle').element)
+})
+
+it.each([
+  ['de', 'asking', 'Minimap wird gerade beendet. Brich das Beenden ab und versuche es dann erneut.'],
+  ['en', 'quitting', 'Minimap is quitting.'],
+  ['de', 'pending', 'Ein Neustart wurde bereits angefordert. Versuche es später erneut.'],
+  ['en', 'pending', 'A restart was already requested. Try again later.']
+] as const)(
+  'behält bei blockiertem Neustart die Details mit Hinweis offen (%s, %s)',
+  async (language, result, text) => {
+    const { wrapper, api, details } = mountEntry(ready, 'win32', language)
+    await flushPromises()
+    api.updates.restart.mockResolvedValueOnce(result)
+    const dialog = await details()
+    await dialog.get('button.primary').trigger('click')
+    await flushPromises()
+    expect(dialog.get('[role=status]').text()).toBe(text)
+    await dialog.get('button.primary').trigger('click')
+    await flushPromises()
+    expect(wrapper.findComponent(ModalDialog).exists()).toBe(false)
+  }
+)
+
+it('behält die Details nach Abbruch der Prozesswarnung ohne Fehlermeldung offen', async () => {
+  const { wrapper, api, details } = mountEntry(ready)
+  await flushPromises()
+  api.updates.restart.mockResolvedValueOnce('cancelled')
+  const dialog = await details()
+  await dialog.get('button.primary').trigger('click')
+  await flushPromises()
+  expect(wrapper.findComponent(ModalDialog).exists()).toBe(true)
+  expect(dialog.find('[role=alert], [role=status]').exists()).toBe(false)
 })

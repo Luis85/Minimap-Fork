@@ -13,6 +13,7 @@ export const dialogs: DialogsMessages = {
     crashFolderFailed: 'Could not open the crash reports folder.'
   },
   updates: {
+    restartPending: 'A restart was already requested. Try again later.',
     preparing: 'Preparing to restart…',
     restartFailed: 'Could not request a restart.',
     waiting:
@@ -98,6 +99,10 @@ export const dialogs: DialogsMessages = {
     stopping: (count) => (count === 1 ? 'Ending 1 session …' : `Ending ${count} sessions …`),
     cancel: 'Cancel',
     stopFailed: (count) => (count === 1 ? 'Could not end 1 session.' : `Could not end ${count} sessions.`),
+    cancelled: 'Quit canceled.',
+    alreadyStopped: (count) => (count === 1 ? '1 session has already ended.' : `${count} sessions have already ended.`),
+    alreadyMoved: (count) => (count === 1 ? '1 sandbox has already moved.' : `${count} sandboxes have already moved.`),
+    moveFailed: 'Could not move a sandbox.',
     stopFailedItem: (title, reason) => `"${title}": ${reason}`,
     staysOpen: 'Minimap stays open.'
   },

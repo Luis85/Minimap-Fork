@@ -70,7 +70,7 @@ const outer = defineOperation({ ...shape, id: 'demo.outer', access: 'view', inpu
 
 type Request = Parameters<Extract<AnyOperationHandler, { run: unknown }>['run']>[0]
 
-function world() {
+function world(beforeReply?: () => void) {
   const access = createAccessRegister({
     now: () => 1_000,
     timer: () => ({ dispose: () => {} }),
@@ -95,6 +95,7 @@ function world() {
             seen.push(caller)
             signals.push(signal)
             if (waits) await new Promise((resolve) => signal.addEventListener('abort', resolve, { once: true }))
+            beforeReply?.()
             return { ok: true, value: { said: operation.id } }
           }
         }
@@ -182,6 +183,18 @@ describe('Weiterruf eines Handlers', () => {
     access.grant(holderOf(ownAgent as never), U, 'see')
     access.revoke(holderOf(ownAgent as never), U)
     expect(await onward(ownAgent, read.id)).toEqual({ reason: 'no-access' })
+  })
+
+  it('meldet einen Entzug während des Weiterrufs nur als no-access und fragt nicht neu an', async () => {
+    // Der eigene Agent behält „view“ für demo.outer. So sehen wir die Antwort des inneren Aufrufs.
+    const holder = holderOf(ownAgent)
+    const { access, onward, seen, gate } = world(() => access.revoke(holder, U))
+    access.grant(holder, U, 'see')
+    const answer = await onward(ownAgent, read.id)
+    expect(seen).toEqual([ownAgent])
+    expect(answer).toEqual({ reason: 'no-access' })
+    expect(access.overview(U).requests).toEqual([])
+    expect(await gate.answer({ caller: ownAgent, operation: read.id, input: {} })).toEqual({ reason: 'access-revoked' })
   })
 
   it('nur der Mensch: erreicht ihn der Handler für das Fenster, für jeden anderen nicht', async () => {

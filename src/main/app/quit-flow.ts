@@ -74,9 +74,9 @@ export const quitTimeouts = {
 interface QuitFlowOptions {
   /**
    * Schritt 1, die Rückfrage: `true`, wenn die App enden darf; `false` bricht ab. Ab `decided` hat der Nutzer
-   * geantwortet: Ein weiteres Beenden, solange noch etwas läuft (eine Sandbox zieht um), fragt nicht noch einmal.
+   * geantwortet. Erst nach „Abbrechen“ beim Verschieben zählt ein weiteres Beenden wieder als neuer Wunsch.
    */
-  ask(decided: () => void): Promise<boolean>
+  ask(decided: (value?: boolean) => void, isCurrent: () => boolean): Promise<boolean>
   /** Jetzt dürfen die Fenster schließen. Der Beschluss kann bei Electron noch an der Frist scheitern. */
   onAllowed?(): void
   /** Das Beenden ist abgebrochen, vom Nutzer oder von Electron: Was er dafür zustimmte, gilt nicht mehr. */
@@ -222,14 +222,15 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
     again = false
     const current = { decided: false }
     currentQuestion = current
-    void ask(() => (current.decided = true))
+    const isCurrent = () => phase === 'asking' && currentQuestion === current
+    void ask((value = true) => (current.decided = value), isCurrent)
       .catch((error: unknown) => {
         log.error('App beenden', error)
         return false
       })
       .then((allowed) => {
         // Inzwischen endete die Sitzung von Windows; die Schritte laufen schon.
-        if (phase !== 'asking' || currentQuestion !== current) return
+        if (!isCurrent()) return
         if (allowed) {
           // Eine Zusage gilt nur für die Wünsche, die beim Öffnen der Frage vorlagen.
           for (const withdraw of requesters.splice(asked)) withdraw()

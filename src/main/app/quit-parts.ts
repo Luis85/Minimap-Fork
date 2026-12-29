@@ -3,6 +3,7 @@
  * der Erweiterungen) und ein Ablauf mit genau einem `app.quit()` (reliability/08). Die Schritte nach der Rückfrage
  * kommen aus der einen Liste (`lifecycle.ts`).
  */
+import type { SessionOutcome } from '../ports/quit-effects'
 import { runningShells, type Quit } from '../quit'
 import type { SandboxesAtQuit } from '../sandbox'
 import type { nativeHistoryGuard } from './native-lifecycle'
@@ -20,6 +21,8 @@ type Counted =
   | 'log'
   | 'sandboxes'
   | 'decided'
+  | 'isCurrent'
+  | 'watchApproval'
 
 interface AppQuitParts {
   quit: Quit
@@ -54,27 +57,38 @@ interface AppQuitParts {
 export function appQuitFlow(app: Parameters<typeof quitFlow>[0], parts: AppQuitParts) {
   const { quit, terminals, nativeSessions, contributions, sandboxes, dialog, registry, log } = parts
   return quitFlow(app, {
-    async ask(decided) {
-      const transition = Symbol()
+    async ask(decided, isCurrent) {
+      let approved = () => true
+      let session: SessionOutcome | undefined
+      let notify: (() => void) | undefined
+      const valid = () => isCurrent() && approved()
       const allowed = await parts.historyGuard.ask(
-        quit.mayQuit(
-          {
-            ...parts.stop,
-            openSessions: parts.sessions.openWindowSessions,
-            runningShells: () => runningShells(terminals),
-            runningNative: nativeSessions.runningCount,
-            runningWork: contributions.runningWork,
-            sandboxes,
-            decided,
-            dialog,
-            windows: registry,
-            log
+        quit.mayQuit({
+          ...parts.stop,
+          openSessions: parts.sessions.openWindowSessions,
+          runningShells: () => runningShells(terminals),
+          runningNative: nativeSessions.runningCount,
+          runningWork: contributions.runningWork,
+          sandboxes,
+          decided,
+          isCurrent,
+          watchApproval(check, report, record) {
+            session = record
+            notify = report
+            approved = check
           },
-          transition
-        )
+          dialog,
+          windows: registry,
+          log
+        }),
+        valid,
+        (id, state) => session?.(id, state)
       )
-      // Während der Verlaufsfrage kann ein Fenster seine Zustimmung noch zurücknehmen.
-      if (!allowed || !quit.stillAllowed(registry, transition)) return false
+      // Erst jetzt gilt „Löschen“: Auch der Verlauf konnte das Beenden noch abbrechen.
+      if (!valid() || !allowed) {
+        notify?.()
+        return false
+      }
       sandboxes.confirm()
       return true
     },

@@ -48,6 +48,7 @@
  * `operation-failed`.
  */
 import * as v from 'valibot'
+import { checkedReply, needsReadCheck, type Refused } from './checked-reply'
 import { hasHolder, type Caller, type HeldCaller, type Owner } from '../../shared/agent-api/caller'
 import {
   findOperation,
@@ -68,7 +69,7 @@ import type { McpToolAsker } from '../ports/mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
 import type { AccessRegister } from './access-register'
 import { denied, mayControl, type AccessScope, type AskAccess } from './denied'
-import { checkedInput, checkedReply } from './operation-validation'
+import { checkedInput } from './operation-validation'
 import type { ContributedOperations } from './contributed-operations'
 import { endedStream, openStream, STREAM_BUFFER_BYTES, type StreamElement } from './operation-stream'
 import {
@@ -81,13 +82,7 @@ import {
 } from './onward'
 import { deviceCatalog } from './device-views'
 import { deviceEntrance, type DevicePass, type DeviceParts } from './device-entrance'
-import type {
-  AnyOperationHandler,
-  CallRefusal,
-  OperationHandler,
-  OperationHandlers,
-  OperationRequest
-} from './operation-handler'
+import type { AnyOperationHandler, OperationHandler, OperationHandlers, OperationRequest } from './operation-handler'
 export type { AnyOperationHandler, OperationHandler, OperationHandlers, StreamHandler } from './operation-handler'
 import type { TokenHold } from './token-hold'
 
@@ -138,8 +133,6 @@ interface GateCall<By = RecognizedCaller | NoCaller> {
   signal?: AbortSignal | undefined
 }
 
-/** Eine Ablehnung, bevor das Tor ihren Grund prüft. */
-type Refused = CallRefusal<string>
 type Target = Refused | { handler: AnyOperationHandler; scope: AccessScope<AbsolutePath | undefined> }
 
 const isDevice = (caller: Caller) => caller.kind === 'device'
@@ -156,6 +149,8 @@ const notNamed = { reason: 'no-access', detail: { rule: 'allowed_value', docs: '
 
 /** Wie ein Aufruf nach dem Eingang weitergeht. */
 interface Passage {
+  /** Das bereits aufgelöste Ziel eines einmaligen Leseaufrufs, für die letzte Prüfung vor der Antwort. */
+  readScope?: AccessScope<AbsolutePath | undefined>
   device?: DevicePass
   /** Bricht mit dem Token des Aufrufers ab. */
   ended?: AbortSignal | undefined
@@ -331,6 +326,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     if ('reason' in target) return target
     const { handler, scope } = target
     if (!('run' in handler)) return failed
+    if (needsReadCheck(operation) && hasHolder(request.caller)) passage.readScope = { ...scope }
     const reason = passage.device?.recheck()
     if (reason) return { reason }
     if (!kernel[operation.id] && handlerFor(operation.id, request.caller.environment, request.caller) !== handler)
@@ -413,12 +409,21 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const answer = await go(operation, request, passage)
     if (passage.ended?.aborted) return revoked
     // Bei einem Strom prüft openStream selbst und meldet die Quelle bei Ablehnung gleich ab.
-    if (operation.effect === 'read' && isCall(operation) && passage.device) {
+    if (needsReadCheck(operation) && isCall(operation) && passage.device) {
       if (!(await passage.device.allowed())) return foreign
       const lost = passage.device.recheck()
       if (lost) return { reason: lost }
     }
-    return checkedReply(operation, given, answer)
+    return readRefusal(operation, caller, passage) ?? checkedReply(operation, given, answer)
+  }
+
+  /** Am aufgelösten Ziel unmittelbar vor der Ausgabe prüfen, ohne eine neue Anfrage anzulegen. */
+  function readRefusal(operation: AgentOperation, caller: Caller, passage: Passage): Refused | undefined {
+    if (!passage.readScope) return undefined
+    const inspect = passage.onward ? quietly : parts.access.peek
+    if (!inspect) return failed
+    const lost = denied(inspect, operation, caller, passage.readScope)
+    return lost ? { reason: lost } : undefined
   }
 
   /**

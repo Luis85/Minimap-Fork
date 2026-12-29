@@ -79,14 +79,14 @@ it.each([['minimap-inbox.exe'], [undefined]])(
     await service.check()
     port.windowsProcesses.mockResolvedValue(name ? [name] : undefined)
     const message = vi.fn(async () => 0)
-    await restartUpdate(service, { message }, () => flow)()
+    expect(await restartUpdate(service, { message }, () => flow)()).toBe('cancelled')
     expect(message).toHaveBeenCalledWith(
       null,
       expect.objectContaining({ detail: expect.stringContaining(name ?? ''), cancelId: 0 })
     )
     expect(service.restarting()).toBe(false)
     message.mockResolvedValue(1)
-    await restartUpdate(service, { message }, () => flow)()
+    expect(await restartUpdate(service, { message }, () => flow)()).toBe('accepted')
     await vi.waitFor(() => expect(app.quitted()).toBe(true))
     expect(port.install).toHaveBeenCalledWith(true, expect.any(Function))
   }
@@ -127,7 +127,7 @@ it('lässt nur eine Neustartabfrage gleichzeitig zu und gibt sie nach Abbruch wi
   port.windowsProcesses.mockResolvedValue(['minimap.exe'])
   const message = vi.fn(async () => 0)
   const restart = restartUpdate(service, { message }, () => flow)
-  await Promise.all([restart(), restart()])
+  expect(await Promise.all([restart(), restart()])).toEqual(['cancelled', 'pending'])
   expect(message).toHaveBeenCalledOnce()
   await restart()
   expect(message).toHaveBeenCalledTimes(2)
@@ -158,7 +158,7 @@ it.each(['Rückfrage', 'Beenden', 'Kanalwechsel'])(
       else expect(flow.isQuitting()).toBe(true)
     }
     processes.resolve(['minimap.exe'])
-    await restart
+    expect(await restart).toBe(change === 'Rückfrage' ? 'asking' : change === 'Beenden' ? 'quitting' : 'unavailable')
     question.resolve(false)
     expect(message).not.toHaveBeenCalled()
     expect(service.restarting()).toBe(false)
@@ -190,4 +190,31 @@ it('behält bei erneuter Rückfrage die Abmeldung bis zum endgültigen Beschluss
   await vi.waitFor(() => expect(app.quitted()).toBe(true))
   expect(ask).toHaveBeenCalledTimes(2)
   expect(port.install).not.toHaveBeenCalled()
+})
+
+it('meldet ein bereits offenes Beenden vor der Prozessprüfung und nach der Warnung', async () => {
+  const { port, service, flow, app, ask } = setup()
+  await service.check()
+  const question = pending<boolean>()
+  ask.mockReturnValueOnce(question.promise)
+  port.windowsProcesses.mockClear().mockResolvedValue(['minimap.exe'])
+  const message = vi.fn(async () => {
+    app.requestQuit()
+    return 1
+  })
+  const restart = restartUpdate(service, { message }, () => flow)
+  expect(await restart()).toBe('asking')
+  expect(await restart()).toBe('asking')
+  expect(port.windowsProcesses).toHaveBeenCalledOnce()
+  expect(message).toHaveBeenCalledOnce()
+  expect(service.restarting()).toBe(false)
+  question.resolve(false)
+})
+
+it('bestätigt keinen Neustart, den der Dienst bei einer Abmeldung nicht annimmt', async () => {
+  const { service, flow } = setup()
+  await service.check()
+  service.sessionEnd(true)
+  expect(await restartUpdate(service, { message: vi.fn() }, () => flow)()).toBe('quitting')
+  expect(service.restarting()).toBe(false)
 })

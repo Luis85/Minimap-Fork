@@ -10,7 +10,7 @@ Aufruf: `/product-review native-agent-sessions` oder `/product-review <Bereich> 
 ## Gegenstand bestimmen
 
 1. Im Worktree des Features Branch, HEAD, Vergleichsbasis und lokale Änderungen feststellen. Den Zielbereich aus dem Auftrag und `.scratch/<Bereich>/` ableiten. Bei mehreren plausiblen Zielen einmal konkret nachfragen. Bereits entschiedene Punkte aus der Sitzung übernehmen. Fremde Arbeit schützen.
-2. `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md`, `DESIGN.md`, `GLOSSARY.md`, `docs/architecture.md` sowie Spezifikation, Tickets, Clickdummy und vorhandene Prüfergebnisse des Bereichs lesen, soweit vorhanden. Den tatsächlichen Einstieg in der App finden. Abweichungen zwischen Demo, Fake, App und ausgeliefertem Paket festhalten.
+2. `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md`, `DESIGN.md`, `GLOSSARY.md`, `docs/coding-guidelines.md`, die Abschnitte von `docs/architecture.md` zu den berührten Schichten sowie Spezifikation, Tickets, Clickdummy und vorhandene Prüfergebnisse des Bereichs lesen, soweit vorhanden. Den tatsächlichen Einstieg in der App finden. Abweichungen zwischen Demo, Fake, App und ausgeliefertem Paket festhalten.
 3. Den genannten Nutzerfokus in getrennte Prüfstrecken übersetzen. Beispiel: Die Session-Art vor dem Start wählen und zwischen bereits laufenden Sessions wechseln sind zwei Abläufe. Pro Strecke Einstieg, Erfolg und einen Fehler- oder Wiederaufnahmefall formulieren. Messbare Ziele wählen, etwa „Ein erneuter Versuch bewirkt genau eine Aktion im gewählten Ordner“. Vor parallelen Arbeiten freien Speicher und logische Kerne nach `AGENTS.md` messen. Bei knappen Ressourcen sequenziell prüfen.
 
 ## Unabhängig prüfen

@@ -95,6 +95,8 @@ flowchart TB
 
 ### Ebene 4: Querschnitte
 
+- Wie wir Code schneiden und abwägen, steht in den [Coding-Guidelines](coding-guidelines.md); was davon prüfbar ist, prüft ein Werkzeug ([Richtung → Werkzeug](#richtung--werkzeug)) (Nutzer, 29.12.2026; prüft: `tests/lint/coding-guidelines.test.ts` nur Links, Namen und Länge der Seite).
+
 **Erweiterungen und Ereignisse**
 
 ```mermaid
@@ -264,6 +266,7 @@ flowchart LR
 
 ### Verlauf
 
+- 2026-12-29: Coding-Guidelines als eine Seite für Agenten (Nutzer): Grundsätze mit Grund, wenige harte Grenzen, Prüfbares bleibt bei den Werkzeugen; vor einer Änderung liest man nur noch den Abschnitt zur eigenen Schicht.
 - 2026-12-28: Zielbild der Session (ADR 0066, Nutzer) und Entwurf des Session-Dienstes; acht Antworten des Nutzers dazu (E395 bis E402 im Plan Zielarchitektur).
 - 2026-12-25: Der App-Rahmen wird eine Hülle (Nutzer; ADR 0060): acht Regionen, Ansichtsregister, Vertrag zwischen Ansicht und Rahmen, alle Fachbereiche als feste Kern-Erweiterungen, vier Ausnahmen nur für den Kern. Erstes Inkrement sind Register, Vertrag, Felder und rechte Leiste, danach „weiter oder parken“. Grund: Heute ändert jede neue Ansicht den Rahmen. Geprüft ist nur dieses Thema, darum bleibt der Stand oben unverändert.
 - 2026-12-25: ADR 0059 „Kern ohne Fenster mit lokaler Tür“ trägt die Entscheidungen zum ersten Inkrement (E13 bis E24, mit E85, E98 und E256); neu festgelegt ist nur der Name `minimap token grant` (agenten-zugriff/31).

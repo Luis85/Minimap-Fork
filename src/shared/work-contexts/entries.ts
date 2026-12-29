@@ -110,6 +110,8 @@ export const draftSchema = v.object({
   /** Die Revision, deren Titel der Schreiber vor sich hatte. */
   titleBase: v.optional(revision),
   changes: v.pipe(v.array(entryChangeSchema), v.maxLength(ENTRY_LIMITS.entries)),
+  /** Nur beim Lesen: Dieser Vorgang hat den Titel in dieser Revision bereits bestätigt (125). */
+  confirmedTitleAt: v.optional(revision),
   saved: stamp
 })
 export type WorkContextDraftState = v.InferOutput<typeof draftSchema>
