@@ -14,6 +14,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
+import { v8Sampler, type Sampler } from './hot-spots'
 import { rateLimit } from './rate-limit'
 import { createRecording, type EndedWork } from './recording'
 import type { MethodOf } from './request-context'
@@ -47,12 +48,12 @@ const processClock = {
 const refused = (result: unknown): boolean =>
   typeof result === 'object' && result !== null && ('reason' in result || ('ok' in result && result.ok === false))
 
-export function createMainThreadWatch(log: Pick<Logger, 'warn'>, clock = processClock) {
+export function createMainThreadWatch(log: Pick<Logger, 'warn'>, clock = processClock, sampler: Sampler = v8Sampler()) {
   const running = new Set<Work>()
   /** Was seit dem letzten Schlag endete. */
   let ended: Work[] = []
   const limit = rateLimit(LINES_PER_MINUTE, 60_000)
-  const recording = createRecording(clock, () => running)
+  const recording = createRecording(clock, () => running, sampler)
   /** Wie viele benannte Vorgänge gerade ineinander am Stück laufen. */
   let depth = 0
   /** Der Vorgang, aus dem ein Aufruf kommt, auch nach `await`. Ein beendeter zählt nicht: Seine Zeitgeber leben weiter. */

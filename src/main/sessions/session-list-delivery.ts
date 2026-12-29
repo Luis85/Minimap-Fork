@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import type { AbsolutePath } from '../../shared/brands'
 import type { SessionList, SessionOverviews } from '../../shared/session'
 import { sessions as contract } from '../../shared/contract/sessions'
@@ -11,11 +12,11 @@ import type { WindowConnection } from '../ports/connection'
  */
 export function sessionListDelivery() {
   /** Der letzte Stand je Seite, ohne seinen Zähler. */
-  const sent = new Map<number, string>()
+  const sent = new Map<number, object>()
   function isNew(page: WindowConnection, value: object): boolean {
-    const stand = JSON.stringify(value)
-    if (sent.get(page.pageId) === stand) return false
-    sent.set(page.pageId, stand)
+    // Endet beim ersten Unterschied; den gibt es fast immer.
+    if (isDeepStrictEqual(sent.get(page.pageId), value)) return false
+    sent.set(page.pageId, value)
     return true
   }
   const streams = createStateSource<[path: AbsolutePath, list: SessionList, received: () => void]>()

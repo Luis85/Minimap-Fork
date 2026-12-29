@@ -7,7 +7,10 @@ import { createMainThreadWatch } from '@src/main/diagnostics/main-thread'
 function setup() {
   let now = 0
   let cpu = 0
-  const watch = createMainThreadWatch({ warn: vi.fn() }, { now: () => now, cpuMs: () => cpu, threadMs: () => cpu })
+  const spots = [{ name: 'rechnen index.js:1', ownMs: 7, totalMs: 9 }]
+  const sampler = { start: vi.fn(), stop: vi.fn(() => spots) }
+  const clock = { now: () => now, cpuMs: () => cpu, threadMs: () => cpu }
+  const watch = createMainThreadWatch({ warn: vi.fn() }, clock, sampler)
   watch.start()
   const pass = (ms: number) => {
     for (let gone = 0; gone < ms; gone += 250) {
@@ -19,7 +22,7 @@ function setup() {
     now += ms
     cpu += ms
   }
-  return { ...watch, pass, block }
+  return { ...watch, pass, block, sampler, spots }
 }
 
 /** Ein Vorgang, der wartet: `finish` beendet ihn. */
@@ -54,6 +57,17 @@ describe('Aufzeichnung der Leistung (remote-control/361)', () => {
       { name: 'costs.read', count: 2, totalMs: 30 },
       { name: 'pulls.list', count: 1, totalMs: 5 }
     ])
+  })
+
+  it('nennt im Ergebnis, welche Funktionen rechneten, auch wenn sie von selbst endet', () => {
+    const { recording, pass, sampler, spots } = setup()
+    expect(recording.start(1)).not.toHaveProperty('hotSpots')
+    expect(sampler.start).toHaveBeenCalledOnce()
+    expect(recording.read()).not.toHaveProperty('hotSpots')
+    pass(61_000)
+    expect(recording.read()).toMatchObject({ state: 'ended', hotSpots: spots })
+    recording.read()
+    expect(sampler.stop).toHaveBeenCalledOnce()
   })
 
   it('ordnet nach Gesamtzeit und nennt Anzahl, Summe, Median, 90-%-Wert, längsten Lauf und Fehler', () => {
