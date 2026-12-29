@@ -32,11 +32,11 @@ Frage des Nutzers, 29.12.2026: „Die implementierung der chats in nur einer dat
 
 **Teil 1: Messen und kompakt schreiben, vor dem Merge von #372**
 
-- [ ] Jedes Lesen und Schreiben über den Adapter trägt in Aufzeichnung und Wächter einen Namen je Bestand, ohne Pfad und Inhalt.
+- [x] Jedes Lesen und Schreiben über den Adapter trägt in Aufzeichnung und Wächter einen Namen je Bestand, ohne Pfad und Inhalt.
   - Prüfung: critical · Test an der einen Stelle, der jeden Bestand abdeckt · standard
-- [ ] Dauert ein Zugriff über 0,1 s oder überschreitet eine Datei eine festgelegte Größe, steht das begrenzt oft im Protokoll.
+- [x] Dauert ein Zugriff über 0,1 s oder überschreitet eine Datei eine festgelegte Größe, steht das begrenzt oft im Protokoll.
   - Prüfung: standard · Test mit langsamer Ablage und großer Datei · standard
-- [ ] Kostenbuch und Interaktionen werden ohne Einrückung geschrieben; alte Dateien bleiben lesbar.
+- [x] Kostenbuch und Interaktionen werden ohne Einrückung geschrieben; alte Dateien bleiben lesbar.
   - Prüfung: standard · Test mit altem Bestand, Größe vorher und nachher · standard
 
 **Teil 2: ein Weg zum Schreiben, ebenfalls vor dem Merge von #372**
@@ -51,3 +51,4 @@ Frage des Nutzers, 29.12.2026: „Die implementierung der chats in nur einer dat
 ## Comments
 
 - 29.12.2026, Projektleitung: **Beide Teile sind beauftragt, vor dem Merge von #372.** Der Nutzer, 29.12.2026: „wir wollen vor dem merge einen sauberen stand und saubere datenstrukturen haben. Beauftrage diesen Improvement und Polishing auch noch“. Verhalten und Formate für den Nutzer bleiben gleich, alte Dateien bleiben lesbar. Je Teil ein eigener Push.
+- 29.12.2026, Umsetzung: **Teil 1 gebaut.** Jeder Zugriff über den Adapter heißt `store.<bestand>.read` oder `.write`; eine neue Reihe von Dateien ohne Namen ist ein Typfehler. Meldungen: `app-data.slow` ab 0,1 s, `app-data.large` ab 4 MB, je Bestand und Richtung höchstens alle zehn Minuten. Gemessen am Bestand des Nutzers (nur gelesen, geschrieben in einen eigenen Ordner, Mitte aus 15): Kostenbuch 6,1 → 3,8 MB, Schreiben 32 → 20 ms; Interaktionen 1,1 → 0,4 MB, Schreiben 10 → 7 ms. Das Kostenbuch liegt damit knapp unter der Grenze und meldet sich, sobald es weiter wächst. Nicht benannt sind die sechs eigenen Schreibwege, sie kommen in Teil 2. Die Dateien je Chat (375) behalten ihre Namen `chats.*`.

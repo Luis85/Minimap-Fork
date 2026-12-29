@@ -62,7 +62,8 @@ it('hält die Fachmodule und die Oberfläche frei von direkten Profilzugriffen',
         !/\.(?:ts|vue)$/.test(file) ||
         file.startsWith('main/adapters/') ||
         file.startsWith('shared/i18n/') ||
-        file === 'main/ports/app-data.ts'
+        file === 'main/ports/app-data.ts' ||
+        file === 'main/ports/app-data-stores.ts'
       )
         continue
       const hits = accesses(await readFile('src/' + file, 'utf8'))

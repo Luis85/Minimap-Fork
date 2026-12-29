@@ -14,7 +14,7 @@
 import { appendFileSync, mkdirSync, renameSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Disposable } from '../ports/disposable'
-import type { Logger } from '../ports/logger'
+import type { Logger, WatchedLogger } from '../ports/logger'
 import { UNLIMITED_ATTEMPT } from '../ports/remote-control'
 import type { rateLimit } from './rate-limit'
 import { createMainThreadWatch } from './main-thread'
@@ -199,6 +199,7 @@ export function folderLog(
  * bekommt (architecture/120). Die Stufe kommt aus `MINIMAP_LOG_LEVEL` (ohne Katalog:
  * `info`). Es beginnt mit der Zeile `app.start`, `start` sind Werte der App wie
  * Version und System; danach die Befunde des Katalogs (`reportEnvNotes`). `mainThread` misst erst nach `start()`.
+ * Das Protokoll trägt `during` mit: So hat jede Ablage, die es bekommt, ihren Namen in der Messung (remote-control/381).
  */
 export function processLog(
   folder: string | undefined,
@@ -207,10 +208,16 @@ export function processLog(
   stdout = true
 ) {
   const requests = createRequestContext()
-  const log = folderLog(folder, { stdout, level: env?.values.MINIMAP_LOG_LEVEL ?? 'info', requestId: requests.current })
+  const lines = folderLog(folder, {
+    stdout,
+    level: env?.values.MINIMAP_LOG_LEVEL ?? 'info',
+    requestId: requests.current
+  })
+  const mainThread = createMainThreadWatch(lines)
+  const log = { ...lines, during: mainThread.during } satisfies WatchedLogger
   log.info('app.start', start)
   reportEnvNotes(log, env?.notes ?? [])
-  return { log, requests, traces: createTraceStore(requests.current), mainThread: createMainThreadWatch(log) }
+  return { log, requests, traces: createTraceStore(requests.current), mainThread }
 }
 
 /**

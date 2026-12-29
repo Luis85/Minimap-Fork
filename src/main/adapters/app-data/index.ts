@@ -3,11 +3,13 @@ import { DatabaseSync } from 'node:sqlite'
 import { dirname } from 'node:path'
 import { copyFileSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { asObject, isRecord } from '../../../shared/util/as-object'
-import { APP_FILES, SHARED_FILES, type AppData, type AppFile } from '../../ports/app-data'
-import type { Logger } from '../../ports/logger'
+import { SHARED_FILES, type AppData, type AppFile } from '../../ports/app-data'
+import { isCompact } from '../../ports/app-data-stores'
+import type { WatchedLogger } from '../../ports/logger'
 import type { StoredRead, StoredWrite } from '../../ports/stored-content'
 import { platform } from '../platform'
 import { readJsonFileChecked, writeJsonFile } from './json-file'
+import { watchStores } from './store-watch'
 
 /** Die Fassung der Dateien, die diese App schreibt. Eine Datei ohne `version` gilt als Fassung 1. */
 const VERSION = 1
@@ -31,9 +33,6 @@ function withoutVersion(value: Record<string, unknown> | undefined): Record<stri
   const { version: _version, ...rest } = value
   return rest
 }
-
-/** Die Chats: Von 49 MB waren 15 nur Einrückung, und jedes vollständige Sichern hält alles andere an (remote-control/371). */
-const COMPACT: ReadonlySet<AppFile> = new Set([APP_FILES.nativeSessions, APP_FILES.nativeSessionsTail])
 
 /** So lange nach einer Änderung trägt der Stempel nicht: Die Uhren der Dateisysteme sind grob. */
 const STAMP_SETTLE_MS = 3_000
@@ -63,7 +62,8 @@ function openLock(path: string): DatabaseSync {
   }
 }
 
-export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): AppData {
+export function createAppData(pathOf: (file: AppFile) => string, log?: WatchedLogger): AppData {
+  const watch = watchStores(log)
   const retry = { retryBusy: platform.id === 'win32' }
 
   /** Führt `work` aus; ein Fehler des Dateisystems wird zum Grund `io` und kommt ins Protokoll. */
@@ -91,6 +91,7 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
   /** Der Inhalt zum Ändern; ein Grund, wenn nichts geschrieben werden darf. */
   function contentToChange(file: AppFile, path: string, isCopied = false): StoredRead {
     const read = readJsonFileChecked(path)
+    watch.size(file, 'read', read.bytes)
     const value = normalised(file, read.value)
     if (isNewer(value)) {
       log?.info('app-data.newer-version', { file: path })
@@ -112,14 +113,16 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
   function save(file: AppFile, path: string, value: unknown): StoredWrite {
     if (!isRecord(value)) throw new TypeError(`app-data: ${path} must be a JSON object`)
     return attempt('app-data.write', () => {
-      writeJsonFile(path, { version: VERSION, ...value }, { ...retry, compact: COMPACT.has(file) })
+      const bytes = writeJsonFile(path, { version: VERSION, ...value }, { ...retry, compact: isCompact(file) })
+      watch.size(file, 'write', bytes)
       return { ok: true }
     })
   }
 
-  const read: AppData['read'] = (file) =>
+  const readNow: AppData['read'] = (file) =>
     attempt('app-data.read', () => {
       const stored = readJsonFileChecked(pathOf(file))
+      watch.size(file, 'read', stored.bytes)
       const value = normalised(file, stored.value)
       if (isNewer(value)) return { ok: false, reason: 'unsupported-version' }
       if (stored.corrupt || (value !== undefined && !isRecord(value))) return { ok: false, reason: 'corrupt' }
@@ -127,18 +130,23 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
     })
 
   /** Lesen, `change` anwenden, schreiben. Was `change` wirft, ist ein Fehler im Code und bleibt einer. */
-  const update: AppData['update'] = (file, change, options) => {
+  const updateNow: AppData['update'] = (file, change, options) => {
     const path = pathOf(file)
     return transaction(file, path, () => {
       const current =
         options?.onCorrupt === 'preserve'
-          ? read(file)
+          ? readNow(file)
           : attempt('app-data.read', () => contentToChange(file, path, options?.onCorrupt === 'copy'))
       if (!current.ok) return current
       const next = change(current.value)
       return next === undefined ? { ok: false, reason: 'unchanged' } : save(file, path, next)
     })
   }
+
+  // Hier läuft jeder Zugriff durch: einmal benannt, nie ein Lesen im Schreiben extra.
+  const read: AppData['read'] = (file) => watch.during(file, 'read', () => readNow(file))
+  const update: AppData['update'] = (file, change, options) =>
+    watch.during(file, 'write', () => updateNow(file, change, options))
 
   return {
     removeHistoryVersion(file) {
