@@ -3,7 +3,8 @@ import type { FeedbackService } from '../../agent-api'
 import type { WindowConnection } from '../../ports/connection'
 import type { Leave, PageReload } from '../../windows'
 import { WindowPart, type ConnectionScope } from '../../page/connection-scope'
-import { feedback as contract } from '../../../shared/contract/feedback'
+import { feedback as contract, type FeedbackSave } from '../../../shared/contract/feedback'
+import { refOf, type FeedbackDraftFailure, type FeedbackRef } from '../../../shared/feedback'
 import type { AppRouter } from '../sender'
 import { askGate, type AgentOperationParts } from './agent-operations'
 
@@ -15,10 +16,35 @@ interface Parts {
 
 const closed = { reason: 'feedback-closed' } as const
 const expired = { reason: 'expired' } as const
+const changed = { reason: 'feedback-changed' } as const
+
+/**
+ * Eingaben kommen in Reihenfolge, die Antworten nicht. Eine Folgeeingabe darf ausschließlich auf der
+ * gerade selbst gesicherten Fassung aufsetzen. Nach einem Fehler wartet sie auf einen ausdrücklichen
+ * neuen Bezug. Sonst könnte sie die inzwischen aus einem anderen Fenster geänderte Fassung ersetzen.
+ */
+function writes(drafts: FeedbackService['drafts']) {
+  let latest = 0
+  let last: FeedbackRef | { reason: FeedbackDraftFailure } = changed
+  return ({ sequence, edit }: FeedbackSave) => {
+    if (sequence <= latest) return changed
+    const previous = sequence === latest + 1 ? last : changed
+    latest = sequence
+    const ref = edit.ref === 'previous' ? previous : edit.ref
+    if (ref && 'reason' in ref) {
+      last = ref
+      return ref
+    }
+    last = changed
+    const result = drafts.save({ ref, fields: edit.fields })
+    last = 'value' in result ? refOf(result.value) : result
+    return result
+  }
+}
 
 /** Eine späte Abmeldung darf weder die nächste Zustimmung noch den Schutz der nächsten Eingabe aufheben. */
 function editor({ feedback, leave }: Parts, scope: ConnectionScope, sender: WindowConnection) {
-  let active: { registration: number; stop: AbortController } | undefined
+  let active: { registration: number; stop: AbortController; save: ReturnType<typeof writes> } | undefined
   function dispose() {
     if (!active) return
     const { registration, stop } = active
@@ -31,7 +57,11 @@ function editor({ feedback, leave }: Parts, scope: ConnectionScope, sender: Wind
     dispose,
     open() {
       dispose()
-      active = { registration: leave.protect(sender, scope), stop: new AbortController() }
+      active = {
+        registration: leave.protect(sender, scope),
+        stop: new AbortController(),
+        save: writes(feedback.drafts)
+      }
       return active.registration
     },
     close(registration: number) {
@@ -72,8 +102,11 @@ export function routeFeedback(
     close: ({ registration }, sender) => editors.find(scopeOf(sender))?.close(registration) ?? false,
     list: ({ registration }, sender) => (matches(sender, registration) ? parts.feedback.drafts.list() : closed),
     read: ({ registration, id }, sender) => (matches(sender, registration) ? parts.feedback.drafts.read(id) : closed),
-    save: ({ registration, edit }, sender) =>
-      matches(sender, registration) ? parts.feedback.drafts.save(edit) : closed,
+    save(input, sender) {
+      const open = current(sender)
+      if (!open || input.registration !== open.registration) return closed
+      return open.save(input)
+    },
     remove: ({ registration, ref }, sender) =>
       matches(sender, registration) ? parts.feedback.drafts.remove(ref) : closed,
     preview(input, sender) {

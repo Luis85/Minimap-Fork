@@ -45,7 +45,7 @@ function setup(profile = feedbackProfile()) {
   )
   async function begin() {
     const { registration } = valueOf(await call(api.open, undefined, page))
-    const draft = valueOf(await call(api.save, { registration, edit: { fields } }, page))
+    const draft = valueOf(await call(api.save, { registration, sequence: 1, edit: { fields } }, page))
     return { registration, ref: refOf(draft) }
   }
   return { github, page, leave, endScopeOf, call, quitting, leavingPage, begin, profile }
@@ -57,7 +57,7 @@ it('sichert schon die erste Eingabe, schützt vor dem Schließen und liest nach 
   expect(drafts).toEqual([])
   expect(leave.registration(page)).toBe(registration)
   const edit = { fields: { ...fields, title: 'R', description: '' } }
-  const draft = valueOf(await call(api.save, { registration, edit }, page))
+  const draft = valueOf(await call(api.save, { registration, sequence: 1, edit }, page))
   expect(await call(api.close, { registration }, page)).toBe(true)
   expect(leave.hasProtectedPage()).toBe(false)
   expect(github.account).not.toHaveBeenCalled()
@@ -88,7 +88,7 @@ it('entfernt zusätzliche Felder der Anfrage vor dem Speichern und Abmelden', as
   const { page, leave, call } = setup()
   const opened = valueOf(await call(api.open, undefined, page))
   const edit = { fields: { ...fields, folder: 'privat' }, status: 'published' }
-  const draft = valueOf(await call(api.save, { ...opened, edit }, page))
+  const draft = valueOf(await call(api.save, { ...opened, sequence: 1, edit }, page))
   expect(draft.fields).toEqual(fields)
   expect(draft.status).toEqual({ kind: 'draft' })
   expect(await call(api.close, opened, page)).toBe(true)
@@ -97,11 +97,66 @@ it('entfernt zusätzliche Felder der Anfrage vor dem Speichern und Abmelden', as
 
 it('begrenzt Texte im Fenstervertrag und lässt lange Rückmeldungen zu', () => {
   const accepted = (patch: Partial<typeof fields>) =>
-    v.safeParse(api.save.input, { registration: 1, edit: { fields: { ...fields, ...patch } } }).success
+    v.safeParse(api.save.input, { registration: 1, sequence: 1, edit: { fields: { ...fields, ...patch } } }).success
   expect(accepted({ description: 'ü'.repeat(20_000), steps: 'ö'.repeat(20_000) })).toBe(true)
   for (const field of ['title', 'description', 'steps']) {
     expect(accepted({ [field]: 'x'.repeat(1_000_001) })).toBe(false)
   }
+})
+
+it('wendet dieselbe erste Eingabe nur einmal an und ignoriert alte Eingaben', async () => {
+  const { page, call } = setup()
+  const { registration } = valueOf(await call(api.open, undefined, page))
+  const first = { registration, sequence: 1, edit: { fields } }
+  const original = valueOf(await call(api.save, first, page))
+  expect(await call(api.save, first, page)).toEqual({ reason: 'feedback-changed' })
+  expect(valueOf(await call(api.list, { registration }, page))).toEqual([
+    expect.objectContaining({ id: original.id, revision: original.revision })
+  ])
+})
+
+it('sichert drei Eingaben schon vor der ersten Antwort und übersteht das Ende der Seite', async () => {
+  const { page, call, profile, endScopeOf } = setup()
+  const { registration } = valueOf(await call(api.open, undefined, page))
+  const pending = ['A', 'Ab', 'Abc'].map((title, i) => {
+    const edit = { ref: i ? ('previous' as const) : undefined, fields: { ...fields, title } }
+    return call(api.save, { registration, sequence: i + 1, edit }, page)
+  })
+  endScopeOf(page)
+  const fresh = setup(profile)
+  const { drafts } = valueOf(await fresh.call(api.open, undefined, fresh.page))
+  expect(drafts).toEqual([expect.objectContaining({ title: 'Abc' })])
+  const written = (await Promise.all(pending)).map((answer) => valueOf(answer))
+  expect(written.map((row) => row.fields.title)).toEqual(['A', 'Ab', 'Abc'])
+  expect(written.every((row) => row.id === drafts[0]!.id)).toBe(true)
+  expect(refOf(written[2]!)).toEqual(refOf(drafts[0]!))
+})
+
+it('setzt nach einem Konflikt keine weitere Eingabe auf der Fassung des anderen Fensters fort', async () => {
+  const { page, call, begin } = setup()
+  const { registration, ref } = await begin()
+  const other = fakePage(2)
+  const fresh = valueOf(await call(api.open, undefined, other))
+  const edit = { ref, fields: { ...fields, title: 'Nebenan' } }
+  const updated = valueOf(await call(api.save, { registration: fresh.registration, sequence: 1, edit }, other))
+  for (const sequence of [2, 3]) {
+    const input = { registration, sequence, edit: { ref: 'previous' as const, fields } }
+    expect(await call(api.save, input, page)).toEqual({ reason: 'feedback-changed' })
+  }
+  expect(await call(api.read, { registration, id: ref.id }, page)).toEqual({ value: updated })
+})
+
+it('rät bei fehlender Eingabe oder neuer Anmeldung keine Folgerevision', async () => {
+  const { page, call, begin } = setup()
+  const { registration, ref } = await begin()
+  const edit = { ref: 'previous' as const, fields }
+  for (const sequence of [3, 2, 4])
+    expect(await call(api.save, { registration, sequence, edit }, page)).toEqual({ reason: 'feedback-changed' })
+  const fresh = valueOf(await call(api.open, undefined, page))
+  expect(await call(api.save, { registration: fresh.registration, sequence: 1, edit }, page)).toEqual({
+    reason: 'feedback-changed'
+  })
+  expect(fresh.drafts).toEqual([expect.objectContaining(ref)])
 })
 
 it('begrenzt eine Anmeldung auf ihr Fenster und verweigert späte Eingaben, Löschungen und Abmeldungen', async () => {
@@ -112,14 +167,16 @@ it('begrenzt eine Anmeldung auf ihr Fenster und verweigert späte Eingaben, Lös
   expect(await call(api.read, { registration, id: ref.id }, other)).toEqual(closed)
   expect(await call(api.close, { registration }, other)).toBe(false)
   const current = valueOf(await call(api.open, undefined, page))
-  expect(await call(api.save, { registration, edit: { fields } }, page)).toEqual(closed)
+  expect(await call(api.save, { registration, sequence: 1, edit: { fields } }, page)).toEqual(closed)
   expect(await call(api.remove, { registration, ref }, page)).toEqual(closed)
   expect(await call(api.close, { registration }, page)).toBe(false)
   expect(leave.registration(page)).toBe(current.registration)
   expect(leave.registration(other)).toBe(fresh.registration)
   const edit = { ref, fields: { ...fields, title: 'Anders' } }
-  const updated = valueOf(await call(api.save, { registration: fresh.registration, edit }, other))
-  expect(await call(api.save, { registration: current.registration, edit: { ref, fields } }, page)).toEqual({
+  const updated = valueOf(await call(api.save, { registration: fresh.registration, sequence: 1, edit }, other))
+  expect(
+    await call(api.save, { registration: current.registration, sequence: 1, edit: { ref, fields } }, page)
+  ).toEqual({
     reason: 'feedback-changed'
   })
   expect(await call(api.read, { registration: current.registration, id: ref.id }, page)).toEqual({ value: updated })

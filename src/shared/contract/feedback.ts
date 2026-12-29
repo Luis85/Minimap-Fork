@@ -30,7 +30,11 @@ const fields = schemaOf<FeedbackFields>()(
   })
 )
 const ref = v.object(feedbackRef.entries)
-const edit = v.object({ ref: v.optional(ref), fields })
+/** Bei schneller Eingabe ist die Antwort auf den letzten Stand noch unterwegs. Nur der Hauptprozess kennt dann dessen Fassung. */
+const edit = v.object({ ref: v.optional(v.union([ref, v.literal('previous')])), fields })
+const sequence = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
+const save = v.object({ registration, sequence, edit })
+export type FeedbackSave = v.InferOutput<typeof save>
 
 export const feedback = {
   /** Vor der ersten Eingabe schützt das Fenster auch ohne Ordner die laufende Bearbeitung. */
@@ -47,7 +51,7 @@ export const feedback = {
     reads: true
   }),
   save: request('feedback.save', {
-    in: v.object({ registration, edit }),
+    in: save,
     out: result(feedbackDraft)
   }),
   remove: request('feedback.remove', {
