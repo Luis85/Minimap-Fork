@@ -23,6 +23,11 @@ if (process.env.TEST_MINIMAP_SERVER && process.argv[2] === 'attach') {
   })
   const lines = require('node:readline').createInterface({ input: server.stdout })
   lines.on('line', (line) => {
+    // Electron schreibt unter Windows beim Start eine Leerzeile. Der Client des MCP-SDK übergeht sie ebenso.
+    if (!line.trim()) {
+      console.error('Server stdout Leerzeile')
+      return
+    }
     try {
       const reply = JSON.parse(line)
       const name = reply.result?.serverInfo?.name
