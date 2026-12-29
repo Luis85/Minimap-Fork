@@ -1,1 +1,1 @@
-(2026-12-29 16:37 UTC) 16:32 übernommen, vor 118 und 99. Ja, gemeint war restartUpdate. 118 lokal 3d551972ac mit 90 grünen Tests, vor Lieferung noch max-lines in runtime.ts beheben. Jetzt erst innere Stoppgrenzen, geteilter Stopp und beide P3 auf 5488587992.
+(2026-12-29 17:24 UTC) Beenden 2f0a59ab52 frei. 118 auf 8e9ab8180b mit 90 grünen Tests, Gegenprüfung und Qualität grün, check:push läuft. Beide Hinweise von 17:22 kommen mit 99.
