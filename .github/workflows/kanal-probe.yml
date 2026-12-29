@@ -12,8 +12,9 @@ jobs:
       matrix:
         runner: [windows-2025]
         fassung: [alt, neu]
+        lauf: [1, 2, 3, 4]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 9
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
         with:
@@ -26,5 +27,5 @@ jobs:
         with:
           node-version: 24
       - run: git version
-      - run: node probe/last.mjs 240 ${{ matrix.fassung }}
+      - run: node probe/last.mjs 420 ${{ matrix.fassung }}
         shell: bash
