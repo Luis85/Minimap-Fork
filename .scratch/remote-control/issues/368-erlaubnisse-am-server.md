@@ -42,6 +42,8 @@ Der Nutzer arbeitet seit dem 28.12.2026, 23:56 Uhr, über den Server und wird do
   - Prüfung: critical · Test mit entzogenen Rechten je Weg, für App und Server; unabhängige Nachprüfung · standard
 - [x] Eine wartende Nachricht kennt ihr Gerät. Fehlt ihm beim Übergeben das Recht, wartet sie sichtbar weiter; sie geht nicht verloren und nicht still hinaus.
   - Prüfung: critical · Test · standard
+- [x] Ein Auftrag in ein Terminal verlangt immer das Recht für Freigaben, geprüft am Tor und noch einmal bei der Zustellung. Ohne das Recht ist das Eingabefeld dort am Handy gesperrt und nennt den Grund; getippter Text bleibt stehen.
+  - Prüfung: critical · Test am Tor; Test mit Entzug zwischen Annahme und Zustellung; Komponententest · standard
 - [ ] Jede gemerkte Erlaubnis kennt das Gerät, das sie gab. Beim Entziehen eines Rechts oder Entfernen des Geräts nennt Minimap die Chats, in denen sie noch gilt, und bietet das Zurücknehmen an.
   - Prüfung: critical · Test · standard
 
@@ -64,3 +66,7 @@ Der Nutzer arbeitet seit dem 28.12.2026, 23:56 Uhr, über den Server und wird do
   - **Offen:** Am Terminal des Servers steht die Liste erst mit 369, wo es dieselbe Freigabe bedient. Das dritte Kriterium bleibt darum bis dahin offen.
 - 29.12.2026, Projektleitung: **Liste der Geräte:** Das Ja zu Ereignissen zählt als gemerkte Erlaubnis, denn es löst spätere Läufe aus. Das Ja zu Berichten zählt nicht, es bleibt in den Einstellungen des Projekts widerrufbar. Kommt mit 369.
 - 29.12.2026, Umsetzung: Die beiden ersten neuen Kriterien abgehakt, Belege in `order-right.test.ts`. Tests für Uhrzeit und Abos mit fehlendem Recht, in App und Server, sind geschrieben und kommen mit 369, ebenso das Zurücknehmen am Terminal und das Ja zu Ereignissen in der Geräteliste.
+- 29.12.2026, Projektleitung: **Nachprüfung der Cloud bis `ecb54f3015`:** Die Lücke ist geschlossen, alle Proben wiederholt. Neu als Kriterium, vor dem Merge: Aufträge in Terminals (`permissionFor` in `device-admission.ts:84`). Zuschnitt: Kanal, `20261229T024933-architekt-…`; `sessions.send` und `sessions.steer` nicht anfassen. Dazu ein Satz in Anleitung und `docs/breaking-changes.md` und in der Kopplungsansicht einer zu Ideen-Chats (ADR 0053).
+- 29.12.2026, Projektleitung: **Kleinere Funde, nach dem Merge und vor 0.1.0,** bitte als ein Ticket anlegen: Berichte aus geschlossenen Ordnern sind für ein Gerät sichtbar (`pages.ts`, zuerst); alte Einträge ohne Gerät einmal in der Geräteliste zeigen; ein zweites Gerät, das „Alles erlauben“ bestätigt, fehlt in der Liste; ein fertiges Ergebnis der Sessionliste bleibt nach einem Entzug rund 3 s abholbar.
+- 29.12.2026, Umsetzung: **Aufträge in Terminals** gebaut (`53502721d9`, Testerwartung `1966229c16`). Das Tor verlangt das Recht bei der Annahme und bei der Zustellung; wird es nach dem Einfügen entzogen, folgt kein Enter. Belege: `terminal-gate.test.ts` (Entzug zwischen Annahme und Zustellung, Entzug vor Enter), `device-admission.test.ts`, `PhoneApp.test.ts`. Am Handy steht an der Stelle des Feldes „Nur lesen · Gerät nicht freigeschaltet“ mit dem Weg zu den Rechten; schon getippter Text bleibt darüber sichtbar und steht wieder im Feld, sobald das Recht da ist. Anleitung, `breaking-changes.md`, ADR 0054 und der Satz zu Ideen-Chats sind nachgezogen.
+- 29.12.2026, Umsetzung: Die kleineren Funde stehen in 398.
