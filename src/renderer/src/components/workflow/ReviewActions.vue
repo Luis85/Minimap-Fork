@@ -29,11 +29,14 @@ watch(
   { immediate: true }
 )
 const { running, settling, waiting, slow, settled, drop, offered, quickRequest } = useReviewActions(props)
-/** Ein Klick auf „Abnehmen“ ist noch nicht entschieden. Nimmt ein neuer Punkt die Leiste weg, sagt es die Prüfseite. */
-let asked = false
-store.missed = undefined
+let gone = false
+store.asking = store.missed = undefined
+// Nimmt ein neuer Punkt die Leiste samt „Abnehmen“ weg, sagt es die Prüfseite (`MissedAccept.vue`).
 onBeforeUnmount(() => {
-  if (asked) store.missed = props.ticket.path
+  gone = true
+  const { path } = props.ticket
+  if (store.asking === path && !store.receipts.has(path)) store.missed = path
+  store.asking = undefined
 })
 const acceptFirst = computed(
   () =>
@@ -58,7 +61,16 @@ async function prepareNotes() {
   if (ready && editing?.existing && editing.existing.kind !== 'draft' && editing.text !== editing.existing.text)
     ready = await notes.save()
   if (ready || !editing) ready = await notes.reload()
+  failed.value = !ready
+  inconclusive.value = false
   return ready
+}
+const occupied = () => busy.value || waiting.value || !!dialog.value
+/** Der Klick ist entschieden: ohne `next` fertig oder gescheitert, sonst fragt der Dialog. */
+function settle(next?: 'accept' | 'return') {
+  preparing.value = false
+  dialog.value = next
+  if (!gone) store.asking = next === 'accept' ? props.ticket.path : undefined
 }
 /**
  * Meldet Git den Worktree gerade neu, gilt der Klick weiter und wartet auf den Stand (testarchitektur/113). „Zurückgeben“
@@ -66,26 +78,25 @@ async function prepareNotes() {
  */
 async function standRead() {
   preparing.value = false
-  const how = await settled()
-  if (how === 'dropped') return false
+  if ((await settled()) === 'dropped') return false
   preparing.value = true
   return true
 }
-async function open(kind: 'accept' | 'return') {
-  if (kind === 'return') drop()
-  if (busy.value || waiting.value || dialog.value) return
+async function accept() {
+  if (occupied()) return
   preparing.value = true
-  const seen = kind === 'accept' ? offered.value : undefined
-  asked = !!seen
-  const ready = await prepareNotes()
-  failed.value = !ready
-  inconclusive.value = false
-  const read = !ready || !seen || (await standRead())
-  asked = false
-  if (!read) return
-  const saved = ready && kind === 'accept' && (await tryQuick(seen))
-  preparing.value = false
-  if (ready && !saved) dialog.value = kind
+  const seen = offered.value
+  if (seen) store.asking = props.ticket.path
+  if (!(await prepareNotes())) return settle()
+  if (seen && !(await standRead())) return
+  settle((await tryQuick(seen)) ? undefined : 'accept')
+}
+async function giveBack() {
+  drop()
+  if (occupied()) return
+  preparing.value = true
+  store.asking = undefined
+  settle((await prepareNotes()) ? 'return' : undefined)
 }
 </script>
 <template>
@@ -101,7 +112,7 @@ async function open(kind: 'accept' | 'return') {
         primary: (decision.next === 'return' || (decision.next === 'accept' && !acceptFirst)) && tab === 'overview'
       }"
       :disabled="busy"
-      @click="open('return')"
+      @click="giveBack"
     >
       {{ words.giveBack }}
     </button>
@@ -110,7 +121,7 @@ async function open(kind: 'accept' | 'return') {
       class="button accept-ticket"
       :class="{ primary: acceptFirst }"
       :disabled="busy || waiting || running"
-      @click="open('accept')"
+      @click="accept"
     >
       {{ tab === 'changes' ? words.acceptTicket : t.workflow.review.accept }}
     </button>
@@ -121,7 +132,7 @@ async function open(kind: 'accept' | 'return') {
     :context="props"
     :kind="dialog"
     :running="running"
-    @close="dialog = undefined"
+    @close="settle()"
   />
 </template>
 <style scoped>

@@ -94,8 +94,13 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
         n.anchor.key === point.anchor.key
     )
   }
-  function mark(point: GuidePoint) {
+  function saved(point: GuidePoint) {
     return objection(point) ? 'flag' : (state.value.marks.get(key(point)) ?? 'pending')
+  }
+  /** Was die Ansicht zeigt: Neben einem neueren Stand gilt eine Bestätigung des früheren nicht als erfüllt. */
+  function mark(point: GuidePoint) {
+    const value = saved(point)
+    return outdated.value && value === 'confirmed' ? 'pending' : value
   }
   function openDiff(target?: Pick<ReviewFile, 'path' | 'source'>) {
     file.value = target
@@ -107,6 +112,8 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
   }
   function go(id: string) {
     const record = state.value
+    // Wer selbst zu einem Punkt geht, gibt „Abnehmen“ auf; das braucht keinen Hinweis.
+    if (id) actions.asking = undefined
     record.last = current.value?.id ?? record.last
     record.decision = !id
     record.pointId = id
@@ -125,7 +132,7 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
     const point = current.value
     if (!point || busy.value || paused.value) return
     if (result === 'confirmed' && (!point.confirmation || objection(point))) return
-    if (result !== 'seen' || mark(point) === 'pending') state.value.marks.set(key(point), result)
+    if (result !== 'seen' || saved(point) === 'pending') state.value.marks.set(key(point), result)
     advance()
   }
   function rememberObjection(point: GuidePoint, advanceAfter: boolean) {

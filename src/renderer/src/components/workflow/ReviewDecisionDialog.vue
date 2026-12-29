@@ -4,6 +4,7 @@ import ReviewWaiting from './ReviewWaiting.vue'
 import { computed, ref, shallowRef, nextTick, watch, onBeforeUnmount, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import ReviewDecisionStand from './ReviewDecisionStand.vue'
+import { useReturnDraftsStore } from '../../stores/return-drafts'
 import { useReviewActionsStore } from '../../stores/review-actions'
 import type { ReviewContext } from '../../composables/use-review-actions'
 import { acceptanceWarnings, reviewStand } from '../../workflow/review-actions'
@@ -44,7 +45,8 @@ onBeforeUnmount(() => {
   if (paused.value) chat.paused = false
 })
 const waiting = computed(() => chat.waiting(props.context.ticket.path).length > 0)
-const start = ref(true)
+/** Übersteht das Schließen des Dialogs, bis zurückgegeben ist (workflow-board/100). */
+const { draft, discard } = useReturnDraftsStore().open(props.context.ticket.path)
 const message = ref('')
 const committing = ref(false)
 const ticket = shallowRef(props.context.ticket)
@@ -61,7 +63,7 @@ function selected({ changes }: ReviewContext) {
 }
 const review = shallowRef(selected(props.context))
 const options = computed(() => props.context.notes.notes.filter((note) => note.status !== 'done'))
-const handoff = useTicketHandoff(ticket.value.path, () => options.value, returning)
+const handoff = useTicketHandoff(ticket.value.path, () => options.value, returning, draft)
 const task = computed({
   get: () => handoff.task,
   set: (text: string) => {
@@ -74,8 +76,11 @@ const warnings = computed(() => {
   if (props.inconclusive) list.push(t.value.workflow.quickAccept.reason.confirm)
   return list
 })
-/** Der Stand des Worktrees steht schon da, die Entscheidungen dazu laden noch. */
-const settling = computed(() => !props.context.changes.loading && !!props.context.extras?.loading)
+/**
+ * Der Stand des Worktrees steht schon da, die Entscheidungen dazu laden noch. „Zurückgeben“ wartet darauf nicht: Es geht
+ * dann ohne Bestätigungen hinaus.
+ */
+const settling = computed(() => !returning && !props.context.changes.loading && !!props.context.extras?.loading)
 const loading = computed(() => props.context.changes.loading || settling.value)
 const blocked = computed(
   () => loading.value || committing.value || (returning ? handoff.loading || !task.value.trim() : props.running)
@@ -84,7 +89,7 @@ const title = computed(() =>
   returning ? words.value.returnTitle : warnings.value.length ? words.value.confirm : words.value.acceptTitle
 )
 const confirm = computed(() =>
-  returning ? (start.value ? words.value.send : words.value.returnTitle) : t.value.workflow.review.accept
+  returning ? (draft.start ? words.value.send : words.value.returnTitle) : t.value.workflow.review.accept
 )
 
 const cancelLabel = computed(() => (waiting.value ? t.value.workflow.reviewChat.wait : t.value.workflow.cancel))
@@ -124,7 +129,7 @@ async function submit() {
       ),
       ticket: ticket.value,
       action,
-      start: start.value,
+      start: draft.start,
       stand: stand.value,
       notes: options.value,
       warnings: warnings.value
@@ -134,6 +139,7 @@ async function submit() {
       return
     }
     if (returning) {
+      discard()
       context.notes.close()
       await context.notes.reload()
     }
@@ -167,7 +173,7 @@ async function submit() {
         </label>
         <ReviewHandoff :model="handoff" :path="ticket.path" :disabled="committing" />
         <label class="item"
-          ><input v-model="start" type="checkbox" class="start-rework" :disabled="committing" /><span
+          ><input v-model="draft.start" type="checkbox" class="start-rework" :disabled="committing" /><span
             >{{ words.start }} · {{ t.workflow.templates.builtin.nacharbeit.name }}</span
           ></label
         >
