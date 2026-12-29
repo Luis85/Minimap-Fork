@@ -85,6 +85,6 @@ Weitere Vereinbarungen zum Ablauf stehen in [VERBESSERUNGEN.md](VERBESSERUNGEN.m
 
 ## Wartet auf eine Entscheidung
 
-- **Merge von #372:** Der Nutzer will vorher saubere Daten („erst die daten, dann merge“, 29.12.): 375, 381 und 382 kommen in #372, je mit eigener Prüfung. Geprüfter Rückfallpunkt ist `c2d9553dcd`. Danach gibt er den Merge in der Session von Remote Control frei.
+- **Merge von #372:** Der Nutzer will vorher saubere Daten („erst die daten, dann merge“, 29.12.): 375, 381 und 382 kommen in #372, danach 431 und 432 (Fragen am Handy beantworten); 433 und 434 warten auf 0.1.1 (Nutzer, 29.12.), je mit eigener Prüfung. Geprüfter Rückfallpunkt ist `c2d9553dcd`. Danach gibt er den Merge in der Session von Remote Control frei.
 - **Codex 2 übernimmt auch Git und Board** von der beendeten Umsetzung. Der Nutzer sagt es ihm selbst in seiner Session. Daran hängen git/09, 15, 16 und workflow-board/98; keines davon ist gerade an der Reihe.
 - Alles Weitere steht im Improvement Backlog unter „Braucht den Nutzer“.
