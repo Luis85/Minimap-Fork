@@ -29,7 +29,7 @@ if (process.env.TEST_MINIMAP_SERVER && process.argv[2] === 'attach') {
       console.error('Server stdout', {
         id: Number(reply.id),
         minimap: name === 'minimap',
-        code: Number(reply.error?.code)
+        code: typeof reply.error?.code === 'number' ? reply.error.code : null
       })
       if (reply.id !== 1) return
       if (name !== 'minimap') return failed(new Error('initialize'))

@@ -91,7 +91,7 @@ function restartEnvironment() {
 }
 
 // Erst quit steht endgültig fest. Auch die Sperre des alten Profils endet vor dem Start.
-export function scheduleAppImageRestart(image: string, args: string[]): void {
+export function scheduleAppImageRestart(image: string, args: string[] = []): void {
   app.once('quit', () => {
     const log = join(electronAppShell.info().logs, 'main.log')
     const command = ['-c', afterExit, 'bash', String(process.pid), extractionParent(), log, '300', image, ...args]

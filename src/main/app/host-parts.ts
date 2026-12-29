@@ -161,9 +161,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     releaseBuild,
     updateWait,
     updater: (folder, report) =>
-      createUpdater(platform.id, undefined, ownUpdateProcesses, folder, report, (image) =>
-        scheduleAppImageRestart(image, [])
-      ),
+      createUpdater(platform.id, undefined, ownUpdateProcesses, folder, report, scheduleAppImageRestart),
     recoverUpdate: () => relaunchApp(process.argv.includes(SAFE_MODE_SWITCH), platform.id),
     agentPrograms: (appFiles) => agentPrograms(platform, undefined, appFiles.file('codex')),
     ...directTerminalOn(platform, mainEntry),
