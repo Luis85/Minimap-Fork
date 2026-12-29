@@ -22,6 +22,7 @@ import { changedFolders, placesOf } from './session-folders'
 import { createSessionEvents } from './session-events'
 import { sessionOrigins, unreadAccounts } from './session-origins'
 import { sessionsElsewhere } from './sessions-elsewhere'
+import { sharedPasses } from './shared-passes'
 import { statusWatchers } from './status-watchers'
 import type { WindowConnection } from '../ports/connection'
 
@@ -195,18 +196,6 @@ export function createSessions({
     if (!disposed) watchedActivity()
   }
 
-  function listedNow(sessionId: SessionId): Promise<ListedNow | undefined> {
-    return watchedActivity().listedNow(sessionId)
-  }
-
-  function listedAfresh(sessionId: SessionId): Promise<ListedNow | undefined> {
-    return watchedActivity().listedAfresh(sessionId)
-  }
-
-  function whereabouts(sessionId: SessionId): Promise<Whereabouts> {
-    return watchedActivity().whereabouts(sessionId)
-  }
-
   /** Diese eine Session frisch aus ihrer Datei; nichts, wenn nur die ganze Liste sicher sagt, welche gilt. */
   async function singleInfo(sessionId: SessionId): Promise<LocatedSession | undefined> {
     const watched = await transcripts
@@ -256,14 +245,6 @@ export function createSessions({
     return (await (await watchedTranscripts()).summaryOf(sessionId)).continuedIn
   }
 
-  function sessionIdOfAttachId(attachId: string): Promise<SessionId | undefined> {
-    return watchedActivity().sessionIdOf(attachId)
-  }
-
-  function holdStarting(attachId: AttachId, sessionId: SessionId): void {
-    watchedActivity().holdStarting(attachId, sessionId)
-  }
-
   function forgetLocation(sessionId: SessionId): void {
     watchedActivity().forgetLocation(sessionId)
   }
@@ -285,24 +266,15 @@ export function createSessions({
     return [await inventory(), watched, desktop, liveActivity] as const
   }
 
-  /** Die laufenden Durchgänge je Umgebung: Wer währenddessen fragt, wartet mit, solange sich nichts geändert hat. */
-  const reading = new Map<AbsolutePath, { changes: number; sessions: Promise<Session[]> }>()
-  let changes = 0
+  /** Die laufenden Durchgänge je Umgebung. */
+  const passes = sharedPasses<AbsolutePath, Session[]>()
 
   async function environmentSessions(
     environmentPath: AbsolutePath,
     { fresh = false }: { fresh?: boolean } = {}
   ): Promise<Session[]> {
     if (fresh) return listedSessions(environmentPath, ...(await readings(sessionList.fresh)))
-    const same = reading.get(environmentPath)
-    if (same?.changes === changes) return same.sessions
-    const own = { changes, sessions: readings().then((read) => listedSessions(environmentPath, ...read)) }
-    reading.set(environmentPath, own)
-    try {
-      return await own.sessions
-    } finally {
-      if (reading.get(environmentPath) === own) reading.delete(environmentPath)
-    }
+    return passes.of(environmentPath, async () => listedSessions(environmentPath, ...(await readings())))
   }
 
   /**
@@ -396,7 +368,7 @@ export function createSessions({
   })
 
   function schedulePush(): void {
-    changes++
+    passes.changed()
     lists.touch()
   }
 
@@ -419,7 +391,7 @@ export function createSessions({
   async function pushNow(): Promise<void> {
     // Ein laufendes Lesen kann vom Stand davor sein: `now` wartet es ab und liest dann frisch.
     sessionList.invalidate()
-    changes++
+    passes.changed()
     sendAnyway()
     await lists.now()
   }
@@ -523,9 +495,9 @@ export function createSessions({
     dispose,
     watchStatus,
     keepWatching,
-    listedNow,
-    listedAfresh,
-    whereabouts,
+    listedNow: (id: SessionId): Promise<ListedNow | undefined> => watchedActivity().listedNow(id),
+    listedAfresh: (id: SessionId): Promise<ListedNow | undefined> => watchedActivity().listedAfresh(id),
+    whereabouts: (id: SessionId): Promise<Whereabouts> => watchedActivity().whereabouts(id),
     cwdInEnvironment,
     async attachCwd(root: AbsolutePath, id: SessionId, live?: AbsolutePath): Promise<string | undefined> {
       const cwd = live ?? (await cwdInEnvironment(root, id))
@@ -534,9 +506,9 @@ export function createSessions({
     inRemovedWorktree,
     continuationOf,
     lastTurnInterrupted,
-    sessionIdOfAttachId,
+    sessionIdOfAttachId: (id: string): Promise<SessionId | undefined> => watchedActivity().sessionIdOf(id),
     holdBackground: background.hold,
-    holdStarting,
+    holdStarting: (attachId: AttachId, id: SessionId): void => watchedActivity().holdStarting(attachId, id),
     forgetLocation,
     sessionHistory,
     hiddenSessionIds,

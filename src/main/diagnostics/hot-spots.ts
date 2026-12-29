@@ -18,7 +18,7 @@ export interface Sampler {
 const EVERY_US = 10_000
 const MOST_SPOTS = 30
 /** Ruhe und der Rahmen darum sind keine Arbeit. */
-const FRAME = new Set(['(root)', '(idle)', '(program)'])
+const FRAME: readonly string[] = ['(root)', '(idle)', '(program)']
 
 const spotOf = ({ functionName, url, lineNumber }: Profiler.ProfileNode['callFrame']): string => {
   const file = url.split(/[\\/]/).at(-1)
@@ -39,13 +39,13 @@ export function spotsIn({ nodes, samples = [], timeDeltas = [] }: Profiler.Profi
   }
   for (const [id, ms] of own) {
     const node = byId.get(id)
-    if (!node || FRAME.has(node.callFrame.functionName)) continue
+    if (!node || FRAME.includes(node.callFrame.functionName)) continue
     add(spotOf(node.callFrame), 'ownMs', ms)
     // Ruft sich eine Funktion selbst auf, zählt ihre Zeit trotzdem nur einmal.
     const above = new Set<string>()
     for (let at: number | undefined = id; at !== undefined; at = parents.get(at)) {
       const { callFrame } = byId.get(at)!
-      if (!FRAME.has(callFrame.functionName)) above.add(spotOf(callFrame))
+      if (!FRAME.includes(callFrame.functionName)) above.add(spotOf(callFrame))
     }
     for (const name of above) add(name, 'totalMs', ms)
   }
