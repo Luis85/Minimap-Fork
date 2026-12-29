@@ -5,6 +5,7 @@ import {
   type FeedbackDraft,
   type FeedbackDraftFailure,
   type FeedbackEdit,
+  type FeedbackPost,
   type FeedbackRef,
   type FeedbackSummary,
   type FeedbackTransition
@@ -23,6 +24,19 @@ function failure(reason: 'unavailable' | 'corrupt' | 'unsupported-version'): { r
 
 function summary({ id, revision, updatedAt, fields, status }: FeedbackDraft): FeedbackSummary {
   return { id, revision, updatedAt, title: fields.title, state: status.kind }
+}
+
+/** Das Konto konnte nach der Vorschau wechseln. Der Name allein trennt zwei Versuche nicht. */
+function samePendingText(status: FeedbackDraft['status'], post: FeedbackPost): boolean {
+  return status.kind === 'unclear' && status.post.title === post.title && sameText(status.post.body, post.body)
+}
+
+/** Nur die verbleibenden Versuche markieren. Keine Kennung, keinen Wortlaut und keinen Link des gelöschten Eintrags behalten. */
+function markAmbiguous(rows: FeedbackDraft[], removed: FeedbackDraft, ambiguous: Set<string>) {
+  if (removed.status.kind === 'draft') return
+  for (const { id, status } of rows) {
+    if (samePendingText(status, removed.status.post)) ambiguous.add(id)
+  }
 }
 
 /** Ist eine Antwort noch unterwegs, darf kein Fenster den einzigen Beleg für die Suche löschen. */
@@ -52,23 +66,24 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
     if (!current) return { reason: 'feedback-missing' }
     if (current.revision !== ref.revision) return { reason: 'feedback-changed' }
     if (current.status.kind !== 'unclear') return { reason: 'feedback-locked' }
+    if (data.value?.ambiguous?.includes(ref.id)) return { value: false }
     const { post } = current.status
     for (const { id, status } of rows) {
       if (id === ref.id) continue
       if (status.kind === 'published' && status.issue.number === number) return { value: false }
-      // Das Konto konnte nach der Vorschau wechseln. Der Name allein trennt zwei Versuche nicht.
-      if (status.kind === 'unclear' && status.post.title === post.title && sameText(status.post.body, post.body))
-        return { value: false }
+      if (samePendingText(status, post)) return { value: false }
     }
     return { value: true }
   }
 
-  function write(apply: (rows: FeedbackDraft[]) => DraftReply): DraftReply {
+  function write(apply: (rows: FeedbackDraft[], ambiguous: Set<string>) => DraftReply): DraftReply {
     let reply: DraftReply = failure('unavailable')
     const result = store.change((file) => {
       const drafts = file?.drafts ?? []
-      reply = apply(drafts)
-      return 'value' in reply ? { drafts } : undefined
+      const ambiguous = new Set(file?.ambiguous)
+      reply = apply(drafts, ambiguous)
+      if ('reason' in reply) return
+      return ambiguous.size ? { drafts, ambiguous: [...ambiguous] } : { drafts }
     })
     if (result !== 'saved' && result !== 'unchanged') return failure(result)
     return reply
@@ -76,14 +91,17 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
 
   /** Vergleich und Ersetzen gehören in dieselbe Änderung. Fehlt die ID, wird nichts neu angelegt. */
   function revise(ref: FeedbackRef, change: Change | 'remove'): DraftReply {
-    return write((rows) => {
+    return write((rows, ambiguous) => {
       const index = rows.findIndex(({ id }) => id === ref.id)
       const row = rows[index]
       if (!row) return { reason: 'feedback-missing' }
       if (row.revision !== ref.revision) return { reason: 'feedback-changed' }
+      // Bei erfolgreicher Änderung ist dieser Versuch beendet. Bei Ablehnung bleibt auch die Markierung bestehen.
+      ambiguous.delete(row.id)
       if (change === 'remove') {
         if (active.has(row.id)) return { reason: 'feedback-busy' }
         rows.splice(index, 1)
+        markAmbiguous(rows, row, ambiguous)
         return { value: row }
       }
       const next = change(row)
@@ -121,7 +139,7 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
     const result = revise(ref, 'remove')
     if ('reason' in result) return result
     // Eine laufende Suche darf einen gerade gelöschten Beleg nicht neu zuordnen.
-    // Dazu genügt der Zähler. Gelöschte Texte und Links bleiben nicht im Speicher.
+    // Das gilt auch, wenn der Text des Issues inzwischen auf GitHub geändert wurde.
     if (result.value.status.kind !== 'draft') removed++
     return { value: true }
   }

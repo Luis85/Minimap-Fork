@@ -2,4 +2,11 @@
 import type { FeedbackDraft } from '../../shared/feedback'
 import type { AtomicStore } from './atomic-store'
 
-export type FeedbackDraftStore = AtomicStore<{ drafts: FeedbackDraft[] }, 'unsupported-version'>
+export type FeedbackDraftStore = AtomicStore<
+  {
+    drafts: FeedbackDraft[]
+    /** Offene Versuche, zu denen auch ein gelöschter Beleg passen könnte. */
+    ambiguous?: string[]
+  },
+  'unsupported-version'
+>
