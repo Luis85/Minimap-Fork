@@ -8,6 +8,7 @@ import { absolutePath } from '@src/shared/brands'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { codex, ownAgent, owner, U } from '@tests/support/agent-api-example'
 import { deferred } from '@tests/support/deferred'
+import { sid } from '@tests/fakes/session-id'
 
 const failed = { reason: 'capture-failed' }
 const clear: ShownFilesAnswer = { environment: U, entries: [], other: false }
@@ -131,6 +132,52 @@ describe('Private Fensteraufnahme', () => {
     }
     expect(await run()).toMatchObject({ ok: true, images: [{}] })
     expect(steps).toEqual(['access', 'before', 'shoot', 'encode', 'snapshot', 'after'])
+  })
+
+  it('behält das Bild, wenn sich auf derselben Fläche nur Cursor, Status, Titel oder Zähler ändern', async () => {
+    const entry = 'src/a.ts'
+    const session = { kind: 'session', sessionId: sid('a'), title: 'Alt', status: 'needs-you' } as const
+    const changes: [ViewState['subject'], ViewState['subject']][] = [
+      [
+        { kind: 'file', entry, line: 3 },
+        { kind: 'file', entry, line: 4, selection: { from: 4, to: 6 } }
+      ],
+      [session, { ...session, title: 'Neu', status: 'running' }],
+      [
+        { kind: 'grid', counts: { running: 1 } },
+        { kind: 'grid', counts: { running: 2 } }
+      ]
+    ]
+    for (const [before, after] of changes) {
+      for (const inPane of [false, true]) {
+        const { run, window, actions } = setup()
+        const shown = (subject: ViewState['subject']) =>
+          inPane ? { ...state, panes: [subject] } : { ...state, subject }
+        window.state = shown(before)
+        actions.shoot = () => {
+          window.state = shown(after)
+        }
+        expect(await run(), before.kind).toMatchObject({ ok: true, images: [{}] })
+      }
+    }
+  })
+
+  it('verwirft das Bild, wenn eine andere Datei, Session oder Fläche daneben erscheint', async () => {
+    const file = (entry: string) => ({ kind: 'file', entry, line: 1 }) as const
+    const session = (id: string) => ({ kind: 'session', sessionId: sid(id), title: 'A', status: 'running' }) as const
+    const changes: [Partial<ViewState>, Partial<ViewState>][] = [
+      [{ subject: file('a.ts') }, { subject: file('b.ts') }],
+      [{ subject: session('a') }, { subject: session('b') }],
+      [{ panes: [file('a.ts')] }, { panes: [file('a.ts'), file('b.ts')] }]
+    ]
+    for (const [before, after] of changes) {
+      const { run, window, actions } = setup()
+      window.state = { ...state, ...before }
+      actions.shoot = () => {
+        window.state = { ...state, ...after }
+      }
+      expect(await run()).toEqual(failed)
+    }
   })
 
   it('prüft Seitenkennung, Verbindung und Stand vor der Aufnahme und vor der Ausgabe erneut', async () => {
