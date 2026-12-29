@@ -1,6 +1,6 @@
 /** Vor dem Löschen und beim Beenden braucht der Nutzer den noch ungesicherten Link (release/08). */
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
 import type { OutputOf } from '@src/shared/contract/define'
 import { refOf } from '@src/shared/feedback'
@@ -86,10 +86,15 @@ it('hält die Tab-Reihenfolge zwischen dem Link und der letzten Antwort in der R
   const link = wrapper.get<HTMLAnchorElement>('[role="alertdialog"] a').element
   const confirm = button(de.pendingClose).element
   link.focus()
+  const focusConfirm = vi.spyOn(confirm, 'focus')
+  const focusLink = vi.spyOn(link, 'focus')
   link.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }))
   expect(document.activeElement).toBe(confirm)
   confirm.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
   expect(document.activeElement).toBe(link)
+  // Bei vielen ungesicherten Links müssen beide Sprünge das entfernte Ziel sichtbar machen dürfen.
+  expect(focusConfirm.mock.calls[0]?.[0]?.preventScroll).not.toBe(true)
+  expect(focusLink.mock.calls[0]?.[0]?.preventScroll).not.toBe(true)
 })
 
 it('verlangt eine neue Bestätigung, wenn zur offenen Rückfrage noch ein Link hinzukommt', async () => {
