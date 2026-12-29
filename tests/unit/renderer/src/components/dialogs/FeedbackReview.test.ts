@@ -1,0 +1,121 @@
+/** Die ausdrückliche Auswahl nach einem unbestätigten Versand im echten Feedback-Dialog (release/08). */
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, expect, it } from 'vitest'
+import { contract } from '@src/shared/contract'
+import { refOf, type FeedbackCandidate } from '@src/shared/feedback'
+import { unmountLeftovers } from '@tests/unit/mount'
+import { hit, issue, none, preview, published, review, unclear } from '../../stores/feedback.testutil'
+import { openDialog } from './feedback-dialog.testutil'
+
+const search = 'Issue auf GitHub suchen'
+const unconfirmed = 'GitHub hat das Erstellen nicht bestätigt.'
+const chooseMine = 'Das ist meine Meldung'
+const release = 'Keine davon ist meine'
+const issues = 'https://github.com/MichaelKayos/Minimap/issues'
+
+afterEach(unmountLeftovers)
+
+function candidate(number: number, fields: Partial<FeedbackCandidate> = {}): FeedbackCandidate {
+  return { ...hit, number, url: `${issues}/${number}`, ...fields }
+}
+
+async function showReview(offer = review) {
+  const dialog = await openDialog(unclear)
+  dialog.api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: unclear, review: offer } }))
+  await dialog.select(unclear)
+  await dialog.click(search)
+  expect(dialog.api.feedback.reconcile).toHaveBeenCalledExactlyOnceWith(refOf(unclear))
+  return dialog
+}
+
+function rowOf(root: Element, hit: FeedbackCandidate) {
+  const link = root.querySelector(`a[href="${hit.url}"]`)
+  expect(link?.textContent?.trim()).toBe(`Issue #${hit.number}`)
+  const row = link!.closest('li')
+  expect(row, hit.url).not.toBeNull()
+  return row!
+}
+
+async function mouseClick(button: HTMLButtonElement, detail: number) {
+  button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }))
+  await flushPromises()
+}
+
+it('zeigt einzelne Treffer mit Datum und legt den Fokus auf die Überschrift der Auswahl', async () => {
+  const candidates = [
+    hit,
+    candidate(43, { assigned: true, exact: false }),
+    candidate(44, { own: false, login: 'mia' }),
+    candidate(45, { own: false, createdAt: hit.createdAt + 2_000 })
+  ]
+  const { wrapper, button } = await showReview({ ...review, candidates })
+  expect(wrapper.text()).toContain(unconfirmed)
+  expect(button(search).element.disabled).toBe(false)
+  const rows = candidates.map((hit) => rowOf(wrapper.element, hit))
+  expect(new Set(rows).size).toBe(candidates.length)
+  expect(rows.map((row) => row.querySelector('time')?.getAttribute('datetime'))).toEqual(
+    candidates.map(({ createdAt }) => new Date(createdAt).toISOString())
+  )
+  const [own, assigned, foreign, anonymous] = rows
+  expect(own.textContent).toContain('Wortgleicher Text')
+  expect(assigned.textContent).not.toContain('Wortgleicher Text')
+  expect(foreign.textContent).toContain('Wortgleicher Text')
+  expect(foreign.textContent).toContain('@mia')
+  expect(anonymous.textContent).not.toContain('@')
+  expect(own.contains(button(chooseMine).element)).toBe(true)
+  expect([assigned, foreign, anonymous].map((row) => row.textContent).join(' ')).not.toContain(chooseMine)
+  expect(document.activeElement).toBe(wrapper.get('h3[tabindex="-1"]').element)
+})
+
+it('warnt auch bei leerer Liste vor doppeltem Versand und verlinkt die GitHub-Issue-Liste', async () => {
+  const { wrapper, button } = await showReview({ ...review, candidates: [] })
+  expect(wrapper.text()).toContain('Kein passendes Issue gefunden')
+  expect(wrapper.text()).toMatch(/doppelt/i)
+  expect(wrapper.get(`a[href="${issues}"]`).isVisible()).toBe(true)
+  expect(button(release).element.disabled).toBe(false)
+})
+
+it('bietet bei fehlender GitHub-Zeit keine Freigabe an', async () => {
+  const { wrapper, button } = await showReview({ ...review, canRelease: false, timeUnknown: true })
+  expect(wrapper.text()).not.toContain(release)
+  expect(wrapper.get(`a[href="${issues}"]`).isVisible()).toBe(true)
+  expect(button(chooseMine).element.disabled).toBe(false)
+})
+
+it('bindet Klicks an die sichtbare Auswahl und ignoriert Mehrfachklicks', async () => {
+  const { api, wrapper, button, click } = await showReview()
+  expect(wrapper.text()).toContain(release)
+  const former = button(chooseMine).element
+  const another = candidate(43, { exact: false })
+  const fresh = { ...review, token: '28641b7f-0147-4ab1-b68c-cd3ee037c3be', candidates: [hit, another] }
+  api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: unclear, review: fresh } }))
+
+  await mouseClick(button(release).element, 2)
+  expect(api.feedback.reconcile).toHaveBeenCalledOnce()
+  await click(release)
+  expect(api.feedback.reconcile).toHaveBeenNthCalledWith(2, { ...refOf(unclear), decision: none })
+  expect(wrapper.text()).toContain('Die Liste hat sich geändert')
+  expect(wrapper.text()).toContain(unconfirmed)
+
+  const current = rowOf(wrapper.element, another).querySelector('button')!
+  expect(current.textContent?.trim()).toBe(chooseMine)
+  await mouseClick(former, 1)
+  await mouseClick(current, 2)
+  expect(api.feedback.reconcile).toHaveBeenCalledTimes(2)
+  const { number, url } = another
+  api.answer(contract.feedback.reconcile, () => ({
+    ok: true,
+    value: { draft: { ...published, status: { kind: 'published', post: preview.post, issue: { number, url } } } }
+  }))
+  await mouseClick(current, 1)
+
+  expect(api.feedback.reconcile).toHaveBeenCalledTimes(3)
+  expect(api.feedback.reconcile).toHaveBeenLastCalledWith({
+    ...refOf(unclear),
+    decision: { kind: 'mine', number: another.number, token: fresh.token }
+  })
+  expect(wrapper.get(`a[href="${another.url}"]`).text()).toBe('Issue #43')
+  expect(wrapper.text()).not.toContain(unconfirmed)
+  expect(wrapper.find(`a[href="${issue.url}"]`).exists()).toBe(false)
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
