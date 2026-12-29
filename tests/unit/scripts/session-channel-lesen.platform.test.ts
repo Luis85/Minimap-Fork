@@ -1,8 +1,20 @@
 /** Der Kanal meldet nie „nichts da“, wenn er nur nicht lesen konnte oder im falschen Ordner sucht (delivery-system/24). */
-import { mkdirSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { BRANCH, closeShop, enter, env, failingGit, git, openShop, repo, run, setUp } from './session-channel.testutil'
+import {
+  BRANCH,
+  closeShop,
+  enter,
+  env,
+  failingGit,
+  git,
+  openShop,
+  repo,
+  root,
+  run,
+  setUp
+} from './session-channel.testutil'
 
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 })
 
@@ -68,4 +80,36 @@ it.skipIf(process.platform === 'win32').each([
   await one.call('stand', '--ruht', '--text', 'ruht: Lager halb fertig')
   const ran = await whileFailing(`*" show "*kanal/${path}*`, false, () => lead.call(command))
   expect(ran).toMatchObject({ code: 2, err: expect.stringContaining('unable to open object') })
+})
+
+/** Ein Abruf, der mittendrin steht oder abbrach: Im Klon liegt der neue Kopf, aber nur mit Objekten dieser Arten. */
+function halfFetched(cwd: string, kinds: string[]) {
+  const bare = join(root, 'laden.git')
+  const head = git(bare, 'rev-parse', BRANCH)
+  const ids = git(bare, 'rev-list', '--objects', '-1', head)
+    .split('\n')
+    .map((line) => line.slice(0, 40))
+  for (const id of ids.filter((one) => kinds.includes(git(bare, 'cat-file', '-t', one)))) {
+    mkdirSync(join(cwd, '.git', 'objects', id.slice(0, 2)), { recursive: true })
+    const place = join('objects', id.slice(0, 2), id.slice(2))
+    // Git legt Objekte schreibgeschützt ab; was schon da ist, bleibt.
+    if (!existsSync(join(cwd, '.git', place))) copyFileSync(join(bare, place), join(cwd, '.git', place))
+  }
+}
+
+it.each([
+  ['nur der Commit', ['commit']],
+  ['Commit und Verzeichnisse', ['commit', 'tree']],
+  ['der ganze Stand ohne seinen Vorgänger', ['commit', 'tree', 'blob']]
+])('liest und sendet auch, wenn im Klon erst %s liegt', async (_, kinds) => {
+  await setUp()
+  const lead = await enter('leitung')
+  const one = await enter('codex-1')
+  await lead.send('codex-1', 'info', 'Regal')
+  await lead.send('codex-1', 'info', 'Kasse')
+  halfFetched(one.cwd, kinds)
+  const read = await one.call('lesen')
+  expect(read).toMatchObject({ code: 0, err: '', out: expect.stringContaining('Neu für codex-1: 2') })
+  expect(await one.send('leitung', 'info', 'Danke')).toMatchObject({ code: 0, err: '' })
+  expect((await lead.call('lesen')).out).toContain('Danke')
 })
