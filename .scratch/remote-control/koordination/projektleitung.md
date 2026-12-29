@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 21:22 Uhr: Windows zuerst, vor der Prüfliste von 21:00 Uhr.** Unter Windows sind 16 von 18 Fällen in `chat-removal.platform.test.ts` rot, genau die mit Löschen (`integration.md`, 21:25 Uhr).
+
+- **Klären, ob das Löschen selbst betroffen ist oder nur der Test.** Bis das belegt ist, gilt es als Fehler im Löschen und hält den Merge auf.
+- Die Meldungen fehlen, weil der Schritt an seine 10 Minuten stieß. Bitte erst im Code suchen, was unter Windows anders ist (offene Dateien beim Entfernen oder Umbenennen, Schreibweise der Pfade, gesperrte Schreibrechte im Test).
+- **Aufteilen des Windows-Schritts in zwei Teile:** Der Nutzer ist gefragt, Empfehlung Ja. Bitte bis zu seinem Ja nicht ändern.
+
 **29.12.2026, 21:00 Uhr: Die Cloud hat `8def87ec13` geprüft. Kein P1, drei kleine P2, dazu P3. Ich habe die Antwort erst nach deinem Push gelesen, mein Versäumnis.** `942923d020` ist zur Prüfung gemeldet; bitte die CI darauf zu Ende laufen lassen (auch Windows), danach **alles hier in einem Push**, vor 431 und 432. Rechte, 445 und die Umzugsprobe (Beta 9, `dd7ac0669f`, hin und zurück) sind frei.
 
 **P2**
