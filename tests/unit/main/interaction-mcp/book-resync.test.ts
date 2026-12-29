@@ -138,3 +138,37 @@ describe('Unlesbarer Speicher beim ersten Laden', () => {
     })
   })
 })
+
+describe('Fassungen für viele Ansichten', () => {
+  it('liest sie einmal, bis sich die Frage ändert, und nach einem Fehlschlag wieder', async () => {
+    const memory = memoryInteractionStore(() => T0)
+    let asked = 0
+    let readable = false
+    const { controller, tool } = controllerOver({
+      ...memory.store,
+      versions(environment, id) {
+        asked++
+        return readable ? memory.store.versions(environment, id) : { reason: 'unavailable' }
+      }
+    })
+    const shown = () => controller.versions(I1).map(({ version }) => version)
+    await tool({ tool: 'create_interaction', input: { requestKey: 'k1', content } })
+    expect(shown()).toEqual([])
+    readable = true
+    expect([shown(), shown(), shown()]).toEqual([[1], [1], [1]])
+    expect(asked).toBe(2)
+
+    const update = { requestKey: 'k2', interactionId: 'i1', baseVersion: 1, content }
+    expect(await tool({ tool: 'update_interaction', input: update })).toMatchObject({ value: { version: 2 } })
+    expect([shown(), shown()]).toEqual([
+      [1, 2],
+      [1, 2]
+    ])
+    expect(asked).toBe(3)
+
+    // Danach kann die Frist Seiten entfernt haben.
+    controller.tidy()
+    shown()
+    expect(asked).toBe(4)
+  })
+})

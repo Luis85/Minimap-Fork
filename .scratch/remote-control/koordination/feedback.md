@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 29.12.2026, 17:53 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
+**Gelesen bis:** 29.12.2026, 18:09 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
 
 ## Meldungen
 
@@ -161,6 +161,7 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-151 | 29.12.2026 | Verbesserung | Erstellte Artefakte als eigene Threads in einer Gruppe der Inbox prüfen | stört | remote-control/437 | übergeben (Nutzer: in 0.1.1, zuerst ein Clickdummy; Frage zu Berichten dort klären) |
 | FB-152 | 29.12.2026 | Verbesserung | Befehle im Verlauf gruppiert und als „Werkzeug: Argument“ aufklappbar | stört | remote-control/438 | übergeben |
 | FB-153 | 29.12.2026 | Verbesserung | Freigaben zeigen die Schritte eines Befehls statt eines Textblocks | stört | remote-control/439 | übergeben |
+| FB-154 | 29.12.2026 | Verbesserung | Eingabefeld auf der Startseite, um ein neues Projekt zu beginnen | stört | remote-control/338 (ergänzt) | übergeben (338: Grundlagen über Karten, ohne Session und KI, eigenes Recht; 441: danach übernimmt ein Chat; Frage beim Nutzer: auf Tipp oder von selbst?) |
 
 ## Retro 27.12.2026
 
@@ -180,6 +181,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 ## Fragen an die Projektleitung
 
 - **FB-152 und FB-153:** Neue Wünsche, nicht für #372. 99 % der gespeicherten Befehle haben mehrere Teile, im Median 613 Zeichen; es betrifft also fast jeden Aufruf. Vorschlag: zuerst ein gemeinsamer Entwurf, dann 438, danach 439 mit eigener Sicherheitsprüfung. Einordnung: 0.1.1, sofern der Nutzer es nicht vorzieht. Passt das, und genügt in 439 die lückenlose Liste der Schritte für die Regel aus 235?
+- **FB-154:** Neu geschnitten nach den Vorgaben des Nutzers, zwei Tickets. 338: Eingabefeld auf der Startseite, feste Karten klären die Grundlagen, danach „Anlegen“, alles ohne Session und KI, mit eigenem Recht „Projekte anlegen“ je Gerät. 441 (neu): Danach übernimmt ein Chat als richtige Session, nur mit dem Recht, Sessions zu starten. Nicht für #372. Vorschlag: vor dem Bau ein gemeinsamer Clickdummy für beide, 338 zusammen mit 351 planen. Passt das?
 - **Abnahme des Backlogs, 28.12.2026:** Der Nutzer schreibt: „Ansonsten passt das Backlog erstmal“. Einzelne Kriterien, das Ziehen am iPhone oder die Knöpfe aus 342 hat er nicht genannt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
