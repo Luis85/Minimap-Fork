@@ -1,6 +1,8 @@
 /** Beenden im Kern ohne Fenster (agenten-zugriff/32, 33): ohne Rückfrage, und wer ein fremdes Beenden übernimmt. */
 import { describe, expect, it, vi } from 'vitest'
 import type { Leave } from '@src/main/windows'
+import { memoryAgentDoor } from '@tests/fakes/agent-door'
+import { doorStopRequest } from '@src/shared/agent-api/door-frames'
 import { fakePage } from '@tests/fakes/connection'
 import { app as appContract } from '@src/shared/contract/app'
 import { serve } from './serve-core.testutil'
@@ -119,6 +121,80 @@ it('sagt, solange die Rückfrage offen ist', async () => {
 
 describe('Entwurf auf einer verborgenen Startseite im Kern ohne Fenster', () => {
   useComposeFolder()
+
+  /** Die Tür ist offen, die Verbindung bleibt bis zur Zustellung der Antwort bestehen. */
+  async function hidden() {
+    const door = memoryAgentDoor()
+    const open = vi.spyOn(door.host, 'open')
+    const core = serve({ agentDoorHost: () => door.host })
+    await settle()
+    const page = fakePage(7)
+    const parts = host.windowParts[0]!
+    const leave = parts.leave as Leave
+    const scope = parts.scopeOf(page)
+    started.pages.push(page)
+    const answer = open.mock.calls[0]![0]
+    const stop = (gone: AbortController) => answer(doorStopRequest(), gone.signal)
+    return { core, page, leave, scope, stop }
+  }
+
+  it('hält minimap stop bei einer Anmeldung nach der Prüfung und vor der Zustellung an', async () => {
+    const { core, page, leave, scope, stop } = await hidden()
+    const gone = new AbortController()
+    try {
+      expect(await stop(gone)).toMatchObject({ ok: true, result: { stopping: true } })
+      started.visible = true
+      leave.protect(page, scope)
+      started.visible = false
+      gone.abort()
+      expect(core.spy.quit).not.toHaveBeenCalled()
+    } finally {
+      core.app.dispose()
+    }
+  })
+
+  it('hält minimap stop bei einer Neuanmeldung während der stillen Prüfung an', async () => {
+    const { core, page, leave, scope, stop } = await hidden()
+    const gone = new AbortController()
+    leave.protect(page, scope)
+    page.send.mockImplementation((channel, id) => {
+      if (channel !== appContract.unsavedQuestion.channel) return
+      leave.protect(page, scope)
+      leave.answerUnsaved(Number(id), false, page)
+    })
+    try {
+      expect(await stop(gone)).toMatchObject({ ok: false, reason: 'not-checked' })
+      gone.abort()
+      expect(core.spy.quit).not.toHaveBeenCalled()
+    } finally {
+      gone.abort()
+      core.app.dispose()
+    }
+  })
+
+  it('gibt eine geänderte Eingabe nach neuer stiller Prüfung wieder frei', async () => {
+    const { core, page, leave, scope, stop } = await hidden()
+    const registration = leave.protect(page, scope)
+    page.send.mockImplementation((channel, id) => {
+      if (channel === appContract.unsavedQuestion.channel) leave.answerUnsaved(Number(id), false, page)
+    })
+    const first = new AbortController()
+    const second = new AbortController()
+    try {
+      expect(await stop(first)).toMatchObject({ ok: true })
+      leave.changed(scope, registration)
+      first.abort()
+      expect(core.spy.quit).not.toHaveBeenCalled()
+      expect(await stop(second)).toMatchObject({ ok: true })
+      second.abort()
+      expect(core.spy.quit).toHaveBeenCalledOnce()
+      await settle()
+    } finally {
+      first.abort()
+      second.abort()
+      core.app.dispose()
+    }
+  })
 
   it('fragt beim Stoppen auch die geschützte Startseite im Tray nach Ungespeichertem', async () => {
     const core = serve()

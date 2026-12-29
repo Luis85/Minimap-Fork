@@ -11,14 +11,15 @@ function setup() {
   const scopes = createConnectionScopes(vi.fn())
   const scope = scopes.scopeOf(page)
   const discard = vi.fn()
+  const { dialog } = fakeSystemHost()
   const leave = createLeave(discard)
   const ask = () => {
     const transition = Symbol()
-    const result = leave.askToLeave(page, fakeSystemHost().dialog, scopes.scopeOf, transition)
+    const result = leave.askToLeave(page, dialog, scopes.scopeOf, transition)
     const requestId = Number(page.send.mock.lastCall![1])
     return { result, requestId, allowed: () => leave.stillAllowed(page, transition) }
   }
-  return { page, scopes, scope, leave, discard, ask }
+  return { page, scopes, scope, leave, discard, ask, dialog }
 }
 
 it('nur die aktuelle Anmeldung ihres Bereichs gibt die Seite frei', () => {
@@ -84,4 +85,67 @@ it('fragt auch beim Laden, solange der alte Bereich noch eine Eingabe schützt',
   const question = ask()
   leave.answerLeave(question.requestId, false, page)
   expect(await question.result).toBe(false)
+})
+
+it('beendet beide überholten Fragen sofort, auch wenn die erste schon angezeigt wird', async () => {
+  vi.useFakeTimers()
+  try {
+    const { page, scope, leave, ask, dialog } = setup()
+    leave.protect(page, scope)
+    const first = ask()
+    leave.checkingLeave(first.requestId, page)
+    const second = ask()
+    leave.protect(page, scope)
+    const replies = vi.fn()
+    void Promise.all([first.result, second.result]).then(replies)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(replies).toHaveBeenCalledExactlyOnceWith([false, false])
+    await vi.runAllTimersAsync()
+    expect(dialog.message).not.toHaveBeenCalled()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('nur die aktuelle Eingabe widerruft eine erteilte Freigabe und ändert den Stand der Abmeldeprüfung', async () => {
+  const { page, scope, scopes, leave, ask, discard } = setup()
+  const old = leave.protect(page, scope)
+  const registration = leave.protect(page, scope)
+  const before = leave.inputRevisions()
+  const question = ask()
+  leave.answerLeave(question.requestId, true, page, [{ path: 'text.md', revision: 'a' }])
+  expect(await question.result).toBe(true)
+  leave.changed(scope, old)
+  leave.changed(scopes.scopeOf(fakePage(2)), registration)
+  expect(question.allowed()).toBe(true)
+  expect(leave.inputRevisions()).toEqual(before)
+  leave.changed(scope, registration)
+  expect(leave.inputRevisions()).not.toEqual(before)
+  expect(leave.registration(page)).toBe(registration)
+  expect(question.allowed()).toBe(false)
+  leave.closed(page.id, absolutePath('/projekt'))
+  expect(discard).not.toHaveBeenCalled()
+  leave.release(scope, registration)
+  expect(leave.inputRevisions()).toEqual([])
+})
+
+it('lässt die Oberfläche während der offenen Frage noch speichern', async () => {
+  const { page, scope, leave, ask } = setup()
+  const registration = leave.protect(page, scope)
+  const question = ask()
+  leave.checkingLeave(question.requestId, page)
+  leave.changed(scope, registration)
+  leave.answerLeave(question.requestId, true, page)
+  expect(await question.result).toBe(true)
+  expect(question.allowed()).toBe(true)
+})
+
+it('wertet eine bereits beantwortete Frage auch vor Verarbeitung der Zusage neu aus', async () => {
+  const { page, scope, leave, ask } = setup()
+  const registration = leave.protect(page, scope)
+  const question = ask()
+  leave.answerLeave(question.requestId, true, page)
+  leave.changed(scope, registration)
+  expect(await question.result).toBe(false)
+  expect(question.allowed()).toBe(false)
 })

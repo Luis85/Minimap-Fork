@@ -115,6 +115,7 @@ export function composeSurface(
     claude: { chosen: () => base.programs.chosen('claude') !== undefined, missing: platform.claudeMissing },
     claudeOn: core.preferences.active,
     environmentOpen: () => opener.openEnvironments().length > 0,
+    inputRevisions: core.leave.inputRevisions,
     unsaved: () => core.leave.hasUnsaved(pages(), scopeOf)
   })
   /** Die Ordner aus `minimap serve --folder` (E80). Die CLI hat sie geprüft; verschwindet einer seither, bleibt er zu. */
@@ -149,10 +150,7 @@ export function composeSurface(
           if (platform.id === 'darwin') {
             logout = own(
               logoutWork(held, core.sessionRegister, () =>
-                JSON.stringify([
-                  opener.openEnvironments(),
-                  pages().map((page) => [page.id, core.leave.registration(page)])
-                ])
+                JSON.stringify([opener.openEnvironments(), pages().map((page) => page.id), core.leave.inputRevisions()])
               )
             )
             const logoutStatus = logout
