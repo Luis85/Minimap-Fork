@@ -2,6 +2,12 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+**29.12.2026, 12:57 Uhr:** FB-148 und FB-149 passen so, ein Ticket. 435 ist freigegeben und kommt in #372, mit einem einzigen Feld. Die Probe am iPhone macht der Nutzer nach dem Einspielen, nicht vorher.
+
+## FB-141 vom Nutzer bestätigt (29.12.2026)
+
+Auf `c2d9553dcd`: „gelesen passt“. Bitte in `feedback.md` nachziehen.
+
 ## FB-147 vom Nutzer bestätigt (29.12.2026)
 
 Auf `c2d9553dcd`, seit 12:02 Uhr auf seinem Server: „archivieren klappt“. Bitte in `feedback.md` nachziehen.

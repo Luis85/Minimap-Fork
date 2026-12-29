@@ -25,6 +25,15 @@ interface ReferenceParts {
   now: () => number
 }
 
+/** `home`: das eigene Repository; Adressen aus einem anderen bleiben Text. */
+export interface KnownPulls {
+  rows: readonly RemotePull[]
+  home?: string | undefined
+}
+export const NO_PULLS: KnownPulls = { rows: [] }
+export const namesPull = (named: ReadonlyMap<string, ReportLink>): boolean =>
+  [...named.values()].some((link) => 'pull' in link)
+
 /** So lange gilt, welche Tickets ein Bereich hat: Während eine Antwort wächst, liest das Handy sie immer wieder. */
 const FRESH_MS = 5_000
 
@@ -53,22 +62,23 @@ export function projectReferences({ files, pullsIn, repositoryOf, now }: Referen
     return undefined
   }
 
+  /** Die Pull Requests des Projekts und sein eigenes Repository. Das kann dauern: Die Liste sieht auch nach Worktrees. */
+  async function pullsOf(project: Project): Promise<KnownPulls> {
+    const [rows, home] = await Promise.all([pullsIn(project), repositoryOf?.(project.path)])
+    return { rows: [...rows.values()], home }
+  }
+
   /**
    * Was es von den genannten Stellen gibt. `folders`: zuerst der Ordner des Chats, dann das Projekt. `area`: der Bereich,
-   * den ein „Ticket 143“ ohne eigenen meint.
+   * den ein „Ticket 143“ ohne eigenen meint. `known`: Pull Requests, die schon bekannt sind; ohne sie wartet es auf die Liste.
    */
   async function linksOf(
     named: ReadonlyMap<string, ReportLink>,
     project: Project,
     folders: Iterable<AbsolutePath>,
-    area?: string
+    { area, known }: { area?: string | undefined; known?: KnownPulls | undefined } = {}
   ): Promise<RemotePageLinks> {
-    const all = [...named.values()]
-    const [pulls, home] = await Promise.all([
-      all.some((link) => 'pull' in link) ? pullsIn(project) : undefined,
-      all.some((link) => 'pull' in link && link.repository) ? repositoryOf?.(project.path) : undefined
-    ])
-    const rows = [...(pulls?.values() ?? [])]
+    const { rows, home } = known ?? (namesPull(named) ? await pullsOf(project) : NO_PULLS)
     async function targetOf(link: ReportLink): Promise<RemotePageLink | undefined> {
       if ('pull' in link) {
         if (link.repository && link.repository.toLowerCase() !== home?.toLowerCase()) return undefined
@@ -85,6 +95,6 @@ export function projectReferences({ files, pullsIn, repositoryOf, now }: Referen
     const links = await Promise.all([...named].map(async ([text, link]) => [text, await targetOf(link)] as const))
     return Object.fromEntries(links.flatMap(([text, link]) => (link ? [[text, link]] : [])))
   }
-  return { ticketAt, linksOf }
+  return { ticketAt, linksOf, pullsOf }
 }
 export type ProjectReferences = ReturnType<typeof projectReferences>

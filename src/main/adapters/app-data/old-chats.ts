@@ -3,8 +3,7 @@
  * noch, damit eine ältere App weiterarbeiten kann. Was der Nutzer löscht, verschwindet auch dort.
  */
 import { readJsonFileChecked, writeJsonFile } from './json-file'
-import { decodeNative } from './native-history'
-import { withTail } from './native-history-tail'
+import { markOf, withTail, type Row } from './native-history-tail'
 
 export interface OldChatsJob {
   files: { whole: string; tail: string }
@@ -13,7 +12,6 @@ export interface OldChatsJob {
 }
 
 type Stored = Record<string, unknown> & { entries: unknown[] }
-const EMPTY_TAIL: Stored = { format: 1, base: '', entries: [] }
 const isStored = (value: unknown): value is Stored =>
   typeof value === 'object' && value !== null && 'entries' in value && Array.isArray(value.entries)
 
@@ -23,27 +21,27 @@ function idIn(entry: unknown): unknown {
 }
 
 /**
- * Der alte Bestand und sein Ende ohne diese Chats; `undefined`, wenn sich eines davon nicht lesen lässt. Ein passendes
- * Ende geht in die große Datei ein. Eines, das nicht zählt, bleibt daneben stehen: Darin kann etwas sein, das sonst
- * nirgends steht.
+ * Der alte Bestand und sein Ende ohne diese Chats; `undefined`, wenn sich eines davon nicht lesen lässt. Alle anderen
+ * Einträge bleiben, wie sie sind, auch die im Ende: In die große Datei übernommen brächten sie dort Felder ein, die eine
+ * ältere App nicht kennt, und sie läse gar keinen Chat mehr. Ein passendes Ende bezieht sich danach auf den kürzeren Stand.
  */
 export function withoutChats(
   whole: unknown,
   tail: unknown,
   ids: readonly string[]
-): { whole: Stored; tail: Stored } | undefined {
+): { whole: Stored; tail?: Stored } | undefined {
   const gone = new Set<unknown>(ids)
   const left = (stored: Stored, idOf: (entry: unknown) => unknown): Stored => ({
     ...stored,
     entries: stored.entries.filter((entry) => !gone.has(idOf(entry)))
   })
   const joined = withTail(whole, tail)
-  if (joined && 'reason' in joined && joined.reason === 'corrupt') return undefined
-  if (joined && 'value' in joined && isStored(joined.value) && 'value' in decodeNative(joined.value))
-    return { whole: left(joined.value, idIn), tail: EMPTY_TAIL }
-  if (!isStored(whole)) return undefined
-  const beside = isStored(tail) ? left(tail, (row) => idIn((row as { entry?: unknown }).entry ?? {})) : EMPTY_TAIL
-  return { whole: left(whole, idIn), tail: beside }
+  if (!isStored(whole) || (joined && 'reason' in joined && joined.reason === 'corrupt')) return undefined
+  const rest = left(whole, idIn)
+  if (!isStored(tail)) return { whole: rest }
+  const beside = left(tail, (row) => idIn((row as { entry?: unknown }).entry ?? {}))
+  const isBased = joined !== undefined && 'value' in joined
+  return { whole: rest, tail: isBased ? { ...beside, base: markOf(rest.entries as Row[]) } : beside }
 }
 
 /** Steht einer dieser Chats im alten Bestand? Sonst bleibt der ganz unberührt. */
@@ -68,7 +66,7 @@ export function dropOldChats({ files, ids, retryBusy }: OldChatsJob): boolean {
     const next = withoutChats(whole.value, Object.keys(tail).length ? tail : undefined, ids)
     if (!next) return false
     writeJsonFile(files.whole, next.whole, options)
-    writeJsonFile(files.tail, { version: 1, ...next.tail }, options)
+    if (next.tail) writeJsonFile(files.tail, { version: 1, ...next.tail }, options)
     return true
   } catch {
     return false

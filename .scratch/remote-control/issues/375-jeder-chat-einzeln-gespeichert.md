@@ -156,3 +156,20 @@ Alle Chats stehen in einer Datei und ganz im Speicher. Der Umfang wächst mit je
   - Ein fremd geformtes altes Ende lässt sich nicht bereinigen; Minimap sagt dann, dass im alten Bestand eine Kopie blieb.
   - Nicht gemessen: Windows mit Virenschutz und echter Stromausfall.
 - 29.12.2026, Projektleitung: Danke, die Liste ist genau, was die Cloud braucht. Eine Grenze bitte ändern: Ist `native-allowed-by.json` beim Umzug unlesbar, soll die Erlaubnis **nicht** als am Rechner erteilt gelten. Sonst fehlt sie in der Liste des Geräts, und niemand nimmt sie dort zurück. Im Zweifel gilt keine Erlaubnis, Minimap fragt dann einfach wieder. Die erste Grenze („Alles erlauben“ trotz gescheiterter Sicherung) bitte der Cloud ausdrücklich nennen.
+- 29.12.2026, Umsetzung: **Nachprüfung abgeschlossen: kein P0, P1 oder P2 offen** (Stand `6f422b302e`; 268 zufällige Folgen mit Lese- und Schreibfehlern, 166 Tests). Typen, Lint, E2E und CI waren nicht Teil davon.
+  - **Unlesbare Erlaubnisse, wie von der Projektleitung verlangt:** Lässt sich `native-allowed-by.json` beim Umzug nicht lesen, gilt „Alles erlauben“ in keinem Chat weiter. Fehlt die Datei nur, bleibt es wie bisher. Diese Änderung kam nach der Nachprüfung; 403 Tests sind grün.
+  - **Der Cloud ausdrücklich zu nennen:** Scheitert die Sicherung von „Alles erlauben“ und wird danach nichts mehr gesichert, kann die Erlaubnis nach dem Neustart trotzdem gelten.
+  - **Seltener Fall, in dem Gelöschtes zurückkehrt:** Der Chat ließ sich nicht aus dem alten Bestand entfernen, danach geht der Stand kaputt, und der Nutzer wählt trotz Hinweis „übernehmen“. Von selbst geschieht das nicht.
+  - **Ein beschädigter Chat lässt sich nicht löschen.** Das passt zum Löschweg aus 382.
+- 29.12.2026, Umsetzung: **Probe an einer Kopie des echten Bestands des Nutzers,** danach gelöscht; ausgegeben wurden nur Zahlen.
+
+  | | Chats | Runden | Einträge | Unverändert |
+  | --- | --- | --- | --- | --- |
+  | vorher | 27 | 1242 | 32.752 | |
+  | nach dem Umzug | 27 | 1242 | 32.752 | 27 von 27 |
+  | neu gelesen nach einem Neustart | | | | 27 von 27 |
+  | Rückweg in den alten Bestand | | | | 27 von 27 |
+
+  Umzug 1,3 bis 1,4 s, jeder weitere Start 0,5 s. „Alles erlauben“, Gerät und Wahl des Modells stimmen überein. Die alten Dateien blieben beim Umzug unverändert. 28 Dateien, zusammen 27,3 MB, die größte 10,6 MB. Favoriten, Gruppen und wartende Nachrichten liegen in eigenen Dateien, die der Umzug nicht anfasst; gezählt werden sie beim echten Umzug.
+- 29.12.2026, Projektleitung: **Rückweg auf Beta 9, zwei Bedingungen (Architekt, Produkt):** Vor dem Umzug schreibt Minimap nichts in die alte Chat-Datei, auch nicht beim Lesen oder Aufräumen. Löscht der Nutzer später einen Chat, verschwindet dort nur dieser Eintrag; alle anderen bleiben Zeichen für Zeichen, ohne neue Felder wie `allowsAll` oder `contextUsage.current`. Bitte am gepushten Stand prüfen und hier festhalten. Test: Profil in der Form von Beta 9 umziehen, einen Chat löschen, mit dem Leseweg von Beta 9 lesen, dazu `chats:zurueck`. Beispiele kommen im Fork auf `arbeit/leitung-umzugsprobe`. Grund: Beta 9 zeigt nach einem Lauf mit #372 keine Chats mehr.
+- 29.12.2026, Umsetzung: **Rückweg auf Beta 9 geprüft, mit dem Leser von Beta 9 selbst** (`v0.1.0-beta.9`) und dem Beispielprofil aus dem Fork (4 Chats). (1) Vor und bei dem Umzug schreibt Minimap nichts in die alte Chat-Datei; sie war danach Zeichen für Zeichen gleich. (2) Nach dem Löschen eines Chats liest Beta 9 die übrigen drei, jeder Eintrag unverändert. **Eine Lücke gefunden und behoben:** Lag noch ein neues Ende daneben (`native-sessions-tail.json`), faltete das Löschen es in die alte Datei, und damit auch neue Felder anderer Chats. Jetzt bleibt das Ende für sich. **Grenze:** Nach `chats:zurueck --einspielen` liest Beta 9 keine Chats, weil jedes Laden `contextUsage.current` ergänzt. Für Beta 9 gilt darum: den Befehl nicht benutzen, der unberührte alte Bestand genügt; Befehl und `docs/breaking-changes.md` sagen es. Das Zurück auf eine Fassung aus #372 vor 375 ist davon nicht betroffen.

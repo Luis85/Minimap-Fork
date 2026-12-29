@@ -37,6 +37,8 @@ const MAX_FILE_CHARS = 20_000
 const MAX_DIFF_CHARS = 300_000
 /** So viele Commits nennt der lokale Vergleich höchstens (`compare`). */
 const LOCAL_COMMITS = 100
+/** So viele nennt GitHub höchstens; dann kommen auch die Dateien von dort. */
+const GITHUB_COMMITS = 250
 
 const name = (text: string): string => startOf(text, MAX_NAME)
 
@@ -250,7 +252,7 @@ function inspected(result: PrResult<PrInspection>): Partial<PrView> {
   return {
     ...(head && { head }),
     ...(!diffMissing && {
-      commits: { count: commits.length, more: !files && commits.length >= LOCAL_COMMITS },
+      commits: { count: commits.length, more: commits.length >= (files ? GITHUB_COMMITS : LOCAL_COMMITS) },
       ...filesOf(result.value)
     }),
     ...checksOf(result.value),
