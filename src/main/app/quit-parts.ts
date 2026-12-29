@@ -3,6 +3,7 @@
  * der Erweiterungen) und ein Ablauf mit genau einem `app.quit()` (reliability/08). Die Schritte nach der Rückfrage
  * kommen aus der einen Liste (`lifecycle.ts`).
  */
+import type { SessionOutcome } from '../ports/quit-effects'
 import { runningShells, type Quit } from '../quit'
 import type { SandboxesAtQuit } from '../sandbox'
 import type { nativeHistoryGuard } from './native-lifecycle'
@@ -57,6 +58,7 @@ export function appQuitFlow(app: Parameters<typeof quitFlow>[0], parts: AppQuitP
   return quitFlow(app, {
     async ask(decided, isCurrent) {
       let approved = () => true
+      let session: SessionOutcome | undefined
       let notify: (() => void) | undefined
       const valid = () => isCurrent() && approved()
       const allowed = await parts.historyGuard.ask(
@@ -69,7 +71,8 @@ export function appQuitFlow(app: Parameters<typeof quitFlow>[0], parts: AppQuitP
           sandboxes,
           decided,
           isCurrent,
-          watchApproval(check, report) {
+          watchApproval(check, report, record) {
+            session = record
             notify = report
             approved = check
           },
@@ -77,15 +80,16 @@ export function appQuitFlow(app: Parameters<typeof quitFlow>[0], parts: AppQuitP
           windows: registry,
           log
         }),
-        valid
+        valid,
+        (id, state) => session?.(id, state)
       )
       // Erst jetzt gilt „Löschen“: Auch der Verlauf konnte das Beenden noch abbrechen.
-      if (!valid()) {
+      if (!valid() || !allowed) {
         notify?.()
         return false
       }
-      if (allowed) sandboxes.confirm()
-      return allowed
+      sandboxes.confirm()
+      return true
     },
     cancelled: sandboxes.withdraw,
     sessionEnds: sandboxes.sessionEnds,

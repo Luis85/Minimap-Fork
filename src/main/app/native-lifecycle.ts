@@ -1,3 +1,4 @@
+import type { SessionOutcome } from '../ports/quit-effects'
 import type { NativeHistory } from '../ports/native-history'
 import type { AbsolutePath } from '../../shared/brands'
 import { terminalOccupancy } from '../../shared/sessions/checkout-occupancy'
@@ -177,11 +178,11 @@ export function nativeHistoryGuard(
     }
   }
 
-  async function ask(mayQuit: Promise<boolean>, isCurrent: () => boolean = () => true) {
+  async function ask(mayQuit: Promise<boolean>, isCurrent: () => boolean = () => true, outcome?: SessionOutcome) {
     const prior = immediate
     immediate = undefined
     if (!(await mayQuit) || !isCurrent()) return false
-    await native.stop()
+    await native.stop(undefined, isCurrent, outcome)
     if (!isCurrent()) return false
     return confirm(windows.focusedPage(), undefined, prior)
   }

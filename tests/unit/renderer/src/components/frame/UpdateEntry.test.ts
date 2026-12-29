@@ -273,7 +273,8 @@ it('zeigt den Eintrag schon in der Titelzeile der Startseite und setzt beim erne
 it.each([
   ['de', 'asking', 'Minimap wird gerade beendet. Brich das Beenden ab und versuche es dann erneut.'],
   ['en', 'quitting', 'Minimap is quitting.'],
-  ['de', 'pending', 'Neustart wird vorbereitet …']
+  ['de', 'pending', 'Ein Neustart wurde bereits angefordert. Versuche es später erneut.'],
+  ['en', 'pending', 'A restart was already requested. Try again later.']
 ] as const)(
   'behält bei blockiertem Neustart die Details mit Hinweis offen (%s, %s)',
   async (language, result, text) => {

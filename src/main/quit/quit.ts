@@ -49,7 +49,7 @@ export type QuitDependencies = StopDependencies &
     /** Eine vom Kern überholte Rückfrage darf keine Sessions mehr stoppen. */
     isCurrent?(): boolean
     /** Beim Sichern des Verlaufs muss auch die Zustimmung der Fenster weiter gelten. */
-    watchApproval?(approved: () => boolean, notify: () => void): void
+    watchApproval?(approved: () => boolean, notify: () => void, session: QuitEffects['session']): void
     /** Die Sessions aller offenen Umgebungs-Fenster. */
     openSessions(): Promise<Session[]>
     /** Wie viele Shells aller Fenster gerade ein Programm laufen lassen (terminal/44); sie enden mit der App. */
@@ -170,9 +170,11 @@ export async function mayQuit(deps: QuitDependencies): Promise<boolean> {
   const valid = () => !(revoked ||= deps.isCurrent?.() === false || !approved())
   if (!valid()) return false
   const effects = quitEffects(deps.windows)
-  deps.watchApproval?.(approved, effects.notify)
   const finished = await finishQuit(deps, valid, transition, effects)
-  if (valid()) return finished
+  if (valid()) {
+    if (finished) deps.watchApproval?.(approved, effects.notify, effects.session)
+    return finished
+  }
   effects.notify()
   return false
 }

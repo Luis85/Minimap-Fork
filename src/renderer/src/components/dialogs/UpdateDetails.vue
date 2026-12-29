@@ -51,7 +51,7 @@ const notice = computed(() => {
   const text = t.value.extensions.safeMode
   if (result.value === 'asking') return text.restartBlocked
   if (result.value === 'quitting') return text.quitting
-  if (result.value === 'pending') return words.value.preparing
+  if (result.value === 'pending') return words.value.restartPending
   return undefined
 })
 

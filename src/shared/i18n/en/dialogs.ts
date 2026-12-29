@@ -13,6 +13,7 @@ export const dialogs: DialogsMessages = {
     crashFolderFailed: 'Could not open the crash reports folder.'
   },
   updates: {
+    restartPending: 'A restart was already requested. Try again later.',
     preparing: 'Preparing to restart…',
     restartFailed: 'Could not request a restart.',
     waiting:

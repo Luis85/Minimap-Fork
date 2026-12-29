@@ -151,10 +151,13 @@ export function sandboxEndings(
         const { terminals, nativeSessions } = running()
         const ended = await Promise.all([
           valid() && terminals.closeShellsIn(inside),
-          valid() && nativeSessions.inFolders.end(inside),
+          valid() && nativeSessions.inFolders.end(inside, valid, outcome),
           ...terminals.directTerminalsIn(inside).map(async (id) => {
             if (!valid()) return false
-            const failure = await terminals.closeTerminal(id)
+            const failure = await terminals.closeTerminal(id).catch((error: unknown) => {
+              outcome?.(id, 'failed')
+              throw error
+            })
             outcome?.(id, failure ? 'failed' : 'stopped')
             return !failure
           })
@@ -173,7 +176,12 @@ export function sandboxEndings(
       closeIdle: (inside) => running().nativeSessions.inFolders.closeIdle(inside),
       async stop(sessionId, valid, outcome) {
         if (!valid()) return false
-        const result = await stopRunning(running().stop, sessionId, undefined, undefined, valid)
+        const result = await stopRunning(running().stop, sessionId, undefined, undefined, valid).catch(
+          (error: unknown) => {
+            outcome?.(sessionId, 'failed')
+            throw error
+          }
+        )
         if (!result.ok) outcome?.(sessionId, 'failed')
         else if (result.stopped) outcome?.(sessionId, 'stopped')
         return result.ok

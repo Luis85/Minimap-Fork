@@ -13,6 +13,7 @@ export const dialogs = {
     crashFolderFailed: 'Der Ordner der Absturzberichte ließ sich nicht öffnen.'
   },
   updates: {
+    restartPending: 'Ein Neustart wurde bereits angefordert. Versuche es später erneut.',
     preparing: 'Neustart wird vorbereitet …',
     restartFailed: 'Der Neustart konnte nicht angefordert werden.',
     waiting: 'Minimap prüft vor der Installation, ob noch Programme aus dem Installationsordner laufen.',

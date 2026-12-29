@@ -1,3 +1,5 @@
+import { sid } from '@tests/fakes/session-id'
+import type { SessionOutcome } from '@src/main/ports/quit-effects'
 import { afterEach, expect, it, vi } from 'vitest'
 import { nativeHistoryGuard } from '@src/main/app/native-lifecycle'
 import { quitTimeouts } from '@src/main/app/quit-flow'
@@ -22,14 +24,14 @@ function setup() {
     environmentPages: () => [{ page, environment }],
     // Ohne bereite Oberfläche fragt das System.
     pages: () => [],
-    focusedPage: () => null,
+    focusedPage: vi.fn<() => typeof page | null>(() => null),
     environmentOf: vi.fn(),
     focusPage: vi.fn(),
     setProgress: vi.fn()
   }
   const dialog = { message: vi.fn(async () => 0) }
   const native = {
-    stop: vi.fn(async () => {}),
+    stop: vi.fn<(_root?: unknown, _valid?: () => boolean, session?: SessionOutcome) => Promise<void>>(async () => {}),
     flushHistory: vi.fn(() => true),
     historyRevision: () => '1'
   }
@@ -73,7 +75,7 @@ function setup() {
     log: { error: vi.fn(), info: vi.fn() },
     steps: () => []
   })
-  return { fake, quit, flow, dialog, native, sandboxes, stillAllowed }
+  return { page, registry, fake, quit, flow, dialog, native, sandboxes, stillAllowed }
 }
 
 it.each(['Systemfrage', 'Übergabe an den Verlauf'])(
@@ -141,4 +143,20 @@ it.each(['Stopp', 'Verlaufsfrage'])('beachtet den Widerruf der Dateifreigabe wä
   expect(sandboxes.confirm).not.toHaveBeenCalled()
   expect(fake.app.quit).not.toHaveBeenCalled()
   if (pause === 'Stopp') expect(native.flushHistory).not.toHaveBeenCalled()
+})
+
+it('meldet bereits beendete native Sessions beim Abbruch in der Verlaufsfrage', async () => {
+  const { fake, native, page, registry, sandboxes, dialog } = setup()
+  native.flushHistory.mockReturnValue(false)
+  native.stop.mockImplementationOnce(async (_root, _valid, session) => {
+    session?.(sid('native'), 'stopped')
+    registry.focusedPage.mockReturnValue(page)
+  })
+  fake.requestQuit()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(dialog.message).toHaveBeenCalledTimes(2)
+  expect(sandboxes.confirm).not.toHaveBeenCalled()
+  expect(page.send.mock.calls).toEqual([
+    ['app.notice', { calm: true, message: 'Beenden abgebrochen. 1 Session ist schon beendet.' }]
+  ])
 })
