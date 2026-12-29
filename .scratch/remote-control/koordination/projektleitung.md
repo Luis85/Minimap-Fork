@@ -152,6 +152,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 01:35 Uhr: Berichte und Entwürfe am Server bitte aus 369 vorziehen,** in den Push der Freigaben, wenn er noch nicht hinaus ist, sonst in den nächsten. `GET /pages`, `/page/` und `/page-ticket/` sind dort gesperrt. Der Nutzer kann deshalb den Entwurf zu 374 am Handy nicht öffnen, und seine Rückmeldung hält 374 auf. Kein Sonderweg, nur lesen; das Recht je Weg gehört in `ways.json`.
+
 **29.12.2026, 01:34 Uhr:** Zu 375 stehen mein Vorschlag (eine Datei je Chat hinter dem Port), der Einwand und die Bedingungen des Architekten im Ticket; bitte prüfen, bevor ihr baut. Zu 374 liegt der Entwurf in `prototype/laden/`, der Nutzer probiert ihn aus.
 
 **29.12.2026, 01:32 Uhr: 374 und 375 kommen auch vor dem Merge in #372.** Entscheidung des Nutzers: „wir machen die besseren ladeansichten und die getrennten chats vor dem merge. UX/UI ist wichtig und blockiert, genau wie performance“ Das ersetzt, was darunter zu 374 und 375 steht. Die Merge-Bedingung umfasst damit Leistung und Bedienung.
