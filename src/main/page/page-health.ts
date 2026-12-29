@@ -32,20 +32,29 @@ export function watchPageHealth(
 ): void {
   /** Höchstens eine Rückfrage je Seite: Eine hängende Seite meldet sich sonst wieder, während die Frage offen ist. */
   let asking = false
+  let incident: { trouble: PageTrouble } | undefined
 
   function offerReload(trouble: PageTrouble): void {
+    // Ein weiterer Hänger nach der Erholung braucht eine eigene Antwort, auch wenn
+    // der erste Dialog noch offen ist. Ein Absturz hat Vorrang vor einem Hänger.
+    if (!incident || (incident.trouble === 'unresponsive' && trouble !== 'unresponsive')) incident = { trouble }
     if (asking) return
+    const question = incident
     asking = true
-    void ask(trouble)
+    void ask(question.trouble)
       .then(
         (answer) => {
-          if (page.isClosed()) return
+          if (incident !== question || page.isClosed()) return
           if (answer === 'reload') page.reload()
           else if (answer === 'close') close()
         },
         (error: unknown) => log.error('Nach dem Zustand der Oberfläche fragen', error)
       )
-      .finally(() => (asking = false))
+      .finally(() => {
+        asking = false
+        if (incident === question) incident = undefined
+        else if (incident && !page.isClosed()) offerReload(incident.trouble)
+      })
   }
 
   page.on('render-process-gone', (_event, { reason, exitCode }) => {
@@ -63,5 +72,8 @@ export function watchPageHealth(
     log.error('Oberfläche reagiert nicht', new Error('unresponsive'))
     offerReload('unresponsive')
   })
-  page.on('responsive', () => log.info('Oberfläche reagiert wieder', {}))
+  page.on('responsive', () => {
+    if (incident?.trouble === 'unresponsive') incident = undefined
+    log.info('Oberfläche reagiert wieder', {})
+  })
 }
