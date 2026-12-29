@@ -69,7 +69,7 @@ export const nativeChat = {
     interruptFirst: 'Interrupt the current task first.',
     deleteHistory: 'Delete local history',
     deleteHistoryHint:
-      'Minimap will permanently delete the session and its history on this device. No copy will remain in the archive. Provider data and working folder files will stay intact.',
+      'Minimap will permanently delete the session and its history on this device. No copy will remain in the archive. Waiting messages, wake-ups, automations and ticket links go with it. Provider data and working folder files will stay intact.',
     busy: 'End the session and close its chat panes in all windows.',
     failed: 'The action failed. Try again.',
     archiveBusy: 'You can archive the session once it has ended.',
