@@ -99,6 +99,9 @@ function together(here: ReadonlyMap<string, ReadChat>, old: readonly OldChat[], 
   return { entries: [...Array.from(here.values(), ({ entry }) => entry), ...only.map(({ entry }) => entry)], only }
 }
 
+/** Beta 9 lehnt Felder ab, die seitdem dazukamen, und zeigte dann keinen Chat mehr; unberührt liest sie ihren alten Bestand. */
+const NOT_FOR_BETA_9 = 'Nicht für Beta 9: Sie liest nur den unberührten alten Bestand, nicht den zurückgeschriebenen.'
+
 type Step<T> = { value: T } | { failed: string }
 type WriteFile = typeof writeJsonFile
 
@@ -271,7 +274,7 @@ export function runChatsBack(
   if ('failed' in both) return failed(`${both.failed} Geändert ist nichts.`)
   const done = args.includes('--einspielen')
     ? putBack(folder, both.value, write)
-    : { value: 'Geschrieben ist nichts; dafür --einspielen anhängen.' }
+    : { value: `Geschrieben ist nichts; dafür --einspielen anhängen.\n${NOT_FOR_BETA_9}` }
   if ('failed' in done) return failed(done.failed)
   return { out: [...summaryOf(both.value), done.value].join('\n'), err: '', exitCode: 0 }
 }

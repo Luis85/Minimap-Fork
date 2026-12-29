@@ -82,7 +82,8 @@ export function memoryChatFiles(data: Data): ChatFiles {
         const [whole, tail] = [data.read(APP_FILES.nativeSessions), data.read(APP_FILES.nativeSessionsTail)]
         const next = whole.ok ? withoutChats(whole.value, tail.ok ? tail.value : undefined, ids) : undefined
         if (!next || !data.update(APP_FILES.nativeSessions, () => next.whole).ok) return failed
-        data.update(APP_FILES.nativeSessionsTail, () => next.tail)
+        const { tail: end } = next
+        if (end) data.update(APP_FILES.nativeSessionsTail, () => end)
         return { value: stamp() }
       }
     }
