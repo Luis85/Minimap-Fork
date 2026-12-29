@@ -51,8 +51,15 @@ export const useFeedbackStore = defineStore('feedback', () => {
     if (state.value && state.value.kind !== 'draft') return state.value.post
     return feedbackText(fields.value, version.value, api.host.id, m().feedback)
   })
-  // Während der Kontoabfrage kann sich die Sprache und damit der kopierte Wortlaut ändern.
-  watch([() => text.value.title, () => text.value.body], forgetCopy, { flush: 'sync' })
+  // Während der Kontoabfrage kann die Sprache wechseln. Kopie und Längenhinweis gelten nur für diesen Wortlaut.
+  watch(
+    [() => text.value.title, () => text.value.body],
+    () => {
+      forgetCopy()
+      if (notice.value === 'feedback-too-long') notice.value = undefined
+    },
+    { flush: 'sync' }
+  )
   const reason = computed(() => failure.value ?? notice.value)
   const message = computed(() => feedbackNotice(reason.value, api.host.id))
   const blocked = computed(() => !!activity.value || !registration.value)
@@ -185,7 +192,8 @@ export const useFeedbackStore = defineStore('feedback', () => {
 
   async function rejected(row: FeedbackDraft, here: number, reason: string, sent?: Preview) {
     if (reason === 'feedback-too-long') {
-      notice.value = reason
+      // Für den hier schon zu langen Text steht der Grund direkt an der gesperrten Vorschau.
+      if (!tooLarge.value) notice.value = reason
       return
     }
     if (reason === 'feedback-missing') return missing(row.id)
