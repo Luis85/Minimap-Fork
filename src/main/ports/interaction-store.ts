@@ -32,7 +32,7 @@ import type { InteractionEvent } from '../../shared/interactions/events'
 import type { InteractionEventId, InteractionId } from '../../shared/interactions/ids'
 import { isOpen, type Interaction } from '../../shared/interactions/interaction'
 import { RETENTION_LIMIT_MS, type PageRetention } from '../../shared/interactions/retention'
-import type { StoredVersion } from '../../shared/interactions/versions'
+import type { StoredVersion, VersionTime } from '../../shared/interactions/versions'
 
 /**
  * - `unavailable`: Die Datei ließ sich nicht lesen oder schreiben; nichts hat sich geändert.
@@ -150,7 +150,8 @@ export interface Loss {
 }
 
 interface EnvironmentRecords {
-  interactions: Restored[]
+  /** `times`: die gemerkten Fassungen, die älteste zuerst; so liest eine Liste nicht je Interaktion die ganze Datei. */
+  interactions: (Restored & { times: VersionTime[] })[]
   pending: PendingDelivery[]
   losses: Loss[]
   /** Was die Frist aus Sessions entfernt hat, die es noch gibt. */

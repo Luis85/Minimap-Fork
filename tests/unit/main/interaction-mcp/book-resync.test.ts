@@ -167,13 +167,27 @@ describe('Zeiten der Fassungen für viele Ansichten', () => {
     expect([shown(), shown()]).toEqual([both, both])
     expect(asked).toBe(3)
 
-    // Danach kann die Frist Seiten entfernt haben.
-    controller.tidy()
-    shown()
-    expect(asked).toBe(4)
+    // Das Neulesen bringt die Zeiten aller Interaktionen gleich mit.
+    now = T0 + 9
     controller.reload()
-    shown()
-    expect(asked).toBe(5)
+    expect(shown()).toEqual(both)
+    expect(asked).toBe(3)
+  })
+
+  it('nimmt nach dem Neulesen den Stand der Datei, nicht den gemerkten', async () => {
+    let now = T0
+    const memory = memoryInteractionStore(() => now)
+    const { controller, tool } = controllerOver(memory.store)
+    await tool({ tool: 'create_interaction', input: { requestKey: 'k1', content } })
+    const times = () => controller.versionTimes(controller.interactionsOf(ENV)[0]!)
+    expect(times()).toEqual([{ savedAt: T0 }])
+    // Ein anderer Controller schreibt eine neue Fassung in dieselbe Datei.
+    now = T0 + 5
+    const other = controllerOver(memory.store)
+    const update = { requestKey: 'k2', interactionId: 'i1', baseVersion: 1, content }
+    expect(await other.tool({ tool: 'update_interaction', input: update })).toHaveProperty('value')
+    controller.reload()
+    expect(times()).toEqual([{ savedAt: T0 }, { savedAt: T0 + 5 }])
   })
 
   it('zeigt eine Seite nicht mehr, deren Frist beim Schreiben einer anderen ablief', async () => {

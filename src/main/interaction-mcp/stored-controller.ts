@@ -23,7 +23,7 @@ import { defaultPurpose } from '../../shared/interactions/purposes'
 import { CONTENT_TYPES, type CapabilityScope } from '../../shared/interactions/mcp-results'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { PageRetention } from '../../shared/interactions/retention'
-import type { StoredVersion } from '../../shared/interactions/versions'
+import { timesOf, type VersionTime } from '../../shared/interactions/versions'
 import type { GonePage, InteractionStore, InteractionStoreReason } from '../ports/interaction-store'
 import { createBookController } from './book-controller'
 import type { BookKeeping } from './book-keeping'
@@ -99,7 +99,6 @@ type Touched = Map<string, number>
  * (remote-control/350): Der Speicher prüft bei jeder Frage seine ganze Datei, und ein Chat am Handy fragt bei jedem neuen
  * Stand nach allen Seiten des Projekts. Nur das bleibt gemerkt; die Inhalte sind groß.
  */
-type VersionTime = Pick<StoredVersion, 'savedAt' | 'restoredFrom'>
 type KnownTimes = Map<string, readonly VersionTime[]>
 
 function storeKeeping(
@@ -128,7 +127,8 @@ function storeKeeping(
       // Eine ganz unlesbare Datei gilt als leer: Erst das nächste Schreiben sichert sie und nennt den Verlust.
       if ('reason' in loaded) return loaded.reason === 'corrupt' ? [] : undefined
       gone.set(environmentId, loaded.gone)
-      for (const { interaction, view, savedAt } of loaded.interactions) {
+      for (const { interaction, view, savedAt, times } of loaded.interactions) {
+        known.set(interaction.id, times)
         views.set(interaction.id, view)
         if (!touched.has(interaction.id)) touched.set(interaction.id, savedAt)
       }
@@ -199,17 +199,12 @@ export function createStoredController(parts: ControllerParts, store: Interactio
       if (before) return before
       const versions = store.versions(owner.environmentId, id)
       if ('reason' in versions) return []
-      const times = versions.map(({ savedAt, restoredFrom }) => ({
-        savedAt,
-        ...(restoredFrom !== undefined && { restoredFrom })
-      }))
+      const times = timesOf(versions)
       known.set(id, times)
       return times
     },
-    tidy: () => {
-      known.clear()
-      return store.tidy()
-    },
+    /** Entfernt es etwas, liest danach `reload` neu (`retention.ts`). */
+    tidy: () => store.tidy(),
     countOutlived: (retention: PageRetention) => store.countOutlived(retention),
     changedAt: (id: string): number | undefined => touched.get(id),
     /** Wann eine Antwort gespeichert wurde (workflow-board/94), aus ihrem Zustellauftrag. */
