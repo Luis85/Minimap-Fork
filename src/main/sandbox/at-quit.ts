@@ -178,7 +178,13 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     valid: () => boolean,
     effects?: QuitEffects
   ): Promise<{ name: string; reason: KeepRefusal } | 'aborted' | undefined> {
-    const signal = AbortSignal.any([ending.signal, stopping.signal])
+    const end = ending.signal
+    const signal = AbortSignal.any([end, stopping.signal])
+    // Noch höchstens eine Prüffrist auf die Stopp-Ergebnisse warten, beim Systemende gar nicht.
+    const stopReport = effects && {
+      outcome: effects.session,
+      afterCancel: () => AbortSignal.any([end, AbortSignal.timeout(limits.lookMs)])
+    }
     try {
       for (const [index, { entry, place }] of kept.entries()) {
         if (signal.aborted || !valid()) return 'aborted'
@@ -187,7 +193,7 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
           signal,
           endOwn: true,
           valid,
-          ...(effects && { outcome: effects.session })
+          ...(stopReport && { stopReport })
         })
         if ('reason' in result) return { name: entry.row.name, reason: result.reason }
         effects?.sandbox('moved')

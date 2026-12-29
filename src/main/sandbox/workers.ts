@@ -38,6 +38,13 @@ interface OwnThere {
   inside: Inside
 }
 
+/** Beim Abbrechen eines Umzugs zählt auch das Ergebnis eines bereits gestarteten Stopps. */
+export interface StopReport {
+  outcome: SessionOutcome
+  /** Nur zum Sammeln der Ergebnisse. Der Abbruch gilt für jede weitere Aktion sofort. */
+  afterCancel(): AbortSignal
+}
+
 export interface WorkerParts {
   platform: PathPlatform
   /** Der Ordner ohne Verweise; `undefined`, wenn es ihn nicht gibt. */
@@ -148,18 +155,15 @@ export function createSandboxWorkers({ platform, resolve, listings, heldElsewher
       folders: readonly AbsolutePath[],
       signal: AbortSignal,
       valid: () => boolean = () => true,
-      outcome?: SessionOutcome
+      report?: StopReport
     ): Promise<'foreign' | 'free' | 'ended' | 'left'> {
       const found = await untilAborted<OwnThere | 'foreign'>(ownAgents(folders), signal, 'foreign')
       if (found === 'foreign') return found
       if (isFree(found)) return 'free'
-      return (await untilAborted(
-        ended(found, () => !signal.aborted && valid(), outcome),
-        signal,
-        false
-      ))
-        ? 'ended'
-        : 'left'
+      const work = ended(found, () => !signal.aborted && valid(), report?.outcome)
+      const stopped = await untilAborted(work, signal, false)
+      if (signal.aborted && report) await untilAborted(work, report.afterCancel(), false)
+      return stopped ? 'ended' : 'left'
     }
   }
 }
