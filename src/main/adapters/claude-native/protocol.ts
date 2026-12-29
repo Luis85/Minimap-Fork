@@ -10,7 +10,7 @@ const minimumPatch = 346
 
 /** Profile ohne Einzelfreigabe, die die installierte CLI laut `--help` anbietet. */
 export type ClaudeModes = { workspace: boolean; bypass: boolean }
-export type ClaudeRuntime = RuntimeReport & { modes: ClaudeModes }
+type ClaudeRuntime = RuntimeReport & { modes: ClaudeModes }
 
 /** Profile ohne Einzelfreigabe brauchen den passenden, in `--help` belegten Modus. */
 export function supportsProfile(runtime: ClaudeRuntime, { profile }: NativeStart['config']): boolean {
