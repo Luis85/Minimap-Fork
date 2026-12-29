@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Lokale Rückmeldungen in jedem Fenster, auch auf der Startseite ohne Umgebung (release/08). */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { refOf, type FeedbackDecision, type FeedbackRef } from '../../../../shared/feedback'
 import { useMessages } from '../../composables/use-i18n'
 import { usePrivateShownSurface, useShownSurface } from '../../composables/use-shown-surface'
 import { useFeedbackStore } from '../../stores/feedback'
@@ -8,10 +9,12 @@ import { useWindowLeave } from '../../stores/leave-guards'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import FeedbackActions from './FeedbackActions.vue'
-import FeedbackDraftList from './FeedbackDraftList.vue'
-import FeedbackEditor from './FeedbackEditor.vue'
 import FeedbackNotice from './FeedbackNotice.vue'
-import FeedbackPost from './FeedbackPost.vue'
+import FeedbackQuestion from './FeedbackQuestion.vue'
+import FeedbackRecovery from './FeedbackRecovery.vue'
+import FeedbackWorkspace from './FeedbackWorkspace.vue'
+
+type Question = { kind: 'discard' } | { kind: 'remove'; ref: FeedbackRef; issue: number | undefined }
 
 const emit = defineEmits<{ close: [] }>()
 const messages = useMessages()
@@ -22,28 +25,22 @@ useWindowLeave(feedback.leave, feedback.unsaved)
 useShownSurface(() => ({ root: undefined }))
 usePrivateShownSurface()
 
-const editor = useTemplateRef('editor')
-const post = useTemplateRef('post')
+const workspace = useTemplateRef('workspace')
+const recovery = useTemplateRef('recovery')
 const notice = useTemplateRef('notice')
-const cancel = useTemplateRef('cancel')
 const closeButton = useTemplateRef('closeButton')
 const actions = useTemplateRef('actions')
-const question = ref<'remove' | 'discard'>()
+const question = shallowRef<Question>()
 const closing = ref(false)
+const confirming = computed(() => feedback.recovery?.kind === 'backup')
 // Ein natives close (etwa bei erneutem Esc) darf die Eingabe oder Rückfrage nicht verstecken.
-const protectedInput = computed(() => feedback.dirty || feedback.saving || !!question.value)
+const asking = computed(() => !!question.value || confirming.value)
+const protectedInput = computed(() => feedback.unsaved() || asking.value)
 const visiblePost = computed(() => {
   const state = feedback.state
   return feedback.preview?.post ?? (state && state.kind !== 'draft' ? state.post : undefined)
 })
 const cannotClose = computed(() => closing.value || feedback.activity === 'removing')
-const prompt = computed(() => {
-  const t = words.value
-  if (question.value === 'discard') return { title: t.discardQuestion, hint: t.unsavedClose, confirm: t.discard }
-  if (question.value !== 'remove') return
-  const hint = feedback.issue ? t.keepIssue : feedback.state?.kind === 'unclear' ? t.keepUnknown : undefined
-  return { title: t.confirmRemove, hint, confirm: t.removeQuestion }
-})
 const saved = computed(() => {
   if (feedback.saving) return words.value.saving
   if (feedback.dirty) return words.value.notSaved
@@ -52,21 +49,9 @@ const saved = computed(() => {
   return feedback.state && words.value[feedback.state.kind]
 })
 
-// Auch ein verspäteter Klick behält die Zustimmung genau der angezeigten Vorschau.
-const confirmation = computed(() => {
-  const token = feedback.preview?.token
-  return {
-    click(event: MouseEvent) {
-      if (event.detail <= 1) void run(() => feedback.submit('publish', token))
-    }
-  }
-})
-
 async function focusText() {
   await nextTick()
-  if (notice.value?.copyFocused()) return
-  if (post.value) post.value.focus()
-  else editor.value?.focus()
+  if (!asking.value && !notice.value?.copyFocused()) workspace.value?.focus()
 }
 
 async function run(action: () => Promise<unknown>) {
@@ -83,14 +68,13 @@ function edit() {
   void focusText()
 }
 
-async function ask(kind: 'remove' | 'discard') {
-  question.value = kind
-  await nextTick()
-  cancel.value?.focus()
+function askRemove() {
+  if (!feedback.draft || feedback.blocked) return
+  question.value = { kind: 'remove', ref: refOf(feedback.draft), issue: feedback.receipt?.issue.number }
 }
 
 async function back() {
-  const removing = question.value === 'remove'
+  const removing = question.value?.kind === 'remove'
   question.value = undefined
   await nextTick()
   if (removing) actions.value?.focusRemove()
@@ -99,28 +83,32 @@ async function back() {
 
 // Das Nachlesen kann während der Rückfrage doch noch die Sicherung in einem anderen Fenster bestätigen.
 watch(
-  () => feedback.dirty,
-  (dirty) => {
-    if (!dirty && question.value === 'discard' && !closing.value) void back()
+  () => feedback.unsaved(),
+  (unsaved) => {
+    if (!unsaved && question.value?.kind === 'discard' && !closing.value) void back()
   }
 )
 
 async function close(discard = false) {
   if (cannotClose.value) return
+  if (confirming.value) return recovery.value?.back()
   if (question.value && !discard) return back()
   closing.value = true
   if (await feedback.close(discard)) emit('close')
   else {
     closing.value = false
-    if (feedback.unsaved()) await ask('discard')
+    if (feedback.unsaved()) question.value = { kind: 'discard' }
   }
 }
 
 async function confirmQuestion() {
-  if (question.value === 'discard') return close(true)
-  if (question.value !== 'remove') return
+  const selected = question.value
+  if (!selected) return
+  if (selected.kind === 'discard') return close(true)
+  const { id, revision } = selected.ref
+  if (feedback.draft?.id !== id || feedback.draft.revision !== revision) return back()
   question.value = undefined
-  await run(() => feedback.remove())
+  await run(() => feedback.remove(selected.issue))
 }
 
 async function copy() {
@@ -128,6 +116,10 @@ async function copy() {
   await nextTick()
   notice.value?.selectCopy()
 }
+
+const check = () => run(() => feedback.submit('check'))
+const decide = (choice: FeedbackDecision) => run(() => feedback.decide(choice))
+const publish = (token: string) => run(() => feedback.submit('publish', token))
 
 onMounted(() => void run(() => feedback.open()))
 onBeforeUnmount(() => {
@@ -143,7 +135,7 @@ onBeforeUnmount(() => {
     @cancel="protectedInput && close()"
     @close="close()"
   >
-    <header class="dialog-heading">
+    <header class="dialog-heading" :inert="asking">
       <h1 id="feedback-title">{{ words.heading }}</h1>
       <span class="saved" role="status">{{ saved }}</span>
       <button
@@ -157,62 +149,41 @@ onBeforeUnmount(() => {
         <AppIcon name="close" />
       </button>
     </header>
-
-    <div v-if="feedback.registration" class="workspace" :inert="!!question">
-      <FeedbackDraftList @select="select" />
-      <div class="content">
-        <FeedbackPost v-if="visiblePost" ref="post" :post="visiblePost" />
-        <template v-else>
-          <p class="hint">{{ words.privacy }}</p>
-          <FeedbackEditor ref="editor" :system="feedback.system" />
-        </template>
-        <!-- Nie an die Stelle des Vorschauknopfs rücken, auch bei sofortiger Antwort. -->
-        <button
-          v-if="feedback.preview"
-          :key="feedback.preview.token"
-          type="button"
-          class="button primary publish"
-          aria-describedby="feedback-post-info"
-          :disabled="feedback.blocked"
-          v-on="confirmation"
-        >
-          {{ words.publish }}
-        </button>
-      </div>
-    </div>
-
-    <div
-      v-if="prompt"
-      class="dialog-actions"
-      role="alertdialog"
-      aria-labelledby="feedback-question"
-      :aria-describedby="prompt.hint ? 'feedback-hint' : undefined"
-    >
-      <div class="question">
-        <p id="feedback-question">{{ prompt.title }}</p>
-        <p v-if="prompt.hint" id="feedback-hint" class="hint">{{ prompt.hint }}</p>
-      </div>
-      <button ref="cancel" type="button" class="button" :disabled="closing" @click="back">{{ words.cancel }}</button>
-      <button type="button" class="button danger" :disabled="closing" @click="confirmQuestion">
-        {{ prompt.confirm }}
-      </button>
-    </div>
+    <FeedbackRecovery v-if="feedback.recoveryReason" ref="recovery" @ready="focusText" />
     <template v-else>
-      <FeedbackNotice ref="notice" />
-      <FeedbackActions
+      <FeedbackWorkspace
         v-if="feedback.registration"
-        ref="actions"
-        :has-post="!!visiblePost"
-        @remove="ask('remove')"
-        @copy="copy"
-        @edit="edit"
+        ref="workspace"
+        :inert="!!question"
+        :post="visiblePost"
         @select="select"
-        @check="run(() => feedback.submit('check'))"
-        @preview="run(() => feedback.previewDraft())"
+        @publish="publish"
+        @decide="decide"
       />
-      <footer v-else-if="!feedback.activity && !closing" class="actions">
-        <button type="button" class="button" @click="run(() => feedback.open())">{{ words.retryOpen }}</button>
-      </footer>
+      <FeedbackQuestion
+        v-if="question"
+        :remove="question.kind === 'remove'"
+        :closing="closing"
+        @back="back"
+        @confirm="confirmQuestion"
+      />
+      <template v-else>
+        <FeedbackNotice ref="notice" />
+        <FeedbackActions
+          v-if="feedback.registration"
+          ref="actions"
+          :has-post="!!visiblePost"
+          @remove="askRemove"
+          @copy="copy"
+          @edit="edit"
+          @select="select"
+          @check="check"
+          @preview="run(() => feedback.previewDraft())"
+        />
+        <footer v-else-if="!feedback.activity && !closing" class="actions">
+          <button type="button" class="button" @click="run(() => feedback.open())">{{ words.retryOpen }}</button>
+        </footer>
+      </template>
     </template>
   </ModalDialog>
 </template>
@@ -230,58 +201,5 @@ onBeforeUnmount(() => {
   margin-inline-start: auto;
   color: var(--muted);
   font-size: var(--text-s);
-}
-
-.workspace {
-  display: grid;
-  grid-template-columns: minmax(210px, 28%) minmax(0, 1fr);
-  min-height: min(210px, 45dvh);
-  height: min(570px, 68dvh);
-}
-
-.content {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 0;
-  overflow: auto;
-  padding: 16px;
-}
-
-.feedback-notice {
-  display: grid;
-  flex-shrink: 0;
-  gap: 8px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--line);
-}
-
-p {
-  margin: 0;
-}
-
-.question {
-  display: grid;
-  flex-basis: 100%;
-  gap: 4px;
-}
-
-.publish {
-  align-self: flex-end;
-  flex-shrink: 0;
-}
-
-.publish,
-.actions .button {
-  max-width: 100%;
-  white-space: normal;
-}
-
-@media (max-width: 680px) {
-  .workspace {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    min-height: min(320px, 55dvh);
-  }
 }
 </style>

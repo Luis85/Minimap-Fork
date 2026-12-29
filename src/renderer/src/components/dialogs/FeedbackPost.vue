@@ -9,12 +9,14 @@ import {
   hasLiteralFeedbackBracket
 } from '../../frame/feedback-visible'
 import { useFeedbackStore } from '../../stores/feedback'
+import FeedbackIssue from './FeedbackIssue.vue'
 import FeedbackVisibleText from './FeedbackVisibleText.vue'
 
 const props = defineProps<{ post: Post }>()
 const feedback = useFeedbackStore()
 const t = useMessages()
 const notice = useTemplateRef<HTMLParagraphElement>('notice')
+const issue = useTemplateRef('issue')
 const mentions = computed(() => hasFeedbackMention(props.post.title) || hasFeedbackMention(props.post.body))
 const markings = computed(() => {
   const { title, body } = props.post
@@ -29,17 +31,9 @@ const postedBy = computed(
   () => feedback.receipt?.postedBy ?? (feedback.state?.kind === 'published' ? feedback.state.postedBy : undefined)
 )
 const author = computed(() => postedBy.value ?? props.post.author)
-const differentAuthor = computed(() => {
-  const expected = props.post.author
-  const actual = author.value
-  if (actual.login === expected.login) {
-    if (actual.id === expected.id) return
-    return t.value.feedback.differentAccount(actual.login)
-  }
-  return t.value.feedback.differentAuthor(expected.login, actual.login)
-})
 function focus() {
-  notice.value?.focus()
+  if (issue.value) issue.value.focus()
+  else notice.value?.focus()
 }
 defineExpose({ focus })
 </script>
@@ -48,15 +42,13 @@ defineExpose({ focus })
   <section class="post" aria-labelledby="feedback-post-title">
     <div id="feedback-post-info" class="post-info">
       <p v-if="feedback.preview" ref="notice" class="public-note" tabindex="-1">{{ t.feedback.publicNote }}</p>
-      <template v-else-if="feedback.issue">
-        <p ref="notice" class="issue" tabindex="-1" :role="differentAuthor ? 'alert' : undefined">
-          <span v-if="differentAuthor" class="public-note">{{ differentAuthor }}</span>
-          <a :href="feedback.issue.url" @click.prevent="feedback.openIssue()">
-            {{ t.feedback.issue }} #{{ feedback.issue.number }}
-          </a>
-        </p>
-        <p v-if="feedback.receipt && !feedback.removed" role="alert">{{ t.feedback.receipt }}</p>
-      </template>
+      <FeedbackIssue
+        v-else-if="feedback.issue"
+        ref="issue"
+        :issue="feedback.issue"
+        :expected="post.author"
+        :author="author"
+      />
       <template v-else>
         <p ref="notice" class="public-note" tabindex="-1">{{ t.feedback.unknown }}</p>
         <p v-if="!feedback.unread && !feedback.removed">{{ t.feedback.unknownHelp }}</p>
@@ -96,19 +88,8 @@ pre {
   margin: 0;
 }
 
-.public-note,
-a {
+.public-note {
   font-weight: 600;
-}
-
-.issue {
-  display: grid;
-  gap: 4px;
-}
-
-a {
-  justify-self: start;
-  color: var(--accent);
 }
 
 dl {

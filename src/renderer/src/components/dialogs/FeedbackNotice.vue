@@ -17,10 +17,13 @@ const progress = computed(() => {
   if (action === 'reading') return words.value.loadingDraft
   return action ? words.value[action] : undefined
 })
-const showNotice = computed(
-  () => progress.value || feedback.message || feedback.staying || feedback.copied !== undefined
-)
-const staysOpen = computed(() => feedback.staying && feedback.dirty)
+const error = computed(() => (feedback.review && feedback.reason === 'feedback-changed' ? '' : feedback.message))
+const showNotice = computed(() => progress.value || error.value || feedback.staying || feedback.copied !== undefined)
+const staysOpen = computed(() => {
+  if (!feedback.staying) return
+  if (feedback.dirty) return words.value.staysOpen
+  if (feedback.pendingIssues.length) return words.value.pendingStay
+})
 
 function copyFocused(): boolean {
   return !!manual.value && document.activeElement === manual.value
@@ -39,9 +42,9 @@ defineExpose({ copyFocused, selectCopy })
 <template>
   <div v-if="showNotice" class="feedback-notice">
     <LoadingNotice v-if="progress" :label="progress" />
-    <p v-if="staysOpen" role="alert">{{ words.staysOpen }}</p>
-    <p v-if="feedback.reason === 'not-found'" role="status">{{ feedback.message }}</p>
-    <FeedbackSaveError v-else-if="feedback.message" />
+    <p v-if="staysOpen" role="alert">{{ staysOpen }}</p>
+    <p v-if="feedback.reason === 'feedback-released'" role="status">{{ feedback.message }}</p>
+    <FeedbackSaveError v-else-if="error" />
     <p v-if="feedback.copied" role="status">{{ words.copied }}</p>
     <template v-else-if="feedback.copied === false">
       <p role="alert">{{ words.copyFailed }}</p>
