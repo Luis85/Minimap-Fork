@@ -1,6 +1,7 @@
 import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { describe, it, expect, vi } from 'vitest'
 import { createPullRequestGit } from '@src/main/adapters/git-cli/pr-git'
+import { createFetches } from '@src/main/pull-requests/fetches'
 import { isFastlane } from '@src/shared/pr-labels'
 
 const repository = 'org/example'
@@ -302,34 +303,47 @@ describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
     })
     expect(answer).not.toHaveProperty('value.checksPassed')
   })
-  it('lädt Dateien, die zu spät kommen, weiter und zeigt sie bei der nächsten Frage, ohne sie neu zu holen', async () => {
+  it('lädt Dateien, die zu spät kommen, weiter, auch wenn niemand mehr wartet, und holt sie nicht neu', async () => {
     const { pr, gh } = await setup()
     const complete = gh.getMockImplementation()!
     let come = () => {}
     const held = new Promise<void>((resolve) => (come = resolve))
     let reads = 0
-    gh.mockImplementation(async (args) => {
-      if (!args[3]?.includes('/files')) return complete(args)
-      reads++
-      await held
-      return complete(args)
-    })
-    const limit = new AbortController()
-    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
-      setTimeout(() => limit.abort(), 50)
+    const call = async (args: string[], signal?: AbortSignal) => {
+      if (args[3]?.includes('/files')) {
+        reads++
+        await held
+      }
+      // Wie das echte Programm: Endet sein Signal, gibt es keine Antwort.
+      return signal?.aborted ? undefined : complete(args)
+    }
+    // Die Frist der Antwort ist gleich um, die des Abrufs nicht.
+    const limits: number[] = []
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      limits.push(ms)
+      const limit = new AbortController()
+      if (ms <= 8_000) setTimeout(() => limit.abort(), 50)
       return limit.signal
     })
-    const client = createGitHubClient(gh)
+    const client = createGitHubClient(call)
+    const fetches = createFetches()
+    // Wie in der App: Sobald niemand mehr wartet, bricht der geteilte Abruf ab.
+    const inspect = () => {
+      const asked = { key: 'inspect', first: true, signal: new AbortController().signal }
+      return fetches.run('/projekt', asked, (signal) => client.inspect(repository, pr, {}, signal))
+    }
     try {
-      expect(await client.inspect(repository, pr, {})).toMatchObject({ value: { diffMissing: true } })
+      expect(await inspect()).toMatchObject({ value: { diffMissing: true } })
+      await new Promise((resolve) => setTimeout(resolve))
+      come()
+      const answer = await inspect()
+      expect(answer).toMatchObject({ value: { files: [{ path: 'file' }] } })
+      expect(answer).not.toHaveProperty('value.diffMissing')
+      expect(reads).toBe(1)
+      expect(Math.max(...limits)).toBeGreaterThan(8_000)
     } finally {
       timeout.mockRestore()
     }
-    come()
-    const answer = await client.inspect(repository, pr, {})
-    expect(answer).toMatchObject({ value: { files: [{ path: 'file' }] } })
-    expect(answer).not.toHaveProperty('value.diffMissing')
-    expect(reads).toBe(1)
   })
   it('liest auch mehr als 250 Commits: die Dateien stehen da, als Nachweis zählt es nicht', async () => {
     const { git, pr } = await setup((path) => {

@@ -155,7 +155,7 @@ export async function online(
   repository: string,
   pr: PullRequest,
   known: KnownChanges = {},
-  files: PullFiles = (_state, load) => load()
+  files: PullFiles = (_state, load) => load(gh)
 ): Promise<PrReply<PrInspection>> {
   const row = await current(gh, repository, pr)
   if (!row) return onlyLocal(await unreachable(gh), known.own)
@@ -193,9 +193,9 @@ async function eachForItself<A, B, C>(
 const arrived = <T>(part: OrLate<T>): T | undefined => (part === LATE ? undefined : part)
 /** Die Dateien kamen nicht rechtzeitig, oder es sind mehr, als GitHub nennt: Der Rest bleibt lesbar, freigeben lässt sich so nichts. */
 const NO_CHANGES: LocalChanges & { diffMissing: true } = { diff: '', diffMissing: true, commits: [] }
-async function changesOf(read: Parameters<typeof remoteDiff>[0], path: string, row: Entry, files: PullFiles) {
+async function changesOf(path: string, row: Entry, files: PullFiles) {
   if (tooManyFiles(row)) return NO_CHANGES
-  return files([path, row.head.sha, row.base.sha].join(' '), () => remoteDiff(read, path, row))
+  return files([path, row.head.sha, row.base.sha].join(' '), (gh) => remoteDiff((route) => api(gh, route), path, row))
 }
 async function reviewData(
   gh: GitHubCall,
@@ -212,7 +212,7 @@ async function reviewData(
     eachForItself(
       ciState(read, root, row.head.sha),
       reviewNotes(read, root, row.number, row),
-      known ? Promise.resolve(known) : changesOf(read, path, row, files)
+      known ? Promise.resolve(known) : changesOf(path, row, files)
     )
   ])
   const [status, comments] = [arrived(parts[0]), arrived(parts[1])]
