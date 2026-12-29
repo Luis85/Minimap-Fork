@@ -1,0 +1,42 @@
+diff --git a/tests/unit/scripts/chats-zurueck.platform.test.ts b/tests/unit/scripts/chats-zurueck.platform.test.ts
+index 8420db42aa..18382cc784 100644
+--- a/tests/unit/scripts/chats-zurueck.platform.test.ts
++++ b/tests/unit/scripts/chats-zurueck.platform.test.ts
+@@ -272,3 +272,37 @@ it('war ein Chat beim Rückweg nicht zu lesen, bleibt er gelöscht, wenn ihn sp
+   await new Promise((resolve) => setTimeout(resolve, 20))
+   expect(older()).toEqual([fresh])
+ })
++
++/** Geht den Weg zu Beta 9, den der Befehl nennt; ohne einen solchen Satz passiert nichts. */
++function wayBack(out: string): void {
++  const [, copy, name] = /^ {2}(\S+) umbenennen in (\S+)$/m.exec(out) ?? []
++  if (copy && name) renameSync(join(folder, copy), join(folder, name))
++}
++
++it('verspricht keinen Weg zu Beta 9, wenn sie auch den vorigen Bestand nicht liest', () => {
++  // So schreibt ihn jede Fassung zwischen Beta 9 und dem Umzug.
++  const between = Object.assign(chat(0, 2), { allowsAll: true })
++  data().update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [between] }))
++  opened()
++  expect(isReadBy('Beta 9', shared(), DEV)).toBe(false)
++  expect(run('.', '--einspielen').out).not.toContain('umbenennen in')
++})
++
++it('nennt auch nach dem zweiten Einspielen die Kopie, die Beta 9 liest', async () => {
++  await moved()
++  run('.', '--einspielen')
++  await new Promise((resolve) => setTimeout(resolve, 20))
++  wayBack(run('.', '--einspielen').out)
++  expect(isReadBy('Beta 9', shared(), DEV)).toBe(true)
++})
++
++it('behält nach dem Weg zu Beta 9 in der neuen Fassung den Namen von nach dem Umzug, oder sagt es', async () => {
++  const entry = chat(0, 2)
++  data().update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [entry] }))
++  const { history } = opened()
++  expect(history.save({ ...entry, title: 'nach dem Umzug umbenannt' })).toEqual({ value: true })
++  wayBack(run('.', '--einspielen').out)
++  const back = opened()
++  const isKept = back.entries[0]?.title === 'nach dem Umzug umbenannt'
++  expect(isKept || back.history.notices().length > 0).toBe(true)
++})

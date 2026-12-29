@@ -1,0 +1,27 @@
+diff --git a/tests/unit/main/adapters/app-data/old-chats.test.ts b/tests/unit/main/adapters/app-data/old-chats.test.ts
+index c49096fba8..df532b15d0 100644
+--- a/tests/unit/main/adapters/app-data/old-chats.test.ts
++++ b/tests/unit/main/adapters/app-data/old-chats.test.ts
+@@ -60,6 +60,22 @@ describe('die Dateien', () => {
+     expect(JSON.parse(readFileSync(files.tail, 'utf8')).entries).toEqual([newer])
+   })
+ 
++  it('bricht es zwischen großer Datei und Ende ab, gilt das Ende nach dem nächsten Versuch wieder', () => {
++    const entries = [gone, kept]
++    const tail = { version: 1, format: 1, base: markOf(entries as never), entries: [{ from: 0, entry: other }] }
++    writeFileSync(files.whole, JSON.stringify({ version: 1, format: 1, entries }))
++    writeFileSync(files.tail, JSON.stringify(tail))
++    drop()
++    // Die große Datei steht schon ohne ihn da, das Ende noch wie vorher.
++    writeFileSync(files.tail, JSON.stringify(tail))
++    expect(drop()).toBe(true)
++    const read = (path: string) => {
++      const { version: _version, ...content } = JSON.parse(readFileSync(path, 'utf8'))
++      return content
++    }
++    expect(withTail(read(files.whole), read(files.tail))).toEqual({ value: { format: 1, entries: [kept, other] } })
++  })
++
+   it('ohne Ende entsteht keines', () => {
+     writeFileSync(files.whole, JSON.stringify({ version: 1, ...whole }))
+     rmSync(files.tail, { force: true })
