@@ -1,5 +1,6 @@
 /** Vom Fenster ohne Ordner über den Router und das Tor bis zum Profil (release/08). */
 import { writeFileSync } from 'node:fs'
+import * as v from 'valibot'
 import { expect, it, vi } from 'vitest'
 import { createAgentApiGate, createFeedbackService } from '@src/main/agent-api'
 import { feedbackHandlers } from '@src/main/agent-api/feedback/handlers'
@@ -81,6 +82,26 @@ it('öffnet bei Neuladen, Beenden oder einem beschädigten Profil keinen ungesch
   page.close()
   expect(await call(api.open, undefined, page)).toEqual(closed)
   expect(leave.hasProtectedPage()).toBe(false)
+})
+
+it('entfernt zusätzliche Felder der Anfrage vor dem Speichern und Abmelden', async () => {
+  const { page, leave, call } = setup()
+  const opened = valueOf(await call(api.open, undefined, page))
+  const edit = { fields: { ...fields, folder: 'privat' }, status: 'published' }
+  const draft = valueOf(await call(api.save, { ...opened, edit }, page))
+  expect(draft.fields).toEqual(fields)
+  expect(draft.status).toEqual({ kind: 'draft' })
+  expect(await call(api.close, opened, page)).toBe(true)
+  expect(leave.hasProtectedPage()).toBe(false)
+})
+
+it('begrenzt Texte im Fenstervertrag und lässt lange Rückmeldungen zu', () => {
+  const accepted = (patch: Partial<typeof fields>) =>
+    v.safeParse(api.save.input, { registration: 1, edit: { fields: { ...fields, ...patch } } }).success
+  expect(accepted({ description: 'ü'.repeat(20_000), steps: 'ö'.repeat(20_000) })).toBe(true)
+  for (const field of ['title', 'description', 'steps']) {
+    expect(accepted({ [field]: 'x'.repeat(1_000_001) })).toBe(false)
+  }
 })
 
 it('begrenzt eine Anmeldung auf ihr Fenster und verweigert späte Eingaben, Löschungen und Abmeldungen', async () => {

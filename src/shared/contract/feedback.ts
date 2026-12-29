@@ -4,40 +4,54 @@ import { feedbackPreview, feedbackPublish, feedbackReconcile } from '../agent-ap
 import {
   FEEDBACK_DRAFT_FAILURES,
   feedbackDraft,
-  feedbackEdit,
+  feedbackFields,
   feedbackId,
   feedbackRef,
-  feedbackSummary
+  feedbackSummary,
+  type FeedbackFields
 } from '../feedback'
-import { none, request } from './define'
+import { none, request, schemaOf } from './define'
 import { operationRequest } from './operation-request'
 
 const registration = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
-const dialog = v.strictObject({ registration })
+const dialog = v.object({ registration })
 const drafts = v.array(feedbackSummary)
-const failed = v.strictObject({ reason: v.picklist([...FEEDBACK_DRAFT_FAILURES, 'feedback-closed']) })
-const result = <Value extends v.GenericSchema>(value: Value) => v.union([v.strictObject({ value }), failed])
+const failed = v.object({ reason: v.picklist([...FEEDBACK_DRAFT_FAILURES, 'feedback-closed'] as const) })
+const result = <Value extends v.GenericSchema>(value: Value) => v.union([v.object({ value }), failed])
+
+/** Wie andere GitHub-Texte mit Platz für lange Beispiele. Im Profil darf auch ein älterer Text lesbar bleiben. */
+export const FEEDBACK_LIMITS = { title: 256, description: 65_536, steps: 65_536 } as const
+const fields = schemaOf<FeedbackFields>()(
+  v.object({
+    ...feedbackFields.entries,
+    title: v.pipe(v.string(), v.maxLength(FEEDBACK_LIMITS.title)),
+    description: v.pipe(v.string(), v.maxLength(FEEDBACK_LIMITS.description)),
+    steps: v.pipe(v.string(), v.maxLength(FEEDBACK_LIMITS.steps))
+  })
+)
+const ref = v.object(feedbackRef.entries)
+const edit = v.object({ ref: v.optional(ref), fields })
 
 export const feedback = {
   /** Vor der ersten Eingabe schützt das Fenster auch ohne Ordner die laufende Bearbeitung. */
   open: request('feedback.open', {
     in: none,
-    out: result(v.strictObject({ registration, drafts })),
+    out: result(v.object({ registration, drafts })),
     reads: true
   }),
   close: request('feedback.close', { in: dialog, out: v.boolean(), reads: true }),
   list: request('feedback.list', { in: dialog, out: result(drafts), reads: true }),
   read: request('feedback.read', {
-    in: v.strictObject({ registration, id: feedbackId }),
+    in: v.object({ registration, id: feedbackId }),
     out: result(feedbackDraft),
     reads: true
   }),
   save: request('feedback.save', {
-    in: v.strictObject({ registration, edit: feedbackEdit }),
+    in: v.object({ registration, edit }),
     out: result(feedbackDraft)
   }),
   remove: request('feedback.remove', {
-    in: v.strictObject({ registration, ref: feedbackRef }),
+    in: v.object({ registration, ref }),
     out: result(v.literal(true))
   }),
   preview: operationRequest(feedbackPreview),

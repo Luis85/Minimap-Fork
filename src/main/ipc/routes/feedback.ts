@@ -53,7 +53,9 @@ export function routeFeedback(
 ) {
   const editors = new WindowPart<ReturnType<typeof editor>>()
   const { scopeOf } = operations
-  const current = (sender: WindowConnection) => editors.find(scopeOf(sender))?.current
+  const unavailable = (sender: WindowConnection) => sender.isClosed() || sender.isCrashed()
+  const current = (sender: WindowConnection) =>
+    unavailable(sender) ? undefined : editors.find(scopeOf(sender))?.current
   const matches = (sender: WindowConnection, id: number) => current(sender)?.registration === id
   const preview = askGate(operations, contract.preview)
   const publish = askGate(operations, contract.publish)
@@ -61,7 +63,7 @@ export function routeFeedback(
   const area = router.area(contract, {
     open(_input, sender) {
       const scope = scopeOf(sender)
-      if (!scope.alive || parts.quitting() || reload.leavingPage(sender)) return closed
+      if (!scope.alive || unavailable(sender) || parts.quitting() || reload.leavingPage(sender)) return closed
       const list = parts.feedback.drafts.list()
       if ('reason' in list) return list
       const registration = editors.of(scope, () => editor(parts, scope, sender)).open()
