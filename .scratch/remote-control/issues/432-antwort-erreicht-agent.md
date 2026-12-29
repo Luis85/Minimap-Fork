@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Gehört zu 430, vor dem Merge von #372.
 
@@ -26,3 +26,4 @@ Gehört zu 430, vor dem Merge von #372.
 ## Comments
 
 - 29.12.2026, Umsetzung: angelegt nach den Entscheidungen des Nutzers in 430.
+- 29.12.2026, Projektleitung: Freigegeben. Zusätzlich: Eine Antwort startet nichts in einem gelöschten Chat und nichts in einem Projekt, das geschlossen ist; sie bleibt dann gesichert, mit Grund. Die weitergehende Session hat dieselben Rechte wie vorher, nie mehr. Das gehört in die Prüfung der Cloud.

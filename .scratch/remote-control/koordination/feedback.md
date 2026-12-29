@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 29.12.2026, 11:56 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
+**Gelesen bis:** 29.12.2026, 12:25 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
 
 ## Meldungen
 
@@ -148,13 +148,13 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-138 | 28.12.2026 | Bug | Senden dauert lange, und man versteht nicht, was geschieht | stört | remote-control/358, 359 | übergeben (358 vor 0.1.0; 359 wird nach 350 gemessen) |
 | FB-139 | 28.12.2026 | Verbesserung | Leistung einfacher messen, um Engpässe zu finden und zu beheben | stört, Nutzer will es mit Vorrang | remote-control/361, 362 | übergeben (angenommen: 361 in kleiner Fassung noch in #372, Rest und 362 nach dem Merge) |
 | FB-140 | 28.12.2026 | Verbesserung | E2E-Test misst die Leistung auf Verlangen | stört, Nutzer will es noch in #372 | remote-control/363 | übergeben (angenommen: noch in #372, nach der kleinen Fassung von 361) |
-| FB-141 | 29.12.2026 | Bug | Sessions bleiben ungelesen, obwohl der Chat gelesen ist (Server ohne Fenster) | stört | remote-control/369 (Dublette, Teil „Gelesen-Stand“) | übergeben (angenommen: eigenes Kriterium in 369, im nächsten Push) |
+| FB-141 | 29.12.2026 | Bug | Sessions bleiben ungelesen, obwohl der Chat gelesen ist (Server ohne Fenster) | stört | remote-control/369 (Dublette, Teil „Gelesen-Stand“) | übergeben (behoben, seit 29.12.2026, 12:02 Uhr auf dem Server des Nutzers, Abnahme offen) |
 | FB-142 | 29.12.2026 | Verbesserung | Remote Control immer über den Server; in der App starten, überwachen, einstellen; App ganz schließbar | stört | remote-control/376, 377, 378 | übergeben (Nutzer: 376 bis 378 nach 0.1.0) |
 | FB-143 | 28.12.2026 | Bug | Sessions öffnen langsam, oft „Verbindung verloren“, alles wirkt hakelig (Eingang) | stört, Nutzer will es vor dem Merge von #372 | remote-control/380; Senden: 359; Laden der Chats: 375 | übergeben (angenommen: 380 in #372, zuerst die ersten vier Kriterien) |
 | FB-144 | 28.12.2026 | Bug | Hinweis „Verbindung verloren“ verschiebt das Layout und ist zu aufdringlich (Eingang) | stört | remote-control/379 | übergeben (angenommen: in #372, zusammen mit 374) |
 | FB-145 | 29.12.2026 | Bug | Geteilte Ansicht schrumpft beim Schreiben, Knopf zum Entfernen abgeschnitten | stört | remote-control/383 | übergeben (angenommen: noch in #372) |
 | FB-146 | 29.12.2026 | Verbesserung | Tipp auf die geteilte Ansicht zeigt, welche Daten mitgehen | stört | remote-control/384 | übergeben (angenommen: nach #372 mit 351 und 353, vor 0.1.0) |
-| FB-147 | 29.12.2026 | Bug | Am Server lässt sich keine Session archivieren; App und Server dürfen nicht auseinandergehen | stört | remote-control/369 (Dublette, gebaut) | übergeben (behoben im Pull Request, beim Nutzer noch nicht eingespielt) |
+| FB-147 | 29.12.2026 | Bug | Am Server lässt sich keine Session archivieren; App und Server dürfen nicht auseinandergehen | stört | remote-control/369 (Dublette, gebaut) | erledigt (vom Nutzer am 29.12.2026 bestätigt: „archivieren klappt“) |
 
 ## Retro 27.12.2026
 
@@ -173,9 +173,6 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-147:** Der Nutzer: „Am Server in Remote Control kann ich keine session archivieren, wieder etwas was die app macht der server aber nicht. App und Server dürfen nicht auseinander gehen und keine wege doppelt gehen“. Kein neues Ticket, das ist 369.
-  - **Belegt:** Sein Server läuft seit 09:51 Uhr aus dem Ordner mit `811857b4c6`. Dort gibt es `served-ways.ts` noch, und „Archivieren“ steht nicht darin. In #372 (`888e2f6b2e` und später) ist die Liste weg, und `same-ways.test.ts` prüft das Archivieren für App und Server. „CI grün“ hat dort bestanden.
-  - **Bitte:** Das Einspielen vorziehen. Er meldet sonst weiter Unterschiede, die schon behoben sind (FB-141 gehört auch dazu).
 - **Abnahme des Backlogs, 28.12.2026:** Der Nutzer schreibt: „Ansonsten passt das Backlog erstmal“. Einzelne Kriterien, das Ziehen am iPhone oder die Knöpfe aus 342 hat er nicht genannt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.

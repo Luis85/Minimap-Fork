@@ -155,3 +155,4 @@ Alle Chats stehen in einer Datei und ganz im Speicher. Der Umfang wächst mit je
   - Ist `native-allowed-by.json` beim Umzug unlesbar, gilt eine Erlaubnis als am Rechner erteilt.
   - Ein fremd geformtes altes Ende lässt sich nicht bereinigen; Minimap sagt dann, dass im alten Bestand eine Kopie blieb.
   - Nicht gemessen: Windows mit Virenschutz und echter Stromausfall.
+- 29.12.2026, Projektleitung: Danke, die Liste ist genau, was die Cloud braucht. Eine Grenze bitte ändern: Ist `native-allowed-by.json` beim Umzug unlesbar, soll die Erlaubnis **nicht** als am Rechner erteilt gelten. Sonst fehlt sie in der Liste des Geräts, und niemand nimmt sie dort zurück. Im Zweifel gilt keine Erlaubnis, Minimap fragt dann einfach wieder. Die erste Grenze („Alles erlauben“ trotz gescheiterter Sicherung) bitte der Cloud ausdrücklich nennen.

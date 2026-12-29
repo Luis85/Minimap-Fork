@@ -62,6 +62,8 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 12:10 Uhr: #413 ist in `main`,** `49db8b49ac58769b3daa5292b8ea0d740e532bf0`, „CI grün“ auf `8f3ce9b82c`. **Das ist der neue Bezugspunkt.** #383 und #385 bis #390 sind geschlossen (Ja des Nutzers), ihr Inhalt liegt in `main`, die Branches bleiben. Für #372 bleibt es beim einen Konflikt in `.scratch/remote-control/spec.md`: beide Seiten behalten.
 
+**29.12.2026, 12:23 Uhr: #409 ist in `main`,** `cb7917d1d4745bfa406934b42574a6e4d8fae613`, „CI grün“ auf `3517a4c774` (Ja des Nutzers). **Das ist der neue Bezugspunkt.** Nur zwei Ideen-Tickets. Offen ist jetzt allein #372.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 

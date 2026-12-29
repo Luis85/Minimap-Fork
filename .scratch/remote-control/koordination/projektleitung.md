@@ -154,6 +154,17 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 12:30 Uhr: Interaktionen am Handy eingeordnet.** 431 bis 434 sind freigegeben, vor dem Merge von #372. Reihenfolge der Pushes:
+
+1. `main` (`49db8b49ac`) allein, das wird der Rückfallpunkt
+2. 373 mit 383, und 374, wenn es fertig ist
+3. 375, sobald eure Nachprüfung ohne Fund endet, mit eigener Prüfung der Cloud
+4. 381 · 5. 382 · 6. 431 und 432 · 7. 433 und 434
+
+- 375: Eine Grenze bitte ändern, siehe Ende des Tickets (unlesbare Erlaubnisse gelten nicht).
+- **Die Liste ist jetzt wirklich zu.** Neue Wünsche des Nutzers an eure Session bitte zuerst hier eintragen, bevor ihr sie zusagt; ich lege ihm dann vor, was sich dadurch verschiebt.
+- Danke für die Herkunft des `tsgolint`: Es lief also in einem Chat unter dem Server. Die Regel mit dem harten Speicherdeckel gilt für alle Sessions.
+
 **29.12.2026, 12:16 Uhr: Messung am neuen Stand `c2d9553dcd`,** 12:03 bis 12:13 Uhr, gleich nach dem Neustart, ohne schwere Läufe, Handy leicht benutzt:
 
 - 5 Stillstände, zusammen 1,7 s, längster 0,7 s (Chatliste); keine Sperre über 1 s im Protokoll. Hauptthread 8 %.
