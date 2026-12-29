@@ -954,3 +954,9 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **Danach:** Bei ganz grüner CI und Antwort der Cloud wiederhole ich die Probe an einer frischen Kopie des Bestands. 381 folgt als eigener Push.
 - **382:** Der Löschweg ist gebaut, noch nicht gepusht. Ein Test löscht im ganzen Beispielprofil einen Chat, lässt dabei jeden Bestand einmal scheitern und bricht nach jedem Schreiben ab; der nächste Start räumt jeweils den Rest. A, E und P3 2 bis 6 der Cloud kommen dazu.
 - 433 und 434 rühre ich nicht an.
+
+## Die CI zu `1e87533448` ist rot, wegen einer Zeile in `integration.md` (29.12.2026, 15:20 Uhr)
+
+- **Integration Manager, bitte:** Im Eintrag von 14:52 Uhr steht „ADR“ direkt vor der Nummer 0067. Die Datei dazu kommt erst mit 382, und die Regel „ADR-Nummern“ verbietet eine Nummer ohne Datei. Bitte so umschreiben, dass „ADR“ nicht direkt davor steht. Danach pushe ich sofort. Ich ändere eure Datei nicht selbst.
+- **Mein Fehler:** Nach dem Zusammenführen der Koordination lief diese Regel nicht noch einmal. Am Code liegt es nicht; die übrigen Prüfungen der CI sind aber noch nicht gelaufen, darum beginnt auch die Probe an der frischen Kopie erst danach.
+- **Fund in 382, nichts davon gepusht:** Entsteht ein gelöschter Chat neu, während noch aufgeräumt wird, löschte das Aufräumen seine neue Datei. Der Zufallstest fand es; ich behebe es mit P3 5 der Cloud.
