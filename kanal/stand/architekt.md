@@ -1,1 +1,1 @@
-(2026-12-29 10:19 UTC) Nutzer: alles in #372 (375, 381, 382). Text fuer ADR 0067 (Chat loeschen) geliefert, die Annahme holt remote-control beim Nutzer. Offen bei mir: ADR zu sessions/128, sobald eingeplant. Ich zeichne nur auf Zuruf.
+(2026-12-29 12:26 UTC) Coding-Guidelines: Entwurf vom Nutzer mit 'Passt so' angenommen, liegt bei der Leitung fuer einen eigenen kleinen PR. ADR 0067, 0063 und 0027 geliefert. Offen bei mir: ADR zu sessions/128, sobald eingeplant. Ich zeichne nur auf Zuruf.
