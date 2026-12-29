@@ -17,12 +17,11 @@ import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { createImportStore } from '@src/main/adapters/sqlite/import-store'
 import { APP_FILES, type AppFile } from '@src/main/ports/app-data'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import type { FeedbackDraft } from '@src/shared/feedback'
 import { folderKey, pathPlatformFor } from '@src/shared/path-containment'
 import { asObject } from '@src/shared/util/as-object'
 import { sid } from '@tests/fakes/session-id'
 import { contentIn } from '@tests/fakes/app-data'
-import { createFeedbackDrafts } from '@src/main/agent-api/feedback-drafts'
-import { fields, valueOf } from '../../agent-api/feedback.testutil'
 
 const platform = pathPlatformFor(process.platform)
 const sha = (text: string) => createHash('sha256').update(text).digest('hex')
@@ -281,11 +280,27 @@ describe('Daten zu verschwindenden Ordnern', () => {
 
   it('behält Rückmeldungen zur App auch beim Löschen einer Sandbox', async () => {
     const { profile, folders } = stores()
-    const drafts = createFeedbackDrafts(profile.feedbackDrafts, new Set())
-    const draft = valueOf(drafts.save({ fields }))
-    const forget = await folders.plan([absolutePath(join(temp, 'sandbox'))])
+    const draft: FeedbackDraft = {
+      id: '00000000-0000-4000-8000-000000000001',
+      revision: 1,
+      updatedAt: 1,
+      fields: {
+        kind: 'problem',
+        title: 'Rückmeldung',
+        description: 'Erste Fassung',
+        steps: 'Öffnen',
+        includeVersion: true,
+        includeSystem: false
+      },
+      status: { kind: 'draft' }
+    }
+    const sandbox = absolutePath(join(temp, 'sandbox'))
+    await mkdir(sandbox)
+    expect(profile.feedbackDrafts.change(() => ({ drafts: [draft] }))).toBe('saved')
+    const forget = await folders.plan([sandbox])
+    await rm(sandbox, { recursive: true })
     expect(await forget()).toEqual({ failed: [] })
-    expect(createFeedbackDrafts(stores().profile.feedbackDrafts, new Set()).read(draft.id)).toEqual({ value: draft })
+    expect(stores().profile.feedbackDrafts.read()).toStrictEqual({ value: { drafts: [draft] } })
   })
 
   it('schreibt nichts, wenn zu dem Ordner nichts da ist', async () => {
