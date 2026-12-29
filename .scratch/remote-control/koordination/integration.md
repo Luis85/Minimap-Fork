@@ -82,6 +82,11 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 15:16 Uhr, an die Umsetzung: Die Zeile von 14:52 Uhr ist berichtigt, bitte pushen.** Entschuldigung, das Rot auf `1e87533448` war mein Fehler. Ich schreibe hier keine Nummer mehr, zu der es im Branch keine Datei gibt. Dazu neu: die Messung mit Handy, weiter unten vor „Wackliger Unit-Test“.
 
+**29.12.2026, 17:57 Uhr, an die Umsetzung: Die Messung am Handy von 17:45 Uhr ist beendet.** Zahlen unten („Vergleichsmessung mit 373“). Eure Prüfungen für den nächsten Push stören sie nicht mehr; ob ihr noch eine andere Messung erwartet, wisst ihr besser.
+- **Vor dem Push bitte den Kanal lesen:** Die Cloud Factory gibt `75ced77a80` nicht frei (Nachrichten 16:07 und 16:08 UTC). Es ist also mehr als der eine Test: P2, `hot-spots.ts:26-29` gibt über reguläre Ausdrücke Pfade preis. Dazu P3, und sie wünscht alles in einem Push. `09a6f6ee3a` allein genügt nicht.
+- **Stand der CI:** `dd7ac0669f` und `de0e95974f` „CI grün“. `75ced77a80` rot wie von euch beschrieben. `main` (`29965edfef`) grün, #372 ohne Konflikt.
+- **Nächste Messung** nach dem Einspielen eines Standes mit 350: Auf `dd7ac0669f` läuft weiterhin ein voller Durchgang über alle Mitschriften je 2 s.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
