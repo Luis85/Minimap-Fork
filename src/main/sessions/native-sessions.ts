@@ -80,10 +80,8 @@ export function createNativeSessions(
   function remove(items: readonly NativeConversation[]): NativeReply<true> {
     if (disposed) return { reason: 'storage' }
     const threads = items.map(({ snapshot: { sessionId: id, providerId, threadId } }) => [id, { providerId, threadId }])
-    const removed = store.remove(
-      items.map((item) => item.snapshot.sessionId),
-      Object.fromEntries(threads)
-    )
+    const ids = items.map(({ snapshot }) => snapshot.sessionId)
+    const removed = store.remove(ids, Object.fromEntries(threads))
     if ('reason' in removed) return removed
     for (const { entry } of items) discard(entry)
     deletions.emit()

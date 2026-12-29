@@ -5,7 +5,7 @@
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { identityOf } from '../../../shared/remote/rows'
 import { asObject } from '../../../shared/util/as-object'
-import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
+import { APP_FILES, type AppData } from '../../ports/app-data'
 import { STORES_BY_CHAT, type StoresWith } from '../../ports/app-data-stores'
 import type { Profile } from '../../ports/profile'
 import type { SessionRemains } from '../../ports/session-remains'
