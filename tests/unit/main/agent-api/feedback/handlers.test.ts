@@ -1,56 +1,18 @@
 /** Vom echten Tor bis zum Profil und dem Ersatz für GitHub (release/08). */
+import { writeFileSync } from 'node:fs'
 import * as v from 'valibot'
-import { expect, it, vi } from 'vitest'
-import { createAgentApiGate, createContributedOperations, createFeedbackService } from '@src/main/agent-api'
-import { feedbackHandlers } from '@src/main/agent-api/feedback/handlers'
-import type { FeedbackGitHub } from '@src/main/ports/feedback-github'
-import type { Owner } from '@src/shared/agent-api/caller'
-import { feedbackPreview, feedbackPublish, feedbackReconcile } from '@src/shared/agent-api/operations/give-feedback'
-import { connectionIdSchema } from '@src/shared/brands'
+import { expect, it } from 'vitest'
+import { feedbackPrepareRestart, feedbackReconcile, feedbackSave } from '@src/shared/agent-api/operations/give-feedback'
 import { refOf } from '@src/shared/feedback'
-import { codex, ownAgent, owner, U } from '@tests/support/agent-api-example'
-import { author, feedbackProfile, fields, issue, post, valueOf } from '../feedback.testutil'
+import { feedbackExamples } from '@tests/support/feedback-examples'
+import { attemptedAt, choose, matches, reviewOf } from '../feedback-service.testutil'
+import { issue, post, valueOf } from '../feedback.testutil'
+import { atGate, home, project } from './window-access.testutil'
 
-const operations = [feedbackPreview, feedbackPublish, feedbackReconcile] as const
-const start: Owner = { kind: 'owner', window: v.parse(connectionIdSchema, 'start') }
-const folder: Owner = { ...owner, window: v.parse(connectionIdSchema, 'folder') }
-
-function setup() {
-  const github = {
-    account: vi.fn<FeedbackGitHub['account']>().mockResolvedValue({ value: author }),
-    create: vi.fn<FeedbackGitHub['create']>().mockResolvedValue({ value: issue }),
-    find: vi.fn<FeedbackGitHub['find']>().mockResolvedValue({ value: issue })
-  }
-  const feedback = createFeedbackService({
-    github,
-    store: feedbackProfile().open(),
-    text: ({ title, description }) => ({ title, body: description })
-  })
-  const ref = refOf(valueOf(feedback.drafts.save({ fields })))
-  const gate = createAgentApiGate({
-    operations,
-    handlers: feedbackHandlers({ feedback }),
-    access: { check: vi.fn() },
-    isOpen: () => true,
-    contributed: {
-      ...createContributedOperations([]),
-      callsOf: () => operations.map(({ id }) => id)
-    }
-  })
-  const ask = (caller: Owner, operation: string, input: unknown) => gate.forWindow.answer({ caller, operation, input })
-  const consent = async (window: Owner) => {
-    const preview = v.parse(feedbackPreview.output, valueOf(await ask(window, 'feedback.preview', ref)))
-    expect(preview.post).toEqual(post)
-    expect(github.create).not.toHaveBeenCalled()
-    return { ...ref, token: preview.token }
-  }
-  return { github, feedback, gate, ask, consent, ref }
-}
-
-it.each([start, folder])('bindet die Vorschau an das Fenster $window und verbraucht sie beim Klick', async (window) => {
-  const { ask, github, consent } = setup()
+it.each([home, project])('bindet die Vorschau an das Fenster $window und verbraucht sie beim Klick', async (window) => {
+  const { ask, github, consent, read } = atGate()
   const input = await consent(window)
-  const other = window.window === start.window ? folder : start
+  const other = window.window === home.window ? project : home
   expect(await ask(other, 'feedback.publish', input)).toEqual({ reason: 'expired' })
   expect(await ask(window, 'feedback.publish', { ...input, title: 'Anders' })).toMatchObject({
     reason: 'invalid-input'
@@ -58,38 +20,80 @@ it.each([start, folder])('bindet die Vorschau an das Fenster $window und verbrau
   expect(github.create).not.toHaveBeenCalled()
   expect(await ask(window, 'feedback.publish', input)).toMatchObject({
     ok: true,
-    value: { draft: { status: { kind: 'published', issue } } }
+    value: { draft: { status: { kind: 'published', post, issue } } }
   })
+  expect(read().status).toEqual({ kind: 'published', post, issue })
   expect(await ask(window, 'feedback.publish', input)).toEqual({ reason: 'expired' })
   expect(github.create).toHaveBeenCalledExactlyOnceWith(post, expect.any(AbortSignal))
 })
 
-it('prüft einen offenen Versand ohne neuen POST auch nach dem Wechsel auf die Startseite', async () => {
-  const { ask, github, consent, feedback, ref } = setup()
+async function offeredChoice() {
+  const { ask, github, consent, read } = atGate()
   github.create.mockResolvedValueOnce({ reason: 'unclear' })
-  expect(await ask(folder, 'feedback.publish', await consent(folder))).toEqual({ reason: 'unclear' })
-  const updated = refOf(valueOf(feedback.drafts.read(ref.id)))
+  expect(await ask(project, 'feedback.publish', await consent(project))).toEqual({ reason: 'unclear' })
+  const attempt = read()
+  expect(attempt.status).toEqual({ kind: 'unclear', post, attemptedAt })
   expect(github.find).not.toHaveBeenCalled()
-  expect(await ask(start, 'feedback.reconcile', updated)).toMatchObject({
+  github.find.mockResolvedValue(matches(issue))
+  const result = await ask(home, 'feedback.reconcile', refOf(attempt))
+  expect(result).toEqual({ ok: true, value: { draft: attempt, review: reviewOf() } })
+  expect(github.find).toHaveBeenCalledExactlyOnceWith(post, attemptedAt, expect.any(AbortSignal))
+  const { review } = v.parse(feedbackReconcile.output, valueOf(result))
+  const choice = choose(attempt, review!, issue.number)
+  return { ask, github, read, attempt, choice }
+}
+
+it('ordnet den exakten Treffer erst nach Bestätigung im selben Fenster und erneuter Suche zu', async () => {
+  const { ask, github, read, attempt, choice } = await offeredChoice()
+  expect(await ask(project, 'feedback.reconcile', choice)).toEqual({ reason: 'expired' })
+  const changed = { ...choice, revision: choice.revision + 1 }
+  expect(await ask(home, 'feedback.reconcile', changed)).toEqual({ reason: 'expired' })
+  expect(github.find).toHaveBeenCalledOnce()
+  expect(read()).toEqual(attempt)
+  expect(await ask(home, 'feedback.reconcile', choice)).toMatchObject({
     ok: true,
-    value: { draft: { status: { kind: 'published', issue } } }
+    value: { draft: { status: { kind: 'published', post, issue } } }
   })
-  expect(github.find).toHaveBeenCalledExactlyOnceWith(post, expect.any(AbortSignal))
+  expect(read().status).toEqual({ kind: 'published', post, issue })
+  expect(await ask(home, 'feedback.reconcile', choice)).toEqual({ reason: 'expired' })
+  expect(github.find).toHaveBeenCalledTimes(2)
+  expect(github.find).toHaveBeenLastCalledWith(post, attemptedAt, expect.any(AbortSignal))
   expect(github.create).toHaveBeenCalledOnce()
 })
 
-it('verweigert auch bei gültiger Zustimmung alle drei Aufrufe ohne Fenster', async () => {
-  const { ask, github, consent, gate, ref } = setup()
-  const submit = await consent(start)
-  for (const { id } of operations) {
-    const input = id === 'feedback.publish' ? submit : ref
-    for (const caller of [ownAgent, codex])
-      expect(await gate.answer({ caller, operation: id, input })).toEqual({ reason: 'human-only' })
-    for (const environment of [U, null])
-      expect(await gate.forExtension('workflow').call(id, input, { environment })).toEqual({ reason: 'human-only' })
-    expect(await ask(owner, id, input)).toEqual({ reason: 'no-window' })
-  }
-  expect(github.account).toHaveBeenCalledOnce()
-  expect(github.create).not.toHaveBeenCalled()
-  expect(github.find).not.toHaveBeenCalled()
+it('lässt den Versand unklar, wenn die bestätigte Suche das Issue nicht mehr findet', async () => {
+  const { ask, github, read, attempt, choice } = await offeredChoice()
+  github.find.mockResolvedValueOnce(matches())
+  expect(await ask(home, 'feedback.reconcile', choice)).toEqual({ reason: 'feedback-changed' })
+  expect(read()).toEqual(attempt)
+  expect(github.find).toHaveBeenCalledTimes(2)
+  expect(github.create).toHaveBeenCalledOnce()
+})
+
+it.each([home, project])('speichert, listet, liest und löscht einen Entwurf im Fenster $window', async (window) => {
+  const { ask, service, draft } = atGate()
+  const input = feedbackExamples['feedback.save']
+  service.beginInput(window.window, input.registration)
+  const saved = v.parse(feedbackSave.output, valueOf(await ask(window, 'feedback.save', input)))
+  expect(saved.fields).toEqual(input.edit.fields)
+  const ref = refOf(saved)
+  expect(valueOf(await ask(window, 'feedback.list', {}))).toContainEqual(expect.objectContaining(ref))
+  expect(await ask(window, 'feedback.read', { id: ref.id })).toEqual({ ok: true, value: { draft: saved } })
+  expect(await ask(window, 'feedback.remove', { ref })).toEqual({ ok: true, value: true })
+  expect(await ask(window, 'feedback.read', { id: ref.id })).toEqual({ reason: 'feedback-missing' })
+  expect(valueOf(await ask(window, 'feedback.list', {}))).toMatchObject([refOf(draft)])
+})
+
+it.each([home, project])('verlangt zum Neuanfang die Bestätigung desselben Fensters $window', async (window) => {
+  const { ask, path } = atGate()
+  writeFileSync(path, '{')
+  const input = feedbackExamples['feedback.prepare-restart']
+  const result = await ask(window, 'feedback.prepare-restart', input)
+  const { token, reason } = v.parse(feedbackPrepareRestart.output, valueOf(result))
+  expect(reason).toBe('feedback-corrupt')
+  const other = window.window === home.window ? project : home
+  expect(await ask(other, 'feedback.restart', { ...input, token })).toEqual({ reason: 'expired' })
+  expect(await ask(window, 'feedback.list', {})).toEqual({ reason: 'feedback-corrupt' })
+  expect(await ask(window, 'feedback.restart', { ...input, token })).toEqual({ ok: true, value: true })
+  expect(await ask(window, 'feedback.list', {})).toEqual({ ok: true, value: [] })
 })
