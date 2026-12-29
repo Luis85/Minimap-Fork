@@ -1,0 +1,36 @@
+import { createHash } from 'node:crypto'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+export const HEIM = '/heim'
+export const A = HEIM + '/Projekt Übersicht'
+export const B = HEIM + '/werkzeug'
+/** Dateien, die Ordner als `folderKey` führen. */
+const KEYED = new Set(['autopilot.json','autopilot-runs.json','autopilot-run-counts.json','autopilot-decisions.json','autopilot-questions.json','folder-settings.json','worktrees.json','worktree-setup.json','interaction-settings.json'])
+const sha = (t: string) => createHash('sha256').update(t).digest('hex')
+const SHAS = [A, B, HEIM + '/Projekt Übersicht.worktrees/entwurf'].flatMap((p) => [[sha(p), `{{pruefwert:${p.slice(6)}}}`], [sha(p).slice(0, 32), `{{kurzwert:${p.slice(6)}}}`]] as const)
+const text = (t: string, key: boolean) => {
+  const named = t.replace(/\/heim\/([^"\\,\]:|]*)/g, (_all, rest: string) => `{{${key ? 'schluessel' : 'ordner'}:${rest}}}`)
+  return SHAS.reduce((all, [from, to]) => all.replaceAll(from, to), named)
+}
+function walk(value: unknown, keyed: boolean, depth = 0): unknown {
+  if (typeof value === 'string') return text(value, false)
+  if (Array.isArray(value)) return value.map((one) => walk(one, keyed, depth + 1))
+  if (value && typeof value === 'object')
+    return Object.fromEntries(Object.entries(value).map(([k, one]) => [text(k, keyed && (depth === 0 || depth === 1)), walk(one, keyed, depth + 1)]))
+  return value
+}
+export function save(from: string, to: string) {
+  rmSync(to, { recursive: true, force: true })
+  for (const entry of readdirSync(from, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || /\.lock$/.test(entry.name) || entry.name === 'main.log') continue
+    const path = join(entry.parentPath, entry.name)
+    const name = text(path.slice(from.length + 1), false)
+    const raw = readFileSync(path, 'utf8')
+    const out = join(to, name.replaceAll(/\{\{(pruefwert|kurzwert):([^}]*)\}\}/g, (_a, kind: string, n: string) => kind + '-' + { 'Projekt Übersicht': 'a', werkzeug: 'b', 'Projekt Übersicht.worktrees/entwurf': 'a-entwurf' }[n]))
+    mkdirSync(dirname(out), { recursive: true })
+    const json = (t: string) => walk(JSON.parse(t), KEYED.has(entry.name))
+    writeFileSync(out, name.endsWith('.json') || name.includes('inbox-roots') ? JSON.stringify(json(raw), null, 2) + '\n' : name.endsWith('.jsonl') ? raw.trimEnd().split('\n').map((l) => JSON.stringify(json(l))).join('\n') + '\n' : raw)
+  }
+}
+export const plain = (value: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(value).map(([stock, one]) => [stock, walk(one, stock === 'worktrees')]))
