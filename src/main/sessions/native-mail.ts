@@ -134,7 +134,7 @@ export function createNativeMail(sessions: NativeSessions, notify: (id: SessionI
     }
     const mail = (source.entry.mail ??= [])
     mail.push(job)
-    const saved = sessions.saveLinks()
+    const saved = sessions.saveLinks(source.entry)
     if ('reason' in saved) {
       mail.pop()
       return saved
@@ -148,7 +148,7 @@ export function createNativeMail(sessions: NativeSessions, notify: (id: SessionI
     const before = structuredClone(job)
     const part = edit(job, input)
     if (!part) return invalid
-    const saved = sessions.saveLinks()
+    const saved = sessions.saveLinks(source.entry)
     if ('reason' in saved) {
       if ('messageId' in part) {
         const previous = before.voices.find((v) => v.messageId === part.messageId)

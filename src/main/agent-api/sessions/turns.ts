@@ -23,6 +23,16 @@ import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
 import { pendingFor, visibleRequest } from './approval'
 import type { SessionReaders } from './handlers'
 
+/**
+ * Ob `after` mitten in einer Antwort liegt, die beim Speichern zusammengefasst wurde (remote-control/371): Dann fehlt dem
+ * Leser ein Teil von ihr, denn der steht unter ihrer ersten Nummer.
+ */
+function isInsideText(events: readonly NativeEvent[], after: number): boolean {
+  const at = events.findLastIndex((event) => event.sequence <= after)
+  const [before, next] = [events[at], events[at + 1]]
+  return before?.kind === 'text-delta' && next?.kind === 'text-delta' && next.sequence > after + 1
+}
+
 export const writerOf = (caller: Caller) =>
   hasHolder(caller) ? holderKey(holderOf(caller)) : caller.kind === 'plugin' ? 'plugin:' + caller.id : 'interactive'
 const missing = { reason: 'not-found' } as const
@@ -269,12 +279,11 @@ export function turnHandlers(parts?: SessionReaders) {
           const replay = item.replay(input.after)
           if (details) return { seq: serial, value: { phase, events: [], pending: await pending(), replay } }
           const requests = await pending()
-          const events =
-            'events' in replay
-              ? replay.events
-              : replay.history.flatMap((turn) => turn.events).filter((e) => e.sequence > input.after)
+          const stored = 'events' in replay ? undefined : replay.history.flatMap((turn) => turn.events)
+          const events = 'events' in replay ? replay.events : (stored ?? []).filter((e) => e.sequence > input.after)
           return {
             seq: sequence,
+            ...(stored && isInsideText(stored, input.after) && { missed: true as const }),
             value: { phase, events: events.map((event) => describe(event, requests)), pending: requests }
           }
         },

@@ -111,7 +111,7 @@ type Overview = SessionList & { reason?: NativeReason }
 type Listener = (list: Overview) => void
 export function nativeOverview(
   entries: () => NativeReply<NativeEntry[]>,
-  save: () => NativeReply<true>,
+  save: (only: NativeEntry) => NativeReply<true>,
   unsaved?: (entry: NativeEntry) => boolean,
   sessionRegister?: import('./session-register').SessionRegister
 ) {
@@ -216,7 +216,7 @@ export function nativeOverview(
     if (!item) return { reason: 'missing' }
     const { title, idea } = item
     Object.assign(item, part(item))
-    const result = save()
+    const result = save(item)
     if ('reason' in result) Object.assign(item, { title, idea })
     else changed(root)
     return result

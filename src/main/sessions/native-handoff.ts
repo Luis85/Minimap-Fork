@@ -120,7 +120,7 @@ export function createHandoffs(sessions: NativeSessions) {
     const previous = source.entry.transfers
     if (previous?.pending?.unclear && previous.pending.request.id === input.id) return unclear
     source.entry.transfers = { pending: { request: input, unclear: false }, terminals: previous?.terminals ?? [] }
-    const result = sessions.saveLinks()
+    const result = sessions.saveLinks(source.entry)
     if ('reason' in result) source.entry.transfers = previous
     return result
   }
@@ -153,7 +153,7 @@ export function createHandoffs(sessions: NativeSessions) {
     // Auch beim Öffnen eines Chats kann die Bestätigung nach der Annahme ausbleiben.
     const stored = { pending: { request, unclear: true }, terminals: previous?.terminals ?? [] }
     entry.transfers = stored
-    const saved = sessions.saveLinks()
+    const saved = sessions.saveLinks(entry)
     if ('reason' in saved) {
       entry.transfers = previous
       return saved
@@ -165,13 +165,13 @@ export function createHandoffs(sessions: NativeSessions) {
     if ('reason' in target) {
       if (['unclear', 'timeout', 'connection-lost', 'invalid-result', 'storage'].includes(target.reason)) return unclear
       stored.pending.unclear = false
-      sessions.saveLinks()
+      sessions.saveLinks(entry)
       return target
     }
     const link: Destination = { kind, id, name, providerId, sessionId: target.value, cwd: folder.path }
     const terminals = kind === 'terminal' ? [...stored.terminals, link] : stored.terminals
     entry.transfers = { terminals }
-    if ('reason' in sessions.saveLinks() && kind === 'terminal') return unclear
+    if ('reason' in sessions.saveLinks(entry) && kind === 'terminal') return unclear
     return { value: link }
   }
   async function send(

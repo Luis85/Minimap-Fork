@@ -9,6 +9,7 @@ import { writeFailure } from '../../ports/stored-content'
 import { nativeHistoryEntry, type NativeEntry, type NativeHistory } from '../../ports/native-history'
 import type { NativeReply } from '../../ports/native-agent-provider'
 import { createTail, withTail, type StoredEntry } from './native-history-tail'
+import { joinedHistory } from './native-history-text'
 import { ownerOptionsFile } from './native-owner-options'
 
 const file = v.strictObject({ format: v.literal(1), entries: v.array(nativeHistoryEntry) })
@@ -72,7 +73,11 @@ function save(data: Pick<AppData, 'update'>, file: AppFile, content: unknown): N
 const withoutOwners = (entries: readonly NativeEntry[]): StoredEntry[] =>
   entries.map(({ ownerOptions: _own, conversation, ...entry }) => ({
     ...entry,
-    conversation: { ...conversation, snapshot: storedSnapshot(conversation.snapshot) }
+    conversation: {
+      ...conversation,
+      snapshot: storedSnapshot(conversation.snapshot),
+      history: joinedHistory(conversation.history)
+    }
   }))
 
 /** Die Verläufe in ihrer Datei und, was seit deren letzter Fassung dazukam, in einer kleinen daneben (`native-history-tail.ts`). */
