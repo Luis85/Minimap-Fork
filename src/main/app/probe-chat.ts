@@ -4,7 +4,15 @@ import * as v from 'valibot'
 import { absolutePathSchema } from '../../shared/brands'
 import type { remoteText } from '../../shared/i18n/remote'
 import { createStateSource } from '../page/state-source'
-import { createDevices, sessionClient, writeClient, startClient, pullClient, type AgentApiGate } from '../agent-api'
+import {
+  createDevices,
+  sessionClient,
+  writeClient,
+  startClient,
+  pullClient,
+  grantClient,
+  type AgentApiGate
+} from '../agent-api'
 import type { RemoteReceipt } from '../../shared/remote'
 import type { RemoteChat } from '../ports/remote-control'
 import { composeProbeGate } from './agent-api-parts'
@@ -79,6 +87,7 @@ export async function probeChat(current: () => boolean, t: ReturnType<typeof rem
         withToken,
         ...writeClient(gate, () => 'sessions.send'),
         starts: startClient(gate),
+        grants: grantClient(gate),
         pulls: pullClient(gate, () => false, { project: () => undefined, combine: () => ({ rows: [], projects: [] }) })
       },
       () => 'native'

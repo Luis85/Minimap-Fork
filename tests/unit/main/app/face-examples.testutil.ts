@@ -180,6 +180,11 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'workflows.revoke': [{ file: WORKFLOWS.published }],
   'workflows.save-secret': [{ name: 'registry', value: 'geheim' }],
   'workflows.activate': [{ plan: { id: 'review', version: '1', file: 'Review.bpmn', permissions: [] }, values: {} }],
+  'workflows.request-grant': [{ id: 'review', version: '1', file: 'Review.bpmn', reason: 'Prüft den Fix.' }],
+  'workflows.list-grant-requests': [{}],
+  'workflows.withdraw-grant-request': [{ request: 'bitte' }],
+  'workflows.pending-grant-requests': [{}],
+  'workflows.decide-grant-request': [{ request: 'bitte', seen: 'a', decision: 'decline' }],
   'workflows.start': [{ id: 'review', version: '1', file: 'Review.bpmn', values: { go: true } }],
   'workflows.repeat': [
     { path: '.scratch/a/issues/01-a.md', hash: 'h', index: 0, head: 'a'.repeat(40), id: 'review', version: '1' }
@@ -227,6 +232,16 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'devices.set-rights': [{ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', control: true }],
   'devices.revoke': [{ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }],
   'remote.projects': [{}],
+  'remote.grants': [{ project: '72735b70-acda-4680-820c-de02ba3f46b4' }],
+  'remote.decide-grant': [
+    {
+      project: '72735b70-acda-4680-820c-de02ba3f46b4',
+      request: 'bitte',
+      seen: 'a',
+      decision: 'decline',
+      confirmed: true
+    }
+  ],
   'remote.input': [{ session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 }],
   'devices.revoke-all': [{}],
   'devices.accept-certificate': [{ fingerprint: 'AB:'.repeat(31) + 'AB' }],
@@ -254,6 +269,11 @@ export function begunRuns(files: EnvironmentFiles): ReturnType<typeof runService
           for: (caller) => ({
             ...shared.for(caller),
             readRuns: async () => ({ runs: [finishedRun('lauf')], background: [] }),
+            requests: {
+              ...shared.for(caller).requests,
+              ask: async () => ({ request: 'bitte' }),
+              withdraw: () => ({ ok: true })
+            },
             ...{ isOpen: () => true, start: begun, repeat: begun, testService: begun, catchUp: done, control: begun }
           })
         }

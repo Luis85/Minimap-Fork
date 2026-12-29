@@ -7,7 +7,7 @@ import type { TrackActivity } from '../../../shared/registration'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { BoardConfig } from '../../ports/board-config'
-import type { ContributedWorkflows } from '../../ports/contributed-workflows'
+import type { ContributedSources, ContributedWorkflows } from '../../ports/contributed-workflows'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { EventSink } from '../../ports/event-sink'
@@ -88,6 +88,8 @@ export interface RunParts {
         pullRequestFacts(): PullRequestFacts | undefined
         pullRequestClaims(): PullRequestClaims | undefined
         workflowDefinitions?: ContributedWorkflows | undefined
+        /** Die Dateien hinter einer Fassung aus einer Erweiterung (checks/11). */
+        workflowSources?: ContributedSources | undefined
         workflowRunEnded?: ((environment: AbsolutePath, run: WorkflowRun) => void) | undefined
       }
     | undefined

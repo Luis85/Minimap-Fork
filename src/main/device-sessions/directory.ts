@@ -16,7 +16,7 @@ import { openProjectIds, sessionIds } from './phone-ids'
 import { pullSessionAccess } from './pull-sessions'
 import { remotePulls } from './pulls'
 import { createPullBackend } from './pull-backend'
-import { pullClient } from '../agent-api'
+import { grantClient, pullClient } from '../agent-api'
 import { terminalService } from './screen'
 import { remoteReading } from './reading'
 import type { NativeItem, RemoteSources } from './sources'
@@ -234,6 +234,7 @@ export function directory(
         current,
         starts: startClient(connection),
         pulls: pullClient(connection, pulls.available, pullBackend),
+        grants: grantClient(connection),
         ...writeClient(connection, (id) => {
           const target = targetOf(id)
           if (target && target.session.kind !== 'native') return 'remote.input'

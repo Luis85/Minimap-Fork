@@ -13,6 +13,7 @@ import {
   type RemoteStarted,
   type RemoteView
 } from '@src/shared/remote'
+import type { RemoteGrant, RemoteGrantRefusal } from '@src/shared/remote/grants'
 import type { RemotePull, RemotePullAnswer, RemotePullList, RemotePullSessions } from '@src/shared/remote/pulls'
 
 export interface Sent {
@@ -37,9 +38,12 @@ export function fakeComputer() {
     control: false,
     start: false,
     pulls: false,
+    /** Warum eine Entscheidung über eine Freigabe nicht gilt. */
+    refuseGrant: undefined as RemoteGrantRefusal | undefined,
     /** Warum dieser Rechner Eingaben ablehnt; ohne Grund nimmt er sie an. */
     refuse: undefined as RemoteInputRefusal | undefined
   }
+  const grants: RemoteGrant[] = []
   const projects: RemoteProject[] = []
   const pulls: RemotePullList = { rows: [], projects: [] }
   /** Einzelheiten je Pull Request; `pending`: Der Rechner liest noch. */
@@ -85,6 +89,12 @@ export function fakeComputer() {
       if (answer === 'pending') return new Response('', { status: 202 })
       return answer ? Response.json(answer) : new Response('', { status: 403 })
     }
+    if (path === remotePaths.grants) {
+      if (!state.control) return new Response('', { status: 403 })
+      if (state.refuseGrant) return Response.json({ reason: state.refuseGrant }, { status: 409 })
+      grants.splice(0)
+      return new Response(null, { status: 204 })
+    }
     return state.refuse ? Response.json({ reason: state.refuse }, { status: 409 }) : new Response(null, { status: 204 })
   }
   function readPullSessions(id: string): Response {
@@ -122,6 +132,7 @@ export function fakeComputer() {
   }
   function read(path: string): Response {
     reads.push(path)
+    if (path === remotePaths.grants) return state.control ? Response.json(grants) : new Response('', { status: 403 })
     if (path === remotePaths.sessions) return Response.json(rows)
     if (path === remotePaths.projects) return state.start ? Response.json(projects) : new Response('', { status: 403 })
     const [id, before] = idIn(remoteItems.history, path)?.split('/') ?? []
@@ -156,6 +167,7 @@ export function fakeComputer() {
   }
 
   return {
+    grants,
     rows,
     views,
     histories,

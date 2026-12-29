@@ -235,6 +235,28 @@ export const workflowRunRows = (gateOver: GateOver) =>
     'workflows.revoke': { files: 'none', input: { file: 'Review.bpmn' } },
     'workflows.save-secret': { files: 'none', input: { name: 'registry', value: 'geheim' } },
     'workflows.activate': { files: 'human' },
+    // Den Inhalt der Dateien sieht nur der Mensch; ein Agent erfährt, was aus seiner Bitte wurde.
+    'workflows.request-grant': {
+      files: 'rule',
+      async probe() {
+        const { id, published, files } = await workflowProject(SECRET_NAME)
+        return {
+          ...{ stored: files, callers: GATE_CALLERS, situations: NO_LINKS },
+          async call(world, caller) {
+            const input = { id, version: '1', file: published, reason: 'Prüfen' }
+            const kind = caller as (typeof GATE_CALLERS)[number]
+            const { answer } = await gateOver(world).answer('workflows.request-grant', input, kind)
+            // `granted` heißt: Er fand die Fassung, und sie braucht keine Freigabe.
+            const found = 'value' in answer || ('reason' in answer && answer.reason === 'granted')
+            return found ? [answer, SECRET_NAME] : answer
+          }
+        }
+      }
+    },
+    'workflows.list-grant-requests': { files: 'none', input: {} },
+    'workflows.withdraw-grant-request': { files: 'none', input: { request: 'bitte' } },
+    'workflows.pending-grant-requests': { files: 'human' },
+    'workflows.decide-grant-request': { files: 'human' },
     'workflows.start': starts(gateOver, 'workflows.start'),
     'workflows.repeat': repeating(gateOver),
     'workflows.test-service': starts(gateOver, 'workflows.test-service', {

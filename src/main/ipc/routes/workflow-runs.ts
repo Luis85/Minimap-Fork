@@ -43,6 +43,8 @@ export function routeWorkflowRuns(router: AppRouter, operations: AgentOperationP
     start: inEnvironment(starts.start),
     control: inEnvironment(steerWorkflowRun(operations)),
     grant: inEnvironment(rights.grant),
+    requests: inEnvironment(rights.requests),
+    decide: inEnvironment(rights.decide),
     revoke: inEnvironment(rights.revoke),
     saveSecret: inEnvironment(rights.saveSecret)
   })

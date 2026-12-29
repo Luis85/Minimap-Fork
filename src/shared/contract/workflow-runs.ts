@@ -9,6 +9,7 @@ import { effectPlanSchema, secretName, usageSchema } from '../workflows/effects'
 import { workflowRunSchema, holdReasonSchema } from '../workflows/journal'
 import { runSummarySchema } from '../workflows/run-report'
 import { workflowDefinitionSchema } from '../workflows/model'
+import { decidedRequest, grantRequestSchema } from '../workflows/grant-requests'
 import { claimWaitSchema } from '../pull-request-claim'
 import { providerTarget } from '../sessions/provider-target'
 import { MOST_PARALLEL, MOST_STARTS_PER_DAY } from '../workflows/autopilots/limits'
@@ -255,6 +256,14 @@ export const workflowRuns = {
     /** `runId`: die Kennung, unter der der erlaubte Probelauf startet. */
     out: v.union([v.object({ ok: v.literal(true), runId: v.optional(key) }), issue])
   }),
+  /** Die offenen Bitten der Agenten um eine Freigabe (checks/11). */
+  requests: request('workflow-runs.requests', {
+    in: none,
+    out: v.union([v.object({ requests: v.array(grantRequestSchema) }), issue]),
+    reads: true
+  }),
+  /** `missing`: Die Bitte ist nicht mehr offen; `changed`: Der Mensch sah etwas anderes, als jetzt gälte. */
+  decide: request('workflow-runs.decide', { in: v.strictObject(decidedRequest), out: ok }),
   revoke: request('workflow-runs.revoke', { in: v.object({ file: key }), out: ok }),
   saveSecret: request('workflow-runs.save-secret', {
     in: secretToSave,
@@ -266,13 +275,16 @@ export const workflowRuns = {
   catchUp: request('workflow-runs.catch-up', { in: catchUp, out: ok }),
   /**
    * Die Revision eines Teils der Ansicht dieser Umgebung (architecture/135): `runs` die Liste der Läufe mit ihren
-   * Prüfpunkten und Prüfläufen, `triggers` die Aktivierungen. Die Ansicht liest den Teil neu, dessen Revision kam. Die
+   * Prüfpunkten und Prüfläufen, `triggers` die Aktivierungen, `requests` die Bitten um eine Freigabe. Die Ansicht liest den Teil neu, dessen Revision kam. Die
    * Tatsachen der Läufe stehen im Katalog (`workflow.*`); sie decken nicht jeden Prüfpunkt, keine Testläufe und keine
    * Prüfläufe im Hintergrund, darum bleibt dieser Zustand.
    */
   changed: event(
     'workflow-runs.changed',
-    v.object({ part: v.picklist(['runs', 'triggers']), revision: v.pipe(v.number(), v.integer(), v.minValue(1)) }),
+    v.object({
+      part: v.picklist(['runs', 'triggers', 'requests']),
+      revision: v.pipe(v.number(), v.integer(), v.minValue(1))
+    }),
     { role: 'state' }
   )
 }

@@ -43,6 +43,7 @@ import {
   boardSetFeatureFastlane,
   boardSetIndependentReview
 } from './operations/decide-about-tickets'
+import { GRANT_REQUEST_OPERATIONS } from './operations/ask-for-a-grant'
 import {
   workflowsActivate,
   workflowsGrant,
@@ -344,6 +345,7 @@ export const KERNEL_OPERATIONS = [
   workflowsRevoke,
   workflowsSaveSecret,
   workflowsActivate,
+  ...GRANT_REQUEST_OPERATIONS,
   workflowsStart,
   workflowsRepeat,
   workflowsTestService,

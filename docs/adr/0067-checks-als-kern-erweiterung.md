@@ -54,3 +54,4 @@ Eine Abweichung ist nicht nötig.
 
 - Die Freigabe deckt YAML-Datei und Skript ab, nicht, was das Skript aufruft. Bei Forks startet darum nichts von selbst.
 - Die Laufzeiten kommen aus den Prüfpunkten des Journals; ein Halt durch Minimap zählt nicht mit.
+- Freigeben kann der Nutzer auch am gekoppelten Handy, mit derselben Ansicht von Rechten und Änderungen und einer zweiten Bestätigung (Nutzer, 29.12.2026; checks/11). Agenten bitten nur darum.

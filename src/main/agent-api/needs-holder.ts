@@ -1,6 +1,7 @@
 /**
  * Operationen, die einen Halter brauchen (agenten-zugriff/43, E268): `open.*`, `go.back`, `view.highlight` und von den
- * Autopiloten `propose` und `withdraw`. Mit ihnen zeigt ein Agent dem Nutzer etwas oder schlägt es vor, und Minimap
+ * Autopiloten `propose` und `withdraw`, dazu die Bitte um eine Freigabe und ihr
+ * Zurückziehen (checks/11). Mit ihnen zeigt ein Agent dem Nutzer etwas, schlägt es vor oder bittet um etwas, und Minimap
  * nennt oder speichert, wer es war. Das Fenster (`owner`) hat dafür eigene Wege und keinen Halter. Es bekommt darum
  * `no-access`, ohne dass ein erfundener Halter entsteht: nach der Prüfung der Eingabe am Tor (`invalid-input`), aber
  * vor Ziel und Zugriff, also vor `no-window`, `outside-scope` und `not-found`.

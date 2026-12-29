@@ -1,6 +1,7 @@
 /** Die Geräteansichten von E200. Der Aufrufer kennt nur Kennungen der Freigabe, keine lokalen Ordner. */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
+import { decidedRequest } from '../workflows/grant-requests'
 import { remoteAction, remoteCommand, remoteStart, remoteTerminalKey, remoteTerminalText } from '../remote'
 
 const profile = v.strictObject({})
@@ -49,6 +50,8 @@ export const deviceInputs = Object.freeze({
   'sessions.steer': message,
   'pull-requests.list': inProject,
   'pull-requests.inspect': v.strictObject({ project, id: project }),
+  'remote.grants': inProject,
+  'remote.decide-grant': v.strictObject({ ...decidedRequest, project, confirmed: v.literal(true) }),
   'remote.screen': one,
   'remote.input': terminalInput,
   'sessions.answer': v.pipe(

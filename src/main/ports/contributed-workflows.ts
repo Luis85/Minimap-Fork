@@ -15,5 +15,21 @@ export type ContributedDefinitions = (
   environment: AbsolutePath
 ) => Promise<readonly WorkflowDefinition[]>
 
+/** Eine Datei, aus der eine Fassung entstand. */
+export interface WorkflowSource {
+  /** Bezogen auf die Umgebung. */
+  readonly path: string
+  readonly text: string
+}
+/**
+ * Die Dateien hinter genau dieser Fassung, für den Vergleich vor einer neuen Freigabe (checks/11). `undefined`: Es gibt sie
+ * so nicht mehr, oder keine Erweiterung leitete sie ab.
+ */
+export type ContributedSources = (
+  files: EnvironmentFiles,
+  environment: AbsolutePath,
+  version: { id: string; version: string }
+) => Promise<readonly WorkflowSource[] | undefined>
+
 /** Was die laufenden Erweiterungen gerade beitragen. */
 export type ContributedWorkflows = () => readonly ContributedDefinitions[]

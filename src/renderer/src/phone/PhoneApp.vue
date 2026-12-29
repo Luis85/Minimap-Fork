@@ -3,6 +3,7 @@
 import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useConnection } from './composables/use-connection'
 import { useOrders } from './composables/use-orders'
+import { useGrants } from './composables/use-grants'
 import { useNewSession } from './composables/use-new-session'
 import { usePulls } from './composables/use-pulls'
 import { useInstall } from './composables/use-install'
@@ -15,6 +16,7 @@ import type { Route } from './route'
 import { startProblemText } from './start-choice'
 import DisconnectedBanner from './views/DisconnectedBanner.vue'
 import DeviceView from './views/DeviceView.vue'
+import GrantView from './views/GrantView.vue'
 import NewSession from './views/NewSession.vue'
 import NoticeLine from './views/NoticeLine.vue'
 import PairingView from './views/PairingView.vue'
@@ -42,8 +44,11 @@ const pull = computed(() => {
   const open = route.value.pull
   return open && (pulls.list.value?.rows.find((row) => row.id === open.id) ?? open)
 })
+const grants = useGrants(() => route.value.grant)
 /** Was in der Liste markiert ist. */
-const selected = computed(() => (route.value.tab === 'pulls' ? pull.value : session.value)?.id)
+const selected = computed(
+  () => route.value.grant?.request.id ?? (route.value.tab === 'pulls' ? pull.value : session.value)?.id
+)
 const locked = computed(() => !paired.value || pairing.value)
 /** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
 const news = ref<string>()
@@ -67,7 +72,7 @@ const form = computed(() => {
   return open && ((from && session.value?.id) ?? (into && pull.value?.id) ?? '')
 })
 /** Ob etwas offen ist; auf dem Handy verdeckt es die Liste. */
-const detail = computed(() => form.value !== undefined || !!(session.value ?? pull.value))
+const detail = computed(() => form.value !== undefined || !!(route.value.grant ?? session.value ?? pull.value))
 const start = useNewSession((row, linked) => {
   // Wer das Formular inzwischen verließ, findet die Session in der Liste.
   if (form.value === start.form.value) go({ ...origin(), session: row })
@@ -121,9 +126,10 @@ function leave(): void {
   orderNotice.value = notice
   news.value = t.value.gone
 }
-function leavePull(): void {
-  go({ tab: 'pulls' })
-  news.value = t.value.pulls.gone
+/** Zurück zur Liste, die sagt, was mit dem Geöffneten geschah. */
+function close(tab: Route['tab'], text: string): void {
+  go({ tab })
+  news.value = text
 }
 // Die Erweiterung ging am Rechner aus: Den Bereich gibt es nicht mehr.
 watch(
@@ -152,7 +158,7 @@ watch(paired, (now) => {
     <template v-else>
       <TabBar :tab="route.tab" :waiting="waiting.length" :pulls="device.pulls" @select="go({ tab: $event })" />
       <DisconnectedBanner />
-      <p v-if="orderNotice" class="notice" role="alert">{{ orderNotice }}</p>
+      <NoticeLine :text="orderNotice" alert />
       <NoticeLine :text="banner" />
       <div ref="panes" class="panes" :class="{ detail }">
         <div class="master">
@@ -160,9 +166,11 @@ watch(paired, (now) => {
           <SessionList
             v-if="route.tab === 'sessions'"
             :rows="rows"
+            :grants="grants.items.value"
             :selected="selected"
             :creating="form === ''"
             @open="go({ tab: 'sessions', session: $event })"
+            @review="go({ tab: 'sessions', grant: $event })"
             @create="go({ tab: 'sessions', form: true })"
           />
           <PullList
@@ -190,6 +198,16 @@ watch(paired, (now) => {
           @back="closeForm"
           @device="go({ tab: 'device' })"
         />
+        <GrantView
+          v-else-if="route.grant"
+          :key="route.grant.request.id"
+          class="view"
+          :grant="route.grant"
+          :current="grants.current.value"
+          @back="go({ tab: 'sessions' }, route.grant.request.id)"
+          @decided="close('sessions', $event)"
+          @refresh="grants.refresh"
+        />
         <SessionView
           v-else-if="session"
           :key="session.id"
@@ -214,7 +232,7 @@ watch(paired, (now) => {
           @start="go({ tab: 'pulls', pull, form: true, into: $event })"
           @ci="pulls.noteCi(pull.id, $event)"
           @back="go({ tab: 'pulls' }, pull.id)"
-          @gone="leavePull"
+          @gone="close('pulls', t.pulls.gone)"
         />
       </div>
     </template>

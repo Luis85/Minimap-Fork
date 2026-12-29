@@ -35,7 +35,8 @@ export const workflowsStart = defineOperation({
   description:
     'Starts a run of a published version of a workflow ("id", "version", "file" from workflows.list) with the values ' +
     'of its start fields, and answers with the id of the run. It grants nothing: denied means that the human has not ' +
-    `allowed this version, or one it calls, on this computer; then nothing starts. ${RUNS_ON}${PLAN_REASONS}` +
+    'allowed this version, or one it calls, on this computer; then nothing starts, and workflows.request-grant asks the ' +
+    `human for it. ${RUNS_ON}${PLAN_REASONS}` +
     'inputs: a value is missing or does not fit its field. corrupt: the journal of the runs cannot be read.',
   example: { id: 'review', version: '1', file: 'Review--1.bpmn', values: { 'start.branch': 'main' } }
 })
@@ -52,7 +53,7 @@ export const workflowsRepeat = defineOperation({
     '"index" of the criterion whose plan names the workflow, "head", the full hash of the checked commit, and "id" and ' +
     '"version" of the workflow. If exactly this check is still running, it answers with that run and starts no second ' +
     `one. ${RUNS_ON}changed: ticket, plan, commit or workflow are not the ones named any more. denied: the human has not ` +
-    'allowed this version. inputs: the workflow needs values nobody gives.'
+    'allowed this version; ask with workflows.request-grant. inputs: the workflow needs values nobody gives.'
 })
 
 export const workflowsTestService = defineOperation({

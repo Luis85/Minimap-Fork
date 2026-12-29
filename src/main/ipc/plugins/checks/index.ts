@@ -7,7 +7,7 @@ import { checks, checksWithContract } from '../../../../shared/plugins/checks/co
 import type { AbsolutePath } from '../../../../shared/brands'
 import { measured } from '../../../../shared/checks/measurements'
 import { checkResult } from '../../../../shared/checks/results'
-import { createMeasurements, readProjectChecks } from '../../../checks'
+import { checkSources, createMeasurements, readProjectChecks } from '../../../checks'
 import { checksPlugin } from '../../../../shared/plugins/checks'
 import type { AgentApiGate } from '../../../agent-api'
 import type { GitCheckout, GitWorkflow } from '../../../ports/git'
@@ -76,7 +76,8 @@ export const checksMain = defineMainPlugin(checksWithContract, {
       async of(files, environment) {
         const read = await readProjectChecks(files, environment)
         return 'reason' in read ? [] : read.checks.map(({ definition }) => definition)
-      }
+      },
+      sources: checkSources
     }),
     // Das Journal behält beendete Läufe nur eine Zeit lang; ihre Zeiten bleiben hier.
     workflowRunEnded({ provided: { measurements } }, environment, report) {

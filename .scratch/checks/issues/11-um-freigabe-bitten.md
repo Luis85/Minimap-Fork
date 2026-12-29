@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 11: Agenten bitten um eine Freigabe
 
 **What to build:** Ein Agent, dem ein Start mit `denied` verweigert wird, kann den Nutzer um die Freigabe genau dieser Fassung bitten.
@@ -15,15 +19,21 @@ Plan: [Lokale Checks](../spec.md)
 
 ## Abnahmekriterien
 
-- [ ] Die Bitte nennt Workflow, Fassung, verlangte Rechte und Grund und erscheint in der Inbox, auch am Handy.
+- [x] Die Bitte nennt Workflow, Fassung, verlangte Rechte und Grund und erscheint in der Inbox, auch am Handy.
   - Prüfung: standard · Unit- und Komponententest · manual
-- [ ] Sie erteilt nichts. Der Nutzer sieht vor dem Klick dieselben Rechte wie im Startdialog.
+  - Beleg: test · tests/unit/main/workflow/grant-requests.test.ts, tests/unit/renderer/src/components/workflows/grants/GrantRequests.test.ts, tests/unit/renderer/src/phone/Grants.test.ts
+- [x] Sie erteilt nichts. Der Nutzer sieht vor dem Klick dieselben Rechte wie im Startdialog.
   - Prüfung: critical · Unit-Test · manual
-- [ ] Ändert sich die Fassung, verfällt die Bitte. Dieselbe Bitte steht nicht zweimal da, und je Agent gibt es eine Obergrenze.
+  - Beleg: test · tests/unit/main/workflow/grant-requests.test.ts „erteilt nichts und zeigt dem Menschen Grund, Rechte und die Dateien hinter der Fassung“; GrantRequests.test.ts, Grants.test.ts, tests/unit/main/remote-control/grants.test.ts
+- [x] Ändert sich die Fassung, verfällt die Bitte. Dieselbe Bitte steht nicht zweimal da, und je Agent gibt es eine Obergrenze.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Der Agent erfährt, ob der Nutzer erteilt oder abgelehnt hat.
+  - Beleg: test · tests/unit/main/workflow/grant-requests.test.ts
+- [x] Der Agent erfährt, ob der Nutzer erteilt oder abgelehnt hat.
   - Prüfung: standard · Aufruf über MCP · manual
+  - Beleg: test · tests/unit/main/app/serve-core.checks.test.ts „ein Agent bedient Checks über MCP wie über die CLI“ (Bitte und Stand über MCP), tests/unit/main/workflow/grant-requests.test.ts (erteilt und abgelehnt)
 
 ## Comments
 
 - 2026-12-29 · Aus der Vorgabe des Nutzers geschnitten, dass Agenten Workflows und Checks vollständig bedienen und beide in die Zielarchitektur passen.
+- 2026-12-29 · Der Nutzer entschied: Freigeben geht auch am Handy, mit derselben Ansicht von Rechten und Änderungen und einer zusätzlichen Bestätigung.
+- 2026-12-29 · Gebaut. Am Handy braucht es das Recht „Freigaben und Terminaleingaben“; fehlt dort Inhalt, geht es nur am Rechner. Keine Benachrichtigung aufs Handy. Von Hand noch nicht geprüft.

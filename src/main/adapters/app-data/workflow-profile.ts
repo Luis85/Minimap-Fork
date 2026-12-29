@@ -5,6 +5,7 @@ import {
   activations,
   workspaceSlots,
   proposals,
+  grantRequests,
   type WorkflowProfile
 } from '../../ports/workflow-profile'
 import type { RunArchive } from '../../ports/run-archive'
@@ -17,6 +18,7 @@ export function jsonWorkflows(data: Pick<AppData, 'read' | 'update'>, archive?: 
     policy: jsonStore(data, APP_FILES.workflowPolicy, policies),
     triggers: jsonStore(data, APP_FILES.workflowTriggers, activations),
     workspaces: jsonStore(data, APP_FILES.workflowWorkspaces, workspaceSlots),
-    proposals: jsonStore(data, APP_FILES.workflowProposals, proposals)
+    proposals: jsonStore(data, APP_FILES.workflowProposals, proposals),
+    requests: jsonStore(data, APP_FILES.workflowGrantRequests, grantRequests)
   }
 }

@@ -101,7 +101,7 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     // Der Teil der Ansicht, dessen Revision kam (architecture/135).
     const unsubscribe = api.workflowRuns.onChanged(({ part }) => {
       if (part === 'triggers') void loadTriggers()
-      else void refresh()
+      else if (part === 'runs') void refresh()
     })
     void refresh()
     return [

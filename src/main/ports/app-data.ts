@@ -61,6 +61,7 @@ export const APP_FILES = {
   workflowTriggers: 'workflow-triggers.json',
   /** Vorschläge der Agenten für Autopiloten, bis ein Mensch sie einschaltet oder verwirft (workflows/78). */
   workflowProposals: 'workflow-proposals.json',
+  workflowGrantRequests: 'workflow-grant-requests.json',
   autopilot: 'autopilot.json',
   autopilotRuns: 'autopilot-runs.json',
   /** Summen der Autopilot-Läufe je Umgebung und Woche (laufgrenzen/04). */

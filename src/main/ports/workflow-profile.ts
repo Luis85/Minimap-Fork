@@ -111,6 +111,9 @@ export const journal = v.pipe(
 /** Die Zeilen prüft erst `workflows/proposals/storage.ts`: Eine unlesbare fehlt dann, statt die Datei zu sperren. */
 export const proposals = v.strictObject({ entries: v.array(v.unknown()) })
 
+/** Bitten um eine Freigabe und die zuletzt freigegebenen Dateien; geprüft in `workflow/requests/storage.ts` (checks/11). */
+export const grantRequests = v.strictObject({ requests: v.array(v.unknown()), approvals: v.array(v.unknown()) })
+
 export interface WorkflowProfile {
   runs: AtomicStore<v.InferOutput<typeof journal>>
   /** Die Tagesdateien beendeter Läufe (checks/07); ohne sie bleiben alle in `runs`. */
@@ -119,4 +122,5 @@ export interface WorkflowProfile {
   triggers: AtomicStore<v.InferOutput<typeof activations>>
   workspaces: AtomicStore<v.InferOutput<typeof workspaceSlots>>
   proposals: AtomicStore<v.InferOutput<typeof proposals>>
+  requests: AtomicStore<v.InferOutput<typeof grantRequests>>
 }

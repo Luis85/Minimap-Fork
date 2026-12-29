@@ -1,4 +1,5 @@
 import type { RemoteRow } from '../../../shared/remote'
+import type { RemoteGrant } from '../../../shared/remote/grants'
 import type { RemotePull } from '../../../shared/remote/pulls'
 
 /** Die Reiter am oberen Rand, in ihrer Reihenfolge. */
@@ -17,6 +18,8 @@ export interface Route {
   form?: true
   /** Der neue Chat setzt `session` fort. */
   from?: Continuation
+  /** Die geöffnete Bitte um eine Freigabe, so wie sie beim Öffnen dastand. */
+  grant?: RemoteGrant
   /** Der geöffnete Pull Request. */
   pull?: RemotePull
   /** Die Kennung des Projekts, in dem die neue Session zu `pull` beginnt. */

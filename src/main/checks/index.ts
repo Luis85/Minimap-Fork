@@ -7,6 +7,7 @@ import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../..
 import { readChecks, scriptsNamed } from '../../shared/checks/definitions'
 import { CHECK_FOLDER, type CheckProblem, type Checks } from '../../shared/checks/model'
 import { checkWorkflows, type CheckWorkflow } from '../../shared/checks/workflows'
+import type { WorkflowSource } from '../ports/contributed-workflows'
 import type { EnvironmentFiles, Refused } from '../ports/environment-files'
 import type { GitWorkflow } from '../ports/git'
 
@@ -68,7 +69,8 @@ function inCommit(git: CommittedFiles, environment: AbsolutePath, commit: string
   }
 }
 
-async function readFrom(source: Source, sha256: Sha256): Promise<ProjectChecks | Refused> {
+/** Die Checks samt den Texten, aus denen sie entstanden. */
+async function readWhole(source: Source, sha256: Sha256) {
   const listed = await source.names()
   if ('reason' in listed) return listed
   const names = listed.filter((name) => /\.ya?ml$/i.test(name))
@@ -83,14 +85,22 @@ async function readFrom(source: Source, sha256: Sha256): Promise<ProjectChecks |
   )
   texts.sort((a, b) => a.file.localeCompare(b.file, 'en'))
   const scripts = new Map<string, string>()
+  const scriptTexts = new Map<string, string>()
   await Promise.all(
     scriptsNamed(texts).map(async (path) => {
       const text = await source.script(path)
-      if (text !== undefined) scripts.set(path, sha256(text))
+      if (text === undefined) return
+      scripts.set(path, sha256(text))
+      scriptTexts.set(path, text)
     })
   )
   const read = readChecks(texts, scripts)
-  return translated(read, scripts, problems, sha256)
+  return { ...translated(read, scripts, problems, sha256), texts, scriptTexts }
+}
+
+async function readFrom(source: Source, sha256: Sha256): Promise<ProjectChecks | Refused> {
+  const read = await readWhole(source, sha256)
+  return 'reason' in read ? read : { checks: read.checks, problems: read.problems }
 }
 
 function translated(read: Checks, scripts: Scripts, unread: CheckProblem[], sha256: Sha256): ProjectChecks {
@@ -107,3 +117,25 @@ export const readCommittedChecks = (
   environment: AbsolutePath,
   commit: string
 ): Promise<ProjectChecks | Refused> => readFrom(inCommit(git, environment, commit), sha256)
+
+/**
+ * Definition und Skript hinter genau dieser Fassung (checks/11); `undefined`, wenn der Ordner sie nicht mehr so enthält. Die
+ * Checks einer Gruppe haben eigene Fassungen.
+ */
+export async function checkSources(
+  files: Files,
+  environment: AbsolutePath,
+  { id, version }: { id: string; version: string }
+): Promise<WorkflowSource[] | undefined> {
+  const read = await readWhole(inFolder(files, environment), files.hash.sha256OfText)
+  if ('reason' in read) return undefined
+  const found = read.checks.find(({ definition }) => definition.id === id && definition.version === version)
+  if (!found) return undefined
+  const { check } = found
+  const file = read.texts.find((one) => one.file.replace(/\.ya?ml$/i, '') === check.name)
+  const script = 'run' in check ? read.scriptTexts.get(check.run) : undefined
+  return [
+    ...(file ? [{ path: `${CHECK_FOLDER}/${file.file}`, text: file.text }] : []),
+    ...('run' in check && script !== undefined ? [{ path: check.run, text: script }] : [])
+  ]
+}

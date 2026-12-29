@@ -17,6 +17,8 @@ export const remotePaths = {
   sessions: '/sessions',
   projects: '/projects',
   pulls: '/pulls',
+  /** Bitten um eine Freigabe: GET liest sie, POST entscheidet eine (`./grants`). */
+  grants: '/grants',
   prompt: '/prompt',
   action: '/action',
   start: '/start'

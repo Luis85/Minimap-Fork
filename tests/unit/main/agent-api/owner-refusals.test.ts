@@ -171,6 +171,11 @@ const INPUTS: Readonly<Record<string, object>> = {
   'workflows.revoke': { file: 'Review.bpmn' },
   'workflows.save-secret': { name: 'registry', value: 'geheim' },
   'workflows.activate': { plan: { id: 'review', version: '1', file: 'Review.bpmn', permissions: [] }, values: {} },
+  'workflows.request-grant': { id: 'review', version: '1', file: 'Review.bpmn', reason: 'Prüft den Fix.' },
+  'workflows.list-grant-requests': {},
+  'workflows.withdraw-grant-request': { request: 'bitte' },
+  'workflows.pending-grant-requests': {},
+  'workflows.decide-grant-request': { request: 'bitte', seen: 'a', decision: 'decline' },
   'workflows.start': { id: 'review', version: '1', file: 'Review.bpmn', values: { go: true } },
   'workflows.repeat': {
     path: '.scratch/a/issues/01-a.md',
@@ -256,6 +261,11 @@ const INPUTS: Readonly<Record<string, object>> = {
   'remote.screen': { session: 's1' },
   'remote.input': { session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 },
   'remote.projects': {},
+  'remote.grants': { project: '72735b70-acda-4680-820c-de02ba3f46b4' },
+  'remote.decide-grant': {
+    ...{ project: '72735b70-acda-4680-820c-de02ba3f46b4', request: 'bitte', seen: 'a' },
+    ...{ decision: 'decline', confirmed: true }
+  },
   'devices.revoke-all': {},
   'devices.accept-certificate': { fingerprint: 'AB:'.repeat(31) + 'AB' },
   'devices.activity': { id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' },
@@ -296,7 +306,7 @@ async function reasonFor(gate: AgentApiGate, operation: string, input: object): 
 }
 
 describe('Was das Tor dem Fenster (owner) verwehrt', () => {
-  it('sind vom Kern die acht Operationen aus E268 und die reinen Geräteoperationen', async () => {
+  it('sind vom Kern die acht Operationen aus E268, die zwei Bitten um eine Freigabe (checks/11) und die reinen Geräteoperationen', async () => {
     expect(Object.keys(INPUTS).toSorted()).toEqual(KERNEL_OPERATIONS.map(({ id }) => id).toSorted())
     const gate = kernelGate()
     const refused: string[] = []
@@ -313,11 +323,15 @@ describe('Was das Tor dem Fenster (owner) verwehrt', () => {
       'open.ticket',
       'go.back',
       'view.highlight',
+      'workflows.request-grant',
+      'workflows.withdraw-grant-request',
       'autopilots.propose',
       'autopilots.withdraw',
       'remote.screen',
       'remote.input',
-      'remote.projects'
+      'remote.projects',
+      'remote.grants',
+      'remote.decide-grant'
     ])
   })
 

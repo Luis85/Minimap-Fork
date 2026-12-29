@@ -118,6 +118,8 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   data.setKey(f.markdownDrafts, tuple('entwurf.md'), { a: 1 })
   list(f.workflowTriggers, 'entries', { id: name, environment: root })
   list(f.workflowProposals, 'entries', { id: name, environment: root })
+  list(f.workflowGrantRequests, 'requests', { id: name, environment: root })
+  list(f.workflowGrantRequests, 'approvals', { workflow: name, environment: root })
   list(f.workflowPolicy, 'projects', { environment: root })
   list(f.workflowRuns, 'runs', { environment: root, run: {} })
   list(f.nativeAutomations, 'jobs', { root, cwd: root })

@@ -148,7 +148,8 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   workflowRuns: trace(listOf('runs', 'environment')),
   workflowWorkspaces: trace([{ at: ['slots'], owner: ['path'], empties: true }]),
   interactionComponents: { fate: 'dropped', places: listOf('environments'), because: 'agent-made' },
-  workflowProposals: { fate: 'dropped', places: listOf('entries', 'environment'), because: 'agent-made' }
+  workflowProposals: { fate: 'dropped', places: listOf('entries', 'environment'), because: 'agent-made' },
+  workflowGrantRequests: trace([...listOf('requests', 'environment'), ...listOf('approvals', 'environment')])
 }
 
 /** Eine Datei mit ihrer Zeile. */

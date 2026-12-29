@@ -19,9 +19,10 @@ import { createStateSource, type StateSource } from '../../page/state-source'
 import type { Disposable } from '../../ports/disposable'
 import type { SharedService } from '../../ports/environment-services'
 import type { RunsChange, WorkflowRuns } from '../../ports/workflow-runs'
-import { createFastlane, runningInJournal } from '../../workflows'
+import { createFastlane, createWorkflowLibrary, runningInJournal } from '../../workflows'
 import { createBackgroundChecks } from '../background-checks'
 import { workflowConfigOf } from '../follow'
+import { askingFor, createGrantRequests } from '../requests'
 import { createRunFeeds } from './feeds'
 import { olderSeen } from './older'
 import { librarySeenBy, viewsSeenBy } from './library-seen'
@@ -116,7 +117,7 @@ export function createEnvironmentRuns(parts: RunParts) {
   function run(environment: AbsolutePath, changes: StateSource<[RunsChange]>): Running {
     const seat = seatOf(environment)
     const monitor = monitorOf(environment, seat)
-    const revisions = { runs: 0, triggers: 0 }
+    const revisions = { runs: 0, triggers: 0, requests: 0 }
     const ticks = parts.trackActivity?.(environment, 'workflowTick')
     let begun = false
 
@@ -178,6 +179,13 @@ export function createEnvironmentRuns(parts: RunParts) {
     const running = run(environment, changes)
     const { monitor } = running
     live.set(environment, running)
+    const { files, workflows: data, workflowCipher: cipher, contributions } = parts
+    const { grant, requests } = createGrantRequests({
+      ...{ environment, data, files, cipher, preview: monitor.preview, grant: monitor.grant },
+      library: createWorkflowLibrary(files, environment, contributions?.workflowDefinitions),
+      sourcesOf: contributions?.workflowSources,
+      changed: () => running.announce('requests')
+    })
     const shared = {
       isOpen: () => isOpen(environment),
       async list(): ReturnType<WorkflowRuns['list']> {
@@ -187,7 +195,7 @@ export function createEnvironmentRuns(parts: RunParts) {
         return 'items' in result && background.length ? { ...result, background } : result
       },
       agents: () => parts.workflowActors?.agents?.(environment) ?? [],
-      grant: monitor.grant,
+      grant,
       start: monitor.start,
       repeat: (input: RepeatInput) => repeat(environment, input),
       testService: monitor.testService,
@@ -207,10 +215,12 @@ export function createEnvironmentRuns(parts: RunParts) {
       for(caller) {
         running.begin()
         const seen = viewsSeenBy(parts.files, caller, environment)
+        const library = librarySeenBy(parts, caller, environment, { ...monitor, repeat: shared.repeat })
         return {
           ...shared,
+          requests: askingFor(requests, library),
           control: (input) => monitor.control(input, isOwner(caller)),
-          ...librarySeenBy(parts, caller, environment, { ...monitor, repeat: shared.repeat }),
+          ...library,
           readRuns: (run) => feeds.readRuns(seen, run),
           readOlder: olderSeen(monitor, seen),
           readTriggers: () => feeds.readTriggers(seen),

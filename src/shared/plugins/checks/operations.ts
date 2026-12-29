@@ -65,7 +65,7 @@ const checksInspect = defineOperation({
   description:
     'One check and whether it may run: "approved" is true once the human allowed exactly this content (YAML and ' +
     'script, for a group also those of its checks) on this computer; "missing" names the checks whose content is not ' +
-    'allowed yet. Any change needs a new approval, and only the human gives it. ' +
+    'allowed yet. Any change needs a new approval, and only the human gives it; workflows.request-grant asks for it. ' +
     `${NO_CHECK}${UNREADABLE}changed: the check changed while it was read, ask again. denied, profile, target, ` +
     'sensitive: as in workflows.effect-plan.',
   example: { name: 'lint' }
@@ -81,7 +81,8 @@ const checksRun = defineOperation({
   description:
     'Runs a check or a group in the folder of your environment as it is now, uncommitted changes included, and answers ' +
     'at once with the id of the run; read the result with checks.results. It approves nothing: denied means that the ' +
-    'human has not allowed this content yet (checks.inspect says which), and nothing starts. ' +
+    'human has not allowed this content yet (checks.inspect says which), and nothing starts; ask for it with ' +
+    'workflows.request-grant and the "workflow" of checks.inspect. ' +
     `${NO_CHECK}${UNREADABLE}changed: the check changed meanwhile, ask again. Other reasons: as in workflows.start.`,
   example: { name: 'lint' }
 })

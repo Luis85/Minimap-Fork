@@ -13,6 +13,7 @@ import type {
 import type { DeviceRights } from '../../shared/agent-api/devices'
 import type { Logger } from './logger'
 import type { RemotePullAnswer, RemotePullList, RemotePullSessions } from '../../shared/remote/pulls'
+import type { RemoteGrant, RemoteGrantDecision, RemoteGrantRefusal } from '../../shared/remote/grants'
 import type { WriteFailure } from './write-failure'
 
 /**
@@ -38,6 +39,14 @@ export interface RemotePulls {
   read(id: string): Promise<RemotePullAnswer | undefined>
   /** Seine laufenden Sessions; `startIn` nimmt der Server Geräten ohne das Recht zu starten. */
   sessions(id: string): Promise<RemotePullSessions | undefined>
+}
+/** Bitten um eine Freigabe aus den offenen Projekten (checks/11); das Recht dazu prüft das Tor bei jedem Aufruf. */
+export interface RemoteGrants {
+  list(): Promise<RemoteGrant[]>
+  decide(
+    decision: RemoteGrantDecision,
+    authorized: () => boolean
+  ): Promise<{ value: true } | { reason: RemoteGrantRefusal }>
 }
 /** Nur im Speicher eines Profils. Kein Token und kein Auftragstext. */
 export interface CommandReceipt {
@@ -66,6 +75,7 @@ export interface RemoteChat {
   act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
   starts: RemoteStarts
   pulls: RemotePulls
+  grants: RemoteGrants
   watch(id: string, changed: () => void, ended?: () => void): { dispose(): void }
 }
 /** Ein Gerät, das der Rechner an seinem Token erkennt, mit den Rechten von jetzt. */

@@ -195,7 +195,16 @@ it('ein Agent bedient Checks über MCP wie über die CLI', { timeout: LIMIT }, a
   const call = mcp(folder)
   expect(await call('checks.list')).toEqual(await say('list'))
   expect(await call('checks.run', { name: 'lint' })).toMatchObject({ ok: false, reason: 'denied' })
+  // Der Weg weiter: um die Freigabe bitten. Die Bitte allein erteilt nichts.
+  const { workflow } = (await call('checks.inspect', { name: 'lint' })).result as unknown as Inspected
+  const asked = await call('workflows.request-grant', { ...workflow, reason: 'Ich prüfe meinen Fix.' })
+  expect(asked).toMatchObject({ ok: true, result: { request: expect.any(String) } })
+  expect(await call('workflows.list-grant-requests')).toMatchObject({
+    result: { requests: [{ request: asked.result['request'], ...workflow, state: 'open' }] }
+  })
+  expect(await call('checks.run', { name: 'lint' })).toMatchObject({ ok: false, reason: 'denied' })
   await approve('lint')
+  expect(await call('workflows.list-grant-requests')).toMatchObject({ result: { requests: [{ state: 'granted' }] } })
   expect(await call('checks.inspect', { name: 'lint' })).toMatchObject({ ok: true, result: { approved: true } })
   const { run: id } = (await call('checks.run', { name: 'lint' })).result
   await vi.waitFor(

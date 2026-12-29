@@ -17,7 +17,7 @@ import type { AgentChats } from '../../ports/agent-chats'
 import type { AppTraySection } from '../../ports/app-tray'
 import type { AskAutopilotQuestion } from '../../ports/autopilot-questions'
 import type { WindowConnection } from '../../ports/connection'
-import type { ContributedDefinitions } from '../../ports/contributed-workflows'
+import type { ContributedDefinitions, ContributedSources } from '../../ports/contributed-workflows'
 import type { Disposable } from '../../ports/disposable'
 import type { EcsModel } from '../../ports/ecs-model'
 import type { HandoverInbox } from '../../ports/handover-inbox'
@@ -76,9 +76,9 @@ export interface MainContributions {
   autopilotTemplates?: { readonly of: AutopilotTemplatesOf }
   /**
    * Workflows, die sie aus eigenen Dateien ableitet (ADR 0067), nur lesbar. Jede Kennung beginnt mit `<id>:`; eine andere
-   * nimmt der Kern nicht.
+   * nimmt der Kern nicht. `sources` nennt die Dateien hinter einer Fassung, für den Vergleich vor einer neuen Freigabe.
    */
-  workflowDefinitions?: { readonly of: ContributedDefinitions }
+  workflowDefinitions?: { readonly of: ContributedDefinitions; readonly sources?: ContributedSources }
   /**
    * Hört jeden beendeten Lauf eines Workflows, den sie beiträgt, synchron nach dem Schreiben des Journals (checks/07):
    * Dort bleiben beendete Läufe nur eine Zeit lang.
@@ -204,6 +204,11 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
           ? [async (...of) => (await workflowDefinitions.of(...of)).filter((one) => one.id.startsWith(`${id}:`))]
           : []
       ),
+    /** Die Dateien hinter einer Fassung, von der Erweiterung, unter deren Vorsilbe sie steht (checks/11). */
+    workflowSources: (async (files, environment, version) =>
+      [...all]
+        .find(({ id }) => version.id.startsWith(`${id}:`))
+        ?.contributions.workflowDefinitions?.sources?.(files, environment, version)) satisfies ContributedSources,
     /** Gibt einen beendeten Lauf der Erweiterung, unter deren Vorsilbe sein Workflow steht. */
     workflowRunEnded(environment: AbsolutePath, run: WorkflowRun): void {
       const owner = [...all].find(({ id }) => run.definition.id.startsWith(`${id}:`))?.contributions
@@ -240,6 +245,7 @@ export type CoreContributions = Pick<
   | 'pullRequestClaims'
   | 'autopilotTemplates'
   | 'workflowDefinitions'
+  | 'workflowSources'
   | 'decisionWaits'
   | 'workflowRunEnded'
 >

@@ -29,12 +29,13 @@ import type { StackView } from '../../shared/workflows/autopilots/stack-view'
 import type { RunsView, RunsViewChange, TriggersView } from '../../shared/workflows/runs-view'
 import type { Disposable } from './disposable'
 import type { Feed } from './feed'
+import type { GrantRequests } from './grant-requests'
 
 type Answer<Name extends keyof typeof workflowRuns> = Promise<OutputOf<(typeof workflowRuns)[Name]>>
 
 /** Welcher Teil anders ist und seine nächste Revision; der Beobachter liest den Teil neu (architecture/135). */
 export interface RunsChange {
-  part: 'runs' | 'triggers'
+  part: 'runs' | 'triggers' | 'requests'
   revision: number
 }
 
@@ -56,6 +57,8 @@ export interface WorkflowRuns {
   preview(version: { id: string; version: string; file: string }): Answer<'preview'>
   /** Erteilt Rechte im Register dieses Geräts oder eine Zustimmung; führt nichts aus (workflow-board/89). */
   grant(input: RunGrant): Answer<'grant'>
+  /** Bitten der Agenten um eine Freigabe und die Entscheidung des Menschen (checks/11). */
+  requests: GrantRequests
   /** Ohne Erteilung `denied`. */
   start(input: VersionStart): Answer<'start'>
   control(input: RunControl): Answer<'control'>

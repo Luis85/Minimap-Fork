@@ -15,10 +15,12 @@ import {
 } from '../../../shared/remote'
 import { checkLocal, firewall } from './diagnostics'
 import { manifest, worker } from './install'
+import { decideGrant, readGrants } from './grants'
 import type { RemoteLog } from './pairing-log'
 import { limitPerSender } from './sender-limit'
 import { stream } from './stream'
-import { addresses, identity, privateAddress } from './identity'
+import { approvedIdentity } from './approved-identity'
+import { addresses, privateAddress } from './identity'
 import { pairing } from './pairing'
 import { createServer } from 'node:https'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -254,6 +256,7 @@ async function read(url: string, response: ServerResponse, scope: RequestScope) 
   if (url === remotePaths.sessions) return reply(scope, await scope.chat.list())
   if (url === remotePaths.projects) return readStarts(scope)
   if (url === remotePaths.pulls) return readPulls(scope)
+  if (url === remotePaths.grants) return readGrants(scope)
   return readItem(url, response, scope)
 }
 
@@ -283,6 +286,7 @@ async function post(request: IncomingMessage, scope: RequestScope) {
   if (!allowed()) return finish(401)
   if (request.url === remotePaths.action) return act(input, scope)
   if (request.url === remotePaths.start) return start(input, scope)
+  if (request.url === remotePaths.grants) return decideGrant(input, scope)
   if (request.url !== remotePaths.prompt) return finish(404)
   const parsed = v.safeParse(remoteCommand, input)
   if (!parsed.success) return finish(400)
@@ -350,35 +354,6 @@ export interface RemotePlace {
   port: number
 }
 
-/**
- * Das Zertifikat, wenn der Kern den Start damit erlaubt. Ein neues legt der Kern über `keep` ab, auch wenn es auf die
- * Bestätigung wartet: Sonst läge beim nächsten Einschalten wieder ein anderes vor.
- */
-async function approved(trust: CertificateTrust, folder: string, ips: string[]) {
-  const presented = await identity(folder, ips)
-  if (!presented) return { reason: 'certificate' } as const
-  const { fingerprint, custom, replaces, keep } = presented
-  const answer = await trust.check({
-    ...{ fingerprint, custom },
-    ...(replaces !== undefined && { replaces }),
-    ...(keep && { keep })
-  })
-  return 'reason' in answer ? answer : presented
-}
-
-/** Die letzte Prüfung eines Zertifikats; siehe `inTurn`. */
-let lastCheck: Promise<unknown> = Promise.resolve()
-
-/**
- * Nacheinander: Wer aus- und gleich wieder einschaltet, hat zwei Starts zugleich. Erzeugten beide ein Zertifikat, läge am
- * Ende das eine im Ordner und das andere wäre bekannt.
- */
-function inTurn<T>(work: () => Promise<T>): Promise<T> {
-  const turn = lastCheck.then(work)
-  lastCheck = turn.catch(() => undefined)
-  return turn
-}
-
 export async function serveRemote(
   chat: RemoteChat,
   paired: PairedDevices,
@@ -395,7 +370,7 @@ export async function serveRemote(
     if (!page) return { reason: 'unbuilt' }
     const ips = place.addresses ?? addresses()
     if (!ips.length) return { reason: 'network' }
-    const credentials = await inTurn(() => approved(trust, folder, ips))
+    const credentials = await approvedIdentity(trust, folder, ips)
     if ('reason' in credentials) return credentials
     devices = pairing(paired, chat.id, log)
     return await listen(chat, credentials, devices, { icons, page }, port, platform)

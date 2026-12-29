@@ -3,6 +3,8 @@ import type { AgentApiGate } from '../../src/main/agent-api'
 import type { AbsolutePath } from '../../src/shared/brands'
 import { firstOf } from '../support/stream-reader'
 
+const PROJECT = '72735b70-acda-4680-820c-de02ba3f46b4'
+
 export const probeDevices = {
   recognize: (token: string) => (token === 'probe' ? { id: 'A', control: true, start: false } : undefined),
   onChange: () => () => {}
@@ -13,8 +15,8 @@ export const probeDevices = {
 function paired(gate: AgentApiGate, environment: AbsolutePath) {
   return gate.forDevice('probe', {
     session: (id) => (id === 's1' ? environment : undefined),
-    project: (id) => (id === 'p1' ? environment : undefined),
-    projects: () => [{ id: 'p1', name: 'Probe' }],
+    project: (id) => (id === PROJECT ? environment : undefined),
+    projects: () => [{ id: PROJECT, name: 'Probe' }],
     hasWindow: (root) => root === environment,
     terminal: () => ({
       screen: () => ({
@@ -47,7 +49,9 @@ export async function deviceAnswer(
   const reply = stream
     ? await firstOf((signal) => device.subscribe(operation, input, { signal }))
     : await device.call(operation, input)
-  expect(reply).toHaveProperty(stream ? 'snapshot' : 'ok')
+  // Ohne offene Bitte endet die Entscheidung erst im Dienst; bis dorthin soll die Probe.
+  if (operation === 'remote.decide-grant') expect(reply).toEqual({ reason: 'not-found' })
+  else expect(reply).toHaveProperty(stream ? 'snapshot' : 'ok')
   return reply
 }
 
@@ -56,6 +60,14 @@ export function deviceRows<T>(none: (input?: unknown) => T) {
     'devices.set-rights': none({ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', control: true }),
     'devices.revoke': none({ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }),
     'remote.projects': none({}),
+    'remote.grants': none({ project: PROJECT }),
+    'remote.decide-grant': none({
+      project: PROJECT,
+      request: 'bitte',
+      seen: 'a',
+      decision: 'decline',
+      confirmed: true
+    }),
     'remote.screen': none({ session: 's1' }),
     'remote.input#prompt': none({ session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 }),
     'remote.input#key': none({ session: 's1', kind: 'key', key: 'enter', sequence: 1 }),

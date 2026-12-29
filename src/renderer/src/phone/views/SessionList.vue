@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Die laufenden Sessions, nach Status gruppiert: Was dich braucht, steht oben. */
 import { computed, ref } from 'vue'
+import type { RemoteGrant } from '../../../../shared/remote/grants'
 import type { RemoteRow } from '../../../../shared/remote'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import { statusClass, statusCountWord } from '../../sessions/status'
@@ -8,12 +9,18 @@ import { useConnection } from '../composables/use-connection'
 import { useProjectFilter } from '../composables/use-project-filter'
 import { useRemoteText } from '../composables/use-remote-text'
 import { projectsOf, sessionGroups } from '../session-groups'
+import GrantList from './GrantList.vue'
 import ProjectFilter from './ProjectFilter.vue'
 import SessionRow from './SessionRow.vue'
 
 /** Ohne `rows` ist die erste Liste noch unterwegs. */
-const props = defineProps<{ rows: RemoteRow[] | undefined; selected: string | undefined; creating: boolean }>()
-defineEmits<{ open: [row: RemoteRow]; create: [] }>()
+const props = defineProps<{
+  rows: RemoteRow[] | undefined
+  grants: readonly RemoteGrant[]
+  selected: string | undefined
+  creating: boolean
+}>()
+defineEmits<{ open: [row: RemoteRow]; review: [grant: RemoteGrant]; create: [] }>()
 const t = useRemoteText()
 const { online } = useConnection()
 const projects = computed(() => projectsOf(props.rows ?? []))
@@ -38,6 +45,7 @@ const groups = computed(() =>
     </button>
   </header>
   <div class="scroll">
+    <GrantList v-if="grants.length" :items="grants" :selected="selected" @open="$emit('review', $event)" />
     <p v-if="rows && !groups.length" class="empty">{{ t.noSessions }}</p>
     <section v-for="group in groups" :key="group.status" :class="statusClass(group.status)">
       <h2 class="status-label">

@@ -4,6 +4,10 @@ import { callRefusals } from './call-refusals'
 export const agentReasons: Messages['agentReasons'] = {
   // Warum ein Lauf zum Modell gar nicht erst begann; „zu groß“ steht unten für jede Operation gleich.
   ...callRefusals,
+  granted: 'already allowed',
+  declined: 'not allowed',
+  'too-many-requests': 'too many open requests',
+  incomplete: 'on the computer only',
   'unknown-operation': 'unknown operation',
   'invalid-input': 'invalid input',
   'no-caller': 'unknown caller',

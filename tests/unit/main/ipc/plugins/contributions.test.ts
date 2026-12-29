@@ -134,4 +134,18 @@ describe('Beigetragene Workflows (ADR 0067)', () => {
     added.dispose()
     expect(await read()).toEqual([])
   })
+
+  it('nach den Dateien hinter einer Fassung fragt der Kern nur die Erweiterung, der sie gehört', async () => {
+    const all = createPluginContributions({ error: vi.fn() })
+    const version = (id: string) => ({ id, version: 'v1' })
+    const sources = vi.fn(async () => [{ path: 'eins.yaml', text: 'run: eins.mjs' }])
+    const added = all.add('probe', { workflowDefinitions: { of: async () => [], sources } })
+    expect(await all.workflowSources(memoryFiles({}), one, version('andere:eins'))).toBeUndefined()
+    expect(sources).not.toHaveBeenCalled()
+    expect(await all.workflowSources(memoryFiles({}), one, version('probe:eins'))).toEqual(
+      await sources.mock.results[0]?.value
+    )
+    added.dispose()
+    expect(await all.workflowSources(memoryFiles({}), one, version('probe:eins'))).toBeUndefined()
+  })
 })

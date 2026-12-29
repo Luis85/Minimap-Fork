@@ -44,6 +44,7 @@ import { workflowAssistantHandlers, type WorkflowAssistantHandlerParts } from '.
 import { workflowReadingHandlers, type WorkflowReadingHandlerParts } from './workflows/reading-handlers'
 import { workflowSkillHandlers, type WorkflowSkillHandlerParts } from './workflows/skill-handlers'
 import { workflowWritingHandlers, type WorkflowWritingHandlerParts } from './workflows/writing-handlers'
+import { grantRequestHandlers } from './workflows/request-handlers'
 import { workflowRightsHandlers } from './workflows/rights-handlers'
 import type { WorkflowRunHandlerParts } from './workflows/ask-runs'
 import { workflowRunHandlers } from './workflows/run-handlers'
@@ -125,6 +126,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...workflowReadingHandlers(parts),
       ...workflowRunHandlers(parts),
       ...workflowRightsHandlers(parts),
+      ...grantRequestHandlers({ services: parts.services, nameOf: parts.autopilots.nameOf }),
       ...workflowStartHandlers(parts),
       ...workflowSteerHandlers(parts),
       ...workflowAssistantHandlers(parts),

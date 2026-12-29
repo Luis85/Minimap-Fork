@@ -83,7 +83,7 @@ Genau eines von `run` und `checks` steht in der Datei. Exit-Code 0 heißt bestan
 | Starten und abbrechen    | ja, nach Freigabe                                                         | `checks.run`, `checks.cancel` ([04](issues/04-checks-als-workflow-ausfuehren.md))   |
 | Lauf und Ergebnis lesen  | nur als Strom, über MCP nicht ([10](issues/10-laeufe-ueber-mcp-lesen.md)) | `checks.results` ([04](issues/04-checks-als-workflow-ausfuehren.md))                |
 | Laufzeiten auswerten     | nein                                                                      | `checks.metrics` ([08](issues/08-laufzeiten-auswerten.md))                          |
-| Um Freigabe bitten       | nur für Autopiloten ([11](issues/11-um-freigabe-bitten.md))               | über 11                                                                             |
+| Um Freigabe bitten | `workflows.request-grant` ([11](issues/11-um-freigabe-bitten.md)) | Inbox, Workflows und Handy; erteilen bleibt beim Menschen |
 | Rechte erteilen          | nur der Mensch                                                            | nur der Mensch                                                                      |
 
 ## Offene Architekturarbeit an den Workflows
