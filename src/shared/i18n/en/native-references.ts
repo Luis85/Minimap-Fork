@@ -31,6 +31,7 @@ export const nativeReferences = {
   noPath: 'The local file path is unavailable.',
   missing: 'The selected file is missing. Check your references.',
   outside: 'The file is unavailable in this working folder.',
+  workContextChanged: 'The work context has changed. Check the context and send again.',
   stale: 'The line reference or project instruction is outdated. Select it again.',
   unsupported: 'This input is unavailable in the connected runtime.'
 }

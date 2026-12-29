@@ -48,6 +48,8 @@ interface ConfirmHow {
   beforeAsk?: () => void
   /** Ginge der Weg jetzt noch? Sonst bleibt auch nach „Verwerfen“ alles, wie es ist. */
   goes?: () => boolean
+  /** Läuft mit der Zustimmung, bevor eine neue Eingabe sie widerrufen kann. */
+  approved?: () => void
 }
 
 async function rememberDiscard(guard: EditGuard, drafts: DraftReference[]) {
@@ -100,19 +102,18 @@ export const useEditingStore = defineStore('editing', () => {
       if (!(await check(revoke, () => api.app.checkingLeave({ requestId }), requestId === announcedReload)))
         return false
     // Steht die Rückfrage dieses Fensters, fragt der Hauptprozess nicht zusätzlich.
-    const allowed = await confirmLeave('all', {
+    return confirmLeave('all', {
       drafts,
-      beforeAsk: () => api.app.checkingLeave({ requestId })
+      beforeAsk: () => api.app.checkingLeave({ requestId }),
+      approved: () => revokeOnInput(revoke)
     })
-    if (allowed) revokeOnInput(revoke)
-    return allowed
   }
 
   /** Bis das Fenster geht, fragen womöglich noch andere: Wer solange weiterschreibt, widerruft die Zustimmung. */
   let stopWaiting: (() => void) | undefined
   function revokeOnInput(revoke: () => void): void {
-    const known = leaving.openTexts()
-    const isNewer = (): boolean => [...leaving.openTexts()].some(([path, text]) => known.get(path) !== text)
+    const known = leaving.openInputs()
+    const isNewer = (): boolean => [...leaving.openInputs()].some(([path, input]) => known.get(path) !== input)
     const stop = watch(
       isNewer,
       (newer) => {
