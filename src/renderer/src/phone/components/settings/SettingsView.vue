@@ -57,7 +57,7 @@ const { available, checked, on, denied, toggle } = useNotifications()
             </div>
             <p v-if="denied" class="m-0 text-sm text-error" role="alert">{{ t.notAllowed }}</p>
           </div>
-          <div v-if="!device.served" class="px-3 pt-5">
+          <div class="px-3 pt-5">
             <h3 class="m-0 text-base font-semibold text-highlighted">{{ t.sight.title }}</h3>
             <div class="min-h-11">
               <SwitchButton class="notify" :on="telling" :label="t.sight.tell" @toggle="telling = !telling" />

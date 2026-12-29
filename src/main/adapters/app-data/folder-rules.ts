@@ -98,6 +98,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   },
   /** Folgt dem Verlauf: Mit der Session verschwindet beim nächsten Schreiben auch ihre Wahl. */
   nativeOwnerOptions: BY_SESSION,
+  nativeAllowedBy: BY_SESSION,
 
   markdownDrafts: text(one),
   inboxDrafts: text(texts('title', 'body')),

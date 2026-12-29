@@ -4,6 +4,16 @@
 
 Ein Rechner im lokalen Netz stellt ausgewählte Projekte bereit. Der Mensch startet Minimap im Terminal, koppelt dort ein Handy und entscheidet, in welchem Projekt dieses Gerät arbeiten darf. Auf dem Handy entsteht eine Session. Das Terminal kann offen bleiben, ohne dass jemand das Desktopfenster bedienen muss.
 
+## Nachtrag vom 29. Dezember 2026: ein Weg für App und Server
+
+Der Nutzer: „App oder CLI starten Server. Beide ermöglichen und machen das gleiche.“ ([Ticket 369](../issues/369-ein-weg-fuer-app-und-server.md)). Je Kern gibt es eine Freigabe, die App und Terminal einschalten, mit denselben Geräten, Rechten, Projekten und Wegen. Damit gelten nicht mehr:
+
+- **E3** und in A2 bis A4 die Rechte je Projekt und die Beschränkung auf die Startauswahl: Rechte gelten je Gerät, sichtbar sind die offenen und die zuletzt geöffneten Projekte wie in der App.
+- in **E2** die getrennte Kopplung und in **E4** der Satz, dass Operationen außerhalb der Geräteliste am Server gesperrt sind.
+- `--folder` als Pflicht unter „Bedienung“, Schritt 1.
+
+Es bleibt: Geräte und Rechte gibt nur der Mensch am Rechner; jeder Weg nennt sein Recht in [`ways.json`](../../../fixtures/remote-control/ways.json); Terminals ohne Fenster sind nur lesbar.
+
 ## Problem
 
 Wer nur Terminalzugang zum lokalen Rechner hat, kann Remote Control derzeit nicht vollständig einrichten. Die bisherige Freigabe bietet außerdem keine explizite Beschränkung auf die bei diesem Aufruf ausgewählten Projekte. Quelle ist der Auftrag zu #384 vom 26.12.2026.
@@ -95,7 +105,7 @@ Die Bindung erfolgt bei der Auflösung des Aufrufers im Tor. Der Adapter überse
 | Native Session starten | `sessions.start` und Startangaben aus Z235 | „Sessions starten“, nur freigegebene Angebote, kein unbeaufsichtigter Start. Projekt und Worktree am letzten möglichen Punkt prüfen. |
 | Rückfrage beantworten, Taste senden | `sessions.answer`, `remote.input` mit Taste oder Text | Zusatzrechte und aktuelle Fassung. Kein `sessions.typePrompt` für Geräte. |
 
-Die Schreibreservierung und das Vormerken gehören dem Session-Register (Z168, Z201, Z234). Fenster und Geräte arbeiten als derselbe Besitzer. Ein fremder Schreiber führt beim Senden zu `session-busy`. Die vorhandenen Grenzen je Gerät gelten auch hier (Z208). Operationen aus #372 außerhalb der Geräteliste, etwa profilweites Ändern von Agenten oder eine Inbox-Aktion ohne Katalogeintrag, werden nicht angeboten und bei direktem Aufruf abgewiesen. Vor Freischaltung im Servermodus braucht jede davon einen eigenen freigegebenen Vertrag. Keine Rückleitung zu fenstergebundenen Diensten. Jeder Weg aus #372 mit seiner Kennung oder Ablehnung steht in [`ways.json`](../../../fixtures/remote-control/ways.json), die Fälle zu E1 bis E4 in [`project-access.json`](../../../fixtures/remote-control/project-access.json).
+Die Schreibreservierung und das Vormerken gehören dem Session-Register (Z168, Z201, Z234). Fenster und Geräte arbeiten als derselbe Besitzer. Ein fremder Schreiber führt beim Senden zu `session-busy`. Die vorhandenen Grenzen je Gerät gelten auch hier (Z208). Operationen aus #372 außerhalb der Geräteliste, etwa profilweites Ändern von Agenten oder eine Inbox-Aktion ohne Katalogeintrag, werden nicht angeboten und bei direktem Aufruf abgewiesen. Vor Freischaltung im Servermodus braucht jede davon einen eigenen freigegebenen Vertrag. Keine Rückleitung zu fenstergebundenen Diensten. Jeder Weg aus #372 mit seiner Kennung oder Ablehnung steht in [`ways.json`](../../../fixtures/remote-control/ways.json).
 
 ### E5 · Ereignisse und Ressourcen
 
@@ -122,7 +132,7 @@ Erster Schnitt ist **84** mit isolierten Vertragsfällen ohne LAN-Freigabe. Dana
 
 Stand: Merge von #369 (`9d4625e0a6`) in #384. Die Projektleitung hat dem ersten Punkt am 27. Dezember 2026 zugestimmt.
 
-1. **Wege ohne Operation am Tor (Abweichung von E167).** Sessions, Aufträge, Antworten, Starts, Terminals und Pull Requests führen durch das Gerätetor. Für den Rest der Handyseite aus #372 gibt es dort noch keine Operation: Bilder, Suche, Projekte zur Wahl, Gruppen, Ideen, Draft-PRs, Zusammenfassungen, Inbox, Agenten, Berichte und einige Aktionen am Chat. **Grund:** Jede davon als Operation zu bauen hätte ihn um über vierzig neue Operationen vergrößert, sie wegzulassen hätte dem Nutzer Funktionen genommen, die er täglich benutzt. **Was dafür gilt:** Die Wege stehen fest in `src/main/device-sessions/ways.ts`. Jeder erkennt das Gerät und sein Recht bei jedem Aufruf neu, auch nach einem Entzug bei offener Verbindung. Ein Weg, der dort nicht steht, macht `tests/unit/main/remote-control/ways.test.ts` rot. Am Server bleiben sie gesperrt (`served-ways.ts`). **Ende:** Die Tickets 300 bis 305 ersetzen sie Gruppe für Gruppe; die Liste wird nur kürzer.
+1. **Wege ohne Operation am Tor (Abweichung von E167).** Sessions, Aufträge, Antworten, Starts, Terminals und Pull Requests führen durch das Gerätetor. Für den Rest der Handyseite aus #372 gibt es dort noch keine Operation: Bilder, Suche, Projekte zur Wahl, Gruppen, Ideen, Draft-PRs, Zusammenfassungen, Inbox, Agenten, Berichte und einige Aktionen am Chat. **Grund:** Jede davon als Operation zu bauen hätte ihn um über vierzig neue Operationen vergrößert, sie wegzulassen hätte dem Nutzer Funktionen genommen, die er täglich benutzt. **Was dafür gilt:** Die Wege stehen fest in `src/main/device-sessions/ways.ts`. Jeder erkennt das Gerät und sein Recht bei jedem Aufruf neu, auch nach einem Entzug bei offener Verbindung. Ein Weg, der dort nicht steht, macht `tests/unit/main/remote-control/ways.test.ts` rot. Am Server gelten sie wie in der App (369). **Ende:** Die Tickets 300 bis 305 ersetzen sie Gruppe für Gruppe; die Liste wird nur kürzer.
 2. **Warten statt Ablehnen (Abweichung von E201 und E234).** Arbeitet im Chat ein Agent oder ein Workflow, weist die Zielarchitektur den Auftrag eines Geräts ab. Seit 64 und 251 stellt der Rechner ihn an und schickt ihn nach dem Lauf; in den fremden Lauf geht er nie. So hat es der Nutzer für #372 gewollt („ja zur Warteschlange“). Entzug und Ende der Freigabe verwerfen ihn wie dort.
 3. **Älterer Stand beim Nachreichen.** Kannte das Handy den laufenden Auftrag, geht eine Nachricht auch dann hinein, wenn inzwischen ein anderer etwas nachgereicht hat (262). Zwei Nachrichten zugleich gehen nacheinander ab.
 

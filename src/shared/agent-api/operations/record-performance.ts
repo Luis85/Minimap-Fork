@@ -33,7 +33,9 @@ const recordingSchema = v.strictObject({
       medianMs: v.number(),
       p90Ms: v.number(),
       longestMs: v.number(),
-      errors: v.number()
+      errors: v.number(),
+      /** In welchem benannten Vorgang er begann, nach Gesamtzeit; was ohne einen lief, fehlt. */
+      callers: v.array(v.strictObject({ name: v.string(), count: v.number(), totalMs: v.number() }))
     })
   ),
   /** Weitere Vorgänge, die nicht mehr in der Liste stehen. */
@@ -86,7 +88,7 @@ export const coreStopRecording = defineOperation({
   reasons: { 'no-recording': 'absent' },
   description:
     'Stop the running measurement and get the ranking: per operation how often it ran, total, median, 90th percentile ' +
-    `and longest time in milliseconds and its errors, plus stalls of the main process. ${CONTENT}` +
+    `and longest time in milliseconds, its errors and which operations called it, plus stalls of the main process. ${CONTENT}` +
     'no-recording: none is running; core.recording still has the last result.'
 })
 

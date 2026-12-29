@@ -1,4 +1,5 @@
 /** Die Aufzeichnung der Leistung (remote-control/361): Rangliste, Stillstände, Zeit ohne Namen, Ende und Grenzen. */
+import { AsyncResource } from 'node:async_hooks'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMainThreadWatch } from '@src/main/diagnostics/main-thread'
 
@@ -35,6 +36,26 @@ beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
 
 describe('Aufzeichnung der Leistung (remote-control/361)', () => {
+  it('nennt je Vorgang, wer ihn auslöste, auch nach einem Warten, aber keinen beendeten', async () => {
+    const { recording, during, block } = setup()
+    recording.start(10)
+    const read = (ms: number) => during('board.read', () => block(ms))
+    let later = () => {}
+    await during('pulls.list', async () => {
+      await Promise.resolve()
+      read(5)
+      later = AsyncResource.bind(() => read(1))
+    })
+    during('costs.read', () => (read(20), read(10)))
+    later()
+    const board = recording.stop()?.operations.find(({ name }) => name === 'board.read')
+    expect(board).toMatchObject({ count: 4 })
+    expect(board?.callers).toEqual([
+      { name: 'costs.read', count: 2, totalMs: 30 },
+      { name: 'pulls.list', count: 1, totalMs: 5 }
+    ])
+  })
+
   it('ordnet nach Gesamtzeit und nennt Anzahl, Summe, Median, 90-%-Wert, längsten Lauf und Fehler', () => {
     const { recording, during, block } = setup()
     recording.start(10)

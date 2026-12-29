@@ -4,18 +4,24 @@
  * lesen.
  */
 import { expect, it, vi } from 'vitest'
+import { localOwner } from '@src/main/ports/connection'
 import type { RemoteStart } from '@src/shared/remote'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { root, shared, startable } from './computer'
 
 /** Ein Chat, den das Handy mit „Alles erlauben“ begann und dessen erster Auftrag fertig ist. */
-async function allowed(served = false) {
+async function allowed(windowless = false) {
   const provider = fakeNativeProvider('wait')
   provider.capabilities = async () => ({ value: startable })
   const start = vi.spyOn(provider, 'start')
   const answer = vi.spyOn(provider, 'answer').mockResolvedValue({ value: true })
-  const sources = served ? { served: () => [{ path: root, name: 'root' }] } : {}
-  const parts = await shared({ provider, sources })
+  const parts = await shared({ provider })
+  // Am Server ist das Projekt offen, hat aber kein Fenster.
+  if (windowless) {
+    parts.windows.splice(0)
+    parts.sources.openEnvironments = () => [root]
+    parts.sources.ownerOf = () => localOwner(() => true)
+  }
   const { chat, sessions } = parts
   const order: RemoteStart = {
     ...{ request: crypto.randomUUID(), project: (await chat.starts.projects())[0]!.id, provider: 'fake', model: 'm' },
@@ -46,8 +52,8 @@ async function allowed(served = false) {
 it.each([
   ['App', false],
   ['Server', true]
-])('%s: Der Folgeauftrag schreibt weiter, und Minimap erlaubt seinen Befehl selbst', async (_place, served) => {
-  const { start, answer, goOn } = await allowed(served)
+])('%s: Der Folgeauftrag schreibt weiter, und Minimap erlaubt seinen Befehl selbst', async (_place, windowless) => {
+  const { start, answer, goOn } = await allowed(windowless)
   expect(start.mock.calls[0]![0].config.profile).toBe('approval')
   await goOn()
   expect(start.mock.calls[1]![0].config).toEqual(start.mock.calls[0]![0].config)
@@ -58,8 +64,8 @@ it.each([
 it.each([
   ['App', false],
   ['Server', true]
-])('%s: einschalten braucht beide Rechte, wieder fragen lassen nur das für Freigaben', async (_place, served) => {
-  const { chat, id, stock, item } = await allowed(served)
+])('%s: einschalten braucht beide Rechte, wieder fragen lassen nur das für Freigaben', async (_place, windowless) => {
+  const { chat, id, stock, item } = await allowed(windowless)
   const { id: device } = stock.devices.list()[0]!
   const set = (on: boolean) => chat.act({ id, sequence: 0, decision: 'allow-all', on }, () => true)
   await stock.devices.setRights(device, { control: true, start: false })

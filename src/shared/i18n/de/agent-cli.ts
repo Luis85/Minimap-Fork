@@ -34,7 +34,11 @@ export const agentCli = {
     running: 'Kern läuft schon',
     busy: (reason: string) => `Kern läuft weiter: ${reason}. Noch einmal Strg+C beendet ihn trotzdem`,
     folder: 'Umgebung in diesem Ordner öffnen, mehrfach möglich',
-    remoteFlag: 'Genau diese Ordner fürs Handy freigeben, nur an einem Terminal',
+    remoteFlag:
+      'Remote Control einschalten, solange dieses Terminal offen ist; ohne „--folder“ mit den zuletzt offenen Projekten',
+    /** `minimap serve` ohne `--remote`, aber mit dem Schalter der App (remote-control/369). */
+    remoteWithApp:
+      'Remote Control ist an: In der App ist „Beim Start von Minimap aktivieren“ gewählt. Ausschalten in Minimap unter Remote Control',
     pairFlag: 'Mit „--remote“: gleich einen Code zum Koppeln zeigen',
     /** Läuft der Kern schon, je Ordner eine Zeile; dahinter steht sein Pfad. */
     folderOpen: 'Ordner schon offen',
@@ -67,10 +71,13 @@ export const agentCli = {
     remote: {
       commands: {
         pair: 'koppeln',
+        on: 'einschalten',
+        off: 'ausschalten',
         show: 'geräte',
         allow: 'erlaube',
         forbid: 'verbiete',
         remove: 'entferne',
+        'take-back': 'zurücknehmen',
         help: 'hilfe'
       },
       /** Die Wörter hinter „erlaube“ und „verbiete“. */
@@ -78,7 +85,7 @@ export const agentCli = {
       rightNames: { answer: 'Freigaben beantworten', start: 'Sessions starten' },
       always: 'lesen und Nachrichten senden',
       help: (names: Record<string, string>, rights: Record<string, string>) =>
-        `Befehle: ${names['pair']}, ${names['show']}, ${names['allow']} oder ${names['forbid']} <Nummer> <${rights['answer']}|${rights['start']}>, ${names['remove']} <Nummer>, ${names['help']}`,
+        `Befehle: ${names['pair']}, ${names['show']}, ${names['on']}, ${names['off']}, ${names['allow']} oder ${names['forbid']} <Nummer> <${rights['answer']}|${rights['start']}>, ${names['remove']} <Nummer>, ${names['take-back']} <Nummer>, ${names['help']}`,
       devices: 'Geräte',
       none: 'Kein Gerät gekoppelt',
       unnamed: 'Gerät',
@@ -89,9 +96,15 @@ export const agentCli = {
       fingerprint: 'Zertifikat · SHA-256',
       lasts: 'gilt 30 Minuten für ein Gerät',
       unclear: 'Nichts geändert',
+      off: 'Remote Control ist aus, wieder an mit',
+      alsoOn: 'Auch in der App eingeschaltet',
+      unanswered: 'Danach kann niemand mehr Rückfragen beantworten',
+      left: 'Erlaubnisse gelten noch',
+      leftRemoved: 'entferntes Gerät',
       problems: {
         gone: 'Kein Gerät mit dieser Nummer, nichts geändert',
-        closed: 'Freigabe beendet, nichts geändert',
+        closed: 'Remote Control ist aus, nichts geändert',
+        failed: 'Remote Control nicht eingeschaltet',
         'not-granted': 'Nicht gespeichert, Recht nicht erteilt',
         'not-saved': 'Entzogen, aber nicht gespeichert: nach einem Neustart gilt es wieder'
       }
@@ -140,7 +153,7 @@ export const agentCli = {
     'start-failed': 'Kern nicht gestartet',
     'start-timeout': 'Kern nicht rechtzeitig bereit',
     'core-ended': 'Kern unerwartet beendet',
-    'core-running': 'Kern läuft schon, „--remote“ gilt nur beim Start',
+    'core-running': 'Kern läuft schon, „--remote“ gilt nur beim Start: Remote Control in Minimap einschalten',
     'remote-unavailable': 'Remote Control lässt sich in dieser Version noch nicht am Terminal freigeben',
     'remote-failed': 'Remote Control nicht freigegeben',
     'listen-failed': 'lokale Tür nicht geöffnet',

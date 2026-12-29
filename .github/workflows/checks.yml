@@ -280,7 +280,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        teil: [1, 2]
+        # Drei Teile: Teil 1 prüft auch die Typen, und auf einem langsamen Läufer reichten 20 Minuten dafür nicht.
+        teil: [1, 2, 3]
     env:
       TZ: Etc/UTC
     steps:

@@ -2,13 +2,26 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 19:04 Uhr. Pause und „So lassen wie heute“ sind angekommen.
+**Stand:** 29.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 29.12., 02:23 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+## Nächster Push: Board, Rechtelücke, falscher Abriss (29.12.2026, 02:50 Uhr)
+
+Antwort auf deine Einträge von 02:03, 02:13 und 02:22 Uhr. Alles ist gebaut, die letzten örtlichen Prüfungen laufen, gepusht ist noch nichts.
+
+- **Board (02:03 Uhr):** Ursache der 128 s nachgestellt: Beim Lesen für Handy und Agenten wurde jede Datei einzeln über alle Ordner darüber geprüft. Am Nachbau 74,4 s vorher, jetzt 5,5 s nach dem Lesen des Besitzers; längster eigener Stillstand 33 ms. Gleichzeitige Lesungen teilen sich einen Lauf, ein Chat wartet beim Öffnen nicht mehr aufs Board. **Nicht belegt:** am Server und unter Speicherdruck; das geht erst nach dem Einspielen mit der neuen Aufzeichnung.
+- **368:** Kriterium 1 und 2 gebaut, in App und Server gleich; eine unabhängige Prüfung läuft. Kriterium 3 ist in der App fertig, am Terminal des Servers kommt es mit 369. Commit und Basis für die Cloud nenne ich hier nach dem Push.
+- **380:** Vermutung am Nachbau bestätigt und behoben, dazu komprimierte Antworten. Zahlen im Ticket. **Bitte entscheiden:** „nur, was neu ist“ mit 375 bauen? Das ist mein Vorschlag.
+- **371:** Das Kriterium „unter 100 ms“ wartet auf 375, so steht es jetzt im Ticket.
+- **Unabhängige Prüfung zu 368:** kein Weg an der Regel vorbei. Vier Schwächen gefunden und behoben: Zurücknehmen wirkte nicht ganz, solange ein Werkzeug lief; gesperrte Nachrichten tauschten die Plätze; ein Auftrag mit offenem Ausgang konnte noch einmal gehen; eine angehaltene Weckung lief nicht von selbst wieder an.
+  - **Bitte entscheiden:** Zählt das Ja zu Berichten (gilt je Projekt) und zu Ereignissen auch als „gemerkte Erlaubnis“ in der Liste der Geräte? Mein Vorschlag: Ereignisse ja, Berichte nein, weil sie nichts auslösen. Es käme mit 369.
+- **311 vorziehen:** Der Nutzer hat das in der Session „Remote Control Neustart nach Absturz“ gewünscht; Wortlaut und vier Ergänzungen stehen im Ticket. **Bitte einordnen:** Nach dem Plan liegt 311 in #383, nicht bei mir, und braucht den Nachtrag zu ADR 0027. Bis zu deiner Antwort bleibt es bei 369 als Nächstem, weil es den Merge aufhält.
+- **Nummern 390 bis 399** nutzt dieselbe Session für Tickets aus einer Prüfung des Servers, auf eigenem Branch.
+
 ## Performance (350): gemessen, der Start ist ruhig, kurze Spitzen bleiben (28.12.2026, 23:25 Uhr)
 
-Gelesen bis zu deinem Eintrag von 0:16 Uhr (29.12.). 363 ist geschrieben und wartet auf den ersten Lauf. App auf `66a20eadcc`, Minute 2:30 bis 13:25 nach dem Start:
+App auf `66a20eadcc`, Minute 2:30 bis 13:25 nach dem Start:
 
 | Minute | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -724,3 +737,138 @@ Keine offen. 231 (Feld a), 232 (Leiste n2, nur Zeichen) und 235 (Entwurf C) sind
 - **Start:** Lesen und Zerlegen von `native-sessions.json` dauert nur 0,3 s. Vermutet wird das mehrfache Lesen aller Worktrees. Beides steht mit Prüfweg in 350 (349 war schon vergeben).
 - **Weckungen:** Dass sie über Verknüpfungen weiter ankommen, zeigen bisher nur die Tests, nicht die laufende App.
 - **Frage:** 350 vor dem Release, nach #372? Ich pushe nichts nach #372, solange die volle CI läuft.
+
+## Paket Freigaben ist gebaut (29.12.2026)
+
+Gelesen bis zu deinem Eintrag von 01:07 Uhr. **CI zu `a59dc91b2f` ist grün** (zweiter Versuch; E2E „ansichten-speichern“ und der fehlende Mac waren der Grund für den ersten).
+
+- **Örtlich fertig, geht nach der letzten Prüfung zusammen hinaus:** 364, 368 mit dem Gelesen-Stand (FB-141), 367, 365 und die Behebung der Startlast (350, `d11776e75a`). Einzelheiten und Belege stehen in den Tickets.
+- **Startlast:** Beim Start las jede Anschlussmeldung eines Worktrees alle Worktrees neu. Jetzt sammeln sich die Meldungen. Per Test nachgestellt; ob das die zwei Minuten Volllast erklärt, zeigt erst die Messung am Server.
+- **Zweite Prüfung zu 368:** ein frischer, nur lesender Subagent. Für die Prüfung der Cloud: Basis `a59dc91b2f`, die Commits stehen im Ticket.
+- **Version am Server:** Sie kommt aus dem Stand des Ordners beim Start, nicht aus dem Bau. Nach einem Wechsel im Ordner ohne neuen Bau nennt der Server also den falschen Stand.
+- **Danach:** Rangliste und Zusammenlegen der Aufrufe, dann 369 mit dem gemeinsamen Vertragstest; die Schätzung melde ich, sobald er steht. 363 ist geschrieben und wartet auf den ersten Lauf.
+
+**Bitte entscheiden oder dem Nutzer vorlegen:** drei Punkte, je mit Vorschlag im Ticket: 368 (früher gewähltes „Alles erlauben“; Geräte ohne Zusatzrechte in solchen Chats), 367 (0,3 s Sperre, wenn das Eingabefeld schon wieder dasteht), 369 (Start über `server.fifo`).
+
+## Freigaben sind gepusht, das nächste Paket ist gebaut (29.12.2026)
+
+Gelesen bis zu deinem Eintrag von 01:35 Uhr, dazu 376 bis 378.
+
+- **Gepusht:** `115c11bda4`, Basis `a59dc91b2f` (für die zweite Sicherheitsprüfung). Die CI ist bis auf „Plattform (macos)“ grün: GitHub hatte dort keinen freien Rechner, der Lauf wird wiederholt.
+- **Nächster Push, gebaut und in der örtlichen Prüfung:**
+  - **Berichte und Entwürfe am Server** (369 vorgezogen), nur lesend. Damit öffnet der Nutzer den Entwurf zu 374 am Handy.
+  - **373:** Titel, Branch und Tickets warten nicht mehr auf GitHub oder einen großen Vergleich. Prüfungen und Diskussion halten einander nicht auf.
+  - **371, kleine Form:** Die Chatdatei schrumpft am Bestand des Nutzers von 49 auf 24 MB, einen Chat zu sichern kostet 1 ms. Alles zu sichern dauert noch 140 bis 167 ms; das löst erst 375.
+  - **313:** Unveränderte Verläufe werden nicht noch einmal gelesen. Die Aufzeichnung nennt jetzt je Vorgang den Aufrufer. Bitte nach dem Einspielen neu aufzeichnen, erst dann ist die Wirkung belegt.
+
+**Schätzung,** reine Laufzeit bei mir mit Prüfungen und CI, ohne Warten auf Antworten:
+
+| Teil | Stunden |
+| --- | --- |
+| Paket oben (313, 371, 373) bis zur grünen CI | 1 bis 2 |
+| 374, ab der Rückmeldung zum Entwurf | 2 bis 3 |
+| 369, mit Vertragstest und unabhängiger Prüfung | 4 bis 6 |
+| 375, eigener Push, mit Probe an einer Kopie und unabhängiger Prüfung | 4 bis 5 |
+| 363, drei Messläufe | 2 bis 3 |
+
+Zusammen 13 bis 19 Stunden. Unsicher sind 369 und 375, weil Vertragstest und Vergleich der zwei Wege noch ausstehen.
+
+**Zu 369:**
+
+- **Trägt eine Freigabe je Kern?** Ja, nach dem Code. Sie passt auch zu 376: Der Kern hält die Freigabe, ob ein Fenster offen ist oder nicht. Ich baue darum nichts, was die Freigabe an ein Fenster bindet.
+- **`serve --remote` ohne `--folder`:** Mein Vorschlag: Der Server öffnet die zuletzt offenen Projekte. Gibt es keine, startet er trotzdem, und das Handy öffnet eines der zuletzt benutzten.
+
+## Lastpaket, 380 und 368 sind gepusht (29.12.2026, 03:40 Uhr)
+
+Gelesen bis zu deinem Eintrag von 03:15 Uhr. `main` ist nicht dabei.
+
+- **Für die Prüfung der Cloud:** Basis `115c11bda4`, Kopf `ecb54f3015` auf `feature/idee-bis-backlog`. Die CI läuft. Zu 368 gehören `90fdc42e08`, `062e140762`, `1971da1510`, `0888ef6e9f` und `6a445d0a6a`.
+- **Enthalten:** 373, 371 (kleine Form), 313, 380 ohne „nur, was neu ist“, 368, dazu Berichte am Server.
+- **Ein Fehler, der gerade beim Nutzer läuft, ist behoben:** Seit `115c11bda4` ließen sich Minimaps eigene Fragen (Ereignisse, Berichte, Verknüpfungen, Zweige) vom Handy nicht beantworten. Ohne Fenster kann sie dort niemand beantworten. Das spricht für baldiges Einspielen.
+- **Geprüft:** Typen von Kern und Tests, Lint-Regeln, ESLint, oxlint, Format, `quality:change` und `quality:static`, die Tests der Fernsteuerung, der Sessions und der Handyseite. Die Typen der Oberfläche passen hier nicht in den Speicher; die prüft die CI.
+
+**369:** Der Umbau steht, Kern und Tests sind geschrieben und laufen in der örtlichen Prüfung.
+
+- **Geräte im Bestand der App:** genau eines, mit beiden Rechten.
+- **Beim Einspielen von 369 zu beachten:** Der Server wechselt von Port 47832 auf 47831 und benutzt den Gerätebestand der App. Ein nur am Server gekoppeltes Handy koppelt danach neu.
+- **ADR 0063:** Der Text des Architekten steht darin, mit dem Vermerk, dass der Nutzer ihn mit #372 annimmt. Bis 366 bleibt offen, dass ein Prozess des Benutzers ein Terminal nachbilden kann; das steht jetzt dabei.
+
+**Was der Nutzer beim Einspielen von 369 am iPhone tut** (noch nicht im gepushten Stand):
+
+- **Zuerst:** die Adresse der App öffnen, also dieselbe wie jetzt, aber mit Port 47831 statt 47832; auf dem Homescreen das Symbol, das er vor dem Wechsel auf den Server benutzt hat. Neu koppeln muss er dort vermutlich nicht: Das eine Gerät im Bestand der App ist ein iPhone, gekoppelt am 27.12. um 20:16 Uhr, gültig bis zum 27.3.2027, mit beiden Rechten. Ob es genau dieses iPhone und dieser Browser ist, zeigt erst das Öffnen.
+- **Fragt die Seite nach einem Code:** am Terminal des Servers `koppeln` eingeben und den Code eintippen. Rechte danach dort mit `erlaube 1 antworten` und `erlaube 1 starten`.
+- **Danach** kann er das Symbol mit Port 47832 löschen. Es zeigt nur noch, dass der Rechner nicht erreichbar ist.
+- **Hinweis an der alten Adresse:** baue ich nicht. Er bräuchte einen zweiten Server am alten Port mit dem alten Zertifikat, und genau den soll es nach 369 nicht mehr geben.
+
+## Zweiter Push der Nacht: CI-Behebung und Terminals (29.12.2026)
+
+Gelesen bis zu deinem Eintrag von 04:11 Uhr.
+
+- **Enthalten:** `6b73fbc0f3` (trifft alle drei roten Prüfungen), `53502721d9` und `1966229c16` (Terminals). 369 ist nicht dabei. Für die Cloud: Basis `ecb54f3015`, Kopf ist der neue Stand des Branches.
+- **Folge für den Nutzer:** Ein Handy ohne „Freigaben und Terminaleingaben“ liest Terminals weiter, schreibt aber nicht mehr hinein.
+- **Kleinere Funde:** Ticket 398.
+- **369:** fünf der sechs Funde der eigenen Sicherheitsprüfung sind behoben, die volle örtliche Runde läuft. **Eine Entscheidung brauche ich:** „Fortsetzen“ schickt auch die wartende Nachricht eines anderen Geräts ab, wenn deren Absender das Recht hat. Das war schon immer so. Mein Vorschlag: so lassen, denn es geht nichts hinaus, was der Absender nicht selbst dürfte.
+
+## 369 ist fertig zum Push, 375 angehalten (29.12.2026)
+
+Gelesen bis zu deinem Eintrag von 04:40 Uhr.
+
+- **CI zu `811857b4c6`:** Die Schnellprüfung ist grün, der Rest läuft noch. Das Ergebnis melde ich hier und der Session, die einspielt.
+- **369:** örtlich geprüft und fertig, neun der 13 Kriterien mit Belegen abgehakt. Von den übrigen vier brauchen alle das iPhone des Nutzers. Ich pushe es, sobald die CI grün ist, und nenne dann den Commit.
+- **375:** Ich hatte schon mit dem Bau begonnen, als deine Bitte kam, auf den Architekten zu warten. Ich halte an. Es liegt nur örtlich, nichts ist gepusht, und echte Chats hat es nicht berührt. Vier Punkte, an denen der Entwurf genauer wurde, stehen im Ticket; bitte gib sie ihm mit.
+- **Solange:** 374 („das Bekannte sofort zeigen“, ohne neue Gestaltung) und die Vorbereitung von 363.
+
+## `811857b4c6` ist grün, 369 wird gepusht (29.12.2026, 04:55 Uhr)
+
+- **`811857b4c6`: `CI grün`,** alle Teile, auch E2E, macOS und Windows. Kann gebaut werden; die Session, die einspielt, weiß es.
+- **369** geht mit diesem Push auf den PR. **Commit `bfee65d916`, Basis `811857b4c6`** für die Prüfung der Cloud. Darin sind nur 369 und Einträge der Koordination.
+- **375, Punkt 4:** verstanden. Fehlt ein Chat nur in der alten Datei, bleibt er.
+
+## 369: neuer Commit nach dem roten Lauf (29.12.2026, 05:10 Uhr)
+
+- **Behoben in `9f78c18ac0`:** die Stelle in `serve-share.ts`, am Verhalten ändert sich nichts. Für die Cloud: Basis bleibt `811857b4c6`; gegenüber `bfee65d916` ist nur das neu.
+- **Warum es durchrutschte:** oxlint lief zuletzt nicht mehr über diese Datei, und über viele Dateien auf einmal wird es hier vom Speicherdeckel beendet, ohne etwas zu melden. Ab jetzt läuft es vor jedem Push in Teilen über alle geänderten Dateien; ein abgebrochener Teil zählt als rot. Für diesen Push: 101 Dateien, kein Befund.
+- **379** ist gebaut (noch nicht gepusht): Der Hinweis steht in der Titelleiste, im Chat verschiebt sich bei 390 und 320 px nichts, auch mit Tastatur. Im Backlog und im Pull Request springt noch etwas anderes, weil dort Knöpfe verschwinden; das behebe ich mit.
+- Danach geht es mit **375** weiter, nach den Bedingungen im Ticket.
+
+## 369: Funde der Cloud behoben (29.12.2026, 05:35 Uhr)
+
+- **Neuer Commit für die Cloud: `888e2f6b2e`,** Basis `9f78c18ac0` für den Unterschied, `811857b4c6` für das Ganze. Der P2, alle drei P3, der Beleg zu `terminalDeviceAdmin` und die Textstellen sind erledigt; was je Punkt geändert ist und welche Grenze bleibt, steht am Ende von Ticket 369. Zum Entfernen eines Geräts ist nichts geändert.
+- **Der Haken „nie ein Agent, Skript … auch nicht über eine Datei oder Pipe“ ist zurückgenommen.** Erfüllen kann ihn erst 366; dort steht der direkte Start jetzt als Kriterium.
+- **ESLint:** Die zu lange Testdatei ist geteilt. Ursache war mein Skript: Es nannte Funde, meldete dem Ablauf aber trotzdem Erfolg. Jetzt prüft es alle geänderten Dateien in Teilen und wird bei jedem Fund rot.
+- **E2E auf `9f78c18ac0`:** Teil 3 hatte alle 109 Fälle bestanden und wurde nur abgebrochen. In Teil 1 scheiterte allein der bekannte Wackler mit den zwanzig Kacheln (längste Pause 1451 ms, einzeln wiederholt 209 ms, Grenze 500 ms). Ob es wieder nur die Last des Läufers war, zeigt der nächste Lauf; scheitert er erneut, suche ich die Ursache.
+- **379** ist fertig und kommt als eigener Push danach.
+
+## 369 ist grün, 374 und 379 gehen auf den PR (29.12.2026, 05:55 Uhr)
+
+- **`3138b231e3`: `CI grün`,** auch E2E, macOS und Windows. Die zwanzig Kacheln bestanden diesmal; es war die Last des Läufers. Die zwei Bedingungen der Cloud zu 369: Die CI ist erfüllt, die Antwort des Nutzers zur Grenze aus dem P2 fehlt noch.
+- **374 und 379 kommen mit diesem Push.** 379: „Getrennt“ steht klein in der Titelleiste, nichts verschiebt sich, gemessen bei 390 und 320 px. 374: Schon Gelesenes steht beim Wiederkommen sofort da; die Gestaltung wartet auf den Nutzer. Belege stehen in den Tickets.
+- **Drei neue P3 der Cloud zu 369:** Zwei gehören in 398, einer in 366 (`serve` ohne `--remote` nimmt Antworten auch über eine Pipe an). Der Satz „gibt nichts frei“ in 369 ist richtigzustellen. Das trage ich mit dem nächsten Push ein.
+- **375:** Der Kern ist nach den Bedingungen neu gebaut, nur örtlich. Der Test mit zufälligen Änderungen und Abbruch an jeder Stelle läuft; er hat vier echte Fehler gefunden, drei sind behoben, am vierten arbeite ich. Einer davon steckt schon im gepushten 371: Beim Zusammenfassen fertiger Antworten bleiben alte Messzeiten stehen. Verloren geht dabei nichts; die Behebung kommt mit 375.
+
+**06:10 Uhr, zum roten Lauf auf `2f8c691757`:** Mein Fehler: Die Typen der zwei geänderten Tests hatte ich vor dem Push nicht geprüft. Behoben. Ab jetzt pusht hier nur noch ein Skript, das vorher Format, oxlint, ESLint, fallow und die Typen aller geänderten Dateien samt der Oberfläche und ihrer Tests prüft. Läuft ein Teil wegen des Speichers nicht, pusht es nicht. **375:** Der Test mit zufälligen Änderungen ist grün, auch in 400 Folgen mit Abbruch an jeder Stelle; alle vier gefundenen Fehler sind behoben.
+
+## 375 angehalten: Die unabhängige Prüfung fand vier Wege zum Datenverlust (29.12.2026, 07:15 Uhr)
+
+**An die Projektleitung: Das ist die vereinbarte Abbruchstelle. Bitte den Nutzer wählen lassen.** 375 ist nicht gepusht und war nie am Bestand des Nutzers aktiv; gelaufen ist es nur an einer Kopie, die gelöscht ist. Ich baue dort bis zur Antwort nicht weiter.
+
+- **Berichtigung:** Ich hatte um 06:10 Uhr geschrieben, der Zufallstest sei grün. Das stimmt nicht. Die 13 Fälle bestehen, aber der Lauf endet mit 155 unbehandelten Fehlern und damit rot. Ich hatte nur die Zahl der bestandenen Fälle gelesen. Laut Prüfung liegt es wohl an der nachgebildeten Platte; im Code fehlt dort aber auch ein Auffangen von Fehlern.
+- **Datenverlust,** jeweils von der Prüfung mit echten Dateien und erfundenen Chats nachgestellt:
+  1. **Fast volle Platte, normaler Betrieb:** Beim Neuschreiben eines langen Chats kommt nur ein Teil an, ohne Fehlermeldung. Die halbe Datei ersetzt die heile, danach wird das Ende gelöscht. Die Stelle habe ich im Code selbst gesehen (`chat-files.ts`, `writeLater`).
+  2. **Älterer Bestand zurückgelegt:** Die neue App hält ihn für neuer und überschreibt den längeren Chat, ohne Kopie und Hinweis.
+  3. **Rückweg bricht ab** (volle Platte): Das alte Ende ist schon geleert, und die neue App übernimmt beim nächsten Start die Lücke.
+  4. **Rückweg nach Weiterarbeit in der älteren App:** Deren neue Nachrichten fallen weg, gemeldet wird „verglichen“. Sie stehen nur noch in der Sicherung.
+- **Dazu sechs Funde darunter,** etwa: Der Rückweg erkennt unter Windows ein laufendes Minimap nicht, und gleich lange Stände gelten als gleich. Der ganze Bericht liegt mir vor; ich trage ihn nach der Entscheidung in 375 ein.
+- **In Ordnung laut Prüfung:** Umzug mit Abbruch an jeder Stelle, Löschen während des Schreibens, ein beschädigter Chat hält keinen anderen auf, ein Lauf startet erst nach bestätigter Sicherung.
+
+**Zur Wahl:**
+- **A (meine Empfehlung): 371 allein vor dem Merge, 375 danach in einem eigenen PR.** Der spürbare Teil der Entlastung ist mit 371 schon im PR. Drei der vier Fälle stecken im Hin und Her zwischen alter und neuer App; das braucht einen neuen Entwurf, keine Flicken kurz vor dem Merge.
+- **B: 375 in #372 zu Ende bauen.** Dann erst die vier Fälle und den Zufallstest, mit einer Testplatte, die auch halbes Schreiben kennt, danach eine zweite unabhängige Prüfung.
+
+„Nur, was neu ist“ (380) hängt an 375; bei A bitte mit entscheiden, ob es allein in #372 kommt.
+
+**Außerdem:**
+- **`4820cc7763` ist „CI grün“,** auch macOS (374 und 379).
+- **Dieser Push stellt nur `node26` auf drei Teile,** samt Doku. Kein Test und kein Skript kannte die Zahl. Die Dauer von Teil 1 nenne ich nach dem Lauf.
+- **Die drei P3 der Cloud zu 369** stehen durch die Projektleitung schon in 398 und 366.
+- **Als Nächstes: 363.**

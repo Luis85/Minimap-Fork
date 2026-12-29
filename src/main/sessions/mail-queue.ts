@@ -83,7 +83,7 @@ export function mailQueue(
     for (const v of job.voices) if (v.sessionId) notify(v.sessionId)
   }
   function persist(source: NativeConversation, job: MailJob) {
-    const saved = sessions.saveLinks()
+    const saved = sessions.saveLinks(source.entry)
     publish(job)
     schedule(source.entry.environment)
     return 'value' in saved

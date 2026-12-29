@@ -6,12 +6,13 @@ import type { WindowRegistry } from '../ports/window-registry'
 /** Das Fenster des Projekts, sonst der Kern, solange es ohne Fenster offen ist (`minimap serve`). */
 export function startOwner(
   registry: Pick<WindowRegistry, 'environmentPages'>,
-  opener: { openEnvironments(): readonly AbsolutePath[] }
+  /** Die offenen Projekte, die das Handy sehen darf. */
+  open: () => readonly AbsolutePath[]
 ) {
   return (root: AbsolutePath): Connection | undefined => {
     const window = registry.environmentPages().find(({ environment }) => environment.path === root)?.page
     if (window) return window
-    const isOpen = () => opener.openEnvironments().includes(root)
+    const isOpen = () => open().includes(root)
     return isOpen() ? localOwner(isOpen) : undefined
   }
 }

@@ -52,7 +52,8 @@ function costViewOf(parts: CostRequestNeeds, machine: MachineLabels): CostView &
     book: parts.costs.book,
     prices: parts.costs.prices,
     configOf: (environment) => workflowConfigOf(parts, environment),
-    boardOf: (environment, root) => parts.board.read(environment, root),
+    // Ein neuer Stand des Boards stößt das Lesen wieder an (`onSnapshot` unten): Unberührte Worktrees gelten weiter.
+    boardOf: (environment, root) => parts.board.read(environment, root, undefined, { follows: true }),
     epicLinksOf: (environment) => epicSessions.of(environment),
     sessionsOf: (environment) => parts.list.environmentSessions(environment),
     registry: parts.registry,

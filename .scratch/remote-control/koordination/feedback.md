@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 28.12.2026, 23:37 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 29.12.2026, 02:24 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
 
 ## Meldungen
 
@@ -148,6 +148,10 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-138 | 28.12.2026 | Bug | Senden dauert lange, und man versteht nicht, was geschieht | stört | remote-control/358, 359 | übergeben (358 vor 0.1.0; 359 wird nach 350 gemessen) |
 | FB-139 | 28.12.2026 | Verbesserung | Leistung einfacher messen, um Engpässe zu finden und zu beheben | stört, Nutzer will es mit Vorrang | remote-control/361, 362 | übergeben (angenommen: 361 in kleiner Fassung noch in #372, Rest und 362 nach dem Merge) |
 | FB-140 | 28.12.2026 | Verbesserung | E2E-Test misst die Leistung auf Verlangen | stört, Nutzer will es noch in #372 | remote-control/363 | übergeben (angenommen: noch in #372, nach der kleinen Fassung von 361) |
+| FB-141 | 29.12.2026 | Bug | Sessions bleiben ungelesen, obwohl der Chat gelesen ist (Server ohne Fenster) | stört | remote-control/369 (Dublette, Teil „Gelesen-Stand“) | übergeben (angenommen: eigenes Kriterium in 369, im nächsten Push) |
+| FB-142 | 29.12.2026 | Verbesserung | Remote Control immer über den Server; in der App starten, überwachen, einstellen; App ganz schließbar | stört | remote-control/376, 377, 378 | übergeben (Nutzer: 376 bis 378 nach 0.1.0) |
+| FB-143 | 28.12.2026 | Bug | Sessions öffnen langsam, oft „Verbindung verloren“, alles wirkt hakelig (Eingang) | stört, Nutzer will es vor dem Merge von #372 | remote-control/380; Senden: 359; Laden der Chats: 375 | übergeben (angenommen: 380 in #372, zuerst die ersten vier Kriterien) |
+| FB-144 | 28.12.2026 | Bug | Hinweis „Verbindung verloren“ verschiebt das Layout und ist zu aufdringlich (Eingang) | stört | remote-control/379 | übergeben (angenommen: in #372, zusammen mit 374) |
 
 ## Retro 27.12.2026
 

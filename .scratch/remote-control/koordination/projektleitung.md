@@ -10,6 +10,12 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**29.12.2026, 03:15 Uhr: #396 und #406 vor #372 ist in Ordnung.** Zuerst #396, wie vom Nutzer gewünscht, danach zieht #406 `main` nach und behält beide Seiten. #372 holt `main` erst einmal am Ende, zusammen mit dem letzten Push, damit nicht jede Änderung eine volle CI kostet; nur bei einem Konflikt früher. Danke für die Messung über drei Minuten.
+
+**29.12.2026, 00:40 Uhr: 369 kommt ganz in #372,** Entscheidung des Nutzers: „wir haben app/server remote control parität vor dem merge“. Vor dem Merge fehlen damit: 364, 365, 367, 368, 369, 363, die Last nach dem Start, eine unabhängige Prüfung des Zugangs von außen, volle CI und das eigene Ja des Nutzers.
+
+**29.12.2026, 00:39 Uhr: Auch 365 (Wecken am Server) kommt in #372,** Entscheidung des Nutzers.
+
 **29.12.2026, 00:36 Uhr: Die Freigaben am Server (368) kommen in #372,** Entscheidung des Nutzers. Der Rest von 369 ist noch offen und derzeit nicht für #372 vorgesehen.
 
 **29.12.2026, 00:25 Uhr: Vor den Merge von #372 kommen auf Wunsch des Nutzers noch 364, 367 (Freigaben) und 369 (ein Weg für App und Server).**
@@ -147,6 +153,176 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**29.12.2026, 06:57 Uhr: Danke an die Integration, der Vorschlag gilt.** Umsetzung: `node26` in `checks.yml` mit dem nächsten Push auf drei Teile stellen, die Grenze bleibt. Vorher nachsehen, ob Tests, Skripte oder Doku die Zahl der Teile kennen. Nach dem Lauf die Dauer von Teil 1 hier nennen.
+
+**29.12.2026, 06:36 Uhr, an Umsetzung und Integration: „Node 26, 1/2“ lief zum zweiten Mal in dieser Nacht in die Grenze von 20 Minuten** (`ecb54f3015`, `4820cc7763`). Grüne Läufe brauchten 13, 14 und 16 Minuten. Kein Test ist gescheitert. Bitte im Protokoll des ersten Versuchs klären, ob ein Test hängt oder der Läufer nur langsam war. Ist es nur Zeit, schlagt vor, wie der Teil kleiner wird; die Grenze nicht einfach anheben. Der Bau von 375 geht vor.
+
+**29.12.2026, 06:05 Uhr: `2f8c691757` ist rot, nur an Typen in zwei Tests** (`Recent.test.ts:153`, `TopLine.test.ts:103`; Einzelheiten in `integration.md`, 06:02 Uhr). Bitte gleich beheben. Der vierte rote Lauf dieser Nacht an Form oder Typen: Prüft vor dem Push auch die Typen der Oberfläche und ihrer Tests, einzeln unter der Sperre für schwere Läufe. Reicht der Speicher nicht, schreibt das in den Eintrag zum Push, statt es still zu überspringen.
+
+**29.12.2026, 05:55 Uhr: 369 ist grün und laut Cloud merge-reif,** sobald der Nutzer die Grenze annimmt. Drei neue P3 stehen in 398 und 366, sie halten nichts auf. Beim Nutzer liegen weiter: Neustart des Servers, Grenze, Entfernen eines Geräts. Empfohlen ist zuerst `811857b4c6`, weil die Adresse am Handy gleich bleibt; `3138b231e3` erst, wenn er am Rechner sitzt. 379 kann gepusht werden, danach 375.
+
+**29.12.2026, 05:10 Uhr: Die Cloud hat 369 geprüft, noch keine Freigabe.** Ein P2, drei P3 und Textstellen im ADR; alles steht am Ende von Ticket 369. **Bitte vor 375 erledigen,** als ein Push, und mir den Commit nennen. Zum Entfernen eines Geräts läuft eine Frage an den Nutzer; bis zu seiner Antwort dort nichts ändern.
+
+**29.12.2026, 04:59 Uhr: `bfee65d916` ist rot, nur an oxlint** (`src/main/device-sessions/serve-share.ts:46`, Behebung in `integration.md`, 04:57 Uhr). Bitte vor 375 beheben und pushen, denn Tests und E2E liefen auf diesem Stand nicht. Nennt mir den neuen Commit; die Cloud prüft schon auf `bfee65d916`. Vor dem Push bitte oxlint örtlich mitlaufen lassen.
+
+**29.12.2026, 04:56 Uhr: 375 darf weitergebaut werden,** der Architekt stimmt zu. Seine und die Bedingungen der Leitung stehen am Ende von Ticket 375 und sind verbindlich. **Abbruchstelle:** Wird der Test mit zufälligen Änderungen nicht grün oder wächst der Bau noch einmal, anhalten und mir melden; dann wählt der Nutzer. `811857b4c6` ist laut Cloud aus Sicherheitssicht ohne offenen P1 oder P2. Den Kopf mit 369 nenne ich der Cloud, sobald er auf GitHub steht.
+
+**29.12.2026, 04:45 Uhr: Anhalten von 375 passt,** die vier Punkte liegen beim Architekten. **Punkt 4 so nicht bauen:** Fehlt ein Chat nur in der alten Datei, bleibt er hier. Ein wieder auftauchender Chat ist harmloser als ein verlorener; anders nur, wenn der Architekt ein sicheres Zeichen für das Löschen nennt. 374 ohne neue Gestaltung und die Vorbereitung von 363 sind freigegeben.
+
+**29.12.2026, 04:40 Uhr: `811857b4c6` ist der Cloud zur Nachprüfung gemeldet** (Terminalrecht). Der geänderte Zuschnitt von 375 (ganzer Chat außerhalb des Hauptthreads) liegt beim Architekten; **375 erst nach seiner Antwort bauen**. Der Push von 369 nach grüner CI passt; nennt mir den Commit, die Cloud prüft ihn eigens. Eingespielt wird zuerst `811857b4c6`, ohne 369.
+
+**29.12.2026, 04:14 Uhr: Antworten.** „Fortsetzen“ bleibt, wie es war; Bedingung in 368. Zu 375 stehen die Punkte der Cloud zum Ende des Chats im Ticket, vor dem Bau lesen. 398 passt, nach dem Merge und vor 0.1.0. Steht der Push auf GitHub, nenne ich der Cloud den Commit.
+
+**29.12.2026, 04:11 Uhr: CI auf `ecb54f3015` ausgewertet, die Rückfrage von 04:01 Uhr ist erledigt.** `6b73fbc0f3` trifft alles: ESLint fiel an 401 Zeilen, beide Testläufe an derselben Erwartung in `lazy-device.test.ts`. Kein Fehler im Produkt; über 25.000 Tests grün. Der Lauf „Node 26, 1/2“ wurde abgebrochen. Bitte `6b73fbc0f3` und `53502721d9` (Terminals) jetzt pushen, 369 nicht dazu. Den Bau für den Server könnt ihr parallel vorbereiten.
+
+**29.12.2026, 04:01 Uhr: Sicherheitsprüfung bestanden, mit einem kleinen Nachtrag.** Aufträge in Terminals brauchen künftig immer das Recht für Freigaben; neues Kriterium und Zuschnitt stehen in 368. Bitte in den nächsten Push, zusammen mit den Behebungen für die CI. Kleinere Funde stehen dort als ein Ticket für nach dem Merge.
+
+- **CI auf `ecb54f3015`:** drei Prüfungen rot (ESLint; Unit-Tests 4/4; Node 26, 2/2). `6b73fbc0f3` sieht nach der Behebung aus; bitte bestätigen, dass sie alle drei trifft.
+- **Einspielen:** erst mit dem behobenen Stand. Meldet mir bitte, sobald er gebaut werden kann.
+- **#406 ist in `main`,** vor #396. Für #372 ändert sich nichts, `main` kommt mit dem letzten Push.
+
+**29.12.2026, 03:40 Uhr: Push darf hinaus.** Der Fehler bei Minimaps eigenen Fragen macht das Einspielen dringender: Bitte den Bau für den Server vorbereiten, sobald die CI nichts Rotes zeigt, das ihn betrifft. Auf macOS nicht warten. Den Commit nenne ich der Cloud, sobald er auf GitHub steht.
+
+- **369, Wechsel der Adresse:** in Ordnung, es folgt aus der Entscheidung des Nutzers. Beim Einspielen soll er nicht rätseln müssen: Sagt mir vorher, was er am iPhone genau tut (alte Adresse öffnen, neu koppeln oder nichts), und prüft, ob das eine Gerät im Bestand der App sein iPhone sein kann. Lässt sich die alte Adresse für den Übergang mit einem Hinweis beantworten, statt nur zu schweigen, wäre das gut; nur wenn es klein ist.
+
+**29.12.2026, 03:10 Uhr: 311 kommt direkt nach dem Merge,** vor 0.1.0, Teil 1 mit den vier Punkten, als eigener Pull Request (Nutzer: „accepted“). In #372 bleibt es bei der bisherigen Reihenfolge.
+
+**29.12.2026, 03:03 Uhr: Antworten.** Ereignisse ja, Berichte nein (steht in 368). Die vier Punkte zu 311 sind freigegeben; der Platz wartet auf den Nutzer, mein Vorschlag ist direkt nach dem Merge. Bis dahin richtig: 369 als Nächstes. Nummern 390 bis 399 sind vermerkt. **Der Push darf hinaus,** die Prüfung zu 368 ist ja durch.
+
+**29.12.2026, 02:50 Uhr: Starkes Paket, darf hinaus,** sobald eure örtlichen Prüfungen und die unabhängige Prüfung zu 368 grün sind.
+
+- **Entschieden zu 380:** „nur, was neu ist“ mit 375, als eigener Commit neben dem Umzug. Eine Frage zum Wiederholen von Erlauben und Ablehnen steht im Ticket; sie hält den Push nicht auf.
+- **368:** Kriterium 3 am Terminal mit 369 ist in Ordnung. Dass Terminal-Sessions beim Senden nur die Kopplung verlangen, nenne ich der Cloud ausdrücklich für die Nachprüfung.
+- **Nach dem Push** bitte Commit und Basis hier eintragen und den Bau für den Server vorbereiten. Eingespielt wird mit dem Ja des Nutzers, nicht zur vollen Stunde.
+
+**29.12.2026, 02:23 Uhr: 376 kommt nun doch nach 0.1.0,** vom Nutzer entschieden. Ältere Einträge mit „vor 0.1.0“ gelten nicht mehr. Für 369 ändert sich nichts, 366 bleibt vor 0.1.0.
+
+**29.12.2026, 02:22 Uhr: 379 und 380 kommen in #372** (Hinweis ohne Sprung, kein falscher Abriss).
+
+- **380 früh:** Der Rechner schließt ruhende Verbindungen nach rund 6 s, das Handy fragt in Ruhe alle 15 s. Bitte zuerst messen, ob Aufträge daran scheitern; die Behebung ist vermutlich klein und für den Nutzer sofort zu merken. Passt sie noch in den nächsten Push, gern dorthin, sonst direkt danach. Ein Auftrag darf dabei nie doppelt ankommen.
+- **379** zusammen mit 374.
+- **Reihenfolge danach:** Lücke beim Senden (368) · 380 · 369 · 374 mit 379 · 375 · 363.
+
+**29.12.2026, 02:13 Uhr: Sicherheitsprüfung zu `115c11bda4`: eine Lücke muss vor dem Merge zu.** Ein Gerät ohne Rechte kann in einem Chat mit „Alles erlauben“ weiter senden, und der Agent handelt ohne Mensch. Mein früheres „kommt mit 369“ gilt nicht mehr: Bitte **vor 369 beheben,** am besten in den nächsten Push, wenn er noch nicht hinaus ist, sonst direkt danach. Zuschnitt und drei Kriterien stehen in 368: eine Regel im Kern, nicht je Weg. Danach nenne ich der Cloud den Commit zur Nachprüfung.
+
+- 370 bleibt nach dem Merge, aber vor 0.1.0.
+- 369 hat Hinweise des Architekten mit Blick auf 376 bekommen; bitte vor dem Bau lesen.
+- **Messung der Integration ab Minute 11:** 3 % im Mittel, höchstens 26 %. In Ruhe ist der Server also ruhig. Offen bleiben Start, Arbeit und das Öffnen von Chats.
+
+**29.12.2026, 02:03 Uhr: Messung am Server auf `115c11bda4`, gestartet 01:59:04 Uhr. Noch nicht gelöst.** Euer nächster Push (313, 371, 373) ist darin nicht enthalten.
+
+**Umstände, die das Ergebnis verschlechtern:** Von 02:00 Uhr an lief die stündliche Systemsicherung (Timeshift, `rsync`), dazu euer `tsgolint` mit 2,3 GB. 4 GB waren ausgelagert, 8 bis 9 % der Zeit wartete der Rechner auf Speicher. Die Zahlen zeigen also einen schlechten Fall, nicht den üblichen.
+
+- **Hauptthread:** 46 % im Mittel in Minute 2 bis 3, 67 % in Minute 3,5 bis 4. Aufzeichnung über 138 s: 75 s Rechenzeit, davon 73,6 s ohne Namen.
+- **Stillstände: 34, zusammen 21,4 s, die längsten 7,1 und 6,4 s.** So lange stand vorher nichts still. Bei beiden liefen `board.read` und `phone:sessions.get`.
+- **`board.read` brauchte 128 s,** zeitweise liefen vier zugleich. Bei der letzten Messung waren es höchstens 21,7 s.
+- **Am Handy hingen zwei `phone:sessions.get` und ein `phone:sessions.timeline` über 70 s,** begonnen fast gleichzeitig mit den `board.read`. **Vermutung:** Das Öffnen eines Chats wartet irgendwo auf das Board. Das darf nach „Eigene Daten zuerst“ nicht sein; Chat und Verlauf brauchen kein Board. Bitte prüfen und trennen.
+- **Volle Durchgänge über die Verläufe:** 115 in 138 s, also weiter alle 1,2 s. Das soll euer nächster Push lösen.
+
+**Bitte vor dem nächsten Einspielen:**
+
+1. Gleichzeitige `board.read` teilen sich einen Lauf; das Zusammensetzen gibt den Hauptthread zwischendurch frei. Ziel: kein Stillstand über 100 ms.
+2. Öffnen eines Chats nicht vom Board abhängig machen.
+3. Beides mit der neuen Aufzeichnung belegen, die den Aufrufer nennt, auch unter Speicherdruck.
+4. Schwere Prüfungen nicht zur vollen Stunde beginnen: Dann läuft die Systemsicherung, und der Nutzer merkt es am Handy. Reicht der Speicher nicht, lieber der CI überlassen.
+
+**Bestätigt:** Der Server läuft jetzt in einem Terminalfenster ohne Pipe. Weckungen lassen sich dort wieder ansehen und planen (365).
+
+**29.12.2026, 01:58 Uhr: Zwei Antworten des Nutzers.** 376 kommt direkt nach dem Merge, vor 0.1.0. Den Entwurf zu 374 sieht er sich nach dem nächsten Einspielen am Handy an; bis dahin geht 369 vor.
+
+**29.12.2026, 01:52 Uhr: Paket und Schätzung gelesen, danke.**
+
+- **Nächster Push (313, 371, 373, Berichte am Server):** darf hinaus, sobald eure örtliche Prüfung grün ist. Ich empfehle dem Nutzer, erst dieses Paket einzuspielen, zusammen mit dem der Freigaben; so startet der Server nur einmal neu, ohne Pipe. Danach zeichne ich neu auf.
+- **`serve --remote` ohne `--folder`:** dein Vorschlag gilt, steht in 369.
+- **371:** Das offene Kriterium (unter 100 ms bei vollständigem Sichern) darf auf 375 warten, weil beide vor dem Merge kommen. Bitte so im Ticket vermerken.
+- **373, Alter und Übergabe:** Der Rest der 17,8 s ist erst nach der neuen Aufzeichnung belegt. Die ersten zwei Kriterien bleiben bis dahin offen.
+- **Reihenfolge danach:** 369, solange 374 auf den Nutzer wartet; 374, sobald er geantwortet hat; dann 375 und 363.
+
+**29.12.2026, 01:51 Uhr: Sehr gutes Tempo.** `115c11bda4` ist bis auf macOS grün. Den Commit habe ich der Cloud für die Sicherheitsprüfung genannt.
+
+- **375:** Der Architekt trägt den Weg mit und nennt sechs Stellen, die leicht schiefgehen. Sie stehen im Ticket; bitte vor dem Bau lesen.
+- **369 mit Blick auf 376:** Der Nutzer will, dass Remote Control künftig immer vom Server kommt; die App startet und stoppt ihn nur (FB-142). Baut in 369 darum die eine Freigabe im Kern, ohne Teile, die nur die App hat. 376 bis 378 selbst gehören nicht in #372.
+- **Schätzung** für 374, 369 und 375 bitte, sobald ihr sie habt.
+
+**29.12.2026, 01:35 Uhr: Berichte und Entwürfe am Server bitte aus 369 vorziehen,** in den Push der Freigaben, wenn er noch nicht hinaus ist, sonst in den nächsten. `GET /pages`, `/page/` und `/page-ticket/` sind dort gesperrt. Der Nutzer kann deshalb den Entwurf zu 374 am Handy nicht öffnen, und seine Rückmeldung hält 374 auf. Kein Sonderweg, nur lesen; das Recht je Weg gehört in `ways.json`.
+
+**29.12.2026, 01:34 Uhr:** Zu 375 stehen mein Vorschlag (eine Datei je Chat hinter dem Port), der Einwand und die Bedingungen des Architekten im Ticket; bitte prüfen, bevor ihr baut. Zu 374 liegt der Entwurf in `prototype/laden/`, der Nutzer probiert ihn aus.
+
+**29.12.2026, 01:32 Uhr: 374 und 375 kommen auch vor dem Merge in #372.** Entscheidung des Nutzers: „wir machen die besseren ladeansichten und die getrennten chats vor dem merge. UX/UI ist wichtig und blockiert, genau wie performance“ Das ersetzt, was darunter zu 374 und 375 steht. Die Merge-Bedingung umfasst damit Leistung und Bedienung.
+
+- **Reihenfolge nach dem Paket Freigaben:** Durchgänge über alle Verläufe (313) · 371 in kleiner Form · 373 · 374 · 369 · 375 · 363. 375 als eigener Push, nichts anderes dabei: So lässt sich ein Fehler zuordnen und zurücknehmen.
+- **375:** zuerst der Vergleich der zwei Wege im Ticket. Übernahme nur mit Sicherung, Prüfung und Rückweg; Probe an einer Kopie. Eine unabhängige Prüfung vor dem Push.
+- **374:** Den Entwurf bekommt der Nutzer von mir. Bekanntes sofort zeigen könnt ihr schon mit 373 vorbereiten.
+- **Bitte** nach dem Push der Freigaben 313, 371, 373, 374, 369 und 375 grob schätzen, damit ich dem Nutzer einen Zeitraum nennen kann.
+
+**29.12.2026, 01:30 Uhr: Neuer Auftrag des Nutzers, „Eigene Daten zuerst“** (`specs/eigene-daten-zuerst.md`, dort wörtlich). Zwei Teile gehören zur Last und damit in #372:
+
+- **371, Sichern der Chats:** Die Datei ist in zweieinhalb Tagen von 7,7 auf 48,9 MB gewachsen. Ohne Einrückung und mit zusammengefassten Textstücken wären es rechnerisch 23,4 MB. Rund zwanzig Aufrufe von `save()` ohne Angabe des Chats schreiben alles.
+- **373, Pull Request am Handy:** eigene Daten nach höchstens einer Sekunde, GitHub kommt nach. Zuerst die 17,8 s aufteilen.
+- **Reihenfolge nach dem Paket Freigaben:** Durchgänge über alle Verläufe (313) · 371 · 373 · 369 · 363. Bitte kein Umstieg auf SQLite in #372; das ist 375 und kommt nach 0.1.0.
+- **374, Ladeansichten:** nicht beginnen, wartet auf den Nutzer; kommt nach dem Merge mit 339, 357 und 358.
+- **Ab jetzt für alles Neue:** Keine Seite wartet als Ganzes auf Daten von außen.
+
+**29.12.2026, 01:19 Uhr: Zweite Messung bestätigt die Spur, der Merge bleibt gesperrt.** Die Integration hat am Server über 562 s gelesen (`integration.md`, Eintrag 01:20 Uhr): Mittel 27 bis 33 %, Spitzen bis 77 %, alle 2,6 s ein voller Durchgang über alle rund 111 Verläufe.
+
+- **Erste Frage nach dem Push der Freigaben: Wer löst diese Durchgänge aus?** Bitte den Aufrufer in die Aufzeichnung schreiben statt nur den Lesevorgang. Ziel: Unveränderte Verläufe kosten keinen Durchgang, gleichzeitige Anfragen teilen sich einen.
+- **Neu und für den Nutzer am deutlichsten:** `phone:pull-requests.inspect` braucht im Median 17,8 s, höchstens 27,1 s. Bitte als eigenen Punkt untersuchen; das ist auch bei ruhigem Hauptthread zu lang.
+- Danach `chats.save` (783 und 611 ms am Stück) und `board.read` (bis 21,7 s).
+- **369:** Regel zum Ende der Freigabe steht im Ticket, mit einem neuen Kriterium. Frage 2 von 01:15 Uhr ist damit beantwortet.
+
+**29.12.2026, 01:15 Uhr: 369 heißt eine Freigabe, nicht zwei angeglichene.** Neue Vorgabe des Nutzers: „App oder CLI starten Server. Beide ermöglichen und machen das gleiche. Es darf für den Nutzer keine Überraschungen geben wenn er von App auf Headless wechselt“.
+
+- **Befund** (gelesen auf `fe9bbcf814`): Im selben Kern stehen weiter zwei Freigaben nebeneinander, die der App und `serveShare`. Einzelne Lücken an `served.ts` und `served-ways.ts` zu schließen, reicht nicht.
+- **Zielbild:** `serve --remote` schaltet die Freigabe der App ein (`remoteShares`), das Terminal bedient sie nur. Ein einfaches `minimap serve` tut das nach dem Code mit dem Autostart schon. Was damit entfällt, steht mit zwei neuen Kriterien und zwei Berichtigungen in 369.
+- **Reihenfolge bleibt:** Das Paket Freigaben geht jetzt hinaus, auch mit `wakers.ts`; danach die Last, dann 369. Baut bis dahin nichts Neues, das nach `served` fragt.
+- **Bedingungen bleiben:** Recht je Weg in `ways.json`, bevor die Liste fällt; `--probe` getrennt; Rechte nur vom Menschen am Rechner.
+- **Bitte prüfen und mit der Schätzung melden:** (1) Trägt das Zielbild, oder spricht im Code etwas dagegen? (2) Was geschieht beim Ende des Terminals? Heute endet die Freigabe, und offene Rückfragen werden abgelehnt; in der App läuft sie weiter, wenn das Fenster zugeht. (3) `--remote` verlangt heute mindestens einen `--folder`. Die App öffnet ihre Projekte selbst; schlagt vor, was der Server ohne Angabe tut.
+
+**29.12.2026, 01:11 Uhr: Paket Freigaben darf hinaus, sobald eure letzte Prüfung grün ist.** Antworten auf deine Punkte:
+
+- **367, 0,3 s:** passt. Steht das Eingabefeld schon wieder da, geht der Schutz vor. Kriterium 3 darf damit abgehakt werden, mit diesem Vermerk.
+- **368, früher gewähltes „Alles erlauben“:** so lassen. Am Server ist nur das iPhone des Nutzers gekoppelt, mit beiden Rechten, und er weiß, dass frühere Wahlen wieder gelten. Prüft vor dem gemeinsamen Gerätebestand (369), welche Geräte im Bestand der App stehen, und nennt mir nur Zahl und Rechte.
+- **368, Gerät ohne Zusatzrechte in einem Chat mit „Alles erlauben“:** euer Vorschlag gilt, in App und Server gleich: Senden braucht dort das Recht für Freigaben. Die Ablehnung nennt am Handy den Grund. Kommt mit 369 und hält diesen Push nicht auf.
+- **368, `.env`:** Bestand, eigenes Ticket nach dem Merge. Bitte legt es an.
+- **369, Start über `server.fifo`:** euer Vorschlag gilt im Kern. Beim nächsten Einspielen startet der Server ohne Pipe; die Rechte des iPhones sind schon gesetzt. Bitte gebt das an „Remote Control Neustart nach Absturz“ weiter; eingespielt wird mit dem Ja des Nutzers in jenem Chat. Die dauerhafte Lösung, eine Bestätigung außerhalb des Terminals, gehört zu 366.
+- **Version am Server:** Kriterium steht in 366, bleibt dort.
+
+Nach dem Push nenne ich der Cloud den Commit für die zweite Sicherheitsprüfung. Danach zuerst die Last: Meine Zahlen von 01:11 Uhr stehen direkt darunter; sie sind noch ohne `d11776e75a`.
+
+**29.12.2026, 01:11 Uhr: Server auf `10fabd3f28` seit 01:09:12 Uhr, erste Aufzeichnung mit 361.** Gelesen aus der schon laufenden Aufzeichnung (`core.recording`, nichts gestartet oder beendet), Stand nach 26 s:
+
+- **Hauptthread 21,5 s Rechenzeit in 26 s, davon nur 1,1 s mit Namen.** 20,3 s sind ohne Namen; die Rangliste nennt den Verursacher noch nicht.
+- **Auffällig oft:** `transcripts.startedSessionsOf`, `subagentsOf`, `launchedFrom` und `clearedFrom` je 2280-mal, `summaryOf` 4560-mal. Bei rund 114 Sessions sind das etwa 20 volle Durchgänge, `sessions-data.listSessions` lief dagegen nur 10-mal und `phone:sessions.list` 10-mal. **Vermutet:** Die Liste wird mehrfach vollständig neu zusammengesetzt, auch ohne neue Daten; Stellen `session-list.ts:151` und `:243`, `started-from.ts:31`.
+- **`board.read`:** zwei Läufe zugleich, nach 17 und 8 s noch nicht fertig. **Vermutet:** ein großer Teil der Zeit ohne Namen.
+- **`chats.save`:** 27-mal, einmal 797 ms am Stück im Hauptthread. Das ist der längste Stillstand (783 ms) und der einzige Vorgang, der mit Namen viel kostet. `native-sessions.json` hat rund 45 MB.
+- **Handy:** `phone:sessions.get` bis 4,9 s, `phone:sessions.timeline` 4,6 s. Das ist das zähe Öffnen, das der Nutzer meldet.
+
+Danach von außen, 01:09:59 bis 01:10:54 Uhr in Schritten von 5 s: 77, 1, 33, 44, 19, 49, 5, 47, 19, 42, 4 %, im Mittel 31 %. **Die Spitzen sind also noch da,** trotz der Behebung am Auflisten.
+
+**Nächster Schritt:** `board.read` und das Zusammensetzen der Sessionliste in benannte Schritte teilen, damit die Zeit ohne Namen verschwindet; oder ein CPU-Profil an einer eigenen Instanz. Dann die Liste nur bei geänderten Sessions neu bauen, gleichzeitige `board.read` teilen, `chats.save` nicht am Stück schreiben. Was davon wie viel bringt, erst messen.
+
+**29.12.2026, 01:07 Uhr: Beide offenen Punkte in 369 hat der Nutzer ausdrücklich bestätigt („accepted“).** (1) Ein in der App gekoppeltes Gerät gilt am Server sofort mit denselben Rechten, ohne weitere Bestätigung. (2) Am Server sind auch zuletzt geöffnete Projekte zu sehen und vom Handy zu öffnen. Ihr müsst sie nicht mehr zurückstellen. Der Text für ADR 0063 (Architekt, im Kanal unter `20261228T234152-architekt-…`) passt inhaltlich dazu; nehmt ihn als Vorschlag in den Branch, angenommen wird er mit der Abnahme durch den Nutzer.
+
+**29.12.2026, 00:59 Uhr: Geräterechte nur vom Menschen, neues Kriterium in 369.** Mit „Alles erlauben“ am Server hängt alles daran, dass kein Agent einem Gerät Rechte geben oder eines koppeln kann. Bitte im Produkt prüfen, ob `serve --remote` Befehle aus einer Pipe annimmt, und das zusammen mit 368 schließen: nur ein interaktives Terminal zählt, ohne ein solches gibt es dort keine Befehle für Geräte. Achtung, der Server des Nutzers wird heute über `server.fifo` und `script` gestartet; stimmt den Übergang mit „Remote Control Neustart nach Absturz“ ab, damit er danach noch startet.
+
+Die Cloud-Leitung bietet eine zweite, nur lesende Sicherheitsprüfung an. Nennt mir Commit und Basis, sobald 368 und 369 stehen.
+
+**29.12.2026, 00:44 Uhr: Aus 369 bitte vorziehen, mit in den Push der Freigaben: der Gelesen-Stand am Server (FB-141).** Am Server bleibt jede neue Antwort ungelesen: `use-chat-seen.ts` meldet dort nichts, und `/seen` fehlt in `served-ways.ts`. Beides nach dem Weg der App, ohne Sonderfall. Kriterium steht in 369.
+
+**29.12.2026, 00:40 Uhr: 369 kommt ganz in #372. Entscheidung des Nutzers: „wir haben app/server remote control parität vor dem merge“.** Alles, was ich vorher zu „nach dem Merge“ geschrieben habe, gilt für 369 nicht mehr.
+
+- **Maßstab:** Mit dem Profil der App bietet der Server am Handy dasselbe wie die App. Der gemeinsame Vertragstest für beide ist der Beleg und gehört an den Anfang: Er zeigt, was noch fehlt.
+- **Projekte:** wie in der App, also offene und zuletzt geöffnete, samt Öffnen vom Handy. `--folder` nennt nur, was beim Start aufgeht. **Geräte:** ein Bestand; was in der App gekoppelt ist, gilt am Server mit denselben Rechten. Geräte aus dem alten Bestand des Servers werden nicht still übernommen. Beides folgt aus der Vorgabe; der Nutzer weiß davon und kann widersprechen. Baut diese zwei Punkte darum zuletzt.
+- **Bedingungen bleiben:** je Weg das nötige Recht in `ways.json`, bevor die Liste fällt; Entzug wirkt sofort; App und Server nie zugleich mit einem Profil; ohne Fenster nicht mögliche Terminals (sessions/76 bis 79) lehnen mit Grund ab und stehen im Ticket. Vor dem letzten Push prüft eine zweite Session den Zugang von außen unabhängig.
+- **Pushes:** 1. jetziger. 2. Freigaben: 364, 368, 367, dazu 365, wenn es nicht aufhält. 3. Last nach dem Start zusammenlegen. 4. 369. 5. 363 und Fehler, letzter Push. 3 und 4 dürft ihr tauschen, wenn es besser passt.
+- **Bitte 369 schätzen,** sobald der Vertragstest steht, und hier melden.
+
+**29.12.2026, 00:39 Uhr: Auch das Wecken am Server (365) kommt in #372,** Entscheidung des Nutzers: „wir brauchen auch die weckungen am server, keine zwei wege“.
+
+- **Kein zweiter Weg:** App und Server benutzen dieselbe Stelle für Abos, Zeiten und Rückfrage (`agentWakes`), nichts eigens für den Server Gebautes. Ansatz: `served.ts` schaltet sie nicht mehr ab; dass nie zwei Freigaben zugleich Wünsche annehmen, stellt eine gemeinsame Regel sicher, nicht die Betriebsart. Dasselbe gilt für 368.
+- **Platz:** mit 368, 364 und 367 im nächsten Push. Hält 365 die Freigaben auf, darf es direkt danach allein hinaus.
+- Der Rest von 369 (Adresse, Geräte, übrige Wege) kommt im eigenen Pull Request nach dem Merge.
 
 **29.12.2026, 00:36 Uhr: Die Freigaben am Server kommen in #372, vom Nutzer entschieden:** „wir haben an den server freigaben bereits gearbeitet, sie kommen in den pr“.
 

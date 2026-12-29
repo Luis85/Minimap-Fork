@@ -73,7 +73,7 @@ export async function wokenChat(own: Partial<RemoteSources> = {}) {
     sources: { watcher, wakes, files: files as never, events: events.feed, agentWakes, ...own }
   })
   const { sessions, shares, clock, host, stock } = parts
-  offerToAgents(sessions, parts.sources)
+  offerToAgents(sessions, parts.sources, parts.wakesOf)
   const token = await deviceToken(stock)
   now = clock.now
   // Der Aufruf gibt nur auf, wenn ein Test es sagt.

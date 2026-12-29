@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Was sich mit einem Feature (remote-control/326) oder Epic (327) tun lässt, in der Liste und geöffnet. Was gerade nicht geht, fehlt. */
+/** Was sich mit einem Feature (remote-control/326) oder Epic (327) tun lässt, in der Liste und geöffnet. Was gerade nicht geht, fehlt; ohne Verbindung ist es gesperrt. */
 import UButton from '@nuxt/ui/components/Button.vue'
 import UDropdownMenu from '@nuxt/ui/components/DropdownMenu.vue'
 import { ArrowUpToLine, Ellipsis, MessageSquare } from '@lucide/vue'
@@ -20,12 +20,15 @@ const { online, device } = useConnection()
 const { navigation } = usePhone()
 const items = computed(() => {
   const { one } = props
-  const begins = 'tickets' in one && device.value.start && online.value
+  const begins = 'tickets' in one && device.value.start
+  const disabled = !online.value
   return [
     ...(begins
-      ? [{ label: t.value.pulls.menu.begin, icon: MessageSquare, onSelect: () => navigation.beginAt(one) }]
+      ? [{ label: t.value.pulls.menu.begin, icon: MessageSquare, disabled, onSelect: () => navigation.beginAt(one) }]
       : []),
-    ...(props.rises ? [{ label: t.value.pulls.order.toTop, icon: ArrowUpToLine, onSelect: () => emit('top') }] : [])
+    ...(props.rises
+      ? [{ label: t.value.pulls.order.toTop, icon: ArrowUpToLine, disabled, onSelect: () => emit('top') }]
+      : [])
   ]
 })
 </script>

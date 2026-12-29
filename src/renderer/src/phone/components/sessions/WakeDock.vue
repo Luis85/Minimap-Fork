@@ -11,7 +11,7 @@ const props = defineProps<{
   by: 'file' | 'time'
   title: string
   /** Die Datei oder die Uhrzeit und die Nachricht, wie sie jetzt gelten. */
-  wake: { when: string; text: string; halted?: 'limit' | 'run' | 'day' | undefined } | undefined
+  wake: { when: string; text: string; halted?: 'limit' | 'run' | 'day' | 'right' | undefined } | undefined
   locked: boolean
 }>()
 defineEmits<{ close: []; set: [on: { when: string; text: string } | undefined] }>()

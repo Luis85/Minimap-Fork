@@ -24,6 +24,7 @@ const shownCode = computed(() => props.share.code.replace(/^(\d{3})(\d{3})$/, '$
 </script>
 <template>
   <RemoteDiagnostics v-if="share.details" :details="share.details" />
+  <p v-if="share.by.includes('terminal')">{{ t.byTerminal }}</p>
   <template v-if="qr">
     <p>{{ t.instructions }}</p>
     <svg :viewBox="'0 0 ' + qr.size + ' ' + qr.size" role="img" :aria-label="t.pairTitle" shape-rendering="crispEdges">

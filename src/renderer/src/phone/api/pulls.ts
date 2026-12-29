@@ -22,7 +22,7 @@ import {
   type RemoteWaiting
 } from '../../../../shared/remote/pulls'
 import { read, type Send, type Unread } from './sessions'
-import { patient } from './starts'
+import { patient } from './outcome'
 
 /** `features`: dazu Epics und Features. */
 export async function listPulls(send: Send, features: boolean): Promise<RemotePullList | Unread> {

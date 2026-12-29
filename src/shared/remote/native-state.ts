@@ -30,7 +30,7 @@ export function messageVersion({ snapshot, entry }: Chat): number {
   return last?.sequence ?? snapshot.sequence
 }
 
-/** Der Stand, mit dem diese Anfrage erschien; wer einen späteren sah, sah auch sie. */
+/** Der Stand, mit dem diese Anfrage des Anbieters erschien; wer einen späteren sah, sah auch sie. Eigene Fragen von Minimap haben keinen. */
 export function askedAt({ entry }: Chat, requestId: string): number | undefined {
   const events = entry.conversation.history.at(-1)?.events ?? []
   return events.findLast((event) => event.kind === 'requested' && event.request.requestId === requestId)?.sequence

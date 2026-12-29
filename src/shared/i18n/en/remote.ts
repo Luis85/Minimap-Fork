@@ -92,7 +92,7 @@ export const remote = {
   forget: 'Forget all and stop',
   unsaved: 'Browser storage unavailable. Pair again on your next visit.',
   intro:
-    'Allow this phone to view all live sessions on this computer and the pull requests of open projects, and to message sessions in open projects, including later ones.',
+    'Allow this phone to view all live sessions on this computer and the pull requests of open projects, and to message chats in open projects, including later ones. In idea chats, the agent changes files in its own worktree without asking.',
   /** Ohne den Haken `autoStart`. */
   ends: 'Sharing stays on until you stop it or quit Minimap.',
   start: 'Enable Remote Control',
@@ -118,6 +118,13 @@ export const remote = {
   'removal-unsaved': 'Disconnected, but not saved: after Minimap restarts, the pairing applies again.',
   'right-unsaved': 'Permission revoked, but not saved: after Minimap restarts, it applies again.',
   'right-not-granted': 'Permission not granted: it could not be saved.',
+  /** Chats mit einer Erlaubnis, deren Gerät sie nicht mehr geben dürfte (`RemoteLeft`). */
+  left: {
+    title: 'Permissions still in effect',
+    removed: 'Removed device',
+    takeBack: 'Revoke',
+    takeBackFrom: (chat: string): string => `Revoke permissions: ${chat}`
+  },
   notice: {
     unpaired: (device: string): string => `Device ${device} is not valid: entered outside Minimap.`,
     removed: (device: string): string => `Device ${device} is not valid: already removed.`,
@@ -167,7 +174,9 @@ export const remote = {
   // Nur auf der Handyseite (src/renderer/src/phone/).
   asOf: (time: string): string => `As of ${time}`,
   disconnected: 'Connection lost',
-  notServed: 'On a server, this cannot be done from the phone.',
+  cut: 'Offline',
+  since: (time: string): string => `Since ${time}`,
+  byTerminal: 'Turned on at the terminal',
   back: 'Back',
   cancel: 'Cancel',
   /** Wo eine Session läuft (`RemoteRow.place`). */

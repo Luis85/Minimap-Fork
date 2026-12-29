@@ -51,6 +51,8 @@ interface SessionStart extends RemoteChoice {
   place: StartPlace
   /** Der Chat gehört in einen Gesprächsbaum, ohne `origins` in einen eigenen; sonst gehört er zu einem Pull Request oder setzt eine fremde Session fort. */
   tree: boolean
+  /** Das Gerät, das ihn beginnt. */
+  by?: string | undefined
   /** Der Agent des Ursprungs beginnt ihn, nicht der Nutzer (`agent-branches.ts`). */
   agent?: true
   /** Die erste Nachricht. Erst gefragt, wenn alles andere stimmt, und bevor ein Worktree entsteht. */
@@ -206,7 +208,7 @@ export function sessionStarter({
     mark(item, input, origins)
     // Vor dem Speichern: Schließt der Chat danach nicht, behielte er sonst eine Erlaubnis, für die das Recht schon weg ist.
     if (!valid()) return drop('closed')
-    if (profile === 'allow-all' && 'reason' in item.allowAll(true)) return drop('failed')
+    if (profile === 'allow-all' && 'reason' in item.allowAll(true, input.by)) return drop('failed')
     const draft = {
       sessionId,
       commandId: request,

@@ -32,7 +32,12 @@ async function updated(page: string): Promise<void> {
   computer.drop()
   await settle(RECONNECT_MS)
 }
-const shows = (page: VueWrapper): boolean => page.text().includes('Neue Fassung der Seite')
+const shows = (page: VueWrapper): boolean => page.find('[data-slot=newer]').exists()
+/** Ein Tipp auf den Hinweis im Kopf öffnet das Blatt mit „Neu laden“. */
+async function look(page: VueWrapper): Promise<void> {
+  await page.get('[data-slot=newer]').trigger('click')
+  await settle()
+}
 
 it('nennt eine neuere Fassung nach dem Wiederverbinden, je Fassung einmal, und lädt nie von selbst', async () => {
   const page = await pairedPage()
@@ -40,6 +45,7 @@ it('nennt eine neuere Fassung nach dem Wiederverbinden, je Fassung einmal, und l
   expect(shows(page)).toBe(false)
   await updated('neu')
   expect(shows(page)).toBe(true)
+  await look(page)
   await click(page, 'Schließen')
   expect(shows(page)).toBe(false)
   await updated('neu')
@@ -48,6 +54,7 @@ it('nennt eine neuere Fassung nach dem Wiederverbinden, je Fassung einmal, und l
   expect(shows(page)).toBe(true)
   await settle(60_000)
   expect(reload).not.toHaveBeenCalled()
+  await look(page)
   await click(page, 'Neu laden')
   expect(reload).toHaveBeenCalledOnce()
 })
@@ -67,6 +74,7 @@ it('warnt vor dem Verlust ausgewählter Anhänge und lädt erst beim zweiten Tip
   page.get('textarea').element.dispatchEvent(paste)
   await settle()
   expect(page.text()).toContain('notiz.txt')
+  await look(page)
   await click(page, 'Neu laden')
   expect(page.text()).toContain('Ausgewählte Anhänge gehen verloren')
   expect(reload).not.toHaveBeenCalled()
@@ -86,6 +94,7 @@ it('lädt nicht, solange ein Auftrag unterwegs ist', async () => {
   })
   await page.get('textarea').setValue('Weiter')
   await click(page, 'Senden')
+  await look(page)
   expect(button(page, 'Neu laden').attributes('disabled')).toBeDefined()
   arrive()
   await settle()

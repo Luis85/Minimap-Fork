@@ -8,7 +8,7 @@ import { useRemoteText } from './use-remote-text'
 
 export function useFeatureMoves({ run }: Pick<MoveNote, 'run'>) {
   const { backlog } = usePhone()
-  const { device, online } = useConnection()
+  const { device } = useConnection()
   const t = useRemoteText()
 
   async function rank(move: RankMove): Promise<string | undefined> {
@@ -26,8 +26,8 @@ export function useFeatureMoves({ run }: Pick<MoveNote, 'run'>) {
     }
     if (await run({ text: t.value.pulls.features.ranked, back }, () => rank({ ...own, spot }))) undone?.()
   }
-  /** Dieses Gerät darf ordnen; ohne das Recht ist die Liste nur zu lesen. */
-  const allowed = (): boolean => device.value.control && online.value
+  /** Dieses Gerät darf ordnen; ohne das Recht ist die Liste nur zu lesen. Ohne Verbindung sperrt es, wer es anbietet. */
+  const allowed = (): boolean => device.value.control
   return {
     move,
     allowed,

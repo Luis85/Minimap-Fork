@@ -106,7 +106,7 @@ Was darunter liegt: jeder Grund, der gegen Ruhe spricht (`tests/unit/main/quit/c
 
 1. Umgebung Nordlicht öffnen, freigeben, Handy koppeln; seine Seite nennt eine ältere Fassung → „Neue Fassung der Seite“.
 2. „Sessions starten erlauben“, Auftrag vom Handy → die Antwort; die Seite lud nicht von selbst neu.
-3. Text eintippen, „Neu laden“ → derselbe Chat, der Text steht im Eingabefeld, der Auftrag ging einmal ab.
+3. Text eintippen, den Hinweis in der Titelleiste antippen, „Neu laden“ → derselbe Chat, der Text steht im Eingabefeld, der Auftrag ging einmal ab.
 
 ## 6. Einen Bericht lesen
 

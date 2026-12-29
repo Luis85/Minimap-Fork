@@ -73,10 +73,10 @@ const { said, tell, undo, close } = note
 const { move } = usePullMoves(all, filter, note)
 /** Was dort beim langen Drücken stand, gilt in den anderen Sortierungen nicht. */
 watch(stack, (on) => on || close())
-/** Die Ordnung liegt am Rechner und gilt je Projekt. */
-const arrangeable = computed(() => device.value.control && online.value && !!project.value)
+/** Die Ordnung liegt am Rechner und gilt je Projekt. Fehlt die Verbindung, ist sie nur gesperrt: Verschwände sie, spränge die Liste (379). */
+const arrangeable = computed(() => device.value.control && !!project.value)
 /** Ob sich die Zeilen ziehen lassen. */
-const movable = computed(() => arrangeable.value && !flat.value && !stack.value)
+const movable = computed(() => arrangeable.value && online.value && !flat.value && !stack.value)
 /** Was sich an jedem ohne Ziehen ändern lässt; gerechnet mit dem ganzen Baum, denn es geht auch in einer gefilterten Liste. */
 const ways = computed(() => (arrangeable.value && !stack.value ? pullWays(all.value, filter.value.sort) : undefined))
 const waysOf = ({ id }: RemotePull) => ways.value?.get(id)
@@ -90,7 +90,7 @@ function nest(at: string): void {
   nesting.value = undefined
   if (own !== undefined) void move(own, { how: 'into', at })
 }
-const deedsOf = (pull: RemotePull) => pullDeeds(pull, sessions.rows.value, device.value.start && online.value)
+const deedsOf = (pull: RemotePull) => pullDeeds(pull, sessions.rows.value, device.value.start)
 /** Öffnet den Chat dazu; ohne einen beginnt er am geöffneten Pull Request. */
 function toChat(pull: RemotePull): void {
   const chat = chatOf(sessionsOf(sessions.rows.value, pull.id))
@@ -153,7 +153,7 @@ const elsewhere = computed(
         <SyncProblems :projects="states" />
         <PullsNone v-if="empty" :why="empty" @clear="showAll" />
         <PastPulls v-else-if="done" />
-        <FeatureTree v-else-if="byFeature" :features="features" :arrangeable="arrangeable" :note="note">
+        <FeatureTree v-else-if="byFeature" :features="features" :arrangeable="arrangeable && online" :note="note">
           <template #menu="{ pull }">
             <PullMenu :pull="pull" :deeds="deedsOf(pull)" @chat="toChat(pull)" @hand="handOver(pull, $event)" />
           </template>

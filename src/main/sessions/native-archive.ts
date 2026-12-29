@@ -25,7 +25,8 @@ function mark(entry: ArchiveItem['entry'], archived: boolean) {
  */
 export function nativeArchive<T extends ArchiveItem>(
   registry: () => NativeReply<Map<SessionId, T>>,
-  save: () => NativeReply<true>,
+  /** `only`: Nur diese Session ist anders. */
+  save: (only?: T) => NativeReply<true>,
   changed: (root: AbsolutePath) => void,
   /** Nach dem Löschen des Verlaufs: was der Anbieter selbst zur Session hält, mit vergessen (ollama-integration/10). */
   forgotten?: (id: SessionId, item: T) => void
@@ -51,7 +52,7 @@ export function nativeArchive<T extends ArchiveItem>(
     // Nur eine beendete Session; ein offenes Feld in einem anderen Fenster hindert nicht.
     if (archived && (item.snapshot.phase !== 'ended' || item.running())) return { reason: 'busy' }
     mark(item.entry, archived)
-    if ('reason' in save()) {
+    if ('reason' in save(item)) {
       mark(item.entry, !archived)
       return { reason: 'storage' }
     }
@@ -87,7 +88,7 @@ export function nativeArchive<T extends ArchiveItem>(
     revive(item: T) {
       if (!item.entry.archived) return
       mark(item.entry, false)
-      save()
+      save(item)
       changed(item.entry.environment)
     },
     deleteHistory,

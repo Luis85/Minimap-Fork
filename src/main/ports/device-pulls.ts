@@ -14,13 +14,17 @@ export interface PullListWish {
   features?: true
 }
 
+/** Nur ein Teil eines Pull Requests: Seine Sessions kennt der Rechner, die Einzelheiten warten auf GitHub (remote-control/373). */
+export type PullPart = 'details' | 'sessions'
+
 export interface DevicePulls {
   /** Das Tor lässt jede Abfrage nur im geprüften Projekt zu. */
   list(project: string, wish?: PullListWish): Promise<RemotePullList>
   inspect(
     project: string,
     id: string,
-    signal: AbortSignal
+    signal: AbortSignal,
+    part?: PullPart
   ): Promise<{ details?: RemotePullAnswer; sessions?: RemotePullSessions } | undefined>
   arrange(project: string, order: RemoteArrangement, authorized: () => boolean): Promise<RemoteArranged>
   rank(order: RemoteRanking, authorized: () => boolean): Promise<RemoteRanked>

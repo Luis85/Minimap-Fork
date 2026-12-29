@@ -68,7 +68,9 @@ export interface RemoteStarts {
     input: RemoteStart,
     authorized: () => boolean,
     report?: (progress: StartProgress) => void,
-    cancelled?: AbortSignal
+    cancelled?: AbortSignal,
+    /** Das Gerät, das ihn beginnt. */
+    by?: string
   ): Promise<RemoteStarted>
 }
 /** Die Projektauswahl (remote-control/83). */
@@ -181,7 +183,7 @@ export interface RemoteChat {
   find(scope: FindScope, query: string): Promise<RemoteFound | undefined>
   /**
    * Eine Nachricht an eine Session. Welches Gerät sie schickt und was es darf, weiß das Tor: Der Chat einer Idee beginnt nach
-   * seinem Ende einen neuen Lauf nur mit dem Recht zu starten, und am Server gehört eine wartende Nachricht nur ihrem Gerät.
+   * seinem Ende einen neuen Lauf nur mit dem Recht zu starten.
    */
   send(
     id: string,

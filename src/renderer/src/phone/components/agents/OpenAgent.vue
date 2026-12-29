@@ -13,6 +13,7 @@ import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import LoadingState from '../ui/LoadingState.vue'
+import StaleNotice from '../ui/StaleNotice.vue'
 import AgentDock from './AgentDock.vue'
 import AgentFields from './AgentFields.vue'
 import AgentReviewCard from './AgentReviewCard.vue'
@@ -21,11 +22,8 @@ const t = useRemoteText()
 const { online, device } = useConnection()
 const { navigation, agents } = usePhone()
 const place = navigation.route.value.agent ?? { project: '' }
-const { loaded, failed, problem, acting, draft, changed, load, edit, write, discard, save, approve } = useAgent(
-  place,
-  agents.drafts,
-  () => navigation.lost({ tab: 'device', agents: true }, t.value.agents.gone)
-)
+const { loaded, settled, failed, problem, acting, draft, changed, load, edit, write, discard, save, approve } =
+  useAgent(place, agents.drafts, () => navigation.lost({ tab: 'device', agents: true }, t.value.agents.gone))
 const project = computed(() => agents.projects.value?.find(({ id }) => id === place.project))
 const allowed = computed(() => device.value.control && device.value.start)
 const isNew = place.id === undefined
@@ -47,6 +45,7 @@ const widens = computed(() =>
   asking.value && draft.value ? t.value.agents.right[draft.value.fields.capabilityProfile] : undefined
 )
 const saved = ref(false)
+const stale = computed(() => !!draft.value && failed.value)
 /** Es wurde versucht, ohne Namen zu speichern. */
 const nameless = ref(false)
 /** Ein Fehler, der zu einem Feld gehört, steht dort; der Rest steht über dem Formular. */
@@ -106,6 +105,7 @@ const back = (): void => navigation.openAgents(place.id === undefined ? undefine
           t.agents.reload
         }}</UButton>
       </ScreenNotice>
+      <StaleNotice :stale="stale" @retry="load" />
     </template>
     <ScreenContent chat>
       <LoadingState v-if="!draft" :failed="failed" @retry="load" />
@@ -115,7 +115,7 @@ const back = (): void => navigation.openAgents(place.id === undefined ? undefine
           :draft="draft"
           :templates="templates"
           :targets="targets"
-          :locked="acting || asking || !allowed"
+          :locked="acting || asking || !allowed || !settled"
           :errors="errors"
           @write="write"
           @template="pickTemplate"
@@ -129,7 +129,7 @@ const back = (): void => navigation.openAgents(place.id === undefined ? undefine
         :changed="changed || isNew"
         :waits="!!loaded?.review"
         :widens="widens"
-        :locked="acting || !online"
+        :locked="acting || !online || !settled"
         @save="store"
         @discard="reset"
         @keep="asking = false"

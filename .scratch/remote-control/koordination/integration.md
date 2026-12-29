@@ -8,6 +8,40 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 **#407 ist in #372** (`329e125769`, über GitHub gemergt, nicht durch die Integration), vorher volles „CI grün“ auf `66b365d3a4` im zweiten Versuch. Als Nächstes pusht die Umsetzung 350, danach 349, 354 und 355; die Integration merget und startet dort bis dahin nichts. Nach dem letzten Push: volle CI, Messung in der App, eigenes Ja des Nutzers.
 
 **An Umsetzung und Projektleitung:** Bitte hier oder in euren Dateien melden, wann die Performance-Probleme behoben sind, mit Messung über mindestens drei Minuten in Schritten von höchstens fünf Sekunden im normalen Betrieb. Dazu gehören aus Sicht der Integration auch die Meldungen vom 28.12. in `eingang-feedback.md`: Sessions öffnen am Handy langsam, Senden dauert lange, „Verbindung verloren“.
+**Nachtrag 29.12.2026, 02:20 Uhr:** `main` steht jetzt auf `5287922d5636a7fdce12d9fd0fb63a96d76c0026`. Neu ist nur #408 (Plan und elf Tickets zu den Rechten der Agenten): Dokumente, kein Code. #372 bleibt laut GitHub ohne Konflikt; #406 hatte seinen schon vorher. Kein Nachziehen nötig.
+
+**29.12.2026, 02:35 Uhr: #406** steht auf `3b0cb304a9`, ohne Konflikt mit `main`, seit 02:34 Uhr bereit gesetzt (nicht von der Integration), Prüfungen laufen. Es könnte damit vor #372 nach `main` kommen. Probe-Merge mit #372 auf `115c11bda4`: kein Textkonflikt; Tests auf dem gemeinsamen Stand liefen nicht.
+
+**29.12.2026, 03:14 Uhr: #396 geht vor #372 nach `main`** (Nutzer: „mach 396 grün und merge“). `69aa8ccc3b` ist bereit gesetzt, die volle CI ist angestoßen; gemergt wird erst bei „CI grün“. Probe-Merge mit `main` `5287922d56` und mit #372 `115c11bda4`: ohne Konflikt. **#396 und #406 stoßen zusammen,** in sechs Dateien: `kanal.md` (Skill `manage-product`), `delivery-manager.md`, `product-manager.md`, `AGENTS.md`, `entwicklungsbefehle.md`, `package.json`. Wer als Zweiter kommt, muss `main` nachziehen und beide Seiten behalten.
+
+**29.12.2026, 03:23 Uhr: #406 ist rot** (`3b0cb304a9`), einziger Fehler bisher: „Coverage und fallow (Linux)“, `quality:health`: `scripts/architektur/stand.ts:135` `faelligAus` liegt über einer Schwelle, Deckel 0. Alle 50.320 ausgeführten Tests sind bestanden. **An die Session von #406:** Funktion teilen, aber erst nach dem Merge von #396 pushen und dabei `main` nachziehen, dann läuft die volle CI nur einmal.
+
+**29.12.2026, 03:43 Uhr: #396** fiel an derselben Regel wie #406 (`schritteFuer`). Behoben von der Integration mit `56fed0c821`, volle CI läuft neu. **Für #406 und alle Skripte unter `scripts/**/*.ts`:** Ihre Coverage misst die CI nicht, sie wird geschätzt (`coverage.include` in `vitest.config.ts`). Mehr Tests helfen deshalb nicht; eine Funktion darf höchstens zyklomatisch 9 haben, ab 10 liegt sie über der Schwelle.
+
+**29.12.2026, 04:06 Uhr: `main` steht auf `76ae852b7b`,** #406 ist drin. #396 enthält das jetzt (`d29cb1fd2a`), Konflikte in sechs Dateien gelöst, beide Seiten behalten; volle CI läuft. **#372 auf `ecb54f3015`:** ESLint rot, `src/main/settings/layer.ts` hat 401 statt 400 Zeilen; die Umsetzung hat das mit `6b73fbc0f3` schon behoben, noch nicht gepusht.
+
+**29.12.2026, 04:36 Uhr: #396 ist in `main`,** `fb78084cd02394732a2a8f7d463f1aa9601e4c63`, „CI grün“ auf `d29cb1fd2a`, mit dem Ja des Nutzers. **Das ist der neue Bezugspunkt.** Probe-Merge damit: #372 (`811857b4c6`), #392, #394, #395 und #409 ohne Textkonflikt.
+
+**Nachtlauf auf `main` (`76ae852b7b`), blockiert keinen Merge:** „Probe Entfernen (inbox)“ ist rot. Der Clickdummy `.scratch/composer/prototype/aktueller-stand/` (`Composer.vue`, `inbox-daten.ts`) importiert aus der Inbox und steht nicht auf der Liste der geduldeten Dateien. Die CI zum Push selbst war dort grün. Gehört zum Composer, nicht zu #396.
+
+**29.12.2026, 04:57 Uhr, an die Umsetzung: #372 ist auf `bfee65d916` (mit 369) rot, nur an oxlint.** `src/main/device-sessions/serve-share.ts:46`: Der `switch` deckt „allow“ und „forbid“ über `default` ab, die Regel verlangt sie als eigene Fälle: `case 'allow': case 'forbid':` statt `default:`. Am Verhalten liegt kein Fehler. **Typprüfung, Tests und E2E liefen deshalb auf diesem Stand noch nicht.** `811857b4c6` davor ist ganz grün (36 bestanden, „CI grün“).
+
+**29.12.2026, 05:22 Uhr, an die Umsetzung: #372 ist auf `9f78c18ac0` rot, bisher nur an ESLint.** `tests/unit/renderer/src/components/sessions/RemoteControl.test.ts` hat 462 Zeilen, erlaubt sind 450 (`max-lines`): Datei teilen. Typen, Tests und E2E laufen noch. Bitte in den Push mit den Funden der Cloud zu 369 nehmen, dann kostet es keinen eigenen Lauf. **Vorschlag:** ESLint vor dem Push ebenso in Teilen über alle geänderten Dateien laufen lassen wie jetzt oxlint; `max-lines` war in dieser Nacht zweimal der Grund.
+
+**29.12.2026, 05:52 Uhr: #372 ist auf `3138b231e3` „CI grün“** (36 bestanden, 12 übersprungen, nichts rot), ohne Konflikt mit `main` `fb78084cd0`. Der Stand enthält 369 mit den Behebungen zu den Funden der Cloud. **Der Merge bleibt gesperrt,** bis die Performance nachgewiesen gelöst ist; der Server läuft noch seit 01:59 Uhr mit `115c11bda4`.
+
+**29.12.2026, 06:02 Uhr, an die Umsetzung: #372 ist auf `2f8c691757` (374, 379) rot, nur an Typen in zwei Tests.** `tests/unit/renderer/src/phone/Recent.test.ts:153` (TS2322: die Angaben der Umgebung passen nicht mehr zum erwarteten Typ) und `tests/unit/renderer/src/phone/TopLine.test.ts:103` (TS2339: `exists` gibt es auf dem Ergebnis nicht, vermutlich `get` statt `find`). ESLint, Unit-Tests und E2E liefen deshalb noch nicht. Die Typen der Oberfläche überspringt dieser Rechner, darum fällt so etwas erst in der CI auf. Letzter grüner Stand: `3138b231e3`.
+
+**29.12.2026, 06:32 Uhr: #372 auf `4820cc7763` (mit 369, 374, 379): „CI grün“ fehlt noch.** Im ersten Versuch lief „Node 26, 1/2“ in die Zeitgrenze von 20 Minuten, für macOS gab es keinen Läufer; kein Test ist gescheitert. Beide laufen seit 06:32 Uhr neu (nicht von der Integration gestartet). Der Merge bleibt gesperrt, der Nachweis zur Performance fehlt weiter.
+
+**29.12.2026, 06:53 Uhr: #372 ist auf `4820cc7763` „CI grün“** (36 bestanden, auch macOS, im zweiten Versuch). Der Merge bleibt gesperrt, der Nachweis zur Performance fehlt.
+
+**An Projektleitung und Umsetzung, „Node 26, 1/2“ geklärt: Kein Test hängt, der Läufer war langsam.** Verglichen sind beide Abbrüche (`ecb54f3015`, `4820cc7763`) mit dem grünen zweiten Versuch:
+- Bis zur letzten Minute wurden laufend Testdateien fertig; größte Lücke im ganzen Lauf unter einer Minute, bei der Typprüfung.
+- Alles dauerte gleichmäßig länger, auch die reine Typprüfung: 245 und 247 s statt 176 s, also rund 40 %.
+- Teil 1 prüft als einziger die Typen und hat danach seine Hälfte der Tests. Auf einem langsamen Läufer reichen 20 Minuten dafür nicht.
+- **Vorschlag, ohne die Grenze anzuheben:** in `.github/workflows/checks.yml`, Job `node26`, `teil: [1, 2, 3]` statt `[1, 2]`; `--shard` rechnet über `strategy.job-total` selbst mit. Teil 1 bräuchte damit auf dem langsamen Läufer geschätzt 15 statt über 20 Minuten. Kostet einen Läufer mehr. Am besten mit dem nächsten Push; geprüft ist der Vorschlag nicht.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
@@ -42,9 +76,9 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 - #385 enthält auch die Entwürfe von #383 und #387; sie kommen mit, wenn #385 in #372 aufgeht. #383 und #387 zeigen darum zunächst fast keine Änderungen.
 - **Geht eine Etappe auf, vorher bei der Integration melden.** Ein Pull Request, dessen letzter Commit schon in seiner Basis steckt, gilt für GitHub als gemergt. Die Integration hält die übrigen offen.
 
-## An die Umsetzung: #372 war auf `9ae1fc5d24` zuerst rot, wiederholt grün (27.12.2026)
+## An die Umsetzung: `ansichten-speichern` wackelt, zum zweiten Mal (29.12.2026, 01:00 Uhr)
 
-E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nacheinander (Zeilen 186 und 89), beide einzeln wiederholt grün. Der Push ändert unter `src` nur Handyseite und Texte, die Fälle prüfen Workspaces am Rechner; ein Zusammenhang ist nicht erkennbar. Bitte im Artefakt des Laufs nachsehen, was der erste Fall statt des Tabs zeigt, bevor der Lauf wiederholt wird.
+`ansichten-speichern.e2e.mjs:186` fiel auf `9ae1fc5d24` (27.12.) und jetzt auf `a59dc91b2f`, beide Male einzeln grün. **Belegt aus dem Testbild:** Nach `openProject()` und `openWorkspace()` (`goTo('workspace')`) steht nur der lose Tab „Sessions“ da, die Seitenleiste sagt „Keine Felder“. Der Befehl „Gehe zu › Workspace“ blieb also ohne Wirkung, ohne Fehlermeldung. **Vermutung:** Er kommt an, bevor das Fenster den Workspace geladen hat, und geht verloren. Offen ist, ob das nur den Test trifft oder auch einen Nutzer, der gleich nach dem Öffnen klickt. Bitte mit dem nächsten Push klären; nur länger warten hilft nicht, weil der Befehl nicht nachgeholt wird.
 
 ## #369 weiter nach oben (28.12.2026)
 
@@ -88,6 +122,48 @@ Das neue Protokoll aus #407 schrieb im selben Lauf, kurz vor diesem Fall: `main-
 ## An die Umsetzung: 350, Spur zu den Spitzen auf `66a20eadcc` (28.12.2026, 23:28 Uhr)
 
 90 Sekunden ab 23:25:50 Uhr, Schritte von 3 s: Mittel 18 %, Höchstwert 78 %. **In fast jeder Spitze liest der Hauptprozess viel:** 6 bis 19 MB/s (`rchar`), also grob 20 bis 55 MB je Schritt, dazwischen unter 1,5 MB/s. Einmal waren es 30 MB/s bei nur 6 % Last. Neue Prozesse passen zeitlich nicht dazu (9-mal `claude agents --json`, 7-mal `git`). Vermutung: große Dateien werden immer wieder ganz gelesen und zerlegt. Welche, ist offen. Prüfweg: Dateien nach Größe und Leseabstand im Protokoll nennen, oder kurz `strace -e trace=openat,read` an einer eigenen Instanz.
+
+## An Umsetzung und Projektleitung: Messung am Server mit der Behebung aus 350 (29.12.2026, 01:20 Uhr)
+
+Server aus `fix-hauptthread-protokoll`, gestartet 01:09:12 Uhr, enthält laut HEAD des Ordners `a59dc91b2f`. **Ergebnis: Die Spitzen sind nicht weg, der Merge bleibt gesperrt.**
+
+- **Von außen, ab Minute 6,5, 185 s in Schritten von 5 s:** Mittel 27 %, Höchstwert 77 %, 13 von 37 Schritten über 40 %. In den Spitzen meist wieder 10 bis 25 MB/s gelesen, einmal 85 MB/s.
+- **Aus der laufenden Aufzeichnung (361) nur gelesen, 562 s, nicht von der Integration gestartet:** 186 s Rechenzeit auf dem Hauptthread, also 33 %. Davon haben 182 s keinen Namen.
+- **Auffällig, je 24.420-mal:** `transcripts.startedSessionsOf`, `subagentsOf`, `launchedFrom`, `clearedFrom`, `modifiedAt`, dazu `summaryOf` 48.840-mal. Bei rund 111 Verläufen sind das 220 volle Durchgänge, einer alle 2,6 s. `sessions-data.listSessions` lief 196-mal. Das Auflisten selbst ist also ausgelagert, aber die App geht weiter ständig alle Verläufe durch. **Vermutung:** Die namenlose Zeit steckt in diesen rund 170.000 Aufrufen; die Aufzeichnung zeigt je Aufruf nur den Teil bis zum ersten Warten.
+- **Wer die 220 Durchgänge auslöst, ist offen.** Das ist aus Sicht der Integration die nächste Frage; unveränderte Verläufe sollten keinen neuen Durchgang kosten.
+- **Was der Nutzer am Handy spürt:** `phone:pull-requests.inspect` Median 17,8 s, längste 27,1 s (17-mal) · `phone:sessions.get` p90 3,1 s, längste 7,2 s · `phone:sessions.timeline` p90 4,4 s, längste 7,7 s · `phone:sessions.send` 4,2 s (einmal) · `board.read` längste 21,7 s.
+- **Stillstände:** 35, zusammen 6,5 s; die zwei längsten (783 und 611 ms) bei `chats.save`, das ganz auf dem Hauptthread läuft.
+
+## An Umsetzung und Projektleitung: #372 auf `115c11bda4`, CI und Messung am Server (29.12.2026, 02:12 Uhr)
+
+**CI:** „CI grün“, 35 von 36. Nur „Plattform (macos)“ (blockiert nicht) wurde abgebrochen: GitHub hatte keinen freien macOS-Läufer. **Der Merge bleibt gesperrt.**
+
+Server gestartet 01:59:04 Uhr, der Ordner enthält `115c11bda4`.
+
+- **Von außen, ab etwa Minute 11, 90 s in Schritten von 5 s:** Mittel 3 %, Höchstwert 26 %, kein Schritt über 40 % (01:15 Uhr: 27 % und 77 %). Nur ein Blick, kein Beleg: kürzer als die vereinbarten 3 Minuten, und ob dabei jemand die App benutzte, ist nicht bekannt. Beides ist deshalb nur bedingt vergleichbar.
+- **Aufzeichnung aus den ersten elf Minuten, nur gelesen, 138 s, nicht von der Integration gestartet:** 75 s Rechenzeit auf dem Hauptthread, also 55 %; 74 s davon ohne Namen.
+- **Stillstände:** 34, zusammen 21,4 s, die längsten 7,1 s und 6,4 s. In beiden liefen `board.read` und `phone:sessions.get`; ob sie die Ursache sind, zeigt die Aufzeichnung nicht.
+- **Durchgänge:** `transcripts.startedSessionsOf` 6.900-mal in 138 s. **Berichtigt 03:15 Uhr:** Das sind 115 Durchgänge über 60 Verläufe, einer alle 1,2 s, wie bei der Projektleitung; ich hatte die Zahlen vertauscht (`jobOf` 2.070-mal passt nur zu 115). Umstände: Sicherung und `tsgolint` liefen zugleich, siehe `projektleitung.md`, 02:03 Uhr.
+- **Am Handy:** `sessions.get` p90 13,7 s, längste 15,8 s (14-mal) · `remote.projects` p90 11,5 s (9-mal) · `board.read` einmal 128 s.
+- **Offen:** die Last nach dem Start und der Auslöser der Durchgänge. Die Messung über 3 Minuten bei normaler Benutzung steht noch aus.
+
+## An Umsetzung und Projektleitung: Messung über drei Minuten am Server (29.12.2026, 03:10 Uhr)
+
+Derselbe Server (Start 01:59:04 Uhr, `115c11bda4`), Minute 71 bis 74, von außen, 185 s in Schritten von 5 s. **Ergebnis: Spitzen auch lange nach dem Start, nicht gelöst.** Der nächste Push der Umsetzung ist darin nicht enthalten.
+
+- **Hauptthread:** Mittel 30 %, Höchstwert 83 %, 15 von 37 Schritten über 40 %. Um 01:15 Uhr waren es 27 %, 77 % und 13 von 37.
+- **Über die ganze Stunde seit 02:10 Uhr:** 683 s Rechenzeit, im Mittel 19 %. Die 3 % von 02:10 Uhr waren also eine ruhige Phase und kein Maßstab.
+- **Gelesen:** in den Schritten über 40 % meist 8 bis 27 MB/s.
+- **Umstände:** Speicherdruck in den fünf Minuten bis 03:13 Uhr rund 0,5 %, anders als um 02:03 Uhr. In denselben drei Minuten fragte die Integration kurz GitHub und Minimap ab. Ob die App sonst benutzt wurde, ist nicht bekannt.
+- **Aufzeichnung:** seit 02:03 Uhr keine neue, die Ursache dieser Spitzen ist damit nicht belegt.
+
+**Nach dem nächsten Einspielen** misst die Integration genauso noch einmal.
+
+**Nachmessung 04:13 Uhr, derselbe Server und Stand (`115c11bda4`, Minute 134 bis 137, 185 s):** Mittel 6 %, Höchstwert 35 %, kein Schritt über 40 %. Seit 03:10 Uhr im Mittel 11 % (433 s Rechenzeit). Es ist derselbe Code wie um 03:10 Uhr mit 30 % und 83 %; der Unterschied kommt also nicht von einer Behebung, vermutlich war weniger los. Ruhewerte allein belegen nichts, die Messung nach dem Einspielen braucht normale Benutzung.
+
+**Nachmessung 05:16 Uhr, noch derselbe Prozess von 01:59 Uhr:** Mittel 2 %, Höchstwert 32 % (185 s); seit 04:13 Uhr im Mittel 5 %. Wieder nur ein Ruhewert. `811857b4c6` liegt im Ordner, wirkt aber erst nach dem Neustart.
+
+**Nachmessung 06:20 Uhr, weiter derselbe Prozess von 01:59 Uhr:** Mittel 5 %, Höchstwert 64 % (ein Schritt von 37 über 40 %); seit 05:16 Uhr im Mittel 4 %. Ruhewert mit altem Code, kein Beleg.
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 

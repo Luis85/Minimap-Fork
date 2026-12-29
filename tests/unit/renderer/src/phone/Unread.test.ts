@@ -77,11 +77,7 @@ describe('in der Liste', () => {
 })
 
 describe('gelesen ist ein Chat', () => {
-  it.each([
-    ['App', false],
-    ['Server', true]
-  ])('sobald sein Ende zu sehen war (%s)', async (_place, served) => {
-    computer.state.served = served
+  it('sobald sein Ende zu sehen war', async () => {
     add('chat', { unread: true })
     const page = await pairedPage()
     await settle(HOLD)

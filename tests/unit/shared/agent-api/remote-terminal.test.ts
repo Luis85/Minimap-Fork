@@ -37,7 +37,7 @@ it('beschränkt Terminal, offene Projekte die Ordnung der Pull Requests und die 
       expect(Object.keys(operation.reasons)).toEqual(
         // Was es nur an Chats der App gibt, fehlt am Terminal.
         remoteRefused.entries.reason.options.filter(
-          (reason) => !['handed', 'no-file', 'no-name', 'no-item'].includes(reason)
+          (reason) => !['handed', 'no-file', 'no-name', 'no-item', 'forbidden'].includes(reason)
         )
       )
   }

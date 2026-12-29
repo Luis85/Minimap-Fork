@@ -3,8 +3,11 @@
  * Übergang, Abweichung von E167). Ein neuer Weg, den niemand einordnet, macht diese Datei rot; die Liste wird nur kürzer.
  */
 import { expect, it, vi } from 'vitest'
+import table from '@fixtures/remote-control/ways.json'
 import type { PairedDevice, RemoteChat } from '@src/main/ports/remote-control'
 import { besideDecisions, besideWays, deviceWays, isBesideGate, type BesideGate } from '@src/main/device-sessions/ways'
+import { createAdmission, deviceOperations } from '@src/main/agent-api/device-admission'
+import { absolutePath } from '@src/shared/brands'
 import { deviceInput } from '@src/shared/agent-api/device-inputs'
 import { remoteAction } from '@src/shared/remote'
 import { fakeRemoteChat } from '@tests/fakes/remote-chat'
@@ -136,4 +139,62 @@ it('bricht eine Aktion ab, wenn das Recht währenddessen fällt', async () => {
   const run = vi.fn(async () => ({ value: true as const }))
   expect(await ways.act({ decision: 'rename' }, 'rename', () => true, run)).toEqual({ reason: 'gone' })
   expect(run).not.toHaveBeenCalled()
+})
+
+it('die Wegeliste nennt je Weg das Recht, das der Kern verlangt, und worauf er sich beschränkt', () => {
+  const catalog: Record<string, string> = table.catalog
+  const listed: Record<string, string> = { ...besideWays, ...besideDecisions }
+  for (const entry of table.ways) {
+    if ('beforeSignIn' in entry) continue
+    expect(['projects', 'computer', 'device'], entry.way).toContain(entry.within)
+    if (entry.beside === 'find') expect(entry.right).toBe('control or start')
+    else if (entry.beside) expect(entry.right, entry.way).toBe(listed[entry.beside])
+    // Führt ein Weg auf mehrere Operationen, zählt das stärkste Recht; für ein Terminal nennt er es eigens.
+    const inTerminal = (operation: string) => 'atTerminal' in entry && operation.startsWith('remote.input')
+    const operations = entry.operations ?? []
+    for (const operation of operations.filter(inTerminal)) expect(entry.atTerminal, entry.way).toBe(catalog[operation])
+    const needed = new Set(operations.filter((one) => !inTerminal(one)).map((operation) => catalog[operation]))
+    if (needed.size > 1) needed.delete('paired')
+    if (needed.size) expect([entry.right], entry.way).toEqual([...needed])
+  }
+})
+
+it('lässt keinen Weg der Liste aus `ways.ts` weg', () => {
+  const named = table.ways.flatMap((entry) => entry.beside ?? [])
+  // Diese gehören zu einem anderen Weg: Sie sagen, ob es den Bereich gibt, und liefern die Dateien einer Seite.
+  const inside = ['inbox.available', 'agents.available', 'pages.file']
+  expect([...named, ...inside].toSorted()).toEqual(
+    [...Object.keys(besideWays), ...Object.keys(besideDecisions)].toSorted()
+  )
+})
+
+it('die Wegeliste nennt je Operation das Recht, das das Tor verlangt', () => {
+  const targets = { session: () => absolutePath('/p'), project: () => absolutePath('/p'), hasWindow: () => true }
+  /** Ob das Tor ein Gerät mit diesen Rechten durchlässt. */
+  function admits(operation: string, kind: string, rights: { control: boolean; start: boolean }): boolean {
+    const devices = { recognize: () => ({ id: 'd', ...rights }), onChange: () => () => {} }
+    const admitted = createAdmission(devices, () => 0)('t', targets, operation, { session: 's', project: 'p', kind })
+    return !('reason' in admitted)
+  }
+  /** Welche der vier möglichen Geräte ein Recht haben, in der Folge von `devices`. */
+  const holders: Record<string, boolean[]> = {
+    paired: [true, true, true, true],
+    control: [false, true, false, true],
+    start: [false, false, true, true],
+    'control or start': [false, true, true, true]
+  }
+  const devices = [0, 1, 2, 3].map((bits) => ({ control: (bits & 1) > 0, start: (bits & 2) > 0 }))
+  const seen = Object.entries(table.catalog).map(([name, right]) => {
+    // Im Plan heißen Pull Requests und Anbieter anders als im Katalog.
+    const [id = '', part] = name.split(' (')
+    const operation = id.replace('pullRequests.', 'pull-requests.').replace('native.', 'providers.')
+    const kinds = part ? part.replace(')', '').replace('order', 'prompt').split(', ') : ['native']
+    for (const kind of kinds)
+      expect(
+        devices.map((rights) => admits(operation, kind, rights)),
+        name
+      ).toEqual(holders[right])
+    return operation
+  })
+  expect([...new Set(seen)].toSorted()).toEqual(deviceOperations.toSorted())
 })

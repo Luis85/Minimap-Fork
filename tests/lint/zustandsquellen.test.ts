@@ -33,6 +33,8 @@ const LISTENER_SETS: Record<string, string> = {
     'Stand der verbundenen MCP-Clients und ihrer letzten Aufrufe für die Ansicht der Server; ein Zustand, keine Tatsache.',
   'src/main/device-sessions/favorites.ts':
     'Die gemerkten Chats an die Listen der Handys und Fenster; ein Zustand in den App-Daten.',
+  'src/main/remote-control/shares.ts':
+    'Ob die eine Freigabe läuft und wer sie eingeschaltet hat, an das Terminal von serve --remote; ein Zustand des Kerns.',
   'src/main/device-sessions/chat-reads.ts':
     'Welche Chats Ungelesenes haben, an dieselben Listen; ein Zustand in den App-Daten.',
   'src/main/device-sessions/groups.ts':
@@ -41,6 +43,8 @@ const LISTENER_SETS: Record<string, string> = {
     'Die eigene Reihenfolge der Chats an dieselben Listen; ein Zustand in den App-Daten.',
   'src/main/device-sessions/lapsed-messages.ts':
     'Welche Nachrichten verfallen sind, an die Ansicht ihres Chats am Handy; ein Zustand in den App-Daten.',
+  'src/main/device-sessions/chat-references.ts':
+    'Dass der Bereich eines Chats bekannt wurde, an seine Ansicht am Handy; ein Zustand je Session.',
   'src/main/device-sessions/waiting-messages.ts':
     'Welche Nachrichten eines Chats noch warten, an seine Ansicht am Handy; ein Zustand je Session.',
   'src/main/device-sessions/wakes.ts':

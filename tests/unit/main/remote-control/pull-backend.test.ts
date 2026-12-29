@@ -115,6 +115,18 @@ it('liest nur in der zum Projekt gehörenden Arbeitskopie und zeigt dort Checks,
   expect(place).toHaveBeenCalledExactlyOnceWith({ root: '/repo0', id: 'pr' })
 })
 
+it('liest beim Öffnen einmal voll, auch wenn das Handy Einzelheiten und Sessions getrennt holt', async () => {
+  const { backend, first, read, place } = setup()
+  const { id } = (await backend.list(first)).rows[0]!
+  const ask = (part: 'details' | 'sessions') => backend.inspect(first, id, new AbortController().signal, part)
+  const [details, sessions] = await Promise.all([ask('details'), ask('sessions')])
+  expect(details).not.toHaveProperty('sessions')
+  expect(sessions).not.toHaveProperty('details')
+  await ask('details')
+  expect(read).toHaveBeenCalledOnce()
+  expect(place).toHaveBeenCalledOnce()
+})
+
 it('fasst Arbeitskopien unabhängig von der Lesereihenfolge zusammen und wechselt erst beim nächsten Aufruf', async () => {
   const { backend, first, copy, third, pages, read } = setup()
   const b = await backend.list(copy)
@@ -210,4 +222,15 @@ it('nennt Erledigtes seitenweise und je Projekt einmal; lesen lässt es sich dan
   expect(await backend.inspect(first, id, new AbortController().signal)).toHaveProperty('details.row.id', id)
   blocked.add('/repo0')
   expect((await backend.list(first, { past: 0 })).rows).toEqual([])
+})
+
+it('fragt für die Sessions nicht nach den Einzelheiten von GitHub und umgekehrt', async () => {
+  const { backend, first, read, place } = setup()
+  const { id } = (await backend.list(first)).rows[0]!
+  const { signal } = new AbortController()
+  expect(Object.keys((await backend.inspect(first, id, signal, 'sessions'))!)).toEqual(['sessions'])
+  expect(read).not.toHaveBeenCalled()
+  place.mockClear()
+  expect(Object.keys((await backend.inspect(first, id, signal, 'details'))!)).toEqual(['details'])
+  expect(place).not.toHaveBeenCalled()
 })

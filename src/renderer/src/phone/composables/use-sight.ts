@@ -12,7 +12,7 @@ import { sessionInSight, type Route } from '../route'
 import { useConnection } from './use-connection'
 
 export function useSight(route: Readonly<Ref<Route>>) {
-  const { paired, device, tell } = useConnection()
+  const { paired, tell } = useConnection()
   const kept = ref(storedTelling())
   /** Ob der Nutzer es mitteilt; die Wahl gilt für dieses Gerät. */
   const telling = computed({
@@ -31,8 +31,7 @@ export function useSight(route: Readonly<Ref<Route>>) {
     const session = shown ? sessionInSight(route.value) : undefined
     tell(remotePaths.sight, { shown, step, ...(session !== undefined && { session }) } satisfies RemoteSight)
   }
-  /** Der Server ohne Fenster nimmt es nicht an. */
-  const tells = computed(() => paired.value && visible.value && telling.value && !device.value.served)
+  const tells = computed(() => paired.value && visible.value && telling.value)
   watch(
     [tells, () => sessionInSight(route.value)],
     ([on], [before]) => {

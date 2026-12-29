@@ -14,7 +14,7 @@ import {
   type RemotePageTicket
 } from '../../../../shared/remote/pages'
 import { read, type Send, type Unread } from './sessions'
-import { patient } from './starts'
+import { patient } from './outcome'
 
 export async function listPages(send: Send): Promise<RemotePageList | Unread> {
   return read(remotePageList, await patient(() => send(remotePaths.pages)))

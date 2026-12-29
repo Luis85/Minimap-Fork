@@ -8,7 +8,7 @@ import {
   type RemoteProjectOpen,
   type RemoteProjectOpened
 } from '../../../../shared/remote/projects'
-import { settled } from './outcome'
+import { patient, settled } from './outcome'
 import { read, type Send, type Unread } from './sessions'
 
 /**
@@ -19,7 +19,7 @@ export type ProjectProblem = OpenProblem | 'unread'
 type OpenProblem = NonNullable<RemoteProjectOpened['reason']> | 'right' | 'uncertain'
 
 export async function listKnownProjects(send: Send): Promise<RemoteKnownProject[] | Unread> {
-  return read(remoteKnownProjects, await send(remotePaths.switcher))
+  return read(remoteKnownProjects, await patient(() => send(remotePaths.switcher)))
 }
 
 /** Nichts, wenn es offen ist. */

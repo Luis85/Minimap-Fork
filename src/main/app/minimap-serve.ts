@@ -95,7 +95,8 @@ function heard(event: CoreEvent | undefined, watched: Watched, say: ServeParts['
       return say.error(words.serve.serviceEnding(event.reason && words.reasons[event.reason]) + '\n')
     case 'busy':
       watched.stopping = false
-      return say.error(`${words.serve.busy(heldBy(event, words))}\n`)
+      say.error(`${words.serve.busy(heldBy(event, words))}\n`)
+      return watched.devices?.leaving(say.error)
     case 'closed':
     case 'remote-closed':
       watched.failed = event.reason
@@ -113,6 +114,7 @@ function heard(event: CoreEvent | undefined, watched: Watched, say: ServeParts['
 function sayReady(event: Extract<CoreEvent, { event: 'ready' }>, say: ServeParts['say'], words: Words): void {
   say.out(`${words.serve.ready}\n`)
   if (event.waiting) say.error(words.serve.waiting + '\n')
+  if (event.shares) say.out(`${words.serve.remoteWithApp}\n`)
   if (event.server === 'off') say.error(`${words.reasons['server-disabled'] ?? 'server-disabled'}\n`)
 }
 
