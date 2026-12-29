@@ -69,8 +69,8 @@ const status = v.variant('kind', [
 export const feedbackDraft = v.strictObject({ ...feedbackRef.entries, updatedAt, fields: feedbackFields, status })
 export type FeedbackDraft = v.InferOutput<typeof feedbackDraft>
 
-/** Nur bei bestätigter Konto-ID darf das Fenster diesen Link zur Zuordnung anbieten. */
-export type FeedbackCandidate = FeedbackIssue & { own: boolean }
+/** Nur eigene Issues ohne schon vorhandenen Beleg darf das Fenster zur Zuordnung anbieten. */
+export type FeedbackCandidate = FeedbackIssue & { own: boolean; exact: boolean; assigned: boolean }
 export type FeedbackReview = {
   token: string
   candidates: FeedbackCandidate[]
