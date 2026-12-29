@@ -68,11 +68,16 @@ export const useWorkContextSuggestionsStore = defineStore('work-context-suggesti
     const text = combining.value[suggestion]
     if (choice === 'combined' && (text === undefined || base === undefined)) return 'failed'
     const key = JSON.stringify([id, suggestion, choice, text, base])
+    const valid = contexts.stillPresent(id)
     const reply = await run(suggestion, key, (operationId): Promise<WorkContextAccess<WorkContext | true>> => {
       if (choice === 'reject') return api.workContexts.rejectSuggestion({ id, suggestionId: suggestion })
       const combined = choice === 'combined' ? { combined: { text: text ?? '', base: base ?? 1 } } : {}
       return api.workContexts.acceptSuggestion({ id, suggestionId: suggestion, operationId, ...combined })
     })
+    if (!valid()) {
+      operations.delete(key)
+      return 'failed'
+    }
     if ('reason' in reply && reply.reason === 'stale') {
       stale.value = [...new Set([...stale.value, suggestion])]
       await load(id)
