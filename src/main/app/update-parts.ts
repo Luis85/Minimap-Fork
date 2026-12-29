@@ -113,7 +113,7 @@ export function composeUpdates(
 }
 
 /** Kurze Abfragen bleiben unsichtbar. Nur das normale Beenden wartet auf die Windows-Prozessliste. */
-export function waitForUpdate(
+export async function waitForUpdate(
   pending: Promise<void>,
   show: (message: string, signal: AbortSignal) => Promise<void>,
   log: Pick<Base['log'], 'warn'>
@@ -123,10 +123,12 @@ export function waitForUpdate(
   const timer = setTimeout(() => {
     closed = show(messages().dialogs.updates.waiting, hint.signal).catch(() => log.warn('updates.wait', {}))
   }, 1200)
-  return pending.finally(() => {
+  try {
+    await pending
+  } finally {
     clearTimeout(timer)
     hint.abort()
     // Vor dispose auch die native Antwort abwarten. Die Frist des Installationsschritts gilt weiter.
-    return closed
-  })
+    await closed
+  }
 }

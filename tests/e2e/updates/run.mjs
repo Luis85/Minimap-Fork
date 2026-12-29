@@ -51,8 +51,8 @@ if (windows) {
       readFileSync(join(import.meta.dirname, 'claude-server.cjs'), 'utf8')
   )
 }
-async function waitFor(label, read) {
-  const limit = Date.now() + 180000
+async function waitFor(label, read, timeout = 180000) {
+  const limit = Date.now() + timeout
   while (Date.now() < limit) {
     if (existsSync(join(folder, 'error'))) throw new Error(readFileSync(join(folder, 'error'), 'utf8'))
     if (read()) return
@@ -387,19 +387,30 @@ async function checksumAndRetry(packages, next) {
 
 /** Das nachgebildete Claude hält beim Anhängen den echten Server minimap über stdio offen. */
 async function claudeServer(exe) {
+  const directory = join(folder, 'server')
+  mkdirSync(directory, { recursive: true })
   const session = spawn(process.execPath, [join(bin, 'claude.js'), 'attach', 'smoke001'], {
     cwd: project,
-    env: { ...isolated('mcp'), TEST_MINIMAP_SERVER: exe, TEST_MCP_PROFILE: join(folder, 'server') }
+    env: { ...isolated('mcp'), TEST_MINIMAP_SERVER: exe, TEST_MCP_PROFILE: directory }
   })
   let answer = ''
-  session.stdout.on('data', (data) => {
+  session.stdout.setEncoding('utf8').on('data', (data) => {
     answer += data
+    console.log('Claude stdout:', JSON.stringify(data))
   })
+  session.stderr.setEncoding('utf8').on('data', (data) => console.error('Claude stderr:', JSON.stringify(data)))
+  session.on('exit', (code, signal) => console.log('Claude beendet:', code, signal))
   try {
     await once(session, 'spawn')
+    // Vor der Freigabefrist der App aussteigen. Ein beendeter Prozess kann nicht mehr antworten.
     await waitFor(
       'Claude mit MCP-Server minimap',
-      () => answer.includes('Rauchzeichen') && /MCP verbunden \d+\r?\n/.test(answer)
+      () => {
+        if (session.exitCode !== null || session.signalCode !== null)
+          throw new Error('Claude vor MCP-Antwort beendet: ' + (session.signalCode ?? session.exitCode))
+        return answer.includes('Rauchzeichen') && /MCP verbunden \d+\r?\n/.test(answer)
+      },
+      45000
     )
     assert.equal(session.exitCode, null)
     const pid = Number(/MCP verbunden (\d+)/.exec(answer)?.[1])

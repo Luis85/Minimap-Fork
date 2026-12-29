@@ -350,7 +350,9 @@ async function exercise(win) {
   }
 }
 
+if (mcp) process.stderr.write('MCP probe ' + (app.isReady() ? 'ready' : 'loading') + '\n')
 await import(pathToFileURL(join(app.getAppPath(), main)).href)
+if (mcp) process.stderr.write('MCP entry ' + (app.isReady() ? 'ready' : 'loading') + '\n')
 if (!mcp)
   windowReady()
     .then(exercise)
