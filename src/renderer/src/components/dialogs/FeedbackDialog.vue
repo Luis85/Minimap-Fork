@@ -2,7 +2,7 @@
 /** Lokale Rückmeldungen in jedem Fenster, auch auf der Startseite ohne Umgebung (release/08). */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { useShownSurface } from '../../composables/use-shown-surface'
+import { usePrivateShownSurface, useShownSurface } from '../../composables/use-shown-surface'
 import { useFeedbackStore } from '../../stores/feedback'
 import { useWindowLeave } from '../../stores/leave-guards'
 import AppIcon from '../ui/AppIcon.vue'
@@ -20,6 +20,7 @@ const feedback = useFeedbackStore()
 useWindowLeave(feedback.leave, feedback.unsaved)
 // Feedback ist privat, auch wenn dahinter ein für Aufnahmen freigegebener Ordner liegt.
 useShownSurface(() => ({ root: undefined }))
+usePrivateShownSurface()
 
 const editor = useTemplateRef('editor')
 const post = useTemplateRef('post')
