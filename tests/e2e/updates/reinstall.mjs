@@ -51,12 +51,13 @@ async function repairWindows({ folder, profile, packages, exe, entry, verify }, 
   await verify('after-swap')
   console.log('NSIS nach dem Austausch abgebrochen. Die neue Minimap.exe öffnet das vorhandene Projekt.')
   const archive = join(dirname(exe), 'resources', 'app.asar')
-  const size = statSync(archive).size
-  assert.ok(size > 0)
-  rmSync(archive)
+  const original = statSync(archive)
+  assert.ok(original.isFile() && original.size > 0)
+  // Node beachtet maxRetries nur mit recursive. Nach dem Beenden kann Windows die Datei noch kurz sperren.
+  rmSync(archive, { recursive: true, maxRetries: 5, retryDelay: 200 })
   assert.ok(!existsSync(archive))
   preserve(profile, controls, () => execFileSync(packages.new, ['/S']))
-  assert.equal(statSync(archive).size, size, 'Die Neuinstallation muss app.asar wiederherstellen')
+  assert.equal(statSync(archive).size, original.size, 'Die Neuinstallation muss app.asar wiederherstellen')
   assert.equal(entry()?.values.DisplayVersion, packages.target)
 }
 

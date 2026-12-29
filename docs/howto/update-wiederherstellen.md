@@ -6,7 +6,7 @@ Warte, bis das Installationsfenster geschlossen ist. Öffne Minimap einmal und p
 
 ## Vor der Neuinstallation
 
-Speichere deine Arbeit und beende laufende Agenten, die Programme aus der Installation verwenden. Wähle **Minimap beenden** im Menü oder am Minimap-Symbol im Infobereich. Wenn du nur das Fenster schließt, kann Minimap weiterlaufen. Prüfe unter Windows im **Task-Manager** (Strg+Umschalt+Esc) unter **Details**, dass kein `Minimap.exe` oder `minimap.exe` mehr läuft. Unter Linux suche in der Systemüberwachung nach Minimap. Läuft noch ein Prozess, beende ihn über die zugehörige Anwendung.
+Speichere deine Arbeit und beende laufende Agenten, die Programme aus der Installation verwenden. Wähle **Minimap beenden** im Menü oder am Minimap-Symbol im Infobereich. Wenn du nur das Fenster schließt, kann Minimap weiterlaufen. Prüfe unter Windows im **Task-Manager** (Strg+Umschalt+Esc) unter **Details**, dass kein `Minimap.exe` oder `minimap.exe` mehr läuft. Unter Linux suche in der Systemüberwachung nach Minimap. Läuft noch ein Prozess, beende ihn über die zugehörige Anwendung. Reagiert Minimap selbst nicht mehr, beende zuerst alle Agenten und sichere offene Arbeit, soweit das noch möglich ist. Starte dann den Rechner neu oder wähle unter Windows im Task-Manager für Minimap **Task beenden**. Ungespeicherte Änderungen können dabei verloren gehen.
 
 **Lösche weder den Profilordner noch den Sandbox-Ordner.** Die Sandbox-Projekte und ihre Git-Worktrees können Änderungen enthalten, die du noch nicht ins Hauptprojekt übernommen hast. Kopiere beide Ordner, soweit vorhanden, vollständig an einen privaten Ort. Lass die Originale an ihrem Platz.
 

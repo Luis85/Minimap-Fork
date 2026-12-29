@@ -6,7 +6,7 @@ Wait for the installer window to close. Open Minimap once and check the version 
 
 ## Before reinstalling
 
-Save your work and stop any agents that use programs from the installation. Choose **Quit Minimap** from the menu or the Minimap icon in the system tray. Closing the window can leave Minimap running. On Windows, open **Task Manager** (Ctrl+Shift+Esc) and check **Details** for any remaining `Minimap.exe` or `minimap.exe` processes. On Linux, search for Minimap in the system monitor. If a process is still running, close it through the application that started it.
+Save your work and stop any agents that use programs from the installation. Choose **Quit Minimap** from the menu or the Minimap icon in the system tray. Closing the window can leave Minimap running. On Windows, open **Task Manager** (Ctrl+Shift+Esc) and check **Details** for any remaining `Minimap.exe` or `minimap.exe` processes. On Linux, search for Minimap in the system monitor. If a process is still running, close it through the application that started it. If Minimap stops responding, stop all agents first and save any work you still can. Then restart your computer or, on Windows, select Minimap in Task Manager and choose **End task**. You may lose unsaved changes.
 
 **Do not delete your profile or your sandbox folder.** Sandbox projects and their Git worktrees can contain changes you haven't brought back into your main project. Copy both folders, if present, to a private location. Keep the originals in place.
 
@@ -21,7 +21,7 @@ Download the package for your system from [GitHub Releases](https://github.com/M
 
 ## Windows
 
-Run `Minimap-Setup-…-x64.exe` using the same Windows account. Install over the existing installation without uninstalling first. Windows may warn you about the unsigned installer. Stop if you cannot verify its origin.
+Run `Minimap-Setup-…-x64.exe` using the same Windows account. Install over the existing installation without uninstalling first. Windows may warn you about the unsigned installer. Stop if you cannot verify its origin. Keep your profile folder even if Minimap would not open at all.
 
 ## Linux
 
