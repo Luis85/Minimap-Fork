@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 11:58 Uhr: 383 kommt noch in #372** (FB-145, geteilte Ansicht schrumpft beim Schreiben, `ComposerImages.vue`). Klein; bitte mit dem Push der Ladeansichten (374). 384 kommt nach dem Merge.
+
 **29.12.2026, 11:35 Uhr: Zwei Freigaben des Nutzers** („zu deinen fragen, beides ja“). **374:** Der Entwurf der Ladeansichten ist angenommen, die Gestaltung kann gebaut werden, als eigener Push, wo sie 375 nicht aufhält. **375:** Seine echten Chats dürfen umziehen, sobald die Bedingungen am Ende des Tickets erfüllt sind; vorher nicht. Den Neustart gibt er eigens frei.
 
 **29.12.2026, 11:32 Uhr, zum Rückfallpunkt:** Die Integration bringt gerade noch drei Clickdummys nach `main` (`docs/clickdummys-sammel`). Ist das noch nicht geschehen, holt `main` erst danach in #372, dann nur einmal. Bis dahin ist `c2d9553dcd` (ganz grün) der Rückfallpunkt. 375 wartet darauf nicht.
