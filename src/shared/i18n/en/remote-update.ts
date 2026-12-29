@@ -24,6 +24,7 @@ export const remoteUpdateText: typeof german = {
     'unsupported-version': (count: number) => `${count} need a newer version of Minimap`,
     incomplete: (count: number) => `${count} incomplete at the end`,
     'two-versions': (count: number) => `${count} also continued in an older version`,
+    'older-state': (count: number) => `${count} with details from an older version`,
     unsure: () => 'Older chats may be missing. Import them on the computer',
     'next-start': () => 'Older chats will be imported at the next start',
     'copy-left': () => 'Deleted, copy left in the old chat file',
