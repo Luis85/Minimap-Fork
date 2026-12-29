@@ -1,10 +1,14 @@
 /** Beenden im Kern ohne Fenster (agenten-zugriff/32, 33): ohne Rückfrage, und wer ein fremdes Beenden übernimmt. */
+import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import type { Leave } from '@src/main/windows'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { doorStopRequest } from '@src/shared/agent-api/door-frames'
+import { fakeAppTray } from '@tests/fakes/app-tray'
 import { fakePage } from '@tests/fakes/connection'
 import { app as appContract } from '@src/shared/contract/app'
+import { feedback } from '@src/shared/contract/feedback'
+import { fields, valueOf } from '../agent-api/feedback.testutil'
 import { serve } from './serve-core.testutil'
 import { host, parts, settle, started, useComposeFolder } from './compose-fakes'
 import { setup } from './quit-flow.testutil'
@@ -126,13 +130,24 @@ describe('Entwurf auf einer verborgenen Startseite im Kern ohne Fenster', () => 
   async function hidden() {
     const door = memoryAgentDoor()
     const open = vi.spyOn(door.host, 'open')
-    const core = serve({ agentDoorHost: () => door.host })
-    await settle()
     const page = fakePage(7)
-    const parts = host.windowParts[0]!
-    const leave = parts.leave as Leave
-    const scope = parts.scopeOf(page)
+    const given = parts()
+    const core = serve({
+      ...given,
+      agentDoorHost: () => door.host,
+      appTray: fakeAppTray().port,
+      windows(windowParts) {
+        const windows = given.windows(windowParts)
+        const registry = { ...windows.registry, startPage: () => page, environmentOf: () => null }
+        return { ...windows, registry }
+      }
+    })
+    await settle()
+    core.emit('second-instance', 'app')
     started.pages.push(page)
+    const { leave: protection, scopeOf } = host.windowParts[0]!
+    const leave = protection as Leave
+    const scope = scopeOf(page)
     const answer = open.mock.calls[0]![0]
     const stop = (gone: AbortController) => answer(doorStopRequest(), gone.signal)
     return { core, page, leave, scope, stop }
@@ -172,20 +187,37 @@ describe('Entwurf auf einer verborgenen Startseite im Kern ohne Fenster', () => 
     }
   })
 
-  it('gibt eine geänderte Eingabe nach neuer stiller Prüfung wieder frei', async () => {
-    const { core, page, leave, scope, stop } = await hidden()
-    const registration = leave.protect(page, scope)
-    page.send.mockImplementation((channel, id) => {
-      if (channel === appContract.unsavedQuestion.channel) leave.answerUnsaved(Number(id), false, page)
-    })
+  it('hält minimap stop nach einem zu langen Feedbacktitel bis zur nächsten stillen Prüfung an', async () => {
+    const { core, page, stop } = await hidden()
     const first = new AbortController()
     const second = new AbortController()
     try {
-      expect(await stop(first)).toMatchObject({ ok: true })
-      leave.changed(scope, registration)
+      started.visible = true
+      const opened = v.parse(feedback.open.output, await core.invoke(feedback.open.channel, page))
+      const { registration, drafts } = valueOf(opened)
+      expect(drafts).toEqual([])
+      expect(host.windowParts[0]!.hidesOnClose()).toBe(true)
+      started.visible = false
+      page.send.mockImplementation((channel, requestId) => {
+        if (channel === appContract.unsavedQuestion.channel)
+          core.send(appContract.answerUnsaved.channel, page, { requestId, unsaved: false })
+      })
+      expect(await stop(first)).toMatchObject({ ok: true, result: { stopping: true } })
+      expect(page.send).toHaveBeenCalledWith(appContract.unsavedQuestion.channel, expect.any(Number))
+
+      // Vor Zustellung der Antwort kommt die Seite noch einmal nach vorn. Nur die Anmeldung darf hinaus.
+      started.visible = true
+      const edit = { fields: { ...fields, title: 'x'.repeat(257), description: '', steps: '' } }
+      expect(v.is(feedback.save.input, { registration, sequence: 1, edit })).toBe(false)
+      core.send(feedback.changed.channel, page, { registration })
+      started.visible = false
       first.abort()
       expect(core.spy.quit).not.toHaveBeenCalled()
+
+      // Nach dem Verwerfen gibt die Seite den zweiten Stopp wieder frei.
+      page.send.mockClear()
       expect(await stop(second)).toMatchObject({ ok: true })
+      expect(page.send).toHaveBeenCalledWith(appContract.unsavedQuestion.channel, expect.any(Number))
       second.abort()
       expect(core.spy.quit).toHaveBeenCalledOnce()
       await settle()
