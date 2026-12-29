@@ -4,6 +4,8 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 
 **29.12.2026, 12:57 Uhr:** FB-148 und FB-149 passen so, ein Ticket. 435 ist freigegeben und kommt in #372, mit einem einzigen Feld. Die Probe am iPhone macht der Nutzer nach dem Einspielen, nicht vorher.
 
+**29.12.2026, 16:22 Uhr:** FB-150 und FB-151 passen so. 436 ist freigegeben, nach dem Merge von #372 und vor 0.1.0. 437 kommt in 0.1.1 (Nutzer: „accepted“), zuerst ein Clickdummy. Die Frage, ob auch Berichte in die Gruppe kommen, bleibt bei dir; im Clickdummy lässt sie sich am besten zeigen.
+
 ## FB-141 vom Nutzer bestätigt (29.12.2026)
 
 Auf `c2d9553dcd`: „gelesen passt“. Bitte in `feedback.md` nachziehen.

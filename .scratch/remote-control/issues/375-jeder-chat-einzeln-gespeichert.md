@@ -217,3 +217,13 @@ Alle Chats stehen in einer Datei und ganz im Speicher. Der Umfang wächst mit je
   | danach wieder vor | | | | | | 27 von 27 | |
 
   Keine Hinweise. Alle elf alten Dateien, auch Reihenfolge, Favoriten, Gelesen, Verknüpfungen, Weckungen und wartende Nachrichten, blieben beim Umzug Byte für Byte gleich. Geprüft ist der Speicher der Chats, nicht die laufende App.
+- 29.12.2026, Projektleitung: **Freigabe der Cloud für den Umzug: `dd7ac0669f`,** kein P1, kein P2 (Kanal `20261229T150651-leitung-…`). Zwei neue P3 mit 382: (1) `chat-move.ts:51-55`: „workspace“ beim Zurückholen wie „full“ behandeln (`isUnattended`) und die Einstellung eines laufenden Chats mitprüfen; (2) `chat-move.ts:160`: „das engere Profil gilt“ auch nach einem Abbruch zwischen Chat und Stand, das behebt P3 2 von vorhin mit. Später: eine Marke „ist umgezogen“ außerhalb des Ordners.
+- 29.12.2026, Projektleitung: **Ablauf beim Umzug des Nutzers,** für die Session „Remote Control Neustart nach Absturz“. Beginn erst mit seinem Ja in jenem Chat und „CI grün“ auf `dd7ac0669f`.
+  1. Zählen, solange der Server läuft: Chats, archivierte, Favoriten, Gruppen, wartende Nachrichten, gekoppelte Geräte. Nur Zahlen festhalten.
+  2. Genau `dd7ac0669f` bereitstellen, nicht den neuesten Stand des Branches, und vor dem Stopp fertig bauen.
+  3. Server beenden und prüfen, dass kein Prozess von Minimap mehr läuft.
+  4. Das ganze Profil kopieren (rund 1 GB, Platz ist da), neben das Profil, nur für den Nutzer lesbar, nicht ins Repository. Kopie prüfen: gleiche Zahl an Dateien, gleiche Prüfsummen der Chatdateien.
+  5. Starten. Der erste Start dauert einmal 1,3 bis 1,7 s länger.
+  6. Nachzählen wie in 1. Dazu: Verbindung vom Handy, ein alter und ein neuer Chat öffnen sich, keine Meldung zu Chats im Protokoll.
+  7. **Weicht etwas ab:** nichts weiter schreiben, Server beenden, den neuen Stand beiseitelegen statt löschen, Sicherung zurückspielen, `c2d9553dcd` starten, melden.
+  8. Die Sicherung bleibt, bis der Nutzer sagt, dass sie weg kann. Ab jetzt gehört `native-chats/` samt `stand.json` in jede Sicherung.
