@@ -370,7 +370,9 @@ describe('Kostenbuch: Reihenfolge und Schreiben', () => {
     appendFileSync(file, text('fallback'))
     await book.refresh(ENVIRONMENT)
     book.dispose()
-    expect(offset()).toBe(text('thinking', 'nextDay', 'fallback').length)
+    // Beim Beenden steht alles im Bestand, den auch eine ältere App liest.
+    const stored = JSON.parse(readFileSync(bookPath, 'utf8'))
+    expect(stored.sessions[ORIGIN].main.mark.offset).toBe(text('thinking', 'nextDay', 'fallback').length)
   })
 
   it('schreibt nichts, wenn sich nichts änderte', async () => {

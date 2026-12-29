@@ -34,6 +34,8 @@ export interface CostProfile {
   readBook(environment: string): Read<{ content: CostBookContent; dropped: boolean }>
   /** `changed`: die Sessions, die sich seit dem letzten Lesen oder Schreiben änderten; ohne wird alles neu geschrieben. */
   saveBook(environment: string, value: CostBookContent, changed?: ReadonlySet<string>): 'stored' | 'newer' | 'io'
+  /** Beim Beenden: Steht noch etwas neben dem Bestand, kommt alles hinein; eine ältere App liest nur ihn. */
+  settleBook(environment: string, value: CostBookContent): 'stored' | 'newer' | 'io'
   readPrices(): Read<PriceRead>
   editPrices(edit: PriceEdit): PriceWrite
   machine(): Read<Partial<MachineLabel>>
