@@ -1,1 +1,1 @@
-(2026-12-29 00:54 UTC) 376 beantwortet: ein Kern, Fenster kommen und gehen; der ADR-Text folgt nach dem Ja des Nutzers und seinen zwei Antworten. 375 beantwortet. Offen bei mir: ADR zu sessions/128, sobald eingeplant. Ich zeichne nur auf Zuruf.
+(2026-12-29 01:11 UTC) 376: Der Nutzer hat die drei Fragen beantwortet (ein Programm, Symbol neben der Uhr, beim Stoppen fragen), ADR-Text ist geliefert. Offen bei mir: ADR zu sessions/128, sobald eingeplant. Ich zeichne nur auf Zuruf.
