@@ -18,6 +18,9 @@ export const useFeedbackStore = defineStore('feedback', () => {
   const local = createLocalFeedback()
   const { registration, fields, draft, rows, version, dirty, saving, failure, editable } = local
   const activity = shallowRef<Activity>()
+  // Nur die Antwort auf den gerade laufenden Aufruf darf ein verborgenes Fenster zurückholen.
+  let approvedWhileBusy: (() => void) | undefined
+  watch(activity, () => (approvedWhileBusy = undefined), { flush: 'sync' })
   const notice = shallowRef<string>()
   const staying = shallowRef(false)
   const preview = shallowRef<Preview>()
@@ -120,15 +123,22 @@ export const useFeedbackStore = defineStore('feedback', () => {
     return true
   }
 
+  function explainStay() {
+    staying.value = true
+    api.app.focusWindow()
+  }
+
   /** Eine verborgene Seite darf das Beenden nicht ohne sichtbaren Grund aufhalten. */
   async function leave(revoke: () => void, acknowledge?: () => void) {
     const here = session
     if (saving.value) acknowledge?.()
-    const allowed = await local.leave(revoke)
-    if (!allowed && here === session && local.unsaved()) {
-      staying.value = true
-      api.app.focusWindow()
-    }
+    const allowed = await local.leave(() => {
+      revoke()
+      if (approvedWhileBusy === revoke) explainStay()
+    })
+    if (here !== session) return allowed
+    approvedWhileBusy = allowed && activity.value ? revoke : undefined
+    if (!allowed && local.unsaved()) explainStay()
     return allowed
   }
 
@@ -210,16 +220,19 @@ export const useFeedbackStore = defineStore('feedback', () => {
     activity.value = 'reading'
     const reply = await local.read(id)
     if (session !== here) return false
-    activity.value = undefined
-    if ('value' in reply) {
-      local.remember(reply.value)
-      if (draft.value?.id === id && keepText(draft.value, reply.value)) return false
-      show(reply.value)
-      return true
+    try {
+      if ('value' in reply) {
+        local.remember(reply.value)
+        if (draft.value?.id === id && keepText(draft.value, reply.value)) return false
+        show(reply.value)
+        return true
+      }
+      if (reply.reason === 'feedback-missing') missing(id)
+      else notice.value = reply.reason
+      return false
+    } finally {
+      activity.value = undefined
     }
-    if (reply.reason === 'feedback-missing') missing(id)
-    else notice.value = reply.reason
-    return false
   }
 
   async function remove() {

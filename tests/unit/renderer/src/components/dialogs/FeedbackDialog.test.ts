@@ -145,6 +145,29 @@ it('bestätigt die laufende Prüfung vor dem Warten und zeigt nach einem Schreib
   expect(title().element.value).toBe('Noch offen')
 })
 
+it('zeigt den Grund für den Abbruch beim Beenden auch nach einem späten Konflikt in der Vorschau', async () => {
+  const { wrapper, api, select, click, description } = await openDialog(draft)
+  await select(draft)
+  const checking = deferred<{ reason: 'feedback-changed' }>()
+  api.answer(contract.feedback.preview, () => checking.promise)
+  await click(de.preview)
+  api.emit('app.leaveRequested', 4)
+  await flushPromises()
+  expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 4, allowed: true })
+  expect(api.app.focusWindow).not.toHaveBeenCalled()
+
+  api.answer(contract.feedback.read, () => ({
+    value: { ...draft, revision: 2, fields: { ...draft.fields, description: 'Neu in Fenster B' } }
+  }))
+  checking.resolve({ reason: 'feedback-changed' })
+  await flushPromises()
+  expect(api.app.answerLeave).toHaveBeenLastCalledWith({ requestId: 4, allowed: false })
+  expect(api.app.focusWindow).toHaveBeenCalledOnce()
+  expect(wrapper.text()).toContain(de.staysOpen)
+  expect(description().element.value).toBe(draft.fields.description)
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
 it('fragt nach einem Speicherfehler bei Esc nach und behält die Eingabe bis zum Verwerfen', async () => {
   const { wrapper, api, description, click, select } = await openDialog(draft)
   api.answer(contract.feedback.save, () => ({ reason: 'feedback-storage' }))

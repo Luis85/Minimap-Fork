@@ -171,6 +171,38 @@ it('behält beim abgelehnten Schließen die Sperre der ausstehenden Konfliktlekt
   expect(store.unsaved()).toBe(false)
 })
 
+it('erklärt den Widerruf, wenn das offene Nachlesen erst nach der Zustimmung fremden Text findet', async () => {
+  const { api, store } = await openFeedback(draft)
+  const pending = deferred<{ value: typeof foreign }>()
+  api.answer(contract.feedback.read, () => pending.promise)
+  const reading = store.select(draft.id)
+  const withdraw = vi.fn()
+  expect(await store.leave(withdraw)).toBe(true)
+  pending.resolve({ value: foreign })
+  expect(await reading).toBe(false)
+  expect(withdraw).toHaveBeenCalledOnce()
+  expect(store.fields).toEqual(draft.fields)
+  expect(api.app.focusWindow).toHaveBeenCalledOnce()
+  expect(store.staying).toBe(true)
+})
+
+it('holt das Fenster für einen späteren, unabhängigen Aufruf nicht nachträglich nach vorn', async () => {
+  const { api, store } = await openFeedback(draft)
+  const pending = deferred<{ value: typeof draft }>()
+  api.answer(contract.feedback.read, () => pending.promise)
+  const reading = store.select(draft.id)
+  const withdraw = vi.fn()
+  expect(await store.leave(withdraw)).toBe(true)
+  pending.resolve({ value: draft })
+  expect(await reading).toBe(true)
+  api.answer(contract.feedback.read, () => ({ value: foreign }))
+  expect(await store.select(draft.id)).toBe(false)
+  expect(withdraw).toHaveBeenCalledOnce()
+  expect(store.unsaved()).toBe(true)
+  expect(api.app.focusWindow).not.toHaveBeenCalled()
+  expect(store.staying).toBe(false)
+})
+
 it('liest nach gescheiterter Konfliktlektüre den offenen Versand vor jeder Rettung als Kopie nach', async () => {
   const { api, store } = await openFeedback(draft)
   const withdraw = vi.fn()
