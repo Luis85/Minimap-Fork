@@ -1,7 +1,7 @@
 /** Eindeutigkeit eines Suchtreffers nach dem lokalen Löschen eines konkurrierenden Versuchs (release/08). */
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import type { FeedbackRef } from '@src/shared/feedback'
+import { refOf, type FeedbackRef } from '@src/shared/feedback'
 import { attemptedAt, checkedAt, reviewOf, first, setup } from './feedback-service.testutil'
 import { fields, issue, post, valueOf } from './feedback.testutil'
 
@@ -53,7 +53,7 @@ it.each(['veröffentlicht', 'unklar'])(
 )
 
 it.each([{ title: 'Anderer Titel' }, { description: 'Anderer Text' }])(
-  'ordnet den Treffer für einen abweichenden offenen Versuch nach dem Löschen weiter zu (%#)',
+  'ordnet einen abweichenden offenen Versuch nach dem Löschen nur nach erneuter Bestätigung zu (%#)',
   async (difference) => {
     const { service, github, start, sendWithoutReply, publish, remove } = attempts()
     const a = await publish()
@@ -61,10 +61,16 @@ it.each([{ title: 'Anderer Titel' }, { description: 'Anderer Text' }])(
     const other = await sendWithoutReply(valueOf(service.drafts.save({ fields: { ...fields, ...difference } })))
     remove(a)
     const next = start()
-    github.find.mockResolvedValueOnce({ value: otherIssue, checkedAt })
-    const done = valueOf(await next.reconcile(first, other)).draft
+    github.find.mockResolvedValue({ value: otherIssue, checkedAt })
+    const { draft, review } = valueOf(await next.reconcile(first, other))
+    expect(draft).toEqual(other)
+    expect(review).toEqual(reviewOf(otherIssue))
+    expect(next.drafts.read(other.id)).toEqual({ value: other })
+    const decision = { kind: 'mine' as const, number: otherIssue.number, token: review!.token }
+    const done = valueOf(await next.reconcile(first, { ...refOf(other), decision })).draft
     expect(done.status).toMatchObject({ kind: 'published', issue: otherIssue })
     expect(next.drafts.read(b.id)).toEqual({ value: b })
+    expect(github.find).toHaveBeenCalledTimes(2)
     expect(github.create).toHaveBeenCalledTimes(3)
   }
 )
