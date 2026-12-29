@@ -20,6 +20,7 @@ const MOST_SPOTS = 30
 /** Ruhe und der Rahmen darum sind keine Arbeit. */
 const FRAME: readonly string[] = ['(root)', '(idle)', '(program)']
 
+const isSampling = ({ url }: Profiler.ProfileNode['callFrame']): boolean => url === 'node:inspector'
 const spotOf = ({ functionName, url, lineNumber }: Profiler.ProfileNode['callFrame']): string => {
   const file = url.split(/[\\/]/).at(-1)
   return `${functionName || '(anonym)'}${file ? ` ${file}:${lineNumber + 1}` : ''}`
@@ -37,17 +38,19 @@ export function spotsIn({ nodes, samples = [], timeDeltas = [] }: Profiler.Profi
     spot[key] += ms
     spots.set(name, spot)
   }
+  /** Die Funktion und alle darüber, von innen nach außen. */
+  const stackOf = (id: number) => {
+    const stack = []
+    for (let at: number | undefined = id; at !== undefined; at = parents.get(at)) stack.push(byId.get(at)!.callFrame)
+    return stack.filter(({ functionName }) => !FRAME.includes(functionName))
+  }
   for (const [id, ms] of own) {
-    const node = byId.get(id)
-    if (!node || FRAME.includes(node.callFrame.functionName)) continue
-    add(spotOf(node.callFrame), 'ownMs', ms)
+    const stack = stackOf(id)
+    // Die Stichproben ein- und auszuschalten kostet selbst Zeit.
+    if (!stack[0] || FRAME.includes(byId.get(id)!.callFrame.functionName) || stack.some(isSampling)) continue
+    add(spotOf(stack[0]), 'ownMs', ms)
     // Ruft sich eine Funktion selbst auf, zählt ihre Zeit trotzdem nur einmal.
-    const above = new Set<string>()
-    for (let at: number | undefined = id; at !== undefined; at = parents.get(at)) {
-      const { callFrame } = byId.get(at)!
-      if (!FRAME.includes(callFrame.functionName)) above.add(spotOf(callFrame))
-    }
-    for (const name of above) add(name, 'totalMs', ms)
+    for (const name of new Set(stack.map(spotOf))) add(name, 'totalMs', ms)
   }
   const rows = [...spots].map(([name, { ownMs, totalMs }]) => ({
     ...{ name, ownMs: Math.round(ownMs), totalMs: Math.round(totalMs) }
