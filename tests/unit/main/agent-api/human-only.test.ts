@@ -21,6 +21,7 @@ import { messagesFor } from '@src/shared/i18n'
 import { counterStream } from '@tests/fakes/agent-stream'
 import { expectNoEvent, recordingEvents } from '@tests/fakes/event-sink'
 import { decisionExamples } from '@tests/support/decision-examples'
+import { feedbackExamples } from '@tests/support/feedback-examples'
 import { skillExamples } from '@tests/support/skill-examples'
 import { codex, echo, follow, ownAgent, owner, U } from '@tests/support/agent-api-example'
 
@@ -157,6 +158,7 @@ describe('das Fenster', () => {
       'devices.revoke-all': {},
       'devices.accept-certificate': { fingerprint: FINGERPRINT },
       'devices.activity': { id: DEVICE },
+      ...feedbackExamples,
       'project-kit.preview': { action: 'write' },
       'project-kit.write': { token: 'a'.repeat(64), replace: true },
       'project-kit.remove': { token: 'a'.repeat(64), replace: true }
@@ -184,6 +186,7 @@ describe('das Fenster', () => {
       ['devices.revoke-all', {}],
       ['devices.accept-certificate', { fingerprint: FINGERPRINT }],
       ['devices.activity', { id: DEVICE }],
+      ...Object.entries(feedbackExamples),
       ['project-kit.preview', { action: 'write' }],
       ['project-kit.write', { token: 'a'.repeat(64), replace: true }],
       ['project-kit.remove', { token: 'a'.repeat(64), replace: true }]

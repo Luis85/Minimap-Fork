@@ -205,6 +205,9 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'devices.revoke-all',
       'devices.accept-certificate',
       'devices.activity',
+      'feedback.preview',
+      'feedback.publish',
+      'feedback.reconcile',
       'events.subscribe',
       'project-kit.status',
       'project-kit.preview',
@@ -244,7 +247,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     ])
   })
 
-  it('nur core.status, der Katalog, die gekoppelten Geräte, offene Projekte und die Installation von Git (git/08) gelten für das ganze Profil (E80, E148)', () => {
+  it('nur core.status, der Katalog, die gekoppelten Geräte, Feedback, offene Projekte und die Installation von Git (git/08) gelten für das ganze Profil (E80, E148)', () => {
     // Bewusst wörtlich: Jede antwortet auch, wenn die Umgebung des Aufrufers nicht offen ist.
     expect(AGENT_OPERATIONS.filter(({ wholeProfile }) => wholeProfile).map(({ id }) => id)).toEqual([
       'core.status',
@@ -255,6 +258,9 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'devices.revoke-all',
       'devices.accept-certificate',
       'devices.activity',
+      'feedback.preview',
+      'feedback.publish',
+      'feedback.reconcile',
       'remote.projects',
       'git.watch-requirement'
     ])
@@ -362,6 +368,9 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
       'devices.revoke-all',
       'devices.accept-certificate',
       'devices.activity',
+      'feedback.preview',
+      'feedback.publish',
+      'feedback.reconcile',
       'project-kit.preview',
       'project-kit.write',
       'project-kit.remove'
