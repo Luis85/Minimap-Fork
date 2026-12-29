@@ -10,11 +10,11 @@ Area: [remote-control](../spec.md)
 
 **Status:** ready-for-agent
 
-- [ ] Ein Lauf, der Ausgabe liefert oder ein Werkzeug ausführt, endet nicht an einer Gesamtdauer.
+- [x] Ein Lauf, der Ausgabe liefert oder ein Werkzeug ausführt, endet nicht an einer Gesamtdauer.
   - Prüfung: critical · Test mit gestellter Uhr: 31 Minuten Arbeit, der Lauf geht weiter · `src/main/adapters/claude-native/index.ts`
-- [ ] Rührt sich ein Lauf lange nicht, endet er mit eigenem Grund in einfachen Worten, nicht als „Verbindung verloren“. Eine offene Rückfrage an den Nutzer zählt nicht als Stillstand.
+- [x] Rührt sich ein Lauf lange nicht, endet er mit eigenem Grund in einfachen Worten, nicht als „Verbindung verloren“. Eine offene Rückfrage an den Nutzer zählt nicht als Stillstand.
   - Prüfung: critical · Test über Grund, Text am Rechner und am Handy, und offene Rückfrage · `src/main/adapters/claude-native/output.ts`
-- [ ] Danach geht der Chat mit der nächsten Nachricht weiter, und eine wartende wird zugestellt oder nennt ihren Grund.
+- [x] Danach geht der Chat mit der nächsten Nachricht weiter, und eine wartende wird zugestellt oder nennt ihren Grund.
   - Prüfung: review · Test mit wartender Nachricht · `src/main/device-sessions/waiting-messages.ts`
 
 ## Comments
@@ -23,3 +23,7 @@ Area: [remote-control](../spec.md)
 - Offen: Wie lange ohne jede Regung noch in Ordnung ist. Lange Befehle, etwa ein Testlauf, geben oft viele Minuten nichts aus.
 - 29.12.2026, Projektleitung: Dem Nutzer vorgelegt, Empfehlung: in #372. **Zur offenen Grenze, mein Vorschlag:** Keine Gesamtdauer. Solange ein Werkzeug läuft oder eine Rückfrage offen ist, zählt nichts. Sonst endet ein Lauf erst nach 30 Minuten ganz ohne Regung des Anbieters. Der Nutzer kann ihn jederzeit selbst anhalten.
 - 29.12.2026, Projektleitung: Ja des Nutzers („accepted“): in #372, vor dem Merge. Die Grenze gilt wie von mir vorgeschlagen: keine Gesamtdauer, Ende erst nach 30 Minuten ganz ohne Regung; ein laufendes Werkzeug und eine offene Rückfrage zählen nicht als Stillstand.
+- 29.12.2026, Umsetzung: **Gebaut, wie vorgeschlagen.** Keine Gesamtdauer mehr. Ein Lauf endet erst nach 30 Minuten ganz ohne Ausgabe (`claude-native/quiet.ts`); läuft ein Werkzeug oder ist eine Rückfrage offen, beginnt die Zeit neu.
+  - Endet er, heißt es am Rechner „Der Agent antwortete zu lange nicht. Die nächste Nachricht setzt den Chat fort.“ und am Handy „Auftrag fehlgeschlagen · Agent antwortete zu lange nicht“. Gespeichert wird der Grund `timeout`, den auch Beta 9 liest.
+  - Der Ausgang gilt als fehlgeschlagen statt als offen. Damit geht eine wartende Nachricht von selbst ab; nach zwei Fehlern hintereinander hält die Schlange wie bisher an.
+  - Tests: über zwei Stunden Arbeit, 200 Minuten langes Werkzeug, 10 Stunden offene Rückfrage, Ende nach 30 stillen Minuten samt nächster Nachricht (`provider-quiet.test.ts`); Prozess ohne Frist; Texte am Rechner und am Handy. Mit der echten CLI ist es nicht geprüft.

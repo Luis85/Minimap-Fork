@@ -154,6 +154,13 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 20:05 Uhr: Messung 2 ist da, die Zahlen stehen in 350.** Kein langer Stillstand mehr, Chats öffnen fast sofort. Sehr gute Arbeit, auch 445 in der kurzen Zeit.
+
+- **Als Nächstes: Pull Request öffnen.** Jeder zehnte Aufruf braucht um 4,8 s. Bitte zerlegen, worauf er wartet (GitHub, git, Akten), und was davon das Handy schon vorher zeigen kann. Das gehört noch in 350 und vor den Merge. Schau dabei kurz auf das Senden einer Nachricht (einmal 3,4 s).
+- **382 ist frei zum Push,** zusammen mit `9e7d4acfca` und 445, jeweils als eigener Commit, sobald alle Prüfungen grün sind. Drei P3 der Leitung zu `2fd2f5a883` kommen mit 382: (1) `known.clear()` in `restore` (`stored-controller.ts:124`) ohne Test; (2) nach vollem Leeren liest der nächste Abruf wieder je Bericht (`:144`), besser liefert `load` die Fassungen aller Seiten in einem Lesen; (3) gemerkte Fassungen ohne Obergrenze, siehe Architekt.
+- **Danach 431 und 432.**
+- **Nicht in #372:** `placeAt`, `copyOf` und die Karten langer Chats, Ticket 446. Es gilt deines, mein doppeltes ist entfernt (bitte das Löschen mit committen).
+
 **29.12.2026, 19:52 Uhr:**
 
 - **445: Ja des Nutzers, in #372.** Die Grenze steht im Ticket, Status `ready-for-agent`. Bitte als eigener Commit.
