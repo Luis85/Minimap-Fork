@@ -53,11 +53,13 @@ let drafts = 0
  * Die Wahl trifft der Aufrufer (`adapters/app-data/index.ts`), weil diese Datei
  * auch ohne den Rest der App als Skript läuft.
  * `compact`: ohne Einrückung, für Dateien, die groß werden und die niemand von Hand liest.
+ * `beforeReplace` läuft, wenn der Entwurf auf der Platte liegt; wirft es, bleibt das Original und der Entwurf geht weg.
  * Zurück kommt die Größe der Datei in Byte.
  */
-export function writeJsonFile(file: string, value: unknown, { retryBusy = false, compact = false } = {}): number {
-  return writeJsonFiles([[file, value]], { retryBusy, compact })
+export function writeJsonFile(file: string, value: unknown, options: WriteOptions = {}): number {
+  return writeJsonFiles([[file, value]], options)
 }
+type WriteOptions = { retryBusy?: boolean; compact?: boolean; beforeReplace?: () => void }
 
 /**
  * Mehrere Dateien, die zusammengehören: Erst liegen alle Entwürfe auf der Platte, dann ersetzen sie die Originale direkt
@@ -65,7 +67,7 @@ export function writeJsonFile(file: string, value: unknown, { retryBusy = false,
  */
 export function writeJsonFiles(
   files: readonly (readonly [file: string, value: unknown])[],
-  { retryBusy = false, compact = false } = {}
+  { retryBusy = false, compact = false, beforeReplace }: WriteOptions = {}
 ): number {
   // Erst daneben schreiben: Ein Abbruch lässt die alte Datei heil. Der Name ist
   // je Prozess und Aufruf eindeutig, damit zwei Schreiber sich den Entwurf
@@ -81,6 +83,7 @@ export function writeJsonFiles(
       writeFileSync(draft, content, { flush: true })
       size += content.length
     }
+    beforeReplace?.()
     for (const { file, draft } of all) replaceWith(draft, file, retryBusy)
     return size
   } catch (error) {
