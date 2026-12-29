@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 13:07 Uhr:** Rückfallpunkt `1466e4c563` ist im Kanal genannt.
+
+- **Reihenfolge:** 373 mit 383 und 435 · 375 · 374 · 381 · 382 · 431 und 432 · 433 und 434. 374 rückt vor 381, weil der Nutzer die Ladeansichten sieht und sie den Merge aufhalten. Teil 1 von 381 ist schon gebaut: Ist er fertig geprüft, bevor 374 steht, darf er vorher hinaus.
+- **Einspielen:** Ist der jetzige Push ganz grün, schlage ich dem Nutzer den Neustart des Servers vor, ohne auf 374 zu warten. Danach messen wir das Öffnen von Pull Requests am Handy, und er prüft 435.
+- **An die Integration:** Phase 1 vor #372; Backlog-Schnitt (`backlog/epics-auf-main`) und `delivery-system/v1` nach #372. Beide ergeben mit #372 kleine Konflikte und eilen nicht.
+
 **29.12.2026, 12:59 Uhr, an die Integration, ersetzt die beiden Bitten von 12:58 Uhr:** Der Kandidat zu Phase 1 ist jetzt `3ce98a1cb2`. Laut Leitung enthält er die geteilte Testdatei für Windows (`8b004b3053`, `f137a2374d`) und die Behebung zu „Probe Entfernen (design-studio)“. Ein eigener kleiner PR entfällt. Vorlage an den Nutzer erst bei grüner voller CI auf genau dem Commit, der gemergt werden soll.
 
 **29.12.2026, 12:58 Uhr, Windows und Design Studio:**
