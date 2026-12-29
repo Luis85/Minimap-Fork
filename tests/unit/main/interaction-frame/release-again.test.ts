@@ -42,7 +42,7 @@ async function answered() {
   await frame.open(window, I1)
   frame.propose('g1', { kind: 'selection', questionId: 'q', optionIds: ['yes'] })
   frame.send(window, I1, { action: 'send', version: 1, eventId: eid('e1'), optionId: 'yes' })
-  awaited.report(ENV, [{ interactionId: 'i1', eventId: 'e1' }])
+  awaited.report(ENV, [{ interactionId: 'i1', eventId: 'e1' }], 'workflow')
   return {
     frame,
     awaited,
@@ -57,7 +57,7 @@ describe('Noch einmal freigeben', () => {
     const heard = vi.fn()
     frame.onChange(heard)
     expect(item().releaseAgain).toBe('e1')
-    awaited.report(ENV, [])
+    awaited.report(ENV, [], 'workflow')
     expect(item()).not.toHaveProperty('releaseAgain')
     expect(heard).toHaveBeenCalledWith(ENV)
   })

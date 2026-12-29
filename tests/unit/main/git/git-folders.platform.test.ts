@@ -2,6 +2,7 @@
  * Was ein anderer als der Besitzer aus der Arbeitskopie liest (git/08): kein Git-Ordner, gleich wie er heißt, und nichts
  * davon, wenn jemand während der Frage einen Ordner gegen einen Verweis tauscht. An echten Ordnern.
  */
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
 import { mkdir, mkdtemp, realpath, rename, rm, symlink, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
@@ -32,6 +33,7 @@ async function project(stored: Readonly<Record<string, string>>) {
   }
   const folder = join(root, 'daten')
   const rule = createDataFolder({
+    credentialFiles: () => CREDENTIAL_FILES,
     ...{ places: realPlaces, platform: pathPlatform, personalFiles: [], folder },
     sandboxes: join(folder, 'Sandboxes')
   })
@@ -71,11 +73,8 @@ const throughWatchedDoor = (files: Files): Files => ({
   ...files,
   guarded: (closed): Files => ({
     ...files,
-    async readTextInside(root, path, maxBytes) {
-      const target = join(root, path)
-      const place = await realpath(dirname(target)).catch(() => undefined)
-      return place && textSeenAt(watchedDoor(closed), join(place, basename(target)), maxBytes)
-    },
+    // Wie der echte Port den Pfad, wie er dasteht: Aufgelöst wird erst in `textSeenAt`.
+    readTextInside: (root, path, maxBytes) => textSeenAt(watchedDoor(closed), join(root, path), maxBytes),
     guarded: (also) =>
       throughWatchedDoor(files).guarded!(async (...asked) => (await closed(...asked)) || also(...asked))
   })
@@ -135,6 +134,17 @@ describe.each(readers)('%s', (name, read, door) => {
         /GEHEIM|refs\/heads|"ok":true/
       )
     expect(JSON.stringify(await read(repo, door(files), 'src/config'))).toContain('offen')
+  })
+
+  it('liest eine gewöhnliche Datei hinter einem Verweis auf einen Ordner, aber keine mit Zugangsdaten', async () => {
+    const { repo, files } = await project({
+      ...{ '.git': 'gitdir: ./.bare\n', ...gitFolder('.bare') },
+      ...{ 'ziel/tief/text.txt': 'offen\n', 'ziel/tief/.env': SECRET }
+    })
+    await linkTo(join(repo, 'ziel'), join(repo, 'verweis'))
+    for (const path of ['verweis/tief/text.txt', 'ziel/tief/text.txt'])
+      expect(JSON.stringify(await read(repo, door(files), path)), path).toContain('offen')
+    expect(JSON.stringify(await read(repo, door(files), 'verweis/tief/.env')) ?? '').not.toContain(SECRET)
   })
 
   it.each(SWAPS.filter(([, from]) => (name !== WATCHED && pathPlatform === 'posix') || from !== 'fremd'))(

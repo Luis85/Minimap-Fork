@@ -1,5 +1,5 @@
 /** Push des Branches vor dem Veröffentlichen bei Azure DevOps (azure-devops/11): wie bei GitHub, Git ist gefälscht. */
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -22,6 +22,7 @@ const action = { id: 'lokal', head, base, repository: 'nordlicht/App/app', login
 let folder: string
 beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), 'azure-push-check-'))
+  await mkdir(join(folder, '.git'))
 })
 afterEach(() => rm(folder, { recursive: true, force: true }))
 

@@ -15,14 +15,19 @@ const t = useMessages()
 const own = computed(() => t.value.providerSettings.ollamaSettings)
 const draft = reactive({ ...props.draft })
 /** Das falsche Feld: bei einem vergebenen Namen der Name. */
-const wrong = computed<DraftField | undefined>(() =>
-  props.failure?.reason === 'invalid' ? props.failure.field : props.failure && 'name'
-)
+const wrong = computed<DraftField | undefined>(() => {
+  if (props.failure?.reason === 'invalid') return props.failure.field
+  if (props.failure?.reason === 'unavailable') return 'env'
+  return props.failure?.reason === 'duplicate' ? 'name' : undefined
+})
 const marked = (field: DraftField) => (wrong.value === field ? 'true' : undefined)
 const failureText = computed(() => {
   const failure = props.failure
   if (!failure) return undefined
-  return failure.reason === 'duplicate' ? own.value.failures.duplicate : own.value.failures.invalid[failure.field]
+  if (failure.reason === 'invalid') return own.value.failures.invalid[failure.field]
+  if (failure.reason === 'duplicate') return own.value.failures.duplicate
+  const { notSaved, secretMove } = t.value.settingsPage
+  return failure.reason === 'failed' ? notSaved : `${notSaved} · ${secretMove.unavailable}`
 })
 </script>
 

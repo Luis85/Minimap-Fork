@@ -9,7 +9,7 @@
  * Vertrauen (`src/main/ipc/plugins/user-extensions.ts`).
  */
 import * as v from 'valibot'
-import type { AgentCall, AgentStream } from '../../../shared/agent-api/define-operation'
+import type { AgentApiReason, AgentCall, AgentStream } from '../../../shared/agent-api/define-operation'
 import type { Owner } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
 import { viewCapture } from '../../../shared/agent-api/operations/see-what-the-human-sees'
@@ -43,7 +43,7 @@ const failed = { reason: 'operation-failed' } as const
  */
 function windowCaller({ registry }: Pick<AgentOperationParts, 'registry'>, sender: WindowConnection): Owner {
   const environment = registry.environmentOf(sender)?.path
-  return { kind: 'owner', ...(environment && { environment }) }
+  return { kind: 'owner', window: sender.id, ...(environment && { environment }) }
 }
 
 /** Der Grund des Tors in den Worten des Fensters: Auf der Startseite fehlt die Umgebung, sie ist nicht bloß zu. */
@@ -114,14 +114,23 @@ export function askGate<Op extends AgentCall>(parts: AgentOperationParts, entry:
   }
 }
 
+/** Gründe, die nur sagen, dass mit dem Fenster auch endete, was es fragte. */
+const END_REASONS: readonly string[] = [
+  'extension-off',
+  'environment-not-open',
+  noEnvironment.reason,
+  'no-window'
+] satisfies readonly (AgentApiReason | typeof noEnvironment.reason)[]
+
 /**
  * Der Fehler, mit dem ein Eintrag eine Anfrage ablehnt, wenn das Tor einen Grund nennt, den er nicht kennt. Ist das Fenster
- * inzwischen fort, liest ihn niemand, und das Tor sagte nur, was das Ende schon beendet hat (etwa `extension-off`): Dann
- * ist es `gone` und kein Eintrag im Protokoll. Vor der Frage geholt: Lädt die Seite neu, ist ihr Bereich ein anderer.
+ * inzwischen fort und nennt der Grund nur dieses Ende (`END_REASONS`), ist es `gone` und kein Eintrag im Protokoll. Jeder
+ * andere bleibt ein Fehler, etwa ein gescheitertes Schreiben: Davon erführe sonst niemand. Vor der Frage geholt: Lädt die Seite neu, ist ihr Bereich ein anderer.
  */
 export function unknownReasonFor({ scopeOf }: Pick<AgentOperationParts, 'scopeOf'>, sender: WindowConnection) {
   const scope = scopeOf(sender)
-  return (reason: string): Failed => new Failed(scope.alive ? 'unexpected' : 'gone', reason)
+  return (reason: string): Failed =>
+    new Failed(!scope.alive && END_REASONS.includes(reason) ? 'gone' : 'unexpected', reason)
 }
 
 // Die vollständige Antwort des Composers bleibt im Hauptprozess bis zur Antwort der IPC-Route.
@@ -202,6 +211,36 @@ export function windowSnapshot<Op extends AgentStream>(parts: AgentOperationPart
       for await (const element of elements)
         return 'snapshot' in element ? (element.snapshot as v.InferOutput<Op['snapshot']>) : undefined
       return undefined
+    } finally {
+      open.dispose()
+    }
+  }
+}
+
+/**
+ * Ein Strom, der von selbst endet, für eine Route mit einer Antwort (workflow-board/84): `each` erfährt Stand und
+ * Änderungen, heraus kommt das letzte davon oder der Grund. Er endet auch mit dem Fenster (`failed`).
+ */
+export function windowChanges<Op extends AgentStream>(parts: AgentOperationParts, operation: Op) {
+  type Element = v.InferOutput<Op['snapshot']> | v.InferOutput<Op['change']>
+  return async (
+    input: v.InferInput<Op['input']>,
+    sender: WindowConnection,
+    each: (element: Element) => void
+  ): Promise<Element | { reason: string }> => {
+    const open = whileOpen(parts.scopeOf(sender))
+    try {
+      const caller = windowCaller(parts, sender)
+      const elements = await parts.gate.subscribe({ operation: operation.id, caller, input, signal: open.signal })
+      if ('reason' in elements) return { reason: inWindowWords(caller, elements.reason) }
+      let last: Element | undefined
+      for await (const element of elements) {
+        if ('reason' in element) return element
+        if ('ended' in element) break
+        last = ('snapshot' in element ? element.snapshot : element.change) as Element
+        each(last)
+      }
+      return last ?? failed
     } finally {
       open.dispose()
     }

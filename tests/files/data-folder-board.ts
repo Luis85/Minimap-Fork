@@ -2,7 +2,10 @@
  * Die Zeilen der Operationen `board.*` für die Suite über Minimaps Datenordner (`data-folder-operations.ts`,
  * workflow-board/71 und 79): wie jede fragt und woran die Probe sieht, dass sie etwas aus dem Ordner nennt.
  */
+import { dirname, join } from 'node:path'
+import { nodeMarkdownSource } from '../../src/main/adapters/node-files/markdown-source'
 import { sha256OfText } from '../../src/main/adapters/node-hash'
+import type { AgentApiGate } from '../../src/main/agent-api'
 import { pathPlatform } from '../../src/main/adapters/platform'
 import { agentView } from '../../src/main/ports/data-folder'
 import type { EnvironmentServices } from '../../src/main/ports/environment-services'
@@ -10,8 +13,11 @@ import type { TicketCopyViews } from '../../src/main/ports/ticket-copy-views'
 import { workflowDefaults } from '../../src/main/workflow/config-store'
 import { revisedConfig } from '../../src/main/workflow/follow'
 import { createReviewNotes } from '../../src/main/workflow'
+import { defaultImportFields } from '../../src/shared/workflow/import/mapping'
+import type { AbsolutePath } from '../../src/shared/brands'
 import { DRAFT_QUESTION, draftReply, fakeAssistant } from '../fakes/assistant-runtime'
 import { boardParts, boardPartsAt, boardServicesOver, servicesOf } from '../fakes/agent-board'
+import { codex, ownAgent } from '../support/agent-api-example'
 import { HEAD, LOG_ID, RETURN_ID, reviewedTicket, reviewSources } from '../support/reviewed-ticket'
 import type { OperationRow } from './data-folder-operations'
 import { SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from './data-folder-world'
@@ -31,13 +37,23 @@ type GateOver = (
   more: { services: EnvironmentServices; ticketCopies?: TicketCopyViews }
 ) => {
   answer(operation: string, input: unknown, kind: (typeof GATE_CALLERS)[number]): Promise<{ answer: object }>
+  gate: Pick<AgentApiGate, 'subscribe'>
 }
 
 export const TICKET = `.scratch/bereich/issues/01-${SECRET_NAME}.md`
-export const TICKET_TEXT = `# 01: ${SECRET_NAME}\n\n**What to build:** ${SECRET_TEXT}\n\n**Type:** task\n\n**Status:** ready-for-agent\n`
+export const TICKET_TEXT = `# 01: ${SECRET_NAME} ${SECRET_TEXT}\n\n**What to build:** ${SECRET_TEXT}\n\n**Type:** task\n\n**Status:** ready-for-agent\n`
 
 /** Dasselbe mit einem abgehakten Kriterium. */
 const CLOSABLE = `${TICKET_TEXT}\n## Abnahmekriterien\n\n- [x] a\n`
+
+/**
+ * Dieselben Dienste, nachdem der Besitzer das Board gelesen hat (agenten-zugriff/78): Ihr gemeinsames Gedächtnis kennt
+ * dann jedes Ticket, auch die gesperrten.
+ */
+async function seenByOwner(services: EnvironmentServices, environment: AbsolutePath): Promise<EnvironmentServices> {
+  await services.use('board', { caller: { kind: 'owner' }, environment }, (board) => board.read(environment))
+  return services
+}
 
 /**
  * Eine Operation des Boards. Sein Ordner ist eine Einstellung und darf auch über dem Datenordner in ihn zeigen. `inputOf` bekommt das abgelegte Ticket und seinen Stand, wie ihn der Besitzer liest.
@@ -57,7 +73,8 @@ const onBoard = (
       const { environment, files } = world
       const path = world.entry(TICKET)
       const root = path.slice(0, path.indexOf('/bereich/'))
-      const services = servicesOf(boardServicesOver(boardPartsAt(files, { root, environment })))
+      const parts = boardPartsAt(files, { root, environment })
+      const services = await seenByOwner(servicesOf(boardServicesOver(parts)), environment)
       const { dataFolder: _rule, ...raw } = files
       const read = await raw.readText(environment, path)
       const input = inputOf(path, 'version' in read ? read.version : '')
@@ -84,7 +101,7 @@ const askedOnBoard = (
     ...{ stored, callers: GATE_CALLERS },
     ...(situations && { situations }),
     async call(world, caller) {
-      const services = servicesOf(boardServicesOver(boardParts(world.files)))
+      const services = await seenByOwner(servicesOf(boardServicesOver(boardParts(world.files))), world.environment)
       const kind = caller as (typeof GATE_CALLERS)[number]
       const { answer } = await gateOver(world, { services }).answer(operation, inputOf(world), kind)
       if ('reason' in answer) return answer
@@ -123,7 +140,8 @@ const onReview = (
       const note = { kind: 'note', revision: 'r1', anchor: { kind: 'ticket' }, text: SECRET_TEXT } as const
       notes.change(environment, ticket.path, { kind: 'create', id: HANDED.id, note }, 'human')
       notes.change(environment, ticket.path, { kind: 'handoff', targets: [{ ...HANDED, version: 1 }] }, 'human')
-      const services = servicesOf(boardServicesOver({ ...parts, review: reviewSources() }))
+      const given = servicesOf(boardServicesOver({ ...parts, review: reviewSources() }))
+      const services = await seenByOwner(given, environment)
       const kind = caller as (typeof GATE_CALLERS)[number]
       const { answer } = await gateOver(world, { services }).answer(operation, inputOf(ticket, environment), kind)
       if (!found || !('value' in answer)) return answer
@@ -261,6 +279,36 @@ const onFeature = (gateOver: GateOver, verb: string, more: object, spec?: string
     spec === undefined ? {} : { '.scratch/bereich/spec.md': `${spec}\n${SECRET_TEXT}\n` }
   )
 
+/** Der Import von Anforderungen, die im Datenordner liegen (workflow-board/84); geschrieben würde daneben. */
+const REQUIREMENT = `anforderungen/${SECRET_NAME}.md`
+const importing = (gateOver: GateOver, verb: string, more: object = {}): OperationRow => ({
+  files: 'rule',
+  probe: () => ({
+    stored: { [REQUIREMENT]: `---\ntype: ${SECRET_NAME}\n---\n\n${SECRET_TEXT}\n` },
+    callers: GATE_CALLERS,
+    async call(world, caller) {
+      const { environment, files } = world
+      const parts = boardPartsAt(files, { environment, root: 'plan' })
+      // Mit den Pfadregeln des Systems: Nach denen von Linux läge unter Windows jede Quelle draußen.
+      const services = servicesOf(boardServicesOver({ ...parts, pathPlatform, markdownSource: nodeMarkdownSource }))
+      const source = join(environment, dirname(world.entry(REQUIREMENT)))
+      const kind = caller as (typeof GATE_CALLERS)[number]
+      const { answer, gate } = gateOver(world, { services })
+      const operation = `board.${verb}`
+      const input = { source, ...more }
+      if (verb !== 'run-import') return (await answer(operation, input, kind)).answer
+      // Der Import endet von selbst; erst dann steht, was er schrieb.
+      const by = { ...(kind === 'external' ? codex : ownAgent), environment }
+      const stream = await gate.subscribe({ operation, caller: by, input })
+      if ('reason' in stream) return stream
+      const all: unknown[] = []
+      for await (const element of stream) all.push(element)
+      return all
+    }
+  })
+})
+const MAPPING = { fields: defaultImportFields, types: { [SECRET_NAME]: { level: 'feature' } }, statuses: {} }
+
 export const boardRows = (gateOver: GateOver) =>
   ({
     'board.show': onBoard(gateOver, 'board.show', () => ({})),
@@ -325,6 +373,10 @@ export const boardRows = (gateOver: GateOver) =>
     'board.save-local-template': { files: 'human' },
     'board.delete-local-template': { files: 'human' },
     'board.seed-local-templates': { files: 'human' },
+    'board.open-import-source': importing(gateOver, 'open-import-source'),
+    'board.survey-import': importing(gateOver, 'survey-import', { fields: defaultImportFields }),
+    'board.preview-import': importing(gateOver, 'preview-import', { mapping: { ...MAPPING, types: {} } }),
+    'board.run-import': importing(gateOver, 'run-import', { mapping: MAPPING }),
     'board.ticket-copy': onBoard(gateOver, 'board.ticket-copy', (ticket) => ({ ticket })),
     'board.show-ticket-copy': showingCopy(gateOver),
     // Ob es einen Skill gibt, sagt die Antwort nur über `unresolved`.
@@ -374,6 +426,12 @@ export const boardRows = (gateOver: GateOver) =>
     'board.hand-off-review-notes': { files: 'human' },
     'board.confirm-review-notes': { files: 'human' },
     'board.reopen-confirmed-notes': { files: 'human' },
+    'board.decide-ticket': { files: 'human' },
+    'board.quick-accept-ticket': { files: 'human' },
+    'board.adopt-independent-review': { files: 'human' },
+    'board.set-feature-autopilot': { files: 'human' },
+    'board.set-feature-fastlane': { files: 'human' },
+    'board.set-independent-review': { files: 'human' },
     'board.link-epic-session': { files: 'none', input: { epic: 'welt', session: 's1' } },
     'board.watch': onBoard(gateOver, 'board.watch', () => ({})),
     'board.watch-map': onBoard(gateOver, 'board.watch-map', () => ({ days: 30 })),

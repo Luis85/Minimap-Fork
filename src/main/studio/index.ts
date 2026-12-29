@@ -18,7 +18,7 @@ export { createDevViews, type DevViews } from './dev-view'
 export { createDevFeedback } from './dev-feedback'
 export { createDevVersions } from './dev-versions'
 export { sourceStamp } from './dev-refresh'
-export { createNotesReader } from './notes'
+export { createNotesReader, isShutNote } from './notes'
 export { ideaDesignSystem } from './idea-design-system'
 
 export { createDesignSystemsWatch } from './design-systems-watch'

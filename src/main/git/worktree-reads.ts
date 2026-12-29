@@ -9,8 +9,9 @@ import type { ReviewDiffRequest } from '../../shared/git/review-diff'
 import { readWorktreeText, readReviewDiff, type ReviewSnapshot } from './review-diff'
 import type { WorktreeDiffTarget } from '../../shared/git/worktree-diff'
 import type { CleanUpSources } from './worktree-cleanup'
+import { credentialRefusal } from './covered-files'
 import { createWorktreeCommits } from './worktree-commits'
-import type { OpenRows } from '../ports/repository-view'
+import type { CredentialRows, OpenRows } from '../ports/repository-view'
 import { worktreeCommitsNow, worktreeDetails } from './worktree-details'
 import { worktreeDiff } from './worktree-diff'
 import { agentView } from '../ports/data-folder'
@@ -20,6 +21,7 @@ import type { WorktreeMemory } from './worktree-memory'
 export interface WorktreeSeen {
   files: CleanUpSources['files']
   open: OpenRows
+  credentials: CredentialRows
 }
 
 export function createWorktreeReads(
@@ -112,10 +114,14 @@ export function createWorktreeReads(
           ? commits.openContent(environmentPath, hash, commitsNow(environmentPath, worktree), seen.open)
           : commits.commitContent(environmentPath, worktree, hash, commitsNow(environmentPath, worktree))
     }
-    /** Der Stand, aus dem eine Datei der Prüfung kommt. */
-    async function reviewed(repo: string, path: string) {
+    /** Der Stand, aus dem die Datei der Prüfung kommt, oder warum sie nicht herausgeht. */
+    async function reviewed(repo: string, { path, file, source }: ReviewDiffRequest) {
       const snapshot = seen ? undefined : reviews.get(repo)?.get(path)
-      return snapshot ? { path, snapshot } : reviewNow(repo, path, own)
+      const found = snapshot ? { path, snapshot } : await reviewNow(repo, path, own)
+      if ('reason' in found || !seen) return found
+      const list = (source === 'committed' ? found.snapshot.files : found.snapshot.uncommitted) ?? []
+      const row = list.find((one) => one.path === file) ?? { path: file }
+      return (await credentialRefusal(row, list, seen.credentials)) ?? found
     }
     return {
       details: (environmentPath: string, path: string | null) =>
@@ -124,11 +130,11 @@ export function createWorktreeReads(
       diff: (environmentPath: string, target: WorktreeDiffTarget) =>
         worktreeDiff(environmentPath, target, own, memory, contents),
       async reviewText(repo: string, input: ReviewDiffRequest) {
-        const found = await reviewed(repo, input.path)
+        const found = await reviewed(repo, input)
         return 'reason' in found ? found : readWorktreeText({ ...input, path: found.path }, found.snapshot, own.files)
       },
       async reviewDiff(repo: string, input: ReviewDiffRequest) {
-        const found = await reviewed(repo, input.path)
+        const found = await reviewed(repo, input)
         return 'reason' in found ? found : readReviewDiff(repo, { ...input, path: found.path }, found.snapshot, own)
       }
     }

@@ -37,3 +37,8 @@ Beide kommen aus einem einzigen Lesen des Profils, nachdem feststeht, dass die D
 ## Comments
 
 - 2026-12-27: Gebaut in 3e6d17a89. Der Port `BoardConfig.read` nennt zur Konfiguration den Eintrag, aus dem sie entstand; `revisedConfig` bildet die Fassung daraus. Unter Linux geprüft, nicht unter Windows und macOS; nicht unabhängig gegengelesen.
+- 2026-12-27 (zwei Punkte der Leitung, gebaut):
+  - **Fassung beim Schreiben:** Die Konfiguration im Profil prüft ihre Fassung jetzt in demselben `update`, das schreibt (`BoardConfig.save` mit `holds`). Speicherte ein anderer Prozess zwischen Prüfen und Schreiben, bleibt sein Stand, und das Ergebnis ist `changed`. Vorher überschrieb Minimap ihn.
+  - **„Im Repository speichern“** liest den Eintrag im Profil nur einmal: Konfiguration und unbekannte Schlüssel stammen aus demselben Stand. Lässt sich das Profil nicht lesen, entsteht wie bisher keine Datei (`unsaved`). `exportEntry` am Port entfällt, niemand braucht es mehr.
+  - Test: `tests/unit/main/workflow/save-config.test.ts`, mit einem fremden Schreiber genau vor dem Schreiben und genau nach dem Lesen.
+  - **Grenze:** Entsteht `.minimap/workflow.json` erst zwischen Prüfen und Schreiben, landet das Gespeicherte noch im Profil; Projekt und Profil sind zwei Dateien und lassen sich nicht in einem Zug prüfen.

@@ -21,6 +21,15 @@ const adoption = v.strictObject({
   revision: identifier
 })
 export type ReviewAdoption = v.InferOutput<typeof adoption>
+const decision = v.object({
+  path: filledEntry,
+  hash: text(128),
+  notes: noteVersions,
+  action: decisionAction,
+  confirmed: v.optional(confirmations),
+  review: v.optional(reviewSelection)
+})
+export type TicketDecision = v.InferOutput<typeof decision>
 const token = v.pipe(v.string(), v.uuid())
 const quick = v.object({
   path: filledEntry,
@@ -59,14 +68,7 @@ export const reviewRequests = {
     reads: true
   }),
   decide: request('workflow.decide', {
-    in: v.object({
-      path: filledEntry,
-      hash: text(128),
-      notes: noteVersions,
-      action: decisionAction,
-      confirmed: v.optional(confirmations),
-      review: v.optional(reviewSelection)
-    }),
+    in: decision,
     out: v.object({
       write: ticketWriteResult,
       handedOff: v.boolean(),

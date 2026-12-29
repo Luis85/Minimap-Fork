@@ -17,5 +17,8 @@ Bezug: [Spezifikation](../spec.md); [release/02](../../release/issues/02-pakete-
 - [ ] macOS: Hinweis mit Download-Link, kein Versuch zu installieren.
 - [ ] Laufende Sessions laufen nach dem Neustart weiter und erscheinen wieder; die Rückfrage nannte sie vorher.
 - [ ] Vorabversionen erscheinen nur mit dem Häkchen.
+- [ ] Windows: Update mit einer laufenden Claude-Session, die den Server `minimap` nutzt; das Ergebnis entspricht der Entscheidung in 03.
 
 ## Comments
+
+- 2026-12-28, vom Solution Architekt am Umbau-Stand gegengelesen (app-builder-lib 27.0.0-alpha.17, electron-updater 7.0.0-alpha.17), nichts gebaut. Anlass ist der Fund zum NSIS-Installer in 03.

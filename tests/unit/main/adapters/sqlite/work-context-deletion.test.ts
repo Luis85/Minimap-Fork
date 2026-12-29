@@ -387,8 +387,9 @@ describe('Endgültiges Löschen im Bestand (Ticket 72)', { timeout: 30_000 }, ()
     // Auch ein früher verworfener Entwurf bleibt nicht in freien Seiten stehen.
     const draftId = crypto.randomUUID()
     const changes = [{ kind: 'edit' as const, id: entry.id, text: `${SECRET} Entwurf` }]
-    valueOf(await store.saveDraft(projectId, context.id, { id: draftId, base: 1, operationId: draftId, changes }))
-    valueOf(await store.discardDraft(projectId, context.id, draftId))
+    const draft = { id: draftId, base: 1, operationId: draftId, changes }
+    const { saved } = valueOf(await store.saveDraft(projectId, context.id, draft))
+    valueOf(await store.discardDraft(projectId, context.id, draftId, saved))
     const scope = valueOf(await store.deletionScope(projectId, context.id))
     valueOf(await store.deleteContext(projectId, context.id, scope))
     const bytes = async (file: string) => (await readFile(file).catch(() => Buffer.alloc(0))).toString('latin1')

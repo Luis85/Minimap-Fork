@@ -44,7 +44,7 @@ async function supervised(
     parts: read,
     environmentOf: () => '/a',
     mayIntercept: (entry, root) => allowed() && (entry.key === entry.id || root === '/a'),
-    disabled,
+    isOff: (id) => disabled().includes(id),
     safeMode: false,
     notify: vi.fn(),
     log: { error: vi.fn(), info: vi.fn() }

@@ -1,0 +1,8 @@
+{
+  "id": "wetter",
+  "name": "Wetter",
+  "version": "1.0.0",
+  "minAppVersion": "0.1.0",
+  "settings": { "senden": { "type": "boolean", "default": true, "scope": "folder", "rights": true, "title": "title" } },
+  "messages": { "en": { "title": "Title" } }
+}

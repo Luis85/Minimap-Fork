@@ -310,7 +310,7 @@ describe('Lauf in der Wegwerf-Kopie', { timeout: 120_000 }, () => {
       byCheck: [{ check: 'tsconfig.web.json', files: [{ file: 'src/renderer/src/fremd.ts' }] }]
     })
     const lines = reportLines('verflochten', result)
-    expect(lines[1]).toMatch(/^tsconfig\.web\.json \(.*vue-tsc.*\): 1 fremde Dateien$/)
+    expect(lines[1]).toMatch(/^tsconfig\.web\.json \(.*Oberfläche \(Vue\).*\): 1 fremde Dateien$/)
     expect(lines[2]).toBe('  src/renderer/src/fremd.ts')
   })
 

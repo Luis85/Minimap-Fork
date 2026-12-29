@@ -39,7 +39,16 @@ const all =
 
 type Api<A extends Area, M extends keyof NonNullable<ExtensionApi[A]>> = NonNullable<ExtensionApi[A]>[M]
 
-const READ = ['not-open', 'missing', 'not-a-file', 'outside', 'too-large', 'not-text', 'failed'] as const
+const READ = [
+  'not-open',
+  'missing',
+  'not-a-file',
+  'outside',
+  'too-large',
+  'not-text',
+  'credential-file',
+  'failed'
+] as const
 const WRITE = ['expect-required', 'blocked', 'locked', 'changed', 'exists', 'denied', 'no-space', 'read-only'] as const
 const TICKET = [
   'not-open',
@@ -123,12 +132,15 @@ export const API_SURFACE: { readonly [A in Area]: AreaSpec<NonNullable<Extension
     }
   },
   settings: {
-    about: 'Settings declared in the manifest; folder settings need the environment.',
+    about:
+      'Settings declared in the manifest; folder settings need the environment. A secret reads as { secret: set | unset }, never its value.',
     methods: {
       get: all<Api<'settings', 'get'>>()('get(environment?) → { [key]: value }, defaults for missing values', []),
       set: all<Api<'settings', 'set'>>()('set(key, value, environment?) → { saved: true }', [
         'unknown-setting',
         'invalid-value',
+        'not-allowed',
+        'unavailable',
         ...READ,
         ...WRITE
       ])

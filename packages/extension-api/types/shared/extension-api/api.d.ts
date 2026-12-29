@@ -38,7 +38,8 @@ export interface FileText {
     readonly text: string;
     readonly version: string;
 }
-export type ReadReason = 'not-open' | 'missing' | 'not-a-file' | 'outside' | 'too-large' | 'not-text' | 'failed';
+/** `credential-file`: Die Datei steht in der Liste „Dateien mit Zugangsdaten“ des Nutzers. */
+export type ReadReason = 'not-open' | 'missing' | 'not-a-file' | 'outside' | 'too-large' | 'not-text' | 'credential-file' | 'failed';
 /** `expect-required` und `blocked` sind die Gurte (Q6); die übrigen kommen vom Datei-Port. */
 export type UpdateReason = 'expect-required' | 'blocked' | ReadReason | 'locked' | 'changed' | 'exists' | 'denied' | 'no-space' | 'read-only';
 export interface FilesApi {
@@ -196,15 +197,23 @@ export interface CommandsApi {
         readonly ran: true;
     } | Refusal<'no-window' | 'unknown-command' | 'not-allowed' | 'failed'>>;
 }
-/** Ein Wert einer Einstellung, wie das Manifest sie erklärt. */
+/** Ein Wert einer Einstellung der vier einfachen Arten. */
 export type SettingValue = boolean | number | string;
 export interface SettingsApi {
-    /** Alle Einstellungen der Erweiterung, jede mit ihrer Vorgabe, wenn nichts oder Falsches gespeichert ist. */
-    get(environment?: string): Promise<Readonly<Record<string, SettingValue>>>;
-    /** Setzt eine Einstellung aus dem Manifest; eine mit `scope: 'folder'` braucht die Umgebung. */
-    set(key: string, value: SettingValue, environment?: string): Promise<{
+    /**
+     * Alle Einstellungen der Erweiterung, jede mit ihrer Vorgabe, wenn nichts oder Falsches gespeichert ist. Gruppen,
+     * Listen und `nullable` geben andere Werte als `SettingValue`; dafür nennt der Aufrufer `T`. Von einem Geheimnis kommt
+     * nur `{ secret: 'set' | 'unset' }`, nie der Wert.
+     */
+    get<T extends object = Record<string, SettingValue>>(environment?: string): Promise<Readonly<T>>;
+    /**
+     * Setzt eine Einstellung aus dem Manifest; eine mit `scope: 'folder'` braucht die Umgebung. `not-allowed`: ein
+     * Schlüssel eines anderen, oder eine Einstellung mit Rechten oder ein Geheimnis, die nur der Nutzer am Fenster setzt.
+     * `unavailable`: kein Schlüsselbund für ein Geheimnis.
+     */
+    set(key: string, value: unknown, environment?: string): Promise<{
         readonly saved: true;
-    } | Refusal<'unknown-setting' | 'invalid-value' | 'not-open' | UpdateReason>>;
+    } | Refusal<'unknown-setting' | 'invalid-value' | 'not-allowed' | 'unavailable' | 'not-open' | UpdateReason>>;
 }
 export interface DataApi {
     /** Die Daten der Erweiterung aus ihrem Ordner in den Nutzerdaten; `{}`, wenn es keine gibt. Kein `localStorage`. */

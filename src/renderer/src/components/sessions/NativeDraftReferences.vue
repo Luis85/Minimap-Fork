@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useShownSurface } from '../../composables/use-shown-surface'
+import { shownReferences } from '../../sessions/shown-native-references'
 import { FileText, X } from '@lucide/vue'
 import { computed } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
@@ -7,10 +9,14 @@ import { useNativeChatStore } from '../../stores/native-chat'
 import { referenceKey, referenceName } from '../../sessions/native-references'
 import NativeAttachment from './NativeAttachment.vue'
 
-const props = defineProps<{ sessionId: SessionId }>()
+const props = defineProps<{ cwd?: string | undefined; sessionId: SessionId }>()
 const emit = defineEmits<{ remove: [index: number] }>()
 const messages = useMessages()
 const chat = useNativeChatStore()
+useShownSurface(() => {
+  const draft = chat.draftFor(props.sessionId)
+  return shownReferences(props.cwd, draft.references, draft.attachments)
+})
 const items = computed(() => {
   const draft = chat.draftFor(props.sessionId)
   const files = new Map(draft.attachments.map((file) => [file.name, file]))

@@ -111,6 +111,9 @@ export async function serveProfile({ tray = false, display = canOpenWindows, cha
     await mkdir(join(root, 'profile', 'agent-api'), { recursive: true })
     await writeFile(join(root, 'profile', 'agent-api', 'clients.json'), JSON.stringify({ version: 1, tokens: [entry] }))
     await writeFile(join(root, 'profile', 'settings.json'), JSON.stringify({ ...access, ...endpoint }))
+    // Beides zieht der nächste Start in die Einstellungsschicht um (app-rahmen/133), aber nur einmal je Profil.
+    for (const file of ['setting-values.json', 'folder-settings.json'])
+      await rm(join(root, 'profile', file), { force: true })
     env.MINIMAP_CLIENT_TOKEN = token
     return {
       /** @param {string} tool */

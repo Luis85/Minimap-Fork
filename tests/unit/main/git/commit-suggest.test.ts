@@ -1,11 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
+import { commitTurns } from '@src/main/sessions'
+import { targets } from '@src/shared/provider-settings'
 import { createCommitSuggest as createWithCalls } from '@src/main/git/commit-suggest'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
 import type { AgentCliResult } from '@src/main/ports/agent-cli'
 import type { ClaudePrintOptions } from '@src/main/ports/claude-cli'
 import type { GitFiles } from '@src/main/ports/git-files'
+import type { DataFolder } from '@src/main/ports/data-folder'
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
+import { credentialList } from '@src/shared/credential-list'
 import { absolutePath } from '@src/shared/brands'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 
@@ -20,20 +25,70 @@ const worktreeFiles: GitFiles = {
 }
 
 /** Der echte Startdienst über `print` (`claude -p`), wie ihn der Zusammenbau gibt (cli-aufrufe/03). */
-type Parts = Omit<Parameters<typeof createWithCalls>[0], 'calls'> & { print?: ClaudeProcess['printClaude'] }
-const createCommitSuggest = ({ print, ...parts }: Parts) =>
-  createWithCalls({ ...parts, calls: print && (() => cliCallsOver(print)) })
+type Parts = Omit<Parameters<typeof createWithCalls>[0], 'commitTurns'> & {
+  print?: ClaudeProcess['printClaude']
+  now?: () => number
+  timeoutMs?: number
+}
+const createCommitSuggest = ({ print, now = Date.now, timeoutMs = 60_000, ...parts }: Parts) =>
+  createWithCalls({
+    ...parts,
+    commitTurns: print
+      ? commitTurns(
+          undefined,
+          cliCallsOver(print),
+          { of: () => targets.background.instanceId, stopIn: () => undefined },
+          () => undefined,
+          { now, timeoutMs }
+        )
+      : () => undefined
+  })
 
 const SAMPLE_DIFF = 'diff --git a/a.ts b/a.ts\n+export const ok = true\n'
 
 describe('createCommitSuggest (git-integration/07)', () => {
+  it('liest bei einem relativen Checkout keinen Diff und startet keinen Turn', async () => {
+    const stagedDiff = vi.fn()
+    const turn = vi.fn()
+    const suggest = createWithCalls({
+      cli: { stagedDiff },
+      files: { ...repoFiles, kind: async () => 'directory' },
+      commitTurns: () => turn,
+      platform: 'posix',
+      promptText: catalogueTexts('de')
+    })
+    expect(await suggest.start(absolutePath('relativ')).done).toEqual({ ok: false, reason: 'no-repo' })
+    expect(stagedDiff).not.toHaveBeenCalled()
+    expect(turn).not.toHaveBeenCalled()
+  })
+
   it('nennt ein im Projekt ausgeschaltetes Standardkonto als Grund und liest keinen Diff (mehrere-konten/18)', async () => {
     const cli = fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) })
     const calls = () => ({ reason: 'account-off' as const })
     const suggest = createWithCalls({
-      ...{ cli, files: repoFiles, calls, platform: 'posix', promptText: catalogueTexts('de') }
+      ...{ cli, files: repoFiles, commitTurns: calls, platform: 'posix', promptText: catalogueTexts('de') }
     })
-    expect(await suggest.suggest(absolutePath('/repo'), 1, 1)).toEqual({ ok: false, reason: 'account-off' })
+    expect(await suggest.start(absolutePath('/repo')).done).toEqual({ ok: false, reason: 'account-off' })
+  })
+  it('gibt den Inhalt einer Datei mit Zugangsdaten nicht an das Modell, nur ihren Namen (agenten-zugriff/73)', async () => {
+    let sent = ''
+    const isCredential = credentialList(CREDENTIAL_FILES).isListed
+    const dataFolder = { credentialNames: () => isCredential } as unknown as DataFolder
+    const listed = 'diff --git a/.env b/.env\nindex 1..2 100644\n--- a/.env\n+++ b/.env\n@@ -1 +1 @@\n+TOKEN=GEHEIM\n'
+    const suggest = createCommitSuggest({
+      cli: fakeGitCli({ stagedDiff: gitOutput(listed + SAMPLE_DIFF) }),
+      files: { ...repoFiles, dataFolder },
+      print: async (_args, options, stdout) => {
+        sent = String(options.stdin)
+        stdout('Werte')
+        return { exitCode: 0, stderr: '' }
+      },
+      ...{ platform: 'posix', promptText: catalogueTexts('de') }
+    })
+    expect(await suggest.start(absolutePath('/repo')).done).toEqual({ ok: true, message: 'Werte' })
+    expect(sent).toContain('diff --git a/.env b/.env')
+    expect(sent).toContain(SAMPLE_DIFF)
+    expect(sent).not.toContain('GEHEIM')
   })
   it('liest den vorgemerkten Diff, ruft claude -p auf und liefert die bereinigte Nachricht', async () => {
     const calls: { args: readonly string[]; options: ClaudePrintOptions }[] = []
@@ -51,10 +106,10 @@ describe('createCommitSuggest (git-integration/07)', () => {
       timeoutMs: 30_000
     })
 
-    const result = await suggest.suggest(absolutePath('/repo'), 1, 1)
+    const result = await suggest.start(absolutePath('/repo')).done
     expect(result).toEqual({ ok: true, message: 'Git-Leiste: Vorschlag ergänzt' })
     expect(calls).toHaveLength(1)
-    expect(calls[0]!.args).toEqual(['-p'])
+    expect(calls[0]!.args).toEqual(['-p', '--no-session-persistence'])
     expect(calls[0]!.options.cwd).toBe('/repo')
     expect(calls[0]!.options.stdin).toContain(SAMPLE_DIFF)
     expect(calls[0]!.options.deadline).toBe(40_000)
@@ -68,7 +123,7 @@ describe('createCommitSuggest (git-integration/07)', () => {
       platform: 'posix',
       promptText: catalogueTexts('en')
     })
-    expect(await withoutPrint.suggest(absolutePath('/repo'), 1, 1)).toEqual({ ok: false, reason: 'claude-missing' })
+    expect(await withoutPrint.start(absolutePath('/repo')).done).toEqual({ ok: false, reason: 'claude-missing' })
 
     const notInstalled = createCommitSuggest({
       cli: fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) }),
@@ -77,7 +132,7 @@ describe('createCommitSuggest (git-integration/07)', () => {
       platform: 'posix',
       promptText: catalogueTexts('en')
     })
-    expect(await notInstalled.suggest(absolutePath('/repo'), 1, 2)).toEqual({ ok: false, reason: 'claude-missing' })
+    expect(await notInstalled.start(absolutePath('/repo')).done).toEqual({ ok: false, reason: 'claude-missing' })
   })
 
   it('meldet no-repo außerhalb eines Repos und worktree in einem Worktree', async () => {
@@ -89,7 +144,7 @@ describe('createCommitSuggest (git-integration/07)', () => {
       platform: 'posix',
       promptText: catalogueTexts('en')
     })
-    expect(await noRepo.suggest(absolutePath('/kein-repo'), 1, 1)).toEqual({ ok: false, reason: 'no-repo' })
+    expect(await noRepo.start(absolutePath('/kein-repo')).done).toEqual({ ok: false, reason: 'no-repo' })
 
     const inWorktree = createCommitSuggest({
       cli: fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) }),
@@ -98,7 +153,7 @@ describe('createCommitSuggest (git-integration/07)', () => {
       platform: 'posix',
       promptText: catalogueTexts('en')
     })
-    expect(await inWorktree.suggest(absolutePath('/wt'), 1, 2)).toEqual({ ok: false, reason: 'worktree' })
+    expect(await inWorktree.start(absolutePath('/wt')).done).toEqual({ ok: false, reason: 'worktree' })
     expect(print).not.toHaveBeenCalled()
   })
 
@@ -111,7 +166,7 @@ describe('createCommitSuggest (git-integration/07)', () => {
       platform: 'posix',
       promptText: catalogueTexts('en')
     })
-    expect(await suggest.suggest(absolutePath('/repo'), 1, 1)).toEqual({ ok: false, reason: 'nothing-staged' })
+    expect(await suggest.start(absolutePath('/repo')).done).toEqual({ ok: false, reason: 'nothing-staged' })
     expect(print).not.toHaveBeenCalled()
   })
 
@@ -129,11 +184,13 @@ describe('createCommitSuggest (git-integration/07)', () => {
       promptText: catalogueTexts('en')
     })
 
-    const running = suggest.suggest(absolutePath('/repo'), 2, 7)
+    const { id, done: running } = suggest.start(absolutePath('/repo'))
     await new Promise((resolve) => setTimeout(resolve, 0))
+    suggest.cancel(absolutePath('/anders'), id)
+    suggest.cancel(absolutePath('/repo'), 'fremd')
     expect(seenSignal?.aborted).toBe(false)
 
-    suggest.cancel(2, 7)
+    suggest.cancel(absolutePath('/repo'), id)
     expect(seenSignal?.aborted).toBe(true)
     expect(await running).toEqual({ ok: false, reason: 'cancelled' })
   })
@@ -154,9 +211,9 @@ describe('createCommitSuggest (git-integration/07)', () => {
       promptText: catalogueTexts('en')
     })
 
-    const first = suggest.suggest(absolutePath('/repo'), 1, 1)
+    const first = suggest.start(absolutePath('/repo')).done
     await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(await suggest.suggest(absolutePath('/repo'), 1, 2)).toEqual({ ok: false, reason: 'busy' })
+    expect(await suggest.start(absolutePath('/repo')).done).toEqual({ ok: false, reason: 'busy' })
 
     finish({ exitCode: 0, stderr: '' })
     expect(await first).toEqual({ ok: true, message: 'Nachricht' })
@@ -170,7 +227,7 @@ describe('createCommitSuggest (git-integration/07)', () => {
       platform: 'posix',
       promptText: catalogueTexts('en')
     })
-    expect(await timedOut.suggest(absolutePath('/repo'), 1, 1)).toEqual({ ok: false, reason: 'timeout' })
+    expect(await timedOut.start(absolutePath('/repo')).done).toEqual({ ok: false, reason: 'timeout' })
 
     const empty = createCommitSuggest({
       cli: fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) }),
@@ -182,7 +239,7 @@ describe('createCommitSuggest (git-integration/07)', () => {
       platform: 'posix',
       promptText: catalogueTexts('en')
     })
-    expect(await empty.suggest(absolutePath('/repo'), 1, 2)).toEqual({ ok: false, reason: 'empty' })
+    expect(await empty.start(absolutePath('/repo')).done).toEqual({ ok: false, reason: 'empty' })
 
     const failed = createCommitSuggest({
       cli: fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) }),
@@ -191,10 +248,10 @@ describe('createCommitSuggest (git-integration/07)', () => {
       platform: 'posix',
       promptText: catalogueTexts('en')
     })
-    expect(await failed.suggest(absolutePath('/repo'), 1, 3)).toEqual({ ok: false, reason: 'failed' })
+    expect(await failed.start(absolutePath('/repo')).done).toEqual({ ok: false, reason: 'failed' })
   })
 
-  it('cancelPage und dispose brechen laufende Vorschläge ab und geben busy frei', async () => {
+  it('das Ende der Umgebung und dispose brechen laufende Vorschläge ab und geben busy frei (git/10)', async () => {
     const signals: AbortSignal[] = []
     const suggest = createCommitSuggest({
       cli: fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) }),
@@ -208,14 +265,14 @@ describe('createCommitSuggest (git-integration/07)', () => {
       promptText: catalogueTexts('en')
     })
 
-    const first = suggest.suggest(absolutePath('/repo'), 3, 1)
+    const first = suggest.start(absolutePath('/repo')).done
     await new Promise((resolve) => setTimeout(resolve, 0))
-    suggest.cancelPage(99)
+    suggest.environmentClosed(absolutePath('/anders'))
     expect(signals[0]?.aborted).toBe(false)
-    suggest.cancelPage(3)
+    suggest.environmentClosed(absolutePath('/repo'))
     expect(await first).toEqual({ ok: false, reason: 'cancelled' })
 
-    const second = suggest.suggest(absolutePath('/repo'), 4, 2)
+    const second = suggest.start(absolutePath('/repo')).done
     await new Promise((resolve) => setTimeout(resolve, 0))
     suggest.dispose()
     expect(await second).toEqual({ ok: false, reason: 'cancelled' })

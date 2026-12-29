@@ -90,11 +90,14 @@ const shownPaths = v.pipe(v.array(v.pipe(v.string(), v.maxLength(4096))), v.maxL
  * bei unbekanntem Arbeitsordner oder zu vielen Ordnern steht dort `null`.
  */
 export const shownFilesSchema = v.strictObject({
+  // Nur im Fenstervertrag: Bei unbekannter oder gewechselter Umgebung ist die Aufnahme ungültig.
+  environment: v.nullable(v.pipe(v.string(), v.nonEmpty(), v.maxLength(4096))),
   entries: shownPaths,
   companionRoots: v.optional(v.nullable(shownPaths)),
   other: v.boolean()
 })
-export type ShownFiles = v.InferOutput<typeof shownFilesSchema>
+export type ShownFilesAnswer = v.InferOutput<typeof shownFilesSchema>
+export type ShownFiles = Omit<ShownFilesAnswer, 'environment'>
 
 const VISIBILITIES = ['shown', 'unfocused', 'minimized', 'tray'] as const
 export type Visibility = (typeof VISIBILITIES)[number]

@@ -2,6 +2,7 @@
  * Was ein anderer als der Besitzer von einem Repository sieht (git/08): nur seine Umgebung, und eine Datei zählt auch an
  * ihrem Ort im Hauptordner und unter ihrem alten Namen.
  */
+import { noCredentials } from '@tests/fakes/no-credentials'
 import { describe, expect, it, vi } from 'vitest'
 import { repositoryView } from '@src/main/git/repository-view'
 import type { DataFolder, PathCaller } from '@src/main/ports/data-folder'
@@ -13,6 +14,7 @@ const agent: PathCaller = { kind: 'external' }
 function files(folders: readonly string[], texts: Record<string, string>, closed: string): GitFiles {
   const inside = (path: string) => path === closed || path.startsWith(`${closed}/`)
   const dataFolder = {
+    ...noCredentials,
     closed: async (path: string) => inside(path),
     closedInRepository: async (main: string, path: string) => inside(`${main}/${path}`),
     closedInRepositoryFolder: async (main: string, folder: string) => (name: string) =>

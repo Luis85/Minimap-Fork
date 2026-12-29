@@ -121,4 +121,24 @@ describe('Der Worktree eines Tickets für den Start ohne Klick (always-on-agents
     const sources = { cli: fakeGitCli(), files: fakeWorktreeFiles('all'), platform: 'posix' as const }
     expect(await ticketWorktree('/repo', TICKET, sources, memoryWith())).toEqual({ reason: 'git-unavailable' })
   })
+
+  it.each([
+    ['ohne Repository taugt Git hier nicht', { head: { exitCode: 128 } }, 'git-unavailable'],
+    ['im Repository war nur die Liste nicht lesbar', { head: gitOutput('abc\n') }, 'worktrees-unreadable'],
+    ['antwortet Git gar nicht, bleibt es offen', { head: { reason: 'timeout' } }, 'worktrees-unreadable']
+  ] as const)('unterscheidet, warum die Liste fehlt: %s', async (_case, { head }, reason) => {
+    const failed = { exitCode: 128, stdout: '', stderr: '' }
+    const answer = 'exitCode' in head ? { ...failed, ...head } : head
+    const cli = fakeGitCli({ version: gitOutput('git version 2.56.1\n'), head: answer, listWorktrees: failed })
+    const sources = { cli, files: fakeWorktreeFiles('all'), platform: 'posix' as const }
+    expect(await ticketWorktree('/repo', TICKET, sources, memoryWith())).toEqual({ reason })
+  })
+
+  it('ist der Ordner nicht der Hauptordner, taugt Git hier nicht: nichts ist unlesbar', async () => {
+    const cli = fakeGitCli({ listWorktrees: listing([['/repo.worktrees/a', 'minimap/a']]) })
+    const sources = { cli, files: fakeWorktreeFiles('all'), platform: 'posix' as const }
+    expect(await ticketWorktree('/repo.worktrees/a', TICKET, sources, memoryWith())).toEqual({
+      reason: 'git-unavailable'
+    })
+  })
 })

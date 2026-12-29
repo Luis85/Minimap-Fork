@@ -7,16 +7,18 @@ import { createAppData } from '@src/main/adapters/app-data'
 import { jsonSettingValues } from '@src/main/adapters/app-data/setting-values'
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { APP_FILES, type AppData, type AppFile } from '@src/main/ports/app-data'
-import { createSettings, createSettingsLayer, openSettings } from '@src/main/settings'
+import { createSecretBox, createSettings, createSettingsLayer, noWorktrees, openSettings } from '@src/main/settings'
 import { MOVES, moveSettings, type SettingsMove } from '@src/main/settings/moves'
 import { coreSettings, defineSettings } from '@src/shared/setting-definitions/core'
 import type { SettingDefinitions } from '@src/shared/setting-definitions/definition'
 import { settingDefaults, type SettingKey } from '@src/shared/settings'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { memorySecretStore } from '@tests/fakes/secret-store'
 
 const fixture = 'fixtures/app-settings/settings-core-before-move.json'
 const OLD = 'settings.json'
 const NEW = 'setting-values.json'
+const FOLDERS = 'folder-settings.json'
 const BACKUP = 'settings-before-1.json'
 
 let folder = ''
@@ -39,14 +41,29 @@ const layerOver = <const D extends SettingDefinitions>(definitions: D, data: App
 
 /** Ein Start der App. */
 const start = (data: AppData = disk()) =>
-  openSettings({ store: jsonSettings(data), layer: layerOver(coreSettings, data), broadcast: vi.fn(), log })
+  openSettings({
+    store: jsonSettings(data),
+    base: {
+      layer: layerOver(coreSettings, data),
+      secrets: createSecretBox(memorySecretStore(), log),
+      worktrees: noWorktrees,
+      paths: 'posix'
+    },
+    broadcast: vi.fn(),
+    log
+  })
 /** Ein Start der App vor dem Umzug. */
 const startBefore = () => createSettings({ store: jsonSettings(disk()), broadcast: vi.fn(), log })
 
-/** Schreiben in `failing` scheitert, als bräche die App dort ab. */
+/** Schreiben in `failing` scheitert und alles danach auch: Dort bricht die App ab. */
 function breaking(failing: AppFile): AppData {
   const data = disk()
-  return { ...data, update: (file, ...rest) => (file === failing ? { ok: false, reason: 'io' } : data.update(file, ...rest)) } // prettier-ignore
+  let isBroken = false
+  const update: AppData['update'] = (file, ...rest) => {
+    isBroken ||= file === failing
+    return isBroken ? { ok: false, reason: 'io' } : data.update(file, ...rest)
+  }
+  return { ...data, update }
 }
 
 beforeEach(() => {
@@ -68,7 +85,9 @@ describe('Ein altes Profil', () => {
     expect(start().all()).toEqual(before)
     const stored = json(NEW)
     for (const name of moved) expect(stored[`core.${name}`], name).toEqual(old[name])
-    expect(Object.keys(stored).filter((key) => key.startsWith('core.'))).toHaveLength(moved.length)
+    // `disabledPlugins` steht auch darin und zieht mit den Rechten um (`rights-move.test.ts`).
+    const others = Object.keys(stored).filter((key) => key.startsWith('core.') && !moved.some((name) => key === `core.${name}`)) // prettier-ignore
+    expect(others).toEqual(['core.pluginSwitches'])
     expect(log.error).not.toHaveBeenCalled()
     expect(log.info).not.toHaveBeenCalled()
   })
@@ -120,13 +139,11 @@ describe('Ein altes Profil', () => {
   it('schreibt eine Wahl nach einem Abbruch neu; der nachgeholte Umzug lässt sie stehen', () => {
     // Nur der Umzug scheitert, ein einzelner Wert danach nicht.
     const data = disk()
-    let isFirst = true
-    const update: AppData['update'] = (file, ...rest) => {
-      if (file !== APP_FILES.settingValues || !isFirst) return data.update(file, ...rest)
-      isFirst = false
-      return { ok: false, reason: 'io' }
-    }
-    start({ ...data, update }).set('language', 'de')
+    let isMoving = true
+    const update: AppData['update'] = (...change) => (isMoving ? { ok: false, reason: 'io' } : data.update(...change))
+    const interrupted = start({ ...data, update })
+    isMoving = false
+    interrupted.set('language', 'de')
     expect(json(NEW)).toEqual({ version: 1, 'core.language': 'de' })
     const next = start()
     expect([next.get('language'), next.get('closeButton')]).toEqual(['de', 'quit'])
@@ -223,6 +240,7 @@ describe('Der Weg der Schicht (E325)', () => {
     const steps: SettingsMove[] = [{ version: 7, keys: { language: 'core.language', ollamaModel: 'core.token' } }]
     moveSettings({ layer: layerOver(definitions), source: jsonSettings(disk()), definitions, steps })
     expect(json(NEW)).toEqual({ version: 1, 'core.language': 'en', $moved: [7] })
+    expect(json('settings-before-7.json')).toEqual({ version: 1, language: 'en' })
   })
 
   it('prüft unter der Sperre: Was ein anderer nach dem Lesen schrieb, bleibt', () => {
@@ -256,7 +274,7 @@ describe('Schritte', () => {
   const [first] = MOVES
   const title = 'menu.file.autoSave'
   /** So hängt ein Folgeticket seine Schlüssel an. */
-  const second = { version: 2, keys: { sidebarWidth: 'core.sidebarWidth' } } as const
+  const second = { version: 90, keys: { sidebarWidth: 'core.sidebarWidth' } } as const
   const definitions = defineSettings({
     ...coreSettings,
     'core.sidebarWidth': { kind: 'number', scope: 'app', default: null, nullable: true, title }
@@ -274,24 +292,27 @@ describe('Schritte', () => {
     const layer = run([first, second])
     const { 'core.sidebarWidth': width, $moved, ...rest } = json(NEW)
     const { $moved: _first, ...sooner } = JSON.parse(before!) as Record<string, unknown>
-    expect([width, $moved]).toEqual([320, [1, 2]])
+    expect([width, $moved]).toEqual([320, [1, 2, 4, 90]])
     expect(rest).toEqual(sooner)
     expect([layer.current('core.sidebarWidth'), layer.current('core.language')]).toEqual([320, 'en'])
-    expect(Object.keys(profile()).sort()).toEqual([NEW, BACKUP, 'settings-before-2.json', OLD].sort())
+    expect(Object.keys(profile()).sort()).toEqual(
+      [FOLDERS, NEW, BACKUP, 'settings-before-2.json', 'settings-before-3.json', 'settings-before-90.json', OLD].sort()
+    )
   })
 
   it('laufen jeder für sich, gleich in welcher Folge', () => {
     run([second])
-    expect(json(NEW)).toEqual({ version: 1, 'core.sidebarWidth': 320, $moved: [2] })
+    expect(json(NEW)).toEqual({ version: 1, 'core.sidebarWidth': 320, $moved: [90] })
     run([first, second])
-    expect(json(NEW)).toMatchObject({ 'core.sidebarWidth': 320, 'core.language': 'en', $moved: [2, 1] })
+    expect(json(NEW)).toMatchObject({ 'core.sidebarWidth': 320, 'core.language': 'en', $moved: [90, 1] })
   })
 
   it('merkt sich auch einen Schritt ohne Werte, ohne eine Kopie anzulegen', () => {
     writeFileSync(at(OLD), '{"workflowLayout":"list"}')
     start()
-    expect(json(NEW)).toEqual({ version: 1, $moved: [1] })
-    expect(Object.keys(profile()).sort()).toEqual([NEW, OLD].sort())
+    expect(json(NEW)).toEqual({ version: 1, $moved: [1, 2, 4] })
+    expect(json(FOLDERS)).toEqual({ version: 1, $moved: [3, 5] })
+    expect(Object.keys(profile()).sort()).toEqual([FOLDERS, NEW, OLD].sort())
   })
 
   it('haben je eine eigene Fassung, und kein Schlüssel zieht zweimal um', () => {

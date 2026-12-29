@@ -98,7 +98,7 @@ nordlicht(({ openProject, startPage }) => {
             stdout: ':100644 100644 1111111 2222222 M\0' + file + '\0' + '1\t1\t' + file + '\0'
           },
           {
-            args: ['--literal-pathspecs', ...flags, '-M', range, '--', file],
+            args: ['--literal-pathspecs', ...flags, '--submodule=short', '-M', range, '--', file],
             cwd: project,
             stdout: '@@ -1 +1 @@\n-alt\n+neu\n'
           }

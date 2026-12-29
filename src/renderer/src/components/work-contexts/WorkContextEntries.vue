@@ -3,7 +3,8 @@
  * Die Einträge eines Arbeitsstands im Editor (M15, Ticket 53, 54): die Abschnitte in der Folge der
  * Struktur, auch leere, je lesbar mit Stift oder zum Bearbeiten geöffnet (`WorkContextSection.vue`).
  * Ein Abschnitt mit geändertem Eintrag im Entwurf bleibt offen (`sectionEditing`). Darunter die
- * gesicherten Entwürfe anderer Fenster. Jede Eingabe geht in den Entwurf auf der Revision `revision`.
+ * gesicherten Entwürfe anderer Fenster; einer, dessen neuere Fassung ein Verwerfen überstand, trägt das als Wort und lässt
+ * sich auch gleich verwerfen (Ticket 118). Jede Eingabe geht in den Entwurf auf der Revision `revision`.
  */
 import { computed, ref, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -18,6 +19,8 @@ const t = useMessages()
 const drafts = useWorkContextDraftsStore()
 const text = computed(() => t.value.workContexts.editor)
 const others = computed(() => otherDrafts(drafts.storedDrafts[props.id] ?? [], drafts.drafts[props.id]?.id))
+/** Ein Verwerfen dieses Fensters ließ die neuere Fassung eines anderen stehen: Der Nutzer entscheidet. */
+const isNewer = (draftId: string): boolean => drafts.newer.includes(draftId)
 /** Die Abschnitte, die der Nutzer zum Bearbeiten geöffnet hat; je Stand neu. */
 const opened = ref<string[]>([])
 watch(
@@ -52,8 +55,11 @@ const nameOf = (section: EditorSection): string => section.name ?? text.value.se
     <h2>{{ text.otherDrafts }}</h2>
     <ul>
       <li v-for="other in others" :key="other.id">
-        <span>{{ text.draftFrom(formatWhen(other.saved)) }}</span>
+        <span>{{ (isNewer(other.id) ? text.newerFrom : text.draftFrom)(formatWhen(other.saved)) }}</span>
         <button type="button" class="button small" @click="drafts.adopt(id, other.id)">{{ text.adopt }}</button>
+        <button v-if="isNewer(other.id)" type="button" class="button small" @click="drafts.discardStored(id, other.id)">
+          {{ text.discardNewer }}
+        </button>
       </li>
     </ul>
   </section>

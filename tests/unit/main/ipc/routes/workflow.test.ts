@@ -48,8 +48,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@src/main/explorer/entries', () => ({ resolveEntry: vi.fn() }))
 vi.mock('@src/main/workflow/config-store', () => ({
-  saveWorkflowConfig: vi.fn(),
-  storedWorkflowEntry: vi.fn(),
+  saveWorkflowConfig: vi.fn(() => ({})),
   workflowDefaults: vi.fn()
 }))
 vi.mock('@src/main/workflow/images', () => ({ readTicketImage: vi.fn(), ticketImageToOpen: vi.fn() }))

@@ -6,6 +6,7 @@ import { pathPlatform } from '@src/main/adapters/platform'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
+import { createSerially } from '@src/shared/util/serially'
 import { composeEnvironmentServices } from '@src/main/app/environment-service-parts'
 import type { ServiceCaller } from '@src/main/ports/environment-services'
 import { workflowState } from '@src/main/workflow'
@@ -55,6 +56,7 @@ const resolver = () =>
       reviewReading: { ...boardHere(), reviewSources: () => undefined },
       requirementsImport: importParts(world.files),
       assistant: () => undefined,
+      projectWrites: createSerially(),
       workflowRuns: noWorkflowRuns
     },
     {
@@ -175,6 +177,7 @@ it.each(kinds)('Karte und Konfiguration nennen %s keinen Worktree und keinen Ort
       reviewReading: { ...parts, reviewSources: () => undefined },
       requirementsImport: importParts(files),
       assistant: () => undefined,
+      projectWrites: createSerially(),
       workflowRuns: noWorkflowRuns
     },
     { openEnvironments: () => [environment], extensionOn: () => true, pathPlatform, log: { error: () => {} } }

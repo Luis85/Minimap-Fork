@@ -1,3 +1,4 @@
+import { credentialFilesDefault } from '@src/shared/credential-files'
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -57,6 +58,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       studioDesignSystemsCollapsed: {},
       worktreeSections: {},
       agentApiAccess: {},
+      credentialFiles: credentialFilesDefault(),
       nativeCompanions: {},
       defaultProvider: 'claude',
       preferredSessionKind: 'terminal',

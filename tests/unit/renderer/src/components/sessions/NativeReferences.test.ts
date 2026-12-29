@@ -1,10 +1,11 @@
+import { useShownSurfacesStore } from '@src/renderer/src/composables/use-shown-surface'
 import { it, expect, vi, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { parse } from 'valibot'
 import { mountWithApp } from '@tests/unit/mount'
 import { conversation } from '@src/shared/contract/native'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
-import { startFileDrag } from '@src/renderer/src/explorer/file-drag'
+import { useDragStore } from '@src/renderer/src/stores/drag'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { sid } from '@tests/fakes/session-id'
@@ -108,7 +109,7 @@ it('ersetzt nur den aktiven Suchtext, filtert und schließt bei Escape ohne Send
 it('nimmt interne Dateien nur einmal und liest externe Texte erst beim Senden', async () => {
   const { wrapper, api, field, type } = await setup()
   const data = new DataTransfer()
-  startFileDrag(data, '@src/main.ts', 'src/main.ts')
+  useDragStore().marks.startFileDrag(data, '@src/main.ts', 'src/main.ts')
   await wrapper.get('.history').trigger('drop', { dataTransfer: data })
   expect(wrapper.find('.remove-reference').exists()).toBe(false)
   for (let i = 0; i < 2; i++) await field.trigger('drop', { dataTransfer: data })
@@ -156,7 +157,7 @@ it('verweigert den gleichnamigen Dateipfad im anderen Worktree', async () => {
   const { wrapper, field } = await setup()
   await wrapper.setProps({ cwd: '/other' })
   const data = new DataTransfer()
-  startFileDrag(data, '@src/main.ts', 'src/main.ts')
+  useDragStore().marks.startFileDrag(data, '@src/main.ts', 'src/main.ts')
   await field.trigger('drop', { dataTransfer: data })
   expect(wrapper.find('.remove-reference').exists()).toBe(false)
   expect(wrapper.get('[role=alert]').text()).toContain('anderen Arbeitsordner')
@@ -303,4 +304,37 @@ it('zeigt einen Skill mit unlesbarem Kopf mit Grund, aber nicht zur Auswahl', as
   expect(wrapper.get('textarea').element.value).toBe('/test')
   await type('/kaputt')
   expect(wrapper.findAll('[role=option]').map((item) => item.text())).toEqual(['/test-kaputtKopf unlesbar'])
+})
+
+it('meldet die @-Auswahl mit den Pfaden des Worktrees nur solange sie offen ist', async () => {
+  const { wrapper, field, type } = await setup()
+  const { surfaces } = useShownSurfacesStore()
+  expect(surfaces.size).toBe(0)
+  await wrapper.setProps({ cwd: '/worktree' })
+  await type('Teste @src/')
+  expect(wrapper.findAll('[role=option]')).toHaveLength(2)
+  expect([...surfaces.values()]).toEqual([{ paths: ['/worktree/src/main.ts', '/worktree/src/index.ts'] }])
+  await field.trigger('keydown', { key: 'Escape' })
+  expect(surfaces.size).toBe(0)
+})
+
+it('meldet den Anhang in der Warteschlange bis zum Entfernen', async () => {
+  const { wrapper, api } = await setup()
+  const { surfaces } = useShownSurfacesStore()
+  const draft = useNativeChatStore().draftFor(sessionId)
+  vi.mocked(api.pathOfFile).mockReturnValue('/anders/notiz.txt')
+  draft.queue.items.push({
+    id: 'test',
+    text: 'Weiter',
+    quote: '',
+    options: { model: 'm', profile: 'read-only', effort: null },
+    attachments: [new File(['Test'], 'notiz.txt')],
+    references: [{ kind: 'attachment', name: 'notiz.txt' }]
+  })
+  await flushPromises()
+  expect(wrapper.text()).toContain('notiz.txt')
+  expect([...surfaces.values()]).toEqual([{ paths: ['/anders/notiz.txt'] }])
+  draft.queue.items.length = 0
+  await flushPromises()
+  expect(surfaces.size).toBe(0)
 })

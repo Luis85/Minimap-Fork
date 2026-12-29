@@ -34,7 +34,7 @@ export interface SetupParts {
   log: Pick<Logger, 'error'>
   /** Die Prompttexte mit Abweichungen, für Bausteine der Setup-Vorlagen (cli-aufrufe/23); fehlt: die Vorgaben. */
   prompts?: Pick<Prompts, 'filled'> | undefined
-  /** Die Warteschlange der Schreibvorgänge je Projekt, geteilt mit `routeWorkflows`. */
+  /** Die Warteschlange der Schreibvorgänge je Projekt, geteilt mit `workflowWriting`. */
   skillWrites: Serially
 }
 

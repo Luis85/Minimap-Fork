@@ -46,3 +46,17 @@ it('öffnet kein Geheimnis in einer Tür: weder im Fenstervertrag noch in der AP
   const doors = /^src\/(?:main\/(?:ipc|agent-api|mcp-endpoint|adapters)|preload|renderer|extension-host)\//
   expect(filesWith(/\bopenSecret\b/).filter((file) => doors.test(file))).toEqual([])
 })
+
+// app-rahmen/133: Setzen darf nur der Besitzer. Das Tor speichert allein `agentApiAccess`, das Fenster kommt mit seiner
+// eigenen Verbindung; wer sonst einen der Wege riefe, gäbe sich selbst Rechte.
+it('ruft die Wege, auf denen sich Rechte ändern, nur an ihrer einen Stelle', () => {
+  const settings = 'src/main/settings/settings.ts'
+  expect(filesWith(/\bsetAtGate\b/).sort()).toEqual(['src/main/app/access-parts.ts', settings])
+  expect(filesWith(/\bfromWindow\b/).filter((file) => file.startsWith('src/main/')).sort()).toEqual(['src/main/ipc/routes/settings.ts', settings]) // prettier-ignore
+  expect(filesWith(/\bsetNow\b/).filter((file) => !file.startsWith('src/main/settings/'))).toEqual([])
+  expect(filesWith(/kind: 'gate' }/)).toEqual([settings])
+})
+
+it('öffnet die MCP-Server mit ihren Variablen im Klartext nur für die Schleife von Ollama', () => {
+  expect(filesWith(/\bollamaServers\(/)).toEqual(['src/main/app/host-parts.ts'])
+})

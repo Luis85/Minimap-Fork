@@ -24,8 +24,8 @@ Einträge (3): `native.transfer`, `native.teamLaunch`, `native.mailCommand`. Ein
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
 - [ ] Jede Operation verlangt `control` im Ordner der Wirkung; ein Fehler antwortet mit einem geschlossenen Grund, und nichts bleibt halb geschrieben.
   - Prüfung: critical · Test je Art von Aufrufer; Test mit einem Abbruch mitten im Schreiben · manual
-- [ ] `native.transfer` und `native.teamLaunch` rufen `sessions.start` mit der Herkunft (`origin.parent`), `native.teamLaunch` danach `sessions.send`. Beide verlangen `confirmed: true` als Pflichtfeld, `control` genügt (E116); ohne das Feld antworten sie mit einem geschlossenen Grund, und nichts startet.
-  - Prüfung: critical · Test: Eintrag im Register mit Herkunft; Aufruf ohne `confirmed` · manual
+- [ ] `native.transfer` und `native.teamLaunch` rufen `sessions.start`, die Unter-Session mit ihrer Eltern-Session, die Übergabe als Nachfolger mit ihrem Vorgänger (E383, 121). Der Auftrag geht im selben Aufruf mit (E367, 111). Beide verlangen `confirmed: true` als Pflichtfeld, `control` genügt (E116); ohne das Feld antworten sie mit einem geschlossenen Grund, und nichts startet.
+  - Prüfung: critical · Test: Eintrag im Register mit Eltern-Session oder Vorgänger; Aufruf ohne `confirmed` · manual
 - [ ] Das Ziel `terminal` von `native.transfer` startet über `sessions.start` und antwortet mit dessen Gründen, für einen Anbieter mit direktem Start ohne Fenster also mit `no-window` (76, Zweig `handoff`). Die Route öffnet das Terminal nicht mehr selbst im rufenden Fenster (`launchTransfer(page)`), das Fenster hängt sich danach an.
   - Prüfung: standard · Test mit und ohne Fenster, je Art des Starts · manual
 - [ ] `native.mailCommand` wird je Aktion eine Operation (E116): `send`, `cancel`, `retry`, `resume` und `summarize` mit `control`; `send` mit dem Ziel `kind: new` legt die Session über `sessions.start` an. `grant` und `revoke` baut 91; bis dahin bleiben sie eine Route des Fensters.
@@ -46,3 +46,4 @@ Einträge (3): `native.transfer`, `native.teamLaunch`, `native.mailCommand`. Ein
 - 27.12.2026 · Kriterien nach der Ergänzung von E50 nachgezogen, vom Nutzer bestätigt (im Chat der Leitung). Festgelegt sind Absender, Freigabe durch den Menschen, Warten statt Abweisen und eine Antwort je Nachricht.
 
 - 2026-12-25 (Art-Director, E278): Letztes Kriterium neu (PLAN79-8). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.
+- 2026-12-28 (Schnitt zu Paket 20): Übergabe und Unter-Session sind zwei Beziehungen (E383). Ob auch die Übergabe an denselben Anbieter ein Nachfolger ist, fragt 121.

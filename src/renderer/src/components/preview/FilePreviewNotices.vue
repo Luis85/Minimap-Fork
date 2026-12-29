@@ -3,7 +3,8 @@ import { PREVIEW_TEXT_BYTES } from '../../../../shared/explorer'
 import type { PaneBanner } from '../../frame/plugin-slots'
 import { megabytes } from '../../preview/file-view'
 import { useMessages } from '../../composables/use-i18n'
-defineProps<{
+import { useShownSurface } from '../../composables/use-shown-surface'
+const props = defineProps<{
   truncated: boolean
   opening: boolean
   openLabel: string
@@ -13,6 +14,7 @@ defineProps<{
   /** Der Hinweis der eigenen Ansicht, bei Nutzer-Erweiterungen mit seiner Sprache (erweiterungen/24). */
   canvasBanner: PaneBanner | undefined
 }>()
+useShownSurface(() => (props.openFailure || props.noticeText || props.failure || props.canvasBanner ? {} : undefined))
 const emit = defineEmits<{ open: []; reload: []; keep: [] }>()
 const t = useMessages()
 </script>

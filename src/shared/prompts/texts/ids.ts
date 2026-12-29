@@ -224,6 +224,7 @@ export const PROMPT_TEXT_SPECS = {
   'ollama.result.reason.denied': { placeholders: [] },
   'ollama.result.reason.no-space': { placeholders: [] },
   'ollama.result.reason.read-only': { placeholders: [] },
+  'ollama.result.reason.credential-file': { placeholders: [] },
   'ollama.result.reason.failed': { placeholders: [] },
   'ollama.result.reason.unknown-tool': { placeholders: [] },
   'ollama.result.reason.invalid-input': { placeholders: [] },

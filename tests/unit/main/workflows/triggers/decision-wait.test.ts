@@ -266,15 +266,15 @@ describe('Warten auf eine benannte Entscheidung', () => {
     expect(ran).toEqual(['other', 'other2'])
   })
 
-  it('gibt eine Freigabe vor dem Ablaufdatum frei, auch wenn der Takt erst danach kommt', async () => {
-    const { monitor, decisions, ran, start, gatePending, last } = setup()
+  it('gibt eine Freigabe von vor dem Ablaufdatum nicht mehr frei, wenn sie bis dahin kein Lauf nutzte (E334)', async () => {
+    const { monitor, decisions, ran, start, gatePending } = setup()
     await start()
     await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
     decisions.answer('yes')
     decisions.expire()
     await monitor.tick()
-    await vi.waitFor(() => expect(last()?.state.status).toBe('completed'))
-    expect(ran).toContain('next')
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('rejected'))
+    expect(ran).not.toContain('next')
   })
 
   it('lässt eine schon geltende Freigabe einen weiteren Lauf nicht freigeben, erst eine neue Antwort', async () => {

@@ -3,7 +3,9 @@ import { needsSessionGuard, type GitAction } from '../../../../../shared/git/git
 import { messages } from '../../../../../shared/i18n/current'
 import type { DialogHost } from '../../../../ports/host-dialog'
 import type { NativeFolders } from '../../../../ports/native-folders'
-import type { GitActionsRouteParts } from './git-actions'
+import type { GitAuthorization } from '../../../../git'
+import { readyToAsk } from '../../../../page/window-question'
+import type { WindowConnection } from '../../../../ports/connection'
 import type { GitCli } from '../../../../ports/git-cli'
 import type { CheckoutLease } from '../../../../ports/native-folders'
 
@@ -44,15 +46,17 @@ function bindApproval(
 }
 
 /** I4: Die Vorschau im Renderer ist keine Freigabe. Die Belegung gilt für die
- * aufgelöste Arbeitskopie bis zum Ende dieser einen Aktion, auch beim Abbruch. */
+ * aufgelöste Arbeitskopie bis zum Ende dieser einen Aktion, auch beim Abbruch. Ohne Fenster
+ * (git/10) ist ein belegter Ordner `busy`. Beginnt derselbe Auftrag nach einer Rückfrage noch
+ * einmal, gilt die Zustimmung weiter, solange Stand und Schreiber dieselben sind. */
 export function gitWriterAuthorization(
   folders: Pick<NativeFolders, 'claimWriter'>,
   dialog: Pick<DialogHost, 'message'>,
   cli: Pick<GitCli, 'status'>
-): NonNullable<GitActionsRouteParts['authorize']> {
+): (...args: [...Parameters<GitAuthorization>, WindowConnection?]) => ReturnType<GitAuthorization> {
   return async (_folder, root, action, caller, page) => {
     if (!needsSessionGuard(action.kind)) return { dispose() {} }
-    const current = () => caller.current?.() !== false && !page.isClosed() && !page.isLoading() && !page.isCrashed()
+    const current = () => caller.current() && (!page || readyToAsk(page))
     if (!current()) return 'cancelled'
     const path = gitFolder(root)
     let declined = false
@@ -60,13 +64,19 @@ export function gitWriterAuthorization(
     const claim = await folders.claimWriter(path, path, {
       kind: 'git',
       async confirmGitWrite(folder, owners) {
-        if (!current()) return false
+        // Ohne Fenster fragt niemand: Der Ordner bleibt belegt.
+        if (!page || !current()) return false
         const state = await checkoutState(cli, root)
         if (!state || !current()) return false
         const words = messages().nativeChat.writer
         const names = owners.map(({ kind, label }) =>
           label ? words[kind] + ' · ' + label.replace(/[\r\n]/g, ' ') : words[kind]
         )
+        const asked = JSON.stringify([folder, state, names])
+        if (caller.approval?.given === asked) {
+          approved = state
+          return true
+        }
         const answer = await dialog.message(page, {
           kind: 'warning',
           message: operation(action),
@@ -77,6 +87,7 @@ export function gitWriterAuthorization(
         })
         declined = answer !== 1 || !current()
         if (!declined) approved = state
+        if (!declined && caller.approval) caller.approval.given = asked
         return !declined
       }
     })

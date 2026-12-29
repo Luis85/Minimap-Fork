@@ -1,7 +1,8 @@
 /**
  * Einzelne Fragen an das Repository (git/06, git/08): Text einer Datei in einem Stand, Namenslisten und Angaben ohne
  * Datei. Revisionsinhalte bleiben Daten; die Arbeitskopie liest ausschließlich der begrenzte Dateizugriff. Was für den
- * Aufrufer zu ist, fehlt in Listen; an einer Datei dort endet die Frage mit `outside-scope`.
+ * Aufrufer zu ist, fehlt in Listen; an einer Datei dort endet die Frage mit `outside-scope`, an einer mit Zugangsdaten
+ * mit `credential-file`.
  */
 import { MAX_PATCH_BYTES } from '../../shared/git/diff-lines'
 import type { Inspection } from '../../shared/git/explore'
@@ -9,6 +10,7 @@ import { unquoted } from '../../shared/git/quoted-path'
 import { entryInside, isRelativeInside } from '../../shared/path-containment'
 import { pathRulesFor } from '../platform'
 import { remoteAddress } from './administration'
+import { credentialFile, credentialRefusal } from './covered-files'
 import { readingFiles } from './git-folders'
 import { inCheckout, outside, reasonOf, viewOf, type Answer, type GitBarSources } from './git-bar-sources'
 import type { RepositoryView } from '../ports/repository-view'
@@ -28,8 +30,8 @@ function limitedText(text: string, separator: string): InspectionText {
  */
 export async function workingText(top: string, file: string, sources: GitBarSources) {
   if (!isRelativeInside(file) || file.endsWith('/')) return undefined
-  const { whole, closed } = viewOf(sources)
-  const read = (whole && sources.readInside) || readingFiles(sources.files, closed).readTextInside
+  const view = viewOf(sources)
+  const read = (view.whole && sources.readInside) || readingFiles(sources.files, view).readTextInside
   return read?.(top, file, MAX_PATCH_BYTES)
 }
 
@@ -60,7 +62,9 @@ async function blameRefusal(top: string, query: Extract<Inspection, { kind: 'bla
   const run = await sources.cli.blameNames(top, query.hash, query.path)
   if ('reason' in run || run.exitCode !== 0) return { ok: false, reason: reasonOf(run) } as const
   const names = namesIn(run.stdout).map((path) => ({ path }))
-  return names.length > 0 && (await view.open(names)).length === names.length ? undefined : outside
+  if (names.length === 0 || (await view.open(names)).length !== names.length) return outside
+  // Die Zeilen können noch aus der Zeit stammen, in der die Datei anders hieß.
+  return (await view.credentials(names)).length > 0 ? credentialFile : undefined
 }
 
 /** Anmeldedaten in einer Adresse: `git pull <adresse>` steht so im Reflog. */
@@ -110,13 +114,23 @@ async function outputAnswer(top: string, query: Inspection, sources: GitBarSourc
   return { ok: true, text: await seenOutput(query, text, viewOf(sources)), truncated }
 }
 
+/** Diese Fragen geben den Inhalt ihrer Datei heraus; `unmerged` nennt nur Kennungen. */
+const CONTENT: readonly Inspection['kind'][] = ['file', 'index', 'working', 'blame']
+
+async function pathRefusal(query: Inspection, view: RepositoryView) {
+  if (!('path' in query)) return undefined
+  if (await view.shut(query.path)) return outside
+  return CONTENT.includes(query.kind) ? credentialRefusal({ path: query.path }, [], view.credentials) : undefined
+}
+
 export function readInspection(
   environment: string,
   query: Inspection,
   sources: GitBarSources
 ): Promise<Answer<InspectionText>> {
   return inCheckout<InspectionText>(environment, sources, async (top) => {
-    if ('path' in query && (await viewOf(sources).shut(query.path))) return outside
+    const refusal = await pathRefusal(query, viewOf(sources))
+    if (refusal) return refusal
     if (query.kind === 'address') return addressText(top, query.remote, sources)
     if (query.kind === 'working') return workingAnswer(environment, top, query.path, sources)
     return outputAnswer(top, query, sources)

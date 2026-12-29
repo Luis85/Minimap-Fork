@@ -1,4 +1,4 @@
-import { computed, onMounted, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import type { FilePreview } from '../../../shared/explorer'
 import type { DraftWrite, StoredDraft } from '../../../shared/markdown-draft'
 import type { createEditorSession } from './use-editor-session'
@@ -10,13 +10,13 @@ type Session = ReturnType<typeof createEditorSession>
 /**
  * Getrennt von der Speicherautomatik der Projektdatei. Pro Ansicht schreibt nur ein Auftrag zugleich. `settled`: Kam
  * der Entwurf aus einem Feld, dessen Tab hinten stand (app-rahmen/94), wartet das Lesen, bis dessen Sicherung steht;
- * dann gleicht sie dem Entwurf und wird nicht angeboten.
+ * nur die übergebene Revision gehört diesem Feld, selbst wenn Text und Grundstand inzwischen anders sind.
  */
 export function useMarkdownDraft(
   path: string,
   session: Session,
   preview: Readonly<Ref<FilePreview | undefined>>,
-  settled: Promise<void> = Promise.resolve()
+  settled: Readonly<Ref<Promise<string | undefined> | undefined>>
 ) {
   const { model, guard } = session
   const editing = useEditingStore()
@@ -35,15 +35,17 @@ export function useMarkdownDraft(
   )
   // undefined: Die Sicherung ist noch nicht sicher gelesen. Bis dahin bleibt sie unangetastet.
   let stored: StoredDraft | null | undefined
-  let discarded = false
+  /** Der verworfene Text. Bleibt die Datei doch offen, wird jeder andere wieder gesichert (dateien/98). */
+  let discarded: string | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let queued = false
-  let pending: Promise<unknown> | undefined
+  let pending: Promise<void> | undefined
   let closingRevision: string | undefined
+  let transferred = false
 
   function wanted(): DraftWrite['draft'] {
     const base = model.base.value
-    if (discarded || !base || !model.dirty.value) return null
+    if (!base || !model.dirty.value || discarded === model.draft.value) return null
     return { text: model.draft.value, baseHash: base.hash, ...(base.text === undefined ? {} : { baseText: base.text }) }
   }
 
@@ -76,14 +78,20 @@ export function useMarkdownDraft(
       return
     }
     queued = false
-    pending = write(draft)
-    if ((await pending) && queued) await flush()
+    // Die Übergabe wartet auch auf eine inzwischen vorgemerkte Eingabe.
+    pending = write(draft).then(async (written) => {
+      if (written && queued) await flush()
+    })
+    await pending
   }
 
   async function load(): Promise<void> {
     busy.value = true
-    await settled
+    const source = settled.value
+    const revision = await source
+    if (source !== settled.value) return
     const response = await api.preview.readMarkdownDraft(path).catch(() => undefined)
+    if (source !== settled.value) return
     busy.value = false
     if (!response || 'reason' in response) {
       failure.value = 'unavailable'
@@ -92,8 +100,7 @@ export function useMarkdownDraft(
     failure.value = undefined
     offer.value = undefined
     stored = response.draft
-    const current = wanted()
-    if (stored && (stored.text !== current?.text || stored.baseHash !== current?.baseHash)) offer.value = stored
+    if (stored && stored.revision !== revision) offer.value = stored
     else await flush()
   }
 
@@ -101,7 +108,10 @@ export function useMarkdownDraft(
     const saved = offer.value
     if (!saved || !canRestore.value || !preview.value) return
     offer.value = undefined
-    model.restore({ draft: saved.text, base: { hash: saved.baseHash, text: saved.baseText } })
+    // Bei einer Rücknahme während des Schreibens kann die Sicherung noch auf dem alten Grundstand beruhen.
+    // Erst wenn dessen Hash noch stimmt, ist der gleiche Text auch auf der Platte bestätigt.
+    const text = saved.text === saved.baseText ? undefined : saved.baseText
+    model.restore({ draft: saved.text, base: { hash: saved.baseHash, text } })
     // Der vorhandene Konfliktweg prüft den letzten Stand, auch bei Löschen und Umbenennen.
     model.accept(preview.value)
   }
@@ -115,41 +125,72 @@ export function useMarkdownDraft(
   }
 
   function retry(): void {
-    if (stored === undefined || failure.value === 'changed') void load()
+    if (stored === undefined || failure.value === 'changed') pending = load()
     else if (offer.value) void discardOffer()
     else void flush()
   }
 
   // Das Fenster bleibt bis zur letzten Rückfrage bedienbar. Eine spätere Änderung
   // bekommt sofort eine neue Revision, auf die sich das Verwerfen nicht bezieht.
-  guard.draftRevision = async () => {
+  guard.draftRevision = async (purpose) => {
     const current = wanted()
-    if (!current || offer.value) return undefined
+    if (purpose === 'transfer') transferred = true
+    else if (!current) return undefined
     await pending
     await flush()
-    if (stored?.text !== current.text || stored.baseHash !== current.baseHash || offer.value) return undefined
+    if (!stored || offer.value) return undefined
+    // Beim Feldwechsel zählt die tatsächlich gesicherte Fassung. Bis zum Lesen können
+    // Schreibantwort und weitere Eingaben den Text oder den Grundstand geändert haben.
+    if (purpose === 'transfer') return stored.revision
+    if (stored.text !== current?.text || stored.baseHash !== current.baseHash) return undefined
     closingRevision = stored.revision
     return closingRevision
   }
 
   guard.discardDraft = () => {
-    discarded = true
+    discarded = model.draft.value
     void flush()
   }
 
   // Erste Änderung und Speichern sofort. Weitere Eingaben bündeln, ohne eine Schreibpause abzuwarten.
-  watch([model.draft, model.base], () => {
-    if (!model.dirty.value || !stored || closingRevision === stored.revision) void flush()
+  watch([model.draft, model.base, model.dirty], () => {
+    // Auch eine Rücknahme während des Schreibens braucht sofort eine neue Sicherung.
+    const undone = model.saving.value && model.base.value?.text === model.draft.value
+    if (undone || !model.dirty.value || !stored || closingRevision === stored.revision) void flush()
     else if (timer === undefined)
       timer = setTimeout(() => {
         timer = undefined
         void flush()
       }, 250)
   })
-  onMounted(() => {
-    pending = load()
-  })
-  onScopeDispose(() => void flush())
+  // Eine spätere Übergabe macht auch eine schon gelesene Sicherung ungültig.
+  // Vor dem ersten Abgleich der neuen Ansicht darf keine Eingabe die alte Revision ersetzen.
+  guard.pendingDraft = () => busy.value
+  watch(
+    settled,
+    (source) => {
+      // Eine eigene Eingabe mit bekannter Sicherung bleibt in der laufenden Schreibfolge.
+      if (!source || (model.dirty.value && stored !== undefined && !offer.value)) return
+      stored = undefined
+      offer.value = undefined
+      pending = load()
+    },
+    { immediate: true, flush: 'sync' }
+  )
+  // Nach dem Abbau beobachtet niemand mehr, dass die Rücknahme durch den Fehler wieder sauber wird.
+  // Nur die zu diesem Auftrag gehörende Sicherung entfernen. Nach Übergabe gehört sie dem neuen Feld.
+  async function finishBackup(): Promise<void> {
+    const held = model.snapshot()
+    await flush()
+    if (!held?.pending || held.base.hash === null || held.draft !== held.base.text) return
+    const saved = await held.pending.done
+    if (!saved.failure || model.dirty.value || model.base.value !== held.base) return
+    await pending
+    if (!stored || transferred) return
+    if (stored.text === held.draft && stored.baseHash === held.base.hash) await flush()
+  }
+
+  onScopeDispose(() => void finishBackup())
 
   return { offer, failure, busy, readOnly, canRestore, restore, discardOffer, retry }
 }

@@ -2,6 +2,8 @@
 
 Entschieden im Grilling vom 20. Dezember 2026 (agenten-zugriff Q1–Q17, agents-actors-and-personas M1–M11) für die Bereiche [Agenten sehen und steuern Minimap](../../.scratch/agenten-zugriff/spec.md) und [Agents, Actors, and Personas](../../.scratch/agents-actors-and-personas/spec.md). Entwürfe: [Agenten-API](../../.scratch/agenten-zugriff/specs/agenten-api.md), [Minimap-Agenten](../../.scratch/agents-actors-and-personas/specs/minimap-agenten.md). Ergänzt [ADR 0024](0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md) (lokaler Client, Nachtrag MCP-Endpunkt), [ADR 0027](0027-ereignisse-als-typisierter-strom-mit-journal.md) und [ADR 0028](0028-eigene-eintraege-in-projektdateien-von-agenten.md). Die Nummern 0029 bis 0033 sind in offenen PRs vergeben (#115, #126, #100); diese ADR nimmt darum 0034.
 
+Stand 28. Dezember 2026: Q1 („Ein Chat ist keine Session“) ersetzt [ADR 0066](0066-zielbild-der-session.md): Ein Chat ist genau eine Session, das Gespräch der Inbox heißt Faden.
+
 **Ausgangslage.**
 
 - **Ansicht:** Was der Nutzer sieht, kennt nur die Oberfläche (`usePageContextStore`). Sie gibt es als Text mit, wenn er sendet.

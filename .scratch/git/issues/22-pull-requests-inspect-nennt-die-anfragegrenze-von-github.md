@@ -30,3 +30,4 @@ Der Grund `rate-limit` steht schon in den Gründen eines Pull Requests, und das 
 ## Comments
 
 - 2026-12-27: Angelegt aus den Grenzen von 14 (Empfehlung vom selben Tag, dort nicht gebaut). Für die Triage: ob die Änderung am Satz im Fenster gewünscht ist. **Empfehlung:** ja, denn der heutige Satz „Plattform nicht erreichbar.“ ist in diesem Fall falsch.
+- 2026-12-27, von der Leitung beantwortet: Ja, auch der Satz im Fenster nennt die Anfragegrenze.

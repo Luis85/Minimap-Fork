@@ -22,6 +22,7 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { nativeEntry, nativeRegister } from '@tests/fakes/native-entry'
 import { sid } from '@tests/fakes/session-id'
 import { routeHarness } from '@tests/support/route-harness'
+import { extensionSettingsParts } from '@tests/support/extension-settings'
 
 const root = absolutePath(resolve('/repo'))
 const other = absolutePath(resolve('/fremd'))
@@ -82,6 +83,7 @@ function setup({
     git: { state: vi.fn() },
     commands: { run: vi.fn() },
     extensionProfile: jsonExtensions(appData, { error: () => {} }),
+    settings: extensionSettingsParts(),
     log: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
   }
   const route = routeHarness<Connection>((router) => routeExtensionApi(router, parts))

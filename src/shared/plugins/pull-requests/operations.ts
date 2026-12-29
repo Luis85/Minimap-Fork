@@ -90,7 +90,9 @@ export const pullRequestsInspect = defineOperation({
     'change that. program-missing, extension-missing: the az CLI or its extension is not installed. timeout, ' +
     'not-found-or-denied: Azure DevOps gave no answer, or no access. stale: the pull request moved meanwhile, read it ' +
     'again. no-diff: its commits are not here. busy: its branch is checked out in a way Minimap cannot read. invalid: ' +
-    `it has no valid branches. unsupported: origin belongs to another platform. ${SHUT}`,
+    'it has no valid branches. unsupported: origin belongs to another platform. "credentialFiles": files with ' +
+    'credentials, such as .env; "diff" and "files" only name them, and comments on them are missing. ' +
+    SHUT.trim(),
   example: { id: EXAMPLE_ID }
 })
 
@@ -136,7 +138,8 @@ export const pullRequestsWorkflowLogs = defineOperation({
   description:
     'The log of the failed steps of one finished CI run of a pull request on GitHub. "run" and "attempt" are "id" and ' +
     '"run_attempt" from pull-requests.workflow-runs. "truncated": only the end is here. Known tokens and keys are ' +
-    `masked. busy: the run has not finished. ${TARGET}`,
+    'masked, but the content of a file with credentials that a step prints is not recognized. ' +
+    `busy: the run has not finished. ${TARGET}`,
   example: { id: EXAMPLE_ID, run: 12345678, attempt: 1 }
 })
 

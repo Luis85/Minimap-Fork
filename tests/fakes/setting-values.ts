@@ -5,10 +5,12 @@
  */
 import type { AbsolutePath } from '@src/shared/brands'
 import type {
+  MovedFolders,
   MovedValues,
   ProfilePlace,
   ProjectPlace,
   SettingValues,
+  StoredFolders,
   StoredSettings
 } from '@src/main/ports/setting-values'
 import type { StoredFailure } from '@src/main/ports/stored-content'
@@ -32,7 +34,14 @@ export function memorySettingValues(app: Readonly<Record<string, unknown>> = {})
   const places = new Map<string, StoredSettings>([['app', { values: app }]])
   let failure: StoredFailure | undefined
 
-  const read = (place: Place): StoredSettings => structuredClone(places.get(nameOf(place)) ?? { values: {} })
+  /** Die Schritte, die in der Ablage der Ordner stehen. */
+  let movedFolders: number[] = []
+
+  function read(place: Place): StoredSettings {
+    const stored = structuredClone(places.get(nameOf(place)) ?? { values: {} })
+    const isLocal = 'storage' in place && place.storage === 'local'
+    return 'reason' in stored || !isLocal || movedFolders.length === 0 ? stored : { ...stored, moved: movedFolders }
+  }
 
   function write(place: Place, key: string, value: unknown) {
     const before = read(place)
@@ -47,7 +56,32 @@ export function memorySettingValues(app: Readonly<Record<string, unknown>> = {})
     return undefined
   }
 
-  function move({ version, values }: MovedValues): ReturnType<SettingValues['move']> {
+  function readFolders(): StoredFolders {
+    const folders = [...places.keys()].flatMap((name) => {
+      const folder = /^local (.*)$/s.exec(name)?.[1]
+      return folder === undefined ? [] : [folder as AbsolutePath]
+    })
+    return {
+      folders: new Map(folders.map((folder) => [folder, read(localPlace(folder))])),
+      ...(movedFolders.length > 0 && { moved: movedFolders })
+    }
+  }
+
+  function moveFolders({ version, folders }: MovedFolders): ReturnType<SettingValues['move']> {
+    if (movedFolders.includes(version)) return { reason: 'moved' }
+    if (failure) return { reason: failure }
+    for (const [folder, values] of folders) {
+      const before = read(localPlace(folder))
+      if ('reason' in before || before.replaced) continue
+      places.set(nameOf(localPlace(folder)), { values: { ...structuredClone(values), ...before.values } })
+    }
+    movedFolders = [...movedFolders, version]
+    return undefined
+  }
+
+  function move(step: MovedValues | MovedFolders): ReturnType<SettingValues['move']> {
+    if ('folders' in step) return moveFolders(step)
+    const { version, values } = step
     const before = read(appPlace)
     if ('reason' in before) return before
     if (before.replaced) return { reason: 'replaced' }
@@ -60,6 +94,7 @@ export function memorySettingValues(app: Readonly<Record<string, unknown>> = {})
 
   return {
     read,
+    readFolders,
     write,
     move,
     readProject: async (place) => read(place),

@@ -58,19 +58,37 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
     expect(writable).toBe(true)
     const start = vi.spyOn(provider, 'start')
     const pages = windows.splice(0, 2)
-    const prompt = { id, sequence, prompt: 'Weiter' }
-    expect(await phone.post('/prompt', prompt)).toBe(409)
+    const prompt = () => ({ commandId: crypto.randomUUID(), id, sequence, prompt: 'Weiter' })
+    expect(await phone.post('/prompt', prompt())).toBe(409)
     expect(await phone.read(id)).toMatchObject({
       closed: true,
       writable: false,
       place: 'chat',
       history: { from: 0, entries: [{ role: 'user', text: 'Test' }, { role: 'assistant' }] }
     })
-    expect(await phone.post('/prompt', prompt)).toBe(409)
+    expect(await phone.post('/prompt', prompt())).toBe(409)
     expect(start).not.toHaveBeenCalled()
     windows.push(...pages)
     await phone.rows()
-    expect(await phone.post('/prompt', prompt)).toBe(204)
+    expect(await phone.post('/prompt', prompt())).toBe(204)
+  })
+
+  it('verliert einen Chat nicht, dessen Projekt aufgeht, während die Liste gelesen wird', async () => {
+    const { chat, windows, sources } = await computer()
+    const phone = await route(chat)
+    const [{ id }] = (await phone.rows()) as [RemoteRow]
+    const pages = windows.splice(0, 2)
+    expect(await phone.rows()).toMatchObject([{ id, closed: true }])
+    const { runningElsewhere } = sources.list
+    // Nach den offenen Projekten und vor den übrigen: So trifft es ein, wenn die App neu startet.
+    sources.list.runningElsewhere = async () => {
+      windows.push(...pages.splice(0))
+      return runningElsewhere()
+    }
+    const rows = await phone.rows()
+    expect(rows.map((row) => row.id)).toEqual([id])
+    expect(rows[0]?.closed).toBeUndefined()
+    expect((await phone.read(id)).closed).toBeUndefined()
   })
 
   it.each(inputs)('sendet einem Terminal ohne Fenster nichts: %o', async (action) => {
@@ -100,7 +118,9 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
     expect(view.terminal).toBeUndefined()
     for (const version of [sequence, view.sequence]) {
       expect(await phone.post('/action', { id, sequence: version, ...action })).toBe(409)
-      expect(await phone.post('/prompt', { id, sequence: version, prompt: 'Weiter' })).toBe(409)
+      expect(
+        await phone.post('/prompt', { commandId: crypto.randomUUID(), id, sequence: version, prompt: 'Weiter' })
+      ).toBe(409)
     }
     expect(write).not.toHaveBeenCalled()
     windows.push(other)

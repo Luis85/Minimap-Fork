@@ -166,10 +166,10 @@ describe('von Hand geändert, über echten Dateien', () => {
     second.stop()
     expect(read()).toEqual(honest)
 
-    const path = join(run.folder, 'settings.json')
-    const stored = JSON.parse(readFileSync(path, 'utf8')) as { agentApiAccess: PreGrantedAccess }
-    expect(stored.agentApiAccess).toEqual({ [run.folder]: { [key]: 'see' } })
-    const byHand = { ...stored, agentApiAccess: { [run.folder]: { [key]: 'control', 'client:fremd': 'see' } } }
+    const path = join(run.folder, 'folder-settings.json')
+    const stored = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>
+    expect(stored[run.folder]).toEqual({ 'core.agentApiAccess': { [key]: 'see' } })
+    const byHand = { ...stored, [run.folder]: { 'core.agentApiAccess': { [key]: 'control', 'client:fremd': 'see' } } }
     writeFileSync(path, JSON.stringify(byHand))
     for (let at = 0; at < 2; at++) (await startedOver(journal())).stop()
     expect(read().slice(honest.length)).toMatchObject([

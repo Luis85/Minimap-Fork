@@ -114,6 +114,7 @@ export function createNativeSessions(
   // Was der Anbieter selbst zur Session hält, geht mit ihrem Verlauf (Ollama: der volle Kontext, G10).
   const changed = (root: AbsolutePath) => overview.changed(root)
   const forgotten = (id: SessionId, item: NativeConversation) => {
+    sessionRegister?.forget(id)
     const { providerId, threadId } = item.entry.conversation.snapshot
     void providerFor(providerId)?.forget?.(id, threadId)
   }
@@ -375,7 +376,8 @@ export function createNativeSessions(
       providerFor,
       files,
       (root, use, cwd) => !disposed && !!allows?.(root, use, cwd),
-      promptText
+      promptText,
+      sessionRegister
     ),
     shutdown,
     stop,

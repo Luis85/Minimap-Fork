@@ -5,7 +5,7 @@ import { createShownFiles } from '@src/main/view'
 import { view } from '@src/shared/contract/view'
 import { fakePage } from '@tests/fakes/connection'
 
-const shown = { entries: ['a.md'], other: false }
+const shown = { environment: '/repo', entries: ['a.md'], other: false }
 
 function setup() {
   const page = fakePage(1)
@@ -30,7 +30,7 @@ describe('createShownFiles', () => {
     const [channel, asked] = question(0)
     expect(channel).toBe(view.askShownFiles.channel)
     expect(asked).toMatchObject({ last: false })
-    files.answered(other, { requestId: asked.requestId, shown: { entries: ['fremd'], other: false } })
+    files.answered(other, { requestId: asked.requestId, shown: { ...shown, entries: ['fremd'] } })
     files.answered(page, { requestId: asked.requestId, shown })
     await expect(first).resolves.toEqual(shown)
     const second = watch.next(true)

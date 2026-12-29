@@ -1,0 +1,66 @@
+{
+  "id": "wetter",
+  "name": "Wetter",
+  "version": "1.0.0",
+  "minAppVersion": "0.1.0",
+  "settings": {
+    "alt": { "type": "string", "default": "Köln", "title": "city" },
+    "anzeigen": { "kind": "toggle", "scope": "app", "default": true, "title": "show", "keywords": "show" },
+    "ort": {
+      "kind": "text",
+      "scope": "folder",
+      "default": null,
+      "nullable": true,
+      "maxLength": 40,
+      "title": "city",
+      "visible": { "when": { "key": "wetter.anzeigen", "equals": true } }
+    },
+    "einheit": {
+      "kind": "choice",
+      "scope": "app",
+      "default": "c",
+      "options": [{ "value": "c", "title": "celsius" }, { "value": "f" }],
+      "title": "unit"
+    },
+    "takt": { "kind": "slider", "scope": "folder", "local": true, "min": 1, "max": 60, "default": 15, "title": "every" },
+    "farbe": { "kind": "color", "scope": "app", "default": "#336699", "title": "color" },
+    "orte": {
+      "kind": "list",
+      "scope": "folder",
+      "default": [{ "name": "Köln" }],
+      "item": { "kind": "group", "fields": { "name": { "kind": "text", "title": "city" } } },
+      "title": "city"
+    },
+    "senden": {
+      "kind": "toggle",
+      "scope": "app",
+      "rights": true,
+      "default": true,
+      "strictest": false,
+      "title": "send"
+    },
+    "teilen": {
+      "kind": "toggle",
+      "scope": "folder",
+      "local": true,
+      "rights": true,
+      "default": true,
+      "strictest": false,
+      "title": "send"
+    },
+    "schluessel": { "kind": "secret", "scope": "app", "title": "token" },
+    "ordnerschluessel": { "kind": "secret", "scope": "folder", "local": true, "title": "token" }
+  },
+  "messages": {
+    "en": {
+      "city": "City",
+      "show": "Show",
+      "unit": "Unit",
+      "celsius": "Celsius",
+      "every": "Every",
+      "color": "Color",
+      "send": "Send",
+      "token": "Token"
+    }
+  }
+}

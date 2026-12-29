@@ -11,11 +11,18 @@ import ts from 'typescript'
  */
 export function globalTypesIn(file) {
   if (file.fileName.endsWith('.json')) return undefined
-  const reference = file.typeReferenceDirectives[0] ?? file.libReferenceDirectives[0]
+  const reference = file.typeReferenceDirectives.find(isOwnReference) ?? file.libReferenceDirectives[0]
   if (reference) return reference
-  const found = ts.isExternalModule(file) ? file.statements.find(changesForeignTypes) : file.statements[0]
+  const found = globalStatement(file)
   return found && { pos: found.getStart(file), end: found.end }
 }
+
+/** Die Anweisung, mit der `file` globale Typen erklärt oder ein fremdes Modul erweitert. @param {ts.SourceFile} file */
+const globalStatement = (file) =>
+  ts.isExternalModule(file) ? file.statements.find(changesForeignTypes) : file.statements[0]
+
+/** Den Verweis auf ihre Hilfstypen schreibt Vue in jede übersetzte Komponente; die lädt jeder Teil. @param {ts.FileReference} reference */
+const isOwnReference = ({ fileName }) => !fileName.replaceAll('\\', '/').includes('/@vue/language-core/types/')
 
 /** @param {ts.Statement} statement */
 const changesForeignTypes = (statement) =>
@@ -30,15 +37,48 @@ const changesForeignTypes = (statement) =>
 export function globalTypeErrors(file) {
   const found = globalTypesIn(file)
   if (!found) return []
+  // In einer `.vue` gelten die Stellen für die übersetzte Fassung.
+  const { pos, end } = file.fileName.endsWith('.vue') ? { pos: 0, end: 0 } : found
   return [
-    {
-      category: ts.DiagnosticCategory.Error,
-      code: 110110,
+    problem(
       file,
-      start: found.pos,
-      length: found.end - found.pos,
-      messageText:
-        'Globale Typen und Erweiterungen fremder Module gehören in eine .d.ts unter `include` des Projekts, sonst sieht sie nur ein Teil der Typprüfung (scripts/lib/global-types.mjs).'
-    }
+      { pos, end },
+      'Globale Typen und Erweiterungen fremder Module gehören in eine .d.ts unter `include` des Projekts, sonst sieht sie nur ein Teil der Typprüfung (scripts/lib/global-types.mjs).'
+    )
   ]
 }
+
+/**
+ * Befunde für Dateien aus Paketen, die globale Typen mitbringen, aber nicht zu `everywhere` gehören, dem, was jeder Teil lädt.
+ * @param {readonly ts.SourceFile[]} files
+ * @param {ReadonlySet<string>} everywhere
+ * @returns {ts.Diagnostic[]}
+ */
+export const packageTypeErrors = (files, everywhere) =>
+  files
+    .filter((file) => isFromPackage(file.fileName) && !everywhere.has(file.fileName) && globalStatement(file))
+    .map((file) =>
+      problem(
+        file,
+        { pos: 0, end: 0 },
+        'Dieses Paket bringt globale Typen mit, und nur ein Teil der Typprüfung lädt es: in tests/web/package-types.d.ts importieren (scripts/lib/global-types.mjs).'
+      )
+    )
+
+/** @param {string} fileName */
+export const isFromPackage = (fileName) => fileName.includes('/node_modules/')
+
+/**
+ * @param {ts.SourceFile} file
+ * @param {{ pos: number, end: number }} place
+ * @param {string} messageText
+ * @returns {ts.Diagnostic}
+ */
+const problem = (file, { pos, end }, messageText) => ({
+  category: ts.DiagnosticCategory.Error,
+  code: 110110,
+  file,
+  start: pos,
+  length: end - pos,
+  messageText
+})

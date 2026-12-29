@@ -1,3 +1,5 @@
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
+
 /**
  * Welche Einstellungen Rechte tragen (app-rahmen/119): E88 und E132, Fundstellen in
  * `.scratch/architecture/research/einordnung/d-profildateien.md`. Wer eine davon als Definition bringt (`ticket`), trägt
@@ -21,15 +23,17 @@ export const RIGHTS: readonly RightsEntry[] = [
   { name: 'mcpServerInbox', ticket: 'app-rahmen/133', strictest: false },
   { name: 'mcpServerMinimap', ticket: 'app-rahmen/133', strictest: false },
   { name: 'ollamaMcpServers', ticket: 'app-rahmen/133', strictest: [] },
-  // Unlesbar heißt: jede Nutzer-Erweiterung aus, eine des Kerns nach `defaultSwitch`. Welcher Wert das sagt, legt 133 fest.
+  // Unlesbar heißt: jede Nutzer-Erweiterung aus (`USER_EXTENSIONS`), eine des Kerns nach `defaultSwitch`.
   // Der Schalter des Entwicklungsmodus ist einer davon (`extension-development`).
-  { name: 'pluginSwitches', ticket: 'app-rahmen/133' },
+  { name: 'pluginSwitches', ticket: 'app-rahmen/133', strictest: { '*': 'off' } },
   { file: 'interaction-settings.json', ticket: 'app-rahmen/140' },
   { file: 'extension-development.json', ticket: 'app-rahmen/140' },
   // Fernzugriff: die gekoppelten Geräte (E149).
   { file: 'remote-control/<SHA-256>.json', ticket: 'agenten-zugriff/59' },
   // E132
   { name: 'ollamaFolderMcpServers', ticket: 'app-rahmen/133', strictest: [] },
+  // E331: Der strengste Wert ist die Vorgabe, denn jede kürzere Liste öffnete etwas.
+  { name: 'credentialFiles', ticket: 'agenten-zugriff/73', strictest: CREDENTIAL_FILES },
   { name: 'mcpEndpointAutoStart', ticket: 'app-rahmen/133', strictest: false },
   { name: 'markdownImageAccess', ticket: 'app-rahmen/133', strictest: {} },
   { name: 'interactionsDefault', ticket: 'erweiterungen/94', strictest: false },

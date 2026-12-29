@@ -23,6 +23,9 @@ const binding = { sessionId, providerId, accountId, threadId }
 // (ollama-integration/10); `subject` nennt Werkzeug und Eingabe, `tool` den Namen für eine Erlaubnis je Werkzeug (11).
 // `serverEntry`: bei einem fremden MCP-Werkzeug der Fingerabdruck seines Servereintrags, an dem die Erlaubnis hängt
 // (G35).
+// `files`: die betroffenen Dateien, wenn `subject` sie nicht als einen Pfad nennt, sondern samt Diffs als einen Text wie
+// bei Codex (agenten-zugriff/73). `previous`: der alte Name einer Umbenennung. Nur im Speicher: Das strenge Schema
+// älterer Fassungen kennt das Feld nicht (`saveNative`, `display`).
 export const nativeRequest = v.strictObject({
   requestId,
   actionId,
@@ -36,6 +39,7 @@ export const nativeRequest = v.strictObject({
       preview: v.pipe(v.string(), v.maxLength(262144))
     })
   ),
+  files: v.optional(v.array(v.strictObject({ path: subject, previous: v.optional(subject) }))),
   deadline: v.optional(sequence),
   choices: v.optional(v.pipe(v.array(subject), v.nonEmpty(), v.maxLength(50)))
 })

@@ -1,3 +1,5 @@
+import type { AbsolutePath } from '../../shared/brands'
+import { harnessTurn, type BeginTurn, type TurnSource } from '../ports/harness-turn'
 import { choiceStop, providerOfInstance } from '../../shared/accounts/instance'
 import type { ProjectStop } from '../../shared/cli-calls/types'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
@@ -5,16 +7,14 @@ import {
   permitsProvider,
   limitOffer,
   type EnvironmentPolicy,
-  type ProviderUse
+  type ProviderUse,
+  type TurnStop
 } from '../../shared/sessions/provider-policy'
 import type { OfferRequest, ProviderOffer } from '../../shared/sessions/provider-offer'
 import type { LimitReport } from '../../shared/provider-quota'
 import type { AgentTurns } from '../ports/agent-provider'
 import type { RuntimeObserver } from '../ports/runtime-observer'
 import type { ProviderProfile } from '../ports/provider-profile'
-
-/** Warum die Freigabe einen Turn ablehnt. */
-type TurnStop = ProjectStop | 'git-unusable' | 'provider-off' | 'not-permitted'
 
 const denied: EnvironmentPolicy = { trusted: false }
 
@@ -39,7 +39,8 @@ export function createProviderPolicy(
   enabled?: (use: ProviderUse) => boolean,
   developmentReady: () => boolean = () => true,
   runtime?: RuntimeObserver,
-  choice: ProviderProfile['accountChoice'] = () => undefined
+  choice: ProviderProfile['accountChoice'] = () => undefined,
+  begin?: BeginTurn
 ) {
   /**
    * Warum das Konto in diesem Projekt nicht gilt (mehrere-konten/18, D19, D24), sonst nichts. Es zählt jede Auswahl, in deren Ordner die Umgebung
@@ -73,7 +74,12 @@ export function createProviderPolicy(
       },
       cwd
     )
-  function turns(provider: AgentTurns, instanceId = backgroundId): AgentTurns {
+  function turns(
+    provider: AgentTurns,
+    instanceId = backgroundId,
+    source: TurnSource = 'inbox',
+    environment?: AbsolutePath
+  ): AgentTurns {
     return {
       async *startTurn(input, signal) {
         if (!allows(input.cwd, { instanceId, kind: 'turn', model: input.model, autonomous: true })) {
@@ -84,7 +90,12 @@ export function createProviderPolicy(
         let complete = false
         let limit: LimitReport | undefined
         try {
-          for await (const event of provider.startTurn(input, signal)) {
+          for await (const event of harnessTurn(
+            provider,
+            input,
+            signal,
+            begin && { begin, provider: instanceId, source, environment }
+          )) {
             if (event.kind === 'started') finish ??= runtime?.(input.runId, input.cwd, instanceId)
             if (event.kind === 'result' || event.kind === 'failure') {
               complete = true
@@ -122,11 +133,11 @@ export function createProviderPolicy(
    * Warum ein Turn ohne Nutzer in diesem Konto nicht beginnen darf, zuerst, was der Nutzer selbst ändern kann; nichts, wenn
    * `allows` ihn erlaubt.
    */
-  function turnStop(root: string, instanceId: string): TurnStop | undefined {
+  function turnStop(root: string, instanceId: string, cwd = root): TurnStop | undefined {
     const use: ProviderUse = { instanceId, kind: 'turn', autonomous: true }
     if (!developmentReady()) return 'git-unusable'
     if (enabled && !enabled(use)) return 'provider-off'
-    return accountStop(root, instanceId) ?? (allows(root, use) ? undefined : 'not-permitted')
+    return accountStop(root, instanceId, cwd) ?? (allows(root, use, cwd) ? undefined : 'not-permitted')
   }
   return {
     accountStop,

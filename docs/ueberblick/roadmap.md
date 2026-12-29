@@ -46,6 +46,16 @@ Was Minimap als Nächstes besser macht. Ein Vorhaben gilt, sobald unter „Entsc
 
 **Gehört dazu:** `epic:early-access-release`, `epic:releasing-and-publishing`
 
+### Minimap gibt Agenten ihre Rechte
+
+**Warum:** Was ein Agent darf, hängt heute am Anbieter. Wer ein Projekt öffnet, soll es selbst bestimmen, und ohne seine Wahl darf ein Agent nichts.
+
+**Fertig, wenn:** In einem neuen Projekt liest, schreibt und startet ein Agent nichts, bis der Nutzer es erlaubt, bei jedem Anbieter gleich.
+
+**Entschieden:** 2026-12-29 · Luis85
+
+**Gehört dazu:** `agentenrechte`
+
 ### Der Autopilot übernimmt mehr
 
 **Warum:** Freigegebene Arbeit soll ohne Klick bis zur Prüfung laufen. Das lohnt sich erst, wenn das Abnehmen nachkommt.

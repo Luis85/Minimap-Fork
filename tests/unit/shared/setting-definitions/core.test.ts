@@ -79,7 +79,8 @@ const names = Object.keys(CASES) as SettingKey[]
 const definitionOf = (name: string) => coreSettings[`core.${name}` as keyof typeof coreSettings]
 
 it('sind genau die 22 aus dem Ticket, alle mit Geltung app und ohne Rechte wie in Tabelle A', () => {
-  expect(Object.keys(coreSettings).sort()).toEqual(names.map((name) => `core.${name}`).sort())
+  const plain = Object.entries(coreSettings).flatMap(([key, one]) => ('rights' in one ? [] : [key]))
+  expect(plain.sort()).toEqual(names.map((name) => `core.${name}`).sort())
   expect(names).toHaveLength(22)
   for (const name of names) {
     expect(definitionOf(name), name).toMatchObject({ scope: 'app', kind: CASES[name]!.kind })

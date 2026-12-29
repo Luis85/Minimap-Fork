@@ -3,7 +3,7 @@
  * Der gemeldete Stand (`views.ts`) kommt bis zu 250 ms später und kennt Explorer und Suche nicht; darum die Frage. Ohne
  * Antwort `undefined`: Dann gibt es kein Bild.
  */
-import type { ShownFiles } from '../../shared/agent-api/view'
+import type { ShownFilesAnswer } from '../../shared/agent-api/view'
 import { view as contract } from '../../shared/contract/view'
 import type { WindowConnection } from '../ports/connection'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -16,11 +16,11 @@ const ANSWER_MS = 2_000
 
 /** Beide Fragen einer Aufnahme: `next()` erst davor, dann danach. */
 interface ShownFilesWatch {
-  next(last: boolean): Promise<ShownFiles | undefined>
+  next(last: boolean): Promise<ShownFilesAnswer | undefined>
 }
 
 export function createShownFiles({ registry, scopeOf }: { registry: Pick<WindowRegistry, 'pages'>; scopeOf: ScopeOf }) {
-  const questions = windowQuestions<ShownFiles | undefined>(undefined)
+  const questions = windowQuestions<ShownFilesAnswer | undefined>(undefined)
   let captures = 0
   return {
     /** Eine Aufnahme des Fensters `windowId` beginnt. */
@@ -41,8 +41,10 @@ export function createShownFiles({ registry, scopeOf }: { registry: Pick<WindowR
       }
     },
     /** Die Antwort eines Fensters; nur das gefragte zählt. */
-    answered: (page: Pick<WindowConnection, 'id'>, { requestId, shown }: { requestId: number; shown: ShownFiles }) =>
-      questions.answer(requestId, shown, page)
+    answered: (
+      page: Pick<WindowConnection, 'id'>,
+      { requestId, shown }: { requestId: number; shown: ShownFilesAnswer }
+    ) => questions.answer(requestId, shown, page)
   }
 }
 

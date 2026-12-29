@@ -2,6 +2,9 @@
  * Was eine Ansicht aus Minimaps Datenordner zeigt (agenten-zugriff/65). `view.show` und `view.capture` nehmen keinen Pfad;
  * sie zeigen, was der Mensch geöffnet hat, und haben darum ihre eigene Regel: Eine solche Fläche nennt nur ihre Art, und
  * ein Fenster damit gibt kein Bild. Der Besitzer sieht alles.
+ *
+ * Eine Datei mit Zugangsdaten (agenten-zugriff/73) darf `view.show` nennen, denn nur ihr Inhalt ist zu. Ein Bild gibt es
+ * von einem Fenster, das sie zeigt, ebenso wenig.
  */
 import { isAbsolute, join } from 'node:path'
 import type { Caller } from '../../../shared/agent-api/caller'
@@ -56,6 +59,13 @@ export function privateFiles(dataFolder: DataFolder | undefined, caller: Caller,
     // Ein Diff nennt auch, was es nicht mehr gibt, und ein Verweis nennt sein Ziel.
     return (await dataFolder.closed(full, caller)) || dataFolder.closed(full, caller, { follow: false })
   }
+  /** Zeigte ein Bild davon den Inhalt einer Datei mit Zugangsdaten? */
+  const showsCredentials = async (environment: string, path: string): Promise<boolean> =>
+    (await dataFolder?.credentials(isAbsolute(path) ? path : join(environment, path), caller, {
+      projects: [environment]
+    })) === true
+  const anyCredentials = async (environment: string, paths: readonly string[]): Promise<boolean> =>
+    (await Promise.all(paths.map((path) => showsCredentials(environment, path)))).includes(true)
   const anyClosed = async (environment: string, paths: readonly string[]): Promise<boolean> =>
     (await Promise.all(paths.map((path) => isClosed(environment, path)))).includes(true)
 
@@ -84,7 +94,10 @@ export function privateFiles(dataFolder: DataFolder | undefined, caller: Caller,
     },
     /** Zeigt die Ansicht selbst etwas Gesperrtes? */
     async inView({ environment, subject, panes = [] }: Pick<ViewState, 'environment' | 'subject' | 'panes'>) {
-      return (await Promise.all([subject, ...panes].map((one) => hides(environment, one)))).includes(true)
+      const all = [subject, ...panes]
+      const entries = all.flatMap((one) => (one.kind === 'file' || one.kind === 'diff' ? [one.entry] : []))
+      if (await anyCredentials(environment, entries)) return true
+      return (await Promise.all(all.map((one) => hides(environment, one)))).includes(true)
     },
     /**
      * Zeigt das Fenster nach seiner Antwort etwas Gesperrtes? Eine Fläche, die es nur als `other` nennt, zählt, wo der
@@ -99,7 +112,7 @@ export function privateFiles(dataFolder: DataFolder | undefined, caller: Caller,
       for (const root of new Set(roots)) {
         if (!isAbsolute(root) || (await dataFolder.closed(root, caller, { tree: true }))) return true
       }
-      return anyClosed(environment, files.entries)
+      return (await anyCredentials(environment, files.entries)) || anyClosed(environment, files.entries)
     }
   }
 }

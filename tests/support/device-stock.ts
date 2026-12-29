@@ -16,8 +16,14 @@ import { memoryCertificateFile } from '@tests/fakes/certificate-file'
 import { memoryDeviceFile } from '@tests/fakes/devices'
 import { memoryGrantJournalFile } from '@tests/fakes/grant-journal'
 
-const { devicesAcceptCertificate, devicesRevoke, devicesRevokeAll, devicesSetRights } = managing
-export const DEVICE_OPERATIONS = [devicesSetRights, devicesRevoke, devicesRevokeAll, devicesAcceptCertificate] as const
+const { devicesActivity, devicesAcceptCertificate, devicesRevoke, devicesRevokeAll, devicesSetRights } = managing
+export const DEVICE_OPERATIONS = [
+  devicesSetRights,
+  devicesRevoke,
+  devicesRevokeAll,
+  devicesAcceptCertificate,
+  devicesActivity
+] as const
 
 /** Dieselben Dateien noch einmal geben einen Neustart. */
 export function deviceStock({

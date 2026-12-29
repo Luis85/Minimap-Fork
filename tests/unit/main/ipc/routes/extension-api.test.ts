@@ -11,6 +11,20 @@ import { fakeConnection, fakePage } from '@tests/fakes/connection'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { sid } from '@tests/fakes/session-id'
 import { routeHarness } from '@tests/support/route-harness'
+import { extensionSettingsParts, settingsIn } from '@tests/support/extension-settings'
+
+/** Ein Manifest der älteren Form, wie es vor erweiterungen/52 geschrieben wurde. */
+const probeSettings = settingsIn({
+  id: 'probe',
+  name: 'Probe',
+  version: '1.0.0',
+  minAppVersion: '0.1.0',
+  settings: {
+    grenze: { type: 'number', default: 5, title: 'name' },
+    nurOffen: { type: 'boolean', default: false, title: 'name', scope: 'folder' }
+  },
+  messages: { en: { name: 'Probe' } }
+})
 
 const root = absolutePath('/repo')
 const other = absolutePath('/fremd')
@@ -78,6 +92,7 @@ function setup(focused: typeof window | null = window) {
     },
     commands: { run: vi.fn() },
     extensionProfile: jsonExtensions(appData, { error: () => {} }),
+    settings: extensionSettingsParts([{ id: 'probe', settings: probeSettings }], { data: appData, files }),
     log: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
   }
   const route = routeHarness<Connection>((router) => routeExtensionApi(router, parts))

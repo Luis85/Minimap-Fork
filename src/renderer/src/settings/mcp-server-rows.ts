@@ -26,6 +26,8 @@ export interface McpServerRowView {
   /** Der Pfad am Endpunkt; `studio` hat keinen und auch keinen Schalter. */
   path: string | undefined
   enabled: boolean
+  /** Der gespeicherte Schalter ist unlesbar, darum ist der Server aus (app-rahmen/133). */
+  unreadable?: boolean
   /** Der Server hängt am Endpunkt (die Inbox etwa nur, solange sie läuft); `studio` immer. */
   mounted: boolean
   tools: readonly string[]
@@ -41,12 +43,14 @@ const STUDIO_TOOLS: readonly string[] = [REPORT_RESULT, ...CHECK_TOOL_NAMES]
 
 export function serverRows(
   monitor: McpMonitorSnapshot,
-  switches: Readonly<Record<McpServerName, boolean>>
+  switches: Readonly<Record<McpServerName, boolean>>,
+  unreadable: readonly McpServerName[] = []
 ): McpServerRowView[] {
   const shared = MCP_SERVER_NAMES.map((id): McpServerRowView => ({
     id,
     path: mcpServerPath(id),
     enabled: switches[id],
+    ...(unreadable.includes(id) && { unreadable: true }),
     mounted: monitor.servers[id].mounted,
     tools: monitor.servers[id].tools,
     clients: monitor.clients.filter((client) => client.server === id),

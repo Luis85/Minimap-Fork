@@ -9,15 +9,12 @@ import { usableContent, writeFailure } from '../../ports/stored-content'
 import type { ExtensionProfile, StoredGrant } from '../../ports/extension-profile'
 import type { Logger } from '../../ports/logger'
 
-function settingsFile(id: string): AppFile | undefined {
-  return v.is(cliName, id) ? `extension-data/${id}/settings.json` : undefined
-}
 function dataFile(id: string): AppFile | undefined {
   return v.is(cliName, id) ? `extension-data/${id}/data.json` : undefined
 }
 
 /** Die Werte unter `key`; in der älteren Form (ohne Objekt unter `key`) die Datei selbst. */
-function ownPart(stored: unknown, key: 'settings' | 'data'): Record<string, unknown> {
+export function ownPart(stored: unknown, key: 'settings' | 'data'): Record<string, unknown> {
   const file = asObject(stored)
   const own = file[key]
   return isRecord(own) ? own : file
@@ -97,13 +94,6 @@ export function jsonExtensions(data: Pick<AppData, 'read' | 'update'>, log: Pick
         APP_FILES.extensionTools,
         (row) => ({ ...row, grants: { ...grants(row), [key]: value } }),
         'extension-tools.write'
-      ),
-    settings: (id) => ownPart(lookup(settingsFile(id), 'Einstellungen einer Erweiterung lesen').value, 'settings'),
-    setSetting: (id, key, value) =>
-      change(
-        settingsFile(id),
-        (current) => ({ settings: { ...ownPart(current, 'settings'), [key]: value } }),
-        'Einstellung einer Erweiterung speichern'
       ),
     loadData(id) {
       const row = lookup(dataFile(id), 'Daten einer Erweiterung lesen')

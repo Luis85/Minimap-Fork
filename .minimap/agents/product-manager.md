@@ -13,6 +13,7 @@ allowed_targets:
   - agent:delivery-manager
   - agent:factory-worker
   - agent:integration-manager
+  - agent:solution-architect
 capability_profile: read-only
 max_concurrent_runs: 1
 capabilities: []

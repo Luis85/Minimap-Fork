@@ -126,6 +126,22 @@ describe('Ereignisse der Worktrees (architecture/127)', () => {
     expect(events.names()).toEqual(['worktrees.added', 'worktrees.removed'])
   })
 
+  it('verschweigt Git einen Worktree, meldet sie ihn nicht als entfernt; erst eine vollständige Liste entscheidet (worktree-management/36)', async () => {
+    const { lists, events, show } = setUp()
+    const shown = async (incomplete: boolean, ...views: ViewWithChanges[]) => {
+      lists.setViews('fenster', repo, views, incomplete || undefined)
+      await settled()
+    }
+    await show(view('/w/a'), view('/w/b'))
+    await shown(true, view('/w/b'))
+    await shown(false, view('/w/a'), view('/w/b'))
+    expect(events.events).toEqual([])
+    await shown(true, view('/w/b'))
+    await shown(false, view('/w/b'))
+    expect(events.names()).toEqual(['worktrees.removed'])
+    expectEvent(events, 'worktrees.removed', { checkout: 'a' })
+  })
+
   it('die Nutzlast nennt keinen Pfad: die Kennung ist der Name unter .git/worktrees/, wie in git.*', async () => {
     const { events, show, git } = setUp({ b: 'b1' })
     await show(view('/w/a'))

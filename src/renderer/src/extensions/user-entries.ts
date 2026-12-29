@@ -9,18 +9,14 @@
  * `switchedOrder`, erweiterungen/25); Darstellungsdaten (Name, Version, Art und Grenzen der Einstellungen) liest die
  * Liste aus dem Manifest.
  */
-import * as v from 'valibot'
 import type { Language } from '../../../shared/i18n'
 import type { LoadState, ExtensionPlace } from '../../../shared/extension-api/discover'
-import {
-  readManifest,
-  settingSchemaOf,
-  type ExtensionManifest,
-  type SettingSpec
-} from '../../../shared/extension-api/manifest'
+import { readManifest, type ExtensionManifest } from '../../../shared/extension-api/manifest'
+import { shownSetting } from '../../../shared/extension-api/manifest-settings'
 import { manifestToPlugin } from '../../../shared/plugins/manifest-to-plugin'
 import { switchedOrder } from '../../../shared/plugins/order'
 import { registerPlugins } from '../../../shared/plugins/register'
+import type { SettingDefinition } from '../../../shared/setting-definitions/definition'
 import {
   declaresIntercepts,
   localized,
@@ -107,30 +103,39 @@ function textOf(manifest: ExtensionManifest, key: string): Localized | undefined
 /** Der Name: `name` des Katalogs, sonst der des Manifests. */
 export const nameOf = (manifest: ExtensionManifest): Localized => textOf(manifest, 'name') ?? { en: manifest.name }
 
-/**
- * Der gespeicherte Wert, wenn er zum Schema der Einstellung passt (Art, Auswahl, Grenzen, Länge); sonst der
- * Vorgabewert (Q18), mit demselben Schema wie `settings.get` im Client.
- */
-const valueOf = (spec: SettingSpec, stored: unknown) => v.parse(settingSchemaOf(spec), stored) as SettingSpec['default']
+/** Die Worte einer Auswahl mit ihrem Titel aus dem eigenen Katalog; ohne Titel steht der Wert da. */
+const optionsOf = (manifest: ExtensionManifest, { options }: Extract<SettingDefinition, { kind: 'choice' }>) =>
+  options.map(({ value, title }) => ({ value, label: (title && textOf(manifest, title)) || { en: value } }))
 
-function fieldOf(manifest: ExtensionManifest, key: string, spec: SettingSpec, stored: unknown): SettingField {
-  const label = textOf(manifest, spec.title) ?? { en: spec.title }
-  const value = valueOf(spec, stored)
-  switch (spec.type) {
-    case 'boolean':
-      return { key, label, kind: 'boolean', value: value as boolean }
-    case 'string':
-      return { key, label, kind: 'text', value: value as string }
+/**
+ * Das Feld einer Einstellung mit dem Wert, der nach ihrer Definition gilt (Q18). Arten ohne Bedienelement in dieser Liste
+ * (Geheimnis, Gruppe, Liste, `nullable`) haben keines, bis die Einstellungsseite aus den Definitionen entsteht
+ * (app-rahmen/121); bis dahin setzt sie der eigene Abschnitt der Erweiterung.
+ */
+function fieldOf(manifest: ExtensionManifest, key: string, one: SettingDefinition, stored: unknown): SettingField[] {
+  if (one.kind === 'secret' || one.nullable) return []
+  const label = textOf(manifest, one.title) ?? { en: one.title }
+  const value = shownSetting(one, stored)
+  switch (one.kind) {
+    case 'toggle':
+      return [{ key, label, kind: 'boolean', value: value as boolean }]
     case 'number':
-      return { key, label, kind: 'number', value: value as number, ...limitsOf(spec) }
+    case 'slider':
+      return [{ key, label, kind: 'number', value: value as number, ...limitsOf(one) }]
     case 'choice':
-      return {
-        key,
-        label,
-        kind: 'choice',
-        value: value as string,
-        options: spec.options.map((option) => ({ value: option, label: { en: option } }))
-      }
+      return one.other
+        ? []
+        : [{ key, label, kind: 'choice', value: value as string, options: optionsOf(manifest, one) }]
+    case 'group':
+    case 'page':
+    case 'list':
+      return []
+    case 'text':
+    case 'multiline':
+    case 'file':
+    case 'folder':
+    case 'color':
+      return [{ key, label, kind: 'text', value: value as string }]
   }
 }
 
@@ -188,7 +193,7 @@ export function userEntries(list: readonly LoadedExtension[], input: EntryInput)
     const { id, place, manifest } = extension
     const state = stateOf(extension, order, name)
     const taken = input.taken?.get(id)
-    const settings = Object.entries(manifest?.settings ?? {}).map(([key, spec]) =>
+    const settings = Object.entries(manifest?.settings ?? {}).flatMap(([key, spec]) =>
       fieldOf(manifest as ExtensionManifest, key, spec, input.values[id]?.[key])
     )
     return {

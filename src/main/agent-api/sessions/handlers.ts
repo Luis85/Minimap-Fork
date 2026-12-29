@@ -36,6 +36,8 @@ export interface SessionReaders {
 }
 
 function visible(row: SessionRecord, hidden?: ReadonlySet<SessionId>) {
+  // Ein Einzelturn belegt einen Lauf im Register, hat aber kein Gespräch zum Öffnen.
+  if (row.origin.singleTurn) return false
   return row.kind !== 'terminal' || !row.backend.handles.some((handle) => hidden?.has(handle))
 }
 

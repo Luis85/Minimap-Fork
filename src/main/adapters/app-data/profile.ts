@@ -1,3 +1,4 @@
+import { turnProcess } from '../turn-process'
 import { sessionLinks } from './session-links'
 import { jsonPullRequests } from './pull-request-profile'
 import { jsonReviews } from './review-profile'
@@ -75,7 +76,11 @@ export function jsonProfile(
     history: jsonNativeHistory(data),
     recents: jsonRecents(data),
     calls: jsonCallFiles(data),
-    sessionRegister: { ...storedFile(data, APP_FILES.sessionRegister), decorate: linked.decorate },
+    sessionRegister: {
+      ...storedFile(data, APP_FILES.sessionRegister),
+      decorate: linked.decorate,
+      turnProcess: turnProcess()
+    },
     accounts: storedFile(data, APP_FILES.accounts),
     sessionServerFiles: succeedingDocument(data, APP_FILES.sessionServerFiles, APP_FILES.interactionSessions)
   }

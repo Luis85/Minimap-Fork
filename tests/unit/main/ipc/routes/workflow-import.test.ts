@@ -25,6 +25,7 @@ import { fakePage } from '@tests/fakes/connection'
 import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
 import { memoryImportPlanner } from '@tests/fakes/import-planner'
 import { importParts, servicesWithImport } from '@tests/fakes/requirements-import'
+import { windowOperations } from '@tests/support/window-operations'
 import { routeHarness } from '@tests/support/route-harness'
 import { fixtureFiles } from '../../../shared/workflow/import/fixture-files.testutil'
 import { environment, temp, useWorkflowEnvironment } from '../../workflow/workflow.testutil'
@@ -55,7 +56,8 @@ function setup(
   const services = servicesWithImport(imports, () => [path])
   const route = routeHarness((router) =>
     routeWorkflowImport(router, {
-      ...{ services, board, registry, log, scopes },
+      ...{ services, registry, log, scopes },
+      operations: windowOperations(services, registry, scopes.scopeOf),
       system: { dialog: { chooseFolder: async () => chosen() } }
     })
   )

@@ -2,6 +2,7 @@
  * Worktrees und Prüfung mit echtem `git` für einen Agenten (git/12): Eine Datei an einem Ort, der im Hauptordner Minimaps
  * Datenordner ist, fehlt committet, geändert, neu und umbenannt in jeder Antwort zum Worktree; die daneben steht darin.
  */
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
@@ -23,7 +24,14 @@ async function repository() {
   const environment = absolutePath(repo)
   const folder = join(repo, DATA)
   const sandboxes = join(folder, 'Sandboxes')
-  const rule = createDataFolder({ places: realPlaces, platform: pathPlatform, personalFiles: [], folder, sandboxes })
+  const rule = createDataFolder({
+    credentialFiles: () => CREDENTIAL_FILES,
+    places: realPlaces,
+    platform: pathPlatform,
+    personalFiles: [],
+    folder,
+    sandboxes
+  })
   const files = { ...nodeGitFiles, dataFolder: rule }
   const { worktreeReading } = worktreeReadings({ cli, files, platform: pathPlatform })
   await git('config', 'user.name', 'Ada')

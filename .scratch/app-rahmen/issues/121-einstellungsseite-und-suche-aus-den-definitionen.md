@@ -28,3 +28,4 @@ Kein Clickdummy (E63). Gliederung nach `app-rahmen/specs/einstellungen-neu.md`; 
   - Prüfung: standard · Komponententest mit `failed` · manual
 
 ## Comments
+- 2026-12-27, aus 133, von der Leitung bestätigt: Erteilt der Nutzer im Worktree etwas, das der Hauptordner auf „Aus“ hat, sagt das Fenster „Aus im Hauptordner“, statt ohne Grund wieder „Aus“ zu zeigen.

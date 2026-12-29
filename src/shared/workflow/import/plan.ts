@@ -16,15 +16,15 @@ import { planLinkTargets } from './link-targets'
 import { nameKey } from './links'
 import { importMappingSchema, statusTarget } from './mapping'
 import { placeTickets } from './place'
-import {
-  type ImportExisting,
-  type ImportOutcome,
-  type ImportPlanArgs,
-  type ImportPlanInput,
-  type PlannedEpic,
-  type PlannedFeature,
-  type PlannedImport
+import type {
+  ImportExisting,
+  ImportPlanArgs,
+  ImportPlanInput,
+  PlannedEpic,
+  PlannedFeature,
+  PlannedImport
 } from './plan-model'
+import type { ImportOutcome } from './preview-model'
 import { Sources } from './plan-sources'
 import { readImportEntries, type ImportEntry } from './source'
 

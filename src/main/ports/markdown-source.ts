@@ -1,8 +1,8 @@
 /**
  * Port „Fremder Markdown-Ordner“: die Quelle eines Imports von Anforderungen
  * lesen (Spec `.scratch/workflow-board/specs/anforderungen-importieren.md`,
- * Entscheidung 9). Der Ordner darf außerhalb jeder Umgebung liegen; er kommt
- * nur aus dem Ordnerdialog des Systems, nie aus der Oberfläche. Der Port liest
+ * Entscheidung 9). Der Ordner darf außerhalb jeder Umgebung liegen; so
+ * einer kommt nur aus dem Ordnerdialog des Systems, nie aus der Oberfläche. Der Port liest
  * nur: rekursiv die Dateien `*.md`, ohne `.obsidian/`, `.trash/`, `.git/` und
  * `node_modules/` in jeder Tiefe (`SKIPPED_SOURCE_FOLDERS`), ohne Verweisen zu
  * folgen, mit Grenzen für Zahl und Größe. Schreiben kann er nicht.
@@ -48,10 +48,17 @@ export interface MarkdownSourceRead {
 export type MarkdownSourceReason = 'missing' | 'not-a-folder' | 'too-many' | 'too-large' | 'failed'
 
 export interface MarkdownSource {
-  /** `folder`: der volle Pfad, wie der Ordnerdialog des Systems ihn liefert. */
+  /**
+   * `folder`: der volle Pfad, wie der Ordnerdialog des Systems ihn liefert. `closed` (Pfad relativ zur Quelle mit `/`,
+   * die Namen wie auf der Platte, nicht in NFC) nimmt aus, was der Aufrufer nicht sehen darf (Minimaps Datenordner): Es
+   * wird weder gelesen noch genannt oder gezählt. `isSecret` tut dasselbe für einzelne Dateien und darf dafür nachsehen
+   * (agenten-zugriff/73); gefragt wird je Markdown-Datei und nach einem Unterordner, der sich nicht lesen ließ.
+   */
   readMarkdown(
     folder: string,
-    limits: MarkdownSourceLimits
+    limits: MarkdownSourceLimits,
+    closed?: (entry: string) => boolean,
+    isSecret?: (entry: string) => Promise<boolean>
   ): Promise<MarkdownSourceRead | Refused<MarkdownSourceReason>>
   /**
    * Ein Ordner nach dem Auflösen aller Verweise (Symlinks, Junctions), in der

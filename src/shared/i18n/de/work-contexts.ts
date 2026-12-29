@@ -123,6 +123,7 @@ export const workContexts = {
     'unsupported-version': 'Neuere App-Fassung nötig',
     storage: 'Nicht gesichert',
     'operation-reused': 'Vorgang schon verwendet',
+    'newer-draft': 'Neuere Fassung vorhanden',
     'no-environment': 'Kein Projekt',
     unavailable: 'Ordner nicht verfügbar',
     relink: 'Ordner neu zuordnen',
@@ -145,7 +146,11 @@ export const workContexts = {
     conflicts: (count: number) => (count === 1 ? '1 Konflikt offen' : `${count} Konflikte offen`),
     otherDrafts: 'Weitere Entwürfe',
     draftFrom: (when: string) => `Entwurf von ${when}`,
+    /** Verwerfen ließ die Fassung stehen, die ein anderes Fenster inzwischen sicherte (Ticket 118). */
+    newerDraft: 'Neuere Fassung aus anderem Fenster',
+    newerFrom: (when: string) => `Neuere Fassung aus anderem Fenster · ${when}`,
     adopt: 'Übernehmen',
+    discardNewer: 'Verwerfen',
     loading: 'Wird geladen'
   }
 }

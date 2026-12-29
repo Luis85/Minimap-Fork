@@ -12,7 +12,7 @@ import { agentView } from '../ports/data-folder'
 import type { ServiceViewer, SharedService } from '../ports/environment-services'
 import type { QuickAcceptance } from '../ports/quick-acceptance'
 import { boardWriteOf, knownFolder, type BoardTicketsParts, type BoardWriteParts } from './board-tickets'
-import { ticketClosedFor } from './closed-ticket'
+import { ticketRefusal } from './closed-ticket'
 import { createTakeBacks, systemClock } from './take-backs'
 import { copyOfTicket } from './worktree-board'
 import { updateTicket } from './write-ticket'
@@ -65,7 +65,7 @@ export const createQuickAcceptances =
         async undo(token) {
           const held = takeBacks.peek(token)
           // Liegt das Ticket für den Aufrufer in Minimaps Datenordner, erfährt er nichts und verbraucht nichts.
-          if (!held || (await ticketClosedFor(viewer, parts.board.state, parts.files, environment, held.ticket.path)))
+          if (!held || (await ticketRefusal(viewer, parts.board.state, parts.files, environment, held.ticket.path)))
             return expired
           const taken = takeBacks.take(token)
           if (!taken) return expired

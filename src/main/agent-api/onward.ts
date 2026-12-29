@@ -12,6 +12,7 @@ import type { StreamElement } from './operation-stream'
 /** Womit ein Weiterruf früher enden kann als seine Anfrage. */
 export interface OnwardOptions {
   deviceCurrent?: (() => boolean) | undefined
+  deviceExpired?: () => void
   signal?: AbortSignal | undefined
 }
 

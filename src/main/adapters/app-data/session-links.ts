@@ -30,20 +30,24 @@ function recover(data: AppData, name: AppFile): StoredRead {
   return saved.ok || saved.reason === 'unchanged' ? data.read(name) : read
 }
 
+/** Jeder Eintrag einmal, auch einer, den nur eine andere Fassung kennt: Der Umzug läuft bei jedem Start. */
+const each = (entries: readonly unknown[]): unknown[] => [
+  ...new Map(entries.map((entry) => [JSON.stringify(entry), entry])).values()
+]
+const listIn = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
+
 /** Nach einem Wechsel zur Vorversion fehlen unter Umständen nur einzelne Zuordnungen. */
 function addMissing(name: AppFile, old: Record<string, unknown>, now: unknown) {
-  if (name === APP_FILES.automaticSessions)
-    return { ids: [...new Set([...automaticIdsFrom(old), ...automaticIdsFrom(now)])] }
   const current = asObject(now)
+  if (name === APP_FILES.automaticSessions)
+    return { ...old, ...current, ids: each([...listIn(old['ids']), ...listIn(current['ids'])]) }
   if (name !== APP_FILES.epicSessions) return { ...old, ...current }
   const merged = { ...current }
   for (const [root, epics] of Object.entries(old)) {
-    const present = asObject(current[root])
-    const links = { ...present }
-    for (const [key, ids] of Object.entries(asObject(epics))) {
-      const newer = present[key]
-      if (Array.isArray(ids)) links[key] = [...new Set([...ids, ...(Array.isArray(newer) ? newer : [])])]
-    }
+    const links = { ...asObject(epics), ...asObject(current[root]) }
+    for (const [key, ids] of Object.entries(asObject(epics)))
+      if (Array.isArray(ids) && (links[key] === ids || Array.isArray(links[key])))
+        links[key] = each([...ids, ...listIn(links[key])])
     merged[root] = links
   }
   return merged

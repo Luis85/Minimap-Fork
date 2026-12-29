@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { useShownSurface } from '../../composables/use-shown-surface'
 import LinkQuestionDialog from '../dialogs/LinkQuestionDialog.vue'
 
 /** Das echte Ziel eines Links an der Maus und die Rückfrage zu einem Link (A2), beide an body. */
-defineProps<{
+const props = defineProps<{
   tip: { uri: string; x: number; y: number } | undefined
   question: { uri: string; text: string } | undefined
 }>()
+useShownSurface(() => (props.tip ? {} : undefined))
 const emit = defineEmits<{ answer: [open: boolean] }>()
 </script>
 

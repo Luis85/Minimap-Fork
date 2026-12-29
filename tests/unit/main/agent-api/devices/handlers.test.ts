@@ -24,11 +24,13 @@ async function setup() {
     platform: 'posix',
     preGranted: () => ({})
   })
+  const read = vi.fn(async (_id: string) => ({ seen: 60, acted: 40 }))
   const gate = createAgentApiGate({
+    devices: stock.devices,
     operations: DEVICE_OPERATIONS,
-    handlers: deviceHandlers({ devices: stock.devices, remoteCertificate: stock.certificate }),
+    handlers: deviceHandlers({ deviceJournal: { read }, devices: stock.devices, remoteCertificate: stock.certificate }),
     access,
-    // Eine Erweiterung, die alle vier unter `calls` nennt, mehr geht nicht.
+    // Eine Erweiterung, die alle unter `calls` nennt, mehr geht nicht.
     contributed: {
       callsOf: () => DEVICE_OPERATIONS.map(({ id }) => id),
       onChange: () => ({ dispose: () => {} })
@@ -40,9 +42,10 @@ async function setup() {
     { operation: 'devices.set-rights', input: { device: device!.id, control: true, start: true } },
     { operation: 'devices.revoke', input: { device: device!.id } },
     { operation: 'devices.revoke-all', input: {} },
-    { operation: 'devices.accept-certificate', input: { fingerprint: SWAPPED } }
+    { operation: 'devices.accept-certificate', input: { fingerprint: SWAPPED } },
+    { operation: 'devices.activity', input: { id: device!.id } }
   ]
-  return { ...stock, access, gate, token, calls, id: device!.id }
+  return { ...stock, read, access, gate, token, calls, id: device!.id }
 }
 
 describe.each<[string, RecognizedCaller]>([
@@ -116,9 +119,29 @@ it('ohne Register gibt es kein Gerät', async () => {
     access: { check: vi.fn() as never }
   })
   const input = { device: crypto.randomUUID() }
+  expect(
+    await gate.forWindow.answer({ operation: 'devices.activity', caller: owner, input: { id: input.device } })
+  ).toEqual({ reason: 'not-loaded' })
   for (const operation of ['devices.set-rights', 'devices.revoke'])
     expect(await gate.forWindow.answer({ operation, caller: owner, input })).toEqual({ reason: 'not-found' })
   expect(await gate.forWindow.answer({ operation: 'devices.revoke-all', caller: owner, input: {} })).toMatchObject({
     ok: true
   })
+})
+
+it('nur das Fenster liest die Aktivität, auch auf der Startseite und ohne offenen Ordner', async () => {
+  const { gate, token, id, read } = await setup()
+  const operation = 'devices.activity'
+  const input = { id }
+  const phone = gate.forDevice(token, { session: () => U, project: () => U, hasWindow: () => true })
+  expect(await phone.call(operation, input)).toEqual({ reason: 'no-access' })
+  expect(read).not.toHaveBeenCalled()
+  for (const caller of [owner, { kind: 'owner' }] as const) {
+    expect(await gate.forWindow.answer({ operation, caller, input })).toMatchObject({
+      ok: true,
+      value: { seen: 60, acted: 40 }
+    })
+    expect(read).toHaveBeenLastCalledWith(id)
+  }
+  expect(read).toHaveBeenCalledTimes(2)
 })

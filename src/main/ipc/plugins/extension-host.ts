@@ -74,8 +74,8 @@ interface Options {
   start(): HostProcess
   /** Die Haupt-Teile der bereiten Erweiterungen (`UserExtensions.mainParts`). */
   parts(): Promise<readonly MainPart[]>
-  /** Die abgeschalteten Erweiterungen (Einstellung `pluginSwitches`, über `switchedOff`). */
-  disabled(): readonly string[]
+  /** Ist die Erweiterung abgeschaltet (Einstellung `pluginSwitches`, über `isSwitchedOff`)? */
+  isOff(id: string): boolean
   safeMode: boolean
   /** Die Kern-Erweiterungen, die laufen: Eine Nutzer-Erweiterung darf sie in `uses` nennen (Q22). */
   core?(): readonly string[]
@@ -282,10 +282,11 @@ export function createExtensionHost(options: Options): ExtensionHost {
   const ordered = (parts: readonly MainPart[]) => hostOrder(parts, options.core?.() ?? [])
 
   /** Aus und wieder ein, oder neuer Code (anderer Hash): Der Fehlschlag gilt nicht mehr. */
-  function forgetChanged(parts: readonly MainPart[], off: ReadonlySet<string>): void {
+  function forgetChanged(parts: readonly MainPart[]): void {
     for (const [key, { code }] of failures) {
       const now = parts.find((one) => one.key === key)?.code
-      if (off.has(idOfInstance(key)) || (now !== undefined && code !== undefined && now !== code)) failures.delete(key)
+      if (options.isOff(idOfInstance(key)) || (now !== undefined && code !== undefined && now !== code))
+        failures.delete(key)
     }
   }
 
@@ -311,16 +312,16 @@ export function createExtensionHost(options: Options): ExtensionHost {
     if (safeMode || disposed) return []
     const parts = await options.parts()
     if (disposed) return []
-    const off = new Set(options.disabled())
-    required = ordered(parts.filter(({ id }) => !off.has(id))).map(({ key, id, manifest }) => ({
+    const switchedOn = parts.filter(({ id }) => !options.isOff(id))
+    required = ordered(switchedOn).map(({ key, id, manifest }) => ({
       key,
       manifest,
       scope: key === id ? null : options.environmentOf?.(key)
     }))
-    forgetChanged(parts, off)
+    forgetChanged(parts)
     failOversized(parts)
-    failUnregistered(parts.filter(({ id }) => !off.has(id)))
-    return ordered(parts.filter(({ id, key }) => !off.has(id) && !failures.has(key)))
+    failUnregistered(switchedOn)
+    return ordered(switchedOn.filter(({ key }) => !failures.has(key)))
   }
 
   function start(parts: readonly MainPart[]): void {
@@ -402,7 +403,7 @@ export function createExtensionHost(options: Options): ExtensionHost {
       part &&
       connection === sender &&
       current?.parts.includes(part) &&
-      !options.disabled().includes(part.id) &&
+      !options.isOff(part.id) &&
       (options.mayIntercept?.(part, step.environment) ?? part.key === part.id)
     const scope = scopeKey(key, level, step.environment, step.run)
     const revoked = () => {

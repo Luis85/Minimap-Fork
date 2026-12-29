@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { useShownSurface } from '../../composables/use-shown-surface'
 import { computed, ref, shallowRef, watch } from 'vue'
 import LinkExcerpt from './LinkExcerpt.vue'
 import { useLinkPreview } from '../../composables/use-link-preview'
 import { useMessages } from '../../composables/use-i18n'
 import { api } from '../../app/api'
-import type { LinkMode } from '../../preview/document-link'
+import { documentLink, type LinkMode } from '../../preview/document-link'
 
 type Links = Awaited<ReturnType<typeof api.search.markdownLinks>>
 const props = defineProps<{
@@ -18,7 +19,7 @@ const props = defineProps<{
 }>()
 const messages = useMessages()
 const labels = computed(() => messages.value.documentLinks)
-const { shown, label, style, tooltip } = useLinkPreview(props)
+const { shown, path: previewPath, label, style, tooltip } = useLinkPreview(props)
 const links = shallowRef<Links>()
 const expanded = ref(false)
 const failed = ref(false)
@@ -30,6 +31,15 @@ const groups = computed(() =>
       }))
     : []
 )
+useShownSurface(() => {
+  if (!expanded.value) return
+  const paths = links.value?.incoming.map((link) => link.source) ?? []
+  for (const link of links.value?.outgoing ?? []) {
+    const target = documentLink(link.source, link.target)
+    if (target) paths.push(target.path)
+  }
+  return { paths }
+})
 watch([expanded, () => props.path], ([active, path], _, cleanup) => {
   if (!active) return
   links.value = undefined
@@ -57,26 +67,28 @@ function follow(link: Links['incoming'][number], incoming: boolean) {
 <template>
   <details class="document-references" @toggle="expanded = ($event.currentTarget as HTMLDetailsElement).open">
     <summary>{{ labels.title }}</summary>
-    <p v-if="failed" role="alert">{{ labels.error }}</p>
-    <p v-else-if="!links" role="status">{{ labels.loading }}</p>
+    <template v-if="expanded">
+      <p v-if="failed" role="alert">{{ labels.error }}</p>
+      <p v-else-if="!links" role="status">{{ labels.loading }}</p>
 
-    <p v-if="links?.truncated">{{ labels.incomplete }}</p>
-    <section v-for="group in groups" :key="group.key">
-      <strong>{{ labels[group.key] }} ({{ group.entries.length }})</strong>
-      <button
-        v-for="({ link, title }, index) in group.entries"
-        :key="index"
-        class="button quiet"
-        type="button"
-        @click="follow(link, group.key === 'incoming')"
-      >
-        <bdi>{{ title }}</bdi>
-        <span>{{ link.context }}</span>
-      </button>
-    </section>
+      <p v-if="links?.truncated">{{ labels.incomplete }}</p>
+      <section v-for="group in groups" :key="group.key">
+        <strong>{{ labels[group.key] }} ({{ group.entries.length }})</strong>
+        <button
+          v-for="({ link, title }, index) in group.entries"
+          :key="index"
+          class="button quiet"
+          type="button"
+          @click="follow(link, group.key === 'incoming')"
+        >
+          <bdi>{{ title }}</bdi>
+          <span>{{ link.context }}</span>
+        </button>
+      </section>
+    </template>
   </details>
   <Teleport v-if="shown" to="body">
-    <LinkExcerpt :id="tooltip" :shown="shown" :label="label" :style="style" />
+    <LinkExcerpt :path="previewPath" :id="tooltip" :shown="shown" :label="label" :style="style" />
   </Teleport>
 </template>
 <style scoped>

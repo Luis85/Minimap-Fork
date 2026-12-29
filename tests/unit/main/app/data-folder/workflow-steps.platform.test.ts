@@ -105,7 +105,8 @@ describe('Warteknoten eines Workflows', () => {
         const { read } = projectEvents(environment, files, { head: async () => ({ reason: 'no-commit' }) } as never)
         const states = [entry(stored), entry('ablage/issues/fehlt.md')].map((path) => read({ kind, path } as never))
         const [there, missing] = await Promise.all(states)
-        return there === missing ? 'gleich' : SECRET_TEXT
+        // Dass es eine Datei mit Zugangsdaten gibt, darf er sagen (agenten-zugriff/73).
+        return there === missing ? 'gleich' : SECRET_NAME
       }
     })
     for (const kind of ['file', 'feature', 'ticket'] as const)

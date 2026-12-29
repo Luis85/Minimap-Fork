@@ -2,6 +2,7 @@
  * Die Ströme `git.watch-branch`, `git.watch-checkout` und `git.watch-worktrees` am Tor (git/12): erst der Stand, dann jede
  * Änderung, für zwei Abonnenten mit einem Wächter. Endet die Umgebung, enden sie, und kein Zeitgeber bleibt.
  */
+import { noCredentials } from '@tests/fakes/no-credentials'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GitFiles } from '@src/main/ports/git-files'
 import { gitOfWorlds, type GitWorld } from '@tests/fakes/git-world'
@@ -159,6 +160,7 @@ describe('git.watch-checkout für einen Agenten, der nicht jede Datei sieht', ()
   const guarded = () => {
     const isShut = async (_folder: string, path: string) => path.startsWith('daten/')
     return setup({
+      ...noCredentials,
       closed: async () => false,
       closedInRepository: isShut,
       closedInRepositoryFolder: async (_folder: string, inside: string) => () => inside === 'daten',

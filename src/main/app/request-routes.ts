@@ -7,6 +7,7 @@ import { createImports } from '../outside-file-sync'
 import { routeAll, type RouteDependencies } from '../ipc/routes/all'
 import { accountTurns } from '../providers'
 import type { AppCommands } from '../ports/menu-host'
+import { commitTurns, isolatedAssistants } from '../sessions'
 import { rememberedAgentSessions } from './agent-sessions'
 import type { AppParts } from './app-parts'
 import { explorerParts } from './explorer-parts'
@@ -46,7 +47,7 @@ function sameNames({ parts, base, core, window, work }: Built) {
   const { providers, preferences, policy, ownership, agentProvider, accounts, claudeCalls, unattendedAccount } = core
   const { terminals, board, leave, quit, scopes, liveEvents, localEvents, eventJournal, ownEvents, events } = core
   const { userExtensions, startReport, tray, contributions, guests, capabilities } = core
-  const { registry, images, opener, services, connectWorkflowRuns } = window
+  const { registry, images, opener, services, projectWrites, connectWorkflowRuns } = window
   const { git, nativeSessions, costs, autopilot, claudeStatus, providersStatus, claudeReady } = work
   return {
     ...{ platform, files, watcher, gitFiles },
@@ -54,7 +55,7 @@ function sameNames({ parts, base, core, window, work }: Built) {
     ...{ providers, preferences, policy, ownership, accounts, claudeCalls, unattendedAccount, agentProvider },
     ...{ terminals, board, leave, quit, scopes, liveEvents, localEvents, eventJournal, ownEvents, events },
     ...{ userExtensions, startReport, tray, contributions, guests, capabilities },
-    ...{ registry, images, opener, services, connectWorkflowRuns },
+    ...{ registry, images, opener, services, projectWrites, connectWorkflowRuns },
     ...{ git, nativeSessions, costs, autopilot, claudeStatus, providersStatus, claudeReady }
   }
 }
@@ -113,6 +114,8 @@ export function routeRequests(built: Built): void {
   window.connectPreviews(explorer.previews)
   const dependencies: RouteDependencies = {
     ...direct,
+    isolatedAssistants: isolatedAssistants(core.sessionRegister, (account) => core.providers.resolve(account)?.native),
+    commitTurns: commitTurns(core.sessionRegister, core.claudeCalls, core.unattendedAccount, policy.turnStop),
     preview: built.preview,
     cli: core.session.cli,
     data: core.session.data,

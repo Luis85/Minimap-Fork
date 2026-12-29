@@ -3,6 +3,7 @@
  * hinterlassen dasselbe, geschrieben wird nur über den gelesenen Stand, Vorlagen im Profil bleiben beim Menschen, und wer
  * folgt, erfährt jede Änderung.
  */
+import { noCredentials } from '@tests/fakes/no-credentials'
 import { describe, expect, it, vi } from 'vitest'
 import { sha256OfText } from '@src/main/adapters/node-hash'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
@@ -158,6 +159,7 @@ describe('ein Ordner der Tickets in Minimaps Datenordner', () => {
         closedUnder: async () => () => false,
         namedIn: async () => () => false
       },
+      ...noCredentials,
       ...{ personalWhiteboard: personal, view: <F extends object>(port: F) => port }
     }
     return { ...files, dataFolder }

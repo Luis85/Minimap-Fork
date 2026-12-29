@@ -35,6 +35,21 @@ it.each(Object.entries(ROWS))('%s', LIMIT, async (line, row) => {
   expect(await probe(probeOf(operationOf(line), row))).toEqual([])
 })
 
+it('nur Fragen ohne Dateiinhalt lassen den Durchgang mit der Liste der Zugangsdaten aus (agenten-zugriff/73)', () => {
+  expect(Object.entries(ROWS).flatMap(([line, row]) => (row.noContent ? [line] : []))).toEqual([
+    'git.history',
+    'git.history#path',
+    'git.show-commit',
+    'git.inspect#refs',
+    'git.inspect#reflog',
+    'git.inspect#tagObject',
+    'git.inspect#published',
+    'git.inspect#mergeBase',
+    'git.inspect#address',
+    'git.stashes'
+  ])
+})
+
 it.each(Object.entries(FOLDER_INPUTS))('ein Ordner über dem Datenordner: %s', LIMIT, async (line, row) => {
   const entry = probeOf(operationOf(line), row)
   for (const caller of entry.callers!) {
@@ -55,7 +70,9 @@ it('Gegenprobe: ohne die Regel ist dieselbe Frage undicht', LIMIT, async () => {
       return entry.call({ ...world, gitFiles }, caller)
     }
   })
-  expect(without).toEqual(['above/minimap-agent: Inhalt', 'above/external: Inhalt'])
+  expect(without).toEqual(
+    ['minimap-agent', 'external'].flatMap((kind) => [`above/${kind}: Inhalt`, `above/${kind}: Inhalt von Zugangsdaten`])
+  )
 })
 
 it.each(NO_FILES)('%s berührt keine Datei und startet kein git', async (operation) => {

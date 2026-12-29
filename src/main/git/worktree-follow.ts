@@ -18,6 +18,8 @@ export interface WorktreeWatch {
 export interface WorktreePaths {
   changed: Record<string, readonly string[]>
   committed: Record<string, readonly string[]>
+  /** Es fehlt ein bekannter Worktree, und Git nannte nicht jeden (worktree-management/36): Fehlen heißt nicht fort. */
+  incomplete?: true
 }
 
 interface WorktreeListener {
@@ -102,7 +104,7 @@ export function createWorktreeFollowing({ platform, start, rootsNow, rootsChange
     }
     watched.set(environmentPath, owner)
     const watch = start(environmentPath, {
-      show(worktrees, support, { changed, committed }) {
+      show(worktrees, support, { changed, committed, incomplete }) {
         owner.last = { worktrees, support }
         for (const follower of [...owner.followers]) follower.seen(worktrees, support)
         setViews(
@@ -112,7 +114,8 @@ export function createWorktreeFollowing({ platform, start, rootsNow, rootsChange
             ...view,
             changed: changed[view.path] ?? [],
             committed: committed[view.path] ?? []
-          }))
+          })),
+          incomplete
         )
       },
       roots: (paths) => setRoots(environmentPath, owner, paths),

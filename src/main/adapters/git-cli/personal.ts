@@ -7,6 +7,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import type { PersonalTarget, PrResult } from '../../../shared/pull-requests'
 import type { PersonalGit } from '../../ports/personal-git'
 import type { HostPlatform } from '../../ports/host-platform'
+import { namesEveryWorktree } from './every-worktree'
 import { git } from './publish-access'
 import { oid, type GitCall } from './publish-status'
 
@@ -50,7 +51,8 @@ async function linked(run: GitCall, root: AbsolutePath, branch: string): Promise
 async function fromWorktrees(run: GitCall, root: AbsolutePath, branch: string, rows: WorktreeEntry[]) {
   if (rows[0]!.bare || (await realpath(rows[0]!.path)) !== (await realpath(root))) return conflict
   const hit = rows.filter((r) => r.branch === branch)
-  if (hit.length === 0) return
+  // Nur eine vollständige Liste sagt, dass es die persönliche Kopie noch nicht gibt (worktree-management/36).
+  if (hit.length === 0) return (await namesEveryWorktree(rows)) ? undefined : failure
   const row = hit[0]!
   if (hit.length !== 1 || row === rows[0] || row.prunable) return conflict
   return resolveLinked(run, root, branch, row.path)

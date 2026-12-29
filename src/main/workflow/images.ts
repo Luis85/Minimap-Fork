@@ -46,6 +46,7 @@ export async function readTicketImage(
         return { kind: 'tooLarge' }
       case 'outside':
       case 'not-a-file':
+      case 'credential-file':
       case 'failed':
         return { kind: 'refused' }
     }

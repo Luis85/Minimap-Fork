@@ -29,9 +29,10 @@ export async function readCanvas(
         : missing
     case 'missing':
       return missing
-    // Aus einer Pipe oder einem Gerät liest die App nicht.
+    // Aus einer Pipe oder einem Gerät liest die App nicht; `credential-file` bekommt nur, wer nicht der Besitzer ist.
     case 'not-a-file':
     case 'not-text':
+    case 'credential-file':
     case 'failed':
       return unreadable
   }

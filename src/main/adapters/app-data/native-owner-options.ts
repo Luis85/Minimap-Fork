@@ -2,7 +2,7 @@
  * Die letzte Wahl des Besitzers je nativer Session (E329) in einer eigenen Datei. In `native-sessions.json` stünde sie im
  * Weg: Deren Schema ist streng, eine ältere App hielte wegen des fremden Felds alle Chats für kaputt.
  *
- * Jeder Eintrag nennt den letzten Auftrag, den er kennt. Hat danach eine ältere App weitergearbeitet, gilt er nicht mehr,
+ * Jeder Eintrag nennt die letzten zwei Aufträge, die er kennt. Hat danach eine ältere App weitergearbeitet, gilt er nicht mehr,
  * sondern wie vor E329 die Wahl des letzten Laufs. Ist die Datei unlesbar, gilt bis zur nächsten Wahl „Nur lesen“ (E133).
  */
 import * as v from 'valibot'
@@ -14,17 +14,27 @@ import { writeFailure } from '../../ports/stored-content'
 
 const file = v.strictObject({
   format: v.literal(1),
-  sessions: v.record(v.string(), v.strictObject({ turn: v.nullable(identifier), options }))
+  sessions: v.record(
+    v.string(),
+    // `after` ist der Auftrag davor; ohne Angabe schrieb den Eintrag eine Fassung, die ihn noch nicht kannte.
+    v.strictObject({ turn: v.nullable(identifier), after: v.optional(v.nullable(identifier)), options })
+  )
 })
 type Stored = v.InferOutput<typeof file>['sessions']
+type Known = Omit<Stored[string], 'options'>
 
-const lastTurn = ({ conversation }: NativeEntry) => conversation.history.at(-1)?.commandId ?? null
+const turnOf = ({ conversation }: NativeEntry, fromEnd: -1 | -2) => conversation.history.at(fromEnd)?.commandId ?? null
+const known = (entry: NativeEntry) => ({ turn: turnOf(entry, -1), after: turnOf(entry, -2) })
 
-/** Kennt der Eintrag den letzten Auftrag? Einen, den der Verlauf nicht hat, schrieb ein Abbruch zwischen beiden Dateien. */
-function isCurrent(entry: NativeEntry, turn: string | null): boolean {
-  const { history } = entry.conversation
-  if (turn === lastTurn(entry)) return true
-  return turn !== null && !history.some(({ commandId }) => commandId === turn)
+/**
+ * Kennt der Eintrag den letzten Auftrag? Einen, den der Verlauf nicht hat, schrieb ein Abbruch zwischen beiden Dateien.
+ * Dann endet der Verlauf mit dem Auftrag davor, sonst hat danach eine ältere App weitergearbeitet.
+ */
+function isCurrent(entry: NativeEntry, { turn, after }: Known): boolean {
+  const last = turnOf(entry, -1)
+  if (turn === last) return true
+  const isMissing = turn !== null && !entry.conversation.history.some(({ commandId }) => commandId === turn)
+  return isMissing && (after === undefined || after === last)
 }
 
 function readOnly({ conversation }: NativeEntry): NativeEntry['ownerOptions'] {
@@ -36,7 +46,7 @@ function chosen(entries: readonly NativeEntry[]): Stored {
   return Object.fromEntries(
     entries.flatMap((entry) =>
       entry.ownerOptions
-        ? [[entry.conversation.snapshot.sessionId, { turn: lastTurn(entry), options: entry.ownerOptions }]]
+        ? [[entry.conversation.snapshot.sessionId, { ...known(entry), options: entry.ownerOptions }]]
         : []
     )
   )
@@ -59,8 +69,8 @@ export function ownerOptionsFile(data: Pick<AppData, 'read' | 'update'>) {
           entry.ownerOptions = readOnly(entry)
           continue
         }
-        const known = parsed.output.sessions[entry.conversation.snapshot.sessionId]
-        if (known && isCurrent(entry, known.turn)) entry.ownerOptions = known.options
+        const stored = parsed.output.sessions[entry.conversation.snapshot.sessionId]
+        if (stored && isCurrent(entry, stored)) entry.ownerOptions = stored.options
       }
     },
     /** Schreibt nur, wenn sich eine Wahl oder ihr letzter Auftrag geändert hat, nicht bei jedem Ereignis. */

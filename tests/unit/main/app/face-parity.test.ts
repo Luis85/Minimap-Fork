@@ -4,6 +4,7 @@
  * eine Eingabe; eine neue ohne Beispiel scheitert beim Übersetzen. Die Operationen der Interaktionsseiten prüft ihre
  * Erweiterung selbst. Fenster gibt es nur, wo ein Test eines öffnet.
  */
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { join } from 'node:path'
 import { realPlaces } from '@src/main/adapters/node-files/real-places'
@@ -32,6 +33,7 @@ import { oneProposal } from '@tests/fakes/autopilot-proposals'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
+import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { sessionReaders } from '@tests/fakes/session-readers'
 import { FINISHED_FILES, prepareReviewWrites } from '@tests/support/review-write-examples'
@@ -45,6 +47,7 @@ import {
   U,
   TICKET,
   REVIEWED,
+  REQUIREMENTS,
   WORKFLOWS,
   PNG,
   OPEN,
@@ -116,7 +119,12 @@ async function setup() {
   REVIEWED.save(board.reviewProfile, U)
   const services = servicesOf(
     {
-      ...boardServicesOver({ ...board, review: withoutWorktrees(), assistant: fakeAssistant(draftReply()).runtime }),
+      ...boardServicesOver({
+        ...board,
+        review: withoutWorktrees(),
+        assistant: fakeAssistant(draftReply()).runtime,
+        markdownSource: memoryMarkdownSource(REQUIREMENTS)
+      }),
       ...begunRuns(files),
       projectKit: kitService(files)
     },
@@ -125,6 +133,7 @@ async function setup() {
   ending.push(() => services.dispose())
   await prepareReviewWrites(REVIEWED, board.reviewProfile, services, U)
   const openFolder = createDataFolder({
+    credentialFiles: () => CREDENTIAL_FILES,
     ...{ places: realPlaces, platform: pathPlatform, personalFiles: [] },
     ...{ folder: import.meta.dirname, sandboxes: join(import.meta.dirname, 'Sandboxes') }
   })

@@ -18,6 +18,7 @@ import { extensionApi } from '@src/shared/contract/extension-api'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeConnection, fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
+import { extensionSettingsParts } from '@tests/support/extension-settings'
 
 const window = fakePage(1)
 const host = fakeConnection('extension-host-1', 'extension-host')
@@ -50,6 +51,7 @@ function route() {
     git: { state: vi.fn() },
     commands: { run: vi.fn() },
     extensionProfile: jsonExtensions(memoryAppData().appData, { error: () => {} }),
+    settings: extensionSettingsParts(),
     log: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
   }
   return routeHarness<Connection>((router) => routeExtensionApi(router, parts))

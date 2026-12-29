@@ -54,7 +54,7 @@ describe('gitCliOn', () => {
     const files = ['a[1]', 'alt']
     await cli.branchPatch('/repo', 'main', 'topic', files)
     await cli.openPatch('/wt', files)
-    const start = ['--literal-pathspecs', 'diff', '--no-color', '--no-ext-diff', '--no-textconv']
+    const start = ['--literal-pathspecs', 'diff', '--no-color', '--no-ext-diff', '--no-textconv', '--submodule=short']
     expect(runGit.mock.calls.map(([args, options]) => [options.cwd, ...args])).toEqual([
       ['/repo', ...start, '-M', 'main...topic', '--', ...files],
       ['/wt', ...start, 'HEAD', '--', ...files]
@@ -76,7 +76,7 @@ describe('gitCliOn: Befehle für Worktrees (ADR 0016)', () => {
     return runGit.mock.calls[0]
   }
   const longPaths = ['-c', 'core.longpaths=true', 'worktree']
-  const fileDiff = ['--literal-pathspecs', 'diff', '--no-color', '--no-ext-diff', '--no-textconv']
+  const fileDiff = ['--literal-pathspecs', 'diff', '--no-color', '--no-ext-diff', '--no-textconv', '--submodule=short']
 
   it.each([
     ['head', (cli) => cli.head('/repo'), ['rev-parse', '--verify', '--quiet', 'HEAD']],

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Die Meldung des Boards, etwa nach einem abgelehnten Verschieben, mit ihrer Aktion und „Schließen“. Ohne Meldung nichts. */
+import { useShownSurface } from '../../composables/use-shown-surface'
 import { useMessages } from '../../composables/use-i18n'
 import { useNoticesStore } from '../../stores/notices'
 import { useWorkflowNoticesStore } from '../../stores/workflow-notices'
@@ -7,6 +8,7 @@ import { useWorkflowNoticesStore } from '../../stores/workflow-notices'
 const boardNotices = useWorkflowNoticesStore()
 const notices = useNoticesStore()
 const t = useMessages()
+useShownSurface(() => (boardNotices.boardNotice ? {} : undefined))
 
 function runAction(): void {
   boardNotices.boardNotice?.action?.run()

@@ -1,5 +1,6 @@
 import { jsonProfile } from '../adapters/app-data/profile'
-import { jsonSettingValues } from '../adapters/app-data/setting-values'
+import { sealedSecretStore } from '../adapters/app-data/secret-store'
+import { extensionSettingValues, jsonSettingValues } from '../adapters/app-data/setting-values'
 import { projectPlaces } from '../adapters/node-files/project-places'
 import { jsonFolderData } from '../adapters/app-data/folder-data'
 /**
@@ -111,12 +112,12 @@ import type { BrowserHost } from '../ports/browser-host'
 import type { GuestCopies } from '../ports/interaction-packages'
 import type { AppTray } from '../ports/app-tray'
 import type { Logger } from '../ports/logger'
+import type { CredentialFiles } from '../../shared/credential-files'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
 import type { SavedGuestState } from '../../shared/interactions/guest-checkpoint'
 import type { NetworkResult } from '../../shared/interactions/network-access'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
-import { ollamaMcpServers } from '../settings'
 import type { AppParts } from './app-parts'
 import { claimCache } from './autopilot-cache'
 import { promptsOf } from './call-host-parts'
@@ -145,6 +146,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const branches: ReadBranches = (cwd) => readBranchAndBase(gitCliOn(platform), cwd)
   // Der Startdienst je Konto (mehrere-konten/04); das Register verbindet `composeAccounts`.
   const accounts = claudeAccounts()
+  // Der Schlüsselbund des Systems, für Workflows und Einstellungen.
+  const cipher = electronWorkflowCipher(safeStorage, platform.id)
   return {
     platform,
     claudeCalls: (stored, programs) => createCliCalls(claudeAgentCli(platform), stored, branches, programs, platform),
@@ -187,9 +190,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths, projectPlaces),
-    settingsLayer: settingsLayerOver((file, log, paths) =>
-      jsonSettingValues(createAppData(file, log), environmentFiles, paths)
-    ),
+    settingsLayer: settingsLayerOver(settingStoresOn(platform, cipher), projectPlaces),
     workContexts: (file) => createSqliteWorkContexts(file('work-contexts.sqlite')),
     // Der optionale MCP-Zugang (M15, Ticket 69): Pipe und Dateien erst nach ausdrücklicher Aktivierung.
     workContextMcp: (appFiles) =>
@@ -208,7 +209,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     native: nativeHostParts(platform, github, branches, accounts),
     workflowHttp,
     workflowPorts: {
-      workflowCipher: electronWorkflowCipher(safeStorage, platform.id),
+      workflowCipher: cipher,
       markdownSource: nodeMarkdownSource,
       importPlanner: createImportPlanner()
     },
@@ -248,7 +249,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         launch: (cli) => createCliCalls(cli, stored, branches, programs, platform)
       })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
-      const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
+      const foreign = foreignServers(mcpClientsOn(platform), async (folder) => settings?.().ollamaServers(folder) ?? [])
       const ollama = ollamaParts(
         platform,
         appFiles,
@@ -256,7 +257,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         localTools,
         foreign,
         promptText,
-        appFiles && dataFolderOf(appFiles, platform, realPlaces)
+        appFiles && dataFolderOf(appFiles, platform, realPlaces, settings && (() => settings().credentialFiles()))
       )
       return {
         accounts,
@@ -418,12 +419,28 @@ function interactionPorts(platform: HostPlatform) {
     },
     interactionPackages: (appFiles: AppFiles) => interactionPackages(appFiles.file('interaction-packages')),
     interactionSnapshots: (appFiles: AppFiles) => frozenSnapshots(appFiles.file('interaction-packages')),
-    interactionFileCopies: (appFiles: AppFiles) =>
-      interactionFileCopies(appFiles.file('interaction-packages'), dataFolderOf(appFiles, platform, realPlaces)),
+    interactionFileCopies: (appFiles: AppFiles, listed?: () => CredentialFiles) =>
+      interactionFileCopies(
+        appFiles.file('interaction-packages'),
+        dataFolderOf(appFiles, platform, realPlaces, listed)
+      ),
     interactionExportRenderer: electronExportRenderer,
     interactionExportFiles: () => exportFiles()
   }
 }
+
+/**
+ * Die Speicher der Einstellungen zu einem Profil. Die Dateien kennen den Datenordner: Der Haupt-Teil einer Erweiterung
+ * schreibt über sie in den Projektordner, und der Datenordner ist ihm zu (erweiterungen/52, E278).
+ */
+export const settingStoresOn =
+  (platform: HostPlatform, cipher: Parameters<typeof sealedSecretStore>[1]): Parameters<typeof settingsLayerOver>[0] =>
+  (file, log, paths) => {
+    const data = createAppData(file, log)
+    const files = { ...environmentFiles, dataFolder: dataFolderOf({ file }, platform, realPlaces) }
+    const store = jsonSettingValues(data, files, paths)
+    return { store, extensions: extensionSettingValues(data, store), secrets: sealedSecretStore(data, cipher) }
+  }
 
 export function systemProcessesOn(system: PlatformId, processList: SharedProcessList): SystemProcesses {
   return system === 'win32' ? noSystemProcesses : psSystemProcesses(processList)

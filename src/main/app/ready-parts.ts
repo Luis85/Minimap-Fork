@@ -42,6 +42,8 @@ interface ReadyParts {
   windows: Pick<AppWindows, 'showStartWindow' | 'bringAppToFront' | 'hasVisibleWindow'>
   registry: Pick<WindowRegistry, 'startPage' | 'pages'>
   startupStatus: Pick<ReturnType<typeof composeStartupStatus>, 'start'>
+  /** Klartext aus alten Einstellungen in den Schlüsselbund des Systems, der erst jetzt antwortet (app-rahmen/133). */
+  bringSecrets(): Promise<void>
   /** Sandboxes aus einem früheren Lauf (sandbox-projekt/06). */
   orphans: Pick<SandboxOrphans, 'start'>
   quitting: { isQuitting(): boolean }
@@ -92,6 +94,7 @@ export function startWhenReady(
       }
       // Nach dem ersten Fenster: Es lädt seine Projekte, während die Anbieter antworten.
       ready.startupStatus.start()
+      void ready.bringSecrets()
       // Nicht abgewartet. Zuletzt angemeldet, beim Beenden also zuerst zu Ende: Danach löscht das Beenden selbst.
       own(ready.orphans.start())
       // Erst nach „bereit“: Wer die App über das Dock aktiviert (macOS), bekommt die Startseite

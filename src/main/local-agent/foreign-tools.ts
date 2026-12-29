@@ -83,7 +83,7 @@ export interface ForeignServers {
 
 export function foreignServers(
   clients: McpClients,
-  servers: (folder: AbsolutePath) => readonly McpServer[]
+  servers: (folder: AbsolutePath) => Promise<readonly McpServer[]>
 ): ForeignServers {
   const sessions = new Map<SessionId, Running[]>()
   /** Zählt je Session die Enden: Endete sie, während `running` wartete, nimmt der Lauf sie nicht wieder auf. */
@@ -108,10 +108,12 @@ export function foreignServers(
 
   /** Die Server der Session nach den Einstellungen: Neue starten, Entfernte, Geänderte und Beendete schließen. */
   async function running(run: ToolRun): Promise<Running[]> {
-    const wanted = servers(run.folder)
+    const era = ends.get(run.sessionId)
+    // Die Variablen kommen aus dem Schlüsselbund (app-rahmen/133); endete die Session inzwischen, startet nichts mehr.
+    const wanted = await servers(run.folder)
+    if (ends.get(run.sessionId) !== era) return []
     const keys = new Set(wanted.map(keyOf))
     const before = sessions.get(run.sessionId) ?? []
-    const era = ends.get(run.sessionId)
     const alive = await Promise.all(before.map(async (item) => (await item.connection)?.open() ?? false))
     if (ends.get(run.sessionId) !== era) return []
     const kept = before.filter((item, index) => alive[index] && keys.has(item.key))

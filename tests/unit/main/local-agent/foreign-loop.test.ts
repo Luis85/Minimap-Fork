@@ -29,7 +29,7 @@ describe('Fremde MCP-Werkzeuge in der Schleife (G35)', () => {
     const { data, cwd } = await folders()
     const entries = { list: [docs('http://127.0.0.1/alt')] }
     const clients = fakeMcpClients(() => [{ name: 'search', description: '', inputSchema: { type: 'object' } }])
-    const foreign = foreignServers(clients.clients, () => entries.list)
+    const foreign = foreignServers(clients.clients, async () => entries.list)
     const made = provider(fake.port, data, 8192, async (run) => createToolRegistry(await foreign.tools(run)))
     const record = recorder()
     const sessionId = newSession()

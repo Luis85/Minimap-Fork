@@ -217,7 +217,10 @@ async function start(input: unknown, scope: RequestScope) {
   const order = v.safeParse(remoteStart, input)
   if (!order.success) return finish(400)
   const authorized = () => allowed() && devices.starts(token)
-  if (!authorized()) return finish(403)
+  if (!authorized()) {
+    await chat.refused(order.output)
+    return finish(403)
+  }
   const started = await soon(scope, chat.starts.start(order.output, authorized))
   if (!allowed()) return finish(401)
   if (!started) return finish(202)
@@ -266,7 +269,10 @@ async function act(input: unknown, scope: RequestScope) {
   if (!action.success) return finish(400)
   const { decision } = action.output
   const authorized = () => allowed() && (decision === 'interrupt' ? mayInterrupt(scope) : devices.controls(token))
-  if (!authorized()) return finish(403)
+  if (!authorized()) {
+    await chat.refused(action.output)
+    return finish(403)
+  }
   received(scope, await chat.act(action.output, authorized))
 }
 
@@ -280,13 +286,14 @@ async function post(request: IncomingMessage, scope: RequestScope) {
   if (request.url !== remotePaths.prompt) return finish(404)
   const parsed = v.safeParse(remoteCommand, input)
   if (!parsed.success) return finish(400)
-  const { id, prompt, sequence, commandId } = parsed.output
-  const send = () => chat.send(id, prompt, sequence, allowed)
-  if (!commandId) return received(scope, await send())
-  const work = scope.receipts(scope.token, commandId, [id, sequence, prompt], send)
+  const { id, prompt, sequence, commandId, lookup } = parsed.output
+  const send = (expired: () => void) => chat.send(id, prompt, sequence, allowed, expired)
+  const work = scope.receipts(scope.token, commandId, [id, sequence, prompt], lookup ? undefined : send)
   const receipt =
     work instanceof Promise ? (await soon({ patienceMs: Math.min(150, scope.patienceMs) }, work))?.value : work
   if (!allowed()) return finish(401)
+  if (receipt === 'unknown') return finish(404)
+  if (receipt === 'expired') return finish(410)
   if (!receipt) return finish(202)
   received(scope, receipt)
 }
@@ -407,7 +414,7 @@ export function listen(
   port = PORT,
   platform?: PlatformId
 ): ReturnType<RemoteControl> {
-  const settings = { ...serving, receipts: commandReceipts() }
+  const settings = { ...serving, receipts: commandReceipts(chat.receipts) }
   const server = createServer(
     { key, cert, minVersion: 'TLSv1.2', requestTimeout: 10000, headersTimeout: 5000, handshakeTimeout: 5000 },
     (req, res) => {

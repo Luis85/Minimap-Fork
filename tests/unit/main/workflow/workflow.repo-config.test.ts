@@ -54,6 +54,19 @@ describe('Konfiguration im Repository (workflow-board/41)', () => {
     expect(state.config.prompt).toContain('{{datei}}')
   })
 
+  it('gilt nicht als ungültig, wenn die Datei während des Lesens entsteht', async () => {
+    const text = JSON.stringify({ version: 1, root: 'docs/neu' })
+    const files: typeof environmentFiles = {
+      ...environmentFiles,
+      async readText(...asked) {
+        const read = await environmentFiles.readText(...asked)
+        if ('reason' in read) await put('.minimap/workflow.json', text)
+        return read
+      }
+    }
+    expect(await readRepoConfig(files, environment, 'de')).toMatchObject({ kind: 'ok', config: { root: 'docs/neu' } })
+  })
+
   it('liest .scratch/workflow.json nicht mehr und legt .minimap beim Anlegen an', async () => {
     await put('.scratch/workflow.json', JSON.stringify({ version: 1, root: 'alt' }))
     expect(await readRepoConfig(environmentFiles, environment, 'de')).toEqual({ kind: 'none' })

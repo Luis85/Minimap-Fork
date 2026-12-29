@@ -14,6 +14,7 @@ function setUp(answer: 'discard' | 'cancel') {
   const ask = vi.spyOn(useEditingStore(), 'ask').mockResolvedValue(answer)
   const doc = shallowRef<object>({ nodes: [], edges: [] })
   const canvas = { doc, dirty: ref(true), flush: () => Promise.resolve(false) }
+  const release = vi.fn()
   const edit = { editing: ref<string>(), end: () => undefined, hasUnsaved: () => false }
   const leave = effectScope().run(() =>
     useCanvasLeave({
@@ -21,14 +22,14 @@ function setUp(answer: 'discard' | 'cancel') {
       usable: () => true,
       canvas: canvas as never,
       edit: edit as never,
-      release: () => undefined
+      release
     })
   )!
   useWhiteboardEditorStore().register(leave.confirmLeave)
   useLeaveGuardsStore().guardPage(() => (leave.hasUnsaved() ? leave.confirmLeave() : undefined), leave.hasUnsaved)
   const library = useWhiteboardLibraryStore()
   library.open({ scope: 'project', path: 'plan.canvas', name: 'Plan' })
-  return { ask, doc, edit, leave, library, navigation: useWhiteboardNavigation() }
+  return { release, ask, doc, edit, leave, library, navigation: useWhiteboardNavigation() }
 }
 
 describe('Rückfrage beim Verlassen eines Boards', () => {
@@ -63,6 +64,18 @@ describe('Rückfrage beim Verlassen eines Boards', () => {
     edit.editing.value = 'a'
     await leave.confirmLeave()
     expect(ask).toHaveBeenCalledTimes(3)
+  })
+
+  it('wer nach einem bestätigten Verwerfen weiterzeichnet, weil doch nichts schloss, behält das Neue (dateien/98)', async () => {
+    const { doc, leave, release } = setUp('discard')
+    const preparing = leave.prepareLeave()
+    await vi.waitFor(() => expect(useEditingStore().asking).toBeDefined())
+    useEditingStore().asking!.resolve('discard')
+    const decision = await preparing
+    decision?.finish?.()
+    doc.value = { nodes: [], edges: [] }
+    leave.close()
+    await vi.waitFor(() => expect(release).toHaveBeenCalledExactlyOnceWith({ unsaved: true, discard: false }))
   })
 
   it('„Abbrechen“ behält das Board, und die nächste Frage kommt', async () => {

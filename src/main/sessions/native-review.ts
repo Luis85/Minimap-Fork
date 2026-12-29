@@ -30,6 +30,7 @@ function stateOf(file: ReadTextResult): NativeReview['state'] {
     case 'too-large':
       return 'large'
     case 'outside':
+    case 'credential-file':
     case 'failed':
     case 'not-a-file':
       return 'unavailable'

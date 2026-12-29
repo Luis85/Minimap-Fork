@@ -1,7 +1,12 @@
 import { workflowCall } from '../../shared/workflows/service'
 import { archived, frozenName, publicationFile, readWorkflowFile, workflowSummary } from '../../shared/workflows/file'
 import type { AbsolutePath } from '../../shared/brands'
-import type { LibraryProblem, WorkflowDocument, WorkflowListing } from '../../shared/contract/workflows'
+import {
+  WORKFLOW_FOLDER,
+  type LibraryProblem,
+  type WorkflowDocument,
+  type WorkflowListing
+} from '../../shared/contract/workflows'
 import { writeBpmn, type BpmnMetadata } from '../../shared/workflows/bpmn'
 import type { WorkflowDefinition } from '../../shared/workflows/model'
 import { triggerOf } from '../../shared/workflows/triggers'
@@ -17,8 +22,6 @@ interface Library {
   documents: WorkflowDocument[]
   problems: LibraryProblem[]
 }
-/** Der Ordner der Bibliothek, wie eine Ablehnung ihn nennt. */
-export const WORKFLOW_FOLDER = '.minimap/workflows'
 const failed = (entry: string, reason: LibraryProblem['reason']): LibraryProblem => ({ entry, reason })
 
 /** Die Zeile der Bibliothek: dazu der Auslöser. Er steht nicht in `workflowSummary`, sonst trüge das Projekt-Kit den Ereigniskatalog. */
@@ -126,7 +129,7 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
     if ('reason' in item) return item
     if (frozenName(input.next)) return failed(input.next, 'immutable')
     const moved = await entries.rename(item.file, input.next, item.revision)
-    if ('reason' in moved) return { ...moved, entry: input.file }
+    if ('reason' in moved) return moved
     return { ...item, file: input.next, revision: moved.version }
   }
 

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useShownSurface } from '../../composables/use-shown-surface'
+import { api } from '../../app/api'
 import { computed } from 'vue'
 import { officeFile } from '../../../../shared/sessions/native-context'
 import { useMessages } from '../../composables/use-i18n'
@@ -7,6 +9,7 @@ const props = defineProps<{ collision: File | undefined; attachments: File[] }>(
 const emit = defineEmits<{ resolve: [replace: boolean] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeReferences)
+useShownSurface(() => (props.collision ? { paths: [api.pathOfFile(props.collision)].filter(Boolean) } : undefined))
 const converted = computed(() => props.attachments.some((file) => officeFile.test(file.name)))
 </script>
 

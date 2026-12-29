@@ -1,0 +1,21 @@
+# 113: E2E „nimmt die Schnellabnahme zurück“ wackelt unter Windows
+
+**What to build:** Der Test wartet nach „Rückgängig“ auf den Zustand, in dem die App die Schnellabnahme wieder anbietet, statt sofort zu klicken.
+
+**Type:** task
+
+**Status:** needs-triage
+
+## Befund
+
+CI-Lauf 52306900774 im Fork, Commit `ed6621c2ad`, „Windows / Electron (2/3)“: `jobs/08-parallel-in-worktrees-arbeiten/abnahme-im-worktree.e2e.mjs`, Fall „führt über zwei Features, nimmt die Schnellabnahme zurück und wartet bei Schreibfehlern“. Im zweiten `quick()`, gleich nach „Rückgängig“, bleibt der Titel „#02 Geführt“ statt „Fremd“. Einzeln wiederholt war der Fall grün.
+
+Aus dem Code, nicht nachgestellt: `ReviewActions.vue` schließt nur dann ohne Dialog ab, wenn `quickRequest()` beim Klick und nach dem Sichern der Notizen denselben Stand liefert. Lädt die App den Stand der Änderungen nach „Rückgängig“ noch neu, öffnet sie stattdessen den normalen Dialog. Das ist vorsichtig und verliert nichts. Der Test prüft vor dem Klick nur Texte, die auch vom alten Stand stammen können.
+
+## Abnahmekriterien
+
+- [ ] Die Ursache ist nachgestellt, etwa mit einer verzögerten Antwort auf den Stand der Änderungen, oder widerlegt und ersetzt.
+- [ ] Der Test wartet auf einen sichtbaren Zustand, keine feste Zeit, und verlängert keine Frist.
+- [ ] Zeigt die Nachstellung, dass ein Klick ganz ohne Wirkung bleibt, wird das in der App behoben, nicht im Test.
+
+## Comments

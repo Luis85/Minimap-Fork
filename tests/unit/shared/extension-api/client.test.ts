@@ -5,7 +5,7 @@ import { workflow } from '@src/shared/contract/workflow'
 import type { TicketChange as ApiChange } from '@src/shared/extension-api/api'
 import { createExtensionApi, type ExtensionApiClient, type Repeat } from '@src/shared/extension-api/client'
 import type { LastRunInfo } from '@src/shared/extension-api/api'
-import type { SettingSpec } from '@src/shared/extension-api/manifest'
+import type { SettingDefinition } from '@src/shared/setting-definitions/definition'
 import type { BoardTicketChange as BoardChange } from '@src/shared/workflow/model'
 import { sid } from '@tests/fakes/session-id'
 
@@ -59,10 +59,18 @@ function fakeClient() {
   return { client, area, events, listeners, unsubscribe }
 }
 
-const settings: Record<string, SettingSpec> = {
-  grenze: { type: 'number', default: 5, min: 0, max: 50, title: 'limit', scope: 'app' },
-  ansicht: { type: 'choice', default: 'liste', options: ['liste', 'raster'], title: 'view', scope: 'app' },
-  nurOffen: { type: 'boolean', default: true, title: 'openOnly', scope: 'folder' }
+const settings: Record<string, SettingDefinition> = {
+  grenze: { kind: 'number', default: 5, min: 0, max: 50, title: 'limit', scope: 'app' },
+  ansicht: {
+    kind: 'choice',
+    default: 'liste',
+    options: [{ value: 'liste' }, { value: 'raster' }],
+    title: 'view',
+    scope: 'app'
+  },
+  nurOffen: { kind: 'toggle', default: true, title: 'openOnly', scope: 'folder' },
+  senden: { kind: 'toggle', default: true, rights: true, strictest: false, title: 'send', scope: 'app' },
+  token: { kind: 'secret', title: 'token', scope: 'app' }
 }
 
 /** Der Takt als Fake: merkt sich Schritt und Abstand; `stop` zeigt das Ende. */
@@ -333,7 +341,14 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
   it('Einstellungen nach dem Manifest: falsche Werte fallen auf die Vorgabe, je Ordner aus .minimap (Q18)', async () => {
     const { client, area } = fakeClient()
     const { api } = createExtensionApi(client, { id: 'probe', settings }, repeat)
-    expect(await api.settings.get(root)).toEqual({ grenze: 5, ansicht: 'raster', nurOffen: false })
+    expect(await api.settings.get(root)).toEqual({
+      grenze: 5,
+      ansicht: 'raster',
+      nurOffen: false,
+      // Was der Kern nicht nannte: mit Rechten der strengste Wert, ein Geheimnis nie als Klartext.
+      senden: false,
+      token: { secret: 'unset' }
+    })
     expect(await api.settings.set('grenze', 7)).toEqual({ saved: true })
     expect(area.setSetting).toHaveBeenLastCalledWith({ scope: 'app', extension: 'probe', key: 'grenze', value: 7 })
     expect(await api.settings.set('nurOffen', true, root)).toEqual({ saved: true })
@@ -347,6 +362,26 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
     expect(await api.settings.set('nurOffen', true)).toEqual({ reason: 'not-open' })
     expect(await api.settings.set('grenze', 99)).toEqual({ reason: 'invalid-value' })
     expect(await api.settings.set('fehlt', 1)).toEqual({ reason: 'unknown-setting' })
+    expect(await api.settings.set('andere.farbe', 'rot')).toEqual({ reason: 'not-allowed' })
+  })
+
+  it('Einstellungen: nennt im Host die Instanz und die Gründe des Kerns in den Worten der API (erweiterungen/52)', async () => {
+    const { client, area } = fakeClient()
+    const { api } = createExtensionApi(client, { id: 'probe', instance: 'probe.f1', settings }, repeat)
+    const asked = { scope: 'app', extension: 'probe', instance: 'probe.f1' }
+    for (const [reason, word] of [
+      ['invalid', 'invalid-value'],
+      ['unknown-key', 'unknown-setting'],
+      ['not-allowed', 'not-allowed'],
+      ['unavailable', 'unavailable']
+    ] as const) {
+      area.setSetting.mockResolvedValueOnce({ reason } as never)
+      expect(await api.settings.set('token', 'abc')).toEqual({ reason: word })
+      expect(area.setSetting).toHaveBeenLastCalledWith({ ...asked, key: 'token', value: 'abc' })
+    }
+    expect(await api.settings.set('token', null)).toEqual({ saved: true })
+    area.settings.mockResolvedValueOnce({ reason: 'not-allowed' } as never)
+    expect(await api.settings.get()).toMatchObject({ grenze: 5, senden: false, token: { secret: 'unset' } })
   })
 
   it('Daten und Protokoll tragen die Kennung der Erweiterung; zu große Daten gehen nicht hinaus', async () => {

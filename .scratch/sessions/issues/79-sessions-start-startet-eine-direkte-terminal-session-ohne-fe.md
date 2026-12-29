@@ -12,7 +12,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 **Anforderungen:** A4, A8, A11, A24
 
-E117: „Solange die PTY an der Seite des Fensters hängt, antwortet `sessions.start` für Terminal-Sessions ohne Fenster mit `no-window`.“ Mit 77 hängt sie nicht mehr dort. System-Shells bleiben beim Fenster (Nebenfrage T1 der [Einordnung](../../architecture/research/einordnung/b-terminal-shell.md)); wer ohne Fenster die Sperre des PTY-Helfers aufhebt, ist nicht entschieden (Nebenfrage T2), darum antwortet der Start dann nur mit einem Grund.
+E117: „Solange die PTY an der Seite des Fensters hängt, antwortet `sessions.start` für Terminal-Sessions ohne Fenster mit `no-window`.“ Mit 77 hängt sie nicht mehr dort. System-Shells bleiben beim Fenster (Nebenfrage T1 der [Einordnung](../../architecture/research/einordnung/b-terminal-shell.md)); ist der PTY-Helfer gesperrt, macht ein Start ohne Fenster nach fünf Minuten genau einen neuen Versuch (E390, Nebenfrage T2).
 
 **Baut auf:** Pull Request #358 (Remote Control), seit dem 24. Dezember in `main`
 
@@ -28,7 +28,7 @@ E117: „Solange die PTY an der Seite des Fensters hängt, antwortet `sessions.s
   - Prüfung: critical · Test mit zwei gleichzeitigen Starts · manual
 - [ ] Kein Aufrufer außer dem Fenster schreibt danach in die laufende Session (E92): Der erste Prompt ist ein Argument des Starts, weitere Eingabe gibt es nur aus einem angehängten Fenster.
   - Prüfung: critical · Test je Art von Aufrufer: kein Weg in die PTY · manual
-- [ ] Ist der PTY-Helfer unter Windows gesperrt (`restartBlocked`), antwortet `sessions.start` mit einem geschlossenen Grund, und nichts startet. Die Sperre hebt weiter nur „Neu verbinden“ im Fenster auf (`terminal.reconnect`).
+- [ ] Ist der PTY-Helfer unter Windows gesperrt (`restartBlocked`), antwortet `sessions.start` mit einem geschlossenen Grund, und nichts startet. „Neu verbinden“ im Fenster hebt die Sperre sofort auf (`terminal.reconnect`). Fünf Minuten nach der Sperre macht ein Start, den jemand auslöst, genau einen neuen Versuch, nie die App von selbst; scheitert er, gilt die Sperre von vorn (E390).
   - Prüfung: standard · Test mit gesperrtem Helfer aus `tests/fakes/` · manual
 - [ ] Ohne Fenster: eine direkte Terminal-Session starten, in `sessions.list` sehen, mit `sessions.end` beenden; danach lebt kein Prozess von ihr.
   - Prüfung: standard · E2E gegen `minimap serve --folder` mit dem Fake-Anbieter; die betroffenen E2E-Journeys · manual

@@ -34,7 +34,7 @@ it.each([
   ['gone', 'stale'],
   ['changed', 'stale'],
   // Beim Übergeben gescheitert: Ein Teil kann schon am Rechner stehen.
-  ['failed', 'failed'],
+  ['failed', 'unconfirmed'],
   ['unbekannt', 'stale']
 ])('macht aus dem Grund „%s“ des Rechners „%s“', async (reason, delivery) => {
   const answer = { status: 409, text: JSON.stringify({ reason }) }

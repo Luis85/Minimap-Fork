@@ -2,7 +2,8 @@
   {
     "launcher": "print",
     "args": [
-      "-p"
+      "-p",
+      "--no-session-persistence"
     ],
     "env": {},
     "stdin": "<prompt>",

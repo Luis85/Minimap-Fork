@@ -50,6 +50,7 @@ const toolRows = (registryOf: (world: DataFolderWorld) => ToolRegistry, names: r
           // Mit dem Kopf eines GIF, damit `view_image` ein Bild erkennt; für die übrigen ist es Text.
           stored: { [FILE]: `GIF89a ${SECRET_TEXT}` },
           callers: ['recipient'],
+          ...((name === 'grep' || name === 'search') && { finds: true as const }),
           call: (world) => used(registryOf(world), world, name, inputs[name]!(world))
         }
       }

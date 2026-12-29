@@ -4,7 +4,7 @@
  * nicht gefunden, doppelte Namen, ohne Feature, ungültige Frontmatter) klappen ihre Dateien auf; lange Listen enden mit „und n weitere“.
  */
 import { computed, onMounted, useId, useTemplateRef } from 'vue'
-import type { ImportPreview } from '../../../../shared/workflow/import/preview'
+import type { ImportPreview } from '../../../../shared/workflow/import/preview-model'
 import { useMessages } from '../../composables/use-i18n'
 import { previewProblems, type ProblemKind } from '../../workflow/requirements-import'
 import AppIcon from '../ui/AppIcon.vue'

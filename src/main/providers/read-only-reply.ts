@@ -1,3 +1,4 @@
+import { harnessTurn } from '../ports/harness-turn'
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import type { AgentProvider, AgentTurns } from '../ports/agent-provider'
@@ -50,7 +51,7 @@ function acceptEvent(event: TurnEvent, bound: boolean, id: SessionId) {
 
 async function reply(turns: AgentTurns, input: TurnInput, signal: AbortSignal) {
   let bound = false
-  for await (const raw of turns.startTurn(input, signal)) {
+  for await (const raw of harnessTurn(turns, input, signal)) {
     if (signal.aborted) return cancelled
     const result = v.safeParse(turnEventSchema, raw)
     if (!result.success) return invalid

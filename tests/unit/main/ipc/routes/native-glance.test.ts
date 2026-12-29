@@ -149,7 +149,7 @@ describe('Verweis „Bild“ an der Route (agenten-zugriff/11)', () => {
     const throughWindow = (operation: string, input: object) => [
       expect.objectContaining({
         operation,
-        caller: { kind: 'owner', environment: '/root' },
+        caller: { kind: 'owner', window: a.id, environment: '/root' },
         input: { session: sessionId, ...input }
       })
     ]
@@ -157,11 +157,17 @@ describe('Verweis „Bild“ an der Route (agenten-zugriff/11)', () => {
       [
         expect.objectContaining({
           operation: sessionsSend.id,
-          caller: { kind: 'owner', environment: '/root' },
+          caller: { kind: 'owner', window: a.id, environment: '/root' },
           input: { session: sessionId, commandId: 'one', prompt: 'Test' }
         })
       ],
-      [{ operation: viewCapture.id, caller: { kind: 'owner', environment: '/root' }, input: { window: a.id } }],
+      [
+        {
+          operation: viewCapture.id,
+          caller: { kind: 'owner', window: a.id, environment: '/root' },
+          input: { window: a.id }
+        }
+      ],
       throughWindow(sessionsSteer.id, { runId, prompt: 'Korrektur', references: [] }),
       throughWindow(sessionsAnswer.id, question),
       throughWindow(sessionsInterrupt.id, { runId })

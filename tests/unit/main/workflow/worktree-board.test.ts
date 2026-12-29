@@ -108,6 +108,20 @@ describe('Das Board liest die Worktrees (worktree-management/12)', () => {
     expect(second.tickets[0]!.worktree).toBe(worktree.path)
   })
 
+  it('liest wenige Worktrees zugleich, damit andere Leser nicht hinter allen warten', async () => {
+    let now = 0
+    let most = 0
+    const reader = async () => {
+      most = Math.max(most, ++now)
+      await new Promise((resolve) => setImmediate(resolve))
+      now--
+      return { root: '.scratch', features: [], tickets: [], unreadable: [] }
+    }
+    const many = Array.from({ length: 12 }, (_, at) => ({ ...worktree, path: `${worktree.path}-${at}` }))
+    await readBoard(reader, environmentFiles, environment, '.scratch', many, log)
+    expect(most).toBe(4)
+  })
+
   it('ein Worktree, den es nicht gibt, ändert nichts', async () => {
     const gone: BoardWorktree = { path: join(temp, 'weg'), owner: { kind: 'none' }, changed: [], committed: [] }
     const snapshot = await readBoard(createWorkflowReader(), environmentFiles, environment, '.scratch', [gone], log)

@@ -7,7 +7,7 @@ export const artifactLimit = 10 * 1024 * 1024
 export const previewLimit = 256 * 1024
 const path = v.pipe(v.string(), v.nonEmpty(), v.maxLength(4096))
 const reason = v.strictObject({
-  reason: v.picklist(['outside', 'missing', 'too-large', 'archived', 'unavailable', 'failed'])
+  reason: v.picklist(['outside', 'credential-file', 'missing', 'too-large', 'archived', 'unavailable', 'failed'])
 })
 export const copyArtifactInput = v.strictObject({ threadId: inboxIdSchema, source: path })
 export const previewArtifactInput = v.strictObject({ path })

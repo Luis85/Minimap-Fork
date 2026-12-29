@@ -19,7 +19,7 @@ const GB = 1024 ** 3
  * `quality:change` riss Fristen bei 27 GB freiem Speicher.
  */
 export const NEEDS = {
-  // Die Typprüfung braucht bis zu 11 GB (`vue-tsc` allein bis 6,7, testarchitektur/111), daneben laufen oxlint und Vitest. Mehr als
+  // Die Typprüfung braucht bis zu 11 GB (drei große Teile zugleich, testarchitektur/111), daneben laufen oxlint und Vitest. Mehr als
   // 12 GB, das Budget eines Rechners mit 16 GB, nennt kein Befehl.
   'check:fast': { gb: 12, cpu: 0.5 },
   'check:push': { gb: 5, cpu: 0.25 },

@@ -7,7 +7,9 @@ import { realpath } from 'node:fs/promises'
 import * as v from 'valibot'
 import { expect, it, vi } from 'vitest'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
+import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { sha256OfText } from '@src/main/adapters/node-hash'
+import { pathPlatform } from '@src/main/adapters/platform'
 import { gitWorkflow } from '@src/main/git'
 import { createWorkflowGit } from '@src/main/workflows'
 import { absolutePath } from '@src/shared/brands'
@@ -64,7 +66,7 @@ async function setup(completion: unknown = opened) {
     }
   )
   const { prepareWorkspace } = createWorkflowGit({
-    git: gitWorkflow(cli),
+    git: gitWorkflow(cli, { files: nodeGitFiles, platform: pathPlatform }),
     data: jsonWorkflows(memoryAppData().appData),
     create,
     remove: async () => false,

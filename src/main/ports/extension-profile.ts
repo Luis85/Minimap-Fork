@@ -23,8 +23,6 @@ export interface ExtensionProfile {
   /** Ob das Register der Erteilungen unlesbar oder ungültig ist (E136, app-rahmen/143). */
   grantsUnreadable(): boolean
   grant(key: string, value: StoredGrant): Saved
-  settings(id: string): Record<string, unknown>
-  setSetting(id: string, key: string, value: boolean | number | string): Saved
   loadData(id: string): { data: Record<string, unknown> } | { reason: 'unreadable' }
   saveData(id: string, data: Record<string, unknown>): Saved
 }

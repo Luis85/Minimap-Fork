@@ -7,6 +7,7 @@
 import { computed, useId } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { statusParts, type McpServerRowView } from '../../settings/mcp-server-rows'
+import SettingRightsState from '../settings/SettingRightsState.vue'
 import StatusParts from '../ui/StatusParts.vue'
 import McpServerDetails from './McpServerDetails.vue'
 
@@ -53,7 +54,10 @@ function toggle(event: Event): void {
           <span v-if="server.path" class="meta">{{ server.path }}</span>
         </span>
       </label>
-      <span :id="statusId" class="state"><StatusParts :parts="status" /></span>
+      <span :id="statusId" class="state">
+        <SettingRightsState v-if="server.unreadable" source="strictest" :effect="t.settingsPage.strictest.server" />
+        <StatusParts v-else :parts="status" />
+      </span>
       <span class="actions">
         <button
           type="button"

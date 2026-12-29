@@ -1,3 +1,4 @@
+import { fileDeviceJournal } from '../adapters/device-journal'
 import { realpathSync } from 'node:fs'
 import { realpath } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -58,6 +59,7 @@ export function agentApiHostParts(
   | 'clientTokenFile'
   | 'grantJournalFile'
   | 'deviceFile'
+  | 'deviceJournal'
   | 'certificateFile'
   | 'agentDoorHost'
   | 'runningCore'
@@ -71,6 +73,7 @@ export function agentApiHostParts(
     // Die Client-Tokens fremder Clients (agenten-zugriff/15): nur Hashes, unter den Nutzerdaten.
     clientTokenFile: (appFiles: AppFiles) => nodeClientTokenFile(appFiles.file('agent-api', 'clients.json')),
     grantJournalFile: (appFiles: AppFiles) => fileGrantJournal(appFiles.file('agent-api')),
+    deviceJournal: (appFiles, log) => fileDeviceJournal(appFiles.file('agent-api'), Date.now, log),
     // Bis agenten-zugriff/59 lag der Bestand im Ordner des Kontos, je Profil unter dem Prüfwert seiner Kennung.
     deviceFile: (appFiles: AppFiles) =>
       nodeDeviceFile(

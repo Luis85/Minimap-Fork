@@ -41,6 +41,7 @@ const props = defineProps<{
   tokens?: RunTokens | undefined
   draftProvider?: NativeSnapshot['providerId'] | undefined
   catalog?: ReferenceCatalog | undefined
+  droppedPath: (data: DataTransfer | null) => string | undefined
 }>()
 const draft = useNativeChatStore().draftFor(props.sessionId)
 const slots = usePluginSlotsStore()
@@ -162,6 +163,7 @@ function leave(event: FocusEvent) {
     <NativeReferencePicker
       v-if="query"
       ref="references"
+      :cwd="cwd"
       :tab="query.tab"
       v-model:filter="query.filter"
       @update:filter="active = 0"
@@ -193,8 +195,14 @@ function leave(event: FocusEvent) {
         focus()
       "
     />
-    <NativeComposerContext :session-id="sessionId" :discard-blocked="discardBlocked" @remove="remove" @focus="focus" />
-    <NativeQueue :session-id="sessionId" :snapshot="snapshot" :busy="busy" :capabilities="capabilities" />
+    <NativeComposerContext
+      :cwd="cwd"
+      :session-id="sessionId"
+      :discard-blocked="discardBlocked"
+      @remove="remove"
+      @focus="focus"
+    />
+    <NativeQueue :cwd="cwd" :session-id="sessionId" :snapshot="snapshot" :busy="busy" :capabilities="capabilities" />
     <NativeComposerWork :session-id="sessionId" :snapshot="snapshot" :cwd="cwd" />
     <NativeMailRecipients
       v-if="recipients"

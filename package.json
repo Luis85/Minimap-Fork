@@ -26,6 +26,7 @@
     "lagebild": "node scripts/lagebild/befehl.ts",
     "lieferweg": "node scripts/lieferweg/befehl.ts",
     "stapel": "node scripts/stapel/befehl.ts",
+    "architektur": "node scripts/architektur/befehl.ts",
     "werkbank": "node scripts/werkbank/befehl.ts",
     "support": "node scripts/support/befehl.ts",
     "workflows": "node scripts/dev/workflows.mjs",

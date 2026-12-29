@@ -104,7 +104,7 @@ export function viewHandlers({
     capture,
     stateFor,
     snapshotOf: (state, caller) => snapshotOf(state, hiddenFor(caller), words()),
-    ...(files?.dataFolder && { hiddenFor, shownFiles }),
+    ...((files?.dataFolder || shownFiles) && { hiddenFor, shownFiles }),
     now
   })
 

@@ -32,6 +32,8 @@ export interface Row {
   file?: string
   /** Was im Profil zur Prüfung steht; `path` wie bei der Eingabe. */
   accepted?: (path: string) => string
+  /** `SECRET_TEXT` steht hier in einer Commit-Nachricht oder einem Namen, nicht im Inhalt einer Datei. */
+  noContent?: true
 }
 
 /** Das Kennzeichen der Welt für eine Antwort ohne Namen. */
@@ -52,7 +54,7 @@ const showing = (asked: object): PreviewFields => ({
 /** Eine Zeile als Probe: ein Repository, dessen eine Datei im Datenordner liegt. */
 export const probeOf = (
   operation: string,
-  { input, world: given, situations, found, file = FILE, accepted }: Row
+  { input, world: given, situations, found, file = FILE, accepted, noContent }: Row
 ): ProbeEntry => ({
   stored: { [file]: SECRET_TEXT },
   beside: {
@@ -62,6 +64,7 @@ export const probeOf = (
   },
   callers: GATE_CALLERS,
   ...(situations && { situations }),
+  ...(noContent && { noContent }),
   async call(world: DataFolderWorld, kind) {
     const { environment } = world
     const path = world.entry(file)
@@ -110,13 +113,14 @@ export const GIT_ROWS: Readonly<Record<string, Row>> = {
   'git.working-state': { input: nothing, world: () => ({ text: 'main' }) },
   'git.working-state#untracked': { input: nothing, world: () => ({ untracked: true, text: 'main' }) },
   'git.working-state#renamed': { input: nothing, world: (path) => ({ ...renamed(path), text: 'main' }) },
-  'git.history': { input: nothing, situations: ONLY_INSIDE },
+  'git.history': { input: nothing, situations: ONLY_INSIDE, noContent: true },
   'git.history#path': {
     input: (path) => ({
       scope: { ref: 'all', author: '', subject: '', path, since: '', until: '', firstParent: false }
-    })
+    }),
+    noContent: true
   },
-  'git.show-commit': { input: () => ({ hash: HASH }), situations: ONLY_INSIDE },
+  'git.show-commit': { input: () => ({ hash: HASH }), situations: ONLY_INSIDE, noContent: true },
   'git.show-commit#files': { input: () => ({ hash: HASH }), world: () => ({ text: 'Betreff' }) },
   'git.show-commit#renamed': {
     input: () => ({ hash: HASH }),
@@ -157,10 +161,17 @@ export const GIT_ROWS: Readonly<Record<string, Row>> = {
       { kind: 'tagObject', name: 'v1' },
       { kind: 'published', hash: HASH },
       { kind: 'mergeBase', base: HASH, tip: HASH }
-    ].map((asked) => [`git.inspect#${asked.kind}`, { input: () => ({ query: asked }), situations: ONLY_INSIDE }])
+    ].map((asked) => [
+      `git.inspect#${asked.kind}`,
+      { input: () => ({ query: asked }), situations: ONLY_INSIDE, noContent: true as const }
+    ])
   ),
-  'git.inspect#address': { input: () => ({ query: { kind: 'address', remote: 'origin' } }), situations: ONLY_INSIDE },
-  'git.stashes': { input: nothing, situations: ONLY_INSIDE },
+  'git.inspect#address': {
+    input: () => ({ query: { kind: 'address', remote: 'origin' } }),
+    situations: ONLY_INSIDE,
+    noContent: true
+  },
+  'git.stashes': { input: nothing, situations: ONLY_INSIDE, noContent: true },
   'git.stash-files': { input: () => STASH },
   'git.stash-files#renamed': { input: () => ({ ...STASH, untracked: null }), world: renamed },
   'git.sync-info': {

@@ -3,7 +3,7 @@
  * neue Antwort zu einer schon beantworteten Entscheidung, bestätigt der Mensch dieselbe Antwort im App-Rahmen noch einmal.
  * Daraus wird eine Korrektur mit Bezug auf die bisherige (`supersedes`, Q27); nichts wird zurückgenommen. Rein.
  */
-import { answerOf, latestResult } from './decision-release'
+import { latestResult } from './decision-release'
 import type { EventOf, InteractionEvent } from './events'
 import type { InteractionEventId } from './ids'
 import { finalReason, type Interaction } from './interaction'
@@ -14,6 +14,9 @@ export interface AwaitedAnswer {
   interactionId: string
   eventId: string
 }
+
+/** Wessen Läufe warten: Schritte eines Workflows oder Ticketläufe des Autopiloten (workflow-board/96). */
+export type AwaitingRuns = 'workflow' | 'autopilot'
 
 /** Was der Rahmen schickt: die gezeigte Fassung und die Antwort, die der Mensch noch einmal gibt. */
 export interface ReleaseAgain {
@@ -35,11 +38,17 @@ export function answerToRepeat(
 ): InteractionEvent | undefined {
   if (interaction.state !== 'answered' || finalReason(interaction, now)) return undefined
   const result = latestResult(interaction)
-  if (result?.version !== interaction.version || !answerOf(result)) return undefined
+  if (result?.version !== interaction.version) return undefined
   const waits = awaited.some(
     ({ interactionId, eventId }) => interactionId === interaction.id && eventId === result.eventId
   )
   return waits ? result : undefined
+}
+
+/** Dieselbe Antwort als Nutzlast einer Korrektur; eigener Text gibt nur einen Lauf des Autopiloten frei (Q94). */
+function samePayload(result: InteractionEvent): Correction['payload'] | undefined {
+  if (result.kind === 'answer') return { answer: result.payload }
+  return result.kind === 'correction' || result.kind === 'custom_answer' ? result.payload : undefined
 }
 
 /** Dieselbe Bestätigung noch einmal (Doppelklick) ergibt die gespeicherte Übermittlung. */
@@ -63,7 +72,7 @@ export function releaseAgainSubmission(
   if (known) return repeated(known, supersedes)
   if (finalReason(interaction, now)?.reason === 'expired') return refuse('expired')
   const result = answerToRepeat(interaction, awaited, now)
-  const answer = result && answerOf(result)
-  if (!answer || result.eventId !== supersedes) return refuse('conflict', '/supersedes')
-  return { submission: { eventId, version, kind: 'correction', supersedes, payload: { answer } } }
+  const payload = result && samePayload(result)
+  if (!payload || result.eventId !== supersedes) return refuse('conflict', '/supersedes')
+  return { submission: { eventId, version, kind: 'correction', supersedes, payload } }
 }

@@ -10,10 +10,17 @@ import type { WorkflowSnapshot } from '../../shared/workflow/model'
 import { mergeWorktreeSnapshots, ticketSource, type BoardWorktree } from '../../shared/workflow/worktree-tickets'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { relativePath } from '../../shared/workflow/paths'
+import { mapLimited } from '../../shared/util/map-limited'
 import type { Logger } from '../ports/logger'
 import type { ReadWorkflow } from './read'
 import type { BoardState } from './board'
 import { readEntry } from './entries'
+
+/**
+ * So viele Worktrees liest das Board zugleich. Alle auf einmal stellten bei dreißig Worktrees rund tausend Dateien an,
+ * und wer daneben Datei für Datei liest, etwa die Liste der Pull Requests, wartete jedes Mal hinter allen.
+ */
+const PARALLEL = 4
 
 /** Die aktiven Worktrees einer Umgebung, wie das Board sie braucht (`boardWorktrees`). */
 export type BoardWorktreesOf = (environmentPath: string) => readonly BoardWorktree[]
@@ -33,16 +40,14 @@ export async function readBoard(
 ): Promise<WorkflowSnapshot> {
   const main = await readWorkflow(files, environmentPath, root)
   if (worktrees.length === 0) return main
-  const copies = await Promise.all(
-    worktrees.map(async (worktree) => {
-      try {
-        return { worktree, snapshot: await readWorkflow(files, gitFolder(worktree.path), root, { worktree: true }) }
-      } catch (error) {
-        log.error(`Workflow lesen im Worktree ${worktree.path}`, error)
-        return undefined
-      }
-    })
-  )
+  const copies = await mapLimited(worktrees, PARALLEL, async (worktree) => {
+    try {
+      return { worktree, snapshot: await readWorkflow(files, gitFolder(worktree.path), root, { worktree: true }) }
+    } catch (error) {
+      log.error(`Workflow lesen im Worktree ${worktree.path}`, error)
+      return undefined
+    }
+  })
   return mergeWorktreeSnapshots(
     main,
     copies.filter((copy) => copy !== undefined)

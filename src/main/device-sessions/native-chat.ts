@@ -3,7 +3,7 @@
  * Eingabe ist an den Stand gebunden, den das Handy zeigte.
  */
 import type { PromptTextOf } from '../../shared/prompts/text-of'
-import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
+import type { RemoteAction, RemoteHeld, RemoteReceipt, RemoteRequest, RemoteView } from '../../shared/remote'
 import { recentTurns } from '../../shared/remote/chat-history'
 import { messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
@@ -12,9 +12,12 @@ import { isUnattended } from '../../shared/sessions/native-values'
 import type { DeviceOrder } from '../ports/device-orders'
 import { ownerOptions, startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
+import { requestFiles } from './request-files'
 import type { NativeItem } from './sources'
 
 export type { DeviceOrder }
+
+type Pending = Extract<NativeItem['snapshot'], { phase: 'active' }>['pending'][number]
 
 async function optionsFor(item: NativeItem, sessions: NativeSessions) {
   const state = item.snapshot
@@ -56,6 +59,8 @@ export function nativeAccess(
   item: NativeItem,
   current: () => boolean,
   promptText: PromptTextOf,
+  /** Enthält die Datei einer Anfrage Zugangsdaten (agenten-zugriff/73)? Ihre Änderung nennte dem Gerät den Inhalt. */
+  isCredential: (path: string) => Promise<boolean>,
   gate?: ContextGate,
   order?: DeviceOrder,
   pathsAllowed: () => Promise<boolean> = async () => true
@@ -161,14 +166,41 @@ export function nativeAccess(
       return { reason: 'changed' }
     return receipt(result)
   }
+  /**
+   * Die Namen der Dateien und der Grund, wenn eine davon Zugangsdaten enthält oder sich nicht sagen lässt, welche es
+   * sind; sonst `undefined`. Dann bekommt das Gerät keinen Inhalt und gibt die Änderung nicht frei: Das wäre blind.
+   */
+  async function withheld(request: Pending): Promise<{ subject: string; held: RemoteHeld } | undefined> {
+    const asked = requestFiles(request)
+    if (!asked) return undefined
+    const { names: subject, files } = asked
+    if (!files) return { subject, held: { reason: 'unclear-files', files: [] } }
+    const listed = await Promise.all(files.map(async ({ paths }) => Promise.all(paths.map(isCredential))))
+    const closed = files.filter((_file, index) => listed[index]!.includes(true)).map(({ name }) => name)
+    return closed.length > 0 ? { subject, held: { reason: 'credential-file', files: closed } } : undefined
+  }
+  async function requestsSeen(pending: Pending[], requests: RemoteRequest[]): Promise<RemoteRequest[]> {
+    const found = await Promise.all(pending.map(withheld))
+    return requests.map((request, index) => {
+      const instead = found[index]
+      if (!instead) return request
+      const { change: _change, ...rest } = request
+      return { ...rest, ...instead, canApprove: false }
+    })
+  }
   return {
     async read(): Promise<RemoteView | undefined> {
       const before = messageVersion(item)
       const options = await optionsFor(item, sessions)
+      const state = item.snapshot
+      const running = runningState(state)
+      const requests =
+        running.requests && state.phase === 'active' && (await requestsSeen(state.pending, running.requests))
       if (!current()) return
       return {
         sequence: before,
-        ...runningState(item.snapshot),
+        ...running,
+        ...(requests && { requests }),
         status: status(),
         turns: recentTurns(item, promptText),
         writable: !!options && !refuses() && item.permits(options) && before === messageVersion(item)
@@ -187,6 +219,9 @@ export function nativeAccess(
         (value) => value.requestId === input.requestId && value.actionId === input.actionId
       )
       if (!request) return { reason: 'changed' }
+      // Auch wenn ein Gerät die Anzeige umgeht: Was es nicht sah, gibt es nicht frei.
+      if (input.decision === 'approve' && (await withheld(request)) !== undefined) return { reason: 'unsuited' }
+      if (messageVersion(item) !== input.sequence) return { reason: 'changed' }
       const { subject, actionId, requestId } = request
       const target = { sessionId: state.sessionId, runId: state.runId, subject, actionId, requestId }
       const answer = await item.answer(

@@ -110,7 +110,12 @@ export const remoteUnsaved = v.strictObject({ ...remoteStock, reason: withdrawal
 export type RemoteUnsaved = v.InferOutput<typeof remoteUnsaved>
 const target = { id: uuid, sequence: v.pipe(v.number(), v.safeInteger(), v.minValue(0)) }
 const text = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(4000))
-export const remoteCommand = v.strictObject({ ...target, prompt: text, commandId: v.optional(uuid) })
+export const remoteCommand = v.strictObject({
+  ...target,
+  prompt: text,
+  commandId: uuid,
+  lookup: v.optional(v.literal(true))
+})
 const request = { ...target, requestId: v.string(), actionId: v.string(), runId: v.string() }
 export const remoteTerminalKey = v.picklist([
   'up',
@@ -194,6 +199,13 @@ const remoteFrame = v.object({
 })
 export type RemoteFrame = v.InferOutput<typeof remoteFrame>
 
+/**
+ * Warum eine Anfrage ohne Inhalt ankommt und nur am Rechner freizugeben ist (agenten-zugriff/73): `files` stehen in der
+ * Liste „Dateien mit Zugangsdaten“ (`credential-file`), oder der Rechner kann nicht sagen, welche Dateien es sind.
+ */
+const remoteHeld = v.object({ reason: v.picklist(['credential-file', 'unclear-files']), files: v.array(v.string()) })
+export type RemoteHeld = v.InferOutput<typeof remoteHeld>
+
 /** Eine offene Anfrage des Agenten. `preview`: der neue Inhalt (`write`) oder „- alt“ und „+ neu“ je Zeile. */
 const remoteRequest = v.object({
   requestId: v.string(),
@@ -203,7 +215,9 @@ const remoteRequest = v.object({
   subject: v.string(),
   canApprove: v.boolean(),
   change: v.optional(v.object({ operation: v.picklist(['write', 'edit', 'replaceAll']), preview: v.string() })),
-  choices: v.optional(v.array(v.string()))
+  choices: v.optional(v.array(v.string())),
+  /** Ein älterer Rechner nennt keinen Grund, ein neuerer vielleicht einen fremden: Beides ist hier keiner. */
+  held: v.fallback(v.optional(remoteHeld), undefined)
 })
 export type RemoteRequest = v.InferOutput<typeof remoteRequest>
 

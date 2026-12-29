@@ -1,7 +1,8 @@
 /**
  * Ein Pull Request, wie ein anderer als der Besitzer ihn sieht (git/14, agenten-zugriff/65, E278): Was in Minimaps
  * Datenordner liegt, fehlt ohne Hinweis, in jedem Worktree, an seinem Ort im Hauptordner und unter dem alten Namen einer
- * Umbenennung. Dass etwas fehlt, steht nirgends: Schon das sagte etwas darüber.
+ * Umbenennung. Dass etwas fehlt, steht nirgends: Schon das sagte etwas darüber. Anders eine Datei mit Zugangsdaten
+ * (agenten-zugriff/73): Sie steht mit ihrem Namen da, nur ohne Inhalt.
  */
 import type { PrDamage, PrInspection, PullRequest } from '../../shared/pull-requests'
 import type { RepositoryView } from '../ports/repository-view'
@@ -22,10 +23,13 @@ interface Rules extends NoteRules {
 /** Was für den Aufrufer zu ist: im Worktree des Pull Requests wie eine Datei dort, sonst als Eintrag der Umgebung. */
 async function rulesFor({ worktree }: Pick<PullRequest, 'worktree'>, view: RepositoryView): Promise<Rules> {
   const checkout = await view.at(worktree)
-  if (!checkout) return { named: async () => true, row: async () => true, file: async () => true }
-  const file: Shut = (path) => checkout.shut(path)
-  const named = namedShut(worktree === null ? view.shutEntry : file, view.shutFolder)
-  return { named, row: shutRow(named, await view.naming(worktree)), file }
+  if (!checkout)
+    return { named: async () => true, row: async () => true, file: async () => true, credential: () => true }
+  const shut: Shut = (path) => checkout.shut(path)
+  // Zitat, Vorschlag und Kommentar an einer Datei mit Zugangsdaten nennen ihren Inhalt (agenten-zugriff/73).
+  const file: Shut = async (path) => (await shut(path)) || (await checkout.credentials([{ path }])).length > 0
+  const named = namedShut(worktree === null ? view.shutEntry : shut, view.shutFolder)
+  return { named, row: shutRow(named, await view.naming(worktree)), file, credential: checkout.isCredential }
 }
 
 /** Der Pull Request ohne gesperrte Ordner, Tickets und Dateien, auch in seinen Texten; `pr` selbst bleibt, wie er ist. */
@@ -121,6 +125,5 @@ export async function inspectionSeen(
   const checkout = await view.at(worktree)
   // Die Arbeitskopie ist hier offen (`createReading`); ohne sie bliebe nur der Kopf.
   if (!checkout) return { ...worded, diff: '', files: [], comments: [], messages: [] }
-  const { diff, files } = await cutDiff(inspection, checkout.open)
-  return { ...worded, diff, ...(files && { files }), ...(await remarksSeen(worded, file)) }
+  return { ...worded, ...(await cutDiff(inspection, checkout)), ...(await remarksSeen(worded, file)) }
 }

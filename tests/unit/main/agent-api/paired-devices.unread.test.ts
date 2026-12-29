@@ -116,6 +116,27 @@ describe('Ein Entzug, den weder Journal noch Bestand annahm', () => {
   })
 })
 
+describe('Entfernen nach einem Rechteentzug ohne Journal', () => {
+  it('heißt ungespeichert, wenn der Ordner inzwischen fehlt, und wird danach nachgeholt', async () => {
+    const { devices, start, lost, kept, names, detach, block, folder } = await onDisk()
+    const [first] = devices.list()
+    const restore = await block(join(folder, 'grants-0001.jsonl'))
+    await devices.check()
+    expect(await devices.setRights(first!.id, { start: false })).toEqual({ ok: true })
+    const attach = await detach('nothing')
+    expect(await devices.revoke(first!.id)).toEqual({ reason: 'write-failed' })
+    expect(devices.unsaved()).toBe('removal-unsaved')
+    await attach()
+    await devices.save()
+    expect(devices.unsaved()).toBeUndefined()
+    expect(await names()).toEqual(['Pixel'])
+    await restore()
+    const next = await start()
+    expect(next.recognize(lost)).toBeUndefined()
+    expect(next.recognize(kept)).toBeDefined()
+  })
+})
+
 describe('Alle Geräte entfernen, ohne den Bestand zu kennen', () => {
   it('gilt als ungespeichert, bis Journal oder Datei es wissen, und holt dann jedes nach', async () => {
     const { start, lost, kept, detach } = await onDisk()

@@ -21,7 +21,7 @@ import type { RuntimeObserver } from '../ports/runtime-observer'
 import type { AbsolutePath } from '../../shared/brands'
 import type { HostInfo } from '../../shared/host'
 import { corePlugins } from '../../shared/plugins'
-import { switchedOff, switchedOrder } from '../../shared/plugins/order'
+import { isSwitchedOff, switchedOff, USER_EXTENSIONS, switchedOrder } from '../../shared/plugins/order'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { ContributedOperations } from '../agent-api'
 import type { AppFiles } from '../host'
@@ -193,7 +193,7 @@ export function extensionHostParts(options: Options): Disposable &
     isCore: (id) => corePlugins.some((plugin) => plugin.id === id),
     environmentOf: userExtensions.environmentOf
   })
-  const disabled = () => switchedOff(corePlugins, settings.get('pluginSwitches'))
+  const isOff = (id: string) => isSwitchedOff(id, corePlugins, settings.get('pluginSwitches'))
   /** Gilt die Instanz in der Umgebung, ohne für das ganze Profil: aus den Nutzerdaten überall, aus einem Ordner nur dort? */
   function appliesIn(part: Pick<MainPart, 'id' | 'key'>, environment: string | undefined): boolean {
     const root = userExtensions.environmentOf(part.key)
@@ -204,7 +204,7 @@ export function extensionHostParts(options: Options): Disposable &
     runtime: parts ? options.runtime : undefined,
     start: () => (parts ? parts.ipc.start(build) : { dispose() {}, onExit() {} }),
     parts: async () => (parts ? userExtensions.mainParts() : []),
-    disabled,
+    isOff,
     safeMode: parts?.safeMode ?? false,
     // Was eine Nutzer-Erweiterung in `uses` nennen darf: die Kern-Erweiterungen nach dem Schalter (Q22).
     core: () => switchedOrder(corePlugins, switchedOff(corePlugins, settings.get('pluginSwitches'))).start,
@@ -225,7 +225,7 @@ export function extensionHostParts(options: Options): Disposable &
   const diagnostics = bindExtensionDiagnostics(host, options.diagnostics, {
     environmentOf: userExtensions.environmentOf,
     keyOf: userExtensions.keyOf,
-    disabled
+    isOff
   })
   const userMenu = createUserMenu({
     extensions: userExtensions,
@@ -239,7 +239,7 @@ export function extensionHostParts(options: Options): Disposable &
   const callers = hostCallers({
     host,
     operations,
-    appliesIn: (part, environment) => !disabled().includes(part.id) && appliesIn(part, environment)
+    appliesIn: (part, environment) => !isOff(part.id) && appliesIn(part, environment)
   })
   // Geht die Ausnahme von der Vertrauensfrage an oder aus, gilt das sofort, ohne Neustart (erweiterungen/32).
   const exemption = capabilities?.onChange('trust-exemption', () => {
@@ -298,7 +298,15 @@ export function extensionHostParts(options: Options): Disposable &
     options.localEvents.on('extension.enabled', () => void host.refresh()),
     options.localEvents.on('extension.disabled', () => void host.refresh(), { where: { reason: 'switched-off' } })
   ]
-  const unsubscribe = () => switched.forEach((off) => off())
+  // Sind auf einmal alle Nutzer-Erweiterungen aus (Einstellung unlesbar, app-rahmen/133), nennt kein Ereignis jede einzeln.
+  const allOff = () => settings.get('pluginSwitches')[USER_EXTENSIONS] === 'off'
+  let wereAllOff = allOff()
+  const stopWatching = settings.onSet((key) => {
+    if (key !== 'pluginSwitches' || allOff() === wereAllOff) return
+    wereAllOff = allOff()
+    void host.refresh()
+  })
+  const unsubscribe = () => [...switched, stopWatching].forEach((off) => off())
   const unwatchSlow = options.liveEvents.onSlowConsumer((connection, cursor) => {
     // Die Kern-Verbindung hat dieselbe Art, wird aber nie getrennt; sie zählt nie für den Host.
     if (connection.kind === 'extension-host' && !connection.core) host.slowConsumer(cursor)

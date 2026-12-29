@@ -31,7 +31,9 @@ import { message, snapshot } from '@tests/fakes/inbox-snapshot'
 
 const { replies, faults } = messages().agentMessages.shipped
 
-describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
+const waitFor = <T>(check: () => T) => vi.waitFor(check, { timeout: 10_000 })
+
+describe('Pause und Notstopp erreichen den mitgelieferten Agenten', { timeout: 15_000 }, () => {
   let base: string
   let coordinator: ReturnType<typeof createInboxCoordinator>
   let app: ReturnType<typeof start>
@@ -154,25 +156,43 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     return all.flatMap(({ from, body }) => (from === SHIPPED_AGENT_ADDRESS ? [body.trim()] : []))
   }
   const paused = { ...defaultDeliverySettings, paused: true }
-  const settled = () => new Promise((resolve) => setTimeout(resolve, 100))
+  /** Die Laufzeit zeigt den erwarteten Stand für die erste Nachricht dieses Chats. */
+  const waitForWork = (root: AbsolutePath, chat: string, state = 'queued') =>
+    waitFor(async () => {
+      const [agent] = await app.runtime.overview(root)
+      expect(agent?.work?.find((item) => item.chat === chat)).toMatchObject({ state })
+    })
+
+  /** Wartet auf die Meldung der abgelehnten Stammabfrage, auch wenn ein anderes Fenster weiter zustellt. */
+  async function refusedWindow(context: AbsolutePath, root: AbsolutePath) {
+    const seen = vi.fn()
+    const watching = app.delivery.observe({ changed: seen, emergency: () => undefined })
+    const refuses = { holding: async () => ({ reason: 'unavailable' }) as const }
+    const waiting = app.delivery.follow(refuses, context, () => undefined)
+    app.delivery.arrived(context, root)
+    await waitFor(() => expect(seen).toHaveBeenCalledWith(root, expect.anything()))
+    watching.dispose()
+    return waiting
+  }
 
   it('beendet mit dem Notstopp die Gedanken aller Ordner; nach dem Fortsetzen läuft in einem nur das Wartende', async () => {
     const [here, there] = [await open('eins'), await open('zwei')]
     await ask(here, 'Hier?')
     await ask(there, 'Dort?')
-    await vi.waitFor(() => expect(app.turns).toHaveLength(2))
+    await waitFor(() => expect(app.turns).toHaveLength(2))
     // „Notstopp“ im Fenster eines Ordners und im Tray ist dieselbe Funktion.
     expect(await app.delivery.manage(here, { action: 'emergency' })).toEqual({ ok: true })
     expect(app.turns.map(({ signal }) => signal.aborted)).toEqual([true, true])
     const stopped = replies.thoughtFailed(faults.canceled)
-    await vi.waitFor(async () => expect([await answers(here), await answers(there)]).toEqual([[stopped], [stopped]]))
-    await ask(here, 'Und jetzt hier?')
-    await ask(there, 'Und jetzt dort?')
-    await settled()
+    await waitFor(async () => expect([await answers(here), await answers(there)]).toEqual([[stopped], [stopped]]))
+    const first = await ask(here, 'Und jetzt hier?')
+    const second = await ask(there, 'Und jetzt dort?')
+    await waitForWork(here, first)
+    await waitForWork(there, second)
     expect(app.turns).toHaveLength(2)
     await app.delivery.configure(here, defaultDeliverySettings)
-    await vi.waitFor(() => expect(app.turns).toHaveLength(3))
-    await settled()
+    await waitFor(() => expect(app.turns).toHaveLength(3))
+    await waitForWork(there, second)
     expect(app.turns.slice(2).map(({ input }) => input.cwd)).toEqual([here])
   })
 
@@ -200,45 +220,45 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     const [here, there] = [await open('eins'), await open('zwei')]
     await ask(here, 'Hier?')
     await ask(there, 'Dort?')
-    await vi.waitFor(() => expect(app.turns).toHaveLength(2))
+    await waitFor(() => expect(app.turns).toHaveLength(2))
     const aborts = countAborts()
     const release = hold(there)
     const result = app.delivery.emergency()
     expect(running()).toEqual([])
     const stopped = [replies.thoughtFailed(faults.canceled)]
-    await vi.waitFor(async () => expect([await answers(here), await answers(there)]).toEqual([stopped, stopped]))
-    await ask(there, 'Und jetzt?')
+    await waitFor(async () => expect([await answers(here), await answers(there)]).toEqual([stopped, stopped]))
+    const next = await ask(there, 'Und jetzt?')
     // Ein zweiter Druck auf den Knopf bricht nichts noch einmal ab.
     const again = app.delivery.emergency()
-    await settled()
+    await waitForWork(there, next)
     expect(app.turns).toHaveLength(2)
     release()
     expect([await result, await again]).toEqual([{ ok: true }, { ok: true }])
-    await settled()
+    await waitForWork(there, next)
     expect(app.turns).toHaveLength(2)
     expect(aborts).toEqual([1, 1])
     await app.delivery.configure(there, defaultDeliverySettings)
-    await vi.waitFor(() => expect(running()).toEqual([there]))
+    await waitFor(() => expect(running()).toEqual([there]))
   })
 
   it('bricht mit dem Notstopp auch ab, bevor die eigene Warteschlange so weit ist, und setzt danach fort', async () => {
     const root = await open('eins')
     await ask(root, 'Hier?')
-    await vi.waitFor(() => expect(app.turns).toHaveLength(1))
+    await waitFor(() => expect(app.turns).toHaveLength(1))
     const aborts = countAborts()
     const release = hold(root)
     const before = app.delivery.configure(root, { ...defaultDeliverySettings, concurrent: 1 })
     const result = app.delivery.manage(root, { action: 'emergency' })
     expect(running()).toEqual([])
-    await ask(root, 'Und jetzt?')
-    await settled()
+    const next = await ask(root, 'Und jetzt?')
+    await waitForWork(root, next)
     expect(app.turns).toHaveLength(1)
     // Das Fortsetzen wartet schon hinter dem Notstopp; die Sperre im Speicher darf es nicht überdauern.
     const resumed = app.delivery.configure(root, defaultDeliverySettings)
     release()
     expect([await before, await result, await resumed]).toEqual([{ ok: true }, { ok: true }, { ok: true }])
-    await vi.waitFor(() => expect(running()).toEqual([root]))
-    await settled()
+    await waitFor(() => expect(running()).toEqual([root]))
+    await waitForWork(root, next, 'running')
     expect(app.turns).toHaveLength(2)
     expect(aborts).toEqual([1])
   })
@@ -246,34 +266,35 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
   it('stoppt auch dort, wo sich die Pause nicht speichern lässt, und beginnt dort nichts Neues', async () => {
     const root = await open('eins')
     await ask(root, 'Hier?')
-    await vi.waitFor(() => expect(app.turns).toHaveLength(1))
+    await waitFor(() => expect(app.turns).toHaveLength(1))
     saving.set(root, () => Promise.reject(new Error('Kein Platz')))
     expect(await app.delivery.emergency()).toEqual({ reason: 'unavailable' })
     expect(app.turns[0]!.signal.aborted).toBe(true)
-    await vi.waitFor(async () => expect(await answers(root)).toHaveLength(1))
+    await waitFor(async () => expect(await answers(root)).toHaveLength(1))
     // Wie die Turns der Zustellung: Ohne ihr Journal beginnt nichts, bis die App neu startet.
-    await ask(root, 'Und jetzt?')
-    await settled()
+    const next = await ask(root, 'Und jetzt?')
+    await waitForWork(root, next)
     expect(app.turns).toHaveLength(1)
   })
 
   it('bleibt nach einem Neustart pausiert, auch bevor die Zustellung den Ordner kennt, und setzt von selbst fort', async () => {
     const root = await open('eins')
-    await vi.waitFor(async () => expect(await app.delivery.configure(root, paused)).toEqual({ ok: true }))
-    await ask(root, 'Hier?')
+    await waitFor(async () => expect(await app.delivery.configure(root, paused)).toEqual({ ok: true }))
+    const first = await ask(root, 'Hier?')
     app.runtime.dispose()
     await app.delivery.shutdown()
     app = start()
     app.runtime.environmentOpened(root)
-    await settled()
+    await waitForWork(root, first)
     expect(app.turns).toEqual([])
     app.delivery.subscribe(root, () => undefined)
-    await settled()
+    await waitFor(async () => expect((await app.runtime.overview(root))[0]?.halted).toBe('inbox-paused'))
+    await waitForWork(root, first)
     expect(app.turns).toEqual([])
     await app.delivery.configure(root, defaultDeliverySettings)
-    await vi.waitFor(() => expect(app.turns).toHaveLength(1))
+    await waitFor(() => expect(app.turns).toHaveLength(1))
     app.turns[0]!.finish('Das Board.')
-    await vi.waitFor(async () => expect(await answers(root)).toEqual(['Das Board.']))
+    await waitFor(async () => expect(await answers(root)).toEqual(['Das Board.']))
     expect(app.turns).toHaveLength(1)
   })
 
@@ -286,11 +307,11 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
       refused = 'unavailable'
       const root = await open('eins')
       await ask(root, 'Hier?')
-      await vi.waitFor(async () => expect(await overview(root)).toMatchObject(halted))
-      await vi.waitFor(() => expect(logged()).toHaveLength(1))
+      await waitFor(async () => expect(await overview(root)).toMatchObject(halted))
+      await waitFor(() => expect(logged()).toHaveLength(1))
       expect(changed).toHaveBeenCalled()
-      await ask(root, 'Und jetzt?')
-      await settled()
+      const next = await ask(root, 'Und jetzt?')
+      await waitForWork(root, next)
       expect(app.turns).toEqual([])
       expect(logged()).toHaveLength(1)
       refused = false
@@ -300,7 +321,7 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
       app = start()
       app.runtime.environmentOpened(root)
       app.delivery.subscribe(root, () => undefined)
-      await vi.waitFor(() => expect(app.turns).toHaveLength(2))
+      await waitFor(() => expect(app.turns).toHaveLength(2))
       expect(await overview(root)).toMatchObject({ status: 'thinking' })
       expect(await overview(root)).not.toHaveProperty('halted')
     })
@@ -308,15 +329,15 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     it('meldet den Grund, sobald eine Zeile nicht ins Journal ging, auch neben einem laufenden Gedanken', async () => {
       const root = await open('eins')
       await ask(root, 'Hier?')
-      await vi.waitFor(() => expect(app.turns).toHaveLength(1))
+      await waitFor(() => expect(app.turns).toHaveLength(1))
       saving.set(root, () => Promise.reject(new Error('Kein Platz')))
       changed.mockClear()
       expect(await app.delivery.configure(root, paused)).toEqual({ reason: 'unavailable' })
-      await vi.waitFor(() => expect(logged()).toHaveLength(1))
+      await waitFor(() => expect(logged()).toHaveLength(1))
       expect(changed).toHaveBeenCalled()
       expect(await overview(root)).toMatchObject({ status: 'thinking', halted: halted.halted })
       app.turns[0]!.finish('Das Board.')
-      await vi.waitFor(async () => expect(await overview(root)).toMatchObject(halted))
+      await waitFor(async () => expect(await overview(root)).toMatchObject(halted))
     })
 
     it('verwechselt das nicht mit einer Pause oder mit einem Ordner, den die Zustellung noch nicht kennt', async () => {
@@ -326,7 +347,7 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
       expect(await overview(root)).not.toHaveProperty('halted')
       app.delivery.subscribe(root, () => undefined)
       expect(await app.delivery.configure(root, paused)).toEqual({ ok: true })
-      await vi.waitFor(async () =>
+      await waitFor(async () =>
         expect(await overview(root)).toMatchObject({ status: 'halted', halted: 'inbox-paused' })
       )
       expect(log.error).not.toHaveBeenCalled()
@@ -342,24 +363,24 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
       refused = 'busy'
       const root = await open('eins')
       await ask(root, 'Hier?')
-      await vi.waitFor(async () => expect(await overview(root)).toMatchObject(waits))
+      await waitFor(async () => expect(await overview(root)).toMatchObject(waits))
       // Auch der nächste Versuch wird abgewiesen.
       await new Promise((resolve) => setTimeout(resolve, 1_500))
       expect(await overview(root)).toMatchObject(waits)
       expect(app.turns).toEqual([])
       expect(logged()).toHaveLength(1)
       refused = false
-      await vi.waitFor(() => expect(app.turns).toHaveLength(1), { timeout: 5_000 })
+      await waitFor(() => expect(app.turns).toHaveLength(1))
       expect(await overview(root)).not.toHaveProperty('halted')
     }, 15_000)
 
     it('ein beschädigtes Journal bleibt auch nach einer Sperre endgültig zu', async () => {
       refused = 'busy'
       const root = await open('eins')
-      await vi.waitFor(async () => expect(await overview(root)).toMatchObject(waits))
+      await waitFor(async () => expect(await overview(root)).toMatchObject(waits))
       refused = 'damaged'
       const halted = { status: 'halted', halted: 'delivery-journal-unavailable' }
-      await vi.waitFor(async () => expect(await overview(root)).toMatchObject(halted), { timeout: 5_000 })
+      await waitFor(async () => expect(await overview(root)).toMatchObject(halted))
       refused = false
       app.delivery.subscribe(root, () => undefined)
       await new Promise((resolve) => setTimeout(resolve, 2_500))
@@ -369,18 +390,16 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     it('ein Notstopp während der Sperre gilt danach als Pause, bis der Nutzer fortsetzt', async () => {
       refused = 'busy'
       const root = await open('eins')
-      await ask(root, 'Hier?')
-      await vi.waitFor(async () => expect(await overview(root)).toMatchObject(waits))
+      const first = await ask(root, 'Hier?')
+      await waitFor(async () => expect(await overview(root)).toMatchObject(waits))
       expect(await app.delivery.emergency()).toEqual({ reason: 'unavailable' })
       refused = false
-      await vi.waitFor(async () => expect((await app.delivery.read(root)).journalAvailable).toBe(true), {
-        timeout: 5_000
-      })
-      await settled()
+      await waitFor(async () => expect((await app.delivery.read(root)).journalAvailable).toBe(true))
+      await waitForWork(root, first)
       expect((await app.delivery.read(root)).settings.paused).toBe(true)
       expect(app.turns).toEqual([])
       await app.delivery.configure(root, defaultDeliverySettings)
-      await vi.waitFor(() => expect(app.turns).toHaveLength(1))
+      await waitFor(() => expect(app.turns).toHaveLength(1))
     }, 15_000)
   })
 
@@ -389,7 +408,7 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     const state = async (id: string) => (await app.chats.paused(root, SHIPPED_AGENT_ID))(id)
     const { threadId: chat } = message(1)
     // Vor dem ersten Lesen des Journals gilt alles als pausiert.
-    await vi.waitFor(async () => expect(await state(chat)).toBe(false))
+    await waitFor(async () => expect(await state(chat)).toBe(false))
     const changed = vi.fn()
     app.chats.follow({ changed, emergency: () => undefined })
     await app.delivery.configure(root, { ...defaultDeliverySettings, concurrent: 1 })
@@ -413,19 +432,16 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     const root = absolutePath(join(base, 'eins'))
     await mkdir(root)
     const window = app.delivery.subscribe(root, () => undefined)
-    await vi.waitFor(async () => expect((await app.delivery.read(root)).journalAvailable).toBe(true))
+    await waitFor(async () => expect((await app.delivery.read(root)).journalAvailable).toBe(true))
     const worktree = absolutePath(join(base, 'zwei'))
-    const refuses = { holding: async () => ({ reason: 'unavailable' }) as const }
-    const waiting = app.delivery.follow(refuses, worktree, () => undefined)
-    app.delivery.arrived(worktree, root)
-    await settled()
+    const waiting = await refusedWindow(worktree, root)
     const halt = async () => (await app.chats.halt(root, SHIPPED_AGENT_ID))?.all
     expect(await halt()).toBeUndefined()
     // Schließt der Hauptordner, bedient das Repo niemand mehr.
     const seen = vi.fn()
     app.chats.follow({ changed: seen, emergency: () => undefined })
     window.dispose()
-    await vi.waitFor(() => expect(seen).toHaveBeenCalledWith(root))
+    await waitFor(() => expect(seen).toHaveBeenCalledWith(root))
     expect(await halt()).toBe('delivery-waiting')
     app.delivery.subscribe(root, () => undefined)
     expect(await halt()).toBeUndefined()
@@ -435,14 +451,8 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
   it('nimmt die Anzeige „wartet“ zurück, sobald das wartende Fenster schließt, mit dem echten Stand des Ordners', async () => {
     const root = absolutePath(join(base, 'eins'))
     await mkdir(root)
-    const refuses = { holding: async () => ({ reason: 'unavailable' }) as const }
     const halt = async () => (await app.chats.halt(root, SHIPPED_AGENT_ID))?.all
-    const wait = async () => {
-      const waiting = app.delivery.follow(refuses, root, () => undefined)
-      app.delivery.arrived(root, root)
-      await settled()
-      return waiting
-    }
+    const wait = () => refusedWindow(root, root)
     const alone = await wait()
     expect(await halt()).toBe('delivery-waiting')
     const seen = vi.fn()
@@ -451,7 +461,7 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     expect(seen).toHaveBeenCalledWith(root)
     expect(await halt()).toBeUndefined()
     app.delivery.subscribe(root, () => undefined)
-    await vi.waitFor(async () => expect((await app.delivery.read(root)).journalAvailable).toBe(true))
+    await waitFor(async () => expect((await app.delivery.read(root)).journalAvailable).toBe(true))
     const states: boolean[] = []
     app.delivery.observe({ changed: (_root, now) => states.push(now.journalAvailable), emergency: () => undefined })
     ;(await wait()).dispose()

@@ -22,7 +22,13 @@ const files = v.object({
   id: actionId,
   changes: v.pipe(changedFiles, v.nonEmpty())
 })
-const target = v.object({ actionId, requestId, subject, kind: v.picklist(['command', 'file']) })
+const target = v.object({
+  actionId,
+  requestId,
+  subject,
+  kind: v.picklist(['command', 'file']),
+  files: v.optional(v.array(v.object({ path: subject, previous: v.optional(subject) })))
+})
 /**
  * Die Rückfrage, mit der Codex ein MCP-Werkzeug ohne `readOnlyHint` freigeben lässt (agenten-zugriff/10). `turnId` darf
  * fehlen, darum zählt der Faden.
@@ -68,28 +74,33 @@ function inside(cwd: string, path: string) {
   const target = win32.resolve(cwd, path)
   return containsPath(cwd, target, 'win32') && !sameFolder(cwd, target, 'win32')
 }
-function fileProposal(cwd: string, changes: v.InferOutput<typeof files>['changes']) {
+type Proposal = Required<Pick<v.InferOutput<typeof target>, 'subject' | 'files'>>
+
+/** Namen und Diffs als ein Text für die Anzeige, dazu die Dateien: Am Text allein ist kein Name sicher zu erkennen. */
+function fileProposal(cwd: string, changes: v.InferOutput<typeof files>['changes']): Proposal | undefined {
   const lines: string[] = []
+  const named: Proposal['files'] = []
   for (const { path, diff, kind } of changes) {
     const destination = kind?.move_path ?? kind?.movePath
     if (!inside(cwd, path) || (destination && !inside(cwd, destination))) return
     if (kind?.move_path && kind.movePath && kind.move_path !== kind.movePath) return
     lines.push(destination ? path + ' → ' + destination : path, diff)
+    named.push(destination ? { path: destination, previous: path } : { path })
   }
-  return lines.join('\n')
+  return { subject: lines.join('\n'), files: named }
 }
 
 export function approvals(input: NativeStart, rpc: Rpc, emit: Emit) {
   const { cwd, profile } = input.config
-  const proposed = new Map<string, string>()
+  const proposed = new Map<string, Proposal>()
   const pending = new Map<string, Binding>()
   const seen = new Set<string>()
   function proposal(item: unknown) {
     const parsed = v.safeParse(files, item)
     if (!parsed.success) return
     const { id, changes } = parsed.output
-    const text = fileProposal(cwd, changes)
-    if (text) proposed.set(id, text)
+    const proposal = fileProposal(cwd, changes)
+    if (proposal) proposed.set(id, proposal)
     else proposed.delete(id)
   }
   function request({ id, method, params }: Message) {
@@ -110,12 +121,12 @@ export function approvals(input: NativeStart, rpc: Rpc, emit: Emit) {
       return
     }
     const action = params['itemId']
-    const description = isCommand ? commandSubject(cwd, params) : proposed.get(String(action))
+    const description = isCommand ? { subject: commandSubject(cwd, params) } : proposed.get(String(action))
     const parsed = v.safeParse(target, {
       kind: isCommand ? 'command' : 'file',
       actionId: action,
       requestId: String(id),
-      subject: description
+      ...description
     })
     if (profile !== 'approval' || (isCommand && !input.config.shell) || !parsed.success || params['grantRoot']) {
       rpc.send({ id, result: { decision: 'decline' } })

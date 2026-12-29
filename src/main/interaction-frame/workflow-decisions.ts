@@ -15,6 +15,8 @@ interface DecisionParts {
   interactionsOf(environmentId: string): readonly Interaction[]
   /** Wann eine Antwort gespeichert wurde (`answeredAt` des Controllers). */
   answeredAt?(interaction: Interaction, eventId: string): number | undefined
+  /** Kennt der lesbare Speicher die Interaktion nicht (`isGone` des Controllers)? */
+  isGone?(environmentId: string, interactionId: string): boolean
   /** Merkt, auf welche neuen Antworten Läufe warten, für den Rahmen. */
   awaited: Pick<AwaitedAnswers, 'report'>
   now?: () => number
@@ -22,6 +24,13 @@ interface DecisionParts {
 
 export function createWorkflowDecisions(parts: DecisionParts): WorkflowDecisions {
   const now = parts.now ?? Date.now
+  /** Verfallene Antworten: Ginge die Uhr danach zurück, gälten sie sonst wieder. Bis zum Neustart der App. */
+  const lapsed = new Set<string>()
+  function isPast(interaction: Interaction, eventId: string, time: number): boolean {
+    const key = `${interaction.id}\n${eventId}`
+    if (isDue(interaction, time)) lapsed.add(key)
+    return lapsed.has(key)
+  }
   return {
     verdict: async (environment: AbsolutePath, interactionId, release) => {
       const found = parts
@@ -29,10 +38,15 @@ export function createWorkflowDecisions(parts: DecisionParts): WorkflowDecisions
         .find((item) => item.id === interactionId && item.owner.environmentId === environment)
       const time = now()
       const verdict = decisionVerdict(found, release, time)
-      if (!found || verdict.kind !== 'released') return verdict
+      if (!found) return parts.isGone?.(environment, interactionId) ? { kind: 'open', cause: 'gone' } : verdict
+      if (verdict.kind !== 'released') return verdict
       const at = parts.answeredAt?.(found, verdict.eventId)
-      return { ...verdict, ...(at !== undefined && { at }), ...(isDue(found, time) && { expired: true }) }
+      return {
+        ...verdict,
+        ...(at !== undefined && { at }),
+        ...(isPast(found, verdict.eventId, time) && { expired: true })
+      }
     },
-    awaited: (environment, answers) => parts.awaited.report(environment, answers)
+    awaited: (environment, answers, by) => parts.awaited.report(environment, answers, by)
   }
 }

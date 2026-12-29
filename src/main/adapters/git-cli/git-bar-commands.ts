@@ -17,10 +17,17 @@ type InRepo = (repo: string, args: readonly string[]) => Promise<GitRun>
 
 const REFUSED: GitRun = { reason: 'refused' }
 
-/** Nur lesen, nichts sperren; Diffs ohne Farben, ohne externes Programm, ohne Umwandlung. */
+/**
+ * Nur lesen, nichts sperren; Diffs ohne Farben, ohne externes Programm, ohne Umwandlung und mit festen Vorsätzen: Mit
+ * `diff.noprefix` des Nutzers stünde sonst ein anderer Pfad im Diff, und eine Datei mit Zugangsdaten bliebe unerkannt.
+ */
 const READ = ['--no-optional-locks', '--no-replace-objects'] as const
 const LOG = ['log', '--no-color', '--no-show-signature', '-z'] as const
-const DIFF_OPTIONS = ['--no-color', '--no-ext-diff', '--no-textconv'] as const
+const DIFF_OPTIONS = [
+  ...['--no-color', '--no-ext-diff', '--no-textconv'],
+  // Von einem Submodul nur sein Commit: `diff.submodule` des Nutzers zeigte sonst die Dateien darin, und niemand prüft sie.
+  ...['--submodule=short', '--src-prefix=a/', '--dst-prefix=b/']
+] as const
 /** Ohne das zeigte `-m` einen Merge so, wie `log.diffMerges` es einstellt; Git vor 2.31 kennt den Schlüssel nicht und überliest ihn. */
 const MERGES = ['-c', 'log.diffMerges=separate'] as const
 /**

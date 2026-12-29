@@ -20,7 +20,7 @@ test('Claude Code bleibt beim Anbieterwechsel für Anmeldung und Abrechnung zust
   await expect(modal.locator('select.session-kind')).toHaveValue('native:claude')
   await expect(options.getByRole('status')).toContainText('Melde das Konto an')
   await expect(options.locator('.sign-in, .sign-out')).toHaveCount(0)
-  await expect(options.locator('.claude-hint')).toContainText('Abrechnung')
+  await expect(options.locator('.claude-hint')).toContainText('Abgerechnet wird über das gewählte Konto')
   await expect(modal.locator('.start')).toBeDisabled()
   await options.getByRole('button', { name: 'Erneut prüfen' }).click()
   await expect(options.getByRole('status')).toContainText('Claude Code ist bereit')

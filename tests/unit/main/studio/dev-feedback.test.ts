@@ -65,7 +65,10 @@ function rig() {
     record('ho-01m9j8wh4r6m9wcn32', sessionA, [notes[21]!.id!], 'waiting')
   ]
   const versions = createDevVersions(() => now)
-  const feedback = createDevFeedback({ journal: { of: () => records }, notes: async () => notes, versions })
+  /** Die Rückmeldungen, deren Datei der Nutzer gesperrt hat. */
+  const shut = new Set<string>()
+  const isShut = async (_environment: AbsolutePath, id: string) => shut.has(id)
+  const feedback = createDevFeedback({ journal: { of: () => records }, notes: async () => notes, isShut, versions })
   const gateway = createToolGateway({
     now: () => 1_000,
     token: () => `token-${++counter}`,
@@ -89,7 +92,7 @@ function rig() {
     const call = (tool: string, input: unknown = {}) => peer.receive({ id: 1, op: 'call', tool, input })
     return { grant, peer, call }
   }
-  return { connect, records, notes, versions, advance: (ms: number) => (now += ms) }
+  return { connect, records, notes, shut, versions, advance: (ms: number) => (now += ms) }
 }
 
 type Page = { result: { view: string; feedback: { id: number; note: string; text: string }[]; more: boolean } }
@@ -164,6 +167,20 @@ describe('dev_feedback: gesendete Hinweise per Cursor (agent-driven-interactions
     expect(await a.call('dev_feedback', { after: 21 })).toMatchObject({
       result: { feedback: [{ id: 22, text: 'jetzt gesendet', anchor: { kind: 'unclear' } }] }
     })
+  })
+
+  it('ein schon abgeholter Hinweis fehlt, sobald der Nutzer seine Datei sperrt, und behält seine Nummer (agenten-zugriff/78)', async () => {
+    const { connect, notes, shut } = rig()
+    const a = await connect(sessionA)
+    await a.call('open_dev_browser')
+    const before = await a.call('dev_feedback', { after: 19 })
+    expect(idsOf(before)).toEqual([20, 21])
+    shut.add(notes[19]!.id!)
+    const after = await a.call('dev_feedback', { after: 19 })
+    expect(idsOf(after)).toEqual([21])
+    expect(JSON.stringify(after)).not.toContain('Hinweis 20')
+    shut.clear()
+    expect(await a.call('dev_feedback', { after: 19 })).toEqual(before)
   })
 
   it('Ende der Bindung: Cursor und Nummern enden mit ihr', async () => {

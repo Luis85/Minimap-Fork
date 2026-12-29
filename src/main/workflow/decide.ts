@@ -1,5 +1,5 @@
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
-import type { DecisionAction } from '../../shared/workflow/review-write'
+import type { TicketDecision } from '../../shared/contract/workflow-review'
 import type { ReviewNote } from '../../shared/workflow/review-notes'
 import type { BoardWrite } from './board'
 import type { createReviewNotes } from './review-notes'
@@ -21,18 +21,10 @@ interface Capture {
     selection: ReviewSelection | undefined
   ) => Promise<Pick<ReturnSnapshot, 'checks' | 'code' | 'missing' | 'independent' | 'chat'>>
 }
-interface Decision {
-  confirmed?: number[] | undefined
-  review?: ReviewSelection | undefined
-  path: EntryPath
-  hash: string
-  action: DecisionAction
-  notes: Pick<ReviewNote, 'id' | 'version'>[]
-}
 const refused = { write: { kind: 'refused', reason: 'gone' }, handedOff: false } as const
 
 /** Die Oberfläche wählt IDs. Text, Bezug und Stand stammen ausschließlich aus der bestätigten lokalen Fassung. */
-function selection(input: Decision, all: ReviewNote[]) {
+function selection(input: TicketDecision, all: ReviewNote[]) {
   const active = all.filter((note) => note.status !== 'done')
   const versions = new Map(input.notes.map((note) => [note.id, note.version]))
   if (versions.size !== active.length || active.some((note) => versions.get(note.id) !== note.version)) return
@@ -74,7 +66,7 @@ export async function decideTicket(
   board: BoardWrite,
   root: AbsolutePath | undefined,
   notes: ReturnType<typeof createReviewNotes>,
-  input: Decision,
+  input: TicketDecision,
   capture: Capture
 ) {
   if (!root) return refused

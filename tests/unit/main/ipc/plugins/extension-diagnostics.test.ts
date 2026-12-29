@@ -40,7 +40,7 @@ function setup() {
     {
       environmentOf: (key) => (key === 'demo.a' ? a : b),
       keyOf: (_, root) => (root === a ? (allowed ? 'demo.a' : undefined) : 'demo.b'),
-      disabled: () => off
+      isOff: (id: string) => off.includes(id)
     }
   )
   const sender = fakeConnection('extension-host:1', 'extension-host')

@@ -16,6 +16,7 @@ import {
   useTemplateRef,
   watch
 } from 'vue'
+import { useShownSurface } from '../../composables/use-shown-surface'
 import {
   emptyBoard,
   INKS,
@@ -39,6 +40,8 @@ import WhiteboardLaser from './WhiteboardLaser.vue'
 import WhiteboardNotes from './WhiteboardNotes.vue'
 import WhiteboardStroke from './WhiteboardStroke.vue'
 import WhiteboardToolbar from './WhiteboardToolbar.vue'
+
+useShownSurface(() => ({}))
 
 const { page, storage, editor, locked } = defineProps<{
   page: string

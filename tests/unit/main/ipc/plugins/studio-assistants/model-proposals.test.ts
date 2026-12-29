@@ -1,6 +1,7 @@
 /** Vorschläge für das Modell laufen im Standardkonto des Ordners (mehrere-konten/08). */
 import { expect, it, vi } from 'vitest'
 import { proposeModel } from '@src/main/ipc/plugins/studio-assistants/model-proposals'
+import { createSessionRegister, isolatedAssistants } from '@src/main/sessions'
 import { absolutePath } from '@src/shared/brands'
 import { fakePage } from '@tests/fakes/connection'
 
@@ -8,8 +9,15 @@ const root = absolutePath('/projekt')
 function setup(standard: string | undefined) {
   const reviews = new Map(['claude', 'claude:arbeit'].map((id) => [id, vi.fn(async () => ({ value: '[]' }))]))
   const allows = vi.fn(() => true)
+  const register = createSessionRegister(
+    { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
+    { error: vi.fn() }
+  )
   const parts = {
-    providers: { resolve: (id: string) => ({ native: { review: reviews.get(id) } }) },
+    isolatedAssistants: isolatedAssistants(register, (id) => {
+      const review = reviews.get(id)
+      return review && { review }
+    }),
     policy: { allows },
     accounts: { of: () => standard },
     lease: async (_id: string, work: () => Promise<unknown>) => work(),
@@ -26,14 +34,18 @@ function setup(standard: string | undefined) {
     )
   return {
     propose,
+    register,
     allows,
     asked: () => [...reviews].filter(([, review]) => review.mock.calls.length).map(([id]) => id)
   }
 }
 
 it('fragt nur das Standardkonto und prüft die Regel für dieses', async () => {
-  const { propose, allows, asked } = setup('claude:arbeit')
-  await propose()
+  const { propose, allows, asked, register } = setup('claude:arbeit')
+  expect(await propose()).toEqual({ reason: 'invalid' })
+  expect(register.snapshot().records).toMatchObject([
+    { backend: { provider: 'claude:arbeit' }, origin: { singleTurn: 'assistant' }, reason: 'failed' }
+  ])
   expect(asked()).toEqual(['claude:arbeit'])
   expect(allows).toHaveBeenCalledWith(root, expect.objectContaining({ instanceId: 'claude:arbeit' }))
 })

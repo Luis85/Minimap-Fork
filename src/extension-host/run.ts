@@ -130,6 +130,7 @@ async function prepareAll(
       client,
       {
         ...manifest,
+        instance: part.key,
         enter,
         intercept,
         statusWords,

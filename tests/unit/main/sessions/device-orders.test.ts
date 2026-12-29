@@ -269,7 +269,14 @@ it.each(['client:fremd', 'agent:zweiter', 'plugin:analyse'])(
     if ('reason' in found) throw Error(found.reason)
     expect(await found.value.resume()).toHaveProperty('value')
     const start = vi.spyOn(next, 'start')
-    const phone = nativeAccess(new WeakSet(), resumed, found.value, () => true, catalogueTexts('de'))
+    const phone = nativeAccess(
+      new WeakSet(),
+      resumed,
+      found.value,
+      () => true,
+      catalogueTexts('de'),
+      async () => false
+    )
     expect(await phone.send('Weiter', (await phone.read())!.sequence)).toEqual({ value: true })
     expect(start.mock.calls[0]![0].config.profile).toBe('approval')
   }

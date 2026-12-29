@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useShownSurface } from '../../composables/use-shown-surface'
 /**
  * Der Tooltip einer Zeile im Session-Baum (sessions/42), einer für alle Arten:
  * - Session: Titel, Status, worauf sie wartet, Subagents und die letzte Nachricht.
@@ -20,6 +21,7 @@ type TipNode = Exclude<TreeNode<Session>, { kind: 'fold' }>
 
 const props = defineProps<{ node: TipNode; top: number; left: number; shellWord?: string | undefined }>()
 
+useShownSurface(() => ({}))
 const t = useMessages()
 const box = useTemplateRef('box')
 

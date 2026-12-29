@@ -1,3 +1,4 @@
+import { useShownSurfacesStore } from '@src/renderer/src/composables/use-shown-surface'
 import { openDetails, button, path } from './ticket-details.testutil'
 import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
@@ -9,7 +10,7 @@ import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
-import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
+import { useSessionPanesStore } from '@src/renderer/src/stores/session-panes'
 import { standardTickets, ticket } from './workflow-fixture'
 import { sids } from '@tests/fakes/session-id'
 
@@ -334,7 +335,7 @@ describe('TicketDetails', () => {
     await flushPromises()
     expect(wrapper.get('.sessions').text()).toContain('alt-1')
     expect(wrapper.findAll('.sessions button.session')).toHaveLength(1)
-    const openSession = vi.spyOn(useTerminalsStore(), 'openSession').mockResolvedValue()
+    const openSession = vi.spyOn(useSessionPanesStore(), 'openSession').mockResolvedValue()
     await wrapper.get('.sessions button.session').trigger('click')
     expect(openSession).toHaveBeenCalledWith(expect.objectContaining({ id: sids('s1')[0] }))
   })
@@ -366,4 +367,9 @@ describe('TicketDetails: Schalter „Worktree“ neben dem Start (worktree-manag
     expect(toggle.attributes('aria-pressed')).toBe('false')
     expect(toggle.text()).toBe('Worktree')
   })
+})
+
+it('meldet die Ticketdetails mit ihren Referenzen als zusätzliche Fläche bei Aufnahmen', async () => {
+  await openDetails('02')
+  expect(useShownSurfacesStore().surfaces.size).toBeGreaterThan(0)
 })

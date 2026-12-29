@@ -1,5 +1,6 @@
 import { lastKnown } from '../../../shared/sessions/native-context-usage'
 import { restoredCompactions } from '../../../shared/sessions/native-compaction'
+import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { renameStoredProfiles } from '../../../shared/sessions/native-values'
 import * as v from 'valibot'
 import { APP_FILES, type AppData } from '../../ports/app-data'
@@ -59,9 +60,18 @@ export function nativeStore(data: Pick<AppData, 'read'>): NativeReply<NativeEntr
   return decodeNative(read.value)
 }
 
+/** Ein wartender Stand ohne `files` seiner Anfragen: Das strenge Schema älterer Fassungen hielte sonst alles für kaputt. */
+function storedSnapshot(snapshot: NativeSnapshot): NativeSnapshot {
+  if (snapshot.phase !== 'active') return snapshot
+  return { ...snapshot, pending: snapshot.pending.map(({ files: _files, ...request }) => request) }
+}
+
 export function saveNative(data: Pick<AppData, 'update'>, entries: NativeEntry[]): NativeReply<true> {
   // Ohne `ownerOptions`: Sie stehen in ihrer eigenen Datei, das strenge Schema älterer Fassungen kennt sie nicht.
-  const stored = entries.map(({ ownerOptions: _own, ...entry }) => entry)
+  const stored = entries.map(({ ownerOptions: _own, conversation, ...entry }) => ({
+    ...entry,
+    conversation: { ...conversation, snapshot: storedSnapshot(conversation.snapshot) }
+  }))
   const failure = writeFailure(data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries: stored })))
   if (!failure) return { value: true }
   return { reason: failure === 'io' ? 'storage' : failure }

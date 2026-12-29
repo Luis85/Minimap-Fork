@@ -1,0 +1,8 @@
+{
+  "id": "wetter",
+  "name": "Wetter",
+  "version": "1.0.0",
+  "minAppVersion": "0.1.0",
+  "settings": { "ort": { "kind": "text", "scope": "app", "default": "", "pattern": "^(a+)+$", "title": "title" } },
+  "messages": { "en": { "title": "Title" } }
+}

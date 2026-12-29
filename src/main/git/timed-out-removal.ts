@@ -17,7 +17,7 @@ import type { Disposable } from '../ports/disposable'
 import type { BranchPlan } from './squash-branch'
 import { removeFolder, succeeded, type CleanUpSources } from './worktree-cleanup'
 import { checkUse, type RemovalGuard, type WorktreeGuard } from './worktree-holds'
-import { listOf, NOT_MAIN } from './worktree-list'
+import { completeListOf, listOf, NOT_MAIN } from './worktree-list'
 import type { WorktreeMemory } from './worktree-memory'
 
 type RetryResult =
@@ -110,6 +110,8 @@ async function pruneOne(
   guard: Pick<WorktreeGuard, 'holds'>
 ): Promise<RetryResult> {
   const { cli } = sources
+  // `prune` nähme auch einen Eintrag mit, den Git nicht lesen kann (worktree-management/36).
+  if (!(await completeListOf(environmentPath, sources))) return { ok: false, reason: 'git' }
   const unlocked = own && succeeded(await cli.unlockWorktree(environmentPath, entry.path))
   if (entry.locked && !unlocked) return { ok: false, reason: 'git' }
   let removed = false
@@ -124,10 +126,8 @@ async function pruneOne(
 
 async function pruneAndVerify(environmentPath: string, path: string, sources: CleanUpSources): Promise<boolean> {
   const pruned = succeeded(await sources.cli.pruneWorktrees(environmentPath))
-  const after = await listOf(environmentPath, sources)
-  return (
-    pruned && typeof after === 'object' && !after.linked.some((entry) => sameFolder(entry.path, path, sources.platform))
-  )
+  const after = await completeListOf(environmentPath, sources)
+  return pruned && !!after && !after.linked.some((entry) => sameFolder(entry.path, path, sources.platform))
 }
 
 interface RetryContext {
@@ -179,6 +179,8 @@ export async function retryRemoval(
   if (list === undefined) return { ok: false, reason: 'git' }
   if (list === NOT_MAIN) return { ok: false, reason: 'unknown' }
   const entry = list.linked.find((linked) => sameFolder(linked.path, path, sources.platform))
+  // Nicht genannt heißt nur in einer vollständigen Liste entfernt.
+  if (!entry && !(await list.complete())) return { ok: false, reason: 'git' }
   const others = list.linked.filter((linked) => linked !== entry)
   const context = { environmentPath, sources, memory, guard }
   const { linked, status, affectsOthers } = await inspectRetry(context, entry, others)

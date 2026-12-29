@@ -67,7 +67,7 @@ export async function deleteRemote(run: PanelRun, action: Delete): Promise<GitAc
   if (action.remote !== 'origin' || !tip || !isSafeRefName(branch) || !(await valid(run, action)))
     return failure('refused')
   const words = messages().gitBranches.remote
-  if (!(await run.confirm({ title: words.deleteTitle(branch), body: words.deleteBody(tip), action: words.delete })))
+  if (!run.confirm({ title: words.deleteTitle(branch), body: words.deleteBody(tip), action: words.delete }))
     return failure('cancelled')
   if (!run.current() || !(await run.validate()) || !(await valid(run, action))) return failure('refused')
   const to = await destination(run, run.target, true)

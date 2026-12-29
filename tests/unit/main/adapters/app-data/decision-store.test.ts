@@ -61,6 +61,14 @@ describe('Speicher der Entscheidungsläufe', () => {
     expect(runs.find((run) => run.startedAt === 3000)?.spent).toBeUndefined()
   })
 
+  it('fiel der Lauf, der eine Freigabe nutzte, aus dem Speicher, gilt sie für neue weiter als verbraucht (E358)', async () => {
+    const taken = ['e1']
+    const { store } = setup([{ ...request, phase: 'waiting', taken }])
+    const next = { ...request, sessionId: sid('00000000-0000-4000-8000-000000000002') }
+    expect(await store.register(root, next)).toBe('registered')
+    expect((await store.list(root))[1]).toMatchObject({ phase: 'active', spent: ['e1'] })
+  })
+
   it('meldet bei nicht schreibbaren App-Daten keinen Lauf an', async () => {
     const store = createAutopilotDecisionStore(failingAppData({ write: 'io' }), { error: vi.fn() }, 'posix')
     expect(await store.register(root, request)).toBe('unavailable')

@@ -126,3 +126,46 @@ it('hält das Material samt Auftrag im Budget der Review', async () => {
     )
   ).toBeUndefined()
 })
+
+it('zeigt den Inhalt eines ersetzten Ordners mit Zugangsdaten nicht im Diff der gleichnamigen Datei (agenten-zugriff/73)', async () => {
+  const files = [file, { ...file, path: 'conf' }, { ...file, path: 'conf/.env', change: 'deleted' as const }]
+  const worktrees = trees({ files, fileCount: 3 } as never)
+  const result = await reviewMaterial(root, item, original, {
+    ...worktrees,
+    credentials: (path) => path.endsWith('.env')
+  })
+  expect(worktrees.reviewDiff.mock.calls.map(([, input]) => input.file)).toEqual(['a.ts'])
+  expect(result?.binary).toEqual(['conf', 'conf/.env'])
+})
+
+it('nennt eine verknüpfte Datei mit Zugangsdaten nur, auch als Ziel eines Verweises, und prüft den Rest (agenten-zugriff/73)', async () => {
+  const source = (path: string, text: string | null = 'TOKEN=GEHEIM') => ({ path, hash: 'h', text })
+  const linked = { ...original, sources: [source('.env'), source('verweis'), source('plan.md', 'Plan')] }
+  const listed = {
+    sourceCredentials: async (path: string) => path === '.env' || path === 'verweis'
+  }
+  const result = await reviewMaterial(root, item, linked, { ...trees(), ...listed })
+  expect(result?.brief).not.toContain('GEHEIM')
+  expect(result?.brief).toContain('Plan')
+  expect(result?.binary).toEqual(['.env', 'verweis'])
+  // Schon beim Festhalten gesperrt: Auch dann gibt es eine Prüfung.
+  const captured = { ...original, sources: [source('.env', null)] }
+  expect((await reviewMaterial(root, item, captured, { ...trees(), ...listed }))?.binary).toEqual(['.env'])
+  // Unlesbar aus anderem Grund bleibt unvollständig.
+  const lost = { ...original, sources: [source('weg.md', null)] }
+  expect(await reviewMaterial(root, item, lost, { ...trees(), ...listed })).toBeUndefined()
+})
+
+it('nennt eine Datei mit Zugangsdaten nur, auch unter ihrem alten Namen, und als ungeprüft (agenten-zugriff/73)', async () => {
+  const files = [file, { ...file, path: '.env' }, { ...file, path: 'werte.txt', from: '.env' }]
+  const worktrees = trees({ files, fileCount: 3 } as never)
+  const result = await reviewMaterial(root, item, original, { ...worktrees, credentials: (path) => path === '.env' })
+  expect(worktrees.reviewDiff.mock.calls.map(([, input]) => input.file)).toEqual(['a.ts'])
+  const { changes } = JSON.parse(result!.brief) as { changes: object[] }
+  expect(changes).toMatchObject([
+    { path: 'a.ts', hunks: diff.hunks },
+    { path: '.env', withheld: 'credential-file' },
+    { path: 'werte.txt', from: '.env', withheld: 'credential-file' }
+  ])
+  expect(result?.binary).toEqual(['.env', 'werte.txt'])
+})

@@ -1,4 +1,5 @@
 import { actionResources } from './action-resources'
+import { coveredBy } from '../../shared/git/covered-rows'
 import { repositoryScope, type HistoryScope, type Comparison } from '../../shared/git/explore'
 import { pathsOf } from './worktree-diff'
 import type { CommittedFile } from '../../shared/git/worktree-details'
@@ -24,6 +25,7 @@ import { workingStateOf, type WorkingState } from '../../shared/git/working-chan
 import { changedFilesOf, uncommittedOf } from '../../shared/git/worktree-details'
 import { commitCountOf } from '../../shared/git/worktree-output'
 import type { GitBarCli } from '../ports/git-cli'
+import { credentialRefusal } from './covered-files'
 import { inCheckout, outside, reasonOf, viewOf, type Answer, type GitBarSources } from './git-bar-sources'
 import { workingText } from './git-inspect'
 import { displayedPush, firstPublication } from './panel-push'
@@ -112,26 +114,24 @@ export function readHistory(
   })
 }
 
+type PatchRefusal = Answer<never> | undefined
+
 type ComparisonResult = GitPatch & { base: string; tip: string; files: CommittedFile[]; fileCount: number }
 /** Der Commit zu `ref`; nichts, wenn es keiner ist, auch nicht zu einem vollen Hash: In einem Teilbaum zählten Pfade ab dort. */
 async function resolveRevision(cli: GitBarCli, top: string, ref: string) {
   const log = await cli.history(top, 1, { ...repositoryScope(), ref })
   return historyLogOf(log)?.[0]?.hash
 }
-/**
- * Ist jede Datei offen, die ein Diff von `file` zeigen kann? Einen Pfad, der im anderen Stand ein Ordner war, zeigt Git
- * mit allem, was darin liegt.
- */
-async function coversOnlyOpen(
+/** Warum es den Diff von `file` nicht gibt: Etwas, das er zeigen kann, ist zu oder enthält Zugangsdaten. */
+async function coveredRefusal(
   changes: readonly CommittedFile[],
   file: Pick<CommittedFile, 'path' | 'from'>,
   view: RepositoryView
-): Promise<boolean> {
-  if (view.whole) return true
-  const asked = [file.path, file.from].filter((path) => path !== null)
-  const covers = (path: string | null) => path !== null && asked.some((one) => `${path}/`.startsWith(`${one}/`))
-  const covered = changes.filter(({ path, from }) => covers(path) || covers(from))
-  return (await view.open(covered)).length === covered.length
+): Promise<PatchRefusal> {
+  if (view.whole) return undefined
+  const covered = coveredBy(changes, file)
+  if ((await view.open(covered)).length !== covered.length) return outside
+  return credentialRefusal(file, changes, view.credentials)
 }
 
 /** Erst beide Spitzen festhalten. Die Liste bestimmt die erlaubten Pfade und bei Umbenennung den alten Namen. */
@@ -153,7 +153,8 @@ export function readComparison(
     if (!query.path) return { ok: true, ...result, patch: '', truncated: false }
     const file = result.files.find((item) => item.path === query.path)
     if (!file) return { ok: false, reason: 'unknown' }
-    if (!(await coversOnlyOpen(changes, file, view))) return outside
+    const refusal = await coveredRefusal(changes, file, view)
+    if (refusal) return refusal
     const run = await cli.fileDiff(top, { base, branch: tip, endpoints: true }, pathsOf(file))
     if ('reason' in run || run.exitCode !== 0) return { ok: false, reason: reasonOf(run) }
     return { ok: true, ...result, ...cappedPatch(run.stdout) }
@@ -180,8 +181,6 @@ async function untrackedPatch(top: string, file: string, sources: GitBarSources)
   return text === undefined ? { ok: false, reason: 'unknown' } : { ok: true, ...cappedPatch(addedFilePatch(text)) }
 }
 
-type PatchRefusal = Answer<never> | undefined
-
 /**
  * Eine neue Datei liest Minimap selbst, ohne Git zu fragen; darum muss `git status` sie als neu nennen, sonst käme auch
  * eine ignorierte oder unveränderte heraus.
@@ -205,7 +204,7 @@ async function trackedRefusal(top: string, target: GitDiffTarget, sources: GitBa
   if (!changes) return { ok: false, reason: reasonOf(run) }
   const row = changes.find((file) => file.path === path && (from === null || file.from === from))
   if (!row) return { ok: false, reason: 'unknown' }
-  return (await coversOnlyOpen(changes, row, viewOf(sources))) ? undefined : outside
+  return coveredRefusal(changes, row, viewOf(sources))
 }
 
 /**
@@ -217,6 +216,8 @@ async function patchRefusal(top: string, target: GitDiffTarget, sources: GitBarS
   if (view.whole) return undefined
   const { path, from } = target
   if ((await view.shut(path)) || (from !== null && (await view.shut(from)))) return outside
+  const refusal = await credentialRefusal(target, [], view.credentials)
+  if (refusal) return refusal
   return target.kind === 'untracked' ? untrackedRefusal(top, path, sources) : trackedRefusal(top, target, sources)
 }
 

@@ -26,6 +26,7 @@ import { fakePage } from '@tests/fakes/connection'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { nativeEntry, nativeRegister } from '@tests/fakes/native-entry'
 import { sid } from '@tests/fakes/session-id'
+import { extensionSettingsParts } from '@tests/support/extension-settings'
 
 const ports: NodePortMain[] = []
 afterEach(() => {
@@ -71,6 +72,7 @@ async function connected() {
     git: { state: vi.fn() },
     commands: { run: vi.fn() },
     extensionProfile: jsonExtensions(memoryAppData().appData, { error: () => {} }),
+    settings: extensionSettingsParts(),
     log: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
   }
   let accept: ((stream: OpenedStream) => void) | undefined

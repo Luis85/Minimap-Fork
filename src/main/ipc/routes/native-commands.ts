@@ -1,4 +1,5 @@
 /** Fenster und externe Clients beantworten dieselbe gespeicherte Anfrage am Tor. */
+import { native } from '../../../shared/contract/native'
 import { sessionsAnswer, sessionsInterrupt, sessionsSteer } from '../../../shared/agent-api/operations/native-turns'
 import { operationRequest } from '../../../shared/contract/operation-request'
 import type { NativeAnswer, NativeInterrupt, NativeSteer } from '../../../shared/sessions/native-provider'
@@ -31,6 +32,7 @@ export function nativeCommands(parts: AgentOperationParts) {
   const interrupt = askGate(parts, operationRequest(sessionsInterrupt))
   const steer = askGate(parts, operationRequest(sessionsSteer))
   return {
+    activity: askGate(parts, native.deviceActivity),
     async answer({ sessionId, ...input }: NativeAnswer, page: WindowConnection) {
       return accepted(await answer({ session: sessionId, ...input }, page))
     },

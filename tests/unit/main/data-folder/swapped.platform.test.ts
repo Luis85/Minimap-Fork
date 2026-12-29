@@ -115,14 +115,16 @@ describe.each(doors)('ein Tausch zwischen Frage und Zugriff, %s', (_name, door) 
 it('die Probe selbst: Wer fragt und dann den Pfad noch einmal auflöst, fällt auf', async () => {
   const naive = (closed: ClosedAt): Door => ({
     closed,
+    within: () => naive(closed),
     read: async (target, step) => ((await closed(target)) ? outside : step(target, async () => {})),
     look: async (target, step) => ((await closed(target)) ? outside : step(target)),
     near: async (target, step) => ((await closed(target)) ? outside : step(target))
   })
-  const read = await swappedAt(naive, 'readText', 1, 'danach')
+  // Die erste Frage gilt dem genannten Namen (agenten-zugriff/73), die zweite stellt die Tür vor dem Zugriff.
+  const read = await swappedAt(naive, 'readText', 2, 'danach')
   expect(read.told).toContain(SECRET_TEXT)
   await read.given.dispose()
-  const { before, given } = await swappedAt(naive, 'writeText', 1, 'danach')
+  const { before, given } = await swappedAt(naive, 'writeText', 2, 'danach')
   expect(await stored(given)).not.toEqual(before)
 })
 

@@ -8,6 +8,7 @@ import { readWorkingState } from '@src/main/git/git-bar'
 import { expect, it, vi, type TestContext } from 'vitest'
 import { gitCliOn } from '@src/main/adapters/git-cli/git-cli'
 import { createGitActions } from '@src/main/git/git-actions'
+import { windowGitRuns } from '@src/main/git/window-git-runs'
 import { absolutePath } from '@src/shared/brands'
 import { fakePtyPort } from '@tests/fakes/pty'
 
@@ -30,13 +31,16 @@ for (const kind of ['push', 'force-push'] as const)
       queueMicrotask(() => ptys.last().exit({ code: 0 }))
       return handle
     }
-    const service = createGitActions({
-      cli,
-      files: nodeGitFiles,
-      platform: process.platform === 'win32' ? 'win32' : 'posix',
-      visible: { pty: ptys.port, gitTerminal: async () => ({ file: 'git', name: 'git', args: [], env: {} }) },
-      refresh: vi.fn()
-    })
+    const service = windowGitRuns(
+      createGitActions({
+        authorize: async () => ({ dispose: () => undefined }),
+        cli,
+        files: nodeGitFiles,
+        platform: process.platform === 'win32' ? 'win32' : 'posix',
+        visible: { pty: ptys.port, gitTerminal: async () => ({ file: 'git', name: 'git', args: [], env: {} }) },
+        refresh: vi.fn()
+      })
+    )
     const pending = service.run(cwd, kind === 'push' ? { kind, source: state.review } : { kind }, {
       page: 1,
       requestId: 1,
@@ -107,13 +111,16 @@ async function setup({ onTestFinished }: TestContext) {
   if (!state.ok || !state.review) throw new Error('Bestätigungsstand fehlt')
   const action = { kind: 'commit', message: 'Nur A', review: state.review } as const
   const create = () =>
-    createGitActions({
-      cli,
-      platform,
-      files: nodeGitFiles,
-      visible: { pty: fakePtyPort().port, gitTerminal: async () => undefined },
-      refresh: vi.fn()
-    })
+    windowGitRuns(
+      createGitActions({
+        authorize: async () => ({ dispose: () => undefined }),
+        cli,
+        platform,
+        files: nodeGitFiles,
+        visible: { pty: fakePtyPort().port, gitTerminal: async () => undefined },
+        refresh: vi.fn()
+      })
+    )
   let actions = create()
   const run = (request = action) =>
     actions.run(cwd, request, { page: 1, requestId: 1, prompt: vi.fn(), output: vi.fn() })

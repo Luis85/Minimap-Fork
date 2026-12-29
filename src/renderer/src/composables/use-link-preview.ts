@@ -33,6 +33,7 @@ export function useLinkPreview(props: Options) {
   const settings = useSettingsStore()
   const tooltip = useId()
   const shown = shallowRef<Preview>()
+  const path = ref<string>()
   const label = ref('')
   const style = ref({})
   let current: HTMLElement | undefined
@@ -46,6 +47,7 @@ export function useLinkPreview(props: Options) {
     current = undefined
     release(shown.value)
     shown.value = undefined
+    path.value = undefined
   }
 
   async function display(link: HTMLElement, serial: number) {
@@ -67,6 +69,7 @@ export function useLinkPreview(props: Options) {
     }
     label.value = address
     link.setAttribute('aria-describedby', tooltip)
+    path.value = target?.path
     shown.value = preview
   }
 
@@ -115,5 +118,5 @@ export function useLinkPreview(props: Options) {
     },
     { immediate: true, flush: 'post' }
   )
-  return { shown, label, style, tooltip }
+  return { shown, path, label, style, tooltip }
 }

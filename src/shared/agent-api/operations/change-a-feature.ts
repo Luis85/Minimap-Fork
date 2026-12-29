@@ -113,7 +113,9 @@ export const boardAssignEpic = defineOperation({
         feature: v.string(),
         /** Der neue Stand; fehlt, wenn das Feature blieb, wie es war. */
         revision: v.optional(v.string()),
-        reason: v.optional(v.picklist(['not-found', 'outside-scope', 'revision-changed', 'write-failed'])),
+        reason: v.optional(
+          v.picklist(['not-found', 'outside-scope', 'credential-file', 'revision-changed', 'write-failed'])
+        ),
         /** Zu `write-failed` und `outside-scope`: die Datei und warum sie nicht ging. */
         file: v.optional(v.strictObject({ reason: v.picklist(FILE_REASONS), entry: v.string() }))
       })

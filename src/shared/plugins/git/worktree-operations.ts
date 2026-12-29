@@ -5,7 +5,7 @@
  * in `src/main/ipc/plugins/git/worktree-operations.ts`.
  */
 import * as v from 'valibot'
-import { defineOperation } from '../../agent-api/define-operation'
+import { CREDENTIAL_WORDS, defineOperation } from '../../agent-api/define-operation'
 import { details, diff, reviewRequest, reviewView, worktreeDiffTarget, worktreePath } from '../../contract/git'
 import {
   nothingAsked,
@@ -111,7 +111,7 @@ export const gitWorktreeDiff = defineOperation({
     'The patch of one file of a worktree. "comparison.kind": branch (all its commits against where it started), ' +
     'uncommitted (the working copy against HEAD) or commit (with "hash"). "worktree" null means the main folder, only ' +
     `with uncommitted. "truncated": the patch was too long. ${PATHS}unlisted: that file did not change there. ` +
-    `unreadable: a new file that cannot be read. ${UNKNOWN}${FAILED}${SHUT}`,
+    `unreadable: a new file that cannot be read. ${UNKNOWN}${FAILED}${SHUT}${CREDENTIAL_WORDS}`,
   example: { worktree: EXAMPLE_PATH, comparison: { kind: 'branch' }, path: 'src/main.ts' }
 })
 
@@ -124,7 +124,7 @@ export const gitReviewDiff = defineOperation({
   description:
     'The complete diff of one file of a worktree, line by line, never shortened, with a "stamp" that names exactly this ' +
     'version for a review. "source": committed (the branch against where it started) or open (not committed yet). ' +
-    `${PATHS}${REVIEW_WORDS}${SHUT}`,
+    `${PATHS}${REVIEW_WORDS}${SHUT}${CREDENTIAL_WORDS}`,
   example: { path: EXAMPLE_PATH, file: 'src/main.ts', source: 'committed' }
 })
 
@@ -136,7 +136,7 @@ export const gitWorktreeText = defineOperation({
   reasons: review,
   description:
     'The current text of a file that changed in a worktree. "source" says in which list it stands: committed or open. ' +
-    `${PATHS}${REVIEW_WORDS}${SHUT}`,
+    `${PATHS}${REVIEW_WORDS}${SHUT}${CREDENTIAL_WORDS}`,
   example: { path: EXAMPLE_PATH, file: 'src/main.ts', source: 'open' }
 })
 
@@ -169,7 +169,7 @@ export const gitMarkdownHead = defineOperation({
   description:
     'A Markdown file as it is in the last commit (HEAD). "path" is relative to the folder of the environment. ' +
     '"revision" names this version. no-repository: the environment belongs to no repository. git-missing: no usable ' +
-    `Git. untracked: the last commit does not have it. unavailable: Git could not read it. ${SHUT}`,
+    `Git. untracked: the last commit does not have it. unavailable: Git could not read it. ${SHUT}${CREDENTIAL_WORDS}`,
   example: { path: 'docs/README.md' }
 })
 

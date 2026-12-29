@@ -168,6 +168,7 @@ export const failures: FailuresMessages = {
     denied: 'You do not have permission to do this.',
     noSpace: 'There is no free space left.',
     readOnly: 'The drive is read-only.',
+    credentialFile: 'The file is on the list “Files with credentials”.',
     failed: 'That did not work.',
     at: (entry, problem) => `${entry}: ${problem}`,
     leftAs: (problem, name) => `${problem} It is now named "${name}".`

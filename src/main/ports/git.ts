@@ -121,6 +121,8 @@ export interface GitWorkflow {
   status(folder: string): Promise<GitResult<string>>
   /** Die Ausgabe von `git worktree list --porcelain`. */
   listWorktrees(repo: string): Promise<GitResult<string>>
+  /** Nennt diese Ausgabe jeden Worktree (worktree-management/36)? Unklar heißt nein; nur dann ist ein Branch „nirgends“. */
+  listsAll(listing: string): Promise<boolean>
   /** Die ignorierten Dateien im Ordner, wie `git ls-files --others --ignored` sie nennt. */
   listIgnored(folder: string): Promise<GitResult<string>>
 }

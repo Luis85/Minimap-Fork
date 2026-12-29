@@ -9,6 +9,7 @@
  * Kommentare. Unten eine Zeile Aktionen mit dem, was sie bewirken (`TicketFooter`).
  */
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { useShownSurface } from '../../composables/use-shown-surface'
 import { useRunbook } from '../../composables/use-runbook'
 import RunbookPanel from './RunbookPanel.vue'
 import { isClosed } from '../../../../shared/workflow/board'
@@ -37,6 +38,8 @@ import TicketNotices from './TicketNotices.vue'
 import TicketReferences from './TicketReferences.vue'
 import './ticket-sections.css'
 
+// Referenzen im Ticket dürfen über die aufgelisteten Board-Dateien hinausweisen.
+useShownSurface(() => ({}))
 const board = useWorkflowStateStore()
 const navigation = useWorkflowNavigationStore()
 const writes = useWorkflowWritesStore()

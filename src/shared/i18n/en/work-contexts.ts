@@ -114,6 +114,7 @@ export const workContexts = {
     'unsupported-version': 'Newer app version needed',
     storage: 'Not saved',
     'operation-reused': 'Operation already used',
+    'newer-draft': 'Newer version exists',
     'no-environment': 'No project',
     unavailable: 'Folder unavailable',
     relink: 'Reassign folder',
@@ -136,7 +137,10 @@ export const workContexts = {
     conflicts: (count: number) => (count === 1 ? '1 open conflict' : `${count} open conflicts`),
     otherDrafts: 'More drafts',
     draftFrom: (when: string) => `Draft from ${when}`,
+    newerDraft: 'Newer version from another window',
+    newerFrom: (when: string) => `Newer version from another window · ${when}`,
     adopt: 'Adopt',
+    discardNewer: 'Discard',
     loading: 'Loading'
   }
 }

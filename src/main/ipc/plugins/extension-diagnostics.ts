@@ -18,7 +18,7 @@ interface ExtensionTraces {
 type Access = {
   environmentOf(key: string): AbsolutePath | undefined
   keyOf(id: string, root?: AbsolutePath): string | undefined
-  disabled(): readonly string[]
+  isOff(id: string): boolean
 }
 
 /** Der Sender gehört zur Generation, der Schlüssel zur geladenen Instanz.
@@ -54,7 +54,7 @@ export function bindExtensionDiagnostics(
       const part = parts.find((item) => item.key === key)
       if (!part?.manifest.diagnostics?.length) return
       const root = key === part.id ? undefined : access.environmentOf(key)
-      if ((part.id !== key && !root) || access.disabled().includes(part.id) || access.keyOf(part.id, root) !== key) {
+      if ((part.id !== key && !root) || access.isOff(part.id) || access.keyOf(part.id, root) !== key) {
         end(key)
         return
       }

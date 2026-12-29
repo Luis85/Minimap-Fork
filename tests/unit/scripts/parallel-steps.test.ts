@@ -59,7 +59,7 @@ describe('runSteps', () => {
 })
 
 describe('typecheckSteps', () => {
-  it('prüft die vier tsconfigs inkrementell mit eigenem Stand je Prüfung, den Hauptprozess in Teilen, vue-tsc mit 8 GiB', () => {
+  it('prüft die vier tsconfigs inkrementell mit eigenem Stand je Prüfung, Hauptprozess und Oberfläche in Teilen', () => {
     const steps = typecheckSteps('node', '/r')
     expect(steps.map(({ args }) => args.slice(-1)[0])).toEqual([
       'tsconfig.node.json',
@@ -67,19 +67,22 @@ describe('typecheckSteps', () => {
       'tsconfig.node.json',
       'tests/e2e/tsconfig.e2e.json',
       'tsconfig.web.json',
+      'tsconfig.web.json',
+      'tsconfig.web.json',
+      'tsconfig.web.json',
       'tsconfig.scripts.json'
     ])
     expect(steps.every(({ file, args }) => file === 'node' && args.includes('--noEmit'))).toBe(true)
-    const web = steps.find(({ args }) => args.includes('tsconfig.web.json'))
-    expect(web?.args[0]).toBe('--max-old-space-size=8192')
-    expect(web?.args[2]).toContain('vue-tsc')
     const states = steps.map(({ args }) => args[args.indexOf('--tsBuildInfoFile') + 1])
     expect(states).toEqual([
-      '.tsbuildinfo/node-quellen.tsbuildinfo',
-      '.tsbuildinfo/node-tests-main.tsbuildinfo',
-      '.tsbuildinfo/node-tests.tsbuildinfo',
+      '.tsbuildinfo/quellen.tsbuildinfo',
+      '.tsbuildinfo/tests-main.tsbuildinfo',
+      '.tsbuildinfo/tests.tsbuildinfo',
       '.tsbuildinfo/e2e.tsbuildinfo',
-      '.tsbuildinfo/web.tsbuildinfo',
+      '.tsbuildinfo/web-vertrag.tsbuildinfo',
+      '.tsbuildinfo/web-ansichten.tsbuildinfo',
+      '.tsbuildinfo/web-komponententests.tsbuildinfo',
+      '.tsbuildinfo/web-tests.tsbuildinfo',
       '.tsbuildinfo/scripts.tsbuildinfo'
     ])
     expect(steps.every(({ args }) => args.includes('--incremental'))).toBe(true)
@@ -87,12 +90,21 @@ describe('typecheckSteps', () => {
 })
 
 describe('typecheckLanes', () => {
-  it('fährt vue-tsc neben den Teilen des Hauptprozesses, diese nacheinander, und jede Prüfung genau einmal', () => {
+  it('fährt die großen Teile der Oberfläche neben dem Hauptprozess und den kleinen Prüfungen, jede genau einmal', () => {
     const lanes = typecheckLanes('node', '/r')
-    expect(lanes.map((lane) => lane.flat().map(({ args }) => args.at(-1)))).toEqual([
-      ['tsconfig.web.json'],
-      ['tsconfig.node.json', 'tsconfig.node.json', 'tsconfig.node.json'],
-      ['tests/e2e/tsconfig.e2e.json', 'tsconfig.scripts.json']
+    expect(lanes.map((lane) => lane.flat().map(({ name }) => name))).toEqual([
+      ['Typen: Oberfläche (Vue)', 'Typen: Tests der Komponenten und Clickdummys (Vue)'],
+      [
+        'Typen: Quellen des Hauptprozesses und Tests von src/shared',
+        'Typen: Tests des Hauptprozesses',
+        'Typen: Tests von IPC, App und Agenten-Zugriff, übrige Tests'
+      ],
+      [
+        'Typen: E2E',
+        'Typen: scripts/',
+        'Typen: src/shared mit seinen Tests, Oberfläche',
+        'Typen: übrige Tests der Oberfläche (Vue)'
+      ]
     ])
     // Jede Prüfung ist ein eigenes Glied: Eine rote hält die nächste nicht auf.
     expect(lanes.flat().every((chain) => chain.length === 1)).toBe(true)
@@ -144,7 +156,7 @@ describe('checkFastLanes', () => {
     expect(steps.at(-1)?.args.slice(1, 4)).toEqual(['run', '--passWithNoTests', 'tests/unit/a.test.ts'])
   })
 
-  it('fährt auf einem kleinen Rechner alles nacheinander, ohne vue-tsc, und nennt es übersprungen (testarchitektur/101)', () => {
+  it('fährt auf einem kleinen Rechner alles nacheinander, ohne die Oberfläche, und nennt sie übersprungen (testarchitektur/101)', () => {
     const lanes = checkFastLanes('node', '/r', ['--changed'], { small: true })
     expect(lanes).toHaveLength(1)
     expect(lanes.flat(2).map(({ name }) => name)).toEqual([
@@ -156,9 +168,7 @@ describe('checkFastLanes', () => {
       'oxlint',
       'Vitest (betroffene Tests)'
     ])
-    expect(skippedLines(['Typen: Oberfläche (vue-tsc)'])).toBe(
-      'Typen: Oberfläche (vue-tsc): übersprungen, prüft die CI\n'
-    )
+    expect(skippedLines(['Typen: Oberfläche (Vue)'])).toBe('Typen: Oberfläche (Vue): übersprungen, prüft die CI\n')
   })
 })
 

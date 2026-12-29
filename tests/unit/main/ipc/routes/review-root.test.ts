@@ -9,10 +9,10 @@ import { workflowStores } from '@tests/fakes/workflow-profile'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeReviewThreads } from '@tests/fakes/review-threads'
 import { memoryFiles } from '@tests/fakes/memory-files'
-import { withReviewReading } from '@tests/support/review-route'
+import { withReviewReading, type ReviewRouteParts } from '@tests/support/review-route'
 import { routeHarness } from '@tests/support/route-harness'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
-import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
+import { routeWorkflow } from '@src/main/ipc/routes/workflow'
 import type { ReviewThreadsMain } from '@src/main/workflow'
 
 const window = absolutePath('/test')
@@ -28,7 +28,7 @@ function setup(threads: () => ReviewThreadsMain | undefined) {
     registry: { environmentOf: () => ({ path: window, name: 'Test' }) },
     reviewThreads: threads,
     board: { state: {}, watch: { refreshWorkflow: vi.fn() } }
-  } as unknown as WorkflowParts
+  } as unknown as ReviewRouteParts
   const route = routeHarness<Page>((router) => routeWorkflow(router, withReviewReading(parts)))
   const create = () => route.call(workflow.changeReviewNotes, { path, change: { kind: 'create', note } }, sender)
   const texts = async () => {
