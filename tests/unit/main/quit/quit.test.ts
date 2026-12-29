@@ -40,10 +40,12 @@ let sessions: Session[]
 /** Die Rückfrage, der erste Schritt im Ablauf beim Beenden (`app/quit-flow.ts`, dort die Fälle mit zweitem Beenden). */
 const ask = (
   openSessions: () => Promise<Session[]> = async () => sessions,
-  isDirectTerminal?: (id: string) => boolean
+  isDirectTerminal?: (id: string) => boolean,
+  isCurrent?: () => boolean
 ): Promise<boolean> =>
   mayQuit({
     openSessions,
+    isCurrent,
     runningShells,
     runningWork,
     windows,
@@ -203,4 +205,17 @@ it('bricht nach Widerruf eines Fensters während der gemeinsamen Rückfrage vor 
   expect(await ask()).toBe(false)
   expect(leave.askToLeave).toHaveBeenCalledTimes(2)
   expect(stop.stopRunning).not.toHaveBeenCalled()
+})
+
+it('stoppt nach einer überholten Zustimmung keine laufenden Sessions', async () => {
+  sessions = [running('a')]
+  let current = true
+  question.askQuit.mockImplementationOnce(async () => {
+    current = false
+    return { choice: 'stop' }
+  })
+  expect(await ask(undefined, undefined, () => current)).toBe(false)
+  expect(question.askQuit).toHaveBeenCalledOnce()
+  expect(stop.stopRunning).not.toHaveBeenCalled()
+  expect(stop.runningOf).not.toHaveBeenCalled()
 })

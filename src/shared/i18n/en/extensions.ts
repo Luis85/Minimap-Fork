@@ -38,7 +38,7 @@ export const extensions: ExtensionMessages = {
   codeStays: 'Loaded code keeps running until the window reloads.',
   reloadWindow: 'Reload window',
   safeMode: {
-    restartBlocked: 'Cannot restart. Minimap is already preparing to quit.',
+    restartBlocked: 'Minimap is quitting. Cancel quitting and try again.',
     title: 'Safe mode',
     restart: 'Restart normally',
     menu: 'Restart without extensions',

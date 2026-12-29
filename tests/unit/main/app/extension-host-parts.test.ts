@@ -247,7 +247,7 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
       if (state === 'Beenden') isQuitting.mockReturnValue(true)
       made.host.restart(true)
       expect(page.send).toHaveBeenCalledExactlyOnceWith(app.notice.channel, {
-        message: 'Neustart nicht möglich. Minimap bereitet bereits das Beenden vor.',
+        message: 'Minimap wird gerade beendet. Brich das Beenden ab und versuche es dann erneut.',
         calm: true
       })
       expect(quit).toHaveBeenCalledTimes(state === 'Neustart' ? 1 : 0)

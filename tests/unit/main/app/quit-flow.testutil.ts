@@ -73,7 +73,7 @@ export function setup(
   const fake = fakeApp()
   const list = steps(fake.log)
   const options = {
-    ask: vi.fn((_decided?: () => void) => ask()),
+    ask: vi.fn((_decided?: () => void, _isCurrent?: () => boolean) => ask()),
     cancelled: vi.fn(),
     sessionEnds: vi.fn(),
     quiet: vi.fn(quiet),
