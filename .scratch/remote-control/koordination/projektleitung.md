@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 12:05 Uhr: Der Server läuft seit 12:02 Uhr auf `c2d9553dcd`,** Port 47831 antwortet, 47832 ist aus, keine Warnung im Protokoll. Ich messe bis 12:14 Uhr samt Startphase; **bitte so lange keine schweren Läufe** und die Aufzeichnung nicht ersetzen.
+
 **29.12.2026, 12:03 Uhr: Dem Nutzer ist `c2d9553dcd` zum Einspielen empfohlen** (grün, mit 369, ohne 375, also ohne Umzug der Chats). Anlass ist FB-147: Am Server fehlt ihm das Archivieren. Der Port wechselt dabei auf 47831.
 
 **29.12.2026, 11:58 Uhr: 383 kommt noch in #372** (FB-145, geteilte Ansicht schrumpft beim Schreiben, `ComposerImages.vue`). Klein; bitte mit dem Push der Ladeansichten (374). 384 kommt nach dem Merge.
