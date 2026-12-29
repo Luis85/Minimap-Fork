@@ -46,7 +46,34 @@ export const feedback = {
   checking: 'Looking for the issue on GitHub…',
   check: 'Look for issue on GitHub',
   unknown: 'GitHub did not confirm creation.',
-  notFound: 'No matching issue found. Before sending again, check whether it has since appeared on GitHub.',
+  reviewTitle: 'Which issue matches your feedback?',
+  selectionChanged: 'The list has changed. Check the matches again.',
+  notFound: 'No matching issue found.',
+  issueList: 'View all issues on GitHub',
+  duplicate:
+    'Your issue may already be public, even if it is missing from this list. Sending again could create a duplicate.',
+  exact: 'Identical text',
+  assigned: 'Already linked to other feedback',
+  foreign: 'Another GitHub account',
+  mine: 'This is my issue',
+  none: 'None of these are mine',
+  released:
+    'You can edit this draft again. Before sending again, check GitHub for an existing issue, then open a new preview.',
+  prepareBackup: 'Prepare backup',
+  restart: 'Back up and start over',
+  backupTitle: 'Back up feedback and start over?',
+  backupHelp: 'You can also back up this file and start over with an empty list.',
+  backupWarning:
+    'All feedback will disappear from the list, including pending submissions and issue links. The backup contains your private text.',
+  source: 'Feedback file',
+  backupPath: 'Backup location',
+  moveFile: 'Move the file shown here to a safe place. It may contain private text. Then reload your feedback.',
+  pendingTitle: 'Close without saving issue links?',
+  pendingWarning:
+    'These links have not been saved to your profile yet. They will be lost when you quit. Save them in each entry or copy them first.',
+  pendingClose: 'Close anyway',
+  pendingStay: 'Minimap will stay open. Save the issue links in your feedback or close this form.',
+  outgoingLength: 'Full issue text',
   receipt: 'The issue is public. Its link could not be saved to your profile yet. Save it now without sending again.',
   saveLink: 'Save link to profile',
   copy: 'Copy text',
@@ -97,9 +124,14 @@ export const feedback = {
     forbidden: 'The GitHub account lacks permission. Check your account and its access to the repository.',
     unavailable: 'GitHub could not complete the request. Check GitHub’s status and try again later.',
     'account-changed': 'The GitHub account changed. Check which account is signed in before trying again.',
-    ambiguous:
-      'The issue could not be matched reliably. Check the issues on GitHub. Minimap will not resend this feedback.',
-    expired: 'This preview is no longer valid. Open it again and check the content.'
+    'feedback-title': 'The title must fit on one line. Remove any line breaks.',
+    'feedback-send-clock': 'GitHub did not return a valid time. Open a new preview later.',
+    'feedback-check-clock': 'GitHub’s time is unavailable. Search again to make the draft editable.',
+    'feedback-wait':
+      'To edit this draft again, search at least ten minutes after the attempt. The waiting period uses GitHub’s time.',
+    'feedback-package-required':
+      'Only the packaged Minimap app connects to GitHub for feedback. You can save or copy the text here.',
+    expired: 'This confirmation has expired. Review the details again before continuing.'
   },
   problem: 'Problem',
   idea: 'Idea',

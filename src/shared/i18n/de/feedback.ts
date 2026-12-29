@@ -47,7 +47,35 @@ export const feedback = {
   checking: 'Sucht das Issue auf GitHub …',
   check: 'Issue auf GitHub suchen',
   unknown: 'GitHub hat das Erstellen nicht bestätigt.',
-  notFound: 'Kein passendes Issue gefunden. Prüfe vor dem erneuten Senden, ob es inzwischen auf GitHub erschienen ist.',
+  reviewTitle: 'Welches Issue gehört zu deiner Rückmeldung?',
+  selectionChanged: 'Die Liste hat sich geändert. Prüfe die Treffer noch einmal.',
+  notFound: 'Kein passendes Issue gefunden.',
+  issueList: 'Alle Issues auf GitHub ansehen',
+  duplicate:
+    'Auch wenn hier kein passendes Issue steht, kann deine Meldung schon öffentlich sein. Wenn du sie erneut sendest, kann sie doppelt erscheinen.',
+  exact: 'Wortgleicher Text',
+  assigned: 'Schon einer anderen Rückmeldung zugeordnet',
+  foreign: 'Anderes GitHub-Konto',
+  mine: 'Das ist meine Meldung',
+  none: 'Keine davon ist meine',
+  released:
+    'Du kannst den Entwurf wieder bearbeiten. Prüfe vor dem erneuten Senden auf GitHub, ob die Meldung schon da ist. Öffne dann eine neue Vorschau.',
+  prepareBackup: 'Sicherung vorbereiten',
+  restart: 'Sichern und neu beginnen',
+  backupTitle: 'Rückmeldungen sichern und neu beginnen?',
+  backupHelp: 'Du kannst die Datei auch sichern und mit einer leeren Liste neu beginnen.',
+  backupWarning:
+    'Alle Rückmeldungen verschwinden aus der Liste, auch offene Versuche und Belege. Die Sicherung enthält deine privaten Texte.',
+  source: 'Datei mit Rückmeldungen',
+  backupPath: 'Speicherort der Sicherung',
+  moveFile:
+    'Verschiebe die angezeigte Datei selbst an einen sicheren Ort. Sie kann private Texte enthalten. Lade danach die Rückmeldungen erneut.',
+  pendingTitle: 'Formular ohne gesicherte Links schließen?',
+  pendingWarning:
+    'Diese Links sind noch nicht im Profil gespeichert. Beim Beenden gehen sie verloren. Sichere sie am jeweiligen Eintrag oder kopiere sie vorher.',
+  pendingClose: 'Trotzdem schließen',
+  pendingStay: 'Minimap bleibt offen. Sichere die Links an den Rückmeldungen oder schließe das Formular.',
+  outgoingLength: 'Gesamter Issue-Text',
   receipt:
     'Das Issue ist veröffentlicht. Der Link konnte noch nicht im Profil gespeichert werden. Sichere ihn jetzt, ohne erneut zu senden.',
   saveLink: 'Link im Profil sichern',
@@ -105,9 +133,14 @@ export const feedback = {
     unavailable:
       'GitHub konnte die Anfrage nicht beantworten. Prüfe den Status von GitHub und versuche es später erneut.',
     'account-changed': 'Das GitHub-Konto hat gewechselt. Prüfe das angemeldete Konto vor dem nächsten Versuch.',
-    ambiguous:
-      'Das Issue lässt sich nicht eindeutig zuordnen. Prüfe die Issues auf GitHub. Minimap sendet nichts erneut.',
-    expired: 'Die Vorschau ist nicht mehr gültig. Öffne sie erneut und prüfe den Inhalt.'
+    'feedback-title': 'Der Titel muss in eine Zeile passen. Entferne die Zeilenumbrüche.',
+    'feedback-send-clock': 'GitHub hat keine gültige Uhrzeit gemeldet. Öffne später eine neue Vorschau.',
+    'feedback-check-clock': 'Die Uhrzeit von GitHub fehlt. Suche erneut, um den Entwurf wieder bearbeiten zu können.',
+    'feedback-wait':
+      'Suche frühestens zehn Minuten nach dem Versandversuch erneut, um den Entwurf wieder bearbeiten zu können. Es gilt die Zeit von GitHub.',
+    'feedback-package-required':
+      'Nur die ausgelieferte Minimap-App verbindet sich für Feedback mit GitHub. Du kannst deinen Text hier speichern oder kopieren.',
+    expired: 'Diese Bestätigung gilt nicht mehr. Prüfe die Angaben erneut, bevor du fortfährst.'
   },
   problem: 'Problem',
   idea: 'Idee',

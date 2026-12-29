@@ -55,7 +55,7 @@ export function feedbackNotice(reason: string | undefined, platform: HostInfo['i
   if (reason === 'feedback-incomplete') return words.incomplete
   if (reason === 'feedback-too-long') return words.tooLong
   if (reason === 'unclear') return words.unknown
-  if (reason === 'not-found') return words.notFound
+  if (reason === 'feedback-released') return words.released
   const messages: Readonly<Record<string, string>> = words.errors
   return Object.hasOwn(messages, reason) ? messages[reason]! : words.failed
 }
