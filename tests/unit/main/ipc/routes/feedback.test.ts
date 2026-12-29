@@ -40,8 +40,9 @@ function setup(profile = feedbackProfile()) {
   const registry = { environmentOf: () => undefined }
   const quitting = vi.fn(() => false)
   const leavingPage = vi.fn(() => false)
+  const appFiles = { info: () => ({ version: '1.0.0', packaged: true, runtime: '1' }) }
   const { call } = routeHarness((router) =>
-    routeFeedback(router, { feedback, leave, quitting }, { gate, registry, scopeOf }, { leavingPage })
+    routeFeedback(router, { feedback, leave, quitting, appFiles }, { gate, registry, scopeOf }, { leavingPage })
   )
   async function begin() {
     const { registration } = valueOf(await call(api.open, undefined, page))
@@ -64,6 +65,7 @@ it('sichert schon die erste Eingabe, schützt vor dem Schließen und liest nach 
 
   const fresh = setup(profile)
   const opened = valueOf(await fresh.call(api.open, undefined, fresh.page))
+  expect(opened.version).toBe('1.0.0')
   const here = { registration: opened.registration }
   expect(opened.drafts).toEqual([{ ...refOf(draft), updatedAt: draft.updatedAt, title: 'R', state: 'draft' }])
   expect(await fresh.call(api.read, { ...here, id: draft.id }, fresh.page)).toEqual({ value: draft })
@@ -99,8 +101,9 @@ it('begrenzt Texte im Fenstervertrag und lässt lange Rückmeldungen zu', () => 
   const accepted = (patch: Partial<typeof fields>) =>
     v.safeParse(api.save.input, { registration: 1, sequence: 1, edit: { fields: { ...fields, ...patch } } }).success
   expect(accepted({ description: 'ü'.repeat(20_000), steps: 'ö'.repeat(20_000) })).toBe(true)
-  for (const field of ['title', 'description', 'steps']) {
-    expect(accepted({ [field]: 'x'.repeat(1_000_001) })).toBe(false)
+  for (const [field, length] of Object.entries({ title: 256, description: 65_536, steps: 65_536 })) {
+    expect(accepted({ [field]: 'x'.repeat(length) })).toBe(true)
+    expect(accepted({ [field]: 'x'.repeat(length + 1) })).toBe(false)
   }
 })
 
@@ -115,11 +118,30 @@ it('wendet dieselbe erste Eingabe nur einmal an und ignoriert alte Eingaben', as
   ])
 })
 
+it('entwertet bei jeder neuen Eingabe auch die letzte stille Prüfung des Fensters', async () => {
+  const { page, leave, call, begin } = setup()
+  const { registration, ref } = await begin()
+  const initial = leave.inputRevisions()
+  const edit = { ref, fields: { ...fields, title: 'Neuer Stand' } }
+  valueOf(await call(api.save, { registration, sequence: 2, edit }, page))
+  expect(leave.inputRevisions()).not.toEqual(initial)
+})
+
+it('bezieht eine späte Folgeeingabe des ersten Entwurfs niemals auf den zweiten', async () => {
+  const { page, call, begin } = setup()
+  const { registration } = await begin()
+  const other = { fields: { ...fields, title: 'Zweiter Entwurf' } }
+  const second = valueOf(await call(api.save, { registration, sequence: 2, edit: other }, page))
+  const edit = { ref: { after: 1 }, fields }
+  expect(await call(api.save, { registration, sequence: 3, edit }, page)).toEqual({ reason: 'feedback-changed' })
+  expect(await call(api.read, { registration, id: second.id }, page)).toEqual({ value: second })
+})
+
 it('sichert drei Eingaben schon vor der ersten Antwort und übersteht das Ende der Seite', async () => {
   const { page, call, profile, endScopeOf } = setup()
   const { registration } = valueOf(await call(api.open, undefined, page))
   const pending = ['A', 'Ab', 'Abc'].map((title, i) => {
-    const edit = { ref: i ? ('previous' as const) : undefined, fields: { ...fields, title } }
+    const edit = { ref: i ? { after: i } : undefined, fields: { ...fields, title } }
     return call(api.save, { registration, sequence: i + 1, edit }, page)
   })
   endScopeOf(page)
@@ -140,7 +162,7 @@ it('setzt nach einem Konflikt keine weitere Eingabe auf der Fassung des anderen 
   const edit = { ref, fields: { ...fields, title: 'Nebenan' } }
   const updated = valueOf(await call(api.save, { registration: fresh.registration, sequence: 1, edit }, other))
   for (const sequence of [2, 3]) {
-    const input = { registration, sequence, edit: { ref: 'previous' as const, fields } }
+    const input = { registration, sequence, edit: { ref: { after: sequence - 1 }, fields } }
     expect(await call(api.save, input, page)).toEqual({ reason: 'feedback-changed' })
   }
   expect(await call(api.read, { registration, id: ref.id }, page)).toEqual({ value: updated })
@@ -149,7 +171,7 @@ it('setzt nach einem Konflikt keine weitere Eingabe auf der Fassung des anderen 
 it('rät bei fehlender Eingabe oder neuer Anmeldung keine Folgerevision', async () => {
   const { page, call, begin } = setup()
   const { registration, ref } = await begin()
-  const edit = { ref: 'previous' as const, fields }
+  const edit = { ref: { after: 1 }, fields }
   for (const sequence of [3, 2, 4])
     expect(await call(api.save, { registration, sequence, edit }, page)).toEqual({ reason: 'feedback-changed' })
   const fresh = valueOf(await call(api.open, undefined, page))
@@ -157,6 +179,14 @@ it('rät bei fehlender Eingabe oder neuer Anmeldung keine Folgerevision', async 
     reason: 'feedback-changed'
   })
   expect(fresh.drafts).toEqual([expect.objectContaining(ref)])
+  const saved = valueOf(
+    await call(
+      api.save,
+      { registration: fresh.registration, sequence: 2, edit: { ref, fields: { ...fields, title: 'Neue Eingabe' } } },
+      page
+    )
+  )
+  expect(saved).toMatchObject({ id: ref.id, fields: { title: 'Neue Eingabe' } })
 })
 
 it('begrenzt eine Anmeldung auf ihr Fenster und verweigert späte Eingaben, Löschungen und Abmeldungen', async () => {

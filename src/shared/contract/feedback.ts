@@ -30,9 +30,9 @@ const fields = schemaOf<FeedbackFields>()(
   })
 )
 const ref = v.object(feedbackRef.entries)
-/** Bei schneller Eingabe ist die Antwort auf den letzten Stand noch unterwegs. Nur der Hauptprozess kennt dann dessen Fassung. */
-const edit = v.object({ ref: v.optional(v.union([ref, v.literal('previous')])), fields })
 const sequence = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
+/** Noch keine Antwort auf die letzte Eingabe: Die Nummer bindet die Fortsetzung an genau diese Eingabe. */
+const edit = v.object({ ref: v.optional(v.union([ref, v.object({ after: sequence })])), fields })
 const save = v.object({ registration, sequence, edit })
 export type FeedbackSave = v.InferOutput<typeof save>
 
@@ -40,7 +40,7 @@ export const feedback = {
   /** Vor der ersten Eingabe schützt das Fenster auch ohne Ordner die laufende Bearbeitung. */
   open: request('feedback.open', {
     in: none,
-    out: result(v.object({ registration, drafts })),
+    out: result(v.object({ registration, drafts, version: v.string() })),
     reads: true
   }),
   close: request('feedback.close', { in: dialog, out: v.boolean(), reads: true }),

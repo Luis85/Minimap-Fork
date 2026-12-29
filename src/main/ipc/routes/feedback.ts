@@ -1,5 +1,6 @@
 /** Rückmeldungen am Fenster, auch auf der Startseite ohne Umgebung (release/08). */
 import type { FeedbackService } from '../../agent-api'
+import type { AppFiles } from '../../host'
 import type { WindowConnection } from '../../ports/connection'
 import type { Leave, PageReload } from '../../windows'
 import { WindowPart, type ConnectionScope } from '../../page/connection-scope'
@@ -10,7 +11,8 @@ import { askGate, type AgentOperationParts } from './agent-operations'
 
 interface Parts {
   feedback: Pick<FeedbackService, 'drafts' | 'forget'>
-  leave: Pick<Leave, 'protect' | 'release'>
+  leave: Pick<Leave, 'protect' | 'release' | 'changed'>
+  appFiles: Pick<AppFiles, 'info'>
   quitting(): boolean
 }
 
@@ -26,11 +28,14 @@ const changed = { reason: 'feedback-changed' } as const
 function writes(drafts: FeedbackService['drafts']) {
   let latest = 0
   let last: FeedbackRef | { reason: FeedbackDraftFailure } = changed
+  function target(sequence: number, ref: FeedbackSave['edit']['ref']) {
+    if (!ref || !('after' in ref)) return ref
+    return ref.after === latest && sequence === latest + 1 ? last : changed
+  }
   return ({ sequence, edit }: FeedbackSave) => {
     if (sequence <= latest) return changed
-    const previous = sequence === latest + 1 ? last : changed
+    const ref = target(sequence, edit.ref)
     latest = sequence
-    const ref = edit.ref === 'previous' ? previous : edit.ref
     if (ref && 'reason' in ref) {
       last = ref
       return ref
@@ -97,7 +102,7 @@ export function routeFeedback(
       const list = parts.feedback.drafts.list()
       if ('reason' in list) return list
       const registration = editors.of(scope, () => editor(parts, scope, sender)).open()
-      return { value: { registration, drafts: list.value } }
+      return { value: { registration, drafts: list.value, version: parts.appFiles.info().version } }
     },
     close: ({ registration }, sender) => editors.find(scopeOf(sender))?.close(registration) ?? false,
     list: ({ registration }, sender) => (matches(sender, registration) ? parts.feedback.drafts.list() : closed),
@@ -105,6 +110,7 @@ export function routeFeedback(
     save(input, sender) {
       const open = current(sender)
       if (!open || input.registration !== open.registration) return closed
+      parts.leave.changed(scopeOf(sender), input.registration)
       return open.save(input)
     },
     remove: ({ registration, ref }, sender) =>
