@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { readFile, readdir, rm, stat } from 'node:fs/promises'
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { CaptureStore, CaptureStoreRefusal } from '../../ports/capture-store'
+import { writePrivateFile } from '../private-file'
 
 type FileFor = (...parts: string[]) => AbsolutePath
 
@@ -33,9 +34,8 @@ export function studioCaptures(file: FileFor): CaptureStore {
   const folder = (root: AbsolutePath): string[] => ['studio-captures', createHash('sha256').update(root).digest('hex')]
 
   async function put(path: AbsolutePath, bytes: Uint8Array | string): Promise<void> {
-    const partial = `${path}.part` as AbsolutePath
-    await writeFile(partial, bytes, { mode: 0o600 })
-    await rename(partial, path)
+    const written = await writePrivateFile(path, bytes)
+    if ('reason' in written) throw new Error(written.reason)
   }
 
   async function remove(root: AbsolutePath, captureId: string): Promise<{ ok: true } | CaptureStoreRefusal> {
@@ -68,7 +68,6 @@ export function studioCaptures(file: FileFor): CaptureStore {
     async save(root, info, png) {
       const parts = folder(root)
       try {
-        await mkdir(file(...parts), { recursive: true, mode: 0o700 })
         await put(file(...parts, `${info.captureId}.png`), png)
         await put(file(...parts, `${info.captureId}.json`), JSON.stringify(info))
         return { ok: true }

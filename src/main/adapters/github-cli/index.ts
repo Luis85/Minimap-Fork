@@ -34,7 +34,7 @@ export function createGitHubClient(
   ask: GitHubAsk = gh === systemGh ? askGh : askVia(gh),
   request: GitHubRequest = gh === systemGh ? createRequest() : async () => ({ reason: 'unavailable' })
 ): GitHubClient {
-  const files = pullFiles()
+  const files = pullFiles((signal) => until(gh, signal))
   return {
     kind: 'github',
     repositoryOf,

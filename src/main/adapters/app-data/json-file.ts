@@ -11,22 +11,23 @@ export function readJsonFile(file: string): unknown {
   return readJsonFileChecked(file).value
 }
 
-/** Wie `readJsonFile`, sagt aber dazu, ob die Datei da war und kein JSON enthielt. */
-export function readJsonFileChecked(file: string): { value: unknown; corrupt: boolean } {
-  let text: string
+/** Wie `readJsonFile`, sagt aber dazu, ob die Datei da war und kein JSON enthielt, und wie groß sie ist. */
+export function readJsonFileChecked(file: string): { value: unknown; corrupt: boolean; bytes: number } {
+  let stored: Buffer
   try {
-    text = readFileSync(file, 'utf8')
+    stored = readFileSync(file)
   } catch (error) {
     // ENOTDIR: Ein Teil des Pfads ist eine Datei, also gibt es diese nicht. Windows
     // meldet das als ENOENT, macOS und Linux als ENOTDIR.
     const { code } = error as NodeJS.ErrnoException
-    if (code === 'ENOENT' || code === 'ENOTDIR') return { value: undefined, corrupt: false }
+    if (code === 'ENOENT' || code === 'ENOTDIR') return { value: undefined, corrupt: false, bytes: 0 }
     throw error
   }
+  const bytes = stored.length
   try {
-    return { value: JSON.parse(text.replace(LEADING_BOM, '')), corrupt: false }
+    return { value: JSON.parse(stored.toString('utf8').replace(LEADING_BOM, '')), corrupt: false, bytes }
   } catch {
-    return { value: undefined, corrupt: true }
+    return { value: undefined, corrupt: true, bytes }
   }
 }
 
@@ -46,8 +47,9 @@ let drafts = 0
  * Die Wahl trifft der Aufrufer (`adapters/app-data/index.ts`), weil diese Datei
  * auch ohne den Rest der App als Skript läuft.
  * `compact`: ohne Einrückung, für Dateien, die groß werden und die niemand von Hand liest.
+ * Zurück kommt die Größe der Datei in Byte.
  */
-export function writeJsonFile(file: string, value: unknown, { retryBusy = false, compact = false } = {}): void {
+export function writeJsonFile(file: string, value: unknown, { retryBusy = false, compact = false } = {}): number {
   mkdirSync(dirname(file), { recursive: true })
   // Erst daneben schreiben: Ein Abbruch lässt die alte Datei heil. Der Name ist
   // je Prozess und Aufruf eindeutig, damit zwei Schreiber sich den Entwurf
@@ -56,8 +58,10 @@ export function writeJsonFile(file: string, value: unknown, { retryBusy = false,
   try {
     // `flush`: Der Entwurf liegt auf der Platte, bevor er das Original ersetzt; sonst kann die Datei
     // nach einem Stromausfall leer sein.
-    writeFileSync(draft, compact ? JSON.stringify(value) : JSON.stringify(value, null, 2), { flush: true })
+    const content = Buffer.from(compact ? JSON.stringify(value) : JSON.stringify(value, null, 2))
+    writeFileSync(draft, content, { flush: true })
     replaceWith(draft, file, retryBusy)
+    return content.length
   } catch (error) {
     rmSync(draft, { force: true })
     throw error

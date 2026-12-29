@@ -102,10 +102,17 @@ function openChannel({ repo, branch }) {
   const remote = remoteFor(repo)
   const remoteHead = () => git(['ls-remote', remote, `refs/heads/${branch}`]).split(/\s/)[0]
 
+  /**
+   * Ob der Stand ganz im Klon liegt, mit seinen Vorgängern, die der Push braucht. Der Commit allein genügt nicht: Holt ihn
+   * gerade ein zweiter Befehl, oder brach einer dabei ab, ist er vor allem anderen da.
+   */
+  const isWhole = (head) =>
+    run(['rev-list', '--objects', '--quiet', '--missing=allow-promisor', '-1', head]).ok && run(['rev-list', '--quiet', head]).ok
+
   /** Holt den Kopf ohne eine Referenz anzulegen: Zwei Befehle zugleich im selben Klon stritten sich sonst um sie. */
   function fetch() {
     const head = remoteHead() || refuse(`Den Branch ${branch} gibt es dort nicht.`)
-    if (!run(['cat-file', '-e', `${head}^{commit}`]).ok)
+    if (!isWhole(head))
       git(['fetch', '-q', '--no-tags', '--no-write-fetch-head', '--refmap=', remote, `refs/heads/${branch}`])
     return head
   }

@@ -38,6 +38,11 @@ const recordingSchema = v.strictObject({
       callers: v.array(v.strictObject({ name: v.string(), count: v.number(), totalMs: v.number() }))
     })
   ),
+  /**
+   * Erst im Ergebnis: Welche Funktionen des Hauptthreads rechneten, aus Stichproben. `ownMs`: in der Funktion selbst;
+   * `totalMs`: samt allem, was sie aufrief. Zuerst die nach `totalMs`, dann die übrigen nach `ownMs`.
+   */
+  hotSpots: v.exactOptional(v.array(v.strictObject({ name: v.string(), ownMs: v.number(), totalMs: v.number() }))),
   /** Weitere Vorgänge, die nicht mehr in der Liste stehen. */
   more: v.number(),
   /** Läufe, für deren Namen kein Platz mehr war. */
@@ -56,7 +61,8 @@ const recordingSchema = v.strictObject({
 export type PerformanceRecording = v.InferOutput<typeof recordingSchema>
 
 const useCase = 'find-what-is-slow'
-const CONTENT = 'It holds only names of operations from the code and numbers, never content, paths or project names. '
+const CONTENT =
+  'It holds only names of operations and functions from the code and numbers, never content, paths or project names. '
 
 export const coreStartRecording = defineOperation({
   id: 'core.start-recording',
@@ -88,7 +94,7 @@ export const coreStopRecording = defineOperation({
   reasons: { 'no-recording': 'absent' },
   description:
     'Stop the running measurement and get the ranking: per operation how often it ran, total, median, 90th percentile ' +
-    `and longest time in milliseconds, its errors and which operations called it, plus stalls of the main process. ${CONTENT}` +
+    `and longest time in milliseconds, its errors and which operations called it, plus stalls of the main process and the functions that used its time (hotSpots). ${CONTENT}` +
     'no-recording: none is running; core.recording still has the last result.'
 })
 

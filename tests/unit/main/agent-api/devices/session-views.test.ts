@@ -265,3 +265,26 @@ it.each([true, false])('nennt offene Anfragen in der Liste nur mit dem Recht fü
   expect((await list.next()).value.snapshot).toEqual(value)
   await list.return?.()
 })
+
+it('schickt dieselben Zeilen nicht noch einmal, auch wenn inzwischen Zeit verging', async () => {
+  vi.useFakeTimers()
+  const { follow, listeners, sessions, row } = setup(rights[1]!)
+  let title = 'Session'
+  const began = Date.now()
+  sessions.list.mockImplementation(async () => [{ ...row, title, quietMs: Date.now() - began }] as never)
+  const list = await follow('')
+  expect(await list.next()).toMatchObject({ value: { snapshot: [{ title: 'Session' }] } })
+  const next = list.next()
+  const seen = vi.fn()
+  void next.then(seen)
+  await vi.advanceTimersByTimeAsync(5_000)
+  listeners.get('')!()
+  await vi.advanceTimersByTimeAsync(1_000)
+  expect(sessions.list).toHaveBeenCalledTimes(2)
+  expect(seen).not.toHaveBeenCalled()
+  title = 'Neu'
+  listeners.get('')!()
+  await vi.advanceTimersByTimeAsync(1_000)
+  expect(await next).toMatchObject({ value: { change: [{ title: 'Neu' }] } })
+  await list.return?.()
+})

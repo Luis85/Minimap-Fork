@@ -1,9 +1,12 @@
 /** Der sechsstellige Zugangscode, wie ihn jemand eintippt oder einfügt (remote-control/435). */
 export const CODE_DIGITS = 6
 
-/** Der Code in einem eingefügten Text: sechs Ziffern am Stück oder als zwei Dreiergruppen. „2026-12“ ist keiner. */
+/**
+ * Der Code in einem eingefügten Text: sechs Ziffern am Stück oder als zwei Dreiergruppen. „2026-12“ ist keiner, und
+ * ein Teil einer längeren Zahl auch nicht, etwa einer Telefonnummer mit Leerzeichen. Ein Fehlgriff kostete einen Versuch.
+ */
 export function codeIn(text: string): string | undefined {
-  const [, first, second] = /(?<![\d\-–])(\d{3})[\s\-–]?(\d{3})(?![\d\-–])/.exec(text) ?? []
+  const [, first, second] = /(?<![\d\-–]|\d[^\S\n]+)(\d{3})[\s\-–]?(\d{3})(?![\d\-–]|[^\S\n]+\d)/.exec(text) ?? []
   return first && second && first + second
 }
 

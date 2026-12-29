@@ -6,12 +6,12 @@
  */
 import type { FileRead, SessionRead, UsageState } from '../../shared/claude-data/usage-session'
 
-export function sameReading(before: UsageState, after: UsageState): boolean {
-  const ids = Object.keys(after.sessions)
-  if (ids.length !== Object.keys(before.sessions).length) return false
-  return ids.every((id) => {
+/** Die Sessions, die sich änderten oder dazukamen; `undefined`, wenn eine fehlt. */
+export function changedSessions(before: UsageState, after: UsageState): string[] | undefined {
+  if (Object.keys(before.sessions).some((id) => !after.sessions[id])) return undefined
+  return Object.entries(after.sessions).flatMap(([id, now]) => {
     const old = before.sessions[id]
-    return old !== undefined && sameSession(old, after.sessions[id]!)
+    return old !== undefined && sameSession(old, now) ? [] : [id]
   })
 }
 

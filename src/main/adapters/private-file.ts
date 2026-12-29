@@ -1,14 +1,16 @@
 /**
- * Dateien nur für den eigenen Nutzer in den Nutzerdaten (Token des Endpunkts `mcp-http/token-file.ts`, Client-Tokens
- * `app-data/client-token-file.ts`, Schlüssel von Remote Control `remote-control/identity.ts`): Rechte 0600, der Ordner 0700. Geschrieben über eine neue Datei mit `wx` und
+ * Der eine Weg für Dateien nur für den eigenen Nutzer in den Nutzerdaten (remote-control/381), etwa Tokens, Schlüssel,
+ * Zugangsdaten, Modellkontexte und Aufnahmen: Rechte 0600, der Ordner 0700. Geschrieben über eine neue Datei mit `wx` und
  * `rename`, damit nie ein halber Inhalt und nie eine Datei mit weiteren Rechten dasteht; mit `fsync` für Datei und Ordner,
  * damit ein Stromausfall keinen gespeicherten Entzug zurücknimmt (agenten-zugriff/59). Unter Windows gelten die
- * Rechte des Benutzerprofils.
+ * Rechte des Benutzerprofils. Bestände, die sofort und der Reihe nach stehen müssen, schreibt `app-data/json-file.ts`;
+ * ein Regeltest hält andere Schreiber fern (`tests/lint/schreibwege.test.ts`).
  */
 import { randomUUID } from 'node:crypto'
-import { chmod, mkdir, open, rename, stat, unlink } from 'node:fs/promises'
+import { chmod, mkdir, open, stat, unlink } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { WriteFailure } from '../ports/write-failure'
+import { renameWithRetry } from './rename-with-retry'
 
 /**
  * Der Fehlercode des Systems, etwa `ENOSPC`, als Feld `code` eines Ergebnisses; sonst nichts vom Fehler, denn seine
@@ -36,10 +38,10 @@ export const tightenPrivateFolder = (folder: string): Promise<void> => tighten(f
  */
 const WITHOUT_SYNC = new Set(['EINVAL', 'EISDIR', 'ENOSYS', 'ENOTSUP', 'EOPNOTSUPP'])
 
-async function writeThrough(temp: string, text: string): Promise<void> {
+async function writeThrough(temp: string, content: string | Uint8Array): Promise<void> {
   const handle = await open(temp, 'wx', 0o600)
   try {
-    await handle.writeFile(text)
+    await handle.writeFile(content)
     await handle.sync().catch((error: unknown) => {
       if (!WITHOUT_SYNC.has(systemCode(error).code ?? '')) throw error
     })
@@ -55,13 +57,16 @@ async function syncFolder(folder: string): Promise<void> {
   await handle?.close().catch(() => undefined)
 }
 
-/** Schreibt `text` ganz oder gar nicht; sonst der Code, mit dem Ordner, Datei oder `rename` scheiterte. */
-export async function writePrivateFile(file: string, text: string): Promise<{ ok: true } | WriteFailure> {
+/** Schreibt `content` ganz oder gar nicht; sonst der Code, mit dem Ordner, Datei oder `rename` scheiterte. */
+export async function writePrivateFile(
+  file: string,
+  content: string | Uint8Array
+): Promise<{ ok: true } | WriteFailure> {
   const temp = `${file}.${randomUUID()}`
   try {
     await mkdir(dirname(file), { recursive: true, mode: 0o700 })
-    await writeThrough(temp, text)
-    await rename(temp, file)
+    await writeThrough(temp, content)
+    await renameWithRetry(temp, file)
     await syncFolder(dirname(file))
     return { ok: true }
   } catch (error) {

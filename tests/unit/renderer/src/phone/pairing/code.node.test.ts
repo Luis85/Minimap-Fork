@@ -12,6 +12,10 @@ it.each([
   ['123\n456', '123456'],
   ['Zugangscode: 123 456.', '123456'],
   ['12345', undefined],
+  ['0171 123 456', undefined],
+  ['123 456 78', undefined],
+  ['Tel. 0171 1234567, Code 123 456', '123456'],
+  ['123 456\n29.12.', '123456'],
   ['1234567', undefined],
   ['', undefined],
   ['kein Code', undefined]
