@@ -124,6 +124,15 @@ describe('Private Fensteraufnahme', () => {
     expect(shots).toEqual([])
   })
 
+  it('behält das Bild, wenn beim Fokus nur der Zeitpunkt derselben Meldung wechselt', async () => {
+    const { run, window, actions, steps } = setup()
+    actions.encode = () => {
+      window.state = { ...state, observedAt: '2026-12-29T10:00:00.001Z' }
+    }
+    expect(await run()).toMatchObject({ ok: true, images: [{}] })
+    expect(steps).toEqual(['access', 'before', 'shoot', 'encode', 'snapshot', 'after'])
+  })
+
   it('prüft Seitenkennung, Verbindung und Stand vor der Aufnahme und vor der Ausgabe erneut', async () => {
     for (const phase of ['before', 'after'] as const) {
       for (const change of [
