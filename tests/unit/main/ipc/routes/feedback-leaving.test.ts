@@ -87,6 +87,23 @@ it('gibt den Entwurf beim Dialogschluss schon während der Kontoabfrage wieder f
   expect(github.create).toHaveBeenCalledOnce()
 })
 
+it('entzieht vor der Abbruchmeldung an die Kontoabfrage die Zustimmung', async () => {
+  const { page, registration, call, github, consent, store } = await preview()
+  const before = store.read()
+  const recorded = deferred<boolean>()
+  github.create.mockImplementationOnce(async (_post, record, signal) => {
+    signal?.addEventListener('abort', () => recorded.resolve(record(attemptedAt)), { once: true })
+    await recorded.promise
+    return { reason: 'unclear' }
+  })
+  const pending = call(api.publish, consent, page)
+  expect(github.create).toHaveBeenCalledOnce()
+  expect(await call(api.close, { registration }, page)).toBe(true)
+  expect(await recorded.promise).toBe(false)
+  expect(await pending).toEqual(expired)
+  expect(store.read()).toEqual(before)
+})
+
 it.each(['bestätigt', 'abgelehnt', 'ohne Antwort'] as const)(
   'nach Dialogschluss zählt die Antwort auf den laufenden Versand (%s)',
   async (answer) => {
