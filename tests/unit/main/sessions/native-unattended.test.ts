@@ -1,6 +1,6 @@
 /** Endet die Freigabe am Server, lehnt Minimap jede Rückfrage ab, die niemand mehr beantworten kann (remote-control/151). */
 import { expect, it } from 'vitest'
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { approvalRun } from './approval-run'
 
 const nobody = () => false
@@ -11,7 +11,7 @@ const ask = ({ request }: Run, id: string, kind: (typeof KINDS)[number]) =>
   request(id, kind, kind === 'tool' ? 'suche' : undefined, undefined, kind === 'command' ? 'npm test' : undefined)
 const pendingOf = ({ item }: Run) => (item.snapshot.phase === 'active' ? item.snapshot.pending : [])
 const storedOf = ({ data }: Run) => {
-  const loaded = jsonNativeHistory(data).load()
+  const loaded = memoryHistory(data).load()
   return 'value' in loaded ? loaded.value[0]?.unanswered : undefined
 }
 

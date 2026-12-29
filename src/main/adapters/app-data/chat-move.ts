@@ -1,0 +1,161 @@
+/**
+ * Der Umzug der Chats aus der gemeinsamen Datei in je eine eigene (remote-control/375). Umgezogen ist erst, was
+ * zurückgelesen und verglichen ist; bis der Stand geschrieben ist, gilt der alte Bestand. Er bleibt danach als Sicherung.
+ */
+import { createHash } from 'node:crypto'
+import type { ChatFiles } from '../../ports/chat-files'
+import type { NativeReply } from '../../ports/native-agent-provider'
+import type { StoredChatNotice, NativeEntry } from '../../ports/native-history'
+import { continues, hasSameDetails, isSameChat } from './chat-compare'
+import { STAND, writeStand, type Stand } from './chat-stand'
+import { chatName, endName, idOf, readChat, SLOTS, wholeName, wholeParts, type ReadChat } from './chat-text'
+import { joinedHistory } from './native-history-text'
+import type { OldChat } from './old-history'
+
+export type Chats = Map<string, ReadChat>
+const FAILED = { reason: 'storage' } as const
+
+const eventsIn = (turns: NativeEntry['conversation']['history']): number =>
+  turns.reduce((sum, { events }) => sum + events.length, 0)
+
+/** Schreibt einen Chat ganz und liest ihn wieder: `value` heißt, dass genau das auf der Platte steht und lesbar ist. */
+function placeChat(files: ChatFiles, entry: NativeEntry, through: number): NativeReply<ReadChat> {
+  const chat = chatName(idOf(entry))
+  const text = [...wholeParts(entry, through)()].join('')
+  const written = files.write(wholeName(chat), text)
+  if ('reason' in written) return written
+  const back = files.read(wholeName(chat))
+  if ('reason' in back) return back
+  if (back.value !== text) return FAILED
+  const read = readChat(chat, text, {})
+  if ('reason' in read) return read
+  const { history } = read.value.entry.conversation
+  const expected = joinedHistory(entry.conversation.history)
+  return history.length === expected.length && eventsIn(history) === eventsIn(expected) ? read : FAILED
+}
+
+/** Der erste Umzug. Scheitert ein Chat, gilt weiter der alte Bestand, und der nächste Anlauf beginnt von vorn. */
+export function moveChats(
+  files: ChatFiles,
+  stamp: string,
+  old: readonly OldChat[]
+): NativeReply<{ chats: Chats; stand: Stand }> {
+  const begun = writeStand(files, { old: stamp, seen: {}, gone: [], leaving: [], moving: true })
+  if ('reason' in begun) return begun
+  const chats: Chats = new Map()
+  const seen: Stand['seen'] = {}
+  for (const { entry, mark } of old) {
+    const placed = placeChat(files, entry, 0)
+    if ('reason' in placed) return placed
+    chats.set(idOf(entry), placed.value)
+    seen[idOf(entry)] = { there: mark, here: placed.value.last }
+  }
+  // Reste eines abgebrochenen Umzugs: Ihr Chat kann inzwischen gelöscht sein und käme sonst zurück.
+  const names = files.names()
+  if ('reason' in names) return names
+  const kept = new Set([STAND, ...[...chats.keys()].map((id) => wholeName(chatName(id)))])
+  for (const name of names.value) if (!kept.has(name) && 'reason' in files.remove(name)) return FAILED
+  const stand = { old: stamp, seen, gone: [], leaving: [] }
+  const written = writeStand(files, stand)
+  return 'reason' in written ? written : { value: { chats, stand } }
+}
+
+/**
+ * Eine ältere App hat nach dem Umzug weitergearbeitet. Was nur dort weiterging oder neu entstand, gilt auch hier; der
+ * Stand, den es ersetzt, bleibt als Abschrift, wenn darin etwas anderes steht. Ging ein Chat auf beiden Seiten weiter,
+ * oder fehlt dort etwas, das hier steht, bleibt der von hier; der andere liegt daneben, und Minimap sagt es. Fehlt ein
+ * Chat nur dort, bleibt er: Ob ihn jemand löschte oder die Datei gekürzt ist, lässt sich nicht unterscheiden.
+ */
+export function takeOver(
+  files: ChatFiles,
+  { chats, stand, damaged }: { chats: Chats; stand: Stand; damaged: ReadonlySet<string> },
+  stamp: string,
+  old: readonly OldChat[]
+): NativeReply<{ stand: Stand; notices: StoredChatNotice[] }> {
+  const { lost: _lost, waits: _waits, ...before } = stand
+  const next = { ...before, old: stamp, seen: { ...stand.seen }, leaving: [...stand.leaving] }
+  const notices: StoredChatNotice[] = []
+
+  /** Eine Abschrift neben dem Chat. Der Name hängt am Inhalt: Nach einem Abbruch entsteht keine zweite. */
+  function copied(entry: NativeEntry, kind: 'weitere' | 'ersetzt'): NativeReply<true> {
+    const text = [...wholeParts(entry, 0)()].join('')
+    const mark = createHash('sha256').update(text).digest('hex').slice(0, 12)
+    return files.write(`${chatName(idOf(entry))}.${mark}.${kind}.json`, text)
+  }
+  function say({ title: name, ...entry }: NativeEntry, reason: StoredChatNotice['reason']): void {
+    const { environment } = entry
+    notices.push({ id: idOf(entry), environment, ...(name === undefined ? {} : { name }), reason })
+  }
+  function setAside({ entry }: OldChat): NativeReply<true> {
+    say(entry, 'two-versions')
+    return copied(entry, 'weitere')
+  }
+  /**
+   * Welcher Stand gilt. Wer unterliegt und etwas Eigenes hat, liegt dann schon daneben; sonst scheitert der Abgleich.
+   */
+  function winner(chat: OldChat, mine: ReadChat): NativeReply<'here' | 'there'> {
+    const known = stand.seen[idOf(chat.entry)]
+    if (known?.there === chat.mark || isSameChat(mine.entry, chat.entry)) return { value: 'here' }
+    const isSameBeside = hasSameDetails(mine.entry, chat.entry)
+    if (known?.here === mine.last && continues(chat.entry, mine.entry)) {
+      const kept = isSameBeside ? { value: true } : copied(mine.entry, 'ersetzt')
+      return 'reason' in kept ? kept : { value: 'there' }
+    }
+    // Hier steht alles von dort und mehr. Ohne früheren Abgleich ist nicht bekannt, wer wem folgt: Dann liegen die
+    // übrigen Angaben daneben. Zu sagen ist es nur, wenn dort ein eigener Entwurf steht.
+    const isAhead = continues(mine.entry, chat.entry)
+    if (isAhead && isSameBeside) return { value: 'here' }
+    const { draft } = chat.entry
+    const isQuiet = isAhead && !known && (!draft || JSON.stringify(draft) === JSON.stringify(mine.entry.draft))
+    const kept = isQuiet ? copied(chat.entry, 'weitere') : setAside(chat)
+    return 'reason' in kept ? kept : { value: 'here' }
+  }
+
+  /** Ersetzt den Chat von hier. Die Nummern seiner Enden stehen schon im neuen; bleibt eine Datei liegen, zählt sie nicht. */
+  function replaced(mine: ReadChat, entry: NativeEntry): NativeReply<ReadChat> {
+    const placed = placeChat(files, entry, mine.last + 1)
+    if ('value' in placed)
+      for (const slot of SLOTS) if (mine.ends[slot]) files.remove(endName(chatName(idOf(entry)), slot))
+    return placed
+  }
+  /** Der Chat, der danach hier gilt. */
+  function settled(chat: OldChat, id: string): NativeReply<ReadChat> {
+    const mine = chats.get(id)
+    if (!mine) {
+      // Seine Datei hier fehlt: Was nach dem Umzug dazukam, ist mit ihr fort.
+      if (stand.seen[id]) say(chat.entry, 'incomplete')
+      return placeChat(files, chat.entry, 0)
+    }
+    const won = winner(chat, mine)
+    if ('reason' in won) return won
+    if (won.value === 'there') return replaced(mine, chat.entry)
+    // Eine zurückgenommene Erlaubnis gilt, auch wenn sonst der Stand von hier gewinnt: Lieber fragt er noch einmal.
+    const isChanged = stand.seen[id]?.there !== chat.mark
+    if (isChanged && mine.entry.allowsAll && !chat.entry.allowsAll) {
+      const { allowsAll: _all, allowedBy: _device, ...entry } = mine.entry
+      return replaced(mine, entry)
+    }
+    return { value: mine }
+  }
+
+  // Hier gelöscht, dort wieder hineingeschrieben: Es verschwindet noch einmal.
+  const ids = new Set(old.map(({ entry }) => idOf(entry)))
+  next.leaving = [...new Set([...stand.leaving, ...stand.gone.filter((id) => ids.has(id))])]
+  const waits: string[] = []
+  for (const chat of old) {
+    const id = idOf(chat.entry)
+    if (stand.gone.includes(id)) continue
+    // Nicht lesbar heißt auch: Die Datei hier wird nie überschrieben. Was dort dazukam, folgt, sobald sie wieder zählt.
+    if (damaged.has(chatName(id))) {
+      if (stand.seen[id]?.there !== chat.mark) waits.push(id)
+      continue
+    }
+    const here = settled(chat, id)
+    if ('reason' in here) return here
+    chats.set(id, here.value)
+    next.seen[id] = { there: chat.mark, here: here.value.last }
+  }
+  const settledStand = { ...next, ...(waits.length ? { waits } : {}) }
+  const written = writeStand(files, settledStand)
+  return 'reason' in written ? written : { value: { stand: settledStand, notices } }
+}

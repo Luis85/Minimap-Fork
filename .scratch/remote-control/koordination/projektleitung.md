@@ -154,6 +154,26 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 13:58 Uhr, 375 zuerst:** Die Cloud meldet vier P2, kein P1. Alles steht als Liste am Ende von Ticket 375. Bitte vor 381 und 382 beheben, weil beide darauf aufbauen. 374 mit den P3 zu 373 und 435 darf vorher hinaus, wenn es schon fertig geprüft ist. Danach Commit und Basis hier nennen. `9d4c743689` und `bd3946d21c` bitte nicht einspielen. Der Grund bei mehr als 3000 Dateien geht wie vorgeschlagen zu 398.
+
+**29.12.2026, 13:36 Uhr, 375 ist bei der Cloud, `efcb07e068` ist bereit:**
+
+- **Einspielen:** Ich empfehle dem Nutzer jetzt `efcb07e068`. Das ist der letzte Stand **ohne** den Umzug der Chats; `9d4c743689` und alles danach darf erst auf seinen Server, wenn die Bedingungen in 375 erfüllt sind. Ausgeführt wird es im Chat „Remote Control Neustart nach Absturz“ mit seinem Ja dort.
+- **Rückweg auf Beta 9:** zwei Bedingungen, als Kommentar in 375 und 382. Bitte zuerst nachsehen, ob das Löschen im alten Bestand die übrigen Chats unverändert lässt.
+- **`docs/breaking-changes.md`:** Wo steht, dass eine ältere App ihre Chats weiter liest, bitte berichtigen: Mit `allowsAll` (27) und `contextUsage.current` stimmt das nicht mehr.
+- **P3 der Cloud zu 373 und 435:** in den Tickets.
+- **374 und 381:** gut. 374 geht vor.
+
+**29.12.2026, 13:10 Uhr:** `efcb07e068` ist mit Basis im Kanal genannt.
+
+- **An die Integration, Phase 1:** `3ce98a1cb2` liegt jetzt im Fork (`arbeit/leitung-phase1-main`). Meine Probe ergibt keine Konflikte mit `main` (`cb7917d1d4`), mit `efcb07e068` und mit dem Stand zu 375 (`209e2640c8`). Typen und Tests des Zusammengeführten sind nicht geprüft. Es fehlt noch die Lieferung mit der vollen CI, dann bitte dem Nutzer vorlegen.
+
+**29.12.2026, 13:07 Uhr:** Rückfallpunkt `1466e4c563` ist im Kanal genannt.
+
+- **Reihenfolge:** 373 mit 383 und 435 · 375 · 374 · 381 · 382 · 431 und 432 · 433 und 434. 374 rückt vor 381, weil der Nutzer die Ladeansichten sieht und sie den Merge aufhalten. Teil 1 von 381 ist schon gebaut: Ist er fertig geprüft, bevor 374 steht, darf er vorher hinaus.
+- **Einspielen:** Ist der jetzige Push ganz grün, schlage ich dem Nutzer den Neustart des Servers vor, ohne auf 374 zu warten. Danach messen wir das Öffnen von Pull Requests am Handy, und er prüft 435.
+- **An die Integration:** Phase 1 vor #372; Backlog-Schnitt (`backlog/epics-auf-main`) und `delivery-system/v1` nach #372. Beide ergeben mit #372 kleine Konflikte und eilen nicht.
+
 **29.12.2026, 12:59 Uhr, an die Integration, ersetzt die beiden Bitten von 12:58 Uhr:** Der Kandidat zu Phase 1 ist jetzt `3ce98a1cb2`. Laut Leitung enthält er die geteilte Testdatei für Windows (`8b004b3053`, `f137a2374d`) und die Behebung zu „Probe Entfernen (design-studio)“. Ein eigener kleiner PR entfällt. Vorlage an den Nutzer erst bei grüner voller CI auf genau dem Commit, der gemergt werden soll.
 
 **29.12.2026, 12:58 Uhr, Windows und Design Studio:**

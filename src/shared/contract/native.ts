@@ -1,3 +1,4 @@
+import { chatNotice } from '../sessions/chat-notices'
 import { devicesActivity } from '../agent-api/operations/manage-paired-devices'
 import { operationRequest } from './operation-request'
 import { remoteInfo, remoteLaunching, remoteStock, remoteSettings, remoteUnsaved } from '../remote/settings'
@@ -109,7 +110,11 @@ const skillCatalog = v.union([
   }),
   v.strictObject({ reason: nativeReason })
 ])
-const overview = v.object({ ...sessionList.entries, reason: v.optional(nativeReason) })
+const overview = v.object({
+  ...sessionList.entries,
+  reason: v.optional(nativeReason),
+  notices: v.optional(v.array(chatNotice))
+})
 // Der Arbeitsordner, das Konto und die Thread-Bindung kommen aus dem Hauptprozess.
 const draft = v.strictObject({
   sessionId,
@@ -177,6 +182,8 @@ export const native = {
   capabilities: request('native.capabilities', { in: providerId, out: reply(nativeCapabilities), reads: true }),
   overview: request('native.overview', { in: none, out: overview, reads: true }),
   overviewChanged: event('native.overview-changed', overview, { role: 'state' }),
+  /** Holt beim nächsten Start aus dem alten Bestand, was hier fehlt (remote-control/375). */
+  adoptChats: request('native.adopt-chats', { in: none, out: accepted }),
   rename: request('native.rename', { in: v.strictObject({ sessionId, name }), out: accepted }),
   files: request('native.files', { in: sessionId, out: reply(v.array(filledEntry)), reads: true }),
   inventory: request('native.inventory', { in: sessionId, out: reply(inventory), reads: true }),

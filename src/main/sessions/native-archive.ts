@@ -20,13 +20,13 @@ function mark(entry: ArchiveItem['entry'], archived: boolean) {
 
 /**
  * Was mit einer beendeten Agenten-Session geschieht (native-agent-sessions/81): archivieren,
- * wiederherstellen, den Verlauf lokal löschen. Jede Änderung gilt erst mit gespeichertem
- * Register; scheitert das Speichern, bleibt der vorige Stand.
+ * wiederherstellen, den Verlauf lokal löschen. Jede Änderung gilt erst
+ * gespeichert; scheitert das Speichern, bleibt der vorige Stand.
  */
 export function nativeArchive<T extends ArchiveItem>(
   registry: () => NativeReply<Map<SessionId, T>>,
-  /** `only`: Nur diese Session ist anders. */
-  save: (only?: T) => NativeReply<true>,
+  save: (item: T) => NativeReply<true>,
+  remove: (items: readonly T[]) => NativeReply<true>,
   changed: (root: AbsolutePath) => void,
   /** Nach dem Löschen des Verlaufs: was der Anbieter selbst zur Session hält, mit vergessen (ollama-integration/10). */
   forgotten?: (id: SessionId, item: T) => void
@@ -36,12 +36,6 @@ export function nativeArchive<T extends ArchiveItem>(
     if ('reason' in all) return all
     const item = all.value.get(id)
     return item?.entry.environment === root ? { value: { all: all.value, item } } : { reason: 'missing' as const }
-  }
-
-  /** Ob es sie noch gibt, auch im Archiv und in einem Projekt, das zu ist. Lässt es sich nicht lesen, gilt sie als vorhanden. */
-  function exists(id: string): boolean {
-    const all = registry()
-    return 'reason' in all || all.value.has(id as SessionId)
   }
 
   function shelve(root: AbsolutePath, id: SessionId, archived: boolean): NativeArchiveReply {
@@ -66,7 +60,7 @@ export function nativeArchive<T extends ArchiveItem>(
     const { all, item } = found.value
     if (!item.canDelete()) return { reason: 'busy' }
     all.delete(id)
-    const saved = save()
+    const saved = remove([item])
     if ('reason' in saved) {
       all.set(id, item)
       return saved
@@ -91,7 +85,6 @@ export function nativeArchive<T extends ArchiveItem>(
       save(item)
       changed(item.entry.environment)
     },
-    deleteHistory,
-    exists
+    deleteHistory
   }
 }

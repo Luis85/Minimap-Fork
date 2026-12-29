@@ -2,51 +2,74 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { NativeReply } from '../ports/native-agent-provider'
 import type { NativeEntry } from './native-store'
 
-/** Sichert das Register. Nur erhaltene, noch nicht gesicherte Ereignisse
- * lösen eine Verlustwarnung aus. `write` erfährt, welche Einträge sich
- * geändert haben; ohne Angabe können es alle sein (remote-control/313). */
+/** `later`: gesammelt nach kurzer Frist · `event`: Es kam ein Ereignis dazu, dessen Verlust der Nutzer erfahren soll. */
+interface SaveOptions {
+  later?: boolean
+  event?: boolean
+}
+export type SaveEntry = (entry: NativeEntry, options?: SaveOptions) => NativeReply<true>
+
+/**
+ * Sichert je Chat (remote-control/375): Eine Änderung schreibt nur ihren Chat, und ein Chat, der sich nicht schreiben
+ * lässt, hält keinen anderen auf. Er bleibt vorgemerkt, bis es gelingt. Nur erhaltene, noch nicht gesicherte Ereignisse
+ * lösen eine Verlustwarnung aus.
+ */
 export function nativeCheckpoints(
-  write: (changed?: ReadonlySet<NativeEntry>) => NativeReply<true>,
+  write: (entry: NativeEntry) => NativeReply<true>,
   changed: (root: AbsolutePath) => void
 ) {
+  /** Chats mit ungesicherten Ereignissen, je mit der Nummer des jüngsten. */
   const pending = new Map<NativeEntry, number>()
-  /** Was seit der letzten Sicherung anders ist; `undefined`: vielleicht alles. */
-  let touched: Set<NativeEntry> | undefined = new Set()
-  /** Ob seit der letzten vollständigen Sicherung nur einzelne Einträge geschrieben wurden. */
-  let isPartial = false
-  let revision = 0
+  /** Chats, deren Datei hinter dem Speicher zurückliegt, auch ohne neues Ereignis. */
+  const waiting = new Set<NativeEntry>()
   const failed = new Set<NativeEntry>()
+  let revision = 0
   let timer: ReturnType<typeof setTimeout> | undefined
 
-  /** `entry`: ein neues Ereignis darin · `own`: nur dieser Eintrag ist anders, ohne neues Ereignis · ohne beides: alles. */
-  function save(later = false, entry?: NativeEntry, own = entry): NativeReply<true> {
-    if (entry) pending.set(entry, ++revision)
-    if (own) touched?.add(own)
-    else touched = undefined
+  const save: SaveEntry = (entry, { later = false, event = false } = {}) => {
+    if (event) pending.set(entry, ++revision)
+    waiting.add(entry)
     if (later) {
-      timer ??= setTimeout(store, 250)
+      timer ??= setTimeout(() => store(), 250)
       return { value: true }
     }
-    return store()
+    const saved = store([entry])
+    // Geht es wieder, holt das auch nach, was vorher scheiterte.
+    if ('value' in saved && failed.size) store([...failed])
+    return saved
   }
-  function store(): NativeReply<true> {
-    clearTimeout(timer)
-    timer = undefined
-    const result = write(touched)
-    if ('value' in result) {
-      isPartial = touched !== undefined
-      touched = new Set()
-    }
+  /** Schreibt diese Chats, ohne Angabe alle vorgemerkten; der Grund des ersten, der scheitert. */
+  function store(entries: readonly NativeEntry[] = stopTimer()): NativeReply<true> {
+    let result: NativeReply<true> = { value: true }
     const roots = new Set<AbsolutePath>()
-    for (const item of pending.keys()) {
-      if ('reason' in result) {
-        if (!failed.has(item)) roots.add(item.environment)
-        failed.add(item)
-      } else if (failed.delete(item)) roots.add(item.environment)
+    for (const entry of entries) {
+      const saved = write(entry)
+      if ('reason' in saved) {
+        if ('value' in result) result = saved
+        if (!pending.has(entry)) continue
+        if (!failed.has(entry)) roots.add(entry.environment)
+        failed.add(entry)
+        continue
+      }
+      waiting.delete(entry)
+      pending.delete(entry)
+      if (failed.delete(entry)) roots.add(entry.environment)
     }
-    if ('value' in result) pending.clear()
     for (const root of roots) changed(root)
     return result
+  }
+  function stopTimer(): NativeEntry[] {
+    clearTimeout(timer)
+    timer = undefined
+    return [...waiting]
+  }
+  /** Mehrere Chats, die zusammengehören. Scheitert einer, schreibt die nächste Sicherung alle noch einmal: Der Aufrufer nimmt sie zurück. */
+  function saveAll(entries: readonly NativeEntry[]): NativeReply<true> {
+    const saved = store(entries)
+    if ('value' in saved) return saved
+    for (const entry of entries) waiting.add(entry)
+    timer ??= setTimeout(() => store(), 250)
+    return saved
   }
   /** Jede Änderung erhält eine eigene Nummer, auch weitere Textteile derselben Antwort. */
   function historyRevision(root?: AbsolutePath) {
@@ -58,27 +81,23 @@ export function nativeCheckpoints(
   function outstanding(root?: AbsolutePath) {
     return root ? !!historyRevision(root) : pending.size > 0
   }
+  /** Der Chat ist weg: Nichts davon wird mehr geschrieben. */
   function discard(entry: NativeEntry) {
     pending.delete(entry)
-    touched = undefined
+    waiting.delete(entry)
     failed.delete(entry)
-    if (!pending.size) {
-      clearTimeout(timer)
-      timer = undefined
-    }
+    if (!waiting.size) stopTimer()
   }
+  /** Schreibt, was noch aussteht; `false`: In diesem Ordner fehlen danach noch Ereignisse. */
   function flushHistory(root?: AbsolutePath) {
-    return !outstanding(root) || 'value' in store()
-  }
-  /** Schreibt wieder alles in eine Datei, wenn zuletzt nur einzelne Einträge dran waren: vor dem Ende. */
-  function settle() {
-    if (isPartial) save()
+    if (waiting.size) store()
+    return !outstanding(root)
   }
   return {
     save,
+    saveAll,
     discard,
     flushHistory,
-    settle,
     outstanding,
     historyRevision,
     unsaved: (entry: NativeEntry) => failed.has(entry)

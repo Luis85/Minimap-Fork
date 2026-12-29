@@ -35,6 +35,7 @@ export const APP_FILES = {
   workflowRuns: 'workflow-runs.json',
   startedFrom: 'started-from.json',
   sessionRegister: 'session-register.json',
+  /** Der alte gemeinsame Bestand der Chats und die drei Dateien danach. Jeder Chat hat eigene Dateien (`ports/chat-files.ts`). */
   nativeSessions: 'native-sessions.json',
   /** Was seit der letzten Fassung davon dazukam (remote-control/313). */
   nativeSessionsTail: 'native-sessions-tail.json',

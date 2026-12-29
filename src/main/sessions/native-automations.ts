@@ -182,7 +182,7 @@ export function createNativeAutomations(parts: Parts) {
     if (!parts.active(row.root)) return
     const source = sessions.find(row.root, row.job.sessionId)
     if ('reason' in source) {
-      if (source.reason === 'missing') store.write(row, row.job.revision, true)
+      if (!sessions.exists(row.job.sessionId)) store.write(row, row.job.revision, true)
       return
     }
     if (active(row.job)) return reconcile(row)

@@ -70,7 +70,7 @@ const RENAME_TRIES = 50
 const RENAME_PAUSE_MS = 5
 const pause = new Int32Array(new SharedArrayBuffer(4))
 
-function replaceWith(draft: string, file: string, retryBusy: boolean): void {
+export function replaceWith(draft: string, file: string, retryBusy: boolean): void {
   for (let attempt = 1; ; attempt += 1) {
     try {
       renameSync(draft, file)

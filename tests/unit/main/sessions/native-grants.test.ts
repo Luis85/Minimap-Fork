@@ -1,4 +1,4 @@
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory, savedChats } from '@tests/fakes/native-history'
 import { expect, it } from 'vitest'
 import { parse } from 'valibot'
 import { actionId, nativeRequestId as requestId } from '@src/shared/sessions/native-values'
@@ -88,10 +88,10 @@ it('hält die Erlaubnis über das Laufende hinaus, speichert sie nie und verwirf
   emit({ ...next(), kind: 'completed' })
   expect(item.snapshot.phase).toBe('free')
   expect(item.grants()).toEqual([{ kind: 'file' }])
-  const stored = JSON.stringify([data.read('native-sessions.json'), data.read('native-sessions-tail.json')])
+  const stored = savedChats(data)
   expect(stored).toContain('approve-session')
   expect(stored).not.toMatch(/grant/i)
-  const restarted = createNativeSessions(jsonNativeHistory(data), fakeNativeProvider('wait'), fakeNativeFolders()).find(
+  const restarted = createNativeSessions(memoryHistory(data), fakeNativeProvider('wait'), fakeNativeFolders()).find(
     root,
     sessionId
   )
@@ -178,7 +178,7 @@ it('gibt mit „Alles erlauben“ auch Offenes frei und fragt weiter nach', asyn
 it('hält „Alles erlauben“ über Ende und Neustart, bis „Wieder fragen“ es zurücknimmt', async () => {
   const { item, data, emit, next, sessionId } = await approvalRun()
   const again = () => {
-    const sessions = createNativeSessions(jsonNativeHistory(data), fakeNativeProvider('wait'), fakeNativeFolders())
+    const sessions = createNativeSessions(memoryHistory(data), fakeNativeProvider('wait'), fakeNativeFolders())
     const found = sessions.find(root, sessionId)
     if ('reason' in found) throw new Error(found.reason)
     return found.value

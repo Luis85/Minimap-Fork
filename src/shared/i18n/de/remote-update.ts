@@ -16,5 +16,16 @@ export const remoteUpdateText = {
     dependencies: 'Neue Abhängigkeiten installieren',
     paused: 'Am Rechner ausgeschaltet',
     backup: 'Chats nicht gesichert'
+  },
+  chats: 'Chats',
+  chat: {
+    corrupt: (count: number) => `${count} beschädigt`,
+    'unsupported-version': (count: number) => `${count} brauchen eine neuere Version von Minimap`,
+    incomplete: (count: number) => `${count} am Ende unvollständig`,
+    'two-versions': (count: number) => `${count} auch in einer älteren Version fortgesetzt`,
+    unsure: () => 'Ältere Chats fehlen vielleicht. Am Rechner übernehmen',
+    'next-start': () => 'Ältere Chats folgen beim nächsten Start',
+    'copy-left': () => 'Gelöscht, Kopie in der alten Chatdatei',
+    'not-imported': () => 'Neues aus einer älteren Version fehlt noch'
   }
 }

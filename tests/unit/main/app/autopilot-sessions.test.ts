@@ -1,4 +1,4 @@
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { expect, it, vi } from 'vitest'
 import { autopilotSessions } from '@src/main/app/autopilot-parts'
 import { startTicketUnattended } from '@src/main/autopilot/start-ticket'
@@ -65,7 +65,7 @@ function setup() {
   }
   const data = nativeAppData()
   const provider = fakeNativeProvider('wait')
-  const native = createNativeSessions(jsonNativeHistory(data), provider, fakeNativeFolders())
+  const native = createNativeSessions(memoryHistory(data), provider, fakeNativeFolders())
   const activity = autopilotSessions(terminal, native.overview)
   return { rows, terminal, native, activity, data, provider }
 }
@@ -116,7 +116,7 @@ it('hält eine abgerissene native Session auch nach dem Neustart', async () => {
     options: { profile: 'read-only', effort: null, model: 'm' }
   })
   native.dispose()
-  const restored = createNativeSessions(jsonNativeHistory(data), provider, fakeNativeFolders())
+  const restored = createNativeSessions(memoryHistory(data), provider, fakeNativeFolders())
   const activity = autopilotSessions(terminal, restored.overview)
   expect(await activity.ticketAvailable(environment, ticket({ sessions: [sessionId] }))).toBe(false)
   expect((await activity.sessionsOf(environment))?.at(-1)?.location).toBeUndefined()

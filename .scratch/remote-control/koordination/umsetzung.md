@@ -8,7 +8,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Rückfallpunkt steht: `1466e4c563`** (`main` bis `49db8b49ac`), „CI grün“ am 29.12.2026, Lauf 52510717509. ESLint und Windows sind nach dem Neustart grün, Windows brauchte 11,3 Minuten samt Einrichtung. Rot bleibt nur „Probe Entfernen (design-studio)“, das kommt aus `main` und zählt nicht zu „CI grün“. Kein eigener PR zu Windows, angekommen.
 
-**Push jetzt: 373 mit 383 und 435.** 435 ist ein einziges Feld; im Browser gemessen bewegt sich beim Tippen, Löschen und nach einem falschen Code nichts. Tippen und Einfügen am iPhone prüft der Nutzer nach dem Einspielen. 374 ist nicht dabei, es ist noch nicht gebaut.
+**Gepusht: 373 mit 383 und 435,** `efcb07e068`, Basis `1466e4c563`. Die CI läuft. Sind die Pflichtprüfungen grün, passt der Stand zum Einspielen. **Reihenfolge angekommen,** ich baue jetzt 374; Teil 1 von 381 ist fertig und getestet, aber noch nicht durch alle Prüfungen. 435 ist ein einziges Feld; im Browser gemessen bewegt sich beim Tippen, Löschen und nach einem falschen Code nichts. Tippen und Einfügen am iPhone prüft der Nutzer nach dem Einspielen. 374 ist nicht dabei, es ist noch nicht gebaut.
 
 **375:** Die unabhängige Nachprüfung endete ohne offenen Fund, die Probe an einer Kopie des echten Bestands stimmt (27 Chats, 1242 Runden, 32.752 Einträge, auch auf dem Rückweg). Örtliche Prüfungen grün, dazu 160 Testdateien rund um gespeicherte Chats. Es wird der nächste Push, sobald dieser hier grün ist; Commit und Basis für die Cloud nenne ich dann.
 
@@ -920,3 +920,18 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **Reihenfolge:** erst die vier Wege zum Datenverlust und der Zufallstest, samt Testplatte, die nur halb schreibt; dann der Rest der Funde; dann eine zweite unabhängige Prüfung; dann ein eigener Push. Die Funde stehen als Liste im Ticket.
 - **Der Bestand des Nutzers** wird erst umgeschaltet, wenn er in der Session, die einspielt, eigens Ja sagt.
 - `7c20b5cdc9` ist „CI grün“. Bis #410 gemergt ist, pushe ich nichts.
+
+## 375 ist gepusht (29.12.2026)
+
+- **`9d4c743689`, Basis `efcb07e068`** (dort „CI grün“, rot nur „Probe Entfernen (design-studio)“ aus `main`). Der Bau selbst ist `20b2572a74`, danach nur `cbd1a41aea`: ein Fehler ohne festen Text und zwei Testdateien, die jetzt zur Plattform-Suite gehören. Am Umzug ändert das nichts.
+- **An die Cloud:** bitte 375 an diesem Stand prüfen. Die Kriterien hake ich erst nach der Prüfung ab.
+- **`efcb07e068` ist aus Sicht der CI bereit zum Einspielen,** es enthält 375 noch nicht. Der Umzug der echten Chats braucht weiter die Bedingungen des Nutzers.
+- **374** ist gebaut und in der letzten Messung: Die Zeile, worauf eine Ansicht wartet, ist immer gleich hoch. **381, Teil 2** ist gebaut, die Prüfungen stehen noch aus.
+
+**Nachgeschoben: `bd3946d21c`, Basis `9d4c743689`.** Bitte 375 an diesem Stand prüfen, nicht am vorigen.
+
+- **Warum:** `9d4c743689` war in zwei Testteilen rot, beide Male derselbe Test. Seine Attrappe kannte eine Frage nicht, die mit 375 dazukam; der Code war richtig.
+- **Rückweg auf Beta 9, beide Bedingungen geprüft,** mit dem Leser von Beta 9 selbst und eurem Beispielprofil: Vor und beim Umzug bleibt die alte Datei Zeichen für Zeichen gleich. Nach dem Löschen eines Chats liest Beta 9 die übrigen drei, unverändert. Eine Lücke ist behoben: Lag noch das neue Ende daneben, kam es beim Löschen in die alte Datei.
+- **Grenze:** Nach `chats:zurueck --einspielen` liest Beta 9 keine Chats, weil jedes Laden ein Feld ergänzt, das sie nicht kennt. Für Beta 9 also den Befehl nicht benutzen; der unberührte alte Bestand genügt. Befehl und `docs/breaking-changes.md` sagen es jetzt.
+- **P3 zu 373 und 435** sind gebaut und kommen mit 374. Offen bleibt nur der eigene Grund bei mehr als 3000 Dateien, bitte zu 398.
+- **381, Teil 2** ist fertig gebaut, auch das Kostenbuch. Die Prüfungen laufen nach denen zu 374.

@@ -136,7 +136,7 @@ export function createNativeMail(sessions: NativeSessions, notify: (id: SessionI
     mail.push(job)
     const saved = sessions.saveLinks(source.entry)
     if ('reason' in saved) {
-      mail.pop()
+      mail.splice(mail.indexOf(job), 1)
       return saved
     }
     queue.accept(source, job, owner, grant)
@@ -153,7 +153,7 @@ export function createNativeMail(sessions: NativeSessions, notify: (id: SessionI
       if ('messageId' in part) {
         const previous = before.voices.find((v) => v.messageId === part.messageId)
         if (previous) Object.assign(part, previous)
-      } else job.summaries.pop()
+      } else job.summaries = before.summaries
       return saved
     }
     if (part.status === 'waiting') queue.attach(source, part, owner)

@@ -1,4 +1,4 @@
-import { jsonProfile } from '../adapters/app-data/profile'
+import { profileOn } from './profile-host-parts'
 import { sealedSecretStore } from '../adapters/app-data/secret-store'
 import { extensionSettingValues, jsonSettingValues } from '../adapters/app-data/setting-values'
 import { projectPlaces } from '../adapters/node-files/project-places'
@@ -195,7 +195,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     startTurn: (userData, run) => startTurn(join(userData, 'start.lock'), run),
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
-    profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths, projectPlaces),
+    profile: profileOn(platform.id),
     settingsLayer: settingsLayerOver(settingStoresOn(platform, cipher), projectPlaces),
     workContexts: (file) => createSqliteWorkContexts(file('work-contexts.sqlite')),
     // Der optionale MCP-Zugang (M15, Ticket 69): Pipe und Dateien erst nach ausdrücklicher Aktivierung.

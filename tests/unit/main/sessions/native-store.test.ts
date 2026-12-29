@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import journal from '@fixtures/native-agent-sessions/journal-thinking-delta.json'
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { APP_FILES, type AppData } from '@src/main/ports/app-data'
+import { chat } from '../adapters/app-data/native-history.testutil'
 
 /** Liest den Verlauf; die Dateien daneben fehlen. */
 function load(content: ReturnType<AppData['read']>) {
   const read: AppData['read'] = (file) => (file === APP_FILES.nativeSessions ? content : { ok: true, value: undefined })
-  return jsonNativeHistory({ read, update: () => ({ ok: true }) }).load()
+  return memoryHistory({ read, update: () => ({ ok: true }) }).load()
 }
-const save = (reason: 'io' | 'unsupported-version') =>
-  jsonNativeHistory({ read: () => ({ ok: true, value: undefined }), update: () => ({ ok: false, reason }) }).replace([])
+const save = (reason: 'io') =>
+  memoryHistory({ read: () => ({ ok: true, value: undefined }), update: () => ({ ok: false, reason }) }).save(
+    chat(0, 1)
+  )
 
 describe('Lokaler nativer Verlauf', () => {
   it('beginnt nur bei fehlender Datei leer', () => {
@@ -27,9 +30,6 @@ describe('Lokaler nativer Verlauf', () => {
   it('meldet nicht lesbare oder nicht beschreibbare Dateien', () => {
     expect(load({ ok: false, reason: 'io' })).toEqual({ reason: 'storage' })
     expect(save('io')).toEqual({ reason: 'storage' })
-    expect(save('unsupported-version')).toEqual({
-      reason: 'unsupported-version'
-    })
   })
 })
 it.each([1, 2])('verwirft über mehrere Aufträge eine rückläufige oder doppelte Sequenz %s', (sequence) => {

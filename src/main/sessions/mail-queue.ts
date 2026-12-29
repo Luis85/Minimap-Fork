@@ -143,6 +143,7 @@ export function mailQueue(
     if (!active(part)) return
     const id = recipient(job, part)
     const item = id ? sessions.find(source.entry.environment, id) : undefined
+    // Auch ein Chat, der sich nicht lesen lässt, arbeitet nicht mehr daran: Sonst bliebe der Platz des Absenders belegt.
     if (!item || 'reason' in item) return fail(part, 'unclear')
     reconcile(part, item.value.entry)
   }
@@ -176,6 +177,7 @@ export function mailQueue(
     const id = recipient(job, part)
     if (!id) return true
     const item = sessions.find(source.entry.environment, id)
+    if ('reason' in item && item.reason !== 'missing') return false
     if ('reason' in item || item.value.snapshot.phase === 'ended') {
       fail(part, 'missing')
       persist(source, job)

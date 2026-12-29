@@ -1,3 +1,4 @@
+import { glanceFrom } from './native-glance'
 import { nativeLogin } from './native-login'
 import { followSessionList } from './session-list-stream'
 import { nativeFollows } from './native-follows'
@@ -16,7 +17,7 @@ import { publish } from '../../page/publish'
 import { WindowPart, type ScopeOf } from '../../page/connection-scope'
 import type { Disposable } from '../../ports/disposable'
 import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
-import type { Connection, WindowConnection } from '../../ports/connection'
+import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, NativeAutomations } from '../../sessions'
 import { createNativeTeam, createNativeMail, startNative } from '../../sessions'
@@ -93,14 +94,6 @@ export function routeNative(
   function mailOwner(page: Connection, item: Item) {
     const scope = scopeOf(page)
     return (id: SessionId) => scope.alive && rootOf(page) === item.entry.environment && !observing(page, id)
-  }
-  /** Der Blick des Fensters, aus dem die Nachricht kommt, nur für einen Verweis „Bild“; ohne Aufnahme `unavailable`. */
-  function glanceFor(page: WindowConnection, draft: { references: readonly { kind: string }[] }) {
-    if (!glance || !draft.references.some((ref) => ref.kind === 'glance')) return undefined
-    return async () => {
-      const shot = await glance(page)
-      return 'reason' in shot ? ({ reason: 'unavailable' } as const) : shot
-    }
   }
   function capabilities(page: Connection, id: ProviderId) {
     const root = rootOf(page)
@@ -264,6 +257,12 @@ export function routeNative(
       return reads ? reads.overview(page) : sessions.overview.list(root)
     },
     rename: ({ sessionId, name }, page) => within(page, (root) => sessions.overview.rename(root, sessionId, name)),
+    adoptChats: (_, page) =>
+      within(page, (root) => {
+        const adopted = sessions.notices.adopt()
+        sessions.overview.changed(root)
+        return adopted
+      }),
     list: (_, page) => (reads ? reads.list(page) : within(page, sessions.list)),
     folders: (_, page) => (reads ? reads.folders(page) : within(page, sessions.folders)),
     open: (input, page) => {
@@ -291,7 +290,7 @@ export function routeNative(
           gate,
           promptText,
           current: () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId),
-          glanceOf: (draft) => glanceFor(page, draft)
+          glanceOf: glanceFrom(page, glance)
         }
         return remote?.operations
           ? sendWindowTurn(remote.operations, page, {

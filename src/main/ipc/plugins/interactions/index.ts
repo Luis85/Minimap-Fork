@@ -65,7 +65,7 @@ interface InteractionParts {
   studioProfile: Pick<StudioProfile, 'assignments'>
   appFiles: AppFiles
   /** Solange es eine Session gibt, bleiben ihre Seiten (remote-control/255). */
-  nativeSessions: Pick<NativeSessions, 'exists'>
+  nativeSessions: Pick<NativeSessions, 'holds'>
   log: Logger
   registry: WindowRegistry
   /** Die Läufe mit gültigem Token der Agenten-API. */
@@ -132,7 +132,7 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
           if (key === 'interactionsDefault') listener()
         }),
       library,
-      lives: (id) => parts.nativeSessions.exists(id),
+      lives: (id) => parts.nativeSessions.holds(id),
       retention: {
         get: () => parts.settings.get(RETENTION),
         set: (value) => parts.settings.set(RETENTION, value),
@@ -243,7 +243,7 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
     interactionProfile: true,
     studioProfile: { assignments: true },
     appFiles: true,
-    nativeSessions: { exists: true },
+    nativeSessions: { holds: true },
     log: true,
     registry: true,
     agentRuns: true,

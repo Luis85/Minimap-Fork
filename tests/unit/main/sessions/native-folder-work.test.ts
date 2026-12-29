@@ -44,7 +44,7 @@ function work(
     save,
     forgotten,
     changed,
-    ...nativeFolderWork(() => ({ value: all }), save, changed, forgotten, renewal)
+    ...nativeFolderWork(() => ({ value: all }), { saveAll: save, remove: save }, changed, forgotten, renewal)
   }
 }
 const inBox = (folder: string) => folder === '/box' || folder.startsWith('/box/')
@@ -72,10 +72,16 @@ describe('Native Sessions eines Ordners', () => {
   it('zählt Entwürfe mit Inhalt darin, leere und die anderer Ordner nicht (ADR 0048, Entscheidung 9)', () => {
     const items = { a: draft('/box', 'Idee'), b: draft('/box/tief', ' '), c: draft('/boxen', 'x'), d: item('/box') }
     expect(work(items).draftsIn(inBox)).toBe(1)
-    const broken = nativeFolderWork(() => ({ reason: 'corrupt' }), vi.fn(), vi.fn(), vi.fn(), {
-      list: vi.fn(),
-      restore: vi.fn()
-    })
+    const broken = nativeFolderWork(
+      () => ({ reason: 'corrupt' }),
+      { saveAll: vi.fn(), remove: vi.fn() },
+      vi.fn(),
+      vi.fn(),
+      {
+        list: vi.fn(),
+        restore: vi.fn()
+      }
+    )
     expect(broken.draftsIn(inBox)).toEqual({ reason: 'unreadable' })
   })
 

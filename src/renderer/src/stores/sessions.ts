@@ -9,6 +9,7 @@ import { m } from '../composables/use-i18n'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import type { SessionId } from '../../../shared/brands'
+import type { ChatNotice } from '../../../shared/sessions/chat-notices'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import { useNativeChatStore } from './native-chat'
 
@@ -93,6 +94,12 @@ export const useSessionsStore = defineStore('sessions', () => {
     sessions.value = rows.length || (!loadingLists.value && !failure.value) ? rows : undefined
   }
   const nativeFailure = ref<NativeReason>()
+  /** Chats, an denen etwas fehlt (remote-control/375). */
+  const chatNotices = shallowRef<readonly ChatNotice[]>([])
+  /** Ein Chat ist da, aber nicht zu lesen: Dann heißt „nicht in der Liste“ nicht, dass es ihn nicht mehr gibt. */
+  const hasUnreadable = computed(() =>
+    chatNotices.value.some(({ reason }) => reason === 'corrupt' || reason === 'unsupported-version')
+  )
   const retrying = ref(false)
   function failed(state: ReturnType<typeof source>, error: unknown) {
     state.pending = false
@@ -112,6 +119,7 @@ export const useSessionsStore = defineStore('sessions', () => {
   function applyNative(list: Awaited<ReturnType<typeof api.native.overview>>) {
     nativeFailure.value = list.reason ?? (list.unavailable ? 'unavailable' : undefined)
     if (nativeFailure.value) return failed(native, undefined)
+    chatNotices.value = list.notices ?? []
     const current = new Set(list.sessions.map((row) => row.id))
     for (const { id } of native.rows) if (!current.has(id)) chat.discardDraft(id)
     accept(native, list)
@@ -127,6 +135,13 @@ export const useSessionsStore = defineStore('sessions', () => {
     } finally {
       retrying.value = false
     }
+  }
+  const adopting = ref(false)
+  /** Übernimmt ältere Chats beim nächsten Start; danach sagt es `chatNotices`. Scheitert es, bleibt der Hinweis stehen. */
+  async function adoptChats() {
+    adopting.value = true
+    await api.native.adoptChats().catch(() => undefined)
+    adopting.value = false
   }
   /** Lädt die Liste und hält sie aktuell, solange das Fenster offen ist. */
   const follow = followOnce(() => {
@@ -214,6 +229,10 @@ export const useSessionsStore = defineStore('sessions', () => {
     unarchive,
     rename,
     nativeFailure,
+    chatNotices,
+    hasUnreadable,
+    adopting,
+    adoptChats,
     retryNative,
     retrying,
     manageNative
