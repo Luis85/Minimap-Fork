@@ -138,7 +138,7 @@ function boardFeed(
   { files, listed, connections, feature, seen, rootSeen = async (root) => root }: BoardReader
 ): OwnedFeed<WorkflowSnapshot, BoardChange> {
   const restored = new Set<string>()
-  let published = false
+  let published: WorkflowSnapshot | undefined
   const speaker = connections && feature === undefined ? { connections } : undefined
   const { state } = board
   const tell = speaker ? (snapshot: WorkflowSnapshot) => board.watch.told(environment, speaker, snapshot) : seen
@@ -176,8 +176,8 @@ function boardFeed(
         board.watch.onBoard(environment, (touch) => {
           if (typeof touch === 'object') {
             // Der erste Stand enthält ohnehin jedes sichtbare Ticket.
-            if (published) restored.add(touch.restored)
-            on.forget()
+            if (published?.tickets.some((ticket) => ticket.path === touch.restored)) restored.add(touch.restored)
+            if (!published || restored.size) on.forget()
           } else if (touch === 'root') on.forget()
           // Bis `ready` fehlen Einzelmeldungen: Danach gleich nachlesen, auch wenn gerade eine frühere Lesung läuft.
           if (touch === 'touched') on.touch()
@@ -200,7 +200,7 @@ function boardFeed(
       }
     },
     seen(snapshot) {
-      published = true
+      published = snapshot
       told?.seen(snapshot)
     },
     collectMs: COLLECT_MS,

@@ -41,7 +41,7 @@ it('meldet nach schneller Rücknahme genau das wiederhergestellte Ticket trotz g
   expect(await quick.undo(accepted.token)).toHaveProperty('ticket')
   await vi.advanceTimersByTimeAsync(500)
   expect(whole.changes.map(({ tickets }) => tickets.changed)).toEqual([[ticket]])
-  expect(beta.changes.flatMap(({ tickets }) => tickets.changed)).toEqual([])
+  expect(beta.changes).toEqual([])
   watch.refresh(environment)
   await vi.advanceTimersByTimeAsync(500)
   expect(whole.changes).toHaveLength(1)
