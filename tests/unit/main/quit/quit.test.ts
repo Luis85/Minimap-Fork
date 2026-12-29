@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { deferred } from '@tests/support/deferred'
+import { fakePage } from '@tests/fakes/connection'
 import type { Session } from '@src/shared/session'
 
 import { fakeSystemHost } from '../../fake-system-host'
@@ -64,6 +65,7 @@ beforeEach(() => {
   stop.stopRunning.mockReset()
   sessions = []
   windows.environmentPages.mockReturnValue([])
+  windows.pages.mockReturnValue([])
   leave.askToLeave.mockResolvedValue(true)
   stop.stopsSucceeded.mockResolvedValue(true)
   question.askQuit.mockResolvedValue({ choice: 'keep' })
@@ -319,4 +321,56 @@ it('fragt nach Widerruf des ersten Fensters während der zweiten Frage kein drit
   expect(await ask()).toBe(false)
   expect(leave.askToLeave).toHaveBeenCalledTimes(2)
   expect(runningShells).not.toHaveBeenCalled()
+})
+
+describe('Hinweis nach Widerruf während des Stopps', () => {
+  it('meldet bestätigte Stopps einmal je Ziel und tatsächliche Fehler zusammen, ohne Dialog', async () => {
+    const page = fakePage(7)
+    const closed = fakePage(2)
+    closed.close()
+    windows.pages.mockReturnValue([closed, page])
+    windows.environmentPages.mockReturnValue([{ page }])
+    sessions = ['a', 'b', 'c', 'd', 'e'].map((id) => running(id))
+    question.askQuit.mockResolvedValueOnce({ choice: 'stop' })
+    stop.runningOf.mockImplementation(async (_deps: unknown, id: string) => ({ id: id === 'b' ? 'a' : id }))
+    stop.stopRunning.mockImplementation(async (_deps: unknown, id: string) => {
+      await Promise.resolve()
+      leave.stillAllowed.mockReturnValue(false)
+      if (id === 'c') return { ok: false, failure: { kind: 'busy', message: 'zu spät' } }
+      return { ok: true, stopped: id !== 'd' }
+    })
+    expect(await ask()).toBe(false)
+    expect(host.dialog.message).not.toHaveBeenCalled()
+    expect(closed.send).not.toHaveBeenCalled()
+    expect(page.send.mock.calls).toEqual([
+      [
+        'app.notice',
+        {
+          calm: true,
+          message: 'Beenden abgebrochen. 2 Sessions sind schon beendet. 1 Session ließ sich nicht beenden.'
+        }
+      ]
+    ])
+  })
+
+  it('bleibt ohne durchgeführten Stopp still', async () => {
+    const page = fakePage(1)
+    windows.pages.mockReturnValue([page])
+    sessions = [running('a')]
+    let current = true
+    question.askQuit.mockResolvedValueOnce({ choice: 'stop' })
+    stop.stopRunning.mockImplementation(async () => {
+      current = false
+      return { ok: true, stopped: false }
+    })
+    expect(
+      await ask(
+        undefined,
+        () => true,
+        () => current
+      )
+    ).toBe(false)
+    expect(page.send).not.toHaveBeenCalled()
+    expect(host.dialog.message).not.toHaveBeenCalled()
+  })
 })

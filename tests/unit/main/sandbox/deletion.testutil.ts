@@ -87,7 +87,8 @@ function fakeWork() {
         if (work.ends) work.open = false
         return work.ends
       },
-      async stop(sessionId) {
+      async stop(sessionId, _valid, outcome) {
+        outcome?.(sessionId, work.ends ? 'stopped' : 'failed')
         work.stopped.push(sessionId)
         if (work.ends) work.agents = work.agents.filter((one) => one.sessionId !== sessionId)
         return work.ends
