@@ -18,8 +18,18 @@ import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { noShow } from '@tests/fakes/views'
 
+/** Beide Antworten eines Fensters, das in seiner Umgebung keine private Fläche zeigt. */
+export function clearShownFiles(views: AgentApiHandlerParts['views']) {
+  return {
+    watchShown: (windowId: string) => ({
+      current: () => true,
+      next: async () => ({ environment: views.snapshotOf(windowId)?.environment ?? null, entries: [], other: false })
+    })
+  }
+}
+
 export function glanceOver(
-  parts: Pick<AgentApiHandlerParts, 'views' | 'capture'> & Pick<AgentOperationParts, 'registry'>
+  parts: Pick<AgentApiHandlerParts, 'views' | 'capture' | 'shownFiles'> & Pick<AgentOperationParts, 'registry'>
 ) {
   const { views, capture, registry } = parts
   const access = createAccessRegister({
@@ -33,6 +43,7 @@ export function glanceOver(
     ...noShow,
     services: noServices,
     views,
+    shownFiles: parts.shownFiles ?? clearShownFiles(views),
     autopilots: noProposals,
     capture,
     ecsModel: noEcsModel,

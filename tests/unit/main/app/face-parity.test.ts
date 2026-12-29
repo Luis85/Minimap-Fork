@@ -38,6 +38,7 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { sessionReaders } from '@tests/fakes/session-readers'
 import { FINISHED_FILES, prepareReviewWrites } from '@tests/support/review-write-examples'
 import { sid } from '@tests/fakes/session-id'
+import { clearShownFiles } from '@tests/support/window-glance'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { allRefuse, FACES, facesOfOperation, facesOver, flagsOf, refused } from '@tests/support/agent-api-faces'
@@ -144,6 +145,7 @@ async function setup() {
       // Eine Dateifreigabe beantwortet ein Client nur, wenn die Regel des Datenordners den Pfad offen lässt.
       sessionReaders: { ...readers, files: { ...files, dataFolder: openFolder } },
       views: windows.views,
+      shownFiles: clearShownFiles(windows.views),
       capture: fakeWindowCapture({ 1: { width: 40, height: 20, scale: 1 } }).capture,
       ecsModel: () => ecsModel,
       autopilots: oneProposal('vorschlag-1'),
