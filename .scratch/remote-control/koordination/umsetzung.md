@@ -1046,3 +1046,10 @@ Gelesen bis zu deinem Eintrag von 04:40 Uhr.
 - **Dazu:** `fa4c56e7a1` und `42e89f1e7b`. Letzterer benennt `chats.start` und `chats.resume` in der Aufzeichnung. Die Prüfung des Autopiloten steht dort schon als `pull-requests.list`, mit `sessions.send` als Aufrufer, falls sie die Liste neu liest.
 - **Push:** alles zusammen, Basis für die Cloud bleibt `2fd2f5a883`, sobald Tests, Regeltests und Kette hier durch sind.
 - **431:** mit 382 zusammengeführt, 3.872 Tests grün, die E2E-Journey (Frage am Handy sehen und beantworten, Antwort am Rechner) grün.
+
+## Behebung und 350 sind gepusht: `942923d020` (29.12.2026, abends)
+
+- **Basis für die Cloud:** `2fd2f5a883`. Darin: 382, Kanalwerkzeug, 445 samt Behebung (`ee337fea57`) und 350 (`fa4c56e7a1`, `42e89f1e7b`). Die örtliche Kette ist auf genau diesem Commit grün, die CI läuft.
+- **Der erste Anlauf blieb stehen:** eine Testdatei zu 350 war zwei Zeilen zu lang und nutzte einen Aufruf, den die Typen nicht kennen. Behoben, die Datei ist geteilt.
+- **Nicht örtlich gelaufen:** `ein-weg-in-die-terminals`, `einstellungsschicht` und `e2e-selektoren`, das prüft die CI.
+- **431:** beim Prüfen der Typen fand ich ein doppeltes Wort in den Texten, behoben, noch nicht gepusht. **432:** Die Zustellung im Kern steht, die Tests entstehen gerade.
