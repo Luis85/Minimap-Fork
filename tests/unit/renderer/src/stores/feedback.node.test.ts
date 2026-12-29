@@ -1,9 +1,9 @@
 /** Vom lokalen Entwurf über die bestätigte Vorschau bis zum Issue im Feedback-Store (release/08). */
 import { flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
-import { expect, it } from 'vitest'
+import { expect, it, onTestFinished } from 'vitest'
 import { useFeedbackStore } from '@src/renderer/src/stores/feedback'
-import { m } from '@src/renderer/src/composables/use-i18n'
+import { currentLanguage, m, setLanguage } from '@src/renderer/src/composables/use-i18n'
 import { contract } from '@src/shared/contract'
 import { refOf } from '@src/shared/feedback'
 import { deferred } from '@tests/support/deferred'
@@ -116,6 +116,47 @@ it('meldet eine abgewiesene Kopie und bestätigt eine verspätete Kopie nie für
   pending.resolve({ ok: true })
   await copying
   expect(store.copied).toBeUndefined()
+})
+
+it.each([
+  {
+    scenario: 'bei englischer Vorschau verwerfen',
+    language: 'en',
+    heading: '## Idea',
+    staysCopied: false
+  },
+  {
+    scenario: 'bei wortgleicher Vorschau behalten',
+    language: 'de',
+    heading: '## Idee',
+    staysCopied: true
+  }
+] as const)('Kopierbestätigung $scenario', async ({ language, heading, staysCopied }) => {
+  const previousLanguage = currentLanguage()
+  onTestFinished(() => setLanguage(previousLanguage))
+  setLanguage('de')
+  const idea = { ...draft, fields: { ...draft.fields, kind: 'idea' as const } }
+  const { title, description } = idea.fields
+  const { api, store } = await openFeedback(idea)
+  const pending = deferred<{ ok: true; value: typeof preview }>()
+  api.answer(contract.feedback.preview, () => pending.promise)
+
+  const previewing = store.previewDraft()
+  await store.copy()
+  const copiedBeforePreview = store.copied
+  const activityBeforePreview = store.activity
+
+  setLanguage(language)
+  const response = { ...preview, post: { ...preview.post, title, body: `${heading}\n\n${description}` } }
+  pending.resolve({ ok: true, value: response })
+  await previewing
+
+  expect(activityBeforePreview).toBe('previewing')
+  expect(api.clipboard.writeText).toHaveBeenCalledExactlyOnceWith(`${title}\n\n## Idee\n\n${description}`)
+  expect(copiedBeforePreview).toBe(true)
+  expect(store.preview).toEqual(response)
+  expect(store.text).toEqual(response.post)
+  expect(store.copied === true).toBe(staysCopied)
 })
 
 it('übernimmt nach einer Ablehnung die neue Revision, aber keine frühere Zustimmung', async () => {
