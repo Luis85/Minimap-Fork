@@ -8,7 +8,7 @@ import { daneben, ticketAus, type Angaben, type LieferPr, type Pruefung, type Ti
 
 const SEITE = 100
 
-interface RohPull {
+export interface RohPull {
   number: number
   title: string
   body: string | null
@@ -33,7 +33,7 @@ export const lieferPrAus = (roh: RohPull): LieferPr => ({
   marken: roh.labels.map(({ name }) => name)
 })
 
-interface RohPruefung {
+export interface RohPruefung {
   name: string
   status: string
   conclusion: string | null
@@ -68,7 +68,7 @@ export function aenderungenVerlangtVon(roh: readonly RohReview[]): string[] {
 }
 
 /** `gh api` für ein Repository; `{owner}/{repo}` füllt `gh` aus dem Ordner. */
-function github(lauf: SystemLauf, repo: string | undefined) {
+export function github(lauf: SystemLauf, repo: string | undefined) {
   const wurzel = `repos/${repo ?? '{owner}/{repo}'}`
   const holen = async <T>(pfad: string): Promise<T> => JSON.parse(await lauf('gh', ['api', `${wurzel}/${pfad}`])) as T
   /** Alle Seiten; `--paginate` hört in der Cloud manchmal still nach der ersten auf. */
@@ -84,7 +84,7 @@ function github(lauf: SystemLauf, repo: string | undefined) {
 }
 
 /** Was das lokale Git über Commits weiß; ein Commit, der hier fehlt, lässt die Frage scheitern. */
-function lokal(lauf: SystemLauf) {
+export function lokal(lauf: SystemLauf) {
   const git = (...args: string[]): Promise<string> => lauf('git', args)
   return {
     git,
