@@ -121,7 +121,9 @@ function workLater({ workflows, interactions, calls }: StoredProfile, data: AppD
     vorschlaege: { alle: valueOf(workflows.proposals.read())?.entries },
     seiten: perRoot((root) => {
       const stored = questions.load(root)
-      return 'reason' in stored ? stored : { interactions: stored.interactions, losses: stored.losses }
+      if ('reason' in stored) return stored
+      // Die Zeiten aller Fassungen rechnet das Laden nur aus; in der Datei stehen sie wie bisher.
+      return { interactions: stored.interactions.map(({ times: _times, ...rest }) => rest), losses: stored.losses }
     }),
     seitenZustellung: perRoot((root) => questions.pending(root)),
     seitenSchalter: perRoot((root) => interactions.settings.read(root)),

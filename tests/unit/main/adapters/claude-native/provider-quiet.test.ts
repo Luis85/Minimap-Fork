@@ -54,7 +54,7 @@ it('läuft weiter, solange sich der Agent rührt, auch lange über 30 Minuten', 
   run.say(result)
   run.end()
   await vi.waitFor(() => expect(run.events.at(-1)?.kind).toBe('completed'))
-  expect(run.turn.mock.calls[0]?.[1].deadline).toBeUndefined()
+  expect(run.turn.mock.calls[0]?.[1].deadline).toBe('none')
 })
 
 it('wartet auf ein Werkzeug, das lange nichts ausgibt, und zählt erst danach', async () => {

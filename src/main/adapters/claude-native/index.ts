@@ -191,6 +191,8 @@ async function run(
     {
       cwd: config.cwd,
       agentSession: sessionId,
+      // Über die Stille wacht `quiet`, eine Grenze für die ganze Dauer gibt es nicht.
+      deadline: 'none',
       signal: stop.signal,
       onInput: answers.onInput,
       beforeInput
