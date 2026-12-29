@@ -14,6 +14,7 @@ const step = v.object({
   with: v.optional(v.record(v.string(), v.unknown()))
 })
 const job = v.object({
+  concurrency: v.optional(v.unknown()),
   strategy: v.optional(v.unknown()),
   needs: v.optional(v.union([v.string(), v.array(v.string())])),
   if: v.optional(v.string()),
@@ -174,6 +175,13 @@ describe('Release-Entwurf (Entscheidungen 16, 18, 27 und 28)', () => {
       REPO: '${{ github.repository }}',
       RUN_ID: '${{ github.run_id }}',
       MISSING: '${{ needs.sammeln.outputs.missing }}'
+    })
+  })
+
+  it('ordnet Entwürfe derselben Version über alle Branches hinweg ohne laufende Jobs abzubrechen', () => {
+    expect(release?.concurrency).toEqual({
+      group: 'minimap-release-${{ needs.version.outputs.version }}',
+      'cancel-in-progress': false
     })
   })
 

@@ -22,4 +22,14 @@ gh api "repos/$repo/git/matching-refs/tags/$tag" --jq ".[] | select(.ref == \"re
 
 Die erste Abfrage muss genau den vorgesehenen Entwurf mit `draft: true` und dem vollständigen Commit unter `target_commitish` zeigen. Die zweite muss erfolgreich und ohne Ausgabe enden. Bei einem Fehler, einem bestehenden Tag oder einer Abweichung die Veröffentlichung stoppen. Erst nach Freigabe den geprüften Entwurf von Hand veröffentlichen.
 
+## Nach dem Veröffentlichen
+
+Sofort den Commit hinter dem veröffentlichten Tag mit dem vollständigen SHA des geprüften Laufs vergleichen. Die folgende Abfrage löst auch einen annotierten Tag zum Commit auf.
+
+```sh
+gh api "repos/$repo/commits/$tag" --jq .sha
+```
+
+**Bei abweichendem Commit das Release sofort zurücknehmen.** Den Tag nicht nachträglich verschieben. Die Abweichung dokumentieren und vor einem neuen Versuch die Ursache klären.
+
 Für Test-Builds und die bisherigen Beta-Entwürfe gilt weiterhin [Beta-Release](beta-release.md). Deren Pakete prüfen keine Updates.
