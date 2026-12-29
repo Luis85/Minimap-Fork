@@ -72,23 +72,33 @@ exec '${real}' "$@"
   writeFileSync(join(folder, 'git'), script, { mode: 0o755 })
   return `${folder}:${process.env['PATH']}`
 }
-/**
- * Ein `git` davor, dessen erster Push ankommt und trotzdem mit einer abgerissenen Verbindung endet; mit `followed` legt
- * gleich danach jemand anders einen Commit darauf. Mit `offline` bleibt das Netz danach weg.
- */
-export function lostPush({ followed = false, offline = false } = {}) {
+interface Loss {
+  /** Ob der Push ankommt, bevor die Verbindung abreißt. */
+  arrives?: boolean
+  /** Gleich danach legt jemand anders einen Commit darauf. */
+  followed?: boolean
+  /** Danach scheitert `git merge-base` einmal an einer Sperre. */
+  locked?: boolean
+  message?: string
+  /** Danach bleibt das Netz weg. */
+  offline?: boolean
+}
+/** Ein `git` davor, dessen erster Push mit einer abgerissenen Verbindung endet. */
+export function lostPush({ arrives = true, followed, locked, message, offline }: Loss = {}) {
   const folder = join(root, 'bin')
   mkdirSync(folder)
   const done = join(root, 'verloren')
   const real = execFileSync('which', ['git'], { encoding: 'utf8' }).trim()
-  const next = `n=$('${real}' commit-tree "\${ref%%:*}^{tree}" -p "\${ref%%:*}" -m fremd); '${real}' push -q "$remote" "$n:\${ref#*:}"`
+  const next = `n=$('${real}' commit-tree "\${ref%%:*}^{tree}" -p "\${ref%%:*}" -m fremd); '${real}' push -q origin "$n:\${ref#*:}"`
   const script = `#!/bin/sh
 case " $* " in
-  *" ls-remote "*) if [ -e '${done}' ] && ${offline}; then echo 'fatal: unable to access: Could not resolve host' >&2; exit 128; fi;;
+  *" ls-remote "*) if [ -e '${done}' ] && ${Boolean(offline)}; then echo 'fatal: Could not resolve host' >&2; exit 128; fi;;
+  *" merge-base "*) if ${Boolean(locked)} && [ ! -e '${done}-2' ]; then : > '${done}-2'; echo 'fatal: bad object' >&2; exit 128; fi;;
   *" push "*) if [ ! -e '${done}' ]; then
-    : > '${done}'; '${real}' "$@" || exit; for ref; do :; done; remote=origin
+    : > '${done}'; for ref; do :; done
+    ${arrives ? `'${real}' "$@" || exit` : ':'}
     ${followed ? next : ':'}
-    echo 'fatal: the remote end hung up unexpectedly' >&2; exit 128
+    echo '${message ?? 'fatal: the remote end hung up unexpectedly'}' >&2; exit 128
   fi;;
 esac
 exec '${real}' "$@"
