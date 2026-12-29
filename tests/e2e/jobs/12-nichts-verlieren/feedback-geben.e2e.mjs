@@ -1,11 +1,11 @@
-// Job 12 „Nichts verlieren“, Use Case 11 (job.md), release/08. Electron, Profil, IPC und Zwischenablage sind echt.
+// Job 12 „Nichts verlieren“, Use Cases 11 und 12 (job.md), release/08. Electron, Profil, IPC und Zwischenablage sind echt.
 // Der Feedback-Adapter startet ausschließlich den nachgebildeten `gh`-Prozess und protokolliert Argumente und stdin.
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { holdClipboard } from '../../support/clipboard.mjs'
 import { host } from '../../support/driver.mjs'
 import { configureFeedback, feedbackCalls, removeFeedback } from '../../support/feedback-cli.mjs'
-import { Key, byRole, e2eRoot, expect, keys, page, restartApp, test } from '../../support/harness.mjs'
+import { Key, byRole, e2eRoot, expect, keys, page, pointer, restartApp, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { startTitle } from '../../support/shared.mjs'
 import { primaryModifier } from '../../support/system.mjs'
@@ -17,7 +17,9 @@ const onlineTitle = 'E2E-Rückmeldung: „Größe“   für @name'
 const signedOutTitle = 'E2E-Rückmeldung ohne Anmeldung'
 const lostTitle = 'E2E-Rückmeldung ohne Antwort'
 const quitTitle = 'E2E-Rückmeldung beim Beenden'
-const titles = new Set([onlineTitle, signedOutTitle, lostTitle, quitTitle])
+const protectedTitle = 'E2E-Rückmeldung mit Eingabeschutz'
+const oversizedTitle = protectedTitle.padEnd(257, 'x')
+const titles = new Set([onlineTitle, signedOutTitle, lostTitle, quitTitle, protectedTitle, oversizedTitle])
 const draftsFile = join(e2eRoot, 'profile', 'feedback-drafts.json')
 
 const dialog = () => byRole('dialog', 'Feedback geben')
@@ -33,11 +35,16 @@ const issuePosts = async () => (await feedbackCalls()).filter(({ args }) => args
 const issueSearches = async () =>
   (await feedbackCalls()).filter(({ args }) => args[4] === 'GET' && args[5]?.startsWith(`repos/${repository}/issues?`))
 
-/** Erst veröffentlichen, wenn der Ersatz genau die erwartete Kontoabfrage protokolliert hat. */
-async function publishWithFake() {
+/** Prüft, dass nur die erwartete Kontoabfrage beim Ersatz angekommen ist. */
+async function expectFakeAccount() {
   expect(await feedbackCalls()).toEqual([
     { args: ['api', '--hostname', 'github.com', '-X', 'GET', 'user'], input: null }
   ])
+}
+
+/** Erst veröffentlichen, wenn der Ersatz die Kontoabfrage protokolliert hat. */
+async function publishWithFake() {
+  await expectFakeAccount()
   await publish().click()
 }
 
@@ -83,15 +90,15 @@ async function removeOwnDrafts() {
 }
 
 nordlicht(({ startPage }) => {
-  test.describe('Nichts verlieren › Feedback geben', () => {
-    test.beforeEach(async () => {
-      await startPage()
-      await removeFeedback()
-    })
-    test.afterEach(async () => {
-      await removeOwnDrafts().finally(removeFeedback)
-    })
+  test.beforeEach(async () => {
+    await startPage()
+    await removeFeedback()
+  })
+  test.afterEach(async () => {
+    await removeOwnDrafts().finally(removeFeedback)
+  })
 
+  test.describe('Nichts verlieren › Feedback geben', () => {
     // 1. Auf der Startseite das Hilfemenü wählen → leerer Editor.
     // 2. Problem beschreiben und Zusatzangaben abwählen → vollständige Eingabe im Profil gesichert.
     // 3. App abstürzen lassen, neu starten, Rückmeldung per Tastatur aus der Suche öffnen → Eingaben sind wieder da.
@@ -304,6 +311,95 @@ nordlicht(({ startPage }) => {
         expect(await issuePosts()).toEqual([])
         await button('Schließen').click()
         await expect(dialog()).toBeHidden()
+      })
+    })
+  })
+
+  test.describe('Nichts verlieren › Feedback beim Bearbeiten schützen', () => {
+    // 1. Auf der Startseite Feedback öffnen und 257 Zeichen in den Titel eingeben → Überlänge, Vorschau gesperrt.
+    // 2. Esc drücken → Rückfrage zum Verwerfen, „Abbrechen“ hat den Fokus.
+    // 3. Noch einmal Esc drücken → nur die Rückfrage verschwindet, der ganze Titel bleibt.
+    // 4. Titel kürzen und Beschreibung schreiben → im Profil gespeichert, Vorschau bedienbar.
+    // 5. Auf „Vorschau“ klicken → öffentliches Ziel und Konto, genau eine Kontoabfrage beim Ersatz.
+    // 6. Nach der Antwort an derselben Stelle klicken → weiterhin Entwurf, kein Versand ausgelöst.
+    // 7. Schließen und den Entwurf erneut öffnen → Eingaben wieder da, auch im Profil weiterhin Entwurf und kein POST.
+    test('Esc erhält den zu langen Titel und der zweite Klick lässt die Rückmeldung im Entwurf', async () => {
+      const details = 'Die korrigierte Rückmeldung soll als Entwurf erhalten bleiben.'
+      const overLimit = () => text('Deine Eingabe ist zu lang zum Speichern. Kürze sie oder kopiere den Text.')
+      const discardQuestion = () => byRole('alertdialog', 'Ungesicherte Änderungen wirklich verwerfen?', dialog())
+      const entry = () => dialog().getByRole('button', { name: protectedTitle })
+      await configureFeedback('online')
+
+      await test.step('Auf der Startseite Feedback öffnen und einen Titel mit 257 Zeichen eingeben', async () => {
+        await openFromMenu()
+        await title().fill(oversizedTitle)
+        await expect(overLimit()).toBeVisible()
+        await expect(preview()).toBeDisabled()
+      })
+      await test.step('Esc drücken und die Rückfrage zum Verwerfen sehen', async () => {
+        await keys(Key.Escape)
+        await expect(discardQuestion()).toBeVisible()
+        await expect(byRole('button', 'Abbrechen', discardQuestion())).toBeFocused()
+      })
+      await test.step('Noch einmal Esc drücken und den vollständigen Titel wiedersehen', async () => {
+        await keys(Key.Escape)
+        await expect(discardQuestion()).toBeHidden()
+        await expect(title()).toBeVisible()
+        await expect(title()).toHaveValue(oversizedTitle)
+        await expect(overLimit()).toBeVisible()
+      })
+      await test.step('Den Titel kürzen und die Beschreibung eingeben', async () => {
+        await title().fill(protectedTitle)
+        await expect(text('Im Profil gespeichert')).toBeVisible()
+        await description().fill(details)
+        await expect(overLimit()).toBeHidden()
+        await expect(preview()).toBeEnabled()
+      })
+      const previewPoint =
+        await test.step('Vorschau anklicken und das öffentliche Ziel mit dem GitHub-Konto sehen', async () => {
+          await expect(publish()).toBeHidden()
+          expect(await feedbackCalls()).toEqual([])
+          // Die beiden Klicks müssen dieselbe Fensterposition treffen, auch wenn dort ein anderer Knopf erscheint.
+          await preview().scrollIntoViewIfNeeded()
+          const box = await preview().boundingBox()
+          if (!box) throw new Error('Vorschau fehlt vor dem Klick.')
+          const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+          await pointer.move(point.x, point.y)
+          await pointer.down()
+          await pointer.up()
+          await expect(text('Alle können dieses Issue auf GitHub lesen.')).toBeVisible()
+          await expect(dialog()).toContainText(repository)
+          await expect(text('@Ada')).toBeVisible()
+          await expect(publish()).toBeEnabled()
+          await expectFakeAccount()
+          return point
+        })
+      await test.step('Nach der Antwort an derselben Stelle erneut klicken', async () => {
+        await pointer.move(previewPoint.x, previewPoint.y)
+        await expectFakeAccount()
+        await pointer.down()
+        await pointer.up()
+        await expect(preview().or(publish())).toBeEnabled()
+        await expect(entry().getByText('Entwurf', { exact: true })).toBeVisible()
+        await expectFakeAccount()
+      })
+      await test.step('Schließen und den unveröffentlichten Entwurf erneut öffnen', async () => {
+        await button('Schließen').click()
+        await expect(dialog()).toBeHidden()
+        await openFromMenu()
+        await openDraft(protectedTitle)
+        await expect(title()).toHaveValue(protectedTitle)
+        await expect(description()).toHaveValue(details)
+        await expect(preview()).toBeEnabled()
+        await expect(entry().getByText('Entwurf', { exact: true })).toBeVisible()
+        await button('Schließen').click()
+        await expect(dialog()).toBeHidden()
+        const rows = (await readProfile()).drafts.filter(({ fields }) => fields.title === protectedTitle)
+        expect(rows).toHaveLength(1)
+        expect(rows[0].fields.description).toBe(details)
+        expect(rows[0].status.kind).toBe('draft')
+        await expectFakeAccount()
+        expect(await issuePosts()).toEqual([])
       })
     })
   })

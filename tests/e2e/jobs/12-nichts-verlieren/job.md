@@ -240,3 +240,21 @@ Datei: `feedback-geben.e2e.mjs` (release/08)
 
 1. Auf der Startseite eine unvollständige Rückmeldung schreiben → Editor bleibt offen, Vorschau gesperrt.
 2. Minimap beenden, neu starten und Rückmeldung öffnen → der zuletzt eingegebene Titel steht im Editor, ohne Veröffentlichung.
+
+## 12. Feedback beim Bearbeiten schützen
+
+Datei: `feedback-geben.e2e.mjs` (release/08)
+
+- **Auslöser:** Im Feedback-Dialog auf der Startseite einen zu langen Titel eingeben und Esc drücken, dann nach der Korrektur die Vorschau öffnen und an derselben Stelle noch einmal klicken.
+- **Ergebnis:** Esc bricht die Rückfrage ab, der gesamte Titel bleibt erhalten. Der zweite Klick lässt die Rückmeldung im Profil als Entwurf stehen.
+- **Grenzen:** Fokus und die Esc-Taste im nativen Dialog, Mausposition beim Wechsel zur Vorschau, Profilspeicher und Aufrufprotokoll des nachgebildeten `gh`.
+
+### Journey: Esc erhält den zu langen Titel und der zweite Klick lässt die Rückmeldung im Entwurf
+
+1. Auf der Startseite Feedback öffnen und 257 Zeichen in den Titel eingeben → Überlänge, Vorschau gesperrt.
+2. Esc drücken → Rückfrage zum Verwerfen, „Abbrechen“ hat den Fokus.
+3. Noch einmal Esc drücken → nur die Rückfrage verschwindet, der ganze Titel bleibt.
+4. Titel kürzen und Beschreibung schreiben → im Profil gespeichert, Vorschau bedienbar.
+5. Auf „Vorschau“ klicken → öffentliches Ziel und Konto, genau eine Kontoabfrage beim Ersatz.
+6. Nach der Antwort an derselben Stelle erneut klicken → weiterhin Entwurf, kein Versand ausgelöst.
+7. Schließen und den Entwurf erneut öffnen → Eingaben wieder da, auch im Profil weiterhin Entwurf und kein POST.
