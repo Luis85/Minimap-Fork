@@ -29,7 +29,15 @@ const common = {
   timeoutMs: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(2147483647)), 60000),
   compensates: v.optional(fixed)
 }
-const shell = { ...common, cwd: v.optional(path) }
+const shell = {
+  ...common,
+  cwd: v.optional(path),
+  /**
+   * Der Exit-Code ist ein Ergebnis (checks/02): Der Schritt endet auch mit einem anderen als 0 und liefert `exitCode`,
+   * `output` (das Ende der Ausgabe) und `truncated`. Ohne die Angabe ist der Ausgang dann ungewiss.
+   */
+  exitCode: v.optional(v.literal('output'))
+}
 export const serviceActionSchema = v.variant('kind', [
   v.strictObject({ ...shell, kind: v.literal('command'), target: fixed }),
   v.strictObject({ ...shell, kind: v.literal('script'), target: script }),
@@ -92,9 +100,26 @@ function fields(rows: WorkflowField[], values: Record<string, unknown>, input: b
   return Object.fromEntries(pairs)
 }
 
+/** Liefert der Schritt seinen Exit-Code als Ausgabe, statt bei jedem außer 0 mit ungewissem Ausgang zu halten? */
+export function returnsExitCode(action: ServiceAction) {
+  return (action.kind === 'command' || action.kind === 'script') && action.exitCode === 'output'
+}
+
+/** Die Ausgabe, die ein Schritt mit `exitCode: 'output'` nennen muss. */
+export const EXIT_CODE_FIELD = { name: 'exitCode', type: 'number', required: true } as const
+
+/** Ohne diese Ausgabe endete ein durchgefallener Befehl unbemerkt wie ein bestandener. */
+function declaresExitCode(node: WorkflowNode) {
+  const read = v.safeParse(taskSettingsSchema.entries.outputs, node.settings?.['outputs'])
+  return (
+    read.success && read.output.some(({ name, type }) => name === EXIT_CODE_FIELD.name && type === EXIT_CODE_FIELD.type)
+  )
+}
+
 /** Nur bereits messbare Abschlüsse dieses Dienstes. Menschliche Bestätigung braucht eine eigene Aufgabe. */
 export function serviceCompletion(node: WorkflowNode, action: ServiceAction) {
   if (node.kind === 'call') return true
+  if (returnsExitCode(action) && !declaresExitCode(node)) return false
   const read = v.safeParse(taskSettingsSchema.entries.completion, node.settings?.['completion'])
   if (!read.success || !read.output) return false
   // Fakten am Pull Request prüft Minimap nur für Promptschritte (workflows/73).
