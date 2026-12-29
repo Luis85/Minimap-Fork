@@ -47,6 +47,8 @@ In den Dateien mit dem Rahmen `tests/e2e/support/nordlicht.mjs` beginnt jeder Fa
 | `sprache` | ersetzt | ersetzt | ohne `MINIMAP_LANGUAGE`: die im Menü gewählte Sprache bleibt über einen Neustart |
 | `englisch` | ersetzt | ersetzt | mit `MINIMAP_LANGUAGE=en`: die Einrichtung eines Projekts schreibt deutsche Dateien, obwohl die App englisch ist (`setup-onboarding/05`); Startseite und Menü auf Englisch prüfen die Unit- und Komponententests |
 
+Zwei Stufen messen und prüfen nicht. Sie laufen nur mit ihrem Namen: `--stage=latenz` misst die Eingabe im Terminal, `--stage=leistung` die Wege am Handy ([Leistung am Handy messen](howto/leistung-messen.md)).
+
 Die zweite Stufe kam mit Ticket `testarchitektur/08` dazu. Nur sie nutzt node-pty wirklich; die erste läuft mit einem nachgebauten `attach` (`terminal-fixture.cjs` (tests/e2e/fixtures)), das Ausgabe schreibt und Eingabe mitschreibt. Unter Linux und macOS läuft sie mit eigenem `HOME` (und `ZDOTDIR`) im Testordner, mit leeren Startdateien der Shell (`scripts/lib/login-home.mjs`): Die App sucht `claude` über eine Login-Shell, und mit den Profilen des Nutzers stünde dort sein echtes `claude` vor dem nachgebauten (`testing/10`). `run.mjs` setzt sonst `MINIMAP_LANGUAGE=de`, damit die Sprache des Rechners nicht mitspielt.
 
 ### Schneller Weg
