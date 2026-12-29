@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-architektur-kennzahlen-66a27a4"
 title: "Kennzahlen im Architekturbericht"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-29T17:29:02.542Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/architektur-kennzahlen"
 base: "main"
 worktree: ".claude/worktrees/feature-architektur-kennzahlen"
 created_at: "2026-12-29T17:29:02.542Z"
-updated_at: "2026-12-29T17:29:02.542Z"
-github: null
+updated_at: "2026-12-29T17:29:10.061Z"
+github:
+  number: 418
+  url: "https://github.com/MichaelKayos/Minimap/pull/418"
+  node_id: "PR_kwDOWAAyNc8AAAABbRqFLA"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "133a9e9a5efce232ad701046df6b4ad04d9be892"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 337
+  deletions: 13
+  changed_files: 10
+  commits: 2
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-29T17:29:06Z"
+  updated_at: "2026-12-29T17:29:09Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-29T17:29:10.061Z"
 ---
 
 # Kennzahlen im Architekturbericht
 
-`pr-feature-architektur-kennzahlen-66a27a4` · noch nicht auf GitHub · Stufe: in-development
+`pr-feature-architektur-kennzahlen-66a27a4` · [#418](https://github.com/MichaelKayos/Minimap/pull/418) · Stufe: in-development
 
 ## Worum es geht
 
@@ -72,5 +110,9 @@ Keine; Auftrag des Nutzers vom 29.12.2026, folgt auf #406.
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-architektur-kennzahlen-66a27a4 -->
 
 ## Kommentare
