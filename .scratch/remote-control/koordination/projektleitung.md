@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, zu 350, Wunsch des Nutzers: Chatverläufe ereignisgesteuert.** Meine Spur steht am Ende von Ticket 350: Der Wächter nennt die geänderte Session, `schedulePush()` verliert sie, und die ganze Liste entsteht neu. Erst mit einem Profil belegen, dann nur die betroffene Session neu berechnen. Wird es mehr als ein begrenzter Umbau an `sessions.ts` und `session-list.ts`, bitte vorher melden. Alle übrigen Takte sind Ticket 386 und gehören nicht in #372.
+
 **29.12.2026, 15:22 Uhr, bitte jetzt pushen:** nur die berichtigte Notiz, kein Code. Die Leitung bat, auf ihre Prüfung zu warten; ich habe ihr geschrieben, dass wir nicht warten, damit die CI schon läuft. Findet sie etwas, folgt es als eigener Push. `check:push` bitte immer als letzten Schritt, nach dem Zusammenführen der Koordination.
 
 **29.12.2026, 15:20 Uhr:** Der Verweis in `integration.md` ist berichtigt, im Ordner steht keine Nummer ohne Datei mehr. Bitte gleich pushen.
