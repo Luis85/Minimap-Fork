@@ -41,6 +41,19 @@ it.each(['Schließen', 'Abbruch', 'Änderung', 'Sprache'] as const)(
   }
 )
 
+it('verwirft eine langsame Kontoprüfung nach dem Löschen eines inzwischen eingegangenen Belegs', async () => {
+  const { service, consent, github, draft, user, pending, start } = await delayed()
+  const other = valueOf(service.drafts.save({ fields }))
+  const sent = valueOf(await service.publish(second, await consent(second, other))).draft
+  expect(sent.status.kind).toBe('published')
+  expect(service.drafts.remove(sent)).toEqual({ value: true })
+  github.create.mockResolvedValueOnce({ reason: 'unclear' })
+  user.resolve(attemptedAt)
+  expect(await pending).toEqual({ reason: 'expired' })
+  expect(github.create).toHaveBeenCalledOnce()
+  expect(start().drafts.read(draft.id)).toEqual({ value: draft })
+})
+
 it('lässt nur die erste gültige Zeit des Adapters zum POST zu', async () => {
   const { service, consent, draft, start, transport, github } = setup()
   const recorded = vi.fn()

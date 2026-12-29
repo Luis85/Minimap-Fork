@@ -157,6 +157,22 @@ it('lässt ohne aktuelle Zeit nur die bestätigte Zuordnung zu, niemals die Frei
   expect(github.find).toHaveBeenCalledTimes(2)
 })
 
+it.each(['Konto', 'letzte Seite'])(
+  'verweigert die Freigabe bei rückläufiger Zeit gegenüber der ersten Suche (%s)',
+  async (source) => {
+    const { github, check, decide, read, draft } = await interrupted()
+    const end = attemptedAt + 3_600_000
+    const previous = source === 'Konto' ? found([own], end) : { ...found([own]), checkedUntil: end }
+    github.find.mockResolvedValueOnce(previous).mockResolvedValueOnce(found([own]))
+    const review = await check()
+    expect(review.canRelease).toBe(true)
+    expect(await decide(none(review))).toEqual({ reason: 'feedback-check-clock' })
+    expect(read()).toEqual(draft)
+    expect(github.find).toHaveBeenCalledTimes(2)
+    expect(github.create).toHaveBeenCalledOnce()
+  }
+)
+
 it('sperrt bei fehlender Zeit im zweiten Durchgang auch eine vorher erlaubte Freigabe', async () => {
   const { github, check, decide, read, draft } = await interrupted()
   const result = found([own])

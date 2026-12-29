@@ -58,6 +58,33 @@ it('lässt auch keine automatische Zuordnung während eines POSTs mit später be
   expect(result).toEqual({ reason: 'feedback-busy' })
 })
 
+it.each(['offen', 'gelöscht'] as const)(
+  'ordnet einen umbenannten Treffer bei einem weiteren Versuch erst nach Bestätigung zu (%s)',
+  async (state) => {
+    const { service, consent, github, start: restart, attempt } = await start()
+    const next = valueOf(service.drafts.save({ fields: { ...fields, title: 'Neuer Titel' } }))
+    github.create.mockResolvedValueOnce({ reason: 'unclear' })
+    expect(await service.publish(second, await consent(second, next))).toEqual({ reason: 'unclear' })
+    const changed = valueOf(service.drafts.read(next.id))
+    if (state === 'gelöscht') expect(service.drafts.remove(attempt)).toEqual({ value: true })
+
+    // Nur der erste POST kam an. Dessen Titel entspricht nach der Bearbeitung jetzt dem zweiten.
+    const opened = restart()
+    github.find.mockResolvedValue({ value: issue, checkedAt })
+    const { draft, review } = valueOf(await opened.reconcile(second, changed))
+    expect(draft).toEqual(changed)
+    expect(review?.candidates).toEqual([own])
+    expect(opened.drafts.read(next.id)).toEqual({ value: changed })
+    expect(await opened.preview(second, changed)).toEqual({ reason: 'feedback-locked' })
+    if (state === 'offen') expect(opened.drafts.read(attempt.id)).toEqual({ value: attempt })
+    const decision = { kind: 'none' as const, token: review!.token }
+    const ready = valueOf(await opened.reconcile(second, { ...refOf(changed), decision })).draft
+    expect(ready.status).toEqual({ kind: 'draft' })
+    expect(github.create).toHaveBeenCalledTimes(2)
+    expect(github.find).toHaveBeenCalledTimes(2)
+  }
+)
+
 it('vergleicht auch beim atomaren Ersetzen jeden anderen Beleg im Profil', () => {
   const { store, draft } = setup()
   const drafts = createFeedbackDrafts(store, new Set())
