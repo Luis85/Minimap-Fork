@@ -182,5 +182,3 @@ export function createFeedbackService({ store, github, text }: Parts) {
   const { list, read, save } = drafts
   return { drafts: { list, read, save, remove }, preview, publish, reconcile, forget }
 }
-
-export type FeedbackService = ReturnType<typeof createFeedbackService>

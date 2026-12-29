@@ -20,15 +20,15 @@ export const feedbackIssue = v.pipe(
 export type FeedbackIssue = v.InferOutput<typeof feedbackIssue>
 
 /** In der Vorschau und bei der späteren Suche steht derselbe Wortlaut wie beim Senden. */
-export const feedbackPost = v.strictObject({ author: feedbackAccount, title: v.string(), body: v.string() })
+const feedbackPost = v.strictObject({ author: feedbackAccount, title: v.string(), body: v.string() })
 export type FeedbackPost = v.InferOutput<typeof feedbackPost>
 
 export const feedbackId = v.pipe(v.string(), v.uuid())
-export const feedbackRef = v.strictObject({ id: feedbackId, revision: positive })
+const feedbackRef = v.strictObject({ id: feedbackId, revision: positive })
 export type FeedbackRef = v.InferOutput<typeof feedbackRef>
 
 /** Titel und Beschreibung dürfen beim Schreiben und lokalen Sichern noch leer sein. */
-export const feedbackFields = v.strictObject({
+const feedbackFields = v.strictObject({
   kind: v.picklist(['problem', 'idea']),
   title: v.string(),
   description: v.string(),
@@ -71,7 +71,7 @@ export function nextFeedbackStatus(current: Status, change: FeedbackTransition):
 }
 
 /** Die Liste überträgt weder die Beschreibungen noch die Konten aller früheren Rückmeldungen. */
-export const feedbackSummary = v.strictObject({
+const feedbackSummary = v.strictObject({
   ...feedbackRef.entries,
   updatedAt,
   title: v.string(),
@@ -79,7 +79,7 @@ export const feedbackSummary = v.strictObject({
 })
 export type FeedbackSummary = v.InferOutput<typeof feedbackSummary>
 
-export const FEEDBACK_DRAFT_FAILURES = [
+const FEEDBACK_DRAFT_FAILURES = [
   'feedback-storage',
   'feedback-corrupt',
   'feedback-newer',
