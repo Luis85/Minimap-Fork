@@ -17,12 +17,12 @@ export const attemptedAt = Date.parse('2026-12-29T05:10:15Z')
 export const checkedAt = attemptedAt + 601_000
 
 export function matches(...issues: (typeof issue)[]) {
-  const candidates = issues.map((item) => ({ ...item, own: true, exact: true }))
+  const candidates = issues.map((item) => ({ ...item, createdAt: attemptedAt, own: true, exact: true }))
   return { candidates, fingerprint: 'a'.repeat(64), checkedAt }
 }
 
 export const reviewOf = (candidate = issue, assigned = false): FeedbackReview => ({
-  candidates: [{ ...candidate, own: true, exact: true, assigned }],
+  candidates: [{ ...candidate, createdAt: attemptedAt, own: true, exact: true, assigned }],
   token: expect.any(String),
   canRelease: true,
   timeUnknown: false

@@ -46,15 +46,15 @@ it('unterscheidet eine wortwörtlich geschriebene Markierung von einem sichtbare
 })
 
 it('zeigt eine Folge gleicher unsichtbarer Zeichen an der Längengrenze mit genauer Anzahl', () => {
-  const text = '\u202E'.repeat(FEEDBACK_LIMITS.description)
+  const text = '\u202E'.repeat(FEEDBACK_LIMITS.body)
   const { wrapper } = mountWithApp(FeedbackVisibleText, { props: { text } })
 
-  expect(wrapper.element.textContent).toBe(`⟦U+202E ×${FEEDBACK_LIMITS.description}⟧`)
+  expect(wrapper.element.textContent).toBe(`⟦U+202E ×${FEEDBACK_LIMITS.body}⟧`)
   expect(wrapper.findAll('bdi')).toHaveLength(1)
 })
 
 it('begrenzt auch bei abwechselnd sichtbaren und unsichtbaren Zeichen die DOM-Knoten', () => {
-  const pairs = FEEDBACK_LIMITS.description / 2
+  const pairs = FEEDBACK_LIMITS.body / 2
   const text = 'a\u200B'.repeat(pairs)
   const { wrapper } = mountWithApp(FeedbackVisibleText, { props: { text } })
 
@@ -112,7 +112,7 @@ describe('mögliche GitHub-Erwähnungen', () => {
 
   it('findet die Erwähnung nach langem Adresstext und überspringt einen überlangen Namen', () => {
     const addresses = 'x@beispiel.org '.repeat(4400)
-    expect(hasFeedbackMention(addresses + '@' + 'a'.repeat(FEEDBACK_LIMITS.description))).toBe(false)
+    expect(hasFeedbackMention(addresses + '@' + 'a'.repeat(FEEDBACK_LIMITS.body))).toBe(false)
     expect(hasFeedbackMention(addresses + '@org/hilfe')).toBe(true)
   })
 })

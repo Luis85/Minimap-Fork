@@ -21,6 +21,7 @@ import { workFolders, seedSmokeProfile, fakeClaude } from '../../../scripts/lib/
 import { queriedMinimap, quietUninstall } from '../../../scripts/lib/win-install.mjs'
 import { cleanup, preserveEvidence } from './evidence.mjs'
 import { startFeed } from './feed.mjs'
+import { reinstall } from './reinstall.mjs'
 import { buildPackages } from './packages.mjs'
 import { withPackageCli } from './package-cli.mjs'
 
@@ -314,8 +315,10 @@ try {
   await checksumAndRetry(packages, next)
   console.log(windows ? 'Update nach Rückfrage installiert.' : 'Update ohne Rückfrage installiert.')
   console.log('Neue Version in „Über Minimap“ bestätigt.')
-  if (windows) await deferredInstallation(packages)
-  else await normalAppImage(packages)
+  if (windows) {
+    await deferredInstallation(packages)
+    await withInstallation(packages.old, (exe) => restore(packages, exe))
+  } else await normalAppImage(packages)
 } catch (error) {
   await cleanup(() => preserveEvidence(folder, profile))
   throw error
@@ -323,6 +326,20 @@ try {
   gate.current?.resolve()
   await cleanup(() => feed.close())
   await cleanup(() => rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 }))
+}
+
+function restore(packages, exe) {
+  return reinstall({
+    folder,
+    profile,
+    packages,
+    exe,
+    entry,
+    async verify(action) {
+      await launch(exe, action, () => signal(action))
+      assert.equal(read(action), packages.target)
+    }
+  })
 }
 
 async function normalAppImage(packages) {
@@ -335,6 +352,7 @@ async function normalAppImage(packages) {
   assert.ok(!existsSync(exe) && existsSync(updated), 'Das neue AppImage muss die alte Fassung ersetzen')
   await launch(updated, 'normal-result', () => signal('normal-updated'))
   assert.equal(read('normal-updated'), packages.target)
+  await restore(packages, updated)
 }
 
 async function checksumAndRetry(packages, next) {

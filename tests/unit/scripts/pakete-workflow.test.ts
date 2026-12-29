@@ -14,6 +14,7 @@ const step = v.object({
   with: v.optional(v.record(v.string(), v.unknown()))
 })
 const job = v.object({
+  concurrency: v.optional(v.unknown()),
   strategy: v.optional(v.unknown()),
   needs: v.optional(v.union([v.string(), v.array(v.string())])),
   if: v.optional(v.string()),
@@ -177,8 +178,15 @@ describe('Release-Entwurf (Entscheidungen 16, 18, 27 und 28)', () => {
     })
   })
 
+  it('ordnet Entwürfe derselben Version über alle Branches hinweg ohne laufende Jobs abzubrechen', () => {
+    expect(release?.concurrency).toEqual({
+      group: 'minimap-release-${{ needs.version.outputs.version }}',
+      'cancel-in-progress': false
+    })
+  })
+
   it('bricht vor allem anderen ab, wenn es den Tag gibt, und entscheidet aus allen Releases samt Entwürfen', () => {
-    const check = index('git/ref/tags/v$VERSION')
+    const check = index('git/matching-refs/tags/v$VERSION')
     expect(check).toBeGreaterThanOrEqual(0)
     expect(runs[check]).toContain('gh api "repos/$REPO/releases" --paginate --slurp')
     expect(runs[check]).toContain('release-draft.mjs plan "$RUNNER_TEMP/releases.json" "v$VERSION" "$RUN_ID"')
@@ -249,13 +257,19 @@ it('prüft den gewählten Commit und ruft vor beiden Paketen beide Workflows fü
   const steps = jobs['release']?.steps ?? []
   const prepared = steps.findIndex(({ run }) => run?.includes('release-candidate.mjs prepare'))
   const attest = steps.findIndex(({ uses }) => uses?.startsWith('actions/attest-build-provenance@'))
-  const tag = steps.findIndex(({ run }) => run?.includes('refs/tags/v$VERSION'))
+  const plan = steps.findIndex(({ run }) => run?.includes('release-draft.mjs plan'))
+  const draft = steps.findIndex(
+    ({ run, if: when }) => when === "env.KIND == 'release'" && run?.includes('gh release create')
+  )
   expect(prepared).toBeGreaterThanOrEqual(0)
-  expect(attest).toBeGreaterThan(prepared)
-  expect(tag).toBeGreaterThan(attest)
-  expect(steps[tag]?.if).toBe("env.KIND == 'release'")
-  expect(steps[tag]?.run).toContain('--draft --verify-tag')
-  expect(steps[tag]?.run).toContain('if [[ "$VERSION" == *-* ]]')
+  expect(plan).toBeGreaterThan(prepared)
+  expect(steps[plan]?.run).toContain('if [[ "$ref" == "refs/tags/v$VERSION" ]]')
+  expect(steps[plan]?.run).toContain('if [[ "$KIND" == release && "$plan" != mode=create ]]')
+  expect(attest).toBeGreaterThan(plan)
+  expect(draft).toBeGreaterThan(attest)
+  expect(steps[draft]?.run).toContain('--draft --target "$COMMIT"')
+  expect(steps[draft]?.run).toContain('if [[ "$VERSION" == *-* ]]')
+  for (const step of steps) expect(step.run ?? '').not.toMatch(/--verify-tag|git\/refs|git tag|--method POST/)
 })
 
 it('prüft bei Release beide Update-Pakete und vermeidet zusätzliche macOS-Bauten', () => {

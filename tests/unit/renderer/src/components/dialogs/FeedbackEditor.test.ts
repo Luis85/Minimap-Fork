@@ -103,7 +103,7 @@ it('sperrt den Wechsel zur Idee bis die Schritte wieder in die Längengrenze pas
     wrapper.findAll('[id]').find((node) => node.attributes('id') === idea.attributes('aria-describedby'))
   const germanHint = 'Kürze die Schritte zum Nachstellen, bevor du zu „Idee“ wechselst.'
   const englishHint = 'Shorten the steps to reproduce before switching to “Idea”.'
-  const atLimit = 'a'.repeat(FEEDBACK_LIMITS.steps - 2) + '🧪'
+  const atLimit = 'a'.repeat(FEEDBACK_LIMITS.body - 2) + '🧪'
   const oversized = atLimit + '!'
 
   await steps().setValue(oversized)
@@ -183,7 +183,7 @@ it('übergibt einen eingefügten Text sofort und erhält auch einen zu langen Te
   expect(store.fields.description).toBe(text)
   expect(api.feedback.save).toHaveBeenCalledOnce()
 
-  const oversized = text.padEnd(FEEDBACK_LIMITS.description + 1, 'x')
+  const oversized = text.padEnd(FEEDBACK_LIMITS.body + 1, 'x')
   input.value = oversized
   input.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste' }))
   expect(store.fields.description).toBe(oversized)

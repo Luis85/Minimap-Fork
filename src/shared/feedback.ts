@@ -23,11 +23,10 @@ export type FeedbackIssue = v.InferOutput<typeof feedbackIssue>
 export const feedbackPost = v.strictObject({ author: feedbackAccount, title: v.string(), body: v.string() })
 export type FeedbackPost = v.InferOutput<typeof feedbackPost>
 
-/** Beim Sichern gilt die Grenze je Feld. Für ein Issue zählt der ganze Text samt Überschriften und Zusätzen. */
-export const FEEDBACK_LIMITS = { title: 256, description: 65_536, steps: 65_536 } as const
+export const FEEDBACK_LIMITS = { title: 256, body: 65_536 } as const
 
 export function feedbackTooLong({ title, body }: Pick<FeedbackPost, 'title' | 'body'>): boolean {
-  return title.length > FEEDBACK_LIMITS.title || body.length > FEEDBACK_LIMITS.description
+  return title.length > FEEDBACK_LIMITS.title || body.length > FEEDBACK_LIMITS.body
 }
 
 export const feedbackId = v.pipe(v.string(), v.uuid())
@@ -50,8 +49,8 @@ export const feedbackRegistration = positive
 export const feedbackInputFields = v.strictObject({
   ...feedbackFields.entries,
   title: v.pipe(v.string(), v.maxLength(FEEDBACK_LIMITS.title)),
-  description: v.pipe(v.string(), v.maxLength(FEEDBACK_LIMITS.description)),
-  steps: v.pipe(v.string(), v.maxLength(FEEDBACK_LIMITS.steps))
+  description: v.pipe(v.string(), v.maxLength(FEEDBACK_LIMITS.body)),
+  steps: v.pipe(v.string(), v.maxLength(FEEDBACK_LIMITS.body))
 })
 export const feedbackSaveInput = v.strictObject({
   registration: feedbackRegistration,
@@ -73,10 +72,10 @@ export function validFeedbackTime(time: number): boolean {
   return Number.isSafeInteger(time) && time > 0 && time <= 8_640_000_000_000_000 && time % 1000 === 0
 }
 
-const attemptedAt = v.pipe(v.number(), v.check(validFeedbackTime))
+const feedbackTime = v.pipe(v.number(), v.check(validFeedbackTime))
 const status = v.variant('kind', [
   v.strictObject({ kind: v.literal('draft') }),
-  v.strictObject({ kind: v.literal('unclear'), post: feedbackPost, attemptedAt }),
+  v.strictObject({ kind: v.literal('unclear'), post: feedbackPost, attemptedAt: feedbackTime }),
   v.strictObject({
     kind: v.literal('published'),
     post: feedbackPost,
@@ -91,12 +90,13 @@ export type FeedbackDraft = v.InferOutput<typeof feedbackDraft>
 const candidate = v.pipe(
   v.strictObject({
     ...feedbackIssue.entries,
+    createdAt: feedbackTime,
     own: v.boolean(),
     exact: v.boolean(),
     assigned: v.boolean(),
     login: v.optional(feedbackAccount.entries.login)
   }),
-  v.check((item) => isIssueLink(item) && (item.own || (item.exact && !!item.login)))
+  v.check((item) => isIssueLink(item) && (item.own ? !item.login : item.exact))
 )
 export type FeedbackCandidate = v.InferOutput<typeof candidate>
 export const feedbackReview = v.strictObject({

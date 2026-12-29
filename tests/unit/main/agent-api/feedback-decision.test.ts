@@ -7,11 +7,12 @@ import { fields, issue, post, valueOf } from './feedback.testutil'
 
 const attemptedAt = Date.parse('2026-12-29T05:10:15Z')
 const later = attemptedAt + 601_000
-const own = { ...issue, own: true, exact: false, assigned: false }
+const own = { ...issue, createdAt: attemptedAt, own: true, exact: false, assigned: false }
 const exact = { ...own, exact: true }
 const other = {
   number: 73,
   url: 'https://github.com/MichaelKayos/Minimap/issues/73',
+  createdAt: attemptedAt,
   own: false,
   login: 'Lin',
   exact: true,
@@ -19,9 +20,10 @@ const other = {
 }
 const found = (candidates: FeedbackCandidate[], checkedAt = later) => ({
   fingerprint: 'a'.repeat(64),
-  candidates: candidates.map(({ number, url, own, exact, login }) => ({
+  candidates: candidates.map(({ number, url, own, exact, login, createdAt }) => ({
     number,
     url,
+    createdAt,
     own,
     exact,
     ...(login && { login })
@@ -56,7 +58,7 @@ it.each([true, false])(
   'lässt die Auswahl auch bei einem einzelnen exakten Treffer oder einer leeren Liste offen (%s)',
   async (match) => {
     const { github, next, read, draft, decide } = await interrupted()
-    const candidates = match ? [{ ...issue, exact: true, own: true }] : []
+    const candidates = match ? [{ ...issue, exact: true, createdAt: attemptedAt, own: true }] : []
     github.find.mockResolvedValue({ candidates, fingerprint: 'a'.repeat(64), checkedAt: later })
     const result = valueOf(await next.reconcile(first, draft))
     expect(result.draft).toEqual(draft)
@@ -157,7 +159,7 @@ it('gibt nach erneuter Suche frei, sendet aber ohne neue Vorschau und Zustimmung
   expect(github.create).toHaveBeenCalledTimes(2)
 })
 
-it('sperrt bei zu früher Entscheidung oder zu früher Nachsuche und bei einem neuen Treffer', async () => {
+it('sperrt bei zu früher Entscheidung oder zu früher Nachsuche', async () => {
   const { github, check, decide, draft, read } = await interrupted()
   github.find.mockResolvedValueOnce(found([own], attemptedAt))
   const early = await check()
@@ -167,13 +169,31 @@ it('sperrt bei zu früher Entscheidung oder zu früher Nachsuche und bei einem n
   github.find.mockResolvedValueOnce(found([own])).mockResolvedValueOnce(found([own], attemptedAt + 600_000))
   expect(await decide(none(await check()))).toEqual({ reason: 'feedback-wait' })
   expect(read()).toEqual(draft)
-  github.find.mockResolvedValueOnce(found([own])).mockResolvedValueOnce(found([own, other]))
-  expect(await decide(none(await check()))).toEqual({ reason: 'feedback-changed' })
-  github.find.mockResolvedValueOnce(found([own])).mockResolvedValueOnce(found([exact]))
-  expect(await decide(none(await check()))).toEqual({ reason: 'feedback-changed' })
-  expect(read()).toEqual(draft)
   expect(github.create).toHaveBeenCalledOnce()
 })
+
+it.each([found([own, other]), found([exact]), noTime([exact]), { ...found([own]), fingerprint: 'b'.repeat(64) }])(
+  'fordert bei veränderter Auswahl eine neue Entscheidung (Fall %#)',
+  async (fresh) => {
+    const { github, check, decide, draft, read } = await interrupted()
+    github.find.mockResolvedValueOnce(found([own])).mockResolvedValue(fresh)
+    const prior = await check()
+    const changed = valueOf(await decide(none(prior)))
+    expect(changed.draft).toEqual(draft)
+    expect(changed.review).toEqual({
+      candidates: fresh.candidates.map((item) => ({ ...item, assigned: false })),
+      token: expect.any(String),
+      canRelease: 'checkedAt' in fresh,
+      timeUnknown: !('checkedAt' in fresh)
+    })
+    expect(changed.review!.token).not.toBe(prior.token)
+    expect(await decide(none(prior))).toEqual({ reason: 'expired' })
+    expect(read()).toEqual(draft)
+    expect(valueOf(await decide(mine(changed.review!))).draft.status).toEqual({ kind: 'published', post, issue })
+    expect(github.find).toHaveBeenCalledTimes(3)
+    expect(github.create).toHaveBeenCalledOnce()
+  }
+)
 
 it('hält eine leere Suche ohne Zeit bis zur erneuten Prüfung mit Zeit und Zustimmung offen', async () => {
   const { github, next, draft, read, check, decide } = await interrupted()

@@ -117,7 +117,7 @@ export function createUpdater(
       load: () => updaterFor(platform, restart),
       ...(restart && { restartImage: restart.restartImage }),
       windowsProcesses:
-        platform === 'win32' ? (timeout) => windowsProcesses(own, report, undefined, timeout) : async () => []
+        platform === 'win32' ? (options) => windowsProcesses(own, report, undefined, options) : async () => []
     })
   }
 }

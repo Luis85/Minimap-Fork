@@ -26,7 +26,7 @@ async function openDialogAtLimit() {
     includeSystem: true
   }
   const baseLength = feedbackText(fields, '', system, de).body.length
-  const limit = FEEDBACK_LIMITS.description
+  const limit = FEEDBACK_LIMITS.body
   fields.description = 'x'.repeat(limit - baseLength)
   const text = feedbackText(fields, '', system, de)
   expect(text.body).toHaveLength(limit)

@@ -25,7 +25,7 @@ const kind = field('kind')
 const title = field('title')
 const description = field('description')
 const steps = field('steps')
-const stepsTooLong = computed(() => steps.value.length > FEEDBACK_LIMITS.steps)
+const stepsTooLong = computed(() => steps.value.length > FEEDBACK_LIMITS.body)
 const includeVersion = field('includeVersion')
 const includeSystem = field('includeSystem')
 

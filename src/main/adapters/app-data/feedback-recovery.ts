@@ -1,39 +1,55 @@
-/** Eine unbrauchbare Feedbackdatei erst auf Bestätigung lokal sichern und durch eine leere ersetzen. */
-import { randomUUID } from 'node:crypto'
-import { closeSync, fsyncSync, lstatSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+/** Einen unbrauchbaren Feedbackbestand erst auf Bestätigung lokal sichern und ersetzen. */
+import { createHash, randomUUID } from 'node:crypto'
+import {
+  type BigIntStats,
+  closeSync,
+  fstatSync,
+  fsyncSync,
+  linkSync,
+  lstatSync,
+  openSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { dirname } from 'node:path'
 import * as v from 'valibot'
 import type { FeedbackRestart } from '../../ports/feedback-drafts'
 import type { StoredRead } from '../../ports/stored-content'
 import { platform } from '../platform'
+import { readFeedbackFile } from './feedback-file'
 import { feedbackFile } from './feedback-profile'
 
-function readRegular(path: string): Buffer | 'changed' | 'unavailable' {
-  const stat = lstatSync(path, { throwIfNoEntry: false })
-  if (!stat) return 'changed'
-  if (!stat.isFile() || stat.nlink !== 1) return 'unavailable'
-  return readFileSync(path)
-}
-
 function compare(path: string, expected: Buffer): 'changed' | 'unavailable' | undefined {
-  const current = readRegular(path)
-  if (typeof current === 'string') return current
+  const current = readFeedbackFile(path)
+  if (current === 'missing') return 'changed'
+  if (typeof current === 'string') return 'unavailable'
   return current.equals(expected) ? undefined : 'changed'
 }
 
-// Nur eine selbst angelegte Datei darf bei einem Schreibfehler wieder weg.
-function writePrivate(path: string, bytes: Buffer) {
+function stillOurs(path: string, created: BigIntStats) {
+  const entry = lstatSync(path, { bigint: true, throwIfNoEntry: false })
+  return entry?.isFile() && entry.nlink === 1n && entry.dev === created.dev && entry.ino === created.ino
+}
+
+// Das leere neue Profil enthält keine Entwürfe. Für die Sicherung gilt die gesonderte Prüfung in clearStaging.
+function discardEmpty(fd: number, path: string, bytes: Buffer) {
+  const part = readFeedbackFile(path, 'private')
+  if (!Buffer.isBuffer(part) || !part.equals(bytes.subarray(0, part.length))) return
+  if (stillOurs(path, fstatSync(fd, { bigint: true }))) unlinkSync(path)
+}
+
+function writePrivate(path: string, bytes: Buffer, kind: 'backup' | 'empty') {
   const fd = openSync(path, 'wx', 0o600)
   try {
-    try {
-      writeFileSync(fd, bytes)
-      fsyncSync(fd)
-    } finally {
-      closeSync(fd)
-    }
+    writeFileSync(fd, bytes)
+    fsyncSync(fd)
+    return fstatSync(fd, { bigint: true })
   } catch (error) {
-    unlinkSync(path)
+    if (kind === 'empty') discardEmpty(fd, path, bytes)
     throw error
+  } finally {
+    closeSync(fd)
   }
 }
 
@@ -48,36 +64,78 @@ function syncFolder(path: string) {
   }
 }
 
-function replace(path: string, expected: Buffer, version: number): 'saved' | 'changed' | 'unavailable' {
+type Recovery = { path: string; expected: Buffer; backup: string; staging: string }
+
+function sameCopy(file: BigIntStats, backup: string) {
+  if (!file.isFile() || file.nlink !== 2n) return false
+  const other = lstatSync(backup, { bigint: true, throwIfNoEntry: false })
+  return other?.isFile() && file.dev === other.dev && file.ino === other.ino
+}
+
+// Ein Abbruch kann den Zwischenstand allein oder dieselbe vollständige Datei unter beiden Namen hinterlassen.
+function clearStaging({ path, expected, staging, backup }: Recovery) {
+  const file = lstatSync(staging, { bigint: true, throwIfNoEntry: false })
+  if (!file) return true
+  if (!sameCopy(file, backup)) {
+    const part = readFeedbackFile(staging, 'private')
+    if (!Buffer.isBuffer(part) || !part.equals(expected.subarray(0, part.length))) return false
+    if (compare(path, expected)) return false
+  }
+  unlinkSync(staging)
+  return true
+}
+
+// Ein harter Link veröffentlicht nur die fertig geschriebene Datei und überschreibt niemals ein belegtes Ziel.
+function ensureBackup(recovery: Recovery) {
+  if (!clearStaging(recovery)) return false
+  const { staging, backup, expected } = recovery
+  const previous = readFeedbackFile(backup, { syncIfEqual: expected })
+  if (previous !== 'missing') return Buffer.isBuffer(previous) && previous.equals(expected)
+  try {
+    writePrivate(staging, expected, 'backup')
+    if (!intact(staging, expected)) return false
+    linkSync(staging, backup)
+  } finally {
+    clearStaging(recovery)
+  }
+  return true
+}
+
+function intact(path: string, expected: Buffer) {
+  const bytes = readFeedbackFile(path, 'private')
+  return Buffer.isBuffer(bytes) && bytes.equals(expected)
+}
+
+function replace(recovery: Recovery, version: number): 'saved' | 'changed' | 'unavailable' {
+  const { path, backup, expected } = recovery
   const refusal = compare(path, expected)
   if (refusal) return refusal
-  const id = randomUUID()
-  const backup = `${path}.corrupt-${id}`
-  const temp = `${path}.${id}.tmp`
+  if (!ensureBackup(recovery)) return 'unavailable'
+  const temp = `${path}.${randomUUID()}.tmp`
   const empty = Buffer.from(JSON.stringify({ version, drafts: [] }, null, 2))
-  writePrivate(backup, expected)
-  writePrivate(temp, empty)
+  const created = writePrivate(temp, empty, 'empty')
+  const ownTemp = () => stillOurs(temp, created) && intact(temp, empty)
   let replaced = false
   try {
     syncFolder(path)
-    if (compare(temp, empty) || compare(backup, expected)) return 'unavailable'
+    if (!ownTemp() || !intact(backup, expected)) return 'unavailable'
     const changed = compare(path, expected)
     if (changed) return changed
     renameSync(temp, path)
     replaced = true
     return 'saved'
   } finally {
-    if (!replaced) unlinkSync(temp)
+    if (!replaced && ownTemp()) unlinkSync(temp)
   }
 }
 
-function restartOnce(path: string, bytes: Buffer, version: number): () => ReturnType<typeof replace> {
+function restartOnce(recovery: Recovery, version: number): () => ReturnType<typeof replace> {
   let used = false
   return () => {
     if (used) return 'changed'
     used = true
     try {
-      return replace(path, bytes, version)
+      return replace(recovery, version)
     } catch {
       return 'unavailable'
     }
@@ -92,13 +150,19 @@ export function prepareFeedbackRestart(
 ): FeedbackRestart {
   try {
     const path = file()
-    const bytes = readRegular(path)
-    if (typeof bytes === 'string') return { reason: bytes }
+    const bytes = readFeedbackFile(path)
+    if (bytes === 'move') return { value: { kind: 'move', path } }
+    if (bytes === 'missing') return { reason: 'changed' }
+    if (bytes === 'unavailable') return { reason: bytes }
     const content = decode(bytes)
     if (content.ok && v.is(feedbackFile, content.value)) return { reason: 'changed' }
     const reason = content.ok ? 'corrupt' : content.reason
     if (reason === 'io') return { reason: 'unavailable' }
-    return { value: { reason, restart: restartOnce(path, bytes, version) } }
+    // Der kurze Name bleibt auch nach Neustart gleich. Über die Wiederverwendung entscheiden alle Bytes.
+    const id = createHash('sha256').update(bytes).digest('hex').slice(0, 32)
+    const backup = `${path}.corrupt-${id}`
+    const recovery = { path, backup, expected: bytes, staging: `${path}.${id}.tmp` }
+    return { value: { kind: 'backup', path: backup, reason, restart: restartOnce(recovery, version) } }
   } catch {
     return { reason: 'unavailable' }
   }

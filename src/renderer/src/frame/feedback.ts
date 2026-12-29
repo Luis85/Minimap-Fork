@@ -28,8 +28,8 @@ export function sameFields(a: FeedbackFields, b: FeedbackFields): boolean {
 export function tooLong(fields: FeedbackFields) {
   return (
     fields.title.length > FEEDBACK_LIMITS.title ||
-    fields.description.length > FEEDBACK_LIMITS.description ||
-    fields.steps.length > FEEDBACK_LIMITS.steps
+    fields.description.length > FEEDBACK_LIMITS.body ||
+    fields.steps.length > FEEDBACK_LIMITS.body
   )
 }
 

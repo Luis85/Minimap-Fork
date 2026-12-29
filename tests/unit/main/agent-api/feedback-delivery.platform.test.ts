@@ -56,12 +56,14 @@ async function lostFeedback() {
   function expectProfile(row: FeedbackDraft) {
     expect(open().read()).toEqual({ value: { drafts: [row] } })
   }
-  function expectSinglePost() {
-    const calls = readFileSync(join(folder, 'calls.jsonl'), 'utf8')
+  function calls() {
+    return readFileSync(join(folder, 'calls.jsonl'), 'utf8')
       .trimEnd()
       .split('\n')
       .map((line) => v.parse(traceCall, line))
-    expect(calls.filter(({ args }) => args[4] === 'POST')).toEqual([
+  }
+  function expectSinglePost() {
+    expect(calls().filter(({ args }) => args[4] === 'POST')).toEqual([
       {
         args: ['api', '--hostname', 'github.com', '-X', 'POST', 'repos/MichaelKayos/Minimap/issues', '--input', '-'],
         input: text
@@ -69,7 +71,7 @@ async function lostFeedback() {
     ])
   }
   expectProfile(attempt)
-  return { attempt, issuePath, start, expectProfile, expectSinglePost }
+  return { attempt, issuePath, start, calls, expectProfile, expectSinglePost }
 }
 
 it('lässt nach Neustart ein umbenanntes eigenes Issue als einzigen Kandidaten offen', async () => {
@@ -80,7 +82,7 @@ it('lässt nach Neustart ein umbenanntes eigenes Issue als einzigen Kandidaten o
   const { draft, review } = valueOf(await service.reconcile(first, ref))
   expect(draft).toEqual(attempt)
   expect(review).toEqual({
-    candidates: [{ ...issue, own: true, exact: false, assigned: false }],
+    candidates: [{ ...issue, createdAt: Date.parse(created.created_at), own: true, exact: false, assigned: false }],
     token: expect.any(String),
     canRelease: false,
     timeUnknown: false
@@ -108,10 +110,71 @@ it('belässt den Versuch nach Neustart bei Leersuche und spätem Treffer bis zur
   const published: FeedbackDraft = { ...attempt, revision: 3, status: { kind: 'published', post, issue } }
   const shown = valueOf(await service.reconcile(first, ref))
   expect(shown.draft).toEqual(attempt)
-  expect(shown.review?.candidates).toEqual([{ ...issue, own: true, exact: true, assigned: false }])
+  expect(shown.review?.candidates).toEqual([
+    { ...issue, createdAt: Date.parse(created.created_at), own: true, exact: true, assigned: false }
+  ])
   expectProfile(attempt)
   const result = await service.reconcile(first, choose(ref, shown.review!, issue.number))
   expect(result).toEqual({ value: { draft: published } })
   expectProfile(published)
+  expectSinglePost()
+})
+
+it('zeigt nach Neustart frühere eigene Treffer und einen wortgleichen Bot bis zur eigenen Zuordnung', async () => {
+  const { attempt, issuePath, start, calls, expectProfile, expectSinglePost } = await lostFeedback()
+  function issueAt(number: number, seconds: number, user = author) {
+    return {
+      ...created,
+      number,
+      html_url: `https://github.com/MichaelKayos/Minimap/issues/${number}`,
+      created_at: new Date(attemptedAt + seconds * 1000).toISOString().replace('.000Z', 'Z'),
+      user
+    }
+  }
+  const boundary = issueAt(41, -300)
+  const recent = issueAt(issue.number, -1)
+  const bot = issueAt(43, 1, { id: 9, login: 'x[bot]' })
+  writeFileSync(
+    issuePath,
+    [issueAt(40, -301), boundary, recent, bot].map((row) => JSON.stringify(row)).join('\n') + '\n'
+  )
+
+  const before = calls().length
+  const recoveryCalls = () =>
+    calls()
+      .slice(before)
+      .map(({ args }) => args.slice(4, 6))
+  const search = [
+    ['GET', 'user'],
+    ['GET', 'repos/MichaelKayos/Minimap/issues?state=all&sort=created&direction=desc&per_page=20&page=1']
+  ]
+  const service = start()
+  const ref = refOf(attempt)
+  const { draft, review } = valueOf(await service.reconcile(first, ref))
+  expect(draft).toEqual(attempt)
+  expect(review).toStrictEqual({
+    candidates: [
+      { ...issue, createdAt: attemptedAt - 1000, own: true, exact: true, assigned: false },
+      {
+        number: boundary.number,
+        url: boundary.html_url,
+        createdAt: attemptedAt - 300_000,
+        own: true,
+        exact: true,
+        assigned: false
+      },
+      { number: bot.number, url: bot.html_url, createdAt: attemptedAt + 1000, own: false, exact: true, assigned: false }
+    ],
+    token: expect.any(String),
+    canRelease: false,
+    timeUnknown: false
+  })
+  expectProfile(attempt)
+  expect(recoveryCalls()).toEqual(search)
+
+  const published: FeedbackDraft = { ...attempt, revision: 3, status: { kind: 'published', post, issue } }
+  expect(await service.reconcile(first, choose(ref, review!, issue.number))).toEqual({ value: { draft: published } })
+  expectProfile(published)
+  expect(recoveryCalls()).toEqual([...search, ...search])
   expectSinglePost()
 })

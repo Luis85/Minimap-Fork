@@ -25,7 +25,7 @@ interface Options {
   current: string
   mode: UpdateRelease['mode']
   load(): Promise<Client>
-  windowsProcesses(closingTimeout?: number): ReturnType<Updater['windowsProcesses']>
+  windowsProcesses(options?: { closing: true; timeout: number }): ReturnType<Updater['windowsProcesses']>
 }
 
 const info = v.object({
@@ -54,12 +54,12 @@ function releaseOf(data: unknown, current: string, mode: UpdateRelease['mode'], 
 // Beide Messungen zusammen bleiben innerhalb der bisherigen 15 Sekunden.
 async function atQuit(measure: Options['windowsProcesses'], cancelled: () => boolean) {
   const deadline = performance.now() + 15_000
-  const active = await measure(15_000)
+  const active = await measure({ closing: true, timeout: 15_000 })
   if (active?.length !== 1 || active[0]?.toLowerCase() !== 'openconsole.exe' || cancelled()) return active
   await new Promise<void>((done) => setTimeout(done, 250))
   const remaining = Math.floor(deadline - performance.now())
   if (remaining <= 0 || cancelled()) return undefined
-  return measure(remaining)
+  return measure({ closing: true, timeout: remaining })
 }
 
 export function updateClient({ current, mode, load, windowsProcesses, expected, restartImage }: Options): Updater {

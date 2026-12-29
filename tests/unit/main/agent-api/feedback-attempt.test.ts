@@ -49,7 +49,9 @@ it.each([-60_000, 0, tenMinutes - 1000, tenMinutes])(
       github.find.mockResolvedValue({ ...matches(issue), checkedAt: attemptedAt + 1000 })
       const { review, draft } = valueOf(await next.reconcile(first, attempt))
       expect(draft).toEqual(attempt)
-      expect(review?.candidates).toEqual([{ ...issue, exact: true, own: true, assigned: false }])
+      expect(review?.candidates).toEqual([
+        { ...issue, exact: true, createdAt: attemptedAt, own: true, assigned: false }
+      ])
       const found = valueOf(await next.reconcile(first, choose(attempt, review!, issue.number)))
       expect(found.draft.status).toEqual({ kind: 'published', post, issue })
       expect(github.create).toHaveBeenCalledOnce()
@@ -64,7 +66,7 @@ it('ordnet bei rückläufiger GitHub-Zeit auch einen exakten Treffer erst nach B
   github.find.mockResolvedValue({ ...matches(issue), checkedAt: attemptedAt - 1000 })
   const { review } = valueOf(await next.reconcile(first, attempt))
   expect(review).toEqual({
-    candidates: [{ ...issue, own: true, exact: true, assigned: false }],
+    candidates: [{ ...issue, createdAt: attemptedAt, own: true, exact: true, assigned: false }],
     token: expect.any(String),
     canRelease: false,
     timeUnknown: true
@@ -96,9 +98,9 @@ it('gibt eine neue Vorschau erst nach der Wartezeit und erneuter Suche frei', as
 
 it('zeigt den Link zum geänderten Issue, ohne Entwurf oder Zustimmung wieder freizugeben', async () => {
   const { github, next, attempt, read } = await interrupted()
-  const candidates = [{ ...issue, own: true, exact: false, assigned: false }]
+  const candidates = [{ ...issue, createdAt: attemptedAt, own: true, exact: false, assigned: false }]
   github.find.mockResolvedValueOnce({
-    candidates: [{ ...issue, own: true, exact: false }],
+    candidates: [{ ...issue, createdAt: attemptedAt, own: true, exact: false }],
     fingerprint: 'a'.repeat(64),
     checkedAt: attemptedAt
   })
@@ -118,12 +120,13 @@ it('legt einen offenen Versuch ohne Zeit erst nach ausdrücklicher Bestätigung 
   expect(next.drafts.list()).toEqual({ reason: 'feedback-corrupt' })
   expect(next.drafts.save({ fields: draft.fields })).toEqual({ reason: 'feedback-corrupt' })
   const offer = valueOf(next.prepareRestart(first))
+  if (offer.kind !== 'backup') throw new Error(offer.kind)
   expect(offer.reason).toBe('feedback-corrupt')
   expect(readFileSync(path, 'utf8')).toBe(invalid)
   expect(next.restart(first, offer.token)).toEqual({ value: true })
   expect(start().drafts.list()).toEqual({ value: [] })
   const copy = readdirSync(dirname(path)).find((name) => name.startsWith(basename(path) + '.corrupt-'))
-  expect(copy).toBeDefined()
+  expect(copy).toBe(basename(offer.path))
   expect(readFileSync(join(dirname(path), copy!), 'utf8')).toBe(invalid)
   expect(github.find).not.toHaveBeenCalled()
   expect(github.create).not.toHaveBeenCalled()

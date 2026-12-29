@@ -22,3 +22,7 @@ Bezug: [Spezifikation](../spec.md); [release/02](../../release/issues/02-pakete-
 ## Comments
 
 - 2026-12-28, vom Solution Architekt am Umbau-Stand gegengelesen (app-builder-lib 27.0.0-alpha.17, electron-updater 7.0.0-alpha.17), nichts gebaut. Anlass ist der Fund zum NSIS-Installer in 03.
+
+### Vorbereitung am 29.12.2026
+
+[Prüfanleitung für zwei Vorabversionen](../../../docs/howto/update-testfeed.md) und [separater Patch für den Testfeed](../testfeed.patch). Der Patch gehört ausschließlich auf den freigegebenen Teststand. Die Produktionskonfiguration bleibt unverändert. Ziel, Änderungen in main und Veröffentlichungen sind noch nicht freigegeben. Alle Abnahmekriterien für echte Releases bleiben offen.

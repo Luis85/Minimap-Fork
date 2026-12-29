@@ -209,10 +209,10 @@ it('speichert einzeln zulässige Felder mit zu langem Gesamttext und sperrt die 
   await store.copy()
   expect(api.clipboard.writeText).toHaveBeenCalledExactlyOnceWith(draft.fields.title + '\n\n' + prefix + steps)
 
-  const shortened = steps.slice(0, FEEDBACK_LIMITS.description - prefix.length)
+  const shortened = steps.slice(0, FEEDBACK_LIMITS.body - prefix.length)
   store.update({ steps: shortened })
   await flushPromises()
-  expect(store.text.body).toHaveLength(FEEDBACK_LIMITS.description)
+  expect(store.text.body).toHaveLength(FEEDBACK_LIMITS.body)
   expect(store.tooLarge).toBe(false)
   expect(store.canPreview).toBe(true)
   const next = { ...preview, post: { ...preview.post, body: prefix + shortened } }
