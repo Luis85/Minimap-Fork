@@ -126,6 +126,13 @@ export const remote = {
   'removal-unsaved': 'Getrennt, aber nicht gespeichert: Nach einem Neustart von Minimap gilt die Kopplung wieder.',
   'right-unsaved': 'Recht entzogen, aber nicht gespeichert: Nach einem Neustart von Minimap gilt es wieder.',
   'right-not-granted': 'Recht nicht gegeben: Es ließ sich nicht speichern.',
+  /** Chats mit einer Erlaubnis, deren Gerät sie nicht mehr geben dürfte (`RemoteLeft`). */
+  left: {
+    title: 'Erlaubnisse gelten noch',
+    removed: 'Entferntes Gerät',
+    takeBack: 'Zurücknehmen',
+    takeBackFrom: (chat: string): string => `Erlaubnisse zurücknehmen: ${chat}`
+  },
   /** Was im Bestand der Geräte steht und nicht gilt (`DeviceNotice`); `device` ist der Anfang der Kennung. */
   notice: {
     unpaired: (device: string): string => `Gerät ${device} gilt nicht: außerhalb von Minimap eingetragen.`,

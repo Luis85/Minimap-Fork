@@ -10,6 +10,7 @@ import { nativeHistoryEntry, type NativeEntry, type NativeHistory } from '../../
 import type { NativeReply } from '../../ports/native-agent-provider'
 import { createTail, withTail, type StoredEntry } from './native-history-tail'
 import { joinedHistory } from './native-history-text'
+import { allowedByFile } from './native-allowed-by'
 import { ownerOptionsFile } from './native-owner-options'
 
 const file = v.strictObject({ format: v.literal(1), entries: v.array(nativeHistoryEntry) })
@@ -69,9 +70,9 @@ function save(data: Pick<AppData, 'update'>, file: AppFile, content: unknown): N
   return { reason: failure === 'io' ? 'storage' : failure }
 }
 
-/** Ohne `ownerOptions`: Sie stehen in ihrer eigenen Datei, das strenge Schema älterer Fassungen kennt sie nicht. */
+/** Ohne `ownerOptions` und `allowedBy`: Sie stehen in eigenen Dateien, das strenge Schema älterer Fassungen kennt sie nicht. */
 const withoutOwners = (entries: readonly NativeEntry[]): StoredEntry[] =>
-  entries.map(({ ownerOptions: _own, conversation, ...entry }) => ({
+  entries.map(({ ownerOptions: _own, allowedBy: _by, conversation, ...entry }) => ({
     ...entry,
     conversation: {
       ...conversation,
@@ -86,7 +87,7 @@ export function jsonNativeHistory(
   log?: Pick<Logger, 'error'>,
   now?: () => number
 ): NativeHistory {
-  const owners = ownerOptionsFile(data)
+  const besides = [ownerOptionsFile(data), allowedByFile(data)]
   const tail = createTail(now)
   /** Ob in der kleinen Datei etwas stehen kann. */
   let isTailed = true
@@ -122,13 +123,15 @@ export function jsonNativeHistory(
   return {
     load() {
       const read = stored()
-      if ('value' in read) owners.restore(read.value)
+      if ('value' in read) for (const beside of besides) beside.restore(read.value)
       return read
     },
-    // Zuerst die Wahl: Endet Minimap dazwischen, gilt sie schon, und der Auftrag dazu fehlt nur im Verlauf.
+    // Zuerst Wahl und Gerät: Endet Minimap dazwischen, gelten sie schon, und der Auftrag dazu fehlt nur im Verlauf.
     replace(entries, changed) {
-      const kept = owners.save(entries)
-      if ('reason' in kept) return kept
+      for (const beside of besides) {
+        const kept = beside.save(entries)
+        if ('reason' in kept) return kept
+      }
       const rows = withoutOwners(entries)
       const end =
         changed &&

@@ -40,6 +40,8 @@ export const APP_FILES = {
   nativeSessionsTail: 'native-sessions-tail.json',
   /** Die letzte Wahl des Besitzers je nativer Session (E329), getrennt, damit eine ältere App ihre Chats weiter liest. */
   nativeOwnerOptions: 'native-owner-options.json',
+  /** Welches Gerät „Alles erlauben“ an einer nativen Session einschaltete (remote-control/368), getrennt aus demselben Grund. */
+  nativeAllowedBy: 'native-allowed-by.json',
   nativeAutomations: 'native-automations.json',
   automaticSessions: 'automatic-sessions.json',
   /** Jede Session, in der ein Minimap-Agent je dachte (agents-actors-and-personas/71); die Liste zeigt sie nicht. */

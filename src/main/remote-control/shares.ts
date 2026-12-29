@@ -77,18 +77,21 @@ export function remoteShares(sources?: RemoteSources) {
     const reply = await answer(settings, admin)
     const listed = devices?.list() ?? []
     const notices = devices?.notices() ?? []
+    const left = sources?.allowances?.list() ?? []
     return {
       ...reply,
       ...(listed.length > 0 && { devices: listed }),
       ...(notices.length > 0 && { notices: [...notices] }),
+      ...(left.length > 0 && { left }),
       unsaved: devices?.unsaved(),
       certificate: certificate?.waiting()
     }
   }
   async function answer(settings: RemoteSettings, admin: DeviceAdmin) {
-    const { enabled, forget, inspect: query, invite: invites, device, save } = settings
+    const { enabled, forget, inspect: query, invite: invites, device, save, takeBack } = settings
     if (save) await devices?.save()
     if (query || save) return inspect()
+    if (takeBack) return sources?.allowances?.takeBack(takeBack) ? inspect() : ({ reason: 'unavailable' } as const)
     if (device) return manage(device, settings, admin)
     if (invites) return invite()
     launching = false

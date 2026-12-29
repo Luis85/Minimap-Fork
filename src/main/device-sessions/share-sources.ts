@@ -5,6 +5,7 @@ import type { RemoteSources as ShareSources } from '../remote-control'
 import type { Disposable } from '../ports/disposable'
 import type { RemoteSources } from './sources'
 import { directory, type SharedChat } from './directory'
+import { leftAllowances } from './left-allowances'
 import { ideaPublisher } from './idea-publisher'
 
 /**
@@ -25,6 +26,7 @@ export function shareSources(
     devices,
     certificate,
     log,
+    allowances: leftAllowances(sessions, sources),
     launch: { opened: projectsOpened, wait: clock.wait },
     gate: {
       connect(stopped) {

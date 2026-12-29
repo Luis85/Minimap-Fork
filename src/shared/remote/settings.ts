@@ -26,6 +26,8 @@ export const remoteSettings = v.strictObject({
   device: v.optional(uuid),
   control: v.optional(v.boolean()),
   start: v.optional(v.boolean()),
+  /** Nimmt in diesem Chat jede gemerkte Erlaubnis zurück (`left`); geht auch ohne laufende Freigabe. */
+  takeBack: v.optional(uuid),
   /** Übernimmt das Zertifikat mit diesem Fingerabdruck, wenn der Start darauf wartet, und schaltet ein (agenten-zugriff/63). */
   certificate: v.optional(fingerprintSchema)
 })
@@ -43,6 +45,14 @@ export type RemoteDetails = v.InferOutput<typeof remoteDetails>
  * `removal-unsaved`: Das Gerät oder alle Geräte sind getrennt. `right-unsaved`: Nur ein Recht ist weg.
  */
 const withdrawal = v.picklist(['removal-unsaved', 'right-unsaved'])
+/** Ein Chat, in dem noch eine Erlaubnis gilt, die ihr Gerät nicht mehr geben dürfte; ohne `device` ist es entfernt. */
+const remoteLeft = v.strictObject({
+  session: v.string(),
+  title: v.string(),
+  project: v.string(),
+  device: v.optional(v.string())
+})
+export type RemoteLeft = v.InferOutput<typeof remoteLeft>
 /**
  * In jeder Antwort der Freigabe, auch ohne laufende Freigabe (agenten-zugriff/59): die gekoppelten Geräte, was im Bestand
  * steht und nicht gilt, und der Entzug, der noch nicht gespeichert ist, auch ein früherer. Was fehlt, gibt es nicht.
@@ -50,6 +60,7 @@ const withdrawal = v.picklist(['removal-unsaved', 'right-unsaved'])
 export const remoteStock = {
   devices: v.optional(v.array(pairedDevice)),
   notices: v.optional(v.array(deviceNoticeSchema)),
+  left: v.optional(v.array(remoteLeft)),
   unsaved: v.optional(withdrawal),
   /** Ein Zertifikat, mit dem der Server erst nach der Bestätigung des Besitzers startet (agenten-zugriff/63). */
   certificate: v.optional(certificateChangeSchema)

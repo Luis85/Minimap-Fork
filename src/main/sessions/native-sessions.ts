@@ -398,6 +398,11 @@ export function createNativeSessions(
     ...folderFactsOf(readFolderFacts),
     gitAllowed,
     find,
+    /** Die Chats, in denen eine gemerkte Erlaubnis gilt. */
+    allowing(): NativeConversation[] {
+      const all = registry()
+      return 'reason' in all ? [] : Array.from(all.value.values()).filter((item) => item.grants().length > 0)
+    },
     ...shelf,
     inFolders: nativeFolderWork(registry, save, changed, forgotten, { list: folders.list, restore }),
     fork,

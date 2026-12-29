@@ -118,6 +118,13 @@ export const remote = {
   'removal-unsaved': 'Disconnected, but not saved: after Minimap restarts, the pairing applies again.',
   'right-unsaved': 'Permission revoked, but not saved: after Minimap restarts, it applies again.',
   'right-not-granted': 'Permission not granted: it could not be saved.',
+  /** Chats mit einer Erlaubnis, deren Gerät sie nicht mehr geben dürfte (`RemoteLeft`). */
+  left: {
+    title: 'Permissions still in effect',
+    removed: 'Removed device',
+    takeBack: 'Revoke',
+    takeBackFrom: (chat: string): string => `Revoke permissions: ${chat}`
+  },
   notice: {
     unpaired: (device: string): string => `Device ${device} is not valid: entered outside Minimap.`,
     removed: (device: string): string => `Device ${device} is not valid: already removed.`,

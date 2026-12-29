@@ -26,7 +26,7 @@ const tailFile = v.strictObject({
 const wholeFile = v.looseObject({ entries: v.array(row) })
 
 /** Ein Eintrag, wie er in der Datei steht. */
-export type StoredEntry = Omit<NativeEntry, 'ownerOptions'>
+export type StoredEntry = Omit<NativeEntry, 'ownerOptions' | 'allowedBy'>
 
 const idOf = (entry: Row | StoredEntry): string => entry.conversation.snapshot.sessionId
 

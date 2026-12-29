@@ -287,7 +287,7 @@ export function nativeAccess(
       case 'unlink':
         return links.disconnect(item, input.link).then((done) => (done ? { value: true } : { reason: 'failed' }))
       case 'allow-all':
-        return receipt(item.allowAll(input.on))
+        return receipt(item.allowAll(input.on, order?.id))
     }
   }
   async function answer(input: Exclude<Answer, { decision: 'interrupt' }>, state: ActiveState): Promise<RemoteReceipt> {

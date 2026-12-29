@@ -68,7 +68,9 @@ export interface RemoteStarts {
     input: RemoteStart,
     authorized: () => boolean,
     report?: (progress: StartProgress) => void,
-    cancelled?: AbortSignal
+    cancelled?: AbortSignal,
+    /** Das Gerät, das ihn beginnt. */
+    by?: string
   ): Promise<RemoteStarted>
 }
 /** Die Projektauswahl (remote-control/83). */
