@@ -126,10 +126,15 @@ it('empfiehlt bei fehlender Anmeldung während der Suche keine unmögliche Vorsc
   await select(unclear)
   await click(search)
   const help = wrapper.get('[role="alert"]').text()
-  expect(help).toContain('gh auth login')
+  expect(help).toContain('gh auth login --hostname github.com')
   expect(help).not.toContain('Vorschau')
   expect(button(search).element.disabled).toBe(false)
   expect(api.feedback.publish).not.toHaveBeenCalled()
+  setLanguage('en')
+  await flushPromises()
+  const english = wrapper.get('[role="alert"]').text()
+  expect(english).toContain('gh auth login --hostname github.com')
+  expect(english).not.toContain('preview')
 })
 
 it('bindet Klicks an die sichtbare Auswahl und ignoriert Mehrfachklicks', async () => {
