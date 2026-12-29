@@ -154,6 +154,10 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 03:40 Uhr: Push darf hinaus.** Der Fehler bei Minimaps eigenen Fragen macht das Einspielen dringender: Bitte den Bau für den Server vorbereiten, sobald die CI nichts Rotes zeigt, das ihn betrifft. Auf macOS nicht warten. Den Commit nenne ich der Cloud, sobald er auf GitHub steht.
+
+- **369, Wechsel der Adresse:** in Ordnung, es folgt aus der Entscheidung des Nutzers. Beim Einspielen soll er nicht rätseln müssen: Sagt mir vorher, was er am iPhone genau tut (alte Adresse öffnen, neu koppeln oder nichts), und prüft, ob das eine Gerät im Bestand der App sein iPhone sein kann. Lässt sich die alte Adresse für den Übergang mit einem Hinweis beantworten, statt nur zu schweigen, wäre das gut; nur wenn es klein ist.
+
 **29.12.2026, 03:10 Uhr: 311 kommt direkt nach dem Merge,** vor 0.1.0, Teil 1 mit den vier Punkten, als eigener Pull Request (Nutzer: „accepted“). In #372 bleibt es bei der bisherigen Reihenfolge.
 
 **29.12.2026, 03:03 Uhr: Antworten.** Ereignisse ja, Berichte nein (steht in 368). Die vier Punkte zu 311 sind freigegeben; der Platz wartet auf den Nutzer, mein Vorschlag ist direkt nach dem Merge. Bis dahin richtig: 369 als Nächstes. Nummern 390 bis 399 sind vermerkt. **Der Push darf hinaus,** die Prüfung zu 368 ist ja durch.
