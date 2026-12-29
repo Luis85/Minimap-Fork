@@ -99,7 +99,7 @@ Ein ausgelassenes Gate steht mit „übersprungen“ und Grund unter `## Gates`.
 | Qualitätssicherung | `testing`, `review-plan`, `integration-review`, `product-review`, `prove-pr-done` | Mensch: G7, G8, G9 |
 | Sicherheit | `review-quality-attributes` | Mensch, zusammen mit G5, G9, G10 |
 | DevOps | `release-readiness`, `monitor-release`, `analyze-incident` | Mensch: G10, Hotfix |
-| Delivery Management | `run-value-stream`, `deliver-pr`, `factory`, `factory-worker`, PR-Skills, `ready-for-orchestrator`, `improve-value-stream` | Mensch: Phase, Abbruch |
+| Delivery Management | `run-value-stream`, `deliver-pr`, `integrate-stack`, `factory`, `factory-worker`, PR-Skills, `ready-for-orchestrator`, `improve-value-stream` | Mensch: Phase, Abbruch |
 
 Eine Person kann mehrere Rollen haben. Fest sind diese Regeln:
 
