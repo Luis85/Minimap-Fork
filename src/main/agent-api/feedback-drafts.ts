@@ -42,7 +42,7 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
   }
 
   /** Ein einziger Treffer auf GitHub kann im Profil zu mehreren Versuchen passen. */
-  function uniqueMatch(ref: FeedbackRef, number: number): Reply<boolean> {
+  function claims(ref: FeedbackRef): Reply<{ issued: Set<number>; indistinguishable: boolean }> {
     const data = store.read()
     if ('reason' in data) return failure(data.reason)
     const rows = data.value?.drafts ?? []
@@ -51,14 +51,15 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
     if (current.revision !== ref.revision) return { reason: 'feedback-changed' }
     if (current.status.kind !== 'unclear') return { reason: 'feedback-locked' }
     const { post } = current.status
+    const issued = new Set<number>()
     for (const { id, status } of rows) {
       if (id === ref.id) continue
-      if (status.kind === 'published' && status.issue.number === number) return { value: false }
+      if (status.kind === 'published') issued.add(status.issue.number)
       // Das Konto konnte nach der Vorschau wechseln. Der Name allein trennt zwei Versuche nicht.
       if (status.kind === 'unclear' && status.post.title === post.title && sameText(status.post.body, post.body))
-        return { value: false }
+        return { value: { issued, indistinguishable: true } }
     }
-    return { value: true }
+    return { value: { issued, indistinguishable: false } }
   }
 
   function write(apply: (rows: FeedbackDraft[]) => DraftReply): DraftReply {
@@ -127,7 +128,7 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
       return status ? { value: { ...row, status } } : { reason: 'feedback-locked' }
     })
   }
-  return { list, read, save, remove, transition, uniqueMatch }
+  return { list, read, save, remove, transition, claims }
 }
 
 export type FeedbackDrafts = ReturnType<typeof createFeedbackDrafts>
