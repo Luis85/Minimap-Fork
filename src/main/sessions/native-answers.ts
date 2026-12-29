@@ -36,7 +36,7 @@ interface AnswerContext {
   before(run: string, action: string, proposal: Pending['change']): Promise<void>
   provider: Pick<NativeAgentProvider, 'answer'>
   /** „Alles erlauben“, wie es am Chat gespeichert ist; `set` sichert es (remote-control/57). */
-  lasting: { on(): boolean; set(on: boolean): NativeReply<true> }
+  lasting: { on(): boolean; by(): string | undefined; set(on: boolean, by?: string): NativeReply<true> }
   /** Merkt am Chat, dass Minimap in diesem Lauf ablehnte, weil niemand antworten konnte (remote-control/151). */
   unanswered(run: string): void
   /** Was Minimap selbst einmal erlaubt: Dateien einer Idee (`native-idea.ts`) und lesende Befehle. */
