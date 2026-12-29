@@ -6,17 +6,19 @@
 import { join } from 'node:path'
 import * as v from 'valibot'
 import { createAppData } from '@src/main/adapters/app-data'
+import { chatHistory } from '@src/main/adapters/app-data/chat-history'
 import { inboxJournal } from '@src/main/adapters/app-data/inbox-journal'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { loadDeliveryJournal } from '@src/main/agent-inbox/delivery-journal'
 import { APP_FILES, type AppData } from '@src/main/ports/app-data'
-import type { Profile } from '@src/main/ports/profile'
+import type { NativeHistory } from '@src/main/ports/native-history'
 import { contentOf } from '@src/main/ports/stored-content'
 import { absolutePath } from '@src/shared/brands'
 import { folderKey } from '@src/shared/path-containment'
 import { targets } from '@src/shared/provider-settings'
 import { workflowDefaults } from '@src/main/workflow'
-import { laterInventory } from './profile-inventory-later.testutil'
+import { chatFilesIn } from '../adapters/app-data/chat-files.testutil'
+import { laterInventory, type StoredProfile } from './profile-inventory-later.testutil'
 import { A, label, paths, perRoot, ROOTS, valueOf, type Entries, type Inventory } from './profile-migration.testutil'
 
 type Root = typeof A
@@ -30,7 +32,7 @@ function tuples(data: AppData, file: Parameters<AppData['read']>[0]): [root: Roo
   })
 }
 
-function chats({ history }: Profile): Entries {
+function chats(history: NativeHistory): Entries {
   return Object.fromEntries(
     valueOf(history.load()).map((entry) => {
       const { snapshot, history: turns } = entry.conversation
@@ -47,6 +49,13 @@ function chats({ history }: Profile): Entries {
           queue: entry.draft?.items.map(({ text }) => text),
           parent: entry.parentLink?.sessionId,
           refusals: entry.refusals?.length,
+          archived: entry.archived,
+          allowsAll: entry.allowsAll,
+          allowedBy: entry.allowedBy,
+          ownerOptions: entry.ownerOptions,
+          branch: entry.branch,
+          idea: entry.idea,
+          contextUsed: snapshot.contextUsage?.used,
           turns: turns.map(({ prompt, references, events }) => ({
             prompt,
             references: references?.length,
@@ -60,19 +69,19 @@ function chats({ history }: Profile): Entries {
   )
 }
 
-function sessions(profile: Profile): Inventory {
+function sessions(profile: StoredProfile, history: NativeHistory): Inventory {
   const { origins, bindings, sessionChoices, automations } = profile
   return {
     herkunft: { ...origins.startedFrom.pairs() },
     automatisch: Object.fromEntries([...origins.automatic.ids()].map((id) => [id, true])),
     codexGespraeche: Object.fromEntries(valueOf(bindings.load())),
     neueSession: perRoot((root) => valueOf(sessionChoices.load(root))),
-    chats: chats(profile),
+    chats: chats(history),
     chatAuftraege: Object.fromEntries(valueOf(automations.read()).map((row) => [row.job.id, row]))
   }
 }
 
-function editor({ editor: port, recents }: Profile, data: AppData): Inventory {
+function editor({ editor: port, recents }: StoredProfile, data: AppData): Inventory {
   return {
     umgebungen: Object.fromEntries(valueOf(recents.environments.list()).map(({ path, openedAt }) => [path, openedAt])),
     zuletzt: perRoot((root) => recents.items.list(root)),
@@ -93,14 +102,14 @@ function editor({ editor: port, recents }: Profile, data: AppData): Inventory {
   }
 }
 
-const windows = ({ windows: port }: Profile): Inventory => ({
+const windows = ({ windows: port }: StoredProfile): Inventory => ({
   fenster: perRoot((root) => port.bounds.read(root)),
   anordnungen: perRoot((root) => port.layouts.read(root)),
   arbeitsstaende: perRoot((root) => port.library.read(root)),
   browserTabs: perRoot((root) => port.tabs.read(root))
 })
 
-function work(profile: Profile): Inventory {
+function work(profile: StoredProfile): Inventory {
   const { providers, boardConfig, worktrees, autopilot, workflows } = profile
   const documents = {
     laeufe: valueOf(workflows.runs.read())?.runs ?? [],
@@ -127,13 +136,13 @@ function work(profile: Profile): Inventory {
   }
 }
 
-const studio = ({ studio: port }: Profile): Inventory => ({
+const studio = ({ studio: port }: StoredProfile): Inventory => ({
   prototypen: perRoot((root) => port.assignments.of(root)),
   studioAuftraege: perRoot((root) => port.journal.of(root)),
   studioWerkzeug: port.sessions()
 })
 
-async function inbox({ inbox: port }: Profile, data: AppData, target: string): Promise<Inventory> {
+async function inbox({ inbox: port }: StoredProfile, data: AppData, target: string): Promise<Inventory> {
   const ids = Object.keys(contentOf(data.read(APP_FILES.inboxBackground)) ?? {})
   const each = (read: (id: string) => unknown): Entries => Object.fromEntries(ids.map((id) => [id, read(id)]))
   const file = (...parts: string[]) => absolutePath(join(target, ...parts))
@@ -172,7 +181,7 @@ export async function inventoryOf(target: string): Promise<Inventory> {
   }
   const profile = jsonProfile(data, { error: fail }, paths)
   const found = {
-    ...sessions(profile),
+    ...sessions(profile, chatHistory(data, chatFilesIn(target), { error: fail })),
     ...editor(profile, data),
     ...windows(profile),
     ...work(profile),

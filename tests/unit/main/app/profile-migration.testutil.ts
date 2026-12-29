@@ -9,9 +9,10 @@
  * In Dateinamen stehen `pruefwert-a` und `kurzwert-a` für den Ordner `A`, mit `b` für `B`.
  */
 import { createHash } from 'node:crypto'
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import { markOf } from '@src/main/adapters/app-data/native-history-tail'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { folderKey, pathPlatformFor } from '@src/shared/path-containment'
 
@@ -85,6 +86,29 @@ function databaseFrom(path: string, { userVersion, schema, rows }: StoredDatabas
   db.close()
 }
 
+const WHOLE = 'native-sessions.json'
+const TAIL = 'native-sessions-tail.json'
+type ChatRows = { base: string; entries: Parameters<typeof markOf>[0] }
+
+/**
+ * Das Ende der Chats nennt den Prüfwert des Standes, auf den es folgt, und darin stehen Ordner. Unter Windows heißen sie
+ * anders als beim Erzeugen; unter Linux und macOS bleibt der Prüfwert, den die ältere Fassung schrieb.
+ */
+function rebased(target: string): void {
+  if (paths !== 'win32' || !existsSync(join(target, TAIL))) return
+  const read = (name: string) => JSON.parse(readFileSync(join(target, name), 'utf8')) as ChatRows
+  const tail = read(TAIL)
+  if (tail.entries.length)
+    writeFileSync(join(target, TAIL), JSON.stringify({ ...tail, base: markOf(read(WHOLE).entries) }, null, 2))
+}
+
+/** Eine feste Zeit: Der Umzug der Chats merkt sich Größe und Änderungszeit des alten Bestands. */
+const WRITTEN = new Date(Date.UTC(2026, 11, 28, 12))
+function dated(target: string): void {
+  for (const name of [WHOLE, TAIL].filter((one) => existsSync(join(target, one))))
+    utimesSync(join(target, name), WRITTEN, WRITTEN)
+}
+
 /** Legt das Beispielprofil `name` in den Ordner `target`; was dort lag, geht. */
 export function layOut(name: string, target: string): void {
   const source = join(FIXTURES, name, 'profil')
@@ -102,6 +126,8 @@ export function layOut(name: string, target: string): void {
       databaseFrom(join(target, file.slice(0, -'.json'.length)), JSON.parse(content) as StoredDatabase)
     else writeFileSync(join(target, file), content, { mode: 0o600 })
   }
+  rebased(target)
+  dated(target)
 }
 
 const PROTOCOL = 'logs/'
@@ -141,3 +167,10 @@ export function valueOf<T>(reply: { value: T } | { reason: unknown }): T {
 }
 
 export const label = (root: string, name: string): string => `${root === A ? 'A' : 'B'} ${name}`
+
+/** Legt statt des passenden Endes der Chats eines hin, das auf einen früheren Stand folgt. */
+export function layStaleEnd(name: string, target: string): void {
+  const text = readFileSync(join(FIXTURES, name, 'ende-passt-nicht', TAIL), 'utf8')
+  writeFileSync(join(target, TAIL), withFolders(TAIL, text), { mode: 0o600 })
+  dated(target)
+}

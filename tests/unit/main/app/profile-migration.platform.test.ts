@@ -5,17 +5,22 @@
  *
  * Eine weitere Ausgangsform: ein Ordner unter `fixtures/profile-migration/` und ein Eintrag in `FORMS`.
  */
-import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
+import { chatHistory } from '@src/main/adapters/app-data/chat-history'
 import type { AppParts } from '@src/main/app/app-parts'
 import { compose } from '@src/main/app/compose'
-import type { AppData, AppFile } from '@src/main/ports/app-data'
-import type { StoredWrite } from '@src/main/ports/stored-content'
+import type { AppData } from '@src/main/ports/app-data'
+import type { NativeHistory } from '@src/main/ports/native-history'
+import type { NativeReply } from '@src/main/ports/native-agent-provider'
+import type { ChatFiles } from '@src/main/ports/chat-files'
 import type { PlatformId } from '@src/main/ports/host-platform'
+import type { SessionId } from '@src/shared/brands'
 import { asObject } from '@src/shared/util/as-object'
+import { chatFilesIn } from '../adapters/app-data/chat-files.testutil'
 import { fakeShell, parts, run, settle, useComposeFolder } from './compose-fakes'
 import { settingsLayerOn, workContextsAt } from './profile-inventory-later.testutil'
 import { inventoryOf } from './profile-inventory.testutil'
@@ -26,8 +31,9 @@ import {
   FIXTURES,
   folder,
   layOut,
-  paths,
+  layStaleEnd,
   resolved,
+  valueOf,
   type Entries,
   type Inventory
 } from './profile-migration.testutil'
@@ -69,6 +75,9 @@ const approvals: Deviation = {
   why: 'zu einem Ordner gibt es mehrere erlaubte Listen; die bisherige ist die erste',
   now: (old) => [old]
 }
+
+/** Seit remote-control/375 hat jeder Chat eine eigene Datei; der gemeinsame Bestand bleibt liegen. */
+const CHATS = 'native-chats/'
 
 const FORMS: readonly Form[] = [
   {
@@ -130,7 +139,9 @@ const FORMS: readonly Form[] = [
       'settings-before-3.json'
     ]
   },
-  { name: 'main-90a4', deviations: { vorbereitung: approvals }, changed: [], added: [CHAT_READS] }
+  { name: 'main-90a4', deviations: { vorbereitung: approvals }, changed: [], added: [CHAT_READS] },
+  // Alle Chats in einer Datei mit ihrem Ende daneben, unmittelbar vor remote-control/375.
+  { name: 'main-efcb', deviations: {}, changed: [], added: [] }
 ]
 
 const readBefore = (form: Form): Inventory =>
@@ -147,17 +158,32 @@ function expected(form: Form): Inventory {
   )
 }
 
-/** Startet die App auf dem Profil und beendet sie wieder. `wrap` legt sich zwischen App und Dateien. */
-async function start(wrap: (data: AppData) => AppData = (data) => data): Promise<void> {
+interface Disk {
+  data(own: AppData): AppData
+  chats(own: ChatFiles): ChatFiles
+}
+const whole: Disk = { data: (own) => own, chats: (own) => own }
+
+const chatsOf = (data: AppData, disk = whole) => chatHistory(data, disk.chats(chatFilesIn(run.folder)))
+const opened = () => chatsOf(createAppData((name) => join(run.folder, name)))
+
+/** Startet die App auf dem Profil und beendet sie wieder. `disk` legt sich zwischen App und Dateien. */
+async function start(disk = whole): Promise<void> {
+  let history: NativeHistory | undefined
   const app = compose(
     {
       ...parts(process.platform as PlatformId),
-      profile: (file, log, system) => jsonProfile(wrap(createAppData(file, log)), log, system),
+      profile(file, log, system) {
+        const data = disk.data(createAppData(file, log))
+        return { ...jsonProfile(data, log, system), history: (history = chatsOf(data, disk)) }
+      },
       workContexts: (file) => workContextsAt(file('work-contexts.sqlite')),
-      settingsLayer: settingsLayerOn((file, log) => wrap(createAppData(file, log)))
+      settingsLayer: settingsLayerOn((file, log) => disk.data(createAppData(file, log)))
     } satisfies AppParts,
     fakeShell().shell
   )
+  // Die Chats lädt die App erst, wenn ein Fenster die Liste der Sessions fragt; hier ist keines offen.
+  history?.load()
   // Der Schlüsselbund und die Sessions melden sich erst nach „bereit“.
   for (let turn = 0; turn < 20; turn++) await settle()
   app.dispose()
@@ -196,11 +222,11 @@ describe.each(FORMS)('Umzug eines Profils: $name', (form) => {
     await start()
     const after = bytesIn(run.folder)
     expect(names(before, after)).toEqual(form.changed)
-    expect(
-      Object.keys(after)
-        .filter((name) => !(name in before))
-        .toSorted()
-    ).toEqual([...form.added].toSorted())
+    const added = Object.keys(after).filter((name) => !(name in before))
+    expect(added.filter((name) => !name.startsWith(CHATS)).toSorted()).toEqual([...form.added].toSorted())
+    // Eine Datei je Chat und der Stand des Umzugs.
+    const chats = Object.keys(readBefore(form)['chats']!)
+    expect(added.filter((name) => name.startsWith(CHATS))).toHaveLength(chats.length + 1)
   })
 
   it('lässt beim zweiten Start alles, wie es ist', async () => {
@@ -211,63 +237,121 @@ describe.each(FORMS)('Umzug eines Profils: $name', (form) => {
     expect(bytesIn(run.folder)).toEqual(first)
   })
 
-  it('verliert auch nach dem ersten vollständigen Sichern der Chats keinen', async () => {
+  it('verliert auch nach dem ersten Sichern jedes Chats keinen und lässt den alten Bestand, wie er ist', async () => {
+    const before = bytesIn(run.folder)
     await start()
-    const { history } = jsonProfile(
-      createAppData((name) => join(run.folder, name)),
-      { error: vi.fn() },
-      paths
-    )
-    const stored = history.load()
-    if ('reason' in stored) throw new Error(stored.reason)
-    expect(history.replace(stored.value)).toEqual({ value: true })
+    const history = opened()
+    for (const entry of valueOf(history.load())) expect(history.save(entry)).toEqual({ value: true })
+    expect(names(before, bytesIn(run.folder))).toEqual(form.changed)
     expect((await inventoryOf(run.folder))['chats']).toEqual(readBefore(form)['chats'])
   })
+})
+
+type Row = { conversation: { snapshot: { sessionId: string }; history: unknown[] } }
+
+/** Die Chats im alten Bestand als Text je Chat, mit dem Ende an seinem Platz, ohne den Code der App. */
+function oldChats() {
+  const files = bytesIn(run.folder)
+  const read = (name: string) => (JSON.parse(files[name] ?? '{"entries":[]}') as { entries: unknown[] }).entries
+  const idOf = (row: Row): string => row.conversation.snapshot.sessionId
+  const rows = new Map((read('native-sessions.json') as Row[]).map((row) => [idOf(row), row]))
+  const tail = read('native-sessions-tail.json') as { from: number; entry: Row }[]
+  for (const { from, entry } of tail) {
+    const before = rows.get(idOf(entry))?.conversation.history.slice(0, from) ?? []
+    const { conversation } = entry
+    rows.set(idOf(entry), {
+      ...entry,
+      conversation: { ...conversation, history: [...before, ...conversation.history] }
+    })
+  }
+  return { rows: new Map([...rows].map(([id, row]) => [id, JSON.stringify(row)])), tail: tail.length }
+}
+
+it.each(FORMS.filter(({ name }) => name !== 'main-efcb'))(
+  'nimmt einen gelöschten Chat auch aus dem alten Bestand von $name und lässt dort jeden anderen, wie er war',
+  async (form) => {
+    layOut(form.name, run.folder)
+    const chats = readBefore(form)['chats']!
+    const [gone, ...others] = Object.keys(chats)
+    const { rows } = oldChats()
+    await start()
+    const history = opened()
+    valueOf(history.load())
+    expect(history.remove([gone as SessionId])).toEqual({ value: true })
+    // Zuerst die große Datei, dann das Ende.
+    await vi.waitFor(() => expect([oldChats().rows.has(gone!), oldChats().tail]).toEqual([false, 0]))
+    const left = oldChats()
+    expect([...left.rows.keys()].toSorted()).toEqual(others.toSorted())
+    for (const [id, row] of left.rows) expect(row, id).toBe(rows.get(id))
+    await start()
+    expect(Object.keys((await inventoryOf(run.folder))['chats']!).toSorted()).toEqual(others.toSorted())
+  }
+)
+
+it('übergeht ein Ende der Chats, das nicht zur großen Datei passt, und lässt es liegen', async () => {
+  layOut('main-efcb', run.folder)
+  layStaleEnd('main-efcb', run.folder)
+  const before = bytesIn(run.folder)
+  await start()
+  const read = readFileSync(join(FIXTURES, 'main-efcb/ende-passt-nicht/gelesen.json'), 'utf8')
+  expect(names(before, bytesIn(run.folder))).toEqual([])
+  expect((await inventoryOf(run.folder))['chats']).toEqual((resolved(JSON.parse(read)) as Inventory)['chats'])
 })
 
 /** Ab der Änderung `left` erreicht nichts mehr die Platte, wie nach einem harten Ende; davon bleibt ein halber Entwurf. */
 function endsAfter(left: number) {
   const writes = { done: 0 }
-  function dying(write: (data: AppData) => StoredWrite, data: AppData, file: AppFile): StoredWrite {
+  /** `draft`: der Name, unter dem der Entwurf neben der Datei liegt. */
+  function dying<T extends object, F>(write: () => T, draft: string, failed: F): T | F {
     if (writes.done >= left) {
-      if (writes.done === left) writeFileSync(join(run.folder, `${file}.1.1.tmp`), '{ "version": 1, "ha')
+      const path = join(run.folder, draft)
+      if (writes.done === left && existsSync(dirname(path))) writeFileSync(path, '{ "version": 1, "ha')
       writes.done = Infinity
-      return { ok: false, reason: 'io' }
+      return failed
     }
-    const written = write(data)
-    if (written.ok) writes.done += 1
+    const written = write()
+    if (!('ok' in written) || written.ok) writes.done += 1
     return written
   }
-  const wrap = (data: AppData): AppData => ({
-    ...data,
-    setKey: (file, key, value) => dying((own) => own.setKey(file, key, value), data, file),
-    update: (file, change, options) => dying((own) => own.update(file, change, options), data, file)
-  })
-  return { wrap, writes }
+  const refused = { ok: false, reason: 'io' } as const
+  const gone = { reason: 'storage' } as const
+  const chat = (write: () => NativeReply<true>, name: string) => dying(write, `${CHATS}${name}.neu`, gone)
+  const disk: Disk = {
+    data: (own) => ({
+      ...own,
+      setKey: (file, key, value) => dying(() => own.setKey(file, key, value), `${file}.1.1.tmp`, refused),
+      update: (file, change, options) => dying(() => own.update(file, change, options), `${file}.1.1.tmp`, refused)
+    }),
+    chats: (own) => ({
+      ...own,
+      write: (name, text) => chat(() => own.write(name, text), name),
+      append: (name, text) => chat(() => own.append(name, text), name),
+      remove: (name) => chat(() => own.remove(name), name)
+    })
+  }
+  return { disk, writes }
 }
 
 const withoutDrafts = (files: Record<string, string>) =>
   Object.fromEntries(Object.entries(files).filter(([name]) => !name.endsWith('.tmp')))
 
 describe('Abbruch während des Umzugs', () => {
-  const [form] = FORMS as [Form]
-
-  it(
-    'verliert nach keinem Schreiben etwas, und der nächste Start führt den Umzug zu Ende',
+  it.each(FORMS)(
+    'verliert aus $name nach keinem Schreiben etwas, und der nächste Start führt den Umzug zu Ende',
     { timeout: 30_000 },
-    async () => {
+    async (form) => {
       layOut(form.name, run.folder)
       const counted = endsAfter(Infinity)
-      await start(counted.wrap)
+      await start(counted.disk)
       const whole = bytesIn(run.folder)
-      // Mindestens einmal je Datei, die der Umzug anfasst.
-      expect(counted.writes.done).toBeGreaterThanOrEqual(form.added.length + form.changed.length)
+      // Mindestens einmal je Datei, die der Umzug anfasst, und je Chat.
+      const chats = Object.keys(readBefore(form)['chats']!).length
+      expect(counted.writes.done).toBeGreaterThanOrEqual(form.added.length + form.changed.length + chats)
 
       for (let left = 0; left < counted.writes.done; left++) {
         layOut(form.name, run.folder)
         const before = bytesIn(run.folder)
-        const cut = endsAfter(left)
-        await start(cut.wrap)
+        await start(endsAfter(left).disk)
         const broken = bytesIn(run.folder)
         expect(
           names(before, broken).filter((name) => !form.changed.includes(name)),

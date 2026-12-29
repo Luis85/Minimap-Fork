@@ -34,6 +34,9 @@ import { asObject } from '@src/shared/util/as-object'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { A, folder, paths, perRoot, ROOTS, valueOf, type Inventory } from './profile-migration.testutil'
 
+/** Ohne die Chats: Sie haben seit remote-control/375 eigene Dateien und einen eigenen Speicher. */
+export type StoredProfile = Omit<Profile, 'history'>
+
 const TICKET = '.scratch/übersicht/issues/01.md'
 
 /** Ein Schlüsselbund ohne System: Verschlüsselt ist hier nur umgedreht, wie beim Erzeugen der Beispiele. */
@@ -52,7 +55,7 @@ const settingsLayer = settingsLayerOn(createAppData)
 const silent = { error() {}, warn() {}, info() {} } as unknown as Logger
 
 /** Jede Einstellung, wie sie gilt, und die Server von Ollama je Ordner mit ihren Geheimnissen. */
-async function settingsOf({ settings: store }: Profile, target: string): Promise<Inventory> {
+async function settingsOf({ settings: store }: StoredProfile, target: string): Promise<Inventory> {
   const file = (...parts: string[]) => absolutePath(join(target, ...parts))
   const base = settingsLayer(file, silent, paths, noSettingsEvents)
   const settings = openSettings({ store, base, broadcast() {}, log: silent })
@@ -70,7 +73,7 @@ function accountsAndSessions({
   origins,
   sessionRegister,
   sessionServerFiles
-}: Profile): Inventory {
+}: StoredProfile): Inventory {
   const host = { firstFolder: folder('.claude'), platform: paths }
   const register = asObject(contentOf(sessionRegister.read())?.['byEnvironment'])
   const rows = Object.values(register).flatMap((list) => (Array.isArray(list) ? (list as unknown[]) : []))
@@ -90,7 +93,7 @@ function accountsAndSessions({
   }
 }
 
-function workLater({ workflows, interactions, calls }: Profile, data: AppData): Inventory {
+function workLater({ workflows, interactions, calls }: StoredProfile, data: AppData): Inventory {
   const whiteboards = jsonWhiteboards(data)
   const { boards, groups, templates } = readIndex(whiteboards.index.read())
   const questions = interactions.questions((stored, asked) => stored === asked, {
@@ -122,7 +125,7 @@ function ownPrices(costs: Profile['costs']): unknown {
   return read.ok ? read.value.table.own : read.reason
 }
 
-function reviews({ reviews: port, costs, extensions, windows }: Profile): Inventory {
+function reviews({ reviews: port, costs, extensions, windows }: StoredProfile): Inventory {
   return {
     pruefAuftraege: perRoot((root) => port.assignment(root, TICKET)),
     pruefNotizen: perRoot((root) => port.documents.notes(root, TICKET)),
@@ -177,7 +180,7 @@ export const checkoutFacts = (name: string, root: AbsolutePath) => ({
   anchorPath: root
 })
 
-async function access({ inbox }: Profile, target: string): Promise<Inventory> {
+async function access({ inbox }: StoredProfile, target: string): Promise<Inventory> {
   const at = (name: string): string => join(target, 'agent-api', name)
   const journal = fileGrantJournal(join(target, 'agent-api')).read()
   return {
@@ -188,7 +191,7 @@ async function access({ inbox }: Profile, target: string): Promise<Inventory> {
   }
 }
 
-export async function laterInventory(profile: Profile, data: AppData, target: string): Promise<Inventory> {
+export async function laterInventory(profile: StoredProfile, data: AppData, target: string): Promise<Inventory> {
   return {
     ...(await settingsOf(profile, target)),
     ...accountsAndSessions(profile),
