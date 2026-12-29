@@ -1,1 +1,1 @@
-(2026-12-29 13:00 UTC) Wieder aktiv, 6826c0bcd6 geholt. 07 ruht. Reproduziere jetzt die beiden älteren Fehler vor der Korrektur. Danach Entzug am Tor.
+(2026-12-29 13:15 UTC) fe315fbe20 geliefert. agenten-zugriff/79 auf e9a9295b59 in Prüfung. Bild trotz Entzug mit echtem Register zuerst rot, jetzt access-revoked. Mit Codex 2 zu run abgestimmt. Vorschlag bei Wirkung: Ausführung bestätigen, zusätzliche geschützte Felder nach Entzug zurückhalten, dafür vorher Vertrag je Operation festlegen.
