@@ -205,6 +205,12 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'devices.revoke-all',
       'devices.accept-certificate',
       'devices.activity',
+      'feedback.list',
+      'feedback.read',
+      'feedback.save',
+      'feedback.remove',
+      'feedback.prepare-restart',
+      'feedback.restart',
       'feedback.preview',
       'feedback.publish',
       'feedback.reconcile',
@@ -258,6 +264,12 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'devices.revoke-all',
       'devices.accept-certificate',
       'devices.activity',
+      'feedback.list',
+      'feedback.read',
+      'feedback.save',
+      'feedback.remove',
+      'feedback.prepare-restart',
+      'feedback.restart',
       'feedback.preview',
       'feedback.publish',
       'feedback.reconcile',
@@ -328,7 +340,7 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
     expectTypeOf({ ...follow, directWindow: true, callers: 'own-runs' } as const).not.toMatchTypeOf<AgentOperation>()
   })
 
-  it('im Katalog löschen nur Vorlagen, Prüfverlauf, Entwürfe von Notizen und von Workflows (workflow-board/85) und Skill-Ordner (87) endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), wontfix (workflow-board/72), Vorlagen im Profil (workflow-board/81), die Prüfnotizen des Menschen und Zusatzänderungen (82), was Workflows dürfen (workflow-board/89), Freigaben in Läufen (91), Workflows als Skill (87), Abnahme, Marken und unabhängige Prüfung (86) und das Projekt-Kit (geteilte-domaene/11)', () => {
+  it('im Katalog löschen nur Vorlagen, Prüfverlauf, Entwürfe von Notizen und von Workflows (workflow-board/85), Skill-Ordner (87) und lokale Rückmeldungen (release/08) endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), wontfix (workflow-board/72), Vorlagen im Profil (workflow-board/81), die Prüfnotizen des Menschen und Zusatzänderungen (82), was Workflows dürfen (workflow-board/89), Freigaben in Läufen (91), Workflows als Skill (87), Abnahme, Marken und unabhängige Prüfung (86) und das Projekt-Kit (geteilte-domaene/11)', () => {
     // Bewusst wörtlich: Wer eins der Merkmale vergibt, trägt die Kennung hier ein.
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([
       'board.set-review-history',
@@ -338,7 +350,8 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
       'workflows.remove',
       'workflows.skill-write',
       'workflows.skill-rename',
-      'workflows.skill-remove'
+      'workflows.skill-remove',
+      'feedback.remove'
     ])
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([
       'board.set-status',
@@ -378,6 +391,12 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
       'devices.revoke-all',
       'devices.accept-certificate',
       'devices.activity',
+      'feedback.list',
+      'feedback.read',
+      'feedback.save',
+      'feedback.remove',
+      'feedback.prepare-restart',
+      'feedback.restart',
       'feedback.preview',
       'feedback.publish',
       'feedback.reconcile',
