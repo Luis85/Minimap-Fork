@@ -184,6 +184,8 @@ it('zählt den formatierten Issue-Text mit Überschriften, Schritten und Zusätz
   const { wrapper, store, description, steps } = mountEditor()
   await store.open()
   const total = wrapper.get('.outgoing-length .length')
+  const caption = wrapper.get('.outgoing-length .caption')
+  expect(caption.text()).toBe('Gesamter Issue-Text')
   const englishCount = () => `${store.text.body.length.toLocaleString('en-US')} / 65,536`
   await steps().setValue('Öffnen\nAktualisieren')
   const atLimit = 'x'.repeat(FEEDBACK_LIMITS.body - store.text.body.length)
@@ -197,6 +199,7 @@ it('zählt den formatierten Issue-Text mit Überschriften, Schritten und Zusätz
   expect(total.classes('over-limit')).toBe(true)
   setLanguage('en')
   await nextTick()
+  expect(caption.text()).toBe('Full issue text')
   expect(store.text.body.length).not.toBe(FEEDBACK_LIMITS.body + 1)
   expect(total.text()).toBe(englishCount())
 
