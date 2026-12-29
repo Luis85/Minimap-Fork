@@ -58,7 +58,7 @@ import type {
 } from '../ports/setting-values'
 import { createCarried } from './carried'
 import { createDelivered } from './delivered'
-import { folderOf, placeId, placeOf, type Place } from './place'
+import { folderOf, isOwned, placeId, placeOf, type Place } from './place'
 import { createSecretRemover, noSecretStore, secretReading, storedSecret } from './secrets'
 import { noWorktrees, readingInFolder } from './worktree-values'
 
@@ -118,12 +118,6 @@ function withValue(stored: StoredSettings, key: string, value: unknown): StoredS
 /** Was gilt; bei einem Geheimnis der Verweis, der hier nie herausgeht. */
 const readingIn = (definition: SettingDefinition, stored: StoredSetting): SettingReading =>
   definition.kind === 'secret' ? storedSecret(stored) : readSetting(definition, stored)
-
-/**
- * Rechte und Geheimnisse setzt nur der Besitzer. Beides kommt auch immer frisch aus der Datei: Eine strengere Wahl gilt
- * sofort, und ein alter Verweis führte ins Leere.
- */
-const isOwned = ({ rights, kind }: SettingDefinition): boolean => rights === true || kind === 'secret'
 
 /** Den Zugriff der Agenten speichert das Tor, wo der Mensch ihn erteilt (agenten-zugriff/44). */
 const GATE_KEY = 'core.agentApiAccess'
