@@ -180,7 +180,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   /** Ein Beenden kam, während die Rückfrage offen war: Endet sie ohne Beenden, kommt sie noch einmal. */
   let again = false
   /** Die offene Rückfrage ist beantwortet, das Beenden aber noch nicht beschlossen. */
-  let decided = false
+  let currentQuestion: { decided: boolean } | undefined
   /** Läuft, solange der Beschluss auf `will-quit` wartet. */
   let deadline: ReturnType<typeof setTimeout> | undefined
   /** Dieses `before-quit` kommt von `request`. */
@@ -215,15 +215,16 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
     const asked = requesters.length
     phase = 'asking'
     again = false
-    decided = false
-    void ask(() => (decided = true))
+    const current = { decided: false }
+    currentQuestion = current
+    void ask(() => (current.decided = true))
       .catch((error: unknown) => {
         log.error('App beenden', error)
         return false
       })
       .then((allowed) => {
         // Inzwischen endete die Sitzung von Windows; die Schritte laufen schon.
-        if (phase !== 'asking') return
+        if (phase !== 'asking' || currentQuestion !== current) return
         if (allowed) {
           // Eine Zusage gilt nur für die Wünsche, die beim Öffnen der Frage vorlagen.
           for (const withdraw of requesters.splice(asked)) withdraw()
@@ -277,7 +278,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
     }
     // Electron wartet nicht. Der Ablauf beendet die App danach selbst noch einmal.
     event.preventDefault()
-    if (phase === 'asking') again ||= !decided
+    if (phase === 'asking') again ||= !currentQuestion?.decided
     else question()
   })
 

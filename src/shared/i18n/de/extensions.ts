@@ -53,6 +53,7 @@ export const extensions = {
   codeStays: 'Geladener Code läuft noch, bis das Fenster neu lädt.',
   reloadWindow: 'Fenster neu laden',
   safeMode: {
+    restartBlocked: 'Neustart nicht möglich. Minimap bereitet bereits das Beenden vor.',
     title: 'Abgesicherter Start',
     restart: 'Normal neu starten',
     /** Der Eintrag im Menü Hilfe (Q23); im Browser ohne natives Menü nur hier. */
