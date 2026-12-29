@@ -63,3 +63,4 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 ## Comments
 
 - 29.12.2026, Feedback: angelegt aus FB-152. Vorschlag: Vor dem Bau einen kurzen Entwurf mit künstlichen Befehlen zeigen, zusammen mit 439.
+- 29.12.2026, Projektleitung: **Vom Nutzer entschieden („accepted“ auf die Empfehlung): kommt in 0.1.1,** nicht in #372 und nicht in 0.1.0.

@@ -154,6 +154,13 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 19:40 Uhr (ich war seit 17 Uhr unterbrochen):** Gute Arbeit beim Umzug und beim Eingrenzen der Stillstände.
+
+- **`2fd2f5a883`** ist mit Basis bei der Cloud, der Nutzer ist nach dem Einspielen gefragt.
+- **Stillstände von 6 bis 10 s bei `phone:sessions.get` sind jetzt das Wichtigste** und halten den Merge auf. Nach dem Einspielen eine Aufzeichnung mit `hotSpots`, während der Nutzer Chats öffnet (Messung 2). Ist die Funktion bekannt, geht die Behebung vor 382 und 431.
+- **382** darf fertig werden, dazu die drei P3 der Leitung von 17:34 UTC und die zwei Hinweise des Architekten von 15:59 UTC: Reste nach einem Absturz räumt der gemeinsame Schreibweg selbst auf, und die Löschregel steht als Pflicht in `app-data-stores.ts`, keine dritte Tabelle. Push erst nach Messung 2, damit sie nicht vermischt werden.
+- **Kanalwerkzeug `9e7d4acfca21315e83d322c6b13c9417472a5c84`: Ja des Nutzers („accepted“).** Bitte mit `git cherry-pick -x` übernehmen (Fork, Branch `delivery-system/p-lesen-wiederholen`), nur diesen Commit, mit dem nächsten Push. Danach muss „Plattform (windows)“ samt Paket einmal ganz grün sein.
+
 **29.12.2026, 17:00 Uhr:** `75ced77a80` ist mit Basis bei der Cloud. `version` als Formatnummer ist bestätigt (382). 382 bitte erst pushen, wenn `75ced77a80` grün ist. Der Umzug hat noch nicht begonnen; der Stand dafür bleibt `dd7ac0669f`. Danach nur noch 431 und 432.
 
 **29.12.2026, 16:50 Uhr:** `dd7ac0669f` ist ganz grün, die Cloud gibt ihn frei, der Nutzer ist nach dem Neustart gefragt.

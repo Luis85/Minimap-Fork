@@ -6,6 +6,12 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 
 **29.12.2026, 16:22 Uhr:** FB-150 und FB-151 passen so. 436 ist freigegeben, nach dem Merge von #372 und vor 0.1.0. 437 kommt in 0.1.1 (Nutzer: „accepted“), zuerst ein Clickdummy. Die Frage, ob auch Berichte in die Gruppe kommen, bleibt bei dir; im Clickdummy lässt sie sich am besten zeigen.
 
+**29.12.2026, 19:40 Uhr, FB-152 bis FB-156:** Alle Zuschnitte passen, nichts davon kommt in #372. Alle kommen in 0.1.1 (Nutzer: „accepted“) und bleiben bis dahin auf `needs-triage`.
+- **438 und 439:** erst ein gemeinsamer Entwurf. Zu deiner Frage: Eine Liste der Schritte genügt für 235 nur, wenn der ganze Befehl im Wortlaut ohne Tipp daneben steht oder die Liste ihn Zeichen für Zeichen enthält. Lässt er sich nicht sicher zerlegen, steht der Text wie heute da.
+- **338 und 441:** ein gemeinsamer Clickdummy, geplant mit 351.
+- **442:** ohne Abruf aus dem Internet, wie vorgegeben.
+- **443 und 444:** nach 353 und 384, 444 mit eigener Sicherheitsprüfung.
+
 ## FB-141 vom Nutzer bestätigt (29.12.2026)
 
 Auf `c2d9553dcd`: „gelesen passt“. Bitte in `feedback.md` nachziehen.
