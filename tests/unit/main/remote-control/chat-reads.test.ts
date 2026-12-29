@@ -37,8 +37,7 @@ function reads(since = 100) {
   return createChatReads({
     since: () => since,
     of: (id) => known.get(id),
-    mark: (id, sequence) => !!known.set(id, sequence),
-    forget: (id) => known.delete(id)
+    mark: (id, sequence) => !!known.set(id, sequence)
   })
 }
 

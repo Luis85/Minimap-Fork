@@ -21,7 +21,7 @@ it('bleibt ungelesen, was nach dem Hinsehen dazukam', () => {
   expect(memoryHistory(data).save(entry)).toEqual({ value: true })
   const read = memoryHistory(data).load()
   if ('reason' in read) throw Error(read.reason)
-  const reads = createChatReads({ since: () => 0, of: () => 3, mark: () => true, forget: () => true })
+  const reads = createChatReads({ since: () => 0, of: () => 3, mark: () => true })
   for (const one of [entry, read.value[0]!]) {
     one.conversation.history.pop()
     expect(reads.isUnread(one)).toBe(true)
