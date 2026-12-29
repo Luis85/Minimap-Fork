@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 20:15 Uhr: `8def87ec13` ist bei der Cloud, Basis `2fd2f5a883`.** Pull Request öffnen: genau so, danke. `fa4c56e7a1` darf als eigener Push hinaus, sobald dieser Stand grün ist.
+
+- **Senden (3,4 s): erst messen, dann entscheiden.** Benenne beide Schritte (Prüfung des Autopiloten, Start von Claude) in der Aufzeichnung, mit dem Push von `fa4c56e7a1`. Es ist nur ein einziger gemessener Aufruf. Bestätigt es sich in der nächsten Messung, schauen wir vor dem Merge darauf, denn Senden ist der häufigste Handgriff am Handy. Die Prüfung selbst wird nicht gelockert.
+- **445:** der Nachweis mit der echten Claude-CLI kommt nach dem Einspielen am Server, mit einem Lauf über 30 Minuten.
+- **Danach 431, dann 432.**
+
 **29.12.2026, 20:05 Uhr: Messung 2 ist da, die Zahlen stehen in 350.** Kein langer Stillstand mehr, Chats öffnen fast sofort. Sehr gute Arbeit, auch 445 in der kurzen Zeit.
 
 - **Als Nächstes: Pull Request öffnen.** Jeder zehnte Aufruf braucht um 4,8 s. Bitte zerlegen, worauf er wartet (GitHub, git, Akten), und was davon das Handy schon vorher zeigen kann. Das gehört noch in 350 und vor den Merge. Schau dabei kurz auf das Senden einer Nachricht (einmal 3,4 s).
