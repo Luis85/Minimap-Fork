@@ -81,7 +81,7 @@ export const expectChats = (page) =>
  */
 export async function connectPhone({ url, code }) {
   const phone = await openPhone(url)
-  await phone.page.getByLabel('Zugangscode').getByRole('textbox').first().pressSequentially(code)
+  await phone.page.getByLabel('Zugangscode').pressSequentially(code)
   await expect(byRole('heading', 'Projekt wählen', phone.page)).toBeVisible()
   return phone
 }
