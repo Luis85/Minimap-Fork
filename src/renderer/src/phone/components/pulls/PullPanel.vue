@@ -47,6 +47,8 @@ const shown = computed(() => {
   if (props.loading) return 'loading'
   return view.value && props.tab
 })
+/** Der Reiter „Änderungen“ hat die Zeile nur, solange etwas fehlt: Er kommt vom Rechner und altert nicht. */
+const hasState = computed(() => props.tab !== 'changes' || !!reason.value || shown.value === 'loading')
 /** Eben stand hier noch das Gerüst: Dann blendet der Inhalt ein. */
 const arrived = ref(false)
 watch(shown, (_now, before) => (arrived.value = before === 'loading'))
@@ -72,9 +74,8 @@ const apart = usePrApart(() =>
 </script>
 
 <template>
-  <!-- Der Reiter „Änderungen“ hat sie nur, solange etwas fehlt: Er kommt vom Rechner und altert nicht. -->
   <PartState
-    v-if="tab !== 'changes' || reason || shown === 'loading'"
+    v-if="hasState"
     :ago-ms="absent ? undefined : agoMs"
     :absent="absent"
     :reason="reason"

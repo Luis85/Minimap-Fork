@@ -68,7 +68,7 @@ const t = useRemoteText()
 const messages = usePrMessages()
 const { online, cut, device } = useConnection()
 const { sessions, noWorktree, startIn } = usePullSessions(props.pull.id, () => props.rows)
-const { answer, loading, awaited, failed, load } = usePull(props.pull.id, () => emit('gone'))
+const { answer, awaited, failed, load } = usePull(props.pull.id, () => emit('gone'))
 
 const {
   running: handing,

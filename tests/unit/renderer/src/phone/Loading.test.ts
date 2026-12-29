@@ -18,7 +18,7 @@ const git: View = {
   tickets: { items: [], total: 0 },
   files: { items: [], total: 0, added: 0, removed: 0 }
 }
-const checks: View['checks'] = [{ name: 'Lint', state: 'passed' }]
+const checks: NonNullable<View['checks']> = [{ name: 'Lint', state: 'passed' }]
 
 let computer: ReturnType<typeof fakeComputer>
 enableAutoUnmount(afterEach)

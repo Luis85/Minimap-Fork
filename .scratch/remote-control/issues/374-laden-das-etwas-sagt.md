@@ -27,7 +27,7 @@ Plan: [Eigene Daten zuerst](../specs/eigene-daten-zuerst.md)
   - Prüfung: critical · Liste aller Verwendungen von `LoadingState`, Komponententests · Nutzer
 - [x] Dauert etwas länger als drei Sekunden, sagt die Seite, worauf sie wartet, ohne den Rest zu sperren.
   - Prüfung: standard · Komponententest mit verzögerter Antwort · Nutzer
-- [ ] Beim Eintreffen verschiebt sich nichts, was schon zu lesen war.
+- [x] Beim Eintreffen verschiebt sich nichts, was schon zu lesen war.
   - Prüfung: critical · E2E
 - [x] Screenreader hören den Satz einmal; mit weniger Bewegung steht alles still.
   - Prüfung: standard · Review
@@ -53,3 +53,4 @@ Plan: [Eigene Daten zuerst](../specs/eigene-daten-zuerst.md)
   - **Gemessen im Browser,** 27 Szenen bei 390 und 320 px, deutsch und englisch: Übersicht, Prüfungen und Backlog, leer oder schon gemerkt, Antwort kommt oder bleibt aus. Die Zeile ist immer 44 px hoch, nichts ragt über den Rand, nichts Lesbares verschiebt sich. Auf dem Weg dahin waren es bis zu 70 px.
   - **Vorleser** hören den Satz über `role="status"`, das Gerüst ist für sie verborgen; mit weniger Bewegung steht alles still.
   - **Belege:** `Loading.test.ts`, `PullStages.test.ts`, `Pulls.test.ts`; der E2E-Test `verknuepfung-oeffnen-und-loesen` hält die Antwort an und vergleicht die Lage. Das dritte Kriterium hake ich ab, wenn er gelaufen ist.
+- 29.12.2026, Umsetzung: E2E `18-vom-handy-weiterarbeiten/verknuepfung-oeffnen-und-loesen` mit der neuen Wartezeile örtlich grün, damit ist auch das dritte Kriterium belegt.

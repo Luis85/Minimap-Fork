@@ -4,7 +4,6 @@
  * aufklappbaren Werkzeuge des Agenten links, am Ende, was gerade läuft, wie es endete oder worauf die Session wartet.
  * Der Rechner schickt nur das Ende; Älteres kommt auf Antippen davor.
  */
-import UButton from '@nuxt/ui/components/Button.vue'
 import { MessageCircle } from '@lucide/vue'
 import { computed } from 'vue'
 import type {
@@ -30,6 +29,7 @@ import BranchRows from './BranchRows.vue'
 import ChatActivity from './ChatActivity.vue'
 import ChatMessage from './ChatMessage.vue'
 import ChatOrigins from './ChatOrigins.vue'
+import EarlierRows from './EarlierRows.vue'
 import ViewEmpty from '../ui/ViewEmpty.vue'
 import HistoryEnding from './HistoryEnding.vue'
 import HistoryRow from './HistoryRow.vue'
@@ -133,16 +133,7 @@ const settled = computed(() => props.sending === undefined && !props.awaited)
 
 <template>
   <div class="history">
-    <UButton
-      v-if="history?.from"
-      class="earlier"
-      color="neutral"
-      variant="outline"
-      :disabled="loading"
-      @click="$emit('earlier')"
-    >
-      {{ loading ? t.waits.earlier : t.earlier }}
-    </UButton>
+    <EarlierRows v-if="history?.from" :loading="loading" @click="$emit('earlier')" />
     <ViewEmpty v-if="empty" :icon="MessageCircle" :title="t.empty" />
     <template v-for="row in rows" :key="row.key">
       <ChatOrigins v-if="row.key === begins" :rows="tree.origins" @open="$emit('open', $event)" />
@@ -203,11 +194,6 @@ const settled = computed(() => props.sending === undefined && !props.awaited)
   --reading-gutter: 0px;
 
   container-type: inline-size;
-}
-
-.earlier {
-  display: block;
-  margin: 12px auto 0;
 }
 
 .history :deep(.tools) {
