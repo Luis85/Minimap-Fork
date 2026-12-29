@@ -104,3 +104,5 @@ Aus Etappe 1 (#385) bewusst weggelassen, am 27.12.2026. Für die Sitemap nur wie
 - Zoomen der Karte
 
 Entschieden: Liste und Karte zeigen denselben Baum; Pull Requests sind nur auf der Karte eigene Knoten.
+
+**Nachtrag 29.12.2026, 11:20 Uhr:** Vor den Merge von #372 kommen auf Wunsch des Nutzers noch 381 (Ablagen messbar, ein Schreibweg) und 382 (Daten je Chat). Danach ist die Liste für #372 zu.
