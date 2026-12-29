@@ -259,3 +259,127 @@ it('erlaubt bei unklarem Versand Kopieren und gibt erst nach erfolgloser Suche d
   expect(api.feedback.preview).not.toHaveBeenCalled()
   expect(api.feedback.publish).not.toHaveBeenCalled()
 })
+
+it('sichert den bei der Vorschau verschwundenen Entwurf erst auf Klick als neuen Entwurf', async () => {
+  const { api, wrapper, button, click, description, entry, select } = await openDialog(draft)
+  const rescued = { ...draft, id: '7d9bec7c-3600-493d-97fe-517e46daeb3b' }
+  api.answer(contract.feedback.preview, () => ({ reason: 'feedback-missing' }))
+  api.answer(contract.feedback.save, ({ edit }) => ({ value: { ...rescued, fields: edit.fields } }))
+  await select(draft)
+
+  await click(de.preview)
+
+  expect(api.feedback.preview).toHaveBeenCalledExactlyOnceWith(refOf(draft))
+  expect(description().element.value).toBe(draft.fields.description)
+  expect(wrapper.get('[role="status"]').text()).toBe(de.notSaved)
+  expect(wrapper.get('[role="alert"]').text()).toBe(de.errors['feedback-missing'])
+  expect(entry(draft)).toBeUndefined()
+  expect(wrapper.text()).not.toContain(de.retry)
+  expect(button(de.preview).element.disabled).toBe(true)
+  expect(api.feedback.save).not.toHaveBeenCalled()
+
+  await click(de.saveAsNew)
+
+  expect(api.feedback.save).toHaveBeenCalledExactlyOnceWith({
+    registration: 7,
+    sequence: 1,
+    edit: { fields: draft.fields }
+  })
+  expect(wrapper.get('[role="status"]').text()).toBe(de.saved)
+  expect(description().element.value).toBe(draft.fields.description)
+  expect(button(de.preview).element.disabled).toBe(false)
+  api.answer(contract.feedback.preview, () => ({ ok: true, value: preview }))
+  await click(de.preview)
+  expect(api.feedback.preview).toHaveBeenNthCalledWith(2, refOf(rescued))
+  expect(button(de.publish).element.disabled).toBe(false)
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
+it('sperrt bei einer unlesbaren Konfliktfassung den Entwurf und erlaubt nach erneutem Lesen die Issue-Suche', async () => {
+  const { api, wrapper, button, click, title, description, select } = await openDialog(draft)
+  await select(draft)
+  api.answer(contract.feedback.preview, () => ({ reason: 'feedback-changed' }))
+  api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
+
+  await click(de.preview)
+
+  const read = { registration: 7, id: draft.id }
+  expect(api.feedback.preview).toHaveBeenCalledExactlyOnceWith(refOf(draft))
+  expect(api.feedback.read).toHaveBeenCalledTimes(2)
+  expect(api.feedback.read).toHaveBeenNthCalledWith(2, read)
+  expect(title().element.value).toBe(draft.fields.title)
+  expect(description().element.value).toBe(draft.fields.description)
+  expect(title().element.disabled).toBe(true)
+  expect(description().element.disabled).toBe(true)
+  const enabled = () =>
+    wrapper
+      .findAll('button')
+      .filter((item) => !item.element.disabled)
+      .map((item) => item.text())
+  for (const action of [de.remove, de.publish, de.preview, de.retry, de.saveAsNew, de.check]) {
+    expect(enabled()).not.toContain(action)
+  }
+
+  await click(de.close)
+  expect(wrapper.get('[role="alertdialog"]').text()).toContain(de.discardQuestion)
+  expect(api.feedback.close).not.toHaveBeenCalled()
+  await click(de.cancel)
+  expect(description().element.value).toBe(draft.fields.description)
+  expect(api.feedback.save).not.toHaveBeenCalled()
+  expect(api.feedback.remove).not.toHaveBeenCalled()
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+
+  api.answer(contract.feedback.read, () => ({ value: unclear }))
+  await click(de.savedDraft)
+
+  expect(api.feedback.read).toHaveBeenCalledTimes(3)
+  expect(api.feedback.read).toHaveBeenNthCalledWith(3, read)
+  expect(wrapper.text()).toContain(de.unknown)
+  expect(button(de.check).element.disabled).toBe(false)
+  expect(enabled()).not.toContain(de.preview)
+  expect(enabled()).not.toContain(de.publish)
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: published } }))
+  await click(de.check)
+  expect(api.feedback.reconcile).toHaveBeenCalledExactlyOnceWith(refOf(unclear))
+  expect(wrapper.get('a[href="' + issue.url + '"]').text()).toContain('#42')
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+  expect(api.feedback.save).not.toHaveBeenCalled()
+})
+
+it('lässt beim Sichern des eigenen Texts als neuen Entwurf die Fassung des anderen Fensters bestehen', async () => {
+  const { api, wrapper, click, description, entry, select } = await openDialog(draft)
+  const foreign = {
+    ...draft,
+    revision: draft.revision + 1,
+    fields: { ...draft.fields, title: 'Aus dem zweiten Fenster', description: 'Dort bearbeiteter Text' }
+  }
+  const rescued = { ...draft, id: '7d9bec7c-3600-493d-97fe-517e46daeb3b' }
+  await select(draft)
+  api.answer(contract.feedback.preview, () => ({ reason: 'feedback-changed' }))
+  api.answer(contract.feedback.read, () => ({ value: foreign }))
+  api.answer(contract.feedback.save, ({ edit }) => ({ value: { ...rescued, fields: edit.fields } }))
+
+  await click(de.preview)
+
+  expect(api.feedback.read).toHaveBeenNthCalledWith(2, { registration: 7, id: foreign.id })
+  expect(wrapper.get('[role="status"]').text()).toBe(de.notSaved)
+  expect(description().element.value).toBe(draft.fields.description)
+  expect(entry(foreign)!.text()).toContain(foreign.fields.title)
+  expect(api.feedback.save).not.toHaveBeenCalled()
+
+  await click(de.saveAsNew)
+
+  expect(api.feedback.save).toHaveBeenCalledExactlyOnceWith({
+    registration: 7,
+    sequence: 1,
+    edit: { fields: draft.fields }
+  })
+  expect(entry(rescued)!.attributes('aria-current')).toBe('true')
+  await select(foreign)
+  expect(entry(foreign)!.attributes('aria-current')).toBe('true')
+  expect(description().element.value).toBe(foreign.fields.description)
+  expect(api.feedback.save).toHaveBeenCalledOnce()
+  expect(api.feedback.remove).not.toHaveBeenCalled()
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
