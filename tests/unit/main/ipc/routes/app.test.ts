@@ -1,6 +1,7 @@
 import type { WindowConnection } from '@src/main/ports/connection'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { app } from '@src/shared/contract/app'
+import { errorLine } from '@src/main/diagnostics/logger'
 import { operationStreams } from '@src/shared/contract/operation-streams'
 import { view } from '@src/shared/contract/view'
 import { absolutePath } from '@src/shared/brands'
@@ -19,7 +20,7 @@ const openExternal = host.shell.openUrl
 const scopes = createConnectionScopes(vi.fn())
 
 /** Das Protokoll, das der Zusammenbau sonst reicht. */
-const log = { error: vi.fn(), info: vi.fn(), uiError: vi.fn() }
+const log = { error: vi.fn<AppRouteDependencies['log']['error']>(), info: vi.fn(), uiError: vi.fn() }
 
 /** Was der Zusammenbau den Routen gibt; hier zählen nur Links und Menü. */
 const dependencies = (windows: AppRouteDependencies['windows']): AppRouteDependencies => ({
@@ -136,6 +137,33 @@ it('öffnet http und https im Browser (A2)', () => {
   open('http://example.com/a', sender)
   open('https://example.com/b', sender)
   expect(openExternal.mock.calls).toEqual([['http://example.com/a'], ['https://example.com/b']])
+})
+
+it.each(['Wurf', 'Ablehnung'])('protokolliert bei %s beim Öffnen keine Linkadresse', async (kind) => {
+  const deps = dependencies({ showStartPage: vi.fn(), showMenu: vi.fn() })
+  const opened: string[] = []
+  // Ein Mock mit vi.fn würde die Ablehnung selbst behandeln und damit im Test verdecken.
+  deps.shell = {
+    openUrl(address) {
+      opened.push(address)
+      const failure = new Error(`Öffnen fehlgeschlagen: ${address}`)
+      if (kind === 'Wurf') throw failure
+      return Promise.reject(failure)
+    }
+  }
+  const route = routeHarness<WindowConnection>((router) => routeApp(router, deps))
+  const url = 'https://example.org/issues/privater-link-734'
+  route.send(app.openExternal, { url }, page())
+  await new Promise<void>((done) => setImmediate(done))
+
+  expect(opened).toEqual([url])
+  expect(route.log).not.toHaveBeenCalled()
+  expect(route.messageFailed).not.toHaveBeenCalled()
+  expect(log.info).not.toHaveBeenCalled()
+  expect(log.uiError).not.toHaveBeenCalled()
+  expect(log.error).toHaveBeenCalledExactlyOnceWith('Link im Browser öffnen', expect.any(Error))
+  const [operation, error] = log.error.mock.calls[0]!
+  expect(errorLine(operation, error, new Date(0))).not.toContain('privater-link-734')
 })
 
 it('öffnet weder andere Schemas noch Adressen mit Zugangsdaten', () => {
