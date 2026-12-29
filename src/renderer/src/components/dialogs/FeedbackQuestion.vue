@@ -3,6 +3,7 @@
 import { computed, onMounted, useTemplateRef } from 'vue'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
+import { trapTab } from '../../menus/focus-trap'
 import { useFeedbackStore } from '../../stores/feedback'
 
 const props = defineProps<{ remove: boolean; closing: boolean }>()
@@ -10,6 +11,7 @@ const emit = defineEmits<{ back: []; confirm: [] }>()
 const messages = useMessages()
 const words = computed(() => messages.value.feedback)
 const feedback = useFeedbackStore()
+const question = useTemplateRef('question')
 const cancel = useTemplateRef('cancel')
 const links = computed(() => {
   if (!props.remove) return feedback.pendingIssues
@@ -38,10 +40,12 @@ onMounted(() => cancel.value?.focus())
 <template>
   <div
     class="dialog-actions"
+    ref="question"
     role="alertdialog"
     aria-modal="true"
     aria-labelledby="feedback-question"
     :aria-describedby="warning || links.length ? 'feedback-hint' : undefined"
+    @keydown.tab="trapTab(question, $event)"
   >
     <div class="question">
       <p id="feedback-question">{{ title }}</p>
@@ -52,6 +56,7 @@ onMounted(() => cancel.value?.focus())
           v-for="issue in links"
           :key="issue.number"
           :href="issue.url"
+          tabindex="0"
           @click.prevent="api.app.openExternal({ url: issue.url })"
           >{{ words.issue }} #{{ issue.number }}</a
         >

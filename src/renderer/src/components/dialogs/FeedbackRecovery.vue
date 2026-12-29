@@ -2,6 +2,7 @@
 /** Bei einer unlesbaren Entwurfsdatei bleibt der Editor gesperrt, bis das Profil wieder lesbar ist. */
 import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
+import { trapTab } from '../../menus/focus-trap'
 import { useFeedbackStore } from '../../stores/feedback'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 
@@ -10,6 +11,7 @@ const messages = useMessages()
 const words = computed(() => messages.value.feedback)
 const feedback = useFeedbackStore()
 const retry = useTemplateRef('retry')
+const question = useTemplateRef('question')
 const cancel = useTemplateRef('cancel')
 const backup = computed(() => (feedback.recovery?.kind === 'backup' ? feedback.recovery : undefined))
 const move = computed(() => (feedback.recovery?.kind === 'move' ? feedback.recovery : undefined))
@@ -61,10 +63,12 @@ defineExpose({ back })
   <div
     v-if="backup"
     class="recovery"
+    ref="question"
     role="alertdialog"
     aria-modal="true"
     aria-labelledby="feedback-backup-title"
     aria-describedby="feedback-backup-effect feedback-backup-files"
+    @keydown.tab="trapTab(question, $event)"
   >
     <h2 id="feedback-backup-title">{{ words.backupTitle }}</h2>
     <p id="feedback-backup-effect">{{ words.backupWarning }}</p>

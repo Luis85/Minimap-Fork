@@ -31,6 +31,12 @@ const notice = useTemplateRef('notice')
 const closeButton = useTemplateRef('closeButton')
 const actions = useTemplateRef('actions')
 const question = shallowRef<Question>()
+// Eine begonnene Bestätigung gilt nur für die gerade sichtbare Warnung und ihre Links.
+const questionKey = computed(() =>
+  question.value?.kind === 'discard'
+    ? [feedback.dirty, ...feedback.pendingIssues.map((issue) => issue.number)].join(':')
+    : 'remove'
+)
 const closing = ref(false)
 const confirming = computed(() => feedback.recovery?.kind === 'backup')
 // Ein natives close (etwa bei erneutem Esc) darf die Eingabe oder Rückfrage nicht verstecken.
@@ -170,6 +176,7 @@ onBeforeUnmount(() => {
       />
       <FeedbackQuestion
         v-if="question"
+        :key="questionKey"
         :remove="question.kind === 'remove'"
         :closing="closing"
         @back="back"
