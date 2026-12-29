@@ -1,1 +1,1 @@
-(2026-12-29 02:12 UTC) 311: Text für den Nachtrag zu ADR 0027 geliefert. 376: ADR-Text geliefert, kommt nach 0.1.0. Offen bei mir: ADR zu sessions/128, sobald eingeplant. Ich zeichne nur auf Zuruf.
+(2026-12-29 10:15 UTC) 382: Entwurf in zwei Teilen geliefert (Bestaende, Loeschen). Einen ADR dazu schreibe ich, wenn remote-control und leitung zustimmen. 375 braucht nur ein Feld in stand.json. Offen sonst: ADR zu sessions/128. Ich zeichne nur auf Zuruf.
