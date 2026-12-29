@@ -2,8 +2,9 @@
 import { DatabaseSync } from 'node:sqlite'
 import { dirname } from 'node:path'
 import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs'
+import * as v from 'valibot'
 import { asObject, isRecord } from '../../../shared/util/as-object'
-import { SHARED_FILES, type AppData, type AppFile } from '../../ports/app-data'
+import { APP_FILES, SHARED_FILES, type AppData, type AppFile } from '../../ports/app-data'
 import type { Logger } from '../../ports/logger'
 import type { StoredRead, StoredWrite } from '../../ports/stored-content'
 import { platform } from '../platform'
@@ -11,6 +12,7 @@ import { readJsonFileChecked, writeJsonFile } from './json-file'
 
 /** Die Fassung der Dateien, die diese App schreibt. Eine Datei ohne `version` gilt als Fassung 1. */
 const VERSION = 1
+const feedbackVersion = v.optional(v.pipe(v.number(), v.integer(), v.minValue(1)))
 
 function isNewer(value: unknown): boolean {
   const version = asObject(value)['version']
@@ -102,8 +104,13 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
 
   const read: AppData['read'] = (file) =>
     attempt('app-data.read', () => {
-      const stored = readJsonFileChecked(pathOf(file))
+      // Ein beschädigter Versandbeleg darf beim nächsten Speichern nicht ersetzt werden.
+      const hasFeedbackReceipts = file === APP_FILES.feedbackDrafts
+      const stored = readJsonFileChecked(pathOf(file), { strictUtf8: hasFeedbackReceipts })
       const value = normalised(file, stored.value)
+      if (hasFeedbackReceipts && !v.is(feedbackVersion, asObject(value)['version'])) {
+        return { ok: false, reason: 'corrupt' }
+      }
       if (isNewer(value)) return { ok: false, reason: 'unsupported-version' }
       if (stored.corrupt || (value !== undefined && !isRecord(value))) return { ok: false, reason: 'corrupt' }
       return { ok: true, value: withoutVersion(value) }

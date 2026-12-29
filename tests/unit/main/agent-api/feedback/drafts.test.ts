@@ -71,13 +71,57 @@ it('nimmt vom Fenster weder Versanddaten noch fremde Felder für die Sicherung a
 it.each([
   ['{kaputt', 'feedback-corrupt'],
   ['{"version":2,"drafts":[]}', 'feedback-newer'],
-  ['{"version":1,"drafts":[{}]}', 'feedback-corrupt']
+  ['{"version":1,"drafts":[{}]}', 'feedback-corrupt'],
+  ['{"version":null,"drafts":[]}', 'feedback-corrupt'],
+  ['{"version":0,"drafts":[]}', 'feedback-corrupt'],
+  ['{"version":-1,"drafts":[]}', 'feedback-corrupt'],
+  ['{"version":2.5,"drafts":[]}', 'feedback-corrupt']
 ])('benennt den Grund und lässt den Bestand stehen (Fall %#)', (raw, reason) => {
   const { path, first } = windows()
   writeFileSync(path, raw)
   expect(first.list()).toEqual({ reason })
   expect(first.save({ fields })).toEqual({ reason })
   expect(readFileSync(path, 'utf8')).toBe(raw)
+})
+
+it('schützt den Versandbeleg mit einem ungültigen UTF-8-Byte vor Überschreiben', () => {
+  const { path, first } = windows()
+  const draft = valueOf(first.save({ fields }))
+  const sent = valueOf(first.transition(draft, { kind: 'unclear', post }))
+  const done = valueOf(first.transition(sent, { kind: 'published', issue }))
+  const [before, after] = JSON.stringify({ version: 1, drafts: [done] }).split(`"body":"${post.body}"`)
+  const raw = Buffer.concat([Buffer.from(`${before}"body":"`), Buffer.from([0xff]), Buffer.from(`"${after}`)])
+  writeFileSync(path, raw)
+  expect({
+    read: first.read(done.id),
+    write: first.save({ fields }),
+    preserved: readFileSync(path).equals(raw)
+  }).toEqual({
+    read: { reason: 'feedback-corrupt' },
+    write: { reason: 'feedback-corrupt' },
+    preserved: true
+  })
+})
+
+it('meldet eine Versionsnummer in Anführungszeichen als beschädigt und lässt die Datei stehen', () => {
+  const { path, first } = windows()
+  const raw = '{"version":"2","drafts":[]}'
+  writeFileSync(path, raw)
+  expect({ read: first.list(), write: first.save({ fields }), preserved: readFileSync(path, 'utf8') === raw }).toEqual({
+    read: { reason: 'feedback-corrupt' },
+    write: { reason: 'feedback-corrupt' },
+    preserved: true
+  })
+})
+
+it('liest und sichert gültigen Unicode trotz BOM und fehlender Versionsangabe', () => {
+  const { path, first, start } = windows()
+  const unicodeFields = { ...fields, description: 'Grüße aus 東京 📝 �' }
+  const draft = valueOf(first.save({ fields: unicodeFields }))
+  writeFileSync(path, `\uFEFF${JSON.stringify({ drafts: [draft] })}`)
+  expect(first.read(draft.id)).toEqual({ value: draft })
+  valueOf(first.save({ fields }))
+  expect(start().read(draft.id)).toEqual({ value: draft })
 })
 
 it('der Beleg enthält auch bei einer verspäteten Antwort den Wortlaut der bestätigten Vorschau', () => {
