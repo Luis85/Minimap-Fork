@@ -1,8 +1,14 @@
 /** Die Paketfreigabe verwendet nur Angaben des laufenden Electron-Prozesses. */
-import { describe, expect, it, vi } from 'vitest'
-import { allowsPackagedFeedback } from '@src/main/adapters/electron/feedback-package'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { allowsPackagedFeedback, isPackagedFeedbackApp } from '@src/main/adapters/electron/feedback-package'
 
-vi.mock('electron', () => ({ app: {} }))
+const app = vi.hoisted(() => ({ isPackaged: true, getAppPath: vi.fn(() => '') }))
+vi.mock('electron', () => ({ app }))
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+})
 
 const packaged = {
   appPath: '/opt/Minimap/resources/app.asar',
@@ -39,5 +45,25 @@ describe('Paketfreigabe für öffentliches Feedback', () => {
     ]
   ] as const)('verweigert den Zugriff bei %s', (_kind, changed) => {
     expect(allowsPackagedFeedback({ ...packaged, ...changed })).toBe(false)
+  })
+})
+
+describe('Angaben des Electron-Prozesses', () => {
+  it.each([
+    ['Paket', false, undefined, true],
+    ['Entwicklungsbau mit Paketstatus und ASAR-Pfad', true, undefined, false],
+    ['Standard-Electron mit Paketstatus und ASAR-Pfad', false, true, false]
+  ] as const)('bewertet die Startumgebung %s', (_kind, development, defaultApp, allowed) => {
+    app.getAppPath.mockReturnValue(packaged.appPath)
+    vi.stubEnv('DEV', development)
+    vi.stubGlobal(
+      'process',
+      Object.create(process, {
+        defaultApp: { value: defaultApp },
+        resourcesPath: { value: packaged.resourcesPath },
+        platform: { value: packaged.platform }
+      })
+    )
+    expect(isPackagedFeedbackApp()).toBe(allowed)
   })
 })

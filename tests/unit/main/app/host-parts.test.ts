@@ -14,6 +14,7 @@ import { absolutePath } from '@src/shared/brands'
 import type { HostPlatform } from '@src/main/ports/host-platform'
 import type { AppFiles } from '@src/main/host'
 import type { Logger } from '@src/main/ports/logger'
+import { post } from '../agent-api/feedback.testutil'
 
 const fake = vi.hoisted(() => ({
   packagedFeedback: vi.fn(() => true),
@@ -87,8 +88,13 @@ describe('Verdrahtung des öffentlichen Feedbacks', () => {
     fake.windowMode.mockReturnValue(windowMode)
     const adapterCount = fake.feedbackAdapter.mock.calls.length
     const { feedback } = hostParts(platform, start).github
+    const record = vi.fn(() => true)
+    const closed = { reason: 'feedback-package-required' }
+    await expect(feedback.account()).resolves.toEqual(closed)
+    await expect(feedback.create(post, record)).resolves.toEqual(closed)
+    await expect(feedback.find(post, 0)).resolves.toEqual(closed)
+    expect(record).not.toHaveBeenCalled()
     expect(fake.feedbackAdapter.mock.calls).toHaveLength(adapterCount)
-    expect(await feedback.account()).toEqual({ reason: 'feedback-package-required' })
   })
 })
 
