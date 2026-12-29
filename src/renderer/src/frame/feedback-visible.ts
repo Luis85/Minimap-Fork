@@ -50,16 +50,13 @@ export function feedbackVisibleParts(text: string): VisiblePart[] {
 
 // Ein Login hat bis zu 39 ASCII-Zeichen, und der Schrägstrich gehört zum möglichen Teamnamen.
 const mentionName = String.raw`@[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}(?:/[A-Za-z0-9_][A-Za-z0-9_-]*)?`
+// Eine Markdown-Hervorhebung kann auch vor dem Namen beginnen oder nach ihm enden.
 const mention = new RegExp(
-  String.raw`(?<![\p{L}\p{M}\p{N}\p{Pc}@])(?<![\p{L}\p{M}\p{N}\p{Pc}][+%-])${mentionName}(?![\p{L}\p{M}\p{N}\p{Pc}@/-])`,
-  'u'
-)
-const emphasizedMention = new RegExp(
-  String.raw`(?<![\p{L}\p{M}\p{N}\p{Pc}@])(_{1,2})${mentionName}\1(?![\p{L}\p{M}\p{N}\p{Pc}@])`,
+  String.raw`(?<![\p{L}\p{M}\p{N}\p{Pc}@])(?<![\p{L}\p{M}\p{N}\p{Pc}][+%-])_{0,2}${mentionName}_{0,2}(?![\p{L}\p{M}\p{N}\p{Pc}@/-])`,
   'u'
 )
 
 /** Erkennt mögliche Erwähnungen mit `@` an Wortgrenzen im wörtlichen Text. */
 export function hasFeedbackMention(text: string): boolean {
-  return mention.test(text) || emphasizedMention.test(text)
+  return mention.test(text)
 }
