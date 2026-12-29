@@ -273,11 +273,13 @@ export const launchedAt = () => session.launchedAt
 export async function restartApp({ afterCrash = false, afterExit = false, env = {}, args = [], whileClosed } = {}) {
   if (afterCrash) await withTime(crashTime, endCrashedApp)
   if (afterExit) {
-    const process = electronApp().process()
-    await waitUntil(() => hasEnded(process), { timeout: 20_000, timeoutMsg: 'Die App endete nicht von selbst.' })
+    // Nach dem Beenden hat Playwright die Verbindung zur App unter Umständen schon abgebaut.
+    const { child } = session
+    if (!child) throw new Error('Der gestartete App-Prozess fehlt.')
+    await waitUntil(() => hasEnded(child), { timeout: 20_000, timeoutMsg: 'Die App endete nicht von selbst.' })
     if (afterExit === 'clean') {
-      expect(process.exitCode).toBe(0)
-      expect(process.signalCode).toBeNull()
+      expect(child.exitCode).toBe(0)
+      expect(child.signalCode).toBeNull()
     }
   }
   await shutdown().then(whileClosed)
