@@ -135,6 +135,10 @@ export function createEnvironmentRuns(parts: RunParts) {
         if (!alive()) return true
         ticks?.notify()
         await monitor.tick()
+        await parts.workflowActors?.releaseWorkspaces?.(environment, () => {
+          const listed = monitor.list()
+          return 'reason' in listed ? [] : listed.items.map(({ run }) => run)
+        })
         ticked.emit()
         return true
       },

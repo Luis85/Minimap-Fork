@@ -7,7 +7,7 @@
 import { contributedFile } from '../workflows/contributed'
 import type { WorkflowDefinition, WorkflowFlow, WorkflowNode } from '../workflows/model'
 import { EXIT_CODE_FIELD } from '../workflows/service'
-import type { CheckDefinition } from './model'
+import type { CheckDefinition, CheckEvent } from './model'
 
 /** Die Vorsilbe ist die Kennung der Erweiterung, die diese Workflows beiträgt. */
 const PREFIX = 'checks:'
@@ -25,6 +25,19 @@ type Definition = WorkflowDefinition & { version: string }
 export interface CheckWorkflow {
   check: CheckDefinition
   definition: Definition
+}
+
+const EVENTS = {
+  opened: 'pull-requests.opened',
+  'ready-for-review': 'pull-requests.ready-for-review'
+} as const satisfies Record<CheckEvent, string>
+
+/** Der Auslöser am Startknoten: jedes Ereignis aus `on`, geprüft wird der Commit, den es nennt. */
+function triggered(nodes: WorkflowNode[], on: readonly CheckEvent[]): WorkflowNode[] {
+  const [event, ...also] = on.map((name) => EVENTS[name])
+  if (!event) return nodes
+  const trigger = { kind: 'event', event, ...(also.length && { also }), pullCommit: true }
+  return nodes.map((node) => (node.kind === 'start' ? { ...node, settings: { trigger } } : node))
 }
 
 const ROW = 60
@@ -100,7 +113,12 @@ export function checkWorkflows(
     const { name, title, on, required } = check
     // Von Hand gestartet prüft ein Check den Ordner, wie er ist, mit allem, was noch nicht committet ist.
     const settings = { ...body.settings, isolation: 'workspace', check: { on, required } }
-    const content = { ...{ id: workflowOfCheck(name), name: title, lanes: [] }, ...body, settings }
+    const content = {
+      ...{ id: workflowOfCheck(name), name: title, lanes: [] },
+      ...body,
+      nodes: triggered(body.nodes, on),
+      settings
+    }
     const one = { check, definition: { ...content, version: sha256(JSON.stringify(content)) } }
     made.set(name, one)
     return one

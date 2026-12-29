@@ -4,6 +4,7 @@ import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { StartableAgent } from '../../../shared/contract/workflow-runs'
 import type { CoreEvent } from '../../../shared/contract/events'
 import type { TrackActivity } from '../../../shared/registration'
+import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { BoardConfig } from '../../ports/board-config'
 import type { ContributedWorkflows } from '../../ports/contributed-workflows'
@@ -32,6 +33,8 @@ import type { Board } from '../board'
 
 export interface RunActors {
   prepareWorkspace?: PrepareWorkspace | undefined
+  /** Entfernt die Worktrees beendeter Läufe, die genau einen Commit prüften (checks/05). */
+  releaseWorkspaces?: ((environment: AbsolutePath, runs: () => readonly WorkflowRun[]) => Promise<void>) | undefined
   executors: WorkflowExecutor[]
   authority: WorkflowAuthority
   /** Womit ein Auftrag gerade starten kann, für die Wahl im Editor (workflows/82). */

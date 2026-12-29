@@ -49,7 +49,9 @@ const checksList = defineOperation({
   description:
     'The checks of your project: each is a YAML file .minimap/checks/<name>.yaml that names either a Node script ' +
     '("run", with "timeout" such as 90s or 5m) or other checks ("checks", a group, run in order until one fails), and ' +
-    'optionally "title", "on" (opened, ready-for-review) and "required". To add or change a check, edit its file. ' +
+    'optionally "title", "on" (opened, ready-for-review) and "required". With "on" a check runs by itself on the exact ' +
+    'commit of a pull request, in a worktree of its own, once the human switched it on under Autopilots. To add or ' +
+    'change a check, edit its file. ' +
     `"problems" names each file and field that is not valid; the other checks still work. ${UNREADABLE}`
 })
 
@@ -119,6 +121,9 @@ const checksResults = defineOperation({
         startedAt: v.number(),
         endedAt: v.optional(v.number()),
         durationMs: v.number(),
+        /** Der Pull Request und der Commit, die ein automatischer Start prüfte; ohne sie der Ordner, wie er war. */
+        pull: v.optional(v.string()),
+        commit: v.optional(v.string()),
         /** Der Lauf der Gruppe, die ihn aufrief. */
         calledBy: v.optional(v.string()),
         steps: v.optional(
@@ -141,7 +146,7 @@ const checksResults = defineOperation({
     'Results of checks, newest first: "state" is running, held (it or a check it called waits; "blockedBy" says why), passed, failed (the ' +
     'script ended with another code than 0), cancelled or broken (it never came to a result). "name" keeps one check, ' +
     '"run" one run; only with "run" the answer has "output", the end of what the script printed. For a group "steps" ' +
-    'lists its checks in order; after a failed one the rest is not-run. "current" is false if the check has changed ' +
+    'lists its checks in order; after a failed one the rest is not-run. "pull" and "commit" say what an automatic run checked; without them it was the folder as it was. "current" is false if the check has changed ' +
     `since. "limit": 1 to ${RESULT_ROWS}, default ${RESULT_ROWS / 2}. not-found: no run of a check has this id. corrupt, sensitive: the ` +
     `journal of the runs cannot be read. ${UNREADABLE}`,
   example: { name: 'lint', limit: 5 }

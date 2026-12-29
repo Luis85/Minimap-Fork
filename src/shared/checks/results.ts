@@ -89,6 +89,7 @@ export function checkResult(report: Report, known: readonly CheckWorkflow[], det
     ...(run.status === 'completed' && exitCode !== undefined && { exitCode }),
     ...(run.blockedBy && { blockedBy: run.blockedBy }),
     ...{ startedAt: run.startedAt, endedAt: run.endedAt, durationMs: run.durationMs, calledBy: run.calledBy },
+    ...{ pull: run.pull, commit: run.commit },
     ...(steps.length > 0 && { steps }),
     ...(detailed && typeof output === 'string' && { output, shortened: cut })
   }

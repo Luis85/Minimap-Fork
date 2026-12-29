@@ -42,6 +42,7 @@ function emptyWorktrees(): GitWorktrees {
     commitContent: async () => unknown,
     cleanUpPreview: async () => unknown,
     cleanUpAutomatic: async () => false,
+    discardOfRun: async () => false,
     cleanUp: async () => unknown,
     removeWorktree: async () => unknown,
     deleteKeptBranch: async () => unknown,

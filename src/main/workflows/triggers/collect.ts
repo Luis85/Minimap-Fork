@@ -6,6 +6,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import type { EngineValues } from '../../../shared/workflows/engine'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
+import { triggerOf } from '../../../shared/workflows/triggers'
 import type { PullOrigin } from '../../../shared/workflows/pull-origin'
 import { inputs } from '../monitor/inputs'
 import { assignmentOf } from './admission'
@@ -21,10 +22,21 @@ interface Parts extends Pick<FactSources, 'facts'> {
   now(): number
 }
 
+/** Ob dieser Workflow genau diesen Commit schon hatte: „geöffnet“ und „bereit“ kommen oft zusammen (checks/05). */
+function checked({ number, commit }: PullOrigin, { id, version }: WorkflowDefinition, all: readonly WorkflowRun[]) {
+  return (
+    !!commit &&
+    all.some(
+      ({ definition, pull }) =>
+        definition.id === id && definition.version === version && pull?.number === number && pull.commit === commit
+    )
+  )
+}
+
 export function createCollector({ facts, environment, secret, now }: Parts) {
   /** Das Vorkommnis an einem Pull Request, wenn es zählt; `closed`, sobald sein Merge gelesen ist. */
   function assigned(item: Deferred, pull: PullOrigin, definition: WorkflowDefinition, all: readonly WorkflowRun[]) {
-    if (opensPull(definition, all, pull)) return undefined
+    if (opensPull(definition, all, pull) || checked(pull, definition, all)) return undefined
     const assignment = assignmentOf(pull, facts?.(), environment, now())
     if (assignment === 'drop') return undefined
     return assignment === 'start' && pull.mergedInto ? { ...item, closed: true as const } : item
@@ -45,7 +57,7 @@ export function createCollector({ facts, environment, secret, now }: Parts) {
       const fields = values && inputs(definition, values)
       if (!fields) return { paused: 'event-inputs' }
       if (secret(fields)) return { paused: 'sensitive' }
-      const item = deferredOf(event, values, now())
+      const item = deferredOf(event, values, now(), triggerOf(definition))
       const kept = item.pull ? assigned(item, item.pull, definition, all) : item
       if (kept) items.push(kept)
     }

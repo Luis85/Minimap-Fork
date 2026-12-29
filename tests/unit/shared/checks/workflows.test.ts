@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import type { CheckDefinition } from '@src/shared/checks/model'
 import { checkWorkflows } from '@src/shared/checks/workflows'
+import { triggerOf } from '@src/shared/workflows/triggers'
 import { validateWorkflow } from '@src/shared/workflows/validation'
 
 const sha = (text: string) => createHash('sha256').update(text).digest('hex')
@@ -41,6 +42,20 @@ describe('checkWorkflows', () => {
       kind: 'service',
       settings: { action: { target: 'lint.mjs', exitCode: 'output', timeoutMs: 300_000, sha256: sha('lint') } }
     })
+  })
+
+  it('`on` wird der Auslöser am Start: jedes Ereignis, und geprüft wird genau sein Commit', () => {
+    const triggerFor = (on: string[]) => {
+      const [made] = versions([script('lint', { on })]).made
+      expect(validateWorkflow(made!.definition).findings).toEqual([])
+      return triggerOf(made!.definition)
+    }
+    const opened = { kind: 'event', event: 'pull-requests.opened', pullCommit: true }
+    const ready = 'pull-requests.ready-for-review'
+    expect(triggerFor(['opened'])).toEqual(opened)
+    expect(triggerFor(['opened', 'ready-for-review'])).toEqual({ ...opened, also: [ready] })
+    expect(triggerFor(['ready-for-review'])).toEqual({ ...opened, event: ready })
+    expect(triggerFor([])).toEqual({ kind: 'manual' })
   })
 
   it('derselbe Inhalt gibt dieselbe Fassung', () => {

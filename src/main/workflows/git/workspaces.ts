@@ -1,3 +1,4 @@
+import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { PullOrigin } from '../../../shared/workflows/pull-origin'
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
@@ -7,6 +8,7 @@ import { gitAction, workflowIsolation } from '../../../shared/workflows/git'
 import { checkout } from '../../ports/workflow-profile'
 import type { PrepareWorkspace } from '../executor'
 import { localTip, pullTips } from './pull-tip'
+import { commitWorkspace, releaseCommits } from './commit-workspace'
 import { mergedWorkspace } from './merged-workspace'
 import { pullSlot, pullWorkspace } from './pull-workspace'
 import { output, read, safe, save, text, verified, type Sources } from './slots'
@@ -56,6 +58,7 @@ export function workspaces(parts: Sources) {
     if (!pull) return text(await parts.git.head(root))
     const taken = read(data)?.[pullSlot(parts, root, runId, pull)]
     if (taken) return localTip(parts.git, root, taken.branch)
+    if (pull.commit) return pull.commit
     if (pull.mergedInto) {
       const target = await tips.remote(root, pull.mergedInto)
       return 'reason' in target ? target : target.head
@@ -104,7 +107,7 @@ export function workspaces(parts: Sources) {
   async function ofPull(input: Parameters<PrepareWorkspace>[0], pull: PullOrigin) {
     // Den Worktree des Pull Requests räumt kein Lauf weg: Er kann dem Menschen gehören.
     if (gitAction(input.node)?.operation === 'cleanup') return changed
-    const prepare = pull.mergedInto ? mergedWorkspace : pullWorkspace
+    const prepare = pull.commit ? commitWorkspace : pull.mergedInto ? mergedWorkspace : pullWorkspace
     return prepare(parts, tips, { ...input, pull }).catch(() => ({ reason: 'worktree-missing' as const }))
   }
 
@@ -125,5 +128,7 @@ export function workspaces(parts: Sources) {
       return unavailable
     }
   }
-  return { owned, prepareWorkspace }
+  const releaseWorkspaces = (root: AbsolutePath, runs: () => readonly WorkflowRun[]) =>
+    releaseCommits(parts, root, runs)
+  return { owned, prepareWorkspace, releaseWorkspaces }
 }

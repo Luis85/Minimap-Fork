@@ -101,6 +101,12 @@ function gitFor(parts: RouteDependencies, gitFiles: Pick<WorktreeFiles, 'realPat
         end: async () => 'failed'
       })
       return result.ok
+    },
+    discard: (root, tree, commit) => worktrees.discardOfRun(root, tree, commit, { sessions: list, terminals }),
+    async furnish(root, path, signal) {
+      const place = await worktrees.agentWorktreeOf(root, path)
+      const silent = { phase: () => undefined, output: () => undefined }
+      await worktrees.prepare(root, path, place, { ...silent, signal })
     }
   })
 }
@@ -221,6 +227,7 @@ export function withWorkflowActors(
     workflowActors: {
       executors: actors.map((actor) => guarded(actor, parts, agents)),
       prepareWorkspace: git.prepareWorkspace,
+      releaseWorkspaces: git.releaseWorkspaces,
       authority: localAuthority(parts, agents),
       agents: agents.offered,
       checking: parts.claudeReady.checking,

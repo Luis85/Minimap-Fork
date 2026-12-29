@@ -18,6 +18,7 @@ import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import { stillLabelled } from '../../../shared/workflows/trigger-events'
 import { STARTS_PER_DAY } from '../../../shared/workflows/autopilots/limits'
+import { sharesPull } from '../../../shared/workflows/pull-origin'
 import type { FactsReading, PullRequestFacts } from '../../ports/pull-request-facts'
 import type { Deferred } from './deferred'
 import type { Turn } from './lane'
@@ -51,9 +52,6 @@ function writes(definition: WorkflowDefinition): boolean {
     return effect.right === 'workflow' || effect.level !== 'read-only'
   })
 }
-
-/** Nach dem Merge arbeitet ein Lauf in einem eigenen neuen Worktree (workflows/77) und stört dort niemanden. */
-const sharesWorktree = (pull: Deferred['pull']) => !!pull && !pull.mergedInto
 
 interface Asked {
   readonly row: Activation
@@ -108,6 +106,16 @@ function assigned({ row, item, facts, environment, now }: Asked): Admission {
   return !found || stillLabelled(row.trigger, found.labels) ? 'start' : 'drop'
 }
 
+/**
+ * Je Umgebung prüft höchstens ein Lauf einen Commit (checks/05). Einer, der anhält oder auf einen Menschen wartet, hält
+ * die übrigen nicht auf; für einen Lauf, der einen anderen aufruft, zählt der aufgerufene.
+ */
+function checking(runs: readonly WorkflowRun[], idle: ReadonlySet<string>): boolean {
+  const active = runs.filter((run) => run.pull?.commit && ongoing(run))
+  const callers = new Set(active.flatMap(({ source }) => (source?.kind === 'call' ? [source.runId] : [])))
+  return active.some(({ runId }) => !idle.has(runId) && !callers.has(runId))
+}
+
 function looping({ row, item, runs, now }: Asked): boolean {
   if (!item.pull) return false
   // Neu einschalten heißt: Ein Mensch hat hingesehen. Danach zählt es von vorn.
@@ -117,7 +125,8 @@ function looping({ row, item, runs, now }: Asked): boolean {
       occurrence && pull && definition.id === row.id && (checkpoints[0]?.at ?? 0) >= Math.max(since, now - DAY)
   )
   const same = recent.filter((run) => run.pull?.number === item.pull?.number)
-  return same.length >= STARTS_PER_PULL || recent.length >= (row.startsPerDay ?? STARTS_PER_DAY)
+  // Denselben Commit prüft ein Workflow nur einmal (`collect.ts`); je Pull Request braucht es dort keine Grenze.
+  return (!item.pull.commit && same.length >= STARTS_PER_PULL) || recent.length >= (row.startsPerDay ?? STARTS_PER_DAY)
 }
 
 export function admission(asked: Asked): Admission {
@@ -126,11 +135,15 @@ export function admission(asked: Asked): Admission {
   if (assignment !== 'start') return assignment
   if (turn === 'done') return 'drop'
   if (turn === 'later') return 'wait'
+  if (item.pull?.commit) {
+    if (checking(runs, idle)) return 'wait'
+    return looping(asked) ? 'loop' : 'start'
+  }
   const active = runs.filter(ongoing)
   const own = active.filter((run) => run.occurrence && run.definition.id === row.id && !idle.has(run.runId))
   if (own.length >= (row.parallel ?? 1)) return 'wait'
-  if (sharesWorktree(item.pull) && writes(definition)) {
-    const same = active.filter(({ pull }) => pull?.number === item.pull?.number && sharesWorktree(pull))
+  if (sharesPull(item.pull) && writes(definition)) {
+    const same = active.filter(({ pull }) => pull?.number === item.pull?.number && sharesPull(pull))
     if (same.some((run) => writes(run.definition))) return 'wait'
   }
   return looping(asked) ? 'loop' : 'start'

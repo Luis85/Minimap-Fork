@@ -6,7 +6,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import { isAccepted, isFastlane } from '../../../shared/pr-labels'
 import { haltOf } from '../../../shared/workflows/halt'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
-import type { PullOrigin } from '../../../shared/workflows/pull-origin'
+import { sharesPull, type PullOrigin } from '../../../shared/workflows/pull-origin'
 import { triggerOf } from '../../../shared/workflows/triggers'
 import { featureFolderOf } from '../../../shared/workflow/paths'
 import type { LaneTicket, TicketLane, TicketWork } from '../../ports/ticket-lane'
@@ -145,7 +145,7 @@ export function createSurvey(data: Stored, now: () => number) {
 
   /** Nach dem Merge ist die Arbeit an der Fastlane getan: Ein Lauf danach gehört nicht mehr zu ihr. */
   function worksOf(member: Member, pull: PullOrigin | undefined, feature: string | undefined): Work[] {
-    if (pull) return pull.mergedInto ? [] : pullWorks(member, pull)
+    if (pull) return sharesPull(pull) ? pullWorks(member, pull) : []
     return feature === undefined ? [] : [featureWork(member, feature)]
   }
 

@@ -315,7 +315,22 @@ checks: [lint, format]
 - **Freigabe:** Sie gilt für genau diesen Inhalt von YAML-Datei und Skript, bei einer Gruppe auch ihrer Checks. Ändert sich etwas daran, braucht es eine neue, und nur ein Mensch erteilt sie. Was das Skript selbst lädt oder aufruft, gehört nicht zum geprüften Inhalt.
 - **Bedienung:** `checks.list`, `checks.inspect`, `checks.run`, `checks.cancel` und `checks.results`, über die CLI (`minimap checks run --name=lint`) und für Agenten über MCP, auch ohne Fenster.
 
-Automatischer Start am Pull Request, Metriken und Oberfläche folgen ([Plan](../.scratch/checks/spec.md)).
+### Checks an Pull Requests
+
+`on: [opened, ready-for-review]` startet einen Check von selbst, sobald ein Mensch ihn im Reiter „Autopiloten“ eingeschaltet hat (checks/05). Es ist ein gewöhnlicher Auslöser mit zwei zusätzlichen Angaben, die jeder Workflow nutzen kann:
+
+| Angabe am Auslöser | Bedeutung |
+| --- | --- |
+| `also: ["…"]` | weitere Ereignisse mit demselben Filter |
+| `pullCommit: true` | Der Lauf prüft genau den Commit des Ereignisses, nicht den Branch. |
+
+- **Worktree:** Der Lauf bekommt einen eigenen auf diesem Commit, den aufgerufene Läufe teilen (`src/main/workflows/git/commit-workspace.ts`). Der Worktree des Pull Requests bleibt unberührt. Minimap bereitet ihn vor wie für eine Session (`.worktreeinclude`, dann die Befehle, denen jemand zugestimmt hat). Gelingt das nicht, läuft der Check trotzdem und zeigt, was fehlt.
+- **Aufräumen:** Nach dem Ende gehen Ordner und Branch mit allem, was das Skript hinterließ, im Takt der Umgebung. Solange darin eine Session oder ein Terminal offen ist, bleibt der Ordner. Hat jemand auf dem Branch committet, bleibt der Branch.
+- **Grenzen:** Je Umgebung prüft höchstens ein Lauf zugleich, die übrigen warten. Denselben Commit prüft dieselbe Fassung nur einmal. Pull Requests aus Forks und solche, die jemand anderem zugewiesen sind, starten nichts.
+- **Kein Anspruch:** Der Lauf meldet auf GitHub nichts an. Jeder Rechner, auf dem der Check eingeschaltet ist, prüft selbst.
+- **Geänderter Check:** Er ist eine neue Fassung. Der Autopilot setzt aus, bis ein Mensch sie freigibt.
+
+Der Start bei jedem neuen Commit, Metriken und Oberfläche folgen ([Plan](../.scratch/checks/spec.md)).
 
 Ein tatsächlicher Einzeltest einer Dienstaufgabe kann eine Wirkung auslösen. Vorher Eingaben, Ziel und Freigabe prüfen. Ein Kostenlimit kann Arbeit mit unbekanntem Verbrauch blockieren. Geheimnisse ausschließlich über die lokale Eingabe hinterlegen. Vor dem Teilen auch Freitext, Dateinamen und Berichte durchsehen.
 

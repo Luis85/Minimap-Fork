@@ -42,6 +42,8 @@ export const runSummarySchema = v.object({
   blockedBy: v.optional(holdReasonSchema),
   /** Die Nummer des Pull Requests, dessen Ereignis ihn startete. */
   pull: v.optional(v.string()),
+  /** Genau dieser Commit wurde geprüft, in einem eigenen Worktree. */
+  commit: v.optional(v.string()),
   /** Der Lauf, der diesen aufrief. */
   calledBy: v.optional(v.string())
 })
@@ -93,6 +95,7 @@ export function summarizeRun({ run }: MonitoredRun, now: number): RunSummary | u
     sequence: last.sequence,
     ...(last.blockedBy && { blockedBy: last.blockedBy }),
     ...(run.pull && { pull: run.pull.number }),
+    ...(run.pull?.commit && { commit: run.pull.commit }),
     ...(run.source?.kind === 'call' && { calledBy: run.source.runId })
   }
 }
