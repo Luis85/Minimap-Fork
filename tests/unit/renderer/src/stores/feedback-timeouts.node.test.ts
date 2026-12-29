@@ -1,25 +1,26 @@
 /** Ausbleibende IPC-Antworten und erneute Auswahl im Feedback-Dialog (release/08). */
 import { flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
-import { expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import { m } from '@src/renderer/src/composables/use-i18n'
+import { summaryOf } from '@src/renderer/src/frame/feedback'
 import { useFeedbackStore } from '@src/renderer/src/stores/feedback'
 import { contract } from '@src/shared/contract'
 import { FEEDBACK_LIMITS, refOf } from '@src/shared/feedback'
 import { deferred } from '@tests/support/deferred'
 import { useFakeApi } from '@tests/unit/api-module'
 import { createFakeApi } from '@tests/unit/fake-api'
-import { draft, issue, openFeedback, preview, published, unclear } from './feedback.testutil'
-
-function withDeadline<T>(start: () => Promise<T>) {
-  const deadline = new AbortController()
-  const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(deadline.signal)
-  try {
-    return { operation: start(), deadline }
-  } finally {
-    timeout.mockRestore()
-  }
-}
+import {
+  draft,
+  issue,
+  mine,
+  openFeedback,
+  preview,
+  published,
+  review,
+  unclear,
+  withDeadline
+} from './feedback.testutil'
 
 it('gibt nach ausgebliebener Öffnungsantwort den Dialog für einen neuen Ladeversuch frei', async () => {
   const api = useFakeApi(createFakeApi())
@@ -247,4 +248,47 @@ it('erklärt eine zu lang gewordene Vorschau und hält den ungesendeten Entwurf 
   expect(store.locked).toBe(false)
   await store.submit('publish', preview.token)
   expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
+it('liest nach unbeantworteter Wahl den Beleg und übergeht die verspätete Trefferliste', async () => {
+  const { api, store } = await openFeedback(unclear)
+  api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: unclear, review } }))
+  await store.submit('check')
+  const pending = deferred<Awaited<ReturnType<typeof api.feedback.reconcile>>>()
+  api.answer(contract.feedback.reconcile, () => pending.promise)
+  api.answer(contract.feedback.read, () => ({ value: unclear, unsaved: { issue } }))
+  const { operation, deadline } = withDeadline(() => store.decide(mine))
+  deadline.abort()
+  await operation
+  expect(store.review).toBeUndefined()
+  expect(store.issue).toEqual(issue)
+  pending.resolve({ ok: true, value: { draft: unclear, review } })
+  await flushPromises()
+  await store.decide(mine)
+  expect(api.feedback.reconcile).toHaveBeenCalledTimes(2)
+  expect(store.issue).toEqual(issue)
+  expect(store.review).toBeUndefined()
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
+it('erfindet nach Frist und Lesefehler keine Versandzeit und übernimmt den Beleg beim Neuladen', async () => {
+  const { api, store } = await openFeedback(draft)
+  const pending = deferred<Awaited<ReturnType<typeof api.feedback.publish>>>()
+  api.answer(contract.feedback.publish, () => pending.promise)
+  api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
+  await store.previewDraft()
+  const { operation, deadline } = withDeadline(() => store.submit('publish', preview.token))
+  deadline.abort()
+  await operation
+  expect(store.state).toEqual({ kind: 'unclear', post: preview.post })
+  expect(store.draft).toEqual(draft)
+  expect(store.text).toEqual(preview.post)
+  expect(store.canPreview).toBe(false)
+  api.answer(contract.feedback.list, () => ({ value: [summaryOf(unclear)] }))
+  api.answer(contract.feedback.read, () => ({ value: unclear, unsaved: { issue } }))
+  await store.reload()
+  expect(store.unread).toBeUndefined()
+  expect(store.state).toEqual(unclear.status)
+  expect(store.receipt).toEqual({ issue })
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
 })

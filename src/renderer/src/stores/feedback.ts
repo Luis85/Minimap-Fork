@@ -1,41 +1,48 @@
-/** Rückmeldungen im Profil. Für GitHub gelten die drei Operationen am Tor (release/08). */
+/** Rückmeldungen im Profil. Vorschau, Versand und manuelle Zuordnung am Tor (release/08). */
 import { computed, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
-import { feedbackTooLong, refOf, type FeedbackFields, type FeedbackDraft } from '../../../shared/feedback'
+import {
+  feedbackTooLong,
+  refOf,
+  type FeedbackFields,
+  type FeedbackDraft,
+  type FeedbackDecision,
+  type FeedbackPost
+} from '../../../shared/feedback'
 import { feedbackReady, feedbackText } from '../../../shared/feedback-text'
 import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
 import { copyOf, feedbackNotice, sameFields } from '../frame/feedback'
-import { answer as response, confirmed, createLocalFeedback } from './feedback-drafts'
+import { confirmed, createLocalFeedback } from './feedback-drafts'
+import { createFeedbackDialog } from './feedback-recovery'
+import { createFeedbackReview } from './feedback-review'
 
 type Preview = Extract<Awaited<ReturnType<typeof api.feedback.preview>>, { ok: true }>['value']
-type Outcome = Extract<Awaited<ReturnType<typeof api.feedback.publish>>, { ok: true }>['value']
-type Receipt = NonNullable<Outcome['unsaved']>
-type Activity = 'loading' | 'reading' | 'removing' | 'previewing' | 'publishing' | 'checking' | 'closing'
+type Outcome = Extract<Awaited<ReturnType<typeof api.feedback.reconcile>>, { ok: true }>['value']
+type DisplayStatus = FeedbackDraft['status'] | { kind: 'unclear'; post: FeedbackPost; attemptedAt?: undefined }
 
 export const useFeedbackStore = defineStore('feedback', () => {
   const local = createLocalFeedback()
-  const { registration, fields, draft, rows, version, dirty, saving, failure, editable } = local
-  const activity = shallowRef<Activity>()
+  const { registration, fields, draft, rows, version, dirty, saving, failure, editable, receipt } = local
+  const notice = shallowRef<string>()
+  const dialog = createFeedbackDialog(local, notice)
+  const { activity, recoveryReason, recovery, open, prepareRestart, restart, cancelRestart } = dialog
+  const offers = createFeedbackReview(local)
   // Nur die Antwort auf den gerade laufenden Aufruf darf ein verborgenes Fenster zurückholen.
   let approvedWhileBusy: (() => void) | undefined
   watch(activity, () => (approvedWhileBusy = undefined), { flush: 'sync' })
-  const notice = shallowRef<string>()
   const staying = shallowRef(false)
   const preview = shallowRef<Preview>()
-  const receipt = shallowRef<Receipt>()
-  const receipts = new Map<string, { revision: number; link: Receipt }>()
   const unread = shallowRef<Preview['post']>()
   // Erst nachlesen, ob ein anderes Fenster genau diesen Text schon gesendet hat.
   const verifying = shallowRef(false)
   const copied = shallowRef<boolean>()
   let copyRevision = 0
-  let session = 0
 
   const ready = computed(() => feedbackReady(fields.value))
   const system = computed(() => m().feedback.systems[api.host.id])
   // Nach dem Klick ist die alte Fassung kein Beweis mehr für den Versandstand.
-  const state = computed<FeedbackDraft['status'] | undefined>(() =>
+  const state = computed<DisplayStatus | undefined>(() =>
     unread.value ? { kind: 'unclear', post: unread.value } : draft.value?.status
   )
   const issue = computed(
@@ -62,7 +69,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
   )
   const reason = computed(() => failure.value ?? notice.value)
   const message = computed(() => feedbackNotice(reason.value, api.host.id))
-  const blocked = computed(() => !!activity.value || !registration.value)
+  const blocked = computed(() => !!activity.value || !registration.value || !!recoveryReason.value)
   const tooLarge = computed(() => feedbackTooLong(text.value))
   const locked = computed(
     () => blocked.value || !editable.value || !!preview.value || !!unread.value || verifying.value
@@ -82,56 +89,33 @@ export const useFeedbackStore = defineStore('feedback', () => {
     notice.value = undefined
   }
 
-  function show(row?: FeedbackDraft, unsaved?: Receipt) {
+  function show(row?: FeedbackDraft, unsaved?: Outcome['unsaved']) {
+    offers.clear()
     if (row?.id !== draft.value?.id) forgetCopy()
     clearNotice()
     verifying.value = false
     preview.value = undefined
     unread.value = undefined
-    if (row && unsaved) receipts.set(row.id, { revision: row.revision, link: unsaved })
-    const known = row && receipts.get(row.id)
-    if (row && known && (row.status.kind !== 'unclear' || row.revision !== known.revision)) receipts.delete(row.id)
-    receipt.value = row && receipts.get(row.id)?.link
-    local.select(row)
+    local.select(row, unsaved)
   }
 
-  async function open() {
-    if (activity.value || registration.value) return
-    const here = ++session
-    activity.value = 'loading'
-    clearNotice()
-    const opening = response(() => api.feedback.open())
-    const result = await confirmed(() => opening)
-    if (session !== here || ('reason' in result && result.reason === 'unconfirmed')) {
-      // Kommt die Registrierung erst nach dem Schließen oder der Frist an, nur diese abmelden.
-      void opening.then((late) => {
-        if ('value' in late) void confirmed(() => api.feedback.close({ registration: late.value.registration }))
-      })
-    }
-    if (session !== here) return
-    activity.value = undefined
-    if ('reason' in result) notice.value = result.reason
-    else local.begin(result.value)
-  }
-
-  /** Beendet auch eine ausstehende Kontoabfrage oder einen laufenden Versand. Der Versandstand bleibt im Profil. */
+  /** Der Versandstand bleibt im Profil. Späte Antworten dürfen den nächsten Dialog nicht erreichen. */
   async function dispose() {
-    session++
-    const current = registration.value
-    activity.value = undefined
-    local.reset()
+    const closing = dialog.reset()
     show()
-    if (current) await confirmed(() => api.feedback.close({ registration: current }))
+    await closing
   }
 
   async function close(discard = false) {
     if (activity.value === 'closing') return false
     // Eine Verwerfensfrage unterbricht das Nachlesen nicht und entsperrt die Felder nicht vorzeitig.
     if (!discard && dirty.value && !saving.value) return false
-    const here = session
+    const here = dialog.session
+    offers.clear()
     activity.value = 'closing'
-    const saved = await local.settled()
-    if (session !== here) return false
+    // Ohne laufende Sicherung den Dialog vor der nächsten Antwort schließen, auch während eines Neustarts.
+    const saved = !saving.value || (await local.settled())
+    if (dialog.session !== here) return false
     if (!saved && !discard) {
       activity.value = undefined
       return false
@@ -147,13 +131,13 @@ export const useFeedbackStore = defineStore('feedback', () => {
 
   /** Eine verborgene Seite darf das Beenden nicht ohne sichtbaren Grund aufhalten. */
   async function leave(revoke: () => void, acknowledge?: () => void) {
-    const here = session
+    const here = dialog.session
     if (saving.value) acknowledge?.()
     const allowed = await local.leave(() => {
       revoke()
       if (approvedWhileBusy === revoke) explainStay()
     })
-    if (here !== session) return allowed
+    if (here !== dialog.session) return allowed
     approvedWhileBusy = allowed && activity.value ? revoke : undefined
     if (!allowed && local.unsaved()) explainStay()
     return allowed
@@ -172,8 +156,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
   }
 
   function missing(id: string) {
-    rows.value = rows.value.filter((row) => row.id !== id)
-    receipts.delete(id)
+    local.forget(id)
     const current = draft.value
     if (current?.id === id && current.status.kind === 'draft' && !unread.value) {
       verifying.value = false
@@ -198,14 +181,19 @@ export const useFeedbackStore = defineStore('feedback', () => {
     }
     if (reason === 'feedback-missing') return missing(row.id)
     if (['feedback-changed', 'feedback-locked', 'feedback-busy', 'expired'].includes(reason)) {
-      if (row.status.kind === 'draft') {
-        verifying.value = true
-        local.conflict('unconfirmed')
-      }
-      await refresh(row, here, reason)
+      await verifyCurrent(row, here, reason)
     } else if (sent || reason === 'unconfirmed' || activity.value === 'checking') {
       await refresh(row, here, reason, sent)
     } else notice.value = reason
+  }
+
+  async function verifyCurrent(row: FeedbackDraft, here: number, reason: string) {
+    if (row.status.kind === 'draft') {
+      verifying.value = true
+      local.conflict('unconfirmed')
+    }
+    const silent = activity.value !== 'checking' && (reason === 'feedback-changed' || reason === 'feedback-locked')
+    await refresh(row, here, silent ? undefined : reason)
   }
 
   /** Die neue Liste darf weder eine eigene Eingabe verdrängen noch einen fehlenden Eintrag verschweigen. */
@@ -214,43 +202,50 @@ export const useFeedbackStore = defineStore('feedback', () => {
     if (!current || (dirty.value && !verifying.value)) return
     const latest = rows.value.find((row) => row.id === current.id)
     if (!latest) return missing(current.id)
-    if (!unread.value && (verifying.value || latest.revision !== current.revision))
-      await rejected(current, here, 'feedback-changed')
+    // Ein noch ungesicherter Link erhöht die Revision nicht und fehlt in der Liste.
+    if (current.status.kind === 'unclear' || unread.value) return refresh(current, here)
+    if (verifying.value || latest.revision !== current.revision) await rejected(current, here, 'feedback-changed')
   }
 
   /** Aus anderen Fenstern hinzugekommene Rückmeldungen zeigen, ohne den angefangenen Text auszutauschen. */
   async function reload() {
     const active = registration.value
     if (!active || blocked.value || saving.value || preview.value) return
-    const here = session
+    const here = dialog.session
+    offers.clear()
     activity.value = 'reading'
     const result = await confirmed(() => api.feedback.list({ registration: active }))
-    if (here !== session) return
+    if (here !== dialog.session) return
     if ('reason' in result) notice.value = result.reason
     else {
       rows.value = result.value
       clearNotice()
       await checkSelection(here)
     }
-    if (here === session) activity.value = undefined
+    if (here === dialog.session) activity.value = undefined
+  }
+
+  function canSelect(id?: string) {
+    if (blocked.value || preview.value || saving.value) return false
+    return !dirty.value || (verifying.value && id && id === draft.value?.id)
   }
 
   async function select(id?: string) {
-    if (blocked.value || preview.value || saving.value) return false
-    if (dirty.value && !(verifying.value && id && id === draft.value?.id)) return false
+    if (!canSelect(id)) return false
+    offers.clear()
     if (!id) {
       show()
       return true
     }
-    const here = session
+    const here = dialog.session
     activity.value = 'reading'
     const reply = await local.read(id)
-    if (session !== here) return false
+    if (dialog.session !== here) return false
     try {
       if ('value' in reply) {
         local.remember(reply.value)
         if (draft.value?.id === id && keepText(draft.value, reply.value)) return false
-        show(reply.value)
+        show(reply.value, reply.unsaved)
         return true
       }
       if (reply.reason === 'feedback-missing') missing(id)
@@ -261,23 +256,29 @@ export const useFeedbackStore = defineStore('feedback', () => {
     }
   }
 
-  async function remove() {
+  const available = computed(() => !removed.value && !blocked.value && !dirty.value && !saving.value)
+
+  const removable = computed(() => available.value && !preview.value && !unread.value)
+
+  async function remove(confirmedIssue?: number) {
     const row = draft.value
     const current = registration.value
-    if (!current || !row || blocked.value || dirty.value || saving.value) return false
-    if (removed.value || preview.value || unread.value) return false
-    const here = session
+    if (!current || !row || !removable.value) return false
+    if (confirmedIssue !== receipt.value?.issue.number) return false
+    const here = dialog.session
+    offers.clear()
     activity.value = 'removing'
-    const answer = await confirmed(() => api.feedback.remove({ registration: current, ref: refOf(row) }))
-    if (session !== here) return false
+    const answer = await confirmed(() =>
+      api.feedback.remove({ registration: current, ref: refOf(row), ...(confirmedIssue && { confirmedIssue }) })
+    )
+    if (dialog.session !== here) return false
     if ('reason' in answer) {
       await rejected(row, here, answer.reason)
-      if (session === here) activity.value = undefined
+      if (dialog.session === here) activity.value = undefined
       return false
     }
     activity.value = undefined
-    rows.value = rows.value.filter((other) => other.id !== row.id)
-    receipts.delete(row.id)
+    local.forget(row.id)
     show()
     return true
   }
@@ -293,77 +294,90 @@ export const useFeedbackStore = defineStore('feedback', () => {
     if (!canPreview.value || !row) return
     clearNotice()
     activity.value = 'previewing'
-    const here = session
+    const here = dialog.session
     const answer = await confirmed(() => api.feedback.preview(refOf(row)), 30_000)
-    if (session !== here) return
+    if (dialog.session !== here) return
     if ('value' in answer) preview.value = answer.value
     else await rejected(row, here, answer.reason)
-    if (session === here) activity.value = undefined
+    if (dialog.session === here) activity.value = undefined
+  }
+
+  /** Auch ein Profilfehler kann erst beim Rückstellen des bereits gesicherten Versuchs auftreten. */
+  function preserveAttempt(id: string, reason: string | undefined, sent?: Preview) {
+    if (!sent || !(reason === 'unclear' || reason === 'unconfirmed' || reason?.startsWith('feedback-'))) return
+    unread.value = sent.post
+    rows.value = rows.value.map((item) => (item.id === id ? { ...item, state: 'unclear' } : item))
   }
 
   /** Eine Ablehnung kann die Revision trotzdem erhöhen. Fremden Text nie über die eigene Anzeige legen. */
-  async function refresh(row: FeedbackDraft, here: number, reason: string, sent?: Preview) {
+  async function refresh(row: FeedbackDraft, here: number, reason?: string, sent?: Preview) {
     const latest = await local.read(row.id)
-    if (here !== session) return
+    if (here !== dialog.session) return
     if ('reason' in latest) {
-      // Auch ein Profilfehler kann erst beim Rückstellen des bereits gesicherten Versuchs auftreten.
-      if (sent && (reason === 'unclear' || reason === 'unconfirmed' || reason.startsWith('feedback-'))) {
-        unread.value = sent.post
-        rows.value = rows.value.map((item) => (item.id === row.id ? { ...item, state: 'unclear' } : item))
-      }
+      preserveAttempt(row.id, reason, sent)
       if (latest.reason === 'feedback-missing') return missing(row.id)
       notice.value = latest.reason
       return
     }
     local.remember(latest.value)
     if (keepText(row, latest.value)) return
-    if (!sameFields(latest.value.fields, row.fields)) {
-      // Im schreibgeschützten Abgleich gibt es keine eigene Änderung zu retten.
-      show(latest.value)
-      notice.value = 'feedback-changed'
-      return
-    }
-    show(latest.value)
-    if (!sent && (reason === 'feedback-changed' || reason === 'feedback-locked')) return
-    if (latest.value.status.kind !== 'published' && reason !== 'unclear') notice.value = reason
+    show(latest.value, latest.unsaved)
+    if (!sameFields(latest.value.fields, row.fields)) notice.value = 'feedback-changed'
+    else if (latest.value.status.kind !== 'published' && reason !== 'unclear') notice.value = reason
   }
 
-  /** Nur die gezeigte Zustimmung aus diesem Dialog kann diesen Weg einmal nehmen. */
-  async function submit(action: 'publish' | 'check', token?: string) {
+  function cancelReview() {
+    offers.clear()
+    if (activity.value === 'checking') dialog.invalidate()
+  }
+
+  function decide(decision: FeedbackDecision) {
+    if (!offers.accepts(decision)) return Promise.resolve()
+    return sendOrCheck(undefined, decision)
+  }
+
+  /** Eine Suche ohne Entscheidung erteilt nie eine Zustimmung, auch bei genau einem Treffer. */
+  function submit(action: 'publish' | 'check', token?: string) {
+    if (action === 'check') return draft.value?.status.kind === 'unclear' ? sendOrCheck() : Promise.resolve()
+    if (!preview.value || token !== preview.value.token) return Promise.resolve()
+    return sendOrCheck(preview.value)
+  }
+
+  async function sendOrCheck(consent?: Preview, decision?: FeedbackDecision) {
     const row = draft.value
-    const consent = preview.value
-    if (!row || removed.value || blocked.value || dirty.value || saving.value) return
-    if (action === 'publish' ? !consent || token !== consent.token : row.status.kind !== 'unclear') return
-    const here = session
+    if (!row || !available.value) return
+    const here = dialog.session
+    offers.clear()
     clearNotice()
-    activity.value = action === 'publish' ? 'publishing' : 'checking'
+    activity.value = consent ? 'publishing' : 'checking'
     const ref = refOf(row)
     // Beim Senden können zwei gh-Aufrufe je 25 Sekunden brauchen. Die Suche liest mehrere Seiten.
-    const result = await confirmed(
-      () =>
-        action === 'publish' && consent
-          ? api.feedback.publish({ ...ref, token: consent.token })
-          : api.feedback.reconcile(ref),
-      action === 'publish' ? 60_000 : 120_000
-    )
-    if (session !== here) return
+    const result = consent
+      ? await confirmed(() => api.feedback.publish({ ...ref, token: consent.token }), 60_000)
+      : await confirmed(() => api.feedback.reconcile(decision ? { ...ref, decision } : ref), 120_000)
+    if (dialog.session !== here) return
     preview.value = undefined
     if ('reason' in result) await rejected(row, here, result.reason, consent)
-    else {
-      const { draft: next, unsaved } = result.value
-      show(next, unsaved)
-      local.remember(next)
-      if (next.status.kind === 'draft') notice.value = 'not-found'
-    }
-    if (session === here) activity.value = undefined
+    else received(row, result.value, decision)
+    if (dialog.session === here) activity.value = undefined
+  }
+
+  function received(row: FeedbackDraft, outcome: Outcome, decision?: FeedbackDecision) {
+    const { draft: next, unsaved, review } = outcome
+    show(next, unsaved)
+    local.remember(next)
+    if (review && !receipt.value) {
+      offers.offer(row, review)
+      if (decision) notice.value = 'feedback-changed'
+    } else if (next.status.kind === 'draft') notice.value = 'feedback-released'
   }
 
   async function copy() {
     const order = ++copyRevision
-    const here = session
+    const here = dialog.session
     const source = text.value
     const result = await confirmed(() => api.clipboard.writeText(copyOf(source)))
-    if (order !== copyRevision || here !== session) return
+    if (order !== copyRevision || here !== dialog.session) return
     copied.value = 'ok' in result && result.ok
     return copied.value
   }
@@ -377,6 +391,11 @@ export const useFeedbackStore = defineStore('feedback', () => {
     draft,
     fields,
     registration,
+    recoveryReason,
+    recovery,
+    prepareRestart,
+    restart,
+    cancelRestart,
     version,
     system,
     activity,
@@ -410,6 +429,9 @@ export const useFeedbackStore = defineStore('feedback', () => {
     previewDraft,
     edit,
     submit,
+    review: offers.review,
+    decide,
+    cancelReview,
     copy,
     openIssue,
     staying,

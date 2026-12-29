@@ -7,7 +7,7 @@ import { currentLanguage, m, setLanguage } from '@src/renderer/src/composables/u
 import { contract } from '@src/shared/contract'
 import { refOf } from '@src/shared/feedback'
 import { deferred } from '@tests/support/deferred'
-import { draft, issue, openFeedback, preview, published, unclear } from './feedback.testutil'
+import { draft, issue, mine, none, openFeedback, preview, published, review, unclear } from './feedback.testutil'
 
 const nextToken = '04b2b47a-a91b-44eb-94eb-c92fa1b4b1f1'
 
@@ -223,7 +223,8 @@ it('kennt nach gescheiterter Rückstellung und Nachlesefehler den Versandstand e
   api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
   await store.previewDraft()
   await store.submit('publish', preview.token)
-  expect(store.state).toEqual(unclear.status)
+  expect(store.state).toEqual({ kind: 'unclear', post: preview.post })
+  expect(store.draft).toEqual(draft)
   expect(store.canPreview).toBe(false)
   expect(store.locked).toBe(true)
   expect(store.rows[0]?.state).toBe('unclear')
@@ -239,7 +240,7 @@ it('kennt nach gescheiterter Rückstellung und Nachlesefehler den Versandstand e
   expect(api.feedback.publish).toHaveBeenCalledOnce()
 })
 
-it('bietet nach Neustart für unklaren Versand nur die Suche an und übernimmt den Treffer', async () => {
+it('bietet nach Neustart für unklaren Versand nur die Suche an und übernimmt den Treffer erst nach Wahl', async () => {
   const first = await openFeedback(draft)
   first.api.answer(contract.feedback.publish, () => ({ reason: 'unclear' }))
   first.api.answer(contract.feedback.read, () => ({ value: unclear }))
@@ -256,26 +257,35 @@ it('bietet nach Neustart für unklaren Versand nur die Suche an und übernimmt d
   await store.submit('publish', preview.token)
   expect(api.feedback.preview).not.toHaveBeenCalled()
   expect(api.feedback.reconcile).not.toHaveBeenCalled()
-  api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: published } }))
-  await store.submit('check')
+  api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: unclear, review } }))
   await store.submit('check')
   expect(api.feedback.reconcile).toHaveBeenCalledExactlyOnceWith(refOf(unclear))
+  expect(store.issue).toBeUndefined()
+  expect(store.review).toEqual(review)
+  api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: published } }))
+  await store.decide(mine)
+  await store.submit('check')
+  expect(api.feedback.reconcile).toHaveBeenCalledTimes(2)
+  expect(api.feedback.reconcile).toHaveBeenLastCalledWith({ ...refOf(unclear), decision: mine })
   expect(api.feedback.publish).not.toHaveBeenCalled()
   expect(store.issue).toEqual(issue)
   expect(store.draft).toEqual(published)
 })
 
-it('behält bei mehrdeutiger Suche den offenen Versuch und verlangt nach einer Negativsuche erneut die Vorschau', async () => {
+it('behält bei leerer Suche den offenen Versuch und verlangt nach der Freigabe erneut die Vorschau', async () => {
   const { store, api } = await openFeedback(unclear)
-  api.answer(contract.feedback.reconcile, () => ({ reason: 'ambiguous' }))
+  const empty = { ...review, candidates: [] }
+  api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: unclear, review: empty } }))
   await store.submit('check')
-  expect(store.reason).toBe('ambiguous')
+  expect(store.review).toEqual(empty)
   expect(store.draft).toEqual(unclear)
   expect(store.canPreview).toBe(false)
   const restored = { ...draft, revision: 3 }
   api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: restored } }))
-  await store.submit('check')
-  expect(store.reason).toBe('not-found')
+  await store.decide(none)
+  expect(api.feedback.reconcile).toHaveBeenLastCalledWith({ ...refOf(unclear), decision: none })
+  expect(store.reason).toBe('feedback-released')
+  expect(store.review).toBeUndefined()
   expect(store.canPreview).toBe(true)
   await store.submit('publish', preview.token)
   await store.previewDraft()
@@ -315,8 +325,10 @@ it('hält das erste Fenster nach erfolgloser Suche und fremder Bearbeitung im zw
   expect(await other.select(unclear.id)).toBe(true)
   const restored = { ...draft, revision: 3 }
   const edited = { ...draft, fields: { ...draft.fields, description: 'Neue Fassung' }, revision: 4 }
-  api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: restored } }))
+  api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: unclear, review } }))
   await other.submit('check')
+  api.answer(contract.feedback.reconcile, () => ({ ok: true, value: { draft: restored } }))
+  await other.decide(none)
   api.answer(contract.feedback.save, () => ({ value: edited }))
   other.update({ description: edited.fields.description })
   await flushPromises()
