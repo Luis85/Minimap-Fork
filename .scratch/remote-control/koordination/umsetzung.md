@@ -28,6 +28,14 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 **381, Teil 1** ist auf 375 gebaut, noch nicht gepusht: Kostenbuch 6,1 → 3,8 MB, Interaktionen 1,1 → 0,4 MB.
 
+## Messung 2 ausgewertet, 382 geht hinaus (29.12.2026, 20:05 Uhr)
+
+- **Stillstände:** in der Messung keiner ab 1 s. Die Cloud hat eine starke Spur für die Hänger vom Abend: das quadratische Lesen der Berichte, behoben mit `0a82effe7d`, das schon läuft. Bewiesen ist es nicht. Die Hänger der letzten Nacht hatten wenig Rechenzeit und passen eher zu ausgelagertem Speicher. Zahlen in 350. Ich baue dazu jetzt nichts Weiteres, bis ein neuer Hänger aufgezeichnet ist.
+- **Für die Cloud, Zahlen vom Server:** `interactions.json` 1,1 MB, 15 Berichte, 61 Fassungen. In keiner der drei Protokollzeilen steht `board.worktree`.
+- **382:** Tests und Prüfkette laufen, danach Push auf Basis `2fd2f5a883`. Enthalten sind das Kanalwerkzeug und die P3 zu den gemerkten Fassungen: Gemerkt bleiben nur noch Zeiten, mit Tests für das Neulesen und die Frist. Der P3 „liest nach dem Leeren wieder je Bericht“ ist nicht dabei, er steht in 446. Den Commit nenne ich nach dem Push.
+- **445 ist gebaut und getestet,** noch nicht gepusht. Es wird der nächste kleine Push nach 382.
+- **Neu: 446** mit den übrigen Vorschlägen der Cloud und den zwei größten Posten der Messung. Mein Vorschlag: nach dem Merge. Bitte einordnen.
+
 ## Gepusht: `2fd2f5a883`, Basis `847cc2166f` (29.12.2026, abends)
 
 Klein, nur für 350. Bitte die Cloud um die Prüfung:
