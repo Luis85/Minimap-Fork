@@ -10,10 +10,10 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/solution-architekt"
-base: "feature/zielarchitektur-umbau-tickets"
+base: "main"
 worktree: ".claude/worktrees/feature-solution-architekt"
 created_at: "2026-12-28T13:05:51.265Z"
-updated_at: "2026-12-28T13:08:24.655Z"
+updated_at: "2026-12-29T01:34:19.888Z"
 github:
   number: 406
   url: "https://github.com/MichaelKayos/Minimap/pull/406"
@@ -27,34 +27,36 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "2116aa03887a7e1efa373c1280aabae7a8cf58d4"
+  head_sha: "37ee9c7b809951134e434d470ad3f2b975db9fb1"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "mergeable"
-  merge_state: "unstable"
+  mergeable: "conflicting"
+  merge_state: "dirty"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
-    failing: 0
-    pending: 2
-    skipped: 0
-    failing_names: []
-  additions: 770
+    passing: 2
+    failing: 2
+    pending: 0
+    skipped: 11
+    failing_names:
+      - "Schnellprüfung / Format, oxlint, fallow und Typprüfung"
+      - "Entwurf grün"
+  additions: 812
   deletions: 4
   changed_files: 23
-  commits: 3
+  commits: 4
   comments: 0
   closing_issues: []
   created_at: "2026-12-28T13:08:21Z"
-  updated_at: "2026-12-28T13:08:24Z"
+  updated_at: "2026-12-29T01:34:18Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-28T13:08:24.655Z"
+  synced_at: "2026-12-29T01:34:19.888Z"
 ---
 
 # Solution Architektur: Zielarchitektur prüfen und in Schritten bauen lassen
@@ -116,14 +118,13 @@ Keine; Auftrag des Nutzers vom 28.12.2026.
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [x] Zugehörige Unit-Tests: 209 von 209, Regeltests aus `check:push`: 32 von 32
-- [x] Format über alles; ESLint, oxlint und Typen für die eigenen Dateien
-- [x] `npm run quality:change -- --base origin/feature/zielarchitektur-umbau-tickets`: kein sicherer neuer Befund, einer aus geschätzter Coverage
-- [x] `npm run workflows -- pruefen architektur-konformitaet`: 0 Fehler
-- [ ] `npm run check:push`: nicht am Stück gelaufen; oxlint über das ganze Projekt brach auf dem Rechner ab
-- [ ] `node tests/e2e/run.mjs --affected`: nicht gelaufen, an der App ändert sich nichts
-- [ ] `CI grün` auf dem letzten Commit
-- [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
+- [x] Unit-Tests nach dem Zusammenführen mit `main`: 200 zum Vorhaben, 1640 weitere, die Agenten, Skills und Dokumente lesen
+- [x] `npm run check:push`: alles bestanden
+- [x] `npm run quality:static`: kein Befund; der doppelte Typname `Angaben` aus dem ersten CI-Lauf heißt hier jetzt `ArchitekturAngaben`
+- [x] `npm run architektur` aufgerufen: liest das Dokument und nennt zwei fällige Punkte
+- [x] `npm run workflows -- pruefen architektur-konformitaet`: 0 Fehler (vor dem Zusammenführen)
+- [ ] `node tests/e2e/run.mjs --affected`: örtlich nicht gelaufen, an der App ändert sich nichts; die CI führt die E2E aus
+- [ ] `CI grün` auf dem letzten Commit: Bedingung für den Merge
 
 </details>
 
