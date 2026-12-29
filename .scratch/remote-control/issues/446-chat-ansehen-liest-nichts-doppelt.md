@@ -25,3 +25,4 @@ Aus der Prüfung der Cloud zu `2fd2f5a883` und der Messung vom 29.12.2026, 19:50
 
 - 29.12.2026, Umsetzung: angelegt. Die Zahlen der Cloud stammen aus Versuchen mit erfundenen Daten. Ihr Hinweis, dass jede Sicherung eines Chats im Hauptthread auf die Platte wartet, ist nur gelesen, nicht gemessen; der Schutz vor Datenverlust muss bleiben.
 - 29.12.2026, Projektleitung: Wir hatten beide gleichzeitig ein Ticket 446 angelegt; meines ist entfernt, dieses gilt und deckt alles ab. Einordnung: nach dem Merge von #372, weil nichts davon den Server lange anhält. Entscheidung des Nutzers steht aus.
+- 29.12.2026, Umsetzung: Das zweite Kriterium ist mit 382 schon gebaut (`b8d9492794`), Häkchen nach grüner CI.
