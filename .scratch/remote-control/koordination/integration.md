@@ -20,6 +20,10 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **29.12.2026, 04:06 Uhr: `main` steht auf `76ae852b7b`,** #406 ist drin. #396 enthält das jetzt (`d29cb1fd2a`), Konflikte in sechs Dateien gelöst, beide Seiten behalten; volle CI läuft. **#372 auf `ecb54f3015`:** ESLint rot, `src/main/settings/layer.ts` hat 401 statt 400 Zeilen; die Umsetzung hat das mit `6b73fbc0f3` schon behoben, noch nicht gepusht.
 
+**29.12.2026, 04:36 Uhr: #396 ist in `main`,** `fb78084cd02394732a2a8f7d463f1aa9601e4c63`, „CI grün“ auf `d29cb1fd2a`, mit dem Ja des Nutzers. **Das ist der neue Bezugspunkt.** Probe-Merge damit: #372 (`811857b4c6`), #392, #394, #395 und #409 ohne Textkonflikt.
+
+**Nachtlauf auf `main` (`76ae852b7b`), blockiert keinen Merge:** „Probe Entfernen (inbox)“ ist rot. Der Clickdummy `.scratch/composer/prototype/aktueller-stand/` (`Composer.vue`, `inbox-daten.ts`) importiert aus der Inbox und steht nicht auf der Liste der geduldeten Dateien. Die CI zum Push selbst war dort grün. Gehört zum Composer, nicht zu #396.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
@@ -136,6 +140,8 @@ Derselbe Server (Start 01:59:04 Uhr, `115c11bda4`), Minute 71 bis 74, von außen
 - **Aufzeichnung:** seit 02:03 Uhr keine neue, die Ursache dieser Spitzen ist damit nicht belegt.
 
 **Nach dem nächsten Einspielen** misst die Integration genauso noch einmal.
+
+**Nachmessung 04:13 Uhr, derselbe Server und Stand (`115c11bda4`, Minute 134 bis 137, 185 s):** Mittel 6 %, Höchstwert 35 %, kein Schritt über 40 %. Seit 03:10 Uhr im Mittel 11 % (433 s Rechenzeit). Es ist derselbe Code wie um 03:10 Uhr mit 30 % und 83 %; der Unterschied kommt also nicht von einer Behebung, vermutlich war weniger los. Ruhewerte allein belegen nichts, die Messung nach dem Einspielen braucht normale Benutzung.
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 

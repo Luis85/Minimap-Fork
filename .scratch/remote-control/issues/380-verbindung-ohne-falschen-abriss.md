@@ -43,9 +43,9 @@ Nicht sicher nachgestellt. Vorschlag zum Prüfen der Vermutung:
 
 - [x] Die Vermutung ist geprüft: Sendeversuche rund um das Schließen einer ruhenden Verbindung, mit Zahl der Fehlschläge vorher und nachher.
   - Prüfung: critical · Messung vor dem Bau, Ergebnis hier · standard
-- [ ] Läuft der Rechner, führt eine geschlossene ruhende Verbindung weder zu „Verbindung verloren“ noch zu Wartezeit.
+- [x] Läuft der Rechner, führt eine geschlossene ruhende Verbindung weder zu „Verbindung verloren“ noch zu Wartezeit.
   - Prüfung: critical · Test mit geschlossener Verbindung · standard
-- [ ] Ein Auftrag kommt dabei nie doppelt an. Ein neuer Versuch trägt dieselbe Kennung.
+- [x] Ein Auftrag kommt dabei nie doppelt an. Ein neuer Versuch trägt dieselbe Kennung.
   - Prüfung: critical · Test: Abriss vor, während und nach der Annahme · standard
 - [ ] Ein echter Abriss wird höchstens so spät gemeldet wie heute beim Lesen.
   - Prüfung: critical · Test mit beendetem Server · standard
@@ -80,3 +80,4 @@ Nicht sicher nachgestellt. Vorschlag zum Prüfen der Vermutung:
 - 29.12.2026, Umsetzung: **Datenmenge.** Während einer Antwort holt das Handy bei jeder Änderung die ganze letzte Seite, höchstens rund achtmal je Sekunde, bis 65 KB je Mal. Komprimiert sind es 25 KB für 0,6 ms Rechenzeit; das ist gebaut. **Zu entscheiden:** „nur, was neu ist“ ist noch nicht gebaut. Vorschlag: mit 375, weil dort das Lesen eines Chats vom Ende her ohnehin neu entsteht.
 - 29.12.2026, Projektleitung: „Nur, was neu ist“ kommt in #372, zusammen mit 375, aber als eigener Commit: Der Umzug der Chats bleibt für sich, damit man ihn allein prüfen und zurücknehmen kann. Offen bleibt das wiederholte Antippen von Erlauben und Ablehnen: Die Anfrage hat eine Kennung, und doppelte Antworten teilen sich seit 364 ihr Ergebnis. Bitte prüfen, ob das Handy eine abgerissene Antwort darum gefahrlos einmal wiederholen kann.
 - 29.12.2026, Umsetzung: Kriterien 1 und 5 abgehakt, die Zahlen stehen oben (Bytes und Zeit am Nachbau gemessen).
+- 29.12.2026, Umsetzung: Reißt eine ruhende Verbindung genau beim Antworten auf eine Anfrage ab, schickt das Handy dieselbe Antwort einmal wieder, mit derselben Kennung; „Alles erlauben“ wiederholt es nicht, weil es mehr als einer Anfrage gilt (`api/sessions.node.test.ts`). Mit der Haltezeit von 60 s scheiterte in der Messung keiner von 400 Versuchen. Kommt mit 369.

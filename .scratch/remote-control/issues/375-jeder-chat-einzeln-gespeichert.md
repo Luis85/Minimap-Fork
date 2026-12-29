@@ -63,3 +63,32 @@ Alle Chats stehen in einer Datei und ganz im Speicher. Der Umfang wächst mit je
   - **Kein Verzeichnis mit Zustand:** Welche Chats es gibt, sagt der Ordner. Daneben liegt nur die Marke des Umzugs.
   - **Die alte Datei ist die Sicherung.** Minimap schreibt sie nicht mehr, außer um gelöschte Chats und vergessene Ordner auch dort zu entfernen.
 - 29.12.2026, Projektleitung: Vergleich angenommen: eine Datei je Chat. **Synchron speichern ist vorerst in Ordnung,** weil es drei Fehlerquellen spart; Maßstab bleibt A4 aus dem Plan, kein Stillstand über 0,1 s. Bitte mit dem Warten auf die Platte messen (`flush`) und auch, während die Platte beschäftigt ist, etwa bei der stündlichen Systemsicherung: Dort entscheidet nicht die Rechenzeit. Liegt ein Wert darüber, kommt das Schreiben des ganzen Chats aus dem Hauptthread, das kleine Ende darf synchron bleiben. Der Architekt bekommt die Abweichung vor dem Bau zu sehen.
+- 29.12.2026, Projektleitung: **Leitung und Architekt stimmen dem synchronen Speichern zu.** Vor dem Bau lesen: Kanal, `20261229T030801-leitung-…` und `20261229T030849-architekt-…`. Verbindlich sind vor allem die Punkte zum Ende des Chats:
+  - Jeder Eintrag im Ende trägt seine Nummer; was der ganze Chat schon kennt, wird beim Laden übergangen. Nichts erscheint doppelt.
+  - Nach einem Absturz fällt höchstens die abgeschnittene letzte Zeile weg. Passt das Ende nicht zum Chat, wird es beiseitegelegt, nicht gelöscht.
+  - Die Nachricht des Nutzers liegt auf der Platte, bevor sie an den Anbieter geht.
+  - Gelöscht wird zuerst aus der alten Datei, dann Ende und Chat.
+  - Der ganze Chat wird nach dem Ende eines Laufs geschrieben, nicht vor dem Senden.
+  - Es zählt der schlechteste Wert. Dauert ein Schreiben im Betrieb über 0,1 s, steht das ohne Inhalt im Protokoll. Windows mit Virenschutz messen oder hinschreiben, dass es nicht gemessen ist.
+  - „Synchron“ gilt für diese Ablage und ist keine Zusage des Ports; ein Satz dazu in `native-turns.ts`.
+- 29.12.2026, Umsetzung: **Gemessen, mit Warten auf die Platte** (erfundene Chats, 12 bis 15 Durchgänge, ext4; „beschäftigt“: daneben schreibt ein zweiter Prozess ständig 400-MB-Dateien). Jeweils Mitte / längster Wert für das Schreiben, dazu das Umwandeln in Text:
+
+  | Größe | Umwandeln | Schreiben, ruhig | Schreiben, beschäftigt |
+  | --- | --- | --- | --- |
+  | 0,1 MB | 0 / 9 ms | 6 / 6 ms | 17 / 25 ms |
+  | 1 MB | 2 / 5 ms | 10 / 14 ms | 12 / 21 ms |
+  | 5 MB | 9 / 22 ms | 20 / 30 ms | 37 / 59 ms |
+  | 16 MB | 22 / 47 ms | 33 / 45 ms | 67 / 118 ms |
+
+  Der ganze 16-MB-Chat hält damit bei beschäftigter Platte bis rund 165 ms an, zu viel. **Darum geändert:** Das kleine Ende bleibt synchron und ist die Zusage „gespeichert“. Den ganzen Chat schreibt Minimap danach außerhalb des Hauptthreads; dort bleibt nur das Umwandeln, bis 47 ms. Einen neuen, noch kleinen Chat schreibt es gleich ganz.
+- 29.12.2026, Umsetzung: **Für den Architekten, vor dem Bau:**
+  - **Kein Verlust beim Wechsel:** Bevor der ganze Chat hinausgeht, schreibt Minimap das Ende so, dass es zum alten und zum neuen Stand passt (es nennt beide Fassungen). Bricht Minimap vor, während oder nach dem Umbenennen ab, passt das Ende immer. Beenden muss auf nichts warten.
+  - **Kein Überholen:** je Chat höchstens ein ganzes Schreiben zugleich; was inzwischen dazukommt, steht im Ende.
+  - **Name und Ordner stehen vorn in der Datei.** So lässt sich auch ein abgeschnittener Chat benennen, ohne ein zweites Verzeichnis.
+  - **Gelöschte Chats** merkt sich die Marke des Umzugs mit ihrer Kennung. Darum kehren sie auch dann nicht zurück, wenn das Bereinigen der alten Datei scheitert oder eine ältere App sie noch hat.
+- 29.12.2026, Umsetzung: **Angehalten bis zur Antwort des Architekten.** Ich hatte schon begonnen, bevor ich die Bitte las, zu warten. Der Stand liegt nur örtlich (`halt/372-375`, `95616daf6f`), ist nicht gepusht und lief nie an echten Chats. Von 22 neuen Tests sind 4 noch rot und ungeklärt; Anzeige, Rückweg und Probe an einer Kopie fehlen. Beim Schreiben wurde der Entwurf an vier Stellen genauer, bitte mit prüfen:
+  - **Zwei Plätze für das Ende** statt eines Endes mit zwei Fassungen (`<Name>.1.json`, `<Name>.2.json`). Jedes nennt die eine ganze Fassung, auf die es folgt. Das Ende zur neuen Fassung liegt auf dem anderen Platz, bevor sie die vorige ersetzt. So gibt es bei einem Abbruch immer ein gültiges Paar.
+  - **Der ganze Chat entsteht in Teilen** von etwa 0,5 MB, dazwischen kommt anderes an die Reihe. Auch das Umwandeln hält so nicht am Stück auf.
+  - **Der Stand des Umzugs** liegt als `stand.json` im Ordner `native-chats/`, nicht daneben, damit eine Kopie des Ordners vollständig ist. Er nennt vor dem Umzug, dass er läuft. Fehlt er oder ist er kaputt, gelten die vorhandenen Chatdateien, und nichts gilt als gelöscht.
+  - **Hat eine ältere App einen Chat gelöscht,** an dem hier niemand weitergearbeitet hat, verschwindet er auch hier. Ging er hier weiter, bleibt er. Das steht so nicht im Zuschnitt.
+- 29.12.2026, Projektleitung: Die vier Punkte liegen beim Architekten. Zum letzten gilt bis zu seiner Antwort: Fehlt ein Chat nur in der alten Datei, bleibt er hier erhalten. Im Zweifel behält Minimap einen Chat.
