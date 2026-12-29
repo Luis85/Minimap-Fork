@@ -85,7 +85,11 @@ it('meldet nach einem Kontowechsel den exakten Treffer unter fremder Autor-ID al
     const query = new URL(path, 'https://api.github.com/').searchParams
     return { value: query.get('creator') === author.login || query.get('page') !== '1' ? [] : [foreign] }
   })
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ reason: 'ambiguous', candidates: [candidate(1, false)] })
+  expect(await findIssue(post, read, attemptedAt)).toEqual({
+    reason: 'ambiguous',
+    fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/),
+    candidates: [candidate(1, false)]
+  })
   expect(read.mock.calls).toEqual(pageCalls(1, 2, 1, 2))
 })
 
@@ -94,6 +98,7 @@ it('sperrt einen exakten Treffer unter fremder Autor-ID auch neben einem Treffer
   const read = readShortScans([foreign, issue(2)])
   expect(await findIssue(post, read, attemptedAt)).toEqual({
     reason: 'ambiguous',
+    fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/),
     candidates: [candidate(1, false), candidate(2)]
   })
 })
@@ -155,7 +160,11 @@ it.each([
       .mockResolvedValueOnce({ value: [...others.slice(0, 19), issue(20)] })
       .mockResolvedValueOnce(last)
       .mockResolvedValueOnce(empty)
-    expect(await findIssue(post, read, attemptedAt)).toEqual({ reason, candidates: [candidate(20), candidate(21)] })
+    expect(await findIssue(post, read, attemptedAt)).toEqual({
+      reason,
+      fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/),
+      candidates: [candidate(20), candidate(21)]
+    })
   } else expect(await findIssue(post, read, attemptedAt)).toEqual({ reason })
 })
 
@@ -241,7 +250,11 @@ it.each([
   { created_at: during }
 ])('sperrt bei möglicher Bearbeitung oder derselben Sekunde und nennt nur den Link (Fall %#)', async (change) => {
   const read = readShortScans([{ ...issue(12), ...change }])
-  expect(await findIssue(post, read, attemptedAt)).toEqual({ reason: 'ambiguous', candidates: [candidate(12)] })
+  expect(await findIssue(post, read, attemptedAt)).toEqual({
+    reason: 'ambiguous',
+    fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/),
+    candidates: [candidate(12)]
+  })
   expect(read.mock.calls).toEqual(pageCalls(1, 2, 1, 2))
 })
 
@@ -249,6 +262,7 @@ it('lässt neben dem exakten Treffer ein weiteres Issue desselben Kontos offen',
   const read = readShortScans([issue(13), different(12), { ...issue(11, during), title: 'Andere Idee' }])
   expect(await findIssue(post, read, attemptedAt)).toEqual({
     reason: 'ambiguous',
+    fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/),
     candidates: [candidate(13), candidate(11)]
   })
 })
@@ -442,7 +456,11 @@ it('erkennt beim Verkleinern ein nachträglich hinzugekommenes Issue', async () 
 
 it('sucht bei alten Versuchen ohne Zeit vollständig und ordnet nie selbst zu', async () => {
   const read = readShortScans([issue(2, before)])
-  expect(await findIssue(post, read, undefined)).toEqual({ reason: 'ambiguous', candidates: [candidate(2)] })
+  expect(await findIssue(post, read, undefined)).toEqual({
+    reason: 'ambiguous',
+    fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/),
+    candidates: [candidate(2)]
+  })
   expect(read.mock.calls).toEqual(pageCalls(1, 2, 1, 2))
 })
 

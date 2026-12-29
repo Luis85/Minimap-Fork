@@ -13,7 +13,8 @@ export type FeedbackFailure =
 
 export type FeedbackReply<T> = { value: T } | { reason: FeedbackFailure }
 
-type Candidates = { reason: 'ambiguous'; candidates: FeedbackCandidate[] }
+/** Nur intern zum Vergleich zweier Suchen. Der Prüfwert verlässt den Hauptprozess nicht. */
+type Candidates = { reason: 'ambiguous'; candidates: FeedbackCandidate[]; fingerprint: string }
 export type FeedbackSearch = FeedbackReply<FeedbackIssue | null> | Candidates
 /** Der Zeitpunkt vor Beginn der Suche belegt frühestens den Ablauf der Wartezeit. */
 export type FeedbackChecked =

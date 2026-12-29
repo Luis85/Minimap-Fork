@@ -48,6 +48,7 @@ function matches(current: Wording, post: FeedbackPost) {
 /** Alle Fenster eines Profils teilen den Dienst. Die Zustimmung überlebt weder Fenster noch Neustart. */
 export function createFeedbackService({ store, github, text }: Parts) {
   const active = new Set<string>()
+  let sending = 0
   const drafts = createFeedbackDrafts(store, active)
   const unsaved = new Map<string, { revision: number; receipt: Receipt }>()
   const previews = new Map<ConnectionId, FeedbackRef & { token: string; post?: FeedbackPost }>()
@@ -199,9 +200,11 @@ export function createFeedbackService({ store, github, text }: Parts) {
     previews.set(window, request)
     const valid = () => !signal?.aborted && previews.get(window) === request
     active.add(preview.id)
+    sending++
     try {
       return await send(preview, post, valid, signal)
     } finally {
+      sending--
       if (previews.get(window) === request) previews.delete(window)
       active.delete(preview.id)
     }
@@ -219,6 +222,9 @@ export function createFeedbackService({ store, github, text }: Parts) {
     if ('reason' in action) return action
     if ('review' in action) return { value: { draft: attempt, review: action.review } }
     if ('issue' in action) {
+      // GitHub kann das Issue schon zeigen, bevor ein anderer POST seinen Beleg liefert.
+      // Erst dieser Beleg entscheidet, welchem Entwurf die Nummer gehört.
+      if (sending) return { reason: 'feedback-busy' }
       if (action.manual) {
         const allowed = unique(attempt, action.issue, true)
         if ('reason' in allowed) return allowed

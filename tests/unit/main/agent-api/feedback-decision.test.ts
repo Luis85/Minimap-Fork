@@ -11,6 +11,7 @@ const own = { ...issue, own: true }
 const other = { number: 73, url: 'https://github.com/MichaelKayos/Minimap/issues/73', own: false }
 const found = (candidates: FeedbackCandidate[], checkedAt = later) => ({
   reason: 'ambiguous' as const,
+  fingerprint: 'a'.repeat(64),
   candidates,
   checkedAt
 })

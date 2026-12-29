@@ -110,6 +110,11 @@ export function createFeedbackDrafts(store: FeedbackDraftStore, active: Readonly
       }
       const next = change(row)
       if ('reason' in next) return next
+      // Die Eindeutigkeit im selben Schritt wie das Speichern prüfen, auch bei einer späten Antwort.
+      const { status } = next.value
+      if (status.kind === 'published' && otherMatch(rows, row.id, status.issue.number, undefined)) {
+        return { reason: 'feedback-locked' }
+      }
       // Jeder Versandversuch entwertet ältere Zustimmungen. Das Bearbeitungsdatum
       // gehört dagegen zum Text und bleibt auch bei einer Ablehnung erhalten.
       const value = { ...next.value, revision: row.revision + 1 }

@@ -65,7 +65,12 @@ it('gibt eine neue Vorschau erst nach der Wartezeit und erneuter Suche frei', as
 it('zeigt den Link zum geänderten Issue, ohne Entwurf oder Zustimmung wieder freizugeben', async () => {
   const { github, next, attempt, read } = await interrupted()
   const candidates = [{ ...issue, own: true }]
-  github.find.mockResolvedValueOnce({ reason: 'ambiguous', candidates, checkedAt: attemptedAt })
+  github.find.mockResolvedValueOnce({
+    reason: 'ambiguous',
+    candidates,
+    fingerprint: 'a'.repeat(64),
+    checkedAt: attemptedAt
+  })
   expect(await next.reconcile(first, attempt)).toEqual({
     value: { draft: attempt, review: { token: expect.any(String), candidates, canRelease: false, timeUnknown: false } }
   })

@@ -15,7 +15,7 @@ import {
 import type { FeedbackChecked, FeedbackFailure } from '../ports/feedback-github'
 
 export type FeedbackLookup = FeedbackRef & { decision?: FeedbackDecision }
-type Selection = { review: FeedbackReview; exact: boolean }
+type Selection = { review: FeedbackReview; fingerprint: string | undefined }
 type Request = FeedbackRef & { selection?: Selection }
 type Refusal = { reason: FeedbackFailure | 'feedback-wait' | 'feedback-changed' | 'expired' }
 type Action = Refusal | { issue: FeedbackIssue; manual: boolean } | { release: true } | { review: FeedbackReview }
@@ -44,15 +44,15 @@ function verify(request: Request | undefined, input: FeedbackLookup): Refusal | 
 
 function confirm(choice: FeedbackDecision, prior: Selection, current: Selection): Action {
   const { candidates, canRelease } = current.review
+  // Auch bei unveränderten Links können der Text und damit die Zuordnung inzwischen anders sein.
+  if (prior.fingerprint !== current.fingerprint || !isDeepStrictEqual(prior.review.candidates, candidates))
+    return { reason: 'feedback-changed' }
   if (choice.kind === 'mine') {
     const found = candidates.find((item) => item.own && item.number === choice.number)
     if (!found) return { reason: 'feedback-changed' }
     return { issue: { number: found.number, url: found.url }, manual: true }
   }
   if (!canRelease) return { reason: 'feedback-wait' }
-  // Niemand hat mit der alten Liste einen neuen Treffer, eine andere Autor-ID oder eine andere Sicherheit bestätigt.
-  if (prior.exact !== current.exact || !isDeepStrictEqual(prior.review.candidates, candidates))
-    return { reason: 'feedback-changed' }
   if (!prior.review.timeUnknown && current.review.timeUnknown) return { reason: 'feedback-changed' }
   return { release: true }
 }
@@ -70,7 +70,8 @@ function choose(
   const candidates: FeedbackCandidate[] =
     'candidates' in answer ? answer.candidates : match ? [{ ...match, own: true }] : []
   const time = permission(attemptedAt, answer.checkedAt, candidates.length === 0)
-  const current = { exact: !!match, review: { token: randomUUID(), candidates, ...time } }
+  const fingerprint = 'candidates' in answer ? answer.fingerprint : undefined
+  const current = { fingerprint, review: { token: randomUUID(), candidates, ...time } }
   if (choice && previous) return confirm(choice, previous, current)
   if (candidates.length || time.timeUnknown) return current
   return time.canRelease ? { release: true } : { reason: 'feedback-wait' }
@@ -89,7 +90,7 @@ export function createFeedbackReviews() {
     function decide(answer: FeedbackChecked, unique: boolean, attemptedAt: number | undefined): Action {
       if (!current()) return { reason: 'expired' }
       const action = choose(answer, unique, attemptedAt, previous?.selection, input.decision)
-      if (!('exact' in action)) return action
+      if (!('fingerprint' in action)) return action
       request.selection = action
       return { review: structuredClone(action.review) }
     }

@@ -110,6 +110,7 @@ it('sperrt die erneute Veröffentlichung nach Verbindungsabbruch und zurückgewe
   expect(await gh.find(post, checkedAt)).toEqual({
     reason: 'ambiguous',
     candidates: [{ number: 42, url, own: false }],
+    fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/),
     checkedAt
   })
   expect(calls()).toEqual([

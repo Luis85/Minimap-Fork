@@ -11,6 +11,7 @@ import {
 } from '../../../shared/feedback'
 import { sameText } from '../../../shared/pr-remote'
 import type { FeedbackFailure, FeedbackReply, FeedbackSearch } from '../../ports/feedback-github'
+import { sha256OfText } from '../node-hash'
 import { issuesPath } from './feedback-process'
 
 const positive = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
@@ -55,16 +56,23 @@ type Entry = {
   createdAt: number
   authorId: number
   exact: boolean
+  version: string
   link: FeedbackIssue | null
 }
 
 function entry(issue: v.InferOutput<typeof row>, post: FeedbackPost): Entry {
+  const { number, created_at, user, title, body } = issue
+  const exact = title === post.title && body !== null && sameText(body, post.body)
+  // Für erneute Entscheidungen weder den fremden Wortlaut aufbewahren noch an das Fenster geben.
+  const version =
+    user.id === post.author.id || exact ? sha256OfText(JSON.stringify([number, created_at, user.id, title, body])) : ''
   return {
-    number: issue.number,
-    createdAt: issue.created_at,
-    authorId: issue.user.id,
-    exact: issue.title === post.title && issue.body !== null && sameText(issue.body, post.body),
-    link: issue.pull_request ? null : { number: issue.number, url: issue.html_url }
+    number,
+    createdAt: created_at,
+    authorId: user.id,
+    exact,
+    version,
+    link: issue.pull_request ? null : { number, url: issue.html_url }
   }
 }
 
@@ -119,18 +127,22 @@ function consistent(history: History, entries: Entry[], complete: boolean, attem
 
 function result(entries: Entry[], { post, attemptedAt }: Search): FeedbackSearch {
   const candidates: FeedbackCandidate[] = []
+  const versions: string[] = []
   let match: FeedbackIssue | null = null
-  for (const { link, authorId, exact, createdAt } of entries) {
+  for (const { link, authorId, exact, createdAt, version } of entries) {
     if (!link || createdAt < attemptedAt) continue
     // Ein Kontowechsel kann denselben Text unter fremdem Namen veröffentlichen.
     // Am eigenen Issue könnten Titel und Text inzwischen bearbeitet sein.
     const own = authorId === post.author.id
-    if (own || exact) candidates.push({ ...link, own })
+    if (own || exact) {
+      candidates.push({ ...link, own })
+      versions.push(version)
+    }
     if (own && exact && attemptedAt > 0 && createdAt > attemptedAt) match = link
   }
   if (!candidates.length) return { value: null }
   if (candidates.length === 1 && match) return { value: match }
-  return { reason: 'ambiguous', candidates }
+  return { reason: 'ambiguous', candidates, fingerprint: sha256OfText(versions.join(',')) }
 }
 
 // Nur die Ausgabegrenze verlangt einen Neustart mit kleineren Seiten.
