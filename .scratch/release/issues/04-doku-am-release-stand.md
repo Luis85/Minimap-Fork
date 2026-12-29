@@ -26,3 +26,4 @@
   - Board in `docs/agents/issue-tracker.md`. Wortlaut und Grenzen in `src/shared/i18n/{de,en}/` (u. a. `remote.ts`, `costs.ts`, `git-discard.ts`, `feedback.ts`), Ziel in `src/shared/feedback.ts`, Kopplung in `src/renderer/src/components/sessions/RemotePanel.vue`.
   - Updates in `src/shared/settings.ts`, `src/main/updates/index.ts`, `src/main/adapters/electron-updater/index.ts` und `docs/howto/update-recovery.md`.
 - Gegenprüfung unter Linux anhand der Quellen und der lokalen Linkziele. 204 gezielte Tests zu Pakettext, Menü, Anbieterwahl, Updates, Feedback und Auswahl der Dokumentationstests bestanden. Der Weg vom Download bis zur ersten Session wurde nicht mit einem veröffentlichten Paket durchgespielt. Bildabgleich und Prüfung nach #372 stehen noch aus.
+- Der erste Lauf von `check:fast` brach beim Laden der Vitest-Konfiguration vor den Dokumentationstests mit `ENOSPC` ab. Alte Vitest-Cachedateien entfernt, erneuter Lauf auf demselben Dokumentationsstand.
