@@ -15,8 +15,8 @@ export const feedbackExamples = {
   'feedback.read': { id: ref.id },
   'feedback.save': { registration: 1, sequence: 1, edit: { fields } },
   'feedback.remove': { ref },
-  'feedback.prepare-restart': {},
-  'feedback.restart': { token },
+  'feedback.prepare-restart': { registration: 1 },
+  'feedback.restart': { registration: 1, token },
   'feedback.preview': ref,
   'feedback.publish': { ...ref, token },
   'feedback.reconcile': ref

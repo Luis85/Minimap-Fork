@@ -1,6 +1,18 @@
-/** Öffentliche Rückmeldung an Minimap (release/08). Nur ein Mensch am Fenster kann den Versand bestätigen. */
+/** Rückmeldungen am Fenster (release/08). Jede fachliche Operation läuft über dasselbe Tor. */
 import * as v from 'valibot'
-import { feedbackAccount, feedbackDraft, feedbackId, feedbackIssue, feedbackPost, feedbackRef } from '../../feedback'
+import {
+  feedbackDecision,
+  feedbackDraft,
+  feedbackId,
+  feedbackPost,
+  feedbackReceipt,
+  feedbackRef,
+  feedbackRegistration,
+  feedbackRemoval,
+  feedbackReview,
+  feedbackSaveInput,
+  feedbackSummary
+} from '../../feedback'
 import { defineOperation } from '../define-operation'
 
 const feedback = {
@@ -8,6 +20,7 @@ const feedback = {
   access: 'control',
   needsApp: true,
   callers: 'human',
+  directWindow: true,
   wholeProfile: true,
   reasons: {
     'feedback-storage': 'other',
@@ -16,9 +29,21 @@ const feedback = {
     'feedback-changed': 'conflict',
     'feedback-missing': 'absent',
     'feedback-locked': 'conflict',
-    'feedback-busy': 'conflict',
+    'feedback-busy': 'conflict'
+  }
+} as const
+
+const github = {
+  ...feedback,
+  reasons: {
+    ...feedback.reasons,
     'feedback-incomplete': 'other',
     'feedback-too-long': 'other',
+    'feedback-title': 'other',
+    'feedback-package-required': 'other',
+    'feedback-send-clock': 'other',
+    'feedback-check-clock': 'other',
+    'feedback-wait': 'conflict',
     'gh-missing': 'absent',
     'signed-out': 'other',
     offline: 'other',
@@ -26,18 +51,77 @@ const feedback = {
     forbidden: 'other',
     unavailable: 'other',
     'account-changed': 'conflict',
-    ambiguous: 'other',
     expired: 'other',
     unclear: 'other'
   }
 } as const
 
-const receipt = v.strictObject({ issue: feedbackIssue, postedBy: v.optional(feedbackAccount) })
-const outcome = v.strictObject({ draft: feedbackDraft, unsaved: v.optional(receipt) })
+const outcome = v.strictObject({ draft: feedbackDraft, unsaved: v.optional(feedbackReceipt) })
 const windowOnly = 'For the human only, in the Minimap window: '
 
-export const feedbackPreview = defineOperation({
+export const feedbackList = defineOperation({
   ...feedback,
+  id: 'feedback.list',
+  effect: 'read',
+  input: v.strictObject({}),
+  output: v.array(feedbackSummary),
+  description: windowOnly + 'lists the feedback saved in this profile.'
+})
+
+export const feedbackRead = defineOperation({
+  ...feedback,
+  id: 'feedback.read',
+  effect: 'read',
+  input: v.strictObject({ id: feedbackId }),
+  output: outcome,
+  description: windowOnly + 'reads one draft and any receipt still waiting to be saved.'
+})
+
+export const feedbackSave = defineOperation({
+  ...feedback,
+  id: 'feedback.save',
+  effect: 'write',
+  input: feedbackSaveInput,
+  output: feedbackDraft,
+  description: windowOnly + 'saves the next edit of a draft in this profile.'
+})
+
+export const feedbackRemove = defineOperation({
+  ...feedback,
+  id: 'feedback.remove',
+  effect: 'write',
+  destructive: true,
+  input: feedbackRemoval,
+  output: v.literal(true),
+  description: windowOnly + 'deletes one local entry. A published issue stays on GitHub.'
+})
+
+const restart = {
+  ...feedback,
+  reasons: { ...feedback.reasons, expired: 'other' }
+} as const
+const registration = feedbackRegistration
+
+export const feedbackPrepareRestart = defineOperation({
+  ...restart,
+  id: 'feedback.prepare-restart',
+  effect: 'read',
+  input: v.strictObject({ registration }),
+  output: v.strictObject({ token: feedbackId, reason: v.picklist(['feedback-corrupt', 'feedback-newer']) }),
+  description: windowOnly + 'checks which unreadable feedback file needs confirmation to be set aside.'
+})
+
+export const feedbackRestart = defineOperation({
+  ...restart,
+  id: 'feedback.restart',
+  effect: 'write',
+  input: v.strictObject({ registration, token: feedbackId }),
+  output: v.literal(true),
+  description: windowOnly + 'sets the confirmed feedback file aside without deleting it.'
+})
+
+export const feedbackPreview = defineOperation({
+  ...github,
   id: 'feedback.preview',
   effect: 'read',
   input: feedbackRef,
@@ -46,7 +130,7 @@ export const feedbackPreview = defineOperation({
 })
 
 export const feedbackPublish = defineOperation({
-  ...feedback,
+  ...github,
   id: 'feedback.publish',
   effect: 'write',
   input: v.strictObject({ ...feedbackRef.entries, token: feedbackId }),
@@ -55,10 +139,10 @@ export const feedbackPublish = defineOperation({
 })
 
 export const feedbackReconcile = defineOperation({
-  ...feedback,
+  ...github,
   id: 'feedback.reconcile',
   effect: 'write',
-  input: feedbackRef,
-  output: outcome,
-  description: windowOnly + 'checks a submission with an unknown outcome and records the result without sending again.'
+  input: v.strictObject({ ...feedbackRef.entries, decision: v.optional(feedbackDecision) }),
+  output: v.strictObject({ ...outcome.entries, review: v.optional(feedbackReview) }),
+  description: windowOnly + 'lists possible issues or checks an explicit choice without sending again.'
 })
