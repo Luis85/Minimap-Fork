@@ -120,19 +120,51 @@ export const useFeedbackStore = defineStore('feedback', () => {
     local.save(asNew)
   }
 
+  function missing(id: string) {
+    rows.value = rows.value.filter((row) => row.id !== id)
+    receipts.delete(id)
+    const current = draft.value
+    if (current?.id === id && current.status.kind === 'draft' && !unread.value) local.conflict('feedback-missing')
+    else notice.value = 'feedback-missing'
+  }
+
+  /** Bei gleicher Kennung kann der angezeigte Text inzwischen nur noch in diesem Fenster stehen. */
+  function keepText(row: FeedbackDraft, latest: FeedbackDraft) {
+    if (unread.value || row.status.kind !== 'draft' || sameFields(latest.fields, row.fields)) return false
+    local.conflict('feedback-changed')
+    return true
+  }
+
+  async function rejected(row: FeedbackDraft, here: number, reason: string) {
+    if (reason === 'feedback-missing') return missing(row.id)
+    if (reason === 'feedback-changed' || reason === 'feedback-locked') {
+      if (row.status.kind === 'draft') local.conflict('feedback-changed')
+      await refresh(row, here, reason)
+    } else if (reason === 'expired' || reason === 'feedback-busy' || reason === 'unconfirmed') {
+      await refresh(row, here, reason)
+    } else notice.value = reason
+  }
+
   /** Aus anderen Fenstern hinzugekommene Rückmeldungen zeigen, ohne den angefangenen Text auszutauschen. */
   async function reload() {
     const active = registration.value
     if (!active || blocked.value || saving.value || preview.value) return
+    const here = session
     activity.value = 'reading'
     const result = await confirmed(() => api.feedback.list({ registration: active }))
-    if (active !== registration.value) return
-    activity.value = undefined
+    if (here !== session) return
     if ('reason' in result) notice.value = result.reason
     else {
       rows.value = result.value
       clearNotice()
+      const current = draft.value
+      if (current && !dirty.value && !unread.value) {
+        const latest = rows.value.find((row) => row.id === current.id)
+        if (!latest) missing(current.id)
+        else if (latest.revision !== current.revision) await rejected(current, here, 'feedback-changed')
+      }
     }
+    if (here === session) activity.value = undefined
   }
 
   async function select(id?: string) {
@@ -147,12 +179,13 @@ export const useFeedbackStore = defineStore('feedback', () => {
     if (session !== here) return false
     activity.value = undefined
     if ('value' in reply) {
-      show(reply.value)
       local.remember(reply.value)
+      if (draft.value?.id === id && keepText(draft.value, reply.value)) return false
+      show(reply.value)
       return true
     }
-    notice.value = reply.reason
-    if (reply.reason === 'feedback-missing') rows.value = rows.value.filter((row) => row.id !== id)
+    if (reply.reason === 'feedback-missing') missing(id)
+    else notice.value = reply.reason
     return false
   }
 
@@ -164,11 +197,12 @@ export const useFeedbackStore = defineStore('feedback', () => {
     activity.value = 'removing'
     const answer = await confirmed(() => api.feedback.remove({ registration: current, ref: refOf(row) }))
     if (session !== here) return false
-    activity.value = undefined
     if ('reason' in answer) {
-      notice.value = answer.reason
+      await rejected(row, here, answer.reason)
+      if (session === here) activity.value = undefined
       return false
     }
+    activity.value = undefined
     rows.value = rows.value.filter((other) => other.id !== row.id)
     receipts.delete(row.id)
     show()
@@ -189,9 +223,9 @@ export const useFeedbackStore = defineStore('feedback', () => {
     const here = session
     const answer = await confirmed(() => api.feedback.preview(refOf(row)), 30_000)
     if (session !== here) return
-    activity.value = undefined
     if ('value' in answer) preview.value = answer.value
-    else notice.value = answer.reason
+    else await rejected(row, here, answer.reason)
+    if (session === here) activity.value = undefined
   }
 
   /** Eine Ablehnung kann die Revision trotzdem erhöhen. Fremden Text nie über die eigene Anzeige legen. */
@@ -203,23 +237,20 @@ export const useFeedbackStore = defineStore('feedback', () => {
       if (sent && (reason === 'unclear' || reason === 'unconfirmed' || reason.startsWith('feedback-'))) {
         unread.value = sent.post
         rows.value = rows.value.map((item) => (item.id === row.id ? { ...item, state: 'unclear' } : item))
-      }
+      } else if (latest.reason === 'feedback-missing') return missing(row.id)
       notice.value = latest.reason
       return
     }
     local.remember(latest.value)
+    if (keepText(row, latest.value)) return
     if (!sameFields(latest.value.fields, row.fields)) {
-      if (row.status.kind === 'draft') {
-        dirty.value = true
-        failure.value = 'feedback-changed'
-      } else {
-        // Im schreibgeschützten Abgleich gibt es keine eigene Änderung zu retten.
-        show(latest.value)
-        notice.value = 'feedback-changed'
-      }
+      // Im schreibgeschützten Abgleich gibt es keine eigene Änderung zu retten.
+      show(latest.value)
+      notice.value = 'feedback-changed'
       return
     }
     show(latest.value)
+    if (!sent && (reason === 'feedback-changed' || reason === 'feedback-locked')) return
     if (latest.value.status.kind !== 'published' && reason !== 'unclear') notice.value = reason
   }
 

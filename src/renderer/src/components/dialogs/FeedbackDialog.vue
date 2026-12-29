@@ -189,7 +189,11 @@ onBeforeUnmount(() => {
           </div>
           <template v-if="feedback.dirty && feedback.failure !== 'over-limit'">
             <button
-              v-if="feedback.failure !== 'unconfirmed' && feedback.failure !== 'feedback-changed'"
+              v-if="
+                !['unconfirmed', 'feedback-changed', 'feedback-missing', 'feedback-locked'].includes(
+                  feedback.failure ?? ''
+                )
+              "
               type="button"
               class="button"
               :disabled="feedback.locked || feedback.saving"

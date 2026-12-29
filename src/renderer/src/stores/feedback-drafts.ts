@@ -53,6 +53,14 @@ export function createLocalFeedback() {
     )
   }
 
+  /** Eine andere Instanz hat die angezeigte Fassung entfernt oder ersetzt. */
+  function conflict(reason: 'feedback-changed' | 'feedback-missing'): void {
+    revoke?.()
+    revoke = undefined
+    dirty.value = true
+    failure.value = reason
+  }
+
   function begin(dialog: { registration: number; drafts: FeedbackSummary[]; version: string }) {
     registration.value = dialog.registration
     version.value = dialog.version
@@ -156,6 +164,7 @@ export function createLocalFeedback() {
     reset,
     select,
     remember,
+    conflict,
     read,
     save,
     update,
