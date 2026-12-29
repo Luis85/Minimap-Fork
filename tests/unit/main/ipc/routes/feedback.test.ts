@@ -41,7 +41,7 @@ function setup(profile = feedbackProfile()) {
   const quitting = vi.fn(() => false)
   const leavingPage = vi.fn(() => false)
   const appFiles = { info: () => ({ version: '1.0.0', packaged: true, runtime: '1' }) }
-  const { call } = routeHarness((router) =>
+  const { call, send } = routeHarness((router) =>
     routeFeedback(router, { feedback, leave, quitting, appFiles }, { gate, registry, scopeOf }, { leavingPage })
   )
   async function begin() {
@@ -49,7 +49,7 @@ function setup(profile = feedbackProfile()) {
     const draft = valueOf(await call(api.save, { registration, sequence: 1, edit: { fields } }, page))
     return { registration, ref: refOf(draft) }
   }
-  return { github, page, leave, endScopeOf, call, quitting, leavingPage, begin, profile }
+  return { github, page, leave, endScopeOf, call, send, quitting, leavingPage, begin, profile }
 }
 
 it('sichert schon die erste Eingabe, schützt vor dem Schließen und liest nach einem Neustart weiter', async () => {
@@ -125,6 +125,28 @@ it('entwertet bei jeder neuen Eingabe auch die letzte stille Prüfung des Fenste
   const edit = { ref, fields: { ...fields, title: 'Neuer Stand' } }
   valueOf(await call(api.save, { registration, sequence: 2, edit }, page))
   expect(leave.inputRevisions()).not.toEqual(initial)
+})
+
+it('entwertet ohne Speichern nur die Prüfung der aktuellen Anmeldung auf der offenen Seite', async () => {
+  const { page, leave, call, send } = setup()
+  const other = fakePage(2)
+  const previous = valueOf(await call(api.open, undefined, page))
+  const { registration } = valueOf(await call(api.open, undefined, page))
+  const { registration: otherRegistration } = valueOf(await call(api.open, undefined, other))
+  const initial = leave.inputRevisions()
+  const changed = vi.spyOn(leave, 'changed')
+
+  send(api.changed, { registration }, other)
+  send(api.changed, { registration: previous.registration }, page)
+  other.close()
+  send(api.changed, { registration: otherRegistration }, other)
+  expect(changed).not.toHaveBeenCalled()
+  expect(leave.inputRevisions()).toEqual(initial)
+
+  expect(v.parse(api.changed.input, { registration, ...fields })).toEqual({ registration })
+  send(api.changed, { registration }, page)
+  expect(leave.inputRevisions()).not.toEqual(initial)
+  expect(await call(api.list, { registration }, page)).toEqual({ value: [] })
 })
 
 it('bezieht eine späte Folgeeingabe des ersten Entwurfs niemals auf den zweiten', async () => {
