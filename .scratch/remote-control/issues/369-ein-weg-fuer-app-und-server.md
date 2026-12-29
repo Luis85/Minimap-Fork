@@ -56,7 +56,7 @@ Der Grund für die Trennung war ein Server neben der laufenden App. Beide dürfe
   - Prüfung: standard · review
 - [ ] Ein am Handy gelesener Chat gilt auch am Server als gelesen, auch nach einem Neustart (FB-141).
   - Prüfung: critical · Vertragstest für App und Server, Komponententest · Nutzer
-- [x] Koppeln und Rechte erteilen kann nur ein Mensch am Rechner, im Fenster oder am interaktiven Terminal, nie ein Agent, Skript, Plugin oder Handy, auch nicht über eine Datei oder Pipe.
+- [ ] Koppeln und Rechte erteilen kann nur ein Mensch am Rechner, im Fenster oder am interaktiven Terminal, nie ein Agent, Skript, Plugin oder Handy, auch nicht über eine Datei oder Pipe.
   - Prüfung: critical · Test, in dem ein Agent in die Eingabe des Servers schreibt und nichts gewinnt; unabhängige Prüfung · standard
 
 ## Comments
@@ -100,3 +100,11 @@ Der Grund für die Trennung war ein Server neben der laufenden App. Beide dürfe
   - **ADR 0063 und `docs/remote-control.md`:** Wortlaut des Architekten für die Grenze und den Entzug übernehmen. Endet das Terminal, läuft die Freigabe nur weiter, solange der Kern läuft; ohne Fenster endet er, sobald nichts mehr arbeitet (ADR 0059, bis 376). Alte Sätze und Statuszeile als teilweise ersetzt kennzeichnen. „Schalter in der App“ vom Haken „Beim Start aktivieren“ unterscheiden.
   - **Beleg für die Cloud:** `terminalDeviceAdmin` (`paired-devices.ts`) geht am Tor vorbei; zeigen, dass Journal und Entzug dort gleich wirken.
   - **Entzug eines Rechts:** bleibt wie in 368. Bereits gegebene Erlaubnisse gelten weiter, Minimap nennt die Chats sofort und bietet das Zurücknehmen an. **Beim Entfernen eines Geräts** ist offen, ob seine Erlaubnisse gleich mit enden; die Frage liegt beim Nutzer.
+- 29.12.2026, Umsetzung: **Funde der Cloud auf `bfee65d916`, behoben in `888e2f6b2e`** (nur der Unterschied zu `9f78c18ac0` ist neu):
+  - **P2:** Der Kern prüft jetzt selbst. Liegt das Token einer Minimap-Session in seiner Umgebung, öffnet er mit `--serve-remote` keinen Ordner, gibt nichts frei, führt keinen Auftrag aus und endet mit `session-token` (`serve-core.ts`, `serve-start.ts`; Tests in `serve-core.remote-end.test.ts`, `serve-core.remote.test.ts`). **Die Grenze:** Ein Programm, das das Token aus der Umgebung nimmt, kommt weiter durch, ebenso ein nachgemachtes Terminal oder ein Eingriff in die Profildateien. Darum ist der Haken oben zurückgenommen; ganz erfüllen kann ihn erst 366.
+  - **P3, fremde Ordner:** Was nur ein Client-Token öffnete, sehen die Handys nicht mehr als offenes Projekt und können dort nichts beginnen. Öffnet ihn danach ein Mensch oder ein Handy aus den zuletzt geöffneten, gilt er wie jeder andere. Entschieden wird am wirklich geöffneten Ordner, nicht am genannten Pfad (`open-environment.ts`, `chosenEnvironments`). Laufende Sessions dort bleiben lesbar wie die jedes anderen geschlossenen Projekts.
+  - **P3, `ways.json`:** „remote.input (order)“ steht auf `control`, und `POST /prompt` nennt das Recht am Terminal eigens. `ways.test.ts` fragt jetzt für jede Operation der Liste das echte Tor mit allen vier Rechtekombinationen.
+  - **P3, verlorener Test:** Das Terminal am Server ohne Fenster, das nur lesbar ist, wird in `same-ways.test.ts` wieder geprüft.
+  - **`terminalDeviceAdmin`:** Belegt in `terminal-device-admin.test.ts`: dieselben Schritte am Fenster (über das Tor) und am Terminal ergeben dieselben Antworten, dieselben Zeilen im Journal und sofort denselben Entzug, auch wenn die Platte voll ist. Offene Verbindungen und wartende Nachrichten hören auf dieselbe Meldung.
+  - **ADR 0063 und Anleitung:** Wortlaut des Architekten übernommen (Grenze, Entzug, Ende des Kerns ohne Fenster, Haken und Schalter); die alten Sätze sind als teilweise ersetzt gekennzeichnet.
+  - **Entfernen eines Geräts:** nicht geändert, die Antwort des Nutzers steht aus.
