@@ -13,13 +13,13 @@ branch: "docs/idee-lokale-checks"
 base: "main"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-29T11:58:52.888Z"
-updated_at: "2026-12-29T13:32:57.871Z"
+updated_at: "2026-12-29T14:10:35.102Z"
 github:
   number: 414
   url: "https://github.com/MichaelKayos/Minimap/pull/414"
   node_id: "PR_kwDOWAAyNc8AAAABbL-TjA"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
@@ -27,7 +27,7 @@ github:
     - "claimed"
     - "stage:in-review"
   milestone: null
-  head_sha: "17828021f9a3043c42d45529ba630cea922a7720"
+  head_sha: "120a5e6ef763879a934b8b0726a584c8d0504562"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,23 +38,25 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 0
-    failing: 0
-    pending: 2
-    skipped: 9
-    failing_names: []
-  additions: 3353
+    passing: 2
+    failing: 2
+    pending: 0
+    skipped: 20
+    failing_names:
+      - "Schnellprüfung / Format, oxlint, fallow und Typprüfung"
+      - "CI grün"
+  additions: 4067
   deletions: 88
-  changed_files: 107
-  commits: 16
+  changed_files: 117
+  commits: 20
   comments: 0
   closing_issues: []
   created_at: "2026-12-29T11:58:57Z"
-  updated_at: "2026-12-29T13:32:57Z"
+  updated_at: "2026-12-29T14:09:07Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-29T13:32:57.871Z"
+  synced_at: "2026-12-29T14:10:35.102Z"
 ---
 
 # Lokale Checks über die Workflow Runtime
@@ -77,6 +79,22 @@ github:
 **Nutzen:** Ein Projekt kann seine Pull Requests prüfen, ohne auf eine CI zu warten oder eine zu haben.
 
 **Vorhaben:** neben der Roadmap
+
+## Entwurf der Oberfläche
+
+Clickdummy mit erfundenen Daten, noch nicht gebaut.
+
+**Beim Pull Request**
+
+![Checks beim Pull Request, Mergen gesperrt](https://raw.githubusercontent.com/MichaelKayos/Minimap/739f3531df64a591f47105c733d0c6e3e98119c5/checks-pull.png)
+
+**Freigabe**
+
+![Freigabe mit den Änderungen an YAML und Skript](https://raw.githubusercontent.com/MichaelKayos/Minimap/663886eef8586194ba88c76853a7587feeede80b/checks-freigabe.png)
+
+**Laufzeiten**
+
+![Laufzeiten je Check mit Verlauf](https://raw.githubusercontent.com/MichaelKayos/Minimap/ea411ba2780d19a6a4534c6d23aefa1858252517/checks-laufzeiten.png)
 
 ## Tickets
 
