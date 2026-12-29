@@ -20,6 +20,7 @@ export const feedback = {
   published: 'Veröffentlicht',
   local: 'Entwürfe bleiben im Profil auf diesem Rechner.',
   saving: 'Speichert …',
+  sending: 'Sendet …',
   saved: 'Im Profil gespeichert',
   notSaved: 'Nicht gespeichert',
   loading: 'Lädt Rückmeldungen …',
@@ -39,11 +40,12 @@ export const feedback = {
   hiddenCharacters: 'Unsichtbare Zeichen erscheinen hier als ⟦U+…⟧.',
   literalBrackets: 'Eine eingegebene öffnende Klammer ⟦ erscheint hier als ⟦⟦.',
   copyOriginal: 'Mit „Text kopieren“ kopierst du den ursprünglichen Wortlaut.',
-  repository: 'Repository',
+  repository: 'Zielprojekt',
   account: 'GitHub-Konto',
   edit: 'Weiter bearbeiten',
   publish: 'Öffentliches Issue erstellen',
-  publishing: 'Erstellt das Issue …',
+  publishing:
+    'Sendet an GitHub … Wenn du das Fenster schließt oder Minimap beendest, erfährt Minimap vielleicht nicht, ob die Veröffentlichung geklappt hat.',
   checking: 'Sucht das Issue auf GitHub …',
   check: 'Issue auf GitHub suchen',
   unknown: 'GitHub hat das Erstellen nicht bestätigt.',
@@ -86,8 +88,9 @@ export const feedback = {
   tooLong: 'Der Text ist zu lang für ein GitHub-Issue. Kürze ihn vor der Veröffentlichung.',
   failed: 'Die Rückmeldung konnte nicht verarbeitet werden. Prüfe den gespeicherten Stand und versuche es erneut.',
   missingUnix:
-    'Die GitHub CLI fehlt. Installiere gh in /usr/local/bin, /opt/homebrew/bin oder /usr/bin. Dort sucht Minimap.',
-  missingWindows: 'Die GitHub CLI fehlt. Installiere gh.exe in %ProgramFiles%\\GitHub CLI. Dort sucht Minimap.',
+    'Das Hilfsprogramm GitHub CLI fehlt. Installiere gh in /usr/local/bin, /opt/homebrew/bin oder /usr/bin. Dort sucht Minimap.',
+  missingWindows:
+    'Das Hilfsprogramm GitHub CLI fehlt. Installiere gh.exe in %ProgramFiles%\\GitHub CLI. Dort sucht Minimap.',
   removeQuestion: 'Löschen bestätigen',
   savedDraft: 'Gesicherte Fassung öffnen',
   overLimit: 'Deine Eingabe ist zu lang zum Speichern. Kürze sie oder kopiere den Text.',
@@ -95,7 +98,8 @@ export const feedback = {
   staysOpen: 'Minimap bleibt offen. Sichere oder kopiere dein Feedback. Zum Verwerfen schließe das Formular.',
   discard: 'Änderungen verwerfen',
   discardQuestion: 'Ungesicherte Änderungen wirklich verwerfen?',
-  eligible: 'Nur die Angaben in dieser Vorschau gehen an GitHub.',
+  eligible:
+    'Ein Issue ist ein öffentlicher Eintrag im Zielprojekt (Repository) auf GitHub. Nur die Angaben in dieser Vorschau gehen an GitHub.',
   loadingDraft: 'Öffnet den Entwurf …',
   issue: 'Issue',
   removing: 'Löscht die Rückmeldung …',
@@ -117,8 +121,10 @@ export const feedback = {
   savedDraftChanged: 'Ein anderes Fenster hat den Entwurf geändert. Du siehst jetzt die gespeicherte Fassung.',
   searchChanged:
     'Die Zuordnung ist nicht mehr aktuell. Prüfe den Text und die Treffer. Suche erneut auf GitHub, bevor du dich entscheidest.',
-  signedOutSearch: 'Melde dich im Terminal mit „gh auth login --hostname github.com“ an und suche das Issue erneut.',
-  signedOutHelp: 'Melde dich im Terminal mit „gh auth login --hostname github.com“ an und öffne die Vorschau erneut.',
+  signedOutSearch:
+    'Für die Suche brauchst du ein GitHub-Konto. Melde dich im Terminal mit „gh auth login --hostname github.com“ an und suche das Issue erneut. Ohne Anmeldung kannst du „Text kopieren“ wählen.',
+  signedOutHelp:
+    'Zum Veröffentlichen brauchst du ein GitHub-Konto. Melde dich im Terminal mit „gh auth login --hostname github.com“ an und öffne die Vorschau erneut. Ohne Anmeldung kannst du „Text kopieren“ wählen.',
   refresh: 'Liste aktualisieren',
   errors: {
     'feedback-storage':
