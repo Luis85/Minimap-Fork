@@ -91,7 +91,7 @@ it('schickt nicht mehr ab, was jemand zurücknimmt, während es hinausgeht', asy
   // Vorgemerkt ist es schon, übergeben noch nicht: In dieser Zeit kommt das Nein.
   vi.spyOn(wakes, 'save').mockImplementation((session, wake) => {
     const saved = save(session, wake)
-    if (!wake.events?.sent || isTaken) return saved
+    if (!wake?.events?.sent || isTaken) return saved
     isTaken = true
     refused = manage('forbid')
     return saved

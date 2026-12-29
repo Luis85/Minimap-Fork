@@ -13,7 +13,7 @@ it('startet erst nach dem Klick und meldet das Handy unabhängig vom Chat ab', a
     await wrapper.get('[title="Remote Control"]').trigger('click')
     await flushPromises()
     expect(remote.mock.calls.every(([request]) => request.inspect)).toBe(true)
-    remote.mockResolvedValueOnce({ url: 'https://example.test', code: '123456', remembered: false })
+    remote.mockResolvedValueOnce({ url: 'https://example.test', code: '123456', remembered: false, by: ['app'] })
     await wrapper.get('.remote button').trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('123 456')
@@ -43,6 +43,24 @@ it('merkt sich, dass die Freigabe mit der App beginnt, und ändert dabei nichts 
   }
 })
 
+it('nennt das Terminal, wenn auch das die Freigabe hält, sonst nichts', async () => {
+  const running: RemoteInfo = { url: 'https://example.test', code: '', remembered: true, by: ['app', 'terminal'] }
+  const remote = vi.fn().mockResolvedValue(running)
+  const { wrapper } = mountWithApp(RemoteControl, { attach: true, api: { native: { remote } } })
+  try {
+    await flushPromises()
+    await wrapper.get('[title="Remote Control"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Am Terminal eingeschaltet')
+    remote.mockResolvedValue({ ...running, by: ['app'] })
+    window.dispatchEvent(new Event('focus'))
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('Am Terminal eingeschaltet')
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 it('sagt, dass das Einschalten mit der App noch wartet oder woran es scheiterte', async () => {
   const remote = vi.fn().mockResolvedValue({ reason: 'off', launch: 'waiting' })
   const { wrapper } = mountWithApp(RemoteControl, { attach: true, api: { native: { remote } } })
@@ -66,6 +84,7 @@ describe('Entzug, der sich nicht speichern lässt', () => {
     url: 'https://example.test',
     code: '',
     remembered: devices.length > 0,
+    by: ['app'],
     devices,
     details: { fingerprint: '', custom: false, firewall: 'unknown', checked: true }
   })
@@ -300,6 +319,7 @@ describe('Fokus im Dialog', () => {
     url: 'https://example.test',
     code: '',
     remembered: devices.length > 0,
+    by: ['app'],
     devices,
     details
   })
@@ -445,7 +465,7 @@ describe('Zertifikat, das dieses Profil nicht kennt (agenten-zugriff/63)', () =>
   /** Ein Rechner, dessen Start auf die Bestätigung wartet; bestätigt läuft er. */
   async function waitingFor(certificate: Certificate) {
     const waiting = { reason: 'certificate-changed' as const, certificate }
-    const running: RemoteInfo = { url: 'https://example.test', code: '123456', remembered: false }
+    const running: RemoteInfo = { url: 'https://example.test', code: '123456', remembered: false, by: ['app'] }
     const remote = vi.fn(async (settings: RemoteSettings) => {
       if (settings.inspect) return { reason: 'off' as const }
       return settings.certificate ? running : waiting
