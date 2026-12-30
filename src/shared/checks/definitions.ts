@@ -1,7 +1,7 @@
 /**
  * Die Checkdefinitionen eines Projekts (checks/01): je Check eine YAML-Datei unter `.minimap/checks/`, die auf ein
  * Skript (`run`) oder auf weitere Checks (`checks`) zeigt, einen Befehl nennt (`command`) oder sagt, was ein Mensch
- * ansehen soll (`confirm`). Der Dateiname ist der Name. Hier wird nur gelesen und geprüft; ein Fehler nennt Datei und
+ * ansehen soll (`confirm`) oder wie er in der CI heißt (`remote`). Der Dateiname ist der Name. Hier wird nur gelesen und geprüft; ein Fehler nennt Datei und
  * Feld, und was nicht von ihm abhängt, bleibt nutzbar. Rein.
  */
 import * as v from 'valibot'
@@ -16,7 +16,9 @@ import {
   type CheckDefinition,
   type CheckEvent,
   type CheckProblem,
-  type Checks
+  type CheckTags,
+  type Checks,
+  type RemoteCheck
 } from './model'
 
 /** Die Zeitgrenze ohne Angabe: die eines Skriptschritts. */
@@ -40,8 +42,16 @@ const list = <T extends v.GenericSchema>(item: T) =>
     v.maxLength(100),
     v.check((items) => new Set(items).size === items.length)
   )
+const word = (most: number) => v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(most))
+/** Ein Pfad im Projekt; Sterne stehen für beliebige Namen, `**` auch für Ordner. */
+const isPattern = (value: string) => {
+  const plain = value.replace(/\*+/g, 'x')
+  return relativePath(plain) === plain
+}
+/** Was ein Check tut: Genau eines dieser Felder steht da. */
+export const ONE_OF = ['run', 'command', 'checks', 'confirm', 'remote']
 const FIELDS = {
-  title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(200)),
+  title: word(200),
   run: v.string(),
   /** Eine Zeile, wie die Workflow Runtime sie als Befehl annimmt. */
   command: v.pipe(
@@ -50,7 +60,11 @@ const FIELDS = {
     v.check((target) => !/[\r\n]/.test(target) && v.is(serviceActionSchema, { kind: 'command', target }))
   ),
   checks: list(v.pipe(v.string(), v.regex(CHECK_NAME))),
-  confirm: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(2000)),
+  confirm: word(2000),
+  remote: word(300),
+  category: word(50),
+  labels: list(word(50)),
+  covers: list(v.pipe(v.string(), v.maxLength(500), v.check(isPattern))),
   on: list(v.string()),
   timeout: v.pipe(
     v.string(),
@@ -85,18 +99,26 @@ function fieldProblems(raw: Record<string, unknown>): Omit<CheckProblem, 'file'>
     if (!Object.hasOwn(FIELDS, field)) problems.push({ field, reason: 'field' })
     else if (!v.is(FIELDS[field as keyof typeof FIELDS], value)) problems.push({ field, reason: 'value' })
   }
-  if (['run', 'command', 'checks', 'confirm'].filter((field) => field in raw).length !== 1)
-    problems.push({ reason: 'choice' })
+  if (ONE_OF.filter((field) => field in raw).length !== 1) problems.push({ reason: 'choice' })
   // Eine Gruppe wartet auf ihre Checks, deren Grenzen gelten; ein Mensch hat Zeit.
   else if (!('run' in raw || 'command' in raw) && 'timeout' in raw) problems.push({ field: 'timeout', reason: 'field' })
+  // Was woanders läuft, startet Minimap auch nicht von selbst.
+  if ('remote' in raw && 'on' in raw) problems.push({ field: 'on', reason: 'field' })
   return problems
 }
 
 const isEvent = (value: string): value is CheckEvent => (CHECK_EVENTS as readonly string[]).includes(value)
 
-function definitionOf(name: string, fields: Fields): CheckDefinition {
+const tagsOf = ({ category, labels, covers }: Fields): CheckTags => ({
+  ...(category !== undefined && { category }),
+  ...(labels && { labels }),
+  ...(covers && { covers })
+})
+
+function definitionOf(name: string, fields: Fields): CheckDefinition | RemoteCheck {
   const { title = name, run, command, checks = [], confirm, on = [], timeout, required = false } = fields
-  const base = { name, title, on: on.filter(isEvent), required }
+  if (fields.remote !== undefined) return { name, title, required, ...tagsOf(fields), remote: fields.remote }
+  const base = { name, title, on: on.filter(isEvent), required, ...tagsOf(fields) }
   if (confirm !== undefined) return { ...base, confirm }
   const timeoutMs = (timeout && duration(timeout)) || DEFAULT_TIMEOUT_MS
   if (command !== undefined) return { ...base, command, timeoutMs }
@@ -104,7 +126,7 @@ function definitionOf(name: string, fields: Fields): CheckDefinition {
 }
 
 /** Eine Datei für sich; Verweise auf andere Checks prüft `readChecks`. */
-function readOne(file: string, text: string): CheckDefinition | CheckProblem[] {
+function readOne(file: string, text: string): CheckDefinition | RemoteCheck | CheckProblem[] {
   const name = file.replace(/\.yaml$/, '')
   if (name === file || !CHECK_NAME.test(name)) return [{ file, reason: 'name' }]
   const raw = parsed(text)
@@ -132,38 +154,69 @@ function cyclic(known: ReadonlyMap<string, CheckDefinition>): Set<string> {
   return new Set([...known.keys()].filter((name) => reaches(name, name, new Set())))
 }
 
-/** `scripts`: welche der genannten Skripte es gibt, als Pfade ab dem Projekt. */
-export function readChecks(
-  files: readonly { file: string; text: string }[],
-  scripts: Pick<ReadonlySet<string>, 'has'>
-): Checks {
-  const known = new Map<string, CheckDefinition>()
-  const problems: CheckProblem[] = []
-  for (const { file, text } of files) {
-    const read = readOne(file, text)
-    if (Array.isArray(read)) problems.push(...read)
-    else if ('run' in read && !scripts.has(read.run)) problems.push({ file, field: 'run', reason: 'script' })
-    else known.set(read.name, read)
+/** Eine Datei mit einer Definition; `pull`, wenn sie bei einem Pull Request liegt (checks/20). */
+export interface CheckFile {
+  file: string
+  text: string
+  pull?: string
+}
+
+/** Am Pull Request startet noch nichts von selbst: Einschalten lässt sich nur, was im Projekt steht. */
+function readFile({ file, text, pull }: CheckFile): ReturnType<typeof readOne> {
+  const read = readOne(file, text)
+  if (pull === undefined) return read
+  if (Array.isArray(read)) return read.map((problem) => ({ ...problem, pull }))
+  return 'on' in read && read.on.length ? [{ file, pull, field: 'on', reason: 'field' }] : { ...read, pull }
+}
+
+/** Nimmt die Gruppen heraus, die etwas nennen, das nicht gilt, und danach die, die eine solche nennen. */
+function incomplete(known: Map<string, CheckDefinition>): CheckDefinition[] {
+  const usable = (group: CheckDefinition, name: string) => {
+    const one = known.get(name)
+    return !!one && (group.pull !== undefined || one.pull === undefined)
   }
-  for (const name of cyclic(known)) {
-    known.delete(name)
-    problems.push({ file: checkFileOf(name), field: 'checks', reason: 'cycle' })
-  }
-  // Fällt eine Gruppe weg, gelten auch die nicht mehr, die sie nennen.
+  const gone: CheckDefinition[] = []
   for (let changed = true; changed;) {
     changed = false
     for (const one of known.values()) {
-      if (!('checks' in one) || one.checks.every((name) => known.has(name))) continue
+      if (!('checks' in one) || one.checks.every((name) => usable(one, name))) continue
       known.delete(one.name)
-      problems.push({ file: checkFileOf(one.name), field: 'checks', reason: 'check' })
+      gone.push(one)
       changed = true
     }
   }
-  return { checks: [...known.values()], problems }
+  return gone
+}
+
+/**
+ * `scripts`: welche der genannten Skripte es gibt, als Pfade ab dem Projekt. Die Checks eines Pull Requests dürfen in ihren
+ * Gruppen die des Projekts nennen, nicht umgekehrt, und keinen ihrer Namen tragen.
+ */
+export function readChecks(files: readonly CheckFile[], scripts: Pick<ReadonlySet<string>, 'has'>): Checks {
+  const known = new Map<string, CheckDefinition>()
+  const problems: CheckProblem[] = []
+  const remotes: RemoteCheck[] = []
+  const project = new Set(files.filter(({ pull }) => pull === undefined).map(({ file }) => file))
+  const problem = (one: Pick<CheckDefinition, 'name' | 'pull'>, more: Pick<CheckProblem, 'field' | 'reason'>) =>
+    problems.push({ file: checkFileOf(one.name), ...(one.pull !== undefined && { pull: one.pull }), ...more })
+  for (const one of files) {
+    const read = readFile(one)
+    if (Array.isArray(read)) problems.push(...read)
+    else if (one.pull !== undefined && project.has(one.file)) problem(read, { reason: 'project' })
+    else if ('run' in read && !scripts.has(read.run)) problem(read, { field: 'run', reason: 'script' })
+    else if ('remote' in read) remotes.push(read)
+    else known.set(read.name, read)
+  }
+  for (const name of cyclic(known)) {
+    problem(known.get(name)!, { field: 'checks', reason: 'cycle' })
+    known.delete(name)
+  }
+  for (const one of incomplete(known)) problem(one, { field: 'checks', reason: 'check' })
+  return { checks: [...known.values()], remotes, problems }
 }
 
 /** Die Skripte, auf die diese Dateien zeigen, soweit sie sich lesen lassen. */
-export function scriptsNamed(files: readonly { file: string; text: string }[]): string[] {
+export function scriptsNamed(files: readonly CheckFile[]): string[] {
   const reads = files.map(({ file, text }) => readOne(file, text))
   return [...new Set(reads.flatMap((read) => ('run' in read ? [read.run] : [])))]
 }

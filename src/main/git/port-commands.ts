@@ -37,6 +37,8 @@ type WorkflowCommands = Pick<
   | 'textAt'
   | 'workflowIndex'
   | 'workflowCommit'
+  | 'committable'
+  | 'publishFile'
   | 'workflowMerge'
   | 'workflowRebase'
   | 'isMerged'
@@ -85,6 +87,8 @@ export function gitWorkflow(
     commit: read((repo: string, message: string, index: ConfirmedIndex, allowed: () => Promise<boolean>) =>
       cli.workflowCommit(repo, message, index, allowed)
     ),
+    committable: (folder) => cli.committable(folder),
+    publishFile: (folder, file) => cli.publishFile(folder, file),
     merge: read((repo: string, hash: string) => cli.workflowMerge(repo, hash)),
     rebase: read((repo: string, hash: string) => cli.workflowRebase(repo, hash)),
     async isMerged(repo, branch, base) {

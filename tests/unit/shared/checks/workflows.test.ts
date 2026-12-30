@@ -95,6 +95,11 @@ describe('checkWorkflows', () => {
     expect(changed(before, after)).toEqual(['alles', 'lint', 'schnell'])
   })
 
+  it('Kategorie, Labels und Quelldateien ordnen nur ein und lassen die Fassung, wie sie ist', () => {
+    const tags = { category: 'test', labels: ['handy'], covers: ['src/**'] }
+    expect(versions([script('lint', tags)]).of).toEqual(versions([script('lint')]).of)
+  })
+
   it('auch Auslöser, Pflicht, Titel und Zeitgrenze gehören zur Fassung', () => {
     const before = versions([script('lint')]).of
     for (const more of [{ on: ['opened'] }, { required: true }, { title: 'L' }, { timeoutMs: 1000 }])

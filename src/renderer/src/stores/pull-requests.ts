@@ -10,6 +10,7 @@ import {
   type PrInspection,
   type PrReason
 } from '../../../shared/pull-requests'
+import { withRemote } from '../../../shared/pr-checks'
 import { active, type Filter } from '../pull-requests/list'
 
 /** Ein eigener Abbruch ist kein Problem. */
@@ -113,7 +114,9 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
       const { head, base } = shown
       const reply = await requestClient(api).projectChecks({ id: target, head, base })
       // Inzwischen steht ein anderer Vergleich da.
-      if (inspection.value === shown && 'value' in reply) inspection.value = { ...shown, projectChecks: reply.value }
+      if (inspection.value !== shown || !('value' in reply)) return
+      const projectChecks = withRemote(reply.value, shown.checks, shown.checksPassed !== undefined)
+      inspection.value = { ...shown, projectChecks }
     } catch (error) {
       reportError('Checks am Pull Request', error)
     }

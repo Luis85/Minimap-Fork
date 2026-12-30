@@ -5,7 +5,13 @@
  */
 import * as v from 'valibot'
 import { MAX_PATH } from '../contract/values'
-import { checkOutcomeSchema, checkOverviewSchema, projectCheckSchema } from '../pr-checks'
+import {
+  checkOutcomeSchema,
+  checkOverviewSchema,
+  projectCheckSchema,
+  PULL_CHECK_REFUSALS,
+  pullCheckChangeSchema
+} from '../pr-checks'
 import { defineCapability, method } from './define'
 
 const folder = v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_PATH), v.brand('AbsolutePath'))
@@ -25,7 +31,9 @@ export const projectChecks = defineCapability({
           /** Der Ziel-Branch und seine Spitze; kennt Git sie hier nicht, gilt der zuletzt geholte Stand. */
           base: v.nullable(v.string()),
           baseHead: v.nullable(v.string()),
-          number: v.exactOptional(v.string())
+          number: v.exactOptional(v.string()),
+          /** Seine Akte: Neben ihr liegen seine eigenen Checks (checks/20). */
+          pull: v.exactOptional(v.string())
         }),
         output: v.array(projectCheckSchema),
         reasons: [],
@@ -50,6 +58,16 @@ export const projectChecks = defineCapability({
         input: v.object({ environment: folder, run: v.string() }),
         output: v.null(),
         reasons: [],
+        sync: false
+      }),
+      /**
+       * Der Mensch ändert die eigenen Checks eines offenen Pull Requests (checks/21): Die Datei kommt mit einem Commit in
+       * seinen Branch. `pushed`: Der Commit ist auch beim Git-Server.
+       */
+      change: method({
+        input: v.object({ environment: folder, pull: v.string(), change: pullCheckChangeSchema }),
+        output: v.object({ pushed: v.boolean() }),
+        reasons: PULL_CHECK_REFUSALS,
         sync: false
       })
     }

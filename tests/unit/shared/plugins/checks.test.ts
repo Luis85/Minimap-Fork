@@ -15,6 +15,7 @@ it('jede Operation steht im Katalog; Starten und Abbrechen verlangen â€žSteuernâ
   expect(levels).toEqual({
     ...{ 'checks.list': 'see', 'checks.inspect': 'see', 'checks.results': 'see', 'checks.metrics': 'see' },
     ...{ 'checks.source': 'see', 'checks.save': 'control', 'checks.remove': 'control' },
+    ...{ 'checks.link': 'control', 'checks.coverage': 'see' },
     ...{ 'checks.run': 'control', 'checks.cancel': 'control' }
   })
 })

@@ -6,7 +6,11 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 const root = absolutePath('/projekt')
 
 it('ein Projekt ohne den Ordner hat keine Checks', async () => {
-  expect(await readProjectChecks(memoryFiles({ 'README.md': '' }), root)).toEqual({ checks: [], problems: [] })
+  expect(await readProjectChecks(memoryFiles({ 'README.md': '' }), root)).toEqual({
+    checks: [],
+    remotes: [],
+    problems: []
+  })
 })
 
 it('liest die Definitionen, übergeht andere Dateien und meldet ein fehlendes Skript', async () => {

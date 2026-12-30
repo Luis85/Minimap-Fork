@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { api } from '../../app/api'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
-import { openRequired, type ProjectCheck } from '../../../../shared/pr-checks'
+import { openRequired, touchedBy, type ProjectCheck } from '../../../../shared/pr-checks'
 import type { PrInspection } from '../../../../shared/pull-requests'
 import PrProjectCheck from './PrProjectCheck.vue'
 
@@ -13,6 +13,12 @@ const store = usePullRequestsStore()
 const messages = usePrMessages()
 const words = computed(() => messages.value.prChecks.local)
 const checks = computed<ProjectCheck[]>(() => props.inspection.projectChecks ?? [])
+/** Was diese Änderung betrifft, steht oben. */
+const rows = computed(() =>
+  checks.value
+    .map((check) => ({ check, touches: touchedBy(check, props.inspection.files) }))
+    .toSorted((a, b) => Number(b.touches) - Number(a.touches))
+)
 const required = computed(() => checks.value.filter((check) => check.required).length)
 const open = computed(() => openRequired(checks.value).length)
 const summary = computed(() => {
@@ -45,9 +51,10 @@ onBeforeUnmount(() => {
     <p role="status" :class="{ attention: open }">{{ summary }}</p>
     <ul>
       <PrProjectCheck
-        v-for="check in checks"
+        v-for="{ check, touches } in rows"
         :key="check.name"
         :check="check"
+        :touches="touches"
         :head="inspection.head"
         :expanded="expanded === check.name"
         @toggle="expanded = expanded === check.name ? undefined : check.name"

@@ -4,9 +4,9 @@
  * und ohne Änderungen daneben. Von mehreren gilt der jüngste; einer ohne Ergebnis, etwa ein abgebrochener, nimmt dem
  * davor seines nicht (checks/15). Rein.
  */
-import type { ProjectCheck } from '../pr-checks'
+import type { CheckDeed, ProjectCheck } from '../pr-checks'
 import { shortVersion, type Measurement } from './measurements'
-import type { CheckDefinition } from './model'
+import type { CheckDefinition, RemoteCheck } from './model'
 import type { CheckWorkflow } from './workflows'
 
 /** Ein Lauf eines Checks, beendet oder noch offen. `own`: Er lief für diesen Pull Request oder in dessen Ordner. */
@@ -29,10 +29,31 @@ function because({ commit, version }: CheckEvidence, head: string, wanted: strin
   return version === wanted ? 'uncommitted' : 'definition'
 }
 
-const base = (check: CheckDefinition) => {
-  const { name, title, required } = check
-  return { name, title, required, ...('confirm' in check && { manual: true as const }) }
+function deedOf(check: CheckDefinition | RemoteCheck): CheckDeed {
+  if ('command' in check) return { kind: 'command', value: check.command }
+  if ('confirm' in check) return { kind: 'confirm', value: check.confirm }
+  if ('remote' in check) return { kind: 'remote', value: check.remote }
+  return 'run' in check ? { kind: 'run', value: check.run } : { kind: 'checks', value: check.checks.join(', ') }
 }
+/** Was von einem Check schon seine Definition sagt. */
+const base = (check: CheckDefinition | RemoteCheck) => {
+  const { name, title, required, category, labels, covers, pull } = check
+  return {
+    ...{ name, title, required, does: deedOf(check) },
+    ...(category !== undefined && { category }),
+    ...(labels && { labels }),
+    ...(covers && { covers }),
+    ...(pull !== undefined && { own: true as const }),
+    ...('confirm' in check && { manual: true as const })
+  }
+}
+/** Ein Check, der woanders läuft (checks/19). Sein Ergebnis kennt nur, wer die Plattform liest (`withRemote`). */
+export const remoteStanding = (check: RemoteCheck): ProjectCheck => ({
+  ...base(check),
+  remote: check.remote,
+  state: 'unavailable'
+})
+
 const withoutResult = ({ state }: CheckEvidence) => state === 'cancelled' || state === 'broken'
 
 function standingOf({ check, definition }: CheckWorkflow, runs: readonly CheckEvidence[], head: string): ProjectCheck {
