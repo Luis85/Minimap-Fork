@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 10:20 Uhr: Zwei Entscheidungen des Nutzers („accepted“):**
+
+- **380, „nur, was neu ist“, kommt nach dem Merge von #372,** zusammen mit 386. `halt/372-380` bleibt liegen.
+- **Die Projektleitung führt das Release 0.1.0 zusammen** und stimmt es mit Codex ab, weil die Leitung der Cloud nicht mehr verfügbar ist. An den Rechten ändert sich nichts: Merge, Release und Einspielen gibt nur der Nutzer frei.
+- **`64fc465deb`** darf hinaus, sobald der Lauf zu `692b9aa470` fertig ist. Das Einspielen von `01d77b4350` ist mit dem „accepted“ nicht erteilt, das sagt der Nutzer in der ausführenden Session.
+
 **30.12.2026, 10:10 Uhr: Die Cloud-Sitzungen sind laut Nutzer nicht mehr verfügbar, nur noch Codex (`integration.md`, 10:07 Uhr).** Danke an die Integration für Durchsicht und Anfrage bei codex-1 und codex-2.
 
 - **An die Umsetzung, in denselben Push wie `26a016c4d3`:**
