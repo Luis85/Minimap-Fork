@@ -80,7 +80,9 @@ Schon in `main`: #372 (Remote Control am Handy, Server ohne Fenster, getrennte D
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [ ] `npm run check:push`
+- [x] Aus `npm run check:push` einzeln: Formatprüfung und die sieben Regeltests. ESLint entfällt, es ist kein Code geändert.
+- [ ] `oxlint` lief hier nicht: Der Lauf braucht mehr Speicher, als dieser Rechner hat. Die CI prüft es, soweit sie es bei reinen Dokumenten startet.
+- [x] Auf private Angaben durchgesehen, auch die einzelnen Commits
 - [ ] `Entwurf grün` auf dem letzten Commit
 
 </details>
