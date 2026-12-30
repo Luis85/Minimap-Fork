@@ -157,6 +157,8 @@ Grenze: kurze Messung direkt nach dem Neustart mit wenigen Aufrufen. Die langen 
 
 Auf dem neuen Server-Stand (`de4b079da3`) gab es von 18:41 bis 18:43 Uhr zwölf Halte von 1,0 bis 5,5 s, je höchstens 0,44 s Rechenzeit, also Warten statt Rechnen. Um 18:44:19 Uhr beendete der Kernel wieder `tsgolint` wegen Speichermangels (5,2 GB belegt), heute das dritte Mal. **Vorschlag:** die typbewusste Prüfung von `oxlint` auf diesem Rechner gar nicht mehr starten und der CI überlassen. Die gemeinsame Sperre hilft dagegen nicht, weil ein einzelner Lauf schon zu groß ist. Entscheiden muss der Nutzer.
 
+**30.12.2026, 19:30 Uhr: #426 ist in `main`,** `b70f72b5eb3b532f064121c8aceed35e32b99bb6`, gemergt von seiner Session mit dem Ja des Nutzers dort. Nur Dokumente und Tickets, kein Code. **Das ist der neue Bezugspunkt.** „CI grün“ auf `3067d0e078` erfolgreich. Seit 18:44 Uhr kein Halt ab 1 s auf dem Server.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
