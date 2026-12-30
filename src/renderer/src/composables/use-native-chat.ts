@@ -55,7 +55,10 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     connected,
     (ready) => {
       nextSend()
-      if (!ready) pause()
+      if (!ready) {
+        store.takeSendOnOpen(sessionId)
+        pause()
+      }
     },
     { flush: 'sync' }
   )
@@ -179,6 +182,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     if (!available() || state?.phase !== 'active' || state.pending.length || state.control) return false
     if (capabilities.value?.features.steer !== 'confirmed' || !messages.canSteer(draft)) return false
     const text = draft.text
+    const valid = nextSend()
     pause()
     busy.value = true
     try {
@@ -187,7 +191,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
         accountStopped(result.reason)
         return false
       }
-      if (draft.text === text) draft.text = ''
+      if (valid() && connected() && draft.text === text) draft.text = ''
       return true
     } catch {
       return false
@@ -215,16 +219,19 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       const context = sendContext()
       const result = await sendMessage(item, commandId, after, context)
       if ('reason' in result) {
-        queue.failed = true
+        if (queue.items[0]?.id === commandId) queue.failed = true
         accountStopped(result.reason)
         return
       }
+      // Nach einem erneuten Öffnen kann der Verlauf diesen Auftrag bereits
+      // entfernt haben. Die Bestätigung gehört nie seinem Nachfolger.
+      if (queue.items[0]?.id !== commandId) return
       queue.items.shift()
-      feed.reset(result.value)
+      if (!disconnected.value) feed.reset(result.value)
       if (context.active() && item.options.profile === 'read-only' && queue.items[0]?.options.profile === 'read-only')
         queue.waiting = messages.confirmedRun(result.value, commandId, snapshot.value)
     } catch {
-      queue.failed = true
+      if (queue.items[0]?.id === commandId) queue.failed = true
       feed.disconnected.value = true
     } finally {
       queue.sending = false
@@ -258,9 +265,9 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       if ('reason' in result) return rejected(result.reason, options, 'contextChanged' in result)
       reason.value = undefined
       refused.value = false
-      if (!implement) messages.consume(draft, message)
+      if (!implement && context.active()) messages.consume(draft, message)
       if (draft.options === options && isUnattended(options.profile)) options.profile = 'read-only'
-      feed.reset(result.value)
+      if (!disconnected.value) feed.reset(result.value)
     } catch {
       feed.disconnected.value = true
     } finally {

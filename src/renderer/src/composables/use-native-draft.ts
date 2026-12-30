@@ -32,6 +32,8 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   let saved = draft.review ? undefined : draftContent(snapshotDraft(draft))
   let ready = false
   let dirty = false
+  let rejected = false
+  let writing: string | undefined
   let saving: Promise<void> | undefined
   let disposed = false
   let revision: string | null = null
@@ -49,12 +51,15 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     if (!dirty || !ready || conflict.value) return
     saving = writeDraft().finally(() => {
       saving = undefined
+      writing = undefined
       if (dirty) void flush()
     })
     return saving
   }
   async function commit() {
     if (!ready || disposed || conflict.value) return false
+    // Nach einer abgewiesenen Revision braucht es einen ausdrücklichen neuen Versuch.
+    if (!saving) rejected = false
     schedule()
     await flush()
     while (saving) await saving
@@ -64,6 +69,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     clearTimeout(timer)
     dirty = false
     const data = { ...snapshotDraft(draft), revision: crypto.randomUUID() }
+    writing = draftContent(data)
     try {
       const result = await store.saveDraft({ sessionId, previous: revision, draft: data })
       unsaved.value = 'reason' in result
@@ -71,6 +77,8 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
         if (result.reason === 'busy') {
           // Auch nach einer Rücknahme ist die frühere Fassung nicht mehr gesichert.
           saved = undefined
+          rejected = true
+          writing = undefined
           dirty = false
           clearTimeout(timer)
           if (!disposed) await refreshConflict()
@@ -78,7 +86,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       } else {
         revision = data.revision
         previous = data.items
-        saved = draftContent(data)
+        saved = writing
       }
     } catch {
       unsaved.value = true
@@ -109,6 +117,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     planHistory = history.filter((turn) => turn.commandId === data.plan?.commandId)
   }
   function baseline(data: SavedDraft) {
+    rejected = false
     revision = data.revision
     previous = data.items
     saved = draftContent({ ...data, items: data.items.filter((item) => !sent.has(item.id)) })
@@ -173,11 +182,12 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
 
   function schedule() {
     discarded = undefined
-    // Eine abgewiesene Revision kann auch einen später eingegebenen Text nicht sichern.
-    // Der nächste Versuch braucht eine weitere Eingabe oder „Erneut speichern“.
-    if (readingConflict.value) return
-    dirty = !!saving || draftContent(snapshotDraft(draft)) !== saved
-    if (!dirty && !conflict.value) unsaved.value = false
+    // Auch nach der Lesefrist darf eine späte Startantwort die abgewiesene
+    // Revision nicht erneut schreiben und damit die Bedienung wieder sperren.
+    if (rejected) return
+    // Zwei Schließversuche während derselben Sicherung schreiben diese nur einmal.
+    dirty = content() !== (writing ?? saved)
+    if (!dirty && !saving && !conflict.value) unsaved.value = false
     clearTimeout(timer)
     if (dirty && ready && !conflict.value) timer = setTimeout(() => void flush(), 180)
   }
