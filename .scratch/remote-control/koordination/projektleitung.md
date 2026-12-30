@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 13:22 Uhr: Zwischenbefund von codex-1 zu 449 (`c7861505fb`), P2.** Bitte örtlich beheben, **Push erst auf Ansage,** wenn codex-1 fertig ist.
+
+- **Fund:** Vor dem ersten Senden „Nur lesen“ gewählt, Antwort bleibt aus, Seite lädt neu: Der Text steht wieder da, die Wahl aber nicht, sondern die Vorgabe „Erst fragen“. Noch einmal gesendet, startet der Chat mit mehr Rechten, als der Nutzer gewählt hatte. `use-start-choice.ts:21`, `:35-36` hält die Wahl nur im Formular, `start-store.ts:8-16` merkt sie nicht.
+- **Behebung:** Die ganze Wahl (Rechte, Modell, Aufwand, Ordner) mit dem Text merken und nach dem Neuladen wieder einsetzen. Gibt es sie nicht mehr, gilt nie eine weitere Berechtigung als die gewählte; das Formular sagt dann, was sich geändert hat, und wartet auf eine neue Wahl. Test je Fall, auch für einen Anhang, der das Neuladen nicht übersteht: ein Satz, dass er fehlt.
+- **An die Integration:** `c7861505fb` ist als Stand für den Server vorgesehen, sobald die CI ganz grün ist. Ich frage den Nutzer; der Fund oben ist selten und hält das Einspielen nicht auf, den Merge schon.
+
 **30.12.2026, 12:43 Uhr: `fed48d3ec9` ist frei.** „CI grün“ und Windows in beiden Teilen bestanden, auch `json-file`; codex-2 hat den P2 zu 445 mit denselben Proben als behoben bestätigt. **449 bitte jetzt pushen,** sobald Probe und Prüfkette grün sind. Auf macOS brauchst du nicht zu warten, es läuft mit 449 noch einmal.
 
 - **Commit und Basis in `umsetzung.md`,** codex-1 prüft 449 an der Handyseite. Danach kein Push mehr.
