@@ -3,27 +3,65 @@ schema_version: 3
 id: "pr-fix-oxlint-kleiner-rechner-c2ac7c9"
 title: "oxlint auf kleinen Rechnern auslassen"
 stage: "in-review"
-assignees:
-  - "Luis85"
-collaborators: []
-features:
-  - "infrastructure"
 claim:
   status: "claimed"
   since: "2026-12-30T18:19:52.587Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "fix/oxlint-kleiner-rechner"
 base: "main"
 worktree: ".claude/worktrees/fix-oxlint-kleiner-rechner"
 created_at: "2026-12-30T18:19:52.587Z"
-updated_at: "2026-12-30T18:19:52.587Z"
-github: null
+updated_at: "2026-12-30T18:20:32.678Z"
+github:
+  number: 429
+  url: "https://github.com/MichaelKayos/Minimap/pull/429"
+  node_id: "PR_kwDOWAAyNc8AAAABbnh6ew"
+  state: "open"
+  draft: false
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-review"
+  milestone: null
+  head_sha: "9dabe6b959e530a4c6755807637c64406885f8d5"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 9
+    failing_names: []
+  additions: 200
+  deletions: 27
+  changed_files: 17
+  commits: 5
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-30T18:20:29Z"
+  updated_at: "2026-12-30T18:20:32Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-30T18:20:32.678Z"
+features:
+  - "infrastructure"
 ---
 
 # oxlint auf kleinen Rechnern auslassen
 
-`pr-fix-oxlint-kleiner-rechner-c2ac7c9` · noch nicht auf GitHub · Stufe: in-review
+`pr-fix-oxlint-kleiner-rechner-c2ac7c9` · [#429](https://github.com/MichaelKayos/Minimap/pull/429) · Stufe: in-review
 
 ## Worum es geht
 
@@ -76,5 +114,7 @@ nichts
 </details>
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-fix-oxlint-kleiner-rechner-c2ac7c9 -->
 
 ## Kommentare
