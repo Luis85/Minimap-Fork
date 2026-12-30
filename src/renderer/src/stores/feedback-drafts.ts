@@ -146,32 +146,36 @@ export function createLocalFeedback() {
     return checkEntry(id)
   }
 
+  function applyEntry(id: string, reply: Awaited<ReturnType<typeof read>>, known: boolean) {
+    if ('reason' in reply) {
+      if (reply.reason === 'feedback-missing') forget(id)
+      return
+    }
+    remember(reply.value, reply.sending)
+    const link = receiptOf(reply.value, reply.unsaved)
+    if (link && !known) changed()
+    if (draft.value?.id === id && draft.value.revision === reply.value.revision) receipt.value = link
+  }
+
   /** Keine Änderung an der Auswahl oder ihrer Fehlermeldung. Bei einem Lesefehler bleibt der Beleg erhalten. */
-  async function checkEntry(id: string, current = () => true) {
+  async function checkEntry(id: string, current: () => boolean | 'retry' = () => true) {
     const active = registration.value
     if (!active) return
     const known = receipts.get(id)
     const listed = rows.value.find((item) => item.id === id)
     const reply = await read(id)
-    if (active !== registration.value || !current()) return
+    if (active !== registration.value) return
+    const valid = current()
+    if (!valid) return
     if (receipts.get(id) !== known) return
     const now = rows.value.find((item) => item.id === id)
-    if (now !== listed) {
-      // Eine frische Liste kann einen ungesicherten Link derselben Fassung nicht enthalten.
-      if ('value' in reply && reply.unsaved && now?.state === 'unclear' && now.revision === reply.value.revision) {
-        protectPending(reply.value, reply.unsaved)
-      }
+    if (valid === 'retry' || now !== listed) {
+      // Noch vor dem zweiten Lesen schützen. Eine Liste enthält den ungesicherten Link nicht.
+      if ('value' in reply && reply.unsaved) protectPending(reply.value, reply.unsaved)
       return
     }
-    if ('reason' in reply) {
-      if (reply.reason === 'feedback-missing') forget(id)
-      return
-    }
-    if (listed && listed.revision > reply.value.revision) return
-    remember(reply.value, reply.sending)
-    const link = receiptOf(reply.value, reply.unsaved)
-    if (link && !known) changed()
-    if (draft.value?.id === id && draft.value.revision === reply.value.revision) receipt.value = link
+    if ('value' in reply && listed && listed.revision > reply.value.revision) return
+    applyEntry(id, reply, !!known)
   }
 
   /** Sofort abschicken, nur die Antworten in Aufrufreihenfolge auswerten. Keinen Text aus einer Antwort zurück ins Feld schreiben. */

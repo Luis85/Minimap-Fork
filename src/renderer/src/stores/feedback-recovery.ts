@@ -37,7 +37,7 @@ export function createFeedbackDialog(
   watch(
     activity,
     (next) => {
-      if (next !== 'reading' || !updates.automatic()) approved = undefined
+      if (next && !updates.automatic()) approved = undefined
     },
     { flush: 'sync' }
   )
@@ -53,7 +53,7 @@ export function createFeedbackDialog(
     if (local.saving.value) acknowledge?.()
     const allowed = await local.leave(() => {
       revoke()
-      if (approved === revoke && activity.value) explainStay()
+      if (approved === revoke && (activity.value || local.pendingIssues.value.length)) explainStay()
     })
     if (here !== session) return allowed
     approved = allowed ? revoke : undefined

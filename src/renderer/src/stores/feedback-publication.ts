@@ -29,29 +29,24 @@ export function createFeedbackPublication(
     return current.status.kind === 'unclear' && current.revision === row.revision + 1
   }
 
+  function restored(row: FeedbackDraft) {
+    const shown = local.draft.value
+    return shown?.id === row.id && shown.status.kind === 'draft' && shown.revision === row.revision + 2
+  }
+
   /** Eine alte Antwort ist nur Anlass zum Nachlesen. Sie darf keine spätere Auswahl ersetzen. */
   async function reread(row: FeedbackDraft, here: number, reply: Reply) {
     if (here !== dialog.session) return
     // Das Versandende kann den zurückgestellten Entwurf schon vor dieser Antwort gezeigt haben.
-    const shown = local.draft.value
-    if (
-      'reason' in reply &&
-      shown?.id === row.id &&
-      shown.status.kind === 'draft' &&
-      shown.revision === row.revision + 2 &&
-      selection.available() &&
-      !selection.unread() &&
-      !selection.notice.value
-    ) {
+    if ('reason' in reply && restored(row) && selection.available() && !selection.unread() && !selection.notice.value) {
       selection.notice.value = reply.reason
       return true
     }
     if (!showsAttempt(row)) return
     const previous = selection.notice.value
     if (!(await selection.select(row.id)) || here !== dialog.session) return
-    const current = local.draft.value
     if (previous === 'feedback-gone') selection.notice.value = previous
-    else if ('reason' in reply && current?.status.kind === 'draft' && current.revision === row.revision + 2) {
+    else if ('reason' in reply && restored(row)) {
       selection.notice.value = reply.reason
     }
     return true
@@ -65,15 +60,14 @@ export function createFeedbackPublication(
     if (post?.unsaved) local.protectPending(post.draft, post.unsaved)
     const revoked = !protectedBefore && selection.staying.value
     async function checkReceipt() {
-      // Bei der Wiederherstellung eines unlesbaren Bestands gibt es keinen Eintrag, der den Link schützen könnte.
-      const listed = local.rows.value.some(({ id }) => id === row.id)
       // Eine zwischenzeitlich begonnene Anmeldung kann jetzt erst die Liste haben.
       if (post?.unsaved && here === dialog.session) local.protectPending(post.draft, post.unsaved)
       const updated = await reread(row, here, reply)
       if (!updated && here === dialog.session) await local.checkPosted(row)
       if (!post?.unsaved) return
-      if (here !== dialog.session || !local.registration.value || !listed) {
-        // Ohne Eintrag oder nach dem Schließen fehlt die Rückfrage beim Beenden. Keine privaten Angaben im Fensterhinweis.
+      if (here !== dialog.session || !local.registration.value || dialog.recoveryReason.value) {
+        // Bei einer erfolgreichen Anmeldung bedeutet ein fehlender Eintrag, dass er entfernt wurde.
+        // Ohne lesbare Liste fehlt der Schutz. Keine privaten Angaben im Fensterhinweis.
         receiveNotice({ message: m().feedback.lateReceipt })
         return
       }
@@ -87,10 +81,12 @@ export function createFeedbackPublication(
   }
 
   async function publish(row: FeedbackDraft, token: string) {
+    const here = dialog.session
     const sending = answer(() => api.feedback.publish({ ...refOf(row), token }))
     // Beim Senden können zwei gh-Aufrufe je 25 Sekunden brauchen.
     const result = await confirmed(() => sending, 60_000)
     if ('reason' in result && result.reason === 'unconfirmed') void sending.then((late) => latePost(row, late))
+    else if ('reason' in result && here === dialog.session) dialog.updates.declined(row, result.reason)
     return result
   }
 

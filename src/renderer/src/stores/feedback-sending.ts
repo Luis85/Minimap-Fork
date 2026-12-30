@@ -17,6 +17,7 @@ function newer(update: Update, previous?: Update) {
 export function createFeedbackSending(local: Local, activity: Readonly<ShallowRef<string | undefined>>) {
   const latest = shallowReactive(new Map<string, Update>())
   const pending = new Map<string, Update>()
+  const declines = new WeakMap<Update, string>()
   const changes = shallowRef(0)
   let stop: (() => void) | undefined
   let early: Update[] | undefined
@@ -25,7 +26,9 @@ export function createFeedbackSending(local: Local, activity: Readonly<ShallowRe
   // Das Ende steht fest, auch wenn der Beleg noch nicht lesbar ist.
   function display(row: FeedbackRow) {
     const change = latest.get(row.id)
-    if (row.state !== 'unclear' || change?.revision !== row.revision || change.sending === !!row.sending) return row
+    // Aus dem Ereignis kennen wir den Versand, auch wenn gerade kein Lesen gelingt.
+    // Nur ein erfolgreich gelesenes Profil darf den Wortlaut oder die Revision ändern.
+    if (!change || change.revision < row.revision || change.sending === !!row.sending) return row
     const result = { ...row }
     if (change.sending) result.sending = true
     else delete result.sending
@@ -34,17 +37,19 @@ export function createFeedbackSending(local: Local, activity: Readonly<ShallowRe
   const rows = computed(() => local.rows.value.map(display))
   const sending = computed(() => {
     const current = local.draft.value
-    return (
-      !!current &&
-      !local.receipt.value &&
-      rows.value.some((row) => row.id === current.id && row.revision === current.revision && row.sending)
-    )
+    if (!current || local.receipt.value || local.dirty.value) return false
+    const listed = rows.value.find((row) => row.id === current.id)
+    if (!listed?.sending) return false
+    // Bei einem anderen Wortlaut zeigt nur die Liste den Versand an.
+    const revision = latest.get(current.id)?.revision ?? listed.revision
+    return revision === current.revision || (current.status.kind === 'draft' && revision === current.revision + 1)
   })
   const newerAttempt = computed(() => {
     const current = local.draft.value
     if (!current) return false
     const last = latest.get(current.id)
-    return !!last?.sending && last.revision > current.revision
+    // Auch nach dem Ende bleibt die alte Fassung überholt, bis das Nachlesen gelingt.
+    return !!last && last.revision > current.revision
   })
 
   function receive(update: Update) {
@@ -77,7 +82,7 @@ export function createFeedbackSending(local: Local, activity: Readonly<ShallowRe
   onScopeDispose(reset)
 
   function selected({ id }: Update) {
-    return local.draft.value?.id === id && (!local.dirty.value || local.verifying.value) && !local.receipt.value
+    return local.draft.value?.id === id && (!local.dirty.value || local.verifying.value)
   }
 
   // Neben einer anderen Eingabe wird nur die Zeile aktualisiert. Ist inzwischen genau
@@ -88,33 +93,42 @@ export function createFeedbackSending(local: Local, activity: Readonly<ShallowRe
       if (!activity.value && !selected(update)) return true
       pending.set(update.id, update)
       changes.value++
-      return false
+      return 'retry'
     })
   }
 
-  function observe(refresh: (row: FeedbackDraft, attempt: FeedbackRef) => Promise<void>) {
+  function selection(update: Update) {
+    const listed = local.rows.value.find((row) => row.id === update.id)
+    if (listed && listed.revision > update.revision) return
+    const current = local.draft.value
+    if (!current || !selected(update)) return background(update)
+    if (current.revision > update.revision) return
+    if (update.sending && current.revision === update.revision && listed?.sending) return
+    return current
+  }
+
+  /** Eine erneute Lektüre des eigenen Versuchs darf dessen Ablehnungsgrund nicht löschen. */
+  function declined(ref: FeedbackRef, reason: string) {
+    const update = pending.get(ref.id)
+    if (update && !update.sending && update.revision === ref.revision + 1) declines.set(update, reason)
+  }
+
+  function observe(refresh: (row: FeedbackDraft, attempt: FeedbackRef, reason?: string) => Promise<void>) {
     watch([changes, activity, local.saving], () => {
       if (activity.value || local.saving.value) return
       for (const [id, update] of pending) {
         pending.delete(id)
-        const listed = local.rows.value.find((row) => row.id === id)
-        if (listed && listed.revision > update.revision) continue
-        const current = local.draft.value
-        if (!current || !selected(update)) {
-          background(update)
-          continue
-        }
-        if (current.revision > update.revision) continue
-        if (update.sending && current.revision === update.revision && listed?.sending) continue
+        const current = selection(update)
+        if (!current) continue
+        // Nur das synchrone Setzen von 'reading' ist von einer Wahl im Dialog zu unterscheiden.
         automatic = true
-        void refresh(current, update).finally(() => {
-          automatic = false
-        })
+        void refresh(current, update, declines.get(update))
+        automatic = false
         // Die nächste Auswahl erst beurteilen, wenn die laufende Antwort feststeht.
         if (activity.value) return
       }
     })
   }
 
-  return { listen, opened, reset, observe, rows, sending, newerAttempt, automatic: () => automatic }
+  return { listen, opened, reset, observe, declined, rows, sending, newerAttempt, automatic: () => automatic }
 }

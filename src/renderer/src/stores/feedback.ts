@@ -95,10 +95,12 @@ export const useFeedbackStore = defineStore('feedback', () => {
   function show(row?: FeedbackDraft, unsaved?: Outcome['unsaved']) {
     offers.clear()
     if (row?.id !== draft.value?.id) forgetCopy()
-    clearNotice()
+    // Bei gleichem Wortlaut kann die Auswahl zum Kopieren von Hand stehen bleiben.
+    notice.value = undefined
     preview.value = undefined
     unread.value = undefined
     local.select(row, unsaved)
+    if (!local.unsaved()) staying.value = false
   }
 
   /** Der Versandstand bleibt im Profil. Ein neuer Dialog liest seine Auswahl selbst. */
@@ -180,13 +182,13 @@ export const useFeedbackStore = defineStore('feedback', () => {
     await refresh(row, here, silent ? undefined : reason)
   }
 
-  dialog.updates.observe(async (row, attempt) => {
+  dialog.updates.observe(async (row, attempt, reason) => {
     const here = dialog.session
     activity.value = 'reading'
     preview.value = undefined
     offers.clear()
     // Der direkt folgende Versuch kann nur aus genau diesem gesicherten Wortlaut entstanden sein.
-    if (unread.value || row.revision + 1 === attempt.revision) await refresh(row, here)
+    if (reason || unread.value || row.revision + 1 === attempt.revision) await refresh(row, here, reason)
     else await verifyCurrent(row, here, 'feedback-changed')
     if (here === dialog.session) activity.value = undefined
   })
@@ -420,7 +422,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     failure,
     preview,
     unread,
-    verifying: computed(() => verifying.value || newerAttempt.value),
+    verifying: computed(() => verifying.value || (!dirty.value && newerAttempt.value)),
     tooLarge,
     ready,
     blocked,
