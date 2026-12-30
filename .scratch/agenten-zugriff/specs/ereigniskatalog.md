@@ -1,6 +1,6 @@
 # Eventkatalog: Ereignisse nachschlagen wie Operationen
 
-Stand: 30. Dezember 2026 · Richtung vom Nutzer bestätigt (im Chat), nichts gebaut. Was unter „Vorschlag“ steht, ist noch nicht bestätigt.
+Stand: 30. Dezember 2026 · vom Nutzer bestätigt (im Chat), nichts gebaut.
 
 ## Problem
 
@@ -19,7 +19,17 @@ Der Kern hat einen Katalog typisierter Ereignisse ([ADR 0027](../../../docs/adr/
 - **A5** · muss · Sehen ist nicht abonnieren: Der Katalog nennt auch Ereignisse, die ein Agent nicht abonnieren darf, und sagt das. Die Freigabe je Art (E257) bleibt · Quelle: Nutzer 30.12.
 - **A6** · soll · Eine Operation nennt die Ereignisse, die sie auslöst, und ein Ereignis die Operationen · Quelle: Nutzer 30.12.
 
-## Vorschlag: Gliederung
+## Entscheidungen
+
+Alle vom Nutzer am 30. Dezember 2026 im Chat bestätigt.
+
+- **K1** · Der Eventkatalog hat zwei Operationen, `events.list` und `events.describe`, und entsteht aus den Definitionen der Ereignisse.
+- **K2** · Er ist in sieben Gruppen gegliedert (siehe „Gliederung“). Kein Ereignis wird dafür umbenannt.
+- **K3** · Er nennt auch gesperrte Ereignisse und sagt je Ereignis, wofür ein Agent es verwenden kann. Die Freigabe je Art (E257) bleibt.
+- **K4** · `autopilots.events` geht im Katalog auf und entfällt mit der nächsten Hauptnummer der API.
+- **K5** · Operationen und Ereignisse verweisen aufeinander, als zweiter Schritt nach dem Katalog.
+
+## Gliederung
 
 Drei Ebenen: Gruppe, Bereich, Ereignis. Der Bereich ist der Teil des Namens vor dem Punkt, die Gruppe steht an der Definition. Kein Ereignis wird dafür umbenannt.
 
@@ -33,7 +43,7 @@ Drei Ebenen: Gruppe, Bereich, Ereignis. Der Bereich ist der Teil des Namens vor 
 | `app` | `environment`, `app`, `setting`, `extension`, `access`, `mcp-endpoint`, `system-monitor` |
 | `extensions` | `ext.<id>`, die eigenen Ereignisse der Nutzer-Erweiterungen |
 
-## Vorschlag: die zwei Operationen
+## Die zwei Operationen
 
 | | `events.list` | `events.describe` |
 | --- | --- | --- |

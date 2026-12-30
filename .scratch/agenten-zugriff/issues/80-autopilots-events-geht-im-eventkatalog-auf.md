@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-Plan: [Eventkatalog](../specs/ereigniskatalog.md)
+Plan: [Eventkatalog](../specs/ereigniskatalog.md) · Entscheidung K4
 
 **Anforderungen:** A4
 

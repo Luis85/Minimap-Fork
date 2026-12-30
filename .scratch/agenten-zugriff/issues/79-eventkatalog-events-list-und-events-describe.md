@@ -4,9 +4,9 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-Plan: [Eventkatalog](../specs/ereigniskatalog.md)
+Plan: [Eventkatalog](../specs/ereigniskatalog.md) · Entscheidungen K1 bis K3
 
 **Anforderungen:** A1, A2, A3, A5
 

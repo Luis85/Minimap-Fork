@@ -73,7 +73,7 @@ github:
 
 ## Tickets
 
-- `.scratch/agenten-zugriff/issues/79-eventkatalog-events-list-und-events-describe.md` · offen, wartet auf Triage
+- `.scratch/agenten-zugriff/issues/79-eventkatalog-events-list-und-events-describe.md` · bereit, erster Schritt
 - `.scratch/agenten-zugriff/issues/80-autopilots-events-geht-im-eventkatalog-auf.md` · offen, wartet auf Triage
 - `.scratch/agenten-zugriff/issues/81-operationen-und-ereignisse-verknuepfen.md` · offen, wartet auf Triage
 
@@ -83,7 +83,6 @@ nichts
 
 ## Offen
 
-- Die Gliederung in sieben Gruppen ist ein Vorschlag.
 - `autopilots.events` entfällt erst mit der nächsten Hauptnummer der API.
 
 ## Änderungen
@@ -91,7 +90,7 @@ nichts
 <details>
 <summary>Für Reviewer</summary>
 
-- Neuer Plan `.scratch/agenten-zugriff/specs/ereigniskatalog.md` mit A1 bis A6, verlinkt in der Spec des Bereichs.
+- Neuer Plan `.scratch/agenten-zugriff/specs/ereigniskatalog.md` mit A1 bis A6 und K1 bis K5, verlinkt in der Spec des Bereichs.
 - Kein Ereignis wird umbenannt; die Freigabe je Art (E257) bleibt.
 
 </details>
