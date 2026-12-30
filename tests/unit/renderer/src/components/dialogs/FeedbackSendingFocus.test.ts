@@ -1,4 +1,4 @@
-/** Tastaturfokus bei einem Versand aus einem anderen Fenster (release/08). */
+/** Tastaturfokus beim eigenen Versand und beim Versand aus einem anderen Fenster (release/08). */
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it } from 'vitest'
 import { nextTick } from 'vue'
@@ -7,7 +7,7 @@ import { refOf, type FeedbackDraft } from '@src/shared/feedback'
 import { feedback as de } from '@src/shared/i18n/de/feedback'
 import { deferred } from '@tests/support/deferred'
 import { unmountLeftovers } from '@tests/unit/mount'
-import { draft, issue, published, unclear } from '../../stores/feedback.testutil'
+import { draft, issue, preview, published, unclear } from '../../stores/feedback.testutil'
 import { openDialog } from './feedback-dialog.testutil'
 
 afterEach(unmountLeftovers)
@@ -177,3 +177,38 @@ it.each([de.remove, de.preview])(
     expect(document.activeElement).toBe(notice)
   }
 )
+
+it('fokussiert nach ausgebliebener Antwort auf den eigenen Versand den Hinweis zum unklaren Ausgang', async () => {
+  const { api, button, click, select, wrapper } = await openDialog(draft)
+  const response = deferred<Awaited<ReturnType<typeof api.feedback.publish>>>()
+  api.answer(contract.feedback.preview, () => ({ ok: true, value: preview }))
+  api.answer(contract.feedback.publish, () => response.promise)
+  await select(draft)
+  await click(de.preview)
+
+  const publish = button(de.publish).element
+  publish.focus()
+  expect(document.activeElement).toBe(publish)
+  publish.click()
+  await flushPromises()
+  expect(api.feedback.publish).toHaveBeenCalledOnce()
+  expect(publish.disabled).toBe(true)
+  if (document.activeElement === publish) document.body.focus()
+  expect(document.activeElement).toBe(document.body)
+
+  api.feedback.read.mockClear()
+  api.answer(contract.feedback.read, () => ({ value: unclear }))
+  api.emit('feedback.sending', { ...attempt, sending: true })
+  await nextTick()
+  api.emit('feedback.sending', { ...attempt, sending: false })
+  await nextTick()
+  response.resolve({ reason: 'unclear' })
+  await flushPromises()
+
+  expect(api.feedback.read).toHaveBeenCalledWith({ registration: attempt.registration, id: attempt.id })
+  const notice = wrapper.get(postNotice)
+  expect(notice.text()).toBe(de.unknown)
+  expect(document.activeElement).toBe(notice.element)
+  expect(button(de.check).element.disabled).toBe(false)
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+})
