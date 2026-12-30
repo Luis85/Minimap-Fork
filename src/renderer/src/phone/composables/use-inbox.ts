@@ -49,6 +49,8 @@ export function useInbox(shown: () => boolean) {
     unread: computed(
       () => (rows.value ?? []).filter((row) => !row.archived && row.latest && seen.get(row.id) !== row.latest).length
     ),
+    /** Der kurze Weg aus einer lokalen Agentenansicht, auch aus Gruppe und Archiv. */
+    toDirectory: shallowRef<() => void>(),
     byAgent,
     projects,
     showingAgents,

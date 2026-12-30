@@ -3,7 +3,10 @@ import type { remoteChats as German } from '../de/remote-chats'
 export const remoteChats: typeof German = {
   people: {
     onlyMembers: 'Choose a participant in this conversation.',
-    view: 'Chat view',
+    switchTo: (name: string): string => `Switch to ${name}`,
+    openOverview: (name: string): string => `Open ${name} overview`,
+    noSessions: 'No sessions yet',
+    tapAgain: 'Tap the chat bubble below again to see your agents.',
     sessions: 'Sessions',
     agents: 'Agents',
     main: 'Main chat',
@@ -18,7 +21,7 @@ export const remoteChats: typeof German = {
     lead: 'Coordinates',
     invite: 'Add participants',
     listening: 'Listening',
-    hint: 'Only the selected agent responds.',
+    hint: (name: string): string => `Only ${name} replies. Others can read along.`,
     contact: 'Contact',
     profile: 'Profile',
     none: 'No other sessions yet',

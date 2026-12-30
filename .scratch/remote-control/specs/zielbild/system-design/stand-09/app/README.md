@@ -1,12 +1,23 @@
 # Agenten-Chats in Remote Control Mobile
 
-[Stand 09](../README.md) · [Prüfwege](../abnahme.md) · [App-Code](https://github.com/Luis85/Minimap-Fork/commit/0fc117b4e9cbb201307234abfbf3035055a7da4d)
+[Stand 09](../README.md) · [Prüfwege](../abnahme.md) · [App-Code](https://github.com/Luis85/Minimap-Fork/tree/concept/system-design-minimap/src/renderer/src/phone)
 
 Die Bilder zeigen den gebauten Handy-Client in Chromium mit einer nachgestellten Gegenstelle. Die Vorschau und die Nachrichten sind getrennte Testdaten. Ein echter Modelllauf und die Abnahme auf dem iPhone stehen aus.
 
+## Ansichten wechseln
+
+1. Im Gespräch, im Archiv oder in einem anderen Reiter unten auf **Chats** tippen. Die zuletzt gewählte Übersicht öffnet sich.
+2. Noch einmal auf **Chats** tippen. Die Ansicht wechselt zwischen **Sessions** und **Agenten**. Sobald die Übersicht sichtbar ist, genügt dafür ein Tipp. Es gibt kein Zeitlimit.
+
+Die Sprechblase steht für Sessions, der Roboter für Agenten. Oben steht die aktive Ansicht unter dem Projektnamen. Die Wahl bleibt beim Neuladen erhalten. Wer eine ältere Gegenstelle nutzt, behält den bisherigen Rücksprung zum letzten Chat.
+
+![Sessions bei 390 Pixeln](390-sessions.png)
+
+[Bei 320 Pixeln ansehen](320-sessions.png)
+
 ## 1. Offene Fragen finden
 
-Unter **Chats** die Ansicht **Agenten** wählen. Mia und Reviewer teilen ein Gespräch. Die offene Frage steht bei beiden, am Reiter zählt sie einmal. Der Baum bleibt über **Sessions** erreichbar.
+In der Session-Übersicht auf die Sprechblase tippen. Mia und Reviewer teilen ein Gespräch. Die offene Frage steht bei beiden, am Reiter zählt sie einmal. Ein Tipp auf den Roboter führt zurück zum Session-Baum.
 
 ![Agenten bei 390 Pixeln](390-list.png)
 

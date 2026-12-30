@@ -5,7 +5,6 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
-import ChatSwitch from './ChatSwitch.vue'
 import AgentSessions from './AgentSessions.vue'
 import { usePhone } from '../../composables/use-phone'
 import type { agentList, AgentFilter, ChatProject } from '../../inbox/agent-chats'
@@ -31,9 +30,7 @@ const words = computed(() => t.value.chats.people)
 <template>
   <ScreenView>
     <template #header>
-      <ScreenTop :title="t.tabs.chats" root
-        ><span class="truncate">{{ project?.name }}</span><template #end><ChatSwitch /></template
-      ></ScreenTop>
+      <ScreenTop :title="project?.name || words.agents" root><span v-if="project">{{ words.agents }}</span></ScreenTop>
       <select
         v-if="projects.length > 1 || !project"
         v-model="projectId"

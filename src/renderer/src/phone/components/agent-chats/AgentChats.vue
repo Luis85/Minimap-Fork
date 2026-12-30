@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, watchEffect } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import AgentDirectory from './AgentDirectory.vue'
 import AgentHeading from './AgentHeading.vue'
@@ -67,6 +67,13 @@ function reset() {
   fresh.value = false
   archive.value = false
 }
+watchEffect((cleanup) => {
+  if (!address.value && !detail.value && !query.value) return
+  inbox.toDirectory.value = reset
+  cleanup(() => {
+    inbox.toDirectory.value = undefined
+  })
+})
 watch(chosen, () => {
   projectId.value = ''
   reset()

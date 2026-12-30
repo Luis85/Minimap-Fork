@@ -44,7 +44,7 @@ async function submit() {
     <ScreenNotice alert :text="problem && t.inbox.problem[problem]" />
     <details v-if="!primary && others.length && device.start" class="max-h-36 overflow-y-auto px-4 text-sm">
       <summary class="cursor-pointer py-3 text-primary">{{ t.chats.people.invite }} · {{ listeners.length }}</summary>
-      <p>{{ t.chats.people.hint }} · {{ contact.name }}</p>
+      <p>{{ t.chats.people.hint(contact.name) }}</p>
       <label v-for="other in others" :key="other.address" class="flex min-h-11 items-center gap-2 wrap-anywhere">
         <input
           v-model="listeners"

@@ -15,7 +15,6 @@ import GrantList from '../grants/GrantList.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import ViewEmpty from '../ui/ViewEmpty.vue'
 
-import ChatSwitch from '../agent-chats/ChatSwitch.vue'
 import ChatFilters from './ChatFilters.vue'
 import GroupDock from './GroupDock.vue'
 import OrderHint from './OrderHint.vue'
@@ -26,13 +25,20 @@ import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
-const { navigation, sessions, project, starts, groups: own } = usePhone()
+const { inbox, navigation, sessions, project, starts, groups: own } = usePhone()
 const { starting, elsewhere: begun } = starts
 const { editing } = own
 /** Fehlt, solange die erste Liste noch unterwegs ist. */
 const { rows, failed } = sessions
 const t = useRemoteText()
+const label = computed(() => (inbox.projects.value.length ? t.value.chats.people.sessions : t.value.tabs.chats))
 const { device } = useConnection()
+const empty = computed(() => {
+  const { chats } = t.value
+  if (!inbox.projects.value.length)
+    return { title: chats.empty, text: device.value.start ? chats.first : chats.forbidden }
+  return { title: chats.people.noSessions, text: chats.people.tapAgain }
+})
 const chosen = useChosenProject(() => projectsOf(rows.value ?? []))
 const order = useChatOrder()
 const shown = computed(() => (rows.value ?? []).filter((row) => row.project === project.value))
@@ -86,11 +92,10 @@ onUnmounted(() => own.edit(undefined))
 <template>
   <ScreenView>
     <template #header>
-      <ScreenTop :title="chosen || t.tabs.chats" root>
-        <span v-if="chosen">{{ t.tabs.chats }}</span>
+      <ScreenTop :title="chosen || label" root>
+        <span v-if="chosen">{{ label }}</span>
         <span v-if="elsewhere" class="truncate font-semibold text-warning">{{ t.elsewhere(elsewhere) }}</span>
       </ScreenTop>
-      <ChatSwitch />
       <ChatFilters
         v-if="rows?.length"
         v-model:order="order"
@@ -106,8 +111,8 @@ onUnmounted(() => own.edit(undefined))
       <ViewEmpty
         v-else-if="!groups.length && !starting && begun === undefined"
         :icon="MessageCircle"
-        :title="t.chats.empty"
-        :text="device.start ? t.chats.first : t.chats.forbidden"
+        :title="empty.title"
+        :text="empty.text"
       >
         <UButton v-if="!device.start" color="neutral" variant="outline" @click="navigation.toSettings">{{
           t.toDevice

@@ -3,7 +3,10 @@ export const remoteChats = {
   /** Die Zeile über der Liste. */
   people: {
     onlyMembers: 'Bitte eine Person aus diesem Gespräch wählen.',
-    view: 'Chatansicht',
+    switchTo: (name: string): string => `Zu ${name} wechseln`,
+    openOverview: (name: string): string => `${name} – Übersicht öffnen`,
+    noSessions: 'Noch keine Sessions',
+    tapAgain: 'Tippe unten erneut auf die Sprechblase, um deine Agenten zu sehen.',
     sessions: 'Sessions',
     agents: 'Agenten',
     main: 'Hauptchat',
@@ -18,7 +21,7 @@ export const remoteChats = {
     lead: 'Koordiniert',
     invite: 'Teilnehmende hinzufügen',
     listening: 'Liest mit',
-    hint: 'Nur der ausgewählte Agent antwortet.',
+    hint: (name: string): string => `Nur ${name} antwortet. Die anderen lesen mit.`,
     contact: 'Ansprechpartner',
     profile: 'Profil',
     none: 'Noch keine weiteren Sessions',

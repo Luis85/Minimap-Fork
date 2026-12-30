@@ -19,6 +19,8 @@ interface Gate {
   rows: Readonly<Ref<RemoteRow[] | undefined>>
   projects: Pick<ReturnType<typeof provideProjects>, 'known' | 'open' | 'name' | 'enter'>
   go: (next: Route) => void
+  /** Mit Agentenansicht führt der Reiter zuerst in die Übersicht. */
+  chatTab: () => boolean
   /** Der zuletzt offene Chat und der Weg zu ihm. */
   chat: Pick<ReturnType<typeof useLastChat>, 'find' | 'keeping'>
   reopen: (chat: NonNullable<ReturnType<ReturnType<typeof useLastChat>['find']>>) => void
@@ -26,7 +28,7 @@ interface Gate {
   refuse: () => void
 }
 
-export function useProjectGate({ route, opened, rows, projects, go, chat, reopen, refuse }: Gate) {
+export function useProjectGate({ route, opened, rows, projects, go, chat, chatTab, reopen, refuse }: Gate) {
   const { paired } = useConnection()
   const { known, open, name, enter } = projects
   const isOpen = (project: string): boolean => open.value.some((one) => one.name === project)
@@ -55,10 +57,11 @@ export function useProjectGate({ route, opened, rows, projects, go, chat, reopen
   }
   watch([paired, usable, at, rows, name, route], check, { immediate: true })
 
-  /** Ein Tipp auf einen Reiter. Der für die Chats führt in den letzten zurück; steht schon einer da, zur Liste. */
+  /** Ein Tipp auf einen Reiter. Ohne Agentenansicht bleibt der Rücksprung zum letzten Chat erhalten. */
   function toTab(tab: Tab): void {
     if (lists.includes(tab) && usable.value === false) return refuse()
     if (tab !== 'chats') return chat.keeping(() => go({ tab }))
+    if (chatTab()) return
     if (route.value.session) return go({ tab })
     const last = route.value.tab === 'chats' ? undefined : chat.find()
     if (last) reopen(last)

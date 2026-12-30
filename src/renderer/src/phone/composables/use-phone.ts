@@ -270,9 +270,26 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
     go(to)
     news.value = text
   }
+  // Die sichtbare Ebene entscheidet, kein Zeitfenster für einen Doppeltipp.
+  const chatTab = computed(() => {
+    if (!inbox.projects.value.length) return undefined
+    const agents = inbox.showingAgents.value
+    const overview = route.value.tab === 'chats' && !detail.value && !inbox.toDirectory.value
+    return { agents, overview }
+  })
   const lastChat = useLastChat({ route, rows, project: projects.name, reading })
   const { toTab } = useProjectGate({
     ...{ route, opened, rows, projects, go, chat: lastChat },
+    chatTab() {
+      const state = chatTab.value
+      if (!state) return false
+      if (state.overview) inbox.byAgent.value = !state.agents
+      else {
+        inbox.toDirectory.value?.()
+        go({ tab: 'chats' })
+      }
+      return true
+    },
     reopen({ session, place }) {
       reopen({ tab: 'chats' }, { tab: 'chats', session }, place)
       settle()
@@ -341,6 +358,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
         route,
         go,
         toTab,
+        chatTab,
         lost,
         origin,
         show,
