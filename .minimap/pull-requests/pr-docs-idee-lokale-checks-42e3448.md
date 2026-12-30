@@ -13,7 +13,7 @@ branch: "docs/idee-lokale-checks"
 base: "feature/idee-bis-backlog"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-29T11:58:52.888Z"
-updated_at: "2026-12-29T23:25:19.831Z"
+updated_at: "2026-12-30T12:03:58.193Z"
 github:
   number: 414
   url: "https://github.com/MichaelKayos/Minimap/pull/414"
@@ -27,7 +27,7 @@ github:
     - "claimed"
     - "stage:in-review"
   milestone: null
-  head_sha: "02d68ef34c2bc114fa6455e478d922b8a4a7ec76"
+  head_sha: "dfbc88768e015b6d84fa24f8ca16e836c39f8f3c"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,23 +38,23 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 35
+    passing: 0
     failing: 0
     pending: 0
-    skipped: 13
+    skipped: 0
     failing_names: []
-  additions: 12182
-  deletions: 373
-  changed_files: 318
-  commits: 41
+  additions: 15325
+  deletions: 339
+  changed_files: 388
+  commits: 50
   comments: 0
   closing_issues: []
   created_at: "2026-12-29T11:58:57Z"
-  updated_at: "2026-12-29T23:25:18Z"
+  updated_at: "2026-12-30T12:03:57Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-29T23:25:19.831Z"
+  synced_at: "2026-12-30T12:03:58.193Z"
 ---
 
 # Lokale Checks über die Workflow Runtime
@@ -80,9 +80,12 @@ github:
 - Agenten bitten um eine Freigabe (`workflows.request-grant`, für alle Workflows). Der Nutzer sieht Grund, Rechte und Änderungen und entscheidet am Rechner oder, mit einer zweiten Bestätigung, am Handy (11). Am Handy braucht es das Recht „Freigaben und Terminaleingaben“.
 - Agenten legen Checks an, ändern und entfernen sie: `checks.source`, `checks.save`, `checks.remove`, nur unter `.minimap/checks/` und nur mit gültigem Inhalt (09).
 
+- Startet ein Agent einen Check aus seinem eigenen Worktree, prüft Minimap dort und nicht im Hauptordner (13).
+- Am Handy zeigt „Einstellungen › Checks“ alle Checks des Projekts. Der Nutzer erteilt dort einem Agenten für eine Stunde Zugriff, prüft den Inhalt eines Checks und gibt ihn frei, schaltet den Start bei Pull Requests ein und startet von Hand (14). Was etwas erteilt, fragt ein zweites Mal und braucht das Recht „Freigaben und Terminaleingaben“; ohne es ist die Ansicht nur zu lesen.
+
 **Baut auf #372 auf** und kann erst danach gemergt werden. Die Handyseite, in der Freigaben und Checks stehen, kommt von dort.
 
-**Noch nicht:** Start bei jedem neuen Commit (05), Checks im Worktree des Agenten (13), Ansicht „Einstellungen › Checks“ am Handy (14).
+**Noch nicht:** Start bei jedem neuen Commit (05).
 
 **Nutzen:** Ein Projekt kann seine Pull Requests prüfen, ohne auf eine CI zu warten oder eine zu haben.
 
@@ -116,7 +119,19 @@ Ein automatischer Durchlauf in einer getrennten Testinstanz mit erfundenen Daten
 
 ![Am Handy: zweite Bestätigung](https://raw.githubusercontent.com/MichaelKayos/Minimap/0494589b538d2e1eca2e5cf6a8b1d7f0752391ee/5-handy-nachfrage.png)
 
-**Dabei gefunden und behoben:** Ein von einem Menschen oder Agenten gestarteter Check wartete auf jede offene Session in seinem Ordner, auch auf die des Agenten selbst. Skripte und Befehle bewusst gestarteter Workflows laufen jetzt daneben; Läufe aus Auslösern warten weiter (Nachtrag zu ADR 0024). Die Bilder vom Handy zeigen noch die Seite vor #372. Der Durchlauf ist jetzt ein fester E2E-Test mit offenen Sessions im Ordner.
+**Checks am Handy einrichten** (14): Ein Agent bittet um Zugriff und legt den Check an, alles andere geschieht am Handy.
+
+![Am Handy: Zugriff für einen Agenten erteilen](https://raw.githubusercontent.com/MichaelKayos/Minimap/aeb226f58b7a5aab44f535a2d1ad4637b4b6a500/1-zugriff.png)
+
+![Am Handy: ein Check, dessen Inhalt noch nicht freigegeben ist](https://raw.githubusercontent.com/MichaelKayos/Minimap/79074f1f8066253449bb9dff77017e26b05bf43d/2-check.png)
+
+![Am Handy: Inhalt des Checks prüfen und freigeben](https://raw.githubusercontent.com/MichaelKayos/Minimap/f13b5dd2e6dcfae4b60151216166464bfdb139b9/3-inhalt.png)
+
+![Am Handy: Rückfrage vor dem Einschalten der Automatik](https://raw.githubusercontent.com/MichaelKayos/Minimap/6d896809dfaf4ed784fcb0c1b31a98d952bcb30d/4-automatik.png)
+
+![Am Handy: die Checks des Projekts](https://raw.githubusercontent.com/MichaelKayos/Minimap/6bfcc8520513265d370d1053077d3595d295a3bb/5-liste.png)
+
+**Dabei gefunden und behoben:** Ein von einem Menschen oder Agenten gestarteter Check wartete auf jede offene Session in seinem Ordner, auch auf die des Agenten selbst. Skripte und Befehle bewusst gestarteter Workflows laufen jetzt daneben; Läufe aus Auslösern warten weiter (Nachtrag zu ADR 0024). Die drei Bilder „Am Handy: Bitte …“, „Änderung …“ und „zweite Bestätigung“ zeigen noch die Seite vor #372. Der Durchlauf ist jetzt ein fester E2E-Test mit offenen Sessions im Ordner.
 
 ## Tickets
 
@@ -124,7 +139,8 @@ Ein automatischer Durchlauf in einer getrennten Testinstanz mit erfundenen Daten
 - `.scratch/checks/issues/05` · gebaut bis auf den Start bei neuen Commits (jetzt möglich): Eingeschaltete Checks starten bei `opened` und `ready-for-review` und prüfen genau diesen Commit in einem eigenen Worktree, der danach verschwindet
 - `.scratch/checks/issues/` 03, 06 und 07 · gebaut, in Prüfung
 - `.scratch/checks/issues/` 08 · gebaut, wartet auf Abnahme
-- `.scratch/checks/issues/` 09 und 11 · gebaut, warten auf Abnahme
+- `.scratch/checks/issues/` 09, 11 und 13 · gebaut, warten auf Abnahme
+- `.scratch/checks/issues/` 14 · gebaut; offen ist der Blick auf einen echten Pull Request, den ein eingeschalteter Check von selbst prüft
 
 ## Von Hand prüfen
 
@@ -132,6 +148,7 @@ Ein automatischer Durchlauf in einer getrennten Testinstanz mit erfundenen Daten
 - Danach `minimap checks run --name=lint` und `minimap checks results --name=lint`.
 - Unter **Workflows** in „Läufe“ auf „Frühere Läufe“ klicken und einen alten Lauf öffnen.
 - Einen Agenten mit `workflows.request-grant` um die Freigabe eines Checks bitten lassen: einmal in der Inbox entscheiden, einmal am Handy.
+- Am Handy unter **Einstellungen › Checks** einen Check einschalten, einen Pull Request öffnen und dort das Ergebnis ansehen.
 - Im Editor eines Workflows an einem Skriptschritt „Exit-Code als Ergebnis“ einschalten.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
