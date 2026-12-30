@@ -22,8 +22,9 @@ interface CheckDraft {
   labels: string
   required: boolean
 }
-export const emptyDraft = (): CheckDraft => ({
-  ...{ title: '', kind: 'command', value: '', category: '', labels: '', required: false }
+/** In einer Gruppe steht meist, was ein Mensch ansieht. */
+export const emptyDraft = (kind: FormKind = 'command'): CheckDraft => ({
+  ...{ title: '', kind, value: '', category: '', labels: '', required: false }
 })
 export const draftOf = ({ title, does, category = '', labels = [], required }: ProjectCheckView): CheckDraft => ({
   ...{ title, category, required, labels: labels.join(', ') },

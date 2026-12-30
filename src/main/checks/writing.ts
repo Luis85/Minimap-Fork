@@ -81,11 +81,12 @@ export function checkFiles(files: Files) {
     return { value: { file: `${checkFolderOf(pull)}/${file}`, text: read.text, revision: read.version, problems } }
   }
 
-  /** `revision`: der gelesene Stand; `null` legt neu an. */
+  /** `revision`: der gelesene Stand; `null` legt neu an. `anyGroup`: Der Branch muss die genannte Gruppe nicht kennen. */
   async function save(
     named: Named,
     text: string,
-    revision: string | null
+    revision: string | null,
+    { anyGroup = false } = {}
   ): Promise<{ value: { file: string; revision: string } } | NotSaved> {
     const at = await place(named)
     if ('reason' in at) return at
@@ -96,7 +97,8 @@ export function checkFiles(files: Files) {
     const draft = { file, text, ...(pull !== undefined && { pull }) }
     const read = await readProjectChecks(files, environment, { pull, draft })
     if ('reason' in read) return { reason: 'unavailable' }
-    const problem = read.problems.find((one) => one.file === file && one.pull === pull)
+    const counts = ({ reason }: CheckProblem) => !(anyGroup && reason === 'group')
+    const problem = read.problems.find((one) => one.file === file && one.pull === pull && counts(one))
     if (problem) return { reason: 'invalid', problem }
     const path = `${checkFolderOf(pull)}/${file}`
     const done = await write(named, at.entry, text, revision)

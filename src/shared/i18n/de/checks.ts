@@ -18,6 +18,8 @@ export const checks = {
     script: 'Skript fehlt',
     document: 'Dokument: das liest und akzeptiert ein Mensch, oder es fehlt',
     check: 'genannter Check fehlt oder ist ungültig',
+    group: 'offene Gruppe fehlt; es gibt sie nur im Projekt, mit checks: []',
+    open: 'offene Gruppe: Sie läuft nicht selbst, nur ihre Checks am Pull Request',
     'no-branch': 'kein Ordner mit seinem Branch',
     'no-diff': 'kein Vergleich mit dem Ziel-Branch möglich',
     'pull-closed': 'Pull Request schon gemergt oder geschlossen',

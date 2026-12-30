@@ -9,6 +9,7 @@ it('ein Projekt ohne den Ordner hat keine Checks', async () => {
   expect(await readProjectChecks(memoryFiles({ 'README.md': '' }), root)).toEqual({
     checks: [],
     remotes: [],
+    groups: [],
     problems: []
   })
 })

@@ -23,6 +23,8 @@ interface CheckBase extends CheckTags {
   pull?: string
   on: CheckEvent[]
   required: boolean
+  /** Die offene Gruppe des Projekts, zu der er an seinem Pull Request gehört (checks/25). */
+  group?: string
 }
 /** Was einen Check nur einordnet (checks/18): Es gehört nicht zu der Fassung, die der Mensch freigibt. */
 export interface CheckTags {
@@ -40,8 +42,18 @@ type HumanCheck = CheckBase & { confirm: string }
 /** Ein Markdown-Dokument des Projekts (checks/24), das ein Mensch am Pull Request liest und annimmt oder ablehnt. */
 type DocumentCheck = CheckBase & { document: string }
 /** Ein Check, der woanders läuft, etwa in der CI (checks/19): `remote` ist sein Name dort. Er ist kein Workflow. */
-export interface RemoteCheck extends Pick<CheckBase, 'name' | 'title' | 'pull' | 'required' | keyof CheckTags> {
+export interface RemoteCheck extends Pick<
+  CheckBase,
+  'name' | 'title' | 'pull' | 'required' | 'group' | keyof CheckTags
+> {
   remote: string
+}
+/**
+ * Eine Gruppe des Projekts ohne feste Checks (checks/25), `checks: []`: Jeder Pull Request füllt sie mit eigenen. Ihr
+ * Ergebnis folgt aus deren; sie selbst ist kein Workflow.
+ */
+export interface OpenGroup extends Pick<CheckBase, 'name' | 'title' | 'pull' | 'required' | keyof CheckTags> {
+  open: true
 }
 export type CheckDefinition = ScriptCheck | CommandCheck | CheckGroup | HumanCheck | DocumentCheck
 
@@ -49,7 +61,7 @@ export type CheckDefinition = ScriptCheck | CommandCheck | CheckGroup | HumanChe
  * Warum eine Definition nicht gilt: `name`, der Dateiname taugt nicht als Name; `yaml`, der Text ist keines; `field`, das
  * Feld gibt es nicht; `choice`, nicht genau eines von `run`, `command`, `checks`, `confirm`, `document` und `remote` steht da; `value`, der
  * Wert passt nicht; `event`, unbekanntes Ereignis; `outside`, der Pfad liegt nicht im Projekt; `script`, dort liegt kein Skript; `document`, dort liegt kein Dokument; `check`, diesen Check
- * gibt es nicht oder er gilt nicht; `project`, so heißt schon ein Check des Projekts; `cycle`, er enthält sich selbst; `unreadable`, die Datei ließ sich nicht lesen.
+ * gibt es nicht oder er gilt nicht; `group`, diese Gruppe gibt es nicht, oder sie ist nicht offen; `project`, so heißt schon ein Check des Projekts; `cycle`, er enthält sich selbst; `unreadable`, die Datei ließ sich nicht lesen.
  */
 export const CHECK_PROBLEMS = [
   'name',
@@ -62,6 +74,7 @@ export const CHECK_PROBLEMS = [
   'script',
   'document',
   'check',
+  'group',
   'cycle',
   'project',
   'unreadable'
@@ -77,5 +90,6 @@ export interface CheckProblem {
 export interface Checks {
   checks: CheckDefinition[]
   remotes: RemoteCheck[]
+  groups: OpenGroup[]
   problems: CheckProblem[]
 }

@@ -64,14 +64,15 @@ export const deviceParts: Pick<AgentApiHandlerParts, 'granting' | 'projectChecks
   },
   projectChecks: () =>
     ({
-      overview: async () => ({ value: { checks: [], broken: [] } }),
-      document: async () => ({ reason: 'gone' })
+      overview: async () => ({ value: { checks: [], groups: [], broken: [] } }),
+      document: async () => ({ reason: 'gone' }),
+      saveGroup: async () => ({ reason: 'gone' })
     }) as never
 }
 
 const ABSENT = [
   ...['remote.check-content', 'remote.check-document', 'remote.order-check'],
-  ...['remote.change-pull-check', 'remote.decide-access']
+  ...['remote.save-check-group', 'remote.change-pull-check', 'remote.decide-access']
 ]
 
 export async function deviceAnswer(
@@ -110,6 +111,7 @@ export function deviceRows<T>(none: (input?: unknown) => T) {
     'remote.checks': none({ project: PROJECT }),
     'remote.check-content': none({ project: PROJECT, name: 'lint' }),
     'remote.check-document': none({ project: PROJECT, name: 'lint', commit: 'a'.repeat(40) }),
+    'remote.save-check-group': none({ project: PROJECT, title: 'Kriterien', required: true }),
     'remote.order-check': none({ project: PROJECT, name: 'lint', version: '1', order: 'run', confirmed: true }),
     'remote.access-requests': none({ project: PROJECT }),
     'remote.decide-access': none({

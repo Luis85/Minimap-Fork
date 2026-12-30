@@ -1,7 +1,7 @@
 /** Ein Auftrag an einen Check (checks/14): Er gilt der gezeigten Fassung, und danach steht der neue Stand da. */
 import { computed, onScopeDispose, ref } from 'vue'
 import type { CheckOrder, RemoteCheck, RemoteCheckOrder } from '../../../../shared/remote/checks'
-import { sendCheckOrder, type CheckOutcome } from '../api/checks'
+import { sendCheckOrder, type OrderOutcome } from '../api/checks'
 import type { CheckPlace } from '../route'
 import { useConnection } from './use-connection'
 import { usePhone } from './use-phone'
@@ -16,7 +16,7 @@ export function useCheckOrder({ project, pull }: Pick<CheckPlace, 'project' | 'p
   const { checks } = usePhone()
   const t = useRemoteText()
   const busy = ref(false)
-  const problem = ref<Exclude<CheckOutcome, 'done'>>()
+  const problem = ref<Exclude<OrderOutcome, 'done'>>()
   let later: ReturnType<typeof setTimeout> | undefined
   onScopeDispose(() => clearTimeout(later))
 

@@ -212,7 +212,8 @@ describe('PR-Aktionen an der Projektgrenze', () => {
         overview: vi.fn(),
         began: vi.fn(),
         change: vi.fn(),
-        document: vi.fn()
+        document: vi.fn(),
+        saveGroup: vi.fn()
       })
     })
     const change = async (action: PrAction) => service.change(root, value(await service.list(root)).revision, action)

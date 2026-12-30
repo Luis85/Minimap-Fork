@@ -5,7 +5,13 @@ import { decidedRequest } from '../workflows/grant-requests'
 import { remoteAction, remoteCommand, remoteStart, remoteTerminalKey, remoteTerminalText } from '../remote'
 import { pastFrom, remoteArrangement } from '../remote/pulls'
 import { remoteRanking } from '../remote/ranking'
-import { checkOrderEntries, commitHash, remoteAccessDecision, remoteCheckOrder } from '../remote/checks'
+import {
+  checkOrderEntries,
+  commitHash,
+  remoteAccessDecision,
+  remoteCheckOrder,
+  remoteCheckGroupOrder
+} from '../remote/checks'
 import { remotePullCheckOrder } from '../remote/pull-checks'
 import { remoteAnswer } from '../remote/question'
 import { remoteSeen } from '../remote/seen'
@@ -67,6 +73,7 @@ export const deviceInputs = Object.freeze({
     commit: commitHash
   }),
   'remote.order-check': remoteCheckOrder,
+  'remote.save-check-group': remoteCheckGroupOrder,
   'remote.access-requests': inProject,
   'remote.decide-access': remoteAccessDecision,
   // `past`: statt der offenen eine Seite der erledigten, ab dieser Stelle. `features`: dazu Epics und Features.

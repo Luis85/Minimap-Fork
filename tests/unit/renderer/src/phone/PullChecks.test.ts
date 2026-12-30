@@ -291,3 +291,45 @@ describe('ein Dokument lesen und annehmen (checks/24)', () => {
     ])
   })
 })
+
+describe('offene Gruppen (checks/25)', () => {
+  const criteria: ProjectCheckView = { title: 'Kriterien', required: true, state: 'empty', open: 'kriterien' }
+  const member: ProjectCheckView = { ...look, required: false, group: 'kriterien' }
+  const group = (page: VueWrapper) => page.get('[data-part=kriterien]')
+
+  it('leer steht sie da und sperrt; ein neuer Check kommt gleich in sie, ohne eigene Pflicht', async () => {
+    const page = await checksTab({ projectChecks: [criteria, lint], checksOpen: true })
+    expect(group(page).text()).toContain('Noch leer')
+    expect(page.text()).toContain('1 von 2 Pflicht-Checks bestanden')
+    expect(part(page, 'project').text()).not.toContain('Kriterien')
+    await click(page, 'Hinzufügen')
+    expect(page.get('dialog').text()).toContain('Gehört zu „Kriterien“')
+    expect(page.get('dialog').text()).not.toContain('Pflicht vor dem Übernehmen')
+    await field(page, 'Titel').setValue('Umlaute')
+    await field(page, 'Was soll ein Mensch ansehen?').setValue('Stimmen sie?')
+    await page.get('dialog form').trigger('submit')
+    await settle()
+    expect(orders()).toMatchObject([
+      { change: { kind: 'add', fields: { title: 'Umlaute', required: false, group: 'kriterien' } } }
+    ])
+  })
+
+  it('zeigt ihre Checks in ihr und nicht noch einmal darunter; ändern lässt sie darin', async () => {
+    const held: ProjectCheckView = { ...criteria, state: 'held' }
+    const done: ProjectCheckView = { ...member, title: 'Leere Felder', state: 'passed' }
+    const page = await checksTab({ projectChecks: [held, member, done], checksOpen: true })
+    expect(group(page).text()).toContain('1 von 2 bestanden · Pflicht')
+    expect(group(page).text()).toContain('Export ansehen')
+    expect(part(page, 'own').text()).not.toContain('Export ansehen')
+    await click(page, 'Ändern')
+    await page.get('dialog form').trigger('submit')
+    await settle()
+    expect(orders()).toMatchObject([{ change: { kind: 'edit', name: 'export-ansehen' } }])
+    expect(JSON.stringify(orders())).not.toContain('"group"')
+  })
+
+  it('kennt der Ziel-Branch die Gruppe nicht, steht der Check bei den eigenen', async () => {
+    const page = await checksTab({ projectChecks: [member], checksOpen: true })
+    expect(part(page, 'own').text()).toContain('Export ansehen')
+  })
+})

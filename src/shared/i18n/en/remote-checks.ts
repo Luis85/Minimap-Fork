@@ -74,6 +74,30 @@ export const remoteChecks: typeof german = {
       large: 'The document is too long to be shown whole here.'
     }
   },
+  /** Offene Gruppen: Das Projekt nennt sie, jede Arbeit füllt sie (checks/25). */
+  groups: {
+    title: 'Groups to fill',
+    row: 'Filled at every work item',
+    must: 'Required',
+    add: 'Add group',
+    edit: 'Edit group',
+    intro: 'The group stands empty at every work item. Its checks are added there.',
+    name: 'Title',
+    example: 'Acceptance criteria',
+    missing: 'The title is missing.',
+    required: 'Required before applying',
+    blocks: 'While a required group is empty, no work can be applied.',
+    saved: (title: string): string =>
+      `“${title}” saved. It applies on this computer at once, for others once the file is in the target branch.`,
+    refused: {
+      gone: 'This group no longer exists.',
+      changed: 'The group has changed meanwhile. Open it again.',
+      exists: 'A check already has this title.',
+      failed: 'Not saved.',
+      right: 'This device may not do that. Check its permission on the computer.',
+      uncertain: 'No answer from the computer. Check the list before you try again.'
+    }
+  },
   revoke: 'Withdraw',
   runs: 'Recent runs',
   alreadyApproved: 'This content is already approved.',
