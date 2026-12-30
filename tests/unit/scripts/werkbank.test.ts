@@ -37,9 +37,13 @@ describe('Rechner', () => {
     [{ sshKeygen: false }, 'einschraenkung: `ssh-keygen` fehlt'],
     [{ root: true }, 'einschraenkung: Läuft als root'],
     [{ speicherFrei: 3 * GB }, 'einschraenkung: Nur 3 GB frei'],
+    [{ speicher: 8 * GB }, 'einschraenkung: Kleiner Rechner: `check:push` und `check:fast` lassen oxlint aus'],
     [{ github: 'rest' }, 'hinweis: `gh pr` und `gh run` gehen hier nicht']
   ] satisfies [Partial<Rechner>, string][])('nennt zu %j die Folge', (mehr, erwartet) => {
     expect(texte(mehr)).toContain(erwartet)
+  })
+  it('rät auf einem kleinen Rechner nicht, oxlint allein zu wiederholen (infrastructure/45)', () => {
+    expect(texte({ speicher: 8 * GB, speicherFrei: 3 * GB })).not.toContain('allein wiederholen')
   })
   it('fehlt Git, steht kein Urteil über seine Version da', () => {
     const { git: _git, ...ohne } = rechner()

@@ -84,10 +84,15 @@ const zuDenTests = ({ system, git, sshKeygen, root }: Rechner): Vielleicht => [
 ]
 
 const zumSpeicher = ({ speicher, speicherFrei }: Rechner): Vielleicht => [
-  speicherFrei < OXLINT_GB * GB && {
+  isSmallMachine({}, speicher) && {
     art: 'einschraenkung',
-    text: `Nur ${Math.round(speicherFrei / GB)} GB frei: \`check:push\` braucht für oxlint bis ${OXLINT_GB} GB. Bricht es mit SIGKILL ab, allein wiederholen.`
+    text: 'Kleiner Rechner: `check:push` und `check:fast` lassen oxlint aus, die CI prüft es. `npx oxlint` und `npm run lint` hier nicht von Hand über alles starten, sie füllen den Speicher.'
   },
+  !isSmallMachine({}, speicher) &&
+    speicherFrei < OXLINT_GB * GB && {
+      art: 'einschraenkung',
+      text: `Nur ${Math.round(speicherFrei / GB)} GB frei: \`check:push\` braucht für oxlint bis ${OXLINT_GB} GB. Bricht es mit SIGKILL ab, allein wiederholen.`
+    },
   !isSmallMachine({}, speicher) &&
     speicher < 17 * GB && {
       art: 'hinweis',
