@@ -41,7 +41,7 @@ async function collision(original: SavedDraft['items'], incoming: SavedDraft['it
       history: sent.map((commandId) => ({ commandId, prompt: 'Gesendet', events: [] }))
     }
   }))
-  const field = wrapper.get('form textarea')
+  const field = wrapper.get<HTMLTextAreaElement>('form textarea')
   await field.setValue('B')
   async function conflict() {
     await vi.advanceTimersByTimeAsync(180)
@@ -216,7 +216,9 @@ it.each([true, false])(
     if (stored) {
       expect(saved().plan).toEqual(plan)
       expect(draft.plan).toEqual(plan)
-      expect(wrapper.get<HTMLTextAreaElement>('.native-plan textarea').element.value).toBe('Weg prüfen')
+      await vi.waitFor(() =>
+        expect(wrapper.get<HTMLTextAreaElement>('.native-plan textarea').element.value).toBe('Weg prüfen')
+      )
     }
   }
 )
