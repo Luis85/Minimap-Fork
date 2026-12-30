@@ -78,3 +78,65 @@ it('übernimmt ohne Start das gemeinsame B einmal und lässt die eigene Eingabe 
   const { choose } = await competingEdit('B', false)
   await choose('local')
 })
+
+it('übernimmt beim Wiederöffnen im selben Fenster die zurückgeänderte Fassung nur einmal', async () => {
+  const { wrapper, pinia, api, server, start } = await heldStart({ items: [task('A', 'x')] })
+  wrapper.unmount()
+  const other = mountWithApp(NativeChat, { props, api }).wrapper
+  await flushPromises()
+  await editQueued(other, 'B')
+  await vi.advanceTimersByTimeAsync(180)
+  expectFreshItem(server.saved, 'B', 'x')
+  await editQueued(other, 'A')
+  await vi.advanceTimersByTimeAsync(180)
+  expectFreshItem(server.saved, 'A', 'x')
+  const confirmed = structuredClone(server.saved)
+  other.unmount()
+  await flushPromises()
+
+  const reopened = mountWithApp(NativeChat, { props, api, pinia }).wrapper
+  await flushPromises()
+  await vi.advanceTimersByTimeAsync(180)
+  paused(reopened, ['A'])
+  expect(server.saved).toEqual(confirmed)
+  expect(api.native.saveDraft).toHaveBeenCalledTimes(2)
+  expect(start).not.toHaveBeenCalled()
+  await reopened.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ commandId: confirmed.items[0]!.id, prompt: 'A' })
+  )
+})
+
+it('überträgt beim Wiederöffnen den Fehlversuch von A nicht auf das anderswo gesicherte B', async () => {
+  const { wrapper, pinia, api, server, reply, start } = await heldStart({ items: [task('A', 'x')] })
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  reply.resolve({ reason: 'storage' })
+  await flushPromises()
+  expect(wrapper.get('.queue [role="alert"]').exists()).toBe(true)
+  wrapper.unmount()
+
+  const other = mountWithApp(NativeChat, { props, api }).wrapper
+  await flushPromises()
+  await editQueued(other, 'B')
+  await vi.advanceTimersByTimeAsync(180)
+  expectFreshItem(server.saved, 'B', 'x')
+  const id = server.saved.items[0]!.id
+  other.unmount()
+  const accepted = started('x', 'A')
+  server.state = accepted
+
+  const reopened = mountWithApp(NativeChat, { props, api, pinia }).wrapper
+  await flushPromises()
+  paused(reopened, ['B'])
+  expect.soft(reopened.find('.queue [role="alert"]').exists()).toBe(false)
+  const { sessionId, runId } = accepted.snapshot
+  api.emitFor('native.updated', sessionId, { kind: 'completed', sessionId, runId, sequence: 2 })
+  await flushPromises()
+  expect(start).toHaveBeenCalledOnce()
+  await reopened.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledTimes(2)
+  expect(start).toHaveBeenLastCalledWith(expect.objectContaining({ commandId: id, prompt: 'B' }))
+})
