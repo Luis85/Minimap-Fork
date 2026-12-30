@@ -232,7 +232,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       if ('reason' in result) return failedAttempt(commandId, result)
       // Nach einem erneuten Öffnen kann der Verlauf diesen Auftrag bereits
       // entfernt haben. Die Bestätigung gehört nie seinem Nachfolger.
-      if (queue.items[0]?.id !== commandId) return
+      if (queue.items[0] !== item || item.id !== commandId) return
       queue.items.shift()
       if (!disconnected.value) feed.reset(result.value)
       if (context.active() && item.options.profile === 'read-only' && messages.followsAutomatically(queue.items[0]))

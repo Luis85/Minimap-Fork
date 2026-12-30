@@ -59,8 +59,8 @@ export function decideRecovery(queue: Draft['queue'], row: Waiting, keep: boolea
   queue.items.push({ ...localTask(row), id: editedId(row.id, true) })
 }
 
-/** Nur ein eigener Verlaufseintrag belegt einen anderen Wortlaut. Beim
- * Wiederöffnen kann selbst der lokale Store noch die alte Fassung enthalten.
+/** Der Verlauf und ein noch laufender Start belegen, welchen Wortlaut der Auftrag hatte.
+ * Beim Wiederöffnen kann selbst der lokale Store noch die alte Fassung enthalten.
  * Bei laufender Wahl bleiben nachvollziehbare Änderungen in der normalen
  * Gegenüberstellung. Eine schon getroffene Entscheidung bleibt bestehen. */
 export function separateRecovery(
@@ -70,7 +70,11 @@ export function separateRecovery(
   turns: ReadonlyMap<string, { provisional: boolean }>,
   previous?: SavedDraft['items']
 ) {
+  const starting = queue.sending ? queue.items[0] : undefined
   function offered(row: Waiting) {
+    // Bis zur Antwort hält das eigene Fenster die gesendete Fassung noch
+    // in der Liste, selbst wenn der Verlauf den Start erst später zeigt.
+    if (starting?.attempted === row.id && starting.id === row.id && starting.text !== row.text) return true
     const turn = turns.get(row.id)
     if (!turn || !sent.has(row.id) || sent.get(row.id) === row.text) return false
     const matches = (item: Waiting) => item.id === row.id && item.text === row.text
