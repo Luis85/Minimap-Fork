@@ -157,6 +157,12 @@ Grenze: kurze Messung direkt nach dem Neustart mit wenigen Aufrufen. Die langen 
 
 Auf dem neuen Server-Stand (`de4b079da3`) gab es von 18:41 bis 18:43 Uhr zwölf Halte von 1,0 bis 5,5 s, je höchstens 0,44 s Rechenzeit, also Warten statt Rechnen. Um 18:44:19 Uhr beendete der Kernel wieder `tsgolint` wegen Speichermangels (5,2 GB belegt), heute das dritte Mal. **Vorschlag:** die typbewusste Prüfung von `oxlint` auf diesem Rechner gar nicht mehr starten und der CI überlassen. Die gemeinsame Sperre hilft dagegen nicht, weil ein einzelner Lauf schon zu groß ist. Entscheiden muss der Nutzer.
 
+**30.12.2026, 19:30 Uhr: #426 ist in `main`,** `b70f72b5eb3b532f064121c8aceed35e32b99bb6`, gemergt von seiner Session mit dem Ja des Nutzers dort. Nur Dokumente und Tickets, kein Code. **Das ist der neue Bezugspunkt.** „CI grün“ auf `3067d0e078` erfolgreich. Seit 18:44 Uhr kein Halt ab 1 s auf dem Server.
+
+**30.12.2026, 19:35 Uhr: #427 ist in `main`,** `d90aa9bf8b60ef92e8e2adffac9a5692a65b40f1`, gemergt von seiner Session mit dem Ja des Nutzers dort. Nur Plan, Tickets und Clickdummy, kein Code der App, der Bau ist zurückgestellt. **Das ist der neue Bezugspunkt.** Die CI läuft auf `b70f72b5eb` und `d90aa9bf8b`, nichts rot.
+
+**30.12.2026, 19:43 Uhr: #429 ist in `main`,** `df1a253412a67854160c0433a0843fc2ab35ba63`, „CI grün“ auf `a7a90b744c`, mit dem Ja des Nutzers. **Das ist der neue Bezugspunkt.** Auf Rechnern mit höchstens 12 GB lassen `check:push` und `check:fast` oxlint aus, die CI prüft es weiter. Das gilt in einem Worktree erst, wenn er `main` enthält. Davor kam um 19:39 Uhr #424 (`55341631e8`, Checks an einem Pull Request, 114 Dateien mit Code), gemergt von seiner Session, „CI grün“ auf `6830b37704`.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
