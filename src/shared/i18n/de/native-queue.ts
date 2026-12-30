@@ -8,6 +8,8 @@ export const nativeQueue = {
   remove: 'Entfernen',
   edit: 'Nachricht bearbeiten',
   apply: 'Übernehmen',
+  different: 'Im Verlauf steht ein anderer Text. Du kannst diese Fassung in die pausierte Warteschlange übernehmen.',
+  discard: 'Verwerfen',
   next: 'Nächste senden',
   retry: 'Als neuen Auftrag senden',
   failed: 'Start nicht bestätigt. Prüfe vor dem erneuten Senden den Verlauf.',

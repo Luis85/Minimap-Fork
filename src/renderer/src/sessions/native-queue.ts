@@ -36,6 +36,7 @@ interface QueuedMessage extends Message {
   attempted?: string
   refusedCommandId?: string
   edited?: boolean
+  recovered?: boolean
   savingId?: boolean
   editorKey?: string
 }
@@ -74,6 +75,8 @@ export interface Draft extends Omit<Message, 'options'> {
     items: QueuedMessage[]
     attempts?: Map<string, string>
     confirmed?: Pick<SavedDraft, 'items' | 'revision'>
+    /** Abweichende Altfassungen bleiben im Entwurf, bis der Nutzer über sie entscheidet. */
+    recovery?: SavedDraft['items']
     waiting: string | null
     sending: boolean
     failed: boolean
@@ -193,13 +196,17 @@ export function consume(draft: Draft, message: Message) {
   draft.references = draft.references.filter((item) => !message.references.includes(item))
 }
 
+export function queueFull({ items, recovery }: Draft['queue']) {
+  return items.length + (recovery?.length ?? 0) >= 50
+}
+
 export function enqueue(draft: Draft, state: NativeSnapshot) {
   if (
     draft.review ||
     state.phase !== 'active' ||
     !draft.options ||
     draft.options.profile === 'workspace' ||
-    draft.queue.items.length >= 50
+    queueFull(draft.queue)
   )
     return
   const { queue } = draft

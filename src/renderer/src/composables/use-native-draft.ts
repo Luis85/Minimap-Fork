@@ -75,7 +75,8 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
         draft.queue.items,
         currentAttempts(draft.queue, previous, sent.value, 'previous'),
         attempts(conflict.value.items),
-        sent.value
+        sent.value,
+        draft.queue.recovery?.length
       )
   )
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -101,6 +102,8 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   }
   function prepareStart(item: (typeof draft.queue.items)[number]) {
     if (draft.queue.failed) return prepareRetry(item)
+    // Vor der Übergabe muss die neue Kennung auch auf der Platte stehen.
+    if (item.recovered && !previous.some((row) => row.id === item.id)) return commit()
     const old = item.edited && previous.find((row) => row.id === item.id)
     // Bei der Erstsicherung gibt es noch keine bestätigte Fassung. Erst ihre Antwort
     // entscheidet, mit welcher Kennung die inzwischen bearbeitete Nachricht starten kann.
@@ -222,13 +225,22 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     rejected = false
     revision = data.revision
     previous = data.items
-    saved = draftContent({ ...data, items: data.items.filter((item) => !sent.value.has(item.id)) })
+    const items = data.items.filter((item) => !sent.value.has(item.id))
+    saved = draftContent({ ...data, items: [...items, ...(draft.queue.recovery ?? [])] })
   }
   function restore(data: SavedDraft | undefined, current: Conversation) {
     if (ready || disposed) return
     if (data) {
       historyOf(data, current)
+      // Altdaten vor dem Kennungswechsel. Nur eine eigene Verlaufszeile belegt
+      // die Abweichung. Ein ausdrücklich ersetzter Vorgänger zählt nicht dazu.
       const currentItems = attempts(data.items)
+      const known = draft.queue.confirmed?.items
+      draft.queue.recovery = currentItems.filter((row) => {
+        if (!turns.has(row.id) || !sent.value.has(row.id) || sent.value.get(row.id) === row.text) return false
+        const old = known?.find((item) => item.id === row.id)
+        return !old || old.text === row.text
+      })
       if (restoreDraft(draft, { ...data, items: currentItems }, accepted, sent.value)) conflict.value = data
       else {
         baseline(data)
@@ -261,6 +273,11 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       restorePlan(draft, stored)
       resetPlan(planHistory)
     }
+    // Die Entscheidung über einen alten Text überlebt eine Kollision mit einer
+    // neuen Eingabe. Entfernte oder anderswo übernommene Zeilen bleiben entfernt.
+    queue.recovery = stored.items.filter((row) =>
+      queue.recovery?.some((item) => item.id === row.id && item.text === row.text)
+    )
     baseline(stored)
     planHistory = []
     conflict.value = undefined
