@@ -35,9 +35,7 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 **Vom „Neustart nach Absturz“ gemeldet** (30.12.2026, 17:40 Uhr), Einzelheiten in 350:
 
 - Die langen Halte haben zwei Ursachen. 15:36 Uhr war Speichermangel, 17:35 Uhr eigenes Rechnen bei 5 GB freiem Speicher, zeitgleich mit dem Löschen der Branches.
-- **Zu entscheiden:** Soll Minimap bei einem langen Halt mit viel Rechenzeit von selbst aufzeichnen, welche Funktion rechnet? Vorschlag jener Session, würde zu 311 passen. Ich beginne nichts.
-- **Bitte abgleichen:** Laut jener Session will der Nutzer den Server ab jetzt immer auf `main` haben; `de4b079da3` ist dort gebaut und soll nach grüner CI eingespielt werden. Hier galt bisher: kein Zwischenstand vor dem gemeinsamen Stand. Mit dem Einspielen ließen sich Messung 3, 445 und die `process`-Abbrüche früher prüfen; 461 ist darin noch nicht enthalten.
-  - Laut jener Session liegt der Auftrag des Nutzers dafür dort vor, sie wartet nur noch auf die CI von `main`. Sicherung und Zählung macht sie vorher, die Messung über 10 Minuten danach. **Einen Einwand bitte gleich hier eintragen,** dann gebe ich ihn weiter, bevor eingespielt wird.
+- **Weitergegeben:** Der Ablauf zum Einspielen von `main` ist bei jener Session, samt Hauptordner und `workflow.json`. Das Aufzeichnen von selbst steht als Kriterium in 311.
 - **Zum Halt um 17:35 Uhr:** Er begann eine Sekunde nach `git worktree remove`, eher die Worktrees als die Branches. Bis das geklärt ist, bitte nicht viele Worktrees auf einmal entfernen, solange der Nutzer am Server arbeitet; das betrifft auch `fix-rc-138` und `halt-372-283`.
 
 **Aufräumen** (30.12.2026, 17:40 Uhr):

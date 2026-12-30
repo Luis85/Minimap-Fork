@@ -64,6 +64,8 @@ Der Nutzer: „die app muss auch fehler und debug events für die agents zur sub
   - Prüfung: standard · Unit-Test
 - [ ] Riss die Verbindung am Handy ab, meldet es das nach dem Wiederverbinden als eigenes Ereignis, nicht als Fehler; nach einem Neustart des Rechners keines.
   - Prüfung: critical · Test je Fall
+- [ ] Steht der Hauptprozess ab etwa 3 s mit viel Rechenzeit still, zeichnet Minimap von selbst kurz auf, welche Funktion rechnet. Zahl und Größe der Aufzeichnungen haben eine Obergrenze. Darin stehen nur Funktionsnamen und Zeiten, keine Inhalte. Gilt in der App und am Server.
+  - Prüfung: critical · Test mit gestellter Last und einem Wert, der nicht hineindarf; Halt durch Speichermangel löst nichts aus
 
 ## Comments
 
@@ -81,3 +83,4 @@ Der Nutzer: „die app muss auch fehler und debug events für die agents zur sub
 - 29.12.2026, Projektleitung: **Die vier Ergänzungen sind freigegeben,** bitte als Kriterien eintragen. Zu 4 gilt dein Vorschlag: eigenes Ereignis, kein Fehler, und keines nach einem Neustart des Rechners. Die Schwellen für Last und Speicher sind Startwerte; sie sollen im Alltag dieses Nutzers nicht dauernd wecken. Kein eigener Port. **Platz:** Der Nutzer will 311 vorziehen. Ich lege ihm vor: direkt nach dem Merge von #372, vor 0.1.0, zuerst Teil 1 mit den vier Punkten, unabhängig von #383. Bis zu seiner Antwort nicht beginnen.
 - 29.12.2026, Projektleitung: **Vom Nutzer entschieden („accepted“):** direkt nach dem Merge von #372, vor 0.1.0, zuerst Teil 1 mit den vier Punkten, als eigener Pull Request und unabhängig von #383. Vorher braucht es den Nachtrag zu ADR 0027.
 - 29.12.2026, Projektleitung: Der Architekt hat den Nachtrag zu ADR 0027 und fünf Hinweise zum Bau geliefert: Kanal, `20261229T021234-architekt-311-…`, vor dem Bau ganz lesen. Wichtig: Die Kennung „derselbe Fehler“ ist zufällig, nicht aus dem Text berechnet; Namen von Vorgängen enthalten teils Pfade und dürfen nicht hinaus; Zustände melden nur Beginn und Ende, keine Messwerte; „Dauerlast“ meint Minimap selbst, `system-monitor.pressure-changed` den Speicher des ganzen Rechners. Reihenfolge: erst Fehler, dann Zustände. Den Absatz zu Meldungen von Agenten weglassen, solange 298 fehlt. Den Wortlaut nimmt der Nutzer mit dem Pull Request an.
+- 30.12.2026, Projektleitung: Von selbst aufzeichnen bei langen Halten gehört zu Teil 1, vor 0.1.0. Anlass und Messwerte in 350. Gebaut wird erst nach dem Wort des Nutzers.
