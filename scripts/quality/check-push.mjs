@@ -4,7 +4,8 @@
 // (`quality:static`, dasselbe wie im ersten Tor der CI) und das Einstiegsbudget, wenn die Änderung den Einstieg trifft. Was
 // wann läuft, steht in scripts/lib/check-push.mjs. Jede Prüfung läuft, auch wenn eine andere scheitert; am Ende stehen die
 // gescheiterten. `-- --basis=<ref>` misst die Änderung gegen einen schon geprüften Stand statt gegen main: Ein Paket eines
-// großen Pull Requests prüft mit ESLint so nur seine eigenen Dateien. Ein kleiner Rechner lässt oxlint aus (infrastructure/45). Ohne Unit-Tests: Die fährt `check:fast`.
+// großen Pull Requests prüft mit ESLint so nur seine eigenen Dateien. Ein kleiner Rechner lässt oxlint aus
+// (infrastructure/45). Ohne Unit-Tests: Die fährt `check:fast`.
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { changedFiles } from '../lib/change-scope.mjs'
