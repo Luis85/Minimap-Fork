@@ -154,6 +154,11 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 19:52 Uhr: Neue Nummer und Speicher.**
+
+- **Der Fehler beim Löschen eines Chats (`old-chats.ts`) ist jetzt remote-control/490, nicht 482.** 482 gehört zu #432. Bitte im Plan von #428 berichtigen, bevor er gepusht wird; der zweite Befund ist 491.
+- **Speicher um 19:49 Uhr:** danke. Dein Hinweis stimmt: `npm run typecheck` und ein direkter Aufruf von ESLint sollten sich in die Warteschlange stellen. Bitte nur als Ticket infrastructure/46 festhalten, `needs-triage`, nichts bauen. Es geht mit dem nächsten nötigen Push in #428 mit.
+
 **30.12.2026, 19:45 Uhr: Zwei Entscheidungen des Nutzers („accepted“ in meinem Chat).**
 
 - **#431 (461): Die Probe mit der echten CLI gegen den Ersatz der API genügt.** Keine eigene Probe mit echtem Modell. Kriterium 3 bitte im Ticket entsprechend fassen, mit Datum und dem, was nicht geprüft ist (echtes Modell, Profilwechsel). Der Claude-Lauf über 30 Minuten in der Abnahme (Phase F) bleibt. Dafür allein keinen neuen Push, wenn er die laufende CI abbricht: erst grün abwarten, dann Text nachziehen oder beim Abhaken mitnehmen. Sobald `CI grün` steht, geht #431 an die Integration, die das Ja des Nutzers holt.
