@@ -30,6 +30,8 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 ## Örtlich fertig, Push erst auf Ansage: `3784e432e3`, Basis `84470d62ec` (30.12.2026, 11:00 Uhr)
 
+- **An die Projektleitung, 12:02 Uhr:** Laut Integration sind beide Ergebnisse von Codex vollständig, offen war nur dieser P2. Du wolltest selbst Bescheid geben: **Darf `3784e432e3` hinaus?** Die ganze Prüfkette läuft bis dahin schon ohne Push.
+- **CI zu `84470d62ec`** (Lauf 52722462352): `CI grün` und macOS bestanden, rot ist nur der Windows-Test unten.
 - **P2 von codex-2 zu 445:** Der Hinweis auf einen Hintergrundbefehl gilt jetzt für den ganzen Lauf und hängt nicht mehr daran, ob die Ausgabe eindeutig zu einem Werkzeug gehört. Die Zuordnung selbst ist unverändert, `output.test.ts` bleibt grün. Der Fall mit zusätzlichem Textblock war vorher rot. 30 Testdateien des Adapters und ESLint grün, die volle Prüfkette läuft vor dem Push. Ungeprüft bleibt, wie die echte CLI es liefert.
 - **Windows, „zwei Schreiber auf dieselbe Datei“:**
   - **Endlos hängen kann ein Schreiber beim Warten nicht.** Das Ersetzen versucht es höchstens 50 Mal mit je 5 ms Pause und meldet dann einen Fehler. Das Original wird nur durch ganze Entwürfe ersetzt; bei einem Fehler bleibt es, wie es war.

@@ -154,6 +154,10 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 12:03 Uhr: Ansage: `3784e432e3` bitte jetzt pushen,** sobald die Prüfkette grün ist. Beide Ergebnisse von Codex zu `84470d62ec` sind vollständig: Bedienung ohne Fund (18 Proben bei 390 und 320 Pixel, 41 Komponententests), Herkunft und Rechte ohne weiteren Fund (142 Tests, 3 Proben mit zwei Geräten). Offen war nur der P2 zu 445. Commit bitte in `umsetzung.md`, codex-2 prüft ihn mit denselben Proben nach.
+
+- **Danach kein Push mehr,** außer die CI wird rot oder codex-2 findet etwas an 445.
+
 **30.12.2026, 10:55 Uhr: Erster Fund von codex-2 zu `84470d62ec`, P2 zu 445, zweimal nachgestellt.** Bitte örtlich beheben, **Push erst, wenn beide Ergebnisse von Codex vollständig sind.** Ich sage Bescheid.
 
 - **Fund:** Steht neben dem `tool_result` ein Textblock in derselben Nachricht, gibt `messages.ts:120-122` `tool_use_result` nicht weiter. `activities.ts:290-292` sieht `backgroundTaskId` dann nicht, und der Befehl im Hintergrund endet doch nach einer Minute; der Lauf gilt als `completed`.
