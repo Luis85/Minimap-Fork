@@ -119,9 +119,7 @@ it('stellt den gesendeten Auftrag A nicht wieder her, wenn das zweite Fenster nu
   expect(start).toHaveBeenCalledOnce()
 })
 
-async function awaitingEditConfirmation() {
-  const { wrapper, pinia, api, server, start } = await heldStart({ items: [task('A', 'x')] })
-  const { saveDraft } = api.native
+function holdSaveReply({ saveDraft }: Awaited<ReturnType<typeof heldStart>>['api']['native']) {
   const save = saveDraft.getMockImplementation()!
   const pending = deferred<void>()
   onTestFinished(() => pending.resolve())
@@ -130,9 +128,47 @@ async function awaitingEditConfirmation() {
     await pending.promise
     return result
   })
+  return pending
+}
+
+it('verwendet für B auch während der Erstsicherung von A eine eigene Kennung', async () => {
+  const first = started('vorher', 'Vorher')
+  const { wrapper, api, server, start } = await heldStart({}, first)
+  const pending = holdSaveReply(api.native)
+  await wrapper.get('form textarea').setValue('A')
+  await wrapper.get('.enqueue').trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(server.saved.items).toEqual([task('A', expect.any(String))])
+  const savedId = server.saved.items[0]!.id
+
+  await editQueued(wrapper, 'B')
+  const { sessionId, runId } = first.snapshot
+  api.emitFor('native.updated', sessionId, { kind: 'completed', sessionId, runId, sequence: 2 })
+  await flushPromises()
+  expect(start).not.toHaveBeenCalled()
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).not.toHaveBeenCalledWith(expect.objectContaining({ commandId: savedId }))
+
+  pending.resolve()
+  await vi.advanceTimersByTimeAsync(180)
+  expectFreshItem(server.saved, 'B', savedId)
+  // War der Start bis zur Bestätigung gesperrt, ist jetzt ein neuer Klick nötig.
+  if (!start.mock.calls.length) {
+    await wrapper.get('.queue .next').trigger('click')
+    await flushPromises()
+  }
+  expect(start).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ commandId: server.saved.items[0]!.id, prompt: 'B' })
+  )
+})
+
+async function awaitingEditConfirmation() {
+  const { wrapper, pinia, api, server, start } = await heldStart({ items: [task('A', 'x')] })
+  const pending = holdSaveReply(api.native)
   await editQueued(wrapper, 'B')
   await vi.advanceTimersByTimeAsync(180)
-  expect(saveDraft).toHaveBeenCalledOnce()
+  expect(api.native.saveDraft).toHaveBeenCalledOnce()
   expect(server.saved.items).toEqual([task('B', expect.any(String))])
   return { wrapper, pinia, api, server, start, pending, savedId: server.saved.items[0]!.id }
 }
