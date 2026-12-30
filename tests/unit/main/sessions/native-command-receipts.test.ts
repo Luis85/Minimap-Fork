@@ -159,6 +159,52 @@ it('sperrt im laufenden Chat nur die widersprüchliche Runde und bestätigt nach
   expect(checkCommand(restored, next)).toEqual({ value: restored.conversation })
 })
 
+function conflictingTextReceipts() {
+  const data = nativeAppData()
+  const files = memoryChatFiles(data)
+  const append = vi.fn(files.append)
+  const history = chatHistory(data, { ...files, append })
+  const entry = chat(plain)
+  completeRound(entry, draft)
+  expect(history.save(entry)).toEqual({ value: true })
+  entry.title = 'Bisheriger Titel'
+  expect(history.save(entry)).toEqual({ value: true })
+  expect(checkCommand(entry, plain)).toEqual({ value: entry.conversation })
+
+  const original = files.read(receipts)
+  if ('reason' in original || original.value === undefined) throw new Error(receipts)
+  const { commandId, submittedAt } = entry.conversation.history[0]!
+  const first = { commandId, submittedAt, digest: commandDigest(plain) }
+  const conflict = { ...first, digest: commandDigest({ ...plain, prompt: 'Lies die andere Notiz' }) }
+  const rows = [first, conflict, entry.commandReceipts![0]!]
+  expect(files.write(receipts, JSON.stringify({ format: 1, rows }))).toEqual({ value: true })
+  return { data, files, append, history, entry, original: original.value }
+}
+
+it('sperrt bei widersprüchlichen Belegen die Textrunde ohne eigenen Beleg und bestätigt die intakte Runde', () => {
+  const { history, entry } = conflictingTextReceipts()
+  expect(history.save(entry)).toEqual({ reason: 'wrong-request' })
+  expect.soft(checkCommand(entry, plain)).toEqual({ reason: 'wrong-request' })
+  expect(checkCommand(entry, draft)).toEqual({ value: entry.conversation })
+})
+
+it('bestätigt nach Reparatur der Belegdatei die Textrunde erst nach erfolgreicher Journalsicherung wieder', () => {
+  const { data, files, append, history, entry, original } = conflictingTextReceipts()
+  expect(history.save(entry)).toEqual({ reason: 'wrong-request' })
+  expect(files.write(receipts, original)).toEqual({ value: true })
+  entry.title = 'Neuer Titel'
+  append.mockReturnValueOnce({ reason: 'storage' })
+  expect(history.save(entry)).toEqual({ reason: 'storage' })
+  expect.soft(checkCommand(entry, plain)).toEqual({ reason: 'wrong-request' })
+
+  expect(history.save(entry)).toEqual({ value: true })
+  expect(checkCommand(entry, plain)).toEqual({ value: entry.conversation })
+  const restored = loaded(memoryHistory(data))
+  expect(restored.title).toBe(entry.title)
+  expect(checkCommand(restored, plain)).toEqual({ value: restored.conversation })
+  expect(checkCommand(restored, draft)).toEqual({ value: restored.conversation })
+})
+
 it('bestätigt denselben Auftrag auch bei zwei identischen Belegen', () => {
   const data = nativeAppData()
   const entry = chat(draft)
