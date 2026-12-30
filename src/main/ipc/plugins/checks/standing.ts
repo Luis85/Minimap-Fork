@@ -22,6 +22,7 @@ import {
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { GitWorkflow } from '../../../ports/git'
 import { askWorkflows, versionOf, type AskWorkflows } from './ask-workflows'
+import type { PullPlaces } from './folder'
 import { checkOutcome } from './outcome'
 import { checkOverview } from './overview'
 
@@ -31,6 +32,7 @@ interface Parts {
   measurements: Pick<Measurements, 'read' | 'begun'>
   originOf: OriginOf
   pulls: Pick<PullReading, 'named'>
+  foldersOf: PullPlaces['foldersOf']
   /** Ändert die eigenen Checks eines Pull Requests (`pull-changes.ts`). */
   change: ImplOf<'project-checks', 'main'>['change']
   /** Fragt am Tor als diese Erweiterung. */
@@ -44,7 +46,7 @@ type Pull = Parameters<Standing>[0]
 const RECENT = 100
 
 export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> {
-  const { files, git, measurements, gate, originOf, pulls, change } = parts
+  const { files, git, measurements, gate, originOf, pulls, foldersOf, change } = parts
   const asking = (environment: AbsolutePath): AskWorkflows =>
     askWorkflows((operation, input) => gate.call(operation, input, { environment }))
 
@@ -177,9 +179,9 @@ export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> 
     standing: async (pull) => ({ value: await standing(pull) }),
     outcome: checkOutcome(asking),
     change,
-    overview: checkOverview({ files, measurements, asking }),
-    async began({ environment, run }) {
-      const origin = await originOf(environment)
+    overview: checkOverview({ files, measurements, asking, pulls, foldersOf }),
+    async began({ environment, run, worktree }) {
+      const origin = await originOf(worktree ?? environment)
       if (origin) await measurements.begun(environment, { ...origin, run })
       return { value: null }
     }

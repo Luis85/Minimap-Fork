@@ -12,6 +12,8 @@ import ConfirmDock from '../sessions/ConfirmDock.vue'
 
 const props = defineProps<{
   check: RemoteCheck
+  /** Er gehört nur zu einer Arbeit: Ändern geht dort. */
+  ofPull: boolean
   /** Für diese Ereignisse steht die Rückfrage da. */
   asked: readonly CheckStart[] | undefined
   locked: boolean
@@ -42,7 +44,7 @@ const startable = computed(() => props.check.approval === 'granted' && props.che
   />
   <ScreenDock v-else choice>
     <UButton
-      v-if="device.start"
+      v-if="device.start && !ofPull"
       color="neutral"
       variant="outline"
       :disabled="!online"

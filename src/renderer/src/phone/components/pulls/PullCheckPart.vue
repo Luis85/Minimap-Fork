@@ -1,14 +1,17 @@
 <script setup lang="ts">
 /** Ein Teil der Checks an einer Arbeit (checks/21): die eigenen oder die des Projekts. Im Slot steht, was darunter kommt. */
 import type { ProjectCheckView } from '../../../../../shared/pull-request-view'
+import type { CheckPlace } from '../../route'
 import PullProjectCheck from './PullProjectCheck.vue'
 
 defineProps<{
   /** `empty`: was ohne Checks dasteht. */
   part: { key: string; title: string; note: string | undefined; checks: ProjectCheckView[]; empty: string }
   locked: boolean
+  /** Wo sich ein Check öffnen lässt; ohne nirgends. */
+  placeOf?: (check: ProjectCheckView) => CheckPlace | undefined
 }>()
-defineEmits<{ change: [check: ProjectCheckView]; remove: [check: ProjectCheckView] }>()
+defineEmits<{ open: [place: CheckPlace]; change: [check: ProjectCheckView]; remove: [check: ProjectCheckView] }>()
 </script>
 
 <template>
@@ -21,6 +24,8 @@ defineEmits<{ change: [check: ProjectCheckView]; remove: [check: ProjectCheckVie
       :key="check.edit?.name ?? index"
       :check="check"
       :locked="locked"
+      :place="placeOf?.(check)"
+      @open="$emit('open', $event)"
       @change="$emit('change', check)"
       @remove="$emit('remove', check)"
     />

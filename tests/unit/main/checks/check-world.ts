@@ -20,7 +20,9 @@ export const client = { ...codex, environment: root } as RecognizedCaller
 /** Der Worktree eines Agenten; mit eigenen Dateien, weil der Ersatz im Speicher nur einen Ordner kennt. */
 export const TREE = absolutePath('/worktree-fix')
 
-export async function world(tree?: EnvironmentFiles) {
+/** `pull`: der Pull Request, dessen Branch im Worktree liegt; seine eigenen Checks zählen dort mit (checks/23). */
+export async function world(tree?: EnvironmentFiles, pull?: string) {
+  const ofTree = (folder: string) => ({ pull: folder === TREE ? pull : undefined })
   const at = (files: EnvironmentFiles, folder: string) => (folder === TREE && tree) || files
   const all = await runsWorld(
     workflow([service('eins')]),
@@ -38,11 +40,12 @@ export async function world(tree?: EnvironmentFiles) {
         pullRequestClaims: () => undefined,
         workflowDefinitions: () => [
           async (files, environment) => {
-            const read = await readProjectChecks(at(files, environment), environment)
+            const read = await readProjectChecks(at(files, environment), environment, ofTree(environment))
             return 'reason' in read ? [] : read.checks.map(({ definition }) => definition)
           }
         ],
-        workflowSources: (files, environment, version) => checkSources(at(files, environment), environment, version)
+        workflowSources: (files, environment, version) =>
+          checkSources(at(files, environment), environment, version, ofTree(environment).pull)
       }
     })
   )

@@ -53,6 +53,7 @@ async function setup() {
   const { standing } = projectStanding({
     files: memoryFiles({}),
     git: workflow,
+    foldersOf: () => [],
     measurements: { read: async () => (broken.now ? undefined : kept), begun: vi.fn() },
     originOf: async () => undefined,
     pulls: { named: async () => undefined },

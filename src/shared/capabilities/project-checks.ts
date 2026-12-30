@@ -46,16 +46,19 @@ export const projectChecks = defineCapability({
         reasons: ['missing'],
         sync: false
       }),
-      /** Die Checks im Ordner des Projekts mit Freigabe, typischer Dauer und den letzten Läufen. */
+      /**
+       * Die Checks im Ordner des Projekts mit Freigabe, typischer Dauer und den letzten Läufen; mit `pull` stattdessen die
+       * eigenen dieses Pull Requests (checks/23). `worktree`: wo sein Branch liegt, wenn nicht im Ordner des Projekts.
+       */
       overview: method({
-        input: v.object({ environment: folder }),
-        output: checkOverviewSchema,
-        reasons: ['unavailable'],
+        input: v.object({ environment: folder, pull: v.exactOptional(v.string()) }),
+        output: v.object({ ...checkOverviewSchema.entries, worktree: v.exactOptional(folder) }),
+        reasons: ['unavailable', 'no-branch'],
         sync: false
       }),
-      /** Ein Lauf begann von Hand: Der Anbieter hält fest, welchen Stand des Ordners er prüft. */
+      /** Ein Lauf begann von Hand: Der Anbieter hält fest, welchen Stand des Ordners er prüft, bei `worktree` den von dort. */
       began: method({
-        input: v.object({ environment: folder, run: v.string() }),
+        input: v.object({ environment: folder, run: v.string(), worktree: v.exactOptional(folder) }),
         output: v.null(),
         reasons: [],
         sync: false

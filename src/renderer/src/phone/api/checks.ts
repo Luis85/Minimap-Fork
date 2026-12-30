@@ -3,16 +3,19 @@ import * as v from 'valibot'
 import { remotePaths } from '../../../../shared/remote'
 import {
   checkContentPath,
+  pullChecksPath,
   remoteAccessList,
   remoteCheckContent,
   remoteCheckProjects,
   remoteCheckRefused,
+  remotePullChecks,
   type RemoteAccess,
   type RemoteAccessDecision,
   type RemoteCheckContent,
   type RemoteCheckOrder,
   type RemoteCheckProject,
-  type RemoteCheckRefusal
+  type RemoteCheckRefusal,
+  type RemotePullChecks
 } from '../../../../shared/remote/checks'
 import { patient } from './outcome'
 import { read, type Send, type Unread } from './sessions'
@@ -23,16 +26,20 @@ export type CheckOutcome = 'done' | 'unconfirmed' | RemoteCheckRefusal
 export async function listChecks(send: Send): Promise<RemoteCheckProject[] | Unread> {
   return read(remoteCheckProjects, await patient(() => send(remotePaths.checks)))
 }
+/** Die eigenen Checks eines Pull Requests. */
+export async function listPullChecks(send: Send, project: string, pull: string): Promise<RemotePullChecks | Unread> {
+  return read(remotePullChecks, await patient(() => send(pullChecksPath(project, pull))))
+}
 export async function listAccess(send: Send): Promise<RemoteAccess[] | Unread> {
   return read(remoteAccessList, await send(remotePaths.access))
 }
 /** `left`: Wer die Ansicht verlässt, wartet nicht weiter. */
 export async function readCheckContent(
   send: Send,
-  { project, name }: { project: string; name: string },
+  { project, name, pull }: { project: string; name: string; pull?: string },
   left: AbortSignal
 ): Promise<RemoteCheckContent | Unread> {
-  return read(remoteCheckContent, await patient(() => send(checkContentPath(project, name), undefined, left)))
+  return read(remoteCheckContent, await patient(() => send(checkContentPath(project, name, pull), undefined, left)))
 }
 
 async function decide(send: Send, path: string, order: unknown): Promise<CheckOutcome> {

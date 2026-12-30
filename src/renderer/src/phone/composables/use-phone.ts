@@ -70,12 +70,13 @@ function openedRow({
     pageFrom,
     page?.id,
     session?.id,
+    // Ein eigener Check liegt über seinem Pull Request.
+    check && checkKey(check),
     pull?.id,
     feature && featureRow(feature),
     inbox?.id,
     grant?.request.id,
-    access && accessKey(access),
-    check && checkKey(check)
+    access && accessKey(access)
   ]
   return above.find((row) => row !== undefined) ?? (agent && agentKey(agent))
 }
@@ -127,7 +128,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
   const waitingPulls = useWaitingPulls(pulls.read)
   const inbox = useInbox(() => route.value.tab === 'inbox' && (wide.value || !route.value.inbox))
   const agents = useAgents(() => !!route.value.agents)
-  const checks = useChecks(() => !!route.value.checks)
+  const checks = useChecks(() => route.value)
   const grants = useGrants(() => route.value.grant)
   const waiting = computed(() => ({
     chats: count.value + grants.items.value.length,

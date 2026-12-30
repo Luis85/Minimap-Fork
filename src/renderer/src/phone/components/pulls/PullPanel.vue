@@ -32,6 +32,7 @@ const t = useRemoteText()
 const messages = usePrMessages()
 const view = computed(() => props.answer?.view)
 const projectChecks = computed(() => view.value?.projectChecks ?? [])
+const projectId = computed(() => props.answer?.projectId)
 const checksOpen = computed(() => view.value?.checksOpen ?? false)
 const absent = computed(() => !view.value || missingParts(view.value).some((part) => part === props.tab))
 /** Die Änderungen kennt der Rechner selbst; alles andere altert. */
@@ -92,6 +93,7 @@ const apart = usePrApart(() =>
     v-if="tab === 'checks'"
     :checks="projectChecks"
     :pull="row.id"
+    :project="projectId"
     :open="checksOpen"
     :done="!!row.done"
     @changed="$emit('retry')"

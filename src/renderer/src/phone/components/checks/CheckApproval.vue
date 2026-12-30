@@ -32,7 +32,7 @@ const { online, send } = useConnection()
 const content = shallowRef<GrantRequest>()
 const unread = ref<'gone' | 'granted' | 'failed'>()
 const asking = ref(false)
-const { busy, give, understood, notice: refused } = useCheckOrder(place.project)
+const { busy, give, understood, notice: refused } = useCheckOrder(place)
 const complete = computed(() => !!content.value && fullyShown(content.value))
 /** In der Liste steht inzwischen eine andere Fassung. */
 const outdated = computed(() => {
@@ -66,7 +66,7 @@ async function approve(): Promise<void> {
   if (!content.value) return
   const { workflow, seen } = content.value
   if (await give({ name: place.name, workflow }, 'approve', { seen }))
-    navigation.lost({ tab: 'device', checks: true, check: place }, l.value.approved)
+    navigation.lost({ ...navigation.underCheck(place), check: place }, l.value.approved)
 }
 </script>
 
