@@ -20,11 +20,11 @@ Fassung: 0.1.0, vor dem Merge von #372 (Projektleitung, 30.12.2026, 12:08 Uhr) �
   - Prüfung: review · `StartProgress.test.ts`, Probe am Nachbau bei 390 und 320 px
 - [x] „Erneut versuchen“ nach dieser Meldung beginnt einen eigenen Chat.
   - Prüfung: review · `StartProgress.test.ts`
-- [ ] Die Wahl (Rechte, Modell, Aufwand, Ordner) bleibt mit dem Text stehen, auch nach dem Neuladen und wenn iOS die App beendete. Fehlt etwas davon im Angebot, nennt es das Formular und sendet erst nach einer neuen Wahl oder nach „So übernehmen“.
+- [x] Die Wahl (Rechte, Modell, Aufwand, Ordner) bleibt mit dem Text stehen, auch nach dem Neuladen und wenn iOS die App beendete. Fehlt etwas davon im Angebot, nennt es das Formular und sendet erst nach einer neuen Wahl oder nach „So übernehmen“.
   - Prüfung: critical · nie mehr Rechte als gewählt · `KeptChoice.test.ts`, Probe am Nachbau bei 390 und 320 px
-- [ ] Die Wahl gilt nur in dem Projekt und dem Formular, in dem sie getroffen wurde; der Text wandert weiter mit. Ändert der Nutzer danach eine Einstellung, gilt sie für alles, was er hier nicht selbst wählte.
+- [x] Die Wahl gilt nur in dem Projekt und dem Formular, in dem sie getroffen wurde; der Text wandert weiter mit. Ändert der Nutzer danach eine Einstellung, gilt sie für alles, was er hier nicht selbst wählte.
   - Prüfung: critical · keine Rechte aus einem anderen Projekt · `KeptChoice.test.ts`, Probe am Nachbau bei 390 und 320 px
-- [ ] Ging ein Bild oder eine Datei beim Neuladen verloren, sagt es ein Satz am Formular, bis ein neuer Anhang da ist.
+- [x] Ging ein Bild oder eine Datei beim Neuladen verloren, sagt es ein Satz am Formular, bis ein neuer Anhang da ist.
   - Prüfung: review · `KeptChoice.test.ts`
 
 ## Comments
@@ -37,3 +37,4 @@ Fassung: 0.1.0, vor dem Merge von #372 (Projektleitung, 30.12.2026, 12:08 Uhr) �
 - 30.12.2026, codex-1: P2, die gewählten Rechte gingen beim Neuladen verloren. Behoben in `2a8216e681`; die letzten zwei Kriterien hake ich nach grüner CI ab.
 - P3 von codex-1, für später: Nach einem Neuaufbau, abweichendem Text unter der alten Kennung und dann wieder dem ersten Auftrag meldet der Rechner „geändert“ statt des ersten Chats (`session-start.ts:348-360`). Es bleibt bei einem Chat, das neue Handy kommt dort nicht hin.
 - 30.12.2026, codex-1 zu `3cd0719c72`: zwei P2. Die Wahl wanderte in ein anderes Projekt und in „Neue Idee“, und ein fehlender Worktree wurde nach dem Neuladen still zum Hauptordner. Beides behoben, Spitze `a399c329d8`.
+- 30.12.2026, Umsetzung: CI zu `06b3d944c4` ganz grün (38 Prüfungen, Lauf 52767556826), auch Windows und macOS. Die letzten Kriterien abgehakt; die Nachprüfung durch codex-1 steht noch aus. Findet sie wieder einen P2 am Merken der Wahl, gilt der Rückfall der Projektleitung von 15:04 Uhr.

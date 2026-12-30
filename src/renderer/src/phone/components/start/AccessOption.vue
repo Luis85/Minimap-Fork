@@ -13,6 +13,7 @@ const props = defineProps<{
   choice: StartChoice
   differs?: boolean | undefined
   field?: boolean
+  disabled?: boolean
 }>()
 const emit = defineEmits<{ pick: [profile: StartChoice['profile']] }>()
 const messages = useMessages()
@@ -31,6 +32,7 @@ function pick(value: string): void {
     :shown="words[choice.profile]"
     :differs="differs"
     :field="field"
+    :disabled="disabled"
     @pick="pick"
   >
     <template #icon><AccessIcon :profile="choice.profile" /></template>
