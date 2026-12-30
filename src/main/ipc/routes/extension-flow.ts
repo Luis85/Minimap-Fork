@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { ExtensionTarget, ExtensionRequest, ExtensionResponse } from '../../../shared/sessions/native-extensions'
 import { extensionArguments } from '../../../shared/sessions/extension-arguments'
+import { oncePermit, type OncePermit } from '../../page/once-permit'
 import type { Catalog, ExtensionServer, NativeExtensions, ToolInvocation } from '../../ports/native-extensions'
 
 type Base = {
@@ -12,7 +13,7 @@ type Base = {
   cwd: AbsolutePath
 }
 type Next = { action: 'list' } | { action: 'review'; catalog: Catalog } | { action: 'call'; call: ToolInvocation }
-type Permit = Base & { next: Next; token: string; expires: number }
+type Grant = Base & { next: Next; token: string }
 type Selection = {
   sessionId: SessionId
   sequence: number
@@ -20,6 +21,8 @@ type Selection = {
   cwd: AbsolutePath
   allowed: () => boolean
 }
+/** So lange darf der Nutzer die nächste Bestätigung überlegen. */
+const PERMIT_MS = 120_000
 const stale = { reason: 'changed' } as const
 const invalid = { reason: 'invalid' } as const
 const denied = { reason: 'denied' } as const
@@ -28,30 +31,25 @@ function metadata({ server, cwd }: Base) {
 }
 
 export function extensionFlow() {
-  let pending: Permit | undefined
+  let pending: OncePermit<Grant> | undefined
   let active: { id: SessionId; controller: AbortController } | undefined
   function dispose() {
-    pending = undefined
+    pending?.drop()
     active?.controller.abort()
   }
   function permit(base: Base, next: Next) {
     const token = randomUUID()
-    pending = { ...base, next, token, expires: Date.now() + 120000 }
+    pending = oncePermit({ ...base, next, token }, PERMIT_MS)
     return token
   }
   function take(input: Exclude<ExtensionRequest, { action: 'inspect' | 'cancel' }>) {
-    const state = pending
-    if (
-      !state ||
-      state.token !== input.token ||
-      state.sessionId !== input.sessionId ||
-      state.next.action !== input.action
-    )
-      return
-    pending = undefined
-    return state.expires > Date.now() ? state : undefined
+    const permit = pending
+    if (!permit) return
+    const { token, sessionId, next } = permit.value
+    if (token !== input.token || sessionId !== input.sessionId || next.action !== input.action) return
+    return permit.take() ? permit : undefined
   }
-  function review(grant: Permit, input: Extract<ExtensionRequest, { action: 'review' }>): ExtensionResponse {
+  function review(grant: Grant, input: Extract<ExtensionRequest, { action: 'review' }>): ExtensionResponse {
     const next = grant.next
     if (next.action !== 'review' || !next.catalog.tools.some((item) => item.name === input.tool)) return stale
     const json = extensionArguments(input.json)
@@ -62,7 +60,7 @@ export function extensionFlow() {
   async function invoke(
     service: NativeExtensions,
     provider: string,
-    grant: Permit,
+    grant: Grant,
     signal: AbortSignal,
     allowed: () => boolean
   ): Promise<ExtensionResponse> {
@@ -97,7 +95,7 @@ export function extensionFlow() {
     execute: Execute
   ): Promise<ExtensionResponse> {
     if (input.action === 'cancel') {
-      if (pending?.sessionId === input.sessionId || active?.id === input.sessionId) dispose()
+      if (pending?.value.sessionId === input.sessionId || active?.id === input.sessionId) dispose()
       return { reason: 'canceled' }
     }
     if (active) return { reason: 'busy' }
@@ -105,7 +103,7 @@ export function extensionFlow() {
     active = { id: input.sessionId, controller }
     try {
       if (input.action === 'inspect') {
-        pending = undefined
+        pending?.drop()
         return await execute(input.target, controller.signal, async (current) => {
           const server = await service.inspect(provider, current.cwd, input.target)
           if ('reason' in server) return server
@@ -114,13 +112,14 @@ export function extensionFlow() {
           return { kind: 'setup', ...metadata(base), token: permit(base, { action: 'list' }) }
         })
       }
-      const grant = take(input)
-      if (!grant) return stale
+      const taken = take(input)
+      if (!taken) return stale
+      const grant = taken.value
       return await execute(grant.target, controller.signal, async (current) => {
         if (current.cwd !== grant.cwd || current.sequence !== grant.sequence) return stale
         if (input.action === 'review') {
           const response = review(grant, input)
-          if ('reason' in response && response.reason === 'invalid') pending = grant
+          if ('reason' in response && response.reason === 'invalid') taken.giveBack()
           return response
         }
         return invoke(service, provider, grant, controller.signal, current.allowed)

@@ -9,14 +9,8 @@ interface Place {
   readonly reason: string
 }
 
-/** Routen reichen nur weiter (ADR 0015): Freigaben mit eigener Uhr, bis vertrag-und-ipc/04 sie herausholt. */
-export const ROUTES_WITH_CLOCK: readonly Place[] = [
-  {
-    file: 'src/main/ipc/routes/extension-flow.ts',
-    reason: 'Die Freigabe einer Erweiterung läuft nach zwei Minuten ab.'
-  },
-  { file: 'src/main/ipc/routes/terminal-focus.ts', reason: 'Die Freigabe für den Fokus läuft nach drei Sekunden ab.' }
-]
+/** Routen reichen nur weiter (ADR 0015). Leer seit vertrag-und-ipc/04: Freigaben mit Ablauf baut `src/main/page/once-permit.ts`. */
+export const ROUTES_WITH_CLOCK: readonly Place[] = []
 
 interface Listener extends Place {
   /** Die Angaben an `listen`, wie sie im Code stehen. */

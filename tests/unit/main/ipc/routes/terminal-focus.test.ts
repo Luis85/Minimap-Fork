@@ -93,6 +93,30 @@ describe('Session in einem anderen Fenster zeigen', () => {
     }
   )
 
+  it('eine Freigabe gilt drei Sekunden', async () => {
+    const app = world()
+    const asking = window()
+    const sessionId = session('frist')
+    app.sessions.listedNow.mockResolvedValue({ attachId: id('kurz') })
+    expect(await app.attach(sessionId, window())).toEqual(attached)
+    const start = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(start)
+    try {
+      for (const [later, shown] of [
+        [2_999, true],
+        [3_001, false]
+      ] as const) {
+        clock.mockReturnValue(start)
+        const prepared = await app.prepareFocus(sessionId, asking)
+        if (!prepared) throw new Error('Das andere Fenster wurde nicht gefunden.')
+        clock.mockReturnValue(start + later)
+        expect(await app.commitFocus(prepared.permit, asking)).toBe(shown)
+      }
+    } finally {
+      clock.mockRestore()
+    }
+  })
+
   it('holt ein noch fortsetzendes Fenster nach vorn, ohne dort ein Terminal zu öffnen', async () => {
     const app = world()
     const asking = window()
