@@ -4,7 +4,7 @@ import type { remoteText } from '../../../../shared/i18n/remote'
 import type { RemoteRow } from '../../../../shared/remote'
 import type { RemoteAbout } from '../../../../shared/remote/about'
 import { currentLocale } from '../../composables/use-i18n'
-import { durationWord } from '../pulls/pull-words'
+import { durationWord } from '../../costs/format'
 
 /** `note`: steht klein unter dem Wert. */
 type Row = [name: string, value: string | undefined, note?: string | undefined]

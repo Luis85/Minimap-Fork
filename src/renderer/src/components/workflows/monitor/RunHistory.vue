@@ -7,6 +7,7 @@ import { haltOf } from '../../../../../shared/workflows/halt'
 import { useViewStore } from '../../../stores/view'
 import { activationLine } from '../../../workflows/autopilots/lines'
 import { runWord } from '../../../workflows/run-report'
+import OlderRuns from './OlderRuns.vue'
 import UnreadableGrants from './UnreadableGrants.vue'
 const store = useWorkflowRunsStore()
 const view = useViewStore()
@@ -45,6 +46,7 @@ const rows = computed(() =>
       <span>{{ runWord(run, last, t.workflows) }}<template v-if="until && haltOf(run)"> · {{ until }}</template></span>
       <time :datetime="new Date(last.at).toISOString()">{{ new Date(last.at).toLocaleString() }}</time>
     </button>
+    <OlderRuns />
   </details>
 </template>
 <style scoped>

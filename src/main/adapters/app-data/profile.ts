@@ -39,6 +39,7 @@ import { jsonAccountBindings } from './account-bindings'
 import { jsonDirectBindings } from './direct-bindings'
 import { createStartedFromStore } from './started-from'
 import { AGENTS_KEPT, createAutomaticSessionsStore } from './automatic-sessions'
+import type { RunArchive } from '../../ports/run-archive'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import { jsonRecents } from './recents'
 import { jsonSettings } from './settings'
@@ -50,7 +51,8 @@ export function jsonProfile(
   data: AppData,
   log: Pick<Logger, 'error'>,
   paths: PathPlatform,
-  places?: ProjectPlaces
+  places?: ProjectPlaces,
+  runArchive?: RunArchive
 ): Omit<Profile, 'history'> {
   const linked = sessionLinks(data, paths)
   const { forget, wasBroken, ...ordered } = jsonChatList(data)
@@ -77,7 +79,7 @@ export function jsonProfile(
     research: jsonResearch(data),
     editor: jsonEditor(data),
     worktrees: jsonWorktrees(data),
-    workflows: jsonWorkflows(data),
+    workflows: jsonWorkflows(data, runArchive),
     providers: jsonProviderProfile(data, paths, places),
     boardConfig: jsonBoardConfig(data),
     autopilot: {

@@ -11,6 +11,10 @@ import { callRefusals } from './call-refusals'
 export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_REASONS, string>> = {
   // Warum ein Lauf zum Modell gar nicht erst begann; „zu groß“ steht unten für jede Operation gleich.
   ...callRefusals,
+  granted: 'schon freigegeben',
+  declined: 'abgelehnt',
+  'too-many-requests': 'zu viele offene Bitten',
+  incomplete: 'nur am Rechner',
   'unknown-operation': 'Operation unbekannt',
   'invalid-input': 'Eingabe ungültig',
   'no-caller': 'Aufrufer unbekannt',
@@ -105,7 +109,6 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'not-own': 'fremder Vorschlag',
   'no-own-chat': 'kein eigener Chat',
   pending: 'noch offen',
-  declined: 'abgelehnt',
   'read-only': 'Chat liest nur',
   'is-branch': 'Zweig eines Agenten',
   'too-many-branches': 'zu viele Zweige',

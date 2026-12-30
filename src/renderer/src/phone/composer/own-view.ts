@@ -71,14 +71,15 @@ function spotOfPull({ part }: Route, { id, title, number, branch, project }: Non
   return { place: { page: 'pull', tab: part ?? 'overview', item: own }, project: { name: project } }
 }
 
-/** In den Einstellungen: ein Agent, ihre Liste oder die Berichte. */
-function spotOfSettings({ route: { agent, agents, pages }, titles, projects }: Seen): Spot | undefined {
+/** In den Einstellungen: ein Agent, ihre Liste, die Checks oder die Berichte. */
+function spotOfSettings({ route: { agent, agents, checks, pages }, titles, projects }: Seen): Spot | undefined {
   if (agent?.id !== undefined) {
     const name = projects.find(({ id }) => id === agent.project)?.name ?? agent.project
     const place = { page: 'agent', item: item('agent', agent.id, titles.agent ?? agent.id) } as const
     return { place, project: { id: agent.project, name } }
   }
   if (agents) return { place: { page: 'agents' } }
+  if (checks) return { place: { page: 'checks' } }
   return pages ? { place: { page: 'reports' } } : undefined
 }
 

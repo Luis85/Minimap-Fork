@@ -9,6 +9,8 @@ import type { RemoteChat } from '../../ports/remote-control'
 import { viewFor } from '../../../shared/remote/device-rights'
 import { leave, reply, soon, type RequestScope } from './scope'
 import { stream } from './stream'
+import { readAccess } from './checks'
+import { readGrants } from './grants'
 
 /** Ob es den Bereich Pull Requests gibt: nur, solange eine Erweiterung sie anbietet. */
 const hasPulls = ({ pulls }: RemoteChat) => pulls.available()
@@ -132,6 +134,19 @@ async function readAgent(rest: string, scope: RequestScope) {
   return readOffered(scope, agents, () => agents.read(project, id))
 }
 
+/** `rest`: Projekt und Check, wie `checkContentPath` sie schreibt; den Inhalt sieht nur, wer ihn auch freigeben darf. */
+async function readCheckContent(rest: string, scope: RequestScope) {
+  const [, project, id] = rest.match(/^([0-9a-f-]{36})\/([^/]{1,600})$/) ?? []
+  const name = decoded(id ?? '')
+  if (!project || !name) return scope.finish(400)
+  const { devices, token, chat } = scope
+  if (!devices.controls(token)) return scope.finish(403)
+  return readLater(scope, async () => {
+    const content = await chat.checks.content(project, name)
+    return () => (devices.controls(token) ? content : { reason: 'gone' })
+  })
+}
+
 /** `rest`: Session und Eintrag, wie `historyPath` sie schreibt; gelesen wird, was davor steht. */
 async function readEarlier(rest: string, scope: RequestScope) {
   const [, id, before] = rest.match(/^([0-9a-f-]{36})\/(\d{1,9})$/) ?? []
@@ -207,6 +222,7 @@ const items: readonly (readonly [item: string, way: ItemWay])[] = [
   [remoteItems.pullSessions, readPullSessions],
   [remoteItems.inboxChat, (id, scope) => readOffered(scope, scope.chat.inbox, () => scope.chat.inbox.read(id))],
   [remoteItems.agent, readAgent],
+  [remoteItems.checkContent, readCheckContent],
   [remoteItems.page, (id, scope) => readSlowly(scope, () => readPage(id, scope))],
   [remoteItems.pageTicket, readTicket],
   [remoteItems.linked, readLinked],
@@ -239,5 +255,8 @@ export async function read(url: string, response: ServerResponse, scope: Request
   if (url === remotePaths.inbox) return readOffered(scope, inbox, inbox.list)
   if (url === remotePaths.pages) return readSlowly(scope, scope.chat.pages.list)
   if (url === remotePaths.agents) return readOffered(scope, agents, agents.list)
+  if (url === remotePaths.grants) return readGrants(scope)
+  if (url === remotePaths.checks) return readSlowly(scope, scope.chat.checks.list)
+  if (url === remotePaths.access) return readAccess(scope)
   return readItem(url, response, scope)
 }

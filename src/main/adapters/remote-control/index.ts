@@ -12,7 +12,8 @@ import type { RemoteLog } from './pairing-log'
 import { read } from './reads'
 import type { Devices, Finish, RequestScope, Unfetched } from './scope'
 import { limitPerSender } from './sender-limit'
-import { addresses, identity, privateAddress } from './identity'
+import { approvedIdentity } from './approved-identity'
+import { addresses, privateAddress } from './identity'
 import { pairing } from './pairing'
 import { createServer } from 'node:https'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -167,35 +168,6 @@ export interface RemotePlace {
   port: number
 }
 
-/**
- * Das Zertifikat, wenn der Kern den Start damit erlaubt. Ein neues legt der Kern über `keep` ab, auch wenn es auf die
- * Bestätigung wartet: Sonst läge beim nächsten Einschalten wieder ein anderes vor.
- */
-async function approved(trust: CertificateTrust, folder: string, ips: string[]) {
-  const presented = await identity(folder, ips)
-  if (!presented) return { reason: 'certificate' } as const
-  const { fingerprint, custom, replaces, keep } = presented
-  const answer = await trust.check({
-    ...{ fingerprint, custom },
-    ...(replaces !== undefined && { replaces }),
-    ...(keep && { keep })
-  })
-  return 'reason' in answer ? answer : presented
-}
-
-/** Die letzte Prüfung eines Zertifikats; siehe `inTurn`. */
-let lastCheck: Promise<unknown> = Promise.resolve()
-
-/**
- * Nacheinander: Wer aus- und gleich wieder einschaltet, hat zwei Starts zugleich. Erzeugten beide ein Zertifikat, läge am
- * Ende das eine im Ordner und das andere wäre bekannt.
- */
-function inTurn<T>(work: () => Promise<T>): Promise<T> {
-  const turn = lastCheck.then(work)
-  lastCheck = turn.catch(() => undefined)
-  return turn
-}
-
 /** Was der Kern der Freigabe mitgibt; `log` und `invites` wie bei `RemoteControl`. */
 interface RemoteParts {
   chat: RemoteChat
@@ -218,7 +190,7 @@ export async function serveRemote(
     if (!page) return { reason: 'unbuilt' }
     const ips = place.addresses ?? addresses()
     if (!ips.length) return { reason: 'network' }
-    const credentials = await inTurn(() => approved(certificate, folder, ips))
+    const credentials = await approvedIdentity(certificate, folder, ips)
     if ('reason' in credentials) return credentials
     devices = pairing(paired, chat.id, log, invites)
     return await listen(chat, credentials, devices, { icons, page }, port, platform)

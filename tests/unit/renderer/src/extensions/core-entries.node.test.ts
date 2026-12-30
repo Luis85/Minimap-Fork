@@ -102,6 +102,7 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
         state: { kind: 'on' },
         parts: 'main'
       },
+      { id: 'checks', name: { de: 'Checks', en: 'Checks' }, origin: 'core', state: { kind: 'on' }, parts: 'main' },
       {
         id: 'worktrees',
         name: { de: 'Worktrees', en: 'Worktrees' },

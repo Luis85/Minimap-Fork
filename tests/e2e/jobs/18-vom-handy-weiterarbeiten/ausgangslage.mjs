@@ -17,7 +17,11 @@ const leftovers = [
   'konten-layouts.json',
   'session-accounts.json',
   'open-projects.json',
-  'remote-ids.json'
+  'remote-ids.json',
+  // Freigaben und Automatik der Checks; mit einer alten Freigabe zeigte der nächste Fall nur noch, was sich änderte.
+  'workflow-policy.json',
+  'workflow-triggers.json',
+  'workflow-grant-requests.json'
 ]
 
 /** Der Haken „Beim Start von Minimap aktivieren“ gälte sonst auch für die folgenden Fälle. */

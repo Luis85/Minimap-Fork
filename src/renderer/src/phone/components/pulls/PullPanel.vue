@@ -13,6 +13,7 @@ import PullChanges from './PullChanges.vue'
 import PullChecks from './PullChecks.vue'
 import PullDiscussion from './PullDiscussion.vue'
 import PullOverview from './PullOverview.vue'
+import PullProjectChecks from './PullProjectChecks.vue'
 
 const props = defineProps<{
   tab: PullTab
@@ -30,6 +31,7 @@ defineEmits<{ retry: []; fix: [] }>()
 const t = useRemoteText()
 const messages = usePrMessages()
 const view = computed(() => props.answer?.view)
+const projectChecks = computed(() => (props.tab === 'checks' && view.value?.projectChecks) || [])
 const absent = computed(() => !view.value || missingParts(view.value).some((part) => part === props.tab))
 /** Die Änderungen kennt der Rechner selbst; alles andere altert. */
 const agoMs = computed(() => (props.tab === 'changes' ? undefined : props.answer?.agoMs))
@@ -83,6 +85,8 @@ const apart = usePrApart(() =>
     @retry="$emit('retry')"
   />
   <slot />
+  <!-- Vom Rechner selbst: Sie warten nicht auf die Plattform. -->
+  <PullProjectChecks :checks="projectChecks" />
   <p v-if="apart" data-slot="apart" class="mt-3 mb-0 text-sm wrap-anywhere text-muted" role="status">{{ apart }}</p>
   <LoadingShape v-if="shown === 'loading'" :form="tab === 'overview' ? 'text' : 'rows'" />
   <div v-else-if="shown && view" :class="{ settles: arrived }">

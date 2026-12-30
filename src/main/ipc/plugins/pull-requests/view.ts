@@ -32,9 +32,19 @@ import { workflowConfigOf } from '../../../workflow'
 import type { WorkflowConfig } from '../../../../shared/workflow/model'
 import type { PackageSources } from '../../routes/package-sources'
 
+/** Zu so vielen Checks geht die Ausgabe mit. */
+const MAX_OUTCOMES = 20
 type Service = Pick<
   ReturnType<typeof createPullRequests>,
-  'readingFor' | 'refresh' | 'syncProblem' | 'fetched' | 'isGone' | 'ticketsAt' | 'featuresAt' | 'handOver'
+  | 'readingFor'
+  | 'refresh'
+  | 'syncProblem'
+  | 'fetched'
+  | 'isGone'
+  | 'ticketsAt'
+  | 'featuresAt'
+  | 'handOver'
+  | 'checkOutcome'
 >
 type Parts = Pick<PrParts, 'git' | 'files'> &
   Pick<PackageSources, 'boardConfig'> & { workContexts: Pick<PrParts['workContexts'], 'projectId'> }
@@ -56,6 +66,12 @@ export function pullRequestViews(
   service: Service
 ): { view: ImplOf<'pull-request-view', 'main'>; handover: ImplOf<'pull-request-handover', 'main'> } {
   const files = agentView(parts.files, viewer)
+  /** Die Läufe hinter den Checks des Projekts; was sich nicht lesen lässt, fehlt. */
+  async function outcomesOf(root: AbsolutePath, id: string, inspection: PrInspection | undefined) {
+    const runs = (inspection?.projectChecks ?? []).flatMap(({ run }) => run ?? []).slice(0, MAX_OUTCOMES)
+    const read = await Promise.all(runs.map(async (run) => [run, await service.checkOutcome(root, id, run)] as const))
+    return new Map(read.flatMap(([run, answer]) => ('value' in answer ? [[run, answer.value] as const] : [])))
+  }
   const reading = (root: AbsolutePath) => service.readingFor(root, viewer)
   /**
    * Vom Commit auf GitHub oder in seinem Branch, sonst aus der Arbeitskopie: Gebaut wird vielleicht auf einem anderen
@@ -165,7 +181,9 @@ export function pullRequestViews(
       ])
       if (signal.aborted || ('reason' in inspection && inspection.reason === 'outside-scope'))
         return refusal('unavailable')
-      const { problem, ...view } = viewOf(pr, tickets, config, inspection)
+      const outcomes = await outcomesOf(root, id, 'value' in inspection ? inspection.value : undefined)
+      if (signal.aborted) return refusal('unavailable')
+      const { problem, ...view } = viewOf(pr, tickets, config, inspection, outcomes)
       // Ohne die Plattform gefragt zu haben, ist noch offen, ob wirklich etwas fehlt.
       const known = problem && !(local && pr.platform) ? { ...view, problem } : view
       return { value: { glance: glanceOf(pr, tickets, config), view: known } }

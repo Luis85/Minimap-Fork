@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { ciOf, durationWord, pullStatus, stateWords } from '@src/renderer/src/phone/pulls/pull-words'
+import { ciOf, pullStatus, stateWords } from '@src/renderer/src/phone/pulls/pull-words'
+import { durationWord } from '@src/renderer/src/costs/format'
 import { remote } from '@src/shared/i18n/de/remote'
 import { pullRequests } from '@src/shared/i18n/de/pull-requests'
 

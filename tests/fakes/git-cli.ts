@@ -29,6 +29,8 @@ const WORKTREE_COMMANDS = Object.keys({
   advanceBranch: true,
   remoteTip: true,
   fastForward: true,
+  namesAt: true,
+  textAt: true,
   workflowSafe: true,
   workflowTip: true,
   workflowIndex: true,

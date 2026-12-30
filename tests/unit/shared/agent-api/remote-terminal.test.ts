@@ -2,10 +2,12 @@ import * as v from 'valibot'
 import { expect, it } from 'vitest'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { isMcpTool, traitsOf } from '@src/shared/agent-api/define-operation'
+import { remoteDecideGrant, remoteGrants } from '@src/shared/agent-api/operations/ask-for-a-grant'
 import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { remoteArrangePull } from '@src/shared/agent-api/operations/remote-arrange-pull'
 import { remoteRankBacklog } from '@src/shared/agent-api/operations/remote-rank-backlog'
 import { remoteAnswerQuestion } from '@src/shared/agent-api/operations/remote-answer-question'
+import { REMOTE_CHECK_OPERATIONS } from '@src/shared/agent-api/operations/remote-checks'
 import { remoteMarkRead } from '@src/shared/agent-api/operations/remote-mark-read'
 import { remoteReportView } from '@src/shared/agent-api/operations/remote-report-view'
 import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
@@ -14,8 +16,10 @@ import { remoteRefused, remoteView } from '@src/shared/remote'
 const target = { session: 's', sequence: 10 }
 const send = (input: unknown) => v.safeParse(remoteInput.input, input)
 
-it('beschränkt Terminal, offene Projekte die Ordnung der Pull Requests und die gezeigte Session auf Geräte und bietet sie nicht als MCP-Werkzeuge an', () => {
+it('beschränkt Terminal, offene Projekte, Freigaben, die Ordnung der Pull Requests und die gezeigte Session auf Geräte und bietet sie nicht als MCP-Werkzeuge an', () => {
   expect(AGENT_OPERATIONS.filter((operation) => operation.callers === 'device')).toEqual([
+    remoteGrants,
+    remoteDecideGrant,
     remoteScreen,
     remoteInput,
     remoteProjects,
@@ -23,12 +27,15 @@ it('beschränkt Terminal, offene Projekte die Ordnung der Pull Requests und die 
     remoteRankBacklog,
     remoteReportView,
     remoteMarkRead,
-    remoteAnswerQuestion
+    remoteAnswerQuestion,
+    ...REMOTE_CHECK_OPERATIONS
   ])
   for (const operation of [
     remoteScreen,
     remoteInput,
     remoteProjects,
+    remoteGrants,
+    remoteDecideGrant,
     remoteArrangePull,
     remoteRankBacklog,
     remoteReportView,

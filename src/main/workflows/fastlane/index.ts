@@ -11,8 +11,9 @@
  * Diese eine Stelle sieht auch, wenn zwei Umgebungen dasselbe Repository zeigen: Einen Pull Request bearbeitet nur eine.
  */
 import { byRank } from '../../../shared/workflows/autopilots/stack'
+import { sharesPull } from '../../../shared/workflows/pull-origin'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
-import { ongoing } from '../triggers/admission'
+import { ongoing } from '../runs/ongoing'
 import type { Deferred } from '../triggers/deferred'
 import type { LaneSource, Turn } from '../triggers/lane'
 import { createStack } from '../triggers/stack'
@@ -199,8 +200,8 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
         ...all.filter((one) => (one.member === member) === own && isOn(one, id)).map((one) => firstAt(one.run))
       )
     if (latest(false) > latest(true)) return 'done'
-    const others = all.some((one) => one.member !== member && !one.run.pull?.mergedInto && ongoing(one.run))
-    return others && !pull.mergedInto ? 'later' : undefined
+    const others = all.some((one) => one.member !== member && sharesPull(one.run.pull) && ongoing(one.run))
+    return others && sharesPull(pull) ? 'later' : undefined
   }
   /** Ein Lauf dieses Autopiloten, der in seiner Umgebung noch an ist. */
   const isOn = ({ member, run }: Seen, id: string) =>

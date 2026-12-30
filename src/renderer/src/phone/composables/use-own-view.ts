@@ -26,14 +26,15 @@ function createOwnView({ navigation, opened, project, projects, sessions, backlo
   const { send } = useConnection()
 
   function words(): ViewWords {
-    const { tabs, tree, mentions, pulls, reports, agents: team, linked } = t.value
+    const { tabs, tree, mentions, pulls, reports, agents: team, checks, linked } = t.value
     const { stages } = pr.value.pullRequests
     return {
       page: {
         ...{ home: tabs.home, backlog: tabs.pulls, feature: tabs.pulls, pull: tabs.pulls, chats: tabs.chats },
         ...{ session: tabs.chats, mindmap: tree.map, inbox: tabs.inbox, conversation: tabs.inbox },
         ...{ reports: reports.title, report: reports.title, ticket: linked.kinds.ticket },
-        ...{ agents: team.title, agent: team.title, settings: tabs.device }
+        ...{ agents: team.title, agent: team.title, checks: checks.title },
+        settings: tabs.device
       },
       tab: (tab) => (isPart(tab) ? pullTabWord(tab, pr.value.pullRequests) : mentions.view.draft),
       stage: (stage) => (stage === 'done' ? pulls.filter.done : stages[stage]),
@@ -124,6 +125,7 @@ function createOwnView({ navigation, opened, project, projects, sessions, backlo
     if (item) return item.id === undefined ? undefined : itemWays[item.kind](item.id, view)
     if (page === 'backlog') return () => toBacklog(view)
     if (page === 'agents') return () => navigation.openAgents()
+    if (page === 'checks') return () => navigation.openChecks()
     if (page === 'reports') return navigation.openPages
     const tabs = { home: 'home', chats: 'chats', inbox: 'inbox', settings: 'device' } as const
     return page in tabs ? () => navigation.go({ tab: tabs[page as keyof typeof tabs] }) : undefined

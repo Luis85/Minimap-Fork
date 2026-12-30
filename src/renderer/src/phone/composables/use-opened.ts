@@ -36,7 +36,8 @@ export function useOpened({ route, rows, pulls, features, letters }: Listed) {
   })
   /** Was in der Liste markiert ist. */
   const selected = computed(() => {
-    const { tab } = route.value
+    const { tab, grant } = route.value
+    if (grant) return grant.request.id
     if (tab === 'inbox') return inbox.value?.id
     if (tab !== 'pulls') return session.value?.id
     const { feature: open } = route.value
@@ -52,11 +53,13 @@ export function useOpened({ route, rows, pulls, features, letters }: Listed) {
     () =>
       form.value !== undefined ||
       !!(
+        route.value.grant ??
         session.value ??
         pull.value ??
         route.value.feature ??
         inbox.value ??
         route.value.agents ??
+        route.value.checks ??
         route.value.pages ??
         route.value.page
       )

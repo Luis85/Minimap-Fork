@@ -11,6 +11,7 @@ import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { groupSpot, projectsOf, rowSpot, sessionGroups, type RowPart } from '../../sessions/session-groups'
 import { treesOf, type ChatTree } from '../../sessions/tree'
+import GrantList from '../grants/GrantList.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import ViewEmpty from '../ui/ViewEmpty.vue'
 import ChatFilters from './ChatFilters.vue'
@@ -97,6 +98,7 @@ onUnmounted(() => own.edit(undefined))
       />
     </template>
     <ScreenContent>
+      <GrantList />
       <LoadingState v-if="!rows" :text="t.waits.chats" form="rows" :failed="failed" @retry="sessions.refresh" />
       <ViewEmpty
         v-else-if="!groups.length && !starting && begun === undefined"

@@ -14,7 +14,7 @@ Mehrere Sessions in einem Ordner sind beim manuellen Start ein Zustand, über de
 - **Hart bleibt, was unklar oder unbeaufsichtigt ist:**
   - Die App weist einen Start ab, solange im Ordner eine Session startet, fortgesetzt wird oder stoppt (`'blocked'`). Das gilt auch, solange ein früherer Schreiber den Ordner noch hält (`previousWriter`). Der Zustand dauert kurz, und eine Zustimmung könnte sich auf etwas beziehen, das gleich anders aussieht.
   - Zwei Prozesse schreiben nie in dieselbe Session. Diese Regel bleibt unverändert.
-  - Schreiber der Arten `automatic` und `workflow` (Autopilot, Workflow-Schritte, Hintergrundaufträge) erhalten einen belegten Ordner weiterhin nicht. Sie brauchen einen freien Ordner oder einen eigenen Worktree (ADR 0021, Git-Aktionen in Workflows). Bei ihnen schaut niemand zu, der die Lage einschätzen könnte.
+  - Schreiber der Arten `automatic` und `workflow` (Ausnahme im [Nachtrag](#nachtrag-vom-29-dezember-2026-bewusst-gestartete-skripte)) (Autopilot, Workflow-Schritte, Hintergrundaufträge) erhalten einen belegten Ordner weiterhin nicht. Sie brauchen einen freien Ordner oder einen eigenen Worktree (ADR 0021, Git-Aktionen in Workflows). Bei ihnen schaut niemand zu, der die Lage einschätzen könnte.
   - Umgekehrt teilt ein manueller Start keinen Ordner, den ein unbeaufsichtigter Schreiber hält. Geteilt wird nur mit Schreibern, die selbst `attended` sind und gerade teilen können (`canShare`).
 - **Die Buchführung bleibt.** Jeder Schreiber erhält weiter seinen eigenen Eintrag in `writers` und gibt ihn genau einmal frei. Die Belegung, die Workflows und das Aufräumen von Worktrees lesen, zählt manuelle Sessions also weiterhin.
 
@@ -36,3 +36,13 @@ Schickt jemand während eines Laufs eine weitere Nachricht, geht sie erst nach d
 ## Abgrenzung zur Git-Leiste
 
 Die Regel zum Start einer Session gilt unabhängig von der einmaligen Zustimmung vor einem manuellen Git-Eingriff (Git-Integration I4). Die Git-Leiste prüft die konkreten Schreiber erneut unmittelbar vor der Wirkung. Ein Wechsel der Session-Identität entwertet die Zustimmung auch bei unveränderter Anzahl. Die Rückfrage erfolgt über den Systemdialog für Git. Eine neue Session benötigt dafür keinen eigenen Dialog.
+
+## Nachtrag vom 29. Dezember 2026: bewusst gestartete Skripte
+
+Vom Nutzer angenommen (checks/09). Eine offene Session belegt ihren Ordner. Startete ein Agent aus seiner Session einen Workflow in diesem Ordner, etwa einen Check vor dem Push, wartete der Lauf auf genau diese Session.
+
+- **Skripte und Befehle eines bewusst gestarteten Laufs teilen den Ordner** mit offenen Sessions und anderen bewusst gestarteten Schreibern (`sharesCheckout` in `src/shared/workflows/checkout.ts`). Bewusst gestartet ist jeder Lauf ohne `unattended`, ob ein Mensch oder ein Agent ihn begann; aufgerufene Workflows erben die Angabe.
+- **Umgekehrt** darf ein Mensch eine Session starten, während so ein Skript läuft.
+- **Unverändert** warten Läufe aus Auslösern. Ebenso warten in jedem Lauf Schritte, die Dateien oder Tickets schreiben, Git-Schritte und neue Sessions. Solange im Ordner eine Session startet, fortgesetzt wird oder stoppt, wartet jeder.
+
+Das Risiko: Ein Skript, das Dateien ändert, kann einer Session dazwischenkommen. Es trägt, wer den Lauf startet. Ein eigener Worktree je Lauf wäre sicherer, prüfte aber ungesicherte Änderungen nicht mit und bräuchte jedes Mal die Abhängigkeiten.

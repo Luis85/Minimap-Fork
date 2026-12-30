@@ -4,6 +4,7 @@
  */
 import { Bot, Check, CircleSlash, Clock, Lock, MessageCircleQuestionMark, Play, Square, X } from '@lucide/vue'
 import type { RemoteRow } from '../../../shared/remote'
+import type { RemoteCheck } from '../../../shared/remote/checks'
 import type { PrCheckState } from '../../../shared/pull-request-view'
 import type { Handover } from '../../../shared/pull-request-handover'
 
@@ -33,6 +34,17 @@ export const checkLooks: Record<PrCheckState, StateLook> = {
   cancelled: { tone: 'neutral', icon: Square },
   unknown: { tone: 'neutral', icon: Clock }
 }
+
+/** Ein Lauf eines eigenen Checks. */
+export const runLooks: Record<RemoteCheck['runs'][number]['state'], StateLook> = {
+  passed: checkLooks.passed,
+  failed: checkLooks.failed,
+  running: checkLooks.running,
+  held: { tone: 'warning', icon: Clock },
+  cancelled: checkLooks.cancelled,
+  broken: { tone: 'error', icon: CircleSlash }
+}
+export const neverRunLook: StateLook = { tone: 'neutral', icon: Clock }
 
 /** Ein Agent, dessen Fassung noch niemand freigab. */
 export const unapprovedLook: StateLook = { tone: 'warning', icon: Lock }

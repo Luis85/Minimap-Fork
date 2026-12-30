@@ -39,6 +39,7 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
       'design-studio.tabs': 'many',
       'pull-request-view': 'one',
       'pull-request-sessions': 'one',
+      'project-checks': 'one',
       'pull-request-handover': 'one',
       'inbox-chats': 'one',
       'agent-profiles': 'one',
