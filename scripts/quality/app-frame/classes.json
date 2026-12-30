@@ -111,6 +111,7 @@
     "src/renderer/src/stores/environment.ts",
     "src/renderer/src/stores/extension-trust.ts",
     "src/renderer/src/stores/feedback-drafts.ts",
+    "src/renderer/src/stores/feedback-publication.ts",
     "src/renderer/src/stores/feedback-recovery.ts",
     "src/renderer/src/stores/feedback-review.ts",
     "src/renderer/src/stores/feedback.ts",

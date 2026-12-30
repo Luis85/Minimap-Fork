@@ -20,6 +20,7 @@ export const feedback = {
   published: 'Veröffentlicht',
   local: 'Entwürfe bleiben im Profil auf diesem Rechner.',
   saving: 'Speichert …',
+  sending: 'Sendet …',
   saved: 'Im Profil gespeichert',
   notSaved: 'Nicht gespeichert',
   loading: 'Lädt Rückmeldungen …',
@@ -39,11 +40,12 @@ export const feedback = {
   hiddenCharacters: 'Unsichtbare Zeichen erscheinen hier als ⟦U+…⟧.',
   literalBrackets: 'Eine eingegebene öffnende Klammer ⟦ erscheint hier als ⟦⟦.',
   copyOriginal: 'Mit „Text kopieren“ kopierst du den ursprünglichen Wortlaut.',
-  repository: 'Repository',
+  repository: 'Zielprojekt',
   account: 'GitHub-Konto',
   edit: 'Weiter bearbeiten',
   publish: 'Öffentliches Issue erstellen',
-  publishing: 'Erstellt das Issue …',
+  publishing:
+    'Sendet an GitHub … Du kannst dieses Formular schließen. Beendest du Minimap oder schließt sein Fenster, kann die Bestätigung ausbleiben.',
   checking: 'Sucht das Issue auf GitHub …',
   check: 'Issue auf GitHub suchen',
   unknown: 'GitHub hat das Erstellen nicht bestätigt.',
@@ -74,10 +76,14 @@ export const feedback = {
   pendingWarning:
     'Diese Links sind noch nicht im Profil gespeichert. Beim Beenden gehen sie verloren. Sichere sie am jeweiligen Eintrag oder kopiere sie vorher.',
   pendingClose: 'Trotzdem schließen',
+  pendingLink:
+    'Mindestens ein Issue-Link ist noch nicht gespeichert. Sichere offene Links an den Rückmeldungen vor dem Beenden.',
   pendingStay: 'Minimap bleibt offen. Sichere die Links an den Rückmeldungen oder schließe das Formular.',
   outgoingLength: 'Gesamter Issue-Text',
   receipt:
     'Das Issue ist veröffentlicht. Der Link konnte noch nicht im Profil gespeichert werden. Sichere ihn jetzt, ohne erneut zu senden.',
+  lateReceipt:
+    'GitHub hat die Rückmeldung veröffentlicht. Der Link ließ sich nicht speichern. Öffne „Feedback geben“ und sichere den Link vor dem Beenden.',
   saveLink: 'Link im Profil sichern',
   copy: 'Text kopieren',
   copied: 'Text kopiert',
@@ -86,8 +92,9 @@ export const feedback = {
   tooLong: 'Der Text ist zu lang für ein GitHub-Issue. Kürze ihn vor der Veröffentlichung.',
   failed: 'Die Rückmeldung konnte nicht verarbeitet werden. Prüfe den gespeicherten Stand und versuche es erneut.',
   missingUnix:
-    'Die GitHub CLI fehlt. Installiere gh in /usr/local/bin, /opt/homebrew/bin oder /usr/bin. Dort sucht Minimap.',
-  missingWindows: 'Die GitHub CLI fehlt. Installiere gh.exe in %ProgramFiles%\\GitHub CLI. Dort sucht Minimap.',
+    'Das Hilfsprogramm GitHub CLI fehlt. Installiere gh in /usr/local/bin, /opt/homebrew/bin oder /usr/bin. Dort sucht Minimap.',
+  missingWindows:
+    'Das Hilfsprogramm GitHub CLI fehlt. Installiere gh.exe in %ProgramFiles%\\GitHub CLI. Dort sucht Minimap.',
   removeQuestion: 'Löschen bestätigen',
   savedDraft: 'Gesicherte Fassung öffnen',
   overLimit: 'Deine Eingabe ist zu lang zum Speichern. Kürze sie oder kopiere den Text.',
@@ -95,7 +102,8 @@ export const feedback = {
   staysOpen: 'Minimap bleibt offen. Sichere oder kopiere dein Feedback. Zum Verwerfen schließe das Formular.',
   discard: 'Änderungen verwerfen',
   discardQuestion: 'Ungesicherte Änderungen wirklich verwerfen?',
-  eligible: 'Nur die Angaben in dieser Vorschau gehen an GitHub.',
+  eligible:
+    'Ein Issue ist ein öffentlicher Eintrag im Zielprojekt (Repository) auf GitHub. Nur die Angaben in dieser Vorschau gehen an GitHub.',
   loadingDraft: 'Öffnet den Entwurf …',
   issue: 'Issue',
   removing: 'Löscht die Rückmeldung …',
@@ -104,6 +112,7 @@ export const feedback = {
     'Minimap konnte den gespeicherten Stand nicht bestätigen. Kopiere den Text und überprüfe die Liste, bevor du ihn erneut sicherst.',
   retryOpen: 'Rückmeldungen erneut laden',
   publishedBy: 'Veröffentlicht von',
+  previewAccount: 'Konto in der Vorschau',
   differentAuthor: (expected: string, actual: string) =>
     `In der Vorschau stand @${expected}. GitHub hat das Issue unter @${actual} veröffentlicht.`,
   differentAccount: (login: string) =>
@@ -116,8 +125,10 @@ export const feedback = {
   savedDraftChanged: 'Ein anderes Fenster hat den Entwurf geändert. Du siehst jetzt die gespeicherte Fassung.',
   searchChanged:
     'Die Zuordnung ist nicht mehr aktuell. Prüfe den Text und die Treffer. Suche erneut auf GitHub, bevor du dich entscheidest.',
-  signedOutSearch: 'Melde dich im Terminal mit „gh auth login --hostname github.com“ an und suche das Issue erneut.',
-  signedOutHelp: 'Melde dich im Terminal mit „gh auth login --hostname github.com“ an und öffne die Vorschau erneut.',
+  signedOutSearch:
+    'Für die Suche brauchst du ein GitHub-Konto. Melde dich im Terminal mit „gh auth login --hostname github.com“ an und suche das Issue erneut. Ohne Anmeldung kannst du „Text kopieren“ wählen.',
+  signedOutHelp:
+    'Zum Veröffentlichen brauchst du ein GitHub-Konto. Melde dich im Terminal mit „gh auth login --hostname github.com“ an und öffne die Vorschau erneut. Ohne Anmeldung kannst du „Text kopieren“ wählen.',
   refresh: 'Liste aktualisieren',
   errors: {
     'feedback-storage':

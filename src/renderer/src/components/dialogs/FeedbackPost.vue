@@ -31,6 +31,12 @@ const postedBy = computed(
   () => feedback.receipt?.postedBy ?? (feedback.state?.kind === 'published' ? feedback.state.postedBy : undefined)
 )
 const author = computed(() => postedBy.value ?? props.post.author)
+const accountLabel = computed(() => {
+  const words = t.value.feedback
+  if (!feedback.issue) return words.account
+  return postedBy.value ? words.publishedBy : words.previewAccount
+})
+
 function focus() {
   if (issue.value) issue.value.focus()
   else notice.value?.focus()
@@ -57,7 +63,7 @@ defineExpose({ focus })
       <dl>
         <dt>{{ t.feedback.repository }}</dt>
         <dd>{{ FEEDBACK_REPOSITORY }}</dd>
-        <dt>{{ feedback.issue ? t.feedback.publishedBy : t.feedback.account }}</dt>
+        <dt>{{ accountLabel }}</dt>
         <dd>@{{ author.login }}</dd>
       </dl>
       <p v-if="feedback.preview" class="hint">{{ t.feedback.eligible }}</p>

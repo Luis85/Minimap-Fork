@@ -14,6 +14,7 @@ import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
 import { copyOf, feedbackNotice, sameFields } from '../frame/feedback'
 import { confirmed, createLocalFeedback } from './feedback-drafts'
+import { createFeedbackPublication } from './feedback-publication'
 import { createFeedbackDialog } from './feedback-recovery'
 import { createFeedbackReview } from './feedback-review'
 
@@ -99,7 +100,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     local.select(row, unsaved)
   }
 
-  /** Der Versandstand bleibt im Profil. Späte Antworten dürfen den nächsten Dialog nicht erreichen. */
+  /** Der Versandstand bleibt im Profil. Ein neuer Dialog liest seine Auswahl selbst. */
   async function dispose() {
     const closing = dialog.reset()
     show()
@@ -343,6 +344,14 @@ export const useFeedbackStore = defineStore('feedback', () => {
     return sendOrCheck(preview.value)
   }
 
+  const { publish, latePost } = createFeedbackPublication(local, dialog, {
+    notice,
+    select,
+    available: () => available.value && !offers.review.value && !preview.value,
+    unread: () => !!unread.value,
+    staying
+  })
+
   async function sendOrCheck(consent?: Preview, decision?: FeedbackDecision) {
     const row = draft.value
     if (!row || !available.value) return
@@ -351,11 +360,14 @@ export const useFeedbackStore = defineStore('feedback', () => {
     clearNotice()
     activity.value = consent ? 'publishing' : 'checking'
     const ref = refOf(row)
-    // Beim Senden können zwei gh-Aufrufe je 25 Sekunden brauchen. Die Suche liest mehrere Seiten.
+    // Die Suche liest mehrere Seiten.
     const result = consent
-      ? await confirmed(() => api.feedback.publish({ ...ref, token: consent.token }), 60_000)
+      ? await publish(row, consent.token)
       : await confirmed(() => api.feedback.reconcile(decision ? { ...ref, decision } : ref), 120_000)
-    if (dialog.session !== here) return
+    if (dialog.session !== here) {
+      if (consent) latePost(row, result)
+      return
+    }
     preview.value = undefined
     if ('reason' in result) await rejected(row, here, result.reason, consent)
     else received(row, result.value, decision)
