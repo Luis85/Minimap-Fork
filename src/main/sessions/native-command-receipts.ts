@@ -1,3 +1,4 @@
+/** Ordnet die Bestätigung eines Starts der Eingabe vor dem Ergänzen von Quellen und Arbeitsstand zu. */
 import { createHash } from 'node:crypto'
 import type { NativeDraft } from '../../shared/contract/native'
 import type { NativeEntry } from '../ports/native-history'
