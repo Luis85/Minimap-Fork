@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/** Zeigt den abweichenden Wortlaut eines älteren Entwurfs bis zur ausdrücklichen Entscheidung. */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { decideRecovery } from '../../sessions/native-draft'

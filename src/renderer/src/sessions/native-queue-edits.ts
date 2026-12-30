@@ -1,3 +1,4 @@
+/** Die Kennungen bearbeiteter und wiederhergestellter Aufträge behalten ihren gemeinsamen Ursprung. */
 import { is, uuid } from 'valibot'
 import { identifier } from '../../../shared/sessions/native-values'
 import type { SavedDraft } from '../../../shared/sessions/native-draft'
