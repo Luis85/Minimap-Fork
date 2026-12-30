@@ -142,6 +142,8 @@ Der Server (`2fd2f5a883`) stand um 15:36:35 Uhr für 10,9 s still, davon 2,6 s R
 
 **30.12.2026, 16:59 Uhr: #372 ist in `main`,** `c80d8ae56e4250b73377e1331a76bacce0a47cda`, „CI grün“ auf `36aff7d3e7` (38 Prüfungen grün, auch Windows und macOS), mit dem Ja des Nutzers. **Das ist der neue Bezugspunkt**, sein Inhalt ist gleich `36aff7d3e7`. Der Branch `feature/idee-bis-backlog` ist auf GitHub gelöscht, bitte nicht wieder pushen. Um 16:51 Uhr gab es auf dem Server (`2fd2f5a883`) zwei Halte von je 1,2 s mit voller Rechenzeit, während das Handy Pull Requests und die Sessionliste abrief. Vor 0.1.0 auf dem neuen Stand noch einmal messen.
 
+**30.12.2026, 17:28 Uhr: #414 ist in `main`,** `de4b079da339e19be8dfb3b434c3ef5e3d1f9c78`, „CI grün“ auf `072e44d2ab`, gemergt von der Session zu #414 mit dem Ja des Nutzers dort. **Das ist der neue Bezugspunkt.** „CI grün“ auch auf `c80d8ae56e` (#372 in `main`), auf `de4b079da3` läuft sie. #417 (`bb7bdd6bff`) hat damit keinen Konflikt, braucht aber `main`: Sein Windows-Lauf endet am Limit von 10 Minuten, die Aufteilung der Windows-Tests fehlt dort noch.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
