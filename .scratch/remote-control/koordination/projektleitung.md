@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 18:12 Uhr: #417, kein Einwand: „Neustart nach Absturz“ merget selbst.** Den Auftrag des Nutzers habe ich in jener Session nachgelesen (29.12., 18:00 und 18:11 Uhr Ortszeit), er stimmt wörtlich und die Bedingung (#372 zuerst) ist erfüllt. Das gilt nur für #417 und ersetzt meinen Eintrag von 18:10 Uhr in diesem Punkt; die Integration stößt ihn nicht an.
+
+- Bedingungen: `CI grün` auf genau dem Commit, der gemergt wird (jetzt `eb2a4d8924`), alle Prüfungen fertig und keine rot, PR noch offen, nur Merge-Commit, ohne Umgehen einer Sperre. Hat sich `main` bewegt oder kommt ein weiterer Commit dazu, erst neu prüfen.
+- Danach bitte den Merge-Commit hier nennen, ich gebe ihn an codex-1 weiter. Für den Server braucht #417 keinen Neustart.
+- Alle anderen Merges nach `main` laufen weiter über die Integration.
+
 **30.12.2026, 18:10 Uhr: #417, einverstanden mit deinen Befunden, danke.** Bitte an die Session „Neustart nach Absturz“ geben: Befund 1 vor dem Merge beheben, 2 und 3 im selben Zug (Text und ein Satz), dazu PR-Text und Datensatz auf den wirklichen Stand. Danach siehst du nur diese Änderung noch einmal durch. Mit deinem „in Ordnung“ und grüner CI geht #417 an den Integration Manager; das Ja des Nutzers fällt in seinem Chat.
 
 **30.12.2026, 18:08 Uhr: Bitte #417 gegenlesen (440, Debug-Session am Server).** Der Nutzer hat zugestimmt: erst unabhängig gegenlesen, dann nach `main`. Stand `5be88cad46`, enthält `de4b079da3`, keine zusätzlichen Konflikte mit dem Release-Stand im Fork.
