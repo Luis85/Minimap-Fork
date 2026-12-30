@@ -3,6 +3,7 @@ import { a, api, followPlugins, show } from './leaving.views.testutil'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
+import { usePluginRegisterStore } from '@src/renderer/src/stores/plugin-register'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { settle, slowSave } from '../frame/leave-probe.testutil'
 
@@ -46,6 +47,23 @@ describe('Verwerfen und Speichern warten auf die übrigen Fenster', () => {
     expect(a.log).toEqual(result === 'finish' ? ['a:discard'] : [])
     expect(view.page).toBe(result === 'abort' ? 'probe.a' : undefined)
     expect(answers()).toEqual([prepared, saved])
+  })
+
+  it('ein Aus und Ein im selben Takt widerruft das letzte Ja dauerhaft', async () => {
+    await page()
+    a.respond = async (contents) => contents.map(a.discard)
+    const register = usePluginRegisterStore()
+    ask()
+    await settle()
+    save()
+    await settle()
+    expect(answers()).toEqual([prepared, saved])
+    register.setEnabled(plugin, false)
+    register.setEnabled(plugin, true)
+    expect(answers()).toEqual([prepared, saved, revoked])
+    end('finish')
+    await settle()
+    expect(a.has()).toBe(true)
   })
 
   it('bei Abbruch im nächsten Fenster speichert das bereits gefragte nicht', async () => {

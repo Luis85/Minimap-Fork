@@ -2,9 +2,8 @@
  * Eine Rückfrage vor dem Abschalten. Die erste Nummer bleibt bis zum Wirken beim Hauptprozess
  * widerrufbar. Ein fremder oder verspäteter Schritt erhält nie die Antworten einer anderen Frage.
  */
-import { watch } from 'vue'
 import { api } from '../app/api'
-import type { PreparedLeave } from '../frame/leaving'
+import type { PreparedLeave } from './leaving'
 
 export interface SwitchQuestion {
   readonly signal: AbortSignal
@@ -15,10 +14,11 @@ export interface SwitchQuestion {
 }
 
 type Ask = (plugin: string, question: SwitchQuestion) => Promise<boolean>
+type WatchReady = (ready: () => boolean, changed: (valid: boolean) => void) => () => void
 type Listen = Parameters<typeof api.app.onPluginLeaving>[0]
 
 /** Mehrere Fenster können den Schalter gleichzeitig betätigen. Pro Fenster bleibt nur eine Runde offen. */
-export function listenForSwitchOff(ask: Ask): () => void {
+export function listenForSwitchOff(ask: Ask, watchReady: WatchReady): () => void {
   let active: ReturnType<typeof begin> | undefined
   const pending = new Set<() => void>()
   const answer = (requestId: number, allowed: boolean) => api.app.answerPluginLeaving({ requestId, allowed })
@@ -65,13 +65,9 @@ export function listenForSwitchOff(ask: Ask): () => void {
           return answer(requestId, false)
         }
         // Auch beim Warten auf andere Fenster oder die Übernahme der Einstellung zählt eine neue Eingabe.
-        stop = watch(
-          plan.ready,
-          (valid) => {
-            if (!valid) revoke()
-          },
-          { flush: 'sync' }
-        )
+        stop = watchReady(plan.ready, (valid) => {
+          if (!valid) revoke()
+        })
         answer(requestId, true)
       } catch {
         revoke()

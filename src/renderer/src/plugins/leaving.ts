@@ -6,20 +6,19 @@
  * `leave`, auch in einem Tab dahinter (oberflaechen-architektur/23). Erst wenn alle geantwortet haben, wirkt eine
  * Antwort. Die Antwort sagt, ob sie aus darf; nach „Abbrechen“ bleibt sie an, in allen Fenstern.
  */
-import { computed } from 'vue'
 import { nameIn, type Plugin } from '../../../shared/plugins/define'
 import { stoppingWith } from '../../../shared/plugins/order'
 import { ownerOf, paneKindOf } from '../../../shared/plugins/registry'
 import type { PaneId } from '../../../shared/pane'
 import { api } from '../app/api'
 import { prepareLeaving, type GuardDecision } from '../frame/leaving'
-import { listenForSwitchOff, type SwitchQuestion } from './leaving-round'
+import { listenForSwitchOff, type SwitchQuestion } from '../frame/leaving-round'
 import { useNavigationGuards } from '../stores/leave-guards'
 import { usePluginRegisterStore } from '../stores/plugin-register'
 import { useViewStore } from '../stores/view'
 import { useViewTabsStore } from '../stores/view-tabs'
 import { followOnce, useFollowers } from '../composables/use-followers'
-import { usePluginStates } from '../composables/use-plugin-states'
+import { createSwitchOffState, usePluginStates } from '../composables/use-plugin-states'
 
 /**
  * Die Felder, die beim Abschalten von `id` schließen (wie `closePages` in `./index.ts`), über das Register: auch die
@@ -43,7 +42,9 @@ export function useAnswerPluginLeaving(): void {
   const register = usePluginRegisterStore()
   const { running } = usePluginStates()
 
-  const shown = computed(() => register.plugins.filter(({ id }) => running.value.has(id)))
+  const { shown, stoppingFor, watchReady } = createSwitchOffState(() =>
+    register.plugins.filter(({ id }) => running.value.has(id))
+  )
 
   /** Auch eine Nutzer-Erweiterung kann erst beim Laden ihres Bündels eine eigene Seite liefern. */
   function ownsPage(ending: readonly string[]): boolean {
@@ -66,7 +67,7 @@ export function useAnswerPluginLeaving(): void {
 
   async function ask(plugin: string, question: SwitchQuestion, queued: () => void): Promise<boolean> {
     const { views } = guards
-    const stopping = computed(() => stoppingWith(shown.value, plugin))
+    const stopping = stoppingFor(plugin)
     const ending = stopping.value
     const questions = () => ending.flatMap((id) => views.ofPlugin(id))
     const panes = () => ending.flatMap((id) => panesOfPlugin(tabs, shown.value, id))
@@ -128,5 +129,5 @@ export function useAnswerPluginLeaving(): void {
     }
   }
 
-  useFollowers([{ follow: followOnce(() => [listenForSwitchOff(start)]) }])
+  useFollowers([{ follow: followOnce(() => [listenForSwitchOff(start, watchReady)]) }])
 }

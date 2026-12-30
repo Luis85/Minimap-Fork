@@ -7,11 +7,23 @@
  * Eine dünne Fassade über dem Register (Store `plugin-register`, erweiterungen/25): Kern- und Nutzer-Erweiterungen
  * stehen dort in einer Liste und folgen demselben Schalter.
  */
-import { computed, type ComputedRef } from 'vue'
-import type { PluginState } from '../../../shared/plugins/order'
+import { computed, watch, type ComputedRef } from 'vue'
+import type { Plugin } from '../../../shared/plugins/define'
+import { stoppingWith, type PluginState } from '../../../shared/plugins/order'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import { usePluginFailuresStore } from '../stores/plugin-failures'
 import { usePluginRegisterStore } from '../stores/plugin-register'
+
+/** Jede Rückfrage verfolgt ab ihrem Beginn, welche laufenden Erweiterungen gemeinsam enden. */
+export function createSwitchOffState(readShown: () => readonly Plugin[]) {
+  const shown = computed(readShown)
+  return {
+    shown,
+    stoppingFor: (id: string) => computed(() => stoppingWith(shown.value, id)),
+    // Auch ein nur kurz ungültiges Ja bleibt widerrufen.
+    watchReady: (ready: () => boolean, changed: (valid: boolean) => void) => watch(ready, changed, { flush: 'sync' })
+  }
+}
 
 interface PluginStates {
   /** Je Erweiterung im Register ihr Zustand. */
