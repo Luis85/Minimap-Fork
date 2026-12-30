@@ -46,6 +46,15 @@ Nachgestellt am 30.12.2026 mit dem echten Adapter und dem echten Verteiler, in e
 
 Die Werte enthalten den CPU-Profiler; sein Start kostet allein bis zu 0,17 s. Größte Posten vorher bei fünf Worktrees: `contains` und `closePath` in chokidar (2,0 s), Pfade zerlegen (1,9 s), `partsUnder` im Verteiler (0,4 s).
 
+Danach an einer ganzen eigenen Instanz: App ohne Fenster, eigenes Profil, Wegwerf-Projekt mit 20 Worktrees (je 500 Ordner, 1500 Tickets), rund 10.600 beobachtete Orte. Fünf Worktrees auf einmal mit `git worktree remove` entfernt; das Protokoll nennt Halte ab 1 s:
+
+| Stand | Halte im Protokoll | Vorgänge dabei |
+| --- | --- | --- |
+| vorher (`ebd6c47fe7`) | 1,7 s, dann 2,5 s | zuerst keiner, dann `board.read` und mehrere `store.*.read` |
+| nachher | keiner | |
+
+Das ist dasselbe Muster wie am Server des Nutzers: ein Halt ohne benannten Vorgang, kurz danach ein zweiter.
+
 Ein erster Versuch mit chokidar allein hatte die Ursache verfehlt: Dort hatte jeder Ordner seinen eigenen Wächter.
 
 ## Lösung
@@ -56,7 +65,7 @@ Board und Studio melden jeden Worktree, den sie beobachten, beim Verteiler als e
 
 - [x] Die Funktion, die rechnet, ist mit einem CPU-Profil benannt.
   - Prüfung: critical · Messung oben
-- [ ] Beim Entfernen von fünf Worktrees auf einmal gibt es an einer eigenen Instanz keinen Halt ab 1 s; vorher und nachher gemessen. Ziel bleibt 0,1 s, was darüber bleibt, ist benannt.
+- [x] Beim Entfernen von fünf Worktrees auf einmal gibt es an einer eigenen Instanz keinen Halt ab 1 s; vorher und nachher gemessen. Ziel bleibt 0,1 s. Darüber bleiben in der Probe am Verteiler rund 0,5 s, weil jede gelöschte Datei einzeln gemeldet wird.
   - Prüfung: critical · eigene Instanz mit Wegwerf-Projekt
 - [x] Änderungen in den übrigen Worktrees kommen danach weiter an.
   - Prüfung: critical · dieselbe Messung, neue Datei in einem verbliebenen Worktree

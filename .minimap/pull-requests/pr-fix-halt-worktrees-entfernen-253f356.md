@@ -67,13 +67,13 @@ github:
 
 **Nutzen:** Wer aufräumt, kann am Rechner und am Handy weiterarbeiten. Bisher antwortete der Server danach bis zu 11 Sekunden lang nicht.
 
-**Outcome:** Kein Stillstand ab einer Sekunde beim Entfernen von fünf Worktrees. In der Probe mit 20 Worktrees sank der längste von 3,2 auf 0,5 Sekunden. Ob das am echten Server ebenso gilt, zeigt sein Protokoll nach dem Einspielen.
+**Outcome:** Kein Stillstand ab einer Sekunde beim Entfernen von fünf Worktrees. An einer eigenen Instanz mit 20 Worktrees stand der alte Stand 1,7 und danach 2,5 Sekunden still, der neue nie eine Sekunde. Ob das am echten Server ebenso gilt, zeigt sein Protokoll nach dem Einspielen.
 
 **Vorhaben:** neben der Roadmap
 
 ## Tickets
 
-- `.scratch/performance/issues/17-halt-nach-dem-entfernen-mehrerer-worktrees.md` · gebaut, Messung an einer ganzen Instanz offen
+- `.scratch/performance/issues/17-halt-nach-dem-entfernen-mehrerer-worktrees.md` · gebaut und gemessen
 
 ## Von Hand prüfen
 
@@ -81,7 +81,7 @@ github:
 
 ## Offen
 
-- Ziel sind 0,1 Sekunden. In der Probe bleiben 0,5 Sekunden bei fünf Worktrees, weil jede gelöschte Datei einzeln gemeldet wird.
+- Ziel sind 0,1 Sekunden. In einer Probe nur mit der Beobachtung bleiben 0,5 Sekunden (vorher 3,2) bei fünf Worktrees, weil jede gelöschte Datei einzeln gemeldet wird.
 
 ## Änderungen
 
@@ -100,6 +100,7 @@ github:
 <summary>Checks auf dem letzten Commit</summary>
 
 - [x] Unit-Tests zu Umgebung, Board-Wächter und Studio
+- [x] `npm run quality:change`
 - [ ] `CI grün` auf dem letzten Commit
 
 </details>
