@@ -1,14 +1,14 @@
----
-stage: backlog
----
-
 # 461: Ein unbekanntes Ereignis von Claude beendet den ganzen Lauf
 
-**Type:** bug
-**Status:** needs-triage
-**Blocked by:** nichts
+Area: [remote-control](../spec.md)
 
-## Was zu bauen ist
+**What to build:** Ein einzelnes unbekanntes oder abgelehntes Ereignis von Claude beendet den Lauf nicht mehr mit offenem Ausgang, und das Protokoll nennt, was es war.
+
+**Blocked by:** None
+
+**Type:** bug
+
+**Status:** needs-triage
 
 Ein Lauf mit Claude endet mit „Ausgang unbekannt“, obwohl nichts stillsteht und Claude weiterarbeitet. Minimap verwirft ihn, sobald der Datenstrom ein einziges Ereignis enthält, das es nicht kennt oder ablehnt (`claude-native.discarded: stream`). Verwandt mit 223, aber nicht der Fall aus 445.
 
@@ -23,8 +23,6 @@ Im Code lehnt `stream()` (`src/main/adapters/claude-native/messages.ts`) vier Di
 - **Ebenfalls möglich:** ein neuer Blocktyp. In den Mitschriften beider Sessions stehen in Antworten nur `text`, `thinking` und `tool_use`. Das widerlegt es nicht, denn der Block, an dem der Lauf abbrach, fehlt dort womöglich.
 
 Nicht lockern: Ein Werkzeug, das das Profil nicht erlaubt, wird nie ausgeführt. Zu klären ist nur, ob seine bloße Ankündigung den Lauf beenden muss oder ob die Absage der CLI genügt.
-
-## Akzeptanzkriterien
 
 - [ ] Verwirft Minimap einen Lauf wegen `stream` oder `message`, nennt das Protokoll die Stelle (Form, Blocktyp, Delta, Werkzeug) und den Typ aus einer festen Liste, sonst „unbekannt“. Inhalte, Befehle und Werkzeugnamen stehen nicht darin.
   - Prüfung: critical · nichts Privates im Protokoll · Unit-Test je Stelle
