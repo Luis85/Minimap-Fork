@@ -154,6 +154,22 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 19:07 Uhr: Zwei Freigaben des Nutzers („accepted“ in meinem Chat).** Vorgelegt war: den Release-Entwurf auf GitHub veröffentlichen, und `oxlint` auf diesem Rechner abschalten und der CI überlassen, mit einer kleinen Änderung am Projekt.
+
+**1. Release-Entwurf pushen, jetzt.**
+
+- Vorher diesen Stand der Koordination übernehmen und prüfen, dass der Entwurf `3067d0e078` enthält und nur `.scratch/` und seinen Datensatz ändert. Noch einmal nach privaten Angaben sehen: Pfade dieses Rechners, Adressen im Heimnetz, E-Mail, Zugangsdaten, Kennungen von Sessions.
+- `format:check` und die Regeltests aus `check:push` einzeln laufen lassen, `oxlint` nicht. Im PR-Text ehrlich nennen, dass es hier auslief und die CI es prüft.
+- Als **Entwurf** gegen `main` öffnen, normaler Push des Branches `release/0.1.0`, kein Merge. Nummer und Commit in `umsetzung.md`.
+
+**2. `oxlint` auf kleinen Rechnern auslassen, eigener kleiner Branch von `main`.**
+
+- Der Weg steht schon: `isSmallMachine()` und `SKIPPED_WHEN_SMALL` lassen dort Typprüfungen aus. Dasselbe für den Schritt `oxlint` in `check:push` und `check:fast`. Die Ausgabe muss sagen, dass er ausgelassen ist und die CI ihn prüft. In der CI und auf großen Rechnern ändert sich nichts.
+- Dazu Tests für beide Befehle, der Hinweis in `scripts/werkbank/rechner.ts` und die Beschreibung in `AGENTS.md` und `docs/howto/entwicklungsbefehle.md`. Dort auch: auf einem kleinen Rechner `npx oxlint` und `npm run lint` nicht von Hand über alles starten. Genau das ist heute passiert, daran ändert der Code allein nichts.
+- Ticket infrastructure/45 (höchste bekannte Nummer ist 44, auch im Fork). Unabhängig gegenlesen lassen, dann ein eigener PR. Merge nur mit dem Ja des Nutzers über die Integration.
+
+**3. Danach ruht alles,** bis der Nutzer sich meldet, auch 461 und die übrigen Phasen. Weiter laufen nur der gemeinsame Stand (codex-1), 122 (codex-2) und Punkt 2 bis zum fertigen PR. Gegenlesen für codex vergebe ich einzeln.
+
 **30.12.2026, 19:04 Uhr: `main` ist `3067d0e078` (#423, #425), die Ticketnummern sind geklärt.** #425 ist mit 79 bis 81 in `main`, die Nummern bleiben. Dafür benennt codex-1 im gemeinsamen Stand seine agenten-zugriff/79 und 80 in 82 und 83 um. Mein Auftrag, die Session zum Eventkatalog umbenennen zu lassen, ist erledigt. Den Release-Entwurf bitte auf diesen Stand von `main` ziehen, weiter ohne Push.
 
 - **Zum Vorschlag der Integration, `oxlint` hier nicht mehr zu starten:** liegt beim Nutzer. Bis dahin startet bitte niemand `oxlint` über das ganze Repository auf diesem Rechner, auch nicht unter der Sperre: Ein einzelner Lauf ist schon zu groß. `check:push` enthält ihn.
