@@ -333,8 +333,12 @@ describe('Route des Studios', () => {
       sessions = [{ id: sid('s-1'), cwd: worktree, worktree, lastActivity: 0, archived: false } as Session]
       const route = setUp()
       await started(route, [id])
+      // Getrennt vom Wächter des Hauptordners, sonst stockt die App, wenn Worktrees verschwinden (performance/17).
+      await vi.waitFor(() => expect(watcher.anchored).toEqual([worktree]), settled)
       await write(worktree, written)
       await sourceIs(id, written)
+      watcher.at(join(env, '.scratch'))!.touch()
+      await vi.waitFor(() => expect(watcher.anchored).toEqual([]), settled)
       expect(last()?.unset.map(({ path }) => path)).toEqual([clickdummy])
       expect(await readdir(worktree)).toEqual(['.scratch'])
       expect(await route.call(studio.resolveSource, { id }, page)).toMatchObject({ root: worktree, where: 'session' })
