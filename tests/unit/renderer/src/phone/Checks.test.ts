@@ -340,3 +340,13 @@ describe('Sichtprüfung', () => {
     ).toBe(false)
   })
 })
+
+it('ein Dokument steht hier nur zum Nachsehen: keine Freigabe, keine Automatik, kein Start', async () => {
+  has(remoteCheck({ name: 'fertig', title: 'Fertig', document: 'FERTIG.md', on: [], events: [] }))
+  const page = await open('Fertig')
+  const shown = view(page)
+  expect(shown.get('[data-slot=document]').text()).toContain('FERTIG.md')
+  expect(shown.text()).toContain('an jeder Arbeit')
+  expect(shown.text()).not.toContain('Freigabe')
+  expect(shown.text()).not.toContain('Jetzt starten')
+})

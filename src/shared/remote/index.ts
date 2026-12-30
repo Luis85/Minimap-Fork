@@ -99,6 +99,8 @@ export const remoteItems = {
   checkContent: '/check-content/',
   /** Projekt und Pull Request: seine eigenen Checks, wie `pullChecksPath` es schreibt (`./checks`). */
   checksOfPull: '/checks-of-pull/',
+  /** Projekt, Commit und Check, bei einem eigenen auch der Pull Request, wie `checkDocumentPath` sie schreibt. */
+  checkDocument: '/check-document/',
   inboxChat: '/inbox-chat/',
   /** Projekt und Agent, wie `agentPath` sie schreibt. */
   agent: '/agent/',

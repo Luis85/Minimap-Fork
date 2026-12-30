@@ -37,16 +37,18 @@ type CommandCheck = CheckBase & { command: string; timeoutMs: number }
 type CheckGroup = CheckBase & { checks: string[] }
 /** Eine Sichtprüfung (checks/16): was ein Mensch ansehen und bestätigen soll. */
 type HumanCheck = CheckBase & { confirm: string }
+/** Ein Markdown-Dokument des Projekts (checks/24), das ein Mensch am Pull Request liest und annimmt oder ablehnt. */
+type DocumentCheck = CheckBase & { document: string }
 /** Ein Check, der woanders läuft, etwa in der CI (checks/19): `remote` ist sein Name dort. Er ist kein Workflow. */
 export interface RemoteCheck extends Pick<CheckBase, 'name' | 'title' | 'pull' | 'required' | keyof CheckTags> {
   remote: string
 }
-export type CheckDefinition = ScriptCheck | CommandCheck | CheckGroup | HumanCheck
+export type CheckDefinition = ScriptCheck | CommandCheck | CheckGroup | HumanCheck | DocumentCheck
 
 /**
  * Warum eine Definition nicht gilt: `name`, der Dateiname taugt nicht als Name; `yaml`, der Text ist keines; `field`, das
- * Feld gibt es nicht; `choice`, nicht genau eines von `run`, `command`, `checks`, `confirm` und `remote` steht da; `value`, der
- * Wert passt nicht; `event`, unbekanntes Ereignis; `outside`, der Pfad liegt nicht im Projekt; `script`, dort liegt kein Skript; `check`, diesen Check
+ * Feld gibt es nicht; `choice`, nicht genau eines von `run`, `command`, `checks`, `confirm`, `document` und `remote` steht da; `value`, der
+ * Wert passt nicht; `event`, unbekanntes Ereignis; `outside`, der Pfad liegt nicht im Projekt; `script`, dort liegt kein Skript; `document`, dort liegt kein Dokument; `check`, diesen Check
  * gibt es nicht oder er gilt nicht; `project`, so heißt schon ein Check des Projekts; `cycle`, er enthält sich selbst; `unreadable`, die Datei ließ sich nicht lesen.
  */
 export const CHECK_PROBLEMS = [
@@ -58,6 +60,7 @@ export const CHECK_PROBLEMS = [
   'event',
   'outside',
   'script',
+  'document',
   'check',
   'cycle',
   'project',

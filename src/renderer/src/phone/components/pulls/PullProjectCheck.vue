@@ -27,7 +27,8 @@ const t = useRemoteText()
 const words = computed(() => messages.value.prChecks.local)
 const failed = computed(() => props.check.state === 'failed' || props.check.state === 'broken')
 const detail = computed(() => {
-  const { manual, state } = props.check
+  const { manual, state, does } = props.check
+  if (does?.kind === 'document') return undefined
   if (!manual || state !== 'held') return checkDetail(props.check, words.value)
   // „Einstellungen“ zeigt am Handy nur die Checks des Projekts.
   return props.check.own ? undefined : t.value.checks.judge.where
@@ -68,9 +69,10 @@ const facts = computed(() => {
     </p>
     <p v-if="detail">{{ detail }}</p>
     <CheckParts v-if="check.parts" :parts="check.parts" :title="check.title" />
-    <div v-if="check.edit" class="flex flex-wrap gap-2 pb-3">
+    <div v-if="check.edit || opens" class="flex flex-wrap gap-2 pb-3">
       <OpenCheckButton v-if="opens" :check="check" :place="opens" @open="$emit('open', $event)" />
       <UButton
+        v-if="check.edit"
         color="neutral"
         variant="outline"
         :disabled="locked"
@@ -79,6 +81,7 @@ const facts = computed(() => {
         >{{ t.pulls.checks.change }}</UButton
       >
       <UButton
+        v-if="check.edit"
         color="error"
         variant="outline"
         :disabled="locked"

@@ -264,6 +264,7 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   ],
   'remote.checks': [{ project: '72735b70-acda-4680-820c-de02ba3f46b4' }],
   'remote.check-content': [{ project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'lint' }],
+  'remote.check-document': [{ project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'dod', commit: 'a'.repeat(40) }],
   'remote.order-check': [
     { project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'lint', version: '1', order: 'run', confirmed: true }
   ],

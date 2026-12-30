@@ -21,6 +21,7 @@ import type { CoreContext } from '../core-context'
 import type { CoreFields } from '../core-fields'
 import { defineMainPlugin } from '../define'
 import { changedFilesIn } from './changed-files'
+import { checkDocument } from './document'
 import { checkFolder, checkFolders } from './folder'
 import { checkHandlers } from './operations'
 import { pullCheckChange } from './pull-changes'
@@ -83,6 +84,7 @@ export const checksMain = defineMainPlugin(checksWithContract, {
       standing: projectStanding({
         ...{ files, measurements, pulls, foldersOf, git: git.workflow },
         change: pullCheckChange({ files, pulls, foldersOf, git: git.workflow }),
+        document: checkDocument({ files, pulls, foldersOf, measurements, git: git.workflow }),
         originOf: (environment) => originIn(context.core, environment),
         gate: extensionGate(checksPlugin.id)
       })

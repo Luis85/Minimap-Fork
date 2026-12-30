@@ -3,15 +3,18 @@ import * as v from 'valibot'
 import { remotePaths } from '../../../../shared/remote'
 import {
   checkContentPath,
+  checkDocumentPath,
   pullChecksPath,
   remoteAccessList,
   remoteCheckContent,
+  remoteCheckDocument,
   remoteCheckProjects,
   remoteCheckRefused,
   remotePullChecks,
   type RemoteAccess,
   type RemoteAccessDecision,
   type RemoteCheckContent,
+  type RemoteCheckDocument,
   type RemoteCheckOrder,
   type RemoteCheckProject,
   type RemoteCheckRefusal,
@@ -40,6 +43,16 @@ export async function readCheckContent(
   left: AbortSignal
 ): Promise<RemoteCheckContent | Unread> {
   return read(remoteCheckContent, await patient(() => send(checkContentPath(project, name, pull), undefined, left)))
+}
+
+/** Das Dokument eines Checks, wie es in diesem Commit steht (checks/24). */
+export async function readCheckDocument(
+  send: Send,
+  { project, name, commit, pull }: { project: string; name: string; commit: string; pull?: string },
+  left: AbortSignal
+): Promise<RemoteCheckDocument | Unread> {
+  const path = checkDocumentPath(project, name, commit, pull)
+  return read(remoteCheckDocument, await patient(() => send(path, undefined, left)))
 }
 
 async function decide(send: Send, path: string, order: unknown): Promise<CheckOutcome> {

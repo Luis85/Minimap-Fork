@@ -147,6 +147,15 @@ async function readCheckContent(rest: string, scope: RequestScope) {
   })
 }
 
+/** `rest`: Projekt, Commit und Check, wie `checkDocumentPath` sie schreibt. */
+async function readCheckDocument(rest: string, scope: RequestScope) {
+  const [, project, commit, id, pull] =
+    rest.match(/^([0-9a-f-]{36})\/([0-9a-f]{40,64})\/([^/]{1,600})(?:\/([0-9a-f-]{36}))?$/) ?? []
+  const name = decoded(id ?? '')
+  if (!project || !commit || !name) return scope.finish(400)
+  return readSlowly(scope, () => scope.chat.checks.document({ project, commit, name, pull }))
+}
+
 /** `rest`: Projekt und Pull Request, wie `pullChecksPath` sie schreibt. */
 async function readPullChecks(rest: string, scope: RequestScope) {
   const [, project, pull] = rest.match(/^([0-9a-f-]{36})\/([0-9a-f-]{36})$/) ?? []
@@ -230,6 +239,7 @@ const items: readonly (readonly [item: string, way: ItemWay])[] = [
   [remoteItems.inboxChat, (id, scope) => readOffered(scope, scope.chat.inbox, () => scope.chat.inbox.read(id))],
   [remoteItems.agent, readAgent],
   [remoteItems.checkContent, readCheckContent],
+  [remoteItems.checkDocument, readCheckDocument],
   [remoteItems.checksOfPull, readPullChecks],
   [remoteItems.page, (id, scope) => readSlowly(scope, () => readPage(id, scope))],
   [remoteItems.pageTicket, readTicket],

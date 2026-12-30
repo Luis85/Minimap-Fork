@@ -66,7 +66,7 @@ covers: [src/renderer/src/phone/**]
 
 - **E16 Dokument als Check:** Ein Check verweist auf ein Markdown-Dokument. Der Mensch öffnet es am Pull Request, liest es und akzeptiert es am Ende ([24](issues/24-check-mit-dokument.md)).
 
-### Vorschläge dazu, noch nicht angenommen
+### Vorschläge dazu, vom Nutzer angenommen (2026-12-30)
 
 ```yaml
 title: Definition of Done
@@ -84,7 +84,7 @@ required: true
 
 - **E17 Offene Gruppen:** Eine Gruppe des Projekts darf leer sein. Ihre Checks kommen an jedem Pull Request dazu und lassen sich dort ändern ([25](issues/25-offene-gruppen.md)).
 
-### Vorschläge dazu, noch nicht angenommen
+### Vorschläge dazu, vom Nutzer angenommen (2026-12-30)
 
 ```yaml
 # .minimap/checks/akzeptanzkriterien.yaml, im Projekt

@@ -1,5 +1,5 @@
 ---
-stage: needs-triage
+stage: ready
 ---
 
 # 25: Leere Gruppen im Projekt, die jeder Pull Request füllt
@@ -12,11 +12,11 @@ Plan: [Lokale Checks](../spec.md), E17, V16 bis V19
 
 **Blocked by:** 23
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Hinweise
 
-- Clickdummy: [Offene Gruppe](../prototype/offene-gruppe/index.html). Gebaut wird erst, wenn der Nutzer ihn abgenommen hat.
+- Clickdummy: [Offene Gruppe](../prototype/offene-gruppe/index.html). Vom Nutzer abgenommen am 2026-12-30.
 - Heute weist `src/shared/checks/definitions.ts` eine leere Gruppe ab (`checks: []`, Grund `value`), und ein eigener Check kann keiner Gruppe des Projekts beitreten.
 - Die Freigabe einer Gruppe umfasst sonst den Inhalt ihrer Checks. Eine offene Gruppe ist deshalb kein eigener Lauf, ihr Ergebnis folgt aus dem ihrer Checks.
 - Am Handy lassen sich Checks des Projekts heute nicht anlegen, nur einschalten. Der Weg dafür fehlt also noch. An Pull Requests gilt die Gruppe, sobald ihre Datei im Ziel-Branch liegt.

@@ -14,7 +14,11 @@ const isRunning = ({ runs }: RemoteCheck): boolean => runs[0]?.state === 'runnin
 /** `route`: ob die Liste zu sehen ist und welcher Check offen ist, vielleicht einer eines Pull Requests (checks/23). */
 export function useChecks(route: () => Pick<Route, 'checks' | 'check'>) {
   const wanted = (): boolean => !!route().checks
-  const opened = (): CheckPlace | undefined => route().check
+  /** Ein Dokument liest sich selbst (`OpenDocument.vue`). */
+  const opened = (): CheckPlace | undefined => {
+    const { check } = route()
+    return check?.commit === undefined ? check : undefined
+  }
   const { send, paired, device } = useConnection()
   /** `undefined`, bis die erste Antwort da ist. */
   const projects = shallowRef<RemoteCheckProject[]>()
