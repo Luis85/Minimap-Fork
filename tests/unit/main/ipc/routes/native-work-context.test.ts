@@ -1,4 +1,6 @@
 import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-worker'
+import { workContextClient, type WorkContextStore } from '@src/main/ports/work-context-store'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
@@ -7,13 +9,21 @@ import { windowStartReply } from '@src/main/ipc/routes/native-commands'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
-import { contextGate, settledAs, unchanged, type ContextGate, type Settle } from '@src/main/work-contexts/sessions'
+import {
+  contextGate,
+  recipientOf,
+  settledAs,
+  unchanged,
+  type ContextGate,
+  type Settle
+} from '@src/main/work-contexts/sessions'
 import { BASE_ATTACHMENT, baseContext, baseDigest } from '@src/shared/work-contexts/base-context'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { deferred } from '@tests/support/deferred'
+import { profileFolder } from '@tests/support/profile-folder'
 import { routeHarness } from '@tests/support/route-harness'
 import { page } from './native-harness'
 
@@ -21,7 +31,11 @@ const facts = { kind: 'git', path: '/root', folder: 'f', anchor: 'g', anchorPath
 const goal = { id: '5d0f2a52-35a1-4d5e-9a3b-2f4f0b0c1a01', section: 'goal', text: 'Git-Leiste im Seitenbereich' }
 
 /** Ein Fenster in `/root`, eines in `/other`; der Anbieter bestätigt Anhänge. */
-async function setup(...gates: ContextGate[]) {
+function setup(...gates: ContextGate[]) {
+  return setupWithStore(memoryWorkContextStore(), ...gates)
+}
+
+async function setupWithStore(store: WorkContextStore, ...gates: ContextGate[]) {
   const a = page(1),
     other = page(3)
   const registry = {
@@ -45,7 +59,6 @@ async function setup(...gates: ContextGate[]) {
     return data.update(file, change)
   }
   const sessions = createNativeSessions(jsonNativeHistory({ ...data, update }), provider, fakeNativeFolders())
-  const store = memoryWorkContextStore()
   const bound = await store.bind(facts)
   if (!('value' in bound) || bound.value.kind !== 'bound') throw new Error('nicht gebunden')
   const projectId = bound.value.projectId
@@ -101,6 +114,37 @@ async function setup(...gates: ContextGate[]) {
     workContext: { id, ...attached }
   }
   return { a, other, call, provider, store, projectId, draft, saving, accountId }
+}
+
+async function reservedWithoutHistory(store = memoryWorkContextStore()) {
+  const app = await setupWithStore(store)
+  const { a, call, projectId, draft, accountId } = app
+  const { sessionId, commandId, workContext } = draft
+  const { id, ...attached } = workContext
+  const other = await call(native.open, 'fake', a)
+  if ('reason' in other) throw new Error(other.reason)
+  const link = { session: other.value.snapshot.sessionId, instance: 'fake', account: accountId, attached, origin: true }
+  expect(await store.attachSession(projectId, id, link)).toEqual({ value: true })
+  const recipient = recipientOf({ sessionId, providerId: 'fake', accountId })
+  const reservation = { session: sessionId, commandId, recipient, ...attached }
+  expect(await store.reserveContext(projectId, id, reservation)).toMatchObject({ value: { kind: 'ready' } })
+  return app
+}
+
+async function expectNoReplay(app: Awaited<ReturnType<typeof setup>>, outcome: 'sent' | 'unclear') {
+  const { a, call, provider, store, projectId, draft } = app
+  const {
+    sessionId: session,
+    commandId,
+    workContext: { id: contextId, revision }
+  } = draft
+  const before = await store.sessionLinks(projectId)
+  expect(before).toMatchObject({ value: { uses: [{ session, commandId, contextId, revision, outcome }] } })
+  expect(await call(native.snapshot, session, a)).toMatchObject({ value: { history: [] } })
+  const start = vi.spyOn(provider, 'start')
+  expect.soft(await call(native.start, draft, a)).toStrictEqual({ reason: 'unclear' })
+  expect.soft(start).not.toHaveBeenCalled()
+  expect(await store.sessionLinks(projectId)).toStrictEqual(before)
 }
 
 describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
@@ -164,6 +208,33 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
       expect(start).toHaveBeenCalledTimes(2)
       expect(start.mock.calls[1]![0].references).toEqual([{ kind: 'attachment', name: BASE_ATTACHMENT }])
       expect(await store.sessionLinks(projectId)).toMatchObject({ value: { uses: [{ outcome: 'sent' }] } })
+    }
+  )
+
+  it.each(['unclear', 'sent'] as const)(
+    'startet den in SQLite als %s abgerechneten Auftrag bei fehlendem Verlaufseintrag nicht erneut',
+    async (outcome) => {
+      const app = await reservedWithoutHistory()
+      const { workContext, sessionId, commandId } = app.draft
+      const settled = await app.store.settleContext(app.projectId, workContext.id, sessionId, commandId, outcome)
+      expect(settled).toEqual({ value: true })
+      await expectNoReplay(app, outcome)
+    }
+  )
+
+  it(
+    'startet eine verwaiste Vormerkung nach dem Neustart ohne Verlaufseintrag nicht erneut',
+    { timeout: 30_000 },
+    async () => {
+      const execute = workContextDatabase(profileFolder().file('work-contexts.sqlite'))
+      const store = workContextClient(async (request) => execute(structuredClone(request)))
+      try {
+        const app = await reservedWithoutHistory(store)
+        expect(await store.close()).toEqual({ value: true })
+        await expectNoReplay(app, 'unclear')
+      } finally {
+        await store.close()
+      }
     }
   )
 
