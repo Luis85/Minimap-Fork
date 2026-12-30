@@ -1,1 +1,1 @@
-(2026-12-30 17:23 UTC) Gemeinsamer Stand 01ea15eef2 mit de4b079da3, 26 Konfliktdateien aufgelöst. Typen Hauptprozess und Shared-Tests grün (3,2 GB statt Richtwert 3 GB), weitere Prüfungen laufen. 478 und 479 separat vorbereitet. Noch kein Push.
+(2026-12-30 19:45 UTC) 06ac6f2f17 im Fork, CI 52819839802 noch in Warteschlange. Rote Gegenprobe bbefd35735 separat gesichert. Lokal f15e2e6db4 mit f8e507fa65, fc56375ea5 Nachträge, 1a84a252c5 behebt 490 samt Planzeile. 148, 1627 und 53 Tests grün. Pushprüfung läuft.
