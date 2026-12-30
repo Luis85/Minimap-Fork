@@ -25,6 +25,8 @@ export const prChecks = {
       broken: 'No result',
       stale: 'Outdated',
       missing: 'Not run',
+      skipped: 'Skipped',
+      absent: 'Not found',
       'not-run': 'Not run',
       unavailable: 'Unreadable'
     },
@@ -37,6 +39,11 @@ export const prChecks = {
     yourTurn: 'Waiting for your check',
     byHuman: 'Checked by a human',
     absent: 'It has not run for this pull request yet.',
+    /** Ein Check, der woanders läuft (checks/19). */
+    touches: 'Affects this change',
+    elsewhere: 'Runs elsewhere',
+    remoteName: (name: string) => `It runs there as “${name}”.`,
+    notThere: 'The platform reports no check with this name for this commit.',
     cut: 'Beginning cut off',
     noOutput: 'No output',
     notRead: 'Result unreadable. The run is in a folder that is not open right now, or it is older than 90 days.',

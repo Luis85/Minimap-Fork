@@ -38,6 +38,7 @@ export function fakeRemoteChat(part: Partial<RemoteChat> = {}): RemoteChat {
       sync: async () => ({}),
       hand: async () => ({ reason: 'missing' }),
       arrange: async () => ({ reason: 'gone' }),
+      changeCheck: async () => ({ reason: 'gone' }),
       rank: async () => ({ reason: 'gone' })
     },
     inbox: {

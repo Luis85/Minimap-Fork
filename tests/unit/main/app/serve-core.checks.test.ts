@@ -206,6 +206,17 @@ it('ein Befehl läuft wie ein Skript: Exit-Code, Ausgabe, Gruppe und Freigabe', 
   expect((await inspect('beide')).missing.toSorted()).toEqual(['befehl', 'beide'])
 })
 
+it('ein Check, der woanders läuft, steht in der Liste und startet hier nicht', { timeout: LIMIT }, async () => {
+  const { say } = await world()
+  const text = 'remote: CI / E2E\ncategory: test\nlabels: [handy]\n'
+  expect(await say('save', { name: 'e2e', text, revision: null })).toMatchObject({ ok: true })
+  const e2e = { name: 'e2e', title: 'e2e', required: false, remote: 'CI / E2E', category: 'test', labels: ['handy'] }
+  expect((await say('list', { label: 'handy' })).result).toMatchObject({ checks: [], remotes: [e2e] })
+  expect((await say('list', { category: 'anders' })).result).toMatchObject({ checks: [], remotes: [] })
+  expect(await say('run', { name: 'e2e' })).toMatchObject({ ok: false, reason: 'remote' })
+  expect(await say('inspect', { name: 'e2e' })).toMatchObject({ ok: false, reason: 'remote' })
+})
+
 it('ein laufender Check lässt sich abbrechen, ein fremder Lauf nicht', { timeout: LIMIT }, async () => {
   const { write, say, approve, resultsOf } = await world()
   write('pruefen/lint.mjs', 'setTimeout(() => {}, 20_000)\n')
@@ -368,4 +379,89 @@ it(
     })
   },
   LIMIT
+)
+
+it(
+  'eigene Checks eines Pull Requests gelten nur dort, die des Projekts sind dort fest',
+  { timeout: LIMIT },
+  async () => {
+    const { cli, git, repo, env } = await realGitRepo()
+    const runGit: World['runGit'] = (args, options) => spawnGit('git', args, { ...options, env })
+    const { ask, say, approve, write, finish, folder } = await world({ folder: repo, gitCli: cli, runGit })
+    await git('config', 'user.name', 'Test')
+    await git('config', 'user.email', 'test@example.invalid')
+    await git('config', 'core.excludesFile', join(repo, 'ignoriert'))
+    write('ignoriert', 'lief.txt\nignoriert\n')
+    await git('add', '-A')
+    await git('commit', '-m', 'main')
+    await git('switch', '-c', 'feature')
+    const draft = { title: 'CSV', description: '', branch: 'feature', base: 'main', tickets: [], contextId: 'a' }
+    const record = newRecord('pr-csv', draft)
+    write('.minimap/pull-requests/pr-csv.md', writeRecord(record))
+    write('.minimap/pull-requests/pr-alt.md', writeRecord(newRecord('pr-alt', { ...draft, branch: 'alt' })))
+    write('.minimap/pull-requests/pr-alt/checks/fremd.yaml', 'command: node -v\n')
+    const pull = 'pr-csv'
+    const text = 'command: node pruefen/tests.mjs\nrequired: true\n'
+    const saved = (await say('save', { name: 'eigen', text, revision: null, pull })).result
+    expect(saved).toMatchObject({ file: '.minimap/pull-requests/pr-csv/checks/eigen.yaml' })
+    const listed = (await say('list')).result as { checks: { name: string; pull?: string }[] }
+    expect(listed.checks.filter((one) => one.pull)).toMatchObject([{ name: 'eigen', pull }])
+    expect(listed.checks.map(({ name }) => name)).not.toContain('fremd')
+
+    // Name des Projekts, Start von selbst, fremder Pull Request: geht nicht.
+    const another = { text, revision: null, pull }
+    expect(await say('save', { ...another, name: 'lint' })).toMatchObject({ reason: 'project' })
+    expect(await say('save', { ...another, name: 'x', text: text + 'on: [opened]\n' })).toMatchObject({
+      reason: 'field'
+    })
+    expect(await say('save', { ...another, name: 'x', pull: 'pr-alt' })).toMatchObject({ reason: 'no-branch' })
+    expect(await say('source', { name: 'lint', pull })).toMatchObject({ reason: 'not-found' })
+
+    // Die Pflicht lockert nur der Mensch; verschärfen und ändern darf ein Agent.
+    const { revision } = saved
+    expect(await say('remove', { name: 'eigen', revision, pull })).toMatchObject({ reason: 'required' })
+    const optional = { name: 'eigen', text: 'command: node -v\n', revision, pull }
+    expect(await say('save', optional)).toMatchObject({ reason: 'required' })
+    expect(await say('save', { ...optional, text: text + 'labels: [csv]\n' })).toMatchObject({ ok: true })
+
+    await git('add', '-A')
+    await git('commit', '-m', 'feature')
+    const head = (await git('rev-parse', 'HEAD')).trim()
+    await approve('eigen')
+    const { run: id } = await finish('eigen')
+    const rows = async () => {
+      const { result } = await ask(repo, ['pull-requests', 'inspect', JSON.stringify({ id: pull, local: true })])
+      return (result as { projectChecks: { name: string }[] }).projectChecks
+    }
+    await vi.waitFor(
+      async () => {
+        const own = (await rows()).filter((row) => 'own' in row)
+        expect(own).toMatchObject([{ name: 'eigen', required: true, state: 'passed', run: id, commit: head }])
+      },
+      { timeout: 20_000, interval: 200 }
+    )
+    expect((await rows()).map(({ name }) => name)).toContain('alles')
+
+    // Welche Checks die geänderten Dateien abdecken (checks/22); verknüpft wird, ohne die Datei zu schreiben.
+    const covered = async () => (await say('coverage', { pull })).result as { uncovered: string[] }
+    write('src/export.ts', 'export {}\n')
+    await git('add', 'src')
+    await git('commit', '-m', 'Export')
+    expect((await covered()).uncovered).toEqual(['src/export.ts'])
+    expect(await say('link', { name: 'eigen', covers: ['../fremd'], pull })).toMatchObject({ reason: 'value' })
+    expect(await say('link', { name: 'eigen', covers: ['src/**'], pull })).toMatchObject({ ok: true })
+    expect(await covered()).toMatchObject({
+      ...{ total: 1, uncovered: [] },
+      checks: [{ name: 'eigen', pull, files: ['src/export.ts'] }]
+    })
+    // Freigegeben bleibt er: Die Verknüpfung ordnet nur ein.
+    expect(await say('inspect', { name: 'eigen', pull })).toMatchObject({ result: { approved: true } })
+
+    // Gemergt bleibt er zu lesen, und in einem anderen Branch gibt es ihn nicht.
+    write('.minimap/pull-requests/pr-csv.md', writeRecord({ ...record, merged: true, closed: true }))
+    expect(await say('source', { name: 'eigen', pull })).toMatchObject({ ok: true })
+    expect(await say('save', { ...another, name: 'neu' })).toMatchObject({ reason: 'pull-closed' })
+    await git('-C', folder, 'switch', '-c', 'anders')
+    expect(await say('inspect', { name: 'eigen' })).toMatchObject({ reason: 'not-found' })
+  }
 )

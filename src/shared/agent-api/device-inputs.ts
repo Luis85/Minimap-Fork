@@ -6,6 +6,7 @@ import { remoteAction, remoteCommand, remoteStart, remoteTerminalKey, remoteTerm
 import { pastFrom, remoteArrangement } from '../remote/pulls'
 import { remoteRanking } from '../remote/ranking'
 import { checkOrderEntries, remoteAccessDecision, remoteCheckOrder } from '../remote/checks'
+import { remotePullCheckOrder } from '../remote/pull-checks'
 import { remoteAnswer } from '../remote/question'
 import { remoteSeen } from '../remote/seen'
 import { remoteSight } from '../remote/sight'
@@ -75,6 +76,7 @@ export const deviceInputs = Object.freeze({
     part: v.exactOptional(v.picklist(['details', 'sessions']))
   }),
   'remote.arrange-pull': v.strictObject({ project, ...remoteArrangement.entries }),
+  'remote.change-pull-check': v.strictObject({ project, order: remotePullCheckOrder }),
   'remote.rank-backlog': remoteRanking,
   'remote.report-view': remoteSight,
   'remote.mark-read': remoteSeen,

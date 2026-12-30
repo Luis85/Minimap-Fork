@@ -7,6 +7,7 @@
 import type { AgentOperation } from '../define-operation'
 import { remoteAnswerQuestion } from './remote-answer-question'
 import { remoteArrangePull } from './remote-arrange-pull'
+import { remoteChangePullCheck } from './remote-change-pull-check'
 import { REMOTE_CHECK_OPERATIONS } from './remote-checks'
 import { remoteMarkRead } from './remote-mark-read'
 import { remoteProjectsOperation } from './remote-projects'
@@ -19,6 +20,7 @@ export const REMOTE_OPERATIONS = [
   remoteInput,
   remoteProjectsOperation,
   remoteArrangePull,
+  remoteChangePullCheck,
   remoteRankBacklog,
   remoteReportView,
   remoteMarkRead,

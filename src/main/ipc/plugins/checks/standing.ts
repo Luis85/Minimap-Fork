@@ -8,11 +8,17 @@ import type { AbsolutePath } from '../../../../shared/brands'
 import type { ImplOf } from '../../../../shared/capabilities'
 import { shortVersion, type RunOrigin } from '../../../../shared/checks/measurements'
 import { openState } from '../../../../shared/checks/results'
-import { standings, type CheckEvidence } from '../../../../shared/checks/standing'
+import { remoteStanding, standings, type CheckEvidence } from '../../../../shared/checks/standing'
 import { checkOfWorkflow, type CheckWorkflow } from '../../../../shared/checks/workflows'
 import type { ProjectCheck } from '../../../../shared/pr-checks'
 import type { AgentApiGate } from '../../../agent-api'
-import { readCommittedChecks, readProjectChecks, type Measurements } from '../../../checks'
+import {
+  checkFiles,
+  readCommittedChecks,
+  readProjectChecks,
+  type Measurements,
+  type PullReading
+} from '../../../checks'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { GitWorkflow } from '../../../ports/git'
 import { askWorkflows, versionOf, type AskWorkflows } from './ask-workflows'
@@ -24,6 +30,9 @@ interface Parts {
   git: Pick<GitWorkflow, 'namesAt' | 'textAt' | 'tip' | 'remoteTip'>
   measurements: Pick<Measurements, 'read' | 'begun'>
   originOf: OriginOf
+  pulls: Pick<PullReading, 'named'>
+  /** Ändert die eigenen Checks eines Pull Requests (`pull-changes.ts`). */
+  change: ImplOf<'project-checks', 'main'>['change']
   /** Fragt am Tor als diese Erweiterung. */
   gate: ReturnType<AgentApiGate['forExtension']>
 }
@@ -35,7 +44,7 @@ type Pull = Parameters<Standing>[0]
 const RECENT = 100
 
 export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> {
-  const { files, git, measurements, gate, originOf } = parts
+  const { files, git, measurements, gate, originOf, pulls, change } = parts
   const asking = (environment: AbsolutePath): AskWorkflows =>
     askWorkflows((operation, input) => gate.call(operation, input, { environment }))
 
@@ -97,39 +106,77 @@ export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> 
     return { ...rest, file, state: 'approval' as const }
   }
 
-  async function standing(pull: Pull): Promise<ProjectCheck[]> {
-    const { environment, checkout, head } = pull
-    const target = await wanted(pull)
-    if (!target) {
-      // Kennt Git den Ziel-Branch hier nicht, ist kein Check bestanden; ohne Checks im Ordner geht es sie nichts an.
-      const here = await readProjectChecks(files, environment)
-      return 'reason' in here ? [] : standings(here.checks, undefined, head)
-    }
-    const { checks, problems } = target
-    if (!checks.length && !problems.length) return []
+  /**
+   * Die eigenen Checks des Pull Requests (checks/20): aus dem Ordner, in dem sein Branch liegt, damit ein neuer gleich zu
+   * sehen ist, sonst aus seinem Commit. Welche es im Projekt gibt, entscheidet der Ziel-Branch.
+   */
+  async function ownChecks({ environment, checkout, head, pull }: Pull, project: ReadonlySet<string>) {
+    if (pull === undefined) return { checks: [], remotes: [] }
+    const read = checkout
+      ? await readProjectChecks(files, checkout, { pull })
+      : await readCommittedChecks({ git, sha256: files.hash.sha256OfText }, environment, head, pull)
+    if ('reason' in read) return { checks: [], remotes: [] }
+    const mine = (one: { name: string; pull?: string }) => one.pull !== undefined && !project.has(one.name)
+    return { checks: read.checks.filter(({ check }) => mine(check)), remotes: read.remotes.filter(mine) }
+  }
+
+  /** Womit sich ein eigener Check ändern lässt: der Stand seiner Datei, solange der Pull Request offen ist (checks/21). */
+  async function withRevision(rows: ProjectCheck[], { checkout, pull }: Pull): Promise<ProjectCheck[]> {
+    if (!rows.length || !checkout || pull === undefined) return rows
+    if (!(await pulls.named(files, checkout, pull))?.open) return rows
+    return Promise.all(
+      rows.map(async (row) => {
+        const read = await checkFiles(files).source({ environment: checkout, name: row.name, pull })
+        return 'value' in read ? { ...row, revision: read.value.revision } : row
+      })
+    )
+  }
+
+  async function runsFor(pull: Pull) {
+    const { environment, checkout } = pull
     const folders = [...new Set(checkout ? [environment, checkout] : [environment])]
     const found = await Promise.all(folders.map((folder) => evidence(folder, pull)))
-    const runs = found.every((one) => one !== undefined) ? found.flat() : undefined
-    const rows = await Promise.all(
-      standings(checks, runs, head).map((row) =>
-        withApproval(
-          row,
-          checks.find(({ check }) => check.name === row.name),
-          environment
-        )
-      )
+    return found.every((one) => one !== undefined) ? found.flat() : undefined
+  }
+
+  async function standing(pull: Pull): Promise<ProjectCheck[]> {
+    const { environment, head } = pull
+    const target = await wanted(pull)
+    // Kennt Git den Ziel-Branch hier nicht, ist kein Check bestanden; ohne Checks im Ordner geht es sie nichts an.
+    const here = target ?? (await readProjectChecks(files, environment))
+    const { checks, remotes, problems } = 'reason' in here ? { checks: [], remotes: [], problems: [] } : here
+    const own = await ownChecks(
+      pull,
+      new Set([...checks.map(({ check }) => check.name), ...remotes.map((one) => one.name)])
     )
+    const all = [...checks, ...own.checks]
+    const runs = all.length ? await runsFor(pull) : []
+    const approved = (row: ProjectCheck) =>
+      withApproval(
+        row,
+        all.find(({ check }) => check.name === row.name),
+        environment
+      )
+    const project = standings(checks, target && runs, head)
+    const [rows, ownRows] = await Promise.all([
+      target ? Promise.all(project.map(approved)) : project,
+      Promise.all(standings(own.checks, runs, head).map(approved))
+    ])
     // Eine Definition, die im Ziel-Branch nicht gilt, sperrt nichts: Sonst ließe sie sich nicht mehr reparieren.
-    const broken = [...new Set(problems.map(({ file }) => file))].map((file) => ({
+    const broken = [...new Set(target ? problems.map(({ file }) => file) : [])].map((file) => ({
       ...{ name: file, title: file, required: false },
       state: 'unavailable' as const
     }))
-    return [...rows, ...broken]
+    return [
+      ...[...rows, ...remotes.map(remoteStanding), ...broken],
+      ...(await withRevision([...ownRows, ...own.remotes.map(remoteStanding)], pull))
+    ]
   }
 
   return {
     standing: async (pull) => ({ value: await standing(pull) }),
     outcome: checkOutcome(asking),
+    change,
     overview: checkOverview({ files, measurements, asking }),
     async began({ environment, run }) {
       const origin = await originOf(environment)

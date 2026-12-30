@@ -9,6 +9,7 @@ import {
   type RemoteCheckProject,
   type RemoteCheckRefusal
 } from '@src/shared/remote/checks'
+import type { RemotePullCheckDone } from '@src/shared/remote/pull-checks'
 
 export const remoteCheck = (part: Partial<RemoteCheck> = {}): RemoteCheck => ({
   ...{ name: 'lint', title: 'Lint', required: false, approval: 'granted', automatic: 'off' },
@@ -24,7 +25,11 @@ export function fakeChecks(state: { control: boolean }) {
   const access: RemoteAccess[] = []
   /** Der Inhalt eines Checks vor der Freigabe, je Name. */
   const contents = new Map<string, RemoteCheckContent>()
-  const answers = { refuse: undefined as RemoteCheckRefusal | undefined }
+  const answers = {
+    refuse: undefined as RemoteCheckRefusal | undefined,
+    /** Was aus der Änderung an einem Check eines Pull Requests wird. */
+    changed: { pushed: true } as RemotePullCheckDone
+  }
   const forbidden = () => new Response('', { status: 403 })
   const decided = (carryOut: () => void): Response => {
     if (!state.control) return forbidden()
@@ -50,6 +55,7 @@ export function fakeChecks(state: { control: boolean }) {
     list: () => Response.json(projects),
     listAccess: () => (state.control ? Response.json(access) : forbidden()),
     order,
+    change: () => (state.control ? Response.json(answers.changed) : forbidden()),
     decide: (_: RemoteAccessDecision) => decided(() => access.splice(0)),
     read(path: string): Response | undefined {
       for (const { id } of projects)

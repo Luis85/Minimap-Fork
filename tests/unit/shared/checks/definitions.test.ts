@@ -13,7 +13,7 @@ describe('Checkdefinitionen', () => {
     const lint = 'title: Lint\nrun: .minimap/checks/lint.mjs\ntimeout: 5m\n'
     const group = 'checks: [lint, kurz]\non: [opened, ready-for-review]\nrequired: true\n'
     expect(read({ 'lint.yaml': lint, 'kurz.yaml': 'run: a.mjs', 'vor-dem-merge.yaml': group })).toEqual({
-      problems: [],
+      ...{ problems: [], remotes: [] },
       checks: [
         { name: 'lint', title: 'Lint', on: [], required: false, run: '.minimap/checks/lint.mjs', timeoutMs: 300_000 },
         { name: 'kurz', title: 'kurz', on: [], required: false, run: 'a.mjs', timeoutMs: 60_000 },
@@ -29,7 +29,7 @@ describe('Checkdefinitionen', () => {
     const files = { 'lint.yaml': 'command: npm run lint -- --quiet\ntimeout: 5m\n', 'typ.yaml': 'command: npx tsc' }
     const base = { on: [], required: false }
     expect(read(files)).toEqual({
-      problems: [],
+      ...{ problems: [], remotes: [] },
       checks: [
         { ...base, name: 'lint', title: 'lint', command: 'npm run lint -- --quiet', timeoutMs: 300_000 },
         { ...base, name: 'typ', title: 'typ', command: 'npx tsc', timeoutMs: 60_000 }
@@ -39,12 +39,59 @@ describe('Checkdefinitionen', () => {
 
   it('liest eine Sichtprüfung: was ein Mensch ansehen soll, ohne Skript und ohne Zeitgrenze', () => {
     expect(read({ 'sicht.yaml': 'title: Sicht\nconfirm: |\n  Passt das Bild?\nrequired: true\n' })).toEqual({
-      problems: [],
+      ...{ problems: [], remotes: [] },
       checks: [{ name: 'sicht', title: 'Sicht', on: [], required: true, confirm: 'Passt das Bild?' }]
     })
   })
 
+  it('liest Kategorie, Labels und Quelldateien, und einen Check, der woanders läuft', () => {
+    const tags = 'category: test\nlabels: [handy, langsam]\ncovers: [src/phone/**, "src/*.ts", a.mjs]\n'
+    const read18 = { category: 'test', labels: ['handy', 'langsam'], covers: ['src/phone/**', 'src/*.ts', 'a.mjs'] }
+    const { checks, remotes, problems } = read({
+      'e2e.yaml': `remote: E2E (Linux) / Electron (1/3)\nrequired: true\n${tags}`,
+      'unit.yaml': `run: a.mjs\n${tags}`
+    })
+    expect(problems).toEqual([])
+    expect(checks).toMatchObject([{ name: 'unit', ...read18 }])
+    expect(remotes).toEqual([
+      { name: 'e2e', title: 'e2e', required: true, remote: 'E2E (Linux) / Electron (1/3)', ...read18 }
+    ])
+  })
+
+  it('eine Gruppe am Pull Request darf Checks des Projekts nennen, umgekehrt nicht', () => {
+    const files = [
+      { file: 'lint.yaml', text: 'run: a.mjs' },
+      { file: 'projekt.yaml', text: 'checks: [lint, eigen]' },
+      { file: 'eigen.yaml', text: 'command: npm test', pull: 'pr-1' },
+      { file: 'alle.yaml', text: 'checks: [lint, eigen]', pull: 'pr-1' },
+      { file: 'lint.yaml', text: 'command: "true"', pull: 'pr-1' }
+    ]
+    const { checks, problems } = readChecks(files, scripts)
+    expect(checks.map(({ name, pull }) => [name, pull])).toEqual([
+      ['lint', undefined],
+      ['eigen', 'pr-1'],
+      ['alle', 'pr-1']
+    ])
+    expect(problems).toEqual([
+      { file: 'lint.yaml', pull: 'pr-1', reason: 'project' },
+      { file: 'projekt.yaml', field: 'checks', reason: 'check' }
+    ])
+  })
+
+  it('eine Gruppe kann keinen Check enthalten, der woanders läuft', () => {
+    const { checks, problems } = read({ 'ci.yaml': 'remote: CI', 'alle.yaml': 'checks: [ci]' })
+    expect(checks).toEqual([])
+    expect(problems).toEqual([{ file: 'alle.yaml', field: 'checks', reason: 'check' }])
+  })
+
   it.each([
+    ['Remote und Befehl', 'remote: CI\ncommand: npm test', undefined, 'choice'],
+    ['eine Zeitgrenze an einem Remote-Check', 'remote: CI\ntimeout: 5m', 'timeout', 'field'],
+    ['ein Ereignis an einem Remote-Check', 'remote: CI\non: [opened]', 'on', 'field'],
+    ['ein Muster nach draußen', 'run: a.mjs\ncovers: [../x/**]', 'covers', 'value'],
+    ['ein absolutes Muster', 'run: a.mjs\ncovers: [/etc/*]', 'covers', 'value'],
+    ['eine leere Kategorie', 'run: a.mjs\ncategory: " "', 'category', 'value'],
+    ['doppelte Labels', 'run: a.mjs\nlabels: [a, a]', 'labels', 'value'],
     ['Skript und Sichtprüfung', 'run: a.mjs\nconfirm: Passt es?', undefined, 'choice'],
     ['eine leere Sichtprüfung', 'confirm: " "', 'confirm', 'value'],
     ['eine Zeitgrenze an einer Sichtprüfung', 'confirm: Passt es?\ntimeout: 5m', 'timeout', 'field'],

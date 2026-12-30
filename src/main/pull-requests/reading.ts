@@ -8,6 +8,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { githubOf } from '../../shared/pr-platform'
 import type { WorkflowRead, WorkflowReport } from '../../shared/pr-actions'
+import { withRemote } from '../../shared/pr-checks'
 import type { PrInspection, PrReason, PrResult, PrSnapshot, PullRequest } from '../../shared/pull-requests'
 import { isOwner } from '../../shared/agent-api/caller'
 import { agentView, type PathCaller } from '../ports/data-folder'
@@ -156,7 +157,15 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
       prChecks(sources, root, pr, value.head),
       projectChecksOf(sources, root, pr, value)
     ])
-    return { value: { ...value, workflows, ...(projectChecks && { projectChecks }) } }
+    return {
+      value: {
+        ...value,
+        workflows,
+        ...(projectChecks && {
+          projectChecks: withRemote(projectChecks, value.checks, value.checksPassed !== undefined)
+        })
+      }
+    }
   }
 
   /** CI-Läufe gibt es nur bei GitHub; ohne Plattform und bei einer anderen ist es ein Grund, keine leere Liste. */

@@ -5,7 +5,7 @@
 import * as v from 'valibot'
 import { COMMON_REASONS, defineOperation } from '../../agent-api/define-operation'
 import { planReasons, startReasons, steerReasons } from '../../agent-api/workflow-run-reasons'
-import { CHECK_EVENTS, CHECK_NAME, CHECK_PROBLEMS, MAX_CHECK_BYTES } from '../../checks/model'
+import { PULL_ID, CHECK_EVENTS, CHECK_NAME, CHECK_PROBLEMS, MAX_CHECK_BYTES } from '../../checks/model'
 import { MEASURED_STATES } from '../../checks/measurements'
 import { CHECK_STATES, STEP_STATES } from '../../checks/results'
 import { runKey, versionFields } from '../../contract/workflow-runs'
@@ -15,14 +15,23 @@ const common = { useCase: 'use-checks', needsApp: true } as const
 const read = { ...common, access: 'see', effect: 'read' } as const
 const change = { ...common, access: 'control', effect: 'write' } as const
 /** Der volle Pfad eines Worktrees der Umgebung; ohne ihn gilt der, in dem der Aufrufer selbst arbeitet (checks/13). */
-const place = { worktree: v.optional(runKey) }
+const place = { worktree: v.optional(runKey), pull: v.optional(v.pipe(v.string(), v.regex(PULL_ID))) }
 const named = v.strictObject({ name: runKey, ...place })
 const run = v.strictObject({ run: runKey })
 const RESULT_ROWS = 20
 
+const tagFields = {
+  category: v.optional(v.string()),
+  labels: v.optional(v.array(v.string())),
+  /** Die Quelldateien, für die er wesentlich ist (checks/18). */
+  covers: v.optional(v.array(v.string()))
+}
 const checkFields = {
   name: v.string(),
   title: v.string(),
+  /** Der Pull Request, zu dem er gehört (checks/20); fehlt bei einem Check des Projekts. */
+  pull: v.optional(v.string()),
+  ...tagFields,
   /** Das Skript, oder bei einer Gruppe ihre Checks der Reihe nach. */
   run: v.optional(v.string()),
   /** Statt eines Skripts: der Befehl für die Kommandozeile. */
@@ -39,20 +48,39 @@ const checkFields = {
 
 const PLACE =
   'An agent that works in a worktree of the environment uses the checks there; "worktree", the full path of a worktree, ' +
-  'names another one, and the path of the environment its own folder. outside-scope: it is none of them. '
-const unreadable = { unavailable: planReasons.unavailable } as const
+  'names another one, and the path of the environment its own folder. outside-scope: it is none of them. "pull", the id of a pull request from pull-requests.list, ' +
+  'means the folder that has its branch checked out. no-branch: no folder of your project has it, or the record there names another branch. '
+const unreadable = { unavailable: planReasons.unavailable, 'no-branch': 'other' } as const
 const unknown = { 'not-found': COMMON_REASONS['not-found'], ...unreadable } as const
 const UNREADABLE = 'unavailable: the folder with the checks cannot be read. '
+const elsewhere = { remote: 'other' } as const
+const ELSEWHERE = 'remote: this check runs elsewhere, Minimap neither runs nor approves it. '
 const NO_CHECK = 'not-found: there is no valid check with this name; checks.list also names the problems. '
 
 const checksList = defineOperation({
   ...read,
   id: 'checks.list',
-  input: v.strictObject(place),
+  input: v.strictObject({ ...place, category: v.optional(v.string()), label: v.optional(v.string()) }),
   output: v.strictObject({
     checks: v.array(v.strictObject(checkFields)),
+    /** Checks, die woanders laufen (checks/19); `remote` ist ihr Name dort. */
+    remotes: v.array(
+      v.strictObject({
+        name: v.string(),
+        title: v.string(),
+        required: v.boolean(),
+        pull: v.optional(v.string()),
+        ...tagFields,
+        remote: v.string()
+      })
+    ),
     problems: v.array(
-      v.strictObject({ file: v.string(), field: v.optional(v.string()), reason: v.picklist(CHECK_PROBLEMS) })
+      v.strictObject({
+        file: v.string(),
+        pull: v.optional(v.string()),
+        field: v.optional(v.string()),
+        reason: v.picklist(CHECK_PROBLEMS)
+      })
     )
   }),
   reasons: unreadable,
@@ -60,8 +88,8 @@ const checksList = defineOperation({
     'The checks of your project: each is a YAML file .minimap/checks/<name>.yaml that names a Node script ' +
     '("run"), a command line ("command", such as npm run lint, one line, run by the shell of this computer in the folder that is checked; exit code 0 ' +
     'passes), both with an optional "timeout" such as 90s or 5m (default 60s), other checks ("checks", a group, run in order until one fails) or what a ' +
-    'human has to look at ("confirm", a text; only the human can say whether it passed, no agent), and ' +
-    'optionally "title", "on" (opened, commit-pushed, ready-for-review) and "required". With "on" a check runs by itself on the exact ' +
+    'human has to look at ("confirm", a text; only the human can say whether it passed, no agent) or the name of a check that runs elsewhere, such as in CI ("remote"; listed in "remotes", never run here, its pull request shows the result GitHub or Azure DevOps reports), and ' +
+    'optionally "title", "on" (opened, commit-pushed, ready-for-review; not with "remote"), "required", "category", "labels" and "covers" (the source files it is essential for, such as src/shared/checks/**; the last three only sort and need no new approval). "category" and "label" keep only matching checks. With "on" a check runs by itself on the exact ' +
     'commit of a pull request, in a worktree of its own, once the human switched it on under Autopilots or on a phone, where they may pick other events; a new ' +
     'commit ends the run on the older one. To add or ' +
     'change a check, use checks.save or edit its file. ' +
@@ -79,8 +107,14 @@ const textReasons = {
   event: 'other',
   script: 'other',
   check: 'other',
-  cycle: 'other'
+  cycle: 'other',
+  project: 'other'
 } as const
+const ownOnly = { 'pull-closed': 'other', required: 'other' } as const
+const OWN_ONLY =
+  'With "pull" the check belongs to that pull request alone (.minimap/pull-requests/<id>/checks/, without "on"); the checks of ' +
+  'the project hold there too and cannot be changed through it. pull-closed: the pull request is merged or closed. required: ' +
+  'only the human may remove a required check of a pull request or make it optional. '
 const WRITE_FAILED = 'write-failed: the file could not be written or is a link; "file" in "detail" says why. '
 
 const checksSource = defineOperation({
@@ -113,6 +147,8 @@ const checksSave = defineOperation({
   output: v.strictObject({ file: v.string(), revision: v.string() }),
   reasons: {
     ...textReasons,
+    ...ownOnly,
+    'no-branch': 'other',
     ...{ exists: 'conflict', changed: 'conflict', 'write-failed': 'other' },
     unavailable: planReasons.unavailable
   },
@@ -121,9 +157,10 @@ const checksSave = defineOperation({
     'are described in checks.list. "revision" comes from checks.source, or is null for a new check. Write a script ' +
     'before the check that runs it. Nothing is approved: new content needs a new approval by the human (workflows.request-grant). Not valid, ' +
     'nothing written, "detail.path" names the field: yaml: not a YAML mapping. field: no such field here. choice: ' +
-    'exactly one of "run", "command", "checks" and "confirm" is needed. value: it does not fit. event: unknown event in "on". script: no ' +
+    'exactly one of "run", "command", "checks", "confirm" and "remote" is needed. value: it does not fit. event: unknown event in "on". script: no ' +
     'script at "run". check: a check in "checks" does not exist or is not valid. cycle: the group contains itself. ' +
-    `exists: there is one already. changed: it has another revision by now, read it again. ${WRITE_FAILED}${UNREADABLE}`,
+    'project: a check of the project has this name. ' +
+    `exists: there is one already. changed: it has another revision by now, read it again. ${OWN_ONLY}${WRITE_FAILED}${UNREADABLE}`,
   example: { name: 'lint', text: 'title: Lint\nrun: scripts/lint.mjs\n', revision: null }
 })
 
@@ -133,12 +170,67 @@ const checksRemove = defineOperation({
   destructive: true,
   input: v.strictObject({ name: checkName, revision, ...place }),
   output: v.strictObject({ file: v.string() }),
-  reasons: { ...{ referenced: 'other', changed: 'conflict', 'write-failed': 'other' }, ...unknown },
+  reasons: { ...{ referenced: 'other', changed: 'conflict', 'write-failed': 'other' }, ...ownOnly, ...unknown },
   description:
     'Deletes the YAML file of a check; its script, its runs and its measurements stay. "revision" comes from ' +
     'checks.source. referenced: a group still names it. changed: it has another revision by now, read it again. ' +
-    `not-found: there is no file for this name. ${WRITE_FAILED}${UNREADABLE}`,
+    `not-found: there is no file for this name. ${OWN_ONLY}${WRITE_FAILED}${UNREADABLE}`,
   example: { name: 'lint', revision: 'a1b2c3' }
+})
+
+const checksLink = defineOperation({
+  ...change,
+  id: 'checks.link',
+  input: v.strictObject({
+    name: checkName,
+    covers: v.pipe(v.array(v.pipe(v.string(), v.nonEmpty(), v.maxLength(500))), v.maxLength(100)),
+    ...place
+  }),
+  output: v.strictObject({ file: v.string(), revision: v.string() }),
+  reasons: {
+    ...textReasons,
+    ...ownOnly,
+    ...{ changed: 'conflict', 'write-failed': 'other' },
+    ...unknown
+  },
+  description:
+    'Links a check to the source files it is essential for: "covers" replaces its list, and an empty one removes it. A ' +
+    'path from the project folder; * stands for any characters, ** also for folders, and a folder means everything in it. ' +
+    'It only informs: nothing is skipped or blocked, and the approval of the check stays. checks.coverage shows the effect. ' +
+    'not-found: there is no file for this name. value: a path does not fit. yaml, field, choice, event, script, check, cycle, ' +
+    `project: the check was not valid before. changed: it changed meanwhile, try again. ${OWN_ONLY}${WRITE_FAILED}${UNREADABLE}`,
+  example: { name: 'lint', covers: ['src/shared/checks/**'] }
+})
+
+const MOST_FILES = 500
+const checksCoverage = defineOperation({
+  ...read,
+  id: 'checks.coverage',
+  input: v.strictObject(place),
+  output: v.strictObject({
+    pull: v.string(),
+    /** Checks, die zu einer geänderten Datei passen, mit genau diesen Dateien. */
+    checks: v.array(
+      v.strictObject({
+        name: v.string(),
+        title: v.string(),
+        required: v.boolean(),
+        pull: v.optional(v.string()),
+        files: v.array(v.string())
+      })
+    ),
+    uncovered: v.array(v.string()),
+    /** Wie viele Dateien geändert sind; gelöschte und die Akten unter `.minimap/` zählen nicht. */
+    total: v.number()
+  }),
+  reasons: { ...unreadable, 'no-diff': 'absent' },
+  description:
+    'Which checks are essential for the files a pull request changes, by their "covers", and which changed files have none ' +
+    '("uncovered"). Without "pull" it is the one whose branch is checked out in your folder. Counts committed changes since ' +
+    `its base branch, without deleted files and .minimap/; each list has at most ${MOST_FILES} files, "total" counts all. Close a gap with ` +
+    'checks.link, or with a check of its own (checks.save with "pull"). It is a hint, not a verdict: tests or docs may well ' +
+    `need no check. no-diff: Git cannot compare it with its base branch here. ${PLACE}${UNREADABLE}`,
+  example: { pull: 'pr-csv' }
 })
 
 const checksInspect = defineOperation({
@@ -146,12 +238,12 @@ const checksInspect = defineOperation({
   id: 'checks.inspect',
   input: named,
   output: v.strictObject({ ...checkFields, approved: v.boolean(), missing: v.array(v.string()) }),
-  reasons: { ...planReasons, ...unknown },
+  reasons: { ...planReasons, ...unknown, ...elsewhere },
   description:
     'One check and whether it may run: "approved" is true once the human allowed exactly this content (YAML and ' +
     'script, for a group also those of its checks) on this computer; "missing" names the checks whose content is not ' +
     'allowed yet. Any change needs a new approval, and only the human gives it; workflows.request-grant asks for it. ' +
-    `${NO_CHECK}${UNREADABLE}changed: the check changed while it was read, ask again. denied, profile, target, ` +
+    `${NO_CHECK}${ELSEWHERE}${UNREADABLE}changed: the check changed while it was read, ask again. denied, profile, target, ` +
     'sensitive: as in workflows.effect-plan.',
   example: { name: 'lint' }
 })
@@ -162,14 +254,14 @@ const checksRun = defineOperation({
   idempotent: false,
   input: named,
   output: v.strictObject({ run: runKey, worktree: v.optional(v.string()) }),
-  reasons: { ...startReasons, ...unknown },
+  reasons: { ...startReasons, ...unknown, ...elsewhere },
   description:
     'Runs a check or a group in your folder ("worktree" as in checks.list; the answer names it unless it is the folder of ' +
     'the environment) as it is now, uncommitted changes included, and answers ' +
     'at once with the id of the run; read the result with checks.results. It approves nothing: denied means that the ' +
     'human has not allowed this content yet (checks.inspect says which), and nothing starts; ask for it with ' +
     'workflows.request-grant and the "workflow" of checks.inspect. ' +
-    `${NO_CHECK}${UNREADABLE}changed: the check changed meanwhile, ask again. Other reasons: as in workflows.start.`,
+    `${NO_CHECK}${ELSEWHERE}${UNREADABLE}changed: the check changed meanwhile, ask again. Other reasons: as in workflows.start.`,
   example: { name: 'lint' }
 })
 
@@ -316,6 +408,8 @@ export const checkOperations = [
   checksSource,
   checksSave,
   checksRemove,
+  checksLink,
+  checksCoverage,
   checksRun,
   checksCancel,
   checksResults,
