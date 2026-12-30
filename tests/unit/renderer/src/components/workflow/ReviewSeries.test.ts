@@ -191,8 +191,8 @@ it.each(['vor', 'nach', 'vorher andere Änderung', 'nachher andere Änderung'] a
     expect(await quick()).toBe(true)
     const unrelated = { ...before, tickets: [a, { ...b, title: 'Neuer Titel' }, c] }
     const updateB = () => api.streams.change('board.watch', boardChange(before, unrelated))
-    if (when === 'vor') accept()
-    if (when === 'vorher andere Änderung') updateB()
+    const earlier: Partial<Record<typeof when, () => void>> = { vor: accept, 'vorher andere Änderung': updateB }
+    earlier[when]?.()
     await flushPromises()
     expect(series.current?.path).toBe(b.path)
     expect(series.outcomes).toHaveLength(1)

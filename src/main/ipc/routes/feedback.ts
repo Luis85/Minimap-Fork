@@ -24,6 +24,8 @@ interface Parts {
 
 const closed = { reason: 'feedback-closed' } as const
 const expired = { reason: 'expired' } as const
+/** Dann bleibt der Dialog für die Wiederherstellung angemeldet. */
+const restorable = (reason: string) => reason === 'feedback-corrupt' || reason === 'feedback-newer'
 const unavailable = (sender: WindowConnection) => sender.isClosed() || sender.isCrashed()
 
 /** Eine späte Abmeldung darf weder die nächste Zustimmung noch den Schutz der nächsten Eingabe aufheben. */
@@ -82,7 +84,7 @@ function dialogs(parts: Parts, operations: AgentOperationParts) {
       const drafts = await list({}, sender, stop.signal)
       if (!scope.alive || blocked(sender) || !registered(sender, registration)) return closed
       if ('reason' in drafts) {
-        keep = drafts.reason === 'feedback-corrupt' || drafts.reason === 'feedback-newer'
+        keep = restorable(drafts.reason)
         return keep ? { ...drafts, registration } : drafts
       }
       const version = parts.appFiles.info().version
