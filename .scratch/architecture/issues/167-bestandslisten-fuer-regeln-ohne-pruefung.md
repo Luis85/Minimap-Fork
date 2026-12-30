@@ -6,7 +6,7 @@
 
 **Blocked by:** keine
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Zielarchitektur](../specs/zielarchitektur.md) · Anlass: [Konformitätsprüfung vom 30. Dezember 2026](../../../docs/review/architektur-soll-ist-2026-12-30.md), Befunde 4 bis 7
 
@@ -31,4 +31,4 @@ Die Regeln stehen in `docs/architecture.md`, geprüft hat sie bisher niemand. De
 
 ## Comments
 
-- 2026-12-29: Angelegt vom Solution Architect nach der Konformitätsprüfung. Zu klären bei der Triage: eine Regeldatei oder, wo es genügt, ein Regelpaket von fallow (`banned-import`, `banned-call`).
+- 2026-12-29: Angelegt vom Solution Architect nach der Konformitätsprüfung. 2026-12-30 vom Nutzer freigegeben. Beim Bau zu wählen: eine Regeldatei oder, wo es genügt, ein Regelpaket von fallow (`banned-import`, `banned-call`).

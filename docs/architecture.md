@@ -160,7 +160,7 @@ flowchart LR
 
 - Je Bestand gibt es genau eine schreibende Umsetzung, gewählt im Zusammenbau ([Plan Persistenz](../.scratch/architecture/specs/persistenz.md); prüft: niemand).
 - Sessions bleiben in JSON. Nach der Abnahme von architecture/166 wechseln nur die Verläufe zu SQLite ([ADR 0020](adr/0020-agent-provider.md), Nachtrag; prüft: niemand).
-- Nur Adapter kennen Dateinamen, Formate und Fassungen (Plan Persistenz; prüft: niemand).
+- Nur Adapter kennen Formate und Fassungen. Dateinamen des Profils stehen in Adaptern und an einer festen Stelle im Port, `src/main/ports/app-data.ts`; jeder Bestand dort beschreibt sich in `app-data-stores.ts` (Plan Persistenz; Nutzer, 30.12.2026; prüft: der Typ für die Beschreibung, für andere Stellen niemand, geplant mit architecture/167).
 - Fehlt, unlesbar, kaputt und neuer sind vier verschiedene Antworten (Plan Persistenz; prüft: Vertragstests).
 
 **Aufrufe an Modelle**
@@ -272,13 +272,12 @@ flowchart LR
 | Welche ADRs lösen 0024, 0030, 0034, 0019 und 0029 in den geänderten Punkten ab? | Nach der Prüfung des Plans je Entscheidung ein ADR; für den Kern ohne Fenster ergänzt ADR 0059 die ersten drei | Nutzer |
 | Welche der drei Git-Funktionen darf welche nutzen, und was wird aus der Kern-Erweiterung „Worktrees“? | Im Ticket klären, bevor der Umbau beginnt | kern-und-ports/08 |
 | Was kann die Web-App (E404) über Remote Control hinaus, und ab wann gibt es sie? | Nach dem Session-Dienst klären; bis dahin deckt Remote Control den Fall | Nutzer |
-| Darf ein Port Dateinamen des Profils nennen? Die Regel sagt „nur Adapter“, seit remote-control/381 beschreiben sich die Bestände in `src/main/ports/app-data-stores.ts` | Ja, genau dort: Eine Datei ohne Beschreibung ist ein Typfehler, das prüft mehr als die alte Regel | Nutzer |
 | Behält das Handy sein eigenes Protokoll, oder spricht es die Agenten-API? | Eigenes behalten, solange die Handyseite mit der App ausgeliefert wird | Nutzer |
 | Baut der Vertrag auf der Domäne auf und nie umgekehrt? | Ja | geteilte-domaene/04 |
 
 ### Verlauf
 
-- 2026-12-30: Aufgefrischt nach der [Konformitätsprüfung](review/architektur-soll-ist-2026-12-30.md) auf `3067d0e078`. Übernommen sind zwei Entscheidungen des Nutzers vom selben Tag: der Server als Modul (E404) und der Model-Router (ADR 0069). Neu unter „Offen“: Web-App und Dateinamen im Port.
+- 2026-12-30: Aufgefrischt nach der [Konformitätsprüfung](review/architektur-soll-ist-2026-12-30.md) auf `3067d0e078`. Übernommen sind zwei Entscheidungen des Nutzers vom selben Tag: der Server als Modul (E404) und der Model-Router (ADR 0069). Neu unter „Offen“: die Web-App. Dateinamen des Profils dürfen an einer festen Stelle im Port stehen (Nutzer).
 - 2026-12-29: Coding-Guidelines als eine Seite für Agenten (Nutzer): Grundsätze mit Grund, wenige harte Grenzen, Prüfbares bleibt bei den Werkzeugen; vor einer Änderung liest man nur noch den Abschnitt zur eigenen Schicht.
 - 2026-12-28: Zielbild der Session (ADR 0066, Nutzer) und Entwurf des Session-Dienstes; acht Antworten des Nutzers dazu (E395 bis E402 im Plan Zielarchitektur).
 - 2026-12-26: #384 ergänzt die lokale Gerätefreigabe für ausgewählte Projekte ohne Fenster ([ADR 0063](adr/0063-remote-control-am-lokalen-terminal.md)). Anlass ist die Ersteinrichtung auf einem Rechner ohne Desktop.
