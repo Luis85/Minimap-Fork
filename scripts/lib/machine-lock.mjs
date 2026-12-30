@@ -104,6 +104,24 @@ function inodeOf(file) {
   return statSync(file).ino
 }
 
+/** Wartet, bis der Helfer die Sperre hat, und nennt sofort und nach jedem Wechsel den Inhaber. */
+async function waitUntilTaken(taken, inode, tell, pollMs) {
+  let told = ''
+  let state = await Promise.race([taken, sleep(Math.min(300, pollMs))])
+  while (state === undefined) {
+    const owners = ownersOf(inode).map(describe).join('; ') || told
+    if (owners !== told) tell(owners)
+    told = owners
+    state = await Promise.race([taken, sleep(pollMs)])
+  }
+}
+
+/** Weder der Helfer noch seine Leitungen halten diesen Prozess am Ende offen. */
+function letGo(helper) {
+  helper.unref()
+  for (const pipe of [helper.stdin, helper.stdout]) if (pipe instanceof Socket) pipe.unref()
+}
+
 /**
  * Wartet auf die Sperre `file` und hält sie bis zum Ende dieses Prozesses oder bis zum Aufruf der zurückgegebenen Funktion.
  * `label` nennt diesen Befehl, `tell` bekommt sofort und nach jedem Wechsel den Inhaber. Hält ein Vorfahr sie, geht es
@@ -113,16 +131,7 @@ export async function takeLock(file, label, tell, pollMs = 1_000) {
   const inode = orElse(undefined, () => inodeOf(file))
   if (inode === undefined || heldAbove(inode)) return () => {}
   const { helper, taken } = startHelper(file, label)
-  let told = ''
-  let state = await Promise.race([taken, sleep(Math.min(300, pollMs))])
-  while (state === undefined) {
-    const owners = ownersOf(inode).map(describe).join('; ')
-    if (owners && owners !== told) tell(owners)
-    told = owners || told
-    state = await Promise.race([taken, sleep(pollMs)])
-  }
-  // Weder der Helfer noch seine Leitungen halten diesen Prozess am Ende offen.
-  helper.unref()
-  for (const pipe of [helper.stdin, helper.stdout]) if (pipe instanceof Socket) pipe.unref()
+  await waitUntilTaken(taken, inode, tell, pollMs)
+  letGo(helper)
   return () => helper.stdin.end()
 }

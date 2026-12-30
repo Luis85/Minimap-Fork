@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { lockFile, lockOwners } from '@scripts/lib/machine-lock.mjs'
+import { lockFile, lockOwners, takeLock } from '@scripts/lib/machine-lock.mjs'
 import { NEEDS } from '@scripts/lib/machine-queue.mjs'
 import manifest from '../../../package.json' with { type: 'json' }
 
@@ -115,6 +115,33 @@ describe('eine große Prüfung zur Zeit', { timeout: 30_000 }, () => {
     const shell = start('sh', ['-c', `exec 9>"$1"; flock 9; shift; "$@"`, 'sh', file(), process.execPath, ...inner])
     await until(() => expect(shell.output.out).toContain('los'))
     expect(direct.output.err + shell.output.err).toBe('')
+  })
+
+  it.runIf(linux)('nimmt sie nach dem Vorgänger, meldet ihn genau einmal und gibt sie auf Aufruf frei', async () => {
+    // Die Shell sperrt ihre eigene Datei: `flock` selbst ist fort, bevor sie sich meldet.
+    const before = start('sh', ['-c', 'exec 9>"$1"; flock 9; echo da; exec cat', 'sh', file()])
+    await until(() => expect(before.output.out).toContain('da'))
+    const tell = vi.fn()
+    const taking = takeLock(file(), 'dieser Test', tell, 20)
+    await until(() => expect(tell).toHaveBeenCalled())
+    before.child.stdin.end()
+    const release = await taking
+    expect(tell.mock.calls).toEqual([[expect.stringMatching(/^ein Kind des beendeten Prozesses \d+$/)]])
+    const next = vi.fn()
+    const waiting = takeLock(file(), 'der Nächste', next, 20)
+    await until(() => expect(next).toHaveBeenCalledWith('dieser Test'))
+    release()
+    const releaseNext = await waiting
+    releaseNext()
+    await until(() => expect(isFree()).toBe(true))
+  })
+
+  it('hält ohne Schreibrecht an der Datei niemanden auf', async () => {
+    writeFileSync(join(dir, 'datei'), '')
+    const tell = vi.fn()
+    const release = await takeLock(join(dir, 'datei', 'sperre'), 'dieser Test', tell)
+    release()
+    expect(tell).not.toHaveBeenCalled()
   })
 
   it('läuft ohne Warteschlange, wenn ihr Ordner nicht anzulegen ist, und sagt es', async () => {
