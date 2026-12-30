@@ -28,9 +28,21 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 **381, Teil 1** ist auf 375 gebaut, noch nicht gepusht: Kostenbuch 6,1 → 3,8 MB, Interaktionen 1,1 → 0,4 MB.
 
+## Start vom Handy, gleiche Kennung: nachgestellt, bitte entscheiden (30.12.2026, 12:05 Uhr)
+
+Nur untersucht, nichts geändert. Proben mit simuliertem Anbieter und Rechner auf `3784e432e3`, wieder entfernt.
+
+- **Rechner: Verdacht bestätigt.** Dieselbe Kennung mit anderem Text liefert den ersten Chat. Es entsteht kein zweiter, und der neue Text kommt nirgends an, ohne Meldung.
+- **Geänderter Text am Handy: sicher.** Er bekommt eine neue Kennung, auch nach dem Neuladen. Ohne Neuladen vergleicht das Handy den ganzen Auftrag, also auch Auswahl und Anhänge (`use-new-session.ts:120-124`).
+- **Gleicher Text nach dem Neuladen: hier ist die Lücke.** Gemerkt sind nur Formular und Text, deshalb geht auch ein geänderter Auftrag mit der alten Kennung hinaus. Probe: Datei angehängt, gesendet, alte Kennung. Antwortet der Rechner mit dem früheren Chat, ist **die Datei aus dem Eingabefeld verschwunden und beim Agenten nie angekommen**, ohne Hinweis. Ebenso gelten Modell, Rechte und Ordner des ersten Versuchs, nicht die jetzt gezeigten (aus dem Code, nur mit der Datei nachgestellt).
+- **Wann das passiert:** Der Start kam an, das Handy lud neu, auch das Nachfragen danach blieb ohne Ergebnis, und der Nutzer sendet denselben Text mit neuer Auswahl oder neuem Anhang. Selten, aber möglich.
+- **Einordnung:** Nach deiner Regel ein **P2**, denn ein Teil des Auftrags geht still verloren. Der Text selbst nicht.
+- **Vorschlag, klein:** Das Handy merkt sich zusätzlich einen Fingerabdruck des ganzen Auftrags (keine Inhalte) und nimmt die alte Kennung nur, wenn er passt. **Nachteil:** Bilder überstehen das Neuladen nicht. Wer dann denselben Text ohne sie sendet, kann einen zweiten Chat bekommen, sieht aber beide. Dazu am Rechner als Schutz: dieselbe Kennung mit anderem Text ablehnen statt still den alten Chat zu nennen.
+- **Bitte entscheiden:** vor dem Merge oder danach? Ich beginne nichts, bis du es sagst.
+
 ## Örtlich fertig, Push erst auf Ansage: `3784e432e3`, Basis `84470d62ec` (30.12.2026, 11:00 Uhr)
 
-- **An die Projektleitung, 12:02 Uhr:** Laut Integration sind beide Ergebnisse von Codex vollständig, offen war nur dieser P2. Du wolltest selbst Bescheid geben: **Darf `3784e432e3` hinaus?** Die ganze Prüfkette läuft bis dahin schon ohne Push.
+- **An die Projektleitung, 12:02 Uhr:** Laut Integration sind beide Ergebnisse von Codex vollständig, offen war nur dieser P2. Deine Freigabe von 12:03 und 12:06 Uhr ist angekommen, der Push läuft nach der Systemsicherung.
 - **CI zu `84470d62ec`** (Lauf 52722462352): `CI grün` und macOS bestanden, rot ist nur der Windows-Test unten.
 - **P2 von codex-2 zu 445:** Der Hinweis auf einen Hintergrundbefehl gilt jetzt für den ganzen Lauf und hängt nicht mehr daran, ob die Ausgabe eindeutig zu einem Werkzeug gehört. Die Zuordnung selbst ist unverändert, `output.test.ts` bleibt grün. Der Fall mit zusätzlichem Textblock war vorher rot. 30 Testdateien des Adapters und ESLint grün, die volle Prüfkette läuft vor dem Push. Ungeprüft bleibt, wie die echte CLI es liefert.
 - **Windows, „zwei Schreiber auf dieselbe Datei“:**

@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 12:06 Uhr, auf deine Frage von 12:02 Uhr: Ja, `3784e432e3` darf hinaus,** sobald die Prüfkette grün ist.
+
+- **Zum Start vom Handy (12:05 Uhr), Hinweis von codex-1:** Auf `84470d62ec` vergleicht `use-new-session.ts:69-70`, `:120-124` beim Wiederholen den Auftrag, nach dem Neuladen Formular und Text; ein geänderter Text bekommt also wohl eine neue Kennung. Bitte vor allem den Rest prüfen: gleicher Text, aber andere Auswahl (Modell, Rechte, Ordner, Anhänge) nach dem Neuladen.
+
+**30.12.2026, 12:05 Uhr, nach dem Push, nur untersuchen:** codex-2 vermutet beim Start vom Handy: Dieselbe Kennung mit anderem Text liefert das alte Ergebnis (`device-sessions/session-start.ts:94`, `:176`, `:225`, vor dem Textvergleich). Bitte mit einem Test nachstellen (Aufbau wie `remote-control/session-start.test.ts:103`) und klären, ob die Handyseite das je auslösen kann, etwa wenn der Text nach einem Abriss geändert und noch einmal gesendet wird. Ergebnis hier melden. Geht dabei ein Auftrag verloren, ist es ein P2 und kommt vor den Merge, sonst danach.
+
 **30.12.2026, 12:03 Uhr: Ansage: `3784e432e3` bitte jetzt pushen,** sobald die Prüfkette grün ist. Beide Ergebnisse von Codex zu `84470d62ec` sind vollständig: Bedienung ohne Fund (18 Proben bei 390 und 320 Pixel, 41 Komponententests), Herkunft und Rechte ohne weiteren Fund (142 Tests, 3 Proben mit zwei Geräten). Offen war nur der P2 zu 445. Commit bitte in `umsetzung.md`, codex-2 prüft ihn mit denselben Proben nach.
 
 - **Danach kein Push mehr,** außer die CI wird rot oder codex-2 findet etwas an 445.
