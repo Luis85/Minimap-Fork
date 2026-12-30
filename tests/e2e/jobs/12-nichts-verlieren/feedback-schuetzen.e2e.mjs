@@ -150,7 +150,9 @@ nordlicht(({ startPage }) => {
     // 2. Vorschau öffnen → Warnung, Konto und Veröffentlichung sind sichtbar, die Knöpfe liegen seitlich versetzt.
     // 3. Einmal veröffentlichen → der Ersatz legt genau ein Issue an und hält die gültige Antwort zurück.
     // 4. Den vollständigen Schließhinweis sehen und Esc drücken → Dialog geschlossen, noch kein bestätigter Link.
-    // 5. Nach Freigabe der Antwort die Rückmeldung erneut öffnen → Link im Profil und im Dialog, weiterhin ein POST.
+    // 5. Vor der Antwort den Dialog und die Rückmeldung öffnen → „Sendet …“ in Liste und Kopf, keine Suche.
+    // 6. Die Antwort freigeben → der Link erscheint im offenen Dialog und ist im Profil gespeichert.
+    // 7. Schließen und die Rückmeldung erneut öffnen → derselbe Link, weiterhin genau ein POST.
     test('Im kleinen Fenster bleibt der Issue-Link nach Esc während des Versands erhalten', async () => {
       const details = 'Im kleinen Fenster soll die lange Rückmeldung veröffentlicht werden können.\n'
         .repeat(300)
@@ -228,7 +230,29 @@ nordlicht(({ startPage }) => {
         await expect(dialog()).toBeHidden()
         expect(await savedStatus()).toMatchObject({ kind: 'unclear' })
       })
-      await finishPublishing()
+      await test.step('Die Rückmeldung vor der Antwort erneut öffnen und den laufenden Versand sehen', async () => {
+        await openFromMenu()
+        const entry = dialog().getByRole('button', { name: pendingTitle })
+        await expect(entry.getByText('Sendet …', { exact: true })).toBeVisible()
+        await openDraft(pendingTitle)
+        await expect(byRole('heading', pendingTitle, dialog())).toBeVisible()
+        await expect(
+          dialog()
+            .getByRole('status')
+            .filter({ hasText: /^Sendet …$/ })
+        ).toBeVisible()
+        await expect(text('GitHub hat das Erstellen nicht bestätigt.')).toBeHidden()
+        await expect(text('Suche zuerst nach dem Issue. Minimap sendet nichts von selbst erneut.')).toBeHidden()
+        await expect(button('Issue auf GitHub suchen')).toBeHidden()
+        await expect(issue()).toBeHidden()
+      })
+      await test.step('Die Antwort freigeben und den Link im offenen Dialog sehen', async () => {
+        await finishPublishing()
+        await expect(issue()).toBeVisible()
+        await expect(issue()).toHaveAttribute('href', issueUrl)
+        await button('Schließen').click()
+        await expect(dialog()).toBeHidden()
+      })
       await test.step('Die Rückmeldung erneut öffnen und den im Profil gesicherten Link sehen', async () => {
         await openFromMenu()
         await openDraft(pendingTitle)
