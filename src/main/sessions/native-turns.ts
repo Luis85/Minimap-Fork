@@ -246,7 +246,12 @@ export function nativeTurns({
       }
       return refusal
     }
-    return persist()
+    const persisted = persist()
+    // Ein fehlerhafter Startbeleg macht den Versand ungewiss (D22). Der Anhang bleibt verbraucht.
+    if ('reason' in persisted && (persisted.reason === 'corrupt' || persisted.reason === 'wrong-request')) {
+      return { reason: 'storage' }
+    }
+    return persisted
   }
   return start
 }

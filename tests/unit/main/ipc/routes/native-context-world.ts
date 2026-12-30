@@ -113,7 +113,7 @@ export async function setupWithStore(store: WorkContextStore, ...gates: ContextG
     prompt: 'Los',
     workContext: { id, ...attached }
   }
-  return { a, other, call, provider, store, contexts, projectId, draft, saving, accountId, root }
+  return { a, other, call, provider, store, contexts, projectId, draft, saving, accountId, root, data }
 }
 
 export async function reservedWithoutHistory(store = memoryWorkContextStore()) {
