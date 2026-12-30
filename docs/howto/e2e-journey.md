@@ -32,4 +32,4 @@ Beispiel: [`tests/e2e/jobs/05-agenten-kontext-geben/datei-auf-die-session-ziehen
 
 Es sind 2 Dateien (Journey in einer vorhandenen Use-Case-Datei, dazu `job.md`) bis 6 (neue Use-Case-Datei, `job.md`, `ausgangslage.mjs` oder `fixtures.mjs`, Weg in `shared.mjs`, Treiber und Typ).
 
-Vor dem Commit: `npm run format`, `npm run lint`, `npm run typecheck`.
+Vor dem Commit: `npm run format`, `npm run lint` (auf einem kleinen Rechner `npm run check:push`), `npm run typecheck`.
