@@ -142,6 +142,7 @@ it.each([
   expect(api.feedback.read).toHaveBeenNthCalledWith(2, read)
   expect(wrapper.text()).not.toContain(de.sending)
   expect(button(de.check)).toBeUndefined()
+  expect(wrapper.text()).not.toContain(de.unknown)
   expect(wrapper.text()).not.toContain(de.unknownHelp)
   expect(button(de.remove)).toBeUndefined()
   const openSaved = button(de.savedDraft)
@@ -156,6 +157,7 @@ it.each([
   expect(button(de.savedDraft)).toBeUndefined()
   if (result === unclear) {
     expect(button(de.check).element.disabled).toBe(false)
+    expect(wrapper.get(publicPost).text()).toContain(de.unknown)
     expect(wrapper.get(publicPost).text()).toContain(de.unknownHelp)
     expect(wrapper.find(issueLink).exists()).toBe(false)
   } else {

@@ -176,3 +176,34 @@ it('behält den Beleg nach falscher Anmeldung, älterer Fassung und verspätetem
     expect(store.unsaved()).toBe(true)
   }
 })
+
+it('verlangt zuerst den bestätigten Beitrag, wenn die Liste beim Versandende schon weiter ist', async () => {
+  const { api, store } = setup([liveRow])
+  api.answer(contract.feedback.read, () => ({ value: unclear, sending: true }))
+  await store.open()
+  expect(await store.select(unclear.id)).toBe(true)
+  expect(store.sending).toBe(true)
+  const snapshot = deferred<ListReply>()
+  api.answer(contract.feedback.list, () => snapshot.promise)
+  const reloading = store.reload()
+  reportSending(unclear.revision, false)
+  await flushPromises()
+  api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
+  snapshot.resolve({ value: [summaryOf(published)] })
+  await reloading
+  await flushPromises()
+
+  expect(store.rows).toEqual([summaryOf(published)])
+  expect(store.reason).toBe('feedback-storage')
+  expect(store.sending).toBe(false)
+  expect(store.verifying).toBe(true)
+  await store.submit('check')
+  await store.remove()
+  expect(api.feedback.remove).not.toHaveBeenCalled()
+
+  api.answer(contract.feedback.read, () => ({ value: published }))
+  expect(await store.select(unclear.id)).toBe(true)
+  expect(store.issue).toEqual(issue)
+  expect(store.verifying).toBe(false)
+  expect(store.unsaved()).toBe(false)
+})
