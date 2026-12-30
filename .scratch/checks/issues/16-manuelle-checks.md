@@ -44,3 +44,4 @@ Plan: [Lokale Checks](../spec.md), E9
 
 - 2026-12-30 · Aus dem Wunsch des Nutzers geschnitten (Wortlaut in der Spec, E8 und E9).
 - 2026-12-30 · Gebaut. Neu in der Runtime ist nur das Urteil an einem Schritt für einen Menschen (`verdict: true` an einem Ausgabefeld) und der schmale Weg `judge` für Fenster und Handy. Checks bringen nichts Eigenes mit.
+- 2026-12-30 · Der Nutzer hat die Ansicht der Sichtprüfung am Handy angenommen.
