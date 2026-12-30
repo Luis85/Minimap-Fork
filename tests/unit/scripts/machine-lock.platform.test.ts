@@ -1,7 +1,7 @@
 // Die Sperre „eine große Prüfung zur Zeit“ (infrastructure/46), mit echten Prozessen und einer eigenen Sperrdatei. Sie gilt
 // nur unter Linux auf einem kleinen Rechner; anderswo ist zu sehen, dass sie niemanden aufhält.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -100,8 +100,8 @@ describe('eine große Prüfung zur Zeit', { timeout: 30_000 }, () => {
   })
 
   it.runIf(linux)('wartet auf ein `flock` von Hand und nennt dessen Befehl', async () => {
-    start('flock', [file(), 'sh', '-c', 'echo da; exec sleep 60'])
-    await until(() => expect(existsSync(file()) && isFree()).toBe(false))
+    const byHand = start('flock', [file(), 'sh', '-c', 'echo da; exec sleep 60'])
+    await until(() => expect(byHand.output.out).toContain('da'))
     const second = node('')
     await until(() => expect(second.output.err).toMatch(/probe wartet auf: flock .*sleep 60/))
     expect(second.output.out).toBe('')
@@ -115,6 +115,13 @@ describe('eine große Prüfung zur Zeit', { timeout: 30_000 }, () => {
     const shell = start('sh', ['-c', `exec 9>"$1"; flock 9; shift; "$@"`, 'sh', file(), process.execPath, ...inner])
     await until(() => expect(shell.output.out).toContain('los'))
     expect(direct.output.err + shell.output.err).toBe('')
+  })
+
+  it('läuft ohne Warteschlange, wenn ihr Ordner nicht anzulegen ist, und sagt es', async () => {
+    writeFileSync(join(dir, 'datei'), '')
+    const { output } = node('', { MINIMAP_WARTESCHLANGE_ORDNER: join(dir, 'datei', 'ordner') })
+    await until(() => expect(output.out).toContain('los'))
+    expect(output.err).toContain('probe läuft ohne Warteschlange')
   })
 
   it('hält in der CI, abgeschaltet und auf einem großen Rechner niemanden auf', async () => {

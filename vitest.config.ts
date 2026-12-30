@@ -162,7 +162,8 @@ function queued(argv: readonly string[]): Plugin {
   return {
     name: 'minimap-warteschlange',
     async configResolved() {
-      if (argv.includes('run')) await takeTurn(argv.includes('--coverage') ? 'test' : 'vitest')
+      if (argv.includes('run') || argv.includes('--run'))
+        await takeTurn(argv.includes('--coverage') ? 'test' : 'vitest')
     }
   }
 }

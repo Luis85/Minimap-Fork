@@ -138,6 +138,13 @@ const oneAtATime = (env) => process.platform === 'linux' && isSmallMachine(env)
 export async function takeTurn(name, options = {}) {
   const { env = process.env, pollMs } = options
   if (!queues(env)) return () => {}
+  try {
+    mkdirSync(queueDir(env), { recursive: true })
+  } catch (error) {
+    // Etwa in einer Sandbox ohne Schreibrecht: lieber gleich laufen als die Prüfung scheitern lassen.
+    console.error(`${name} läuft ohne Warteschlange: ${error instanceof Error ? error.message : error}`)
+    return () => {}
+  }
   if (!oneAtATime(env)) return takeShare(name, options)
   const label = `${name} in ${process.cwd()} (Prozess ${process.pid})`
   const unlock = await takeLock(lockFile(env), label, (owners) => tellWaiting(name, owners), pollMs)
@@ -154,7 +161,6 @@ export async function takeTurn(name, options = {}) {
  */
 async function takeShare(name, { env = process.env, need = NEEDS[name], pollMs = 1_000, beatMs = BEAT_MS }) {
   const dir = queueDir(env)
-  mkdirSync(dir, { recursive: true })
   const file = `${String(Date.now()).padStart(15, '0')}-${process.pid}-${randomBytes(4).toString('hex')}.json`
   const path = join(dir, file)
   // Erst vollständig schreiben, dann umbenennen: Niemand liest eine halbe Marke.

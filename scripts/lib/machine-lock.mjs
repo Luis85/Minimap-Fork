@@ -75,7 +75,7 @@ function describe(pid) {
     .split('\0')
     .filter(Boolean)
   if (args.includes(HELPER)) return args.at(-1)
-  if (args.length === 0) return `Prozess ${pid}`
+  if (args.length === 0) return `ein Kind des beendeten Prozesses ${pid}`
   const cwd = orElse('?', () => readlinkSync(`/proc/${pid}/cwd`))
   return `${args.join(' ').slice(0, 120)} in ${cwd} (Prozess ${pid})`
 }
@@ -106,11 +106,11 @@ function inodeOf(file) {
 /**
  * Wartet auf die Sperre `file` und hält sie bis zum Ende dieses Prozesses oder bis zum Aufruf der zurückgegebenen Funktion.
  * `label` nennt diesen Befehl, `tell` bekommt sofort und nach jedem Wechsel den Inhaber. Hält ein Vorfahr sie, geht es
- * gleich weiter, ebenso ohne `flock`: lieber laufen als die Prüfung scheitern lassen.
+ * gleich weiter, ebenso ohne `flock` und ohne Schreibrecht an der Datei: lieber laufen als die Prüfung scheitern lassen.
  */
 export async function takeLock(file, label, tell, pollMs = 1_000) {
-  const inode = inodeOf(file)
-  if (heldAbove(inode)) return () => {}
+  const inode = orElse(undefined, () => inodeOf(file))
+  if (inode === undefined || heldAbove(inode)) return () => {}
   const { helper, taken } = startHelper(file, label)
   let told = ''
   let state = await Promise.race([taken, sleep(Math.min(300, pollMs))])
