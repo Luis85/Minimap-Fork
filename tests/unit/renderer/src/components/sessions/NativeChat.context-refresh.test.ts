@@ -29,6 +29,39 @@ it('sendet den automatischen Folgeauftrag nach der Vorschau genau einmal zum beo
   expect(wrapper.find('section.queue').exists()).toBe(false)
 })
 
+it('pausiert einen automatischen Folgeauftrag auch nach ausbleibender Konfliktantwort', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const pending = deferred<void>()
+  try {
+    const { wrapper, start, api } = await open([link], false, running)
+    api.native.saveDraft.mockResolvedValueOnce({ reason: 'busy' })
+    api.native.snapshot.mockImplementationOnce(async () => {
+      await pending.promise
+      return { value: running }
+    })
+    await wrapper.get('form textarea').setValue('Danach')
+    await wrapper.get('.enqueue').trigger('click')
+    expect(wrapper.find('.queue .pause').exists()).toBe(true)
+    await vi.advanceTimersByTimeAsync(180)
+    expect(api.native.snapshot).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(10_000)
+    const completed = parse(nativeEvent, { sessionId, runId: 'run', sequence: 2, kind: 'completed' })
+    api.emitFor('native.updated', sessionId, completed)
+    await flushPromises()
+    expect(start).not.toHaveBeenCalled()
+    expect(wrapper.get('section.queue li').text()).toContain('Danach')
+    pending.resolve()
+    await flushPromises()
+    expect(start).not.toHaveBeenCalled()
+    await wrapper.get('section.queue .next').trigger('click')
+    await flushPromises()
+    expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ sessionId, prompt: 'Danach' }))
+  } finally {
+    pending.resolve()
+    vi.useRealTimers()
+  }
+})
+
 async function sendDuringRefresh(queued: boolean) {
   const { wrapper, start, store, api } = await open([link], queued)
   const access = deferred<{ value: AccessState }>()
