@@ -51,13 +51,13 @@ flowchart LR
 ```
 
 - Der Server ist ein eigenständiges Modul, das den Kern allen Gesichtern bereitstellt: Electron-App, Web-App, Remote Control, CLI und MCP. Er ist kein eigener Hintergrunddienst (Nutzer, 30.12.2026, E404; prüft: niemand).
-- Der Kern bleibt im Hauptprozess, ohne eigenen Kern-Prozess und ohne Daemon; neue Prozesse entstehen nur als Client oder als Helfer hinter einem Port ([ADR 0024](adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md), bestätigt in [ADR 0059](adr/0059-kern-ohne-fenster-mit-lokaler-tuer.md); prüft: niemand).
+- Der Kern bleibt im Hauptprozess, ohne eigenen Kern-Prozess und ohne Daemon; neue Prozesse entstehen nur als Client oder als Helfer hinter einem Port ([ADR 0024](adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md), bestätigt in [ADR 0059](adr/0059-kern-ohne-fenster-mit-lokaler-tuer.md); prüft: `tests/lint/bestand.test.ts`, dass nur Adapter Prozesse starten).
 - Unter Linux lehnt `minimap serve` den Start mit effektiver Nutzerkennung 0 vor jedem Zugriff auf das Profil ab (`linux-root`, Exitcode 1, E286). Als root müsste Chromium ohne Sandbox laufen. Minimap verlangt deshalb einen gewöhnlichen Nutzer. Der Schalter der Sandbox bleibt unverändert.
 - Als [Nutzerdienst unter Linux](howto/minimap-als-dienst.md) beendet `minimap serve` bei `KillMode=mixed` auch laufende Arbeit geordnet (E308). Die Vorgabe `control-group` kann den Abbau vorzeitig unterbrechen.
 - Beim Start ohne Fenster meldet die CLI einmal auf stderr, wenn Erweiterungen aus den Nutzerdaten auf Vertrauen warten (E300). Die erste Prüfung des Erweiterungs-Hosts liefert dafür nur ein Ja oder Nein. Vertrauen erteilt der Nutzer im Fenster.
 - Der Kern läuft auch ohne Fenster und bietet dabei seine API an; je Profil läuft genau einer, Clients verbinden sich mit ihm, und ohne Fenster startet ihn nur ein ausdrücklicher Befehl: `minimap serve` oder `minimap autopilot <Ordner>`, der im ersten Inkrement noch ein eigener Prozess ohne Tür ist ([ADR 0059](adr/0059-kern-ohne-fenster-mit-lokaler-tuer.md); Nutzer, 24.12.2026; löst [ADR 0030](adr/0030-minimap-ohne-fenster.md) in „keine Verbindung von außen“ ab; prüft: niemand).
 - `electron` steht im Hauptprozess nur in `src/main/adapters/electron/`, dazu in den Dateien der Liste `electronExceptions`; so bleibt der Weg zu einem Kern unter reinem Node offen (Nutzer, 24.12.2026; prüft: ESLint, und der Lauf `kern` startet den Kern ohne Fenster unter Node).
-- HTTP lauscht ab Werk nur auf Loopback, im LAN nur nach Kopplung; Prompts senden verlangt die Stufe `control` (Nutzer, 24.12.2026; löst ADR 0024 in „kein TCP“ ab; prüft: niemand).
+- HTTP lauscht ab Werk nur auf Loopback, im LAN nur nach Kopplung; Prompts senden verlangt die Stufe `control` (Nutzer, 24.12.2026; löst ADR 0024 in „kein TCP“ ab; prüft: `tests/lint/bestand.test.ts`, wer an welcher Adresse lauscht).
 - Der Router prüft bei jeder Nachricht erst die Art der Verbindung, dann die Eingabe (ADR 0024; prüft: Router).
 - Lokale Clients sprechen nur die versionierte Agenten-API, nie den internen Vertrag; ein neuer Fall wird eine Operation im Katalog (ADR 0034; Nutzer, 23.12.2026; prüft: lokale Tür).
 - Neben Aufruf und `list` hat die Tür eigene Rahmen für `minimap stop` und für die Befehle unter `minimap token`. Diese Rahmen gehen nicht durch das Tor. Die Rückfrage zur Stufe im Terminal von `minimap serve` geht nur über die Pipes zwischen dem Kern und der CLI, die ihn gestartet hat, nie über die Tür (agenten-zugriff/46, [ADR 0059](adr/0059-kern-ohne-fenster-mit-lokaler-tuer.md); Nutzer, 24. und 25.12.2026; prüft: für die Rückfrage `serve-core.requests.test.ts`, sonst niemand).
@@ -90,10 +90,10 @@ flowchart TB
 - Entscheidungen liegen als reine Funktionen in der Domäne `src/shared`; der Hauptprozess liest, schreibt, beobachtet und startet ([ADR 0015](adr/0015-hauptprozess-als-duenne-schicht.md); prüft: niemand).
 - Funktionen kennen Ports, nie Adapter; Adapter kennen keine Funktionen (ADR 0015; prüft: fallow und ESLint, vier Ausnahmen).
 - Eine Funktion erreicht die andere nur über deren `index.ts`, ohne Kreis (prüft: `.fallowrc.main.jsonc`).
-- Routen reichen nur weiter (ADR 0015; prüft: niemand).
+- Routen reichen nur weiter (ADR 0015; prüft: `tests/lint/bestand.test.ts` nur, dass keine neue Route mit der Uhr entscheidet).
 - Der Zusammenbau verbindet Teile und entscheidet nichts Fachliches (ADR 0015; prüft: niemand, geplant mit prozesse-und-zusammenbau/27).
 - **Logik zwischen zwei Funktionen:** Darf eine die andere nutzen, liegt sie in der oberen. Darf es keine, bekommt sie eine eigene Funktion über beiden, mit ihrer Richtung in `.fallowrc.main.jsonc`. So bleibt die Ordnung ohne Kreis, und die Logik hat eine geprüfte Grenze; im Zusammenbau hätte sie keine. Das gilt auch für die Haupt-Teile der Erweiterungen (prozesse-und-zusammenbau/04; prüft: `.fallowrc.main.jsonc`).
-- Der Vertrag baut auf der Domäne auf, nicht umgekehrt (geteilte-domaene/04, Vorschlag; prüft: niemand).
+- Der Vertrag baut auf der Domäne auf, nicht umgekehrt (geteilte-domaene/04, Vorschlag; prüft: `tests/lint/bestand.test.ts` gegen eine Liste, die nur kürzer wird).
 - Komponenten ändern Daten nur über Stores (prüft: ESLint).
 
 ### Ebene 4: Querschnitte
@@ -160,7 +160,7 @@ flowchart LR
 
 - Je Bestand gibt es genau eine schreibende Umsetzung, gewählt im Zusammenbau ([Plan Persistenz](../.scratch/architecture/specs/persistenz.md); prüft: niemand).
 - Sessions bleiben in JSON. Nach der Abnahme von architecture/166 wechseln nur die Verläufe zu SQLite ([ADR 0020](adr/0020-agent-provider.md), Nachtrag; prüft: niemand).
-- Nur Adapter kennen Formate und Fassungen. Dateinamen des Profils stehen in Adaptern und an einer festen Stelle im Port, `src/main/ports/app-data.ts`; jeder Bestand dort beschreibt sich in `app-data-stores.ts` (Plan Persistenz; Nutzer, 30.12.2026; prüft: der Typ für die Beschreibung, für andere Stellen niemand, geplant mit architecture/167).
+- Nur Adapter kennen Formate und Fassungen. Dateinamen des Profils stehen in Adaptern und an einer festen Stelle im Port, `src/main/ports/app-data.ts`; jeder Bestand dort beschreibt sich in `app-data-stores.ts` (Plan Persistenz; Nutzer, 30.12.2026; prüft: der Typ für die Beschreibung, für andere Stellen `tests/lint/bestand.test.ts`).
 - Fehlt, unlesbar, kaputt und neuer sind vier verschiedene Antworten (Plan Persistenz; prüft: Vertragstests).
 
 **Aufrufe an Modelle**
@@ -636,6 +636,7 @@ Jede Regel hat genau ein Werkzeug (architecture/107). **fallow** (`boundaries` i
 | Regel | Werkzeug | Test |
 |---|---|---|
 | shared importiert nichts aus main, preload, Oberfläche | fallow | `tests/lint/richtungen.test.ts` |
+| Bestandslisten, die nur kürzer werden (architecture/167): Domäne importiert Vertrag, Routen entscheiden mit der Uhr, wer lauscht, wer Prozesse startet, wer außerhalb der Adapter Namen im Profil nennt | Test am Syntaxbaum, Listen in `bestand-erlaubt.ts` und `bestand-domaene-mit-vertrag.ts` | `tests/lint/bestand.test.ts` |
 | ports nur shared; adapters nur ports und shared | fallow | `tests/lint/richtungen.test.ts` |
 | Nur app und ipc importieren aus `src/main/ipc/`; nur der Einstieg kennt app | fallow | `tests/lint/richtungen.test.ts` |
 | Preload und Oberfläche importieren nichts aus `src/main/` | fallow | `tests/lint/richtungen.test.ts` |
