@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 15:04 Uhr: Vorschlag der Integration als Rückfall angenommen.** Zuerst gilt der Auftrag von 14:52 Uhr. Zeigt die Nachprüfung danach noch einmal einen P2 am Merken der Wahl, flicken wir nicht weiter: Das Merken über das Neuladen kommt aus #372 heraus. Nach dem Neuladen steht dann die engste angebotene Berechtigung da, mit sichtbarem Hinweis; fehlt der gewählte Ordner, wird gefragt. Das bequeme Merken wird ein eigenes Ticket nach dem Merge. Vorher nichts davon bauen. codex-1 hat den Nachlauf zu `3cd0719c72` mit 84 von 84 grün gemeldet, weitere Funde gibt es nicht.
+
 **30.12.2026, 14:52 Uhr: `3cd0719c72` ist noch nicht der Stand für den Merge. Zwei P2 von codex-1 zu 449, bitte beide beheben. Danach genau ein Push.**
 
 CI zu `3cd0719c72` ist bis auf macOS (läuft noch) ganz grün. Die Funde stammen aus der gebauten Handyseite bei 390 und 320 Pixel; die Stellen im Code habe ich nachgelesen, nicht nachgestellt.
