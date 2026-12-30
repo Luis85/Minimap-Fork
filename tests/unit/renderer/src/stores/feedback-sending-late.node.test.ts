@@ -110,6 +110,40 @@ async function sending() {
   return { api, store, pending, operation }
 }
 
+it('schützt den Beleg einer anderen Rückmeldung noch vor der eigenen Versandantwort', async () => {
+  const { api, store, pending, operation } = await sending()
+  const other = { ...unclear, id: '84afb875-96f9-4add-ac08-91eab831e4cb' }
+  const restored = { ...draft, revision: 3 }
+  api.feedback.read.mockClear()
+  api.answer(contract.feedback.read, ({ id }) =>
+    id === other.id ? { ...received, value: other } : { value: restored }
+  )
+
+  api.emit('feedback.sending', { ...status, sending: false })
+  await flushPromises()
+  expect(api.feedback.read).not.toHaveBeenCalled()
+  api.emit('feedback.sending', { registration: status.registration, ...refOf(other), sending: false })
+  await flushPromises()
+
+  expect(api.feedback.read).toHaveBeenCalledExactlyOnceWith({ registration: status.registration, id: other.id })
+  expect(store.pendingIssues).toEqual([issue])
+  expect(store.draft).toEqual(draft)
+  expect(store.issue).toBeUndefined()
+  expect(store.preview).toEqual(preview)
+  expect(store.activity).toBe('publishing')
+
+  pending.resolve({ reason: 'rate-limit' })
+  await operation
+  await flushPromises()
+
+  expect(store.draft).toEqual(restored)
+  expect(store.reason).toBe('rate-limit')
+  expect(store.issue).toBeUndefined()
+  expect(store.pendingIssues).toEqual([issue])
+  expect(api.feedback.publish).toHaveBeenCalledOnce()
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+})
+
 it('liest den eigenen unklaren Versuch nach bereits gemeldetem Versandende nur einmal', async () => {
   const { api, store, pending, operation } = await sending()
   api.feedback.read.mockClear()
