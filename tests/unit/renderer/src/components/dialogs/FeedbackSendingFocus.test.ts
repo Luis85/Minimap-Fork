@@ -178,7 +178,7 @@ it.each([de.remove, de.preview])(
   }
 )
 
-it('fokussiert nach ausgebliebener Antwort auf den eigenen Versand den Hinweis zum unklaren Ausgang', async () => {
+async function lostResponse(label?: string) {
   const { api, button, click, select, wrapper } = await openDialog(draft)
   const response = deferred<Awaited<ReturnType<typeof api.feedback.publish>>>()
   api.answer(contract.feedback.preview, () => ({ ok: true, value: preview }))
@@ -202,13 +202,21 @@ it('fokussiert nach ausgebliebener Antwort auf den eigenen Versand den Hinweis z
   await nextTick()
   api.emit('feedback.sending', { ...attempt, sending: false })
   await nextTick()
+  const chosen = label ? button(label).element : undefined
+  chosen?.focus()
+  if (chosen) expect(document.activeElement).toBe(chosen)
   response.resolve({ reason: 'unclear' })
   await flushPromises()
 
   expect(api.feedback.read).toHaveBeenCalledWith({ registration: attempt.registration, id: attempt.id })
   const notice = wrapper.get(postNotice)
   expect(notice.text()).toBe(de.unknown)
-  expect(document.activeElement).toBe(notice.element)
+  expect(document.activeElement).toBe(chosen ?? notice.element)
   expect(button(de.check).element.disabled).toBe(false)
   expect(api.feedback.reconcile).not.toHaveBeenCalled()
-})
+}
+
+it('fokussiert nach ausgebliebener Antwort auf den eigenen Versand den Hinweis zum unklaren Ausgang', () =>
+  lostResponse())
+
+it.each([de.close, de.copy])('lässt nach eigener unklarer Antwort den Fokus auf „%s“', (label) => lostResponse(label))

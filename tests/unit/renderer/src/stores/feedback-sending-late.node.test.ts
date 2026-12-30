@@ -110,6 +110,50 @@ async function sending() {
   return { api, store, pending, operation }
 }
 
+it('liest den eigenen unklaren Versuch nach bereits gemeldetem Versandende nur einmal', async () => {
+  const { api, store, pending, operation } = await sending()
+  api.feedback.read.mockClear()
+  api.answer(contract.feedback.read, () => ({ value: unclear }))
+  api.emit('feedback.sending', { ...status, sending: false })
+  pending.resolve({ reason: 'unclear' })
+  await operation
+  await flushPromises()
+  expect(store.draft).toEqual(unclear)
+  expect(store.sending).toBe(false)
+  expect(store.verifying).toBe(false)
+  expect(api.feedback.read).toHaveBeenCalledOnce()
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+})
+
+it.each(['spätes Ende', 'Lesefehler', 'alte Fassung', 'noch unterwegs'])(
+  'liest nach eigener unklarer Antwort den bestätigten Link dennoch nach (%s)',
+  async (timing) => {
+    const { api, store, pending, operation } = await sending()
+    api.feedback.read.mockClear()
+    const first = deferred<Awaited<ReturnType<typeof api.feedback.read>>>()
+    api.answer(contract.feedback.read, () =>
+      api.feedback.read.mock.calls.length === 1 ? first.promise : { value: published }
+    )
+    const end = () => api.emit('feedback.sending', { ...status, sending: false })
+    if (timing !== 'spätes Ende') end()
+    pending.resolve({ reason: 'unclear' })
+    await flushPromises()
+    expect(api.feedback.read).toHaveBeenCalledOnce()
+    if (timing === 'spätes Ende') end()
+    if (timing === 'Lesefehler') first.resolve(failure)
+    else if (timing === 'alte Fassung') first.resolve({ value: draft })
+    else if (timing === 'noch unterwegs') first.resolve({ value: unclear, sending: true })
+    else first.resolve({ value: unclear })
+    await operation
+    await flushPromises()
+    expect(store.draft).toEqual(published)
+    expect(store.issue).toEqual(issue)
+    expect(store.sending).toBe(false)
+    expect(api.feedback.publish).toHaveBeenCalledOnce()
+    expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  }
+)
+
 it.each(['rate-limit', 'feedback-storage'] as const)(
   'verliert die Versandantwort %s nicht beim Nachlesen des Endes',
   async (reason) => {
