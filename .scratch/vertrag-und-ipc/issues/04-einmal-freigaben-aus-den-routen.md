@@ -23,3 +23,5 @@
   - Prüfung: standard · Tests nennen die Fristen · manual
 
 ## Comments
+
+- 2026-12-30, Konformitätsprüfung auf `3067d0e078`: `ideation.ts` gibt es unter den Routen nicht mehr. Offen sind `extension-flow.ts:39` und `terminal-focus.ts:81`.
