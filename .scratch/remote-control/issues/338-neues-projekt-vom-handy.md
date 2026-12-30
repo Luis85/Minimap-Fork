@@ -86,3 +86,4 @@ Der Nutzer am 29.12.2026: „die idee ist, über den composer die grundlagen des
 - 29.12.2026, Feedback: Auf Wunsch des Nutzers um die Karten ergänzt. Die Annahme, dass im Feld nur der Name steht, gilt nicht mehr. Annahme: Die Karten fragen Name, Ziel, Sprache der Dateien und Skill für Tickets ab; der Ticket-Ordner behält seine Vorgabe.
 - 29.12.2026, Projektleitung: **Vom Nutzer entschieden („accepted“ auf die Empfehlung): kommt in 0.1.1,** nicht in #372 und nicht in 0.1.0.
 - 29.12.2026, Projektleitung: **Jetzt für 0.1.2 vorgesehen.** Laut Produkt hat der Nutzer dort mit „ja“ entschieden, dass 0.1.1 klein bleibt und die Wünsche fürs Handy direkt danach kommen.
+- 30.12.2026, Feedback: Der Nutzer möchte im selben Eingabefeld später auch mit einem Gesamtleiter über alle Projekte sprechen (463). Das Anlegen bleibt ohne Session und KI. Bitte das Feld so bauen, dass ein zweites Ziel dazukommen kann, und beides im selben Clickdummy zeigen.

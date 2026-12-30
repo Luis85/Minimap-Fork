@@ -6,6 +6,8 @@ Schreibt nur die Session „Projektleitung“. **Stand:** 27.12.2026, 21:55 Uhr.
 
 Den restlichen Stapel angehen, mit den Feedback-Tickets neu planen und auf dem App-Rahmen (#357) aufbauen. Die Sitemap (#386) kommt als Letztes und nimmt alles auf, was bis dahin gebaut und gelernt ist. Auf Feedback wird weiter so schnell reagiert wie bisher.
 
+**Nachtrag 30.12.2026, neunter:** 461 (ein unbekanntes Ereignis von Claude beendet den ganzen Lauf) kommt als Erstes nach dem Merge von #372, vor 0.1.0.
+
 **Nachtrag 30.12.2026, achter:** Vom Nutzer entschieden („ja“): 457 (messen, wie gut und sparsam Agenten mit Minimap arbeiten) nach 0.1.0 zusammen mit agentenrechte/01, danach 458 (MCP und CLI verständlich und sparsam). 460 (Katalogsuche antwortet knapp) ist vorgezogen, vorgesehen für 0.1.2. 459: Der Nutzer wünscht das Epic „Experiences“ mit User, Developer und Agent Experience; angelegt wird es mit dem Schnitt nach Epics. 457, 458 und 460 ziehen danach nach `agent-experience`.
 
 **Nachtrag 30.12.2026, siebter:** Vom Nutzer entschieden („accepted“): Die Projektleitung führt 0.1.0 anstelle der Cloud-Leitung zusammen. 380 („nur, was neu ist“) kommt nach dem Merge, zusammen mit 386. 0.1.0 erscheint mit Electron 45.8.3, als eigener Schritt nach dem Merge. Vorgesehen für 0.1.2: 447 (Plus-Knöpfe in der Mindmap, nach 281), 448 und 450 (laufenden Agenten steuern; die Probe mit Claude direkt nach dem Merge). 451 bis 456 (Meilensteine, Umsetzungspläne, Releases, Aufnahmeknopf je Ansicht und Workflows am Handy): gemeinsamer Clickdummy in 0.1.2, Bau danach, nach dem Backlog-Schnitt.
