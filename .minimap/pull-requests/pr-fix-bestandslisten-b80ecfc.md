@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-fix-bestandslisten-b80ecfc"
 title: "Bestandslisten für fünf ungeprüfte Architekturregeln"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-30T19:38:29.778Z"
@@ -13,21 +13,21 @@ branch: "fix/bestandslisten-architekturregeln"
 base: "docs/konformitaet-2026-12-29"
 worktree: ".claude/worktrees/fix-bestandslisten-architekturregeln"
 created_at: "2026-12-30T19:38:29.778Z"
-updated_at: "2026-12-30T19:42:26.354Z"
+updated_at: "2026-12-30T20:07:10.052Z"
 github:
   number: 437
   url: "https://github.com/MichaelKayos/Minimap/pull/437"
   node_id: "PR_kwDOWAAyNc8AAAABboyrxw"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "d8fd4b8618c28918fd18e6575296d1a34b3e0c98"
+  head_sha: "3813c5848278567b5388af622ccc5f4afa7fa688"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,28 +38,28 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 8
     failing: 0
-    pending: 2
-    skipped: 0
+    pending: 1
+    skipped: 11
     failing_names: []
-  additions: 712
+  additions: 754
   deletions: 11
   changed_files: 7
-  commits: 2
+  commits: 3
   comments: 0
   closing_issues: []
   created_at: "2026-12-30T19:42:22Z"
-  updated_at: "2026-12-30T19:42:25Z"
+  updated_at: "2026-12-30T20:07:08Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-30T19:42:26.354Z"
+  synced_at: "2026-12-30T20:07:10.052Z"
 ---
 
 # Bestandslisten für fünf ungeprüfte Architekturregeln
 
-`pr-fix-bestandslisten-b80ecfc` · [#437](https://github.com/MichaelKayos/Minimap/pull/437) · Stufe: in-development
+`pr-fix-bestandslisten-b80ecfc` · [#437](https://github.com/MichaelKayos/Minimap/pull/437) · Stufe: in-review
 
 ## Worum es geht
 
