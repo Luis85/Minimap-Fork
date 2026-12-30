@@ -4,6 +4,7 @@ Geführt von `inbox`. Hier steht, was der Nutzer entschieden hat, mit Wortlaut, 
 
 | Datum (UTC) | Entscheidung | Wortlaut | Session |
 | --- | --- | --- | --- |
+| 30.12., vor 22:43 | Der gemeinsame Stand 730d49f9a5 liegt im Hauptprojekt als #445. Er bleibt ein Entwurf, bis der Nutzer ihn freigibt; jede weitere Übertragung braucht ein eigenes Ja in der Session der Integration | Wortlaut nicht gemeldet | Factory Remote Control (von dort gemeldet) |
 | 30.12., vor 18:23 | remote-control/490 (Löschen eines Chats bei alten Chatdateien, hieß erst 478, dann 482) wird vor 0.1.0 behoben, trotz des Halts | Wortlaut nicht gemeldet | Factory Remote Control (von dort gemeldet) |
 | 30.12., vor 18:07 | Der Plan für 0.1.0 wird im Hauptprojekt als Entwurf veröffentlicht (#428). Danach ruht alles bis zur nächsten Anweisung; ausgenommen sind der gemeinsame Stand und native-agent-sessions/122 | Wortlaut nicht gemeldet | Factory Remote Control (von dort gemeldet) |
 | 30.12., vor 17:59 | Umfang von 0.1.0: Nach 0.1.0 kommen macOS, die Messung mit zehn Sessions, die Probe mit externen Nutzern, der Diagnose-Export (release/13) und updates/07. Vorlagen und FAQ aus release/06 bleiben in 0.1.0 | Wortlaut nicht gemeldet | Factory Remote Control (von dort gemeldet) |
