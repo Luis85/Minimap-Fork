@@ -83,8 +83,8 @@ flowchart LR
 
 ## Tickets
 
-- `.scratch/agent-providers/issues/47-wahlregel-des-model-routers.md` · offen, wartet auf Triage
-- `.scratch/agent-providers/issues/48-anbieter-melden-ort-eignung-und-abrechnung.md` · offen, wartet auf Triage
+- `.scratch/agent-providers/issues/47-wahlregel-des-model-routers.md` · bereit, erster Schritt
+- `.scratch/agent-providers/issues/48-anbieter-melden-ort-eignung-und-abrechnung.md` · bereit, nach 47
 - `.scratch/agent-providers/issues/49-regeln-und-lokal-bleiben-als-einstellungen.md` · offen, wartet auf Triage
 - `.scratch/agent-providers/issues/50-model-router-vor-der-harness-laufzeit.md` · offen, wartet auf Triage
 - `.scratch/agent-providers/issues/51-ausfall-und-leeres-kontingent.md` · offen, wartet auf Triage

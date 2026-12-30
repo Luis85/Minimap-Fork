@@ -4,13 +4,15 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Blocked by:** 47
+
+**Status:** ready-for-agent
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Entscheidungen E405, E406, E411 · [ADR 0069](../../../docs/adr/0069-model-router-im-kern.md)
 
 **Anforderungen:** A29
 
-Die Angaben stehen in der einen Tabelle der Anbieter (ADR 0045). Ohne sie kann der Router die Datenschutzgrenze nicht prüfen.
+Die Angaben stehen in der einen Tabelle der Anbieter (ADR 0045). Die Aufgabentypen kommen aus 47. Ohne diese Angaben kann der Router die Datenschutzgrenze nicht prüfen.
 
 ## Abnahmekriterien
 

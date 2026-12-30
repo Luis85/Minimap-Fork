@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Entscheidungen E405 bis E408 · [ADR 0069](../../../docs/adr/0069-model-router-im-kern.md)
 
