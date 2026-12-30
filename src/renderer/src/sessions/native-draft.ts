@@ -1,7 +1,7 @@
 import type { SavedDraft } from '../../../shared/sessions/native-draft'
 import type { Draft } from './native-queue'
 import { pendingPlanStart } from './native-plan'
-import { queueKeys } from './native-queue-edits'
+import { editedId, queueKeys } from './native-queue-edits'
 
 type Waiting = SavedDraft['items'][number]
 type LocalQueue = Draft['queue']['items']
@@ -47,6 +47,18 @@ function localTask(row: Waiting) {
   return { ...row, options: { ...row.options }, references: row.references.map((ref) => ({ ...ref })), attachments: [] }
 }
 
+/** Eine alte Kennung belegt hier nur den anderen Wortlaut im Verlauf. Die Entscheidung
+ * ändert weder die aktuelle Eingabe noch die übrigen Aufträge. */
+export function decideRecovery(queue: Draft['queue'], row: Waiting, keep: boolean) {
+  const index = queue.recovery?.indexOf(row) ?? -1
+  if (index < 0 || !queue.recovery || queue.sending) return
+  queue.recovery.splice(index, 1)
+  if (!keep) return
+  queue.waiting = null
+  if (!queue.items.length) queue.failed = false
+  queue.items.push({ ...localTask(row), id: editedId(row.id), recovered: true })
+}
+
 export type QueueNotice =
   | { kind: 'changed'; text: string; other: string }
   | { kind: 'removed' | 'kept' | 'edited'; text: string }
@@ -86,8 +98,14 @@ function resolveRow(old: Waiting | undefined, mine: LocalQueue[number] | undefin
   return { notice: { kind: 'changed' as const, text: mine.text, other: row.text } }
 }
 
-function checkedQueue(items: LocalQueue, sent: ReadonlyMap<string, string>, notice: QueueNotice | undefined) {
-  if (items.length > 50) return { notice: { kind: 'excess' as const, text: items[50]!.text, count: items.length - 50 } }
+function checkedQueue(
+  items: LocalQueue,
+  sent: ReadonlyMap<string, string>,
+  notice: QueueNotice | undefined,
+  limit: number
+) {
+  if (items.length > limit)
+    return { notice: { kind: 'excess' as const, text: items[limit]!.text, count: items.length - limit } }
   const edited = items.find((item) => sent.has(item.id))
   if (edited) return { items, notice: { kind: 'edited' as const, text: edited.text } }
   return notice ? { items, notice } : { items }
@@ -99,7 +117,8 @@ export function mergeWaiting(
   local: LocalQueue,
   previous: SavedDraft['items'],
   stored: SavedDraft['items'],
-  sent: ReadonlyMap<string, string>
+  sent: ReadonlyMap<string, string>,
+  reserved = 0
 ): { items?: LocalQueue; notice?: QueueNotice } {
   const key = queueKeys(local, previous, stored)
   const before = new Map(previous.map((item) => [key(item.id), item]))
@@ -129,7 +148,7 @@ export function mergeWaiting(
     if (!old || sent.has(old.id) || sent.has(mine.id)) items.push(mine)
     else if (!sameItem(old, mine)) return { notice: { kind: 'removed', text: mine.text } }
   }
-  return checkedQueue(items, sent, notice)
+  return checkedQueue(items, sent, notice, 50 - reserved)
 }
 
 export function emptyComposer(draft: Draft) {
@@ -172,7 +191,7 @@ export function snapshotDraft(draft: Draft): Omit<SavedDraft, 'revision'> {
     ...(draft.planning ? { planning: true } : {}),
     references: references.map((item) => ({ ...item })),
     ...(options ? { options: { model: options.model, effort: options.effort, profile: 'read-only' } } : {}),
-    items: queue.items.map(({ text, quote, references, id, options }) => ({
+    items: [...queue.items, ...(queue.recovery ?? [])].map(({ text, quote, references, id, options }) => ({
       id,
       text,
       quote,
@@ -241,7 +260,7 @@ export function restoreDraft(
   const { queue } = draft
   // Im selben Fenster kann noch der alte, seitdem anderswo entfernte Auftrag stehen.
   const before = currentAttempts(queue, queue.confirmed?.items ?? [], sent, 'previous')
-  const merged = mergeWaiting(queue.items, before, data.items, sent)
+  const merged = mergeWaiting(queue.items, before, data.items, sent, queue.recovery?.length)
   if (!merged.items) return true
   const ordered = localOrder(queue.items, merged.items)
   if (queue.items[0]?.id !== ordered[0]?.id) queue.failed = false

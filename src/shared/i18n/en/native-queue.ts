@@ -8,6 +8,8 @@ export const nativeQueue = {
   remove: 'Remove',
   edit: 'Edit message',
   apply: 'Apply',
+  different: 'The conversation shows a different message. You can add this version to the paused queue.',
+  discard: 'Discard',
   next: 'Send next',
   retry: 'Send as a new task',
   failed: 'Start unconfirmed. Check the conversation before sending again.',

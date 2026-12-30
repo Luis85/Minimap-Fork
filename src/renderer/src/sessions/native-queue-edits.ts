@@ -65,8 +65,8 @@ export function queueKeys(...lists: Row[][]) {
 export function savingEdits(items: Item[], previous: Row[], rows: Row[]) {
   const before = new Map(previous.map((row) => [row.id, row.text]))
   const changes: { item: Item; old: string; id: string }[] = []
-  for (const [index, row] of rows.entries()) {
-    const item = items[index]!
+  for (const [index, item] of items.entries()) {
+    const row = rows[index]!
     const old = before.get(row.id)
     if (!item.edited || item.attempted === row.id || old === undefined || old === row.text) continue
     const id = editedId(row.id)

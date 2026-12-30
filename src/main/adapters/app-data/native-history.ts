@@ -90,12 +90,12 @@ export function jsonNativeHistory(data: Pick<AppData, 'read' | 'update'>): Nativ
       }
       return read
     },
-    // Zuerst die Belege und die Wahl: Endet Minimap dazwischen, gilt sie schon, und der Auftrag dazu fehlt nur im Verlauf.
     replace(entries) {
-      const proof = receipts.save(entries)
-      if ('reason' in proof) return proof
-      const kept = owners.save(entries)
-      return 'reason' in kept ? kept : saveNative(data, entries)
+      return receipts.replace(entries, () => {
+        // Bei Abbruch vor dem Verlauf gilt die Wahl schon. Der zugehörige Auftrag fehlt noch.
+        const kept = owners.save(entries)
+        return 'reason' in kept ? kept : saveNative(data, entries)
+      })
     }
   }
 }
