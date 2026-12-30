@@ -60,10 +60,7 @@ export async function startNative(
   try {
     // Die Vormerkung überlebt einen unvollständigen Verlauf. Ohne den zugehörigen
     // Auftrag ist die Antwort ungewiss. Neue Quellen bleiben für den nächsten Auftrag.
-    if (
-      prepared.base === 'repeat' &&
-      !item.entry.conversation.history.some((turn) => turn.commandId === input.commandId)
-    ) {
+    if (prepared.repeated && !item.entry.conversation.history.some((turn) => turn.commandId === input.commandId)) {
       reply = { reason: 'wrong-request' }
       return { reason: 'unclear' } as const
     }
@@ -88,7 +85,7 @@ export async function startNative(
     if (!handedOver && ('value' in reply || reply.reason === 'unclear')) {
       const previous = reply
       reply = { reason: 'wrong-request' }
-      if (prepared.base !== 'new') return previous
+      if (!prepared.addedBase) return previous
     }
     return reply
   } finally {

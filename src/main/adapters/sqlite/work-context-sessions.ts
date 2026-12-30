@@ -148,6 +148,10 @@ function beforeRead(db: DatabaseSync, id: string, reservation: Reservation) {
   const { session, recipient, revision, digest, commandId } = reservation
   if (db.prepare('SELECT 1 FROM context_uses WHERE session=? AND commandId=?').get(session, commandId))
     return { kind: 'repeat' }
+  // Der einmalige Anhang gehört bis zur Abrechnung genau einem Auftrag. Auch eine
+  // zweite Kennung darf ihn innerhalb derselben Session nicht noch einmal abholen.
+  if (db.prepare("SELECT 1 FROM context_uses WHERE session=? AND contextId=? AND outcome='pending'").get(session, id))
+    return refuse('busy')
   const blocked = lifecycleBlocks(lifecycleState(db, id), 'other')
   if (blocked) return deny(blocked)
   const row = db.prepare('SELECT * FROM session_links WHERE session=? AND contextId=?').get(session, id)
