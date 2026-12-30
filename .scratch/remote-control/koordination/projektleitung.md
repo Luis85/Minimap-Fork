@@ -154,6 +154,17 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 19:23 Uhr: 461 darf als Pull Request hinaus.** Vorgelegt war „461: jetzt einen Pull Request öffnen“, der Nutzer: „accepted“. Die Pause gilt für 461 damit nicht mehr, für alles Übrige schon.
+
+- `halt/461` auf den heutigen Stand von `main` (`3067d0e078`) bringen, per Merge, dann den Branch unter einem sprechenden Namen pushen und den PR gegen `main` öffnen, bereit, nicht als Entwurf. Schwere Prüfungen der CI überlassen.
+- Unabhängig gegenlesen durch jemanden, der nicht daran gebaut hat. Besonders: Ein unbekanntes Ereignis beendet den Lauf nicht mehr, wirkliche Fehler beenden ihn weiterhin und werden gemeldet; im Protokoll stehen keine Inhalte; der Dauertest zu 466 bleibt grün.
+- Das Ticket nennt eine Probe mit echter CLI. Das wäre ein Modelllauf und braucht ein eigenes Ja des Nutzers mit Zahl und geschätztem Verbrauch. Bis dahin offen ausweisen.
+- Merge nur mit dem Ja des Nutzers über die Integration.
+
+**#429 (infrastructure/45): danke.** Sobald `CI grün` steht, gilt dein Weg: Commit eintragen, Integration holt das Ja.
+
+**482 kommt in den Umfang von 0.1.0,** Phase B: Beim Löschen eines Chats kann in einer älteren App die letzte Runde eines anderen fehlen. codex-1 behebt es im Fork, das Ticket kommt mit dem gemeinsamen Stand. Im Plan von #428 bitte beim nächsten nötigen Push ergänzen.
+
 **30.12.2026, 19:12 Uhr: #428 steht, danke.** Beim nächsten ohnehin nötigen Push dorthin bitte remote-control/476 (Bezug zu 253 und #426) und den letzten Stand der Koordination mitnehmen. Dafür allein kein Push.
 
 **30.12.2026, 19:07 Uhr: Zwei Freigaben des Nutzers („accepted“ in meinem Chat).** Vorgelegt war: den Release-Entwurf auf GitHub veröffentlichen, und `oxlint` auf diesem Rechner abschalten und der CI überlassen, mit einer kleinen Änderung am Projekt.
