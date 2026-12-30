@@ -1,0 +1,128 @@
+/** Textsicherung, Versandstand und Kopierauswahl bei Änderungen aus einem anderen Fenster (release/08). */
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, expect, it } from 'vitest'
+import { contract } from '@src/shared/contract'
+import { refOf, type FeedbackDraft } from '@src/shared/feedback'
+import { feedback as de } from '@src/shared/i18n/de/feedback'
+import { unmountLeftovers } from '@tests/unit/mount'
+import { draft, issue, preview, published, unclear } from '../../stores/feedback.testutil'
+import { openDialog } from './feedback-dialog.testutil'
+
+afterEach(unmountLeftovers)
+
+const registration = 7
+const read = { registration, id: draft.id }
+const attempt = { registration, ...refOf(unclear) }
+const headerStatus = 'header [role="status"]'
+const publicPost = 'section[aria-labelledby="feedback-post-title"]'
+const issueLink = `a[href="${issue.url}"]`
+const manualCopy = 'textarea[readonly]'
+const copiedText = `${preview.post.title}\n\n${preview.post.body}`
+
+it('sichert den alten Wortlaut als neuen Entwurf, während die fremde Fassung gesendet wird', async () => {
+  const { api, wrapper, button, click, title, description, entry, select } = await openDialog(draft)
+  const foreign: FeedbackDraft = {
+    ...unclear,
+    revision: 3,
+    fields: { ...draft.fields, title: 'Aus dem zweiten Fenster', description: 'Dort bearbeiteter Text' },
+    status: {
+      kind: 'unclear',
+      attemptedAt: 1_800_000_000_000,
+      post: { ...preview.post, title: 'Aus dem zweiten Fenster', body: 'Dort bearbeiteter Text' }
+    }
+  }
+  const rescued = { ...draft, id: '7d9bec7c-3600-493d-97fe-517e46daeb3b' }
+  await select(draft)
+  api.answer(contract.feedback.read, () => ({ value: foreign, sending: true }))
+  api.answer(contract.feedback.save, ({ edit }) => ({ value: { ...rescued, fields: edit.fields } }))
+  api.emit('feedback.sending', { registration, ...refOf(foreign), sending: true })
+  await flushPromises()
+
+  expect(api.feedback.read).toHaveBeenNthCalledWith(2, read)
+  expect(title().element.value).toBe(draft.fields.title)
+  expect(description().element.value).toBe(draft.fields.description)
+  expect(wrapper.find(publicPost).exists()).toBe(false)
+  expect(button(de.savedDraft)).toBeUndefined()
+  expect(button(de.saveAsNew).element.disabled).toBe(false)
+  expect(api.feedback.save).not.toHaveBeenCalled()
+
+  await click(de.saveAsNew)
+
+  expect(api.feedback.save).toHaveBeenCalledExactlyOnceWith({
+    registration,
+    sequence: 1,
+    edit: { fields: draft.fields }
+  })
+  expect(entry(rescued)!.attributes('aria-current')).toBe('true')
+  expect(entry(foreign)!.get('small').text()).toBe(de.sending)
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
+it('zeigt den laufenden Versand auch bei einem Lesefehler im Kopf und in der Liste', async () => {
+  const { api, wrapper, title, description, entry, select } = await openDialog(draft)
+  await select(draft)
+  api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
+  api.emit('feedback.sending', { ...attempt, sending: true })
+  await flushPromises()
+
+  expect(api.feedback.read).toHaveBeenNthCalledWith(2, read)
+  expect(wrapper.get(headerStatus).text()).toBe(de.sending)
+  expect(entry(draft)!.get('small').text()).toBe(de.sending)
+  expect(title().element.disabled).toBe(true)
+  expect(description().element.disabled).toBe(true)
+  expect(wrapper.find(issueLink).exists()).toBe(false)
+  expect(api.feedback.preview).not.toHaveBeenCalled()
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
+function expectSelectedCopy(field: HTMLTextAreaElement) {
+  expect(field.value).toBe(copiedText)
+  expect([field.selectionStart, field.selectionEnd]).toEqual([0, copiedText.length])
+  expect(document.activeElement).toBe(field)
+}
+
+async function openManualCopyWhileSending() {
+  const dialog = await openDialog(unclear)
+  const { api, wrapper, click, select } = dialog
+  const copyField = () => wrapper.get<HTMLTextAreaElement>(manualCopy).element
+  api.answer(contract.feedback.read, () => ({ value: unclear, sending: true }))
+  api.answer(contract.clipboard.writeText, () => ({ ok: false }))
+  await select(unclear)
+  expect(wrapper.get(headerStatus).text()).toBe(de.sending)
+  await click(de.copy)
+  expect(api.clipboard.writeText).toHaveBeenCalledExactlyOnceWith(copiedText)
+  expectSelectedCopy(copyField())
+
+  async function finish(result: FeedbackDraft) {
+    api.answer(contract.feedback.read, () => ({ value: result }))
+    api.emit('feedback.sending', { ...attempt, sending: false })
+    await flushPromises()
+    expect(api.feedback.read).toHaveBeenNthCalledWith(2, read)
+    expect(wrapper.get(issueLink).text()).toBe(`${de.issue} #${issue.number}`)
+  }
+
+  return { wrapper, copyField, finish }
+}
+
+it('behält nach bestätigtem Versand bei gleichem Wortlaut Fokus und Kopierauswahl', async () => {
+  const { copyField, finish } = await openManualCopyWhileSending()
+
+  await finish(published)
+
+  expectSelectedCopy(copyField())
+})
+
+it('entfernt die alte Kopierauswahl bei einem geänderten Wortlaut', async () => {
+  const { wrapper, finish } = await openManualCopyWhileSending()
+  const body = 'Geänderter Wortlaut des veröffentlichten Beitrags'
+
+  await finish({
+    ...published,
+    fields: { ...published.fields, description: body },
+    status: { kind: 'published', post: { ...preview.post, body }, issue }
+  })
+
+  expect(wrapper.get(publicPost).get('pre').text()).toBe(body)
+  expect(wrapper.find(manualCopy).exists()).toBe(false)
+})
