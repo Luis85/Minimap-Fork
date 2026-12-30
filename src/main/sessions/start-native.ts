@@ -71,10 +71,14 @@ export async function startNative(
       profileSource
     )
     if (locked && 'reason' in reply && reply.reason === 'permission-required') reply = { reason: 'wrong-request' }
-    // Eine Quittung aus dem Verlauf kann keinen gerade erst vorgemerkten Anhang bestätigen.
-    // Bei einer echten Wiederholung fügt das Gate denselben Anhang nicht noch einmal hinzu.
-    if (!handedOver && 'value' in reply && (prepared.draft.attachments?.length ?? 0) > (input.attachments?.length ?? 0))
+    // Die alte Antwort bleibt für eine unveränderte Anfrage gültig. Neu vorgemerkte
+    // Quellen gibt die Abrechnung zurück. Ein neu angeforderter Grundkontext
+    // ändert dagegen schon die Anfrage, also darf sie keinen alten Erfolg melden.
+    if (!handedOver && ('value' in reply || reply.reason === 'unclear')) {
+      const previous = reply
       reply = { reason: 'wrong-request' }
+      if (!prepared.addedBase) return previous
+    }
     return reply
   } finally {
     await prepared.settle(reply, handedOver)

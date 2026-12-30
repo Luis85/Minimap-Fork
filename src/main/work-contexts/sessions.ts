@@ -104,7 +104,9 @@ const silent: Announce = () => undefined
  */
 export type Settle = (reply: { value: unknown } | { reason: NativeReason }, handedOver?: boolean) => Promise<void>
 /** `allowed`: die Freigabe gilt unmittelbar vor der Übergabe an den Anbieter noch (Widerruf wirkt sofort). */
-type Prepared = { draft: NativeDraft; allowed: () => Promise<boolean>; settle: Settle } | { reason: NativeReason }
+type Prepared =
+  | { draft: NativeDraft; allowed: () => Promise<boolean>; settle: Settle; addedBase?: boolean }
+  | { reason: NativeReason }
 
 export interface ContextGate {
   prepare(item: Sending, draft: NativeDraft): Promise<Prepared>
@@ -198,6 +200,7 @@ export function chainGates(gates: readonly ContextGate[]): ContextGate {
       if ((draft.attachments?.length ?? 0) > MAX_ATTACHMENTS) return release('invalid')
       return {
         draft,
+        addedBase: ready.some((step) => step.addedBase),
         allowed: async () => (await Promise.all(ready.map((step) => step.allowed()))).every(Boolean),
         settle: async (reply, handedOver = true) => {
           await Promise.all(ready.map((step) => step.settle(reply, handedOver)))
@@ -211,6 +214,20 @@ export function chainGates(gates: readonly ContextGate[]): ContextGate {
 export function withoutContext(input: NativeDraft): Prepared {
   const { workContext, ...draft } = input
   return workContext ? { reason: 'unsupported' } : { draft, allowed: always, settle: noSettle }
+}
+
+/** Eine Vormerkung belegt weder die Übergabe noch die Bestätigung eines anderen Stands. */
+async function repeatedContext(
+  store: WorkContextStore,
+  projectId: string,
+  draft: NativeDraft,
+  requested: NonNullable<NativeDraft['workContext']>
+): Promise<Prepared> {
+  const links = await store.sessionLinks(projectId)
+  if ('reason' in links) return { reason: gateRefusal(links) }
+  const use = links.value.uses.find((row) => row.session === draft.sessionId && row.commandId === draft.commandId)
+  if (!use || use.contextId !== requested.id || use.revision !== requested.revision) return { reason: 'wrong-request' }
+  return use.outcome === 'pending' ? { reason: 'busy' } : unchanged(draft)
 }
 
 /** Der Grundkontext als Anhang des ersten ausdrücklich gesendeten Auftrags (D22). */
@@ -232,7 +249,7 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
       })
       if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
       // Derselbe Auftrag noch einmal: Die Sitzung meldet ihr früheres Ergebnis, nichts geht neu hinaus.
-      if (reserved.value.kind === 'repeat') return { draft, allowed: always, settle: noSettle }
+      if (reserved.value.kind === 'repeat') return repeatedContext(store, projectId, draft, workContext)
       const { title, revision, base } = reserved.value
       const words = messages().workContextStructure
       const text = baseText(title, revision, base, {
@@ -250,6 +267,7 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
       const sections = [...new Set([...base.sections.map((section) => section.section), ...counted])]
       return {
         draft: { ...draft, attachments, references },
+        addedBase: true,
         // Unmittelbar vor der Übergabe: Freigabe und jeder getragene Abschnitt mit den heutigen Rechten.
         // Ein inzwischen privater Abschnitt sperrt den Anhang, statt still zu fehlen (S-12).
         allowed: async () => {
