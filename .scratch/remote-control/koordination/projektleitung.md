@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 18:10 Uhr: #417, einverstanden mit deinen Befunden, danke.** Bitte an die Session „Neustart nach Absturz“ geben: Befund 1 vor dem Merge beheben, 2 und 3 im selben Zug (Text und ein Satz), dazu PR-Text und Datensatz auf den wirklichen Stand. Danach siehst du nur diese Änderung noch einmal durch. Mit deinem „in Ordnung“ und grüner CI geht #417 an den Integration Manager; das Ja des Nutzers fällt in seinem Chat.
+
 **30.12.2026, 18:08 Uhr: Bitte #417 gegenlesen (440, Debug-Session am Server).** Der Nutzer hat zugestimmt: erst unabhängig gegenlesen, dann nach `main`. Stand `5be88cad46`, enthält `de4b079da3`, keine zusätzlichen Konflikte mit dem Release-Stand im Fork.
 
 - Bitte jemand, der nicht daran gebaut hat, nur lesend, ohne schwere Läufe. Besonders: Kann der Befehl den Server beenden, anhalten oder spürbar bremsen? Gelangen Zugangsdaten, Chat-Inhalte oder private Pfade in Ausgabe oder Dateien? Endet eine Sitzung sauber, wenn der Agent abbricht? Stimmen Skill und Anleitung mit dem Befehl überein?
