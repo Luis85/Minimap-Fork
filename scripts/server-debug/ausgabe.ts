@@ -7,7 +7,7 @@ const day = (at: number): string => new Date(at).toLocaleString('de-DE', { hour1
 export const seconds = (ms: number): string => `${(ms / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} s`
 
 export const stallText = (stall: Stall): string =>
-  `${seconds(stall.ms)}, ${wasBusy(stall) ? 'rechnete' : 'wartete'}: ${stall.during.join(', ') || 'ohne Namen'}`
+  `${seconds(stall.ms)}, ${wasBusy(stall) ? 'der Prozess rechnete' : 'der Prozess wartete'}: ${stall.during.join(', ') || 'ohne Namen'}`
 
 /** Eine Überschrift mit eingerückten Zeilen; ohne Zeilen nichts. */
 const block = (head: string, rows: readonly string[]): string[] =>

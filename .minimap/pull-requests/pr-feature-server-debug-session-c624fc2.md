@@ -113,7 +113,7 @@ flowchart LR
 <summary>Checks auf dem letzten Commit</summary>
 
 - [x] Unit-Tests des Befehls (50), Typprüfung und ESLint der neuen Dateien, Regeltests
-- [ ] `npm run quality:change`
+- [ ] `npm run quality:change`: örtlich fehlt der Speicher, die CI misst Komplexität und Coverage
 - [ ] `node tests/e2e/run.mjs --affected`: entfällt, kein Produktcode
 - [ ] `CI grün` auf dem letzten Commit
 

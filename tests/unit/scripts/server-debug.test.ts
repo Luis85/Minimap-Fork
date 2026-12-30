@@ -58,10 +58,10 @@ describe('Protokoll', () => {
     expect(reportOf(entries, START + 4000).afterCrash).toEqual([START + 4000])
   })
 
-  it('nennt im Text, ob der Hauptthread rechnete oder wartete', () => {
+  it('nennt im Text, ob der Prozess rechnete oder wartete', () => {
     const text = reportText(reportOf(entriesIn(LOG), START), START)
-    expect(text).toContain('2 s, wartete: board.read')
-    expect(text).toContain('1,2 s, rechnete: chats.save, board.read')
+    expect(text).toContain('2 s, der Prozess wartete: board.read')
+    expect(text).toContain('1,2 s, der Prozess rechnete: chats.save, board.read')
     expect(text).toContain('Davor ohne geordnetes Ende')
   })
 
@@ -82,7 +82,7 @@ describe('Wächter', () => {
 
   it('meldet Stillstände erst ab der Schwelle', () => {
     const text = stall(0, 1500, 1400, [])
-    expect(heard(text)).toMatch(/^STILLSTAND .* 1,5 s, rechnete: ohne Namen$/)
+    expect(heard(text)).toMatch(/^STILLSTAND .* 1,5 s, der Prozess rechnete: ohne Namen$/)
     expect(heard(text, { ...LIMITS, stallMs: 2000 })).toBeUndefined()
   })
 
@@ -312,10 +312,10 @@ describe('Sitzung', () => {
     ])
   })
 
-  it('endet auf Wunsch mit dem ersten Ereignis', async () => {
+  it('endet auf Wunsch mit dem ersten Ereignis; ohne Server beim Andocken heißt es nicht „weg“', async () => {
     const { listen, printed } = session(() => ({ reason: 'not-running' }))
     await listen({ minutes: 60, once: true, stallMs: 1000 })
-    expect(printed).toEqual([expect.stringMatching(/^LAUSCHT/), expect.stringMatching(/^SERVER WEG [\d:]+$/)])
+    expect(printed).toEqual([expect.stringMatching(/^LAUSCHT/), expect.stringMatching(/^KEIN SERVER [\d:]+$/)])
   })
 
   it('lauscht ohne Werte des Prozesses nur am Protokoll und sagt es', async () => {

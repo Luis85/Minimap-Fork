@@ -19,12 +19,15 @@ Vorgabe ist das Profil der App. Einen Probeserver (`npm run serve -- --probe`) n
 
 | Zeile | Wann |
 | --- | --- |
-| `STILLSTAND` | Der Hauptthread antwortete eine Sekunde oder länger nicht. „rechnete“: Er hatte selbst zu tun. „wartete“: etwa auf die Platte oder weil Speicher fehlte. Dahinter stehen die Vorgänge, die dabei liefen. |
+| `STILLSTAND` | Der Hauptthread antwortete eine Sekunde oder länger nicht. „der Prozess rechnete“: Er brauchte viel Rechenzeit, alle Threads zusammen; welcher es war, zeigt erst die Aufzeichnung. „der Prozess wartete“: etwa auf die Platte oder weil Speicher fehlte. Dahinter stehen die Vorgänge, die dabei liefen. |
 | `LAST`, `LAST VORBEI` | Hauptthread 30 s lang über 80 %, und das Ende davon |
 | `SPEICHER KNAPP`, `SPEICHER WIEDER FREI` | weniger als 600 MB frei am ganzen Rechner, und das Ende davon |
 | `WARNUNG`, `FEHLER` | jede solche Zeile im Protokoll |
 | `START`, `ENDE` | Minimap startete oder endete geordnet |
+| `KEIN SERVER` | Beim Andocken lief keiner. Das ist kein Absturz. |
 | `SERVER WEG`, `SERVER DA` | Der Prozess ist fort oder wieder da. `SERVER WEG` ohne `ENDE` davor heißt Absturz oder Abschuss. |
+
+`--einmal` hört zwischen zwei Aufrufen nichts. Was in die Lücke fiel, zeigt `auswerten`. Schließt sich nur die Ausgabe, etwa hinter `head`, endet `lauschen` erst mit der nächsten Zeile oder wenn die Minuten um sind.
 
 ## Von außen oder von innen messen
 

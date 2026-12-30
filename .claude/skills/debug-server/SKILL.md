@@ -24,7 +24,7 @@ Done when: you can name process, version, start time, load, memory and what went
 Run it so that every line reaches you:
 
 - With a tool that wakes you per output line (such as `Monitor`): `npm run server:debug -- lauschen`.
-- Otherwise in the background with `lauschen --einmal --ab=5000`: it ends with the first event, you look into it and start it again. Raise `--ab` when known short stalls wake you too often.
+- Otherwise in the background with `lauschen --einmal --ab=5000`: it ends with the first event, you look into it and start it again. It hears nothing in between, so run `auswerten --seit=<period>` after each restart. Raise `--ab` when known short stalls wake you too often.
 
 It ends after 60 minutes (`--minuten=<n>`, at most 720). If your harness stops it because memory is short, say so instead of starting it again and again; `auswerten` shows later what was missed.
 
@@ -45,10 +45,10 @@ Done when: the numbers cover the scenario, and you know whether the phone was co
 
 `npm run server:debug -- auswerten --seit=<period>` ranks stalls, operations, warnings and crashes. Then:
 
-- **Busy or waiting?** „rechnete“ points to code on the main thread, „wartete“ to the disk or to memory pressure on the machine. For the latter look at what else ran (`free -m`, kernel log).
+- **Busy or waiting?** „der Prozess rechnete“ means much CPU time in the whole process, workers and garbage collection included; only the recording shows which thread and function. „der Prozess wartete“ points to the disk or to memory pressure on the machine. For the latter look at what else ran (`free -m`, kernel log).
 - **One operation or many?** An operation listed beside a stall ran at the same time; that does not prove it is the cause. Confirm it with the recording or the code before you say so.
 - **Better or worse?** Only similar use is comparable. Name differences in chats, connections and scenario next to the numbers.
-- **Crash?** `SERVER WEG` without `ENDE`, or „ohne geordnetes Ende“: check the kernel log for an out-of-memory kill before you blame the code.
+- **Crash?** `KEIN SERVER` means none ran when you docked. `SERVER WEG` without `ENDE`, or „ohne geordnetes Ende“: check the kernel log for an out-of-memory kill before you blame the code.
 
 Look for an existing ticket under `.scratch/` before you propose a new one. A defect goes on with `analyze-incident`.
 

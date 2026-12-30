@@ -29,7 +29,7 @@ export interface LogReport {
 
 const STALL = 'main-thread.blocked'
 const MOST = 10
-/** Darunter wartete der Hauptthread mehr, als er rechnete, etwa auf die Platte oder auf Speicher. */
+/** Darunter wartete der Prozess mehr, als er rechnete, etwa auf die Platte oder auf Speicher. */
 const BUSY_SHARE = 0.5
 
 /** Eine Zeile des Protokolls; `undefined` bei allem anderen, etwa einer halben Zeile. */
@@ -57,7 +57,10 @@ export function stallIn({ at, operation, fields }: LogEntry): Stall | undefined 
   return { at, ms, cpuMs: typeof cpuMs === 'number' ? cpuMs : 0, during: names }
 }
 
-/** Rechnete der Hauptthread, oder wartete er? */
+/**
+ * Rechnete der Prozess, oder wartete er? `cpuMs` zählt alle Threads zusammen, auch Worker und Speicherbereinigung: Welcher
+ * rechnete, zeigt erst die Aufzeichnung.
+ */
 export const wasBusy = ({ ms, cpuMs }: Stall): boolean => cpuMs >= ms * BUSY_SHARE
 
 export const isProblem = ({ level, operation }: LogEntry): boolean =>

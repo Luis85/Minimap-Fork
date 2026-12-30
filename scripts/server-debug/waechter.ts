@@ -29,6 +29,8 @@ function problemText({ at, level, operation, fields }: LogEntry): string {
 }
 
 export function createWatch(limits: Limits = LIMITS) {
+  /** Lief er schon einmal, seit wir lauschen? Sonst ist er nicht verschwunden, sondern war nie da. */
+  let hasSeen = false
   let isAway = false
   let busySince: number | undefined
   let isBusy = false
@@ -69,7 +71,7 @@ export function createWatch(limits: Limits = LIMITS) {
     /** Was dieser Blick auf den Prozess zu melden gibt. */
     saw(step: Step): string[] {
       if (step.memoryMb === undefined) {
-        const said = isAway ? [] : [`SERVER WEG ${clock(step.at)}`]
+        const said = isAway ? [] : [`${hasSeen ? 'SERVER WEG' : 'KEIN SERVER'} ${clock(step.at)}`]
         isAway = true
         busySince = undefined
         isBusy = false
@@ -77,6 +79,7 @@ export function createWatch(limits: Limits = LIMITS) {
       }
       const said = isAway ? [`SERVER DA ${clock(step.at)}`] : []
       isAway = false
+      hasSeen = true
       return [...said, ...ofLoad(step), ...ofMemory(step)]
     }
   }

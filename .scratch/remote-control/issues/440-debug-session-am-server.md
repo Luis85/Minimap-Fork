@@ -33,3 +33,8 @@ Der Nutzer, 29.12.2026: „erstelle einen skill und alle nötigen tools um eine 
 ## Comments
 
 - 29.12.2026, Umsetzung: Gebaut. Last, Speicher und Verbindungen gibt es nur unter Linux; unter macOS und Windows bleibt das Protokoll, dort nicht ausprobiert. Ein echter Absturz ist nur im Test nachgestellt. Der Skill ist noch in keiner eigenen Session benutzt worden, darum ist das letzte Kriterium offen.
+- 30.12.2026, unabhängige Prüfung im Auftrag der Projektleitung (Stand `5be88cad46`): Der Befehl liest nur, kann den Server nicht beenden, liest keine Zugangsdaten, und die Messung enthält nur Zahlen und den Stand. Drei Befunde:
+  - „rechnete“ schrieb die Rechenzeit dem Hauptthread zu, `cpuMs` zählt aber alle Threads. Jetzt steht da „der Prozess rechnete“, Anleitung und Skill verweisen für den Thread auf die Aufzeichnung.
+  - Lief beim Andocken kein Server, stand da „SERVER WEG“, laut Anleitung also ein Absturz. Jetzt „KEIN SERVER“.
+  - Schließt sich nur die Ausgabe, endet `lauschen` erst mit der nächsten Zeile. Steht jetzt in der Anleitung.
+- 30.12.2026, Umsetzung: Am Server verpasste `lauschen --einmal` einen Stillstand von 10,9 s, weil er zwischen zwei Aufrufe fiel. Anleitung und Skill sagen jetzt, dass `auswerten` die Lücke zeigt.
