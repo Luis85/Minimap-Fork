@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-docs-eventkatalog-837852c"
 title: "Eventkatalog: Ereignisse nachschlagen wie Operationen"
-stage: "ideation"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-30T17:28:34.575Z"
@@ -13,7 +13,7 @@ branch: "docs/eventkatalog"
 base: "main"
 worktree: ".claude/worktrees/docs-eventkatalog"
 created_at: "2026-12-30T17:28:34.575Z"
-updated_at: "2026-12-30T17:28:41.356Z"
+updated_at: "2026-12-30T17:45:37.964Z"
 github:
   number: 425
   url: "https://github.com/MichaelKayos/Minimap/pull/425"
@@ -59,7 +59,7 @@ github:
 
 # Eventkatalog: Ereignisse nachschlagen wie Operationen
 
-`pr-docs-eventkatalog-837852c` · [#425](https://github.com/MichaelKayos/Minimap/pull/425) · Stufe: ideation
+`pr-docs-eventkatalog-837852c` · [#425](https://github.com/MichaelKayos/Minimap/pull/425) · Stufe: in-review
 
 ## Worum es geht
 
@@ -84,6 +84,8 @@ nichts
 ## Offen
 
 - `autopilots.events` entfällt erst mit der nächsten Hauptnummer der API.
+- Abweichung von `DEFINITION_OF_DONE.md`: Die Tickets stehen nicht in der Prüfspalte, weil dieser PR nur Plan und Tickets liefert.
+- `oxlint` lief lokal nicht durch (Speicher und Zeitgrenze); die CI muss es zeigen. `check:fast` und E2E liefen auf dem letzten Commit nicht.
 
 ## Änderungen
 
@@ -102,7 +104,9 @@ nichts
 
 - [ ] `npm run check:fast`
 - [ ] `node tests/e2e/run.mjs --affected`
-- [ ] `npm run quality:change`
+- [x] `npm run quality:change`: keine Befunde
+- [x] `npm run format:check`: bestanden
+- [x] Tests, die Doku und Tickets lesen: 818 bestanden
 - [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
