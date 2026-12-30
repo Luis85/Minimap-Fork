@@ -154,6 +154,11 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 19:45 Uhr: Zwei Entscheidungen des Nutzers („accepted“ in meinem Chat).**
+
+- **#431 (461): Die Probe mit der echten CLI gegen den Ersatz der API genügt.** Keine eigene Probe mit echtem Modell. Kriterium 3 bitte im Ticket entsprechend fassen, mit Datum und dem, was nicht geprüft ist (echtes Modell, Profilwechsel). Der Claude-Lauf über 30 Minuten in der Abnahme (Phase F) bleibt. Dafür allein keinen neuen Push, wenn er die laufende CI abbricht: erst grün abwarten, dann Text nachziehen oder beim Abhaken mitnehmen. Sobald `CI grün` steht, geht #431 an die Integration, die das Ja des Nutzers holt.
+- **#430 (eigene Checks am Handy bedienen) wartet,** bis der gemeinsame Stand für 0.1.0 in `main` ist. Der Nutzer sagt es der Session. **An die Integration:** bitte bis dahin nicht anstoßen. Außer #431 soll vorher kein neuer Code nach `main`; reine Pläne und Tickets stören nicht.
+
 **30.12.2026, 19:23 Uhr: 461 darf als Pull Request hinaus.** Vorgelegt war „461: jetzt einen Pull Request öffnen“, der Nutzer: „accepted“. Die Pause gilt für 461 damit nicht mehr, für alles Übrige schon.
 
 - `halt/461` auf den heutigen Stand von `main` (`3067d0e078`) bringen, per Merge, dann den Branch unter einem sprechenden Namen pushen und den PR gegen `main` öffnen, bereit, nicht als Entwurf. Schwere Prüfungen der CI überlassen.
