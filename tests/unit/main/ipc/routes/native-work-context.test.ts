@@ -208,19 +208,34 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
   })
 
   it('meldet die parallele Wiederholung als belegt, solange der neue Grundkontext vorgemerkt ist', async () => {
-    const { a, call, provider, store, projectId, draft } = await setup()
+    // Beide Anfragen beginnen, ehe eine davon im Verlauf steht. Ein schon
+    // bekannter Auftrag darf den neuen Anhang gar nicht erst vormerken.
+    const waiting = deferred<void>()
+    const resume = deferred<void>()
+    const { a, call, provider, store, projectId, draft } = await setup({
+      async prepare(_item, input) {
+        if (!input.references.length) {
+          waiting.resolve()
+          await resume.promise
+        }
+        return unchanged(input)
+      }
+    })
     const start = vi.spyOn(provider, 'start')
     const { workContext, ...first } = { ...draft, commandId: 'x' }
-    expect(await call(native.start, first, a)).toMatchObject({
-      value: { snapshot: { phase: 'free', lastRun: { result: { kind: 'completed' } } } }
-    })
-    expect(start.mock.calls[0]![0].references).toEqual([])
-
+    const original = call(native.start, first, a)
+    await Promise.race([waiting.promise, original])
+    expect(start).not.toHaveBeenCalled()
     const { entered, release } = pauseReservation(store)
     const repeated = { ...first, workContext }
     const pending = call(native.start, repeated, a)
     try {
       await Promise.race([entered.promise, pending])
+      resume.resolve()
+      expect(await original).toMatchObject({
+        value: { snapshot: { phase: 'free', lastRun: { result: { kind: 'completed' } } } }
+      })
+      expect(start.mock.calls[0]![0].references).toEqual([])
       expect(await store.sessionLinks(projectId)).toMatchObject({
         value: { uses: [{ commandId: first.commandId, contextId: workContext.id, outcome: 'pending' }] }
       })
