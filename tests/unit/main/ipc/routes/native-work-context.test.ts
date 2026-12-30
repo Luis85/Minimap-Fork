@@ -119,6 +119,11 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
     const history = [{ commandId: row.commandId, prompt: draft.prompt, events: [] }]
     const unclear = { ...entry, conversation: { ...read.value, history } }
     expect(windowStartReply(refusal, row.commandId, unclear)).toStrictEqual(refusal)
+    expect(windowStartReply(refusal, row.commandId, { ...entry, refusals: [row, row] })).toStrictEqual(refusal)
+    for (const reason of ['unclear', 'timeout', 'connection-lost', 'invalid-result'] as const) {
+      const ambiguous = { ...entry, refusals: [{ ...row, reason }] }
+      expect(windowStartReply({ reason }, row.commandId, ambiguous)).toStrictEqual({ reason })
+    }
   })
 
   it('öffnet ohne Auftrag und übergibt den Kontext erst mit dem gesendeten Auftrag', async () => {

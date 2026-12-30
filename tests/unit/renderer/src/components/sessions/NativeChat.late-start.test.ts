@@ -134,13 +134,45 @@ it.each([true, false])(
     }
     server.state = accepted
     await conflict({ text: 'Fremder Entwurf', items: here ? [] : [changed] })
-    expect(wrapper.get('.queue [role="alert"]').text()).toContain('Nachher')
+    expect.soft(wrapper.get('.queue [role="alert"]').text()).toContain('Nachher')
     await wrapper.get(here ? '.queue .local' : '.queue .stored').trigger('click')
     await vi.advanceTimersByTimeAsync(180)
+    expect.soft(server.saved.items).toHaveLength(1)
     paused(wrapper, ['Nachher'])
     expect(server.saved.items).toEqual([{ ...changed, id: expect.any(String) }])
     expect(server.saved.items[0]?.id).not.toBe('x')
     expect(start).toHaveBeenCalledTimes(here ? 0 : 1)
+  }
+)
+
+it.each([true, false])(
+  'bewahrt die belegte Ablehnung beim erneuten Öffnen (Antwort vor dem Nachlesen %s)',
+  async (early) => {
+    const items = [task('A'), task('B')]
+    const { wrapper, pinia, api, start, server, reply } = await heldStart({ items })
+    await wrapper.get('.queue .next').trigger('click')
+    await flushPromises()
+    expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: 'A' }))
+    wrapper.unmount()
+    const pending = deferred<void>()
+    onTestFinished(() => pending.resolve())
+    api.answer(native.snapshot, async () => {
+      await pending.promise
+      return { value: { ...initial, history: [{ commandId: 'A', prompt: 'A', events: [] }], draft: server.saved } }
+    })
+    const reopened = mountWithApp(NativeChat, { props, api, pinia }).wrapper
+    await flushPromises()
+    const refused = () => reply.resolve({ reason: 'permission-required', refusedCommandId: 'A' })
+    if (early) refused()
+    else pending.resolve()
+    await flushPromises()
+    if (early) pending.resolve()
+    else refused()
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(180)
+    paused(reopened, ['A', 'B'])
+    expect(server.saved.items).toEqual(items)
+    expect(start).toHaveBeenCalledOnce()
   }
 )
 
