@@ -48,6 +48,7 @@ const t = useRemoteText()
 const messages = useMessages()
 /** Der Name ist nur vorgelesen. */
 const unnamed = computed(() => !props.author || props.follows)
+const showCopyBeside = computed(() => !props.closes && !props.grows)
 </script>
 
 <template>
@@ -57,7 +58,7 @@ const unnamed = computed(() => !props.author || props.follows)
       <MessageTime v-if="author && at !== undefined" :at="at" :spoken="follows" />
     </div>
     <div v-if="author" class="body">
-      <CopyAnswer v-if="!closes && !grows" class="beside" :text="text" bare />
+      <CopyAnswer v-if="showCopyBeside" class="beside" :text="text" bare />
       <!-- Der Platz des Knopfs bleibt, wächst sie noch oder ist sie das Ergebnis: Sonst bräche ihr Text neu um. -->
       <span v-else class="beside place" />
       <MessageText :text="text" :grows="grows" :place="place" />

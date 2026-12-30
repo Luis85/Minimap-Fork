@@ -317,9 +317,20 @@ function unreadable({ reason }: Refusal) {
 }
 
 /**
- * Auch bei gestörter Projektbindung zählt eine lesbare Verwendung. Vor dem Ausweichen auf
- * reinen Text fragen wir bei einem Lesefehler einmal nach. Der Verlauf prüft die Eingabe
- * weiterhin. Auch wenn der Bestand inzwischen antwortet, darf kein späteres Gate etwas ergänzen.
+ * Ein Textauftrag fragt bei einem Lesefehler oder bei belegtem Bestand einmal nach.
+ * Der erste Lesefehler zählt auch dann, wenn die zweite Abfrage gelingt.
+ */
+async function readUsesForText(read: () => Promise<CheckedUses>) {
+  const first = await read()
+  const failedRead = 'reason' in first && unreadable(first)
+  const busy = 'reason' in first && first.reason === 'busy'
+  const uses = failedRead || busy ? await read() : first
+  return { uses, failedRead }
+}
+
+/**
+ * Auch bei gestörter Projektbindung zählt eine lesbare Verwendung. Der Verlauf prüft die Eingabe
+ * weiterhin. Nach einem Lesefehler darf auch bei späterer Antwort kein weiteres Gate etwas ergänzen.
  */
 async function withoutBase(
   draft: NativeDraft,
@@ -332,10 +343,7 @@ async function withoutBase(
     if (failedBinding) return { reason: 'storage' }
     return repeatedContext(uses, draft) ?? unchanged(draft)
   }
-  const first = await read()
-  const failedRead = 'reason' in first && unreadable(first)
-  const busy = 'reason' in first && first.reason === 'busy'
-  const uses = failedRead || busy ? await read() : first
+  const { uses, failedRead } = await readUsesForText(read)
   if ('reason' in uses && unreadable(uses))
     return uses.hold ? { reason: uses.hold } : { ...unchanged(draft), textOnly: true }
   return repeatedContext(uses, draft) ?? { ...unchanged(draft), textOnly: failedBinding || failedRead }

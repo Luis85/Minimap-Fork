@@ -11,7 +11,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import CodeCopy from './CodeCopy.vue'
 import { Check, Copy, FileDown, Pencil, Reply } from '@lucide/vue'
 
-defineProps<{
+const props = defineProps<{
   kind: 'assistant' | 'user'
   text: string
   html: string | undefined
@@ -36,6 +36,9 @@ const excerpt = ref<string>()
 const field = useTemplateRef('field')
 const answer = useTemplateRef<HTMLElement>('answer')
 const validQuote = computed(() => !!excerpt.value?.trim() && excerpt.value.length <= 4096)
+const showSaveAnswer = computed(
+  () => props.kind === 'assistant' && props.html !== undefined && props.rest === undefined
+)
 let trigger: HTMLElement | undefined
 
 const copyCode = async (text: string) => !!(await api.clipboard.writeText(text).catch(() => undefined))?.ok
@@ -92,7 +95,7 @@ function created(path: string) {
         <Check v-if="copied" aria-hidden="true" /><Copy v-else aria-hidden="true" />
       </button>
       <button
-        v-if="kind === 'assistant' && html !== undefined && rest === undefined"
+        v-if="showSaveAnswer"
         class="icon-button save"
         type="button"
         :aria-label="t.saveAnswer"
