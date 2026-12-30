@@ -392,3 +392,84 @@ it('sendet die Wiederholung bei einem Speicherfehler nicht', async () => {
   await vi.advanceTimersByTimeAsync(180)
   expect(start).toHaveBeenCalledOnce()
 })
+
+async function editQueued(wrapper: VueWrapper, text: string) {
+  await wrapper.get('section.queue .edit').trigger('click')
+  await wrapper.get('section.queue textarea').setValue(text)
+  await wrapper.get('section.queue .apply').trigger('click')
+}
+
+async function savedEditAfterStart() {
+  const chat = await heldStart({ items: [task('A', 'x')] })
+  const { wrapper, start, reply, server } = chat
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: 'x', prompt: 'A' }))
+  reply.resolve({ reason: 'storage' })
+  await flushPromises()
+  server.state = started('x', 'A')
+  await editQueued(wrapper, 'B')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(server.saved.revision).not.toBe('r1')
+  expect(server.saved.items).toEqual([task('B', expect.any(String))])
+  return chat
+}
+
+function expectFreshItem(saved: SavedDraft, text: string, commandId: string) {
+  expect(saved.items).toEqual([task(text, expect.any(String))])
+  expect(saved.items[0]?.id).not.toBe(commandId)
+}
+
+it.each(['stored', 'local'])(
+  'bewahrt B bei der Entwurfswahl %s, wenn die fremde Revision nur den Composer ändert',
+  async (choice) => {
+    const { wrapper, start, server, api } = await savedEditAfterStart()
+    const previous = server.saved.revision
+    server.saved = { ...server.saved, revision: 'r2', text: 'Fremder Text' }
+    const field = wrapper.get<HTMLTextAreaElement>('form textarea')
+    await field.setValue('Eigener Text')
+    await vi.advanceTimersByTimeAsync(180)
+    expect(api.native.saveDraft).toHaveBeenLastCalledWith(expect.objectContaining({ previous }))
+    await expect(api.native.saveDraft.mock.results.at(-1)?.value).resolves.toEqual({ reason: 'busy' })
+
+    await wrapper.get(`.queue .${choice}`).trigger('click')
+    await vi.advanceTimersByTimeAsync(180)
+    expect(field.element.value).toBe(choice === 'stored' ? 'Fremder Text' : 'Eigener Text')
+    expect(start).toHaveBeenCalledOnce()
+    paused(wrapper, ['B'])
+    expectFreshItem(server.saved, 'B', 'x')
+  }
+)
+
+it('stellt das gesicherte B mit neuer Kennung aus dem Entwurf neben dem Startverlauf von A wieder her', async () => {
+  const { wrapper, api, start, server } = await savedEditAfterStart()
+  wrapper.unmount()
+  const reopened = mountWithApp(NativeChat, { props, api }).wrapper
+  await flushPromises()
+  await vi.advanceTimersByTimeAsync(180)
+  expect(start).toHaveBeenCalledOnce()
+  paused(reopened, ['B'])
+  expectFreshItem(server.saved, 'B', 'x')
+})
+
+it.each(['stored', 'local'])('bewahrt die bewusste Rückänderung auf A bei der Entwurfswahl %s', async (choice) => {
+  const { wrapper, start, api, reply, server, conflict } = await heldStart({ items: [task('A', 'x')] })
+  await editQueued(wrapper, 'B')
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ prompt: 'B' }))
+  expect(api.native.saveDraft).not.toHaveBeenCalled()
+  const { commandId, prompt } = start.mock.calls[0]![0]
+  reply.resolve({ reason: 'unclear' })
+  await flushPromises()
+  server.state = { ...initial, history: [{ commandId, prompt, events: [] }] }
+  await conflict({ text: 'Fremder Text', items: [] })
+
+  await editQueued(wrapper, 'A')
+  await wrapper.get(`.queue .${choice}`).trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(start).toHaveBeenCalledOnce()
+  paused(wrapper, ['A'])
+  expectFreshItem(server.saved, 'A', commandId)
+  expect(server.saved.items[0]?.id).not.toBe('x')
+})
