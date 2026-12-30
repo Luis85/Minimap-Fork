@@ -1,12 +1,14 @@
 /** Nur offene Dialoge sehen den laufenden, bereits gesicherten POST (release/08). */
 import { expect, it, vi } from 'vitest'
+import type { OperationHandler } from '@src/main/agent-api'
+import type { AgentCall } from '@src/shared/agent-api/define-operation'
 import { feedback as api } from '@src/shared/contract/feedback'
 import { refOf } from '@src/shared/feedback'
 import { fakePage } from '@tests/fakes/connection'
 import { deferred } from '@tests/support/deferred'
 import { attemptedAt } from '../../agent-api/feedback-service.testutil'
 import { fields, issue, valueOf } from '../../agent-api/feedback.testutil'
-import { delayScope, setup } from './feedback.testutil'
+import { closed, delayScope, setup } from './feedback.testutil'
 
 async function prepared() {
   const box = setup()
@@ -22,6 +24,21 @@ async function prepared() {
   const open = async (other = page) => valueOf(await call(api.open, undefined, other))
   const attempt = () => valueOf(feedback.drafts.read(ref.id))
   return { ...box, registration, ref, reply, publish, open, attempt }
+}
+
+/** Der echte Handler liest sofort, seine Antwort kann ein anderer Aufruf überholen. */
+function holdReply<Op extends AgentCall>(handler: OperationHandler<Op>) {
+  const captured = deferred<{ signal: AbortSignal; reply: Awaited<ReturnType<typeof handler.run>> }>()
+  const wait = deferred<void>()
+  const run = handler.run
+  handler.run = async (request) => {
+    handler.run = run
+    const reply = await run(request)
+    captured.resolve({ signal: request.signal, reply })
+    await wait.promise
+    return reply
+  }
+  return { captured: captured.promise, release: wait.resolve }
 }
 
 it('zeigt den laufenden POST nach erneutem Öffnen und im zweiten Fenster nur an der richtigen Fassung', async () => {
@@ -219,27 +236,57 @@ it('zeigt den Versand nach einer Wiederherstellungsanmeldung erst bei erfolgreic
   })
 })
 
-it('meldet das Ende auch zwischen der Listenaufnahme und der Öffnungsantwort', async () => {
+it.each(['open', 'list', 'read'] as const)(
+  'verwirft die erfasste Antwort von feedback.%s bei erneuter Anmeldung derselben Seite',
+  async (operation) => {
+    const { call, begin, handlers, leave } = setup()
+    const { ref } = await begin()
+    const other = fakePage(2)
+    const { registration } = valueOf(await call(api.open, undefined, other))
+    const held = operation === 'read' ? holdReply(handlers['feedback.read']) : holdReply(handlers['feedback.list'])
+    const request = {
+      open: () => call(api.open, undefined, other),
+      list: () => call(api.list, { registration }, other),
+      read: () => call(api.read, { registration, id: ref.id }, other)
+    }
+    const pending = request[operation]()
+    const captured = await held.captured
+    expect(captured.reply).toMatchObject({ ok: true })
+    expect(captured.signal.aborted).toBe(false)
+    const previousRegistration = leave.registration(other)
+
+    const fresh = valueOf(await call(api.open, undefined, other))
+    expect(fresh.registration).not.toBe(previousRegistration)
+    expect(captured.signal.aborted).toBe(true)
+    held.release()
+
+    expect(await pending).toEqual(closed)
+    expect(leave.registration(other)).toBe(fresh.registration)
+    expect(await call(api.read, { registration: fresh.registration, id: ref.id }, other)).toMatchObject({
+      value: ref
+    })
+    expect(other.send).not.toHaveBeenCalled()
+  }
+)
+
+it('meldet nur das Versandende, wenn Beginn und Ende dieselbe Öffnung überholen', async () => {
   const { call, publish, reply, attempt, handlers } = await prepared()
   const other = fakePage(2)
+  const handler = handlers['feedback.list']
+  const allowList = delayScope(handler)
+  const held = holdReply(handler)
+  const opening = call(api.open, undefined, other)
   const pending = publish()
   const ref = refOf(attempt())
-  const listed = deferred<void>()
-  const wait = deferred<void>()
-  const handler = handlers['feedback.list']
-  const run = handler.run
-  handler.run = async (request) => {
-    const snapshot = await run(request)
-    listed.resolve()
-    await wait.promise
-    return snapshot
-  }
-  const opening = call(api.open, undefined, other)
-  await listed.promise
+  expect(other.send).not.toHaveBeenCalled()
+
+  allowList()
+  await held.captured
   reply.resolve({ value: issue })
   expect(valueOf(await pending).draft.status.kind).toBe('published')
   expect(other.send).not.toHaveBeenCalled()
-  wait.resolve()
+
+  held.release()
   const { registration, drafts } = valueOf(await opening)
   expect(drafts).toMatchObject([{ ...ref, state: 'unclear' }])
   expect(drafts[0]).not.toHaveProperty('sending')
