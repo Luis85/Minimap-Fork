@@ -87,6 +87,8 @@ export const useInteractionsStore = defineStore('interactions', () => {
   /** Der Agent änderte die Frage nach dem Schreiben: Der Text geht erst hinaus, wenn der Nutzer ihn ändert oder behält. */
   const isOwnOutdated = ({ interactionId, version }: FrameItem): boolean =>
     !!ownDrafts.value[interactionId]?.trim() && (ownVersions.get(interactionId) ?? version) !== version
+  /** Es steht eigener Text da, der zur gezeigten Fassung gehört. */
+  const canSendOwn = (item: FrameItem): boolean => !!ownDrafts.value[item.interactionId]?.trim() && !isOwnOutdated(item)
 
   /** Liest neu; scheitert das, bleibt der letzte Stand stehen, und der Fehler steht im Protokoll. */
   async function refresh(): Promise<void> {
@@ -385,6 +387,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
     components,
     ownDrafts,
     isOwnOutdated,
+    canSendOwn,
     returnTo,
     returning,
     focused,

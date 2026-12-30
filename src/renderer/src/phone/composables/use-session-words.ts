@@ -1,7 +1,6 @@
 /** Was der Kopf einer Session über ihren Stand sagt, und was dazu vorgelesen wird. */
 import { computed, type Ref } from 'vue'
 import type { RemoteHistory, RemoteView } from '../../../../shared/remote'
-import type { RemoteQuestion } from '../../../../shared/remote/question'
 import { questionParts } from '../../../../shared/sessions/native-question'
 import { answeredWords, askWords, heldWords, type Given } from '../chat/ask-words'
 import { useMessages } from '../../composables/use-i18n'
@@ -11,12 +10,10 @@ import type { useAsked } from './use-asked'
 import { useRemoteText } from './use-remote-text'
 import { useSpokenAnswer } from './use-spoken-answer'
 
-interface Told extends Pick<ReturnType<typeof useAsked>, 'request'> {
+interface Told extends Pick<ReturnType<typeof useAsked>, 'request' | 'asked'> {
   view: Readonly<Ref<RemoteView | undefined>>
   history: Readonly<Ref<RemoteHistory | undefined>>
   status: Readonly<Ref<RemoteView['status']>>
-  /** Die offene Frage eines Agenten in eigener Ansicht (431). */
-  asked: Readonly<Ref<RemoteQuestion | undefined>>
   /** Die eben angenommene Antwort auf eine Anfrage. */
   told: Readonly<Ref<Given | undefined>>
   /** Der Entwurf der Idee hat keine offene Frage mehr. */

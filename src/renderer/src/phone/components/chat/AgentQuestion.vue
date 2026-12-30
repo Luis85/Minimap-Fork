@@ -3,7 +3,6 @@
  * Eine Frage, die ein Agent als eigene Ansicht stellt (remote-control/431). Eine Auswahl lässt sich hier beantworten; von
  * jeder anderen steht der Text da, dazu gehen eigene Worte und Ablehnen. Nach der Antwort zeigt sie, was gilt.
  */
-import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { RemoteQuestion } from '../../../../../shared/remote/question'
 import { MESSAGE_LIMIT } from '../../../../../shared/remote'
@@ -14,6 +13,8 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import { useTapGuard } from '../../composables/use-tap-guard'
 import AskCard from './AskCard.vue'
 import ChoiceRows from './ChoiceRows.vue'
+import QuestionActions from './QuestionActions.vue'
+import QuestionChanged from './QuestionChanged.vue'
 import QuestionOutcome from './QuestionOutcome.vue'
 import QuestionText from './QuestionText.vue'
 
@@ -58,6 +59,7 @@ watch(
     chosen.value = ''
   }
 )
+const warns = computed(() => open.value && props.permitted && (changed.value || outdated.value))
 const choices = computed(() => {
   const { options, recommendedId } = props.question
   if (!options) return []
@@ -69,6 +71,10 @@ const choices = computed(() => {
   return props.permitted ? [...offered, { value: OWN, label: t.value.ownAnswer }] : offered
 })
 const writes = computed(() => !choices.value.length || chosen.value === OWN)
+/** Unter Möglichkeiten sagt schon die gewählte Zeile, was in das Feld gehört. */
+const hint = computed(() => (choices.value.length ? undefined : t.value.ownAnswer))
+/** Schließen darf jedes Gerät, antworten nur eines mit dem Recht. */
+const acts = computed(() => !open.value || props.permitted)
 const given = computed<GivenAnswer | undefined>(() => {
   if (!writes.value) return chosen.value ? { action: 'option', optionId: chosen.value } : undefined
   const text = own.value.trim()
@@ -80,9 +86,6 @@ const settled = computed(() => {
 })
 /** Der eigene Text galt nicht; nach der eigenen Antwort steht er als Antwort da. */
 const unsent = computed(() => (!open.value && own.value.trim() && own.value.trim() !== settled.value ? own.value : ''))
-const sendsAnswer = computed(() => !!underway.value && underway.value !== 'decline')
-/** Was gerade nichts annimmt, sieht auch so aus; was unterwegs ist, bleibt lesbar. */
-const dimmed = computed(() => (underway.value ? undefined : 'disabled:opacity-40'))
 const inert = computed(() => props.locked || waiting.value || !!underway.value)
 
 async function submit(answered: GivenAnswer | undefined): Promise<void> {
@@ -137,34 +140,22 @@ function close(): void {
         rows="3"
         :maxlength="MESSAGE_LIMIT"
         :aria-label="t.ownAnswer"
-        :placeholder="choices.length ? undefined : t.ownAnswer"
+        :placeholder="hint"
         :readonly="!!underway"
       ></textarea>
     </template>
-    <div v-if="open && permitted && (changed || outdated)" class="changed">
-      <p role="alert">{{ t.questions.changed }}</p>
-      <UButton v-if="outdated && writes" color="neutral" variant="soft" size="sm" @click="$emit('keep')">{{
-        t.questions.keep
-      }}</UButton>
-    </div>
+    <QuestionChanged v-if="warns" :keepable="outdated && writes" @keep="$emit('keep')" />
     <p v-if="shownProblem" class="problem" role="alert">{{ t.questions.problem[shownProblem] }}</p>
-    <div v-if="!open" class="actions">
-      <UButton color="neutral" variant="ghost" @click="close">{{ t.close }}</UButton>
-    </div>
-    <div v-else-if="permitted" class="actions">
-      <UButton
-        color="neutral"
-        variant="ghost"
-        :class="dimmed"
-        :disabled="inert"
-        :aria-busy="underway === 'decline'"
-        @click="submit({ action: 'decline' })"
-        >{{ underway === 'decline' ? t.sending : t.deny }}</UButton
-      >
-      <UButton :class="dimmed" :disabled="inert || !given" :aria-busy="sendsAnswer" @click="submit(given)">{{
-        sendsAnswer ? t.sending : t.reply
-      }}</UButton>
-    </div>
+    <QuestionActions
+      v-if="acts"
+      :open="open"
+      :underway="underway"
+      :inert="inert"
+      :ready="!!given"
+      @decline="submit({ action: 'decline' })"
+      @send="submit(given)"
+      @close="close"
+    />
   </AskCard>
 </template>
 
@@ -180,20 +171,6 @@ function close(): void {
   color: var(--red);
 }
 
-.changed {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 10px;
-  color: var(--amber);
-}
-
-.changed p {
-  margin: 0;
-}
-
 /* Unter 16 px vergrößert iOS beim Antippen die ganze Seite. */
 textarea {
   box-sizing: border-box;
@@ -201,12 +178,5 @@ textarea {
   margin-top: 10px;
   font-size: 16px;
   resize: none;
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 12px;
 }
 </style>

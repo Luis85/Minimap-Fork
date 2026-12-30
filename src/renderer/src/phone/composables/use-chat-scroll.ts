@@ -195,5 +195,10 @@ export function useChatScroll({ atEnd, view, history, requestKey, questionKey, s
     toRequest()
     asked()?.focus({ preventScroll: true })
   }
-  return { unseen, requestBelow, offersEnd, onScroll: scrolled, toEnd, toRequest: showRequest }
+  return {
+    ...{ unseen, requestBelow, offersEnd, onScroll: scrolled, toRequest: showRequest },
+    /** Was unter dem Bild wartet. */
+    below: computed(() => (requestBelow.value ? (requestKey.value ? 'request' : 'question') : undefined)),
+    toLast: (): void => (requestBelow.value ? showRequest() : toEnd())
+  }
 }

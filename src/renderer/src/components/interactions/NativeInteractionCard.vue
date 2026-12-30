@@ -68,7 +68,7 @@ const block = computed(() =>
 const blockLocked = computed(() => busy.value || props.item.shownHere === false || !answerable.value)
 const problemWord = computed(() => problem.value && problemWordOf(problem.value, words.value))
 const canSend = computed(() => hasDraft(props.item) && answerable.value)
-const canSendOwn = computed(() => Boolean(ownDraft.value) && answerable.value && !store.isOwnOutdated(props.item))
+const canSendOwn = computed(() => answerable.value && store.canSendOwn(props.item))
 const mainLabel = computed(() => props.item.mainAction ?? words.value.send)
 
 function own(): void {

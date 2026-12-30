@@ -18,6 +18,8 @@ export function useAsked(view: Readonly<Ref<RemoteView | undefined>>, { underway
   const open = computed(() => (view.value?.control ? (view.value.requests ?? []) : []))
   const request = computed(() => underway.value?.request ?? open.value[0])
   const requestKey = computed(() => (request.value ? requestKeyOf(request.value) : ''))
+  /** Die erste offene Frage eines Agenten in eigener Ansicht (431). */
+  const asked = computed(() => view.value?.questions?.find(({ state }) => state === 'open'))
   let tapped = -Infinity
   const tap = (): void => void (tapped = performance.now())
   useDomEvent('document', 'pointerdown', tap, { capture: true })
@@ -40,6 +42,8 @@ export function useAsked(view: Readonly<Ref<RemoteView | undefined>>, { underway
   return {
     request,
     requestKey,
+    asked,
+    questionKey: computed(() => asked.value?.id ?? ''),
     /** So viele warten hinter ihr. */
     more: computed(() => open.value.filter((one) => requestKeyOf(one) !== requestKey.value).length),
     /** Wie lange sie jetzt noch nichts annimmt: Ein Doppeltipp auf die vorige gilt ihr nicht (`useTapGuard`). */

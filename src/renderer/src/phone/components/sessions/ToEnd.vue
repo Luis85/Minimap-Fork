@@ -4,18 +4,19 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import { ArrowDown } from '@lucide/vue'
 import { computed } from 'vue'
 import { useMessages } from '../../../composables/use-i18n'
+import { sessionStatusWord } from '../../../sessions/status'
 import { useRemoteText } from '../../composables/use-remote-text'
 
 const props = defineProps<{
-  /** Unten wartet eine Anfrage: was hier steht. */
-  waits: string | undefined
+  /** Unten wartet eine Anfrage oder die Frage eines Agenten. */
+  waits: 'request' | 'question' | undefined
   /** Unten steht Neues. */
   unseen: boolean
 }>()
 const t = useRemoteText()
 const messages = useMessages()
 const word = computed(() => {
-  if (props.waits) return props.waits
+  if (props.waits) return props.waits === 'request' ? sessionStatusWord('needs-you') : t.value.toRequest
   return props.unseen ? t.value.newBelow : messages.value.files.reading.toEnd
 })
 </script>
