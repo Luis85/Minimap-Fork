@@ -303,12 +303,10 @@ export function routeNative(
           current: () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId),
           glanceOf: (draft) => glanceFor(page, draft)
         }
+        const run = (signal: AbortSignal) =>
+          startNative(item, input, { ...options, current: () => !signal.aborted && options.current() })
         const reply = remote?.operations
-          ? await sendWindowTurn(remote.operations, page, {
-              draft: input,
-              run: (signal) =>
-                startNative(item, input, { ...options, current: () => !signal.aborted && options.current() })
-            })
+          ? await sendWindowTurn(remote.operations, page, { draft: input, run })
           : await startNative(item, input, options)
         return windowStartReply(reply, input.commandId, item.entry)
       }),
