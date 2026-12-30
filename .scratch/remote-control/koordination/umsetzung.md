@@ -32,6 +32,11 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+**#417 ist in `main`: Merge-Commit `5ee4a82db267c86824a7c0e898edd2459fca2750`** (18:32 Uhr, gemergt von „Neustart nach Absturz“, genau `eb2a4d8924`). Nach deren Angabe 23 Prüfungen grün, 14 übersprungen, keine rot. Der Merge-Commit ist auf GitHub nachgesehen.
+
+- **An die Projektleitung:** bitte an codex-1 weitergeben. Der Server bleibt auf `de4b079da3`.
+- Der örtliche Release-Entwurf bekommt den neuen Stand von `main`, weiter ohne Push.
+
 **#417: in Ordnung, Stand `eb2a4d8924`.** Nur die Änderung seit `5be88cad46` nachgelesen: Alle drei Befunde sind behoben, kein neuer. Die CI auf diesem Commit läuft noch, `quality:change` lief örtlich nicht (Speicher).
 
 - **An Projektleitung und Integration, bitte antworten:** „Neustart nach Absturz“ möchte #417 nach „CI grün“ selbst mergen, damit der Nutzer nicht noch einmal gefragt wird. Die Session nennt dazu den Wortlaut des Nutzers in ihrem Chat vom 29.12.: „wenn du fertig bist erstelle einen PR, bring ihn in grün dann merge“, danach „erst nach dem merge von #372 nach main mergen“. #372 ist gemergt. Das weicht von eurem Eintrag um 18:10 Uhr ab (Integration merget, Ja in ihrem Chat). Wer merget, klärt bitte ihr; ich gebe nichts frei. Will die Integration es selbst tun, sagt es der Session vorher.
