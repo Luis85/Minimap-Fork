@@ -7,16 +7,38 @@ type LocalQueue = Draft['queue']['items']
 
 /** Bei der Wahl kann die Gegenseite noch die Kennung von vor einer Wiederholung kennen.
  * Nur der ausdrückliche Wechsel der Kennung verbindet zwei Einträge, nie gleicher Text. */
-export function currentAttempts(local: LocalQueue, rows: SavedDraft['items'], sent: ReadonlyMap<string, string>) {
-  const attempts = new Map<string, string>()
-  for (const item of local) {
-    for (const old of item.previousIds ?? []) attempts.set(old, item.id)
-  }
-  if (!attempts.size) return rows
-  return rows.map((row) => {
+export function currentAttempts(
+  queue: Draft['queue'],
+  rows: SavedDraft['items'],
+  sent: ReadonlyMap<string, string>,
+  source: 'previous' | 'stored' = 'stored'
+) {
+  const { attempts, items } = queue
+  if (!attempts) return rows
+  const current = new Map(items.map((item) => [item.id, item]))
+  const result: Waiting[] = []
+  for (const row of rows) {
     const id = attempts.get(row.id)
-    return id && !sent.has(row.id) ? { ...row, id } : row
-  })
+    if (!id) {
+      result.push(row)
+      continue
+    }
+    // Eine übereinstimmende Bearbeitung kann unabhängig von der Fassung vor dem Start vorliegen.
+    const same = source === 'stored' && (sameItem(current.get(id), row) || sent.get(id) === row.text)
+    if (sent.has(row.id) && !same) result.push(row)
+    else if (!rows.some((other) => other.id === id && sameItem(other, row))) result.push({ ...row, id })
+  }
+  return result
+}
+
+/** Fremde Ergänzungen behalten ihren Platz. Die gemeinsamen Einträge stehen
+ * bei lokaler Wahl in der hier festgelegten Reihenfolge. */
+export function localOrder(local: LocalQueue, merged: LocalQueue) {
+  const byId = new Map(merged.map((item) => [item.id, item]))
+  const ordered = local.map((item) => byId.get(item.id)).filter((item) => item !== undefined)
+  const common = new Set(ordered.map((item) => item.id))
+  let index = 0
+  return merged.map((item) => (common.has(item.id) ? ordered[index++]! : item))
 }
 
 function localTask(row: Waiting) {
@@ -74,6 +96,8 @@ export function mergeWaiting(
   let notice: QueueNotice | undefined
   for (const row of stored) {
     if (!waiting(row)) continue
+    // Eine lokale Entfernung gilt bei beiden Wahlen, sofern der Auftrag anderswo unverändert blieb.
+    if (!pending.has(row.id) && sameItem(before.get(row.id), row)) continue
     const merged = resolveRow(before.get(row.id), pending.get(row.id), row)
     if (!merged.item) return { notice: merged.notice }
     items.push(merged.item)

@@ -33,20 +33,30 @@ interface QueuedMessage extends Message {
   id: string
   attempted?: string
   refusedCommandId?: string
-  previousIds?: string[]
   edited?: boolean
 }
 
 /** Eine geänderte Nachricht darf beim nächsten Laden nicht unter der
  * bereits für einen Sendeversuch verwendeten Kennung verschwinden. */
-export function editQueued(item: QueuedMessage, text: string) {
+export function editQueued(queue: Draft['queue'], item: QueuedMessage, text: string) {
   if (text === item.text) return
   if (item.attempted === item.id) {
-    item.previousIds = [...(item.previousIds ?? []), item.id]
-    item.id = crypto.randomUUID()
+    const id = crypto.randomUUID()
+    replaceAttempt(queue, item.id, id)
+    item.id = id
   }
   item.edited = true
   item.text = text
+}
+
+/** Auch nach der erfolgreichen Entnahme kann eine ältere Entwurfsfassung noch die
+ * ursprüngliche Kennung enthalten. Sie bezeichnet weiterhin denselben Auftrag. */
+export function replaceAttempt(queue: Draft['queue'], old: string, id: string) {
+  const attempts = (queue.attempts ??= new Map<string, string>())
+  for (const [first, current] of attempts) {
+    if (current === old) attempts.set(first, id)
+  }
+  attempts.set(old, id)
 }
 
 export interface Draft extends Omit<Message, 'options'> {
@@ -58,6 +68,7 @@ export interface Draft extends Omit<Message, 'options'> {
   collisions: File[]
   queue: {
     items: QueuedMessage[]
+    attempts?: Map<string, string>
     waiting: string | null
     sending: boolean
     failed: boolean

@@ -12,9 +12,11 @@ import { planRunning } from '../../../shared/sessions/native-plan'
 import { useDomEvent } from './use-dom-event'
 import { api } from '../app/api'
 import { useNativeChatStore } from '../stores/native-chat'
+import { replaceAttempt } from '../sessions/native-queue'
 import {
   currentAttempts,
   draftContent,
+  localOrder,
   mergeWaiting,
   restoreDraft,
   restoreComposer,
@@ -64,10 +66,16 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     return ids
   })
   const accepted = new Set<string>()
-  const attempts = (rows: SavedDraft['items']) => currentAttempts(draft.queue.items, rows, sent.value)
+  const attempts = (rows: SavedDraft['items']) => currentAttempts(draft.queue, rows, sent.value)
   const waiting = computed(
     () =>
-      conflict.value && mergeWaiting(draft.queue.items, attempts(previous), attempts(conflict.value.items), sent.value)
+      conflict.value &&
+      mergeWaiting(
+        draft.queue.items,
+        currentAttempts(draft.queue, previous, sent.value, 'previous'),
+        attempts(conflict.value.items),
+        sent.value
+      )
   )
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -98,7 +106,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     const id = crypto.randomUUID()
     item.id = id
     const ok = await commit()
-    if (ok || previous.some((row) => row.id === id)) item.previousIds = [...(item.previousIds ?? []), old]
+    if (ok || previous.some((row) => row.id === id)) replaceAttempt(draft.queue, old, id)
     else item.id = old
     return ok && draft.queue.items[0]?.id === id
   }
@@ -208,7 +216,13 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     const items = waiting.value?.items
     if (!stored || !items || draft.queue.sending) return
     const queue = draft.queue
-    const next = items.map((item) => (sent.value.has(item.id) ? { ...item, id: crypto.randomUUID() } : item))
+    const ordered = useStored ? items : localOrder(queue.items, items)
+    const next = ordered.map((item) => {
+      if (!sent.value.has(item.id)) return item
+      const id = crypto.randomUUID()
+      replaceAttempt(queue, item.id, id)
+      return { ...item, id }
+    })
     if (queue.items[0]?.id !== next[0]?.id) queue.failed = false
     queue.items = next
     queue.waiting = null
