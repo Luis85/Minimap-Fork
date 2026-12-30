@@ -12,6 +12,7 @@ import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
+import { deferred } from '@tests/support/deferred'
 import { routeHarness } from '@tests/support/route-harness'
 import { page } from './native-harness'
 
@@ -123,11 +124,35 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
     expect(await store.sessionLinks(projectId)).toMatchObject({ value: { uses: [] } })
   })
 
-  it('lässt nach einer Ablehnung des Anbieters keinen Verwendungsbeleg zurück', async () => {
+  it('belegt die endgültige Ablehnung des zuvor sichtbaren Auftrags mit dessen Kennung', async () => {
     const { a, call, provider, store, projectId, draft } = await setup()
-    vi.spyOn(provider, 'start').mockResolvedValueOnce({ reason: 'permission-required' })
-    expect(await call(native.start, draft, a)).toMatchObject({ reason: 'permission-required' })
+    const entered = deferred<void>()
+    const reply = deferred<{ reason: 'permission-required' }>()
+    const start = vi.spyOn(provider, 'start').mockImplementationOnce(() => {
+      entered.resolve()
+      return reply.promise
+    })
+    const pending = call(native.start, draft, a)
+    await Promise.race([entered.promise, pending])
+    try {
+      expect(await call(native.snapshot, draft.sessionId, a)).toMatchObject({
+        value: { history: [{ commandId: draft.commandId, events: [] }] }
+      })
+    } finally {
+      reply.resolve({ reason: 'permission-required' })
+    }
+    expect(await pending).toStrictEqual({ reason: 'permission-required', refusedCommandId: draft.commandId })
+    expect(await call(native.snapshot, draft.sessionId, a)).toMatchObject({ value: { history: [] } })
+    expect(start).toHaveBeenCalledOnce()
     expect(await store.sessionLinks(projectId)).toMatchObject({ value: { uses: [], links: [{ attached: {} }] } })
+  })
+
+  it('meldet einen Start mit Zeitüberschreitung ohne Ablehnungsbeleg als ungewiss', async () => {
+    const { a, call, provider, store, projectId, draft } = await setup()
+    const start = vi.spyOn(provider, 'start').mockResolvedValue({ reason: 'timeout' })
+    expect(await call(native.start, draft, a)).toStrictEqual({ reason: 'unclear' })
+    expect(await store.sessionLinks(projectId)).toMatchObject({ value: { uses: [{ outcome: 'unclear' }] } })
+    expect(start).toHaveBeenCalledOnce()
   })
 
   it('rechnet einen angenommenen, aber nicht gesicherten Auftrag als ungewiss ab und hängt nichts erneut an (D22)', async () => {
