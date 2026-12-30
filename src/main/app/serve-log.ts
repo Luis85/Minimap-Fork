@@ -27,7 +27,7 @@ interface Entry {
 }
 
 /** Felder, die in der Zeile nichts sagen oder schon vorn stehen. */
-const LEFT_OUT = new Set(['at', 'level', 'operation', 'requestId', 'frames'])
+const LEFT_OUT: readonly string[] = ['at', 'level', 'operation', 'requestId', 'frames']
 
 const clean = (text: string): string => shown(text.replaceAll(/\s+/gu, ' '))
 const two = (part: number): string => String(part).padStart(2, '0')
@@ -95,7 +95,7 @@ export function createServeLog({ serve }: Words, since: Date) {
       if (!found || new Date(found.at) < since) return false
       const { at, level, operation } = found
       const details = Object.entries(found)
-        .filter(([name, value]) => !LEFT_OUT.has(name) && value !== undefined)
+        .filter(([name, value]) => !LEFT_OUT.includes(name) && value !== undefined)
         .map(([name, value]) => clean(`${name}=${valueOf(value)}`))
       const text = [clockOf(new Date(at)), words.levels[level].padEnd(7), clean(operation), ...details].join('  ')
       entries.push({ number: ++count, level, text })
