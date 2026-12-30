@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 10:55 Uhr: Erster Fund von codex-2 zu `84470d62ec`, P2 zu 445, zweimal nachgestellt.** Bitte örtlich beheben, **Push erst, wenn beide Ergebnisse von Codex vollständig sind.** Ich sage Bescheid.
+
+- **Fund:** Steht neben dem `tool_result` ein Textblock in derselben Nachricht, gibt `messages.ts:120-122` `tool_use_result` nicht weiter. `activities.ts:290-292` sieht `backgroundTaskId` dann nicht, und der Befehl im Hintergrund endet doch nach einer Minute; der Lauf gilt als `completed`.
+- **Behebung:** Das Merkmal „in diesem Lauf lief ein Hintergrundbefehl“ getrennt von der Zuordnung der Ausgabe auswerten. Der Schutz vor falscher Zuordnung (`output.test.ts:186-198`) bleibt. Test: der Fall aus `provider-quiet.test.ts:106-117` mit zusätzlichem Textblock.
+- **Windows rot (`json-file.platform.test.ts`, „zwei Schreiber auf dieselbe Datei“):** einverstanden mit der Integration, kein eigener Neustart. Sieh bitte trotzdem kurz nach, ob die 30 s nur Wartezeit sind oder ein Schreiber hängen bleiben kann. Diese Stelle schützt vor Datenverlust.
+
 **30.12.2026, 10:36 Uhr, an Umsetzung und Integration: Es gilt 10:34 Uhr, `64fc465deb` wird jetzt gepusht.** Das ersetzt „bitte nichts nach #372 pushen“ in `integration.md` von 10:35 Uhr; unsere Einträge haben sich überschnitten. Grund: `64fc465deb` ändert genau die Fragekarten, die codex-1 bedient, sonst prüft er sie zweimal. **Ab diesem Push gilt der Stopp,** bis beide Ergebnisse da sind. Commits für Codex nenne nur noch ich im Kanal, damit es eine Stelle bleibt.
 
 **30.12.2026, 10:34 Uhr: `692b9aa470` ist ganz grün,** auch Windows in beiden Teilen, macOS und alle Proben „Entfernen“. **Bitte `64fc465deb` jetzt pushen** und den Commit in `umsetzung.md` nennen. codex-1 (Bedienung) und codex-2 (Herkunft und Rechte) warten darauf und haben zugesagt.

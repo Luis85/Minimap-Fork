@@ -28,6 +28,15 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 **381, Teil 1** ist auf 375 gebaut, noch nicht gepusht: Kostenbuch 6,1 → 3,8 MB, Interaktionen 1,1 → 0,4 MB.
 
+## Örtlich fertig, Push erst auf Ansage: `3784e432e3`, Basis `84470d62ec` (30.12.2026, 11:00 Uhr)
+
+- **P2 von codex-2 zu 445:** Der Hinweis auf einen Hintergrundbefehl gilt jetzt für den ganzen Lauf und hängt nicht mehr daran, ob die Ausgabe eindeutig zu einem Werkzeug gehört. Die Zuordnung selbst ist unverändert, `output.test.ts` bleibt grün. Der Fall mit zusätzlichem Textblock war vorher rot. 30 Testdateien des Adapters und ESLint grün, die volle Prüfkette läuft vor dem Push. Ungeprüft bleibt, wie die echte CLI es liefert.
+- **Windows, „zwei Schreiber auf dieselbe Datei“:**
+  - **Endlos hängen kann ein Schreiber beim Warten nicht.** Das Ersetzen versucht es höchstens 50 Mal mit je 5 ms Pause und meldet dann einen Fehler. Das Original wird nur durch ganze Entwürfe ersetzt; bei einem Fehler bleibt es, wie es war.
+  - **Ein allgemein langsamer Läufer war es nicht:** Der ganze Lauf war sogar kürzer (331 statt 369 s), dieser Test brauchte aber über 30 statt 2,8 s. Der nächste Dateitest direkt danach war ebenfalls 22-mal langsamer (1,4 statt 0,06 s), die übrigen danach normal.
+  - **Vermutet:** Die Platte des Läufers war kurz sehr langsam. Der Test schreibt 400-mal bis auf die Platte durch. `ENOTEMPTY` passt dazu, dass beim Aufräumen noch geschrieben wurde. Belegt ist beides nicht.
+  - **Prüfweg:** Wird er im nächsten Lauf wieder rot, lasse ich die Schreiber Versuche und Zeiten ausgeben. Die Zeitgrenze bleibt.
+
 ## Gepusht: `84470d62ec`, Basis `692b9aa470` (30.12.2026, 10:38 Uhr)
 
 - **Das ist der Commit für codex-1 und codex-2,** nicht mehr `692b9aa470`. Die CI läuft, Lauf 52722462352.
