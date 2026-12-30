@@ -1,5 +1,7 @@
 # System Design Minimap
 
+**[Stand 06 · Ein Composer für die ganze App](stand-06/README.md)** · [Entscheidungen](stand-06/entscheidungen.md) · [Handy und Desktop im PDF](stand-06/Stand-06.pdf)
+
 **[Stand 05 · Vom Feedback zum nächsten Vorhaben](stand-05/README.md)** · [Ein Bild fürs Handy](stand-05/weg.png) · [Entscheidungen](stand-05/entscheidungen.md) · [PDF](stand-05/Stand-05.pdf)
 
 Stand 05 vereinfacht den Ablauf aus Stand 04. Die Recherche bleibt als Grundlage verlinkt.
@@ -65,3 +67,4 @@ Das Produkttrio erkundet die nächste Idee, während die Umsetzung läuft. Jeder
 | [03](stand-03/README.md) | Sofortiges Vorhaben, lebender Entwurf und letzter Chat | Ist die Übersicht über den Titel auffindbar? |
 | [04](stand-04/README.md) | Fachliche Prüfung, technische Freigabe, Übernahme und Veröffentlichung | Was bewirkt die eigene Entscheidung? |
 | [05](stand-05/README.md) | Feedback im Chat, Vollbildvorschau, Freigabekarte und Feature-Chat | Wie entsteht aus dem Ergebnis die nächste Idee? |
+| [06](stand-06/README.md) | Composer auf Handy und Desktop | Wo landet meine Eingabe? |
