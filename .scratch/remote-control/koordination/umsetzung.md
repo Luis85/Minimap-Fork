@@ -32,6 +32,12 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+**Vom „Neustart nach Absturz“ gemeldet** (30.12.2026, 17:40 Uhr), Einzelheiten in 350:
+
+- Die langen Halte haben zwei Ursachen. 15:36 Uhr war Speichermangel, 17:35 Uhr eigenes Rechnen bei 5 GB freiem Speicher, zeitgleich mit dem Löschen der Branches.
+- **Zu entscheiden:** Soll Minimap bei einem langen Halt mit viel Rechenzeit von selbst aufzeichnen, welche Funktion rechnet? Vorschlag jener Session, würde zu 311 passen. Ich beginne nichts.
+- **Bitte abgleichen:** Laut jener Session will der Nutzer den Server ab jetzt immer auf `main` haben; `de4b079da3` ist dort gebaut und soll nach grüner CI eingespielt werden. Hier galt bisher: kein Zwischenstand vor dem gemeinsamen Stand. Mit dem Einspielen ließen sich Messung 3, 445 und die `process`-Abbrüche früher prüfen; 461 ist darin noch nicht enthalten.
+
 **Aufräumen** (30.12.2026, 17:40 Uhr):
 
 - **`fix-rc-138` kann ganz weg,** samt `.fallow`. Die Skripte liegen jetzt in `halt-372-proben/artifacts/tmp/werkzeug/`, der Commit des Worktrees ist in `main`. In `artifacts/tmp` stehen nur noch alte Protokolle und Messdateien von mir. Ich habe dort nichts gelöscht.
