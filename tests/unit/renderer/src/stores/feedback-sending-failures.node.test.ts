@@ -150,6 +150,82 @@ it('erhält bei gleichzeitiger Löschung den schon versandten Wortlaut ohne eine
   expect(api.feedback.reconcile).not.toHaveBeenCalled()
 })
 
+async function delayedReceipt(listed: boolean) {
+  const { api, store } = await openFeedback()
+  if (listed) {
+    api.answer(contract.feedback.list, () => ({ value: [summaryOf(draft)] }))
+    await store.reload()
+  }
+  const answer = { value: unclear, unsaved: receipt }
+  const first = deferred<typeof answer>()
+  api.answer(contract.feedback.read, () => first.promise)
+  api.emit('feedback.sending', { ...status, sending: true })
+  await flushPromises()
+  expect(api.feedback.read).toHaveBeenCalledExactlyOnceWith({ registration: 1, id: draft.id })
+  async function deliver() {
+    first.resolve(answer)
+    await flushPromises()
+  }
+  return { api, store, deliver }
+}
+
+it.each(['bekannt', 'neu'])(
+  'schützt den Beleg aus der ersten Lektüre auch nach der Meldung zum Ende (%s)',
+  async (kind) => {
+    const { api, store, deliver } = await delayedReceipt(kind === 'bekannt')
+    api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
+    api.emit('feedback.sending', { ...status, sending: false })
+    await flushPromises()
+    await deliver()
+    expect(store.pendingIssues).toEqual([issue])
+    expect(store.rows).toEqual([summaryOf(unclear)])
+    expect(store.draft).toBeUndefined()
+    expect(await store.close()).toBe(false)
+    expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  }
+)
+
+it.each(['gelöscht', 'gesichert', 'neuer Versuch'])(
+  'holt keinen überholten Link aus einer ersten Lektüre zurück (%s)',
+  async (change) => {
+    const { api, store, deliver } = await delayedReceipt(false)
+    if (change === 'neuer Versuch') {
+      api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
+      api.emit('feedback.sending', { ...status, revision: 4, sending: true })
+    } else {
+      api.answer(contract.feedback.read, () =>
+        change === 'gelöscht' ? { reason: 'feedback-missing' } : { value: published }
+      )
+      api.emit('feedback.sending', { ...status, sending: false })
+    }
+    await flushPromises()
+    await deliver()
+    expect(store.rows).toEqual(change === 'gesichert' ? [summaryOf(published)] : [])
+    expect(store.pendingIssues).toEqual([])
+    expect(await store.close()).toBe(true)
+    expect(api.feedback.publish).not.toHaveBeenCalled()
+  }
+)
+
+it('schützt den Link einer neuen Kennung, während die erste Aktualisierung der Liste wartet', async () => {
+  const { api, store, deliver } = await delayedReceipt(false)
+  const list = deferred<Awaited<ReturnType<typeof api.feedback.list>>>()
+  api.answer(contract.feedback.list, () => list.promise)
+  const loading = store.reload()
+  api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
+  api.emit('feedback.sending', { ...status, sending: false })
+  await deliver()
+  expect(store.pendingIssues).toEqual([issue])
+  expect(await store.close()).toBe(false)
+  list.resolve({ value: [summaryOf(unclear)] })
+  await loading
+  await flushPromises()
+  expect(store.pendingIssues).toEqual([issue])
+  expect(store.rows).toEqual([summaryOf(unclear)])
+  expect(store.draft).toBeUndefined()
+  expect(await store.close()).toBe(false)
+})
+
 it('zeigt eine späte Ablehnung auch nach der früheren Zustellung des Versandendes', async () => {
   const { api, store } = await openFeedback(draft)
   const pending = deferred<{ reason: 'rate-limit' }>()
