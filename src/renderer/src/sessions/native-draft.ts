@@ -69,7 +69,8 @@ function sameItem(left: Waiting | undefined, right: Waiting) {
 function resolveRow(old: Waiting | undefined, mine: LocalQueue[number] | undefined, row: Waiting) {
   if (!mine) {
     // Eine lokale Entfernung gilt bei beiden Wahlen, sofern der Auftrag anderswo unverändert blieb.
-    if (sameItem(old, row)) return
+    // Die Rückkehr zum selben Wortlaut unter einer neu bestätigten Kennung ist eine Bearbeitung.
+    if (old?.id === row.id && sameItem(old, row)) return
     const notice = old && { kind: 'kept' as const, text: row.text }
     return { item: localTask(row), notice }
   }
@@ -108,6 +109,7 @@ export function mergeWaiting(
     // ist an der bestätigten Fassung oder der Eingabe im offenen Chat erkennbar.
     if (row.text === sent.get(row.id)) return false
     const old = before.get(key(row.id))
+    if (old?.id === row.id) return !sameItem(old, row)
     return (!!old && row.text !== old.text) || ('edited' in row && row.edited === true)
   }
   const pending = new Map(local.filter(waiting).map((item) => [key(item.id), item]))

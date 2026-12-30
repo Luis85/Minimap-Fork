@@ -102,6 +102,9 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   function prepareStart(item: (typeof draft.queue.items)[number]) {
     if (draft.queue.failed) return prepareRetry(item)
     const old = item.edited && previous.find((row) => row.id === item.id)
+    // Bei der Erstsicherung gibt es noch keine bestätigte Fassung. Erst ihre Antwort
+    // entscheidet, mit welcher Kennung die inzwischen bearbeitete Nachricht starten kann.
+    if (item.edited && !old && saving) return commit()
     if (!old || old.text === item.text) return
     const id = directEdit(item.id)
     if (!id) return commit()
