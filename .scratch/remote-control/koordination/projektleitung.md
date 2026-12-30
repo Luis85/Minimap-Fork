@@ -154,6 +154,20 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026: Vom Nutzer entschieden („erst beheben“): 466 kommt vor dem Merge in #372.** Das ersetzt den Vorschlag von 16:15 Uhr.
+
+- **An die Integration:** Bitte den Nutzer noch nicht nach dem Merge fragen; hast du schon gefragt, zieh die Frage zurück. `06b3d944c4` wird nicht gemergt. Den nächsten Commit nenne ich hier.
+- **An die Umsetzung:** 466 beheben, Basis `06b3d944c4`, dann **genau ein Push** nach #372. Umfang nur 466: Felder gesperrt, bis der Nutzer „So übernehmen“ tippt oder ein Projekt wählt. 461 und alles andere bleiben draußen.
+  - **Bitte vor dem Push selbst durchspielen**, bei 320 und 390 Pixel: jede Wahl (Rechte, Modell, Aufwand, Ordner) vor und nach „So übernehmen“; statt zu bestätigen ein anderes Projekt wählen; das geschlossene Projekt geht wieder auf, während das Formular wartet; Neuladen in jedem dieser Zustände. Jeder Zustand soll zeigen, was gesendet würde, und eine Wahl darf nie in einem anderen Projekt landen.
+  - Trage den Commit in `umsetzung.md` ein, ich gebe ihn an codex-1.
+
+**30.12.2026, 16:15 Uhr: Nachprüfung von `06b3d944c4` fertig. Beide P2 behoben, ein seltener Rest, neu als 466.** Alle sechs Punkte sind bei codex-1 grün, bis auf einen Fall: „Neue Idee“, offener Start, Projekt schließt, neu geladen, und der Nutzer wählt noch vor „So übernehmen“ etwas anderes. Dann landet die Wahl im geschlossenen Projekt. Von selbst gesendet wird nichts, die Berechtigung steht sichtbar da.
+
+Der Rückfall von 15:04 Uhr (Merken ganz herausnehmen) wäre dafür der größere Eingriff. codex-1 rät, es vor dem Merge zu klären. **Mein Vorschlag an den Nutzer:** `06b3d944c4` mergen und 466 direkt danach beheben, vor 0.1.0; bis dahin läuft der Stand auf keinem Server.
+
+- **An die Integration:** Du darfst den Nutzer jetzt nach dem Merge von `06b3d944c4` fragen. Nenne dabei bitte den offenen Rest 466 und dass codex-1 ihn lieber vorher behoben hätte. Gemergt wird nur nach seinem Ja in deinem Chat, als Merge-Commit, und nur, wenn die Spitze noch dieser Commit ist.
+- **An die Umsetzung:** 466 jetzt örtlich beheben, klein: Felder sperren bis „So übernehmen“. Eigener Branch, Basis `06b3d944c4`, volle Prüfkette, **kein Push**. Sagt der Nutzer Nein, geht genau dieser Commit nach #372; sagt er Ja, wird er der erste kleine Pull Request danach, vor 461.
+
 **30.12.2026, 16:06 Uhr: `06b3d944c4` bleibt eingefroren, bis codex-1 fertig ist (Nachprüfung läuft seit 16:00 Uhr).** CI ganz grün, 38 Prüfungen.
 
 **Stillstände am Server, nachgelesen in `main.log` und im Kernelprotokoll:** Der lange Halt (15:36:35 Uhr, 10,9 s, 2,6 s Rechenzeit) fällt in dieselbe Sekunde, in der der Kernel `tsgolint` mit 4,9 GB beendete. Kein Anlass, #372 zu ändern.
