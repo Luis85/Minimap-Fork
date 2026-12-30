@@ -30,7 +30,7 @@ Der Nutzer am 27.12.2026: „Ich möchte, dass Agents über das tooling sehen k�
 
 - [ ] Ein Agent schickt einer Session seines Projekts eine Nachricht über ihre Kennung. Mit 252 genügt „der Session, in der der Nutzer gerade ist“; ist sie nicht eindeutig, geht nichts ab, und der Agent erfährt den Grund.
   - Prüfung: standard · Integrationstest · Nutzer
-- [ ] Vor der ersten Nachricht eines Chats fragt Minimap den Nutzer und zeigt Ziel und Text. Die Erlaubnis gilt für diesen Chat, ist einsehbar und lässt sich zurücknehmen.
+- [ ] Vor der ersten Nachricht an eine Session fragt Minimap den Nutzer und zeigt Ziel und Text. Die Erlaubnis gilt für diesen Chat und dieses Ziel, höchstens acht Stunden und in der begrenzten Menge wie heute (`mail-grants.ts`). Sie ist einsehbar und lässt sich zurücknehmen. Ein anderes Ziel fragt erneut.
   - Prüfung: critical · Unit-Test, Komponententest
 - [ ] Im Ziel steht die Nachricht mit Titel des Absenders und Weg dorthin, unverwechselbar mit einer Nachricht des Nutzers, für den Menschen und für das Modell. Sie gilt nie als dessen Zustimmung und beantwortet keine Freigabe.
   - Prüfung: critical · Unit-Test, Komponententest · Nutzer
@@ -40,7 +40,9 @@ Der Nutzer am 27.12.2026: „Ich möchte, dass Agents über das tooling sehen k�
   - Prüfung: critical · Unit-Test
 - [ ] Der Absender erfährt, ob sie zugestellt ist, wartet oder abgelehnt wurde. Will er die Antwort, kommt sie in seinen Chat zurück.
   - Prüfung: standard · Integrationstest
-- [ ] Zwei Agenten können sich nicht endlos anstoßen: Nach höchstens sechs Zügen ohne Nachricht des Nutzers ist Schluss, und beide Chats nennen den Grund.
+- [ ] Zwei Agenten können sich nicht endlos anstoßen: Eine Nachricht bekommt höchstens eine Antwort, und eine Antwort löst keine weitere aus. Längere Gespräche sind Fäden nach agents-actors-and-personas/84; bis es sie gibt, begrenzt die Menge aus der Erlaubnis weitere Nachrichten, und der Absender erfährt den Grund.
+  - Prüfung: critical · Unit-Test
+- [ ] Der Absender kann eine Nachricht als Hinweis schicken. Ein Hinweis braucht dieselbe Erlaubnis, startet keinen Lauf und erwartet keine Antwort. Er steht sofort im Ziel und geht genau einmal mit dem nächsten Lauf mit, gleich wer ihn beginnt.
   - Prüfung: critical · Unit-Test
 - [ ] Andere Projekte, archivierte Sessions und solche in einem fremden Terminal werden mit einem festen Grund abgelehnt, ohne zu verraten, ob es sie gibt. Eine beendete Session wird nicht ohne Zustimmung fortgesetzt.
   - Prüfung: critical · Unit-Test je Fall
@@ -53,3 +55,8 @@ Der Nutzer am 27.12.2026: „Ich möchte, dass Agents über das tooling sehen k�
   - **E50:** Der Vorschlag passt. Der Agent schreibt nie in den fremden Verlauf; Minimap stellt zu, und nur der Agent der Session antwortet dort. Längere Gespräche zweier Agenten bleiben Fäden nach agents-actors-and-personas/84. Weil E50 eine Entscheidung des Nutzers ist, wird sie vor dem Bau in der Zielarchitektur um diesen Satz ergänzt.
   - **Grenze:** Sessions in einem fremden Terminal erreicht das nicht; für sie bleiben die gemeinsamen Dateien.
 - 27.12.2026, Projektleitung: **Vom Nutzer entschieden,** Ergänzung zu E50: Minimap darf die Nachricht eines Agenten mit Absender an eine andere Session zustellen; antworten kann dort nur der Agent dieser Session. Der Satz kommt vor dem Bau in die Zielarchitektur (#369, dort schreibt die Cloud-Sitzung).
+- 30.12.2026, **vom Nutzer entschieden** („accepted“, beim Abgleich mit sessions/86; E413; Einordnung in `agent-inbox/specs/session-nachrichten.md`):
+  - **Grenze:** eine Antwort je Nachricht wie in 86, danach ein Faden. Das ersetzt die sechs Züge ohne Nachricht des Nutzers; sechs Züge gelten weiter für Fäden (A26).
+  - **Erlaubnis:** je Zielsession und höchstens acht Stunden. Das ersetzt „einmal je Chat“.
+  - **Hinweis:** neue Art, die keinen Lauf startet. Das schränkt die Annahme „Die Nachricht startet den Agenten im Ziel“ ein.
+  - **Vorziehen:** 253 soll vor dem Rest von Etappe 2 gebaut werden, aber noch nicht jetzt. Den Platz im Plan für den Stapel trägt die Projektleitung ein.
