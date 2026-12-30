@@ -29,6 +29,26 @@ interface Message {
   options: NativeDraft['options']
 }
 
+interface QueuedMessage extends Message {
+  id: string
+  attempted?: string
+  refusedCommandId?: string
+  previousIds?: string[]
+  edited?: boolean
+}
+
+/** Eine geänderte Nachricht darf beim nächsten Laden nicht unter der
+ * bereits für einen Sendeversuch verwendeten Kennung verschwinden. */
+export function editQueued(item: QueuedMessage, text: string) {
+  if (text === item.text) return
+  if (item.attempted === item.id) {
+    item.previousIds = [...(item.previousIds ?? []), item.id]
+    item.id = crypto.randomUUID()
+  }
+  item.edited = true
+  item.text = text
+}
+
 export interface Draft extends Omit<Message, 'options'> {
   mail?: import('../../../shared/sessions/native-draft').SavedDraft['mail']
   review?: PendingReview
@@ -37,7 +57,7 @@ export interface Draft extends Omit<Message, 'options'> {
   plan?: NativePlan | undefined
   collisions: File[]
   queue: {
-    items: (Message & { id: string; refusedCommandId?: string; previousIds?: string[]; edited?: boolean })[]
+    items: QueuedMessage[]
     waiting: string | null
     sending: boolean
     failed: boolean

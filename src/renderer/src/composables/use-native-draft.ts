@@ -64,10 +64,10 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     return ids
   })
   const accepted = new Set<string>()
+  const attempts = (rows: SavedDraft['items']) => currentAttempts(draft.queue.items, rows, sent.value)
   const waiting = computed(
     () =>
-      conflict.value &&
-      mergeWaiting(draft.queue.items, previous, currentAttempts(draft.queue.items, conflict.value.items), sent.value)
+      conflict.value && mergeWaiting(draft.queue.items, attempts(previous), attempts(conflict.value.items), sent.value)
   )
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -94,6 +94,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
    * Sonst könnten nach einem Neustart alter Auftrag und neuer Verlauf nebeneinander stehen. */
   async function prepareRetry(item: (typeof draft.queue.items)[number]) {
     const old = item.id
+    if (item.attempted && item.attempted !== old) return commit()
     const id = crypto.randomUUID()
     item.id = id
     const ok = await commit()
@@ -190,7 +191,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     if (ready || disposed) return
     if (data) {
       historyOf(data, current)
-      const currentItems = currentAttempts(draft.queue.items, data.items)
+      const currentItems = attempts(data.items)
       const merged = mergeWaiting(draft.queue.items, [], currentItems, sent.value)
       if (!merged.items || restoreDraft(draft, { ...data, items: currentItems }, new Set(sent.value.keys()), accepted))
         conflict.value = data

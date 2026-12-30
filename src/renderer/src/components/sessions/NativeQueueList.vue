@@ -4,7 +4,7 @@ import { shownReferences } from '../../sessions/shown-native-references'
 import NativeQueueMove from './NativeQueueMove.vue'
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { removeQueued, missingAttachments, requiresChoice, type Draft } from '../../sessions/native-queue'
+import { editQueued, removeQueued, missingAttachments, requiresChoice, type Draft } from '../../sessions/native-queue'
 import { keepSelectedSkills } from '../../sessions/native-references'
 import { referenceLabel } from '../../sessions/native-options'
 const props = defineProps<{ cwd?: string | undefined; draft: Draft }>()
@@ -34,8 +34,7 @@ function begin(id: string, text: string) {
 function apply() {
   const item = queue.items.find((row) => row.id === edit.value?.id)
   if (item && edit.value?.text.trim()) {
-    if (item.text !== edit.value.text) item.edited = true
-    item.text = edit.value.text
+    editQueued(item, edit.value.text)
     item.references = keepSelectedSkills(item.references, item.text)
   }
   edit.value = undefined

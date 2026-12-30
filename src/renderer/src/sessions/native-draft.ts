@@ -7,7 +7,7 @@ type LocalQueue = Draft['queue']['items']
 
 /** Bei der Wahl kann die Gegenseite noch die Kennung von vor einer Wiederholung kennen.
  * Nur der ausdrückliche Wechsel der Kennung verbindet zwei Einträge, nie gleicher Text. */
-export function currentAttempts(local: LocalQueue, rows: SavedDraft['items']) {
+export function currentAttempts(local: LocalQueue, rows: SavedDraft['items'], sent: ReadonlyMap<string, string>) {
   const attempts = new Map<string, string>()
   for (const item of local) {
     for (const old of item.previousIds ?? []) attempts.set(old, item.id)
@@ -15,7 +15,7 @@ export function currentAttempts(local: LocalQueue, rows: SavedDraft['items']) {
   if (!attempts.size) return rows
   return rows.map((row) => {
     const id = attempts.get(row.id)
-    return id ? { ...row, id } : row
+    return id && !sent.has(row.id) ? { ...row, id } : row
   })
 }
 
@@ -67,7 +67,7 @@ export function mergeWaiting(
     // ist an der bestätigten Fassung oder der Eingabe im offenen Chat erkennbar.
     if (row.text === sent.get(row.id)) return false
     const old = before.get(row.id)
-    return old ? row.text !== old.text : 'edited' in row && row.edited === true
+    return (!!old && row.text !== old.text) || ('edited' in row && row.edited === true)
   }
   const pending = new Map(local.filter(waiting).map((item) => [item.id, item]))
   const items: LocalQueue = []
