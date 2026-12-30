@@ -5,6 +5,7 @@
  */
 import type * as v from 'valibot'
 import type { runReportSchema, runSummarySchema } from '../workflows/run-report'
+import { NO_NOTE } from '../pr-checks'
 import type { CheckDefinition } from './model'
 import { checkOfStep, checkOfWorkflow, CONFIRM_STEP, SCRIPT_STEP, stepOfCheck, type CheckWorkflow } from './workflows'
 
@@ -24,9 +25,6 @@ interface CheckStep {
   /** Der Lauf dieses Checks. */
   run?: string
 }
-
-/** Steht statt einer Notiz: Die Frage eines Laufs verlangt eine Begründung, eine Sichtprüfung nicht. */
-export const NO_NOTE = '-'
 
 const verdict = (passed: boolean | undefined) => {
   if (passed === undefined) return 'broken'

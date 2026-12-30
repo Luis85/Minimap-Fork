@@ -1,7 +1,8 @@
 /** Was ein Aufrufer aus dem Bericht eines Laufs über den Check erfährt (checks/04). */
 import type * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { checkResult, NO_NOTE, partsWith } from '@src/shared/checks/results'
+import { checkResult, partsWith } from '@src/shared/checks/results'
+import { NO_NOTE } from '@src/shared/pr-checks'
 import type { runReportSchema, runSummarySchema } from '@src/shared/workflows/run-report'
 
 type Report = v.InferOutput<typeof runReportSchema>

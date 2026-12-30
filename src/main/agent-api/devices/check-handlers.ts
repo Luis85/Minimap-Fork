@@ -11,9 +11,8 @@ import type {
   remoteOrderCheck
 } from '../../../shared/agent-api/operations/remote-checks'
 import type { AbsolutePath } from '../../../shared/brands'
-import { NO_NOTE } from '../../../shared/checks/results'
 import { pullEvents } from '../../../shared/contract/workflow-runs'
-import { CHECK_STARTS } from '../../../shared/pr-checks'
+import { CHECK_STARTS, NO_NOTE } from '../../../shared/pr-checks'
 import type { CheckVerdict, RemoteCheck, RemoteCheckOrder } from '../../../shared/remote/checks'
 import { MOST_STARTS_PER_DAY } from '../../../shared/workflows/autopilots/limits'
 import type { WorkflowRuns } from '../../ports/workflow-runs'

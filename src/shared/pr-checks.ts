@@ -73,6 +73,9 @@ export const checkOutcomeSchema = v.object({
 })
 export type CheckOutcome = v.InferOutput<typeof checkOutcomeSchema>
 
+/** Steht statt einer Notiz: Die Frage eines Laufs verlangt eine Begründung, eine Sichtprüfung nicht. */
+export const NO_NOTE = '-'
+
 /** Bei diesen Ereignissen eines Pull Requests kann ein Check von selbst starten (checks/05). */
 export const CHECK_STARTS = [
   'pull-requests.opened',
