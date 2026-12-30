@@ -1,0 +1,214 @@
+/** Nur offene Dialoge sehen den laufenden, bereits gesicherten POST (release/08). */
+import { expect, it, vi } from 'vitest'
+import { feedback as api } from '@src/shared/contract/feedback'
+import { refOf } from '@src/shared/feedback'
+import { fakePage } from '@tests/fakes/connection'
+import { deferred } from '@tests/support/deferred'
+import { attemptedAt } from '../../agent-api/feedback-service.testutil'
+import { fields, issue, valueOf } from '../../agent-api/feedback.testutil'
+import { delayScope, setup } from './feedback.testutil'
+
+async function prepared() {
+  const box = setup()
+  const { call, page, github, feedback } = box
+  const { registration, ref } = await box.begin()
+  const { token } = valueOf(await call(api.preview, ref, page))
+  const reply = deferred<Awaited<ReturnType<typeof github.create>>>()
+  github.create.mockImplementationOnce(async (_post, record) => {
+    if (!record(attemptedAt)) return { reason: 'unavailable' }
+    return reply.promise
+  })
+  const publish = () => call(api.publish, { ...ref, token }, page)
+  const open = async (other = page) => valueOf(await call(api.open, undefined, other))
+  const attempt = () => valueOf(feedback.drafts.read(ref.id))
+  return { ...box, registration, ref, reply, publish, open, attempt }
+}
+
+it('zeigt den laufenden POST nach erneutem Öffnen und im zweiten Fenster nur an der richtigen Fassung', async () => {
+  const { call, page, registration, ref, reply, publish, open, attempt, store, feedback, github } = await prepared()
+  const other = fakePage(2)
+  const second = await open(other)
+  const first = { registration }
+  const different = valueOf(await call(api.save, { ...first, sequence: 2, edit: { fields } }, page))
+  const pending = publish()
+  const row = attempt()
+  const target = refOf(row)
+  expect(row.status.kind).toBe('unclear')
+  expect(row.revision).toBeGreaterThan(ref.revision)
+  expect(await call(api.close, first, page)).toBe(true)
+  const fresh = await open()
+  const summary = { ...target, title: fields.title, state: 'unclear', updatedAt: row.updatedAt }
+  const list = valueOf(feedback.drafts.list())
+  expect(list.find(({ id }) => id === row.id)).toEqual(summary)
+  expect(store.read()).toEqual({ value: { drafts: expect.arrayContaining([row, different]) } })
+  expect(row).not.toHaveProperty('sending')
+  const visible = list.map((draft) => (draft.id === row.id ? { ...summary, sending: true } : draft))
+  expect(fresh.drafts).toEqual(visible)
+  for (const [view, dialog] of [
+    [page, fresh],
+    [other, second]
+  ] as const) {
+    const current = { registration: dialog.registration }
+    expect(valueOf(await call(api.list, current, view))).toEqual(visible)
+    expect(await call(api.read, { ...current, id: ref.id }, view)).toEqual({ value: row, sending: true })
+    expect(await call(api.read, { ...current, id: different.id }, view)).toEqual({ value: different })
+  }
+  expect(await call(api.reconcile, target, other)).toEqual({ reason: 'feedback-busy' })
+  reply.resolve({ value: issue })
+  const { draft } = valueOf(await pending)
+  expect(draft.status).toMatchObject({ kind: 'published', issue })
+  expect(await call(api.read, { registration: second.registration, id: ref.id }, other)).toEqual({ value: draft })
+  expect(valueOf(await call(api.list, { registration: fresh.registration }, page))).toEqual(
+    valueOf(feedback.drafts.list())
+  )
+  expect(github.create).toHaveBeenCalledOnce()
+  expect(github.find).not.toHaveBeenCalled()
+})
+
+it('meldet nur Kennung, Versuchsfassung und Stand an die jeweils gültige Anmeldung', async () => {
+  const { page, registration, reply, publish, open, attempt, endScopeOf } = await prepared()
+  const other = fakePage(2)
+  const old = await open(other)
+  const pending = publish()
+  const ref = refOf(attempt())
+  const fresh = await open(other)
+  endScopeOf(page, 'reload')
+  reply.resolve({ reason: 'unclear' })
+  expect(await pending).toEqual({ reason: 'unclear' })
+  expect(page.send.mock.calls).toEqual([['feedback.sending', { registration, ...ref, sending: true }]])
+  expect(other.send.mock.calls).toEqual([
+    ['feedback.sending', { registration: old.registration, ...ref, sending: true }],
+    ['feedback.sending', { registration: fresh.registration, ...ref, sending: false }]
+  ])
+})
+
+it.each(['unklar', 'abgelehnt', 'ohne Sicherung', 'Fehler'] as const)(
+  'meldet das Ende nach dem Ergebnis %s und lässt die Fassung am Tor nachlesen',
+  async (result) => {
+    const { call, page, registration, reply, publish, attempt, store, github } = await prepared()
+    if (result === 'Fehler') {
+      github.create.mockReset().mockImplementationOnce(async (_post, record) => {
+        if (!record(attemptedAt)) return { reason: 'unavailable' }
+        await reply.promise
+        throw new Error('Verbindung verloren')
+      })
+    }
+    const pending = publish()
+    const before = attempt()
+    const ref = refOf(before)
+    if (result === 'ohne Sicherung') vi.spyOn(store, 'change').mockReturnValueOnce('unavailable')
+    reply.resolve(
+      result === 'ohne Sicherung' ? { value: issue } : { reason: result === 'abgelehnt' ? 'forbidden' : 'unclear' }
+    )
+    const answer = await pending
+    const here = { registration, id: ref.id }
+    const current = attempt()
+    if (result === 'ohne Sicherung') {
+      expect(answer).toEqual({ value: { draft: before, unsaved: { issue } } })
+      expect(await call(api.read, here, page)).toEqual({ value: before, unsaved: { issue } })
+    } else {
+      expect(answer).toEqual({ reason: result === 'abgelehnt' ? 'forbidden' : 'unclear' })
+      expect(current.status.kind).toBe(result === 'abgelehnt' ? 'draft' : 'unclear')
+      expect(await call(api.read, here, page)).toEqual({ value: current })
+    }
+    expect(page.send.mock.calls).toEqual([
+      ['feedback.sending', { registration, ...ref, sending: true }],
+      ['feedback.sending', { registration, ...ref, sending: false }]
+    ])
+    expect(github.find).not.toHaveBeenCalled()
+  }
+)
+
+it('verschickt während der Kontoprüfung und nach einem gescheiterten Versuchseintrag keinen Status', async () => {
+  const { page, github, store, registration, call, publish, ref, attempt } = await prepared()
+  const original = attempt()
+  const account = deferred<void>()
+  github.create.mockReset().mockImplementationOnce(async (_post, record) => {
+    await account.promise
+    return record(attemptedAt) ? { value: issue } : { reason: 'unavailable' }
+  })
+  const pending = publish()
+  expect(await call(api.read, { registration, id: ref.id }, page)).toEqual({ value: original })
+  expect(valueOf(await call(api.list, { registration }, page))[0]).not.toHaveProperty('sending')
+  vi.spyOn(store, 'change').mockReturnValueOnce('unavailable')
+  account.resolve()
+  expect(await pending).toEqual({ reason: 'feedback-storage' })
+  expect(attempt()).toEqual(original)
+  expect(page.send).not.toHaveBeenCalled()
+})
+
+it('zeigt keinen laufenden Versand bei der Suche nach einem schon unklaren Versuch', async () => {
+  const { page, call, registration, github, publish, reply, attempt } = await prepared()
+  const pending = publish()
+  reply.resolve({ reason: 'unclear' })
+  expect(await pending).toEqual({ reason: 'unclear' })
+  const row = attempt()
+  page.send.mockClear()
+  const results = deferred<{ reason: 'offline' }>()
+  github.find.mockReturnValueOnce(results.promise)
+  const search = call(api.reconcile, refOf(row), page)
+  expect(github.find).toHaveBeenCalledOnce()
+  expect(await call(api.read, { registration, id: row.id }, page)).toEqual({ value: row })
+  expect(valueOf(await call(api.list, { registration }, page))[0]).not.toHaveProperty('sending')
+  results.resolve({ reason: 'offline' })
+  expect(await search).toEqual({ reason: 'offline' })
+  expect(page.send).not.toHaveBeenCalled()
+})
+
+it('hält eine Meldung bis zur erfolgreichen Anmeldung zurück', async () => {
+  const { call, handlers, publish, attempt, reply } = await prepared()
+  const other = fakePage(2)
+  const release = delayScope(handlers['feedback.list'])
+  const opening = call(api.open, undefined, other)
+  const pending = publish()
+  const ref = refOf(attempt())
+  expect(other.send).not.toHaveBeenCalled()
+  release()
+  const { registration, drafts } = valueOf(await opening)
+  expect(drafts).toMatchObject([{ ...ref, sending: true }])
+  reply.resolve({ value: issue })
+  await pending
+  expect(other.send).toHaveBeenLastCalledWith('feedback.sending', { registration, ...ref, sending: false })
+})
+
+it.each(['überholt', 'abgelehnt', 'Wiederherstellung'] as const)(
+  'gibt an eine Anmeldung ohne erfolgreiche Liste keinen Stand weiter, auch bei %s',
+  async (kind) => {
+    const { call, handlers, publish, reply, store, endScopeOf } = await prepared()
+    const other = fakePage(2)
+    const release = delayScope(handlers['feedback.list'])
+    const opening = call(api.open, undefined, other)
+    const pending = publish()
+    if (kind === 'überholt') endScopeOf(other, 'reload')
+    else vi.spyOn(store, 'read').mockReturnValueOnce({ reason: kind === 'abgelehnt' ? 'unavailable' : 'corrupt' })
+    release()
+    if (kind === 'überholt') await expect(opening).rejects.toThrow('operation-failed')
+    else
+      expect(await opening).toMatchObject({
+        reason: kind === 'abgelehnt' ? 'feedback-storage' : 'feedback-corrupt'
+      })
+    expect(other.send).not.toHaveBeenCalled()
+    reply.resolve({ value: issue })
+    await pending
+    expect(other.send).not.toHaveBeenCalled()
+  }
+)
+
+it('beendet bei einem fehlerhaften Empfänger trotzdem den POST und liefert an die übrigen Dialoge', async () => {
+  const { page, publish, open, reply, attempt, github } = await prepared()
+  const other = fakePage(2)
+  const { registration } = await open(other)
+  page.send.mockImplementation(() => {
+    throw new Error('Das Fenster ist nicht mehr erreichbar')
+  })
+  const pending = publish()
+  const ref = refOf(attempt())
+  reply.resolve({ value: issue })
+  expect(valueOf(await pending).draft.status).toMatchObject({ kind: 'published', issue })
+  expect(page.send).toHaveBeenCalledTimes(2)
+  expect(other.send.mock.calls).toEqual([
+    ['feedback.sending', { registration, ...ref, sending: true }],
+    ['feedback.sending', { registration, ...ref, sending: false }]
+  ])
+  expect(github.create).toHaveBeenCalledOnce()
+})
