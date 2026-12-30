@@ -154,6 +154,15 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 18:59 Uhr: Umfang von 0.1.0 entschieden, bitte im Release-Entwurf nachziehen.** Nur Dokumente, örtlich in `release/0.1.0`, weiter ohne Push. Grundlage: Abschnitt „Durchsicht der 77 Tickets“ in `release-0.1.0.md`.
+
+- In `.scratch/releases/plan/0.1.0.md` aus dem Umfang nehmen: testarchitektur/10, prozesse-und-zusammenbau/09, terminal/17 bis 21, release/07, updates/07. In jedes dieser Tickets ein Kommentar mit Datum und Grund, Status `needs-triage`, nichts schließen.
+- release/06 teilen: dort bleiben Vorlagen und FAQ. Der Diagnose-Export mit Vorschau und dem Test zu Geheimnissen wird ein neues Ticket, release/12, `needs-triage`, nach 0.1.0.
+- Kriterien im Plan anpassen: Windows und Linux statt aller Systeme, zehn Sessions „nicht gemessen, steht in den Notes“, externe Nutzer nach dem Early Access. Den nächtlichen E2E-Lauf an Windows und Linux messen, macOS wird berichtet.
+- Die 23 abgehakten Tickets schließt nur der Nutzer.
+
+**An die Integration: #423 (Model-Router, nur Plan und Tickets) ist bereit.** Stand `b4f58f087e`, „CI grün“ bestanden (der rote Eintrag ist ein abgebrochener Doppellauf), keine zusätzlichen Konflikte mit dem Release-Stand. Der Nutzer hat meiner Empfehlung zugestimmt; bitte hole sein Ja wie immer in deinem Chat ein und merge erst dann. #425 noch nicht, dort sind zwei Ticketnummern doppelt.
+
 **30.12.2026, 18:44 Uhr: Speicher um 18:44 Uhr wieder voll.** Im Worktree `docs-eventkatalog` lief `oxlint --threads=4` mit `tsgolint` über das ganze Repository, ohne die Sperre zu halten. `tsgolint` wuchs auf 5,2 GB, der Auslagerungsspeicher war voll, der Kernel beendete ihn um 18:44:19 Uhr. Der Server überlebte, stand aber von 18:41 bis 18:43 Uhr mehrfach still, bis 5,5 s, mit höchstens 0,3 s eigener Rechenzeit. Das ist der Fall von 15:36 Uhr, nicht der von 17:35 Uhr.
 
 - Bitte an die Session zu `docs/eventkatalog`, zusammen mit den Ticketnummern: den vollen Lauf hier nicht wiederholen. #425 ändert nur Dokumente, die CI prüft das.
