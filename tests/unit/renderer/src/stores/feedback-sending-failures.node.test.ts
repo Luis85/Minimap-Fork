@@ -1,0 +1,191 @@
+/** Antworten während eines Versandwechsels und nach einer misslungenen Lektüre (release/08). */
+import { flushPromises } from '@vue/test-utils'
+import { expect, it, vi } from 'vitest'
+import { summaryOf } from '@src/renderer/src/frame/feedback'
+import { contract } from '@src/shared/contract'
+import { refOf } from '@src/shared/feedback'
+import { deferred } from '@tests/support/deferred'
+import { draft, issue, openFeedback, preview, published, unclear } from './feedback.testutil'
+
+const status = { registration: 1, ...refOf(unclear) }
+const running = { ...summaryOf(unclear), sending: true } as const
+const receipt = { issue }
+const copyId = 'c17a8e77-d697-4dea-812f-8ffcc1e4555e'
+
+it.each(['veröffentlicht', 'zurückgestellt'])(
+  'holt nach einem Lesefehler die unveränderte Auswahl nach, wenn der Versuch %s wurde',
+  async (result) => {
+    const { api, store } = await openFeedback(draft)
+    await store.previewDraft()
+    api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
+    api.emit('feedback.sending', { ...status, sending: true })
+    await flushPromises()
+    expect(store.preview).toBeUndefined()
+    expect(store.fields).toEqual(draft.fields)
+    const row = result === 'veröffentlicht' ? published : { ...draft, revision: 3 }
+    api.answer(contract.feedback.read, () => ({ value: row }))
+    api.emit('feedback.sending', { ...status, sending: false })
+    await flushPromises()
+    expect(store.draft).toEqual(row)
+    expect(store.issue).toEqual(result === 'veröffentlicht' ? issue : undefined)
+    expect(store.verifying).toBe(false)
+    expect(store.unsaved()).toBe(false)
+    expect(store.canPreview).toBe(result === 'zurückgestellt')
+    expect(await store.close()).toBe(true)
+    expect(api.feedback.publish).not.toHaveBeenCalled()
+  }
+)
+
+it.each(['ausgewählt', 'in der Liste'])(
+  'beendet die Anzeige %s auch bei einem Lesefehler und zeigt den Link beim erneuten Lesen',
+  async (where) => {
+    const { api, store } = await openFeedback()
+    api.answer(contract.feedback.list, () => ({ value: [running] }))
+    await store.reload()
+    if (where === 'ausgewählt') {
+      api.answer(contract.feedback.read, () => ({ value: unclear, sending: true }))
+      await store.select(unclear.id)
+      expect(store.sending).toBe(true)
+    }
+    api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
+    api.emit('feedback.sending', { ...status, sending: false })
+    await flushPromises()
+    expect(store.sending).toBe(false)
+    expect(store.rows[0]?.sending).toBeUndefined()
+    if (where === 'ausgewählt') expect(store.reason).toBe('feedback-storage')
+    api.answer(contract.feedback.read, () => ({ value: published }))
+    expect(await store.select(unclear.id)).toBe(true)
+    expect(store.issue).toEqual(issue)
+    expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  }
+)
+
+it('schützt die frühere Fassung auch bei Lesefehlern vor einer Suche während des neuen Versands', async () => {
+  const { api, store } = await openFeedback(unclear)
+  api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
+  api.emit('feedback.sending', { ...status, revision: 4, sending: true })
+  await flushPromises()
+  expect(store.draft).toEqual(unclear)
+  expect(store.reason).toBe('feedback-storage')
+  await store.submit('check')
+  expect(await store.remove()).toBe(false)
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  expect(api.feedback.remove).not.toHaveBeenCalled()
+  const current = { ...published, revision: 5 }
+  api.answer(contract.feedback.read, () => ({ value: current }))
+  api.emit('feedback.sending', { ...status, revision: 4, sending: false })
+  await flushPromises()
+  expect(store.issue).toEqual(issue)
+  expect(store.sending).toBe(false)
+})
+
+it('erhält bei anderem Text sowohl die eigene Kopie als auch den ungesicherten Link', async () => {
+  const { api, store } = await openFeedback(draft)
+  const fields = { ...draft.fields, title: 'Aus dem ersten Fenster' }
+  const post = { ...preview.post, title: fields.title }
+  const row = {
+    ...unclear,
+    revision: 3,
+    fields,
+    status: { kind: 'unclear', post, attemptedAt: 1_800_000_000_000 }
+  } as const
+  api.answer(contract.feedback.read, () => ({ value: row, unsaved: receipt }))
+  api.emit('feedback.sending', { ...status, revision: row.revision, sending: true })
+  api.emit('feedback.sending', { ...status, revision: row.revision, sending: false })
+  await flushPromises()
+  expect(store.fields).toEqual(draft.fields)
+  expect(store.reason).toBe('feedback-changed')
+  expect(store.issue).toBeUndefined()
+  api.answer(contract.feedback.save, () => ({ value: { ...draft, id: copyId } }))
+  store.retry(true)
+  await flushPromises()
+  expect(store.draft?.id).toBe(copyId)
+  expect(store.dirty).toBe(false)
+  expect(store.pendingIssues).toEqual([issue])
+  expect(await store.close()).toBe(false)
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
+it('verliert den ungesicherten Beleg nicht durch eine inzwischen aktualisierte Liste derselben Fassung', async () => {
+  const { api, store } = await openFeedback()
+  api.answer(contract.feedback.list, () => ({ value: [running] }))
+  await store.reload()
+  const response = { value: unclear, unsaved: receipt }
+  const pending = deferred<typeof response>()
+  api.answer(contract.feedback.read, () => pending.promise)
+  api.emit('feedback.sending', { ...status, sending: false })
+  await flushPromises()
+  expect(api.feedback.read).toHaveBeenCalledWith({ registration: 1, id: unclear.id })
+  api.answer(contract.feedback.list, () => ({ value: [summaryOf(unclear)] }))
+  await store.reload()
+  pending.resolve(response)
+  await flushPromises()
+  expect(store.pendingIssues).toEqual([issue])
+  expect(store.draft).toBeUndefined()
+  expect(await store.close()).toBe(false)
+})
+
+it('erhält bei gleichzeitiger Löschung den schon versandten Wortlaut ohne eine falsche Verwerfensfrage', async () => {
+  const { api, store } = await openFeedback(draft)
+  const pending = deferred<{ reason: 'unclear' }>()
+  api.answer(contract.feedback.publish, () => pending.promise)
+  api.answer(contract.feedback.read, () => ({ reason: 'feedback-missing' }))
+  await store.previewDraft()
+  const operation = store.submit('publish', preview.token)
+  api.emit('feedback.sending', { ...status, sending: true })
+  api.emit('feedback.sending', { ...status, sending: false })
+  pending.resolve({ reason: 'unclear' })
+  await operation
+  await flushPromises()
+  expect(store.reason).toBe('feedback-removed')
+  expect(store.removed).toBe(true)
+  expect(store.verifying).toBe(false)
+  expect(store.unsaved()).toBe(false)
+  expect(store.text).toEqual(preview.post)
+  expect(await store.copy()).toBe(true)
+  expect(await store.close()).toBe(true)
+  expect(api.feedback.publish).toHaveBeenCalledOnce()
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+})
+
+it('zeigt eine späte Ablehnung auch nach der früheren Zustellung des Versandendes', async () => {
+  const { api, store } = await openFeedback(draft)
+  const pending = deferred<{ reason: 'rate-limit' }>()
+  api.answer(contract.feedback.publish, () => pending.promise)
+  await store.previewDraft()
+  const operation = store.submit('publish', preview.token)
+  expect(await store.close()).toBe(true)
+  api.answer(contract.feedback.read, () => ({ value: unclear, sending: true }))
+  await store.open()
+  expect(await store.select(draft.id)).toBe(true)
+  const restored = { ...draft, revision: 3 }
+  api.answer(contract.feedback.read, () => ({ value: restored }))
+  api.emit('feedback.sending', { ...status, registration: 2, sending: false })
+  await flushPromises()
+  expect(store.draft).toEqual(restored)
+  pending.resolve({ reason: 'rate-limit' })
+  await operation
+  await flushPromises()
+  expect(store.reason).toBe('rate-limit')
+  expect(store.canPreview).toBe(true)
+  expect(api.feedback.publish).toHaveBeenCalledOnce()
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+})
+
+it('widerruft die Freigabe zum Schließen bei einem fremden Textkonflikt mit sichtbarem Grund', async () => {
+  const { api, store } = await openFeedback(draft)
+  const withdraw = vi.fn()
+  expect(await store.leave(withdraw)).toBe(true)
+  const fields = { ...draft.fields, title: 'Neuer Titel' }
+  const post = { ...preview.post, title: fields.title }
+  const row = { ...published, revision: 4, fields, status: { kind: 'published', post, issue } } as const
+  api.answer(contract.feedback.read, () => ({ value: row }))
+  api.emit('feedback.sending', { ...status, revision: 3, sending: false })
+  await flushPromises()
+  expect(store.fields).toEqual(draft.fields)
+  expect(withdraw).toHaveBeenCalledOnce()
+  expect(api.app.focusWindow).toHaveBeenCalledOnce()
+  expect(store.reason).toBe('feedback-changed')
+  expect(store.staying).toBe(true)
+  expect(await store.close()).toBe(false)
+})
