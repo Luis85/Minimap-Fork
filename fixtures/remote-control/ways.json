@@ -455,6 +455,14 @@
       ]
     },
     {
+      "way": "GET /checks-of-pull/",
+      "right": "paired",
+      "within": "projects",
+      "operations": [
+        "remote.checks"
+      ]
+    },
+    {
       "way": "GET /access",
       "right": "control",
       "within": "projects",

@@ -15,6 +15,7 @@ import { pullEvents } from '../../../shared/contract/workflow-runs'
 import { CHECK_STARTS, NO_NOTE } from '../../../shared/pr-checks'
 import type { CheckVerdict, RemoteCheck, RemoteCheckOrder } from '../../../shared/remote/checks'
 import { MOST_STARTS_PER_DAY } from '../../../shared/workflows/autopilots/limits'
+import type { DeviceTargets } from '../../ports/device-gate'
 import type { WorkflowRuns } from '../../ports/workflow-runs'
 import { callerScope, type OperationHandler } from '../gate'
 import { askRuns, type WorkflowRunHandlerParts } from '../workflows/ask-runs'
@@ -23,6 +24,14 @@ import { stillAllowed } from './still-allowed'
 export interface CheckHandlerParts extends WorkflowRunHandlerParts {
   /** Wer die Checks des Projekts kennt; bei jeder Frage neu. */
   projectChecks?: (() => ImplOf<'project-checks', 'main'> | undefined) | undefined
+}
+type Overview = Extract<Awaited<ReturnType<ImplOf<'project-checks', 'main'>['overview']>>, { value: unknown }>['value']
+/** `worktree`: wo der Branch seines Pull Requests liegt. */
+type Found = Overview['checks'][number] & { worktree: AbsolutePath | undefined }
+interface CheckCall {
+  input: { project: string; pull?: string }
+  scope: { environment: AbsolutePath }
+  device?: { targets: Pick<DeviceTargets, 'pulls'> } | undefined
 }
 type Automatic = Pick<RemoteCheck, 'automatic' | 'events'>
 type Refusal = keyof (typeof remoteOrderCheck)['reasons']
@@ -38,10 +47,21 @@ const refused = (reason: string) => ({ reason: REFUSALS[reason] ?? 'failed' })
 export function checkDeviceHandlers(parts: CheckHandlerParts) {
   const { ask, askOpen } = askRuns(parts)
 
-  async function find(environment: AbsolutePath, name: string) {
-    const read = await parts.projectChecks?.()?.overview({ environment })
-    if (!read || 'reason' in read) return failed
-    return read.value.checks.find((one) => one.name === name) ?? gone
+  /** Die Checks des Projekts, oder mit `pull` die eigenen dieses Pull Requests (checks/23). */
+  async function overviewOf({ device, input, scope: { environment } }: CheckCall) {
+    const pull = input.pull && (await device?.targets.pulls?.recordOf(input.project, input.pull))
+    if (input.pull && !pull) return gone
+    const read = await parts.projectChecks?.()?.overview({ environment, ...(pull && { pull }) })
+    if (!read) return failed
+    if ('reason' in read) return read.reason === 'no-branch' ? gone : failed
+    return read.value
+  }
+  async function find(call: CheckCall & { input: { name: string } }) {
+    const read = await overviewOf(call)
+    if ('reason' in read) return read
+    const { worktree } = read
+    const one = read.checks.find(({ name }) => name === call.input.name)
+    return one ? { ...one, worktree } : gone
   }
   /** Eine Aktivierung einer anderen Fassung startet nichts mehr, bis der Mensch neu einschaltet. */
   async function automaticIn(runs: WorkflowRuns) {
@@ -60,10 +80,11 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
     scope: callerScope,
     run: (call) =>
       ask(call, async (runs) => {
-        const read = await parts.projectChecks?.()?.overview({ environment: call.scope.environment })
+        const read = await overviewOf(call)
+        if ('reason' in read) return read
         const automatic = await automaticIn(runs)
-        if (!read || 'reason' in read || !automatic) return failed
-        const { checks, broken } = read.value
+        if (!automatic) return failed
+        const { checks, broken } = read
         return {
           ok: true as const,
           value: { checks: checks.map((one) => ({ ...one, ...automatic(one.workflow, one.on) })), broken }
@@ -75,7 +96,7 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
     scope: callerScope,
     run: (call) =>
       ask(call, async ({ requests }) => {
-        const one = await find(call.scope.environment, call.input.name)
+        const one = await find(call)
         if ('reason' in one) return one
         const shown = await requests.look(one.workflow)
         // Auch der gezeigte Inhalt hat ein Feld `reason`: warum ein Agent bat.
@@ -84,10 +105,11 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
       })
   }
 
-  async function start(runs: WorkflowRuns, environment: AbsolutePath, workflow: RemoteCheck['workflow']) {
-    const started = await runs.start({ plan: workflow, values: {} })
+  async function start(runs: WorkflowRuns, environment: AbsolutePath, { workflow, worktree }: Found) {
+    const place = worktree && { worktree }
+    const started = await runs.start({ plan: workflow, values: {}, ...place })
     if ('reason' in started) return refused(started.reason)
-    await parts.projectChecks?.()?.began({ environment, run: started.runId })
+    await parts.projectChecks?.()?.began({ environment, run: started.runId, ...place })
     return done
   }
   /** Jeder Commit startet ihn, und jeden nur einmal: Darum gilt die größte Zahl der Starts am Tag, bis jemand eine andere wählt. */
@@ -120,7 +142,9 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
     return done
   }
   /** Das Urteil über eine Sichtprüfung geht als Antwort des Menschen an ihren Lauf, solange der darauf wartet. */
-  async function judge(runs: WorkflowRuns, { id, version }: RemoteCheck['workflow'], verdict: CheckVerdict) {
+  async function judge(runs: WorkflowRuns, { workflow: { id, version }, asks }: Found, verdict: CheckVerdict) {
+    // Der gleiche Check kann auch bei einem anderen Pull Request warten.
+    if (!asks.some(({ run }) => run === verdict.run)) return refused('changed')
     const { run } = (await runs.readRuns(verdict.run)).runs.find((one) => one.run.runId === verdict.run) ?? {}
     if (!run || run.definition.id !== id || run.definition.version !== version) return refused('changed')
     const judged = await runs.judge({ runId: run.runId, passed: verdict.passed, evidence: verdict.note ?? NO_NOTE })
@@ -129,12 +153,13 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
   async function carryOut(
     runs: WorkflowRuns,
     environment: AbsolutePath,
-    workflow: RemoteCheck['workflow'],
+    one: Found,
     { order, seen, events = [], verdict }: RemoteCheckOrder
   ) {
+    const { workflow } = one
     switch (order) {
       case 'run':
-        return start(runs, environment, workflow)
+        return start(runs, environment, one)
       case 'switch-on':
         return switchOn(runs, workflow, events)
       case 'narrow':
@@ -146,7 +171,7 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
         return 'reason' in revoked ? failed : done
       }
       case 'judge':
-        return verdict ? judge(runs, workflow, verdict) : failed
+        return verdict ? judge(runs, one, verdict) : failed
       case 'approve': {
         const approved = await runs.requests.approve(workflow, seen ?? '')
         return 'reason' in approved && approved.reason !== 'granted' ? refused(approved.reason) : done
@@ -159,13 +184,13 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
     run: (call) =>
       askOpen(call, async (runs) => {
         const { environment } = call.scope
-        const { name, version } = call.input
-        const one = await find(environment, name)
+        const { version } = call.input
+        const one = await find(call)
         if ('reason' in one) return one
         if (one.workflow.version !== version) return { reason: 'changed' as const }
         // Zwischen Annahme und Auftrag kann der Rechner das Recht entziehen.
         if (!stillAllowed(call)) return { reason: 'access-revoked' as const }
-        return carryOut(runs, environment, one.workflow, call.input)
+        return carryOut(runs, environment, one, call.input)
       })
   }
   return { 'remote.checks': list, 'remote.check-content': content, 'remote.order-check': order } as const

@@ -381,7 +381,7 @@ export function checkHandlers(
           if (name === undefined) return titled(metrics)
           const rows = history
             .slice(-HISTORY)
-            .map(({ check: _check, calledBy: _by, version: _version, pull: _pull, ...row }) => row)
+            .map(({ check: _check, calledBy: _by, version: _version, pull: _pull, worktree: _at, ...row }) => row)
           return { ...titled(metrics), ...(parts && { parts: parts.map(titled) }), history: rows }
         })
         return { ok: true, value: { checks: checks.filter(({ runs }) => runs > 0 || name !== undefined) } }

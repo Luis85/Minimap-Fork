@@ -1,13 +1,17 @@
 // Eigene Checks eines Pull Requests am Handy anlegen, ändern und löschen (checks/21), gegen einen nachgestellten Rechner.
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import type { ProjectCheckView } from '@src/shared/pull-request-view'
 import { remotePaths } from '@src/shared/remote'
 import type { RemotePullView } from '@src/shared/remote/pulls'
+import { grantRequest } from '@tests/support/grant-request'
+import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
+import { remoteCheck } from './fake-checks'
 import { fakeComputer } from './fake-computer'
-import { click, open, pairedPage, settle } from './phone-page'
+import { button, click, open, pairedPage, settle } from './phone-page'
 
+const PROJECT = '72735b70-acda-4680-820c-de02ba3f46b4'
 let computer: ReturnType<typeof fakeComputer>
 enableAutoUnmount(afterEach)
 beforeEach(() => {
@@ -35,7 +39,11 @@ const look: ProjectCheckView = {
 async function checksTab(view: Partial<RemotePullView['view']>, done?: 'merged') {
   const row = computer.addPull({ id: 'a', number: 12, title: 'CSV-Export', ...(done && { done }) })
   const rest = { description: '', author: 'kim', assignees: [], branch: 'csv', base: 'main' }
-  computer.pullViews.set('a', { row, view: { ...rest, tickets: { items: [], total: 0 }, checks: [], ...view } })
+  computer.pullViews.set('a', {
+    row,
+    projectId: PROJECT,
+    view: { ...rest, tickets: { items: [], total: 0 }, checks: [], ...view }
+  })
   const page = await pairedPage()
   await click(page, 'Backlog')
   await open(page)
@@ -53,12 +61,11 @@ const field = (page: VueWrapper, name: string) =>
 it('trennt eigene Checks von denen des Projekts; nur eigene haben Knöpfe', async () => {
   const page = await checksTab({ projectChecks: [lint, look], checksOpen: true })
   expect(part(page, 'own').text()).toContain('Export ansehen')
-  expect(part(page, 'own').text()).toContain('Entscheiden kannst du das am Rechner.')
   expect(
     part(page, 'own')
       .findAll('button')
       .map((one) => one.text())
-  ).toEqual(['Ändern', 'Löschen', 'Check hinzufügen'])
+  ).toEqual(['Beurteilen', 'Ändern', 'Löschen', 'Check hinzufügen'])
   expect(part(page, 'project').text()).toContain('npm run lint')
   expect(part(page, 'project').text()).toContain('Betrifft diese Änderung')
   expect(part(page, 'project').findAll('button')).toEqual([])
@@ -138,4 +145,56 @@ it('ohne das Recht bleibt „Check hinzufügen“ fort', async () => {
   const page = await checksTab({ projectChecks: [lint], checksOpen: true })
   expect(part(page, 'own').findAll('button')).toEqual([])
   expect(part(page, 'own').text()).toContain('Dieses Gerät darf Checks nur ansehen.')
+})
+
+describe('ein eigener Check öffnet sich aus der Arbeit (checks/23)', () => {
+  const said = (page: VueWrapper) => page.findAll('.screen').at(-1)!.text()
+  const checkOrders = () => computer.sent.filter(({ path }) => path === remotePaths.checks).map(({ body }) => body)
+  const mine = (part: Parameters<typeof remoteCheck>[0] = {}) => {
+    const check = remoteCheck({ name: 'export-ansehen', title: 'Export ansehen', on: [], events: [], ...part })
+    computer.checks.ofPull.set('a', { project: PROJECT, checks: [check] })
+    return check
+  }
+
+  it('freigeben und starten, ohne Automatik; „Zurück“ führt zu den Prüfungen', async () => {
+    const command: ProjectCheckView = { ...look, state: 'approval', does: { kind: 'command', value: 'npm run e2e' } }
+    const { workflow } = mine({ approval: 'missing' })
+    computer.checks.contents.set('export-ansehen', { content: grantRequest({ workflow }) })
+    const page = await checksTab({ projectChecks: [lint, command], checksOpen: true })
+    await click(page, 'Freigeben')
+    expect(said(page)).toContain('Noch nicht freigegeben')
+    expect(page.find('[data-slot=automatic]').exists()).toBe(false)
+    expect(said(page)).not.toContain('Mit Agent ändern')
+
+    await click(page, 'Inhalt prüfen')
+    await click(page, 'Freigeben')
+    await vi.advanceTimersByTimeAsync(GUARD_MS)
+    await click(page, 'Ja, freigeben')
+    const base = { project: PROJECT, pull: 'a', name: 'export-ansehen', version: '2' }
+    expect(checkOrders()).toEqual([{ ...base, order: 'approve', confirmed: true, seen: expect.any(String) }])
+    await click(page, 'Jetzt starten')
+    expect(checkOrders().at(-1)).toEqual({ ...base, order: 'run' })
+    expect(said(page)).toContain('Läuft')
+
+    await click(page, 'Zurück')
+    expect(part(page, 'own').text()).toContain('Export ansehen')
+  })
+
+  it('beurteilen gilt dem Lauf dieser Arbeit', async () => {
+    mine({ confirm: 'Stimmen die Umlaute?', asks: [{ run: 'r1' }] })
+    const page = await checksTab({ projectChecks: [look], checksOpen: true })
+    await click(page, 'Beurteilen')
+    expect(said(page)).toContain('Stimmen die Umlaute?')
+    await click(page, 'Bestanden')
+    await vi.advanceTimersByTimeAsync(GUARD_MS)
+    await click(page, 'Bestanden')
+    expect(checkOrders()).toMatchObject([{ pull: 'a', order: 'judge', verdict: { run: 'r1', passed: true } }])
+  })
+
+  it('was woanders läuft oder zum Projekt gehört, öffnet sich hier nicht', async () => {
+    const remote: ProjectCheckView = { ...look, remote: 'E2E', does: { kind: 'remote', value: 'E2E' } }
+    const page = await checksTab({ projectChecks: [lint, remote], checksOpen: true })
+    expect(part(page, 'project').findAll('button')).toEqual([])
+    expect(() => button(page, 'Öffnen')).toThrow('Kein Knopf')
+  })
 })

@@ -57,7 +57,8 @@ import type {
   RemoteCheckContent,
   RemoteCheckOrder,
   RemoteCheckProject,
-  RemoteCheckRefusal
+  RemoteCheckRefusal,
+  RemotePullChecks
 } from '../../shared/remote/checks'
 import type { RemotePullCheckDone, RemotePullCheckOrder } from '../../shared/remote/pull-checks'
 import type { WriteFailure } from './write-failure'
@@ -168,7 +169,9 @@ type CheckAnswer = Promise<{ value: true } | { reason: RemoteCheckRefusal }>
 export interface RemoteChecks {
   list(): Promise<RemoteCheckProject[]>
   /** Der Inhalt eines Checks vor der Freigabe. */
-  content(project: string, name: string): Promise<RemoteCheckContent>
+  content(project: string, name: string, pull?: string): Promise<RemoteCheckContent>
+  /** Die eigenen Checks eines Pull Requests (checks/23). */
+  ofPull(project: string, pull: string): Promise<RemotePullChecks>
   order(order: RemoteCheckOrder, authorized: () => boolean): CheckAnswer
   /** Welche Agenten um Zugriff bitten; leer ohne das Recht, Freigaben zu erteilen. */
   access(): Promise<RemoteAccess[]>

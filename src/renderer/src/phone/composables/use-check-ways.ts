@@ -2,6 +2,7 @@
 import type { Ref } from 'vue'
 import type { RemoteAccess } from '../../../../shared/remote/checks'
 import type { RemoteGrant } from '../../../../shared/remote/grants'
+import { checkKey } from '../checks/check-rows'
 import type { CheckPlace, Route } from '../route'
 
 interface Parts {
@@ -15,11 +16,19 @@ const checks = { tab: 'device', checks: true } as const
 export function useCheckWays({ route, go, propose }: Parts) {
   /** Worüber die geöffnete Bitte liegt: die Checks oder die Chats. */
   const underGrant = (): Route => (route.value.checks ? checks : { tab: 'chats' })
+  /** Worunter ein Check liegt: die Liste, oder die Prüfungen seines Pull Requests. */
+  function underCheck({ pull: own }: CheckPlace): Route {
+    const { tab, feature, pull } = route.value
+    if (own === undefined || !pull) return checks
+    return { tab, ...(feature && { feature }), pull, part: 'checks' }
+  }
   return {
     openChecks: (from?: string): void => go(checks, from),
-    openCheck: (check: CheckPlace): void => go({ ...checks, check }),
+    openCheck: (check: CheckPlace): void => go({ ...underCheck(check), check }),
+    closeCheck: (check: CheckPlace): void => go(underCheck(check), checkKey(check)),
+    underCheck,
     /** Der Inhalt eines Checks vor der Freigabe. */
-    openApproval: (check: CheckPlace): void => go({ ...checks, check, approving: true }),
+    openApproval: (check: CheckPlace): void => go({ ...underCheck(check), check, approving: true }),
     openAccess: (access: RemoteAccess): void => go({ ...checks, access }),
     /** Eine Bitte um Freigabe. */
     openGrant: (grant: RemoteGrant): void => go({ ...underGrant(), grant }),

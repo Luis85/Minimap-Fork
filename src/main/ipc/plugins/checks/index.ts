@@ -81,7 +81,7 @@ export const checksMain = defineMainPlugin(checksWithContract, {
       places: { folderOf: checkFolder(worktrees, pathPlatform), foldersOf, pulls },
       originOf: (environment: AbsolutePath) => originIn(context.core, environment),
       standing: projectStanding({
-        ...{ files, measurements, pulls, git: git.workflow },
+        ...{ files, measurements, pulls, foldersOf, git: git.workflow },
         change: pullCheckChange({ files, pulls, foldersOf, git: git.workflow }),
         originOf: (environment) => originIn(context.core, environment),
         gate: extensionGate(checksPlugin.id)
