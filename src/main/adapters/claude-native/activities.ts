@@ -1,5 +1,6 @@
 import type { RunMeter } from '../../../shared/sessions/native-meter'
 import * as v from 'valibot'
+import type { Fault, Faults } from './fault'
 import {
   actionId,
   requestSubject,
@@ -70,8 +71,8 @@ export interface OutputHooks {
   refusal?(actionId: string): NativeRefusal | undefined
   consumption?(inputTokens: number, outputTokens: number, costUSD: number | undefined, meter: RunMeter): void
   result?(): void
-  /** Der Ausgang bleibt offen, aus diesem Grund; ohne Inhalte, für das Protokoll (remote-control/223). */
-  discarded?(reason: Discard): void
+  /** Der Ausgang bleibt offen, aus diesem Grund und an dieser Stelle; ohne Inhalte, für das Protokoll (remote-control/223, 461). */
+  discarded?(reason: Discard, at?: Fault): void
 }
 const initialization = v.object({
   tools: v.array(v.string()),
@@ -193,7 +194,19 @@ function describe(name: string, input: unknown): Described {
     : { action: 'file', target }
 }
 
-type Entry = { name: string; running?: Tool; done?: boolean; denied?: boolean }
+/** `foreign`: Der Lauf hat dieses Werkzeug nicht; erwartet wird nur die Absage der CLI. */
+type Entry = { name: string; running?: Tool; done?: boolean; denied?: boolean; foreign?: boolean }
+
+/** Diese ändern etwas. Kündigt der Agent eines an, das der Lauf nicht hat, endet der Lauf sofort. */
+const changing = ['Bash', 'Edit', 'Write']
+/**
+ * Belegt an der echten CLI 2.1.358 (remote-control/461): Ein Werkzeug, das der Lauf nicht hat, führt sie nicht aus und
+ * antwortet so. Jede andere Antwort hieße, dass doch etwas lief.
+ */
+const refusedByCli = /^(?:<tool_use_error>)?Error: No such tool available: /
+function isRefusedByCli({ is_error, content }: v.InferOutput<typeof answer>) {
+  return is_error && typeof content === 'string' && refusedByCli.test(content)
+}
 
 function commandText(output: ShellOutput, content: unknown) {
   if (output.isImage) return ''
@@ -222,7 +235,7 @@ function commandStatus(output: ShellOutput, failed: boolean): Tool['status'] {
 }
 
 /** Der angefangene Stream-Block kündigt nur die ID an. Erst der vollständige Aufruf enthält das Ziel. */
-export function activities(hooks: OutputHooks | undefined) {
+export function activities(hooks: OutputHooks | undefined, fault: Faults) {
   const names = new Set<string>()
   const entries = new Map<string, Entry>()
   let blocked = false
@@ -243,20 +256,21 @@ export function activities(hooks: OutputHooks | undefined) {
   }
   function use(data: unknown, partial: boolean) {
     const parsed = v.safeParse(call, data)
-    if (!parsed.success) return false
+    if (!parsed.success) return fault.tool('form')
     const { id, name, input } = parsed.output
     // Geht eine Erweiterung im Lauf an, kommen Werkzeuge von `minimap` dazu, die das init noch nicht nannte.
-    if (!names.has(name) && !ownTool(name, hooks)) {
+    const foreign = !names.has(name) && !ownTool(name, hooks)
+    if (foreign && changing.includes(name)) {
       // Nach einem Profilwechsel kann der Modellkontext noch frühere Werkzeuge nennen.
-      blocked = ['Bash', 'Edit', 'Write'].includes(name) && !permitted(name, hooks)
-      return false
+      blocked = !permitted(name, hooks)
+      return fault.tool('unlisted')
     }
-    const entry: Entry = entries.get(id) ?? { name }
-    if (entry.name !== name) return false
+    const entry: Entry = entries.get(id) ?? { name, foreign }
+    if (entry.name !== name) return fault.tool('renamed')
     entries.set(id, entry)
     if (partial) return true
-    const detail = describeTool(name, input)
-    if (entry.running) return entry.running.target === detail.target
+    const detail: Described = foreign ? { action: 'other', target: name.slice(0, 200) } : describeTool(name, input)
+    if (entry.running) return entry.running.target === detail.target || fault.tool('retargeted')
     entry.running = {
       ...detail,
       actionId: id,
@@ -283,9 +297,10 @@ export function activities(hooks: OutputHooks | undefined) {
   }
   function result(data: unknown, rawOutput: unknown) {
     const parsed = v.safeParse(answer, data)
-    if (!parsed.success) return false
+    if (!parsed.success) return fault.tool('form')
     const entry = entries.get(parsed.output.tool_use_id)
-    if (!entry) return false
+    if (!entry?.running) return fault.tool('unmatched')
+    if (entry.foreign && !isRefusedByCli(parsed.output)) return fault.tool('unlisted')
     if (isDenied(entry)) return finish(entry, 'declined')
     if (entry.name === 'Bash') {
       const read = v.safeParse(commandOutput, rawOutput)
