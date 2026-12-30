@@ -126,3 +126,44 @@ it('entfernt die alte Kopierauswahl bei einem geänderten Wortlaut', async () =>
   expect(wrapper.get(publicPost).get('pre').text()).toBe(body)
   expect(wrapper.find(manualCopy).exists()).toBe(false)
 })
+
+it.each([
+  { outcome: 'weiter unklar', result: unclear },
+  { outcome: 'veröffentlicht', result: published }
+])('fordert nach dem Lesefehler zuerst zum Nachlesen auf ($outcome)', async ({ result }) => {
+  const { api, wrapper, button, click, select } = await openDialog(unclear)
+  api.answer(contract.feedback.read, () => ({ value: unclear, sending: true }))
+  await select(unclear)
+  expect(wrapper.get(headerStatus).text()).toBe(de.sending)
+  api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
+  api.emit('feedback.sending', { ...attempt, sending: false })
+  await flushPromises()
+
+  expect(api.feedback.read).toHaveBeenNthCalledWith(2, read)
+  expect(wrapper.text()).not.toContain(de.sending)
+  expect(button(de.check)).toBeUndefined()
+  expect(wrapper.text()).not.toContain(de.unknownHelp)
+  expect(button(de.remove)).toBeUndefined()
+  const openSaved = button(de.savedDraft)
+  expect(openSaved.isVisible()).toBe(true)
+  expect(openSaved.element.disabled).toBe(false)
+  expect(wrapper.find(issueLink).exists()).toBe(false)
+
+  api.answer(contract.feedback.read, () => ({ value: result }))
+  await click(de.savedDraft)
+
+  expect(api.feedback.read).toHaveBeenNthCalledWith(3, read)
+  expect(button(de.savedDraft)).toBeUndefined()
+  if (result === unclear) {
+    expect(button(de.check).element.disabled).toBe(false)
+    expect(wrapper.get(publicPost).text()).toContain(de.unknownHelp)
+    expect(wrapper.find(issueLink).exists()).toBe(false)
+  } else {
+    const link = wrapper.get(issueLink)
+    expect(link.isVisible()).toBe(true)
+    expect(link.text()).toBe(`${de.issue} #${issue.number}`)
+    expect(button(de.check)).toBeUndefined()
+  }
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
