@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { native } from '@src/shared/contract/native'
 import { nativeAppData } from '@tests/fakes/native-app-data'
+import { deferred } from '@tests/support/deferred'
 import { setup } from './native-harness'
 describe('Zugriff auf Chat, Entwurf und Abzweigung', () => {
   it('bietet bei einer Leseregel auch mit Werkzeugen keine Schreibprofile im Chat an', async () => {
@@ -164,6 +165,61 @@ describe('Zugriff auf Chat, Entwurf und Abzweigung', () => {
       await next.call(native.saveDraft, { ...input, previous: 'first', draft: { ...draft, revision: 'retry' } }, next.a)
     ).toHaveProperty('reason', 'storage')
     expect(await next.call(native.snapshot, sessionId, next.a)).toMatchObject({ value: { draft } })
+  })
+  it('bewahrt nach dem Besitzwechsel B und bestätigt auch nach Neustart unter der alten Kennung nur A', async () => {
+    const { open, call, send, a, b, provider, sessions, data } = setup('complete')
+    const input = { ...(await open()), commandId: 'x', prompt: 'A' }
+    const { sessionId, options } = input
+    const item = { id: 'x', text: 'A', quote: '', references: [], options }
+    const first = { revision: 'r1', text: '', quote: '', references: [], items: [item] }
+    const draft = { ...first, revision: 'r2', items: [{ ...item, id: 'y', text: 'B' }] }
+    const edit = { sessionId, previous: first.revision, draft }
+    await call(native.snapshot, sessionId, a)
+    expect(await call(native.saveDraft, { sessionId, previous: null, draft: first }, a)).toEqual({ value: true })
+    expect(await call(native.snapshot, sessionId, b)).toHaveProperty('value.observing', true)
+
+    const entered = deferred<void>()
+    const release = deferred<void>()
+    const complete = provider.start.bind(provider)
+    const start = vi.spyOn(provider, 'start').mockImplementationOnce(async (request) => {
+      entered.resolve()
+      await release.promise
+      return complete(request)
+    })
+    const pending = call(native.start, input, a)
+    await Promise.race([entered.promise, pending])
+    try {
+      expect(await call(native.saveDraft, edit, b)).toEqual({ reason: 'busy' })
+      expect(await call(native.snapshot, sessionId, a)).toMatchObject({
+        value: { draft: first, history: [{ commandId: 'x', prompt: 'A', events: [] }] }
+      })
+      send(native.unsubscribe, sessionId, a)
+      expect(await call(native.snapshot, sessionId, b)).toHaveProperty('value.draft', first)
+      expect(await call(native.saveDraft, edit, b)).toEqual({ value: true })
+      expect(await call(native.snapshot, sessionId, a)).toHaveProperty('value.observing', true)
+    } finally {
+      release.resolve()
+    }
+    const accepted = await pending
+    expect(accepted).toMatchObject({
+      value: { snapshot: { phase: 'free', lastRun: { result: { kind: 'completed' } } } }
+    })
+    expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ sessionId, prompt: 'A' }))
+    expect(await call(native.snapshot, sessionId, b)).toHaveProperty('value.draft', draft)
+
+    sessions.dispose()
+    const next = setup('complete', data)
+    const retry = vi.spyOn(next.provider, 'start')
+    const resume = vi.spyOn(next.provider, 'resume')
+    expect(await next.call(native.snapshot, sessionId, next.b)).toHaveProperty('value.draft', draft)
+    expect(await next.call(native.start, { ...input, prompt: 'B' }, next.b)).toStrictEqual({ reason: 'wrong-request' })
+    expect(await next.call(native.start, input, next.b)).toEqual(accepted)
+    expect(retry).not.toHaveBeenCalled()
+    expect(resume).not.toHaveBeenCalled()
+    expect(await next.call(native.snapshot, sessionId, next.b)).toMatchObject({
+      value: { draft, history: [{ commandId: 'x', prompt: 'A' }] }
+    })
+    next.sessions.dispose()
   })
   it('lenkt nur den passenden Lauf ohne ausstehende Entscheidung um', async () => {
     const { open, call, a, provider, data } = setup()
