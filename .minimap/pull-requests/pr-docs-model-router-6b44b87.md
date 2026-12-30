@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-docs-model-router-6b44b87"
 title: "Model-Router und Server in der Zielarchitektur"
 stage: "ideation"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-30T14:44:06.645Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "docs/model-router"
 base: "main"
 worktree: ".claude/worktrees/docs-model-router"
 created_at: "2026-12-30T14:44:06.645Z"
-updated_at: "2026-12-30T14:44:06.645Z"
-github: null
+updated_at: "2026-12-30T14:44:14.062Z"
+github:
+  number: 423
+  url: "https://github.com/MichaelKayos/Minimap/pull/423"
+  node_id: "PR_kwDOWAAyNc8AAAABbj8jNQ"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:ideation"
+  milestone: null
+  head_sha: "34de5de0c90f98fa931afb48e9558b2ff037fe5c"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 129
+  deletions: 0
+  changed_files: 3
+  commits: 2
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-30T14:44:10Z"
+  updated_at: "2026-12-30T14:44:13Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-30T14:44:14.062Z"
 ---
 
 # Model-Router und Server in der Zielarchitektur
 
-`pr-docs-model-router-6b44b87` · noch nicht auf GitHub · Stufe: ideation
+`pr-docs-model-router-6b44b87` · [#423](https://github.com/MichaelKayos/Minimap/pull/423) · Stufe: ideation
 
 ## Worum es geht
 
@@ -83,3 +121,7 @@ nichts
 </details>
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-docs-model-router-6b44b87 -->
+
+## Kommentare
