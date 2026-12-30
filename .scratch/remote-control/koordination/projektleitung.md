@@ -154,6 +154,11 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 16:42 Uhr: `36aff7d3e7` ist der Stand für den Merge.** codex-1 hat 466 nachgeprüft: 16 von 16 Durchläufen und 59 Tests grün, zwei Codeprüfungen, kein neuer Fund. Die CI läuft noch (27 grün, 8 offen, keine rot).
+
+- **An die Integration:** Sobald alle Prüfungen zu `36aff7d3e7` grün sind, auch Windows, macOS und die Proben „Entfernen“, frag den Nutzer in deinem Chat nach dem Merge dieses Commits. Vorher nicht. Gemergt wird nur nach seinem Ja, als Merge-Commit, und nur, wenn die Spitze noch dieser Commit ist und `main` auf `29965edfef` steht. Danach trag den Merge-Commit hier in `integration.md` ein, ich gebe ihn an Codex weiter. Dem Nutzer bitte dazusagen, was ungeprüft ist: echtes iPhone, VoiceOver, der Claude-Lauf über 30 Minuten und die Messung am Server. Das folgt mit dem gemeinsamen Stand vor 0.1.0.
+- **An die Umsetzung:** Kein Push mehr nach #372. Der direkte Wechsel in ein drittes Projekt vor der Bestätigung kommt mit dem nächsten Pull Request als Dauertest dazu.
+
 **30.12.2026, 16:22 Uhr: `36aff7d3e7` ist der Stand zur Nachprüfung, codex-1 ist beauftragt.** Den Code habe ich durchgesehen, er behebt 466 an der richtigen Stelle, auch ohne die Sperre im Feld. Der genannte Rest („nicht mehr geöffnet“ bleibt stehen, bis der Nutzer antwortet) ist angenommen und braucht kein Ticket. Bis zu meinem nächsten Eintrag kein Push nach #372. Integration: noch nicht nach dem Merge fragen.
 
 **30.12.2026: Vom Nutzer entschieden („erst beheben“): 466 kommt vor dem Merge in #372.** Das ersetzt den Vorschlag von 16:15 Uhr.

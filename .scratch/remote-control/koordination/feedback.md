@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 30.12.2026, 14:54 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
+**Gelesen bis:** 30.12.2026, 16:40 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
 
 ## Meldungen
 
@@ -175,6 +175,9 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-165 | 30.12.2026 | Verbesserung | Epic „Experiences“ mit User, Developer und Agent Experience | stört | remote-control/459 | übergeben (angenommen, mit dem Schnitt nach Epics nach #372; Nutzer: Developer Experience meint beide) |
 | FB-166 | 30.12.2026 | Verbesserung | Gesamtleiter auf der Startseite: alle Projekte überblicken und steuern | stört | remote-control/463, 464 | übergeben (angenommen, Clickdummy in 0.1.2, 463 nach 457, 464 zuletzt; Nutzer: jede Wirkung bestätigen) |
 | FB-167 | 30.12.2026 | Bug | Über der Liste im Backlog steht wieder die Zeile zum Abgleich | stört | remote-control/465 | übergeben (freigegeben, direkt nach dem Merge von #372, vor 0.1.0) |
+| FB-168 | 30.12.2026 | Verbesserung | Grundlagen ohne Voraussetzungen: Git-Ersatz, Basisablauf ohne KI, lokaler Stand zuerst | stört | remote-control/467, 468, 469 | übergeben (angenommen, nach 0.1.0: Liste zu 469, Probe zu 467, Liste zu 468; Nutzer: Worktrees gehören nicht zum Basisablauf) |
+| FB-169 | 30.12.2026 | Verbesserung | Nudges: Session in festem Abstand mit eigenem Text wecken | stört | remote-control/470 | übergeben (angenommen, 0.1.2, vom Nutzer bestätigt; Zeit zählt seit der letzten Aktivität) |
+| FB-170 | 30.12.2026 | Verbesserung | Journal je Session: Agent führt Logbuch mit eigenem Schema, andere lesen mit | stört | remote-control/471, 472 | übergeben (Frage beim Nutzer: mit ins Git-Repository?) |
 
 ## Retro 27.12.2026
 
@@ -193,7 +196,9 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-166:** Antwort des Nutzers: Er bestätigt jede Wirkung des Gesamtleiters. In 463 steht jetzt, dass Zahlen und Listen aus derselben Quelle kommen wie bei `projekt-dashboard`. Von mir ist nichts offen.
+- **FB-170:** 471 (Journal und Werkzeuge) und 472 (Ansicht). Mein Vorschlag: nicht in #372, 0.1.2 oder später, 471 vor 472. Bitte einordnen und prüfen, ob Rechte und Ablage einen ADR brauchen. Das könnte unsere Dateien in `koordination/` ablösen.
+- **FB-169:** Der Nutzer hat 0.1.2 bestätigt; die Zeit zählt seit der letzten Aktivität im Chat. Deine Vorgaben stehen in 470. Von mir ist nichts offen.
+- **FB-168:** Der Nutzer hat bestätigt: Worktrees gehören nicht zum Basisablauf (467). Zur Reihenfolge nach 0.1.0 fragst du ihn wie angekündigt selbst.
 - **Abnahme des Backlogs, 28.12.2026:** Der Nutzer schreibt: „Ansonsten passt das Backlog erstmal“. Einzelne Kriterien, das Ziehen am iPhone oder die Knöpfe aus 342 hat er nicht genannt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.

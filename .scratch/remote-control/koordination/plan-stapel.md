@@ -6,6 +6,10 @@ Schreibt nur die Session „Projektleitung“. **Stand:** 27.12.2026, 21:55 Uhr.
 
 Den restlichen Stapel angehen, mit den Feedback-Tickets neu planen und auf dem App-Rahmen (#357) aufbauen. Die Sitemap (#386) kommt als Letztes und nimmt alles auf, was bis dahin gebaut und gelernt ist. Auf Feedback wird weiter so schnell reagiert wie bisher.
 
+**Nachtrag 30.12.2026, zwölfter:** Vorschlag, vom Nutzer noch nicht bestätigt: 471 und 472 (Journal je Session, danach die Ansicht) nach 0.1.2, vorher ein ADR; erste Fassung nur mit den Vorlagen „Logbuch“ und „Feedback“.
+
+**Nachtrag 30.12.2026, elfter:** Vorschlag, vom Nutzer noch nicht bestätigt: 467 bis 469 (Git ohne Installation, Basisablauf ohne KI, lokaler Stand zuerst) nach 0.1.0, zuerst nur Bestand und Probe, in der Reihenfolge 469, 467, 468; Bau erst nach den ADRs. 466 kommt auf Wunsch des Nutzers noch in #372. 470 (Nudges, Wecken in festem Abstand) kommt in 0.1.2, laut Feedback vom Nutzer bestätigt.
+
 **Nachtrag 30.12.2026, zehnter:** 465 (keine Abgleichzeile über dem Backlog) nach dem Merge von #372, vor 0.1.0, mit 351, 353, 356, 384 und 436. 463 und 464 (Gesamtleiter über alle Projekte): Clickdummy in 0.1.2 mit 338 und 441, Bau von 463 nach 457, 464 zuletzt; vorher eine Entscheidung des Nutzers zur Grenze zwischen Projekten. Entschieden („accepted“): Der Gesamtleiter lässt jede Wirkung bestätigen.
 
 **Nachtrag 30.12.2026, neunter:** 461 (ein unbekanntes Ereignis von Claude beendet den ganzen Lauf) kommt als Erstes nach dem Merge von #372, vor 0.1.0.
