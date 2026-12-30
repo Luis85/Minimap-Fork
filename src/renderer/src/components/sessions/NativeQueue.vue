@@ -25,14 +25,21 @@ const draft = useNativeChatStore().draftFor(props.sessionId)
 const { queue } = draft
 const edit = ref<{ id: string; text: string }>()
 const deciding = computed(() => !!actions?.conflict())
-const changingQueue = computed(() => queue.sending || !!edit.value)
-const conflict = computed(() => {
-  const problem = actions?.problem()
-  if (!problem) return t.value.conflict
-  const text = problem.text.trim()
+const notice = computed(() => actions?.notice())
+const changingQueue = computed(() => queue.sending || !!edit.value || (!!notice.value && notice.value.kind !== 'kept'))
+function shortName(value: string) {
+  const text = value.trim()
   const start = Array.from(text).slice(0, 40).join('')
-  const name = start.length === text.length ? text : start + '…'
-  return problem.excess ? t.value.excess(name, problem.excess) : t.value.changed(name)
+  return start.length === text.length ? text : start + '…'
+}
+const conflict = computed(() => {
+  const hint = notice.value
+  if (!hint) return t.value.conflict
+  const name = shortName(hint.text)
+  if (hint.kind === 'excess') return t.value.excess(name, hint.count)
+  if (hint.kind === 'changed') return t.value.changed(name, shortName(hint.other))
+  if (hint.kind === 'removed') return t.value.removed(name)
+  return t.value.kept(name) + ' ' + t.value.conflict
 })
 const ready = computed(() => !props.busy && !edit.value && !!actions?.available())
 const active = computed(() => (props.snapshot?.phase === 'active' && draft.text.trim() ? props.snapshot : undefined))

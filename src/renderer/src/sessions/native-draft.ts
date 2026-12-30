@@ -4,6 +4,11 @@ import type { Draft } from './native-queue'
 type Waiting = SavedDraft['items'][number]
 type LocalQueue = Draft['queue']['items']
 
+export type QueueNotice =
+  | { kind: 'changed'; text: string; other: string }
+  | { kind: 'removed' | 'kept'; text: string }
+  | { kind: 'excess'; text: string; count: number }
+
 function sameItem(left: Waiting | undefined, right: Waiting) {
   if (!left) return false
   const { model, effort, profile, shell } = left.options
@@ -25,27 +30,32 @@ export function mergeWaiting(
   previous: SavedDraft['items'],
   stored: SavedDraft['items'],
   sent: ReadonlySet<string>
-) {
+): { items?: LocalQueue; notice?: QueueNotice } {
   const before = new Map(previous.map((item) => [item.id, item]))
   const pending = new Map(local.filter((item) => !sent.has(item.id)).map((item) => [item.id, item]))
   const items: LocalQueue = []
+  let notice: QueueNotice | undefined
   for (const row of stored) {
     if (sent.has(row.id)) continue
     const mine = pending.get(row.id)
     pending.delete(row.id)
-    if (!mine || (!sameItem(mine, row) && sameItem(before.get(row.id), mine))) {
+    const old = before.get(row.id)
+    if (!mine) {
+      if (old && !sameItem(old, row)) notice ??= { kind: 'kept', text: row.text }
       items.push({ ...row, attachments: [] })
-    } else if (sameItem(mine, row) || sameItem(before.get(row.id), row)) {
+    } else if (sameItem(mine, row) || sameItem(old, row)) {
       items.push(mine)
-    } else return { problem: { text: mine.text, excess: 0 } }
+    } else if (sameItem(old, mine)) {
+      items.push({ ...row, attachments: [] })
+    } else return { notice: { kind: 'changed', text: mine.text, other: row.text } }
   }
   for (const mine of pending.values()) {
     const old = before.get(mine.id)
     if (!old) items.push(mine)
-    else if (!sameItem(old, mine)) return { problem: { text: mine.text, excess: 0 } }
+    else if (!sameItem(old, mine)) return { notice: { kind: 'removed', text: mine.text } }
   }
-  if (items.length > 50) return { problem: { text: items[50]!.text, excess: items.length - 50 } }
-  return { items }
+  if (items.length > 50) return { notice: { kind: 'excess', text: items[50]!.text, count: items.length - 50 } }
+  return notice ? { items, notice } : { items }
 }
 
 export function emptyComposer(draft: Draft) {

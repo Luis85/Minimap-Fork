@@ -10,7 +10,14 @@ import type { SavedDraft } from '../../../shared/sessions/native-draft'
 import { useDomEvent } from './use-dom-event'
 import { api } from '../app/api'
 import { useNativeChatStore } from '../stores/native-chat'
-import { draftContent, mergeWaiting, restoreDraft, restoreComposer, snapshotDraft } from '../sessions/native-draft'
+import {
+  draftContent,
+  mergeWaiting,
+  restoreDraft,
+  restoreComposer,
+  snapshotDraft,
+  type QueueNotice
+} from '../sessions/native-draft'
 import { readInTime } from '../util/timer'
 
 const CONFLICT_WAIT_MS = 10_000
@@ -127,7 +134,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     if (data) {
       historyOf(data, history)
       const merged = mergeWaiting(draft.queue.items, [], data.items, sent)
-      if (merged.problem || restoreDraft(draft, data, sent, accepted)) conflict.value = data
+      if (!merged.items || restoreDraft(draft, data, sent, accepted)) conflict.value = data
       else baseline(data)
     }
     ready = true
@@ -218,7 +225,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     readingConflict,
     choose,
     commit,
-    problem: () => waiting.value?.problem
+    notice: () => waiting.value?.notice
   }
 }
 
@@ -244,6 +251,6 @@ export const queueActions: InjectionKey<{
   unsaved: () => boolean
   retryDraft: () => Promise<boolean>
   conflict: () => boolean
-  problem: () => { text: string; excess: number } | undefined
+  notice: () => QueueNotice | undefined
   choose: (stored: boolean) => void
 }> = Symbol()

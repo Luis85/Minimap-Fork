@@ -23,8 +23,12 @@ export const nativeQueue = {
   choose: 'Select the required permissions or move this message to a read-only draft.',
   clear: 'Clear the current draft first.',
   conflict: 'A saved draft differs from this one. Which draft should be kept?',
-  changed: (name: string) =>
-    `The task “${name}” no longer matches the saved version. Edit or remove it here, then choose again.`,
+  changed: (name: string, other: string) =>
+    `“${name}” differs from the saved version “${other}”. Match the saved task or remove the local version, then choose again.`,
+  removed: (name: string) =>
+    `“${name}” was removed elsewhere. Copy the edited text, remove the task here, then choose again.`,
+  kept: (name: string) =>
+    `You removed “${name}” here, but it changed elsewhere. Both choices keep it. You can remove it afterwards.`,
   excess: (name: string, count: number) =>
     `The combined queue has ${count === 1 ? '1 extra task' : count + ' extra tasks'}. Remove extra tasks such as “${name}” here, then choose again.`,
   stored: 'Saved draft',

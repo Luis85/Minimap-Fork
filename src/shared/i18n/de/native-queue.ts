@@ -23,8 +23,12 @@ export const nativeQueue = {
   choose: 'Wähle die passenden Rechte oder übernimm die Nachricht als Entwurf mit Leserechten.',
   clear: 'Leere zuerst den aktuellen Entwurf.',
   conflict: 'Es gibt zwei Entwürfe. Welchen möchtest du behalten?',
-  changed: (name: string) =>
-    `Der Auftrag „${name}“ passt nicht mehr zur gespeicherten Fassung. Bearbeite oder entferne ihn hier und wähle erneut.`,
+  changed: (name: string, other: string) =>
+    `„${name}“ und die gespeicherte Fassung „${other}“ unterscheiden sich. Gleiche den Auftrag an oder entferne die lokale Fassung und wähle erneut.`,
+  removed: (name: string) =>
+    `„${name}“ wurde anderswo entfernt. Kopiere den geänderten Text, entferne den Auftrag hier und wähle erneut.`,
+  kept: (name: string) =>
+    `Der hier entfernte Auftrag „${name}“ wurde anderswo geändert. Er bleibt bei beiden Wahlen erhalten. Du kannst ihn danach entfernen.`,
   excess: (name: string, count: number) =>
     `Zusammen sind es ${count === 1 ? '1 Auftrag' : count + ' Aufträge'} zu viel. Entferne hier überzählige Aufträge wie „${name}“ und wähle erneut.`,
   stored: 'Gespeicherten Entwurf',

@@ -90,7 +90,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     unsaved: () => feed.persisted.unsaved.value,
     retryDraft: feed.persisted.commit,
     conflict: () => !!feed.persisted.conflict.value,
-    problem: feed.persisted.problem,
+    notice: feed.persisted.notice,
     choose: feed.persisted.choose
   })
 
