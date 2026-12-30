@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 7285a3e296839899efbc6f0be80c41af318c09d2536e595e950f471e74b27087
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: c883afe9a07587d6fc6c30a79ae5a2087539a40507169f225eb63db0366f0a89
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11477,7 +11477,8 @@ const prCheckSchema = object({
 /**
 * `missing`: für diesen Pull Request noch nicht gelaufen; `stale`: gelaufen, aber nicht so, dass es zählt (`because`);
 * `approval`: Der Mensch hat diese Fassung hier noch nicht freigegeben; `held`: Er wartet; `broken`: Er endete ohne
-* Ergebnis; `unavailable`: nicht zu ermitteln.
+* Ergebnis; `skipped` und `absent` nur bei einem Check, der woanders läuft: dort übersprungen, dort unbekannt;
+* `unavailable`: nicht zu ermitteln.
 */
 const PROJECT_CHECK_STATES = [
 	"passed",
@@ -11489,6 +11490,8 @@ const PROJECT_CHECK_STATES = [
 	"broken",
 	"stale",
 	"missing",
+	"skipped",
+	"absent",
 	"unavailable"
 ];
 /**
@@ -11507,6 +11510,10 @@ const projectCheckSchema = object({
 	required: boolean(),
 	/** Eine Sichtprüfung: Nur ein Mensch entscheidet sie (checks/16). */
 	manual: exactOptional(literal(true)),
+	/** Er gehört nur zu diesem Pull Request (checks/20); die übrigen kommen vom Projekt und sind hier fest. */
+	own: exactOptional(literal(true)),
+	/** Er läuft woanders (checks/19), unter diesem Namen; sein Ergebnis kommt von der Plattform. */
+	remote: exactOptional(string()),
 	state: picklist(PROJECT_CHECK_STATES),
 	because: exactOptional(picklist(STALE_REASONS)),
 	/** Der Lauf dahinter, der geprüfte Commit und die Dauer ohne Warten. */
