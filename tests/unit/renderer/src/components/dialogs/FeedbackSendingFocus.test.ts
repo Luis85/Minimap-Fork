@@ -1,0 +1,91 @@
+/** Tastaturfokus bei einem Versand aus einem anderen Fenster (release/08). */
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, expect, it } from 'vitest'
+import { contract } from '@src/shared/contract'
+import { refOf, type FeedbackDraft } from '@src/shared/feedback'
+import { feedback as de } from '@src/shared/i18n/de/feedback'
+import { unmountLeftovers } from '@tests/unit/mount'
+import { draft, issue, published, unclear } from '../../stores/feedback.testutil'
+import { openDialog } from './feedback-dialog.testutil'
+
+afterEach(unmountLeftovers)
+
+const attempt = { registration: 7, ...refOf(unclear) }
+const postNotice = '#feedback-post-info p[tabindex="-1"]'
+const issueLink = `a[href="${issue.url}"]`
+const question = '[role="alertdialog"]'
+
+async function selectSendingPost() {
+  const dialog = await openDialog(unclear)
+  const { api, select, wrapper } = dialog
+  api.answer(contract.feedback.read, () => ({ value: unclear, sending: true }))
+  await select(unclear)
+
+  const notice = wrapper.get(postNotice)
+  expect(notice.text()).toBe(de.sending)
+  expect(document.activeElement).toBe(notice.element)
+
+  async function finish(result: FeedbackDraft) {
+    api.feedback.read.mockClear()
+    api.answer(contract.feedback.read, () => ({ value: result }))
+    api.emit('feedback.sending', { ...attempt, sending: false })
+    await flushPromises()
+    expect(api.feedback.read).toHaveBeenCalledWith({ registration: attempt.registration, id: attempt.id })
+  }
+
+  return { ...dialog, finish }
+}
+
+it('fokussiert nach bestätigtem Versand den Link zum Issue', async () => {
+  const { wrapper, finish } = await selectSendingPost()
+
+  await finish(published)
+
+  const link = wrapper.get(issueLink)
+  expect(link.text()).toBe(`${de.issue} #${issue.number}`)
+  expect(document.activeElement).toBe(link.element)
+})
+
+it('fokussiert bei unklarem Ausgang den Hinweis und lässt die Suche zur Wahl', async () => {
+  const { api, wrapper, button, finish } = await selectSendingPost()
+
+  await finish(unclear)
+
+  const notice = wrapper.get(postNotice)
+  expect(notice.text()).toBe(de.unknown)
+  expect(document.activeElement).toBe(notice.element)
+  expect(button(de.check).element.disabled).toBe(false)
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+})
+
+it('lässt den Fokus nach bestätigtem Versand auf dem Kopierknopf', async () => {
+  const { wrapper, button, finish } = await selectSendingPost()
+  const copy = button(de.copy).element
+  copy.focus()
+  expect(document.activeElement).toBe(copy)
+
+  await finish(published)
+
+  expect(wrapper.get(issueLink).isVisible()).toBe(true)
+  expect(document.activeElement).toBe(copy)
+})
+
+it('schließt beim Beginn des fremden Versands die alte Löschrückfrage und setzt den Fokus zurück', async () => {
+  const { api, wrapper, select, click, button } = await openDialog(draft)
+  await select(draft)
+  await click(de.remove)
+  expect(wrapper.get(question).text()).toContain(de.confirmRemove)
+  expect(document.activeElement).toBe(button(de.cancel).element)
+
+  api.answer(contract.feedback.read, () => ({ value: unclear, sending: true }))
+  api.emit('feedback.sending', { ...attempt, sending: true })
+  await flushPromises()
+
+  expect(wrapper.find(question).exists()).toBe(false)
+  const notice = wrapper.get(postNotice)
+  expect(notice.text()).toBe(de.sending)
+  expect([notice.element, button(de.close).element]).toContain(document.activeElement)
+  expect(api.feedback.remove).not.toHaveBeenCalled()
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
