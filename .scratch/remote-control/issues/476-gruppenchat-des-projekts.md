@@ -6,7 +6,7 @@
 
 **Status:** needs-triage
 
-Meldung: FB-173 · Verwandt: 333 (Gruppenchat am Handy anlegen), 477 (Journal der Gruppe), 471 und 474 (Journal, Faden in der Inbox), 463 und 464 (Gesamtleiter), 138 (Ereignisse abonnieren), 458 (sparsame Werkzeuge), agent-inbox (Unterhaltungen, Grenzen), Skill `session-channel`
+Meldung: FB-173 · Verwandt: 333 (Gruppenchat am Handy anlegen), 253 (Agent schreibt gezielt einer Session, #426), 477 (Journal der Gruppe), 471 und 474 (Journal, Faden in der Inbox), 463 und 464 (Gesamtleiter), 138 (Ereignisse abonnieren), 458 (sparsame Werkzeuge), agent-inbox (Unterhaltungen, Grenzen), Skill `session-channel`
 
 Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 
@@ -24,6 +24,10 @@ Der Nutzer am 30.12.2026: „Ich möchte in den Settings einen gruppenchat konfi
 - In der Inbox gilt: Alle lesen mit, tätig wird nur, wer angesprochen ist. `@all` startet eine Runde, in der jeder höchstens einmal antwortet (D03, Q18). Eine Runde beginnt nie stillschweigend (`agent-inbox-v2.md`, Q55).
 - Teilnehmer der Inbox sind heute Agenten mit Profil, die je Faden eine eigene Session bekommen (`GLOSSARY.md`, „Faden“). Eine schon laufende Session als Teilnehmer ist etwas Neues.
 - Die Sessions dieses Projekts stimmen sich heute über Markdown-Dateien in `koordination/` und den Skill `session-channel` ab.
+
+- 253 regelt Nachrichten von einer Session an eine andere. #426 schärft es nach Entscheidungen des Nutzers vom 30.12.2026: eine Antwort je Nachricht, Freigabe je Zielsession für höchstens acht Stunden, dazu Hinweise, die keinen Lauf starten.
+
+**Zu klären im ADR:** Der Gruppenchat nutzt dieselbe Zustellung wie 253. Ob das Einschalten der Gruppe die Freigabe je Zielsession ersetzt, ist nicht entschieden. Bis dahin gelten die Regeln aus 253 auch hier.
 
 ## Vorschlag
 
@@ -72,4 +76,5 @@ Der Nutzer am 30.12.2026 („accepted“ zur Empfehlung): Spricht ein Agent die 
 ## Comments
 
 - 30.12.2026, Feedback: Angelegt.
+- 30.12.2026, Feedback: Bezug zu 253 und #426 ergänzt.
 - 30.12.2026, Feedback: Vorgaben der Projektleitung ergänzt (eigener ADR, Sicherheitsprüfung, Kosten der Anmeldung). Nach 0.1.2, Reihenfolge 471, 473, 476, 477; 476 darf auch vor 473 kommen.

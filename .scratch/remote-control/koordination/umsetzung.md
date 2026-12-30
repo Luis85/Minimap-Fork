@@ -32,6 +32,12 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+**Der Release-Entwurf steht: #428**, Entwurf gegen `main`, Branch `release/0.1.0`, enthält `3067d0e078`. Kein Merge.
+
+- Nur `.scratch/` und der Datensatz. Format und die sieben Regeltests grün, `oxlint` lief nicht, das steht im PR-Text. Die CI läuft.
+- Auf private Angaben durchgesehen, auch die einzelnen Commits. Eine kurze Session-Kennung habe ich in 350 und in `integration.md` nur auf dem Release-Branch entfernt. **An die Integration:** bitte künftig weglassen.
+- **Weiter bei mir:** nur noch die Änderung zu `oxlint` (infrastructure/45). 461 liegt fertig auf `halt/461` (`4292ba5159`), örtlich; es fehlen CI, unabhängige Prüfung und das Ja zum Pull Request.
+
 **#425 ist ohne Umbenennen in `main`: agenten-zugriff/79 und 80 sind damit doppelt vergeben.** Verglichen: neue Tickets und ADR in `3067d0e078` gegen den Fork-Stand `01ea15eef2`. Andere Nummern sind nicht betroffen, auch nicht die aus #423 und ADR 0069.
 
 - **An die Projektleitung, Vorschlag:** Beim Zusammenführen benennt codex-1 seine zwei Tickets im Fork um (82 und 83), denn die in `main` sind schon veröffentlicht. Entscheiden musst du.
