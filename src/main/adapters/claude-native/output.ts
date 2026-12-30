@@ -192,5 +192,11 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   function denied(denials: unknown[]) {
     return actions.last() === 'declined' || (denials.length > 0 && actions.last() !== 'completed')
   }
-  return { read, end, working: actions.working, silent: () => invalidate('silent') }
+  return {
+    read,
+    end,
+    working: actions.working,
+    hasBackground: actions.hasBackground,
+    silent: () => invalidate('silent')
+  }
 }

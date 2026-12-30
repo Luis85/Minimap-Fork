@@ -23,14 +23,14 @@ const question = {
 }
 
 /** Ein Lauf, der erst endet, wenn der Test es sagt oder Minimap ihn abbricht. */
-async function running() {
+async function running(start = request, own: object = { tools }) {
   let say = (_data: unknown): void => {}
   let end = (): void => {}
   const warn = vi.fn()
   const turn = vi.fn<Print>(async (_args, options, stdout) => {
     say = (data) => stdout(line(data))
     options.onInput?.(() => true)
-    say({ ...init, tools })
+    say({ ...init, ...own })
     return new Promise((resolve) => {
       end = () => resolve(exit)
       options.signal.addEventListener('abort', () => resolve({ reason: 'canceled' }), { once: true })
@@ -38,7 +38,7 @@ async function running() {
   })
   const { provider, connect, events } = setup(turn, undefined, { warn })
   await connect()
-  expect(await provider.start(request)).toEqual({ value: true })
+  expect(await provider.start(start)).toEqual({ value: true })
   return { provider, events, turn, warn, say: (data: unknown) => say(data), end: () => end() }
 }
 
@@ -101,4 +101,17 @@ it('liegt das Ergebnis vor und nur der Prozess endet nicht, gilt das Ergebnis', 
   await minutes(1)
   expect(run.events.at(-1)?.kind).toBe('completed')
   expect(run.warn).not.toHaveBeenCalled()
+})
+
+it('läuft nach der Antwort ein Befehl im Hintergrund weiter, endet der Prozess nicht nach einer Minute', async () => {
+  const shell = v.parse(nativeStart, { ...request, config: { ...request.config, profile: 'approval', shell: true } })
+  const run = await running(shell, { tools: [...tools, 'Bash', 'Edit', 'Write'], permissionMode: 'default' })
+  run.say(use('Bash', { command: 'npm test', run_in_background: true }))
+  run.say({ ...done, tool_use_result: { stdout: '', stderr: '', backgroundTaskId: 'b1' } })
+  run.say(result)
+  await minutes(2)
+  expect(run.events.map(({ kind }) => kind)).not.toContain('completed')
+  // Auch er hält den Lauf nicht ohne Ende: Es gilt dieselbe Grenze wie bei jeder Stille.
+  await minutes(29)
+  expect(run.events.at(-1)?.kind).toBe('completed')
 })

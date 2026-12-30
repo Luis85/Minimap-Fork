@@ -164,7 +164,7 @@ async function run(
     refusal: answers.refusal,
     result() {
       answers.end()
-      quiet.answered()
+      quiet.answered(output.hasBackground())
     },
     discarded
   })
