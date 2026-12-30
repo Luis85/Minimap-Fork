@@ -1,1 +1,1 @@
-(2026-12-30 13:53 UTC) 449 #372 auf 3cd0719c72 geprüft. Zwei P2 vor Merge angenommen (Projekt und Formular, Worktree entfällt). Nachlauf 84/84 grün. Warte auf neuen Stand zu 449 und Lieferung 122. Electron erst nach Merge #372.
+(2026-12-30 15:12 UTC) 449 06b3d944c4 geprüft, sechs Punkte gemeldet. P2 Änderung vor So übernehmen beim geschlossenen Projekt offen. 83/83 grün. Warte auf neuen Prüfstand und 122. Electron nach Merge #372.
