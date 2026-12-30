@@ -52,8 +52,13 @@ let drafts = 0
  * anderer Prozess die Datei hält; anderswo sind `EPERM` und `EACCES` echte Absagen.
  * Die Wahl trifft der Aufrufer (`adapters/app-data/index.ts`), weil diese Datei
  * auch ohne den Rest der App als Skript läuft.
+ * `beforeReplace` läuft, wenn der Entwurf auf der Platte liegt; wirft es, bleibt das Original und der Entwurf geht weg.
  */
-export function writeJsonFile(file: string, value: unknown, { retryBusy = false } = {}): void {
+export function writeJsonFile(
+  file: string,
+  value: unknown,
+  { retryBusy = false, beforeReplace }: { retryBusy?: boolean; beforeReplace?: () => void } = {}
+): void {
   mkdirSync(dirname(file), { recursive: true })
   // Erst daneben schreiben: Ein Abbruch lässt die alte Datei heil. Der Name ist
   // je Prozess und Aufruf eindeutig, damit zwei Schreiber sich den Entwurf
@@ -63,6 +68,7 @@ export function writeJsonFile(file: string, value: unknown, { retryBusy = false 
     // `flush`: Der Entwurf liegt auf der Platte, bevor er das Original ersetzt; sonst kann die Datei
     // nach einem Stromausfall leer sein.
     writeFileSync(draft, JSON.stringify(value, null, 2), { flush: true })
+    beforeReplace?.()
     replaceWith(draft, file, retryBusy)
   } catch (error) {
     rmSync(draft, { force: true })

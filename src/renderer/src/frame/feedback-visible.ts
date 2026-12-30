@@ -48,8 +48,8 @@ export function feedbackVisibleParts(text: string): VisiblePart[] {
   return parts
 }
 
-// Ein Login hat bis zu 39 ASCII-Zeichen, und der Schrägstrich gehört zum möglichen Teamnamen.
-const mentionName = String.raw`@[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}(?:/[A-Za-z0-9_][A-Za-z0-9_-]*)?`
+// Der Name hat bis zu 39 ASCII-Zeichen. Einzelne Binde- und Unterstriche stehen zwischen Buchstaben oder Ziffern.
+const mentionName = String.raw`@[A-Za-z0-9](?:[A-Za-z0-9]|[-_](?=[A-Za-z0-9])){0,38}(?:/[A-Za-z0-9_][A-Za-z0-9_-]*)?`
 const mention = new RegExp(
   String.raw`(?<![\p{L}\p{M}\p{N}\p{Pc}@])(?<![\p{L}\p{M}\p{N}\p{Pc}][+%-])${mentionName}(?![\p{L}\p{M}\p{N}\p{Pc}@/-])`,
   'u'

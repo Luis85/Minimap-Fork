@@ -7,7 +7,7 @@ import { added, openWindow, saved, twoWindows } from './work-context-drafts.wind
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
 
-async function reopened(variant = '') {
+async function restored(variant = '') {
   const title = variant === 'Randzeichen' ? '\tA\u00a0' : 'A'
   const { api, id, first, confirm } = await twoWindows()
   const read = () => api.workContexts.read({ id })
@@ -35,11 +35,16 @@ async function reopened(variant = '') {
   for (const window of [left, right]) {
     expect(await window.restore(id)).toMatchObject({ id: original.id, operationId: original.operationId, title })
   }
+  return { id, api, read, left, right, original }
+}
+
+async function reopened(variant = '') {
+  const { id, api, read, left, right, original } = await restored(variant)
   right.rename(id, 3, 'B')
   await saved()
   const other = { id: original.id, title: 'B' }
   expect(await right.loadStored(id)).toMatchObject([other])
-  if (variant === 'wiederholt') left.rename(id, 3, title)
+  if (variant === 'wiederholt') left.rename(id, 3, 'A')
   const note = added('X')
   left.change(id, 3, note)
   await saved()
@@ -93,7 +98,7 @@ it.each(['keep', 'other'] as const)(
   }
 )
 
-it.each(['Randzeichen', 'wiederholt', 'ohne eigene Revision'])(
+it.each(['Randzeichen', 'ohne eigene Revision'])(
   'beachtet die Bestätigung von A auch bei besonderer Eingabe (%s)',
   async (variant) => {
     const { id, read, left, note, other } = await reopened(variant)
@@ -104,3 +109,19 @@ it.each(['Randzeichen', 'wiederholt', 'ohne eigene Revision'])(
     expect(await left.loadStored(id)).toMatchObject([other])
   }
 )
+
+it.each([false, true])('fragt bei erneuter Eingabe von A nach (mit weiterer Notiz: %s)', async (withNote) => {
+  const scenario = withNote ? await reopened('wiederholt') : await restored()
+  const { id, read, left } = scenario
+  if (!withNote) left.rename(id, 3, 'A')
+  await saved()
+  await left.commit(id)
+  expect(await read()).toMatchObject({
+    value: {
+      title: 'S',
+      entries: withNote ? [{ text: 'X' }] : [],
+      conflicts: [{ entryId: null, proposal: { kind: 'rename', title: 'A' } }]
+    }
+  })
+  expect(await left.loadStored(id)).toMatchObject('other' in scenario ? [scenario.other] : [])
+})
