@@ -1,0 +1,142 @@
+/**
+ * Die Fähigkeit `project-checks` (checks/06): Pull Requests fragen hier, wie es um die Checks des Projekts steht, statt
+ * selbst Läufe zu lesen. Beendete Läufe kommen aus den aufbewahrten Zeilen dieser Erweiterung, offene und die Freigabe über
+ * die Operationen `workflows.*` am Tor, als sie selbst: Hinter einer Fähigkeit steht keine Anfrage.
+ */
+import { workflowsEffectPlan, workflowsListRuns } from '../../../../shared/agent-api/operations/read-the-workflow-runs'
+import type { AbsolutePath } from '../../../../shared/brands'
+import type { ImplOf } from '../../../../shared/capabilities'
+import { shortVersion, type RunOrigin } from '../../../../shared/checks/measurements'
+import { openState } from '../../../../shared/checks/results'
+import { standings, type CheckEvidence } from '../../../../shared/checks/standing'
+import { checkOfWorkflow, type CheckWorkflow } from '../../../../shared/checks/workflows'
+import type { ProjectCheck } from '../../../../shared/pr-checks'
+import type { AgentApiGate } from '../../../agent-api'
+import { readCommittedChecks, readProjectChecks, type Measurements } from '../../../checks'
+import type { EnvironmentFiles } from '../../../ports/environment-files'
+import type { GitWorkflow } from '../../../ports/git'
+import { askWorkflows, versionOf, type AskWorkflows } from './ask-workflows'
+import { checkOutcome } from './outcome'
+import { checkOverview } from './overview'
+
+interface Parts {
+  files: EnvironmentFiles
+  git: Pick<GitWorkflow, 'namesAt' | 'textAt' | 'tip' | 'remoteTip'>
+  measurements: Pick<Measurements, 'read' | 'begun'>
+  originOf: OriginOf
+  /** Fragt am Tor als diese Erweiterung. */
+  gate: ReturnType<AgentApiGate['forExtension']>
+}
+/** Der Stand eines Ordners für einen Lauf von Hand; ohne Repository oder Commit keiner. */
+export type OriginOf = (environment: AbsolutePath) => Promise<Omit<RunOrigin, 'run'> | undefined>
+type Standing = ImplOf<'project-checks', 'main'>['standing']
+type Pull = Parameters<Standing>[0]
+
+const RECENT = 100
+
+export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> {
+  const { files, git, measurements, gate, originOf } = parts
+  const asking = (environment: AbsolutePath): AskWorkflows =>
+    askWorkflows((operation, input) => gate.call(operation, input, { environment }))
+
+  /** Die Checks des Ziel-Branches: seine Spitze, sonst der zuletzt geholte und dann der lokale Stand. */
+  async function wanted({ environment, base, baseHead }: Pull) {
+    const tips = [
+      async () => baseHead ?? undefined,
+      async () => (base === null ? undefined : valueOf(await git.remoteTip(environment, base))),
+      async () => (base === null ? undefined : valueOf(await git.tip(environment, base)))
+    ]
+    for (const tip of tips) {
+      const commit = (await tip())?.trim()
+      if (!commit) continue
+      const read = await readCommittedChecks({ git, sha256: files.hash.sha256OfText }, environment, commit)
+      if (!('reason' in read)) return read
+    }
+    return undefined
+  }
+
+  /** Was in einem Ordner lief und noch läuft; `undefined`, wenn sich die beendeten nicht lesen lassen. */
+  async function evidence(folder: AbsolutePath, pull: Pull): Promise<CheckEvidence[] | undefined> {
+    const kept = await measurements.read(folder)
+    if (!kept) return undefined
+    const inOwnFolder = folder === pull.checkout
+    const own = (number: string | undefined) => inOwnFolder || (number !== undefined && number === pull.number)
+    const ended = kept.runs.map((one) => ({ ...one, own: own(one.pull) }))
+    // Ist der Ordner gerade nicht offen, läuft darin auch nichts.
+    const recent = await asking(folder)(workflowsListRuns, { limit: RECENT })
+    if ('reason' in recent) return ended
+    const { runs } = recent.value
+    const open = runs.flatMap((run): CheckEvidence[] => {
+      const check = checkOfWorkflow(run.workflow.id)
+      const state = openState(run, runs)
+      if (check === undefined || !state) return []
+      const from = run.commit ? { commit: run.commit } : kept.origins.find((one) => one.run === run.runId)
+      return [
+        {
+          ...{ run: run.runId, check, state, startedAt: run.startedAt, own: own(run.pull) },
+          durationMs: Math.max(0, run.durationMs - run.waitedMs),
+          ...(run.workflow.version && { version: shortVersion(run.workflow.version) }),
+          ...(from && { commit: from.commit }),
+          ...(from && 'uncommitted' in from && from.uncommitted && { uncommitted: true })
+        }
+      ]
+    })
+    const openRuns = new Set(open.map(({ run }) => run))
+    return [...open, ...ended.filter(({ run }) => !openRuns.has(run))]
+  }
+
+  /** Nennt die Fassung in diesem Ordner. Fehlt ein Ergebnis, weil der Mensch sie noch nicht freigegeben hat? */
+  async function withApproval(row: ProjectCheck, one: CheckWorkflow | undefined, environment: AbsolutePath) {
+    if (!one || (row.state !== 'missing' && row.state !== 'stale')) return row
+    const version = versionOf(one)
+    const read = await asking(environment)(workflowsEffectPlan, version)
+    if ('reason' in read) return row
+    const { file } = version
+    if (read.value.granted && read.value.calls.every(({ granted }) => granted)) return { ...row, file }
+    const { because: _because, ...rest } = row
+    return { ...rest, file, state: 'approval' as const }
+  }
+
+  async function standing(pull: Pull): Promise<ProjectCheck[]> {
+    const { environment, checkout, head } = pull
+    const target = await wanted(pull)
+    if (!target) {
+      // Kennt Git den Ziel-Branch hier nicht, ist kein Check bestanden; ohne Checks im Ordner geht es sie nichts an.
+      const here = await readProjectChecks(files, environment)
+      return 'reason' in here ? [] : standings(here.checks, undefined, head)
+    }
+    const { checks, problems } = target
+    if (!checks.length && !problems.length) return []
+    const folders = [...new Set(checkout ? [environment, checkout] : [environment])]
+    const found = await Promise.all(folders.map((folder) => evidence(folder, pull)))
+    const runs = found.every((one) => one !== undefined) ? found.flat() : undefined
+    const rows = await Promise.all(
+      standings(checks, runs, head).map((row) =>
+        withApproval(
+          row,
+          checks.find(({ check }) => check.name === row.name),
+          environment
+        )
+      )
+    )
+    // Eine Definition, die im Ziel-Branch nicht gilt, sperrt nichts: Sonst ließe sie sich nicht mehr reparieren.
+    const broken = [...new Set(problems.map(({ file }) => file))].map((file) => ({
+      ...{ name: file, title: file, required: false },
+      state: 'unavailable' as const
+    }))
+    return [...rows, ...broken]
+  }
+
+  return {
+    standing: async (pull) => ({ value: await standing(pull) }),
+    outcome: checkOutcome(asking),
+    overview: checkOverview({ files, measurements, asking }),
+    async began({ environment, run }) {
+      const origin = await originOf(environment)
+      if (origin) await measurements.begun(environment, { ...origin, run })
+      return { value: null }
+    }
+  }
+}
+
+const valueOf = (read: { value: string } | { reason: string }) => ('value' in read ? read.value : undefined)

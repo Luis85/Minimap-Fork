@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "catalog": {
+    "entries": [
+      {
+        "id": "00000000-0000-4000-8000-000000000902",
+        "path": "Notizen/Übersicht.md",
+        "at": 1796893200902,
+        "bytes": 5,
+        "kind": "named",
+        "name": "Vor dem Umbau"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000901",
+        "path": "Notizen/Übersicht.md",
+        "at": 1796893200901,
+        "bytes": 5,
+        "kind": "automatic",
+        "name": null
+      }
+    ],
+    "pending": []
+  }
+}

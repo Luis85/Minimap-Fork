@@ -28,17 +28,18 @@ export function startClient(gate: DeviceConnection | undefined): RemoteStarts {
         projects(),
         read('providers.capabilities', { project }, remoteOffer.entries.providers)
       ])
-      const worktree = open.find((row) => row.id === project)?.worktree
+      const { worktree, shared } = open.find((row) => row.id === project) ?? {}
       if (worktree === undefined || !choices) return
       const providers = connections.map(({ id, state }) => {
         if (state !== 'ready') return notOffered(id, state)
         return choices.find((item) => item.id === id) ?? notOffered(id, 'unavailable')
       })
-      return { worktree, providers }
+      return { worktree, ...(shared && { shared }), providers }
     },
-    async start(input, authorized) {
+    async start(input, authorized, onProgress, cancelled) {
       if (!gate) return { reason: 'right' }
-      const reply = await gate.call('sessions.start', { ...input, kind: 'native' }, { deviceCurrent: authorized })
+      const order = { ...input, kind: 'native' }
+      const reply = await gate.call('sessions.start', order, { deviceCurrent: authorized, onProgress, cancelled })
       if ('reason' in reply) {
         switch (reply.reason) {
           case 'outside-scope':

@@ -43,14 +43,7 @@ import {
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
 import { handOver, type HandoverTarget } from '../../shared/interactions/handover'
 import type { InteractionEventId, InteractionId } from '../../shared/interactions/ids'
-import {
-  expireIfDue,
-  isDue,
-  isFinal,
-  isOpen,
-  type Interaction,
-  type Owner
-} from '../../shared/interactions/interaction'
+import { expireIfDue, isDue, isFinal, isOpen, type Interaction } from '../../shared/interactions/interaction'
 import type { InteractionInput, InteractionRequest } from '../../shared/interactions/mcp'
 import {
   interactionCapabilities,
@@ -75,19 +68,13 @@ import { memoryKeeping, type BookKeeping } from './book-keeping'
 import { waitListeners, waitOnBook } from './book-wait'
 import { isCoreRequest } from './core-request'
 import { createExpiryTimer } from './expiry-timer'
+import { ownerOf } from './owner-of'
 
 interface BookControllerParts {
   now(): number
   newId(): InteractionId
   newEventId(): InteractionEventId
 }
-
-const ownerOf = ({ environmentId, workdir, principal, sessionId }: InteractionCaller): Owner => ({
-  environmentId,
-  ...(workdir !== undefined && { workdir }),
-  principal,
-  sessionId
-})
 
 const answer = (result: object | Refusal): InteractionAnswer => ('reason' in result ? result : { value: result })
 
@@ -270,6 +257,8 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     if ('reason' in page) return page
     // Holt der Agent die Antwort selbst ab, gilt sie wie im offenen Warten als beantwortet (Q94).
     if (page.events.length > 0) waits.announcer(ownerOf(caller))('answered', interaction)
+    // Auch ohne Bestätigung hat er sie nun: Ein zweiter Lauf für dieselbe Antwort beginnt nicht (remote-control/432).
+    for (const event of page.events) if (event.sequence > page.acknowledged) keeping.offered(interaction, event)
     if (page.interaction !== interaction) {
       const acked = keeping.acknowledge(interaction, page.acknowledged)
       if ('reason' in acked) return kept(acked)
@@ -462,7 +451,11 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     restoreVersion: typeof restoreVersion
     reviseModel: typeof reviseModel
     deliveries: typeof deliveries
+    /** Ob sich Fragen und Aufträge der Umgebung gerade lesen lassen; sonst heißt eine leere Liste nichts. */
+    isReadable(environmentId: string): boolean
     book(): typeof book
+    /** Liest jede schon gelesene Umgebung neu: Was der Speicher entfernt hat, verlässt das Buch. */
+    reload(): void
     /** Die Interaktionen einer Umgebung, mit den gespeicherten. */
     interactionsOf(environmentId: string): Interaction[]
     /** Meldet jede gespeicherte Änderung einer Interaktion, nach einem Schreibschritt mit dem Stand davor. */
@@ -483,7 +476,11 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     restoreVersion,
     reviseModel,
     deliveries,
+    isReadable: (environmentId) => restore(environmentId) && !!keeping.pending(environmentId),
     book: () => book,
+    reload() {
+      for (const environmentId of [...restored]) resync(environmentId)
+    },
     interactionsOf(environmentId) {
       restore(environmentId)
       return Object.values(book.interactions)

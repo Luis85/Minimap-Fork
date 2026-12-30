@@ -1,7 +1,7 @@
 /** Ein gekoppeltes Gerät folgt dem Terminal und schreibt gegen die zuletzt gesehene Fassung (agenten-zugriff/60). */
 import * as v from 'valibot'
 import { deviceInputs } from '../device-inputs'
-import { remoteView, type RemoteInputRefusal } from '../../remote'
+import { remoteView, type TerminalRefusal } from '../../remote'
 import { defineOperation, type OwnReasonClass } from '../define-operation'
 
 const terminal = {
@@ -16,7 +16,7 @@ const terminal = {
     unsuited: 'other',
     command: 'other',
     failed: 'other'
-  } satisfies Record<RemoteInputRefusal, OwnReasonClass>
+  } satisfies Record<TerminalRefusal, OwnReasonClass>
 } as const
 
 export const remoteScreen = defineOperation({

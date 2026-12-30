@@ -20,7 +20,7 @@
  * dessen Fuse `runAsNode` aus ist (security/03). Beim Entwickeln steht das
  * Hauptbündel vorne, das Electron laden soll.
  */
-import { chmod, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
+import { readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { absolutePath, type AbsolutePath } from '../../../shared/brands'
 import type { SessionServerCommand } from '../../../shared/agent-api/session-server'
@@ -28,13 +28,13 @@ import { mcpServerArguments, type McpServerKind } from '../../../shared/mcp/serv
 import type { StudioServerCommand } from '../../../shared/studio/studio-tool'
 import type { StudioPipeListener, StudioPipePeer, LocalToolHost, ToolConfigFiles } from '../../ports/studio-tool'
 import { listenForLines } from '../pipe-lines'
-import { renameWithRetry } from '../rename-with-retry'
+import { writePrivateFile } from '../private-file'
 
 /** Länger darf eine Zeile an der Pipe nicht werden; sonst endet die Verbindung. */
 const MAX_LINE = 1024 * 1024
 const KEY = /^[a-z0-9-]{1,64}$/
-/** Eine Datei dieses Ordners, auch eine halb geschriebene. */
-const CONFIG_FILE = /^[a-z0-9-]{1,64}\.json(\.part)?$/
+/** Eine Datei dieses Ordners, auch der Entwurf eines abgebrochenen Schreibens (`.part`: ältere Fassungen). */
+const CONFIG_FILE = /^[a-z0-9-]{1,64}\.json(\.part|\.[0-9a-f-]{36})?$/
 
 export interface HostOptions {
   /** Der Ordner der Konfigurationsdateien in den App-Daten. */
@@ -94,16 +94,8 @@ export function toolConfigFiles(folder: AbsolutePath): ToolConfigFiles {
     async writeConfig(key, text) {
       if (!KEY.test(key)) return { reason: 'failed' }
       const path = configPath(key)
-      try {
-        await mkdir(folder, { recursive: true, mode: 0o700 })
-        const partial = `${path}.part`
-        await writeFile(partial, text, { mode: 0o600 })
-        await chmod(partial, 0o600)
-        await renameWithRetry(partial, path)
-        return absolutePath(path)
-      } catch {
-        return { reason: 'failed' }
-      }
+      const written = await writePrivateFile(path, text)
+      return 'reason' in written ? { reason: 'failed' } : absolutePath(path)
     },
     async removeConfig(key) {
       if (KEY.test(key)) await rm(configPath(key), { force: true }).catch(() => undefined)

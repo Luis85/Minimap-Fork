@@ -6,21 +6,30 @@ import { createApp } from 'vue'
 import { currentLanguage, setLanguage } from '../composables/use-i18n'
 import { remoteText } from '../../../shared/i18n/remote'
 import { connectionKey, createConnection } from './composables/use-connection'
-import { invitationIn } from './invitation'
+import { invitationIn } from './pairing/invitation'
+import { noticeIn } from './notice'
 import { createNotifications, notificationsKey } from './composables/use-notifications'
 import PhoneApp from './PhoneApp.vue'
+import nuxtUi from '@nuxt/ui/vue-plugin'
 import '../styles.css'
 import '../sessions/status.css'
 import './phone.css'
+import './theme/theme.css'
+import 'virtual:phone-ui'
 
 const { lang, dataset } = document.documentElement
 setLanguage(lang === 'en' ? 'en' : 'de')
-const connection = createConnection(dataset['scope'] ?? '')
+const connection = createConnection(dataset['scope'] ?? '', dataset['version'])
 const notifications = createNotifications(() => remoteText(currentLanguage()).notification)
 void notifications.register()
 // Der Einmalcode steht nur im Hash und bleibt nicht in Adresse und Verlauf stehen. Wartet er noch auf ein Ja, bleibt er
 // dort: So nimmt ihn auch der Safari-Knopf der fremden Ansicht mit.
 const invitation = invitationIn(location.hash, navigator)
-if (!invitation.ask) history.replaceState(null, '', '/')
+// Wohin eine Meldung führt, liest die Seite selbst (use-notice.ts).
+if (!invitation.ask && location.hash && !noticeIn(location.hash)) history.replaceState(null, '', '/')
 void connection.start(invitation)
-createApp(PhoneApp).provide(connectionKey, connection).provide(notificationsKey, notifications).mount('#app')
+createApp(PhoneApp)
+  .provide(connectionKey, connection)
+  .provide(notificationsKey, notifications)
+  .use(nuxtUi)
+  .mount('#app')

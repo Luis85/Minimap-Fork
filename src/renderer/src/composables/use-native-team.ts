@@ -1,4 +1,5 @@
 import { computed, ref, shallowRef, onMounted, onScopeDispose, watch } from 'vue'
+import { isOccupied } from '../../../shared/sessions/native-reason'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { TeamLaunch, TeamEvidence } from '../../../shared/sessions/native-team'
 import { teamPrompt } from '../../../shared/sessions/native-team'
@@ -134,7 +135,7 @@ export function useNativeTeam(props: Inputs, notify: () => void, sending: (busy:
   function problem(reason: string) {
     if (isProjectStop(reason)) return words.value.failures.refusals[reason]
     if (reason === 'invalid-input') return t.value.stale
-    if (reason === 'busy' || reason === 'missing-folder') return t.value.conflict
+    if (isOccupied(reason) || reason === 'missing-folder') return t.value.conflict
     if (reason === 'wrong-account' || reason === 'permission-required' || reason === 'signed-out')
       return t.value.credentials
     return t.value.failed

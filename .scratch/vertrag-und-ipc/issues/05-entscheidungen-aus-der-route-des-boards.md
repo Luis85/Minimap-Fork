@@ -24,4 +24,4 @@
 
 ## Comments
 
-- 2026-12-29, Konformitätsprüfung auf `29965edfef`: `seedSet`, `keepsConfigPrompts` und `rootProblem` stehen nicht mehr in `src/main/ipc/routes/workflow.ts`; die Route reicht nur noch weiter. Ob die Unit-Tests aus Kriterium 2 da sind, ist nicht geprüft.
+- 2026-12-30, Konformitätsprüfung auf `3067d0e078`: `seedSet`, `keepsConfigPrompts` und `rootProblem` stehen nicht mehr in `src/main/ipc/routes/workflow.ts`; die Route reicht nur noch weiter. Ob die Unit-Tests aus Kriterium 2 da sind, ist nicht geprüft.

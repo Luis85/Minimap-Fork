@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { absolutePathSchema } from '../brands'
 import { ACCOUNT_HOLDS } from '../cli-calls/types'
 import { repeatSchema } from '../workflow/repeat-check'
 import { effectPlanSchema } from './effects'
@@ -128,6 +129,8 @@ const snapshot = v.object({
   pull: v.optional(pullOriginSchema),
   /** Eine Aktivierung startete ihn, kein Mensch: Seine neuen Sessions fragen nicht vor jedem Schreiben (workflows/74). */
   unattended: v.optional(v.literal(true)),
+  /** Der Worktree der Umgebung, für den ihn jemand startete (checks/13); ohne ihn gilt der Ordner der Umgebung. */
+  worktree: v.optional(absolutePathSchema),
   definition: workflowDefinitionSchema,
   source: v.optional(
     v.object({

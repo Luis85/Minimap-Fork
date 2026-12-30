@@ -3,9 +3,9 @@ import { once } from 'node:events'
 import { mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { rolldown } from 'rolldown'
+import { pathToFileURL } from 'node:url'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import { bundleWorker } from '@tests/fakes/worker-bundle'
 import { crashFixture, type CrashProvider } from './delivery-crash-fixture'
 
 const wait = { timeout: 10_000, interval: 50 }
@@ -24,31 +24,7 @@ beforeAll(async () => {
   buildDir = await mkdtemp(join(tmpdir(), 'minimap-inbox-kill-worker-'))
   const file = join(buildDir, 'fixture.mjs')
   workerSource = pathToFileURL(file)
-  const bundle = await rolldown({
-    input: fileURLToPath(new URL('./delivery-crash-fixture.ts', import.meta.url)),
-    platform: 'node',
-    preserveEntrySignatures: 'strict',
-    resolve: {
-      alias: {
-        '@src': fileURLToPath(new URL('../../../../src', import.meta.url)),
-        '@tests': fileURLToPath(new URL('../../..', import.meta.url))
-      }
-    },
-    plugins: [
-      {
-        name: 'worker-pfad',
-        load(id) {
-          if (id.endsWith('?modulePath')) return 'export default ' + JSON.stringify(id.slice(0, -'?modulePath'.length))
-          return null
-        }
-      }
-    ]
-  })
-  try {
-    await bundle.write({ file, format: 'esm', codeSplitting: false })
-  } finally {
-    await bundle.close()
-  }
+  await bundleWorker(new URL('./delivery-crash-fixture.ts', import.meta.url), file)
 })
 afterAll(async () => {
   if (buildDir) await rm(buildDir, { recursive: true, force: true })

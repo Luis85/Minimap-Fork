@@ -2,7 +2,7 @@
  * Die erste Custom-Seite mit einer einzelnen Auswahl (agent-driven-interactions/04,
  * vertrag.md „Custom liefert … ein im zugewiesenen Arbeitsbereich aufgelöstes
  * Manifest“): Inhaltstyp `custom` mit einem Paketordner relativ zur Umgebung,
- * der HTML-Datei des Einstiegs und genau einer Frage mit ihren Optionen.
+ * der HTML-Datei des Einstiegs und höchstens einer Frage mit ihren Optionen.
  *
  * Die Frage steht im Inhalt des Agenten, nicht im Gast: Der App-Rahmen zeigt
  * Frage, Option und Vorschau aus diesem Inhalt. Der Gast meldet nur, welche
@@ -35,9 +35,9 @@ const isPackagePath = (path: string): boolean => {
 }
 
 /**
- * Der Ordner der Kopien des Studios im Projekt (agent-driven-interactions/20), neben `prototypes/`. Als einziger
- * Punktordner darf er ein Paket sein, und nur für eine Seite, die die App anlegt (`answer: 'frame'`, das ein Agent
- * nie setzt): So kommt eine Kopie mit Skript und Stil vollständig als neue Frage zurück (Review B6).
+ * Der Ordner der Kopien des Studios im Projekt (agent-driven-interactions/20), neben `prototypes/`. Er darf trotz seines
+ * Punkts ein Paket sein, aber nur für eine Seite, die die App anlegt (`answer: 'frame'`, das ein Agent nie setzt): So
+ * kommt eine Kopie mit Skript und Stil vollständig als neue Frage zurück (Review B6).
  */
 export const STUDIO_IMPORTS_FOLDER = '.minimap/studio/imports'
 
@@ -45,6 +45,12 @@ export const STUDIO_IMPORTS_FOLDER = '.minimap/studio/imports'
 const isStudioImport = (path: string): boolean => {
   const rest = path.startsWith(`${STUDIO_IMPORTS_FOLDER}/`) ? path.slice(STUDIO_IMPORTS_FOLDER.length + 1) : ''
   return isSegment(rest)
+}
+
+/** Ein Clickdummy unter `.scratch/<Bereich>/prototype/<Thema>`, nur für eine Seite, die ein Agent anlegt (remote-control/144). */
+const isPrototype = (path: string): boolean => {
+  const [scratch, area = '', kind, ...topic] = path.split('/')
+  return scratch === '.scratch' && isSegment(area) && kind === 'prototype' && isPackagePath(topic.join('/'))
 }
 
 const packageSchema = v.pipe(v.string(), v.maxLength(1_024))
@@ -80,7 +86,8 @@ const customPageSchema = v.pipe(
     /** Inline-HTML (Ticket 12): wird als `index.html` zum Stand, wie ein Paket mit nur dieser Datei. */
     html: v.exactOptional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(INLINE_MAX))),
     entry: v.optional(entrySchema, 'index.html'),
-    question: questionSchema,
+    /** Fehlt sie, ist die Seite nur zum Ansehen, ein Bericht statt einer Entscheidung (remote-control/144). */
+    question: v.exactOptional(questionSchema),
     /** Dateien der Umgebung, die die Seite als Kopie braucht; jede erst nach Freigabe im Rahmen (Ticket 10). */
     files: v.exactOptional(fileRequestsSchema),
     /** Netzaufrufe, die der Host nach Freigabe im Rahmen für die Seite abruft (Ticket 35). */
@@ -94,7 +101,7 @@ const customPageSchema = v.pipe(
   v.forward(
     v.check(
       ({ package: path, answer }) =>
-        path === undefined || isPackagePath(path) || (answer === 'frame' && isStudioImport(path))
+        path === undefined || isPackagePath(path) || (answer === 'frame' ? isStudioImport(path) : isPrototype(path))
     ),
     ['package']
   ),
@@ -119,6 +126,7 @@ export function readCustomPage(
   const read = v.safeParse(customPageSchema, content)
   if (!read.success) return inputBreach(read.issues, '/content')
   const { question } = read.output
+  if (!question) return schema || read.output.answer ? breach('/content/question', 'required') : read.output
   const rejected = schema && question.options.some((option) => checkAnswer(schema, { [question.id]: option.id }))
   return rejected ? breach('/schema', 'schema_mismatch') : read.output
 }
@@ -142,7 +150,7 @@ export function pageOf(interaction: Interaction): CustomPage | undefined {
  * deren Option der Rahmen wählt (Ticket 20), immer.
  */
 export function optionOfProposal(page: CustomPage, proposal: GuestProposal): string | undefined {
-  if (page.answer === 'frame') return undefined
+  if (page.answer === 'frame' || !page.question) return undefined
   if (proposal.kind !== 'selection' || proposal.questionId !== page.question.id) return undefined
   const [optionId, ...more] = proposal.optionIds
   if (more.length > 0 || !page.question.options.some((option) => option.id === optionId)) return undefined
@@ -152,7 +160,7 @@ export function optionOfProposal(page: CustomPage, proposal: GuestProposal): str
 /** Die strukturierte Antwort zu einer Option: `{ <Frage>: <Option> }`, geprüft am Nutzschema, falls es eines gibt. */
 export function answerOf(interaction: Interaction, optionId: string): Record<string, string> | undefined {
   const page = pageOf(interaction)
-  if (!page?.question.options.some((option) => option.id === optionId)) return undefined
+  if (!page?.question?.options.some((option) => option.id === optionId)) return undefined
   const payload = { [page.question.id]: optionId }
   return interaction.schema && checkAnswer(interaction.schema, payload) ? undefined : payload
 }

@@ -24,10 +24,11 @@ export function wireReferences(
   })
 }
 
-/** Ob ein Verweis ohne den Inhalt kommt, den er braucht; Zitat und Prüfzeile tragen ihn selbst, ein Skill braucht keinen. */
+/** Zitat und Prüfzeile tragen ihren Inhalt selbst; ein Skill und ein Eintrag oder eine Ansicht aus Minimap brauchen keinen. */
+const COMPLETE: ReadonlySet<string> = new Set(['quote', 'review-line', 'skill', 'minimap-item', 'minimap-view'])
+
+/** Ob ein Verweis ohne den Inhalt kommt, den er braucht. */
 export function lacksContent(references: readonly WireReference[], contents: readonly Content[] | undefined): boolean {
   const known = new Set(contents?.map((item) => item.index))
-  return references.some(
-    (ref, index) => ref.kind !== 'quote' && ref.kind !== 'review-line' && ref.kind !== 'skill' && !known.has(index)
-  )
+  return references.some(({ kind }, index) => !COMPLETE.has(kind) && !known.has(index))
 }

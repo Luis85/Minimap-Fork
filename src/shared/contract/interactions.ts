@@ -11,6 +11,7 @@ import * as v from 'valibot'
 import { keptRecord } from '../util/whole-record'
 import { sessionIdSchema } from '../brands'
 import { browserReasonSchema } from '../browser'
+import { ANSWER_HOLDS } from '../interactions/answer-hold'
 import { c4ModelSchema } from '../interactions/c4/model'
 import { jsonLength } from '../interactions/canonical-json'
 import { FRAME_ACTIONS, type SentAnswer } from '../interactions/custom-page'
@@ -106,6 +107,7 @@ const item = schemaOf<FrameItem>()(
     purpose: v.exactOptional(v.picklist(['quiz', 'report'])),
     changedAt: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
     pendingDelivery: v.exactOptional(v.picklist(['outstanding', 'offered', 'waiting'])),
+    deliveryHold: v.exactOptional(v.picklist(ANSWER_HOLDS)),
     guestEnded: v.exactOptional(v.picklist(GUEST_ENDS)),
     nextVersion: v.exactOptional(v.picklist(NEXT_VERSION_STEPS)),
     recheck: v.exactOptional(v.pipe(v.array(text(128)), v.maxLength(200))),

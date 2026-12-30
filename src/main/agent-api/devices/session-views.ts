@@ -7,7 +7,8 @@ import {
   sessionsRead,
   sessionsWatch
 } from '../../../shared/agent-api/operations/read-sessions'
-import { remoteHistory, remoteRows, remoteView, type RemoteView } from '../../../shared/remote'
+import { remoteHistory, remoteRows, remoteView, type RemoteRow, type RemoteView } from '../../../shared/remote'
+import { viewFor, withoutRequest } from '../../../shared/remote/device-rights'
 import { callerScope, type OperationHandlers } from '../gate'
 import type { StreamSource } from '../operation-stream'
 import type { DevicePass } from '../device-entrance'
@@ -25,12 +26,20 @@ export const deviceSessionOperations = [
 async function viewOf(device: DevicePass, id: string): Promise<RemoteView | undefined> {
   const view = await device.targets.sessions?.read(id)
   if (!view || view.terminal) return
-  const { control, start } = device.caller
-  const shown = { ...view, control }
-  if (!control) delete shown.requests
-  if (!start) delete shown.continueIn
-  if (!start && !control) delete shown.runId
-  return shown
+  return viewFor(view, device.caller)
+}
+
+/** Die offene Anfrage erfährt nur, wer sie beantworten darf. */
+async function rowsFor(device: DevicePass): Promise<RemoteRow[] | undefined> {
+  const rows = await device.targets.sessions?.list()
+  return device.caller.control ? rows : rows?.map(withoutRequest)
+}
+
+/** Was die Zeilen zeigen. Das Alter wird zum Zeitpunkt: Vergeht nur Zeit, zählt das Handy selbst weiter. */
+function rowsMark(rows: readonly RemoteRow[]): string {
+  const now = Date.now()
+  const since = (quietMs: number | undefined) => quietMs !== undefined && Math.round((now - quietMs) / 1_000)
+  return JSON.stringify(rows.map(({ quietMs, ...row }) => [row, since(quietMs)]))
 }
 
 /** Während der ersten Lesung eingegangene Änderungen folgen ihr. Bei mehreren genügt der neueste ganze Stand. */
@@ -38,11 +47,14 @@ function changes<T>(
   device: DevicePass,
   id: string,
   signal: AbortSignal,
-  read: () => Promise<T | undefined>
+  read: () => Promise<T | undefined>,
+  /** Woran sich ein neuer Stand erkennt; ohne Angabe gilt jeder als neu. */
+  markOf?: (value: T) => string
 ): StreamSource<T, T> {
   let seq = 0
+  let sent: string | undefined
   let pending: Promise<unknown> = Promise.resolve()
-  function snapshot() {
+  function next() {
     const frame = pending.then(async () => {
       if (signal.aborted || !(await device.allowed()) || device.recheck()) throw new Error()
       const value = await read()
@@ -53,7 +65,11 @@ function changes<T>(
     return frame
   }
   return {
-    snapshot,
+    async snapshot() {
+      const frame = await next()
+      sent = markOf?.(frame.value)
+      return frame
+    },
     subscribe(report, fail) {
       const sessions = device.targets.sessions
       if (!sessions) throw new Error('unavailable')
@@ -69,8 +85,11 @@ function changes<T>(
       async function refresh() {
         dirty = false
         try {
-          const frame = await snapshot()
-          if (active && !signal.aborted) report(frame)
+          const frame = await next()
+          const mark = markOf?.(frame.value)
+          if (!active || signal.aborted || (mark !== undefined && mark === sent)) return
+          sent = mark
+          report(frame)
         } catch {
           if (active && !signal.aborted) fail?.()
         } finally {
@@ -97,8 +116,8 @@ export const deviceSessionHandlers: OperationHandlers<typeof deviceSessionOperat
   'sessions.list': {
     ...atDevice,
     async run({ device }) {
-      if (!device?.targets.sessions) return { reason: 'unavailable' }
-      const value = await device.targets.sessions.list()
+      const value = device && (await rowsFor(device))
+      if (!value) return { reason: 'unavailable' }
       const reason = device.recheck()
       return reason ? { reason } : { ok: true, value }
     }
@@ -126,9 +145,8 @@ export const deviceSessionHandlers: OperationHandlers<typeof deviceSessionOperat
   'sessions.watch': {
     ...atDevice,
     async open({ device, signal }) {
-      const sessions = device?.targets.sessions
-      if (!device || !sessions) return { reason: 'unavailable' }
-      return changes(device, '', signal, () => sessions.list())
+      if (!device?.targets.sessions) return { reason: 'unavailable' }
+      return changes(device, '', signal, () => rowsFor(device), rowsMark)
     }
   },
   'sessions.timeline': {

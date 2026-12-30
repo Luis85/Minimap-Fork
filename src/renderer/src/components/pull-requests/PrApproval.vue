@@ -3,7 +3,8 @@ import PrReviewSummary from './PrReviewSummary.vue'
 import { usePrChange } from '../../composables/use-pr-change'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import PrProblem from './PrProblem.vue'
-import { passed } from '../../../../shared/pr-checks'
+import PrMissingChecks from './PrMissingChecks.vue'
+import { openRequired, passed } from '../../../../shared/pr-checks'
 import { computed } from 'vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import type { PullRequest, PrInspection } from '../../../../shared/pull-requests'
@@ -23,7 +24,8 @@ const unavailable = computed(
     !!props.inspection.incomplete ||
     (props.pr.platform !== null && !props.inspection.checksPassed) ||
     !!props.pr.blockers.length ||
-    !passed(props.inspection.workflows ?? [])
+    !passed(props.inspection.workflows ?? []) ||
+    openRequired(props.inspection.projectChecks).length > 0
 )
 </script>
 <template>
@@ -37,5 +39,6 @@ const unavailable = computed(
   >
     {{ m.approve }}
   </button>
+  <PrMissingChecks v-if="!approved" :checks="inspection.projectChecks" />
   <PrProblem :reason="problem" />
 </template>

@@ -5,7 +5,7 @@
  * Darum die sichtbare Liste regelmäßig nachlesen. Kein Fetch. Beim Schließen verfällt der Stand.
  */
 import { effectScope, onBeforeUnmount, onMounted, onScopeDispose, watch } from 'vue'
-import { onInstallationChanged } from '../app/follow-installation'
+import { onInstallationChanged } from '../git-bar/follow-installation'
 import { useGitBarStore } from '../stores/git-bar'
 import { useGitBranchStore } from '../stores/git-branch'
 import { useGitBranchesStore } from '../stores/git-branches'

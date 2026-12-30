@@ -30,6 +30,14 @@ import { deviceOperations, deviceViews } from './devices/views'
 import { deviceSessionOperations, deviceSessionHandlers } from './devices/session-views'
 import { deviceWriteOperations, deviceWriteHandlers } from './devices/write-sessions'
 import type { probeOperations } from './probe-operations'
+import { arrangePullHandler } from './devices/arrange-pull-handler'
+import { rankBacklogHandler } from './devices/rank-backlog-handler'
+import { accessRequestDeviceHandlers } from './devices/access-request-handlers'
+import { checkDeviceHandlers, type CheckHandlerParts } from './devices/check-handlers'
+import { answerQuestionHandler } from './devices/answer-question-handler'
+import { markReadHandler } from './devices/mark-read-handler'
+import { reportViewHandler } from './devices/report-view-handler'
+import { createPhoneViews } from './view/phone-views'
 import { projectHandlers } from './devices/project-handlers'
 import { remoteTerminalHandlers } from './devices/remote-terminal-handlers'
 import { deviceHandlers, type DeviceHandlerParts } from './devices/handlers'
@@ -37,6 +45,7 @@ import { ecsDecisionHandlers } from './ecs/decision-handlers'
 import { ecsHandlers, type EcsHandlerParts } from './ecs/handlers'
 import { eventHandlers, type EventHandlerParts } from './events/handlers'
 import type { OperationHandlers } from './gate'
+import { ownChatHandlers, type OwnChatHandlerParts } from './own-chat/handlers'
 import { projectKitHandlers, type ProjectKitHandlerParts } from './project-kit/handlers'
 import { showHandlers, type ShowHandlerParts } from './show/handlers'
 import { viewHandlers, type ViewHandlerParts } from './view/handlers'
@@ -44,8 +53,10 @@ import { workflowAssistantHandlers, type WorkflowAssistantHandlerParts } from '.
 import { workflowReadingHandlers, type WorkflowReadingHandlerParts } from './workflows/reading-handlers'
 import { workflowSkillHandlers, type WorkflowSkillHandlerParts } from './workflows/skill-handlers'
 import { workflowWritingHandlers, type WorkflowWritingHandlerParts } from './workflows/writing-handlers'
+import { grantRequestHandlers } from './workflows/request-handlers'
 import { workflowRightsHandlers } from './workflows/rights-handlers'
 import type { WorkflowRunHandlerParts } from './workflows/ask-runs'
+import { recordingHandlers } from './core/recording-handlers'
 import { workflowRunHandlers } from './workflows/run-handlers'
 import { workflowStartHandlers } from './workflows/start-handlers'
 import { workflowSteerHandlers } from './workflows/steer-handlers'
@@ -53,7 +64,8 @@ import { workflowSteerHandlers } from './workflows/steer-handlers'
 /**
  * Was die Handler aus dem Kern brauchen: Anwendungsfall 1 den Stand der Ansicht je Fenster (agenten-zugriff/08),
  * Anwendungsfall 2 dazu den Weg zu einem Fenster, die Dateien und die Namen der Aufrufer (agenten-zugriff/10), das ECS
- * das Produktmodell der Umgebung (studio-ecs/33), die Autopiloten den Dienst der Vorschläge (workflows/78),
+ * das Produktmodell der Umgebung (studio-ecs/33), die Autopiloten den Dienst der Vorschläge (workflows/78), der eigene Chat
+ * die nativen Chats (remote-control/127),
  * `core.status` Fassung, Fenster und die Einträge der Zugriffe (agenten-zugriff/34), `catalog.*` die Auskunft des Tors, was ein Aufrufer sieht (agenten-zugriff/39),
  * `board.*` und `workflows.*` die Dienste seiner Umgebung (agenten-zugriff/54), `access.journal` das Journal der Erteilungen (agenten-zugriff/45),
  * `access.grant`, `access.pre-grant` und `client-tokens.*` das Register und die Client-Tokens (agenten-zugriff/44),
@@ -81,11 +93,16 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   TicketCopyHandlerParts &
   WorkflowReadingHandlerParts &
   WorkflowRunHandlerParts &
+  CheckHandlerParts &
   WorkflowAssistantHandlerParts &
   WorkflowWritingHandlerParts &
   WorkflowSkillHandlerParts &
   AccessHandlerParts &
-  DeviceHandlerParts & { sessionReaders?: SessionReaders | undefined; autopilots: AutopilotHandlerParts }
+  DeviceHandlerParts & {
+    sessionReaders?: SessionReaders | undefined
+    autopilots: AutopilotHandlerParts
+    chats: OwnChatHandlerParts
+  }
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations>
 export function agentApiHandlers(parts: { probe: true }): OperationHandlers<typeof probeOperations>
@@ -98,18 +115,21 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       { ...deviceSessionHandlers, ...deviceWriteHandlers }
     )
   }
+  const phones = createPhoneViews(parts.now ?? (() => new Date()))
   return withViews<KernelOperations, typeof deviceOperations>(
     {
       ...sessionHandlers(parts.sessionReaders),
       ...sessionCommands(parts.sessionReaders),
       ...turnHandlers(parts.sessionReaders),
       ...preflightHandlers(parts.sessionReaders),
-      ...viewHandlers(parts),
+      ...viewHandlers({ ...parts, phones }),
       ...showHandlers(parts),
       ...ecsHandlers(parts),
       ...ecsDecisionHandlers,
       ...autopilotHandlers(parts.autopilots),
+      ...ownChatHandlers(parts.chats),
       ...coreHandlers(parts),
+      ...recordingHandlers(parts),
       ...catalogHandlers(parts),
       ...boardHandlers(parts),
       ...boardChangeHandlers(parts),
@@ -125,6 +145,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...workflowReadingHandlers(parts),
       ...workflowRunHandlers(parts),
       ...workflowRightsHandlers(parts),
+      ...grantRequestHandlers({ services: parts.services, nameOf: parts.autopilots.nameOf }),
       ...workflowStartHandlers(parts),
       ...workflowSteerHandlers(parts),
       ...workflowAssistantHandlers(parts),
@@ -134,6 +155,13 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...deviceHandlers(parts),
       ...remoteTerminalHandlers(),
       ...projectHandlers(),
+      ...arrangePullHandler(),
+      ...rankBacklogHandler(),
+      ...reportViewHandler(phones),
+      ...markReadHandler(),
+      ...answerQuestionHandler(),
+      ...checkDeviceHandlers(parts),
+      ...accessRequestDeviceHandlers(parts),
       ...eventHandlers(parts),
       ...projectKitHandlers(parts)
     },

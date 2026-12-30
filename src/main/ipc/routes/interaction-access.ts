@@ -8,7 +8,7 @@
 import { interactionAccess } from '../../../shared/contract/interaction-access'
 import { refuse } from '../../../shared/interactions/reasons'
 import type { FileGrants, NetworkGrants } from '../../interaction-frame'
-import type { InteractionAccess } from '../../interaction-mcp'
+import type { InteractionAccess, PageRetentionControl } from '../../interaction-mcp'
 import type { Disposable } from '../../ports/disposable'
 import type { AppRouter } from '../sender'
 import { ownedInteractions, type OwnedParts } from './interaction-owned'
@@ -17,6 +17,8 @@ const noEnvironment = { reason: 'no-environment' } as const
 
 interface AccessRouteParts extends OwnedParts {
   access: InteractionAccess
+  /** Wie lange Seiten bleiben (remote-control/256). */
+  retention: Pick<PageRetentionControl, 'choose'>
   /** Die Freigaben der Dateikopien; ohne (Build ohne Kopien) ist jede Frage `unavailable`. */
   fileGrants?: FileGrants | undefined
   /** Die Freigaben der Netzaufrufe (Ticket 35); ohne (kein Transport) ist jede Frage `unavailable`. */
@@ -24,7 +26,7 @@ interface AccessRouteParts extends OwnedParts {
 }
 
 export function routeInteractionAccess(router: AppRouter, parts: AccessRouteParts): Disposable {
-  const { access, registry, fileGrants, networkGrants } = parts
+  const { access, retention, registry, fileGrants, networkGrants } = parts
   const owned = ownedInteractions(parts)
   return router.area(interactionAccess, {
     state: (_input, sender) => {
@@ -35,6 +37,7 @@ export function routeInteractionAccess(router: AppRouter, parts: AccessRoutePart
       const environment = registry.environmentOf(sender)?.path
       return environment ? access.choose(environment, choice) : noEnvironment
     },
+    keep: ({ retention: value, confirmed }) => retention.choose(value, confirmed),
     files: ({ interactionId }, sender) => {
       const interaction = owned(sender, interactionId)
       if (!interaction) return refuse('unauthorized')

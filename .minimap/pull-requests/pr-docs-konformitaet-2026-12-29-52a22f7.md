@@ -63,7 +63,7 @@ github:
 
 ## Worum es geht
 
-**Was:** Die erste Konformitätsprüfung nach dem neuen Ablauf, gelesen auf `29965edfef`: Bericht, Verbesserungsplan mit fünf Schritten und Startwert der Kennzahlen. Der Abschnitt „Zielarchitektur“ ist beim beobachteten Stand nachgezogen; Regeln und Ziele sind unverändert.
+**Was:** Die erste Konformitätsprüfung nach dem neuen Ablauf, gelesen auf `3067d0e078`: Bericht, Verbesserungsplan mit fünf Schritten und Startwert der Kennzahlen. Der Abschnitt „Zielarchitektur“ ist nachgezogen und übernimmt zwei Entscheidungen des Nutzers vom 30. Dezember: der Server als Modul (E404) und der Model-Router (ADR 0069). Der Entwurf des Session-Dienstes und Paket 20 folgen jetzt ADR 0067.
 
 **Nutzen:** Es steht fest, wo Code und Ziel auseinandergehen und was zuerst kommt.
 
@@ -74,11 +74,11 @@ github:
 ## Tickets
 
 - Neu: architecture/167 (`needs-triage`), fünf Bestandslisten für Regeln, die niemand prüft
-- Kommentar ergänzt: sessions/103, sessions/104, vertrag-und-ipc/04, vertrag-und-ipc/05
+- Kommentar ergänzt: sessions/103, 104, 110, 111, 126, vertrag-und-ipc/04, vertrag-und-ipc/05
 
 ## Von Hand prüfen
 
-- Den [Bericht](https://github.com/MichaelKayos/Minimap/blob/docs/konformitaet-2026-12-29/docs/review/architektur-soll-ist-2026-12-29.md) lesen, vor allem „Verbesserungsplan“
+- Den [Bericht](https://github.com/MichaelKayos/Minimap/blob/docs/konformitaet-2026-12-29/docs/review/architektur-soll-ist-2026-12-30.md) lesen, vor allem „Verbesserungsplan“
 
 ## Offen
 
@@ -99,8 +99,8 @@ Nur Dokumente und Tickets, kein Code.
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [x] `npm run quality:static` und sieben Regeltests (241 Fälle) grün
-- [x] Fünf Tests zu Dokumenten (21 Fälle) grün, keine toten Links in den drei großen Dokumenten
+- [x] `npm run quality:static` und neun Regeltests (302 Fälle) grün
+- [x] Fünf Tests zu Dokumenten (21 Fälle) grün, keine toten Links in den geänderten Dokumenten
 - [ ] `npm run check:fast` nicht gelaufen
 - [ ] `node tests/e2e/run.mjs --affected` nicht gelaufen, kein Code geändert
 - [ ] `CI grün` auf dem letzten Commit

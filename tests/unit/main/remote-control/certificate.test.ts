@@ -42,8 +42,8 @@ async function profile() {
   const { shares, host, stock } = shareable()
   await stock.devices.start()
   const place = { pageRoot: join(root, 'phone'), folder, addresses: ['127.0.0.1'], port: 0 }
-  host.mockImplementation((chat, devices, trust, log) =>
-    serveRemote(chat, devices, trust, () => Buffer.of(), 'linux', place, log)
+  host.mockImplementation((chat, devices, certificate, log) =>
+    serveRemote({ chat, devices, certificate, log }, () => Buffer.of(), 'linux', place)
   )
   cleanups.push(() => shares.dispose())
   /** Schaltet ein; läuft der Server, kommt der Fingerabdruck, den er vorzeigt, sonst die Antwort. */
@@ -202,12 +202,13 @@ it('lässt sich nichts festhalten, startet der Server nicht und legt kein neues 
   expect(await turnOn()).toBe(await fingerprintIn(local))
 })
 
-/** Lässt das Ablegen von `local.pem` einmal scheitern. */
+/** Lässt das Ablegen von `local.pem` einmal scheitern, samt allen Anläufen von `renameWithRetry`. */
 function lockOnce() {
-  vi.mocked(rename).mockImplementationOnce(async (_from, to) => {
-    expect(to).toBe(local)
-    throw Object.assign(new Error(`EPERM: rename '${local}'`), { code: 'EPERM' })
-  })
+  for (let attempt = 0; attempt < 5; attempt++)
+    vi.mocked(rename).mockImplementationOnce(async (_from, to) => {
+      expect(to).toBe(local)
+      throw Object.assign(new Error(`EPERM: rename '${local}'`), { code: 'EPERM' })
+    })
 }
 
 it.each(['Erneuerung', 'erster Start'])(

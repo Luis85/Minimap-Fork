@@ -23,6 +23,19 @@ describe('PR-Datensatz', () => {
     expect(writeRecord({ ...pr, stage: 'design' }, parsed)).toContain('extra: ja')
     expect(writeRecord(pr, parsed)).toContain('## Übergaben\nBeleg')
   })
+  it('belegt Features beim Anlegen aus den Tickets vor, ohne Tickets nicht (remote-control/324)', () => {
+    expect(parseRecord(writeRecord(newRecord('csv', draft)))?.item.features).toEqual(['a'])
+    expect(writeRecord(newRecord('csv', { ...draft, tickets: [] }))).not.toContain('features')
+  })
+  it('schreibt in eine Akte ohne Features keine hinein und lässt unlesbare stehen (remote-control/324)', () => {
+    for (const line of ['', 'features: kosten\n']) {
+      const { features: _features, ...pr } = newRecord('csv', draft)
+      const old = writeRecord(pr).replace('schema_version: 3\n', 'schema_version: 3\n' + line)
+      const read = parseRecord(old)!
+      const next = writeRecord({ ...read.item, stage: 'design' }, read)
+      expect(next.match(/^features.*$/gm)).toEqual(line ? [line.trim()] : null)
+    }
+  })
   it('behält beim Schreiben alle GitHub-Zuweisungen und lokale Übergaben', () => {
     const source = [
       '---',

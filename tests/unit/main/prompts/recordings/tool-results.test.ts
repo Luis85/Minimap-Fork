@@ -7,7 +7,8 @@
  * - Die eigenen Werkzeuge (`main/local-agent/`): leere Datei, Ausschnitt mit und ohne Zahl der Zeilen, langer und
  *   leerer Ordner, keine und zu viele Treffer, bearbeitet und angelegt.
  * - Claude Code: die Zeile `control_response` einer Ablehnung (`adapters/claude-native/decisions.ts`).
- * Englisch ist der Wortlaut von vor dem Umzug in den Katalog, Deutsch ist neu (P2). Die Texte kommen über
+ * Englisch ist der Wortlaut von vor dem Umzug in den Katalog, Deutsch ist neu (P2); lehnt Minimap selbst ab, nennt die
+ * Zeile seit remote-control/200 den Grund. Die Texte kommen über
  * `createPrompts` wie in der App; ein Pfad mit `{{…}}` und `$&` bleibt wörtlich.
  */
 import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'

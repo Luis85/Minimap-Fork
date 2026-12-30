@@ -5,7 +5,7 @@ import { permitsSessionReuse, promptLevel } from '../../shared/workflows/effects
 import { targets } from '../../shared/provider-settings'
 import { folderKey, pathPlatformFor } from '../../shared/path-containment'
 import { gitAction } from '../../shared/workflows/git'
-import { writesCheckout } from '../../shared/workflows/checkout'
+import { sharesCheckout, writesCheckout } from '../../shared/workflows/checkout'
 import type { RouteDependencies } from '../ipc/routes/all'
 import type { SetupShell } from '../ports/setup-shell'
 import {
@@ -101,6 +101,12 @@ function gitFor(parts: RouteDependencies, gitFiles: Pick<WorktreeFiles, 'realPat
         end: async () => 'failed'
       })
       return result.ok
+    },
+    discard: (root, tree, commit) => worktrees.discardOfRun(root, tree, commit, { sessions: list, terminals }),
+    async furnish(root, path, signal) {
+      const place = await worktrees.agentWorktreeOf(root, path)
+      const silent = { phase: () => undefined, output: () => undefined }
+      await worktrees.prepare(root, path, place, { ...silent, signal })
     }
   })
 }
@@ -116,6 +122,7 @@ async function reserveStep(input: WorkflowExecution, parts: RouteDependencies, a
     const claim = await parts.nativeSessions.claimWriter(input.environment, input.cwd ?? input.environment, {
       kind: 'workflow',
       label: input.run.runId,
+      attended: sharesCheckout(input.run, input.node) || undefined,
       canShare: () => input.node.kind !== 'prompt' && !input.signal?.aborted
     })
     return 'value' in claim ? claim.value : claim.reason === 'busy' ? 'checkout-busy' : undefined
@@ -221,6 +228,7 @@ export function withWorkflowActors(
     workflowActors: {
       executors: actors.map((actor) => guarded(actor, parts, agents)),
       prepareWorkspace: git.prepareWorkspace,
+      releaseWorkspaces: git.releaseWorkspaces,
       authority: localAuthority(parts, agents),
       agents: agents.offered,
       checking: parts.claudeReady.checking,

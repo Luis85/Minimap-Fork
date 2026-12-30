@@ -20,7 +20,7 @@ import { localEvents } from '@src/main/page/local-events'
 import { createSettings } from '@src/main/settings'
 import { createRunMonitor, type createFastlane } from '@src/main/workflows'
 import { absolutePath, type AbsolutePath, type EventId } from '@src/shared/brands'
-import type { CoreEvent } from '@src/shared/contract/events'
+import type { CoreEvent, CoreEventName } from '@src/shared/contract/events'
 import { pullRequests } from '@src/shared/contract/pull-requests'
 import { pullRequestOperations } from '@src/shared/plugins/pull-requests/operations'
 import type { SettingValues } from '@src/shared/settings'
@@ -78,6 +78,8 @@ interface Setup {
   readonly startsPerDay?: number
   /** „Vorhandene aufnehmen“ (workflows/86). */
   readonly existing?: boolean
+  /** Die Ereignisse, die ein Mensch statt derer der Datei wählte (checks/05). */
+  readonly events?: CoreEventName[]
   readonly settings?: Partial<Pick<SettingValues, 'pullRequestsAtOnce'>>
   /** Das erste Lesen scheitert. */
   readonly offline?: boolean
@@ -181,6 +183,7 @@ export async function setUp(options: Setup = {}) {
     workflows,
     workContexts: { projectId: async () => ({ value: 'project' }) },
     ports: { pullRequestGit: { watched, claims: async () => ({ value: remote }) } },
+    chatWakes: { sessions: () => [], onSaved: () => ({ dispose: () => {} }) },
     machine: { identity: () => known.identity },
     autopilot: { touch: vi.fn() },
     registry: { environmentOf: () => shown, environmentPages: pages }
@@ -296,10 +299,15 @@ export async function setUp(options: Setup = {}) {
     const active = app.monitor.triggers.status()
     const on = 'reason' in active ? [] : active.entries.map(({ id }) => id)
     const answers = []
-    const { parallel, startsPerDay, existing } = options
+    const { parallel, startsPerDay, existing, events: hears } = options
     for (const { id } of definitions)
       if (!on.includes(id))
-        answers.push(await activateGranted(app.monitor, { ...(await inputOf(id)), parallel, startsPerDay, existing }))
+        answers.push(
+          await activateGranted(app.monitor, {
+            ...(await inputOf(id)),
+            ...{ parallel, startsPerDay, existing, events: hears }
+          })
+        )
     return answers
   }
   const activated = await activateAll()

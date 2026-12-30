@@ -60,4 +60,4 @@ Dazu schreibt `adapters/app-data/session-links.ts` die Tabellen unter `links` in
 
 ## Comments
 
-- 2026-12-29, Konformitätsprüfung auf `29965edfef`: Es sind acht Dateien. Neu gegenüber der Tabelle ist `sessions/native-sessions.ts:117` (`forget`).
+- 2026-12-30, Konformitätsprüfung auf `3067d0e078`: Es sind acht Dateien. Neu gegenüber der Tabelle ist `sessions/chat-remains.ts:24` (`forget`), der Löschweg nach ADR 0067.

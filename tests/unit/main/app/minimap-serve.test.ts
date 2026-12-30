@@ -273,8 +273,10 @@ describe('minimap serve', () => {
     expect((await run(['stop', '--folder', '/'])).exitCode).toBe(2)
     expect(await run(['serve', '--help'])).toMatchObject({
       stdout:
-        'Aufruf: minimap serve [--folder <path>]…\n\nMinimap ohne Fenster starten, Ende mit Strg+C\n\n' +
-        'Optionen:\n  --folder <path>  Umgebung in diesem Ordner öffnen, mehrfach möglich\n',
+        'Aufruf: minimap serve [--folder <path>]… [--remote [--pair]]\n\nMinimap ohne Fenster starten, Ende mit Strg+C\n\n' +
+        'Optionen:\n  --folder <path>  Umgebung in diesem Ordner öffnen, mehrfach möglich\n' +
+        '  --remote         Remote Control einschalten, solange dieses Terminal offen ist; ohne „--folder“ mit den zuletzt offenen Projekten\n' +
+        '  --pair           Mit „--remote“: gleich einen Code zum Koppeln zeigen\n',
       exitCode: 0
     })
     expect(launch).not.toHaveBeenCalled()

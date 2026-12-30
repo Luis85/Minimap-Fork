@@ -47,6 +47,7 @@ export function memoryStore() {
     },
     async remove(thread) {
       contexts.delete(thread)
+      return true
     }
   }
   return { contexts, store }

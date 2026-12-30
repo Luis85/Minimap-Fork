@@ -14,7 +14,7 @@ export function pullView(original: AgentOperation): DeviceView | undefined {
     const handler = {
       scope: callerScope,
       async run({ input, device }) {
-        const value = await device?.targets.pulls?.list(input.project)
+        const value = await device?.targets.pulls?.list(input.project, input)
         return value ? { ok: true, value } : { reason: 'outside-scope' }
       }
     } satisfies OperationHandler<typeof operation>
@@ -25,7 +25,7 @@ export function pullView(original: AgentOperation): DeviceView | undefined {
     const handler = {
       scope: callerScope,
       async run({ input, device, signal }) {
-        const value = await device?.targets.pulls?.inspect(input.project, input.id, signal)
+        const value = await device?.targets.pulls?.inspect(input.project, input.id, signal, input.part)
         if (!value) return { reason: 'missing' }
         if (!device?.caller.start && value.sessions) {
           const sessions = { ...value.sessions }
