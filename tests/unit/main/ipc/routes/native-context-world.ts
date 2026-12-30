@@ -50,11 +50,12 @@ async function setupWithStore(store: WorkContextStore, ...gates: ContextGate[]) 
     return data.update(file, change)
   }
   const sessions = createNativeSessions(jsonNativeHistory({ ...data, update }), provider, fakeNativeFolders())
+  const root = { directoryId: 'id:/root' }
   const contexts = createWorkContexts(store, {
     kind: async () => undefined,
     readText: async () => undefined,
     realPath: async (path) => path,
-    directoryId: async (path) => 'id:' + path
+    directoryId: async (path) => (path === '/root' ? root.directoryId : 'id:' + path)
   })
   const bound = await contexts.projectId('/root')
   if ('reason' in bound) throw new Error(bound.reason)
@@ -111,7 +112,7 @@ async function setupWithStore(store: WorkContextStore, ...gates: ContextGate[]) 
     prompt: 'Los',
     workContext: { id, ...attached }
   }
-  return { a, other, call, provider, store, contexts, projectId, draft, saving, accountId }
+  return { a, other, call, provider, store, contexts, projectId, draft, saving, accountId, root }
 }
 
 export async function reservedWithoutHistory(store = memoryWorkContextStore()) {
@@ -129,11 +130,10 @@ export async function reservedWithoutHistory(store = memoryWorkContextStore()) {
   return app
 }
 
-/** Eine weitere Akte dient als Quelle oder Grundlage der Übergabe, unabhängig vom neuen Schreibziel. */
-export async function usedWithoutHistory(kind: 'Quelle' | 'Übergabe') {
-  const app = await setup()
+/** Eine weitere Akte als Quelle oder Übergabe vorbereiten, ohne sie bereits einem Auftrag zuzuordnen. */
+export async function prepareAttachment(app: Awaited<ReturnType<typeof setup>>, kind: 'Quelle' | 'Übergabe') {
   const { store, contexts, projectId, accountId, draft } = app
-  const { sessionId: session, commandId } = draft
+  const { sessionId: session } = draft
   const identity = { sessionId: session, providerId: 'fake', accountId }
   const recipient = recipientOf(identity)
   const made = await store.create(projectId, {
@@ -154,22 +154,14 @@ export async function usedWithoutHistory(kind: 'Quelle' | 'Übergabe') {
     const digest = sourceDigest(revision, selected(preview.value.sections, sections))
     const selection = { revision, sections, digest }
     expect(await store.prepareSource(projectId, id, recipient, selection)).toEqual({ value: true })
-    const reserve = () => store.reserveSources(projectId, recipient, commandId)
-    expect(await reserve()).toMatchObject({ value: { kind: 'reserved', items: [{ contextId: id }] } })
-    expect(await store.settleSources(projectId, session, commandId, 'sent')).toEqual({ value: true })
-    expect(await reserve()).toEqual({ value: { kind: 'repeat' } })
   } else {
     const material = await contexts.continuationMaterial('/root', id)
     if ('reason' in material) throw new Error(material.reason)
     const { text, basis } = material.value
     const input = { session: identity, source: 'alt', text, basis }
     expect(await contexts.bindContinuation('/root', id, input)).toEqual({ value: true })
-    const reserve = () => store.reserveContinuation(projectId, { session, recipient, commandId })
-    expect(await reserve()).toMatchObject({ value: { kind: 'ready', contextId: id } })
-    expect(await store.settleContinuation(projectId, session, commandId, 'sent')).toEqual({ value: true })
-    expect(await reserve()).toEqual({ value: { kind: 'repeat' } })
   }
-  async function expectSent() {
+  async function expectSent(commandId: string) {
     const use = { session, contextId: id, outcome: 'sent' }
     if (kind === 'Quelle') {
       expect(await store.sources(projectId, session)).toMatchObject({ value: { uses: [{ ...use, commandId }] } })
@@ -177,6 +169,26 @@ export async function usedWithoutHistory(kind: 'Quelle' | 'Übergabe') {
       expect(await store.continuations(projectId)).toMatchObject({ value: [use] })
     }
   }
-  await expectSent()
-  return { ...app, expectSent }
+  return { id, recipient, expectSent }
+}
+
+/** Nur SQLite kennt den Versand, der Verlauf der Session ist leer. */
+export async function usedWithoutHistory(kind: 'Quelle' | 'Übergabe') {
+  const app = await setup()
+  const { store, projectId, draft } = app
+  const { sessionId: session, commandId } = draft
+  const { id, recipient, expectSent } = await prepareAttachment(app, kind)
+  if (kind === 'Quelle') {
+    const reserve = () => store.reserveSources(projectId, recipient, commandId)
+    expect(await reserve()).toMatchObject({ value: { kind: 'reserved', items: [{ contextId: id }] } })
+    expect(await store.settleSources(projectId, session, commandId, 'sent')).toEqual({ value: true })
+    expect(await reserve()).toEqual({ value: { kind: 'repeat' } })
+  } else {
+    const reserve = () => store.reserveContinuation(projectId, { session, recipient, commandId })
+    expect(await reserve()).toMatchObject({ value: { kind: 'ready', contextId: id } })
+    expect(await store.settleContinuation(projectId, session, commandId, 'sent')).toEqual({ value: true })
+    expect(await reserve()).toEqual({ value: { kind: 'repeat' } })
+  }
+  await expectSent(commandId)
+  return { ...app, expectSent: () => expectSent(commandId) }
 }
