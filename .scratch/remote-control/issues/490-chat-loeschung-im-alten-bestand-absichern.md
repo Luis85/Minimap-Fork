@@ -1,4 +1,4 @@
-# 482: Beim Löschen eines Chats bleibt der alte Bestand lesbar
+# 490: Beim Löschen eines Chats bleibt der alte Bestand lesbar
 
 **What to build:** Beim Löschen aus dem alten Chatbestand kann Minimap eine neuere Dateifassung überschreiben oder nach einem abgebrochenen Schreibvorgang die jüngsten Nachrichten eines anderen Chats für ältere App-Fassungen unsichtbar machen.
 
