@@ -17,6 +17,8 @@ You need the packaged Minimap app to preview and send an issue. The full issue t
 2. Check the title, text and **GitHub account** shown. The preview marks invisible characters, such as a tab shown as `⟦U+0009⟧`. A `⟦` you typed appears as `⟦⟦`. Copying and sending preserve the original characters. The issue will be public in the `MichaelKayos/Minimap` repository. Leave out personal details, local paths and credentials. The only details Minimap adds automatically are its version and your operating system. Select **Continue editing** to change the text or clear **Include version** and **Include operating system**.
 3. When you’ve checked the preview, select **Create public issue**. If it succeeds, Minimap shows the issue number and a link. Once saved, the link is also available in the **Published** entry. If Minimap couldn’t save it, select **Save link to profile**. The issue is already public. Saving the link won’t send it again.
 
+The entry shows **Sending…** while the issue is being submitted. You can see this status when you reopen the form or select the same feedback in another Minimap window. Keep Minimap and the window you sent it from open so they can receive the confirmation. The option to look for the issue appears only if the submission ends without a clear answer.
+
 Just before sending, Minimap compares the login and account ID used by `gh` with the account in the preview. If either differs, Minimap stops the submission. If the account changes outside Minimap in the brief interval after that check, the issue can appear under a different name. If GitHub confirms a different login, Minimap shows both names and the link. If the names match but the account IDs differ, Minimap warns you about the account change.
 
 ## Unclear

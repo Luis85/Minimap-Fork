@@ -269,30 +269,34 @@ it.each(['open', 'list', 'read'] as const)(
   }
 )
 
-it('meldet nur das Versandende, wenn Beginn und Ende dieselbe Öffnung überholen', async () => {
-  const { call, publish, reply, attempt, handlers } = await prepared()
-  const other = fakePage(2)
-  const handler = handlers['feedback.list']
-  const allowList = delayScope(handler)
-  const held = holdReply(handler)
-  const opening = call(api.open, undefined, other)
-  const pending = publish()
-  const ref = refOf(attempt())
-  expect(other.send).not.toHaveBeenCalled()
+it.each(['vor', 'während'] as const)(
+  'meldet nach einem Beginn %s der Öffnung nur das Ende des Versands',
+  async (when) => {
+    const { call, publish, reply, attempt, handlers } = await prepared()
+    const other = fakePage(2)
+    const started = when === 'vor' ? publish() : undefined
+    const handler = handlers['feedback.list']
+    const allowList = started ? undefined : delayScope(handler)
+    const held = holdReply(handler)
+    const opening = call(api.open, undefined, other)
+    const pending = started ?? publish()
+    const ref = refOf(attempt())
+    expect(other.send).not.toHaveBeenCalled()
 
-  allowList()
-  await held.captured
-  reply.resolve({ value: issue })
-  expect(valueOf(await pending).draft.status.kind).toBe('published')
-  expect(other.send).not.toHaveBeenCalled()
+    allowList?.()
+    await held.captured
+    reply.resolve({ value: issue })
+    expect(valueOf(await pending).draft.status.kind).toBe('published')
+    expect(other.send).not.toHaveBeenCalled()
 
-  held.release()
-  const { registration, drafts } = valueOf(await opening)
-  expect(drafts).toMatchObject([{ ...ref, state: 'unclear' }])
-  expect(drafts[0]).not.toHaveProperty('sending')
-  expect(other.send).toHaveBeenCalledExactlyOnceWith('feedback.sending', { registration, ...ref, sending: false })
-  expect(valueOf(await call(api.read, { registration, id: ref.id }, other)).status.kind).toBe('published')
-})
+    held.release()
+    const { registration, drafts } = valueOf(await opening)
+    expect(drafts).toMatchObject([{ ...ref, state: 'unclear' }])
+    expect(drafts[0]).not.toHaveProperty('sending')
+    expect(other.send).toHaveBeenCalledExactlyOnceWith('feedback.sending', { registration, ...ref, sending: false })
+    expect(valueOf(await call(api.read, { registration, id: ref.id }, other)).status.kind).toBe('published')
+  }
+)
 
 it('beendet zwei gleichzeitig laufende Versuche unabhängig voneinander in umgekehrter Reihenfolge', async () => {
   const { call, page, registration, github, publish, reply, open, attempt, feedback } = await prepared()
