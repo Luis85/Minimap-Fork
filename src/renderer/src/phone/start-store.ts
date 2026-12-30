@@ -12,8 +12,9 @@ export const keptChoice = v.object({
   model: v.exactOptional(v.string()),
   effort: v.exactOptional(v.nullable(v.string())),
   profile: v.exactOptional(remoteProfile),
-  /** Ordner und Projekt nur aus einem Formular, in dem sie zur Wahl stehen. */
+  /** Der gewählte Ordner; wo keiner zur Wahl steht, der, mit dem der Auftrag hinausging. */
   folder: v.exactOptional(v.picklist(['main', 'worktree', 'idea'])),
+  /** Nur in „Neue Idee“ (`ideaPlace`). */
   project: v.exactOptional(v.string()),
   /** Was eine Fortsetzung aus dem Verlauf mitnimmt. */
   parts: v.exactOptional(handoverParts)
@@ -27,7 +28,10 @@ const keptStart = v.object({
   prompt: v.pipe(v.string(), v.maxLength(MESSAGE_LIMIT)),
   /** Fingerabdruck des ganzen Auftrags, ohne Inhalte; fehlt bei einem Start von vor remote-control/449. */
   print: v.optional(v.string()),
-  choice: v.fallback(v.optional(keptChoice), undefined),
+  /** Was in dem Formular gewählt ist, je Projekt (`start/choice-place.ts`). */
+  choices: v.fallback(v.array(v.tuple([v.string(), keptChoice])), []),
+  /** Er kam aus „Neue Idee“. */
+  idea: v.fallback(v.optional(v.literal(true)), undefined),
   /** Was außer dem Text mitging. Bilder und Dateien überstehen kein Neuladen, Einträge aus Minimap nur mit dem Text. */
   attached: v.fallback(v.optional(v.picklist(['files', 'mentions'])), undefined)
 })

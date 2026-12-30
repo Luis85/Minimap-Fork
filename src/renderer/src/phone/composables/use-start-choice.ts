@@ -3,7 +3,7 @@
  * Sie bleibt mit dem Text des Formulars stehen, auch nach dem Neuladen (remote-control/449). Steht etwas davon nicht mehr
  * zur Wahl, wartet das Formular, bis der Nutzer neu wählt.
  */
-import { computed, type Ref } from 'vue'
+import { computed, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import type { RemoteOffer } from '../../../../shared/remote'
 import { chosen, deviations, lapsedParts, type LapsedPart, type StartChoice } from '../start/start-choice'
 import type { KeptChoice } from '../start-store'
@@ -11,8 +11,8 @@ import { usePhone } from './use-phone'
 import { useStartDefaults } from './use-start-defaults'
 
 interface Begin {
-  /** Zu welchem Formular sie gehört (`use-new-session.ts`). */
-  form: string
+  /** Wohin sie gehört (`start/choice-place.ts`). */
+  at: MaybeRefOrGetter<string>
   /** Womit das Formular beginnt, vor den Vorgaben. */
   begin?: Partial<StartChoice>
   /** Fehlt dieser Anbieter, ist keiner gewählt. */
@@ -43,11 +43,11 @@ function stillOpen(kept: KeptChoice, lapsed: LapsedPart[], part: Partial<StartCh
 
 export function useStartChoice(
   offer: Readonly<Ref<RemoteOffer | undefined>>,
-  { form, begin = {}, exact = false, placed = false }: Begin
+  { at, begin = {}, exact = false, placed = false }: Begin
 ) {
   const { defaults } = useStartDefaults()
   const { choices } = usePhone().starts
-  const kept = computed(() => choices.get(form))
+  const kept = computed(() => choices.get(toValue(at)))
   const placing = (now: Partial<StartChoice>): Partial<StartChoice> => {
     if (placed) return now
     const { folder = 'main' } = defaults.value
@@ -60,7 +60,9 @@ export function useStartChoice(
     const [was, now] = [kept.value, choice.value]
     if (!was || !now) return []
     const { folder, ...rest } = was
-    return lapsedParts(placed && folder ? { ...rest, folder } : rest, now).map((part) => ({ part, was, now }))
+    // Steht der Ordner hier nicht zur Wahl, fehlt er nur, solange die Einstellung ihn noch will.
+    const isMeant = placed || folder === untouched.value.folder
+    return lapsedParts(folder && isMeant ? { ...rest, folder } : rest, now).map((part) => ({ part, was, now }))
   })
   /** Was davon von den Vorgaben abweicht. */
   const differs = computed(() => {
@@ -76,11 +78,11 @@ export function useStartChoice(
   }
   /** Der Ordner aus den Einstellungen gehört nicht zur Wahl. */
   function keep({ folder, ...now }: Partial<StartChoice>): void {
-    choices.set(form, { ...kept.value, ...now, ...(placed && folder && { folder }) })
+    choices.set(toValue(at), { ...kept.value, ...now, ...(placed && folder && { folder }) })
   }
   /** Nimmt, was jetzt dasteht. */
   function accept(): void {
-    if (choice.value) keep(choice.value)
+    if (choice.value) choices.set(toValue(at), { ...kept.value, ...choice.value })
   }
   return { choice, differs, lapsed, pick, accept }
 }

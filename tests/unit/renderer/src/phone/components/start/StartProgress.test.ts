@@ -8,6 +8,7 @@ import { fakeComputer } from '../../fake-computer'
 import { click, open, openPage, openTab, pairedPage, settle } from '../../phone-page'
 
 const PROJECT = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
+const SHOP = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b12'
 const PULL = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21'
 const offer: RemoteOffer = {
   worktree: true,
@@ -403,4 +404,165 @@ it('öffnet eine Idee wieder als Idee, wenn iOS die App beendete', async () => {
   await again.get('form').trigger('submit')
   await settle()
   expect(begun()[1]).toMatchObject({ folder: 'idea', request: begun()[0]!.request })
+})
+
+/** Zwei Projekte mit demselben Angebot; im ersten steht ein Text mit „Alles erlauben“. */
+async function twoProjects(): Promise<VueWrapper> {
+  computer.projects.push({ id: SHOP, name: 'shop' })
+  computer.offers.set(PROJECT, wider()).set(SHOP, wider())
+  localStorage.setItem('minimap-project', 'minimap')
+  const page = await pairedPage()
+  await openTab(page, 'Chats')
+  await settle()
+  await page.get('textarea').setValue('Baue den Export')
+  await pickIn(page, 'Berechtigungen', 'allow-all')
+  return page
+}
+async function toProject(page: VueWrapper, name: string): Promise<void> {
+  await openTab(page, 'Projekte')
+  const found = page.findAll('.master button').find((item) => item.text().includes(name))
+  await found!.trigger('click')
+  await settle()
+  await openTab(page, 'Chats')
+  await settle()
+}
+
+it('lässt eine Wahl in ihrem Projekt: Woanders gelten die Vorgaben, zurück steht sie wieder da', async () => {
+  const page = await twoProjects()
+  await toProject(page, 'shop')
+  expect(page.get('textarea').element.value).toBe('Baue den Export')
+  expect(valueOf(page, 'Berechtigungen')).toBe('ask-first')
+  await toProject(page, 'minimap')
+  expect(valueOf(page, 'Berechtigungen')).toBe('allow-all')
+  await click(page, 'Backlog')
+  await click(page, 'Neue Idee')
+  expect(page.get('textarea').element.value).toBe('Baue den Export')
+  expect(valueOf(page, 'Berechtigungen')).toBe('ask-first')
+})
+
+it('stellt die Wahl eines offenen Starts nur in seinem Projekt wieder her', async () => {
+  const page = await twoProjects()
+  await page.get('form').trigger('submit')
+  await settle()
+  page.unmount()
+  const again = await openPage()
+  await settle()
+  await toProject(again, 'shop')
+  expect(valueOf(again, 'Berechtigungen')).toBe('ask-first')
+  await again.get('form').trigger('submit')
+  await settle()
+  expect(begun()[1]).toMatchObject({ project: SHOP, profile: 'ask-first' })
+  expect(begun()[1]!.request).not.toBe(begun()[0]!.request)
+  again.unmount()
+  const back = await openPage()
+  await settle()
+  await toProject(back, 'minimap')
+  expect(valueOf(back, 'Berechtigungen')).toBe('allow-all')
+})
+
+it('behält in einer Idee die Wahl je Projekt', async () => {
+  computer.projects.push({ id: SHOP, name: 'shop' })
+  computer.offers.set(PROJECT, wider()).set(SHOP, wider())
+  localStorage.setItem('minimap-project', 'minimap')
+  const page = await begin('idea')
+  await page.get('textarea').setValue('Baue den Export')
+  await pickIn(page, 'Berechtigungen', 'allow-all')
+  await pickIn(page, 'Projekt', SHOP)
+  expect(valueOf(page, 'Berechtigungen')).toBe('ask-first')
+  await page.get('form').trigger('submit')
+  await settle()
+  page.unmount()
+  sessionStorage.clear()
+  history.replaceState(null, '')
+  const again = await openPage()
+  await settle()
+  expect(valueOf(again, 'Projekt')).toBe(SHOP)
+  expect(valueOf(again, 'Berechtigungen')).toBe('ask-first')
+  await pickIn(again, 'Projekt', PROJECT)
+  expect(valueOf(again, 'Berechtigungen')).toBe('allow-all')
+})
+
+/** Ging mit der Vorgabe „Neuer Worktree“ hinaus, ohne Antwort; danach neu geladen. */
+async function worktreeReloaded(worktree: boolean, folder = 'worktree'): Promise<VueWrapper> {
+  computer.offers.set(PROJECT, wider())
+  const page = await begin('worktree')
+  await openTab(page, 'Chats')
+  await settle()
+  await send(page)
+  page.unmount()
+  localStorage.setItem('minimap-start-defaults', JSON.stringify({ folder }))
+  computer.offers.set(PROJECT, { ...wider(), worktree })
+  const again = await openPage()
+  await settle()
+  return again
+}
+
+it('nimmt nie still den Hauptordner, wenn der Worktree des offenen Auftrags fehlt', async () => {
+  const page = await worktreeReloaded(false)
+  expect(page.get('.lapse').text()).toContain('„Neuer Worktree“ steht nicht mehr zur Wahl. Jetzt gilt „Hauptordner“.')
+  await page.get('form').trigger('submit')
+  await settle()
+  expect(begun()).toHaveLength(1)
+  // Ein anderes Modell beantwortet die Frage nach dem Ordner nicht.
+  await pickIn(page, 'Modell', 'claude haiku')
+  await page.get('form').trigger('submit')
+  await settle()
+  expect(begun()).toHaveLength(1)
+  await click(page, 'So übernehmen')
+  await page.get('form').trigger('submit')
+  await settle()
+  expect(begun()[1]).toMatchObject({ folder: 'main', model: 'haiku' })
+})
+
+it('folgt ohne Rückfrage dem Ordner, den der Nutzer inzwischen einstellte', async () => {
+  const page = await worktreeReloaded(false, 'main')
+  expect(page.find('.lapse').exists()).toBe(false)
+  await page.get('form').trigger('submit')
+  await settle()
+  expect(begun()[1]).toMatchObject({ folder: 'main' })
+})
+
+it('fragt bei unverändertem Angebot nicht nach und behält die Kennung', async () => {
+  const page = await worktreeReloaded(true)
+  expect(page.find('.lapse').exists()).toBe(false)
+  await page.get('form').trigger('submit')
+  await settle()
+  expect(begun()[1]).toMatchObject({ folder: 'worktree', request: begun()[0]!.request })
+})
+
+it('fragt auch ohne Neuladen, wenn der Worktree nach einem gescheiterten Start fehlt', async () => {
+  computer.offers.set(PROJECT, wider())
+  const page = await begin('worktree')
+  await openTab(page, 'Chats')
+  await settle()
+  await send(page)
+  await next({ reason: 'busy' })
+  computer.offers.set(PROJECT, { ...wider(), worktree: false })
+  // Unter „Projekte“ steht kein Formular; zurück liest es das Angebot neu.
+  await openTab(page, 'Projekte')
+  await openTab(page, 'Chats')
+  await settle()
+  expect(page.get('.lapse').text()).toContain('„Neuer Worktree“ steht nicht mehr zur Wahl.')
+})
+
+it('nimmt die Rechte einer Idee mit, wenn ihr Projekt zuging, statt der weiteren Vorgabe', async () => {
+  computer.projects.push({ id: SHOP, name: 'shop' })
+  computer.offers.set(PROJECT, wider()).set(SHOP, wider())
+  localStorage.setItem('minimap-start-defaults', JSON.stringify({ profile: 'allow-all' }))
+  const page = await begin('idea')
+  await page.get('textarea').setValue('Baue den Export')
+  await pickIn(page, 'Projekt', SHOP)
+  await pickIn(page, 'Berechtigungen', 'ask-first')
+  await page.get('form').trigger('submit')
+  await settle()
+  page.unmount()
+  computer.projects.pop()
+  const again = await openPage()
+  await settle()
+  expect(again.get('.lapse').text()).toContain('minimap')
+  expect(valueOf(again, 'Berechtigungen')).toBe('ask-first')
+  await click(again, 'So übernehmen')
+  await again.get('form').trigger('submit')
+  await settle()
+  expect(begun()[1]).toMatchObject({ project: PROJECT, profile: 'ask-first' })
 })

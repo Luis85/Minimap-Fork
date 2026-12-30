@@ -10,6 +10,7 @@ import { textDigest } from '../../../../shared/util/text-digest'
 import { cancelled } from '../api/outcome'
 import { resumeStart, startSession, type StartProblem } from '../api/starts'
 import { storedStart, storeStart, type KeptChoice, type KeptStart } from '../start-store'
+import { choicePlace, choicesOf, forgetChoices, ideaPlace } from '../start/choice-place'
 import { useConnection } from './use-connection'
 import { startPlace } from './use-images'
 
@@ -29,13 +30,19 @@ function attachedOf({ images, files, mentions }: Order): KeptStart['attached'] {
   return mentions?.length ? 'mentions' : undefined
 }
 
-/** Was von diesem Auftrag gewählt war; `placed`: Ordner und Projekt standen zur Wahl. */
-function choiceOf({ provider, model, effort, profile, folder, project, source }: Order, placed: boolean): KeptChoice {
-  return {
+/** Was von diesem Auftrag gewählt war, dort, wo es gewählt wurde; `idea`: das Projekt der Seite, wenn er als Idee begann. */
+function sentChoices(order: Order, form: string, idea: string | undefined): [string, KeptChoice][] {
+  const { provider, model, effort, profile, folder, project, source } = order
+  const choice: KeptChoice = {
     ...{ provider, model, effort, profile },
-    ...(placed && typeof folder === 'string' && folder !== 'branch' && { folder, project }),
+    ...(typeof folder === 'string' && folder !== 'branch' && { folder }),
     ...(source && { parts: source.parts })
   }
+  if (form || idea === undefined) return [[choicePlace(form, project, false), choice]]
+  return [
+    [choicePlace(form, project, true), choice],
+    [ideaPlace(idea), { project }]
+  ]
 }
 
 /**
@@ -45,12 +52,14 @@ function choiceOf({ provider, model, effort, profile, folder, project, source }:
 export function useNewSession(
   done: (row: RemoteRow, linked: boolean, sentFrom: string[]) => void,
   kept: { orders: [string, string][]; choices: [string, KeptChoice][] } = { orders: [], choices: [] },
-  lost: (places: string[], missing: readonly RemoteMentionRef[]) => void = () => {}
+  lost: (places: string[], missing: readonly RemoteMentionRef[]) => void = () => {},
+  /** Das Projekt der Seite, solange dort „Neue Idee“ offen steht. */
+  idea: () => string | undefined = () => undefined
 ) {
   const { send } = useConnection()
   /** Die nicht abgeschickten Aufträge je Formular, anfangs die von vor dem Neuladen. */
   const drafts = reactive(new Map<string, string>(kept.orders))
-  /** Was dazu gewählt ist, je Formular; ohne Eintrag gelten die Vorgaben. */
+  /** Was dazu gewählt ist, je Formular und Projekt (`start/choice-place.ts`); ohne Eintrag gelten die Vorgaben. */
   const choices = reactive(new Map<string, KeptChoice>(kept.choices))
   /** Das Formular, dessen Anhänge das Neuladen nicht überstanden. */
   const unattached = ref<string>()
@@ -111,7 +120,12 @@ export function useNewSession(
   }
   function forgetForm(at: string): void {
     drafts.delete(at)
-    choices.delete(at)
+    forgetChoices(choices, at)
+  }
+  /** Der Ordner des Auftrags bleibt gemerkt: Fehlt er später, fragt das Formular, statt einen anderen zu nehmen. */
+  function holdFolder(sent: [string, KeptChoice][]): void {
+    for (const [place, { folder, project }] of sent)
+      choices.set(place, { ...choices.get(place), ...(folder && { folder }), ...(project && { project }) })
   }
   /** Leert das Formular eines angekommenen Auftrags; die Rückgabe sind die Eingabefelder, deren Anhänge mitgingen. */
   function leaves(order: Order, of: string | undefined): string[] {
@@ -128,6 +142,7 @@ export function useNewSession(
       return false
     }
     last = { order, of }
+    const named = idea()
     const own = opens(at, typeof order === 'function' ? undefined : order)
     const wanted = typeof order === 'function' ? await order() : order
     if (own !== run) return false
@@ -140,10 +155,13 @@ export function useNewSession(
     const print = textDigest(JSON.stringify(wanted))
     const request = known(print) ?? crypto.randomUUID()
     asked = request
-    const placed = wanted.folder === 'idea' || choices.get(at)?.folder !== undefined
     // Ein Zweig entsteht ohne Formular: Für ihn gelten immer die Vorgaben.
-    const choice = of === undefined ? choiceOf(wanted, placed) : undefined
-    open = { request, form: at, prompt: wanted.prompt, print, choice, attached: attachedOf(wanted) }
+    const sent = of === undefined ? sentChoices(wanted, at, named) : []
+    open = {
+      ...{ request, form: at, prompt: wanted.prompt, print, attached: attachedOf(wanted) },
+      choices: [...new Map([...choicesOf(choices, at), ...sent])],
+      idea: !at && named !== undefined ? true : undefined
+    }
     storeStart(open)
     const result = await startSession(send, { ...wanted, request }, (next) => {
       if (own === run) show(next)
@@ -154,6 +172,7 @@ export function useNewSession(
       done(result.row, !result.unlinked, leaves(wanted, of))
       return true
     }
+    holdFolder(sent)
     if (result.missing) lost(placesOf(form.value), result.missing)
     return false
   }
@@ -169,7 +188,7 @@ export function useNewSession(
     const isGone = left.attached === 'files' || (left.attached === 'mentions' && !drafts.has(left.form))
     if (!drafts.has(left.form)) drafts.set(left.form, left.prompt)
     // Was seitdem anders gewählt ist, gilt weiter.
-    if (left.choice && !choices.has(left.form)) choices.set(left.form, left.choice)
+    for (const [place, choice] of left.choices) choices.set(place, { ...choice, ...choices.get(place) })
     starting.value = true
     const result = await resumeStart(send, left.request, (next) => {
       if (own === run) show(next)

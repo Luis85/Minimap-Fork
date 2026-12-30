@@ -4,6 +4,7 @@
  */
 import { computed, type Ref } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
+import { choicePlace, forgetChoices, ideaPlace } from '../start/choice-place'
 import { draftingWith, startingWith, type StartChoice } from '../start/start-choice'
 import { useConnection } from './use-connection'
 import { useOffer } from './use-offer'
@@ -29,11 +30,19 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt, for
   const { online } = useConnection()
   const { choices: kept } = usePhone().starts
   // Eine Wahl gehört zu ihrem Text: Ein leeres Formular beginnt mit den Vorgaben.
-  if (!prompt.value.trim()) kept.delete(form)
-  const before = idea ? kept.get(form)?.project : undefined
+  if (!prompt.value.trim()) forgetChoices(kept, form)
+  /** Das in „Neue Idee“ gewählte Projekt. */
+  const wanted = computed(() => (idea ? kept.get(ideaPlace(named))?.project : undefined))
+  const before = wanted.value
   const { allowed, projects, project, closed, unchosen, offer, failed, hint, load, ...at } = useOffer({
     ...{ fixed, named, before }
   })
+  /** Das früher gewählte Projekt ist zu, und ein anderes steht da. */
+  const moved = computed(
+    () => wanted.value !== undefined && !!project.value && !!projects.value && project.value !== wanted.value
+  )
+  // Bis der Nutzer zustimmt, gilt die Wahl aus dem geschlossenen: So steht da, was sich an ihr ändert.
+  const place = computed(() => choicePlace(form, (moved.value && wanted.value) || project.value, !!idea))
   const begin: Partial<StartChoice> = idea ? { folder: 'idea' } : startingWith(source)
   const {
     choice,
@@ -41,24 +50,22 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt, for
     lapsed: unavailable,
     pick,
     accept: take
-  } = useStartChoice(offer, { ...{ form, begin }, exact: !!source, placed: !!idea })
-  /** Das früher gewählte Projekt ist zu, und ein anderes steht da. */
-  const moved = computed(() => {
-    const wanted = idea ? kept.get(form)?.project : undefined
-    return wanted !== undefined && !!project.value && !!projects.value && project.value !== wanted
-  })
+  } = useStartChoice(offer, { ...{ at: place, begin }, exact: !!source, placed: !!idea })
   const lapsed = computed(() => ({
     parts: unavailable.value,
     project: moved.value ? nameOf(project.value) : undefined
   }))
   const isOpen = computed(() => !!unavailable.value.length || moved.value)
   function choose(id: string): void {
-    kept.set(form, { ...kept.get(form), project: id })
+    kept.set(ideaPlace(named), { project: id })
     at.choose(id)
   }
   function accept(): void {
+    if (moved.value) {
+      kept.set(choicePlace(form, project.value, !!idea), { ...kept.get(place.value) })
+      kept.set(ideaPlace(named), { project: project.value })
+    }
     take()
-    if (moved.value) kept.set(form, { ...kept.get(form), project: project.value })
   }
   function nameOf(id: string): string | undefined {
     return projects.value?.find((one) => one.id === id)?.name
@@ -76,7 +83,7 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt, for
     return { ...choice.value, project: project.value, prompt: prompt.value.trim(), ...attached() }
   }
   /** Für `StartPlace.vue`. */
-  const place = computed(() => ({
+  const folders = computed(() => ({
     projects: choices.value,
     project: project.value,
     named,
@@ -104,7 +111,7 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt, for
     pick,
     accept,
     shown,
-    place,
+    place: folders,
     crowded,
     among,
     homeless,

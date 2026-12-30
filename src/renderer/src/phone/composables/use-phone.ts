@@ -75,7 +75,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
     reading
   } = useRoute(
     // Ohne den Weg stünde der Text einer Idee unter der Liste und begänne einen Chat im Ordner aus den Einstellungen.
-    kept.routes.length || !storedStart()?.choice?.folder ? kept.routes : [{ tab: 'pulls', form: true, idea: true }],
+    kept.routes.length || !storedStart()?.idea ? kept.routes : [{ tab: 'pulls', form: true, idea: true }],
     (before) => {
       // Das Blatt, das Menü und ein Bild über einer Session geben ihn selbst zurück (`ContextMeter.vue`, `MenuButton.vue`, `SentImage.vue`).
       if ((before.about && !before.page) || before.menu || before.picture) return
@@ -127,7 +127,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
       if (!linked) news.value = t.value.pulls.unlinked
     },
     kept,
-    (places, missing) => markGone(mentions, places, missing)
+    (places, missing) => markGone(mentions, places, missing),
+    () => (route.value.idea ? projects.name.value : undefined)
   )
   if (paired.value) void start.resume()
   const begin = useTreeStart(start.start, defaults)
@@ -360,7 +361,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
         progress: start.progress,
         problem: problemHere,
         unattached: unattachedHere,
-        /** Was je Formular gewählt ist, solange sein Text dasteht. */
+        /** Was je Formular und Projekt gewählt ist, solange der Text dasteht. */
         choices: start.choices,
         understood() {
           start.problem.value = undefined
