@@ -36,6 +36,13 @@ async function selectSendingPost() {
   return { ...dialog, finish }
 }
 
+it('gibt den Versandstand des anderen Fensters sofort für die Live-Region frei', async () => {
+  const { wrapper } = await selectSendingPost()
+  const status = wrapper.get('header [role="status"]')
+  expect(status.text()).toBe(de.sending)
+  expect(status.attributes('aria-busy')).toBe('false')
+})
+
 it('fokussiert nach bestätigtem Versand den Link zum Issue', async () => {
   const { wrapper, finish } = await selectSendingPost()
 
