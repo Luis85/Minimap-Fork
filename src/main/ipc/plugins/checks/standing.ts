@@ -7,13 +7,18 @@ import { workflowsEffectPlan, workflowsListRuns } from '../../../../shared/agent
 import type { AbsolutePath } from '../../../../shared/brands'
 import type { ImplOf } from '../../../../shared/capabilities'
 import { shortVersion, type RunOrigin } from '../../../../shared/checks/measurements'
-import type { RemoteCheck } from '../../../../shared/checks/model'
 import { openState } from '../../../../shared/checks/results'
-import { standings, type CheckEvidence } from '../../../../shared/checks/standing'
+import { remoteStanding, standings, type CheckEvidence } from '../../../../shared/checks/standing'
 import { checkOfWorkflow, type CheckWorkflow } from '../../../../shared/checks/workflows'
 import type { ProjectCheck } from '../../../../shared/pr-checks'
 import type { AgentApiGate } from '../../../agent-api'
-import { readCommittedChecks, readProjectChecks, type Measurements } from '../../../checks'
+import {
+  checkFiles,
+  readCommittedChecks,
+  readProjectChecks,
+  type Measurements,
+  type PullReading
+} from '../../../checks'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { GitWorkflow } from '../../../ports/git'
 import { askWorkflows, versionOf, type AskWorkflows } from './ask-workflows'
@@ -25,6 +30,9 @@ interface Parts {
   git: Pick<GitWorkflow, 'namesAt' | 'textAt' | 'tip' | 'remoteTip'>
   measurements: Pick<Measurements, 'read' | 'begun'>
   originOf: OriginOf
+  pulls: Pick<PullReading, 'named'>
+  /** Ändert die eigenen Checks eines Pull Requests (`pull-changes.ts`). */
+  change: ImplOf<'project-checks', 'main'>['change']
   /** Fragt am Tor als diese Erweiterung. */
   gate: ReturnType<AgentApiGate['forExtension']>
 }
@@ -36,7 +44,7 @@ type Pull = Parameters<Standing>[0]
 const RECENT = 100
 
 export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> {
-  const { files, git, measurements, gate, originOf } = parts
+  const { files, git, measurements, gate, originOf, pulls, change } = parts
   const asking = (environment: AbsolutePath): AskWorkflows =>
     askWorkflows((operation, input) => gate.call(operation, input, { environment }))
 
@@ -98,13 +106,6 @@ export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> 
     return { ...rest, file, state: 'approval' as const }
   }
 
-  /** Sein Ergebnis kennt nur, wer die Plattform liest (`withRemote`). */
-  const remoteRow = ({ name, title, required, remote, pull }: RemoteCheck): ProjectCheck => ({
-    ...{ name, title, required, remote },
-    ...(pull !== undefined && { own: true }),
-    state: 'unavailable'
-  })
-
   /**
    * Die eigenen Checks des Pull Requests (checks/20): aus dem Ordner, in dem sein Branch liegt, damit ein neuer gleich zu
    * sehen ist, sonst aus seinem Commit. Welche es im Projekt gibt, entscheidet der Ziel-Branch.
@@ -117,6 +118,18 @@ export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> 
     if ('reason' in read) return { checks: [], remotes: [] }
     const mine = (one: { name: string; pull?: string }) => one.pull !== undefined && !project.has(one.name)
     return { checks: read.checks.filter(({ check }) => mine(check)), remotes: read.remotes.filter(mine) }
+  }
+
+  /** Womit sich ein eigener Check ändern lässt: der Stand seiner Datei, solange der Pull Request offen ist (checks/21). */
+  async function withRevision(rows: ProjectCheck[], { checkout, pull }: Pull): Promise<ProjectCheck[]> {
+    if (!rows.length || !checkout || pull === undefined) return rows
+    if (!(await pulls.named(files, checkout, pull))?.open) return rows
+    return Promise.all(
+      rows.map(async (row) => {
+        const read = await checkFiles(files).source({ environment: checkout, name: row.name, pull })
+        return 'value' in read ? { ...row, revision: read.value.revision } : row
+      })
+    )
   }
 
   async function runsFor(pull: Pull) {
@@ -155,15 +168,15 @@ export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> 
       state: 'unavailable' as const
     }))
     return [
-      ...[...rows, ...remotes.map(remoteRow), ...broken],
-      ...ownRows.map((row) => ({ ...row, own: true as const })),
-      ...own.remotes.map(remoteRow)
+      ...[...rows, ...remotes.map(remoteStanding), ...broken],
+      ...(await withRevision([...ownRows, ...own.remotes.map(remoteStanding)], pull))
     ]
   }
 
   return {
     standing: async (pull) => ({ value: await standing(pull) }),
     outcome: checkOutcome(asking),
+    change,
     overview: checkOverview({ files, measurements, asking }),
     async began({ environment, run }) {
       const origin = await originOf(environment)

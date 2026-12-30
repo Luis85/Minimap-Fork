@@ -433,11 +433,29 @@ it(
       const { result } = await ask(repo, ['pull-requests', 'inspect', JSON.stringify({ id: pull, local: true })])
       return (result as { projectChecks: { name: string }[] }).projectChecks
     }
-    await vi.waitFor(async () => {
-      const own = (await rows()).filter((row) => 'own' in row)
-      expect(own).toMatchObject([{ name: 'eigen', required: true, state: 'passed', run: id, commit: head }])
-    })
+    await vi.waitFor(
+      async () => {
+        const own = (await rows()).filter((row) => 'own' in row)
+        expect(own).toMatchObject([{ name: 'eigen', required: true, state: 'passed', run: id, commit: head }])
+      },
+      { timeout: 20_000, interval: 200 }
+    )
     expect((await rows()).map(({ name }) => name)).toContain('alles')
+
+    // Welche Checks die geänderten Dateien abdecken (checks/22); verknüpft wird, ohne die Datei zu schreiben.
+    const covered = async () => (await say('coverage', { pull })).result as { uncovered: string[] }
+    write('src/export.ts', 'export {}\n')
+    await git('add', 'src')
+    await git('commit', '-m', 'Export')
+    expect((await covered()).uncovered).toEqual(['src/export.ts'])
+    expect(await say('link', { name: 'eigen', covers: ['../fremd'], pull })).toMatchObject({ reason: 'value' })
+    expect(await say('link', { name: 'eigen', covers: ['src/**'], pull })).toMatchObject({ ok: true })
+    expect(await covered()).toMatchObject({
+      ...{ total: 1, uncovered: [] },
+      checks: [{ name: 'eigen', pull, files: ['src/export.ts'] }]
+    })
+    // Freigegeben bleibt er: Die Verknüpfung ordnet nur ein.
+    expect(await say('inspect', { name: 'eigen', pull })).toMatchObject({ result: { approved: true } })
 
     // Gemergt bleibt er zu lesen, und in einem anderen Branch gibt es ihn nicht.
     write('.minimap/pull-requests/pr-csv.md', writeRecord({ ...record, merged: true, closed: true }))

@@ -53,6 +53,11 @@ export function createPullBackend(
     return pulls.arrange(order, authorized)
   }
 
+  async function recordOf(project: string, id: string): Promise<string | undefined> {
+    const root = await projects.checked(project)
+    return root && pulls.available() ? pulls.targetOf(id, root.path)?.pull : undefined
+  }
+
   /** Ordnet Epics und Features eines Projekts; das Tor hat es schon geprüft, zählen muss auch, ob es noch offen ist. */
   async function rank({ project, ...order }: RemoteRanking, authorized: () => boolean): Promise<RemoteRanked> {
     const root = await projects.checked(project)
@@ -68,5 +73,5 @@ export function createPullBackend(
       })
     )
   }
-  return { list, inspect, arrange, rank, project, combine }
+  return { list, inspect, arrange, recordOf, rank, project, combine }
 }

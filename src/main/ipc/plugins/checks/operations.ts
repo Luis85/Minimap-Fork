@@ -14,6 +14,8 @@ import { workflowsCancel } from '../../../../shared/agent-api/operations/steer-a
 import type { AgentCall } from '../../../../shared/agent-api/define-operation'
 import { isOwner, type CallerInEnvironment } from '../../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../../shared/brands'
+import { coverage } from '../../../../shared/checks/coverage'
+import { withCovers } from '../../../../shared/checks/edit'
 import { checkFileOf, type CheckTags } from '../../../../shared/checks/model'
 import { checkResult, partsWith, type CheckReport } from '../../../../shared/checks/results'
 import { checkOfWorkflow, workflowOfCheck, type CheckWorkflow } from '../../../../shared/checks/workflows'
@@ -88,13 +90,16 @@ function checkedState({ run, commit }: CheckReport, kept: Awaited<ReturnType<Mea
 }
 
 /** Welches Feld im Text nicht gilt, in den Worten der Operation. */
-function invalid({ problem: { field, reason } }: InvalidCheck) {
-  const detail = { path: field === undefined ? '/text' : `/text/${field}` }
+function invalid({ problem: { field, reason } }: InvalidCheck, from = '/text') {
+  const detail = { path: field === undefined ? from : `${from}/${field}` }
   if (reason === 'outside') return { reason: 'outside-scope' as const, detail }
   // Der Name ist schon geprüft, und der Text kommt aus der Eingabe.
   return { reason: reason === 'name' || reason === 'unreadable' ? ('yaml' as const) : reason, detail }
 }
 const writeFailed = ({ reason, file }: WriteFailed) => ({ reason, detail: { file } })
+
+/** Was der Pull Request seit seinem Ziel-Branch änderte; `undefined`, wenn Git es hier nicht vergleichen kann. */
+export type ChangedIn = (folder: AbsolutePath, pull: PullHere) => Promise<readonly string[] | undefined>
 
 /** `foldersOf`: der Ordner der Umgebung und ihre Worktrees. */
 interface CheckPlaces {
@@ -107,6 +112,7 @@ export function checkHandlers(
   files: EnvironmentFiles,
   measurements: Measurements,
   originOf: OriginOf,
+  changedIn: ChangedIn,
   { folderOf, foldersOf, pulls }: CheckPlaces
 ): HandlersOf<typeof checkOperations> {
   const readFor = ({ caller }: Call, { folder, pull }: Place) =>
@@ -282,6 +288,36 @@ export function checkHandlers(
         const removed = await writer(call).remove(target(at, call.input.name), call.input.revision)
         if ('value' in removed) return { ok: true, value: removed.value }
         return removed.reason === 'write-failed' ? writeFailed(removed) : { reason: removed.reason }
+      })
+    },
+    'checks.link': {
+      scope,
+      run: inPlace(async (call, at) => {
+        const { name, covers } = call.input
+        const files = writer(call)
+        const now = await files.source(target(at, name))
+        if ('reason' in now) return { reason: now.reason }
+        const text = withCovers(now.value.text, covers)
+        if (text === undefined) return { reason: 'yaml', detail: { path: '/name' } }
+        const refused = await refusedAt(call, name, at, text)
+        if (refused) return refused
+        const saved = await files.save(target(at, name), text, now.value.revision)
+        if ('value' in saved) return { ok: true, value: saved.value }
+        if (saved.reason === 'invalid') return invalid(saved, '')
+        if (saved.reason === 'write-failed') return writeFailed(saved)
+        return { reason: saved.reason === 'exists' ? 'changed' : saved.reason }
+      })
+    },
+    'checks.coverage': {
+      scope,
+      run: inPlace(async (call, { folder, pull }) => {
+        if (!pull) return noBranch
+        const read = await readFor(call, { folder, pull, named: true })
+        if ('reason' in read) return unavailable
+        const files = await changedIn(folder, pull)
+        if (!files) return { reason: 'no-diff' }
+        const known = [...read.checks.map(({ check }) => check), ...read.remotes]
+        return { ok: true, value: { pull: pull.id, ...coverage(known, files) } }
       })
     },
     'checks.run': {

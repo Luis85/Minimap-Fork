@@ -16,6 +16,9 @@ type Files = Pick<EnvironmentFiles, 'list' | 'readText'>
 export interface PullHere {
   id: string
   open: boolean
+  branch: string
+  /** Sein Ziel-Branch. */
+  base: string | null
 }
 
 export function pullReading(git: Pick<GitWorkflow, 'listWorktrees'>, platform: PathPlatform) {
@@ -34,7 +37,9 @@ export function pullReading(git: Pick<GitWorkflow, 'listWorktrees'>, platform: P
     const entry = PULL_ID.test(id) ? childEntry(ROOT_ENTRY, ...PULL_FOLDER.split('/'), `${id}.md`) : undefined
     const read = entry && (await files.readText(folder, entry))
     const record = read && 'text' in read ? parseRecord(read.text)?.item : undefined
-    return record?.id === id && record.branch === branch ? { id, open: !record.closed } : undefined
+    return record?.id === id && record.branch === branch
+      ? { id, open: !record.closed, branch, base: record.base }
+      : undefined
   }
 
   return {

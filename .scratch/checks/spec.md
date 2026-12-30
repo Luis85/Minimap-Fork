@@ -206,5 +206,6 @@ Diese Lücken werden für alle Workflows geschlossen, nicht nur für Checks (E4)
 | [20](issues/20-checks-am-pull-request.md) | Eigene Checks an einem Pull Request | 06, 09 |
 | [21](issues/21-checks-am-pull-request-am-handy.md) | Checks am Pull Request am Handy anlegen | 18, 19, 20 |
 | [22](issues/22-wesentliche-tests-zu-geaenderten-dateien.md) | Wesentliche Tests zu geänderten Dateien | 18, 20 |
+| [23](issues/23-pr-checks-am-handy-bedienen.md) | Eigene Checks am Handy freigeben, starten und beurteilen | 21 |
 
 Nach 04 ist der erste nutzbare Stand erreicht: Mensch und Agent starten Checks von Hand. Nach 05 und 06 ist E1 erfüllt, nach 08 E5, nach 09 E6.

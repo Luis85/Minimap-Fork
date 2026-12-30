@@ -13,6 +13,7 @@ import { checksPlugin } from '../../../../shared/plugins/checks'
 import type { AgentApiGate } from '../../../agent-api'
 import type { GitCheckout, GitWorkflow, GitWorktrees } from '../../../ports/git'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
+import type { FilePublish } from '../../../ports/file-publish'
 import type { HostPlatform } from '../../../ports/host-platform'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import { askGate, type AgentOperationParts } from '../../routes/agent-operations'
@@ -20,14 +21,19 @@ import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { CoreContext } from '../core-context'
 import type { CoreFields } from '../core-fields'
 import { defineMainPlugin } from '../define'
+import { changedFilesIn } from './changed-files'
 import { checkFolder, checkFolders } from './folder'
 import { checkHandlers } from './operations'
+import { pullCheckChange } from './pull-changes'
 import { projectStanding } from './standing'
 
 interface ChecksCore {
   files: EnvironmentFiles
   git: {
-    workflow: Pick<GitWorkflow, 'namesAt' | 'textAt' | 'tip' | 'remoteTip' | 'listWorktrees'>
+    workflow: Pick<
+      GitWorkflow,
+      'namesAt' | 'textAt' | 'tip' | 'remoteTip' | 'listWorktrees' | 'changedFiles' | keyof FilePublish
+    >
     checkout: Pick<GitCheckout, 'state'>
   }
   extensionGate: AgentApiGate['forExtension']
@@ -52,7 +58,10 @@ export const checksMain = defineMainPlugin(checksWithContract, {
   fields: {
     files: true,
     git: {
-      workflow: { namesAt: true, textAt: true, tip: true, remoteTip: true, listWorktrees: true },
+      workflow: {
+        ...{ namesAt: true, textAt: true, tip: true, remoteTip: true, listWorktrees: true },
+        ...{ changedFiles: true, committable: true, publishFile: true }
+      },
       checkout: { state: true }
     },
     extensionGate: true,
@@ -67,12 +76,14 @@ export const checksMain = defineMainPlugin(checksWithContract, {
     const measurements = createMeasurements(() => context.api.data)
     const pathPlatform = pathPlatformFor(platform.id)
     const pulls = pullReading(git.workflow, pathPlatform)
+    const foldersOf = checkFolders(worktrees)
     return {
-      ...{ files, measurements },
-      places: { folderOf: checkFolder(worktrees, pathPlatform), foldersOf: checkFolders(worktrees), pulls },
+      ...{ files, measurements, changedIn: changedFilesIn(git.workflow) },
+      places: { folderOf: checkFolder(worktrees, pathPlatform), foldersOf, pulls },
       originOf: (environment: AbsolutePath) => originIn(context.core, environment),
       standing: projectStanding({
-        ...{ files, measurements, git: git.workflow },
+        ...{ files, measurements, pulls, git: git.workflow },
+        change: pullCheckChange({ files, pulls, foldersOf, git: git.workflow }),
         originOf: (environment) => originIn(context.core, environment),
         gate: extensionGate(checksPlugin.id)
       })
@@ -84,8 +95,8 @@ export const checksMain = defineMainPlugin(checksWithContract, {
       metrics: askGate({ gate: core.agentGate, registry: core.registry, scopeOf: core.scopes.scopeOf }, checks.metrics)
     })
   }),
-  operations: ({ provided: { files, measurements, originOf, places } }) =>
-    checkHandlers(files, measurements, originOf, places),
+  operations: ({ provided: { files, measurements, originOf, changedIn, places } }) =>
+    checkHandlers(files, measurements, originOf, changedIn, places),
   contributes: {
     workflowDefinitions: ({ provided: { places } }) => ({
       async of(files, environment) {

@@ -48,7 +48,8 @@ const isPattern = (value: string) => {
   const plain = value.replace(/\*+/g, 'x')
   return relativePath(plain) === plain
 }
-const ONE_OF = ['run', 'command', 'checks', 'confirm', 'remote']
+/** Was ein Check tut: Genau eines dieser Felder steht da. */
+export const ONE_OF = ['run', 'command', 'checks', 'confirm', 'remote']
 const FIELDS = {
   title: word(200),
   run: v.string(),

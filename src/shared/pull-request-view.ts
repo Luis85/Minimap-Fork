@@ -104,6 +104,14 @@ const projectCheckView = v.object({
   because: projectCheckSchema.entries.because,
   manual: projectCheckSchema.entries.manual,
   remote: projectCheckSchema.entries.remote,
+  own: projectCheckSchema.entries.own,
+  does: projectCheckSchema.entries.does,
+  category: projectCheckSchema.entries.category,
+  labels: projectCheckSchema.entries.labels,
+  /** Er ist für eine der geänderten Dateien wesentlich (checks/22). */
+  touches: v.exactOptional(v.literal(true)),
+  /** Womit ihn das Handy ändert (checks/21); fehlt, wo das nicht geht. */
+  edit: v.exactOptional(v.object({ name: v.string(), revision: v.string() })),
   commit: v.exactOptional(v.string()),
   ms: v.exactOptional(count),
   parts: v.exactOptional(checkOutcomeSchema.entries.parts)
@@ -137,6 +145,8 @@ export const prView = v.object({
   ),
   /** Die Checks des Projekts auf dem Rechner (checks/06), `parts` mit dem Ende der Ausgaben; fehlt ohne solche. */
   projectChecks: v.exactOptional(v.array(projectCheckView)),
+  /** Hier lassen sich eigene Checks anlegen (checks/21): Er ist offen, und sein Branch liegt auf dem Rechner. */
+  checksOpen: v.exactOptional(v.literal(true)),
   /** Die jüngsten; `total` zählt alle. */
   comments: v.exactOptional(v.object({ items: v.array(comment), total: count }))
 })

@@ -9,7 +9,7 @@ import type { FolderOf } from './operations'
 /** Der Ordner der Umgebung und ihre Worktrees. */
 export const checkFolders =
   (worktrees: Pick<GitWorktrees, 'rootsOf'>) =>
-  ({ environment }: CallerInEnvironment): readonly AbsolutePath[] => [
+  ({ environment }: Pick<CallerInEnvironment, 'environment'>): readonly AbsolutePath[] => [
     environment,
     ...(worktrees.rootsOf(environment) as readonly AbsolutePath[]).filter((root) => root !== environment)
   ]

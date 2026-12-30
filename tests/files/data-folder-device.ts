@@ -31,6 +31,7 @@ function paired(gate: AgentApiGate, environment: AbsolutePath) {
       list: async () => ({ rows: [], branches: [], projects: [] }),
       inspect: async () => undefined,
       arrange: async () => ({}),
+      recordOf: async () => undefined,
       rank: async () => ({ revision: 'r2' })
     },
     terminal: () => ({
@@ -114,6 +115,14 @@ export function deviceRows<T>(none: (input?: unknown) => T) {
       project: PROJECT,
       pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60',
       spot: { how: 'top' }
+    }),
+    'remote.change-pull-check': none({
+      project: PROJECT,
+      order: {
+        pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60',
+        change: { kind: 'remove', name: 'lint', revision: 'r1' },
+        confirmed: true
+      }
     }),
     'remote.rank-backlog#epic': none({
       project: PROJECT,

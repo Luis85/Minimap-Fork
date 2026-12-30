@@ -178,6 +178,61 @@ const checksRemove = defineOperation({
   example: { name: 'lint', revision: 'a1b2c3' }
 })
 
+const checksLink = defineOperation({
+  ...change,
+  id: 'checks.link',
+  input: v.strictObject({
+    name: checkName,
+    covers: v.pipe(v.array(v.pipe(v.string(), v.nonEmpty(), v.maxLength(500))), v.maxLength(100)),
+    ...place
+  }),
+  output: v.strictObject({ file: v.string(), revision: v.string() }),
+  reasons: {
+    ...textReasons,
+    ...ownOnly,
+    ...{ changed: 'conflict', 'write-failed': 'other' },
+    ...unknown
+  },
+  description:
+    'Links a check to the source files it is essential for: "covers" replaces its list, and an empty one removes it. A ' +
+    'path from the project folder; * stands for any characters, ** also for folders, and a folder means everything in it. ' +
+    'It only informs: nothing is skipped or blocked, and the approval of the check stays. checks.coverage shows the effect. ' +
+    'not-found: there is no file for this name. value: a path does not fit. yaml, field, choice, event, script, check, cycle, ' +
+    `project: the check was not valid before. changed: it changed meanwhile, try again. ${OWN_ONLY}${WRITE_FAILED}${UNREADABLE}`,
+  example: { name: 'lint', covers: ['src/shared/checks/**'] }
+})
+
+const MOST_FILES = 500
+const checksCoverage = defineOperation({
+  ...read,
+  id: 'checks.coverage',
+  input: v.strictObject(place),
+  output: v.strictObject({
+    pull: v.string(),
+    /** Checks, die zu einer geänderten Datei passen, mit genau diesen Dateien. */
+    checks: v.array(
+      v.strictObject({
+        name: v.string(),
+        title: v.string(),
+        required: v.boolean(),
+        pull: v.optional(v.string()),
+        files: v.array(v.string())
+      })
+    ),
+    uncovered: v.array(v.string()),
+    /** Wie viele Dateien geändert sind; gelöschte und die Akten unter `.minimap/` zählen nicht. */
+    total: v.number()
+  }),
+  reasons: { ...unreadable, 'no-diff': 'absent' },
+  description:
+    'Which checks are essential for the files a pull request changes, by their "covers", and which changed files have none ' +
+    '("uncovered"). Without "pull" it is the one whose branch is checked out in your folder. Counts committed changes since ' +
+    `its base branch, without deleted files and .minimap/; each list has at most ${MOST_FILES} files, "total" counts all. Close a gap with ` +
+    'checks.link, or with a check of its own (checks.save with "pull"). It is a hint, not a verdict: tests or docs may well ' +
+    `need no check. no-diff: Git cannot compare it with its base branch here. ${PLACE}${UNREADABLE}`,
+  example: { pull: 'pr-csv' }
+})
+
 const checksInspect = defineOperation({
   ...read,
   id: 'checks.inspect',
@@ -353,6 +408,8 @@ export const checkOperations = [
   checksSource,
   checksSave,
   checksRemove,
+  checksLink,
+  checksCoverage,
   checksRun,
   checksCancel,
   checksResults,

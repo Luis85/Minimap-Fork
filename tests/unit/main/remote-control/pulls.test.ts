@@ -397,6 +397,7 @@ describe('über den Server', () => {
         withFeatures: async () => ({ rows: [], branches: [], projects: [] }),
         sessions: async () => undefined,
         arrange: async () => ({}),
+        changeCheck: async () => ({ reason: 'gone' }),
         rank: async () => ({ reason: 'gone' })
       },
       watch: (_id, listener) => {

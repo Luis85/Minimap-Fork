@@ -18,7 +18,7 @@ import { handoverOf, mayHandOver } from '../../shared/pull-request-handover'
 import type { PrInspection, PrMessage, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { columnOf, isBuiltColumn } from '../../shared/workflow/board'
-import type { CheckOutcome, PlatformCheck } from '../../shared/pr-checks'
+import { touchedBy, type CheckOutcome, type PlatformCheck } from '../../shared/pr-checks'
 import { startOf } from '../../shared/util/cut-text'
 import { changedFiles, type ChangedFile } from './changed-files'
 
@@ -200,19 +200,29 @@ function checksOf(inspection: PrInspection): Pick<PrView, 'checks'> {
 
 /** Die Checks des Projekts; `outcomes` sind die gelesenen Läufe nach ihrer Kennung. */
 function projectChecksIn(
-  { projectChecks = [] }: PrInspection,
+  { projectChecks = [], files }: PrInspection,
   outcomes: ReadonlyMap<string, CheckOutcome>
 ): Pick<PrView, 'projectChecks'> {
   if (!projectChecks.length) return {}
+  const touching = new Set(projectChecks.filter((check) => touchedBy(check, files)))
+  // Was diese Änderung betrifft, steht oben.
+  const ordered = [...touching, ...projectChecks.filter((check) => !touching.has(check))]
   return {
-    projectChecks: projectChecks.slice(0, MAX_CHECKS).map((check): ProjectCheckView => {
-      const { required, manual, remote, state, because, commit, durationMs, run } = check
+    projectChecks: ordered.slice(0, MAX_CHECKS).map((check): ProjectCheckView => {
+      const { required, manual, remote, state, because, commit, durationMs, run, own, does, category } = check
+      const { labels, revision } = check
       const parts = run === undefined ? undefined : outcomes.get(run)?.parts
       return {
         ...{ title: name(check.title), required, state },
         ...(because && { because }),
         ...(manual && { manual }),
         ...(remote !== undefined && { remote: name(remote) }),
+        ...(own && { own }),
+        ...(touching.has(check) && { touches: true as const }),
+        ...(does && { does }),
+        ...(category !== undefined && { category }),
+        ...(labels && { labels }),
+        ...(revision !== undefined && { edit: { name: check.name, revision } }),
         ...(commit !== undefined && { commit: commit.slice(0, 7) }),
         ...(durationMs !== undefined && { ms: Math.round(durationMs) }),
         ...(parts && { parts: parts.slice(0, MAX_PARTS).map(shortPart) })
@@ -330,6 +340,7 @@ export function viewOf(
       items: tickets.map((ticket) => ticketView(ticket, config)),
       total: Math.max(pr.tickets.length, tickets.length)
     },
-    ...inspected(result, outcomes)
+    ...inspected(result, outcomes),
+    ...('value' in result && result.value.projectChecks && pr.local && !pr.closed && { checksOpen: true as const })
   }
 }

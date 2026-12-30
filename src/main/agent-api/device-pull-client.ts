@@ -4,6 +4,8 @@ import { deviceList } from './device-list'
 import type { AgentApiAnswer } from '../../shared/agent-api/mcp-face'
 import { remoteProjects, type RemoteProject } from '../../shared/remote'
 import { arrangementRefusals, remotePullList, remoteInspection, type RemotePullList } from '../../shared/remote/pulls'
+import { PULL_CHECK_REFUSALS } from '../../shared/pr-checks'
+import { remoteChangePullCheck } from '../../shared/agent-api/operations/remote-change-pull-check'
 import { rankedReply, rankingRefusals } from '../../shared/remote/ranking'
 import type { RemotePulls } from '../ports/remote-control'
 import type { DeviceConnection } from '../ports/device-gate'
@@ -21,7 +23,10 @@ export function pullClient(
   gate: DeviceConnection | undefined,
   available: () => boolean,
   backend: Pick<DevicePulls, 'project' | 'combine'>
-): Pick<RemotePulls, 'available' | 'list' | 'withFeatures' | 'past' | 'read' | 'sessions' | 'arrange' | 'rank'> {
+): Pick<
+  RemotePulls,
+  'available' | 'list' | 'withFeatures' | 'past' | 'read' | 'sessions' | 'arrange' | 'changeCheck' | 'rank'
+> {
   async function listAt({ id: project, name }: RemoteProject, wish: PullListWish): Promise<ProjectResult> {
     const reply = await gate?.call('pull-requests.list', { project, ...wish })
     if (reply && 'reason' in reply && (reply.reason === 'outside-scope' || reply.reason === 'no-window')) {
@@ -55,6 +60,15 @@ export function pullClient(
       if (!reply) return { reason: 'gone' }
       if (!('reason' in reply)) return {}
       return { reason: arrangementRefusals.find((reason) => reason === reply.reason) ?? 'gone' }
+    },
+    async changeCheck(order, authorized) {
+      const project = backend.project(order.pull)
+      const reply =
+        project && (await gate?.call('remote.change-pull-check', { project, order }, { deviceCurrent: authorized }))
+      const done = read(reply || undefined, remoteChangePullCheck.output)
+      if (done) return done
+      const refused = reply && 'reason' in reply ? reply.reason : 'gone'
+      return { reason: PULL_CHECK_REFUSALS.find((reason) => reason === refused) ?? 'failed' }
     },
     async rank(order, authorized) {
       const reply = await gate?.call('remote.rank-backlog', order, { deviceCurrent: authorized })

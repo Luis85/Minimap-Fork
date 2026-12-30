@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { fitsPattern } from './path-pattern'
 
 /** Eine Zeile je Workflow-Verweis im Ticket. Die Auswertung erteilt keine Freigabe. */
 export const prCheckSchema = v.object({
@@ -40,6 +41,48 @@ const PROJECT_CHECK_STATES = [
  */
 const STALE_REASONS = ['commit', 'definition', 'uncommitted'] as const
 
+/** Was ein Check tut: der Befehl, der Text für den Menschen, sein Name in der CI, das Skript oder die Checks einer Gruppe. */
+const checkDeed = v.object({ kind: v.picklist(['command', 'confirm', 'remote', 'run', 'checks']), value: v.string() })
+export type CheckDeed = v.InferOutput<typeof checkDeed>
+/** Diese drei füllt ein Mensch im Formular aus (checks/21); Skripte und Gruppen ändert der Agent. */
+export const FORM_KINDS = ['command', 'confirm', 'remote'] as const
+export type FormKind = (typeof FORM_KINDS)[number]
+
+const word = (most: number) => v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(most))
+/** Was das Formular eines Checks sendet. `does` fehlt, wo es bleibt, was es ist. */
+export const checkFieldsSchema = v.strictObject({
+  title: word(200),
+  does: v.exactOptional(v.strictObject({ kind: v.picklist(FORM_KINDS), value: word(2000) })),
+  category: v.exactOptional(word(50)),
+  labels: v.pipe(
+    v.array(word(50)),
+    v.maxLength(20),
+    v.check((labels) => new Set(labels).size === labels.length)
+  ),
+  required: v.boolean()
+})
+export type CheckFields = v.InferOutput<typeof checkFieldsSchema>
+/**
+ * Einen eigenen Check eines Pull Requests anlegen, ändern oder löschen (checks/21). `revision`: der gezeigte Stand seiner
+ * Datei; ein neuer hat weder ihn noch einen Namen.
+ */
+export const pullCheckChangeSchema = v.variant('kind', [
+  v.strictObject({ kind: v.literal('add'), fields: checkFieldsSchema }),
+  v.strictObject({ kind: v.literal('edit'), name: word(64), revision: word(200), fields: checkFieldsSchema }),
+  v.strictObject({ kind: v.literal('remove'), name: word(64), revision: word(200) })
+])
+export type PullCheckChange = v.InferOutput<typeof pullCheckChangeSchema>
+/**
+ * Warum er blieb, wie er war. `no-branch`: Der Branch liegt auf diesem Rechner in keinem Ordner. `terminal`: Das Projekt
+ * verlangt Hooks oder Signaturen, oder im Ordner läuft gerade ein Merge. `uncommitted`: Die Datei ist geschrieben, nur der
+ * Commit gelang nicht.
+ */
+export const PULL_CHECK_REFUSALS = [
+  ...(['no-branch', 'pull-closed', 'gone', 'changed', 'exists', 'invalid', 'referenced'] as const),
+  ...(['terminal', 'uncommitted', 'failed'] as const)
+] as const
+export type PullCheckRefusal = (typeof PULL_CHECK_REFUSALS)[number]
+
 /** Ein Check des Projekts beim Pull Request (checks/06). Ob es ihn gibt und ob er Pflicht ist, sagt der Ziel-Branch. */
 export const projectCheckSchema = v.object({
   name: v.string(),
@@ -51,6 +94,13 @@ export const projectCheckSchema = v.object({
   own: v.exactOptional(v.literal(true)),
   /** Er läuft woanders (checks/19), unter diesem Namen; sein Ergebnis kommt von der Plattform. */
   remote: v.exactOptional(v.string()),
+  does: v.exactOptional(checkDeed),
+  category: v.exactOptional(v.string()),
+  labels: v.exactOptional(v.array(v.string())),
+  /** Die Quelldateien, für die er wesentlich ist, auch mit Sternen. */
+  covers: v.exactOptional(v.array(v.string())),
+  /** Der Stand seiner Datei; nur, solange er sich hier ändern lässt (checks/21). */
+  revision: v.exactOptional(v.string()),
   state: v.picklist(PROJECT_CHECK_STATES),
   because: v.exactOptional(v.picklist(STALE_REASONS)),
   /** Der Lauf dahinter, der geprüfte Commit und die Dauer ohne Warten. */
@@ -79,6 +129,12 @@ export const checkOutcomeSchema = v.object({
   )
 })
 export type CheckOutcome = v.InferOutput<typeof checkOutcomeSchema>
+
+/** Ob er für eine der geänderten Dateien wesentlich ist (checks/22). Nur ein Hinweis: Er sperrt und überspringt nichts. */
+export const touchedBy = (
+  { covers = [] }: Pick<ProjectCheck, 'covers'>,
+  files: readonly { path: string }[] | undefined
+): boolean => !!files?.some(({ path }) => covers.some((pattern) => fitsPattern(pattern, path)))
 
 /** Steht statt einer Notiz: Die Frage eines Laufs verlangt eine Begründung, eine Sichtprüfung nicht. */
 export const NO_NOTE = '-'

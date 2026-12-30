@@ -40,6 +40,7 @@ export const prChecks = {
     byHuman: 'Checked by a human',
     absent: 'It has not run for this pull request yet.',
     /** Ein Check, der woanders läuft (checks/19). */
+    touches: 'Affects this change',
     elsewhere: 'Runs elsewhere',
     remoteName: (name: string) => `It runs there as “${name}”.`,
     notThere: 'The platform reports no check with this name for this commit.',

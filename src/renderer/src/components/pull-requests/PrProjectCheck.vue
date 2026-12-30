@@ -6,11 +6,19 @@ import { checkFacts, checkWord } from '../../pull-requests/project-checks'
 import type { ProjectCheck } from '../../../../shared/pr-checks'
 import PrCheckDetails from './PrCheckDetails.vue'
 
-const props = defineProps<{ check: ProjectCheck; head: string; expanded: boolean }>()
+const props = defineProps<{
+  check: ProjectCheck
+  head: string
+  /** Er ist für eine der geänderten Dateien wesentlich (checks/22). */
+  touches: boolean
+  expanded: boolean
+}>()
 defineEmits<{ toggle: [] }>()
 const messages = usePrMessages()
 const words = computed(() => messages.value.prChecks.local)
-const facts = computed(() => checkFacts(props.check, props.head, words.value))
+const facts = computed(() =>
+  [props.touches && words.value.touches, checkFacts(props.check, props.head, words.value)].filter(Boolean).join(' · ')
+)
 </script>
 <template>
   <li>

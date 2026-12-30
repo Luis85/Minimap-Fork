@@ -40,6 +40,8 @@ export const prChecks = {
     yourTurn: 'Wartet auf deine Prüfung',
     byHuman: 'Von einem Menschen geprüft',
     absent: 'Für diesen Pull Request ist er noch nicht gelaufen.',
+    /** Er ist für eine der geänderten Dateien wesentlich (checks/22). */
+    touches: 'Betrifft diese Änderung',
     /** Ein Check, der woanders läuft (checks/19). */
     elsewhere: 'Läuft woanders',
     remoteName: (name: string) => `Dort läuft er als „${name}“.`,

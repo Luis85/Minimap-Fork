@@ -2,6 +2,12 @@
 export const checks = {
   title: 'Checks',
   durations: 'Laufzeiten der Checks',
+  /** Die Nachricht des Commits, wenn der Mensch am Handy einen Check eines Pull Requests ändert (checks/21). */
+  commits: {
+    add: (name: string): string => `Check ${name} hinzugefügt`,
+    edit: (name: string): string => `Check ${name} geändert`,
+    remove: (name: string): string => `Check ${name} gelöscht`
+  },
   /** Warum `checks.save` einen Text nicht annimmt (checks/09). */
   reasons: {
     yaml: 'kein gültiges YAML',
@@ -12,6 +18,7 @@ export const checks = {
     script: 'Skript fehlt',
     check: 'genannter Check fehlt oder ist ungültig',
     'no-branch': 'kein Ordner mit seinem Branch',
+    'no-diff': 'kein Vergleich mit dem Ziel-Branch möglich',
     'pull-closed': 'Pull Request schon gemergt oder geschlossen',
     remote: 'läuft woanders, Minimap startet ihn nicht',
     required: 'Pflicht-Check: das darf nur der Mensch',

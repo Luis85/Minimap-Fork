@@ -6,6 +6,7 @@
 import { is } from 'valibot'
 import { stagedArgs, rootDelta } from './publish-status'
 import { workflowCommit } from './confirmed-commit'
+import { filePublish } from './publish-file'
 import { markdownPath } from '../../../shared/markdown-draft'
 import { reviewPath } from '../../../shared/git/review-diff'
 import { isSafeRefName } from '../../../shared/git/ref-name'
@@ -229,6 +230,7 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
         ? inRepo(repo, ['--no-replace-objects', ...isolated, ...stagedArgs(head)])
         : Promise.resolve(REFUSED),
     workflowCommit: (repo, message, index, allowed) => workflowCommit(platform, repo, message, index, allowed),
+    ...filePublish(platform),
     workflowMerge: (repo, hash) =>
       integrate(repo, hash, ['merge', '--no-edit', '--no-autostash', '--no-overwrite-ignore', '--no-gpg-sign']),
     workflowRebase: (repo, hash) => integrate(repo, hash, ['rebase', '--no-autostash', '--no-gpg-sign']),

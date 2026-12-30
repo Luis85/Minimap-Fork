@@ -22,6 +22,7 @@
  * (git/06, ADR 0022) liest nur, mit den Befehlen aus `GitBarCli`; was sie bedeuten, entscheiden `history.ts`,
  * `commit-details.ts`, `working-changes.ts` und `diff-lines.ts`.
  */
+import type { FilePublish } from './file-publish'
 import type { GitRunReason } from '../../shared/git/git-availability'
 import type { ShellResult } from '../../shared/claude/claude-cli'
 import type { GitWriteCommands } from './git-write'
@@ -109,7 +110,7 @@ export interface ConfirmedIndex {
   stamp: string
 }
 
-export interface GitCli extends GitWriteCommands, GitBarCli {
+export interface GitCli extends GitWriteCommands, GitBarCli, FilePublish {
   /** Nur für den eingeschalteten Autopilot (ADR 0029). */
   checkUpstream(repo: string, remote: string, ref: string): Promise<GitRun>
   upstream(repo: string): Promise<GitRun>
