@@ -52,7 +52,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   let saving: Promise<void> | undefined
   let disposed = false
   let revision: string | null = null
-  let previous: SavedDraft['items'] = []
+  let previous: SavedDraft['items'] = draft.queue.confirmed?.items ?? []
   let planHistory: History = []
   let sequence = 0
   let overlap: Conversation | undefined
@@ -140,6 +140,8 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
           if (!disposed) await refreshConflict()
         }
       } else {
+        // Eine späte Antwort darf die Grundlage eines neu geöffneten Chats nicht ersetzen.
+        if ((draft.queue.confirmed?.revision ?? null) === revision) rememberQueue(data)
         revision = data.revision
         previous = data.items
         saved = draftContent(data)
@@ -209,7 +211,11 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     sequence = event.sequence
     planHistory[0].events.push(event)
   }
+  function rememberQueue({ items, revision }: SavedDraft) {
+    draft.queue.confirmed = { items, revision }
+  }
   function baseline(data: SavedDraft) {
+    rememberQueue(data)
     rejected = false
     revision = data.revision
     previous = data.items
