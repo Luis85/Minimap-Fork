@@ -34,7 +34,7 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 **Der Server läuft seit 17:52 Uhr auf `main`** (`de4b079da3`, „CI grün“), gemeldet vom „Neustart nach Absturz“, auf Wunsch des Nutzers.
 
-- Sicherung davor. Vorher und nachher gleich: 29 Chats, 1603 Runden, 3 nicht abgeholte Antworten, 10 archiviert, 0 Favoriten, 0 wartend, 2 Geräte. Weckungen 43 vorher, 46 nachher; woher die drei kommen, ist nicht genannt, ich frage nach.
+- Sicherung davor. Vorher und nachher gleich: 29 Chats, 1603 Runden, 3 nicht abgeholte Antworten, 10 archiviert, 0 Favoriten, 0 wartend, 2 Geräte. Weckungen, nach Rückfrage richtig gezählt: 14 Abos vorher und nachher, 1 Dateiweckung, nichts doppelt (43 und 46 waren ein Zählfehler).
 - Der Hauptordner steht auf demselben Commit. Die örtliche Änderung an `workflow.json` hat der Nutzer verworfen, eine Kopie liegt bei jener Session.
 - **Messung über 10 Minuten etwa ab 17:58 Uhr. Bitte so lange nirgends schwere Läufe.** Von mir läuft keiner.
 
