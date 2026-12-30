@@ -1,11 +1,14 @@
 /** Ältere Entwürfe können unter der Kennung eines versandten Auftrags noch einen anderen Wortlaut enthalten. */
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import { parse } from 'valibot'
 import { afterEach, expect, it, vi } from 'vitest'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { entryPath } from '@src/shared/brands'
+import { native } from '@src/shared/contract/native'
+import { runId as runIdSchema } from '@src/shared/sessions/native-values'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
 import { initial } from './native-chat-context-world'
-import { heldStart, paused, props, started, task } from './native-chat-late-start-world'
+import { expectFreshItem, heldStart, paused, props, started, task } from './native-chat-late-start-world'
 
 afterEach(() => {
   unmountLeftovers()
@@ -137,3 +140,133 @@ it('hält bei 49 weiteren Aufträgen den letzten Speicherplatz für die offene W
   expectOffer(wrapper, 'B')
   expect(start).not.toHaveBeenCalled()
 })
+
+it('bewahrt das bereits bekannte B, wenn erst die Entwurfswahl den Start von A zeigt', async () => {
+  const items = [task('B', 'x')]
+  const { wrapper, api, server, start, conflict } = await heldStart({ items })
+  paused(wrapper, ['B'])
+  await wrapper.get('form textarea').setValue('Lokal')
+  server.state = started('x', 'A')
+  await conflict({ text: 'Extern' })
+  await wrapper.get('.queue .local').trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expectOffer(wrapper, 'B')
+  expect(wrapper.findAll('section.queue li')).toHaveLength(0)
+  expect(server.saved).toMatchObject({ text: 'Lokal', items })
+
+  await wrapper.get('form textarea').setValue('Weitergeschrieben')
+  await vi.advanceTimersByTimeAsync(180)
+  expectOffer(wrapper, 'B')
+  expect(server.saved).toMatchObject({ text: 'Weitergeschrieben', items })
+  wrapper.unmount()
+  await flushPromises()
+  const reopened = mountWithApp(NativeChat, { props, api }).wrapper
+  await flushPromises()
+  expectOffer(reopened, 'B')
+  expect(reopened.findAll('section.queue li')).toHaveLength(0)
+  expect(start).not.toHaveBeenCalled()
+})
+
+it('bietet nach dem Wiederöffnen im selben Fenster das inzwischen gespeicherte B erst zur Übernahme an', async () => {
+  const { wrapper, pinia, api, server, start } = await heldStart({ items: [task('A', 'x')] })
+  paused(wrapper, ['A'])
+  wrapper.unmount()
+  await flushPromises()
+  server.state = started('x', 'A')
+  server.saved = { ...server.saved, revision: 'r2', items: [task('B', 'x')] }
+  const reopened = mountWithApp(NativeChat, { props, api, pinia }).wrapper
+  await flushPromises()
+  expectOffer(reopened, 'B')
+  expect(reopened.findAll('section.queue li')).toHaveLength(0)
+  await reopened.get('.queue-recovery .keep').trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(reopened.find('.queue-recovery').exists()).toBe(false)
+  paused(reopened, ['B'])
+  expectFreshItem(server.saved, 'B', 'x')
+  expect(start).not.toHaveBeenCalled()
+})
+
+it('sendet das übernommene B auch nach Neustart und Abschluss des Vorgängers erst auf eigenen Klick', async () => {
+  const first = task('Vorher', 'v')
+  const accepted = started('x', 'A')
+  const { wrapper, api, server, start, reply } = await heldStart({ items: [first, task('B', 'x')] }, accepted)
+  await wrapper.get('.queue-recovery .keep').trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(server.saved.items).toEqual([first, task('B', expect.any(String))])
+  const commandId = server.saved.items[1]!.id
+  expect(commandId).not.toBe('x')
+  wrapper.unmount()
+  await flushPromises()
+  const reopened = mountWithApp(NativeChat, { props, api }).wrapper
+  await flushPromises()
+  const { sessionId, config } = accepted.snapshot
+  const completed = { kind: 'completed' as const, sessionId, runId: accepted.snapshot.runId, sequence: 2 }
+  api.emitFor('native.updated', sessionId, completed)
+  await vi.advanceTimersByTimeAsync(180)
+  paused(reopened, ['Vorher', 'B'])
+  expect(start).not.toHaveBeenCalled()
+
+  const next = { runId: parse(runIdSchema, 'zweiter-lauf'), sequence: 3 }
+  const prior = accepted.history[0]!
+  const value = {
+    snapshot: {
+      ...accepted.snapshot,
+      ...next,
+      lastRun: { runId: completed.runId, config, result: { kind: 'completed' as const } }
+    },
+    history: [
+      { ...prior, events: [...prior.events, completed] },
+      { commandId: 'v', prompt: 'Vorher', events: [{ kind: 'started' as const, sessionId, config, ...next }] }
+    ]
+  }
+  api.answer(native.start, (input) => (input.commandId === 'v' ? { value } : reply.promise))
+  await reopened.get('section.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: 'v', prompt: 'Vorher' }))
+  expect(reopened.findAll('.user').at(-1)?.text()).toContain('Vorher')
+  api.emitFor('native.updated', sessionId, { kind: 'completed', sessionId, runId: next.runId, sequence: 4 })
+  await vi.advanceTimersByTimeAsync(180)
+  expect(start).toHaveBeenCalledOnce()
+  paused(reopened, ['B'])
+  await reopened.get('section.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledTimes(2)
+  expect(start).toHaveBeenLastCalledWith(expect.objectContaining({ commandId, prompt: 'B' }))
+})
+
+it.each(['stored', 'local'])(
+  'zählt das anderswo übernommene B bei 50 Aufträgen und Wahl %s nur einmal',
+  async (choice) => {
+    const others = Array.from({ length: 49 }, (_, index) => task(String(index)))
+    const items = [...others, task('B', 'x')]
+    const { wrapper, api, server, start } = await heldStart({ items, text: 'Gespeichert' }, started('x', 'A'))
+    expectOffer(wrapper, 'B')
+    const other = mountWithApp(NativeChat, { props, api }).wrapper
+    await flushPromises()
+    await other.get('.queue-recovery .keep').trigger('click')
+    await vi.advanceTimersByTimeAsync(180)
+    const saved = server.saved.items
+    expect(saved).toEqual([...others, task('B', expect.any(String))])
+    expect(saved[49]!.id).not.toBe('x')
+    other.unmount()
+    await flushPromises()
+
+    await wrapper.get('form textarea').setValue('Lokal')
+    await vi.advanceTimersByTimeAsync(180)
+    expect(wrapper.get<HTMLButtonElement>('.queue .stored').element.disabled).toBe(false)
+    expect(wrapper.get<HTMLButtonElement>('.queue .local').element.disabled).toBe(false)
+    await wrapper.get(`.queue .${choice}`).trigger('click')
+    await vi.advanceTimersByTimeAsync(180)
+    expect(wrapper.find('.queue .stored').exists()).toBe(false)
+    expect(wrapper.find('.queue-recovery').exists()).toBe(false)
+    paused(
+      wrapper,
+      saved.map((item) => item.text)
+    )
+    const text = choice === 'stored' ? 'Gespeichert' : 'Lokal'
+    expect(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(text)
+    expect(server.saved.text).toBe(text)
+    expect(server.saved.items).toEqual(saved)
+    expect(start).not.toHaveBeenCalled()
+  }
+)
