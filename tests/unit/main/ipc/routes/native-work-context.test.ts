@@ -1,135 +1,13 @@
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-worker'
 import { workContextClient, type WorkContextStore } from '@src/main/ports/work-context-store'
 import { describe, expect, it, vi } from 'vitest'
-import { absolutePath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
-import { routeNative } from '@src/main/ipc/routes/native'
 import { windowStartReply } from '@src/main/ipc/routes/native-commands'
-import { createConnectionScopes } from '@src/main/page/connection-scope'
-import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
-import type { WindowConnection as Page } from '@src/main/ports/connection'
-import {
-  contextGate,
-  recipientOf,
-  settledAs,
-  unchanged,
-  type ContextGate,
-  type Settle
-} from '@src/main/work-contexts/sessions'
-import { BASE_ATTACHMENT, baseContext, baseDigest } from '@src/shared/work-contexts/base-context'
-import { fakeNativeFolders } from '@tests/fakes/native-folders'
-import { nativeAppData } from '@tests/fakes/native-app-data'
-import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
-import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
+import { settledAs, unchanged, type Settle } from '@src/main/work-contexts/sessions'
+import { BASE_ATTACHMENT } from '@src/shared/work-contexts/base-context'
 import { deferred } from '@tests/support/deferred'
 import { profileFolder } from '@tests/support/profile-folder'
-import { routeHarness } from '@tests/support/route-harness'
-import { page } from './native-harness'
-
-const facts = { kind: 'git', path: '/root', folder: 'f', anchor: 'g', anchorPath: '/root/.git' } as const
-const goal = { id: '5d0f2a52-35a1-4d5e-9a3b-2f4f0b0c1a01', section: 'goal', text: 'Git-Leiste im Seitenbereich' }
-
-/** Ein Fenster in `/root`, eines in `/other`; der Anbieter bestätigt Anhänge. */
-function setup(...gates: ContextGate[]) {
-  return setupWithStore(memoryWorkContextStore(), ...gates)
-}
-
-async function setupWithStore(store: WorkContextStore, ...gates: ContextGate[]) {
-  const a = page(1),
-    other = page(3)
-  const registry = {
-    environmentOf: ({ id }: Pick<Page, 'id'>) => ({
-      name: 'A',
-      path: absolutePath(id === other.id ? '/other' : '/root')
-    })
-  }
-  const provider = fakeNativeProvider('complete')
-  const capabilities = provider.capabilities.bind(provider)
-  vi.spyOn(provider, 'capabilities').mockImplementation(async () => {
-    const reply = await capabilities()
-    if ('reason' in reply) return reply
-    return { value: { ...reply.value, features: { ...reply.value.features, attachments: 'confirmed' } } }
-  })
-  const data = nativeAppData()
-  // Nach dem Anbieter kann das Sichern der Session scheitern (`persist` → `storage`).
-  const saving = { broken: false }
-  const update: typeof data.update = (file, change) => {
-    if (saving.broken) return { ok: false, reason: 'io' }
-    return data.update(file, change)
-  }
-  const sessions = createNativeSessions(jsonNativeHistory({ ...data, update }), provider, fakeNativeFolders())
-  const bound = await store.bind(facts)
-  if (!('value' in bound) || bound.value.kind !== 'bound') throw new Error('nicht gebunden')
-  const projectId = bound.value.projectId
-  const made = await store.create(projectId, {
-    operationId: crypto.randomUUID(),
-    title: 'Git-Leiste',
-    entries: [goal],
-    provenance: { origin: 'user' },
-    template: 'feature'
-  })
-  if (!('value' in made)) throw new Error('nicht angelegt')
-  const id = made.value.id
-  const [structure, access] = await Promise.all([store.structure(projectId, id), store.access(projectId, id)])
-  if (!('value' in structure) || !('value' in access)) throw new Error('nicht lesbar')
-  const attached = {
-    revision: made.value.revision,
-    digest: baseDigest(baseContext(made.value.entries, structure.value, access.value.sections))
-  }
-  const scopes = createConnectionScopes(vi.fn())
-  const { call } = routeHarness<Page>((router) =>
-    routeNative(
-      router,
-      sessions,
-      registry,
-      scopes.scopeOf,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      contextGate(store, async () => ({ projectId })),
-      ...gates
-    )
-  )
-  const opened = await call(native.open, 'fake', a)
-  if ('reason' in opened) throw Error(opened.reason)
-  const { sessionId, accountId } = opened.value.snapshot
-  await store.attachSession(projectId, id, {
-    session: sessionId,
-    instance: 'fake',
-    account: accountId,
-    attached,
-    origin: true
-  })
-  const draft = {
-    sessionId,
-    commandId: 'one',
-    options: { model: 'm', effort: null, profile: 'read-only' as const },
-    references: [],
-    prompt: 'Los',
-    workContext: { id, ...attached }
-  }
-  return { a, other, call, provider, store, projectId, draft, saving, accountId }
-}
-
-async function reservedWithoutHistory(store = memoryWorkContextStore()) {
-  const app = await setupWithStore(store)
-  const { a, call, projectId, draft, accountId } = app
-  const { sessionId, commandId, workContext } = draft
-  const { id, ...attached } = workContext
-  const other = await call(native.open, 'fake', a)
-  if ('reason' in other) throw new Error(other.reason)
-  const link = { session: other.value.snapshot.sessionId, instance: 'fake', account: accountId, attached, origin: true }
-  expect(await store.attachSession(projectId, id, link)).toEqual({ value: true })
-  const recipient = recipientOf({ sessionId, providerId: 'fake', accountId })
-  const reservation = { session: sessionId, commandId, recipient, ...attached }
-  expect(await store.reserveContext(projectId, id, reservation)).toMatchObject({ value: { kind: 'ready' } })
-  return app
-}
+import { goal, reservedWithoutHistory, setup, usedWithoutHistory } from './native-context-world'
 
 async function expectNoReplay(app: Awaited<ReturnType<typeof setup>>, outcome: 'sent' | 'unclear') {
   const { a, call, provider, store, projectId, draft } = app
@@ -236,6 +114,83 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
       const settled = await app.store.settleContext(app.projectId, workContext.id, sessionId, commandId, outcome)
       expect(settled).toEqual({ value: true })
       await expectNoReplay(app, outcome)
+    }
+  )
+
+  it('startet ohne Anhang bei vorübergehend belegter Projektbindung keinen bereits abgerechneten Auftrag', async () => {
+    const { a, call, provider, store, contexts, projectId, draft } = await reservedWithoutHistory()
+    const { workContext, ...plain } = draft
+    const { sessionId: session, commandId } = plain
+    expect(await store.settleContext(projectId, workContext.id, session, commandId, 'sent')).toEqual({ value: true })
+    const before = await store.sessionLinks(projectId)
+    expect(before).toMatchObject({ value: { uses: [{ session, commandId, outcome: 'sent' }] } })
+    expect(await call(native.snapshot, session, a)).toMatchObject({ value: { history: [] } })
+
+    const start = vi.spyOn(provider, 'start')
+    // Nur die erste Projektabfrage scheitert. Weitere Prüfungen finden denselben Bestand wieder.
+    const bind = vi.spyOn(store, 'bind').mockResolvedValueOnce({ reason: 'busy' })
+    const reply = await call(native.start, plain, a)
+    expect(bind.mock.calls[0]?.[0]).toMatchObject({ path: '/root' })
+    expect.soft([{ reason: 'busy' }, { reason: 'unclear' }]).toContainEqual(reply)
+    expect.soft(start).not.toHaveBeenCalled()
+    expect(await contexts.projectId('/root')).toEqual({ value: projectId })
+    expect(await store.sessionLinks(projectId)).toStrictEqual(before)
+    expect(await call(native.snapshot, session, a)).toMatchObject({ value: { history: [] } })
+  })
+
+  describe.each(['Quelle', 'Übergabe'] as const)('Bereits übermittelte %s ohne Verlaufseintrag', (kind) => {
+    it('meldet den Auftrag ohne Grundkontext als ungewiss und startet ihn nicht erneut', async () => {
+      const { a, call, provider, store, projectId, draft, expectSent } = await usedWithoutHistory(kind)
+      const { workContext: _old, ...plain } = draft
+      expect(await call(native.snapshot, plain.sessionId, a)).toMatchObject({ value: { history: [] } })
+      const before = await store.sessionLinks(projectId)
+      const start = vi.spyOn(provider, 'start')
+      expect.soft(await call(native.start, plain, a)).toStrictEqual({ reason: 'unclear' })
+      expect.soft(start).not.toHaveBeenCalled()
+      expect(await store.sessionLinks(projectId)).toStrictEqual(before)
+      await expectSent()
+      expect(await call(native.snapshot, plain.sessionId, a)).toMatchObject({ value: { history: [] } })
+    })
+
+    it('hält den neuen Grundkontext für die nächste Auftragskennung frei', async () => {
+      const { a, call, provider, store, projectId, draft, expectSent } = await usedWithoutHistory(kind)
+      const { id, ...attached } = draft.workContext
+      const before = await store.sessionLinks(projectId)
+      expect(before).toMatchObject({ value: { uses: [], links: [{ contextId: id, attached }] } })
+      const start = vi.spyOn(provider, 'start')
+      const reply = await call(native.start, draft, a)
+      expect.soft([{ reason: 'wrong-request' }, { reason: 'unclear' }]).toContainEqual(reply)
+      expect.soft(start).not.toHaveBeenCalled()
+      expect(await store.sessionLinks(projectId)).toStrictEqual(before)
+      await expectSent()
+
+      expect(await call(native.start, { ...draft, commandId: 'two' }, a)).toHaveProperty('value')
+      expect(start).toHaveBeenCalledOnce()
+      expect(start.mock.calls[0]![0].references).toEqual([{ kind: 'attachment', name: BASE_ATTACHMENT }])
+      expect(await store.sessionLinks(projectId)).toMatchObject({
+        value: { uses: [{ commandId: 'two', contextId: id, outcome: 'sent' }] }
+      })
+    })
+  })
+
+  it.each(['falscher Prüfsumme', 'fehlendem Grundkontext'])(
+    'verweigert die alte Bestätigung bei %s unter derselben Kennung',
+    async (change) => {
+      const { a, call, provider, store, projectId, draft } = await setup()
+      const start = vi.spyOn(provider, 'start')
+      const accepted = await call(native.start, draft, a)
+      expect(accepted).toHaveProperty('value')
+      expect(start.mock.calls[0]![0].references).toEqual([{ kind: 'attachment', name: BASE_ATTACHMENT }])
+      const before = await store.sessionLinks(projectId)
+      expect(before).toMatchObject({ value: { uses: [{ commandId: draft.commandId, outcome: 'sent' }] } })
+      const { workContext, ...plain } = draft
+      const digest = '0'.repeat(16)
+      expect(digest).not.toBe(workContext.digest)
+      const changed = change === 'falscher Prüfsumme' ? { ...plain, workContext: { ...workContext, digest } } : plain
+      expect.soft(await call(native.start, changed, a)).toStrictEqual({ reason: 'wrong-request' })
+      expect(await call(native.start, draft, a)).toEqual(accepted)
+      expect(start).toHaveBeenCalledOnce()
+      expect(await store.sessionLinks(projectId)).toStrictEqual(before)
     }
   )
 
