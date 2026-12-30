@@ -73,9 +73,21 @@ export function commandUses(db: DatabaseSync, { session, commandId }: Op<'comman
     .all(session, commandId, session, commandId, session, commandId)
 }
 
+/** Noch nicht abgerechnete Grundkontexte desselben Chats und Arbeitsstands. */
+function reserved(db: DatabaseSync, session: string, id: string, revision: number | null = null) {
+  return db
+    .prepare(
+      "SELECT 1 FROM context_uses WHERE session=? AND contextId=? AND outcome='pending' AND (? IS NULL OR revision=?)"
+    )
+    .get(session, id, revision, revision)
+}
+
 export function attachSession(db: DatabaseSync, { projectId, id, link, at }: Op<'attach-session'>) {
   return transaction(db, () => {
     if (!exists(db, projectId, id)) return refuse('not-found')
+    // Eine geänderte Abschnittsüberschrift ändert die Prüfsumme, aber nicht die Revision.
+    // Die alte Abrechnung könnte die neue Wahl dann nicht unterscheiden (Ticket 122).
+    if (link.attached && reserved(db, link.session, id, link.attached.revision)) return refuse('busy')
     nextGeneration(db)
     // Höchstens ein Schreibziel je Session: Alle anderen Beziehungen werden früher zugeordnet.
     db.prepare(
@@ -163,8 +175,7 @@ function beforeRead(db: DatabaseSync, id: string, reservation: Reservation) {
     return { kind: 'repeat' }
   // Der einmalige Anhang gehört bis zur Abrechnung genau einem Auftrag. Auch eine
   // zweite Kennung darf ihn innerhalb derselben Session nicht noch einmal abholen.
-  if (db.prepare("SELECT 1 FROM context_uses WHERE session=? AND contextId=? AND outcome='pending'").get(session, id))
-    return refuse('busy')
+  if (reserved(db, session, id)) return refuse('busy')
   const blocked = lifecycleBlocks(lifecycleState(db, id), 'other')
   if (blocked) return deny(blocked)
   const row = db.prepare('SELECT * FROM session_links WHERE session=? AND contextId=?').get(session, id)
