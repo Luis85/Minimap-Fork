@@ -78,7 +78,7 @@ nichts
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [ ] `npm run check:push`
+- [ ] `npm run check:push` · Format und Regeltests grün, danach am Speicher des Rechners abgebrochen; den Rest prüft die CI
 - [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
