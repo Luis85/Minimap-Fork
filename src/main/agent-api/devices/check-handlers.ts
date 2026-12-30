@@ -10,7 +10,9 @@ import type {
   remoteOrderCheck
 } from '../../../shared/agent-api/operations/remote-checks'
 import type { AbsolutePath } from '../../../shared/brands'
+import { CHECK_STARTS } from '../../../shared/pr-checks'
 import type { RemoteCheck, RemoteCheckOrder } from '../../../shared/remote/checks'
+import { MOST_STARTS_PER_DAY } from '../../../shared/workflows/autopilots/limits'
 import type { WorkflowRuns } from '../../ports/workflow-runs'
 import { callerScope, type OperationHandler } from '../gate'
 import { askRuns, type WorkflowRunHandlerParts } from '../workflows/ask-runs'
@@ -20,6 +22,7 @@ export interface CheckHandlerParts extends WorkflowRunHandlerParts {
   /** Wer die Checks des Projekts kennt; bei jeder Frage neu. */
   projectChecks?: (() => ImplOf<'project-checks', 'main'> | undefined) | undefined
 }
+type Automatic = Pick<RemoteCheck, 'automatic' | 'events'>
 type Refusal = keyof (typeof remoteOrderCheck)['reasons']
 
 const failed = { reason: 'failed' } as const
@@ -40,10 +43,11 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
   async function automaticIn(runs: WorkflowRuns) {
     const { entries, problem } = await runs.readTriggers()
     if (problem) return undefined
-    return ({ id, version }: RemoteCheck['workflow']): RemoteCheck['automatic'] => {
+    return ({ id, version }: RemoteCheck['workflow'], on: RemoteCheck['on']): Automatic => {
       const entry = entries.find((one) => one.id === id)
-      if (!entry) return 'off'
-      return entry.version === version && entry.status !== 'paused' ? 'on' : 'paused'
+      if (!entry) return { automatic: 'off', events: on }
+      const events = CHECK_STARTS.filter((name) => entry.events?.includes(name))
+      return { automatic: entry.version === version && entry.status !== 'paused' ? 'on' : 'paused', events }
     }
   }
 
@@ -58,7 +62,7 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
         const { checks, broken } = read.value
         return {
           ok: true as const,
-          value: { checks: checks.map((one) => ({ ...one, automatic: automatic(one.workflow) })), broken }
+          value: { checks: checks.map((one) => ({ ...one, ...automatic(one.workflow, one.on) })), broken }
         }
       })
   }
@@ -82,11 +86,21 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
     await parts.projectChecks?.()?.began({ environment, run: started.runId })
     return done
   }
-  async function switchOn(runs: WorkflowRuns, workflow: RemoteCheck['workflow']) {
+  /** Jeder Commit startet ihn, und jeden nur einmal: Darum gilt die größte Zahl der Starts am Tag, bis jemand eine andere wählt. */
+  async function switchOn(runs: WorkflowRuns, workflow: RemoteCheck['workflow'], events: RemoteCheck['events']) {
     const live = await runs.preview(workflow)
     if ('reason' in live) return refused(live.reason)
-    const switched = await runs.activate({ plan: live.plan, values: {} })
+    const { entries } = await runs.readTriggers()
+    const startsPerDay = entries.find(({ id }) => id === workflow.id)?.startsPerDay ?? MOST_STARTS_PER_DAY
+    const switched = await runs.activate({ plan: live.plan, values: {}, events, startsPerDay })
     return 'reason' in switched ? refused(switched.reason) : done
+  }
+  /** Weniger Ereignisse brauchen keine Rückfrage; darum darf keines dazukommen. */
+  async function narrow(runs: WorkflowRuns, workflow: RemoteCheck['workflow'], events: RemoteCheck['events']) {
+    const now = (await automaticIn(runs))?.(workflow, [])
+    if (!now) return failed
+    if (now.automatic !== 'on' || events.some((name) => !now.events.includes(name))) return refused('changed')
+    return switchOn(runs, workflow, events)
   }
   /** Eingeschaltet kann noch eine ältere Fassung sein; auch sie hört auf. */
   async function switchOff(runs: WorkflowRuns, { id }: RemoteCheck['workflow']) {
@@ -102,13 +116,15 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
     runs: WorkflowRuns,
     environment: AbsolutePath,
     workflow: RemoteCheck['workflow'],
-    { order, seen }: RemoteCheckOrder
+    { order, seen, events = [] }: RemoteCheckOrder
   ) {
     switch (order) {
       case 'run':
         return start(runs, environment, workflow)
       case 'switch-on':
-        return switchOn(runs, workflow)
+        return switchOn(runs, workflow, events)
+      case 'narrow':
+        return narrow(runs, workflow, events)
       case 'switch-off':
         return switchOff(runs, workflow)
       case 'revoke': {

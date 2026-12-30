@@ -1,6 +1,6 @@
 /** Ein Auftrag an einen Check (checks/14): Er gilt der gezeigten Fassung, und danach steht der neue Stand da. */
 import { computed, ref } from 'vue'
-import type { CheckOrder, RemoteCheck } from '../../../../shared/remote/checks'
+import type { CheckOrder, RemoteCheck, RemoteCheckOrder } from '../../../../shared/remote/checks'
 import { sendCheckOrder, type CheckOutcome } from '../api/checks'
 import { useConnection } from './use-connection'
 import { usePhone } from './use-phone'
@@ -13,11 +13,11 @@ export function useCheckOrder(project: string) {
   const busy = ref(false)
   const problem = ref<Exclude<CheckOutcome, 'done'>>()
 
-  /** `seen`: der gezeigte Inhalt, wenn er freigegeben wird. Wer das ruft, hat schon nachgefragt, wo es nötig ist. */
+  /** `seen`: der gezeigte Inhalt, wenn er freigegeben wird; `events`: wann er von selbst startet. Wer das ruft, hat schon nachgefragt, wo es nötig ist. */
   async function give(
     { name, workflow: { version } }: Pick<RemoteCheck, 'name' | 'workflow'>,
     order: CheckOrder,
-    seen?: string
+    more: Pick<RemoteCheckOrder, 'seen' | 'events'> = {}
   ): Promise<boolean> {
     if (busy.value) return false
     busy.value = true
@@ -26,7 +26,7 @@ export function useCheckOrder(project: string) {
     const outcome = await sendCheckOrder(send, {
       ...{ project, name, version, order },
       ...(asked && { confirmed: true as const }),
-      ...(seen !== undefined && { seen })
+      ...more
     })
     await checks.refresh()
     busy.value = false

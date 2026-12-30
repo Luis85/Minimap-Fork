@@ -39,7 +39,8 @@ nordlicht(({ restartAndOpenProject }) => {
     // 2. Einstellungen → „Checks“ → „Noch keine Checks“. Der Agent will „lint“ anlegen → `access-pending`.
     // 3. „E2E-Agent möchte Checks bearbeiten“ → „Zugriff erteilen“ → „Ja, erteilen“ → der Agent legt ihn an.
     // 4. „Lint · Freigabe fehlt“ → „Inhalt prüfen“ → das Skript; „Freigeben“, „Ja, freigeben“.
-    // 5. „Von selbst starten“ → Rückfrage; „Ja, einschalten“ → der Schalter steht auf an.
+    // 5. „Von selbst starten“ → Rückfrage; „Ja, einschalten“ → der Schalter steht auf an. „Neuer Commit“ → Rückfrage nennt
+    //    beide Ereignisse; „Ja, einschalten“ → an. „Neuer Pull Request“ aus → gilt ohne Rückfrage; die Datei bleibt gleich.
     // 6. „Jetzt starten“ → „Bestanden“; der Agent liest dasselbe Ergebnis.
     // 7. Zurück zur Liste → „Lint“ steht unter „Laufen bei Pull Requests“.
     test('Zugriff, Freigabe, Automatik und Lauf gehen am Handy; der Agent legt den Check an', async () => {
@@ -102,6 +103,17 @@ nordlicht(({ restartAndOpenProject }) => {
         await expect(automatic).toHaveAttribute('aria-checked', 'false')
         await byRole('button', 'Ja, einschalten', page).click()
         await expect(automatic).toHaveAttribute('aria-checked', 'true')
+        const commits = byRole('switch', 'Neuer Commit', page)
+        const opened = byRole('switch', 'Neuer Pull Request', page)
+        await commits.click()
+        await expect(page.getByText('Von selbst starten bei: Neuer Pull Request, Neuer Commit?')).toBeVisible()
+        await expect(commits).toHaveAttribute('aria-checked', 'false')
+        await byRole('button', 'Ja, einschalten', page).click()
+        await expect(commits).toHaveAttribute('aria-checked', 'true')
+        await opened.click()
+        await expect(opened).toHaveAttribute('aria-checked', 'false')
+        await expect(automatic).toHaveAttribute('aria-checked', 'true')
+        expect(await readFile(join(checks, 'lint.yaml'), 'utf8')).toBe(text)
       })
 
       await test.step('Starten: Der Check besteht, auch für den Agenten', async () => {

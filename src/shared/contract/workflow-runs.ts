@@ -4,6 +4,7 @@ import { basisPair } from '../workflow/evidence-basis'
 import { isFullHash } from '../git/history'
 import { repeatSchema, backgroundStatus } from '../workflow/repeat-check'
 import { event, none, request } from './define'
+import { coreEventNames } from './events'
 import { name } from './values'
 import { wholeRecord } from '../util/whole-record'
 import { effectPlanSchema, secretName, usageSchema } from '../workflows/effects'
@@ -171,6 +172,8 @@ export const activation = v.object({
   startsPerDay: v.optional(dailyStarts),
   /** Die schon passenden Pull Requests kommen noch in den Stapel, sobald GitHub gelesen ist (workflows/86). */
   existing: v.optional(v.literal(true)),
+  /** Bei welchen Ereignissen sie den Commit eines Pull Requests prüft (checks/05). */
+  events: v.optional(v.array(v.string())),
   /** Wie viele Ereignisse oder Termine auf ihren Start warten (workflows/74). */
   queued: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
   notStarted: v.optional(v.picklist(NOT_STARTED_REASONS)),
@@ -179,13 +182,16 @@ export const activation = v.object({
   next: v.number(),
   missed: v.number()
 })
+/** Ereignisse von Pull Requests, die ein Mensch statt derer in der Datei wählt (`shared/workflows/pull-events.ts`). */
+export const pullEvents = v.pipe(v.array(v.picklist(coreEventNames)), v.minLength(1), v.maxLength(10))
 export const runActivation = v.pipe(
   v.object({
     ...startFields,
     parallel: v.optional(parallelRuns),
     startsPerDay: v.optional(dailyStarts),
     /** „Vorhandene aufnehmen“ (workflows/86). */
-    existing: v.optional(v.boolean())
+    existing: v.optional(v.boolean()),
+    events: v.optional(pullEvents)
   }),
   v.check((value) => bounded(value))
 )

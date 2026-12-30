@@ -4,7 +4,7 @@ import type { AbsolutePath } from '../../../../shared/brands'
 import type { ImplOf } from '../../../../shared/capabilities'
 import { metricsOf, shortVersion, type Measurement } from '../../../../shared/checks/measurements'
 import { openState } from '../../../../shared/checks/results'
-import { checkOfWorkflow, type CheckWorkflow } from '../../../../shared/checks/workflows'
+import { checkOfWorkflow, startsOn, type CheckWorkflow } from '../../../../shared/checks/workflows'
 import type { CheckOverview } from '../../../../shared/pr-checks'
 import { readProjectChecks, type Measurements } from '../../../checks'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
@@ -62,7 +62,7 @@ export function checkOverview({ files, measurements, asking }: Parts): ImplOf<'p
           .map(({ run, state, startedAt, durationMs }) => ({ run, state, startedAt, durationMs }))
         const { typicalMs } = metricsOf(name, ended, Date.now() - TYPICAL_MS)
         return {
-          ...{ name, title, required, triggered: on.length > 0, workflow: versionOf(one) },
+          ...{ name, title, required, on: startsOn(on), workflow: versionOf(one) },
           ...{ approval: await approvalOf(ask, one, ended), runs },
           ...(typicalMs !== undefined && { typicalMs })
         }

@@ -10,6 +10,8 @@ import { root } from '../../../workflow/runs/runs-harness'
 import { agent, LINT, SCRIPT, world } from '../../../checks/check-world'
 
 const PROJECT = '72735b70-acda-4680-820c-de02ba3f46b4'
+const OPENED = 'pull-requests.opened'
+const PUSHED = 'pull-requests.commit-pushed'
 const AT_PULLS = `title: Lint\nrun: ${SCRIPT}\non: [opened]\n`
 
 async function phone() {
@@ -47,7 +49,7 @@ async function phone() {
 describe('freigeben', () => {
   it('zeigt den Inhalt ohne Bitte eines Agenten und gibt genau ihn frei', async () => {
     const { content, approve, lint } = await phone()
-    expect(await lint()).toMatchObject({ approval: 'missing', automatic: 'off', triggered: true })
+    expect(await lint()).toMatchObject({ approval: 'missing', automatic: 'off', events: [OPENED] })
     expect(await content()).toMatchObject({
       ...{ name: 'Lint', askers: [] },
       sources: [{ path: LINT }, { path: SCRIPT, after: 'console.log(1)\n' }]
@@ -83,14 +85,28 @@ describe('freigeben', () => {
 describe('schalten und starten', () => {
   it('schaltet die Automatik ein und aus; nach einer Änderung pausiert sie', async () => {
     const { approve, order, lint, write } = await phone()
-    expect(await order('switch-on')).toEqual({ reason: 'denied' })
+    expect(await order('switch-on', { events: [OPENED] })).toEqual({ reason: 'denied' })
     await approve()
-    expect(await order('switch-on')).toEqual({})
+    expect(await order('switch-on', { events: [OPENED] })).toEqual({})
     expect(await lint()).toMatchObject({ automatic: 'on' })
     await write(SCRIPT, 'console.log(2)\n')
     expect(await lint()).toMatchObject({ approval: 'missing', automatic: 'paused' })
     expect(await order('switch-off')).toEqual({})
     expect(await lint()).toMatchObject({ automatic: 'off' })
+  })
+
+  it('startet bei den am Handy gewählten Ereignissen, ohne die Datei zu ändern; weniger gehen ohne Rückfrage', async () => {
+    const { approve, order, lint, write } = await phone()
+    await write(LINT, `title: Lint\nrun: ${SCRIPT}\n`)
+    await approve()
+    expect(await lint()).toMatchObject({ on: [], events: [], automatic: 'off' })
+    expect(await order('narrow', { events: [PUSHED] })).toEqual({ reason: 'changed' })
+    expect(await order('switch-on', { events: [OPENED, PUSHED] })).toEqual({})
+    expect(await lint()).toMatchObject({ on: [], events: [OPENED, PUSHED], automatic: 'on' })
+    expect(await order('narrow', { events: [PUSHED] })).toEqual({})
+    expect(await lint()).toMatchObject({ events: [PUSHED], automatic: 'on', approval: 'granted' })
+    expect(await order('narrow', { events: [OPENED, PUSHED] })).toEqual({ reason: 'changed' })
+    expect(await lint()).toMatchObject({ events: [PUSHED] })
   })
 
   it('startet einen freigegebenen Check und hält fest, an welchem Stand', async () => {
@@ -105,7 +121,7 @@ describe('schalten und starten', () => {
     const { approve, order, lint, right } = await phone()
     await approve()
     right.now = false
-    expect(await order('switch-on')).toEqual({ reason: 'access-revoked' })
+    expect(await order('switch-on', { events: [OPENED] })).toEqual({ reason: 'access-revoked' })
     expect(await lint()).toMatchObject({ automatic: 'off' })
   })
 

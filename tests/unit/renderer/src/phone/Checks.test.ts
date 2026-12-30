@@ -55,6 +55,12 @@ function row(page: VueWrapper, title: string) {
 /** Was über den Einstellungen offen ist. */
 const view = (page: VueWrapper) => page.findAll('.screen').at(-1)!
 const automatic = (page: VueWrapper) => page.get('[data-slot=automatic] [role=switch]')
+const start = (page: VueWrapper, text: string) =>
+  page.findAll('[data-slot=automatic] [role=group] [role=switch]').find((one) => one.text().includes(text))!
+const chosen = (page: VueWrapper) =>
+  page.findAll('[role=group] [role=switch][aria-checked=true]').map((one) => one.text())
+const OPENED = 'pull-requests.opened' as const
+const PUSHED = 'pull-requests.commit-pushed' as const
 
 describe('die Liste', () => {
   it('nennt je Check das letzte Ergebnis und die Laufzeit, zuerst, was auf dich wartet', async () => {
@@ -116,11 +122,11 @@ describe('ein Check', () => {
     const page = await open()
     await automatic(page).trigger('click')
     expect(orders()).toEqual([])
-    expect(page.text()).toContain('Bei jedem neuen Pull Request von selbst starten?')
+    expect(page.text()).toContain('Von selbst starten bei: Neuer Pull Request?')
     await settle(GUARD_MS)
     await click(page, 'Ja, einschalten')
     const mine = { project: PROJECT, name: 'lint', version: '2' }
-    expect(orders()).toEqual([{ ...mine, order: 'switch-on', confirmed: true }])
+    expect(orders()).toEqual([{ ...mine, order: 'switch-on', events: [OPENED], confirmed: true }])
     expect(automatic(page).attributes('aria-checked')).toBe('true')
     await automatic(page).trigger('click')
     await settle()
@@ -129,13 +135,48 @@ describe('ein Check', () => {
   })
 
   it.each([
-    [{ triggered: false }, 'nennt kein Ereignis'],
+    [{ on: [], events: [] }, 'Wähle, wann er startet.'],
     [{ approval: 'missing' as const }, 'Gib zuerst seinen Inhalt frei.']
   ])('sagt, warum die Automatik nicht geht: %o', async (part, hint) => {
     has(remoteCheck(part))
     const page = await open()
     expect(automatic(page).attributes('disabled')).toBeDefined()
     expect(page.get('[data-slot=automatic]').text()).toContain(hint)
+  })
+
+  it('lässt vor dem Einschalten wählen, bei welchen Ereignissen er startet, auch wenn seine Datei keines nennt', async () => {
+    has(remoteCheck({ on: [], events: [] }))
+    const page = await open()
+    await start(page, 'Neuer Commit').trigger('click')
+    expect(orders()).toEqual([])
+    await automatic(page).trigger('click')
+    await settle(GUARD_MS)
+    await click(page, 'Ja, einschalten')
+    expect(orders()).toMatchObject([{ order: 'switch-on', events: [PUSHED], confirmed: true }])
+    expect(chosen(page)).toEqual(['Neuer Commit'])
+  })
+
+  it('fragt eingeschaltet bei jedem weiteren Ereignis nach, bei einem weniger nicht; ohne eines ist er aus', async () => {
+    has(remoteCheck({ automatic: 'on' }))
+    const page = await open()
+    await start(page, 'Neuer Commit').trigger('click')
+    expect(orders()).toEqual([])
+    expect(chosen(page)).toEqual(['Neuer Pull Request'])
+    expect(page.text()).toContain('Von selbst starten bei: Neuer Pull Request, Neuer Commit?')
+    await settle(GUARD_MS)
+    await click(page, 'Ja, einschalten')
+    expect(chosen(page)).toEqual(['Neuer Pull Request', 'Neuer Commit'])
+    await start(page, 'Neuer Pull Request').trigger('click')
+    await settle()
+    await start(page, 'Neuer Commit').trigger('click')
+    await settle()
+    expect(orders()).toMatchObject([
+      { order: 'switch-on', events: [OPENED, PUSHED], confirmed: true },
+      { order: 'narrow', events: [PUSHED] },
+      { order: 'switch-off' }
+    ])
+    expect(orders()[1]).not.toHaveProperty('confirmed')
+    expect(automatic(page).attributes('aria-checked')).toBe('false')
   })
 
   it('startet, fragt dann alle drei Sekunden nach und zeigt das Ergebnis', async () => {

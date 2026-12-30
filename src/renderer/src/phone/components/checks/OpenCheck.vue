@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /** Ein Check: der letzte Lauf, ob er bei Pull Requests von selbst startet, seine Freigabe und die Läufe davor. */
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { durationWord } from '../../../costs/format'
+import { useCheckAutomatic } from '../../composables/use-check-automatic'
 import { useCheckOrder } from '../../composables/use-check-order'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
@@ -26,19 +27,14 @@ const check = computed(() => checks.find(place))
 const title = computed(() => check.value?.title ?? place.name)
 const project = computed(() => projects.value?.find(({ id }) => id === place.project)?.name)
 const { busy, give, notice } = useCheckOrder(place.project)
-const switching = ref(false)
+const { events, asked, toggle, pick, confirm, keep } = useCheckAutomatic(() => check.value, give)
 const locked = computed(() => !online.value || busy.value)
 const fixed = computed(() => locked.value || !device.value.control)
 const gone = computed(() => !!projects.value && !check.value)
 const alarm = computed(() => (gone.value ? t.value.checks.problems.gone : notice.value))
 
-function order(kind: 'run' | 'switch-on' | 'switch-off' | 'revoke'): void {
-  switching.value = false
+function order(kind: 'run' | 'revoke'): void {
   if (check.value) void give(check.value, kind)
-}
-function toggle(on: boolean): void {
-  if (on) switching.value = true
-  else order('switch-off')
 }
 </script>
 
@@ -57,7 +53,7 @@ function toggle(on: boolean): void {
         <p v-if="check.typicalMs !== undefined" class="mt-1 mb-0 text-sm text-muted">
           {{ t.checks.typical(durationWord(check.typicalMs)) }}
         </p>
-        <CheckAutomatic :check="check" :locked="fixed" @toggle="toggle" />
+        <CheckAutomatic :check="check" :events="events" :locked="fixed" @toggle="toggle" @pick="pick" />
         <CheckApprovalState :check="check" :locked="fixed" @revoke="order('revoke')" />
         <CheckRuns :runs="check.runs" />
       </div>
@@ -65,10 +61,10 @@ function toggle(on: boolean): void {
     <template v-if="check" #footer>
       <CheckDock
         :check="check"
-        :switching="switching"
+        :asked="asked"
         :locked="locked"
-        @switch-on="order('switch-on')"
-        @keep="switching = false"
+        @switch-on="confirm"
+        @keep="keep"
         @run="order('run')"
         @review="navigation.openApproval(place)"
       />

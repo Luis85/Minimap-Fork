@@ -55,8 +55,9 @@ const checksList = defineOperation({
   description:
     'The checks of your project: each is a YAML file .minimap/checks/<name>.yaml that names either a Node script ' +
     '("run", with "timeout" such as 90s or 5m) or other checks ("checks", a group, run in order until one fails), and ' +
-    'optionally "title", "on" (opened, ready-for-review) and "required". With "on" a check runs by itself on the exact ' +
-    'commit of a pull request, in a worktree of its own, once the human switched it on under Autopilots. To add or ' +
+    'optionally "title", "on" (opened, commit-pushed, ready-for-review) and "required". With "on" a check runs by itself on the exact ' +
+    'commit of a pull request, in a worktree of its own, once the human switched it on under Autopilots or on a phone, where they may pick other events; a new ' +
+    'commit ends the run on the older one. To add or ' +
     'change a check, use checks.save or edit its file. ' +
     `"problems" names each file and field that is not valid; the other checks still work. ${PLACE}${UNREADABLE}`
 })

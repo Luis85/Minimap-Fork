@@ -27,11 +27,18 @@ export const remoteChecks: typeof german = {
   automatic: 'Start automatically',
   required: 'Required. The check’s file says so; your agent can change it.',
   optional: 'Not required. The check’s file says so; your agent can change it.',
-  untriggered: 'Its file names no event to start on. Your agent can add one.',
+  startsOn: 'Starts on',
+  starts: {
+    'pull-requests.opened': 'New pull request',
+    'pull-requests.commit-pushed': 'New commit',
+    'pull-requests.ready-for-review': 'Ready for review'
+  },
+  newCommit: 'A new commit ends the run on the older one.',
+  pickFirst: 'Choose when it starts.',
   approveFirst: 'Approve its content first.',
   switchAgain: 'It does not start automatically right now. Switch it on again.',
-  switchOn:
-    'Start automatically on every new pull request? The check then runs on your computer without asking you, as long as its content is approved.',
+  switchOn: (starts: readonly string[]): string =>
+    `Start automatically on: ${starts.join(', ')}? The check then runs on your computer without asking you, as long as its content is approved.`,
   switchOnYes: 'Yes, switch on',
   approval: 'Approval',
   approvals: {

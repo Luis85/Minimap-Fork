@@ -37,7 +37,7 @@ export const useWorkflowAutopilotsStore = defineStore('workflow-autopilots', () 
   const rows = computed(() => listAutopilots(library.listing.items, runs.automation?.entries ?? [], runs.items))
   /** Der Stand des Lesens; `undefined`, solange kein eingeschalteter Autopilot auf Pull Requests hört. */
   const github = computed(() => {
-    const listening = rows.value.some((row) => isOn(row) && listensToPulls(row.trigger))
+    const listening = rows.value.some((row) => isOn(row) && listensToPulls(row.hears))
     return listening && watched.value.on ? watched.value : undefined
   })
 

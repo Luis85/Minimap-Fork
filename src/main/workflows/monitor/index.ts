@@ -18,7 +18,7 @@ import { knownCheck } from './known-check'
 import { archivedRuns } from './older'
 import { ruleBasis } from './rule-basis'
 import { createChildCalls } from './children'
-import { controlEvent } from './control-event'
+import { cancelLatest, controlEvent } from './control-event'
 import { createHalts } from '../halts'
 import { createGrants } from './grant'
 import { createConsent, type Preview, type Refusal as Problem } from './consent'
@@ -373,6 +373,7 @@ export function createRunMonitor(given: MonitorParts) {
     preview,
     policy,
     lacking: consent.lacking,
+    cancel: cancelLatest(runs, applyEvent),
     accept: delivery.accept,
     hasPlace: delivery.hasPlace,
     ready,

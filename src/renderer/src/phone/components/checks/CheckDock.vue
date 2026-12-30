@@ -2,6 +2,7 @@
 /** Der untere Rand eines Checks: die Rückfrage zur Automatik, sonst starten oder seinen Inhalt prüfen, mit Agent ändern. */
 import UButton from '@nuxt/ui/components/Button.vue'
 import { computed } from 'vue'
+import type { CheckStart } from '../../../../../shared/pr-checks'
 import type { RemoteCheck } from '../../../../../shared/remote/checks'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
@@ -9,12 +10,20 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import ScreenDock from '../frame/ScreenDock.vue'
 import ConfirmDock from '../sessions/ConfirmDock.vue'
 
-const props = defineProps<{ check: RemoteCheck; /** Die Rückfrage steht da. */ switching: boolean; locked: boolean }>()
+const props = defineProps<{
+  check: RemoteCheck
+  /** Für diese Ereignisse steht die Rückfrage da. */
+  asked: readonly CheckStart[] | undefined
+  locked: boolean
+}>()
 defineEmits<{ switchOn: []; keep: []; run: []; review: [] }>()
 const t = useRemoteText()
 const { online, device } = useConnection()
 const { navigation } = usePhone()
 const lacking = computed(() => props.check.approval === 'missing' || props.check.approval === 'changed')
+const question = computed(
+  () => props.asked && t.value.checks.switchOn(props.asked.map((event) => t.value.checks.starts[event]))
+)
 const startable = computed(() => props.check.approval === 'granted' && props.check.runs[0]?.state !== 'running')
 </script>
 
@@ -24,8 +33,8 @@ const startable = computed(() => props.check.approval === 'granted' && props.che
     <UButton color="neutral" variant="outline" @click="navigation.toSettings">{{ t.toDevice }}</UButton>
   </ScreenDock>
   <ConfirmDock
-    v-else-if="switching"
-    :question="t.checks.switchOn"
+    v-else-if="question"
+    :question="question"
     :action="t.checks.switchOnYes"
     :locked="locked"
     @confirm="$emit('switchOn')"

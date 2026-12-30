@@ -8,7 +8,7 @@ export const checkFileOf = (name: string) => `${name}.yaml`
 /** So groß darf eine Definition höchstens sein. */
 export const MAX_CHECK_BYTES = 64 * 1024
 /** Die Ereignisse eines Pull Requests, die einen Check starten können, wie `on` sie nennt. */
-export const CHECK_EVENTS = ['opened', 'ready-for-review'] as const
+export const CHECK_EVENTS = ['opened', 'commit-pushed', 'ready-for-review'] as const
 
 export type CheckEvent = (typeof CHECK_EVENTS)[number]
 interface CheckBase {

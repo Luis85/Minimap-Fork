@@ -1,5 +1,5 @@
 /** Ein Workflow, der genau den Commit eines Pull Requests prüft (checks/05): wann er startet, worauf er wartet. */
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WatchedPull } from '@src/main/ports/pull-request-watch'
 import { commitOf, pull } from '@tests/fakes/watched-pulls'
 import { setUp } from './harness'
@@ -92,4 +92,59 @@ it('steht die freigegebene Fassung nicht mehr da, startet nichts, und die Zeile 
   await context.tick()
   expect(checked(context)).toEqual([])
   expect(context.row()?.status).not.toBe('active')
+})
+
+describe('ein neuer Commit', () => {
+  const PUSHED = 'pull-requests.commit-pushed'
+  const pushing = () => setUp({ on: { ...on, also: [PUSHED] }, pulls: [pull(1)] })
+  const states = ({ runs }: World) => runs().map((run) => [run.pull?.commit?.[0], run.checkpoints.at(-1)?.state.status])
+
+  it('startet den Check und beendet den Lauf zum alten', async () => {
+    const context = await pushing()
+    const { read, start, tick } = context
+    await read(pull(1), opened(2, 'b'))
+    await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
+    await read(pull(1), opened(2, 'c'))
+    await tick()
+    await vi.waitFor(() => expect(checked(context)[0]).toEqual(['2', 'c']))
+    // Der neue wartet hier: Dieser Ersatz gibt jedem Lauf denselben Worktree, und die alte Session ist noch darin.
+    expect(states(context)[1]).toEqual(['b', 'cancelled'])
+  })
+
+  it('beendet auch einen Lauf, der auf einen Menschen wartet, aber keinen eines anderen Pull Requests', async () => {
+    const context = await pushing()
+    const { read, start, tick } = context
+    await read(pull(1), opened(2, 'b'))
+    await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
+    context.world.session = 'resting'
+    await tick()
+    await read(pull(1, { commit: commitOf('d') }), opened(2, 'b'))
+    await tick()
+    await vi.waitFor(() => expect(checked(context)).toHaveLength(2))
+    expect(states(context)[1]).not.toEqual(['b', 'cancelled'])
+    await read(pull(1, { commit: commitOf('d') }), opened(2, 'c'))
+    expect(states(context).find(([commit]) => commit === 'b')).toEqual(['b', 'cancelled'])
+  })
+
+  it('prüft einen überholten Commit erneut, wenn er wieder der neueste ist', async () => {
+    const context = await pushing()
+    const { read, tick } = context
+    for (const char of ['b', 'c', 'b']) {
+      await read(pull(1), opened(2, char))
+      await tick()
+      await vi.waitFor(() => expect(checked(context)[0]).toEqual(['2', char]))
+    }
+    expect(checked(context)).toHaveLength(3)
+  })
+
+  it('die Wahl eines Menschen geht der Datei vor', async () => {
+    const context = await setUp({ on, pulls: [pull(1)], events: [PUSHED] })
+    const { read, tick } = context
+    expect(context.row()).toMatchObject({ events: [PUSHED] })
+    await read(pull(1), opened(2, 'b'))
+    await tick()
+    expect(checked(context)).toEqual([])
+    await read(pull(1), opened(2, 'c'))
+    await vi.waitFor(() => expect(checked(context)).toEqual([['2', 'c']]))
+  })
 })

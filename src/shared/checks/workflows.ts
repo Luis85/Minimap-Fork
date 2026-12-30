@@ -7,6 +7,7 @@
 import { contributedFile } from '../workflows/contributed'
 import type { WorkflowDefinition, WorkflowFlow, WorkflowNode } from '../workflows/model'
 import { EXIT_CODE_FIELD } from '../workflows/service'
+import type { CheckStart } from '../pr-checks'
 import type { CheckDefinition, CheckEvent } from './model'
 
 /** Die Vorsilbe ist die Kennung der Erweiterung, die diese Workflows beiträgt. */
@@ -29,12 +30,15 @@ export interface CheckWorkflow {
 
 const EVENTS = {
   opened: 'pull-requests.opened',
+  'commit-pushed': 'pull-requests.commit-pushed',
   'ready-for-review': 'pull-requests.ready-for-review'
-} as const satisfies Record<CheckEvent, string>
+} as const satisfies Record<CheckEvent, CheckStart>
+/** Bei diesen Ereignissen des Katalogs startet ein Check. */
+export const startsOn = (on: readonly CheckEvent[]): CheckStart[] => on.map((name) => EVENTS[name])
 
 /** Der Auslöser am Startknoten: jedes Ereignis aus `on`, geprüft wird der Commit, den es nennt. */
 function triggered(nodes: WorkflowNode[], on: readonly CheckEvent[]): WorkflowNode[] {
-  const [event, ...also] = on.map((name) => EVENTS[name])
+  const [event, ...also] = startsOn(on)
   if (!event) return nodes
   const trigger = { kind: 'event', event, ...(also.length && { also }), pullCommit: true }
   return nodes.map((node) => (node.kind === 'start' ? { ...node, settings: { trigger } } : node))

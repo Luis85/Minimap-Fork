@@ -26,11 +26,18 @@ export const remoteChecks = {
   automatic: 'Von selbst starten',
   required: 'Pflicht. Das steht in der Datei des Checks; ändern kann es dein Agent.',
   optional: 'Nicht Pflicht. Das steht in der Datei des Checks; ändern kann es dein Agent.',
-  untriggered: 'Seine Datei nennt kein Ereignis, bei dem er startet. Dein Agent kann es eintragen.',
+  startsOn: 'Startet bei',
+  starts: {
+    'pull-requests.opened': 'Neuer Pull Request',
+    'pull-requests.commit-pushed': 'Neuer Commit',
+    'pull-requests.ready-for-review': 'Bereit zum Review'
+  },
+  newCommit: 'Ein neuer Commit beendet den Lauf zum alten.',
+  pickFirst: 'Wähle, wann er startet.',
   approveFirst: 'Gib zuerst seinen Inhalt frei.',
   switchAgain: 'Er startet gerade nicht von selbst. Schalte ihn neu ein.',
-  switchOn:
-    'Bei jedem neuen Pull Request von selbst starten? Der Check läuft dann auf deinem Rechner, ohne dich zu fragen, solange sein Inhalt freigegeben ist.',
+  switchOn: (starts: readonly string[]): string =>
+    `Von selbst starten bei: ${starts.join(', ')}? Der Check läuft dann auf deinem Rechner, ohne dich zu fragen, solange sein Inhalt freigegeben ist.`,
   switchOnYes: 'Ja, einschalten',
   approval: 'Freigabe',
   approvals: {

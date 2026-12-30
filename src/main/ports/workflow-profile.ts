@@ -1,5 +1,5 @@
 import { absolutePathSchema, eventIdSchema } from '../../shared/brands'
-import { dailyStarts, parallelRuns, PAUSE_REASONS } from '../../shared/contract/workflow-runs'
+import { dailyStarts, parallelRuns, PAUSE_REASONS, pullEvents } from '../../shared/contract/workflow-runs'
 import * as v from 'valibot'
 import { confirmationSchema } from '../../shared/workflows/confirmation'
 import { usageSchema } from '../../shared/workflows/effects'
@@ -76,6 +76,8 @@ const activation = v.strictObject({
   startsPerDay: v.optional(dailyStarts),
   /** Die schon passenden Pull Requests fehlen noch im Stapel; sind sie darin, fällt es weg (workflows/86). */
   existing: v.optional(v.literal(true)),
+  /** Bei welchen Ereignissen eines Pull Requests sie startet, wenn ein Mensch es wählte (checks/05); `trigger` sagt es auch. */
+  events: v.optional(pullEvents),
   deferred: v.optional(v.array(deferred)),
   /**
    * Beim Einschalten stand da, dass Agentenschritte ohne Rückfrage starten (workflows/74, Entscheidung 12). Älteren

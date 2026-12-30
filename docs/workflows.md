@@ -332,7 +332,7 @@ checks: [lint, format]
 
 ### Checks an Pull Requests
 
-`on: [opened, ready-for-review]` startet einen Check von selbst, sobald ein Mensch ihn im Reiter „Autopiloten“ eingeschaltet hat (checks/05). Es ist ein gewöhnlicher Auslöser mit zwei zusätzlichen Angaben, die jeder Workflow nutzen kann:
+`on: [opened, commit-pushed, ready-for-review]` startet einen Check von selbst, sobald ein Mensch ihn im Reiter „Autopiloten“ oder am Handy unter „Einstellungen“, „Checks“ eingeschaltet hat (checks/05). Es ist ein gewöhnlicher Auslöser mit zwei zusätzlichen Angaben, die jeder Workflow nutzen kann:
 
 | Angabe am Auslöser | Bedeutung |
 | --- | --- |
@@ -340,6 +340,8 @@ checks: [lint, format]
 | `pullCommit: true` | Der Lauf prüft genau den Commit des Ereignisses, nicht den Branch. |
 
 - **Worktree:** Der Lauf bekommt einen eigenen auf diesem Commit, den aufgerufene Läufe teilen (`src/main/workflows/git/commit-workspace.ts`). Der Worktree des Pull Requests bleibt unberührt. Minimap bereitet ihn vor wie für eine Session (`.worktreeinclude`, dann die Befehle, denen jemand zugestimmt hat). Gelingt das nicht, läuft der Check trotzdem und zeigt, was fehlt.
+- **Neuer Commit:** Er beendet den Lauf zum älteren Commit desselben Pull Requests, auch einen, der auf einen Menschen wartet (`triggers/superseded.ts`). Wird ein überholter Commit wieder der neueste, prüft ihn der Check erneut.
+- **Wahl der Ereignisse:** `events` beim Einschalten ersetzt die Ereignisse der Datei, für dieses Projekt auf diesem Rechner; die Datei bleibt, wie sie ist (`src/shared/workflows/pull-events.ts`). Das geht bei Workflows mit `pullCommit` und bei solchen ohne eigenen Auslöser. Die Wahl steht an der Aktivierung und gilt auch nach einer neuen Fassung, bis jemand anders wählt oder ausschaltet.
 - **Aufräumen:** Nach dem Ende gehen Ordner und Branch mit allem, was das Skript hinterließ, im Takt der Umgebung. Solange darin eine Session oder ein Terminal offen ist, bleibt der Ordner. Hat jemand auf dem Branch committet, bleibt der Branch.
 - **Grenzen:** Je Umgebung prüft höchstens ein Lauf zugleich, die übrigen warten. Denselben Commit prüft dieselbe Fassung nur einmal. Pull Requests aus Forks und solche, die jemand anderem zugewiesen sind, starten nichts.
 - **Kein Anspruch:** Der Lauf meldet auf GitHub nichts an. Jeder Rechner, auf dem der Check eingeschaltet ist, prüft selbst.

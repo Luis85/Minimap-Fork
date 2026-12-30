@@ -11,7 +11,8 @@ import {
 } from '@src/shared/remote/checks'
 
 export const remoteCheck = (part: Partial<RemoteCheck> = {}): RemoteCheck => ({
-  ...{ name: 'lint', title: 'Lint', required: false, triggered: true, approval: 'granted', automatic: 'off' },
+  ...{ name: 'lint', title: 'Lint', required: false, approval: 'granted', automatic: 'off' },
+  ...{ on: ['pull-requests.opened'], events: ['pull-requests.opened'] },
   workflow: { id: 'checks:lint', version: '2', file: 'checks:lint@2.published.bpmn' },
   runs: [],
   ...part
@@ -31,12 +32,13 @@ export function fakeChecks(state: { control: boolean }) {
     carryOut()
     return new Response(null, { status: 204 })
   }
-  function order({ project, name, order: kind }: RemoteCheckOrder): Response {
+  function order({ project, name, order: kind, events }: RemoteCheckOrder): Response {
     const check = projects.find(({ id }) => id === project)?.overview?.checks.find((one) => one.name === name)
     return decided(() => {
       if (!check) return
       if (kind === 'approve') check.approval = 'granted'
       if (kind === 'revoke') check.approval = 'missing'
+      if (events) check.events = events
       if (kind === 'switch-on') check.automatic = 'on'
       if (kind === 'switch-off') check.automatic = 'off'
       if (kind === 'run') check.runs.unshift({ run: 'neu', state: 'running', startedAt: Date.now(), durationMs: 0 })

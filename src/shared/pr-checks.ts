@@ -71,6 +71,14 @@ export const checkOutcomeSchema = v.object({
 })
 export type CheckOutcome = v.InferOutput<typeof checkOutcomeSchema>
 
+/** Bei diesen Ereignissen eines Pull Requests kann ein Check von selbst starten (checks/05). */
+export const CHECK_STARTS = [
+  'pull-requests.opened',
+  'pull-requests.commit-pushed',
+  'pull-requests.ready-for-review'
+] as const
+export type CheckStart = (typeof CHECK_STARTS)[number]
+
 const RUN_STATES = ['passed', 'failed', 'running', 'held', 'cancelled', 'broken'] as const
 /**
  * Ein Check, wie ihn die Übersicht eines Projekts zeigt (checks/14). `approval`: `changed` heißt, eine andere Fassung lief
@@ -80,8 +88,8 @@ const checkOverviewRow = v.object({
   name: v.string(),
   title: v.string(),
   required: v.boolean(),
-  /** Ob seine Datei ein Ereignis nennt, bei dem er starten kann. */
-  triggered: v.boolean(),
+  /** Die Ereignisse, die seine Datei nennt. */
+  on: v.array(v.picklist(CHECK_STARTS)),
   workflow: v.object({ id: v.string(), version: v.string(), file: v.string() }),
   approval: v.picklist(['granted', 'missing', 'changed', 'unavailable']),
   /** Der Mittelwert der bestandenen Läufe der letzten 30 Tage. */

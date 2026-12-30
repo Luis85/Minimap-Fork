@@ -214,6 +214,6 @@ Was darunter liegt: die Ansicht (`tests/unit/renderer/src/phone/Checks.test.ts`)
 2. Einstellungen → „Checks“ → „Noch keine Checks“. Der Agent will „lint“ anlegen → `access-pending`.
 3. „E2E-Agent möchte Checks bearbeiten“ → „Zugriff erteilen“ → „Ja, erteilen“ → der Agent legt ihn an.
 4. „Lint · Freigabe fehlt“ → „Inhalt prüfen“ → das Skript; „Freigeben“, „Ja, freigeben“.
-5. „Von selbst starten“ → Rückfrage; „Ja, einschalten“ → der Schalter steht auf an.
+5. „Von selbst starten“ → Rückfrage; „Ja, einschalten“ → der Schalter steht auf an. „Neuer Commit“ → die Rückfrage nennt beide Ereignisse; „Ja, einschalten“ → an. „Neuer Pull Request“ aus → gilt ohne Rückfrage; die Datei des Checks bleibt gleich.
 6. „Jetzt starten“ → „Bestanden“; der Agent liest dasselbe Ergebnis.
 7. Zurück zur Liste → „Lint“ steht unter „Laufen bei Pull Requests“.

@@ -90,9 +90,13 @@ describe('über den Server', () => {
     const { call, checks } = await phone({ control: true })
     const { confirmed: _, ...unconfirmed } = decision
     for (const [path, order] of [
-      ['/checks', { ...run, order: 'switch-on' }],
+      ['/checks', { ...run, order: 'switch-on', events: ['pull-requests.opened'] }],
       ['/checks', { ...run, order: 'approve', seen: 'stand-1' }],
       ['/checks', { ...run, order: 'approve', confirmed: true }],
+      ['/checks', { ...run, order: 'switch-on', confirmed: true }],
+      ['/checks', { ...run, order: 'switch-on', events: [], confirmed: true }],
+      ['/checks', { ...run, order: 'narrow' }],
+      ['/checks', { ...run, events: ['pull-requests.opened'] }],
       ['/checks', { ...run, zusatz: 1 }],
       ['/access', unconfirmed]
     ] as const)
@@ -101,7 +105,10 @@ describe('über den Server', () => {
     expect(checks.decideAccess).not.toHaveBeenCalled()
     for (const order of ['run', 'switch-off', 'revoke'])
       expect((await call('/checks', { ...run, order })).status).toBe(204)
-    expect((await call('/checks', { ...run, order: 'switch-on', confirmed: true })).status).toBe(204)
+    expect((await call('/checks', { ...run, order: 'narrow', events: ['pull-requests.opened'] })).status).toBe(204)
+    expect(
+      (await call('/checks', { ...run, order: 'switch-on', events: ['pull-requests.opened'], confirmed: true })).status
+    ).toBe(204)
     expect((await call('/access', { ...unconfirmed, decision: 'decline' })).status).toBe(204)
     expect((await call('/access', decision)).status).toBe(204)
   })

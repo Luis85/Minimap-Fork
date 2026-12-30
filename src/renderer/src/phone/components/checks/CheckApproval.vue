@@ -65,7 +65,7 @@ async function approve(): Promise<void> {
   asking.value = false
   if (!content.value) return
   const { workflow, seen } = content.value
-  if (await give({ name: place.name, workflow }, 'approve', seen))
+  if (await give({ name: place.name, workflow }, 'approve', { seen }))
     navigation.lost({ tab: 'device', checks: true, check: place }, l.value.approved)
 }
 </script>

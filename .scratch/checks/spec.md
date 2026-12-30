@@ -24,6 +24,13 @@ Ein Projekt beschreibt seine Prüfungen in `.minimap/checks/`. Minimap führt si
 - **E6 Bedienbar durch Agenten:** Agenten können Workflows und Checks vollständig bedienen.
 - **E7 Saubere Architektur:** Workflows sind architektonisch sauber gebaut und passen in die [Zielarchitektur](../architecture/specs/zielarchitektur.md). Für Checks gilt dasselbe.
 
+## Nachtrag des Nutzers (2026-12-30)
+
+„wir müssen ausserdem sicherstellen, dass auf daten und prozess ebene ein check nur ein result returned. Checks sind assertions, das System muss die grundlegenden tools liefern um deterministische checks aber auch qualitative checks durchführen zu können. Qualitativ sind meist sichtprüfungen und werden durch einen Menschen ausgeführt. Checks können demnach auch manuell bestätigt werden und sind für Agents gesperrt.“
+
+- **E8 Ein Ergebnis:** Ein Check ist eine Behauptung. Er liefert genau ein Ergebnis, bestanden oder durchgefallen, in den Daten und im Ablauf ([15](issues/15-ein-check-ein-ergebnis.md)).
+- **E9 Zwei Arten:** Deterministische Checks führt ein Skript aus, qualitative ein Mensch, meist als Sichtprüfung. Eine Sichtprüfung bestätigt nur ein Mensch, Agenten sind dafür gesperrt ([16](issues/16-manuelle-checks.md)).
+
 ## So sieht eine Definition aus
 
 Der Dateiname ist der Name des Checks. Ein einzelner Check, `.minimap/checks/lint.yaml`:
@@ -39,7 +46,7 @@ Eine Gruppe, `.minimap/checks/vor-dem-merge.yaml`:
 ```yaml
 title: Vor dem Merge
 checks: [format, lint, tests]
-on: [opened, ready-for-review]
+on: [opened, commit-pushed, ready-for-review]
 required: true
 ```
 
@@ -48,7 +55,7 @@ required: true
 | `title`    | Name in der Oberfläche                                    | Dateiname                                 |
 | `run`      | Skript (`.js`, `.cjs`, `.mjs`), Pfad ab dem Projektordner |                                           |
 | `checks`   | weitere Checks, der Reihe nach                            |                                           |
-| `on`       | Ereignisse des Pull Requests, die ihn starten             | startet nur von Hand oder in einer Gruppe |
+| `on`       | Ereignisse des Pull Requests, die ihn starten; am Handy je Projekt anders wählbar | startet nur von Hand oder in einer Gruppe, bis man am Handy Ereignisse wählt |
 | `timeout`  | Zeitgrenze                                                | die des Skriptschritts, 60 Sekunden       |
 | `required` | Pflicht vor dem Merge in Minimap                          | nein                                      |
 
@@ -115,7 +122,7 @@ Fenster und Agenten rufen Workflows bereits über Katalog und Tor (workflow-boar
 ## Was die Workflow Runtime schon kann
 
 - Skripte mit Zeitgrenze und Abbruch ausführen, Workflows aufrufen, Kreise im Lauf erkennen.
-- Bei `pull-requests.opened` und `ready-for-review` starten. Forks lösen nichts aus ([workflows/71](../workflows/issues/71-pull-request-ereignisse.md)).
+- Bei `pull-requests.opened`, `commit-pushed` und `ready-for-review` starten. Forks lösen nichts aus ([workflows/71](../workflows/issues/71-pull-request-ereignisse.md)).
 - Einen eigenen Worktree vom Stand des Pull Requests anlegen ([workflows/74](../workflows/issues/74-unbeaufsichtigter-agentenschritt.md)).
 - Je Lauf und Schritt Zeitpunkte ins Journal schreiben. Daraus folgt die Laufzeit.
 - Ergebnisse je Commit bei den Checks zeigen, bisher nur für Prüfungen aus Tickets ([native-pull-requests/11](../native-pull-requests/issues/11-checks.md)).
@@ -160,5 +167,7 @@ Diese Lücken werden für alle Workflows geschlossen, nicht nur für Checks (E4)
 | [09](issues/09-checks-ueber-die-agenten-api.md)    | Ein Agent bedient Checks von Anfang bis Ende                   | 04, 08, 10, 11 |
 | [13](issues/13-im-worktree-des-agenten-pruefen.md) | Checks prüfen den Worktree des Agenten                         | 09             |
 | [14](issues/14-checks-in-den-einstellungen-am-handy.md) | Checks in den Einstellungen am Handy                           | 13, PR #372    |
+| [15](issues/15-ein-check-ein-ergebnis.md) | Genau ein Ergebnis je Check | 04, 07 |
+| [16](issues/16-manuelle-checks.md) | Sichtprüfungen, die nur ein Mensch bestätigt | 15 |
 
 Nach 04 ist der erste nutzbare Stand erreicht: Mensch und Agent starten Checks von Hand. Nach 05 und 06 ist E1 erfüllt, nach 08 E5, nach 09 E6.
