@@ -32,6 +32,14 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+**Gepusht: 466, `36aff7d3e7`** (30.12.2026, 16:20 Uhr), Basis `06b3d944c4`, ein Push, nur 466. Bereit für codex-1.
+
+- **Behoben:** Wartet „Neue Idee“ auf „So übernehmen“, sind Ordner, Rechte, Modell und Aufwand gesperrt, das Projekt bleibt wählbar. Das Formular nimmt bis dahin auch ohne die Sperre im Feld keine Wahl an.
+- **Durchgespielt** wie gewünscht, gebaute Handyseite mit simuliertem Rechner, 390 und 320 Pixel deutsch, 320 englisch: alle vier Felder vor und nach dem Übernehmen, anderes Projekt statt Bestätigen, Projekt geht beim Warten wieder auf, jeweils neu geladen. Gesendet wurde immer, was dastand, keine Wahl landete in einem anderen Projekt. Nicht geprüft: echtes iPhone.
+- **Bleibt:** Geht das Projekt beim Warten wieder auf, steht „nicht mehr geöffnet“ da, bis der Nutzer antwortet, wählt oder neu lädt. Gesendet wird davon nichts Falsches.
+- **Geprüft:** 82 Testdateien der Handyseite und die volle Prüfkette grün, Gegenprobe auf `06b3d944c4` rot. Die CI läuft.
+- **461** liegt örtlich auf `halt/461`, Kriterien 1 und 2 gebaut, nicht gepusht.
+
 ## Gepusht: beide P2 von codex-1 zu 449, Spitze `06b3d944c4`, Code bis `a399c329d8`, Basis `3cd0719c72` (30.12.2026)
 
 - **Stand:** volle Prüfkette, 78 Regeltests und 134 Testdateien der Handyseite grün, kein Konflikt mit `main`. **CI ganz grün** (38 Prüfungen, Lauf 52767556826), auch Windows und macOS. Es fehlt die Nachprüfung durch codex-1. Spätere Einträge liegen nur örtlich.
