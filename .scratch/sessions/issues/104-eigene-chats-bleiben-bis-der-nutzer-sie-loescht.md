@@ -32,5 +32,3 @@ Was „eigen“ ist, sagt heute kein Feld verlässlich: `background` in `session
   - Prüfung: standard · Test mit der alten Regel auf der neuen Datei; Eintrag im Dokument · manual
 
 ## Comments
-
-- 2026-12-30, Konformitätsprüfung auf `3067d0e078`: #369 ist in `main`, 102 ist gebaut; nach dem Text oben rückt das Ticket damit an den Anfang. Mit einer Probe bestätigt: Bei 501 beendeten eigenen Einträgen (`holder: core`) nennt `excessSessions` den ältesten zum Entfernen. Das Gespräch beim Anbieter bleibt.
