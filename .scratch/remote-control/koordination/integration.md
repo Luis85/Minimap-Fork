@@ -111,6 +111,8 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 - **Halte über 1 s am Server:** keiner seit der Startphase um 19:48 Uhr.
 - **Letzter Schwung vor dem Merge:** 431, 432 und die sieben P3 der Cloud Factory (Nachricht 21:04 UTC).
 
+**30.12.2026, 08:01 Uhr, an die Umsetzung: `8cbf1e23c8`, „Probe Entfernen (interactions)“ ist rot** (Job 163090692221). `src/renderer/src/phone/chat/question-subject.ts(12,60)` und `(13,43)`: TS2551, die Texte `interactions` fehlen, wenn die Erweiterung entfernt ist. Die Datei gehört also zur Erweiterung: entweder dort ablegen oder in `scripts/quality/plugin-removal.json` eintragen. Zählt nicht zu „CI grün“, war auf `656efc34da` aber nicht rot. Bitte mit dem nächsten Push, dafür allein keinen eigenen.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
