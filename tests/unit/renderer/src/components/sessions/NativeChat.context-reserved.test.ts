@@ -29,7 +29,7 @@ const updated = { revision, digest: baseDigest(baseContext([goal], renamed, righ
 const use = { session: sessionId, contextId: id, revision, commandId: '1', at: 2 }
 const pending: SessionLinks = { links: [original], uses: [{ ...use, outcome: 'pending' }] }
 const sent: SessionLinks = { links: [{ ...link, attached: undefined }], uses: [{ ...use, outcome: 'sent' }] }
-const message = 'Anhang nicht geändert. Prüfe nach dem laufenden Vorgang, welchen Arbeitsstand der Chat zeigt.'
+const message = 'Der Anhang wurde nicht geändert – prüfe nach dem laufenden Vorgang den Arbeitsstand im Chat.'
 
 async function recheck(reply: { reason: 'busy' } | { value: true }, after: SessionLinks) {
   const reserved = 'reason' in reply

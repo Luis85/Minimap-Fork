@@ -13,7 +13,8 @@ export const workContextSessions = {
   view: 'View base context',
   remove: 'Remove context',
   review: 'Review again',
-  attachmentBusy: 'Attachment unchanged. When the current operation finishes, check which work context the chat shows.',
+  attachmentBusy:
+    'The attachment is unchanged – check the work context in the chat when the current operation finishes.',
   without: 'Without context',
   choose: 'Choose work context',
   retarget: 'Change write target',

@@ -16,7 +16,7 @@ export const workContextSessions = {
   view: 'Grundkontext ansehen',
   remove: 'Kontext entfernen',
   review: 'Neu prüfen',
-  attachmentBusy: 'Anhang nicht geändert. Prüfe nach dem laufenden Vorgang, welchen Arbeitsstand der Chat zeigt.',
+  attachmentBusy: 'Der Anhang wurde nicht geändert – prüfe nach dem laufenden Vorgang den Arbeitsstand im Chat.',
   without: 'Ohne Kontext',
   choose: 'Arbeitsstand auswählen',
   /** Ein anderes Schreibziel für eine verknüpfte Session (S-30). */
