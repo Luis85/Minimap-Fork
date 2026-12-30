@@ -4,7 +4,7 @@ import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeEvent, NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
 import { emptyComposer } from './native-draft'
-import { editedId } from './native-queue-edits'
+import { editedId, manualStart } from './native-queue-edits'
 import { imageFile } from '../../../shared/sessions/native-context'
 
 export interface ReviewSource {
@@ -36,7 +36,6 @@ interface QueuedMessage extends Message {
   attempted?: string
   refusedCommandId?: string
   edited?: boolean
-  recovered?: boolean
   savingId?: boolean
   editorKey?: string
 }
@@ -123,9 +122,17 @@ export function confirmedRun(
   return value.history.at(-1)?.commandId === commandId ? state.runId : null
 }
 
-export function queueReady(item: Message & { savingId?: boolean }, current: Draft['options'], automatic = false) {
+export function followsAutomatically(item: (Message & { id?: string }) | undefined) {
+  return item?.options.profile === 'read-only' && (!item.id || !manualStart(item.id))
+}
+
+export function queueReady(
+  item: Message & { savingId?: boolean; id?: string },
+  current: Draft['options'],
+  automatic = false
+) {
   if (item.savingId || missingAttachments(item) || requiresChoice(item, current)) return false
-  return !automatic || item.options.profile === 'read-only'
+  return !automatic || followsAutomatically(item)
 }
 export function canSteer(draft: Draft) {
   return (
@@ -247,7 +254,7 @@ export function removeQueued({ queue }: Draft, index: number) {
   if (queue.sending) return
   queue.items.splice(index, 1)
   if (index === 0) queue.failed = false
-  if (queue.items[0]?.options.profile !== 'read-only') queue.waiting = null
+  if (!followsAutomatically(queue.items[0])) queue.waiting = null
 }
 
 function progress(event: NativeEvent) {

@@ -235,7 +235,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       if (queue.items[0]?.id !== commandId) return
       queue.items.shift()
       if (!disconnected.value) feed.reset(result.value)
-      if (context.active() && item.options.profile === 'read-only' && queue.items[0]?.options.profile === 'read-only')
+      if (context.active() && item.options.profile === 'read-only' && messages.followsAutomatically(queue.items[0]))
         queue.waiting = messages.confirmedRun(result.value, commandId, snapshot.value)
     } catch {
       if (queue.items[0]?.id === item.id) queue.failed = true

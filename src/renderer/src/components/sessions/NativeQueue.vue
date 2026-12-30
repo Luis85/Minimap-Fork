@@ -69,26 +69,28 @@ const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ?
       {{ t.saveAgain }}
     </button>
   </div>
-  <div v-for="row in queue.recovery" :key="row.id" class="queue queue-recovery">
-    <span role="status">{{ t.different }}</span>
-    <p class="wording">{{ row.text }}</p>
-    <div class="controls">
-      <button
-        type="button"
-        class="button small keep"
-        :disabled="busy || deciding || changingQueue"
-        @click="decideRecovery(queue, row, true)"
-      >
-        {{ t.apply }}
-      </button>
-      <button
-        type="button"
-        class="button quiet small discard"
-        :disabled="busy || deciding || changingQueue"
-        @click="decideRecovery(queue, row, false)"
-      >
-        {{ t.discard }}
-      </button>
+  <div v-if="queue.recovery?.length" class="recoveries">
+    <div v-for="row in queue.recovery" :key="row.id" class="queue queue-recovery">
+      <span role="status">{{ t.different }}</span>
+      <p class="wording" tabindex="0">{{ row.text }}</p>
+      <div class="controls">
+        <button
+          type="button"
+          class="button small keep"
+          :disabled="busy || deciding || changingQueue"
+          @click="decideRecovery(queue, row, true)"
+        >
+          {{ t.apply }}
+        </button>
+        <button
+          type="button"
+          class="button quiet small discard"
+          :disabled="busy || deciding || changingQueue"
+          @click="decideRecovery(queue, row, false)"
+        >
+          {{ t.discard }}
+        </button>
+      </div>
     </div>
   </div>
   <p v-if="missing" class="queue problem" role="alert">{{ t.missing }}</p>
@@ -123,6 +125,10 @@ const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ?
 }
 .problem {
   margin: 4px 0;
+}
+.recoveries {
+  max-height: 14em;
+  overflow: auto;
 }
 .wording {
   margin: 4px 0;

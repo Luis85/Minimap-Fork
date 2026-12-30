@@ -11,8 +11,8 @@ type Item = Draft['queue']['items'][number]
 // Frühere Kennungen (in der App UUIDs) sind bereits der gemeinsame Ursprung.
 const token = uuid()
 function version(id: string) {
-  const match = /^(edit|send):([^:]+):(.+)$/s.exec(id)
-  if (match && is(token, match[2])) return { direct: match[1] === 'send', previous: match[3]! }
+  const match = /^(edit|send|recover):([^:]+):(.+)$/s.exec(id)
+  if (match && is(token, match[2])) return { kind: match[1], previous: match[3]! }
 }
 
 function queueOrigin(id: string): string {
@@ -20,11 +20,18 @@ function queueOrigin(id: string): string {
   return edit ? queueOrigin(edit.previous) : id
 }
 
-export function editedId(id: string) {
+/** Auch nach erneutem Öffnen darf eine übernommene Altfassung nur auf einen eigenen Klick starten. */
+export function manualStart(id: string): boolean {
+  const edit = version(id)
+  return edit?.kind === 'recover' || (edit?.kind === 'send' && manualStart(edit.previous))
+}
+
+export function editedId(id: string, manual = manualStart(id)) {
   const next = crypto.randomUUID()
-  const changed = `edit:${next}:${queueOrigin(id)}`
+  const changed = `${manual ? 'recover' : 'edit'}:${next}:${queueOrigin(id)}`
   // Auch ungewöhnlich lange Kennungen aus alten Entwürfen bleiben gültig (identifier).
-  return is(identifier, changed) ? changed : next
+  if (is(identifier, changed)) return changed
+  return manual ? `recover:${next}:${crypto.randomUUID()}` : next
 }
 
 /** Beim direkten Klick kann die vorherige Fassung noch auf der Platte stehen.
@@ -38,7 +45,7 @@ export function directEdit(id: string) {
 export function includeReplaced(sent: Map<string, string>) {
   for (const [id, prompt] of sent) {
     const edit = version(id)
-    if (edit?.direct && !sent.has(edit.previous)) sent.set(edit.previous, prompt)
+    if (edit?.kind === 'send' && !sent.has(edit.previous)) sent.set(edit.previous, prompt)
   }
   return sent
 }

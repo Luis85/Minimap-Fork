@@ -56,7 +56,37 @@ export function decideRecovery(queue: Draft['queue'], row: Waiting, keep: boolea
   if (!keep) return
   queue.waiting = null
   if (!queue.items.length) queue.failed = false
-  queue.items.push({ ...localTask(row), id: editedId(row.id), recovered: true })
+  queue.items.push({ ...localTask(row), id: editedId(row.id, true) })
+}
+
+/** Nur ein eigener Verlaufseintrag belegt einen anderen Wortlaut. Beim
+ * Wiederöffnen kann selbst der lokale Store noch die alte Fassung enthalten.
+ * Bei laufender Wahl bleiben nachvollziehbare Änderungen in der normalen
+ * Gegenüberstellung. Eine schon getroffene Entscheidung bleibt bestehen. */
+export function separateRecovery(
+  queue: Draft['queue'],
+  rows: SavedDraft['items'],
+  sent: ReadonlyMap<string, string>,
+  turns: ReadonlyMap<string, { provisional: boolean }>,
+  previous?: SavedDraft['items']
+) {
+  function offered(row: Waiting) {
+    const turn = turns.get(row.id)
+    if (!turn || !sent.has(row.id) || sent.get(row.id) === row.text) return false
+    if (!previous) return true
+    const old = previous.find((item) => item.id === row.id)
+    if (!old) return !turn.provisional
+    if (old.text !== row.text) return false
+    const matches = (item: Waiting) => item.id === row.id && item.text === row.text
+    return queue.items.some(matches) || queue.recovery?.some(matches)
+  }
+  const recovery: Waiting[] = []
+  const items: Waiting[] = []
+  for (const row of rows) {
+    if (offered(row)) recovery.push(row)
+    else items.push(row)
+  }
+  return { items, recovery }
 }
 
 export type QueueNotice =
