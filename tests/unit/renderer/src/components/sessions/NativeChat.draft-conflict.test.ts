@@ -5,7 +5,7 @@ import { contract } from '@src/shared/contract'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import type { SavedDraft } from '@src/shared/sessions/native-draft'
 import { deferred } from '@tests/support/deferred'
-import { initial, link, mounts, open, sessionId } from './native-chat-context-world'
+import { initial, link, mounts, open, running, sessionId } from './native-chat-context-world'
 
 const unsaved = 'Entwurf nicht lokal gespeichert. Prüfe Änderungen in einem anderen Fenster.'
 const task = (id: string, text: string): SavedDraft['items'][number] => ({
@@ -294,6 +294,37 @@ it.each([true, false])(
     expect(saved().items).toEqual(incoming)
   }
 )
+
+it('holt einen lokal entfernten Auftrag beim Behalten des aktuellen Entwurfs nicht zur automatischen Folge zurück', async () => {
+  const first = task('1', 'Start')
+  const rows = [first, task('2', 'Entfernt')]
+  const { wrapper, api, saved, choose, conflict, start } = await collision(rows, rows)
+  await wrapper.findAll('section.queue .remove')[1]!.trigger('click')
+  await conflict()
+  await choose(false)
+  expect.soft(saved().items).toEqual([first])
+  expect(wrapper.get('section.queue [role="status"]').text()).toBe('Pausiert')
+  await wrapper.get('section.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: '1', prompt: 'Start' }))
+  const active = running.snapshot
+  if (active.phase !== 'active') throw Error('Start fehlt')
+  api.emitFor('native.updated', sessionId, { kind: 'completed', sessionId, runId: active.runId, sequence: 2 })
+  await flushPromises()
+  expect(start).toHaveBeenCalledOnce()
+})
+
+it.each([true, false])('behält die gewählte Reihenfolge der gemeinsamen Aufträge (gespeichert %s)', async (stored) => {
+  const rows = [task('a', 'Erster'), task('b', 'Zweiter')]
+  const { wrapper, saved, conflict, choose } = await collision(rows, rows)
+  await wrapper.findAll('section.queue .up')[1]!.trigger('click')
+  await conflict()
+  await choose(stored)
+  const expected = stored ? rows : [...rows].reverse()
+  expect(saved().items).toEqual(expected)
+  expect(wrapper.findAll('section.queue li p').map((row) => row.text())).toEqual(expected.map((row) => row.text))
+  expect(wrapper.get('section.queue [role="status"]').text()).toBe('Pausiert')
+})
 
 it.each([true, false])(
   'kündigt den hier entfernten und anderswo geänderten Auftrag vor der Wahl an (gespeichert %s)',
