@@ -103,7 +103,7 @@ flowchart LR
 - Kein Produktcode. Neu: `scripts/server-debug/`, `npm run server:debug`, der Skill `debug-server`, `docs/howto/server-debuggen.md`.
 - Liest nur: `main.log` samt voriger Datei, `SingletonLock` und `/proc`. Schreibt nur Messungen unter `artifacts/logs/`.
 - Der Skill verbietet, den Server zu beenden oder Zugangsdaten aus dem Profil zu lesen.
-- Basis ist #372, weil `main` weder `npm run serve` noch `main-thread.blocked` kennt.
+- Basis ist `main`, seit #372 dort gemergt ist.
 
 </details>
 
