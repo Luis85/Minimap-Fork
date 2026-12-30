@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-docs-eventkatalog-837852c"
 title: "Eventkatalog: Ereignisse nachschlagen wie Operationen"
 stage: "ideation"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-30T17:28:34.575Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "docs/eventkatalog"
 base: "main"
 worktree: ".claude/worktrees/docs-eventkatalog"
 created_at: "2026-12-30T17:28:34.575Z"
-updated_at: "2026-12-30T17:28:34.575Z"
-github: null
+updated_at: "2026-12-30T17:28:41.356Z"
+github:
+  number: 425
+  url: "https://github.com/MichaelKayos/Minimap/pull/425"
+  node_id: "PR_kwDOWAAyNc8AAAABbmtrtQ"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:ideation"
+  milestone: null
+  head_sha: "b4da07116c6dc8f8e22850d5e17eab08c9435798"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 229
+  deletions: 0
+  changed_files: 6
+  commits: 2
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-30T17:28:38Z"
+  updated_at: "2026-12-30T17:28:41Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-30T17:28:41.356Z"
 ---
 
 # Eventkatalog: Ereignisse nachschlagen wie Operationen
 
-`pr-docs-eventkatalog-837852c` · noch nicht auf GitHub · Stufe: ideation
+`pr-docs-eventkatalog-837852c` · [#425](https://github.com/MichaelKayos/Minimap/pull/425) · Stufe: ideation
 
 ## Worum es geht
 
@@ -72,3 +110,7 @@ nichts
 </details>
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-docs-eventkatalog-837852c -->
+
+## Kommentare
