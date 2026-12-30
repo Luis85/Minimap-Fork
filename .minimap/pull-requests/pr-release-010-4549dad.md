@@ -1,0 +1,83 @@
+---
+schema_version: 3
+id: "pr-release-010-4549dad"
+title: "Release 0.1.0: Weg zur Veröffentlichung"
+stage: "in-development"
+assignees:
+  - "Luis85"
+collaborators: []
+claim:
+  status: "claimed"
+  since: "2026-12-30T16:08:34.659Z"
+blocked_by: []
+arbeitsstand: null
+branch: "release/0.1.0"
+base: "main"
+worktree: ".claude/worktrees/halt-372-reste"
+created_at: "2026-12-30T16:08:34.659Z"
+updated_at: "2026-12-30T16:08:34.659Z"
+github: null
+---
+
+## Worum es geht
+
+**Was:** Der Plan für die erste öffentliche Fassung von Minimap: was schon fertig ist, was noch fehlt und in welcher Reihenfolge es kommt. Dieser Pull Request enthält nur Planung und Tickets, keine Änderung an der App.
+
+**Nutzen:** Der Weg bis zur Veröffentlichung steht an einer Stelle, statt verteilt über mehrere Sessions und Branches.
+
+**Outcome:** 0.1.0 erscheint, sobald alle sechs Phasen fertig sind und der Nutzer die Veröffentlichung freigibt. Einen Termin gibt es nicht.
+
+**Vorhaben:** neben der Roadmap
+
+## Phasen
+
+Jede Phase wird ein eigener Entwurf und einzeln freigegeben. B und A zuerst, dann C, D und E, zuletzt F.
+
+| Phase | Inhalt | Tickets | Stand | Prüfung vor dem Merge |
+| --- | --- | --- | --- | --- |
+| **A. Gemeinsamer Stand** | Release-Stand aus dem Fork mit `main` zusammenführen: Updates, Pakete, Datenschutz beim Schreiben | updates/02 bis 09, release/04, 05, 10 | Konflikte in 21 Dateien, noch nicht zusammengeführt | volle CI, Pakete auf drei Systemen, Gegenlesen von `app-data` und `native-sessions.ts` |
+| **B. Nichts geht verloren** | Nachricht verloren oder doppelt; Lauf bricht bei unbekanntem Ereignis ab; gelöschter Arbeitsstand geht mit | native-agent-sessions/122 und 123, remote-control/461 | 122 kurz vor der Lieferung, 461 örtlich gebaut, noch kein Pull Request, 123 noch nicht nachgestellt | unabhängige Prüfung je Ticket, Probe mit echter CLI |
+| **C. Electron** | Umstellung auf 45.8.3 | release/05, Nr. 16 | vom Nutzer entschieden, nicht begonnen | Paketprobe, volle CI |
+| **D. Probleme melden** | Feedback als GitHub-Issue, Vorlagen | release/06, release/08 | 08 in Arbeit | Datenschutz, Bedienung |
+| **E. Reste am Handy** | Herkunft, Berichte, Abgleichzeile, kleine Punkte | remote-control/351, 353, 356, 384, 436, 465; 339, 357, 358; 311 Teil 1; 366, 370, 398, 399, 430 | nicht begonnen | Bilder bei 320 und 390 Pixel |
+| **F. Abnahme** | Einspielen am Server mit Sicherung, Messung, Claude-Lauf über 30 Minuten, iPhone mit VoiceOver, saubere Rechner, Profilumzug | release/03, 07, 09, 11, remote-control/445 | wartet auf A bis E | durch den Nutzer |
+
+Schon in `main`: #372 (Remote Control am Handy, Server ohne Fenster, getrennte Dateien je Chat) und der Schutz vor Datenverlust in Dateien, Entwürfen und Arbeitsständen.
+
+## Tickets
+
+- `.scratch/releases/plan/0.1.0.md` · Umfang und Freigabekriterien, um die Phasen ergänzt
+- `.scratch/remote-control/issues/463` bis `475` · neu aufgenommen; davon gehört nur 465 zu 0.1.0, 466 ist schon in #372 behoben
+
+## Von Hand prüfen
+
+- Vertrauliche Sicherheitsmeldungen auf GitHub einschalten; das kann nur, wer das Repository verwaltet
+- Release Notes und Texte freigeben
+
+## Offen
+
+- Der ursprüngliche Umfang ist älter als dieser Plan. Welche seiner Tickets schon erfüllt sind, ist nicht durchgesehen.
+- `updates/08` und `updates/09` haben in `main` noch kein Ticket und fehlen im Umfang.
+- Kurze Stillstände am Server um 1,2 s beim Abruf vom Handy, Ursache nicht belegt
+- Nicht in 0.1.0: remote-control/376 bis 378, 380 mit 386, 352, 467 bis 469 und alles für 0.1.2 und später
+
+## Änderungen
+
+<details>
+<summary>Für Reviewer</summary>
+
+- Nur Dateien unter `.scratch/` und dieser Datensatz, kein Produktcode
+
+</details>
+
+## Prüfung
+
+<details>
+<summary>Checks auf dem letzten Commit</summary>
+
+- [ ] `npm run check:push`
+- [ ] `Entwurf grün` auf dem letzten Commit
+
+</details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
