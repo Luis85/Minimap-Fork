@@ -2,6 +2,7 @@
 /** Lokale Rückmeldungen in jedem Fenster, auch auf der Startseite ohne Umgebung (release/08). */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { refOf, type FeedbackDecision, type FeedbackRef } from '../../../../shared/feedback'
+import { useFeedbackFocus } from '../../composables/use-feedback-focus'
 import { useMessages } from '../../composables/use-i18n'
 import { usePrivateShownSurface, useShownSurface } from '../../composables/use-shown-surface'
 import { useFeedbackStore } from '../../stores/feedback'
@@ -43,18 +44,13 @@ const confirming = computed(() => feedback.recovery?.kind === 'backup')
 // Ein natives close (etwa bei erneutem Esc) darf die Eingabe oder Rückfrage nicht verstecken.
 const asking = computed(() => !!question.value || confirming.value)
 const protectedInput = computed(() => feedback.unsaved() || asking.value)
-const visiblePost = computed(() => {
-  const state = feedback.state
-  return feedback.preview?.post ?? (state && state.kind !== 'draft' ? state.post : undefined)
-})
 const cannotClose = computed(() => closing.value || feedback.activity === 'removing')
-const waitForFocus = computed(() => feedback.activity === 'publishing' || (!visiblePost.value && feedback.locked))
-
-async function focusText(keepFocus = false) {
-  await nextTick()
-  if (keepFocus && focusedControl(closeButton.value?.closest('dialog'))) return
-  if (!asking.value && !notice.value?.copyFocused()) workspace.value?.focus()
-}
+const canRetry = computed(() => !feedback.activity && !closing.value)
+const { visiblePost, focusText } = useFeedbackFocus({
+  dialog: () => closeButton.value?.closest('dialog'),
+  reserved: () => asking.value || closing.value || !!notice.value?.copyFocused(),
+  focusContent: () => workspace.value?.focus()
+})
 
 async function run(action: () => Promise<unknown>, keepFocus = false) {
   await action()
@@ -93,28 +89,6 @@ watch([() => feedback.draft, () => feedback.verifying, () => feedback.sending], 
   question.value = undefined
   await nextTick()
   closeButton.value?.focus()
-})
-
-function focusedControl(dialog?: Element | null) {
-  const active = document.activeElement
-  return active === document.body || active === dialog ? undefined : active
-}
-
-// Senden kann den Knopf entfernen. Nach einer Ablehnung ist das Titelfeld erst nach dem Nachlesen bedienbar.
-let readingFocus: Element | undefined
-watch([visiblePost, () => feedback.issue, () => feedback.sending, () => feedback.verifying, waitForFocus], async () => {
-  const dialog = closeButton.value?.closest('dialog')
-  const active = focusedControl(dialog)
-  const before = active ?? readingFocus
-  readingFocus = undefined
-  if (asking.value || !before || !dialog || (active && !dialog.contains(active))) return
-  if (waitForFocus.value) {
-    readingFocus = before
-    return
-  }
-  await nextTick()
-  if (before.isConnected || !dialog.isConnected || asking.value || closing.value) return
-  if (!focusedControl(dialog)) workspace.value?.focus()
 })
 
 // Das Nachlesen kann während der Rückfrage doch noch die Sicherung in einem anderen Fenster bestätigen.
@@ -224,7 +198,7 @@ onBeforeUnmount(() => {
           @preview="run(() => feedback.previewDraft())"
           @publish="publish"
         />
-        <footer v-else-if="!feedback.activity && !closing" class="actions">
+        <footer v-else-if="canRetry" class="actions">
           <button type="button" class="button" @click="open">{{ words.retryOpen }}</button>
         </footer>
       </template>
