@@ -58,11 +58,11 @@ function holdsAny(whole: unknown, tail: unknown, ids: readonly string[]): boolea
 }
 
 /** Ohne Versionsfeld gilt Fassung 1. Unbekannte Fassungen bleiben auf beiden Seiten unberührt. */
-function readable(file: string): Stored | undefined {
+function readable(file: string): Stored | undefined | false {
   const { value, corrupt } = readJsonFileChecked(file, { strictUtf8: true })
   if (!corrupt && value === undefined) return undefined
   if (corrupt || !isStored(value) || value['format'] !== 1 || (value.version !== undefined && value.version !== 1)) {
-    throw new Error('Unbekannter Chatbestand')
+    return false
   }
   return value
 }
@@ -109,6 +109,7 @@ export function dropOldChats({ files, ids, retryBusy }: OldChatsJob): boolean {
   try {
     const whole = readable(files.whole)
     const end = readable(files.tail)
+    if (whole === false || end === false) return false
     if (!whole) return !end
     const tail = end && complete(files.tail, whole, withoutVersion(end), retryBusy)
     if (!holdsAny(whole, tail, ids)) return true
