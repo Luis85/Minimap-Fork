@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-fix-kein-weg-am-session-dienst-c28c418"
 title: "Regel: Kein neuer Weg am Session-Dienst vorbei"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-30T19:12:18.258Z"
@@ -13,53 +13,53 @@ branch: "fix/kein-weg-am-session-dienst-vorbei"
 base: "main"
 worktree: ".claude/worktrees/fix-kein-weg-am-session-dienst-vorbei"
 created_at: "2026-12-30T19:12:18.258Z"
-updated_at: "2026-12-30T19:13:26.898Z"
+updated_at: "2026-12-30T19:34:19.281Z"
 github:
   number: 435
   url: "https://github.com/MichaelKayos/Minimap/pull/435"
   node_id: "PR_kwDOWAAyNc8AAAABboXYNQ"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "a8c1c150f33a80417d50d0f6ab1cafd762eec80f"
+  head_sha: "7953a7efab6ba9ef113b7fb51aa8a7ddf426ebce"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 10
     failing: 0
-    pending: 2
-    skipped: 0
+    pending: 0
+    skipped: 21
     failing_names: []
-  additions: 757
+  additions: 799
   deletions: 5
   changed_files: 7
-  commits: 3
+  commits: 4
   comments: 0
   closing_issues: []
   created_at: "2026-12-30T19:13:22Z"
-  updated_at: "2026-12-30T19:13:25Z"
+  updated_at: "2026-12-30T19:34:18Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-30T19:13:26.898Z"
+  synced_at: "2026-12-30T19:34:19.281Z"
 ---
 
 # Regel: Kein neuer Weg am Session-Dienst vorbei
 
-`pr-fix-kein-weg-am-session-dienst-c28c418` · [#435](https://github.com/MichaelKayos/Minimap/pull/435) · Stufe: in-development
+`pr-fix-kein-weg-am-session-dienst-c28c418` · [#435](https://github.com/MichaelKayos/Minimap/pull/435) · Stufe: in-review
 
 ## Worum es geht
 

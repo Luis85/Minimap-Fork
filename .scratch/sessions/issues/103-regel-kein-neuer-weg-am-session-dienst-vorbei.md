@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 103: Regel: Kein neuer Weg am Session-Dienst vorbei
 
 **What to build:** Ein Regeltest nennt jede Stelle, die heute selbst ins Register der Sessions schreibt oder eine Session am Tor vorbei startet. Eine neue Stelle lässt ihn scheitern; die Liste wird nur kürzer.
