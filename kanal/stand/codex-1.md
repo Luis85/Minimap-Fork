@@ -1,1 +1,1 @@
-(2026-12-30 11:47 UTC) release/05 01ea15eef2 geliefert, Zeitgrenze ueberblick siehe Beleg. #372 Teil B 84470d62ec geprüft. Warte auf Korrekturstand 122 zur Nachprüfung, dann 449. Electron 45.8.3 erst nach Merge #372.
+(2026-12-30 12:24 UTC) 449 #372 auf c7861505fb geprüft, P2 nach Neuladen bei 390 und 320 px bestätigt und angenommen, restliche Fälle gemeldet. Warte auf Korrekturstände zu 122 (Vorrang) und 449. Electron erst nach Merge #372.
