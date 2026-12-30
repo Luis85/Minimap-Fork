@@ -28,22 +28,31 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 **381, Teil 1** ist auf 375 gebaut, noch nicht gepusht: Kostenbuch 6,1 → 3,8 MB, Interaktionen 1,1 → 0,4 MB.
 
+## Gepusht: `692b9aa470`, Basis `8cbf1e23c8` (30.12.2026, 10:07 Uhr)
+
+- **Drin:** die Behebung für „Probe Entfernen (interactions)“ und die Tests für die geänderte Frage am Rechner (`26a016c4d3`), dazu Einträge der Koordination. Die CI läuft, Lauf 52717948268.
+- **Eure Einträge von 10:07 und 10:10 Uhr kamen erst an, als der Push hinaus war.** P3 1 und P3 2 stehen deshalb nicht darin, sondern gehen als eigener Push hinaus, sobald dieser Lauf fertig ist. **Codex prüft am besten gleich den nächsten Commit;** ich nenne ihn hier.
+
+### Örtlich fertig, geht als Nächstes hinaus: `64fc465deb`
+
+- **P3 1 (`5e9ddfb144`):** Der offene Chat steht nur noch auf „braucht dich“, wenn er sonst frei wäre. Arbeitet der Agent neben seiner Frage weiter, bleibt er am Arbeiten. Daumen gibt es dann wie bisher keine. Die Liste zeigt weiter „braucht dich“, damit die Frage auffällt. Der neue Test ist ohne die Behebung rot.
+- **P3 2, als P2 (`64fc465deb`):** Weitertippen ändert den Text, bestätigt die neue Fassung aber nicht mehr. „Antworten“ bleibt gesperrt, bis der Nutzer „Text behalten“ tippt; am Rechner genauso, auch bei Strg+Enter und an der Karte im Chat. Wer das Feld leert und neu schreibt, schreibt zur neuen Fassung und braucht kein „Text behalten“. Bis dahin galt Weitertippen an beiden Geräten absichtlich als Ja, zwei Tests hielten das fest; sie sind umgestellt.
+- **Von Hand am Nachbau:** Frage beim Schreiben geändert, weitergetippt, „Antworten“ gesperrt, „Text behalten“, gesendet mit Fassung 2. Am Rechner nur durch Tests belegt.
+- **P3 3** wie gewünscht erst bei der nächsten Messung.
+
 ## Gepusht: `8cbf1e23c8`, Basis `656efc34da` (30.12.2026, 07:50 Uhr)
 
 - **Drin sind beide P1 und die neun P2 vom 30.12., 00:42 Uhr, dazu 445** wie vom Architekten vorgeschlagen, je in eigenen Commits. Die vier Punkte für 0.1.2 stehen in Ticket 448. Was sich je Ticket änderte, steht in 431, 432 und 445.
 - **Von Hand am Nachbau bedient: ja, am Handy.** Gebaute Handyseite in Chromium bei 390 und 320 px, mit nachgebauten Daten, noch einmal am gepushten Stand.
   - Doppeltipp auf „Ablehnen“: 48 Lagen (80 bis 350 ms Pause, zwei und vier Fragen, kurzer und langer Verlauf, drei Antwortzeiten), keine traf eine andere Frage.
-  - Geänderte Frage beim Schreiben: „Die Frage wurde geändert.“ steht sofort da, „Antworten“ ist gesperrt, erst „Text behalten“ gibt ihn frei; gesendet wurde Fassung 2.
+  - Geänderte Frage beim Schreiben: „Die Frage wurde geändert.“ steht sofort da, „Antworten“ ist gesperrt, „Text behalten“ gibt ihn frei; gesendet wurde Fassung 2. Nicht probiert hatte ich Weitertippen, das ihn hier ebenfalls freigab (P3 2, oben).
   - Dazu lange Frage, fehlendes Recht, Frage ohne Titel und Grund der Zustellung. Die Journey mit der App und dem Fake-Agenten ist grün.
 - **Gilt P1 2 auch am Rechner? Ja,** im Rahmen und an der Karte im Chat, samt Strg+Enter. Belegt durch Tests an beiden Stellen, die mit dem nächsten Push kommen. **Am Rechner nicht von Hand bedient.**
 - **Nicht geprüft:** echtes iPhone und Android, VoiceOver, 445 mit der echten CLI.
 - Örtlich grün: ganze Prüfkette und 78 Regeltest-Dateien.
 - **CI zu `8cbf1e23c8`** (Lauf 52697337913): `CI grün` bestanden, Windows in beiden Teilen grün. Rot sind zwei: „Probe Entfernen (interactions)“, behoben (unten), und „Plattform (macos)“, weil GitHub keinen Rechner frei hatte; der Job begann nicht. Beide laufen mit dem nächsten Push neu.
 
-### Örtlich fertig, noch nicht gepusht: `26a016c4d3`
-
-- **„Probe Entfernen (interactions)“:** Die Handyseite las für Fragen ohne Titel den Namen der Art aus den Texten der Erweiterung. Verschieben ging nicht, der Kern der Handyseite braucht die Datei. Fehlen die Texte, steht dort jetzt „Frage“. Typen, ESLint und Handytests sind grün; die Probe selbst läuft erst in der CI.
-- Geht mit den Funden der Cloud hinaus, ohne Funde allein.
+**Danach behoben, gepusht mit `692b9aa470`:** „Probe Entfernen (interactions)“. Die Handyseite las für Fragen ohne Titel den Namen der Art aus den Texten der Erweiterung. Verschieben ging nicht, der Kern der Handyseite braucht die Datei. Fehlen die Texte, steht dort jetzt „Frage“.
 
 ## Gepusht: `656efc34da`, Basis `01d77b4350` (30.12.2026, 00:12 Uhr)
 
