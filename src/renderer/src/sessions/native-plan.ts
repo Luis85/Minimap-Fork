@@ -106,18 +106,25 @@ function onLine(plan: NativePlan, line: string, steps: Step[]) {
   if (step) step.done = true
 }
 
-function confirmDraftStart(plan: NativePlan, turn: Turn | undefined) {
+/** Die Anzeige bleibt bis zur Bestätigung vorsichtig. Die Sicherung darf deshalb
+ * den gewählten Entwurf nicht schon nach 180 ms als endgültig unbestätigt ersetzen. */
+export function pendingPlanStart(plan: NativePlan) {
   const pending = pendingDraftStarts.get(plan)
-  const samePlan =
+  return (
     plan.phase === 'unconfirmed' &&
     pending?.commandId === plan.commandId &&
     pending.goal === plan.goal &&
-    !plan.steps.length &&
-    turn?.prompt === plan.goal
-  if (samePlan && !turn.events.length) return false
+    !plan.steps.length
+  )
+}
+
+function confirmDraftStart(plan: NativePlan, turn: Turn | undefined) {
+  const samePlan = pendingPlanStart(plan)
+  // Ein älterer Stand gleicher Sequenz kennt die vorläufige Startzeile noch nicht.
+  if (samePlan && (!turn || (turn.prompt === plan.goal && !turn.events.length))) return false
   pendingDraftStarts.delete(plan)
   const start = turn?.events[0]
-  return samePlan && start?.kind === 'started' && start.config.profile === 'read-only'
+  return samePlan && turn?.prompt === plan.goal && start?.kind === 'started' && start.config.profile === 'read-only'
 }
 
 /** Fortschritt gehört nur zur Antwort auf die gesendete Plan-ID. Eine leere Verlaufszeile kann

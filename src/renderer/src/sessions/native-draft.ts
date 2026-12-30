@@ -1,5 +1,6 @@
 import type { SavedDraft } from '../../../shared/sessions/native-draft'
 import type { Draft } from './native-queue'
+import { pendingPlanStart } from './native-plan'
 
 type Waiting = SavedDraft['items'][number]
 type LocalQueue = Draft['queue']['items']
@@ -99,8 +100,9 @@ export function emptyComposer(draft: Draft) {
     !draft.attachments.length
   )
 }
-function copyPlan(plan: NonNullable<SavedDraft['plan']>) {
-  return { ...plan, steps: plan.steps.map((step) => ({ ...step })) }
+function copyPlan(plan: NonNullable<SavedDraft['plan']>): NonNullable<SavedDraft['plan']> {
+  const phase = pendingPlanStart(plan) ? 'drafting' : plan.phase
+  return { ...plan, phase, steps: plan.steps.map((step) => ({ ...step })) }
 }
 export function restorePlan(draft: Draft, data: SavedDraft) {
   draft.plan = data.plan && copyPlan(data.plan)
@@ -176,7 +178,7 @@ export function restoreComposer(draft: Draft, data: SavedDraft, accepted?: Set<s
   if (options) draft.options = { model: options.model, effort: options.effort, profile: 'read-only' }
 }
 function differs(draft: Draft, data: SavedDraft) {
-  if (draft.plan && JSON.stringify(draft.plan) !== JSON.stringify(data.plan)) return true
+  if (draft.plan && JSON.stringify(copyPlan(draft.plan)) !== JSON.stringify(data.plan)) return true
   if (draft.planning && !data.planning) return true
   if (emptyComposer(draft) && !draft.review) return false
   if (!data.mail && !data.review && !data.text && !data.quote && !data.references.length) return false
