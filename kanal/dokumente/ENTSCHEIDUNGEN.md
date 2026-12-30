@@ -4,6 +4,9 @@ Geführt von `inbox`. Hier steht, was der Nutzer entschieden hat, mit Wortlaut, 
 
 | Datum (UTC) | Entscheidung | Wortlaut | Session |
 | --- | --- | --- | --- |
+| 30.12., vor 18:23 | remote-control/490 (Löschen eines Chats bei alten Chatdateien, hieß erst 478, dann 482) wird vor 0.1.0 behoben, trotz des Halts | Wortlaut nicht gemeldet | Factory Remote Control (von dort gemeldet) |
+| 30.12., vor 18:07 | Der Plan für 0.1.0 wird im Hauptprojekt als Entwurf veröffentlicht (#428). Danach ruht alles bis zur nächsten Anweisung; ausgenommen sind der gemeinsame Stand und native-agent-sessions/122 | Wortlaut nicht gemeldet | Factory Remote Control (von dort gemeldet) |
+| 30.12., vor 17:59 | Umfang von 0.1.0: Nach 0.1.0 kommen macOS, die Messung mit zehn Sessions, die Probe mit externen Nutzern, der Diagnose-Export (release/13) und updates/07. Vorlagen und FAQ aus release/06 bleiben in 0.1.0 | Wortlaut nicht gemeldet | Factory Remote Control (von dort gemeldet) |
 | 30.12., 16:04 | Sobald der Release-Entwurf steht, ruht die Arbeit, bis der Nutzer weiterspricht | „Sobald der Draft PR für den release steht stoppen wir alle arbeiten, dokumentieren die benötigten tickets und warten auf weitere instruktionen“ | Factory Remote Control (von dort gemeldet) |
 | 30.12., vor 15:59 | #372 ist gemergt (c80d8ae56e, 15:59 UTC) | Wortlaut nicht gemeldet | Factory Remote Control (Merge auf GitHub nachgesehen) |
 | 30.12., vor 13:03 | #372 darf gemergt werden, bevor der Nutzer am Server und am iPhone getestet hat, sobald die letzte Behebung geprüft und die CI grün ist. Messung, iPhone-Probe und ein Claude-Lauf über 30 Minuten kommen mit dem gemeinsamen Stand, vor 0.1.0. Den Merge selbst gibt er in der Session des Integration Managers frei | „accepted“ auf die Frage von remote-control | Factory Remote Control (von dort gemeldet) |
