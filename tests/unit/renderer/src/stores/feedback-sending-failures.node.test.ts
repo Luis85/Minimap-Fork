@@ -279,6 +279,27 @@ it('schützt den Link einer neuen Kennung, während die erste Aktualisierung der
   expect(await store.close()).toBe(false)
 })
 
+it.each([
+  ['bekannt', 'fehlgeschlagen'],
+  ['neu', 'fehlgeschlagen'],
+  ['bekannt', 'leer'],
+  ['neu', 'leer']
+] as const)('gleicht die verspätet gelesene Veröffentlichung mit der Liste ab (%s, %s)', async (kind, result) => {
+  const { api, store, deliver } = await delayedRead(kind === 'bekannt', { value: published })
+  const list = deferred<Awaited<ReturnType<typeof api.feedback.list>>>()
+  api.answer(contract.feedback.list, () => list.promise)
+  const loading = store.reload()
+  api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
+  api.emit('feedback.sending', { ...status, sending: false })
+  await deliver()
+  list.resolve(result === 'leer' ? { value: [] } : { reason: 'feedback-storage' })
+  await loading
+  await flushPromises()
+  expect(store.rows).toEqual(result === 'leer' ? [] : [summaryOf(published)])
+  expect(store.draft).toBeUndefined()
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
 it.each(['gesichert', 'entfernt', 'weiter offen', 'nicht lesbar'] as const)(
   'berücksichtigt die zweite Antwort auch nach einem nachgereichten Beleg (%s)',
   async (change) => {
