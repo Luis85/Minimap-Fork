@@ -60,6 +60,7 @@ Schon in `main`: #372 (Remote Control am Handy, Server ohne Fenster, getrennte D
 - Der ursprüngliche Umfang ist älter als dieser Plan. Welche seiner Tickets schon erfüllt sind, ist nicht durchgesehen.
 - `updates/08` und `updates/09` haben in `main` noch kein Ticket und fehlen im Umfang.
 - Kurze Stillstände am Server um 1,2 s beim Abruf vom Handy, Ursache nicht belegt
+- Zwei lange Stillstände am Server (8,9 und 11,4 s), während am Rechner viele Branches gelöscht wurden; noch nicht nachgestellt
 - Nicht in 0.1.0: remote-control/376 bis 378, 380 mit 386, 352, 467 bis 469 und alles für 0.1.2 und später
 
 ## Änderungen
