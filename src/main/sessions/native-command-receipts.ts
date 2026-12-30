@@ -39,14 +39,14 @@ export function withdrawReceipt(entry: NativeEntry, commandId: string) {
   if (index >= 0) receipts.splice(index, 1)
 }
 
-/** Bei mehreren Belegen derselben Runde muss jeder die ursprüngliche Eingabe bestätigen. */
+/** Alle Belege der Runde müssen die Eingabe bestätigen, auch beim Abgleich mit der Datei. */
 export function sameCommand(entry: NativeEntry, turn: Turn, draft: SubmittedDraft) {
   if (turn.prompt !== draft.prompt) return false
   const receipts = entry.commandReceipts?.filter(
     (row) => row.commandId === turn.commandId && row.submittedAt === turn.submittedAt
   )
   const digest = digestOf(draft)
-  if (receipts?.length) return receipts.every((row) => row.digest === digest)
+  if (receipts?.length) return receipts.every((row) => !row.disputed && row.digest === digest)
   // Ältere Verläufe kennen nur Dateinamen. Welchen Inhalt ein Anhang hatte, ist damit nicht belegt.
   const references = turn.references ?? []
   if (references.some((ref) => ref.kind === 'attachment')) return false

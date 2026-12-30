@@ -1,6 +1,6 @@
 /**
  * Die Startbelege eines Chats liegen neben seinem Verlauf. Das strenge Chatformat bleibt für ältere Fassungen lesbar.
- * Ob ein Beleg gilt, bestimmt allein die gespeicherte Runde mit derselben Kennung und Absendezeit.
+ * Für dieselbe Kennung und Absendezeit müssen alle Belege übereinstimmen.
  */
 import * as v from 'valibot'
 import { identifier } from '../../../shared/sessions/native-values'
@@ -18,7 +18,7 @@ const receipt = v.strictObject({
 const single = v.strictObject({ format: v.literal(1), rows: v.array(receipt) })
 const shared = v.strictObject({ format: v.literal(1), sessions: v.record(v.string(), v.array(receipt)) })
 const newer = v.object({ format: v.pipe(v.number(), v.minValue(2)) })
-type Rows = v.InferOutput<typeof single>['rows']
+type Rows = NonNullable<NativeEntry['commandReceipts']>
 type Legacy = v.InferOutput<typeof shared>['sessions']
 
 function readLegacy(data: Pick<AppData, 'read'>): NativeReply<Legacy> {
@@ -90,7 +90,7 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
     })
   }
 
-  /** Widersprüchliche Belege sperren die Sicherung der Runde.
+  /** Ein Widerspruch verhindert die Sicherung des Chats. Die Bestätigung sperren wir nur für betroffene Runden.
    * Nach einer gescheiterten Abschrift braucht der nächste Beleg auch die älteren Runden noch einmal. */
   function additions(entry: NativeEntry, kept: Rows, requested: Rows, first: boolean): NativeReply<Rows> {
     let rows = requested
@@ -99,17 +99,22 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
       if ('reason' in old) return old
       rows = [...matching(entry, old.value[idOf(entry)] ?? []), ...requested]
     }
-    const known = new Map(kept.map((row) => [row.commandId, row.digest]))
-    if (kept.some((row) => known.get(row.commandId) !== row.digest)) return { reason: 'wrong-request' }
-    const added = []
-    for (const row of rows) {
-      const digest = known.get(row.commandId)
-      if (digest === undefined) {
-        added.push(row)
-        known.set(row.commandId, row.digest)
-      } else if (digest !== row.digest) return { reason: 'wrong-request' }
+    const known = new Map<string, string>()
+    const conflicts = new Set<string>()
+    function remember({ commandId, digest }: Rows[number]) {
+      const previous = known.get(commandId)
+      if (previous === undefined) known.set(commandId, digest)
+      else if (previous !== digest) conflicts.add(commandId)
+      return previous === undefined
     }
-    return { value: added }
+    for (const row of kept) remember(row)
+    const added = rows.filter(remember)
+    if (!conflicts.size) return { value: added }
+    // Der Originalbeleg bleibt für die Sicherung nach der Reparatur erhalten.
+    for (const row of requested) {
+      if (conflicts.has(row.commandId)) row.disputed = true
+    }
+    return { reason: 'wrong-request' }
   }
 
   function save(chat: NativeEntry, journal: (chat: NativeEntry) => NativeReply<true>): NativeReply<true> {
@@ -133,8 +138,10 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
       if ('reason' in secured) return secured
     }
     const saved = journal(chat)
+    if ('reason' in saved) return saved
+    for (const row of requested) delete row.disputed
     // Der Verlauf gilt bereits. Bei einem Fehler räumt die nächste Sicherung die verwaisten Belege auf.
-    if ('value' in saved && kept.length !== before.length) write(name, [...kept, ...added])
+    if (kept.length !== before.length) write(name, [...kept, ...added])
     return saved
   }
   /** Vor der Wiederverwendung einer gelöschten Kennung muss auch die ältere
