@@ -18,7 +18,7 @@ Minimap zählt alle Verweise, sobald der Auftrag vollständig ist. Auch ein Zita
 
 ## Schritte zum Nachstellen
 
-1. Ein Testprojekt mit mindestens 49 kleinen Textdateien und zwei aktiven Arbeitsständen vorbereiten. A hat einen leeren Grundkontext. B hat einen freigegebenen Grundkontext, der in diesem Chat noch nicht verwendet wurde. Codex als Standard für native Chats wählen.
+1. Eine Testinstanz mit einem Codex-Testanbieter verwenden, der Dateiverweise und Anhänge unterstützt und die Starts je Auftrag mitzählt. Ein Testprojekt mit mindestens 49 kleinen Textdateien und zwei aktiven Arbeitsständen vorbereiten. A hat einen leeren Grundkontext. B hat einen freigegebenen Grundkontext, der in diesem Chat noch nicht verwendet wurde. Codex als Standard für native Chats wählen.
 2. In A über „Neue Session“ einen Chat öffnen. „Begrüße mich“ senden und die Antwort abwarten. A bleibt das Schreibziel.
 3. Über „Antworten“ die Antwort zitieren und „Prüfe die Notizen“ schreiben. 49 verschiedene Dateien aus dem Projekt auswählen. Für jede Datei die Auswahl über „+“ und „Dateien“ erneut öffnen.
 4. Über „Schreibziel wechseln“ B auswählen. Auf „Angehängt · Noch nicht gesendet“ und die Sicherung des Entwurfs warten. „Mit Kontext senden“ wählen.
