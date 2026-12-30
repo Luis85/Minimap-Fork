@@ -134,6 +134,13 @@ async function holdSendingRead({ api, wrapper }: Awaited<ReturnType<typeof openD
   }
 }
 
+function expectDisabledFieldToLoseFocus(field: HTMLInputElement | HTMLTextAreaElement) {
+  expect(field.disabled).toBe(true)
+  // Chromium gibt den Fokus beim Sperren frei. happy-dom ignoriert blur() am gesperrten Feld.
+  if (document.activeElement === field) document.body.focus()
+  expect(document.activeElement).toBe(document.body)
+}
+
 async function startSendingBeforeRead() {
   const dialog = await openDialog(draft)
   const { select, title } = dialog
@@ -143,10 +150,7 @@ async function startSendingBeforeRead() {
 
   const showSendingPost = await holdSendingRead(dialog)
 
-  expect(field.disabled).toBe(true)
-  // Chromium gibt den Fokus beim Sperren frei. happy-dom ignoriert blur() am gesperrten Feld.
-  if (document.activeElement === field) document.body.focus()
-  expect(document.activeElement).toBe(document.body)
+  expectDisabledFieldToLoseFocus(field)
 
   return { ...dialog, showSendingPost }
 }
@@ -193,6 +197,64 @@ it.each([de.remove, de.preview])(
     expect(document.activeElement).toBe(notice)
   }
 )
+
+it.each([
+  { fieldName: 'title', readFails: true, moveFocus: false, outcome: 'fokussiert nach Lesefehler wieder den Titel' },
+  {
+    fieldName: 'description',
+    readFails: true,
+    moveFocus: false,
+    outcome: 'fokussiert nach Lesefehler wieder die Beschreibung'
+  },
+  {
+    fieldName: 'description',
+    readFails: true,
+    moveFocus: true,
+    outcome: 'belässt nach Lesefehler den Fokus auf Schließen'
+  },
+  {
+    fieldName: 'description',
+    readFails: false,
+    moveFocus: false,
+    outcome: 'fokussiert bei schneller Ablehnung wieder die Beschreibung'
+  }
+] as const)('$outcome, wenn der Entwurf im Editor bleibt', async ({ fieldName, readFails, moveFocus }) => {
+  const dialog = await openDialog(draft)
+  const { api, button, select } = dialog
+  await select(draft)
+  const input = dialog[fieldName]
+  const field = input().element
+  field.focus()
+  expect(document.activeElement).toBe(field)
+
+  const reading = deferred<Awaited<ReturnType<typeof api.feedback.read>>>()
+  api.answer(contract.feedback.read, () => reading.promise)
+  api.emit('feedback.sending', { ...attempt, sending: true })
+  await flushPromises()
+  if (readFails) {
+    reading.resolve({ reason: 'feedback-storage' })
+    await flushPromises()
+  }
+  expect(input().element).toBe(field)
+  expectDisabledFieldToLoseFocus(field)
+
+  const chosen = moveFocus ? button(de.close).element : undefined
+  chosen?.focus()
+  if (chosen) expect(document.activeElement).toBe(chosen)
+
+  const returned = { value: { ...draft, revision: unclear.revision + 1 } }
+  if (readFails) {
+    api.answer(contract.feedback.read, () => returned)
+    api.emit('feedback.sending', { ...attempt, sending: false })
+  } else {
+    reading.resolve(returned)
+  }
+  await flushPromises()
+
+  expect(input().element).toBe(field)
+  expect(field.disabled).toBe(false)
+  expect(document.activeElement).toBe(chosen ?? field)
+})
 
 async function beginOwnSend() {
   const dialog = await openDialog(draft)
