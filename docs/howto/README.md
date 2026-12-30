@@ -32,6 +32,9 @@ Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beis
 | [Fixtures für eine neue Version von Claude Code](fixtures-neue-claude-version.md) | 1 Skript, dazu `expected/<version>.json` |
 | [Neue Art von Terminal](neue-art-von-terminal.md) | 6 bis 8, dazu die Komponente; Programm ohne Lebenszyklus 1 bis 2 |
 | [Bild im Pull Request](bild-im-pull-request.md) | keine: Screenshot oder Diagramm für die Beschreibung, abgelegt mit `npm run pr:bild` |
+| [Dienst der App](app-dienst.md) | keine: hält die App aus dem Quelltext auf dem letzten geprüften Stand |
+| [Leistung am Handy messen](leistung-messen.md) | keine: misst die Wege am Handy und den Hauptprozess auf Verlangen |
+| [Den laufenden Server debuggen](server-debuggen.md) | keine: lauscht am laufenden Server und misst ihn von außen |
 | [Live-Prüfung der echten App](live-pruefung.md) | keine: prüft eine Änderung in der laufenden Dev-App |
 | [Neue Operation der Agenten-API](neue-operation-der-agenten-api.md) | 2 bis 3: Katalog, Handler, mit eigenen Gründen Überwachung und Wörter |
 | [Beta-Release anlegen](beta-release.md) | keine: startet den Workflow „Pakete“ und veröffentlicht den Entwurf |

@@ -16,6 +16,7 @@ import { serveCore } from '@src/main/app/serve-core'
 import { absolutePath } from '@src/shared/brands'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
+import { stdioClient } from '@tests/support/agent-api-faces'
 import { fakeShell, parts, run, settle } from './compose-fakes'
 
 /** Ein Projektordner mit den Tickets aus `fixtures/workflow-tracker/`. */
@@ -71,6 +72,17 @@ export async function serveFolders(
     async ask(folder: string, args: readonly string[], cwd = folder): Promise<CliAnswer> {
       const said = await runMinimapCli({ argv: [...args, '--json'], ...base(folder, cwd) })
       return JSON.parse(String(said.stdout)) as CliAnswer
+    },
+    /** Der Server `minimap` über stdio mit dem Token von `folder`: ruft jede Operation, auch eine ohne eigenes Werkzeug. */
+    mcp(folder: string) {
+      const ending: (() => unknown)[] = []
+      onTestFinished(async () => {
+        for (const end of ending) await end()
+      })
+      const { env, door } = base(folder, folder)
+      const call = stdioClient(door, env, folder, ending)
+      return async (operation: string, input: object = {}) =>
+        (await call('call-operation', { operation, input })) as CliAnswer
     },
     /** Dasselbe für eine Operation mit Bild: die Bytes, die die CLI ausgibt. */
     image: (folder: string, args: readonly string[]) =>

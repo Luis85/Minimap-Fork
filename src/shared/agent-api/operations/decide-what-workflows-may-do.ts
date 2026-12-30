@@ -79,7 +79,8 @@ export const workflowsActivate = defineOperation({
   description:
     `${FOR_THE_HUMAN}switches on the trigger of a published version; from then on it starts runs by itself. It grants ` +
     'nothing: denied means that rights are missing (workflows.grant) or the workflow is assigned to someone else. ' +
-    'changed: there is a newer version, or not this one. invalid-definition: it has no automatic trigger. loop: it ' +
+    'changed: there is a newer version, or not this one. "events" replaces the events of its file, for a workflow that checks the exact commit of a pull request or has no ' +
+    'trigger. invalid-definition: it has no automatic trigger, or "events" does not fit. loop: it ' +
     'would start itself again, also through other workflows. inputs: it needs values nobody gives. unattended: an ' +
     'agent step cannot start without a human. conflict: another activation came in between.'
 })

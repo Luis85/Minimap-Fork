@@ -181,10 +181,8 @@ export function createNativeAutomations(parts: Parts) {
   async function process(row: StoredAutomation) {
     if (!parts.active(row.root)) return
     const source = sessions.find(row.root, row.job.sessionId)
-    if ('reason' in source) {
-      if (source.reason === 'missing') store.write(row, row.job.revision, true)
-      return
-    }
+    // Fehlt ist nicht gelöscht: Mit einem gelöschten Chat geht sie von selbst (`session-remains.ts`).
+    if ('reason' in source) return
     if (active(row.job)) return reconcile(row)
     if (source.value.running()) return
     if (row.job.enabled && row.job.next <= Date.now()) await run(row)

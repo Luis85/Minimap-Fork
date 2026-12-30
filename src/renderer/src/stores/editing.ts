@@ -75,6 +75,9 @@ export const useEditingStore = defineStore('editing', () => {
   /** Weitere Ansichten, die vor dem Schließen gefragt werden, etwa eine Canvas (`terminals.registerLeaveGuard`). */
   type LeaveCheck = (revoke: () => void, acknowledge: () => void, reloads?: boolean) => Promise<boolean>
   const leaveChecks = new Map<LeaveCheck, () => boolean>()
+  /** Was gegen ein stilles Ende der App spricht, ohne dass beim Schließen jemand danach fragt (remote-control/121). */
+  const holds: (() => boolean)[] = []
+  const addHold = (hold: () => boolean): void => void holds.push(hold)
   /** Die Nummer der Frage, nach der das Fenster neu lädt statt zu schließen. */
   let announcedReload: number | undefined
 
@@ -225,8 +228,9 @@ export const useEditingStore = defineStore('editing', () => {
     })
   }
 
-  /** Ob das Fenster irgendwo Ungespeichertes hat, auch in den weiteren Ansichten. */
-  const windowUnsaved = (): boolean => hasUnsaved() || [...leaveChecks.values()].some((unsaved) => unsaved())
+  /** Ob das Fenster irgendwo Ungespeichertes hat, auch in den weiteren Ansichten. Eine offene Rückfrage zählt mit. */
+  const windowUnsaved = (): boolean =>
+    !!asking.value || hasUnsaved() || [...leaveChecks.values(), ...holds].some((unsaved) => unsaved())
 
   /** Die Wächter der Felder mit ungespeicherten Änderungen; was ein abgehängtes Feld nicht mehr hält, nicht. */
   function dirtyIn(panes: PaneScope): DirtyFile[] {
@@ -352,6 +356,7 @@ export const useEditingStore = defineStore('editing', () => {
   return {
     autoSave,
     addLeaveCheck,
+    addHold,
     onStay,
     asking,
     register,

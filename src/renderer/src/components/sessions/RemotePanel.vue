@@ -6,7 +6,7 @@ import { computed } from 'vue'
 import { encode } from 'uqr'
 import { remoteText } from '../../../../shared/i18n/remote'
 import { currentLanguage } from '../../composables/use-i18n'
-import type { RemoteInfo, RemoteSettings, RemoteStock } from '../../../../shared/remote'
+import type { RemoteInfo, RemoteSettings, RemoteStock } from '../../../../shared/remote/settings'
 const props = defineProps<{ share: RemoteInfo; stock: RemoteStock; pending: boolean }>()
 const emit = defineEmits<{ change: [enabled: boolean, options: Omit<RemoteSettings, 'enabled'>] }>()
 const t = computed(() => remoteText(currentLanguage()))
@@ -24,15 +24,15 @@ const shownCode = computed(() => props.share.code.replace(/^(\d{3})(\d{3})$/, '$
 </script>
 <template>
   <RemoteDiagnostics v-if="share.details" :details="share.details" />
+  <p v-if="share.by.includes('terminal')">{{ t.byTerminal }}</p>
   <template v-if="qr">
     <p>{{ t.instructions }}</p>
-    <svg :viewBox="'0 0 ' + qr.size + ' ' + qr.size" role="img" :aria-label="t.connect" shape-rendering="crispEdges">
+    <svg :viewBox="'0 0 ' + qr.size + ' ' + qr.size" role="img" :aria-label="t.pairTitle" shape-rendering="crispEdges">
       <rect width="100%" height="100%" fill="white" />
       <path :d="qr.path" fill="black" />
     </svg>
     <p class="code"><span>{{ t.code }}</span><code>{{ shownCode }}</code></p>
   </template>
-  <p v-else-if="!share.remembered">{{ t.expired }}</p>
   <code>{{ share.url }}</code>
   <RemoteDevices :stock="stock" :pending="pending" sharing :inviting="!!qr" @change="emit('change', true, $event)" />
   <details>

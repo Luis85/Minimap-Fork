@@ -66,15 +66,26 @@ function run(args, { input, env } = {}) {
   return { ok: result.status === 0, out: result.stdout, err: result.stderr.trim() }
 }
 
-/** Unter Windows sperren sich zwei Befehle im selben Klon kurz, wenn beide dasselbe Objekt ablegen. */
-const LOCKED = /unable to write file .*Permission denied/
+/**
+ * Unter Windows sperren sich zwei Befehle im selben Klon kurz, wenn beide dasselbe Objekt ablegen: Dann scheitert das
+ * Schreiben, oder ein vorhandenes Objekt gilt einen Augenblick lang als nicht lesbar.
+ */
+const LOCKED = /unable to write file .*Permission denied|unable to read (?:tree|[0-9a-f]{40})|failed to unpack tree|not a tree object|bad object/
+
+/**
+ * Diese Schritte wirken nur im eigenen Klon und dürfen darum bei jedem Fehler noch einmal laufen. Git nennt dieselbe Sperre
+ * mit vielen Worten; am Wortlaut allein ist sie nicht sicher zu erkennen.
+ */
+const REPEATABLE = ['read-tree', 'ls-tree', 'hash-object', 'update-index', 'write-tree', 'commit-tree']
+
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 
 function git(args, options) {
   for (let attempt = 1; ; attempt += 1) {
     const { ok, out, err } = run(args, options)
     if (ok) return out.trim()
-    if (!LOCKED.test(err) || attempt >= ATTEMPTS) refuse(`git ${args[0]}: ${err}`)
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100 * attempt)
+    if (!(LOCKED.test(err) || REPEATABLE.includes(args[0])) || attempt >= ATTEMPTS) refuse(`git ${args[0]}: ${err}`)
+    pause(100 * attempt)
   }
 }
 
@@ -100,16 +111,33 @@ function openChannel({ repo, branch }) {
   const remote = remoteFor(repo)
   const remoteHead = () => git(['ls-remote', remote, `refs/heads/${branch}`]).split(/\s/)[0]
 
+  /**
+   * Ob der Stand ganz im Klon liegt, mit seinen Vorgängern, die der Push braucht. Der Commit allein genügt nicht: Holt ihn
+   * gerade ein zweiter Befehl, oder brach einer dabei ab, ist er vor allem anderen da.
+   */
+  const isWhole = (head) =>
+    run(['rev-list', '--objects', '--quiet', '--missing=allow-promisor', '-1', head]).ok && run(['rev-list', '--quiet', head]).ok
+
   /** Holt den Kopf ohne eine Referenz anzulegen: Zwei Befehle zugleich im selben Klon stritten sich sonst um sie. */
   function fetch() {
     const head = remoteHead() || refuse(`Den Branch ${branch} gibt es dort nicht.`)
-    if (!run(['cat-file', '-e', `${head}^{commit}`]).ok)
+    if (!isWhole(head))
       git(['fetch', '-q', '--no-tags', '--no-write-fetch-head', '--refmap=', remote, `refs/heads/${branch}`])
     return head
   }
+  /**
+   * `undefined` nur, wenn es die Datei dort nicht gibt. Ein Lesen, das scheitert, etwa an einer Sperre unter Windows,
+   * gilt nie als leere Datei: Das nächste Anhängen überschriebe sonst, was darin steht.
+   */
   const read = (commit, path) => {
-    const { ok, out } = run(['show', `${commit}:${FOLDER}/${path}`])
-    return ok ? out : undefined
+    const file = `${FOLDER}/${path}`
+    for (let attempt = 1; ; attempt += 1) {
+      const { ok, out, err } = run(['show', `${commit}:${file}`])
+      if (ok) return out
+      if (!git(['ls-tree', '--name-only', commit, file])) return undefined
+      if (attempt >= ATTEMPTS) refuse(`git show: ${err}`)
+      pause(100 * attempt)
+    }
   }
   const list = (commit, folder) =>
     git(['ls-tree', '--name-only', commit, `${FOLDER}/${folder}/`])
@@ -142,7 +170,7 @@ function openChannel({ repo, branch }) {
       const pushed = run(['push', '-q', remote, `${next}:refs/heads/${branch}`])
       if (pushed.ok) return next
       const moved = remoteHead() !== (parent ?? '')
-      if (!moved || attempt >= ATTEMPTS) refuse(`Nicht gesendet, der Push scheiterte: ${pushed.err}`)
+      if (!(moved || LOCKED.test(pushed.err)) || attempt >= ATTEMPTS) refuse(`Nicht gesendet, der Push scheiterte: ${pushed.err}`)
       await sleep(200 * attempt + Math.random() * 500)
     }
   }

@@ -22,7 +22,7 @@ export function deviceAudit(
   const operation = DEVICE_OPERATIONS.find((key) => key === name)
   if (!operation) return
   let key: string | undefined
-  let recorded = false
+  let lapsed = false
   return {
     // Nach einer Vormerkung kann die Freigabe und damit auch die Zuordnung schon verschwunden sein.
     capture(input: unknown) {
@@ -30,14 +30,14 @@ export function deviceAudit(
       const entry = v.safeParse(target, input)
       if (entry.success) key = targets.sessionId?.(entry.output.session)
     },
+    // Eine vorgemerkte Nachricht gilt schon als angenommen; verfällt sie danach, steht das als eigene Zeile da.
     expired() {
-      if (recorded) return
-      recorded = true
+      if (lapsed) return
+      lapsed = true
       journal.record(id, operation, key, 'expired')
     },
     finish(answer: object) {
-      if (recorded) return
-      recorded = true
+      if (lapsed) return
       const result = 'value' in answer ? answer.value : undefined
       if (operation === 'sessions.start') {
         const created = v.safeParse(started, result)

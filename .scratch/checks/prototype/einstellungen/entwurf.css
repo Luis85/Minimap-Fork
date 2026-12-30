@@ -1,0 +1,9 @@
+@reference '../../../../src/renderer/src/phone/theme/theme.css';
+@import 'tailwindcss/utilities.css' layer(utilities) source(none) important;
+@source './Entwurf.vue';
+
+#app > .screen {
+  --reading-inset: 16px;
+  --bottom-inset: 16px;
+  height: 100dvh;
+}

@@ -1,4 +1,5 @@
 import { blockedRuntime, type RuntimeReport } from '../../../shared/sessions/native-runtime'
+import type { NativeStart } from '../../../shared/sessions/native-provider'
 import type { Probes } from './access'
 import { untilAborted } from '../../../shared/util/until-aborted'
 import type { ProgramVersion } from '../../ports/agent-cli'
@@ -9,7 +10,15 @@ const minimumPatch = 346
 
 /** Profile ohne Einzelfreigabe, die die installierte CLI laut `--help` anbietet. */
 export type ClaudeModes = { workspace: boolean; bypass: boolean }
-export type ClaudeRuntime = RuntimeReport & { modes: ClaudeModes }
+type ClaudeRuntime = RuntimeReport & { modes: ClaudeModes }
+
+/** Profile ohne Einzelfreigabe brauchen den passenden, in `--help` belegten Modus. */
+export function supportsProfile(runtime: ClaudeRuntime, { profile }: NativeStart['config']): boolean {
+  if (profile === 'workspace') return runtime.modes.workspace
+  if (profile === 'full') return runtime.modes.bypass
+  return true
+}
+
 const noModes: ClaudeModes = { workspace: false, bypass: false }
 
 /** Liest die Auswahl hinter `--permission-mode` (`choices: "a", "b"`). Ohne Liste gilt kein Modus als belegt. */

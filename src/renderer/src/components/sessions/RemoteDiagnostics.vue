@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { remoteText } from '../../../../shared/i18n/remote'
 import { currentLanguage } from '../../composables/use-i18n'
-import type { RemoteDetails } from '../../../../shared/remote'
+import type { RemoteDetails } from '../../../../shared/remote/settings'
 const t = computed(() => remoteText(currentLanguage()))
 const props = defineProps<{ details: RemoteDetails }>()
 const state = computed(

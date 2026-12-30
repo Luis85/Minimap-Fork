@@ -1,0 +1,595 @@
+{
+  "version": 1,
+  "format": 1,
+  "entries": [
+    {
+      "kind": "native",
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "draft": {
+        "revision": "r1",
+        "quote": "",
+        "references": [],
+        "text": "Entwurf im Chat: übrig",
+        "options": {
+          "model": "gpt-5.5",
+          "effort": null,
+          "profile": "approval",
+          "shell": true
+        },
+        "items": [
+          {
+            "quote": "Zitat",
+            "references": [],
+            "id": "warteschlange-1",
+            "text": "wartender Auftrag",
+            "options": {
+              "model": "gpt-5.5",
+              "effort": "low",
+              "profile": "read-only"
+            }
+          }
+        ]
+      },
+      "title": "Übersicht planen",
+      "lastActivity": 1796893200011,
+      "cwd": "{{ordner:Projekt Übersicht}}",
+      "conversation": {
+        "snapshot": {
+          "sessionId": "00000000-0000-4000-8000-000000000011",
+          "providerId": "codex",
+          "accountId": "konto-codex",
+          "threadId": "faden-11",
+          "sequence": 12,
+          "lastRun": {
+            "runId": "lauf-11-1",
+            "config": {
+              "model": "gpt-5.5",
+              "effort": "high",
+              "profile": "workspace",
+              "cwd": "{{ordner:Projekt Übersicht}}"
+            },
+            "result": {
+              "kind": "completed"
+            }
+          },
+          "contextUsage": {
+            "used": 100,
+            "limit": 1000,
+            "current": false
+          },
+          "phase": "free"
+        },
+        "history": [
+          {
+            "commandId": "auftrag-11-0",
+            "prompt": "Frage 0 zu Übersicht planen",
+            "references": [
+              {
+                "kind": "file",
+                "entry": "Notizen/Übersicht.md"
+              }
+            ],
+            "events": [
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000011",
+                "sequence": 1,
+                "runId": "lauf-11-0",
+                "kind": "started",
+                "config": {
+                  "model": "gpt-5.5",
+                  "effort": "high",
+                  "profile": "workspace",
+                  "cwd": "{{ordner:Projekt Übersicht}}"
+                }
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000011",
+                "sequence": 2,
+                "runId": "lauf-11-0",
+                "kind": "text-delta",
+                "text": "Ant"
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000011",
+                "sequence": 3,
+                "runId": "lauf-11-0",
+                "kind": "text-delta",
+                "text": "wort "
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000011",
+                "sequence": 4,
+                "runId": "lauf-11-0",
+                "kind": "text-delta",
+                "text": "ä"
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000011",
+                "sequence": 5,
+                "runId": "lauf-11-0",
+                "kind": "tool",
+                "tool": {
+                  "actionId": "a0",
+                  "action": "command",
+                  "target": "npm test",
+                  "status": "completed",
+                  "output": {
+                    "text": "grün",
+                    "truncated": false
+                  },
+                  "exitCode": 0,
+                  "provenance": "provider"
+                }
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000011",
+                "sequence": 6,
+                "runId": "lauf-11-0",
+                "kind": "completed"
+              }
+            ]
+          },
+          {
+            "commandId": "auftrag-11-1",
+            "prompt": "Frage 1 zu Übersicht planen",
+            "references": [
+              {
+                "kind": "file",
+                "entry": "Notizen/Übersicht.md"
+              }
+            ],
+            "events": [
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000011",
+                "sequence": 7,
+                "runId": "lauf-11-1",
+                "kind": "started",
+                "config": {
+                  "model": "gpt-5.5",
+                  "effort": "high",
+                  "profile": "workspace",
+                  "cwd": "{{ordner:Projekt Übersicht}}"
+                }
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000011",
+                "sequence": 8,
+                "runId": "lauf-11-1",
+                "kind": "text-delta",
+                "text": "Ant"
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000011",
+                "sequence": 9,
+                "runId": "lauf-11-1",
+                "kind": "text-delta",
+                "text": "wort "
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000011",
+                "sequence": 10,
+                "runId": "lauf-11-1",
+                "kind": "text-delta",
+                "text": "ä"
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000011",
+                "sequence": 11,
+                "runId": "lauf-11-1",
+                "kind": "tool",
+                "tool": {
+                  "actionId": "a1",
+                  "action": "command",
+                  "target": "npm test",
+                  "status": "completed",
+                  "output": {
+                    "text": "grün",
+                    "truncated": false
+                  },
+                  "exitCode": 0,
+                  "provenance": "provider"
+                }
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000011",
+                "sequence": 12,
+                "runId": "lauf-11-1",
+                "kind": "completed"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "native",
+      "environment": "{{ordner:werkzeug}}",
+      "title": "Werkzeug prüfen",
+      "parentLink": {
+        "sessionId": "00000000-0000-4000-8000-000000000011",
+        "id": "teil-1",
+        "kind": "review"
+      },
+      "lastActivity": 1796893200012,
+      "cwd": "{{ordner:werkzeug}}",
+      "conversation": {
+        "snapshot": {
+          "sessionId": "00000000-0000-4000-8000-000000000012",
+          "providerId": "claude",
+          "accountId": "konto-claude",
+          "threadId": "faden-12",
+          "sequence": 6,
+          "lastRun": {
+            "runId": "lauf-12-0",
+            "config": {
+              "model": "gpt-5.5",
+              "effort": "high",
+              "profile": "workspace",
+              "cwd": "{{ordner:werkzeug}}"
+            },
+            "result": {
+              "kind": "completed"
+            }
+          },
+          "contextUsage": {
+            "used": 100,
+            "limit": 1000,
+            "current": false
+          },
+          "phase": "ended"
+        },
+        "history": [
+          {
+            "commandId": "auftrag-12-0",
+            "prompt": "Frage 0 zu Werkzeug prüfen",
+            "references": [
+              {
+                "kind": "file",
+                "entry": "Notizen/Übersicht.md"
+              }
+            ],
+            "events": [
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000012",
+                "sequence": 1,
+                "runId": "lauf-12-0",
+                "kind": "started",
+                "config": {
+                  "model": "gpt-5.5",
+                  "effort": "high",
+                  "profile": "workspace",
+                  "cwd": "{{ordner:werkzeug}}"
+                }
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000012",
+                "sequence": 2,
+                "runId": "lauf-12-0",
+                "kind": "text-delta",
+                "text": "Ant"
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000012",
+                "sequence": 3,
+                "runId": "lauf-12-0",
+                "kind": "text-delta",
+                "text": "wort "
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000012",
+                "sequence": 4,
+                "runId": "lauf-12-0",
+                "kind": "text-delta",
+                "text": "ä"
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000012",
+                "sequence": 5,
+                "runId": "lauf-12-0",
+                "kind": "tool",
+                "tool": {
+                  "actionId": "a0",
+                  "action": "command",
+                  "target": "npm test",
+                  "status": "completed",
+                  "output": {
+                    "text": "grün",
+                    "truncated": false
+                  },
+                  "exitCode": 0,
+                  "provenance": "provider"
+                }
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000012",
+                "sequence": 6,
+                "runId": "lauf-12-0",
+                "kind": "completed"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "native",
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "title": "Im Worktree",
+      "refusals": [
+        {
+          "commandId": "abgelehnt-1",
+          "reason": "busy"
+        }
+      ],
+      "lastActivity": 1796893200013,
+      "folder": "entwurf",
+      "cwd": "{{ordner:Projekt Übersicht.worktrees/entwurf}}",
+      "conversation": {
+        "snapshot": {
+          "sessionId": "00000000-0000-4000-8000-000000000013",
+          "providerId": "codex",
+          "accountId": "konto-codex",
+          "threadId": "faden-13",
+          "sequence": 6,
+          "lastRun": {
+            "runId": "lauf-13-0",
+            "config": {
+              "model": "gpt-5.5",
+              "effort": "high",
+              "profile": "workspace",
+              "cwd": "{{ordner:Projekt Übersicht.worktrees/entwurf}}"
+            },
+            "result": {
+              "kind": "completed"
+            }
+          },
+          "contextUsage": {
+            "used": 100,
+            "limit": 1000,
+            "current": false
+          },
+          "phase": "free"
+        },
+        "history": [
+          {
+            "commandId": "auftrag-13-0",
+            "prompt": "Frage 0 zu Im Worktree",
+            "references": [
+              {
+                "kind": "file",
+                "entry": "Notizen/Übersicht.md"
+              }
+            ],
+            "events": [
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000013",
+                "sequence": 1,
+                "runId": "lauf-13-0",
+                "kind": "started",
+                "config": {
+                  "model": "gpt-5.5",
+                  "effort": "high",
+                  "profile": "workspace",
+                  "cwd": "{{ordner:Projekt Übersicht.worktrees/entwurf}}"
+                }
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000013",
+                "sequence": 2,
+                "runId": "lauf-13-0",
+                "kind": "text-delta",
+                "text": "Ant"
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000013",
+                "sequence": 3,
+                "runId": "lauf-13-0",
+                "kind": "text-delta",
+                "text": "wort "
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000013",
+                "sequence": 4,
+                "runId": "lauf-13-0",
+                "kind": "text-delta",
+                "text": "ä"
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000013",
+                "sequence": 5,
+                "runId": "lauf-13-0",
+                "kind": "tool",
+                "tool": {
+                  "actionId": "a0",
+                  "action": "command",
+                  "target": "npm test",
+                  "status": "completed",
+                  "output": {
+                    "text": "grün",
+                    "truncated": false
+                  },
+                  "exitCode": 0,
+                  "provenance": "provider"
+                }
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000013",
+                "sequence": 6,
+                "runId": "lauf-13-0",
+                "kind": "completed"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "native",
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "title": "Leer",
+      "lastActivity": 1796893200014,
+      "cwd": "{{ordner:Projekt Übersicht}}",
+      "conversation": {
+        "snapshot": {
+          "sessionId": "00000000-0000-4000-8000-000000000014",
+          "providerId": "codex",
+          "accountId": "konto-codex",
+          "threadId": "faden-14",
+          "sequence": 0,
+          "lastRun": null,
+          "contextUsage": {
+            "used": 100,
+            "limit": 1000,
+            "current": false
+          },
+          "phase": "free"
+        },
+        "history": []
+      }
+    },
+    {
+      "omittedDiffs": [
+        3
+      ],
+      "retainedThrough": 1,
+      "archived": true,
+      "kind": "native",
+      "environment": "{{ordner:Projekt Übersicht}}",
+      "title": "Alles erlaubt",
+      "lastActivity": 1797757200000,
+      "cwd": "{{ordner:Projekt Übersicht}}",
+      "conversation": {
+        "snapshot": {
+          "sessionId": "00000000-0000-4000-8000-000000000015",
+          "providerId": "claude:00000000-0000-4000-8000-000000001001",
+          "accountId": "arbeit",
+          "threadId": "faden-15",
+          "sequence": 5,
+          "lastRun": {
+            "runId": "lauf-15",
+            "config": {
+              "model": "opus",
+              "effort": "high",
+              "profile": "full",
+              "cwd": "{{ordner:Projekt Übersicht}}"
+            },
+            "result": {
+              "kind": "failed",
+              "reason": "rate-limited",
+              "until": 4070908800000
+            }
+          },
+          "phase": "free"
+        },
+        "history": [
+          {
+            "commandId": "auftrag-15",
+            "prompt": "Baue es",
+            "events": [
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000015",
+                "sequence": 2,
+                "runId": "lauf-15",
+                "kind": "started",
+                "config": {
+                  "model": "opus",
+                  "effort": "high",
+                  "profile": "full",
+                  "cwd": "{{ordner:Projekt Übersicht}}"
+                }
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000015",
+                "sequence": 4,
+                "runId": "lauf-15",
+                "kind": "text-delta",
+                "text": "Angefangen"
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000015",
+                "sequence": 5,
+                "runId": "lauf-15",
+                "kind": "failed",
+                "reason": "rate-limited",
+                "reusable": true,
+                "until": 4070908800000
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "native",
+      "environment": "{{ordner:werkzeug}}",
+      "title": "Lief beim Beenden",
+      "lastActivity": 1797757200000,
+      "cwd": "{{ordner:werkzeug}}",
+      "conversation": {
+        "snapshot": {
+          "sessionId": "00000000-0000-4000-8000-000000000016",
+          "providerId": "codex",
+          "accountId": "konto-codex",
+          "threadId": "faden-16",
+          "sequence": 3,
+          "lastRun": null,
+          "phase": "active",
+          "config": {
+            "model": "opus",
+            "effort": "high",
+            "profile": "full",
+            "cwd": "{{ordner:werkzeug}}"
+          },
+          "runId": "lauf-16",
+          "pending": [
+            {
+              "requestId": "anfrage-1",
+              "actionId": "aktion-1",
+              "kind": "command",
+              "subject": "npm test"
+            }
+          ]
+        },
+        "history": [
+          {
+            "commandId": "auftrag-16",
+            "prompt": "Prüfe",
+            "events": [
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000016",
+                "sequence": 1,
+                "runId": "lauf-16",
+                "kind": "started",
+                "config": {
+                  "model": "opus",
+                  "effort": "high",
+                  "profile": "full",
+                  "cwd": "{{ordner:werkzeug}}"
+                }
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000016",
+                "sequence": 2,
+                "runId": "lauf-16",
+                "kind": "text-delta",
+                "text": "Ich prüfe"
+              },
+              {
+                "sessionId": "00000000-0000-4000-8000-000000000016",
+                "sequence": 3,
+                "runId": "lauf-16",
+                "kind": "requested",
+                "request": {
+                  "requestId": "anfrage-1",
+                  "actionId": "aktion-1",
+                  "kind": "command",
+                  "subject": "npm test"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

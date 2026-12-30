@@ -283,14 +283,16 @@ describe('Das Register', () => {
           ? world.version
           : id === 'workflows.run-basis'
             ? { runId: 'fehlt', head: 'a'.repeat(40) }
-            : {}
+            : id === 'workflows.show-run'
+              ? { run: 'fehlt' }
+              : {}
       answers.push(
         'snapshot' in operation
           ? await firstOf((signal) => gate.subscribe({ operation: id, caller, input, signal }))
           : await gate.answer({ operation: id, caller, input })
       )
     }
-    expect(answers).toHaveLength(11)
+    expect(answers).toHaveLength(14)
     const profile = [world.workflows.policy.read(), world.workflows.runs.read(), world.workflows.triggers.read()]
     expect(JSON.stringify([answers, said, events.events, profile])).not.toContain(value)
   })

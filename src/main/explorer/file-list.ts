@@ -19,7 +19,14 @@ interface Found {
   files: EntryPath[]
   folders: EntryPath[]
   /** Der Ordner ließ sich nicht lesen, etwa ohne Berechtigung. */
-  unreadable?: boolean
+  unreadable?: boolean | undefined
+}
+
+interface ListOptions {
+  limit?: number | undefined
+  /** Diese Ordner bleiben ungelesen. */
+  skip?: ((folder: EntryPath) => boolean) | undefined
+  signal?: AbortSignal | undefined
 }
 
 async function contentsOf(files: EnvironmentFiles, environmentPath: AbsolutePath, folder: EntryPath): Promise<Found> {
@@ -51,7 +58,7 @@ export async function listFiles(
   files: EnvironmentFiles,
   environmentPath: AbsolutePath,
   report: (chunk: FileListChunk) => void,
-  { limit = MAX_SEARCH_FILES, signal }: { limit?: number | undefined; signal?: AbortSignal | undefined } = {}
+  { limit = MAX_SEARCH_FILES, skip, signal }: ListOptions = {}
 ): Promise<void> {
   const folders = [ROOT_ENTRY]
   const tally: Tally = { chunk: [], count: 0, truncated: false, unreadable: 0 }
@@ -63,7 +70,13 @@ export async function listFiles(
     const batch = folders.slice(next, next + PARALLEL_READS)
     next += batch.length
     const results = await Promise.all(batch.map((folder) => contentsOf(files, environmentPath, folder)))
-    for (const found of results) take(tally, found, folders, limit)
+    for (const { files: named, folders: inside, unreadable } of results)
+      take(
+        tally,
+        { files: named, folders: skip ? inside.filter((one) => !skip(one)) : inside, unreadable },
+        folders,
+        limit
+      )
     if (due()) {
       if (signal?.aborted) return
       report({ files: tally.chunk, done: false, truncated: false, unreadable: tally.unreadable })

@@ -1,3 +1,4 @@
+import { memoryHistory } from '@tests/fakes/native-history'
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { createSessionOwnership } from '@src/main/providers'
@@ -6,14 +7,7 @@ import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-
 import { open, config, bound, setup } from '../adapters/codex/test-server'
 it('führt Text und bestätigtes Ende im selben Eintrag des nativen Registers', async () => {
   const { provider, latest } = setup()
-  const sessions = createNativeSessions(
-    {
-      load: () => ({ value: [] }),
-      replace: () => ({ value: true })
-    },
-    provider,
-    fakeNativeFolders()
-  )
+  const sessions = createNativeSessions(memoryHistory(nativeAppData()), provider, fakeNativeFolders())
   const opened = await sessions.open(open.cwd)
   if ('reason' in opened) throw Error(opened.reason)
   const { sessionId } = opened.value.snapshot

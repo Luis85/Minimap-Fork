@@ -3,14 +3,16 @@
  * Repository und Gedächtnis des Ordners (native-agent-sessions/57), Erweiterungen, Index, Besitz der Checkouts und
  * die Anbieter Codex und Claude. Der Zusammenbau (`host-parts.ts`) reicht Plattform und GitHub herein.
  */
-import { remoteHost } from './remote-host'
+import { probePlace, remoteHost } from './remote-host'
 import { nativeInventory } from '../adapters/node-files/native-inventory'
 import { nativeFolderFactsReader } from '../adapters/node-files/native-folder-facts'
 import { nativeExtensions } from '../adapters/extensions'
 import { codexProvider } from '../adapters/electron/codex-provider'
 import { checkoutOwners } from '../adapters/checkout-owners'
 import { electronShell } from '../adapters/electron/shell'
+import { ideaPublish } from '../adapters/git-cli/idea-publish'
 import { nativeIndex } from '../adapters/git-cli/native-index'
+import { workPublish } from '../adapters/git-cli/work-publish'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
 import { nativeClaudeOn } from './agent-api-host-parts'
@@ -31,7 +33,10 @@ export function nativeHostParts(
   const claudeDir = (id: string) => (isFurtherAccount(id) ? (accounts.folderOf(id) ?? '') : platform.claudeDir())
   const files = { ...platform, claudeDir }
   return {
-    remote: (chat, devices, certificate, log) => remoteHost(chat, devices, certificate, log),
+    remote: (chat, devices, certificate, log, invites) =>
+      remoteHost(chat, devices, certificate, log, probePlace(process.argv), invites),
+    ideaPublish: ideaPublish(platform, github),
+    workPublish: workPublish(platform, github),
     inventory: nativeInventory(files, environmentFiles),
     folderFacts: nativeFolderFactsReader(files, electronShell),
     extensions: nativeExtensions(files, environmentFiles),

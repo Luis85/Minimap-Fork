@@ -79,6 +79,23 @@ describe('Konfiguration im Repository (workflow-board/41)', () => {
     expect(JSON.parse(await readFile(join(environment, '.scratch/workflow.json'), 'utf8')).root).toBe('alt')
   })
 
+  it('meldet eine eben erst entstehende Datei nicht als ungültig', async () => {
+    let early = true
+    const files = {
+      ...environmentFiles,
+      // Das erste Lesen kommt der neuen Datei knapp zuvor.
+      async readText(...asked: Parameters<typeof environmentFiles.readText>) {
+        const read = await environmentFiles.readText(...asked)
+        if (early) await put('.minimap/workflow.json', JSON.stringify({ version: 1, root: 'docs/features' }))
+        early = false
+        return read
+      }
+    }
+    const state = await workflowConfigState(local(), files, environment, 'de')
+    expect(state).toMatchObject({ source: 'repo', config: { root: 'docs/features' } })
+    expect(state.problem).toBeUndefined()
+  })
+
   it('fällt bei einer kaputten Datei oder neueren Fassung auf die lokale zurück und sagt es', async () => {
     await put('.minimap/workflow.json', '{ kaputt')
     expect(await workflowConfigState(local(), environmentFiles, environment, 'de')).toMatchObject({

@@ -13,6 +13,7 @@
  */
 import * as v from 'valibot'
 import { accessEvents } from './access'
+import { appEvents } from './app'
 import { corePlugins } from '../../plugins'
 import type { CoreEvent, CoreEventEntry } from './define'
 import { environmentEvents } from './environment'
@@ -23,6 +24,7 @@ import { sessionEvents } from './session'
 import { settingEvents } from './setting'
 import { terminalEvents } from './terminal'
 import { ticketEvents } from './ticket'
+import { contextContentEvents } from './work-context'
 import { workflowEvents } from './workflow'
 
 /** Die Ereignisse des Kerns selbst; keine Erweiterung darf sie senden. */
@@ -34,8 +36,10 @@ export const kernelEvents = [
   ...fileEvents,
   ...extensionSwitchEvents,
   ...workflowEvents,
+  ...appEvents,
   ...mcpEndpointEvents,
   ...accessEvents,
+  ...contextContentEvents,
   ...settingEvents
 ] as const
 

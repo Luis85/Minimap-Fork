@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: ea2d4499108b26860068f718c174af936f1c1322401766e121e6acb0ce41b908
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 7285a3e296839899efbc6f0be80c41af318c09d2536e595e950f471e74b27087
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -10601,6 +10601,57 @@ const PROMPT_TEXT_SPECS = {
 		placeholders: [],
 		limit: 200
 	},
+	"branch.frame": {
+		placeholders: [],
+		limit: 2e3
+	},
+	"branch.user": {
+		placeholders: [],
+		limit: 100
+	},
+	"branch.agent": {
+		placeholders: [],
+		limit: 100
+	},
+	/** Hinter der ersten Nachricht eines Chats im Gesprächsbaum (remote-control/29, 67): wer der Agent ist und was hier entsteht. */
+	"main.frame": {
+		placeholders: [],
+		limit: 2e3
+	},
+	"idea.frame": {
+		placeholders: ["area"],
+		limit: 6e3
+	},
+	/** Hinter der Antwort auf eine Frage des Autopiloten am Pull Request (remote-control/25). */
+	"idea.answer": {
+		placeholders: ["number", "branch"],
+		limit: 2e3
+	},
+	/** Vor den Zeilen, die nennen, was von den Abos eines Chats eintrat (remote-control/138). */
+	"wake.events": {
+		placeholders: [],
+		limit: 2e3
+	},
+	/** Hinter dem Namen eines Felds, dessen Text irgendwer schrieb, etwa ein Branch. */
+	"wake.foreign": {
+		placeholders: [],
+		limit: 200
+	},
+	/** Hinter dem Ereignis, wenn es den abonnierten Branch nicht mehr gibt (remote-control/236). */
+	"wake.branch-gone": {
+		placeholders: [],
+		limit: 200
+	},
+	/** Vor dem Pfad einer abonnierten Datei. */
+	"wake.file": {
+		placeholders: [],
+		limit: 200
+	},
+	/** Vor dem Grund, aus dem der Agent sich wieder vorlegte (remote-control/139). */
+	"wake.again": {
+		placeholders: [],
+		limit: 200
+	},
 	/** Zusammenfassung der Antworten eines Rats (Mail). */
 	"mail.summary": { placeholders: [] },
 	/** Rahmen von Clickdummy und Recherche. */
@@ -10786,7 +10837,13 @@ const PROMPT_TEXT_SPECS = {
 	"ollama.result.edited": { placeholders: ["path"] },
 	"ollama.result.created": { placeholders: ["path"] },
 	/** Claude Code: `message` einer abgelehnten Anfrage im `control_response` (`claude-native/decisions.ts`). */
-	"claude.result.denied": { placeholders: [] }
+	"claude.result.denied": { placeholders: [] },
+	/** Minimap lehnte ohne den Nutzer ab; je Grund (`NativeRefusal`) ein Satz (remote-control/200). */
+	"claude.result.refused.protected": { placeholders: [] },
+	"claude.result.refused.outside": { placeholders: [] },
+	"claude.result.refused.linked": { placeholders: [] },
+	"claude.result.refused.missing-folder": { placeholders: [] },
+	"claude.result.refused.unsupported": { placeholders: [] }
 };
 const PROMPT_TEXT_IDS = Object.keys(PROMPT_TEXT_SPECS);
 
@@ -11367,7 +11424,9 @@ const reviewSignals = object({
 	requested: boolean(),
 	changesRequested: boolean(),
 	unresolved: pipe(number$1(), safeInteger(), minValue(0)),
-	partial: boolean()
+	partial: boolean(),
+	/** Ob er mit seiner Basis im Konflikt steht; fehlt, solange die Plattform es nicht weiß. */
+	conflict: exactOptional(boolean())
 });
 const prPlatformSchema = object({
 	kind: picklist(["github", "azure-devops"]),
@@ -11380,7 +11439,9 @@ const prPlatformSchema = object({
 	author: string(),
 	/** Ob das angemeldete Konto ihn angelegt hat; ohne Angabe entscheidet der Name in `author`. */
 	own: exactOptional(boolean()),
-	repository: string()
+	repository: string(),
+	/** Sein Branch liegt in einem anderen Repository. */
+	fork: exactOptional(literal(true))
 });
 /** Nur für das, was es allein bei GitHub gibt (Actions, Kontrollzentrum, Datensatz). */
 function githubOf({ platform }) {
@@ -11413,6 +11474,128 @@ const prCheckSchema = object({
 	]),
 	runId: exactOptional(string())
 });
+/**
+* `missing`: für diesen Pull Request noch nicht gelaufen; `stale`: gelaufen, aber nicht so, dass es zählt (`because`);
+* `approval`: Der Mensch hat diese Fassung hier noch nicht freigegeben; `held`: Er wartet; `broken`: Er endete ohne
+* Ergebnis; `unavailable`: nicht zu ermitteln.
+*/
+const PROJECT_CHECK_STATES = [
+	"passed",
+	"failed",
+	"running",
+	"held",
+	"approval",
+	"cancelled",
+	"broken",
+	"stale",
+	"missing",
+	"unavailable"
+];
+/**
+* Warum ein Ergebnis veraltet ist: `commit`, es gilt einem anderen; `definition`, einer anderen Fassung des Checks als der
+* des Ziel-Branches; `uncommitted`, der Ordner hatte auch Änderungen, die in keinem Commit stehen.
+*/
+const STALE_REASONS = [
+	"commit",
+	"definition",
+	"uncommitted"
+];
+/** Ein Check des Projekts beim Pull Request (checks/06). Ob es ihn gibt und ob er Pflicht ist, sagt der Ziel-Branch. */
+const projectCheckSchema = object({
+	name: string(),
+	title: string(),
+	required: boolean(),
+	/** Eine Sichtprüfung: Nur ein Mensch entscheidet sie (checks/16). */
+	manual: exactOptional(literal(true)),
+	state: picklist(PROJECT_CHECK_STATES),
+	because: exactOptional(picklist(STALE_REASONS)),
+	/** Der Lauf dahinter, der geprüfte Commit und die Dauer ohne Warten. */
+	run: exactOptional(string()),
+	commit: exactOptional(string()),
+	durationMs: exactOptional(number$1()),
+	/** Unter dieser Datei steht seine Fassung bei den Workflows; fehlt, wenn es sie in diesem Ordner nicht gibt. */
+	file: exactOptional(string())
+});
+const PART_STATES = [
+	"passed",
+	"failed",
+	"running",
+	"held",
+	"cancelled",
+	"broken",
+	"not-run"
+];
+/** Was ein Lauf eines Checks ergab: ein Skript als ein Teil, eine Gruppe mit jedem ihrer Skripte der Reihe nach. */
+const checkOutcomeSchema = object({
+	/** Ob das Laufjournal dieses Ordners den Lauf führt; sonst das des Ordners, in dem der Branch liegt. */
+	here: boolean(),
+	parts: array(object({
+		title: string(),
+		state: picklist(PART_STATES),
+		durationMs: exactOptional(number$1()),
+		/** Das Ende dessen, was das Skript schrieb; `cut`: Der Anfang fehlt. */
+		output: exactOptional(string()),
+		cut: exactOptional(literal(true))
+	}))
+});
+/** Bei diesen Ereignissen eines Pull Requests kann ein Check von selbst starten (checks/05). */
+const CHECK_STARTS = [
+	"pull-requests.opened",
+	"pull-requests.commit-pushed",
+	"pull-requests.ready-for-review"
+];
+/**
+* Ein Check, wie ihn die Übersicht eines Projekts zeigt (checks/14). `approval`: `changed` heißt, eine andere Fassung lief
+* schon; `unavailable`, dass sich die Freigabe gerade nicht lesen lässt.
+*/
+const checkOverviewRow = object({
+	name: string(),
+	title: string(),
+	required: boolean(),
+	/** Die Ereignisse, die seine Datei nennt. */
+	on: array(picklist(CHECK_STARTS)),
+	workflow: object({
+		id: string(),
+		version: string(),
+		file: string()
+	}),
+	/** Bei einer Sichtprüfung: was anzusehen ist. */
+	confirm: exactOptional(string()),
+	/** Läufe, die auf das Urteil des Menschen warten, mit dem Stand, dem es gilt; der jüngste zuerst. */
+	asks: array(object({
+		run: string(),
+		pull: exactOptional(string()),
+		commit: exactOptional(string())
+	})),
+	approval: picklist([
+		"granted",
+		"missing",
+		"changed",
+		"unavailable"
+	]),
+	/** Der Mittelwert der bestandenen Läufe der letzten 30 Tage. */
+	typicalMs: exactOptional(number$1()),
+	/** Die jüngsten zuerst. */
+	runs: array(object({
+		run: string(),
+		state: picklist([
+			"passed",
+			"failed",
+			"running",
+			"held",
+			"cancelled",
+			"broken"
+		]),
+		startedAt: number$1(),
+		durationMs: number$1()
+	}))
+});
+/** `broken`: Dateien, die kein gültiger Check sind. */
+const checkOverviewSchema = object({
+	checks: array(checkOverviewRow),
+	broken: array(string())
+});
+const checkOverviewEntries = checkOverviewRow.entries;
 /**
 * Ein Check, wie ihn die Plattform meldet (azure-devops/07): bei GitHub ein Check-Run oder Commit-Status, bei Azure DevOps
 * eine Policy, ein Lauf oder ein externer Status. `required` fehlt, wenn die Plattform die Pflicht nicht nennt.
@@ -11625,8 +11808,12 @@ const pullRequestSchema = object({
 	closed: boolean(),
 	/** Zeit des Merges laut Plattform (ISO 8601); bisher nennt sie nur Azure DevOps. */
 	mergedAt: exactOptional(string()),
+	/** Wann er übernommen oder geschlossen wurde (ms seit 1970), aus dem Datensatz oder von GitHub; nur zum Anzeigen. */
+	endedAt: exactOptional(number$1()),
 	blockers: array(string()),
 	tickets: array(string()),
+	/** Die Namen der Bereichsordner aus der Akte; gelesen wird es über `featureFoldersOf` (`pull-request-features.ts`). */
+	features: exactOptional(array(string())),
 	scheduledTickets: exactOptional(array(string())),
 	favorite: boolean(),
 	notes: array(noteSchema),
@@ -11639,9 +11826,14 @@ const pullRequestSchema = object({
 		to: optionalText,
 		at: number$1()
 	}))),
+	/** Sein Datensatz liegt in einer Arbeitskopie und lässt sich dort ändern. */
 	local: boolean(),
+	/** Der Commit seines Branches, wenn er hier in keiner Arbeitskopie liegt oder die zurückliegt (ADR 0061). */
+	commit: exactOptional(string()),
 	/** Nur aus dem gelesenen Datensatz; im gemerkten Stand der Plattform steht es nie. */
 	damage: exactOptional(prDamageSchema),
+	/** Der Ziel-Branch laut Plattform, wenn der Datensatz einen anderen nennt; `base` bleibt, was in der Datei steht. */
+	target: exactOptional(string()),
 	/** Letzte bekannte Änderung (ms seit 1970), aus dem Datensatz oder von der Plattform. */
 	updatedAt: exactOptional(number$1())
 });
@@ -11701,10 +11893,16 @@ const remoteProblems = picklist([
 	"offline",
 	"unavailable",
 	"stale",
-	"differs",
 	"switched-off",
 	...prSourceReasons
 ]);
+/** Was der Branch auf dem Rechner anders hat als bei der Plattform; gezeigt wird immer ihr Stand (remote-control/312). */
+const prApartSchema = object({
+	/** Commits, die nur auf dem Rechner liegen. */
+	ahead: count,
+	/** Die Plattform führt den Stand nicht mehr, auf dem der Rechner noch steht. */
+	rewritten: exactOptional(literal(true))
+});
 const prInspectionSchema = object({
 	head: string(),
 	base: string(),
@@ -11725,6 +11923,8 @@ const prInspectionSchema = object({
 	commits: array(string()),
 	checks: array(platformCheckSchema),
 	workflows: exactOptional(array(prCheckSchema)),
+	/** Die Checks des Projekts auf diesem Rechner (checks/06); fehlt ohne die Erweiterung. */
+	projectChecks: exactOptional(array(projectCheckSchema)),
 	discussion: exactOptional(prDiscussionSchema),
 	comments: array(string()),
 	/** Was die Liste nicht wusste, etwa offene Threads; gilt danach auch dort. */
@@ -11739,12 +11939,15 @@ const prInspectionSchema = object({
 	credentialFiles: exactOptional(array(string())),
 	runs: exactOptional(array(prRunSchema)),
 	messages: exactOptional(array(prMessageSchema)),
-	/** Warum nur der lokale Vergleich da ist; `differs`: Auf der Plattform steht ein anderer Stand. */
+	apart: exactOptional(prApartSchema),
+	/** Warum nur der lokale Vergleich da ist. */
 	remoteProblem: exactOptional(remoteProblems)
 });
 const short = pipe(string(), nonEmpty(), maxLength(512));
 const text = pipe(string(), maxLength(1e5));
 const tickets = pipe(array(short), maxLength(2e3));
+/** Der Name eines Bereichsordners, kein Pfad. */
+const feature = pipe(short, check((name) => !/[/\\]/.test(name) && !/^\.{1,2}$/.test(name)));
 const fields$1 = {
 	title: short,
 	description: text,
@@ -11790,6 +11993,11 @@ const prActionSchema = union([
 		kind: literal("link-session"),
 		id: short,
 		session: short
+	}),
+	object({
+		kind: literal("unlink-session"),
+		id: short,
+		sessions: array(short)
 	}),
 	object({
 		...evidence,
@@ -11854,7 +12062,9 @@ const prActionSchema = union([
 	object({
 		kind: literal("edit"),
 		id: short,
-		...fields$1
+		...fields$1,
+		/** Fehlt sie, bleibt die Zuordnung, wie sie ist; leer heißt „bewusst keinem“. */
+		features: exactOptional(pipe(array(feature), maxLength(500)))
 	})
 ]);
 
@@ -11980,6 +12190,11 @@ function ticketsIn(body) {
 	const paths = (body.match(/^## Tickets\s*$\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? "").matchAll(/(?:^|[\s(`])([\w.\-/]+\/issues\/[^\s`/]+\.md)(?=[\s)`]|$)/gm);
 	return [...new Set(Array.from(paths, (match) => match[1]))];
 }
+/** Die Features im Kopf; alles außer einer Liste von Namen gilt als nicht angegeben. */
+function featuresIn({ features }) {
+	const names = safeParse(words$1, features);
+	return names.success ? [...new Set(names.output.map((name) => name.trim()).filter(Boolean))] : void 0;
+}
 const stateOf$1 = (meta) => (meta.azure_devops ?? meta.github)?.state.toLowerCase();
 /** Nur der lokale Git-Bestand darf einen Pfad liefern. Die Datei enthält ausschließlich den Verweis. */
 function isMerged(meta) {
@@ -12056,6 +12271,8 @@ function parseRecord(source) {
 	const { body, sections } = recordTexts(parts.text);
 	const merged = isMerged(meta);
 	const updatedAt = Date.parse(meta.updated_at ?? "");
+	const endedAt = Date.parse(meta.local_merged_at || meta.github?.merged_at || meta.azure_devops?.merged_at || "");
+	const features = featuresIn(meta);
 	const item = {
 		id: meta.id,
 		title: meta.title,
@@ -12073,9 +12290,11 @@ function parseRecord(source) {
 		local: true,
 		blockers: meta.blocked_by.map((b) => b.ref),
 		tickets: ticketsIn(body),
+		...features && { features },
 		notes: [],
 		favorite: false,
 		approval: null,
+		...!Number.isNaN(endedAt) && { endedAt },
 		...!Number.isNaN(updatedAt) && { updatedAt }
 	};
 	const blockers = meta.blocked_by.map((blocker) => parse(blockerSchema, blocker));

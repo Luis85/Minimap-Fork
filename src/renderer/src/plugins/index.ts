@@ -15,6 +15,7 @@ import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useViewStore } from '../stores/view'
 import { azureDevOpsRenderer } from './azure-devops'
 import { canvasRenderer } from './canvas'
+import { checksRenderer } from './checks'
 import { diagramsRenderer } from './diagrams'
 import { slotsByPlugin, type PageLoader, type RendererPartsById } from './define'
 import { designStudioRenderer } from './design-studio'
@@ -39,6 +40,7 @@ export const rendererPlugins = {
   inbox: inboxRenderer,
   canvas: canvasRenderer,
   diagrams: diagramsRenderer,
+  checks: checksRenderer,
   worktrees: worktreesRenderer,
   interactions: interactionsRenderer,
   'pull-requests': pullRequestsRenderer,

@@ -1,28 +1,40 @@
 /** Das regelmäßige Lesen (workflows/71, ADR 0050): Takt, Ruhe ohne Zuhörer, Fehler ohne Verlust, „GitHub abgleichen“. */
+import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { jsonPullRequestWatch } from '@src/main/adapters/app-data/pull-request-watch'
-import type { KnownPulls, PullsReply } from '@src/main/ports/pull-request-watch'
+import type { BranchHead, KnownBranch, KnownPulls, PullsReply } from '@src/main/ports/pull-request-watch'
 import { createPullRequestWatch, PULLS_LONGEST } from '@src/main/pull-requests/watch'
+import type { BranchChange } from '@src/main/pull-requests/branch-compare'
 import type { PullChange } from '@src/main/pull-requests/watch-compare'
 import { absolutePath } from '@src/shared/brands'
 import { PR_WATCH_REASONS, type PrWatchState } from '@src/shared/pull-request-watch'
 import { memoryAppData } from '@tests/fakes/app-data'
-import { labels, pull, pullsRead, repository } from '@tests/fakes/watched-pulls'
+import { branchName } from '@src/shared/git/checkout-ids'
+import { commitOf, labels, pull, pullsRead, repository } from '@tests/fakes/watched-pulls'
 
 const root = absolutePath('/projects/demo')
 const MINUTE = 60_000
+type BranchName = KnownBranch['branch']
 const INTERVAL = 5 * MINUTE
 
 function setUp(memory = memoryAppData()) {
   const timers: { ms: number; run: () => void }[] = []
-  const world: { reply: PullsReply; needed: boolean | undefined; time: number; interval: number } = {
+  const world: {
+    reply: PullsReply
+    needed: boolean | undefined
+    time: number
+    interval: number
+    branches: BranchName[]
+  } = {
     reply: pullsRead([pull(1)]),
     needed: true,
     time: 100,
-    interval: INTERVAL
+    interval: INTERVAL,
+    branches: []
   }
-  const read = vi.fn(async (_root: string, _known?: KnownPulls) => world.reply)
+  const read = vi.fn(async (_root: string, _known?: KnownPulls, _branches?: readonly KnownBranch[]) => world.reply)
   const changes: PullChange[] = []
+  const moved: BranchChange[] = []
   const states: PrWatchState[] = []
   const tidy = vi.fn(async (_root: string, _wanted: () => boolean) => undefined)
   const store = jsonPullRequestWatch(memory.appData)
@@ -33,6 +45,8 @@ function setUp(memory = memoryAppData()) {
     needed: () => world.needed,
     tidy,
     publish: (_root, change) => void changes.push(change),
+    branches: () => world.branches,
+    publishBranch: (_root, change) => void moved.push(change),
     changed: (_root, state) => void states.push(state),
     later(ms, run) {
       const timer = { ms, run }
@@ -57,6 +71,7 @@ function setUp(memory = memoryAppData()) {
     world,
     read,
     changes,
+    moved,
     states,
     tidy,
     store,
@@ -94,7 +109,7 @@ describe('Regelmäßiges Lesen der Pull Requests', () => {
     await tick()
     await tick()
     expect(kinds()).toEqual(['label-added'])
-    expect(read).toHaveBeenLastCalledWith(root, { repository, highest: 1, open: [1] })
+    expect(read).toHaveBeenLastCalledWith(root, { repository, highest: 1, open: [1], comments: new Set() }, [])
   })
 
   it('räumt höchstens einmal am Tag auf, auch über einen Neustart, und nur nach einem gelungenen Lesen', async () => {
@@ -352,5 +367,51 @@ describe('Regelmäßiges Lesen der Pull Requests', () => {
     expect(timers).toHaveLength(1)
     two.dispose()
     expect(timers).toEqual([])
+  })
+})
+
+describe('Commits in abonnierten Branches (remote-control/236)', () => {
+  const main = v.parse(branchName, 'main')
+  const reply = (commit: BranchHead['commit']) => ({
+    value: { ...pullsRead([]).value, branches: [{ branch: main, commit }] }
+  })
+
+  it('liest einen neuen Branch sofort, meldet nichts Altes und holt nach einem Neustart Verpasstes einmal nach', async () => {
+    const first = setUp()
+    const opened = first.watch.open(root)
+    await first.settled()
+    expect(first.read).toHaveBeenLastCalledWith(root, undefined, [])
+    first.world.branches = [main]
+    first.world.reply = reply(commitOf('a'))
+    first.watch.wake(root)
+    first.watch.wake(root)
+    await first.settled()
+    expect(first.read).toHaveBeenCalledTimes(2)
+    expect(first.moved).toEqual([])
+    opened.dispose()
+
+    const second = setUp(first.memory)
+    second.world.branches = [main]
+    second.world.reply = reply(commitOf('b'))
+    second.watch.open(root)
+    await second.settled()
+    await second.tick()
+    expect(second.read.mock.calls[0]?.[2]).toEqual([{ branch: main, commit: commitOf('a') }])
+    expect(second.moved).toEqual([{ branch: main, change: 'pushed', from: commitOf('a'), to: commitOf('b') }])
+  })
+
+  it('vergisst einen Branch, auf den niemand mehr hört', async () => {
+    const { watch, world, settled, tick, moved } = setUp()
+    world.branches = [main]
+    world.reply = reply(commitOf('a'))
+    watch.open(root)
+    await settled()
+    world.branches = []
+    world.reply = pullsRead([])
+    await tick()
+    world.branches = [main]
+    world.reply = reply(commitOf('b'))
+    await tick()
+    expect(moved).toEqual([])
   })
 })

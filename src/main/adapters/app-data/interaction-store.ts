@@ -22,17 +22,22 @@ import { sameJson } from '../../../shared/interactions/canonical-json'
 import { readCheckpointView, readStoredInteraction } from '../../../shared/interactions/checkpoint'
 import { acknowledge } from '../../../shared/interactions/delivery'
 import type { InteractionEvent } from '../../../shared/interactions/events'
+import type { InteractionId } from '../../../shared/interactions/ids'
 import type { Interaction } from '../../../shared/interactions/interaction'
-import { withVersion } from '../../../shared/interactions/versions'
+import type { PageRetention } from '../../../shared/interactions/retention'
+import { timesOf, withVersion } from '../../../shared/interactions/versions'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import { writeFailure } from '../../ports/stored-content'
-import type {
-  AnswerWrite,
-  CheckpointWrite,
-  DeliveryJob,
-  InteractionStore,
-  InteractionStoreReason,
-  Restored
+import {
+  DEFAULT_KEEPING,
+  outlived,
+  type AnswerWrite,
+  type CheckpointWrite,
+  type DeliveryJob,
+  type InteractionStore,
+  type InteractionStoreReason,
+  type PageKeeping,
+  type Restored
 } from '../../ports/interaction-store'
 import {
   boundedFileLosses,
@@ -163,7 +168,8 @@ function acknowledgeStep(
 export function createInteractionStore(
   appData: AppData,
   now: () => number = Date.now,
-  sameEnvironment: (stored: string, asked: string) => boolean = (stored, asked) => stored === asked
+  sameEnvironment: (stored: string, asked: string) => boolean = (stored, asked) => stored === asked,
+  keeping: PageKeeping = DEFAULT_KEEPING
 ): InteractionStore {
   const file = APP_FILES.interactions
 
@@ -178,7 +184,7 @@ export function createInteractionStore(
     if (!checked.ok) return refuse(checked.reason === 'io' ? 'unavailable' : checked.reason)
     const document = readDocument(checked.value)
     if (document === 'newer') return refuse('unsupported-version')
-    return { document, state: readEnvironment(document, keyIn(document, environment), now()) }
+    return { document, state: readEnvironment(document, keyIn(document, environment), now(), keeping) }
   }
 
   /** Führt `step` am Stand der Datei aus und schreibt dessen neuen Stand in einem Zug. */
@@ -187,6 +193,7 @@ export function createInteractionStore(
     step: (state: EnvironmentState, at: number) => Step<T>
   ): T | Refused<Reason> {
     let outcome: T | Refused<Reason> = refuse('unsupported-version')
+    let removed: InteractionId[] = []
     const before = appData.read(file)
     if (!before.ok && before.reason !== 'corrupt') return refuse(before.reason === 'io' ? 'unavailable' : before.reason)
     const fileLost = !before.ok
@@ -195,7 +202,8 @@ export function createInteractionStore(
       if (document === 'newer') return undefined
       const at = now()
       const key = keyIn(document, environment)
-      const state = readEnvironment(document, key, at)
+      const state = readEnvironment(document, key, at, keeping)
+      removed = []
       const done = step(state, at)
       outcome = 'reason' in done ? done : done.result
       const next = 'reason' in done ? undefined : done.next
@@ -203,19 +211,70 @@ export function createInteractionStore(
       if (!next && !fileLost) return undefined
       const fileLosses = boundedFileLosses(fileLost ? [...document.fileLosses, at] : document.fileLosses)
       const environments = { ...document.environments, [key]: writeEnvironment(next ?? state) }
+      removed = state.outlived
       return { format: FORMAT, ...(fileLosses.length > 0 && { fileLosses }), environments }
     })
     const failure = writeFailure(written)
-    return failure ? refuse(failure === 'io' ? 'unavailable' : failure) : outcome
+    if (failure) return refuse(failure === 'io' ? 'unavailable' : failure)
+    if (removed.length > 0) keeping.removed?.(removed)
+    return outcome
+  }
+
+  /** Schreibt nur die Umgebungen neu, in denen eine Frist um ist; ohne eine bleibt die Datei, wie sie ist. */
+  function tidy(): Refused<Reason> | undefined {
+    const checked = appData.read(file)
+    // Eine unlesbare Datei sichert erst, wer etwas hineinschreiben muss.
+    if (!checked.ok) return refuse(checked.reason === 'io' ? 'unavailable' : checked.reason)
+    let removed: InteractionId[] = []
+    const written = appData.update(file, (current) => {
+      removed = []
+      const document = readDocument(current)
+      if (document === 'newer') return undefined
+      const environments = { ...document.environments }
+      for (const key of Object.keys(environments)) {
+        const state = readEnvironment(document, key, now(), keeping)
+        if (state.outlived.length === 0) continue
+        environments[key] = writeEnvironment(state)
+        removed.push(...state.outlived)
+      }
+      const { fileLosses } = document
+      return removed.length > 0
+        ? { format: FORMAT, ...(fileLosses.length > 0 && { fileLosses }), environments }
+        : undefined
+    })
+    const failure = writeFailure(written)
+    if (failure) return refuse(failure === 'io' ? 'unavailable' : failure)
+    if (removed.length > 0) keeping.removed?.(removed)
+    return undefined
+  }
+
+  /** Was jetzt noch da ist und mit `retention` fehlte. */
+  function countOutlived(retention: PageRetention): number | Refused<ReadReason> {
+    const checked = appData.read(file)
+    if (!checked.ok) return refuse(checked.reason === 'io' ? 'unavailable' : checked.reason)
+    const document = readDocument(checked.value)
+    if (document === 'newer') return refuse('unsupported-version')
+    const at = now()
+    const rule = { ...keeping, retention }
+    return Object.keys(document.environments)
+      .flatMap((key) => [...readEnvironment(document, key, at, keeping).records.values()])
+      .filter(({ revisions, outbox }) => {
+        const latest = revisions.at(-1)
+        return latest && outlived(latest, outbox, at, rule)
+      }).length
   }
 
   return {
+    tidy,
+    countOutlived,
     load(environment) {
       const found = read(environment)
       if ('reason' in found) return found
       const { document, state } = found
-      const interactions = [...state.records.values()].flatMap(({ revisions }) => revisions.slice(-1))
-      return { interactions, pending: pendingOf(state), losses: lossesOf(document, state) }
+      const interactions = [...state.records.values()].flatMap(({ revisions, versions }) =>
+        revisions.slice(-1).map((latest) => ({ ...latest, times: timesOf(versions) }))
+      )
+      return { interactions, pending: pendingOf(state), losses: lossesOf(document, state), gone: state.gone }
     },
     latest(environment, id) {
       const found = read(environment)

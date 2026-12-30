@@ -16,6 +16,7 @@ import {
   prSnapshotSchema,
   pullRequestSchema
 } from '../pull-requests'
+import { checkOutcomeSchema, projectCheckSchema } from '../pr-checks'
 import { CLAIM_REASONS, claimRelease, claimTarget, fastlaneTarget, pullClaimSchema } from '../pull-request-claim'
 import { prWatchStateSchema } from '../pull-request-watch'
 import { none, nothing, request } from './define'
@@ -63,6 +64,18 @@ export const pullRequests = {
   inspect: request('pull-requests.inspect', {
     in: v.object({ id: v.string(), call: v.exactOptional(call), local: v.exactOptional(v.boolean()) }),
     out: v.union([v.object({ value: prInspectionSchema }), refusal]),
+    reads: true
+  }),
+  /** Der Stand der Checks auf diesem Rechner für den gezeigten Vergleich, ohne die Plattform zu fragen (checks/06). */
+  projectChecks: request('pull-requests.project-checks', {
+    in: v.object({ id: v.string(), head: v.string(), base: v.string() }),
+    out: v.union([v.object({ value: v.array(projectCheckSchema) }), refusal]),
+    reads: true
+  }),
+  /** Was ein Lauf eines dieser Checks ergab, mit dem Ende der Ausgaben. */
+  checkOutcome: request('pull-requests.check-outcome', {
+    in: v.object({ id: v.string(), run: v.string() }),
+    out: v.union([v.object({ value: checkOutcomeSchema }), refusal]),
     reads: true
   }),
   /** Holt die Commits eines PRs mit Git; kein Branch ändert sich. */

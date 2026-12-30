@@ -1,0 +1,346 @@
+{
+  "userVersion": 16,
+  "schema": [
+    "CREATE TABLE store(singleton INTEGER PRIMARY KEY CHECK(singleton=1),storeId TEXT NOT NULL,generation INTEGER NOT NULL) STRICT",
+    "CREATE TABLE projects(projectId TEXT PRIMARY KEY,kind TEXT NOT NULL,anchor TEXT NOT NULL UNIQUE,anchorPath TEXT NOT NULL,created INTEGER NOT NULL) STRICT",
+    "CREATE TABLE checkouts(checkoutId TEXT PRIMARY KEY,projectId TEXT NOT NULL REFERENCES projects,path TEXT NOT NULL UNIQUE,folder TEXT NOT NULL UNIQUE,confirmed INTEGER NOT NULL, anchor TEXT, anchorPath TEXT) STRICT",
+    "CREATE TABLE contexts(contextId TEXT PRIMARY KEY,projectId TEXT NOT NULL REFERENCES projects,revision INTEGER NOT NULL,created INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'active', previous TEXT, purpose TEXT) STRICT",
+    "CREATE TABLE revisions(contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,generation INTEGER NOT NULL,origin TEXT NOT NULL,title TEXT NOT NULL,created INTEGER NOT NULL, author TEXT, sourceSession TEXT, operationId TEXT,PRIMARY KEY(contextId,revision)) STRICT",
+    "CREATE INDEX contexts_by_project ON contexts(projectId)",
+    "CREATE TABLE entries(contextId TEXT NOT NULL REFERENCES contexts,entryId TEXT NOT NULL,section TEXT NOT NULL,revision INTEGER NOT NULL,PRIMARY KEY(contextId,entryId)) STRICT",
+    "CREATE TABLE entry_versions(contextId TEXT NOT NULL,entryId TEXT NOT NULL,revision INTEGER NOT NULL,text TEXT,PRIMARY KEY(contextId,entryId,revision),FOREIGN KEY(contextId,entryId) REFERENCES entries) STRICT",
+    "CREATE TABLE operations(operationId TEXT PRIMARY KEY,digest TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL) STRICT",
+    "CREATE TABLE conflicts(conflictId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,entryId TEXT,base INTEGER NOT NULL,revision INTEGER NOT NULL,kept INTEGER NOT NULL,proposal TEXT NOT NULL,resolved INTEGER) STRICT",
+    "CREATE INDEX conflicts_open ON conflicts(contextId) WHERE resolved IS NULL",
+    "CREATE TABLE drafts(draftId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,base INTEGER NOT NULL,operationId TEXT NOT NULL,title TEXT,titleBase INTEGER,changes TEXT NOT NULL,saved INTEGER NOT NULL) STRICT",
+    "CREATE INDEX drafts_by_context ON drafts(contextId)",
+    "CREATE TABLE section_rights(contextId TEXT NOT NULL REFERENCES contexts,section TEXT NOT NULL,role TEXT NOT NULL,confirm INTEGER NOT NULL,export INTEGER NOT NULL,changed INTEGER NOT NULL,PRIMARY KEY(contextId,section)) STRICT",
+    "CREATE TABLE grants(grantId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,scope TEXT NOT NULL,use TEXT NOT NULL,session TEXT,instance TEXT,agent TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,revoked INTEGER) STRICT",
+    "CREATE INDEX grants_by_context ON grants(contextId)",
+    "CREATE TABLE sections(contextId TEXT NOT NULL REFERENCES contexts,section TEXT NOT NULL,kind TEXT NOT NULL,name TEXT,position INTEGER NOT NULL,hidden INTEGER NOT NULL,base INTEGER NOT NULL,changed INTEGER NOT NULL,PRIMARY KEY(contextId,section)) STRICT",
+    "CREATE TABLE milestones(contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,name TEXT NOT NULL,created INTEGER NOT NULL,PRIMARY KEY(contextId,revision),FOREIGN KEY(contextId,revision) REFERENCES revisions) STRICT",
+    "CREATE TABLE links(linkId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,kind TEXT NOT NULL,ref TEXT NOT NULL,checkoutId TEXT,version TEXT,created INTEGER NOT NULL,UNIQUE(contextId,kind,ref)) STRICT",
+    "CREATE TABLE assignments(contextId TEXT NOT NULL REFERENCES contexts,checkoutId TEXT NOT NULL,path TEXT NOT NULL,folder TEXT NOT NULL,created INTEGER NOT NULL,PRIMARY KEY(contextId,checkoutId)) STRICT",
+    "CREATE INDEX assignments_by_checkout ON assignments(checkoutId)",
+    "CREATE TABLE session_links(session TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,origin INTEGER NOT NULL,role TEXT NOT NULL,attachedRevision INTEGER,attachedDigest TEXT,instance TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,updated INTEGER NOT NULL,PRIMARY KEY(session,contextId)) STRICT",
+    "CREATE TABLE context_uses(session TEXT NOT NULL,commandId TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,outcome TEXT NOT NULL,grantId TEXT,at INTEGER NOT NULL,PRIMARY KEY(session,commandId)) STRICT",
+    "CREATE TABLE suggestions(suggestionId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,operationId TEXT NOT NULL,entryId TEXT NOT NULL,section TEXT NOT NULL,change TEXT NOT NULL,base INTEGER NOT NULL,session TEXT NOT NULL,instance TEXT NOT NULL,agent TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,state TEXT NOT NULL,decided INTEGER,decidedBy TEXT) STRICT",
+    "CREATE INDEX suggestions_by_context ON suggestions(contextId,state)",
+    "CREATE TABLE contributions(operationId TEXT PRIMARY KEY,digest TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,applied INTEGER NOT NULL) STRICT",
+    "CREATE TABLE session_sources(owner TEXT NOT NULL REFERENCES projects,session TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,mode TEXT NOT NULL,fixed INTEGER,prepared TEXT,created INTEGER NOT NULL,updated INTEGER NOT NULL,PRIMARY KEY(session,contextId)) STRICT",
+    "CREATE INDEX session_sources_by_owner ON session_sources(owner,session)",
+    "CREATE TABLE source_uses(owner TEXT NOT NULL REFERENCES projects,session TEXT NOT NULL,commandId TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,revision INTEGER NOT NULL,sections TEXT NOT NULL,digest TEXT NOT NULL,grantId TEXT NOT NULL,outcome TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(session,commandId,contextId)) STRICT",
+    "CREATE TABLE derivations(derivationId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,kind TEXT NOT NULL,text TEXT NOT NULL,origin TEXT,parent TEXT,released TEXT,created INTEGER NOT NULL) STRICT",
+    "CREATE INDEX derivations_by_context ON derivations(contextId)",
+    "CREATE TABLE run_targets(session TEXT NOT NULL,runId TEXT NOT NULL,contextId TEXT REFERENCES contexts,at INTEGER NOT NULL,PRIMARY KEY(session,runId)) STRICT",
+    "CREATE TABLE context_facts(factKey TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,kind TEXT NOT NULL,outcome TEXT,subject TEXT NOT NULL,source TEXT NOT NULL,session TEXT,runId TEXT,checkoutId TEXT,at INTEGER NOT NULL,text TEXT NOT NULL,state TEXT NOT NULL,revision INTEGER,recorded INTEGER NOT NULL) STRICT",
+    "CREATE INDEX context_facts_by_context ON context_facts(contextId,state)",
+    "CREATE TABLE closing_answers(contextId TEXT NOT NULL REFERENCES contexts,cause TEXT NOT NULL,decision TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(contextId,cause)) STRICT",
+    "CREATE TABLE exchanges(contextId TEXT NOT NULL REFERENCES contexts,checkoutId TEXT NOT NULL,base TEXT,pending TEXT,updated INTEGER NOT NULL,PRIMARY KEY(contextId,checkoutId)) STRICT",
+    "CREATE TABLE deletions(contextId TEXT PRIMARY KEY,projectId TEXT NOT NULL REFERENCES projects,generation INTEGER NOT NULL,at INTEGER NOT NULL) STRICT",
+    "CREATE TABLE deleted_operations(operationId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES deletions) STRICT",
+    "CREATE TABLE deleted_refs(owner TEXT NOT NULL REFERENCES projects,session TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES deletions,kind TEXT NOT NULL,revision INTEGER,outcome TEXT,at INTEGER NOT NULL,PRIMARY KEY(owner,session,contextId,kind)) STRICT",
+    "CREATE TABLE continuations(session TEXT PRIMARY KEY,owner TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,derivationId TEXT NOT NULL,digest TEXT NOT NULL,source TEXT NOT NULL,instance TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,commandId TEXT,grantId TEXT,outcome TEXT,blocked TEXT,at INTEGER) STRICT",
+    "CREATE INDEX continuations_by_owner ON continuations(owner)"
+  ],
+  "rows": {
+    "store": [
+      {
+        "singleton": 1,
+        "storeId": "5f68b3137d6e828e7d7201842cbca84e",
+        "generation": 14
+      }
+    ],
+    "projects": [
+      {
+        "projectId": "457e97d4-63c7-4c07-ae40-f1790d19a285",
+        "kind": "folder",
+        "anchor": "1:11:1700000000000000001",
+        "anchorPath": "{{ordner:Projekt Übersicht}}",
+        "created": 1797757200000
+      },
+      {
+        "projectId": "9df82cde-c3b2-4550-bcc1-fb6f74e7a914",
+        "kind": "folder",
+        "anchor": "1:12:1700000000000000001",
+        "anchorPath": "{{ordner:werkzeug}}",
+        "created": 1797757200000
+      }
+    ],
+    "checkouts": [
+      {
+        "checkoutId": "4ebf4eae-0bb9-4ab8-86a1-8c053ed6a553",
+        "projectId": "457e97d4-63c7-4c07-ae40-f1790d19a285",
+        "path": "{{ordner:Projekt Übersicht}}",
+        "folder": "1:11:1700000000000000001",
+        "confirmed": 1797757200000,
+        "anchor": "1:11:1700000000000000001",
+        "anchorPath": "{{ordner:Projekt Übersicht}}"
+      },
+      {
+        "checkoutId": "8ecbbd7d-e9d1-4e6b-9a0b-c7b7ee4c2374",
+        "projectId": "9df82cde-c3b2-4550-bcc1-fb6f74e7a914",
+        "path": "{{ordner:werkzeug}}",
+        "folder": "1:12:1700000000000000001",
+        "confirmed": 1797757200000,
+        "anchor": "1:12:1700000000000000001",
+        "anchorPath": "{{ordner:werkzeug}}"
+      }
+    ],
+    "contexts": [
+      {
+        "contextId": "7cff3786-b9b0-4aa8-bcfa-f6349c642393",
+        "projectId": "457e97d4-63c7-4c07-ae40-f1790d19a285",
+        "revision": 2,
+        "created": 1797757200000,
+        "state": "active",
+        "previous": null,
+        "purpose": null
+      },
+      {
+        "contextId": "d7710ede-bbd6-44f8-987e-399defc5539c",
+        "projectId": "457e97d4-63c7-4c07-ae40-f1790d19a285",
+        "revision": 2,
+        "created": 1797757200000,
+        "state": "active",
+        "previous": null,
+        "purpose": "package"
+      },
+      {
+        "contextId": "7f7359be-fbda-450a-ac50-5d37b4a70bf3",
+        "projectId": "9df82cde-c3b2-4550-bcc1-fb6f74e7a914",
+        "revision": 2,
+        "created": 1797757200000,
+        "state": "active",
+        "previous": null,
+        "purpose": null
+      }
+    ],
+    "revisions": [
+      {
+        "contextId": "7cff3786-b9b0-4aa8-bcfa-f6349c642393",
+        "revision": 1,
+        "generation": 2,
+        "origin": "user",
+        "title": "Release A0",
+        "created": 1797757200000,
+        "author": null,
+        "sourceSession": null,
+        "operationId": "00000000-0000-4000-8000-000000001402"
+      },
+      {
+        "contextId": "7cff3786-b9b0-4aa8-bcfa-f6349c642393",
+        "revision": 2,
+        "generation": 3,
+        "origin": "user",
+        "title": "Umbenannt A0",
+        "created": 1797757200000,
+        "author": null,
+        "sourceSession": null,
+        "operationId": "00000000-0000-4000-8000-000000001403"
+      },
+      {
+        "contextId": "d7710ede-bbd6-44f8-987e-399defc5539c",
+        "revision": 1,
+        "generation": 6,
+        "origin": "user",
+        "title": "Release A1",
+        "created": 1797757200000,
+        "author": null,
+        "sourceSession": null,
+        "operationId": "00000000-0000-4000-8000-000000001409"
+      },
+      {
+        "contextId": "d7710ede-bbd6-44f8-987e-399defc5539c",
+        "revision": 2,
+        "generation": 7,
+        "origin": "user",
+        "title": "Umbenannt A1",
+        "created": 1797757200000,
+        "author": null,
+        "sourceSession": null,
+        "operationId": "00000000-0000-4000-8000-000000001410"
+      },
+      {
+        "contextId": "7f7359be-fbda-450a-ac50-5d37b4a70bf3",
+        "revision": 1,
+        "generation": 11,
+        "origin": "user",
+        "title": "Release B0",
+        "created": 1797757200000,
+        "author": null,
+        "sourceSession": null,
+        "operationId": "00000000-0000-4000-8000-000000001416"
+      },
+      {
+        "contextId": "7f7359be-fbda-450a-ac50-5d37b4a70bf3",
+        "revision": 2,
+        "generation": 12,
+        "origin": "user",
+        "title": "Umbenannt B0",
+        "created": 1797757200000,
+        "author": null,
+        "sourceSession": null,
+        "operationId": "00000000-0000-4000-8000-000000001417"
+      }
+    ],
+    "entries": [
+      {
+        "contextId": "7cff3786-b9b0-4aa8-bcfa-f6349c642393",
+        "entryId": "00000000-0000-4000-8000-000000001401",
+        "section": "notes",
+        "revision": 1
+      },
+      {
+        "contextId": "d7710ede-bbd6-44f8-987e-399defc5539c",
+        "entryId": "00000000-0000-4000-8000-000000001408",
+        "section": "notes",
+        "revision": 1
+      },
+      {
+        "contextId": "7f7359be-fbda-450a-ac50-5d37b4a70bf3",
+        "entryId": "00000000-0000-4000-8000-000000001415",
+        "section": "notes",
+        "revision": 1
+      }
+    ],
+    "entry_versions": [
+      {
+        "contextId": "7cff3786-b9b0-4aa8-bcfa-f6349c642393",
+        "entryId": "00000000-0000-4000-8000-000000001401",
+        "revision": 1,
+        "text": "# Ziel ä A0\n"
+      },
+      {
+        "contextId": "7cff3786-b9b0-4aa8-bcfa-f6349c642393",
+        "entryId": "00000000-0000-4000-8000-000000001401",
+        "revision": 2,
+        "text": "# Ziel, zweite Fassung\n"
+      },
+      {
+        "contextId": "d7710ede-bbd6-44f8-987e-399defc5539c",
+        "entryId": "00000000-0000-4000-8000-000000001408",
+        "revision": 1,
+        "text": "# Ziel ä A1\n"
+      },
+      {
+        "contextId": "d7710ede-bbd6-44f8-987e-399defc5539c",
+        "entryId": "00000000-0000-4000-8000-000000001408",
+        "revision": 2,
+        "text": "# Ziel, zweite Fassung\n"
+      },
+      {
+        "contextId": "7f7359be-fbda-450a-ac50-5d37b4a70bf3",
+        "entryId": "00000000-0000-4000-8000-000000001415",
+        "revision": 1,
+        "text": "# Ziel ä B0\n"
+      },
+      {
+        "contextId": "7f7359be-fbda-450a-ac50-5d37b4a70bf3",
+        "entryId": "00000000-0000-4000-8000-000000001415",
+        "revision": 2,
+        "text": "# Ziel, zweite Fassung\n"
+      }
+    ],
+    "operations": [
+      {
+        "operationId": "00000000-0000-4000-8000-000000001402",
+        "digest": "dfee30e855d655b48343be44c8b5c46a64ff98b5158e4139174bc08d3fd992cd",
+        "contextId": "7cff3786-b9b0-4aa8-bcfa-f6349c642393",
+        "revision": 1
+      },
+      {
+        "operationId": "00000000-0000-4000-8000-000000001403",
+        "digest": "d8375317d65a760ef7f5ea8d77942ee98677ada08fbe36a08e03eb0cbb27fa1d",
+        "contextId": "7cff3786-b9b0-4aa8-bcfa-f6349c642393",
+        "revision": 2
+      },
+      {
+        "operationId": "00000000-0000-4000-8000-000000001409",
+        "digest": "97565a8ac6236be7127917d57be9197efd9ba3dad08ba1908e243167c4151d1e",
+        "contextId": "d7710ede-bbd6-44f8-987e-399defc5539c",
+        "revision": 1
+      },
+      {
+        "operationId": "00000000-0000-4000-8000-000000001410",
+        "digest": "368fcbe5930e26f4f62c248f4c8574870e371915c75e9570cc7fb730dea0a4be",
+        "contextId": "d7710ede-bbd6-44f8-987e-399defc5539c",
+        "revision": 2
+      },
+      {
+        "operationId": "00000000-0000-4000-8000-000000001416",
+        "digest": "f26879f2cab3c87ee33ebbedb49d3e2f9a53561b38c703fc308189e5d24b2d38",
+        "contextId": "7f7359be-fbda-450a-ac50-5d37b4a70bf3",
+        "revision": 1
+      },
+      {
+        "operationId": "00000000-0000-4000-8000-000000001417",
+        "digest": "2028c78f9d23783ae02328ff78ba980ad1548be2f42e76703afc946be2e40f1d",
+        "contextId": "7f7359be-fbda-450a-ac50-5d37b4a70bf3",
+        "revision": 2
+      }
+    ],
+    "drafts": [
+      {
+        "draftId": "00000000-0000-4000-8000-000000001404",
+        "contextId": "7cff3786-b9b0-4aa8-bcfa-f6349c642393",
+        "base": 2,
+        "operationId": "00000000-0000-4000-8000-000000001405",
+        "title": "Entwurf ä 1",
+        "titleBase": null,
+        "changes": "[{\"kind\":\"edit\",\"id\":\"00000000-0000-4000-8000-000000001401\",\"text\":\"noch offen 1\"}]",
+        "saved": 1797757200000
+      },
+      {
+        "draftId": "00000000-0000-4000-8000-000000001406",
+        "contextId": "7cff3786-b9b0-4aa8-bcfa-f6349c642393",
+        "base": 2,
+        "operationId": "00000000-0000-4000-8000-000000001407",
+        "title": "Entwurf ä 2",
+        "titleBase": null,
+        "changes": "[{\"kind\":\"edit\",\"id\":\"00000000-0000-4000-8000-000000001401\",\"text\":\"noch offen 2\"}]",
+        "saved": 1797757200000
+      },
+      {
+        "draftId": "00000000-0000-4000-8000-000000001411",
+        "contextId": "d7710ede-bbd6-44f8-987e-399defc5539c",
+        "base": 2,
+        "operationId": "00000000-0000-4000-8000-000000001412",
+        "title": "Entwurf ä 1",
+        "titleBase": null,
+        "changes": "[{\"kind\":\"edit\",\"id\":\"00000000-0000-4000-8000-000000001408\",\"text\":\"noch offen 1\"}]",
+        "saved": 1797757200000
+      },
+      {
+        "draftId": "00000000-0000-4000-8000-000000001413",
+        "contextId": "d7710ede-bbd6-44f8-987e-399defc5539c",
+        "base": 2,
+        "operationId": "00000000-0000-4000-8000-000000001414",
+        "title": "Entwurf ä 2",
+        "titleBase": null,
+        "changes": "[{\"kind\":\"edit\",\"id\":\"00000000-0000-4000-8000-000000001408\",\"text\":\"noch offen 2\"}]",
+        "saved": 1797757200000
+      },
+      {
+        "draftId": "00000000-0000-4000-8000-000000001418",
+        "contextId": "7f7359be-fbda-450a-ac50-5d37b4a70bf3",
+        "base": 2,
+        "operationId": "00000000-0000-4000-8000-000000001419",
+        "title": "Entwurf ä 1",
+        "titleBase": null,
+        "changes": "[{\"kind\":\"edit\",\"id\":\"00000000-0000-4000-8000-000000001415\",\"text\":\"noch offen 1\"}]",
+        "saved": 1797757200000
+      },
+      {
+        "draftId": "00000000-0000-4000-8000-000000001420",
+        "contextId": "7f7359be-fbda-450a-ac50-5d37b4a70bf3",
+        "base": 2,
+        "operationId": "00000000-0000-4000-8000-000000001421",
+        "title": "Entwurf ä 2",
+        "titleBase": null,
+        "changes": "[{\"kind\":\"edit\",\"id\":\"00000000-0000-4000-8000-000000001415\",\"text\":\"noch offen 2\"}]",
+        "saved": 1797757200000
+      }
+    ]
+  }
+}

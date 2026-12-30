@@ -3,7 +3,7 @@ import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-s
 import { permittedNativeProfiles, type NativeAnswer, type NativeResume } from '../../shared/sessions/native-provider'
 import type { NativeDraft } from '../../shared/contract/native'
 import type { NativeReason } from '../../shared/sessions/native-values'
-import { grantFor } from '../../shared/sessions/native-grants'
+import { grantFor, lastingAsk } from '../../shared/sessions/native-grants'
 import { lastKnown } from '../../shared/sessions/native-context-usage'
 
 // Eine belegte Ordnerbindung lässt einen neuen Versuch zu, eine bereits versandte Antwort nicht.
@@ -127,6 +127,9 @@ export function checkedAnswer(state: NativeSnapshot, input: NativeAnswer): Nativ
 }
 // Ein Werkzeug der eigenen Schleife (`tool`, ollama-integration/10, /11) fragt wie eine Dateiänderung.
 function canGrant(config: Active['config'], kind: Active['pending'][number]['kind']) {
+  // Minimaps eigene Frage hängt nicht daran, wovor der Anbieter fragt; nur ein lesender Chat lagert nichts aus.
+  if (kind === 'branch') return config.profile !== 'read-only'
+  if (lastingAsk(kind)) return true
   if (config.profile !== 'approval') return false
   return kind === 'file' || kind === 'tool' || (kind === 'command' && config.shell === true)
 }

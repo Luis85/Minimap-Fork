@@ -6,9 +6,10 @@ import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { triggerOf } from '../../../shared/workflows/triggers'
 import { takesExisting } from '../../../shared/workflows/autopilots/existing'
+import { hearsOutsiders, lacksBranch } from '../../../shared/workflows/required-filter'
+import { keepsPullEvents, onPullEvents, pullEventsOf } from '../../../shared/workflows/pull-events'
 import { unwatchedPath } from '../../../shared/workflows/trigger-events'
 import type { CoreEvent } from '../../../shared/contract/events'
-import { sameJson } from '../../../shared/interactions/canonical-json'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { EventSink } from '../../ports/event-sink'
 import type { createConsent, Refusal as Failure } from '../monitor/consent'
@@ -21,6 +22,7 @@ import { createQueue } from './queue'
 import { caughtUp, createCursors } from './replay'
 import { createSignals } from './signals'
 import { createStack } from './stack'
+import { superseded } from './superseded'
 import { createStarts, type StartParts } from './start-run'
 import { createTicketStarts } from './ticket-start'
 import { createActivations, type Activation } from './storage'
@@ -47,7 +49,19 @@ interface Parts extends Checks, StartParts {
   awaiting?: AwaitingEnvironments | undefined
   resumeFacts: ReturnType<typeof createFactsWait>['resume']
   hasPlace: ReturnType<typeof createDispatch>['hasPlace']
+  /** Bricht einen Lauf ab, den ein neuer Commit überholt. */
+  cancel: (runId: string) => void
   events?: Pick<EventSink, 'publish'> | undefined
+}
+
+/** Ob eine Aktivierung auf diesen Auslöser hören darf, auch auf schon offene Pull Requests, wenn sie das soll. */
+function startsBy(
+  trigger: ReturnType<typeof triggerOf>,
+  { existing }: RunActivation
+): trigger is Exclude<ReturnType<typeof triggerOf>, undefined | { kind: 'manual' }> {
+  if (!trigger || trigger.kind === 'manual') return false
+  if (unwatchedPath(trigger) || lacksBranch(trigger) || hearsOutsiders(trigger)) return false
+  return !existing || takesExisting(trigger)
 }
 
 export function createTriggers(parts: Parts) {
@@ -80,6 +94,7 @@ export function createTriggers(parts: Parts) {
     if (!state) return { reason: 'unavailable' } as const
     const entries = state.entries.map((row) => {
       const { file, id, version, status, reason, parallel, startsPerDay, existing, deferred, next, missed } = row
+      const events = pullEventsOf(row.trigger)
       return {
         file,
         id,
@@ -91,6 +106,7 @@ export function createTriggers(parts: Parts) {
         parallel: parallel ?? 1,
         ...(startsPerDay && { startsPerDay }),
         ...(existing && { existing }),
+        ...(events && { events }),
         queued: deferred?.length ?? 0,
         next,
         missed
@@ -122,9 +138,8 @@ export function createTriggers(parts: Parts) {
     if (!state) return { reason: 'unavailable' }
     const doc = await parts.library.version({ id, version })
     if ('reason' in doc || doc.file !== file || (await verifier.outdated({ id, version }))) return { reason: 'changed' }
-    const trigger = triggerOf(doc.definition)
-    if (!trigger || trigger.kind === 'manual' || unwatchedPath(trigger)) return { reason: 'invalidDefinition' }
-    if (input.existing && !takesExisting(trigger)) return { reason: 'invalidDefinition' }
+    const { trigger, events } = heard(input, triggerOf(doc.definition), state.entries)
+    if (!startsBy(trigger, input)) return { reason: 'invalidDefinition' }
     if (!(await verifier.acyclic(doc.definition, state.entries))) return { reason: 'loop' }
     if (!assigned(doc.definition, state.actor)) return { reason: 'denied' }
     if (!valuesBefore(doc.definition) || Object.keys(input.values).length) return { reason: 'inputs' }
@@ -148,6 +163,7 @@ export function createTriggers(parts: Parts) {
       unattended: true,
       since: source.now(),
       ...chosen(input, trigger, state.entries),
+      ...(events && { events }),
       ...carried(state.entries, doc.definition, trigger),
       nonce: crypto.randomUUID()
     }
@@ -155,6 +171,19 @@ export function createTriggers(parts: Parts) {
     tickets.forget(id)
     parts.changed('')
     return { ok: true }
+  }
+
+  /** Worauf sie hört: auf die Ereignisse, die ein Mensch jetzt oder früher wählte, sonst auf den Auslöser der Datei. */
+  function heard(
+    { plan, events }: RunActivation,
+    own: ReturnType<typeof triggerOf>,
+    rows: readonly Activation[]
+  ): { trigger?: Activation['trigger'] | undefined; events?: Activation['events'] } {
+    if (events) return { trigger: own && onPullEvents(own, events), events }
+    const before = rows.find((entry) => entry.id === plan.id)?.events
+    const kept = own && before && onPullEvents(own, before)
+    // Passt eine frühere Wahl nicht mehr zur neuen Fassung, gilt deren Datei.
+    return kept ? { trigger: kept, events: before } : { trigger: own }
   }
 
   /** Was ein Mensch im Dialog wählt. Wer es nicht nennt (Editor), ändert es nicht. */
@@ -183,7 +212,7 @@ export function createTriggers(parts: Parts) {
     trigger: Activation['trigger']
   ): Pick<Activation, 'deferred'> {
     const before = rows.find((entry) => entry.id === definition.id)
-    if (!before || !sameJson(before.trigger, trigger)) return {}
+    if (!before || !keepsPullEvents(before.trigger, trigger)) return {}
     const deferred = before.deferred?.filter(({ values }) => inputs(definition, values))
     return deferred?.length ? { deferred } : {}
   }
@@ -216,7 +245,7 @@ export function createTriggers(parts: Parts) {
     // Ohne Fenster bleibt der Anlass: Cursor und Zustand rücken erst vor, wenn er übernommen ist.
     if ((doc && 'wait' in doc) || (parts.owns && !parts.owns())) return 'late'
     if (doc && 'paused' in doc) return pause(row, doc.paused)
-    const fresh = doc ? collected(update.events, doc.definition, all.runs) : []
+    const fresh = doc ? collected(update.events, row.trigger, doc.definition, all.runs) : []
     if ('paused' in fresh) return pause(row, fresh.paused, update.patch)
     const deferred = queued(row, row.trigger, arriving(fresh))
     if (!deferred) return pause(row, 'backlog', update.patch)
@@ -224,6 +253,7 @@ export function createTriggers(parts: Parts) {
     const reserved = storage.replace(row, fresh.length ? { ...update.patch, deferred } : update.patch)
     if (!reserved) return 'late'
     signals.keep(reserved, update.events)
+    superseded(row.id, fresh, all.runs).forEach(parts.cancel)
     taken = true
     parts.changed('')
     return { ok: true }

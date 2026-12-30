@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "markdownImageAccess": {
+    "{{ordner:Projekt Übersicht}}": {
+      "bilder.example": "allow",
+      "werbung.example": "block"
+    },
+    "{{ordner:werkzeug}}": {
+      "bilder.example": "block"
+    }
+  },
+  "markdownSelection": false,
+  "markdownLinkPreview": false,
+  "markdownShortCode": false,
+  "markdownShare": 35,
+  "markdownMode": "split",
+  "markdownDoubleClick": false,
+  "markdownPositions": {
+    "[\"{{ordner:Projekt Übersicht}}\",\"Notizen/Übersicht.md\"]": 120,
+    "[\"{{ordner:werkzeug}}\",\"README.md\"]": 4
+  },
+  "markdownHistory": {
+    "enabled": true,
+    "days": 90,
+    "perFile": 20,
+    "mib": 100
+  },
+  "markdownFolds": {
+    "[\"{{ordner:Projekt Übersicht}}\",\"Notizen/Übersicht.md\"]": [
+      "kapitel-1",
+      "kapitel-2"
+    ]
+  },
+  "markdownReader": {
+    "font": "serif",
+    "size": 17,
+    "width": "narrow",
+    "leading": "relaxed",
+    "metadata": true,
+    "theme": "paper"
+  },
+  "autoSave": true,
+  "language": "de",
+  "sidebarWidth": 300,
+  "rightSidebarWidth": 320,
+  "sidebarCollapsed": true,
+  "ribbonExpanded": true,
+  "ribbonOrder": [
+    "features",
+    "sessions"
+  ],
+  "ribbonHidden": [
+    "inbox"
+  ],
+  "sidebarTabs": {
+    "{{ordner:Projekt Übersicht}}": "features",
+    "{{ordner:werkzeug}}": "sessions"
+  },
+  "gitBar": {
+    "{{ordner:Projekt Übersicht}}": {
+      "open": true,
+      "width": 320,
+      "firstParent": true,
+      "collapsed": [
+        "stashes"
+      ]
+    }
+  },
+  "nativeCompanions": {
+    "{{ordner:Projekt Übersicht}}": "plan",
+    "{{ordner:werkzeug}}": "changes"
+  },
+  "defaultProvider": "gemini",
+  "preferredSessionKind": "native",
+  "providerActions": {
+    "provider-first": {
+      "instanceId": "claude",
+      "kind": "native"
+    },
+    "provider-second": "dialog"
+  },
+  "recentSessionTemplates": [
+    "pruefen",
+    "umsetzen"
+  ],
+  "sessionsLayout": "table",
+  "backlogCollapsed": {},
+  "sessionTreeCollapsed": {
+    "{{ordner:Projekt Übersicht}}": [
+      "f:release",
+      "t:release/01"
+    ]
+  },
+  "sessionTreeGrouping": {
+    "{{ordner:Projekt Übersicht}}": "flat"
+  },
+  "worktreeSections": {
+    "commits": false,
+    "files": true
+  },
+  "workflowOpenOnly": true,
+  "workflowLibraryLayout": "list",
+  "workflowLayout": "list",
+  "workflowTicketSession": false,
+  "workflowBugSession": true,
+  "setupHintDismissed": [
+    "{{ordner:Projekt Übersicht}}",
+    "{{ordner:werkzeug}}"
+  ],
+  "setupOffered": [
+    "{{ordner:Projekt Übersicht}}"
+  ],
+  "setupAutoOffer": false,
+  "fremdesFeld": {
+    "ausFassung": "unbekannt"
+  }
+}

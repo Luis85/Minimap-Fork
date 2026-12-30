@@ -28,13 +28,13 @@ import type { EntryPath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import type { BrowserReason } from '../../shared/browser'
 import { optionOfProposal, pageOf, pageSourceOf } from '../../shared/interactions/custom-page'
-import { frameQuestionOf, selectable, type FrameSelection } from '../../shared/interactions/frame-question'
-import { createLocalDrafts, draftParts } from './local-drafts'
+import { frameQuestionOf, type FrameSelection } from '../../shared/interactions/frame-question'
+import { createAnswers } from './answers'
+import { draftParts } from './local-drafts'
 import { createQuizRuns, quizRoutes } from './quiz-shares'
 import { createFrameFeedback, type LiveGrants } from './frame-feedback'
-import { frameSubmission } from '../../shared/interactions/frame-send'
-import { commentSubmission, type FrameComment } from '../../shared/interactions/quick/compose-comment'
-import { researchSubmission, type FrameResearch } from '../../shared/interactions/quick/grilling-research'
+import type { FrameComment } from '../../shared/interactions/quick/compose-comment'
+import type { FrameResearch } from '../../shared/interactions/quick/grilling-research'
 import { frameItemOf, type FrameItem, type FrameSend, type GuestRequest } from '../../shared/interactions/frame'
 import { canonicalJson, sameJson } from '../../shared/interactions/canonical-json'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
@@ -54,6 +54,7 @@ import { createGuestActivity } from './activity'
 import { createGuestStates } from './guest-states'
 import { keepsGuestState, keptView } from './kept-view'
 import type { SavedGuestState } from '../../shared/interactions/guest-checkpoint'
+import type { AnswerHold } from '../../shared/interactions/answer-hold'
 import type { GuestEnd, NextVersion } from '../../shared/interactions/frame'
 
 /** Das Fenster, dem ein Gast gehört; endet es, enden seine Gäste. */
@@ -62,6 +63,8 @@ type BrowserOwner = Pick<WindowConnection, 'id' | 'kind' | 'pageId' | 'isClosed'
 interface FrameParts {
   controller: Pick<StoredController, 'book' | 'submit' | 'interactionsOf' | 'onChange' | 'viewOf' | 'keepView'> &
     Partial<Pick<StoredController, 'changedAt' | 'deliveries'>>
+  /** Warum eine gespeicherte Antwort noch nicht beim Agenten ist (remote-control/432). */
+  holds?: { of(id: string): AnswerHold | undefined }
   /** Der eigene Browser-Host der Interaktionsseiten (`createInteractionPolicy`); ohne öffnet kein Gast. */
   host?: BrowserHost
   /** Die Stände der Pakete (`InteractionPackages`); ohne öffnet kein Gast. */
@@ -133,8 +136,9 @@ export function createInteractionFrame(parts: FrameParts) {
   /** „Noch einmal freigeben“ an einer beantworteten Frage (workflow-board/94). */
   const again = createReleaseAgain({ ...parts, now, changed })
 
-  /** Die lokale Auswahl je Frage; sie geht nie an den Agenten, bis der Nutzer sendet (Q33). */
-  const drafts = createLocalDrafts((id) => controller.viewOf(id), now)
+  /** Auswahl und Antwort, wie sie auch ohne Fenster gelten. */
+  const answers = createAnswers(controller, now)
+  const { drafts } = answers
   /** Der lokale Lauf je Quiz (Ticket 28); er sendet nie. */
   const quizRuns = createQuizRuns(controller, now)
   /** Markierungen und Live-Freigaben (Ticket 18); eine Freigabe liest nur den lokalen Entwurf dieser Fassung. */
@@ -180,12 +184,14 @@ export function createInteractionFrame(parts: FrameParts) {
     const pendingDelivery = controller
       .deliveries?.(interaction.owner.environmentId)
       .find((delivery) => delivery.interactionId === interaction.id)?.status
+    const deliveryHold = pendingDelivery === 'outstanding' && parts.holds?.of(interaction.id)
     const draft = drafts.current(interaction)
     return frameItemOf(interaction, draft?.optionId, {
       ...quizRuns.partOf(interaction),
       ...draftParts(draft),
       ...(changedAt !== undefined && { changedAt }),
       ...(pendingDelivery && { pendingDelivery }),
+      ...(deliveryHold && { deliveryHold }),
       ...(proposal && { proposal }),
       ...states.droppedOf(interaction),
       ...(viewer && view && { shownHere: view.owner.id === viewer.id }),
@@ -317,10 +323,10 @@ export function createInteractionFrame(parts: FrameParts) {
     const interaction = interactionOf(id)
     const holder = shown.get(id)
     if (!interaction || (holder && holder.owner.id !== owner.id)) return refuse('unauthorized')
-    const question = selectable(interaction, choice, now())
-    if ('reason' in question) return question
+    const chosen = answers.choose(interaction, choice)
+    if (typeof chosen !== 'boolean') return chosen
     if (holder?.version !== interaction.version) show(owner, interaction)
-    if (drafts.choose(id, question.question.id, choice, question)) {
+    if (chosen) {
       views.changed(id)
       changed(interaction.owner.environmentId)
     }
@@ -340,7 +346,7 @@ export function createInteractionFrame(parts: FrameParts) {
     if (proposal.kind === 'checkpoint') return keepState(interaction, guest.version, proposal.state)
     const page = pageOf(interaction)
     const optionId = page && optionOfProposal(page, proposal)
-    if (!optionId || interaction.state !== 'pending') return
+    if (!page?.question || !optionId || interaction.state !== 'pending') return
     // Dieselbe Auswahl noch einmal ändert nichts und meldet nichts.
     if (!drafts.set(id, page.question.id, { version: guest.version, optionId })) return
     views.changed(id)
@@ -400,15 +406,11 @@ export function createInteractionFrame(parts: FrameParts) {
     return (after && itemOf(after, owner)) ?? refuse('unavailable')
   }
 
-  /** Übergibt eine Übermittlung dem Controller und gibt die Frage danach für dieses Fenster zurück. */
-  function submitted(
-    owner: BrowserOwner,
-    id: InteractionId,
-    submission: Record<string, unknown>
-  ): FrameItem | FrameRefusal {
-    const sent = controller.submit(id, submission)
-    return 'reason' in sent ? sent : itemAfter(owner, id)
-  }
+  /** Die Frage danach für dieses Fenster, oder warum die Übermittlung nicht gilt. */
+  const answered = (owner: BrowserOwner, after: Interaction | Refusal): FrameItem | Refusal =>
+    'reason' in after ? after : itemAfter(owner, after.id)
+  const submitted = (owner: BrowserOwner, id: InteractionId, submission: Record<string, unknown>) =>
+    answered(owner, answers.submit(id, submission))
 
   /** Eine Aktion des Nutzers im Rahmen: nur aus dem Fenster, das die Frage zeigt, für die Fassung, die es zeigt. */
   function send(owner: BrowserOwner, id: InteractionId, action: FrameSend): FrameItem | FrameRefusal {
@@ -416,9 +418,7 @@ export function createInteractionFrame(parts: FrameParts) {
     const interaction = shownTo(owner, id, action.version)
     if ('reason' in interaction) return interaction
     views.flush(id)
-    // Ein Baustein sendet über den Rückweg seines Kurztyps; ein Wert zur erneuten Prüfung sperrt (Ticket 17).
-    const raw = frameSubmission(interaction, action, drafts.current(interaction))
-    return 'submission' in raw ? submitted(owner, id, raw.submission) : raw
+    return answered(owner, answers.send(interaction, action))
   }
 
   /**
@@ -429,8 +429,7 @@ export function createInteractionFrame(parts: FrameParts) {
     claimBlock(owner, id)
     const interaction = shownTo(owner, id, input.version)
     if ('reason' in interaction) return interaction
-    const raw = 'stepId' in input ? researchSubmission(interaction, input) : commentSubmission(interaction, input)
-    return 'submission' in raw ? submitted(owner, id, raw.submission) : raw
+    return answered(owner, answers.comment(interaction, input))
   }
 
   /**

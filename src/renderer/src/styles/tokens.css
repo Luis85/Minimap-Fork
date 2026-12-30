@@ -85,6 +85,8 @@
   --stage-orchid: #e3a8d5;
   --stage-moss: #b4cb8e;
   --stage-stone: #c0b5aa;
+  /* Nur das Badge der Stufe Review am Pull Request, nie eine Spalte: Dem Blau laufender Sessions ist es zu nah. */
+  --stage-sky: #9dbdf5;
   /* Frühere Namen, bis die Komponenten die Stufen-Töne nutzen. */
   --violet: var(--stage-violet);
   --teal: var(--stage-teal);
@@ -186,6 +188,8 @@
   --radius-s: 4px;
   --radius-m: 7px;
   --radius-l: 12px;
+  /* Das Eingabefeld der Handyseite: so rund wie seine Knöpfe. */
+  --radius-xl: 26px;
   --radius-round: 999px;
   /* Die Titelzeile (TitleBar.vue); der Hauptprozess setzt die Fensterknöpfe gleich hoch (src/shared/title-bar.ts). */
   --title-bar-height: 40px;

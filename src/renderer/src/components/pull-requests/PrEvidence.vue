@@ -4,6 +4,7 @@ import { checksResult } from '../../pull-requests/list'
 import PrDiff from './PrDiff.vue'
 import PrPlatformChecks from './PrPlatformChecks.vue'
 import PrChecks from './PrChecks.vue'
+import PrProjectChecks from './PrProjectChecks.vue'
 import { computed } from 'vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
 const store = usePullRequestsStore()
@@ -18,6 +19,7 @@ defineProps<{ mode: string }>()
     <summary>{{ m.changes }}</summary>
     <PrDiff :inspection="inspection" />
   </details>
+  <PrProjectChecks v-if="inspection?.projectChecks?.length" :inspection="inspection" />
   <PrChecks :checks="inspection?.workflows ?? []" />
   <details open>
     <summary>{{ m.checks }}</summary>

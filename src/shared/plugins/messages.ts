@@ -4,6 +4,7 @@
  * die Texte aller Erweiterungen nicht (`npm run budget`). Den Katalog setzen `../i18n/de` und `../i18n/en` daraus zusammen.
  */
 import { canvasMessages } from './canvas/messages'
+import { checksMessages } from './checks/messages'
 import { diagramsMessages } from './diagrams/messages'
 import { designStudioMessages } from './design-studio/messages'
 import { studioAssistantsMessages } from './studio-assistants/messages'
@@ -31,6 +32,7 @@ export const coreMessages = {
   inbox: inboxMessages,
   canvas: canvasMessages,
   diagrams: diagramsMessages,
+  checks: checksMessages,
   worktrees: worktreesMessages,
   interactions: interactionsMessages,
   'pull-requests': pullRequestsMessages,

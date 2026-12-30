@@ -285,6 +285,11 @@ export function createEnvironmentOpener({
 
   /** Die Umgebungen ohne Fenster (agenten-zugriff/47), je genanntem Pfad der Ordner, auf den er zeigt. */
   const withoutWindow = new Map<string, Unseen>()
+  /**
+   * Davon die Ordner, die ein Mensch öffnete, am Rechner oder vom Handy. Was nur ein Client-Token öffnete, sehen die
+   * gekoppelten Geräte nicht (remote-control/369), und der nächste Start öffnet es nicht wieder.
+   */
+  const chosen = new Set<AbsolutePath>()
   /** Je Pfad eine Prüfung zugleich: Ein Netzpfad, der nicht antwortet, hält so nur einen Zugriff auf das Dateisystem. */
   const checking = new Map<string, Promise<AbsolutePath | undefined>>()
 
@@ -298,6 +303,7 @@ export function createEnvironmentOpener({
     if (registry.environmentPages().some(({ environment }) => environment.path === open.folder)) return false
     const same = before.filter(([path, entry]) => withoutWindow.get(path) === entry)
     for (const [path] of same) withoutWindow.delete(path)
+    if (![...withoutWindow.values()].some(({ folder }) => folder === open.folder)) chosen.delete(open.folder)
     // Schon geschlossen: Ein anderer Aufruf war schneller.
     if (same.length > 0) closedWithoutWindow()
     return true
@@ -317,19 +323,21 @@ export function createEnvironmentOpener({
   /**
    * Öffnet eine Umgebung ohne Fenster, bis die App endet oder ein Aufruf merkt, dass es ihren Ordner nicht mehr gibt (E80): für `minimap serve --folder` und den Ordner eines
    * Client-Tokens. Sie steht danach in `openEnvironments`, nicht in den zuletzt geöffneten, und niemand sieht einen
-   * Hinweis. `stillWanted`: Gilt das Token nach der Prüfung noch? Sonst bleibt der Ordner zu.
+   * Hinweis. `stillWanted`: Gilt das Token nach der Prüfung noch? Sonst bleibt der Ordner zu. `by`: wer ihn öffnet.
    */
   async function openWithoutWindow(
     path: string,
-    stillWanted: () => boolean = () => true
+    stillWanted: () => boolean = () => true,
+    by: 'user' | 'client' = 'user'
   ): Promise<{ ok: true } | Refused<'folder-not-found'>> {
     const open = withoutWindow.get(path)
     const folder = open && !(await closeIfGone(open)) ? open.folder : await checked(path)
     if (!folder || !stillWanted()) return { reason: 'folder-not-found' }
-    if (!withoutWindow.has(path)) {
-      withoutWindow.set(path, unseen(folder))
-      openedWithoutWindow()
-    }
+    const isNew = !withoutWindow.has(path)
+    const nowChosen = by === 'user' && !chosen.has(folder)
+    if (isNew) withoutWindow.set(path, unseen(folder))
+    if (nowChosen) chosen.add(folder)
+    if (isNew || nowChosen) openedWithoutWindow()
     return { ok: true }
   }
 
@@ -337,6 +345,12 @@ export function createEnvironmentOpener({
   function openEnvironments(): readonly AbsolutePath[] {
     const shown = registry.environmentPages().map(({ environment }) => environment.path)
     return [...new Set([...shown, ...[...withoutWindow.values()].map(({ folder }) => folder)])]
+  }
+
+  /** Ebenso, ohne die, die nur ein Client-Token öffnete. */
+  function chosenEnvironments(): readonly AbsolutePath[] {
+    const shown = new Set(registry.environmentPages().map(({ environment }) => environment.path))
+    return openEnvironments().filter((path) => shown.has(path) || chosen.has(path))
   }
 
   /** Fenster, deren Ordnerauswahl noch läuft, nach der Kennung ihrer Verbindung; `null` ohne Fenster. */
@@ -369,6 +383,7 @@ export function createEnvironmentOpener({
     openEnvironment,
     openWithoutWindow,
     openEnvironments,
+    chosenEnvironments,
     chooseEnvironment,
     chooseEnvironmentBeside
   }

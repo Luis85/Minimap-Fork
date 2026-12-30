@@ -1,0 +1,6 @@
+{"v":1,"seq":1,"kind":"began","at":1797757200000}
+{"v":1,"seq":2,"kind":"granted","at":1797757200000,"holder":"client:x1","environment":"{{ordner:Projekt Übersicht}}","level":"see","term":"stored","way":"settings"}
+{"v":1,"seq":3,"kind":"blocked","at":1797757200000,"holder":"client:x1","environment":"{{ordner:werkzeug}}","term":"stored","way":"settings"}
+{"v":1,"seq":4,"kind":"device-paired","at":1797757200000,"device":"00000000-0000-4000-8000-000000001201","hash":"711430f6164e93803d93428bc1fab80f41e213bb197689307de8606d437c3038"}
+{"v":1,"seq":5,"kind":"device-paired","at":1797757200000,"device":"00000000-0000-4000-8000-000000001202","hash":"4d2f4b668cfc48e6059d36e91326bf87de39ba819f35450477bc1ce614a63bbd"}
+{"v":1,"seq":6,"kind":"device-right-granted","at":1797757200000,"device":"00000000-0000-4000-8000-000000001201","hash":"711430f6164e93803d93428bc1fab80f41e213bb197689307de8606d437c3038","right":"control"}

@@ -16,13 +16,17 @@ const ROLES: Readonly<Record<string, Role>> = {
   AbsolutePath: 'folder',
   EntryPath: 'entry',
   AgentId: 'word',
+  AppStand: 'word',
   BranchName: 'word',
   // Der Name einer Arbeitskopie unter `.git/worktrees/`, nie ihr Ordner.
   CheckoutId: 'word',
   ClientId: 'word',
   ColumnId: 'word',
+  CommitCount: 'word',
   CommitHash: 'word',
+  EpicId: 'word',
   ExtensionId: 'word',
+  FeatureId: 'word',
   InboxMessageId: 'word',
   InterceptorId: 'word',
   LabelName: 'word',
@@ -33,6 +37,7 @@ const ROLES: Readonly<Record<string, Role>> = {
   SessionId: 'word',
   SettingKey: 'word',
   TerminalId: 'word',
+  WorkContextId: 'word',
   WorkflowId: 'word',
   WorkflowTaskId: 'word'
 }
