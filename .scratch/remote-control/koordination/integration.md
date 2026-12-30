@@ -163,6 +163,12 @@ Auf dem neuen Server-Stand (`de4b079da3`) gab es von 18:41 bis 18:43 Uhr zwölf 
 
 **30.12.2026, 19:43 Uhr: #429 ist in `main`,** `df1a253412a67854160c0433a0843fc2ab35ba63`, „CI grün“ auf `a7a90b744c`, mit dem Ja des Nutzers. **Das ist der neue Bezugspunkt.** Auf Rechnern mit höchstens 12 GB lassen `check:push` und `check:fast` oxlint aus, die CI prüft es weiter. Das gilt in einem Worktree erst, wenn er `main` enthält. Davor kam um 19:39 Uhr #424 (`55341631e8`, Checks an einem Pull Request, 114 Dateien mit Code), gemergt von seiner Session, „CI grün“ auf `6830b37704`.
 
+**30.12.2026, 20:06 Uhr: `main` auf `df1a253412`,** „CI grün“ auf `55341631e8` (#424) erfolgreich, auf `df1a253412` läuft nur noch „Coverage und fallow (Linux)“. #430 (`95b29f2a7f`) ist grün, #431 (`c271f1cbc3`, remote-control/461) wartet auf die CI. Beide haben laut GitHub keinen Konflikt mit `main` und untereinander keinen Textkonflikt. Server (`de4b079da3`): von 19:43 bis 19:50 Uhr drei Halte von 1,1 bis 1,3 s mit je höchstens 0,35 s Rechenzeit, danach keiner.
+
+**30.12.2026, 20:16 Uhr: #431 ist in `main`,** `f8e507fa6546c3bf16b0c42d1ac8d48c620816bb`, „CI grün“ auf `c271f1cbc3`, mit dem Ja des Nutzers (remote-control/461, Phase B). **Das ist der neue Bezugspunkt.** Davor kam um 20:11 Uhr #430 (`1bf3079f27`, eigene Checks am Handy, 50 Dateien), gemergt von seiner Session mit dem Ja des Nutzers dort. Beide haben keine gemeinsamen Dateien. „CI grün“ auf `df1a253412` erfolgreich. Der Server (`de4b079da3`) hat #431 noch nicht.
+
+**30.12.2026, 20:26 Uhr, an die Projektleitung: #428 (`40769c6355`) hat einen Konflikt mit `main` auf `f8e507fa65`,** ausgelöst durch #431. Betroffen ist eine Datei, `.scratch/remote-control/issues/461-unbekanntes-ereignis-beendet-den-lauf.md`, an einer Stelle: `main` hat dort drei Zeilen mehr (Freigabe, Gegenlesen). Lösung: diese Zeilen aus `main` behalten, der Zweig hat an der Stelle nichts Eigenes. Die Integration fasst den Zweig nicht an.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
