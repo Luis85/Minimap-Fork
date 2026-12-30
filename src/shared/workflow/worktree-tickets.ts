@@ -73,14 +73,15 @@ function changedIn({ changed, committed }: BoardWorktree, path: string): boolean
 }
 
 /** Wie stark ein Worktree für ein Ticket spricht; kleiner gewinnt, `undefined`: gar nicht. */
-function claim(ticket: TicketKey, inMain: boolean, { worktree, differs }: HeldCopy): number | undefined {
+function claim(ticket: TicketKey, inMain: boolean, held: HeldCopy): number | undefined {
+  const { worktree } = held
   const { owner } = worktree
   if (owner.kind === 'ticket' && owner.feature === ticket.feature && Number(owner.number) === Number(ticket.number))
     return 0
   const ofFeature = owner.kind === 'feature' && owner.feature === ticket.feature
   if (!inMain) return ofFeature ? 1 : 2
   // Nur, was der Agent dort geändert hat: weicht ab und ist dort geändert, committet oder nicht.
-  return ofFeature && differs && changedIn(worktree, ticket.path) ? 1 : undefined
+  return ofFeature && changedIn(worktree, ticket.path) && held.differs ? 1 : undefined
 }
 
 /**
@@ -98,6 +99,30 @@ export function ticketSource(ticket: TicketKey, inMain: boolean, holders: readon
   return best?.path
 }
 
+/** Die Fassungen aus den Worktrees, die in Frage kommen; `order`: die Pfade, die der Hauptordner nicht hat. */
+function heldCopies<T extends TicketKey>(
+  inMain: ReadonlyMap<string, T>,
+  copies: readonly { worktree: BoardWorktree; tickets: readonly T[] }[]
+) {
+  /** Je Pfad die Worktrees mit der Datei und ihre Fassung, in der Reihenfolge der Worktrees. */
+  const held = new Map<string, { worktree: BoardWorktree; ticket: T }[]>()
+  const order: string[] = []
+  for (const { worktree, tickets } of copies) {
+    const { owner } = worktree
+    const feature = owner.kind === 'ticket' || owner.kind === 'feature' ? owner.feature : undefined
+    for (const ticket of tickets) {
+      // Für ein Ticket des Hauptordners spricht nur ein Worktree seines Features (`claim`). Mit vierzig Worktrees sind das
+      // fast alle Fassungen, und jede mitzunehmen, hielt den Hauptprozess spürbar an (remote-control/373).
+      if (ticket.feature !== feature && inMain.has(ticket.path)) continue
+      const holders = held.get(ticket.path) ?? []
+      if (holders.length === 0 && !inMain.has(ticket.path)) order.push(ticket.path)
+      holders.push({ worktree, ticket })
+      held.set(ticket.path, holders)
+    }
+  }
+  return { held, order }
+}
+
 /**
  * Die geltenden Tickets: die des Hauptordners an ihrer Stelle, ersetzt durch die
  * Fassung aus einem Worktree, wo `ticketSource` es sagt; danach die neuen aus
@@ -108,25 +133,20 @@ export function chooseCopies<T extends TicketKey & Pick<Ticket, 'markdown'>>(
   copies: readonly { worktree: BoardWorktree; tickets: readonly T[] }[]
 ): T[] {
   const inMain = new Map(main.map((ticket) => [ticket.path, ticket]))
-  /** Je Pfad die Worktrees mit der Datei und ihre Fassung, in der Reihenfolge der Worktrees. */
-  const held = new Map<string, { worktree: BoardWorktree; ticket: T }[]>()
-  const order: string[] = []
-  for (const { worktree, tickets } of copies) {
-    for (const ticket of tickets) {
-      const holders = held.get(ticket.path)
-      if (holders) holders.push({ worktree, ticket })
-      else {
-        held.set(ticket.path, [{ worktree, ticket }])
-        if (!inMain.has(ticket.path)) order.push(ticket.path)
-      }
-    }
-  }
+  const { held, order } = heldCopies(inMain, copies)
   const pick = (ticket: T, isMain: boolean): T | undefined => {
-    const holders = held.get(ticket.path) ?? []
+    const holders = held.get(ticket.path)
+    if (!holders) return undefined
     const source = ticketSource(
       ticket,
       isMain,
-      holders.map(({ worktree, ticket: copy }) => ({ worktree, differs: !isMain || copy.markdown !== ticket.markdown }))
+      holders.map(({ worktree, ticket: copy }) => ({
+        worktree,
+        // Erst verglichen, wenn es darauf ankommt: Es sind ganze Texte.
+        get differs() {
+          return !isMain || copy.markdown !== ticket.markdown
+        }
+      }))
     )
     return source === undefined ? undefined : holders.find(({ worktree }) => worktree.path === source)?.ticket
   }
@@ -187,5 +207,12 @@ export function mergeWorktreeSnapshots(
     }
   }
   const truncated = joinTruncations([main, ...copies.map(({ snapshot }) => snapshot)])
-  return { ...main, features, tickets, ...(truncated && { truncated }), doneInMain: doneInMain(main.tickets, tickets) }
+  return {
+    ...main,
+    features,
+    tickets,
+    ...(truncated && { truncated }),
+    doneInMain: doneInMain(main.tickets, tickets),
+    worktrees: copies.map(({ worktree }) => worktree.path)
+  }
 }

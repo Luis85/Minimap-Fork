@@ -24,13 +24,18 @@ export interface EpicSessionLinks {
   of(environment: AbsolutePath): EpicSessions
   /** Verknüpft die Session mit dem Epic; schon verknüpft gilt als gespeichert. */
   link(environment: AbsolutePath, epic: string, sessionId: SessionId): { kind: 'saved' | 'failed' }
+  /** Löst die Sessions vom Epic; nicht verknüpft gilt als gespeichert. */
+  unlink(environment: AbsolutePath, epic: string, sessionIds: readonly SessionId[]): { kind: 'saved' | 'failed' }
 }
 
 type Read<T> = { ok: true; value: T } | { ok: false; reason: 'io' | 'corrupt' | 'unsupported-version' }
 export type PriceWrite = { kind: 'saved' } | { kind: 'failed'; reason: (typeof PRICE_WRITE_REASONS)[number] }
 export interface CostProfile {
   readBook(environment: string): Read<{ content: CostBookContent; dropped: boolean }>
-  saveBook(environment: string, value: CostBookContent): 'stored' | 'newer' | 'io'
+  /** `changed`: die Sessions, die sich seit dem letzten Lesen oder Schreiben änderten; ohne wird alles neu geschrieben. */
+  saveBook(environment: string, value: CostBookContent, changed?: ReadonlySet<string>): 'stored' | 'newer' | 'io'
+  /** Beim Beenden: Steht noch etwas neben dem Bestand, kommt alles hinein; eine ältere App liest nur ihn. */
+  settleBook(environment: string, value: CostBookContent): 'stored' | 'newer' | 'io'
   readPrices(): Read<PriceRead>
   editPrices(edit: PriceEdit): PriceWrite
   machine(): Read<Partial<MachineLabel>>

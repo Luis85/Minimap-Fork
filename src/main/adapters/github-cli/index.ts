@@ -4,10 +4,16 @@ import type { GitHubClient } from '../../ports/github-client'
 import { createClaimRemotes } from './claims'
 import { askGh, systemGh, type GitHubCall } from './command'
 import { createFeedbackGitHub } from './feedback'
+import { handedPulls } from './handed-pulls'
+import { handOver } from './handover'
+import { ideaPulls } from './idea-pulls'
 import { createFastlaneWriter } from './labels'
+import { pullFiles } from './pr-files'
 import { authenticatedInteraction, pairRemote } from './pr-interact'
 import { loginOf, list, online, publish, mergeRemote, repositoryOf } from './pr-remote'
-import { readPulls, type GitHubAsk } from './pr-watch'
+import { readPulls } from './pr-watch'
+import type { GitHubAsk } from './query'
+import { commitTexts, refreshPulls } from './refresh'
 import { githubAction, remotePulls } from './publish'
 import { createRequest, type GitHubRequest } from './request'
 
@@ -42,6 +48,7 @@ export function createGitHubClient(
   ask: GitHubAsk = gh === systemGh ? askGh : askVia(gh),
   request: GitHubRequest = gh === systemGh ? createRequest() : async () => ({ reason: 'unavailable' })
 ): GitHubClient {
+  const files = pullFiles((signal) => until(gh, signal))
   return {
     kind: 'github',
     feedback: closedFeedback,
@@ -50,15 +57,20 @@ export function createGitHubClient(
       const login = await loginOf(until(gh, signal))
       return login ? { value: { login } } : { reason: 'forbidden' }
     },
+    ideas: ideaPulls(gh),
+    handed: handedPulls(gh),
     workflows: (repository, input, signal) => workflows(until(gh, signal), repository, input),
     login: () => loginOf(gh),
     remotePulls: (url, base) => remotePulls(url, base, gh),
     nativeAction: (status, input, baseHash, allowed) => githubAction(gh, status, input, baseHash, allowed),
     list: (repository, signal) => list(until(gh, signal), repository),
-    watched: (repository, known) => readPulls(ask, repository, known),
+    refresh: (repository, known) => refreshPulls(gh, repository, known),
+    texts: (repository, files) => commitTexts(gh, repository, files),
+    handOver: (repository, order) => handOver(gh, repository, order),
+    watched: (repository, known, branches) => readPulls(ask, repository, known, branches),
     claims: createClaimRemotes(request),
     fastlane: createFastlaneWriter(request),
-    inspect: (repository, pr, local, signal) => online(until(gh, signal), repository, pr, local),
+    inspect: (repository, pr, known, signal) => online(until(gh, signal), repository, pr, known, files),
     publish: (repository, pr, action) => publish(gh, repository, pr, action),
     merge: (repository, pr, action) => mergeRemote(gh, repository, pr, action),
     pair: (pr, input) => pairRemote(gh, pr, input),

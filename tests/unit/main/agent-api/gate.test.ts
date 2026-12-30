@@ -366,3 +366,18 @@ it('gibt den Vorschlag des Workflow-Assistenten nach Entzug von control nicht au
   expect(run).toHaveBeenCalledOnce()
   expect(answer).toEqual({ reason: 'access-revoked' })
 })
+
+it('nennt die laufende Operation dem Wächter des Hauptthreads (remote-control/313)', async () => {
+  const { handlers, check } = setup()
+  const names: string[] = []
+  const gate = createAgentApiGate({
+    operations: EXAMPLE_OPERATIONS,
+    handlers,
+    access: { check, peek: check },
+    during: (operation, run) => (names.push(operation), run())
+  })
+  expect(await gate.answer({ operation: 'demo.echo', caller: codex, input: { text: 'hi' } })).toMatchObject({
+    ok: true
+  })
+  expect(names).toEqual(['demo.echo'])
+})

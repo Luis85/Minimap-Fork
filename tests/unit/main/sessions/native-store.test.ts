@@ -1,26 +1,35 @@
 import { describe, expect, it } from 'vitest'
 import journal from '@fixtures/native-agent-sessions/journal-thinking-delta.json'
-import { nativeStore, saveNative } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
+import { APP_FILES, type AppData } from '@src/main/ports/app-data'
+import { chat } from '../adapters/app-data/native-history.testutil'
+
+/** Liest den Verlauf; die Dateien daneben fehlen. */
+function load(content: ReturnType<AppData['read']>) {
+  const read: AppData['read'] = (file) => (file === APP_FILES.nativeSessions ? content : { ok: true, value: undefined })
+  return memoryHistory({ read, update: () => ({ ok: true }) }).load()
+}
+const save = (reason: 'io') =>
+  memoryHistory({ read: () => ({ ok: true, value: undefined }), update: () => ({ ok: false, reason }) }).save(
+    chat(0, 1)
+  )
 
 describe('Lokaler nativer Verlauf', () => {
   it('beginnt nur bei fehlender Datei leer', () => {
-    expect(nativeStore({ read: () => ({ ok: true, value: undefined }) })).toEqual({ value: [] })
+    expect(load({ ok: true, value: undefined })).toEqual({ value: [] })
   })
   it.each(['unsupported-version', 'corrupt'] as const)('schützt die Datei bei %s', (reason) => {
-    expect(nativeStore({ read: () => ({ ok: false, reason }) })).toEqual({ reason })
+    expect(load({ ok: false, reason })).toEqual({ reason })
   })
   it('weist spätere Verlaufsversionen und beschädigte Inhalte getrennt ab', () => {
-    const read = (value: Record<string, unknown>) => nativeStore({ read: () => ({ ok: true, value }) })
+    const read = (value: Record<string, unknown>) => load({ ok: true, value })
     expect(read({ format: 2 })).toEqual({ reason: 'unsupported-version' })
     expect(read({ format: 1, entries: [{}] })).toEqual({ reason: 'corrupt' })
     expect(read({ format: 1, entries: [] })).toEqual({ value: [] })
   })
   it('meldet nicht lesbare oder nicht beschreibbare Dateien', () => {
-    expect(nativeStore({ read: () => ({ ok: false, reason: 'io' }) })).toEqual({ reason: 'storage' })
-    expect(saveNative({ update: () => ({ ok: false, reason: 'io' }) }, [])).toEqual({ reason: 'storage' })
-    expect(saveNative({ update: () => ({ ok: false, reason: 'unsupported-version' }) }, [])).toEqual({
-      reason: 'unsupported-version'
-    })
+    expect(load({ ok: false, reason: 'io' })).toEqual({ reason: 'storage' })
+    expect(save('io')).toEqual({ reason: 'storage' })
   })
 })
 it.each([1, 2])('verwirft über mehrere Aufträge eine rückläufige oder doppelte Sequenz %s', (sequence) => {
@@ -50,7 +59,7 @@ it.each([1, 2])('verwirft über mehrere Aufträge eine rückläufige oder doppel
       }
     ]
   }
-  expect(nativeStore({ read: () => ({ ok: true, value }) })).toEqual({ reason: 'corrupt' })
+  expect(load({ ok: true, value })).toEqual({ reason: 'corrupt' })
 })
 it('liest gespeicherte Messungen alter und neuer Form nach dem Neustart nur als zuletzt bekannt', () => {
   const sessionId = 'b26ed63f-8ae6-4daa-9320-9e234eacb754'
@@ -73,7 +82,7 @@ it('liest gespeicherte Messungen alter und neuer Form nach dem Neustart nur als 
   })
   const current = { used: 5, limit: 10, origin: 'reported', model: 'm', current: true }
   const value = { format: 1, entries: [entry(sessionId, { used: 5, limit: 10 }), entry(otherId, current)] }
-  const read = nativeStore({ read: () => ({ ok: true, value }) })
+  const read = load({ ok: true, value })
   if (!('value' in read)) throw Error(read.reason)
   expect(read.value.map((item) => item.conversation.snapshot.contextUsage)).toEqual([
     { used: 5, limit: 10, current: false },
@@ -90,8 +99,7 @@ it('liest das Archiv: ohne Angabe nicht archiviert, eine ungültige Angabe fäll
     conversation: { snapshot: { ...snapshot, sequence: 0, lastRun: null }, history: [] },
     ...extra
   })
-  const read = (extra: Record<string, unknown>) =>
-    nativeStore({ read: () => ({ ok: true, value: { format: 1, entries: [item(extra)] } }) })
+  const read = (extra: Record<string, unknown>) => load({ ok: true, value: { format: 1, entries: [item(extra)] } })
   expect(read({})).toMatchObject({ value: [{ kind: 'native' }] })
   expect(read({})).not.toHaveProperty('value.0.archived')
   expect(read({ archived: true })).toHaveProperty('value.0.archived', true)
@@ -124,7 +132,7 @@ it('liest einen gespeicherten Chat mit dem alten Profilnamen `bypass` als `full`
       }
     ]
   }
-  const read = nativeStore({ read: () => ({ ok: true, value }) })
+  const read = load({ ok: true, value })
   if (!('value' in read)) throw Error(read.reason)
   const { conversation } = read.value[0]!
   expect(conversation.snapshot.lastRun?.config.profile).toBe('full')
@@ -132,7 +140,7 @@ it('liest einen gespeicherten Chat mit dem alten Profilnamen `bypass` als `full`
 })
 
 it('liest einen alten Verlauf mit Denkschritten von Ollama (`thinking-delta`) als Überlegung, ohne Verlust', () => {
-  const read = nativeStore({ read: () => ({ ok: true, value: structuredClone(journal) }) })
+  const read = load({ ok: true, value: structuredClone(journal) })
   if (!('value' in read)) throw Error(read.reason)
   const events = read.value[0]!.conversation.history[0]!.events
   expect(events.map((event) => [event.kind, event.sequence])).toEqual([

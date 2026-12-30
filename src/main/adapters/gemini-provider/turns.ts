@@ -62,6 +62,8 @@ export function agyAgentCli(platform: PlatformId, print: GeminiPrintRunner = agy
   return {
     async spawn({ program, args, environment }, { cwd, deadline, signal }, stdout) {
       if (program === undefined) return { reason: 'program-missing' }
+      // Hier merkt niemand, dass ein Lauf sich nicht mehr rührt: Ohne Frist hinge er für immer.
+      if (deadline === 'none') return { reason: 'unsupported' }
       return print(program, args, { cwd: cwd ?? process.cwd(), deadline, signal, env: environment }, stdout)
     }
   }

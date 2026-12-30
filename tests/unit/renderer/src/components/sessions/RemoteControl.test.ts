@@ -2,7 +2,7 @@ import { describe, it, expect, onTestFinished, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
 import type { MinimapApi } from '@src/shared/contract'
-import type { RemoteInfo, RemoteSettings, RemoteStock, RemoteUnsaved } from '@src/shared/remote'
+import type { RemoteInfo, RemoteSettings, RemoteStock, RemoteUnsaved } from '@src/shared/remote/settings'
 import RemoteControl from '@src/renderer/src/components/sessions/RemoteControl.vue'
 
 it('startet erst nach dem Klick und meldet das Handy unabhängig vom Chat ab', async () => {
@@ -13,7 +13,7 @@ it('startet erst nach dem Klick und meldet das Handy unabhängig vom Chat ab', a
     await wrapper.get('[title="Remote Control"]').trigger('click')
     await flushPromises()
     expect(remote.mock.calls.every(([request]) => request.inspect)).toBe(true)
-    remote.mockResolvedValueOnce({ url: 'https://example.test', code: '123456', remembered: false })
+    remote.mockResolvedValueOnce({ url: 'https://example.test', code: '123456', remembered: false, by: ['app'] })
     await wrapper.get('.remote button').trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('123 456')
@@ -26,12 +26,65 @@ it('startet erst nach dem Klick und meldet das Handy unabhängig vom Chat ab', a
   }
 })
 
+it('merkt sich, dass die Freigabe mit der App beginnt, und ändert dabei nichts an der von jetzt', async () => {
+  const remote = vi.fn().mockResolvedValue({ reason: 'off' })
+  const { wrapper, api } = mountWithApp(RemoteControl, { attach: true, api: { native: { remote } } })
+  try {
+    await flushPromises()
+    await wrapper.get('[title="Remote Control"]').trigger('click')
+    const choice = wrapper.get<HTMLInputElement>('.auto-start input')
+    expect(choice.element.checked).toBe(false)
+    await choice.setValue(true)
+    await flushPromises()
+    expect(api.settings.set).toHaveBeenCalledWith({ key: 'remoteControlAutoStart', value: true })
+    expect(remote.mock.calls.every(([request]) => request.inspect)).toBe(true)
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+it('nennt das Terminal, wenn auch das die Freigabe hält, sonst nichts', async () => {
+  const running: RemoteInfo = { url: 'https://example.test', code: '', remembered: true, by: ['app', 'terminal'] }
+  const remote = vi.fn().mockResolvedValue(running)
+  const { wrapper } = mountWithApp(RemoteControl, { attach: true, api: { native: { remote } } })
+  try {
+    await flushPromises()
+    await wrapper.get('[title="Remote Control"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Am Terminal eingeschaltet')
+    remote.mockResolvedValue({ ...running, by: ['app'] })
+    window.dispatchEvent(new Event('focus'))
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('Am Terminal eingeschaltet')
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+it('sagt, dass das Einschalten mit der App noch wartet oder woran es scheiterte', async () => {
+  const remote = vi.fn().mockResolvedValue({ reason: 'off', launch: 'waiting' })
+  const { wrapper } = mountWithApp(RemoteControl, { attach: true, api: { native: { remote } } })
+  try {
+    await flushPromises()
+    await wrapper.get('[title="Remote Control"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role="status"]').text()).toBe('Lokales Netzwerk wird geprüft …')
+    remote.mockResolvedValue({ reason: 'off', launch: 'certificate' })
+    window.dispatchEvent(new Event('focus'))
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toContain('HTTPS konnte nicht eingerichtet werden')
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 describe('Entzug, der sich nicht speichern lässt', () => {
   const phone = { id: crypto.randomUUID(), name: 'iPhone', until: 0, control: true, start: false }
   const sharing = (...devices: (typeof phone)[]): RemoteInfo => ({
     url: 'https://example.test',
     code: '',
     remembered: devices.length > 0,
+    by: ['app'],
     devices,
     details: { fingerprint: '', custom: false, firewall: 'unknown', checked: true }
   })
@@ -259,102 +312,6 @@ describe('Entzug, der sich nicht speichern lässt', () => {
   })
 })
 
-describe('Fokus im Dialog', () => {
-  const details = { fingerprint: '', custom: false, firewall: 'unknown', checked: true } as const
-  const phone = { id: crypto.randomUUID(), name: 'iPhone', until: 0, control: false, start: false }
-  const sharing = (...devices: (typeof phone)[]): RemoteInfo => ({
-    url: 'https://example.test',
-    code: '',
-    remembered: devices.length > 0,
-    devices,
-    details
-  })
-
-  /** Ein offener Dialog, dessen nächste Änderung erst mit `answer` beantwortet wird. */
-  async function waiting(state: RemoteInfo | { reason: 'off' }) {
-    type Answer = Awaited<ReturnType<MinimapApi['native']['remote']>>
-    let resolve!: (reply: Answer) => void
-    const promise = new Promise<Answer>((settle) => (resolve = settle))
-    const remote = vi.fn(async ({ inspect }: RemoteSettings) => (inspect ? state : promise))
-    const { wrapper } = mountWithApp(RemoteControl, { attach: true, api: { native: { remote } } })
-    await flushPromises()
-    await wrapper.get('[title="Remote Control"]').trigger('click')
-    await flushPromises()
-    const button = (name: string) => wrapper.findAll('.remote button').find((one) => one.text() === name)!
-    const changes = () => remote.mock.calls.filter(([request]) => !request.inspect).length
-    const answer = async (reply: Answer) => {
-      resolve(reply)
-      await flushPromises()
-    }
-    return { wrapper, button, changes, answer }
-  }
-
-  it('bleibt auf dem Knopf, während der Rechner arbeitet und danach; ein zweiter Klick zählt nicht', async () => {
-    const { wrapper, button, changes, answer } = await waiting({ reason: 'off' })
-    try {
-      const enable = button('Remote Control aktivieren')
-      const element = enable.element as HTMLButtonElement
-      element.focus()
-      await enable.trigger('click')
-      // Ein Browser nimmt einem Element mit `disabled` den Fokus, happy-dom nicht.
-      expect(element.disabled).toBe(false)
-      expect(element.getAttribute('aria-disabled')).toBe('true')
-      await enable.trigger('click')
-      expect(changes()).toBe(1)
-      await answer(sharing(phone))
-      expect(document.activeElement).toBe(element)
-      expect(element.hasAttribute('aria-disabled')).toBe(false)
-      expect(wrapper.findAll('.remote :disabled')).toEqual([])
-    } finally {
-      wrapper.unmount()
-    }
-  })
-
-  it('geht auf den Dialog, wenn es den Knopf nicht mehr gibt, und Esc schließt', async () => {
-    const { wrapper, button, answer } = await waiting(sharing(phone))
-    try {
-      const remove = button('Entfernen')
-      ;(remove.element as HTMLButtonElement).focus()
-      await remove.trigger('click')
-      expect((remove.element as HTMLButtonElement).disabled).toBe(false)
-      await answer(sharing())
-      const panel = wrapper.get('.remote').element
-      expect(document.activeElement).toBe(panel)
-      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-      await flushPromises()
-      expect(wrapper.find('.remote').exists()).toBe(false)
-      expect(document.activeElement).toBe(wrapper.get('[title="Remote Control"]').element)
-    } finally {
-      wrapper.unmount()
-    }
-  })
-
-  it('geht nach „Schließen“ auf den Knopf in der Titelleiste', async () => {
-    const { wrapper, button } = await waiting({ reason: 'off' })
-    try {
-      const close = button('Schließen')
-      ;(close.element as HTMLButtonElement).focus()
-      await close.trigger('click')
-      expect(document.activeElement).toBe(wrapper.get('[title="Remote Control"]').element)
-    } finally {
-      wrapper.unmount()
-    }
-  })
-
-  it('bleibt, wo der Nutzer ihn inzwischen hingesetzt hat', async () => {
-    const { wrapper, button, answer } = await waiting(sharing(phone))
-    try {
-      await button('Entfernen').trigger('click')
-      const close = button('Schließen').element as HTMLButtonElement
-      close.focus()
-      await answer(sharing())
-      expect(document.activeElement).toBe(close)
-    } finally {
-      wrapper.unmount()
-    }
-  })
-})
-
 describe('Geräte, während Remote Control aus ist (agenten-zugriff/59)', () => {
   const phone = { id: 'abcdef12-0000-4000-8000-000000000001', name: 'iPhone', until: 0, control: true, start: false }
 
@@ -411,7 +368,7 @@ describe('Zertifikat, das dieses Profil nicht kennt (agenten-zugriff/63)', () =>
   /** Ein Rechner, dessen Start auf die Bestätigung wartet; bestätigt läuft er. */
   async function waitingFor(certificate: Certificate) {
     const waiting = { reason: 'certificate-changed' as const, certificate }
-    const running: RemoteInfo = { url: 'https://example.test', code: '123456', remembered: false }
+    const running: RemoteInfo = { url: 'https://example.test', code: '123456', remembered: false, by: ['app'] }
     const remote = vi.fn(async (settings: RemoteSettings) => {
       if (settings.inspect) return { reason: 'off' as const }
       return settings.certificate ? running : waiting

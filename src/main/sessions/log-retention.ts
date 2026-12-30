@@ -65,6 +65,7 @@ export function retentionPlan(entries: NativeEntry[], policy: LogPolicy, selecte
 export function prune(entries: NativeEntry[], rows: ReturnType<typeof retentionPlan>['rows']) {
   const remove = new Set(rows.filter((r) => r.cause).map((r) => r.id))
   const undo: (() => void)[] = []
+  const changed: NativeEntry[] = []
   for (const entry of entries) {
     const before = entry.verifiedDiffs
     if (!before) continue
@@ -79,6 +80,7 @@ export function prune(entries: NativeEntry[], rows: ReturnType<typeof retentionP
       .map((group) => ({ ...group, files: group.files.filter(keep) }))
       .filter((group) => group.files.length)
     if (marks.size === (omitted?.length ?? 0)) continue
+    changed.push(entry)
     entry.verifiedDiffs = next
     entry.omittedDiffs = [...marks]
     undo.push(() => {
@@ -86,7 +88,10 @@ export function prune(entries: NativeEntry[], rows: ReturnType<typeof retentionP
       entry.omittedDiffs = omitted
     })
   }
-  return () => {
-    for (const restore of undo) restore()
+  return {
+    changed,
+    undo() {
+      for (const restore of undo) restore()
+    }
   }
 }

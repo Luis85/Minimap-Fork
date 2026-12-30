@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "{{ordner:Projekt Übersicht}}": {
+    "x": 20,
+    "y": 20,
+    "width": 1200,
+    "height": 800,
+    "maximized": false
+  },
+  "{{ordner:werkzeug}}": {
+    "x": 10,
+    "y": 20,
+    "width": 1200,
+    "height": 800,
+    "maximized": true
+  }
+}

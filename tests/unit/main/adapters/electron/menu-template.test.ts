@@ -56,6 +56,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       ['Explorer', `${mod}+Shift+E`],
       ['Sessions', `${mod}+Shift+S`],
       ['Nächste Session, die dich braucht', `${mod}+Shift+A`],
+      ['Laufzeiten der Checks', undefined],
       ['Nächste Entscheidung', `${mod}+Shift+K`],
       // Die übrigen Ribbon-Bereiche ohne Kürzel (app-rahmen/64, Entscheidung 16).
       ['Workspace', undefined],
@@ -133,6 +134,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       'Explorer',
       'Sessions',
       'Nächste Session, die dich braucht',
+      'Laufzeiten der Checks',
       'Nächste Entscheidung',
       'Workspace',
       'Inbox',

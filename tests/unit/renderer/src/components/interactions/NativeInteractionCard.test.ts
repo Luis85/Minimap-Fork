@@ -77,3 +77,22 @@ describe('Gesperrte Rückfrage an der Karte im nativen Chat', () => {
     wrapper.unmount()
   })
 })
+
+it('bietet den eigenen Text zu einer geänderten Frage erst nach „Text behalten“ zum Senden an (remote-control/431)', async () => {
+  const { wrapper } = mountWithApp(InChat, { props: { item: base, state: 'free' } })
+  const store = useInteractionsStore()
+  const named = (name: string) => wrapper.findAll('button').find((each) => each.text() === name)
+  store.items = [base]
+  store.draftOwn('i1', 'Passt so')
+  await flushPromises()
+  expect(named('Eigene Antwort senden')).toBeDefined()
+  const newer = { ...base, version: 2 }
+  store.items = [newer]
+  await wrapper.setProps({ item: newer })
+  expect(named('Eigene Antwort senden')).toBeUndefined()
+  store.draftOwn('i1', 'Passt auch so')
+  await flushPromises()
+  expect(named('Eigene Antwort senden')).toBeUndefined()
+  await named('Text behalten')!.trigger('click')
+  expect(named('Eigene Antwort senden')).toBeDefined()
+})

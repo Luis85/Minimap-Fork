@@ -2,6 +2,7 @@
 // genau eines von Paket und HTML, Inline-HTML ist immer `index.html` und kommt auf demselben Weg zum Stand.
 import { describe, expect, it } from 'vitest'
 import { pageSourceOf, readCustomPage } from '@src/shared/interactions/custom-page'
+import { defaultPurpose } from '@src/shared/interactions/purposes'
 
 const question = {
   id: 'wahl',
@@ -31,5 +32,32 @@ describe('readCustomPage mit Inline-HTML', () => {
       { type: 'custom', html: '<p>x</p>', entry: 'seite.html', question }
     ])
       expect(readCustomPage(content), JSON.stringify(content)).toMatchObject({ reason: 'invalid_input' })
+  })
+})
+
+describe('Seite ohne Frage (remote-control/144)', () => {
+  const content = { type: 'custom', package: '.scratch/shop/prototype/kasse' }
+
+  it('ist zum Ansehen: ein Bericht, auf den niemand antwortet', () => {
+    expect(readCustomPage(content)).toMatchObject({ package: '.scratch/shop/prototype/kasse', entry: 'index.html' })
+    expect(defaultPurpose(content)).toBe('report')
+    expect(defaultPurpose({ ...content, question })).toBe('decision')
+  })
+
+  it('nimmt weder ein Schema noch eine Antwort im Rahmen an, denn beides braucht eine Frage', () => {
+    const missing = { reason: 'invalid_input', path: '/content/question', rule: 'required' }
+    expect(readCustomPage(content, { type: 'object' })).toMatchObject(missing)
+    expect(readCustomPage({ type: 'custom', html: '<p>x</p>', answer: 'frame' })).toMatchObject(missing)
+  })
+
+  it.each([
+    '.scratch/shop/issues',
+    '.scratch/shop/prototype',
+    '.scratch/../prototype/kasse',
+    '.scratch/shop/prototype/../../..',
+    '.scratch/shop/prototype/.git',
+    '.git/shop/prototype/kasse'
+  ])('nimmt den Ordner „%s“ nicht an', (path) => {
+    expect(readCustomPage({ type: 'custom', package: path })).toMatchObject({ reason: 'invalid_input' })
   })
 })

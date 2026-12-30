@@ -79,6 +79,7 @@ import {
 } from './work-context-continuations'
 import { beginExchange, exchangeMaterial, settleExchange } from './work-context-exchanges'
 import { deleteContext, deletionScope, exportTargets } from './work-context-deletion'
+import { forgetSessions } from './work-context-session-removal'
 import { reapplyRemovals, recordRemovals, recordsRemovals, removalsPath, type Restored } from './work-context-removals'
 
 const text = v.string()
@@ -173,6 +174,7 @@ const handlers: Handlers = {
   'session-links': sessionLinks,
   'attach-session': attachSession,
   'detach-session': detachSession,
+  'forget-sessions': forgetSessions,
   'reserve-context': reserveContext,
   'settle-context': settleContext,
   sources,

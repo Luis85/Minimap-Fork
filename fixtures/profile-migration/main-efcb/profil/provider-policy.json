@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "{{ordner:Projekt Übersicht}}": {
+    "trusted": true,
+    "readOnly": true,
+    "instances": [
+      "claude",
+      "codex"
+    ],
+    "kinds": [
+      "native"
+    ],
+    "autonomous": false
+  },
+  "{{ordner:werkzeug}}": {
+    "trusted": false
+  }
+}

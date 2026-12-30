@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { isOccupied } from '../../../../shared/sessions/native-reason'
 import type { TeamMember, TeamEvidence } from '../../../../shared/sessions/native-team'
 import { isProjectStop } from '../../../../shared/cli-calls/types'
 import { useMessages } from '../../composables/use-i18n'
@@ -13,7 +14,7 @@ const t = computed(() => messages.value.nativeTeam)
 const failure = computed(() => {
   const { failure: reason } = props.member
   if (isProjectStop(reason)) return messages.value.failures.refusals[reason]
-  return reason === 'busy' ? t.value.conflict : t.value.failed
+  return isOccupied(reason) ? t.value.conflict : t.value.failed
 })
 const proof = ref<TeamEvidence>()
 const loading = ref(false)

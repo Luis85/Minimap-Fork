@@ -99,6 +99,10 @@ export interface GitWorkflow {
   advanceBranch(repo: string, branch: string): Promise<GitResult<string>>
   /** Spult den ausgecheckten Branch auf den Commit vor (`merge --ff-only`). */
   fastForward(folder: string, commit: string): Promise<GitResult<string>>
+  /** Die Namen direkt im Ordner `folder` dieses Commits, ohne ihn auszuchecken; leer, wenn es ihn dort nicht gibt. */
+  namesAt(repo: string, commit: string, folder: string): Promise<GitResult<string[]>>
+  /** Der Text einer Datei dieses Commits, so wie Git ihn hier auschecken würde. */
+  textAt(repo: string, commit: string, path: string): Promise<GitResult<string>>
   index(repo: string, head: string): Promise<GitResult<string>>
   commit(
     repo: string,

@@ -9,7 +9,9 @@ export const reviewSignals = v.object({
   requested: v.boolean(),
   changesRequested: v.boolean(),
   unresolved: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
-  partial: v.boolean()
+  partial: v.boolean(),
+  /** Ob er mit seiner Basis im Konflikt steht; fehlt, solange die Plattform es nicht weiß. */
+  conflict: v.exactOptional(v.boolean())
 })
 export const prPlatformSchema = v.object({
   kind: v.picklist(['github', 'azure-devops']),
@@ -22,7 +24,9 @@ export const prPlatformSchema = v.object({
   author: v.string(),
   /** Ob das angemeldete Konto ihn angelegt hat; ohne Angabe entscheidet der Name in `author`. */
   own: v.exactOptional(v.boolean()),
-  repository: v.string()
+  repository: v.string(),
+  /** Sein Branch liegt in einem anderen Repository. */
+  fork: v.exactOptional(v.literal(true))
 })
 export type PrPlatform = v.InferOutput<typeof prPlatformSchema>
 type OnPlatform = { platform: PrPlatform | null }

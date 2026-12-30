@@ -24,6 +24,7 @@ import {
   type Situation
 } from '@tests/files/data-folder-world'
 import { codex, ownAgent } from '@tests/support/agent-api-example'
+import { noChats } from '@tests/fakes/own-chat'
 
 const FILE = `ordner/${SECRET_NAME}.md`
 const OPEN: ViewSubject = { kind: 'file', entry: 'README.md' }
@@ -96,6 +97,7 @@ async function setup(situation: Situation, shownOf: (entry: string, context: Dat
       services: noServices,
       ...(root !== undefined && { boardRoot: async () => root }),
       autopilots: { proposals: () => undefined, nameOf: () => 'Codex' },
+      chats: noChats,
       core: windowlessCore(),
       catalog: { available: () => KERNEL_OPERATIONS }
     }),

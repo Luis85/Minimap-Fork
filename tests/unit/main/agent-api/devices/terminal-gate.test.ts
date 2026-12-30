@@ -176,7 +176,7 @@ it.each(['paired', 'start', 'control'])('prüft jede Eingabe direkt mit den Rech
       first: { sequence }
     } = await openScreen(caller)
     const answer = await caller.call(typing.operation, { session: 's', sequence, ...input })
-    const allowed = token === 'control' || input.kind === 'prompt'
+    const allowed = token === 'control'
     expect(answer).toMatchObject(allowed ? { ok: true } : denied)
     expect(write.mock.calls.map(([text]) => text)).toEqual(allowed ? expected : [])
     await stream.return?.()
@@ -187,9 +187,9 @@ it('weist ohne Kopplung oder ohne Fenster beide Operationen am Tor ab', async ()
   const { device, page, screen, write } = setup()
   for (const [token, reason] of [
     ['unknown', 'no-caller'],
-    ['paired', 'no-window']
+    ['control', 'no-window']
   ] as const) {
-    if (token === 'paired') page.close()
+    if (token === 'control') page.close()
     expect(await device(token).subscribe(watching.operation, watching.input)).toEqual({ reason })
     expect(await device(token).call(typing.operation, typing.input)).toEqual({ reason })
   }
@@ -197,7 +197,7 @@ it('weist ohne Kopplung oder ohne Fenster beide Operationen am Tor ab', async ()
   expect(write).not.toHaveBeenCalled()
 })
 
-it('tippt einen gekoppelten Auftrag auch nach Verlust der Zusatzrechte zu Ende', async () => {
+it('sendet kein Enter mehr, wenn das Recht nach dem Einfügen eines Auftrags entzogen wird', async () => {
   const { device, state, write } = setup()
   const caller = device('control')
   const { stream, first } = await openScreen(caller)
@@ -207,13 +207,31 @@ it('tippt einen gekoppelten Auftrag auch nach Verlust der Zusatzrechte zu Ende',
     return true
   })
   try {
-    expect(await caller.call(typing.operation, { ...typing.input, sequence: first.sequence })).toMatchObject({
-      ok: true
-    })
-    expect(write.mock.calls).toEqual([['\x1b[200~Test\x1b[201~'], ['\r']])
+    expect(await caller.call(typing.operation, { ...typing.input, sequence: first.sequence })).toHaveProperty('reason')
+    expect(write.mock.calls).toEqual([['\x1b[200~Test\x1b[201~']])
   } finally {
     await stream.return?.()
   }
+})
+
+it('schreibt nichts ins Terminal, wenn das Recht zwischen Annahme und Zustellung eines Auftrags entzogen wird', async () => {
+  const { device, listedNow, state, write } = setup()
+  const caller = device('control')
+  const { stream, first } = await openScreen(caller)
+  await stream.return?.()
+  const accepted = deferred<void>()
+  const resume = deferred<void>()
+  listedNow.mockImplementationOnce(async () => {
+    accepted.resolve()
+    await resume.promise
+    return { status: 'free', location: 'background' } as const
+  })
+  const waiting = caller.call(typing.operation, { ...typing.input, sequence: first.sequence })
+  await accepted.promise
+  state.control = false
+  resume.resolve()
+  expect(await waiting).toHaveProperty('reason')
+  expect(write).not.toHaveBeenCalled()
 })
 
 it.each([
@@ -241,7 +259,7 @@ it.each([
 
 it('prüft den Auftrag ohne die HTTPS-Route vor dem Schreiben', async () => {
   const { device, write } = setup()
-  const caller = device()
+  const caller = device('control')
   const {
     stream,
     first: { sequence }
@@ -300,7 +318,7 @@ it.each([
 
 it('sendet kein Enter, wenn sich der Arbeitsordner nach dem Einfügen auf den Datenordner richtet', async () => {
   const { device, listedNow, state, write } = setup()
-  const caller = device()
+  const caller = device('control')
   const { stream, first } = await openScreen(caller)
   await stream.return?.()
   listedNow.mockImplementation(async () => {
@@ -315,7 +333,7 @@ it('sendet kein Enter, wenn sich der Arbeitsordner nach dem Einfügen auf den Da
 
 it('sendet trotz gültiger Kopplung kein Enter, wenn nach dem Einfügen die Freigabe des Aufrufs endet', async () => {
   const { device, write } = setup()
-  const caller = device()
+  const caller = device('control')
   const { stream, first } = await openScreen(caller)
   await stream.return?.()
   const result = await caller.call(

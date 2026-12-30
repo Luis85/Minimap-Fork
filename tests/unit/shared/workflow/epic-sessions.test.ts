@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { epicSessionsFrom, knownEpicSessions, withEpicSession } from '@src/shared/workflow/epic-sessions'
+import {
+  epicSessionsFrom,
+  knownEpicSessions,
+  withEpicSession,
+  withoutEpicSessions
+} from '@src/shared/workflow/epic-sessions'
 import { sid, sids } from '../../../fakes/session-id'
 
 const env = '/projekte/alpha'
@@ -65,6 +70,25 @@ describe('withEpicSession', () => {
 
   it('schreibt nichts für eine ungültige Epic-ID', () => {
     expect(withEpicSession({}, env, 'Kein Epic', sid('s1'), 'posix')).toBeUndefined()
+  })
+})
+
+describe('withoutEpicSessions', () => {
+  const link = { konto: 'x' }
+  it('nimmt nur die genannte Session weg und lässt stehen, was eine andere Fassung ablegte', () => {
+    const stored = { '/env': { alpha: [sid('s1'), link], beta: [sid('s2')], 'Kein Epic': 7 } }
+    expect(withoutEpicSessions(stored, '/env', 'alpha', [sid('s1')], 'posix')).toEqual({
+      '/env': { alpha: [link], beta: [sid('s2')], 'Kein Epic': 7 }
+    })
+    expect(withoutEpicSessions(stored, '/env', 'beta', [sid('s2')], 'posix')).toEqual({
+      '/env': { alpha: [link, sid('s1')], 'Kein Epic': 7 }
+    })
+  })
+
+  it('schreibt nichts, wenn keine von ihnen dort hängt', () => {
+    expect(
+      withoutEpicSessions({ '/env': { alpha: [sid('s1')] } }, '/env', 'alpha', [sid('s2')], 'posix')
+    ).toBeUndefined()
   })
 })
 

@@ -129,6 +129,8 @@
         "publicFiles": ["src/main/mcp-endpoint/index.ts"]
       },
       { "name": "menu", "patterns": ["src/main/menu/**"], "publicFiles": ["src/main/menu/index.ts"] },
+      // Die Checks eines Projekts (checks/01, ADR 0067): lesen ihre Definitionen über den Port der Dateien.
+      { "name": "checks", "patterns": ["src/main/checks/**"], "publicFiles": ["src/main/checks/index.ts"] },
       // Der Dienst der Projektkarte je Umgebung (workflow-board/71): liest Board, Sessions und Pull Requests zusammen.
       {
         "name": "project-map",
@@ -280,6 +282,8 @@
       { "from": "workflow", "allow": ["lifecycle", "page", "workflows"] },
       // Arbeitsstände (M15): nur Ports, kein anderer Ordner.
       { "from": "work-contexts", "allow": [] },
+      // Checks (ADR 0067): nur Ports; die Workflows kennen sie nicht, und sie rufen sie nicht direkt.
+      { "from": "checks", "allow": [] },
       { "from": "pull-requests", "allow": ["work-contexts", "workflows"] },
       { "from": "project-map", "allow": ["page", "pull-requests", "sessions", "workflow"] },
       { "from": "studio", "allow": ["page", "providers"] },
@@ -441,6 +445,7 @@
           "agent-inbox",
           "agent-profiles",
           "chat-preview",
+          "checks",
           "azure-devops",
           "autopilot",
           "claude-check",

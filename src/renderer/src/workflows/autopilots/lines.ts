@@ -16,7 +16,11 @@ type Workflows = Messages['workflows']
 
 /** Der Auslöser in einer Zeile: ein Ereignis mit seinem Filter, sonst die Art mit ihrem Ziel. */
 export function triggerLine(trigger: Trigger, project: ProjectChoices, labels: Workflows['monitor']['triggers']) {
-  if (trigger.kind === 'event') return describeEvent(trigger.event, trigger.where ?? {}, project)
+  if (trigger.kind === 'event') {
+    const names = [trigger.event, ...(trigger.also ?? [])]
+    const lines = names.map((name) => describeEvent(name, trigger.where ?? {}, project))
+    return new Intl.ListFormat(currentLanguage(), { type: 'disjunction' }).format(lines)
+  }
   const kind = labels[trigger.kind]
   if (trigger.kind === 'schedule') return `${kind} · ${trigger.minutes} ${labels.minutes}`
   return 'path' in trigger ? `${kind} · ${trigger.path}` : kind

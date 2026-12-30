@@ -9,6 +9,7 @@ import {
   callerScope,
   createAccessRegister,
   createAgentApiGate,
+  withHumanOnlyLog,
   type AnyOperationHandler,
   type RecognizedCaller
 } from '@src/main/agent-api'
@@ -166,6 +167,8 @@ describe('das Fenster', () => {
       'workflows.revoke': { file: 'a.bpmn' },
       'workflows.save-secret': { name: 'registry', value: 'geheim' },
       'workflows.activate': { plan: { id: 'review', version: '1', file: 'Review.bpmn', permissions: [] }, values: {} },
+      'workflows.pending-grant-requests': {},
+      'workflows.decide-grant-request': { request: 'bitte', seen: 'a', decision: 'decline' },
       ...SKILLS,
       'access.journal': {},
       'access.grant': { holder, level: 'see', duration: '1h' },
@@ -196,6 +199,8 @@ describe('das Fenster', () => {
       ['workflows.grant', { right: { kind: 'interceptor', runId: 'lauf', sequence: 1, interceptor: 'wache' } }],
       ['workflows.revoke', { file: 'a.bpmn' }],
       ['workflows.save-secret', { name: 'registry', value: 'geheim' }],
+      ['workflows.pending-grant-requests', {}],
+      ['workflows.decide-grant-request', { request: 'bitte', seen: 'a', decision: 'decline' }],
       ['access.grant', { holder, level: 'see', duration: '1h' }],
       ['access.pre-grant', { holder, level: 'see' }],
       ['client-tokens.create', { name: 'Neu' }],
@@ -227,4 +232,15 @@ it('der Grund ist einer des Zugriffs (Exitcode 3) mit einem Wort in beiden Sprac
   expect(messagesFor('en').agentReasons['human-only']).toBe('human only')
   expect(cliWordsOf('de').reasons['human-only']).toBe('nur für den Menschen, im Fenster von Minimap')
   expect(cliWordsOf('en').reasons['human-only']).toBe('for the human only, in the Minimap window')
+})
+
+it('ein abgelehnter Versuch steht im Protokoll, mit der Operation und ohne die Eingabe', async () => {
+  const warn = vi.fn()
+  const { gate } = setup()
+  const noted = withHumanOnlyLog(gate, { warn })
+  const input = { runId: 'geheim' }
+  expect(await noted.answer({ operation: 'workflows.answer', caller: ownAgent, input })).toEqual(refused)
+  await noted.answer({ operation: echo.id, caller: ownAgent, input: {} })
+  const line = { called: 'workflows.answer', caller: 'minimap-agent' }
+  expect(warn).toHaveBeenCalledExactlyOnceWith('agent-api.human-only', line)
 })

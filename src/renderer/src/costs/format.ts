@@ -137,3 +137,13 @@ export function formatDay(day: string, style: DayStyle): string {
   if (!parts) return day
   return formats().days[style].format(Date.UTC(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])))
 }
+
+/** `45 s`, `2 min 30 s`, `1 h 4 min`: genauer als `formatDuration`, das ab einer Minute die Sekunden weglässt. */
+export function durationWord(ms: number): string {
+  const units = m().costs.duration
+  const seconds = Math.round(ms / 1000)
+  const minutes = Math.floor(seconds / 60)
+  if (minutes >= 60) return units.hours(Math.floor(minutes / 60), minutes % 60)
+  if (!minutes) return units.seconds(seconds)
+  return seconds % 60 ? `${units.minutes(minutes)} ${units.seconds(seconds % 60)}` : units.minutes(minutes)
+}

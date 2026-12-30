@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import { absolutePath } from '@src/shared/brands'
+import { memoryFiles } from '@tests/fakes/memory-files'
 
 const [one, two] = [absolutePath('/projekte/eins'), absolutePath('/projekte/zwei')]
 
@@ -119,4 +120,32 @@ it('stellt Rückfragen des Autopiloten nur, solange eine Erweiterung dafür an i
   expect(all.asksAutopilotQuestions()).toBe(true)
   added.dispose()
   expect(all.asksAutopilotQuestions()).toBe(false)
+})
+
+describe('Beigetragene Workflows (ADR 0068)', () => {
+  it('nur unter der Kennung der Erweiterung, und nur, solange sie läuft', async () => {
+    const all = createPluginContributions({ error: vi.fn() })
+    const named = (id: string) => ({ id, name: id, version: 'v1', nodes: [], lanes: [], flows: [] })
+    const added = all.add('probe', {
+      workflowDefinitions: { of: async () => [named('probe:eins'), named('review'), named('andere:eins')] }
+    })
+    const read = () => Promise.all(all.workflowDefinitions().map((of) => of(memoryFiles({}), one)))
+    expect(await read()).toEqual([[named('probe:eins')]])
+    added.dispose()
+    expect(await read()).toEqual([])
+  })
+
+  it('nach den Dateien hinter einer Fassung fragt der Kern nur die Erweiterung, der sie gehört', async () => {
+    const all = createPluginContributions({ error: vi.fn() })
+    const version = (id: string) => ({ id, version: 'v1' })
+    const sources = vi.fn(async () => [{ path: 'eins.yaml', text: 'run: eins.mjs' }])
+    const added = all.add('probe', { workflowDefinitions: { of: async () => [], sources } })
+    expect(await all.workflowSources(memoryFiles({}), one, version('andere:eins'))).toBeUndefined()
+    expect(sources).not.toHaveBeenCalled()
+    expect(await all.workflowSources(memoryFiles({}), one, version('probe:eins'))).toEqual(
+      await sources.mock.results[0]?.value
+    )
+    added.dispose()
+    expect(await all.workflowSources(memoryFiles({}), one, version('probe:eins'))).toBeUndefined()
+  })
 })

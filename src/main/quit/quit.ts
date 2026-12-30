@@ -84,7 +84,7 @@ export function runningAmong(sessions: readonly Session[], terminals: CountedSes
   return [...new Map(counted.map((session) => [session.id, session])).values()]
 }
 
-const runningSessions = async ({ openSessions, terminals }: CountedSessions): Promise<Session[]> =>
+export const runningSessions = async ({ openSessions, terminals }: CountedSessions): Promise<Session[]> =>
   runningAmong(await openSessions(), terminals)
 
 /**

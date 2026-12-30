@@ -83,7 +83,7 @@
           "content": {
             "model": "opus",
             "effortLevel": "low",
-            "modelSettings": { "claude-opus-5-5": { "effortLevel": "high" } }
+            "modelSettings": { "claude-opus-5-6": { "effortLevel": "high" } }
           }
         }
       ],
@@ -93,7 +93,7 @@
     {
       "note": "Model unter Alias, mit [1m] und Datum",
       "files": [
-        { "scope": "project", "content": { "modelSettings": { "Claude-Sonnet-5-5-20261101[1m]": { "effortLevel": "medium" } } } }
+        { "scope": "project", "content": { "modelSettings": { "Claude-Sonnet-5-6-20261201[1m]": { "effortLevel": "medium" } } } }
       ],
       "variables": {},
       "chosenModel": "sonnet",

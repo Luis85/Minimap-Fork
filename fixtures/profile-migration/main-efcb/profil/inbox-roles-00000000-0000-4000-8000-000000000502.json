@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "agent:pruefer": {
+    "profile": {
+      "id": "pruefer",
+      "name": "Vorlage pruefer",
+      "description": "kurz",
+      "schemaVersion": 2,
+      "capabilities": [
+        "review"
+      ],
+      "provider": "claude-code",
+      "model": "default",
+      "effort": "default",
+      "activation": "manual",
+      "allowedTargets": [],
+      "capabilityProfile": "read-only",
+      "maxConcurrentRuns": 1,
+      "body": "Prüfe gründlich."
+    },
+    "fingerprint": "4c17c5cd5227a65d8cc04bd2f1d8bab154fe47d4db29feaf53c9e44b76f99737"
+  },
+  "agent:schreiber": {
+    "profile": {
+      "id": "schreiber",
+      "name": "Vorlage schreiber",
+      "description": "kurz",
+      "schemaVersion": 2,
+      "capabilities": [
+        "review"
+      ],
+      "provider": "claude-code",
+      "model": "default",
+      "effort": "default",
+      "activation": "manual",
+      "allowedTargets": [],
+      "capabilityProfile": "read-only",
+      "maxConcurrentRuns": 1,
+      "body": "Prüfe gründlich."
+    },
+    "fingerprint": "8667407ebc1a12f36c79dcbd88bd8caa579c9743c1db4e7f39a61f387dfc79aa"
+  }
+}

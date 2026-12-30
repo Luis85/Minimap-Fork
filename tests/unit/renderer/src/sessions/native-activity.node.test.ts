@@ -44,6 +44,8 @@ describe('Hinweis zu einem Ereignis', () => {
     const failed = (reason: string) => notice({ kind: 'failed', reason, reusable: true }, { provider: 'ollama' })
     expect(failed('step-limit')).toBe('Schrittgrenze erreicht')
     expect(failed('context-full')).toBe('Kontext voll')
+    expect(failed('output-limit')).toBe('Ausgabe zu groß. Die nächste Nachricht setzt den Chat fort.')
+    expect(failed('timeout')).toBe('Der Agent antwortete zu lange nicht. Die nächste Nachricht setzt den Chat fort.')
     expect(failed('server-crashed')).toBe('Ollama abgestürzt (vermutlich zu wenig Speicher)')
     const english = messagesFor('en')
     expect(activityNotice(event({ kind: 'failed', reason: 'step-limit', reusable: true }), english, {})).toBe(

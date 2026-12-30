@@ -136,8 +136,8 @@ const { rows, retry } = useWindowStart()
   <!-- Die Titelzeile über jeder Ansicht (app-rahmen/28); darunter rollt nur die Ansicht. -->
   <!-- `data-claude`: der Stand der Prüfung, für die E2E (app-rahmen/32). -->
   <div class="app-frame" :data-claude="startup.claude?.state">
-    <TitleBar v-if="environment" :environment="environment" />
-    <TitleBarShell v-else />
+    <TitleBar v-if="view === 'environment' && environment" :environment="environment" />
+    <TitleBarShell v-else :remote="view === 'start'" />
     <GitRequirement
       v-if="view !== 'loading'"
       :key="environment?.path ?? 'start'"

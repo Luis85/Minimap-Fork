@@ -113,6 +113,11 @@ interface QuitFlow {
    */
   readonly request: (cancelled?: () => void) => void
   /**
+   * Beendet die App ohne Rückfrage, wenn `calm` zustimmt (remote-control/121). Sonst bleibt alles, wie es war. Verlangt
+   * inzwischen jemand das Beenden, kommt danach dessen Rückfrage.
+   */
+  readonly quitWhen: (calm: () => Promise<boolean>) => Promise<void>
+  /**
    * Beendet die App ohne Rückfrage, auch über eine offene hinweg, mit allen Schritten. Nur für den Kern ohne Fenster
    * (`serve-core.ts`): Er hat vorher selbst geprüft, was ihn hält, oder der Nutzer beendet ihn trotzdem. Bricht Electron
    * das Ende ab, ruft der Ablauf `cancelled` einmal, wie bei `request`.
@@ -177,10 +182,8 @@ function stepRunner(steps: readonly QuitStep[], { log, stepLimitMs }: Pick<QuitF
 export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   const { ask, quiet, steps, log } = options
   let phase: Phase = 'idle'
-  /** Ein Beenden kam, während die Rückfrage offen war: Endet sie ohne Beenden, kommt sie noch einmal. */
-  let again = false
-  /** Die offene Rückfrage ist beantwortet, das Beenden aber noch nicht beschlossen. */
-  let currentQuestion: { decided: boolean } | undefined
+  /** Die jeweils offene Rückfrage oder stille Ruheprüfung; eine überholte Antwort zählt nicht mehr. */
+  let currentQuestion: { decided: boolean; again: boolean; silent: boolean } | undefined
   /** Läuft, solange der Beschluss auf `will-quit` wartet. */
   let deadline: ReturnType<typeof setTimeout> | undefined
   /** Dieses `before-quit` kommt von `request`. */
@@ -215,34 +218,32 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
     }
   }
 
-  function question(): void {
+  /** Prüft die Ruhe oder fragt den Nutzer und übernimmt nur die Antwort auf den aktuellen Versuch. */
+  async function decide(calm?: () => Promise<boolean>): Promise<void> {
     // Spätere Wünsche gehören bei einer Wiederholung zur nächsten Rückfrage.
     const asked = requesters.length
+    const current = { decided: false, again: false, silent: !!calm }
     phase = 'asking'
-    again = false
-    const current = { decided: false }
     currentQuestion = current
     const isCurrent = () => phase === 'asking' && currentQuestion === current
-    void ask((value = true) => (current.decided = value), isCurrent)
-      .catch((error: unknown) => {
-        log.error('App beenden', error)
-        return false
-      })
-      .then((allowed) => {
-        // Inzwischen endete die Sitzung von Windows; die Schritte laufen schon.
-        if (!isCurrent()) return
-        if (allowed) {
-          // Eine Zusage gilt nur für die Wünsche, die beim Öffnen der Frage vorlagen.
-          for (const withdraw of requesters.splice(asked)) withdraw()
-          allow()
-          // Electron meldet `before-quit` noch einmal; diesmal geht es durch.
-          quit()
-          return
-        }
-        phase = 'idle'
-        cancel(again ? asked : requesters.length, again)
-        if (again && phase === 'idle') question()
-      })
+    let allowed = false
+    try {
+      allowed = await (calm ? calm() : ask((value = true) => (current.decided = value), isCurrent))
+    } catch (error) {
+      log.error('App beenden', error)
+    }
+    if (!isCurrent()) return
+    if (allowed) {
+      // Eine Zusage gilt nur für die Wünsche, die beim Öffnen der Frage vorlagen.
+      for (const withdraw of requesters.splice(asked)) withdraw()
+      allow()
+      // Electron meldet `before-quit` noch einmal; diesmal geht es durch.
+      quit()
+      return
+    }
+    phase = 'idle'
+    if (!calm) cancel(current.again ? asked : requesters.length, current.again)
+    if (current.again && phase === 'idle') void decide()
   }
 
   /** Die Schritte; `true`, solange auf einen gewartet wird. Danach beendet der Ablauf die App selbst. */
@@ -284,8 +285,8 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
     }
     // Electron wartet nicht. Der Ablauf beendet die App danach selbst noch einmal.
     event.preventDefault()
-    if (phase === 'asking') again ||= !currentQuestion?.decided
-    else question()
+    if (phase === 'asking' && currentQuestion) currentQuestion.again ||= !currentQuestion.decided
+    else void decide()
   })
 
   app.on('will-quit', (event) => {
@@ -303,7 +304,9 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
     if (phase === 'done' || (phase === 'idle' && quiet())) return
     options.systemEnding?.(true)
     event.preventDefault()
-    if (phase === 'idle' && !options.takes?.(false)) question()
+    // Eine stille Prüfung darf eine Abmeldeanfrage bei einem Abbruch nicht verschlucken.
+    if (phase === 'asking' && currentQuestion?.silent) currentQuestion.again = true
+    if (phase === 'idle' && !options.takes?.(false)) void decide()
   })
 
   // Die Sitzung endet, ob die App will oder nicht: ohne Rückfrage sofort die Schritte.
@@ -335,6 +338,9 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
       // Schon beschlossen, bevor Electron `before-quit` meldet: Dieses Beenden kommt vom Kern selbst (`takes`).
       allow()
       quit()
+    },
+    quitWhen: async (calm) => {
+      if (phase === 'idle') await decide(calm)
     },
     isAsking: () => phase === 'asking',
     isQuitting: () => phase !== 'idle' && phase !== 'asking'

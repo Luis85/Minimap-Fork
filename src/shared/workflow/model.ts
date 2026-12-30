@@ -277,6 +277,8 @@ export interface WorkflowSnapshot {
    * (`openBlockers`): Nur so zählt ein Blocker mit Worktree als erledigt (always-on-agents Q50, Q58).
    */
   doneInMain?: string[] | undefined
+  /** Die Ordner der Worktrees, deren Tickets in diesem Stand mitzählen; ohne Angabe nur der Hauptordner. */
+  worktrees?: string[] | undefined
 }
 
 /**

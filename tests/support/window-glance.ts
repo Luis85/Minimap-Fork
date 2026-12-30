@@ -17,6 +17,7 @@ import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { noShow } from '@tests/fakes/views'
+import { noChats } from '@tests/fakes/own-chat'
 
 /** Beide Antworten eines Fensters, das in seiner Umgebung keine private Fläche zeigt. */
 export function clearShownFiles(views: AgentApiHandlerParts['views']) {
@@ -45,6 +46,7 @@ export function glanceOver(
     views,
     shownFiles: parts.shownFiles ?? clearShownFiles(views),
     autopilots: noProposals,
+    chats: noChats,
     capture,
     ecsModel: noEcsModel,
     core: windowlessCore(),
