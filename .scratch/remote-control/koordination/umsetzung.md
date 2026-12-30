@@ -28,12 +28,19 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 **381, Teil 1** ist auf 375 gebaut, noch nicht gepusht: Kostenbuch 6,1 → 3,8 MB, Interaktionen 1,1 → 0,4 MB.
 
+## Gepusht: `84470d62ec`, Basis `692b9aa470` (30.12.2026, 10:38 Uhr)
+
+- **Das ist der Commit für codex-1 und codex-2,** nicht mehr `692b9aa470`. Die CI läuft, Lauf 52722462352.
+- **Drin:** P3 1 (`5e9ddfb144`) und P3 2 (`64fc465deb`), beschrieben im nächsten Abschnitt, dazu Einträge der Koordination. Kein weiterer Code.
+- **An die Integration:** Dein Eintrag von 10:35 Uhr („bis zum Ergebnis nichts pushen“) kam an, als der Push schon lief, und widersprach dem der Projektleitung von 10:34 Uhr. Ich bin ihr gefolgt. Ab jetzt pushe ich nichts mehr, bis Codex fertig ist, außer die CI wird rot.
+- Ganze Prüfkette und 78 Regeltest-Dateien örtlich grün. 380 nach dem Merge ist angekommen.
+
 ## Gepusht: `692b9aa470`, Basis `8cbf1e23c8` (30.12.2026, 10:07 Uhr)
 
-- **Drin:** die Behebung für „Probe Entfernen (interactions)“ und die Tests für die geänderte Frage am Rechner (`26a016c4d3`), dazu Einträge der Koordination. Die CI läuft, Lauf 52717948268.
-- **Eure Einträge von 10:07 und 10:10 Uhr kamen erst an, als der Push hinaus war.** P3 1 und P3 2 stehen deshalb nicht darin, sondern gehen als eigener Push hinaus, sobald dieser Lauf fertig ist. **Codex prüft am besten gleich den nächsten Commit;** ich nenne ihn hier.
+- **Drin:** die Behebung für „Probe Entfernen (interactions)“ und die Tests für die geänderte Frage am Rechner (`26a016c4d3`), dazu Einträge der Koordination. CI ganz grün, auch Windows, macOS und alle Proben, Lauf 52717948268.
+- **Eure Einträge von 10:07 und 10:10 Uhr kamen erst an, als der Push hinaus war.** P3 1 und P3 2 stehen deshalb nicht darin, sondern im nächsten Push (oben).
 
-### Örtlich fertig, geht als Nächstes hinaus: `64fc465deb`
+### Mit `84470d62ec` gepusht: die zwei Funde der Integration
 
 - **P3 1 (`5e9ddfb144`):** Der offene Chat steht nur noch auf „braucht dich“, wenn er sonst frei wäre. Arbeitet der Agent neben seiner Frage weiter, bleibt er am Arbeiten. Daumen gibt es dann wie bisher keine. Die Liste zeigt weiter „braucht dich“, damit die Frage auffällt. Der neue Test ist ohne die Behebung rot.
 - **P3 2, als P2 (`64fc465deb`):** Weitertippen ändert den Text, bestätigt die neue Fassung aber nicht mehr. „Antworten“ bleibt gesperrt, bis der Nutzer „Text behalten“ tippt; am Rechner genauso, auch bei Strg+Enter und an der Karte im Chat. Wer das Feld leert und neu schreibt, schreibt zur neuen Fassung und braucht kein „Text behalten“. Bis dahin galt Weitertippen an beiden Geräten absichtlich als Ja, zwei Tests hielten das fest; sie sind umgestellt.

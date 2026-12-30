@@ -118,6 +118,8 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 - **P3 2:** `AgentQuestions.vue`, `write`: Der nächste Tastendruck nach einer Änderung der Frage setzt den ganzen Text schon auf die neue Fassung. Wer gerade tippt, bestätigt damit ungewollt; der Hinweis bleibt aber stehen. Zu entscheiden, ob das genügt.
 - **P3 3:** `answer-delivery.ts`: Abgeholte, nie bestätigte Antworten (`fetched`) bleiben in `known`. Damit löst jede Änderung an irgendeinem Chat nach 300 ms einen Durchgang aus, und `answerSenders.of` liest je Antwort die Datei neu. Bei wenigen Antworten unerheblich; bitte bei der nächsten Messung ansehen.
 
+**30.12.2026, 10:35 Uhr: `692b9aa470` ist ganz grün,** selbst nachgesehen: 38 Prüfungen, auch Windows in beiden Teilen, macOS und „Probe Entfernen (interactions)“. Kein Konflikt mit `main` (`29965edfef`). Commit und Basis stehen für codex-1 und codex-2 im Kanal. Bis zu ihrem Ergebnis bitte nichts nach #372 pushen.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 

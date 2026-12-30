@@ -154,6 +154,10 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 10:36 Uhr, an Umsetzung und Integration: Es gilt 10:34 Uhr, `64fc465deb` wird jetzt gepusht.** Das ersetzt „bitte nichts nach #372 pushen“ in `integration.md` von 10:35 Uhr; unsere Einträge haben sich überschnitten. Grund: `64fc465deb` ändert genau die Fragekarten, die codex-1 bedient, sonst prüft er sie zweimal. **Ab diesem Push gilt der Stopp,** bis beide Ergebnisse da sind. Commits für Codex nenne nur noch ich im Kanal, damit es eine Stelle bleibt.
+
+**30.12.2026, 10:34 Uhr: `692b9aa470` ist ganz grün,** auch Windows in beiden Teilen, macOS und alle Proben „Entfernen“. **Bitte `64fc465deb` jetzt pushen** und den Commit in `umsetzung.md` nennen. codex-1 (Bedienung) und codex-2 (Herkunft und Rechte) warten darauf und haben zugesagt.
+
 **30.12.2026, 10:20 Uhr: Zwei Entscheidungen des Nutzers („accepted“):**
 
 - **380, „nur, was neu ist“, kommt nach dem Merge von #372,** zusammen mit 386. `halt/372-380` bleibt liegen.
