@@ -91,7 +91,7 @@ nichts
 
 ## Offen
 
-- Welche Aufgabentypen es gibt, wo die Regeln liegen und was bei Ausfall oder erschöpftem Kontingent geschieht.
+- Welchen Aufgabentyp ein freier Prompt bekommt, wo die Regeln liegen und was bei Ausfall oder erschöpftem Kontingent geschieht.
 - Was die Web-App über Remote Control hinaus kann.
 - `oxlint` lief lokal nicht durch (abgebrochen, vermutlich zu wenig Speicher); die CI muss es zeigen.
 
@@ -101,7 +101,7 @@ nichts
 <summary>Für Reviewer</summary>
 
 - Neuer ADR `0069-model-router-im-kern`.
-- Plan Zielarchitektur: E404 bis E407, dazu Einträge unter „ADRs“ und „Offen“.
+- Plan Zielarchitektur: E404 bis E408, dazu Einträge unter „ADRs“ und „Offen“.
 - E2, E14 und E17 gelten weiter: kein eigener Hintergrunddienst.
 - `docs/architecture.md` ist noch nicht nachgeführt.
 

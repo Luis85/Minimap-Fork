@@ -523,6 +523,7 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E405 | Der Kern bekommt später einen Model-Router. Er wählt für einen Prompt oder eine Aufgabe Anbieter und Modell, das Plugin des Anbieters führt den Aufruf aus. Er beginnt mit festen, sichtbaren Regeln je Aufgabentyp, die der Nutzer jederzeit überstimmen kann, und lernt vorerst nicht selbst. Terminal-Sessions routet er nicht (ADR `0069-model-router-im-kern`). | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | neu |
 | E406 | Rangfolge des Model-Routers: zuerst Datenschutz als harte Grenze (was lokal bleiben muss, geht nie an einen Cloud-Anbieter), dann Eignung für den Aufgabentyp, dann freies Kontingent und Kosten, zuletzt Tempo bei Gleichstand. | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | neu |
 | E407 | Ob Aufgaben lokal bleiben müssen, sagt eine Einstellung je Projekt; eine einzelne Aufgabe kann sie nur verschärfen. Der Router wählt beim Start einer Session oder eines Laufs, nie mitten im Gespräch, und nur unter erlaubten, angemeldeten Anbietern; Konten wechselt er nicht. Passt keiner, startet nichts, und der Grund steht da. Jede Wahl steht mit Regel und Grund im Journal. | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | neu |
+| E408 | Der Model-Router beginnt mit fünf Aufgabentypen: Planen, Umsetzen, Prüfen, Recherchieren und Kleinkram (etwa Titel oder Zusammenfassungen). Den Typ legt der Auslöser fest, zum Beispiel der Schritt eines Workflows; der Nutzer kann ihn ändern. | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | neu |
 
 ## Schichten
 
@@ -1119,7 +1120,7 @@ Abzulösen oder zu ergänzen, je mit eigenem ADR nach dieser Spec. Je Zeile steh
 - `0029-ollama-als-eigener-anbieter`: die eigene Schleife gilt für jedes Modell-Backend.
 - `0021-eine-plugin-api-fuer-kern-und-nutzer`: bleibt, hat einen Nachtrag vom 24. Dezember: Dienste nur für den Kern (E137), die Breite für Nutzer-Plugins (E163) und der Aufrufer einer Kern-Erweiterung (E161). „Keine Vorrangstufe für den Kern“ gilt damit nur noch für die Art, Dienste und Operationen zu nennen.
 - Neu in diesem Pull Request: `0055-projekt-kit-als-datei-im-projekt` (E141) und `0056-werkzeuge-von-agenten-mit-code-aus-dem-projekt` (E156, Abweichung von H3), beide angenommen (E160); `0054-http-auf-loopback-als-gesicht-des-katalogs` (E150, E170, E171, E195 bis E208, E219 bis E224, E234 bis E236, dazu die Seite des Tors für Geräte: E148, E149, E167 bis E169, E187, E188; Server, Kopplung und Adressen trägt ADR `0053`, E208; löst die zwei Sätze in `0024` ab) als Entwurf („Vorgeschlagen“). ADR `0028` und `0035` bleiben. Die Nummer `0052` hält Pull Request #333; `0053` (Fernzugriff vom Handy) steht inzwischen in `main` (E146).
-- `0069-model-router-im-kern` (E405 bis E407): angenommen am 30. Dezember 2026.
+- `0069-model-router-im-kern` (E405 bis E408): angenommen am 30. Dezember 2026.
 - Die ADR-Nummern sind mehrfach vergeben (`0020`, `0024`, `0027`, `0029`, `0045` u. a.); neue ADRs brauchen freie Nummern, Verweise nennen den Dateinamen.
 
 ## Reihenfolge
@@ -1609,7 +1610,7 @@ Recherche vom 24. Dezember 2026 (agent-harness/19), mit Quellen und Abrufdatum i
 
 - Ob der Kern als Dienst mit dem System startet.
 - Web-App (E404): was sie über Remote Control hinaus kann und ab wann es sie gibt.
-- Model-Router (E405 bis E407): Aufgabentypen, Ort der Regeln und Verhalten bei Ausfall oder erschöpftem Kontingent (ADR `0069-model-router-im-kern`). Er steht in keinem Schritt der Reihenfolge und hat keine Tickets.
+- Model-Router (E405 bis E408): Typ eines freien Prompts aus dem Composer, Ort der Regeln und Verhalten bei Ausfall oder erschöpftem Kontingent (ADR `0069-model-router-im-kern`). Er steht in keinem Schritt der Reihenfolge und hat keine Tickets.
 - Agent-Runtime: die Namen der Operationen für Inbox, Backlog und Sub-Sessions (legen ihre Tickets fest) und Team-Adressen (E38).
 - Werkzeuge mit Code: ob der `utilityProcess` `tool.ts` trägt (E156, belegt das Bauticket), wann Pakete von außen erlaubt werden (E58), und der Weg zu anderen Agenten (agentenwerkzeuge/02).
 - ECS als Weltbild (E44): Der Spike steht aus, und er setzt die `ecs.*`-Operationen im Katalog voraus (studio-ecs/33, 35); ob die gemeinsame Sicht (`createEcsProjection`, heute nur in Tests) dafür gebaut wird.
