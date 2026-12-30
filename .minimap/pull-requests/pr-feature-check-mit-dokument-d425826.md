@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-check-mit-dokument-d425826"
 title: "Check mit einem Markdown-Dokument"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-30T19:12:04.324Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/check-mit-dokument"
 base: "main"
 worktree: ".claude/worktrees/check-mit-dokument"
 created_at: "2026-12-30T19:12:04.324Z"
-updated_at: "2026-12-30T19:12:04.324Z"
-github: null
+updated_at: "2026-12-30T19:13:08.080Z"
+github:
+  number: 434
+  url: "https://github.com/MichaelKayos/Minimap/pull/434"
+  node_id: "PR_kwDOWAAyNc8AAAABboXFRg"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "4c330ba55d925654f2910140ce7df8c1269955a1"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 0
+    failing_names: []
+  additions: 1435
+  deletions: 94
+  changed_files: 79
+  commits: 6
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-30T19:13:04Z"
+  updated_at: "2026-12-30T19:13:07Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-30T19:13:08.080Z"
 ---
 
 # Check mit einem Markdown-Dokument
 
-`pr-feature-check-mit-dokument-d425826` · noch nicht auf GitHub · Stufe: in-development
+`pr-feature-check-mit-dokument-d425826` · [#434](https://github.com/MichaelKayos/Minimap/pull/434) · Stufe: in-development
 
 ## Worum es geht
 
@@ -74,5 +112,9 @@ Gebaute Handyseite mit Testdaten.
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-check-mit-dokument-d425826 -->
 
 ## Kommentare
