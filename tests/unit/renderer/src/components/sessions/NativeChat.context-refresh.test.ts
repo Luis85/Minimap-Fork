@@ -150,6 +150,81 @@ it('der gemeldete Revisionskonflikt entwertet den Klick schon vor dem Lesen des 
   }
 })
 
+it.each([
+  { phase: 'während des zweiten Konfliktlesens', conflictingAgain: true },
+  { phase: 'nach dem erneuten Speichern', conflictingAgain: false }
+])('verwirft eine verspätete Konfliktantwort $phase', async ({ conflictingAgain }) => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const older = deferred<void>()
+  const newer = deferred<void>()
+  const stored = { revision: 'extern', text: 'Fremd', quote: '', items: [], references: [] }
+  try {
+    const { api, wrapper, start, finish } = await sendDuringRefresh(false)
+    api.native.saveDraft.mockResolvedValueOnce({ reason: 'busy' })
+    api.native.snapshot.mockImplementationOnce(async () => {
+      await older.promise
+      return { value: { ...initial, draft: stored } }
+    })
+    await vi.advanceTimersByTimeAsync(180)
+    expect(api.native.saveDraft).toHaveBeenCalledTimes(1)
+    expect(api.native.snapshot).toHaveBeenCalledTimes(2)
+    await finish()
+    expect(start).not.toHaveBeenCalled()
+    expect(wrapper.get<HTMLButtonElement>('.send').element.disabled).toBe(true)
+
+    await vi.advanceTimersByTimeAsync(9_999)
+    const send = wrapper.get<HTMLButtonElement>('.send')
+    expect(send.element.disabled).toBe(true)
+    send.element.click()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(wrapper.get<HTMLButtonElement>('.send').element.disabled).toBe(false)
+    expect(wrapper.get('textarea').element.value).toBe('Los')
+    expect(wrapper.get('.queue [role="status"]').text()).toContain('Entwurf nicht lokal gespeichert')
+    expect(wrapper.find('.queue .stored').exists()).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(180)
+    expect(start).not.toHaveBeenCalled()
+    expect(api.native.saveDraft).toHaveBeenCalledTimes(1)
+    expect(api.native.snapshot).toHaveBeenCalledTimes(2)
+    api.native.saveDraft.mockResolvedValueOnce(conflictingAgain ? { reason: 'busy' } : { value: true })
+    api.native.snapshot.mockImplementationOnce(async () => {
+      await newer.promise
+      return { value: { ...initial, draft: { ...stored, revision: 'neu', text: 'Neuer Entwurf' } } }
+    })
+    const retry = wrapper.get<HTMLButtonElement>('.retry-draft')
+    expect(retry.element.disabled).toBe(false)
+    retry.element.click()
+    await flushPromises()
+    expect(api.native.saveDraft).toHaveBeenCalledTimes(2)
+    expect(api.native.snapshot).toHaveBeenCalledTimes(conflictingAgain ? 3 : 2)
+    older.resolve()
+    await flushPromises()
+    expect(wrapper.find('.queue .stored').exists()).toBe(false)
+    expect(wrapper.get('textarea').element.value).toBe('Los')
+    expect(api.native.saveDraft).toHaveBeenCalledTimes(2)
+    expect(start).not.toHaveBeenCalled()
+
+    if (conflictingAgain) {
+      expect(wrapper.get<HTMLButtonElement>('.send').element.disabled).toBe(true)
+      newer.resolve()
+      await flushPromises()
+      wrapper.get<HTMLButtonElement>('.queue .stored').element.click()
+      await flushPromises()
+      expect(wrapper.get('textarea').element.value).toBe('Neuer Entwurf')
+      expect(start).not.toHaveBeenCalled()
+    } else {
+      expect(wrapper.find('.retry-draft').exists()).toBe(false)
+      wrapper.get<HTMLButtonElement>('.send').element.click()
+      await flushPromises()
+      expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ sessionId, prompt: 'Los' }))
+    }
+  } finally {
+    older.resolve()
+    newer.resolve()
+    vi.useRealTimers()
+  }
+})
+
 it('wartet beim Sendeklick höchstens zehn Sekunden und sendet nach der Frist nichts nach', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   try {
