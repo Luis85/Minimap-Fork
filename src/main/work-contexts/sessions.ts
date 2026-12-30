@@ -199,7 +199,7 @@ export function chainGates(gates: readonly ContextGate[]): ContextGate {
     async prepare(item, input) {
       const ready: Ready[] = []
       const release = async (reason: NativeReason) => {
-        await Promise.all(ready.map((step) => step.settle({ reason: 'invalid' })))
+        await Promise.all(ready.map((step) => step.settle({ reason: 'invalid' }, false)))
         return { reason }
       }
       let draft = input
@@ -309,7 +309,12 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
         },
         settle: async (reply, handedOver) => {
           const outcome = settledAs(reply, handedOver)
-          await store.settleContext(projectId, workContext.id, sessionId, draft.commandId, outcome)
+          const settle = () => store.settleContext(projectId, workContext.id, sessionId, draft.commandId, outcome)
+          const result = await settle()
+          // Beim Wiederöffnen zählt jede offene Vormerkung als ungewiss. Nur vor der Übergabe
+          // dürfen wir die Rücknahme bei kurz belegtem Bestand einmal wiederholen.
+          if (handedOver === false && outcome === 'refused' && 'reason' in result && result.reason === 'busy')
+            await settle()
           announce({ area: 'context', session: sessionId, contexts: [workContext.id] })
         }
       }
