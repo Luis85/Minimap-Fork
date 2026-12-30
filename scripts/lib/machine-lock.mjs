@@ -104,12 +104,12 @@ function inodeOf(file) {
   return statSync(file).ino
 }
 
-/** Wartet, bis der Helfer die Sperre hat, und nennt sofort und nach jedem Wechsel den Inhaber. */
-async function waitUntilTaken(taken, inode, tell, pollMs) {
+/** Wartet, bis der Helfer die Sperre hat, und nennt sofort und nach jedem Wechsel, wer sie sonst hält (`others`). */
+async function waitUntilTaken(taken, others, tell, pollMs) {
   let told = ''
   let state = await Promise.race([taken, sleep(Math.min(300, pollMs))])
   while (state === undefined) {
-    const owners = ownersOf(inode).map(describe).join('; ') || told
+    const owners = others() || told
     if (owners !== told) tell(owners)
     told = owners
     state = await Promise.race([taken, sleep(pollMs)])
@@ -131,7 +131,9 @@ export async function takeLock(file, label, tell, pollMs = 1_000) {
   const inode = orElse(undefined, () => inodeOf(file))
   if (inode === undefined || heldAbove(inode)) return () => {}
   const { helper, taken } = startHelper(file, label)
-  await waitUntilTaken(taken, inode, tell, pollMs)
+  // Der eigene Helfer hat sie manchmal schon, bevor seine Meldung ankommt.
+  const isOther = (owner) => owner !== label
+  await waitUntilTaken(taken, () => ownersOf(inode).map(describe).filter(isOther).join('; '), tell, pollMs)
   letGo(helper)
   return () => helper.stdin.end()
 }

@@ -136,6 +136,16 @@ describe('eine große Prüfung zur Zeit', { timeout: 30_000 }, () => {
     await until(() => expect(isFree()).toBe(true))
   })
 
+  it.runIf(linux)('nennt nicht sich selbst, wenn die Meldung des eigenen Helfers auf sich warten lässt', async () => {
+    writeFileSync(join(dir, 'sh'), '#!/bin/sh\nsleep 0.5\nexec /bin/sh "$@"\n', { mode: 0o755 })
+    vi.stubEnv('PATH', `${dir}:${process.env['PATH']}`)
+    const tell = vi.fn()
+    const release = await takeLock(file(), 'dieser Test', tell, 20)
+    vi.unstubAllEnvs()
+    release()
+    expect(tell).not.toHaveBeenCalled()
+  })
+
   it('hält ohne Schreibrecht an der Datei niemanden auf', async () => {
     writeFileSync(join(dir, 'datei'), '')
     const tell = vi.fn()
