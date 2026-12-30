@@ -9,6 +9,7 @@
 // auf sich selbst; `flock` von Hand setzt dafür keine Variable.
 import { spawn } from 'node:child_process'
 import { closeSync, mkdirSync, openSync, readFileSync, readdirSync, readlinkSync, statSync } from 'node:fs'
+import { Socket } from 'node:net'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -120,6 +121,8 @@ export async function takeLock(file, label, tell, pollMs = 1_000) {
     told = owners || told
     state = await Promise.race([taken, sleep(pollMs)])
   }
-  for (const part of [helper, helper.stdin, helper.stdout]) part?.unref?.()
+  // Weder der Helfer noch seine Leitungen halten diesen Prozess am Ende offen.
+  helper.unref()
+  for (const pipe of [helper.stdin, helper.stdout]) if (pipe instanceof Socket) pipe.unref()
   return () => helper.stdin.end()
 }
