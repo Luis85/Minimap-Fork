@@ -186,6 +186,21 @@ export function answerDelivery({ sessions, sources, gate, share }: DeliveryParts
     return hold
   }
 
+  /** Ihr Agent bekam sie schon oder sie ging schon hinaus: was der Nutzer darüber wissen muss. */
+  function afterwards(item: NativeItem, answer: PendingAnswer, isKnown: boolean): AnswerHold | undefined {
+    if (item.snapshot.phase === 'active') return undefined
+    if (answer.state === 'fetched') return isKnown && brokeOff(item) ? 'unconfirmed' : undefined
+    // Holte der Agent sie in diesem Lauf nicht ab, entscheidet der Nutzer.
+    return 'unclear'
+  }
+
+  async function tryNow(attempt: Attempt): Promise<AnswerHold | undefined> {
+    const held = await hindrance(attempt)
+    if (held) return held
+    if ((later.get(orderOf(attempt.answer))?.at ?? 0) > clock.now()) return 'occupied'
+    return stillWanted(attempt) ? hand(attempt) : undefined
+  }
+
   /** Bringt sie einen Schritt weiter und sagt, was im Weg steht. */
   async function advance(root: AbsolutePath, answer: PendingAnswer): Promise<AnswerHold | undefined> {
     if (answer.state === 'waiting') return undefined
@@ -195,17 +210,10 @@ export function answerDelivery({ sessions, sources, gate, share }: DeliveryParts
     const item = found.value
     const order = orderOf(answer)
     const sent = item.entry.conversation.history.some(({ commandId }) => isOf(commandId, order))
-    const isActive = item.snapshot.phase === 'active'
     const sender = answerSenders.of(item.snapshot.sessionId, answer.eventId)
-    if (answer.state === 'fetched') return !isActive && 'device' in sender && brokeOff(item) ? 'unconfirmed' : undefined
-    // Sie ging schon hinaus. Holte der Agent sie in diesem Lauf nicht ab, entscheidet der Nutzer.
-    if (sent) return isActive ? undefined : 'unclear'
+    if (sent || answer.state === 'fetched') return afterwards(item, answer, 'device' in sender)
     if ('reason' in sender) return sender.reason === 'unreadable' ? 'unread' : 'unclear'
-    const attempt = { root, item, answer, device: sender.device }
-    const held = await hindrance(attempt)
-    if (held) return held
-    if ((later.get(order)?.at ?? 0) > clock.now()) return 'occupied'
-    return stillWanted(attempt) ? hand(attempt) : undefined
+    return tryNow({ root, item, answer, device: sender.device })
   }
 
   /**
