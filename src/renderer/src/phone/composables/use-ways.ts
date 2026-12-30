@@ -1,13 +1,13 @@
 /** Die Wege zwischen Session, neuem Chat und Pull Request: was übereinander aufgeht und wohin „Zurück“ führt. */
 import { computed, type Ref } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
-import type { RemoteGrant } from '../../../../shared/remote/grants'
 import type { RemoteInboxRow } from '../../../../shared/remote/inbox'
 import type { RemotePageLink } from '../../../../shared/remote/page-link'
 import type { RemotePageRow } from '../../../../shared/remote/page-row'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { LinkRef } from '../../../../shared/sessions/chat-links'
 import type { AgentPlace, MenuStep, Picture, Route } from '../route'
+import { useCheckWays } from './use-check-ways'
 import type { useRoute } from './use-route'
 import { useNotice } from './use-notice'
 import { useSuggestion } from './use-suggestion'
@@ -110,12 +110,10 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
   /** Ein Vorschlag für das Eingabefeld eines Pull Requests. */
   const suggestStart = (pull: string, text: string): void => suggest(orders, pull, text)
   const openInbox = (row: RemoteInboxRow): void => go({ tab: 'inbox', inbox: row })
-  /** Eine Bitte um Freigabe steht über den Chats. */
-  const openGrant = (grant: RemoteGrant): void => go({ tab: 'chats', grant })
-  const closeGrant = (id: string): void => go({ tab: 'chats' }, id)
   /** Die Agenten stehen unter den Einstellungen. */
   const openAgents = (from?: string): void => go({ tab: 'device', agents: true }, from)
   const openAgent = (agent: AgentPlace): void => go({ tab: 'device', agents: true, agent })
+  const ofChecks = useCheckWays({ route, go, propose: (text) => suggest(orders, '', text) })
   const openPages = (): void => go({ tab: 'home', pages: true })
   /** Ein Bericht über dem Gespräch oder der Liste, aus der er aufgeht; `from`: die Zeile, wenn nicht seine eigene. */
   const openPage = (page: RemotePageRow, from?: string): void =>
@@ -178,8 +176,7 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     closeMap,
     suggestStart,
     openInbox,
-    openGrant,
-    closeGrant,
+    ofChecks,
     openAgents,
     openAgent,
     openPages,

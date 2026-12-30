@@ -158,5 +158,7 @@ Diese Lücken werden für alle Workflows geschlossen, nicht nur für Checks (E4)
 | [07](issues/07-laufzeiten-aufbewahren.md)          | Laufzeiten aufbewahren, Journal begrenzen                      | 04             |
 | [08](issues/08-laufzeiten-auswerten.md)            | Laufzeiten auswerten                                           | 03, 07         |
 | [09](issues/09-checks-ueber-die-agenten-api.md)    | Ein Agent bedient Checks von Anfang bis Ende                   | 04, 08, 10, 11 |
+| [13](issues/13-im-worktree-des-agenten-pruefen.md) | Checks prüfen den Worktree des Agenten                         | 09             |
+| [14](issues/14-checks-in-den-einstellungen-am-handy.md) | Checks in den Einstellungen am Handy                           | 13, PR #372    |
 
 Nach 04 ist der erste nutzbare Stand erreicht: Mensch und Agent starten Checks von Hand. Nach 05 und 06 ist E1 erfüllt, nach 08 E5, nach 09 E6.

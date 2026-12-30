@@ -37,6 +37,10 @@ export const remotePaths = {
   pulls: '/pulls',
   /** Bitten um eine Freigabe: GET liest sie, POST entscheidet eine (`./grants`). */
   grants: '/grants',
+  /** Die Checks der Projekte lesen; ein Auftrag dazu geht an dieselbe Adresse (`./checks`). */
+  checks: '/checks',
+  /** Bitten der Agenten um Zugriff: GET liest sie, POST entscheidet eine (`./checks`). */
+  access: '/access',
   /** Dieselbe Liste, dazu Epics und Features. */
   pullFeatures: '/pull-features',
   /** Welche Pull Requests auf eine Antwort warten, für die Zahl am Reiter. */
@@ -89,6 +93,8 @@ export const remoteItems = {
   /** Derselbe Pull Request, ohne auf die Plattform zu warten. */
   pullAtOnce: '/pull-at-once/',
   pullSessions: '/pull-sessions/',
+  /** Projekt und Check, wie `checkContentPath` sie schreibt. */
+  checkContent: '/check-content/',
   inboxChat: '/inbox-chat/',
   /** Projekt und Agent, wie `agentPath` sie schreibt. */
   agent: '/agent/',

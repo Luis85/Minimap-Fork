@@ -8,7 +8,7 @@ import { remoteAnswered } from '../../shared/remote/question'
 import type { DeviceConnection, DeviceGate, DeviceTargets } from '../ports/device-gate'
 import type { DevicePulls } from '../ports/device-pulls'
 import type { PairedDevice, PairedDevices, RemoteChat } from '../ports/remote-control'
-import { grantClient, pullClient, sessionClient, startClient, writeClient } from '../agent-api'
+import { checkClient, grantClient, pullClient, sessionClient, startClient, writeClient } from '../agent-api'
 import { deviceWays, isBesideGate, type BesideGate } from './ways'
 
 interface Shared {
@@ -57,6 +57,7 @@ export function connectedChats(shared: Shared): RemoteChat {
         current,
         starts: startClient(connection),
         grants: grantClient(connection),
+        checks: checkClient(connection),
         pulls: { ...pullClient(connection, pulls.available, pulls.backend), ...ways.pulls },
         show: async (sight) => {
           const reply = await connection?.call('remote.report-view', sight)

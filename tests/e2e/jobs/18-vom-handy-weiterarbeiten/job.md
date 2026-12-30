@@ -197,3 +197,23 @@ Was darunter liegt: Bitte, Verfall und Obergrenze (`tests/unit/main/checks/grant
 4. Handy koppeln → keine Bitte. „Freigaben und Terminaleingaben erlauben“ → sie steht über den Sessions.
 5. Bitte auf dem Handy öffnen → die Änderung am Skript. „Freigeben“ → „Wirklich freigeben?“, noch ist nichts erteilt.
 6. „Ja, freigeben“ → „Freigegeben.“; der Agent startet den Check, er besteht.
+
+## 11. Mit einem Agenten einen Check einrichten, ohne an den Rechner zu gehen
+
+Datei: `check-am-handy-einrichten.e2e.mjs`
+
+- **Auslöser:** Der Nutzer will vom Handy aus einen Check für seine Pull Requests; ein Agent soll ihn anlegen und bittet um Zugriff.
+- **Ergebnis:** Der Check ist angelegt, freigegeben, startet bei Pull Requests von selbst und hat bestanden. Alles, was etwas erteilt, hat der Mensch am Handy zweimal bestätigt.
+- **Grenzen:** MCP-Endpunkt mit Client-Token, Handyseite, Prozess des Skripts, Dateien unter `.minimap/checks/`. Git und Plattform sind in Nordlicht aufgezeichnet, darum gibt es hier keinen Pull Request.
+
+Was darunter liegt: die Ansicht (`tests/unit/renderer/src/phone/Checks.test.ts`), Rechte und Bestätigungen (`tests/unit/main/remote-control/checks.test.ts`), Freigabe, Automatik und Start am Gerät (`tests/unit/main/ipc/plugins/checks/phone.test.ts`), der Start bei einem neuen Pull Request (`tests/unit/main/app/pull-request-autopilot/commit-checks.test.ts`), das Ergebnis an ihm (`tests/unit/main/ipc/plugins/checks/standing.real-git.test.ts`, `tests/unit/renderer/src/phone/Pulls.test.ts`).
+
+### Journey: Zugriff, Freigabe, Automatik und Lauf gehen am Handy; der Agent legt den Check an
+
+1. Nordlicht öffnen, Handy koppeln, „Freigaben und Terminaleingaben“ und „Sessions starten“ erlauben.
+2. Einstellungen → „Checks“ → „Noch keine Checks“. Der Agent will „lint“ anlegen → `access-pending`.
+3. „E2E-Agent möchte Checks bearbeiten“ → „Zugriff erteilen“ → „Ja, erteilen“ → der Agent legt ihn an.
+4. „Lint · Freigabe fehlt“ → „Inhalt prüfen“ → das Skript; „Freigeben“, „Ja, freigeben“.
+5. „Von selbst starten“ → Rückfrage; „Ja, einschalten“ → der Schalter steht auf an.
+6. „Jetzt starten“ → „Bestanden“; der Agent liest dasselbe Ergebnis.
+7. Zurück zur Liste → „Lint“ steht unter „Laufen bei Pull Requests“.

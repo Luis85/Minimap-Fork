@@ -3,6 +3,7 @@ import { remoteAgents } from './remote-agents'
 import { remoteAsks } from './remote-asks'
 import { remoteImages } from './remote-images'
 import { remoteMentions } from './remote-mentions'
+import { remoteChecks } from './remote-checks'
 import { remoteChats } from './remote-chats'
 import { remoteActivity } from './remote-activity'
 import { remoteEnding } from './remote-ending'
@@ -363,5 +364,6 @@ export const remote = {
       uncertain: 'Unconfirmed.'
     }
   },
+  checks: remoteChecks,
   pulls: remotePulls
 }

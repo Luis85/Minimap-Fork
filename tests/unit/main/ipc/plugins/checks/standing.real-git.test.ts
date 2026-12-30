@@ -53,7 +53,8 @@ async function setup() {
   const { standing } = projectStanding({
     files: memoryFiles({}),
     git: workflow,
-    measurements: { read: async () => (broken.now ? undefined : kept) },
+    measurements: { read: async () => (broken.now ? undefined : kept), begun: vi.fn() },
+    originOf: async () => undefined,
     gate: { call, subscribe: vi.fn() } as never
   })
   const source = { git: workflow, sha256: sha256OfText }

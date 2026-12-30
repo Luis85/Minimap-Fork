@@ -55,7 +55,8 @@ async function decide(decision: 'grant' | 'decline'): Promise<void> {
   const outcome = await sendGrant(send, shown.value, decision)
   busy.value = false
   void grants.refresh()
-  if (outcome === 'done') navigation.lost({ tab: 'chats' }, decision === 'grant' ? l.value.approved : l.value.declined)
+  if (outcome === 'done')
+    navigation.lost(navigation.underGrant(), decision === 'grant' ? l.value.approved : l.value.declined)
   else problem.value = outcome
 }
 </script>

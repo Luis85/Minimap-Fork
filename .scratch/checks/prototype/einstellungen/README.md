@@ -2,7 +2,7 @@
 
 [Ticket 14](../../issues/14-checks-in-den-einstellungen-am-handy.md) · [Plan](../../spec.md)
 
-Bauen: `npx vite build -c .scratch/checks/prototype/einstellungen/vite.config.ts`. Alle Checks und Läufe sind erfunden; Rahmen, Zeilen und Knöpfe sind die der Handyseite.
+Bauen: `npx vite build -c .scratch/checks/prototype/einstellungen/vite.config.mjs`. Alle Checks und Läufe sind erfunden; Rahmen, Zeilen und Knöpfe sind die der Handyseite.
 
 | Hash | Prüffrage |
 | --- | --- |

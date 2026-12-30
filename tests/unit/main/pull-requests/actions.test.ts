@@ -204,7 +204,10 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     const check = { name: 'lint', title: 'Lint', required: true, state: 'stale' } as ProjectCheck
     const standing = vi.fn(async () => ({ value: [check, { ...check, name: 'links', required: false }] }))
     const outcome = vi.fn(async () => ({ value: { here: true, parts: [] } }))
-    const service = createPullRequests({ ...parts, projectChecks: () => ({ standing, outcome }) })
+    const service = createPullRequests({
+      ...parts,
+      projectChecks: () => ({ standing, outcome, overview: vi.fn(), began: vi.fn() })
+    })
     const change = async (action: PrAction) => service.change(root, value(await service.list(root)).revision, action)
     expect(pr.tickets).toEqual([])
     expect(await change(approve)).toEqual({ reason: 'blocked' })

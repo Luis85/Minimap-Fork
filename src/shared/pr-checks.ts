@@ -71,6 +71,31 @@ export const checkOutcomeSchema = v.object({
 })
 export type CheckOutcome = v.InferOutput<typeof checkOutcomeSchema>
 
+const RUN_STATES = ['passed', 'failed', 'running', 'held', 'cancelled', 'broken'] as const
+/**
+ * Ein Check, wie ihn die Übersicht eines Projekts zeigt (checks/14). `approval`: `changed` heißt, eine andere Fassung lief
+ * schon; `unavailable`, dass sich die Freigabe gerade nicht lesen lässt.
+ */
+const checkOverviewRow = v.object({
+  name: v.string(),
+  title: v.string(),
+  required: v.boolean(),
+  /** Ob seine Datei ein Ereignis nennt, bei dem er starten kann. */
+  triggered: v.boolean(),
+  workflow: v.object({ id: v.string(), version: v.string(), file: v.string() }),
+  approval: v.picklist(['granted', 'missing', 'changed', 'unavailable']),
+  /** Der Mittelwert der bestandenen Läufe der letzten 30 Tage. */
+  typicalMs: v.exactOptional(v.number()),
+  /** Die jüngsten zuerst. */
+  runs: v.array(
+    v.object({ run: v.string(), state: v.picklist(RUN_STATES), startedAt: v.number(), durationMs: v.number() })
+  )
+})
+/** `broken`: Dateien, die kein gültiger Check sind. */
+export const checkOverviewSchema = v.object({ checks: v.array(checkOverviewRow), broken: v.array(v.string()) })
+export type CheckOverview = v.InferOutput<typeof checkOverviewSchema>
+export const checkOverviewEntries = checkOverviewRow.entries
+
 /** Die Pflicht-Checks, die noch fehlen; einer ohne Namen ließ sich nicht lesen. */
 export const openRequired = (checks: readonly ProjectCheck[] = []): ProjectCheck[] =>
   checks.filter(({ required, state }) => required && state !== 'passed')

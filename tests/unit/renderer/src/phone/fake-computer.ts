@@ -41,6 +41,7 @@ import type { RemoteSeen } from '@src/shared/remote/seen'
 import type { RemoteSight } from '@src/shared/remote/sight'
 import type { RemoteUpdate } from '@src/shared/remote/update'
 import { fakeGroups } from './fake-groups'
+import { fakeChecks } from './fake-checks'
 import { fakeGrants } from './fake-grants'
 import { fakeInbox } from './fake-inbox'
 import { fakePages } from './fake-pages'
@@ -249,10 +250,13 @@ export function fakeComputer() {
   }
   const { groups, order: group } = fakeGroups(rows, () => state.control)
   const { grants, ...granting } = fakeGrants(state)
+  const { checks, ...checking } = fakeChecks(state)
   const questions = fakeQuestions(views, () => state.control)
   const orders: Record<string, (body: never) => Response> = {
     [remotePaths.groups]: group,
     [remotePaths.grants]: granting.decide,
+    [remotePaths.checks]: checking.order,
+    [remotePaths.access]: checking.decide,
     [remotePaths.answer]: questions.answer,
     [remotePaths.switcher]: openProject,
     [remotePaths.sync]: sync,
@@ -359,6 +363,8 @@ export function fakeComputer() {
     [remotePaths.sessions]: () => Response.json(rows),
     [remotePaths.groups]: () => Response.json(groups),
     [remotePaths.grants]: granting.list,
+    [remotePaths.checks]: checking.list,
+    [remotePaths.access]: checking.listAccess,
     [remotePaths.projects]: () => found(state.start && projects, 403),
     [remotePaths.switcher]: () => Response.json(known()),
     [remotePaths.update]: () => Response.json(state.update)
@@ -380,7 +386,7 @@ export function fakeComputer() {
     reads.push(path)
     const list = lists[path]
     if (list) return list()
-    const special = pages.read(path) ?? (state.inbox ? inbox.read(path) : undefined)
+    const special = pages.read(path) ?? checking.read(path) ?? (state.inbox ? inbox.read(path) : undefined)
     if (special) return special
     for (const [prefix, answer] of kept) {
       const id = idIn(prefix, path)
@@ -412,17 +418,11 @@ export function fakeComputer() {
   }
 
   return {
-    grants,
+    ...{ grants, checks },
     rows,
     groups,
     views,
-    histories,
-    abouts,
-    linked,
-    pictures,
-    marks,
-    arrived,
-    waits,
+    ...{ histories, abouts, linked, pictures, marks, arrived, waits },
     sent,
     ...{ sights, seen, answered: questions.answered },
     state,

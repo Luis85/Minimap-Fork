@@ -59,6 +59,7 @@ export function useOpened({ route, rows, pulls, features, letters }: Listed) {
         route.value.feature ??
         inbox.value ??
         route.value.agents ??
+        route.value.checks ??
         route.value.pages ??
         route.value.page
       )

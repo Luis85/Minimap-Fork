@@ -5,6 +5,10 @@
 import { computed, type Component } from 'vue'
 import AgentList from '../components/agents/AgentList.vue'
 import OpenAgent from '../components/agents/OpenAgent.vue'
+import CheckApproval from '../components/checks/CheckApproval.vue'
+import CheckList from '../components/checks/CheckList.vue'
+import OpenAccess from '../components/checks/OpenAccess.vue'
+import OpenCheck from '../components/checks/OpenCheck.vue'
 import OpenGrant from '../components/grants/OpenGrant.vue'
 import InboxList from '../components/inbox/InboxList.vue'
 import OpenInbox from '../components/inbox/OpenInbox.vue'
@@ -15,6 +19,7 @@ import OpenTicket from '../components/pages/OpenTicket.vue'
 import PageList from '../components/pages/PageList.vue'
 import OpenFeature from '../components/pulls/OpenFeature.vue'
 import OpenPull from '../components/pulls/OpenPull.vue'
+import { accessKey, checkKey } from '../checks/check-rows'
 import { featureRow } from '../pulls/feature-tree'
 import PullList from '../components/pulls/PullList.vue'
 import OpenMap from '../components/sessions/OpenMap.vue'
@@ -80,6 +85,28 @@ const details: { view: Component; key: (place: Place) => string | undefined }[] 
     }
   },
   { view: AgentList, key: ({ navigation }) => (navigation.route.value.agents ? 'agents' : undefined) },
+  {
+    view: OpenAccess,
+    key: ({ navigation }) => {
+      const { access } = navigation.route.value
+      return access && accessKey(access)
+    }
+  },
+  {
+    view: CheckApproval,
+    key: ({ navigation }) => {
+      const { check, approving } = navigation.route.value
+      return check && approving && `approving ${checkKey(check)}`
+    }
+  },
+  {
+    view: OpenCheck,
+    key: ({ navigation }) => {
+      const { check } = navigation.route.value
+      return check && checkKey(check)
+    }
+  },
+  { view: CheckList, key: ({ navigation }) => (navigation.route.value.checks ? 'checks' : undefined) },
   { view: PageList, key: ({ navigation }) => (navigation.route.value.pages ? 'pages' : undefined) }
 ]
 

@@ -6,7 +6,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { holderKey } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
-import type { RunGrant } from '../../../shared/contract/workflow-runs'
+import type { RunGrant, RunReason } from '../../../shared/contract/workflow-runs'
 import { fullyShown, MOST_REQUESTS, type GrantRequest } from '../../../shared/workflows/grant-requests'
 import type { ContributedSources, WorkflowSource } from '../../ports/contributed-workflows'
 import { agentView } from '../../ports/data-folder'
@@ -32,6 +32,7 @@ interface Parts extends Pick<WorkflowRuns, 'grant' | 'preview'> {
   /** Eine Bitte kam dazu, ging oder ist entschieden. */
   changed: () => void
 }
+type Asked = Pick<StoredRequest, 'id' | 'workflow' | 'name' | 'askers' | 'reason' | 'askedAt'>
 type Live = Exclude<Awaited<ReturnType<WorkflowRuns['preview']>>, { reason: unknown }>
 
 const unavailable = { reason: 'unavailable' } as const
@@ -99,7 +100,7 @@ export function createGrantRequests(parts: Parts) {
   }
 
   /** Was der Mensch an einer offenen Bitte sieht. */
-  async function shown(row: StoredRequest, live: Live): Promise<GrantRequest | undefined> {
+  async function shown(row: Asked, live: Live): Promise<GrantRequest | undefined> {
     const doc = await parts.library.version(row.workflow)
     const secret = await secretIn('')
     const stored = storage.read()
@@ -215,15 +216,44 @@ export function createGrantRequests(parts: Parts) {
     const found = open.find(({ row }) => row.id === request)
     if (!found) return notFound
     if (decision === 'decline') return settle(new Map([[request, 'declined']])) ? { ok: true } : unavailable
-    const { row, live } = found
+    return grantShown(found, seen, complete)
+  }
+
+  /** Erteilt, was `shown` gerade zeigt, wenn der Mensch genau das sah. */
+  async function grantShown({ row, live }: { row: Asked; live: Live }, seen: string, complete: boolean) {
     const view = await shown(row, live)
     if (!view) return unavailable
-    if (view.seen !== seen) return { reason: 'changed' }
-    if (complete && !fullyShown(view)) return { reason: 'incomplete' }
+    if (view.seen !== seen) return { reason: 'changed' } as const
+    if (complete && !fullyShown(view)) return { reason: 'incomplete' } as const
     const keysOf = ({ permissions }: Live['plan']) => permissions.map(({ key }) => key)
     const calls = (live.calls ?? []).map(({ plan }) => ({ file: plan.file, keys: keysOf(plan) }))
     const granted = await grant({ kind: 'version', ...row.workflow, keys: keysOf(live.plan), calls })
-    return 'reason' in granted ? { reason: granted.reason } : { ok: true }
+    return 'reason' in granted ? { reason: granted.reason } : ({ ok: true } as const)
+  }
+
+  /** Eine Fassung, um die niemand bat, wie eine Bitte: So sieht und erteilt der Mensch sie auf demselben Weg. */
+  async function unasked(
+    workflow: AskedVersion
+  ): Promise<{ row: Asked; live: Live } | { reason: RunReason | 'granted' }> {
+    const live = await preview(workflow)
+    if ('reason' in live) return { reason: live.reason }
+    if (allowed(live)) return { reason: 'granted' }
+    const doc = await parts.library.version(workflow)
+    if ('reason' in doc) return { reason: 'changed' }
+    const { id, version, file } = workflow
+    const name = doc.definition.name || id
+    return {
+      row: { id: file, workflow: { id, version, file }, name, askers: [], reason: '', askedAt: Date.now() },
+      live
+    }
+  }
+  const look: GrantRequests['look'] = async (version) => {
+    const found = await unasked(version)
+    return 'reason' in found ? found : ((await shown(found.row, found.live)) ?? unavailable)
+  }
+  const approve: GrantRequests['approve'] = async (version, seen) => {
+    const found = await unasked(version)
+    return 'reason' in found ? found : grantShown(found, seen, true)
   }
 
   /** Erteilt wie bisher; bei einer Fassung bleibt, welche Dateien dabei galten. */
@@ -244,5 +274,5 @@ export function createGrantRequests(parts: Parts) {
     return granted
   }
 
-  return { grant, requests: { ask, of, withdraw, pending, decide } satisfies GrantRequests }
+  return { grant, requests: { ask, of, withdraw, pending, decide, look, approve } satisfies GrantRequests }
 }

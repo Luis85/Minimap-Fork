@@ -191,7 +191,15 @@ export const noWorkflowRuns = (): SharedService<WorkflowRuns> => ({
       triggers: unasked,
       activate: unasked
     },
-    requests: { ask: unasked, of: unasked, withdraw: refuse, pending: unasked, decide: unasked },
+    requests: {
+      ask: unasked,
+      of: unasked,
+      withdraw: refuse,
+      pending: unasked,
+      decide: unasked,
+      look: unasked,
+      approve: unasked
+    },
     ...{
       deactivate: unasked,
       catchUp: unasked,

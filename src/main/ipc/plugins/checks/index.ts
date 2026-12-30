@@ -68,6 +68,7 @@ export const checksMain = defineMainPlugin(checksWithContract, {
       originOf: (environment: AbsolutePath) => originIn(context.core, environment),
       standing: projectStanding({
         ...{ files, measurements, git: git.workflow },
+        originOf: (environment) => originIn(context.core, environment),
         gate: extensionGate(checksPlugin.id)
       })
     }

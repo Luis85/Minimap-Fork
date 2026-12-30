@@ -96,6 +96,8 @@ interface AgentApiSources {
   steering: ShowParts['steering']
   /** Die Felder der Fenster für `board.show-ticket-copy` (workflow-board/83). */
   ticketCopies: NonNullable<Parameters<typeof composeAgentApi>[0]['ticketCopies']>
+  /** Wer die Checks eines Projekts kennt, für das gekoppelte Handy (checks/14). */
+  projectChecks?: Parameters<typeof composeAgentApi>[0]['projectChecks']
   /** Was ein Fenster vor und nach einer Aufnahme zeigt (`AppWindows.shownFiles`, agenten-zugriff/65). */
   shownFiles?: Parameters<typeof composeAgentApi>[0]['shownFiles']
   /** Fassung der App, Fenster und offene Umgebungen, für `core.status` (agenten-zugriff/34, 47). */
@@ -285,12 +287,16 @@ export function composeAgentApiWiring(
       chats: api.chats,
       services: api.services,
       ticketCopies: api.ticketCopies,
+      projectChecks: api.projectChecks,
       boardRoot: api.boardRoot,
       grants: journal,
       deviceJournal: api.deviceJournal,
       paired: devices && { recognize: devices.recognize, onChange: changesOf(devices, api.onWindowClosed) },
       deciding: {
-        granting: { grant: composed.agentAccess.window.grant, preGrant: composed.access.preGrant },
+        granting: {
+          ...{ grant: composed.agentAccess.window.grant, list: composed.agentAccess.window.list },
+          ...{ preGrant: composed.access.preGrant, decline: composed.access.decline }
+        },
         clientTokens: { tokens: clientTokens, platform },
         devices,
         remoteCertificate

@@ -6,7 +6,7 @@
 import { workflowsEffectPlan, workflowsListRuns } from '../../../../shared/agent-api/operations/read-the-workflow-runs'
 import type { AbsolutePath } from '../../../../shared/brands'
 import type { ImplOf } from '../../../../shared/capabilities'
-import { shortVersion } from '../../../../shared/checks/measurements'
+import { shortVersion, type RunOrigin } from '../../../../shared/checks/measurements'
 import { openState } from '../../../../shared/checks/results'
 import { standings, type CheckEvidence } from '../../../../shared/checks/standing'
 import { checkOfWorkflow, type CheckWorkflow } from '../../../../shared/checks/workflows'
@@ -17,21 +17,25 @@ import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { GitWorkflow } from '../../../ports/git'
 import { askWorkflows, versionOf, type AskWorkflows } from './ask-workflows'
 import { checkOutcome } from './outcome'
+import { checkOverview } from './overview'
 
 interface Parts {
   files: EnvironmentFiles
   git: Pick<GitWorkflow, 'namesAt' | 'textAt' | 'tip' | 'remoteTip'>
-  measurements: Pick<Measurements, 'read'>
+  measurements: Pick<Measurements, 'read' | 'begun'>
+  originOf: OriginOf
   /** Fragt am Tor als diese Erweiterung. */
   gate: ReturnType<AgentApiGate['forExtension']>
 }
+/** Der Stand eines Ordners für einen Lauf von Hand; ohne Repository oder Commit keiner. */
+export type OriginOf = (environment: AbsolutePath) => Promise<Omit<RunOrigin, 'run'> | undefined>
 type Standing = ImplOf<'project-checks', 'main'>['standing']
 type Pull = Parameters<Standing>[0]
 
 const RECENT = 100
 
 export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> {
-  const { files, git, measurements, gate } = parts
+  const { files, git, measurements, gate, originOf } = parts
   const asking = (environment: AbsolutePath): AskWorkflows =>
     askWorkflows((operation, input) => gate.call(operation, input, { environment }))
 
@@ -123,7 +127,16 @@ export function projectStanding(parts: Parts): ImplOf<'project-checks', 'main'> 
     return [...rows, ...broken]
   }
 
-  return { standing: async (pull) => ({ value: await standing(pull) }), outcome: checkOutcome(asking) }
+  return {
+    standing: async (pull) => ({ value: await standing(pull) }),
+    outcome: checkOutcome(asking),
+    overview: checkOverview({ files, measurements, asking }),
+    async began({ environment, run }) {
+      const origin = await originOf(environment)
+      if (origin) await measurements.begun(environment, { ...origin, run })
+      return { value: null }
+    }
+  }
 }
 
 const valueOf = (read: { value: string } | { reason: string }) => ('value' in read ? read.value : undefined)

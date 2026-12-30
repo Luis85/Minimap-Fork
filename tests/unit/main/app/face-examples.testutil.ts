@@ -262,6 +262,21 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
       confirmed: true
     }
   ],
+  'remote.checks': [{ project: '72735b70-acda-4680-820c-de02ba3f46b4' }],
+  'remote.check-content': [{ project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'lint' }],
+  'remote.order-check': [
+    { project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'lint', version: '1', order: 'run', confirmed: true }
+  ],
+  'remote.access-requests': [{ project: '72735b70-acda-4680-820c-de02ba3f46b4' }],
+  'remote.decide-access': [
+    {
+      project: '72735b70-acda-4680-820c-de02ba3f46b4',
+      holder: { kind: 'client', clientId: 'codex-1' },
+      since: 1,
+      decision: 'decline',
+      confirmed: true
+    }
+  ],
   'remote.arrange-pull': [
     {
       project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',

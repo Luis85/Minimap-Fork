@@ -51,6 +51,14 @@ import type { RemoteRanked, RemoteRanking } from '../../shared/remote/ranking'
 import type { RemoteUpdate } from '../../shared/remote/update'
 import type { Logger } from './logger'
 import type { RemoteGrant, RemoteGrantDecision, RemoteGrantRefusal } from '../../shared/remote/grants'
+import type {
+  RemoteAccess,
+  RemoteAccessDecision,
+  RemoteCheckContent,
+  RemoteCheckOrder,
+  RemoteCheckProject,
+  RemoteCheckRefusal
+} from '../../shared/remote/checks'
 import type { WriteFailure } from './write-failure'
 
 /**
@@ -152,6 +160,18 @@ export interface RemoteGrants {
     authorized: () => boolean
   ): Promise<{ value: true } | { reason: RemoteGrantRefusal }>
 }
+type CheckAnswer = Promise<{ value: true } | { reason: RemoteCheckRefusal }>
+/** Die Checks der offenen Projekte (checks/14). Lesen darf sie jedes gekoppelte Gerät; alles andere braucht das Recht, Freigaben zu erteilen. */
+export interface RemoteChecks {
+  list(): Promise<RemoteCheckProject[]>
+  /** Der Inhalt eines Checks vor der Freigabe. */
+  content(project: string, name: string): Promise<RemoteCheckContent>
+  order(order: RemoteCheckOrder, authorized: () => boolean): CheckAnswer
+  /** Welche Agenten um Zugriff bitten; leer ohne das Recht, Freigaben zu erteilen. */
+  access(): Promise<RemoteAccess[]>
+  /** Ob einer davon ihn bekommt. */
+  decideAccess(decision: RemoteAccessDecision, authorized: () => boolean): CheckAnswer
+}
 /** Die Inbox der offenen Projekte (remote-control/80). Lesen darf sie jedes gekoppelte Gerät; schreiben braucht das Recht zu starten. */
 export interface RemoteInbox {
   /** Ob eine Erweiterung sie anbietet; ohne sie gibt es den Bereich auf dem Handy nicht. */
@@ -221,6 +241,7 @@ export interface RemoteChat {
   abouts: RemoteAbouts
   pulls: RemotePulls
   grants: RemoteGrants
+  checks: RemoteChecks
   inbox: RemoteInbox
   agents: RemoteAgents
   pages: RemotePages

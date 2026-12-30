@@ -3,7 +3,7 @@
  * mit den echten Handlern, darunter nur Dateien der Welt. Zu jeder Operation steht hier ihre Angabe; die Namen liest der
  * Regeltest aus Katalog und Vertrag.
  */
-import { deviceRows, deviceAnswer, probeDevices } from './data-folder-device'
+import { deviceRows, deviceAnswer, probeDevices, deviceParts } from './data-folder-device'
 import { pathPlatform } from '@src/main/adapters/platform'
 import * as v from 'valibot'
 import { expect, vi } from 'vitest'
@@ -130,7 +130,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
         platform: pathPlatform,
         log: { error: () => {} }
       }),
-      granting: { grant: () => ({ reason: 'no-request' }), preGrant: () => ({ ok: true }) },
+      ...deviceParts,
       clientTokens: {
         platform: 'posix',
         tokens: {
@@ -354,6 +354,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
 
 /** Wie das Tor einen Aufruf ohne Dateien annimmt, auch wenn er nichts findet: mit diesen Gründen. */
 export const ANSWERED = [
+  'gone',
   'not-found',
   'missing',
   'no-previous-view',

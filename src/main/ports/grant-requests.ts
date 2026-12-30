@@ -31,4 +31,8 @@ export interface GrantRequests {
     decided: DecidedRequest,
     complete?: boolean
   ): Promise<{ ok: true } | { reason: RunReason | 'not-found' | 'incomplete' }>
+  /** Der Inhalt einer Fassung vor der Freigabe, ohne dass jemand darum bat (checks/14); wie bei einer Bitte. */
+  look(version: AskedVersion): Promise<GrantRequest | { reason: RunReason | 'granted' }>
+  /** Gibt genau den Inhalt frei, für den `seen` steht; nur, wenn aller Inhalt gezeigt war. */
+  approve(version: AskedVersion, seen: string): Promise<{ ok: true } | { reason: RunReason | 'granted' | 'incomplete' }>
 }

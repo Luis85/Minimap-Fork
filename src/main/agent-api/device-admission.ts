@@ -45,6 +45,11 @@ const rules = Object.freeze<Record<string, Rule>>({
   // Was der Mensch am Rechner freigibt, gibt auch frei, wer dort Freigaben erteilen darf (checks/11).
   'remote.grants': { target: 'project', window: true, right: 'control' },
   'remote.decide-grant': { target: 'project', window: true, right: 'control' },
+  'remote.checks': { target: 'project', window: true, right: 'paired' },
+  'remote.check-content': { target: 'project', window: true, right: 'control' },
+  'remote.order-check': { target: 'project', window: true, right: 'control' },
+  'remote.access-requests': { target: 'project', window: true, right: 'control' },
+  'remote.decide-access': { target: 'project', window: true, right: 'control' },
   'remote.arrange-pull': { target: 'project', window: true, right: 'control' },
   'remote.rank-backlog': { target: 'project', window: true, right: 'control' },
   'remote.report-view': { target: 'profile', window: false, right: 'paired' },

@@ -10,6 +10,7 @@ import {
   writeClient,
   startClient,
   pullClient,
+  checkClient,
   grantClient,
   type AgentApiGate
 } from '../agent-api'
@@ -144,6 +145,7 @@ export async function probeChat(current: () => boolean, t: ReturnType<typeof rem
         starts: startClient(gate),
         ...nothing,
         grants: grantClient(gate),
+        checks: checkClient(gate),
         pulls: {
           ...pullClient(gate, () => false, {
             project: () => undefined,

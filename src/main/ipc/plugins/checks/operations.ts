@@ -16,7 +16,7 @@ import type { CallerInEnvironment } from '../../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { checkResult, partsWith, type CheckReport } from '../../../../shared/checks/results'
 import { checkOfWorkflow, workflowOfCheck, type CheckWorkflow } from '../../../../shared/checks/workflows'
-import { metricsOf, type RunOrigin } from '../../../../shared/checks/measurements'
+import { metricsOf } from '../../../../shared/checks/measurements'
 import type { checkOperations } from '../../../../shared/plugins/checks/operations'
 import type { WithOnward } from '../../../agent-api'
 import { checkFiles, readProjectChecks, type InvalidCheck, type Measurements, type WriteFailed } from '../../../checks'
@@ -24,6 +24,7 @@ import { agentView } from '../../../ports/data-folder'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { HandlersOf } from '../core-operations'
 import { askWorkflows, versionOf } from './ask-workflows'
+import type { OriginOf } from './standing'
 
 interface Call extends WithOnward {
   caller: CallerInEnvironment
@@ -52,9 +53,6 @@ function rowOf(one: CheckWorkflow) {
 
 /** Der Ordner, dessen Checks gemeint sind: der genannte oder der des Aufrufers (checks/13); `undefined`: nicht hier. */
 export type FolderOf = (caller: CallerInEnvironment, worktree?: string) => AbsolutePath | undefined
-
-/** Der Stand des Ordners für einen Lauf von Hand; ohne Repository oder Commit keiner. */
-type OriginOf = (environment: AbsolutePath) => Promise<Omit<RunOrigin, 'run'> | undefined>
 
 const DAY = 24 * 60 * 60_000
 const DEFAULT_DAYS = 30

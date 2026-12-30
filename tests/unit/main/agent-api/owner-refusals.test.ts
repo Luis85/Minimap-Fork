@@ -295,6 +295,23 @@ const INPUTS: Readonly<Record<string, object>> = {
   'remote.report-view': { shown: true, step: 1 },
   'remote.mark-read': { session: 's1', sequence: 1 },
   'remote.answer-question': { session: 's1', question: 'q1', answer: { version: 1, eventId: 'e1', action: 'decline' } },
+  'remote.checks': { project: '72735b70-acda-4680-820c-de02ba3f46b4' },
+  'remote.check-content': { project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'lint' },
+  'remote.order-check': {
+    project: '72735b70-acda-4680-820c-de02ba3f46b4',
+    name: 'lint',
+    version: '1',
+    order: 'run',
+    confirmed: true
+  },
+  'remote.access-requests': { project: '72735b70-acda-4680-820c-de02ba3f46b4' },
+  'remote.decide-access': {
+    project: '72735b70-acda-4680-820c-de02ba3f46b4',
+    holder: { kind: 'client', clientId: 'codex-1' },
+    since: 1,
+    decision: 'decline',
+    confirmed: true
+  },
   'devices.revoke-all': {},
   'devices.accept-certificate': { fingerprint: 'AB:'.repeat(31) + 'AB' },
   'devices.activity': { id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' },
@@ -376,7 +393,12 @@ describe('Was das Tor dem Fenster (owner) verwehrt', () => {
       'remote.rank-backlog',
       'remote.report-view',
       'remote.mark-read',
-      'remote.answer-question'
+      'remote.answer-question',
+      'remote.checks',
+      'remote.check-content',
+      'remote.order-check',
+      'remote.access-requests',
+      'remote.decide-access'
     ])
   })
 

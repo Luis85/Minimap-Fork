@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * Einstellungen in zwei Teilen: was zum Projekt gehört (die Agenten) und was nur dieses Gerät betrifft (womit neue Chats beginnen,
+ * Einstellungen in zwei Teilen: was zum Projekt gehört (Checks und Agenten) und was nur dieses Gerät betrifft (womit neue Chats beginnen,
  * Mitteilungen, Verbindung, Rechte, Version, Abmelden). Die Rechte vergibt nur der Rechner.
  */
-import { Bot } from '@lucide/vue'
+import { Bot, ListChecks } from '@lucide/vue'
 import SwitchButton from '../../../components/ui/SwitchButton.vue'
 import { useChosenProject } from '../../composables/use-chosen-project'
 import { useConnection } from '../../composables/use-connection'
@@ -35,9 +35,16 @@ const { available, checked, on, denied, toggle } = useNotifications()
     </template>
     <ScreenContent>
       <div class="-mx-2 pb-6">
-        <section v-if="device.inbox" data-slot="of-project">
+        <section data-slot="of-project">
           <GroupTitle>{{ chosen ? `${t.project} ${chosen}` : t.project }}</GroupTitle>
-          <RowButton :title="t.agents.title" :icon="Bot" :row="createRow" @click="navigation.openAgents()" />
+          <RowButton :title="t.checks.title" :icon="ListChecks" row="checks" @click="navigation.openChecks()" />
+          <RowButton
+            v-if="device.inbox"
+            :title="t.agents.title"
+            :icon="Bot"
+            :row="createRow"
+            @click="navigation.openAgents()"
+          />
         </section>
         <section data-slot="of-device">
           <GroupTitle>{{ t.thisDevice }}</GroupTitle>
