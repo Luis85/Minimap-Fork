@@ -195,7 +195,7 @@ it('überträgt beim Wiederöffnen den Fehlversuch von A nicht auf das anderswo 
   await flushPromises()
   reply.resolve({ reason: 'storage' })
   await flushPromises()
-  expect(wrapper.get('.queue [role="alert"]').exists()).toBe(true)
+  expect(wrapper.find('.queue [role="alert"]').exists()).toBe(true)
   wrapper.unmount()
 
   const other = mountWithApp(NativeChat, { props, api }).wrapper
