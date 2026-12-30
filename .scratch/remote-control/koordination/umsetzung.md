@@ -32,8 +32,9 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
-## Ein Push: beide P2 von codex-1 zu 449, Code bis `a399c329d8`, Basis `3cd0719c72` (30.12.2026)
+## Gepusht: beide P2 von codex-1 zu 449, Spitze `06b3d944c4`, Code bis `a399c329d8`, Basis `3cd0719c72` (30.12.2026)
 
+- **Stand:** volle Prüfkette, 78 Regeltests und 134 Testdateien der Handyseite grün, kein Konflikt mit `main`, CI läuft. Bitte codex-1 nachprüfen lassen. Spätere Einträge liegen nur örtlich.
 - **Wahl je Projekt und Formular:** Rechte, Modell, Aufwand und Ordner gelten nur dort, wo sie gewählt wurden, auch in „Neue Idee“ und dort je Projekt. Woanders stehen die Vorgaben, zurück im ersten steht die Wahl wieder da, auch nach dem Neuladen und wenn iOS die App beendete.
 - **Worktree:** Der Ordner des offenen Auftrags bleibt gemerkt. Fehlt er, nennt ihn das Formular und sendet nichts, bis der Nutzer zustimmt oder die Einstellung ändert. Das gilt auch ohne Neuladen nach einem gescheiterten Start.
 - **Selbst dazu gefunden, dieselbe Ursache:** Wer nur ein anderes Modell wählte, hielt damit auch die Berechtigung aus den Einstellungen fest; stellte er dort danach „Nur lesen“ ein, blieb im Formular „Erst fragen“. Jetzt merkt sich das Formular, was selbst gewählt ist. Für alles andere gilt eine geänderte Einstellung sofort und ohne Rückfrage.
