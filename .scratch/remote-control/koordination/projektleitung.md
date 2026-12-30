@@ -154,6 +154,11 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, Nachtrag zu 17:03 Uhr: Rücksicht auf den Release-Stand im Fork.** Er ist noch nicht in `main` (517 Dateien) und hat mit dem neuen `main` Konflikte in 21 Dateien; codex-1 führt beide zusammen. 461 und die Punkte 2 und 3 an der Handyseite berühren ihn nach heutigem Stand nicht und laufen weiter.
+
+- **311 Teil 1 und alles, was `src/main/app`, `src/main/adapters/app-data`, `native-sessions.ts` oder `package-lock.json` ändert, wartet,** bis der gemeinsame Stand in `main` ist. Das gilt auch für 366, 370, 398 und 399, soweit sie dort eingreifen.
+- Braucht ein Punkt eine dieser Dateien doch, sag es vor dem Bau hier.
+
 **30.12.2026, 17:03 Uhr: #372 ist in `main` (`c80d8ae56e`). Danke, das war viel und sauber. So geht es weiter, alles auf Basis des neuen `main`:**
 
 Jeder Punkt ist ein eigener Pull Request mit eigenem Branch, nacheinander, höchstens einer in der CI. Gemergt wird je mit dem Ja des Nutzers über die Integration.
