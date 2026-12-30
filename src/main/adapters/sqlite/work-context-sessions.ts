@@ -60,6 +60,18 @@ export function sessionLinks(db: DatabaseSync, { projectId }: Op<'session-links'
   return { links, uses, deleted: deletedRefsOf(db, projectId, ['target', 'base', 'continuation']) }
 }
 
+/** Eine gemeinsame Sicht auf Grundkontext, Quellen und Übergabe. Die Zuordnung
+ * zum Projekt kann beim Wiederholen gerade belegt sein. Kein Kontexttext verlässt den Bestand. */
+export function commandUses(db: DatabaseSync, { session, commandId }: Op<'command-uses'>) {
+  return db
+    .prepare(
+      'SELECT contextId,revision,outcome FROM context_uses WHERE session=? AND commandId=? ' +
+        'UNION ALL SELECT NULL,NULL,outcome FROM source_uses WHERE session=? AND commandId=? ' +
+        'UNION ALL SELECT NULL,NULL,outcome FROM continuations WHERE session=? AND commandId=?'
+    )
+    .all(session, commandId, session, commandId, session, commandId)
+}
+
 export function attachSession(db: DatabaseSync, { projectId, id, link, at }: Op<'attach-session'>) {
   return transaction(db, () => {
     if (!exists(db, projectId, id)) return refuse('not-found')
