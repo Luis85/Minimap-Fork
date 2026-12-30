@@ -6,6 +6,7 @@ import { reactive, ref, shallowRef } from 'vue'
 import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
 import type { RemoteMentionRef } from '../../../../shared/remote/mentions'
 import { firstSteps, type StartProgress } from '../../../../shared/remote/start-steps'
+import { textDigest } from '../../../../shared/util/text-digest'
 import { cancelled } from '../api/outcome'
 import { resumeStart, startSession, type StartProblem } from '../api/starts'
 import { storedStart, storeStart, type KeptStart } from '../start-store'
@@ -46,8 +47,8 @@ export function useNewSession(
   const refused = ref<string>()
   /** Der letzte Start, für „Erneut versuchen“. */
   let last: { order: Asked; of: string | undefined } | undefined
-  /** Ein Aufruf mit offenem Ausgang: Dieselbe Eingabe fragt mit derselben Kennung nach, statt neu zu beginnen. */
-  let open: (KeptStart & { order?: string }) | undefined
+  /** Ein Aufruf mit offenem Ausgang: Derselbe Auftrag fragt mit derselben Kennung nach, statt neu zu beginnen. */
+  let open: KeptStart | undefined
   /** Die Kennung des laufenden Starts, sobald der Rechner von ihr wissen kann. */
   let asked: string | undefined
   let run = 0
@@ -65,11 +66,8 @@ export function useNewSession(
     asked = undefined
     refused.value = undefined
   }
-  /** Nach dem Neuladen ist nur der Text bekannt, nicht der ganze Auftrag. */
-  function known(key: string, at: string, prompt: string): string | undefined {
-    const same = open?.order === undefined ? open?.form === at && open.prompt === prompt : open.order === key
-    return same ? open?.request : undefined
-  }
+  /** Nur derselbe Auftrag samt Auswahl und Anhängen, auch nach dem Neuladen: Sonst ginge still verloren, was neu ist. */
+  const known = (print: string): string | undefined => (open?.print === print ? open.request : undefined)
   /** Der Ausgang steht fest, oder er bleibt offen und dieselbe Kennung klärt ihn. */
   function settle(problemNow?: StartProblem): void {
     finish()
@@ -117,11 +115,11 @@ export function useNewSession(
       return false
     }
     begins(wanted)
-    const key = JSON.stringify(wanted)
-    const request = known(key, at, wanted.prompt) ?? crypto.randomUUID()
+    const print = textDigest(JSON.stringify(wanted))
+    const request = known(print) ?? crypto.randomUUID()
     asked = request
-    open = { request, form: at, prompt: wanted.prompt, order: key }
-    storeStart({ request, form: at, prompt: wanted.prompt })
+    open = { request, form: at, prompt: wanted.prompt, print }
+    storeStart(open)
     const result = await startSession(send, { ...wanted, request }, (next) => {
       if (own === run) show(next)
     })

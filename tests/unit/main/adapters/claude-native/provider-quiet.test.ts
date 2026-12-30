@@ -103,15 +103,23 @@ it('liegt das Ergebnis vor und nur der Prozess endet nicht, gilt das Ergebnis', 
   expect(run.warn).not.toHaveBeenCalled()
 })
 
-it('läuft nach der Antwort ein Befehl im Hintergrund weiter, endet der Prozess nicht nach einer Minute', async () => {
-  const shell = v.parse(nativeStart, { ...request, config: { ...request.config, profile: 'approval', shell: true } })
-  const run = await running(shell, { tools: [...tools, 'Bash', 'Edit', 'Write'], permissionMode: 'default' })
-  run.say(use('Bash', { command: 'npm test', run_in_background: true }))
-  run.say({ ...done, tool_use_result: { stdout: '', stderr: '', backgroundTaskId: 'b1' } })
-  run.say(result)
-  await minutes(2)
-  expect(run.events.map(({ kind }) => kind)).not.toContain('completed')
-  // Auch er hält den Lauf nicht ohne Ende: Es gilt dieselbe Grenze wie bei jeder Stille.
-  await minutes(29)
-  expect(run.events.at(-1)?.kind).toBe('completed')
-})
+const hint = { type: 'text', text: 'Hinweis' }
+const beside = { ...done, message: { ...done.message, content: [...done.message.content, hint] } }
+it.each([
+  ['allein', done],
+  ['neben einem Textblock', beside]
+])(
+  'läuft nach der Antwort ein Befehl im Hintergrund weiter, endet der Prozess nicht nach einer Minute: Ergebnis %s',
+  async (_place, answer) => {
+    const shell = v.parse(nativeStart, { ...request, config: { ...request.config, profile: 'approval', shell: true } })
+    const run = await running(shell, { tools: [...tools, 'Bash', 'Edit', 'Write'], permissionMode: 'default' })
+    run.say(use('Bash', { command: 'npm test', run_in_background: true }))
+    run.say({ ...answer, tool_use_result: { stdout: '', stderr: '', backgroundTaskId: 'b1' } })
+    run.say(result)
+    await minutes(2)
+    expect(run.events.map(({ kind }) => kind)).not.toContain('completed')
+    // Auch er hält den Lauf nicht ohne Ende: Es gilt dieselbe Grenze wie bei jeder Stille.
+    await minutes(29)
+    expect(run.events.at(-1)?.kind).toBe('completed')
+  }
+)

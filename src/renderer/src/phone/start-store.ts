@@ -9,7 +9,9 @@ const keptStart = v.object({
   request: v.pipe(v.string(), v.uuid()),
   /** Das Formular, aus dem er kam; dort steht sein Text wieder, wenn nichts daraus wird. */
   form: v.string(),
-  prompt: v.pipe(v.string(), v.maxLength(MESSAGE_LIMIT))
+  prompt: v.pipe(v.string(), v.maxLength(MESSAGE_LIMIT)),
+  /** Fingerabdruck des ganzen Auftrags, ohne Inhalte; fehlt bei einem Start von vor remote-control/449. */
+  print: v.optional(v.string())
 })
 export type KeptStart = v.InferOutput<typeof keptStart>
 

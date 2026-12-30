@@ -12,6 +12,7 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import { startProblemText } from '../../start/start-choice'
 import ChatMessage from '../chat/ChatMessage.vue'
 import ScreenNotice from '../frame/ScreenNotice.vue'
+import StartFailure from './StartFailure.vue'
 import StartSteps from './StartSteps.vue'
 
 /** Ab da dauert ein Schritt auffällig lange. */
@@ -68,11 +69,7 @@ onScopeDispose(() => clearTimeout(timer))
     <UButton v-if="starting" color="neutral" variant="outline" :disabled="stopping" @click="cancel">{{
       stopping ? t.startSteps.stopping : t.cancel
     }}</UButton>
-    <div v-if="failed" class="why">
-      <span role="alert">{{ why }}</span>
-      <UButton color="neutral" variant="outline" @click="$emit('retry')">{{ t.retry }}</UButton>
-      <slot />
-    </div>
+    <StartFailure v-if="failed" :why="why" :chat="problem?.chat" @retry="$emit('retry')"><slot /></StartFailure>
   </section>
   <ScreenNotice v-else alert :text="why"><slot /></ScreenNotice>
 </template>
@@ -92,18 +89,5 @@ onScopeDispose(() => clearTimeout(timer))
 .slow {
   margin: 0 0 8px;
   color: var(--muted);
-}
-
-.why {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 8px;
-  overflow-wrap: anywhere;
-}
-
-.why > [role='alert'] {
-  flex: 1 1 12rem;
 }
 </style>

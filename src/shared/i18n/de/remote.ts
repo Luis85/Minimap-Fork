@@ -358,6 +358,7 @@ export const remote = {
     diverged: 'Der Worktree lässt sich nicht auf den Stand von GitHub bringen.',
     'no-item': 'Ein angehängter Eintrag ist nicht mehr da.',
     github: 'GitHub antwortet nicht.',
+    begun: 'Der erste Versuch hat schon einen Chat begonnen. Deine neue Eingabe ist nicht gesendet.',
     slow: 'Ein Schritt antwortete nicht rechtzeitig.',
     cancelled: 'Der Start ist abgebrochen.',
     occupied: remoteStarting.busy,

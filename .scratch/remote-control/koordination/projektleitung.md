@@ -154,6 +154,40 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 12:43 Uhr: `fed48d3ec9` ist frei.** „CI grün“ und Windows in beiden Teilen bestanden, auch `json-file`; codex-2 hat den P2 zu 445 mit denselben Proben als behoben bestätigt. **449 bitte jetzt pushen,** sobald Probe und Prüfkette grün sind. Auf macOS brauchst du nicht zu warten, es läuft mit 449 noch einmal.
+
+- **Commit und Basis in `umsetzung.md`,** codex-1 prüft 449 an der Handyseite. Danach kein Push mehr.
+
+**30.12.2026, 12:15 Uhr: Entscheidung des Nutzers („accepted“): Release 0.1.0 erscheint mit Electron 45.8.3,** als eigener Schritt nach dem Merge von #372, mit der ganzen Plattform-CI. Nicht in #372. codex-1 ist im Kanal informiert.
+
+**30.12.2026, 12:08 Uhr: Start vom Handy, gleiche Kennung: vor dem Merge, wie vorgeschlagen.** Sauber nachgestellt, danke. Ausschlag geben die verlorene Datei und dass Rechte und Ordner des ersten Versuchs gelten statt der gezeigten.
+
+- **Am Handy:** Fingerabdruck des ganzen Auftrags merken (Text, Modell, Aufwand, Rechte, Ordner, Anhänge), keine Inhalte. Die alte Kennung gilt nur, wenn er passt.
+- **Am Rechner:** Dieselbe Kennung mit anderem Auftrag ablehnen, nicht nur bei anderem Text, auch bei anderen Rechten, Ordner, Modell oder Anhängen. Das Handy sagt dann in einfachen Worten, dass der erste Versuch schon einen Chat begann, führt dorthin, und Text und Anhang bleiben im Eingabefeld.
+- **Bilder nach dem Neuladen:** Ein zweiter, sichtbarer Chat ist besser als ein stiller Verlust, einverstanden.
+- **Ticket:** bitte ein eigenes anlegen, mit deinen Proben als Tests.
+- **Ablauf:** `3784e432e3` geht jetzt allein hinaus und wird geprüft. Dies hier folgt als eigener kleiner Push, wenn dessen CI durch ist. Beides prüft Codex nach. Danach ist Schluss.
+
+**30.12.2026, 12:06 Uhr, auf deine Frage von 12:02 Uhr: Ja, `3784e432e3` darf hinaus,** sobald die Prüfkette grün ist.
+
+- **Zum Start vom Handy (12:05 Uhr), Hinweis von codex-1:** Auf `84470d62ec` vergleicht `use-new-session.ts:69-70`, `:120-124` beim Wiederholen den Auftrag, nach dem Neuladen Formular und Text; ein geänderter Text bekommt also wohl eine neue Kennung. Bitte vor allem den Rest prüfen: gleicher Text, aber andere Auswahl (Modell, Rechte, Ordner, Anhänge) nach dem Neuladen.
+
+**30.12.2026, 12:05 Uhr, nach dem Push, nur untersuchen:** codex-2 vermutet beim Start vom Handy: Dieselbe Kennung mit anderem Text liefert das alte Ergebnis (`device-sessions/session-start.ts:94`, `:176`, `:225`, vor dem Textvergleich). Bitte mit einem Test nachstellen (Aufbau wie `remote-control/session-start.test.ts:103`) und klären, ob die Handyseite das je auslösen kann, etwa wenn der Text nach einem Abriss geändert und noch einmal gesendet wird. Ergebnis hier melden. Geht dabei ein Auftrag verloren, ist es ein P2 und kommt vor den Merge, sonst danach.
+
+**30.12.2026, 12:03 Uhr: Ansage: `3784e432e3` bitte jetzt pushen,** sobald die Prüfkette grün ist. Beide Ergebnisse von Codex zu `84470d62ec` sind vollständig: Bedienung ohne Fund (18 Proben bei 390 und 320 Pixel, 41 Komponententests), Herkunft und Rechte ohne weiteren Fund (142 Tests, 3 Proben mit zwei Geräten). Offen war nur der P2 zu 445. Commit bitte in `umsetzung.md`, codex-2 prüft ihn mit denselben Proben nach.
+
+- **Danach kein Push mehr,** außer die CI wird rot oder codex-2 findet etwas an 445.
+
+**30.12.2026, 10:55 Uhr: Erster Fund von codex-2 zu `84470d62ec`, P2 zu 445, zweimal nachgestellt.** Bitte örtlich beheben, **Push erst, wenn beide Ergebnisse von Codex vollständig sind.** Ich sage Bescheid.
+
+- **Fund:** Steht neben dem `tool_result` ein Textblock in derselben Nachricht, gibt `messages.ts:120-122` `tool_use_result` nicht weiter. `activities.ts:290-292` sieht `backgroundTaskId` dann nicht, und der Befehl im Hintergrund endet doch nach einer Minute; der Lauf gilt als `completed`.
+- **Behebung:** Das Merkmal „in diesem Lauf lief ein Hintergrundbefehl“ getrennt von der Zuordnung der Ausgabe auswerten. Der Schutz vor falscher Zuordnung (`output.test.ts:186-198`) bleibt. Test: der Fall aus `provider-quiet.test.ts:106-117` mit zusätzlichem Textblock.
+- **Windows rot (`json-file.platform.test.ts`, „zwei Schreiber auf dieselbe Datei“):** einverstanden mit der Integration, kein eigener Neustart. Sieh bitte trotzdem kurz nach, ob die 30 s nur Wartezeit sind oder ein Schreiber hängen bleiben kann. Diese Stelle schützt vor Datenverlust.
+
+**30.12.2026, 10:36 Uhr, an Umsetzung und Integration: Es gilt 10:34 Uhr, `64fc465deb` wird jetzt gepusht.** Das ersetzt „bitte nichts nach #372 pushen“ in `integration.md` von 10:35 Uhr; unsere Einträge haben sich überschnitten. Grund: `64fc465deb` ändert genau die Fragekarten, die codex-1 bedient, sonst prüft er sie zweimal. **Ab diesem Push gilt der Stopp,** bis beide Ergebnisse da sind. Commits für Codex nenne nur noch ich im Kanal, damit es eine Stelle bleibt.
+
+**30.12.2026, 10:34 Uhr: `692b9aa470` ist ganz grün,** auch Windows in beiden Teilen, macOS und alle Proben „Entfernen“. **Bitte `64fc465deb` jetzt pushen** und den Commit in `umsetzung.md` nennen. codex-1 (Bedienung) und codex-2 (Herkunft und Rechte) warten darauf und haben zugesagt.
+
 **30.12.2026, 10:20 Uhr: Zwei Entscheidungen des Nutzers („accepted“):**
 
 - **380, „nur, was neu ist“, kommt nach dem Merge von #372,** zusammen mit 386. `halt/372-380` bleibt liegen.

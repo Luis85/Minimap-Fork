@@ -117,6 +117,7 @@ export function messages(
     if (duplicate(user ? 'user' : 'assistant', uuid)) return true
     if (!user) context.assistant(data)
     if (typeof content === 'string') return user || text({ text: content }, 'complete')
+    if (user) actions.observe(read.output.tool_use_result)
     // Bei mehreren Blöcken ist die Zuordnung der zusätzlichen Ausgabe nicht eindeutig.
     const rawOutput = content.length === 1 ? read.output.tool_use_result : undefined
     return content.every((item) => complete(item, user, rawOutput))
