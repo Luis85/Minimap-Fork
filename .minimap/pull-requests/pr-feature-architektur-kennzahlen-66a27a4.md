@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-architektur-kennzahlen-66a27a4"
 title: "Kennzahlen im Architekturbericht"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-29T17:29:02.542Z"
@@ -13,21 +13,21 @@ branch: "feature/architektur-kennzahlen"
 base: "main"
 worktree: ".claude/worktrees/feature-architektur-kennzahlen"
 created_at: "2026-12-29T17:29:02.542Z"
-updated_at: "2026-12-29T17:29:10.061Z"
+updated_at: "2026-12-30T19:34:01.341Z"
 github:
   number: 418
   url: "https://github.com/MichaelKayos/Minimap/pull/418"
   node_id: "PR_kwDOWAAyNc8AAAABbRqFLA"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "133a9e9a5efce232ad701046df6b4ad04d9be892"
+  head_sha: "4530334ca828129e6254d7d20ff63cfc4dd4a53d"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,28 +38,28 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 10
     failing: 0
     pending: 0
-    skipped: 0
+    skipped: 21
     failing_names: []
-  additions: 337
+  additions: 379
   deletions: 13
   changed_files: 10
-  commits: 2
+  commits: 5
   comments: 0
   closing_issues: []
   created_at: "2026-12-29T17:29:06Z"
-  updated_at: "2026-12-29T17:29:09Z"
+  updated_at: "2026-12-30T19:34:00Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-29T17:29:10.061Z"
+  synced_at: "2026-12-30T19:34:01.341Z"
 ---
 
 # Kennzahlen im Architekturbericht
 
-`pr-feature-architektur-kennzahlen-66a27a4` · [#418](https://github.com/MichaelKayos/Minimap/pull/418) · Stufe: in-development
+`pr-feature-architektur-kennzahlen-66a27a4` · [#418](https://github.com/MichaelKayos/Minimap/pull/418) · Stufe: in-review
 
 ## Worum es geht
 
