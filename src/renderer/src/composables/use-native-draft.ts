@@ -73,9 +73,10 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     if (!conflict.value) return
     const { queue } = draft
     const rows = attempts(conflict.value.items)
-    const { items, recovery } = separateRecovery(queue, rows, sent.value, turns, previous)
+    const { items, recovery, unconfirmed } = separateRecovery(queue, rows, sent.value, turns, previous)
     const before = currentAttempts(queue, previous, sent.value, 'previous')
-    return { ...mergeWaiting(queue.items, before, items, sent.value, recovery.length), recovery }
+    const reserved = recovery.length + unconfirmed.length
+    return { ...mergeWaiting(queue.items, before, items, sent.value, reserved), recovery, unconfirmed }
   })
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -129,7 +130,8 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     dirty = false
     const data = { ...snapshotDraft(draft), revision: crypto.randomUUID() }
     writing = draftContent(data)
-    const changes = savingEdits(draft.queue.items, previous, data.items)
+    const visible = data.items.slice(draft.queue.unconfirmed?.length ?? 0)
+    const changes = savingEdits(draft.queue.items, previous, visible)
     try {
       const result = await store.saveDraft({ sessionId, previous: revision, draft: data })
       unsaved.value = 'reason' in result
@@ -216,7 +218,9 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     planHistory[0].events.push(event)
   }
   function rememberQueue({ items, revision }: SavedDraft) {
-    draft.queue.confirmed = { items, revision }
+    // Die Oberfläche hat diese Aufträge nur zurückgestellt, nicht entfernt.
+    const unconfirmed = new Set(draft.queue.unconfirmed?.map((row) => row.id))
+    draft.queue.confirmed = { items: items.filter((row) => !unconfirmed.has(row.id)), revision }
   }
   function baseline(data: SavedDraft) {
     rememberQueue(data)
@@ -226,14 +230,15 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     const items = data.items.filter((item) => !sent.value.has(item.id))
     // Die Vergleichsfassung ist der gelesene Entwurf, auch wenn hier schon
     // „Verwerfen“ gewählt wurde und gerade diese Entfernung noch zu sichern ist.
-    const { recovery } = separateRecovery(draft.queue, data.items, sent.value, turns)
-    saved = draftContent({ ...data, items: [...items, ...recovery] })
+    const { recovery, unconfirmed } = separateRecovery(draft.queue, data.items, sent.value, turns)
+    saved = draftContent({ ...data, items: [...unconfirmed, ...items, ...recovery] })
   }
   function restore(data: SavedDraft | undefined, current: Conversation) {
     if (ready || disposed) return
     if (data) {
       historyOf(data, current)
-      const { items, recovery } = separateRecovery(draft.queue, attempts(data.items), sent.value, turns)
+      const { items, recovery, unconfirmed } = separateRecovery(draft.queue, attempts(data.items), sent.value, turns)
+      draft.queue.unconfirmed = unconfirmed
       draft.queue.recovery = recovery
       if (restoreDraft(draft, { ...data, items }, accepted, sent.value)) conflict.value = data
       else {
@@ -248,7 +253,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     const stored = conflict.value
     const choice = waiting.value
     if (!stored || !choice?.items || draft.queue.sending) return
-    const { items, recovery } = choice
+    const { items, recovery, unconfirmed } = choice
     const queue = draft.queue
     const ordered = useStored ? items : localOrder(queue.items, items)
     const next = ordered.map((item) => {
@@ -271,6 +276,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     // Die Entscheidung über einen alten Text überlebt eine Kollision mit einer
     // neuen Eingabe. Entfernte oder anderswo übernommene Zeilen bleiben entfernt.
     queue.recovery = recovery
+    queue.unconfirmed = unconfirmed
     baseline(stored)
     planHistory = []
     conflict.value = undefined

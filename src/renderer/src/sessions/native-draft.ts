@@ -1,7 +1,7 @@
 import type { SavedDraft } from '../../../shared/sessions/native-draft'
 import type { Draft } from './native-queue'
 import { pendingPlanStart } from './native-plan'
-import { editedId, manualStart, queueKeys } from './native-queue-edits'
+import { editedId, includeReplaced, manualStart, queueKeys } from './native-queue-edits'
 
 type Waiting = SavedDraft['items'][number]
 type LocalQueue = Draft['queue']['items']
@@ -79,13 +79,19 @@ export function separateRecovery(
     if (!old) return !turn.provisional
     return old.text === row.text && queue.items.some(matches)
   }
+  // Der erste Schreibvorgang des Anbieters kann noch scheitern. Im anderen
+  // Fenster fehlt die Startantwort. Solange die Zeile keine Ereignisse hat,
+  // bleibt auch ein direkt ersetzter Vorgänger im gespeicherten Entwurf.
+  const provisional = includeReplaced(new Map([...sent].filter(([id]) => turns.get(id)?.provisional)))
+  const unconfirmed: Waiting[] = []
   const recovery: Waiting[] = []
   const items: Waiting[] = []
   for (const row of rows) {
-    if (offered(row)) recovery.push(row)
+    if (provisional.has(row.id) && (!turns.has(row.id) || provisional.get(row.id) === row.text)) unconfirmed.push(row)
+    else if (offered(row)) recovery.push(row)
     else items.push(row)
   }
-  return { items, recovery }
+  return { items, recovery, unconfirmed }
 }
 
 export type QueueNotice =
@@ -230,13 +236,15 @@ export function snapshotDraft(draft: Draft): Omit<SavedDraft, 'revision'> {
     ...(draft.planning ? { planning: true } : {}),
     references: references.map((item) => ({ ...item })),
     ...(options ? { options: { model: options.model, effort: options.effort, profile: 'read-only' } } : {}),
-    items: [...queue.items, ...(queue.recovery ?? [])].map(({ text, quote, references, id, options }) => ({
-      id,
-      text,
-      quote,
-      options: { ...options },
-      references: references.map((item) => ({ ...item }))
-    }))
+    items: [...(queue.unconfirmed ?? []), ...queue.items, ...(queue.recovery ?? [])].map(
+      ({ text, quote, references, id, options }) => ({
+        id,
+        text,
+        quote,
+        options: { ...options },
+        references: references.map((item) => ({ ...item }))
+      })
+    )
   }
 }
 
@@ -299,7 +307,13 @@ export function restoreDraft(
   const { queue } = draft
   // Im selben Fenster kann noch der alte, seitdem anderswo entfernte Auftrag stehen.
   const before = currentAttempts(queue, queue.confirmed?.items ?? [], sent, 'previous')
-  const merged = mergeWaiting(queue.items, before, data.items, sent, queue.recovery?.length)
+  const merged = mergeWaiting(
+    queue.items,
+    before,
+    data.items,
+    sent,
+    (queue.recovery?.length ?? 0) + (queue.unconfirmed?.length ?? 0)
+  )
   if (!merged.items) return true
   const ordered = localOrder(queue.items, merged.items)
   if (queue.items[0]?.id !== ordered[0]?.id) queue.failed = false

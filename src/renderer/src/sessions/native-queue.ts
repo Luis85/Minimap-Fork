@@ -76,6 +76,8 @@ export interface Draft extends Omit<Message, 'options'> {
     confirmed?: Pick<SavedDraft, 'items' | 'revision'>
     /** Abweichende Altfassungen bleiben im Entwurf, bis der Nutzer über sie entscheidet. */
     recovery?: SavedDraft['items']
+    /** Eine andere Instanz wartet noch auf den Start. Bis zur Entscheidung weder starten noch entfernen. */
+    unconfirmed?: SavedDraft['items']
     waiting: string | null
     sending: boolean
     failed: boolean
@@ -203,8 +205,8 @@ export function consume(draft: Draft, message: Message) {
   draft.references = draft.references.filter((item) => !message.references.includes(item))
 }
 
-export function queueFull({ items, recovery }: Draft['queue']) {
-  return items.length + (recovery?.length ?? 0) >= 50
+export function queueFull({ items, recovery, unconfirmed }: Draft['queue']) {
+  return items.length + (recovery?.length ?? 0) + (unconfirmed?.length ?? 0) >= 50
 }
 
 export function enqueue(draft: Draft, state: NativeSnapshot) {
