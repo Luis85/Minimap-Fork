@@ -7,6 +7,7 @@ import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import type { SavedDraft } from '@src/shared/sessions/native-draft'
 import { deferred } from '@tests/support/deferred'
 import { initial, link, mounts, open, running, sessionId } from './native-chat-context-world'
+import { started } from './native-chat-late-start-world'
 
 const unsaved = 'Entwurf nicht lokal gespeichert. Prüfe Änderungen in einem anderen Fenster.'
 const task = (id: string, text: string): SavedDraft['items'][number] => ({
@@ -24,7 +25,7 @@ const plan = {
   steps: [{ text: 'Weg prüfen', done: false }]
 }
 
-async function collision(original: SavedDraft['items'], incoming: SavedDraft['items'], sent: string[] = []) {
+async function collision(original: SavedDraft['items'], incoming: SavedDraft['items'], current = initial) {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   const first: SavedDraft = { text: 'A', revision: 'r1', quote: '', references: [], items: original }
   const snapshot = parse(contract.native.snapshot.output, { value: { ...initial, draft: first } })
@@ -38,11 +39,7 @@ async function collision(original: SavedDraft['items'], incoming: SavedDraft['it
     return { value: true }
   })
   api.native.snapshot.mockImplementation(async () => ({
-    value: {
-      ...initial,
-      draft: latest,
-      history: sent.map((commandId) => ({ commandId, prompt: 'Gesendet', events: [] }))
-    }
+    value: { ...current, draft: latest }
   }))
   const field = wrapper.get<HTMLTextAreaElement>('form textarea')
   await field.setValue('B')
@@ -226,7 +223,7 @@ it.each([true, false])(
     const { draft, wrapper, api, field, saved, choose, conflict } = await collision(
       [gone, before],
       [pending, seen, after],
-      [seen.id]
+      started(seen.id, seen.text)
     )
     draft.queue.items.push({ ...local, attachments: [] })
     await conflict()

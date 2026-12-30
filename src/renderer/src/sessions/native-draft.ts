@@ -76,7 +76,9 @@ export function separateRecovery(
     const matches = (item: Waiting) => item.id === row.id && item.text === row.text
     if (!previous || queue.recovery?.some(matches)) return true
     const old = previous.find((item) => item.id === row.id)
-    if (!old) return !turn.provisional
+    // Erstmals beim Nachlesen sichtbar: Auch vor dem ersten Ereignis
+    // bestätigt die andere Fassung diesen Wortlaut nicht.
+    if (!old) return true
     return old.text === row.text && queue.items.some(matches)
   }
   // Der erste Schreibvorgang des Anbieters kann noch scheitern. Im anderen
