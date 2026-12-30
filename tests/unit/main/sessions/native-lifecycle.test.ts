@@ -121,6 +121,14 @@ it('reserviert den Arbeitsordner nur bei bestätigtem Schreibprofil', async () =
   expect(claim).toHaveBeenCalledWith(root, 'root', true)
 })
 
+it('bestätigt eine wiederholte Kennung nur für den bereits begonnenen Text', async () => {
+  const { item, draft, start } = await setup('complete')
+  expect(await item.start(draft)).toHaveProperty('value')
+  expect(await item.start({ ...draft, prompt: 'Anderer Text' })).toStrictEqual({ reason: 'wrong-request' })
+  expect(await item.start({ ...draft, expectedSequence: 0 })).toHaveProperty('value')
+  expect(start).toHaveBeenCalledOnce()
+})
+
 it('bindet Folgeaufträge an einen konkreten Abschluss und blockiert die Wiederholung im zweiten Fenster', async () => {
   const { item, draft, start } = await setup('complete')
   await item.start(draft)

@@ -140,6 +140,32 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
     expect(await store.sessionLinks(projectId)).toMatchObject({ value: { uses: [{ outcome: 'sent' }] } })
   })
 
+  it.each(['Anderer Text', 'Los'])(
+    'verbraucht den frisch angehängten Grundkontext nicht für eine alte Bestätigung mit Text „%s“',
+    async (prompt) => {
+      const { a, call, provider, store, projectId, draft } = await setup()
+      const start = vi.spyOn(provider, 'start')
+      const { workContext, ...first } = draft
+      expect(await call(native.start, { ...first, prompt }, a)).toHaveProperty('value')
+      expect(start).toHaveBeenCalledOnce()
+      expect(start.mock.calls[0]![0].references).toEqual([])
+
+      const repeated = await call(native.start, draft, a)
+      expect.soft(repeated).toStrictEqual({ reason: 'wrong-request' })
+      expect(start).toHaveBeenCalledOnce()
+      expect(await store.sessionLinks(projectId)).toMatchObject({
+        value: { uses: [], links: [{ attached: { revision: workContext.revision, digest: workContext.digest } }] }
+      })
+
+      const next = { ...draft, commandId: 'two' }
+      expect(await call(native.start, next, a)).toHaveProperty('value')
+      expect(await call(native.start, next, a)).toHaveProperty('value')
+      expect(start).toHaveBeenCalledTimes(2)
+      expect(start.mock.calls[1]![0].references).toEqual([{ kind: 'attachment', name: BASE_ATTACHMENT }])
+      expect(await store.sessionLinks(projectId)).toMatchObject({ value: { uses: [{ outcome: 'sent' }] } })
+    }
+  )
+
   it('schickt nach einem Projektwechsel nichts an die Session im vorigen Projekt (D50)', async () => {
     const { other, call, provider, store, projectId, draft } = await setup()
     const start = vi.spyOn(provider, 'start')
