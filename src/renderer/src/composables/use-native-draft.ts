@@ -53,7 +53,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   let sequence = 0
   let overlap: Conversation | undefined
   const pending: NativeEvent[] = []
-  const sent = shallowReactive(new Set<string>())
+  const sent = shallowReactive(new Map<string, string>())
   const accepted = new Set<string>()
   const waiting = computed(
     () => conflict.value && mergeWaiting(draft.queue.items, previous, conflict.value.items, sent)
@@ -133,7 +133,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     for (const turn of history) {
       // Beim Wiederöffnen kann die Antwort noch zum selben Auftrag im Store unterwegs sein.
       // Eine leere Zeile belegt dann weder den Start noch die Ablehnung.
-      if (turn.events.length || !provisional(turn.commandId)) sent.add(turn.commandId)
+      if (turn.events.length || !provisional(turn.commandId)) sent.set(turn.commandId, turn.prompt)
       if (turn.prompt === data.text && turn.events.some((e) => e.kind === 'started')) accepted.add(turn.commandId)
     }
     const plan = data.plan
@@ -168,7 +168,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     if (data) {
       historyOf(data, current)
       const merged = mergeWaiting(draft.queue.items, [], data.items, sent)
-      if (!merged.items || restoreDraft(draft, data, sent, accepted)) conflict.value = data
+      if (!merged.items || restoreDraft(draft, data, new Set(sent.keys()), accepted)) conflict.value = data
       else {
         baseline(data)
         planHistory = []
@@ -182,8 +182,9 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     const items = waiting.value?.items
     if (!stored || !items || draft.queue.sending) return
     const queue = draft.queue
-    if (queue.items[0]?.id !== items[0]?.id) queue.failed = false
-    queue.items = items
+    const next = items.map((item) => (sent.has(item.id) ? { ...item, id: crypto.randomUUID() } : item))
+    if (queue.items[0]?.id !== next[0]?.id) queue.failed = false
+    queue.items = next
     queue.waiting = null
     if (useStored) {
       delete draft.review

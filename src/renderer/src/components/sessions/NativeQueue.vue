@@ -26,7 +26,9 @@ const { queue } = draft
 const edit = ref<{ id: string; text: string }>()
 const deciding = computed(() => !!actions?.conflict())
 const notice = computed(() => actions?.notice())
-const changingQueue = computed(() => queue.sending || !!edit.value || (!!notice.value && notice.value.kind !== 'kept'))
+const changingQueue = computed(
+  () => queue.sending || !!edit.value || (!!notice.value && !['kept', 'edited'].includes(notice.value.kind))
+)
 function shortName(value: string) {
   const text = value.trim()
   const start = Array.from(text).slice(0, 40).join('')
@@ -39,7 +41,7 @@ const conflict = computed(() => {
   if (hint.kind === 'excess') return t.value.excess(name, hint.count)
   if (hint.kind === 'changed') return t.value.changed(name, shortName(hint.other))
   if (hint.kind === 'removed') return t.value.removed(name)
-  return t.value.kept(name) + ' ' + t.value.conflict
+  return t.value[hint.kind](name) + ' ' + t.value.conflict
 })
 const ready = computed(() => !props.busy && !edit.value && !!actions?.available())
 const active = computed(() => (props.snapshot?.phase === 'active' && draft.text.trim() ? props.snapshot : undefined))

@@ -27,6 +27,8 @@ export const nativeQueue = {
     `„${name}“ und die gespeicherte Fassung „${other}“ unterscheiden sich. Gleiche den Auftrag an oder entferne die lokale Fassung und wähle erneut.`,
   removed: (name: string) =>
     `„${name}“ wurde anderswo entfernt. Kopiere den geänderten Text, entferne den Auftrag hier und wähle erneut.`,
+  edited: (name: string) =>
+    `Die frühere Fassung von „${name}“ steht im Verlauf. Die Änderung bleibt als neuer Auftrag pausiert.`,
   kept: (name: string) =>
     `Der hier entfernte Auftrag „${name}“ wurde anderswo geändert. Er bleibt bei beiden Wahlen erhalten. Du kannst ihn danach entfernen.`,
   excess: (name: string, count: number) =>

@@ -10,7 +10,7 @@ function localTask(row: Waiting) {
 
 export type QueueNotice =
   | { kind: 'changed'; text: string; other: string }
-  | { kind: 'removed' | 'kept'; text: string }
+  | { kind: 'removed' | 'kept' | 'edited'; text: string }
   | { kind: 'excess'; text: string; count: number }
 
 function sameItem(left: Waiting | undefined, right: Waiting) {
@@ -33,14 +33,21 @@ export function mergeWaiting(
   local: LocalQueue,
   previous: SavedDraft['items'],
   stored: SavedDraft['items'],
-  sent: ReadonlySet<string>
+  sent: ReadonlyMap<string, string>
 ): { items?: LocalQueue; notice?: QueueNotice } {
   const before = new Map(previous.map((item) => [item.id, item]))
-  const pending = new Map(local.filter((item) => !sent.has(item.id)).map((item) => [item.id, item]))
+  function waiting(row: Waiting) {
+    if (!sent.has(row.id)) return true
+    // Nur ein nachweislich anderer Text ist ein neuer Auftrag. Ohne die bestätigte
+    // Ausgangsfassung schützt die Kennung allein vor dem erneuten Start.
+    const old = before.get(row.id)
+    return !!old && sent.get(row.id) === old.text && row.text !== old.text
+  }
+  const pending = new Map(local.filter(waiting).map((item) => [item.id, item]))
   const items: LocalQueue = []
   let notice: QueueNotice | undefined
   for (const row of stored) {
-    if (sent.has(row.id)) continue
+    if (!waiting(row)) continue
     const mine = pending.get(row.id)
     pending.delete(row.id)
     const old = before.get(row.id)
@@ -55,10 +62,12 @@ export function mergeWaiting(
   }
   for (const mine of pending.values()) {
     const old = before.get(mine.id)
-    if (!old) items.push(mine)
+    if (!old || sent.has(mine.id)) items.push(mine)
     else if (!sameItem(old, mine)) return { notice: { kind: 'removed', text: mine.text } }
   }
   if (items.length > 50) return { notice: { kind: 'excess', text: items[50]!.text, count: items.length - 50 } }
+  const edited = items.find((item) => sent.has(item.id))
+  if (edited) return { items, notice: { kind: 'edited', text: edited.text } }
   return notice ? { items, notice } : { items }
 }
 
