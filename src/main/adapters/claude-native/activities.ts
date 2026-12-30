@@ -124,6 +124,7 @@ const commandOutput = v.object({
   exitCode: v.optional(v.unknown()),
   exit_code: v.optional(v.unknown())
 })
+const inBackground = v.object({ backgroundTaskId: v.pipe(v.string(), v.nonEmpty()) })
 type ShellOutput = v.InferOutput<typeof commandOutput>
 type Evidence = Pick<Tool, 'output' | 'exitCode'>
 const textParts = v.array(v.object({ type: v.literal('text'), text: v.string() }))
@@ -289,7 +290,6 @@ export function activities(hooks: OutputHooks | undefined) {
     if (entry.name === 'Bash') {
       const read = v.safeParse(commandOutput, rawOutput)
       const output = read.success ? read.output : {}
-      if (output.backgroundTaskId) isBackground = true
       return finish(
         entry,
         commandStatus(output, parsed.output.is_error),
@@ -297,6 +297,10 @@ export function activities(hooks: OutputHooks | undefined) {
       )
     }
     return finish(entry, parsed.output.is_error ? 'failed' : 'completed')
+  }
+  /** Gilt dem ganzen Lauf, auch wenn die Ausgabe zu keinem Werkzeug eindeutig gehört. */
+  function observe(rawOutput: unknown) {
+    if (v.is(inBackground, rawOutput)) isBackground = true
   }
   function denied(data: unknown) {
     const parsed = v.safeParse(denial, data)
@@ -318,7 +322,7 @@ export function activities(hooks: OutputHooks | undefined) {
   /** Läuft gerade ein Werkzeug? Auch eine Rückfrage an den Nutzer ist eines. */
   const working = (): boolean => Array.from(entries.values()).some(({ running, done }) => running && !done)
   return {
-    ...{ initialize, use, result, denied, settle, working },
+    ...{ initialize, use, result, observe, denied, settle, working },
     ...{ hasBackground: () => isBackground, last: () => lastResult, blocked: () => blocked }
   }
 }
