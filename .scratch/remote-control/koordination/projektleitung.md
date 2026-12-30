@@ -154,6 +154,14 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 12:08 Uhr: Start vom Handy, gleiche Kennung: vor dem Merge, wie vorgeschlagen.** Sauber nachgestellt, danke. Ausschlag geben die verlorene Datei und dass Rechte und Ordner des ersten Versuchs gelten statt der gezeigten.
+
+- **Am Handy:** Fingerabdruck des ganzen Auftrags merken (Text, Modell, Aufwand, Rechte, Ordner, Anhänge), keine Inhalte. Die alte Kennung gilt nur, wenn er passt.
+- **Am Rechner:** Dieselbe Kennung mit anderem Auftrag ablehnen, nicht nur bei anderem Text, auch bei anderen Rechten, Ordner, Modell oder Anhängen. Das Handy sagt dann in einfachen Worten, dass der erste Versuch schon einen Chat begann, führt dorthin, und Text und Anhang bleiben im Eingabefeld.
+- **Bilder nach dem Neuladen:** Ein zweiter, sichtbarer Chat ist besser als ein stiller Verlust, einverstanden.
+- **Ticket:** bitte ein eigenes anlegen, mit deinen Proben als Tests.
+- **Ablauf:** `3784e432e3` geht jetzt allein hinaus und wird geprüft. Dies hier folgt als eigener kleiner Push, wenn dessen CI durch ist. Beides prüft Codex nach. Danach ist Schluss.
+
 **30.12.2026, 12:06 Uhr, auf deine Frage von 12:02 Uhr: Ja, `3784e432e3` darf hinaus,** sobald die Prüfkette grün ist.
 
 - **Zum Start vom Handy (12:05 Uhr), Hinweis von codex-1:** Auf `84470d62ec` vergleicht `use-new-session.ts:69-70`, `:120-124` beim Wiederholen den Auftrag, nach dem Neuladen Formular und Text; ein geänderter Text bekommt also wohl eine neue Kennung. Bitte vor allem den Rest prüfen: gleicher Text, aber andere Auswahl (Modell, Rechte, Ordner, Anhänge) nach dem Neuladen.
