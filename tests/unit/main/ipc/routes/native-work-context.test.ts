@@ -99,7 +99,7 @@ async function setup() {
     prompt: 'Los',
     workContext: { id, ...attached }
   }
-  return { a, other, call, provider, store, projectId, draft, saving }
+  return { a, other, call, provider, store, projectId, draft, saving, accountId }
 }
 
 describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
@@ -166,6 +166,57 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
     }
   )
 
+  it('verbraucht den frisch angehängten Grundkontext nicht für einen ungewissen Auftrag ohne Anhang', async () => {
+    const { a, call, provider, store, projectId, draft } = await setup()
+    const start = vi.spyOn(provider, 'start').mockResolvedValueOnce({ reason: 'timeout' })
+    const { workContext, ...first } = draft
+    expect(await call(native.start, first, a)).toStrictEqual({ reason: 'unclear' })
+    expect(await call(native.start, first, a)).toStrictEqual({ reason: 'unclear' })
+    expect(start.mock.calls[0]![0].references).toEqual([])
+
+    expect.soft(await call(native.start, draft, a)).toStrictEqual({ reason: 'wrong-request' })
+    expect(start).toHaveBeenCalledOnce()
+    expect(await store.sessionLinks(projectId)).toMatchObject({
+      value: { uses: [], links: [{ attached: { revision: workContext.revision, digest: workContext.digest } }] }
+    })
+  })
+
+  it.each(['anderem Arbeitsstand', 'neuer Revision'])(
+    'bestätigt denselben Auftrag mit %s nicht erneut',
+    async (change) => {
+      const { a, call, provider, store, projectId, draft, accountId } = await setup()
+      const start = vi.spyOn(provider, 'start')
+      expect(await call(native.start, draft, a)).toHaveProperty('value')
+
+      // Gleicher Grundtext und damit gleiche Prüfsumme. Nur Kennung oder Revision wechselt.
+      const first = draft.workContext
+      const input = {
+        operationId: crypto.randomUUID(),
+        title: 'Neue Git-Leiste',
+        provenance: { origin: 'user' as const }
+      }
+      const next =
+        change === 'anderem Arbeitsstand'
+          ? await store.create(projectId, { ...input, entries: [goal], template: 'feature' })
+          : await store.update(projectId, first.id, { ...input, base: first.revision, changes: [] })
+      if ('reason' in next) throw new Error(next.reason)
+      const { id, revision } = next.value
+      const attached = { revision, digest: first.digest }
+      const link = { session: draft.sessionId, instance: 'fake', account: accountId, attached, origin: false }
+      expect(await store.attachSession(projectId, id, link)).toEqual({ value: true })
+
+      const changed = { ...draft, workContext: { id, ...attached } }
+      expect.soft(await call(native.start, changed, a)).toStrictEqual({ reason: 'wrong-request' })
+      expect(start).toHaveBeenCalledOnce()
+      expect(await store.sessionLinks(projectId)).toMatchObject({
+        value: { uses: [{ contextId: first.id, revision: first.revision, outcome: 'sent' }] }
+      })
+      expect(await call(native.start, { ...changed, commandId: 'two' }, a)).toHaveProperty('value')
+      expect(start).toHaveBeenCalledTimes(2)
+      expect(start.mock.calls[1]![0].references).toEqual([{ kind: 'attachment', name: BASE_ATTACHMENT }])
+    }
+  )
+
   it('schickt nach einem Projektwechsel nichts an die Session im vorigen Projekt (D50)', async () => {
     const { other, call, provider, store, projectId, draft } = await setup()
     const start = vi.spyOn(provider, 'start')
@@ -202,6 +253,9 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
     const start = vi.spyOn(provider, 'start').mockResolvedValue({ reason: 'timeout' })
     expect(await call(native.start, draft, a)).toStrictEqual({ reason: 'unclear' })
     expect(await store.sessionLinks(projectId)).toMatchObject({ value: { uses: [{ outcome: 'unclear' }] } })
+    expect(start).toHaveBeenCalledOnce()
+
+    expect(await call(native.start, draft, a)).toStrictEqual({ reason: 'unclear' })
     expect(start).toHaveBeenCalledOnce()
   })
 
