@@ -4,6 +4,7 @@
  */
 import type { NativeDraft } from '../../shared/contract/native'
 import { withoutContext, type ContextGate } from '../work-contexts'
+import { commandDigest } from './native-command-receipts'
 import type { NativeConversation as Item } from './native-conversation'
 
 /** Der Blick des eigenen Fensters für den Turn (agenten-zugriff/11), wie `item.start` ihn nimmt. */
@@ -42,6 +43,7 @@ export async function startNative(
   }: NativeStartOptions
 ) {
   // Der Grundkontext (M15, Ticket 58) entsteht im selben Schritt wie der Auftrag und wird dort geprüft.
+  const inputDigest = commandDigest(input)
   const prepared = gate ? await gate.prepare(item, input) : withoutContext(input)
   if ('reason' in prepared) return prepared
   // Sperrt erst der Arbeitsstand unmittelbar vor der Übergabe, ist das keine Frage des Rechteprofils.
@@ -58,10 +60,7 @@ export async function startNative(
   try {
     // Die Vormerkung überlebt einen unvollständigen Verlauf. Ohne den zugehörigen
     // Auftrag ist die Antwort ungewiss. Neue Quellen bleiben für den nächsten Auftrag.
-    if (
-      prepared.base === 'repeat' &&
-      !item.entry.conversation.history.some((turn) => turn.commandId === input.commandId)
-    ) {
+    if (prepared.repeated && !item.entry.conversation.history.some((turn) => turn.commandId === input.commandId)) {
       reply = { reason: 'wrong-request' }
       return { reason: 'unclear' } as const
     }
@@ -70,7 +69,7 @@ export async function startNative(
       onHandover?.()
     }
     reply = await item.start(
-      prepared.draft,
+      { ...prepared.draft, inputDigest },
       alive,
       attended,
       permission,
@@ -86,7 +85,7 @@ export async function startNative(
     if (!handedOver && ('value' in reply || reply.reason === 'unclear')) {
       const previous = reply
       reply = { reason: 'wrong-request' }
-      if (prepared.base !== 'new') return previous
+      if (!prepared.addedBase) return previous
     }
     return reply
   } finally {

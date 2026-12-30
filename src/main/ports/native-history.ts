@@ -37,7 +37,10 @@ export const nativeHistoryEntry = v.strictObject({
   // Ein unlesbares Protokoll fällt weg, statt das ganze Register unlesbar zu machen.
   compactions: v.optional(v.fallback(v.optional(compactionLog), undefined))
 })
-export type NativeEntry = v.InferOutput<typeof nativeHistoryEntry>
+export type NativeEntry = v.InferOutput<typeof nativeHistoryEntry> & {
+  /** Nur im Hauptprozess. Die Vergleichsbelege liegen getrennt vom strengen Chatformat. */
+  commandReceipts?: { commandId: string; submittedAt: number; digest: string }[]
+}
 
 /** Ein vollständiger Stand pro Profil. Das Register bestätigt einen Checkpoint erst nach dem Speichern. */
 export interface NativeHistory {

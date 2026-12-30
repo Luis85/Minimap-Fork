@@ -7,6 +7,7 @@ import type { NativeInterrupt } from '../../shared/sessions/native-provider'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import { prepareContext, type ContextFiles, type GlanceSource } from './native-context'
+import { withdrawReceipt, type SubmittedDraft } from './native-command-receipts'
 import { acceptsPlan, recordPrompt, checkCommand, refusedStart } from './native-commands'
 import type { createReview } from './native-review'
 import { ownerOptions, type NativeEntry } from './native-store'
@@ -33,10 +34,10 @@ function turnOptions(
 }
 
 function deliveryDraft(
-  draft: NativeDraft,
+  draft: SubmittedDraft,
   { model, effort, profile }: NativeDraft['options'],
   source?: 'device' | 'preserve'
-): NativeDraft {
+): SubmittedDraft {
   if (source !== 'device') return draft
   return { ...draft, options: { model, effort, profile: isUnattended(profile) ? 'read-only' : profile } }
 }
@@ -101,7 +102,7 @@ export function nativeTurns({
     if (!running() && writer.accepts(fence)) writer.finish()
   }
   async function start(
-    draft: NativeDraft,
+    draft: SubmittedDraft,
     guard?: () => Promise<boolean>,
     attended = false,
     currentPermission?: () => boolean,
@@ -142,7 +143,7 @@ export function nativeTurns({
   }
 
   async function dispatch(
-    draft: NativeDraft,
+    draft: SubmittedDraft,
     turn: Turn,
     guard: (() => Promise<boolean>) | undefined,
     attended: boolean,
@@ -168,7 +169,7 @@ export function nativeTurns({
     }
   }
   async function send(
-    draft: NativeDraft,
+    draft: SubmittedDraft,
     { fence, owner }: Turn,
     currentPermission?: () => boolean,
     handover?: () => void,
@@ -197,13 +198,14 @@ export function nativeTurns({
     }
     const expected = parse(runId, randomUUID())
     expectRun(expected)
-    const sent = recordPrompt(history, draft)
+    const sent = recordPrompt(entry, draft)
     const previous = entry.ownerOptions
     entry.ownerOptions = owner
     const saved = save()
     if ('reason' in saved) {
       entry.ownerOptions = previous
       history.pop()
+      withdrawReceipt(entry, draft.commandId)
       release()
       return saved
     }

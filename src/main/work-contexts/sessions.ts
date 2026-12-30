@@ -105,7 +105,7 @@ const silent: Announce = () => undefined
 export type Settle = (reply: { value: unknown } | { reason: NativeReason }, handedOver?: boolean) => Promise<void>
 /** `allowed`: die Freigabe gilt unmittelbar vor der Übergabe an den Anbieter noch (Widerruf wirkt sofort). */
 type Prepared =
-  | { draft: NativeDraft; allowed: () => Promise<boolean>; settle: Settle; base?: 'new' | 'repeat' | undefined }
+  | { draft: NativeDraft; allowed: () => Promise<boolean>; settle: Settle; addedBase?: boolean; repeated?: boolean }
   | { reason: NativeReason }
 
 export interface ContextGate {
@@ -200,7 +200,8 @@ export function chainGates(gates: readonly ContextGate[]): ContextGate {
       if ((draft.attachments?.length ?? 0) > MAX_ATTACHMENTS) return release('invalid')
       return {
         draft,
-        base: ready.find((step) => step.base)?.base,
+        addedBase: ready.some((step) => step.addedBase),
+        repeated: ready.some((step) => step.repeated),
         allowed: async () => (await Promise.all(ready.map((step) => step.allowed()))).every(Boolean),
         settle: async (reply, handedOver = true) => {
           await Promise.all(ready.map((step) => step.settle(reply, handedOver)))
@@ -221,13 +222,15 @@ async function repeatedContext(
   store: WorkContextStore,
   projectId: string,
   draft: NativeDraft,
-  requested: NonNullable<NativeDraft['workContext']>
+  requested?: NativeDraft['workContext']
 ): Promise<Prepared> {
   const links = await store.sessionLinks(projectId)
   if ('reason' in links) return { reason: gateRefusal(links) }
   const use = links.value.uses.find((row) => row.session === draft.sessionId && row.commandId === draft.commandId)
-  if (!use || use.contextId !== requested.id || use.revision !== requested.revision) return { reason: 'wrong-request' }
-  return use.outcome === 'pending' ? { reason: 'busy' } : { ...unchanged(draft), base: 'repeat' }
+  if (!use) return requested ? { reason: 'wrong-request' } : unchanged(draft)
+  if (requested && (use.contextId !== requested.id || use.revision !== requested.revision))
+    return { reason: 'wrong-request' }
+  return use.outcome === 'pending' ? { reason: 'busy' } : { ...unchanged(draft), repeated: true }
 }
 
 /** Der Grundkontext als Anhang des ersten ausdrücklich gesendeten Auftrags (D22). */
@@ -235,10 +238,12 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
   return {
     async prepare(item, input) {
       const { workContext, ...draft } = input
-      if (!workContext) return { draft, allowed: always, settle: noSettle }
       const project = await projectOf(item.entry.environment)
-      if ('reason' in project) return { reason: refusal(project) }
+      if ('reason' in project) return workContext ? { reason: refusal(project) } : unchanged(draft)
       const { projectId } = project
+      // Nach der Abrechnung ist der Anhang nicht mehr vorgemerkt. Derselbe Auftrag
+      // darf dann auch ohne workContext nicht erneut an den Anbieter gehen.
+      if (!workContext) return repeatedContext(store, projectId, draft)
       const { sessionId } = item.snapshot
       const reserved = await store.reserveContext(projectId, workContext.id, {
         session: sessionId,
@@ -267,7 +272,7 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
       const sections = [...new Set([...base.sections.map((section) => section.section), ...counted])]
       return {
         draft: { ...draft, attachments, references },
-        base: 'new',
+        addedBase: true,
         // Unmittelbar vor der Übergabe: Freigabe und jeder getragene Abschnitt mit den heutigen Rechten.
         // Ein inzwischen privater Abschnitt sperrt den Anhang, statt still zu fehlen (S-12).
         allowed: async () => {

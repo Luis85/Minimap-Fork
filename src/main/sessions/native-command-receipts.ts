@@ -1,0 +1,49 @@
+import { createHash } from 'node:crypto'
+import type { NativeDraft } from '../../shared/contract/native'
+import type { NativeEntry } from '../ports/native-history'
+
+/** Nur intern. Der Anbieter erhält die aufbereiteten Anhänge, der Beleg gilt der ursprünglichen Wahl. */
+export type SubmittedDraft = NativeDraft & { inputDigest?: string }
+
+type Turn = NativeEntry['conversation']['history'][number]
+type Input = Pick<NativeDraft, 'references' | 'attachments' | 'workContext' | 'prompt'>
+
+/** Die Reihenfolge der Verweise und Dateien zählt, die Reihenfolge der Felder eines Verweises nicht. */
+export function commandDigest({ references, attachments, workContext, prompt }: Input) {
+  const keys = [...new Set(references.flatMap((ref) => Object.keys(ref)))].sort()
+  const links = JSON.stringify(references, keys)
+  const files = (attachments ?? []).map(({ name, text }) => [name, text])
+  const base = workContext && [workContext.id, workContext.revision, workContext.digest]
+  return createHash('sha256')
+    .update(JSON.stringify([prompt, links, files, base]))
+    .digest('hex')
+}
+
+function digestOf(draft: SubmittedDraft) {
+  return draft.inputDigest ?? commandDigest(draft)
+}
+
+export function recordReceipt(entry: NativeEntry, draft: SubmittedDraft, submittedAt: number) {
+  // Für einen reinen Text genügt der Verlauf. Auch nur intern ergänzte Quellen müssen
+  // sich bei einer späteren Wiederholung von einer ausdrücklichen Wahl unterscheiden lassen.
+  if (!draft.references.length && !draft.attachments?.length && !draft.workContext) return
+  const receipts = (entry.commandReceipts ??= [])
+  receipts.push({ commandId: draft.commandId, submittedAt, digest: digestOf(draft) })
+}
+
+export function withdrawReceipt(entry: NativeEntry, commandId: string) {
+  const receipts = entry.commandReceipts
+  if (receipts?.at(-1)?.commandId === commandId) receipts.pop()
+}
+
+export function sameCommand(entry: NativeEntry, turn: Turn, draft: SubmittedDraft) {
+  if (turn.prompt !== draft.prompt) return false
+  const receipt = entry.commandReceipts?.find(
+    (row) => row.commandId === turn.commandId && row.submittedAt === turn.submittedAt
+  )
+  if (receipt) return receipt.digest === digestOf(draft)
+  // Ältere Verläufe kennen nur Dateinamen. Welchen Inhalt ein Anhang hatte, ist damit nicht belegt.
+  const references = turn.references ?? []
+  if (references.some((ref) => ref.kind === 'attachment')) return false
+  return commandDigest({ prompt: turn.prompt, references }) === digestOf(draft)
+}

@@ -86,7 +86,7 @@ function gate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce)
   return projectGate(projectOf, async ({ projectId, recipient }, draft) => {
     const reserved = await store.reserveSources(projectId, recipient, draft.commandId)
     if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
-    if (reserved.value.kind !== 'reserved') return unchanged(draft)
+    if (reserved.value.kind !== 'reserved') return { ...unchanged(draft), repeated: reserved.value.kind === 'repeat' }
     const { items } = reserved.value
     const settle: Settle = async (reply, handedOver) => {
       await store.settleSources(projectId, recipient.session, draft.commandId, settledAs(reply, handedOver))

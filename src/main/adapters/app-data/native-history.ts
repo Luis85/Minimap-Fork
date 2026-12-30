@@ -7,6 +7,7 @@ import { APP_FILES, type AppData } from '../../ports/app-data'
 import { writeFailure } from '../../ports/stored-content'
 import { nativeHistoryEntry, type NativeEntry, type NativeHistory } from '../../ports/native-history'
 import type { NativeReply } from '../../ports/native-agent-provider'
+import { commandReceiptsFile } from './native-command-receipts'
 import { ownerOptionsFile } from './native-owner-options'
 
 const file = v.strictObject({ format: v.literal(1), entries: v.array(nativeHistoryEntry) })
@@ -67,8 +68,8 @@ function storedSnapshot(snapshot: NativeSnapshot): NativeSnapshot {
 }
 
 export function saveNative(data: Pick<AppData, 'update'>, entries: NativeEntry[]): NativeReply<true> {
-  // Ohne `ownerOptions`: Sie stehen in ihrer eigenen Datei, das strenge Schema älterer Fassungen kennt sie nicht.
-  const stored = entries.map(({ ownerOptions: _own, conversation, ...entry }) => ({
+  // Die Besitzerwahl und die Startbelege liegen getrennt. Das alte Schema kennt beide Felder nicht.
+  const stored = entries.map(({ ownerOptions: _own, commandReceipts: _receipts, conversation, ...entry }) => ({
     ...entry,
     conversation: { ...conversation, snapshot: storedSnapshot(conversation.snapshot) }
   }))
@@ -79,14 +80,20 @@ export function saveNative(data: Pick<AppData, 'update'>, entries: NativeEntry[]
 
 export function jsonNativeHistory(data: Pick<AppData, 'read' | 'update'>): NativeHistory {
   const owners = ownerOptionsFile(data)
+  const receipts = commandReceiptsFile(data)
   return {
     load() {
       const read = nativeStore(data)
-      if ('value' in read) owners.restore(read.value)
+      if ('value' in read) {
+        owners.restore(read.value)
+        receipts.restore(read.value)
+      }
       return read
     },
-    // Zuerst die Wahl: Endet Minimap dazwischen, gilt sie schon, und der Auftrag dazu fehlt nur im Verlauf.
+    // Zuerst die Belege und die Wahl: Endet Minimap dazwischen, gilt sie schon, und der Auftrag dazu fehlt nur im Verlauf.
     replace(entries) {
+      const proof = receipts.save(entries)
+      if ('reason' in proof) return proof
       const kept = owners.save(entries)
       return 'reason' in kept ? kept : saveNative(data, entries)
     }
