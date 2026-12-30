@@ -28,7 +28,18 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 **381, Teil 1** ist auf 375 gebaut, noch nicht gepusht: Kostenbuch 6,1 → 3,8 MB, Interaktionen 1,1 → 0,4 MB.
 
-## Start vom Handy, gleiche Kennung: nachgestellt, bitte entscheiden (30.12.2026, 12:05 Uhr)
+## Gepusht: `3784e432e3`, Spitze `fed48d3ec9`, Basis `84470d62ec` (30.12.2026, 12:12 Uhr)
+
+- **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
+
+## Start vom Handy, gleiche Kennung: Ticket 449, örtlich gebaut, noch nicht gepusht (30.12.2026, 12:12 Uhr)
+
+- **Deine Entscheidung von 12:08 Uhr ist umgesetzt**, Commit `068a76bc05`: Fingerabdruck am Handy, Ablehnung am Rechner, Meldung mit „Chat öffnen“, Text und Anhang bleiben im Feld.
+- **Tests:** meine Proben als Tests, ohne die Behebung rot (6 am Rechner, 4 am Handy), jetzt grün.
+- **Grenze:** Nach einem Neustart des Rechners oder nach hundert weiteren Starts kennt er vom ersten Auftrag nur noch den Text. Andere Rechte, Ordner, Modelle oder Anhänge erkennt dann nur das Handy an seinem Fingerabdruck. Beim Fortsetzen, Abzweigen, bei einer Idee und bei der Antwort an den Autopiloten fehlt dann auch der Vergleich des Texts.
+- **Offen:** Probe am Nachbau und volle Prüfkette. Push, wenn die CI zu `fed48d3ec9` durch ist.
+
+## Start vom Handy, gleiche Kennung: nachgestellt, entschieden (30.12.2026, 12:05 Uhr)
 
 Nur untersucht, nichts geändert. Proben mit simuliertem Anbieter und Rechner auf `3784e432e3`, wieder entfernt.
 
@@ -38,11 +49,11 @@ Nur untersucht, nichts geändert. Proben mit simuliertem Anbieter und Rechner au
 - **Wann das passiert:** Der Start kam an, das Handy lud neu, auch das Nachfragen danach blieb ohne Ergebnis, und der Nutzer sendet denselben Text mit neuer Auswahl oder neuem Anhang. Selten, aber möglich.
 - **Einordnung:** Nach deiner Regel ein **P2**, denn ein Teil des Auftrags geht still verloren. Der Text selbst nicht.
 - **Vorschlag, klein:** Das Handy merkt sich zusätzlich einen Fingerabdruck des ganzen Auftrags (keine Inhalte) und nimmt die alte Kennung nur, wenn er passt. **Nachteil:** Bilder überstehen das Neuladen nicht. Wer dann denselben Text ohne sie sendet, kann einen zweiten Chat bekommen, sieht aber beide. Dazu am Rechner als Schutz: dieselbe Kennung mit anderem Text ablehnen statt still den alten Chat zu nennen.
-- **Bitte entscheiden:** vor dem Merge oder danach? Ich beginne nichts, bis du es sagst.
+- **Entschieden:** vor dem Merge (Projektleitung, 12:08 Uhr).
 
-## Örtlich fertig, Push erst auf Ansage: `3784e432e3`, Basis `84470d62ec` (30.12.2026, 11:00 Uhr)
+## Einzelheiten zu `3784e432e3` (30.12.2026, 11:00 Uhr)
 
-- **An die Projektleitung, 12:02 Uhr:** Laut Integration sind beide Ergebnisse von Codex vollständig, offen war nur dieser P2. Deine Freigabe von 12:03 und 12:06 Uhr ist angekommen, der Push läuft nach der Systemsicherung.
+- **An die Projektleitung, 12:02 Uhr:** Laut Integration sind beide Ergebnisse von Codex vollständig, offen war nur dieser P2.
 - **CI zu `84470d62ec`** (Lauf 52722462352): `CI grün` und macOS bestanden, rot ist nur der Windows-Test unten.
 - **P2 von codex-2 zu 445:** Der Hinweis auf einen Hintergrundbefehl gilt jetzt für den ganzen Lauf und hängt nicht mehr daran, ob die Ausgabe eindeutig zu einem Werkzeug gehört. Die Zuordnung selbst ist unverändert, `output.test.ts` bleibt grün. Der Fall mit zusätzlichem Textblock war vorher rot. 30 Testdateien des Adapters und ESLint grün, die volle Prüfkette läuft vor dem Push. Ungeprüft bleibt, wie die echte CLI es liefert.
 - **Windows, „zwei Schreiber auf dieselbe Datei“:**
