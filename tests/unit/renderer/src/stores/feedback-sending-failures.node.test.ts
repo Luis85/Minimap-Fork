@@ -186,7 +186,9 @@ it.each([
   { kind: 'bekannt, veröffentlicht', listed: true, row: published },
   { kind: 'neu, veröffentlicht', listed: false, row: published },
   { kind: 'bekannt, zurückgestellt', listed: true, row: restored },
-  { kind: 'neu, zurückgestellt', listed: false, row: restored }
+  { kind: 'neu, zurückgestellt', listed: false, row: restored },
+  { kind: 'bekannt, unklar', listed: true, row: unclear },
+  { kind: 'neu, unklar', listed: false, row: unclear }
 ])('übernimmt nach dem Lesefehler am Versandende die verspätet gelesene Fassung ($kind)', async ({ listed, row }) => {
   const { api, store, deliver } = await delayedRead(listed, { value: row })
   api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
@@ -280,22 +282,27 @@ it('schützt den Link einer neuen Kennung, während die erste Aktualisierung der
 })
 
 it.each([
-  ['bekannt', 'fehlgeschlagen'],
-  ['neu', 'fehlgeschlagen'],
-  ['bekannt', 'leer'],
-  ['neu', 'leer']
-] as const)('gleicht die verspätet gelesene Veröffentlichung mit der Liste ab (%s, %s)', async (kind, result) => {
-  const { api, store, deliver } = await delayedRead(kind === 'bekannt', { value: published })
+  { kind: 'bekannt, veröffentlicht', listed: true, result: 'fehlgeschlagen', row: published },
+  { kind: 'neu, veröffentlicht', listed: false, result: 'fehlgeschlagen', row: published },
+  { kind: 'bekannt, veröffentlicht', listed: true, result: 'leer', row: published },
+  { kind: 'neu, veröffentlicht', listed: false, result: 'leer', row: published },
+  { kind: 'bekannt, unklar', listed: true, result: 'fehlgeschlagen', row: unclear },
+  { kind: 'neu, unklar', listed: false, result: 'fehlgeschlagen', row: unclear },
+  { kind: 'bekannt, unklar', listed: true, result: 'leer', row: unclear }
+])('gleicht eine verspätete Fassung mit der Liste ab ($kind, $result)', async ({ listed, result, row }) => {
+  const { api, store, deliver } = await delayedRead(listed, { value: row })
   const list = deferred<Awaited<ReturnType<typeof api.feedback.list>>>()
   api.answer(contract.feedback.list, () => list.promise)
   const loading = store.reload()
   api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
   api.emit('feedback.sending', { ...status, sending: false })
   await deliver()
+  expect(api.feedback.read).toHaveBeenCalledTimes(2)
   list.resolve(result === 'leer' ? { value: [] } : { reason: 'feedback-storage' })
   await loading
   await flushPromises()
-  expect(store.rows).toEqual(result === 'leer' ? [] : [summaryOf(published)])
+  expect(store.rows).toEqual(result === 'leer' ? [] : [summaryOf(row)])
+  expect(store.pendingIssues).toEqual([])
   expect(store.draft).toBeUndefined()
   expect(api.feedback.publish).not.toHaveBeenCalled()
 })
