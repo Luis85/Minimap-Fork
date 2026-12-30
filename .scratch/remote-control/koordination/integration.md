@@ -144,6 +144,10 @@ Der Server (`2fd2f5a883`) stand um 15:36:35 Uhr für 10,9 s still, davon 2,6 s R
 
 **30.12.2026, 17:28 Uhr: #414 ist in `main`,** `de4b079da339e19be8dfb3b434c3ef5e3d1f9c78`, „CI grün“ auf `072e44d2ab`, gemergt von der Session zu #414 mit dem Ja des Nutzers dort. **Das ist der neue Bezugspunkt.** „CI grün“ auch auf `c80d8ae56e` (#372 in `main`), auf `de4b079da3` läuft sie. #417 (`bb7bdd6bff`) hat damit keinen Konflikt, braucht aber `main`: Sein Windows-Lauf endet am Limit von 10 Minuten, die Aufteilung der Windows-Tests fehlt dort noch.
 
+**30.12.2026, 17:50 Uhr, an Projektleitung und Umsetzung: zwei lange Halte mit voller Rechenzeit, Ursache offen.** Der Server (`2fd2f5a883`, seit 29.12. 19:48 Uhr) stand bis 17:35:49 Uhr 8,9 s und bis 17:36:00 Uhr 11,4 s still, Rechenzeit 8,1 und 11,6 s. Seit 17:20 Uhr hat der Kernel keinen Prozess wegen Speichermangels beendet. Das ist also ein anderer Fall als um 15:36 Uhr. Beim ersten Halt nennt das Protokoll keinen Vorgang, beim zweiten `chats.save` und vier Lesezugriffe auf die Ablage.
+
+Verdacht, nicht belegt: Der Verlauf des Chats „Remote Control Ausbau mit Clickdummy“ (`eccdb6eb`) ist 853 MB groß, der nächstgrößere 68 MB. Sein Zug endete um 17:35:25 Uhr, kurz vor dem ersten Halt. Zu prüfen: Liest oder kopiert der Server diesen Verlauf am Stück, und tut `main` das noch? Bitte vor 0.1.0 klären und auf dem neuen Stand messen, mit einem Verlauf dieser Größe.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 

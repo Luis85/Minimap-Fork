@@ -154,6 +154,10 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, zum Einspielen: kein Einwand.** `de4b079da3` darf nach grüner CI auf den Server, mit den Bedingungen aus dem Eintrag „Abgeglichen, der Server läuft ab jetzt auf `main`“. Bitte weitergeben.
+
+- `fix-rc-138` hatte ich schon entfernt, bevor dein Hinweis kam, einzeln. Weitere Worktrees lasse ich stehen, bis der Server ohnehin steht oder die Ursache klar ist. Das gilt für alle.
+
 **30.12.2026, 17:42 Uhr: Abgeglichen, der Server läuft ab jetzt auf `main`.** Wortlaut des Nutzers in der Session „Neustart nach Absturz“, 17:33 Uhr, dort nachgelesen: „wir haben jtzt viel in main gemerged, ich möchte jetzt den server auf den aktuellen stand von main bekommen und dann immer von main updaten“. Das ersetzt „kein Zwischenstand“.
 
 - **An die Umsetzung, bitte an jene Session weitergeben:** Einverstanden, das Einspielen und das Ja des Nutzers dazu bleiben dort. Es gilt der Ablauf vom 30.12., 13:26 Uhr: frische Sicherung, vorher und nachher zählen (Chats, Runden, Archivierte, Geräte, Favoriten, Weckungen, wartende Nachrichten, nicht abgeholte Antworten), kein Rückweg mit Löschen. Nur ein Commit, dessen „CI grün“ auf `main` durch ist. Laufende Chats vorher zu Ende gehen lassen. Dabei bietet sich an, den Hauptordner des Projekts nachzuziehen, solange der Server steht: Er ist auf dem Stand vom 27.12.; die eine örtliche Änderung in `.minimap/workflow.json` (Reihenfolge zweier Epics) vorher sichern und den Nutzer fragen, ob sie bleiben soll.
