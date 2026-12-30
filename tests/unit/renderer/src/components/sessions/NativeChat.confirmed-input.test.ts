@@ -4,7 +4,7 @@ import { toRaw } from 'vue'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
-import { native } from '@src/shared/contract/native'
+import { native, type NativeDraft } from '@src/shared/contract/native'
 import { deferred } from '@tests/support/deferred'
 import { fakeApi } from '@tests/unit/api-module'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
@@ -164,15 +164,20 @@ async function submittedWithContext() {
   await field.setValue('Los')
   await field.trigger('keydown', { key: 'Enter' })
   await flushPromises()
+  const references: NativeDraft['references'] = [
+    { kind: 'glance' },
+    { kind: 'attachment', name: 'A.txt' },
+    { kind: 'quote', text: 'Zitat' }
+  ]
   expect(start).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({
       sessionId,
       prompt: 'Los',
       attachments: [{ name: 'A.txt', text: 'Inhalt' }],
-      references: [{ kind: 'glance' }, { kind: 'attachment', name: 'A.txt' }, { kind: 'quote', text: 'Zitat' }]
+      references
     })
   )
-  const { commandId, prompt, references } = start.mock.calls[0]![0]
+  const { commandId, prompt } = start.mock.calls[0]![0]
   async function confirm() {
     reply.resolve({ value: started(commandId, prompt, references) })
     await flushPromises()
