@@ -65,7 +65,7 @@ export const deviceParts: Pick<AgentApiHandlerParts, 'granting' | 'projectChecks
   projectChecks: () => ({ overview: async () => ({ value: { checks: [], broken: [] } }) }) as never
 }
 
-const ABSENT = ['remote.check-content', 'remote.order-check', 'remote.decide-access']
+const ABSENT = ['remote.check-content', 'remote.order-check', 'remote.change-pull-check', 'remote.decide-access']
 
 export async function deviceAnswer(
   gate: AgentApiGate,
