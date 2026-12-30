@@ -47,7 +47,7 @@ Schon in `main`: #372 (Remote Control am Handy, Server ohne Fenster, getrennte D
 ## Tickets
 
 - `.scratch/releases/plan/0.1.0.md` · Umfang und Freigabekriterien, um die Phasen ergänzt
-- `.scratch/remote-control/issues/463` bis `475` · neu aufgenommen; davon gehört nur 465 zu 0.1.0, 466 ist schon in #372 behoben
+- `.scratch/remote-control/issues/463` bis `477` · neu aufgenommen; davon gehört nur 465 zu 0.1.0, 466 ist schon in #372 behoben
 
 ## Von Hand prüfen
 
