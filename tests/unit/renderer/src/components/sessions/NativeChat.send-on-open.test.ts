@@ -29,7 +29,7 @@ const capabilities = {
   version: '1'
 }
 
-function mountChat(handOver: boolean) {
+function mountChat(handOver: boolean, state = initial) {
   const pinia = createPinia()
   setActivePinia(pinia)
   const chat = useNativeChatStore(pinia)
@@ -43,7 +43,7 @@ function mountChat(handOver: boolean) {
     props: { sessionId, title: 'Neu' },
     api: {
       native: {
-        snapshot: vi.fn().mockResolvedValue({ value: initial }),
+        snapshot: vi.fn().mockResolvedValue({ value: state }),
         start,
         capabilities: vi.fn().mockResolvedValue({ value: capabilities })
       }
@@ -67,3 +67,26 @@ it('sendet einen gewöhnlichen Entwurf beim Öffnen nicht von selbst', async () 
   expect(start).not.toHaveBeenCalled()
   wrapper.unmount()
 })
+
+it.each([true, false])(
+  'zieht den Startwunsch der Seitenleiste bei einer Entwurfswahl zurück (gespeichert %s)',
+  async (stored) => {
+    const draft = { revision: 'r1', text: 'Fremder Text', quote: '', references: [], items: [] }
+    const { wrapper, start, chat } = mountChat(true, { ...initial, draft })
+    try {
+      await flushPromises()
+      expect(start).not.toHaveBeenCalled()
+      await wrapper.get(stored ? '.queue .stored' : '.queue .local').trigger('click')
+      await flushPromises()
+      const text = stored ? draft.text : 'Erkläre die Architektur'
+      expect(wrapper.get('textarea').element.value).toBe(text)
+      expect(start).not.toHaveBeenCalled()
+      expect(chat.sendsOnOpen(sessionId)).toBe(false)
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+      expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ prompt: text }))
+    } finally {
+      wrapper.unmount()
+    }
+  }
+)

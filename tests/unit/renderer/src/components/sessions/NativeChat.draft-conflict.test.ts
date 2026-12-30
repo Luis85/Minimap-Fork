@@ -176,8 +176,9 @@ it('gibt die während des Nachlesens geänderte Eingabe nach einer Frist zum Sen
   expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ sessionId, prompt: 'Neue Eingabe' }))
 })
 
-it('wiederholt beim Schließen während des Nachlesens den abgewiesenen Schreibversuch nicht', async () => {
+it.each([0, 10_000])('wiederholt beim Schließen nach %i ms den abgewiesenen Schreibversuch nicht', async (elapsed) => {
   const { wrapper, pending, saveDraft, snapshot, start } = await waitingForDraft()
+  await vi.advanceTimersByTimeAsync(elapsed)
   const mounted = mounts.pop()
   expect(mounted).toBe(wrapper)
   wrapper.unmount()
@@ -187,6 +188,27 @@ it('wiederholt beim Schließen während des Nachlesens den abgewiesenen Schreibv
   expect(saveDraft).toHaveBeenCalledTimes(1)
   expect(snapshot).toHaveBeenCalledTimes(2)
   expect(start).not.toHaveBeenCalled()
+})
+
+it('wartet beim Schließen auf die laufende Sicherung der Wahl und schreibt sie nur einmal', async () => {
+  const { wrapper, api, conflict, choose, saved } = await collision([], [])
+  await conflict()
+  const pending = deferred<void>()
+  onTestFinished(() => pending.resolve())
+  api.native.saveDraft.mockImplementationOnce(async () => {
+    await pending.promise
+    return { value: true }
+  })
+  await choose(false)
+  expect(api.native.saveDraft).toHaveBeenCalledTimes(2)
+  expect(api.native.saveDraft).toHaveBeenLastCalledWith(
+    expect.objectContaining({ previous: saved().revision, draft: expect.objectContaining({ text: 'B' }) })
+  )
+  expect(mounts.pop()).toBe(wrapper)
+  wrapper.unmount()
+  pending.resolve()
+  await flushPromises()
+  expect(api.native.saveDraft).toHaveBeenCalledTimes(2)
 })
 
 it.each([true, false])(

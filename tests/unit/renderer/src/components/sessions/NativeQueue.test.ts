@@ -135,8 +135,8 @@ it('lässt den zweiten Folgeauftrag nach einem abgelaufenen Nachlesen und einer 
       return { value: running('b', 3, commandId) }
     })
     .mockImplementationOnce(async ({ commandId }) => ({ value: running('c', 5, commandId) }))
-  saveDraft.mockResolvedValueOnce({ reason: 'busy' })
-  api.native.snapshot.mockImplementationOnce(async () => {
+  saveDraft.mockResolvedValue({ reason: 'busy' })
+  api.native.snapshot.mockImplementation(async () => {
     await snapshotReply.promise
     return { value: first }
   })
@@ -162,6 +162,10 @@ it('lässt den zweiten Folgeauftrag nach einem abgelaufenen Nachlesen und einer 
   expect(start).toHaveBeenCalledOnce()
   expect(draft.queue).toMatchObject({ waiting: null, items: [{ text: 'Danach' }] })
 
+  await vi.advanceTimersByTimeAsync(180)
+  expect(saveDraft).toHaveBeenCalledOnce()
+  expect(api.native.snapshot).toHaveBeenCalledTimes(2)
+  expect(wrapper.get<HTMLButtonElement>('.queue .next').element.disabled).toBe(false)
   await wrapper.get('.queue .next').trigger('click')
   await flushPromises()
   expect(start).toHaveBeenCalledTimes(2)
