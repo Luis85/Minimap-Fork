@@ -52,7 +52,8 @@ describe('standings', () => {
 
   it('ein Lauf für einen anderen Pull Request heißt nicht veraltet, sondern fehlt', () => {
     expect(of(ran({ commit: OLD, own: false }))).toEqual({
-      ...{ name: 'lint', title: 'lint', required: true, state: 'missing' }
+      ...{ name: 'lint', title: 'lint', required: true, state: 'missing' },
+      does: { kind: 'run', value: 'lint.mjs' }
     })
     // Derselbe Commit in derselben Fassung zählt, wer immer ihn startete.
     expect(of(ran({ own: false })).state).toBe('passed')

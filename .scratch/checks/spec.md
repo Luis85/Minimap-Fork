@@ -35,6 +35,31 @@ Ein Projekt beschreibt seine Prüfungen in `.minimap/checks/`. Minimap führt si
 
 - **E10 Befehl statt Skript:** Ein Check kann statt eines Skripts einen Befehl für die Kommandozeile nennen, etwa `command: npm run lint` ([17](issues/17-befehl-statt-skript.md)).
 
+## Nachtrag des Nutzers: Checks am Pull Request (2026-12-30)
+
+„Der User und der Agent müssen in der Lage sein, dedizierte Checks am gewählten PR hinzufügen zu können. Agents können die wesentlichen Tests mit einer src files verknüpfen. Checks können kategorisiert und gelabelt werden. Checks können auch als remote markiert werden um ihr vorhandensein zu bestätigen, die Ausführung aber wo anders passiert. Zum Beispiel Tests die nur im CI laufen. Die in den settings denfinierten checks sind in jedem PR vorhanden und können dort nicht editiert werden. Nur am PR erstellte Checks können modifiziert werden im aktiven PR“
+
+- **E11 Checks am Pull Request:** Mensch und Agent legen an einem gewählten Pull Request eigene Checks an ([20](issues/20-checks-am-pull-request.md), [21](issues/21-checks-am-pull-request-am-handy.md)).
+- **E12 Projekt-Checks sind fest:** Die in den Einstellungen definierten Checks stehen in jedem Pull Request und lassen sich dort nicht ändern. Ändern lassen sich nur die am Pull Request angelegten, und nur, solange er offen ist ([20](issues/20-checks-am-pull-request.md)).
+- **E13 Quelldateien:** Ein Check nennt die Quelldateien, für die er wesentlich ist. Agenten pflegen das ([18](issues/18-kategorie-labels-quelldateien.md), [22](issues/22-wesentliche-tests-zu-geaenderten-dateien.md)).
+- **E14 Kategorie und Labels:** Checks lassen sich einordnen und danach filtern ([18](issues/18-kategorie-labels-quelldateien.md)).
+- **E15 Remote:** Ein Check kann woanders laufen, etwa nur in der CI. Minimap führt ihn nicht aus, sondern zeigt, dass es ihn gibt ([19](issues/19-checks-die-woanders-laufen.md)).
+
+### Vorschläge dazu, vom Nutzer angenommen (2026-12-30)
+
+```yaml
+title: E2E am Handy
+remote: E2E (Linux) / Electron (1/3)
+category: test
+labels: [handy, langsam]
+covers: [src/renderer/src/phone/**]
+```
+
+- **V9 Ablage im Branch:** Ein Check am Pull Request ist dieselbe YAML-Datei, neben dessen Akte unter `.minimap/pull-requests/<id>/checks/`. Er wandert mit dem Branch und steht im Review. Preis: Jede Änderung ist ein Commit, und der startet die CI neu. Alternative: nur auf diesem Rechner, ohne Commit, aber für niemanden sonst sichtbar.
+- **V10 Remote zeigt das Ergebnis:** `remote` nennt den Namen des Checks bei GitHub oder Azure DevOps. Minimap übernimmt sein Ergebnis für den aktuellen Commit. Meldet die Plattform keinen Check dieses Namens, steht da „nicht gefunden“, nie „bestanden“.
+- **V11 Quelldateien sind ein Hinweis:** Berührt der Pull Request die Dateien aus `covers`, steht der Check oben als „betrifft diese Änderung“. Übersprungen wird deshalb nichts.
+- **V12 Pflicht lockert nur der Mensch:** Agenten dürfen Checks am Pull Request anlegen und ändern. Einen Pflicht-Check löschen oder zur Kür machen darf dort nur der Mensch, sonst räumt ein Agent sich den Weg zum Merge frei.
+
 ## So sieht eine Definition aus
 
 Der Dateiname ist der Name des Checks. Ein einzelner Check, `.minimap/checks/lint.yaml`:
@@ -175,5 +200,12 @@ Diese Lücken werden für alle Workflows geschlossen, nicht nur für Checks (E4)
 | [14](issues/14-checks-in-den-einstellungen-am-handy.md) | Checks in den Einstellungen am Handy                           | 13, PR #372    |
 | [15](issues/15-ein-check-ein-ergebnis.md) | Genau ein Ergebnis je Check | 04, 07 |
 | [16](issues/16-manuelle-checks.md) | Sichtprüfungen, die nur ein Mensch bestätigt | 15 |
+| [17](issues/17-befehl-statt-skript.md) | Ein Befehl statt eines Skripts | 15 |
+| [18](issues/18-kategorie-labels-quelldateien.md) | Kategorie, Labels und Quelldateien | |
+| [19](issues/19-checks-die-woanders-laufen.md) | Checks, die woanders laufen | 06 |
+| [20](issues/20-checks-am-pull-request.md) | Eigene Checks an einem Pull Request | 06, 09 |
+| [21](issues/21-checks-am-pull-request-am-handy.md) | Checks am Pull Request am Handy anlegen | 18, 19, 20 |
+| [22](issues/22-wesentliche-tests-zu-geaenderten-dateien.md) | Wesentliche Tests zu geänderten Dateien | 18, 20 |
+| [23](issues/23-pr-checks-am-handy-bedienen.md) | Eigene Checks am Handy freigeben, starten und beurteilen | 21 |
 
 Nach 04 ist der erste nutzbare Stand erreicht: Mensch und Agent starten Checks von Hand. Nach 05 und 06 ist E1 erfüllt, nach 08 E5, nach 09 E6.

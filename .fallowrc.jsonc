@@ -175,7 +175,7 @@
       // Ein Weg zu Git (architecture/134, Plan E6): Die rohen Ports `GitCli` (mit `GitBarCli`) und `GitWriteCommands`
       // kennen nur `src/main/git`, die Adapter, andere Ports und die Erweiterung Git. Jeder andere Verbraucher nimmt
       // den Port `Git` (`src/main/ports/git.ts`).
-      { "name": "git-ports", "patterns": ["src/main/ports/git-cli.ts", "src/main/ports/git-write.ts"] },
+      { "name": "git-ports", "patterns": ["src/main/ports/{git-cli,git-write,file-publish}.ts"] },
       { "name": "ports", "patterns": ["src/main/ports/**"] },
       { "name": "adapters", "patterns": ["src/main/adapters/**"] },
       // Nur der fachliche Zusammenbau darf an die internen Dateien der festen Erweiterung Git.

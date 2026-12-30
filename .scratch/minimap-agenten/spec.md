@@ -12,6 +12,10 @@ Dieser Bereich sammelt die Agenten-Themen des Epics „Minimap Agenten“. Die T
 
 - [Epic-Plan](specs/epic-plan.md): Bestand, Vorschlag für die Child-PRs, offene Fragen und Gates.
 
+## Tickets
+
+- [01 · Dauerhafte Abos eines Minimap-Agenten](issues/01-dauerhafte-abos-eines-agenten.md), Plan in [Nachrichten zwischen Sessions und Wecken](../agent-inbox/specs/session-nachrichten.md).
+
 ## Entwürfe im bisherigen Bereich
 
 - [Minimap-Agenten](../agents-actors-and-personas/specs/minimap-agenten.md): Mini-Brain, Big-Brain und Laufzeit, Entscheidungen M1 bis M11 mit Nachtrag.

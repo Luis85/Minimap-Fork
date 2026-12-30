@@ -25,6 +25,8 @@ export const prChecks = {
       broken: 'Ohne Ergebnis',
       stale: 'Veraltet',
       missing: 'Nicht gelaufen',
+      skipped: 'Übersprungen',
+      absent: 'Nicht gefunden',
       'not-run': 'Nicht gelaufen',
       unavailable: 'Nicht lesbar'
     },
@@ -38,6 +40,12 @@ export const prChecks = {
     yourTurn: 'Wartet auf deine Prüfung',
     byHuman: 'Von einem Menschen geprüft',
     absent: 'Für diesen Pull Request ist er noch nicht gelaufen.',
+    /** Er ist für eine der geänderten Dateien wesentlich (checks/22). */
+    touches: 'Betrifft diese Änderung',
+    /** Ein Check, der woanders läuft (checks/19). */
+    elsewhere: 'Läuft woanders',
+    remoteName: (name: string) => `Dort läuft er als „${name}“.`,
+    notThere: 'Die Plattform meldet für diesen Commit keinen Check dieses Namens.',
     cut: 'Anfang gekürzt',
     noOutput: 'Keine Ausgabe',
     notRead:

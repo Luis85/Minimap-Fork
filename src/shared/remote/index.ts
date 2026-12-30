@@ -58,6 +58,8 @@ export const remotePaths = {
   handover: '/handover',
   /** Ein Pull Request kommt im Backlog an eine andere Stelle. */
   arrange: '/arrange',
+  /** Ein eigener Check eines Pull Requests: anlegen, ändern, löschen (`./pull-checks`). */
+  pullChecks: '/pull-checks',
   /** Ein Epic oder ein Feature kommt in der Rangfolge des Boards an eine andere Stelle. */
   rank: '/rank',
   /** Welche Session das Handy gerade zeigt (`./sight`). */

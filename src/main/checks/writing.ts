@@ -1,10 +1,10 @@
 /**
- * Checkdefinitionen schreiben (checks/09): nur `<name>.yaml` unter `.minimap/checks/`, nur was gilt und nur über den Stand,
+ * Checkdefinitionen schreiben (checks/09): nur `<name>.yaml` unter `.minimap/checks/` oder bei einem Pull Request (checks/20), nur was gilt und nur über den Stand,
  * den der Aufrufer gelesen hat. Einem Verweis folgt hier nichts; ein anderes Ziel bekäme sonst den Text. Freigegeben ist
  * damit nichts: Neuer Inhalt ist eine neue Fassung.
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
-import { CHECK_FOLDER, checkFileOf, MAX_CHECK_BYTES, type CheckProblem } from '../../shared/checks/model'
+import { checkFileOf, checkFolderOf, MAX_CHECK_BYTES, type CheckProblem } from '../../shared/checks/model'
 import type { FileReason } from '../../shared/file-problem'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { readProjectChecks } from './definitions'
@@ -16,6 +16,8 @@ type Files = Pick<
 interface Named {
   environment: AbsolutePath
   name: string
+  /** Der Check gehört zu diesem Pull Request, dessen Branch in `environment` liegt. */
+  pull?: string | undefined
 }
 export interface WriteFailed {
   reason: 'write-failed'
@@ -29,7 +31,8 @@ export interface InvalidCheck {
 }
 
 const isMissing = (kind: unknown) => typeof kind === 'object' && (kind as { reason?: string }).reason === 'missing'
-const FOLDERS = ['.minimap', CHECK_FOLDER]
+/** Jeder Ordner auf dem Weg, von oben. */
+const foldersTo = (folder: string) => folder.split('/').map((_, index, all) => all.slice(0, index + 1).join('/'))
 
 export function checkFiles(files: Files) {
   const entryOf = (path: string) => childEntry(ROOT_ENTRY, ...path.split('/'))
@@ -43,11 +46,15 @@ export function checkFiles(files: Files) {
   })
 
   /** Der Eintrag der Datei und ob es sie gibt; ein Verweis oder Ordner an einer Stelle des Wegs ist ein Grund. */
-  async function place({ environment, name }: Named): Promise<{ entry: EntryPath; there: boolean } | WriteFailed> {
-    const path = `${CHECK_FOLDER}/${checkFileOf(name)}`
+  async function place({
+    environment,
+    name,
+    pull
+  }: Named): Promise<{ entry: EntryPath; there: boolean } | WriteFailed> {
+    const path = `${checkFolderOf(pull)}/${checkFileOf(name)}`
     const entry = entryOf(path)
     if (!entry) return failed('outside', path)
-    for (const folder of FOLDERS) {
+    for (const folder of foldersTo(checkFolderOf(pull))) {
       const kind = await kindOf(environment, folder)
       if (isMissing(kind)) return { entry, there: false }
       if (kind !== 'folder') return failed('not-a-file', folder)
@@ -58,19 +65,20 @@ export function checkFiles(files: Files) {
   }
 
   /** Der Text samt Stand, auch wenn die Definition nicht gilt; `problems` sagt dann, warum. */
-  async function source({ environment, name }: Named) {
-    const at = await place({ environment, name })
+  async function source(named: Named) {
+    const { environment, name, pull } = named
+    const at = await place(named)
     if ('reason' in at) return { reason: 'unavailable' as const }
     if (!at.there) return { reason: 'not-found' as const }
     const [read, all] = await Promise.all([
       files.readText(environment, at.entry, { maxBytes: MAX_CHECK_BYTES }),
-      readProjectChecks(files, environment)
+      readProjectChecks(files, environment, { pull })
     ])
     if ('reason' in read)
       return { reason: read.reason === 'missing' ? ('not-found' as const) : ('unavailable' as const) }
     const file = checkFileOf(name)
-    const problems = 'reason' in all ? [] : all.problems.filter((one) => one.file === file)
-    return { value: { file: `${CHECK_FOLDER}/${file}`, text: read.text, revision: read.version, problems } }
+    const problems = 'reason' in all ? [] : all.problems.filter((one) => one.file === file && one.pull === pull)
+    return { value: { file: `${checkFolderOf(pull)}/${file}`, text: read.text, revision: read.version, problems } }
   }
 
   /** `revision`: der gelesene Stand; `null` legt neu an. */
@@ -83,23 +91,25 @@ export function checkFiles(files: Files) {
     if ('reason' in at) return at
     if (revision === null && at.there) return { reason: 'exists' }
     if (revision !== null && !at.there) return { reason: 'changed' }
+    const { environment, pull } = named
     const file = checkFileOf(named.name)
-    const read = await readProjectChecks(files, named.environment, { file, text })
+    const draft = { file, text, ...(pull !== undefined && { pull }) }
+    const read = await readProjectChecks(files, environment, { pull, draft })
     if ('reason' in read) return { reason: 'unavailable' }
-    const problem = read.problems.find((one) => one.file === file)
+    const problem = read.problems.find((one) => one.file === file && one.pull === pull)
     if (problem) return { reason: 'invalid', problem }
-    const path = `${CHECK_FOLDER}/${file}`
-    const done = await write(named.environment, at.entry, text, revision)
+    const path = `${checkFolderOf(pull)}/${file}`
+    const done = await write(named, at.entry, text, revision)
     if (!('reason' in done)) return { value: { file: path, revision: done.version } }
     return done.reason === 'changed' || done.reason === 'exists' ? { reason: done.reason } : failed(done.reason, path)
   }
 
-  async function write(environment: AbsolutePath, entry: EntryPath, text: string, revision: string | null) {
+  async function write({ environment, pull }: Named, entry: EntryPath, text: string, revision: string | null) {
     if (revision !== null) {
       const done = await files.update(environment, entry, () => text, { expect: { version: revision } })
       return 'reason' in done && done.reason === 'missing' ? { reason: 'changed' as const } : done
     }
-    const folder = entryOf(CHECK_FOLDER)
+    const folder = entryOf(checkFolderOf(pull))
     const made = folder && (await files.makeFolder(environment, folder, { parents: true }))
     if (typeof made === 'object') return made
     return files.createExclusive(environment, entry, text)
@@ -109,11 +119,11 @@ export function checkFiles(files: Files) {
     const at = await place(named)
     if ('reason' in at) return at
     if (!at.there) return { reason: 'not-found' }
-    const read = await readProjectChecks(files, named.environment)
+    const read = await readProjectChecks(files, named.environment, { pull: named.pull })
     if ('reason' in read) return { reason: 'unavailable' }
     if (read.checks.some(({ check }) => 'checks' in check && check.checks.includes(named.name)))
       return { reason: 'referenced' }
-    const path = `${CHECK_FOLDER}/${checkFileOf(named.name)}`
+    const path = `${checkFolderOf(named.pull)}/${checkFileOf(named.name)}`
     const done = await files.remove(named.environment, at.entry, { expect: { version: revision } })
     if (done === 'removed') return { value: { file: path } }
     if (done.reason === 'missing') return { reason: 'not-found' }

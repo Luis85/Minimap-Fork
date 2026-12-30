@@ -100,6 +100,68 @@ export const remotePulls = {
   acceptAt: { github: 'Auf GitHub übernehmen', 'azure-devops': 'In Azure DevOps übernehmen' },
   /** Im geöffneten: wer im eigenen Baum über und unter ihm steht. */
   family: { above: 'Übergeordnet', below: 'Untergeordnet' },
+  /** Checks am geöffneten: die eigenen und die des Projekts (checks/21). */
+  checks: {
+    own: 'Nur an dieser Arbeit',
+    project: 'Vom Projekt',
+    projectNote: 'Gelten bei jeder Arbeit. Ändern geht nur unter „Einstellungen“, „Checks“.',
+    none: 'Noch keine eigenen Checks.',
+    noMatch: 'Keine passenden Checks.',
+    filter: 'Kategorie oder Label',
+    done: 'Abgeschlossen. Checks lassen sich nur noch ansehen.',
+    noBranch: 'Eigene Checks gehen erst, wenn der Branch auf dem Rechner in einem Ordner liegt.',
+    noRight: 'Dieses Gerät darf Checks nur ansehen. Mehr erlaubst du am Rechner.',
+    judge: 'Entscheiden kannst du das am Rechner.',
+    add: 'Check hinzufügen',
+    edit: 'Check ändern',
+    change: 'Ändern',
+    changeOne: (title: string): string => `„${title}“ ändern`,
+    remove: 'Löschen',
+    removeOne: (title: string): string => `„${title}“ löschen`,
+    removeAsk: (title: string): string => `„${title}“ löschen?`,
+    removeText: 'Der Check verschwindet aus dieser Arbeit. Seine früheren Läufe bleiben.',
+    kind: 'Art',
+    kinds: { command: 'Befehl', confirm: 'Sichtprüfung', remote: 'Läuft woanders' },
+    value: {
+      command: 'Befehl',
+      confirm: 'Was soll ein Mensch ansehen?',
+      remote: 'Name der Prüfung auf dem Server',
+      run: 'Skript',
+      checks: 'Checks der Gruppe'
+    },
+    example: {
+      command: 'npm run lint',
+      confirm: 'Sieht die Liste am Handy richtig aus?',
+      remote: 'Unit-Tests'
+    },
+    byAgent: 'Das ändert dein Agent.',
+    title: 'Titel',
+    category: 'Kategorie',
+    labels: 'Labels, mit Komma getrennt',
+    required: 'Pflicht vor dem Übernehmen',
+    commit:
+      'Speichern legt einen Commit im Branch an und pusht ihn. Die Prüfungen auf dem Server beginnen damit von vorn.',
+    missing: 'Fehlt noch.',
+    saved: (title: string): string => `„${title}“ gespeichert und gepusht.`,
+    removed: (title: string): string => `„${title}“ gelöscht und gepusht.`,
+    notPushed: 'Committet, aber nicht gepusht: Der Push gelang nicht, oder im Branch liegen noch andere Commits.',
+    /** Warum er blieb, wie er war. */
+    refused: {
+      gone: 'Diesen Check gibt es nicht mehr.',
+      'no-branch': 'Der Branch liegt auf dem Rechner in keinem Ordner.',
+      'pull-closed': 'Die Arbeit ist schon abgeschlossen.',
+      changed: 'Der Check wurde inzwischen geändert. Öffne ihn neu.',
+      exists: 'So heißt schon ein Check.',
+      invalid: 'Der Wert passt nicht. Ein Befehl steht in einer Zeile.',
+      referenced: 'Eine Gruppe nennt ihn noch. Bitte deinen Agenten, sie zu ändern.',
+      terminal:
+        'Hier geht ein Commit nur im Terminal: Das Projekt verlangt Hooks oder Signaturen, oder Branches werden gerade zusammengeführt.',
+      uncommitted: 'Die Datei ist geschrieben, aber der Commit gelang nicht. Versuch es noch einmal.',
+      failed: 'Nicht gespeichert.',
+      forbidden: 'Dieses Gerät darf das nicht. Freigabe am Rechner prüfen.',
+      uncertain: 'Keine Antwort vom Rechner. Prüfe die Liste, bevor du es noch einmal versuchst.'
+    }
+  },
   order: {
     toTop: 'Nach ganz oben',
     choose: 'Unterordnen …',

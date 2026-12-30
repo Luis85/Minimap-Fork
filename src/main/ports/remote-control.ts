@@ -59,6 +59,7 @@ import type {
   RemoteCheckProject,
   RemoteCheckRefusal
 } from '../../shared/remote/checks'
+import type { RemotePullCheckDone, RemotePullCheckOrder } from '../../shared/remote/pull-checks'
 import type { WriteFailure } from './write-failure'
 
 /**
@@ -149,6 +150,8 @@ export interface RemotePulls {
   hand(input: RemoteHandover, authorized: () => boolean): Promise<RemoteHanded>
   /** Setzt ihn im eigenen Baum an eine andere Stelle (318); braucht das Recht zu steuern. */
   arrange(input: RemoteArrangement, authorized: () => boolean): Promise<RemoteArranged>
+  /** Legt einen eigenen Check an ihm an, ändert oder löscht ihn (checks/21); braucht dasselbe Recht. */
+  changeCheck(input: RemotePullCheckOrder, authorized: () => boolean): Promise<RemotePullCheckDone>
   /** Ordnet Epics und Features in der Konfiguration des Boards (327); braucht dasselbe Recht. */
   rank(input: RemoteRanking, authorized: () => boolean): Promise<RemoteRanked>
 }

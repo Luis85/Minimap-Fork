@@ -64,6 +64,19 @@ export function projectChecks(node, root, { incremental }) {
 /** Was ein kleiner Rechner auslässt (testarchitektur/101): die Oberfläche, bis zu 4 GB je Teil und zusammen über zwei Minuten. */
 export const SKIPPED_WHEN_SMALL = PROJECTS['tsconfig.web.json'].parts.map(({ name }) => `Typen: ${name}`)
 
+/** Der Name des Schritts, auch in der Zeile „übersprungen“. */
+const OXLINT = 'oxlint'
+
+/**
+ * oxlint über das ganze Repository; auf einem kleinen Rechner (`small`) keiner: `tsgolint` darin wuchs auf über 5 GB und nahm
+ * dem Rechner allen Speicher (infrastructure/45).
+ */
+export const oxlintSteps = (node, root, { small = false } = {}) =>
+  small ? [] : [{ name: OXLINT, file: node, args: [join(root, 'node_modules', 'oxlint', 'bin', 'oxlint')] }]
+
+/** Was `check:fast` und `check:push` auf einem kleinen Rechner auslassen; `types`: ob sie sonst Typen geprüft hätten. */
+export const skippedChecks = ({ small, types }) => (small ? [...(types ? SKIPPED_WHEN_SMALL : []), OXLINT] : [])
+
 /**
  * Alle Typprüfungen mit dem Node-Programm `node` im Wurzelordner `root`; auf einem kleinen Rechner (`small`) ohne
  * `SKIPPED_WHEN_SMALL`.
@@ -101,11 +114,10 @@ export const FAST_PROJECTS = ['node', 'node-io', 'dom', 'renderer-node', 'ssr', 
  * clickdummy (`changed`: Argumente). `code: false` lässt die Typprüfung aus (change-scope.mjs); `readers` sind Tests, die
  * geänderte Doku lesen (doc-readers.mjs) und die `--changed` nicht findet (infrastructure/38). Bahnen wie in `runLanes`:
  * Die beiden Vitest-Läufe folgen aufeinander, denn jeder nimmt sich die Hälfte der Kerne; auf einem kleinen Rechner
- * (`small`) folgt alles aufeinander.
+ * (`small`) folgt alles aufeinander, ohne oxlint.
  */
 export function checkFastLanes(node, root, changed, { code = true, readers = [], small = false } = {}) {
   const vitest = join(root, 'node_modules', 'vitest', 'vitest.mjs')
-  const oxlint = join(root, 'node_modules', 'oxlint', 'bin', 'oxlint')
   const projects = FAST_PROJECTS.flatMap((name) => ['--project', name])
   const tests = (name, args) => ({
     name,
@@ -118,7 +130,7 @@ export function checkFastLanes(node, root, changed, { code = true, readers = [],
         ? [typecheckSteps(node, root, { small }).map((step) => [step])]
         : typecheckLanes(node, root)
       : []),
-    [[{ name: 'oxlint', file: node, args: [oxlint] }]],
+    oxlintSteps(node, root, { small }).map((step) => [step]),
     [
       [tests('Vitest (betroffene Tests)', changed)],
       ...(readers.length > 0 ? [[tests('Vitest (Tests, die geänderte Doku lesen)', readers)]] : [])

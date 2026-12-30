@@ -173,7 +173,8 @@ export function createPullRequests(parts: PrParts) {
         if ('reason' in lease) return { reason: 'busy' }
         leases.push(lease.value)
       }
-      if (action.kind === 'merge' && !(await allowed(parts, w.root, p, action))) return { reason: 'blocked' }
+      const merges = action.kind === 'merge'
+      if (merges && !(await allowed(parts, w.root, p, action, remote))) return { reason: 'blocked' }
       return await remote.run(w.root, p, action)
     } finally {
       for (const lease of leases) lease.dispose()
@@ -199,7 +200,7 @@ export function createPullRequests(parts: PrParts) {
     if (checked.value.diffMissing) return 'no-diff'
     if (checked.value.incomplete) return 'blocked'
     if (p.platform && !checked.value.checksPassed) return 'blocked'
-    if (!(await allowed(parts, w.root, p, action))) return 'blocked'
+    if (!(await allowed(parts, w.root, p, action, { inspect: async () => checked }))) return 'blocked'
     p.approvedAt = Date.now()
     p.approval = action.head + ':' + action.base
   }

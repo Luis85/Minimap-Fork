@@ -285,6 +285,16 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
       spot: { how: 'top' }
     }
   ],
+  'remote.change-pull-check': [
+    {
+      project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
+      order: {
+        pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60',
+        change: { kind: 'remove', name: 'lint', revision: 'r1' },
+        confirmed: true
+      }
+    }
+  ],
   'remote.rank-backlog': [
     { project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21', kind: 'epic', id: 'bau', spot: { how: 'top' }, revision: 'r1' }
   ],
