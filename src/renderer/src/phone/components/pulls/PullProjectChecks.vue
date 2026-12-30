@@ -9,9 +9,11 @@ import type { CheckFields } from '../../../../../shared/pr-checks'
 import type { ProjectCheckView } from '../../../../../shared/pull-request-view'
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useConnection } from '../../composables/use-connection'
+import { usePhone } from '../../composables/use-phone'
 import { usePullChecks } from '../../composables/use-pull-checks'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { filterWords, fitsFilter } from '../../pulls/pull-checks'
+import type { CheckPlace } from '../../route'
 import FilterChip from '../ui/FilterChip.vue'
 import PullCheckPart from './PullCheckPart.vue'
 import PullCheckForm from './PullCheckForm.vue'
@@ -20,6 +22,8 @@ import PullCheckRemoval from './PullCheckRemoval.vue'
 const props = defineProps<{
   checks: ProjectCheckView[]
   pull: string
+  /** Die Kennung seines Projekts; fehlt, bis der volle Stand da ist. */
+  project: string | undefined
   /** Eigene lassen sich anlegen: Er ist offen, und sein Branch liegt auf dem Rechner. */
   open: boolean
   /** Übernommen oder geschlossen. */
@@ -72,6 +76,15 @@ const hint = computed(() => {
   return device.value.control ? undefined : own.value.noRight
 })
 
+const { navigation } = usePhone()
+/** Ein Dokument öffnet sich auch, wenn es zum Projekt gehört; jeder andere Check nur als eigener. */
+function placeOf({ edit: at, document, own: mine }: ProjectCheckView): CheckPlace | undefined {
+  const { project, pull } = props
+  if (!project) return undefined
+  if (document) return { project, ...document, ...(mine && { pull }) }
+  return at && { project, name: at.name, pull }
+}
+
 /** Das offene Blatt: das Formular (ohne `check` ein neuer) oder die Rückfrage vor dem Löschen. */
 const sheet = ref<{ kind: 'form' | 'removal'; check?: ProjectCheckView }>()
 function show(kind: 'form' | 'removal', check?: ProjectCheckView): void {
@@ -95,12 +108,19 @@ async function remove(): Promise<void> {
     <h2 class="text-lg">{{ words.title }}</h2>
     <p v-if="checks.length" role="status">{{ summary }}</p>
     <FilterChip v-if="filters.length" :label="own.filter" :value="word" :options="filters" @pick="picked = $event" />
-    <PullCheckPart :part="ownPart" :locked="fixed" @change="show('form', $event)" @remove="show('removal', $event)">
+    <PullCheckPart
+      :part="ownPart"
+      :locked="fixed"
+      :place-of="placeOf"
+      @open="navigation.openCheck"
+      @change="show('form', $event)"
+      @remove="show('removal', $event)"
+    >
       <p v-if="said" class="my-2" role="status">{{ said }}</p>
       <UButton v-if="changeable" class="my-2" :disabled="locked" @click="show('form')">{{ own.add }}</UButton>
       <p v-else-if="hint" class="m-0 mt-1 text-sm text-muted">{{ hint }}</p>
     </PullCheckPart>
-    <PullCheckPart :part="projectPart" :locked="true" />
+    <PullCheckPart :part="projectPart" :locked="true" :place-of="placeOf" @open="navigation.openCheck" />
     <PullCheckForm
       v-if="sheet?.kind === 'form'"
       :check="sheet.check"

@@ -9,6 +9,7 @@ import CheckApproval from '../components/checks/CheckApproval.vue'
 import CheckList from '../components/checks/CheckList.vue'
 import OpenAccess from '../components/checks/OpenAccess.vue'
 import OpenCheck from '../components/checks/OpenCheck.vue'
+import OpenDocument from '../components/checks/OpenDocument.vue'
 import OpenGrant from '../components/grants/OpenGrant.vue'
 import InboxList from '../components/inbox/InboxList.vue'
 import OpenInbox from '../components/inbox/OpenInbox.vue'
@@ -68,6 +69,28 @@ const details: { view: Component; key: (place: Place) => string | undefined }[] 
   },
   { view: OpenGrant, key: ({ navigation }) => navigation.route.value.grant?.request.id },
   { view: OpenSession, key: ({ opened }) => opened.session.value?.id },
+  // Ein eigener Check liegt über seinem Pull Request (checks/23).
+  {
+    view: CheckApproval,
+    key: ({ navigation }) => {
+      const { check, approving } = navigation.route.value
+      return check && approving && `approving ${checkKey(check)}`
+    }
+  },
+  {
+    view: OpenDocument,
+    key: ({ navigation }) => {
+      const { check } = navigation.route.value
+      return check?.commit && `${check.commit} ${checkKey(check)}`
+    }
+  },
+  {
+    view: OpenCheck,
+    key: ({ navigation }) => {
+      const { check } = navigation.route.value
+      return check && checkKey(check)
+    }
+  },
   { view: OpenPull, key: ({ opened }) => opened.pull.value?.id },
   {
     view: OpenFeature,
@@ -90,20 +113,6 @@ const details: { view: Component; key: (place: Place) => string | undefined }[] 
     key: ({ navigation }) => {
       const { access } = navigation.route.value
       return access && accessKey(access)
-    }
-  },
-  {
-    view: CheckApproval,
-    key: ({ navigation }) => {
-      const { check, approving } = navigation.route.value
-      return check && approving && `approving ${checkKey(check)}`
-    }
-  },
-  {
-    view: OpenCheck,
-    key: ({ navigation }) => {
-      const { check } = navigation.route.value
-      return check && checkKey(check)
     }
   },
   { view: CheckList, key: ({ navigation }) => (navigation.route.value.checks ? 'checks' : undefined) },

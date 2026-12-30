@@ -111,7 +111,11 @@ export const remotePulls = {
     done: 'Abgeschlossen. Checks lassen sich nur noch ansehen.',
     noBranch: 'Eigene Checks gehen erst, wenn der Branch auf dem Rechner in einem Ordner liegt.',
     noRight: 'Dieses Gerät darf Checks nur ansehen. Mehr erlaubst du am Rechner.',
-    judge: 'Entscheiden kannst du das am Rechner.',
+    toApprove: 'Freigeben',
+    toJudge: 'Beurteilen',
+    toRead: 'Lesen',
+    toOpen: 'Öffnen',
+    openOne: (word: string, title: string): string => `${word}: „${title}“`,
     add: 'Check hinzufügen',
     edit: 'Check ändern',
     change: 'Ändern',
@@ -121,10 +125,11 @@ export const remotePulls = {
     removeAsk: (title: string): string => `„${title}“ löschen?`,
     removeText: 'Der Check verschwindet aus dieser Arbeit. Seine früheren Läufe bleiben.',
     kind: 'Art',
-    kinds: { command: 'Befehl', confirm: 'Sichtprüfung', remote: 'Läuft woanders' },
+    kinds: { command: 'Befehl', confirm: 'Sichtprüfung', document: 'Dokument', remote: 'Läuft woanders' },
     value: {
       command: 'Befehl',
       confirm: 'Was soll ein Mensch ansehen?',
+      document: 'Markdown-Datei im Projekt',
       remote: 'Name der Prüfung auf dem Server',
       run: 'Skript',
       checks: 'Checks der Gruppe'
@@ -132,6 +137,7 @@ export const remotePulls = {
     example: {
       command: 'npm run lint',
       confirm: 'Sieht die Liste am Handy richtig aus?',
+      document: 'DEFINITION_OF_DONE.md',
       remote: 'Unit-Tests'
     },
     byAgent: 'Das ändert dein Agent.',
@@ -154,6 +160,7 @@ export const remotePulls = {
       exists: 'So heißt schon ein Check.',
       invalid: 'Der Wert passt nicht. Ein Befehl steht in einer Zeile.',
       referenced: 'Eine Gruppe nennt ihn noch. Bitte deinen Agenten, sie zu ändern.',
+      'no-document': 'Im Branch gibt es diese Markdown-Datei nicht.',
       terminal:
         'Hier geht ein Commit nur im Terminal: Das Projekt verlangt Hooks oder Signaturen, oder Branches werden gerade zusammengeführt.',
       uncommitted: 'Die Datei ist geschrieben, aber der Commit gelang nicht. Versuch es noch einmal.',

@@ -6,8 +6,10 @@
 import * as v from 'valibot'
 import { MAX_PATH } from '../contract/values'
 import {
+  checkDocumentSchema,
   checkOutcomeSchema,
   checkOverviewSchema,
+  DOCUMENT_REFUSALS,
   projectCheckSchema,
   PULL_CHECK_REFUSALS,
   pullCheckChangeSchema
@@ -46,16 +48,39 @@ export const projectChecks = defineCapability({
         reasons: ['missing'],
         sync: false
       }),
-      /** Die Checks im Ordner des Projekts mit Freigabe, typischer Dauer und den letzten Läufen. */
+      /**
+       * Die Checks im Ordner des Projekts mit Freigabe, typischer Dauer und den letzten Läufen; mit `pull` stattdessen die
+       * eigenen dieses Pull Requests (checks/23). `worktree`: wo sein Branch liegt, wenn nicht im Ordner des Projekts.
+       */
       overview: method({
-        input: v.object({ environment: folder }),
-        output: checkOverviewSchema,
-        reasons: ['unavailable'],
+        input: v.object({ environment: folder, pull: v.exactOptional(v.string()) }),
+        output: v.object({ ...checkOverviewSchema.entries, worktree: v.exactOptional(folder) }),
+        reasons: ['unavailable', 'no-branch'],
         sync: false
       }),
-      /** Ein Lauf begann von Hand: Der Anbieter hält fest, welchen Stand des Ordners er prüft. */
+      /** Das Dokument eines Checks, wie es in `commit` steht (checks/24); mit `pull` ein eigener dieses Pull Requests. */
+      document: method({
+        input: v.object({
+          environment: folder,
+          name: v.string(),
+          pull: v.exactOptional(v.string()),
+          commit: v.string()
+        }),
+        output: checkDocumentSchema,
+        reasons: [...DOCUMENT_REFUSALS, 'unavailable'],
+        sync: false
+      }),
+      /**
+       * Ein Lauf begann von Hand: Der Anbieter hält fest, welchen Stand des Ordners er prüft, bei `worktree` den von dort.
+       * `commit`: Er gilt genau diesem, gleich was im Ordner steht.
+       */
       began: method({
-        input: v.object({ environment: folder, run: v.string() }),
+        input: v.object({
+          environment: folder,
+          run: v.string(),
+          worktree: v.exactOptional(folder),
+          commit: v.exactOptional(v.string())
+        }),
         output: v.null(),
         reasons: [],
         sync: false

@@ -305,6 +305,10 @@ const INPUTS: Readonly<Record<string, object>> = {
   'remote.answer-question': { session: 's1', question: 'q1', answer: { version: 1, eventId: 'e1', action: 'decline' } },
   'remote.checks': { project: '72735b70-acda-4680-820c-de02ba3f46b4' },
   'remote.check-content': { project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'lint' },
+  'remote.check-document': {
+    ...{ project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'dod' },
+    commit: 'a'.repeat(40)
+  },
   'remote.order-check': {
     project: '72735b70-acda-4680-820c-de02ba3f46b4',
     name: 'lint',
@@ -405,6 +409,7 @@ describe('Was das Tor dem Fenster (owner) verwehrt', () => {
       'remote.answer-question',
       'remote.checks',
       'remote.check-content',
+      'remote.check-document',
       'remote.order-check',
       'remote.access-requests',
       'remote.decide-access'

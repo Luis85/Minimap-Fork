@@ -25,6 +25,8 @@ async function phone() {
   const right = { now: true }
   const overview = checkOverview({
     files: all.files,
+    pulls: { named: async () => undefined },
+    foldersOf: () => [root],
     measurements: { read: async () => ({ runs: kept, origins }) },
     asking: () => askWorkflows((operation, input) => all.gate.answer({ operation, caller: agent, input }) as never)
   })

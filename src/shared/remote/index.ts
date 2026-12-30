@@ -95,8 +95,12 @@ export const remoteItems = {
   /** Derselbe Pull Request, ohne auf die Plattform zu warten. */
   pullAtOnce: '/pull-at-once/',
   pullSessions: '/pull-sessions/',
-  /** Projekt und Check, wie `checkContentPath` sie schreibt. */
+  /** Projekt und Check, bei einem eigenen auch der Pull Request, wie `checkContentPath` sie schreibt. */
   checkContent: '/check-content/',
+  /** Projekt und Pull Request: seine eigenen Checks, wie `pullChecksPath` es schreibt (`./checks`). */
+  checksOfPull: '/checks-of-pull/',
+  /** Projekt, Commit und Check, bei einem eigenen auch der Pull Request, wie `checkDocumentPath` sie schreibt. */
+  checkDocument: '/check-document/',
   inboxChat: '/inbox-chat/',
   /** Projekt und Agent, wie `agentPath` sie schreibt. */
   agent: '/agent/',

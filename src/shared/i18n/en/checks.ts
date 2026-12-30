@@ -16,6 +16,7 @@ export const checks: typeof de = {
     value: 'value does not fit',
     event: 'unknown event',
     script: 'script missing',
+    document: 'document: a human reads and accepts it, or it is missing',
     check: 'named check missing or not valid',
     'no-branch': 'no folder with its branch',
     'no-diff': 'cannot be compared with its base branch',

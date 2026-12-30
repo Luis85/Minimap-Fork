@@ -7,22 +7,22 @@ import { openState } from '../../../../shared/checks/results'
 import { checkOfWorkflow, startsOn, type CheckWorkflow } from '../../../../shared/checks/workflows'
 import type { CheckOverview } from '../../../../shared/pr-checks'
 import { readProjectChecks, type Measurements } from '../../../checks'
-import type { EnvironmentFiles } from '../../../ports/environment-files'
 import { versionOf, type AskWorkflows } from './ask-workflows'
+import { pullPlace, type PullPlaces } from './folder'
 
-interface Parts {
-  files: EnvironmentFiles
+interface Parts extends PullPlaces {
   measurements: Pick<Measurements, 'read'>
   asking: (environment: AbsolutePath) => AskWorkflows
 }
 type Row = CheckOverview['checks'][number]
-type Run = Row['runs'][number] & { check: string; asks: Row['asks'] }
+type Run = Row['runs'][number] & { check: string; asks: Row['asks']; worktree?: string | undefined }
 
 const SHOWN = 5
 const RECENT = 100
 const TYPICAL_MS = 30 * 24 * 60 * 60_000
 
-export function checkOverview({ files, measurements, asking }: Parts): ImplOf<'project-checks', 'main'>['overview'] {
+export function checkOverview(parts: Parts): ImplOf<'project-checks', 'main'>['overview'] {
+  const { files, measurements, asking } = parts
   async function openRuns(ask: AskWorkflows, origins: readonly RunOrigin[]): Promise<Run[]> {
     const recent = await ask(workflowsListRuns, { limit: RECENT })
     if ('reason' in recent) return []
@@ -43,10 +43,12 @@ export function checkOverview({ files, measurements, asking }: Parts): ImplOf<'p
       const { pull, commit = origins.find((one) => one.run === top.runId)?.commit } = top
       const asked = { run: runId, ...(pull && { pull }), ...(commit && { commit }) }
       const asks = run.status === 'waiting' ? [asked] : []
-      return [{ check, run: runId, state, startedAt: run.startedAt, durationMs, asks }]
+      return [{ check, run: runId, state, startedAt: run.startedAt, durationMs, asks, worktree: run.worktree }]
     })
   }
   async function approvalOf(ask: AskWorkflows, one: CheckWorkflow, ended: readonly Measurement[]) {
+    // Ein Dokument führt nichts aus; wer es annimmt, gibt es damit frei.
+    if ('document' in one.check) return 'granted'
     const read = await ask(workflowsEffectPlan, versionOf(one))
     if ('reason' in read) return 'unavailable'
     if (read.value.granted && read.value.calls.every(({ granted }) => granted)) return 'granted'
@@ -56,15 +58,23 @@ export function checkOverview({ files, measurements, asking }: Parts): ImplOf<'p
       : 'missing'
   }
 
-  return async ({ environment }) => {
-    const [read, kept] = await Promise.all([readProjectChecks(files, environment), measurements.read(environment)])
+  return async ({ environment, pull }) => {
+    const place = pull === undefined ? { folder: environment } : await pullPlace(parts, environment, pull)
+    if (!place) return { reason: 'no-branch' }
+    const { folder } = place
+    const worktree = folder === environment ? undefined : folder
+    const [read, kept] = await Promise.all([readProjectChecks(files, folder, { pull }), measurements.read(environment)])
     if ('reason' in read || !kept) return { reason: 'unavailable' }
+    /** Zwei Pull Requests können je einen Check desselben Namens haben: Es zählt, was im eigenen Ordner lief. */
+    const here = (run: { worktree?: string | undefined }) => pull === undefined || run.worktree === worktree
     const ask = asking(environment)
-    const open = await openRuns(ask, kept.origins)
+    const open = (await openRuns(ask, kept.origins)).filter(here)
+    const past = kept.runs.filter(here)
+    const own = read.checks.filter(({ check }) => check.pull === pull)
     const checks = await Promise.all(
-      read.checks.map(async (one): Promise<Row> => {
+      own.map(async (one): Promise<Row> => {
         const { name, title, required, on } = one.check
-        const ended = kept.runs.filter(({ check }) => check === name)
+        const ended = past.filter(({ check }) => check === name)
         const going = open.filter(({ check }) => check === name)
         const known = new Set(ended.map(({ run }) => run))
         const runs = [...going.filter(({ run }) => !known.has(run)), ...ended]
@@ -75,12 +85,14 @@ export function checkOverview({ files, measurements, asking }: Parts): ImplOf<'p
         return {
           ...{ name, title, required, on: startsOn(on), workflow: versionOf(one) },
           ...('confirm' in one.check && { confirm: one.check.confirm }),
+          ...('document' in one.check && { document: one.check.document }),
           asks: 'confirm' in one.check ? going.flatMap(({ asks }) => asks) : [],
           ...{ approval: await approvalOf(ask, one, ended), runs },
           ...(typicalMs !== undefined && { typicalMs })
         }
       })
     )
-    return { value: { checks, broken: [...new Set(read.problems.map(({ file }) => file))] } }
+    const broken = [...new Set(read.problems.filter((one) => one.pull === pull).map(({ file }) => file))]
+    return { value: { checks, broken, ...(worktree && { worktree }) } }
   }
 }

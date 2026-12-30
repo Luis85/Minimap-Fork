@@ -53,10 +53,11 @@ async function setup() {
   const { standing } = projectStanding({
     files: memoryFiles({}),
     git: workflow,
+    foldersOf: () => [],
     measurements: { read: async () => (broken.now ? undefined : kept), begun: vi.fn() },
     originOf: async () => undefined,
     pulls: { named: async () => undefined },
-    change: vi.fn(),
+    ...{ change: vi.fn(), document: vi.fn() },
     gate: { call, subscribe: vi.fn() } as never
   })
   const source = { git: workflow, sha256: sha256OfText }
@@ -146,4 +147,24 @@ it('nennt einen Check, der woanders läuft, mit seinem Namen dort und ohne eigen
     ...{ name: 'e2e', title: 'e2e', required: true, remote: 'CI / E2E', state: 'unavailable' },
     does: { kind: 'remote', value: 'CI / E2E' }
   })
+})
+
+it('ein Dokument wartet ohne Start und ohne Freigabe auf den Menschen, bei jedem Commit von Neuem', async () => {
+  const { commit, ran, ask, granted, root, source } = await setup()
+  granted.now = false
+  const files = { 'FERTIG.md': '# Fertig\n', '.minimap/checks/fertig.yaml': 'document: FERTIG.md\nrequired: true\n' }
+  const first = await commit(files, 'Dokument')
+  const target = { baseHead: first }
+  const one = async (head: string) => (await ask(head, target)).find(({ name }) => name === 'fertig')
+  const waits = { name: 'fertig', title: 'fertig', required: true, manual: true, state: 'held' }
+  const does = { kind: 'document', value: 'FERTIG.md' }
+  expect(await one(first)).toEqual({ ...waits, does })
+  const read = await readCommittedChecks(source, root, first)
+  const found = 'checks' in read && read.checks.find(({ check }) => check.name === 'fertig')
+  const version = found ? shortVersion(found.definition.version) : ''
+  ran(first, { check: 'fertig', version, state: 'failed' })
+  expect(await one(first)).toMatchObject({ state: 'failed', commit: first })
+  ran(first, { check: 'fertig', version })
+  expect(await one(first)).toMatchObject({ state: 'passed', commit: first })
+  expect(await one(await commit({ 'neu.txt': 'neu' }, 'Weiter'))).toEqual({ ...waits, does })
 })

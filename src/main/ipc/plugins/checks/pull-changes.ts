@@ -6,18 +6,15 @@
 import type { AbsolutePath } from '../../../../shared/brands'
 import type { ImplOf } from '../../../../shared/capabilities'
 import { checkNameOf, editedCheck } from '../../../../shared/checks/edit'
-import { checkFolderOf } from '../../../../shared/checks/model'
+import { checkFolderOf, type CheckProblem } from '../../../../shared/checks/model'
 import { messages } from '../../../../shared/i18n/current'
 import type { CheckFields, PullCheckChange, PullCheckRefusal } from '../../../../shared/pr-checks'
-import { checkFiles, readProjectChecks, type PullReading } from '../../../checks'
-import type { EnvironmentFiles } from '../../../ports/environment-files'
+import { checkFiles, readProjectChecks } from '../../../checks'
 import type { GitWorkflow } from '../../../ports/git'
+import { pullPlace, type PullPlaces } from './folder'
 
-interface Parts {
-  files: EnvironmentFiles
+interface Parts extends PullPlaces {
   git: Pick<GitWorkflow, 'committable' | 'publishFile'>
-  pulls: Pick<PullReading, 'named'>
-  foldersOf: (at: { environment: AbsolutePath }) => readonly AbsolutePath[]
 }
 type Refused = { reason: PullCheckRefusal }
 type Changed = { value: { file: string } } | Refused
@@ -26,17 +23,12 @@ const REFUSALS: Readonly<Record<string, PullCheckRefusal>> = {
   ...{ 'not-found': 'gone', changed: 'changed', invalid: 'invalid', referenced: 'referenced', exists: 'changed' }
 }
 const refused = (reason: string): Refused => ({ reason: REFUSALS[reason] ?? 'failed' })
+const notSaved = (saved: { reason: string; problem?: CheckProblem }): Refused =>
+  saved.problem?.field === 'document' ? { reason: 'no-document' } : refused(saved.reason)
 
-export function pullCheckChange({ files, git, pulls, foldersOf }: Parts): ImplOf<'project-checks', 'main'>['change'] {
+export function pullCheckChange(parts: Parts): ImplOf<'project-checks', 'main'>['change'] {
+  const { files, git } = parts
   const writer = checkFiles(files)
-
-  async function placeOf(environment: AbsolutePath, pull: string) {
-    for (const folder of foldersOf({ environment })) {
-      const found = await pulls.named(files, folder, pull)
-      if (found) return { folder, open: found.open }
-    }
-    return undefined
-  }
 
   async function add(folder: AbsolutePath, pull: string, fields: CheckFields): Promise<Changed> {
     const read = await readProjectChecks(files, folder, { pull })
@@ -47,7 +39,7 @@ export function pullCheckChange({ files, git, pulls, foldersOf }: Parts): ImplOf
     const broken = read.problems.map(({ file }) => file.replace(/\.ya?ml$/i, ''))
     const name = checkNameOf(fields.title, new Set([...known.map((one) => one.name), ...broken]))
     const saved = await writer.save({ environment: folder, name, pull }, editedCheck(undefined, fields) ?? '', null)
-    return 'reason' in saved ? refused(saved.reason) : saved
+    return 'reason' in saved ? notSaved(saved) : saved
   }
 
   async function edit(
@@ -62,7 +54,7 @@ export function pullCheckChange({ files, git, pulls, foldersOf }: Parts): ImplOf
     const text = editedCheck(now.value.text, fields)
     if (text === undefined) return { reason: 'invalid' }
     const saved = await writer.save(named, text, revision)
-    return 'reason' in saved ? refused(saved.reason) : saved
+    return 'reason' in saved ? notSaved(saved) : saved
   }
 
   async function carryOut(folder: AbsolutePath, pull: string, change: PullCheckChange): Promise<Changed> {
@@ -73,7 +65,7 @@ export function pullCheckChange({ files, git, pulls, foldersOf }: Parts): ImplOf
   }
 
   return async ({ environment, pull, change }) => {
-    const place = await placeOf(environment, pull)
+    const place = await pullPlace(parts, environment, pull)
     if (!place) return { reason: 'no-branch' }
     if (!place.open) return { reason: 'pull-closed' }
     const { folder } = place

@@ -24,6 +24,8 @@ const measurement = v.object({
   /** Der Anfang der Fassung (`shortVersion`) und der Pull Request, dessen Ereignis ihn startete. */
   version: v.optional(text),
   pull: v.optional(text),
+  /** Der Worktree, in dem er lief; fehlt beim Ordner des Projekts. */
+  worktree: v.optional(text),
   /** Der Lauf der Gruppe, die ihn aufrief. */
   calledBy: v.optional(text)
 })
@@ -52,13 +54,26 @@ export const shortVersion = (version: string) => version.slice(0, 16)
 export function measured(result: CheckReport): Measurement | undefined {
   const state = MEASURED_STATES.find((one) => one === result.state)
   if (!state) return undefined
-  const { run, name: check, startedAt, durationMs, waitedMs, commit, calledBy, version, pull, manual } = result
+  const {
+    run,
+    name: check,
+    startedAt,
+    durationMs,
+    waitedMs,
+    commit,
+    calledBy,
+    version,
+    pull,
+    manual,
+    worktree
+  } = result
   return {
     ...{ run, check, startedAt, durationMs, waitedMs, state },
     ...(commit && { commit }),
     ...(manual && { manual }),
     ...(version && { version: shortVersion(version) }),
     ...(pull && { pull }),
+    ...(worktree && { worktree }),
     ...(calledBy && { calledBy })
   }
 }

@@ -153,6 +153,8 @@ it('nennt, warum nichts geschah, und schreibt dann auch nichts', async () => {
   const two: CheckFields = { ...fields, does: { kind: 'command', value: 'npm test\nrm -rf x' } }
   expect(await order({ kind: 'add', fields: two })).toEqual({ reason: 'invalid' })
   expect(await order({ kind: 'remove', name: 'lint', revision: 'x' })).toEqual({ reason: 'gone' })
+  const missing = { ...fields, does: { kind: 'document', value: 'docs/fehlt.md' } } as const
+  expect(await order({ kind: 'add', fields: missing })).toEqual({ reason: 'no-document' })
   expect(await order({ kind: 'add', fields }, 'pr-fremd')).toEqual({ reason: 'no-branch' })
 
   await record(true)

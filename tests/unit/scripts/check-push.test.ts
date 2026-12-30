@@ -22,6 +22,18 @@ describe('checkPushLanes', () => {
     ])
   })
 
+  it('lässt auf einem kleinen Rechner nur oxlint aus, auch mit `--voll` (infrastructure/45)', () => {
+    const namesOf = (options: { full: boolean; small: boolean }) =>
+      checkPushLanes('node', '/r', '/npm-cli.js', ['src/main/a.ts'], () => true, options)
+        .flat(2)
+        .map(({ name }) => name)
+    for (const full of [false, true]) {
+      const all = namesOf({ full, small: false })
+      expect(all).toContain('oxlint')
+      expect(namesOf({ full, small: true })).toEqual(all.filter((name) => name !== 'oxlint'))
+    }
+  })
+
   it('prüft mit `--voll` ohne Änderung alles, was über das ganze Repo läuft, ohne ESLint und Budget', () => {
     expect(steps([]).map(({ name }) => name)).toEqual([
       'npm run typecheck',

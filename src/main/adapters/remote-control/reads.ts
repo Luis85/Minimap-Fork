@@ -136,15 +136,31 @@ async function readAgent(rest: string, scope: RequestScope) {
 
 /** `rest`: Projekt und Check, wie `checkContentPath` sie schreibt; den Inhalt sieht nur, wer ihn auch freigeben darf. */
 async function readCheckContent(rest: string, scope: RequestScope) {
-  const [, project, id] = rest.match(/^([0-9a-f-]{36})\/([^/]{1,600})$/) ?? []
+  const [, project, id, pull] = rest.match(/^([0-9a-f-]{36})\/([^/]{1,600})(?:\/([0-9a-f-]{36}))?$/) ?? []
   const name = decoded(id ?? '')
   if (!project || !name) return scope.finish(400)
   const { devices, token, chat } = scope
   if (!devices.controls(token)) return scope.finish(403)
   return readLater(scope, async () => {
-    const content = await chat.checks.content(project, name)
+    const content = await chat.checks.content(project, name, pull)
     return () => (devices.controls(token) ? content : { reason: 'gone' })
   })
+}
+
+/** `rest`: Projekt, Commit und Check, wie `checkDocumentPath` sie schreibt. */
+async function readCheckDocument(rest: string, scope: RequestScope) {
+  const [, project, commit, id, pull] =
+    rest.match(/^([0-9a-f-]{36})\/([0-9a-f]{40,64})\/([^/]{1,600})(?:\/([0-9a-f-]{36}))?$/) ?? []
+  const name = decoded(id ?? '')
+  if (!project || !commit || !name) return scope.finish(400)
+  return readSlowly(scope, () => scope.chat.checks.document({ project, commit, name, pull }))
+}
+
+/** `rest`: Projekt und Pull Request, wie `pullChecksPath` sie schreibt. */
+async function readPullChecks(rest: string, scope: RequestScope) {
+  const [, project, pull] = rest.match(/^([0-9a-f-]{36})\/([0-9a-f-]{36})$/) ?? []
+  if (!project || !pull) return scope.finish(400)
+  return readSlowly(scope, () => scope.chat.checks.ofPull(project, pull))
 }
 
 /** `rest`: Session und Eintrag, wie `historyPath` sie schreibt; gelesen wird, was davor steht. */
@@ -223,6 +239,8 @@ const items: readonly (readonly [item: string, way: ItemWay])[] = [
   [remoteItems.inboxChat, (id, scope) => readOffered(scope, scope.chat.inbox, () => scope.chat.inbox.read(id))],
   [remoteItems.agent, readAgent],
   [remoteItems.checkContent, readCheckContent],
+  [remoteItems.checkDocument, readCheckDocument],
+  [remoteItems.checksOfPull, readPullChecks],
   [remoteItems.page, (id, scope) => readSlowly(scope, () => readPage(id, scope))],
   [remoteItems.pageTicket, readTicket],
   [remoteItems.linked, readLinked],

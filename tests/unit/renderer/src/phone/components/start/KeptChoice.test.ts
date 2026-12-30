@@ -367,3 +367,23 @@ it('wendet eine Wahl nach „So übernehmen“ nur im neuen Projekt an', async (
   await pickIn(again, 'Projekt', PROJECT)
   expect(valueOf(again, 'Berechtigungen')).toBe('allow-all')
 })
+
+it('wendet eine Wahl nur im dritten Projekt an, wenn der Nutzer es statt „So übernehmen“ wählt', async () => {
+  const third = 'b7a1f0de-6c1b-4c43-8a55-0f6d3f0c9e21'
+  const page = await closedIdea()
+  page.unmount()
+  stage.computer.projects.push({ id: third, name: 'lager' })
+  stage.computer.offers.set(third, wider())
+  const waiting = await openPage()
+  await settle()
+  await pickIn(waiting, 'Projekt', third)
+  expect(waiting.find('.lapse').exists()).toBe(false)
+  expect(locked(waiting)).toEqual([false, false, false, false])
+  await pickIn(waiting, 'Berechtigungen', 'allow-all')
+  const again = await backToShop(waiting)
+  expect(valueOf(again, 'Berechtigungen')).toBe('ask-first')
+  await pickIn(again, 'Projekt', PROJECT)
+  expect(valueOf(again, 'Berechtigungen')).toBe('ask-first')
+  await pickIn(again, 'Projekt', third)
+  expect(valueOf(again, 'Berechtigungen')).toBe('allow-all')
+})

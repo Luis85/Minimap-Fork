@@ -59,6 +59,21 @@ export const remoteChecks: typeof german = {
     ask: (passed: boolean): string =>
       `Record as “${passed ? 'Passed' : 'Failed'}”? The result of this run is final after that.`
   },
+  document: {
+    row: 'Document to read',
+    where: 'You can read and accept it at each piece of work under “Checks”.',
+    at: (hash: string): string => `As of ${hash}`,
+    accept: 'Accept',
+    decline: 'Decline',
+    accepted: 'Accepted as of this commit',
+    declined: 'Declined as of this commit',
+    again: 'Decide again',
+    lacks: {
+      gone: 'This check no longer exists.',
+      missing: 'This commit has no such document, or it is not on the computer yet.',
+      large: 'The document is too long to be shown whole here.'
+    }
+  },
   revoke: 'Withdraw',
   runs: 'Recent runs',
   alreadyApproved: 'This content is already approved.',

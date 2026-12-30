@@ -309,7 +309,7 @@ Zwei Arten verlassen das Journal nie: Läufe, die eine Entscheidung genutzt habe
 
 ## Lokale Checks
 
-Ein Check ist eine Datei `.minimap/checks/<name>.yaml`. Sie zeigt auf ein Node-Skript, nennt einen Befehl, zeigt auf weitere Checks oder sagt, was ein Mensch ansehen soll:
+Ein Check ist eine Datei `.minimap/checks/<name>.yaml`. Sie zeigt auf ein Node-Skript, nennt einen Befehl, zeigt auf weitere Checks, sagt, was ein Mensch ansehen soll, oder nennt ein Dokument, das ein Mensch akzeptiert:
 
 ```yaml
 # .minimap/checks/lint.yaml
@@ -334,10 +334,17 @@ checks: [lint, format]
 confirm: Sieht die Startseite auf dem Handy richtig aus?
 ```
 
+```yaml
+# .minimap/checks/fertig.yaml: ein Dokument, das ein Mensch liest und akzeptiert
+document: docs/definition-of-done.md
+required: true
+```
+
 - **Ausführung:** Minimap übersetzt jeden Check in einen gewöhnlichen Workflow (`checks:<name>`), ohne Datei im Repository. Läufe, Rechte, Zeitgrenze und Abbruch sind die der Workflows.
 - **Befehl:** `command` ist eine Zeile für die Shell dieses Rechners, ausgeführt im geprüften Ordner (checks/17). Es ist dieselbe Aktion `command`, die jeder Workflow hat. Fehlt das Programm, etwa weil im Worktree die Pakete nicht installiert sind, gilt der Check als durchgefallen, und die Ausgabe nennt den Grund.
 - **Ergebnis:** Jeder abgeschlossene Lauf hat genau eines, bestanden oder durchgefallen (checks/15). Bei Skript und Befehl entscheidet der Exit-Code (0 ist bestanden), bei einer Sichtprüfung der Mensch, bei einer Gruppe ihr letzter Check, der lief. Der Workflow gibt es als einen Wert `passed` zurück. Ein eingetragenes Ergebnis ändert sich nicht mehr; ein neues gibt nur ein neuer Lauf. Abgebrochene und ungeklärte Läufe haben keines. Für einen Commit gilt das jüngste Ergebnis. Nach einem durchgefallenen Check laufen die übrigen der Gruppe nicht.
 - **Sichtprüfung:** Der Lauf wartet, bis ein Mensch am Handy oder am Rechner „Bestanden“ oder „Durchgefallen“ wählt (checks/16). Am Handy ist eine Notiz freiwillig; am Rechner ist es die gewohnte Entscheidung im Lauf mit „Bestätigen“, „Ablehnen“ und einer Begründung. Agenten dürfen sie anlegen, starten und lesen, aber nicht entscheiden; ein Versuch steht im Protokoll. Das Urteil gilt für den Lauf und seinen Commit; ein neuer Commit braucht ein neues. Warten zählt nicht als Laufzeit, und in die typische Dauer gehen Sichtprüfungen nicht ein.
+- **Dokument:** `document` nennt eine Markdown-Datei im Projekt, etwa die Definition of Done (checks/24). Am Handy öffnet der Mensch sie am Pull Request, liest sie im Stand des aktuellen Commits und wählt am Ende „Akzeptieren“ oder „Ablehnen“, ohne vorher etwas freizugeben oder zu starten. Punkte im Dokument werden nicht einzeln abgehakt. Das Urteil gilt für diesen Commit; jeder neue verlangt ein neues. Agenten dürfen den Check anlegen und lesen, aber weder starten (`checks.run` antwortet `document`) noch entscheiden. In einer Gruppe steht ein Dokument nicht, und `on` und `timeout` gibt es dafür nicht. Angezeigt werden bis zu 200.000 Zeichen.
 - **Freigabe:** Sie gilt für genau diesen Inhalt von YAML-Datei und Skript, bei einer Gruppe auch ihrer Checks. Ändert sich etwas daran, braucht es eine neue, und nur ein Mensch erteilt sie. Was ein Skript oder Befehl selbst lädt oder aufruft, gehört nicht zum geprüften Inhalt: Bei `npm run lint` ist das der Eintrag in `package.json`.
 - **Bitte um Freigabe:** Fehlt einem Agenten die Freigabe, kann er mit `workflows.request-grant` darum bitten; das gilt für jeden Workflow. Die Bitte steht oben in der **Inbox** und unter **Workflows**, am Handy über den Sessions. **Prüfen** zeigt Grund, Rechte und was sich seit deiner letzten Freigabe geändert hat. Erst dein Klick erteilt etwas. Ändert sich der Inhalt, verfällt die Bitte. Je Agent sind höchstens fünf offen; was daraus wurde, liest er mit `workflows.list-grant-requests`.
 - **Bedienung:** `checks.list`, `checks.inspect`, `checks.run`, `checks.cancel` und `checks.results`, über die CLI (`minimap checks run --name=lint`) und für Agenten über MCP, auch ohne Fenster.
@@ -348,7 +355,8 @@ confirm: Sieht die Startseite auf dem Handy richtig aus?
 - **Einordnen:** `category`, `labels` und `covers` (Quelldateien, für die der Check wesentlich ist, etwa `src/shared/checks/**`) sind freiwillig (checks/18). Sie gehören nicht zur freigegebenen Fassung. `checks.list` filtert nach `category` und `label`.
 - **Läuft woanders:** `remote: E2E (Linux) / Electron (1/3)` nennt einen Check, den die CI ausführt (checks/19). Minimap startet ihn nie und zeigt am Pull Request das Ergebnis, das GitHub oder Azure DevOps für den aktuellen Commit meldet. Kennt die Plattform den Namen nicht, steht dort „Nicht gefunden“. Als Pflicht sperrt er den Merge in Minimap, bis er dort bestanden ist.
 - **Nur an einem Pull Request:** Mit `pull` legen `checks.save` und `checks.remove` einen Check unter `.minimap/pull-requests/<id>/checks/` an, ändern oder löschen ihn (checks/20). Er gilt nur in dem Ordner, in dem der Branch dieses Pull Requests ausgecheckt ist, darf nicht heißen wie ein Check des Projekts und startet nicht von selbst. Nach Merge oder Schließen lässt er sich nur noch lesen. Einen Pflicht-Check dort löschen oder lockern darf nur der Mensch. Die Checks des Projekts gelten in jedem Pull Request und lassen sich darüber nicht ändern. Warum sie dort liegen: [ADR 0070](adr/0070-checks-eines-pull-requests-neben-seiner-akte.md).
-- **Am Handy anlegen:** Am Pull Request unter „Prüfungen“ stehen eigene Checks und die des Projekts getrennt, filterbar nach Kategorie und Label (checks/21). Mit dem Recht „Freigaben und Terminaleingaben“ legt der Mensch dort einen Befehl, eine Sichtprüfung oder einen Check aus der CI an, ändert oder löscht ihn. Jede Änderung ist ein eigener Commit im Branch und wird gepusht. Nicht gepusht wird, wenn der Branch noch andere ungepushte Commits hat. Skripte und Gruppen ändert der Agent.
+- **Am Handy anlegen:** Am Pull Request unter „Prüfungen“ stehen eigene Checks und die des Projekts getrennt, filterbar nach Kategorie und Label (checks/21). Mit dem Recht „Freigaben und Terminaleingaben“ legt der Mensch dort einen Befehl, eine Sichtprüfung, ein Dokument oder einen Check aus der CI an, ändert oder löscht ihn. Jede Änderung ist ein eigener Commit im Branch und wird gepusht. Nicht gepusht wird, wenn der Branch noch andere ungepushte Commits hat. Skripte und Gruppen ändert der Agent.
+- **Am Handy bedienen:** Der Knopf in der aufgeklappten Zeile öffnet einen eigenen Check. Dort gibt der Mensch ihn frei, startet ihn und entscheidet eine Sichtprüfung (checks/23). Er läuft im Ordner, in dem der Branch liegt, und nur Läufe von dort zählen. Von selbst startet er nicht.
 - **Quelldateien abdecken:** `checks.coverage` nennt zu einem Pull Request die Checks, die nach `covers` zu den geänderten Dateien gehören, und die Dateien ohne Check (checks/22). `checks.link` setzt `covers`, ohne dass jemand die Datei schreibt; die Freigabe bleibt. Am Pull Request stehen passende Checks oben, mit „Betrifft diese Änderung“. Das ist nur ein Hinweis: Nichts wird übersprungen oder gesperrt.
 
 ### Checks an Pull Requests

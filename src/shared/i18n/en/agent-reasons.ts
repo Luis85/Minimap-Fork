@@ -60,6 +60,8 @@ export const agentReasons: Messages['agentReasons'] = {
   unsuited: 'Input not available',
   within: 'Already below it',
   'no-branch': 'no folder with its branch',
+  'no-document': 'no such Markdown document',
+  large: 'too long to be shown whole',
   'pull-closed': 'pull request already finished',
   terminal: 'commits only work in the terminal',
   uncommitted: 'written but not committed',

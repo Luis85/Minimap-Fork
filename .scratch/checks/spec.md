@@ -60,6 +60,51 @@ covers: [src/renderer/src/phone/**]
 - **V11 Quelldateien sind ein Hinweis:** Berührt der Pull Request die Dateien aus `covers`, steht der Check oben als „betrifft diese Änderung“. Übersprungen wird deshalb nichts.
 - **V12 Pflicht lockert nur der Mensch:** Agenten dürfen Checks am Pull Request anlegen und ändern. Einen Pflicht-Check löschen oder zur Kür machen darf dort nur der Mensch, sonst räumt ein Agent sich den Weg zum Merge frei.
 
+## Nachtrag des Nutzers: Check mit Dokument (2026-12-30)
+
+„Ich brauche auch einen Check der eine Markdown file als referenz aufnimmt und der manuell bestätigt werden muss. Ich denke an Checklisten in Markdown die dann am PR referenziert und geöffnet werden können. Die Definition of Done ist ein solches Beispiel. Ich will das Dokument nur lesen und gegenchecken und am Ende akzeptieren“
+
+- **E16 Dokument als Check:** Ein Check verweist auf ein Markdown-Dokument. Der Mensch öffnet es am Pull Request, liest es und akzeptiert es am Ende ([24](issues/24-check-mit-dokument.md)).
+
+### Vorschläge dazu, vom Nutzer angenommen (2026-12-30)
+
+```yaml
+title: Definition of Done
+document: DEFINITION_OF_DONE.md
+required: true
+```
+
+- **V13 Eigenes Feld:** `document` steht anstelle von `run`, `command`, `confirm`, `checks` oder `remote`. Es gilt für Checks des Projekts und für solche an einem einzelnen Pull Request.
+- **V14 Lesen und akzeptieren in einem Zug:** Freigeben und Starten entfallen, weil der Check nichts ausführt.
+- **V15 Gilt je Commit:** Ein neuer Commit verlangt eine neue Entscheidung, wie bei der Sichtprüfung. Preis: Nach jedem Push ist das Dokument erneut zu akzeptieren.
+
+## Nachtrag des Nutzers: leere Gruppen (2026-12-30)
+
+„Ich möchte in der Konfiguration auch leere Gruppen anlegen können. Zum Beispiel die Gruppe Akzeptanzkriterien, dort werden dann im PR lifecycle immer wieder Akzeptanzkriterien ergänzt oder editiert“
+
+- **E17 Offene Gruppen:** Eine Gruppe des Projekts darf leer sein. Ihre Checks kommen an jedem Pull Request dazu und lassen sich dort ändern ([25](issues/25-offene-gruppen.md)).
+
+### Vorschläge dazu, vom Nutzer angenommen (2026-12-30)
+
+```yaml
+# .minimap/checks/akzeptanzkriterien.yaml, im Projekt
+title: Akzeptanzkriterien
+checks: []
+required: true
+```
+
+```yaml
+# .minimap/pull-requests/<id>/checks/umlaute.yaml, am Pull Request
+title: Umlaute stimmen
+confirm: Der Export öffnet sich mit richtigen Umlauten.
+group: akzeptanzkriterien
+```
+
+- **V16 Beitritt am Check:** Ein eigener Check nennt mit `group` die Gruppe, zu der er gehört. So bleibt die Gruppe des Projekts unverändert (E12). Beitreten lässt sich nur einer Gruppe mit `checks: []`.
+- **V17 Ergebnis der Gruppe:** Bestanden, wenn jeder ihrer Checks an diesem Pull Request bestanden ist. Jeder wird für sich freigegeben, gestartet und beurteilt; ein durchgefallener hält die übrigen nicht auf, anders als bei V3.
+- **V18 Leer ist nicht bestanden:** Eine leere Gruppe heißt „Noch leer“. Ist sie Pflicht, sperrt sie den Merge.
+- **V19 Agenten:** Sie dürfen Checks ergänzen und ändern. Eine Änderung verlangt ein neues Ergebnis. Aus einer Pflicht-Gruppe löschen oder herausnehmen darf nur der Mensch (wie V12).
+
 ## So sieht eine Definition aus
 
 Der Dateiname ist der Name des Checks. Ein einzelner Check, `.minimap/checks/lint.yaml`:
@@ -207,5 +252,7 @@ Diese Lücken werden für alle Workflows geschlossen, nicht nur für Checks (E4)
 | [21](issues/21-checks-am-pull-request-am-handy.md) | Checks am Pull Request am Handy anlegen | 18, 19, 20 |
 | [22](issues/22-wesentliche-tests-zu-geaenderten-dateien.md) | Wesentliche Tests zu geänderten Dateien | 18, 20 |
 | [23](issues/23-pr-checks-am-handy-bedienen.md) | Eigene Checks am Handy freigeben, starten und beurteilen | 21 |
+| [24](issues/24-check-mit-dokument.md) | Check mit einem Markdown-Dokument, das ein Mensch akzeptiert | 23 |
+| [25](issues/25-offene-gruppen.md) | Leere Gruppen im Projekt, die jeder Pull Request füllt | 23 |
 
 Nach 04 ist der erste nutzbare Stand erreicht: Mensch und Agent starten Checks von Hand. Nach 05 und 06 ist E1 erfüllt, nach 08 E5, nach 09 E6.

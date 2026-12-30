@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { readChecks, scriptsNamed } from '@src/shared/checks/definitions'
+import { filesNamed, readChecks } from '@src/shared/checks/definitions'
 
-const scripts = new Set(['a.mjs', '.minimap/checks/lint.mjs'])
+const scripts = new Set(['a.mjs', 'FERTIG.md', '.minimap/checks/lint.mjs'])
 const read = (files: Record<string, string>) =>
   readChecks(
     Object.entries(files).map(([file, text]) => ({ file, text })),
@@ -41,6 +41,14 @@ describe('Checkdefinitionen', () => {
     expect(read({ 'sicht.yaml': 'title: Sicht\nconfirm: |\n  Passt das Bild?\nrequired: true\n' })).toEqual({
       ...{ problems: [], remotes: [] },
       checks: [{ name: 'sicht', title: 'Sicht', on: [], required: true, confirm: 'Passt das Bild?' }]
+    })
+  })
+
+  it('liest ein Dokument, das ein Mensch annimmt; in einer Gruppe steht es nicht', () => {
+    const files = { 'fertig.yaml': 'document: FERTIG.md\nrequired: true\n', 'alle.yaml': 'checks: [fertig]' }
+    expect(read(files)).toEqual({
+      ...{ problems: [{ file: 'alle.yaml', field: 'checks', reason: 'check' }], remotes: [] },
+      checks: [{ name: 'fertig', title: 'fertig', on: [], required: true, document: 'FERTIG.md' }]
     })
   })
 
@@ -95,6 +103,12 @@ describe('Checkdefinitionen', () => {
     ['Skript und Sichtprüfung', 'run: a.mjs\nconfirm: Passt es?', undefined, 'choice'],
     ['eine leere Sichtprüfung', 'confirm: " "', 'confirm', 'value'],
     ['eine Zeitgrenze an einer Sichtprüfung', 'confirm: Passt es?\ntimeout: 5m', 'timeout', 'field'],
+    ['Sichtprüfung und Dokument', 'confirm: Passt es?\ndocument: FERTIG.md', undefined, 'choice'],
+    ['ein fehlendes Dokument', 'document: docs/fehlt.md', 'document', 'document'],
+    ['ein Dokument draußen', 'document: ../FERTIG.md', 'document', 'outside'],
+    ['ein Dokument, das kein Markdown ist', 'document: a.mjs', 'document', 'value'],
+    ['ein Dokument mit Ereignissen', 'document: FERTIG.md\non: [opened]', 'on', 'field'],
+    ['ein Dokument mit Zeitgrenze', 'document: FERTIG.md\ntimeout: 5m', 'timeout', 'field'],
     ['Skript und Befehl', 'run: a.mjs\ncommand: npm test', undefined, 'choice'],
     ['einen leeren Befehl', 'command: " "', 'command', 'value'],
     ['einen Befehl über mehrere Zeilen', 'command: |\n  npm ci\n  npm test', 'command', 'value'],
@@ -146,11 +160,12 @@ describe('Checkdefinitionen', () => {
     ])
   })
 
-  it('nennt nur Skripte, die in einer lesbaren Definition stehen', () => {
+  it('nennt nur Skripte und Dokumente, die in einer lesbaren Definition stehen', () => {
     const files = [
       { file: 'a.yaml', text: 'run: a.mjs' },
-      { file: 'b.yaml', text: 'run: ../b.mjs' }
+      { file: 'b.yaml', text: 'run: ../b.mjs' },
+      { file: 'c.yaml', text: 'document: FERTIG.md' }
     ]
-    expect(scriptsNamed(files)).toEqual(['a.mjs'])
+    expect(filesNamed(files)).toEqual(['a.mjs', 'FERTIG.md'])
   })
 })
