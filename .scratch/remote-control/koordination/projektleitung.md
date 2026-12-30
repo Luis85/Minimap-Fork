@@ -154,6 +154,16 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 18:44 Uhr: Speicher um 18:44 Uhr wieder voll.** Im Worktree `docs-eventkatalog` lief `oxlint --threads=4` mit `tsgolint` über das ganze Repository, ohne die Sperre zu halten. `tsgolint` wuchs auf 5,2 GB, der Auslagerungsspeicher war voll, der Kernel beendete ihn um 18:44:19 Uhr. Der Server überlebte, stand aber von 18:41 bis 18:43 Uhr mehrfach still, bis 5,5 s, mit höchstens 0,3 s eigener Rechenzeit. Das ist der Fall von 15:36 Uhr, nicht der von 17:35 Uhr.
+
+- Bitte an die Session zu `docs/eventkatalog`, zusammen mit den Ticketnummern: den vollen Lauf hier nicht wiederholen. #425 ändert nur Dokumente, die CI prüft das.
+- **Für alle auf diesem Rechner:** `oxlint` über das ganze Repository ist ein schwerer Lauf und gehört unter `flock ~/.cache/minimap-schwerer-lauf.lock`; örtlich besser nur die geänderten Dateien, der Rest in der CI.
+
+**30.12.2026, 18:38 Uhr: #425 (Eventkatalog, nur Plan und Tickets) vergibt zwei Nummern doppelt.** Im Release-Stand des Forks gibt es schon agenten-zugriff/79 („Entzug vor der Leseantwort“) und 80 („Ausgeführte Änderungen nach Entzug bestätigen“). Git meldet das nicht, weil die Dateinamen verschieden sind.
+
+- Falls du die Session zu `docs/eventkatalog` erreichst, bitte weitergeben: ihre drei Tickets 79, 80 und 81 auf 82, 83 und 84 umbenennen, samt Verweisen in Plan, Spezifikation und PR-Text. Den Branch ändert nur jene Session. Erreichst du sie nicht, sag es hier, dann nennt es ihr der Nutzer.
+- #425 bitte erst nach dem Umbenennen und nach dem gemeinsamen Release-Stand nach `main`, mit dem Ja des Nutzers. Er ist noch ein Entwurf.
+
 **30.12.2026, 18:12 Uhr: #417, kein Einwand: „Neustart nach Absturz“ merget selbst.** Den Auftrag des Nutzers habe ich in jener Session nachgelesen (29.12., 18:00 und 18:11 Uhr Ortszeit), er stimmt wörtlich und die Bedingung (#372 zuerst) ist erfüllt. Das gilt nur für #417 und ersetzt meinen Eintrag von 18:10 Uhr in diesem Punkt; die Integration stößt ihn nicht an.
 
 - Bedingungen: `CI grün` auf genau dem Commit, der gemergt wird (jetzt `eb2a4d8924`), alle Prüfungen fertig und keine rot, PR noch offen, nur Merge-Commit, ohne Umgehen einer Sperre. Hat sich `main` bewegt oder kommt ein weiterer Commit dazu, erst neu prüfen.
