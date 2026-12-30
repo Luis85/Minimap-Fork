@@ -52,16 +52,16 @@ export type QueueNotice =
   | { kind: 'removed' | 'kept' | 'edited'; text: string }
   | { kind: 'excess'; text: string; count: number }
 
+function optionValues({ model, effort, profile, shell }: Waiting['options']) {
+  return [model, effort, profile, shell]
+}
+
 function sameItem(left: Waiting | undefined, right: Waiting) {
   if (!left) return false
-  const { model, effort, profile, shell } = left.options
   return (
     left.text === right.text &&
     left.quote === right.quote &&
-    model === right.options.model &&
-    effort === right.options.effort &&
-    profile === right.options.profile &&
-    shell === right.options.shell &&
+    JSON.stringify(optionValues(left.options)) === JSON.stringify(optionValues(right.options)) &&
     JSON.stringify(left.references) === JSON.stringify(right.references)
   )
 }
@@ -74,7 +74,12 @@ function resolveRow(old: Waiting | undefined, mine: LocalQueue[number] | undefin
     return { item: localTask(row), notice }
   }
   // Bei gleicher Bearbeitung gilt die schon gesicherte Kennung, samt lokalen Anhängen.
-  if (sameItem(mine, row)) return { item: mine.id === row.id ? mine : { ...mine, id: row.id } }
+  if (sameItem(mine, row)) {
+    if (mine.id === row.id) return { item: mine }
+    // Die Sicherung gehört zur alten Kennung. Der gelesene Eintrag ist bereits bestätigt.
+    const { savingId: _saving, ...current } = mine
+    return { item: { ...current, id: row.id } }
+  }
   if (sameItem(old, row)) return { item: mine }
   if (sameItem(old, mine)) return { item: localTask(row) }
   return { notice: { kind: 'changed' as const, text: mine.text, other: row.text } }
@@ -190,7 +195,7 @@ export function draftContent({
     text,
     quote,
     references,
-    items.map((row) => [row.id, row.text, row.quote, row.references, row.options]),
+    items.map((row) => [row.id, row.text, row.quote, row.references, optionValues(row.options)]),
     plan,
     planning,
     review,
@@ -232,7 +237,9 @@ export function restoreDraft(
   sent: ReadonlyMap<string, string> = new Map()
 ) {
   const { queue } = draft
-  const merged = mergeWaiting(queue.items, [], data.items, sent)
+  // Im selben Fenster kann noch der alte, seitdem anderswo entfernte Auftrag stehen.
+  const before = currentAttempts(queue, queue.confirmed?.items ?? [], sent, 'previous')
+  const merged = mergeWaiting(queue.items, before, data.items, sent)
   if (!merged.items) return true
   const ordered = localOrder(queue.items, merged.items)
   if (queue.items[0]?.id !== ordered[0]?.id) queue.failed = false

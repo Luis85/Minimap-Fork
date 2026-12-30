@@ -1,4 +1,5 @@
 import { planRunning, type NativePlan, type PlanAction } from '../../../shared/sessions/native-plan'
+import type { SavedDraft } from '../../../shared/sessions/native-draft'
 import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeEvent, NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
@@ -63,7 +64,7 @@ export function replaceAttempt(queue: Draft['queue'], old: string, id: string) {
 }
 
 export interface Draft extends Omit<Message, 'options'> {
-  mail?: import('../../../shared/sessions/native-draft').SavedDraft['mail']
+  mail?: SavedDraft['mail']
   review?: PendingReview
   options?: NativeDraft['options']
   planning?: boolean
@@ -72,6 +73,7 @@ export interface Draft extends Omit<Message, 'options'> {
   queue: {
     items: QueuedMessage[]
     attempts?: Map<string, string>
+    confirmed?: Pick<SavedDraft, 'items' | 'revision'>
     waiting: string | null
     sending: boolean
     failed: boolean
