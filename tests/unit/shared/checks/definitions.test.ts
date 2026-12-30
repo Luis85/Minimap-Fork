@@ -25,7 +25,17 @@ describe('Checkdefinitionen', () => {
     })
   })
 
+  it('liest eine Sichtprüfung: was ein Mensch ansehen soll, ohne Skript und ohne Zeitgrenze', () => {
+    expect(read({ 'sicht.yaml': 'title: Sicht\nconfirm: |\n  Passt das Bild?\nrequired: true\n' })).toEqual({
+      problems: [],
+      checks: [{ name: 'sicht', title: 'Sicht', on: [], required: true, confirm: 'Passt das Bild?' }]
+    })
+  })
+
   it.each([
+    ['Skript und Sichtprüfung', 'run: a.mjs\nconfirm: Passt es?', undefined, 'choice'],
+    ['eine leere Sichtprüfung', 'confirm: " "', 'confirm', 'value'],
+    ['eine Zeitgrenze an einer Sichtprüfung', 'confirm: Passt es?\ntimeout: 5m', 'timeout', 'field'],
     ['beides', 'run: a.mjs\nchecks: [ok]', undefined, 'choice'],
     ['keines', 'title: Leer', undefined, 'choice'],
     ['ein unbekanntes Feld', 'run: a.mjs\nruns: 2', 'runs', 'field'],

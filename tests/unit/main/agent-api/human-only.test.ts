@@ -8,6 +8,7 @@ import {
   callerScope,
   createAccessRegister,
   createAgentApiGate,
+  withHumanOnlyLog,
   type AnyOperationHandler,
   type RecognizedCaller
 } from '@src/main/agent-api'
@@ -209,4 +210,15 @@ it('der Grund ist einer des Zugriffs (Exitcode 3) mit einem Wort in beiden Sprac
   expect(messagesFor('en').agentReasons['human-only']).toBe('human only')
   expect(cliWordsOf('de').reasons['human-only']).toBe('nur für den Menschen, im Fenster von Minimap')
   expect(cliWordsOf('en').reasons['human-only']).toBe('for the human only, in the Minimap window')
+})
+
+it('ein abgelehnter Versuch steht im Protokoll, mit der Operation und ohne die Eingabe', async () => {
+  const warn = vi.fn()
+  const { gate } = setup()
+  const noted = withHumanOnlyLog(gate, { warn })
+  const input = { runId: 'geheim' }
+  expect(await noted.answer({ operation: 'workflows.answer', caller: ownAgent, input })).toEqual(refused)
+  await noted.answer({ operation: echo.id, caller: ownAgent, input: {} })
+  const line = { called: 'workflows.answer', caller: 'minimap-agent' }
+  expect(warn).toHaveBeenCalledExactlyOnceWith('agent-api.human-only', line)
 })

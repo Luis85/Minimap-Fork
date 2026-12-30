@@ -20,11 +20,14 @@ interface CheckBase {
 }
 type ScriptCheck = CheckBase & { run: string; timeoutMs: number }
 type CheckGroup = CheckBase & { checks: string[] }
-export type CheckDefinition = ScriptCheck | CheckGroup
+/** Eine Sichtprüfung (checks/16): was ein Mensch ansehen und bestätigen soll. */
+type HumanCheck = CheckBase & { confirm: string }
+export type CheckDefinition = ScriptCheck | CheckGroup | HumanCheck
 
 /**
  * Warum eine Definition nicht gilt: `name`, der Dateiname taugt nicht als Name; `yaml`, der Text ist keines; `field`, das
- * Feld gibt es nicht; `choice`, `run` und `checks` stehen beide da oder keines; `value`, der Wert passt nicht; `event`,
+ * Feld gibt es nicht; `choice`, nicht genau eines von `run`, `checks` und `confirm` steht da; `value`, der Wert passt
+ * nicht; `event`,
  * unbekanntes Ereignis; `outside`, der Pfad liegt nicht im Projekt; `script`, dort liegt kein Skript; `check`, diesen Check
  * gibt es nicht oder er gilt nicht; `cycle`, er enthält sich selbst; `unreadable`, die Datei ließ sich nicht lesen.
  */

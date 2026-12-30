@@ -1,9 +1,11 @@
 /** Checks am gekoppelten Gerät (checks/14): dieselben Dienste wie am Fenster, mit echten Checks aus Dateien im Speicher. */
 import { describe, expect, it, vi } from 'vitest'
 import { checkDeviceHandlers } from '@src/main/agent-api/devices/check-handlers'
+import { createInteractiveExecutor } from '@src/main/workflows'
 import { askWorkflows } from '@src/main/ipc/plugins/checks/ask-workflows'
 import { checkOverview } from '@src/main/ipc/plugins/checks/overview'
-import type { Measurement } from '@src/shared/checks/measurements'
+import { checkResult } from '@src/shared/checks/results'
+import type { Measurement, RunOrigin } from '@src/shared/checks/measurements'
 import type { GrantRequest } from '@src/shared/workflows/grant-requests'
 import type { RemoteCheck } from '@src/shared/remote/checks'
 import { root } from '../../../workflow/runs/runs-harness'
@@ -19,10 +21,11 @@ async function phone() {
   await all.write(LINT, AT_PULLS)
   const kept: Measurement[] = []
   const began = vi.fn(async () => ({ value: null }))
+  const origins: RunOrigin[] = []
   const right = { now: true }
   const overview = checkOverview({
     files: all.files,
-    measurements: { read: async () => ({ runs: kept, origins: [] }) },
+    measurements: { read: async () => ({ runs: kept, origins }) },
     asking: () => askWorkflows((operation, input) => all.gate.answer({ operation, caller: agent, input }) as never)
   })
   const handlers = checkDeviceHandlers({
@@ -43,7 +46,24 @@ async function phone() {
     call('remote.order-check', { name: 'lint', version: (await lint()).workflow.version, order: kind, ...more })
   const content = () => call('remote.check-content', { name: 'lint' })
   const approve = async () => order('approve', { seen: ((await content()) as unknown as GrantRequest).seen })
-  return { ...all, call, lint, order, content, approve, kept, began, right }
+  /** Ein Check mit einer Sichtprüfung, freigegeben und gestartet. */
+  async function judging() {
+    // Wie in der App: Was einen Menschen braucht, fragt ihn.
+    const asks = createInteractiveExecutor({} as never)
+    all.execute.mockImplementation((input) => asks.execute(input))
+    await all.write('.minimap/checks/lint.yaml', 'title: Lint\nconfirm: Passt das Bild?\n')
+    if ((await lint()).approval !== 'granted') expect(await approve()).toEqual({})
+    expect(await order('run')).toEqual({})
+    await vi.waitFor(async () => expect((await lint()).asks).toHaveLength(1))
+    const { run } = (await lint()).asks[0]!
+    const judge = (verdict: object, more: object = {}) => order('judge', { verdict: { run, ...verdict }, ...more })
+    const result = async () => {
+      const report = await all.ask('workflows.show-run', { run })
+      return checkResult(report as never, [], true)
+    }
+    return { run, judge, result }
+  }
+  return { ...all, origins, judging, call, lint, order, content, approve, kept, began, right }
 }
 
 describe('freigeben', () => {
@@ -130,6 +150,65 @@ describe('schalten und starten', () => {
     const order = { name: 'bauen', version: 'v1', order: 'run' }
     expect(await call('remote.order-check', order)).toEqual({ reason: 'gone' })
     expect(await call('remote.check-content', { name: 'bauen' })).toEqual({ reason: 'gone' })
+  })
+})
+
+describe('Sichtprüfung', () => {
+  it.each([
+    [true, 'passed'],
+    [false, 'failed']
+  ])('wartet auf den Menschen, und sein Urteil %s ist das eine Ergebnis: %s', async (passed, state) => {
+    const { judging, lint, origins } = await phone()
+    const { run, judge, result } = await judging()
+    origins.push({ run, commit: 'abc' })
+    expect((await lint()).asks).toEqual([{ run, commit: 'abc' }])
+    expect(await lint()).toMatchObject({ confirm: 'Passt das Bild?', runs: [{ state: 'held' }] })
+    expect(await judge({ passed, note: 'angesehen' })).toEqual({})
+    await vi.waitFor(async () => expect(await result()).toMatchObject({ state, manual: true, note: 'angesehen' }))
+    expect((await lint()).asks).toEqual([])
+    expect(await judge({ passed: !passed })).toEqual({ reason: 'changed' })
+    expect(await result()).toMatchObject({ state })
+  })
+
+  it('gilt nur für den gezeigten Lauf in der gezeigten Fassung und nicht ohne das Recht', async () => {
+    const { judging, order, lint, right } = await phone()
+    const { judge } = await judging()
+    expect(await order('judge', { verdict: { run: 'fremd', passed: true } })).toEqual({ reason: 'changed' })
+    expect(await judge({ passed: true }, { version: 'alt' })).toEqual({ reason: 'changed' })
+    right.now = false
+    expect(await judge({ passed: true })).toEqual({ reason: 'access-revoked' })
+    right.now = true
+    expect((await lint()).asks).toHaveLength(1)
+  })
+
+  it('kein Weg eines Agenten entscheidet sie, und keiner lässt sie als bestanden gelten', async () => {
+    const all = await phone()
+    const { judging, lint, ask, runs } = all
+    const { run } = await judging()
+    const one = () => runs().find(({ runId }) => runId === run)!
+    const at = one().checkpoints.at(-1)!
+    const [step] = at.state.pending
+    const { invocationId, questionId } = step!
+    const here = { runId: run, sequence: at.sequence }
+    const answer = JSON.stringify({ questionId, choice: 'accept', evidence: 'ich', values: { passed: true } })
+    expect(await ask('workflows.answer', { ...here, invocationId, questionId, answer })).toHaveProperty('reason')
+    for (const outcome of ['completed', 'failed'])
+      expect(await ask('workflows.reconcile', { ...here, invocationId, outcome })).toHaveProperty('reason')
+    for (const way of ['retry', 'intercept'])
+      await ask(`workflows.${way}`, { ...here, ...(way === 'retry' && { invocationId }) })
+    for (let sequence = 1; sequence <= at.sequence; sequence++) await ask('workflows.fork', { runId: run, sequence })
+    const judge = { name: 'lint', version: (await lint()).workflow.version, order: 'judge', confirmed: true }
+    const verdict = { run, passed: true }
+    expect(await ask('remote.order-check', { project: PROJECT, ...judge, verdict })).toHaveProperty('reason')
+    const told = all.app.services.use('workflowRuns', { caller: agent, environment: root }, (runs) =>
+      runs.judge({ runId: run, passed: true, evidence: 'ich' })
+    )
+    expect(await told).toEqual({ reason: 'denied' })
+    // Ein Agent darf neu starten; der neue Lauf wartet wieder auf den Menschen.
+    const now = one().checkpoints.at(-1)!.sequence
+    await ask('workflows.restart', { runId: run, sequence: now })
+    for (const { checkpoints } of runs()) expect(checkpoints.at(-1)?.state.status).not.toBe('completed')
+    expect((await lint()).runs.map(({ state }) => state)).not.toContain('passed')
   })
 })
 

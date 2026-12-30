@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 15: Ein Check liefert genau ein Ergebnis
 
 **What to build:** Ein Check ist eine Behauptung, die stimmt oder nicht. Jeder abgeschlossene Lauf trägt genau ein Ergebnis, `passed` oder `failed`, in den Daten und im Ablauf.
@@ -20,15 +24,20 @@ Plan: [Lokale Checks](../spec.md), E8
 
 ## Abnahmekriterien
 
-- [ ] Das Schema lässt kein Ergebnis bei einem offenen, abgebrochenen oder ungeklärten Lauf zu und bei einem abgeschlossenen genau eines.
+- [x] Das Schema lässt kein Ergebnis bei einem offenen, abgebrochenen oder ungeklärten Lauf zu und bei einem abgeschlossenen genau eines.
   - Prüfung: critical · Unit-Test · manual
-- [ ] Ein eingetragenes Ergebnis ändert sich nicht mehr. Wer erneut prüft, startet einen neuen Lauf.
+  - Beleg: test · `tests/unit/shared/checks/results.test.ts`, `workflows.test.ts`: ein Feld `state` mit einem Wert; nur `passed` und `failed` sind Ergebnisse
+- [x] Ein eingetragenes Ergebnis ändert sich nicht mehr. Wer erneut prüft, startet einen neuen Lauf.
   - Prüfung: critical · Unit-Test · manual
-- [ ] Je Check, Fassung und Commit gilt genau ein Ergebnis, das des jüngsten Laufs. Übersicht, Pull Request, Pflicht, Handy und `checks.results` nennen dasselbe.
+  - Beleg: test · `tests/unit/main/checks/measurements.test.ts`, `tests/unit/main/ipc/plugins/checks/phone.test.ts`
+- [x] Je Check, Fassung und Commit gilt genau ein Ergebnis, das des jüngsten Laufs. Übersicht, Pull Request, Pflicht, Handy und `checks.results` nennen dasselbe.
   - Prüfung: critical · Unit-Test · manual
-- [ ] Eine Gruppe, auch eine verschachtelte, liefert ein Ergebnis nach außen. Fehlt das eines Teils, ist sie nicht bestanden.
+  - Beleg: test · `tests/unit/shared/checks/standing.test.ts`, `tests/unit/main/ipc/plugins/checks/phone.test.ts`
+- [x] Eine Gruppe, auch eine verschachtelte, liefert ein Ergebnis nach außen. Fehlt das eines Teils, ist sie nicht bestanden.
   - Prüfung: critical · Unit-Test · manual
+  - Beleg: test · `tests/unit/shared/checks/results.test.ts`, `tests/unit/main/app/serve-core.checks.test.ts` (Gruppe in einer Gruppe mit echten Skripten)
 
 ## Comments
 
 - 2026-12-30 · Aus dem Wunsch des Nutzers geschnitten (Wortlaut in der Spec, E8 und E9).
+- 2026-12-30 · Gebaut. Jeder Check-Workflow gibt genau einen Wert zurück, `passed`; Exit-Code und Ausgabe sind Belege. Abweichung vom Hinweis: Fortschritt und Ergebnis bleiben in einem Feld `state`, denn zwei Felder könnten sich widersprechen. Welche Worte ein Ergebnis sind, sagt `hasResult`.

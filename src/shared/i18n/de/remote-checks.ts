@@ -46,6 +46,20 @@ export const remoteChecks = {
     changed: 'Der Inhalt hat sich seit dem letzten Lauf geändert.',
     unavailable: 'Gerade nicht lesbar'
   },
+  /** Eine Sichtprüfung: Nur ein Mensch entscheidet sie. */
+  judge: {
+    waits: 'Wartet auf deine Prüfung',
+    title: 'Zu prüfen',
+    pull: (number: string): string => `Pull Request #${number}`,
+    commit: (hash: string): string => `Commit ${hash}`,
+    /** Am Pull Request. */
+    where: 'Entscheiden kannst du unter „Einstellungen“, „Checks“.',
+    note: 'Notiz (freiwillig)',
+    passed: 'Bestanden',
+    failed: 'Durchgefallen',
+    ask: (passed: boolean): string =>
+      `Als „${passed ? 'Bestanden' : 'Durchgefallen'}“ eintragen? Das Ergebnis dieses Laufs steht danach fest.`
+  },
   revoke: 'Entziehen',
   runs: 'Letzte Läufe',
   alreadyApproved: 'Dieser Inhalt ist schon freigegeben.',

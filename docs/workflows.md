@@ -287,12 +287,14 @@ Automatische Auslöser werden je Projekt und Fassung lokal aktiviert. Minimap mu
 
 Für neue interaktive Sessions kann Minimap die Startoptionen festlegen. Bei vorhandenen Sessions kann der aktuelle Anbieter die wirksamen Rechte nicht sicher nachweisen. Die Promptvorlage lässt sich manuell übergeben. In eine laufende Session im Terminal stellt Minimap heute nur bei Claude Code zu, weil es nur dort die Eingabe erkennt ([Rezept](howto/eingabe-eines-anbieters.md)): Im Inspektor sind Terminal-Sessions anderer Anbieter gesperrt, und zeigt ein Workflow trotzdem auf eine, scheitert der Schritt ohne Versand und nennt im Lauf den Grund. Chats sind davon nicht betroffen. Für die Zustellung an eine bestehende Session muss die Aufgabe selbst ausdrücklich Vollzugriff verlangen. Eine geerbte Einstellung genügt nicht. Vor jedem Versand in einer vorhandenen Session müssen Ziel, Ordner und tatsächliche Anweisung erneut bestätigt werden. Bei fehlender oder mehrdeutiger Zuordnung bleibt der Versand gesperrt. Die Integration verwalteter Agenten wartet auf Agent Inbox V2.
 
-Schlägt ein Befehl oder Skript fehl, hält der Lauf mit ungewissem Ausgang. Mit **Exit-Code als Ergebnis** (`exitCode: 'output'` an der Aktion) endet der Schritt stattdessen normal und liefert `exitCode`; auf Wunsch auch `output`, die letzten 64 KB der Ausgabe, und `truncated`. Eine Bedingung danach entscheidet, wie es weitergeht. Zeitlimit und Abbruch bleiben ungewiss, und ein Skript ohne installiertes `node` gilt als nicht begonnen.
+Schlägt ein Befehl oder Skript fehl, hält der Lauf mit ungewissem Ausgang. Mit **Exit-Code als Ergebnis** (`exitCode: 'output'` an der Aktion) endet der Schritt stattdessen normal und liefert `exitCode` und `passed` (Code 0); auf Wunsch auch `output`, die letzten 64 KB der Ausgabe, und `truncated`. Eine Bedingung danach entscheidet, wie es weitergeht. Zeitlimit und Abbruch bleiben ungewiss, und ein Skript ohne installiertes `node` gilt als nicht begonnen.
 
 Zwei Angaben sind für Workflows, die andere aufrufen oder ein bestimmtes Skript verlangen (checks/04):
 
 - **Benanntes Ergebnis:** `result` in den Einstellungen der Definition nennt, was ein Aufrufer bekommt, je Name mit den Schritten, aus denen der Wert kommt (`{ "name": "exitCode", "from": ["a.exitCode", "b.exitCode"] }`). Es gilt der zuletzt erledigte. Ohne die Angabe bekommt er wie bisher die Ausgaben aller Schritte, und gleiche Namen machen das Ergebnis ungewiss.
 - **Erwarteter Inhalt:** `sha256` an einem Skriptschritt verlangt genau diesen Inhalt der Datei. Minimap vergleicht unmittelbar vor dem Start; weicht er ab, beginnt nichts, und der Schritt scheitert.
+
+Ein Schritt für einen Menschen kann nach einem **Urteil** fragen (checks/16): Trägt ein Ausgabefeld vom Typ `boolean` die Angabe `verdict: true`, ist die Wahl selbst dieser Wert. „Ja“ wird `true`, „nein“ wird `false`, und beides schließt den Schritt ab. Ohne die Angabe lehnt „nein“ den Schritt ab.
 
 ## Wie lange Läufe bleiben
 
@@ -307,7 +309,7 @@ Zwei Arten verlassen das Journal nie: Läufe, die eine Entscheidung genutzt habe
 
 ## Lokale Checks
 
-Ein Check ist eine Datei `.minimap/checks/<name>.yaml`. Sie zeigt auf ein Node-Skript oder auf weitere Checks:
+Ein Check ist eine Datei `.minimap/checks/<name>.yaml`. Sie zeigt auf ein Node-Skript oder auf weitere Checks, oder sie sagt, was ein Mensch ansehen soll:
 
 ```yaml
 # .minimap/checks/lint.yaml
@@ -321,8 +323,14 @@ timeout: 5m
 checks: [lint, format]
 ```
 
+```yaml
+# .minimap/checks/sicht.yaml: eine Sichtprüfung
+confirm: Sieht die Startseite auf dem Handy richtig aus?
+```
+
 - **Ausführung:** Minimap übersetzt jeden Check in einen gewöhnlichen Workflow (`checks:<name>`), ohne Datei im Repository. Läufe, Rechte, Zeitgrenze und Abbruch sind die der Workflows.
-- **Ergebnis:** Exit-Code 0 ist bestanden, jeder andere durchgefallen. Nach einem durchgefallenen Check laufen die übrigen der Gruppe nicht.
+- **Ergebnis:** Jeder abgeschlossene Lauf hat genau eines, bestanden oder durchgefallen (checks/15). Beim Skript entscheidet der Exit-Code (0 ist bestanden), bei einer Sichtprüfung der Mensch, bei einer Gruppe ihr letzter Check, der lief. Der Workflow gibt es als einen Wert `passed` zurück. Ein eingetragenes Ergebnis ändert sich nicht mehr; ein neues gibt nur ein neuer Lauf. Abgebrochene und ungeklärte Läufe haben keines. Für einen Commit gilt das jüngste Ergebnis. Nach einem durchgefallenen Check laufen die übrigen der Gruppe nicht.
+- **Sichtprüfung:** Der Lauf wartet, bis ein Mensch am Handy oder am Rechner „Bestanden“ oder „Durchgefallen“ wählt (checks/16). Am Handy ist eine Notiz freiwillig; am Rechner ist es die gewohnte Entscheidung im Lauf mit „Bestätigen“, „Ablehnen“ und einer Begründung. Agenten dürfen sie anlegen, starten und lesen, aber nicht entscheiden; ein Versuch steht im Protokoll. Das Urteil gilt für den Lauf und seinen Commit; ein neuer Commit braucht ein neues. Warten zählt nicht als Laufzeit, und in die typische Dauer gehen Sichtprüfungen nicht ein.
 - **Freigabe:** Sie gilt für genau diesen Inhalt von YAML-Datei und Skript, bei einer Gruppe auch ihrer Checks. Ändert sich etwas daran, braucht es eine neue, und nur ein Mensch erteilt sie. Was das Skript selbst lädt oder aufruft, gehört nicht zum geprüften Inhalt.
 - **Bitte um Freigabe:** Fehlt einem Agenten die Freigabe, kann er mit `workflows.request-grant` darum bitten; das gilt für jeden Workflow. Die Bitte steht oben in der **Inbox** und unter **Workflows**, am Handy über den Sessions. **Prüfen** zeigt Grund, Rechte und was sich seit deiner letzten Freigabe geändert hat. Erst dein Klick erteilt etwas. Ändert sich der Inhalt, verfällt die Bitte. Je Agent sind höchstens fünf offen; was daraus wurde, liest er mit `workflows.list-grant-requests`.
 - **Bedienung:** `checks.list`, `checks.inspect`, `checks.run`, `checks.cancel` und `checks.results`, über die CLI (`minimap checks run --name=lint`) und für Agenten über MCP, auch ohne Fenster.

@@ -44,6 +44,16 @@ describe('checkWorkflows', () => {
     })
   })
 
+  it('jeder Check gibt genau einen Wert zurück: `passed`, vom Skript, aus der Gruppe oder vom Menschen', () => {
+    const human: CheckDefinition = { ...base, name: 'sicht', title: 'Sicht', confirm: 'Passt das Bild?' }
+    const { made } = versions([group('alles', ['lint', 'sicht']), script('lint'), human])
+    for (const { definition } of made) {
+      expect(validateWorkflow(definition).findings, definition.id).toEqual([])
+      expect(definition.settings?.['result'], definition.id).toMatchObject([{ name: 'passed' }])
+    }
+    expect(made[2]?.definition.nodes[1]).toMatchObject({ kind: 'human', settings: { reason: 'Passt das Bild?' } })
+  })
+
   it('`on` wird der Auslöser am Start: jedes Ereignis, und geprüft wird genau sein Commit', () => {
     const triggerFor = (on: string[]) => {
       const [made] = versions([script('lint', { on })]).made

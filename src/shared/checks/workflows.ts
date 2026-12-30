@@ -1,12 +1,13 @@
 /**
- * Übersetzt Checkdefinitionen in Workflows (checks/04, ADR 0068): aus `run` einer mit einem Skriptschritt, aus `checks`
- * einer mit einem Aufruf je Check, der Reihe nach. Nach einem durchgefallenen endet die Gruppe; ihr benanntes Ergebnis ist
- * der Exit-Code des letzten, der lief. Die Fassung ist der Hash der ganzen Definition samt Skript, bei einer Gruppe samt den
+ * Übersetzt Checkdefinitionen in Workflows (checks/04, ADR 0068): aus `run` einer mit einem Skriptschritt, aus
+ * `checks` einer mit einem Aufruf je Check, der Reihe nach, aus `confirm` einer mit einem Schritt für einen Menschen.
+ * Jeder gibt genau einen Wert zurück, `passed` (checks/15). Nach einem durchgefallenen endet die Gruppe; ihr Ergebnis
+ * ist das des letzten, der lief. Die Fassung ist der Hash der ganzen Definition samt Skript, bei einer Gruppe samt den
  * Fassungen ihrer Checks: Ändert sich etwas davon, ist es eine andere, und die Freigabe gilt nicht mehr. Rein.
  */
 import { contributedFile } from '../workflows/contributed'
 import type { WorkflowDefinition, WorkflowFlow, WorkflowNode } from '../workflows/model'
-import { EXIT_CODE_FIELD } from '../workflows/service'
+import { EXIT_CODE_FIELD, VERDICT_FIELD } from '../workflows/service'
 import type { CheckStart } from '../pr-checks'
 import type { CheckDefinition, CheckEvent } from './model'
 
@@ -15,6 +16,8 @@ const PREFIX = 'checks:'
 const STEP = 'step-'
 /** Der Schritt eines Checks mit Skript. */
 export const SCRIPT_STEP = 'script'
+/** Der Schritt einer Sichtprüfung. */
+export const CONFIRM_STEP = 'confirm'
 
 export const workflowOfCheck = (name: string) => PREFIX + name
 export const checkOfWorkflow = (id: string) => (id.startsWith(PREFIX) ? id.slice(PREFIX.length) : undefined)
@@ -55,23 +58,42 @@ const flow = (sourceId: string, targetId: string, condition?: string): WorkflowF
   ...(condition && { condition })
 })
 
-function scriptBody(run: string, timeoutMs: number, sha256: string): Pick<Definition, 'nodes' | 'flows'> {
-  const step: WorkflowNode = {
+type Body = Pick<WorkflowDefinition, 'nodes' | 'flows' | 'settings'>
+/** Das eine Ergebnis des Workflows: `passed` des letzten erledigten dieser Schritte. */
+const verdictFrom = (steps: readonly string[]) => ({
+  result: [{ name: VERDICT_FIELD.name, from: steps.map((step) => `${step}.${VERDICT_FIELD.name}`) }]
+})
+const single = (step: WorkflowNode): Body => ({
+  nodes: [event('start', 'start', 0), step, event('end', 'end', 320)],
+  flows: [flow('start', step.id), flow(step.id, 'end')],
+  settings: verdictFrom([step.id])
+})
+
+function confirmBody(title: string, confirm: string): Body {
+  return single({
+    ...{ id: CONFIRM_STEP, kind: 'human', name: title, ...task(100) },
+    settings: { reason: confirm, outputs: [{ ...VERDICT_FIELD, verdict: true }], completion: 'confirmation' }
+  })
+}
+
+function scriptBody(run: string, timeoutMs: number, sha256: string): Body {
+  return single({
     ...{ id: SCRIPT_STEP, kind: 'service', name: run, ...task(100) },
     settings: {
       action: { kind: 'script', target: run, exitCode: 'output', timeoutMs, sha256 },
-      outputs: [EXIT_CODE_FIELD, { name: 'output', type: 'string' }, { name: 'truncated', type: 'boolean' }],
+      outputs: [
+        EXIT_CODE_FIELD,
+        VERDICT_FIELD,
+        { name: 'output', type: 'string' },
+        { name: 'truncated', type: 'boolean' }
+      ],
       completion: 'result',
       rights: 'full'
     }
-  }
-  return {
-    nodes: [event('start', 'start', 0), step, event('end', 'end', 320)],
-    flows: [flow('start', SCRIPT_STEP), flow(SCRIPT_STEP, 'end')]
-  }
+  })
 }
 
-function groupBody(checks: readonly CheckWorkflow[]): Pick<Definition, 'nodes' | 'flows' | 'settings'> {
+function groupBody(checks: readonly CheckWorkflow[]): Body {
   const nodes: WorkflowNode[] = [event('start', 'start', 0)]
   const flows: WorkflowFlow[] = []
   let before = 'start'
@@ -81,9 +103,9 @@ function groupBody(checks: readonly CheckWorkflow[]): Pick<Definition, 'nodes' |
     const x = 100 + index * 280
     nodes.push({
       ...{ id, kind: 'call', name: check.title, calledWorkflowId, calledVersion, ...task(x) },
-      settings: { calledFile: contributedFile(definition), outputs: [EXIT_CODE_FIELD], completion: 'result' }
+      settings: { calledFile: contributedFile(definition), outputs: [VERDICT_FIELD], completion: 'result' }
     })
-    flows.push(flow(before, id, index ? `${stepOfCheck(checks[index - 1]!.check.name)}.exitCode == 0` : undefined))
+    flows.push(flow(before, id, index ? `${stepOfCheck(checks[index - 1]!.check.name)}.passed == true` : undefined))
     before = id
     if (index === checks.length - 1) continue
     before = `after-${check.name}`
@@ -92,8 +114,7 @@ function groupBody(checks: readonly CheckWorkflow[]): Pick<Definition, 'nodes' |
   }
   flows.push(flow(before, 'end'))
   nodes.push(event('end', 'end', 100 + checks.length * 280))
-  const from = checks.map(({ check }) => `${stepOfCheck(check.name)}.exitCode`)
-  return { nodes, flows, settings: { result: [{ name: EXIT_CODE_FIELD.name, from }] } }
+  return { nodes, flows, settings: verdictFrom(checks.map(({ check }) => stepOfCheck(check.name))) }
 }
 
 /**
@@ -107,13 +128,15 @@ export function checkWorkflows(
 ): CheckWorkflow[] {
   const byName = new Map(checks.map((check) => [check.name, check]))
   const made = new Map<string, CheckWorkflow>()
+  function bodyOf(check: CheckDefinition): Body {
+    if ('run' in check) return scriptBody(check.run, check.timeoutMs, scripts.get(check.run) ?? '')
+    if ('confirm' in check) return confirmBody(check.title, check.confirm)
+    return groupBody(check.checks.map((name) => make(byName.get(name)!)))
+  }
   function make(check: CheckDefinition): CheckWorkflow {
     const known = made.get(check.name)
     if (known) return known
-    const body: Pick<WorkflowDefinition, 'nodes' | 'flows' | 'settings'> =
-      'run' in check
-        ? scriptBody(check.run, check.timeoutMs, scripts.get(check.run) ?? '')
-        : groupBody(check.checks.map((name) => make(byName.get(name)!)))
+    const body = bodyOf(check)
     const { name, title, on, required } = check
     // Von Hand gestartet prüft ein Check den Ordner, wie er ist, mit allem, was noch nicht committet ist.
     const settings = { ...body.settings, isolation: 'workspace', check: { on, required } }

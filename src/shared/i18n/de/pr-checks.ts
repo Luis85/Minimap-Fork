@@ -34,6 +34,9 @@ export const prChecks = {
       uncommitted: 'Beim Lauf gab es Änderungen ohne Commit.'
     },
     approval: 'Du hast diese Fassung auf diesem Rechner noch nicht freigegeben.',
+    /** Eine Sichtprüfung (checks/16). */
+    yourTurn: 'Wartet auf deine Prüfung',
+    byHuman: 'Von einem Menschen geprüft',
     absent: 'Für diesen Pull Request ist er noch nicht gelaufen.',
     cut: 'Anfang gekürzt',
     noOutput: 'Keine Ausgabe',

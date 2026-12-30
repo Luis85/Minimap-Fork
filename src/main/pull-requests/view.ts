@@ -206,11 +206,12 @@ function projectChecksIn(
   if (!projectChecks.length) return {}
   return {
     projectChecks: projectChecks.slice(0, MAX_CHECKS).map((check): ProjectCheckView => {
-      const { required, state, because, commit, durationMs, run } = check
+      const { required, manual, state, because, commit, durationMs, run } = check
       const parts = run === undefined ? undefined : outcomes.get(run)?.parts
       return {
         ...{ title: name(check.title), required, state },
         ...(because && { because }),
+        ...(manual && { manual }),
         ...(commit !== undefined && { commit: commit.slice(0, 7) }),
         ...(durationMs !== undefined && { ms: Math.round(durationMs) }),
         ...(parts && { parts: parts.slice(0, MAX_PARTS).map(shortPart) })

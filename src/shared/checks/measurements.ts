@@ -19,6 +19,8 @@ const measurement = v.object({
   state: v.picklist(MEASURED_STATES),
   commit: v.optional(text),
   uncommitted: v.optional(v.literal(true)),
+  /** Ein Mensch entschied, kein Skript (checks/16). */
+  manual: v.optional(v.literal(true)),
   /** Der Anfang der Fassung (`shortVersion`) und der Pull Request, dessen Ereignis ihn startete. */
   version: v.optional(text),
   pull: v.optional(text),
@@ -26,6 +28,9 @@ const measurement = v.object({
   calledBy: v.optional(text)
 })
 export type Measurement = v.InferOutput<typeof measurement>
+
+/** Ob ein Lauf ein Ergebnis hat; keines ändert sich danach noch einmal (checks/15). */
+export const hasResult = ({ state }: { state: string }): boolean => state === 'passed' || state === 'failed'
 
 /** Der Stand des Ordners, als ein Lauf von Hand begann. */
 const origin = v.object({ run: text, commit: text, uncommitted: v.optional(v.literal(true)) })
@@ -47,10 +52,11 @@ export const shortVersion = (version: string) => version.slice(0, 16)
 export function measured(result: CheckReport): Measurement | undefined {
   const state = MEASURED_STATES.find((one) => one === result.state)
   if (!state) return undefined
-  const { run, name: check, startedAt, durationMs, waitedMs, commit, calledBy, version, pull } = result
+  const { run, name: check, startedAt, durationMs, waitedMs, commit, calledBy, version, pull, manual } = result
   return {
     ...{ run, check, startedAt, durationMs, waitedMs, state },
     ...(commit && { commit }),
+    ...(manual && { manual }),
     ...(version && { version: shortVersion(version) }),
     ...(pull && { pull }),
     ...(calledBy && { calledBy })
@@ -131,8 +137,8 @@ export function metricsOf(name: string, all: readonly Measurement[], since: numb
     .toSorted((a, b) => a.startedAt - b.startedAt)
   const number = (state: Measurement['state']) => history.filter((one) => one.state === state).length
   const passed = history.filter(({ state }) => state === 'passed')
-  const last = history.findLast(({ state }) => state === 'passed' || state === 'failed')
-  const typicalMs = median(passed.map(({ durationMs }) => durationMs))
+  const last = history.findLast(hasResult)
+  const typicalMs = median(passed.filter(({ manual }) => !manual).map(({ durationMs }) => durationMs))
   const parts = partsOf(passed, all)
   const failed = number('failed')
   const slower = slowerSince(passed)

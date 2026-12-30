@@ -1,7 +1,8 @@
 /**
- * Die Checkdefinitionen eines Projekts (checks/01): je Check eine YAML-Datei unter `.minimap/checks/`, die auf ein Skript
- * (`run`) oder auf weitere Checks (`checks`) zeigt. Der Dateiname ist der Name. Hier wird nur gelesen und geprüft; ein
- * Fehler nennt Datei und Feld, und was nicht von ihm abhängt, bleibt nutzbar. Rein.
+ * Die Checkdefinitionen eines Projekts (checks/01): je Check eine YAML-Datei unter `.minimap/checks/`, die auf ein
+ * Skript (`run`) oder auf weitere Checks (`checks`) zeigt oder sagt, was ein Mensch ansehen soll (`confirm`). Der
+ * Dateiname ist der Name. Hier wird nur gelesen und geprüft; ein Fehler nennt Datei und Feld, und was nicht von ihm
+ * abhängt, bleibt nutzbar. Rein.
  */
 import * as v from 'valibot'
 import { parseDocument } from 'yaml'
@@ -42,6 +43,7 @@ const FIELDS = {
   title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(200)),
   run: v.string(),
   checks: list(v.pipe(v.string(), v.regex(CHECK_NAME))),
+  confirm: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(2000)),
   on: list(v.string()),
   timeout: v.pipe(
     v.string(),
@@ -76,16 +78,18 @@ function fieldProblems(raw: Record<string, unknown>): Omit<CheckProblem, 'file'>
     if (!Object.hasOwn(FIELDS, field)) problems.push({ field, reason: 'field' })
     else if (!v.is(FIELDS[field as keyof typeof FIELDS], value)) problems.push({ field, reason: 'value' })
   }
-  if ('run' in raw === 'checks' in raw) problems.push({ reason: 'choice' })
-  // Eine Gruppe wartet auf ihre Checks; deren Grenzen gelten.
-  else if ('checks' in raw && 'timeout' in raw) problems.push({ field: 'timeout', reason: 'field' })
+  if (['run', 'checks', 'confirm'].filter((field) => field in raw).length !== 1) problems.push({ reason: 'choice' })
+  // Eine Gruppe wartet auf ihre Checks, deren Grenzen gelten; ein Mensch hat Zeit.
+  else if (!('run' in raw) && 'timeout' in raw) problems.push({ field: 'timeout', reason: 'field' })
   return problems
 }
 
 const isEvent = (value: string): value is CheckEvent => (CHECK_EVENTS as readonly string[]).includes(value)
 
-function definitionOf(name: string, { title = name, run, checks = [], on = [], timeout, required = false }: Fields) {
+function definitionOf(name: string, fields: Fields): CheckDefinition {
+  const { title = name, run, checks = [], confirm, on = [], timeout, required = false } = fields
   const base = { name, title, on: on.filter(isEvent), required }
+  if (confirm !== undefined) return { ...base, confirm }
   if (run === undefined) return { ...base, checks }
   return { ...base, run, timeoutMs: (timeout && duration(timeout)) || DEFAULT_TIMEOUT_MS }
 }

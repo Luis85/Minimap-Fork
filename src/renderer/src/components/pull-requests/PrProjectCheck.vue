@@ -2,7 +2,7 @@
 /** Ein Check des Projekts: Zustand, geprüfter Commit und Dauer; aufgeklappt seine Einzelheiten. */
 import { computed } from 'vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
-import { checkFacts } from '../../pull-requests/project-checks'
+import { checkFacts, checkWord } from '../../pull-requests/project-checks'
 import type { ProjectCheck } from '../../../../shared/pr-checks'
 import PrCheckDetails from './PrCheckDetails.vue'
 
@@ -20,7 +20,7 @@ const facts = computed(() => checkFacts(props.check, props.head, words.value))
         }}<small v-if="check.required">{{ ` · ${messages.prChecks.required}` }}</small>
         <small v-if="facts" class="facts">{{ facts }}</small></span
       >
-      <span :class="['state', check.state]">{{ words.states[check.state] }}</span>
+      <span :class="['state', check.state]">{{ checkWord(check, words) }}</span>
     </button>
     <PrCheckDetails v-if="expanded" :check="check" />
   </li>

@@ -32,8 +32,8 @@ it('merkt je Ordner, auch wenn Läufe zugleich enden, und jeden Lauf nur einmal'
   ])
   const read = await measurements.read('/a')
   expect(read?.runs.map(({ run, commit }) => [run, commit])).toEqual([
-    ['zwei', undefined],
-    ['eins', 'abc']
+    ['eins', 'abc'],
+    ['zwei', undefined]
   ])
   expect(Object.keys(store.data).toSorted()).toEqual(['/a', '/b'])
 })
@@ -54,4 +54,17 @@ it('ersetzt Unlesbares nicht und nimmt keinen Eintrag eines anderen Ordners', as
   store.broken = false
   store.data = { '/neu': store.data['/a'] }
   expect((await measurements.read('/neu'))?.runs).toEqual([])
+})
+
+it('ein eingetragenes Ergebnis bleibt; nur wer noch keines hatte, bekommt eines', async () => {
+  const { measurements } = world()
+  await measurements.add('/a', { ...one('eins'), state: 'failed' })
+  await measurements.add('/a', one('eins'))
+  await measurements.add('/a', { ...one('zwei'), state: 'broken' })
+  await measurements.add('/a', one('zwei'))
+  const states = (await measurements.read('/a'))?.runs.map(({ run, state }) => [run, state])
+  expect(states).toEqual([
+    ['eins', 'failed'],
+    ['zwei', 'passed']
+  ])
 })

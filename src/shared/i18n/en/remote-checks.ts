@@ -47,6 +47,18 @@ export const remoteChecks: typeof german = {
     changed: 'The content has changed since the last run.',
     unavailable: 'Cannot be read right now'
   },
+  judge: {
+    waits: 'Waiting for your check',
+    title: 'What to check',
+    pull: (number: string): string => `Pull request #${number}`,
+    commit: (hash: string): string => `Commit ${hash}`,
+    where: 'You can decide under “Settings”, “Checks”.',
+    note: 'Note (optional)',
+    passed: 'Passed',
+    failed: 'Failed',
+    ask: (passed: boolean): string =>
+      `Record as “${passed ? 'Passed' : 'Failed'}”? The result of this run is final after that.`
+  },
   revoke: 'Withdraw',
   runs: 'Recent runs',
   alreadyApproved: 'This content is already approved.',

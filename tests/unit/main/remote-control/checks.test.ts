@@ -41,6 +41,21 @@ describe('am Tor', () => {
     expect(call.mock.calls.map(([operation]) => operation)).not.toContain('remote.access-requests')
   })
 
+  it.each([
+    ['den Inhalt vor der Freigabe', { value: grantRequest() }, { content: grantRequest() }],
+    ['schon freigegeben', { reason: 'granted' }, { reason: 'granted' }],
+    ['keinen solchen Check', { reason: 'gone' }, { reason: 'gone' }],
+    ['kein Recht mehr', { reason: 'access-revoked' }, { reason: 'failed' }],
+    ['eine unlesbare Antwort', { value: { fremd: true } }, { reason: 'failed' }]
+  ])('nennt beim Prüfen %s', async (_, answer, expected) => {
+    const { checks } = client({ 'remote.check-content': () => answer })
+    expect(await checks.content(first, 'lint')).toEqual(expected)
+  })
+
+  it('ohne Verbindung zum Tor lässt sich kein Inhalt lesen', async () => {
+    expect(await checkClient(undefined).content(first, 'lint')).toEqual({ reason: 'failed' })
+  })
+
   it('sammelt die Bitten um Zugriff mit ihrem Projekt', async () => {
     const { checks } = client({
       'remote.projects': projects,
@@ -97,6 +112,10 @@ describe('über den Server', () => {
       ['/checks', { ...run, order: 'switch-on', events: [], confirmed: true }],
       ['/checks', { ...run, order: 'narrow' }],
       ['/checks', { ...run, events: ['pull-requests.opened'] }],
+      ['/checks', { ...run, order: 'judge', verdict: { run: 'r1', passed: true } }],
+      ['/checks', { ...run, order: 'judge', confirmed: true }],
+      ['/checks', { ...run, order: 'judge', verdict: { run: 'r1', passed: true, note: ' ' }, confirmed: true }],
+      ['/checks', { ...run, verdict: { run: 'r1', passed: true } }],
       ['/checks', { ...run, zusatz: 1 }],
       ['/access', unconfirmed]
     ] as const)
@@ -109,8 +128,17 @@ describe('über den Server', () => {
     expect(
       (await call('/checks', { ...run, order: 'switch-on', events: ['pull-requests.opened'], confirmed: true })).status
     ).toBe(204)
+    const judge = { ...run, order: 'judge', verdict: { run: 'r1', passed: false }, confirmed: true }
+    expect((await call('/checks', judge)).status).toBe(204)
     expect((await call('/access', { ...unconfirmed, decision: 'decline' })).status).toBe(204)
     expect((await call('/access', decision)).status).toBe(204)
+  })
+
+  it('ein Urteil über eine Sichtprüfung kommt nur von einem Gerät, das freigeben darf', async () => {
+    const { call, checks } = await phone()
+    checks.order.mockImplementationOnce(async (_, authorized) => (authorized() ? { value: true } : { reason: 'right' }))
+    const judge = { ...run, order: 'judge', verdict: { run: 'r1', passed: true }, confirmed: true }
+    expect((await call('/checks', judge)).status).toBe(403)
   })
 
   it('das Recht gilt noch im Augenblick des Auftrags', async () => {

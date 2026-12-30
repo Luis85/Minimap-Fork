@@ -9,13 +9,17 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import { neverRunLook, runLooks } from '../../state-looks'
 import StateWord from '../ui/StateWord.vue'
 
-const props = defineProps<{ runs: RemoteCheck['runs']; latest?: boolean }>()
+const props = defineProps<{
+  runs: RemoteCheck['runs']
+  latest?: boolean
+  /** Ein Mensch entscheidet; eine Dauer sagt dann nichts. */ manual?: boolean
+}>()
 const t = useRemoteText()
 const messages = usePrMessages()
 const rows = computed(() =>
   props.runs.map(({ run, state, startedAt, durationMs }) => ({
     ...{ run, look: runLooks[state], text: messages.value.prChecks.local.states[state], when: formatMoment(startedAt) },
-    took: state === 'running' ? '' : durationWord(durationMs)
+    took: props.manual || state === 'running' || state === 'held' ? '' : durationWord(durationMs)
   }))
 )
 const last = computed(() => rows.value[0])

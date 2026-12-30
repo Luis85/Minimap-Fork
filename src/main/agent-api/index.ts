@@ -29,6 +29,7 @@ export { createRemoteCertificate, type RemoteCertificate } from './remote-certif
 export { createGrantJournal, type GrantJournal, type Stored } from './grant-journal'
 export { probeOperations } from './probe-operations'
 export { agentApiHandlers, type AgentApiHandlerParts } from './handlers'
+export { withHumanOnlyLog } from './human-only-log'
 export { minimapMcpServer } from './mcp-server'
 export { createTokenDesk } from './token-desk'
 export { createSessionServerFiles } from './session-server-files'

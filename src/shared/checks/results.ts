@@ -1,11 +1,12 @@
 /**
  * Das Ergebnis eines Checks aus dem Bericht seines Laufs (checks/04). Der Lauf selbst kennt nur Schritte und Werte; hier
- * wird daraus bestanden, durchgefallen oder nicht gelaufen. Rein.
+ * wird daraus bestanden, durchgefallen oder nicht gelaufen. Bestanden und durchgefallen sind die einzigen Ergebnisse, und
+ * jeder abgeschlossene Lauf hat genau eines (checks/15); alle übrigen Worte heißen: keines. Rein.
  */
 import type * as v from 'valibot'
 import type { runReportSchema, runSummarySchema } from '../workflows/run-report'
 import type { CheckDefinition } from './model'
-import { checkOfStep, checkOfWorkflow, SCRIPT_STEP, stepOfCheck, type CheckWorkflow } from './workflows'
+import { checkOfStep, checkOfWorkflow, CONFIRM_STEP, SCRIPT_STEP, stepOfCheck, type CheckWorkflow } from './workflows'
 
 /** `held`: Er wartet, `blockedBy` sagt worauf. `broken`: Er endete ohne Ergebnis. */
 export const CHECK_STATES = ['running', 'held', 'passed', 'failed', 'cancelled', 'broken'] as const
@@ -19,15 +20,25 @@ type ReportStep = Report['steps'][number]
 interface CheckStep {
   name: string
   state: StepState
-  exitCode?: number
   durationMs?: number
   /** Der Lauf dieses Checks. */
   run?: string
 }
 
-const verdict = (exitCode: number | undefined) => {
-  if (exitCode === undefined) return 'broken'
-  return exitCode === 0 ? 'passed' : 'failed'
+/** Steht statt einer Notiz: Die Frage eines Laufs verlangt eine Begründung, eine Sichtprüfung nicht. */
+export const NO_NOTE = '-'
+
+const verdict = (passed: boolean | undefined) => {
+  if (passed === undefined) return 'broken'
+  return passed ? 'passed' : 'failed'
+}
+
+/** Das eine Ergebnis eines Schritts. Läufe von vor checks/15 nennen nur den Exit-Code. */
+function passedOf(report: Report, step: string): boolean | undefined {
+  const value = report.values[`${step}.passed`]
+  if (typeof value === 'boolean') return value
+  const exitCode = exitCodeOf(report, step)
+  return exitCode === undefined ? undefined : exitCode === 0
 }
 
 function exitCodeOf({ values }: Report, step: string): number | undefined {
@@ -47,8 +58,8 @@ const OPEN: Readonly<Record<Report['run']['status'], CheckState | undefined>> = 
   completed: undefined
 }
 
-function stepState(step: ReportStep, exitCode: number | undefined): StepState {
-  if (step.state === 'completed') return verdict(exitCode)
+function stepState(step: ReportStep, passed: boolean | undefined): StepState {
+  if (step.state === 'completed') return verdict(passed)
   if (step.state === 'running') return 'running'
   return step.state === 'waiting' || step.state === 'unknown' ? 'held' : 'broken'
 }
@@ -59,15 +70,15 @@ function groupSteps(report: Report, names: readonly string[]): CheckStep[] {
     const id = stepOfCheck(name)
     const step = report.steps.findLast(({ nodeId }) => nodeId === id)
     if (!step) return { name, state: 'not-run' }
-    const exitCode = exitCodeOf(report, id)
-    return {
-      ...{ name, state: stepState(step, exitCode), durationMs: step.durationMs },
-      ...(exitCode !== undefined && { exitCode })
-    }
+    return { name, state: stepState(step, passedOf(report, id)), durationMs: step.durationMs }
   })
 }
 
 /** Aus dem heutigen Stand nur, wenn der Lauf ihn meint; sonst die Checks, die begonnen haben. */
+/** Was der Mensch zu einer Sichtprüfung schrieb. */
+const noteOf = ({ steps }: Report) =>
+  steps.findLast(({ nodeId, decision }) => nodeId === CONFIRM_STEP && decision)?.evidence
+
 function groupNames(report: Report, check: CheckDefinition | undefined): readonly string[] {
   if (check) return 'checks' in check ? check.checks : []
   return report.steps.flatMap(({ nodeId }) => checkOfStep(nodeId) ?? [])
@@ -81,19 +92,26 @@ export function checkResult(report: Report, known: readonly CheckWorkflow[], det
   const { version } = run.workflow
   const same = known.find(({ check, definition }) => check.name === name && definition.version === version)
   const steps = groupSteps(report, groupNames(report, same?.check))
-  const last = steps.findLast(({ exitCode }) => exitCode !== undefined)
-  const exitCode = steps.length ? last?.exitCode : exitCodeOf(report, SCRIPT_STEP)
+  const manual = report.steps.some(({ nodeId }) => nodeId === CONFIRM_STEP)
+  const own = manual ? CONFIRM_STEP : SCRIPT_STEP
+  const last = steps.findLast(({ state }) => state === 'passed' || state === 'failed')
+  const passed = steps.length ? last && last.state === 'passed' : passedOf(report, own)
+  const exitCode = exitCodeOf(report, SCRIPT_STEP)
+  const written = noteOf(report)
+  const note = written === NO_NOTE ? undefined : written
   const output = values[`${SCRIPT_STEP}.output`]
   const cut = values[`${SCRIPT_STEP}.truncated`] === true || shortened.includes(`${SCRIPT_STEP}.output`)
   return {
     ...{ run: run.runId, name, title: run.workflow.name, version, current: same !== undefined },
-    state: OPEN[run.status] ?? verdict(exitCode),
+    state: OPEN[run.status] ?? verdict(passed),
+    ...(manual && { manual }),
     ...(run.status === 'completed' && exitCode !== undefined && { exitCode }),
     ...(run.blockedBy && { blockedBy: run.blockedBy }),
     ...{ startedAt: run.startedAt, endedAt: run.endedAt, calledBy: run.calledBy },
     ...{ durationMs: Math.max(0, run.durationMs - run.waitedMs), waitedMs: run.waitedMs },
     ...{ pull: run.pull, commit: run.commit, worktree: run.worktree },
     ...(steps.length > 0 && { steps }),
+    ...(detailed && note !== undefined && { note }),
     ...(detailed && typeof output === 'string' && { output, shortened: cut })
   }
 }

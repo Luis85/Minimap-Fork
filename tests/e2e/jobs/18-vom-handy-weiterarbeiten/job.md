@@ -217,3 +217,5 @@ Was darunter liegt: die Ansicht (`tests/unit/renderer/src/phone/Checks.test.ts`)
 5. „Von selbst starten“ → Rückfrage; „Ja, einschalten“ → der Schalter steht auf an. „Neuer Commit“ → die Rückfrage nennt beide Ereignisse; „Ja, einschalten“ → an. „Neuer Pull Request“ aus → gilt ohne Rückfrage; die Datei des Checks bleibt gleich.
 6. „Jetzt starten“ → „Bestanden“; der Agent liest dasselbe Ergebnis.
 7. Zurück zur Liste → „Lint“ steht unter „Laufen bei Pull Requests“.
+8. Der Agent legt eine Sichtprüfung an (`confirm`), der Mensch gibt sie frei, der Agent startet sie → am Handy „Zu prüfen“ mit dem Text. Sein Versuch zu antworten → `human-only`, sie wartet weiter.
+9. Notiz schreiben, „Durchgefallen“ → Rückfrage; „Durchgefallen“ → der Agent liest genau ein Ergebnis: `failed`, von einem Menschen.

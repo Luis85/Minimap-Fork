@@ -14,6 +14,7 @@ import {
   probeOperations,
   createAgentApiGate,
   minimapMcpServer,
+  withHumanOnlyLog,
   type AccessRegister,
   type AgentApiGate,
   type AgentApiHandlerParts,
@@ -25,6 +26,7 @@ import {
 import { mountWhileOn, type McpEndpoint } from '../mcp-endpoint'
 import type { MainThreadWatch } from '../diagnostics'
 import type { Disposable } from '../ports/disposable'
+import type { Logger } from '../ports/logger'
 import type { Settings } from '../settings'
 
 /** Erkennt niemanden: bis die Tokens da sind (Ticket 15), bekommt jeder Aufruf `no-caller`. */
@@ -33,6 +35,7 @@ export const nobodyCalls: CallerOf = () => ({ reason: 'no-caller' })
 interface AgentApiWiring {
   /** Benennt laufende Operationen für den Wächter des Hauptthreads (remote-control/313). */
   during?: MainThreadWatch['during'] | undefined
+  log?: Pick<Logger, 'warn'> | undefined
   sessionReaders?: AgentApiHandlerParts['sessionReaders']
   endpoint: Pick<McpEndpoint, 'mount'>
   settings: Pick<Settings, 'get' | 'onSet'>
@@ -184,7 +187,7 @@ export function gateWhileOn(gate: AgentApiGate, state: GateSwitch): AgentApiGate
 /** Das Tor für andere Gesichter (lokale Tür der CLI, Mini-Brain) und der eingehängte Server. */
 export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } & Disposable {
   // Ausdrücklich getypt: `catalog` fragt das Tor, zu dem es gehört.
-  const gate: AgentApiGate = createAgentApiGate({
+  const plain: AgentApiGate = createAgentApiGate({
     deviceJournal: parts.deviceJournal,
     devices: parts.paired,
     operations: KERNEL_OPERATIONS,
@@ -208,7 +211,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       boardRoot: parts.boardRoot,
       grants: parts.grants,
       deviceJournal: parts.deviceJournal,
-      catalog: { available: (caller) => gate.available(caller) },
+      catalog: { available: (caller) => plain.available(caller) },
       ...parts.deciding,
       ...parts.show
     }),
@@ -218,6 +221,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
     environmentOpen: parts.environmentOpen,
     isOpen: parts.isOpen
   })
+  const gate = withHumanOnlyLog(plain, parts.log)
   const mounted = mountWhileOn({
     endpoint: parts.endpoint,
     settings: parts.settings,

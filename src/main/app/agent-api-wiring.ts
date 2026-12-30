@@ -272,6 +272,7 @@ export function composeAgentApiWiring(
   const { gate } = sources.own(
     composeAgentApi({
       during: api.during,
+      log: api.log,
       sessionReaders: api.sessionReaders,
       endpoint: api.endpoint,
       settings: sources.settings,

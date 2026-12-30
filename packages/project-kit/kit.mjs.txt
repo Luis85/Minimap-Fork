@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: a611e36b7c23e103a707ffd84ac4df5120babc6e93fcf997676c822708404cee
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 7285a3e296839899efbc6f0be80c41af318c09d2536e595e950f471e74b27087
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11505,6 +11505,8 @@ const projectCheckSchema = object({
 	name: string(),
 	title: string(),
 	required: boolean(),
+	/** Eine Sichtprüfung: Nur ein Mensch entscheidet sie (checks/16). */
+	manual: exactOptional(literal(true)),
 	state: picklist(PROJECT_CHECK_STATES),
 	because: exactOptional(picklist(STALE_REASONS)),
 	/** Der Lauf dahinter, der geprüfte Commit und die Dauer ohne Warten. */
@@ -11557,6 +11559,14 @@ const checkOverviewRow = object({
 		version: string(),
 		file: string()
 	}),
+	/** Bei einer Sichtprüfung: was anzusehen ist. */
+	confirm: exactOptional(string()),
+	/** Läufe, die auf das Urteil des Menschen warten, mit dem Stand, dem es gilt; der jüngste zuerst. */
+	asks: array(object({
+		run: string(),
+		pull: exactOptional(string()),
+		commit: exactOptional(string())
+	})),
 	approval: picklist([
 		"granted",
 		"missing",

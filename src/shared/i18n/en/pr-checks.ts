@@ -34,6 +34,8 @@ export const prChecks = {
       uncommitted: 'There were uncommitted changes during the run.'
     },
     approval: 'You have not approved this version on this computer yet.',
+    yourTurn: 'Waiting for your check',
+    byHuman: 'Checked by a human',
     absent: 'It has not run for this pull request yet.',
     cut: 'Beginning cut off',
     noOutput: 'No output',

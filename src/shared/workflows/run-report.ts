@@ -63,7 +63,10 @@ const stepSchema = v.object({
   endedAt: v.optional(time),
   durationMs: time,
   /** Die Frage, auf die er wartet. */
-  questionId: v.optional(v.string())
+  questionId: v.optional(v.string()),
+  /** Was ein Mensch darauf wählte und warum. */
+  decision: v.optional(v.picklist(['accept', 'reject', 'revise'])),
+  evidence: v.optional(v.string())
 })
 export const runReportSchema = v.object({
   run: runSummarySchema,
@@ -127,7 +130,13 @@ function stepOf(run: Run, at: number, invocationId: number, now: number): Step |
     const status = index > at ? openIn(state)?.status : 'running'
     return status !== 'running' && status !== 'waiting'
   })
-  const base = { invocationId, nodeId, name, startedAt: issued.at }
+  const { decision, evidence } =
+    run.checkpoints.find((point) => point.kind === 'answer' && point.invocationId === invocationId) ?? {}
+  const base = {
+    ...{ invocationId, nodeId, name, startedAt: issued.at },
+    ...(decision && { decision }),
+    ...(evidence && { evidence })
+  }
   const current = openIn(run.checkpoints.at(-1)!.state)
   if (settled < 0)
     return {

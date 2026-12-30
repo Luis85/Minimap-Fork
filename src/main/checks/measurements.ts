@@ -4,6 +4,7 @@
  * Eintrag unter dessen Pfad, der ihn noch einmal nennt, damit die Regel für verschwundene Ordner ihn findet (ADR 0048).
  */
 import {
+  hasResult,
   readMeasurements,
   readOrigins,
   settled,
@@ -70,7 +71,13 @@ export function createMeasurements(data: () => ExtensionData, kept = KEPT) {
     }).catch(() => false)
   }
   return {
-    add: (root: string, one: Measurement) => change(root, (all) => ({ ...all, runs: added(all.runs, one) })),
+    /** Ein eingetragenes Ergebnis bleibt; ersetzt wird nur, was keines hatte. */
+    add: (root: string, one: Measurement) =>
+      change(root, (all) =>
+        all.runs.some((known) => known.run === one.run && hasResult(known))
+          ? all
+          : { ...all, runs: added(all.runs, one) }
+      ),
     /** Der Stand des Ordners, bevor der Lauf begann. */
     begun: (root: string, one: RunOrigin) => change(root, (all) => ({ ...all, origins: added(all.origins, one) })),
     /** `undefined`: gerade nicht lesbar. */

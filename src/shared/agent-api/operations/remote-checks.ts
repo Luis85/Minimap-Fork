@@ -51,8 +51,8 @@ export const remoteOrderCheck = defineOperation({
   output: v.strictObject({}),
   reasons: refusals,
   description:
-    'Run a check, switch its automatic start on for the given pull request events or off, narrow those events, approve the content that was shown ("seen") or take the approval ' +
-    'back, from a paired device that may approve. gone: there is no such check. changed: it has another content by now, or narrow would add an event. ' +
+    'Run a check, switch its automatic start on for the given pull request events or off, narrow those events, approve the content that was shown ("seen"), take the approval ' +
+    'back or say whether a check that a human decides has passed ("verdict"), from a paired device that may approve. gone: there is no such check. changed: it has another content by now, or narrow would add an event. ' +
     'denied: its content is not approved. incomplete: some content could not be shown on the device, so only the computer ' +
     'can approve it. failed: nothing changed.'
 })

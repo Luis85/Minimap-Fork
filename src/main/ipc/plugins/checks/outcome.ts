@@ -14,7 +14,8 @@ type Part = CheckOutcome['parts'][number]
 const MOST = 60
 const RECENT = 100
 
-function partOf({ title, state, durationMs, output, shortened }: CheckReport): Part {
+/** Bei einer Sichtprüfung steht statt der Ausgabe, was der Mensch schrieb. */
+function partOf({ title, state, durationMs, note, output = note, shortened }: CheckReport): Part {
   return { title, state, durationMs, ...(output !== undefined && { output }), ...(shortened && { cut: true }) }
 }
 

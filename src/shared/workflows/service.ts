@@ -113,6 +113,8 @@ export function returnsExitCode(action: ServiceAction) {
 
 /** Die Ausgabe, die ein Schritt mit `exitCode: 'output'` nennen muss. */
 export const EXIT_CODE_FIELD = { name: 'exitCode', type: 'number', required: true } as const
+/** Ob es stimmt, was der Schritt prüfte (checks/15): bei `exitCode: 'output'` der Code 0, bei einem Menschen seine Wahl. */
+export const VERDICT_FIELD = { name: 'passed', type: 'boolean', required: true } as const
 
 /** Ohne diese Ausgabe endete ein durchgefallener Befehl unbemerkt wie ein bestandener. */
 function declaresExitCode(node: WorkflowNode) {

@@ -42,6 +42,8 @@ export const projectCheckSchema = v.object({
   name: v.string(),
   title: v.string(),
   required: v.boolean(),
+  /** Eine Sichtprüfung: Nur ein Mensch entscheidet sie (checks/16). */
+  manual: v.exactOptional(v.literal(true)),
   state: v.picklist(PROJECT_CHECK_STATES),
   because: v.exactOptional(v.picklist(STALE_REASONS)),
   /** Der Lauf dahinter, der geprüfte Commit und die Dauer ohne Warten. */
@@ -91,6 +93,10 @@ const checkOverviewRow = v.object({
   /** Die Ereignisse, die seine Datei nennt. */
   on: v.array(v.picklist(CHECK_STARTS)),
   workflow: v.object({ id: v.string(), version: v.string(), file: v.string() }),
+  /** Bei einer Sichtprüfung: was anzusehen ist. */
+  confirm: v.exactOptional(v.string()),
+  /** Läufe, die auf das Urteil des Menschen warten, mit dem Stand, dem es gilt; der jüngste zuerst. */
+  asks: v.array(v.object({ run: v.string(), pull: v.exactOptional(v.string()), commit: v.exactOptional(v.string()) })),
   approval: v.picklist(['granted', 'missing', 'changed', 'unavailable']),
   /** Der Mittelwert der bestandenen Läufe der letzten 30 Tage. */
   typicalMs: v.exactOptional(v.number()),

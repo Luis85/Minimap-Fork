@@ -293,3 +293,50 @@ describe('die Bitte um Zugriff', () => {
     expect(page.text()).toContain('Zugriff abgelehnt.')
   })
 })
+
+describe('Sichtprüfung', () => {
+  const ask = { run: 'r1', pull: '7', commit: 'abcdef1234567' }
+  const seen = (part: Partial<RemoteCheck> = {}) =>
+    remoteCheck({ confirm: 'Passt das Bild?', runs: [ran('held')], asks: [ask], ...part })
+  const judgeText = (page: VueWrapper) => page.get('[data-slot=to-judge]').text()
+
+  it('zeigt, was zu prüfen ist und an welchem Stand, und trägt das Urteil erst nach der Rückfrage ein', async () => {
+    has(seen())
+    const page = await list()
+    expect(row(page, 'Lint').text()).toContain('Wartet auf deine Prüfung')
+    await row(page, 'Lint').trigger('click')
+    await settle()
+    expect(judgeText(page)).toContain('Passt das Bild?')
+    expect(judgeText(page)).toContain('Pull Request #7 · Commit abcdef1')
+    await view(page).get('textarea').setValue(' Knopf abgeschnitten ')
+    await click(page, 'Durchgefallen')
+    expect(orders()).toEqual([])
+    expect(view(page).text()).toContain('Als „Durchgefallen“ eintragen?')
+    vi.advanceTimersByTime(GUARD_MS)
+    await settle()
+    await click(page, 'Durchgefallen')
+    const verdict = { run: 'r1', passed: false, note: 'Knopf abgeschnitten' }
+    expect(orders()).toMatchObject([{ name: 'lint', order: 'judge', confirmed: true, verdict }])
+    expect(view(page).text()).not.toContain('Wartet auf deine Prüfung')
+    expect(button(page, 'Jetzt starten').exists()).toBe(true)
+    // Der Lauf endet kurz danach; das Ergebnis steht da, ohne auf das nächste Lesen zu warten.
+    computer.checks.projects[0]!.overview!.checks[0]!.runs = [ran('failed', 0)]
+    vi.advanceTimersByTime(1500)
+    await settle()
+    expect(view(page).text()).toContain('Durchgefallen')
+    expect(view(page).text()).not.toContain('0 s')
+    expect(disabled(page, 'Jetzt starten')).toBe(false)
+  })
+
+  it('ohne das Recht, Freigaben zu erteilen, entscheidet das Handy nichts', async () => {
+    computer.state.control = false
+    has(seen())
+    const page = await open()
+    expect(judgeText(page)).toContain('Passt das Bild?')
+    expect(
+      view(page)
+        .findAll('button')
+        .some((one) => one.text() === 'Bestanden')
+    ).toBe(false)
+  })
+})

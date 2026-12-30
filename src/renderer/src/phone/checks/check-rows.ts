@@ -9,7 +9,8 @@ export const accessKey = ({ projectId, request: { holder, since } }: RemoteAcces
   `access ${projectId}/${holder.kind === 'agent' ? holder.agentId : holder.clientId}/${since}`
 
 const lacksApproval = ({ approval }: RemoteCheck): boolean => approval === 'missing' || approval === 'changed'
-export const waitsForYou = (check: RemoteCheck): boolean => lacksApproval(check) || check.automatic === 'paused'
+export const waitsForYou = (check: RemoteCheck): boolean =>
+  check.asks.length > 0 || lacksApproval(check) || check.automatic === 'paused'
 
 interface CheckGroups {
   access: RemoteAccess[]

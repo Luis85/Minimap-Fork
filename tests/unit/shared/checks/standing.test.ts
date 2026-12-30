@@ -43,6 +43,13 @@ describe('standings', () => {
     expect(of(ran(), ran({ run: 'neu', startedAt: 2, state: 'failed', uncommitted: true })).state).toBe('passed')
   })
 
+  it('ein jüngerer Lauf ohne Ergebnis nimmt dem davor seines nicht', () => {
+    for (const state of ['cancelled', 'broken'] as const) {
+      expect(of(ran(), ran({ run: 'neu', startedAt: 2, state })), state).toMatchObject({ state: 'passed', run: 'lauf' })
+      expect(of(ran({ state })).state).toBe(state)
+    }
+  })
+
   it('ein Lauf für einen anderen Pull Request heißt nicht veraltet, sondern fehlt', () => {
     expect(of(ran({ commit: OLD, own: false }))).toEqual({
       ...{ name: 'lint', title: 'lint', required: true, state: 'missing' }

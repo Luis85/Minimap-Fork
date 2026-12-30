@@ -1,7 +1,7 @@
 import { caller, inheritedEnd, openCalls } from './family'
 import { testGraph } from './service-test'
 import { humanQuestion, readFactsMarker } from '../../../shared/workflows/facts'
-import { decisionEvidence, readDecision, readDecisionId } from '../../../shared/workflows/decision'
+import { decisionChoice, decisionEvidence, readDecision, readDecisionId } from '../../../shared/workflows/decision'
 import type { AbsolutePath } from '../../../shared/brands'
 import {
   startWorkflow,
@@ -106,7 +106,7 @@ function resolution(
   if (!result) return {}
   const evidence = decisionEvidence(step.answer)
   if (result.kind === 'revise') return { decision: 'revise', targetId: result.targetId, evidence }
-  return { decision: result.kind === 'complete' ? 'accept' : 'reject', evidence }
+  return { decision: decisionChoice(step.answer), evidence }
 }
 function record(
   origin: Origin,

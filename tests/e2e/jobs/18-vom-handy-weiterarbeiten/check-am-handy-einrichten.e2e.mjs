@@ -43,6 +43,9 @@ nordlicht(({ restartAndOpenProject }) => {
     //    beide Ereignisse; „Ja, einschalten“ → an. „Neuer Pull Request“ aus → gilt ohne Rückfrage; die Datei bleibt gleich.
     // 6. „Jetzt starten“ → „Bestanden“; der Agent liest dasselbe Ergebnis.
     // 7. Zurück zur Liste → „Lint“ steht unter „Laufen bei Pull Requests“.
+    // 8. Der Agent legt „Startseite ansehen“ mit `confirm` an; freigeben wie in 4. Er startet sie → am Handy „Zu prüfen“ mit
+    //    dem Text; sein Versuch zu antworten → `human-only`, sie wartet weiter.
+    // 9. Notiz schreiben, „Durchgefallen“ → Rückfrage; „Durchgefallen“ → der Agent liest `failed` und `manual`.
     test('Zugriff, Freigabe, Automatik und Lauf gehen am Handy; der Agent legt den Check an', async () => {
       const port = await freePort()
       let token = ''
@@ -129,6 +132,39 @@ nordlicht(({ restartAndOpenProject }) => {
         await byRole('button', 'Zurück', page).click()
         await expect(byRole('heading', 'Laufen bei Pull Requests', page)).toBeVisible()
         await expect(byRole('button', /^Lint.*Bestanden/, page)).toBeVisible()
+      })
+
+      await test.step('Eine Sichtprüfung: Der Agent legt sie an, entscheiden kann er sie nicht', async () => {
+        const sight = 'title: Startseite ansehen\nconfirm: Sind alle Knöpfe auf der Startseite ganz zu sehen?\n'
+        expect(await call('checks.save', { name: 'sicht', text: sight, revision: null })).toMatchObject({ ok: true })
+        await byRole('button', /^Startseite ansehen.*Freigabe fehlt/, page).click(nextLook)
+        await byRole('button', 'Inhalt prüfen', page).click()
+        await byRole('button', 'Freigeben', page).click()
+        await byRole('button', 'Ja, freigeben', page).click()
+        await expect(page.getByText('Für diesen Inhalt freigegeben')).toBeVisible()
+        const { result } = await call('checks.run', { name: 'sicht' })
+        const run = result?.run
+        await expect(byRole('button', 'Durchgefallen', page)).toBeVisible(nextLook)
+        await expect(page.getByText('Sind alle Knöpfe auf der Startseite ganz zu sehen?')).toBeVisible()
+        const answer = { runId: run, sequence: 1, invocationId: 1, questionId: 'x', answer: 'accept' }
+        expect(await call('workflows.answer', answer)).toMatchObject({ ok: false, reason: 'human-only' })
+        expect((await call('checks.results', { run })).result.results[0]).toMatchObject({ state: 'held', manual: true })
+      })
+
+      await test.step('Der Mensch entscheidet am Handy, und der Agent liest das eine Ergebnis', async () => {
+        await page.getByLabel('Notiz (freiwillig)').fill('Der Knopf „Speichern“ ist abgeschnitten.')
+        await byRole('button', 'Durchgefallen', page).click()
+        await expect(page.getByText('Als „Durchgefallen“ eintragen?')).toBeVisible()
+        await byRole('button', 'Durchgefallen', page).click()
+        await waitUntil(async () => {
+          const { result } = await call('checks.results', { name: 'sicht' })
+          return result?.results[0]?.state === 'failed'
+        })
+        const { result } = await call('checks.results', { name: 'sicht' })
+        expect(result.results).toHaveLength(1)
+        expect(result.results[0]).toMatchObject({ manual: true })
+        await expect(byRole('button', 'Jetzt starten', page)).toBeVisible(nextLook)
+        await expect(page.getByText('Durchgefallen').first()).toBeVisible(nextLook)
         expect(phone.errors(), 'Fehler auf der Konsole der Handyseite').toEqual([])
       })
     })

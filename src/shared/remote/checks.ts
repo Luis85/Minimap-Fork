@@ -55,11 +55,18 @@ export const remoteCheckContent = v.union([
 ])
 export type RemoteCheckContent = v.InferOutput<typeof remoteCheckContent>
 
-const checkOrders = ['run', 'switch-on', 'narrow', 'switch-off', 'revoke', 'approve'] as const
+const checkOrders = ['run', 'switch-on', 'narrow', 'switch-off', 'revoke', 'approve', 'judge'] as const
 export type CheckOrder = (typeof checkOrders)[number]
-/** Was dem Check mehr erlaubt als bisher. */
-const widening: readonly CheckOrder[] = ['switch-on', 'approve']
+/** Was dem Check mehr erlaubt als bisher, und das Urteil, das sich nicht mehr ändern lässt. */
+const twice: readonly CheckOrder[] = ['switch-on', 'approve', 'judge']
 const withEvents: readonly CheckOrder[] = ['switch-on', 'narrow']
+/** Das Urteil des Menschen über eine Sichtprüfung (checks/16): für diesen Lauf, mit dem, was er sah. */
+const verdict = v.strictObject({
+  run: key,
+  passed: v.boolean(),
+  note: v.exactOptional(v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(2000)))
+})
+export type CheckVerdict = v.InferOutput<typeof verdict>
 /**
  * `version`: die gezeigte Fassung; `events`: bei welchen Ereignissen er ab jetzt startet, bei `narrow` weniger als bisher;
  * `seen` steht beim Freigeben für den gezeigten Inhalt.
@@ -71,13 +78,15 @@ export const checkOrderEntries = {
   order: v.picklist(checkOrders),
   events: v.exactOptional(v.pipe(starts, v.minLength(1), v.maxLength(CHECK_STARTS.length))),
   seen: v.exactOptional(key),
+  verdict: v.exactOptional(verdict),
   confirmed
 }
 export const remoteCheckOrder = v.pipe(
   v.strictObject(checkOrderEntries),
   v.check(({ order, seen }) => (order === 'approve') === (seen !== undefined)),
   v.check(({ order, events }) => withEvents.includes(order) === (events !== undefined)),
-  v.check(({ order, confirmed }) => confirmed === true || !widening.includes(order))
+  v.check(({ order, verdict }) => (order === 'judge') === (verdict !== undefined)),
+  v.check(({ order, confirmed }) => confirmed === true || !twice.includes(order))
 )
 export type RemoteCheckOrder = v.InferOutput<typeof remoteCheckOrder>
 

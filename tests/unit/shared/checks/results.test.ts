@@ -1,7 +1,7 @@
 /** Was ein Aufrufer aus dem Bericht eines Laufs über den Check erfährt (checks/04). */
 import type * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { checkResult, partsWith } from '@src/shared/checks/results'
+import { checkResult, NO_NOTE, partsWith } from '@src/shared/checks/results'
 import type { runReportSchema, runSummarySchema } from '@src/shared/workflows/run-report'
 
 type Report = v.InferOutput<typeof runReportSchema>
@@ -45,6 +45,32 @@ describe('checkResult', () => {
 
   it('ein Lauf eines anderen Workflows gehört zu keinem Check', () => {
     expect(checkResult(report({ run: summary({ workflow: { id: 'liefern', name: 'x' } }) }), [], true)).toBeUndefined()
+  })
+})
+
+describe('genau ein Ergebnis', () => {
+  const steps = [step('lint', 'completed'), step('schnell', 'completed', 2)]
+
+  it('`passed` entscheidet; der Exit-Code ist nur noch der Beleg', () => {
+    const values = { 'script.passed': false, 'script.exitCode': 3 }
+    expect(checkResult(report({ values }), [], false)).toMatchObject({ state: 'failed', exitCode: 3 })
+  })
+
+  it('das der Gruppe ist das des letzten, der lief, und kein Schritt nennt einen zweiten Wert', () => {
+    const values = { 'step-lint.passed': true, 'step-schnell.passed': false }
+    const read = checkResult(report({ run: group({}), steps, values }), [], false)
+    expect(read).toMatchObject({ state: 'failed', steps: [{ state: 'passed' }, { state: 'failed' }] })
+    expect(read).not.toHaveProperty('exitCode')
+    for (const one of read!.steps!) expect(one).not.toHaveProperty('exitCode')
+  })
+
+  it('eine Sichtprüfung nennt den Menschen und seine Notiz, und ohne Notiz keine', () => {
+    const seen = (evidence: string) => {
+      const human = { ...step('x', 'completed'), nodeId: 'confirm', decision: 'reject' as const, evidence }
+      return checkResult(report({ steps: [human], values: { 'confirm.passed': false } }), [], true)
+    }
+    expect(seen('Knopf abgeschnitten')).toMatchObject({ state: 'failed', manual: true, note: 'Knopf abgeschnitten' })
+    expect(seen(NO_NOTE)).not.toHaveProperty('note')
   })
 })
 

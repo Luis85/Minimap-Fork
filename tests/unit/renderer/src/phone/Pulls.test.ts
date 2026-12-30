@@ -83,6 +83,24 @@ it('zeigt die Checks des Rechners über denen der Plattform, aufgeklappt mit Aus
   expect(text).toContain('Unit-Tests')
 })
 
+it('eine Sichtprüfung sagt, dass sie auf dich wartet, und danach, dass ein Mensch sie entschied', async () => {
+  const sight = { required: true, manual: true, commit: 'abc1234', ms: 0 } as const
+  csv({
+    ...github,
+    projectChecks: [
+      { ...sight, title: 'Startseite', state: 'held' },
+      { ...sight, title: 'Menü', state: 'passed' }
+    ]
+  })
+  const page = await openPull()
+  await click(page, 'Prüfungen')
+  const text = page.text().replace(/\s+/g, ' ')
+  expect(text).toContain('1 von 2 Pflicht-Checks bestanden')
+  expect(text).toContain('Wartet auf deine Prüfung')
+  expect(text).toContain('Entscheiden kannst du unter „Einstellungen“, „Checks“.')
+  expect(text).toContain('Commit abc1234 · Von einem Menschen geprüft')
+})
+
 describe('Liste', () => {
   it('fehlt ohne die Erweiterung und verschwindet, wenn sie am Rechner ausgeht', async () => {
     csv()

@@ -29,6 +29,7 @@ import { librarySeenBy, viewsSeenBy } from './library-seen'
 import { laneSeat, runMonitor, type RunMonitor, type RunSurroundings } from './monitor'
 import { currentReview, reviewedHead } from './review'
 import { worktreesOf, type RunParts } from './run-parts'
+import { judging } from './judge'
 
 export type { RunActors, RunParts, TriggerFeed } from './run-parts'
 
@@ -225,6 +226,7 @@ export function createEnvironmentRuns(parts: RunParts) {
           control: (input) => monitor.control(input, isOwner(caller)),
           ...library,
           readRuns: (run) => feeds.readRuns(seen, run),
+          judge: judging(caller, (run) => feeds.readRuns(seen, run), monitor.control),
           readOlder: olderSeen(monitor, seen),
           readTriggers: () => feeds.readTriggers(seen),
           followRuns: (run) => feeds.runs(seen, run),

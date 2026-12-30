@@ -1,7 +1,8 @@
 /**
  * Wie es um die Checks eines Projekts bei einem Pull Request steht (checks/06): aus den Definitionen des Ziel-Branches und
  * den Läufen dieses Rechners. Bestanden ist ein Check nur mit einem Lauf für genau diesen Commit, in genau dieser Fassung
- * und ohne Änderungen daneben. Rein.
+ * und ohne Änderungen daneben. Von mehreren gilt der jüngste; einer ohne Ergebnis, etwa ein abgebrochener, nimmt dem
+ * davor seines nicht (checks/15). Rein.
  */
 import type { ProjectCheck } from '../pr-checks'
 import { shortVersion, type Measurement } from './measurements'
@@ -28,12 +29,17 @@ function because({ commit, version }: CheckEvidence, head: string, wanted: strin
   return version === wanted ? 'uncommitted' : 'definition'
 }
 
-const base = ({ name, title, required }: CheckDefinition) => ({ name, title, required })
+const base = (check: CheckDefinition) => {
+  const { name, title, required } = check
+  return { name, title, required, ...('confirm' in check && { manual: true as const }) }
+}
+const withoutResult = ({ state }: CheckEvidence) => state === 'cancelled' || state === 'broken'
 
 function standingOf({ check, definition }: CheckWorkflow, runs: readonly CheckEvidence[], head: string): ProjectCheck {
   const wanted = shortVersion(definition.version)
   const mine = runs.filter((one) => one.check === check.name).toSorted((a, b) => b.startedAt - a.startedAt)
-  const counts = mine.find((one) => one.commit === head && one.version === wanted && !one.uncommitted)
+  const exact = mine.filter((one) => one.commit === head && one.version === wanted && !one.uncommitted)
+  const counts = exact.find((one) => !withoutResult(one)) ?? exact[0]
   const latest = counts ?? mine.find((one) => one.own || one.commit === head)
   if (!latest) return { ...base(check), state: 'missing' }
   const { run, commit, durationMs } = latest

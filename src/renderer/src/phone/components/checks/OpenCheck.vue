@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Ein Check: der letzte Lauf, ob er bei Pull Requests von selbst startet, seine Freigabe und die Läufe davor. */
 import { computed } from 'vue'
+import type { CheckVerdict } from '../../../../../shared/remote/checks'
 import { durationWord } from '../../../costs/format'
 import { useCheckAutomatic } from '../../composables/use-check-automatic'
 import { useCheckOrder } from '../../composables/use-check-order'
@@ -17,6 +18,8 @@ import CheckApprovalState from './CheckApprovalState.vue'
 import CheckAutomatic from './CheckAutomatic.vue'
 import CheckDock from './CheckDock.vue'
 import CheckRuns from './CheckRuns.vue'
+import CheckToJudge from './CheckToJudge.vue'
+import JudgeDock from './JudgeDock.vue'
 
 const { navigation, checks } = usePhone()
 const place = navigation.route.value.check!
@@ -29,12 +32,18 @@ const project = computed(() => projects.value?.find(({ id }) => id === place.pro
 const { busy, give, notice } = useCheckOrder(place.project)
 const { events, asked, toggle, pick, confirm, keep } = useCheckAutomatic(() => check.value, give)
 const locked = computed(() => !online.value || busy.value)
+/** Der jüngste Lauf, der auf das Urteil wartet. */
+const ask = computed(() => check.value?.asks[0])
 const fixed = computed(() => locked.value || !device.value.control)
 const gone = computed(() => !!projects.value && !check.value)
 const alarm = computed(() => (gone.value ? t.value.checks.problems.gone : notice.value))
 
 function order(kind: 'run' | 'revoke'): void {
   if (check.value) void give(check.value, kind)
+}
+
+function judge(verdict: CheckVerdict): void {
+  if (check.value) void give(check.value, 'judge', { verdict })
 }
 </script>
 
@@ -49,17 +58,20 @@ function order(kind: 'run' | 'revoke'): void {
     <ScreenContent tabindex="0" :aria-label="title">
       <LoadingState v-if="!projects" :text="t.waits.projectChecks" :failed="failed" @retry="refresh" />
       <div v-else-if="check" class="pb-6">
-        <CheckRuns :runs="check.runs" latest />
+        <CheckRuns :runs="check.runs" :manual="!!check.confirm" latest />
+        <CheckToJudge v-if="check.confirm" :text="check.confirm" :ask="ask" />
         <p v-if="check.typicalMs !== undefined" class="mt-1 mb-0 text-sm text-muted">
           {{ t.checks.typical(durationWord(check.typicalMs)) }}
         </p>
         <CheckAutomatic :check="check" :events="events" :locked="fixed" @toggle="toggle" @pick="pick" />
         <CheckApprovalState :check="check" :locked="fixed" @revoke="order('revoke')" />
-        <CheckRuns :runs="check.runs" />
+        <CheckRuns :runs="check.runs" :manual="!!check.confirm" />
       </div>
     </ScreenContent>
     <template v-if="check" #footer>
+      <JudgeDock v-if="ask && device.control && !asked" :key="ask.run" :run="ask.run" :locked="locked" @judge="judge" />
       <CheckDock
+        v-else
         :check="check"
         :asked="asked"
         :locked="locked"

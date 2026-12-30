@@ -130,9 +130,9 @@ it(
     expect(await inspect('alles')).toMatchObject({ approved: true, missing: [] })
 
     const all = await finish('alles')
-    expect(all).toMatchObject({ state: 'failed', exitCode: 3, current: true })
+    expect(all).toMatchObject({ state: 'failed', current: true })
     expect(all.steps).toMatchObject([
-      { name: 'schnell', state: 'failed', exitCode: 3 },
+      { name: 'schnell', state: 'failed' },
       { name: 'tests', state: 'not-run' }
     ])
     expect(ran()).toEqual(['lint', 'format'])

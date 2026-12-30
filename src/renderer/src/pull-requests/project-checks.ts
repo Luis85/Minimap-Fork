@@ -5,12 +5,22 @@ import { durationWord } from '../costs/format'
 
 type Words = (typeof pullRequestMessages)['de']['prChecks']['local']
 
+type Judged = Pick<ProjectCheck, 'state' | 'manual'>
+export const checkWord = ({ state, manual }: Judged, words: Words): string =>
+  manual && state === 'held' ? words.yourTurn : words.states[state]
+
+/** Bei einer Sichtprüfung mit Ergebnis steht, dass es ein Mensch gab, statt einer Dauer. */
+export const judgedBy = ({ state, manual }: Judged, words: Words): string | undefined =>
+  manual && (state === 'passed' || state === 'failed') ? words.byHuman : undefined
+
 /** Geprüfter Commit und Dauer; solange er läuft, steht die Dauer noch nicht fest. */
-export function checkFacts({ commit, durationMs, state }: ProjectCheck, head: string, words: Words): string {
+export function checkFacts(check: ProjectCheck, head: string, words: Words): string {
+  const { commit, durationMs, state, manual } = check
   const short = commit?.slice(0, 7)
   return [
     short && (commit === head ? words.commit(short) : words.older(short)),
-    durationMs !== undefined && state !== 'running' && durationWord(durationMs)
+    judgedBy(check, words),
+    !manual && durationMs !== undefined && state !== 'running' && durationWord(durationMs)
   ]
     .filter(Boolean)
     .join(' · ')

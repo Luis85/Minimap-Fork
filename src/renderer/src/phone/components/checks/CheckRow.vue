@@ -20,6 +20,7 @@ const place = computed(() => ({ project: props.project, name: props.check.name }
 const last = computed(() => props.check.runs[0])
 const state = computed(() => {
   const { check } = props
+  if (check.asks.length) return { look: runLooks.held, text: t.value.checks.judge.waits }
   if (waitsForYou(check)) {
     const { approval } = check
     const text = approval === 'missing' || approval === 'changed' ? t.value.checks[approval] : t.value.checks.paused
@@ -29,7 +30,7 @@ const state = computed(() => {
   return { look: runLooks[last.value.state], text: messages.value.prChecks.local.states[last.value.state] }
 })
 const duration = computed(() => {
-  if (waitsForYou(props.check) || !last.value || last.value.state === 'running') return ''
+  if (waitsForYou(props.check) || props.check.confirm || !last.value || last.value.state === 'running') return ''
   return durationWord(last.value.durationMs)
 })
 </script>

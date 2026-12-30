@@ -65,6 +65,8 @@ export interface WorkflowRuns {
   /** Ohne Erteilung `denied`. */
   start(input: VersionStart): Answer<'start'>
   control(input: RunControl): Answer<'control'>
+  /** Das Urteil des Menschen über einen Schritt, der nach einem fragt (checks/16), auch vom Handy; für Agenten `denied`. */
+  judge(input: { runId: string; passed: boolean; evidence: string }): Answer<'control'>
   /** Wiederholt die Prüfung eines Tickets, solange es sie noch so in der Prüfspalte nennt; erteilt nie ein Recht. */
   repeat(input: RepeatInput): Answer<'repeat'>
   testService(input: ServiceTestStart): Answer<'testService'>

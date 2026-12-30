@@ -212,6 +212,7 @@ export const noWorkflowRuns = (): SharedService<WorkflowRuns> => ({
       followTriggers: refuse,
       followStack: refuse,
       readRuns: unasked,
+      judge: unasked,
       readOlder: unasked,
       readTriggers: unasked
     }

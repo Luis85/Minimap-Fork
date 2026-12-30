@@ -55,11 +55,12 @@ required: true
 | `title`    | Name in der Oberfläche                                    | Dateiname                                 |
 | `run`      | Skript (`.js`, `.cjs`, `.mjs`), Pfad ab dem Projektordner |                                           |
 | `checks`   | weitere Checks, der Reihe nach                            |                                           |
+| `confirm`  | was ein Mensch ansehen und bestätigen soll                |                                           |
 | `on`       | Ereignisse des Pull Requests, die ihn starten; am Handy je Projekt anders wählbar | startet nur von Hand oder in einer Gruppe, bis man am Handy Ereignisse wählt |
 | `timeout`  | Zeitgrenze                                                | die des Skriptschritts, 60 Sekunden       |
 | `required` | Pflicht vor dem Merge in Minimap                          | nein                                      |
 
-Genau eines von `run` und `checks` steht in der Datei. Exit-Code 0 heißt bestanden, jeder andere durchgefallen.
+Genau eines von `run`, `checks` und `confirm` steht in der Datei. Exit-Code 0 heißt bestanden, jeder andere durchgefallen; bei `confirm` entscheidet der Mensch.
 
 ## Vorschläge, vom Nutzer angenommen (2026-12-29)
 

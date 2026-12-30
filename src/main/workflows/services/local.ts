@@ -125,7 +125,13 @@ type Collected = ReturnType<typeof collector>
 function ended(result: SetupRun, output: Collected, exitCode: boolean): Performed | undefined {
   const data = output.text()
   if (!('reason' in result)) {
-    if (exitCode) return { data: { exitCode: result.exitCode, output: data, truncated: output.truncated() } }
+    if (exitCode)
+      return {
+        data: {
+          ...{ exitCode: result.exitCode, passed: result.exitCode === 0 },
+          ...{ output: data, truncated: output.truncated() }
+        }
+      }
     return result.exitCode === 0 && data.length <= maxOutput ? { data } : { kind: 'unknown' }
   }
   return result.reason !== 'missing' || data ? { kind: 'unknown' } : undefined

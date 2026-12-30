@@ -3,6 +3,7 @@
  * freigegeben wird über denselben Dienst der Workflows wie am Fenster. Ein Auftrag gilt nur einem Check der Übersicht und
  * nur in der gezeigten Fassung: Andere Workflows startet ein Gerät hier nicht.
  */
+import * as v from 'valibot'
 import type { ImplOf } from '../../../shared/capabilities'
 import type {
   remoteCheckContentOperation,
@@ -10,8 +11,10 @@ import type {
   remoteOrderCheck
 } from '../../../shared/agent-api/operations/remote-checks'
 import type { AbsolutePath } from '../../../shared/brands'
+import { NO_NOTE } from '../../../shared/checks/results'
+import { pullEvents } from '../../../shared/contract/workflow-runs'
 import { CHECK_STARTS } from '../../../shared/pr-checks'
-import type { RemoteCheck, RemoteCheckOrder } from '../../../shared/remote/checks'
+import type { CheckVerdict, RemoteCheck, RemoteCheckOrder } from '../../../shared/remote/checks'
 import { MOST_STARTS_PER_DAY } from '../../../shared/workflows/autopilots/limits'
 import type { WorkflowRuns } from '../../ports/workflow-runs'
 import { callerScope, type OperationHandler } from '../gate'
@@ -29,6 +32,8 @@ const failed = { reason: 'failed' } as const
 const gone = { reason: 'gone' } as const
 const done = { ok: true, value: {} } as const
 const REFUSALS: Readonly<Record<string, Refusal>> = { changed: 'changed', denied: 'denied', incomplete: 'incomplete' }
+/** Der Lauf ging inzwischen weiter, etwa weil ein neuer Commit ihn beendete. */
+const MOVED_ON: readonly string[] = ['conflict', 'stale', 'invalidTransition']
 const refused = (reason: string) => ({ reason: REFUSALS[reason] ?? 'failed' })
 
 export function checkDeviceHandlers(parts: CheckHandlerParts) {
@@ -87,12 +92,15 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
     return done
   }
   /** Jeder Commit startet ihn, und jeden nur einmal: Darum gilt die größte Zahl der Starts am Tag, bis jemand eine andere wählt. */
-  async function switchOn(runs: WorkflowRuns, workflow: RemoteCheck['workflow'], events: RemoteCheck['events']) {
+  async function switchOn(runs: WorkflowRuns, workflow: RemoteCheck['workflow'], wanted: RemoteCheck['events']) {
+    // Ohne die Erweiterung „Pull Requests“ gibt es ihre Ereignisse nicht.
+    const events = v.safeParse(pullEvents, wanted)
+    if (!events.success) return failed
     const live = await runs.preview(workflow)
     if ('reason' in live) return refused(live.reason)
     const { entries } = await runs.readTriggers()
     const startsPerDay = entries.find(({ id }) => id === workflow.id)?.startsPerDay ?? MOST_STARTS_PER_DAY
-    const switched = await runs.activate({ plan: live.plan, values: {}, events, startsPerDay })
+    const switched = await runs.activate({ plan: live.plan, values: {}, events: events.output, startsPerDay })
     return 'reason' in switched ? refused(switched.reason) : done
   }
   /** Weniger Ereignisse brauchen keine Rückfrage; darum darf keines dazukommen. */
@@ -112,11 +120,18 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
     }
     return done
   }
+  /** Das Urteil über eine Sichtprüfung geht als Antwort des Menschen an ihren Lauf, solange der darauf wartet. */
+  async function judge(runs: WorkflowRuns, { id, version }: RemoteCheck['workflow'], verdict: CheckVerdict) {
+    const { run } = (await runs.readRuns(verdict.run)).runs.find((one) => one.run.runId === verdict.run) ?? {}
+    if (!run || run.definition.id !== id || run.definition.version !== version) return refused('changed')
+    const judged = await runs.judge({ runId: run.runId, passed: verdict.passed, evidence: verdict.note ?? NO_NOTE })
+    return 'reason' in judged ? refused(MOVED_ON.includes(judged.reason) ? 'changed' : judged.reason) : done
+  }
   async function carryOut(
     runs: WorkflowRuns,
     environment: AbsolutePath,
     workflow: RemoteCheck['workflow'],
-    { order, seen, events = [] }: RemoteCheckOrder
+    { order, seen, events = [], verdict }: RemoteCheckOrder
   ) {
     switch (order) {
       case 'run':
@@ -131,6 +146,8 @@ export function checkDeviceHandlers(parts: CheckHandlerParts) {
         const revoked = await runs.revoke(workflow.file)
         return 'reason' in revoked ? failed : done
       }
+      case 'judge':
+        return verdict ? judge(runs, workflow, verdict) : failed
       case 'approve': {
         const approved = await runs.requests.approve(workflow, seen ?? '')
         return 'reason' in approved && approved.reason !== 'granted' ? refused(approved.reason) : done
