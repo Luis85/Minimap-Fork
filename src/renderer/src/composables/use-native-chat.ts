@@ -87,6 +87,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     unsaved: () => feed.persisted.unsaved.value,
     retryDraft: feed.persisted.commit,
     conflict: () => !!feed.persisted.conflict.value,
+    problem: feed.persisted.problem,
     choose: feed.persisted.choose
   })
 
@@ -211,7 +212,8 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     busy.value = true
     queue.failed = false
     try {
-      const result = await sendMessage(item, commandId, after)
+      const context = sendContext()
+      const result = await sendMessage(item, commandId, after, context)
       if ('reason' in result) {
         queue.failed = true
         accountStopped(result.reason)
@@ -219,7 +221,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       }
       queue.items.shift()
       feed.reset(result.value)
-      if (!disposed && item.options.profile === 'read-only' && queue.items[0]?.options.profile === 'read-only')
+      if (context.active() && item.options.profile === 'read-only' && queue.items[0]?.options.profile === 'read-only')
         queue.waiting = messages.confirmedRun(result.value, commandId, snapshot.value)
     } catch {
       queue.failed = true

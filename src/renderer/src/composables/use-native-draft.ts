@@ -1,21 +1,24 @@
-import { onScopeDispose, ref, shallowRef, watch, type InjectionKey } from 'vue'
+import { computed, onScopeDispose, ref, shallowReactive, shallowRef, watch, type InjectionKey } from 'vue'
 import type { PaneId } from '../../../shared/pane'
 import { useEditingStore } from '../stores/editing'
 import { useLeaveGuardsStore } from '../stores/leave-guards'
 import { m } from './use-i18n'
 import type { SessionId } from '../../../shared/brands'
+import type { InferOutput } from 'valibot'
+import type { conversation } from '../../../shared/contract/native'
 import type { SavedDraft } from '../../../shared/sessions/native-draft'
 import { useDomEvent } from './use-dom-event'
 import { api } from '../app/api'
 import { useNativeChatStore } from '../stores/native-chat'
-import { draftContent, restoreDraft, restoreComposer, snapshotDraft } from '../sessions/native-draft'
+import { draftContent, mergeWaiting, restoreDraft, restoreComposer, snapshotDraft } from '../sessions/native-draft'
 import { readInTime } from '../util/timer'
 
 const CONFLICT_WAIT_MS = 10_000
+type History = InferOutput<typeof conversation>['history']
 
 // Die Oberfläche wartet mit dem Schreiben auf den ersten Stand dieser Session.
 // Ein zweites Fenster darf einen inzwischen weitergeschriebenen Entwurf nicht überschreiben.
-export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
+export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, resetPlan: (history: History) => void) {
   const store = useNativeChatStore()
   const draft = store.draftFor(sessionId)
   const unsaved = ref(false)
@@ -32,7 +35,13 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
   let saving: Promise<void> | undefined
   let disposed = false
   let revision: string | null = null
+  let previous: SavedDraft['items'] = []
+  let planHistory: History = []
+  const sent = shallowReactive(new Set<string>())
   const accepted = new Set<string>()
+  const waiting = computed(
+    () => conflict.value && mergeWaiting(draft.queue.items, previous, conflict.value.items, sent)
+  )
   let timer: ReturnType<typeof setTimeout> | undefined
 
   function flush(): Promise<void> | undefined {
@@ -59,9 +68,16 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
       const result = await store.saveDraft({ sessionId, previous: revision, draft: data })
       unsaved.value = 'reason' in result
       if ('reason' in result) {
-        if (result.reason === 'busy' && !disposed) await refreshConflict()
+        if (result.reason === 'busy') {
+          // Auch nach einer Rücknahme ist die frühere Fassung nicht mehr gesichert.
+          saved = undefined
+          dirty = false
+          clearTimeout(timer)
+          if (!disposed) await refreshConflict()
+        }
       } else {
         revision = data.revision
+        previous = data.items
         saved = draftContent(data)
       }
     } catch {
@@ -77,36 +93,56 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
       if (!result || 'reason' in result || result.value.observing || disposed) return
       const stored = result.value.draft
       if (!stored || stored.revision === revision) return
-      revision = stored.revision
-      saved = draftContent(stored)
+      historyOf(stored, result.value.history)
+      // Die fremde Revision gilt erst, nachdem der Nutzer den Konflikt entschieden hat.
       conflict.value = stored
     } finally {
       readingConflict.value = false
     }
   }
-  function restore(
-    data: SavedDraft | undefined,
-    history: { commandId: string; prompt: string; events: { kind: string }[] }[]
-  ) {
+  function historyOf(data: SavedDraft, history: History) {
+    accepted.clear()
+    for (const turn of history) {
+      sent.add(turn.commandId)
+      if (turn.prompt === data.text && turn.events.some((e) => e.kind === 'started')) accepted.add(turn.commandId)
+    }
+    planHistory = history.filter((turn) => turn.commandId === data.plan?.commandId)
+  }
+  function baseline(data: SavedDraft) {
+    revision = data.revision
+    previous = data.items
+    saved = draftContent({ ...data, items: data.items.filter((item) => !sent.has(item.id)) })
+  }
+  function restore(data: SavedDraft | undefined, history: History) {
     if (ready || disposed) return
     if (data) {
-      const sent = new Set(history.map((item) => item.commandId))
-      for (const turn of history)
-        if (turn.prompt === data.text && turn.events.some((e) => e.kind === 'started')) accepted.add(turn.commandId)
-      saved = draftContent({ ...data, items: data.items.filter((item) => !sent.has(item.id)) })
-      if (restoreDraft(draft, data, sent, accepted)) conflict.value = data
+      historyOf(data, history)
+      const merged = mergeWaiting(draft.queue.items, [], data.items, sent)
+      if (merged.problem || restoreDraft(draft, data, sent, accepted)) conflict.value = data
+      else baseline(data)
     }
-    revision = data?.revision ?? null
     ready = true
     schedule()
   }
   function choose(useStored: boolean) {
-    if (!conflict.value) return
+    const stored = conflict.value
+    const items = waiting.value?.items
+    if (!stored || !items || draft.queue.sending) return
+    const queue = draft.queue
+    if (queue.items[0]?.id !== items[0]?.id) queue.failed = false
+    queue.items = items
+    queue.waiting = null
     if (useStored) {
-      unsaved.value = false
       delete draft.review
-      restoreComposer(draft, conflict.value, accepted)
+      restoreComposer(draft, stored, accepted)
     }
+    if (useStored || (!draft.plan && !draft.planning)) {
+      draft.plan = stored.plan
+      draft.planning = !!stored.planning && !stored.plan
+      resetPlan(planHistory)
+    }
+    baseline(stored)
+    planHistory = []
     conflict.value = undefined
     schedule()
   }
@@ -137,6 +173,9 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
 
   function schedule() {
     discarded = undefined
+    // Eine abgewiesene Revision kann auch einen später eingegebenen Text nicht sichern.
+    // Der nächste Versuch braucht eine weitere Eingabe oder „Erneut speichern“.
+    if (readingConflict.value) return
     dirty = !!saving || draftContent(snapshotDraft(draft)) !== saved
     if (!dirty && !conflict.value) unsaved.value = false
     clearTimeout(timer)
@@ -157,7 +196,20 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
     disposed = true
     leave()
   })
-  return { restore, unsaved, conflict, readingConflict, choose, commit }
+  function remember(history: History) {
+    if (!conflict.value && !readingConflict.value) return
+    for (const turn of history) sent.add(turn.commandId)
+  }
+  return {
+    restore,
+    remember,
+    unsaved,
+    conflict,
+    readingConflict,
+    choose,
+    commit,
+    problem: () => waiting.value?.problem
+  }
 }
 
 function draftQuestion(conflict: boolean) {
@@ -182,5 +234,6 @@ export const queueActions: InjectionKey<{
   unsaved: () => boolean
   retryDraft: () => Promise<boolean>
   conflict: () => boolean
+  problem: () => { text: string; excess: number } | undefined
   choose: (stored: boolean) => void
 }> = Symbol()

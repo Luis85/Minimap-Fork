@@ -24,6 +24,16 @@ const retryable = computed(() => actions?.unsaved() && !actions.conflict())
 const draft = useNativeChatStore().draftFor(props.sessionId)
 const { queue } = draft
 const edit = ref<{ id: string; text: string }>()
+const deciding = computed(() => !!actions?.conflict())
+const changingQueue = computed(() => queue.sending || !!edit.value)
+const conflict = computed(() => {
+  const problem = actions?.problem()
+  if (!problem) return t.value.conflict
+  const text = problem.text.trim()
+  const start = Array.from(text).slice(0, 40).join('')
+  const name = start.length === text.length ? text : start + '…'
+  return problem.excess ? t.value.excess(name, problem.excess) : t.value.changed(name)
+})
 const ready = computed(() => !props.busy && !edit.value && !!actions?.available())
 const active = computed(() => (props.snapshot?.phase === 'active' && draft.text.trim() ? props.snapshot : undefined))
 const missing = computed(() => missingAttachments(draft))
@@ -33,10 +43,14 @@ const sendLabel = computed(() => (queue.failed ? t.value.retry : t.value.next))
 const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ? t.value.active : t.value.paused))
 </script>
 <template>
-  <div v-if="actions?.conflict()" class="queue controls">
-    <span role="alert">{{ t.conflict }}</span>
-    <button class="button quiet stored small" type="button" @click="actions?.choose(true)">{{ t.stored }}</button>
-    <button class="button quiet local small" type="button" @click="actions?.choose(false)">{{ t.local }}</button>
+  <div v-if="deciding" class="queue controls">
+    <span role="alert">{{ conflict }}</span>
+    <button class="button quiet stored small" type="button" :disabled="changingQueue" @click="actions?.choose(true)">
+      {{ t.stored }}
+    </button>
+    <button class="button quiet local small" type="button" :disabled="changingQueue" @click="actions?.choose(false)">
+      {{ t.local }}
+    </button>
   </div>
   <div v-if="retryable" class="queue controls">
     <span class="problem" role="status">{{ t.unsaved }}</span>
@@ -45,7 +59,7 @@ const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ?
     </button>
   </div>
   <p v-if="missing" class="queue problem" role="alert">{{ t.missing }}</p>
-  <section v-if="!draft.review && queue.items.length" class="queue" :aria-label="t.title">
+  <section v-if="(!draft.review || deciding) && queue.items.length" class="queue" :aria-label="t.title">
     <div class="controls">
       <strong>{{ t.title }} ({{ queue.items.length }})</strong>
       <span role="status">{{ status }}</span>

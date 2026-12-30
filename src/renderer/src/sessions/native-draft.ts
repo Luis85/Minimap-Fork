@@ -1,6 +1,53 @@
 import type { SavedDraft } from '../../../shared/sessions/native-draft'
 import type { Draft } from './native-queue'
 
+type Waiting = SavedDraft['items'][number]
+type LocalQueue = Draft['queue']['items']
+
+function sameItem(left: Waiting | undefined, right: Waiting) {
+  if (!left) return false
+  const { model, effort, profile, shell } = left.options
+  return (
+    left.text === right.text &&
+    left.quote === right.quote &&
+    model === right.options.model &&
+    effort === right.options.effort &&
+    profile === right.options.profile &&
+    shell === right.options.shell &&
+    JSON.stringify(left.references) === JSON.stringify(right.references)
+  )
+}
+
+/** Die Kennung schützt auch bei gleichem Wortlaut vor erneutem Start. Änderungen
+ * vergleichen wir mit der zuletzt bestätigten Fassung, nie mit dem zurückgewiesenen Schreibversuch. */
+export function mergeWaiting(
+  local: LocalQueue,
+  previous: SavedDraft['items'],
+  stored: SavedDraft['items'],
+  sent: ReadonlySet<string>
+) {
+  const before = new Map(previous.map((item) => [item.id, item]))
+  const pending = new Map(local.filter((item) => !sent.has(item.id)).map((item) => [item.id, item]))
+  const items: LocalQueue = []
+  for (const row of stored) {
+    if (sent.has(row.id)) continue
+    const mine = pending.get(row.id)
+    pending.delete(row.id)
+    if (!mine || (!sameItem(mine, row) && sameItem(before.get(row.id), mine))) {
+      items.push({ ...row, attachments: [] })
+    } else if (sameItem(mine, row) || sameItem(before.get(row.id), row)) {
+      items.push(mine)
+    } else return { problem: { text: mine.text, excess: 0 } }
+  }
+  for (const mine of pending.values()) {
+    const old = before.get(mine.id)
+    if (!old) items.push(mine)
+    else if (!sameItem(old, mine)) return { problem: { text: mine.text, excess: 0 } }
+  }
+  if (items.length > 50) return { problem: { text: items[50]!.text, excess: items.length - 50 } }
+  return { items }
+}
+
 export function emptyComposer(draft: Draft) {
   return (
     !draft.mail &&
@@ -77,7 +124,8 @@ export function restoreComposer(draft: Draft, data: SavedDraft, accepted?: Set<s
   draft.references = data.references
   draft.attachments = []
   draft.collisions = []
-  if (data.options) draft.options = { model: data.options.model, effort: data.options.effort, profile: 'read-only' }
+  const options = data.options ?? draft.options
+  if (options) draft.options = { model: options.model, effort: options.effort, profile: 'read-only' }
 }
 export function restoreDraft(draft: Draft, data: SavedDraft, sent: Set<string>, accepted?: Set<string>) {
   const local = draft.queue.items.filter((item) => !sent.has(item.id))
