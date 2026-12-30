@@ -24,7 +24,7 @@ const content = {
   ]
 }
 
-async function asked(place: 'App' | 'Server' = 'App') {
+async function asked(place: 'App' | 'Server' = 'App', mode: 'complete' | 'wait' = 'complete') {
   const now = () => Date.parse('2026-12-29T10:00:00Z')
   let created = 0
   let events = 0
@@ -39,7 +39,7 @@ async function asked(place: 'App' | 'Server' = 'App') {
       : state.isOn
         ? agentQuestionsOf({ controller, now, enabled: () => true, holds: createAnswerHolds(() => {}) })
         : undefined
-  const parts = await shared({ mode: 'complete', sources: { agentQuestions } })
+  const parts = await shared({ mode, sources: { agentQuestions } })
   if (place === 'Server') {
     parts.windows.splice(0)
     Object.assign(parts.sources, { openEnvironments: () => [root], ownerOf: () => localOwner(() => true) })
@@ -87,6 +87,12 @@ it.each(['App', 'Server'] as const)(
     expect(controller.book().interactions['frage-1']?.events).toHaveLength(1)
   }
 )
+
+it('arbeitet der Agent neben seiner Frage weiter, bleibt der offene Chat am Arbeiten', async () => {
+  const { row, view } = await asked('App', 'wait')
+  expect(await row()).toMatchObject({ status: 'needs-you' })
+  expect(await view()).toMatchObject({ status: 'running', questions: [{ state: 'open' }] })
+})
 
 it('die zweite Antwort zählt nicht, bekommt die erste zu sehen und hinterlässt keinen Vermerk', async () => {
   const { answer, sources } = await asked()
