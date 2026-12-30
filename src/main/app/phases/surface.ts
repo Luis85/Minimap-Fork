@@ -23,6 +23,7 @@ import { windowSurroundings } from '../serve-windows'
 import { quitsWhenAllClosed } from '../window-lifecycle'
 import type { ServeShare } from '../../ports/served-share'
 import type { AbsolutePath } from '../../../shared/brands'
+import { logFileIn } from '../../diagnostics'
 import type { Base, Start } from './base'
 import type { ProviderPhase } from './providers'
 import type { WindowPhase } from './windows'
@@ -176,7 +177,8 @@ export function composeSurface(
               end: quitting.end,
               serverOn: settings.get('mcpServerMinimap'),
               sharesWithApp: settings.get('remoteControlAutoStart'),
-              requests: own(window.agentApi.accessRequests())
+              requests: own(window.agentApi.accessRequests()),
+              logFile: logFileIn(appFiles.logFolder())
             })
           })
         },

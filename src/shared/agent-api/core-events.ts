@@ -25,12 +25,14 @@ const coreEventSchema = v.variant('event', [
   /**
    * Die Tür ist offen und der Start durch. `server`: der Schalter `mcpServerMinimap`; aus antwortet sie `server-disabled`.
    * `shares`: Remote Control beginnt ohne `--remote`, weil der Nutzer es mit der App einschaltet (remote-control/369).
+   * `log`: die Datei seines Protokolls. Sein Inhalt kommt nie über diese Leitung (remote-control/482).
    */
   v.object({
     event: v.literal('ready'),
     server: v.picklist(['on', 'off']),
     waiting: v.optional(v.boolean()),
-    shares: v.optional(v.literal('app'))
+    shares: v.optional(v.literal('app')),
+    log: v.optional(v.pipe(v.string(), v.maxLength(4_096)))
   }),
   /** Die Unit wird angehalten. Die CLI nennt einmal die betroffene Arbeit. */
   v.object({ event: v.literal('service-ending'), reason: v.optional(v.picklist(CORE_HELD_REASONS)) }),

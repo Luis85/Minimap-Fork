@@ -148,7 +148,8 @@ it('nimmt einer Rückfrage keine Zeile ab und liest danach weiter', async () => 
   const sent: string[] = []
   const questions = createServeQuestions({
     ...{ input: keyboard.input, say: () => {}, send: (line) => void sent.push(line) },
-    ...{ interrupt: vi.fn(), words: cliWordsOf('de'), idle }
+    ...{ interrupt: vi.fn(), words: cliWordsOf('de') },
+    idle: (end) => keyboard.input.lines({ line: idle, end })
   })
   // Ohne Freigabe liest zwischen den Fragen niemand.
   expect(keyboard.reads()).toBe(false)

@@ -26,6 +26,7 @@ function failed(begun?: CoreHeldReason) {
     held: { now: () => begun, by: async () => 'session-running' },
     end,
     serverOn: true,
+    logFile: '/logs/main.log',
     notShared: 'remote-failed',
     requests: { watch: vi.fn(), answer: () => 'gone' }
   })

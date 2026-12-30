@@ -67,6 +67,46 @@ export const agentCli = {
       'access-higher': 'Schon mehr erlaubt, nichts geändert',
       'access-off': 'Zugriff steht in den Einstellungen auf „Aus“, nichts geändert'
     },
+    /** Das Menü im Terminal des Servers (remote-control/482). */
+    menu: {
+      title: 'Minimap-Server',
+      since: (time: string) => `läuft seit ${time}`,
+      remoteOn: 'an',
+      remoteOff: 'aus',
+      devices: (count: number) => (count === 0 ? 'kein Gerät gekoppelt' : `Geräte: ${count}`),
+      problems: (warnings: number, errors: number) => `Protokoll: Warnungen ${warnings}, Fehler ${errors}`,
+      log: {
+        open: 'Protokoll live ansehen',
+        title: 'Protokoll',
+        levels: { error: 'Fehler', warn: 'Warnung', info: 'Info', debug: 'Debug' },
+        all: 'alle Meldungen',
+        onlyProblems: 'nur Warnungen und Fehler',
+        following: 'läuft mit',
+        paused: (newer: number) => `angehalten, ${newer} neuere darunter`,
+        empty: 'Noch keine Meldung',
+        filterKey: 'w',
+        keys: '↑ ↓ Bild ↑ Bild ↓ blättern · Ende läuft wieder mit · W nur Warnungen und Fehler · Esc zurück'
+      },
+      pair: 'Gerät koppeln',
+      pairWaits: 'Code wird geholt …',
+      newCode: 'Neuen Code erzeugen',
+      tooSmall: 'Für den QR-Code ist das Fenster zu klein',
+      manage: 'Geräte und Rechte',
+      turnOn: 'Remote Control einschalten',
+      turnOff: 'Remote Control ausschalten',
+      askOff: 'Remote Control ausschalten? Alle Handys verlieren die Verbindung.',
+      right: (name: string, on: boolean) => `${name}: ${on ? 'erlaubt' : 'nicht erlaubt'}`,
+      remove: 'Gerät entfernen',
+      askRemove: (name: string) => `„${name}“ entfernen? Es braucht danach einen neuen Code.`,
+      askTakeBack: (chat: string) => `Erlaubnisse im Chat „${chat}“ zurücknehmen?`,
+      stop: 'Server beenden',
+      askStop: 'Server beenden? Alle Handys verlieren die Verbindung.',
+      stopping: 'Server wird beendet …',
+      yes: 'Ja',
+      no: 'Nein',
+      back: 'Zurück',
+      keys: '↑ ↓ wählen · Enter öffnen · Ziffer wählt direkt · Esc zurück · Strg+C beendet den Server'
+    },
     /** Geräte des Servers am Terminal (remote-control/146). */
     remote: {
       commands: {

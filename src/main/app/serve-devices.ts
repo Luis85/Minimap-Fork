@@ -1,6 +1,7 @@
 /**
  * Remote Control am Terminal von `minimap serve --remote` (remote-control/146, 369): ein- und ausschalten, koppeln,
- * Geräte zeigen, ihre Rechte ändern und sie entfernen. Gelesen wird nur, solange keine Rückfrage steht (`serve-questions.ts`); entschieden wird im Kern.
+ * Geräte zeigen, ihre Rechte ändern und sie entfernen. Nur für ein Terminal ohne Bildschirmsteuerung; sonst zeigt
+ * `serve-menu.ts` dasselbe als Menü. Gelesen wird nur, solange keine Rückfrage steht (`serve-questions.ts`); entschieden wird im Kern.
  *
  * Jedes Gerät behält für die Dauer dieses Laufs seine Nummer, auch wenn ein anderes geht: Sonst träfe ein Befehl, der
  * schon getippt ist, ein anderes Gerät. Der Code steht nur hier am Bildschirm.
@@ -49,6 +50,12 @@ function commandOf(text: string, { commands, rights }: Words['serve']['remote'])
   return wanted && { do: named, number: Number(number), right: wanted }
 }
 
+/** Was ein Gerät darf, als Wörter; lesen und Nachrichten senden darf jedes. */
+export const rightsOf = (device: ServedDevice, remote: Words['serve']['remote']): string[] => [
+  remote.always,
+  ...SERVED_RIGHTS.filter((right) => device[right]).map((right) => remote.rightNames[right])
+]
+
 export function createServeDevices({ say, send, words }: DeviceParts) {
   const { remote } = words.serve
   /** Die Kennung je Nummer, ab 1; eine Nummer wird nie neu vergeben. */
@@ -60,13 +67,8 @@ export function createServeDevices({ say, send, words }: DeviceParts) {
   let left: readonly RemoteLeft[] = []
 
   const numberOf = (id: string): number => numbers.indexOf(id) + 1 || numbers.push(id)
-  function lineOf({ id, name, ...has }: ServedDevice): string {
-    const rights = [
-      remote.always,
-      ...SERVED_RIGHTS.filter((right) => has[right]).map((right) => remote.rightNames[right])
-    ]
-    return `  ${numberOf(id)}: ${shown(name) || remote.unnamed} (${rights.join(', ')})\n`
-  }
+  const lineOf = (device: ServedDevice): string =>
+    `  ${numberOf(device.id)}: ${shown(device.name) || remote.unnamed} (${rightsOf(device, remote).join(', ')})\n`
   const list = (devices: readonly ServedDevice[]): string =>
     devices.length > 0 ? `${remote.devices}\n${devices.map(lineOf).join('')}` : `${remote.none}\n`
   /** Erlaubnisse, die noch gelten, obwohl ihr Gerät sie nicht mehr geben dürfte. */

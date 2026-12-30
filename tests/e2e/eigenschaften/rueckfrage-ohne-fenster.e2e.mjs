@@ -139,6 +139,42 @@ for (const display of displays)
       await expect.poll(profile.doorOpen, ready).toBe(false)
     })
 
+    test('Mit Menü: Tasten darin erteilen nichts, die Frage geht vor, danach ist es wieder da, und Strg+C beendet den Kern', async () => {
+      const terminal = profile.serve({ menu: true })
+      await expect.poll(terminal.text, ready).toContain('1  Protokoll live ansehen')
+      const token = await client('Skript')
+
+      await test.step('Enter öffnet das Protokoll; was davor und darin getippt ist, erteilt nichts', async () => {
+        terminal.type('kern\r15')
+        await expect.poll(terminal.text).toContain('app.start')
+        expect(await write()).toMatchObject({ ok: false, reason: 'access-pending' })
+        await expect.poll(terminal.text).toMatch(/Client: Skript\s+Kennung: \S+\s+Ordner: .+arbeit\s+Stufe: Steuern/)
+        terminal.type('m\r')
+        await expect.poll(terminal.text).toContain('Nichts erteilt.')
+        expect(await write()).toMatchObject({ ok: false, reason: 'access-pending' })
+      })
+
+      await test.step('15m erteilt; danach nimmt das Menü wieder Tasten, und Strg+C beendet den Kern', async () => {
+        terminal.type('15m\r')
+        await expect.poll(terminal.text).toContain('Zugriff erteilt')
+        expect(await write()).toMatchObject({ ok: true })
+        const before = terminal.text().split('Server beenden').length
+        terminal.type('\u001B')
+        await expect.poll(() => terminal.text().split('Server beenden').length).toBeGreaterThan(before)
+        expect(terminal.text()).not.toContain(token)
+        terminal.interrupt()
+        await expect.poll(terminal.exitCode, ready).toBe(0)
+        expect(profile.doorOpen()).toBe(false)
+      })
+    })
+
+    test('Schließt das Terminal am Menü, endet der Kern', async () => {
+      const terminal = profile.serve({ menu: true })
+      await expect.poll(terminal.text, ready).toContain('1  Protokoll live ansehen')
+      terminal.close()
+      await expect.poll(profile.doorOpen, ready).toBe(false)
+    })
+
     test('Ohne Terminal keine Rückfrage: Die Anfrage bleibt offen, gleich was in der Eingabe steht', async () => {
       const piped = profile.servePiped()
       await expect.poll(piped.text, ready).toContain('Kern bereit')
