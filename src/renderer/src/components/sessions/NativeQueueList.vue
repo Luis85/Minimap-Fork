@@ -34,6 +34,7 @@ function begin(id: string, text: string) {
 function apply() {
   const item = queue.items.find((row) => row.id === edit.value?.id)
   if (item && edit.value?.text.trim()) {
+    if (item.text !== edit.value.text) item.edited = true
     item.text = edit.value.text
     item.references = keepSelectedSkills(item.references, item.text)
   }

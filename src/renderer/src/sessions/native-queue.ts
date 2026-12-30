@@ -37,7 +37,7 @@ export interface Draft extends Omit<Message, 'options'> {
   plan?: NativePlan | undefined
   collisions: File[]
   queue: {
-    items: (Message & { id: string; refusedCommandId?: string; previousIds?: string[] })[]
+    items: (Message & { id: string; refusedCommandId?: string; previousIds?: string[]; edited?: boolean })[]
     waiting: string | null
     sending: boolean
     failed: boolean

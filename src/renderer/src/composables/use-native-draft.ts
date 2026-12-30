@@ -54,12 +54,20 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   let sequence = 0
   let overlap: Conversation | undefined
   const pending: NativeEvent[] = []
-  const sent = shallowReactive(new Map<string, string>())
+  const turns = shallowReactive(new Map<string, { prompt: string; provisional: boolean }>())
+  const sent = computed(() => {
+    const refused = new Set(draft.queue.items.map((row) => row.refusedCommandId))
+    const ids = new Map<string, string>()
+    for (const [id, turn] of turns) {
+      if (!turn.provisional || !refused.has(id)) ids.set(id, turn.prompt)
+    }
+    return ids
+  })
   const accepted = new Set<string>()
   const waiting = computed(
     () =>
       conflict.value &&
-      mergeWaiting(draft.queue.items, previous, currentAttempts(draft.queue.items, conflict.value.items), sent)
+      mergeWaiting(draft.queue.items, previous, currentAttempts(draft.queue.items, conflict.value.items), sent.value)
   )
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -141,23 +149,24 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       readingConflict.value = false
     }
   }
+  function rememberTurn({ commandId, prompt, events }: History[number]) {
+    // Beim Wiederöffnen kann die Antwort noch zum selben Auftrag im Store unterwegs sein.
+    // Eine leere Zeile belegt dann weder den Start noch die Ablehnung.
+    const { queue } = draft
+    const provisional = !events.length
+    if (provisional && !ready && queue.sending && queue.items[0]?.id === commandId) return
+    turns.set(commandId, { prompt, provisional })
+  }
   function historyOf(data: SavedDraft, { snapshot, history }: Conversation) {
     sequence = snapshot.sequence
     accepted.clear()
     for (const turn of history) {
-      // Beim Wiederöffnen kann die Antwort noch zum selben Auftrag im Store unterwegs sein.
-      // Eine leere Zeile belegt dann weder den Start noch die Ablehnung.
-      if (turn.events.length || !provisional(turn.commandId)) sent.set(turn.commandId, turn.prompt)
+      rememberTurn(turn)
       if (turn.prompt === data.text && turn.events.some((e) => e.kind === 'started')) accepted.add(turn.commandId)
     }
     const plan = data.plan
     const turn = planRunning(plan) && history.find((row) => row.commandId === plan?.commandId)
     planHistory = turn ? [{ ...turn, events: [...turn.events] }] : []
-  }
-  function provisional(id: string) {
-    const queue = draft.queue
-    if (!ready && queue.sending && queue.items[0]?.id === id) return true
-    return queue.items.some((item) => item.id === id && item.refusedCommandId === id)
   }
   function append(event: NativeEvent) {
     if (!conflict.value && readingConflict.value) {
@@ -175,15 +184,15 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     rejected = false
     revision = data.revision
     previous = data.items
-    saved = draftContent({ ...data, items: data.items.filter((item) => !sent.has(item.id)) })
+    saved = draftContent({ ...data, items: data.items.filter((item) => !sent.value.has(item.id)) })
   }
   function restore(data: SavedDraft | undefined, current: Conversation) {
     if (ready || disposed) return
     if (data) {
       historyOf(data, current)
       const currentItems = currentAttempts(draft.queue.items, data.items)
-      const merged = mergeWaiting(draft.queue.items, [], currentItems, sent)
-      if (!merged.items || restoreDraft(draft, { ...data, items: currentItems }, new Set(sent.keys()), accepted))
+      const merged = mergeWaiting(draft.queue.items, [], currentItems, sent.value)
+      if (!merged.items || restoreDraft(draft, { ...data, items: currentItems }, new Set(sent.value.keys()), accepted))
         conflict.value = data
       else {
         baseline(data)
@@ -198,7 +207,7 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     const items = waiting.value?.items
     if (!stored || !items || draft.queue.sending) return
     const queue = draft.queue
-    const next = items.map((item) => (sent.has(item.id) ? { ...item, id: crypto.randomUUID() } : item))
+    const next = items.map((item) => (sent.value.has(item.id) ? { ...item, id: crypto.randomUUID() } : item))
     if (queue.items[0]?.id !== next[0]?.id) queue.failed = false
     queue.items = next
     queue.waiting = null
@@ -278,7 +287,6 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     // Ein noch offenes Nachlesen kann die vorläufige Zeile später erneut liefern.
     const item = draft.queue.items.find((row) => row.id === commandId)
     if (item) item.refusedCommandId = commandId
-    sent.delete(commandId)
   }
   return {
     restore,

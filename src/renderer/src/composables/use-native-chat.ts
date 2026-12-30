@@ -211,6 +211,11 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       return
     return item
   }
+  function failedAttempt(commandId: string, result: { reason: NativeReason }) {
+    if ('refusedCommandId' in result && result.refusedCommandId === commandId) feed.persisted.refused(commandId)
+    if (queue.items[0]?.id === commandId) queue.failed = true
+    accountStopped(result.reason)
+  }
   async function sendQueued(after?: NativeDraft['after']) {
     const item = nextQueued(!!after)
     if (!item) return
@@ -222,12 +227,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       const commandId = item.id
       queue.failed = false
       const result = await sendMessage(item, commandId, after, context)
-      if ('reason' in result) {
-        if ('refusedCommandId' in result && result.refusedCommandId === commandId) feed.persisted.refused(commandId)
-        if (queue.items[0]?.id === commandId) queue.failed = true
-        accountStopped(result.reason)
-        return
-      }
+      if ('reason' in result) return failedAttempt(commandId, result)
       // Nach einem erneuten Öffnen kann der Verlauf diesen Auftrag bereits
       // entfernt haben. Die Bestätigung gehört nie seinem Nachfolger.
       if (queue.items[0]?.id !== commandId) return

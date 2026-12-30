@@ -63,10 +63,11 @@ export function mergeWaiting(
   const before = new Map(previous.map((item) => [item.id, item]))
   function waiting(row: Waiting) {
     if (!sent.has(row.id)) return true
-    // Nur ein nachweislich anderer Text ist ein neuer Auftrag. Ohne die bestätigte
-    // Ausgangsfassung schützt die Kennung allein vor dem erneuten Start.
+    // Ein schon versandter Text bleibt im Verlauf. Eine weitere Bearbeitung
+    // ist an der bestätigten Fassung oder der Eingabe im offenen Chat erkennbar.
+    if (row.text === sent.get(row.id)) return false
     const old = before.get(row.id)
-    return !!old && sent.get(row.id) === old.text && row.text !== old.text
+    return old ? row.text !== old.text : 'edited' in row && row.edited === true
   }
   const pending = new Map(local.filter(waiting).map((item) => [item.id, item]))
   const items: LocalQueue = []
