@@ -77,8 +77,8 @@ Jede Phase wird ein eigener Entwurf und einzeln freigegeben. B und A zuerst, dan
 
 | Phase | Inhalt | Tickets | Stand | Prüfung vor dem Merge |
 | --- | --- | --- | --- | --- |
-| **A. Gemeinsamer Stand** | Release-Stand aus dem Fork mit `main` zusammenführen: Updates, Pakete, Datenschutz beim Schreiben | updates/02 bis 06, 08, 09, release/04, 05, 10 | codex-1 führt zusammen, die Konflikte in 26 Dateien sind nach seiner Angabe aufgelöst, noch nicht geprüft | volle CI, Pakete für Windows und Linux, Gegenlesen von `app-data` und `native-sessions.ts` |
-| **B. Nichts geht verloren** | Nachricht verloren oder doppelt; Lauf bricht bei unbekanntem Ereignis ab; gelöschter Arbeitsstand geht mit | native-agent-sessions/122 und 123, remote-control/461 und 490; native-agent-sessions/127 (über 50 Verweise gehen hinaus, die Runde fehlt danach im Verlauf; Fund von codex-2) | 122 ist fast fertig, codex-2 arbeitet wieder daran; 461 örtlich fertig, ohne Pull Request; 123 noch nicht nachgestellt | unabhängige Prüfung je Ticket, Probe mit echter CLI |
+| **A. Gemeinsamer Stand** | Release-Stand aus dem Fork mit `main` zusammenführen: Updates, Pakete, Datenschutz beim Schreiben | updates/02 bis 06, 08, 09, release/04, 05, 10 | im Fork zusammengeführt und am 30.12.2026 gegengelesen (`06ac6f2f17`), nichts verloren gegangen; codex-1 übernimmt noch das heutige `main`, dann folgen ein zweites Gegenlesen und die CI | volle CI, Pakete für Windows und Linux, Gegenlesen von `app-data` und `native-sessions.ts` |
+| **B. Nichts geht verloren** | Nachricht verloren oder doppelt; Lauf bricht bei unbekanntem Ereignis ab; gelöschter Arbeitsstand geht mit | native-agent-sessions/122 und 123, remote-control/461 und 490; native-agent-sessions/127 (über 50 Verweise gehen hinaus, die Runde fehlt danach im Verlauf; Fund von codex-2) | 122 ist fast fertig, codex-2 arbeitet wieder daran; 461 ist in `main` (#431); 490 behebt codex-1; 123 noch nicht nachgestellt | unabhängige Prüfung je Ticket, Probe mit echter CLI |
 | **C. Electron** | Umstellung auf 45.8.3 | release/05, Nr. 16 | vom Nutzer entschieden, nicht begonnen | Paketprobe, volle CI |
 | **D. Probleme melden** | Feedback als GitHub-Issue, Vorlagen | release/06, release/08 | 08 in Arbeit | Datenschutz, Bedienung |
 | **E. Reste am Handy** | Herkunft, Berichte, Abgleichzeile, kleine Punkte | remote-control/351, 353, 356, 384, 436, 465; 339, 357, 358; 311 Teil 1; 366, 370, 398, 399, 430 | nicht begonnen | Bilder bei 320 und 390 Pixel |
@@ -99,7 +99,7 @@ Schon in `main`: #372 (Remote Control am Handy, Server ohne Fenster, getrennte D
 
 ## Offen
 
-- Die 77 Tickets sind am 30.12.2026 durchgesehen, 68 bleiben im Umfang: 23 mit allen Kriterien abgehakt (schließt nur der Nutzer), 4 brauchen nur noch einen Nachweis, 6 eine Prüfung von Hand unter Windows, 35 müssen rein. Einzelheiten: `.scratch/remote-control/koordination/release-0.1.0.md`, Abschnitt „Durchsicht der 77 Tickets“.
+- Die 77 Tickets sind am 30.12.2026 durchgesehen, 68 bleiben im Umfang, 490 kam danach dazu: 23 mit allen Kriterien abgehakt (schließt nur der Nutzer), 4 brauchen nur noch einen Nachweis, 6 eine Prüfung von Hand unter Windows, 35 müssen rein. Einzelheiten: `.scratch/remote-control/koordination/release-0.1.0.md`, Abschnitt „Durchsicht der 77 Tickets“.
 - Vom Nutzer am 30.12.2026 entschieden, nach 0.1.0: macOS (testarchitektur/10, prozesse-und-zusammenbau/09), die Messung mit zehn Sessions (terminal/17 bis 21), die Probe mit externen Nutzern (release/07), das echte Update (updates/07, mit dem zweiten Release) und der Diagnose-Export (release/13, abgetrennt von release/06).
 - In die Release Notes gehören: kein Paket für macOS, rote Prüfungen dort, zehn Sessions nicht gemessen.
 - Der nächtliche E2E-Lauf auf `main` war in den letzten fünf Nächten rot. Für 0.1.0 zählt er unter Windows und Linux am Release-Commit, macOS wird nur berichtet. Der erste Lauf mit #372 steht noch aus.
@@ -123,7 +123,7 @@ Schon in `main`: #372 (Remote Control am Handy, Server ohne Fenster, getrennte D
 <summary>Checks auf dem letzten Commit</summary>
 
 - [x] Aus `npm run check:push` einzeln: Formatprüfung und die sieben Regeltests. ESLint entfällt, es ist kein Code geändert.
-- [ ] `oxlint` lief hier nicht: Der Lauf braucht mehr Speicher, als dieser Rechner hat. Die CI prüft es, soweit sie es bei reinen Dokumenten startet.
+- [ ] `oxlint` lief hier nicht: `check:push` lässt es auf kleinen Rechnern aus (#429). Die CI prüft es, soweit sie es bei reinen Dokumenten startet.
 - [x] Auf private Angaben durchgesehen, auch die einzelnen Commits
 - [ ] `Entwurf grün` auf dem letzten Commit
 
