@@ -89,7 +89,7 @@ function edit() {
 }
 
 function askRemove() {
-  if (!feedback.draft || feedback.blocked) return
+  if (!feedback.draft || feedback.blocked || feedback.verifying || feedback.sending) return
   question.value = { kind: 'remove', ref: refOf(feedback.draft), issue: feedback.receipt?.issue.number }
 }
 
@@ -100,6 +100,28 @@ async function back() {
   if (removing) actions.value?.focusRemove()
   else closeButton.value?.focus()
 }
+
+// Eine Rückfrage zu einer alten Fassung darf nicht zur Bestätigung der neuen werden.
+watch([() => feedback.draft, () => feedback.verifying, () => feedback.sending], async () => {
+  const pending = question.value
+  if (pending?.kind !== 'remove') return
+  const row = feedback.draft
+  if (row?.id === pending.ref.id && row.revision === pending.ref.revision && !feedback.verifying && !feedback.sending)
+    return
+  question.value = undefined
+  await nextTick()
+  closeButton.value?.focus()
+})
+
+// Bei einer Antwort aus einem anderen Fenster entfällt mitunter genau der fokussierte Hinweis.
+watch([visiblePost, () => feedback.issue, () => feedback.sending], async () => {
+  const before = document.activeElement
+  const dialog = closeButton.value?.closest('dialog')
+  if (asking.value || !before || !dialog?.contains(before)) return
+  await nextTick()
+  if (before.isConnected || !dialog.isConnected || asking.value || closing.value) return
+  if (document.activeElement === document.body || document.activeElement === dialog) workspace.value?.focus()
+})
 
 // Das Nachlesen kann während der Rückfrage doch noch die Sicherung in einem anderen Fenster bestätigen.
 watch(
@@ -164,7 +186,7 @@ onBeforeUnmount(() => {
   >
     <header class="dialog-heading" :inert="asking">
       <h1 id="feedback-title">{{ words.heading }}</h1>
-      <span class="saved" role="status" :aria-busy="settling || sending">{{ saved }}</span>
+      <span class="saved" role="status" :aria-busy="!feedback.sending && (settling || sending)">{{ saved }}</span>
       <button
         ref="closeButton"
         type="button"

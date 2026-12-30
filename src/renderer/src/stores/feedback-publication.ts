@@ -31,7 +31,22 @@ export function createFeedbackPublication(
 
   /** Eine alte Antwort ist nur Anlass zum Nachlesen. Sie darf keine spätere Auswahl ersetzen. */
   async function reread(row: FeedbackDraft, here: number, reply: Reply) {
-    if (here !== dialog.session || !showsAttempt(row)) return
+    if (here !== dialog.session) return
+    // Das Versandende kann den zurückgestellten Entwurf schon vor dieser Antwort gezeigt haben.
+    const shown = local.draft.value
+    if (
+      'reason' in reply &&
+      shown?.id === row.id &&
+      shown.status.kind === 'draft' &&
+      shown.revision === row.revision + 2 &&
+      selection.available() &&
+      !selection.unread() &&
+      !selection.notice.value
+    ) {
+      selection.notice.value = reply.reason
+      return true
+    }
+    if (!showsAttempt(row)) return
     const previous = selection.notice.value
     if (!(await selection.select(row.id)) || here !== dialog.session) return
     const current = local.draft.value

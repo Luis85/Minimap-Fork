@@ -1,6 +1,7 @@
 /** Ein Versandstand gilt nur für die Anmeldung und die Fassung des gesicherten Versuchs (release/08). */
-import { onScopeDispose, shallowRef, watch, type ShallowRef } from 'vue'
-import type { FeedbackDraft } from '../../../shared/feedback'
+import { computed, onScopeDispose, shallowReactive, shallowRef, watch, type ShallowRef } from 'vue'
+import type { FeedbackRow } from '../../../shared/contract/feedback'
+import type { FeedbackDraft, FeedbackRef } from '../../../shared/feedback'
 import { api } from '../app/api'
 import type { createLocalFeedback } from './feedback-drafts'
 
@@ -14,11 +15,37 @@ function newer(update: Update, previous?: Update) {
 }
 
 export function createFeedbackSending(local: Local, activity: Readonly<ShallowRef<string | undefined>>) {
-  const latest = new Map<string, Update>()
+  const latest = shallowReactive(new Map<string, Update>())
   const pending = new Map<string, Update>()
   const changes = shallowRef(0)
   let stop: (() => void) | undefined
   let early: Update[] | undefined
+  let automatic = false
+
+  // Das Ende steht fest, auch wenn der Beleg noch nicht lesbar ist.
+  function display(row: FeedbackRow) {
+    const change = latest.get(row.id)
+    if (row.state !== 'unclear' || change?.revision !== row.revision || change.sending === !!row.sending) return row
+    const result = { ...row }
+    if (change.sending) result.sending = true
+    else delete result.sending
+    return result
+  }
+  const rows = computed(() => local.rows.value.map(display))
+  const sending = computed(() => {
+    const current = local.draft.value
+    return (
+      !!current &&
+      !local.receipt.value &&
+      rows.value.some((row) => row.id === current.id && row.revision === current.revision && row.sending)
+    )
+  })
+  const newerAttempt = computed(() => {
+    const current = local.draft.value
+    if (!current) return false
+    const last = latest.get(current.id)
+    return !!last?.sending && last.revision > current.revision
+  })
 
   function receive(update: Update) {
     if (early) return void early.push(update)
@@ -50,7 +77,7 @@ export function createFeedbackSending(local: Local, activity: Readonly<ShallowRe
   onScopeDispose(reset)
 
   function selected({ id }: Update) {
-    return local.draft.value?.id === id && !local.dirty.value && !local.receipt.value
+    return local.draft.value?.id === id && (!local.dirty.value || local.verifying.value) && !local.receipt.value
   }
 
   // Neben einer anderen Eingabe wird nur die Zeile aktualisiert. Ist inzwischen genau
@@ -65,7 +92,7 @@ export function createFeedbackSending(local: Local, activity: Readonly<ShallowRe
     })
   }
 
-  function observe(refresh: (row: FeedbackDraft) => void) {
+  function observe(refresh: (row: FeedbackDraft, attempt: FeedbackRef) => Promise<void>) {
     watch([changes, activity, local.saving], () => {
       if (activity.value || local.saving.value) return
       for (const [id, update] of pending) {
@@ -79,12 +106,15 @@ export function createFeedbackSending(local: Local, activity: Readonly<ShallowRe
         }
         if (current.revision > update.revision) continue
         if (update.sending && current.revision === update.revision && listed?.sending) continue
-        refresh(current)
+        automatic = true
+        void refresh(current, update).finally(() => {
+          automatic = false
+        })
         // Die nächste Auswahl erst beurteilen, wenn die laufende Antwort feststeht.
         if (activity.value) return
       }
     })
   }
 
-  return { listen, opened, reset, observe }
+  return { listen, opened, reset, observe, rows, sending, newerAttempt, automatic: () => automatic }
 }

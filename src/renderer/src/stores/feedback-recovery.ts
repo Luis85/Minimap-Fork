@@ -31,9 +31,16 @@ export function createFeedbackDialog(
   const recovery = shallowRef<Recovery>()
   let session = 0
 
-  // Nur die Antwort auf den gerade laufenden Aufruf darf ein verborgenes Fenster zurückholen.
-  let approvedWhileBusy: (() => void) | undefined
-  watch(activity, () => (approvedWhileBusy = undefined), { flush: 'sync' })
+  // Ein automatisches Nachlesen kann die letzte Zustimmung noch entwerten.
+  // Eine spätere, selbst gewählte Aktion darf das Fenster nicht nach vorn holen.
+  let approved: (() => void) | undefined
+  watch(
+    activity,
+    (next) => {
+      if (next !== 'reading' || !updates.automatic()) approved = undefined
+    },
+    { flush: 'sync' }
+  )
   const staying = shallowRef(false)
   function explainStay() {
     staying.value = true
@@ -46,10 +53,10 @@ export function createFeedbackDialog(
     if (local.saving.value) acknowledge?.()
     const allowed = await local.leave(() => {
       revoke()
-      if (approvedWhileBusy === revoke) explainStay()
+      if (approved === revoke && activity.value) explainStay()
     })
     if (here !== session) return allowed
-    approvedWhileBusy = allowed && activity.value ? revoke : undefined
+    approved = allowed ? revoke : undefined
     if (!allowed && local.unsaved()) explainStay()
     return allowed
   }

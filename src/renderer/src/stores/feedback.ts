@@ -31,8 +31,8 @@ export const useFeedbackStore = defineStore('feedback', () => {
   const offers = createFeedbackReview(local)
   const preview = shallowRef<Preview>()
   const unread = shallowRef<Preview['post']>()
-  // Erst nachlesen, ob ein anderes Fenster genau diesen Text schon gesendet hat.
-  const verifying = shallowRef(false)
+  const { verifying } = local
+  const { sending, newerAttempt } = dialog.updates
   const copied = shallowRef<boolean>()
   let copyRevision = 0
 
@@ -45,14 +45,6 @@ export const useFeedbackStore = defineStore('feedback', () => {
   const issue = computed(
     () => receipt.value?.issue ?? (state.value?.kind === 'published' ? state.value.issue : undefined)
   )
-  const sending = computed(() => {
-    const current = draft.value
-    return (
-      !!current &&
-      !issue.value &&
-      rows.value.some((row) => row.id === current.id && row.revision === current.revision && row.sending)
-    )
-  })
   // Nach dem Löschen in einem anderen Fenster bleibt der angezeigte Beleg noch kopierbar.
   const removed = computed(() => {
     const current = draft.value
@@ -77,7 +69,13 @@ export const useFeedbackStore = defineStore('feedback', () => {
   const blocked = computed(() => !!activity.value || !registration.value || !!recoveryReason.value)
   const tooLarge = computed(() => feedbackTooLong(text.value))
   const locked = computed(
-    () => blocked.value || !editable.value || !!preview.value || !!unread.value || verifying.value
+    () =>
+      blocked.value ||
+      !editable.value ||
+      !!preview.value ||
+      !!unread.value ||
+      verifying.value ||
+      (newerAttempt.value && !dirty.value)
   )
   const canPreview = computed(
     () => ready.value && !tooLarge.value && !locked.value && !dirty.value && !!draft.value && !saving.value
@@ -98,7 +96,6 @@ export const useFeedbackStore = defineStore('feedback', () => {
     offers.clear()
     if (row?.id !== draft.value?.id) forgetCopy()
     clearNotice()
-    verifying.value = false
     preview.value = undefined
     unread.value = undefined
     local.select(row, unsaved)
@@ -151,8 +148,9 @@ export const useFeedbackStore = defineStore('feedback', () => {
   }
 
   /** Bei gleicher Kennung kann der angezeigte Text inzwischen nur noch in diesem Fenster stehen. */
-  function keepText(row: FeedbackDraft, latest: FeedbackDraft) {
+  function keepText(row: FeedbackDraft, latest: FeedbackDraft, unsaved?: Outcome['unsaved']) {
     if (row.status.kind !== 'draft' || sameFields(latest.fields, row.fields)) return false
+    if (unsaved) local.protectPending(latest, unsaved)
     verifying.value = false
     unread.value = undefined
     local.conflict('feedback-changed')
@@ -182,12 +180,14 @@ export const useFeedbackStore = defineStore('feedback', () => {
     await refresh(row, here, silent ? undefined : reason)
   }
 
-  dialog.updates.observe(async (row) => {
+  dialog.updates.observe(async (row, attempt) => {
     const here = dialog.session
     activity.value = 'reading'
     preview.value = undefined
     offers.clear()
-    await verifyCurrent(row, here, 'feedback-changed')
+    // Der direkt folgende Versuch kann nur aus genau diesem gesicherten Wortlaut entstanden sein.
+    if (unread.value || row.revision + 1 === attempt.revision) await refresh(row, here)
+    else await verifyCurrent(row, here, 'feedback-changed')
     if (here === dialog.session) activity.value = undefined
   })
 
@@ -239,7 +239,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     try {
       if ('value' in reply) {
         local.remember(reply.value, reply.sending)
-        if (draft.value?.id === id && keepText(draft.value, reply.value)) return false
+        if (draft.value?.id === id && keepText(draft.value, reply.value, reply.unsaved)) return false
         show(reply.value, reply.unsaved)
         return true
       }
@@ -253,7 +253,9 @@ export const useFeedbackStore = defineStore('feedback', () => {
 
   const available = computed(() => !removed.value && !blocked.value && !dirty.value && !saving.value)
 
-  const removable = computed(() => available.value && !sending.value && !preview.value && !unread.value)
+  const removable = computed(
+    () => available.value && !sending.value && !newerAttempt.value && !preview.value && !unread.value
+  )
 
   async function remove(confirmedIssue?: number) {
     const row = draft.value
@@ -315,7 +317,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
       return
     }
     local.remember(latest.value, latest.sending)
-    if (keepText(row, latest.value)) return
+    if (keepText(row, latest.value, latest.unsaved)) return
     show(latest.value, latest.unsaved)
     if (!sameFields(latest.value.fields, row.fields)) notice.value = 'feedback-changed'
     else if (!latest.sending && latest.value.status.kind !== 'published' && reason !== 'unclear') notice.value = reason
@@ -348,7 +350,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
 
   async function sendOrCheck(consent?: Preview, decision?: FeedbackDecision) {
     const row = draft.value
-    if (!row || !available.value || sending.value) return
+    if (!row || !available.value || sending.value || newerAttempt.value) return
     const here = dialog.session
     offers.clear()
     clearNotice()
@@ -393,7 +395,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
   }
 
   return {
-    rows,
+    rows: dialog.updates.rows,
     draft,
     fields,
     registration,
@@ -418,7 +420,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     failure,
     preview,
     unread,
-    verifying,
+    verifying: computed(() => verifying.value || newerAttempt.value),
     tooLarge,
     ready,
     blocked,

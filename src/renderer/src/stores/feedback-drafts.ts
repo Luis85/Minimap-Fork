@@ -35,6 +35,8 @@ export function createLocalFeedback() {
   const pendingIssues = computed(() => Array.from(receipts.values(), ({ link }) => link.issue))
   const receipt = shallowRef<Receipt>()
   const dirty = shallowRef(false)
+  // Während des Nachlesens ist der alte Text geschützt, aber keine neue Eingabe.
+  const verifying = shallowRef(false)
   const saving = shallowRef(false)
   const failure = shallowRef<string>()
   const editable = computed(() => !draft.value || draft.value.status.kind === 'draft')
@@ -74,6 +76,7 @@ export function createLocalFeedback() {
     draft.value = row
     fields.value = row?.fields ?? blankFeedback()
     dirty.value = false
+    verifying.value = false
     failure.value = undefined
     if (receipt.value && !protectedAlready) changed()
   }
@@ -151,7 +154,15 @@ export function createLocalFeedback() {
     const listed = rows.value.find((item) => item.id === id)
     const reply = await read(id)
     if (active !== registration.value || !current()) return
-    if (rows.value.find((item) => item.id === id) !== listed || receipts.get(id) !== known) return
+    if (receipts.get(id) !== known) return
+    const now = rows.value.find((item) => item.id === id)
+    if (now !== listed) {
+      // Eine frische Liste kann einen ungesicherten Link derselben Fassung nicht enthalten.
+      if ('value' in reply && reply.unsaved && now?.state === 'unclear' && now.revision === reply.value.revision) {
+        protectPending(reply.value, reply.unsaved)
+      }
+      return
+    }
     if ('reason' in reply) {
       if (reply.reason === 'feedback-missing') forget(id)
       return
@@ -234,6 +245,7 @@ export function createLocalFeedback() {
     version,
     fields,
     dirty,
+    verifying,
     saving,
     failure,
     editable,

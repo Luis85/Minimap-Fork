@@ -9,6 +9,7 @@ const props = defineProps<{ issue: FeedbackIssue; expected: FeedbackAccount; aut
 const feedback = useFeedbackStore()
 const t = useMessages()
 const notice = useTemplateRef('notice')
+const link = useTemplateRef('link')
 const differentAuthor = computed(() => {
   const { expected, author } = props
   if (author.login !== expected.login) return t.value.feedback.differentAuthor(expected.login, author.login)
@@ -16,13 +17,17 @@ const differentAuthor = computed(() => {
   return undefined
 })
 
-defineExpose({ focus: () => notice.value?.focus() })
+function focus() {
+  if (differentAuthor.value || feedback.receipt) notice.value?.focus()
+  else link.value?.focus()
+}
+defineExpose({ focus })
 </script>
 
 <template>
   <p ref="notice" class="issue" tabindex="-1" :role="differentAuthor ? 'alert' : undefined">
     <strong v-if="differentAuthor">{{ differentAuthor }}</strong>
-    <a :href="issue.url" @click.prevent="feedback.openIssue()">{{ t.feedback.issue }} #{{ issue.number }}</a>
+    <a ref="link" :href="issue.url" @click.prevent="feedback.openIssue()">{{ t.feedback.issue }} #{{ issue.number }}</a>
   </p>
   <p v-if="feedback.receipt && !feedback.removed" role="alert">{{ t.feedback.receipt }}</p>
 </template>
