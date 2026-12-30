@@ -250,3 +250,107 @@ it.each([
     )
   }
 )
+
+async function refusedStart(row: SavedDraft['items'][number]) {
+  const chat = await heldStart({ items: [row] })
+  chat.start.mockResolvedValueOnce({ reason: 'busy' })
+  await chat.wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(chat.start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: row.id, prompt: row.text }))
+  expect(chat.api.native.saveDraft).not.toHaveBeenCalled()
+  return chat
+}
+
+it('sichert die neue Kennung vor dem Wiederholungsstart und stellt die alte nach Neustart nicht wieder her', async () => {
+  const row = task('Einmal', 'x')
+  const { wrapper, start, api, server, reply } = await refusedStart(row)
+  let savedAtStart: SavedDraft | undefined
+  start.mockImplementationOnce(() => {
+    savedAtStart = structuredClone(server.saved)
+    return reply.promise
+  })
+
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledTimes(2)
+  const { commandId, prompt } = start.mock.calls[1]![0]
+  expect(commandId).not.toBe(row.id)
+  expect(prompt).toBe(row.text)
+  expect(savedAtStart).toMatchObject({ items: [{ ...row, id: commandId }] })
+  expect(savedAtStart?.revision).not.toBe('r1')
+
+  const accepted = started(commandId, prompt)
+  wrapper.unmount()
+  // Ein neuer Store sieht nur die beim Anbietereinstieg gesicherte Fassung und den Verlauf.
+  api.answer(native.snapshot, () => ({ value: { ...accepted, draft: savedAtStart } }))
+  const reopened = mountWithApp(NativeChat, { props, api }).wrapper
+  await flushPromises()
+  expect(reopened.findAll('section.queue li')).toHaveLength(0)
+  const { sessionId, runId } = accepted.snapshot
+  api.emitFor('native.updated', sessionId, { kind: 'completed', sessionId, runId, sequence: 2 })
+  await vi.advanceTimersByTimeAsync(180)
+  expect(reopened.find('.queue .next').exists()).toBe(false)
+  expect(start).toHaveBeenCalledTimes(2)
+})
+
+it('wartet nach der abgewiesenen Wiederholungssicherung auf die Entwurfswahl und einen neuen Klick', async () => {
+  const row = task('Vorher', 'x')
+  const changed = task('Nachher', 'x')
+  const { wrapper, start, api, server } = await refusedStart(row)
+  const { saveDraft } = api.native
+  const foreign = { ...server.saved, revision: 'r2', text: 'Fremder Entwurf', items: [changed] }
+  server.saved = foreign
+
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledOnce()
+  expect(saveDraft).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ previous: 'r1' }))
+  const attempted = saveDraft.mock.calls[0]![0].draft.items
+  expect(attempted).toEqual([{ ...row, id: expect.any(String) }])
+  expect(attempted[0]?.id).not.toBe(row.id)
+  await expect(saveDraft.mock.results[0]!.value).resolves.toEqual({ reason: 'busy' })
+  expect(server.saved).toEqual(foreign)
+
+  await vi.advanceTimersByTimeAsync(180)
+  expect(start).toHaveBeenCalledOnce()
+  await wrapper.get('.queue .stored').trigger('click')
+  await vi.advanceTimersByTimeAsync(180)
+  expect(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(foreign.text)
+  expect(server.saved.items).toMatchObject([{ ...changed, id: expect.any(String) }])
+  paused(wrapper, [changed.text])
+  expect(start).toHaveBeenCalledOnce()
+
+  start.mockImplementationOnce(async ({ commandId, prompt }) => ({ value: started(commandId, prompt) }))
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledTimes(2)
+  const { commandId, prompt } = start.mock.calls[1]![0]
+  expect(commandId).not.toBe(row.id)
+  expect(prompt).toBe(changed.text)
+  const { sessionId, runId } = started(commandId, prompt).snapshot
+  api.emitFor('native.updated', sessionId, { kind: 'completed', sessionId, runId, sequence: 2 })
+  await vi.advanceTimersByTimeAsync(180)
+  expect(wrapper.findAll('section.queue li')).toHaveLength(0)
+  expect(start).toHaveBeenCalledTimes(2)
+})
+
+it('sendet die Wiederholung bei einem Speicherfehler nicht', async () => {
+  const row = task('Einmal', 'x')
+  const { wrapper, start, api, server } = await refusedStart(row)
+  const { saveDraft } = api.native
+  saveDraft.mockResolvedValueOnce({ reason: 'storage' })
+
+  await wrapper.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledOnce()
+  expect(saveDraft).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      previous: 'r1',
+      draft: expect.objectContaining({ items: [{ ...row, id: expect.any(String) }] })
+    })
+  )
+  expect(saveDraft.mock.calls[0]![0].draft.items[0]?.id).not.toBe(row.id)
+  expect(server.saved).toMatchObject({ revision: 'r1', items: [row] })
+  await vi.advanceTimersByTimeAsync(180)
+  expect(start).toHaveBeenCalledOnce()
+})
