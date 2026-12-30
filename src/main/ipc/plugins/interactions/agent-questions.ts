@@ -13,11 +13,12 @@ import type {
 import type { AbsolutePath } from '../../../../shared/brands'
 import { sentAnswerOf } from '../../../../shared/interactions/custom-page'
 import type { FrameSend } from '../../../../shared/interactions/frame'
+import type { DeliveryStatus } from '../../../../shared/interactions/delivery'
 import { frameQuestionOf } from '../../../../shared/interactions/frame-question'
 import { finalReason, type Interaction } from '../../../../shared/interactions/interaction'
 import { outlineOf } from '../../../../shared/interactions/outline'
 import { createAnswers } from '../../../interaction-frame'
-import type { AnswerHolds, StoredController } from '../../../interaction-mcp'
+import { asksUser, type AnswerHolds, type StoredController } from '../../../interaction-mcp'
 
 type Questions = ImplOf<'agent-questions', 'main'>
 
@@ -32,7 +33,10 @@ const sendOf = ({ version, eventId, ...answer }: QuestionAnswer): FrameSend => {
 const ANSWERS: readonly string[] = ['answer', 'custom_answer', 'request', 'feedback', 'correction', 'declined']
 
 interface QuestionParts {
-  controller: Pick<StoredController, 'interactionsOf' | 'versionTimes' | 'book' | 'submit' | 'viewOf' | 'deliveries'>
+  controller: Pick<
+    StoredController,
+    'interactionsOf' | 'versionTimes' | 'book' | 'submit' | 'viewOf' | 'deliveries' | 'isReadable'
+  >
   now: () => number
   /** Ob Agenten in diesem Projekt Fragen lesen dürfen. */
   enabled(root: AbsolutePath): boolean
@@ -41,9 +45,7 @@ interface QuestionParts {
 
 export function agentQuestionsOf({ controller, now, enabled, holds }: QuestionParts): Questions {
   const answers = createAnswers(controller, now)
-  // Berichte und Quiz haben eigene Wege, und was nur zur Kenntnis ist, fragt nichts.
-  const asked = (root: AbsolutePath) =>
-    controller.interactionsOf(root).filter(({ purpose, mode }) => purpose === 'decision' && mode !== 'informational')
+  const asked = (root: AbsolutePath) => controller.interactionsOf(root).filter(asksUser)
   const found = (root: AbsolutePath, id: string) => asked(root).find((one) => one.id === id)
 
   /** Eigene Worte lassen die Frage im Vertrag offen; für den Nutzer ist sie damit beantwortet. */
@@ -53,10 +55,11 @@ export function agentQuestionsOf({ controller, now, enabled, holds }: QuestionPa
     return finalReason(interaction, now())?.reason ?? 'open'
   }
 
-  const isOutstanding = ({ id, owner }: Interaction): boolean =>
+  /** Der Agent hat sie nicht oder bestätigte sie noch nicht. */
+  const isUnconfirmed = ({ id, owner }: Interaction): boolean =>
     controller
       .deliveries(owner.environmentId)
-      .some(({ interactionId, status }) => interactionId === id && status === 'outstanding')
+      .some(({ interactionId, status }) => interactionId === id && status !== 'waiting')
 
   function titleOf(interaction: Interaction): string {
     const heading = interaction.title ?? interaction.content['title'] ?? frameQuestionOf(interaction)?.question.text
@@ -80,7 +83,7 @@ export function agentQuestionsOf({ controller, now, enabled, holds }: QuestionPa
     const chosen = shown?.block === 'choice'
     const sent = sentAnswerOf(interaction, chosen ? id : undefined)
     const glance = glanceOf(interaction)
-    const hold = isOutstanding(interaction) ? holds.of(interaction.id) : undefined
+    const hold = isUnconfirmed(interaction) ? holds.of(interaction.id) : undefined
     const outline = chosen ? [] : outlineOf(interaction.content, [glance.title, text ?? ''])
     return {
       ...glance,
@@ -99,24 +102,32 @@ export function agentQuestionsOf({ controller, now, enabled, holds }: QuestionPa
     }
   }
 
-  /** Was noch kein Lauf abholte. Ein angebotenes Ereignis hat sein Agent schon, auch wenn er es nicht bestätigte. */
+  /** Ein angebotenes Ereignis hat sein Agent schon, auch wenn er es nicht bestätigte. */
+  function pendingState(root: AbsolutePath, status: DeliveryStatus): PendingAnswer['state'] {
+    if (status === 'waiting') return 'waiting'
+    if (status === 'offered') return 'fetched'
+    return enabled(root) ? 'ready' : 'off'
+  }
+
+  /** Was der Agent noch nicht bestätigte. */
   function pendingIn(root: AbsolutePath): PendingAnswer[] {
     const own = new Map(asked(root).map((one) => [one.id, one]))
     return controller.deliveries(root).flatMap(({ interactionId, eventId, sessionId, status, kind }) => {
       const interaction = own.get(interactionId)
-      if (!interaction || status === 'offered' || !ANSWERS.includes(kind)) return []
-      const state = status === 'waiting' ? 'waiting' : enabled(root) ? 'ready' : 'off'
+      if (!interaction || !ANSWERS.includes(kind)) return []
+      const state = pendingState(root, status)
       return [{ id: interactionId, eventId, session: sessionId, title: titleOf(interaction), state }]
     })
   }
 
   return {
-    pending: async ({ root }) => ({ value: pendingIn(root) }),
+    pending: async ({ root }) => (controller.isReadable(root) ? { value: pendingIn(root) } : { reason: 'unreadable' }),
     async held({ id, hold }) {
       holds.set(id, hold)
       return { value: true }
     },
-    list: async ({ root }) => ({ value: asked(root).map(glanceOf) }),
+    list: async ({ root }) =>
+      controller.isReadable(root) ? { value: asked(root).map(glanceOf) } : { reason: 'unreadable' },
     async read({ root, id }) {
       const interaction = found(root, id)
       return interaction ? { value: questionOf(interaction) } : { reason: 'missing' }

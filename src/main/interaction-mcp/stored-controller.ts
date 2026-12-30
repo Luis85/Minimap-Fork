@@ -112,9 +112,15 @@ function storeKeeping(
   /** Die Ansicht je Interaktion (lokale Auswahl); jeder Schreibschritt nimmt sie mit, keiner setzt sie zurück. */
   const views = new Map<string, CheckpointView>()
   const viewOf = (id: string): CheckpointView => views.get(id) ?? EMPTY_VIEW
+  /**
+   * Die offenen Aufträge je Umgebung, bis hier jemand schreibt oder neu liest: Jedes Lesen prüft die ganze Datei, und nach
+   * ihnen fragen die Zustellung und jede Liste am Handy (remote-control/432).
+   */
+  const jobs = new Map<string, ReturnType<BookKeeping['pending']>>()
   /** Merkt die Zeit eines gelungenen Schreibschritts und gibt sein Ergebnis weiter. Die gemerkten Zeiten gelten danach nicht mehr. */
   const touch = (id: string, refused: Refusal | undefined): Refusal | undefined => {
     known.delete(id)
+    jobs.clear()
     if (!refused) touched.set(id, now())
     return refused
   }
@@ -122,6 +128,7 @@ function storeKeeping(
     scope,
     refuses: (interaction) => outOfScope(scope, interaction),
     restore(environmentId) {
+      jobs.delete(environmentId)
       for (const [id, one] of known) if (one.environmentId === environmentId) known.delete(id)
       const loaded = store.load(environmentId)
       // Eine ganz unlesbare Datei gilt als leer: Erst das nächste Schreiben sichert sie und nennt den Verlust.
@@ -162,15 +169,22 @@ function storeKeeping(
       return touch(interaction.id, 'reason' in committed ? reasonOf(committed) : undefined)
     },
     acknowledge(interaction, through) {
+      jobs.clear()
       const acked = store.acknowledge(interaction.owner.environmentId, interaction.id, through)
       return 'reason' in acked ? reasonOf(acked) : acked.interaction
     },
     pending(environmentId) {
+      const before = jobs.get(environmentId)
+      if (before) return before
       const pending = store.pending(environmentId)
-      return 'reason' in pending ? undefined : pending.map(({ job }) => job)
+      if ('reason' in pending) return undefined
+      const found = pending.map(({ job }) => job)
+      jobs.set(environmentId, found)
+      return found
     },
     offered(interaction, event) {
       // Nur Antworten und der Ablauf haben einen Auftrag; `closed` meldet der Speicher als `missing`.
+      jobs.clear()
       store.markAttempt(interaction.owner.environmentId, interaction.id, event.eventId)
     }
   }

@@ -6,7 +6,7 @@ import * as v from 'valibot'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { jsonAnswerSenders } from '@src/main/adapters/app-data/answer-senders'
 import { answerDelivery } from '@src/main/device-sessions'
-import { createAnswerHolds, createStoredController } from '@src/main/interaction-mcp'
+import { answersFromComputer, createAnswerHolds, createStoredController } from '@src/main/interaction-mcp'
 import { agentQuestionsOf } from '@src/main/ipc/plugins/interactions/agent-questions'
 import type { SessionId } from '@src/shared/brands'
 import type { CoreEvent } from '@src/shared/contract/events'
@@ -64,12 +64,17 @@ async function app(place: Disk = disk(), { name = 'fake', isShared = false } = {
     place.store
   )
   controller.onChange(changed)
-  const questions = agentQuestionsOf({ controller, now: () => NOW, enabled: () => state.isEnabled, holds })
+  const senders = jsonAnswerSenders(place.senders)
+  const questionsOver = (over: typeof controller) =>
+    agentQuestionsOf({ controller: over, now: () => NOW, enabled: () => state.isEnabled, holds })
+  const questions = questionsOver(controller)
+  /** Wie im Fenster: Vor der Antwort steht fest, dass sie vom Rechner kam. */
+  const atComputer = questionsOver(answersFromComputer(controller, senders))
   const parts = shareable({
     ...{ provider, data: place.data, stock: place.stock },
     sources: {
       agentQuestions: () => questions,
-      answerSenders: jsonAnswerSenders(place.senders),
+      answerSenders: senders,
       openEnvironments: () => state.open,
       events: {
         every: (hear) => (heard.add(hear), () => void heard.delete(hear)),
@@ -114,8 +119,8 @@ async function app(place: Disk = disk(), { name = 'fake', isShared = false } = {
     return (reply.value as { interactionId: string }).interactionId
   }
   /** Am Rechner beantwortet. */
-  const answer = (id: string, eventId = `antwort-${id}`) =>
-    questions.answer({
+  const answer = (id: string, eventId = `antwort-${id}`, from = atComputer) =>
+    from.answer({
       ...{ root, id },
       answer: { action: 'option', version: 1, eventId: eventIdFrom(eventId)!, optionId: 'blau' }
     })
@@ -125,7 +130,10 @@ async function app(place: Disk = disk(), { name = 'fake', isShared = false } = {
   const settled = async () => {
     for (let i = 0; i < 40; i++) await new Promise((done) => setImmediate(done))
   }
-  return { ...parts, ...{ provider, runs, state, controller, holds, ask, answer, fetch, publish, pass, stop, settled } }
+  /** Eine Antwort aus der Zeit, als niemand ihre Herkunft vermerkte. */
+  const answerAsBefore = (id: string) => answer(id, `alt-${id}`, questions)
+  const own = { ...{ provider, runs, state, controller, holds, senders }, ...{ ask, answer, answerAsBefore, fetch } }
+  return { ...parts, ...own, ...{ publish, pass, stop, settled } }
 }
 type App = Awaited<ReturnType<typeof app>>
 
@@ -354,6 +362,63 @@ describe('Endet Minimap zwischen Sichern und Zustellen', () => {
   })
 })
 
+describe('Ist nicht bekannt, von wem sie kam, beginnt nichts von selbst', () => {
+  it('auch nicht mit einer alten Antwort beim ersten Start nach dem Update', async () => {
+    const place = disk()
+    const before = await app(place)
+    const { id } = await asked(before)
+    before.stop()
+    await before.answerAsBefore(id)
+
+    const after = await app(place)
+    await vi.waitFor(() => expect(after.holds.of(id)).toBe('unclear'))
+    await after.settled()
+    expect(after.runs).toEqual([])
+    expect(after.controller.deliveries(root)).toHaveLength(1)
+  })
+
+  it('auch nicht, wenn sich die Herkunft nicht lesen lässt', async () => {
+    const running = await app()
+    const { id } = await asked(running)
+    vi.spyOn(running.senders, 'of').mockReturnValue({ reason: 'unreadable' })
+    await running.answer(id)
+    await vi.waitFor(() => expect(running.holds.of(id)).toBe('unread'))
+    expect(woke(running)).toEqual([])
+  })
+})
+
+it('zählt eine Antwort am Rechner nicht, bleibt auch kein Vermerk', async () => {
+  const running = await app()
+  const { sessionId, id } = await asked(running)
+  const answers = answersFromComputer(running.controller, running.senders)
+  expect(answers.submit(interactionIdFrom(id)!, { eventId: 'falsch', kind: 'answer' })).toHaveProperty('reason')
+  expect(running.senders.of(sessionId, 'falsch')).toEqual({ reason: 'unknown' })
+})
+
+it('bricht der Lauf ab, nachdem der Agent sie abholte, erfährt es der Nutzer', async () => {
+  const running = await app()
+  const { sessionId, id } = await asked(running)
+  await running.answer(id)
+  await vi.waitFor(() => expect(woke(running)).toHaveLength(1))
+  await running.fetch(sessionId, id, false)
+  await running.provider.interrupt({ sessionId, runId: woke(running)[0]!.input.runId })
+  await vi.waitFor(() => expect(running.holds.of(id)).toBe('unconfirmed'))
+  expect(woke(running)).toHaveLength(1)
+})
+
+it('in einem archivierten Chat wartet sie, bis er zurück ist', async () => {
+  const running = await app()
+  const { sessionId, id } = await asked(running)
+  const found = running.sessions.find(root, sessionId)
+  if ('value' in found) await found.value.close()
+  expect(running.sessions.archive(root, sessionId)).toEqual({ value: true })
+  await running.answer(id)
+  await vi.waitFor(() => expect(running.holds.of(id)).toBe('archived'))
+  expect(woke(running)).toEqual([])
+  expect(running.sessions.unarchive(root, sessionId)).toEqual({ value: true })
+  await vi.waitFor(() => expect(woke(running)).toHaveLength(1))
+})
+
 describe('Vom Handy beantwortet', () => {
   async function answered(place: Disk = disk()) {
     const running = await app(place, { isShared: true })
@@ -401,6 +466,39 @@ describe('Vom Handy beantwortet', () => {
     await place.stock.devices.revoke(device)
     const after = await app(place, { isShared: true })
     await vi.waitFor(() => expect(after.holds.of('frage-1')).toBe('right'))
+    expect(after.runs).toEqual([])
+  })
+
+  it.each([
+    ['die Aufträge', (place: Disk) => vi.spyOn(place.store, 'pending').mockReturnValue({ reason: 'unavailable' })],
+    ['die Herkunft', (place: Disk) => vi.spyOn(place.senders, 'read').mockReturnValue({ ok: false, reason: 'io' })]
+  ])('lassen sich %s nicht lesen, löst ein entferntes Gerät auch danach nichts aus', async (_name, unreadable) => {
+    const place = disk()
+    const { running, device, stop } = await answered(place)
+    stop()
+    running.runs[0]!.finish('Ich habe gefragt.')
+    await running.settled()
+    await place.stock.devices.revoke(device)
+    const broken = unreadable(place)
+    const after = await app(place, { isShared: true })
+    await after.settled()
+    expect(after.runs).toEqual([])
+    broken.mockRestore()
+    after.publish('interactions.changed')
+    await vi.waitFor(() => expect(after.holds.of('frage-1')).toBe('right'))
+    expect(after.runs).toEqual([])
+  })
+
+  it('gilt sie nach einer kaputten Datei nicht als vom Rechner', async () => {
+    const place = disk()
+    const { running, device, stop } = await answered(place)
+    stop()
+    running.runs[0]!.finish('Ich habe gefragt.')
+    await running.settled()
+    await place.stock.devices.revoke(device)
+    vi.spyOn(place.senders, 'read').mockReturnValue({ ok: false, reason: 'corrupt' })
+    const after = await app(place, { isShared: true })
+    await vi.waitFor(() => expect(after.holds.of('frage-1')).toBe('unread'))
     expect(after.runs).toEqual([])
   })
 

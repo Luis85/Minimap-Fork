@@ -27,6 +27,7 @@ import {
   type NetworkGrants
 } from '../../../interaction-frame'
 import {
+  answersFromComputer,
   createInteractionSettings,
   createPublication,
   repeatsInController,
@@ -220,7 +221,7 @@ export function composeInteractions(
     const copies = fileCopies && fileGrants && createGuestCopies(fileCopies, fileGrants)
     return composeInteractionFrame({
       parts,
-      controller,
+      controller: answersFromComputer(controller, profile.senders),
       log,
       own,
       packages,

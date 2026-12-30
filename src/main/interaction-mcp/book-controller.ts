@@ -451,6 +451,8 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     restoreVersion: typeof restoreVersion
     reviseModel: typeof reviseModel
     deliveries: typeof deliveries
+    /** Ob sich Fragen und Aufträge der Umgebung gerade lesen lassen; sonst heißt eine leere Liste nichts. */
+    isReadable(environmentId: string): boolean
     book(): typeof book
     /** Liest jede schon gelesene Umgebung neu: Was der Speicher entfernt hat, verlässt das Buch. */
     reload(): void
@@ -474,6 +476,7 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     restoreVersion,
     reviseModel,
     deliveries,
+    isReadable: (environmentId) => restore(environmentId) && !!keeping.pending(environmentId),
     book: () => book,
     reload() {
       for (const environmentId of [...restored]) resync(environmentId)

@@ -71,24 +71,33 @@ it.each(['App', 'Server'] as const)(
   async (place) => {
     const { row, view, answer, controller } = await asked(place)
     expect(await row()).toMatchObject({ status: 'needs-you', asks: { kind: 'question', subject: 'Welche Farbe?' } })
-    expect((await view())?.questions).toMatchObject([{ id: 'frage-1', state: 'open', options: content.options }])
+    // Im Chat dasselbe wie in der Liste: Solange eine Frage wartet, ist er nicht frei.
+    expect(await view()).toMatchObject({
+      status: 'needs-you',
+      questions: [{ id: 'frage-1', state: 'open', options: content.options }]
+    })
 
     expect(await answer()).toMatchObject({ taken: true, question: { state: 'answered', answer: { optionId: 'blau' } } })
 
     expect(await row()).not.toHaveProperty('asks')
     expect((await row()).status).not.toBe('needs-you')
-    expect((await view())?.questions).toMatchObject([{ state: 'answered' }])
+    const after = await view()
+    expect(after?.questions).toMatchObject([{ state: 'answered' }])
+    expect(after?.status).not.toBe('needs-you')
     expect(controller.book().interactions['frage-1']?.events).toHaveLength(1)
   }
 )
 
-it('die zweite Antwort zählt nicht und bekommt die erste zu sehen', async () => {
-  const { answer } = await asked()
+it('die zweite Antwort zählt nicht, bekommt die erste zu sehen und hinterlässt keinen Vermerk', async () => {
+  const { answer, sources } = await asked()
   await answer()
   expect(await answer({ eventId: eventIdFrom('anderes')!, optionId: 'rot' } as never)).toMatchObject({
     taken: false,
     question: { state: 'answered', answer: { optionId: 'blau' } }
   })
+  const senderOf = (event: string) => sources.answerSenders.of('irgendeine' as SessionId, event)
+  expect(senderOf('handy')).toHaveProperty('device')
+  expect(senderOf('anderes')).toEqual({ reason: 'unknown' })
 })
 
 it('ohne das Recht für Freigaben lässt sie sich lesen, aber weder beantworten noch ablehnen', async () => {
