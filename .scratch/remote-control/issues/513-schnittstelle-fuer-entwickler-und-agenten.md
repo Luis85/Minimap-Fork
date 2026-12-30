@@ -6,7 +6,7 @@
 
 **Blocked by:** 510, 511, 512
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Server als Engine](../specs/server-als-engine.md) · Anforderung A4
 
@@ -28,3 +28,4 @@ Die Operationen des Katalogs haben das schon (`src/shared/agent-api/cli-face.ts`
 ## Comments
 
 - 30.12.2026: Angelegt aus dem Gespräch mit dem Nutzer.
+- 30.12.2026: Vom Nutzer freigegeben.

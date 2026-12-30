@@ -6,7 +6,7 @@
 
 **Blocked by:** 510
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Server als Engine](../specs/server-als-engine.md) · Entscheidung 4 · Anforderungen A1, A4 · Verwandt: 148 (dessen Kriterien gelten hier mit), 482, agenten-zugriff/46
 
@@ -32,3 +32,4 @@ Menü und Rückfragen gehen heute nur über die Pipes zum startenden Terminal. A
 ## Comments
 
 - 30.12.2026: Angelegt aus dem Gespräch mit dem Nutzer.
+- 30.12.2026: Vom Nutzer freigegeben.

@@ -6,7 +6,7 @@
 
 **Blocked by:** 510
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Server als Engine](../specs/server-als-engine.md) · Entscheidungen 2 und 3 · Anforderung A4 · Verwandt: 377, 482
 
@@ -28,3 +28,4 @@ Das Protokoll liegt in `main.log`; das Menü liest es schon mit (482). Der Neust
 ## Comments
 
 - 30.12.2026: Angelegt aus dem Gespräch mit dem Nutzer.
+- 30.12.2026: Vom Nutzer freigegeben.

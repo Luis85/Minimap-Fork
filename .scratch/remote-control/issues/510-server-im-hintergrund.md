@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Server als Engine](../specs/server-als-engine.md) · Entscheidungen 1 bis 3 · Anforderungen A1, A3 · Verwandt: 148, 366
 
@@ -33,3 +33,4 @@ Plan: [Server als Engine](../specs/server-als-engine.md) · Entscheidungen 1 bis
 ## Comments
 
 - 30.12.2026: Angelegt aus dem Gespräch mit dem Nutzer.
+- 30.12.2026: Vom Nutzer freigegeben.

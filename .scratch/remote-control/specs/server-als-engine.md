@@ -29,14 +29,10 @@ Vom Nutzer am 30.12.2026 angenommen („accepted“).
 
 1. **Der Server ist die Engine**, alles andere ist Client. Je Profil läuft einer.
 2. **Zwei Betriebsarten:** interaktiv und Hintergrund, beide aus der CLI. Die App startet ihn von selbst, sonst startet ihn kein Befehl.
-3. **Wer ihn startet, beendet ihn** (ADR 0071). Laufende Arbeit warnt vorher.
+3. **Wer ihn startet, beendet ihn** (ADR 0071). Laufende Arbeit warnt vorher. Ausnahme: Ist Remote Control eingeschaltet, läuft er weiter, wenn die App beendet wird.
 4. **`minimap console` darf koppeln und Rechte geben**, an jedem interaktiven Terminal, nie aus einer Agenten-Session.
 5. **Reihenfolge:** erst die Bedienung, dann die Terminals, dann der eigene Prozess ohne Electron. Die Befehle ändern sich dabei nicht.
 6. **Terminals:** Der Server hält die Shells ([Gemeinsames Terminal](gemeinsames-terminal.md)). Auch das Fenster der App zeigt sie.
-
-## Offen
-
-- **Endet der Server mit der App?** Nach Entscheidung 3 ja, wenn die App ihn startete. [376](../issues/376-remote-control-laeuft-immer-ueber-den-server.md) hält vom 29.12.2026 fest, dass er weiterläuft, wenn die App beendet wird. Vorschlag: Er läuft weiter, solange Remote Control eingeschaltet ist, sonst endet er mit der App.
 
 ## Reihenfolge
 

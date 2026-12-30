@@ -13,7 +13,7 @@ branch: "feature/server-als-engine"
 base: "main"
 worktree: ".claude/worktrees/feature-server-als-engine"
 created_at: "2026-12-30T21:30:48.342Z"
-updated_at: "2026-12-30T21:30:56.189Z"
+updated_at: "2026-12-30T21:33:10.463Z"
 github:
   number: 442
   url: "https://github.com/MichaelKayos/Minimap/pull/442"
@@ -27,12 +27,12 @@ github:
     - "claimed"
     - "stage:refinement"
   milestone: null
-  head_sha: "2476e86f022b97b23f0cd114ec98ea30aba7cfce"
+  head_sha: "ffaf163f2578b779732310cfd7ee62faf13d23f3"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "clean"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
@@ -40,21 +40,21 @@ github:
   checks:
     passing: 0
     failing: 0
-    pending: 0
-    skipped: 0
+    pending: 2
+    skipped: 10
     failing_names: []
-  additions: 372
+  additions: 418
   deletions: 3
   changed_files: 18
-  commits: 1
+  commits: 2
   comments: 0
   closing_issues: []
   created_at: "2026-12-30T21:30:52Z"
-  updated_at: "2026-12-30T21:30:55Z"
+  updated_at: "2026-12-30T21:33:08Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-30T21:30:56.189Z"
+  synced_at: "2026-12-30T21:33:10.463Z"
 ---
 
 # Server als Engine: interaktiv oder im Hintergrund, alles andere ist Client
@@ -82,14 +82,14 @@ flowchart LR
 
 ## Tickets
 
-- `.scratch/remote-control/issues/510-server-im-hintergrund.md` · offen, zuerst
+- `.scratch/remote-control/issues/510-server-im-hintergrund.md` · offen, freigegeben, zuerst
 - `.scratch/remote-control/issues/511-status-protokoll-neustart.md` · offen
 - `.scratch/remote-control/issues/512-minimap-console.md` · offen
 - `.scratch/remote-control/issues/513-schnittstelle-fuer-entwickler-und-agenten.md` · offen
 - `.scratch/remote-control/issues/514-fenster-zeigt-gemeinsame-shells.md` · offen
 - `.scratch/remote-control/issues/515-kern-ohne-electron-zuschneiden.md` · offen, Untersuchung
 
-Plan: `.scratch/remote-control/specs/server-als-engine.md`. Erster Schritt: 510.
+Plan: `.scratch/remote-control/specs/server-als-engine.md`. Gebaut wird in eigenen PRs, zuerst 510.
 
 ## Von Hand prüfen
 
@@ -97,8 +97,7 @@ Plan: `.scratch/remote-control/specs/server-als-engine.md`. Erster Schritt: 510.
 
 ## Offen
 
-- Endet der Server mit der App, wenn sie ihn gestartet hat? Der Plan und Ticket 376 widersprechen sich; ein Vorschlag steht im Plan.
-- Alle Tickets stehen auf `needs-triage`. Kein Code der App geändert.
+- Nur Plan, ADR und Tickets, kein Code der App. Die Tickets bleiben darum offen und stehen nicht in der Prüfspalte. 510 bis 513 sind freigegeben, 514 und 515 noch nicht.
 
 ## Änderungen
 

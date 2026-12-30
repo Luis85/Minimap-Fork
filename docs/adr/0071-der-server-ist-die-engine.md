@@ -8,7 +8,7 @@
 
 - **Der Server ist der Kern.** Er hält Sessions, Shells und Zustand. Fenster, CLI, Terminals, Geräte und Agenten sind Clients. Je Profil läuft weiter genau einer.
 - **Drei Wege starten ihn:** die App, `minimap serve` mit Menü und `minimap serve --background`. Kein anderer Befehl startet ihn, auch kein Agent.
-- **Wer ihn startet, beendet ihn.** Startete ihn die App, endet er mit ihrem „Beenden“, mit Warnung bei laufender Arbeit. Startete ihn die CLI, läuft er bis `minimap stop`; im Vordergrund auch bis Strg+C oder bis das Terminal schließt.
+- **Wer ihn startet, beendet ihn.** Startete ihn die App, endet er mit ihrem „Beenden“, mit Warnung bei laufender Arbeit. Ausnahme: Ist Remote Control eingeschaltet, läuft er ohne Fenster und Tray weiter, bis es ausgeschaltet ist oder ihn jemand beendet. Startete ihn die CLI, läuft er bis `minimap stop`; im Vordergrund auch bis Strg+C oder bis das Terminal schließt.
 - **Das Menü öffnet sich an jedem interaktiven Terminal** (`minimap console`) und darf dort Geräte koppeln und Rechte vergeben, nie aus der Session eines Agenten.
 - **Zwei Schritte.** Zuerst bleiben Server und App ein Programm, und das Fenster öffnet sich im Prozess des Servers. Später läuft der Server ohne Electron und die App als eigener Prozess. Die Befehle sind in beiden Schritten dieselben.
 
