@@ -72,14 +72,14 @@ export function separateRecovery(
 ) {
   const starting = queue.sending ? queue.items[0] : undefined
   function offered(row: Waiting) {
-    // Bis zur Antwort hält das eigene Fenster die gesendete Fassung noch
-    // in der Liste, selbst wenn der Verlauf den Start erst später zeigt.
-    if (starting?.attempted === row.id && starting.id === row.id && starting.text !== row.text) return true
-    const turn = turns.get(row.id)
-    if (!turn || !sent.has(row.id) || sent.get(row.id) === row.text) return false
+    if (sent.get(row.id) === row.text) return false
     const matches = (item: Waiting) => item.id === row.id && item.text === row.text
-    if (!previous || queue.recovery?.some(matches)) return true
-    const old = previous.find((item) => item.id === row.id)
+    // Beim nächsten Öffnen oder nach einer Ablehnung kann der Start aus
+    // Liste und Verlauf verschwunden sein. Über den anderen Text ist noch nicht entschieden.
+    if (queue.recovery?.some(matches)) return true
+    if (starting?.attempted === row.id && starting.id === row.id && starting.text !== row.text) return true
+    if (!turns.has(row.id) || !sent.has(row.id)) return false
+    const old = previous?.find((item) => item.id === row.id)
     // Erstmals beim Nachlesen sichtbar: Auch vor dem ersten Ereignis
     // bestätigt die andere Fassung diesen Wortlaut nicht.
     if (!old) return true
