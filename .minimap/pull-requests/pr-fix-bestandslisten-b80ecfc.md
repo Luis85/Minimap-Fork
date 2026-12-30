@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-fix-bestandslisten-b80ecfc"
 title: "Bestandslisten für fünf ungeprüfte Architekturregeln"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-30T19:38:29.778Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "fix/bestandslisten-architekturregeln"
 base: "docs/konformitaet-2026-12-29"
 worktree: ".claude/worktrees/fix-bestandslisten-architekturregeln"
 created_at: "2026-12-30T19:38:29.778Z"
-updated_at: "2026-12-30T19:38:29.778Z"
-github: null
+updated_at: "2026-12-30T19:42:26.354Z"
+github:
+  number: 437
+  url: "https://github.com/MichaelKayos/Minimap/pull/437"
+  node_id: "PR_kwDOWAAyNc8AAAABboyrxw"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "d8fd4b8618c28918fd18e6575296d1a34b3e0c98"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 0
+    failing_names: []
+  additions: 712
+  deletions: 11
+  changed_files: 7
+  commits: 2
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-30T19:42:22Z"
+  updated_at: "2026-12-30T19:42:25Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-30T19:42:26.354Z"
 ---
 
 # Bestandslisten für fünf ungeprüfte Architekturregeln
 
-`pr-fix-bestandslisten-b80ecfc` · noch nicht auf GitHub · Stufe: in-development
+`pr-fix-bestandslisten-b80ecfc` · [#437](https://github.com/MichaelKayos/Minimap/pull/437) · Stufe: in-development
 
 ## Worum es geht
 
@@ -71,5 +109,9 @@ github: null
 - [ ] `CI grün` auf dem letzten Commit
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-fix-bestandslisten-b80ecfc -->
 
 ## Kommentare
