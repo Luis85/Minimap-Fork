@@ -3,7 +3,6 @@
  * Die Checks auf dem Rechner (checks/06): zuerst die, die nur dieser Pull Request hat, mit den Wegen, sie zu ändern
  * (checks/21), darunter die des Projekts. Oben steht, wie viele der Pflicht-Checks bestanden sind.
  */
-import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, ref } from 'vue'
 import type { CheckFields } from '../../../../../shared/pr-checks'
 import type { ProjectCheckView } from '../../../../../shared/pull-request-view'
@@ -15,6 +14,7 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import { filterWords, fitsFilter } from '../../pulls/pull-checks'
 import type { CheckPlace } from '../../route'
 import FilterChip from '../ui/FilterChip.vue'
+import PullCheckAdd from './PullCheckAdd.vue'
 import PullCheckPart from './PullCheckPart.vue'
 import PullCheckForm from './PullCheckForm.vue'
 import PullCheckRemoval from './PullCheckRemoval.vue'
@@ -142,8 +142,7 @@ async function remove(): Promise<void> {
       @change="show('form', $event)"
       @remove="show('removal', $event)"
     >
-      <UButton v-if="changeable" class="my-2" :disabled="locked" @click="show('form')">{{ own.add }}</UButton>
-      <p v-else-if="hint" class="m-0 mt-1 text-sm text-muted">{{ hint }}</p>
+      <PullCheckAdd :hint="hint" :locked="locked" @add="show('form')" />
     </PullCheckPart>
     <PullCheckPart :part="projectPart" :locked="true" :place-of="placeOf" @open="navigation.openCheck" />
     <PullCheckForm
