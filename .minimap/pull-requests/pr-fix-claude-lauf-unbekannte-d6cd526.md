@@ -62,7 +62,9 @@ nichts
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [ ] `npm run check:push` und `npm run quality:change`
+- [x] Unit-Tests von Claude-Adapter und Sessions (1.102), Typen, ESLint der geänderten Dateien, fallow und `quality:change`, vor dem letzten Merge von `main`
+- [x] Unabhängig gegengelesen, Befunde behoben
+- [ ] `npm run check:push` und oxlint: hier nicht gelaufen (Speicher), prüft die CI
 - [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
