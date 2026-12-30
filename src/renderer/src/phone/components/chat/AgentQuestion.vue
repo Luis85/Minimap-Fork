@@ -6,9 +6,8 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { RemoteQuestion } from '../../../../../shared/remote/question'
 import { MESSAGE_LIMIT } from '../../../../../shared/remote'
-import { useMessages } from '../../../composables/use-i18n'
-import { subjectOf } from '../../chat/question-subject'
 import { useQuestionAnswer, type GivenAnswer } from '../../composables/use-question-answer'
+import { useQuestionSubject } from '../../composables/use-question-subject'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useTapGuard } from '../../composables/use-tap-guard'
 import AskCard from './AskCard.vue'
@@ -33,7 +32,7 @@ const emit = defineEmits<{ renew: [question: RemoteQuestion]; close: []; keep: [
 /** Der angefangene Text; er bleibt auf diesem Gerät. */
 const own = defineModel<string>('own', { required: true })
 const t = useRemoteText()
-const messages = useMessages()
+const subjectOf = useQuestionSubject()
 const card = useTemplateRef<{ $el: HTMLElement }>('card')
 const OWN = ' own'
 const { answer, underway, problem } = useQuestionAnswer(props.session, (question) => emit('renew', question))
@@ -45,7 +44,7 @@ const heading = computed(() => {
   if (state !== 'open') return t.value.questions.state[state]
   return blocking ? `${t.value.question} · ${t.value.questions.blocking}` : t.value.question
 })
-const subject = computed(() => subjectOf(props.question, messages.value))
+const subject = computed(() => subjectOf(props.question))
 /** Der Text galt einer früheren Fassung: Er geht erst hinaus, wenn der Nutzer ihn ändert oder ausdrücklich behält. */
 const outdated = computed(() => !!own.value.trim() && props.ownFor !== props.question.version)
 const chosen = ref(own.value.trim() && !outdated.value ? OWN : '')

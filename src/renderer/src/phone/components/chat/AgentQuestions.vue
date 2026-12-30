@@ -3,10 +3,9 @@
 import { computed, nextTick, ref, toRef, useTemplateRef, watch } from 'vue'
 import type { RemoteView } from '../../../../../shared/remote'
 import type { RemoteQuestion } from '../../../../../shared/remote/question'
-import { useMessages } from '../../../composables/use-i18n'
-import { subjectOf } from '../../chat/question-subject'
 import { questionKey, useAgentQuestions, versionKey } from '../../composables/use-agent-questions'
 import { usePhone } from '../../composables/use-phone'
+import { useQuestionSubject } from '../../composables/use-question-subject'
 import { useRemoteText } from '../../composables/use-remote-text'
 import AgentQuestion from './AgentQuestion.vue'
 
@@ -24,7 +23,7 @@ const { shown, renew, close } = useAgentQuestions(
   draftOf
 )
 const t = useRemoteText()
-const messages = useMessages()
+const subjectOf = useQuestionSubject()
 const place = useTemplateRef<HTMLElement>('place')
 const standOf = ({ id, version, state }: RemoteQuestion): string => `${id} ${version} ${state}`
 /**
@@ -38,8 +37,7 @@ watch(shown, (now, before) => {
   const over = now.find(
     ({ id, state }) => state !== 'open' && before.some((one) => one.id === id && one.state === 'open')
   )
-  if (over && over.state !== 'open')
-    said.value = `${t.value.questions.state[over.state]}: ${subjectOf(over, messages.value)}`
+  if (over && over.state !== 'open') said.value = `${t.value.questions.state[over.state]}: ${subjectOf(over)}`
 })
 function write({ id, version }: RemoteQuestion, text: string): void {
   if (text) {

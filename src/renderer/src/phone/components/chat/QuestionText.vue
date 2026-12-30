@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Was der Agent fragt (remote-control/431): die Frage und, wo es keine Auswahl ist, ihr Inhalt als Zeilen. */
 import type { RemoteQuestion } from '../../../../../shared/remote/question'
-import { isNamed } from '../../chat/question-subject'
+import { isNamed } from '../../composables/use-question-subject'
 import { useRemoteText } from '../../composables/use-remote-text'
 
 defineProps<{ question: RemoteQuestion; subject: string }>()

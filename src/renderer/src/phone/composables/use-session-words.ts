@@ -3,10 +3,9 @@ import { computed, type Ref } from 'vue'
 import type { RemoteHistory, RemoteView } from '../../../../shared/remote'
 import { questionParts } from '../../../../shared/sessions/native-question'
 import { answeredWords, askWords, heldWords, type Given } from '../chat/ask-words'
-import { useMessages } from '../../composables/use-i18n'
-import { subjectOf } from '../chat/question-subject'
 import { sessionStatusWord } from '../../sessions/status'
 import type { useAsked } from './use-asked'
+import { useQuestionSubject } from './use-question-subject'
 import { useRemoteText } from './use-remote-text'
 import { useSpokenAnswer } from './use-spoken-answer'
 
@@ -22,7 +21,7 @@ interface Told extends Pick<ReturnType<typeof useAsked>, 'request' | 'asked'> {
 
 export function useSessionWords({ view, history, status, complete, request, asked, told }: Told) {
   const t = useRemoteText()
-  const messages = useMessages()
+  const subjectOf = useQuestionSubject()
   const word = computed(() =>
     complete.value && status.value === 'free' ? t.value.idea.complete : sessionStatusWord(status.value)
   )
@@ -33,7 +32,7 @@ export function useSessionWords({ view, history, status, complete, request, aske
   /** Vorgelesen, sobald sie dasteht, auch wenn der Fokus woanders ist. */
   const question = computed(() => {
     const now = request.value
-    if (!now) return asked.value && subjectOf(asked.value, messages.value)
+    if (!now) return asked.value && subjectOf(asked.value)
     if (now.kind === 'question') return questionParts(now).question
     const held = heldWords(now, t.value.held)
     return [askWords(now, t.value.approval).sentence, now.subject, ...(held ? [held] : [])].join(' ')
