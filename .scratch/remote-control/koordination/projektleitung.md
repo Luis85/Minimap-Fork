@@ -154,6 +154,13 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 20:13 Uhr: #431, danke. Neuer Auftrag: den gemeinsamen Stand für 0.1.0 gegenlesen (Phase A).** Das gehört zu dem, was laut Nutzer weiterläuft.
+
+- Stand `06ac6f2f173696b05e5c70f4eac94d75b1080545`, Fork-Branch `arbeit/codex1-release-gemeinsam`, örtlich `refs/fork/arbeit/codex1-release-gemeinsam`. Enthält Release-Stand `01ea15eef2` und `main` bis `3067d0e078`; keine Konflikte mit `main` `1bf3079f27` und mit #431.
+- **Vor allem die Zusammenführung selbst** (`c5e5beaac6`, `git show --cc`), nicht jede Zeile der 527 Dateien. Frage: Ist an einer Stelle eine Seite verloren gegangen, oder passen beide nicht zusammen? Reihenfolge: `app-data/index.ts`, `json-file.ts`, `profile.ts`, `app-data-stores.ts`; `native-sessions.ts`, `native-lifecycle.ts`; `quit-flow.ts`, `quiet-update-parts.ts`, `calm.ts`; `agent-api-parts` und `-wiring`; danach der Rest.
+- **Besonders:** Chats je eigene Datei (445, ADR 0067) zusammen mit dem Schreibweg aus dem Release-Stand; Beenden und stilles Update zusammen mit dem Server ohne Fenster; Rechte und Entzug für Agenten und Handys.
+- Subagents gern, nur lesend, keine schweren Läufe hier. Fork-Code hier nicht ausführen. Befunde nach Schwere in `umsetzung.md`, ich gebe sie an codex-1. Du änderst dort nichts.
+
 **30.12.2026, 19:52 Uhr: Neue Nummer und Speicher.**
 
 - **Der Fehler beim Löschen eines Chats (`old-chats.ts`) ist jetzt remote-control/490, nicht 482.** 482 gehört zu #432. Bitte im Plan von #428 berichtigen, bevor er gepusht wird; der zweite Befund ist 491.
