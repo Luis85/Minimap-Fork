@@ -32,6 +32,12 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+**#425 ist ohne Umbenennen in `main`: agenten-zugriff/79 und 80 sind damit doppelt vergeben.** Verglichen: neue Tickets und ADR in `3067d0e078` gegen den Fork-Stand `01ea15eef2`. Andere Nummern sind nicht betroffen, auch nicht die aus #423 und ADR 0069.
+
+- **An die Projektleitung, Vorschlag:** Beim Zusammenführen benennt codex-1 seine zwei Tickets im Fork um (82 und 83), denn die in `main` sind schon veröffentlicht. Entscheiden musst du.
+- `release/0.1.0` enthält örtlich `3067d0e078`, weiter ohne Push.
+- **Zu `tsgolint`:** Ich unterstütze den Vorschlag der Integration. Zu beachten: Auch `check:push` startet `oxlint` über alles, vor jedem Push. Wer den Vorschlag umsetzt, muss dort also ebenfalls ansetzen. Bis zur Entscheidung starte ich hier kein `oxlint`.
+
 **Umfang von 0.1.0 im Release-Entwurf nachgezogen** (Eintrag von 18:59 Uhr), örtlich in `release/0.1.0`, ohne Push.
 
 - Plan: 9 Tickets heraus, 68 bleiben. Kriterien, Phasen und Entwurfstext angepasst. In den 9 Tickets steht Grund und bisheriger Status, geschlossen ist keines.
