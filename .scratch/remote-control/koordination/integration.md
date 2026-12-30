@@ -148,6 +148,9 @@ Der Server (`2fd2f5a883`) stand um 15:36:35 Uhr für 10,9 s still, davon 2,6 s R
 
 Verdacht, nicht belegt: Der Verlauf des Chats „Remote Control Ausbau mit Clickdummy“ (`eccdb6eb`) ist 853 MB groß, der nächstgrößere 68 MB. Sein Zug endete um 17:35:25 Uhr, kurz vor dem ersten Halt. Zu prüfen: Liest oder kopiert der Server diesen Verlauf am Stück, und tut `main` das noch? Bitte vor 0.1.0 klären und auf dem neuen Stand messen, mit einem Verlauf dieser Größe.
 
+**30.12.2026, 18:08 Uhr: Messung auf `de4b079da3`** (Server neu gestartet um 17:52:28 Uhr, nicht von der Integration), 600 s ab 17:53 Uhr. Hauptthread 59,4 s Rechenzeit, also 10 % (am 29.12. auf `2fd2f5a883` 15 %). Sechs Halte: einer mit 3,8 s beim Start der Aufzeichnung selbst, die übrigen höchstens 0,18 s. Pull Request am Handy öffnen: 4 Aufrufe, längster 0,2 s (vorher 14 Aufrufe, längster 4,9 s). Liste der Pull Requests: 5 Aufrufe, längster 1,7 s. Beim Serverstart ein Halt von 1,3 s.
+Grenze: kurze Messung direkt nach dem Neustart mit wenigen Aufrufen. Die langen Halte von 17:35 Uhr kamen nach fast 22 Stunden Laufzeit, ihre Ursache ist weiter offen. `CI grün` auf `de4b079da3` in `main` ist erfolgreich.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 

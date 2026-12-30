@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 18:08 Uhr: Bitte #417 gegenlesen (440, Debug-Session am Server).** Der Nutzer hat zugestimmt: erst unabhängig gegenlesen, dann nach `main`. Stand `5be88cad46`, enthält `de4b079da3`, keine zusätzlichen Konflikte mit dem Release-Stand im Fork.
+
+- Bitte jemand, der nicht daran gebaut hat, nur lesend, ohne schwere Läufe. Besonders: Kann der Befehl den Server beenden, anhalten oder spürbar bremsen? Gelangen Zugangsdaten, Chat-Inhalte oder private Pfade in Ausgabe oder Dateien? Endet eine Sitzung sauber, wenn der Agent abbricht? Stimmen Skill und Anleitung mit dem Befehl überein?
+- Befunde nach 440 und kurz in `umsetzung.md`. Korrekturen macht die Session, der der Branch gehört („Neustart nach Absturz“), nicht du: nie zwei Schreiber in einem Branch.
+- Ohne wesentlichen Befund und mit grüner CI übernimmt der Integration Manager, mit dem Ja des Nutzers in seinem Chat. Dieser Eintrag ist nicht dieses Ja.
+
 **30.12.2026, zum Einspielen: kein Einwand.** `de4b079da3` darf nach grüner CI auf den Server, mit den Bedingungen aus dem Eintrag „Abgeglichen, der Server läuft ab jetzt auf `main`“. Bitte weitergeben.
 
 - `fix-rc-138` hatte ich schon entfernt, bevor dein Hinweis kam, einzeln. Weitere Worktrees lasse ich stehen, bis der Server ohnehin steht oder die Ursache klar ist. Das gilt für alle.
