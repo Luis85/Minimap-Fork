@@ -37,6 +37,7 @@ export const APP_FILES = {
   nativeSessions: 'native-sessions.json',
   /** Die letzte Wahl des Besitzers je nativer Session (E329), getrennt, damit eine ältere App ihre Chats weiter liest. */
   nativeOwnerOptions: 'native-owner-options.json',
+  nativeCommandReceipts: 'native-command-receipts.json',
   nativeAutomations: 'native-automations.json',
   automaticSessions: 'automatic-sessions.json',
   /** Jede Session, in der ein Minimap-Agent je dachte (agents-actors-and-personas/71); die Liste zeigt sie nicht. */

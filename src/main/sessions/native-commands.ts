@@ -1,3 +1,4 @@
+import { recordReceipt, sameCommand, withdrawReceipt, type SubmittedDraft } from './native-command-receipts'
 import { messages } from '../../shared/i18n/current'
 import { MAX_PROMPT } from '../../shared/contract/values'
 import { remainingSteps, validSteps } from '../../shared/sessions/native-plan'
@@ -39,7 +40,10 @@ export async function interruptRun(
   }
   return result
 }
-export function recordPrompt(history: Conversation['history'], draft: NativeDraft) {
+export function recordPrompt(entry: NativeEntry, draft: SubmittedDraft) {
+  const { history } = entry.conversation
+  const submittedAt = Date.now()
+  recordReceipt(entry, draft, submittedAt)
   const { commandId, prompt, references } = draft
   const sent = providerPrompt(draft)
   history.push({
@@ -47,7 +51,7 @@ export function recordPrompt(history: Conversation['history'], draft: NativeDraf
     prompt,
     references,
     events: [],
-    submittedAt: Date.now(),
+    submittedAt,
     ...(draft.planAction && { promptPrefix: sent.slice(0, sent.length - prompt.length).trimEnd() })
   })
   return sent
@@ -74,15 +78,15 @@ export function acceptsPlan(entry: NativeEntry, draft: NativeDraft) {
   )
 }
 /** Ein automatischer Folgeauftrag gehört genau zum beobachteten Abschluss. */
-export function checkCommand(entry: NativeEntry, draft: NativeDraft): NativeReply<Conversation> | undefined {
+export function checkCommand(entry: NativeEntry, draft: SubmittedDraft): NativeReply<Conversation> | undefined {
   const { commandId: id, after, options, expectedSequence } = draft
   if (!acceptsPlan(entry, draft)) return { reason: 'invalid-input' }
   if (options.shell && options.profile !== 'approval') return { reason: 'unsupported' }
   const refusal = entry.refusals?.find((item) => item.commandId === id)
   if (refusal) return { reason: refusal.reason }
   const turn = entry.conversation.history.find((item) => item.commandId === id)
-  // Eine alte Bestätigung belegt nur den damaligen Text, auch nach einem Fensterwechsel.
-  if (turn && turn.prompt !== draft.prompt) return { reason: 'wrong-request' }
+  // Nur derselbe Auftrag darf die alte Bestätigung erhalten, auch nach einem Fensterwechsel.
+  if (turn && !sameCommand(entry, turn, draft)) return { reason: 'wrong-request' }
   if (turn)
     return turn.events.some((event) => event.kind === 'started') ? { value: entry.conversation } : { reason: 'unclear' }
   // Wiederholungen behalten ihr Ergebnis. Neue Reviewaufträge brauchen weiterhin denselben Stand.
@@ -102,6 +106,7 @@ export function refusedStart(entry: NativeEntry, reason: NativeReason): { reason
   if (!turn || turn.events.length || ['unclear', 'timeout', 'connection-lost', 'invalid-result'].includes(reason))
     return { reason: 'unclear' }
   history.pop()
+  withdrawReceipt(entry, turn.commandId)
   entry.refusals ??= []
   entry.refusals.push({ commandId: turn.commandId, reason })
   return { reason }
