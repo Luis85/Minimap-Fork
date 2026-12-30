@@ -28,11 +28,21 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 **381, Teil 1** ist auf 375 gebaut, noch nicht gepusht: Kostenbuch 6,1 → 3,8 MB, Interaktionen 1,1 → 0,4 MB.
 
-## In Arbeit: Funde der Cloud zu `656efc34da`, alles in einem Push (30.12.2026, 07:10 Uhr)
+## Gepusht: `8cbf1e23c8`, Basis `656efc34da` (30.12.2026, 07:50 Uhr)
 
-- **Geschrieben, noch ungeprüft:** der Hauptprozess. Jede Antwort bekommt eine gespeicherte Herkunft; ohne sie startet nichts von selbst. Ein Lesefehler zählt nicht mehr als leere Liste, und das Recht wird unmittelbar vor der Übergabe noch einmal gefragt.
-- **445:** Wie vom Architekten vorgeschlagen gebaut. Lief im Lauf ein Hintergrundbefehl, gelten nach der Antwort 30 stille Minuten statt einer. Der Chat steht so lange als „arbeitet“ da, denn der Prozess kann im Ordner noch schreiben. Beide Tests folgen.
-- **Als Nächstes:** Tests dazu, dann die beiden P1 und die übrigen Punkte an den Karten, danach die Probe von Hand am Nachbau. `656efc34da` wird nicht eingespielt.
+- **Drin sind beide P1 und die neun P2 vom 30.12., 00:42 Uhr, dazu 445** wie vom Architekten vorgeschlagen, je in eigenen Commits. Die vier Punkte für 0.1.2 stehen in Ticket 448. Was sich je Ticket änderte, steht in 431, 432 und 445.
+- **Von Hand am Nachbau bedient: ja, am Handy.** Gebaute Handyseite in Chromium bei 390 und 320 px, mit nachgebauten Daten, noch einmal am gepushten Stand.
+  - Doppeltipp auf „Ablehnen“: 48 Lagen (80 bis 350 ms Pause, zwei und vier Fragen, kurzer und langer Verlauf, drei Antwortzeiten), keine traf eine andere Frage.
+  - Geänderte Frage beim Schreiben: „Die Frage wurde geändert.“ steht sofort da, „Antworten“ ist gesperrt, erst „Text behalten“ gibt ihn frei; gesendet wurde Fassung 2.
+  - Dazu lange Frage, fehlendes Recht, Frage ohne Titel und Grund der Zustellung. Die Journey mit der App und dem Fake-Agenten ist grün.
+- **Gilt P1 2 auch am Rechner? Ja,** im Rahmen und an der Karte im Chat, samt Strg+Enter. Belegt durch Tests an beiden Stellen, die mit dem nächsten Push kommen. **Am Rechner nicht von Hand bedient.**
+- **Nicht geprüft:** echtes iPhone und Android, VoiceOver, 445 mit der echten CLI.
+- Örtlich grün: ganze Prüfkette und 78 Regeltest-Dateien.
+
+### Örtlich fertig, noch nicht gepusht: `26a016c4d3`
+
+- **„Probe Entfernen (interactions)“:** Die Handyseite las für Fragen ohne Titel den Namen der Art aus den Texten der Erweiterung. Verschieben ging nicht, der Kern der Handyseite braucht die Datei. Fehlen die Texte, steht dort jetzt „Frage“. Typen, ESLint und Handytests sind grün; die Probe selbst läuft erst in der CI.
+- Geht mit den Funden der Cloud hinaus, ohne Funde allein.
 
 ## Gepusht: `656efc34da`, Basis `01d77b4350` (30.12.2026, 00:12 Uhr)
 
