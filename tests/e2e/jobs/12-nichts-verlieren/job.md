@@ -278,6 +278,8 @@ Datei: `feedback-schuetzen.e2e.mjs` (release/08)
 
 1. Nordlicht öffnen und die Startseite wieder anzeigen → beide Fenster sind offen.
 2. Auf der Startseite Feedback schreiben und die Vorschau öffnen → öffentliches Ziel und Konto stehen da.
-3. In Nordlicht dieselbe Rückmeldung öffnen → Titel und Beschreibung stehen als Entwurf im zweiten Fenster.
+3. In Nordlicht dieselbe Rückmeldung öffnen und ins Titelfeld klicken → Titel und Beschreibung stehen als Entwurf im zweiten Fenster, das Titelfeld hat den Fokus.
 4. Auf der Startseite einmal veröffentlichen, während der Ersatz die Antwort zurückhält → in Nordlicht steht ohne weitere Bedienung „Sendet …“ im Kopf, in der Zeile und im Beitrag, weder „Unklar“ noch Suche oder Issue-Link.
-5. Die Antwort freigeben → in beiden Fenstern steht ohne Neuladen derselbe bestätigte Link zu Issue #42. In Nordlicht wechselt der Status zu „Veröffentlicht“. Das Protokoll enthält genau einen POST und keine Suche.
+5. Zu Nordlicht zurückwechseln → „Sendet …“ im Beitrag hat den Fokus.
+6. Die Antwort freigeben → in beiden Fenstern steht ohne Neuladen derselbe bestätigte Link zu Issue #42. In Nordlicht wechselt der Status zu „Veröffentlicht“ und der Link übernimmt den Fokus.
+7. Zur Startseite zurückwechseln und den Dialog schließen → das Protokoll enthält genau einen POST und keine Suche.

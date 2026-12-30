@@ -303,9 +303,11 @@ nordlicht(({ openProject, startPage }) => {
 
     // 1. Nordlicht öffnen und die Startseite wieder anzeigen → beide Fenster sind offen.
     // 2. Auf der Startseite Feedback schreiben und Vorschau öffnen → öffentliches Ziel und Konto stehen da.
-    // 3. In Nordlicht dieselbe Rückmeldung öffnen → Titel und Beschreibung stehen als Entwurf im zweiten Fenster.
+    // 3. In Nordlicht dieselbe Rückmeldung öffnen und ins Titelfeld klicken → der Entwurf steht da, der Titel hat den Fokus.
     // 4. Auf der Startseite einmal veröffentlichen → Nordlicht zeigt ohne Bedienung „Sendet …“ in Kopf, Zeile und Beitrag.
-    // 5. Den Ersatz antworten lassen → in beiden Fenstern derselbe Issue-Link, in Nordlicht „Veröffentlicht“, genau ein POST.
+    // 5. Zu Nordlicht zurückwechseln → im Beitrag hat „Sendet …“ den Fokus.
+    // 6. Den Ersatz antworten lassen → derselbe Link in beiden Fenstern, in Nordlicht fokussiert und „Veröffentlicht“.
+    // 7. Zur Startseite zurückwechseln und den Dialog schließen → der Ersatz hat genau einen POST und keine Suche gesehen.
     test('Der zweite Feedback-Dialog zeigt den Versand und danach denselben Issue-Link', async () => {
       const details = 'Beide Fenster sollen den Versand derselben Rückmeldung anzeigen.'
       await configureFeedback('online')
@@ -331,16 +333,19 @@ nordlicht(({ openProject, startPage }) => {
         await expect(publish()).toBeEnabled()
         await expectFakeAccount()
       })
-      await test.step('In Nordlicht denselben Entwurf öffnen', async () => {
+      await test.step('In Nordlicht denselben Entwurf öffnen und den Titel fokussieren', async () => {
         await switchTo(projectWindow)
         await host.menu.click(['Hilfe', 'Feedback geben …'], { window: projectName })
         await expect(projectDialog).toBeVisible()
         await openDraft(sharedTitle)
-        await expect(title()).toHaveValue(sharedTitle)
+        const titleField = byRole('textbox', 'Titel', projectDialog)
+        await expect(titleField).toHaveValue(sharedTitle)
         await expect(description()).toHaveValue(details)
         const entry = projectDialog.getByRole('button', { name: sharedTitle })
         await expect(entry).toHaveAttribute('aria-current', 'true')
         await expect(entry.getByText('Entwurf', { exact: true })).toBeVisible()
+        await titleField.click()
+        await expect(titleField).toBeFocused()
         await switchTo(startWindow)
         await expect(publish()).toBeEnabled()
       })
@@ -353,16 +358,25 @@ nordlicht(({ openProject, startPage }) => {
           await expectOnePostWithoutSearch()
           return finishPublishing
         })
-      await test.step('Die Antwort freigeben und denselben bestätigten Link in beiden Fenstern sehen', async () => {
+      await test.step('Zu Nordlicht zurückwechseln und den Fokus auf der Versandmeldung sehen', async () => {
+        await switchTo(projectWindow)
+        const post = byRole('region', sharedTitle, projectDialog)
+        await expect(post.getByText('Sendet …', { exact: true })).toBeFocused()
+      })
+      await test.step('Die Antwort freigeben und den Fokus auf dem bestätigten Issue-Link sehen', async () => {
         const issue = byRole('link', 'Issue #42', projectDialog)
         await finishPublishing()
         await expect(issue).toBeVisible()
+        await expect(issue).toBeFocused()
         await expect(issue).toHaveAttribute('href', issueUrl)
         await expect(byRole('link', 'Issue #42', startDialog)).toHaveAttribute('href', issueUrl)
         await expect(headerStatus(projectDialog).filter({ hasText: /^Veröffentlicht$/ })).toBeVisible()
         const entry = projectDialog.getByRole('button', { name: sharedTitle })
         await expect(entry.getByText('Veröffentlicht', { exact: true })).toBeVisible()
         await expect(projectDialog.getByText('Sendet …', { exact: true })).toHaveCount(0)
+      })
+      await test.step('Zur Startseite zurückwechseln und den Dialog schließen', async () => {
+        await switchTo(startWindow)
         await expectOnePostWithoutSearch()
         await button('Schließen').click()
         await expect(startDialog).toBeHidden()
