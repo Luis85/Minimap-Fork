@@ -120,7 +120,7 @@ it('stellt den gesendeten Auftrag A nicht wieder her, wenn das zweite Fenster nu
 })
 
 async function awaitingEditConfirmation() {
-  const { wrapper, api, server, start } = await heldStart({ items: [task('A', 'x')] })
+  const { wrapper, pinia, api, server, start } = await heldStart({ items: [task('A', 'x')] })
   const { saveDraft } = api.native
   const save = saveDraft.getMockImplementation()!
   const pending = deferred<void>()
@@ -134,8 +134,23 @@ async function awaitingEditConfirmation() {
   await vi.advanceTimersByTimeAsync(180)
   expect(saveDraft).toHaveBeenCalledOnce()
   expect(server.saved.items).toEqual([task('B', expect.any(String))])
-  return { wrapper, server, start, pending, savedId: server.saved.items[0]!.id }
+  return { wrapper, pinia, api, server, start, pending, savedId: server.saved.items[0]!.id }
 }
+
+it('gibt B nach der Speicherbestätigung auch im inzwischen wieder geöffneten Chat zum Start frei', async () => {
+  const { wrapper, pinia, api, start, pending, savedId } = await awaitingEditConfirmation()
+  wrapper.unmount()
+  const reopened = mountWithApp(NativeChat, { props, api, pinia }).wrapper
+  await flushPromises()
+  pending.resolve()
+  await flushPromises()
+  paused(reopened, ['B'])
+  expect(start).not.toHaveBeenCalled()
+  expect(savedId).not.toBe('x')
+  await reopened.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: savedId, prompt: 'B' }))
+})
 
 it('sperrt den Start bis zur Speicherbestätigung und sendet B mit der gesicherten Kennung', async () => {
   const { wrapper, start, pending, savedId } = await awaitingEditConfirmation()

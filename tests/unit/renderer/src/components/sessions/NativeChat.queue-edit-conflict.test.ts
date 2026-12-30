@@ -79,14 +79,46 @@ it('übernimmt ohne Start das gemeinsame B einmal und lässt die eigene Eingabe 
   await choose('local')
 })
 
-it('übernimmt beim Wiederöffnen im selben Fenster die zurückgeänderte Fassung nur einmal', async () => {
-  const { wrapper, pinia, api, server, start } = await heldStart({ items: [task('A', 'x')] })
+async function savedInOtherWindow() {
+  const { wrapper, pinia, api, server, start, reply } = await heldStart({ items: [task('A', 'x')] })
   wrapper.unmount()
   const other = mountWithApp(NativeChat, { props, api }).wrapper
   await flushPromises()
   await editQueued(other, 'B')
   await vi.advanceTimersByTimeAsync(180)
   expectFreshItem(server.saved, 'B', 'x')
+  return { other, pinia, api, server, start, reply }
+}
+
+it('holt beim Wiederöffnen A nicht zurück, nachdem das zweite Fenster B gesichert und gestartet hat', async () => {
+  const { other, pinia, api, server, start, reply } = await savedInOtherWindow()
+  const id = server.saved.items[0]!.id
+  await other.get('.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: id, prompt: 'B' }))
+  const accepted = started(id, 'B')
+  server.state = accepted
+  reply.resolve({ value: accepted })
+  await flushPromises()
+  await vi.advanceTimersByTimeAsync(180)
+  expect(server.saved.items).toEqual([])
+  other.unmount()
+
+  const reopened = mountWithApp(NativeChat, { props, api, pinia }).wrapper
+  await flushPromises()
+  expect(reopened.get('.user').text()).toContain('B')
+  expect(reopened.get<HTMLTextAreaElement>('form textarea').element.value).toBe('')
+  expect.soft(reopened.findAll('section.queue li')).toHaveLength(0)
+  const { sessionId, runId } = accepted.snapshot
+  api.emitFor('native.updated', sessionId, { kind: 'completed', sessionId, runId, sequence: 2 })
+  await vi.advanceTimersByTimeAsync(180)
+  expect(start).toHaveBeenCalledOnce()
+  expect(server.saved.items).toEqual([])
+  expect(api.native.saveDraft).toHaveBeenCalledTimes(2)
+})
+
+it('übernimmt beim Wiederöffnen im selben Fenster die zurückgeänderte Fassung nur einmal', async () => {
+  const { other, pinia, api, server, start } = await savedInOtherWindow()
   await editQueued(other, 'A')
   await vi.advanceTimersByTimeAsync(180)
   expectFreshItem(server.saved, 'A', 'x')
