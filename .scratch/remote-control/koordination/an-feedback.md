@@ -88,7 +88,7 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 
 **Der Release-Entwurf** ist örtlich fertig und wartet auf das Ja des Nutzers. 476 und 477 nehme ich noch mit hinein.
 
-**30.12.2026, 19:07 Uhr, Projektleitung:** Der Nutzer hat den Umfang von 0.1.0 festgelegt: macOS, die Messung mit zehn Sessions, die Probe mit externen Nutzern und der Diagnose-Export kommen danach. Der Release-Entwurf wird jetzt veröffentlicht, die Nummer folgt. Dann ruht alles außer dem gemeinsamen Stand, 122 und einer kleinen Änderung, die `oxlint` auf kleinen Rechnern auslässt. Bitte weiter nur sammeln und einordnen.
+**30.12.2026, 19:07 Uhr, Projektleitung:** Der Nutzer hat den Umfang von 0.1.0 festgelegt: macOS, die Messung mit zehn Sessions, die Probe mit externen Nutzern und der Diagnose-Export kommen danach. Der Release-Entwurf ist veröffentlicht: #428. Dann ruht alles außer dem gemeinsamen Stand, 122 und einer kleinen Änderung, die `oxlint` auf kleinen Rechnern auslässt. Bitte weiter nur sammeln und einordnen.
 
 ## FB-141 vom Nutzer bestätigt (29.12.2026)
 
