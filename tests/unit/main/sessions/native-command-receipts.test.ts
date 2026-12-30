@@ -5,7 +5,7 @@ import { chatHistory } from '@src/main/adapters/app-data/chat-history'
 import { STAND } from '@src/main/adapters/app-data/chat-stand'
 import { chatName, endName, wholeName } from '@src/main/adapters/app-data/chat-text'
 import type { ChatFiles } from '@src/main/ports/chat-files'
-import type { NativeHistory } from '@src/main/ports/native-history'
+import type { NativeEntry, NativeHistory } from '@src/main/ports/native-history'
 import { commandDigest } from '@src/main/sessions/native-command-receipts'
 import { checkCommand, recordPrompt } from '@src/main/sessions/native-commands'
 import { absolutePath } from '@src/shared/brands'
@@ -37,14 +37,23 @@ const draft: NativeDraft = {
 
 function chat(input: NativeDraft) {
   const entry = nativeEntry({ sessionId, environment: absolutePath('/repo') })
+  completeRound(entry, input)
+  return entry
+}
+
+function completeRound(entry: NativeEntry, input: NativeDraft) {
   const { snapshot, history } = entry.conversation
   recordPrompt(entry, input)
   const run = { sessionId, runId: parse(runId, input.commandId) }
   const config = { ...input.options, cwd: entry.cwd }
-  history[0]!.events.push({ ...run, sequence: 1, kind: 'started', config }, { ...run, sequence: 2, kind: 'completed' })
+  history
+    .at(-1)!
+    .events.push(
+      { ...run, sequence: snapshot.sequence + 1, kind: 'started', config },
+      { ...run, sequence: snapshot.sequence + 2, kind: 'completed' }
+    )
   snapshot.lastRun = { runId: run.runId, config, result: { kind: 'completed' } }
-  snapshot.sequence = 2
-  return entry
+  snapshot.sequence += 2
 }
 
 function loaded(history: NativeHistory) {
@@ -106,6 +115,48 @@ it.each([
   expect.soft(checkCommand(restored, changed)).toEqual({ reason: 'wrong-request' })
   expect.soft(checkCommand(restored, draft)).toEqual({ reason: 'wrong-request' })
   expect.soft(files.read(receipts)).toEqual({ value: text })
+})
+
+it('sperrt im laufenden Chat nur die widersprüchliche Runde und bestätigt nach der Reparatur wieder ihre Eingabe', () => {
+  const data = nativeAppData()
+  const history = memoryHistory(data)
+  const files = memoryChatFiles(data)
+  const entry = chat(draft)
+  const intact = { ...draft, commandId: 'zwei' }
+  completeRound(entry, intact)
+  expect(history.save(entry)).toEqual({ value: true })
+  const original = files.read(receipts)
+  if ('reason' in original || original.value === undefined) throw new Error(receipts)
+  const first = { ...entry.commandReceipts![0]! }
+  const second = { ...entry.commandReceipts![1]! }
+  const changed = { ...draft, attachments: [{ name: 'notiz.txt', text: 'anderer Inhalt' }] }
+  const conflict = { ...first, digest: commandDigest(changed) }
+  const conflicting = JSON.stringify({ format: 1, rows: [first, conflict, second] })
+  expect(files.write(receipts, conflicting)).toEqual({ value: true })
+
+  expect(history.save(entry)).toEqual({ reason: 'wrong-request' })
+  expect.soft(checkCommand(entry, draft)).toEqual({ reason: 'wrong-request' })
+  expect.soft(checkCommand(entry, changed)).toEqual({ reason: 'wrong-request' })
+  expect.soft(checkCommand(entry, intact)).toEqual({ value: entry.conversation })
+  expect(files.read(receipts)).toEqual({ value: conflicting })
+
+  expect(files.write(receipts, original.value)).toEqual({ value: true })
+  expect(history.save(entry)).toEqual({ value: true })
+  expect.soft(checkCommand(entry, draft)).toEqual({ value: entry.conversation })
+  expect.soft(checkCommand(entry, changed)).toEqual({ reason: 'wrong-request' })
+  expect.soft(checkCommand(entry, intact)).toEqual({ value: entry.conversation })
+
+  const next = { ...draft, commandId: 'drei' }
+  completeRound(entry, next)
+  expect(history.save(entry)).toEqual({ value: true })
+  const submittedAt = entry.conversation.history.at(-1)!.submittedAt
+  expect(readJson(files, receipts)).toStrictEqual({
+    format: 1,
+    rows: [first, second, { commandId: next.commandId, submittedAt, digest: commandDigest(next) }]
+  })
+  expect(readJson(files, wholeName(name))).not.toHaveProperty('entry.commandReceipts')
+  const restored = loaded(memoryHistory(data))
+  expect(checkCommand(restored, next)).toEqual({ value: restored.conversation })
 })
 
 it('bestätigt denselben Auftrag auch bei zwei identischen Belegen', () => {
