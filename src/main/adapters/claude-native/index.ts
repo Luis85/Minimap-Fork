@@ -23,6 +23,7 @@ import { sealedReview } from './sealed-review'
 import { inspectClaude, probeClaude, supportsProfile } from './protocol'
 import { checkAccess } from './access'
 import type { Discard } from './activities'
+import type { Fault } from './fault'
 import { readOutput } from './output'
 import { quotaReports } from '../provider-quota'
 import { decisions } from './decisions'
@@ -110,7 +111,7 @@ async function run(
   stdin: ComposedInput,
   accept: () => void,
   quota: (data: unknown) => void,
-  discarded: (reason: Discard) => void,
+  discarded: (reason: Discard, at?: Fault) => void,
   owners?: CheckoutOwners
 ) {
   const { input, answers, stop } = active
@@ -308,7 +309,8 @@ export function nativeClaudeProvider(
       }
     }
     session.active = active
-    const discarded = (reason: Discard) => log?.warn('claude-native.discarded', { reason, sessionId, runId })
+    const discarded = (reason: Discard, at?: Fault) =>
+      log?.warn('claude-native.discarded', { reason, ...at, sessionId, runId })
     active.done = Promise.resolve()
       .then(() => run(calls, session, active, stdin, accept, reports.fromClaude, discarded, owners))
       .catch(() => ({ kind: 'connection-lost' }) as const)

@@ -83,7 +83,7 @@ describe('Grund eines offenen Ausgangs', () => {
     const run = setup()
     run.write(...lines)
     expect(run.output.end(exit)).toEqual({ kind: 'connection-lost' })
-    expect(run.discarded.mock.calls).toEqual([[reason]])
+    expect(run.discarded.mock.calls.map(([first]) => first)).toEqual([reason])
   })
 
   it('unterscheidet Fehler und unklares Ende des Prozesses', () => {
