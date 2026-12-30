@@ -243,7 +243,9 @@ it('macht eine andere Fassung die Zeile im Lauf unlesbar, endet erst der eigene 
 
 it('überlebt das Aufräumen alter Einträge, und die Datei wächst dabei nicht', async () => {
   const raw = line('fremd', { lifecycle: 'paused', updatedAt: 0 })
-  const many = Array.from({ length: 520 }, (_, index) => line(`alt-${index}`, { updatedAt: index + 1 }))
+  const many = Array.from({ length: 520 }, (_, index) =>
+    line(`alt-${index}`, { kind: 'terminal', own: false, updatedAt: index + 1 })
+  )
   const { open, rows } = setup({ [place.environment]: [raw, ...many] })
   await settle()
   for (let round = 0; round < 3; round++) {

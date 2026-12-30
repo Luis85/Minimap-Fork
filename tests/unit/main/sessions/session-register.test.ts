@@ -205,8 +205,9 @@ it('gibt eine direkte PTY erst nach dem bestätigten Ende des Anbieters wieder f
   expect(ownership.reserve(handle, 'terminal')).toBeDefined()
 })
 
-it('begrenzt beendete Einträge, behält offene und unklare Sessions, Ketten und den höchsten alten Zaun', () => {
+it('begrenzt beendete fremde Einträge, behält offene und unklare Sessions, Ketten und den höchsten alten Zaun', () => {
   const { book, open } = setup()
+  const input = { place, provider: 'claude', kind: 'terminal', holder: 'external', own: false } as const
   const held = book.start(input)
   const unclear = book.start(input)
   book.change(unclear.id, { lifecycle: 'unclear' })

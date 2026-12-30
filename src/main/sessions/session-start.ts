@@ -10,11 +10,13 @@ export type SessionStart = Pick<SessionRecord, 'kind' | 'place' | 'holder'> & {
   title?: string | undefined
   createdAt?: number | undefined
   origin?: SessionRecord['origin'] | undefined
+  /** Startet Minimap sie, oder stand sie nur in einer Liste? */
+  own?: boolean | undefined
 }
 
 /** `writer`: Er meldete sich, bevor es den Eintrag gab. */
 export function startedRecord(
-  { provider, account, terminalId, kind, place, holder, origin, title, createdAt }: SessionStart,
+  { provider, account, terminalId, kind, place, holder, origin, own, title, createdAt }: SessionStart,
   { id, writer, at }: { id: SessionId; writer: SessionRecord['writer']; at: number }
 ): SessionRecord {
   return {
@@ -24,6 +26,7 @@ export function startedRecord(
     holder,
     backend: { provider, handles: [id], ...(account && { account }), ...(terminalId && { terminalId }) },
     origin: origin ?? {},
+    ...(own !== undefined && { own }),
     title: title ?? '',
     createdAt: Math.trunc(createdAt ?? at),
     updatedAt: 0,
