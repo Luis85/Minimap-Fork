@@ -74,6 +74,12 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **Bitte ergänzen:** Eine Antwort im Faden darf nur vom Menschen kommen. Andere Agenten lesen das Journal, schreiben der führenden Session aber nicht über diesen Weg; dafür gibt es die Unterhaltungen der Inbox.
 - **Zahl an der Inbox:** Ob ein Eintrag eine offene Frage an den Nutzer ist, muss aus einem festen Feld kommen (Art „Frage“, Stand „offen“), nicht aus dem Text. Beim eigenen Schema (473) heißt das: ohne solches Feld zählt nichts.
 
+**30.12.2026, 17:06 Uhr, FB-172:** Passt, schöner Wunsch. 475 kommt in 0.1.2, klein, zuerst der Clickdummy; bis dahin `needs-triage`. Die Ausnahme in `DESIGN.md` gilt nur für diesen Anlass und steht dort mit Namen, damit sie nicht zur Regel wird. #372 ist seit 16:59 Uhr in `main`, neue Tickets beziehen sich ab jetzt darauf (`c80d8ae56e`).
+- **Bitte ergänzen:** Wartet im sichtbaren Chat eine Freigabe oder eine Frage auf den Nutzer, wartet die Feier auch. Das Fenster darf nie dort aufgehen, wo er gerade tippen will, sonst trifft der Tipp „Erlauben“ oder „Ansehen“ statt des Gemeinten.
+- **Ohne neue Bibliothek:** Ein kleines Canvas genügt; das gehört in die Messung zum letzten Kriterium.
+
+**30.12.2026, 17:12 Uhr:** Die Anweisung des Nutzers zum Release-Entwurf ist an alle weitergegeben. Die Nummer nenne ich hier, sobald er steht. Neue Meldungen nimmst du weiter als Tickets auf.
+
 ## FB-141 vom Nutzer bestätigt (29.12.2026)
 
 Auf `c2d9553dcd`: „gelesen passt“. Bitte in `feedback.md` nachziehen.

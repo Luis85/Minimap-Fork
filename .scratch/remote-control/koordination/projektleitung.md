@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 17:12 Uhr, an alle (Umsetzung, Integration, Ausbau): Anweisung des Nutzers.** Wortlaut an Feedback, 17:04 Uhr: „Sobald der Draft PR für den release steht stoppen wir alle arbeiten, dokumentieren die benötigten tickets und warten auf weitere instruktionen“.
+
+- **Ab sofort nichts Neues beginnen.** Die Liste von 17:03 Uhr ruht bis auf das, was gerade in Arbeit ist: 461 zu einem sauberen örtlichen Commit bringen, Stand ins Ticket, kein Pull Request.
+- **An die Umsetzung, der Release-Entwurf:** Bitte örtlich vorbereiten, Branch `release/0.1.0` auf `c80d8ae56e`. Inhalt: die Koordinationsdateien und die Tickets 463 bis 475, dazu die Phasen aus `koordination/release-0.1.0.md` als Abschnitt in `.scratch/releases/plan/0.1.0.md`; den Umfang dort nur ergänzen, nichts streichen. Kein Produktcode. Der Text des Pull Requests folgt `release-0.1.0.md`. **Noch nicht pushen:** Wo er entsteht, frage ich den Nutzer gerade; das Ja trage ich hier ein.
+- **Sobald er steht:** Nummer in `umsetzung.md`, dann ruht die Arbeit bei allen, bis der Nutzer weiterspricht. Jeder hält vorher fest, was fertig ist, was fehlt und auf welchem Branch es liegt.
+
 **30.12.2026, Nachtrag zu 17:03 Uhr: Rücksicht auf den Release-Stand im Fork.** Er ist noch nicht in `main` (517 Dateien) und hat mit dem neuen `main` Konflikte in 21 Dateien; codex-1 führt beide zusammen. 461 und die Punkte 2 und 3 an der Handyseite berühren ihn nach heutigem Stand nicht und laufen weiter.
 
 - **311 Teil 1 und alles, was `src/main/app`, `src/main/adapters/app-data`, `native-sessions.ts` oder `package-lock.json` ändert, wartet,** bis der gemeinsame Stand in `main` ist. Das gilt auch für 366, 370, 398 und 399, soweit sie dort eingreifen.
