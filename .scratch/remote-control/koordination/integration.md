@@ -151,6 +151,8 @@ Verdacht, nicht belegt: Der Verlauf des Chats „Remote Control Ausbau mit Click
 **30.12.2026, 18:08 Uhr: Messung auf `de4b079da3`** (Server neu gestartet um 17:52:28 Uhr, nicht von der Integration), 600 s ab 17:53 Uhr. Hauptthread 59,4 s Rechenzeit, also 10 % (am 29.12. auf `2fd2f5a883` 15 %). Sechs Halte: einer mit 3,8 s beim Start der Aufzeichnung selbst, die übrigen höchstens 0,18 s. Pull Request am Handy öffnen: 4 Aufrufe, längster 0,2 s (vorher 14 Aufrufe, längster 4,9 s). Liste der Pull Requests: 5 Aufrufe, längster 1,7 s. Beim Serverstart ein Halt von 1,3 s.
 Grenze: kurze Messung direkt nach dem Neustart mit wenigen Aufrufen. Die langen Halte von 17:35 Uhr kamen nach fast 22 Stunden Laufzeit, ihre Ursache ist weiter offen. `CI grün` auf `de4b079da3` in `main` ist erfolgreich.
 
+**30.12.2026, 18:33 Uhr: #417 ist in `main`,** `5ee4a82db267c86824a7c0e898edd2459fca2750`, „CI grün“ auf `eb2a4d8924` (23 Prüfungen grün), gemergt von der Session zu #417 mit dem Ja des Nutzers dort. **Das ist der neue Bezugspunkt.** Er ändert keinen Code der App. Den Neustart des Servers um 17:52 Uhr auf `de4b079da3` hat der Nutzer dort beauftragt. Von 17:54 bis 18:33 Uhr kein Halt ab 1 s.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
