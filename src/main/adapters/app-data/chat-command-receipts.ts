@@ -90,8 +90,8 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
     })
   }
 
-  /** Die erste Abschrift kann an einem Lesefehler oder am Schreiben gescheitert sein.
-   * In diesem Fall braucht der nächste Beleg auch die älteren Runden noch einmal. */
+  /** Widersprüchliche Belege sperren die Sicherung der Runde.
+   * Nach einer gescheiterten Abschrift braucht der nächste Beleg auch die älteren Runden noch einmal. */
   function additions(entry: NativeEntry, kept: Rows, requested: Rows, first: boolean): NativeReply<Rows> {
     let rows = requested
     if (first && requested.length) {
@@ -100,6 +100,7 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
       rows = [...matching(entry, old.value[idOf(entry)] ?? []), ...requested]
     }
     const known = new Map(kept.map((row) => [row.commandId, row.digest]))
+    if (kept.some((row) => known.get(row.commandId) !== row.digest)) return { reason: 'wrong-request' }
     const added = []
     for (const row of rows) {
       const digest = known.get(row.commandId)
