@@ -99,15 +99,18 @@ function focusedControl(dialog?: Element | null) {
   return active === document.body || active === dialog ? undefined : active
 }
 
-// Schon die Sperre vor der Leseantwort kann den Fokus vom Eingabefeld nehmen.
-// Nur wenn der Fokus noch verwaist ist, folgt er dem nun angezeigten Beitrag.
+// Schon vor der Leseantwort kann ein Feld gesperrt werden oder ein Knopf entfallen.
 let readingFocus: Element | undefined
 watch([visiblePost, () => feedback.issue, () => feedback.sending, () => feedback.verifying], async ([post]) => {
   const dialog = closeButton.value?.closest('dialog')
-  const before = focusedControl(dialog) ?? readingFocus
+  const active = focusedControl(dialog)
+  const before = active ?? readingFocus
   readingFocus = undefined
-  if (asking.value || !before || !dialog?.contains(before)) return
-  if (!post && feedback.verifying) readingFocus = before
+  if (asking.value || !before || !dialog || (active && !dialog.contains(active))) return
+  if (!post && feedback.verifying) {
+    readingFocus = before
+    return
+  }
   await nextTick()
   if (before.isConnected || !dialog.isConnected || asking.value || closing.value) return
   if (!focusedControl(dialog)) workspace.value?.focus()
