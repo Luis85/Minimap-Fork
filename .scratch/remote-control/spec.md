@@ -9,6 +9,8 @@ Der heutige Stand (Kopplung, HTTPS, Rechte, bedienbare Sessions) steht in [docs/
 
 ## Pläne
 
+- [Agentenzentrierte Chats](specs/zielbild/system-design/stand-09/implementierungsplan.md) · Hauptchat, gemeinsame Sessions und Archiv am Handy, Tickets 516 bis 524.
+
 - [Zielbild](specs/zielbild/README.md) (Entwurf, #386): Sitemap, Informationsarchitektur und User Flows der Handyseite über alle Entwürfe.
 - [User Feedback](specs/user-feedback.md) · [Clickdummy](prototype/user-feedback/README.md) für den Weg vom Feedback-Chat zum öffentlichen GitHub-Issue.
 - [Backlog](specs/backlog.md) (Entwurf): Feature-Backlog, Planung und Arbeitsstände auf Basis lokaler Markdown-Dateien.

@@ -1,5 +1,7 @@
 # Stand 09 · Mit Mia im Gespräch
 
+[Implementierungsplan und neun Tickets](implementierungsplan.md) · [Abnahmefälle](abnahme.md)
+
 [Demo herunterladen](https://github.com/Luis85/Minimap-Fork/raw/refs/heads/concept/system-design-minimap/.scratch/remote-control/specs/zielbild/system-design/stand-09/Chats.html) · [Entscheidungen und Grenzen](entscheidungen.md) · [Vergleich mit Stand 08](../stand-08/README.md)
 
 Öffne die [HTML-Datei](Chats.html) lokal im Browser. Das Beispielprojekt „WG-Einkauf“ läuft ohne Verbindung. Beim Neuladen beginnt die Demo von vorn.
