@@ -44,3 +44,4 @@ Der Nutzer am 28.12.2026: „Wenn ich im Backlog bin auf der Hauptview und nochm
 
 - 28.12.2026, Feedback: Annahmen: „work“ ist die Ansicht „Arbeit“. Das Geschenk bleibt auch stehen, wenn man gerade woanders ist, weil der Reiter dann genau diese Ansicht öffnet.
 - 28.12.2026, Projektleitung: Angenommen, wartet auf den Merge von #372 und den Umbau. Danach früh, zusammen mit 335, 336 und 339.
+- 30.12.2026, Feedback: Der Nutzer möchte zwei weitere Ansichten im selben Umschalter, „Meilensteine“ und „Pläne“ (451). Dieses Ticket bleibt, wie es ist; beim Bau bitte nicht fest von zwei Ansichten ausgehen.

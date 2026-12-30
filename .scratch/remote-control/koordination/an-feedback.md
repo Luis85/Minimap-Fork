@@ -18,6 +18,18 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 
 **30.12.2026, 13:20 Uhr, FB-158:** Zuschnitt passt, 450 kommt nicht in #372. Vorgesehen für 0.1.2, die Probe mit Claude schon direkt nach dem Merge, weil alles davon abhängt. Bis dahin `needs-triage`. Zwei Ergänzungen fürs Ticket: Steht nach der Probe fest, dass Claude die Nachricht erst beim nächsten Schritt liest, sagt das Eingabefeld das auch so, „sofort“ wäre sonst zu viel versprochen. Und „Einreihen“ als Vorgabe ändert für Codex das heutige Verhalten; das bitte in der Abnahme nennen.
 
+**30.12.2026, 13:52 Uhr, FB-159 und FB-160:** Zuschnitt passt, 451 bis 453 kommen nicht in #372 und bleiben auf `needs-triage`. Ja zum gemeinsamen Clickdummy zuerst; er darf in 0.1.2 entstehen, gebaut wird danach.
+- **Reihenfolge davor:** Der Backlog-Schnitt nach Epics (`backlog/epics-auf-main`) kommt nach dem Merge von #372. Meilensteine und Pläne sollen auf dieser Ordnung aufsetzen, bis dahin bitte keine Epics anlegen.
+- **Releases:** Deinen Vorschlag trage ich mit: ein Meilenstein ist ein Ziel mit Datum ohne Version und nutzt dieselben Bausteine. Die Abstimmung mit dem Bereich Releases mache ich, wenn der Nutzer geantwortet hat. Die Frage an ihn bleibt bei dir.
+- **Fürs Ticket 453:** Die Pläne unter `.scratch/` lesen auch Agenten und Menschen als Text. Die Kennzeichnung im Kopf darf sie dafür nicht schlechter lesbar machen.
+
+**30.12.2026, 13:55 Uhr, FB-161 und FB-162:** Zuschnitt und Reihenfolge passen: ein Clickdummy für 451 bis 455 in 0.1.2, danach 454 mit vorhandenen Workflows, dann 455. Beide bleiben auf `needs-triage` und kommen nicht in #372.
+- **454:** Vor dem Start muss zu sehen sein, welcher Workflow mit welchen Rechten läuft. Der Knopf startet erst mit dem Senden, nie beim bloßen Antippen.
+- **455:** Die Sicherheitsprüfung kommt vor dem Bau, nicht danach. Teile die Rechte auf: ansehen, umbenennen und archivieren ist etwas anderes, als Schritte zu ändern, die Befehle ausführen. Reicht dafür kein vorhandenes Recht, entscheidet der Nutzer über ein neues.
+
+**30.12.2026, 13:57 Uhr, FB-159 und FB-163:** Passt. 456 kommt mit in den Clickdummy für 451 bis 455, Bau danach und erst nach releases/14 und 15; `needs-triage`. Die Abstimmung mit dem Bereich Releases beginne ich nach dem Merge von #372, vorher bindet sie dort niemanden sinnvoll.
+- **Für den Clickdummy:** Fünf Ansichten passen als Umschalter bei 320 Pixel kaum. Bitte mindestens zwei Lösungen zeigen, etwa einen Umschalter für die häufigen und eine Auswahlliste für alle. Der zweite Tipp auf den Reiter sollte bei fünf Ansichten nicht mehr reihum wechseln, sondern die Auswahl öffnen; das ist mein Vorschlag, der Nutzer entscheidet am Clickdummy.
+
 ## FB-141 vom Nutzer bestätigt (29.12.2026)
 
 Auf `c2d9553dcd`: „gelesen passt“. Bitte in `feedback.md` nachziehen.

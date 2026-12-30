@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 30.12.2026, 13:18 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
+**Gelesen bis:** 30.12.2026, 13:54 Uhr (`an-feedback.md`; `eingang-feedback.md` bis 29.12.2026, 02:18 Uhr)
 
 ## Meldungen
 
@@ -165,7 +165,12 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-155 | 29.12.2026 | Bug | Bilder in PR-Beschreibungen von GitHub fehlen am Handy | stört | remote-control/442 | übergeben (angenommen, 0.1.2; Bilder aus dem lokalen Repository, fehlende per Git) |
 | FB-156 | 29.12.2026 | Verbesserung | Agent erfährt die Seite vor dem Chat und den Klickpfad, um die Bedienung gemeinsam zu verbessern | stört | remote-control/443, 444 | übergeben (angenommen, 0.1.2; nach 353 und 384; 444 mit Sicherheitsprüfung) |
 | FB-157 | 29.12.2026 | Verbesserung | Mindmap: Plus an allen vier Seiten des aktiven Knotens beginnt dort eine neue Session | stört | remote-control/447 | übergeben (angenommen, 0.1.2 nach 281, zuerst Clickdummy; Nutzer: Vorwissen je nach Richtung) |
-| FB-158 | 30.12.2026 | Verbesserung | Nachricht sofort in den laufenden Turn geben statt einreihen, einstellbar | stört | remote-control/450 | übergeben |
+| FB-158 | 30.12.2026 | Verbesserung | Nachricht sofort in den laufenden Turn geben statt einreihen, einstellbar | stört | remote-control/450 | übergeben (angenommen, 0.1.2; Probe mit Claude direkt nach dem Merge von #372) |
+| FB-159 | 30.12.2026 | Verbesserung | Meilensteine im Backlog anlegen, verwalten und verknüpfen, als eigene Ansicht im Umschalter | stört | remote-control/451, 452 | übergeben (angenommen, Clickdummy in 0.1.2, Bau danach; Nutzer: Meilensteine sind etwas Eigenes) |
+| FB-160 | 30.12.2026 | Verbesserung | Umsetzungspläne im Backlog erstellen, verwalten und verknüpfen, als eigene Ansicht im Umschalter | stört | remote-control/451, 453 | übergeben (angenommen, Clickdummy in 0.1.2, Bau danach) |
+| FB-161 | 30.12.2026 | Verbesserung | Idee-Knopf im Backlog je Ansicht einstellbar: Zeichen und Workflow, startet im Eingabefeld | stört | remote-control/454 | übergeben (angenommen, Clickdummy in 0.1.2, danach zuerst gebaut) |
+| FB-162 | 30.12.2026 | Verbesserung | Workflows in den Einstellungen am Handy bearbeiten und verwalten | stört | remote-control/455 | übergeben (angenommen, Clickdummy in 0.1.2, Bau nach 454 und Sicherheitsprüfung) |
+| FB-163 | 30.12.2026 | Verbesserung | Releases als eigene Ansicht im Backlog am Handy | stört | remote-control/456, 451 (ergänzt) | übergeben |
 
 ## Retro 27.12.2026
 
@@ -184,7 +189,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-158:** 450: Bei Codex geht eine Nachricht vom Handy schon in den laufenden Turn, bei Claude wartet sie, weil Minimap dort keinen Weg hat. Zuerst eine Probe mit Claude, weil alles davon abhängt. Nicht in #372. Vorschlag: 0.1.2, die Probe gern früher. Passt das?
+- **FB-159 und FB-163:** Der Nutzer hat entschieden: Meilensteine sind etwas Eigenes, und Releases werden auch eine Ansicht im Backlog (456, neu; 451 hat damit fünf Ansichten). 456 braucht releases/14 und 15, damit es am Server ohne Fenster geht. Vorschlag: mit in den Clickdummy für 451 bis 455, Bau danach. Die Abstimmung mit dem Bereich Releases kann beginnen. Passt das?
 - **Abnahme des Backlogs, 28.12.2026:** Der Nutzer schreibt: „Ansonsten passt das Backlog erstmal“. Einzelne Kriterien, das Ziehen am iPhone oder die Knöpfe aus 342 hat er nicht genannt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.

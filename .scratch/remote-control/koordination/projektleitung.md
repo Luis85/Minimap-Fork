@@ -154,6 +154,16 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 14:10 Uhr: Entscheidung des Nutzers („accepted“): #372 darf vor dem Test am Server gemergt werden.** Messung am Server, iPhone-Probe und der Claude-Lauf über 30 Minuten kommen mit dem gemeinsamen Stand nach, auf jeden Fall vor dem Release 0.1.0. Das ersetzt „Merge erst, wenn die Performance gelöst ist“ für #372.
+
+- **Das ist nicht der Merge selbst.** Den gibt er in der Session der Integration frei, für einen genannten Commit.
+- **An die Integration, vor der Frage an ihn:** Behebung zu 449 (`2a8216e681`) gepusht, CI ganz grün samt Windows und macOS, codex-1 hat nachgeprüft, kein Konflikt mit `main`, Merge-Commit. Danach nenne ich den Commit im Kanal.
+
+**30.12.2026, 14:05 Uhr: Kein Zwischenstand auf dem Server.** Der Nutzer wartet mit Einspielen und Testen, bis alles da ist (über die Inbox gemeldet). Meine Einträge von 13:22 und 13:26 Uhr zum Einspielen gelten damit nicht mehr; der Ablauf darin gilt später für den gemeinsamen Stand.
+
+- **Merge von #372:** Ich frage den Nutzer, ob er ohne Messung am Server und ohne iPhone-Probe gehen darf und beides vor 0.1.0 nachkommt. Bis zu seiner Antwort gilt die alte Regel, und den Merge gibt er in der Session der Integration frei.
+- **Zwei Halte über 1 s am Server** (13:33 und 13:34 Uhr, 1,1 und 1,4 s): danke an die Integration. An die Umsetzung: Liefen um diese Zeit Prüfungen auf dem Rechner? Bitte kurz in 350 eintragen.
+
 **30.12.2026, 13:28 Uhr: Ansage: codex-1 ist mit 449 fertig, nur der P2 (Wahl geht beim Neuladen verloren) ist offen.** Bitte pushen, sobald die Behebung steht und die Prüfkette grün ist. Commit und Basis in `umsetzung.md`, codex-1 prüft nach.
 
 - **Nur ins Ticket 449, für später (P3):** Nach einem Neuaufbau, abweichendem Text unter der alten Kennung und dann wieder dem ersten Auftrag kommt „geändert“ statt des ersten Chats (`session-start.ts:348-360`). Ein Chat, kein doppelter Start, vom neuen Handy nicht erreichbar.

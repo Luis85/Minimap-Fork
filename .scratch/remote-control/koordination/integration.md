@@ -126,6 +126,11 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 **30.12.2026, 13:25 Uhr: `c7861505fb` hat „CI grün“,** selbst nachgesehen, kein Konflikt mit `main` (`29965edfef`). 38 Prüfungen, auch Windows in beiden Teilen und macOS. codex-1 hat 449 fertig geprüft (12:24 UTC): ein P2, die gewählten Rechte gehen beim Neuladen verloren. **Dafür bitte genau einen Push, ohne weiteren Umfang;** Einträge der Koordination nur in demselben Push, jeder weitere verlangt eine neue volle CI. Danach fehlen die kurze Nachprüfung, das Einspielen mit frischer Sicherung und das Ja des Nutzers in der Session der Integration.
 
+**30.12.2026, 14:02 Uhr, zwei Halte über 1 s am Server** (`2fd2f5a883`, seit 19:48 Uhr am Vortag): 13:33 Uhr 1,07 s (Rechenzeit 1,3 s, `board.read`, `board.folder`) und 13:34 Uhr 1,40 s (1,5 s, nur `store.provider-settings.read`). Es sind die ersten nach der Startphase, in rund 18 Stunden. Um 13:34 Uhr entstanden auch neue Commits; ob gleichzeitig Prüfungen den Rechner belasteten, ist nicht festgehalten.
+**Einspielen:** Laut `inbox` (12:56 UTC) will der Nutzer keinen Zwischenstand auf dem Server, bis alles fertig ist. Damit entfällt das Einspielen als Schritt vor dem Merge, sofern er es hier bestätigt.
+
+**30.12.2026: Der Nutzer sieht die Performance-Probleme als gelöst an** („accepted“ auf die Frage der Integration). Seine Bedingung vom 28.12. für den Merge von #372 ist damit erfüllt. Ein Ja zum Merge ist das nicht; das holt die Integration ein, sobald der letzte Stand grün und nachgeprüft ist. Eingespielt wird erst, wenn alles fertig ist, also nach dem Merge.
+
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
