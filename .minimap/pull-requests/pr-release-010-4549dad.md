@@ -35,12 +35,12 @@ Jede Phase wird ein eigener Entwurf und einzeln freigegeben. B und A zuerst, dan
 
 | Phase | Inhalt | Tickets | Stand | Prüfung vor dem Merge |
 | --- | --- | --- | --- | --- |
-| **A. Gemeinsamer Stand** | Release-Stand aus dem Fork mit `main` zusammenführen: Updates, Pakete, Datenschutz beim Schreiben | updates/02 bis 09, release/04, 05, 10 | Konflikte in 21 Dateien, noch nicht zusammengeführt | volle CI, Pakete auf drei Systemen, Gegenlesen von `app-data` und `native-sessions.ts` |
+| **A. Gemeinsamer Stand** | Release-Stand aus dem Fork mit `main` zusammenführen: Updates, Pakete, Datenschutz beim Schreiben | updates/02 bis 06, 08, 09, release/04, 05, 10 | Konflikte in 21 Dateien, noch nicht zusammengeführt | volle CI, Pakete für Windows und Linux, Gegenlesen von `app-data` und `native-sessions.ts` |
 | **B. Nichts geht verloren** | Nachricht verloren oder doppelt; Lauf bricht bei unbekanntem Ereignis ab; gelöschter Arbeitsstand geht mit | native-agent-sessions/122 und 123, remote-control/461; native-agent-sessions/127 (über 50 Verweise gehen hinaus, die Runde fehlt danach im Verlauf; Fund von codex-2) | 122 war fast fertig, der letzte Stand lag nur bei codex-2 (ausgefallen) und wird gesucht, gesichert ist `23fec2af14`; 461 örtlich fertig, ohne Pull Request; 123 noch nicht nachgestellt | unabhängige Prüfung je Ticket, Probe mit echter CLI |
 | **C. Electron** | Umstellung auf 45.8.3 | release/05, Nr. 16 | vom Nutzer entschieden, nicht begonnen | Paketprobe, volle CI |
 | **D. Probleme melden** | Feedback als GitHub-Issue, Vorlagen | release/06, release/08 | 08 in Arbeit | Datenschutz, Bedienung |
 | **E. Reste am Handy** | Herkunft, Berichte, Abgleichzeile, kleine Punkte | remote-control/351, 353, 356, 384, 436, 465; 339, 357, 358; 311 Teil 1; 366, 370, 398, 399, 430 | nicht begonnen | Bilder bei 320 und 390 Pixel |
-| **F. Abnahme** | Server läuft ab dem 30.12.2026 laufend auf `main`; Messung, Claude-Lauf über 30 Minuten, iPhone mit VoiceOver, saubere Rechner, Profilumzug | release/03, 07, 09, 11, remote-control/445 | wartet auf A bis E | durch den Nutzer |
+| **F. Abnahme** | Server läuft ab dem 30.12.2026 laufend auf `main`; Messung, Claude-Lauf über 30 Minuten, iPhone mit VoiceOver, saubere Rechner, Profilumzug | release/03, 09, 11, remote-control/445 | wartet auf A bis E | durch den Nutzer |
 
 Schon in `main`: #372 (Remote Control am Handy, Server ohne Fenster, getrennte Dateien je Chat) und der Schutz vor Datenverlust in Dateien, Entwürfen und Arbeitsständen.
 
@@ -57,8 +57,10 @@ Schon in `main`: #372 (Remote Control am Handy, Server ohne Fenster, getrennte D
 
 ## Offen
 
-- Die 77 Tickets sind am 30.12.2026 durchgesehen: 23 mit allen Kriterien abgehakt, 4 brauchen nur noch einen Nachweis, 6 eine Prüfung von Hand unter Windows, 35 müssen rein, 9 können nach Vorschlag warten. Über den Vorschlag entscheidet der Nutzer. Einzelheiten: `.scratch/remote-control/koordination/release-0.1.0.md`, Abschnitt „Durchsicht der 77 Tickets“.
-- Der nächtliche E2E-Lauf auf `main` war in den letzten fünf Nächten rot. `release/01` verlangt ihn grün am Release-Commit; der erste Lauf mit #372 steht noch aus.
+- Die 77 Tickets sind am 30.12.2026 durchgesehen, 68 bleiben im Umfang: 23 mit allen Kriterien abgehakt (schließt nur der Nutzer), 4 brauchen nur noch einen Nachweis, 6 eine Prüfung von Hand unter Windows, 35 müssen rein. Einzelheiten: `.scratch/remote-control/koordination/release-0.1.0.md`, Abschnitt „Durchsicht der 77 Tickets“.
+- Vom Nutzer am 30.12.2026 entschieden, nach 0.1.0: macOS (testarchitektur/10, prozesse-und-zusammenbau/09), die Messung mit zehn Sessions (terminal/17 bis 21), die Probe mit externen Nutzern (release/07), das echte Update (updates/07, mit dem zweiten Release) und der Diagnose-Export (release/13, abgetrennt von release/06).
+- In die Release Notes gehören: kein Paket für macOS, rote Prüfungen dort, zehn Sessions nicht gemessen.
+- Der nächtliche E2E-Lauf auf `main` war in den letzten fünf Nächten rot. Für 0.1.0 zählt er unter Windows und Linux am Release-Commit, macOS wird nur berichtet. Der erste Lauf mit #372 steht noch aus.
 - `updates/08` und `updates/09` haben in `main` noch kein Ticket und fehlen im Umfang.
 - Kurze Stillstände am Server um 1,2 s beim Abruf vom Handy, Ursache nicht belegt
 - Zwei lange Stillstände am Server (8,9 und 11,4 s), unmittelbar nach dem Entfernen von Worktrees; noch nicht nachgestellt

@@ -22,3 +22,4 @@ Bezug: [Spezifikation](../spec.md); [release/02](../../release/issues/02-pakete-
 ## Comments
 
 - 2026-12-28, vom Solution Architekt am Umbau-Stand gegengelesen (app-builder-lib 27.0.0-alpha.17, electron-updater 7.0.0-alpha.17), nichts gebaut. Anlass ist der Fund zum NSIS-Installer in 03.
+- 30.12.2026, Entscheidung des Nutzers: nicht in 0.1.0. Ein echtes Update lässt sich erst mit dem zweiten Release prüfen.
