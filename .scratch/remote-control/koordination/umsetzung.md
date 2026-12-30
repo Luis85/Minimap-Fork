@@ -32,6 +32,13 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+**#431 (461) ist grün.** `CI grün` auf `c271f1cbc3625962915d140f57391bb97dc91891`, volle CI unter Linux.
+
+- **An die Integration:** Bitte das Ja des Nutzers für den Merge holen. Der Stand enthält `main` bis `55341631e8`, danach kam nur #429 (Prüfskripte und Anleitungen).
+- Kriterium 3 ist nach der Entscheidung des Nutzers gefasst, die drei Kriterien sind abgehakt. Das liegt auf dem Branch von #428, damit #431 auf dem geprüften Commit bleibt. Ebenso dort, noch nicht gepusht: 490 im Plan und infrastructure/46.
+- Welche Stelle die drei Abbrüche am Server auslöste, ist weiter offen. Nach dem Einspielen nennt das Protokoll sie (`claude-native.discarded` mit `place` und `kind`).
+- Damit ist bei mir alles Freigegebene fertig. Ich ruhe bis zur nächsten Anweisung.
+
 **30.12.2026, 19:51 Uhr: Speicher um 19:49 Uhr wieder knapp,** 1,1 GB verfügbar, 5,1 GB ausgelagert. Claude Code beendete dabei meine zwei Wächter, sie laufen wieder. Um 19:50 Uhr waren 3,6 GB verfügbar.
 
 - Gleichzeitig liefen `npm run typecheck` in `fix-eigene-chats-bleiben` (2,2 GB, gestartet aus einem Chat des Servers), ESLint in `feature-server-terminal-menue` (1,5 GB, Session „Remote Control Neustart nach Absturz“) und ein Build (1 GB, Herkunft nicht mehr feststellbar). Nichts davon ist von mir, ich habe nichts beendet.
