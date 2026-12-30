@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-fix-einmal-freigaben-30d95bf"
 title: "Einmal-Freigaben mit Ablauf an einer Stelle"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-30T19:58:45.998Z"
@@ -13,53 +13,53 @@ branch: "fix/einmal-freigaben"
 base: "fix/bestandslisten-architekturregeln"
 worktree: ".claude/worktrees/fix-einmal-freigaben"
 created_at: "2026-12-30T19:58:45.998Z"
-updated_at: "2026-12-30T19:58:52.980Z"
+updated_at: "2026-12-30T20:40:36.128Z"
 github:
   number: 440
   url: "https://github.com/MichaelKayos/Minimap/pull/440"
   node_id: "PR_kwDOWAAyNc8AAAABbpCT5A"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "60edd23302332f1b9538229ac9a0102451aba62b"
+  head_sha: "a19615ea77e7e1e7522d419a07691eb07219f349"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 10
     failing: 0
-    pending: 2
-    skipped: 0
+    pending: 0
+    skipped: 11
     failing_names: []
-  additions: 296
-  deletions: 66
-  changed_files: 12
-  commits: 2
+  additions: 440
+  deletions: 70
+  changed_files: 14
+  commits: 5
   comments: 0
   closing_issues: []
   created_at: "2026-12-30T19:58:49Z"
-  updated_at: "2026-12-30T19:58:52Z"
+  updated_at: "2026-12-30T20:40:35Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-30T19:58:52.980Z"
+  synced_at: "2026-12-30T20:40:36.128Z"
 ---
 
 # Einmal-Freigaben mit Ablauf an einer Stelle
 
-`pr-fix-einmal-freigaben-30d95bf` · [#440](https://github.com/MichaelKayos/Minimap/pull/440) · Stufe: in-development
+`pr-fix-einmal-freigaben-30d95bf` · [#440](https://github.com/MichaelKayos/Minimap/pull/440) · Stufe: in-review
 
 ## Worum es geht
 
