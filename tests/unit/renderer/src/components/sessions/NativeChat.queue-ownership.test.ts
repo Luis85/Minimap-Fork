@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
 import { initial } from './native-chat-context-world'
-import { heldStart, paused, props, task } from './native-chat-late-start-world'
+import { heldStart, paused, props, started, task } from './native-chat-late-start-world'
 
 afterEach(() => {
   unmountLeftovers()
@@ -42,6 +42,35 @@ it('sichert beim Besitzwechsel den offenen Auftrag A mit der Eingabe C bis zur s
   await vi.advanceTimersByTimeAsync(180)
   expect(reopened.get<HTMLTextAreaElement>('form textarea').element.value).toBe('C')
   paused(reopened, ['A'])
+  expect(server.saved).toMatchObject({ text: 'C', items })
+  expect(start).toHaveBeenCalledOnce()
+})
+
+it('bewahrt B beim Wiederöffnen im selben Fenster vor der späten Bestätigung für A', async () => {
+  const { wrapper, pinia, api, server, start, reply } = await heldStart({ items: [task('A', 'x')] })
+  await wrapper.get('section.queue .next').trigger('click')
+  await flushPromises()
+  expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: 'x', prompt: 'A' }))
+  wrapper.unmount()
+  await flushPromises()
+
+  // Ein älterer Entwurf enthält die Bearbeitung B unter derselben Kennung.
+  const items = [task('B', 'x')]
+  server.saved = { ...server.saved, revision: 'r2', items }
+  server.state = { ...initial, history: [{ commandId: 'x', prompt: 'A', events: [] }] }
+  const reopened = mountWithApp(NativeChat, { props, api, pinia }).wrapper
+  await flushPromises()
+  expect.soft(reopened.findAll('.queue-recovery .wording').map((row) => row.text())).toEqual(['B'])
+  const accepted = started('x', 'A')
+  server.state = accepted
+  reply.resolve({ value: accepted })
+  await flushPromises()
+  await vi.advanceTimersByTimeAsync(180)
+  expect.soft(server.saved.items).toEqual(items)
+  expect.soft(reopened.findAll('.queue-recovery .wording').map((row) => row.text())).toEqual(['B'])
+  expect(reopened.findAll('section.queue li')).toHaveLength(0)
+  await reopened.get('form textarea').setValue('C')
+  await vi.advanceTimersByTimeAsync(180)
   expect(server.saved).toMatchObject({ text: 'C', items })
   expect(start).toHaveBeenCalledOnce()
 })
