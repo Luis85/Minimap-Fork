@@ -142,9 +142,12 @@ async function expectNoReplay(app: Awaited<ReturnType<typeof setup>>, outcome: '
   expect(before).toMatchObject({ value: { uses: [{ session, commandId, contextId, revision, outcome }] } })
   expect(await call(native.snapshot, session, a)).toMatchObject({ value: { history: [] } })
   const start = vi.spyOn(provider, 'start')
-  expect.soft(await call(native.start, draft, a)).toStrictEqual({ reason: 'unclear' })
-  expect.soft(start).not.toHaveBeenCalled()
-  expect(await store.sessionLinks(projectId)).toStrictEqual(before)
+  const { workContext: _old, ...plain } = draft
+  for (const input of [draft, plain]) {
+    expect.soft(await call(native.start, input, a)).toStrictEqual({ reason: 'unclear' })
+    expect.soft(start).not.toHaveBeenCalled()
+    expect(await store.sessionLinks(projectId)).toStrictEqual(before)
+  }
 }
 
 /** Die Vormerkung steht schon in SQLite, nur die Antwort an den ersten Start wartet. */
