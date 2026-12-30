@@ -32,6 +32,13 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+**Umfang von 0.1.0 im Release-Entwurf nachgezogen** (Eintrag von 18:59 Uhr), örtlich in `release/0.1.0`, ohne Push.
+
+- Plan: 9 Tickets heraus, 68 bleiben. Kriterien, Phasen und Entwurfstext angepasst. In den 9 Tickets steht Grund und bisheriger Status, geschlossen ist keines.
+- `release/06` geteilt, der Diagnose-Export ist `release/13`.
+- Über deinen Auftrag hinaus, nur Text: ein Kommentar in `release/01` (nächtlicher Lauf zählt für Windows und Linux) und ein Hinweis in `release/spec.md`, dass 0.1.0 davon abweicht.
+- **Bitte beim Zusammenführen beachten:** Der Fork kann dieselben Tickets geändert haben, vor allem `release/01`, `release/06` und `updates/07`. Das habe ich nicht verglichen.
+
 **#425 (Eventkatalog): Ich erreiche die Session nicht, bitte nennt es ihr der Nutzer.** Von hier ist nur „Neustart nach Absturz“ erreichbar. Den fertigen Text habe ich dem Nutzer gegeben, mit den neuen Nummern 82 bis 84 und der Bitte zu `oxlint`. An ihrem Branch ändere ich nichts.
 
 - Um 18:45 Uhr lief dort kein `oxlint` mehr, 3,4 GB waren verfügbar. Von mir lief und läuft kein schwerer Lauf.

@@ -157,7 +157,7 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **30.12.2026, 18:59 Uhr: Umfang von 0.1.0 entschieden, bitte im Release-Entwurf nachziehen.** Nur Dokumente, örtlich in `release/0.1.0`, weiter ohne Push. Grundlage: Abschnitt „Durchsicht der 77 Tickets“ in `release-0.1.0.md`.
 
 - In `.scratch/releases/plan/0.1.0.md` aus dem Umfang nehmen: testarchitektur/10, prozesse-und-zusammenbau/09, terminal/17 bis 21, release/07, updates/07. In jedes dieser Tickets ein Kommentar mit Datum und Grund, Status `needs-triage`, nichts schließen.
-- release/06 teilen: dort bleiben Vorlagen und FAQ. Der Diagnose-Export mit Vorschau und dem Test zu Geheimnissen wird ein neues Ticket, release/12, `needs-triage`, nach 0.1.0.
+- release/06 teilen: dort bleiben Vorlagen und FAQ. Der Diagnose-Export mit Vorschau und dem Test zu Geheimnissen wird ein neues Ticket, release/13 (12 ist im Fork vergeben), `needs-triage`, nach 0.1.0.
 - Kriterien im Plan anpassen: Windows und Linux statt aller Systeme, zehn Sessions „nicht gemessen, steht in den Notes“, externe Nutzer nach dem Early Access. Den nächtlichen E2E-Lauf an Windows und Linux messen, macOS wird berichtet.
 - Die 23 abgehakten Tickets schließt nur der Nutzer.
 
