@@ -5,6 +5,11 @@
 import * as v from 'valibot'
 import { MESSAGE_LIMIT, remoteProfile } from '../../../shared/remote'
 import { handoverParts } from '../../../shared/sessions/session-handover'
+import { startDefaults } from './defaults-store'
+
+/** Was sich einzeln wählen lässt. Ein Modell steht mit seinem Anbieter da und bringt seinen Aufwand mit. */
+const choiceParts = ['model', 'effort', 'profile', 'folder'] as const
+export type ChoicePart = (typeof choiceParts)[number]
 
 /** Was in einem Startformular gewählt ist. Es gehört zu seinem Text und bleibt so lange wie er (remote-control/449). */
 export const keptChoice = v.object({
@@ -12,9 +17,13 @@ export const keptChoice = v.object({
   model: v.exactOptional(v.string()),
   effort: v.exactOptional(v.nullable(v.string())),
   profile: v.exactOptional(remoteProfile),
-  /** Ordner und Projekt nur aus einem Formular, in dem sie zur Wahl stehen. */
   folder: v.exactOptional(v.picklist(['main', 'worktree', 'idea'])),
+  /** Nur in „Neue Idee“ (`ideaPlace`). */
   project: v.exactOptional(v.string()),
+  /** Was davon der Nutzer hier selbst wählte; der Rest kam aus den Einstellungen. */
+  picked: v.exactOptional(v.array(v.picklist(choiceParts))),
+  /** Die Einstellungen zu dieser Wahl: Ändert der Nutzer eine, gilt sie statt des Rests. */
+  settings: v.exactOptional(startDefaults),
   /** Was eine Fortsetzung aus dem Verlauf mitnimmt. */
   parts: v.exactOptional(handoverParts)
 })
@@ -27,7 +36,10 @@ const keptStart = v.object({
   prompt: v.pipe(v.string(), v.maxLength(MESSAGE_LIMIT)),
   /** Fingerabdruck des ganzen Auftrags, ohne Inhalte; fehlt bei einem Start von vor remote-control/449. */
   print: v.optional(v.string()),
-  choice: v.fallback(v.optional(keptChoice), undefined),
+  /** Was in dem Formular gewählt ist, je Projekt (`start/choice-place.ts`). */
+  choices: v.fallback(v.array(v.tuple([v.string(), keptChoice])), []),
+  /** Er kam aus „Neue Idee“. */
+  idea: v.fallback(v.optional(v.literal(true)), undefined),
   /** Was außer dem Text mitging. Bilder und Dateien überstehen kein Neuladen, Einträge aus Minimap nur mit dem Text. */
   attached: v.fallback(v.optional(v.picklist(['files', 'mentions'])), undefined)
 })

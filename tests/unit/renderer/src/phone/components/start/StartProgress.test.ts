@@ -1,98 +1,25 @@
 // Was das Handy zeigt, während der Rechner eine Session beginnt (remote-control/296).
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { RemoteOffer, RemoteRow } from '@src/shared/remote'
+import { afterEach, expect, it } from 'vitest'
 import type { StartProgress } from '@src/shared/remote/start-steps'
 import { textDigest } from '@src/shared/util/text-digest'
-import { fakeComputer } from '../../fake-computer'
-import { click, open, openPage, openTab, pairedPage, settle } from '../../phone-page'
+import { click, open, openTab, pairedPage, settle } from '../../phone-page'
+import { begin, begun, next, pasteNote, PROJECT, row, send, setStage, stage } from './start-stage'
 
-const PROJECT = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
 const PULL = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21'
-const offer: RemoteOffer = {
-  worktree: true,
-  providers: [
-    {
-      id: 'claude',
-      state: 'ready',
-      models: [{ id: 'opus', efforts: ['high'], defaultEffort: 'high' }],
-      profiles: ['ask-first']
-    }
-  ]
-}
-const row: RemoteRow = {
-  id: 'neu',
-  title: 'Baue den Export',
-  project: 'minimap',
-  provider: 'claude',
-  status: 'running',
-  kind: 'native'
-}
 const at = (running: StartProgress['running'], ...steps: StartProgress['steps']): StartProgress => ({ steps, running })
-
-let computer: ReturnType<typeof fakeComputer>
-/** Lässt den Rechner auf den nächsten Aufruf antworten. */
-let next: (answer: (typeof computer.starts)[number]) => Promise<void>
-/** Was an `/start` und `/outcome` ging; `knows`: Der Rechner kennt laufende Starts an ihrer Kennung. */
-let calls: { path: string; request: string; cancel?: true }[]
-let knows: boolean
 enableAutoUnmount(afterEach)
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
-  computer = fakeComputer()
-  computer.state.start = true
-  computer.state.pulls = true
-  computer.projects.push({ id: PROJECT, name: 'minimap' })
-  computer.offers.set(PROJECT, offer)
-  computer.views.set('neu', { sequence: 1, status: 'running', writable: false })
-  calls = []
-  knows = false
-  let waiting: (() => void) | undefined
-  next = async (answer) => {
-    computer.starts.push(answer)
-    waiting?.()
-    await settle()
-  }
-  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
-    if (path !== '/start' && path !== '/outcome') return computer.fetch(path, init)
-    calls.push({ path, ...JSON.parse(String(init?.body)) })
-    if (path === '/outcome' && calls.at(-1)?.cancel) return new Response('', { status: 202 })
-    if (path === '/outcome' && !knows) return computer.fetch(path, init)
-    await new Promise<void>((resolve) => (waiting = resolve))
-    return computer.fetch('/start', init)
-  })
-})
-afterEach(() => {
-  vi.useRealTimers()
-  vi.unstubAllGlobals()
-  localStorage.clear()
-  sessionStorage.clear()
-})
+setStage()
 
 const shown = (page: VueWrapper) => page.findAll('.start li').map((step) => step.text())
 /** Der Branch des Pull Requests liegt noch in keinem Worktree. */
 function addPull(): void {
-  const pull = computer.addPull({ id: PULL, number: 12, title: 'CSV-Export', handover: 'question' })
+  const pull = stage.computer.addPull({ id: PULL, number: 12, title: 'CSV-Export', handover: 'question' })
   const tickets = { items: [], total: 0 }
   const view = { description: 'Export', author: 'kim', assignees: [], branch: 'csv', base: 'main', tickets }
-  computer.pullViews.set(PULL, { row: pull, view })
-  computer.pullSessions.set(PULL, { sessions: [], worktree: false, startIn: PROJECT })
+  stage.computer.pullViews.set(PULL, { row: pull, view })
+  stage.computer.pullSessions.set(PULL, { sessions: [], worktree: false, startIn: PROJECT })
 }
-async function send(page: VueWrapper, text = 'Baue den Export', where = ''): Promise<void> {
-  await page.get(`${where} textarea`).setValue(text)
-  await page.get(`${where} form`).trigger('submit')
-  await settle()
-}
-/** Ein neuer Chat im Worktree; eine Idee beginnt im Backlog. */
-async function begin(folder: string): Promise<VueWrapper> {
-  if (folder === 'worktree') localStorage.setItem('minimap-start-defaults', JSON.stringify({ folder }))
-  const page = await pairedPage()
-  if (folder !== 'idea') return page
-  await click(page, 'Backlog')
-  await click(page, 'Neue Idee')
-  return page
-}
-
 it.each(['worktree', 'idea'])(
   'zeigt bei „%s“ sofort Nachricht und Schritte, dann jeden Fortschritt',
   async (folder) => {
@@ -161,14 +88,14 @@ it('nennt den Grund am Schritt und beginnt mit „Erneut versuchen“ neu', asyn
 })
 
 it('lässt andere Chats bedienen und sagt bei einem zweiten Start, dass der erste noch läuft', async () => {
-  computer.add({ id: 'a', title: 'Alter Chat', project: 'minimap', projectId: PROJECT }, { writable: true })
+  stage.computer.add({ id: 'a', title: 'Alter Chat', project: 'minimap', projectId: PROJECT }, { writable: true })
   addPull()
-  computer.state.control = true
+  stage.computer.state.control = true
   const page = await begin('worktree')
   await send(page)
   await open(page)
   await send(page, 'Weiter', '.view')
-  expect(computer.sent.map(({ path }) => path)).toContain('/prompt')
+  expect(stage.computer.sent.map(({ path }) => path)).toContain('/prompt')
   await page.get('.back').trigger('click')
   await openTab(page, 'Backlog')
   await open(page)
@@ -177,7 +104,6 @@ it('lässt andere Chats bedienen und sagt bei einem zweiten Start, dass der erst
   expect(page.get('.view textarea').element).toHaveProperty('value', 'Als CSV')
 })
 
-const begun = () => calls.filter(({ path }) => path === '/start')
 const starting = (page: VueWrapper) => page.find('[data-starting]')
 
 it('zeigt einen Start, dessen Ansicht man verließ, in der Liste der Chats', async () => {
@@ -197,7 +123,7 @@ it('zeigt einen Start, dessen Ansicht man verließ, in der Liste der Chats', asy
 })
 
 it('findet ihn nach dem Neuladen wieder, ohne ihn ein zweites Mal zu beginnen', async () => {
-  knows = true
+  stage.knows = true
   const before = await begin('worktree')
   await send(before)
   await next(at('preparing', 'checking', 'folder', 'preparing', 'agent'))
@@ -207,7 +133,7 @@ it('findet ihn nach dem Neuladen wieder, ohne ihn ein zweites Mal zu beginnen', 
   const page = await pairedPage()
   await settle()
   const [{ request } = { request: '' }] = begun()
-  expect(calls.at(-1)).toMatchObject({ path: '/outcome', request })
+  expect(stage.calls.at(-1)).toMatchObject({ path: '/outcome', request })
   await next(at('agent', 'checking', 'folder', 'preparing', 'agent'))
   expect(page.get('.start .message.own').text()).toContain('Baue den Export')
   expect(page.get('[aria-current="step"]').text()).toContain('Agent startet')
@@ -217,12 +143,6 @@ it('findet ihn nach dem Neuladen wieder, ohne ihn ein zweites Mal zu beginnen', 
   expect(localStorage.getItem('minimap-start')).toBeNull()
 })
 
-async function pasteNote(page: VueWrapper): Promise<void> {
-  const files = [new File(['Notiz'], 'notiz.md', { type: 'text/markdown' })]
-  const paste = new Event('paste', { bubbles: true, cancelable: true })
-  page.get('textarea').element.dispatchEvent(Object.assign(paste, { clipboardData: { files, getData: () => '' } }))
-  await settle()
-}
 /** Der Start ging hinaus, sein Ausgang blieb offen, und die Seite lud neu; `PULL` ist seine Kennung. */
 async function reloaded(): Promise<VueWrapper> {
   const order = { provider: 'claude', model: 'opus', effort: 'high', profile: 'ask-first', folder: 'main' }
@@ -262,8 +182,8 @@ it('beginnt neu, wenn nach dem Neuladen bei gleichem Text eine andere Auswahl gi
 })
 
 it('führt zum schon begonnenen Chat, wenn der Rechner die Kennung für etwas anderes kennt; der Text bleibt', async () => {
-  computer.rows.push({ ...row, id: 'erster', title: 'Der erste' })
-  computer.views.set('erster', { sequence: 1, status: 'running', writable: false })
+  stage.computer.rows.push({ ...row, id: 'erster', title: 'Der erste' })
+  stage.computer.views.set('erster', { sequence: 1, status: 'running', writable: false })
   const page = await begin('worktree')
   await send(page)
   await next({ reason: 'begun', chat: 'erster', step: 'checking' })
@@ -285,14 +205,14 @@ it('beginnt nach dieser Meldung mit „Erneut versuchen“ einen eigenen Chat', 
 })
 
 it('bricht ihn ab; der Text steht wieder im Eingabefeld', async () => {
-  knows = true
+  stage.knows = true
   const page = await begin('worktree')
   await send(page)
   await next(at('preparing', 'checking', 'folder', 'preparing', 'agent'))
   await click(page, 'Abbrechen')
   await settle()
   const [{ request } = { request: '' }] = begun()
-  expect(calls).toContainEqual({ path: '/outcome', request, cancel: true })
+  expect(stage.calls).toContainEqual({ path: '/outcome', request, cancel: true })
   expect(page.get('.start').text()).toContain('Wird abgebrochen')
   await next({ reason: 'cancelled', step: 'preparing' })
   expect(page.find('.start').exists()).toBe(false)
@@ -302,105 +222,4 @@ it('bricht ihn ab; der Text steht wieder im Eingabefeld', async () => {
   await settle()
   expect(begun()).toHaveLength(2)
   expect(begun()[1]!.request).not.toBe(request)
-})
-
-/** Ein Angebot mit mehr Auswahl; `part` ersetzt etwas am Anbieter. */
-const wider = (part: Partial<RemoteOffer['providers'][number]> = {}): RemoteOffer => {
-  const models = ['opus', 'haiku'].map((id) => ({ id, efforts: ['low', 'high'], defaultEffort: 'high' }))
-  const profiles = ['read-only', 'ask-first', 'allow-all'] as const
-  return { worktree: true, providers: [{ id: 'claude', state: 'ready', models, profiles: [...profiles], ...part }] }
-}
-const pickIn = async (page: VueWrapper, label: string, value: string): Promise<void> => {
-  await page.get(`form select[aria-label="${label}"]`).setValue(value)
-  await settle()
-}
-const valueOf = (page: VueWrapper, label: string) =>
-  page.get<HTMLSelectElement>(`form select[aria-label="${label}"]`).element.value
-/** Gewählt, gesendet, ohne Antwort; `forgets`: iOS beendete die App, nur der `localStorage` blieb. */
-async function chosenThenReloaded(after = wider(), { forgets = false, files = false } = {}): Promise<VueWrapper> {
-  computer.offers.set(PROJECT, wider())
-  const page = await pairedPage()
-  await openTab(page, 'Chats')
-  await settle()
-  await page.get('textarea').setValue('Baue den Export')
-  await pickIn(page, 'Berechtigungen', 'read-only')
-  await pickIn(page, 'Modell', 'claude haiku')
-  await pickIn(page, 'Aufwand', 'low')
-  if (files) await pasteNote(page)
-  await page.get('form').trigger('submit')
-  await settle()
-  page.unmount()
-  if (forgets) {
-    sessionStorage.clear()
-    history.replaceState(null, '')
-  }
-  computer.offers.set(PROJECT, after)
-  const again = await openPage()
-  await settle()
-  if (forgets) await openTab(again, 'Chats')
-  await settle()
-  return again
-}
-
-it.each([false, true])('setzt nach dem Neuladen die ganze Wahl wieder ein; App beendet: %s', async (forgets) => {
-  const page = await chosenThenReloaded(undefined, { forgets })
-  expect(page.get('textarea').element.value).toBe('Baue den Export')
-  await page.get('form').trigger('submit')
-  await settle()
-  const [first, second] = begun()
-  expect(second).toMatchObject({ profile: 'read-only', model: 'haiku', effort: 'low' })
-  // Derselbe Auftrag: Der Rechner erkennt ihn an der Kennung.
-  expect(second!.request).toBe(first!.request)
-})
-
-it('beginnt nie mit mehr Rechten als gewählt: Fehlen sie, sagt es das und wartet', async () => {
-  const page = await chosenThenReloaded(wider({ profiles: ['ask-first', 'allow-all'] }))
-  expect(page.get('.lapse').text()).toContain('„Nur lesen“ steht nicht mehr zur Wahl. Jetzt gilt „Erst fragen“.')
-  await page.get('form').trigger('submit')
-  await settle()
-  expect(begun()).toHaveLength(1)
-  // Ein anderes Modell beantwortet die Frage nach den Rechten nicht.
-  await pickIn(page, 'Modell', 'claude opus')
-  await page.get('form').trigger('submit')
-  expect(begun()).toHaveLength(1)
-  await click(page, 'So übernehmen')
-  expect(page.find('.lapse').exists()).toBe(false)
-  await page.get('form').trigger('submit')
-  await settle()
-  expect(begun()[1]).toMatchObject({ profile: 'ask-first', model: 'opus' })
-})
-
-it('wartet auch bei einem fehlenden Modell, und eine neue Wahl genügt', async () => {
-  const models = ['opus', 'neu'].map((id) => ({ id, efforts: ['low', 'high'], defaultEffort: 'high' }))
-  const page = await chosenThenReloaded(wider({ models }))
-  expect(page.get('.lapse').text()).toContain('haiku“ steht nicht mehr zur Wahl.')
-  await pickIn(page, 'Modell', 'claude neu')
-  expect(page.find('.lapse').exists()).toBe(false)
-  expect(valueOf(page, 'Berechtigungen')).toBe('read-only')
-  await page.get('form').trigger('submit')
-  await settle()
-  expect(begun()[1]).toMatchObject({ profile: 'read-only', model: 'neu' })
-})
-
-it('sagt, dass ein Anhang das Neuladen nicht überstand, bis ein neuer da ist', async () => {
-  const page = await chosenThenReloaded(undefined, { files: true })
-  const gone = 'Die Anhänge haben das Neuladen nicht überstanden.'
-  expect(page.text()).toContain(gone)
-  await pasteNote(page)
-  expect(page.text()).not.toContain(gone)
-})
-
-it('öffnet eine Idee wieder als Idee, wenn iOS die App beendete', async () => {
-  const page = await begin('idea')
-  await send(page)
-  page.unmount()
-  sessionStorage.clear()
-  history.replaceState(null, '')
-  const again = await openPage()
-  await settle()
-  expect(again.get('textarea').element.value).toBe('Baue den Export')
-  expect(valueOf(again, 'Arbeitsordner')).toBe('idea')
-  await again.get('form').trigger('submit')
-  await settle()
-  expect(begun()[1]).toMatchObject({ folder: 'idea', request: begun()[0]!.request })
 })

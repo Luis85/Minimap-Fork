@@ -2,6 +2,8 @@
 import type { RemoteText } from '../../../../shared/i18n/remote'
 import type { RemoteOffer, RemoteProvider, RemoteStart } from '../../../../shared/remote'
 import type { StartProblem } from '../api/starts'
+import type { StartDefaults } from '../defaults-store'
+import type { ChoicePart, KeptChoice } from '../start-store'
 
 export type StartChoice = Pick<RemoteStart, 'provider' | 'model' | 'effort' | 'profile'> & {
   /** Den Worktree eines Pull Requests wählt man nicht: Dort beginnt das Formular. */
@@ -56,12 +58,33 @@ export function chosen(offer: RemoteOffer, wanted: Partial<StartChoice> = {}, bo
 }
 
 /** Was gewählt war und nicht mehr zur Wahl steht. Der Aufwand gehört zum Modell und fehlt mit ihm. */
-export type LapsedPart = 'model' | 'effort' | 'profile' | 'folder'
-export function lapsedParts(kept: Partial<StartChoice>, choice: StartChoice): LapsedPart[] {
+export function lapsedParts(kept: Partial<StartChoice>, choice: StartChoice): ChoicePart[] {
   const isOther = (key: keyof StartChoice): boolean => kept[key] !== undefined && kept[key] !== choice[key]
-  const model: LapsedPart[] = isOther('provider') || isOther('model') ? ['model'] : isOther('effort') ? ['effort'] : []
+  const model: ChoicePart[] = isOther('provider') || isOther('model') ? ['model'] : isOther('effort') ? ['effort'] : []
   return [...model, ...(['profile', 'folder'] as const).filter(isOther)]
 }
+
+/** Was von der gemerkten Wahl noch gilt: Eine seitdem geänderte Einstellung ersetzt, was nicht selbst gewählt ist. */
+export function stillKept(kept: KeptChoice, defaults: StartDefaults): Partial<StartChoice> {
+  const { settings = {}, picked = [] } = kept
+  const stays = (part: ChoicePart, ...keys: (keyof StartDefaults)[]): boolean =>
+    picked.includes(part) || keys.every((key) => settings[key] === defaults[key])
+  const { provider, model, effort, profile, folder } = kept
+  const isModel = stays('model', 'provider', 'model')
+  return {
+    ...(isModel && provider !== undefined && { provider }),
+    ...(isModel && model !== undefined && { model }),
+    ...((isModel || picked.includes('effort')) && stays('effort', 'effort') && effort !== undefined && { effort }),
+    ...(stays('profile', 'profile') && profile !== undefined && { profile }),
+    ...(stays('folder', 'folder') && folder !== undefined && { folder })
+  }
+}
+
+/** Was mit dieser Änderung selbst gewählt ist. */
+export const pickedWith = (picked: readonly ChoicePart[], part: Partial<StartChoice>): ChoicePart[] =>
+  (['model', 'effort', 'profile', 'folder'] as const).filter(
+    (one) => picked.includes(one) || one in part || (one === 'effort' && 'model' in part)
+  )
 
 /** Worin die Wahl von dem abweicht, womit das Formular ohne sie begönne. */
 export interface Deviations {

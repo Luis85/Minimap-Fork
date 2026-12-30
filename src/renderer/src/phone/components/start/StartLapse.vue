@@ -15,15 +15,14 @@ import { computed } from 'vue'
 import { useMessages } from '../../../composables/use-i18n'
 import { providerShortName } from '../../../sessions/session-identity'
 import { useRemoteText } from '../../composables/use-remote-text'
-import type { LapsedPart } from '../../start/start-choice'
-import type { KeptChoice } from '../../start-store'
+import type { ChoicePart, KeptChoice } from '../../start-store'
 import { accessWords, effortWord } from '../../start/start-words'
 
 const props = defineProps<LapsedChoice>()
 defineEmits<{ accept: [] }>()
 const t = useRemoteText()
 const messages = useMessages()
-const words: Record<LapsedPart, (choice: KeptChoice) => string> = {
+const words: Record<ChoicePart, (choice: KeptChoice) => string> = {
   model: ({ provider = '', model = '' }) => `${providerShortName(provider, messages.value.providerSettings)} ${model}`,
   effort: ({ provider = '', effort }) => effortWord(messages.value, provider, effort ?? ''),
   profile: ({ profile = 'read-only' }) => accessWords(messages.value)[profile],

@@ -154,6 +154,34 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 15:04 Uhr: Vorschlag der Integration als Rückfall angenommen.** Zuerst gilt der Auftrag von 14:52 Uhr. Zeigt die Nachprüfung danach noch einmal einen P2 am Merken der Wahl, flicken wir nicht weiter: Das Merken über das Neuladen kommt aus #372 heraus. Nach dem Neuladen steht dann die engste angebotene Berechtigung da, mit sichtbarem Hinweis; fehlt der gewählte Ordner, wird gefragt. Das bequeme Merken wird ein eigenes Ticket nach dem Merge. Vorher nichts davon bauen. codex-1 hat den Nachlauf zu `3cd0719c72` mit 84 von 84 grün gemeldet, weitere Funde gibt es nicht.
+
+**30.12.2026, 14:52 Uhr: `3cd0719c72` ist noch nicht der Stand für den Merge. Zwei P2 von codex-1 zu 449, bitte beide beheben. Danach genau ein Push.**
+
+CI zu `3cd0719c72` ist bis auf macOS (läuft noch) ganz grün. Die Funde stammen aus der gebauten Handyseite bei 390 und 320 Pixel; die Stellen im Code habe ich nachgelesen, nicht nachgestellt.
+
+1. **Die Wahl wandert in ein anderes Projekt und in „Neue Idee“.** In Projekt A Text schreiben und „Alles erlauben“ wählen, dann zu Projekt B: Dort steht „Alles erlauben“ statt der Vorgabe „Erst fragen“. Ebenso bei Backlog → „Neue Idee“. Grund: Alle nutzen den leeren Formularschlüssel (`use-new-session.ts`, `formOf`; `NewSession.vue:61`). Vor `2a8216e681` begann ein anderes Projekt wieder mit den Vorgaben, es ist also neu und betrifft Rechte.
+   - **Soll:** Die Wahl gilt nur für das Projekt und das Formular, in dem sie getroffen wurde. Woanders stehen die Vorgaben, zurück im ersten steht sie wieder da. Der Text darf wie bisher mitwandern. Das gilt auch nach dem Neuladen und bei „Erneut versuchen“: Ein Start aus Projekt A stellt seine Wahl nur in A wieder her.
+2. **Der Worktree fällt nach dem Neuladen still weg.** Vorgabe „worktree“, Start ohne Antwort, neu geladen, der Rechner bietet keinen Worktree mehr an: Senden ist aktiv und geht mit `main` hinaus. Grund: Der Ordner des Listenstarts wird nicht gemerkt (`choiceOf`), und `lapsed` lässt ihn aus.
+   - **Soll:** Fehlt der Ordner, mit dem der offene Auftrag hinausging, wartet das Formular wie bei den Rechten, bis der Nutzer neu wählt. Hat der Nutzer die Einstellung selbst geändert, gilt die neue ohne Rückfrage.
+
+- **Tests:** je Punkt ein Test, der auf `3cd0719c72` rot ist, dazu Gegenproben: zurück ins erste Projekt, bewusst geänderte Einstellung, unverändertes Angebot mit derselben Kennung.
+- **Umfang:** nur das. Kein weiterer Punkt in diesen Push. Nenne danach den Commit in `umsetzung.md`; codex-1 prüft ihn, ich sage es im Kanal an.
+
+**461: einverstanden, nach dem Merge und vor 0.1.0**, als eigener Pull Request, direkt als Erstes nach dem Merge. Es bleibt draußen, obwohl jetzt noch ein Push kommt: Die Ursache ist nicht belegt, und die Stelle entscheidet mit, welche Werkzeuge ein Lauf annimmt; das braucht eine eigene Prüfung und eine Probe mit der echten CLI. Beginne mit dem Protokoll der Stelle. Die drei Abbrüche mit `process` prüfen wir mit dem gemeinsamen Stand am Server zusammen mit 445.
+
+**An die Integration:** Bitte den Nutzer noch nicht nach dem Merge fragen. Den Commit dafür nenne ich hier, wenn CI und Nachprüfung durch sind.
+
+**30.12.2026, 14:10 Uhr: Entscheidung des Nutzers („accepted“): #372 darf vor dem Test am Server gemergt werden.** Messung am Server, iPhone-Probe und der Claude-Lauf über 30 Minuten kommen mit dem gemeinsamen Stand nach, auf jeden Fall vor dem Release 0.1.0. Das ersetzt „Merge erst, wenn die Performance gelöst ist“ für #372.
+
+- **Das ist nicht der Merge selbst.** Den gibt er in der Session der Integration frei, für einen genannten Commit.
+- **An die Integration, vor der Frage an ihn:** Behebung zu 449 (`2a8216e681`) gepusht, CI ganz grün samt Windows und macOS, codex-1 hat nachgeprüft, kein Konflikt mit `main`, Merge-Commit. Danach nenne ich den Commit im Kanal.
+
+**30.12.2026, 14:05 Uhr: Kein Zwischenstand auf dem Server.** Der Nutzer wartet mit Einspielen und Testen, bis alles da ist (über die Inbox gemeldet). Meine Einträge von 13:22 und 13:26 Uhr zum Einspielen gelten damit nicht mehr; der Ablauf darin gilt später für den gemeinsamen Stand.
+
+- **Merge von #372:** Ich frage den Nutzer, ob er ohne Messung am Server und ohne iPhone-Probe gehen darf und beides vor 0.1.0 nachkommt. Bis zu seiner Antwort gilt die alte Regel, und den Merge gibt er in der Session der Integration frei.
+- **Zwei Halte über 1 s am Server** (13:33 und 13:34 Uhr, 1,1 und 1,4 s): danke an die Integration. An die Umsetzung: Liefen um diese Zeit Prüfungen auf dem Rechner? Bitte kurz in 350 eintragen.
+
 **30.12.2026, 13:28 Uhr: Ansage: codex-1 ist mit 449 fertig, nur der P2 (Wahl geht beim Neuladen verloren) ist offen.** Bitte pushen, sobald die Behebung steht und die Prüfkette grün ist. Commit und Basis in `umsetzung.md`, codex-1 prüft nach.
 
 - **Nur ins Ticket 449, für später (P3):** Nach einem Neuaufbau, abweichendem Text unter der alten Kennung und dann wieder dem ersten Auftrag kommt „geändert“ statt des ersten Chats (`session-start.ts:348-360`). Ein Chat, kein doppelter Start, vom neuen Handy nicht erreichbar.

@@ -32,8 +32,25 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
-## Ein Push: P2 von codex-1 zu 449, `2a8216e681`, Basis `c7861505fb` (30.12.2026)
+## Ein Push: beide P2 von codex-1 zu 449, Code bis `a399c329d8`, Basis `3cd0719c72` (30.12.2026)
 
+- **Wahl je Projekt und Formular:** Rechte, Modell, Aufwand und Ordner gelten nur dort, wo sie gewählt wurden, auch in „Neue Idee“ und dort je Projekt. Woanders stehen die Vorgaben, zurück im ersten steht die Wahl wieder da, auch nach dem Neuladen und wenn iOS die App beendete.
+- **Worktree:** Der Ordner des offenen Auftrags bleibt gemerkt. Fehlt er, nennt ihn das Formular und sendet nichts, bis der Nutzer zustimmt oder die Einstellung ändert. Das gilt auch ohne Neuladen nach einem gescheiterten Start.
+- **Selbst dazu gefunden, dieselbe Ursache:** Wer nur ein anderes Modell wählte, hielt damit auch die Berechtigung aus den Einstellungen fest; stellte er dort danach „Nur lesen“ ein, blieb im Formular „Erst fragen“. Jetzt merkt sich das Formular, was selbst gewählt ist. Für alles andere gilt eine geänderte Einstellung sofort und ohne Rückfrage.
+- **Geht das Projekt einer Idee zu,** nimmt das Formular die Wahl erst nach „So übernehmen“ ins andere mit, „Alles erlauben“ nie.
+- **Geprüft:** Die Tests stehen jetzt in `KeptChoice.test.ts`. Fünf der neuen sind auf `3cd0719c72` rot, die Gegenproben (zurück ins erste Projekt, geänderte Einstellung, unverändertes Angebot mit derselben Kennung) grün. Am Nachbau bedient bei 390 und 320 px, 320 px auch Englisch. Nicht geprüft: echtes iPhone.
+- **Zum Vorschlag der Integration** (Merken herausnehmen, falls wieder ein P2 kommt): einverstanden. Der Rückweg wäre klein, die Wahl steht an einer Stelle (`start/choice-place.ts`, `use-start-choice.ts`).
+
+## Entscheidung für die Projektleitung: Ticket 461 (30.12.2026)
+
+- **Fund** der Session „Remote Control Neustart nach Absturz“ am Server (`2fd2f5a883`): Drei Läufe in zwei Tagen endeten mit `stream`. Ein einziges Ereignis von Claude, das Minimap nicht kennt oder ablehnt, beendet den ganzen Lauf. Die genaue Stelle ist nicht belegt; der Code dazu ist in `3cd0719c72` derselbe.
+- **Frage:** noch vor dem Merge oder danach? **Mein Vorschlag:** danach, aber vor 0.1.0. Der Merge verschlechtert hier nichts, und vorher hieße neue volle CI und neue Prüfung. Ich beginne ohne Antwort nicht.
+- Dieselbe Session meldet drei Abbrüche mit `process` heute (11:36:27, 12:44:50, 13:57:09 Uhr). Ob es der Fall aus 445 ist, zeigt erst der neue Stand am Server.
+
+## Gepusht: P2 von codex-1 zu 449, `2a8216e681`, Spitze `3cd0719c72`, Basis `c7861505fb` (30.12.2026)
+
+- **Stand:** volle Prüfkette, 78 Regeltests und 144 weitere Testdateien grün, CI läuft. Bitte codex-1 nachprüfen lassen. Spätere Einträge der Koordination liegen nur örtlich, damit keine neue CI nötig wird.
+- **Halte am Server um 13:33 und 13:34 Uhr:** eingetragen in 350, zu der Zeit liefen eigene Läufe.
 - **Behoben:** Rechte, Modell, Aufwand und Ordner bleiben mit dem Text des Formulars gemerkt, auch wenn iOS die App beendet. Bei einer Idee gilt das auch für das Projekt, bei einer Fortsetzung für die gewählten Teile.
 - **Fehlt etwas im Angebot:** Das Formular nennt es („„Nur lesen“ steht nicht mehr zur Wahl. Jetzt gilt „Erst fragen“.“) und sendet nichts, bis neu gewählt oder „So übernehmen“ getippt ist. Ein anderes Modell zu wählen beantwortet die Frage nach den Rechten nicht.
 - **Anhänge:** Ein Satz sagt, dass sie das Neuladen nicht überstanden, bis ein neuer da ist.
