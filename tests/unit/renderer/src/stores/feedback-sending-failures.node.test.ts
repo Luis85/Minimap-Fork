@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
 import { summaryOf } from '@src/renderer/src/frame/feedback'
 import { contract } from '@src/shared/contract'
-import { refOf } from '@src/shared/feedback'
+import { refOf, type FeedbackDraft } from '@src/shared/feedback'
 import { deferred } from '@tests/support/deferred'
 import { draft, issue, openFeedback, preview, published, unclear } from './feedback.testutil'
 
@@ -158,13 +158,12 @@ it('erhält bei gleichzeitiger Löschung den schon versandten Wortlaut ohne eine
   expect(api.feedback.reconcile).not.toHaveBeenCalled()
 })
 
-async function delayedReceipt(listed: boolean) {
+async function delayedRead(listed: boolean, answer: { value: FeedbackDraft; unsaved?: typeof receipt }) {
   const { api, store } = await openFeedback()
   if (listed) {
     api.answer(contract.feedback.list, () => ({ value: [summaryOf(draft)] }))
     await store.reload()
   }
-  const answer = { value: unclear, unsaved: receipt }
   const first = deferred<typeof answer>()
   api.answer(contract.feedback.read, () => first.promise)
   api.emit('feedback.sending', { ...status, sending: true })
@@ -176,6 +175,52 @@ async function delayedReceipt(listed: boolean) {
   }
   return { api, store, deliver }
 }
+
+function delayedReceipt(listed: boolean) {
+  return delayedRead(listed, { value: unclear, unsaved: receipt })
+}
+
+const restored = { ...draft, revision: 3 }
+
+it.each([
+  { kind: 'bekannt, veröffentlicht', listed: true, row: published },
+  { kind: 'neu, veröffentlicht', listed: false, row: published },
+  { kind: 'bekannt, zurückgestellt', listed: true, row: restored },
+  { kind: 'neu, zurückgestellt', listed: false, row: restored }
+])('übernimmt nach dem Lesefehler am Versandende die verspätet gelesene Fassung ($kind)', async ({ listed, row }) => {
+  const { api, store, deliver } = await delayedRead(listed, { value: row })
+  api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
+  api.emit('feedback.sending', { ...status, sending: false })
+  await flushPromises()
+  expect(api.feedback.read).toHaveBeenCalledTimes(2)
+  await deliver()
+  expect(store.rows).toEqual([summaryOf(row)])
+  expect(store.pendingIssues).toEqual([])
+  expect(store.draft).toBeUndefined()
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+  expect(api.feedback.publish).not.toHaveBeenCalled()
+})
+
+it.each(['gelöscht', 'neuer Versuch'] as const)(
+  'verwirft die verspätet gelesene Fassung nach einer neueren Meldung (%s)',
+  async (change) => {
+    const { api, store, deliver } = await delayedRead(true, { value: published })
+    api.answer(contract.feedback.read, () => ({
+      reason: change === 'gelöscht' ? 'feedback-missing' : 'feedback-storage'
+    }))
+    api.emit('feedback.sending', { ...status, sending: false })
+    await flushPromises()
+    expect(api.feedback.read).toHaveBeenCalledTimes(2)
+    if (change === 'neuer Versuch') {
+      api.emit('feedback.sending', { ...status, revision: 4, sending: true })
+      await flushPromises()
+      expect(api.feedback.read).toHaveBeenCalledTimes(3)
+    }
+    await deliver()
+    expect(store.rows).toEqual(change === 'gelöscht' ? [] : [{ ...summaryOf(draft), sending: true }])
+    expect(store.pendingIssues).toEqual([])
+  }
+)
 
 it.each(['bekannt', 'neu'])(
   'schützt den Beleg aus der ersten Lektüre auch nach der Meldung zum Ende (%s)',
