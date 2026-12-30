@@ -1,4 +1,4 @@
-# 79: Entzug vor einer einmaligen Leseantwort beachten
+# 82: Entzug vor einer einmaligen Leseantwort beachten
 
 **What to build:** Vor der Herausgabe prüft das Tor die verlangte Stufe erneut für denselben Aufrufer und dasselbe Ziel. Entzug oder Ablauf dürfen keine Daten und keine neue Anfrage auslösen.
 

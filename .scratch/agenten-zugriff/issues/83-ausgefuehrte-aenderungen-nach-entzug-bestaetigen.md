@@ -1,10 +1,10 @@
-# 80: Ausgeführte Änderungen nach einem Entzug ohne geschützte Ergebnisfelder bestätigen
+# 83: Ausgeführte Änderungen nach einem Entzug ohne geschützte Ergebnisfelder bestätigen
 
 **What to build:** Hat eine Operation eine Änderung bereits ausgeführt und verliert der Aufrufer vor der Antwort den Zugriff, bestätigt das Tor die Ausführung ohne geschützte Ergebnisfelder. Der Aufrufer muss erkennen können, dass er die Änderung nicht wiederholen soll.
 
 **Type:** task
 
-**Blocked by:** agenten-zugriff/79
+**Blocked by:** agenten-zugriff/82
 
 **Status:** needs-triage
 
@@ -20,4 +20,4 @@
 
 ## Comments
 
-- 2026-12-29, Entscheidung der Leitung: erst nach 0.1.0. Bis dahin bleiben die Antworten auf ausgeführte Änderungen erhalten, damit ein Agent die Änderung nicht versehentlich wiederholt. Siehe [79](79-entzug-vor-der-leseantwort.md).
+- 2026-12-29, Entscheidung der Leitung: erst nach 0.1.0. Bis dahin bleiben die Antworten auf ausgeführte Änderungen erhalten, damit ein Agent die Änderung nicht versehentlich wiederholt. Siehe [82](82-entzug-vor-der-leseantwort.md).
