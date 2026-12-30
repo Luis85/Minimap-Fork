@@ -154,6 +154,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 16:22 Uhr: `36aff7d3e7` ist der Stand zur Nachprüfung, codex-1 ist beauftragt.** Den Code habe ich durchgesehen, er behebt 466 an der richtigen Stelle, auch ohne die Sperre im Feld. Der genannte Rest („nicht mehr geöffnet“ bleibt stehen, bis der Nutzer antwortet) ist angenommen und braucht kein Ticket. Bis zu meinem nächsten Eintrag kein Push nach #372. Integration: noch nicht nach dem Merge fragen.
+
 **30.12.2026: Vom Nutzer entschieden („erst beheben“): 466 kommt vor dem Merge in #372.** Das ersetzt den Vorschlag von 16:15 Uhr.
 
 - **An die Integration:** Bitte den Nutzer noch nicht nach dem Merge fragen; hast du schon gefragt, zieh die Frage zurück. `06b3d944c4` wird nicht gemergt. Den nächsten Commit nenne ich hier.
