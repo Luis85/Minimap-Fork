@@ -1,6 +1,6 @@
 # Agentenzentrierte Chats für Remote Control Mobile
 
-[Stand 09](README.md) · [Entscheidungen](entscheidungen.md) · [Abnahme](abnahme.md)
+[Stand 09](README.md) · [Entscheidungen](entscheidungen.md) · [Abnahme](abnahme.md) · [Umsetzungscheck 516](bereitschaft.md)
 
 ## Problem
 

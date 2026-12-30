@@ -28,3 +28,5 @@ Remote Control 29, 332 und 333 mit den Sessions-Tickets 103, 105, 106 und 126 ve
   - Prüfung: critical · Protokoll am Gerät mit Produktverantwortlichem · manual
 
 ## Comments
+
+- [Umsetzungscheck zu Stand 09](../specs/zielbild/system-design/stand-09/bereitschaft.md) · Quellenabgleich und Nachrichtenwege für main bei `61919af35c`. Der gemeinsame Gerätetest und das Architekturreview sind offen.
