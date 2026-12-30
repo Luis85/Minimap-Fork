@@ -398,3 +398,26 @@ it('verlangt eine Klärung, wenn das andere Fenster das hier übernommene B verw
   expect(server.saved.items).toEqual([])
   expect(start).not.toHaveBeenCalled()
 })
+
+it.each([
+  { choice: 'local', text: 'Lokal' },
+  { choice: 'stored', text: 'Extern' }
+])('bewahrt das erst beim Speicherkonflikt geladene B neben der Wahl $choice', async ({ choice, text }) => {
+  const { wrapper, server, start, conflict } = await heldStart({ items: [] })
+  await wrapper.get('form textarea').setValue('Lokal')
+  server.state = { ...initial, history: [{ commandId: 'x', prompt: 'A', events: [] }] }
+  const items = [task('B', 'x')]
+  await conflict({ text: 'Extern', items })
+  await chooseDraft(wrapper, choice)
+
+  expect(wrapper.get<HTMLTextAreaElement>('form textarea').element.value).toBe(text)
+  expect(server.saved).toMatchObject({ text, items })
+  expect(wrapper.findAll('section.queue li')).toHaveLength(0)
+  expect(start).not.toHaveBeenCalled()
+  expectOffer(wrapper, 'B')
+  const wording = wrapper.get<HTMLElement>('.queue-recovery .wording').element
+  expect(getComputedStyle(wording).userSelect).not.toBe('none')
+  const range = document.createRange()
+  range.selectNodeContents(wording)
+  expect(range.toString()).toBe('B')
+})
