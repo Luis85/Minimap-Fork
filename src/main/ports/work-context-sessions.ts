@@ -12,6 +12,7 @@ import type { BaseContext } from '../../shared/work-contexts/base-context'
 import { idSchema, revisionSchema } from '../../shared/work-contexts/model'
 import {
   attachedSchema,
+  contextUseSchema,
   sessionLinksSchema,
   type Attached,
   type SessionLinks
@@ -44,7 +45,19 @@ type Reserved = { kind: 'repeat' } | { kind: 'ready'; title: string; revision: n
 /** Wie der Anbieter antwortete; `refused` gibt die Vormerkung frei, der Anhang bleibt. */
 type Outcome = 'sent' | 'unclear' | 'refused'
 
+/** Nur die Verwendung dieses Auftrags, ohne fremde Verknüpfungen oder Inhalte.
+ * Nur der vom Fenster ausdrücklich angegebene Grundkontext hat hier eine Fassung. */
+const commandUses = v.array(
+  v.object({
+    projectId: v.nullable(idSchema),
+    contextId: v.nullable(idSchema),
+    revision: v.nullable(revisionSchema),
+    outcome: contextUseSchema.entries.outcome
+  })
+)
+
 export type SessionRequest =
+  | { op: 'command-uses'; session: string; commandId: string }
   | { op: 'session-links'; projectId: string }
   | { op: 'attach-session'; projectId: string; id: string; link: LinkInput; at: number }
   | { op: 'detach-session'; projectId: string; session: string; at: number }
@@ -65,6 +78,7 @@ type Reply<T> = Promise<StoreReply<T>>
 export interface WorkContextSessionStore {
   /** Alle Beziehungen und Verwendungen des Projekts. */
   sessionLinks(projectId: string): Reply<SessionLinks>
+  commandUses(session: string, commandId: string): Reply<v.InferOutput<typeof commandUses>>
   /** Macht den Stand zum einzigen Schreibziel der Session; andere Beziehungen werden früher zugeordnet. */
   attachSession(projectId: string, id: string, link: LinkInput): Reply<true>
   /** Entfernt Anhang und Schreibziel der Session; Startort und Verwendungen bleiben. */
@@ -122,6 +136,10 @@ export function sessionMethods(inContext: InContext, call: Call, now: () => numb
     sessionLinks: (projectId) =>
       v.is(idSchema, projectId)
         ? call({ op: 'session-links', projectId }, sessionLinksSchema)
+        : Promise.resolve({ reason: 'invalid' }),
+    commandUses: (session, commandId) =>
+      v.is(key, session) && v.is(key, commandId)
+        ? call({ op: 'command-uses', session, commandId }, commandUses)
         : Promise.resolve({ reason: 'invalid' }),
     attachSession: (projectId, id, link) =>
       inContext(

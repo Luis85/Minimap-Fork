@@ -83,9 +83,14 @@ else
         parts.profile(
           (...path) =>
             isolated &&
-            ['native-chats', 'native-sessions.json', 'native-sessions-tail.json', 'layouts.json'].includes(
-              path[0] ?? ''
-            )
+            [
+              'native-chats',
+              'native-sessions.json',
+              'native-sessions-tail.json',
+              'native-owner-options.json',
+              'native-command-receipts.json',
+              'layouts.json'
+            ].includes(path[0] ?? '')
               ? file(isolated + path[0])
               : file(...path),
           log,

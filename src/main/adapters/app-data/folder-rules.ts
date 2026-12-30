@@ -101,6 +101,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   /** Alter Bestand wie `nativeSessions`; die Wahl steht seit dem Umzug am Chat. */
   nativeOwnerOptions: BY_SESSION,
   nativeAllowedBy: BY_SESSION,
+  nativeCommandReceipts: BY_SESSION,
 
   markdownDrafts: text(one),
   inboxDrafts: text(texts('title', 'body')),

@@ -82,7 +82,11 @@ export function sessionLinkMethods(store: WorkContextStore, projectOf: ProjectOf
 
 /** Eine native Session, wie der Versand sie sieht. */
 interface Sending {
-  entry: { environment: string }
+  entry: {
+    environment: string
+    conversation?: { history: readonly { commandId: string }[] }
+    refusals?: readonly { commandId: string }[] | undefined
+  }
   snapshot: Identity
 }
 
@@ -104,7 +108,9 @@ const silent: Announce = () => undefined
  */
 export type Settle = (reply: { value: unknown } | { reason: NativeReason }, handedOver?: boolean) => Promise<void>
 /** `allowed`: die Freigabe gilt unmittelbar vor der Übergabe an den Anbieter noch (Widerruf wirkt sofort). */
-type Prepared = { draft: NativeDraft; allowed: () => Promise<boolean>; settle: Settle } | { reason: NativeReason }
+type Prepared =
+  | { draft: NativeDraft; allowed: () => Promise<boolean>; settle: Settle; addedBase?: boolean; repeated?: boolean }
+  | { reason: NativeReason }
 
 export interface ContextGate {
   prepare(item: Sending, draft: NativeDraft): Promise<Prepared>
@@ -160,6 +166,11 @@ export const unchanged = (draft: NativeDraft): Ready => ({ draft, allowed: alway
 /** Projekt und Empfänger eines Auftrags, für die ein Gate prüft. */
 type GateSubject = { projectId: string; recipient: AgentRecipient }
 
+function knownCommand({ entry }: Sending, commandId: string) {
+  const same = (row: { commandId: string }) => row.commandId === commandId
+  return entry.conversation?.history.some(same) || entry.refusals?.some(same)
+}
+
 /** Ein Gate, das nur im Projekt des Ordners prüft; ohne Projekt geht der Auftrag unverändert weiter. */
 export function projectGate(
   projectOf: ProjectOf,
@@ -167,6 +178,9 @@ export function projectGate(
 ): ContextGate {
   return {
     async prepare(item, draft) {
+      // Einen bekannten Auftrag beantwortet die Session aus ihrem Verlauf. Eine
+      // inzwischen gewählte Quelle oder Übergabe darf er nicht einmal vormerken.
+      if (knownCommand(item, draft.commandId)) return unchanged(draft)
       const project = await projectOf(item.entry.environment)
       if ('reason' in project) return unchanged(draft)
       return prepare({ projectId: project.projectId, recipient: recipientOf(item.snapshot) }, draft)
@@ -194,10 +208,14 @@ export function chainGates(gates: readonly ContextGate[]): ContextGate {
         if ('reason' in prepared) return release(prepared.reason)
         ready.push(prepared)
         draft = prepared.draft
+        // Neue Quellen gehören zum nächsten Auftrag, auch wenn dieser erst nach einem Neustart kommt.
+        if (prepared.repeated) break
       }
       if ((draft.attachments?.length ?? 0) > MAX_ATTACHMENTS) return release('invalid')
       return {
         draft,
+        addedBase: ready.some((step) => step.addedBase),
+        repeated: ready.some((step) => step.repeated),
         allowed: async () => (await Promise.all(ready.map((step) => step.allowed()))).every(Boolean),
         settle: async (reply, handedOver = true) => {
           await Promise.all(ready.map((step) => step.settle(reply, handedOver)))
@@ -213,14 +231,41 @@ export function withoutContext(input: NativeDraft): Prepared {
   return workContext ? { reason: 'unsupported' } : { draft, allowed: always, settle: noSettle }
 }
 
+/** Eine Vormerkung belegt weder die Übergabe noch die Bestätigung eines anderen Stands. */
+async function repeatedContext(
+  store: WorkContextStore,
+  draft: NativeDraft,
+  requested?: { projectId: string; id: string; revision: number }
+): Promise<Prepared | undefined> {
+  const uses = await store.commandUses(draft.sessionId, draft.commandId)
+  if ('reason' in uses) return { reason: gateRefusal(uses) }
+  if (!uses.value.length) return
+  if (uses.value.some((use) => use.outcome === 'pending')) return { reason: 'busy' }
+  if (requested) {
+    const base = uses.value.find((use) => use.contextId === requested.id && use.revision === requested.revision)
+    if (!base) return { reason: 'wrong-request' }
+    if (base.projectId !== requested.projectId) return { reason: 'missing' }
+  }
+  return { ...unchanged(draft), repeated: true }
+}
+
 /** Der Grundkontext als Anhang des ersten ausdrücklich gesendeten Auftrags (D22). */
 export function contextGate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce = silent): ContextGate {
   return {
     async prepare(item, input) {
       const { workContext, ...draft } = input
-      if (!workContext) return { draft, allowed: always, settle: noSettle }
       const project = await projectOf(item.entry.environment)
+      // Die Verwendung ist auch dann verbindlich, wenn die Projektbindung gerade
+      // belegt ist oder der abgerechnete Anhang im Fenster schon fehlt.
+      if (!workContext) return (await repeatedContext(store, draft)) ?? unchanged(draft)
       if ('reason' in project) return { reason: refusal(project) }
+      const requested = { projectId: project.projectId, id: workContext.id, revision: workContext.revision }
+      const prior = await repeatedContext(store, draft, requested)
+      if (prior) return prior
+      // Eine nachträgliche Wahl ändert die Eingabe. Schon eine vorübergehende
+      // Vormerkung könnte ihr bei einem Abbruch den Grundkontext entziehen.
+      // Die Session vergleicht den ursprünglichen Auftrag einschließlich Anhang.
+      if (knownCommand(item, draft.commandId)) return unchanged(draft)
       const { projectId } = project
       const { sessionId } = item.snapshot
       const reserved = await store.reserveContext(projectId, workContext.id, {
@@ -232,7 +277,8 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
       })
       if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
       // Derselbe Auftrag noch einmal: Die Sitzung meldet ihr früheres Ergebnis, nichts geht neu hinaus.
-      if (reserved.value.kind === 'repeat') return { draft, allowed: always, settle: noSettle }
+      if (reserved.value.kind === 'repeat')
+        return (await repeatedContext(store, draft, requested)) ?? { reason: 'wrong-request' }
       const { title, revision, base } = reserved.value
       const words = messages().workContextStructure
       const text = baseText(title, revision, base, {
@@ -250,6 +296,7 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
       const sections = [...new Set([...base.sections.map((section) => section.section), ...counted])]
       return {
         draft: { ...draft, attachments, references },
+        addedBase: true,
         // Unmittelbar vor der Übergabe: Freigabe und jeder getragene Abschnitt mit den heutigen Rechten.
         // Ein inzwischen privater Abschnitt sperrt den Anhang, statt still zu fehlen (S-12).
         allowed: async () => {

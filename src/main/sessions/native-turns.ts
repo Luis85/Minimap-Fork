@@ -7,6 +7,7 @@ import type { NativeInterrupt } from '../../shared/sessions/native-provider'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import { prepareContext, type ContextFiles, type GlanceSource } from './native-context'
+import { withdrawReceipt } from './native-command-receipts'
 import {
   acceptsPlan,
   recordPrompt,
@@ -212,7 +213,7 @@ export function nativeTurns({
     }
     const expected = parse(runId, randomUUID())
     expectRun(expected)
-    const sent = recordPrompt(history, draft)
+    const sent = recordPrompt(entry, draft)
     const previous = entry.ownerOptions
     entry.ownerOptions = owner
     // `save` ist synchron: Zwischen der Prüfung oben und dem Start kommt nichts dazwischen, auch kein Beenden. Wer es
@@ -221,6 +222,7 @@ export function nativeTurns({
     if ('reason' in saved) {
       entry.ownerOptions = previous
       withdrawPrompt(history, draft.commandId)
+      withdrawReceipt(entry, draft.commandId)
       release()
       return saved
     }
