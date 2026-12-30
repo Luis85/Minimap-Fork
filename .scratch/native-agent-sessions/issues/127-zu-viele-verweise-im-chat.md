@@ -1,0 +1,42 @@
+# 127: Bei mehr als 50 Verweisen fehlt nach dem Wiederöffnen eine gesendete Runde
+
+**What to build:** Ein Chat sendet 49 Dateiverweise, ein Antwortzitat und den Grundkontext an den Anbieter. Beim Wiederöffnen fehlen der gesendete Auftrag und die Antwort im Verlauf, obwohl der Grundkontext als versendet gilt.
+
+**Type:** bug
+
+**Status:** needs-triage
+
+**Phase:** Nichts geht verloren · vor 0.1.0
+
+## Was passiert
+
+Ein Chat sendet 49 Dateiverweise, ein Antwortzitat und den Grundkontext an den Anbieter. Beim Wiederöffnen fehlen der gesendete Auftrag und die Antwort im Verlauf, obwohl der Grundkontext als versendet gilt.
+
+## Was passieren sollte
+
+Minimap zählt alle Verweise, sobald der Auftrag vollständig ist. Auch ein Zitat und der automatisch ergänzte Grundkontext zählen mit. Bei mehr als 50 Verweisen erklärt Minimap vor dem Versand in einem Satz, wie viele Verweise der Auftrag enthält und wie viele erlaubt sind. Der Nutzer kann die Auswahl ändern und selbst erneut senden.
+
+## Schritte zum Nachstellen
+
+1. In einem Testprojekt mit mindestens 49 kleinen Textdateien einen Codex-Chat öffnen. „Begrüße mich“ senden und die Antwort abwarten.
+2. Über „Antworten“ die Antwort zitieren. „Prüfe die Notizen“ schreiben. Über „+“ und „Dateien“ 49 verschiedene Dateien aus dem Projekt auswählen.
+3. Über „Schreibziel wechseln“ einen Arbeitsstand mit freigegebenem Grundkontext auswählen. Den Entwurf sichern lassen und „Mit Kontext senden“ wählen.
+4. Den Chat erneut aus dem gespeicherten Bestand öffnen. Den sichtbaren Verlauf und die Zuordnung des Grundkontexts mit den Aufrufen des Testanbieters vergleichen.
+5. Als Kontrolle in einem neuen Chat mit 48 Dateien wiederholen. Mit Zitat und Grundkontext sind es genau 50 Verweise.
+
+## Abnahmekriterien
+
+- [ ] Ein Regressionstest stellt den Fehler vor der Korrektur nach und besteht danach. Die Schritte oben führen bei 51 Verweisen zu einer sichtbaren Ablehnung vor dem ersten Aufruf des Anbieters für diesen Auftrag.
+  - Prüfung: critical · Aufrufe des Testanbieters mitzählen und den Chat erneut öffnen · manual
+- [ ] Die speichernde Seite prüft die endgültige Liste nach allen Ergänzungen. Für Desktop und Handy gilt dieselbe Grenze. Der Hinweis nennt Zahl und Grenze in einem Satz, etwa „Dieser Auftrag enthält 51 Verweise, zulässig sind höchstens 50.“
+  - Prüfung: critical · Jeweils dieselbe vollständige Liste über Fenster und Handy übergeben und den Hinweis an beiden Eingängen prüfen · manual
+- [ ] Bei einer Ablehnung bleiben Text, Zitat, Dateiauswahl und Grundkontext erhalten. Der Chat gibt alle Vormerkungen des abgelehnten Auftrags frei und vermerkt keine Verwendung. Auch nach erneutem Öffnen erfolgt kein automatischer Versand.
+  - Prüfung: critical · Den Entwurf und die Auswahl vor und nach dem Wiederöffnen vergleichen, Vormerkungen und Verwendungen nachlesen · manual
+- [ ] Mit genau 50 Verweisen lässt sich der Auftrag einmal senden. Nach erneutem Öffnen sind beide Runden einschließlich aller Verweise sichtbar.
+  - Prüfung: critical · Nach der Ablehnung eine Datei abwählen, selbst erneut senden und die gespeicherte Runde mit der Übergabe vergleichen · manual
+
+## Comments
+
+- 30.12.2026 · Gegenprobe [`b98ed46635`](https://github.com/Luis85/Minimap-Fork/commit/b98ed46635930aecbe24603789fa7b7f133d0216) auf `29dc95aae2` in `tests/unit/main/ipc/routes/native-reference-capacity.test.ts`. Mit 50 Verweisen blieb die zweite Runde sichtbar. Bei 51 Verweisen erhielt der Testanbieter den Auftrag einmal. Der Bestand vermerkte `sent`. Die Antwortprüfung meldete `Ergebnis native.start passt nicht zum Vertrag: value.history.1.references: erwartet <=50`. Beim Wiederöffnen blieben der Entwurf und die erste Runde sichtbar. Die Einzelwiederholung bestätigte den Fehler.
+- Die zusätzliche [Journalprüfung `183d1c702a`](https://github.com/Luis85/Minimap-Fork/commit/183d1c702a0086e0eae0166e2864cc0613e2a1cc) beantwortet die Frage nach dem Datenverlust. Bei 50 und 51 Verweisen ließen sich der zweite Auftrag, die vollständige Verweisliste, die Antwort „Hallo“ und der Abschluss vor und nach dem Wiederöffnen direkt aus dem Journal lesen. Die schon vor dem Öffnen vorhandenen Dateien blieben bytegleich. Bei 51 Verweisen meldete der reguläre Leser `incomplete` und zeigte nur die erste Runde an. Die Datei enthält die fehlende Runde also weiterhin. Erneutes Senden würde den Auftrag wiederholen.
+- Auf `183d1c702a` bestanden drei der vier Fälle. Die geforderte Ablehnung des 51. Verweises scheiterte auch einzeln. Geprüft unter Linux über die Chatroute mit einem nachgebildeten Codex-Anbieter, dem regulären Chatleser, nachgebildeten Dateien und SQLite im Arbeitsspeicher. Beim Wiederöffnen wurde die Sitzungsverwaltung neu aufgebaut. Ein Neustart der gesamten App, die Bedienung am Desktop und ein echtes Handy sind noch offen.
