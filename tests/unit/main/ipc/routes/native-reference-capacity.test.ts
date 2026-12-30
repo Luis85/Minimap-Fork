@@ -1,5 +1,7 @@
 /** Die Verweisgrenze gilt auch für den Grundkontext, den der Hauptprozess beim Senden ergänzt. */
 import { expect, it, onTestFinished, vi } from 'vitest'
+import { array, object, optional, parse, string, unknown } from 'valibot'
+import { chatName, endName } from '@src/main/adapters/app-data/chat-text'
 import { routeNative } from '@src/main/ipc/routes/native'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { createWorkContexts, type WorkContexts } from '@src/main/work-contexts'
@@ -9,7 +11,7 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
-import { memoryHistory, savedChats } from '@tests/fakes/native-history'
+import { memoryChatFiles, memoryHistory, savedChats } from '@tests/fakes/native-history'
 import { testNativeSessions } from '@tests/fakes/native-registry'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { routeHarness } from '@tests/support/route-harness'
@@ -134,3 +136,68 @@ it('weist den 51. Verweis vor dem Anbieter ab und erhält Grundkontext, Verlauf 
   expect.soft(savedChats(data).includes(BASE_ATTACHMENT)).toBe(false)
   expect.soft(await reopen()).toMatchObject({ value: { draft, history: [{ commandId: 'frage' }] } })
 })
+
+// Nur die äußere Form lesen. Die Chat-Prüfung würde die Runde mit 51 Verweisen beim Laden ausblenden.
+const journalRow = object({
+  turns: optional(array(object({ id: string(), own: optional(unknown()), events: optional(array(unknown())) })))
+})
+
+it.each([49, 51])(
+  'liest die zweite Runde mit %i Verweisen vor und nach dem Wiederöffnen aus dem Journal',
+  async (total) => {
+    const { data, draft, links, reopen, request, send, start } = await setup(total - 2)
+    const reply = await send().catch((error: unknown) => error)
+    const isVisible = total < 50
+    if (isVisible) expect(reply).toHaveProperty('value')
+    expect(start).toHaveBeenCalledOnce()
+    const input = start.mock.calls[0]?.[0]
+    if (!input) throw Error('Der zweite Aufruf beim Testanbieter fehlt')
+    const { commandId, prompt, sessionId } = request
+    const references = [...request.references, base]
+    expect(references).toHaveLength(total)
+    expect(input.references).toEqual(references)
+    expect(await links()).toMatchObject({ value: { uses: [{ commandId, outcome: 'sent' }] } })
+
+    const run = { sessionId, runId: input.runId }
+    const chatFiles = memoryChatFiles(data)
+    const journal = endName(chatName(sessionId), 1)
+    function readFiles() {
+      return new Map(
+        valueOf(chatFiles.names()).map((name) => {
+          const text = valueOf(chatFiles.read(name))
+          if (text === undefined) throw Error(`Die Chatdatei ${name} fehlt`)
+          return [name, Buffer.from(text)] as const
+        })
+      )
+    }
+    function expectJournalTurn(text: string | undefined) {
+      if (text === undefined) throw Error('Das Chatjournal fehlt')
+      expect(text.endsWith('\n')).toBe(true)
+      const [head, ...rows] = text
+        .trimEnd()
+        .split('\n')
+        .map((line): unknown => JSON.parse(line))
+      expect(head).toEqual({ format: 1, id: sessionId })
+      const changes = rows.flatMap((row) => parse(journalRow, row).turns ?? []).filter(({ id }) => id === commandId)
+      expect(changes.map(({ own }) => own)).toContainEqual(expect.objectContaining({ commandId, prompt, references }))
+      const events = changes.flatMap((change) => change.events ?? [])
+      expect(events).toMatchObject([
+        { ...run, kind: 'started' },
+        { ...run, kind: 'text-delta', text: 'Hallo' },
+        { ...run, kind: 'completed' }
+      ])
+    }
+
+    const before = readFiles()
+    expectJournalTurn(before.get(journal)?.toString())
+    const reopened = await reopen()
+    const after = readFiles()
+    expect(after).toEqual(before)
+    expectJournalTurn(after.get(journal)?.toString())
+    expect(reopened).toMatchObject({
+      value: isVisible
+        ? { history: [{ commandId: 'frage' }, { commandId, prompt, references }] }
+        : { draft, history: [{ commandId: 'frage' }] }
+    })
+  }
+)
