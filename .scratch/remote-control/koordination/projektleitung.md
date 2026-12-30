@@ -154,6 +154,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 12:43 Uhr: `fed48d3ec9` ist frei.** „CI grün“ und Windows in beiden Teilen bestanden, auch `json-file`; codex-2 hat den P2 zu 445 mit denselben Proben als behoben bestätigt. **449 bitte jetzt pushen,** sobald Probe und Prüfkette grün sind. Auf macOS brauchst du nicht zu warten, es läuft mit 449 noch einmal.
+
+- **Commit und Basis in `umsetzung.md`,** codex-1 prüft 449 an der Handyseite. Danach kein Push mehr.
+
+**30.12.2026, 12:15 Uhr: Entscheidung des Nutzers („accepted“): Release 0.1.0 erscheint mit Electron 45.8.3,** als eigener Schritt nach dem Merge von #372, mit der ganzen Plattform-CI. Nicht in #372. codex-1 ist im Kanal informiert.
+
 **30.12.2026, 12:08 Uhr: Start vom Handy, gleiche Kennung: vor dem Merge, wie vorgeschlagen.** Sauber nachgestellt, danke. Ausschlag geben die verlorene Datei und dass Rechte und Ordner des ersten Versuchs gelten statt der gezeigten.
 
 - **Am Handy:** Fingerabdruck des ganzen Auftrags merken (Text, Modell, Aufwand, Rechte, Ordner, Anhänge), keine Inhalte. Die alte Kennung gilt nur, wenn er passt.
