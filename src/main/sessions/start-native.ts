@@ -71,6 +71,10 @@ export async function startNative(
       profileSource
     )
     if (locked && 'reason' in reply && reply.reason === 'permission-required') reply = { reason: 'wrong-request' }
+    // Eine Quittung aus dem Verlauf kann keinen gerade erst vorgemerkten Anhang bestätigen.
+    // Bei einer echten Wiederholung fügt das Gate denselben Anhang nicht noch einmal hinzu.
+    if (!handedOver && 'value' in reply && (prepared.draft.attachments?.length ?? 0) > (input.attachments?.length ?? 0))
+      reply = { reason: 'wrong-request' }
     return reply
   } finally {
     await prepared.settle(reply, handedOver)

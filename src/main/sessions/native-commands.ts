@@ -81,6 +81,8 @@ export function checkCommand(entry: NativeEntry, draft: NativeDraft): NativeRepl
   const refusal = entry.refusals?.find((item) => item.commandId === id)
   if (refusal) return { reason: refusal.reason }
   const turn = entry.conversation.history.find((item) => item.commandId === id)
+  // Eine alte Bestätigung belegt nur den damaligen Text, auch nach einem Fensterwechsel.
+  if (turn && turn.prompt !== draft.prompt) return { reason: 'wrong-request' }
   if (turn)
     return turn.events.some((event) => event.kind === 'started') ? { value: entry.conversation } : { reason: 'unclear' }
   // Wiederholungen behalten ihr Ergebnis. Neue Reviewaufträge brauchen weiterhin denselben Stand.
