@@ -221,9 +221,9 @@ export function serveCore(
   }
 
   /** Bereit: Ab jetzt nennt der Kern der CLI auch die offenen Anfragen auf eine Stufe. */
-  function opened({ serverOn, waiting, requests, share, sharesWithApp }: RunningCore): void {
+  function opened({ serverOn, waiting, requests, share, sharesWithApp, logFile }: RunningCore): void {
     say({
-      ...{ event: 'ready', server: serverOn ? 'on' : 'off' },
+      ...{ event: 'ready', server: serverOn ? 'on' : 'off', log: logFile },
       ...(waiting && { waiting }),
       ...(!share && sharesWithApp && { shares: 'app' })
     })

@@ -25,7 +25,7 @@ describe('Kern ohne Fenster', () => {
     const tray = fakeAppTray()
     const { app, events, registered } = serve({ appTray: tray.port })
     await settle()
-    expect(events).toEqual([{ event: 'ready', server: 'on' }])
+    expect(events).toEqual([{ event: 'ready', server: 'on', log: join(run.folder, 'logs', 'main.log') }])
     expect(started.order).toContain('hülle.einzigeInstanz')
     expect(started.order).not.toContain('fenster.start')
     expect(tray.created).toBe(0)
@@ -41,7 +41,9 @@ describe('Kern ohne Fenster', () => {
     try {
       const { app, events } = serve()
       await settle()
-      expect(events).toEqual([{ event: 'ready', server: 'on', waiting: true }])
+      expect(events).toEqual([
+        { event: 'ready', server: 'on', waiting: true, log: join(run.folder, 'logs', 'main.log') }
+      ])
       app.dispose()
     } finally {
       hostOf.mockRestore()
@@ -69,7 +71,7 @@ describe('Kern ohne Fenster', () => {
     expect(spy.quit).not.toHaveBeenCalled()
     opening.resolve({ address: 'spät', dispose: close })
     await settle()
-    expect(events).toEqual([{ event: 'ready', server: 'on' }])
+    expect(events).toEqual([{ event: 'ready', server: 'on', log: join(run.folder, 'logs', 'main.log') }])
     expect(spy.quit).toHaveBeenCalledOnce()
     expect(close).toHaveBeenCalledOnce()
   })
@@ -452,7 +454,7 @@ describe('Kern ohne Fenster', () => {
     writeFileSync(join(run.folder, 'settings.json'), JSON.stringify({ mcpServerMinimap: false }))
     const { app, events } = serve()
     await settle()
-    expect(events).toEqual([{ event: 'ready', server: 'off' }])
+    expect(events).toEqual([{ event: 'ready', server: 'off', log: join(run.folder, 'logs', 'main.log') }])
     app.dispose()
   })
 
