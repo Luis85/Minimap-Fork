@@ -134,10 +134,10 @@ async function holdSendingRead({ api, wrapper }: Awaited<ReturnType<typeof openD
   }
 }
 
-function expectDisabledFieldToLoseFocus(field: HTMLInputElement | HTMLTextAreaElement) {
-  expect(field.disabled).toBe(true)
-  // Chromium gibt den Fokus beim Sperren frei. happy-dom ignoriert blur() am gesperrten Feld.
-  if (document.activeElement === field) document.body.focus()
+function expectDisabledControlToLoseFocus(control: HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement) {
+  expect(control.disabled).toBe(true)
+  // Chromium gibt den Fokus beim Sperren frei. happy-dom ignoriert blur() am gesperrten Element.
+  if (document.activeElement === control) document.body.focus()
   expect(document.activeElement).toBe(document.body)
 }
 
@@ -150,7 +150,7 @@ async function startSendingBeforeRead() {
 
   const showSendingPost = await holdSendingRead(dialog)
 
-  expectDisabledFieldToLoseFocus(field)
+  expectDisabledControlToLoseFocus(field)
 
   return { ...dialog, showSendingPost }
 }
@@ -236,7 +236,7 @@ it.each([
     await flushPromises()
   }
   expect(input().element).toBe(field)
-  expectDisabledFieldToLoseFocus(field)
+  expectDisabledControlToLoseFocus(field)
 
   const chosen = moveFocus ? button(de.close).element : undefined
   chosen?.focus()
@@ -254,6 +254,37 @@ it.each([
   expect(input().element).toBe(field)
   expect(field.disabled).toBe(false)
   expect(document.activeElement).toBe(chosen ?? field)
+})
+
+it.each([
+  { label: de.refresh, destination: de.refresh },
+  { label: de.create, destination: de.create },
+  { label: 'Listenzeile', destination: 'Listenzeile' },
+  { label: de.refresh, destination: de.close }
+])('gibt „$label“ nach dem Nachlesen frei und fokussiert „$destination“', async ({ label, destination }) => {
+  const { api, button, entry, wrapper } = await selectSendingPost()
+  const listButton = () => (label === 'Listenzeile' ? entry(unclear)!.element : button(label).element)
+  const control = listButton()
+  control.focus()
+  expect(document.activeElement).toBe(control)
+
+  const reading = deferred<Awaited<ReturnType<typeof api.feedback.read>>>()
+  api.answer(contract.feedback.read, () => reading.promise)
+  api.emit('feedback.sending', { ...attempt, sending: false })
+  await flushPromises()
+  expectDisabledControlToLoseFocus(control)
+
+  const chosen = destination === de.close ? button(de.close).element : undefined
+  chosen?.focus()
+  if (chosen) expect(document.activeElement).toBe(chosen)
+
+  reading.resolve({ value: published })
+  await flushPromises()
+
+  expect(wrapper.get(issueLink).isVisible()).toBe(true)
+  expect(listButton()).toBe(control)
+  expect(control.disabled).toBe(false)
+  expect(document.activeElement).toBe(chosen ?? control)
 })
 
 async function beginOwnSend() {
