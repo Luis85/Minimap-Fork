@@ -44,8 +44,9 @@ interface CalmParts {
     starting(root: AbsolutePath): number
   }
   workflows: Pick<WorkflowProfile['runs'], 'read'>
-  /** Ob in dem Fenster etwas steht, das mit ihm verloren ginge; auch, wenn es nicht antwortet. */
+  /** Geschützte Eingaben in allen Fenstern, einschließlich der Startseite. */
   hasProtectedPage(): boolean
+  /** Ob in dem Fenster etwas steht, das mit ihm verloren ginge; auch, wenn es nicht antwortet. */
   unsaved(page: WindowConnection): Promise<boolean>
 }
 
