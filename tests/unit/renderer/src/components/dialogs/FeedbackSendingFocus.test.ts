@@ -178,8 +178,9 @@ it.each([de.remove, de.preview])(
   }
 )
 
-async function lostResponse(label?: string) {
-  const { api, button, click, select, wrapper } = await openDialog(draft)
+async function beginOwnSend() {
+  const dialog = await openDialog(draft)
+  const { api, button, click, select } = dialog
   const response = deferred<Awaited<ReturnType<typeof api.feedback.publish>>>()
   api.answer(contract.feedback.preview, () => ({ ok: true, value: preview }))
   api.answer(contract.feedback.publish, () => response.promise)
@@ -197,16 +198,26 @@ async function lostResponse(label?: string) {
   expect(document.activeElement).toBe(document.body)
 
   api.feedback.read.mockClear()
-  api.answer(contract.feedback.read, () => ({ value: unclear }))
   api.emit('feedback.sending', { ...attempt, sending: true })
   await nextTick()
   api.emit('feedback.sending', { ...attempt, sending: false })
   await nextTick()
+
+  async function finish(reason: 'unclear' | 'feedback-storage') {
+    response.resolve({ reason })
+    await flushPromises()
+  }
+
+  return { ...dialog, finish }
+}
+
+async function lostResponse(label?: string, reason: 'unclear' | 'feedback-storage' = 'unclear') {
+  const { api, button, wrapper, finish } = await beginOwnSend()
+  api.answer(contract.feedback.read, () => ({ value: unclear }))
   const chosen = label ? button(label).element : undefined
   chosen?.focus()
   if (chosen) expect(document.activeElement).toBe(chosen)
-  response.resolve({ reason: 'unclear' })
-  await flushPromises()
+  await finish(reason)
 
   expect(api.feedback.read).toHaveBeenCalledWith({ registration: attempt.registration, id: attempt.id })
   const notice = wrapper.get(postNotice)
@@ -220,3 +231,34 @@ it('fokussiert nach ausgebliebener Antwort auf den eigenen Versand den Hinweis z
   lostResponse())
 
 it.each([de.close, de.copy])('lässt nach eigener unklarer Antwort den Fokus auf „%s“', (label) => lostResponse(label))
+
+it('fokussiert nach gescheiterter Rückstellung den Hinweis zum unklaren Ausgang', () =>
+  lostResponse(undefined, 'feedback-storage'))
+
+it.each([
+  { focus: 'ohne Wechsel', label: undefined },
+  { focus: 'nach Wechsel zu Schließen', label: de.close }
+])('zeigt nach einem Lesefehler den bestätigten Link und wahrt den Fokus $focus', async ({ label }) => {
+  const { api, button, wrapper, finish } = await beginOwnSend()
+  const reread = deferred<Awaited<ReturnType<typeof api.feedback.read>>>()
+  let first = true
+  api.answer(contract.feedback.read, () => {
+    if (!first) return reread.promise
+    first = false
+    return { reason: 'feedback-storage' }
+  })
+
+  await finish('unclear')
+  expect(wrapper.find(issueLink).exists()).toBe(false)
+  const chosen = label ? button(label).element : undefined
+  chosen?.focus()
+  if (chosen) expect(document.activeElement).toBe(chosen)
+
+  reread.resolve({ value: published })
+  await flushPromises()
+
+  const link = wrapper.get(issueLink)
+  expect(link.text()).toBe(`${de.issue} #${issue.number}`)
+  expect(document.activeElement).toBe(chosen ?? link.element)
+  expect(api.feedback.reconcile).not.toHaveBeenCalled()
+})
