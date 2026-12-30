@@ -1,6 +1,7 @@
 /** Entwürfe im nativen Chat, wenn ein anderes Fenster gespeichert hat und das Nachlesen ausbleibt. */
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
+import { parse } from 'valibot'
+import { afterEach, assert, expect, it, onTestFinished, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import type { SavedDraft } from '@src/shared/sessions/native-draft'
@@ -26,7 +27,9 @@ const plan = {
 async function collision(original: SavedDraft['items'], incoming: SavedDraft['items'], sent: string[] = []) {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   const first: SavedDraft = { text: 'A', revision: 'r1', quote: '', references: [], items: original }
-  const { wrapper, start, api, pinia } = await open([link], false, { ...initial, draft: first })
+  const snapshot = parse(contract.native.snapshot.output, { value: { ...initial, draft: first } })
+  assert('value' in snapshot)
+  const { wrapper, start, api, pinia } = await open([link], false, snapshot.value)
   const draft = useNativeChatStore(pinia).draftFor(initial.snapshot.sessionId)
   let latest: SavedDraft = { ...first, revision: 'r2', text: 'C', items: incoming, plan }
   api.answer(contract.native.saveDraft, ({ previous, draft }) => {
@@ -311,7 +314,12 @@ it.each([true, false])(
     expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ commandId: '1', prompt: 'Start' }))
     const active = running.snapshot
     if (active.phase !== 'active') throw Error('Start fehlt')
-    api.emitFor('native.updated', sessionId, { kind: 'completed', sessionId, runId: active.runId, sequence: 2 })
+    api.emitFor('native.updated', sessionId, {
+      kind: 'completed',
+      sessionId: active.sessionId,
+      runId: active.runId,
+      sequence: 2
+    })
     await flushPromises()
     expect(start).toHaveBeenCalledOnce()
   }

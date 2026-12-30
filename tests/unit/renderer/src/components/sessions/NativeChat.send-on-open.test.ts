@@ -1,8 +1,8 @@
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import * as v from 'valibot'
-import { expect, it, vi } from 'vitest'
-import { conversation } from '@src/shared/contract/native'
+import { assert, expect, it, vi } from 'vitest'
+import { conversation, native } from '@src/shared/contract/native'
 import { nativeSessionId } from '@src/shared/sessions/native-values'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
@@ -72,7 +72,9 @@ it.each([true, false])(
   'zieht den Startwunsch der Seitenleiste bei einer Entwurfswahl zurück (gespeichert %s)',
   async (stored) => {
     const draft = { revision: 'r1', text: 'Fremder Text', quote: '', references: [], items: [] }
-    const { wrapper, start, chat } = mountChat(true, { ...initial, draft })
+    const snapshot = v.parse(native.snapshot.output, { value: { ...initial, draft } })
+    assert('value' in snapshot)
+    const { wrapper, start, chat } = mountChat(true, snapshot.value)
     try {
       await flushPromises()
       expect(start).not.toHaveBeenCalled()
