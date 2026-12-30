@@ -48,7 +48,7 @@ const visiblePost = computed(() => {
   return feedback.preview?.post ?? (state && state.kind !== 'draft' ? state.post : undefined)
 })
 const cannotClose = computed(() => closing.value || feedback.activity === 'removing')
-const publishing = computed(() => feedback.activity === 'publishing')
+const waitForFocus = computed(() => feedback.activity === 'publishing' || (!visiblePost.value && feedback.locked))
 
 async function focusText(keepFocus = false) {
   await nextTick()
@@ -100,15 +100,15 @@ function focusedControl(dialog?: Element | null) {
   return active === document.body || active === dialog ? undefined : active
 }
 
-// Senden und Nachlesen können ein Feld sperren oder einen Knopf entfernen, noch bevor die Antwort eintrifft.
+// Senden kann den Knopf entfernen. Nach einer Ablehnung ist das Titelfeld erst nach dem Nachlesen bedienbar.
 let readingFocus: Element | undefined
-watch([visiblePost, () => feedback.issue, () => feedback.sending, () => feedback.verifying, publishing], async () => {
+watch([visiblePost, () => feedback.issue, () => feedback.sending, () => feedback.verifying, waitForFocus], async () => {
   const dialog = closeButton.value?.closest('dialog')
   const active = focusedControl(dialog)
   const before = active ?? readingFocus
   readingFocus = undefined
   if (asking.value || !before || !dialog || (active && !dialog.contains(active))) return
-  if (publishing.value || (!visiblePost.value && feedback.verifying)) {
+  if (waitForFocus.value) {
     readingFocus = before
     return
   }
