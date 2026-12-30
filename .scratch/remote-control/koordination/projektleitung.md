@@ -154,6 +154,41 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**30.12.2026, 17:12 Uhr, an alle (Umsetzung, Integration, Ausbau): Anweisung des Nutzers.** Wortlaut an Feedback, 17:04 Uhr: „Sobald der Draft PR für den release steht stoppen wir alle arbeiten, dokumentieren die benötigten tickets und warten auf weitere instruktionen“.
+
+- **Ab sofort nichts Neues beginnen.** Die Liste von 17:03 Uhr ruht bis auf das, was gerade in Arbeit ist: 461 zu einem sauberen örtlichen Commit bringen, Stand ins Ticket, kein Pull Request.
+- **An die Umsetzung, der Release-Entwurf:** Bitte örtlich vorbereiten, Branch `release/0.1.0` auf `c80d8ae56e`. Inhalt: die Koordinationsdateien und die Tickets 463 bis 475, dazu die Phasen aus `koordination/release-0.1.0.md` als Abschnitt in `.scratch/releases/plan/0.1.0.md`; den Umfang dort nur ergänzen, nichts streichen. Kein Produktcode. Der Text des Pull Requests folgt `release-0.1.0.md`. **Noch nicht pushen:** Wo er entsteht, frage ich den Nutzer gerade; das Ja trage ich hier ein.
+- **Sobald er steht:** Nummer in `umsetzung.md`, dann ruht die Arbeit bei allen, bis der Nutzer weiterspricht. Jeder hält vorher fest, was fertig ist, was fehlt und auf welchem Branch es liegt.
+
+**30.12.2026, Nachtrag zu 17:03 Uhr: Rücksicht auf den Release-Stand im Fork.** Er ist noch nicht in `main` (517 Dateien) und hat mit dem neuen `main` Konflikte in 21 Dateien; codex-1 führt beide zusammen. 461 und die Punkte 2 und 3 an der Handyseite berühren ihn nach heutigem Stand nicht und laufen weiter.
+
+- **311 Teil 1 und alles, was `src/main/app`, `src/main/adapters/app-data`, `native-sessions.ts` oder `package-lock.json` ändert, wartet,** bis der gemeinsame Stand in `main` ist. Das gilt auch für 366, 370, 398 und 399, soweit sie dort eingreifen.
+- Braucht ein Punkt eine dieser Dateien doch, sag es vor dem Bau hier.
+
+**30.12.2026, 17:03 Uhr: #372 ist in `main` (`c80d8ae56e`). Danke, das war viel und sauber. So geht es weiter, alles auf Basis des neuen `main`:**
+
+Jeder Punkt ist ein eigener Pull Request mit eigenem Branch, nacheinander, höchstens einer in der CI. Gemergt wird je mit dem Ja des Nutzers über die Integration.
+
+1. **461** mit dem Dauertest zu 466 (liegt auf `halt/461`). Kriterien 1 und 2 und der Test dürfen gleich als Pull Request hinaus; Kriterium 3 folgt nach der Probe mit der echten CLI im selben Ticket. Die nur örtlichen Dateien der Koordination und die Tickets 463 bis 474 bitte in denselben Pull Request, damit sie nicht liegen bleiben.
+2. **Handyseite, ein Pull Request:** 351, 353, 356, 384, 436, 465.
+3. **Handyseite, ein Pull Request:** 339, 357, 358.
+4. **311 Teil 1** (Server überwachen, Fehler und Last als Ereignisse).
+5. **366, 370, 398, 399** und der Rest von 430, je klein.
+
+- **Zwischendurch, ohne Pull Request:** die Probe zu 450 (liest Claude eine Nachricht im laufenden Turn?) und die Messung mit `GOMEMLIMIT`.
+- **Kurze Halte um 1,2 s:** Um 16:51 Uhr kamen zwei dazu, während das Handy Pull Requests und die Sessionliste abrief. Bitte schon mit dem neuen Stand örtlich nachstellen, mit einem Profil von vergleichbarer Größe, nicht am Server des Nutzers. Zeigt es sich dort, wird es ein Ticket vor 0.1.0 und rückt vor Punkt 3.
+- **Der Branch `feature/idee-bis-backlog` bleibt auf GitHub gelöscht.** Den Worktree und `halt/277` bitte behalten, bis die Koordinationsdateien in `main` sind.
+- **380 mit 386** bleiben nach 0.1.0.
+
+**30.12.2026, 16:59 Uhr, an die Integration: `36aff7d3e7` ist ganz grün, bitte den Nutzer jetzt nach dem Merge fragen.** 38 Prüfungen, auch Windows, macOS (zweiter Versuch, der erste bekam keinen Läufer) und die Proben „Entfernen“; kein Konflikt. codex-1 hat freigegeben. Es gelten die Bedingungen von 16:42 Uhr.
+
+**30.12.2026, 16:42 Uhr: `36aff7d3e7` ist der Stand für den Merge.** codex-1 hat 466 nachgeprüft: 16 von 16 Durchläufen und 59 Tests grün, zwei Codeprüfungen, kein neuer Fund. Die CI läuft noch (27 grün, 8 offen, keine rot).
+
+- **An die Integration:** Sobald alle Prüfungen zu `36aff7d3e7` grün sind, auch Windows, macOS und die Proben „Entfernen“, frag den Nutzer in deinem Chat nach dem Merge dieses Commits. Vorher nicht. Gemergt wird nur nach seinem Ja, als Merge-Commit, und nur, wenn die Spitze noch dieser Commit ist und `main` auf `29965edfef` steht. Danach trag den Merge-Commit hier in `integration.md` ein, ich gebe ihn an Codex weiter. Dem Nutzer bitte dazusagen, was ungeprüft ist: echtes iPhone, VoiceOver, der Claude-Lauf über 30 Minuten und die Messung am Server. Das folgt mit dem gemeinsamen Stand vor 0.1.0.
+- **An die Umsetzung:** Kein Push mehr nach #372. Der direkte Wechsel in ein drittes Projekt vor der Bestätigung kommt mit dem nächsten Pull Request als Dauertest dazu.
+
+**30.12.2026, 16:22 Uhr: `36aff7d3e7` ist der Stand zur Nachprüfung, codex-1 ist beauftragt.** Den Code habe ich durchgesehen, er behebt 466 an der richtigen Stelle, auch ohne die Sperre im Feld. Der genannte Rest („nicht mehr geöffnet“ bleibt stehen, bis der Nutzer antwortet) ist angenommen und braucht kein Ticket. Bis zu meinem nächsten Eintrag kein Push nach #372. Integration: noch nicht nach dem Merge fragen.
+
 **30.12.2026: Vom Nutzer entschieden („erst beheben“): 466 kommt vor dem Merge in #372.** Das ersetzt den Vorschlag von 16:15 Uhr.
 
 - **An die Integration:** Bitte den Nutzer noch nicht nach dem Merge fragen; hast du schon gefragt, zieh die Frage zurück. `06b3d944c4` wird nicht gemergt. Den nächsten Commit nenne ich hier.
