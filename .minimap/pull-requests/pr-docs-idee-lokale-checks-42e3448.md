@@ -13,7 +13,7 @@ branch: "docs/idee-lokale-checks"
 base: "feature/idee-bis-backlog"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-29T11:58:52.888Z"
-updated_at: "2026-12-30T12:03:58.193Z"
+updated_at: "2026-12-30T12:38:42.845Z"
 github:
   number: 414
   url: "https://github.com/MichaelKayos/Minimap/pull/414"
@@ -27,34 +27,36 @@ github:
     - "claimed"
     - "stage:in-review"
   milestone: null
-  head_sha: "dfbc88768e015b6d84fa24f8ca16e836c39f8f3c"
+  head_sha: "251e56fb5b9ae17207cb5c34413d0b7a30d132a5"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "unknown"
-  merge_state: "unknown"
+  mergeable: "mergeable"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
-    failing: 0
+    passing: 31
+    failing: 2
     pending: 0
-    skipped: 0
-    failing_names: []
-  additions: 15325
+    skipped: 6
+    failing_names:
+      - "Unit-Tests (Linux, 4/4)"
+      - "CI grün"
+  additions: 15342
   deletions: 339
   changed_files: 388
-  commits: 50
+  commits: 51
   comments: 0
   closing_issues: []
   created_at: "2026-12-29T11:58:57Z"
-  updated_at: "2026-12-30T12:03:57Z"
+  updated_at: "2026-12-30T12:38:42Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-30T12:03:58.193Z"
+  synced_at: "2026-12-30T12:38:42.845Z"
 ---
 
 # Lokale Checks über die Workflow Runtime
@@ -72,7 +74,7 @@ github:
 - Agenten lesen Läufe und Auslöser mit einem Aufruf: `workflows.list-runs`, `workflows.show-run`, `workflows.list-triggers` (10).
 - ADR 0068: Checks als Kern-Erweiterung, angenommen (12).
 
-- Checks starten von selbst bei neuen Pull Requests, sobald ein Mensch sie einschaltet (05).
+- Checks starten von selbst bei neuen Pull Requests, neuen Commits oder „Bereit zum Review“, sobald ein Mensch sie einschaltet. Ein neuer Commit beendet den Lauf zum alten (05).
 - Der Pull Request zeigt die Checks dieses Rechners mit Zustand, Commit, Dauer und Ausgabe, auch am Handy. Pflicht-Checks aus dem Ziel-Branch sperren Freigabe und Merge in Minimap und nennen, was fehlt (06).
 - Beendete Läufe **aller** Workflows bleiben 90 Tage, je Tag eine Datei, mit „Frühere Läufe“ im Fenster. Ein Prüfpunkt dauert damit auch bei 5.000 Läufen etwa 11 ms statt 1,2 s (07).
 - Laufzeiten je Check über `checks.metrics` (07) und als Seite „Laufzeiten der Checks“ mit Zeitraum, Verlauf und Anteilen (08).
@@ -81,11 +83,11 @@ github:
 - Agenten legen Checks an, ändern und entfernen sie: `checks.source`, `checks.save`, `checks.remove`, nur unter `.minimap/checks/` und nur mit gültigem Inhalt (09).
 
 - Startet ein Agent einen Check aus seinem eigenen Worktree, prüft Minimap dort und nicht im Hauptordner (13).
-- Am Handy zeigt „Einstellungen › Checks“ alle Checks des Projekts. Der Nutzer erteilt dort einem Agenten für eine Stunde Zugriff, prüft den Inhalt eines Checks und gibt ihn frei, schaltet den Start bei Pull Requests ein und startet von Hand (14). Was etwas erteilt, fragt ein zweites Mal und braucht das Recht „Freigaben und Terminaleingaben“; ohne es ist die Ansicht nur zu lesen.
+- Am Handy zeigt „Einstellungen › Checks“ alle Checks des Projekts. Der Nutzer erteilt dort einem Agenten für eine Stunde Zugriff, prüft den Inhalt eines Checks und gibt ihn frei, schaltet den Start bei Pull Requests ein, wählt je Projekt die Ereignisse dafür und startet von Hand (14). Die Wahl ändert die YAML-Datei nicht. Was etwas erteilt, fragt ein zweites Mal und braucht das Recht „Freigaben und Terminaleingaben“; ohne es ist die Ansicht nur zu lesen.
 
 **Baut auf #372 auf** und kann erst danach gemergt werden. Die Handyseite, in der Freigaben und Checks stehen, kommt von dort.
 
-**Noch nicht:** Start bei jedem neuen Commit (05).
+**Noch nicht gesehen:** ein echter Pull Request, der einen eingeschalteten Check startet. Das prüfen bisher nur Tests mit nachgestelltem GitHub (14).
 
 **Nutzen:** Ein Projekt kann seine Pull Requests prüfen, ohne auf eine CI zu warten oder eine zu haben.
 
@@ -131,15 +133,20 @@ Ein automatischer Durchlauf in einer getrennten Testinstanz mit erfundenen Daten
 
 ![Am Handy: die Checks des Projekts](https://raw.githubusercontent.com/MichaelKayos/Minimap/6bfcc8520513265d370d1053077d3595d295a3bb/5-liste.png)
 
+![Am Handy: Rückfrage, wenn der Check auch bei neuen Commits starten soll](https://raw.githubusercontent.com/MichaelKayos/Minimap/77b62e06f84e94891b5f5cede708075b38f5c836/6-mehr.png)
+
+![Am Handy: Der Check startet nur bei neuen Commits](https://raw.githubusercontent.com/MichaelKayos/Minimap/7ddf5a579aceeabee08b02a5978217ad5d480195/7-gewaehlt.png)
+
 **Dabei gefunden und behoben:** Ein von einem Menschen oder Agenten gestarteter Check wartete auf jede offene Session in seinem Ordner, auch auf die des Agenten selbst. Skripte und Befehle bewusst gestarteter Workflows laufen jetzt daneben; Läufe aus Auslösern warten weiter (Nachtrag zu ADR 0024). Die drei Bilder „Am Handy: Bitte …“, „Änderung …“ und „zweite Bestätigung“ zeigen noch die Seite vor #372. Der Durchlauf ist jetzt ein fester E2E-Test mit offenen Sessions im Ordner.
 
 ## Tickets
 
 - `.scratch/checks/issues/` 01, 02, 04, 10, 12 · gebaut, in Prüfung
-- `.scratch/checks/issues/05` · gebaut bis auf den Start bei neuen Commits (jetzt möglich): Eingeschaltete Checks starten bei `opened` und `ready-for-review` und prüfen genau diesen Commit in einem eigenen Worktree, der danach verschwindet
+- `.scratch/checks/issues/05` · gebaut, in Prüfung: Eingeschaltete Checks starten bei `opened`, `commit-pushed` und `ready-for-review` und prüfen genau diesen Commit in einem eigenen Worktree, der danach verschwindet
 - `.scratch/checks/issues/` 03, 06 und 07 · gebaut, in Prüfung
 - `.scratch/checks/issues/` 08 · gebaut, wartet auf Abnahme
 - `.scratch/checks/issues/` 09, 11 und 13 · gebaut, warten auf Abnahme
+- `.scratch/checks/issues/` 15 und 16 · im Bau: genau ein Ergebnis je Check, und Sichtprüfungen, die nur ein Mensch entscheidet
 - `.scratch/checks/issues/` 14 · gebaut; offen ist der Blick auf einen echten Pull Request, den ein eingeschalteter Check von selbst prüft
 
 ## Von Hand prüfen
