@@ -150,6 +150,36 @@ it('der gemeldete Revisionskonflikt entwertet den Klick schon vor dem Lesen des 
   }
 })
 
+it.each([9_999, 10_000])('prüft eine Konfliktantwort nach %i ms auch vor dem Zeitgeber', async (elapsed) => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const pending = deferred<void>()
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(200)
+  try {
+    const { api, wrapper, start, finish } = await sendDuringRefresh(false)
+    api.native.saveDraft.mockResolvedValueOnce({ reason: 'busy' })
+    api.native.snapshot.mockImplementationOnce(async () => {
+      await pending.promise
+      return {
+        value: { ...initial, draft: { revision: 'extern', text: 'Fremd', quote: '', items: [], references: [] } }
+      }
+    })
+    await vi.advanceTimersByTimeAsync(180)
+    expect(api.native.snapshot).toHaveBeenCalledTimes(2)
+    await finish()
+    clock.mockReturnValue(200 + elapsed)
+    pending.resolve()
+    await flushPromises()
+    expect(wrapper.find('.queue .stored').exists()).toBe(elapsed < 10_000)
+    expect(wrapper.get<HTMLButtonElement>('.send').element.disabled).toBe(elapsed < 10_000)
+    expect(wrapper.get('textarea').element.value).toBe('Los')
+    expect(start).not.toHaveBeenCalled()
+  } finally {
+    pending.resolve()
+    clock.mockRestore()
+    vi.useRealTimers()
+  }
+})
+
 it.each([
   { phase: 'während des zweiten Konfliktlesens', conflictingAgain: true },
   { phase: 'nach dem erneuten Speichern', conflictingAgain: false }
