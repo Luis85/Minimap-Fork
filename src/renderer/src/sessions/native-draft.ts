@@ -4,6 +4,10 @@ import type { Draft } from './native-queue'
 type Waiting = SavedDraft['items'][number]
 type LocalQueue = Draft['queue']['items']
 
+function localTask(row: Waiting) {
+  return { ...row, options: { ...row.options }, references: row.references.map((ref) => ({ ...ref })), attachments: [] }
+}
+
 export type QueueNotice =
   | { kind: 'changed'; text: string; other: string }
   | { kind: 'removed' | 'kept'; text: string }
@@ -42,11 +46,11 @@ export function mergeWaiting(
     const old = before.get(row.id)
     if (!mine) {
       if (old && !sameItem(old, row)) notice ??= { kind: 'kept', text: row.text }
-      items.push({ ...row, attachments: [] })
+      items.push(localTask(row))
     } else if (sameItem(mine, row) || sameItem(old, row)) {
       items.push(mine)
     } else if (sameItem(old, mine)) {
-      items.push({ ...row, attachments: [] })
+      items.push(localTask(row))
     } else return { notice: { kind: 'changed', text: mine.text, other: row.text } }
   }
   for (const mine of pending.values()) {
@@ -68,6 +72,13 @@ export function emptyComposer(draft: Draft) {
     !draft.attachments.length
   )
 }
+function copyPlan(plan: NonNullable<SavedDraft['plan']>) {
+  return { ...plan, steps: plan.steps.map((step) => ({ ...step })) }
+}
+export function restorePlan(draft: Draft, data: SavedDraft) {
+  draft.plan = data.plan && copyPlan(data.plan)
+  draft.planning = !!data.planning && !data.plan
+}
 export function snapshotDraft(draft: Draft): Omit<SavedDraft, 'revision'> {
   const { text, quote, references, options, queue, review } = draft
   return {
@@ -86,7 +97,7 @@ export function snapshotDraft(draft: Draft): Omit<SavedDraft, 'revision'> {
           }
         }
       : {}),
-    ...(draft.plan ? { plan: { ...draft.plan, steps: draft.plan.steps.map((step) => ({ ...step })) } } : {}),
+    ...(draft.plan ? { plan: copyPlan(draft.plan) } : {}),
     ...(draft.planning ? { planning: true } : {}),
     references: references.map((item) => ({ ...item })),
     ...(options ? { options: { model: options.model, effort: options.effort, profile: 'read-only' } } : {}),
@@ -137,22 +148,10 @@ export function restoreComposer(draft: Draft, data: SavedDraft, accepted?: Set<s
   const options = data.options ?? draft.options
   if (options) draft.options = { model: options.model, effort: options.effort, profile: 'read-only' }
 }
-export function restoreDraft(draft: Draft, data: SavedDraft, sent: Set<string>, accepted?: Set<string>) {
-  const local = draft.queue.items.filter((item) => !sent.has(item.id))
-  const ids = new Set(local.map((item) => item.id))
-  draft.queue.items = [
-    ...local,
-    ...data.items
-      .filter((item) => !ids.has(item.id) && !sent.has(item.id))
-      .map((item) => ({ ...item, attachments: [] }))
-  ]
-  draft.queue.waiting = null
-  draft.plan = data.plan
-  draft.planning = !!data.planning && !data.plan
-  if (emptyComposer(draft) && !draft.review) {
-    restoreComposer(draft, data, accepted)
-    return false
-  }
+function differs(draft: Draft, data: SavedDraft) {
+  if (draft.plan && JSON.stringify(draft.plan) !== JSON.stringify(data.plan)) return true
+  if (draft.planning && !data.planning) return true
+  if (emptyComposer(draft) && !draft.review) return false
   if (!data.mail && !data.review && !data.text && !data.quote && !data.references.length) return false
   if (data.review || draft.review) return draftContent(snapshotDraft(draft)) !== draftContent(data)
   return (
@@ -161,4 +160,16 @@ export function restoreDraft(draft: Draft, data: SavedDraft, sent: Set<string>, 
     draft.quote !== data.quote ||
     JSON.stringify(draft.references) !== JSON.stringify(data.references)
   )
+}
+export function restoreDraft(draft: Draft, data: SavedDraft, sent: Set<string>, accepted?: Set<string>) {
+  const local = draft.queue.items.filter((item) => !sent.has(item.id))
+  const ids = new Set(local.map((item) => item.id))
+  draft.queue.items = [...local, ...data.items.filter((item) => !ids.has(item.id) && !sent.has(item.id)).map(localTask)]
+  draft.queue.waiting = null
+  // Ein lokaler Plan kann nach dem Schließen des Chats noch im Store liegen.
+  // Vor der Wahl darf ihn weder der gelesene Plan noch dessen Verlauf ersetzen.
+  if (differs(draft, data)) return true
+  restorePlan(draft, data)
+  if (emptyComposer(draft) && !draft.review) restoreComposer(draft, data, accepted)
+  return false
 }

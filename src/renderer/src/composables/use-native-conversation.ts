@@ -39,7 +39,7 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
     if (disposed || value.snapshot.sessionId !== sessionId || value.snapshot.sequence < (snapshot.value?.sequence ?? 0))
       return
     if (!observing.value) {
-      persisted.remember(value.history)
+      persisted.remember(value)
       plans.reset(value.history)
     }
     stream.reset(value.history)
@@ -55,7 +55,10 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
     if (event.kind === 'started') return false
     const next = applyNativeEvent(state, event)
     if ('reason' in next) return false
-    if (!observing.value) plans.append(event)
+    if (!observing.value) {
+      persisted.append(event)
+      plans.append(event)
+    }
     grants.value = nextGrants(grants.value, state, event)
     if (event.kind === 'usage') usage.value = tokensOf(event)
     stream.append(event)
@@ -74,7 +77,7 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
     if ('reason' in result || disposed) return false
     observing.value = !!result.value.observing
     grants.value = result.value.grants ?? []
-    if (!observing.value) persisted.restore(result.value.draft, result.value.history)
+    if (!observing.value) persisted.restore(result.value.draft, result.value)
     reset(result.value)
     return true
   }

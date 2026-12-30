@@ -7,6 +7,8 @@ import type { SessionId } from '../../../shared/brands'
 import type { InferOutput } from 'valibot'
 import type { conversation } from '../../../shared/contract/native'
 import type { SavedDraft } from '../../../shared/sessions/native-draft'
+import type { NativeEvent } from '../../../shared/sessions/native-session'
+import { planRunning } from '../../../shared/sessions/native-plan'
 import { useDomEvent } from './use-dom-event'
 import { api } from '../app/api'
 import { useNativeChatStore } from '../stores/native-chat'
@@ -15,13 +17,15 @@ import {
   mergeWaiting,
   restoreDraft,
   restoreComposer,
+  restorePlan,
   snapshotDraft,
   type QueueNotice
 } from '../sessions/native-draft'
 import { readInTime } from '../util/timer'
 
 const CONFLICT_WAIT_MS = 10_000
-type History = InferOutput<typeof conversation>['history']
+type Conversation = InferOutput<typeof conversation>
+type History = Conversation['history']
 
 // Die Oberfläche wartet mit dem Schreiben auf den ersten Stand dieser Session.
 // Ein zweites Fenster darf einen inzwischen weitergeschriebenen Entwurf nicht überschreiben.
@@ -46,6 +50,9 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
   let revision: string | null = null
   let previous: SavedDraft['items'] = []
   let planHistory: History = []
+  let sequence = 0
+  let overlap: Conversation | undefined
+  const pending: NativeEvent[] = []
   const sent = shallowReactive(new Set<string>())
   const accepted = new Set<string>()
   const waiting = computed(
@@ -108,20 +115,40 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       if (!result || 'reason' in result || result.value.observing || disposed) return
       const stored = result.value.draft
       if (!stored || stored.revision === revision) return
-      historyOf(stored, result.value.history)
+      // Während des Lesens kann das Abo schon einen neueren Stand geliefert haben.
+      const current = overlap && overlap.snapshot.sequence >= result.value.snapshot.sequence ? overlap : result.value
+      historyOf(stored, current)
+      for (const event of pending) appendToPlan(event)
       // Die fremde Revision gilt erst, nachdem der Nutzer den Konflikt entschieden hat.
       conflict.value = stored
     } finally {
+      overlap = undefined
+      pending.length = 0
       readingConflict.value = false
     }
   }
-  function historyOf(data: SavedDraft, history: History) {
+  function historyOf(data: SavedDraft, { snapshot, history }: Conversation) {
+    sequence = snapshot.sequence
     accepted.clear()
     for (const turn of history) {
       sent.add(turn.commandId)
       if (turn.prompt === data.text && turn.events.some((e) => e.kind === 'started')) accepted.add(turn.commandId)
     }
-    planHistory = history.filter((turn) => turn.commandId === data.plan?.commandId)
+    const plan = data.plan
+    const turn = planRunning(plan) && history.find((row) => row.commandId === plan?.commandId)
+    planHistory = turn ? [{ ...turn, events: [...turn.events] }] : []
+  }
+  function append(event: NativeEvent) {
+    if (!conflict.value && readingConflict.value) {
+      pending.push(event)
+      return
+    }
+    if (conflict.value) appendToPlan(event)
+  }
+  function appendToPlan(event: NativeEvent) {
+    if (event.sequence <= sequence || !planHistory[0]) return
+    sequence = event.sequence
+    planHistory[0].events.push(event)
   }
   function baseline(data: SavedDraft) {
     rejected = false
@@ -129,13 +156,16 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     previous = data.items
     saved = draftContent({ ...data, items: data.items.filter((item) => !sent.has(item.id)) })
   }
-  function restore(data: SavedDraft | undefined, history: History) {
+  function restore(data: SavedDraft | undefined, current: Conversation) {
     if (ready || disposed) return
     if (data) {
-      historyOf(data, history)
+      historyOf(data, current)
       const merged = mergeWaiting(draft.queue.items, [], data.items, sent)
       if (!merged.items || restoreDraft(draft, data, sent, accepted)) conflict.value = data
-      else baseline(data)
+      else {
+        baseline(data)
+        planHistory = []
+      }
     }
     ready = true
     schedule()
@@ -152,9 +182,8 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
       delete draft.review
       restoreComposer(draft, stored, accepted)
     }
-    if (useStored || (!draft.plan && !draft.planning)) {
-      draft.plan = stored.plan
-      draft.planning = !!stored.planning && !stored.plan
+    if (useStored || (stored.plan && !draft.plan && !draft.planning && !draft.review && !draft.mail)) {
+      restorePlan(draft, stored)
       resetPlan(planHistory)
     }
     baseline(stored)
@@ -213,13 +242,18 @@ export function useNativeDraft(sessionId: SessionId, pane: PaneId | undefined, r
     disposed = true
     leave()
   })
-  function remember(history: History) {
-    if (!conflict.value && !readingConflict.value) return
-    for (const turn of history) sent.add(turn.commandId)
+  function remember(value: Conversation) {
+    if (conflict.value) {
+      if (value.snapshot.sequence >= sequence) historyOf(conflict.value, value)
+    } else if (readingConflict.value) {
+      overlap = value
+      pending.length = 0
+    }
   }
   return {
     restore,
     remember,
+    append,
     unsaved,
     conflict,
     readingConflict,
