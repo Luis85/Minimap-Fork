@@ -256,6 +256,32 @@ it.each([
   expect(document.activeElement).toBe(chosen ?? field)
 })
 
+it.each([de.savedDraft, de.close])('fokussiert nach zwei Lesefehlern „%s“', async (destination) => {
+  const { api, button, select, title } = await openDialog(draft)
+  await select(draft)
+  const field = title().element
+  expect(document.activeElement).toBe(field)
+  const chosen = destination === de.close ? button(de.close).element : undefined
+  for (const sending of [true, false]) {
+    const reading = deferred<Awaited<ReturnType<typeof api.feedback.read>>>()
+    api.answer(contract.feedback.read, () => reading.promise)
+    api.emit('feedback.sending', { ...attempt, sending })
+    await flushPromises()
+    if (sending) expectDisabledControlToLoseFocus(field)
+    else if (chosen) {
+      chosen.focus()
+      expect(document.activeElement).toBe(chosen)
+    }
+    reading.resolve({ reason: 'feedback-storage' })
+    await flushPromises()
+  }
+  expect(field.disabled).toBe(true)
+  const recovery = button(de.savedDraft)
+  expect(recovery.isVisible()).toBe(true)
+  expect(recovery.element.disabled).toBe(false)
+  expect(document.activeElement).toBe(chosen ?? recovery.element)
+})
+
 it.each([
   { label: de.refresh, destination: de.refresh },
   { label: de.create, destination: de.create },
