@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-checks-am-pull-request-58ec4e8"
 title: "Checks an einem Pull Request"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-30T16:28:46.057Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/checks-am-pull-request"
 base: "main"
 worktree: ".claude/worktrees/checks-am-pull-request"
 created_at: "2026-12-30T16:28:46.057Z"
-updated_at: "2026-12-30T16:28:46.057Z"
-github: null
+updated_at: "2026-12-30T16:29:11.142Z"
+github:
+  number: 424
+  url: "https://github.com/MichaelKayos/Minimap/pull/424"
+  node_id: "PR_kwDOWAAyNc8AAAABblvbJA"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "7163ab874b6763369803e52d25e35b446cc30055"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 1
+    skipped: 0
+    failing_names: []
+  additions: 1239
+  deletions: 202
+  changed_files: 44
+  commits: 6
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-30T16:29:07Z"
+  updated_at: "2026-12-30T16:29:10Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-30T16:29:11.142Z"
 ---
 
 # Checks an einem Pull Request
 
-`pr-feature-checks-am-pull-request-58ec4e8` · noch nicht auf GitHub · Stufe: in-development
+`pr-feature-checks-am-pull-request-58ec4e8` · [#424](https://github.com/MichaelKayos/Minimap/pull/424) · Stufe: in-development
 
 ## Worum es geht
 
@@ -78,5 +116,9 @@ Clickdummy, noch nicht gebaut.
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-checks-am-pull-request-58ec4e8 -->
 
 ## Kommentare
