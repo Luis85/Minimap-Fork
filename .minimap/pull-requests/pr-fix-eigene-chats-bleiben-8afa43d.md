@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-fix-eigene-chats-bleiben-8afa43d"
 title: "Eigene Chats bleiben im Register der Sessions"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-30T18:51:55.837Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "fix/eigene-chats-bleiben"
 base: "main"
 worktree: ".claude/worktrees/fix-eigene-chats-bleiben"
 created_at: "2026-12-30T18:51:55.837Z"
-updated_at: "2026-12-30T18:51:55.837Z"
-github: null
+updated_at: "2026-12-30T18:52:02.707Z"
+github:
+  number: 433
+  url: "https://github.com/MichaelKayos/Minimap/pull/433"
+  node_id: "PR_kwDOWAAyNc8AAAABboCXzw"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "4ef2916ffe09651610d62994b53b3aae184583bb"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 234
+  deletions: 19
+  changed_files: 14
+  commits: 2
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-30T18:51:59Z"
+  updated_at: "2026-12-30T18:52:02Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-30T18:52:02.707Z"
 ---
 
 # Eigene Chats bleiben im Register der Sessions
 
-`pr-fix-eigene-chats-bleiben-8afa43d` · noch nicht auf GitHub · Stufe: in-development
+`pr-fix-eigene-chats-bleiben-8afa43d` · [#433](https://github.com/MichaelKayos/Minimap/pull/433) · Stufe: in-development
 
 ## Worum es geht
 
@@ -71,5 +109,9 @@ github: null
 - [ ] `CI grün` auf dem letzten Commit
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-fix-eigene-chats-bleiben-8afa43d -->
 
 ## Kommentare
