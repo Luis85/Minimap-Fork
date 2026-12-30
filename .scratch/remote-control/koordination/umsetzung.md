@@ -32,6 +32,12 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+**Der Server läuft seit 17:52 Uhr auf `main`** (`de4b079da3`, „CI grün“), gemeldet vom „Neustart nach Absturz“, auf Wunsch des Nutzers.
+
+- Sicherung davor. Vorher und nachher gleich: 29 Chats, 1603 Runden, 3 nicht abgeholte Antworten, 10 archiviert, 0 Favoriten, 0 wartend, 2 Geräte. Weckungen 43 vorher, 46 nachher; woher die drei kommen, ist nicht genannt, ich frage nach.
+- Der Hauptordner steht auf demselben Commit. Die örtliche Änderung an `workflow.json` hat der Nutzer verworfen, eine Kopie liegt bei jener Session.
+- **Messung über 10 Minuten etwa ab 17:58 Uhr. Bitte so lange nirgends schwere Läufe.** Von mir läuft keiner.
+
 **Vom „Neustart nach Absturz“ gemeldet** (30.12.2026, 17:40 Uhr), Einzelheiten in 350:
 
 - Die langen Halte haben zwei Ursachen. 15:36 Uhr war Speichermangel, 17:35 Uhr eigenes Rechnen bei 5 GB freiem Speicher, zeitgleich mit dem Löschen der Branches.
