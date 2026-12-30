@@ -528,6 +528,8 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E409 | Ein freier Prompt aus dem Composer gilt als „Umsetzen“, solange der Nutzer nichts anderes wählt. Der Typ steht sichtbar am Composer; Minimap rät ihn nicht mit einem Modell. | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | neu |
 | E410 | Minimap liefert Standardregeln für den Model-Router mit, das Projekt kann sie überschreiben. Der Nutzer bearbeitet sie in den Einstellungen als Tabelle: Aufgabentyp, bevorzugte Anbieter und Modelle in Reihenfolge. | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | neu |
 | E411 | Bei Ausfall oder leerem Kontingent nimmt der Model-Router vor dem Start den nächsten erlaubten Anbieter und sagt es als Satz. Im laufenden Gespräch wechselt er nicht, sondern bietet eine neue, verknüpfte Session an. Wird der Ersatz je Aufruf bezahlt, fragt er vorher; läuft niemand mit, wartet die Aufgabe. | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | neu |
+| E412 | Ein Abo auf Ereignisse, das der Nutzer mit dem Agenten aktiviert hat, gilt auch, wenn der Autopilot des Agenten aus ist: Es zählt als Ansprache (minimap-agenten/01). | Nutzer, 27.12. (im Chat, Empfehlung angenommen) | ergänzt E39 |
+| E413 | Ein Agent braucht für jede Zielsession eine Freigabe des Nutzers, höchstens acht Stunden lang. Eine Nachricht bekommt höchstens eine Antwort, danach ist es ein Faden. Dazu gibt es den Hinweis: Er startet keinen Lauf, erwartet keine Antwort und geht mit dem nächsten Lauf mit (remote-control/253, sessions/86). | Nutzer, 30.12. (im Chat, Empfehlung angenommen) | ergänzt E50 |
 
 ## Schichten
 
