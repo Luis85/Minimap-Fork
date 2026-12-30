@@ -6,6 +6,9 @@ import { added, delaySave, openWindow, saved, twoWindows } from './work-context-
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
 
+const contentWith = (field: string, note: ReturnType<typeof added>) =>
+  field === 'Titel' ? { title: 'A', entries: [] } : { title: 'S', entries: [note.entry] }
+
 /** Fenster eins erhält weder die Sicherungsantwort noch die Bestätigungsantwort. Dazwischen sichert Fenster zwei. */
 async function savedAgain(field: string, path: 'A' | 'F' | 'F-A' | 'unverändert') {
   const { first, second, id, api, save, confirm } = await twoWindows()
@@ -48,7 +51,7 @@ async function savedAgain(field: string, path: 'A' | 'F' | 'F-A' | 'unverändert
   expect(await first.commit(id)).toBeUndefined()
   await saved()
   expect(vi.mocked(api.workContexts.update).mock.calls[0]![0].draftSaved).toBeUndefined()
-  const expected = field === 'Titel' ? { title: 'A', entries: [] } : { title: 'S', entries: [note.entry] }
+  const expected = contentWith(field, note)
   async function checkConfirmed() {
     expect(await api.workContexts.read({ id })).toMatchObject({ value: { ...expected, revision: 2, conflicts: [] } })
   }
