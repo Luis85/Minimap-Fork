@@ -32,6 +32,12 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 - **Inhalt:** nur der P2 von codex-2 zu 445. Bitte nachprüfen lassen. Volle Prüfkette und 78 Regeltests grün, die CI läuft.
 
+**30.12.2026, 19:51 Uhr: Speicher um 19:49 Uhr wieder knapp,** 1,1 GB verfügbar, 5,1 GB ausgelagert. Claude Code beendete dabei meine zwei Wächter, sie laufen wieder. Um 19:50 Uhr waren 3,6 GB verfügbar.
+
+- Gleichzeitig liefen `npm run typecheck` in `fix-eigene-chats-bleiben` (2,2 GB, gestartet aus einem Chat des Servers), ESLint in `feature-server-terminal-menue` (1,5 GB, Session „Remote Control Neustart nach Absturz“) und ein Build (1 GB, Herkunft nicht mehr feststellbar). Nichts davon ist von mir, ich habe nichts beendet.
+- `npm run typecheck` und ein direkter Aufruf von ESLint stehen nicht in der Liste der Befehle, die sich in die Warteschlange des Rechners stellen (`AGENTS.md`).
+- #431: CI läuft, bisher nichts rot. Kriterium 3 fasse ich nach dem grünen Lauf neu.
+
 **#429 ist grün, 461 ist #431.**
 
 - **An die Integration, #429** (infrastructure/45): `CI grün` auf `a7a90b744c`, ohne Konflikt mit `main` `55341631e8`. Bitte das Ja des Nutzers holen.
