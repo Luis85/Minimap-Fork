@@ -17,6 +17,8 @@ const feedback = useFeedbackStore()
 const t = useMessages()
 const notice = useTemplateRef<HTMLParagraphElement>('notice')
 const issue = useTemplateRef('issue')
+// Bei einem Lesefehler ist der Profilstand unklar. GitHub kann das Issue schon bestätigt haben.
+const status = computed(() => (feedback.verifying ? t.value.feedback.unclear : t.value.feedback.unknown))
 const mentions = computed(() => hasFeedbackMention(props.post.title) || hasFeedbackMention(props.post.body))
 const markings = computed(() => {
   const { title, body } = props.post
@@ -57,7 +59,7 @@ defineExpose({ focus })
       />
       <p v-else-if="feedback.sending" ref="notice" class="public-note" tabindex="-1">{{ t.feedback.sending }}</p>
       <template v-else>
-        <p ref="notice" class="public-note" tabindex="-1">{{ t.feedback.unknown }}</p>
+        <p ref="notice" class="public-note" tabindex="-1">{{ status }}</p>
         <p v-if="!feedback.unread && !feedback.removed && !feedback.verifying">{{ t.feedback.unknownHelp }}</p>
       </template>
 

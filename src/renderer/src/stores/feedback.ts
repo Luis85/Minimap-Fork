@@ -182,9 +182,6 @@ export const useFeedbackStore = defineStore('feedback', () => {
     activity.value = 'reading'
     preview.value = undefined
     offers.clear()
-    // Auch derselbe Versuch kann inzwischen bestätigt sein. Bei einem Lesefehler
-    // zuerst die gesicherte Fassung öffnen, bevor Suche oder Entfernen möglich sind.
-    if (row.status.kind === 'unclear' && !receipt.value) verifying.value = true
     // Der direkt folgende Versuch kann nur aus genau diesem gesicherten Wortlaut entstanden sein.
     if (reason || unread.value || row.revision + 1 === attempt.revision) await refresh(row, here, reason)
     else await verifyCurrent(row, here, 'feedback-changed')
@@ -308,6 +305,9 @@ export const useFeedbackStore = defineStore('feedback', () => {
 
   /** Eine Ablehnung kann die Revision trotzdem erhöhen. Fremden Text nie über die eigene Anzeige legen. */
   async function refresh(row: FeedbackDraft, here: number, reason?: string, sent?: Preview) {
+    // Auch derselbe Versuch kann inzwischen bestätigt sein. Bei einem Lesefehler
+    // zuerst die gesicherte Fassung öffnen, bevor Suche oder Entfernen möglich sind.
+    if (row.status.kind === 'unclear' && !receipt.value) verifying.value = true
     const latest = await local.read(row.id)
     if (here !== dialog.session) return
     if ('reason' in latest) {
