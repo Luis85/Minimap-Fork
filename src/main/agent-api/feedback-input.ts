@@ -42,7 +42,7 @@ export function createFeedbackInputs(save: Save) {
     leaving: () => boolean
     write: ReturnType<typeof writes>
     checks: Set<AbortController>
-    update?: SendingUpdate
+    update: SendingUpdate | undefined
   }
   const editors = new Map<ConnectionId, Editor>()
   function forget(window: ConnectionId) {

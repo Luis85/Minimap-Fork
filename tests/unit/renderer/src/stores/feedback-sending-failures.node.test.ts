@@ -62,6 +62,8 @@ it.each(['ausgewählt', 'in der Liste'])(
 
 it('schützt die frühere Fassung auch bei Lesefehlern vor einer Suche während des neuen Versands', async () => {
   const { api, store } = await openFeedback(unclear)
+  api.answer(contract.feedback.reconcile, () => ({ reason: 'feedback-busy' }))
+  api.answer(contract.feedback.remove, () => ({ reason: 'feedback-busy' }))
   api.answer(contract.feedback.read, () => ({ reason: 'feedback-storage' }))
   api.emit('feedback.sending', { ...status, revision: 4, sending: true })
   await flushPromises()
