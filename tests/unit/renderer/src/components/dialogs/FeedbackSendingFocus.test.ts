@@ -99,13 +99,7 @@ it('schließt beim Beginn des fremden Versands die alte Löschrückfrage und set
   expect(api.feedback.publish).not.toHaveBeenCalled()
 })
 
-async function startSendingBeforeRead() {
-  const dialog = await openDialog(draft)
-  const { api, select, title, wrapper } = dialog
-  await select(draft)
-  const field = title().element
-  expect(document.activeElement).toBe(field)
-
+async function holdSendingRead({ api, wrapper }: Awaited<ReturnType<typeof openDialog>>) {
   const reading = deferred<Awaited<ReturnType<typeof api.feedback.read>>>()
   api.feedback.read.mockClear()
   api.answer(contract.feedback.read, () => reading.promise)
@@ -113,19 +107,30 @@ async function startSendingBeforeRead() {
   await nextTick()
 
   expect(api.feedback.read).toHaveBeenCalledWith({ registration: attempt.registration, id: attempt.id })
-  expect(field.disabled).toBe(true)
   expect(wrapper.find(postNotice).exists()).toBe(false)
-  // Chromium gibt den Fokus beim Sperren frei. happy-dom ignoriert blur() am gesperrten Feld.
-  if (document.activeElement === field) document.body.focus()
-  expect(document.activeElement).toBe(document.body)
 
-  async function showSendingPost() {
+  return async function showSendingPost() {
     reading.resolve({ value: unclear, sending: true })
     await flushPromises()
     const notice = wrapper.get(postNotice)
     expect(notice.text()).toBe(de.sending)
     return notice.element
   }
+}
+
+async function startSendingBeforeRead() {
+  const dialog = await openDialog(draft)
+  const { select, title } = dialog
+  await select(draft)
+  const field = title().element
+  expect(document.activeElement).toBe(field)
+
+  const showSendingPost = await holdSendingRead(dialog)
+
+  expect(field.disabled).toBe(true)
+  // Chromium gibt den Fokus beim Sperren frei. happy-dom ignoriert blur() am gesperrten Feld.
+  if (document.activeElement === field) document.body.focus()
+  expect(document.activeElement).toBe(document.body)
 
   return { ...dialog, showSendingPost }
 }
@@ -155,3 +160,20 @@ it('lässt den Fokus auf Schließen, wenn der Nutzer während des Lesens dorthin
 
   expect(document.activeElement).toBe(close)
 })
+
+it.each([de.remove, de.preview])(
+  'fokussiert die Versandmeldung, wenn der fokussierte Knopf „%s“ entfällt',
+  async (label) => {
+    const dialog = await openDialog(draft)
+    await dialog.select(draft)
+    const control = dialog.button(label).element
+    control.focus()
+    expect(document.activeElement).toBe(control)
+
+    const showSendingPost = await holdSendingRead(dialog)
+    expect(control.isConnected).toBe(false)
+
+    const notice = await showSendingPost()
+    expect(document.activeElement).toBe(notice)
+  }
+)
