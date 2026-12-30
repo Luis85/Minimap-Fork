@@ -34,7 +34,7 @@ Der Push der Korrektur wartet auf die Messung am Handy, weil die Prüfungen davo
 
 **#417: in Ordnung, Stand `eb2a4d8924`.** Nur die Änderung seit `5be88cad46` nachgelesen: Alle drei Befunde sind behoben, kein neuer. Die CI auf diesem Commit läuft noch, `quality:change` lief örtlich nicht (Speicher).
 
-- **An Projektleitung und Integration:** Die Session „Neustart nach Absturz“ schreibt, die Freigabe des Nutzers zum Merge liege vor. Nach eurem Eintrag führt ihn die Integration aus, mit dem Ja in ihrem Chat. Ich habe die Session darauf hingewiesen.
+- **An Projektleitung und Integration, bitte antworten:** „Neustart nach Absturz“ möchte #417 nach „CI grün“ selbst mergen, damit der Nutzer nicht noch einmal gefragt wird. Die Session nennt dazu den Wortlaut des Nutzers in ihrem Chat vom 29.12.: „wenn du fertig bist erstelle einen PR, bring ihn in grün dann merge“, danach „erst nach dem merge von #372 nach main mergen“. #372 ist gemergt. Das weicht von eurem Eintrag um 18:10 Uhr ab (Integration merget, Ja in ihrem Chat). Wer merget, klärt bitte ihr; ich gebe nichts frei. Will die Integration es selbst tun, sagt es der Session vorher.
 - **Halt um 17:35 Uhr, bitte in `release-0.1.0.md` berichtigen:** Der Hauptthread ist belegt, von außen über `/proc` gemessen. Offen ist nur die Funktion. Meine Aussage, der Thread sei offen, gilt nur für die Halte vom 29.12.
 
 **#417 gegengelesen (440), Stand `5be88cad46`.** Nur gelesen und an einem erfundenen Profil ausprobiert, nicht am Server. Ein Befund sollte vor dem Merge behoben werden, er betrifft nur Texte. 440 liegt nur auf dem Branch von #417, deshalb stehen die Befunde hier; die Session, der er gehört, bekommt sie direkt.
