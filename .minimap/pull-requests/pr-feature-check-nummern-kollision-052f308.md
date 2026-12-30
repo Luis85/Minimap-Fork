@@ -90,8 +90,9 @@ github:
 <details>
 <summary>Für Reviewer</summary>
 
-- `scripts/quality/nummern-kollision.mjs`: ein Skript ohne eigene Importe, weil die Freigabe eines Checks nur das Skript selbst umfasst.
+- `.minimap/checks/nummern-kollision.mjs`: ein Skript ohne eigene Importe, weil die Freigabe eines Checks nur das Skript selbst umfasst.
 - `.minimap/checks/nummern-kollision.yaml`: startet bei `opened`, `commit-pushed` und `ready-for-review`.
+- `.minimap/checks/` gehört dem Team: ESLint, oxlint, fallow, die Tests und der Umfang der CI lassen den Ordner aus. Der Test des Checks läuft nur von Hand.
 - Von zwei offenen Pull Requests scheitert nur der mit der höheren Nummer; der andere bekommt einen Hinweis.
 - Dopplungen, die es auf `main` schon gibt, zählen nicht. Ohne GitHub sind Kollisionen mit lokal bekannten Branches nur Hinweise.
 
@@ -103,7 +104,7 @@ github:
 <summary>Checks auf dem letzten Commit</summary>
 
 - [x] `npm run check:push` (ohne oxlint, das prüft die CI)
-- [x] `npx vitest run tests/unit/scripts/nummern-kollision.test.ts`: 9 grün
+- [x] `node --test .minimap/checks/nummern-kollision.test.mjs`: 9 grün
 - [ ] `npm run check:fast`
 - [ ] `node tests/e2e/run.mjs --affected`
 - [ ] `npm run quality:change`
